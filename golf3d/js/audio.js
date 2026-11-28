@@ -299,9 +299,26 @@
         /* A pipe (physics.js, "the wormhole"): a falling thrum as the ball
            goes down the mouth, and a rising one with a breath of air as the
            sky opens over the exit. Two slid tones and a noise, no files. */
-        warpIn: function () {
-            tone(220, 0.45, 'sine', 0.12, 55);
-            tone(330, 0.3, 'triangle', 0.05, 90);
+        warpIn: function (style) {
+            if (style === 1) {
+                // Hyperspace jump: crisp rising turbine + sub-bass punch.
+                tone(160, 0.55, 'sawtooth', 0.045, 980);
+                tone(110, 0.45, 'sine', 0.14, 42);
+                noise(0.50, 2200, 1.4, 0.06, 'bandpass');
+            } else if (style === 2) {
+                // Warp speed ("engage"): twin-harmonic rising warp sweep.
+                tone(180, 0.50, 'sine', 0.11, 640);
+                tone(270, 0.48, 'triangle', 0.06, 960);
+                noise(0.38, 1800, 2.0, 0.04, 'bandpass');
+            } else if (style === 3) {
+                // Wormhole slipstream: shimmering detuned glide.
+                tone(240, 0.52, 'sine', 0.10, 110);
+                tone(362, 0.48, 'triangle', 0.055, 185);
+                noise(0.45, 1100, 1.1, 0.05, 'bandpass');
+            } else {
+                tone(220, 0.45, 'sine', 0.12, 55);
+                tone(330, 0.3, 'triangle', 0.05, 90);
+            }
         },
         // The flag going off like a rocket as the camera dives for the cup
         // (render.js → startDive): a climbing rasp over a rush of air.
@@ -309,9 +326,25 @@
             tone(140, 0.6, 'sawtooth', 0.045, 1400);
             noise(0.7, 1600, 0.7, 0.07);
         },
-        warpOpen: function () {
-            tone(48, 0.5, 'sine', 0.14, 140);
-            noise(0.5, 900, 0.6, 0.05);
+        warpOpen: function (style) {
+            if (style === 1) {
+                // Dropping out of hyperspace: crisp downward snap + air rush.
+                tone(540, 0.38, 'sine', 0.11, 78);
+                noise(0.42, 1600, 0.9, 0.06);
+            } else if (style === 2) {
+                // Dropping out of warp: clean harmonic decel sweep.
+                tone(520, 0.42, 'sine', 0.10, 160);
+                tone(780, 0.32, 'triangle', 0.045, 240);
+                noise(0.35, 1200, 1.2, 0.04);
+            } else if (style === 3) {
+                // Emerging from wormhole: airy rising bloom.
+                tone(90, 0.48, 'sine', 0.12, 260);
+                tone(182, 0.42, 'triangle', 0.05, 390);
+                noise(0.45, 1100, 0.7, 0.05);
+            } else {
+                tone(48, 0.5, 'sine', 0.14, 140);
+                noise(0.5, 900, 0.6, 0.05);
+            }
         },
         splash: function () {
             noise(0.4, 900, 0.6, 0.2);

@@ -815,9 +815,10 @@
         '  if (r >= 1.0) discard;',
         '  float a = atan(p.y, p.x);',
         '  float lr = log(r + 0.0001);',
-        // The inside out-orbits the outside, and a gulp spins the lot up.
-        '  float w = spin * time * (0.35 + 0.75 / (r * 3.0 + 0.3)) * (1.0 + gulp * 2.0);',
-        '  float ang = a + w + spin * lr * 1.7;',
+        // Constant angular speed + fixed radial twist, so long sessions never
+        // over-wind the spiral into Moiré rings; a gulp spins the lot up.
+        '  float w = spin * time * (0.85 + gulp * 1.6);',
+        '  float ang = a + w + spin * (lr * 2.0 + 0.75 / (r * 3.0 + 0.3));',
         '  vec2 c = vec2(cos(ang), sin(ang));',
         '  float n = bhNoise(c * (2.5 + r * 5.0) + 7.3) * 0.62 + bhNoise(c * (6.0 + r * 12.0) - 3.1) * 0.38;',
         '  float arms = 0.5 + 0.5 * sin(3.0 * a + spin * (lr * 6.0 - time * 2.2));',

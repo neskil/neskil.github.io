@@ -81,7 +81,7 @@
         'uniform vec3 tint, lift;',
         'uniform vec4 lens[' + 4 + '];',
         'uniform float lensAspect;',
-        'uniform float portalK, portalOpen;',
+        'uniform float portalK, portalOpen, portalStyle, portalTime;',
         'uniform vec3 portalIn, portalOut;',
         'uniform float blur, blurMax;',
         'uniform mat4 blurVP;',
@@ -90,16 +90,52 @@
         'uniform vec4 blurLens, blurKeep;',
         'varying vec2 vUv;',
 
-        'float bhPortalHash(vec2 p){',
-        '  p = fract(p * vec2(123.34, 456.21));',
-        '  p += dot(p, p + 45.32);',
-        '  return fract(p.x * p.y);',
+        // Bounded mobile-safe hash (Dave Hoskins): stays well inside fp16
+        // range on phone GPUs and never drifts across negative coordinates.
+        'float portalHash(vec2 p){',
+        '  p = mod(p, 128.0);',
+        '  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));',
+        '  p3 += dot(p3, p3.yzx + 33.33);',
+        '  return fract((p3.x + p3.y) * p3.z);',
         '}',
-        'float bhPortalNoise(vec2 p){',
-        '  vec2 i = floor(p), f = fract(p);',
-        '  vec2 u = f * f * (3.0 - 2.0 * f);',
-        '  return mix(mix(bhPortalHash(i), bhPortalHash(i + vec2(1.0, 0.0)), u.x),',
-        '             mix(bhPortalHash(i + vec2(0.0, 1.0)), bhPortalHash(i + vec2(1.0, 1.0)), u.x), u.y);',
+
+        // Pure analytic C-infinity cloud/plasma field: rotated harmonic waves
+        // with no lattice cells, so square grid artifacts are impossible.
+        'float portalCloud(vec2 q, float t){',
+        '  float s = 0.0;',
+        '  s += sin(q.x * 1.13 + q.y * 0.77 + t * 0.90) * 0.34;',
+        '  s += sin(-q.x * 0.89 + q.y * 1.41 - t * 1.17 + 1.3) * 0.28;',
+        '  s += sin(q.x * 2.07 - q.y * 1.63 + t * 0.63 + 2.6) * 0.22;',
+        '  s += sin(q.x * 1.37 + q.y * 2.51 - t * 1.41 + 4.1) * 0.16;',
+        '  return clamp(0.5 + 0.5 * s, 0.0, 1.0);',
+        '}',
+
+        // Polar radial star/warp streak layer: integer sector count N keeps
+        // the -pi/+pi atan seam exact, width is capped inside each sector so
+        // no wedges clip, and head/tail vanish at cell ends so nothing pops.
+        // Returns (streakIntensity, colorSeed, leadingTipHighlight).
+        'vec3 portalStreaks(float pr, float pa, float t, float N, float speed, float streak, float seed, float widthScale){',
+        '  float uAng = (pa + 3.14159265) * (N / 6.28318530);',
+        '  float sId = mod(floor(uAng), N);',
+        '  float sF = fract(uAng) - 0.5;',
+        '  float h1 = portalHash(vec2(sId, seed));',
+        '  float h2 = (portalHash(vec2(sId, seed + 17.0)) - 0.5) * 0.44;',
+        '  float h3 = portalHash(vec2(sId, seed + 31.0));',
+        '  float zc = log(pr + 0.03) * 1.35 - t * speed + h1 * 9.0;',
+        '  float rId = floor(zc);',
+        '  float rF = fract(zc);',
+        '  float rh = portalHash(vec2(sId, mod(rId, 64.0) + seed + 53.0));',
+        '  float keep = step(0.30, rh);',
+        '  float arcW = 6.28318530 * pr / N;',
+        '  float dPerp = abs(sF - h2) * arcW;',
+        '  float wLine = max(min(widthScale * (0.0038 + 0.0075 * pr), arcW * 0.13), 1e-4);',
+        '  float across = exp(-pow(dPerp / wLine, 2.0));',
+        '  float head = smoothstep(1.0, 0.84, rF);',
+        '  float tail = smoothstep(max(0.02, 0.84 - streak), 0.84, rF);',
+        '  float tip = smoothstep(0.68, 0.86, rF) * head;',
+        '  float centerFade = smoothstep(0.025, 0.14, pr);',
+        '  float val = keep * across * head * tail * centerFade * (0.55 + 0.65 * rh);',
+        '  return vec3(val, h3, keep * across * tip * centerFade);',
         '}',
 
         // Narkowicz's fit of the ACES curve: lifts the mid-tones a shade and,
@@ -143,43 +179,151 @@
         '    float pa = atan(pp.y, pp.x);',
         '    float maxR = length(vec2(lensAspect, 1.0));',
         '    float lr = log(pr + 0.04);',
-        '    float edgeR = portalOpen < 0.5',
-        '      ? mix(0.02, maxR * 1.16, portalK * portalK)',
-        '      : (1.0 - portalK) * maxR * 1.18;',
         '    vec2 pdir = pp / pr;',
         '    vec2 ptang = vec2(-pdir.y, pdir.x);',
-        '    float ringBand = exp(-pow((pr - edgeR) / (0.09 + 0.08 * portalK), 2.0));',
-        '    float pull = portalOpen < 0.5',
-        '      ? (edgeR * edgeR) / max(pr * pr, edgeR * edgeR * 0.35)',
-        '      : ringBand * 0.7;',
-        '    uv -= (pdir * pull * 0.20 + ptang * ringBand * 0.16) * portalK / vec2(lensAspect, 1.0);',
-        '    uv = clamp(uv, vec2(0.001), vec2(0.999));',
-        '    pInside = portalOpen < 0.5',
-        '      ? 1.0 - smoothstep(edgeR * 0.90, edgeR * 1.04, pr)',
-        '      : smoothstep(edgeR * 0.92, edgeR * 1.06, pr);',
-        '    float w = time * (0.6 + 1.1 / (pr * 2.0 + 0.25));',
-        '    float ang = pa + w + lr * 2.2;',
-        '    vec2 ac = vec2(cos(ang), sin(ang));',
-        '    float n = bhPortalNoise(ac * (2.5 + pr * 4.0) + 5.1) * 0.65 + bhPortalNoise(ac * (6.0 + pr * 9.0) - 2.7) * 0.35;',
-        '    float arms = 0.5 + 0.5 * sin(3.0 * pa + lr * 7.0 - time * 3.0);',
-        '    float dr = pr - edgeR;',
-        '    float photon = exp(-pow(dr / (0.022 + 0.032 * portalK), 2.0)) * (1.8 + 0.9 * portalK);',
-        '    float discEnv = exp(-pow(max(dr, 0.0) / (0.22 + 0.18 * portalK), 2.0)) * smoothstep(-0.08, 0.02, dr);',
-        '    float beam = 1.0 + 0.35 * cos(pa - time * 0.9 - 0.7);',
-        '    vec3 hotCol = mix(vec3(1.25, 0.78, 0.38), portalIn * 1.4 + vec3(0.35), 0.35);',
-        '    vec3 coolCol = mix(vec3(0.45, 0.22, 0.95), portalOut * 1.2 + vec3(0.15, 0.08, 0.35), 0.55);',
-        '    pGlow = (hotCol * photon + mix(coolCol, hotCol, n) * discEnv * (0.4 + 1.3 * n * arms)) * beam * smoothstep(0.0, 0.12, portalK);',
-        '    float neb = bhPortalNoise(ac * (1.8 + pr * 2.5) + time * 0.15) * 0.6 + bhPortalNoise(pp * 3.2 - time * 0.25) * 0.4;',
-        '    float fc = fract(lr * 2.4 + time * 0.85);',
-        '    float feed = smoothstep(0.55, 0.82, fc) * (1.0 - smoothstep(0.82, 1.0, fc));',
-        '    float stA = time * 0.08;',
-        '    mat2 stR = mat2(cos(stA), -sin(stA), sin(stA), cos(stA));',
-        '    vec2 sq = (stR * pp) * 11.0;',
-        '    vec2 sid = floor(sq), sf = fract(sq) - 0.5;',
-        '    float sh = bhPortalHash(sid);',
-        '    vec2 soff = (vec2(bhPortalHash(sid + 1.7), bhPortalHash(sid + 2.9)) - 0.5) * 0.55;',
-        '    float star = step(0.93, sh) * smoothstep(0.18, 0.02, length(sf - soff)) * (0.45 + 0.55 * sin(time * 3.5 + sh * 40.0));',
-        '    pVoid = vec3(0.010, 0.008, 0.022) + mix(portalOut, portalIn, neb * 0.75) * (0.10 + 0.22 * neb * neb + 0.16 * feed * (1.0 - smoothstep(0.0, maxR, pr))) + vec3(0.92, 0.96, 1.0) * star * 0.85;',
+        '    float pt = portalTime;',
+        '    float pFade = smoothstep(0.0, 0.12, portalK);',
+        '    if (portalStyle < 0.5) {',
+        // Style 0: Black Hole Vortex — gravitational lensing, Doppler-beamed
+        // photon ring, and a smooth analytic spiral void (constant angular
+        // speed so it never winds into Moiré rings even on long holds).
+        '      float edgeR = portalOpen < 0.5',
+        '        ? mix(0.02, maxR * 1.18, portalK * portalK)',
+        '        : (1.0 - portalK) * maxR * 1.20;',
+        '      float ringBand = exp(-pow((pr - edgeR) / (0.09 + 0.08 * portalK), 2.0));',
+        '      float pull = portalOpen < 0.5',
+        '        ? (edgeR * edgeR) / max(pr * pr, edgeR * edgeR * 0.35)',
+        '        : ringBand * 0.7;',
+        '      uv -= (pdir * pull * 0.20 + ptang * ringBand * 0.16) * portalK / vec2(lensAspect, 1.0);',
+        '      uv = clamp(uv, vec2(0.001), vec2(0.999));',
+        '      pInside = portalOpen < 0.5',
+        '        ? 1.0 - smoothstep(edgeR * 0.88, edgeR * 1.04, pr)',
+        '        : smoothstep(edgeR * 0.90, edgeR * 1.06, pr);',
+        '      float spA = pa + lr * 2.4 - pt * 1.15;',
+        '      vec2 sc = vec2(cos(spA), sin(spA));',
+        '      float n = portalCloud(sc * (1.25 + pr * 1.6), pt * 0.45) * 0.65 + portalCloud(sc * (2.6 + pr * 2.8) + 2.1, -pt * 0.6) * 0.35;',
+        '      float arms = 0.5 + 0.5 * sin(3.0 * pa + lr * 6.0 - pt * 2.4);',
+        '      float dr = pr - edgeR;',
+        '      float photon = exp(-pow(dr / (0.022 + 0.030 * portalK), 2.0)) * (1.8 + 0.9 * portalK);',
+        '      float discEnv = exp(-pow(max(dr, 0.0) / (0.22 + 0.18 * portalK), 2.0)) * smoothstep(-0.08, 0.02, dr);',
+        '      float beam = 1.0 + 0.34 * cos(pa - pt * 0.7 - 0.7);',
+        '      vec3 hotCol = mix(vec3(1.25, 0.78, 0.38), portalIn * 1.4 + vec3(0.35), 0.35);',
+        '      vec3 coolCol = mix(vec3(0.45, 0.22, 0.95), portalOut * 1.2 + vec3(0.15, 0.08, 0.35), 0.55);',
+        '      pGlow = (hotCol * photon + mix(coolCol, hotCol, n) * discEnv * (0.4 + 1.3 * n * arms)) * beam * pFade;',
+        '      float arm1 = 0.5 + 0.5 * sin(2.0 * pa + lr * 5.2 - pt * 1.7);',
+        '      float arm2 = 0.5 + 0.5 * sin(3.0 * pa + lr * 7.8 - pt * 2.3 + 1.1);',
+        '      float neb = portalCloud(sc * (1.1 + pr * 1.35) + vec2(lr * 0.4, -lr * 0.3), pt * 0.35) * 0.55 + (arm1 * 0.6 + arm2 * 0.4) * 0.45;',
+        '      float fc = fract(lr * 2.0 + pt * 0.75);',
+        '      float feed = smoothstep(0.45, 0.78, fc) * (1.0 - smoothstep(0.78, 1.0, fc));',
+        '      float stA = pt * 0.09;',
+        '      mat2 stR = mat2(cos(stA), -sin(stA), sin(stA), cos(stA));',
+        '      vec2 sq = (stR * pp) * 11.0;',
+        '      vec2 sid = floor(sq), sf = fract(sq) - 0.5;',
+        '      float sh = portalHash(sid);',
+        '      vec2 soff = (vec2(portalHash(sid + 1.7), portalHash(sid + 2.9)) - 0.5) * 0.52;',
+        '      float star = step(0.92, sh) * smoothstep(0.12, 0.015, length(sf - soff)) * (0.55 + 0.45 * sin(pt * 3.2 + sh * 40.0));',
+        '      float coreDim = smoothstep(0.015, 0.10, pr);',
+        '      pVoid = vec3(0.010, 0.008, 0.024) + mix(portalOut, portalIn, neb * 0.78) * (0.12 + 0.28 * neb * neb + 0.18 * feed * (1.0 - smoothstep(0.0, maxR, pr))) * (0.45 + 0.55 * coreDim) + vec3(0.92, 0.96, 1.0) * star * 0.90;',
+        '    } else if (portalStyle < 1.5) {',
+        // Style 1: Hyperspace Jump (Star Wars) — radial lightspeed stretch,
+        // cobalt-and-ice swirling hyperspace cloud tunnel, and three layers
+        // of blazing cyan-white starlight streaks rushing past the camera.
+        '      float edgeR = portalOpen < 0.5',
+        '        ? mix(0.02, maxR * 1.20, portalK * portalK)',
+        '        : (1.0 - portalK) * maxR * 1.22;',
+        '      float stretch = portalOpen < 0.5 ? portalK * portalK * 0.22 : portalK * 0.12;',
+        '      uv -= pdir * pr * stretch / vec2(lensAspect, 1.0);',
+        '      uv = clamp(uv, vec2(0.001), vec2(0.999));',
+        '      pInside = portalOpen < 0.5',
+        '        ? max(1.0 - smoothstep(edgeR * 0.86, edgeR * 1.04, pr), smoothstep(0.68, 0.96, portalK))',
+        '        : smoothstep(edgeR * 0.88, edgeR * 1.06, pr);',
+        '      float hz = lr * 2.3 - pt * 2.9;',
+        '      float t1 = 0.5 + 0.5 * sin(5.0 * pa + hz * 1.6);',
+        '      float t2 = 0.5 + 0.5 * sin(8.0 * pa - hz * 2.2 + 1.4);',
+        '      float t3 = 0.5 + 0.5 * sin(13.0 * pa + hz * 2.9 - 0.8);',
+        '      float cWave = portalCloud(vec2(cos(pa), sin(pa)) * 1.9 + vec2(hz * 0.55, -hz * 0.35), pt * 0.5);',
+        '      float tun = (t1 * 0.30 + t2 * 0.26 + t3 * 0.18 + cWave * 0.42);',
+        '      float wall = smoothstep(0.04, 0.32, pr);',
+        '      vec3 hsBase = vec3(0.006, 0.020, 0.082);',
+        '      vec3 hsMid = mix(vec3(0.05, 0.24, 0.78), portalOut * 0.45 + vec3(0.04, 0.20, 0.70), 0.22);',
+        '      vec3 hsHot = vec3(0.45, 0.82, 1.22);',
+        '      vec3 s1 = portalStreaks(pr, pa, pt, 42.0, 2.3, 0.66, 3.0, 1.15);',
+        '      vec3 s2 = portalStreaks(pr, pa, pt, 68.0, 3.2, 0.74, 19.0, 0.85);',
+        '      vec3 s3 = portalStreaks(pr, pa, pt, 96.0, 4.1, 0.58, 37.0, 0.65);',
+        '      float streakSum = s1.x * 1.05 + s2.x * 0.85 + s3.x * 0.60;',
+        '      float tipSum = s1.z + s2.z * 0.8 + s3.z * 0.5;',
+        '      vec3 centerGlow = vec3(0.35, 0.70, 1.20) * exp(-pr * 4.5) * 0.55;',
+        '      pVoid = hsBase + mix(hsMid, hsHot, smoothstep(0.36, 0.94, tun)) * (0.14 + 0.44 * tun * tun) * wall + centerGlow + vec3(0.65, 0.88, 1.28) * streakSum * 0.98 + vec3(1.25, 1.32, 1.45) * tipSum * 0.80;',
+        '      float dr = pr - edgeR;',
+        '      float flashRing = exp(-pow(dr / (0.042 + 0.036 * portalK), 2.0)) * (1.30 + 0.55 * portalK);',
+        '      float jumpStreaks = streakSum * (1.0 - pInside) * smoothstep(0.08, 0.55, portalK);',
+        '      pGlow = (vec3(0.58, 0.88, 1.35) * flashRing + vec3(0.85, 0.96, 1.30) * jumpStreaks * 1.25) * pFade;',
+        '    } else if (portalStyle < 2.5) {',
+        // Style 2: Warp Speed (Star Trek) — deep midnight starfield, prismatic
+        // cyan/gold/violet warp streaks rushing out from the vanishing point,
+        // and the signature cyan-white horizontal anamorphic warp flash.
+        '      float edgeR = portalOpen < 0.5',
+        '        ? mix(0.02, maxR * 1.20, portalK * portalK)',
+        '        : (1.0 - portalK) * maxR * 1.22;',
+        '      float stretch = portalOpen < 0.5 ? portalK * portalK * 0.16 : portalK * 0.10;',
+        '      uv -= pdir * pr * stretch / vec2(lensAspect, 1.0);',
+        '      uv = clamp(uv, vec2(0.001), vec2(0.999));',
+        '      pInside = portalOpen < 0.5',
+        '        ? max(1.0 - smoothstep(edgeR * 0.86, edgeR * 1.04, pr), smoothstep(0.68, 0.96, portalK))',
+        '        : smoothstep(edgeR * 0.88, edgeR * 1.06, pr);',
+        '      vec3 w1 = portalStreaks(pr, pa, pt, 36.0, 2.2, 0.68, 7.0, 1.25);',
+        '      vec3 w2 = portalStreaks(pr, pa, pt, 58.0, 3.1, 0.74, 23.0, 0.90);',
+        '      vec3 w3 = portalStreaks(pr, pa, pt, 84.0, 4.0, 0.56, 41.0, 0.65);',
+        // Spectral nacelle palette: sapphire-cyan, warp gold, plasma violet.
+        '      vec3 c1 = w1.y < 0.48 ? vec3(0.22, 0.84, 1.40) : (w1.y < 0.78 ? vec3(1.32, 0.84, 0.22) : vec3(0.98, 0.30, 1.22));',
+        '      vec3 c2 = w2.y < 0.52 ? vec3(0.28, 0.90, 1.42) : (w2.y < 0.80 ? vec3(1.28, 0.76, 0.26) : vec3(0.88, 0.38, 1.28));',
+        '      vec3 c3 = w3.y < 0.60 ? vec3(0.50, 0.92, 1.35) : vec3(1.22, 0.88, 0.46);',
+        '      vec3 warpRibbons = c1 * w1.x * 1.20 + c2 * w2.x * 0.96 + c3 * w3.x * 0.68 + vec3(1.30, 1.38, 1.50) * (w1.z + w2.z * 0.8 + w3.z * 0.5) * 0.82;',
+        '      float subNeb = portalCloud(pp * 1.35 + vec2(pt * 0.12, -pt * 0.08), pt * 0.25);',
+        '      float ripple = 0.5 + 0.5 * sin(lr * 5.5 - pt * 4.2);',
+        '      float flareX = exp(-abs(pp.y) * 28.0) * exp(-abs(pp.x) * 1.25);',
+        '      float flareCore = exp(-pr * 7.0);',
+        '      float pulse = 0.78 + 0.22 * sin(pt * 3.4);',
+        '      pVoid = vec3(0.002, 0.004, 0.014) + mix(portalOut, portalIn, subNeb) * (0.014 + 0.028 * subNeb * subNeb) + vec3(0.08, 0.30, 0.68) * ripple * smoothstep(0.06, 0.85, pr) * (1.0 - smoothstep(0.45, maxR * 1.1, pr)) * 0.08 + warpRibbons + vec3(0.55, 0.88, 1.38) * (flareX * 0.52 + flareCore * 0.62) * pulse;',
+        '      float dr = pr - edgeR;',
+        '      float flashRing = exp(-pow(dr / (0.036 + 0.034 * portalK), 2.0)) * (1.45 + 0.5 * portalK);',
+        '      float engageFlare = exp(-abs(pp.y) * 20.0) * exp(-abs(pp.x) * 0.85) * sin(clamp(portalK, 0.0, 1.0) * 3.14159265);',
+        '      pGlow = (vec3(0.58, 0.90, 1.40) * flashRing + vec3(0.75, 0.94, 1.35) * engageFlare * 1.35 + warpRibbons * (1.0 - pInside) * smoothstep(0.10, 0.60, portalK) * 0.85) * pFade;',
+        '    } else {',
+        // Style 3: Wormhole Slipstream — swaying 3D perspective tunnel with
+        // deep luminous teal/indigo ribs and rushing golden-cyan energy rings.
+        '      float edgeR = portalOpen < 0.5',
+        '        ? mix(0.02, maxR * 1.18, portalK * portalK)',
+        '        : (1.0 - portalK) * maxR * 1.20;',
+        '      float ringBand = exp(-pow((pr - edgeR) / (0.08 + 0.07 * portalK), 2.0));',
+        '      uv -= (pdir * ringBand * 0.16 + ptang * ringBand * 0.10) * portalK / vec2(lensAspect, 1.0);',
+        '      uv = clamp(uv, vec2(0.001), vec2(0.999));',
+        '      pInside = portalOpen < 0.5',
+        '        ? 1.0 - smoothstep(edgeR * 0.88, edgeR * 1.04, pr)',
+        '        : smoothstep(edgeR * 0.90, edgeR * 1.06, pr);',
+        '      vec2 wc = vec2(sin(pt * 0.92) * 0.14, cos(pt * 0.71) * 0.11) * smoothstep(0.0, 0.45, portalK);',
+        '      vec2 wp = pp - wc;',
+        '      float wr = max(length(wp), 1e-4);',
+        '      float wa = atan(wp.y, wp.x);',
+        '      float tz = 1.05 / (wr + 0.14) - pt * 2.8;',
+        '      float ribs = 0.5 + 0.5 * sin(6.0 * wa + tz * 0.65);',
+        '      float ribs2 = 0.5 + 0.5 * sin(12.0 * wa - tz * 1.05 + 1.2);',
+        '      float rings = 0.5 + 0.5 * sin(tz * 4.4 + sin(3.0 * wa) * 0.45);',
+        '      float flow = portalCloud(vec2(cos(wa), sin(wa)) * 1.6 + vec2(tz * 0.28, -tz * 0.21), pt * 0.35);',
+        '      float wall = smoothstep(0.03, 0.24, wr);',
+        '      float depthShade = smoothstep(0.02, 0.85, wr);',
+        '      vec3 whDeep = mix(vec3(0.012, 0.055, 0.12), portalOut * 0.28 + vec3(0.01, 0.04, 0.10), 0.35);',
+        '      vec3 whTeal = vec3(0.08, 0.72, 0.84);',
+        '      vec3 whGold = mix(vec3(1.18, 0.72, 0.20), portalIn * 0.95 + vec3(0.25, 0.14, 0.04), 0.30);',
+        '      float ringBandW = pow(rings, 3.2);',
+        '      float ribGlow = pow(ribs, 2.0) * (0.45 + 0.55 * ribs2);',
+        '      vec3 sp = portalStreaks(wr, wa, pt, 48.0, 2.6, 0.42, 61.0, 0.75);',
+        '      vec3 farLight = mix(whTeal, whGold, 0.42) * exp(-wr * 5.2) * 0.85;',
+        '      pVoid = whDeep + mix(whDeep, whTeal, flow * 0.6 + ribGlow * 0.65) * (0.08 + 0.26 * ribGlow) * wall * (0.35 + 0.65 * depthShade) + mix(whTeal, whGold, 0.68) * ringBandW * (0.28 + 0.55 * ribs) * wall + farLight + mix(whTeal, whGold, sp.y) * sp.x * 0.80;',
+        '      float dr = pr - edgeR;',
+        '      float rim = exp(-pow(dr / (0.028 + 0.030 * portalK), 2.0)) * (1.45 + 0.70 * portalK);',
+        '      pGlow = mix(whTeal, whGold, 0.5 + 0.5 * sin(3.0 * pa - pt * 2.2)) * rim * pFade;',
+        '    }',
         '  }',
         // A lens is not one lens: the corners split colour a little, and the
         // amount grows with the square of the distance out from the middle.
@@ -377,6 +521,8 @@
                 lensAspect: { value: 1 },
                 portalK: { value: 0 },
                 portalOpen: { value: 0 },
+                portalStyle: { value: 0 },
+                portalTime: { value: 0 },
                 portalIn: { value: new THREE.Color(0xf0a868) },
                 portalOut: { value: new THREE.Color(0x1b2a55) },
                 blur: { value: 0 }, blurMax: { value: 0.045 },
@@ -529,11 +675,13 @@
         var vis = sun ? sun.vis : 0;
 
         if (sun) u.sunUv.value.copy(sun.uv);
-        u.time.value = (u.time.value + (dt || 0.016)) % 1000;
+        var stepDt = dt || 0.016;
+        u.time.value = (u.time.value + stepDt) % 1000;
+        if (u.portalK.value > 0.001) u.portalTime.value = (u.portalTime.value + stepDt) % 628.3185;
         u.lensAspect.value = FX.w / Math.max(1, FX.h);
 
-        // Inside the event horizon while the next world builds: skip the 3D
-        // scene & bloom passes and draw the live black hole interior directly.
+        // Inside the portal while the next world builds: skip the 3D scene &
+        // bloom passes and draw the live warp interior directly.
         if (u.portalK.value >= 0.999 && u.portalOpen.value < 0.5) {
             u.bloom.value = 0;
             u.rays.value = 0;
@@ -656,12 +804,18 @@
         FX.uComp.lensAspect.value = FX.w / Math.max(1, FX.h);
     }
 
-    /* Full-screen black hole portal transition: { k, open, inCol, outCol }.
-       k = 0 is normal play; k = 1 is deep inside the event horizon. */
+    /* Full-screen between-hole portal transition:
+       { k, open, style, reset, inCol, outCol }.
+       k = 0 is normal play; k = 1 is deep inside the warp/portal interior.
+       style: 0 = Black Hole Vortex, 1 = Hyperspace (Star Wars),
+              2 = Warp Speed (Star Trek), 3 = Wormhole Slipstream. */
+    var PORTAL_STYLES = 4;
     function setPortal(p) {
         if (!FX.ok) return;
         var u = FX.uComp;
-        if (!p) { u.portalK.value = 0; u.portalOpen.value = 0; return; }
+        if (!p) { u.portalK.value = 0; u.portalOpen.value = 0; u.portalTime.value = 0; return; }
+        if (p.reset) u.portalTime.value = 0;
+        if (p.style !== undefined) u.portalStyle.value = ((p.style % PORTAL_STYLES) + PORTAL_STYLES) % PORTAL_STYLES;
         if (p.k !== undefined) u.portalK.value = Math.max(0, Math.min(1, p.k));
         if (p.open !== undefined) u.portalOpen.value = p.open ? 1 : 0;
         if (p.inCol !== undefined) u.portalIn.value.setHex(p.inCol);
@@ -676,6 +830,7 @@
         setQuality: setQuality,
         lens: lens,
         setPortal: setPortal,
+        PORTAL_STYLES: PORTAL_STYLES,
         motion: motion,
         get ok() { return FX.ok; },
         get tier() { return FX.tier; },

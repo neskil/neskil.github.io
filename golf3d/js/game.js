@@ -356,6 +356,27 @@
        same latch the picker keeps (menuTaking), for the same impatient
        thumb. */
     var portalBusy = false, portalRaf = 0;
+    /* Four between-hole warp themes (postfx.js → portalStyle):
+       0 = Black Hole Vortex, 1 = Hyperspace (Star Wars),
+       2 = Warp Speed (Star Trek), 3 = Wormhole Slipstream.
+       Dealt from a shuffled deck so every four transitions show all four
+       without back-to-back repeats across reshuffles. */
+    var portalStyle = -1, portalDeck = [];
+    function nextPortalStyle() {
+        var n = (G3.postfx && G3.postfx.PORTAL_STYLES) || 4, i, j, t;
+        if (!portalDeck.length) {
+            for (i = 0; i < n; i++) portalDeck.push(i);
+            for (i = n - 1; i > 0; i--) {
+                j = Math.floor(Math.random() * (i + 1));
+                t = portalDeck[i]; portalDeck[i] = portalDeck[j]; portalDeck[j] = t;
+            }
+            if (n > 1 && portalDeck[n - 1] === portalStyle) {
+                t = portalDeck[0]; portalDeck[0] = portalDeck[n - 1]; portalDeck[n - 1] = t;
+            }
+        }
+        portalStyle = portalDeck.pop();
+        return portalStyle;
+    }
     /* No swing lane while the screen is shut or opening (the owner,
        v1.182.1: "dont show during transition"). `diving` only covered the
        plunge; the lane came back the moment the swap was done, over the held
@@ -381,9 +402,9 @@
     }
     /* `dive` is the way out of a hole that was holed: the camera arcs up and
        plunges straight down into the cup's black hole (render.js → startDive),
-       and the black hole portal (postfx.js → setPortal, or the CSS wipe when
-       postfx is off) closes in exact frame sync with the plunge — so the swap
-       happens the frame the camera enters the hole. */
+       and the portal (postfx.js → setPortal, or the CSS wipe when postfx is
+       off) closes in exact frame sync with the plunge — so the swap happens
+       the frame the camera enters the hole. */
     var WIPE_CLOSE = 850;
     function animPortal(dur, step, done) {
         if (portalRaf) cancelAnimationFrame(portalRaf);
@@ -407,15 +428,15 @@
         portalBusy = true;
         portalShut(true);
         if (portalRaf) { cancelAnimationFrame(portalRaf); portalRaf = 0; }
-        var sk = portalSkies(themeName), useGL = glPortal();
+        var sk = portalSkies(themeName), useGL = glPortal(), style = nextPortalStyle();
         wipeSkies(el, themeName);
-        if (useGL) G3.postfx.setPortal({ k: 0, open: 0, inCol: sk.inCol, outCol: sk.outCol });
+        if (useGL) G3.postfx.setPortal({ k: 0, open: 0, style: style, reset: true, inCol: sk.inCol, outCol: sk.outCol });
 
         var warpPlayed = false;
         var onPortal = function (pk) {
             if (!warpPlayed) {
                 warpPlayed = true;
-                if (A.warpIn) A.warpIn();
+                if (A.warpIn) A.warpIn(style);
                 if (!useGL) el.className = 'portal-wipe closing';
             }
             if (useGL) G3.postfx.setPortal({ k: pk, open: 0 });
@@ -446,7 +467,7 @@
     }
     function openWipe() {
         var el = $('portal-wipe');
-        if (A.warpOpen) A.warpOpen();
+        if (A.warpOpen) A.warpOpen(portalStyle);
         if (glPortal()) {
             el.className = 'portal-wipe';
             animPortal(800, function (p) {
@@ -549,7 +570,9 @@
         wipeSkies(el, themeAt(i));
         if (glPortal()) {
             var sk = portalSkies(themeAt(i));
-            G3.postfx.setPortal({ k: 1, open: 0, inCol: sk.inCol, outCol: sk.outCol });
+            var patch = { k: 1, open: 0, inCol: sk.inCol, outCol: sk.outCol };
+            if (!portalBusy) { patch.style = nextPortalStyle(); patch.reset = true; }
+            G3.postfx.setPortal(patch);
         }
         curtain.up = true; curtain.t0 = Date.now();
         portalShut(true);
