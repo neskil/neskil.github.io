@@ -24,7 +24,10 @@
          module, so a bump no longer rewrites ~40 query-string lines (which,
          under parallel agent sessions, conflict on every master merge).
          config.js copies it to SC.VERSION. See supply-chain/CLAUDE.md. -->
-    <script>window.SC_VERSION = '1.65.0';</script>
+    <script>window.SC_VERSION = '1.66.0';</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Pixelify+Sans:wght@400;600;700&display=swap">
     <script>document.write('<link rel="stylesheet" href="style.css?v=' + SC_VERSION + '">');</script>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-9GP823TGLB"></script>
@@ -82,9 +85,9 @@
         <button id="btn-menu" class="icon-btn" title="Menu">☰</button>
         <div id="hud">
             <div class="hud-item money" id="hud-money-item"><span class="hud-label" id="hud-money-label">Money</span><span id="hud-money">$0</span></div>
-            <div class="hud-item"><span class="hud-label hud-label-full">Trucks idle</span><span class="hud-label hud-label-short">🚚</span><span id="hud-trucks">0/0</span></div>
+            <div class="hud-item"><span class="hud-label hud-label-full">Trucks idle</span><span class="hud-label hud-label-short">Idle</span><span id="hud-trucks">0/0</span></div>
             <!-- Timed runs only (SC.run.isTimed): sim time left until the bell. -->
-            <div class="hud-item clock hidden" id="hud-clock-item"><span class="hud-label hud-label-full">Time left</span><span class="hud-label hud-label-short">⏱</span><span id="hud-clock">15:00</span></div>
+            <div class="hud-item clock hidden" id="hud-clock-item"><span class="hud-label hud-label-full">Time left</span><span class="hud-label hud-label-short">Time</span><span id="hud-clock">15:00</span></div>
         </div>
     </div>
 
@@ -95,7 +98,7 @@
             <span id="hud-cashflow-val">$0/m</span>
         </button>
         <button id="hud-weather" class="hud-chip" type="button" title="Weather &amp; forecast — tap for road conditions">
-            <span id="hud-weather-val">☀️ Clear</span>
+            <span id="hud-weather-val">Clear</span>
         </button>
     </div>
 
@@ -108,29 +111,29 @@
          tuning/testing aids for development. -->
     <div id="dev-panel" class="panel hidden">
         <div class="panel-header" id="dev-header">
-            <h2>🛠 Dev tools</h2>
+            <h2>Dev tools</h2>
             <span class="panel-toggle">▾</span>
         </div>
         <div class="panel-body">
             <div class="dev-stat"><span>FPS</span><span id="dev-fps">60</span></div>
             <button class="shop-btn build-btn" id="dev-congestion" title="Congestion is otherwise fixed by difficulty for the run — this overrides it live to compare">
-                <span class="sname">🚦 Congestion</span>
+                <span class="sname">Congestion</span>
                 <span class="price" id="dev-congestion-state">On</span>
             </button>
             <button class="shop-btn" id="dev-money">
-                <span class="sname">💰 Add money</span>
+                <span class="sname">Add money</span>
                 <span class="price">+$10,000</span>
             </button>
             <button class="shop-btn" id="dev-contract">
-                <span class="sname">📜 Roll contract</span>
+                <span class="sname">Roll contract</span>
                 <span class="price">now</span>
             </button>
             <button class="shop-btn" id="dev-research">
-                <span class="sname">🔬 Finish research</span>
+                <span class="sname">Finish research</span>
                 <span class="price">instant</span>
             </button>
             <button class="shop-btn" id="dev-customer">
-                <span class="sname">🏢 Spawn next customer</span>
+                <span class="sname">Spawn next customer</span>
                 <span class="price">now</span>
             </button>
         </div>
@@ -143,10 +146,10 @@
     </div>
 
     <div id="mode-toggle" class="mode-toggle">
-        <button id="mode-build" class="mode-btn active" title="Build roads">🔨</button>
-        <button id="mode-upgrade" class="mode-btn" title="Upgrade: tap a supplier or road to level it up">⬆️</button>
-        <button id="mode-inspect" class="mode-btn" title="Inspect: hover or tap a node for its connections">🔍</button>
-        <button id="mode-heatmap" class="mode-btn" title="Heatmap: view road usage & bottleneck congestion">🔥</button>
+        <button id="mode-build" class="mode-btn active" title="Build roads" aria-label="Build roads"><svg class="px-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1h3v2h-3z M4 3h6v2h-6z M3 5h5v2h-5z M7 6h2v2h-2z M8 7h2v2h-2z M9 8h2v2h-2z M10 9h2v2h-2z M11 10h2v2h-2z M12 11h2v2h-2z M13 12h2v2h-2z"/></svg></button>
+        <button id="mode-upgrade" class="mode-btn" title="Upgrade: tap a supplier or road to level it up" aria-label="Upgrade"><svg class="px-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2v1h-2z M6 2h4v1h-4z M5 3h6v1h-6z M4 4h8v1h-8z M3 5h10v1h-10z M2 6h12v2h-12z M6 8h4v7h-4z"/></svg></button>
+        <button id="mode-inspect" class="mode-btn" title="Inspect: hover or tap a node for its connections" aria-label="Inspect"><svg class="px-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1h4v2h-4z M3 3h2v2h-2z M9 3h2v2h-2z M2 5h2v4h-2z M10 5h2v4h-2z M3 9h2v2h-2z M9 9h2v2h-2z M5 11h4v2h-4z M11 11h2v2h-2z M12 12h2v2h-2z M13 13h2v2h-2z"/></svg></button>
+        <button id="mode-heatmap" class="mode-btn" title="Heatmap: view road usage &amp; bottleneck congestion" aria-label="Heatmap"><svg class="px-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2v2h-2z M6 3h3v2h-3z M5 5h5v2h-5z M11 5h1v2h-1z M4 7h9v3h-9z M4 10h8v2h-8z M5 12h6v2h-6z M6 14h4v1h-4z"/></svg></button>
     </div>
 
     <div id="mode-hint-pill" class="hidden">
@@ -157,12 +160,12 @@
     <div id="inspect-tooltip"></div>
 
     <div id="heatmap-legend" class="panel hidden">
-        <div class="legend-header">🔥 Traffic &amp; Bottleneck Heatmap</div>
+        <div class="legend-header">Traffic &amp; Bottleneck Heatmap</div>
         <div class="legend-scale">
             <span class="scale-item low"><span class="dot"></span> Clear</span>
             <span class="scale-item med"><span class="dot"></span> Moderate</span>
             <span class="scale-item high"><span class="dot"></span> Heavy</span>
-            <span class="scale-item jam"><span class="dot"></span> Bottleneck ⚠️</span>
+            <span class="scale-item jam"><span class="dot"></span> Bottleneck</span>
         </div>
         <div id="heatmap-summary" class="legend-summary">Total Network Trips: 0</div>
     </div>
@@ -178,12 +181,12 @@
 
     <div id="contract-offer" class="hidden">
         <div class="contract-card">
-            <div class="contract-header">📜 Contract Offer</div>
+            <div class="contract-header">Contract Offer</div>
             <div id="contract-terms"></div>
             <div class="contract-timer-bar"><div id="contract-timer"></div></div>
             <div class="contract-actions">
-                <button class="menu-btn primary" id="contract-accept">✔ Accept</button>
-                <button class="menu-btn" id="contract-decline">✕ Decline</button>
+                <button class="menu-btn primary" id="contract-accept">Accept</button>
+                <button class="menu-btn" id="contract-decline">Decline</button>
             </div>
         </div>
     </div>
@@ -205,7 +208,7 @@
             <!-- ── UPGRADE SECTION ── -->
             <div id="shop-sec-upgrade" class="shop-section">
                 <button class="shop-btn" id="btn-truck">
-                    <span class="sname">🚚 Buy truck</span>
+                    <span class="sname">Buy truck</span>
                     <span class="price">$500</span>
                 </button>
                 <div class="yard-picker">
@@ -213,32 +216,32 @@
                     <button class="yard-picker-btn" id="yard-picker-btn"></button>
                 </div>
                 <button class="shop-btn" id="btn-moveTruck">
-                    <span class="sname">⇄ Move an idle truck here</span>
+                    <span class="sname">Move an idle truck here</span>
                     <span class="price">free</span>
                 </button>
                 <button class="shop-btn" id="btn-truckSpeed">
-                    <span class="sname">⚡ Truck speed <span class="lvl"></span></span>
+                    <span class="sname">Truck speed <span class="lvl"></span></span>
                     <span class="price">$300</span>
                 </button>
                 <button class="shop-btn" id="btn-factorySpeed">
-                    <span class="sname">🏭 Factory speed <span class="lvl"></span></span>
+                    <span class="sname">Factory speed <span class="lvl"></span></span>
                     <span class="price">$280</span>
                 </button>
                 <button class="shop-btn" id="btn-truckCapacity">
-                    <span class="sname">📦 Truck capacity <span class="lvl"></span></span>
+                    <span class="sname">Truck capacity <span class="lvl"></span></span>
                     <span class="price">$450</span>
                 </button>
 
                 <select id="promo-good-select" class="shop-select hidden">
-                    <option value="all">🌐 All Products</option>
+                    <option value="all">All products</option>
                 </select>
                 <button class="shop-btn hidden" id="btn-promo">
-                    <span class="sname">📣 Run promotion</span>
+                    <span class="sname">Run promotion</span>
                     <span class="price">$600</span>
                 </button>
 
                 <button class="shop-btn build-btn hidden" id="btn-auto-accept" title="Auto-accept every contract offer instantly instead of showing the Accept/Decline card">
-                    <span class="sname">🤝 Auto-accept contracts</span>
+                    <span class="sname">Auto-accept contracts</span>
                     <span class="price">Off</span>
                 </button>
             </div>
@@ -246,34 +249,34 @@
             <!-- ── BUILD SECTION ── -->
             <div id="shop-sec-build" class="shop-section hidden">
                 <button class="shop-btn build-btn" id="btn-researchLab" title="Build a Research Lab — a second concurrent research slot, and the only way into the late-tier techs">
-                    <span class="sname">🔬 Build Research Lab</span>
+                    <span class="sname">Build Research Lab</span>
                     <span class="price">$800</span>
                 </button>
                 <button class="shop-btn build-btn" id="btn-yard">
-                    <span class="sname">🅿️ Build truck yard</span>
+                    <span class="sname">Build truck yard</span>
                     <span class="price">$1,200</span>
                 </button>
                 <button class="shop-btn build-btn" id="btn-intersection" title="Connect crossing roads — place a junction exactly where two roads cross">
-                    <span class="sname">➕ Place intersection</span>
+                    <span class="sname">Place intersection</span>
                     <span class="price">$150</span>
                 </button>
                 <button class="shop-btn build-btn" id="btn-junction" title="A routing waypoint — no supply or demand, just lets roads fork/merge/reroute through it">
-                    <span class="sname">🔀 Place junction</span>
+                    <span class="sname">Place junction</span>
                     <span class="price">$400</span>
                 </button>
                 <button class="shop-btn build-btn hidden" id="btn-land" title="Push the frontier out now instead of waiting for the next delivery milestone — new land comes with a fresh supplier and a factory for sale">
-                    <span class="sname">🗺️ Buy land</span>
+                    <span class="sname">Buy land</span>
                     <span class="price">$3,500</span>
                 </button>
 
-                <div class="shop-section-title hidden" id="build-title">📍 Place supplier / factory</div>
+                <div class="shop-section-title hidden" id="build-title">Place supplier / factory</div>
                 <div id="build-list"></div>
             </div>
 
             <!-- ── RESEARCH SECTION ── -->
             <div id="shop-sec-research" class="shop-section hidden">
                 <button class="shop-btn" id="btn-research-tree">
-                    <span class="sname">🔬 Open research tree</span>
+                    <span class="sname">Open research tree</span>
                     <span class="price" id="research-shortcut-status">Open tree</span>
                 </button>
                 <p class="shop-hint">Invest upfront and wait it out to unlock manual site
@@ -284,13 +287,13 @@
 
     <div id="shop-launcher">
         <button class="launcher-btn" data-sec="research" title="Research — unlock new tech">
-            <span class="lb-icon">🔬</span><span class="lb-text">Research</span>
+            <span class="lb-icon"><svg class="px-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1h6v1h-6z M7 2h2v4h-2z M6 6h4v1h-4z M5 7h6v2h-6z M4 9h8v2h-8z M3 11h10v3h-10z M4 14h8v1h-8z"/></svg></span><span class="lb-text">Research</span>
         </button>
         <button class="launcher-btn" data-sec="build" title="Build — yards, junctions, factories">
-            <span class="lb-icon">🏗️</span><span class="lb-text">Build</span>
+            <span class="lb-icon"><svg class="px-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h2v13h-2z M3 1h12v2h-12z M5 3h2v2h-2z M12 3h1v5h-1z M10 8h5v3h-5z M1 13h7v2h-7z"/></svg></span><span class="lb-text">Build</span>
         </button>
         <button class="launcher-btn" data-sec="upgrade" title="Upgrade — buy trucks &amp; upgrades">
-            <span class="lb-icon">⚡</span><span class="lb-text">Upgrade</span>
+            <span class="lb-icon"><svg class="px-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h9v8h-9z M10 5h3v2h-3z M10 7h5v4h-5z M2 11h3v3h-3z M10 11h3v3h-3z"/></svg></span><span class="lb-text">Upgrade</span>
         </button>
     </div>
 
@@ -299,16 +302,16 @@
     <div id="crossing-overlay" class="hidden">
         <div class="menu-card">
             <div class="menu-title">
-                <h1>🌊 River crossing</h1>
+                <h1>River crossing</h1>
             </div>
             <p class="crossing-text">This road crosses the river — how should it cross?</p>
             <button class="menu-btn primary" id="crossing-bridge">
-                🌉 Bridge <span class="crossing-cost" id="crossing-bridge-cost"></span>
+                Bridge <span class="crossing-cost" id="crossing-bridge-cost"></span>
             </button>
             <button class="menu-btn" id="crossing-ferry">
-                ⛴️ Ferry (cheaper, slower) <span class="crossing-cost" id="crossing-ferry-cost"></span>
+                Ferry (cheaper, slower) <span class="crossing-cost" id="crossing-ferry-cost"></span>
             </button>
-            <button class="menu-btn" id="crossing-cancel">✕ Cancel</button>
+            <button class="menu-btn" id="crossing-cancel">Cancel</button>
         </div>
     </div>
 
@@ -318,17 +321,17 @@
     <div id="yard-overlay" class="hidden">
         <div class="menu-card">
             <div class="menu-title">
-                <h1>🅿️ Station new trucks</h1>
+                <h1>Station new trucks</h1>
             </div>
             <div id="yard-overlay-list"></div>
-            <button class="menu-btn" id="yard-overlay-cancel">✕ Cancel</button>
+            <button class="menu-btn" id="yard-overlay-cancel">Cancel</button>
         </div>
     </div>
 
     <div id="research-overlay" class="hidden">
         <div class="research-tree-card">
             <div class="research-tree-header">
-                <h1>🔬 Research Tree</h1>
+                <h1>Research Tree</h1>
                 <!-- Zoom controls: the page itself is user-scalable=no (the map
                      canvas owns pinch), so the tree carries its own zoom —
                      pinch inside it, or these buttons. -->
@@ -349,7 +352,7 @@
     <div id="stats-overlay" class="hidden">
         <div class="stats-card">
             <div class="stats-header">
-                <h1>📊 Stats &amp; Achievements</h1>
+                <h1>Stats &amp; Achievements</h1>
                 <button class="icon-btn" id="stats-close" title="Close">✕</button>
             </div>
             <div class="stats-body">
@@ -378,7 +381,7 @@
                 <div id="stats-achievements" class="stats-ach-grid"></div>
 
                 <div style="margin-top: 1.5rem; display: flex; justify-content: center;">
-                    <button class="menu-btn danger small" id="stats-reset-career" style="margin: 0; padding: 0.5rem 1rem; font-size: 0.85rem; width: auto;">🗑 Reset Career</button>
+                    <button class="menu-btn danger small" id="stats-reset-career" style="margin: 0; padding: 0.5rem 1rem; font-size: 0.85rem; width: auto;">Reset career</button>
                 </div>
             </div>
         </div>
@@ -399,13 +402,13 @@
             <!-- Shared by both ways a run ends: foreclosure (as written here)
                  and a timed run's bell, which rewrites title/text/button. -->
             <div class="menu-title">
-                <h1 id="gameover-title">🏦 Loan defaulted!</h1>
+                <h1 id="gameover-title">Loan defaulted!</h1>
             </div>
             <p class="gameover-text" id="gameover-text">The debt spiralled past your credit limit and the
                grace period ran out — the bank has foreclosed on the company.</p>
             <div class="menu-stats" id="gameover-stats"></div>
-            <button class="menu-btn hidden" id="gameover-share">📋 Copy result</button>
-            <button class="menu-btn primary" id="gameover-restart">↻ Start a new company</button>
+            <button class="menu-btn hidden" id="gameover-share">Copy result</button>
+            <button class="menu-btn primary" id="gameover-restart">Start a new company</button>
         </div>
     </div>
 
@@ -421,38 +424,38 @@
 
             <div class="menu-body">
                 <div class="menu-section menu-stats-panel">
-                    <div class="menu-section-title">📊 Current Run Status</div>
+                    <div class="menu-section-title">Company Ledger</div>
                     <div class="menu-stats" id="menu-stats"></div>
                 </div>
 
                 <div class="menu-section menu-actions-panel">
-                    <button class="menu-btn primary menu-resume-btn" id="menu-resume">▶ Resume Game</button>
+                    <button class="menu-btn primary menu-resume-btn" id="menu-resume">Resume game</button>
 
-                    <div class="menu-section-title">⚙️ Audio &amp; Settings</div>
+                    <div class="menu-section-title">Audio &amp; Settings</div>
                     <div class="menu-grid">
-                        <button class="menu-btn" id="menu-sound">🔊 Sound</button>
-                        <button class="menu-btn" id="menu-music">🎵 Music</button>
-                        <button class="menu-btn" id="menu-pills">🏷 Factory labels</button>
-                        <button class="menu-btn" id="menu-fullscreen">⛶ Full screen</button>
+                        <button class="menu-btn" id="menu-sound">Sound</button>
+                        <button class="menu-btn" id="menu-music">Music</button>
+                        <button class="menu-btn" id="menu-pills">Factory labels</button>
+                        <button class="menu-btn" id="menu-fullscreen">Full screen</button>
                     </div>
                     <!-- One level per channel; the toggles above still mute outright. -->
                     <div class="menu-sliders">
-                        <label class="menu-slider"><span>🔔 Effects</span><input type="range" min="0" max="100" step="5" id="menu-vol-sfx"><b id="menu-vol-sfx-val"></b></label>
-                        <label class="menu-slider"><span>🌧 Ambience</span><input type="range" min="0" max="100" step="5" id="menu-vol-amb"><b id="menu-vol-amb-val"></b></label>
-                        <label class="menu-slider"><span>🎵 Music</span><input type="range" min="0" max="100" step="5" id="menu-vol-music"><b id="menu-vol-music-val"></b></label>
+                        <label class="menu-slider"><span>Effects</span><input type="range" min="0" max="100" step="5" id="menu-vol-sfx"><b id="menu-vol-sfx-val"></b></label>
+                        <label class="menu-slider"><span>Ambience</span><input type="range" min="0" max="100" step="5" id="menu-vol-amb"><b id="menu-vol-amb-val"></b></label>
+                        <label class="menu-slider"><span>Music</span><input type="range" min="0" max="100" step="5" id="menu-vol-music"><b id="menu-vol-music-val"></b></label>
                     </div>
 
-                    <div class="menu-section-title">🛠 Tools &amp; Info</div>
+                    <div class="menu-section-title">Tools &amp; Info</div>
                     <div class="menu-grid">
-                        <button class="menu-btn" id="menu-save">💾 Save now</button>
-                        <button class="menu-btn" id="menu-achievements">📊 Stats &amp; Badges</button>
-                        <button class="menu-btn" id="menu-help">❓ How to play</button>
-                        <button class="menu-btn" id="menu-dev">🛠 Dev tools</button>
+                        <button class="menu-btn" id="menu-save">Save now</button>
+                        <button class="menu-btn" id="menu-achievements">Stats &amp; Badges</button>
+                        <button class="menu-btn" id="menu-help">How to play</button>
+                        <button class="menu-btn" id="menu-dev">Dev tools</button>
                     </div>
 
                     <div class="menu-footer-actions">
-                        <button class="menu-btn danger" id="menu-newgame">🗑 New game</button>
-                        <a class="menu-btn secondary" id="menu-exit" href="../index.html">🚪 Exit to home</a>
+                        <button class="menu-btn danger" id="menu-newgame">New game</button>
+                        <a class="menu-btn secondary" id="menu-exit" href="../index.html">Exit to home</a>
                     </div>
                 </div>
             </div>
@@ -498,14 +501,14 @@
             <ul>
                 <li><b>Guided walkthrough:</b> new runs start with a 4-step guided walkthrough to help link your first bakery, suppliers, and HQ.</li>
                 <li><b>Build roads:</b> tap a node, then tap another. Crossing the river pops up a choice: a pricier bridge (fast) or a cheaper ferry (slower boat crossing).</li>
-                <li><b>Roads can't overlap:</b> a road can't run over a site it doesn't stop at, and it can't cross another road — plan the network instead of drawing one long diagonal over everything. The dashed preview tells you before you tap: <span style="color:#34d399">green</span> with the price when it's fine, <span style="color:#f87171">red</span> with an ✕ on whatever is in the way when it isn't, and a green suggestion showing the legal way round (hop through that site, or connect to the end of the road you're crossing). After the <b>Road Crossings ➕</b> research you may cross a road after all — each crossing builds an <b>interchange</b> (a junction where the two roads meet, both split through it) for a fee, ringed and priced in the preview.</li>
+                <li><b>Roads can't overlap:</b> a road can't run over a site it doesn't stop at, and it can't cross another road — plan the network instead of drawing one long diagonal over everything. The dashed preview tells you before you tap: <span class="ink-good">green</span> with the price when it's fine, <span class="ink-bad">red</span> with an ✕ on whatever is in the way when it isn't, and a green suggestion showing the legal way round (hop through that site, or connect to the end of the road you're crossing). After the <b>Road Crossings</b> research you may cross a road after all — each crossing builds an <b>interchange</b> (a junction where the two roads meet, both split through it) for a fee, ringed and priced in the preview.</li>
                 <li><b>Fill orders:</b> connect each ingredient's supplier to the factory, and the factory to the ordering HQ/DC. Dispatch is automatic.</li>
                 <li><b>Earn &amp; grow:</b> payouts fund more roads, trucks, factories and upgrades. Completing deliveries expands the map into new regions linked by paved highways.</li>
                 <li><b>Credit line:</b> you can spend into the red down to −$1,500, but debt bleeds interest every minute (rate set by difficulty — 15%/min on Normal). If interest drags you <i>below</i> the limit, a default countdown starts — recover in time or the bank forecloses and the run ends. Sandbox never forecloses.</li>
                 <li><b>Research &amp; Promotions:</b> in the Shop panel, invest upfront to unlock upgrades like manual site placement and Marketing Blitz (run targeted promotions on specific goods for massive demand bursts). Changed your mind? Cancel a running project for a refund of the time it hasn't used yet.</li>
                 <li><b>Truck yards:</b> HQ is your first yard. Build more (Shop panel) to station trucks closer to distant routes — idle trucks head home to their yard, so they stay ready near their own region.</li>
                 <li><b>Junctions:</b> place one (Shop panel) anywhere on land to fork, merge or reroute roads through a point that isn't a supplier, factory or city — no supply or demand of its own, just a waypoint for shaping the network.</li>
-                <li><b>Supplier stock:</b> suppliers hold a finite stock that refills over time — trucks wait at a dry supplier. Upgrade mode (⬆️, bottom right): tap a supplier twice to raise its stock cap and refill rate.</li>
+                <li><b>Supplier stock:</b> suppliers hold a finite stock that refills over time — trucks wait at a dry supplier. Upgrade mode (the up-arrow key, bottom right): tap a supplier twice to raise its stock cap and refill rate.</li>
                 <li><b>Highways:</b> after the Asphalt Paving research, use Upgrade mode on a road to pave it — trucks drive 60% faster and shrug off bad weather.</li>
                 <li><b>Weather &amp; Cashflow:</b> rainstorms and snowfalls slow unpaved roads and river ferries (paved highways resist both). Tap the live <b>$/min</b> or <b>Weather</b> chip under the top-left HUD bar for a breakdown of upkeep costs, revenue, and upcoming road conditions.</li>
                 <li><b>Congestion &amp; Difficulty Ramp:</b> a difficulty trait (on for Normal/Hard) — busy roads slow down past a few trucks. As your delivery count grows, order deadlines tighten and spawn rates speed up for a scaling challenge.</li>
@@ -514,7 +517,7 @@
                 <li><b>Move around:</b> drag to pan, scroll or pinch to zoom. Tap a road twice to demolish it — or on a phone, hold it. Holding a for-sale factory buys it.</li>
                 <li><b>Timed &amp; daily runs:</b> pick a run on the new-game screen. A timed challenge gives you 15 minutes and scores your <b>profit at the bell</b>; the daily challenge is the same, on one map for everyone that day. Your best score on each is kept.</li>
                 <li><b>Missed orders say why:</b> the toast names the cause — no route, a supplier that ran dry, no free truck, a factory backlog, or just too slow — and Stats keeps a tally with the fix for each.</li>
-                <li><b>Inspect mode (🔍, bottom right):</b> hover (or tap on mobile) a node to see its connections, needed ingredients, or city orders. Tap <b>[Toggle]</b> on a factory to specialize it for a <b>1.5× crafting speed boost</b>!</li>
+                <li><b>Inspect mode (the magnifier key, bottom right):</b> hover (or tap on mobile) a node to see its connections, needed ingredients, or city orders. Tap <b>[Toggle]</b> on a factory to specialize it for a <b>1.5× crafting speed boost</b>!</li>
                 <li><b>Sound &amp; Music (☰ menu):</b> toggle synthesized sound effects, weather/traffic ambience, and procedural music independently, with a volume slider for each.</li>
                 <li><b>Stats &amp; Achievements (☰ menu):</b> deliveries by product, a money-over-time chart, your busiest road, and milestone badges for things like your first bridge or a 10-truck fleet.</li>
             </ul>

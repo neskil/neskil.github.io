@@ -756,7 +756,7 @@
                 <div><span>Interest paid</span><b>${fmt(st.interestPaid)}</b></div>
                 <div><span>Orders filled / missed</span><b>${st.delivered} / ${st.missed}</b></div>
                 ${product ? `<div><span>Best seller</span><b>${SC.emojiOf(product)} ${SC.nameOf(product)} × ${st.deliveredByProduct[product]}</b></div>` : ''}
-                ${miss ? `<div><span>Most misses</span><b>${SC.MISS_REASONS[miss].emoji} ${SC.MISS_REASONS[miss].label} × ${st.missedReasons[miss]}</b></div>` : ''}`;
+                ${miss ? `<div><span>Most misses</span><b>${SC.MISS_REASONS[miss].label} × ${st.missedReasons[miss]}</b></div>` : ''}`;
         }
 
         SC.on('gameOver', d => {
@@ -778,7 +778,7 @@
             SC.save.clear(); // finished runs don't resume; the score is filed
             const daily = SC.state.runMode === 'daily';
             $('gameover-overlay').classList.add('finished');
-            $('gameover-title').textContent = daily ? '📅 Daily challenge complete!' : "⏱️ Time's up!";
+            $('gameover-title').textContent = daily ? 'Daily challenge complete!' : "Time's up!";
             $('gameover-text').textContent = d.isBest
                 ? (d.prevBest === null ? 'First score on this board — now beat it.' : `New best — up from ${U.fmtSigned(d.prevBest)}!`)
                 : `Best on this board: ${U.fmtSigned(d.best)}.`;
@@ -786,7 +786,7 @@
                 <div><span>Profit at the bell</span><b class="${d.score < 0 ? 'neg' : 'pos'}">${U.fmtSigned(d.score)}</b></div>
                 ${runSummaryRows()}`;
             $('gameover-share').classList.remove('hidden');
-            $('gameover-restart').textContent = daily ? '↻ Try today again' : '↻ Play again';
+            $('gameover-restart').textContent = daily ? 'Try today again' : 'Play again';
             $('gameover-overlay').classList.remove('hidden');
         });
         on('gameover-share', 'click', () => {
