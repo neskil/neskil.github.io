@@ -8359,12 +8359,18 @@
         var perPath = R.pathPerPath;
         var i, j;
 
-        var spread = P.spray(aim.over || 0);
-        var angle = C.CONE_ANGLE + spread.yaw;
+        var longH = G3.longHole(world.hole);
+        var lp = C.LONG_PATH;
+        var over = Math.max(0, Math.min(1, aim.over || 0));
+        var spread = P.spray(over);
+        var bandT = longH ? Math.max(0, Math.min(1, (over - lp.BAND_FROM) / (1 - lp.BAND_FROM))) : 1;
+        var bandK = longH ? Math.pow(bandT, 1.35) : 1;
+        var showCone = !longH || bandK > 0.005;
+        var angle = (longH ? C.CONE_ANGLE * bandK : C.CONE_ANGLE) + spread.yaw;
         var seconds = 0.5 + frac * 0.5;
         // The long game's air is a real flight, longer in time over the same
         // ground by 3.4 over its pace (CONFIG.AIR); the cone is cut by distance.
-        if (G3.longHole(world.hole)) seconds *= Math.max(1, 3.4 / P.airPace());
+        if (longH) seconds *= Math.max(1, 3.4 / P.airPace());
         var pts = P.previewPath(world, aim.yaw + (aim.bend || 0), aim.power, aim.loft, seconds, aim.bite, aim.spin, aim.topped);
 
         /* Under MIN_POWER there is no shot to preview: launch() refuses it and
@@ -8373,9 +8379,11 @@
            a freshly loaded hole does until the player winds a swing on. The
            wedge is drawn only when there is no shot, so the shot preview never
            carries a duplicate arrow. */
-        R.pathCone.visible = R.pathLine.visible = pts.length > 1;
-        R.pathHead.visible = pts.length > 1;
-        if (pts.length < 2) return;
+        var hasPath = pts.length > 1;
+        R.pathLine.visible = hasPath;
+        R.pathCone.visible = hasPath && showCone;
+        R.pathHead.visible = hasPath;
+        if (!hasPath) return;
 
         // Ground distance to each sample, and to the first bounce.
         var cum = [0], turnD = -1;
@@ -8421,6 +8429,11 @@
            started on. Without that last part a ricochet, which reverses the
            direction of travel, swaps the two edges over and the strip ties
            itself into a bow across the rail. */
+        var baseW = longH ? C.CONE_WIDTH * R.look : C.CONE_WIDTH;
+        var lineHalf = longH ? lp.LINE_HALF : LINE_HALF;
+        var lineGrow = longH ? lp.LINE_GROW : LINE_GROW;
+        var lineAlpha = longH ? lp.LINE_ALPHA : LINE_ALPHA;
+        var conePeak = CONE_ALPHA * (longH ? lp.BAND_ALPHA * bandK : 1);
         var sideX = 0, sideZ = 0;
         for (j = 0; j < perPath; j++) {
             var a = mid[Math.max(0, j - 1)], b = mid[Math.min(perPath - 1, j + 1)];
@@ -8430,20 +8443,22 @@
             dx /= len; dz /= len;
             if (j && (dz * sideX - dx * sideZ) < 0) { dx = -dx; dz = -dz; }
             sideX = dz; sideZ = -dx;
-            /* The cone opens with distance — that is the whole shape of it —
-               but it stops opening at the first bounce. Past a ricochet the
-               spread is no longer a fan out of the clubface, it is one line
-               off a rail, and a cone that kept flaring there drew a wedge the
-               size of the hole out of a shot that has one place to go. */
-            var od = turnD >= 0 ? Math.min(mid[j].d, turnD) : mid[j].d;
-            var half = C.CONE_WIDTH + od * Math.tan(angle);
-            left[j].x = mid[j].x + dz * half;
-            left[j].y = right[j].y = mid[j].y;
-            left[j].z = mid[j].z - dx * half;
-            right[j].x = mid[j].x - dz * half;
-            right[j].z = mid[j].z + dx * half;
+            if (showCone) {
+                /* The cone opens with distance — that is the whole shape of it —
+                   but it stops opening at the first bounce. Past a ricochet the
+                   spread is no longer a fan out of the clubface, it is one line
+                   off a rail, and a cone that kept flaring there drew a wedge the
+                   size of the hole out of a shot that has one place to go. */
+                var od = turnD >= 0 ? Math.min(mid[j].d, turnD) : mid[j].d;
+                var half = baseW + od * Math.tan(angle);
+                left[j].x = mid[j].x + dz * half;
+                left[j].y = right[j].y = mid[j].y;
+                left[j].z = mid[j].z - dx * half;
+                right[j].x = mid[j].x - dz * half;
+                right[j].z = mid[j].z + dx * half;
+            }
             // The line rides the same normal, a hair either side of centre.
-            var lh = LINE_HALF + mid[j].d * LINE_GROW;
+            var lh = lineHalf + mid[j].d * lineGrow;
             lineL[j].x = mid[j].x + dz * lh;
             lineL[j].y = lineR[j].y = mid[j].y;
             lineL[j].z = mid[j].z - dx * lh;
@@ -8458,10 +8473,10 @@
            there is an arrowhead sitting on it saying where. */
         var fadeFrom = Math.max(0.25, 1 - (C.CONE_FADE + spread.power * 1.4));
         var tailAlpha = cut ? 0 : 0.34;
-        function alphaAt(t) {
-            if (t <= fadeFrom) return CONE_ALPHA;
+        function kAt(t) {
+            if (t <= fadeFrom) return 1;
             var k = (t - fadeFrom) / (1 - fadeFrom);
-            return CONE_ALPHA * (tailAlpha + (1 - tailAlpha) * Math.pow(1 - k, 1.7));
+            return tailAlpha + (1 - tailAlpha) * Math.pow(1 - k, 1.7);
         }
         /* Past the first bounce the cone is a fainter claim — the line off the
            rail is right, but everything after a ricochet compounds — and it
@@ -8478,22 +8493,26 @@
         for (i = 0; i < perPath - 1; i++) {
             var base = i * 6;
             var tA = i / (perPath - 1), tB = (i + 1) / (perPath - 1);
-            putPathQuad(pos, base, left[i], right[i], right[i + 1], left[i + 1]);
-            setPathQuadShade(col, base,
-                shadeAt(tA), alphaAt(tA) * fadeAt(mid[i].d),
-                shadeAt(tB), alphaAt(tB) * fadeAt(mid[i + 1].d));
+            var kA = kAt(tA), kB = kAt(tB);
+            if (showCone) {
+                putPathQuad(pos, base, left[i], right[i], right[i + 1], left[i + 1]);
+                setPathQuadShade(col, base,
+                    shadeAt(tA), conePeak * kA * fadeAt(mid[i].d),
+                    shadeAt(tB), conePeak * kB * fadeAt(mid[i + 1].d));
+            }
             /* The line fades on the same curve as the cone it sits in — it is
                the same claim, drawn tighter, so it must not outlive it — but
-               scaled off its own, higher, ceiling. */
-            var kA = alphaAt(tA) / CONE_ALPHA, kB = alphaAt(tB) / CONE_ALPHA;
+               scaled off its own ceiling. */
             putPathQuad(lpos, base, lineL[i], lineR[i], lineR[i + 1], lineL[i + 1]);
             setPathQuadShade(lcol, base,
-                1, LINE_ALPHA * kA * fadeAt(mid[i].d),
-                1, LINE_ALPHA * kB * fadeAt(mid[i + 1].d));
+                1, lineAlpha * kA * fadeAt(mid[i].d),
+                1, lineAlpha * kB * fadeAt(mid[i + 1].d));
         }
-        R.pathCone.geometry.attributes.position.needsUpdate = true;
-        R.pathCone.geometry.attributes.color.needsUpdate = true;
-        R.pathCone.geometry.computeBoundingSphere();
+        if (showCone) {
+            R.pathCone.geometry.attributes.position.needsUpdate = true;
+            R.pathCone.geometry.attributes.color.needsUpdate = true;
+            R.pathCone.geometry.computeBoundingSphere();
+        }
         R.pathLine.geometry.attributes.position.needsUpdate = true;
         R.pathLine.geometry.attributes.color.needsUpdate = true;
         R.pathLine.geometry.computeBoundingSphere();
@@ -8501,7 +8520,7 @@
         // the overdraw comes on: the cone widening and the cone reddening are
         // the same fact told twice, and one of them reads from any angle.
         R.pathCone.material.color.set(0xffffff)
-            .lerp(R.arrow.material.color, Math.min(1, (aim.over || 0) * 1.15));
+            .lerp(R.arrow.material.color, Math.min(1, over * 1.15));
         R.pathLine.material.color.copy(R.pathCone.material.color);
 
         /* The arrowhead: where the loaded shot itself lands, or first meets a
@@ -8518,7 +8537,7 @@
         var hlen = Math.hypot(hdx, hdz) || 1;
         hdx /= hlen; hdz /= hlen;
         var hpx = -hdz, hpz = hdx;
-        var hs = 0.14 + frac * 0.05;
+        var hs = (0.14 + frac * 0.05) * (longH ? Math.max(0.55, R.look) : 1);
         var hp = R.pathHead.geometry.attributes.position.array;
         hp[0] = headPos.x - hpx * hs; hp[1] = headPos.y; hp[2] = headPos.z - hpz * hs;
         hp[3] = headPos.x + hpx * hs; hp[4] = headPos.y; hp[5] = headPos.z + hpz * hs;
@@ -8526,6 +8545,7 @@
         R.pathHead.geometry.attributes.position.needsUpdate = true;
         R.pathHead.geometry.computeBoundingSphere();
         R.pathHead.material.color.copy(R.arrow.material.color);
+        R.pathHead.material.opacity = longH ? lp.HEAD_ALPHA : 0.95;
     }
 
     function updateAim(world, aim) {
@@ -8566,9 +8586,8 @@
         if (pathStale(world, aim)) updatePath(world, aim, frac);
 
         // The ground arrow only shows the aim line before a shot is loaded;
-        // once the preview cone and arrowhead are active, hide it so the two
-        // arrowheads never overlap.
-        R.arrow.visible = !R.pathCone.visible;
+        // once the preview path is active, hide it so the two never overlap.
+        R.arrow.visible = !R.pathLine.visible;
 
         if (R.arrow.visible) {
             // The strip: two triangles, written straight into the buffer so
