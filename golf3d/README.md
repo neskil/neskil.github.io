@@ -4805,6 +4805,18 @@ is over (`phase === 'holed'`, a picked-up ball included — then with no lap
 to carry on from, so it starts from standing); reduced motion gets neither
 the dive nor the wipe.
 
+Since v1.261.0 the full-screen transition in `postfx.js` (`portalStyle`) varies
+between holes via a non-repeating shuffled deck (`game.js → nextPortalStyle`),
+with matching audio cues (`audio.js → warpIn`/`warpOpen`): **Black Hole
+Vortex**, **Hyperspace** (cobalt cloud tunnel and white-cyan starlight streaks),
+**Warp Speed** (dark starfield, prismatic cyan/gold/violet streaks and a
+horizontal anamorphic flash), and **Wormhole Slipstream** (swaying 3D ringed
+tunnel). All four run off a portal-local clock (`portalTime`, reset per jump)
+with constant angular rates and pure analytic harmonic clouds / integer-sector
+polar streaks — replacing the old Cartesian lattice noise (`pp * 3.2`) and
+radius-dependent `time * f(pr)` winding that turned into sharp square grid
+blocks on mobile GPUs and concentric Moiré rings on long sessions.
+
 ### The picker: everything side by side
 
 One page (v1.153.0). On top, three ways to be dealt a round: **Play the

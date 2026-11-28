@@ -1051,10 +1051,19 @@
                     if (R.state.diveBH && R.state.diveBH.visible) bhSeen = true;
                     if (R.state.fx && G3.postfx.state.uComp.lens.value.some(function (v) { return v.w > 0.3; })) lensSeen = true;
                 }
+                var stylesOk = true;
                 if (R.state.fx && G3.postfx.setPortal) {
-                    G3.postfx.setPortal({ k: 0.5, open: 1, inCol: 0xf0a868, outCol: 0x1b2a55 });
-                    R.frame(1 / 60, world, { yaw: 0, power: 0 });
+                    var nStyles = G3.postfx.PORTAL_STYLES || 4;
+                    for (var si = 0; si < nStyles; si++) {
+                        G3.postfx.setPortal({ k: 1, open: 0, style: si, reset: true, inCol: 0xf0a868, outCol: 0x1b2a55 });
+                        if (G3.postfx.state.uComp.portalTime.value !== 0 || G3.postfx.state.uComp.portalStyle.value !== si) stylesOk = false;
+                        R.frame(1 / 60, world, { yaw: 0, power: 0 });
+                        if (!(G3.postfx.state.uComp.portalTime.value > 0)) stylesOk = false;
+                        G3.postfx.setPortal({ k: 0.5, open: 1, style: si });
+                        R.frame(1 / 60, world, { yaw: 0, power: 0 });
+                    }
                     G3.postfx.setPortal(null);
+                    if (G3.postfx.state.uComp.portalTime.value !== 0) stylesOk = false;
                 }
                 assert('startDive starts and opens a black hole at the cup', ok && bhSeen);
                 assert('dive camera arches up over the green and plunges down into the hole',
@@ -1062,6 +1071,7 @@
                 assert('dive drives the portal transition to completion in sync',
                     portalSeen && portalMax > 0.99 && doneCount === 1);
                 if (R.state.fx) assert('cup black hole bends the green around it (postfx lens)', lensSeen);
+                if (R.state.fx) assert('all four portal warp themes reset and advance portalTime cleanly', stylesOk);
                 var errs = drainErrors(), bad = unlinkedPrograms();
                 assert('black hole dive and portal shader render with no GL errors',
                     errs.length === 0 && bad.length === 0, errs.concat(bad).join(' | ').slice(0, 400));
