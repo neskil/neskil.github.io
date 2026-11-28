@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.259.0';
+G3.VERSION = '1.260.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -962,6 +962,23 @@ G3.CONFIG = {
     CONE_WIDTH: 0.15,     // half-width at the ball itself, before the angle
     CONE_RANGE: 9,        // world units of forward reach, whatever the club
     CONE_FADE: 0.42,      // the tail of it that fades to nothing
+
+    /* On a long hole the preview is a subtle line rather than a band (the
+       owner: "for the long game, the back stroke that shows the projected
+       ball path is more subtle and a line instead of band. The band makes
+       sense for mini golf and if you really pull back the stroke too far").
+       Inside a full swing — and the free sliver of overdraw (SWING.ARM) —
+       only the centre line is drawn, slimmer and softer than mini golf's.
+       Past BAND_FROM of overdraw the spread band fades back in to show the
+       miss being risked, up to BAND_ALPHA of the mini-golf cone's opacity. */
+    LONG_PATH: {
+        LINE_ALPHA: 0.56,   // softer than mini golf's 0.92
+        LINE_HALF: 0.015,   // slim at the ball (matches LONG_BALL.BALL scale)
+        LINE_GROW: 0.0022,  // gentle perspective hold down the flight
+        HEAD_ALPHA: 0.68,   // softer landing marker on short chips/putts
+        BAND_FROM: 0.12,    // overdraw share where the spread band begins to appear
+        BAND_ALPHA: 0.72    // peak band opacity as a share of CONE_ALPHA at full overdraw
+    },
 
     /* The intro flyover (flyover.js): the sweep from over the green back to
        the tee that a new hole opens with. Seconds, and world units.
