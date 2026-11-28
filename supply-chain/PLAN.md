@@ -1,7 +1,7 @@
 # Supply Chain Tycoon — development plan (v1 → v2)
 
 Status: **agreed 2026-07-15** (decisions below); last synced with shipped
-reality **2026-11-28 (v1.66.0)**. Baseline is v1.0.0 (playable core loop:
+reality **2026-11-28 (v1.67.0)**. Baseline is v1.0.0 (playable core loop:
 roads, trucks, orders, upgrades, milestone map growth, pan/pinch camera).
 
 This file owns the roadmap: the Shipped log, the phased items (all of
@@ -39,6 +39,14 @@ in Phase 4 — not in README.md, which now just points here. See
 
 ## Shipped
 
+- v1.67.0: **neon dispatch-console UI & unified vector icon set** — dialed
+  back the v1.66.0 retro bevels into an architectural dark-neon console skin
+  aligned with the isometric map (`Chakra Petch` + `Barlow Semi Condensed`,
+  opaque midnight-slate windows with cyan/amber/emerald header accent bars,
+  sunken telemetry wells, zero frosted blur), and replaced every remaining
+  emoji across menus, orders, recipe graphs, tooltips, toasts, and the map
+  canvas with a unified geometric SVG / `Path2D` vector icon set
+  (`js/icons.js`).
 - v1.66.0: **classic tycoon UI skin for menus, HUD, panels, and overlays** —
   replaced the dark translucent glassmorphism chrome and UI emojis with a
   classic 90s management-sim window system (`Pixelify Sans` + `Barlow Semi

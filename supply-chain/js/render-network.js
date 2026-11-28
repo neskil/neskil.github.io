@@ -303,11 +303,7 @@
                 if (heat > 0.75 || excess > 0) {
                     const mx = (e.a.x + e.b.x) / 2, my = (e.a.y + e.b.y) / 2;
                     const p = S(mx, my);
-                    R.ctx.font = 'bold ' + Math.max(10, Math.round(12 * z)) + 'px sans-serif';
-                    R.ctx.textAlign = 'center';
-                    R.ctx.textBaseline = 'middle';
-                    R.ctx.fillStyle = '#ef4444';
-                    R.ctx.fillText('⚠️', p.x, p.y - 8 * z);
+                    emoji('warn', p.x, p.y - 8 * z, Math.max(12, Math.round(14 * z)));
                 }
             } else if (SC.state.congestionEnabled && !armed) {
                 // Standard congestion heat
@@ -983,11 +979,7 @@
             R.ctx.beginPath();
             R.ctx.arc(bx, by, 7 * z, 0, Math.PI * 2);
             R.ctx.fill();
-            R.ctx.fillStyle = '#ffffff';
-            R.ctx.font = `${Math.round(9 * z)}px sans-serif`;
-            R.ctx.textAlign = 'center';
-            R.ctx.textBaseline = 'middle';
-            R.ctx.fillText('⚡', bx, by);
+            if (SC.icons) SC.icons.draw(R.ctx, 'bolt', bx, by, 10 * z, '#0b1322');
         }
 
         // Under construction progress bar & countdown timer
@@ -1018,7 +1010,7 @@
 
             // Countdown Label
             const secsLeft = Math.ceil(total - (n.constructTimer || 0));
-            labelAt(`🏗️ Building ${secsLeft}s`, tc.x, by - 8 * z, { color: '#fbbf24', font: `bold ${Math.max(9, Math.round(11 * z))}px monospace` });
+            labelAt(`Building ${secsLeft}s`, tc.x, by - 8 * z, '#fbbf24', Math.max(9, Math.round(11 * z)));
         }
 
         // Production status pill. First group is the finished good:
@@ -1890,7 +1882,7 @@
             const band = SC.biomeAt(x, y);
             const f = SC.groundYield(pm.good, x, y);
             const col = f >= 1.05 ? '#34d399' : f <= 0.95 ? '#f87171' : '#e2e8f0';
-            labelAt(`${band.emoji} ${band.label} · ${Math.round(f * 100)}% yield`, tc.x, tc.y - 36, col, 10);
+            labelAt(`${band.label} · ${Math.round(f * 100)}% yield`, tc.x, tc.y - 36, col, 10);
         }
     }
 
@@ -1931,10 +1923,7 @@
         R.ctx.restore();
 
         R.ctx.globalAlpha = alpha;
-        R.ctx.font = '15px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-        R.ctx.textAlign = 'center';
-        R.ctx.textBaseline = 'middle';
-        R.ctx.fillText(icon, ex - Math.cos(angle) * 20, ey - Math.sin(angle) * 20);
+        emoji(icon, ex - Math.cos(angle) * 20, ey - Math.sin(angle) * 20, 16);
         R.ctx.globalAlpha = 1;
     }
 
