@@ -120,6 +120,12 @@ html[data-theme="card-golf-hub"] {
     --hue: 140;
 }
 
+html[data-theme="card-spotlight"] {
+    --bg-color-1: #091a12;
+    --bg-color-2: #172a1c;
+    --hue: 148;
+}
+
 html[data-theme="card-cv"] {
     --bg-color-1: #0f1724;
     --bg-color-2: #1a2332;
@@ -551,6 +557,19 @@ p.subtitle {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.09);
     transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.shelf-chip-spotlight {
+    color: #fde68a;
+    background: rgba(251, 191, 36, 0.08);
+    border-color: rgba(251, 191, 36, 0.28);
+}
+
+.shelf-chip-spotlight:hover,
+.shelf-chip-spotlight:focus-visible {
+    color: #fef3c7;
+    background: rgba(251, 191, 36, 0.17);
+    border-color: rgba(251, 191, 36, 0.52);
 }
 
 /* The one chip that is a button: it sends you somewhere you have not been. */
@@ -1002,6 +1021,275 @@ p.subtitle {
 
 #card-golf-hub .card-link {
     color: rgb(134, 239, 172);
+}
+
+/* ── Spotlight shelf & featured hero card ────────────────────────────
+   Full-width showcase at the top of the page. Keeps the glass, tilt and
+   glare of the rest of the grid, but breaks out of the 3-column rhythm
+   with a live preview frame, warm brass/emerald trim and direct launch. */
+.shelf-spotlight .shelf-head {
+    border-bottom-color: rgba(251, 191, 36, 0.26);
+}
+
+.shelf-spotlight .shelf-head:hover {
+    border-bottom-color: rgba(251, 191, 36, 0.48);
+}
+
+.shelf-spotlight .shelf-icon {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(74, 222, 128, 0.12));
+    border-color: rgba(251, 191, 36, 0.36);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.14);
+}
+
+.shelf-spotlight .shelf-count {
+    color: #fde68a;
+    background: rgba(251, 191, 36, 0.14);
+}
+
+.shelf-spotlight .grid {
+    grid-template-columns: 1fr;
+    grid-auto-rows: auto;
+}
+
+#card-spotlight {
+    --accent-rgb: 74, 222, 128;
+    --card-bg-gradient: linear-gradient(135deg, rgba(14, 38, 26, 0.78) 0%, rgba(28, 28, 18, 0.72) 55%, rgba(15, 22, 35, 0.74) 100%);
+    --card-hover-gradient: linear-gradient(135deg, rgba(20, 54, 36, 0.88) 0%, rgba(42, 38, 20, 0.82) 55%, rgba(20, 28, 48, 0.82) 100%);
+    --card-border: rgba(251, 191, 36, 0.36);
+    --card-hover-border: rgba(253, 224, 71, 0.68);
+}
+
+.spotlight-card {
+    display: grid;
+    grid-template-columns: minmax(290px, 0.98fr) 1.12fr;
+    gap: 2rem;
+    align-items: center;
+    padding: 1.75rem;
+    border-width: 1px;
+    box-shadow:
+        var(--edge-shadow),
+        0 14px 32px rgba(0, 0, 0, 0.28),
+        0 0 34px rgba(251, 191, 36, 0.11),
+        0 0 24px rgba(74, 222, 128, 0.09);
+}
+
+.spotlight-card:hover {
+    box-shadow:
+        var(--edge-shadow),
+        0 18px 38px rgba(0, 0, 0, 0.34),
+        0 0 42px rgba(251, 191, 36, 0.2),
+        0 0 30px rgba(74, 222, 128, 0.16);
+}
+
+/* Tracking brass-and-emerald foil sheen across the spotlight card */
+#card-spotlight::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    border-radius: inherit;
+    background:
+        radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 42%),
+        repeating-linear-gradient(115deg,
+            rgba(251, 191, 36, 0.22) 0%,
+            rgba(74, 222, 128, 0.22) 18%,
+            rgba(253, 224, 71, 0.22) 36%,
+            rgba(56, 189, 248, 0.18) 54%,
+            rgba(251, 191, 36, 0.22) 72%);
+    background-size: 200% 200%, 400% 400%;
+    background-position: var(--mx) var(--my), var(--mx) var(--my);
+    mix-blend-mode: overlay;
+    opacity: calc(0.14 + var(--mag) * 0.48);
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+}
+
+.spotlight-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 800 / 420;
+    border-radius: 16px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(251, 191, 36, 0.32);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.spotlight-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spotlight-card:hover .spotlight-media img {
+    transform: scale(1.035);
+}
+
+.spotlight-media-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fef3c7;
+    background: rgba(10, 18, 28, 0.78);
+    border: 1px solid rgba(251, 191, 36, 0.42);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.spotlight-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+    min-width: 0;
+    position: relative;
+    z-index: 2;
+}
+
+.spotlight-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.spotlight-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1c1917;
+    background: linear-gradient(135deg, #fde68a, #f59e0b);
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.32);
+}
+
+.spotlight-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.725rem;
+    font-weight: 600;
+    background: rgba(15, 23, 42, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--text-secondary);
+}
+
+.spotlight-stat .stat-val {
+    color: rgb(134, 239, 172);
+    font-weight: 800;
+}
+
+.spotlight-head {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.spotlight-head .card-icon {
+    margin-bottom: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    flex-shrink: 0;
+    background: rgba(74, 222, 128, 0.15);
+    border-color: rgba(251, 191, 36, 0.34);
+    color: #86efac;
+}
+
+.spotlight-head .card-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.spotlight-head .card-title {
+    margin-bottom: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.spotlight-body .card-desc {
+    font-size: 0.94rem;
+    line-height: 1.55;
+    color: #cbd5e1;
+}
+
+.spotlight-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.spotlight-tag {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #d1fae5;
+    background: rgba(74, 222, 128, 0.1);
+    border: 1px solid rgba(74, 222, 128, 0.22);
+}
+
+.spotlight-cta {
+    margin-top: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.65rem 1.25rem;
+    border-radius: 999px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #fefce8;
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(74, 222, 128, 0.22));
+    border: 1px solid rgba(251, 191, 36, 0.48);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+    transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.spotlight-cta svg {
+    width: 17px;
+    height: 17px;
+    transition: transform 0.25s ease;
+}
+
+.spotlight-card:hover .spotlight-cta {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.36), rgba(74, 222, 128, 0.32));
+    border-color: rgba(253, 224, 71, 0.8);
+    box-shadow: 0 6px 22px rgba(251, 191, 36, 0.22);
+}
+
+.spotlight-card:hover .spotlight-cta svg {
+    transform: translateX(4px);
+}
+
+@media (max-width: 780px) {
+    .spotlight-card {
+        grid-template-columns: 1fr;
+        gap: 1.15rem;
+        padding: 1.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spotlight-media img {
+        transition: none;
+    }
 }
 
 /* ── Shared hub pickers: flip side of .hub-card (#card-golf-hub,
@@ -2349,6 +2637,55 @@ footer p.colophon {
         font-size: 0.8rem;
     }
 
+    /* The spotlight card keeps its preview image, tags and CTA on a phone
+       rather than collapsing down to a two-line spine like the shelf below. */
+    .spotlight-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.95rem;
+        padding: 1rem;
+        border-radius: 18px;
+    }
+
+    .spotlight-media {
+        border-radius: 12px;
+    }
+
+    .spotlight-head .card-icon {
+        width: 36px;
+        height: 36px;
+        margin-bottom: 0;
+        border-radius: 10px;
+    }
+
+    .spotlight-head .card-icon svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .spotlight-head .card-title {
+        font-size: 1.3rem;
+        margin-bottom: 0;
+    }
+
+    .spotlight-body {
+        gap: 0.65rem;
+        width: 100%;
+    }
+
+    .spotlight-body .card-desc {
+        font-size: 0.84rem;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+    }
+
+    .spotlight-cta {
+        width: 100%;
+        justify-content: center;
+        padding: 0.6rem 1rem;
+        font-size: 0.88rem;
+    }
+
     /* ── The card you are on ─────────────────────────────────────────
        A phone has no hover, so nothing in this grid was ever singled
        out: ten cards at identical weight, and you picked one by
@@ -2830,8 +3167,10 @@ footer p.colophon {
    track the cursor — they just stop doing it through a second gradient. */
 html[data-quality="reduced"] #card-cargo-lander .card-face-front::after,
 html[data-quality="reduced"] #card-supply-chain .card-face-front::after,
+html[data-quality="reduced"] #card-spotlight::after,
 html[data-quality="minimal"] #card-cargo-lander .card-face-front::after,
-html[data-quality="minimal"] #card-supply-chain .card-face-front::after {
+html[data-quality="minimal"] #card-supply-chain .card-face-front::after,
+html[data-quality="minimal"] #card-spotlight::after {
     display: none;
 }
 

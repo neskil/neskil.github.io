@@ -109,6 +109,7 @@ function activateCardTheme(cardId) {
         'card-3d-poc': 199,
         'card-viz': 200,
         'card-golf-hub': 140,
+        'card-spotlight': 148,
         'card-about': 345,
         'card-sand': 40
     };
@@ -1408,9 +1409,10 @@ function showToast(msg) {
     cards.forEach((card) => {
         const hasMaxSway = card.id === 'card-cargo-lander' || card.id === 'card-supply-chain';
         const isDry = card.id === 'card-cv';
+        const isSpotlight = card.id === 'card-spotlight';
         attachTilt(card, {
-            maxTilt: hasMaxSway ? 15 : (isDry ? 7 : 10),
-            lift: hasMaxSway ? -12 : (isDry ? -5 : -8)
+            maxTilt: isSpotlight ? 6 : (hasMaxSway ? 15 : (isDry ? 7 : 10)),
+            lift: isSpotlight ? -6 : (hasMaxSway ? -12 : (isDry ? -5 : -8))
         });
     });
 
@@ -2105,8 +2107,15 @@ function showToast(msg) {
 
     // "golf3d/index.html?v=1.10.0" and "golf3d/" are the same place; "math/#game" is not "math/".
     const idOf = (a) => a.getAttribute('href').replace(/\?[^#]*/, '').replace(/index\.html/, '');
-    const places = [...document.querySelectorAll('.shelf:not(#shelf-about) a.peek-launch, .shelf:not(#shelf-about) a.dim-option')]
+    const allLinks = [...document.querySelectorAll('.shelf:not(#shelf-about) a.peek-launch, .shelf:not(#shelf-about) a.dim-option, .shelf:not(#shelf-about) a.spotlight-card')]
         .map(a => ({ id: idOf(a), link: a }));
+    // A spotlighted project also lives on its home shelf; keep one entry per place.
+    const seenIds = new Set();
+    const places = allLinks.filter(p => {
+        if (seenIds.has(p.id)) return false;
+        seenIds.add(p.id);
+        return true;
+    });
 
     function read() {
         let seen = {};
@@ -2137,7 +2146,7 @@ function showToast(msg) {
             : 'You have opened everything. This picks one you have not been to for a while';
     }
 
-    places.forEach(p => p.link.addEventListener('click', () => { mark(p.id); refresh(); }));
+    allLinks.forEach(p => p.link.addEventListener('click', () => { mark(p.id); refresh(); }));
     button.addEventListener('click', () => {
         const pick = choose(read(), Math.random);
         if (!pick) return;

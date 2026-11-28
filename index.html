@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=6">
+    <link rel="stylesheet" href="style.css?v=7">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-9GP823TGLB"></script>
     <script>
@@ -454,6 +454,7 @@
     </header>
 
     <nav class="shelf-nav" aria-label="Categories">
+        <a class="shelf-chip shelf-chip-spotlight" href="#shelf-spotlight" data-shelf-jump="spotlight"><span aria-hidden="true">✨</span> Spotlight</a>
         <a class="shelf-chip" href="#shelf-games" data-shelf-jump="games"><span aria-hidden="true">🎮</span> Games</a>
         <a class="shelf-chip" href="#shelf-lab" data-shelf-jump="lab"><span aria-hidden="true">🧪</span> Labs</a>
         <a class="shelf-chip" href="#shelf-tools" data-shelf-jump="tools"><span aria-hidden="true">🧰</span> Useful tools</a>
@@ -462,6 +463,58 @@
     </nav>
 
     <main class="shelves">
+        <section class="shelf shelf-spotlight" id="shelf-spotlight" data-shelf="spotlight">
+            <h2 class="shelf-heading">
+                <button type="button" class="shelf-head" aria-expanded="true" aria-controls="shelf-spotlight-body">
+                    <span class="shelf-icon" aria-hidden="true">✨</span>
+                    <span class="shelf-text"><span class="shelf-title">Spotlight</span><span class="shelf-blurb">Featured pick — the latest big one to try.</span></span>
+                    <span class="shelf-count">1</span>
+                    <svg class="shelf-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                </button>
+            </h2>
+            <div class="shelf-body" id="shelf-spotlight-body">
+                <div class="shelf-clip">
+                    <div class="grid">
+                    <a class="card spotlight-card" id="card-spotlight" href="golf3d/index.html?v=1.261.0">
+                        <div class="spotlight-media">
+                            <img src="assets/preview/golf3d-tour.webp" alt="The Butter Knife on the World Tour in Loft Links 3D: a putt rolling up a jam-red green on a breakfast table, past jam jars, a slice of toast and a stack of pancakes." width="800" height="420" decoding="async" fetchpriority="high">
+                            <span class="spotlight-media-badge">3D · World Tour</span>
+                        </div>
+                        <div class="spotlight-body">
+                            <div class="spotlight-meta">
+                                <span class="spotlight-eyebrow">★ Spotlight</span>
+                                <span class="spotlight-stat" data-mirror-stat="stat-golf3d"><span class="stat-icon">🏌️</span> Best Round: <span class="stat-val">—</span></span>
+                            </div>
+                            <div class="spotlight-head">
+                                <div class="card-icon">
+                                    <svg viewBox="0 0 24 24">
+                                        <path d="M12 14.2L3.2 17.6l8.8 3.4 8.8-3.4-8.8-3.4z" fill="currentColor" fill-opacity="0.13"/>
+                                        <path d="M12 14.2L3.2 17.6l8.8 3.4 8.8-3.4-8.8-3.4z"/>
+                                        <path d="M7.6 16.3l4.4 1.7 4.4-1.7" opacity="0.45"/>
+                                        <path d="M13.2 17.3V3.6"/>
+                                        <path d="M13.6 3.8l6.2 2.1-6.2 2.3z" fill="currentColor" fill-opacity="0.45"/>
+                                        <circle cx="8.3" cy="16.1" r="1.55"/>
+                                    </svg>
+                                </div>
+                                <h3 class="card-title">Loft Links 3D</h3>
+                            </div>
+                            <p class="card-desc">A World Tour of 25 playable worlds, Endless mode, and 15 classic &amp; adventure courses — with live weather, a swing school, a caddie, and a Pro Shop.</p>
+                            <div class="spotlight-tags" aria-hidden="true">
+                                <span class="spotlight-tag">25 World Tour holes</span>
+                                <span class="spotlight-tag">Endless mode</span>
+                                <span class="spotlight-tag">15 courses · Weather</span>
+                            </div>
+                            <span class="spotlight-cta">Play Loft Links 3D <svg viewBox="0 0 24 24">
+                                    <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" fill="none" />
+                                </svg></span>
+                        </div>
+                    </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <section class="shelf" id="shelf-games" data-shelf="games">
             <h2 class="shelf-heading">
                 <button type="button" class="shelf-head" aria-expanded="true" aria-controls="shelf-games-body">
@@ -1492,7 +1545,7 @@
             <span style="white-space:nowrap">&ldquo;neskil&rdquo;</span> comes from. All rights reserved.</p>
     </footer>
 
-    <script src="js/home.js?v=5"></script>
+    <script src="js/home.js?v=6"></script>
 </body>
 
 </html>
