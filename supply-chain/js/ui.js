@@ -16,6 +16,8 @@ SC.ui = (function() {
     let hidePills = localStorage.getItem('scTycoonHidePills') !== 'false';
 
     function fmt(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+    const gIco = id => SC.icons ? SC.icons.good(id) : '';
+    const uIco = (k, opts) => SC.icons ? SC.icons.svg(k, opts) : '';
 
     let toastClickHandler = null;
     function toast(text, kind, onClick) {
@@ -82,7 +84,7 @@ SC.ui = (function() {
                 ? 'Pinned (debug)'
                 : `${fc.next.label} in ${Math.max(1, Math.ceil(fc.timeLeft))}s`;
             body.innerHTML = `
-                <div class="pop-title"><span>${fc.current.label}</span><button class="pop-close" type="button" aria-label="Close">✕</button></div>
+                <div class="pop-title"><span class="ico-line">${uIco(fc.current.type, { tint: true })}${fc.current.label}</span><button class="pop-close" type="button" aria-label="Close">✕</button></div>
                 <div class="pop-row"><span>Next forecast</span><b>${nextStr}</b></div>
                 <div class="pop-row"><span>Dirt roads speed</span><b class="${cls(fc.mults.unpaved)}">${pct(fc.mults.unpaved)}</b></div>
                 <div class="pop-row"><span>Paved highways</span><b class="${cls(fc.mults.highway)}">${pct(fc.mults.highway)}</b></div>
@@ -114,7 +116,7 @@ SC.ui = (function() {
                 : pm.kind === 'junction' ? 'Junction'
                 : pm.kind === 'researchLab' ? 'Research Lab'
                 : pm.kind === 'intersection' ? 'Interchange'
-                : (pm.good ? `${SC.emojiOf(pm.good)} ${SC.nameOf(pm.good)}` : pm.kind);
+                : (pm.good ? SC.nameOf(pm.good) : pm.kind);
             msg = `Placing ${label} — tap map`;
         } else if (st.mode === 'upgrade') {
             msg = 'Upgrade — tap road or supplier';
@@ -170,7 +172,7 @@ SC.ui = (function() {
             const dragPct = Math.round((1 - fc.mults.unpaved) * 100);
             const curPart = dragPct > 0 ? `${fc.current.label} −${dragPct}%` : fc.current.label;
             const nextPart = fc.forced ? '' : ` · ${fc.next.label} ${Math.max(1, Math.ceil(fc.timeLeft))}s`;
-            wVal.textContent = curPart + nextPart;
+            wVal.innerHTML = `${uIco(fc.current.type, { tint: true })}<span>${curPart}${nextPart}</span>`;
             wEl.classList.toggle('adverse', dragPct > 0);
         }
         updateModeHint();
@@ -250,7 +252,7 @@ SC.ui = (function() {
             const currVal = select.value || 'all';
             let html = '<option value="all">All products</option>';
             products.forEach(p => {
-                html += `<option value="${p}">${SC.emojiOf(p)} ${SC.nameOf(p)}</option>`;
+                html += `<option value="${p}">${SC.nameOf(p)}</option>`;
             });
             select.innerHTML = html;
             if (products.includes(currVal) || currVal === 'all') {
@@ -261,7 +263,7 @@ SC.ui = (function() {
 
         if (SC.economy.isPromoActive()) {
             btn.disabled = true;
-            const target = SC.state.promoGood && SC.state.promoGood !== 'all' ? ` (${SC.emojiOf(SC.state.promoGood)})` : '';
+            const target = SC.state.promoGood && SC.state.promoGood !== 'all' ? ` (${SC.nameOf(SC.state.promoGood)})` : '';
             btn.querySelector('.price').textContent = `${Math.ceil(SC.economy.promoTimeLeft())}s left${target}`;
         } else {
             btn.disabled = !SC.canAfford(SC.CONFIG.PROMO_COST);
@@ -856,7 +858,7 @@ SC.ui = (function() {
             if (!g) continue;
             const color = g.color || '#94a3b8';
             nodesHTML += `<div class="rg-node" style="left:${pos.x}px;top:${pos.y}px;width:${pos.w}px;height:${NODE_H}px;border-color:${color};--glow-color:${color}44">
-                <span class="rg-node-content">${g.emoji} ${g.name}</span>
+                <span class="rg-node-content">${gIco(id)}<span>${g.name}</span></span>
             </div>`;
         }
         nodesEl.innerHTML = nodesHTML;
@@ -898,7 +900,7 @@ SC.ui = (function() {
             .filter(k => st.deliveredByProduct[k] > 0)
             .sort((a, b) => st.deliveredByProduct[b] - st.deliveredByProduct[a]);
         $('stats-deliveries').innerHTML = entries.length
-            ? entries.map(k => `<div class="stats-row"><span>${SC.emojiOf(k)} ${SC.nameOf(k)}</span><b>${st.deliveredByProduct[k]}</b></div>`).join('')
+            ? entries.map(k => `<div class="stats-row"><span class="ico-line">${gIco(k)}${SC.nameOf(k)}</span><b>${st.deliveredByProduct[k]}</b></div>`).join('')
             : '<div class="stats-empty">No deliveries yet</div>';
 
         const misses = SC.MISS_REASON_ORDER.filter(k => st.missedReasons[k] > 0)
@@ -923,7 +925,7 @@ SC.ui = (function() {
         const hist = st.moneyHistory;
         const svg = $('stats-sparkline');
         if (hist.length < 2) {
-            svg.innerHTML = '<text x="100" y="28" text-anchor="middle" fill="#89a87a" font-size="8">Still gathering data…</text>';
+            svg.innerHTML = '<text x="100" y="28" text-anchor="middle" fill="#64748b" font-size="8">Still gathering data…</text>';
         } else {
             const min = Math.min(...hist, 0), max = Math.max(...hist, 1);
             const range = max - min || 1;
@@ -932,7 +934,7 @@ SC.ui = (function() {
                 const y = 48 - ((v - min) / range) * 46;
                 return `${x.toFixed(1)},${y.toFixed(1)}`;
             }).join(' ');
-            const lineColor = hist[hist.length - 1] >= hist[0] ? '#9be27a' : '#ff6b57';
+            const lineColor = hist[hist.length - 1] >= hist[0] ? '#34d399' : '#fb7185';
             svg.innerHTML = `<polyline points="${pts}" fill="none" stroke="${lineColor}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />`;
         }
 
@@ -947,7 +949,7 @@ SC.ui = (function() {
             const a = SC.ACHIEVEMENTS[id];
             const done = !!st.achievements[id];
             return `<div class="stats-ach ${done ? 'unlocked' : 'locked'}" data-ach="${id}" title="${a.desc}">
-                <span class="ach-emoji" aria-hidden="true"></span>${a.name}
+                <span class="ach-emoji" aria-hidden="true">${uIco('medal')}</span>${a.name}
             </div>`;
         }).join('');
 
@@ -995,7 +997,7 @@ SC.ui = (function() {
     function openAchievementDetail(id) {
         const a = SC.ACHIEVEMENTS[id];
         const done = !!SC.state.achievements[id];
-        $('ach-detail-emoji').textContent = '';
+        $('ach-detail-emoji').innerHTML = uIco('medal');
         $('ach-detail-emoji').className = 'ach-detail-emoji ' + (done ? 'unlocked' : 'locked');
         $('ach-detail-name').textContent = a.name;
         $('ach-detail-desc').textContent = a.desc;
@@ -1069,7 +1071,7 @@ SC.ui = (function() {
         const active = SC.state.placeMode && SC.state.placeMode.kind === kind && SC.state.placeMode.good === good;
         const label = kind === 'supplier' ? `Place ${g.name.toLowerCase()} supplier` : `Place ${g.building.toLowerCase()}`;
         return `<button class="shop-btn build-btn ${active ? 'active' : ''}" data-kind="${kind}" data-good="${good}" ${!active && !SC.canAfford(price) ? 'disabled' : ''}>
-            <span class="sname">${g.emoji} ${label}</span>
+            <span class="sname ico-line">${gIco(id)}${label}</span>
             <span class="price">${active ? 'Tap map…' : fmt(price)}</span>
         </button>`;
     }
@@ -1090,11 +1092,11 @@ SC.ui = (function() {
         const frac = Math.max(0, o.deadline / o.deadlineTotal);
         const left = o.qty - o.deliveredUnits;
         return `<div class="order ${frac < 0.25 ? 'urgent' : ''} ${o.contract ? 'contract' : ''}" data-order="${o.id}">
-            <span class="chip">${p.emoji}</span>
+            <span class="chip">${gIco(o.product)}</span>
             <span class="oname">${left}× ${p.name}</span>
             <span class="opay">${fmt(o.payout)}</span>
             ${o.noRoute ? '<span class="oroute">no route!</span>' : ''}
-            <div class="obar"><div style="width:${frac * 100}%;background:${frac < 0.25 ? '#a8261c' : p.color}"></div></div>
+            <div class="obar"><div style="width:${frac * 100}%;background:${frac < 0.25 ? '#fb7185' : p.color}"></div></div>
         </div>`;
     }
 
@@ -1116,7 +1118,7 @@ SC.ui = (function() {
         const dest = offer.city.isHQ ? 'HQ' : 'a customer DC';
         const penalty = Math.round(offer.payout * SC.CONFIG.CONTRACT_PENALTY_MULT);
         $('contract-terms').innerHTML = `
-            <div class="contract-title">${g.emoji} ${offer.qty}× ${g.name} for ${dest}</div>
+            <div class="contract-title ico-line">${gIco(offer.product)}<span>${offer.qty}× ${g.name} for ${dest}</span></div>
             <div class="contract-detail">Deadline: ${fmtDuration(offer.deadline)} · Payout: <b>${fmt(offer.payout)}</b></div>
             <div class="contract-penalty">Miss it and pay up to ${fmt(penalty)} in penalties</div>`;
         $('contract-timer').style.width = `${Math.max(0, offer.timeLeft / SC.CONFIG.CONTRACT_OFFER_EXPIRE) * 100}%`;
@@ -1127,23 +1129,23 @@ SC.ui = (function() {
         if (info.kind === 'factory') {
             const rows = info.inputs.map(inp => `
                 <div class="itip-row ${inp.connected ? '' : 'itip-bad'}">
-                    <span>${SC.emojiOf(inp.good)} ${SC.nameOf(inp.good)}</span>
+                    <span class="ico-line">${gIco(inp.good)}${SC.nameOf(inp.good)}</span>
                     <span>${inp.connected ? Math.round(inp.dist) + 'u' : 'no route!'}</span>
                 </div>`).join('');
             const forSale = info.node.forSale
                 ? ` <span class="itip-forsale">(for sale $${SC.CONFIG.FACTORY_SITE_PRICE})</span>` : '';
             const specText = info.node.specializedRecipe
-                ? `Specialized (${SC.emojiOf(info.node.specializedRecipe)} 1.5× speed)`
+                ? `Specialized (${SC.nameOf(info.node.specializedRecipe)} · 1.5×)`
                 : `Generalist (Flexible)`;
             const specAction = info.node.forSale ? '' : `<div class="itip-row itip-spec" id="itip-spec-toggle" data-node-id="${info.node.id}"><span>${specText}</span><span style="text-decoration:underline; font-size:11px;">[Toggle]</span></div>`;
-            return `<div class="itip-title">${SC.emojiOf(info.recipe)} ${info.building}${forSale}</div>
+            return `<div class="itip-title ico-line">${gIco(info.recipe)}<span>${info.building}${forSale}</span></div>
                     ${specAction}
                     <div class="itip-sub">Needs</div>${rows}`;
         }
         if (info.kind === 'supplier') {
             const rows = info.consumers.length ? info.consumers.map(c => `
                 <div class="itip-row ${c.connected ? '' : 'itip-bad'}">
-                    <span>${SC.emojiOf(c.factory.recipe)} ${SC.GOODS[c.factory.recipe].building}</span>
+                    <span class="ico-line">${gIco(c.factory.recipe)}${SC.GOODS[c.factory.recipe].building}</span>
                     <span>${c.connected ? Math.round(c.dist) + 'u' : 'no route!'}</span>
                 </div>`).join('') : '<div class="itip-row itip-bad">No factory needs this yet</div>';
             const n = info.node;
@@ -1153,24 +1155,24 @@ SC.ui = (function() {
             // ground is worth routing around.
             const y = SC.supplierYield(n), band = SC.biomeAt(n.x, n.y);
             const yCls = y >= 1.1 ? 'itip-good' : y <= 0.9 ? 'itip-bad' : '';
-            return `<div class="itip-title">${SC.emojiOf(info.mat)} ${SC.nameOf(info.mat)} supplier${n.level ? ` <span class="itip-forsale">Lv${n.level + 1}</span>` : ''}</div>
+            return `<div class="itip-title ico-line">${gIco(info.mat)}<span>${SC.nameOf(info.mat)} supplier${n.level ? ` <span class="itip-forsale">Lv${n.level + 1}</span>` : ''}</span></div>
                     <div class="itip-row"><span>Stock</span><span>${Math.floor(n.stock)}/${SC.supplierCap(n)}</span></div>
                     <div class="itip-row"><span>Rate</span><span>${SC.supplierRegen(n).toFixed(2)}/s</span></div>
                     <div class="itip-row ${yCls}"><span>${band.label}</span><span>${Math.round(y * 100)}% yield</span></div>
                     <div class="itip-sub">Used by</div>${rows}`;
         }
         if (info.kind === 'junction') {
-            return `<div class="itip-title">Junction</div>
+            return `<div class="itip-title ico-line">${uIco('junction', { tint: true })}<span>Junction</span></div>
                     <div class="itip-row">Routing only — no supply or demand</div>`;
         }
         const rows = info.orders.length ? info.orders.map(o => {
             const left = o.qty - o.deliveredUnits;
             return `<div class="itip-row ${o.noRoute ? 'itip-bad' : ''}">
-                <span>${left}× ${SC.emojiOf(o.product)} ${SC.nameOf(o.product)}</span>
+                <span class="ico-line">${gIco(o.product)}${left}× ${SC.nameOf(o.product)}</span>
                 <span>${o.noRoute ? 'no route!' : 'routed'}</span>
             </div>`;
         }).join('') : '<div class="itip-row">No open orders right now</div>';
-        return `<div class="itip-title">${info.node.isHQ ? 'HQ' : 'Customer DC'}</div>
+        return `<div class="itip-title ico-line">${uIco(info.node.isHQ ? 'hq' : 'city', { tint: true })}<span>${info.node.isHQ ? 'HQ' : 'Customer DC'}</span></div>
                 <div class="itip-sub">Open orders</div>${rows}`;
     }
 
@@ -1627,7 +1629,7 @@ SC.ui = (function() {
 
     SC.on('regionUnlocked', ev => {
         if (SC.sfx && SC.sfx.play) SC.sfx.play('unlock');
-        toast(`🗺️ Region ${ev.region} unlocked! Paved highway connected.`, 'good');
+        toast(`Region ${ev.region} unlocked — paved highway connected.`, 'good');
         if (SC.camera && SC.camera.fitWorld) SC.camera.fitWorld();
     });
 

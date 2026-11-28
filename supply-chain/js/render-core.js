@@ -134,6 +134,7 @@ SC.render = (function() {
     }
 
     function emoji(ch, sx, sy, size) {
+        if (SC.icons && SC.icons.draw(R.ctx, ch, sx, sy, size * 1.05)) return;
         R.ctx.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
         R.ctx.textAlign = 'center';
         R.ctx.textBaseline = 'middle';

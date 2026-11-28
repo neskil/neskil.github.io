@@ -33,7 +33,7 @@
             const res = SC.economy.acceptContract();
             if (res.ok) {
                 SC.sfx.play('cash');
-                toast(`📜 Contract accepted: ${res.order.qty}× ${SC.nameOf(res.order.product)}`, 'good');
+                toast(`Contract accepted: ${res.order.qty}× ${SC.nameOf(res.order.product)}`, 'good');
             }
             updateContractOffer();
             updateOrders();
@@ -58,7 +58,7 @@
         $('dev-money').addEventListener('click', () => {
             SC.state.money += 10000;
             SC.sfx.play('cash');
-            toast('💰 +$10,000 (dev)', 'good');
+            toast('+$10,000 (dev)', 'good');
             updateShop();
         });
         $('dev-contract').addEventListener('click', () => {
@@ -368,8 +368,8 @@
                 SC.sfx.play('cash');
                 // expandField's own 'fieldExpanded' toast covers the rest
                 toast(res.kind === 'region'
-                    ? `🌐 New region opened for ${fmt(res.price)}`
-                    : `🗺️ Land surveyed and bought for ${fmt(res.price)}`, 'good');
+                    ? `New region opened for ${fmt(res.price)}`
+                    : `Land surveyed and bought for ${fmt(res.price)}`, 'good');
             } else if (res.reason === 'money') {
                 SC.sfx.play('error');
                 toast(`Not enough money — land costs ${fmt(res.cost)}`, 'error');
@@ -402,14 +402,14 @@
 
         $('btn-promo').addEventListener('click', () => {
             const res = SC.economy.startPromotion();
-            if (res.ok) { SC.sfx.play('cash'); toast(`📣 Promotion running — ${SC.CONFIG.PROMO_DURATION}s of extra orders!`, 'good'); }
+            if (res.ok) { SC.sfx.play('cash'); toast(`Promotion running — ${SC.CONFIG.PROMO_DURATION}s of extra orders!`, 'good'); }
             else if (res.reason === 'money') { SC.sfx.play('error'); toast(`Credit limit reached — promotion costs ${fmt(res.cost)}`, 'error'); }
             updateShop();
         });
         $('btn-auto-accept').addEventListener('click', () => {
             SC.state.autoAcceptContracts = !SC.state.autoAcceptContracts;
             SC.sfx.play('click');
-            toast(SC.state.autoAcceptContracts ? '🤝 Contracts will auto-accept' : 'Auto-accept off', 'info');
+            toast(SC.state.autoAcceptContracts ? 'Contracts will auto-accept' : 'Auto-accept off', 'info');
             updateShop();
         });
         $('btn-research-tree').addEventListener('click', () => { SC.sfx.play('click'); openResearchTree(); });
@@ -670,7 +670,7 @@
             // One-time riverside-grace hint at the very start of a run.
             const graceLeft = SC.map.riverGraceRemaining();
             if (fresh && graceLeft > 0) {
-                toast(`🌊 New sites stay on your side of the river for the first ${Math.round(graceLeft / 60)} min`, 'info');
+                toast(`New sites stay on your side of the river for the first ${Math.round(graceLeft / 60)} min`, 'info');
             }
         });
 
@@ -690,27 +690,27 @@
             SC.on(ev, () => { SC.tutorial.refresh(); updateTutorial(); }));
         SC.on('tutorialDone', () => {
             updateTutorial();
-            toast('🎓 Tutorial complete — the map grows as you deliver. Good luck!', 'good');
+            toast('Tutorial complete — the map grows as you deliver. Good luck!', 'good');
         });
         SC.on('orderComplete', o => {
             SC.sfx.play('cash');
-            toast(o.contract ? `📜 Contract fulfilled! +${fmt(o.payout)}` : `Order filled: +${fmt(o.payout)}`, 'good');
+            toast(o.contract ? `Contract fulfilled: +${fmt(o.payout)}` : `Order filled: +${fmt(o.payout)}`, 'good');
         });
         // Every miss says why (SC.economy.missReason), so the toast points
         // at the fix instead of just reporting the loss.
         const missWhy = d => {
             const r = d && SC.MISS_REASONS[d.reason];
-            return r ? ` ${r.emoji} ${r.label}` : '';
+            return r ? ` ${r.label}` : '';
         };
         SC.on('orderExpired', d => {
             SC.sfx.play('expire');
             const penalty = (typeof d === 'object' && d && d.penalty) ? d.penalty : 0;
-            const what = d && d.order ? `${SC.emojiOf(d.order.product)} order expired` : 'An order expired';
+            const what = d && d.order ? `${SC.nameOf(d.order.product)} order expired` : 'An order expired';
             toast(`${what} —${missWhy(d)}${penalty > 0 ? ` · fine ${fmt(penalty)}` : ''}`, 'error');
         });
-        SC.on('contractOffered', () => { SC.sfx.play('unlock'); toast('📜 New contract offer available!', 'info'); });
+        SC.on('contractOffered', () => { SC.sfx.play('unlock'); toast('New contract offer available!', 'info'); });
         SC.on('crossingChoice', openCrossingChoice);
-        SC.on('contractFailed', d => { SC.sfx.play('expire'); toast(`📜 Contract failed —${missWhy(d)} · penalty ${fmt(d.penalty)}`, 'error'); });
+        SC.on('contractFailed', d => { SC.sfx.play('expire'); toast(`Contract failed —${missWhy(d)} · penalty ${fmt(d.penalty)}`, 'error'); });
         SC.on('crafted', () => SC.sfx.play('craft'));
         // Dispatch can assign a whole batch in one tick; sfx.js throttles this
         // one so a busy map gets a single puff, not a machine-gun of them.
@@ -718,28 +718,28 @@
         SC.on('salvage', () => toast(`Late delivery salvaged for ${fmt(SC.CONFIG.SALVAGE_PAY)}`, 'info'));
         SC.on('unlock', n => {
             SC.sfx.play('unlock');
-            const what = n.kind === 'city' ? 'A new customer DC 🏢 is now placing orders'
-                       : n.kind === 'supplier' ? `A ${SC.nameOf(n.mat).toLowerCase()} ${SC.emojiOf(n.mat)} supplier appeared`
-                       : `A ${SC.GOODS[n.recipe].building.toLowerCase()} ${SC.emojiOf(n.recipe)} site is up for sale`;
+            const what = n.kind === 'city' ? 'A new customer DC is now placing orders'
+                       : n.kind === 'supplier' ? `A ${SC.nameOf(n.mat).toLowerCase()} supplier appeared`
+                       : `A ${SC.GOODS[n.recipe].building.toLowerCase()} site is up for sale`;
             // Flag crossings so the player knows a bridge/ferry is coming.
             const across = SC.map.sideOf(n.x, n.y) !== SC.map.startSide();
-            toast(`📍 ${what}${across ? ' — across the river 🌉' : ''}!`, 'good');
+            toast(`${what}${across ? ' — across the river' : ''}!`, 'good');
         });
         SC.on('researchComplete', id => {
             SC.sfx.play('science');
-            toast(`🔬 Research complete: ${SC.RESEARCH[id].name}!`, 'good');
+            toast(`Research complete: ${SC.RESEARCH[id].name}!`, 'good');
         });
         SC.on('achievementUnlocked', id => {
             const a = SC.ACHIEVEMENTS[id];
             SC.sfx.play('unlock');
-            toast(`${a.emoji} Achievement unlocked: ${a.name}! (tap to view)`, 'good', () => {
+            toast(`Achievement unlocked: ${a.name} (tap to view)`, 'good', () => {
                 $('menu-overlay').classList.add('hidden'); // in case it was open underneath
                 openStatsOverlay();
             });
         });
         SC.on('debtWarning', d => {
             SC.sfx.play('warn');
-            toast(`🏦 Debt past your credit limit — recover within ${Math.round(d.grace)}s or the bank forecloses!`, 'error');
+            toast(`Debt past your credit limit — recover within ${Math.round(d.grace)}s or the bank forecloses!`, 'error');
         });
         SC.on('debtRecovered', () => toast('Debt back within the credit limit — default averted', 'good'));
         // The rows both end screens share: what the run did, and the one
@@ -755,7 +755,7 @@
                 <div><span>Upkeep paid</span><b>${fmt(Math.round(st.upkeepPaid || 0))}</b></div>
                 <div><span>Interest paid</span><b>${fmt(st.interestPaid)}</b></div>
                 <div><span>Orders filled / missed</span><b>${st.delivered} / ${st.missed}</b></div>
-                ${product ? `<div><span>Best seller</span><b>${SC.emojiOf(product)} ${SC.nameOf(product)} × ${st.deliveredByProduct[product]}</b></div>` : ''}
+                ${product ? `<div><span>Best seller</span><b class="ico-line">${SC.icons ? SC.icons.good(product) : ''}${SC.nameOf(product)} × ${st.deliveredByProduct[product]}</b></div>` : ''}
                 ${miss ? `<div><span>Most misses</span><b>${SC.MISS_REASONS[miss].label} × ${st.missedReasons[miss]}</b></div>` : ''}`;
         }
 
@@ -805,7 +805,7 @@
                     const newSpec = node.specializedRecipe ? null : node.recipe;
                     SC.factories.setSpecialization(node, newSpec);
                     SC.sfx.play('upgrade');
-                    toast(newSpec ? `⚡ Specialized into ${SC.emojiOf(newSpec)} ${SC.nameOf(newSpec)} (1.5× speed)` : 'Reset to Generalist', 'info');
+                    toast(newSpec ? `Specialized into ${SC.nameOf(newSpec)} (1.5× speed)` : 'Reset to Generalist', 'info');
                     const tooltipEl = $('inspect-tooltip');
                     if (tooltipEl && !tooltipEl.classList.contains('hidden') && U.inspectTooltipHTML) {
                         tooltipEl.innerHTML = U.inspectTooltipHTML(SC.inspect.infoFor(node));
