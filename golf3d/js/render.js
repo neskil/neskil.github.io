@@ -78,6 +78,7 @@
         snapReady: false,
         replay: null,          // the ace replay's camera while one plays; see replayCamera()
         launch: null,          // the seat letting go at the strike; see launchLag()
+        shortCam: null,        // calm cup-framed camera near the hole on long holes; see watchShort()
         wasMoving: false,      // …which is how a strike is noticed
         blurK: 0, blurPrev: null,   // motion blur's strength and last frame's camera; see motionBlur()
         overDist: 0, overRadius: 0,
@@ -7627,6 +7628,7 @@
         R.cam.speedPull = 0;
         R.launch = null;
         R.chase = null;
+        R.shortCam = null;
         R.above = null;
         R.lookSpring = null;
         R.liftS = null;
@@ -9020,8 +9022,8 @@
     function stepWindup(dt) {
         var W = R.windup;
         if (!W || dt <= 0) return;
-        if (R.chase) { W.on = false; W.w = 0; W.v = 0; return; }
-        var want = W.on && R.cam.mode === 'follow' && chaseRides() ? 1 : 0, w = C.LONG_CAM.WINDUP;
+        if (R.chase || R.shortCam) { W.on = false; W.w = 0; W.v = 0; return; }
+        var want = W.on && R.cam.mode === 'follow' && chaseRides() && !isShortLie(R.hole, R.lastBall) ? 1 : 0, w = C.LONG_CAM.WINDUP;
         var n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n, i;
         for (i = 0; i < n; i++) {
             W.v += (w * w * (want - W.w) - 2 * w * W.v) * h;
@@ -9050,10 +9052,12 @@
            weights, and the bank lift's spring, which a seatFor outside
            updateCamera restarts from wherever it is asked (easedLift). */
         var keep = { yaw: c.yaw, pitch: c.pitch, kick: c.kick, pull: c.speedPull,
-                     chase: R.chase ? R.chase.w : 0, wind: R.windup ? R.windup.w : 0,
+                     chase: R.chase ? R.chase.w : 0, shortW: R.shortCam ? R.shortCam.w : 0,
+                     wind: R.windup ? R.windup.w : 0,
                      lift: R.liftS ? { y: R.liftS.y, v: R.liftS.v } : null, dt: R.seatDt };
         c.yaw = yaw; c.kick = 0; c.speedPull = 0; R.seatDt = 0;
         if (R.chase) R.chase.w = 0;
+        if (R.shortCam) R.shortCam.w = 0;
         if (R.windup) R.windup.w = 0;
         _fitCam.fov = R.camera.fov; _fitCam.aspect = R.camera.aspect;
         _fitCam.near = R.camera.near; _fitCam.far = R.camera.far;
@@ -9075,6 +9079,7 @@
         }
         c.yaw = keep.yaw; c.pitch = keep.pitch; c.kick = keep.kick; c.speedPull = keep.pull;
         if (R.chase) R.chase.w = keep.chase;
+        if (R.shortCam) R.shortCam.w = keep.shortW;
         if (R.windup) R.windup.w = keep.wind;
         R.liftS = keep.lift; R.seatDt = keep.dt;
         return fits ? p : best;
@@ -9283,7 +9288,7 @@
                to. A pull let go of without a shot eases back. Long holes, the
                follow seat, and only with no chase on. */
             var ww = R.windup ? R.windup.w : 0;
-            if (ww > 0.001 && !R.chase && G3.longHole(hole)) {
+            if (ww > 0.001 && !R.chase && !R.shortCam && G3.longHole(hole)) {
                 var LC = C.LONG_CAM;
                 var wpx = ball.x - Math.sin(yaw) * LC.DIST, wpz = ball.z - Math.cos(yaw) * LC.DIST;
                 var wpy = ball.y + LC.UP;
@@ -9323,6 +9328,25 @@
                 tx += (ball.x + ch.lx * lk - tx) * ch.w;
                 ty += (ball.y + ch.ly * lk - (ch.drop || 0) - ty) * ch.w;
                 tz += (ball.z + ch.lz * lk - tz) * ch.w;
+            }
+            // A short-game shot near the hole on a long hole stays planted and
+            // frames the cup and ball together (watchShort). During hand-off
+            // (sc.out >= 0), blend in cylindrical coordinates around the ball
+            // so a 180° overshoot orbits smoothly round the green instead of
+            // cutting a chord across the ball.
+            var sc = R.shortCam;
+            if (sc && sc.w > 0) {
+                if (sc.out >= 0 && sc.orbA !== undefined) {
+                    var r1 = Math.hypot(px - ball.x, pz - ball.z);
+                    var r = r1 + (sc.orbR - r1) * sc.w;
+                    var a = sc.seatA + (sc.orbA - sc.seatA) * sc.w;
+                    px = ball.x + Math.sin(a) * r;
+                    pz = ball.z + Math.cos(a) * r;
+                    py += (sc.py - py) * sc.w;
+                } else {
+                    px += (sc.px - px) * sc.w; py += (sc.py - py) * sc.w; pz += (sc.pz - pz) * sc.w;
+                }
+                tx += (sc.tx - tx) * sc.w; ty += (sc.ty - ty) * sc.w; tz += (sc.tz - tz) * sc.w;
             }
         }
 
@@ -9513,7 +9537,7 @@
         if (!R.ready || !R.camera || !R.smooth.started) return false;
         var m = R.cam.mode;
         if (m !== 'follow' && m !== 'side') return false;
-        R.chase = null; R.above = null; R.lookSpring = null; R.launch = null; R.liftS = null;
+        R.chase = null; R.shortCam = null; R.above = null; R.lookSpring = null; R.launch = null; R.liftS = null;
         R.drop = { snap: 1 };
         R.snapWanted = true;
         R.snapReady = false;
@@ -10081,7 +10105,7 @@
                each ease on a slower base, mixed in by rate rather than by
                base so that half a lag is half as slow. */
             var lag = (R.cam.mode === 'follow' || R.cam.mode === 'side') && !R.warpCam && !R.loopCam &&
-                !(R.chase && R.cam.mode === 'follow') ? launchLag() : 0;
+                !((R.chase || R.shortCam) && R.cam.mode === 'follow') ? launchLag() : 0;
             if (lag > 0) {
                 var LC = C.LAUNCH_CAM, seatRate = Math.log(0.0016);
                 k = 1 - Math.exp((seatRate + (Math.log(LC.POS) - seatRate) * lag) * dt);
@@ -10091,8 +10115,8 @@
                seat moving at a drive's speed trails it by speed × the lag —
                a gap that shrinks as the ball slows, which is the lurch the
                chase is there to take out. So under it the eye is the seat. */
-            var chased = R.chase && R.cam.mode === 'follow' && !R.warpCam && !R.loopCam;
-            if (chased && R.chase.w > 0) {
+            var chased = (R.chase || R.shortCam) && R.cam.mode === 'follow' && !R.warpCam && !R.loopCam;
+            if (chased && R.chase && R.chase.w > 0) {
                 k += (1 - k) * R.chase.w;
                 kt += (1 - kt) * R.chase.w;
             }
@@ -10109,7 +10133,8 @@
                ball a beat before the look did, which is the same dip. */
             if (chased) {
                 if (!R.lookSpring) R.lookSpring = { t: springOf(_camTarget.set(tx, ty, tz)), p: springOf(_camPos.set(px, py, pz)) };
-                chaseSpring(R.lookSpring.t, R.smooth.target, _camTarget.set(tx, ty, tz), dt, C.LONG_CAM.GAZE);
+                var tw = R.shortCam && !R.chase ? C.LONG_CAM.SPRING : C.LONG_CAM.GAZE;
+                chaseSpring(R.lookSpring.t, R.smooth.target, _camTarget.set(tx, ty, tz), dt, tw);
                 chaseSpring(R.lookSpring.p, R.smooth.pos, _camPos.set(px, py, pz), dt, C.LONG_CAM.SPRING);
             } else {
                 R.lookSpring = null;
@@ -10138,7 +10163,7 @@
            seat's own reach — so the same reading means "arrived" on a putting
            green and on a par 5. A carried camera (loop, pipe) is never
            settled: the seat it is easing to is not the address. */
-        if (!R.loopCam && !R.warpCam && !R.wipe) {
+        if (!R.loopCam && !R.warpCam && !R.wipe && !R.shortCam) {
             var reach = Math.hypot(px - tx, py - ty, pz - tz) || 1;
             R.camGap = (R.smooth.pos.distanceTo(_camPos.set(px, py, pz)) +
                 R.smooth.target.distanceTo(_camTarget.set(tx, ty, tz))) / reach;
@@ -10226,10 +10251,178 @@
        top), so the flight ends looked down on to where it lands. It is
        blended in over IN at the strike and out over OUT from the first
        landing, on to the follow seat, which is the one place anything eases. */
+    /* Short-game camera next to the hole on a long hole (CONFIG.LONG_CAM,
+       v1.262.0): any chip, pitch or putt played from inside NEAR metres of
+       the flag — and any putt on a long hole — stays planted where it was
+       struck instead of pulling back to DIST and flying after the ball.
+       The look anchors SHORT_CUP of the way toward the cup with restrained
+       vertical lift on a soft SHORT_GAZE spring (only nudging further if the
+       ball nears the edge of the frame), so the ball travels freely across
+       the green instead of pinning itself to the centre. Once the ball stops
+       it pauses SHORT_WAIT seconds and glides to the next address seat over
+       SHORT_OUT seconds. */
+    var _shortProj = new THREE.Vector3();
+    function isShortLie(hole, p) {
+        var LC = C.LONG_CAM;
+        if (!hole || !G3.longHole(hole) || !(LC.NEAR > 0)) return false;
+        if (R.aimClub === 'putter') return true;
+        if (!hole.cup || !p) return false;
+        var dx = p.x - hole.cup.x, dz = p.z - hole.cup.z;
+        return Math.sqrt(dx * dx + dz * dz) * G3.distance.scale(hole) < LC.NEAR;
+    }
+
+    function watchShort(world, dt, struck) {
+        var LC = C.LONG_CAM, b = world.ball, sc = R.shortCam;
+        var activeMode = R.cam.mode === 'follow' && !R.fly && !R.dive && !R.replay && !R.lap && !world.warping && !world.ride;
+        if (!activeMode || !G3.longHole(world.hole) || !(LC.NEAR > 0) || world.sunk) {
+            R.shortCam = null;
+            return;
+        }
+        if (struck && isShortLie(world.hole, world.origin)) {
+            var cp = R.smooth.started ? R.smooth.pos : R.camera.position;
+            var st = R.smooth.started ? R.smooth.target : _camTarget.set(b.x, b.y, b.z);
+            R.chase = null;
+            R.above = null;
+            sc = R.shortCam = {
+                t: 0, out: -1, wait: -1, w: 1, edge: 0,
+                px: cp.x, py: cp.y, pz: cp.z,
+                vx: 0, vy: 0, vz: 0,
+                tx: st.x, ty: st.y, tz: st.z,
+                tvx: 0, tvy: 0, tvz: 0,
+                ax: st.x, ay: st.y, az: st.z,
+                d0: Math.hypot(cp.x - b.x, cp.z - b.z),
+                yaw0: R.cam.yaw, pitch0: R.cam.pitch, view0: R.cam.view
+            };
+        }
+        if (!sc) return;
+        sc.t += dt;
+
+        // Soft gaze update runs while moving and during the brief settle beat
+        // so the look decelerates smoothly to rest without freezing abruptly.
+        if (world.moving || (sc.out < 0 && !world.splash && !world.out)) {
+            var cup = world.hole.cup;
+            var scale = G3.distance.scale(world.hole);
+            var nearU = LC.NEAR / (scale || 1);
+            var gUnder = P.surfaceTop(world.hole, b.x, b.z);
+            var gY = gUnder ? gUnder.y : b.y;
+            var loftH = Math.max(0, b.y - gY);
+            var bySoft = gY + 0.25 + loftH * 0.35;
+            var uCup = 0;
+            if (cup) {
+                var dCup = Math.hypot(b.x - cup.x, b.z - cup.z);
+                uCup = (LC.SHORT_CUP !== undefined ? LC.SHORT_CUP : 0.48) * (1 - smooth01(dCup / (nearU * 1.5)));
+            }
+            var fx = cup ? b.x + (cup.x - b.x) * uCup : b.x;
+            var fy = cup ? bySoft + (cup.y + 0.25 - bySoft) * uCup : bySoft;
+            var fz = cup ? b.z + (cup.z - b.z) * uCup : b.z;
+            var mix = smooth01(sc.t / 0.55);
+            var wx = sc.ax + (fx - sc.ax) * mix;
+            var wy = sc.ay + (fy - sc.ay) * mix;
+            var wz = sc.az + (fz - sc.az) * mix;
+
+            if (R.camera) {
+                _shortProj.set(b.x, b.y, b.z).project(R.camera);
+                var exX = Math.max(0, Math.abs(_shortProj.x) - 0.44) / 0.22;
+                var exTop = Math.max(0, _shortProj.y - 0.36) / 0.22;
+                var exBot = Math.max(0, -0.50 - _shortProj.y) / 0.24;
+                var wantEdge = _shortProj.z >= 1 ? 1 : Math.min(1, Math.max(exX, exTop, exBot));
+                sc.edge += (wantEdge - sc.edge) * (1 - Math.pow(0.015, dt));
+                if (sc.edge > 0.001) {
+                    wx += (b.x - wx) * sc.edge;
+                    wy += (b.y - wy) * sc.edge;
+                    wz += (b.z - wz) * sc.edge;
+                }
+            }
+
+            var gw = (LC.SHORT_GAZE || 2.4) + sc.edge * 3.6;
+            var n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n, i;
+            for (i = 0; i < n; i++) {
+                sc.tvx += (gw * gw * (wx - sc.tx) - 2 * gw * sc.tvx) * h;
+                sc.tvy += (gw * gw * (wy - sc.ty) - 2 * gw * sc.tvy) * h;
+                sc.tvz += (gw * gw * (wz - sc.tz) - 2 * gw * sc.tvz) * h;
+                sc.tx += sc.tvx * h; sc.ty += sc.tvy * h; sc.tz += sc.tvz * h;
+            }
+        }
+
+        if (world.moving) {
+            sc.out = -1;
+            sc.wait = -1;
+            sc.w = 1;
+            var ex = b.x - sc.px, ez = b.z - sc.pz;
+            var D = Math.sqrt(ex * ex + ez * ez);
+            var stay = Math.max(LC.SHORT_LEASH || 12, sc.d0 + 5.5);
+            var gx = sc.px, gy = sc.py, gz = sc.pz;
+            if (D > stay) {
+                var pull = (D - stay) / (D || 1);
+                gx = sc.px + ex * pull;
+                gz = sc.pz + ez * pull;
+                var gb = P.surfaceTop(world.hole, b.x, b.z);
+                gy = Math.max(sc.py, (gb ? gb.y : b.y) + 2.2);
+            } else if (D < 2.2 && D > 1e-4) {
+                var push = (2.2 - D) / D;
+                gx = sc.px - ex * push;
+                gz = sc.pz - ez * push;
+            }
+            follow(sc, gx, gy, gz, dt);
+            var under = P.surfaceTop(world.hole, sc.px, sc.pz);
+            if (under && sc.py < under.y + LC.CLEAR) {
+                sc.py = under.y + LC.CLEAR;
+                if (sc.vy < 0) sc.vy = 0;
+            }
+            return;
+        }
+
+        // Penalty hold (water/OOB): keep the steady view until the drop cuts.
+        if (world.splash || world.out) return;
+
+        if (sc.wait < 0) {
+            sc.wait = 0;
+            sc.yaw0 = R.cam.yaw; sc.pitch0 = R.cam.pitch; sc.view0 = R.cam.view;
+        }
+        var userMoved = Math.abs(R.cam.view - sc.view0) > 1e-4 || Math.abs(R.cam.pitch - sc.pitch0) > 1e-4 ||
+            (R.windup && R.windup.on);
+        var waitDur = LC.SHORT_WAIT !== undefined ? LC.SHORT_WAIT : 0.25;
+        if (sc.out < 0) {
+            sc.wait += dt;
+            follow(sc, sc.px, sc.py, sc.pz, dt);
+            if (sc.wait >= waitDur || userMoved) {
+                sc.out = 0;
+                sc.orbR = Math.hypot(sc.px - b.x, sc.pz - b.z);
+                sc.orbA = Math.atan2(sc.px - b.x, sc.pz - b.z);
+                var rs0 = R.rawSeat;
+                var a10 = rs0 ? Math.atan2(rs0.px - b.x, rs0.pz - b.z) : sc.orbA;
+                sc.seatA = sc.orbA + Math.atan2(Math.sin(a10 - sc.orbA), Math.cos(a10 - sc.orbA));
+                // Keep the spring active through the full cup turnaround so
+                // handing back to the follow seat never brakes mid-orbit.
+                var baseOut = Math.max(0.2, LC.SHORT_OUT || 1.1);
+                var cup = world.hole.cup, turnDur = 0;
+                if (cup && !userMoved) {
+                    var toCup = Math.atan2(cup.x - b.x, cup.z - b.z);
+                    var diff = toCup - R.cam.yaw;
+                    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+                    var maxT = LC.TURN_MAX || 2.0;
+                    turnDur = 0.65 + (maxT - 0.65) * Math.min(1, Math.abs(diff) / Math.PI);
+                }
+                sc.outDur = Math.max(baseOut, turnDur + 0.15);
+            } else return;
+        }
+        // Unwrap the follow seat's bearing continuously around the ball so
+        // crossing 180° from the planted vantage never flips orbit direction.
+        if (R.rawSeat && sc.seatA !== undefined) {
+            var nowA = Math.atan2(R.rawSeat.px - b.x, R.rawSeat.pz - b.z);
+            sc.seatA += Math.atan2(Math.sin(nowA - sc.seatA), Math.cos(nowA - sc.seatA));
+        }
+        sc.out += dt;
+        var outDur = sc.outDur || Math.max(0.2, LC.SHORT_OUT || 1.1);
+        sc.w = 1 - smooth01(sc.out / outDur);
+        if (sc.out >= outDur) R.shortCam = null;
+    }
+
     function watchChase(world, dt) {
         stepAbove(world, dt);
         var LC = C.LONG_CAM, b = world.ball, ch = R.chase;
         var flying = world.moving && world.inAir && !world.firstLand && !world.warping && !world.ride &&
+            !R.shortCam && !isShortLie(world.hole, world.origin) &&
             G3.longHole(world.hole) && R.cam.mode === 'follow' && !R.fly && !R.dive && !R.replay && !R.lap;
         if (flying && (!ch || ch.out >= 0)) {
             var cp = R.camera.position, st = R.smooth.target;
@@ -10792,7 +10985,9 @@
         if (G3.worlds) G3.worlds.step(dt, R.clock);
         watchLoop(world, dt);
         watchWarp(world, dt);
+        var struck = !!(world.moving && !R.wasMoving);
         stepLaunch(dt, world, speed);
+        watchShort(world, dt, struck);
         watchChase(world, dt);
         updateCamera(world.hole, world.ball, dt);
         motionBlur(dt, world, speed);
