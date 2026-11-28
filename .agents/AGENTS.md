@@ -92,6 +92,14 @@ Folder-based routing — each major page or app is fully isolated with its own
     Special Elite, Share Tech Mono). Nothing glossy or translucent: do not
     bring the glass back. The palette is the `:root` block in its
     `index.html`.
+  - **`/supply-chain/`** (Supply Chain Tycoon) wears a classic 90s tycoon
+    skin on the owner's request: bevelled warm-grey windows with striped
+    blue title bars, hard drop shadows, cream paper ledgers/dispatch slips,
+    sunken dark LCD readouts, brass gold primary buttons, pixel SVG toolbar
+    icons, and no emojis in the UI chrome (goods keep theirs as cargo icons;
+    `Pixelify Sans` + `Barlow Semi Condensed`). No blur or glass: do not
+    bring the slate glass back. The palette is the `:root` block in
+    `supply-chain/style.css`.
 - **Analytics**: every page a visitor can land on must include the Google
   Analytics tag (`G-9GP823TGLB`) in its `<head>` — not just the ones in the
   sitemap. `tools/check-site.mjs` enforces this; the only exception is

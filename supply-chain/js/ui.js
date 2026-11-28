@@ -66,7 +66,7 @@ SC.ui = (function() {
             const b = cf.breakdown;
             const netCls = cf.netPerMin > 1 ? 'pos' : (cf.netPerMin < -1 ? 'neg' : '');
             body.innerHTML = `
-                <div class="pop-title"><span>💵 Cashflow ($/min)</span><button class="pop-close" type="button" aria-label="Close">✕</button></div>
+                <div class="pop-title"><span>Cashflow ($/min)</span><button class="pop-close" type="button" aria-label="Close">✕</button></div>
                 <div class="pop-row"><span>Order revenue (60s avg)</span><b class="pos">+${fmt(cf.revenuePerMin)}/m</b></div>
                 <div class="pop-row"><span>Trucks upkeep (${b.truckCount})</span><b class="${b.trucks > 0 ? 'neg' : ''}">−${fmt(b.trucks)}/m</b></div>
                 <div class="pop-row"><span>Factories upkeep (${b.factoryCount})</span><b class="${b.factories > 0 ? 'neg' : ''}">−${fmt(b.factories)}/m</b></div>
@@ -80,9 +80,9 @@ SC.ui = (function() {
             const cls = m => m < 0.8 ? 'neg' : (m < 0.98 ? 'warn' : 'pos');
             const nextStr = fc.forced
                 ? 'Pinned (debug)'
-                : `${fc.next.emoji} ${fc.next.label} in ${Math.max(1, Math.ceil(fc.timeLeft))}s`;
+                : `${fc.next.label} in ${Math.max(1, Math.ceil(fc.timeLeft))}s`;
             body.innerHTML = `
-                <div class="pop-title"><span>${fc.current.emoji} ${fc.current.label}</span><button class="pop-close" type="button" aria-label="Close">✕</button></div>
+                <div class="pop-title"><span>${fc.current.label}</span><button class="pop-close" type="button" aria-label="Close">✕</button></div>
                 <div class="pop-row"><span>Next forecast</span><b>${nextStr}</b></div>
                 <div class="pop-row"><span>Dirt roads speed</span><b class="${cls(fc.mults.unpaved)}">${pct(fc.mults.unpaved)}</b></div>
                 <div class="pop-row"><span>Paved highways</span><b class="${cls(fc.mults.highway)}">${pct(fc.mults.highway)}</b></div>
@@ -115,15 +115,15 @@ SC.ui = (function() {
                 : pm.kind === 'researchLab' ? 'Research Lab'
                 : pm.kind === 'intersection' ? 'Interchange'
                 : (pm.good ? `${SC.emojiOf(pm.good)} ${SC.nameOf(pm.good)}` : pm.kind);
-            msg = `📍 Placing ${label} — tap map`;
+            msg = `Placing ${label} — tap map`;
         } else if (st.mode === 'upgrade') {
-            msg = '⬆️ Upgrade — tap road or supplier';
+            msg = 'Upgrade — tap road or supplier';
         } else if (st.mode === 'inspect') {
-            msg = '🔍 Inspect — tap any site';
+            msg = 'Inspect — tap any site';
         } else if (st.mode === 'heatmap') {
-            msg = '🔥 Traffic Heatmap';
+            msg = 'Traffic Heatmap';
         } else if (st.selectedNode) {
-            msg = '🛣️ Road start — tap destination';
+            msg = 'Road start — tap destination';
         }
         if (msg) {
             txt.textContent = msg;
@@ -138,7 +138,7 @@ SC.ui = (function() {
         const inDebt = st.money < 0;
         $('hud-money').textContent = (inDebt ? '−' : '') + fmt(Math.abs(st.money));
         $('hud-money-label').textContent = st.defaultIn !== null
-            ? `⚠ DEFAULT IN ${Math.max(0, Math.ceil(st.defaultIn))}s`
+            ? `DEFAULT IN ${Math.max(0, Math.ceil(st.defaultIn))}s`
             : inDebt ? `Debt (${Math.round(SC.diff().interestPerMin * 100)}%/min)` : 'Money';
         $('hud-money-item').classList.toggle('debt', inDebt);
         const idle = st.trucks.filter(t => !t.jobs.length && !t.path).length;
@@ -168,8 +168,8 @@ SC.ui = (function() {
         if (wEl && wVal && SC.weather) {
             const fc = SC.weather.forecast();
             const dragPct = Math.round((1 - fc.mults.unpaved) * 100);
-            const curPart = dragPct > 0 ? `${fc.current.emoji} −${dragPct}%` : `${fc.current.emoji} ${fc.current.label}`;
-            const nextPart = fc.forced ? '' : ` · ${fc.next.emoji} ${Math.max(1, Math.ceil(fc.timeLeft))}s`;
+            const curPart = dragPct > 0 ? `${fc.current.label} −${dragPct}%` : fc.current.label;
+            const nextPart = fc.forced ? '' : ` · ${fc.next.label} ${Math.max(1, Math.ceil(fc.timeLeft))}s`;
             wVal.textContent = curPart + nextPart;
             wEl.classList.toggle('adverse', dragPct > 0);
         }
@@ -248,7 +248,7 @@ SC.ui = (function() {
         if (select) {
             const products = SC.economy.craftableProducts();
             const currVal = select.value || 'all';
-            let html = '<option value="all">🌐 All Products</option>';
+            let html = '<option value="all">All products</option>';
             products.forEach(p => {
                 html += `<option value="${p}">${SC.emojiOf(p)} ${SC.nameOf(p)}</option>`;
             });
@@ -291,7 +291,7 @@ SC.ui = (function() {
         if (!st.activeYard || !yards.includes(st.activeYard)) st.activeYard = yards[0];
 
         const trucksAt = n => st.trucks.filter(t => t.homeYard === n).length;
-        $('yard-picker-btn').textContent = `${yardLabel(st.activeYard)} — ${trucksAt(st.activeYard)} 🚚 ▾`;
+        $('yard-picker-btn').textContent = `${yardLabel(st.activeYard)} (${trucksAt(st.activeYard)}) ▾`;
         if (yardOverlayOpen()) updateYardOverlayList(); // keep truck counts live while open
 
         const btn = $('btn-yard');
@@ -316,7 +316,7 @@ SC.ui = (function() {
         const yards = st.nodes.filter(SC.isYard);
         $('yard-overlay-list').innerHTML = yards.map(n => `
             <button class="menu-btn yard-overlay-btn${n === st.activeYard ? ' active' : ''}" data-yard="${n.id}">
-                <span>${yardLabel(n)}</span><span>${st.trucks.filter(t => t.homeYard === n).length} 🚚</span>
+                <span>${yardLabel(n)}</span><span>${st.trucks.filter(t => t.homeYard === n).length} trucks</span>
             </button>`).join('');
     }
 
@@ -339,7 +339,7 @@ SC.ui = (function() {
         btn.classList.toggle('hidden', !SC.research.isDone('landSurvey'));
         if (btn.classList.contains('hidden')) return;
         const region = SC.map.nextLandKind() === 'region';
-        btn.querySelector('.sname').textContent = region ? '🌐 Buy region' : '🗺️ Buy land';
+        btn.querySelector('.sname').textContent = region ? 'Buy region' : 'Buy land';
         btn.title = region
             ? 'Opens a whole new region, linked by paved highway — the top tier of the land ladder'
             : 'Push the frontier out: new buildable land, plus a fresh supplier and a factory for sale';
@@ -426,10 +426,10 @@ SC.ui = (function() {
         // fonts report an advance width narrower than the glyph they actually
         // draw, so a plain `${emoji} ${text}` renders with the text sitting on
         // top of the emoji. See the .rt-emoji rule in style.css.
-        const em = e => `<span class="rt-emoji">${e}</span>`;
+        const lamp = '<span class="rt-emoji" aria-hidden="true"></span>';
         let btn;
         if (done) {
-            btn = `<div class="research-btn" style="background:rgba(52,211,153,0.15);cursor:default">${em('✓')}Researched</div>`;
+            btn = `<div class="research-btn research-done-badge">Researched</div>`;
         } else if (active) {
             const pct = Math.round(SC.research.progress(id) * 100);
             const left = Math.max(0, Math.round(t.time * (1 - SC.research.progress(id))));
@@ -442,9 +442,9 @@ SC.ui = (function() {
             const qIdx = SC.research.queueList().indexOf(id) + 1;
             btn = `<button class="research-btn cancel-btn" data-cancel-research="${id}">Queued (#${qIdx}) — Cancel</button>`;
         } else if (labMissing) {
-            btn = `<div class="research-btn" disabled style="cursor:default">${em('🔒')}Requires Research Lab</div>`;
+            btn = `<div class="research-btn research-locked-badge" disabled>Requires Research Lab</div>`;
         } else if (locked) {
-            btn = `<div class="research-btn" disabled style="cursor:default">${em('🔒')}Locked</div>`;
+            btn = `<div class="research-btn research-locked-badge" disabled>Locked</div>`;
         } else {
             const canStart = SC.research.canStart(id);
             const canQueue = SC.research.canQueue(id);
@@ -457,9 +457,9 @@ SC.ui = (function() {
                 btn = `<button class="research-btn queue-btn" data-research="${id}" ${!canQueue ? 'disabled' : ''}>${labelText}</button>`;
             }
         }
-        return `<div class="rt-node research-row ${done ? 'done' : ''} ${queued ? 'queued' : ''} ${locked || labMissing ? 'locked' : ''}"
+        return `<div class="rt-node research-row ${done ? 'done' : ''} ${active ? 'active' : ''} ${queued ? 'queued' : ''} ${locked || labMissing ? 'locked' : ''}"
                      data-rt-id="${id}" style="left:${pos.x}px;top:${pos.y}px;width:${pos.w}px">
-            <div class="research-top"><span class="research-name">${em(t.emoji)}${t.name}</span></div>
+            <div class="research-top"><span class="research-name">${lamp}${t.name}</span></div>
             <div class="research-desc">${t.desc}</div>
             ${btn}
         </div>`;
@@ -906,16 +906,16 @@ SC.ui = (function() {
         $('stats-misses').innerHTML = misses.length
             ? misses.map(k => {
                 const r = SC.MISS_REASONS[k];
-                return `<div class="stats-row"><span>${r.emoji} ${r.label}<span class="miss-hint">${r.hint}</span></span><b class="miss-count">${st.missedReasons[k]}</b></div>`;
+                return `<div class="stats-row"><span>${r.label}<span class="miss-hint">${r.hint}</span></span><b class="miss-count">${st.missedReasons[k]}</b></div>`;
             }).join('')
             : '<div class="stats-empty">No missed orders this run</div>';
 
         const bestRows = [];
         const today = SC.run.best('daily:' + SC.run.todayKey());
-        if (today !== null) bestRows.push(`<div class="stats-row"><span>📅 Daily, today</span><b>${fmtSigned(today)}</b></div>`);
+        if (today !== null) bestRows.push(`<div class="stats-row"><span>Daily, today</span><b>${fmtSigned(today)}</b></div>`);
         for (const k of SC.DIFFICULTY_ORDER) {
             const b = SC.run.best('challenge:' + k);
-            if (b !== null) bestRows.push(`<div class="stats-row"><span>⏱️ Challenge, ${SC.DIFFICULTIES[k].label}</span><b>${fmtSigned(b)}</b></div>`);
+            if (b !== null) bestRows.push(`<div class="stats-row"><span>Challenge, ${SC.DIFFICULTIES[k].label}</span><b>${fmtSigned(b)}</b></div>`);
         }
         $('stats-bests').innerHTML = bestRows.length ? bestRows.join('')
             : '<div class="stats-empty">No timed runs finished yet — pick one on the new-game screen</div>';
@@ -923,7 +923,7 @@ SC.ui = (function() {
         const hist = st.moneyHistory;
         const svg = $('stats-sparkline');
         if (hist.length < 2) {
-            svg.innerHTML = '<text x="100" y="28" text-anchor="middle" fill="rgba(148,163,184,0.7)" font-size="8">Still gathering data…</text>';
+            svg.innerHTML = '<text x="100" y="28" text-anchor="middle" fill="#89a87a" font-size="8">Still gathering data…</text>';
         } else {
             const min = Math.min(...hist, 0), max = Math.max(...hist, 1);
             const range = max - min || 1;
@@ -932,13 +932,13 @@ SC.ui = (function() {
                 const y = 48 - ((v - min) / range) * 46;
                 return `${x.toFixed(1)},${y.toFixed(1)}`;
             }).join(' ');
-            const lineColor = hist[hist.length - 1] >= hist[0] ? '#34d399' : '#f87171';
+            const lineColor = hist[hist.length - 1] >= hist[0] ? '#9be27a' : '#ff6b57';
             svg.innerHTML = `<polyline points="${pts}" fill="none" stroke="${lineColor}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />`;
         }
 
         const busiest = SC.stats.busiestRoad();
         $('stats-busiest').innerHTML = busiest
-            ? `<div class="stats-row"><span>🚚 ${Math.round(busiest.len)}u road</span><b>${busiest.trips} trip${busiest.trips === 1 ? '' : 's'}</b></div>`
+            ? `<div class="stats-row"><span>${Math.round(busiest.len)}u road</span><b>${busiest.trips} trip${busiest.trips === 1 ? '' : 's'}</b></div>`
             : '<div class="stats-empty">No traffic recorded yet</div>';
 
         $('stats-ach-count').textContent =
@@ -947,19 +947,19 @@ SC.ui = (function() {
             const a = SC.ACHIEVEMENTS[id];
             const done = !!st.achievements[id];
             return `<div class="stats-ach ${done ? 'unlocked' : 'locked'}" data-ach="${id}" title="${a.desc}">
-                <span class="ach-emoji">${a.emoji}</span>${a.name}
+                <span class="ach-emoji" aria-hidden="true"></span>${a.name}
             </div>`;
         }).join('');
 
         const c = SC.stats.career;
         if ($('stats-career')) {
             $('stats-career').innerHTML = `
-                <div class="stats-row"><span>📦 Total Deliveries</span><b>${c.totalDeliveries}</b></div>
-                <div class="stats-row"><span>💵 Total Money Earned</span><b>$${Math.round(c.totalMoneyEarned)}</b></div>
-                <div class="stats-row"><span>🚚 Trucks Bought</span><b>${c.totalTrucksBought}</b></div>
-                <div class="stats-row"><span>🛣️ Roads Built</span><b>${c.totalRoadsBuilt}</b></div>
-                <div class="stats-row"><span>🌉 Bridges Built</span><b>${c.totalBridgesBuilt}</b></div>
-                <div class="stats-row"><span>⛴️ Ferries Built</span><b>${c.totalFerriesBuilt}</b></div>
+                <div class="stats-row"><span>Total deliveries</span><b>${c.totalDeliveries}</b></div>
+                <div class="stats-row"><span>Total money earned</span><b>$${Math.round(c.totalMoneyEarned)}</b></div>
+                <div class="stats-row"><span>Trucks bought</span><b>${c.totalTrucksBought}</b></div>
+                <div class="stats-row"><span>Roads built</span><b>${c.totalRoadsBuilt}</b></div>
+                <div class="stats-row"><span>Bridges built</span><b>${c.totalBridgesBuilt}</b></div>
+                <div class="stats-row"><span>Ferries built</span><b>${c.totalFerriesBuilt}</b></div>
             `;
         }
 
@@ -971,9 +971,9 @@ SC.ui = (function() {
                 return `${m}m ${sec}s`;
             };
             $('stats-highscores').innerHTML = `
-                <div class="stats-row"><span>💰 Highest Cash</span><b>$${c.highScoreCash}</b></div>
-                <div class="stats-row"><span>📦 Most Deliveries</span><b>${c.highScoreDeliveries}</b></div>
-                <div class="stats-row"><span>🚀 Fastest $50,000</span><b>${formatTime(c.fastestTime50k)}</b></div>
+                <div class="stats-row"><span>Highest cash</span><b>$${c.highScoreCash}</b></div>
+                <div class="stats-row"><span>Most deliveries</span><b>${c.highScoreDeliveries}</b></div>
+                <div class="stats-row"><span>Fastest $50,000</span><b>${formatTime(c.fastestTime50k)}</b></div>
             `;
         }
     }
@@ -995,10 +995,11 @@ SC.ui = (function() {
     function openAchievementDetail(id) {
         const a = SC.ACHIEVEMENTS[id];
         const done = !!SC.state.achievements[id];
-        $('ach-detail-emoji').textContent = a.emoji;
+        $('ach-detail-emoji').textContent = '';
+        $('ach-detail-emoji').className = 'ach-detail-emoji ' + (done ? 'unlocked' : 'locked');
         $('ach-detail-name').textContent = a.name;
         $('ach-detail-desc').textContent = a.desc;
-        $('ach-detail-status').textContent = done ? '✅ Unlocked' : '🔒 Locked';
+        $('ach-detail-status').textContent = done ? 'Unlocked' : 'Locked';
         $('ach-detail-status').className = 'ach-detail-status ' + (done ? 'unlocked' : 'locked');
         $('ach-detail-overlay').classList.remove('hidden');
     }
@@ -1093,7 +1094,7 @@ SC.ui = (function() {
             <span class="oname">${left}× ${p.name}</span>
             <span class="opay">${fmt(o.payout)}</span>
             ${o.noRoute ? '<span class="oroute">no route!</span>' : ''}
-            <div class="obar"><div style="width:${frac * 100}%;background:${frac < 0.25 ? '#f87171' : p.color}"></div></div>
+            <div class="obar"><div style="width:${frac * 100}%;background:${frac < 0.25 ? '#a8261c' : p.color}"></div></div>
         </div>`;
     }
 
@@ -1117,7 +1118,7 @@ SC.ui = (function() {
         $('contract-terms').innerHTML = `
             <div class="contract-title">${g.emoji} ${offer.qty}× ${g.name} for ${dest}</div>
             <div class="contract-detail">Deadline: ${fmtDuration(offer.deadline)} · Payout: <b>${fmt(offer.payout)}</b></div>
-            <div class="contract-penalty">⚠ Miss it and pay up to ${fmt(penalty)} in penalties</div>`;
+            <div class="contract-penalty">Miss it and pay up to ${fmt(penalty)} in penalties</div>`;
         $('contract-timer').style.width = `${Math.max(0, offer.timeLeft / SC.CONFIG.CONTRACT_OFFER_EXPIRE) * 100}%`;
     }
 
@@ -1132,9 +1133,9 @@ SC.ui = (function() {
             const forSale = info.node.forSale
                 ? ` <span class="itip-forsale">(for sale $${SC.CONFIG.FACTORY_SITE_PRICE})</span>` : '';
             const specText = info.node.specializedRecipe
-                ? `⚡ Specialized (${SC.emojiOf(info.node.specializedRecipe)} 1.5× speed)`
+                ? `Specialized (${SC.emojiOf(info.node.specializedRecipe)} 1.5× speed)`
                 : `Generalist (Flexible)`;
-            const specAction = info.node.forSale ? '' : `<div class="itip-row" style="color:#f59e0b; cursor:pointer;" id="itip-spec-toggle" data-node-id="${info.node.id}"><span>${specText}</span><span style="text-decoration:underline; font-size:11px;">[Toggle]</span></div>`;
+            const specAction = info.node.forSale ? '' : `<div class="itip-row itip-spec" id="itip-spec-toggle" data-node-id="${info.node.id}"><span>${specText}</span><span style="text-decoration:underline; font-size:11px;">[Toggle]</span></div>`;
             return `<div class="itip-title">${SC.emojiOf(info.recipe)} ${info.building}${forSale}</div>
                     ${specAction}
                     <div class="itip-sub">Needs</div>${rows}`;
@@ -1155,11 +1156,11 @@ SC.ui = (function() {
             return `<div class="itip-title">${SC.emojiOf(info.mat)} ${SC.nameOf(info.mat)} supplier${n.level ? ` <span class="itip-forsale">Lv${n.level + 1}</span>` : ''}</div>
                     <div class="itip-row"><span>Stock</span><span>${Math.floor(n.stock)}/${SC.supplierCap(n)}</span></div>
                     <div class="itip-row"><span>Rate</span><span>${SC.supplierRegen(n).toFixed(2)}/s</span></div>
-                    <div class="itip-row ${yCls}"><span>${band.emoji} ${band.label}</span><span>${Math.round(y * 100)}% yield</span></div>
+                    <div class="itip-row ${yCls}"><span>${band.label}</span><span>${Math.round(y * 100)}% yield</span></div>
                     <div class="itip-sub">Used by</div>${rows}`;
         }
         if (info.kind === 'junction') {
-            return `<div class="itip-title">🔀 Junction</div>
+            return `<div class="itip-title">Junction</div>
                     <div class="itip-row">Routing only — no supply or demand</div>`;
         }
         const rows = info.orders.length ? info.orders.map(o => {
@@ -1169,7 +1170,7 @@ SC.ui = (function() {
                 <span>${o.noRoute ? 'no route!' : 'routed'}</span>
             </div>`;
         }).join('') : '<div class="itip-row">No open orders right now</div>';
-        return `<div class="itip-title">${info.node.isHQ ? '⭐ HQ' : '🏢 Customer DC'}</div>
+        return `<div class="itip-title">${info.node.isHQ ? 'HQ' : 'Customer DC'}</div>
                 <div class="itip-sub">Open orders</div>${rows}`;
     }
 
@@ -1221,7 +1222,7 @@ SC.ui = (function() {
                 }).length;
                 const summaryEl = $('heatmap-summary');
                 if (summaryEl) {
-                    summaryEl.textContent = `Total Network Trips: ${totalTrips}` + (jammed > 0 ? ` · ⚠️ ${jammed} Jammed` : ' · Flow Smooth');
+                    summaryEl.textContent = `Total Network Trips: ${totalTrips}` + (jammed > 0 ? ` · ${jammed} Jammed` : ' · Flow Smooth');
                 }
             }
         }
@@ -1294,10 +1295,10 @@ SC.ui = (function() {
         $('menu-stats').innerHTML = `
             <div class="stats-group">
                 <div class="stats-group-label">OVERVIEW</div>
-                <div><span>Difficulty</span><b>${SC.diff().emoji} ${SC.diff().label}</b></div>
-                <div><span>Run</span><b>${SC.run.mode().emoji} ${SC.run.mode().label}${SC.run.isTimed() ? ` · ${fmtDuration(SC.run.timeLeft())} left` : ''}</b></div>
+                <div><span>Difficulty</span><b>${SC.diff().label}</b></div>
+                <div><span>Run</span><b>${SC.run.mode().label}${SC.run.isTimed() ? ` · ${fmtDuration(SC.run.timeLeft())} left` : ''}</b></div>
                 ${SC.run.isTimed() ? `<div><span>Score so far</span><b class="${SC.run.score() < 0 ? 'neg' : 'pos'}">${fmtSigned(SC.run.score())}</b></div>` : ''}
-                <div><span>Map seed</span><b class="menu-seed" id="menu-seed-value" title="Tap to copy">${st.seed || '—'} 📋</b></div>
+                <div><span>Map seed</span><b class="menu-seed" id="menu-seed-value" title="Tap to copy">${st.seed || '—'}</b></div>
                 <div><span>Time played</span><b>${fmtDuration(st.time)}</b></div>
             </div>
             <div class="stats-group">
@@ -1320,11 +1321,11 @@ SC.ui = (function() {
         $('menu-save-status').textContent = at
             ? `Autosaves every ${SC.CONFIG.AUTOSAVE_INTERVAL}s · last saved ${fmtDuration((Date.now() - at) / 1000)} ago`
             : `Autosaves every ${SC.CONFIG.AUTOSAVE_INTERVAL}s · not saved yet this session`;
-        $('menu-sound').textContent = SC.sfx.isMuted() ? '🔇 Sound: off' : '🔊 Sound: on';
-        $('menu-music').textContent = SC.audio.musicEnabled() ? '🎵 Music: on' : '🎵 Music: off';
-        $('menu-fullscreen').textContent = document.fullscreenElement ? '⛶ Exit full screen' : '⛶ Full screen';
-        $('menu-dev').textContent = devMode ? '🛠 Dev tools: on' : '🛠 Dev tools: off';
-        $('menu-pills').textContent = hidePills ? '🏷 Factory labels: auto-hide' : '🏷 Factory labels: always on';
+        $('menu-sound').textContent = SC.sfx.isMuted() ? 'Sound: off' : 'Sound: on';
+        $('menu-music').textContent = SC.audio.musicEnabled() ? 'Music: on' : 'Music: off';
+        $('menu-fullscreen').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+        $('menu-dev').textContent = devMode ? 'Dev tools: on' : 'Dev tools: off';
+        $('menu-pills').textContent = hidePills ? 'Factory labels: auto-hide' : 'Factory labels: always on';
     }
 
     function toggleFullscreen() {
@@ -1358,12 +1359,12 @@ SC.ui = (function() {
     function isNewGameArmed() { return newGameArmed; }
     function armNewGame() {
         newGameArmed = true;
-        $('menu-newgame').textContent = '⚠ Tap again — current game will be lost';
+        $('menu-newgame').textContent = 'Tap again — game will be lost';
         setTimeout(resetNewGameArm, 4000);
     }
     function resetNewGameArm() {
         newGameArmed = false;
-        $('menu-newgame').textContent = '🗑 New game';
+        $('menu-newgame').textContent = 'New game';
     }
 
 
@@ -1379,10 +1380,10 @@ SC.ui = (function() {
                         : k === 'challenge' ? 'challenge:' + SC.state.difficulty : null;
             const best = board ? SC.run.best(board) : null;
             const bestLine = best !== null
-                ? `<span class="diff-best">🏆 Best ${k === 'daily' ? 'today' : `on ${SC.DIFFICULTIES[SC.state.difficulty].label}`}: ${fmtSigned(best)}</span>`
+                ? `<span class="diff-best">Best ${k === 'daily' ? 'today' : `on ${SC.DIFFICULTIES[SC.state.difficulty].label}`}: ${fmtSigned(best)}</span>`
                 : '';
             return `<button class="diff-btn ${k === cur ? 'active' : ''}" data-runmode="${k}">
-                <span class="diff-name">${m.emoji} ${m.label}</span>
+                <span class="diff-name">${m.label}</span>
                 <span class="diff-desc">${m.desc}</span>
                 ${bestLine}
             </button>`;
@@ -1422,11 +1423,11 @@ SC.ui = (function() {
             const p = SC.DIFFICULTIES[k];
             const g = p.riverGraceMin || 0;
             const grace = g > 0
-                ? `🌊 Riverside grace: <b>${g} min</b> — new sites stay your side of the river`
-                : `🌊 <b>No riverside grace</b> — sites can land across the river from the start`;
+                ? `Riverside grace: <b>${g} min</b> — new sites stay your side of the river`
+                : `<b>No riverside grace</b> — sites can land across the river from the start`;
             const locked = fixed && k !== fixed;
             return `<button class="diff-btn ${k === d ? 'active' : ''} ${locked ? 'disabled' : ''}" data-diff="${k}">
-                <span class="diff-name">${p.emoji} ${p.label}</span>
+                <span class="diff-name">${p.label}</span>
                 <span class="diff-desc">${p.desc}</span>
                 <span class="diff-grace">${grace}</span>
             </button>`;

@@ -1,7 +1,7 @@
 # Supply Chain Tycoon — development plan (v1 → v2)
 
 Status: **agreed 2026-07-15** (decisions below); last synced with shipped
-reality **2026-11-28 (v1.65.0)**. Baseline is v1.0.0 (playable core loop:
+reality **2026-11-28 (v1.66.0)**. Baseline is v1.0.0 (playable core loop:
 roads, trucks, orders, upgrades, milestone map growth, pan/pinch camera).
 
 This file owns the roadmap: the Shipped log, the phased items (all of
@@ -39,6 +39,16 @@ in Phase 4 — not in README.md, which now just points here. See
 
 ## Shipped
 
+- v1.66.0: **classic tycoon UI skin for menus, HUD, panels, and overlays** —
+  replaced the dark translucent glassmorphism chrome and UI emojis with a
+  classic 90s management-sim window system (`Pixelify Sans` + `Barlow Semi
+  Condensed`): bevelled warm-grey windows with striped steel-blue title bars
+  (brass for contract telegrams, crimson/green for end-of-run), hard drop
+  shadows, dithered overlay backdrops, sunken dark LCD readouts for cash and
+  cashflow, cream paper dispatch slips and company ledgers, blueprint-navy
+  research tree & recipe graph wells with status indicator lamps, CSS brass
+  and pewter achievement medals, and crisp 16×16 pixel SVG icons for the
+  mode and launcher toolbars (cargo goods keep their emojis as product icons).
 - v1.65.0: **all-weather logistics, atmospheric & visual polish, live cashflow
   telemetry, and large-fleet dispatcher tuning** — weather moved out of the
   render layer into pure logic (`js/weather.js`, persisted in saves): rainstorms

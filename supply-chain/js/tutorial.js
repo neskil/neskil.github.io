@@ -42,7 +42,7 @@ SC.tutorial = (function () {
     const STEPS = [
         {
             id: 'wheat',
-            text: '🌾 Your bakery needs wheat. Tap the <b>bakery</b>, then the <b>wheat farm</b>, to build a road between them.',
+            text: 'Your bakery needs wheat. Tap the <b>bakery</b>, then the <b>wheat farm</b>, to build a road between them.',
             targets: () => [bakery(), supplier('wheat')],
             // Goal, not action: on the rare starter layout where a third site
             // sits on the straight line between them, the overlap rules
@@ -52,19 +52,19 @@ SC.tutorial = (function () {
         },
         {
             id: 'water',
-            text: '💧 Bread needs water too. Now road the <b>bakery</b> to the <b>water pump</b>.',
+            text: 'Bread needs water too. Now road the <b>bakery</b> to the <b>water pump</b>.',
             targets: () => [bakery(), supplier('water')],
             done: () => routed(bakery(), supplier('water'))
         },
         {
             id: 'hq',
-            text: '⭐ Link the <b>bakery</b> to <b>HQ</b> so your trucks have somewhere to deliver the bread.',
+            text: 'Link the <b>bakery</b> to <b>HQ</b> so your trucks have somewhere to deliver the bread.',
             targets: () => [bakery(), hq()],
             done: () => routed(bakery(), hq())
         },
         {
             id: 'deliver',
-            text: '🚚 That\'s a supply chain! Trucks dispatch themselves — sit back and watch your first order get filled.',
+            text: 'That\'s a supply chain! Trucks dispatch themselves — sit back and watch your first order get filled.',
             targets: () => [],
             done: () => SC.state.delivered > 0
         }
