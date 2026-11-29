@@ -186,7 +186,7 @@
        `u` is how far along that world's own flight path the tee stands,
        `scale` its units to one of ours, `lift` and `turn` a nudge up and
        round (backdrop.mjs → anchorFor). */
-    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "mushroom": ["spore-rain", {"u": 0.5, "scale": 1.8, "lift": 2}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [14.9, 2.4, 1.7], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 2.3}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "popup": ["paper-kingdom", {"reach": 2.5, "u": 0.35, "at": {"x": 299.3, "z": 190.32, "y": 1.23, "yaw": -1.1232, "scale": 3}}]};
+    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "fjord": ["aurora-fjord", {"u": 0.52, "at": {"x": 0, "z": 310, "y": 0.2, "yaw": 3.1416, "scale": 2.2}}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [14.9, 2.4, 1.7], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 2.3}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "popup": ["paper-kingdom", {"reach": 2.5, "u": 0.35, "at": {"x": 299.3, "z": 190.32, "y": 1.23, "yaw": -1.1232, "scale": 3}}]};
     function add(w) {
         w.hole.scene = w.scene || w.id; w.hole.worldId = w.id; w.hole.theme = w.theme;
         var q = PLACES[w.id];
@@ -404,43 +404,43 @@
         });
     })();
 
-    /* A fairy ring. Eight toadstools round the flag with less than a ball
-       and a half between any two, so the way in along the floor is a needle —
-       and the big flat cap in front of them is a trampoline. Roll over it at
-       the right pace and you come down inside the ring. Bumpers in a wood
-       fire the ball like bumpers anywhere.
-
-       v1.226.2 (the owner: "Make it a bit harder please and fix the weird
-       floating thing"): no ground is found under it in the leaf litter, so
-       the disc hung in the air with its edge showing; it stands on a stump
-       down into the leaves now (`plinth`). And the flag stands on a crown
-       inside the ring (CR in radius, CA high), and the cap is smaller. */
-    var CR = 2.6, CA = 0.3;
+    /* Aurora Drift (replaces The Fairy Ring, whose spore-rain world had no
+       raycastable ground and 150x beetle-scale parallax). Three snow-topped
+       floes on the mirror water of Aurora Fjord, split by an open channel:
+       a sweeping banked blue-ice arc on the right where a mallet or putter
+       rides the outer glacier berm around the bend onto the green (the bold
+       ace line), and a stepping-stone floe on the left a wedge carry across
+       the water (the safe two-shot route). */
     add({
-        id: 'mushroom', title: 'The Fairy Ring', world: 'Spore Rain', kind: 'wild', tier: 2,
-        caption: 'Toadstools in a ring round the flag, and one big cap in front of them that throws.',
-        theme: 'mushroom',
+        id: 'fjord', title: 'Aurora Drift', world: 'Aurora Fjord', kind: 'wild', tier: 2,
+        caption: 'Ride the banked ice arc round the right for the ace, or hop the snow floe on the left.',
+        theme: 'fjord',
         hole: world({
-            name: 'The Fairy Ring', grounded: true, plinth: 7, par: 3, bag: ROLL,
-            blurb: 'The ring round the flag is a needle to thread, and the flag stands on a crown. The big cap in front of it throws the ball over.',
+            name: 'Aurora Drift', par: 3, bag: LOFT,
+            blurb: 'Two ways across the fjord: ride the banked ice arc round the right for a one, or wedge across the stepping floe on the left.',
             pads: [
+                disc(8.0, 2.2, 2.8, 0, 'green'),
+                A.road({ x: 6.1, z: 3.6, w: 4.0, dir: -0.68, y: 0, kind: 'ice' }, [
+                    ['arc', 8.2, 1.50, { bank: 0.45, kerb: 'out' }],
+                    ['line', 2.4, { kerb: 'out' }]
+                ]),
                 (function () {
-                    var p = disc(6, 9.5, 9.5); p.round = { sw: 6, se: 6, nw: 9.5, ne: 9.5 };
-                    p.bumps = [{ cx: 6, cz: 13.6, r: CR, a: CA }];
-                    return p;
+                    var s = disc(13.8, 9.6, 3.4, 0, 'green');
+                    s.bumps = [{ cx: 13.8, cz: 9.6, r: 3.0, a: -0.20 }];
+                    return s;
                 })(),
-                sprung(6, 8.2, 0.95, 6.4)
+                (function () {
+                    var g = disc(10.2, 18.2, 4.1, 0, 'green');
+                    g.bumps = [{ cx: 10.2, cz: 18.2, r: 3.4, a: -0.14 }];
+                    return g;
+                })()
             ],
-            extra: (function () {
-                var out = [], i, a;
-                for (i = 0; i < 8; i++) {
-                    a = (i + 0.5) / 8 * TAU;
-                    out.push(bumper(6 + Math.sin(a) * 1.75, 13.6 + Math.cos(a) * 1.75, 0.62));
-                }
-                out.push(post(2.6, 6.2), post(9.4, 6.2), post(1.4, 11.5), post(10.6, 11.5));
-                return out;
-            })(),
-            tee: { x: 6, z: 1.6 }, cup: { x: 6, z: 13.6 }
+            extra: [
+                kerb(15.2, 12.2, 16.9, 9.2, 0, 0.45),
+                kerb(10.2, 22.1, 13.3, 20.8, 0, 0.45),
+                kerb(13.3, 20.8, 14.2, 17.8, 0, 0.45)
+            ],
+            tee: { x: 8.0, z: 1.8 }, cup: { x: 10.2, z: 18.2 }
         })
     });
 
@@ -1336,14 +1336,13 @@
             surroundY: -0.42, surround: 'rock', ground: '#b8cfe6',
             water: 0x2a6f9c, side: '#9db8d2'
         },
-        mushroom: {
-            sky: [0x0c1a14, 0x2f5a3c], fog: 0x26492f,
-            sun: 0xd8ffc0, sunPos: [-6, 14, 5], ambient: 0x5fae7a, ambientI: 0.78,
-            grass: ['#1e4d26', '#183f1f'], rail: 0x8c7b5c, machine: 0xd94848,
-            stars: 0.3, cloudLum: 0.15, birds: false,
-            surroundY: -0.42, surround: 'floor', floor: '#14301c',
-            // The slab's side is the stump it stands on (the hole's `plinth`).
-            water: 0x2b6f8f, side: '#5a3c24'
+        fjord: {
+            sky: [0x030c18, 0x0e333c], fog: 0x0a2630,
+            sun: 0xc2ffe8, sunPos: [-6, 14, -8], ambient: 0x5aa8a6, ambientI: 0.85,
+            grass: ['#dceef4', '#cfe4ee'], rail: 0x8ad8f0, machine: 0x4ae8b8,
+            stars: 0.95, cloudLum: 0.15, birds: false,
+            surroundY: -0.45, surround: 'water',
+            water: 0x082230, side: '#6aa4c4'
         },
         orrery: {
             sky: [0x140c08, 0x2c1b12], fog: 0x24160e,

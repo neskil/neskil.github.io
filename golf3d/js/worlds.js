@@ -486,6 +486,7 @@
     // …and the second (v1.221.0): Echronedal's night, so Great A'Tuin's stars, as its forged map had.
     SCENES.fire = SCENES.turtle;
     SCENES.popup = SCENES.attic;
+    SCENES.fjord = SCENES.abyss;
 
     G3.worlds = { build: build, step: step, SCENES: SCENES, state: W };
 
