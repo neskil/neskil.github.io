@@ -8597,8 +8597,9 @@
             if (turnD < 0 && pts[i].bounce) turnD = cum[i];
         }
         var total = cum[pts.length - 1];
-        var cut = total > C.CONE_RANGE;             // the cone ran out before the shot did
-        var reach = Math.min(total, C.CONE_RANGE);
+        var maxRange = longH && lp && lp.RANGE ? lp.RANGE : C.CONE_RANGE;
+        var cut = total > maxRange;                 // the cone ran out before the shot did
+        var reach = Math.min(total, maxRange);
         if (reach < 0.05) {
             R.pathCone.visible = R.pathLine.visible = R.pathHead.visible = false;
             return;
@@ -9262,7 +9263,8 @@
                horizon at its top edge). Eased in by the ball's distance from
                the cup, so a putt, and every mini hole, is the seat it was. */
             var lead = seatLead(hole, ball), LS = C.LONG_SEAT;
-            var pitch = c.pitch * (1 - LS.DROP * lead);
+            var greenLift = G3.longHole(hole) ? (LS.GREEN_LIFT || 0) * (1 - lead) : 0;
+            var pitch = Math.min(1.25, c.pitch * (1 - LS.DROP * lead) + greenLift);
             var by = ball.y + 0.35 * look + Math.min(rise, C.AIM_RISE) * C.AIM_TILT;
             tx = ball.x + Math.sin(yaw) * LS.LEAD * look * lead;
             ty = by;
@@ -9352,7 +9354,10 @@
                     var a = sc.seatA + (sc.orbA - sc.seatA) * sc.w;
                     px = ball.x + Math.sin(a) * r;
                     pz = ball.z + Math.cos(a) * r;
-                    py += (sc.py - py) * sc.w;
+                    var turnShare = Math.min(1, Math.abs(sc.orbA - sc.seatA) / Math.PI);
+                    var arcPeak = (C.LONG_CAM.SHORT_ARC || 0) * (0.5 + 0.5 * turnShare);
+                    var arcLift = Math.sin(sc.w * Math.PI) * arcPeak;
+                    py += (sc.py - py) * sc.w + arcLift;
                 } else {
                     px += (sc.px - px) * sc.w; py += (sc.py - py) * sc.w; pz += (sc.pz - pz) * sc.w;
                 }
