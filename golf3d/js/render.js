@@ -10265,7 +10265,7 @@
     function isShortLie(hole, p) {
         var LC = C.LONG_CAM;
         if (!hole || !G3.longHole(hole) || !(LC.NEAR > 0)) return false;
-        if (R.aimClub === 'putter') return true;
+        if (R.aimClub === 'putter') return !LC.PUTT_FOLLOW;
         if (!hole.cup || !p) return false;
         var dx = p.x - hole.cup.x, dz = p.z - hole.cup.z;
         return Math.sqrt(dx * dx + dz * dz) * G3.distance.scale(hole) < LC.NEAR;
@@ -11228,7 +11228,7 @@
         R.flagCloth.visible = true;
         R.flagNear = false;
         // Local +x along the air: three.js turns +x to (cos θ, 0, −sin θ).
-        R.flagSwivel.rotation.y = Math.atan2(-_flagAir.z, _flagAir.x) + Math.sin(t * 1.7) * 0.10 * gust;
+        R.flagSwivel.rotation.y = Math.atan2(-_flagAir.z, _flagAir.x) + Math.sin(t * 1.0) * 0.10 * gust;
 
         var g = R.flagCloth.geometry.attributes.position;
         var rest = R.flagRest;
@@ -11236,7 +11236,7 @@
         for (var i = 0; i < g.count; i++) {
             var lx = rest[i * 3];                 // 0 at the hoist, FLAG_W at the fly
             var f = lx / FLAG_W;
-            var ripple = Math.sin(t * (5 + gust * 7) - lx * 7.5) * (0.02 + gust * 0.13) * f;
+            var ripple = Math.sin(t * (3.0 + gust * 4.2) - lx * 7.5) * (0.02 + gust * 0.13) * f;
             g.setX(i, lx);
             g.setZ(i, ripple);
             // A limp flag falls, and it falls further the further out it is.

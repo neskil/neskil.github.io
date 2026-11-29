@@ -48,6 +48,8 @@
           says: 'Seconds to orbit round when you overshoot the hole on a long hole.' },
         { path: 'LONG_CAM.HOLD', label: 'Hold for', min: 0, max: 3, step: 0.1, unit: ' s',
           says: 'Seconds a held chase stays still after a strike.' },
+        { path: 'LONG_CAM.PUTT_FOLLOW', label: 'Putter camera', pick: [['Planted', false], ['Follow', true]],
+          says: 'Whether putts on a long hole stay planted near the cup or follow the ball.' },
         { head: 'Riding' },
         { path: 'LONG_CAM.RIDE', label: 'Rides with the ball', pick: [['Driver', ['driver']], ['Every club', EVERY], ['None', []]],
           says: 'Which clubs the camera flies behind. The rest are held, then followed.' },
@@ -121,6 +123,10 @@
            14 back and climbs the whole of the ball's height (RISE 1) UP 2.5
            over it, and holds a little of the fall (DIVE) on the way down, so
            the eye is over the ball from the strike to the landing. */
+        { id: 'default', menu: 'Default', name: 'Default', says: 'Recommended: flies behind long shots, stays calm on chips and pitches around the green, and follows putts.',
+          set: { 'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
+                 'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 0.8, 'LONG_CAM.FOV': 50,
+                 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': true } },
         { id: 'chase', menu: 'Chase', name: 'Chase', says: 'Flies behind long shots, well back and always above the ball, and stays calm and planted around the green.',
           set: { 'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
                  'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 0.8, 'LONG_CAM.FOV': 50,
@@ -128,9 +134,9 @@
         // CONFIG's own values: the camera every preset is written against.
         { id: 'now', menu: 'Classic', name: 'Classic', says: 'The camera before Chase: the driver rides, the rest are held then followed, zooms and all.', set: {} }
     ];
-    // Chase first, so the chip goes round from the default.
-    PRESETS.unshift(PRESETS.splice(PRESETS.length - 2, 1)[0]);
-    var DEFAULT = 'chase';
+    // Default and Chase first, so the chip goes round from the recommended default.
+    PRESETS.unshift.apply(PRESETS, PRESETS.splice(PRESETS.length - 3, 2));
+    var DEFAULT = 'default';
 
     function get(path) {
         var o = C, k = path.split('.'), i;
@@ -182,7 +188,7 @@
     (function () {
         var kept = null;
         try { kept = JSON.parse(localStorage.getItem(C.CAM_KEY) || 'null'); } catch (e) { kept = null; }
-        try { ['loftLinks.camTune', 'loftLinks.camPreset', 'loftLinks.camera'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* no storage */ }
+        try { ['loftLinks.camTune', 'loftLinks.camPreset', 'loftLinks.camera', 'loftLinks.camera.v2'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* no storage */ }
         if (kept && kept.preset && PRESETS.some(function (p) { return p.id === kept.preset; })) { putOn(kept.preset); return; }
         if (!kept || !kept.knobs || typeof kept.knobs !== 'object') { putOn(DEFAULT); return; }
         ROWS.forEach(function (r) { if (r.path && kept.knobs[r.path] !== undefined) set(r.path, kept.knobs[r.path]); });
@@ -257,7 +263,8 @@
                     input.appendChild(op);
                 });
                 input.addEventListener('change', function () {
-                    set(r.path, r.pick[+input.value][1].slice());
+                    var pv = r.pick[+input.value][1];
+                    set(r.path, Array.isArray(pv) ? pv.slice() : pv);
                     show(r);
                     save();
                     markPreset();

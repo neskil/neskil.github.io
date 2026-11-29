@@ -8760,6 +8760,128 @@
         else shopPreview.setStyle(shopInspect || 'tour-white');
     }
 
+    var shopTrackKey = '';
+    var shopScrollRaf = 0;
+    var shopScrollLock = null;
+    var shopScrollLockTimer = 0;
+
+    function shopCurrentInspect() {
+        return shopTab === 'cele' ? shopInspectCele
+            : shopTab === 'clubs' ? shopInspectClub
+            : shopTab === 'bags' ? shopInspectBag
+            : shopInspect;
+    }
+
+    function setShopCurrentInspect(id) {
+        if (shopTab === 'cele') shopInspectCele = id;
+        else if (shopTab === 'clubs') shopInspectClub = id;
+        else if (shopTab === 'bags') shopInspectBag = id;
+        else shopInspect = id;
+    }
+
+    function lockShopScroll(id) {
+        shopScrollLock = id;
+        if (shopScrollLockTimer) clearTimeout(shopScrollLockTimer);
+        shopScrollLockTimer = setTimeout(function () {
+            shopScrollLock = null;
+            shopScrollLockTimer = 0;
+        }, 550);
+    }
+
+    function scrollShopToId(id, smooth) {
+        var grid = $('shop-grid');
+        if (!grid) return;
+        var cards = grid.children;
+        for (var i = 0; i < cards.length; i++) {
+            if (cards[i].getAttribute('data-ball') === id) {
+                var target = cards[i].offsetLeft + cards[i].offsetWidth * 0.5 - grid.clientWidth * 0.5;
+                if (target < 0) target = 0;
+                if (smooth && grid.scrollTo) {
+                    grid.scrollTo({ left: target, behavior: 'smooth' });
+                } else {
+                    grid.scrollLeft = target;
+                }
+                break;
+            }
+        }
+    }
+
+    function layoutShopCarousel(allowSelect) {
+        var grid = $('shop-grid');
+        if (!grid || !grid.children.length) return;
+        var vw = grid.clientWidth;
+        if (!vw) return;
+        var cards = grid.children;
+        var centerX = grid.scrollLeft + vw * 0.5;
+        var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var bestIdx = 0;
+        var bestDist = Infinity;
+        for (var i = 0; i < cards.length; i++) {
+            var card = cards[i];
+            var cw = card.offsetWidth || 136;
+            var cardCenter = card.offsetLeft + cw * 0.5;
+            var dist = (cardCenter - centerX) / (cw + 8);
+            var abs = Math.abs(dist);
+            if (abs < bestDist) {
+                bestDist = abs;
+                bestIdx = i;
+            }
+            if (reduce) {
+                card.style.transform = '';
+                card.style.opacity = '';
+                card.style.zIndex = '';
+            } else {
+                var c = Math.max(-2.6, Math.min(2.6, dist));
+                var a = Math.abs(c);
+                var rotY = (c * 24).toFixed(2);
+                var tz = (-a * 30).toFixed(1);
+                var ty = (Math.min(a, 2.2) * 5).toFixed(1);
+                var sc = (1 - Math.min(a, 2.4) * 0.085).toFixed(3);
+                var op = Math.max(0.4, 1 - a * 0.22).toFixed(3);
+                card.style.transform = 'perspective(680px) translate3d(0,' + ty + 'px,' + tz + 'px) rotateY(' + rotY + 'deg) scale(' + sc + ')';
+                card.style.opacity = op;
+                card.style.zIndex = String(20 - Math.min(18, Math.round(a * 5)));
+            }
+        }
+        var counter = $('shop-counter');
+        if (counter) counter.textContent = (bestIdx + 1) + ' / ' + cards.length;
+        if ($('shop-prev')) $('shop-prev').disabled = bestIdx <= 0;
+        if ($('shop-next')) $('shop-next').disabled = bestIdx >= cards.length - 1;
+
+        if (!allowSelect) return;
+        var bestId = cards[bestIdx].getAttribute('data-ball');
+        if (!bestId) return;
+        if (shopScrollLock) {
+            if (bestId === shopScrollLock) {
+                shopScrollLock = null;
+                if (shopScrollLockTimer) { clearTimeout(shopScrollLockTimer); shopScrollLockTimer = 0; }
+            }
+            return;
+        }
+        if (bestId !== shopCurrentInspect()) {
+            setShopCurrentInspect(bestId);
+            drawShop(false);
+        }
+    }
+
+    function stepShopCarousel(dir) {
+        var grid = $('shop-grid');
+        if (!grid || !grid.children.length) return;
+        var cards = grid.children;
+        var curId = shopCurrentInspect();
+        var curIdx = 0;
+        for (var i = 0; i < cards.length; i++) {
+            if (cards[i].getAttribute('data-ball') === curId) { curIdx = i; break; }
+        }
+        var nextIdx = Math.max(0, Math.min(cards.length - 1, curIdx + dir));
+        if (nextIdx === curIdx) return;
+        var nextId = cards[nextIdx].getAttribute('data-ball');
+        setShopCurrentInspect(nextId);
+        lockShopScroll(nextId);
+        drawShop(false);
+        scrollShopToId(nextId, true);
+    }
+
     function openShop(inspectId) {
         if (!$('ball-shop')) return;
         shopFromMenu = $('menu') && $('menu').classList.contains('show');
@@ -8770,11 +8892,15 @@
         shopInspect = (typeof inspectId === 'string' && G3.ballById && G3.ballById(inspectId).id === inspectId)
             ? inspectId
             : (S.equippedBall ? S.equippedBall(save) : 'tour-white');
+        if (shopTab === 'balls' && shopCat !== 'all' && G3.ballById) {
+            var targetBall = G3.ballById(shopInspect);
+            if (targetBall && targetBall.category !== shopCat) shopCat = 'all';
+        }
         $('ball-shop').className = 'modal show';
         if (!shopPreview && R.createBallPreview) {
             shopPreview = R.createBallPreview($('shop-preview'));
         }
-        drawShop();
+        drawShop(true);
         if (shopPreview) {
             shopPreview.resize();
             if (shopTab === 'balls') shopPreview.setStyle(shopInspect);
@@ -8796,7 +8922,7 @@
         }
     }
 
-    function drawShop() {
+    function drawShop(forceRebuild) {
         if (!$('ball-shop')) return;
         var save = state && state.save ? state.save : S.load();
         var earned = S.earnedStars ? S.earnedStars(save).got : 0;
@@ -8808,6 +8934,9 @@
         var byId = cele ? G3.celebrationById : clubs ? G3.clubFinishById : bags ? G3.bagSkinById : G3.ballById;
         var equipped = cele ? S.equippedCele(save) : clubs ? S.equippedClub(save) : bags ? S.equippedBag(save)
             : (S.equippedBall ? S.equippedBall(save) : 'tour-white');
+        var visibleItems = items.filter(function (b) {
+            return clubs || cele || bags || shopCat === 'all' || b.category === shopCat;
+        });
         if (cele) {
             if (!shopInspectCele) shopInspectCele = equipped;
         } else if (clubs) {
@@ -8816,6 +8945,10 @@
             if (!shopInspectBag) shopInspectBag = equipped;
         } else if (!shopInspect || !G3.ballById) shopInspect = equipped;
         var inspect = cele ? shopInspectCele : clubs ? shopInspectClub : bags ? shopInspectBag : shopInspect;
+        if (visibleItems.length && !visibleItems.some(function (b) { return b.id === inspect; })) {
+            inspect = visibleItems[0].id;
+            setShopCurrentInspect(inspect);
+        }
         // The clubs and the bags are the real models on the 3D stage; flat swatches only without WebGL.
         var gear3d = !!(shopPreview && shopPreview.setClub);
 
@@ -8876,7 +9009,7 @@
                 btn.setAttribute('aria-selected', shopCat === c.id ? 'true' : 'false');
                 btn.addEventListener('click', function () {
                     shopCat = c.id;
-                    drawShop();
+                    drawShop(true);
                 });
                 catsEl.appendChild(btn);
             });
@@ -8946,70 +9079,119 @@
             act.disabled = true;
         }
 
-        // Card grid (sorted by cost, any-order purchase!)
+        // Horizontal carousel shelf: rebuild only when shelf/category changes; otherwise update cards in place
+        // so momentum scrolling is never interrupted.
         var grid = $('shop-grid');
-        grid.innerHTML = '';
-        items.forEach(function (b) {
-            if (!clubs && !cele && !bags && shopCat !== 'all' && b.category !== shopCat) return;
-            var owned = S.ownsBall(save, b.id);
-            var eq = equipped === b.id;
-            var lk = S.lockStatus ? S.lockStatus(save, b.id) : { locked: false };
-            var canBuy = !owned && !lk.locked && avail >= b.cost;
-            var card = document.createElement('button');
-            card.type = 'button';
-            card.className = 'ball-card' +
-                (inspect === b.id ? ' inspecting' : '') +
-                (eq ? ' equipped' : '') +
-                (owned ? '' : ' locked') +
-                (lk.locked ? ' achievement' : '') +
-                (canBuy ? ' can-buy' : '');
-            card.setAttribute('data-ball', b.id);
+        var nextKey = (cele ? 'cele' : clubs ? 'clubs' : bags ? 'bags' : 'balls') + ':' +
+            (!clubs && !cele && !bags ? shopCat : '');
+        var needRebuild = !!forceRebuild || nextKey !== shopTrackKey || grid.children.length !== visibleItems.length;
 
-            var badge = document.createElement('span');
-            badge.className = 'bc-badge';
-            badge.textContent = b.badge || b.category;
-            card.appendChild(badge);
+        if (needRebuild) {
+            shopTrackKey = nextKey;
+            shopScrollLock = null;
+            if (shopScrollLockTimer) { clearTimeout(shopScrollLockTimer); shopScrollLockTimer = 0; }
+            grid.innerHTML = '';
+            visibleItems.forEach(function (b) {
+                var owned = S.ownsBall(save, b.id);
+                var eq = equipped === b.id;
+                var lk = S.lockStatus ? S.lockStatus(save, b.id) : { locked: false };
+                var canBuy = !owned && !lk.locked && avail >= b.cost;
+                var card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'ball-card' +
+                    (inspect === b.id ? ' inspecting' : '') +
+                    (eq ? ' equipped' : '') +
+                    (owned ? '' : ' locked') +
+                    (lk.locked ? ' achievement' : '') +
+                    (canBuy ? ' can-buy' : '');
+                card.setAttribute('data-ball', b.id);
 
-            var sw = document.createElement('canvas');
-            sw.className = 'bc-swatch';
-            sw.width = 116;
-            sw.height = 116;
-            if (cele) {
-                sw.width = 140;
+                var badge = document.createElement('span');
+                badge.className = 'bc-badge';
+                badge.textContent = b.badge || b.category;
+                card.appendChild(badge);
+
+                var sw = document.createElement('canvas');
+                sw.className = 'bc-swatch';
+                sw.width = 116;
                 sw.height = 116;
-                if (hidden(b)) drawMysteryCard(sw);
-                else if (G3.celebrate) drawCeleFrame(sw, G3.celebrate.peek(b.id));
-                sw.classList.add('bc-cele');
-            } else if (shopThumbs[b.id]) sw.getContext('2d').drawImage(shopThumbs[b.id], 0, 0);
-            else {
-                if (clubs) drawClubSwatch(sw, b); else if (bags) drawBagSwatch(sw, b); else drawBallSwatch(sw, b);
-                queueShopThumb(b.id, sw);
-            }
-            card.appendChild(sw);
-
-            var nm = document.createElement('span');
-            nm.className = 'bc-name';
-            nm.textContent = hidden(b) ? '???' : b.name;
-            card.appendChild(nm);
-
-            var st = document.createElement('span');
-            st.className = 'bc-status' + (eq ? ' on' : owned ? ' owned' : canBuy ? ' buyable' : lk.locked ? ' lock' : '');
-            st.textContent = hidden(b) ? 'Secret' : eq ? '✓ Equipped' : owned ? 'Owned'
-                : lk.locked ? '🔒 ' + lk.have + '/' + lk.need + ' · ★ ' + b.cost
-                : '★ ' + b.cost;
-            card.appendChild(st);
-
-            card.addEventListener('click', function () {
-                if (inspect === b.id && owned && !eq) {
-                    onShopAction();
-                    return;
+                if (cele) {
+                    sw.width = 140;
+                    sw.height = 116;
+                    if (hidden(b)) drawMysteryCard(sw);
+                    else if (G3.celebrate) drawCeleFrame(sw, G3.celebrate.peek(b.id));
+                    sw.classList.add('bc-cele');
+                } else if (shopThumbs[b.id]) sw.getContext('2d').drawImage(shopThumbs[b.id], 0, 0);
+                else {
+                    if (clubs) drawClubSwatch(sw, b); else if (bags) drawBagSwatch(sw, b); else drawBallSwatch(sw, b);
+                    queueShopThumb(b.id, sw);
                 }
-                if (cele) shopInspectCele = b.id; else if (clubs) shopInspectClub = b.id;
-                else if (bags) shopInspectBag = b.id; else shopInspect = b.id;
-                drawShop();
+                card.appendChild(sw);
+
+                var nm = document.createElement('span');
+                nm.className = 'bc-name';
+                nm.textContent = hidden(b) ? '???' : b.name;
+                card.appendChild(nm);
+
+                var st = document.createElement('span');
+                st.className = 'bc-status' + (eq ? ' on' : owned ? ' owned' : canBuy ? ' buyable' : lk.locked ? ' lock' : '');
+                st.textContent = hidden(b) ? 'Secret' : eq ? '✓ Equipped' : owned ? 'Owned'
+                    : lk.locked ? '🔒 ' + lk.have + '/' + lk.need + ' · ★ ' + b.cost
+                    : '★ ' + b.cost;
+                card.appendChild(st);
+
+                card.addEventListener('click', function () {
+                    var curSave = state && state.save ? state.save : S.load();
+                    var curOwned = S.ownsBall(curSave, b.id);
+                    var curEq = (cele ? S.equippedCele(curSave) : clubs ? S.equippedClub(curSave)
+                        : bags ? S.equippedBag(curSave) : S.equippedBall(curSave)) === b.id;
+                    if (shopCurrentInspect() === b.id) {
+                        if (curOwned && !curEq) onShopAction();
+                        else scrollShopToId(b.id, true);
+                        return;
+                    }
+                    setShopCurrentInspect(b.id);
+                    lockShopScroll(b.id);
+                    drawShop(false);
+                    scrollShopToId(b.id, true);
+                });
+                grid.appendChild(card);
             });
-            grid.appendChild(card);
-        });
+            scrollShopToId(inspect, false);
+            layoutShopCarousel(false);
+            requestAnimationFrame(function () {
+                scrollShopToId(shopCurrentInspect(), false);
+                layoutShopCarousel(false);
+            });
+        } else {
+            // Update card badges & classes in-place without disturbing scroll position.
+            var cards = grid.children;
+            for (var i = 0; i < cards.length; i++) {
+                var card = cards[i];
+                var b = visibleItems[i];
+                if (!b) continue;
+                var owned = S.ownsBall(save, b.id);
+                var eq = equipped === b.id;
+                var lk = S.lockStatus ? S.lockStatus(save, b.id) : { locked: false };
+                var canBuy = !owned && !lk.locked && avail >= b.cost;
+                card.className = 'ball-card' +
+                    (inspect === b.id ? ' inspecting' : '') +
+                    (eq ? ' equipped' : '') +
+                    (owned ? '' : ' locked') +
+                    (lk.locked ? ' achievement' : '') +
+                    (canBuy ? ' can-buy' : '');
+                var nmEl = card.querySelector('.bc-name');
+                if (nmEl) nmEl.textContent = hidden(b) ? '???' : b.name;
+                var stEl = card.querySelector('.bc-status');
+                if (stEl) {
+                    stEl.className = 'bc-status' + (eq ? ' on' : owned ? ' owned' : canBuy ? ' buyable' : lk.locked ? ' lock' : '');
+                    stEl.textContent = hidden(b) ? 'Secret' : eq ? '✓ Equipped' : owned ? 'Owned'
+                        : lk.locked ? '🔒 ' + lk.have + '/' + lk.need + ' · ★ ' + b.cost
+                        : '★ ' + b.cost;
+                }
+            }
+            layoutShopCarousel(false);
+        }
     }
 
     function onShopAction() {
@@ -9031,7 +9213,7 @@
         if (state) state.save = S.save(res.save);
         else S.save(res.save);
         applyEquippedBall();
-        drawShop();
+        drawShop(false);
         if ($('menu-shop-stars') && S.availableStars) {
             $('menu-shop-stars').textContent = '\u2605 ' + S.availableStars(res.save);
             syncShopNew(res.save, S.availableStars(res.save));
@@ -9197,7 +9379,7 @@
             Array.prototype.forEach.call($('shop-tabs').querySelectorAll('button[data-tab]'), function (btn) {
                 btn.addEventListener('click', function () {
                     shopTab = btn.getAttribute('data-tab');
-                    drawShop();
+                    drawShop(true);
                 });
             });
         }
@@ -9207,10 +9389,40 @@
                 bt.addEventListener('click', function (e) {
                     e.stopPropagation();
                     shopClubId = bt.getAttribute('data-club');
-                    drawShop();
+                    drawShop(false);
                 });
             });
         }
+        if ($('shop-prev')) $('shop-prev').addEventListener('click', function () { stepShopCarousel(-1); });
+        if ($('shop-next')) $('shop-next').addEventListener('click', function () { stepShopCarousel(1); });
+        var grid = $('shop-grid');
+        if (grid) {
+            grid.addEventListener('scroll', function () {
+                if (shopScrollRaf) return;
+                shopScrollRaf = requestAnimationFrame(function () {
+                    shopScrollRaf = 0;
+                    layoutShopCarousel(true);
+                });
+            }, { passive: true });
+            grid.addEventListener('wheel', function (e) {
+                if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && e.deltaY !== 0) {
+                    e.preventDefault();
+                    grid.scrollLeft += e.deltaY;
+                }
+            }, { passive: false });
+        }
+        window.addEventListener('resize', function () {
+            if ($('ball-shop') && $('ball-shop').classList.contains('show')) {
+                if (shopPreview) shopPreview.resize();
+                scrollShopToId(shopCurrentInspect(), false);
+                layoutShopCarousel(false);
+            }
+        });
+        window.addEventListener('keydown', function (e) {
+            if (!$('ball-shop') || !$('ball-shop').classList.contains('show')) return;
+            if (e.key === 'ArrowLeft') { e.preventDefault(); stepShopCarousel(-1); }
+            else if (e.key === 'ArrowRight') { e.preventDefault(); stepShopCarousel(1); }
+        });
         var wrap = $('shop-preview-wrap');
         if (wrap) {
             wrap.addEventListener('pointerdown', function (e) {
