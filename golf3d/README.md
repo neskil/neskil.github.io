@@ -7073,6 +7073,28 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   on one (`CONFIG.CAM_KEY` → `{ preset }`, or `{ knobs }` once the panel has
   made a mix), so a retuned preset reaches the browsers that picked it;
   v1.253.0's key, which kept the old Chase as its knobs, is dropped.
+- **Short game next to the hole** (v1.262.0, render.js `watchShort` /
+  `isShortLie`, game.js `aimTurnTiming`, the owner: "Camera movement still
+  have some work to do next to the hole. It should work different for long
+  game and be a bit mor smooth and not hyper focused on the ball being in the
+  middle of the Screen the whole time. So if you over shoot the hole on a
+  chip in you get a bit nautious"). Under Chase (`RIDE: EVERY`), a 15 m chip
+  was still pulling the camera 6 units back on the backswing, flying `DIST`
+  14 behind the ball with it welded to screen centre, swooping back in on
+  landing, and then whipping 180° in 0.65 s (`7.5 rad/s`, `153 rad/s²`) the
+  moment an overshoot stopped past the pin. On a long hole, any shot from
+  inside `LONG_CAM.NEAR` (35 m) — and any putt — now skips the windup pull
+  and the riding chase: the eye stays planted out to `SHORT_LEASH` (12 u, so
+  only a skulled shot glides after it), while the look anchors `SHORT_CUP`
+  (0.48) toward the cup with restrained vertical lift on a soft `SHORT_GAZE`
+  spring (2.4) and a screen-margin guard, letting the ball arc and roll
+  naturally across the frame. Once it stops, the camera holds a brief
+  `SHORT_WAIT` (0.25 s) beat and orbits smoothly around the ball in
+  cylindrical coordinates over `SHORT_OUT` while `turnToCup` scales a 180°
+  overshoot turnaround up to `TURN_MAX` (2.0 s) — cutting overshoot peak
+  angular speed from 7.6 to 2.7 rad/s and angular acceleration from 153 to
+  19 rad/s² with zero chord-cutting, while drives and iron approaches keep
+  Chase unchanged.
 
 ### The fourth camera, which is not a seat
 

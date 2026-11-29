@@ -814,6 +814,61 @@
             });
             if (!ranSeats.ok) assert('view seats move the camera', false, ranSeats.err);
 
+            var ranShort = attempt('long-game short-game camera stays planted and does not centre-lock the ball', function () {
+                var longCourse = G3.courseById('parkland');
+                var lh = longCourse.holes[0], cup = lh.cup, scale = G3.distance.scale(lh);
+                var keepRide = G3.CONFIG.LONG_CAM.RIDE.slice();
+                var rr = R.state.renderer, ownDraw = Object.prototype.hasOwnProperty.call(rr, 'render'), realDraw = rr.render;
+                var realFx = G3.postfx && G3.postfx.render ? G3.postfx.render : null;
+                G3.CONFIG.LONG_CAM.RIDE = ['driver', 'iron5', 'iron', 'iron9', 'pitch', 'wedge'];
+                try {
+                    R.buildHole(lh, longCourse.theme, null);
+                    rr.render = function () {};
+                    if (realFx) G3.postfx.render = function () { return true; };
+                    var startX = cup.x, startZ = cup.z - 15 / scale;
+                    var surf = P.surfaceTop(lh, startX, startZ);
+                    var startY = (surf ? surf.y : cup.y) + G3.ballR(lh);
+                    var w = P.createWorld(lh, { x: startX, y: startY, z: startZ }, 0);
+                    var yaw = Math.atan2(cup.x - startX, cup.z - startZ);
+                    R.cam.mode = 'follow'; R.cam.yaw = yaw; R.cam.view = 0; R.cam.lock = false; R.cam.pitch = 0.46;
+                    R.state.smooth.started = false;
+                    R.frame(1 / 30, w, { show: true, yaw: yaw, power: 0, club: 'pitch' });
+                    R.frame(1 / 30, w, { show: true, yaw: yaw, power: 0, club: 'pitch' });
+                    var addrPos = R.state.camera.position.clone();
+
+                    // No backswing windup pullback inside the short-game zone.
+                    R.setWindup(true);
+                    for (var j = 0; j < 6; j++) R.frame(1 / 30, w, { show: true, yaw: yaw, power: 6.6, club: 'pitch' });
+                    assert('short-game windup does not pull the camera back to DIST',
+                        R.state.camera.position.distanceTo(addrPos) < 0.05);
+                    R.setWindup(false);
+
+                    // Strike a chip that overshoots the hole: shortCam engages, not rideChase,
+                    // eye stays planted, and the ball travels freely off screen centre.
+                    P.launch(w, yaw + 0.08, 6.6, 45, 0.3, false);
+                    var maxEyeDrift = 0, maxBallNdcY = 0, usedShort = false, usedRide = false;
+                    var proj = new THREE.Vector3();
+                    for (var f = 0; f < 14 && w.moving; f++) {
+                        P.advance(w, 1 / 30, {});
+                        R.frame(1 / 30, w, { show: false, yaw: yaw, power: 0, club: 'pitch' });
+                        if (R.state.shortCam) usedShort = true;
+                        if (R.state.chase && R.state.chase.rides) usedRide = true;
+                        maxEyeDrift = Math.max(maxEyeDrift, R.state.camera.position.distanceTo(addrPos));
+                        proj.set(w.ball.x, w.ball.y, w.ball.z).project(R.state.camera);
+                        if (proj.z < 1) maxBallNdcY = Math.max(maxBallNdcY, Math.abs(proj.y));
+                    }
+                    assert('chip inside NEAR uses shortCam rather than riding chase', usedShort && !usedRide);
+                    assert('short-game camera eye stays planted during chip flight', maxEyeDrift < 0.15, maxEyeDrift.toFixed(3));
+                    assert('short-game gaze lets the ball travel off screen centre', maxBallNdcY > 0.15, maxBallNdcY.toFixed(2));
+                } finally {
+                    if (ownDraw) rr.render = realDraw; else delete rr.render;
+                    if (realFx) G3.postfx.render = realFx;
+                    G3.CONFIG.LONG_CAM.RIDE = keepRide;
+                    R.buildHole(found.hole, found.course.theme, null);
+                }
+            });
+            if (!ranShort.ok) assert('long-game short-game camera stays planted and does not centre-lock the ball', false, ranShort.err);
+
             /* Every theme, because the sky and the water take their colours
                from it and a theme is a plain object anyone can add one to. A
                bad one is a program that will not link on exactly one course. */

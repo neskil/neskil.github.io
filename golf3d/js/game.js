@@ -2960,20 +2960,42 @@
        drag that tilts the camera is a new choice, and lets go of the turn. */
     var pitchWant = null, pitchSet = null;
 
+    /* On a long hole, overshooting a chip or putt leaves the cup behind you
+       (a 180° turn); whipping round in 0.65 s spins the whole green at 400°/s.
+       Scale the duration up to LONG_CAM.TURN_MAX and pause a brief beat on
+       big turns so the player sees where the ball stopped before it orbits. */
+    function aimTurnTiming(diff, hole) {
+        var ang = Math.abs(diff);
+        if (!G3.longHole(hole)) return { dur: AIM_TURN_SECONDS, delay: 0 };
+        var LC = C.LONG_CAM || {};
+        var maxDur = LC.TURN_MAX || 1.8;
+        var wait = LC.SHORT_WAIT !== undefined ? LC.SHORT_WAIT : 0.25;
+        var k = Math.min(1, ang / Math.PI);
+        var delay = wait * Math.max(0, Math.min(1, (ang - 0.45) / 1.4));
+        return { dur: AIM_TURN_SECONDS + (maxDur - AIM_TURN_SECONDS) * k, delay: delay };
+    }
+
     function turnToCup() {
         var b = state.world.ball, cup = state.world.hole.cup;
         if (Math.hypot(cup.x - b.x, cup.z - b.z) < 1e-3) return;
         var to = turnTowards(state.aim.yaw, Math.atan2(cup.x - b.x, cup.z - b.z), 1);
         if (pitchSet === null || R.cam.pitch !== pitchSet) pitchWant = R.cam.pitch;
         var tilt = R.fitPitch ? R.fitPitch(state.world.hole, b, to, pitchWant) : R.cam.pitch;
-        aimTurn = { from: state.aim.yaw, to: to, t: 0, set: state.aim.yaw,
+        var tm = aimTurnTiming(to - state.aim.yaw, state.world.hole);
+        aimTurn = { from: state.aim.yaw, to: to, t: 0, dur: tm.dur, delay: tm.delay, set: state.aim.yaw,
                     pFrom: R.cam.pitch, pTo: tilt, pSet: R.cam.pitch };
     }
 
     function tickAimTurn(dt) {
         if (!aimTurn) return;
         if (sim || demo || state.phase !== 'aim' || state.aim.yaw !== aimTurn.set) { aimTurn = null; return; }
-        aimTurn.t = Math.min(1, aimTurn.t + dt / AIM_TURN_SECONDS);
+        if (aimTurn.delay > 0) {
+            aimTurn.delay -= dt;
+            if (aimTurn.delay > 0) return;
+            dt = -aimTurn.delay;
+            aimTurn.delay = 0;
+        }
+        aimTurn.t = Math.min(1, aimTurn.t + dt / (aimTurn.dur || AIM_TURN_SECONDS));
         var e = aimTurn.t * aimTurn.t * (3 - 2 * aimTurn.t);
         state.aim.yaw = aimTurn.set = aimTurn.from + (aimTurn.to - aimTurn.from) * e;
         // The tilt gives way on its own terms: a drag up or down has hold of it.
@@ -9822,7 +9844,8 @@
            screenshot of anything else silently depends on. */
         get demo() { return !!demo; },
         // The turn to the cup after a stroke, for a driver checking its tilt.
-        turnToCup: turnToCup
+        turnToCup: turnToCup,
+        aimTurnTiming: aimTurnTiming
     };
 
 })(window.G3);
