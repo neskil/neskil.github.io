@@ -2161,65 +2161,55 @@ function showToast(msg) {
 })();
 
 /* ── Spotlight preview reel ───────────────────────────────────────────
-   Cycles the spotlight card's preview through five worlds with a gentle
-   Ken Burns drift and cross-fade. Frame 0 paints immediately; frames 1–4
-   lazy-load after page load so first paint and the 60fps budget stay
-   untouched. Pauses when scrolled out of view, folded away, or hidden. */
+   Cycles the spotlight card's preview through varied worlds in a shuffled
+   random order with a gentle Ken Burns drift and cross-fade. Frame 0 paints
+   immediately; each upcoming slide lazy-loads one step ahead so adding many
+   previews never bloats initial load. Pauses when offscreen, folded, or hidden. */
 (function () {
     const reel = document.querySelector('[data-spotlight-reel]');
     if (!reel) return;
     const imgs = Array.from(reel.querySelectorAll('img'));
     if (imgs.length < 2) return;
 
-    const STEP_MS = 4200;
-    reel.style.setProperty('--reel-ms', STEP_MS + 'ms');
-
-    const captionEl = reel.querySelector('.spotlight-caption-text');
-    const dotsWrap = reel.querySelector('.spotlight-dots');
-    const fillEl = reel.querySelector('.spotlight-progress-fill');
+    const STEP_MS = 4000;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-    const dots = imgs.map((_, idx) => {
-        const d = document.createElement('span');
-        d.className = 'spotlight-dot' + (idx === 0 ? ' is-active' : '');
-        if (dotsWrap) dotsWrap.appendChild(d);
-        return d;
-    });
-
     let current = 0;
+    let queue = [];
     let timer = null;
     let inView = true;
-    let loadedRest = false;
 
-    function loadRest() {
-        if (loadedRest) return;
-        loadedRest = true;
-        imgs.forEach(img => {
-            if (img.dataset.src) {
-                img.src = img.dataset.src;
-                img.removeAttribute('data-src');
-            }
-        });
+    function refillQueue() {
+        const rest = [];
+        for (let i = 0; i < imgs.length; i++) {
+            if (i !== current) rest.push(i);
+        }
+        for (let i = rest.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = rest[i]; rest[i] = rest[j]; rest[j] = tmp;
+        }
+        queue = rest;
     }
 
-    function restartBar() {
-        if (!fillEl) return;
-        reel.classList.remove('is-playing');
-        void fillEl.offsetWidth;
-        reel.classList.add('is-playing');
+    function ensureLoaded(idx) {
+        const img = imgs[idx];
+        if (img && img.dataset.src) {
+            img.src = img.dataset.src;
+            img.removeAttribute('data-src');
+        }
+    }
+
+    function preloadNext() {
+        if (!queue.length) refillQueue();
+        if (queue.length) ensureLoaded(queue[0]);
     }
 
     function show(nextIdx) {
         if (nextIdx === current) return;
         imgs[current].classList.remove('is-active');
-        dots[current].classList.remove('is-active');
         current = nextIdx;
         imgs[current].classList.add('is-active');
-        dots[current].classList.add('is-active');
-        if (captionEl && imgs[current].dataset.caption) {
-            captionEl.textContent = imgs[current].dataset.caption;
-        }
-        restartBar();
+        preloadNext();
     }
 
     function canRun() {
@@ -2231,27 +2221,24 @@ function showToast(msg) {
 
     function tick() {
         if (!canRun()) { stop(); return; }
-        loadRest();
-        // Pick the next decoded slide so slow connections never fade to blank.
-        for (let step = 1; step <= imgs.length; step++) {
-            const candidate = (current + step) % imgs.length;
-            const img = imgs[candidate];
-            if (img.complete && img.naturalWidth > 0) {
-                show(candidate);
-                return;
-            }
+        if (!queue.length) refillQueue();
+        const nextIdx = queue[0];
+        ensureLoaded(nextIdx);
+        const img = imgs[nextIdx];
+        if (img.complete && img.naturalWidth > 0) {
+            queue.shift();
+            show(nextIdx);
         }
     }
 
     function start() {
         if (timer || !canRun()) return;
-        restartBar();
+        preloadNext();
         timer = setInterval(tick, STEP_MS);
     }
 
     function stop() {
         if (timer) { clearInterval(timer); timer = null; }
-        reel.classList.remove('is-playing');
     }
 
     function sync() {
@@ -2261,7 +2248,6 @@ function showToast(msg) {
     if ('IntersectionObserver' in window) {
         const io = new IntersectionObserver((entries) => {
             inView = entries.some(e => e.isIntersecting);
-            if (inView) loadRest();
             sync();
         }, { threshold: 0.15 });
         io.observe(reel);
@@ -2270,8 +2256,8 @@ function showToast(msg) {
     document.addEventListener('visibilitychange', sync);
     document.addEventListener('shelf:change', sync);
 
-    // Defer fetching slides 2..5 until after initial load settles.
-    const deferLoad = () => setTimeout(() => { loadRest(); sync(); }, 450);
-    if (document.readyState === 'complete') deferLoad();
-    else window.addEventListener('load', deferLoad, { once: true });
+    refillQueue();
+    const deferStart = () => setTimeout(sync, 450);
+    if (document.readyState === 'complete') deferStart();
+    else window.addEventListener('load', deferStart, { once: true });
 })();

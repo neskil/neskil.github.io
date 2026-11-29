@@ -1116,17 +1116,6 @@ p.subtitle {
     isolation: isolate;
 }
 
-/* Soft bottom scrim so the world caption and dots read over bright scenes
-   without darkening the action in the middle of the frame. */
-.spotlight-media::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    background: linear-gradient(to top, rgba(6, 10, 18, 0.72) 0%, rgba(6, 10, 18, 0.18) 32%, rgba(6, 10, 18, 0) 54%);
-}
-
 .spotlight-media img {
     position: absolute;
     inset: 0;
@@ -1158,79 +1147,6 @@ p.subtitle {
 @keyframes spotlight-kb-b {
     from { transform: scale(1.06) translate3d(-1.2%, 0.6%, 0); }
     to   { transform: scale(1.0) translate3d(0.8%, -0.6%, 0); }
-}
-
-.spotlight-caption {
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: 10px;
-    z-index: 3;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    pointer-events: none;
-}
-
-.spotlight-caption-text {
-    font-size: 0.74rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: rgba(248, 250, 252, 0.92);
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.spotlight-dots {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    flex-shrink: 0;
-}
-
-.spotlight-dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.35);
-    transition: width 0.3s ease, background 0.3s ease;
-}
-
-.spotlight-dot.is-active {
-    width: 14px;
-    background: #fde68a;
-}
-
-.spotlight-progress {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    z-index: 4;
-    background: rgba(255, 255, 255, 0.12);
-    pointer-events: none;
-}
-
-.spotlight-progress-fill {
-    display: block;
-    width: 100%;
-    height: 100%;
-    transform-origin: left center;
-    transform: scaleX(0);
-    background: linear-gradient(90deg, #fde68a, #4ade80);
-}
-
-.spotlight-media.is-playing .spotlight-progress-fill {
-    animation: spotlight-bar var(--reel-ms, 4200ms) linear forwards;
-}
-
-@keyframes spotlight-bar {
-    from { transform: scaleX(0); }
-    to   { transform: scaleX(1); }
 }
 
 .spotlight-body {
