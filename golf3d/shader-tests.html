@@ -860,6 +860,25 @@
                     assert('chip inside NEAR uses shortCam rather than riding chase', usedShort && !usedRide);
                     assert('short-game camera eye stays planted during chip flight', maxEyeDrift < 0.15, maxEyeDrift.toFixed(3));
                     assert('short-game gaze lets the ball travel off screen centre', maxBallNdcY > 0.15, maxBallNdcY.toFixed(2));
+
+                    // With PUTT_FOLLOW on (the Default preset), a putt inside NEAR follows the ball instead of staying planted.
+                    var keepPuttFollow = G3.CONFIG.LONG_CAM.PUTT_FOLLOW;
+                    G3.CONFIG.LONG_CAM.PUTT_FOLLOW = true;
+                    try {
+                        var wp = P.createWorld(lh, { x: startX, y: startY, z: startZ }, 0);
+                        R.state.shortCam = null; R.state.chase = null; R.state.smooth.started = false;
+                        R.frame(1 / 30, wp, { show: true, yaw: yaw, power: 0, club: 'putter' });
+                        P.launch(wp, yaw, 4.5, 0, 0, false);
+                        var puttShort = false;
+                        for (var pf = 0; pf < 10 && wp.moving; pf++) {
+                            P.advance(wp, 1 / 30, {});
+                            R.frame(1 / 30, wp, { show: false, yaw: yaw, power: 0, club: 'putter' });
+                            if (R.state.shortCam) puttShort = true;
+                        }
+                        assert('putt inside NEAR follows instead of shortCam when PUTT_FOLLOW is on', !puttShort);
+                    } finally {
+                        G3.CONFIG.LONG_CAM.PUTT_FOLLOW = keepPuttFollow;
+                    }
                 } finally {
                     if (ownDraw) rr.render = realDraw; else delete rr.render;
                     if (realFx) G3.postfx.render = realFx;
