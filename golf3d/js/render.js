@@ -8572,10 +8572,9 @@
         var bandK = longH ? Math.pow(bandT, 1.35) : 1;
         var showCone = !longH || bandK > 0.005;
         var angle = (longH ? C.CONE_ANGLE * bandK : C.CONE_ANGLE) + spread.yaw;
-        var seconds = 0.5 + frac * 0.5;
-        // The long game's air is a real flight, longer in time over the same
-        // ground by 3.4 over its pace (CONFIG.AIR); the cone is cut by distance.
-        if (longH) seconds *= Math.max(1, 3.4 / P.airPace());
+        var seconds = longH && lp && lp.SECONDS
+            ? lp.SECONDS * (0.75 + frac * 0.25)
+            : 0.5 + frac * 0.5;
         var pts = P.previewPath(world, aim.yaw + (aim.bend || 0), aim.power, aim.loft, seconds, aim.bite, aim.spin, aim.topped);
 
         /* Under MIN_POWER there is no shot to preview: launch() refuses it and
@@ -8678,7 +8677,7 @@
            shot lands inside the range the tail keeps a little substance, since
            there is an arrowhead sitting on it saying where. */
         var fadeFrom = Math.max(0.25, 1 - (C.CONE_FADE + spread.power * 1.4));
-        var tailAlpha = cut ? 0 : 0.34;
+        var tailAlpha = (cut || longH) ? 0 : 0.34;
         function kAt(t) {
             if (t <= fadeFrom) return 1;
             var k = (t - fadeFrom) / (1 - fadeFrom);
@@ -8734,7 +8733,7 @@
            the preview gets no arrowhead, because the honest answer to "where
            does this stop" is off the end of what was drawn. */
         var headD = turnD >= 0 ? turnD : total;
-        R.pathHead.visible = headD <= reach + 1e-6;
+        R.pathHead.visible = !longH && headD <= reach + 1e-6;
         if (!R.pathHead.visible) return;
 
         var headPos = sampleAt(headD, R.coneHead);
@@ -9023,6 +9022,7 @@
     function stepWindup(dt) {
         var W = R.windup;
         if (!W || dt <= 0) return;
+        if (!(C.LONG_CAM.WINDUP > 0)) { W.w = 0; W.v = 0; return; }
         if (R.chase || R.shortCam) { W.on = false; W.w = 0; W.v = 0; return; }
         var want = W.on && R.cam.mode === 'follow' && chaseRides() && !isShortLie(R.hole, R.lastBall) ? 1 : 0, w = C.LONG_CAM.WINDUP;
         var n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n, i;
