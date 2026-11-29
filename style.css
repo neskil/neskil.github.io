@@ -1233,18 +1233,19 @@ p.subtitle {
 .spotlight-wordmark {
     display: grid;
     justify-items: center;
-    gap: 0.14rem;
+    gap: 0.22rem;
 }
 
 .spotlight-rift {
     position: relative;
     display: inline-flex;
     align-items: baseline;
-    font-size: 2.25rem;
-    font-weight: 800;
+    justify-content: center;
+    gap: 0.06em;
+    font-family: 'Unbounded', 'Outfit', system-ui, sans-serif;
+    font-size: 2rem;
+    font-weight: 900;
     line-height: 0.94;
-    letter-spacing: 0.12em;
-    padding-left: 0.12em;
     --base: #f3f2ea;
 }
 
@@ -1276,23 +1277,6 @@ p.subtitle {
     }
 }
 
-.spotlight-rift::after {
-    content: '';
-    position: absolute;
-    left: -10%;
-    right: -10%;
-    top: 53%;
-    height: 1.8px;
-    background: linear-gradient(90deg,
-        transparent 0%, rgba(212, 177, 104, 0.45) 20%,
-        rgba(233, 162, 162, 0.85) 36%, rgba(152, 201, 222, 0.95) 50%, rgba(185, 163, 227, 0.85) 64%,
-        rgba(212, 177, 104, 0.45) 80%, transparent 100%);
-    background-size: 260% 100%;
-    transform: rotate(-4.5deg);
-    pointer-events: none;
-    animation: spotlight-slash-pulse 5.5s ease-in-out infinite;
-}
-
 @keyframes spotlight-rift-float {
     0%, 100% { transform: translateY(0) rotate(0deg); }
     25%      { transform: translateY(-0.05em) rotate(-1deg); }
@@ -1305,18 +1289,12 @@ p.subtitle {
     100% { background-position: 0% 0; }
 }
 
-@keyframes spotlight-slash-pulse {
-    0%, 100% { background-position: 100% 0; opacity: 0.6; }
-    35%      { background-position: 0% 0; opacity: 1; }
-    65%      { background-position: 0% 0; opacity: 0.65; }
-}
-
 .spotlight-golf {
     display: flex;
     align-items: center;
     gap: 0.5rem;
     width: 100%;
-    min-width: 8.6rem;
+    min-width: 10rem;
 }
 
 .spotlight-rule {
@@ -1385,8 +1363,7 @@ p.subtitle {
     .spotlight-media img.is-active,
     .spotlight-ring-orbit,
     .spotlight-ball,
-    .spotlight-rift i,
-    .spotlight-rift::after {
+    .spotlight-rift i {
         animation: none;
         transition: none;
         transform: none;
