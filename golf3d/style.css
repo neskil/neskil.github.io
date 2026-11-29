@@ -5984,13 +5984,18 @@ body.flight-mode .controls { display: none; }
 .shop-tabs {
     flex: none;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 0.7fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.18fr);
     gap: 0;
     border: 1px solid var(--panel-border);
     border-radius: 6px;
     overflow: hidden;
 }
 .shop-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.34rem;
+    padding: 0 0.35rem;
     font: inherit;
     font-weight: 700;
     font-size: 0.9rem;
@@ -5998,11 +6003,19 @@ body.flight-mode .controls { display: none; }
     border: 0;
     background: #171a12;
     color: var(--ink-dim);
+    white-space: nowrap;
     cursor: pointer;
+}
+.shop-tab .ico {
+    width: 1.05em;
+    height: 1.05em;
+    vertical-align: middle;
+    color: var(--accent);
 }
 .shop-tab + .shop-tab { border-left: 1px solid var(--panel-border); }
 .shop-tab:hover { color: var(--ink); background: #24291d; }
 .shop-tab.on { background: var(--accent); color: #16180f; }
+.shop-tab.on .ico { color: #16180f; }
 .shop-cats[hidden], .shop-preview-wrap[hidden] { display: none; }
 .shop-club-wrap { cursor: default; }
 /* The Clubs and Bags shelves: the real models on the 3D stage, given room. */
@@ -6064,18 +6077,89 @@ body.flight-mode .controls { display: none; }
     border-color: transparent;
 }
 
-.shop-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-    gap: 0.55rem;
+/* Horizontal pseudo-3D carousel shelf under the live preview stage. */
+.shop-shelf {
+    position: relative;
+    margin: 0 -0.25rem;
+    padding: 0.25rem 0;
+}
+.shop-shelf::before,
+.shop-shelf::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 44px;
+    pointer-events: none;
+    z-index: 25;
+}
+.shop-shelf::before {
+    left: 0;
+    background: linear-gradient(to right, rgb(28, 31, 22) 15%, rgba(28, 31, 22, 0));
+}
+.shop-shelf::after {
+    right: 0;
+    background: linear-gradient(to left, rgb(28, 31, 22) 15%, rgba(28, 31, 22, 0));
 }
 
+.shop-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 30;
+    width: 34px;
+    height: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--ink);
+    background: #1a1e15;
+    border: 1px solid var(--panel-border);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.shop-nav-prev { left: 4px; }
+.shop-nav-next { right: 4px; }
+.shop-nav:hover:not(:disabled) {
+    background: #282e20;
+    border-color: var(--accent);
+    color: var(--gold);
+}
+.shop-nav:disabled {
+    opacity: 0.25;
+    cursor: default;
+}
+
+.shop-grid {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.5rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 0.55rem calc(50% - 68px) 0.65rem;
+    overscroll-behavior-x: contain;
+}
+.shop-grid::-webkit-scrollbar { display: none; }
+
 .ball-card {
+    flex: 0 0 136px;
+    width: 136px;
+    scroll-snap-align: center;
+    scroll-snap-stop: normal;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: space-between;
     gap: 0.3rem;
-    padding: 0.65rem 0.5rem 0.6rem;
+    padding: 0.65rem 0.45rem 0.55rem;
     font: inherit;
     text-align: center;
     color: var(--ink);
@@ -6084,7 +6168,9 @@ body.flight-mode .controls { display: none; }
     border-radius: 6px;
     cursor: pointer;
     position: relative;
-    transition: border-color 0.15s, background 0.15s, transform 0.12s;
+    transform-origin: center center;
+    will-change: transform, opacity;
+    transition: border-color 0.15s, background 0.15s;
 }
 .ball-card:hover {
     background: #23281c;
@@ -6093,12 +6179,38 @@ body.flight-mode .controls { display: none; }
 .ball-card.inspecting {
     border-color: var(--accent);
     background: #262b1e;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42), 0 0 0 1px var(--accent);
 }
 .ball-card.equipped {
     border-color: var(--under);
 }
+.ball-card.inspecting.equipped {
+    border-color: var(--accent);
+}
 .ball-card.locked:not(.can-buy) {
     opacity: 0.82;
+}
+
+.shop-shelf-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: -0.4rem;
+    padding: 0 0.2rem;
+    font-size: 0.74rem;
+    color: var(--ink-dim);
+}
+.shop-counter {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ink-dim);
+}
+.shop-swipe-hint {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.66rem;
+    color: var(--ink-dim);
 }
 
 .bc-badge {
@@ -6122,13 +6234,13 @@ body.flight-mode .controls { display: none; }
 /* A celebration's card is a picture of it going off, not a ball: wider, and framed. */
 .bc-swatch.bc-cele {
     width: 100%;
-    max-width: 120px;
+    max-width: 112px;
     height: auto;
     aspect-ratio: 140 / 116;
     border-radius: 4px;
 }
 .bc-name {
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: 700;
     line-height: 1.15;
     color: var(--ink);
@@ -6158,29 +6270,100 @@ body.flight-mode .controls { display: none; }
 }
 
 #ball-shop .modal-actions {
-    margin-top: 0.2rem;
+    margin-top: 0.15rem;
 }
 
 @media (max-width: 560px) {
     #ball-shop .modal-inner {
-        padding: 1rem;
+        padding: 0.8rem 0.85rem;
+        gap: 0.55rem;
+    }
+    .shop-head {
+        align-items: center;
+    }
+    .shop-head .sub {
+        display: none;
+    }
+    .shop-wallet {
+        padding: 0.32rem 0.6rem;
+    }
+    .shop-tabs {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr) minmax(0, 0.58fr);
+    }
+    .shop-tab {
+        min-height: 36px;
+        font-size: 0.78rem;
+        gap: 0.22rem;
+        padding: 0 0.2rem;
+    }
+    .shop-tab-word {
+        display: none;
     }
     .shop-stage {
         grid-template-columns: minmax(0, 1fr);
-        gap: 0.7rem;
-        padding: 0.65rem;
+        gap: 0.55rem;
+        padding: 0.6rem;
     }
     .shop-preview-wrap {
-        width: 170px;
-        height: 150px;
+        width: 156px;
+        height: 136px;
     }
     .shop-preview-wrap.gear {
         width: 100%;
         max-width: none;
-        height: 230px;
+        height: 176px;
+    }
+    .shop-d-name {
+        font-size: 1.2rem;
+    }
+    .shop-d-blurb {
+        margin: 0.05rem 0 0.3rem;
+        font-size: 0.82rem;
+        line-height: 1.32;
+    }
+    .shop-action {
+        align-self: stretch;
+        text-align: center;
+    }
+    .shop-cats {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 2px;
+    }
+    .shop-cats::-webkit-scrollbar { display: none; }
+    .shop-cat {
+        flex: 0 0 auto;
+        min-height: 32px;
+        padding: 0.28rem 0.65rem;
+    }
+    .shop-shelf {
+        margin: 0 -0.35rem;
+        padding: 0.15rem 0;
+    }
+    .shop-shelf::before,
+    .shop-shelf::after {
+        width: 24px;
+    }
+    .shop-nav {
+        display: none;
     }
     .shop-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.4rem;
+        padding: 0.45rem calc(50% - 62px) 0.55rem;
+    }
+    .ball-card {
+        flex: 0 0 124px;
+        width: 124px;
+        padding: 0.55rem 0.4rem 0.5rem;
+    }
+    .bc-swatch {
+        width: 52px;
+        height: 52px;
+    }
+    .shop-shelf-meta {
+        margin-top: -0.25rem;
     }
 }
 
@@ -6317,6 +6500,7 @@ body.flight-mode .controls { display: none; }
     display: grid;
     place-items: center;
     font-size: 1.05rem;
+    color: var(--accent);
 }
 .shop-tab-ach { color: var(--gold); white-space: nowrap; }
 @media (max-width: 440px) {
