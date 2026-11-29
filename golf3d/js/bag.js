@@ -1372,7 +1372,7 @@
             g.font = 'italic 800 ' + (0.0105 * k).toFixed(1) + 'px ' + FACE;
             g.textAlign = 'center';
             g.textBaseline = 'middle';
-            g.fillText('LOFT', 0, 0);
+            g.fillText('RIFT', 0, 0);
             g.restore();
         });
     }
@@ -1970,13 +1970,13 @@
         // laptop: a maker's mark nobody can read is a smudge.
         g.fillStyle = main;
         g.font = '800 178px ' + FACE;
-        g.fillText('LOFT', 256, 108);
+        g.fillText('RIFT', 256, 108);
         g.fillStyle = acc;
         g.fillRect(96, 200, 320, 12);
         g.fillStyle = main;
         g.font = '700 84px ' + FACE;
         if ('letterSpacing' in g) g.letterSpacing = '18px';
-        g.fillText('LINKS', 265, 266);
+        g.fillText('GOLF', 265, 266);
         _monos[key] = srgbCanvas(cv);
         return _monos[key];
     }

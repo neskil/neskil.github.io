@@ -9248,7 +9248,7 @@
                context — so without the line below a slip in bag.js was a
                page that claimed the device could not draw, and nothing in
                the console to say otherwise. */
-            if (window.console && console.error) console.error('Loft Links: the renderer did not start', e);
+            if (window.console && console.error) console.error('Rift Golf: the renderer did not start', e);
             $('fallback').className = 'fallback show';
             hideLoader();
             return;
