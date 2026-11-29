@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.265.0';
+G3.VERSION = '1.266.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1506,10 +1506,27 @@ G3.CONFIG.SIGHT_EASE = 7;
    over the ground under it, below the ball (v1.252.0, the owner, after a
    recording of another golf game's camera: "I really like that camera").
    0 is at the ball, centred; a half looks down the hole with the ball high
-   in the picture while it climbs, and comes back to the ball as it lands. */
-G3.CONFIG.LONG_CAM = { RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, MAX: 13, ARRIVE: 1.5, SETTLE: 6, NEAR: 20, HOLD: 1, ABOVE: 1, ABOVE_T: 1.4,
+   in the picture while it climbs, and comes back to the ball as it lands.
+
+   Next to the hole on a long hole (render.js `watchShort`, v1.262.0, the
+   owner: "Camera movement still have some work to do next to the hole. It
+   should work different for long game and be a bit mor smooth and not hyper
+   focused on the ball being in the middle of the Screen the whole time. So
+   if you over shoot the hole on a chip in you get a bit nautious"): any
+   chip, pitch or putt played from inside NEAR metres of the flag — and any
+   putt on a long hole — stays planted instead of pulling back for the
+   riding chase. The eye waits up to SHORT_LEASH units before gliding after
+   a skulled shot; the look anchors SHORT_CUP of the way to the cup with
+   restrained vertical lift on a soft SHORT_GAZE spring (only nudging more
+   if the ball nears the edge of the frame), so the ball travels across the
+   green instead of pinning itself to the centre. Once the ball stops it
+   holds SHORT_WAIT seconds and glides to the next address over SHORT_OUT
+   seconds while game.js `turnToCup` scales a 180° overshoot turnaround up
+   to TURN_MAX seconds instead of whipping round in 0.65 s. */
+G3.CONFIG.LONG_CAM = { RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, MAX: 13, ARRIVE: 1.5, SETTLE: 6, NEAR: 35, HOLD: 1, ABOVE: 1, ABOVE_T: 1.4,
     IN: 0.3, GROW: 1.0, TURN: 0.05, OUT: 1.4, LOOK: 1.2, SPRING: 8, GAZE: 8, WINDUP: 5, DIST: 8, UP: 1.4, RISE: 0.8, DIVE: 0.3,
-    FLOOR: 0.2, CLEAR: 0.6, RELEASE: 1.8, PUNCH: 1, FOV: 52, TRACK: 0, TRACK_MIN: 12, AIM_LOW: 0 };
+    FLOOR: 0.2, CLEAR: 0.6, RELEASE: 1.8, PUNCH: 1, FOV: 52, TRACK: 0, TRACK_MIN: 12, AIM_LOW: 0,
+    SHORT_GAZE: 2.4, SHORT_CUP: 0.48, SHORT_LEASH: 12, SHORT_WAIT: 0.25, SHORT_OUT: 1.1, TURN_MAX: 2.0, PUTT_FOLLOW: false };
 
 /* How much the lens opens and the seat eases back with the ball's speed
    (render.js → frame): 1 is as it always was, 0 is a lens that never moves.
@@ -1522,7 +1539,7 @@ G3.CONFIG.SPEED_LENS = 1;
 
 /* Where this browser keeps its camera (js/camtune.js): a preset from ☰ →
    Settings → Camera, or the dev panel's knobs, as what differs from here. */
-G3.CONFIG.CAM_KEY = 'loftLinks.camera.v2';
+G3.CONFIG.CAM_KEY = 'loftLinks.camera.v3';
 
 /* The ground answering the ball (groundfx.js), all of it at once: AMOUNT of
    the particles each burst asks for, at SIZE of their size and ALPHA of their

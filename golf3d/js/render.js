@@ -10265,7 +10265,7 @@
     function isShortLie(hole, p) {
         var LC = C.LONG_CAM;
         if (!hole || !G3.longHole(hole) || !(LC.NEAR > 0)) return false;
-        if (R.aimClub === 'putter') return true;
+        if (R.aimClub === 'putter') return !LC.PUTT_FOLLOW;
         if (!hole.cup || !p) return false;
         var dx = p.x - hole.cup.x, dz = p.z - hole.cup.z;
         return Math.sqrt(dx * dx + dz * dz) * G3.distance.scale(hole) < LC.NEAR;

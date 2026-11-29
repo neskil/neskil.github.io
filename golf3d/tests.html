@@ -44,6 +44,7 @@
     <script src="js/bot.js"></script>
     <script src="js/lab.js"></script>
     <script src="js/flag.js"></script>
+    <script src="js/camtune.js"></script>
 
     <script>
     (function () {
@@ -7151,6 +7152,34 @@
             assert('Low and the last rung of Auto draw the flag instead of simulating it',
                 C.QUALITY_TIERS.low.cloth === false && C.QUALITY_AUTO[C.QUALITY_AUTO.length - 1].cloth === false &&
                 C.QUALITY_TIERS.high.cloth !== false);
+        })();
+
+        section('CAMERA PRESETS');
+        (function () {
+            var CT = G3.camTune;
+            assert('camtune.js initialised cleanly and exposed G3.camTune', !!CT && Array.isArray(CT.rows) && Array.isArray(CT.presets));
+            if (!CT) return;
+            var missing = [];
+            CT.rows.forEach(function (r) {
+                if (!r.path) return;
+                var o = C, k = r.path.split('.'), i;
+                for (i = 0; i < k.length; i++) o = o && o[k[i]];
+                if (o === undefined) missing.push(r.path);
+            });
+            assert('every camera-tuning knob exists in G3.CONFIG', missing.length === 0, missing.join(', '));
+            var keepPreset = CT.preset;
+            assert('Default is the default camera preset with riding chase and putter follow',
+                CT.apply('default') && CT.preset === 'default' && C.LONG_CAM.DIST === 14 && C.LONG_CAM.RIDE.length === 6 && C.LONG_CAM.PUTT_FOLLOW === true);
+            var seen = [CT.preset];
+            for (var i = 0; i < CT.presets.length; i++) {
+                CT.next();
+                seen.push(CT.preset);
+            }
+            assert('next() cycles through every preset (including Chase) and returns to Default',
+                seen[0] === 'default' && seen.indexOf('chase') > 0 && seen[seen.length - 1] === 'default',
+                seen.join(' -> '));
+            if (keepPreset) CT.apply(keepPreset);
+            try { localStorage.removeItem(C.CAM_KEY); } catch (e) { /* no storage */ }
         })();
 
         /* ── done ──────────────────────────────────────────────────────── */
