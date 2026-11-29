@@ -43,7 +43,8 @@ screenshots. His standing asks, each quoted from a message:
 | The Marble Run (`attic`) | placed, has an event | Redesigned in v1.157.0 with the hatch and the dominoes. No word since. |
 | Loop and Rink (`carnival`) | placed | "This kind of world was cool… worked okay at least in its placement, but still a little bugged." The river ice is flat at 0 with banks at 3 — a sculpt candidate. |
 | The Iron River (`ironriver`), The Nave (`nave`) | sculpted | Not played since the merge was rebuilt (v1.157.0). The fairway paint reads as a grey road on the forge. |
-| The Fairy Ring, The Orrery, Three Doors Down, The Three-Body Problem, Deck to Deck, The Forge | placed | Never commented on. Each should be measured with `tools/tee-sweep.mjs` for the Marble Run's fault (every cell the same). `spore-rain` gives almost no ground to `world-ground.mjs`, even with `--any`. |
+| ~~The Fairy Ring~~ (`mushroom`) → **Aurora Drift** (`fjord`) | placed | Replaced in v1.264.0 (owner: "broken map, scaling and movement is not good, map design is boring"). Now in `aurora-fjord` (pinned `at` on the mirror water facing the Glacier Gate): sweeping banked blue-ice arc on the right (ace line, 0.160% skill) vs. snow stepping-stone floe on the left (wedge route). `human-check` avg 2.08, best 1. **Not yet seen.** |
+| The Orrery, Three Doors Down, The Three-Body Problem, Deck to Deck, The Forge | placed | Never commented on. Each should be measured with `tools/tee-sweep.mjs` for the Marble Run's fault (every cell the same). |
 | Five new worlds (below) | placed | A single pass, written and measured but **never looked at on a phone**. |
 | The Rain Pond (`savanna`) | sculpted, forged | The first forge keep (batch 1, b1-03: "look 5/5 … easy, too short … have some hazard"). Finished by hand with `tools/forge-finish.mjs` (v1.214.0): cup up the slope at (−4, 15), a pond in the basin between drawn to its waterline. **Not yet seen.** |
 
