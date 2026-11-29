@@ -2674,9 +2674,11 @@ footer p.colophon {
     }
 
     .spotlight-body .card-desc {
-        font-size: 0.84rem;
-        -webkit-line-clamp: 3;
-        line-clamp: 3;
+        font-size: 0.85rem;
+        display: block;
+        -webkit-line-clamp: unset;
+        line-clamp: unset;
+        overflow: visible;
     }
 
     .spotlight-cta {

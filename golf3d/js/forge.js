@@ -364,7 +364,7 @@
                 par: w.map.par, play: ['forge', i], hole: w.hole, theme: w.theme, forge: w, ref: w.id });
         });
         ((PW && PW.WORLDS) || []).forEach(function (w) {
-            out.push({ key: 'released:world-' + w.id + ':0', kind: 'tour', group: 'World Tour', label: w.title,
+            out.push({ key: 'released:world-' + w.id + ':0', kind: 'tour', group: 'Multiverse', label: w.title,
                 where: w.world, par: w.hole.par, play: ['world-' + w.id, 0], hole: w.hole, theme: w.theme,
                 ref: 'world-' + w.id + ':0' });
         });

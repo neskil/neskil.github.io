@@ -355,7 +355,7 @@ window.G3 = window.G3 || {};
             lock: 'perfect',
             category: 'glass',
             badge: 'Void Shader',
-            inspired: 'World Tour Accretion Horizon',
+            inspired: 'Multiverse Accretion Horizon',
             blurb: 'A pocket gravitational singularity — pitch-dark event horizon framed by a warped golden-violet accretion ring.',
             mode: 'singularity',
             animated: true,
@@ -372,7 +372,7 @@ window.G3 = window.G3 || {};
            played until it gave an ace (the owner, v1.201.0: "hole in one is
            quite easy on the right map"), and could hand out all five. */
         ace:     { need: 5,  title: 'Ace Hunter',       text: 'Make a hole in one on five different holes' },
-        tour:    { need: 6,  title: 'Globetrotter',     text: 'Earn stars on six World Tour holes' },
+        tour:    { need: 6,  title: 'Portal Hopper',    text: 'Earn stars on six Multiverse holes' },
         rounds:  { need: 10, title: 'Regular',          text: 'Finish ten rounds' },
         under:   { need: 1,  title: 'Under Par',        text: 'Finish a round under par' },
         courses: { need: 8,  title: 'Course Collector', text: 'Finish a round on eight different courses' },

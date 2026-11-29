@@ -1525,7 +1525,7 @@
     function course(id, ref, list, extra) {
         var holes = list.map(function (w) { return w.hole; });
         var c = {
-            id: id, group: 'portals', name: 'World Tour',
+            id: id, group: 'portals', name: 'Multiverse',
             blurb: 'Six holes, each in a world of its own.',
             theme: list[0].theme, holes: holes, isPortals: true,
             worlds: list.map(function (w) { return w.id; }),

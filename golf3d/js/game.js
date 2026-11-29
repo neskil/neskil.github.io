@@ -562,7 +562,7 @@
         curtain.built = built;
         var w = G3.portals.byWorld(hole.place.world);
         $('pw-kicker').textContent = state.course.isEndless ? 'Endless \u00B7 hole ' + (i + 1)
-            : state.course.single ? 'World Tour' : 'Hole ' + (i + 1) + ' of ' + state.course.holes.length;
+            : state.course.single ? 'Multiverse' : 'Hole ' + (i + 1) + ' of ' + state.course.holes.length;
         $('pw-title').textContent = hole.name || (w ? w.title : '');
         $('pw-world').textContent = state.course.isEndless ? 'in ' + endlessWorldName(hole.place.world) : w ? 'in ' + w.world : '';
         curtain.shown = 0;
@@ -3532,8 +3532,8 @@
         }
         // A journey says how far through it you are, in worlds.
         if (c.isPortals) {
-            return c.single ? 'World Tour \u00B7 one hole'
-                : 'World Tour \u00B7 hole ' + (state.holeIndex + 1) + ' of ' + c.holes.length;
+            return c.single ? 'Multiverse \u00B7 one hole'
+                : 'Multiverse \u00B7 hole ' + (state.holeIndex + 1) + ' of ' + c.holes.length;
         }
         if (!c.isShowcase) return c.name;
         return c.name + ' \u00B7 ' + G3.courseById(holeRef(state.holeIndex).id).name;
@@ -6383,7 +6383,7 @@
         var waiting = journeyWaiting();
         var mid = state && state.course && state.course.isPortals && !state.course.single && !state.course.isEndless &&
             state.phase !== 'finished' && !waiting;
-        $('menu-portals-title').textContent = mid ? 'Start a new World Tour' : 'Play the World Tour';
+        $('menu-portals-title').textContent = mid ? 'Start a new Multiverse run' : 'Play the Multiverse';
         $('menu-portals-sub').textContent =
             PW.LENGTH + ' holes, each in a different world, and a new six every round.' +
             (rec.best === null ? '' : ' Your best: ' + S.formatVsPar(rec.bestVsPar) + ' against par.') +

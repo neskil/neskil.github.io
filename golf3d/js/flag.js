@@ -73,7 +73,7 @@
                      lines: [['NESKIL', 0.30], ['RANGE', 0.20]], sub: 'Golf Inc. · Balls on us' },
         // Not courses
         tour:      { cloth: '#18203a', ink: '#f2d58a', accent: '#f2d58a', motif: 'globe',
-                     lines: [['NESKIL', 0.28], ['WORLD TOUR', 0.15]], sub: null },
+                     lines: [['NESKIL', 0.28], ['MULTIVERSE', 0.15]], sub: null },
         endless:   { cloth: '#3b1f6e', ink: '#ffffff', accent: '#a98bff', motif: 'infinity',
                      lines: [['NESKIL', 0.28], ['ENDLESS', 0.17]], sub: 'No refunds' },
         forge:     { cloth: '#5a4632', ink: '#ffe9c2', accent: '#e8a23c', motif: 'pennant',

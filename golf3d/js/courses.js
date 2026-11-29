@@ -8036,7 +8036,7 @@
        draw is made rather than when this file runs. */
     G3.WORLDS_KIND = {
         id: 'worlds', name: 'Worlds', icon: '\u25CE', tint: '#dcc28a',
-        blurb: 'The World Tour\u2019s holes, each inside a world from Portals, one at a time.'
+        blurb: 'The Multiverse\u2019s holes, each inside a world from Portals, one at a time.'
     };
 
     function worldList() {
