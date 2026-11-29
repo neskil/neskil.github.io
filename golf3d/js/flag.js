@@ -419,6 +419,7 @@
     /* ── the cloth ──────────────────────────────────────────────────────── */
 
     var STEP = 1 / 90;         // the substep, seconds
+    var TIME_SCALE = 0.6;      // calmer, slower cloth wave without changing equilibrium droop
     var GRAVITY = 9.8;
     var DAMP = 0.992;          // velocity kept per substep
     var AERO = 6.0;            // air pressure per unit (normal speed × speed), per unit of cloth mass
@@ -579,7 +580,7 @@
         var ax = isFinite(air.x) ? air.x : 0, ay = isFinite(air.y) ? air.y : 0, az = isFinite(air.z) ? air.z : 0;
         var s = Math.sqrt(ax * ax + ay * ay + az * az), k = s > MAX_AIR ? MAX_AIR / s : 1;
         _air.x = ax * k; _air.y = ay * k; _air.z = az * k;
-        c.left = Math.min(c.left + Math.max(0, dt || 0), STEP * 8);
+        c.left = Math.min(c.left + Math.max(0, dt || 0) * TIME_SCALE, STEP * 8);
         var steps = 0;
         while (c.left >= STEP) { substep(c, _air); c.left -= STEP; steps++; }
         var last = c.pos[c.n * 3 - 1] + c.pos[c.n * 3 - 2];
@@ -591,7 +592,7 @@
     function settle(c, secs, air) {
         var yaw = Math.atan2(-air.z, air.x);
         pose(c, isFinite(yaw) ? yaw : 0);
-        for (var t = 0; t < secs; t += STEP * 8) step(c, STEP * 8, air);
+        for (var t = 0; t < secs / TIME_SCALE; t += STEP * 8) step(c, STEP * 8, air);
     }
 
     /* ── level of detail: a finer sheet drawn through the coarse one ─────
