@@ -2968,11 +2968,42 @@
         var ang = Math.abs(diff);
         if (!G3.longHole(hole)) return { dur: AIM_TURN_SECONDS, delay: 0 };
         var LC = C.LONG_CAM || {};
-        var maxDur = LC.TURN_MAX || 1.8;
-        var wait = LC.SHORT_WAIT !== undefined ? LC.SHORT_WAIT : 0.25;
+        var maxDur = LC.TURN_MAX || 1.25;
+        var wait = LC.SHORT_WAIT !== undefined ? LC.SHORT_WAIT : 0.12;
         var k = Math.min(1, ang / Math.PI);
         var delay = wait * Math.max(0, Math.min(1, (ang - 0.45) / 1.4));
         return { dur: AIM_TURN_SECONDS + (maxDur - AIM_TURN_SECONDS) * k, delay: delay };
+    }
+
+    /* On a long hole, begin turning state.aim.yaw smoothly toward the cup
+       while the ball is still rolling out:
+       - as soon as a lofted shot lands (w.firstLand), so closing the distance
+         from the chase camera and rotating to face the flag happen together in
+         one smooth motion instead of zoom-in then rotate;
+       - on a rolling putt near the green, as soon as it passes the flag and is
+         still rolling away (overshooting). */
+    function tickOvershootTurn(dt) {
+        if (sim || demo || state.course.isRange || R.cam.lock) return;
+        var w = state.world, h = w && w.hole;
+        if (!h || !h.cup || !G3.longHole(h) || w.sunk || w.splash || w.out) return;
+        var b = w.ball, cup = h.cup, o = w.origin;
+        var dCup = Math.hypot(b.x - cup.x, b.z - cup.z);
+        if (dCup < 0.35) return;
+        var landed = !!w.firstLand;
+        if (!landed) {
+            if (w.inAir) return;
+            var LC = C.LONG_CAM || {}, nearM = LC.NEAR || 35;
+            if (dCup * G3.distance.scale(h) > nearM) return;
+            var ocx = cup.x - o.x, ocz = cup.z - o.z;
+            var cbx = b.x - cup.x, cbz = b.z - cup.z;
+            if (cbx * ocx + cbz * ocz <= 0) return;
+            if (cbx * b.vx + cbz * b.vz <= 0) return;
+        }
+        var toCup = Math.atan2(cup.x - b.x, cup.z - b.z);
+        var diff = Math.atan2(Math.sin(toCup - state.aim.yaw), Math.cos(toCup - state.aim.yaw));
+        var ease = landed ? (1 - Math.pow(0.14, dt)) : 1;
+        var step = Math.min(Math.abs(diff) * ease, (landed ? 1.85 : 2.1) * dt);
+        if (step > 1e-5) state.aim.yaw += (diff >= 0 ? step : -step);
     }
 
     function turnToCup() {
@@ -8100,6 +8131,7 @@
                 trackBall();
                 syncDistance();
                 if (P.done(state.world)) endShot();
+                else tickOvershootTurn(dt);
             }
         } else {
             tickGate(dt);

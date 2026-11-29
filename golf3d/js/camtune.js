@@ -123,13 +123,13 @@
            14 back and climbs the whole of the ball's height (RISE 1) UP 2.5
            over it, and holds a little of the fall (DIVE) on the way down, so
            the eye is over the ball from the strike to the landing. */
-        { id: 'default', menu: 'Default', name: 'Default', says: 'Recommended: flies behind long shots, stays calm on chips and pitches around the green, and follows putts.',
+        { id: 'default', menu: 'Default', name: 'Default', says: 'Recommended: flies behind long shots, glides smoothly into the next shot on landing, stays calm on chips around the green, and follows putts.',
           set: { 'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
-                 'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 0.8, 'LONG_CAM.FOV': 50,
+                 'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
                  'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': true } },
         { id: 'chase', menu: 'Chase', name: 'Chase', says: 'Flies behind long shots, well back and always above the ball, and stays calm and planted around the green.',
           set: { 'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
-                 'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 0.8, 'LONG_CAM.FOV': 50,
+                 'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
                  'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0 } },
         // CONFIG's own values: the camera every preset is written against.
         { id: 'now', menu: 'Classic', name: 'Classic', says: 'The camera before Chase: the driver rides, the rest are held then followed, zooms and all.', set: {} }

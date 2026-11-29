@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.266.0';
+G3.VERSION = '1.267.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -960,8 +960,8 @@ G3.CONFIG = {
        the ball would stop, and it was never able to keep one. */
     CONE_ANGLE: 2.5 * Math.PI / 180,
     CONE_WIDTH: 0.15,     // half-width at the ball itself, before the angle
-    CONE_RANGE: 9,        // world units of forward reach, whatever the club
-    CONE_FADE: 0.42,      // the tail of it that fades to nothing
+    CONE_RANGE: 4.5,      // world units of forward reach, whatever the club
+    CONE_FADE: 0.5,       // the tail of it that fades to nothing
 
     /* On a long hole the preview is a subtle line rather than a band (the
        owner: "for the long game, the back stroke that shows the projected
@@ -1526,7 +1526,7 @@ G3.CONFIG.SIGHT_EASE = 7;
 G3.CONFIG.LONG_CAM = { RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, MAX: 13, ARRIVE: 1.5, SETTLE: 6, NEAR: 35, HOLD: 1, ABOVE: 1, ABOVE_T: 1.4,
     IN: 0.3, GROW: 1.0, TURN: 0.05, OUT: 1.4, LOOK: 1.2, SPRING: 8, GAZE: 8, WINDUP: 5, DIST: 8, UP: 1.4, RISE: 0.8, DIVE: 0.3,
     FLOOR: 0.2, CLEAR: 0.6, RELEASE: 1.8, PUNCH: 1, FOV: 52, TRACK: 0, TRACK_MIN: 12, AIM_LOW: 0,
-    SHORT_GAZE: 2.4, SHORT_CUP: 0.48, SHORT_LEASH: 12, SHORT_WAIT: 0.25, SHORT_OUT: 1.1, TURN_MAX: 2.0, PUTT_FOLLOW: false };
+    SHORT_GAZE: 2.4, SHORT_CUP: 0.48, SHORT_LEASH: 12, SHORT_WAIT: 0.12, SHORT_OUT: 0.75, TURN_MAX: 1.25, PUTT_FOLLOW: false };
 
 /* How much the lens opens and the seat eases back with the ball's speed
    (render.js → frame): 1 is as it always was, 0 is a lens that never moves.

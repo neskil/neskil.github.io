@@ -9323,7 +9323,17 @@
                 tx = ball.x + ch.lx; ty = ball.y + ch.ly; tz = ball.z + ch.lz;
             }
             if (ch && ch.w > 0) {
-                px += (ch.px - px) * ch.w; py += (ch.py - py) * ch.w; pz += (ch.pz - pz) * ch.w;
+                if (ch.rides && ch.out >= 0 && ch.seatA !== undefined) {
+                    var r0 = Math.hypot(ch.px - ball.x, ch.pz - ball.z);
+                    var r1 = Math.hypot(px - ball.x, pz - ball.z);
+                    var r = r1 + (r0 - r1) * ch.w;
+                    var a = ch.seatA + (ch.orbA - ch.seatA) * ch.w;
+                    px = ball.x + Math.sin(a) * r;
+                    pz = ball.z + Math.cos(a) * r;
+                    py += (ch.py - py) * ch.w;
+                } else {
+                    px += (ch.px - px) * ch.w; py += (ch.py - py) * ch.w; pz += (ch.pz - pz) * ch.w;
+                }
                 var lk = ch.lk === undefined ? 0 : ch.lk;
                 tx += (ball.x + ch.lx * lk - tx) * ch.w;
                 ty += (ball.y + ch.ly * lk - (ch.drop || 0) - ty) * ch.w;
@@ -10344,7 +10354,19 @@
             }
         }
 
-        if (world.moving) {
+        var overshootRoll = false;
+        if (world.moving && !world.inAir && world.hole.cup && world.origin) {
+            var oCup = world.hole.cup;
+            var ocx = oCup.x - world.origin.x, ocz = oCup.z - world.origin.z;
+            var cbx = b.x - oCup.x, cbz = b.z - oCup.z;
+            if (cbx * cbx + cbz * cbz > 0.35 * 0.35 &&
+                cbx * ocx + cbz * ocz > 0 &&
+                cbx * b.vx + cbz * b.vz > 0) {
+                overshootRoll = true;
+            }
+        }
+
+        if (world.moving && !overshootRoll && sc.out < 0) {
             sc.out = -1;
             sc.wait = -1;
             sc.w = 1;
@@ -10381,11 +10403,11 @@
         }
         var userMoved = Math.abs(R.cam.view - sc.view0) > 1e-4 || Math.abs(R.cam.pitch - sc.pitch0) > 1e-4 ||
             (R.windup && R.windup.on);
-        var waitDur = LC.SHORT_WAIT !== undefined ? LC.SHORT_WAIT : 0.25;
+        var waitDur = LC.SHORT_WAIT !== undefined ? LC.SHORT_WAIT : 0.12;
         if (sc.out < 0) {
             sc.wait += dt;
             follow(sc, sc.px, sc.py, sc.pz, dt);
-            if (sc.wait >= waitDur || userMoved) {
+            if (overshootRoll || sc.wait >= waitDur || userMoved) {
                 sc.out = 0;
                 sc.orbR = Math.hypot(sc.px - b.x, sc.pz - b.z);
                 sc.orbA = Math.atan2(sc.px - b.x, sc.pz - b.z);
@@ -10394,16 +10416,16 @@
                 sc.seatA = sc.orbA + Math.atan2(Math.sin(a10 - sc.orbA), Math.cos(a10 - sc.orbA));
                 // Keep the spring active through the full cup turnaround so
                 // handing back to the follow seat never brakes mid-orbit.
-                var baseOut = Math.max(0.2, LC.SHORT_OUT || 1.1);
+                var baseOut = Math.max(0.2, LC.SHORT_OUT || 0.75);
                 var cup = world.hole.cup, turnDur = 0;
                 if (cup && !userMoved) {
                     var toCup = Math.atan2(cup.x - b.x, cup.z - b.z);
                     var diff = toCup - R.cam.yaw;
                     diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-                    var maxT = LC.TURN_MAX || 2.0;
+                    var maxT = LC.TURN_MAX || 1.25;
                     turnDur = 0.65 + (maxT - 0.65) * Math.min(1, Math.abs(diff) / Math.PI);
                 }
-                sc.outDur = Math.max(baseOut, turnDur + 0.15);
+                sc.outDur = Math.max(baseOut, turnDur + 0.08);
             } else return;
         }
         // Unwrap the follow seat's bearing continuously around the ball so
@@ -10413,7 +10435,7 @@
             sc.seatA += Math.atan2(Math.sin(nowA - sc.seatA), Math.cos(nowA - sc.seatA));
         }
         sc.out += dt;
-        var outDur = sc.outDur || Math.max(0.2, LC.SHORT_OUT || 1.1);
+        var outDur = sc.outDur || Math.max(0.2, LC.SHORT_OUT || 0.75);
         sc.w = 1 - smooth01(sc.out / outDur);
         if (sc.out >= outDur) R.shortCam = null;
     }
@@ -10559,7 +10581,9 @@
        landing, on to the follow seat. */
     function rideChase(world, ch, dt) {
         var LC = C.LONG_CAM, b = world.ball;
-        ch.w = smooth01(ch.t / LC.IN) * (ch.out >= 0 ? 1 - smooth01(ch.out / LC.OUT) : 1);
+        var outFrac = ch.out >= 0 ? Math.max(0, Math.min(1, ch.out / LC.OUT)) : 0;
+        var outEase = outFrac * outFrac * outFrac * (outFrac * (outFrac * 6 - 15) + 10);
+        ch.w = smooth01(ch.t / LC.IN) * (ch.out >= 0 ? 1 - outEase : 1);
         if (ch.out >= LC.OUT) { R.chase = null; return; }
         var hs = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
         if (ch.out < 0 && hs > 1) {
@@ -10580,6 +10604,17 @@
         ch.py = floor + up + h * LC.RISE + LC.DIVE * Math.max(0, ch.peak - h);
         var under = P.surfaceTop(world.hole, ch.px, ch.pz);
         if (under && ch.py < under.y + LC.CLEAR) ch.py = under.y + LC.CLEAR;
+        if (ch.out >= 0) {
+            ch.orbA = Math.atan2(ch.px - b.x, ch.pz - b.z);
+            if (R.rawSeat) {
+                var a1 = Math.atan2(R.rawSeat.px - b.x, R.rawSeat.pz - b.z);
+                if (ch.seatA === undefined) {
+                    ch.seatA = ch.orbA + Math.atan2(Math.sin(a1 - ch.orbA), Math.cos(a1 - ch.orbA));
+                } else {
+                    ch.seatA += Math.atan2(Math.sin(a1 - ch.seatA), Math.cos(a1 - ch.seatA));
+                }
+            }
+        }
         ch.lk = 1 - smooth01(ch.t / LC.LOOK);
         // Looking AIM_LOW of the ball's height under it: down the hole, with
         // the ball high in the picture while it climbs, and level with it again
