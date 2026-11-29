@@ -4015,8 +4015,9 @@
                 C.CONE_FADE > 0.1 && C.CONE_FADE < 0.9);
             assert('a full-power shot outruns the cone, so the cutoff matters',
                 C.MAX_POWER / -Math.log(C.FRICTION.green) > C.CONE_RANGE);
-            assert('the long game preview uses a slimmer, softer line and only brings the band in on real overdraw',
+            assert('the long game preview uses a slimmer, softer, shorter line and only brings the band in on real overdraw',
                 C.LONG_PATH &&
+                C.LONG_PATH.RANGE > 0.5 && C.LONG_PATH.RANGE < C.CONE_RANGE &&
                 C.LONG_PATH.LINE_ALPHA > 0.2 && C.LONG_PATH.LINE_ALPHA < 0.85 &&
                 C.LONG_PATH.LINE_HALF > 0 && C.LONG_PATH.LINE_HALF < C.CONE_WIDTH * 0.25 &&
                 C.LONG_PATH.BAND_FROM > 0 && C.LONG_PATH.BAND_FROM < 0.5 &&
