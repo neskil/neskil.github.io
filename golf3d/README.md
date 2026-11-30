@@ -539,7 +539,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   wide screen. With the pad on the left the bag goes to the right-hand
   corner, mirrored (`bag.setSide`, `body.bag-right` for the controls' gap),
   so the two never share a corner; wherever they still meet, the lane is
-  shortened to stop above the bag rather than narrowed round it. The ⇆ in the lane's corner cycles the three (`movePad`).
+  shortened to stop above the bag rather than narrowed round it. The ☰ menu's Swing pad tile cycles the three (`movePad`); the lane itself carries no button since v1.269.0.
   Only a pad somebody picked is kept over a change of default (`padPicked`):
   the panel saves every row at once, so a stored `pad` was mostly the old
   default riding along with some other change.
@@ -7752,7 +7752,7 @@ round the ball, <kbd>L</kbd> lock it where it is, <kbd>0</kbd> straighten it,
 <kbd>F</kbd> fullscreen, <kbd>R</kbd> restart the hole, <kbd>W</kbd> the
 weather, <kbd>H</kbd> the rules, <kbd>M</kbd> sound, <kbd>J</kbd> the music,
 <kbd>O</kbd> the fancy water, <kbd>P</kbd> the frame rate, <kbd>G</kbd> the
-course inspector. Scroll or pinch to zoom. A new hole opens with a
+course inspector. Scroll or pinch to zoom, or slide the zoom row under the view dial (`setZoom`; right is closer). A new hole opens with a
 [flyover](#the-fourth-camera-which-is-not-a-seat) — anything at all skips it,
 and the 🎬 chip turns it off for good. 🤖 **Autoplay** behind ☰ hands the round
 to [the caddie](#the-caddie-autoplay) — which then plays on, hole after hole
