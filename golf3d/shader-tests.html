@@ -1330,6 +1330,48 @@
                 (cupRan.err ? cupRan.err.message + ' · ' : '') + cupHidden.join(', '));
         }
 
+        /* The fins (render.js → addFins): blades seen side-on along a lawn's
+           open edge. They belong where the grass ends at a drop — a tour
+           island over its sea — and nowhere else: not along a railed mini
+           golf hole, and not at a step lower than the grass is tall, where
+           the first version stood a hedge across Parkland's first fairway in
+           front of the tee. (The long course's own boundary, where the rough
+           ends at the bank down to the country, does grow them, and should:
+           it reads as the long grass before the woods.) */
+        if (glOK && G3.portals) {
+            section('THE GRASS AT AN EDGE');
+            // How many stretches of fin the hole has — or, given a point, how
+            // many stand within `r` of it.
+            var finsOn = function (hole, theme, near, r) {
+                R.buildHole(hole, theme, null);
+                var n = 0;
+                R.state.scene.traverse(function (o) {
+                    if (!o.isMesh || !/^fins-/.test(o.name)) return;
+                    if (!near) { n += o.geometry.index.count / 6; return; }
+                    var pa = o.geometry.attributes.position, q;
+                    for (q = 0; q < pa.count; q += 4) {
+                        if (Math.hypot(pa.getX(q) - near.x, pa.getZ(q) - near.z) < r) n++;
+                    }
+                });
+                return n;
+            };
+            var finRan = attempt('fins build', function () {
+                var fj = G3.portals.byId('fjord');
+                window.__fins = {
+                    island: finsOn(fj.hole, fj.theme),
+                    railed: finsOn(G3.courseById('works').holes[0], G3.courseById('works').theme),
+                    parkland: finsOn(G3.courseById('parkland').holes[0], G3.courseById('parkland').theme,
+                        G3.courseById('parkland').holes[0].tee, 8)
+                };
+            });
+            var F = window.__fins || {};
+            assert('a tour island\'s open edge grows fins (' + F.island + ' stretches)', finRan.ok && F.island > 20,
+                finRan.err ? finRan.err.message : '');
+            assert('a railed mini golf hole grows none (' + F.railed + ')', finRan.ok && F.railed === 0);
+            assert('a tee box a few centimetres proud of the fairway grows none (' + F.parkland + ' within 8 of the tee)',
+                finRan.ok && F.parkland === 0);
+        }
+
         if (glOK && G3.BALLS) {
             section('GOLF BALL COSMETICS & SHADERS');
             drainErrors();

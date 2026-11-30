@@ -578,6 +578,9 @@
     var CUP_FS_HEAD = 'varying vec3 vCupW;\nuniform vec4 cupHole;\n#define CUP_GROW 0.99\n';
     var CUP_FS_BODY = CUP_TEST('vCupW');
 
+    // How long a rolled line stays in the grass (render.js → trackBall).
+    var TRACK_LIFE = 4.5;
+
     var TURF_FS_HEAD = [
         'varying vec3 vTurf;',
         'uniform vec4 cupHole;',
@@ -585,6 +588,10 @@
         'uniform float mowK;',
         'uniform vec3 shellFar;',
         'uniform vec4 turfNest;',
+        'uniform vec4 turfTrack[16];',
+        'uniform vec4 turfTrackBox;',
+        'uniform vec2 turfTrackW;',
+        'uniform float shellH;',
         'const float LOD_NEAR = ' + TURF_LOD.near.toFixed(4) + ';',
         'const float LOD_FAR = ' + TURF_LOD.far.toFixed(4) + ';',
         'float turfHash(vec2 p){',
@@ -619,6 +626,31 @@
         '    float nd = length(vTurf.xz - turfNest.xz) / turfNest.w;',
         '    if (nd < 1.0 && vTurf.y > turfNest.y + turfNest.w * mix(0.1, 0.85, smoothstep(0.3, 1.0, nd))) discard;',
         '  }',
+        /* The ball's track (render.js → trackBall): the blades along the
+           line it rolled are pressed down — to a third of their height under
+           its middle, back to full at the edge of a band a little wider than
+           the ball — and stand back up over TRACK_LIFE seconds. What is left
+           standing is lit a shade lighter, which is what laid grass does with
+           the light. Walked only inside the line's box, and an entry with w
+           below zero is a break in the line, not a place. */
+        '  float laid = 0.0;',
+        '  if (turfTrackW.x > 0.0 && vTurf.x > turfTrackBox.x && vTurf.x < turfTrackBox.z &&',
+        '      vTurf.z > turfTrackBox.y && vTurf.z < turfTrackBox.w) {',
+        '    float gy = 0.0;',
+        '    for (int ti = 0; ti < 15; ti++) {',
+        '      vec4 ta = turfTrack[ti], tb = turfTrack[ti + 1];',
+        '      if (ta.w < 0.0 || tb.w < 0.0) continue;',
+        '      vec2 ab = tb.xz - ta.xz;',
+        '      float th = clamp(dot(vTurf.xz - ta.xz, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);',
+        '      float td = length(vTurf.xz - ta.xz - ab * th) / turfTrackW.x;',
+        '      float tage = turfTrackW.y - mix(ta.w, tb.w, th);',
+        // The oldest few entries fade in, so the tail tapers off rather
+        // than stopping square where the list runs out.
+        '      float tp = smoothstep(0.0, 4.0, float(ti) + th) * (1.0 - smoothstep(0.45, 1.0, td)) * (1.0 - smoothstep(' + (TRACK_LIFE * 0.35).toFixed(3) + ', ' + TRACK_LIFE.toFixed(3) + ', tage));',
+        '      if (tp > laid) { laid = tp; gy = mix(ta.y, tb.y, th); }',
+        '    }',
+        '    if (laid > 0.0 && vTurf.y - gy > shellH * mix(1.0, 0.34, laid)) discard;',
+        '  }',
         '  float turf = turfNoise(vTurf.xz * 0.30) * 0.62 + turfNoise(vTurf.xz * 1.4) * 0.38;',
         // Thick and thin. Below one, blades lose height and the top shells
         // drop them; above, the mat stands up and the stack fills in.
@@ -630,6 +662,7 @@
         // paint when the camera comes down to the ground.
         '  diffuseColor.a *= mix(0.96, 1.04, mow);',
         '  diffuseColor.rgb *= mix(0.90, 1.10, mow) * (0.96 + 0.08 * turf);',
+        '  diffuseColor.rgb *= 1.0 + 0.22 * laid;',
         /* And the stack closes up once it is too far off to be resolved.
 
            `fwidth` of the world position is how much ground one pixel covers,
@@ -659,8 +692,19 @@
         // whichever layer survives to the colour the stack had — see
         // render.js's shells().
         '  diffuseColor.rgb *= mix(vec3(1.0), shellFar, solid);',
+        /* The cut-out. With alpha to coverage (render.js, TURF_A2C) the
+           height is turned into a ramp one pixel wide centred on the
+           threshold — the coverage the blade's edge really has in this
+           pixel — rather than a step; whatever is wholly short of it is
+           still discarded, so the empty parts of a sheet cost no depth. */
         '#ifdef ALPHATEST',
+        '#ifdef TURF_A2C',
+        '  float cover = (diffuseColor.a - ALPHATEST) / max(fwidth(diffuseColor.a), 1e-4) + 0.5;',
+        '  if ( cover <= 0.0 ) discard;',
+        '  diffuseColor.a = clamp(cover, 0.0, 1.0);',
+        '#else',
         '  if ( diffuseColor.a < ALPHATEST ) discard;',
+        '#endif',
         '#endif'
     ].join('\n');
 
@@ -1498,6 +1542,7 @@
         TURF_VS_BODY: TURF_VS_BODY,
         TURF_FS_HEAD: TURF_FS_HEAD,
         TURF_FS_BODY: TURF_FS_BODY,
+        TRACK_LIFE: TRACK_LIFE,
         CUP_VS_HEAD: CUP_VS_HEAD,
         CUP_VS_BODY: CUP_VS_BODY,
         CUP_FS_HEAD: CUP_FS_HEAD,
