@@ -585,6 +585,49 @@
         return t;
     }
 
+    /* The grass seen side-on: a strip of blades standing up from the bottom
+       edge, for the fins a pad's open edge wears (render.js → addFins). The
+       stack of shells is the turf seen from above and reads as a row of
+       parallel sheets from the side; this is what the edge of a lawn looks
+       like from there instead. Tall at the top, thick at the roots, every
+       blade tapered and leaning a little, in the same neutral tints the
+       sheets are drawn in so the material's colour is what makes it a green
+       or a rough. Alpha is coverage, nothing else; the colour behind a gap
+       is kept (a hair of alpha) for the reason `thatch` gives. */
+    function finTexture(w, h) {
+        var cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        var g = cv.getContext('2d');
+        var img = g.createImageData(w, h), d = img.data, i;
+        for (i = 0; i < d.length; i += 4) { d[i] = 200; d[i + 1] = 214; d[i + 2] = 170; d[i + 3] = 3; }
+        g.putImageData(img, 0, 0);
+        var n = Math.round(w * 0.9), k, x, ht, wd, lean, t;
+        for (k = 0; k < n; k++) {
+            // Short ones first and most of them: the roots are a mat.
+            t = k / n;
+            x = Math.random() * w;
+            ht = h * (t < 0.55 ? 0.18 + Math.random() * 0.35 : 0.40 + Math.pow(Math.random(), 0.7) * 0.58);
+            wd = (2.2 + Math.random() * 2.6) * w / 512;
+            lean = (Math.random() - 0.5) * ht * 0.45;
+            g.fillStyle = 'rgb(' + BLADE_TINTS[(Math.random() * BLADE_TINTS.length) | 0] + ')';
+            // Drawn twice, shifted a tile across, so it wraps without a seam.
+            [x, x - w, x + w].forEach(function (bx) {
+                if (bx < -w * 0.1 || bx > w * 1.1) return;
+                g.beginPath();
+                g.moveTo(bx - wd / 2, h);
+                g.quadraticCurveTo(bx - wd * 0.3 + lean * 0.3, h - ht * 0.55, bx + lean, h - ht);
+                g.quadraticCurveTo(bx + wd * 0.3 + lean * 0.3, h - ht * 0.55, bx + wd / 2, h);
+                g.closePath();
+                g.fill();
+            });
+        }
+        var t3 = new THREE.CanvasTexture(cv);
+        t3.wrapS = THREE.RepeatWrapping;
+        t3.wrapT = THREE.ClampToEdgeWrapping;
+        t3.anisotropy = maxAniso;
+        return t3;
+    }
+
     /* Called once the renderer exists, because the anisotropy limit is a
        property of the context and every texture wants it. */
     function prepare(renderer) {
@@ -608,6 +651,7 @@
             cells: 100, per: 1, bias: 0.85, len: 11, grow: 9, wide: 0.30,
             comb: true, spread: 1.5, cover: 0.30, thatch: 0.30
         }));
+        extras.fin = finTexture(big >> 1, big >> 3);
         extras.roughShell = dress(shellTexture(big >> 1, {
             cells: 46, per: 1, bias: 0.6, len: 16, grow: 20, wide: 0.26,
             comb: false, spread: 2.6, cover: 0.42, thatch: 0.38
@@ -672,6 +716,7 @@
         get dot() { return extras.dot; },
         get greenShell() { return extras.greenShell; },
         get roughShell() { return extras.roughShell; },
+        get fin() { return extras.fin; },
         // Which blade sheet a surface wears. Two kinds grow; everything else
         // gets nothing back and grows nothing.
         shellFor: function (kind) {

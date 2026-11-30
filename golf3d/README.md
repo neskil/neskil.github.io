@@ -6277,6 +6277,42 @@ One uniform, `mowK` — π over the mower's width, or zero for the surfaces that
 are not striped — because writing 3.59 in two files is how two files stop
 agreeing.
 
+#### Smooth blades, calm pale greens, edges and the ball's track (v1.272.0)
+
+Four things the owner's phone showed, each fixed where it starts:
+
+- **The cut-out is alpha to coverage.** Six hard alphaTests stacked made the
+  turf a field of hard-edged chips that crawled as the camera moved. Every
+  shell is `alphaToCoverage` now, and the splice (`TURF_A2C`) turns the blade
+  height into a one-pixel ramp about the threshold, so postfx's 4× buffer
+  smooths each blade's edge without blurring the blade. With no multisampling
+  under it, it is the same cut at the same place. Whatever is wholly short of
+  the threshold is still discarded.
+- **A pale grass gets a narrower range root to tip.** `shells` shaded every
+  stack from 0.40 at the roots to 1.08 at the tips. On a mid green that dark
+  underneath is the mat's depth; on ice, snow or the tour's sea-glass greens it
+  put the tips past white over grey roots, which reads as frost glittering.
+  The range closes with the colour's luminance (at its palest, 0.70 to 0.98)
+  and the warm tip tint goes.
+- **An open edge wears fins** (`addFins`, `textures.finTexture`). Side-on, a
+  stack of shells is a row of parallel sheets. Wherever a lawn's edge has a
+  drop beyond it taller than its grass and no rail on it, a strip of blades
+  seen from the side stands along it, coloured from the stack's own roots and
+  tips. One mesh per kind of grass for the hole. The drop rule is what keeps
+  them off seams and off a tee a few centimetres proud of its fairway (the
+  first try drew a hedge there). A long course's outer edge, where the rough
+  meets the bank, grows them, and reads as long grass before the woods.
+- **A rolling ball leaves a track** (`trackBall`; the turf's `turfTrack`).
+  The last sixteen places the ball rolled through, a ball apart, with the
+  ground under each and the time. Along that line the blades are pressed to
+  a third of their height and lit a shade lighter, the tail tapers, and it
+  stands back up over `SH.TRACK_LIFE` seconds. A ball in the air, or carried
+  a unit in a frame (a pipe), breaks the line. The turf walks the list only
+  inside the line's bounding box, so the rest of the course pays one compare.
+
+`shader-tests.html` → "THE GRASS AT AN EDGE" holds the fins to where they
+belong.
+
 #### What it costs
 
 Very little, in the two ways that matter. The shells are **opaque with a

@@ -34,6 +34,10 @@
         cupR: G3.CONFIG.HOLE_R, cupD: G3.CONFIG.CUP_DEPTH,   // buildHole: G3.holeR / G3.cupDepth
         nest: { value: new THREE.Vector4(0, 0, 0, 0) },      // the turf's nest round the ball (nestBall)
         cupHole: { value: new THREE.Vector4(0, 0, 0, 0) },   // the cup's mouth, kept open in the turf and the ground (openCup)
+        // The track the ball rolls into the grass (trackBall; shaders.js → the turf).
+        track: { value: (function () { var a = [], i; for (i = 0; i < 16; i++) a.push(new THREE.Vector4(0, 0, 0, -1)); return a; })() },
+        trackBox: { value: new THREE.Vector4(0, 0, 0, 0) },
+        trackW: { value: new THREE.Vector2(0, 0) },
         scene: null, camera: null, renderer: null,
         holeGroup: null, ball: null, aimGroup: null, pathCone: null, pathHead: null, arrow: null,
         flagCloth: null, flagPole: null, cupMesh: null,
@@ -1397,6 +1401,12 @@
         // the frame moves it once for all of them (nestBall).
         shader.uniforms.turfNest = R.nest;
         shader.uniforms.cupHole = R.cupHole;
+        // …and the ball's track, likewise shared; how tall this grass is
+        // rides on the material, as mowK does.
+        shader.uniforms.turfTrack = R.track;
+        shader.uniforms.turfTrackBox = R.trackBox;
+        shader.uniforms.turfTrackW = R.trackW;
+        shader.uniforms.shellH = { value: this.userData.shellH };
         shader.vertexShader = SH.TURF_VS_HEAD +
             shader.vertexShader.replace('#include <begin_vertex>', SH.TURF_VS_BODY);
         shader.fragmentShader = SH.TURF_FS_HEAD +
@@ -1473,6 +1483,33 @@
                 '#include <color_fragment>\n    diffuseColor.rgb = strataAt(vStrata);');
         };
         mat.customProgramCacheKey = function () { return key; };
+        return mat;
+    }
+
+    /* The fins: a pad's open edge seen side-on (addFins). Lit like the
+       shells, coloured root to tip by the vertex (the stack's own darkest and
+       lightest layer, `shells`), double-sided because an edge is looked at
+       from either side, and cut out the way the shells are — alpha to
+       coverage on a pixel-wide ramp (shaders.js, TURF_A2C) — so a blade's
+       outline is as smooth as the top of the turf's. */
+    function finShader(shader) {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', [
+            '#ifdef ALPHATEST',
+            '  float cover = (diffuseColor.a - ALPHATEST) / max(fwidth(diffuseColor.a), 1e-4) + 0.5;',
+            '  if ( cover <= 0.0 ) discard;',
+            '  diffuseColor.a = clamp(cover, 0.0, 1.0);',
+            '#endif'
+        ].join('\n'));
+    }
+    function finMaterial(set) {
+        var mat = new THREE.MeshLambertMaterial({
+            map: TX.fin, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true,
+            side: THREE.DoubleSide
+        });
+        mat.extensions = { derivatives: true };
+        mat.onBeforeCompile = finShader;
+        mat.userData.root = set.root;
+        mat.userData.tip = set.tip;
         return mat;
     }
 
@@ -1645,15 +1682,27 @@
            tiled sheets stop looking like a course of tiled sheets: patches at
            a scale no tile has, and the mower's stripes in the light rather
            than only in the lie of the blades. */
+        function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
         function shells(kind, tex, base, layers, mow) {
             var out = [], i, f, mat, tint;
             var warm = new THREE.Color('#dff0ae');
             /* One layer's colour: darker at the roots, and the last of it
                warming towards the light. */
+            /* …over a range that narrows as the grass gets paler. Roots at
+               0.40 and tips at 1.08 is right for a mid green, where the dark
+               underneath is what gives the mat its depth; on a pale one (ice,
+               snow, the tour's sea-glass greens) the same spread put the tips
+               past white and the roots near grey, and a stack of near-white
+               chips over grey reads as frost glittering, not as grass (the
+               owner's screenshot, v1.271.1). Measured on the colour as it is
+               handed to three.js — see "Light" for why that is the sRGB hex. */
+            var bc = new THREE.Color(base);
+            var pale = smooth01((0.2126 * bc.r + 0.7152 * bc.g + 0.0722 * bc.b - 0.40) / 0.40);
+            var root = 0.40 + 0.30 * pale, tip = 1.08 - 0.10 * pale;
             function shade(at) {
                 return new THREE.Color(base)
-                    .multiplyScalar((0.40 + 0.68 * at) * (1 - wet * 0.24))
-                    .lerp(warm, at * at * 0.16 * (1 - wet));
+                    .multiplyScalar((root + (tip - root) * at) * (1 - wet * 0.24))
+                    .lerp(warm, at * at * 0.16 * (1 - wet) * (1 - pale));
             }
             /* And the colour the whole stack comes to from far enough away
                that the gaps between the blades have closed — which is what
@@ -1681,8 +1730,20 @@
                     // depth, so six layers sort themselves and cost no more
                     // than six opaque draws.
                     transparent: false,
-                    side: THREE.FrontSide
+                    side: THREE.FrontSide,
+                    /* Alpha to coverage, which is what the multisampled
+                       buffer postfx draws into is for: a blade's edge covers
+                       the share of a pixel's samples it actually covers,
+                       instead of all or none of them. A hard cut-out on six
+                       sheets is what made the turf a field of hard-edged
+                       chips that crawled as the camera moved; the turf
+                       splice (shaders.js, TURF_A2C) sharpens the alpha to
+                       a pixel-wide ramp so the edge is smooth and the blade
+                       is not blurred. With no multisampling under it, it is
+                       a cut at the same place the alphaTest was. */
+                    alphaToCoverage: true
                 });
+                mat.defines = { TURF_A2C: '' };
                 /* What that layer has to be multiplied by to arrive at the
                    stack's far colour, which is the only way a per-layer
                    material can converge on a colour that is not its own. */
@@ -1694,6 +1755,7 @@
                 // Zero is a width, not a missing argument: it is the green,
                 // asking for no stripe. Hence the explicit test.
                 mat.userData.mowK = mow === 0 ? 0 : Math.PI / (mow || TX.MOW);
+                mat.userData.shellH = SHELL_HEIGHT[kind] || 0.1;
                 /* The splice asks how much ground a pixel covers, which is a
                    derivative — core in WebGL 2 and an extension in WebGL 1,
                    where a shader that uses `fwidth` without declaring it does
@@ -1703,6 +1765,11 @@
                 mat.onBeforeCompile = turfShader;
                 out.push(mat);
             }
+            // The roots' colour and the tips', for the fins (finMaterial).
+            // (A fin stands upright and catches less of the sun than a shell
+            // lying flat, so its roots are taken from higher in the stack.)
+            out.root = shade(0.45);
+            out.tip = shade(0.95);
             return out;
         }
 
@@ -1730,6 +1797,7 @@
                    shape you could not see from anywhere. */
                 rough: shells('rough', TX.shellFor('rough'), '#3c6b34', SHELL_LAYERS, 0)
             },
+            fins: {},
             walls: {
                 rail: theme.glow ? glow(paint(theme.rail), theme.rail) : paint(theme.rail),
                 blade: paint(0xd8523f),
@@ -1813,6 +1881,9 @@
                 })
             }
         };
+        ['green', 'fairway', 'rough'].forEach(function (k) {
+            R.surf.fins[k] = finMaterial(R.surf.shells[k]);
+        });
     }
 
     /* A box, as two things to draw rather than six.
@@ -3477,6 +3548,112 @@
             group.add(mesh);
         }
         R.woods = count;
+    }
+
+    /* The fins along a lawn's open edges.
+
+       A pad's grass is a stack of flat shells, which from above is turf and
+       from the side is what it is: a row of parallel sheets, ending in a
+       hard line one over the other at the edge of a raised green or a tour
+       island. So wherever an edge of grass is *open* — nothing beside it at
+       its own height, no rail standing on it — a strip of blades seen
+       side-on (textures.js, finTexture) stands along it, the height of the
+       grass, and the edge reads as the edge of a lawn.
+
+       Open is asked of the hole, not of the pad: a probe a hand's breadth
+       outside each stretch of the outline, and the surface the ball would
+       find there (physics.surfaceTop). Ground at the same height means the
+       lawn carries on into the next pad — a seam, which a fin would draw as
+       a hedge across the course — and so does a step lower than the grass is
+       tall (a tee box a few centimetres proud of the fairway grew one, the
+       first time); ground above means the edge is under somebody else's
+       skirt. A rail on the edge hides it. What is left is a
+       drop: the side of an island, a tier, a green over water. One mesh per
+       kind of grass for the whole hole, so it costs three draws at most. */
+    var FIN_STEP = 0.2, FIN_TILE = 0.9, FIN_PROBE = 0.12, FIN_DROP = 0.15;
+    function walledAt(hole, x, z) {
+        var ws = hole.walls || [], i, w, cx, cz, c, sn, rx, rz;
+        for (i = 0; i < ws.length; i++) {
+            w = ws[i];
+            if (w.move || w.spin || w.swing || w.sails) continue;
+            cx = w.x + w.w / 2; cz = w.z + w.d / 2;
+            c = Math.cos(w.yaw || 0); sn = Math.sin(w.yaw || 0);
+            rx = x - cx; rz = z - cz;
+            // The inverse of THREE's Y rotation, as physics.circleBox has it.
+            if (Math.abs(rx * c - rz * sn) <= w.w / 2 + 0.1 &&
+                Math.abs(rx * sn + rz * c) <= w.d / 2 + 0.1) return true;
+        }
+        return false;
+    }
+    function addFins(group, hole) {
+        var acc = {}, i, k, pad, pts, n, a, b, L, tx, tz, nx, nz, mx, mz, ya, yb, ym, top, H, lift, run, o, kind, mat;
+        for (i = 0; i < hole.pads.length; i++) {
+            pad = hole.pads[i];
+            kind = pad.kind;
+            if (!R.surf.fins[kind] || !SHELL_HEIGHT[kind] || pad.oob || pad.ghost ||
+                (pad.inlay && !pad.stands)) continue;
+            H = SHELL_HEIGHT[kind] * 0.92;
+            lift = discLift(pad);
+            pts = padOutline(pad, FIN_STEP);
+            n = pts.length;
+            if (n < 3) continue;
+            o = acc[kind] || (acc[kind] = { pos: [], uv: [], col: [], idx: [], run: 0 });
+            for (k = 0; k < n; k++) {
+                a = pts[k]; b = pts[(k + 1) % n];
+                tx = b[0] - a[0]; tz = b[1] - a[1];
+                L = Math.sqrt(tx * tx + tz * tz);
+                if (L < 1e-4) continue;
+                tx /= L; tz /= L;
+                mx = (a[0] + b[0]) / 2; mz = (a[1] + b[1]) / 2;
+                // Outward is whichever side of the stretch the pad is not on.
+                nx = tz; nz = -tx;
+                if (P.padContains(pad, mx + nx * 0.05, mz + nz * 0.05)) { nx = -nx; nz = -nz; }
+                if (P.padContains(pad, mx + nx * 0.05, mz + nz * 0.05)) continue;
+                ym = P.padHeight(pad, mx, mz) + lift;
+                top = P.surfaceTop(hole, mx + nx * FIN_PROBE, mz + nz * FIN_PROBE);
+                // A step lower than the grass is tall is hidden by the grass
+                // below it: only a real drop shows the stack.
+                if (top && top.y > ym - Math.max(FIN_DROP, H)) continue;
+                if (walledAt(hole, mx, mz)) continue;
+                ya = P.padHeight(pad, a[0], a[1]) + lift;
+                yb = P.padHeight(pad, b[0], b[1]) + lift;
+                run = o.pos.length / 3;
+                // A few millimetres out, so it stands in front of the skirt.
+                o.pos.push(a[0] + nx * 0.004, ya - 0.012, a[1] + nz * 0.004,
+                           b[0] + nx * 0.004, yb - 0.012, b[1] + nz * 0.004,
+                           b[0] + nx * 0.004, yb + H, b[1] + nz * 0.004,
+                           a[0] + nx * 0.004, ya + H, a[1] + nz * 0.004);
+                o.uv.push(o.run / FIN_TILE, 0, (o.run + L) / FIN_TILE, 0,
+                          (o.run + L) / FIN_TILE, 1, o.run / FIN_TILE, 1);
+                o.run += L;
+                o.idx.push(run, run + 1, run + 2, run, run + 2, run + 3);
+            }
+        }
+        for (kind in acc) {
+            o = acc[kind];
+            if (!o.idx.length) continue;
+            mat = R.surf.fins[kind];
+            var root = mat.userData.root, tip = mat.userData.tip, q;
+            for (q = 0; q < o.pos.length / 12; q++) {
+                o.col.push(root.r, root.g, root.b, root.r, root.g, root.b,
+                           tip.r, tip.g, tip.b, tip.r, tip.g, tip.b);
+            }
+            var geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv, 2));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(o.col, 3));
+            geo.setIndex(o.idx);
+            geo.computeVertexNormals();
+            var mesh = new THREE.Mesh(geo, mat);
+            mesh.name = 'fins-' + kind;
+            mesh.receiveShadow = true;
+            mesh.renderOrder = 1;
+            mesh.visible = shellCountFor() > 0;
+            group.add(mesh);
+            // With the shells, so the quality switch shows and hides it with
+            // them; it has no lean of its own (k 0).
+            R.shells.push({ mesh: mesh, x: 0, z: 0, layer: 0, k: 0, phase: 0 });
+        }
     }
 
     function addTerrain(group, pad, theme, cup, pads) {
@@ -7585,6 +7762,7 @@
                 while (n0 < g.children.length) R.veils.push(g.children[n0++]);
             }
         }
+        addFins(g, hole);
         R.country = null;
         // What grows where the hole ends (addFringe), with the rest of the place.
         R.fringe = 0;
@@ -7679,6 +7857,7 @@
         clearPathCache();
         R.clock = 0;
         clearRipples();
+        clearTrack();
         R.cam.kick = 0;
         R.cam.speedPull = 0;
         R.launch = null;
@@ -8520,6 +8699,72 @@
         R.ball.scale.setScalar(s);
         R.ball.position.set(pos.x, pos.y, pos.z);
         nestBall(pos);
+        trackBall(pos, d >= 1);
+    }
+
+    /* The track a rolling ball leaves in the grass (the owner, v1.272.0: a
+       line pressed behind a putt). The turf already parts round a long-game
+       ball at rest (the nest); this is the same idea drawn out along where the
+       ball has been: the last TRACK_N places it rolled through, a ball's width
+       apart, each with the ground under it and the moment it was there. The
+       turf presses the blades down along the line those make — to a third of
+       their height under the ball's middle, less towards the edge — and lets
+       them back up over TRACK_LIFE seconds, so a putt leaves a darker, laid
+       line on the green that is gone by the next shot's address.
+
+       The last entry is the ball itself, moved every frame, so the line ends
+       at the ball rather than a step behind it. A ball in the air leaves no
+       track and breaks the line (an entry with w −1), and so does a ball
+       carried a unit in a frame — a pipe, a ride, a drop. `trackBox` is the
+       line's bounds, so the turf only walks the list where it can matter. */
+    var TRACK_N = 16, TRACK_LIFE = SH.TRACK_LIFE;
+    function trackBall(pos, jumped) {
+        var T = R.track.value, n = TRACK_N, i, br, top, head = T[n - 1], prev = T[n - 2];
+        var W = R.trackW.value;
+        W.y = R.clock;
+        if (!R.hole) { W.x = 0; return; }
+        br = C.BALL_R * (R.look || 1);
+        W.x = br * 1.05;
+        top = P.surfaceUnder(R.hole, pos.x, pos.z, pos.y);
+        var grows = top && top.pad && SHELL_HEIGHT[top.pad.kind];
+        var rolling = grows && pos.y - br - top.y < br * 0.4 && !jumped;
+        if (!rolling) {
+            // Break the line once; the head stays where the ball left the grass.
+            if (head.w >= 0) shiftTrack(T).set(0, 0, 0, -1);
+            return;
+        }
+        if (head.w < 0) {
+            // Back on the grass: start a new line here.
+            shiftTrack(T).set(pos.x, top.y, pos.z, R.clock);
+            shiftTrack(T).set(pos.x, top.y, pos.z, R.clock);
+        } else {
+            var dx = pos.x - prev.x, dz = pos.z - prev.z;
+            if (prev.w < 0 || dx * dx + dz * dz > br * br * 1.4) shiftTrack(T);
+            T[n - 1].set(pos.x, top.y, pos.z, R.clock);
+        }
+        boxTrack(T, W.x);
+    }
+    // Drop the oldest entry and hand back the (new) last one.
+    function shiftTrack(T) {
+        var first = T[0], i;
+        for (i = 0; i < T.length - 1; i++) T[i] = T[i + 1];
+        T[T.length - 1] = first;
+        return first.set(T[T.length - 2].x, T[T.length - 2].y, T[T.length - 2].z, T[T.length - 2].w);
+    }
+    function boxTrack(T, w) {
+        var b = R.trackBox.value, i, any = false;
+        b.set(Infinity, Infinity, -Infinity, -Infinity);
+        for (i = 0; i < T.length; i++) {
+            if (T[i].w < 0 || R.clock - T[i].w > TRACK_LIFE) continue;
+            any = true;
+            b.x = Math.min(b.x, T[i].x - w); b.y = Math.min(b.y, T[i].z - w);
+            b.z = Math.max(b.z, T[i].x + w); b.w = Math.max(b.w, T[i].z + w);
+        }
+        if (!any) b.set(0, 0, 0, 0);
+    }
+    function clearTrack() {
+        R.track.value.forEach(function (v) { v.set(0, 0, 0, -1); });
+        R.trackBox.value.set(0, 0, 0, 0);
     }
 
     /* The grass parted round the ball (shaders.js → the turf's nest): on a
