@@ -1409,7 +1409,7 @@
        (addTerrain drops the patch), a cup on a disc of ground with humps in
        it (discTerrainGeometry has no cut at all), a cup under an inlay that
        is cut for nothing — and each of those came out as unbroken turf where
-       the hole should be (the owner's screenshot, v1.270.1: "the cup is not
+       the hole should be (the owner's screenshot, v1.271.1: "the cup is not
        showing because some grass texture above"). So the surface itself
        throws away whatever lands in the cup's mouth, on every top and every
        shell, whichever way the hole was built. One source for every top, so
