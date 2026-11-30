@@ -1453,7 +1453,7 @@
         /* The whole set is saved whenever any one row is touched, so a
            stored `pad` was usually never chosen at all — it was the old
            centre default riding along with a change to the line or the
-           timing. Only a pad somebody picked (on the lane's ⇆, or its row
+           timing. Only a pad somebody picked (on the ☰ menu's Swing pad tile, or its row
            here) outlives a change of default. */
         out.padPicked = raw.padPicked === true;
         if (!out.padPicked) out.pad = C.SWIPE.DEFAULT.pad;
@@ -1519,8 +1519,8 @@
         });
     }
 
-    /* The ⇆ on the lane: the pad's three places in turn, so where it can go
-       is found on the lane itself rather than only in the Swing panel. */
+    /* The ☰ menu's Swing pad tile: the pad's three places in turn (the lane's
+       own ⇆ button went in v1.269.0 at the owner's ask). */
     var PAD_NEXT = { right: 'centre', centre: 'left', left: 'right' };
     var PAD_SAY = { left: 'Pad: left', centre: 'Pad: middle', right: 'Pad: right' };
     var PAD_WORD = { left: 'left', centre: 'middle', right: 'right' };
@@ -1528,13 +1528,9 @@
     function syncPadNow() {
         if ($('pad-now')) $('pad-now').textContent = PAD_WORD[tune.pad] || 'right';
     }
-    var padSaid = 0;
     function movePad() {
         setTune('pad', PAD_NEXT[tune.pad] || 'right');
-        var b = $('swipe-move');
-        b.textContent = '\u21C6 ' + PAD_SAY[tune.pad];
-        clearTimeout(padSaid);
-        padSaid = setTimeout(function () { b.textContent = '\u21C6 Move'; }, 1600);
+        toast(PAD_SAY[tune.pad]);
     }
 
     function syncTune() {
@@ -4889,8 +4885,52 @@
         else if (e.key === 'Enter' || e.key === ' ') { shoot(); e.preventDefault(); }
     }
 
+    var ZOOM_NEAR = 4, ZOOM_FAR = 24;
     function zoom(delta) {
-        R.cam.dist = Math.max(4, Math.min(24, R.cam.dist + delta));
+        setZoom(R.cam.dist + delta);
+    }
+    function setZoom(d) {
+        R.cam.dist = Math.max(ZOOM_NEAR, Math.min(ZOOM_FAR, d));
+        syncZoom();
+    }
+    /* The zoom slider (under the view dial) is the pinch on a track: right is
+       closer, the way spreading two fingers is. Every zoom — pinch, wheel,
+       slider, the − and + — goes through setZoom, so the knob always says
+       where the camera is. */
+    function syncZoom() {
+        var k = $('zoom-knob');
+        if (!k) return;
+        var f = (ZOOM_FAR - R.cam.dist) / (ZOOM_FAR - ZOOM_NEAR);
+        k.style.left = (f * 100) + '%';
+        $('zoom-track').setAttribute('aria-valuenow', String(Math.round(f * 100)));
+    }
+    var zoomDrag = 0;
+    function zoomFromEvent(e) {
+        var r = $('zoom-track').getBoundingClientRect();
+        if (!r.width) return;
+        var f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        setZoom(ZOOM_FAR - f * (ZOOM_FAR - ZOOM_NEAR));
+    }
+    function onZoomDown(e) {
+        zoomDrag = e.pointerId;
+        try { $('zoom-dial').setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        zoomFromEvent(e);
+        e.preventDefault();
+        e.stopPropagation();
+    }
+    function onZoomMove(e) {
+        if (zoomDrag !== e.pointerId) return;
+        if (e.pointerType === 'mouse' && !e.buttons) { zoomDrag = 0; return; }
+        zoomFromEvent(e);
+    }
+    function onZoomUp(e) {
+        if (zoomDrag === e.pointerId) zoomDrag = 0;
+    }
+    function onZoomKey(e) {
+        e.stopPropagation();
+        var step = e.shiftKey ? 0.2 : 1;
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { zoom(step); e.preventDefault(); }
+        else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { zoom(-step); e.preventDefault(); }
     }
 
     /* ── press and hold ─────────────────────────────────────────────────────
@@ -9688,9 +9728,6 @@
             pressArc();
         });
         $('needle').addEventListener('pointerdown', pressNeedle);
-        // Taken before the lane sees it, so moving the pad is not a swing.
-        $('swipe-move').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-        $('swipe-move').addEventListener('click', function (e) { e.stopPropagation(); movePad(); });
         $('btn-pad').addEventListener('click', function () { movePad(); });
         syncPadNow();
         $('swipe').addEventListener('pointerdown', onSwipeDown);
@@ -9720,6 +9757,14 @@
         holdToRepeat('btn-aim-right', function () { nudgeAim(-0.035); }, 60);
         holdToRepeat('btn-view-left', function () { nudgeView(-VIEW_STEP); }, 110);
         holdToRepeat('btn-view-right', function () { nudgeView(VIEW_STEP); }, 110);
+        holdToRepeat('btn-zoom-out', function () { zoom(0.5); }, 60);
+        holdToRepeat('btn-zoom-in', function () { zoom(-0.5); }, 60);
+        $('zoom-dial').addEventListener('pointerdown', onZoomDown);
+        $('zoom-dial').addEventListener('pointermove', onZoomMove);
+        $('zoom-dial').addEventListener('pointerup', onZoomUp);
+        $('zoom-dial').addEventListener('pointercancel', onZoomUp);
+        $('zoom-dial').addEventListener('lostpointercapture', onZoomUp);
+        $('zoom-track').addEventListener('keydown', onZoomKey);
         $('btn-view-lock').addEventListener('click', toggleLock);
         $('view-toggle').addEventListener('click', toggleViewCtl);
         // Naming the club and changing it are the same button: the pill opens
@@ -9977,6 +10022,7 @@
         syncWater(); syncLive();
         syncQuality();
         syncView();
+        syncZoom();
         syncSeat();
         loadFlight();
 
