@@ -549,7 +549,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   It only turns the model (`clubRight` → `setHand`); the shot is the
   Golfer's.
 
-  **The tutorial** (v1.192.0, reworked v1.270.0; game.js "the tutorial",
+  **The tutorial** (v1.192.0, reworked v1.271.0; game.js "the tutorial",
   `TUTOR_KEY`). A first game is met by a coach — a matte plate with a brass
   edge, stood over the swing pad (or over the bag for the bag) — in five
   steps, each moving on when the player does the thing: aim (the line turns;
@@ -569,7 +569,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   it. A device with a saved round counts as somebody who has played and is
   not shown it unasked.
 
-  **Swing tips** (v1.270.0, `noteSwing`, `TIPS_KEY`). After the tutorial,
+  **Swing tips** (v1.271.0, `noteSwing`, `TIPS_KEY`). After the tutorial,
   three swings in a row graded Off or worse bring the coach back as a "Swing
   tip": one line on the fault the run shared (not a swing, a loop, rushed,
   lazy, or leaning one way — `tipFor`) and Show me. It replaces the stroke
@@ -628,11 +628,12 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   fraction (`spinCap`, `CONFIG.SPIN`): a wedge at 130% checks back, over a
   bite of 1, and a 7 iron at half a swing barely bites. (It replaced a snap
   back down after the strike, which the owner found convoluted.)
-- **The driver is the tee club** (game.js `nextClub`, `offDeck`,
-  `CONFIG.DECK`). Once the ball comes to rest on a long hole with the driver
-  in hand, it is swapped for the club whose run best fits what is left
-  (`teeClub` measured from the ball, the driver left out) — unless the ball
-  is back on the tee after a penalty. Picked back up, it swings, but off the
+- **The club is picked again after every shot** on a long hole (game.js
+  `nextClub`, `cueSwap`): the club whose run best fits what is left
+  (`teeClub` measured from the ball). No toast — the club pill rings in the
+  new club's colour and the name rolls in. **The driver is the tee club**
+  (`offDeck`, `CONFIG.DECK`): off the tee it is left out of that choice —
+  unless the ball is back on the tee after a penalty. Picked back up, it swings, but off the
   deck the touch swing reads it as `DECK.OVER` into the overdraw: line and
   tempo bands about a fifth narrower, the miss not multiplied. The card says
   so on a "Lie" line.
@@ -4040,7 +4041,7 @@ permanently on screen. A phone is 400 points wide and the course is the point.
   It is written for the touch swing, the one every player has: three moves
   as small animated pictures, a "A good swing" box with Show me, the touch
   controls, then folds (`details.ht-more`) for clubs, reading the hole,
-  settings and — off phones — keyboard and mouse (v1.270.0). Start goes straight to the course picker,
+  settings and — off phones — keyboard and mouse (v1.271.0). Start goes straight to the course picker,
   which eases in rather than cutting in (`.arriving` in `style.css`) and takes
   no presses until it has landed.
 - **On a desktop the round starts fullscreen.** A page cannot go fullscreen
@@ -4850,7 +4851,7 @@ opens on Worlds unless a drawn course is in play or on offer. For two
 versions the tour was a front page and the courses a second page behind a
 door; the owner wanted "the new and old style maps next to each other".
 
-**In groups** (v1.270.0, on feedback that the page needed "structure and
+**In groups** (v1.271.0, on feedback that the page needed "structure and
 grouping to be clear what the different options mean"): a line under the
 title points a first-timer at the Multiverse and How to play; then *Start
 playing* (the two doors and, straight after Endless, the three showcases),
