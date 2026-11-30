@@ -1130,6 +1130,31 @@ html.page-full body {
 .club-chip b { color: var(--club, var(--ink)); font-weight: 700; }
 .club-chip:active b, .club-chip:active .club-loft { color: inherit; }
 
+/* The game picked the club, not the player (game.js `cueSwap`): one ring
+   out from the pill in the new club's colour, the dot pops and the name rolls
+   up into place. No words — the owner asked for the swap to be seen, not
+   read — and it is over in well under a second. */
+.club-chip.swapped { animation: club-ring 0.75s ease-out; }
+.club-chip.swapped b,
+.club-chip.swapped .club-loft { display: inline-block; animation: club-roll 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+.club-chip.swapped .club-dot { animation: club-pop 0.5s ease-out; }
+@keyframes club-ring {
+    0%   { box-shadow: 0 0 0 0 var(--club, var(--accent)); border-color: var(--club, var(--accent)); }
+    100% { box-shadow: 0 0 0 9px transparent; }
+}
+@keyframes club-roll {
+    0%   { transform: translateY(70%); opacity: 0; }
+    100% { transform: none; opacity: 1; }
+}
+@keyframes club-pop {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.9); }
+    100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .club-chip.swapped b, .club-chip.swapped .club-loft, .club-chip.swapped .club-dot { animation: none; }
+}
+
 .club-dot {
     width: 8px;
     height: 8px;
