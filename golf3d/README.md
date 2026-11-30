@@ -549,17 +549,33 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   It only turns the model (`clubRight` → `setHand`); the shot is the
   Golfer's.
 
-  **The tutorial** (v1.192.0, game.js "the tutorial", `TUTOR_KEY`). A first
-  game is met by a coach — a matte plate with a brass edge, stood over the
-  swing pad (or over the bag for the bag) — in four steps, each moving on
-  when the player does the thing: aim (the line turns), swing (a strike;
-  while the thumb is pulled back it says to swipe up through the band),
-  the bag (a club changed while that step is up — not the game's own swap
-  after a drive), and where the settings are. "Got it" moves on, "Skip
+  **The tutorial** (v1.192.0, reworked v1.270.0; game.js "the tutorial",
+  `TUTOR_KEY`). A first game is met by a coach — a matte plate with a brass
+  edge, stood over the swing pad (or over the bag for the bag) — in five
+  steps, each moving on when the player does the thing: aim (the line turns;
+  it also says drag up/down to look and pinch to zoom), swing (a strike;
+  while the thumb is pulled back it says to swipe up through the band), a
+  good swing (straight, even, through — moves on at a strike graded Good or
+  better), the bag (a club changed while that step is up — not the game's own
+  swap after a drive), and where the settings are. "Got it" moves on, "Skip
   tutorial" ends it, and "Show the tutorial again" in the Swing panel starts
-  it over on the next shot. It shows only while the lane does, so not over
-  the flyover, the wipe, the picker or the demo. A device with a saved round
-  counts as somebody who has played and is not shown it unasked.
+  it over on the next shot (and turns swing tips back on). The two swing steps
+  carry **Show me**, which plays the *ghost swing* (`playSwingDemo`): a
+  chalk thumb-print walked down and back up the pad by the Web Animations API
+  at an even tempo, twice, with a caption for each part; the swing step plays
+  it by itself the first time. It takes no presses and a real press puts it
+  away. It shows only while the lane does, so not over the flyover, the wipe,
+  the picker or the demo, and it stands under the stroke card rather than on
+  it. A device with a saved round counts as somebody who has played and is
+  not shown it unasked.
+
+  **Swing tips** (v1.270.0, `noteSwing`, `TIPS_KEY`). After the tutorial,
+  three swings in a row graded Off or worse bring the coach back as a "Swing
+  tip": one line on the fault the run shared (not a swing, a loop, rushed,
+  lazy, or leaning one way — `tipFor`) and Show me. It replaces the stroke
+  card while it is up, then keeps quiet for six swings; "No more tips" stops
+  them for good. How to play's "Show me a good swing" closes the page and
+  plays the ghost swing as soon as the pad is up.
 
   After the shot a card under the topbar and the View row (`showSwingCard`,
   `placeSwingCard`) draws the swipe small against a straight line and the lean
@@ -4020,7 +4036,11 @@ permanently on screen. A phone is 400 points wide and the course is the point.
   the overlay, so what it dims is told from `<body>` — `hud-open` and
   `picker-open` — rather than from `.stage`.
 - **How to play** never opens by itself: it lives behind the `?` button, `H`,
-  and the link under the course. Start goes straight to the course picker,
+  the link under the course and "see how to play" at the top of the picker.
+  It is written for the touch swing, the one every player has: three moves
+  as small animated pictures, a "A good swing" box with Show me, the touch
+  controls, then folds (`details.ht-more`) for clubs, reading the hole,
+  settings and — off phones — keyboard and mouse (v1.270.0). Start goes straight to the course picker,
   which eases in rather than cutting in (`.arriving` in `style.css`) and takes
   no presses until it has landed.
 - **On a desktop the round starts fullscreen.** A page cannot go fullscreen
@@ -4829,6 +4849,18 @@ course and the draw (`game.js → drawMenu`, `drawHome`, `WORLDS_GROUP`). It
 opens on Worlds unless a drawn course is in play or on offer. For two
 versions the tour was a front page and the courses a second page behind a
 door; the owner wanted "the new and old style maps next to each other".
+
+**In groups** (v1.270.0, on feedback that the page needed "structure and
+grouping to be clear what the different options mean"): a line under the
+title points a first-timer at the Multiverse and How to play; then *Start
+playing* (the two doors and, straight after Endless, the three showcases),
+*Something different* (Challenge, Surprise me), *Choose a course or hole* (the
+tabs), and last *Stars and rewards* — the Pro Shop and Achievements as two
+small quiet plates side by side, moved down from the top on the owner's ask
+to make them less prominent. Each group is a brass caps heading
+(`.menu-sec`) with one plain line under it. On a phone the tiles stay compact
+(the owner liked it compact): three, then two, each with a few words
+(`.sh-short`) in place of its full line (`.sh-sub`, desktop only).
 
 It opens on **Everything** (v1.154.0): one grid in which a tour hole and a
 six-hole course are the same card — a sky over its ground, a tag in its

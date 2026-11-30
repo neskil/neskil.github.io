@@ -2267,6 +2267,7 @@
         if (demoAnim) { try { demoAnim.cancel(); } catch (e) { /* ignore */ } demoAnim = null; }
         var el = $('swipe-demo');
         if (el) el.hidden = true;
+        $('swipe').classList.remove('demoing');
     }
     function playSwingDemo() {
         var lane = $('swipe'), el = $('swipe-demo'), thumb = $('sd-thumb'), say = $('sd-say');
@@ -2290,6 +2291,7 @@
             frames.push({ offset: Math.min(1, (t0 + one) / T), transform: at(end), opacity: 0 });
         }
         el.hidden = false;
+        lane.classList.add('demoing');
         if (thumb.animate) demoAnim = thumb.animate(frames, { duration: one * laps, fill: 'forwards' });
         function line(text, when) {
             demoTimers.push(setTimeout(function () { say.textContent = text; }, when));
@@ -2325,7 +2327,8 @@
         var lesson = tutor === 'done' ? tip : null;
         var text = lesson ? lesson.text : tutorText();
         var stage = $('stage').getBoundingClientRect(), lr = lane.getBoundingClientRect();
-        var key = tutor + '|' + text + '|' + Math.round(lr.left) + '|' + Math.round(lr.top) + '|' + Math.round(stage.width);
+        var sc = $('swing-card'), cardUp = !sc.hidden && !sc.classList.contains('fading');
+        var key = tutor + '|' + text + '|' + Math.round(lr.left) + '|' + Math.round(lr.top) + '|' + Math.round(stage.width) + '|' + cardUp;
         coach.hidden = false;
         if (tutorDemoDue && tutor === TUTOR_SWING && !swipe) { tutorDemoDue = false; playSwingDemo(); }
         if (key === tutorSaid) return;
@@ -2348,8 +2351,15 @@
             left = lr.left - stage.left + lr.width / 2 - w / 2;
             top = lr.top - stage.top - h - 14;
         }
+        /* Never over the stroke card: a tip is that card's summary, so it
+           takes its place; a tutorial step waits under it instead. */
+        var card = $('swing-card'), floor = 70;
+        if (lesson) fadeSwingCard();
+        else if (!card.hidden && !card.classList.contains('fading')) {
+            floor = Math.max(floor, card.getBoundingClientRect().bottom - stage.top + 8);
+        }
         coach.style.left = Math.round(Math.max(10, Math.min(stage.width - w - 10, left))) + 'px';
-        coach.style.top = Math.round(Math.max(70, top)) + 'px';
+        coach.style.top = Math.round(Math.max(floor, top)) + 'px';
     }
 
     /* ── the lane's scale ──
