@@ -1786,6 +1786,7 @@
         e.preventDefault();
         e.stopPropagation();
         try { $('swipe').setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        stopSwingDemo();
         var now = performance.now() / 1000;
         swipe = {
             id: e.pointerId, x0: e.clientX, y0: e.clientY, len: swipeLength(), base: swipeBase(e.clientY),
@@ -1857,7 +1858,7 @@
 
     function loadFromPull(y) {
         setPower(SW.swipeLoad(y - swipe.base, swipe.len) * maxPower());
-        if (tutor === 1) syncTutor();
+        if (tutor === TUTOR_SWING) syncTutor();
         var full = state.aim.power >= state.club.power;
         if (full !== swipe.full) { swipe.full = full; A.tick(full ? 0.9 : 0.4); }
     }
@@ -1945,7 +1946,10 @@
         g.lefty = flip;
         g.shape = picked || (read.shape && read.shape.name) || null;
         var frac = state.aim.power / state.club.power;
-        if (tutor === 1) tutorSet(2);
+        var tier = (SW.grade(g) || {}).tier;
+        if (tutor === TUTOR_GOOD && (tier === 'good' || tier === 'great' || tier === 'perfect')) tutorSet(TUTOR_BAG);
+        else if (tutor === TUTOR_SWING) tutorSet(TUTOR_GOOD);
+        noteSwing(read, tier);
         var drawn = sw.pts.map(function (p) { return [p[0], p[1]]; }).concat([[cross.x, cross.y]]);
         endSwipe();
         strike(g);
@@ -2135,16 +2139,24 @@
 
     /* ── the tutorial ──
 
-       A first game is met by a coach: four short steps, one at a time, each
+       A first game is met by a coach: five short steps, one at a time, each
        stood beside the thing it is about and each moving on when the player
        does it — aim (the line turns), swing (a strike; while the thumb is
-       pulled back it says what to do next), the bag (a club is changed),
-       and where the settings are. "Got it" moves on without doing it, "Skip
-       tutorial" ends it, and the Swing panel's "Show the tutorial again"
-       starts it over on the next shot. It is the touch swing's, so it only
-       shows while the lane does. Someone who has played before — a saved
-       round on this device — is not shown it unasked. */
-    var TUTOR_STEPS = 4;
+       pulled back it says what to do next), a good swing (a strike graded
+       good or better), the bag (a club is changed), and where the settings
+       are. "Got it" moves on without doing it, "Skip tutorial" ends it, and
+       the Swing panel's "Show the tutorial again" starts it over on the next
+       shot. The swing steps carry "Show me", which plays a ghost thumb down
+       and up the swing pad (`playSwingDemo`). It is the touch swing's, so it
+       only shows while the lane does. Someone who has played before — a
+       saved round on this device — is not shown it unasked.
+
+       After it, the same plate comes back as a swing tip when three swings
+       in a row go off line (`noteSwing`): it names the fault the run of them
+       shared and offers the demo again. "No more tips" stops them for good
+       (`TIPS_KEY`). */
+    var TUTOR_STEPS = 5;
+    var TUTOR_SWING = 1, TUTOR_GOOD = 2, TUTOR_BAG = 3;
     var tutor = (function () {
         try {
             var v = localStorage.getItem(C.TUTOR_KEY);
@@ -2157,49 +2169,180 @@
     function tutorSet(step) {
         tutor = step;
         tutorYaw = null;
+        tutorSaid = '';
         try { localStorage.setItem(C.TUTOR_KEY, String(step)); } catch (e) { /* ignore */ }
+        // The first time the swing step comes up, show the swing as well as say it.
+        if (step === TUTOR_SWING) tutorDemoDue = true;
         syncTutor();
     }
 
     function tutorNext() {
+        if (tip) { tipClose(); return; }
         tutorSet(tutor === 'done' || tutor >= TUTOR_STEPS - 1 ? 'done' : tutor + 1);
     }
 
+    // What a good swing is, said once here and once in How to play.
+    var GOOD_SWING = 'A good swing is straight, even and through: back up the dashed line you pulled ' +
+        'down, at the same speed, and on past the top. Too fast pulls it left; too slow pushes it ' +
+        'right and short. The card after each shot says what to fix.';
+
     function tutorText() {
-        if (tutor === 0) return 'Drag the course left or right to aim. The white line is where the ball starts.';
-        if (tutor === 1) {
+        if (tutor === 0) return 'Swipe left or right on the course to aim — the white line is where the ball starts. ' +
+            'Drag up or down to look higher or lower, and pinch to zoom.';
+        if (tutor === TUTOR_SWING) {
             if (swipe && !swipe.needle && state.aim.power >= C.MIN_POWER) {
-                return 'Now swipe straight up through where you started. Cross the band at the top in the green for a straight shot.';
+                return 'Now swipe straight back up through where you started, at about the speed you pulled down.';
             }
-            return 'Put your thumb in the swing pad and pull straight down. The further you pull, the further it goes — the ticks say how far.';
+            return 'Put your thumb in the swing pad and pull straight down to set the power — the ticks say how far. ' +
+                'Then swipe straight back up to hit.';
         }
-        if (tutor === 2) return 'Tap the bag for another club, or swipe across it to step through them.';
+        if (tutor === TUTOR_GOOD) return sides(GOOD_SWING);
+        if (tutor === TUTOR_BAG) return 'Tap the bag for another club, or swipe across it to step through them.';
         return 'That is all. Swing in ☰ sets your hand, where the pad sits and how strict the swing is — and can show this again.';
+    }
+
+    /* ── swing tips ──
+
+       Three off-line swings in a row and the coach comes back with one line
+       about the fault they shared — the line, a loop, the tempo — and "Show
+       me". Shown once per run; after one, it keeps quiet for a while. */
+    var TIPS_KEY = C.TIPS_KEY;
+    var tipsOff = (function () {
+        try { return localStorage.getItem(TIPS_KEY) === 'off'; } catch (e) { return false; }
+    })();
+    var badRun = [], tip = null, tipQuiet = 0, TIP_RUN = 3, TIP_QUIET = 6;
+
+    function noteSwing(read, tier) {
+        if (tutor !== 'done' || tipsOff) return;
+        if (tipQuiet > 0) tipQuiet--;
+        if (tier === 'off' || tier === 'bad') badRun.push(read); else badRun = [];
+        if (badRun.length >= TIP_RUN && !tip && tipQuiet === 0) {
+            tip = tipFor(badRun);
+            badRun = [];
+            tutorSaid = '';
+        }
+    }
+
+    // The fault most of the run shared, and what to do about it.
+    function tipFor(reads) {
+        var n = { junk: 0, loop: 0, rushed: 0, lazy: 0, left: 0, right: 0 };
+        reads.forEach(function (r) {
+            if (r.junk) { n.junk++; return; }
+            if (r.loop) n.loop++;
+            if (r.tempo && r.tempo.said === 'rushed' && r.tempo.amount) n.rushed++;
+            if (r.tempo && r.tempo.said === 'lazy' && r.tempo.amount) n.lazy++;
+            if (r.line) n[r.angle > 0 ? 'right' : 'left']++;
+        });
+        var best = 'line', most = 0;
+        ['junk', 'loop', 'rushed', 'lazy'].forEach(function (k) { if (n[k] > most) { most = n[k]; best = k; } });
+        if (n.left + n.right > most) best = 'line';
+        var say = {
+            junk: 'Those were not read as swings. Make it one smooth stroke: pull straight down, then straight back up.',
+            loop: 'Your swipe comes back up wide of the way it went down. Come back up the same line.',
+            rushed: 'You are swiping up too fast, which pulls the ball left. Come up at the speed you pulled down.',
+            lazy: 'You are swiping up too slowly, which pushes the ball right and short. Come up at the speed you pulled down.',
+            line: 'Your swipe leans ' + (n.right >= n.left ? 'right' : 'left') + ', and the ball goes the way it leans. ' +
+                'Keep your thumb on the dashed line, straight up through the green.'
+        }[best];
+        return { text: sides(say) };
+    }
+
+    function tipClose() {
+        tip = null;
+        tipQuiet = TIP_QUIET;
+        tutorSaid = '';
+        syncTutor();
+    }
+
+    /* ── the ghost swing ──
+
+       A thumb that shows the swing rather than saying it: it presses at the
+       top of the swing pad, pulls straight down, waits, and comes straight
+       back up past where it started at the speed it went down — twice. It
+       stands in the lane but takes no presses, and a real press puts it away. */
+    var tutorDemoDue = false, demoAsked = false, demoAnim = null, demoTimers = [];
+    function stopSwingDemo() {
+        demoTimers.forEach(clearTimeout);
+        demoTimers = [];
+        if (demoAnim) { try { demoAnim.cancel(); } catch (e) { /* ignore */ } demoAnim = null; }
+        var el = $('swipe-demo');
+        if (el) el.hidden = true;
+        $('swipe').classList.remove('demoing');
+    }
+    function playSwingDemo() {
+        var lane = $('swipe'), el = $('swipe-demo'), thumb = $('sd-thumb'), say = $('sd-say');
+        stopSwingDemo();
+        if (!el || lane.hidden || !lane.offsetWidth || swipe) return false;
+        var r = lane.getBoundingClientRect();
+        var x = r.width / 2, y0 = SCALE_TOP + 6;
+        var low = Math.min(r.height - 10, SCALE_TOP + swipeLength() * SW.markAt() * 0.8);
+        var end = Math.max(-26, SCALE_TOP - 34);
+        var down = 950, hold = 220, up = Math.round(down * (low - end) / Math.max(1, low - y0));
+        var fade = 380, lead = 420, one = lead + down + hold + up + fade, laps = 2;
+        function at(y) { return 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; }
+        var frames = [];
+        for (var i = 0; i < laps; i++) {
+            var t0 = i * one, T = one * laps;
+            frames.push({ offset: t0 / T, transform: at(y0) + ' scale(1.5)', opacity: 0 });
+            frames.push({ offset: (t0 + lead) / T, transform: at(y0) + ' scale(1)', opacity: 1, easing: 'ease-in-out' });
+            frames.push({ offset: (t0 + lead + down) / T, transform: at(low), opacity: 1 });
+            frames.push({ offset: (t0 + lead + down + hold) / T, transform: at(low), opacity: 1, easing: 'ease-in' });
+            frames.push({ offset: (t0 + lead + down + hold + up) / T, transform: at(end), opacity: 1 });
+            frames.push({ offset: Math.min(1, (t0 + one) / T), transform: at(end), opacity: 0 });
+        }
+        el.hidden = false;
+        lane.classList.add('demoing');
+        if (thumb.animate) demoAnim = thumb.animate(frames, { duration: one * laps, fill: 'forwards' });
+        function line(text, when) {
+            demoTimers.push(setTimeout(function () { say.textContent = text; }, when));
+        }
+        for (var k = 0; k < laps; k++) {
+            var s0 = k * one;
+            line('1 · Press', s0);
+            line('2 · Pull straight down', s0 + lead);
+            line('3 · Straight back up, same speed', s0 + lead + down + hold);
+        }
+        say.textContent = '';
+        demoTimers.push(setTimeout(stopSwingDemo, one * laps + 60));
+        return true;
     }
 
     function syncTutor() {
         var coach = $('coach'), lane = $('swipe');
-        var on = tutor !== 'done' && state && styleLive() === 'swipe' && styleOpen() &&
-            !lane.hidden && lane.offsetWidth > 0 && !(tutor === 1 && swipe && swipe.through);
+        // "Show me a good swing" in How to play waits for the pad to be up.
+        if (demoAsked && state && styleLive() === 'swipe' && styleOpen() && !swipe &&
+            !lane.hidden && lane.offsetWidth > 0 && !document.querySelector('.modal.show')) {
+            demoAsked = false;
+            playSwingDemo();
+        }
+        var teaching = tutor !== 'done' || !!tip;
+        var on = teaching && state && styleLive() === 'swipe' && styleOpen() &&
+            !lane.hidden && lane.offsetWidth > 0 && !(tutor === TUTOR_SWING && swipe && swipe.through);
         if (!on) { if (!coach.hidden) coach.hidden = true; return; }
         // The aim step moves on by itself once the line has turned.
         if (tutor === 0) {
             if (tutorYaw === null) tutorYaw = state.aim.yaw;
             else if (Math.abs(state.aim.yaw - tutorYaw) > 0.03) { tutorSet(1); return; }
         }
-        var text = tutorText();
+        var lesson = tutor === 'done' ? tip : null;
+        var text = lesson ? lesson.text : tutorText();
         var stage = $('stage').getBoundingClientRect(), lr = lane.getBoundingClientRect();
-        var key = tutor + '|' + text + '|' + Math.round(lr.left) + '|' + Math.round(lr.top) + '|' + Math.round(stage.width);
+        var sc = $('swing-card'), cardUp = !sc.hidden && !sc.classList.contains('fading');
+        var key = tutor + '|' + text + '|' + Math.round(lr.left) + '|' + Math.round(lr.top) + '|' + Math.round(stage.width) + '|' + cardUp;
         coach.hidden = false;
+        if (tutorDemoDue && tutor === TUTOR_SWING && !swipe) { tutorDemoDue = false; playSwingDemo(); }
         if (key === tutorSaid) return;
         tutorSaid = key;
-        $('coach-step').textContent = 'Tutorial · ' + (tutor + 1) + ' of ' + TUTOR_STEPS;
+        $('coach-step').textContent = lesson ? 'Swing tip' : 'Tutorial · ' + (tutor + 1) + ' of ' + TUTOR_STEPS;
         $('coach-text').textContent = text;
-        $('coach-next').textContent = tutor === TUTOR_STEPS - 1 ? 'Play' : 'Got it';
+        $('coach-next').textContent = lesson ? 'Got it' : tutor === TUTOR_STEPS - 1 ? 'Play' : 'Got it';
+        $('coach-show').hidden = !(lesson || tutor === TUTOR_SWING || tutor === TUTOR_GOOD);
+        $('coach-skip').textContent = lesson ? 'No more tips' : 'Skip tutorial';
+        coach.classList.toggle('coach-tip', !!lesson);
         // Stood by what it is about: over the bag for the bag, otherwise
         // just over the swing pad, kept inside the stage.
         var w = coach.offsetWidth, h = coach.offsetHeight, left, top;
-        var bag = tutor === 2 && G3.bag && G3.bag.screenBox && R.state.camera
+        var bag = !lesson && tutor === TUTOR_BAG && G3.bag && G3.bag.screenBox && R.state.camera
             ? G3.bag.screenBox(R.state.camera, stage.width / Math.max(1, stage.height)) : null;
         if (bag) {
             left = bag.left > 0.5 ? stage.width - w - 10 : 10;   // whichever corner it is in
@@ -2208,8 +2351,15 @@
             left = lr.left - stage.left + lr.width / 2 - w / 2;
             top = lr.top - stage.top - h - 14;
         }
+        /* Never over the stroke card: a tip is that card's summary, so it
+           takes its place; a tutorial step waits under it instead. */
+        var card = $('swing-card'), floor = 70;
+        if (lesson) fadeSwingCard();
+        else if (!card.hidden && !card.classList.contains('fading')) {
+            floor = Math.max(floor, card.getBoundingClientRect().bottom - stage.top + 8);
+        }
         coach.style.left = Math.round(Math.max(10, Math.min(stage.width - w - 10, left))) + 'px';
-        coach.style.top = Math.round(Math.max(70, top)) + 'px';
+        coach.style.top = Math.round(Math.max(floor, top)) + 'px';
     }
 
     /* ── the lane's scale ──
@@ -2581,7 +2731,7 @@
         /* Only a change made while the bag step is on screen: after a drive
            the game picks again by itself (`nextClub`, syncLie), and that is
            not the player finding the bag. */
-        if (!auto && tutor === 2 && !$('coach').hidden) tutorSet(3);
+        if (!auto && tutor === TUTOR_BAG && !$('coach').hidden) tutorSet(TUTOR_BAG + 1);
         syncClubs();
         syncPower();
         if (state.phase === 'aim' && offDeck()) toast('Driver off the fairway: harder to strike');
@@ -6819,6 +6969,8 @@
         $('menu-detail').hidden = onDraw || !menuPick;
         $('menu-tabs').hidden = !!menuPick && !onDraw;
         $('menu-tab-blurb').hidden = !!menuPick && !onDraw;
+        $('menu-sec-pick').hidden = !!menuPick && !onDraw;
+        $('menu-mine').hidden = !!menuPick && !onDraw;
         // A card's page has the dialog to itself.
         $('menu-featured').hidden = !!menuPick && !onDraw;
         if (onDraw) return $('shuffle-go');
@@ -7138,8 +7290,9 @@
             var stars = S.totalStars(save, G3.COURSES.filter(function (c) {
                 return !c.playtest && (!kind.groups || kind.groups.indexOf(c.group) >= 0);
             }));
+            /* "Holes without stars first" is said once, over all three
+               (the Quick rounds heading), rather than on every tile. */
             btn.querySelector('.sh-sub').textContent = kind.blurb +
-                (stars.got < stars.max ? ' Holes without stars first.' : ' Every star won: the ones you have played least.') +
                 (rec.best === null ? '' : ' Your best: ' + S.formatVsPar(rec.bestVsPar) + '.');
             var count = btn.querySelector('.sh-stars');
             if (count) count.textContent = '\u2605 ' + stars.got + '/' + stars.max;
@@ -9712,8 +9865,21 @@
         SW.setAssist(tune.assist === 'on');
         if (G3.bag && G3.bag.address && G3.bag.address.setHand) G3.bag.address.setHand(clubRight());
         $('coach-next').addEventListener('click', function () { tutorNext(); });
-        $('coach-skip').addEventListener('click', function () { tutorSet('done'); toast('Tutorial off. Swing in ☰ can show it again.'); });
+        $('coach-skip').addEventListener('click', function () {
+            if (tip) {
+                tipsOff = true;
+                try { localStorage.setItem(TIPS_KEY, 'off'); } catch (e) { /* ignore */ }
+                tipClose();
+                toast('Swing tips off. Show the tutorial again in Swing (☰) turns them back on.');
+                return;
+            }
+            tutorSet('done');
+            toast('Tutorial off. Swing in ☰ can show it again.');
+        });
+        $('coach-show').addEventListener('click', function () { playSwingDemo(); });
         $('tutor-replay').addEventListener('click', function () {
+            tipsOff = false;
+            try { localStorage.removeItem(TIPS_KEY); } catch (e) { /* ignore */ }
             tutorSet(0);
             toggleStylePad(false);
             toast('The tutorial starts on your next shot.');
@@ -9934,6 +10100,8 @@
             else if (compactQuery.addListener) compactQuery.addListener(syncCompact);
         }
         $('howto-close').addEventListener('click', closeHowTo);
+        $('menu-howto').addEventListener('click', openHowTo);
+        $('howto-demo').addEventListener('click', function () { demoAsked = true; closeHowTo(); });
         $('howto').addEventListener('click', function (e) { if (e.target === this) closeHowTo(); });
         if ($('about-close')) $('about-close').addEventListener('click', closeAbout);
         if ($('about')) $('about').addEventListener('click', function (e) { if (e.target === this) closeAbout(); });

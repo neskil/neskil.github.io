@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.270.0';
+G3.VERSION = '1.271.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1260,6 +1260,8 @@ G3.CONFIG = {
     /* The first-time coach (game.js "the tutorial"): the step reached, or
        'done'. The Swing panel's "Show the tutorial again" clears it. */
     TUTOR_KEY: 'loftLinks.tutorial',
+    // "off" once somebody has pressed No more tips on a swing tip (game.js).
+    TIPS_KEY: 'loftLinks.swingTips',
     /* Dev mode ('1' or absent), switched with ?dev=1 and ?dev=0 and kept.
        It shows the swing styles other than the touch swing (game.js "swing
        styles"); a round struck with one of them is not recorded. */

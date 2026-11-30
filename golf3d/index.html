@@ -39,7 +39,7 @@
 
         gtag('config', 'G-9GP823TGLB');
     </script>
-    <link rel="stylesheet" href="style.css?v=1.270.0">
+    <link rel="stylesheet" href="style.css?v=1.271.0">
     <!-- The live worlds' module (js/backdrop.mjs, at the foot of the page)
          imports Portals' engine and its three.js, which import more, four
          levels deep — and a browser only learns of each level by fetching and
@@ -568,6 +568,12 @@
                     <text class="sw-spin-label" id="sw-spin-label">spin</text>
                 </svg>
                 <span class="swipe-cue" id="swipe-cue">Pull down, swipe up</span>
+                <!-- The ghost swing (game.js `playSwingDemo`): a thumb that
+                     shows a good swing in the pad itself. Takes no presses. -->
+                <div class="swipe-demo" id="swipe-demo" hidden aria-hidden="true">
+                    <i class="sd-thumb" id="sd-thumb"></i>
+                    <span class="sd-say" id="sd-say"></span>
+                </div>
                 <span class="swipe-read" id="swipe-read" hidden></span>
                 <!-- Where the pad stands, moved from the pad itself (game.js
                      `movePad`): right, middle, left, round again. -->
@@ -789,6 +795,7 @@
                 <p class="coach-text" id="coach-text"></p>
                 <div class="coach-row">
                     <button type="button" class="coach-next" id="coach-next">Got it</button>
+                    <button type="button" class="coach-show" id="coach-show" hidden>&#x25B6;&#xFE0E; Show me</button>
                     <button type="button" class="coach-skip" id="coach-skip">Skip tutorial</button>
                 </div>
             </div>
@@ -822,161 +829,103 @@
     <div class="modal" id="howto">
         <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="howto-title">
             <h2 id="howto-title">How to play</h2>
-            <p class="sub">Golf, three dimensions, five clubs. Ninety seconds of reading.</p>
+            <p class="sub">Get the ball in the cup in as few strokes as you can. Three moves do it.</p>
 
-            <ol class="steps">
+            <!-- The three moves, as pictures: what a first-timer needs and
+                 nothing else. Everything after it is a fold you open when you
+                 want it (the owner: "start page could use some structure"). -->
+            <ol class="ht-quick">
                 <li>
-                    <b>Aim, load, swing.</b> Three separate things, in that order. Drag anywhere on
-                    the course to turn: sideways swings the aim and the camera with it, all the way
-                    round, and up and down raises and drops the camera so you can look along the
-                    shot or down onto it. Nothing you do out there plays a stroke. Then set the
-                    power on the meter at the bottom — press anywhere along it to load that
-                    much, then hold the handle and drag to trim, or nudge it with
-                    <kbd>↑</kbd><kbd>↓</kbd>. A shot you have already decided on wants one key
-                    rather than a drag: <kbd>shift</kbd> and a number is that many tenths of a
-                    full swing — <kbd>shift</kbd><kbd>5</kbd> a half, <kbd>shift</kbd><kbd>0</kbd>
-                    the lot — with <kbd>home</kbd> for empty and <kbd>end</kbd> for a full swing.
-                    The arrow on the ground grows as the meter winds on,
-                    turning red when there is nothing left to give. The meter runs <b>past</b> a
-                    full swing, into the hatched stretch at the end: see below for what that
-                    costs. <b>Swing</b> plays the shot,
-                    and so does <kbd>space</kbd>. Press it with the meter still empty and there is
-                    nothing to play, so it says so — the meter flashes rather than the button
-                    sitting there dead. The <b>‹</b> and <b>›</b> buttons beside it nudge
-                    the aim a hair, for the putts that need it, and hold them down to keep
-                    nudging.
+                    <span class="ht-pic ht-pic-aim" aria-hidden="true"><i></i></span>
+                    <b>Aim</b>
+                    <span>Swipe left or right on the course. The white line is where the ball starts.</span>
                 </li>
                 <li>
-                    <b>Stand where you like.</b> Aiming and looking are two different things.
-                    The <b>View</b> dial along the top of the course walks you round the ball
-                    without touching the shot: slide the knob right to stand to the right of the line,
-                    left to stand to the left, either end to get in front of the ball and look
-                    back down it. The shot still turns the camera with it when you drag the
-                    course, so a side-on angle stays side-on while you aim. The <b>⌖</b> in the
-                    middle of the dial puts you straight back behind the ball — and so does a new
-                    hole, so nothing you left at an angle follows you onto the next one.
-                    <kbd>,</kbd> and <kbd>.</kbd> walk round a step at a time, and so do the
-                    <b>↺</b> and <b>↻</b> buttons at either end — held down they keep walking,
-                    which beats eleven taps to get round the far side. <kbd>0</kbd>
-                    straightens up.
+                    <span class="ht-pic ht-pic-swing" aria-hidden="true"><i></i></span>
+                    <b>Swing</b>
+                    <span>In the swing pad, pull straight down for power, then swipe straight back up.</span>
                 </li>
                 <li>
-                    <b>Pick a club.</b> Click the bag in the bottom corner: the clubs come out,
-                    line up and turn slowly so you can look at them, and the one under your pointer
-                    is explained above. Click a head to take it, or swipe across the bag to step
-                    to the next one without opening it. The heads are set at their real lofts, so
-                    the wedge lying right back is the one that goes up. Keys <kbd>1</kbd>–<kbd>5</kbd>
-                    take a club directly, <kbd>C</kbd> steps to the next one, and <kbd>B</kbd> opens
-                    the bag. The <b>putter</b> rolls flat and stops where you tell it, the
-                    <b>driver</b> is the reach club, the <b>7 iron</b> is the long one that carries
-                    rather than runs, the <b>pitch</b> goes up steep and stops where it lands,
-                    and the <b>wedge</b> is the lob — straight up over water, sand and trees.
-                    Each one has its own ceiling on power, so a full swing means something different in every hand.
-                    The <b>driver</b> is for the tee: after the drive it goes back in the bag for the club that
-                    fits what is left, and swung off the fairway it is harder to strike straight.
-                    On the touch swing you can still bend it: bow the swipe to the right for a
-                    <b>draw</b> that starts right and curves back left, to the left for a <b>fade</b>
-                    (all of it the other way round for a lefty — Golfer, in 🏌 Swing),
-                    and let go about three quarters of the way back up for <b>backspin</b>.
-                </li>
-                <li>
-                    <b>The hole introduces itself.</b> Every new hole opens with a flyover: it
-                    starts over the green looking back at the flag, sweeps down the course and
-                    lands exactly where you play from, behind the ball. It is a look at the shape
-                    of the thing before you have to think about the shot — where the green is,
-                    what is between you and it, and which way round the trouble goes. Press
-                    anything at all to cut it short and get straight to the tee, and if you would
-                    rather never see it, the <b>🎬 Flyover</b> chip behind ☰ turns it off for good.
-                    Restarting a hole does not replay it.
-                </li>
-                <li>
-                    <b>Read the hole first.</b> <kbd>V</kbd> walks between three cameras:
-                    behind the ball, <b>side on</b> — square across the shot, which is the
-                    only place you can see how high a lofted one is going and whether it
-                    clears what is in the way — and <b>overview</b>, the whole hole from
-                    above, which lifts the fog on a misty one so it is still worth
-                    looking at. Scroll or pinch to zoom, and <kbd>L</kbd> — or the padlock at the left of the
-                    View dial — holds the camera still so aiming stops turning it, which is what
-                    makes the overview a map you can aim from rather than one that spins as you do.
-                    The <b>cone</b> in front of the ball is where
-                    the shot is headed — real physics, not a guess, so it tells you the truth about
-                    rails and ramps. How wide it opens is how little the game is promising: inside a
-                    full swing it is a narrow wedge and the ball goes exactly down it, and past one
-                    it flares out and reddens by as much as the shot might miss by. Aim it at a rail
-                    and it carries on through the bounce, fainter, on the way it comes off. It also
-                    stops — it fades out a good way short of the horizon rather than running the
-                    length of the hole, and the arrowhead only appears when the ball comes down
-                    inside what has been drawn.
-                </li>
-                <li>
-                    <b>Past a full swing.</b> The meter does not stop at 100%. The last stretch of it
-                    — hatched, past the white line — is <b>overdraw</b>: real extra power, up to 130%
-                    of the club in hand and a bonus on top of that for striking it well, which is the
-                    only way to get more out of a club than it has. The bonus is almost all at the
-                    very end: half way up the overdraw is worth a few percent, the top of it a good
-                    deal more. What it costs is the promise. Anything at or under a full swing leaves
-                    on exactly the line the cone points down, every time.
-                </li>
-                <li>
-                    <b>The swing gate.</b> Past a full swing, Swing no longer plays the shot — it
-                    starts one. A marker runs along the meter you just loaded, and pressing
-                    <kbd>space</kbd> or Strike again is where the club meets the ball. Hit the green
-                    zone, which sits on the white full-swing line, and you keep everything: all of
-                    the overdraw, the bonus, and the exact line the cone was pointing down. Miss it
-                    and the shot goes the way you missed — <b>early pulls, late pushes</b> — and it
-                    keeps bending that way in the air, which is why a bad one finishes so much
-                    further off than it left. The further past 100% you wound it, the smaller the
-                    zone and the faster the marker: at the very top it is a sixteenth of a second.
-                    The gate is the same on every hole: one pass of the marker, strike in the green.
-                    To practise it, go to the driving range (🎯, or <kbd>T</kbd>) and its swing school.
-                    Nothing forces you into any of it — stay inside a full swing and there is no gate
-                    at all.
-                </li>
-                <li>
-                    <b>Swing styles (on trial).</b> 🏌 Swing in ☰ picks how you hit the ball, on every
-                    course or on the long game only. <b>Meter</b> is all of the above. <b>Touch swing</b>:
-                    press in the grey lane in the middle of the screen (or drag with the mouse), pull
-                    straight down to load, swipe up through where you started — straight is straight,
-                    drift right and it goes right and fades. Its settings in the same panel make it judge
-                    the line harder, time the swipe (<i>rhythm</i>: up at the pace you pulled down;
-                    <i>snap</i>: a quick swipe up whatever the pull), and let you curve the swipe to draw
-                    or fade the ball. A card after each shot says what you did and what it cost.
-                    <b>Arcade</b>: three taps on a dial — start the swing, stop the power, strike as the
-                    needle comes back into the green. <b>Needle</b>: pull down to load, let go, and tap
-                    while a needle sweeping over the ball is in the green; tap left of it and the ball
-                    goes left.
-                </li>
-                <li>
-                    <b>Read the flag.</b> The pin stands in the cup, and it is the only
-                    thing on the course telling you what the wind is doing: the flag
-                    streams away downwind, snaps in a gust, and hangs limp when the air
-                    goes still. The wind does not push the ball — a hole plays the same
-                    in a squall as it does at noon — but every hole has a sky of its own,
-                    and it is the same sky every time you come back to it. <kbd>W</kbd>
-                    changes it if you would rather see the hole in something else.
-                </li>
-                <li>
-                    <b>The sound starts off.</b> Nothing plays until you ask for it —
-                    <kbd>M</kbd>, or the speaker behind ☰. What you get is a lounge trio
-                    playing quietly under the round, along with the weather; <kbd>J</kbd>
-                    keeps the weather and sends the band home. Tab away and all of it
-                    stops until you come back.
-                </li>
-                <li>
-                    <b>Mind the water.</b> A splash or a fall off the edge costs one stroke and you
-                    play again from where you hit. Sand is heavy going, boards are quick, and a
-                    tilted green breaks the ball downhill the whole way.
+                    <span class="ht-pic ht-pic-club" aria-hidden="true"><i></i></span>
+                    <b>Pick a club</b>
+                    <span>Tap the bag in the corner. Putter rolls, wedge lifts it over trouble.</span>
                 </li>
             </ol>
 
-            <p class="sub kb-help">
-                <kbd>←</kbd><kbd>→</kbd> aim · <kbd>↑</kbd><kbd>↓</kbd> power ·
-                <kbd>shift</kbd>+<kbd>1</kbd>–<kbd>0</kbd> tenths of a full swing ·
-                <kbd>home</kbd><kbd>end</kbd> empty or full ·
-                <kbd>space</kbd> swing · <kbd>shift</kbd> fine control · <kbd>,</kbd><kbd>.</kbd> view round the ball ·
-                <kbd>L</kbd> lock it · <kbd>0</kbd> straighten · <kbd>V</kbd> seat ·
-                <kbd>F</kbd> fullscreen · <kbd>R</kbd> restart hole · <kbd>M</kbd> sound · <kbd>J</kbd> music · <kbd>O</kbd> fancy water · <kbd>P</kbd> frame rate
-            </p>
+            <section class="ht-sec ht-good">
+                <h3>A good swing</h3>
+                <ul class="ht-list">
+                    <li><b>Straight.</b> Come back up the dashed line you pulled down. The ball goes the way your thumb leans; cross the band at the top in the green.</li>
+                    <li><b>Even.</b> Swipe up at about the speed you pulled down. Too fast pulls the ball left, too slow pushes it right and short.</li>
+                    <li><b>Through.</b> Keep going past where you started, as if the swing finishes above the pad.</li>
+                    <li><b>Deep enough.</b> How far you pull is how far it goes; the ticks beside the pad say roughly how far, and the little flag marks the pin. The rust stretch past the full-swing tick is extra power that makes every miss bigger.</li>
+                </ul>
+                <p class="ht-note">After each shot a card shows your swipe and says what to fix. Miss a few in a row and a tip pops up with the fix.</p>
+                <button type="button" class="ht-show" id="howto-demo">&#x25B6;&#xFE0E; Show me a good swing</button>
+            </section>
+
+            <section class="ht-sec">
+                <h3>Touch controls</h3>
+                <dl class="ht-keys">
+                    <dt>Swipe left / right</dt><dd>aim</dd>
+                    <dt>Drag up / down</dt><dd>look higher or lower</dd>
+                    <dt>Pinch</dt><dd>zoom in and out (or the zoom slider under View)</dd>
+                    <dt>Pull down, swipe up</dt><dd>swing, in the swing pad</dd>
+                    <dt>Tap the bag</dt><dd>pick a club, or swipe across it for the next one</dd>
+                    <dt>View dial</dt><dd>walk round the ball without changing the aim</dd>
+                    <dt>Swing pad</dt><dd>left, centre or right: the Swing pad tile in &#x2630;</dd>
+                </dl>
+            </section>
+
+            <details class="ht-more">
+                <summary>Clubs and shots</summary>
+                <p>The <b>putter</b> rolls flat and stops where you tell it, the <b>driver</b> is the reach
+                   club off the tee, the <b>7 iron</b> carries rather than runs, the <b>pitch</b> goes up
+                   steep and stops where it lands, and the <b>wedge</b> is the lob — straight up over
+                   water, sand and trees. After a drive the driver goes back in the bag; swung off the
+                   fairway it is harder to strike straight.</p>
+                <p>Bow the swipe to the right for a <b>draw</b> that curves back left, to the left for a
+                   <b>fade</b> (the other way round for a lefty — Golfer, in &#x1F3CC; Swing), and let go
+                   about three quarters of the way back up for <b>backspin</b> — a gold tick shows where.</p>
+            </details>
+
+            <details class="ht-more">
+                <summary>Reading the hole</summary>
+                <p>Every new hole opens with a <b>flyover</b> from the green back to your ball. Press
+                   anything to skip it; the &#x1F3AC; Flyover chip behind &#x2630; turns it off.</p>
+                <p>The <b>cone</b> in front of the ball is where the shot is headed — real physics, so it
+                   tells the truth about rails and ramps. Narrow means the ball goes exactly there; past
+                   a full swing it flares and reddens by as much as you might miss.</p>
+                <p><b>View</b> walks between behind the ball, <b>side on</b> (see how high a lofted shot
+                   goes) and <b>overview</b> (the whole hole from above). The padlock holds the camera
+                   still while you aim.</p>
+                <p>The <b>flag</b> shows the wind, but the wind never moves the ball. A splash or a fall
+                   off the edge costs a stroke and you play again from where you hit. Sand is slow,
+                   boards are quick, and a tilted green breaks the ball downhill.</p>
+            </details>
+
+            <details class="ht-more">
+                <summary>Settings, sound and stars</summary>
+                <p><b>Swing</b> in &#x2630; sets your hand (righty or lefty), where the swing pad sits, how
+                   strict the line and the timing are, and can show the tutorial again.</p>
+                <p><b>The sound starts off.</b> &#x2630; or <kbd>M</kbd> turns it on: a lounge trio and the
+                   weather; <kbd>J</kbd> sends the band home.</p>
+                <p>Every hole gives up to three <b>stars</b> for how few strokes you took. Spend them in
+                   the <b>Pro Shop</b> on balls, club colours and celebrations.</p>
+            </details>
+
+            <details class="ht-more kb-help">
+                <summary>Keyboard and mouse</summary>
+                <p>With a mouse, drag in the swing pad just as a thumb would. Drag the course to aim,
+                   scroll to zoom.</p>
+                <p class="ht-kbd">
+                    <kbd>&#x2190;</kbd><kbd>&#x2192;</kbd> aim · <kbd>1</kbd>&#x2013;<kbd>5</kbd> clubs · <kbd>C</kbd> next club ·
+                    <kbd>B</kbd> bag · <kbd>,</kbd><kbd>.</kbd> view round the ball ·
+                    <kbd>L</kbd> lock it · <kbd>0</kbd> straighten · <kbd>V</kbd> seat ·
+                    <kbd>F</kbd> fullscreen · <kbd>R</kbd> restart hole · <kbd>W</kbd> weather · <kbd>M</kbd> sound ·
+                    <kbd>J</kbd> music · <kbd>O</kbd> fancy water · <kbd>P</kbd> frame rate · <kbd>H</kbd> this page
+                </p>
+            </details>
 
             <div class="modal-actions">
                 <button type="button" class="primary" id="howto-close">Got it — let me play</button>
@@ -989,7 +938,7 @@
             <div class="about-head" id="about-head">
                 <div class="about-title-row">
                     <h2 id="about-title">About Rift Golf</h2>
-                    <button type="button" class="about-ver" id="about-ver" title="Rift Golf build">v1.270.0</button>
+                    <button type="button" class="about-ver" id="about-ver" title="Rift Golf build">v1.271.0</button>
                     <span class="dev-pill" id="about-dev-pill" hidden>DEV MODE</span>
                 </div>
             </div>
@@ -1023,20 +972,10 @@
             </div>
             <!-- How much of all of it is done: every star there is, as one bar. -->
             <p class="menu-progress"><span class="mp-bar" aria-hidden="true"><i id="menu-progress-bar"></i></span><span id="menu-progress-text"></span></p>
-            <!-- Where the stars go: a plate of its own, the same one a finished
-                 round's card carries (game.js → syncShopNew). -->
-            <button type="button" class="card-shop menu-shop" id="menu-btn-shop" title="Pro Shop — balls, club colours and celebrations (B)">
-                <span class="card-shop-ball" aria-hidden="true"></span>
-                <span class="card-shop-text"><b>Pro Shop <i class="shop-new" id="menu-shop-new" hidden></i></b><span><span id="menu-shop-stars">★ 0</span> to spend · balls, clubs, celebrations</span></span>
-                <span class="card-shop-go" aria-hidden="true">›</span>
-            </button>
-            <!-- What the achievements are, how far along each is, and what it
-                 opens in the shop (game.js → openAchievements). -->
-            <button type="button" class="card-shop menu-shop menu-ach" id="menu-btn-ach" title="Achievements — what they are and what they unlock">
-                <span class="card-shop-ball ach-cup" aria-hidden="true"><svg class="ico"><use href="#i-trophy"/></svg></span>
-                <span class="card-shop-text"><b>Achievements</b><span id="menu-ach-text">See what each one unlocks</span></span>
-                <span class="card-shop-go" aria-hidden="true">›</span>
-            </button>
+            <!-- A first visit's way in: what the game is, and where the
+                 page that explains it is (game.js wires it to openHowTo). -->
+            <p class="menu-new">New here? Pick <b>Play the Multiverse</b> below, or
+                <button type="button" class="linkish" id="menu-howto">see how to play</button> — it takes a minute.</p>
             <!-- On a desktop the round starts fullscreen: a browser only lets a
                  page go fullscreen off a press, and Start and a pick in this
                  list are both presses, so the switch is the place the game
@@ -1062,6 +1001,11 @@
                  a door (the owner: "I want the new and old style maps next
                  to each other"). game.js → drawMenu. -->
             <div class="menu-featured" id="menu-featured">
+                <!-- The picker in groups, each with a line on what its
+                     buttons have in common (the owner's feedback: "could use
+                     some structure and grouping to be clear what the
+                     different options mean"). -->
+                <p class="menu-sec"><b>Start playing</b><span>Each one deals a round and puts you on the first tee.</span></p>
                 <button type="button" class="door" id="menu-portals">
                     <!-- The eye is a black hole: two sets of log-spiral arms
                          turning at different speeds read as matter pouring
@@ -1107,6 +1051,7 @@
                     <span class="sh-go-text">
                         <b>Showcase</b>
                         <span class="sh-sub">Two holes of classic, two of adventure and two of the long game.</span>
+                        <span class="sh-short">A bit of every kind</span>
                         <span class="sh-stars"></span>
                     </span>
                 </button>
@@ -1115,6 +1060,7 @@
                     <span class="sh-go-text">
                         <b>Mini golf</b>
                         <span class="sh-sub">Six holes of classic and adventure mini golf.</span>
+                        <span class="sh-short">6 mini golf holes</span>
                         <span class="sh-stars"></span>
                     </span>
                 </button>
@@ -1123,9 +1069,11 @@
                     <span class="sh-go-text">
                         <b>Long game</b>
                         <span class="sh-sub">Six full-size holes from the long game.</span>
+                        <span class="sh-short">6 full-size holes</span>
                         <span class="sh-stars"></span>
                     </span>
                 </button>
+                <p class="menu-sec"><b>Something different</b><span>A puzzle round, or a course picked for you.</span></p>
                 <!-- Challenge mode: six mathematical surfaces drawn in neon,
                      and a new cup on every one each round.
                      courses.js → dealChallenge. -->
@@ -1133,6 +1081,7 @@
                     <span class="sh-die" aria-hidden="true">&#x223F;</span>
                     <span class="sh-go-text">
                         <b>Challenge</b>
+                        <span class="sh-short">Maths surfaces, new cups</span>
                         <span class="sh-sub" id="menu-challenge-sub">Six mathematical surfaces in a grid world, and a new cup on every one each round.</span>
                     </span>
                 </button>
@@ -1150,6 +1099,7 @@
                         <span class="sh-die" aria-hidden="true">&#x1F3B2;</span>
                         <span class="sh-go-text">
                             <b>Surprise me</b>
+                            <span class="sh-short">A course picked for you</span>
                             <span class="sh-sub">Smart shuffle: every kind of golf in turn, leaning towards what you have played least.</span>
                         </span>
                     </button>
@@ -1161,6 +1111,7 @@
             </div>
             <!-- One tab per kind of golf. Fifteen courses shown flat is a list
                  nobody reads; shown a kind at a time it is three or four. -->
+            <p class="menu-sec" id="menu-sec-pick"><b>Choose a course or hole</b></p>
             <div class="menu-tabs" id="menu-tabs" role="tablist"
                  aria-label="Kind of course"></div>
             <p class="menu-tab-blurb" id="menu-tab-blurb"></p>
@@ -1214,6 +1165,25 @@
                         title="Draw the next course at the end of every round">
                     <span class="sh-keep-text">Draw again at the end of every round</span>
                     <span class="sh-mark" aria-hidden="true"></span>
+                </button>
+            </div>
+            <!-- Where the stars go, under everything you can play: they are
+                 what a round wins, not a way into one. -->
+            <div class="menu-mine" id="menu-mine">
+                <p class="menu-sec"><b>Stars and rewards</b><span>Up to three stars a hole, to spend in the Pro Shop.</span></p>
+                <!-- Where the stars go: a plate of its own, the same one a finished
+                     round's card carries (game.js → syncShopNew). -->
+                <button type="button" class="card-shop menu-shop" id="menu-btn-shop" title="Pro Shop — balls, club colours and celebrations (B)">
+                    <span class="card-shop-ball" aria-hidden="true"></span>
+                    <span class="card-shop-text"><b>Pro Shop <i class="shop-new" id="menu-shop-new" hidden></i></b><span><span id="menu-shop-stars">★ 0</span> to spend · balls, clubs, celebrations</span></span>
+                    <span class="card-shop-go" aria-hidden="true">›</span>
+                </button>
+                <!-- What the achievements are, how far along each is, and what it
+                     opens in the shop (game.js → openAchievements). -->
+                <button type="button" class="card-shop menu-shop menu-ach" id="menu-btn-ach" title="Achievements — what they are and what they unlock">
+                    <span class="card-shop-ball ach-cup" aria-hidden="true"><svg class="ico"><use href="#i-trophy"/></svg></span>
+                    <span class="card-shop-text"><b>Achievements</b><span id="menu-ach-text">See what each one unlocks</span></span>
+                    <span class="card-shop-go" aria-hidden="true">›</span>
                 </button>
             </div>
             <div class="modal-actions">
@@ -1447,50 +1417,50 @@
 
     <!-- Load order is dependency order: config, then the pure logic, then the
          things that touch the screen. game.js boots itself on DOMContentLoaded. -->
-    <script src="js/config.js?v=1.270.0"></script>
-    <script src="js/camtune.js?v=1.270.0"></script>
-    <script src="js/balls.js?v=1.270.0"></script>
-    <script src="js/celebrate.js?v=1.270.0"></script>
-    <script src="js/themes.js?v=1.270.0"></script>
-    <script src="js/physics.js?v=1.270.0"></script>
-    <script src="js/courses.js?v=1.270.0"></script>
-    <script src="js/tour-ground.js?v=1.270.0"></script>
-    <script src="js/portals.js?v=1.270.0"></script>
-    <script src="js/portal-worlds.js?v=1.270.0"></script>
-    <script src="js/endless.js?v=1.270.0"></script>
-    <script src="js/forge-maps.js?v=1.270.0"></script>
-    <script src="js/forge.js?v=1.270.0"></script>
-    <script src="js/audit.js?v=1.270.0"></script>
-    <script src="js/custom.js?v=1.270.0"></script>
-    <script src="js/scoring.js?v=1.270.0"></script>
-    <script src="js/swing.js?v=1.270.0"></script>
-    <script src="js/school.js?v=1.270.0"></script>
-    <script src="js/audio.js?v=1.270.0"></script>
-    <script src="js/music.js?v=1.270.0"></script>
-    <script src="js/bag.js?v=1.270.0"></script>
-    <script src="js/textures.js?v=1.270.0"></script>
-    <script src="js/shaders.js?v=1.270.0"></script>
-    <script src="js/postfx.js?v=1.270.0"></script>
-    <script src="js/weather.js?v=1.270.0"></script>
-    <script src="js/flyover.js?v=1.270.0"></script>
-    <script src="js/replay.js?v=1.270.0"></script>
-    <script src="js/bot.js?v=1.270.0"></script>
-    <script src="js/models.js?v=1.270.0"></script>
-    <script src="js/life.js?v=1.270.0"></script>
-    <script src="js/worlds.js?v=1.270.0"></script>
-    <script src="js/sandfx.js?v=1.270.0"></script>
-    <script src="js/groundfx.js?v=1.270.0"></script>
-    <script src="js/flag.js?v=1.270.0"></script>
-    <script src="js/render.js?v=1.270.0"></script>
-    <script src="js/minimap.js?v=1.270.0"></script>
-    <script src="js/debug.js?v=1.270.0"></script>
-    <script src="js/game.js?v=1.270.0"></script>
+    <script src="js/config.js?v=1.271.0"></script>
+    <script src="js/camtune.js?v=1.271.0"></script>
+    <script src="js/balls.js?v=1.271.0"></script>
+    <script src="js/celebrate.js?v=1.271.0"></script>
+    <script src="js/themes.js?v=1.271.0"></script>
+    <script src="js/physics.js?v=1.271.0"></script>
+    <script src="js/courses.js?v=1.271.0"></script>
+    <script src="js/tour-ground.js?v=1.271.0"></script>
+    <script src="js/portals.js?v=1.271.0"></script>
+    <script src="js/portal-worlds.js?v=1.271.0"></script>
+    <script src="js/endless.js?v=1.271.0"></script>
+    <script src="js/forge-maps.js?v=1.271.0"></script>
+    <script src="js/forge.js?v=1.271.0"></script>
+    <script src="js/audit.js?v=1.271.0"></script>
+    <script src="js/custom.js?v=1.271.0"></script>
+    <script src="js/scoring.js?v=1.271.0"></script>
+    <script src="js/swing.js?v=1.271.0"></script>
+    <script src="js/school.js?v=1.271.0"></script>
+    <script src="js/audio.js?v=1.271.0"></script>
+    <script src="js/music.js?v=1.271.0"></script>
+    <script src="js/bag.js?v=1.271.0"></script>
+    <script src="js/textures.js?v=1.271.0"></script>
+    <script src="js/shaders.js?v=1.271.0"></script>
+    <script src="js/postfx.js?v=1.271.0"></script>
+    <script src="js/weather.js?v=1.271.0"></script>
+    <script src="js/flyover.js?v=1.271.0"></script>
+    <script src="js/replay.js?v=1.271.0"></script>
+    <script src="js/bot.js?v=1.271.0"></script>
+    <script src="js/models.js?v=1.271.0"></script>
+    <script src="js/life.js?v=1.271.0"></script>
+    <script src="js/worlds.js?v=1.271.0"></script>
+    <script src="js/sandfx.js?v=1.271.0"></script>
+    <script src="js/groundfx.js?v=1.271.0"></script>
+    <script src="js/flag.js?v=1.271.0"></script>
+    <script src="js/render.js?v=1.271.0"></script>
+    <script src="js/minimap.js?v=1.271.0"></script>
+    <script src="js/debug.js?v=1.271.0"></script>
+    <script src="js/game.js?v=1.271.0"></script>
 
     <!-- The live worlds behind the tour's holes: Portals' own engine and its
          own three.js (r170, a module), drawing into a canvas render.js uses as
          the background. Last, a module, and nothing waits for it. Its import
          map and the files it pulls in are named in the head, so they are on
          their way before this line is reached. -->
-    <script type="module" src="js/backdrop.mjs?v=1.270.0"></script>
+    <script type="module" src="js/backdrop.mjs?v=1.271.0"></script>
 </body>
 </html>
