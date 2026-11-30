@@ -612,11 +612,12 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   fraction (`spinCap`, `CONFIG.SPIN`): a wedge at 130% checks back, over a
   bite of 1, and a 7 iron at half a swing barely bites. (It replaced a snap
   back down after the strike, which the owner found convoluted.)
-- **The driver is the tee club** (game.js `nextClub`, `offDeck`,
-  `CONFIG.DECK`). Once the ball comes to rest on a long hole with the driver
-  in hand, it is swapped for the club whose run best fits what is left
-  (`teeClub` measured from the ball, the driver left out) — unless the ball
-  is back on the tee after a penalty. Picked back up, it swings, but off the
+- **The club is picked again after every shot** on a long hole (game.js
+  `nextClub`, `cueSwap`): the club whose run best fits what is left
+  (`teeClub` measured from the ball). No toast — the club pill rings in the
+  new club's colour and the name rolls in. **The driver is the tee club**
+  (`offDeck`, `CONFIG.DECK`): off the tee it is left out of that choice —
+  unless the ball is back on the tee after a penalty. Picked back up, it swings, but off the
   deck the touch swing reads it as `DECK.OVER` into the overdraw: line and
   tempo bands about a fifth narrower, the miss not multiplied. The card says
   so on a "Lie" line.

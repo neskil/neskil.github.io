@@ -2575,7 +2575,7 @@
     /* Picking a club is picking a loft and a ceiling on power. The power
        already loaded is kept as a fraction of the swing, so swapping clubs
        mid-aim changes the shot rather than resetting it. */
-    function pickClub(club) {
+    function pickClub(club, auto) {
         // Only out of the bag in hand, so the green's putter-only bag holds
         // for every caller, G3.game.pickClub included.
         if (!club || club === state.club || bag().indexOf(club) < 0) return;
@@ -2583,9 +2583,9 @@
         state.club = club;
         state.aim.power = Math.min(maxPower(club), frac * club.power);
         /* Only a change made while the bag step is on screen: after a drive
-           the game swaps the driver out by itself (`nextClub`), and that is
+           the game picks again by itself (`nextClub`, syncLie), and that is
            not the player finding the bag. */
-        if (tutor === 2 && !$('coach').hidden) tutorSet(3);
+        if (!auto && tutor === 2 && !$('coach').hidden) tutorSet(3);
         syncClubs();
         syncPower();
         if (state.phase === 'aim' && offDeck()) toast('Driver off the fairway: harder to strike');
@@ -2920,25 +2920,45 @@
         syncHud();
     }
 
-    /* The driver goes back in the bag after the shot it was taken out for.
-       It is the tee club: off the deck it is the hardest swing in the bag
-       (swing.js `deckOver`), and a second shot that started with it still in
-       hand was nearly always a second shot struck with it by accident, the
-       way the putter used to follow you onto the tee. So once the ball comes
-       to rest on a long hole with the driver in hand, the club is swapped for
-       the one whose run best fits what is left, the driver left out of the
-       choice. It is a suggestion, not a rule: pick the driver back up and it
-       swings — it only goes back on the next shot. The green's putter and the
-       bunker's swap (syncLie) come first and leave nothing for this to do. */
+    /* After every stroke on a long hole the club is picked again for what is
+       left: the one whose run best fits the distance from where the ball
+       stopped to the cup (teeClub). It used to happen only when the driver
+       was in hand, so an iron that came up forty metres short stayed an iron
+       for the pitch. It is a suggestion, not a rule — pick another and it
+       swings — and it says so without words: the club pill rings in the new
+       club's colour and its name rolls in (cueSwap), and the bag in the
+       corner lifts the new club as it always does.
+
+       The driver is left out once the ball is off the tee. It is the tee
+       club: off the deck it is the hardest swing in the bag (swing.js
+       `deckOver`), so it is never what the game hands you there, only what
+       you can take. Back on the tee after a penalty it is in the choice
+       again. On a green the bag is the putter alone (syncLie), and in a
+       bunker it is the clubs that play from sand, measured at the cap the
+       sand puts on them — bag() and the lie cards already say both. */
     function nextClub() {
-        var hole = state.world.hole;
-        if (!hole.longGame || !state.club || state.club.id !== 'driver') return;
-        // Back on the tee after a penalty: the drive again, driver and all.
-        if (!offDeck()) return;
-        var c = teeClub(hole, state.world.ball, 'driver');
+        var hole = state.world.hole, b = state.world.ball;
+        if (!hole.longGame || state.course.isRange || !state.club) return;
+        if (state.lieBagFor === 'green') return;
+        var onTee = Math.abs(b.x - hole.tee.x) + Math.abs(b.z - hole.tee.z) < 0.5;
+        var c = teeClub(hole, b, onTee ? null : 'driver');
         if (!c || c === state.club) return;
-        pickClub(c);
-        toast(c.name + ' for the next one');
+        pickClub(c, true);
+        cueSwap();
+    }
+
+    /* The club changed without a hand on it: the pill rings once in the new
+       club's colour and the name rolls in. Restarted, not queued — two swaps
+       close together (a bunker's, then the distance's) play as one. */
+    function cueSwap() {
+        if (demo) return;
+        var chip = $('club-chip');
+        if (!chip) return;
+        chip.classList.remove('swapped');
+        void chip.offsetWidth;
+        chip.classList.add('swapped');
+        clearTimeout(cueSwap._t);
+        cueSwap._t = setTimeout(function () { chip.classList.remove('swapped'); }, 900);
     }
 
     /* After every stroke the aim swings round to face the cup from wherever
@@ -3089,15 +3109,16 @@
         if (G3.bag && G3.bag.setLie) G3.bag.setLie(state.lieCards);
         if (G3.bag && G3.bag.setBag) G3.bag.setBag(bag());
         if (why === 'green' && state.club !== putter) {
-            pickClub(putter);
-            toast('On the green — putter');
+            pickClub(putter, true);
+            cueSwap();
         } else if (why === 'sand' && lieBag.indexOf(state.club) < 0) {
             // The next club down the bag that will play from here.
             var at = state.bag.indexOf(state.club), next = lieBag[0];
             for (i = at + 1; i < state.bag.length; i++) {
                 if (lieBag.indexOf(state.bag[i]) >= 0) { next = state.bag[i]; break; }
             }
-            pickClub(next);
+            pickClub(next, true);
+            cueSwap();
             toast('In the bunker — no driver from sand');
         } else {
             syncClubs();
