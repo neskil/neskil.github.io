@@ -3801,6 +3801,20 @@ On a tilted green the liner is sunk vertically, so one side of the rim sits
 proud of the grass. That is not a bug and it is not corrected: it is what a real
 cup on a slope does.
 
+**The picture keeps the hole open, whatever the geometry did.** Most pads have
+the cup cut into them, but not every way a cup is laid: a cup in a dish whose
+level part is narrower than the patch (`addTerrain` drops the patch), a cup on
+a disc of ground with humps in it (`discTerrainGeometry` has no cut), a cup on a
+tour island cut deeper than the deck is thick, over its world's plain or sea.
+Each drew unbroken turf where the hole should be (v1.270.1). So one uniform,
+`R.cupHole` (set by `openCup` in `buildHole`), is read by the turf shells, every
+top, the cut earth, the country and the water, and each throws away whatever
+lands in the shaft: inside the radius (a hair wider for the grass, as
+`shellShape` cuts it), from the floor of the cup to a little over the tallest
+grass. A new ground material has to read it too. `shader-tests.html` → "THE
+CUP SHOWS" looks straight down every drawn hole's and tour hole's cup with the
+liner and floor painted magenta, and fails on the hole whose cup is covered.
+
 ## The strike
 
 Three separate things, in the order you do them: **aim, load, swing.**

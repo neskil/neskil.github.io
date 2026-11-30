@@ -1267,6 +1267,69 @@
                 R.state.live === false && R.state.outer.visible === true && !R.state.scene.background);
         }
 
+        /* The cup, seen from straight over it, on every drawn hole and every
+           tour hole. Not every way a cup is laid gets a hole cut into the
+           geometry under it (a cup in a dish, on a disc of ground with humps
+           in it, on an island floating over its world's plain), and each of
+           those drew unbroken turf where the hole should be — the owner's
+           screenshot, v1.270.1. The turf, the tops, the earth, the country and
+           the water now throw away whatever lands in the shaft (render.js →
+           openCup), and this is what holds them to it: the cup's own wall and
+           floor are painted magenta, and the middle of the frame has to come
+           out magenta. Remove the discard from any one of those materials
+           and some hole here fails. The set piece is put away first: a cloud
+           over the green is scenery, not grass. */
+        if (glOK) {
+            section('THE CUP SHOWS');
+            var cupMag = new THREE.MeshBasicMaterial({ color: 0xff00ff, side: THREE.DoubleSide });
+            var cupSize = renderer.getSize(new THREE.Vector2()), cupRatio = renderer.getPixelRatio();
+            var cupGl = renderer.getContext(), cupPx = new Uint8Array(32 * 32 * 4);
+            var cupHidden = [], cupChecked = 0;
+            function cupShows(label, hole, theme) {
+                R.buildHole(hole, theme, null);
+                var c = hole.cup, HR = G3.holeR(hole), at = new THREE.Vector3();
+                R.state.scene.traverse(function (o) {
+                    if (!o.isMesh) return;
+                    o.getWorldPosition(at);
+                    var t = o.geometry.type;
+                    if (Math.abs(at.x - c.x) < 1e-3 && Math.abs(at.z - c.z) < 1e-3 &&
+                        (t === 'CircleGeometry' || (t === 'CylinderGeometry' && o.material.side === THREE.BackSide))) {
+                        o.material = cupMag;
+                    }
+                });
+                if (R.state.pin) R.state.pin.visible = false;
+                if (R.state.outer) R.state.outer.visible = false;
+                var cam = new THREE.PerspectiveCamera(20, 1, 0.02, 100);
+                cam.position.set(c.x, c.y + HR * 9, c.z + 1e-4);
+                cam.lookAt(c.x, c.y, c.z);
+                renderer.render(R.state.scene, cam);
+                cupGl.readPixels(0, 0, 32, 32, cupGl.RGBA, cupGl.UNSIGNED_BYTE, cupPx);
+                // The cup is 0.63 of the frame across; look inside 0.7 of it.
+                var bad = 0, tot = 0, rad = 32 * 0.315 * 0.7, x, y, i;
+                for (y = 0; y < 32; y++) for (x = 0; x < 32; x++) {
+                    if ((x - 15.5) * (x - 15.5) + (y - 15.5) * (y - 15.5) > rad * rad) continue;
+                    tot++;
+                    i = (y * 32 + x) * 4;
+                    if (!(cupPx[i] > 200 && cupPx[i + 1] < 60 && cupPx[i + 2] > 200)) bad++;
+                }
+                cupChecked++;
+                if (bad > tot * 0.02) cupHidden.push(label + ' ' + Math.round(100 * bad / tot) + '%');
+            }
+            var cupRan = attempt('every cup is drawn', function () {
+                renderer.setPixelRatio(1);
+                renderer.setSize(32, 32, false);
+                G3.COURSES.forEach(function (c) {
+                    (c.holes || []).forEach(function (h, k) { if (h.cup) cupShows(c.id + ' ' + (k + 1), h, c.theme); });
+                });
+                if (G3.portals) G3.portals.WORLDS.forEach(function (w) { cupShows('tour ' + w.id, w.hole, w.theme); });
+            });
+            renderer.setPixelRatio(cupRatio);
+            renderer.setSize(cupSize.x, cupSize.y, false);
+            assert('looking straight down into the cup, ' + cupChecked + ' holes show the cup and not the turf over it',
+                cupRan.ok && cupHidden.length === 0 && cupChecked >= 100,
+                (cupRan.err ? cupRan.err.message + ' · ' : '') + cupHidden.join(', '));
+        }
+
         if (glOK && G3.BALLS) {
             section('GOLF BALL COSMETICS & SHADERS');
             drainErrors();

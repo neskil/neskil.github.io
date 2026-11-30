@@ -33,6 +33,7 @@
         ready: false,
         cupR: G3.CONFIG.HOLE_R, cupD: G3.CONFIG.CUP_DEPTH,   // buildHole: G3.holeR / G3.cupDepth
         nest: { value: new THREE.Vector4(0, 0, 0, 0) },      // the turf's nest round the ball (nestBall)
+        cupHole: { value: new THREE.Vector4(0, 0, 0, 0) },   // the cup's mouth, kept open in the turf and the ground (openCup)
         scene: null, camera: null, renderer: null,
         holeGroup: null, ball: null, aimGroup: null, pathCone: null, pathHead: null, arrow: null,
         flagCloth: null, flagPole: null, cupMesh: null,
@@ -1395,10 +1396,39 @@
         // …and the nest round the ball, one object every layer shares, so
         // the frame moves it once for all of them (nestBall).
         shader.uniforms.turfNest = R.nest;
+        shader.uniforms.cupHole = R.cupHole;
         shader.vertexShader = SH.TURF_VS_HEAD +
             shader.vertexShader.replace('#include <begin_vertex>', SH.TURF_VS_BODY);
         shader.fragmentShader = SH.TURF_FS_HEAD +
             shader.fragmentShader.replace('#include <alphatest_fragment>', SH.TURF_FS_BODY);
+    }
+
+    /* The cup, kept open in the ground (shaders.js → CUP_HOLE). Most pads
+       have the hole cut into their geometry, but not every way a cup can be
+       laid: a cup in a dish whose level part is narrower than the patch
+       (addTerrain drops the patch), a cup on a disc of ground with humps in
+       it (discTerrainGeometry has no cut at all), a cup under an inlay that
+       is cut for nothing — and each of those came out as unbroken turf where
+       the hole should be (the owner's screenshot, v1.270.1: "the cup is not
+       showing because some grass texture above"). So the surface itself
+       throws away whatever lands in the cup's mouth, on every top and every
+       shell, whichever way the hole was built. One source for every top, so
+       one cache key and no program per surface. */
+    function cupHoleShader(shader) {
+        shader.uniforms.cupHole = R.cupHole;
+        shader.vertexShader = SH.CUP_VS_HEAD +
+            shader.vertexShader.replace('#include <begin_vertex>', SH.CUP_VS_BODY);
+        shader.fragmentShader = SH.CUP_FS_HEAD +
+            shader.fragmentShader.replace('#include <clipping_planes_fragment>',
+                '#include <clipping_planes_fragment>\n' + SH.CUP_FS_BODY);
+    }
+
+    /* Where the cup's mouth is, for both splices. Off (w 0) until a hole with
+       a cup is built. */
+    function openCup(hole) {
+        var c = hole && hole.cup;
+        if (!c) { R.cupHole.value.set(0, 0, 0, 0); return; }
+        R.cupHole.value.set(c.x, c.y, c.z, G3.holeR(hole));
     }
 
     /* Strata: the cut earth banded by height, for a theme that names its beds
@@ -1470,6 +1500,9 @@
             side: THREE.DoubleSide
         });
         if (theme.strata) strataOn(side, theme.strata, 1 - wet * 0.20);
+        // The underside of a deck, where a cup is cut deeper than the deck is
+        // thick (a tour hole's island), is in the shaft too (cupHoleShader).
+        else side.onBeforeCompile = cupHoleShader;
 
         function tops(map, shine, dry, soaked) {
             return new THREE.MeshPhongMaterial({
@@ -1544,6 +1577,16 @@
                 specular: new THREE.Color(0x1c2a18).lerp(new THREE.Color(0x4a5a60), wet)
             })
         };
+
+        // Every top keeps the cup open (cupHoleShader) — except the grid's
+        // glass, which has a splice of its own and is never cut for a cup.
+        for (var tk in top) {
+            // (Own property: every material inherits a no-op onBeforeCompile.)
+            if (Object.prototype.hasOwnProperty.call(top, tk) &&
+                !Object.prototype.hasOwnProperty.call(top[tk], 'onBeforeCompile')) {
+                top[tk].onBeforeCompile = cupHoleShader;
+            }
+        }
 
         /* Box material order is +x, -x, +y, -y, +z, -z; an extruded slab has
            just two groups, caps then walls. Both arrays point at the same two
@@ -5911,7 +5954,8 @@
                 fogNear: { value: 24 },
                 fogFar: { value: 95 },
                 alpha: { value: opts && opts.alpha !== undefined ? opts.alpha : 1 },
-                wind: { value: new THREE.Vector2(0.4, 0.9) }
+                wind: { value: new THREE.Vector2(0.4, 0.9) },
+                cupHole: R.cupHole
             },
             vertexShader: SH.WATER_VS,
             fragmentShader: SH.WATER_FS,
@@ -6384,10 +6428,17 @@
        its program cache on this function's source, so every course in a round
        shares one compile. */
     function surroundShader(shader) {
+        // The country keeps the cup open as well (cupHoleShader): a tour
+        // island's cup goes down to the plain it floats over, and its floor
+        // and the plain z-fought at the bottom of the hole.
+        shader.uniforms.cupHole = R.cupHole;
         shader.vertexShader = SH.SUR_VS_HEAD +
             shader.vertexShader.replace('#include <begin_vertex>', SH.SUR_VS_BODY);
-        shader.fragmentShader = SH.SUR_FS_HEAD +
-            shader.fragmentShader.replace('#include <map_fragment>', SH.SUR_FS_BODY);
+        shader.fragmentShader = 'uniform vec4 cupHole;\n#define CUP_GROW 0.99\n' + SH.SUR_FS_HEAD +
+            shader.fragmentShader
+                .replace('#include <clipping_planes_fragment>',
+                    '#include <clipping_planes_fragment>\n' + SH.cupTest('vSur'))
+                .replace('#include <map_fragment>', SH.SUR_FS_BODY);
     }
 
     /* The country the course is standing on, as a material. Three things ask
@@ -6968,11 +7019,14 @@
             }
         }
 
+        // From the floor (which stays at cup.y - CD) all the way up to the
+        // lip as drawn: lifted by `lift` and no taller, a cup on a raised disc
+        // green had a band of daylight between its wall and its floor.
         var liner = new THREE.Mesh(
-            new THREE.CylinderGeometry(HR - 0.004, HR - 0.004, CD, 28, 1, true),
+            new THREE.CylinderGeometry(HR - 0.004, HR - 0.004, CD + lift, 28, 1, true),
             new THREE.MeshLambertMaterial({ color: 0x14170f, side: THREE.BackSide })
         );
-        liner.position.set(cup.x, cup.y + lift - CD / 2, cup.z);
+        liner.position.set(cup.x, cup.y + (lift - CD) / 2, cup.z);
         group.add(liner);
 
         /* On a sculpted hole with its world on screen there is no green:
@@ -7430,6 +7484,7 @@
         // The cup this hole's greens are cut for (G3.holeR: a long hole's is smaller).
         R.cupR = G3.holeR(hole);
         R.cupD = G3.cupDepth(hole);
+        openCup(hole);
         var theme = G3.themeFor(themeName);
         var W = G3.weather;
         var weather = weatherKind || (W ? W.now : null) || { cloud: 0.4, fog: 1.3, sun: 1, amb: 1, sunSharp: 1, cloudTop: '#ffffff', cloudBase: '#b9c6d4', grade: {} };
