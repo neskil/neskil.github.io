@@ -213,6 +213,10 @@
         'uniform vec3 deep, shallow, skyColour, skyTop, sunColour, fogColour, sunDir;',
         'uniform float time, gloss, rain, fogNear, fogFar, alpha, chop;',
         'uniform vec2 wind;',
+        // The cup's mouth (render.js → openCup): a sea or a pond under a
+        // raised green reaches into the shaft of a cup cut deeper than the
+        // deck it stands on, and showed as a puddle at the bottom of the hole.
+        'uniform vec4 cupHole;',
         'varying vec3 vWorld;',
 
         /* One travelling wave. The slope is what the normal is built from; the
@@ -285,6 +289,8 @@
         '}',
 
         'void main(){',
+        '  if (cupHole.w > 0.0 && vWorld.y > cupHole.y - cupHole.w * 1.08 && vWorld.y < cupHole.y + 0.6 &&',
+        '      length(vWorld.xz - cupHole.xz) < cupHole.w * 0.99) discard;',
         '  vec2 p = vWorld.xz;',
         '  float t = time;',
         '  vec2 w = normalize(wind + vec2(1e-3));',
@@ -548,8 +554,34 @@
        told which it is. */
     var TURF_LOD = { near: 0.014, far: 0.046 };
 
+    /* The cup's mouth, kept open (render.js → openCup, cupHoleShader).
+       `cupHole` is the cup's centre and radius (w 0: no cup). Anything drawn
+       inside the radius and within a band round the lip — the ground it is
+       cut into and every shell of grass above it — is thrown away, so the
+       hole shows whichever way the pad under it was built. The band runs
+       from the floor of the shaft (a cup is about 1.05 of its radius deep,
+       mini or long — G3.cupDepth) to a little over the tallest grass, which
+       is what keeps a deck well under the green, or a bridge over it,
+       whole. The grass gets a hair more than the cup, so no blade hangs over
+       the rim (shellShape cuts at the same 1.08). */
+    var CUP_TEST = function (pos) {
+        return [
+            '  if (cupHole.w > 0.0 && ' + pos + '.y > cupHole.y - cupHole.w * 1.08 && ' + pos + '.y < cupHole.y + 0.6 &&',
+            '      length(' + pos + '.xz - cupHole.xz) < cupHole.w * CUP_GROW) discard;'
+        ].join('\n');
+    };
+    var CUP_VS_HEAD = 'varying vec3 vCupW;\n';
+    var CUP_VS_BODY = [
+        '#include <begin_vertex>',
+        '\tvCupW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;'
+    ].join('\n');
+    var CUP_FS_HEAD = 'varying vec3 vCupW;\nuniform vec4 cupHole;\n#define CUP_GROW 0.99\n';
+    var CUP_FS_BODY = CUP_TEST('vCupW');
+
     var TURF_FS_HEAD = [
         'varying vec3 vTurf;',
+        'uniform vec4 cupHole;',
+        '#define CUP_GROW 1.08',
         'uniform float mowK;',
         'uniform vec3 shellFar;',
         'uniform vec4 turfNest;',
@@ -571,6 +603,7 @@
     ].join('\n');
 
     var TURF_FS_BODY = [
+        CUP_TEST('vTurf'),
         /* The nest the ball sits in (render.js → nestBall). The long game's
            ball is under half the mini golf one (CONFIG.LONG_BALL) and the
            rough stands a fifth of a unit, so a ball at rest in it — and the
@@ -1465,6 +1498,11 @@
         TURF_VS_BODY: TURF_VS_BODY,
         TURF_FS_HEAD: TURF_FS_HEAD,
         TURF_FS_BODY: TURF_FS_BODY,
+        CUP_VS_HEAD: CUP_VS_HEAD,
+        CUP_VS_BODY: CUP_VS_BODY,
+        CUP_FS_HEAD: CUP_FS_HEAD,
+        CUP_FS_BODY: CUP_FS_BODY,
+        cupTest: CUP_TEST,
         SUR_VS_HEAD: SUR_VS_HEAD,
         SUR_VS_BODY: SUR_VS_BODY,
         SUR_FS_HEAD: SUR_FS_HEAD,
