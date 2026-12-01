@@ -5371,9 +5371,13 @@
             sheet.position.set(0, -drop / 2, 0.15);
             dg.add(sheet);
             var mist = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false });
+            /* The spray is as big as the fall that makes it: a spring three
+               units off a quarry face under a mountain cataract's spray was
+               a snowball sat in the pool. */
+            var spray = Math.max(0.3, Math.min(1, drop / 8));
             for (i = 0; i < 5; i++) {
-                m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45 + (i % 3) * 0.2, 1), mist);
-                m.position.set((i - 2) * wide * 0.22, -drop + 0.25, 0.6 + (i % 2) * 0.3);
+                m = new THREE.Mesh(new THREE.IcosahedronGeometry((0.45 + (i % 3) * 0.2) * spray, 1), mist);
+                m.position.set((i - 2) * wide * 0.22, -drop + 0.25 * spray, (0.6 + (i % 2) * 0.3) * spray);
                 dg.add(m);
             }
         }

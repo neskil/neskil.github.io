@@ -1253,7 +1253,7 @@ or a hole whose ace was the putt at the flag. The long game was left at five.
 
 | Course now | Kept | Gone |
 | --- | --- | --- |
-| Quarry Ridge | The Backboard, The Drop, Switchback, Over the Top, The Ledge, The Cannon | Step Up, Halfpipe, Stairway, The Gorge, Two Roads, Crown |
+| Quarry Ridge | The Backboard, The Drop, Switchback, The Spoil Tip, The Ledge, The Cannon | Step Up, Halfpipe, Stairway, The Gorge, Two Roads, Crown |
 | Clockwork Court | Pendulum, Three Against Two, Change Ringing, The Weir, Full Flow, Midnight | Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
 | Cinder Cone | The Springboard, The Cone (v1.150.0, where The Ash Slide stood), Through the Pipe, Loop the Loop, Blowhole, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
 
@@ -1399,14 +1399,15 @@ suddenly the wrong one; pitch the corner, land it short of the bar and let it
 run.
 
 Highland turned the same screw with ground instead of water; The Backboard
-and Over the Top are on Quarry Ridge now, and the other four went in v1.122.0.
+and Over the Top (The Spoil Tip since v1.283.0) are on Quarry Ridge now, and the other four went in v1.122.0.
 **Stairway** is
 four flights with no ramp that climb round a pool — east, north, west — with
 the pin on the top landing right over the tee: a chip per riser, a corner cut,
-or one lob up two steps at once. **Over the Top** is a wall nothing goes round
-and one club goes over, and it curves across the lane (an arc of quarry stone
-since v1.282.0), furthest from the tee on the side the pin is, so over that end
-is the short carry to a little green and over the near end is safe. **Crown** runs a
+or one lob up two steps at once. **Over the Top** was a wall nothing goes round
+and one club goes over, straight, then slanted, then curved; in v1.283.0 it was
+rebuilt from the ground up as **The Spoil Tip**, a heap of spoil cut into three
+terraces on stone risers no putt climbs, with the pin on the top one — chip
+straight onto the top, or climb it a step at a time. **Crown** runs a
 ramp up to a shoulder that stops short of the summit, and the last step up is
 yours to fly. The other three keep a flat answer on purpose, because a course
 where every shot is the same shot is not varied, it is uniform: **The
