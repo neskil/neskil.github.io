@@ -41,7 +41,7 @@ The owner: "think of new kinds of surfaces we could add … some gravity tiles
 maps) or some new hazards like lava or something else you can come up with."
 Lava and the cooling crust shipped (v1.225.0, README → "Lava, and the crust"),
 the turntable (v1.279.0), speed tiles and rubber (v1.280.0), and gravity
-tiles (v1.281.0) — README →
+tiles (v1.284.0) — README →
 "Adventure golf" has all of them. Mud was dropped: sand already plugs a
 landing ball and keeps 0.02 of its speed, so a bog would play as a bunker.
 Every one of the rest follows the rule the machinery already keeps (README →
@@ -73,7 +73,7 @@ grounded branch:
   after the ball rolls over it; it changes the *second* shot. `replay.js` has
   to record the tile list.
 
-### 2b. Gravity tiles — shipped (v1.281.0)
+### 2b. Gravity tiles — shipped (v1.284.0)
 
 README → "Gravity tiles". What is left: a lofted ball carried in the frame of
 the face it left (today it would fly straight across a fold, so gravity holes

@@ -198,7 +198,7 @@ It is not in the default bag, and the reason is the same one that keeps the
 mallet out of it: a club that lands and stops would be the answer to half the
 older courses, most of which are built on the assumption that arriving and
 staying are two separate problems. It was written for Icehouse Yard's Glass
-Table, an iced green half a unit up (replaced by Up the Wall in v1.281.0), and
+Table, an iced green half a unit up (replaced by Up the Wall in v1.284.0), and
 it is in the bag on **The Cold Room**, whose green stands on a dais.
 
 The simulation still does not hear the word "club": `launch()` takes an angle,
@@ -1252,7 +1252,7 @@ or a hole whose ace was the putt at the flag. The long game was left at five.
 
 | Course now | Kept | Gone |
 | --- | --- | --- |
-| Quarry Ridge | The Backboard, The Drop, Switchback, Over the Top, The Ledge, The Cannon | Step Up, Halfpipe, Stairway, The Gorge, Two Roads, Crown |
+| Quarry Ridge | The Backboard, The Drop, Switchback, The Spoil Tip, The Ledge, The Cannon | Step Up, Halfpipe, Stairway, The Gorge, Two Roads, Crown |
 | Clockwork Court | Pendulum, Three Against Two, Change Ringing, The Weir, Upside Down, Midnight | Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
 | Cinder Cone | The Springboard, The Cone (v1.150.0, where The Ash Slide stood), Through the Pipe, Loop the Loop, Blowhole, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
 
@@ -1354,18 +1354,23 @@ Quarry and Highland became one course.) **Step Up** has two ramps to one shelf �
 gentle one on the left, a short steep one on the right that only a firm hit
 gets over — and a pool between them at the foot of the face, which is where
 the line at the flag goes. **The Drop** keeps the drop off the front of the
-pillar over the pool, and adds a stair of planks down its east side that cannot
-put you in the water and leaves a long putt back. The drop is not at the flag
-any more: a block of quarry stone stands on that line below the pool, too tall
-to fly, with the pin in its lee, and a bank across the green to the west of it
-turns a drop aimed at the bank along the back of the block to the pin. The stair is a stair rather
+pillar over the pool and a stair of planks down its east side, and since
+v1.281.0 the ground below does the rest: the green's far west corner is banked
+like a quarter of a velodrome and carries a drop sent up the west side round
+on to the pin along the back, a grassed spoil heap in the middle stands on the
+line at the flag, and the stair's landing has a curved stone board that turns
+a ball coming down the steps up the green. The stair is a stair rather
 than a sloped chute for a reason worth knowing: a rail is a level box as tall
 as the highest ground it guards, so the sides of a chute falling two units are
 one blank wall the height of the pillar. **The Cannon**'s green runs off to the
 right with the pin round under a curved rail at its far end — a unit past
 where the ramp fired straight at the flag dropped — so the ramp only gets you
 over and the rail brings you in, and a putter-wide plank across the gap is the
-other way.
+other way. Since v1.282.0 a tower crane stands over the gap with a block of
+stone on its hook, run back and forth along the jib on a sine: it hangs at the
+height a cannon shot crosses the gap, so the ramp is a matter of timing as well
+as pace, and a putt along the plank goes under it (`load`, drawn by
+`render.addLoad`).
 
 Tidewater and Highland are why the bag has more than two clubs. Every hole on
 Tidewater is built round the one thing a chip can do that a putt cannot —
@@ -1393,13 +1398,15 @@ suddenly the wrong one; pitch the corner, land it short of the bar and let it
 run.
 
 Highland turned the same screw with ground instead of water; The Backboard
-and Over the Top are on Quarry Ridge now, and the other four went in v1.122.0.
+and Over the Top (The Spoil Tip since v1.283.0) are on Quarry Ridge now, and the other four went in v1.122.0.
 **Stairway** is
 four flights with no ramp that climb round a pool — east, north, west — with
 the pin on the top landing right over the tee: a chip per riser, a corner cut,
-or one lob up two steps at once. **Over the Top** is a wall nothing goes round
-and one club goes over, and it runs across the lane at a slant, so over the
-near end by the pin is short and over the far end is safe. **Crown** runs a
+or one lob up two steps at once. **Over the Top** was a wall nothing goes round
+and one club goes over, straight, then slanted, then curved; in v1.283.0 it was
+rebuilt from the ground up as **The Spoil Tip**, a heap of spoil cut into three
+terraces on stone risers no putt climbs, with the pin on the top one — chip
+straight onto the top, or climb it a step at a time. **Crown** runs a
 ramp up to a shoulder that stops short of the summit, and the last step up is
 yours to fly. The other three keep a flat answer on purpose, because a course
 where every shot is the same shot is not varied, it is uniform: **The
@@ -1499,7 +1506,7 @@ over the water, and rests on the other — the hole can never be shut, and the
 moment when both crossings are open is a moment rather than a state. **The Undershot** is the opposite — one plank, one wheel longer than
 the plank is wide, and no dry way round it at all; it shuts the crossing for
 only about a second and a half of each seven-second turn, and the wheel sweeps a
-ball off the plank as readily as it stops one — and **Upside Down** (v1.281.0,
+ball off the plank as readily as it stops one — and **Upside Down** (v1.284.0,
 replacing Full Flow's plank and bank) turns the case over: up the back wall and
 out along the ceiling to a pin hanging from it ([Gravity tiles](#gravity-tiles)).
 
@@ -2129,7 +2136,7 @@ sand, or somewhere it never arrives.
 | 2 | The Turntable | 3 | Up the ice lane into a turning timber deck set in a square of floor; the pin is on a siding off its west side, and the deck bends every line the way it turns (v1.279.0, replacing The Salt Line's bar of grit). |
 | 3 | The Draught | 3 | The sheet falls east and ice holds nothing, so the gutter of ordinary grass at the bottom of it is the hole. A pillar stands where the putt at the flag crosses the sheet, and a kerb with two drains in it runs along the foot of the ice, so the gutter is reached only through a drain (v1.279.0). |
 | 4 | The Sluice | 3 | A belt across the corner and grit on the far side of it. The belt is a governor — whatever pace a ball brings, it leaves at the belt's — so the pin is past the spot where that pace dies, and the line up the west side has to bring some of its own. The tee hands you the putter (see "The putter or the mallet" below). |
-| 5 | Up the Wall | 3 | A gravity hole (v1.281.0, replacing Glass Table): the floor, the store's back wall in ice with two racks across it, and a shelf at the top with the pin on it. Over each band of chevrons, down changes ([Gravity tiles](#gravity-tiles)). |
+| 5 | Up the Wall | 3 | A gravity hole (v1.284.0, replacing Glass Table): the floor, the store's back wall in ice with two racks across it, and a shelf at the top with the pin on it. Over each band of chevrons, down changes ([Gravity tiles](#gravity-tiles)). |
 | 6 | The Cold Room | 3 | The finale, and both questions at once. The green is a dais across the room with a sheer face to the tee and one way up it on the ground, an ice ramp on the left: a putt up it has one place to stop, the top, and short comes back to your feet while long goes over the back into the grit. The bold line is the mallet in off the left wall and up the ramp at an angle; the Checker flies the face and sits down, which is the safe two. |
 
 **The putter or the mallet** (v1.277.0, the owner on The Sluice: "Auto
@@ -2813,7 +2820,7 @@ in `tests.html`'s `REBUILT` list, so every drive on it leaves a real second.
 ### Gravity tiles
 
 The owner's ask (v1.186.0): "some gravity tiles (so you can play either on the
-wall or upside down on some gravity bending maps)". Built in v1.281.0, on Up
+wall or upside down on some gravity bending maps)". Built in v1.284.0, on Up
 the Wall (`icehouse` 5) and Upside Down (`clockwork` 5).
 
 **The physics stays flat; the picture folds.** The physics is a height field —
@@ -3385,11 +3392,11 @@ would draw a broad curve in facets.
 adventure lane used to get this pass, and what it bought was light and shade
 across the grass at the price of a putt that wandered for no reason the hole
 could give: a mini golf lane is a carpet, and the obstacles are the point. So
-it is opt-in now, with the reason written beside the flag. One hole asks —
-Quarry Ridge's *The Drop*, whose eight-unit landing green is where the hole is
-decided once you are over the edge — and `tests.html` holds it both ways
-round: *a drawn hole rolls only when it says rolling: true*, and *a hole that
-does say it gets them*. The long game is untouched by any of this; its country
+it is opt-in now, with the reason written beside the flag. No shipped hole
+asks any more (Quarry Ridge's *The Drop* did until v1.281.0, when its green
+was shaped by hand instead), and `tests.html` holds it both ways round: *a
+drawn hole rolls only when it says rolling: true*, and *a hole that does say
+it gets them* — asked of a hole the suite builds for the purpose. The long game is untouched by any of this; its country
 comes from `shape`, `moor` and the hummocks. Everything below is how the pass
 behaves on a hole that asks for it.
 

@@ -824,17 +824,28 @@ window.G3 = window.G3 || {};
             w.flock({ bird: 0xf4f4f0, gull: true });
         },
         quarry: function (w) {
+            /* A working pit rather than a desert with boxes in it (v1.281.0):
+               the benches of the quarry face cut in steps behind the hole,
+               in bands of sandstone; a tower crane turning with a block on
+               its hook; a conveyor tipping onto a gravel heap with the dust
+               coming off it; stacks of cut blocks, a site hut, and the odd
+               boulder that came down. */
             var i, p;
-            for (i = 0; i < 6; i++) {
+            benches(w);
+            p = w.spot(12, 18, 4);
+            if (p) crane(w, p.x, p.z);
+            p = w.spot(6, 14, 3);
+            if (p) conveyor(w, p.x, p.z, w.rnd() * 6.28);
+            for (i = 0; i < 4; i++) {
+                p = w.spot(4, 14, 1.6);
+                if (p) blockStack(w, p.x, p.z, w.rnd() * 6.28);
+            }
+            p = w.spot(5, 12, 2);
+            if (p) hut(w, p.x, p.z, Math.atan2(w.cx - p.x, w.cz - p.z));
+            for (i = 0; i < 4; i++) {
                 p = w.spot(4, 18, 1.5);
-                if (p) rocks(w.b, p.x, w.ground(p.x, p.z), p.z, 0.6 + w.rnd(), 0x9a8f80, w.rnd);
+                if (p) rocks(w.b, p.x, w.ground(p.x, p.z), p.z, 0.5 + w.rnd() * 0.8, 0x9a8f80, w.rnd);
             }
-            for (i = 0; i < 6; i++) {
-                p = w.spot(4, 16, 1);
-                if (p) w.b.add(T.box, 0xb0a593, p.x, w.ground(p.x, p.z) + 0.4, p.z, 1.2, 0.8, 0.8, w.rnd() * 3);
-            }
-            p = w.spot(10, 16, 3);
-            if (p) derrick(w, p.x, p.z);
             w.flock({ bird: 0x222226 });
         },
         highland: function (w) {
@@ -1229,6 +1240,145 @@ window.G3 = window.G3 || {};
         g.add(load);
         var ph = w.rnd() * 6;
         rig({ step: function (t) { g.rotation.y = Math.sin(t * 0.15 + ph) * 1.1; } });
+    }
+
+    /* ── the quarry's own ── */
+
+    /* The face of the pit: benches cut in steps on an arc round the far
+       side of the hole, each a band of a different sandstone with a pale lip
+       along its edge, rising away from the tee. Solid all the way back, so
+       from any angle it is a hillside cut into steps rather than a row of
+       shelves. */
+    function benches(w) {
+        var hole = w.hole, b = hole.bounds;
+        var dx = hole.cup.x - hole.tee.x, dz = hole.cup.z - hole.tee.z, L = Math.hypot(dx, dz) || 1;
+        var aim = Math.atan2(dz / L, dx / L);
+        var half = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / 2;
+        var R0 = half + 16, TIERS = 4, STEP = 3.2, RISE = 2.0, SPAN = 1.05;
+        var bands = [0xc9a273, 0xb88c5b, 0xd6b585, 0xa97f52, 0xc49a68, 0xbf9563];
+        var k, t, th, r0, r1, rm, x, z, g, top, len, n, jr, tone;
+        for (k = 0; k < TIERS; k++) {
+            r1 = R0 + TIERS * STEP + 5;
+            n = Math.ceil(SPAN * 2 * (R0 + k * STEP) / 2.6);
+            for (t = 0; t < n; t++) {
+                th = aim - SPAN + (t + 0.5) * SPAN * 2 / n;
+                // Each block of the face is cut a little proud or shy of its
+                // neighbours and a little higher or lower, and wears one of
+                // two neighbouring bands, so the face reads as rock someone
+                // took a saw to rather than as tiers of seats.
+                jr = (w.rnd() - 0.5) * 1.1;
+                r0 = R0 + k * STEP + jr;
+                rm = (r0 + r1) / 2;
+                len = SPAN * 2 * rm / n + 0.6;
+                x = w.cx + Math.cos(th) * rm;
+                z = w.cz + Math.sin(th) * rm;
+                g = w.ground(w.cx + Math.cos(th) * r0, w.cz + Math.sin(th) * r0);
+                top = g + RISE * (k + 1) + (w.rnd() - 0.3) * 0.7;
+                tone = bands[(k + (w.rnd() < 0.3 ? 1 : 0)) % bands.length];
+                w.b.add(T.box, tone, x, (top + g - 3) / 2, z, len, top - g + 3, r1 - r0, -th - Math.PI / 2);
+                // Spoil and fallen blocks at the foot of a face, now and then.
+                if (w.rnd() < 0.22) {
+                    w.b.add(T.box, bands[(k + 2) % bands.length], w.cx + Math.cos(th) * (r0 - 1.0),
+                        g + RISE * k + 0.3, w.cz + Math.sin(th) * (r0 - 1.0), 1.0, 0.65, 0.75, w.rnd() * 3);
+                } else if (w.rnd() < 0.25) {
+                    rocks(w.b, w.cx + Math.cos(th) * (r0 - 0.8), g + RISE * k, w.cz + Math.sin(th) * (r0 - 0.8),
+                        0.45 + w.rnd() * 0.4, 0xa89474, w.rnd);
+                }
+            }
+        }
+    }
+
+    // Cut blocks stacked to be taken away: three, two and one.
+    function blockStack(w, x, z, yaw) {
+        var g = w.ground(x, z), c = Math.cos(yaw), s = Math.sin(yaw), i, j, u;
+        var tone = [0xd9c6a2, 0xc9b28a, 0xe2d2b2];
+        for (j = 0; j < 3; j++) {
+            for (i = 0; i < 3 - j; i++) {
+                u = (i - (2 - j) / 2) * 1.05;
+                w.b.add(T.box, tone[(i + j) % 3], x + c * u, g + 0.35 + j * 0.7, z - s * u,
+                    1.0, 0.68, 0.72, yaw + (w.rnd() - 0.5) * 0.08);
+            }
+        }
+        // A pallet under it.
+        w.b.add(T.box, 0x8a6a45, x, g + 0.03, z, 3.4, 0.08, 1.0, yaw);
+    }
+
+    // The site hut: a cabin with a lean-to roof, a door and a window.
+    function hut(w, x, z, yaw) {
+        var g = w.ground(x, z), fx = Math.sin(yaw), fz = Math.cos(yaw);
+        w.b.add(T.box, 0xdcd0b6, x, g + 0.75, z, 2.4, 1.5, 1.6, yaw);
+        w.b.add(T.box, 0x8a5636, x, g + 1.62, z, 2.7, 0.12, 1.95, yaw, 0.12);
+        w.b.add(T.box, 0x5b4636, x + fx * 0.81 - fz * 0.55, g + 0.6, z + fz * 0.81 + fx * 0.55, 0.5, 1.0, 0.04, yaw);
+        w.b.add(T.box, 0x6d8fa3, x + fx * 0.81 + fz * 0.45, g + 0.95, z + fz * 0.81 - fx * 0.45, 0.6, 0.4, 0.04, yaw);
+        w.b.add(T.box, 0xf2c21b, x + fx * 0.82 + fz * 0.45, g + 0.95, z + fz * 0.82 - fx * 0.45, 0.66, 0.06, 0.03, yaw);
+    }
+
+    /* A conveyor up on to a gravel heap: the belt on its legs, pitched up
+       from the ground to over the top of the cone, and the dust coming off
+       the heap where it tips. */
+    function conveyor(w, x, z, yaw) {
+        var g = w.ground(x, z), c = Math.sin(yaw), s = Math.cos(yaw), L = 7, H = 3.2;
+        var hx = x + c * L, hz = z + s * L, hg = w.ground(hx, hz);
+        var pitch = -Math.atan2(H + hg - g, L);
+        w.b.add(T.cone, 0xa99a86, hx + c * 0.6, hg + 1.6, hz + s * 0.6, 2.8, 3.4, 2.8);
+        w.b.add(T.box, 0x3b3a38, x + c * L / 2, g + 0.3 + H / 2, z + s * L / 2, 0.7, 0.12,
+            Math.hypot(L, H + hg - g) + 0.4, yaw, pitch);
+        w.b.add(T.box, 0xe0a526, x + c * L / 2, g + 0.2 + H / 2, z + s * L / 2, 0.76, 0.1,
+            Math.hypot(L, H + hg - g) + 0.3, yaw, pitch);
+        for (var i = 1; i <= 3; i++) {
+            var f = i / 4, lx = x + c * L * f, lz = z + s * L * f, lg = w.ground(lx, lz);
+            var top = g + 0.2 + (H + hg - g) * f;
+            w.b.add(T.post, 0x6b6660, lx, (top + lg) / 2, lz, 0.07, top - lg, 0.07);
+        }
+        smoke(w.group, hx + c * 0.5, hg + 3.3, hz + s * 0.5,
+            { colour: 0xe6d2ab, period: 7, rise: 4, n: 6, size: 1.2, alpha: 0.32, spread: 0.9 });
+    }
+
+    /* A tower crane: a lattice mast, the jib and its counterweight turning
+       slowly back and forth, and a block of stone on the hook swinging under
+       the trolley. */
+    function crane(w, x, z) {
+        var y = w.ground(x, z), H = 8.5, i, yel = 0xf2c21b;
+        var steel = new THREE.MeshLambertMaterial({ color: yel });
+        for (i = 0; i < 4; i++) {
+            w.b.add(T.box, yel, x + (i % 2 ? 0.35 : -0.35), y + H / 2, z + (i < 2 ? 0.35 : -0.35), 0.1, H, 0.1);
+        }
+        for (i = 0; i < 7; i++) {
+            w.b.add(T.box, yel, x, y + 0.6 + i * 1.2, z + 0.35, 0.75, 0.06, 0.06, 0, 0, i % 2 ? 0.9 : -0.9);
+            w.b.add(T.box, yel, x + 0.35, y + 0.6 + i * 1.2, z, 0.06, 0.06, 0.75, 0, i % 2 ? 0.9 : -0.9);
+        }
+        w.b.add(T.box, 0x3b3a38, x, y + H + 0.45, z, 0.8, 0.9, 0.8);
+        var g = new THREE.Group();
+        g.position.set(x, y + H + 1, z);
+        w.group.add(g);
+        var jib = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 9), steel);
+        jib.position.z = 3.2;
+        g.add(jib);
+        var weight = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 1.0), new THREE.MeshLambertMaterial({ color: 0x8d8a84 }));
+        weight.position.set(0, -0.2, -1.0);
+        g.add(weight);
+        var mast = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.4, 0.12), steel);
+        mast.position.set(0, 0.8, 0);
+        g.add(mast);
+        var hook = new THREE.Group();
+        hook.position.set(0, -0.2, 6.2);
+        g.add(hook);
+        var cable = new THREE.Mesh(new THREE.BoxGeometry(0.03, 4, 0.03), new THREE.MeshLambertMaterial({ color: 0x2b2b2b }));
+        cable.position.y = -2;
+        hook.add(cable);
+        var load = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, 0.8), new THREE.MeshLambertMaterial({ color: 0xd9c6a2 }));
+        load.position.y = -4.35;
+        hook.add(load);
+        [jib, weight, mast, cable, load].forEach(function (m) { m.castShadow = true; });
+        // The jib works the side away from the hole and never swings over it.
+        var away = Math.atan2(x - w.cx, z - w.cz), ph = w.rnd() * 6;
+        rig({
+            step: function (t) {
+                g.rotation.y = away + Math.sin(t * 0.12 + ph) * 0.7;
+                hook.rotation.x = Math.sin(t * 0.9 + ph) * 0.06;
+                hook.rotation.z = Math.cos(t * 0.7 + ph) * 0.04;
+            }
+        });
     }
 
     function windmill(w, x, z) {
