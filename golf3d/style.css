@@ -5833,12 +5833,12 @@ body.lane-swing .swipe-hint {
     color: var(--accent);
 }
 .menu-sec span { font-size: 0.8rem; font-weight: 300; line-height: 1.35; color: var(--ink-dim); }
-#menu-sec-pick { margin: 0 0 0.5rem; }
+#menu-sec-pick { margin: 1.1rem 0 0.5rem; }
 .menu-mine { margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px solid var(--panel-border); }
 .menu-mine[hidden] { display: none; }
 .menu-mine .menu-sec { margin: 0 0 0.5rem; }
 /* The shop and the achievements are where stars go, not a way to play, so
-   they sit low and quiet (the owner: "less prominent and moved"): two small
+   they sit quiet (the owner: "less prominent and moved"): two small
    plates side by side, no gold edge. */
 .menu-mine { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 .menu-mine .menu-sec { grid-column: 1 / -1; }
@@ -5856,9 +5856,11 @@ body.lane-swing .swipe-hint {
 .menu-mine .card-shop-text b { font-size: 0.85rem; color: var(--ink); }
 .menu-mine .card-shop-text > span { font-size: 0.7rem; line-height: 1.25; }
 .menu-mine .card-shop-go { display: none; }
-.menu-new { margin: 0.1rem 0 0.8rem; font-size: 0.85rem; font-weight: 300; color: var(--ink-dim); line-height: 1.4; }
+.menu-new { margin: 0.1rem 0 0.8rem; display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; font-weight: 300; color: var(--ink-dim); line-height: 1.4; }
+.menu-new p { margin: 0; flex: 1 1 auto; min-width: 0; }
 .menu-new b { color: var(--ink); font-weight: 600; }
-.menu-new .linkish { font-size: inherit; }
+/* A real button, not a link in a sentence (the owner asked for one). */
+.menu-new .menu-howto { flex: 0 0 auto; white-space: nowrap; }
 .md-play { align-items: center; }
 /* On a card's page the plans are the page, never folded away. */
 .compact-ui .menu-detail .cc-holes { display: grid; max-height: none; opacity: 1; padding: 0; overflow: visible; pointer-events: auto; }
