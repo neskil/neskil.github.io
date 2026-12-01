@@ -9551,9 +9551,19 @@
                CONFIG.AIM_LOOK for why: a seat that looks a little over the
                ball is looking straight into the slope on a hole that climbs,
                and the sample is what keeps the answer honest on the thirty
-               holes that do not climb at all. */
-            var ahead = P.surfaceTop(hole, ball.x + Math.sin(yaw) * C.AIM_LOOK,
-                                           ball.z + Math.cos(yaw) * C.AIM_LOOK);
+               holes that do not climb at all.
+
+               Never sampled past the cup, though. Ground behind the flag is
+               not the shot, and on Switchback, a few units short of a green
+               with a band of rock standing seven units behind it, sixteen
+               ahead was the rock: the look went four units over the ball and
+               the picture was sky (the owner: "next to ledge it points to the
+               sky", v1.272.1). */
+            var reach = C.AIM_LOOK;
+            if (hole.cup) reach = Math.min(reach, Math.sqrt((hole.cup.x - ball.x) * (hole.cup.x - ball.x) +
+                                                            (hole.cup.z - ball.z) * (hole.cup.z - ball.z)));
+            var ahead = P.surfaceTop(hole, ball.x + Math.sin(yaw) * reach,
+                                           ball.z + Math.cos(yaw) * reach);
             var rise = ahead ? Math.max(0, ahead.y - ball.y) : 0;
             /* …and on a long hole, far from the green, it looks down the
                line rather than at the ball, from a little lower (the owner,
