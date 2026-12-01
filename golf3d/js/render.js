@@ -1406,7 +1406,7 @@
         shader.uniforms.turfTrack = R.track;
         shader.uniforms.turfTrackBox = R.trackBox;
         shader.uniforms.turfTrackW = R.trackW;
-        shader.uniforms.shellH = { value: this.userData.shellH };
+        shader.uniforms.shellH = this.userData.shellH;
         shader.vertexShader = SH.TURF_VS_HEAD +
             shader.vertexShader.replace('#include <begin_vertex>', SH.TURF_VS_BODY);
         shader.fragmentShader = SH.TURF_FS_HEAD +
@@ -1493,7 +1493,19 @@
        coverage on a pixel-wide ramp (shaders.js, TURF_A2C) — so a blade's
        outline is as smooth as the top of the turf's. */
     function finShader(shader) {
-        shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', [
+        /* …and it parts round the ball as the shells do (the turf's nest,
+           nestBall): a fin along a step beside a long-game lie stood in front
+           of the ball and the club head laid behind it (the owner, v1.272.0:
+           "can't see the club on fairway"). */
+        shader.uniforms.turfNest = R.nest;
+        shader.vertexShader = 'varying vec3 vFin;\n' +
+            shader.vertexShader.replace('#include <begin_vertex>',
+                '#include <begin_vertex>\n\tvFin = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+        shader.fragmentShader = 'varying vec3 vFin;\nuniform vec4 turfNest;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', [
+            '  if (turfNest.w > 0.0) {',
+            '    float nd = length(vFin.xz - turfNest.xz) / turfNest.w;',
+            '    if (nd < 1.0 && vFin.y > turfNest.y + turfNest.w * mix(0.1, 0.85, smoothstep(0.3, 1.0, nd))) discard;',
+            '  }',
             '#ifdef ALPHATEST',
             '  float cover = (diffuseColor.a - ALPHATEST) / max(fwidth(diffuseColor.a), 1e-4) + 0.5;',
             '  if ( cover <= 0.0 ) discard;',
@@ -1755,7 +1767,7 @@
                 // Zero is a width, not a missing argument: it is the green,
                 // asking for no stripe. Hence the explicit test.
                 mat.userData.mowK = mow === 0 ? 0 : Math.PI / (mow || TX.MOW);
-                mat.userData.shellH = SHELL_HEIGHT[kind] || 0.1;
+                mat.userData.shellH = SHELL_H_U[kind] || { value: 0.1 };
                 /* The splice asks how much ground a pixel covers, which is a
                    derivative — core in WebGL 2 and an extension in WebGL 1,
                    where a shader that uses `fwidth` without declaring it does
@@ -1985,11 +1997,40 @@
        from a low camera. */
     var SHELL_LAYERS = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ? 4 : 6;
     var SHELL_HEIGHT = { green: 0.115, fairway: 0.165, rough: 0.26 };
+    /* …and on a long hole. Those heights were set against the mini golf
+       ball (0.32 across), and the long game's is under half that
+       (CONFIG.LONG_BALL): a fairway two of its balls deep swallowed the ball
+       and the club head laid behind it, and read as no shorter than the
+       rough (the owner, v1.272.0: "can't see the club on fairway … fairway
+       is quite short while rough is more high grass"). So a long hole cuts
+       its own: the green and the fairway to well under the ball, so it sits
+       on them as it does on a real one, and the rough left standing well
+       over it, so missing the fairway still looks like a mistake — the nest
+       (nestBall) is what keeps a ball in it in sight. setGrass picks one or
+       the other as each hole is built; everything that asks how tall the
+       grass is reads SHELL_HEIGHT afterwards. */
+    var GRASS = {
+        mini: { height: { green: 0.115, fairway: 0.165, rough: 0.26 },
+                sway: { green: 0.045, fairway: 0.065, rough: 0.10 } },
+        long: { height: { green: 0.022, fairway: 0.04, rough: 0.2 },
+                sway: { green: 0.008, fairway: 0.016, rough: 0.08 } }
+    };
     /* How far the tips lean, per unit of wind. Each is about 40% of that kind's
        height, so a full gale bends the mat over by half its own height and no
        further — past that the top of the stack visibly slides off the bottom
        of it, which is the one way this technique gives itself away. */
     var SHELL_SWAY = { green: 0.045, fairway: 0.065, rough: 0.10 };
+    // The heights the turf's track presses against (shaders.js), one shared
+    // uniform per kind so a change of scale reaches every layer at once.
+    var SHELL_H_U = { green: { value: 0.115 }, fairway: { value: 0.165 }, rough: { value: 0.26 } };
+    function setGrass(hole) {
+        var g = GRASS[hole && G3.longHole(hole) ? 'long' : 'mini'], k;
+        for (k in g.height) {
+            SHELL_HEIGHT[k] = g.height[k];
+            SHELL_SWAY[k] = g.sway[k];
+            SHELL_H_U[k].value = g.height[k];
+        }
+    }
 
     var FLAG_W = 0.76;
 
@@ -3570,7 +3611,7 @@
        skirt. A rail on the edge hides it. What is left is a
        drop: the side of an island, a tier, a green over water. One mesh per
        kind of grass for the whole hole, so it costs three draws at most. */
-    var FIN_STEP = 0.2, FIN_TILE = 0.9, FIN_PROBE = 0.12, FIN_DROP = 0.15;
+    var FIN_STEP = 0.2, FIN_TILE = 0.9, FIN_PROBE = 0.12, FIN_DROP = 0.15, FIN_LONG_DROP = 0.5;
     function walledAt(hole, x, z) {
         var ws = hole.walls || [], i, w, cx, cz, c, sn, rx, rz;
         for (i = 0; i < ws.length; i++) {
@@ -3586,6 +3627,7 @@
         return false;
     }
     function addFins(group, hole) {
+        var long = G3.longHole(hole);
         var acc = {}, i, k, pad, pts, n, a, b, L, tx, tz, nx, nz, mx, mz, ya, yb, ym, top, H, lift, run, o, kind, mat;
         for (i = 0; i < hole.pads.length; i++) {
             pad = hole.pads[i];
@@ -3614,6 +3656,11 @@
                 // A step lower than the grass is tall is hidden by the grass
                 // below it: only a real drop shows the stack.
                 if (top && top.y > ym - Math.max(FIN_DROP, H)) continue;
+                /* On a long hole a step inside the course is a bank between
+                   rows (the skirt draws it), not a cliff, and a fin along one
+                   is a hedge across the line of play. There they stand at the
+                   course's own edge and over a real drop — a canyon's lip. */
+                if (long && top && top.y > ym - FIN_LONG_DROP) continue;
                 if (walledAt(hole, mx, mz)) continue;
                 ya = P.padHeight(pad, a[0], a[1]) + lift;
                 yb = P.padHeight(pad, b[0], b[1]) + lift;
@@ -7662,6 +7709,7 @@
         R.cupR = G3.holeR(hole);
         R.cupD = G3.cupDepth(hole);
         openCup(hole);
+        setGrass(hole);
         var theme = G3.themeFor(themeName);
         var W = G3.weather;
         var weather = weatherKind || (W ? W.now : null) || { cloud: 0.4, fog: 1.3, sun: 1, amb: 1, sunSharp: 1, cloudTop: '#ffffff', cloudBase: '#b9c6d4', grade: {} };
@@ -12044,6 +12092,8 @@
 
     G3.render = {
         grassLift: grassLift,
+        // How tall a kind of grass stands on the hole being played (setGrass).
+        grassHeight: function (kind) { return SHELL_HEIGHT[kind] || 0; },
         pinScreen: pinScreen,
         camSettled: camSettled,
         setBallColour: setBallColour,
