@@ -5107,6 +5107,66 @@ body.lane-swing .swipe-hint {
 .swipe-demo { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .swipe-demo[hidden] { display: none; }
 .swipe.demoing .swipe-cue { visibility: hidden; }
+
+/* ── idle hints (game.js "idle hints") ──
+   Chalk on the scene, no plate: a word between two chevrons that drift
+   outward and back, breathing in and out, so it reads as a suggestion
+   rather than a dialog. The pad's own is a chalk arrow that runs down the
+   guide and back up while the cue brightens. */
+.hint-aim {
+    position: absolute;
+    left: 50%;
+    top: 35%;
+    transform: translateX(-50%);
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    pointer-events: none;
+    color: var(--ink);
+    text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.7);
+    animation: hint-in 0.6s ease both, hint-breathe 2.8s ease-in-out 0.6s infinite;
+    z-index: 6;
+}
+.hint-aim[hidden] { display: none; }
+.ha-row { display: flex; align-items: center; gap: 0.6rem; }
+.ha-say { font-size: 0.95rem; font-weight: 700; letter-spacing: 0.02em; }
+.ha-chev { font-style: normal; font-size: 2rem; line-height: 1; color: var(--accent); }
+.ha-l { animation: ha-left 1.4s ease-in-out infinite; }
+.ha-r { animation: ha-right 1.4s ease-in-out infinite; }
+.ha-zoom { font-size: 0.75rem; font-weight: 500; color: var(--ink-dim); }
+.ha-zoom[hidden] { display: none; }
+.mouse-only { display: none; }
+@media (pointer: fine) { .touch-only { display: none; } .mouse-only { display: inline; } }
+@keyframes ha-left { 0%, 100% { transform: translateX(0); opacity: 0.5; } 50% { transform: translateX(-10px); opacity: 1; } }
+@keyframes ha-right { 0%, 100% { transform: translateX(0); opacity: 0.5; } 50% { transform: translateX(10px); opacity: 1; } }
+@keyframes hint-in { from { opacity: 0; } to { opacity: 0.9; } }
+@keyframes hint-breathe { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.6; } }
+
+.hint-swing { display: none; position: absolute; left: 50%; top: 34px; width: 0; height: 0; pointer-events: none; }
+.swipe.hinting .hint-swing { display: block; }
+.hs-arrow {
+    position: absolute;
+    left: -9px; top: 0;
+    width: 18px; height: 18px;
+    border-right: 3px solid var(--accent);
+    border-bottom: 3px solid var(--accent);
+    filter: drop-shadow(0 1px 1px #000);
+    animation: hs-move 2.4s ease-in-out infinite;
+}
+@keyframes hs-move {
+    0%   { transform: translateY(0) rotate(45deg); opacity: 0; }
+    10%  { opacity: 0.9; }
+    42%  { transform: translateY(90px) rotate(45deg); opacity: 0.9; }
+    50%  { transform: translateY(90px) rotate(225deg); opacity: 0.9; }
+    88%  { transform: translateY(-14px) rotate(225deg); opacity: 0.9; }
+    100% { transform: translateY(-14px) rotate(225deg); opacity: 0; }
+}
+.swipe.hinting .swipe-cue { color: var(--ink); animation: hint-breathe 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+    .hint-aim, .ha-l, .ha-r, .hs-arrow, .swipe.hinting .swipe-cue { animation: none; }
+    .hint-aim { opacity: 0.9; }
+    .hs-arrow { opacity: 0.9; transform: rotate(45deg); }
+}
 .sd-thumb {
     position: absolute;
     left: -15px; top: -15px;
