@@ -230,7 +230,7 @@
         // A sculpted hole's strips are the same ground as the rest of it (portals.js → world).
         var sculpted = (hole.pads || []).some(function (p) { return p.ghost; });
 
-        /* The yardage book's look (v1.275.0): the mowing a greenkeeper
+        /* The yardage book's look (v1.276.0): the mowing a greenkeeper
            leaves — broad bands down the fairway along the line of play, finer
            ones across the green — a grain to the rough, and after the fill a
            pass that inks the edge of every bunker, green and pond, which is

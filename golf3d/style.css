@@ -3871,7 +3871,7 @@ body.picker-open .stage-hud,
    once, but there is no reason to make that a rule either. A dot rather than
    a redraw: the plan under it is static, so the one thing that needs to move
    every frame is the marker, not the canvas. */
-/* v1.275.0: a page out of a yardage book — a peat plate with a brass
+/* v1.276.0: a page out of a yardage book — a peat plate with a brass
    hairline, the hole's number and the pin on its head, the plan in a chalk
    frame, and a foot that reads out whatever you measure. The plan is as big
    as the stage allows (game.js toggleMiniMap sizes the canvas). */
