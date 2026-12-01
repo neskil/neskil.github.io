@@ -394,7 +394,8 @@
             relief: 3.8,
             ridge: { colour: '#3a2836', cap: '#c9744a', peak: 13, rough: 0.58 },
             water: 0x1d5f6b,
-            side: '#4b332c'
+            side: '#4b332c',
+            motes: 'embers'      // weather.js: sparks going up, under any sky
         },
         /* Red rock, late in the afternoon. The two desert palettes on the
            card are a quarry and this, and the thing that keeps them apart is

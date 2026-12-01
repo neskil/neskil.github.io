@@ -4561,18 +4561,24 @@
        at from six units away. The face is flat (the pad under it is flat, and
        anything domed would be geometry the ball visibly passes through), so
        the reading comes from the rim and from the two rings inside it. */
+    /* A launch pad is drawn round its own middle in a group of its own, so
+       it can answer a firing (R.sprung, off physics' events.sprung): the
+       face dips and wobbles back, the rim flashes, and a ring of its colour
+       runs out across the floor (the owner on The Springboard, v1.277.0:
+       "the bounce pad could be more fun"). The kick itself is the same kick. */
     function addSpring(group, pad, theme) {
         var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
         var r = pad.r || Math.min(pad.w, pad.d) / 2;
         var y = markY(pad, cx, cz);
         var col = theme.machine || 0xffd34d;
+        var g = new THREE.Group();
+        g.position.set(cx, y, cz);
         // A shade wider than the pad it is drawn on, so no sliver of the
         // board underneath shows between the rim and the grass.
-        var face = new THREE.Mesh(new THREE.CircleGeometry(r * 1.0, 34),
-            markMat(col, 0.95));
+        var faceMat = markMat(col, 0.95);
+        var face = new THREE.Mesh(new THREE.CircleGeometry(r * 1.0, 34), faceMat);
         face.rotation.x = -Math.PI / 2;
-        face.position.set(cx, y, cz);
-        group.add(face);
+        g.add(face);
         // Two darker rings on the face, which is what a sprung membrane looks
         // like and, more usefully, what makes the middle of one findable.
         // (There was only ever one, at a third opacity, which under the grass
@@ -4581,15 +4587,71 @@
         [[0.3, 0.38], [0.64, 0.72]].forEach(function (b) {
             var ring = new THREE.Mesh(new THREE.RingGeometry(r * b[0], r * b[1], 32), ringMat);
             ring.rotation.x = -Math.PI / 2;
-            ring.position.set(cx, y + 0.004, cz);
-            group.add(ring);
+            ring.position.y = 0.004;
+            g.add(ring);
         });
-        var rim = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, 0.055, 8, 32),
-            new THREE.MeshLambertMaterial({ color: col }));
+        var rimMat = new THREE.MeshLambertMaterial({ color: col, emissive: new THREE.Color(col), emissiveIntensity: 0 });
+        var rim = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, 0.055, 8, 32), rimMat);
         rim.rotation.x = -Math.PI / 2;
-        rim.position.set(cx, y + 0.04, cz);
+        rim.position.y = 0.04;
         rim.castShadow = true;
-        group.add(rim);
+        g.add(rim);
+        group.add(g);
+        // The ring that runs out when it fires: hidden until then.
+        var wave = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40), new THREE.MeshBasicMaterial({
+            color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+            depthWrite: false, side: THREE.DoubleSide
+        }));
+        wave.rotation.x = -Math.PI / 2;
+        // Over the blades of the grass round the pad, which stand taller than
+        // a ring laid on the ground and hid it.
+        wave.position.set(cx, y + 0.09, cz);
+        // Drawn all along at nothing, not hidden: a mesh first shown mid-hole
+        // is a program compiled mid-hole (README → "Nothing compiles mid-hole").
+        group.add(wave);
+        (R.springs || (R.springs = [])).push({ pad: pad, g: g, y: y, r: r, rim: rimMat, face: faceMat, wave: wave,
+            col: col, base: new THREE.Color(col), t: -1 });
+    }
+
+    R.sprung = function (pad) {
+        var i, s;
+        for (i = 0; i < (R.springs || []).length; i++) {
+            s = R.springs[i];
+            if (s.pad !== pad) continue;
+            s.t = 0;
+            burst(s.g.position.x, s.y + 0.1, s.g.position.z, s.col, 12, 2.2);
+            return;
+        }
+    };
+
+    var SPRING_T = 0.7, _white = new THREE.Color(0xffffff);
+    function stepSprings(dt) {
+        var i, s, t, e;
+        for (i = 0; i < (R.springs || []).length; i++) {
+            s = R.springs[i];
+            if (s.t < 0) continue;
+            s.t += dt;
+            t = s.t;
+            if (t > SPRING_T) {
+                s.t = -1;
+                s.g.position.y = s.y; s.g.scale.set(1, 1, 1);
+                s.rim.emissiveIntensity = 0; s.wave.material.opacity = 0;
+                s.face.color.copy(s.base);
+                continue;
+            }
+            e = Math.exp(-7 * t);
+            /* Up off the board and back, wobbling wider and narrower as it
+               settles: a membrane, not a plate. Never down — the face is laid
+               a hair over the board, and below it the board is what shows. */
+            s.g.position.y = s.y + 0.05 * e * Math.abs(Math.sin(20 * t));
+            var k = 1 + 0.16 * e * Math.sin(20 * t);
+            s.g.scale.set(k, 1, k);
+            s.rim.emissiveIntensity = 0.9 * e;
+            s.face.color.copy(s.base).lerp(_white, 0.6 * e);
+            var q = t / SPRING_T;
+            s.wave.scale.setScalar(s.r * (1.1 + 2.6 * q));
+            s.wave.material.opacity = 0.7 * (1 - q) * (1 - q);
+        }
     }
 
     /* ── the black hole ─────────────────────────────────────────────────
@@ -7737,6 +7799,7 @@
         R.bobbers = [];
         R.belts = [];
         R.posts = [];
+        R.springs = [];
         R.lamps = [];
 
         /* One set of surfaces per hole: the textures behind them are the
@@ -8734,15 +8797,46 @@
     }
     R.look = 1;
 
-    function rollBall(pos) {
+    /* The glide (the owner on The Sluice, v1.277.0: "some subtle animation
+       for the glide"). On ice the ball is skating, not rolling: nothing grips
+       it, so its spin eases to a lazy GLIDE_SPIN of what a roll would turn,
+       and it throws up a sparse spray of ice-blue glints (white ones vanish on
+       white ice), one every GLIDE_EVERY
+       units it slides, more as it goes quicker. Drawn only: the physics has
+       never heard of it, and a ball that leaves the ice rolls at once. */
+    var GLIDE_SPIN = 0.35, GLIDE_EVERY = 0.9, GLIDE_EASE = 3;
+    function onIce(pos) {
+        var hole = R.hole;
+        if (!hole || !hole.pads) return false;
+        if (R.iceFor !== hole) {
+            R.iceFor = hole;
+            R.iceHas = hole.pads.some(function (p) { return p.kind === 'ice'; });
+        }
+        if (!R.iceHas) return false;
+        var top = P.surfaceUnder(hole, pos.x, pos.z, pos.y + P.stepUp(hole));
+        return !!(top && top.pad.kind === 'ice' && pos.y - top.y < C.BALL_R * 1.6);
+    }
+    function rollBall(pos, dt) {
         var dx = pos.x - R.lastBall.x, dz = pos.z - R.lastBall.z;
         var d = Math.hypot(dx, dz);
         var s = R.look = lookFor(R.hole);
         // A unit in a frame is not a roll, it is a pipe: the ball crossing the
         // hole to the sky portal, unseen, would otherwise spin fifty turns.
         if (d > 1e-5 && d < 1) {
-            R.ball.rotateOnWorldAxis(_axis.set(dz / d, 0, -dx / d), d / (C.BALL_R * s));
-        }
+            var ice = onIce(pos), grip = R.grip === undefined ? 1 : R.grip;
+            grip += ((ice ? GLIDE_SPIN : 1) - grip) * Math.min(1, (dt || 0.016) * GLIDE_EASE);
+            R.grip = grip;
+            R.ball.rotateOnWorldAxis(_axis.set(dz / d, 0, -dx / d), grip * d / (C.BALL_R * s));
+            if (ice) {
+                R.glideCarry = (R.glideCarry || 0) + d / GLIDE_EVERY;
+                if (R.glideCarry >= 1) {
+                    R.glideCarry = 0;
+                    var v = d / Math.max(dt || 0.016, 1e-3);
+                    burst(pos.x - dx / d * C.BALL_R, pos.y - C.BALL_R * 0.7, pos.z - dz / d * C.BALL_R,
+                        0x86c9ff, v > 6 ? 3 : v > 2.5 ? 2 : 1, 0.5 + Math.min(v, 10) * 0.05);
+                }
+            }
+        } else if (d >= 1) R.grip = 1;
         R.lastBall.set(pos.x, pos.y, pos.z);
         R.ball.scale.setScalar(s);
         R.ball.position.set(pos.x, pos.y, pos.z);
@@ -11307,7 +11401,7 @@
         if (aim && aim.club) R.aimClub = aim.club;
 
         syncMovers(world.time);
-        rollBall(world.ball);
+        rollBall(world.ball, dt);
         if (R.ballMats) {
             R.ballMats.uniforms.uGbTime.value = R.clock;
             R.ballMats.uniforms.time.value = R.clock;
@@ -11412,6 +11506,7 @@
         swayTrees(wind);
         bobDecor(wind);
         glowPosts(dt);
+        stepSprings(dt);
         if (G3.life) G3.life.update(dt, R.clock);
 
         var i;
@@ -12091,6 +12186,11 @@
     }
 
     G3.render = {
+        // The machines answering the ball (game.js handleEvents). `bumped` was
+        // written on the inside object and never handed out, so the Parlour's
+        // bumpers never flashed when struck, until v1.277.0.
+        bumped: R.bumped,
+        sprung: R.sprung,
         grassLift: grassLift,
         // How tall a kind of grass stands on the hole being played (setGrass).
         grassHeight: function (kind) { return SHELL_HEIGHT[kind] || 0; },

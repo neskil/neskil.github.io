@@ -187,7 +187,13 @@
            all round, with a golden hour on the snow. No mist, dust or grey
            day — a haze is exactly what clear high air is not, and it would
            take the range off the horizon the course is built under. */
-        alpine: ['clear', 'fair', 'golden', 'clear', 'fair', 'clear']
+        alpine: ['clear', 'fair', 'golden', 'clear', 'fair', 'clear'],
+        /* The side of a live mountain (Cinder Cone), which had no list and so
+           was dealt the seaside's — rain and sea mist on a volcano. Clear
+           air, a golden hour on the ash, a grey day of smoke and a haze that
+           reads as ash fall; and the embers go up through all of them
+           (`theme.motes`, below). */
+        volcano: ['clear', 'golden', 'fair', 'overcast', 'dust', 'clear']
     };
 
     // Skies a course is happy to open on.
@@ -195,7 +201,11 @@
 
     var MOTES = {
         pollen: { colour: 0xfff2c0, size: 0.045, count: 190, rise: 0.10, opacity: 0.30 },
-        dust: { colour: 0xd8c19a, size: 0.065, count: 260, rise: 0.02, opacity: 0.26 }
+        dust: { colour: 0xd8c19a, size: 0.065, count: 260, rise: 0.02, opacity: 0.26 },
+        /* Sparks off the mountain, rising: the owner found The Springboard's
+           background "a bit boring" (v1.277.0), and the one thing a volcano's
+           air has that no other course's does is that it glows. */
+        embers: { colour: 0xff7a2e, size: 0.075, count: 170, rise: 3.2, opacity: 0.62 }
     };
 
     var W = {
@@ -582,7 +592,9 @@
         if (k.haze) buildMist(g, hole, theme, k.haze);
         // A theme may refuse them: in the grid world a drifting pollen mote is
         // a soft white smudge across the glass, nearest the camera of all.
-        if (k.motes && MOTES[k.motes] && theme.motes !== false) buildMotes(g, MOTES[k.motes], softDot());
+        // …or name its own, whatever the sky (the volcano's embers).
+        var mk = typeof theme.motes === 'string' ? theme.motes : k.motes;
+        if (mk && MOTES[mk] && theme.motes !== false) buildMotes(g, MOTES[mk], softDot());
         // Birds want a sky to be seen against and daylight to be seen in.
         if (k.cloud < 0.8 && !k.rain && theme.birds !== false) buildBirds(g, hole, 5);
 

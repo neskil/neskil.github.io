@@ -304,6 +304,47 @@ Three released holes:
   bag, the folds are the world's: smooth the grid's line of play
   (`tools/groom-ground.mjs`) rather than move the tee again.
 
+## From the forge's feedback (batch 6 copy, v1.277.0)
+
+None of batch 6 rated, two of its maps played (README → "The forge", "Batch
+6's copy"): the batch is kept and still waiting, and the rating form is six
+chips now. Four released holes:
+
+- **Burnside** (`whinstone:3`, keep, fun 4, look 5, an eagle two: "Remove or
+  lessen the out of bounds sticks please and make hole s bit longer"): one
+  rectangle of boundary out of the picture instead of the L round the pool,
+  and the tee and its dune twelve units back (58 → 69). The bot with hands
+  2.92 → 3.25; the perfect bot 2 → 3. **Not yet seen.**
+- **The Carousel** (`works:2`, keep, fun 5): nothing asked.
+- **The Sluice** (`icehouse:3`, keep, fun 3, four strokes: "Auto selector
+  should pick putter (and show that you change it …) and the ice is perhaps
+  too icey? Would be nice with some subtle animation for the glide"): the
+  mini bag picks the putter or the mallet at the tee and after each stroke,
+  and shows the swap (README → Icehouse Yard, "The putter or the mallet");
+  The Sluice's tee hands you the putter. The ball skates on ice and throws
+  ice-blue glints (README → "The glide"; too quick to catch on this box's
+  SwiftShader frame rate, so **look at it on the phone**). The ice is
+  unchanged: the putter halves the pace on it, and FRICTION.ice is the whole
+  course's design. If "too icy" comes back with the putter in hand, that is
+  the next move, and it moves all six holes. **Not yet seen.**
+- **The Springboard** (`cinder:0`, fix, fun 3, a par: "Why do we even need
+  both mallet and putter on most mini golf maps? Also background is a bit
+  boring here and the bounce pad could be more fun. Hard to ace?"): the pad
+  answers a firing (bulge, flash, a ring and sparks, the pop); embers rise
+  over the whole of Cinder Cone, and the volcano has skies of its own instead
+  of the seaside's rain. Its ace share is 0.64%, an opener's, so the line was
+  left alone. **Not yet seen.**
+- **A design question for the owner: one rolling club?** The game now hands
+  you the right one of the two, so you should rarely have to choose. If both
+  still feel like one club too many, the next step is a single putter whose
+  reach grows with the swing (the mallet's twenty of power at the top of the
+  meter, the putter's feel at the bottom). That changes every mini hole's ace
+  share, which is why it was not done unasked.
+- Found on the way: the Parlour's bumpers never flashed when struck.
+  `R.bumped` was written on render.js's inside object and never exported, so
+  game.js's call to it found nothing. It is exported now, with the pad's
+  `sprung`.
+
 ## The owner's ideas waiting their turn
 
 Both done in v1.162.0 (see "After the handoff was written" below and README

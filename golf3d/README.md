@@ -2123,9 +2123,34 @@ sand, or somewhere it never arrives.
 | 1 | Cold Store | 3 | The pin is on a mat beside the tee, behind the racking down the middle of the store. Putt away from it: up the ice, round the banked end and back down the other aisle — thirty units for a gap of four, which only ice can do. Short stops on the ice; the mat is where it has to die, and past it is the open door. |
 | 2 | The Salt Line | 3 | A bar of grit across the sheet with one gap in it. Sand keeps four thousandths of the ball's speed. |
 | 3 | The Draught | 3 | The sheet falls east and ice holds nothing, so the gutter of ordinary grass at the bottom of it is the hole. A pillar stands where the putt at the flag crosses the sheet. |
-| 4 | The Sluice | 3 | A belt across the corner and grit on the far side of it. The belt is a governor — whatever pace a ball brings, it leaves at the belt's — so the pin is past the spot where that pace dies, and the line up the west side has to bring some of its own. |
+| 4 | The Sluice | 3 | A belt across the corner and grit on the far side of it. The belt is a governor — whatever pace a ball brings, it leaves at the belt's — so the pin is past the spot where that pace dies, and the line up the west side has to bring some of its own. The tee hands you the putter (see "The putter or the mallet" below). |
 | 5 | Glass Table | 3 | An iced green half a unit up. Nothing to run up, nothing to stop on, and one club in the bag that arrives and stays. |
 | 6 | The Cold Room | 3 | The finale, and both questions at once. The green is a dais across the room with a sheer face to the tee and one way up it on the ground, an ice ramp on the left: a putt up it has one place to stop, the top, and short comes back to your feet while long goes over the back into the grit. The bold line is the mallet in off the left wall and up the ramp at an angle; the Checker flies the face and sits down, which is the safe two. |
+
+**The putter or the mallet** (v1.277.0, the owner on The Sluice: "Auto
+selector should pick putter (and show that you change it with some viz and or
+animation) and the ice is perhaps too icey?"; and on The Springboard: "Why do
+we even need both mallet and putter on most mini golf maps?"). Every mini tee
+started with the mallet and nothing picked again after a stroke, so on ice —
+where a full putt already coasts thirty-two units — you were handed the club
+that sails past everything, and a tap-in was struck with a hammer unless you
+went to the bag. Now the game picks between the two rolling clubs at the tee
+and after every stroke (`game.js → rollClub`): the putter when three quarters
+of its stroke brings the ball within a unit and a half of the cup on one of
+thirteen lines within 75° of it, simulated, so ice, slopes, belts and a rail
+to bank off all count and a putt that climbs a loop and rolls back counts for
+nothing; otherwise the mallet. A loft taken on purpose is left alone. The swap
+is shown the way the long game's is (`cueSwap`: the pill rings and the name
+rolls in, the bag lifts the club), and at a mini tee too when it is the
+putter. Five tees start with it — The Sluice, The Crater, Bumper City, The
+Flippers, The Backboard — and every hole hands it to you for the short one.
+The ice itself is unchanged: the putter is half the mallet's pace on it, and
+FRICTION.ice is the whole course's design.
+
+**The glide** (render.js → `rollBall`, `onIce`). On ice the drawn ball's spin
+eases to about a third of a roll — it skates rather than rolls — and it
+flicks up a sparse spray of ice-blue glints as it slides, more the quicker it
+goes. Drawn only; the physics is the physics.
 
 #### Helter Skelter
 
@@ -2193,6 +2218,17 @@ out of strokes. Now the lawn ends in a half circle round the vent, railed all
 the way, so there is no grass past it. The block is gone, and the pin has moved
 to the far half of a wider crater floor, out of reach of any line through the
 vent: the flight from the lawn comes down in the near half and leaves a putt.
+
+**The Springboard, v1.277.0** (the owner: "the bounce pad could be more fun",
+"background is a bit boring here", "Hard to ace?"). A launch pad answers now:
+physics reports a firing (`events.sprung`), and the pad bulges up and wobbles
+back, its face flashes white and its rim glows, a ring of its colour runs out
+over the grass and a fistful of sparks goes up, with the bumpers' pop
+(render.js → `R.sprung`, `stepSprings`). The kick is the same kick, so the
+hole measures as it did: 0.64% aces in the hole lab, an opener's share. The
+mountain's air glows: the volcano theme has embers going up under any sky
+(`theme.motes: 'embers'`, weather.js `MOTES`), and its own list of skies — it
+had none, and was dealt the seaside's, rain and sea mist on a volcano.
 
 #### Apogee Yard
 
@@ -2520,7 +2556,7 @@ green behind a pool, an island and a point between sand and water.
 | 1 | The Whins | 4 | Three pots in the middle of the landing ground, where a full drive comes down. Wide and safe to the left of them, or tight between them and the stakes on the right for the open line in. The green is on a shelf a unit up, and short runs back down the bank. |
 | 2 | The Punchbowl | 4 | A seven-unit burn across the hole where a full drive runs out: throttle the drive short of it, or thread the six-unit neck of dry ground between its end and the stakes on the left. The green is in a ring of humps that feeds the second back to the pin. |
 | 3 | The Sandhill | 4 | A whinstone dune four units high down the right with the boundary along its foot, two pots on the left where the drive lands, and the longest, thinnest green on the course between two bunkers. A question of line more than length. |
-| 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a pool in the corner, with the stakes behind it. Go up the left and round, or carry as much of the water as you dare and land in the rough a club nearer. |
+| 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a pool in the corner. Go up the left and round, or carry as much of the water as you dare and land in the rough a club nearer. Sixty-nine units since v1.277.0, and the stakes stand back out of the picture. |
 | 5 | The Ait | 3 | An island green in a ring of water. Seven units of carry and no way to lay up. |
 | 6 | Elbow Point | 5 | Two pots in the landing ground and the stakes close on the right, then hard left round a pool lying in country that is not the golf course. The second is the wager: round the corner, or across the end of the pool. The green is out on the point, a long bunker across its front and water close behind. |
 
@@ -2558,6 +2594,18 @@ would be describing a wall that is not there. You may still fly the corner, and
 the pool is what decides how much of it: carry falls off with the square of the
 speed, so the further across the water a line goes, the less of a margin it
 has. Burnside's pool is in reach only because its tee is up in the dunes.
+
+Burnside is no longer one of the two (v1.277.0, the owner: "Remove or lessen
+the out of bounds sticks please and make hole a bit longer", after an eagle
+two on the par four). Its L put a row of stakes round the back of the pool,
+right where the eye goes from the tee, and the pool was doing the work
+already. Its boundary is one rectangle now, out past the crags on the right
+and behind the green, so the corner is water and rough and the long way round
+on the right is open, if slow. And it is twelve units longer from the tee end,
+the way `moor`'s `z0` was written for: the tee and its dune went back to
+(13, −8) and a row of rough was added in front, so every other coordinate,
+the dune field included, stays where it was. 58 → 69 units; the bot with
+hands 2.92 → 3.25 a round (sixteen rounds).
 
 **A tee up in the dunes is a hump, not a row.** A `bands` row runs the width of
 the property, so a tee lifted on one is a tabletop across the whole hole with a
@@ -5594,6 +5642,19 @@ with `--worlds <id> --count 1 --lean <n>` (`--recipe '{"us":[u],"turns":[t]}'`
 for their own patch), then `--with` all fourteen into the batch.
 20 worlds sampled from nothing in about eight minutes.
 
+**Batch 6's copy** (v1.277.0) came back with none of batch 6 rated and two of
+its fourteen maps played: glowwood in three on its par four, Raku Aspens in
+seven on its par three. That is what batch 2's and batch 4's first copies
+did, so the recipe did not move, no batch 7 was forged (it would have
+replaced `js/forge-maps.js`, and the unplayed batch with it) and nothing went
+into the tour. Batch 6 is still the batch, waiting. Two copies in three have
+now come back unplayed, while the released holes the owner was playing
+anyway came back rated, so the form went from nineteen chips to six and
+difficulty to three words (FORGE-FEEDBACK.md has the mapping). The
+released-hole notes are HANDOFF.md's "batch 6 copy": Burnside longer and
+without the stakes round its pool, the mini bag picking the putter or the
+mallet for you, the glide on ice, and The Springboard's pad and embers.
+
 **In the game.** The last chip in ☰ is **Dev mode**, the game's existing
 dev mode (it was five taps on About; it also gives the free Pro Shop
 unlocks). Off, a tap turns it on; on, it reads **Dev menu** with the build
@@ -5606,10 +5667,10 @@ too**, the dev swing styles and where they apply (out of the Swing pad, which
 is now the touch swing's for everyone), and the tools — unlock all balls,
 reset the dev unlocks, **Clear ratings**, turn dev mode off. A forge
 map is not left without a verdict: `nextHole` puts up the form first. The
-form asks for a verdict (Keep / Keep if fixed / Drop), Fun, Difficulty and
-Looks out of five, any of a dozen issue chips (`G3.forge.ISSUES`, each
-named for the part of the recipe it would move) and a line of the owner's
-own. The strokes taken are filled in.
+form asks for a verdict (Keep / Keep if fixed / Drop), Fun and Looks out
+of five, Difficulty in three words, any of six issue chips
+(`G3.forge.ISSUES`, each grouping what it would move; there were nineteen
+until v1.277.0) and a line of the owner's own. The strokes taken are filled in.
 
 **A changed map is a new map** (the owner: "give the maps a new id when you
 update them"). A verdict is stored under a key made from what the map is,

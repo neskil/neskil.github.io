@@ -84,6 +84,43 @@
         return best;
     }
 
+    /* Mini golf's two rolling clubs, picked for what is in front of the ball
+       (the owner on The Sluice, v1.277.0: "Auto selector should pick putter
+       (and show that you change it with some viz and or animation)"). Every
+       mini tee used to start with the mallet and nothing picked again after
+       a stroke, so on ice — where a full putt coasts thirty-two units, four
+       times what it does on felt — the game handed you the club that sails
+       past everything. The putter is the club when three quarters of its
+       stroke (1 / ROLL_MARGIN) brings the ball within ROLL_NEAR of the cup on
+       one of thirteen lines within 75° of it: simulated putts, so ice, a
+       slope, a belt and a rail to bank off all count, a dogleg's line round
+       its corner is among them where the straight one runs into a pillar
+       (The Sluice's does), and a putt that climbs a loop and rolls back
+       counts for nothing. Otherwise the mallet. Null when the bag lacks
+       either. */
+    var ROLL_MARGIN = 1.3, ROLL_NEAR = 1.5, ROLL_FAN = [0];
+    for (var rf = 0.2; rf < 1.31; rf += 0.2) ROLL_FAN.push(-rf, rf);
+    function rollClub(hole, from) {
+        var b = bag(), putter = null, mallet = null, i, j, k;
+        for (i = 0; i < b.length; i++) {
+            if (b[i].id === 'putter') putter = b[i];
+            else if (b[i].id === 'mallet') mallet = b[i];
+        }
+        if (!putter || !mallet) return null;
+        var cx = hole.cup.x, cz = hole.cup.z, yaw = Math.atan2(cx - from.x, cz - from.z);
+        var n = Math.ceil(C.MAX_SHOT_SECONDS / C.SIM_DT), t = state.world ? state.world.time : 0;
+        for (j = 0; j < ROLL_FAN.length; j++) {
+            var w = P.createWorld(hole, { x: from.x, z: from.z }, t);
+            if (!P.launch(w, yaw + ROLL_FAN[j], putter.power / ROLL_MARGIN, 0, 0)) continue;
+            for (k = 0; k < n; k++) {
+                P.advance(w, C.SIM_DT, {});
+                if (w.sunk || (w.ball.x - cx) * (w.ball.x - cx) + (w.ball.z - cz) * (w.ball.z - cz) < ROLL_NEAR * ROLL_NEAR) return putter;
+                if (w.splash || w.out || !w.moving) break;
+            }
+        }
+        return mallet;
+    }
+
     function toast(msg, kind, ms) {
         // Nothing talks over the demo screen. The caddie's running
         // commentary is for a player who pressed Simulate and wants to know
@@ -710,6 +747,7 @@
            out fewer clubs than the last one, and the club in hand has to be
            one of them. Kept if it survived the change, so walking down a
            course does not keep resetting you to the driver. */
+        var clubBefore = state.club ? state.club.id : null;
         state.bag = G3.bagFor(hole);
         state.greenBag = null;
         gravityWarn(hole);
@@ -732,7 +770,9 @@
            which is the putter — nine units of roll on a lane the mallet runs
            the length of. A hole whose own bag has no mallet keeps that rule. */
         else if (hole.mini && hole.needsLoft && loftClub()) state.club = loftClub();
-        else if (hole.mini && clubById('mallet').id === 'mallet') state.club = clubById('mallet');
+        else if (hole.mini && clubById('mallet').id === 'mallet') state.club = rollClub(hole, hole.tee) || clubById('mallet');
+        // A mini tee handed the putter says so, the way a swap after a stroke does.
+        if (hole.mini && clubBefore && clubBefore !== state.club.id && state.club.id === 'putter') setTimeout(cueSwap, 900);
         if (G3.bag && G3.bag.setBag) {
             G3.bag.setBag(state.bag);
             G3.bag.setSelected(state.club.id);
@@ -2807,6 +2847,11 @@
             if (A.pop) A.pop(P.groundSpeed(b));
             if (R.bumped) R.bumped(ev.bumped || ev.kicked);
         }
+        // A launch pad firing: the coil's pop, and the pad answers (render.js).
+        if (ev.sprung) {
+            if (A.pop) A.pop(P.speedOf(b));
+            if (R.sprung) R.sprung(ev.sprung);
+        }
         if (ev.bounce && now - lastBounceAt > 60) {
             lastBounceAt = now;
             A.bounce(P.groundSpeed(b));
@@ -3137,6 +3182,13 @@
        sand puts on them — bag() and the lie cards already say both. */
     function nextClub() {
         var hole = state.world.hole, b = state.world.ball;
+        if (hole.mini && !hole.needsLoft && state.club && !state.course.isRange) {
+            // Only between the two rolling clubs: a loft taken on purpose stays.
+            if (state.club.id !== 'putter' && state.club.id !== 'mallet') return;
+            var r = rollClub(hole, b);
+            if (r && r !== state.club) { pickClub(r, true); cueSwap(); }
+            return;
+        }
         if (!hole.longGame || state.course.isRange || !state.club) return;
         if (state.lieBagFor === 'green') return;
         var onTee = Math.abs(b.x - hole.tee.x) + Math.abs(b.z - hole.tee.z) < 0.5;
@@ -6453,7 +6505,7 @@
         var sc = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']];
         ffButtons($('ff-verdict'), G3.forge.VERDICTS, 'verdict');
         ffButtons($('ff-fun'), sc, 'fun');
-        ffButtons($('ff-diff'), sc, 'difficulty');
+        ffButtons($('ff-diff'), G3.forge.DIFFICULTY, 'difficulty');
         ffButtons($('ff-look'), sc, 'look');
         ffButtons($('ff-issues'), G3.forge.ISSUES, 'issues', true);
         $('ff-note').value = FF.note || '';
