@@ -1355,11 +1355,12 @@ Quarry and Highland became one course.) **Step Up** has two ramps to one shelf �
 gentle one on the left, a short steep one on the right that only a firm hit
 gets over — and a pool between them at the foot of the face, which is where
 the line at the flag goes. **The Drop** keeps the drop off the front of the
-pillar over the pool, and adds a stair of planks down its east side that cannot
-put you in the water and leaves a long putt back. The drop is not at the flag
-any more: a block of quarry stone stands on that line below the pool, too tall
-to fly, with the pin in its lee, and a bank across the green to the west of it
-turns a drop aimed at the bank along the back of the block to the pin. The stair is a stair rather
+pillar over the pool and a stair of planks down its east side, and since
+v1.281.0 the ground below does the rest: the green's far west corner is banked
+like a quarter of a velodrome and carries a drop sent up the west side round
+on to the pin along the back, a grassed spoil heap in the middle stands on the
+line at the flag, and the stair's landing has a curved stone board that turns
+a ball coming down the steps up the green. The stair is a stair rather
 than a sloped chute for a reason worth knowing: a rail is a level box as tall
 as the highest ground it guards, so the sides of a chute falling two units are
 one blank wall the height of the pillar. **The Cannon**'s green runs off to the
@@ -3333,11 +3334,11 @@ would draw a broad curve in facets.
 adventure lane used to get this pass, and what it bought was light and shade
 across the grass at the price of a putt that wandered for no reason the hole
 could give: a mini golf lane is a carpet, and the obstacles are the point. So
-it is opt-in now, with the reason written beside the flag. One hole asks —
-Quarry Ridge's *The Drop*, whose eight-unit landing green is where the hole is
-decided once you are over the edge — and `tests.html` holds it both ways
-round: *a drawn hole rolls only when it says rolling: true*, and *a hole that
-does say it gets them*. The long game is untouched by any of this; its country
+it is opt-in now, with the reason written beside the flag. No shipped hole
+asks any more (Quarry Ridge's *The Drop* did until v1.281.0, when its green
+was shaped by hand instead), and `tests.html` holds it both ways round: *a
+drawn hole rolls only when it says rolling: true*, and *a hole that does say
+it gets them* — asked of a hole the suite builds for the purpose. The long game is untouched by any of this; its country
 comes from `shape`, `moor` and the hummocks. Everything below is how the pass
 behaves on a hole that asks for it.
 
