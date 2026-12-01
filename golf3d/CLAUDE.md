@@ -196,6 +196,45 @@ really have the game play feeling"). What that has meant in practice:
 - **A count is a floor, never a quota.** "There are N bunkers to check" exists
   so a check cannot pass by finding nothing. Rebuilding a hole may move it.
 
+### Classic mini golf (the owner, v1.283.0–v1.285.0)
+
+What the owner asked for when Seaside Green was rebuilt, and what building it
+taught. README → "Seaside Green was rebuilt" has the hole-by-hole table.
+
+- **Classic means flat floors and nothing moving but the ball.** "I don't want
+  a slant on the floor, they should be flat." A tilt is invisible from the tee;
+  on a classic course everything that turns the ball must be something the
+  player can see — a rail, a 45° bank, a door, a curve, the edge of the water.
+  Slopes, gates and machines belong on the adventure shelf.
+- **Use the real classic repertoire, in climbing order**: a block on the line,
+  a dogleg, a hairpin round a curved end, a windmill/lighthouse with a door,
+  an island green over a bridge, a railless closer over water. Look the
+  genre up rather than inventing furniture.
+- **Round segments are welcome** (`pad.round`, the `rounded()` helper beside
+  Seaside): a curved end the ball can ride, a round island back, a round stage.
+  A round edge inside a `gaps` rectangle has no rail — "no back board if you
+  put too hard" is a good closer: overhit and it is in the water.
+- **Size ace lines to the mallet after its rails.** It runs ~16 units on open
+  green but only ~10–12 once it has come off a bank or round a curve; a curve
+  bleeds more pace than a 45° bank. Seaside's first Bend (~17 units off one
+  bank) and the Hairpin's first pin (bottom of the return leg) had no ace at
+  all. Use `rest-map.mjs` to see where full-weight balls actually stop, and put
+  the pin there.
+- **A Z (two opposite turns) has no one-shot ace**: after the first curve the
+  ball runs along the far rail and meets the end wall head-on. And a Z whose
+  legs overlap in x lets a straight diagonal reach the pin, which breaks the
+  straight-putt rule. That is why Seaside has a hairpin instead of a
+  lightning bolt.
+- **A lofted club on a water hole will usually make the straight chip at the
+  flag drop.** On a classic course, take it out of the bag rather than build
+  round it.
+- **Put props off the hole and into the backdrop.** A palm stood in the sea
+  next to a lane looked wrong; the palm island out in the bay (`life.js →
+  isle`) reads right.
+- **A splash has to read for a ball rolling in at walking pace**, not just a
+  hard landing: `groundfx.splash` draws a solid crown and jet at a floor size
+  for that reason. Keep that floor if you touch it.
+
 ## Things that will bite
 
 - **Live worlds are on at the start of every visit, on every device, and
