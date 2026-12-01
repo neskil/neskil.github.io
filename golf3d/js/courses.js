@@ -5379,7 +5379,7 @@
                and a ball through a door on the angle went off the east rail
                to the pin under them, at any moment of either beat.
 
-               So the clocks came down to the doors (v1.277.0). Each one turns
+               So the clocks came down to the doors (v1.278.0). Each one turns
                just behind its own door, and the ace is through the door and
                *off the machine*: the bell on the right sends a ball that
                meets it at the right moment back across to the pin, and the

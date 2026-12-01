@@ -1670,7 +1670,7 @@ What the first sweep found (v1.105.0), over the seventy-eight drawn holes:
   bold line is still there: Cold Store, The Draught and The Sluice; The Ash
   Slide and Caldera; The Springboard; The Jetty; The Drop and The Cannon; The
   Mill; Plunger Lane; Pendulum. The rest were rebuilt or retired since (First Gear the
-  last, v1.277.0).
+  last, v1.278.0).
 - **The Sluice gave two shots in a hundred away.** Its belt is a governor —
   whatever pace a ball brings, it leaves at the belt's — and the grass at the
   end took that pace off at one spot, which was where the pin was. 0.32% now.
