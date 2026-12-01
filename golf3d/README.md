@@ -6335,6 +6335,18 @@ Four things the owner's phone showed, each fixed where it starts:
   a unit in a frame (a pipe), breaks the line. The turf walks the list only
   inside the line's bounding box, so the rest of the course pays one compare.
 
+**A long hole cuts its own grass** (v1.275.1, `render.js → setGrass`). The
+heights above were set against the mini golf ball; the long game's is under
+half its size (`CONFIG.LONG_BALL`), so a 0.165 fairway was two of its balls
+deep and hid the ball and the club head, and looked no shorter than the rough.
+On a long hole the green is cut to 0.022 and the fairway to 0.04, under the
+ball, and the rough stands at 0.2, well over it (the nest keeps a ball in it in
+sight). Everything that asks how tall grass is reads `SHELL_HEIGHT` after
+`setGrass` has run, and life.js asks `render.grassHeight`. The fins part round
+a long-game ball the way the shells do, and inside a long course they only
+stand over a drop of half a unit or more: a step between rows is a bank, and a
+fin along it stood in front of the ball.
+
 `shader-tests.html` → "THE GRASS AT AN EDGE" holds the fins to where they
 belong.
 

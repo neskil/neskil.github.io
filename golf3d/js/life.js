@@ -146,7 +146,10 @@ window.G3 = window.G3 || {};
     // Where the top of the grass is, which is what a thing lying on it rests on.
     function matTop(hole, x, z) {
         var g = groundAt(hole, x, z);
-        return g ? g.y + (MAT[g.pad.kind] || 0) * 0.6 : null;
+        // The renderer's own answer when it has one: a long hole cuts its
+        // fairway shorter (render.js → setGrass).
+        var R = G3.render, h = R && R.grassHeight ? R.grassHeight(g ? g.pad.kind : '') : null;
+        return g ? g.y + (h !== null ? h : (MAT[g.pad.kind] || 0)) * 0.6 : null;
     }
 
     function flowers(b, hole, it, look) {
