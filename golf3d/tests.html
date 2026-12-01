@@ -2595,7 +2595,14 @@
                 return true;
             }
 
-            ALL.forEach(function (entry) {
+            /* No shipped drawn hole rolls any more (The Drop, the last, has
+               had its ground shaped by hand since v1.281.0), so the contour
+               is measured on a hole built here for the purpose as well —
+               the pass still runs for any hole that asks, and these checks
+               still have to see it. */
+            var ROLL_LAB = { course: { id: 'lab' }, hole: G3.authoring.build({ name: 'Rolling Lab', par: 3, rolling: true,
+                pads: [G3.authoring.pad(0, 0, 8, 16)], tee: { x: 4, z: 1.5 }, cup: { x: 4, z: 14 } }) };
+            ALL.concat([ROLL_LAB]).forEach(function (entry) {
                 entry.hole.pads.forEach(function (p) {
                     if (!hasRelief(p) || p.kind === 'sand') return;
                     if (entry.hole.open) return;      // Whinstone's ground is its own thing
@@ -2704,6 +2711,14 @@
             });
             assert('a drawn hole rolls only when it says rolling: true',
                 !strayRoll, strayRoll + ' has contour humps and did not ask for them');
+            /* No shipped hole asks any more — The Drop, the last, has had
+               its ground shaped by hand since v1.281.0 — so the other half is
+               asked of a hole built here, which still proves the flag works. */
+            if (!askedRoll) {
+                ROLL_LAB.hole.pads.forEach(function (p) {
+                    (p.bumps || []).forEach(function (b) { if (b.contour) askedRoll++; });
+                });
+            }
             assert('and a hole that does say it gets them', askedRoll > 0,
                 askedRoll + ' contour humps on the rolling holes');
             assert('no contour is steeper than the surface it is cut into',
