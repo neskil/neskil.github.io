@@ -10252,6 +10252,16 @@
             closeMenu();
         });
         $('menu-fs').addEventListener('click', toggleFsAuto);
+        /* The picker's way back to the title screen: the caddie's demo with
+           "Start game" over it, as a visit opens. The press that got here
+           has already been and gone as a pointerdown/keydown, so the demo's
+           any-press-leaves listener does not take it straight back out. */
+        $('menu-btn-home').addEventListener('click', function () {
+            if (!G3.bot) return;
+            menuKind = null;
+            $('menu').className = 'modal';
+            startDemo();
+        });
         loadSchool();
         $('sc-toggle').addEventListener('click', function () {
             this.blur();
