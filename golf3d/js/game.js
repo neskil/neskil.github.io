@@ -995,6 +995,7 @@
     /* The shot itself. `g` is the gate that was just played, or null for a
        swing that never needed one. */
     function strike(g) {
+        if (!demo && !sim) { hintDid('swing'); hints.strokes++; }
         var b = state.world.ball;
         var frac = state.aim.power / state.club.power;
         var lie = P.surfaceUnder(state.world.hole, b.x, b.z, b.y + P.stepUp(state.world.hole));
@@ -2252,6 +2253,58 @@
         tipQuiet = TIP_QUIET;
         tutorSaid = '';
         syncTutor();
+    }
+
+    /* ── idle hints ──
+
+       Somebody who sits on a shot without touching anything early in a
+       visit gets a nudge: soft chevrons over the course saying swipe to aim
+       (and pinch to zoom), and an arrow down and back up in the swing pad.
+       Only for what they have not done yet this visit, only after
+       HINT_WAIT of no presses or keys (a mouse drifting over the page is
+       not a go at the game), and only for the first HINT_STROKES strokes of
+       the visit, at most HINT_SHOWS times — so it is the start of a session
+       and nothing after. Any press puts them away. They stand aside for the
+       coach, except its aim step, which they point at. */
+    var HINT_WAIT = 6000, HINT_SHOWS = 3, HINT_STROKES = 2;
+    var hints = { did: { aim: false, swing: false, zoom: false }, strokes: 0, shows: 0,
+                  quiet: performance.now(), up: '' };
+    function hintDid(k) { hints.did[k] = true; }
+    function hintPoke() {
+        hints.quiet = performance.now();
+        if (hints.up) showHints('');
+    }
+    function showHints(which) {
+        hints.up = which;
+        var aim = $('hint-aim'), lane = $('swipe');
+        aim.hidden = which.indexOf('aim') < 0;
+        $('hint-zoom').hidden = hints.did.zoom;
+        lane.classList.toggle('hinting', which.indexOf('swing') >= 0);
+        if (!aim.hidden) {
+            // Over the course, above the pad: the middle of what can be dragged.
+            var stage = $('stage').getBoundingClientRect(), lr = lane.getBoundingClientRect();
+            var top = lane.offsetWidth ? lr.top - stage.top - aim.offsetHeight - 24 : stage.height * 0.35;
+            aim.style.top = Math.round(Math.max(90, Math.min(stage.height * 0.42, top))) + 'px';
+        }
+    }
+    function syncHints(now) {
+        var lane = $('swipe'), coach = $('coach');
+        var open = state && state.world && styleLive() === 'swipe' && styleOpen() && !swipe &&
+            !lane.hidden && lane.offsetWidth > 0 && !document.querySelector('.modal.show') &&
+            !$('stage').classList.contains('picker-open') && !$('stage').classList.contains('replaying') &&
+            (coach.hidden || (tutor === 0 && !tip));
+        var want = '';
+        if (open && hints.strokes < HINT_STROKES && now - hints.quiet > HINT_WAIT) {
+            if (!hints.did.aim) want += 'aim ';
+            if (!hints.did.swing && coach.hidden) want += 'swing';
+        }
+        want = want.trim();
+        if (want === hints.up) return;
+        if (want && !hints.up) {
+            if (hints.shows >= HINT_SHOWS) return;
+            hints.shows++;
+        }
+        showHints(want);
     }
 
     /* ── the ghost swing ──
@@ -4838,6 +4891,7 @@
                 // Screen-right spins the view to the right, and dragging down
                 // lifts the camera, the way pushing the ground away would.
                 state.aim.yaw = look.yaw - (e.clientX - look.x) * 0.008;
+                if (Math.abs(e.clientX - look.x) > 12) hintDid('aim');
                 // …unless the camera is locked, in which case the sideways half of
                 // that goes into the shot and nowhere near the view. Say so.
                 if (Math.abs(e.clientX - look.x) > 24) sayLocked();
@@ -4988,6 +5042,7 @@
         if (!state || state.phase !== 'aim' || gate) return;
         fadeSwingCard();
         state.aim.yaw += by;
+        hintDid('aim');
     }
 
     function powerFromEvent(e) {
@@ -5058,6 +5113,7 @@
 
     var ZOOM_NEAR = 4, ZOOM_FAR = 24;
     function zoom(delta) {
+        hintDid('zoom');
         setZoom(R.cam.dist + delta);
     }
     function setZoom(d) {
@@ -8365,6 +8421,7 @@
         // The coach shows only while a shot is the player's; asked every
         // frame so it goes the moment the ball does (`syncTutor`).
         syncTutor();
+        syncHints(now);
         syncMiniMapBall();
         stepFlight(dt);
 
@@ -10100,6 +10157,9 @@
             else if (compactQuery.addListener) compactQuery.addListener(syncCompact);
         }
         $('howto-close').addEventListener('click', closeHowTo);
+        ['pointerdown', 'keydown', 'wheel'].forEach(function (t) {
+            window.addEventListener(t, hintPoke, { capture: true, passive: true });
+        });
         $('menu-howto').addEventListener('click', openHowTo);
         $('howto-demo').addEventListener('click', function () { demoAsked = true; closeHowTo(); });
         $('howto').addEventListener('click', function (e) { if (e.target === this) closeHowTo(); });

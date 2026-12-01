@@ -577,6 +577,17 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   them for good. How to play's "Show me a good swing" closes the page and
   plays the ghost swing as soon as the pad is up.
 
+  **Idle hints** (v1.273.0, game.js "idle hints"). Early in a visit, somebody
+  who sits on a shot for six seconds without a press or a key (a mouse
+  drifting over the page does not count) gets soft chalk hints for whatever
+  they have not done yet this visit: "Swipe to aim" between two drifting
+  chevrons over the course, with "Pinch to zoom" under it until they have
+  zoomed (Drag / Scroll on a mouse), and an arrow that runs down the swing
+  pad's guide and back up while its cue brightens. Only for the first two
+  strokes of the visit and at most three times; any press puts them away.
+  They stand aside for the coach, except on its aim step, which they point
+  at. Nothing is stored — a new visit starts the count again.
+
   After the shot a card under the topbar and the View row (`showSwingCard`,
   `placeSwingCard`) draws the swipe small against a straight line and the lean
   that was forgiven, gives the grade, and says one line per thing read —
