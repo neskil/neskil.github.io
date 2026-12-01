@@ -907,7 +907,7 @@
             });
 
             /* Gravity tiles (render.js → "gravity tiles"): the net is folded
-               in the vertex stage, behind G3_FOLD, by three of three.js's own
+               in the vertex stage, behind G3_FOLD, by two of three.js's own
                chunks. A replace() that finds nothing to replace fails
                silently and the hole is drawn flat, so the chunks are checked
                for the fold first; then every hole with faces must build and
@@ -916,9 +916,9 @@
                and a hole without faces must be left alone. */
             section('GRAVITY TILES');
             var SC = THREE.ShaderChunk;
-            assert('the fold is in all three vertex chunks',
-                SC.project_vertex.indexOf('g3FoldP') >= 0 && SC.defaultnormal_vertex.indexOf('g3FoldN') >= 0 &&
-                SC.worldpos_vertex.indexOf('g3FoldP') >= 0 && SC.common.indexOf('uniform vec4 g3Seg') >= 0);
+            assert('the fold is in both vertex chunks it belongs in, and the normals are left alone',
+                SC.project_vertex.indexOf('g3FoldP') >= 0 && SC.worldpos_vertex.indexOf('g3FoldP') >= 0 &&
+                SC.common.indexOf('uniform vec4 g3Seg') >= 0 && SC.defaultnormal_vertex.indexOf('g3') < 0);
             var folded = 0, _g1 = new THREE.Vector3(), _g2 = new THREE.Vector3();
             G3.COURSES.forEach(function (course) {
                 // The drawn courses only: the tour and Endless deal their holes.
@@ -1053,7 +1053,17 @@
         if (glOK) {
             section('THE BLACK HOLES');
             var bhDecl = declaredUniforms(SH.BLACKHOLE_FS).concat(declaredUniforms(SH.BLACKHOLE_VS));
-            [['cinder', 2, 'a pipe'], ['apogee', 4, 'a well']].forEach(function (pick) {
+            /* Holes are found by what they have, not where they stand on a
+               card: Through the Pipe was cinder 3 here, and when The Tube
+               took its place the pipe and the crust these sections check went
+               with it. */
+            function holeWith(courseId, has) {
+                var hs = G3.courseById(courseId).holes;
+                for (var k = 0; k < hs.length; k++) if (has(hs[k])) return k;
+                return -1;
+            }
+            [['cinder', holeWith('cinder', function (h) { return h.warps && h.warps.length; }), 'a pipe'],
+             ['apogee', 4, 'a well']].forEach(function (pick) {
                 var c = G3.courseById(pick[0]), h = c.holes[pick[1]];
                 drainErrors();
                 var built = attempt('a hole with ' + pick[2] + ' builds and draws', function () {
@@ -1089,7 +1099,9 @@
                one in its warning and one while it is molten. */
             (function () {
                 section('THE LAVA');
-                var c = G3.courseById('cinder'), h = c.holes[2], cr = h.crusts && h.crusts[0];
+                var c = G3.courseById('cinder'),
+                    h = c.holes[holeWith('cinder', function (x) { return x.crusts && x.crusts.length; })],
+                    cr = h.crusts && h.crusts[0];
                 var lavaDecl = declaredUniforms(SH.LAVA_FS).concat(declaredUniforms(SH.WATER_VS));
                 drainErrors();
                 var shown = [];
@@ -1126,7 +1138,9 @@
             })();
 
             (function () {
-                var c = G3.courseById('cinder'), h = c.holes[2], wp = h.warps[0];
+                var c = G3.courseById('cinder'),
+                    h = c.holes[holeWith('cinder', function (x) { return x.warps && x.warps.length; })],
+                    wp = h.warps[0];
                 R.buildHole(h, c.theme, null);
                 drainErrors();
                 var seen = { shrunk: false, gone: false, portal: false, lens: false, back: false };

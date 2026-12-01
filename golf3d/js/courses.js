@@ -6000,9 +6000,6 @@
     function crust(x, z, w, d, period, open, phase) {
         return { x: x, z: z, w: w, d: d, period: period, open: open, phase: phase || 0 };
     }
-    var PIPE_LAVA = 8, PIPE_Z1 = 10 + PIPE_LAVA,
-        PIPE_CUP = { x: 5.4, dz: 3.6 }, PIPE_LEAN = 0.07, PIPE_SPLIT = 4, PIPE_EXIT = { x: 4.6, dz: 0.8 },
-        PIPE_CRUST = { x: PIPE_SPLIT - 1.8, w: 1.8, period: 7, open: 4 };
 
     // Cooling Lake's wave of crust (cinder 5).
     var LAKE = { x: 1.0, w: 1.8, period: 6, open: 2.8, step: 0.4,
@@ -6077,61 +6074,43 @@
             tee: { x: 0, z: 1.4 }, cup: { x: 1.0, z: 11 }
         }),
         build({
-            /* And the pipes. A field of lava nothing in the bag carries, so
-               the mouth is not a short cut, it is one of the two ways over.
-               It sits off the middle of the floor on purpose: a pipe you
-               cannot miss is a corridor with extra steps.
+            /* Round the inside of a lava tube, and the course's gravity hole
+               (README → "Gravity tiles"). The net is five strips folded at
+               four bands of chevrons (`faces`): the floor the tee is on, the
+               back wall, the roof, the front wall and a floor beside the
+               first. physics.js plays it flat; render.js folds it, so a putt
+               struck away from the pin goes up the back wall, along the roof
+               upside down, down the front and out on to the floor beside the
+               tee — where the pin is.
 
-               The other way is the crust (v1.225.0, physics → "lava, and the
-               crust"): a causeway straight up from the tee that sets for four
-               seconds in every seven and melts for three. It is wide and
-               it is straight, so the line is easy and the weight forgiving —
-               the question it asks is *when*, the first one on the floor of
-               any hole. Its seams glow for a second before it goes. A full
-               mallet struck as it sets crosses in about a second and curls
-               along the green's lean to the pin; a soft one stops on the
-               crust and goes down with it. The field was eleven deep when it
-               was water and is eight now, so a mallet can get across; the
-               green, the pin and the pipe's far end came down with it.
+               The net jogs east on the way round. The tee's floor and the
+               back wall are the west half and the full width; the roof is the
+               full width; the front wall and the second floor are the east
+               half only. So the way round crosses the roof on the slant, and
+               the front of the tube is open in front of the tee, where the
+               camera stands. A drip of basalt hangs from the roof on the
+               straight line, so a putt at the flag strikes it; the line that
+               goes round it is the hole, and a ball that runs out of pace on
+               the roof waits there, upside down, for the next putt.
 
-               Measured (hole lab): 0.54%, nearly all of it the pipe and the
-               rest the crust struck in its window; the putt at the flag runs
-               off the crust's edge into the lava. */
-            name: 'Through the Pipe', par: 3,
-            blurb: 'Nothing in the bag carries the lava. Find the mouth of the pipe, or cross the crust while it holds — it glows before it melts.',
+               It replaced Through the Pipe (a lane, a pipe under a lava pool
+               and a crust), a third hole that aced 0.8% and was still a lane. */
+            name: 'The Tube', par: 3,
+            blurb: 'Away from the pin, up the wall, along the roof upside down and down beside you.',
             pads: [
-                pad(0, 0, 8, 10),
-                /* The far green falls east, seven hundredths, and the pin
-                   is over on that side (v1.147.0). A pipe hands the ball
-                   back at the pace it went in with, on one line: with the
-                   pin on that line every ball that found the mouth was
-                   holed (3.3% of the sweep), and a ball's width off it none
-                   was. On a lean the pace is how far across it curls, so the
-                   mouth is still the line and the weight is the shot
-                   (0.72%). */
-                pad(0, PIPE_Z1, PIPE_SPLIT, 9),
-                pad(PIPE_SPLIT, PIPE_Z1, 8 - PIPE_SPLIT, 9, 0, 'green', -PIPE_LEAN, 0),
-                // Under the crust, level with the lawn and the green's west edge.
-                pad(PIPE_CRUST.x, 10, PIPE_CRUST.w, PIPE_LAVA, 0, 'crust')
+                pad(0, 0, 3.6, 5),
+                pad(0, 5, 8, 3, 0, 'wood'),
+                pad(0, 8, 8, 5, 0, 'wood'),
+                pad(4.4, 13, 3.6, 3, 0, 'wood'),
+                pad(4.4, 16, 3.6, 5)
             ],
-            /* Two pools, a step apart. The west one is flush with the lawn
-               because the crust is laid in it; the east one sits under the
-               green's low east edge (the lean takes it 0.28 down), so the
-               lava is never higher than the grass beside it, and the step
-               between them pours east as a lavafall. */
-            water: [(function () {
-                var r = lavaRect(-2, 10, PIPE_SPLIT + 2, PIPE_LAVA);
-                r.spill = [1];
-                return r;
-            })(), (function () {
-                var r = lavaRect(PIPE_SPLIT, 10, 8 - PIPE_SPLIT + 2, PIPE_LAVA, -0.34);
-                r.held = [0];
-                return r;
-            })()],
-            crusts: [crust(PIPE_CRUST.x, 10, PIPE_CRUST.w, PIPE_LAVA, PIPE_CRUST.period, PIPE_CRUST.open)],
-            gaps: [shore(rect(-2, 10, 12, PIPE_LAVA), 0.6)],
-            warps: [pipe(5.6, 7.4, PIPE_EXIT.x, PIPE_Z1 + PIPE_EXIT.dz, 0, 0.95)],
-            tee: { x: 2.6, z: 1.6 }, cup: { x: PIPE_CUP.x, z: PIPE_Z1 + PIPE_CUP.dz }
+            // camY: the camera's height over a folded face, under the tube's three.
+            faces: { x0: -1, x1: 9, camY: 1.7, hinges: [
+                { z: 5, angle: Math.PI / 2 }, { z: 8, angle: Math.PI / 2 },
+                { z: 13, angle: Math.PI / 2 }, { z: 16, angle: Math.PI / 2 }
+            ] },
+            extra: [bumper(4.75, 10.5, 0.9)],
+            tee: { x: 1.8, z: 1.4 }, cup: { x: 6.8, z: 16.9 }
         }),
         build({
             /* A loop-the-loop, and the one ride on the course the ball goes
