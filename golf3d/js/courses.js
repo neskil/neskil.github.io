@@ -5389,7 +5389,7 @@
                at twelve moments of the beat, nearly every shot that aces does
                so at one to four of them, where before fifteen aced at all
                twelve. The line at the flag is still the wall. */
-            pads: [pad(0, 0, 8, 14)],
+            pads: [pad(0, 0, 8, 11.6)],
             extra: [].concat(
                 aperture(-0.2, 7, 4.4, 0.4, { gap: 1.4, at: 2.2, h: 1.7, head: 1.15 }),
                 aperture(4.2, 7, 4.0, 0.4, { gap: 1.4, at: 2.0, h: 1.7, head: 1.15 }),
