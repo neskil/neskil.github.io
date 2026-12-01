@@ -5379,6 +5379,63 @@
         }
     }
 
+    /* The quarry's own dressing (courses.js → blocks, cart): cut stone
+       stacked on a pallet to be taken away, three and two and one, and a
+       tipping wagon on a stub of narrow-gauge track with a load of spoil in
+       it. Built in the prop's own frame, facing +z, like the rest. */
+    function addQuarryProp(dg, d, kind) {
+        var S = R.surf;
+        var stone = S.cutStone || (S.cutStone = [0xd9c6a2, 0xc9b28a, 0xe2d2b2].map(function (c) {
+            return new THREE.MeshLambertMaterial({ color: c });
+        }));
+        var dark = S.decor.metalDark;
+        var wood = S.quarryWood || (S.quarryWood = new THREE.MeshLambertMaterial({ color: 0x8a6a45 }));
+        function box(w, h, l, mat, x, y, z, ry) {
+            var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mat);
+            m.position.set(x, y, z);
+            if (ry) m.rotation.y = ry;
+            m.castShadow = true;
+            m.receiveShadow = true;
+            dg.add(m);
+            return m;
+        }
+        if (kind === 'blocks') {
+            box(2.2, 0.08, 0.8, wood, 0, 0.04, 0);
+            var i, j, k = d.variant || 0;
+            for (j = 0; j < 3; j++) {
+                for (i = 0; i < 3 - j; i++) {
+                    box(0.66, 0.46, 0.5, stone[(i + j + k) % 3], (i - (2 - j) / 2) * 0.7, 0.31 + j * 0.47, 0,
+                        ((i * 7 + j * 3 + k) % 5 - 2) * 0.03);
+                }
+            }
+            return;
+        }
+        // The cart: two rails and their sleepers, the wheels, the tub, and
+        // the spoil heaped in it.
+        var rail = S.cartRail || (S.cartRail = new THREE.MeshLambertMaterial({ color: 0x5e5a55 }));
+        box(0.05, 0.05, 2.6, rail, -0.28, 0.06, 0);
+        box(0.05, 0.05, 2.6, rail, 0.28, 0.06, 0);
+        for (var s2 = -1.1; s2 <= 1.11; s2 += 0.44) box(0.8, 0.05, 0.12, wood, 0, 0.02, s2);
+        var wheel = new THREE.CylinderGeometry(0.14, 0.14, 0.06, 10);
+        [[-0.3, -0.32], [0.3, -0.32], [-0.3, 0.32], [0.3, 0.32]].forEach(function (p) {
+            var m = new THREE.Mesh(wheel, dark);
+            m.rotation.z = Math.PI / 2;
+            m.position.set(p[0], 0.22, p[1]);
+            dg.add(m);
+        });
+        var tub = S.cartTub || (S.cartTub = new THREE.MeshLambertMaterial({ color: 0xb04a32 }));
+        box(0.66, 0.08, 1.0, dark, 0, 0.36, 0);
+        box(0.06, 0.4, 1.0, tub, -0.33, 0.6, 0);
+        box(0.06, 0.4, 1.0, tub, 0.33, 0.6, 0);
+        box(0.66, 0.4, 0.06, tub, 0, 0.6, -0.5);
+        box(0.66, 0.4, 0.06, tub, 0, 0.6, 0.5);
+        var heap = new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 0), S.cutStone[1]);
+        heap.scale.set(0.85, 0.5, 1.25);
+        heap.position.set(0, 0.8, 0);
+        heap.castShadow = true;
+        dg.add(heap);
+    }
+
     function addDecor(group, item, theme, hole) {
         var d = item || {};
         var kind = d.kind;
@@ -5534,6 +5591,8 @@
             addArcadeProp(dg, d, kind);
         } else if (kind === 'chalet' || kind === 'cairn' || kind === 'lift' || kind === 'waterfall') {
             addAlpineProp(dg, d, kind, hole, theme);
+        } else if (kind === 'blocks' || kind === 'cart') {
+            addQuarryProp(dg, d, kind);
         } else if (PROP_SCALE[kind]) {
             // Land props from the CC0 kits: barrel, crate, palm, pine, sign, windmill.
             var pMesh = G3.getModelMesh ? G3.getModelMesh(kind, surf.model) : null;
@@ -5902,6 +5961,7 @@
         if (wall.tri) { addSling(group, wall); return; }
         if (wall.sails) { addSails(group, wall); return; }
         if (wall.kind === 'train') { addTrain(group, wall); return; }
+        if (wall.kind === 'load') { addLoad(group, wall); return; }
         var B = P.wallBox(wall, 0);
         if (wall.swing && wall.kind === 'blade') { addFlipper(group, wall, B); return; }
         var geo = new THREE.BoxGeometry(wall.w, wall.h, wall.d);
@@ -5935,6 +5995,61 @@
                 group.add(post);
             }
         }
+    }
+
+    /* A crane's load (courses.js → load): a block of cut stone on a cable,
+       hanging from a trolley that runs along the jib — which is what the
+       wall's slide is, so the block rides R.movers like any slider and the
+       cable and trolley ride with it. The tower and the jib stand still and
+       are drawn once, from `wall.hang`: the jib's height, the two ends of
+       its run, and where the mast stands. */
+    function addLoad(group, wall) {
+        var hang = wall.hang, B = P.wallBox(wall, 0);
+        var stone = R.surf.loadStone || (R.surf.loadStone = new THREE.MeshLambertMaterial({ color: 0xd9c6a2 }));
+        var steel = R.surf.craneSteel || (R.surf.craneSteel = new THREE.MeshLambertMaterial({ color: 0xf2c21b }));
+        var dark = R.surf.decor.metalDark;
+        var cy = B.base + wall.h / 2, g = new THREE.Group();
+        function part(parent, geo, mat, x, y, z) {
+            var m = new THREE.Mesh(geo, mat);
+            m.position.set(x, y, z);
+            m.castShadow = true;
+            parent.add(m);
+            return m;
+        }
+        // The block, with a band of strap round it where the sling holds it.
+        part(g, new THREE.BoxGeometry(wall.w, wall.h, wall.d), stone, 0, 0, 0).receiveShadow = true;
+        part(g, new THREE.BoxGeometry(wall.w + 0.04, 0.08, wall.d + 0.04), dark, 0, wall.h * 0.18, 0);
+        // The sling up to the hook, the cable up to the trolley, the trolley.
+        part(g, new THREE.BoxGeometry(0.03, 0.5, 0.03), dark, -wall.w * 0.3, wall.h / 2 + 0.2, 0).rotation.z = -0.5;
+        part(g, new THREE.BoxGeometry(0.03, 0.5, 0.03), dark, wall.w * 0.3, wall.h / 2 + 0.2, 0).rotation.z = 0.5;
+        var cable = hang.y - (cy + wall.h / 2 + 0.4);
+        part(g, new THREE.BoxGeometry(0.04, cable, 0.04), dark, 0, wall.h / 2 + 0.4 + cable / 2, 0);
+        part(g, new THREE.BoxGeometry(0.5, 0.25, 0.5), dark, 0, hang.y - cy - 0.05, 0);
+        g.position.set(B.cx, cy, B.cz);
+        group.add(g);
+        R.movers.push({ mesh: g, wall: wall, h: wall.h });
+        // The jib, along the run and out past the mast to the counterweight.
+        var ax = hang.to[0] - hang.from[0], az = hang.to[1] - hang.from[1], L = Math.hypot(ax, az);
+        var yaw = Math.atan2(ax, az);
+        var jib = part(group, new THREE.BoxGeometry(0.4, 0.4, L), steel,
+            (hang.from[0] + hang.to[0]) / 2, hang.y + 0.3, (hang.from[1] + hang.to[1]) / 2);
+        jib.rotation.y = yaw;
+        var ux = ax / L, uz = az / L;
+        part(group, new THREE.BoxGeometry(1.0, 0.9, 1.0), R.surf.post || dark,
+            hang.from[0] - ux * 0.9, hang.y, hang.from[1] - uz * 0.9).rotation.y = yaw;
+        // The mast: four legs and their braces, from the ground to the jib.
+        var mx = hang.mast[0], mz = hang.mast[1], H = hang.y - hang.ground, i;
+        for (i = 0; i < 4; i++) {
+            part(group, new THREE.BoxGeometry(0.1, H + 0.5, 0.1), steel,
+                mx + (i % 2 ? 0.35 : -0.35), hang.ground + H / 2, mz + (i < 2 ? 0.35 : -0.35));
+        }
+        for (i = 0; i < Math.floor(H / 1.1); i++) {
+            part(group, new THREE.BoxGeometry(0.8, 0.06, 0.06), steel, mx, hang.ground + 0.6 + i * 1.1, mz + 0.35)
+                .rotation.z = i % 2 ? 0.8 : -0.8;
+            part(group, new THREE.BoxGeometry(0.06, 0.06, 0.8), steel, mx + 0.35, hang.ground + 0.6 + i * 1.1, mz)
+                .rotation.x = i % 2 ? 0.8 : -0.8;
+        }
+        part(group, new THREE.BoxGeometry(0.9, 0.8, 0.9), dark, mx, hang.y + 0.75, mz);
     }
 
     /* A car of a model train (portals.js → train): an engine — wheels, a

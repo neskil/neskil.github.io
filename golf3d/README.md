@@ -1367,7 +1367,11 @@ one blank wall the height of the pillar. **The Cannon**'s green runs off to the
 right with the pin round under a curved rail at its far end — a unit past
 where the ramp fired straight at the flag dropped — so the ramp only gets you
 over and the rail brings you in, and a putter-wide plank across the gap is the
-other way.
+other way. Since v1.282.0 a tower crane stands over the gap with a block of
+stone on its hook, run back and forth along the jib on a sine: it hangs at the
+height a cannon shot crosses the gap, so the ramp is a matter of timing as well
+as pace, and a putt along the plank goes under it (`load`, drawn by
+`render.addLoad`).
 
 Tidewater and Highland are why the bag has more than two clubs. Every hole on
 Tidewater is built round the one thing a chip can do that a putt cannot —
@@ -1400,8 +1404,9 @@ and Over the Top are on Quarry Ridge now, and the other four went in v1.122.0.
 four flights with no ramp that climb round a pool — east, north, west — with
 the pin on the top landing right over the tee: a chip per riser, a corner cut,
 or one lob up two steps at once. **Over the Top** is a wall nothing goes round
-and one club goes over, and it runs across the lane at a slant, so over the
-near end by the pin is short and over the far end is safe. **Crown** runs a
+and one club goes over, and it curves across the lane (an arc of quarry stone
+since v1.282.0), furthest from the tee on the side the pin is, so over that end
+is the short carry to a little green and over the near end is safe. **Crown** runs a
 ramp up to a shoulder that stops short of the summit, and the last step up is
 yours to fly. The other three keep a flat answer on purpose, because a course
 where every shot is the same shot is not varied, it is uniform: **The
