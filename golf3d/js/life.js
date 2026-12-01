@@ -801,6 +801,13 @@ window.G3 = window.G3 || {};
         seaside: function (w) {
             var s = w.ahead(36 + w.rnd() * 6, 8 + w.rnd() * 3);
             lighthouse(w, s.x, s.z);
+            /* A palm island out in the bay (the owner, v1.283.0): ahead of
+               the tee as the lighthouse is, but on its own bearing, so the
+               two never stand on top of each other. */
+            for (var k = 0, q; k < 8; k++) {
+                q = w.ahead(24 + w.rnd() * 10, 14 + w.rnd() * 8);
+                if (Math.hypot(q.x - s.x, q.z - s.z) > 16) { isle(w, q.x, q.z); break; }
+            }
             for (var i = 0; i < 4; i++) {
                 var p = w.spot(6, 16, 1.5);
                 if (p) rocks(w.b, p.x, w.ground(p.x, p.z) - 0.3, p.z, 0.7 + w.rnd() * 0.8, 0x8c8478, w.rnd);
@@ -1222,6 +1229,32 @@ window.G3 = window.G3 || {};
         beam.rotation.z = -Math.PI / 2;
         beam.position.x = -8;
         g.add(beam);
+    }
+
+    /* A desert island: a low sandy dome with a cap of grass on it, a ring
+       of surf round its foot, rocks at the waterline, a thatched hut and a
+       stand of palms, leaning every which way. Big enough to read across the
+       bay and low enough that it never competes with the lighthouse. */
+    function isle(w, x, z) {
+        var y = w.ground(x, z), b = w.b, r = w.rnd, i, a, d;
+        var R = 5.2 + r() * 1.4, yaw = r() * 6.28;
+        b.add(T.ball, 0xe6d3a0, x, y - 0.55, z, R, 1.25, R * 0.78, yaw);
+        b.add(T.ball, 0xd9c48e, x + R * 0.35, y - 0.6, z - R * 0.2, R * 0.6, 0.9, R * 0.45, yaw);
+        b.add(T.ball, 0x5a9e46, x - R * 0.08, y + 0.05, z + R * 0.04, R * 0.66, 0.7, R * 0.5, yaw);
+        b.add(T.ring, 0xf4f8fa, x, y + 0.02, z, R * 1.02, R * 0.8, 0.5, yaw, Math.PI / 2);
+        for (i = 0; i < 5; i++) {
+            a = r() * 6.28; d = R * (0.85 + r() * 0.2);
+            rocks(b, x + Math.cos(a) * d, y - 0.3, z + Math.sin(a) * d * 0.78, 0.35 + r() * 0.4, 0x8c8478, r);
+        }
+        // The hut: a box of planks under a steep thatch.
+        a = r() * 6.28;
+        var hx = x + Math.cos(a) * R * 0.3, hz = z + Math.sin(a) * R * 0.25;
+        b.add(T.box, 0x8a6a45, hx, y + 0.9, hz, 1.3, 1.0, 1.1, a);
+        b.add(T.cone, 0xc9a45c, hx, y + 1.85, hz, 1.25, 1.1, 1.15, a + 0.39);
+        for (i = 0; i < 6; i++) {
+            a = i / 6 * 6.28 + r() * 0.6; d = R * (0.15 + r() * 0.45);
+            palm(b, x + Math.cos(a) * d, y + 0.35, z + Math.sin(a) * d * 0.78, 2.0 + r() * 1.0, r);
+        }
     }
 
     function derrick(w, x, z) {

@@ -1834,6 +1834,11 @@
                 sails: paint(0x8a5d36),
                 cloth: paint(0xf3eee2),
                 cap: paint(0x2f2a2c),
+                // A lighthouse (courses.lighthouse): white stone, red bands,
+                // and a lamp that is lit whatever the sky is doing.
+                lighthouse: paint(0xf1ede3),
+                stripe: paint(0xc8322c),
+                lantern: new THREE.MeshBasicMaterial({ color: 0xfff0b0 }),
                 // A tree is not drawn as a box (see addTree); this is only
                 // what its trunk is made of, and it is matt because bark is.
                 tree: new THREE.MeshLambertMaterial({
@@ -5975,6 +5980,7 @@
         if (!(wall.move || wall.spin || wall.swing)) {
             stand(group, geo, R.surf.walls[wall.kind] || R.surf.walls.rail,
                 B.cx, B.base + wall.h / 2, B.cz, 0, B.yaw, 0);
+            if (wall.tower) addTower(group, wall.tower);
             return;
         }
         var mesh = new THREE.Mesh(geo, R.surf.walls[wall.kind] || R.surf.walls.rail);
@@ -5999,6 +6005,27 @@
                 group.add(post);
             }
         }
+    }
+
+    /* A lighthouse's tower (courses.lighthouse), stood on its base over
+       the door: a tapering column in red and white bands, a dark gallery, a
+       lit lantern and a red cap. Scenery only — it starts at the top of the
+       base and the base is the whole of what plays — and it never moves, so
+       it is batched with the rest of the still walls. */
+    function addTower(group, tw) {
+        var W = R.surf.walls, r = tw.r, y = tw.top, x = tw.x, z = tw.z;
+        var BANDS = 4, BAND = 0.62, k, r0, r1;
+        for (k = 0; k < BANDS; k++) {
+            r0 = r * (1 - k * 0.075);
+            r1 = r * (1 - (k + 1) * 0.075);
+            stand(group, new THREE.CylinderGeometry(r1, r0, BAND, 16), k % 2 ? W.lighthouse : W.stripe,
+                x, y + BAND * (k + 0.5), z);
+        }
+        y += BANDS * BAND;
+        stand(group, new THREE.CylinderGeometry(r1 + 0.16, r1 + 0.16, 0.12, 16), W.cap, x, y + 0.06, z);
+        stand(group, new THREE.CylinderGeometry(r1 * 0.62, r1 * 0.62, 0.55, 12), W.lantern, x, y + 0.12 + 0.275, z);
+        stand(group, new THREE.ConeGeometry(r1 * 0.85, 0.55, 16), W.stripe, x, y + 0.67 + 0.275, z);
+        stand(group, new THREE.SphereGeometry(0.07, 8, 6), W.cap, x, y + 1.27, z);
     }
 
     /* A crane's load (courses.js → load): a block of cut stone on a cable,

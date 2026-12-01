@@ -262,9 +262,9 @@ The driver takes the lion's share of every power increase, deliberately: the
 lofted clubs are what fly over the *design* of a hole, so their carries are held
 down while the driver's reach goes up. On the first three courses that made the
 bridges and the ramps into choices rather than requirements — at seven and a
-half units of carry a pitch flies most of the water at Seaside's Low Tide.
-(Seaside itself now hands out a putter and a mallet, and the pitch only where
-flying is the point — see [The courses](#the-courses).) Tidewater Reach
+half units of carry a pitch flies most of the water at Seaside's old Low Tide.
+(Seaside itself now hands out a putter and a mallet and nothing that flies —
+see [The courses](#the-courses).) Tidewater Reach
 and Highland Steps (now half of Quarry Ridge) were built the other way round, from the carries outward:
 they take the ground away and let the numbers in this table decide what is
 reachable, which is why so many of their holes have no route along the floor at
@@ -1221,7 +1221,7 @@ being the three machine courses now first on the adventure shelf.
 
 | Course | Group | Theme | What it is about |
 | --- | --- | --- | --- |
-| Seaside Green | mini | `seaside` | The opener, played with a putter and a mallet. A bounce off an angled rail, a slipway round a corner, one slow gate, a first bridge to fly, a horseshoe that leans at the sea wall, and a jetty with a bend in it. Two safe putts and one ace line on every hole. |
+| Seaside Green | mini | `seaside` | The opener, played with a putter and a mallet, every floor flat. Classic seaside putting in order of difficulty: a block on the line, a dogleg, a hairpin round a curved end, a lighthouse with a door, an island green over a footbridge, and a railless jetty to a round stage with no backboard. |
 | Quarry Ridge | mini | `quarry` | Height, both ways: ground that is missing and ground that is in the way. A curved backboard behind a bricked-up door, a drop off a pillar with a stair down its side, a quarter-pipe that turns what climbs it, a slanted wall only the chipper goes over, a road banked round a bend over the pool, and a cannon with a plank beside it. The best six of the old Quarry Ridge and Highland Steps (v1.122.0). |
 | Tidewater Reach | mini | `lagoon` | The loft course. Almost nothing here can be reached along the floor, and every carry has a safe target and a short one. |
 | Windmill Works | adventure | `works` | Gates, blades and a windmill, after dark. Timing — and a slower way round on the holes that would otherwise be one shot: sand beside the gate round First Gear's dogleg, a back gate round Turnstile's fence. The third is The Carousel: four blades in a round room that carry a ball round and set it down by the pin. The fourth is The Line, a belt across the way that is crossed like a river, and the last is a chute, a lip and a carry over the mill race (v1.149.0). |
@@ -1265,77 +1265,40 @@ every theme to a hole of your own. The write-ups of the holes that went are
 left below where they explain something still in the code — The Belfry's
 Rounds is why the shutters' spacing rule exists — and are marked as gone.
 
-**Sea Legs**, the first hole anybody plays, is a bounce hole: one lane, one
-baffle reaching in from the east rail, and a rail across the far corner set at
-forty-five degrees. It was a flat six-by-fifteen slab with two staggered bars
-across it, which is a hole you solve by tapping twice and a first impression of
-the whole game that reads as a rectangle floating in the sea. An angled wall
-says what the game is for without a word of explanation: aim at the corner
-rather than at the flag, and the corner turns a ball running north into one
-running east and puts it on the pin. It stays the easiest hole on the card
-because forty-five degrees is a *right* angle — where the ball meets the bank is
-where it turns, so the line is one anybody can read off the tee — and because
-there is nothing to fall off and no stroke to lose: a miss leaves a putt. An
-angled wall standing still was [Pinball Parlour's](#the-courses) invention and
-this is the other thing one is good for. There a bank is a slingshot that throws
-the ball somewhere neither of you chose; here it is a mirror, aimed on purpose,
-which is the friendliest use an angle has.
+**Seaside Green was rebuilt in v1.283.0** on the owner's word: "classic mini
+golf design with increasing difficulty", and "I don't want a slant on the
+floor, they should be flat". Every floor on it is level, so everything that
+turns a ball is something the player can see from the tee — a rail, an angle,
+a door, a curve, the edge of the sea. The holes are the ones seaside putting
+courses have had for a century (and the standardised competition lanes still
+are), in the order a person meets them. Nothing on the course moves but the
+ball, which is what the classic shelf promises.
 
-**Every Seaside hole has two ways to play it**: two putts that cannot go wrong,
-and one line that can drop for an ace if you are brave with it. That is what the
-course's bag is for. It is a **putter and a mallet**, with the pitch added on
-Low Tide and the Horseshoe, where flying is the point. The default bag made
-these holes into something other than mini golf: a driver at a third of a
-swing is a putt with twenty units of reach, and it was the club the bot holed
-the old Bend and Zigzag with. The putter alone could not be the answer either.
-It runs eight units at full, so nothing on a thirteen-unit lane can be holed
-in one with it. A putter-and-pitch bag was tried and was worse: the pitch
-became the ace club on four holes out of six, flying over the baffle, the
-beach and the water, which is exactly the design it was meant to play. So the
-putter is the safe club and the mallet the risky one, and the holes are sized
-to it. Every ace line here is inside what a mallet reaches after the rail it
-uses, which is about ten units off a bank rather than the thirteen it runs on
-open green. That is why Sea Legs is eleven and a half long rather than
-thirteen, and why The Bend lost two units off each leg.
-
-| Hole | What to read | The safe way | The ace |
+| Hole | What to read | The safe way | The ace (hole lab, coarse) |
 | --- | --- | --- | --- |
-| Sea Legs | the 45° bank | up the open side, then across | the mallet up the open side and off the angle |
-| The Bend | the slipway: the top leg falls about a twentieth towards the cup | into the corner, then down the slope | shave the inside corner onto the slipway (the putter will do it), or the mallet off the outside rail |
-| Harbour Gate | one bar of beach with the gap at the tee's end, and a slow gate; the pin is off the line of the gap | through the gap, then past the gate when it has moved | the mallet off the east rail beside the gap, back out through it and on to the pin while the gate is at its west end (v1.122.0; the putt at the flag used to drop, timed, and now dies in the sand) |
-| Low Tide | a bay with an inlet running up the far green to just short of the flag, which is round the head of it | over the bridge, then round the head of the inlet | the mallet into the bridge rail and back up the landing along the inlet's edge into the cup; a pitch at the flag lands in the inlet (v1.122.0 — it was a lane with a band of water across it) |
-| The Horseshoe | the return leg leans at the sea wall, and the cup is against it | round the long way, four putts, par | a pitch across the bay onto the cup's line, and the lean rolls it in |
-| The Jetty | the kink, no rails, and the far green leaning gently east to the pin | a putt along each plank, par | the mallet dead straight down the one line where all three planks overlap, and the lean takes it across to the pin — the longest shot on the card |
+| Sea Legs | a block standing on the line, tee and pin both on the middle of the lane | up either side of the block, then a tap in | off the side rail beside the block and back across onto the pin (1.18%: an opener, and generous on purpose) |
+| The Bend | a dogleg with its outside corner cut off at 45° | to the corner, then along the top leg | up the left side into the angle, which turns it on to the pin (0.67%) |
+| The Hairpin | a divider up the middle and a semicircular end: one curved rail | up, round with a putt short of the curve, then down | the mallet up the left rail, riding the whole curve and back down to the pin (0.26%) |
+| The Lighthouse | a striped tower across the lane, its one door right of the middle, and a 45° bank in the far corner behind it | through the door, then back across | through the door and off the bank, which turns it west along the top to the pin (0.14%) |
+| Island Green | a railed footbridge to an island, open at the front, and a kicker where the bridge lands | along the bridge, then a putt | straight up the bridge into the kicker, which turns it east to the pin (0.32%, and every miss of the bridge is a stroke) |
+| The Jetty | three railless planks with two turns, a bollard across each, and a round stage with no backboard | a putt along each plank, par four | off both bollards in one for a two; too much and it runs off the back of the stage into the sea |
 
-**Harbour Gate** is the first thing in the game that moves, and the slowest. It
-is a two-unit gate drifting across a six-unit lane about once every nine
-seconds, so it never shuts the hole and waiting for it costs nothing. It is a
-preview of the crazy courses rather than a test of timing. It replaced **The
-Zigzag**, two bars of beach with the gap at opposite ends, because no rolled ball
-could thread both bars in one. Bouncing a ball off two rails takes too much out
-of it to reach the cup. Its first bar is kept. Until v1.122.0 its ace was the putt
-at the flag timed past the gate, which is a weight and a moment and never a line;
-the pin is a little west of the gap's line now, so that putt dies in the sand,
-and the ace is a bank off the east rail beside the gap. The suite holds it to the
-straight-putt rule at twelve moments of the gate (`CLOCKED`).
+**The lighthouse** is the seaside course's windmill: `courses.lighthouse` is an
+`aperture` of white stone (kind `lighthouse`), and the striped tower is
+scenery the renderer stands on it over the door (`render.addTower`, off
+`tower` on the first wall). **Round segments** are `pad.round` written by the
+hole (`rounded()` beside the course): the hairpin's end, the island's back, the
+jetty's stage. A stage whose round edge sits in a `gaps` rectangle has no rail
+on it at all, which is how the jetty's has no backboard.
 
-**The Bend**'s slipway is the first ground on the course that is *for*
-something. It carries a ball that gets round the corner at any pace down to the
-pin, so the job is to get onto the slope rather than to judge the weight all the
-way to the flag. It runs along x, and the corner square stays flat, for the same
-seam reason as the Horseshoe's lean below. It is a twentieth and not more for a
-reason: on a green anything over about 0.03 keeps a moving ball creeping
-downhill (`ROLL` against gravity), and a ball creeping eight units at half a
-unit a second is a wait, not a putt.
+The holes that went: a bounce hole with a baffle (the old Sea Legs), a slipway
+round a corner (The Bend), Harbour Gate's slow gate, Low Tide's inlet, the
+Horseshoe that leaned at the sea wall, and a jetty whose far green leaned to
+the pin. Three of the six had a tilted floor, which a player cannot read from
+the tee.
 
 Seaside and Quarry are where the plan does the work rather than the furniture.
-**The Horseshoe** goes up one leg, across the top and back down the
-other round a block of ground that is simply not there, with the return leg
-leaning at the sea wall and the cup at the foot of the lean, so everything on
-that leg gathers where the pin is. The lean has to run *along* x rather than across
-it, because the return leg shares its whole western edge with the top of the
-horseshoe and two pads only meet without a step where the tilt runs along the
-seam. **The Jetty** is a plank over the shallows with a kink in the middle, and
+**The Jetty** is railless planks over the shallows with turns in them, and
 **The Ledge** was the same idea in a quarry — two metres of road with two
 right angles in it, every edge a brink but the outside of the first corner —
 and the hole lab found no ace on it at all. Since v1.126.0 it is a `road`: a
