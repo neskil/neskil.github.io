@@ -671,6 +671,18 @@
         return p;
     }
 
+    /* A speed tile: a rollover of radius r at (cx, cz) that adds `kick` to a
+       rolling ball's speed along its own heading, once per crossing
+       (physics.substep, "a speed tile"). An inlay, like a launch pad. */
+    function rollover(cx, cz, r, kick, y) {
+        var p = pad(cx - r, cz - r, 2 * r, 2 * r, y || 0, 'wood');
+        p.r = r;
+        p.rIn = r;
+        p.inlay = true;
+        p.boost = kick === undefined ? 6 : kick;
+        return p;
+    }
+
     function belt(x, z, w, d, ax, az, opts) {
         var o = opts || {};
         var p = pad(x, z, w, d, o.y || 0, o.kind || 'wood');
@@ -2496,7 +2508,7 @@
         var i, p, r;
         for (i = 0; i < h.pads.length; i++) {
             p = h.pads[i];
-            if (!p.spring && !p.push && !p.turn) continue;
+            if (!p.spring && !p.push && !p.turn && !p.boost) continue;
             r = p.r ? p.r : Math.hypot(p.w, p.d) / 2;
             out.push(keep(p.x + p.w / 2, p.z + p.d / 2, r + 0.3));
         }
@@ -3828,20 +3840,62 @@
             ]
         }),
         build({
-            /* The rock has moved out to the east, so the hole turns twice
-               before it arrives anywhere: out to the right off the tee, then
-               back across the water to the left. The carry off the rock is
-               four units and diagonal, which is most of a wedge, and the
-               crater is what makes that fair — land anywhere in the dish and
-               the ground finishes the shot for you. */
-            name: 'The Reach', par: 4, needsLoft: true,
-            blurb: 'Out to the rock, back over the water, into the crater. It gathers what it catches.',
-            pads: [
-                pad(0, 0, 6, 5),
-                pad(4.6, 6.6, 4.4, 4.4)
-            ].concat(bowl(3, 18.6, 7.2, 2.2, 0.5)),
-            water: [rect(-5, 5, 16, 18, -0.7)],
-            tee: { x: 3, z: 1.8 }, cup: { x: 3, z: 18.6 }
+            /* Ducks and drakes: skipping a stone across the water. Two
+               stones stand in the bay between the tee and the green, and
+               they are rubber (`kind: 'rubber'`, CONFIG.LANDING.rubber):
+               most of a ball's fall comes back off them and nearly all of its
+               run, so a pitch that comes down on one goes up again — and on
+               to the next, and on to the green, if it was struck on the line
+               and at the weight. Land on the grass and it stops as grass
+               stops a pitch; land in the bay and it is a stroke.
+
+               No club in the bag carries the bay — the gap wedge comes down
+               about two thirds of the way — so the one-shot hole is the skip.
+               The stones are no place to stop, either: a ball that lands on
+               one keeps bouncing, and a stone is small. The safe way is the
+               boardwalk down the east side, a plank with no rail on its water
+               side, putted along in two.
+
+               It replaced The Reach (a carry to a rock and a crater that
+               gathered everything), a par four with no ace on it at all. */
+            name: 'Ducks and Drakes', par: 3,
+            bag: ['putter', 'chipper', 'wedge'],
+            blurb: 'Skip it off the rubber stones and on to the green, or walk the boardwalk round.',
+            pads: (function () {
+                function stone(cx, cz, r) {
+                    var p = pad(cx - r, cz - r, 2 * r, 2 * r, 0, 'rubber');
+                    p.r = r;
+                    p.rIn = r;
+                    return p;
+                }
+                return [
+                    pad(0, 0, 6, 4),
+                    pad(6, 0, 1.4, 22, 0, 'wood'),
+                    stone(3, 7.8, 1.6),
+                    stone(3, 12.3, 1.3),
+                    /* The green gathers: a hollow with a flat floor round the
+                       cup (`mesa` turned upside down), so a skip that comes
+                       down near the pin is drawn in rather than run past. A
+                       hollow, not a dish of pads, because every edge of the
+                       green has to stay level with the boardwalk beside it. */
+                    (function () {
+                        var g = pad(0, 16, 6, 6);
+                        g.bumps = [mesa(3, 19, 1.3, 1.5, -0.18)];
+                        return g;
+                    })()
+                ];
+            })(),
+            water: [rect(-5, 4, 11, 12, -0.7)],
+            gaps: [shore(rect(-5, 4, 11, 12), 0.6)],
+            tee: { x: 3, z: 1.6 }, cup: { x: 3, z: 19 },
+            decor: [
+                buoy(-2.5, 9.5, -0.7),
+                buoy(-1.0, 14.0, -0.7, { variant: 1 }),
+                piling(5.6, 6.0, -0.7),
+                piling(5.6, 13.5, -0.7),
+                palm(-1.8, 20.5),
+                palm(9.2, 18.0, { yaw: 1.4 })
+            ]
         })
     ];
 
@@ -5020,23 +5074,41 @@
 
     var parlour = [
         build({
-            name: 'Plunger Lane', par: 3,
-            blurb: 'Down the chute at pace, into the pins, and let the table decide.',
+            /* The opener, and the course's first lesson: on a pinball table
+               the table gives the ball its pace. A green ramp climbs to the
+               pin's table, too steep for a putter on its own — the best one
+               struck dies half way and rolls back to your feet — and at its
+               foot two rollovers are set in the floor (`rollover`, physics
+               "a speed tile"). Cross one and it adds its kick to the ball
+               along whatever line it is already on: the direction is yours,
+               only the pace is the table's. Up top three pins stand round the
+               cup, so the line through the rollover is the shot.
+
+               It replaced Plunger Lane (a sloped chute into three pins), and
+               the putter is the whole bag, as a plunger is the whole of a
+               pinball's launch: there is no club here that climbs the ramp
+               unaided. A ball that comes back down crosses a rollover again
+               and is kicked back towards the tee, which is the pinball's
+               drain, and a stroke. */
+            name: 'Rollover Lane', par: 3,
+            bag: ['putter'],
+            blurb: 'The ramp is too steep for a putt. Roll over a lamp at its foot and the table gives you the pace.',
             pads: [
-                pad(0, 0, 2.4, 9, 1, 'wood', 0, -1 / 9),
-                pad(2.4, 0, 4.6, 9),
-                pad(0, 9, 7, 9)
+                pad(0, 0, 7, 7),
+                rollover(2.0, 5.6, 0.6, 10),
+                rollover(5.0, 5.6, 0.6, 10),
+                pad(0, 7, 7, 4.5, 0, 'wood', 0, 0.3),
+                pad(0, 11.5, 7, 6.5, 1.35)
             ],
-            /* The middle pin a quarter of a unit west of where it stood, which
-               is the width of the gap the line out of the chute at the flag
-               used to thread (README → "The hole lab"). The shot now is the
-               one the plunger is for: off the chute's wall and through the
-               pins on the inside of it. The pins are a size up since they went
-               round (physics.popBumper): a circle inscribed in the old square
-               opened the gap again by the width of its corners. */
-            extra: [bumper(1.6, 12, 0.6), bumper(3.25, 13.7, 0.6), bumper(5.4, 12, 0.6)],
-            decor: arcadeRoom(7, 18, 'PLUNGER LANE', 0),
-            tee: { x: 1.2, z: 1.2 }, cup: { x: 3.5, z: 16.6 }
+            // Everything up top stands on the table, 1.35 up: a wall's base is
+            // a height, not an offset, and at the default it is buried.
+            extra: [
+                bank(1.0, 13.2, 2.6, -0.93),
+                bank(6.0, 13.2, 2.6, 0.93),
+                bumper(2.3, 16.3, 0.6), bumper(4.7, 16.3, 0.6), bumper(3.5, 13.4, 0.5)
+            ].map(function (w) { w.base += 1.35; return w; }),
+            decor: arcadeRoom(7, 18, 'ROLLOVER LANE', 0),
+            tee: { x: 3.5, z: 1.4 }, cup: { x: 3.5, z: 14.9 }
         }),
         (function () {
             /* The table the slingshots are named for, and the first on the
@@ -8890,7 +8962,7 @@
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
         trough: trough, channel: channel, mesa: mesa, road: road, bowl: bowl, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
-        sprung: sprung, turntable: turntable, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
+        sprung: sprung, turntable: turntable, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,

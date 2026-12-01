@@ -1644,6 +1644,8 @@
             burnt: false,       // the splash was lava
             out: false,
             sprung: 0,          // springs fired this shot; each is worth less
+            boosted: 0,         // speed tiles fired this shot
+            boostOn: null,      // the speed tile the ball is on, if any
             warpFor: 0,         // seconds before a mouth will swallow again
             warping: null,      // inside a pipe: see "the wormhole"
             ride: null,         // on a loop: { loop, frame, th, v, base }
@@ -1881,6 +1883,8 @@
         world.fell = false;
         world.overCup = false;
         world.sprung = 0;
+        world.boosted = 0;      // speed tiles fired this shot
+        world.boostOn = null;
         world.warpFor = 0;
         world.warping = null;
         world.ride = null;
@@ -2470,6 +2474,29 @@
                     var tk = -lnFrictionOf(pad.kind) * pad.turn.w * dt;
                     b.vx += tk * (b.z - pad.turn.cz);
                     b.vz -= tk * (b.x - pad.turn.cx);
+                }
+                /* A speed tile (`pad.boost`): a pinball rollover. Once per
+                   crossing it adds `boost` to the ball's speed along whatever
+                   heading it already has — the direction is the player's and
+                   only the pace is the tile's, which is the whole difference
+                   from a belt. `world.boostOn` is the tile the ball is on, so
+                   it fires on the way on and not again until the ball has left
+                   it; a ball rolling back over it is kicked back the way it is
+                   going. Grounded only: a ball in the air flies over one. */
+                if (pad.boost) {
+                    if (world.boostOn !== pad) {
+                        var bs = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
+                        if (bs > 0.05) {
+                            var bf = (bs + pad.boost) / bs;
+                            b.vx *= bf;
+                            b.vz *= bf;
+                            world.boosted = (world.boosted || 0) + 1;
+                            events.boost = pad;
+                        }
+                        world.boostOn = pad;
+                    }
+                } else {
+                    world.boostOn = null;
                 }
                 if (hole.wells) {
                     var wp = world.age > C.SWIRL_WAIT ? wellPull(hole, b.x, b.z, b.vx, b.vz) : wellPull(hole, b.x, b.z);

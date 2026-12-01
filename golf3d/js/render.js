@@ -1594,6 +1594,14 @@
                 return m;
             })(),
             wood: tops(tex.wood, 8 + wet * 80, 0x151515, 0xb0bcc4),
+            /* Rubber matting: no texture, a deep playfield colour (a theme
+               may set `rubber`), matt with a dull sheen — the one floor
+               that reads as soft. */
+            rubber: new THREE.MeshPhongMaterial({
+                color: new THREE.Color(theme.rubber || 0x2f3a7a).multiplyScalar(1 - wet * 0.15),
+                shininess: 6 + wet * 40,
+                specular: new THREE.Color(0x15181f).lerp(new THREE.Color(0x6a7480), wet)
+            }),
             /* Ice gets the hardest specular on the course and the whitest
                highlight, because that is the only thing separating it from a
                pale patch of floor: the texture underneath it is depth and this
@@ -4697,6 +4705,79 @@
             var q = t / SPRING_T;
             s.wave.scale.setScalar(s.r * (1.1 + 2.6 * q));
             s.wave.material.opacity = 0.7 * (1 - q) * (1 - q);
+        }
+    }
+
+    /* A speed tile (`pad.boost`): a pinball rollover. Its kick runs along
+       whatever heading the ball already has, so its mark has no direction
+       in it — a lamp in the floor, a dark face with a four-point star lit in
+       the machine colour and a rim round it — and it answers a firing the way
+       a launch pad does (R.boosted, off physics' events.boost): the star
+       flashes white, the rim lights and a burst of its colour goes up. */
+    function starShape(R0, r0, n) {
+        var sh = new THREE.Shape(), i, a, rr;
+        for (i = 0; i < 2 * n; i++) {
+            a = Math.PI * i / n;
+            rr = i % 2 ? r0 : R0;
+            if (i === 0) sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+            else sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        sh.closePath();
+        return sh;
+    }
+    function addRollover(group, pad, theme) {
+        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
+        var r = pad.r || Math.min(pad.w, pad.d) / 2;
+        var y = markY(pad, cx, cz);
+        var col = theme.machine || 0xffd34d;
+        var g = new THREE.Group();
+        g.position.set(cx, y, cz);
+        var face = new THREE.Mesh(new THREE.CircleGeometry(r, 32), markMat(0x16121c, 0.92));
+        face.rotation.x = -Math.PI / 2;
+        g.add(face);
+        var starMat = markMat(col, 0.95);
+        var star = new THREE.Mesh(new THREE.ShapeGeometry(starShape(r * 0.78, r * 0.22, 4)), starMat);
+        star.rotation.x = -Math.PI / 2;
+        star.position.y = 0.004;
+        star.renderOrder = 2;
+        g.add(star);
+        var rimMat = new THREE.MeshLambertMaterial({ color: col, emissive: new THREE.Color(col), emissiveIntensity: 0.25 });
+        var rim = new THREE.Mesh(new THREE.TorusGeometry(r * 1.0, 0.045, 8, 32), rimMat);
+        rim.rotation.x = -Math.PI / 2;
+        rim.position.y = 0.03;
+        g.add(rim);
+        group.add(g);
+        (R.rollovers || (R.rollovers = [])).push({ pad: pad, g: g, y: y, rim: rimMat, star: starMat,
+            col: col, base: new THREE.Color(col), t: -1 });
+    }
+
+    R.boosted = function (pad) {
+        for (var i = 0; i < (R.rollovers || []).length; i++) {
+            var s = R.rollovers[i];
+            if (s.pad !== pad) continue;
+            s.t = 0;
+            burst(s.g.position.x, s.y + 0.1, s.g.position.z, s.col, 10, 2.6);
+            return;
+        }
+    };
+
+    var ROLL_T = 0.55;
+    function stepRollovers(dt) {
+        for (var i = 0; i < (R.rollovers || []).length; i++) {
+            var s = R.rollovers[i], e;
+            if (s.t < 0) continue;
+            s.t += dt;
+            if (s.t > ROLL_T) {
+                s.t = -1;
+                s.rim.emissiveIntensity = 0.25;
+                s.star.color.copy(s.base);
+                s.g.rotation.y = 0;
+                continue;
+            }
+            e = Math.exp(-6 * s.t);
+            s.rim.emissiveIntensity = 0.25 + 1.2 * e;
+            s.star.color.copy(s.base).lerp(_white, 0.8 * e);
+            s.g.rotation.y = 1.2 * (1 - e);
         }
     }
 
@@ -7847,6 +7928,7 @@
         R.turntables = [];
         R.posts = [];
         R.springs = [];
+        R.rollovers = [];
         R.lamps = [];
 
         /* One set of surfaces per hole: the textures behind them are the
@@ -7940,6 +8022,7 @@
             if (hole.pads[i].push) addBelt(g, hole.pads[i], theme);
             if (hole.pads[i].spring) addSpring(g, hole.pads[i], theme);
             if (hole.pads[i].turn) addTurntable(g, hole.pads[i], theme);
+            if (hole.pads[i].boost) addRollover(g, hole.pads[i], theme);
         }
         for (i = 0; i < (hole.warps || []).length; i++) addMouth(g, hole, hole.warps[i], theme);
         for (i = 0; i < (hole.loops || []).length; i++) addLoop(g, hole, hole.loops[i], theme);
@@ -11555,6 +11638,7 @@
         bobDecor(wind);
         glowPosts(dt);
         stepSprings(dt);
+        stepRollovers(dt);
         if (G3.life) G3.life.update(dt, R.clock);
 
         var i;

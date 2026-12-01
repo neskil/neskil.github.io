@@ -3304,6 +3304,48 @@
             assert('no ball ever comes to rest on a turntable',
                 off > 4 && !carried.moving, 'settled ' + off.toFixed(1) + ' from the middle');
 
+            // ── the speed tile ──
+            /* A rollover (physics.substep, "a speed tile"): it adds its kick
+               along the ball's own heading, once per crossing — so a ball
+               rolled over one goes further on the same line, and one rolled
+               across it at an angle keeps that angle. */
+            function rolled(kick, yaw) {
+                var h = lab({
+                    pads: [A.pad(0, 0, 20, 30)].concat(kick ? [A.rollover(10, 5, 0.6, kick)] : []),
+                    tee: { x: 10, z: 2 }, cup: { x: 2, z: 28 }
+                });
+                return shootFrom(h, { x: 10, z: 2 }, yaw || 0, 7, 0);
+            }
+            var bare = rolled(0), kicked = rolled(6);
+            assert('a speed tile sends a ball further along the line it was on',
+                kicked.ball.z > bare.ball.z + 4 && Math.abs(kicked.ball.x - 10) < 0.05 && kicked.boosted === 1,
+                'z ' + kicked.ball.z.toFixed(1) + ' against ' + bare.ball.z.toFixed(1) + ', fired ' + kicked.boosted);
+            var slant = rolled(6, 0.08);
+            var heading = Math.atan2(slant.ball.x - 10, slant.ball.z - 2);
+            assert('…and leaves its direction alone: the line is the player\'s',
+                Math.abs(heading - 0.08) < 0.01, 'came out on ' + heading.toFixed(3));
+
+            // ── rubber ──
+            /* The landing table's opposite of sand: most of the fall comes
+               back, so a pitch on to rubber goes up again and on, where on
+               grass it stops. */
+            function pitched(kind) {
+                var h = lab({ pads: [A.pad(0, 0, 10, 40, 0, kind)], cup: { x: 5, z: 38 } });
+                var w = P.createWorld(h, { x: 5, z: 2 }, 0), lands = 0, i, ev;
+                P.launch(w, 0, 8, 45 * Math.PI / 180);
+                for (i = 0; i < 4000 && !P.done(w); i++) {
+                    ev = {};
+                    P.advance(w, C.SIM_DT, ev);
+                    if (ev.land) lands++;
+                }
+                return { z: w.ball.z, lands: lands };
+            }
+            var onRubber = pitched('rubber'), onTurf = pitched('green');
+            assert('a pitch on to rubber bounces on and runs further than on grass',
+                onRubber.lands >= 3 && onRubber.z > onTurf.z + 2,
+                onRubber.lands + ' landings to ' + onRubber.z.toFixed(1) + ', against ' +
+                onTurf.lands + ' to ' + onTurf.z.toFixed(1));
+
             // ── the launch pad ──
             var padded = lab({
                 pads: [A.pad(0, 0, 10, 40), A.sprung(5, 10, 1.2, 9.6)],
