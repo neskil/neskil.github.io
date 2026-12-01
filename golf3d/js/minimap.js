@@ -259,7 +259,7 @@
                     col = pal.water; lit = 1;
                     code[py * w + px] = 1;
                 } else {
-                    if (surf.pad.push || surf.pad.spring) {
+                    if (surf.pad.push || surf.pad.spring || surf.pad.turn) {
                         col = pal.machine;
                     } else if (surf.pad.ghost || (surf.pad.inlay && surf.pad.kind !== 'green' && sculpted)) {
                         // Sculpted world ground (turtle, ironriver, nave, table).
@@ -275,7 +275,7 @@
                         lit *= 0.88;
                     }
                     k0 = surf.pad.kind;
-                    if (!surf.pad.ghost && !surf.pad.push && !surf.pad.spring) {
+                    if (!surf.pad.ghost && !surf.pad.push && !surf.pad.spring && !surf.pad.turn) {
                         code[py * w + px] = CODE[k0] || 6;
                         if (k0 === 'fairway') {
                             lit *= (Math.floor((x * -uz + z * ux) / band) & 1) ? 1.045 : 0.96;

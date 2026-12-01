@@ -2455,6 +2455,22 @@
                     b.vx += pad.push.x * dt;
                     b.vz += pad.push.z * dt;
                 }
+                /* A turntable (`pad.turn`): a belt bent into a circle. The deck
+                   at (x, z) moves at ω × r, and the same drag that slows the
+                   ball on any floor is drag *relative to the floor* here — so
+                   the push is the drag the deck's own speed would cost,
+                   -ln(friction)·u, which makes the deck's speed the ball's
+                   terminal one, exactly as a belt's push sets its run. Nothing
+                   pulls inward, so a ball carried round drifts out to the rim
+                   and is let off it: the turntable curves a line, it does not
+                   keep a ball. ω is a turn about +y counted the way three.js
+                   counts `rotation.y` (+x towards −z), so the renderer turns
+                   the deck's marks by ω·t and they cannot disagree. */
+                if (pad.turn) {
+                    var tk = -lnFrictionOf(pad.kind) * pad.turn.w * dt;
+                    b.vx += tk * (b.z - pad.turn.cz);
+                    b.vz -= tk * (b.x - pad.turn.cx);
+                }
                 if (hole.wells) {
                     var wp = world.age > C.SWIRL_WAIT ? wellPull(hole, b.x, b.z, b.vx, b.vz) : wellPull(hole, b.x, b.z);
                     b.vx += wp.x * dt;
@@ -2781,7 +2797,7 @@
                     var wr = wellPull(hole, b.x, b.z);
                     wellSlope = Math.sqrt(wr.x * wr.x + wr.z * wr.z) / grav;
                 }
-                settled = (lie && !lie.pad.push &&
+                settled = (lie && !lie.pad.push && !lie.pad.turn &&
                         slopeAt(lie.pad, b.x, b.z) + wellSlope <= holdOf(lie.pad.kind)) ||
                     world.slowFor > C.STUCK;
             } else {
