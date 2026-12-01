@@ -2547,6 +2547,7 @@
                         world.sprung++;
                         b.vy = roll;
                         events.land = true;
+                        events.sprung = next.pad;
                     }
                 }
             }
@@ -2655,6 +2656,7 @@
                     // on the way somewhere, not a thing you land in.
                     world.sprung++;
                     b.vy = kick;
+                    events.sprung = land.pad;
                 } else {
                     var lands = landingOf(land.pad.kind);
                     var grip = landGrip(lands.grip, Math.max(0, impact));

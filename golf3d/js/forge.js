@@ -261,38 +261,29 @@
     }
 
     /* The form's choices, one place for game.js and the export alike. Each
-       issue names a part of the recipe it would move (forge.mjs reads the
-       pasted text back; the names are what it looks for). */
+       issue names what it would move (FORGE-FEEDBACK.md's table reads the
+       pasted names back).
+
+       Six since v1.274.0 (the owner: "reduce the amount or group the pre
+       filled text pills", and "simplify future feedback form"). There were
+       nineteen, grown a batch at a time as each copy wrote a note no chip
+       said; a form that long was the batch nobody rated, two copies running.
+       Too easy and too hard went to the Difficulty row, which says them
+       already; how it looks — the paint, the water, the spot — to the Looks
+       row and the note; and the rest are grouped by what they ask for:
+       `dull` is the old dull, straight and flat (nothing to decide), `bug`
+       the old clip, fell and stuck (the ball did something it should not).
+       Old notes keep their old names, and the table still reads them. */
     var ISSUES = [
-        /* Batch 5 split the two chips that had come to mean two things each
-           (FORGE-FEEDBACK.md): `flat` was ticked for "nothing to do" on
-           ground with five units of relief, so that is `dull` now; `ugly`
-           was ticked for the paint and for the world alike, so the paint
-           is `paint`. `fell` and `layout` are things the notes said that
-           no chip did, and `mini` is the owner's "some of the new maps can
-           be mini golf style". Batch 6 added `straight` and `water`, the
-           two notes batch 5's copy wrote with no chip for them: "too
-           straight" twice, and a pond lying across the world's things. */
-        ['edges', 'Couldn’t see where the hole was'],
-        ['bumpy', 'Ground too bumpy'],
-        ['flat', 'Ground too flat (no shape)'],
-        ['dull', 'Nothing to decide / no challenge'],
-        ['straight', 'Too straight / no shape to the hole'],
-        ['long', 'Too long'],
         ['short', 'Too short'],
-        ['hard', 'Too hard'],
-        ['easy', 'Too easy'],
-        ['layout', 'Tee or cup in the wrong place'],
-        ['clip', 'Ball went through things'],
-        ['water', 'Water looks wrong / over things'],
-        ['fell', 'Ball fell through the ground'],
-        ['stuck', 'Ball got stuck'],
-        ['camera', 'Bad view / camera'],
-        ['paint', 'Fairway / green paint looks wrong'],
-        ['ugly', 'The spot looks bad'],
-        ['mini', 'Better as mini golf here'],
-        ['nice-spot', 'Great spot in the world']
+        ['long', 'Too long'],
+        ['dull', 'Dull / straight'],
+        ['layout', 'Tee or cup spot'],
+        ['bug', 'Ball bug'],
+        ['camera', 'Camera']
     ];
+    // Difficulty in words, kept on the old 1–5 scale (1 too easy, 3 right, 5 too hard).
+    var DIFFICULTY = [['1', 'Too easy'], ['3', 'Right'], ['5', 'Too hard']];
     var VERDICTS = [['keep', 'Keep'], ['fix', 'Keep if fixed'], ['drop', 'Drop']];
 
     /* ── play stats (the owner: "keep track of play stats") ──────────
@@ -453,7 +444,7 @@
     function exportText(opts) { return exportFor(opts).text; }
 
     G3.forge = {
-        DATA: DATA, ISSUES: ISSUES, VERDICTS: VERDICTS,
+        DATA: DATA, ISSUES: ISSUES, VERDICTS: VERDICTS, DIFFICULTY: DIFFICULTY,
         maps: maps, byId: byId, holeOf: holeOf, outGrid: outGrid,
         dev: dev,
         notes: notes, noteFor: noteFor, note: note, clear: clear, nextUnrated: nextUnrated,

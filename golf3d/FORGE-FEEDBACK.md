@@ -25,7 +25,23 @@ keyed `1:<id>`.
 - **verdict**: `keep` (move it into the World Tour), `fix` (keep it, but the
   issues and note say what is wrong), `drop`.
 - **fun / look**: 1–5. **difficulty**: 1 too easy … 3 right … 5 too hard.
-- **issues**, each named for what it moves:
+  Since v1.274.0 the form asks it in words (Too easy / Right / Too hard), so
+  new notes say 1, 3 or 5; a 2 or a 4 is an older note.
+- **issues**. Since v1.274.0 the form has six chips (the owner: "reduce the
+  amount or group the pre filled text pills", "simplify future feedback
+  form"), and each groups rows of the table below. The note says which:
+
+| Chip | Reads as | Rows below |
+| --- | --- | --- |
+| `short` / `long` | length | `short`, `long` |
+| `dull` | "Dull / straight": nothing to decide | `dull`, `straight`, `flat` — a note saying the ground has no shape is `flat`, otherwise lesson 10 first |
+| `layout` | "Tee or cup spot" | `layout` |
+| `bug` | "Ball bug": the ball did something it should not | `clip`, `fell`, `stuck` — the note says which; with no note, look for all three on that map |
+| `camera` | | `camera` |
+
+  Too easy and too hard are the Difficulty row; how it looks (`paint`,
+  `water`, `ugly`, `nice-spot`, `edges`) is the Looks score and the note.
+  Older notes carry the old names, each named for what it moves:
 
 | Issue | Means | Move |
 | --- | --- | --- |

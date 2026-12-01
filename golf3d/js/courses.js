@@ -4811,11 +4811,12 @@
             name: 'Burnside', par: 4, open: true,
             blurb: 'Off a tee up in the dunes and hard right round the burn pool. Go the long way round, or carry as much of the water as you dare.',
             pads: ground = moor({
-                tee: { x: 13, z: 4 }, seed: 2237, n: 50, z0: -6,
+                tee: { x: 13, z: -8 }, seed: 2237, n: 50, z0: -18,
                 area: { x: 3, z: -3, w: 58, d: 79 },
                 r: 5, rMax: 10, grad: 0.21,
-                bumps: [hill(13, 4, 9.5, 3)],
+                bumps: [hill(13, -8, 9.5, 3)],
                 strips: [
+                    [12, [64, rgh]],
                     [12, [64, rgh]],
                     [15, [6, rgh], [14, fwy], [44, rgh]],
                     [12, [6, rgh], [14, fwy], [44, rgh]],
@@ -4840,11 +4841,8 @@
                 crags(46, 25, 4, 6, 2237, { s: 1.4, h: 1.0 }),
                 crags(44, 37, 2.5, 3, 2239, { s: 1.1, h: 0.8 })
             ),
-            fence: [
-                { x: 3, z: -3, w: 21, d: 68 },
-                { x: 3, z: 31, w: 51, d: 34 }
-            ],
-            tee: { x: 13, z: 4 }, cup: { x: 41.5, z: 54.5 }
+            fence: [{ x: 3, z: -15, w: 51, d: 80 }],
+            tee: { x: 13, z: -8 }, cup: { x: 41.5, z: 54.5 }
           });
         })(),
         (function () {
