@@ -1224,7 +1224,7 @@ being the three machine courses now first on the adventure shelf.
 | Seaside Green | mini | `seaside` | The opener, played with a putter and a mallet. A bounce off an angled rail, a slipway round a corner, one slow gate, a first bridge to fly, a horseshoe that leans at the sea wall, and a jetty with a bend in it. Two safe putts and one ace line on every hole. |
 | Quarry Ridge | mini | `quarry` | Height, both ways: ground that is missing and ground that is in the way. A curved backboard behind a bricked-up door, a drop off a pillar with a stair down its side, a quarter-pipe that turns what climbs it, a slanted wall only the chipper goes over, a road banked round a bend over the pool, and a cannon with a plank beside it. The best six of the old Quarry Ridge and Highland Steps (v1.122.0). |
 | Tidewater Reach | mini | `lagoon` | The loft course. Almost nothing here can be reached along the floor, and every carry has a safe target and a short one. |
-| Windmill Works | adventure | `works` | Gates, blades and a windmill, after dark. Timing — and a slower way round on the holes that would otherwise be one shot: sand past First Gear's gate, a back gate round Turnstile's fence. The third is The Carousel: four blades in a round room that carry a ball round and set it down by the pin. The fourth is The Line, a belt across the way that is crossed like a river, and the last is a chute, a lip and a carry over the mill race (v1.149.0). |
+| Windmill Works | adventure | `works` | Gates, blades and a windmill, after dark. Timing — and a slower way round on the holes that would otherwise be one shot: sand beside the gate round First Gear's dogleg, a back gate round Turnstile's fence. The third is The Carousel: four blades in a round room that carry a ball round and set it down by the pin. The fourth is The Line, a belt across the way that is crossed like a river, and the last is a chute, a lip and a carry over the mill race (v1.149.0). |
 | Pinball Parlour | adventure | `arcade` | A table, not a course, and a room round every table. Round pop bumpers that fire and rubber posts that do not, a plunger chute, slingshots that kick, ramps, flippers that fire and a hole in the table — one more piece on each hole than the last. Bumper City is a block of bumpers you bank into; Jackpot is a vault you get into through the floor. |
 | Clockwork Court | adventure | `clockwork` | The moment. One bar over a plank, two bells round a corner, two doors with a different clock behind each, a weir and a two-road mill race where a mistimed shot is a stroke, and a clock lane with two weights to finish. The best six of the old Clockwork Court, The Belfry and The Millrace (v1.122.0). |
 | Icehouse Yard | adventure | `icehouse` | Nothing stops. A putter runs eight and a half units on grass and thirty-two on ice. |
@@ -1669,7 +1669,8 @@ What the first sweep found (v1.105.0), over the seventy-eight drawn holes:
   timing in it at all. Twelve were rebuilt to the rule, each swept again so the
   bold line is still there: Cold Store, The Draught and The Sluice; The Ash
   Slide and Caldera; The Springboard; The Jetty; The Drop and The Cannon; The
-  Mill; Plunger Lane; Pendulum. The ten left are PLAN.md's.
+  Mill; Plunger Lane; Pendulum. The rest were rebuilt or retired since (First Gear the
+  last, v1.276.0).
 - **The Sluice gave two shots in a hundred away.** Its belt is a governor —
   whatever pace a ball brings, it leaves at the belt's — and the grass at the
   end took that pace off at one spot, which was where the pin was. 0.32% now.
@@ -6556,8 +6557,8 @@ round the whole hole — from every angle but the tee.
 
 **The drawn holes do not get one, and should not.** A slab in the sea is the
 house style on the mini and crazy courses and reads as a model on a table on
-purpose — see PLAN.md §1, which is about what stands *on* the table rather than
-about hiding its edge. `skirtPlan` returns nothing for them, and a course whose
+purpose: what is worth working on there is what stands *on* the table, not
+hiding its edge. `skirtPlan` returns nothing for them, and a course whose
 ground already lies near the country around it gets nothing either: the links is
 half a unit above its own, and half a unit is not a hillside.
 

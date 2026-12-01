@@ -5460,8 +5460,8 @@
                    every design to what a player who only ever aims near the
                    flag can solve: a pad off the line, or a road that sets
                    off away from the cup, failed here before it was ever
-                   looked at (PLAN.md has the pad holes that were never
-                   built for it). */
+                   looked at (PLAN.md → Findings, "Launch pads leave the
+                   heading alone"). */
                 if (!r.sunk || r.strokes > h.par + 2) {
                     var rp = BOT.play(h, 8, G3.bagFor(h), { fan: C.BOT_FAN, plan: true });
                     if (rp.sunk && (!r.sunk || rp.strokes < r.strokes)) { r = rp; planned.push(h.name); }
@@ -5750,7 +5750,7 @@
                off the list. */
             var L = G3.lab;
             var OPEN = [];   // empty since v1.146.0: Apogee was the last
-            var CLOCKED = ['works/The Mill', 'works/Turnstile', 'works/The Carousel', 'clockwork/Pendulum', 'clockwork/Three Against Two', 'clockwork/Midnight', 'seaside/Harbour Gate'];
+            var CLOCKED = ['works/First Gear', 'works/The Mill', 'works/Turnstile', 'works/The Carousel', 'clockwork/Pendulum', 'clockwork/Three Against Two', 'clockwork/Change Ringing', 'clockwork/Midnight', 'seaside/Harbour Gate'];
             assert('the lab module is loaded', !!L);
             var b0 = performance.now(), held = 0;
             ALL.forEach(function (entry) {

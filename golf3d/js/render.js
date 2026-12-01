@@ -6757,7 +6757,7 @@
            tuck to the first ring of the fall was already dropping where it
            crossed the slab's edge, and the slab's cut face showed above the
            bank as a thin brown line round the whole hole — the "faint line
-           where the ground meets the bank" of PLAN.md. */
+           where the ground meets the bank" the owner saw. */
         for (j = 0; j < SKIRT_SECT; j++) {
             e = plan.edge[j];
             if (!e) continue;
