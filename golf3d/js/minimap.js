@@ -430,7 +430,7 @@
             g.fillStyle = wl.kind === 'blade' ? '#d8523f'
                 : wl.kind === 'gate' ? '#e0a13a'
                 : wl.kind === 'beam' || wl.kind === 'sails' ? '#9a6a3c'
-                : wl.kind === 'mill' ? '#ebe4d3'
+                : wl.kind === 'mill' || wl.kind === 'lighthouse' ? '#ebe4d3'
                 : wl.kind === 'meteor' ? (pal.key === 'breakfast' ? '#f7f3e8' : pal.key === 'orrery' ? '#c8963e' : '#6e645e')
                 : 'rgb(' + pal.rail.join(',') + ')';
             g.fillRect(-B.hw * scale, -B.hd * scale,

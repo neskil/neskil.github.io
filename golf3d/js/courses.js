@@ -2966,335 +2966,266 @@
 
     /* ── mini golf, the first of three: Seaside Green ─────────────────────
 
-       The first six holes anybody plays, and they are in the order they are in
-       for one reason: each is harder than the one before it. That is the shape
-       every course in this file is written to — a hole that introduces a thing,
-       a hole or two that develops it, and a sixth that asks for all of it at
-       once — and it is why the sixth hole here is a jetty with a bend in it
-       and the first is a lane with a rail across the corner of it that turns
-       the ball for you.
+       The first six holes anybody plays, rebuilt in v1.283.0 as the owner
+       asked: classic mini golf, flat floors, and harder hole by hole. Every
+       floor on this course is level. A tilt is a thing a player cannot see
+       from the tee, and on the first course of the game the only things
+       turning the ball should be things you can see: a rail, an angle, a
+       door, the edge of the sea.
 
-       Difficulty is not one number. On this course it is added a piece at a
-       time and each piece is a different kind of trouble: an angle that does
-       the turning, ground that does it, a gate that moves, water that costs
-       you a stroke outright, a lane that runs away from you, and finally a
-       plank over the sea with a turn in the middle of it.
+       It is built from the holes every seaside putting course has had since
+       the 1930s, in the order a person meets them:
 
-       **Every hole has two ways to play it.** Two putts that cannot go wrong,
-       and one line that can drop for an ace if you are brave with it: off the
-       angle, shaving the corner, past the gate, over the bridge, across the
-       bay, down the whole jetty in one. A perfect player takes the ace every
-       time, which is why the bot's card here is nearly all ones; a person
-       takes it when they fancy it, and the safe two is always there.
+       1. **A straight lane with a block on the line** — the putt at the flag
+          is stopped, so the first lesson is to go round something.
+       2. **The dogleg** — one turn, with the corner cut off at forty-five
+          degrees, so the shot is aimed at the corner rather than the flag.
+       3. **The hairpin** — up one side of a divider, round a semicircular
+          end and back down the other: a curved rail the ball can ride.
+       4. **The lighthouse** — the windmill of a seaside course: a tower
+          across the lane with one door through its foot, and a bank behind
+          it that turns what comes out towards the pin.
+       5. **The island green** — a railed footbridge out over the water, the
+          island open on the side that faces you.
+       6. **The jetty** — no rails at all: a plank out, a turn along the
+          pier, a turn out again, two bollards at the corners, a round stage
+          with no backboard and the sea on every side.
 
-       **The bag is a putter and a mallet** — mini golf's own bag now, for
-       every mini course (CONFIG.MINI_BAG), and this course is where it was
-       worked out — with the pitch added on the two holes where flying is the
-       point. This is mini golf, and the long game's bag made it something else: the driver at a third of a swing is a putt with
-       twenty units of reach, and it was the club the bot holed The Bend and
-       The Zigzag with. The putter alone cannot be the answer either — it runs
-       eight units at full, and nothing on a thirteen-unit lane can be holed
-       in one with it — so the mallet is the risky club and the putter the
-       safe one, and the holes are sized to that: every ace line here is
-       inside what a mallet reaches after the rail it uses. */
+       **Every hole has two ways to play it**: a safe one that cannot go far
+       wrong and costs a stroke, and a bold line that can drop for an ace —
+       on the jetty, a par four, the bold line is a two. **The bag is the
+       putter and the mallet** (CONFIG.MINI_BAG) on every hole: nothing on a
+       classic seaside course is played through the air. Measured with the
+       hole lab (v1.283.0, coarse): aces 1.18%, 0.67%, 0.26%, 0.14%, 0.32%
+       and none, and on the island every miss is a stroke. */
 
-    var MINI_LOFT = ['putter', 'mallet', 'chipper'];
+
+    /* A lighthouse across the lane: a white stone base, `deep` through, with
+       one door in it at `at` along the wall, and the striped tower standing
+       on the base over the door. The base is an `aperture` like the mill's
+       house; the tower is scenery the renderer stands on it (render.addTower,
+       off `tower` on the first wall), well above anything the ball can reach,
+       so the base is the whole of what plays. Nothing turns: this is the
+       classic course's windmill, and on a classic course only the ball moves. */
+    function lighthouse(x, z, w, opts) {
+        var o = opts || {};
+        var deep = o.deep === undefined ? 1.4 : o.deep;
+        var at = o.at === undefined ? w / 2 : o.at;
+        var h = o.h === undefined ? 1.1 : o.h;
+        var out = aperture(x, z, w, deep, { gap: o.gap === undefined ? 1.2 : o.gap, at: at, h: h, kind: 'lighthouse' });
+        out[0].tower = { x: x + at, z: z + deep / 2, top: -0.1 + h, r: Math.min(1.05, deep * 0.72) };
+        return out;
+    }
+
+    // A pad with the corners it names rounded off (`pad.round`), for the
+    // curved rails a classic course bends its lanes round.
+    function rounded(p, round) { p.round = round; return p; }
 
     var seaside = [
         build({
-            /* The first hole anybody plays, and it is a bounce hole: one lane,
-               one baffle, and a rail across the far corner set at forty-five
-               degrees, which turns a ball running north into one running east
-               and puts it on the pin.
+            /* The opener, and the oldest hole there is: a straight lane with
+               a block standing on the line. The tee and the pin are both on
+               the middle of the lane, so the first putt anybody aims at the
+               flag hits the block — and the lesson is the whole game in one:
+               go round it.
 
-               It was a flat six-by-fifteen slab with two bars across it, and
-               everything wrong with that was in the first impression rather
-               than in the golf. A lane with two staggered gaps is a hole you
-               solve by tapping twice; nothing about it says what the game is
-               for. An angled wall does, in one shot and without a word of
-               explanation: aim at the corner rather than at the flag, and the
-               corner does the turning.
-
-               Three things keep it the easiest hole on the card:
-
-               - **The angle is a right angle.** Forty-five degrees turns a
-                 north-bound ball due east, so where it ends up is a line
-                 anybody can read off the tee — the bank's face is the mirror,
-                 and the flag is on the other side of it.
-               - **The aim is worth something and the miss is cheap.** Where
-                 the ball meets the bank is where it turns, so a hit an eighth
-                 of the lane too low runs east an eighth of the lane short of
-                 the pin. There is nothing to fall off and nothing to lose a
-                 stroke to: a bad one leaves a putt.
-               - **The baffle only takes the straight line away.** It reaches
-                 in from the east rail and leaves the whole west side open, so
-                 there is one obvious road up the hole and one obvious thing
-                 to do at the top of it.
-
-               Eleven and a half long rather than thirteen, and that is the
-               bag: the ace is the mallet up the open side and off the angle,
-               and at thirteen the bank took enough out of the ball that it
-               died short of the pin. The safe way is the putter twice — up the
-               open side, and then across.
-
-               An angled wall standing still was Pinball Parlour's invention
-               and this is the other thing it is good for. There a bank is a
-               slingshot that throws the ball somewhere neither of you chose;
-               here it is a mirror, aimed on purpose, which is the friendliest
-               use an angle has. */
+               The safe two is up either side of the block and a tap in. The
+               ace is a bank: off the side rail beside the block, which turns
+               the ball back across the lane on to the pin. The tee box is
+               narrower than the lane so the hole reads as a lane with a
+               green at the end of it rather than as a box. */
             name: 'Sea Legs', par: 3,
-            blurb: 'Up the open side and off the angle — the corner turns it for you.',
-            pads: [pad(0, 0, 6, 11.5)],
+            blurb: 'A block on the line. Go round it, or bank it off the rail.',
+            pads: [pad(1, 0, 3.4, 3), pad(0, 3, 5.4, 9)],
             extra: [
-                // The baffle: in from the east rail, the west side left open.
-                wall(2.3, 5.65, 3.7, 0.3, 0.55, { base: -0.1 }),
-                /* The kicker, across the far corner. Long enough that both
-                   ends bury themselves in the rails it meets, or the triangle
-                   behind it would be a pocket a ball could find its way into
-                   and a corner nobody could play out of. */
-                bank(1, 10.4, 3.6, -Math.PI / 4, { t: 0.3, h: 0.55 })
+                // The block: a little brick wall square across the middle.
+                wall(1.65, 6.1, 2.1, 0.5, 0.55, { base: -0.1 })
             ],
-            tee: { x: 1.5, z: 1.5 }, cup: { x: 4.4, z: 10.5 },
+            tee: { x: 2.7, z: 1.4 }, cup: { x: 2.7, z: 10.5 },
             decor: [
-                sign(0.4, 0.6, { yaw: 0.6 }),
-                buoy(-3.5, 6.8),
-                boat(-3.8, 3.2, { yaw: 0.8 }),
-                piling(7.8, 4.0),
-                boat(8.4, 9.0, { yaw: -0.4 })
+                sign(0.1, 0.4, { yaw: 0.6 }),
+                buoy(-3.2, 6.8),
+                boat(-3.6, 2.8, { yaw: 0.8 }),
+                piling(7.4, 4.0),
+                boat(8.2, 9.4, { yaw: -0.4 })
             ]
         }),
         build({
-            /* A corner, and the first ground on the course that is *for*
-               something. The top leg is a slipway: it falls away from the
-               corner towards the cup, about a twentieth, so a ball that gets
-               round the bend at any pace at all is carried on down to the pin.
-               That is the whole of the help, and it is enough to change how
-               the hole is played — the job is no longer to judge the weight
-               all the way to the flag, it is to get the ball onto the slope.
+            /* The dogleg: up one leg, round a right-angled corner, along the
+               other. The outside corner is cut off by a bank at forty-five
+               degrees, which turns a ball running north into one running
+               east — so the shot is aimed at the corner, not at the flag,
+               and the corner does the turning.
 
-               The slipway runs *along* x and the corner square stays flat,
-               because the two share a seam down the corner's east edge and
-               they only meet without a step where the fall runs across that
-               seam rather than along it (the same rule as the Horseshoe's
-               lean). The bottom leg meets the flat corner on a level edge, so
-               it stays flat too.
-
-               The safe two is a putt into the corner and a putt down the
-               slope. The ace is the narrow side: a line that shaves the inside
-               corner of the bend, onto the slipway and down it — the putter
-               will do it, and so will the mallet off the outside rail. Clip
-               the corner and you are back where you started. */
+               The safe two is a putt up to the corner and a putt along the
+               top leg. The ace is the bank: struck up the left side of the
+               lane hard enough to come off the angle and run the length of
+               the top leg. A putt at the flag goes straight into the inside
+               rail. */
             name: 'The Bend', par: 3,
-            blurb: 'Turn at the top and the slipway does the rest. Shave the corner if you dare.',
+            blurb: 'Aim at the corner, not the flag. The angle turns it for you.',
             pads: [
-                pad(0, 0, 4.5, 7),
-                pad(0, 7, 4.5, 4.5),
-                pad(4.5, 7, 6.5, 4.5, 0, 'green', -0.06, 0)
+                pad(0, 0, 4, 5.5),
+                pad(0, 5.5, 7.8, 3.6)
             ],
-            tee: { x: 2.25, z: 1.5 }, cup: { x: 10.2, z: 9.25 },
+            extra: [
+                bank(0.9, 8.2, 2.6, -Math.PI / 4, { t: 0.3, h: 0.55 })
+            ],
+            tee: { x: 2, z: 1.0 }, cup: { x: 6.1, z: 7.5 },
             decor: [
-                buoy(6.5, 3.8, { variant: 1 }),
-                piling(-1.6, 5.5),
-                boat(-3.2, 3.0, { yaw: 0.6 }),
-                // A dinghy drawn up at the foot of the slipway.
-                boat(12.7, 9.0, { yaw: 1.5 }),
-                sailboat(13.5, 4.5, { yaw: -1.2 })
+                buoy(6.4, 3.0, { variant: 1 }),
+                piling(-1.6, 4.5),
+                boat(-3.2, 2.4, { yaw: 0.6 }),
+                boat(9.8, 7.4, { yaw: 1.5 }),
+                sailboat(10.5, 2.5, { yaw: -1.2 })
             ]
         }),
         build({
-            /* The first thing on the game that moves, and the slowest: a gate
-               that drifts across the top of the lane about once every nine
-               seconds and never shuts it. Two units long in a lane six wide,
-               so there is always room past it on one side or the other — it is
-               a preview of the crazy courses, not a test of timing, and
-               waiting for it costs nothing but a moment.
+            /* The hairpin: up one side of a long divider, round a
+               semicircular end, and back down the other side to a pin
+               beside the tee. The end is one curved rail, so a ball struck
+               up the left side runs round it and comes back on its own —
+               the round-the-bend hole every seaside course has, played flat.
 
-               It replaced The Zigzag, two bars of beach with the gap at
-               opposite ends, and keeps one of them: a bar of sand across the
-               lane with the gap at the east end. The safe two is plain — a
-               putt up through the gap, and a putt past the gate when it is out
-               of the way.
-
-               The ace used to be the line at the flag, timed past the gate,
-               and that made it a hole with no question in it: a mallet struck
-               straight at the pin dropped at the right moment (README → "The
-               hole lab"). So the tee and the pin have both moved, and the
-               sand does the refusing. The tee stands in line with the end of
-               the bar and the pin a little west of that line, right behind
-               the gate's track, so the shot at the flag crosses the whole
-               depth of the sand — four and a fifth units of it — and a full
-               mallet comes out the other side at a walking pace and stops
-               short of the gate's track. (It was two until v1.126.0, when the
-               mallet got stronger and a full one ran through two, and 2.6
-               until v1.240.0, when sand stopped eating a rolling ball whole —
-               CONFIG.FRICTION.sand.) Nothing on the line was added to stop it; it is
-               the beach that was always there, and the flag now stands where
-               the beach is in the way.
-
-               The ace is a bank. Aim up and to the right, at the east rail
-               where it runs past the gap; the rail turns the ball back out
-               through the middle of the gap, and it runs on across the
-               gate's track to the pin. The rail takes some of the angle off
-               the way back, so the line is several degrees wide and wants
-               the top third of the dial — a line and a weight a person can
-               find again. And a moment: the gate drifts across right in
-               front of the flag, and the bank only gets past it while the
-               gate is down at the west end of its run, so it is the first
-               hole on the game where the bold shot waits for the clock and
-               the safe one does not have to. */
-            name: 'Harbour Gate', par: 3,
-            blurb: 'Through the gap in the beach, then past the gate. It drifts; it never shuts.',
-            pads: [
-                pad(0, 0, 6, 3.4),
-                pad(0, 3.4, 4, 4.2, 0, 'sand'), pad(4, 3.4, 2, 4.2),
-                pad(0, 7.6, 6, 4.9)
-            ],
-            extra: [slider(1.6, 8.6, 2.0, 0.4, { amp: 1.5, speed: 0.7 })],
-            tee: { x: 4, z: 2.4 }, cup: { x: 3.1, z: 9.6 },
+               The pin is straight across the divider from the tee, so the
+               putt at the flag hits the divider. The safe way is up and round
+               with a putt short of the curve, and a putt down; the ace is the
+               whole thing in one, a mallet up the left rail with enough on it
+               to ride the curve and run back down to the pin. Too much and it
+               runs past and comes back off the end rail; too little and it
+               dies on the bend. */
+            name: 'The Hairpin', par: 3,
+            blurb: 'Up, round the curve and back down. Ride the bend for the ace.',
+            pads: [rounded(pad(0, 0, 6, 8.6), { nw: 3, ne: 3, sw: 1.0, se: 1.0 })],
+            extra: [wall(2.85, -0.1, 0.3, 5.5, 0.55, { base: -0.1 })],
+            tee: { x: 1.4, z: 0.9 }, cup: { x: 4.5, z: 5.0 },
             decor: [
-                piling(-1.8, 5.0),
-                piling(7.8, 7.0),
-                buoy(7.5, 3.0),
+                sailboat(-3.5, 8.5, { yaw: 0.5 }),
+                piling(7.6, 2.4),
+                buoy(8.2, 6.4),
+                boat(-3.0, 2.4, { yaw: -0.4 }),
+                buoy(5.0, 11.4, { variant: 1 })
+            ]
+        }),
+        build({
+            /* The lighthouse: the seaside course's windmill. A striped tower
+               stands right across the lane on a white stone base, and the
+               only way past it is the door in its foot — off to the right of
+               the middle. Behind it a bank across the far corner turns
+               whatever comes out of the door back west, along the top of the
+               lane, to the pin.
+
+               The pin is behind the west half of the base, so a putt at the
+               flag hits the stonework. The safe way is through the door and a
+               putt back across; the ace is through the door with enough on it
+               to come off the bank and run west along the top. */
+            name: 'The Lighthouse', par: 3,
+            blurb: 'Through the door in the lighthouse, and off the bank behind it.',
+            pads: [pad(0, 0, 5.6, 13.2)],
+            extra: lighthouse(0, 6, 5.6, { at: 3.9 }).concat([
+                bank(4.45, 12.05, 3.0, Math.PI / 4, { t: 0.3, h: 0.55 })
+            ]),
+            tee: { x: 2.8, z: 1.4 }, cup: { x: 1.5, z: 11.8 },
+            decor: [
+                piling(-1.8, 4.0),
+                piling(7.6, 7.0),
+                buoy(7.5, 2.6),
                 buoy(-3.2, 10.0),
-                boat(-4.5, 3.0, { yaw: 0.8 })
+                boat(-4.5, 2.6, { yaw: 0.8 })
             ]
         }),
         build({
-            /* Water, and the first time the bag has anything that flies in
-               it. The tide is out of the bay between the tee and the far
-               green, all but one channel: an inlet that runs on up the
-               middle of the far green, between a lawn on the west and the
-               bridge's landing on the east, and stops just short of the flag.
-               So the far green goes round the head of the inlet, and it is
-               set off to the west of the tee — a lawn wider than the tee box,
-               come down to the water where a pitch can reach it.
+            /* The island green: the first water on the game. The tee box
+               ends at the water's edge, the green is an island across a
+               channel, and a footbridge with a rail on each side runs out to
+               it. The island is open on the side that faces the tee — no
+               rail along the shore — so anything that misses the bridge, or
+               runs off the island's front edge, is in the water: a stroke.
 
-               It was a rectangle with a band of water straight across it and
-               the pin straight over the water from the tee, and the pitch at
-               the flag dropped nine times out of ten: the short way and the
-               ace were the same shot (README → "The hole lab"). The inlet is
-               the fix. A pitch carries about eight units from this tee and
-               the inlet runs on for nearly eleven, so a pitch at the flag
-               comes down in the channel, every weight of it, and costs a
-               stroke. The shot at the flag along the ground is in the bay
-               before it has started.
-
-               Three ways round it, then:
-
-               - **The bridge, which is the safe way.** A putt up the plank
-                 with the rail on the right, and a putt round the head of the
-                 inlet to the pin. The landing has the inlet on its inside for
-                 as long as the bridge does, so even the safe way is a putt
-                 with water beside it — but a slow one is never in.
-               - **Loft, which is the short way.** A pitch over the bay onto
-                 the bridge's landing or the lawn, and a putt. It cannot be
-                 the ace, because the inlet is between where it lands and the
-                 cup.
-               - **The mallet, which is the ace.** The idea the old hole had
-                 and the one worth keeping: across the bridge and all the way
-                 to the cup. Aim up and to the right, onto the plank and into
-                 its rail; the rail turns the ball back up the landing, along
-                 the edge of the inlet, and round the head of it into the cup.
-                 Too much angle and the ball is off the landing into the
-                 channel, too little and it runs past the pin on the east —
-                 a line a few degrees wide that wants the top of the dial, and
-                 water on the side the miss goes. */
-            name: 'Low Tide', par: 3, bag: MINI_LOFT,
-            blurb: 'The bridge is the safe way. Loft is the short way.',
+               The bridge is the safe way: a putt along it and a putt to the
+               pin. The pin is off to the east, away from the bridge's line,
+               so a putt at the flag runs off the side of the bridge. The ace
+               is straight up the bridge into the kicker where it lands, which
+               turns the ball east along the island to the pin. */
+            name: 'Island Green', par: 3,
+            blurb: 'Over the footbridge to the island. Miss the bridge and it is in the water.',
             pads: [
-                pad(0, 0, 5, 5),
-                pad(3.5, 5, 1.5, 4, 0, 'wood'),
-                pad(-2, 8.5, 3.5, 7.1),
-                pad(1.5, 12.4, 2, 3.2),
-                pad(3.5, 9, 1.5, 6.6)
+                pad(0, 0, 6, 4.5),
+                pad(1.9, 4.5, 1.3, 4, 0, 'wood'),
+                // The island: square to the channel, round at the back.
+                rounded(pad(-0.5, 8.5, 7, 6.2), { nw: 3.0, ne: 3.0 })
             ],
-            water: [rect(-2, 5, 3.5, 3.5, -0.55), rect(1.5, 5, 2, 7.4, -0.55)],
-            gaps: [shore(rect(-2, 5, 3.5, 3.5)), shore(rect(1.5, 5, 2, 7.4))],
-            tee: { x: 2.5, z: 1.5 }, cup: { x: 2.9, z: 14.2 },
+            water: [rect(-1.5, 4.5, 3.4, 4, -0.55), rect(3.2, 4.5, 4.3, 4, -0.55)],
+            /* Open along the tee box's front and the island's, and nowhere
+               else: the bridge keeps both its rails, so a gap stops short of
+               the bridge's sides by more than a rail sample. */
+            gaps: [
+                { x: -0.2, z: 4.2, w: 2.09, d: 0.6 }, { x: 3.25, z: 4.2, w: 3.0, d: 0.6 },
+                { x: -0.7, z: 8.2, w: 2.59, d: 0.6 }, { x: 3.25, z: 8.2, w: 3.45, d: 0.6 }
+            ],
+            extra: [
+                /* The kicker: a short rail at forty-five degrees where the
+                   bridge lands, which turns a ball coming off the bridge east
+                   along the island towards the pin. */
+                bank(2.55, 11.0, 1.7, -Math.PI / 4, { t: 0.3, h: 0.55 })
+            ],
+            tee: { x: 2.55, z: 1.3 }, cup: { x: 4.8, z: 10.6 },
             decor: [
-                piling(3.2, 5.5, -0.55),
-                piling(3.2, 8.5, -0.55),
-                piling(3.2, 10.6, -0.55),
-                buoy(2.4, 9.4, -0.55),
-                buoy(-0.6, 6.6, -0.55),
-                boat(-1.6, 2.4, { yaw: 0.7 }),
-                buoy(-3.4, 11.0)
+                piling(1.6, 4.6, -0.55),
+                piling(3.5, 4.6, -0.55),
+                piling(1.6, 8.4, -0.55),
+                piling(3.5, 8.4, -0.55),
+                buoy(5.5, 6.4, -0.55),
+                buoy(-0.8, 6.2, -0.55, { variant: 1 }),
+                boat(-3.4, 2.0, { yaw: 0.7 }),
+                sailboat(10.0, 9.0, { yaw: -0.8 })
             ]
         }),
         build({
-            /* The first hole on the course that is not played towards the
-               flag. It goes up one leg, across the top and back down the
-               other, round a block of ground that is simply not there — and
-               the whole of the return leg falls away to the sea wall, so the
-               shot down it is aimed at the inside rail and allowed to drift.
+            /* The jetty, and the last hole of the first course: nothing on it
+               has a rail. A plank runs out from the tee, turns along the pier
+               and turns out again to a landing stage with the pin on it, and
+               the sea is on every side of all of it. A bollard stands across
+               each of the two turns, angled to send a ball on round the
+               corner — the only two things on the hole that will stop one.
 
-               The cup is by the sea wall too, at the foot of the lean, which
-               is what makes the lean worth having: everything on that leg
-               ends up against the wall, and so does the pin. Two routes to it.
-               Round, which is long and cannot go wrong; or a pitch across the
-               bay that lands on the cup's line, anywhere across the leg, and
-               lets the slope roll it the rest of the way — that one is the
-               ace, and the price of a short one is the sea.
+               The safe way is a putt along each plank, three of them and a
+               tap in. The bold way uses the bollards: up the first plank into
+               the first one, along the pier into the second, and out along
+               the last plank on to the stage — one line, struck dead straight
+               and firm, with water a degree either side of it.
 
-               The lean has to be along x rather than along z, and that is not
-               a preference: the return leg shares its whole western edge with
-               the top of the horseshoe, and two pads only meet without a step
-               where the tilt runs *along* the seam rather than across it.
-               Anything else and `enclose` finds a cliff there and fences the
-               corner off. */
-            name: 'The Horseshoe', par: 4, bag: MINI_LOFT,
-            blurb: 'Round the long way, or over the bay. It all leans to the sea wall, and so does the cup.',
-            pads: [
-                pad(0, 0, 4.5, 12),
-                pad(4.5, 8, 4, 4),
-                pad(8.5, 0, 4.5, 12, 0, 'green', -0.09, 0)
-            ],
-            tee: { x: 2.25, z: 1.5 }, cup: { x: 12.2, z: 2.4 },
-            decor: [
-                sailboat(6.5, 3.5, { yaw: 0.5 }),
-                piling(6.5, 6.5),
-                buoy(6.5, 1.0)
-            ]
-        }),
-        build({
-            /* A plank over the shallows with a kink in it, and no rail on any
-               of it. Nothing flies here — the bag is the putter and the mallet
-               again — so the jetty is the only road, and the hole is nerve:
-               the safe way is a putt along each plank in turn. The three
-               planks overlap by a whisker on one line down the middle, and a
-               mallet hit dead straight down that line runs the length of the
-               jetty onto the far green. Off it by a degree is the sea.
-
-               That line used to end at the pin, which made the bold shot a
-               putt at the flag (README → "The hole lab"). The pin is further
-               east, at the back of the far green, and the green leans a
-               fiftieth to it: the line down the planks is the same line, and
-               the lean brings it in, which makes it the long shot it always
-               should have been on the last hole of the card — and the first
-               plank is a few centimetres wider, so the whisker the planks
-               overlap by is a line rather than a fluke. Aimed at the
-               flag, a putt is off the first plank before the turn. The lean
-               turns about the middle of the last plank, so where the plank
-               meets the green there is no lip to trip on. */
+               The stage is round at the back and has no backboard either (the
+               owner, v1.283.0: "no back board if you put too hard"): the one
+               line that gets there has to arrive with just enough on it, or
+               it runs across the stage and off the far side into the sea. */
             name: 'The Jetty', par: 4,
-            blurb: 'A plank over the shallows with a turn in it, and nothing to bounce off but nerve.',
+            blurb: 'No rails, and the sea all round. Off the two bollards if you dare.',
             pads: [
-                pad(0, 0, 6, 5.5),
-                pad(1.3, 5.5, 2.05, 3.6, 0, 'wood'),
-                pad(1.3, 9.1, 3.6, 1.9, 0, 'wood'),
-                pad(3, 11, 1.9, 3.2, 0, 'wood'),
-                pad(0, 14.2, 6, 5, 0.079, 'green', -0.02, 0)
+                pad(0, 0, 6, 4.8),
+                pad(1.3, 4.8, 1.8, 6, 0, 'wood'),
+                pad(1.3, 10.8, 6.4, 1.8, 0, 'wood'),
+                pad(5.9, 12.6, 1.8, 3.4, 0, 'wood'),
+                rounded(pad(4.2, 16, 5.2, 4.8), { nw: 2.6, ne: 2.6, sw: 1.0, se: 1.0 })
             ],
-            water: [rect(-1, 5.5, 8, 8.7, -0.7)],
-            gaps: [shore(rect(-1, 5.5, 8, 8.7), 0.6)],
-            tee: { x: 3, z: 2 }, cup: { x: 4.3, z: 18.5 },
+            extra: [
+                // The bollards: heavy timbers across the two turns.
+                bank(1.95, 11.95, 1.75, -Math.PI / 4, { t: 0.32, h: 0.5, kind: 'beam' }),
+                bank(7.05, 11.45, 1.75, -Math.PI / 4, { t: 0.32, h: 0.5, kind: 'beam' })
+            ],
+            water: [rect(-1, 4.8, 12, 18, -0.7)],
+            gaps: [shore(rect(-1, 4.8, 12, 18), 0.6)],
+            tee: { x: 2.2, z: 1.4 }, cup: { x: 6.9, z: 18.0 },
             decor: [
-                piling(-0.2, 6.2, -0.7),
-                piling(5.4, 10.5, -0.7),
-                piling(2.2, 13.5, -0.7),
-                buoy(-3.5, 9.0, -0.7),
-                buoy(8.5, 11.0, -0.7, { variant: 1 }),
-                boat(6.8, 7.0, -0.7, { yaw: -0.6 })
+                piling(1.1, 7.0, -0.7),
+                piling(3.3, 9.0, -0.7),
+                piling(4.6, 10.6, -0.7),
+                piling(7.9, 14.2, -0.7),
+                piling(5.6, 14.4, -0.7),
+                buoy(6.8, 23.4, -0.7),
+                buoy(-3.0, 9.0, -0.7),
+                buoy(10.0, 9.0, -0.7, { variant: 1 }),
+                boat(9.6, 5.0, -0.7, { yaw: -0.6 })
             ]
         })
     ];
@@ -8077,7 +8008,7 @@
             id: 'seaside',
             group: 'mini',
             name: 'Seaside Green',
-            blurb: 'Six flat-ish holes by the water. Learn the pace here.',
+            blurb: 'Six flat, classic holes by the sea, each one harder than the last. Learn the pace here.',
             theme: 'seaside',
             holes: seaside
         },

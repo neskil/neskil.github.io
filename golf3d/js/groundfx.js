@@ -53,6 +53,7 @@
 
     var N = 1100;             // the pool, every kind of particle together
     var RING_N = 18;
+    var SHEET_N = 4;     // two splashes' worth: a crown and a jet each
     var MARK_N = 24;
     var SOIL_N = 16;          // patches of bare earth: hard landings and divots
     var TRACK = 400;          // points in the grass track before the oldest is reused
@@ -67,6 +68,7 @@
         v: [], live: 0, next: 0, embers: 0,
         light: [1, 1, 1], wet: 0,
         rings: [], ringAt: 0, ringsLive: 0,
+        sheets: [], sheetAt: 0, sheetsLive: 0,
         marks: [], markAt: 0,
         soils: [], soilAt: 0, soilMat: null,
         // The track through the grass: sandfx's furrow, for turf. A ring of
@@ -184,6 +186,30 @@
             m.renderOrder = 2;
             scene.add(m);
             S.rings.push({ mesh: m, t: 0, delay: 0, dur: 1, r0: 0, r1: 1, a0: 0, live: false });
+        }
+
+        /* The sheets: a splash's crown and the jet after it, as solid water
+           rather than points (the owner, v1.283.0). A mini golf ball goes in
+           at walking pace a long way from the camera, and the drops alone
+           read as specks; a wall of water that stands up round the hole and
+           falls back reads at any distance. An open cylinder for the crown
+           (wider at the lip) and a cone for the jet, both stood on their
+           base, in the rings' own material so nothing new is compiled the
+           first time a ball goes in. */
+        var cg = new THREE.CylinderGeometry(1, 0.62, 1, 28, 1, true);
+        cg.translate(0, 0.5, 0);
+        var jg = new THREE.CylinderGeometry(0.25, 1, 1, 12, 1, true);
+        jg.translate(0, 0.5, 0);
+        for (i = 0; i < SHEET_N; i++) {
+            var sm = new THREE.Mesh(i % 2 ? jg : cg, new THREE.MeshBasicMaterial({
+                color: 0xffffff, transparent: true, opacity: 0, depthWrite: false
+            }));
+            sm.name = i % 2 ? 'splash-jet' : 'splash-crown';
+            sm.frustumCulled = false;
+            sm.visible = false;
+            sm.renderOrder = 3;
+            scene.add(sm);
+            S.sheets.push({ mesh: sm, jet: !!(i % 2), t: 0, delay: 0, dur: 1, r0: 0, r1: 1, h: 1, a0: 0, live: false });
         }
 
         /* The marks: a pitch mark or a divot scar, multiplied over the turf
@@ -622,6 +648,48 @@
         S.ringsLive = any;
     }
 
+    /* A crown (jet false) or a jet: stands up to `h` and falls back over
+       `dur`, the crown opening from r0 to r1 as it goes. */
+    function sheet(jet, x, y, z, r0, r1, h, dur, a0, delay) {
+        var k, r = null;
+        for (k = 0; k < SHEET_N; k++) {
+            var c = S.sheets[(S.sheetAt + k) % SHEET_N];
+            if (c.jet === jet) { r = c; S.sheetAt = (S.sheetAt + k + 1) % SHEET_N; break; }
+        }
+        if (!r) return;
+        r.mesh.position.set(x, y, z);
+        r.mesh.material.color.setRGB(FOAM[0], FOAM[1], FOAM[2]);
+        r.mesh.material.opacity = 0;
+        r.mesh.visible = false;
+        r.t = 0; r.delay = delay || 0; r.dur = dur; r.r0 = r0; r.r1 = r1; r.h = h;
+        // Not dimmed by GROUND_FX.ALPHA as the specks are: a sheet of water
+        // is the one piece of a splash that has to read on a bright sea.
+        r.a0 = a0; r.live = true;
+        S.sheetsLive = 1;
+    }
+
+    function stepSheets(dt) {
+        if (!S.sheetsLive) return;
+        var i, r, u, any = 0;
+        for (i = 0; i < SHEET_N; i++) {
+            r = S.sheets[i];
+            if (!r.live) continue;
+            any = 1;
+            if (r.delay > 0) { r.delay -= dt; continue; }
+            r.t += dt;
+            u = r.t / r.dur;
+            if (u >= 1) { r.live = false; r.mesh.visible = false; continue; }
+            // Up fast, down slower: the top of a parabola, leant late.
+            var up = Math.sin(Math.PI * Math.pow(u, 0.7));
+            var open = 1 - (1 - u) * (1 - u);
+            var rr = r.r0 + (r.r1 - r.r0) * open;
+            r.mesh.scale.set(rr, Math.max(0.001, r.h * up), rr);
+            r.mesh.material.opacity = r.a0 * (1 - u * u * u) * Math.min(1, r.t / 0.04);
+            r.mesh.visible = true;
+        }
+        S.sheetsLive = any;
+    }
+
     /* ── marks ──────────────────────────────────────────────────────────── */
 
     // Up among the blades of a grassy kind (render.js → grassLift): `k` of
@@ -817,6 +885,16 @@
         var sp = Math.sqrt(S.vx * S.vx + S.vy * S.vy + S.vz * S.vz);
         var h = Math.max(0.08, clamp01(sp / 18));
         var dx = A.dx, dz = A.dz, flat = A.flat, y = surf + 0.02;
+        /* What is *drawn* never goes below a good plop (the owner, v1.283.0:
+           "make an animation if you put it in water"). A mini golf ball
+           rolls off a jetty at walking pace, and at its own `h` that was a
+           few specks and a ring nobody saw. `h` itself is still returned as
+           it was, so only a hard entry flinches the camera. Drops are drawn
+           bigger the slower it went in, so the plop reads at a mini hole's
+           camera distance. */
+        var big0 = 1 + Math.max(0, 0.45 - h) * 3;
+        var hv = h;
+        h = Math.max(h, 0.45);
 
         // The crown: up and out in a ring, leant along the line it came in on.
         var n = Math.round(30 + h * 210);
@@ -827,7 +905,7 @@
             var big = Math.random() < 0.2;
             spawn(x + ca * (S.br || C.BALL_R) * 0.7, y, z + sa * (S.br || C.BALL_R) * 0.7,
                 ca * out + dx * fwd, (1.6 + h * 5.2) * rnd(0.5, 1.1) * (1 - flat * 0.35), sa * out + dz * fwd,
-                { type: DROP, size: big ? rnd(0.036, 0.06) : rnd(0.016, 0.034), life: rnd(0.7, 1.4),
+                { type: DROP, size: (big ? rnd(0.036, 0.06) : rnd(0.016, 0.034)) * big0, life: rnd(0.7, 1.4),
                   col: WATER, tone: 0.12, grav: 15, drag: 0.7, floor: surf, ripple: true, a0: 0.95 });
         }
         // The column that climbs out of the hole the ball made — a hard
@@ -839,7 +917,7 @@
                     var b = Math.random() * Math.PI * 2, o = rnd(0, 0.32);
                     spawn(x + Math.cos(b) * 0.03, y, z + Math.sin(b) * 0.03,
                         Math.cos(b) * o, up * rnd(0.55, 1.05), Math.sin(b) * o,
-                        { type: DROP, size: rnd(0.026, 0.055), life: rnd(0.8, 1.5),
+                        { type: DROP, size: rnd(0.026, 0.055) * big0, life: rnd(0.8, 1.5),
                           col: FOAM, tone: 0.06, grav: 15, drag: 0.8, floor: surf, ripple: true });
                 }
                 ring(x, surf + 0.03, z, 0.05, 0.35 + h * 0.4, 0.6, 0.6, FOAM);
@@ -852,6 +930,10 @@
                 Math.cos(c) * o3 + dx * A.skid * 0.05, rnd(0.3, 0.9) * (0.4 + h), Math.sin(c) * o3 + dz * A.skid * 0.05,
                 { type: PUFF, size: rnd(0.22, 0.4) * (0.6 + h), life: rnd(1.2, 2.2), col: FOAM, tone: 0.05, a0: 0.32, grav: 0.2 });
         }
+        // The crown as a sheet of water, and the jet that follows it.
+        var br = S.br || C.BALL_R;
+        sheet(false, x, surf, z, br * 1.0, br * (3.0 + h * 3), br * (3.0 + h * 4), 0.75 + h * 0.2, 0.95);
+        sheet(true, x, surf, z, br * 0.5, br * 0.35, br * (5.0 + h * 6), 0.9 + h * 0.2, 0.95, 0.18);
         // The rings across the surface: a white flash of foam, then ripples.
         ring(x, surf + 0.03, z, 0.06, 0.45 + h * 0.5, 0.45, 0.8, FOAM);
         var rings = h > 0.5 ? 4 : 3;
@@ -859,7 +941,7 @@
             ring(x, surf + 0.03, z, 0.12, (0.9 + h * 2.2) * (1 - i * 0.18), 1.6 + h * 0.8 - i * 0.15,
                 0.55 - i * 0.08, [0.9, 0.96, 1], i * 0.22);
         }
-        return h;
+        return hv;
     }
 
     function lava(x, surf, z) {
@@ -1021,6 +1103,7 @@
         }
         stepPoints(dt);
         stepRings(dt);
+        stepSheets(dt);
         // The grass standing back up: the colours, four times a second.
         if (S.trCount && S.trFade !== 0) {
             S.trTick = (S.trTick || 0) + dt;
@@ -1058,6 +1141,8 @@
         S.points.visible = false;
         S.live = 0;
         for (i = 0; i < RING_N; i++) { S.rings[i].live = false; S.rings[i].mesh.visible = false; }
+        for (i = 0; i < SHEET_N; i++) { S.sheets[i].live = false; S.sheets[i].mesh.visible = false; }
+        S.sheetsLive = 0;
         for (i = 0; i < MARK_N; i++) S.marks[i].visible = false;
         for (i = 0; i < SOIL_N; i++) S.soils[i].visible = false;
         S.trCount = 0; S.trAt = -1; S.lastTr = null; S.trStrand++; S.trFade = 0;
