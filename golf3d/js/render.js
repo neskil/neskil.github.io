@@ -9558,7 +9558,7 @@
                with a band of rock standing seven units behind it, sixteen
                ahead was the rock: the look went four units over the ball and
                the picture was sky (the owner: "next to ledge it points to the
-               sky", v1.274.1). */
+               sky", v1.275.0). */
             var reach = C.AIM_LOOK;
             if (hole.cup) reach = Math.min(reach, Math.sqrt((hole.cup.x - ball.x) * (hole.cup.x - ball.x) +
                                                             (hole.cup.z - ball.z) * (hole.cup.z - ball.z)));
