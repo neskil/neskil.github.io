@@ -197,10 +197,9 @@ another three, where the Checker's landing leaves it under half a unit.
 It is not in the default bag, and the reason is the same one that keeps the
 mallet out of it: a club that lands and stops would be the answer to half the
 older courses, most of which are built on the assumption that arriving and
-staying are two separate problems. Icehouse Yard's **Glass Table** is the hole
-it was written for — a green made of ice, standing half a unit above everything
-around it, so there is nothing to run a ball up and nothing to stop one on
-once it is up there.
+staying are two separate problems. It was written for Icehouse Yard's Glass
+Table, an iced green half a unit up (replaced by Up the Wall in v1.284.0), and
+it is in the bag on **The Cold Room**, whose green stands on a dais.
 
 The simulation still does not hear the word "club": `launch()` takes an angle,
 a speed and a number for what the first bounce costs, and `config.js` decides
@@ -234,7 +233,7 @@ club with that much reach would quietly become the answer to half the course.
 Which club is in hand on a mini tee follows from the same split: the mallet,
 because the lane is the hole, except on a hole flagged `needsLoft`, which
 starts with the Gap Wedge (or, where the hole's own bag has none, the club in
-it that flies the shortest: the Checker on Glass Table) — the mallet is the one club sure to be wrong on a hole
+it that flies the shortest: the Checker on The Cold Room) — the mallet is the one club sure to be wrong on a hole
 that cannot be played along the floor (`loftClub` in `game.js`).
 
 The bag is modelled once, for every club the game knows about, and `setBag`
@@ -1254,7 +1253,7 @@ or a hole whose ace was the putt at the flag. The long game was left at five.
 | Course now | Kept | Gone |
 | --- | --- | --- |
 | Quarry Ridge | The Backboard, The Drop, Switchback, The Spoil Tip, The Ledge, The Cannon | Step Up, Halfpipe, Stairway, The Gorge, Two Roads, Crown |
-| Clockwork Court | Pendulum, Three Against Two, Change Ringing, The Weir, Full Flow, Midnight | Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
+| Clockwork Court | Pendulum, Three Against Two, Change Ringing, The Weir, Upside Down, Midnight | Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
 | Cinder Cone | The Springboard, The Cone (v1.150.0, where The Ash Slide stood), Through the Pipe, Loop the Loop, Blowhole, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
 
 The merged courses keep the ids `quarry`, `clockwork` and `cinder`, so a
@@ -1470,9 +1469,9 @@ over the water, and rests on the other — the hole can never be shut, and the
 moment when both crossings are open is a moment rather than a state. **The Undershot** is the opposite — one plank, one wheel longer than
 the plank is wide, and no dry way round it at all; it shuts the crossing for
 only about a second and a half of each seven-second turn, and the wheel sweeps a
-ball off the plank as readily as it stops one — and **Full Flow** offers the
-dry way at last: a bank round the east side that is twice as long and lands you
-in sand, with both roads finishing at the same wheel in front of the pin.
+ball off the plank as readily as it stops one — and **Upside Down** (v1.284.0,
+replacing Full Flow's plank and bank) turns the case over: up the back wall and
+out along the ceiling to a pin hanging from it ([Gravity tiles](#gravity-tiles)).
 
 The Belfry asks the fifth question, and it is the only one that cannot be
 answered by looking at one machine: **every hole on it has two of them, geared
@@ -2100,7 +2099,7 @@ sand, or somewhere it never arrives.
 | 2 | The Turntable | 3 | Up the ice lane into a turning timber deck set in a square of floor; the pin is on a siding off its west side, and the deck bends every line the way it turns (v1.279.0, replacing The Salt Line's bar of grit). |
 | 3 | The Draught | 3 | The sheet falls east and ice holds nothing, so the gutter of ordinary grass at the bottom of it is the hole. A pillar stands where the putt at the flag crosses the sheet, and a kerb with two drains in it runs along the foot of the ice, so the gutter is reached only through a drain (v1.279.0). |
 | 4 | The Sluice | 3 | A belt across the corner and grit on the far side of it. The belt is a governor — whatever pace a ball brings, it leaves at the belt's — so the pin is past the spot where that pace dies, and the line up the west side has to bring some of its own. The tee hands you the putter (see "The putter or the mallet" below). |
-| 5 | Glass Table | 3 | An iced green half a unit up. Nothing to run up, nothing to stop on, and one club in the bag that arrives and stays. |
+| 5 | Up the Wall | 3 | A gravity hole (v1.284.0, replacing Glass Table): the floor, the store's back wall in ice with two racks across it, and a shelf at the top with the pin on it. Over each band of chevrons, down changes ([Gravity tiles](#gravity-tiles)). |
 | 6 | The Cold Room | 3 | The finale, and both questions at once. The green is a dais across the room with a sheer face to the tee and one way up it on the ground, an ice ramp on the left: a putt up it has one place to stop, the top, and short comes back to your feet while long goes over the back into the grit. The bold line is the mallet in off the left wall and up the ramp at an angle; the Checker flies the face and sits down, which is the safe two. |
 
 **The putter or the mallet** (v1.277.0, the owner on The Sluice: "Auto
@@ -2780,6 +2779,59 @@ between two thirds of a stroke and a stroke and a quarter under par — about
 where Coral Keys sits (the course rebuilt to that tool), and a stroke or two
 closer to par than Ashdown and Dunmore. The perfect bot plays it in 11. It is
 in `tests.html`'s `REBUILT` list, so every drive on it leaves a real second.
+
+### Gravity tiles
+
+The owner's ask (v1.186.0): "some gravity tiles (so you can play either on the
+wall or upside down on some gravity bending maps)". Built in v1.284.0, on Up
+the Wall (`icehouse` 5) and Upside Down (`clockwork` 5).
+
+**The physics stays flat; the picture folds.** The physics is a height field —
+"down" is always −y, and nothing can stand on a wall — so a gravity hole is
+authored as a flat net, like a box unfolded on the table, and played by
+`physics.js` exactly as any other hole is. The bot, the hole lab, the rest map
+and every assertion in `tests.html` see an ordinary hole. What is new is one
+field on the hole:
+
+```js
+faces: { x0: -1, x1: 8, hinges: [{ z: 7, angle: Math.PI / 2 }, { z: 13, angle: Math.PI / 2 }] }
+```
+
+Each hinge is a line across the net at `z`; everything beyond it is folded up
+by `angle` (π/2 a wall, π/2 again a ceiling, −π/2 back down to a shelf). Only
+x-parallel hinges exist, so the fold is a profile in the (z, y) plane with x
+unchanged — a net may still jog sideways between hinges. Pads are split at the
+hinges; a pad across one would be drawn bent at its vertices.
+
+**The fold is in the vertex stage** (`render.js` → "gravity tiles"). Three of
+three.js's own chunks — `project_vertex`, `defaultnormal_vertex`,
+`worldpos_vertex` — carry it behind `G3_FOLD`, so a hole without faces compiles
+the programs it always did. On a gravity hole every course material gets the
+define and two shared uniforms (`patchFold`, with a cache key of its own), so
+the pads, the rails, the grass, the ball, the aim line and the trail all land on
+the folded faces with no code of their own. Anything below `FOLD_FLOOR` is left
+alone, which keeps the country round the hole flat — and is why a gravity
+hole's slabs are thin decks rather than plinths down to the surround. A
+fragment that reads world position (the cup's cut, the turf's patches) sees the
+net, which is the same net the physics sees, so it stays right.
+
+**The camera turns with the face the ball is on.** Every camera mode works in
+the net, as on any hole; for the draw only (`foldCamera`, undone by
+`unfoldCamera` after it) the camera and its target are each folded where they
+are — continuous across every hinge — and its up turns to the ball's face,
+eased over 0.9 s as the ball crosses a band. Carrying the whole view through
+the ball's face instead put a camera behind a ball on the wall under the floor.
+The bands themselves are chevrons across each hinge (`addHinges`), drawn on the
+net and folded with it, so they bend round the corner they mark.
+
+What it does not do yet: nothing on a folded face casts a shadow (the sun's
+shadow pass draws the net unfolded); a deck's underside is drawn in its top's
+material, so from outside a ceiling shows grass and its cup; the ceiling's
+turf faces away from the sun and reads dark; the club at the ball is hidden on
+a gravity hole; and a lofted ball would fly straight across a fold, which is
+why both holes are putter-and-mallet holes. `shader-tests.html` → "GRAVITY
+TILES" checks the chunks, that every gravity hole compiles folded programs,
+that the fold is continuous at every hinge on the surface, and one known point.
 
 ## The plans
 
