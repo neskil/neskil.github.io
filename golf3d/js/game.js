@@ -2292,7 +2292,7 @@
         var open = state && state.world && styleLive() === 'swipe' && styleOpen() && !swipe &&
             !lane.hidden && lane.offsetWidth > 0 && !document.querySelector('.modal.show') &&
             !$('stage').classList.contains('picker-open') && !$('stage').classList.contains('replaying') &&
-            (coach.hidden || (tutor === 0 && !tip));
+            (coach.hidden || (tutor === 0 && !tip)) && !miniMapOn;
         var want = '';
         if (open && hints.strokes < HINT_STROKES && now - hints.quiet > HINT_WAIT) {
             if (!hints.did.aim) want += 'aim ';
@@ -3935,37 +3935,238 @@
        ground under it does not move; only the dot walks. */
     var miniMapOn = false;
     var miniMapTf = null;
+    /* v1.274.0 — the map you can measure on. `mark` is a point on the hole
+       (world x, z) dropped by a tap or a drag; the ink layer over the plan
+       draws ball → mark → pin with the distances on the legs, and the club
+       in hand's full reach as a ring round the ball on a long hole. Redrawn
+       only when something it shows has moved (`miniMapKey`). */
+    var miniMapMark = null;
+    var miniMapKey = '';
+    var miniMapReach = 0;
 
     function toggleMiniMap(force) {
         if (!G3.minimap || !state) return;
         miniMapOn = typeof force === 'boolean' ? force : !miniMapOn;
-        $('btn-map').classList.toggle('on', miniMapOn);
-        $('btn-map').setAttribute('aria-pressed', miniMapOn ? 'true' : 'false');
+        if (!state.world) miniMapOn = false;
+        ['btn-map', 'btn-map-quick'].forEach(function (id) {
+            var el = $(id);
+            if (!el) return;
+            el.classList.toggle('on', miniMapOn);
+            el.setAttribute('aria-pressed', miniMapOn ? 'true' : 'false');
+        });
         $('mini-map').classList.toggle('show', miniMapOn);
         $('mini-map').setAttribute('aria-hidden', miniMapOn ? 'false' : 'true');
-        if (miniMapOn) {
-            var canvas = $('mm-canvas');
-            var ref = holeRef(state.holeIndex);
-            G3.minimap.into(canvas, ref.id, ref.index, true);
-            miniMapTf = G3.minimap.transform(state.course.holes[state.holeIndex],
-                canvas.width, canvas.height);
-            syncMiniMapBall();
-        }
+        if (!miniMapOn) { miniMapMark = null; return; }
+        var hole = state.course.holes[state.holeIndex];
+        var canvas = $('mm-canvas'), ink = $('mm-ink');
+        $('mm-title').textContent = (state.course.isRange ? 'The range'
+            : 'Hole ' + (state.holeIndex + 1) + ' · Par ' + hole.par);
+        /* As big as the stage allows: as wide as fits, and no taller than
+           the room under the controls, so a long hole's plan is a page of a
+           yardage book rather than a stamp. The canvas takes the hole's
+           own proportions (minimap.aspect), so width follows from height. */
+        var stage = $('mini-map').parentNode;
+        var sw = stage.clientWidth || window.innerWidth, sh = stage.clientHeight || window.innerHeight;
+        var top = $('mini-map').offsetTop || 60;
+        var asp = G3.minimap.aspect(hole, 0.42, 1.7);
+        var maxW = Math.min(sw - 20, 560) - 26, maxH = Math.max(160, sh - top - 150);
+        var cw = Math.max(160, Math.min(maxW, maxH * asp));
+        canvas.style.width = cw + 'px';
+        // The plate is the plan's width, so the frame fits it and the foot wraps under it.
+        $('mini-map').style.width = (Math.round(cw) + 6 + 16 + 2) + 'px';
+        var ref = holeRef(state.holeIndex);
+        G3.minimap.into(canvas, ref.id, ref.index, true);
+        ink.width = canvas.width; ink.height = canvas.height;
+        ink.style.width = canvas.clientWidth + 'px'; ink.style.height = canvas.clientHeight + 'px';
+        miniMapTf = G3.minimap.transform(hole, canvas.width, canvas.height);
+        miniMapMark = null;
+        miniMapKey = '';
+        miniMapReach = clubReach();
+        syncMiniMapBall();
     }
 
-    // Every frame the map is open, and nothing else — the canvas it sits over
-    // is only ever redrawn when the map is opened or the hole changes under it.
+    // The club in hand's full swing on this lie, in units; long holes only.
+    function clubReach() {
+        var hole = state.world.hole, club = state.club;
+        if (!G3.longHole(hole) || !club || club.id === 'putter' || state.course.isRange) return 0;
+        try {
+            var cap = P.lieCeiling(club, lieKind());
+            var t = runTable(club, runKind(), shapeNow(), hole.gravity || 1, true);
+            return runAt(t, Math.min(cap, club.power), club);
+        } catch (e) { return 0; }
+    }
+
+    function mmMetres(units, hole) {
+        var m = units * G3.distance.scale(hole);
+        return (m < 10 ? m.toFixed(1) : String(Math.round(m))) + ' m';
+    }
+
+    // Every frame the map is open, and nothing else; a string compare when
+    // nothing it draws has moved.
     function syncMiniMapBall() {
         if (!miniMapOn || !miniMapTf || !state || !state.world) return;
-        var canvas = $('mm-canvas');
-        var dpr = canvas.width / (canvas.clientWidth || canvas.width);
-        var b = state.world.ball;
-        var dot = $('mm-ball');
-        // Nowhere, for the moment it is between the two ends of a pipe.
-        var gone = !!state.world.warping && P.warpPhase(state.world.warping).phase === 'dark';
-        dot.style.visibility = gone ? 'hidden' : '';
-        dot.style.left = ((b.x - miniMapTf.ox) * miniMapTf.scale / dpr) + 'px';
-        dot.style.top = ((b.z - miniMapTf.oz) * miniMapTf.scale / dpr) + 'px';
+        var w = state.world, b = w.ball, hole = state.course.holes[state.holeIndex];
+        var gone = !!w.warping && P.warpPhase(w.warping).phase === 'dark';
+        var key = b.x.toFixed(2) + ',' + b.z.toFixed(2) + ',' + gone + ',' + (state.club && state.club.id) + ',' +
+            (miniMapMark ? miniMapMark.x.toFixed(2) + ',' + miniMapMark.z.toFixed(2) : '-') + ',' + w.sunk;
+        if (key === miniMapKey) return;
+        if (state.club && miniMapKey && key.split(',')[3] !== miniMapKey.split(',')[3]) miniMapReach = clubReach();
+        miniMapKey = key;
+        drawMiniMapInk(hole, b, gone);
+    }
+
+    function drawMiniMapInk(hole, b, gone) {
+        var ink = $('mm-ink'), g = ink.getContext('2d'), tf = miniMapTf;
+        var dpr = ink.width / (ink.clientWidth || ink.width);
+        var u = Math.max(1, dpr);
+        function X(v) { return (v - tf.ox) * tf.scale; }
+        function Y(v) { return (v - tf.oz) * tf.scale; }
+        g.clearRect(0, 0, ink.width, ink.height);
+        var bx = X(b.x), by = Y(b.z), cx = X(hole.cup.x), cy = Y(hole.cup.z);
+        var cupD = Math.hypot(hole.cup.x - b.x, hole.cup.z - b.z);
+        $('mm-pin').textContent = '⚑ ' + (state.world.sunk ? 'in' : mmMetres(cupD, hole));
+
+        // The club's reach: a soft band, thirty per cent wide like the meter's.
+        if (miniMapReach > 0 && !gone && !state.world.sunk) {
+            var rr = miniMapReach * tf.scale;
+            g.strokeStyle = 'rgba(201,163,82,0.16)';
+            g.lineWidth = rr * C.BAND * 2;
+            g.beginPath(); g.arc(bx, by, rr, 0, 6.283); g.stroke();
+            g.strokeStyle = 'rgba(232,207,126,0.7)';
+            g.lineWidth = 1.2 * u;
+            g.setLineDash([3 * u, 3 * u]);
+            g.beginPath(); g.arc(bx, by, rr, 0, 6.283); g.stroke();
+            g.setLineDash([]);
+        }
+
+        var m = miniMapMark;
+        g.lineCap = 'round';
+        // A leg to the pin stops short of it, so the flag stays readable.
+        function short(x0, y0, x1, y1) {
+            var L = Math.hypot(x1 - x0, y1 - y0), k = L > 20 * u ? (L - 10 * u) / L : 1;
+            return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k];
+        }
+        function leg(x0, y0, x1, y1, colour, dash) {
+            g.strokeStyle = 'rgba(10,12,8,0.55)';
+            g.lineWidth = 3.4 * u;
+            g.setLineDash(dash ? [5 * u, 4 * u] : []);
+            g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+            g.strokeStyle = colour;
+            g.lineWidth = 1.6 * u;
+            g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+            g.setLineDash([]);
+        }
+        function tag(x, y, text) {
+            g.font = '600 ' + Math.round(11 * u) + 'px "Barlow Semi Condensed", system-ui, sans-serif';
+            var tw = g.measureText(text).width + 10 * u, th = 16 * u;
+            var lx = Math.max(2, Math.min(ink.width - tw - 2, x - tw / 2));
+            var ly = Math.max(2, Math.min(ink.height - th - 2, y - th / 2));
+            g.fillStyle = 'rgba(24,27,19,0.9)';
+            g.strokeStyle = 'rgba(201,163,82,0.7)';
+            g.lineWidth = 1 * u;
+            g.beginPath();
+            if (g.roundRect) g.roundRect(lx, ly, tw, th, 3 * u); else g.rect(lx, ly, tw, th);
+            g.fill(); g.stroke();
+            g.fillStyle = '#efe6c8';
+            g.textBaseline = 'middle';
+            g.fillText(text, lx + 5 * u, ly + th / 2 + 0.5 * u);
+        }
+
+        if (!gone && !state.world.sunk) {
+            if (m) {
+                var mx = X(m.x), my = Y(m.z);
+                leg(bx, by, mx, my, '#e8cf7e', false);
+                var e1 = short(mx, my, cx, cy);
+                leg(mx, my, e1[0], e1[1], '#f4f1e6', true);
+                tag((bx + mx) / 2, (by + my) / 2, mmMetres(Math.hypot(m.x - b.x, m.z - b.z), hole));
+                tag((mx + cx) / 2, (my + cy) / 2, mmMetres(Math.hypot(hole.cup.x - m.x, hole.cup.z - m.z), hole));
+                // The marker: a brass ring with a cross through it.
+                g.strokeStyle = 'rgba(10,12,8,0.7)';
+                g.lineWidth = 3.2 * u;
+                g.beginPath(); g.arc(mx, my, 6 * u, 0, 6.283); g.stroke();
+                g.strokeStyle = '#e8cf7e';
+                g.lineWidth = 1.8 * u;
+                g.beginPath(); g.arc(mx, my, 6 * u, 0, 6.283); g.stroke();
+                g.beginPath();
+                g.moveTo(mx - 9 * u, my); g.lineTo(mx - 3 * u, my);
+                g.moveTo(mx + 3 * u, my); g.lineTo(mx + 9 * u, my);
+                g.moveTo(mx, my - 9 * u); g.lineTo(mx, my - 3 * u);
+                g.moveTo(mx, my + 3 * u); g.lineTo(mx, my + 9 * u);
+                g.stroke();
+            } else {
+                var e0 = short(bx, by, cx, cy);
+                leg(bx, by, e0[0], e0[1], 'rgba(244,241,230,0.85)', true);
+            }
+        }
+        if (!gone) {
+            g.fillStyle = 'rgba(0,0,0,0.4)';
+            g.beginPath(); g.arc(bx + 1 * u, by + 1.5 * u, 4.5 * u, 0, 6.283); g.fill();
+            g.fillStyle = '#ffffff';
+            g.strokeStyle = '#1a1d14';
+            g.lineWidth = 1.4 * u;
+            g.beginPath(); g.arc(bx, by, 4 * u, 0, 6.283); g.fill(); g.stroke();
+        }
+        syncMiniMapRead(hole, b);
+    }
+
+    var MM_LIE = { fairway: 'Fairway', rough: 'Rough', sand: 'Bunker', green: 'Green', wood: 'Boards', ice: 'Ice', glass: 'Glass' };
+    function syncMiniMapRead(hole, b) {
+        var m = miniMapMark, read = $('mm-read');
+        $('mm-clear').hidden = !m;
+        if (!m) {
+            read.innerHTML = '';
+            read.textContent = 'Tap the map to measure';
+            read.classList.remove('has');
+            return;
+        }
+        var s = G3.distance.scale(hole);
+        var bits = ['<span class="mm-bit"><b>' + mmMetres(Math.hypot(m.x - b.x, m.z - b.z), hole) + '</b> to here</span>',
+            '<span class="mm-bit"><b>' + mmMetres(Math.hypot(hole.cup.x - m.x, hole.cup.z - m.z), hole) + '</b> to the pin</span>'];
+        var lie = P.surfaceUnder(hole, m.x, m.z, Infinity), pond = P.waterAt(hole, m.x, m.z);
+        var word = pond && (!lie || lie.y <= pond.y + 0.01) ? 'Water'
+            : P.outOfBounds(hole, m.x, m.z) ? 'Out of bounds'
+            : lie ? (lie.pad.ghost ? '' : MM_LIE[lie.pad.kind] || '') : 'Off the course';
+        if (lie && isFinite(lie.y) && isFinite(b.y)) {
+            var dy = (lie.y - (b.y - G3.ballR(hole))) * s;
+            if (Math.abs(dy) >= (hole.longGame ? 1 : 0.2)) {
+                word += (word ? ' · ' : '') + (dy > 0 ? '↑ ' : '↓ ') + (Math.abs(dy) < 10 ? Math.abs(dy).toFixed(1) : Math.round(Math.abs(dy))) + ' m';
+            }
+        }
+        if (word) bits.push('<span class="mm-lie">' + word + '</span>');
+        read.innerHTML = bits.join('<i>·</i>');
+        read.classList.add('has');
+    }
+
+    function wireMiniMap() {
+        var ink = $('mm-ink'), down = false;
+        if (!ink) return;
+        function place(e) {
+            if (!miniMapTf || !state || !state.world) return;
+            var r = ink.getBoundingClientRect();
+            var dpr = ink.width / (r.width || ink.width);
+            var px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr;
+            miniMapMark = { x: miniMapTf.ox + px / miniMapTf.scale, z: miniMapTf.oz + py / miniMapTf.scale };
+            syncMiniMapBall();
+        }
+        ink.addEventListener('pointerdown', function (e) {
+            down = true;
+            try { ink.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
+            place(e); e.preventDefault(); e.stopPropagation();
+        });
+        ink.addEventListener('pointermove', function (e) {
+            if (!down) return;
+            place(e); e.preventDefault(); e.stopPropagation();
+        });
+        ['pointerup', 'pointercancel'].forEach(function (t) {
+            ink.addEventListener(t, function (e) { down = false; e.stopPropagation(); });
+        });
+        // Nothing on the map is a swipe at the course underneath.
+        ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'wheel', 'mousedown', 'click'].forEach(function (t) {
+            $('mini-map').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true });
+        });
+        $('mm-clear').addEventListener('click', function () { miniMapMark = null; syncMiniMapBall(); });
+        $('mm-close').addEventListener('click', function () { toggleMiniMap(false); });
+        if ($('btn-map-quick')) $('btn-map-quick').addEventListener('click', function () { toggleMiniMap(); });
     }
 
     /* ── the collapsible chrome ─────────────────────────────────────────── */
@@ -5498,11 +5699,13 @@
         if (k === 'v' || k === 'V') { cycleSeat(); return; }
         if (k === 'f' || k === 'F') { toggleFullscreen(); return; }
         if (k === 'w' || k === 'W') { cycleWeather(); return; }
+        if (k === 'n' || k === 'N') { toggleMiniMap(); return; }
         if (k === '?' || k === 'h' || k === 'H') { openHowTo(); return; }
         if (k === 'b' || k === 'B') { openShop(); return; }
         if (k === 'Escape') {
             if (auto) { stopAuto('Your club again'); return; }
             if (sim) { stopSim('Your club again'); return; }
+            if (miniMapOn) { toggleMiniMap(false); return; }
             if (G3.bag && G3.bag.isExpanded()) { G3.bag.setExpanded(false); syncPicker(); return; }
             toggleStylePad(false);
             toggleQualityPad(false);
@@ -9950,6 +10153,7 @@
         if ($('menu-btn-shop')) $('menu-btn-shop').addEventListener('click', openShop);
         $('btn-card').addEventListener('click', function () { openCard(null); });
         $('btn-map').addEventListener('click', function () { toggleMiniMap(); });
+        wireMiniMap();
         $('btn-view').addEventListener('click', cycleSeat);
         $('btn-swing').addEventListener('click', shoot);
         buildStylePad();

@@ -188,6 +188,31 @@
         };
     }
 
+    /* The edges, inked: a pixel whose neighbour is a different surface is
+       the line round it. Sand gets a dark lip, a green a dark collar, water a
+       pale shoreline, and the fairway a soft cut into the rough. Read from a
+       copy of the codes only, so a darkened pixel cannot spread. */
+    function inkEdges(d, code, w, h) {
+        var x, y, c, n, i, f, j;
+        for (y = 0; y < h; y++) {
+            for (x = 0; x < w; x++) {
+                c = code[y * w + x];
+                if (!c) continue;
+                n = (x + 1 < w && code[y * w + x + 1] !== c) || (x > 0 && code[y * w + x - 1] !== c) ||
+                    (y + 1 < h && code[(y + 1) * w + x] !== c) || (y > 0 && code[(y - 1) * w + x] !== c);
+                if (!n) continue;
+                i = (y * w + x) * 4;
+                if (c === 1) {
+                    for (j = 0; j < 3; j++) d[i + j] = d[i + j] + (236 - d[i + j]) * 0.45;
+                    continue;
+                }
+                f = c === 5 ? 0.72 : c === 2 ? 0.8 : c === 3 ? 0.88 : 1;
+                if (f === 1) continue;
+                d[i] *= f; d[i + 1] *= f; d[i + 2] *= f;
+            }
+        }
+    }
+
     /* One hole, drawn to fit `w` by `h`. The scale is the same on both axes —
        a plan that stretched a hole to fill its frame would be lying about the
        one thing a plan is for. */
@@ -205,7 +230,20 @@
         // A sculpted hole's strips are the same ground as the rest of it (portals.js → world).
         var sculpted = (hole.pads || []).some(function (p) { return p.ghost; });
 
-        var px, py, i, x, z, surf, col, lit, pond, outside;
+        /* The yardage book's look (v1.274.0): the mowing a greenkeeper
+           leaves — broad bands down the fairway along the line of play, finer
+           ones across the green — a grain to the rough, and after the fill a
+           pass that inks the edge of every bunker, green and pond, which is
+           what makes a plan read as a map rather than a heat map. The bands
+           are the hole's own scale: about eight metres on a long hole. */
+        var ux = hole.cup.x - hole.tee.x, uz = hole.cup.z - hole.tee.z;
+        var ul = Math.sqrt(ux * ux + uz * uz) || 1;
+        ux /= ul; uz /= ul;
+        var band = hole.longGame ? 8 / C.LONG_M : 0.7;
+        var code = new Uint8Array(w * h);
+        var CODE = { green: 2, fairway: 3, rough: 4, sand: 5 };
+
+        var px, py, i, x, z, surf, col, lit, pond, outside, k0, n0;
         for (py = 0; py < h; py++) {
             z = oz + (py + 0.5) / scale;
             for (px = 0; px < w; px++) {
@@ -219,6 +257,7 @@
                 if (!surf) {
                     if (!pond) continue;                  // nothing here: transparent
                     col = pal.water; lit = 1;
+                    code[py * w + px] = 1;
                 } else {
                     if (surf.pad.push || surf.pad.spring) {
                         col = pal.machine;
@@ -234,6 +273,18 @@
                         (1 + Math.max(-0.10, Math.min(0.16, (surf.y - baseY) * 0.024)));
                     if (surf.pad.ghost && Math.abs(surf.y - Math.round(surf.y / 1.25) * 1.25) < 0.07) {
                         lit *= 0.88;
+                    }
+                    k0 = surf.pad.kind;
+                    if (!surf.pad.ghost && !surf.pad.push && !surf.pad.spring) {
+                        code[py * w + px] = CODE[k0] || 6;
+                        if (k0 === 'fairway') {
+                            lit *= (Math.floor((x * -uz + z * ux) / band) & 1) ? 1.045 : 0.96;
+                        } else if (k0 === 'green') {
+                            lit *= (Math.floor((x * ux + z * uz) / (band * 0.45)) & 1) ? 1.03 : 0.975;
+                        } else if (k0 === 'rough') {
+                            n0 = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+                            lit *= 0.95 + 0.1 * (n0 - Math.floor(n0));
+                        }
                     }
                     if (surf.pad.kind === 'glass' && pal.grid &&
                         (Math.abs(x - Math.round(x)) < 0.07 || Math.abs(z - Math.round(z)) < 0.07)) {
@@ -257,6 +308,7 @@
                 d[i + 3] = 255;
             }
         }
+        inkEdges(d, code, w, h);
         g.putImageData(img, 0, 0);
 
         /* Walls on top, because they are things standing on the ground rather
@@ -351,10 +403,23 @@
                 continue;
             }
             if (wl.kind === 'tree') {
+                // A canopy with its shadow thrown south-east, lit from the
+                // north-west like the ground under it.
+                var trR = Math.max(1.6, B.hw * 2.4 * scale), trX = toX(B.cx), trY = toY(B.cz);
+                g.fillStyle = 'rgba(8,16,8,0.35)';
+                g.beginPath();
+                g.arc(trX + trR * 0.35, trY + trR * 0.35, trR, 0, 6.283);
+                g.fill();
                 g.fillStyle = 'rgb(' + TREE.join(',') + ')';
                 g.beginPath();
-                g.arc(toX(B.cx), toY(B.cz), Math.max(1.6, B.hw * 2.4 * scale), 0, 6.283);
+                g.arc(trX, trY, trR, 0, 6.283);
                 g.fill();
+                if (trR > 3) {
+                    g.fillStyle = 'rgba(150,196,110,0.28)';
+                    g.beginPath();
+                    g.arc(trX - trR * 0.3, trY - trR * 0.3, trR * 0.5, 0, 6.283);
+                    g.fill();
+                }
                 continue;
             }
             g.save();
@@ -420,7 +485,7 @@
         // The tee, and the hole itself. Both are drawn at a size you can see
         // rather than at a size that is true: a 0.4-unit cup on a hole eighty
         // units long is a third of a pixel.
-        var r = Math.max(2.5, C.HOLE_R * scale);
+        var r = Math.max(2.5, C.HOLE_R * scale, Math.min(w, h) / 130);
 
         // The tee: a prominent tee box marker (amber circle with white ball & shadow)
         var tx = toX(hole.tee.x), ty = toY(hole.tee.z);
@@ -447,14 +512,21 @@
         g.strokeStyle = '#ffffff';
         g.lineWidth = Math.max(1.2, r * 0.45);
         g.stroke();
-        g.strokeStyle = '#ef4444';
-        g.lineWidth = Math.max(1, r * 0.35);
+        // The pin: a white stick and a red pennant, standing off the cup.
+        var poleH = Math.max(5, r * 3.2), flW = Math.max(3.5, r * 2);
+        g.strokeStyle = '#f4f1e6';
+        g.lineWidth = Math.max(1, r * 0.3);
         g.beginPath();
         g.moveTo(cx, cy);
-        g.lineTo(cx, cy - Math.max(4, r * 1.6));
-        g.lineTo(cx + Math.max(3, r * 1.1), cy - Math.max(2.8, r * 1.1));
-        g.lineTo(cx, cy - Math.max(1.6, r * 0.6));
+        g.lineTo(cx, cy - poleH);
         g.stroke();
+        g.fillStyle = '#e0443a';
+        g.beginPath();
+        g.moveTo(cx, cy - poleH);
+        g.lineTo(cx + flW, cy - poleH + flW * 0.4);
+        g.lineTo(cx, cy - poleH + flW * 0.8);
+        g.closePath();
+        g.fill();
 
         return cv;
     }
