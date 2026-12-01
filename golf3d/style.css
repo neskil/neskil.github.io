@@ -4130,7 +4130,12 @@ body.compact-ui .chip-text { display: inline; }
 .tm-group { display: none; grid-template-columns: 1fr 1fr; gap: 0.4rem; padding-left: 0.5rem; border-left: 2px solid var(--ov-border); }
 .tm-group.open { display: grid; }
 .topbar-menu .tm-group .chip { font-size: 1.05rem; padding: 0.85rem 0.8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tm-about { grid-column: 1 / -1; margin: 0; padding: 0.3rem 0.4rem; font-size: 0.95rem; line-height: 1.5; color: var(--ink-dim); }
+/* The one thing in Settings that cannot be taken back sits on a row of its
+   own at the foot, set apart from the switches above it. It only opens the
+   are-you-sure (#reset-confirm); nothing is cleared from here. */
+.topbar-menu .tm-group .chip.tm-reset { grid-column: 1 / -1; margin-top: 0.3rem; }
+.reset-list { margin: 0.4rem 0 0.8rem 1.1rem; padding: 0; line-height: 1.5; }
+.modal-actions button.danger { background: #b4432f; color: #fff; border-color: transparent; }
 
 /* Open, the menu is the top of the page: the bar is lifted over the stroke
    card, the club bag and the rest of the HUD (all z-index 4–9, and the stroke
@@ -4152,7 +4157,6 @@ body.tm-open .topbar::before {
     animation: tmScrimIn 0.16s ease-out;
 }
 @keyframes tmScrimIn { from { opacity: 0; } }
-.tm-about a { color: inherit; }
 
 /* …but only the chips that are *off*, and this is where that is said.
 
