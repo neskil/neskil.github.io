@@ -5696,36 +5696,34 @@
             tee: { x: 3, z: 1.8 }, cup: { x: 2.6, z: 18 }
         }),
         build({
-            /* The finisher, and the only hole on the course that offers a dry
-               way to the green. The pond is nine wide and six deep with a
-               plank across the middle of it and a gate on the plank; east of
-               the water there is a bank you can walk round, and it is twice as
-               far and it lands you in sand.
+            /* Upside down: the course's gravity hole (README → "Gravity
+               tiles"). The net is three strips folded at two bands of
+               chevrons (`faces`): the floor the tee is on, the back wall of
+               the clock case, and its ceiling, which runs back out over the
+               floor — and the pin is on the ceiling, its flag hanging down.
+               physics.js plays the net flat; render.js folds the picture,
+               and the camera turns with the face the ball is on, so once the
+               ball is over the second band the room is the right way up and
+               the floor you teed off is the sky.
 
-               The gate is narrower than the plank on purpose. It cannot shut
-               the crossing — there is always seventy centimetres of daylight
-               at one end or the other — so the short way is never *closed*,
-               it is only ever tight, which is a harder thing to decline than a
-               shut door. And both roads finish at the same wheel in front of
-               the pin, because a hole with two routes should ask the same last
-               question of each of them. */
-            name: 'Full Flow', par: 4,
-            blurb: 'The plank and the gate, or the long dry bank and the sand. Both of them end at the wheel.',
+               The case is open at the front, which is where the camera
+               stands. The pendulum's bob hangs from the middle of the ceiling
+               on the straight line, so a putt at the flag strikes it; the
+               line round it is the hole, and a ball short of the pin waits on
+               the ceiling, upside down, for its next putt.
+
+               It replaced Full Flow (a plank and a gate across a pond, or a
+               long bank round it), a par four with no ace on it. */
+            name: 'Upside Down', par: 3,
+            blurb: 'Up the back wall and over on to the ceiling. The pin is up there, hanging.',
             pads: [
-                pad(0, 0, 12, 7),
-                pad(1.2, 7, 2.4, 6, 0, 'wood'),
-                pad(7, 7, 5, 6),
-                pad(0, 13, 7, 8),
-                pad(7, 13, 5, 2.5, 0, 'sand'),
-                pad(7, 15.5, 5, 5.5)
+                pad(0, 0, 7, 7),
+                pad(0, 7, 7, 6, 0, 'wood'),
+                pad(0, 13, 7, 7)
             ],
-            water: [rect(-2, 7, 9, 6, -0.8)],
-            gaps: [shore(rect(-2, 7, 9, 6), 0.7)],
-            extra: [
-                slider(1.55, 9.4, 1.7, 0.4, { amp: 1.15, speed: 1.8 }),
-                spinner(3.4, 14.8, 3.8, 0.42, { spin: 1.5 })
-            ],
-            tee: { x: 5, z: 1.8 }, cup: { x: 3.4, z: 17.6 }
+            faces: { x0: -1, x1: 8, hinges: [{ z: 7, angle: Math.PI / 2 }, { z: 13, angle: Math.PI / 2 }] },
+            extra: [bumper(3.5, 14.6, 0.9)],
+            tee: { x: 3.5, z: 1.6 }, cup: { x: 3.5, z: 16.4 }
         }),
         build({
             /* The last hole on the course asks for the whole of it — two
@@ -5958,21 +5956,35 @@
             tee: { x: 2.5, z: 1.6 }, cup: { x: 14.4, z: 13.7 }
         }),
         build({
-            /* The Checker's hole, and the reason the club exists. The green is
-               a sheet of ice standing half a unit above everything around it:
-               there is no running a ball up on to it, because there is nothing
-               to run up, and there is no stopping one on it either, because it
-               is ice. The bag is a putter that cannot get there, an iron that
-               gets there and keeps going, and one club that arrives and stays. */
-            name: 'Glass Table', par: 3, needsLoft: true,
-            bag: ['putter', 'iron', 'checker'],
-            blurb: 'An iced table with nothing to run up and nothing to stop on. One club in the bag arrives and stays.',
+            /* Up the wall: the first gravity hole (README → "Gravity tiles").
+               The net is a floor, the cold store's back wall and a shelf at
+               the top of it, folded at two bands of chevrons (`faces`): cross
+               the first and the wall is the floor, cross the second and the
+               shelf is. physics.js plays it flat; render.js folds the
+               picture, and the camera turns with the face the ball is on.
+
+               The wall is ice, so a putt carries up it, and two racks stand
+               across it with a gap between them off to the west. The pin is
+               on the shelf at the top, behind the east rack's line: a putt at
+               the flag meets the rack. Through the gap and off the shelf's
+               back board is the ace; short of the top, the ball waits on the
+               wall for the next putt, which is the strangest lie in the game.
+
+               It replaced Glass Table (an iced table only the Checker could
+               stop on), the flattest plan left on the drawn courses. */
+            name: 'Up the Wall', par: 3,
+            blurb: 'Over the band and the wall is the floor. Up the ice, through the racks, and on to the shelf.',
             pads: [
-                pad(0, 0, 9, 7),
-                pad(1, 8.4, 7, 7, 0.55, ice)
+                pad(0, 0, 6, 8),
+                pad(0, 8, 6, 7, 0, ice),
+                pad(0, 15, 6, 5)
             ],
-            gaps: [brink({ x: 1, z: 8.4, w: 7, d: 7 }, 0.4)],
-            tee: { x: 4.5, z: 2 }, cup: { x: 4.5, z: 11.9 }
+            faces: { x0: -1, x1: 7, hinges: [{ z: 8, angle: Math.PI / 2 }, { z: 15, angle: -Math.PI / 2 }] },
+            extra: [
+                wall(0, 11.4, 1.6, 0.4, 0.6, { base: -0.1 }),
+                wall(3.0, 11.4, 3.0, 0.4, 0.6, { base: -0.1 })
+            ],
+            tee: { x: 3, z: 1.6 }, cup: { x: 4.4, z: 17.6 }
         }),
         build({
             /* The finisher, and it asks the course's two questions at once:
