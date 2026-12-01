@@ -2792,7 +2792,7 @@ plans would otherwise be six black squares. Ground beyond the boundary keeps
 its shading and loses its colour, which is the honest way to draw somewhere
 your ball can go and you would rather it did not.
 
-**The yardage book (v1.274.0).** On top of the shading the plan carries the
+**The yardage book (v1.275.0).** On top of the shading the plan carries the
 mowing — broad bands down the fairway along the tee-to-cup line, about eight
 metres wide on a long hole, finer ones across the green, a grain to the rough —
 and a last pass (`inkEdges`) that inks every edge between surfaces: a dark lip

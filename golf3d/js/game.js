@@ -3935,7 +3935,7 @@
        ground under it does not move; only the dot walks. */
     var miniMapOn = false;
     var miniMapTf = null;
-    /* v1.274.0 — the map you can measure on. `mark` is a point on the hole
+    /* v1.275.0 — the map you can measure on. `mark` is a point on the hole
        (world x, z) dropped by a tap or a drag; the ink layer over the plan
        draws ball → mark → pin with the distances on the legs, and the club
        in hand's full reach as a ring round the ball on a long hole. Redrawn
@@ -4133,7 +4133,7 @@
             }
         }
         if (word) bits.push('<span class="mm-lie">' + word + '</span>');
-        read.innerHTML = bits.join('<i>·</i>');
+        read.innerHTML = bits.join(' <i>·</i> ');
         read.classList.add('has');
     }
 
