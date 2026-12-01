@@ -8,8 +8,8 @@
 // thousands of simulated shots and never overdraws — so its card is not what a
 // person scores. What it is good for is the *shape* of a hole: a par 4 it
 // drives in one is a par 4 with no second shot in it, and a course it plays in
-// half its par is a course with no decisions left. PLAN.md → "The course
-// rehaul" sets the line this is measured against.
+// half its par is a course with no decisions left. PLAN.md → "§0. The line
+// the long game is held to" sets the line this is measured against.
 //
 // Plain Node, no install: it loads the same modules tests.html does into a vm
 // context, so the numbers are the game's numbers.

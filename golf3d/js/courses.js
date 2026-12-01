@@ -3258,41 +3258,48 @@
 
     var works = [
         build({
-            /* The opener, and it still says one thing: there is a gate, it
-               has a gap, and the gap does not wait for you. What it used to
-               leave out is what to do if you would rather not. A lane with a
-               gate across all of it is a hole with one shot on it, and the
-               first hole on a timing course is where somebody is going to
-               find out they cannot time it.
+            /* The opener, and it says one thing: there is a gate, it has a
+               gap, and the gap does not wait for you. For a hundred and forty
+               releases it said it on a rectangle with the gate across it, and
+               the pin straight through the gap — so the putt at the flag was
+               the ace at the right moment, and the hole was one shot that
+               nobody had to read (README → "The hole lab").
 
-               So the wall stops short of the east rail and the way round it
-               is sand: always open, a metre and more wide, and nothing gets
-               through a bunker on the run — a ball sent that way stops in it.
-               What it costs is the next shot. The pin is tucked to the west,
-               the far side from the bunker, so the way round leaves the
-               longest putt on the hole, and played out of sand, whose pace is
-               the one nobody can judge. The bot holes it from there; people
-               mostly do not. */
+               Now it is a dogleg. The tee is down the east side, the green is
+               round the corner to the west, and the gate stands across the
+               green's mouth, sliding up and down it rather than across the
+               lane. Nothing on the tee points at the pin: the shot is up the
+               lane into the bank across the corner, which turns it west along
+               the mouth — and the gate is either out of the way by then or it
+               is not. A putt at the flag goes into the tee's own rail.
+
+               The way round is still sand, and still the slow way: the south
+               end of the mouth is a bunker the gate never reaches, always
+               open, and nothing gets through a bunker on the run. A ball that
+               goes in stops in it, and the pin is tucked to the north, the far
+               side from the sand, so what it costs is a putt out of sand —
+               the one pace nobody can judge. */
             name: 'First Gear', par: 3,
-            blurb: 'One gate, one gap, and it does not wait for you. Or go round through the sand, and putt out of it.',
+            blurb: 'Up the lane, off the bank and through the gate before it shuts. Or round through the sand, and putt out of it.',
             pads: [
-                pad(0, 0, 7.5, 6.8),
-                pad(0, 6.8, 5.3, 3),
-                pad(5.3, 6.8, 2.2, 3, 0, 'sand'),
-                pad(0, 9.8, 7.5, 5)
+                pad(1.5, 0, 3.5, 6),
+                pad(0, 6, 5, 4),
+                pad(-2, 6, 2, 1.3, -0.07, 'sand', 0.035, 0),
+                pad(-4.5, 6, 2.5, 1.3, -0.1575, 'green', 0.035, 0),
+                pad(-4.5, 7.3, 4.5, 2.7, -0.1575, 'green', 0.035, 0)
             ],
             extra: [
-                wall(0, 6.8, 1.5, 0.4, 0.6, { base: -0.1 }),
-                wall(4.5, 6.8, 0.8, 0.4, 0.6, { base: -0.1 }),
-                slider(1.6, 6.8, 1.4, 0.4, { amp: 0.75, speed: 1.6 })
+                bank(4.2, 9.2, 2.2, Math.PI / 4),
+                wall(-0.2, 7.3, 0.4, 0.4, 0.6, { base: -0.1 }),
+                slider(-0.2, 8.3, 0.4, 1.1, { axis: 'z', amp: 0.6, speed: 1.4 })
             ],
-            tee: { x: 3, z: 1.6 }, cup: { x: 2.4, z: 12.6 },
+            tee: { x: 3.25, z: 1.9 }, cup: { x: -2.9, z: 8.9 },
             decor: [
-                sign(4.8, 1.0, { yaw: -0.4 }),
-                crate(-1.8, 3.5, { yaw: 0.3 }),
-                barrel(-1.8, 2.5),
-                crate(7.8, 3.5, { yaw: -0.4 }),
-                barrel(7.8, 4.5)
+                sign(5.9, 1.2, { yaw: -0.4 }),
+                crate(0.8, 3.5, { yaw: 0.3 }),
+                barrel(0.8, 5.0),
+                crate(6.0, 6.0, { yaw: -0.4 }),
+                barrel(-2.5, 4.8)
             ]
         }),
         build({
@@ -5368,22 +5375,30 @@
             name: 'Change Ringing', par: 3,
             blurb: 'Two doors in one wall, a clock behind each, and the pin tucked behind the wall between them. Come through on the angle.',
             /* The pin was at the far end, four units past both machines,
-               where one mallet in a thousand finished in any cell and the
-               ace was a fluke (0.011%). It is behind the wall between the
-               doors now, and the four units past the machines are gone: a
-               ball through a door on the angle, off the east rail, finishes
-               by it (0.24%), a ball through a door square on runs on into
-               the clock behind it, and the line at the flag is the wall. */
+               where the ace was a fluke (0.011%); then behind the wall between
+               the doors (v1.149.0), where it was a fair share but did not
+               need either clock — the machines stood three units further up
+               and a ball through a door on the angle went off the east rail
+               to the pin under them, at any moment of either beat.
+
+               So the clocks came down to the doors (v1.274.0). Each one turns
+               just behind its own door, and the ace is through the door and
+               *off the machine*: the bell on the right sends a ball that
+               meets it at the right moment back across to the pin, and the
+               same shot half a turn later is sent up the hole instead. Swept
+               at twelve moments of the beat, nearly every shot that aces does
+               so at one to four of them, where before fifteen aced at all
+               twelve. The line at the flag is still the wall. */
             pads: [pad(0, 0, 8, 14)],
             extra: [].concat(
                 aperture(-0.2, 7, 4.4, 0.4, { gap: 1.4, at: 2.2, h: 1.7, head: 1.15 }),
                 aperture(4.2, 7, 4.0, 0.4, { gap: 1.4, at: 2.0, h: 1.7, head: 1.15 }),
                 [
-                    flipper(2.0, 10.4, 2.6, { rest: -0.45, arc: 0.95, speed: 2.4 }),
-                    spinner(6.2, 11, 3.0, 0.4, { spin: 1.5 })
+                    flipper(1.7, 8.9, 2.4, { rest: -0.45, arc: 0.95, speed: 2.4 }),
+                    spinner(6.6, 9.0, 2.8, 0.4, { spin: 1.5 })
                 ]
             ),
-            tee: { x: 4, z: 1.6 }, cup: { x: 4.8, z: 8.5 }
+            tee: { x: 4, z: 1.6 }, cup: { x: 3.8, z: 8.6 }
         }),
         build({
             /* Over the weir, which is the one place on a mill where the water
