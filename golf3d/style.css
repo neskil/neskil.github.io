@@ -6988,15 +6988,17 @@ body.flight-mode .controls { display: none; }
 #forge-form .ff-scale .ff-label i { display: block; font-size: 0.7rem; }
 #forge-form .ff-scale .ff-row { flex: 1; min-width: 0; }
 #forge-form > .modal-inner > .ff-label { margin: 0.7rem 0 0.3rem; font-size: 0.78rem; }
-#forge-form .ff-chips { gap: 0.3rem; }
-#forge-form .ff-chips button { padding: 0.4rem 0.55rem; font-size: 0.8rem; }
+/* Six chips since v1.277.0, so a grid of three across with room for a thumb
+   rather than a wrapped cloud of nineteen. */
+#forge-form .ff-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+#forge-form .ff-chips button { padding: 0.55rem 0.3rem; font-size: 0.85rem; min-height: 2.4rem; }
 #forge-form .ff-note { margin-top: 0.55rem; padding: 0.5rem 0.65rem; }
 #forge-form .modal-actions { margin-top: 0.7rem; }
 @media (max-height: 620px) {
     #forge-form .modal-inner { padding: 0.7rem 0.8rem 0.8rem; }
     #forge-form .ff-row button { min-height: 2.1rem; padding: 0.35rem 0.2rem; }
     #forge-form .ff-scale { margin-top: 0.3rem; }
-    #forge-form .ff-chips button { padding: 0.3rem 0.45rem; font-size: 0.75rem; }
+    #forge-form .ff-chips button { padding: 0.35rem 0.3rem; font-size: 0.8rem; min-height: 2.1rem; }
     #forge-form > .modal-inner > .ff-label { margin: 0.5rem 0 0.25rem; }
     #forge-form .modal-actions { margin-top: 0.5rem; }
     #forge-form .modal-actions button { padding: 0.5rem; }
