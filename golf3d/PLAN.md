@@ -23,12 +23,10 @@ courses, worst first. Measure with `rest-map.mjs`, then `hole-lab.mjs` (README �
 closer 0.05–0.15%), then look at it. CLAUDE.md → "Designing a hole" is the
 standard: change the plan, not the pin.
 
-- **The Draught** (`icehouse`, third hole) aces over 1% — a giveaway by the
-  lab's bands, and a third hole should give less. (Sea Legs and Cold Store are
-  over 1% too, but they are openers and are meant to be generous.)
-- **The Salt Line** and **Glass Table** (`icehouse` 2, 5): fine numbers, and
-  the two flattest plans left on the drawn courses — level rectangles played
-  along the floor. Each wants one thing only it does.
+- **Glass Table** (`icehouse` 5): the flattest plan left on the drawn courses
+  — a level rectangle and a level table — and a straight iron at the flag
+  drops (70%). It wants one thing only it does. (Sea Legs and Cold Store ace
+  over 1%, but they are openers and are meant to be generous.)
 - **Full Flow** (`clockwork` 5), **Under the Boardwalk** and **The Reach**
   (`tidewater` 5, 6): par fours with no ace, which a par four may be. Look at
   them for plan, not for share.
@@ -40,7 +38,8 @@ standard: change the plan, not the pin.
 The owner: "think of new kinds of surfaces we could add … some gravity tiles
 (so you can play either on the wall or upside down on some gravity bending
 maps) or some new hazards like lava or something else you can come up with."
-Lava and the cooling crust shipped (v1.225.0, README → "Lava, and the crust").
+Lava and the cooling crust shipped (v1.225.0, README → "Lava, and the crust"),
+and the turntable (v1.279.0, README → "Adventure golf").
 Every one of the rest follows the rule the machinery already keeps (README →
 "Adventure golf"): **one piece of data on a pad or a hole, read by
 `physics.js` alone and drawn from that same data by `render.js`**.
@@ -62,9 +61,6 @@ Constraints already in the code that shape all of them:
 Each is a field in the belt's mould, most of them a few lines in `substep`'s
 grounded branch:
 
-- **Turntable** (`pad.spin = ω`): a disc floor that turns and carries the ball
-  round — a belt bent into a circle, drag-balanced towards ω×r. Nothing to
-  hit; the line just curves. Drawn as the belt's seams on a ring.
 - **Mud / bog** (`kind: 'mud'`): far more drag than rough and **no bounce** —
   a lofted ball stops dead where it lands. The first surface that rewards loft
   over a roll.
@@ -214,6 +210,15 @@ course in `REBUILT` to it ("the drive leaves a real second shot").
   0.62 of the speed (`CONFIG.RESTITUTION`): a 45° bank leaves well under half
   the roll. That sizes an ace line round a corner — First Gear (v1.278.0)
   needed a lean of 0.035 past the gate to reach its pin at all.
+- **Check that a machine is on the ace by switching it off.** The Turntable
+  at ω 1.2 aced 0.26% with the deck turning and 0.20% with it stopped — the
+  ace was a rail bank and the deck was scenery. At 1.7 the deck decides it.
+  A wooden deck takes hold of a ball at only -ln(0.55) ≈ 0.6 a second, so a
+  slow deck barely bends a ball that crosses it at pace.
+- **A gutter fed by a sheet is crossed on every diagonal.** The Draught aced
+  almost 1% however the pin moved, because every line off the ice crossed
+  the gutter somewhere; a kerb with drains in it (v1.279.0) is what made the
+  arrival point a choice.
 - **A green slope over about 0.03 makes a ball creep** rather than stop. A
   pad's lean pivots on its west and south edges (`pad.y + sx·(x − pad.x)`), so
   neighbouring pads that lean together need their `y` set to meet at the seam.

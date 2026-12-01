@@ -4552,6 +4552,52 @@
 
     function stepBelts() {
         for (var i = 0; i < (R.belts || []).length; i++) placeBelt(R.belts[i], R.clock);
+        for (i = 0; i < (R.turntables || []).length; i++) {
+            R.turntables[i].pivot.rotation.y = R.turntables[i].w * R.clock;
+        }
+    }
+
+    /* A turntable (`pad.turn`): the deck of a railway turntable, set in the
+       floor and turning. Flat marks, the belt's rule — planks across the deck
+       and chevrons round the rim pointing the way it carries the ball — all
+       on one pivot that stepBelts turns by the same ω·t the physics uses
+       (physics.substep, "a turntable"), so a mark cannot run the other way
+       from the floor. The real ω is slow enough to draw as it is. */
+    function addTurntable(group, pad, theme) {
+        var t = pad.turn, r = pad.r || Math.min(pad.w, pad.d) / 2;
+        var pivot = new THREE.Object3D();
+        pivot.position.set(t.cx, markY(pad, t.cx, t.cz), t.cz);
+        var seamMat = markMat(0x120e18, 0.45);
+        var i, m, n = Math.max(6, Math.round(2 * r / 0.6));
+        for (i = 1; i < n; i++) {
+            var off = -r + 2 * r * i / n, half = Math.sqrt(Math.max(0, r * r - off * off)) * 0.94;
+            if (half < 0.15) continue;
+            var g = new THREE.PlaneGeometry(2 * half, 0.06);
+            g.rotateX(-Math.PI / 2);
+            m = new THREE.Mesh(g, seamMat);
+            m.position.z = off;
+            m.renderOrder = 1;
+            pivot.add(m);
+        }
+        var wide = Math.min(0.42, r * 0.14);
+        var chevGeo = new THREE.ShapeGeometry(chevronShape(wide, wide * 0.85, wide * 0.42));
+        chevGeo.rotateX(-Math.PI / 2);
+        var chevMat = markMat(theme.machine || 0xffd34d, 0.95);
+        var k = Math.max(6, Math.round(2 * Math.PI * r / 1.6)), ring = r - wide * 1.6;
+        for (i = 0; i < k; i++) {
+            var a = 2 * Math.PI * i / k;
+            m = new THREE.Mesh(chevGeo, chevMat);
+            m.position.set(Math.cos(a) * ring, 0.006, Math.sin(a) * ring);
+            /* The deck at angle a moves along ω × r: for ω > 0 that is
+               (sin a, −cos a)·ω in (x, z) — pointing a chevron (+z at
+               yaw 0) along (vx, vz) is yaw atan2(vx, vz). */
+            var vx = Math.sin(a) * t.w, vz = -Math.cos(a) * t.w;
+            m.rotation.y = Math.atan2(vx, vz);
+            m.renderOrder = 2;
+            pivot.add(m);
+        }
+        group.add(pivot);
+        (R.turntables || (R.turntables = [])).push({ pivot: pivot, w: t.w });
     }
 
     /* A launch pad: a sprung face with a rim round it, drawn the same way the
@@ -7798,6 +7844,7 @@
         R.canopies = [];
         R.bobbers = [];
         R.belts = [];
+        R.turntables = [];
         R.posts = [];
         R.springs = [];
         R.lamps = [];
@@ -7892,6 +7939,7 @@
         for (i = 0; i < hole.pads.length; i++) {
             if (hole.pads[i].push) addBelt(g, hole.pads[i], theme);
             if (hole.pads[i].spring) addSpring(g, hole.pads[i], theme);
+            if (hole.pads[i].turn) addTurntable(g, hole.pads[i], theme);
         }
         for (i = 0; i < (hole.warps || []).length; i++) addMouth(g, hole, hole.warps[i], theme);
         for (i = 0; i < (hole.loops || []).length; i++) addLoop(g, hole, hole.loops[i], theme);

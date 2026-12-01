@@ -3278,6 +3278,32 @@
                 parked.ball.z > 16 && !parked.moving,
                 'settled at z=' + parked.ball.z.toFixed(1));
 
+            // ── the turntable ──
+            /* A deck turning in a floor (physics.substep, "a turntable"). Two
+               things it has to do, and both are the hole it was made for
+               (icehouse/The Turntable): bend a ball rolled across it the way
+               it turns — the opposite way when it turns the other way — and
+               never keep a ball, since nothing pulls inward and the rest check
+               refuses a moving floor exactly as it refuses a belt. */
+            function deck(w) {
+                return lab({
+                    pads: [A.pad(0, 0, 20, 30), A.turntable(10, 15, 4, w)],
+                    tee: { x: 10, z: 2 }, cup: { x: 10, z: 28 }
+                });
+            }
+            var still = shootFrom(deck(0), { x: 10, z: 2 }, 0, 13, 0).ball.x;
+            var ccw = shootFrom(deck(1.7), { x: 10, z: 2 }, 0, 13, 0).ball.x;
+            var cw = shootFrom(deck(-1.7), { x: 10, z: 2 }, 0, 13, 0).ball.x;
+            assert('a deck that is not turning is a floor',
+                Math.abs(still - 10) < 0.05, 'finished at x=' + still.toFixed(2));
+            assert('a turning deck bends a ball rolled across it, the way it turns',
+                ccw < 9 && cw > 11,
+                'x=' + ccw.toFixed(1) + ' turning one way, ' + cw.toFixed(1) + ' the other');
+            var carried = shootFrom(deck(1.7), { x: 12, z: 15 }, 0, C.MIN_POWER, 0);
+            var off = Math.hypot(carried.ball.x - 10, carried.ball.z - 15);
+            assert('no ball ever comes to rest on a turntable',
+                off > 4 && !carried.moving, 'settled ' + off.toFixed(1) + ' from the middle');
+
             // ── the launch pad ──
             var padded = lab({
                 pads: [A.pad(0, 0, 10, 40), A.sprung(5, 10, 1.2, 9.6)],

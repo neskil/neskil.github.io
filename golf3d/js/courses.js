@@ -658,6 +658,19 @@
         return p;
     }
 
+    /* A turntable: a timber deck of radius r set into the floor at (cx, cz),
+       turning at ω (physics.substep has the rule, "a turntable"). An inlay,
+       like a launch pad, so it lies in whatever floor it is set into and the
+       ground round it is kept flat (machineKeeps). */
+    function turntable(cx, cz, r, w) {
+        var p = pad(cx - r, cz - r, 2 * r, 2 * r, 0, 'wood');
+        p.r = r;
+        p.rIn = r;
+        p.inlay = true;
+        p.turn = { cx: cx, cz: cz, w: w };
+        return p;
+    }
+
     function belt(x, z, w, d, ax, az, opts) {
         var o = opts || {};
         var p = pad(x, z, w, d, o.y || 0, o.kind || 'wood');
@@ -2483,7 +2496,7 @@
         var i, p, r;
         for (i = 0; i < h.pads.length; i++) {
             p = h.pads[i];
-            if (!p.spring && !p.push) continue;
+            if (!p.spring && !p.push && !p.turn) continue;
             r = p.r ? p.r : Math.hypot(p.w, p.d) / 2;
             out.push(keep(p.x + p.w / 2, p.z + p.d / 2, r + 0.3));
         }
@@ -5587,25 +5600,34 @@
             tee: { x: 1.6, z: 1.5 }, cup: { x: 6.4, z: 1.5 }
         }),
         build({
-            /* Grit across the ice, with a gap in it. Sand keeps two
-               hundredths of the ball's speed per second, so the strip is not
-               an obstacle you cross slowly — it is one you do not cross at
-               all. The gap is a metre and a half wide at the far side, which
-               makes this the first hole on the course where the line matters
-               as much as the weight. The strip is 3.6 deep: at 1.6, the mallet
-               of v1.126.0 (CONFIG, EXTRA_CLUBS) crossed it at full swing on
-               the line at the flag and stopped at the pin, and at 2.2 the
-               softer sand of v1.240.0 let it through again. */
-            name: 'The Salt Line', par: 3,
-            blurb: 'A bar of grit across the ice with one gap in it. Sand does not let go.',
+            /* The yard's turntable. The ice lane runs north into a square
+               of floor with a timber deck set in it, turning, the way a
+               railway turntable sits in its pit; the pin is out on a siding
+               to the west, off the side of the deck. Nothing on the tee points
+               at it — a putt at the flag is into the lane's own rail.
+
+               The deck is the hole (`turntable`, physics.substep "a
+               turntable"). A ball crossing it is dragged towards the deck's
+               own speed, so its line bends the way the deck turns, and how
+               far depends on how long it spends on the timber: a firm ball
+               barely bends and runs into the north rail, a soft one is carried
+               round and let off the rim somewhere on the floor, and one weight
+               on one line comes off the deck heading down the siding. The safe
+               play is to let the deck have it and putt from the floor.
+
+               It replaced a bar of grit across the ice with a gap in it — a
+               level rectangle played along the floor, and one of the two
+               flattest plans left on the drawn courses (v1.278.0 → PLAN). */
+            name: 'The Turntable', par: 3,
+            blurb: 'Up the ice and across the turning deck. It bends every line the way it turns; find the one it sends down the siding.',
             pads: [
-                pad(0, 0, 6, 2.5),
-                pad(0, 2.5, 6, 6.5, 0, ice),
-                pad(0, 9, 4.4, 3.6, 0, 'sand'), pad(4.4, 9, 1.6, 3.6, 0, ice),
-                pad(0, 12.6, 6, 6, 0, ice),
-                pad(0, 18.6, 6, 5)
+                pad(2, 0, 4, 2.5),
+                pad(2, 2.5, 4, 6.5, 0, ice),
+                pad(0, 9, 8, 8),
+                turntable(4, 13, 3.4, 1.7),
+                pad(-3.4, 12, 3.4, 2.4)
             ],
-            tee: { x: 2, z: 1.4 }, cup: { x: 3.4, z: 21 }
+            tee: { x: 4, z: 1.4 }, cup: { x: -1.8, z: 13.2 }
         }),
         build({
             /* Iced ground with a fall on it, which is a different object
@@ -5625,16 +5647,31 @@
                first. The pillar stands square on that line rather than with
                its corner in it — a corner sent the putt at the flag north to
                the back rail and round into the gutter, once the stronger
-               mallet of v1.126.0 had the pace to get there. */
+               mallet of v1.126.0 had the pace to get there.
+
+               And a kerb along the foot of the sheet, with two drains in it
+               (v1.279.0). Without it every line that slid off the ice crossed
+               the gutter on a diagonal somewhere, and any of them could cross
+               the cup — almost one shot in a hundred aced, a giveaway on a
+               third hole. Now the ice delivers the ball to the kerb and it
+               runs along it, south or north on whatever pace it still has,
+               until a drain lets it through: the near one by the ledge is the
+               easy way down, and the pin is in the gutter just past the far
+               one, which only a ball arriving at the right pace reaches. */
             name: 'The Draught', par: 3,
             blurb: 'The whole sheet falls east and ice holds nothing. The gutter at the bottom is the hole.',
             pads: [
                 pad(0, 0, 2.4, 9, 0.72),
                 pad(2.4, 0, 5.6, 18, 0.72, ice, -0.12857, 0),
-                pad(8, 0, 2.6, 18)
+                pad(8, 0, 3.2, 18)
             ],
-            extra: [wall(4.3, 7.5, 1.0, 1.0, 1.1, { base: -0.3 })],
-            tee: { x: 1.2, z: 2 }, cup: { x: 9.3, z: 15 }
+            extra: [
+                wall(4.3, 7.5, 1.0, 1.0, 1.1, { base: -0.3 }),
+                wall(7.7, 0, 0.3, 3, 0.4, { base: -0.1 }),
+                wall(7.7, 4.6, 0.3, 8.4, 0.4, { base: -0.1 }),
+                wall(7.7, 14.6, 0.3, 3.4, 0.4, { base: -0.1 })
+            ],
+            tee: { x: 1.2, z: 2 }, cup: { x: 9.2, z: 15.6 }
         }),
         build({
             /* And the first travelator: a belt running across the ice at the
@@ -8853,7 +8890,7 @@
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
         trough: trough, channel: channel, mesa: mesa, road: road, bowl: bowl, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
-        sprung: sprung, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
+        sprung: sprung, turntable: turntable, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,
