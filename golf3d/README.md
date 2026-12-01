@@ -2127,7 +2127,7 @@ sand, or somewhere it never arrives.
 | 5 | Glass Table | 3 | An iced green half a unit up. Nothing to run up, nothing to stop on, and one club in the bag that arrives and stays. |
 | 6 | The Cold Room | 3 | The finale, and both questions at once. The green is a dais across the room with a sheer face to the tee and one way up it on the ground, an ice ramp on the left: a putt up it has one place to stop, the top, and short comes back to your feet while long goes over the back into the grit. The bold line is the mallet in off the left wall and up the ramp at an angle; the Checker flies the face and sits down, which is the safe two. |
 
-**The putter or the mallet** (v1.274.0, the owner on The Sluice: "Auto
+**The putter or the mallet** (v1.276.0, the owner on The Sluice: "Auto
 selector should pick putter (and show that you change it with some viz and or
 animation) and the ice is perhaps too icey?"; and on The Springboard: "Why do
 we even need both mallet and putter on most mini golf maps?"). Every mini tee
@@ -2219,7 +2219,7 @@ the way, so there is no grass past it. The block is gone, and the pin has moved
 to the far half of a wider crater floor, out of reach of any line through the
 vent: the flight from the lawn comes down in the near half and leaves a putt.
 
-**The Springboard, v1.274.0** (the owner: "the bounce pad could be more fun",
+**The Springboard, v1.276.0** (the owner: "the bounce pad could be more fun",
 "background is a bit boring here", "Hard to ace?"). A launch pad answers now:
 physics reports a firing (`events.sprung`), and the pad bulges up and wobbles
 back, its face flashes white and its rim glows, a ring of its colour runs out
@@ -2556,7 +2556,7 @@ green behind a pool, an island and a point between sand and water.
 | 1 | The Whins | 4 | Three pots in the middle of the landing ground, where a full drive comes down. Wide and safe to the left of them, or tight between them and the stakes on the right for the open line in. The green is on a shelf a unit up, and short runs back down the bank. |
 | 2 | The Punchbowl | 4 | A seven-unit burn across the hole where a full drive runs out: throttle the drive short of it, or thread the six-unit neck of dry ground between its end and the stakes on the left. The green is in a ring of humps that feeds the second back to the pin. |
 | 3 | The Sandhill | 4 | A whinstone dune four units high down the right with the boundary along its foot, two pots on the left where the drive lands, and the longest, thinnest green on the course between two bunkers. A question of line more than length. |
-| 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a pool in the corner. Go up the left and round, or carry as much of the water as you dare and land in the rough a club nearer. Sixty-nine units since v1.274.0, and the stakes stand back out of the picture. |
+| 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a pool in the corner. Go up the left and round, or carry as much of the water as you dare and land in the rough a club nearer. Sixty-nine units since v1.276.0, and the stakes stand back out of the picture. |
 | 5 | The Ait | 3 | An island green in a ring of water. Seven units of carry and no way to lay up. |
 | 6 | Elbow Point | 5 | Two pots in the landing ground and the stakes close on the right, then hard left round a pool lying in country that is not the golf course. The second is the wager: round the corner, or across the end of the pool. The green is out on the point, a long bunker across its front and water close behind. |
 
@@ -2595,7 +2595,7 @@ the pool is what decides how much of it: carry falls off with the square of the
 speed, so the further across the water a line goes, the less of a margin it
 has. Burnside's pool is in reach only because its tee is up in the dunes.
 
-Burnside is no longer one of the two (v1.274.0, the owner: "Remove or lessen
+Burnside is no longer one of the two (v1.276.0, the owner: "Remove or lessen
 the out of bounds sticks please and make hole a bit longer", after an eagle
 two on the par four). Its L put a row of stakes round the back of the pool,
 right where the eye goes from the tee, and the pool was doing the work
@@ -5628,7 +5628,7 @@ with `--worlds <id> --count 1 --lean <n>` (`--recipe '{"us":[u],"turns":[t]}'`
 for their own patch), then `--with` all fourteen into the batch.
 20 worlds sampled from nothing in about eight minutes.
 
-**Batch 6's copy** (v1.274.0) came back with none of batch 6 rated and two of
+**Batch 6's copy** (v1.276.0) came back with none of batch 6 rated and two of
 its fourteen maps played: glowwood in three on its par four, Raku Aspens in
 seven on its par three. That is what batch 2's and batch 4's first copies
 did, so the recipe did not move, no batch 7 was forged (it would have
@@ -5656,7 +5656,7 @@ map is not left without a verdict: `nextHole` puts up the form first. The
 form asks for a verdict (Keep / Keep if fixed / Drop), Fun and Looks out
 of five, Difficulty in three words, any of six issue chips
 (`G3.forge.ISSUES`, each grouping what it would move; there were nineteen
-until v1.274.0) and a line of the owner's own. The strokes taken are filled in.
+until v1.276.0) and a line of the owner's own. The strokes taken are filled in.
 
 **A changed map is a new map** (the owner: "give the maps a new id when you
 update them"). A verdict is stored under a key made from what the map is,
@@ -6381,6 +6381,18 @@ Four things the owner's phone showed, each fixed where it starts:
   stands back up over `SH.TRACK_LIFE` seconds. A ball in the air, or carried
   a unit in a frame (a pipe), breaks the line. The turf walks the list only
   inside the line's bounding box, so the rest of the course pays one compare.
+
+**A long hole cuts its own grass** (v1.275.1, `render.js → setGrass`). The
+heights above were set against the mini golf ball; the long game's is under
+half its size (`CONFIG.LONG_BALL`), so a 0.165 fairway was two of its balls
+deep and hid the ball and the club head, and looked no shorter than the rough.
+On a long hole the green is cut to 0.022 and the fairway to 0.04, under the
+ball, and the rough stands at 0.2, well over it (the nest keeps a ball in it in
+sight). Everything that asks how tall grass is reads `SHELL_HEIGHT` after
+`setGrass` has run, and life.js asks `render.grassHeight`. The fins part round
+a long-game ball the way the shells do, and inside a long course they only
+stand over a drop of half a unit or more: a step between rows is a bank, and a
+fin along it stood in front of the ball.
 
 `shader-tests.html` → "THE GRASS AT AN EDGE" holds the fins to where they
 belong.

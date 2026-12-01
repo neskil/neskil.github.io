@@ -203,7 +203,7 @@
         pollen: { colour: 0xfff2c0, size: 0.045, count: 190, rise: 0.10, opacity: 0.30 },
         dust: { colour: 0xd8c19a, size: 0.065, count: 260, rise: 0.02, opacity: 0.26 },
         /* Sparks off the mountain, rising: the owner found The Springboard's
-           background "a bit boring" (v1.274.0), and the one thing a volcano's
+           background "a bit boring" (v1.276.0), and the one thing a volcano's
            air has that no other course's does is that it glows. */
         embers: { colour: 0xff7a2e, size: 0.075, count: 170, rise: 3.2, opacity: 0.62 }
     };

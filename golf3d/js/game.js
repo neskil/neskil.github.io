@@ -85,7 +85,7 @@
     }
 
     /* Mini golf's two rolling clubs, picked for what is in front of the ball
-       (the owner on The Sluice, v1.274.0: "Auto selector should pick putter
+       (the owner on The Sluice, v1.276.0: "Auto selector should pick putter
        (and show that you change it with some viz and or animation)"). Every
        mini tee used to start with the mallet and nothing picked again after
        a stroke, so on ice — where a full putt coasts thirty-two units, four
@@ -5560,6 +5560,7 @@
             toggleQualityPad(false);
             closeHowTo();
             closeAbout();
+            closeResetConfirm();
             closeShop();
             closeAchievements();
             closeDev();
@@ -6372,6 +6373,33 @@
         toast('Dev ball unlocks cleared');
     }
 
+    /* ── reset progress (☰ → Settings & help) ──────────────────────────────
+
+       What a player has earned, cleared on this device after an are-you-sure:
+       the save (stars, records, the Pro Shop), Endless's ride and the swing
+       school. Settings are left alone — sound, swing, graphics and camera are
+       how this person likes to play, not how far they have got. A reload
+       rather than resetting each module's state in place, so nothing holding
+       the old save in memory can write it back. */
+    var PROGRESS_KEYS = [C.SAVE_KEY, ENDLESS_KEY, C.SCHOOL_KEY];
+
+    function openResetConfirm() {
+        if (!$('reset-confirm')) return;
+        $('reset-confirm').className = 'modal show';
+        if ($('reset-cancel')) $('reset-cancel').focus();
+    }
+
+    function closeResetConfirm() {
+        if ($('reset-confirm')) $('reset-confirm').className = 'modal';
+    }
+
+    function resetProgress() {
+        try { PROGRESS_KEYS.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* no storage */ }
+        // Back to the course list, not into the middle of a hole the save no
+        // longer knows about.
+        location.href = location.pathname;
+    }
+
     function toggleMute() {
         var m = A.toggleMute();
         syncSound();
@@ -6425,9 +6453,13 @@
 
     function syncWater() {
         var on = R.prettyWater;
-        $('btn-water').classList.toggle('on', on);
-        $('btn-water').setAttribute('aria-label',
-            on ? 'Turn the fancy water off' : 'Turn the fancy water on');
+        // The switch itself is the Water row of the Graphics pad now (and O);
+        // the chip that duplicated it left the ☰ menu in v1.274.0.
+        var el = $('btn-water');
+        if (el) {
+            el.classList.toggle('on', on);
+            el.setAttribute('aria-label', on ? 'Turn the fancy water off' : 'Turn the fancy water on');
+        }
         syncQuality();
     }
 
@@ -6527,9 +6559,12 @@
     function syncFps() {
         var on = fpsWanted();
         $('fps').hidden = !on;
-        $('btn-fps').classList.toggle('on', on);
-        $('btn-fps').setAttribute('aria-pressed', on ? 'true' : 'false');
-        $('btn-fps').setAttribute('aria-label', on ? 'Hide the frame rate' : 'Show the frame rate');
+        var el = $('btn-fps');   // the Graphics pad's Frame rate row (and P)
+        if (el) {
+            el.classList.toggle('on', on);
+            el.setAttribute('aria-pressed', on ? 'true' : 'false');
+            el.setAttribute('aria-label', on ? 'Hide the frame rate' : 'Show the frame rate');
+        }
         if (!on) { fpsAcc = 0; fpsFrames = 0; fpsShown = -1; }
         syncQuality();
     }
@@ -10072,7 +10107,7 @@
                 if (G3.bag.isExpanded()) focusPickerClub(state.club.id);
             }
         });
-        $('btn-fps').addEventListener('click', toggleFps);
+        if ($('btn-fps')) $('btn-fps').addEventListener('click', toggleFps);
         $('btn-fly').addEventListener('click', toggleFlyover);
         $('btn-sim').addEventListener('click', toggleAuto);
         if ($('btn-flight')) $('btn-flight').addEventListener('click', function () { toggleFlight(); });
@@ -10125,9 +10160,6 @@
             if ($('btn-about-2')) $('btn-about-2').addEventListener('click', onDevTap);
             if ($('about-ver')) $('about-ver').addEventListener('click', onDevTap);
             if ($('about-title')) $('about-title').addEventListener('click', onDevTap);
-            if ($('tm-about')) $('tm-about').addEventListener('click', onDevTap);
-            var aboutFold = document.querySelector('.tm-fold[data-fold="tm-about"]');
-            if (aboutFold) aboutFold.addEventListener('click', onDevTap);
         })();
         // Belt and braces: a press anywhere has already left the demo by the
         // time this fires, but a keyboard activating the focused button has
@@ -10167,7 +10199,7 @@
         if ($('btn-about-2')) $('btn-about-2').addEventListener('click', openAbout);
         $('btn-mute').addEventListener('click', toggleMute);
         $('btn-music').addEventListener('click', toggleMusic);
-        $('btn-water').addEventListener('click', toggleWater);
+        if ($('btn-water')) $('btn-water').addEventListener('click', toggleWater);
         $('btn-weather').addEventListener('click', cycleWeather);
         $('shud-sky').addEventListener('click', cycleWeather);
         // Asked for by name, so it comes up on any layout — the one showing
@@ -10190,7 +10222,7 @@
             }
             // The swing pad and camera tiles go round and say where: the menu stays up.
             if (t && $('tm-cycle').contains(t)) return;
-            if (t && $('tm-settings').contains(t) && t.id !== 'btn-help' && t.id !== 'btn-about' && t.id !== 'btn-style' && t.id !== 'btn-quality' && t.id !== 'btn-camadv') return;
+            if (t && $('tm-settings').contains(t) && t.id !== 'btn-help' && t.id !== 'btn-about' && t.id !== 'btn-style' && t.id !== 'btn-quality' && t.id !== 'btn-camadv' && t.id !== 'btn-reset') return;
             closeTopMenu();
         });
         // A press anywhere else shuts it, the way a menu should.
@@ -10221,6 +10253,10 @@
         if ($('about-dev-open')) $('about-dev-open').addEventListener('click', function () { closeAbout(); openDev(); });
         if ($('shop-dev-unlock-all')) $('shop-dev-unlock-all').addEventListener('click', unlockAllShopDev);
         if ($('shop-dev-reset')) $('shop-dev-reset').addEventListener('click', resetShopDev);
+        if ($('btn-reset')) $('btn-reset').addEventListener('click', openResetConfirm);
+        if ($('reset-cancel')) $('reset-cancel').addEventListener('click', closeResetConfirm);
+        if ($('reset-go')) $('reset-go').addEventListener('click', resetProgress);
+        if ($('reset-confirm')) $('reset-confirm').addEventListener('click', function (e) { if (e.target === this) closeResetConfirm(); });
         syncDevUI();
         document.addEventListener('fullscreenchange', onFullscreenChange);
         document.addEventListener('webkitfullscreenchange', onFullscreenChange);
@@ -10304,6 +10340,16 @@
             closeMenu();
         });
         $('menu-fs').addEventListener('click', toggleFsAuto);
+        /* The picker's way back to the title screen: the caddie's demo with
+           "Start game" over it, as a visit opens. The press that got here
+           has already been and gone as a pointerdown/keydown, so the demo's
+           any-press-leaves listener does not take it straight back out. */
+        $('menu-btn-home').addEventListener('click', function () {
+            if (!G3.bot) return;
+            menuKind = null;
+            $('menu').className = 'modal';
+            startDemo();
+        });
         loadSchool();
         $('sc-toggle').addEventListener('click', function () {
             this.blur();

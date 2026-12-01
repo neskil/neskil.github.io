@@ -4130,7 +4130,12 @@ body.compact-ui .chip-text { display: inline; }
 .tm-group { display: none; grid-template-columns: 1fr 1fr; gap: 0.4rem; padding-left: 0.5rem; border-left: 2px solid var(--ov-border); }
 .tm-group.open { display: grid; }
 .topbar-menu .tm-group .chip { font-size: 1.05rem; padding: 0.85rem 0.8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tm-about { grid-column: 1 / -1; margin: 0; padding: 0.3rem 0.4rem; font-size: 0.95rem; line-height: 1.5; color: var(--ink-dim); }
+/* The one thing in Settings that cannot be taken back sits on a row of its
+   own at the foot, set apart from the switches above it. It only opens the
+   are-you-sure (#reset-confirm); nothing is cleared from here. */
+.topbar-menu .tm-group .chip.tm-reset { grid-column: 1 / -1; margin-top: 0.3rem; }
+.reset-list { margin: 0.4rem 0 0.8rem 1.1rem; padding: 0; line-height: 1.5; }
+.modal-actions button.danger { background: #b4432f; color: #fff; border-color: transparent; }
 
 /* Open, the menu is the top of the page: the bar is lifted over the stroke
    card, the club bag and the rest of the HUD (all z-index 4–9, and the stroke
@@ -4152,7 +4157,6 @@ body.tm-open .topbar::before {
     animation: tmScrimIn 0.16s ease-out;
 }
 @keyframes tmScrimIn { from { opacity: 0; } }
-.tm-about a { color: inherit; }
 
 /* …but only the chips that are *off*, and this is where that is said.
 
@@ -5829,12 +5833,12 @@ body.lane-swing .swipe-hint {
     color: var(--accent);
 }
 .menu-sec span { font-size: 0.8rem; font-weight: 300; line-height: 1.35; color: var(--ink-dim); }
-#menu-sec-pick { margin: 0 0 0.5rem; }
+#menu-sec-pick { margin: 1.1rem 0 0.5rem; }
 .menu-mine { margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px solid var(--panel-border); }
 .menu-mine[hidden] { display: none; }
 .menu-mine .menu-sec { margin: 0 0 0.5rem; }
 /* The shop and the achievements are where stars go, not a way to play, so
-   they sit low and quiet (the owner: "less prominent and moved"): two small
+   they sit quiet (the owner: "less prominent and moved"): two small
    plates side by side, no gold edge. */
 .menu-mine { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 .menu-mine .menu-sec { grid-column: 1 / -1; }
@@ -5852,9 +5856,11 @@ body.lane-swing .swipe-hint {
 .menu-mine .card-shop-text b { font-size: 0.85rem; color: var(--ink); }
 .menu-mine .card-shop-text > span { font-size: 0.7rem; line-height: 1.25; }
 .menu-mine .card-shop-go { display: none; }
-.menu-new { margin: 0.1rem 0 0.8rem; font-size: 0.85rem; font-weight: 300; color: var(--ink-dim); line-height: 1.4; }
+.menu-new { margin: 0.1rem 0 0.8rem; display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; font-weight: 300; color: var(--ink-dim); line-height: 1.4; }
+.menu-new p { margin: 0; flex: 1 1 auto; min-width: 0; }
 .menu-new b { color: var(--ink); font-weight: 600; }
-.menu-new .linkish { font-size: inherit; }
+/* A real button, not a link in a sentence (the owner asked for one). */
+.menu-new .menu-howto { flex: 0 0 auto; white-space: nowrap; }
 .md-play { align-items: center; }
 /* On a card's page the plans are the page, never folded away. */
 .compact-ui .menu-detail .cc-holes { display: grid; max-height: none; opacity: 1; padding: 0; overflow: visible; pointer-events: auto; }
@@ -6909,7 +6915,7 @@ body.flight-mode .controls { display: none; }
 #forge-form .ff-scale .ff-label i { display: block; font-size: 0.7rem; }
 #forge-form .ff-scale .ff-row { flex: 1; min-width: 0; }
 #forge-form > .modal-inner > .ff-label { margin: 0.7rem 0 0.3rem; font-size: 0.78rem; }
-/* Six chips since v1.274.0, so a grid of three across with room for a thumb
+/* Six chips since v1.276.0, so a grid of three across with room for a thumb
    rather than a wrapped cloud of nineteen. */
 #forge-form .ff-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
 #forge-form .ff-chips button { padding: 0.55rem 0.3rem; font-size: 0.85rem; min-height: 2.4rem; }

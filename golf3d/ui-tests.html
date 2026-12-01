@@ -499,7 +499,7 @@
             /* One named case, so a regression says which chip rather than
                "something in the bar". These three are the chips that are on
                the moment the game boots. */
-            ['btn-fps', 'btn-fly', 'btn-water', 'btn-live', 'btn-quality'].forEach(function (id) {
+            ['btn-fly', 'btn-quality', 'btn-mute', 'btn-music'].forEach(function (id) {
                 var el = doc.getElementById(id);
                 el.classList.add('on');
                 var cs = win.getComputedStyle(el);
@@ -509,6 +509,30 @@
                 el.classList.remove('on');
             });
             assert('no duplicate graphics toggle in the Worlds footer', !doc.getElementById('menu-quality'));
+            /* v1.274.0: water, live worlds and the frame rate are rows of the
+               Graphics pad, and the credits are the About box — the ☰ menu
+               held a second copy of each. One place per switch. */
+            ['btn-water', 'btn-live', 'btn-fps', 'tm-about'].forEach(function (id) {
+                assert('#' + id + ' is not a second copy in the ☰ menu', !doc.getElementById(id));
+            });
+            ['qp-water-seg', 'qp-live-seg', 'qp-fps-seg'].forEach(function (id) {
+                assert('#' + id + ' still switches it in the Graphics pad', !!doc.getElementById(id));
+            });
+            (function () {
+                var btn = doc.getElementById('btn-reset'), box = doc.getElementById('reset-confirm');
+                assert('Settings & help carries Reset progress', !!btn && doc.getElementById('tm-settings').contains(btn));
+                assert('Reset progress asks first: #reset-confirm with a way out',
+                    !!box && !!doc.getElementById('reset-cancel') && !!doc.getElementById('reset-go'));
+                if (box) {
+                    box.classList.add('show');
+                    var r = box.querySelector('.modal-inner').getBoundingClientRect(), vw = doc.documentElement.clientWidth;
+                    assert('the are-you-sure fits a ' + vw + 'px page', r.width <= vw + 1, Math.round(r.width) + 'px');
+                    var go = doc.getElementById('reset-go'), cs = win.getComputedStyle(go);
+                    var ratio = contrast(parseColor(cs.color), effectiveBg(go));
+                    assert('Reset everything reads on its red', ratio >= CONTRAST, ratio.toFixed(2) + ':1');
+                    box.classList.remove('show');
+                }
+            })();
             (function () {
                 var qPad = doc.getElementById('quality-pad');
                 assert('#quality-pad exists and starts hidden', !!qPad && qPad.hidden);

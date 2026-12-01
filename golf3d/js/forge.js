@@ -264,7 +264,7 @@
        issue names what it would move (FORGE-FEEDBACK.md's table reads the
        pasted names back).
 
-       Six since v1.274.0 (the owner: "reduce the amount or group the pre
+       Six since v1.276.0 (the owner: "reduce the amount or group the pre
        filled text pills", and "simplify future feedback form"). There were
        nineteen, grown a batch at a time as each copy wrote a note no chip
        said; a form that long was the batch nobody rated, two copies running.

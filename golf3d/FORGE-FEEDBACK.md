@@ -25,9 +25,9 @@ keyed `1:<id>`.
 - **verdict**: `keep` (move it into the World Tour), `fix` (keep it, but the
   issues and note say what is wrong), `drop`.
 - **fun / look**: 1–5. **difficulty**: 1 too easy … 3 right … 5 too hard.
-  Since v1.274.0 the form asks it in words (Too easy / Right / Too hard), so
+  Since v1.276.0 the form asks it in words (Too easy / Right / Too hard), so
   new notes say 1, 3 or 5; a 2 or a 4 is an older note.
-- **issues**. Since v1.274.0 the form has six chips (the owner: "reduce the
+- **issues**. Since v1.276.0 the form has six chips (the owner: "reduce the
   amount or group the pre filled text pills", "simplify future feedback
   form"), and each groups rows of the table below. The note says which:
 

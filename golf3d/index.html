@@ -39,7 +39,7 @@
 
         gtag('config', 'G-9GP823TGLB');
     </script>
-    <link rel="stylesheet" href="style.css?v=1.274.0">
+    <link rel="stylesheet" href="style.css?v=1.276.0">
     <!-- The live worlds' module (js/backdrop.mjs, at the foot of the page)
          imports Portals' engine and its three.js, which import more, four
          levels deep — and a browser only learns of each level by fetching and
@@ -250,16 +250,14 @@
                     <button type="button" class="chip tm-fold" data-fold="tm-settings" aria-expanded="false"><span><span class="tm-fico" aria-hidden="true"><svg class="ico"><use href="#i-gear"/></svg></span> Settings &amp; help</span> <span class="tm-caret" aria-hidden="true">▾</span></button>
                     <div class="tm-group" id="tm-settings" data-group>
                         <button class="chip" id="btn-help" title="How to play (H)" aria-label="How to play"><svg class="ico"><use href="#i-help"/></svg><span class="chip-text"> How to play</span></button>
-                        <button class="chip" id="btn-about" title="About Rift Golf" aria-label="About"><svg class="ico"><use href="#i-info"/></svg><span class="chip-text"> About</span></button>
                         <button class="chip" id="btn-style" title="Touch swing settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="style-pad"><svg class="ico"><use href="#i-swing"/></svg><span class="chip-text"> Swing: <span id="style-now">Touch swing</span></span></button>
                         <button class="chip" id="btn-quality" title="Graphics and performance settings (Q)" aria-haspopup="dialog" aria-expanded="false" aria-controls="quality-pad"><svg class="ico"><use href="#i-sparkle"/></svg><span class="chip-text"> Graphics: <span id="quality-now">Auto</span></span></button>
+                        <button class="chip" id="btn-camadv" title="Camera tuning: how far back, how high and how it follows"><svg class="ico"><use href="#i-sliders"/></svg><span class="chip-text"> Camera tuning</span></button>
+                        <button class="chip" id="btn-fly" title="A look at the hole before you play it" aria-pressed="true"><svg class="ico"><use href="#i-camera"/></svg><span class="chip-text"> Flyover</span></button>
                         <button class="chip" id="btn-mute" title="Sound (M)" aria-label="Unmute"><span id="mute-icon"><svg class="ico"><use href="#i-mute"/></svg></span><span class="chip-text"> Sound</span></button>
                         <button class="chip" id="btn-music" title="Background music (J)" aria-label="Turn the music off"><span id="music-icon"><svg class="ico"><use href="#i-note"/></svg></span><span class="chip-text"> Jazz</span></button>
-                        <button class="chip" id="btn-water" title="Reflections, foam and glitter on the water (O)" aria-label="Turn the fancy water off"><span id="water-icon"><svg class="ico"><use href="#i-water"/></svg></span><span class="chip-text"> Water</span></button>
-                        <button class="chip" id="btn-live" title="The live world around each Multiverse hole — off is kinder to a slow phone" aria-pressed="true"><svg class="ico"><use href="#i-globe"/></svg><span class="chip-text"> Live worlds</span></button>
-                        <button class="chip" id="btn-fly" title="A look at the hole before you play it" aria-pressed="true"><svg class="ico"><use href="#i-camera"/></svg><span class="chip-text"> Flyover</span></button>
-                        <button class="chip" id="btn-camadv" title="Camera tuning: how far back, how high and how it follows"><svg class="ico"><use href="#i-sliders"/></svg><span class="chip-text"> Camera tuning</span></button>
-                        <button class="chip" id="btn-fps" title="Show the frame rate (P)" aria-pressed="false"><span id="fps-icon"><svg class="ico"><use href="#i-gauge"/></svg></span><span class="chip-text"> FPS</span></button>
+                        <button class="chip" id="btn-about" title="About Rift Golf" aria-label="About"><svg class="ico"><use href="#i-info"/></svg><span class="chip-text"> About</span></button>
+                        <button class="chip tm-reset" id="btn-reset" title="Start again: clears your stars, scores, Pro Shop items, Endless and swing school" aria-haspopup="dialog"><svg class="ico"><use href="#i-restart"/></svg><span class="chip-text"> Reset progress</span></button>
                     </div>
                     <button type="button" class="chip tm-fold" data-fold="tm-more" aria-expanded="false"><span><span class="tm-fico" aria-hidden="true"><svg class="ico"><use href="#i-clubs"/></svg></span> Extras</span> <span class="tm-caret" aria-hidden="true">▾</span></button>
                     <div class="tm-group" id="tm-more" data-group>
@@ -267,10 +265,6 @@
                         <button class="chip" id="btn-sim" title="Let the caddie play on — hole after hole, course after course" aria-pressed="false"><svg class="ico"><use href="#i-caddie"/></svg><span class="chip-text"> Autoplay</span></button>
                         <button class="chip" id="btn-flight" title="Free-fly camera around the course (`)" aria-pressed="false" hidden><svg class="ico"><use href="#i-fly"/></svg><span class="chip-text"> Flight</span></button>
                         <a class="chip" id="chip-editor" href="level-editor.html" title="Build a hole of your own"><svg class="ico"><use href="#i-pencil"/></svg><span class="chip-text"> Editor</span></a>
-                    </div>
-                    <button type="button" class="chip tm-fold" data-fold="tm-about" aria-expanded="false"><span><span class="tm-fico" aria-hidden="true"><svg class="ico"><use href="#i-book"/></svg></span> About</span> <span class="tm-caret" aria-hidden="true">▾</span></button>
-                    <div class="tm-group" id="tm-about" data-group>
-                        <p class="tm-about">Rift Golf, by Niklas Billgren. The Multiverse's worlds are from <a href="https://github.com/emollick/ai-portals" target="_blank" rel="noopener">Portals</a> by Ethan Mollick, CC BY-NC-SA 4.0.</p>
                     </div>
                     <!-- The last thing in the menu: the game's dev mode. Off, it
                          switches it on; on, it opens the Dev menu, where
@@ -946,7 +940,7 @@
             <div class="about-head" id="about-head">
                 <div class="about-title-row">
                     <h2 id="about-title">About Rift Golf</h2>
-                    <button type="button" class="about-ver" id="about-ver" title="Rift Golf build">v1.274.0</button>
+                    <button type="button" class="about-ver" id="about-ver" title="Rift Golf build">v1.276.0</button>
                     <span class="dev-pill" id="about-dev-pill" hidden>DEV MODE</span>
                 </div>
             </div>
@@ -970,11 +964,35 @@
         </div>
     </div>
 
+    <!-- Reset progress (☰ → Settings & help). The one step that cannot be
+         undone, so it says exactly what goes and what stays and asks first.
+         game.js resetProgress clears the progress keys and reloads. -->
+    <div class="modal" id="reset-confirm">
+        <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+            <h2 id="reset-title">Reset your progress?</h2>
+            <p>This starts the game over on this device. It clears:</p>
+            <ul class="reset-list">
+                <li>every star, best score and course record</li>
+                <li>balls, club colours, bags and celebrations from the Pro Shop</li>
+                <li>how far you have ridden in Endless</li>
+                <li>your swing school lessons on the range</li>
+            </ul>
+            <p>Your settings (sound, swing, graphics, camera) stay as they are. This cannot be undone.</p>
+            <div class="modal-actions">
+                <button type="button" id="reset-cancel">Keep my progress</button>
+                <button type="button" class="danger" id="reset-go">Reset everything</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal" id="menu">
         <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="menu-title">
             <div class="menu-head-row">
                 <h2 id="menu-title">Where to?</h2>
                 <div class="menu-head-actions">
+                    <!-- Back to the title screen the game starts on, with the
+                         caddie playing (game.js → startDemo). -->
+                    <button type="button" class="chip menu-btn-home" id="menu-btn-home" title="Back to the main menu">⌂<span class="chip-text"> Main menu</span></button>
                     <button type="button" class="chip chip-range" id="menu-btn-range" title="Driving range practice (T)">🎯<span class="chip-text"> Driving Range</span></button>
                 </div>
             </div>
@@ -982,8 +1000,10 @@
             <p class="menu-progress"><span class="mp-bar" aria-hidden="true"><i id="menu-progress-bar"></i></span><span id="menu-progress-text"></span></p>
             <!-- A first visit's way in: what the game is, and where the
                  page that explains it is (game.js wires it to openHowTo). -->
-            <p class="menu-new">New here? Pick <b>Play the Multiverse</b> below, or
-                <button type="button" class="linkish" id="menu-howto">see how to play</button> — it takes a minute.</p>
+            <div class="menu-new">
+                <p>New here? Start with <b>Play the Multiverse</b>, or learn the swing first.</p>
+                <button type="button" class="chip menu-howto" id="menu-howto" title="How to play — a minute's read">?<span class="chip-text"> How to play</span></button>
+            </div>
             <!-- On a desktop the round starts fullscreen: a browser only lets a
                  page go fullscreen off a press, and Start and a pick in this
                  list are both presses, so the switch is the place the game
@@ -1117,6 +1137,26 @@
                             title="What Surprise me draws from">&#x2699;&#xFE0E;</button>
                 </div>
             </div>
+            <!-- Where the stars go: above the course tabs, so the shop and
+                 achievements are found without scrolling past every hole
+                 (the owner asked for it there). -->
+            <div class="menu-mine" id="menu-mine">
+                <p class="menu-sec"><b>Stars and rewards</b><span>Up to three stars a hole, to spend in the Pro Shop.</span></p>
+                <!-- Where the stars go: a plate of its own, the same one a finished
+                     round's card carries (game.js → syncShopNew). -->
+                <button type="button" class="card-shop menu-shop" id="menu-btn-shop" title="Pro Shop — balls, club colours and celebrations (B)">
+                    <span class="card-shop-ball" aria-hidden="true"></span>
+                    <span class="card-shop-text"><b>Pro Shop <i class="shop-new" id="menu-shop-new" hidden></i></b><span><span id="menu-shop-stars">★ 0</span> to spend · balls, clubs, celebrations</span></span>
+                    <span class="card-shop-go" aria-hidden="true">›</span>
+                </button>
+                <!-- What the achievements are, how far along each is, and what it
+                     opens in the shop (game.js → openAchievements). -->
+                <button type="button" class="card-shop menu-shop menu-ach" id="menu-btn-ach" title="Achievements — what they are and what they unlock">
+                    <span class="card-shop-ball ach-cup" aria-hidden="true"><svg class="ico"><use href="#i-trophy"/></svg></span>
+                    <span class="card-shop-text"><b>Achievements</b><span id="menu-ach-text">See what each one unlocks</span></span>
+                    <span class="card-shop-go" aria-hidden="true">›</span>
+                </button>
+            </div>
             <!-- One tab per kind of golf. Fifteen courses shown flat is a list
                  nobody reads; shown a kind at a time it is three or four. -->
             <p class="menu-sec" id="menu-sec-pick"><b>Choose a course or hole</b></p>
@@ -1173,25 +1213,6 @@
                         title="Draw the next course at the end of every round">
                     <span class="sh-keep-text">Draw again at the end of every round</span>
                     <span class="sh-mark" aria-hidden="true"></span>
-                </button>
-            </div>
-            <!-- Where the stars go, under everything you can play: they are
-                 what a round wins, not a way into one. -->
-            <div class="menu-mine" id="menu-mine">
-                <p class="menu-sec"><b>Stars and rewards</b><span>Up to three stars a hole, to spend in the Pro Shop.</span></p>
-                <!-- Where the stars go: a plate of its own, the same one a finished
-                     round's card carries (game.js → syncShopNew). -->
-                <button type="button" class="card-shop menu-shop" id="menu-btn-shop" title="Pro Shop — balls, club colours and celebrations (B)">
-                    <span class="card-shop-ball" aria-hidden="true"></span>
-                    <span class="card-shop-text"><b>Pro Shop <i class="shop-new" id="menu-shop-new" hidden></i></b><span><span id="menu-shop-stars">★ 0</span> to spend · balls, clubs, celebrations</span></span>
-                    <span class="card-shop-go" aria-hidden="true">›</span>
-                </button>
-                <!-- What the achievements are, how far along each is, and what it
-                     opens in the shop (game.js → openAchievements). -->
-                <button type="button" class="card-shop menu-shop menu-ach" id="menu-btn-ach" title="Achievements — what they are and what they unlock">
-                    <span class="card-shop-ball ach-cup" aria-hidden="true"><svg class="ico"><use href="#i-trophy"/></svg></span>
-                    <span class="card-shop-text"><b>Achievements</b><span id="menu-ach-text">See what each one unlocks</span></span>
-                    <span class="card-shop-go" aria-hidden="true">›</span>
                 </button>
             </div>
             <div class="modal-actions">
@@ -1425,50 +1446,50 @@
 
     <!-- Load order is dependency order: config, then the pure logic, then the
          things that touch the screen. game.js boots itself on DOMContentLoaded. -->
-    <script src="js/config.js?v=1.274.0"></script>
-    <script src="js/camtune.js?v=1.274.0"></script>
-    <script src="js/balls.js?v=1.274.0"></script>
-    <script src="js/celebrate.js?v=1.274.0"></script>
-    <script src="js/themes.js?v=1.274.0"></script>
-    <script src="js/physics.js?v=1.274.0"></script>
-    <script src="js/courses.js?v=1.274.0"></script>
-    <script src="js/tour-ground.js?v=1.274.0"></script>
-    <script src="js/portals.js?v=1.274.0"></script>
-    <script src="js/portal-worlds.js?v=1.274.0"></script>
-    <script src="js/endless.js?v=1.274.0"></script>
-    <script src="js/forge-maps.js?v=1.274.0"></script>
-    <script src="js/forge.js?v=1.274.0"></script>
-    <script src="js/audit.js?v=1.274.0"></script>
-    <script src="js/custom.js?v=1.274.0"></script>
-    <script src="js/scoring.js?v=1.274.0"></script>
-    <script src="js/swing.js?v=1.274.0"></script>
-    <script src="js/school.js?v=1.274.0"></script>
-    <script src="js/audio.js?v=1.274.0"></script>
-    <script src="js/music.js?v=1.274.0"></script>
-    <script src="js/bag.js?v=1.274.0"></script>
-    <script src="js/textures.js?v=1.274.0"></script>
-    <script src="js/shaders.js?v=1.274.0"></script>
-    <script src="js/postfx.js?v=1.274.0"></script>
-    <script src="js/weather.js?v=1.274.0"></script>
-    <script src="js/flyover.js?v=1.274.0"></script>
-    <script src="js/replay.js?v=1.274.0"></script>
-    <script src="js/bot.js?v=1.274.0"></script>
-    <script src="js/models.js?v=1.274.0"></script>
-    <script src="js/life.js?v=1.274.0"></script>
-    <script src="js/worlds.js?v=1.274.0"></script>
-    <script src="js/sandfx.js?v=1.274.0"></script>
-    <script src="js/groundfx.js?v=1.274.0"></script>
-    <script src="js/flag.js?v=1.274.0"></script>
-    <script src="js/render.js?v=1.274.0"></script>
-    <script src="js/minimap.js?v=1.274.0"></script>
-    <script src="js/debug.js?v=1.274.0"></script>
-    <script src="js/game.js?v=1.274.0"></script>
+    <script src="js/config.js?v=1.276.0"></script>
+    <script src="js/camtune.js?v=1.276.0"></script>
+    <script src="js/balls.js?v=1.276.0"></script>
+    <script src="js/celebrate.js?v=1.276.0"></script>
+    <script src="js/themes.js?v=1.276.0"></script>
+    <script src="js/physics.js?v=1.276.0"></script>
+    <script src="js/courses.js?v=1.276.0"></script>
+    <script src="js/tour-ground.js?v=1.276.0"></script>
+    <script src="js/portals.js?v=1.276.0"></script>
+    <script src="js/portal-worlds.js?v=1.276.0"></script>
+    <script src="js/endless.js?v=1.276.0"></script>
+    <script src="js/forge-maps.js?v=1.276.0"></script>
+    <script src="js/forge.js?v=1.276.0"></script>
+    <script src="js/audit.js?v=1.276.0"></script>
+    <script src="js/custom.js?v=1.276.0"></script>
+    <script src="js/scoring.js?v=1.276.0"></script>
+    <script src="js/swing.js?v=1.276.0"></script>
+    <script src="js/school.js?v=1.276.0"></script>
+    <script src="js/audio.js?v=1.276.0"></script>
+    <script src="js/music.js?v=1.276.0"></script>
+    <script src="js/bag.js?v=1.276.0"></script>
+    <script src="js/textures.js?v=1.276.0"></script>
+    <script src="js/shaders.js?v=1.276.0"></script>
+    <script src="js/postfx.js?v=1.276.0"></script>
+    <script src="js/weather.js?v=1.276.0"></script>
+    <script src="js/flyover.js?v=1.276.0"></script>
+    <script src="js/replay.js?v=1.276.0"></script>
+    <script src="js/bot.js?v=1.276.0"></script>
+    <script src="js/models.js?v=1.276.0"></script>
+    <script src="js/life.js?v=1.276.0"></script>
+    <script src="js/worlds.js?v=1.276.0"></script>
+    <script src="js/sandfx.js?v=1.276.0"></script>
+    <script src="js/groundfx.js?v=1.276.0"></script>
+    <script src="js/flag.js?v=1.276.0"></script>
+    <script src="js/render.js?v=1.276.0"></script>
+    <script src="js/minimap.js?v=1.276.0"></script>
+    <script src="js/debug.js?v=1.276.0"></script>
+    <script src="js/game.js?v=1.276.0"></script>
 
     <!-- The live worlds behind the tour's holes: Portals' own engine and its
          own three.js (r170, a module), drawing into a canvas render.js uses as
          the background. Last, a module, and nothing waits for it. Its import
          map and the files it pulls in are named in the head, so they are on
          their way before this line is reached. -->
-    <script type="module" src="js/backdrop.mjs?v=1.274.0"></script>
+    <script type="module" src="js/backdrop.mjs?v=1.276.0"></script>
 </body>
 </html>

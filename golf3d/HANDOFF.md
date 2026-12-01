@@ -304,7 +304,7 @@ Three released holes:
   bag, the folds are the world's: smooth the grid's line of play
   (`tools/groom-ground.mjs`) rather than move the tee again.
 
-## From the forge's feedback (batch 6 copy, v1.274.0)
+## From the forge's feedback (batch 6 copy, v1.276.0)
 
 None of batch 6 rated, two of its maps played (README → "The forge", "Batch
 6's copy"): the batch is kept and still waiting, and the rating form is six
