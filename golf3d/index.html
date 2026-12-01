@@ -1009,6 +1009,9 @@
             <div class="menu-head-row">
                 <h2 id="menu-title">Where to?</h2>
                 <div class="menu-head-actions">
+                    <!-- Back to the title screen the game starts on, with the
+                         caddie playing (game.js → startDemo). -->
+                    <button type="button" class="chip menu-btn-home" id="menu-btn-home" title="Back to the main menu">⌂<span class="chip-text"> Main menu</span></button>
                     <button type="button" class="chip chip-range" id="menu-btn-range" title="Driving range practice (T)">🎯<span class="chip-text"> Driving Range</span></button>
                 </div>
             </div>
@@ -1016,8 +1019,10 @@
             <p class="menu-progress"><span class="mp-bar" aria-hidden="true"><i id="menu-progress-bar"></i></span><span id="menu-progress-text"></span></p>
             <!-- A first visit's way in: what the game is, and where the
                  page that explains it is (game.js wires it to openHowTo). -->
-            <p class="menu-new">New here? Pick <b>Play the Multiverse</b> below, or
-                <button type="button" class="linkish" id="menu-howto">see how to play</button> — it takes a minute.</p>
+            <div class="menu-new">
+                <p>New here? Start with <b>Play the Multiverse</b>, or learn the swing first.</p>
+                <button type="button" class="chip menu-howto" id="menu-howto" title="How to play — a minute's read">?<span class="chip-text"> How to play</span></button>
+            </div>
             <!-- On a desktop the round starts fullscreen: a browser only lets a
                  page go fullscreen off a press, and Start and a pick in this
                  list are both presses, so the switch is the place the game
@@ -1151,6 +1156,26 @@
                             title="What Surprise me draws from">&#x2699;&#xFE0E;</button>
                 </div>
             </div>
+            <!-- Where the stars go: above the course tabs, so the shop and
+                 achievements are found without scrolling past every hole
+                 (the owner asked for it there). -->
+            <div class="menu-mine" id="menu-mine">
+                <p class="menu-sec"><b>Stars and rewards</b><span>Up to three stars a hole, to spend in the Pro Shop.</span></p>
+                <!-- Where the stars go: a plate of its own, the same one a finished
+                     round's card carries (game.js → syncShopNew). -->
+                <button type="button" class="card-shop menu-shop" id="menu-btn-shop" title="Pro Shop — balls, club colours and celebrations (B)">
+                    <span class="card-shop-ball" aria-hidden="true"></span>
+                    <span class="card-shop-text"><b>Pro Shop <i class="shop-new" id="menu-shop-new" hidden></i></b><span><span id="menu-shop-stars">★ 0</span> to spend · balls, clubs, celebrations</span></span>
+                    <span class="card-shop-go" aria-hidden="true">›</span>
+                </button>
+                <!-- What the achievements are, how far along each is, and what it
+                     opens in the shop (game.js → openAchievements). -->
+                <button type="button" class="card-shop menu-shop menu-ach" id="menu-btn-ach" title="Achievements — what they are and what they unlock">
+                    <span class="card-shop-ball ach-cup" aria-hidden="true"><svg class="ico"><use href="#i-trophy"/></svg></span>
+                    <span class="card-shop-text"><b>Achievements</b><span id="menu-ach-text">See what each one unlocks</span></span>
+                    <span class="card-shop-go" aria-hidden="true">›</span>
+                </button>
+            </div>
             <!-- One tab per kind of golf. Fifteen courses shown flat is a list
                  nobody reads; shown a kind at a time it is three or four. -->
             <p class="menu-sec" id="menu-sec-pick"><b>Choose a course or hole</b></p>
@@ -1207,25 +1232,6 @@
                         title="Draw the next course at the end of every round">
                     <span class="sh-keep-text">Draw again at the end of every round</span>
                     <span class="sh-mark" aria-hidden="true"></span>
-                </button>
-            </div>
-            <!-- Where the stars go, under everything you can play: they are
-                 what a round wins, not a way into one. -->
-            <div class="menu-mine" id="menu-mine">
-                <p class="menu-sec"><b>Stars and rewards</b><span>Up to three stars a hole, to spend in the Pro Shop.</span></p>
-                <!-- Where the stars go: a plate of its own, the same one a finished
-                     round's card carries (game.js → syncShopNew). -->
-                <button type="button" class="card-shop menu-shop" id="menu-btn-shop" title="Pro Shop — balls, club colours and celebrations (B)">
-                    <span class="card-shop-ball" aria-hidden="true"></span>
-                    <span class="card-shop-text"><b>Pro Shop <i class="shop-new" id="menu-shop-new" hidden></i></b><span><span id="menu-shop-stars">★ 0</span> to spend · balls, clubs, celebrations</span></span>
-                    <span class="card-shop-go" aria-hidden="true">›</span>
-                </button>
-                <!-- What the achievements are, how far along each is, and what it
-                     opens in the shop (game.js → openAchievements). -->
-                <button type="button" class="card-shop menu-shop menu-ach" id="menu-btn-ach" title="Achievements — what they are and what they unlock">
-                    <span class="card-shop-ball ach-cup" aria-hidden="true"><svg class="ico"><use href="#i-trophy"/></svg></span>
-                    <span class="card-shop-text"><b>Achievements</b><span id="menu-ach-text">See what each one unlocks</span></span>
-                    <span class="card-shop-go" aria-hidden="true">›</span>
                 </button>
             </div>
             <div class="modal-actions">
