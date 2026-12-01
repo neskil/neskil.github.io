@@ -2852,6 +2852,11 @@
             if (A.pop) A.pop(P.speedOf(b));
             if (R.sprung) R.sprung(ev.sprung);
         }
+        // A speed tile firing: the same pop, and the lamp answers.
+        if (ev.boost) {
+            if (A.pop) A.pop(P.speedOf(b));
+            if (R.boosted) R.boosted(ev.boost);
+        }
         if (ev.bounce && now - lastBounceAt > 60) {
             lastBounceAt = now;
             A.bounce(P.groundSpeed(b));

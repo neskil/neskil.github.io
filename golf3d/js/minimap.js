@@ -37,6 +37,7 @@
         wood:    [176, 132,  80],
         ice:     [188, 218, 234],
         glass:   [ 26,  32,  56],
+        rubber:  [ 64,  78, 150],
         cup:     [ 24,  32,  20]
     };
     /* And the machinery, which is not a surface at all — a belt is a board and
@@ -87,7 +88,7 @@
         if (!T) {
             return {
                 green: INK.green, fairway: INK.fairway, rough: INK.rough, ghost: [52, 88, 48],
-                sand: INK.sand, wood: INK.wood, ice: INK.ice, glass: INK.glass, cup: INK.cup,
+                sand: INK.sand, wood: INK.wood, ice: INK.ice, glass: INK.glass, rubber: INK.rubber, cup: INK.cup,
                 machine: MACHINE, water: WATER, beyond: BEYOND, rail: RAIL,
                 wellHot: [255, 106, 20], wellCool: [212, 34, 107], grid: null, key: key
             };
@@ -108,6 +109,7 @@
             sand: T.sand ? mixRgb(INK.sand, rgbOf(T.sand), 0.78) : INK.sand,
             wood: T.side || T.floor ? mixRgb(INK.wood, rgbOf(T.side || T.floor), hole && hole.portal ? 0.38 : 0.18) : INK.wood,
             ice: INK.ice,
+            rubber: T.rubber !== undefined ? mixRgb(INK.rubber, rgbOf(T.rubber), 0.7) : INK.rubber,
             glass: T.glass && T.glass.color !== undefined ? liftRgb(rgbOf(T.glass.color), 22) : INK.glass,
             cup: INK.cup,
             machine: T.machine !== undefined ? liftRgb(mixRgb(MACHINE, rgbOf(T.machine), 0.7), 85) : MACHINE,
@@ -259,7 +261,7 @@
                     col = pal.water; lit = 1;
                     code[py * w + px] = 1;
                 } else {
-                    if (surf.pad.push || surf.pad.spring || surf.pad.turn) {
+                    if (surf.pad.push || surf.pad.spring || surf.pad.turn || surf.pad.boost) {
                         col = pal.machine;
                     } else if (surf.pad.ghost || (surf.pad.inlay && surf.pad.kind !== 'green' && sculpted)) {
                         // Sculpted world ground (turtle, ironriver, nave, table).
@@ -275,7 +277,7 @@
                         lit *= 0.88;
                     }
                     k0 = surf.pad.kind;
-                    if (!surf.pad.ghost && !surf.pad.push && !surf.pad.spring && !surf.pad.turn) {
+                    if (!surf.pad.ghost && !surf.pad.push && !surf.pad.spring && !surf.pad.turn && !surf.pad.boost) {
                         code[py * w + px] = CODE[k0] || 6;
                         if (k0 === 'fairway') {
                             lit *= (Math.floor((x * -uz + z * ux) / band) & 1) ? 1.045 : 0.96;

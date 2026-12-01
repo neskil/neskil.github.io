@@ -27,9 +27,13 @@ standard: change the plan, not the pin.
   — a level rectangle and a level table — and a straight iron at the flag
   drops (70%). It wants one thing only it does. (Sea Legs and Cold Store ace
   over 1%, but they are openers and are meant to be generous.)
-- **Full Flow** (`clockwork` 5), **Under the Boardwalk** and **The Reach**
-  (`tidewater` 5, 6): par fours with no ace, which a par four may be. Look at
-  them for plan, not for share.
+- **Full Flow** (`clockwork` 5) and **Under the Boardwalk** (`tidewater` 5):
+  par fours with no ace, which a par four may be. Look at them for plan, not
+  for share.
+- **Ducks and Drakes** (`tidewater` 6): a skip off flat stones never changes
+  heading, so its ace is the straight line and a straight chip at the flag
+  drops (80%). The read is the weight; a stone that turns the ball (a tilted
+  rubber face) would make it the line as well.
 - **Still lanes on Cinder Cone**: The Springboard, Through the Pipe, Loop the
   Loop — a lane with a machine in it, where the course has a cone to build on.
 
@@ -39,7 +43,9 @@ The owner: "think of new kinds of surfaces we could add … some gravity tiles
 (so you can play either on the wall or upside down on some gravity bending
 maps) or some new hazards like lava or something else you can come up with."
 Lava and the cooling crust shipped (v1.225.0, README → "Lava, and the crust"),
-and the turntable (v1.279.0, README → "Adventure golf").
+the turntable (v1.279.0), and speed tiles and rubber (v1.280.0) — README →
+"Adventure golf" has all of them. Mud was dropped: sand already plugs a
+landing ball and keeps 0.02 of its speed, so a bog would play as a bunker.
 Every one of the rest follows the rule the machinery already keeps (README →
 "Adventure golf"): **one piece of data on a pad or a hole, read by
 `physics.js` alone and drawn from that same data by `render.js`**.
@@ -61,14 +67,9 @@ Constraints already in the code that shape all of them:
 Each is a field in the belt's mould, most of them a few lines in `substep`'s
 grounded branch:
 
-- **Mud / bog** (`kind: 'mud'`): far more drag than rough and **no bounce** —
-  a lofted ball stops dead where it lands. The first surface that rewards loft
-  over a roll.
-- **Rubber floor** (`kind: 'rubber'`): landing restitution well over
-  LAND_GRIP's, so a pitch bounces two or three times. Pinball Parlour is the
-  place.
-- **Speed and slow tiles** (`pad.boost`): a one-shot kick along the ball's own
-  direction — the direction is yours, only the pace is the tile's.
+- **Slow tiles** (`pad.boost` below zero): the rollover's other half, a pad
+  that takes pace off along the ball's heading. One line in the speed tile's
+  branch (clamp at zero speed) and a mark that reads as a brake.
 - **Magnet strip** (`pad.magnet`): a well (`hole.wells`) stretched into a line.
 - **Crumbling tiles** (`pad.crumble`): the tile drops out (`pad.oob`) a second
   after the ball rolls over it; it changes the *second* shot. `replay.js` has
@@ -215,6 +216,10 @@ course in `REBUILT` to it ("the drive leaves a real second shot").
   ace was a rail bank and the deck was scenery. At 1.7 the deck decides it.
   A wooden deck takes hold of a ball at only -ln(0.55) ≈ 0.6 a second, so a
   slow deck barely bends a ball that crosses it at pace.
+- **A wall's `base` is a height, not an offset.** On a raised table it has to
+  be lifted by the table's `y` or it stands buried under it (Rollover Lane's
+  pins, v1.280.0, did nothing until they were). The rest map shows it: balls
+  passing through where a pin should be.
 - **A gutter fed by a sheet is crossed on every diagonal.** The Draught aced
   almost 1% however the pin moved, because every line off the ice crossed
   the gutter somewhere; a kerb with drains in it (v1.279.0) is what made the

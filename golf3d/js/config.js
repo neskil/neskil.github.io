@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.279.0';
+G3.VERSION = '1.280.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -57,6 +57,9 @@ G3.CONFIG = {
            ice, so a putt runs a little further than the eye expects and the
            shape of the ground does more of the work. */
         glass: 0.40,
+        /* Rubber matting, Pinball Parlour's and the loading dock's: rolls like
+           a green — it is the landing that is different (LANDING.rubber). */
+        rubber: 0.30,
         /* Set lava (physics → "lava, and the crust"): glassy, between a
            plank and ice. A crust is a bridge you cross while it lasts, not
            somewhere to stop, and at a green's pace a mallet could not get
@@ -133,6 +136,7 @@ G3.CONFIG = {
            degree, so the only ice a ball stays on is ice somebody drew flat. */
         ice: 0.012,
         glass: 0.14,   // slicker than turf: a slope that holds on a green sheds here
+        rubber: 0.22,  // holds like a green
         sand: 0.55,    // whatever lands in a bunker stays where it lands
         rough: 0.46,
         cup: 4         // and the bottom of the hole holds anything at all
@@ -771,6 +775,10 @@ G3.CONFIG = {
            (the owner, v1.248.0: "the rolling shouldn't be that bad, but it
            should reduce bounces to almost zero"). */
         sand:    { grip: 0.65, bounce: 0.04 },
+        /* Rubber: the opposite. Most of the fall comes back, so a pitch
+           bounces two or three times before it settles — a floor you can
+           bounce a ball over a wall off — and it keeps nearly all its run. */
+        rubber:  { grip: 0.95, bounce: 0.78 },
         fairway: { grip: 0.70, bounce: 0.24 },
         rough:   { grip: 0.55, bounce: 0.16 }
     },
