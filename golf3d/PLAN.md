@@ -10,7 +10,7 @@ here — they live in [README.md](README.md) and [CLAUDE.md](CLAUDE.md). This fi
 holds only what has *not* been done, plus the findings that would otherwise have
 to be worked out again. **When an item ships, delete it** — the commit and the
 README say what was built; a "Done" list here only buries what is still open.
-(Pruned to that rule in v1.276.0: the history that used to fill this file is in
+(Pruned to that rule in v1.277.0: the history that used to fill this file is in
 `git log` and the README's per-course sections.)
 
 ---
@@ -212,7 +212,7 @@ course in `REBUILT` to it ("the drive leaves a real second shot").
 
 - **The mallet's reach after a bank is about ten units**, and a rail keeps
   0.62 of the speed (`CONFIG.RESTITUTION`): a 45° bank leaves well under half
-  the roll. That sizes an ace line round a corner — First Gear (v1.276.0)
+  the roll. That sizes an ace line round a corner — First Gear (v1.277.0)
   needed a lean of 0.035 past the gate to reach its pin at all.
 - **A green slope over about 0.03 makes a ball creep** rather than stop. A
   pad's lean pivots on its west and south edges (`pad.y + sx·(x − pad.x)`), so
