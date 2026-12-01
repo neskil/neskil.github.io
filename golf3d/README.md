@@ -84,7 +84,7 @@ them.
 | `js/groundfx.js` | What the rest of the ground does back. Grass: clippings in the course's own turf colour (most off the rough, a few off a green), a pale shiver running out through the grass, soil and dust off a hard landing, a faint dent where a ball comes down firmly on grass (a soft landing leaves nothing), a faint track pressed through the turf behind a rolling ball that stands back up within about twenty seconds, blades flicked off a ball running through the rough and a fine spray off wet grass. Marks on grass are laid up among the blades (`render.grassLift`), not on the ground, which the shells hide. Water: a crown of drops leant along the line of entry, a column after a hard one, mist, foam and ripple rings (big drops falling back ring the surface too). Lava: cooling embers, gobs, smoke and orange rings. Splinters off wood, frost and a glitter trail off ice, embers off a crust, the strike's clippings and clod, and off a fairway struck with real power (over 85%) a small divot scar with the brown earth in it — nowhere else (the owner: "only if you hit fairway with power"), a knock of dust off a rail, and the brass ring where a drop would go while the penalty card is up. One point cloud, a ring pool and a mark pool, all built at `init` and kept in the scene hidden so nothing compiles mid-hole; the marks share `sandfx`'s mark program. Nothing in the simulation. Loaded after `sandfx.js`, before `render.js`, which falls back to its old bursts without it. |
 | `js/flag.js` | The flag on the pin: a printed design per course (and for the World Tour, Endless, forged maps, the range and Challenge mode), painted front and back on one canvas, and the cloth — a Verlet particle sheet stepped in the pin's frame under the weather's wind, less the pin's own movement, with the hoist nailed to the pole. Pure arrays, no three.js, so `tests.html` → FLAG steps it for real. `render.js` draws it on the coarse sheet, or through a Catmull-Rom sheet three times finer once the flag stands over ~70 px tall on screen, and keeps its old drawn ripple on Low and Auto's last rung (`cloth: false` in `CONFIG.QUALITY_TIERS` / `QUALITY_AUTO`). Loaded before `render.js`, which flies a plain red flag without it. |
 | `js/render.js` | The course, in three.js: geometry, lights, camera and the frame. |
-| `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans and the one on the hole card. |
+| `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, the one on the hole card, and the live map you measure on (its ink layer is game.js "the live map"). |
 | `js/bag.js` | The club picker: a modelled bag that rides in front of the camera, holding whichever clubs this hole hands out. |
 | `js/debug.js` | The course inspector — `?debug=1`, or <kbd>G</kbd>. The tool for building a hole. |
 | `js/game.js` | Loop, input, and what a shot means. |
@@ -2792,6 +2792,20 @@ diagram before it is a picture — Windmill Works is played after dark and its
 plans would otherwise be six black squares. Ground beyond the boundary keeps
 its shading and loses its colour, which is the honest way to draw somewhere
 your ball can go and you would rather it did not.
+
+**The yardage book (v1.276.0).** On top of the shading the plan carries the
+mowing — broad bands down the fairway along the tee-to-cup line, about eight
+metres wide on a long hole, finer ones across the green, a grain to the rough —
+and a last pass (`inkEdges`) that inks every edge between surfaces: a dark lip
+on sand, a collar on the green, a pale shoreline on water. Trees throw a
+shadow south-east; the pin is a stick and a red pennant sized to the plan. The
+live map is reached from the map pill at the head of the view controls (and
+☰ → Map, and `N`). It is sized to the stage, and a tap or drag on it drops a
+marker: the ink layer (`mm-ink`, redrawn only when something on it moves) draws
+ball → marker → pin with the metres on each leg, the foot reads out the lie
+there and how far up or down it is, and on a long hole a dashed ring is the
+club in hand's full reach on this lie (the same run table as the meter's
+"full" readout), with the meter's thirty-per-cent band round it.
 
 **And the picker is now three pickers.** At seven courses the list with
 headings in it was already long; at ten it stopped being a picker, because

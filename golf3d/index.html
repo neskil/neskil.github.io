@@ -350,6 +350,9 @@
                      thing that names the club is also the thing that changes
                      it. -->
                 <div class="ctl-head">
+                    <button type="button" class="pill pill-sm map-pill" id="btn-map-quick"
+                            title="The hole from above — tap it to measure (N)" aria-label="Course map"
+                            aria-pressed="false"><svg class="ico"><use href="#i-map"/></svg></button>
                     <button type="button" class="pill pill-sm" id="btn-view"
                             title="Behind the ball, side on, or the whole hole (V)">Follow</button>
                     <button type="button" class="pill pill-sm view-toggle" id="view-toggle"
@@ -521,10 +524,26 @@
             <!-- The same plan the hole card shows, called back up on request
                  while you play, with the one thing the card cannot show: where
                  you are standing on it right now. -->
+            <!-- v1.276.0: a yardage book you can measure on (owner: "a way
+                 to measure distance on the map"). Tap or drag on the plan to
+                 drop a marker; the foot says ball → marker → pin, the lie
+                 there and how far up or down it is. game.js "the live map". -->
             <div class="mini-map" id="mini-map" aria-hidden="true">
-                <canvas class="mm-canvas" id="mm-canvas" width="240" height="150"
-                        aria-label="Plan of the hole"></canvas>
-                <i class="mm-ball" id="mm-ball" aria-hidden="true"></i>
+                <div class="mm-head">
+                    <span class="mm-title" id="mm-title">Hole 1 · Par 4</span>
+                    <span class="mm-pin" id="mm-pin">⚑ —</span>
+                    <button type="button" class="mm-x" id="mm-close" title="Close the map (Esc)" aria-label="Close the map">×</button>
+                </div>
+                <div class="mm-wrap" id="mm-wrap">
+                    <canvas class="mm-canvas" id="mm-canvas" width="240" height="150"
+                            aria-label="Plan of the hole"></canvas>
+                    <canvas class="mm-ink" id="mm-ink" width="240" height="150"
+                            aria-label="Tap to measure a distance"></canvas>
+                </div>
+                <div class="mm-foot" id="mm-foot">
+                    <span class="mm-read" id="mm-read">Tap the map to measure</span>
+                    <button type="button" class="mm-clear" id="mm-clear" hidden>Clear</button>
+                </div>
             </div>
 
             <!-- The touch swing (swing.js `swipe…`, game.js "the touch
