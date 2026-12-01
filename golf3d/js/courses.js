@@ -142,6 +142,22 @@
         });
     }
 
+    /* A crane's load: a block of stone hanging on a cable from a trolley
+       that runs along the jib on a sine, held up off the ground by `base`
+       so a putt goes under it and a ball in the air meets it. `hang` is what
+       the renderer needs for the crane that holds it (render.addLoad): the
+       jib's height, the ends of its run and where the mast stands. */
+    function load(cx, cz, w, d, opts) {
+        var o = opts || {};
+        var wl = wall(cx - w / 2, cz - d / 2, w, d, o.h || 0.9, {
+            base: o.base === undefined ? 0.6 : o.base,
+            move: { axis: o.axis || 'x', amp: o.amp, speed: o.speed, phase: o.phase || 0 },
+            kind: 'load'
+        });
+        wl.hang = o.hang;
+        return wl;
+    }
+
     // A gate that slides back and forth on a sine.
     function slider(x, z, w, d, opts) {
         var o = opts || {};
@@ -1297,6 +1313,10 @@
     }
     function lift(x, z, y, opts) { return decor('lift', x, z, y, opts); }
     function waterfall(x, z, y, opts) { return decor('waterfall', x, z, y, opts); }
+    // The quarry's: cut stone stacked on a pallet, and a tipping wagon on a
+    // stub of track (render.addQuarryProp).
+    function blocks(x, z, y, opts) { return decor('blocks', x, z, y, opts); }
+    function cart(x, z, y, opts) { return decor('cart', x, z, y, opts); }
     /* The arcade's own (Pinball Parlour): a city of lit towers standing on the
        basement floor behind a table, an upright cabinet with its screen on, a
        neon marquee with words in it, and a lamp let into the baize — a round
@@ -3912,9 +3932,11 @@
 
        The order is the climb: a bank that hands the ball back (The Backboard),
        a drop round a banked corner (The Drop), a quarter-pipe that turns
-       what climbs it (Switchback), a wall only the chipper goes over (Over the
-       Top), a road banked round a bend over the pool (The Ledge), and the
-       cannon to finish. Four of the six are played along the floor; the two
+       what climbs it (Switchback), a curved wall only the chipper goes over
+       (Over the Top), a road banked round a bend over the pool (The Ledge),
+       and the cannon under the crane to finish. The course is dressed as the
+       working pit it is: the country round it since v1.281.0 (life.js →
+       quarry), and the holes' own cut stone and wagons since v1.282.0. Four of the six are played along the floor; the two
        that want loft say so from the tee. */
 
     /* The Drop's banked corner — the green's far west corner, rounded at
@@ -3922,6 +3944,15 @@
        middle of the green. Angles are atan2(z, x) about the corner's
        centre. */
     var DROP = { bank: { cx: 3, cz: 11.5, R: 4, r: 2.4, a: 0.5 }, heap: { x: 5.9, z: 10.2 } };
+
+    // The Cannon's crane: where the load hangs over the gap, and how far
+    // either way of it the trolley runs.
+    var CRANE = { x: 4.4, z: 7.6, amp: 3.6 };
+
+    // Over the Top's wall: an arc about a point behind the tee, so it lies
+    // furthest from the tee on the west side, by the pin, and nearest on
+    // the east.
+    var OVER = { cx: 2.6, cz: 3.0, R: 4.8 };
 
     var quarry = [
         build({
@@ -3999,6 +4030,8 @@
                 barrel(10.2, 12.9),
                 barrel(-1.6, 3.2),
                 crate(-1.9, 4.4, { yaw: 0.3 }),
+                blocks(-2.0, 8.2, { yaw: Math.PI / 2, variant: 1 }),
+                cart(11.4, 4.6),
                 sign(8.3, -0.9, { yaw: -0.5 })
             ]
         }),
@@ -4104,7 +4137,9 @@
                 crate(14.7, 1.5, 0.8, { yaw: 0.6, scale: 0.8 }),
                 barrel(14.5, 3.4),
                 barrel(15.1, 4.0),
-                sign(10.4, -0.4, { yaw: 0.6 })
+                sign(10.4, -0.4, { yaw: 0.6 }),
+                blocks(-2.3, 1.4, { yaw: Math.PI / 2 }),
+                cart(15.4, 7.6)
             ]
         }),
         build({
@@ -4155,27 +4190,61 @@
                 brink({ x: 0, z: 9.7, w: 9, d: 0 }, 0.4),         // off the back…
                 { x: 8.6, z: 4.1, w: 0.8, d: 6 }                  // …and the far end
             ],
-            tee: { x: 1.5, z: 1.2 }, cup: { x: 7.2, z: 7.7 }
+            tee: { x: 1.5, z: 1.2 }, cup: { x: 7.2, z: 7.7 },
+            decor: [
+                waterfall(1.0, 9.75, 0.62, { w: 1.2 }),        // a spring off the back of the shelf
+                boat(10.4, 6.8, -0.9, { yaw: 0.25 }),
+                blocks(-1.9, 1.6, { yaw: Math.PI / 2 }),
+                cart(-1.7, 5.6),
+                barrel(10.2, 0.6),
+                barrel(10.8, 1.3),
+                crate(10.5, 2.4, { yaw: 0.4 })
+            ]
         }),
         build({
-            /* A wall nothing goes round and one club goes over — and the wall
-               runs across the lane at a slant, so where you go over it decides
-               how much green there is to land on. Over the near end, by the
-               pin, there are three units before the sand; over the far end
-               there is the whole of the green, and a putt back. It used to be
-               square across the lane, which made it the same carry from
-               everywhere. */
+            /* A wall nothing goes round and one club goes over — and where
+               you go over it decides how much green there is to land on. It
+               used to be square across the lane, which made it the same carry
+               from everywhere, and then a straight bar on a slant (the owner:
+               "meh"); since v1.282.0 it is an arc of quarry stone across the
+               whole lane, drawn as one curved board, its far reach on the
+               west side by the pin and its near end close to the tee on the
+               east. Over the far part, at the pin, is the bold carry, with a
+               couple of units of green before the round back rail; over the
+               near end is the whole green to land on and a putt across.
+
+               The green no longer climbs to the back. With the round back
+               end it did: anything that ran into the curve was let go at the
+               same spot and crept down the slope along one line, which was
+               wherever the pin was put — a full chip anywhere through fifteen
+               degrees of aim was an ace. Flat, the hole lab has 0.17% (skill),
+               the widest window the carry at the pin; it was 0.50%. */
             name: 'Over the Top', par: 3, needsLoft: true,
-            blurb: 'A slanted wall, and one club goes over it. Over the near end is short; over the far end is safe.',
+            blurb: 'A curved quarry wall, and one club goes over it. Over the far end by the pin is the bold carry; over the near end is safe.',
             pads: [
                 pad(0, 0, 7, 4),
-                pad(0, 4, 7, 8.5, 0, 'green', 0, 0.04),    // climbs gently to the back
-                pad(0, 12.5, 7, 2.5, 0, 'sand')             // no reward for over-clubbing it
+                (function () {                              // and the round far end
+                    var p = pad(0, 4, 7, 9.6);
+                    p.round = { nw: 3.5, ne: 3.5 };
+                    return p;
+                })()
             ],
-            /* Long enough that both ends bury themselves in the rails, so
-               there is no way round at either end. */
-            extra: [bank(3.5, 6.6, 8.2, Math.atan2(3.2, 7), { t: 0.4, h: 1.15 })],
-            tee: { x: 5.2, z: 1.6 }, cup: { x: 1.8, z: 10.6 }
+            /* The wall is an arc of quarry stone across the whole lane, its
+               middle well up the green on the west side and its east end
+               close to the tee, and both ends run on into the rails so there
+               is no way round. */
+            extra: arc(OVER.cx, OVER.cz, OVER.R, 0.27, 2.22, { t: 0.42, h: 1.2, drawn: 'rock' }),
+            tee: { x: 4.8, z: 1.6 }, cup: { x: 1.6, z: 11.2 },
+            decor: [
+                crate(-1.4, 1.0, { yaw: 0.4 }),
+                crate(-1.6, 2.1, { yaw: -0.1 }),
+                barrel(8.3, 0.8),
+                barrel(8.6, 1.6),
+                barrel(8.2, 2.3, { scale: 0.9 }),
+                sign(8.4, 4.4, { yaw: -0.6 }),
+                blocks(8.7, 8.4, { yaw: Math.PI / 2, variant: 2 }),
+                cart(-1.7, 7.4)
+            ]
         }),
         build({
             /* A road round the quarry face, banked like a velodrome, and the
@@ -4235,7 +4304,15 @@
             ],
             water: [rect(-1.5, 1.6, 12.8, 9.4, -1.2)],
             gaps: [brink({ x: 5.9, z: 5.7, w: 3.4, d: 3.4 })],
-            tee: { x: 2.5, z: 1.4 }, cup: { x: 7.6, z: 7.1 }
+            tee: { x: 2.5, z: 1.4 }, cup: { x: 7.6, z: 7.1 },
+            decor: [
+                blocks(13.1, 3.6, { yaw: Math.PI / 2 }),
+                cart(-3.0, 6.4),
+                barrel(12.8, 9.4),
+                barrel(13.4, 10.0),
+                crate(13.0, 10.9, { yaw: 0.3 }),
+                boat(4.0, 9.4, -1.2, { yaw: 1.1 })
+            ]
         }),
         build({
             /* The finisher, and it is the only hole on the course that asks
@@ -4256,20 +4333,46 @@
                was, the ramp fired straight at the flag dropped (README → "The
                hole lab"); a unit further round, the only way in is the one
                this hole was built for — across at an angle and round the
-               rail. */
+               rail.
+
+               And since v1.282.0 a crane works over the gap: a block of cut
+               stone on its hook runs back and forth along the jib, hung at
+               the height a cannon shot crosses the pool, so it is in the way
+               of the ramp about a quarter of the time and the shot is timed
+               as well as weighted. A putt along the plank goes under it. The
+               green's back is round now, and the beach with it. Hole lab:
+               0.064% (closer), the widest window across at an angle and round
+               the rail, as it was. */
             name: 'The Cannon', par: 3,
-            blurb: 'Flat out up the ramp and fly the gap, or walk the plank on the right. The green runs away to the pin either way.',
+            blurb: 'Flat out up the ramp and fly the gap — when the crane\'s load has gone by. Or walk the plank on the right, under it.',
             pads: [
                 pad(0, 0, 10, 4),
                 pad(0.8, 4, 3.6, 2.5, 0, 'wood', 0, 0.45),
                 pad(7.6, 4, 1.2, 5.8, 0, 'wood'),          // the plank
                 pad(0, 9.8, 10.5, 5),
-                pad(0, 14.8, 10.5, 2.2, 0, 'sand')
+                (function () {                              // the beach, round at the back
+                    var p = pad(0, 14.8, 10.5, 2.4, 0, 'sand');
+                    p.round = { nw: 2.3, ne: 2.3 };
+                    return p;
+                })()
             ],
             water: [rect(-3, 4, 16, 5.8, -0.9)],
             gaps: [shore(rect(-3, 4, 16, 5.8), 0.7)],
-            extra: arc(7.6, 12, 2.6, -0.15, Math.PI / 2 + 0.3, { h: 0.55 }),
-            tee: { x: 3, z: 1.5 }, cup: { x: 9.2, z: 12.2 }
+            extra: arc(7.6, 12, 2.6, -0.15, Math.PI / 2 + 0.3, { h: 0.55 }).concat([
+                load(CRANE.x, CRANE.z, 2.0, 1.0, { base: 0.65, h: 1.2, amp: CRANE.amp, speed: 0.85,
+                    hang: { y: 4.4, ground: -2.4, from: [12.2, CRANE.z], to: [-2.0, CRANE.z], mast: [12.2, CRANE.z] } })
+            ]),
+            tee: { x: 3, z: 1.5 }, cup: { x: 9.2, z: 12.2 },
+            decor: [
+                barrel(-1.3, 0.6),
+                barrel(-1.8, 1.3),
+                crate(10.9, 0.4, { yaw: 0.3 }),
+                crate(11.4, 1.3, { yaw: -0.2 }),
+                sign(10.8, 2.6, { yaw: -0.8 }),
+                boat(-2.0, 6.6, -0.9, { yaw: 1.2 }),
+                blocks(-1.8, 2.6, { yaw: Math.PI / 2, variant: 1 }),
+                cart(12.6, 12.4)
+            ]
         })
     ];
 
@@ -9022,10 +9125,10 @@
         trough: trough, channel: channel, mesa: mesa, road: road, bowl: bowl, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
         sprung: sprung, turntable: turntable, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
-        aperture: aperture, flipper: flipper, mill: mill,
+        aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,
-        chalet: chalet, cairn: cairn, lift: lift, waterfall: waterfall,
+        chalet: chalet, cairn: cairn, lift: lift, waterfall: waterfall, blocks: blocks, cart: cart,
         hill: hill, ring: ring, pond: pond, burn: burn, mere: mere, carve: carve, gully: gully, clearOf: clearOf, widen: widen, ridge: ridge, whorl: whorl, ravine: ravine,
         shape: shape, dunes: dunes, ground: ground, circle: circle, inlay: inlay, dress: dress,
         keep: keep,
