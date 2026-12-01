@@ -23,13 +23,10 @@ courses, worst first. Measure with `rest-map.mjs`, then `hole-lab.mjs` (README �
 closer 0.05–0.15%), then look at it. CLAUDE.md → "Designing a hole" is the
 standard: change the plan, not the pin.
 
-- **Glass Table** (`icehouse` 5): the flattest plan left on the drawn courses
-  — a level rectangle and a level table — and a straight iron at the flag
-  drops (70%). It wants one thing only it does. (Sea Legs and Cold Store ace
-  over 1%, but they are openers and are meant to be generous.)
-- **Full Flow** (`clockwork` 5) and **Under the Boardwalk** (`tidewater` 5):
-  par fours with no ace, which a par four may be. Look at them for plan, not
-  for share.
+- (Sea Legs and Cold Store ace over 1%, but they are openers and are meant to
+  be generous.)
+- **Under the Boardwalk** (`tidewater` 5): a par four with no ace, which a par
+  four may be. Look at it for plan, not for share.
 - **Ducks and Drakes** (`tidewater` 6): a skip off flat stones never changes
   heading, so its ace is the straight line and a straight chip at the flag
   drops (80%). The read is the weight; a stone that turns the ball (a tilted
@@ -43,7 +40,8 @@ The owner: "think of new kinds of surfaces we could add … some gravity tiles
 (so you can play either on the wall or upside down on some gravity bending
 maps) or some new hazards like lava or something else you can come up with."
 Lava and the cooling crust shipped (v1.225.0, README → "Lava, and the crust"),
-the turntable (v1.279.0), and speed tiles and rubber (v1.280.0) — README →
+the turntable (v1.279.0), speed tiles and rubber (v1.280.0), and gravity
+tiles (v1.281.0) — README →
 "Adventure golf" has all of them. Mud was dropped: sand already plugs a
 landing ball and keeps 0.02 of its speed, so a bog would play as a bunker.
 Every one of the rest follows the rule the machinery already keeps (README →
@@ -75,27 +73,14 @@ grounded branch:
   after the ball rolls over it; it changes the *second* shot. `replay.js` has
   to record the tile list.
 
-### 2b. Gravity tiles: walls and ceilings, by folding the hole
+### 2b. Gravity tiles — shipped (v1.281.0)
 
-The one idea here that changes what a hole can be, and the most work.
-
-- **Physics stays flat, the picture folds.** A gravity hole is authored as a
-  flat *net*: a floor strip, a wall strip next to it, a ceiling strip past
-  that. `physics.js` plays it as it plays any hole. A `hole.faces` list
-  (`{ rect, edge, angle }`) tells `render.js` to draw each strip folded about
-  its hinge, so on screen the ball rolls up the wall and over on to the ceiling.
-- **The hinge is the tile**, drawn as a band of `theme.machine` arrows bending
-  round the corner: "cross the band and *down* changes".
-- **The camera rolls with the face.** `updateCamera` and `seatFor` take an
-  up-vector from the face the ball is on, eased over the hinge (CLAUDE.md →
-  "The intro flyover ends *at* the live seat"). The aim line and the swing
-  gesture must stay screen-relative, or a ceiling putt aims backwards.
-- **Loft is the hard part.** First version: a folded face is a putting face,
-  and a lofted ball that reaches a hinge drops as if off a cliff. Later, an
-  airborne ball carried in the frame of the face it left (as `world.warping`).
-- **First holes**: *Up the Wall* (a putt that runs out of floor and up a wall
-  to a cup on a shelf), *The Ceiling* (the pace to carry over two hinges), a
-  **Möbius lane**. An Apogee Yard 2 is where they belong.
+README → "Gravity tiles". What is left: a lofted ball carried in the frame of
+the face it left (today it would fly straight across a fold, so gravity holes
+are putter-and-mallet holes); shadows on folded faces; a deck's underside in
+its own material; light on a ceiling's turf; the club at the ball on a folded
+face; and more holes — a **Möbius lane** (floor, wall, ceiling, wall and back
+down beside the tee, the net jogging east), or an Apogee Yard 2 of them.
 
 Lava leftovers: the forge's lava lake (b2-16) marked as lava next time it is
 forged, Endless's volcanic worlds, a crust that is not a rectangle.

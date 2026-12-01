@@ -4353,6 +4353,11 @@
         // …unless it says how far down it goes (`deck`: a tour hole stood on
         // a bank of its world, portals.js → world, `plinth`).
         if (pad.hover) thick = Math.max(least, pad.deck || 0.4);
+        /* On a gravity hole every slab is a deck, not a plinth: the fold
+           (R.fold) bends what stands above its floor height and leaves the
+           country below alone, so a slab that went down to the surround would
+           be half folded and half not. */
+        if (R.fold.on) thick = holed ? R.cupD + 0.25 : 0.45;
         var boxed = !pad.r && !(holed || pad.round || pad.lane);
         var geo = pad.r
             ? discGeometry(pad, thick, cup, holed)
@@ -7892,7 +7897,238 @@
         });
     }
 
+    /* ── gravity tiles: the hole folds, the physics does not ─────────────
+
+       A gravity hole is authored as a flat net, like a box unfolded on the
+       table (courses `faces`): `hole.faces = { x0, x1, hinges: [{ z, angle }] }`,
+       each hinge a line across the net at z where the strip beyond it is
+       folded up by `angle` (π/2 a wall, π more for a ceiling, −π/2 back down
+       to a shelf). physics.js plays the net exactly as it plays any hole —
+       one plane, one gravity — and the picture is folded: crossing a hinge,
+       the ball rolls up the wall, and "down" is into whatever face it is on.
+
+       The fold is done in the vertex stage, once, for everything: three.js's
+       own project_vertex, defaultnormal_vertex and worldpos_vertex chunks
+       carry it behind G3_FOLD, so a hole without faces compiles exactly the
+       programs it always did, and on one with faces every course material is
+       given the define and two shared uniforms (patchFold). The ball, the aim
+       line, the trail, the grass — anything drawn at a net position — lands
+       on the folded face with no code of its own. What is not folded is
+       whatever reads world position in a fragment for its own purposes (the
+       cup's cut, the turf's patches): those see the net, which is the same
+       net the physics sees, so they stay right.
+
+       Only the x-parallel hinge exists: the fold is a profile in the (z, y)
+       plane, x unchanged, and a net strip may jog sideways between hinges
+       (The Barrel comes back down beside where it went up). Each segment is
+       a rigid transform — its start along the profile, the profile point it
+       starts at, and the angle it is turned through — so foldSeg is all the
+       camera needs to turn the whole view with the face the ball is on. */
+    var FOLD_MAX = 6;
+    /* Nothing below this height is folded: the country round a gravity hole
+       (its surround, its props) stays where it is, and the hole's own slabs
+       are decks thin enough to stand above it (addPad). */
+    var FOLD_FLOOR = -0.9;
+    (function installFold() {
+        var SC = THREE.ShaderChunk;
+        if (SC.common.indexOf('g3FoldP') >= 0) return;
+        SC.common += [
+            '',
+            '#ifdef G3_FOLD',
+            'uniform vec4 g3Seg[' + FOLD_MAX + '];',
+            'uniform vec4 g3Fold;',
+            '#define FOLD_FLOOR ' + FOLD_FLOOR.toFixed(2),
+            'vec4 g3SegAt(float z) {',
+            '    vec4 s = g3Seg[0];',
+            '    for (int i = 1; i < ' + FOLD_MAX + '; i++) {',
+            '        if (float(i) < g3Fold.x && z >= g3Seg[i].x) s = g3Seg[i];',
+            '    }',
+            '    return s;',
+            '}',
+            'bool g3In(vec4 w) { return g3Fold.x > 1.5 && w.x >= g3Fold.y && w.x <= g3Fold.z && w.y >= FOLD_FLOOR; }',
+            'vec4 g3FoldP(vec4 w) {',
+            '    if (!g3In(w)) return w;',
+            '    vec4 s = g3SegAt(w.z);',
+            '    float d = w.z - s.x, c = cos(s.w), n = sin(s.w);',
+            '    return vec4(w.x, s.z + d * n + w.y * c, s.y + d * c - w.y * n, w.w);',
+            '}',
+            'vec3 g3FoldN(vec3 v, vec4 w) {',
+            '    if (!g3In(w)) return v;',
+            '    vec4 s = g3SegAt(w.z);',
+            '    float c = cos(s.w), n = sin(s.w);',
+            '    return vec3(v.x, v.z * n + v.y * c, v.z * c - v.y * n);',
+            '}',
+            '#endif',
+            ''
+        ].join('\n');
+        SC.project_vertex = SC.project_vertex.replace(
+            'mvPosition = modelViewMatrix * mvPosition;',
+            '#ifdef G3_FOLD\nmvPosition = viewMatrix * g3FoldP( modelMatrix * mvPosition );\n#else\nmvPosition = modelViewMatrix * mvPosition;\n#endif');
+        SC.defaultnormal_vertex = SC.defaultnormal_vertex.replace(
+            'transformedNormal = normalMatrix * transformedNormal;',
+            '#ifdef G3_FOLD\n{\n\tvec4 g3p = vec4( position, 1.0 );\n\t#ifdef USE_INSTANCING\n\tg3p = instanceMatrix * g3p;\n\t#endif\n' +
+            '\tg3p = modelMatrix * g3p;\n\ttransformedNormal = mat3( viewMatrix ) * g3FoldN( normalize( mat3( modelMatrix ) * transformedNormal ), g3p );\n}\n' +
+            '#else\ntransformedNormal = normalMatrix * transformedNormal;\n#endif');
+        SC.worldpos_vertex = SC.worldpos_vertex.replace(
+            'worldPosition = modelMatrix * worldPosition;',
+            'worldPosition = modelMatrix * worldPosition;\n\t#ifdef G3_FOLD\n\tworldPosition = g3FoldP( worldPosition );\n\t#endif');
+    })();
+
+    R.fold = {
+        on: false, segs: [], x0: 0, x1: 0,
+        seg: { value: (function () { var a = [], i; for (i = 0; i < FOLD_MAX; i++) a.push(new THREE.Vector4()); return a; })() },
+        info: { value: new THREE.Vector4() },
+        cam: null
+    };
+
+    /* The segments of a hole's net, worked out from its hinges. */
+    function setFold(hole) {
+        var F = R.fold, f = hole && hole.faces, i, s, h, segs = [{ z0: 0, pz: 0, py: 0, th: 0 }];
+        if (f && f.hinges && f.hinges.length) {
+            var hs = f.hinges.slice().sort(function (a, b) { return a.z - b.z; });
+            for (i = 0; i < hs.length && segs.length < FOLD_MAX; i++) {
+                s = segs[segs.length - 1];
+                h = hs[i];
+                segs.push({
+                    z0: h.z,
+                    pz: s.pz + (h.z - s.z0) * Math.cos(s.th),
+                    py: s.py + (h.z - s.z0) * Math.sin(s.th),
+                    th: s.th + h.angle
+                });
+            }
+        }
+        F.on = segs.length > 1;
+        F.segs = segs;
+        F.x0 = F.on ? f.x0 : 0;
+        F.x1 = F.on ? f.x1 : 0;
+        F.cam = null;
+        F.late = 0;
+        for (i = 0; i < FOLD_MAX; i++) {
+            s = segs[Math.min(i, segs.length - 1)];
+            F.seg.value[i].set(s.z0, s.pz, s.py, s.th);
+        }
+        F.info.value.set(F.on ? segs.length : 0, F.x0, F.x1, 0);
+    }
+
+    function foldSegAt(z) {
+        var segs = R.fold.segs, s = segs[0], i;
+        for (i = 1; i < segs.length; i++) if (z >= segs[i].z0) s = segs[i];
+        return s;
+    }
+    // A net point through one segment's rigid transform (whatever its z).
+    function foldThrough(s, x, y, z, out) {
+        var d = z - s.z0, c = Math.cos(s.th), n = Math.sin(s.th);
+        return out.set(x, s.py + d * n + y * c, s.pz + d * c - y * n);
+    }
+    // A net point where it is drawn: through the segment it lies in.
+    function foldPoint(x, y, z, out) {
+        var F = R.fold;
+        if (!F.on || x < F.x0 || x > F.x1 || y < FOLD_FLOOR) return out.set(x, y, z);
+        return foldThrough(foldSegAt(z), x, y, z, out);
+    }
+    R.foldPoint = foldPoint;
+
+    /* Give every course material the fold: the define, the two shared
+       uniforms, and a cache key of its own so a folded program is never
+       handed to an unfolded material that happens to share its source. The
+       bag and the club in hand are drawn in front of the camera and are
+       left alone. */
+    function patchFold(root) {
+        var bagLayer = G3.bag && G3.bag.LAYER;
+        root.traverse(function (o) {
+            if (!o.material) return;
+            if (bagLayer !== undefined && o.layers && o.layers.test && o.layers.mask === (1 << bagLayer)) return;
+            o.frustumCulled = false;
+            var mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach(function (m) {
+                if (!m || m.userData.g3Fold) return;
+                if (m.isShaderMaterial || m.isRawShaderMaterial) {
+                    var vs = m.vertexShader || '';
+                    if (vs.indexOf('<common>') < 0 || vs.indexOf('<project_vertex>') < 0) return;
+                }
+                var key0 = m.customProgramCacheKey();
+                var prev = m.onBeforeCompile;
+                m.onBeforeCompile = function (sh, r) {
+                    if (prev) prev.call(this, sh, r);
+                    sh.uniforms.g3Seg = R.fold.seg;
+                    sh.uniforms.g3Fold = R.fold.info;
+                };
+                m.customProgramCacheKey = function () { return key0 + '|g3fold'; };
+                m.defines = Object.assign({}, m.defines || {}, { G3_FOLD: '' });
+                m.userData.g3Fold = true;
+                m.needsUpdate = true;
+            });
+        });
+    }
+
+    /* The gravity bands: a strip of chevrons across each hinge, pointing on
+       up the net, drawn flat on the net and folded with it — so a band bends
+       round the corner it marks. "Cross the band and down changes." */
+    function addHinges(group, hole, theme) {
+        var f = hole.faces, col = theme.machine || 0xffd34d;
+        var mat = markMat(col, 0.9), i, k;
+        var geo = new THREE.ShapeGeometry(chevronShape(0.32, 0.28, 0.13));
+        geo.rotateX(-Math.PI / 2);
+        for (i = 0; i < f.hinges.length; i++) {
+            var hz = f.hinges[i].z, n = Math.max(2, Math.floor((f.x1 - f.x0) / 0.9));
+            for (k = 0; k < n; k++) {
+                var x = f.x0 + (k + 0.5) * (f.x1 - f.x0) / n;
+                var surf = P.surfaceUnder(hole, x, hz - 0.05, 50) || P.surfaceUnder(hole, x, hz + 0.05, 50);
+                if (!surf) continue;
+                [-0.32, 0.32].forEach(function (dz) {
+                    var m = new THREE.Mesh(geo, mat);
+                    m.position.set(x, surf.y + 0.03, hz + dz);
+                    m.renderOrder = 2;
+                    group.add(m);
+                });
+            }
+        }
+    }
+
+    /* The camera, folded for the draw and put back after it. Everything that
+       places the camera works in the net, as on any hole. For the draw, the
+       camera and what it looks at are each folded where they are — a
+       camera still behind the ball on the floor while the ball climbs the
+       wall stays on the floor looking up at it, which is continuous across
+       every hinge because the fold is — and the camera's up turns to the
+       face the ball is on, eased over FOLD_EASE seconds when the ball
+       crosses a band, so the room turns round the player rather than
+       cutting. (Carrying the whole view through the ball's face instead
+       put a camera behind a ball on the wall underneath the floor.) */
+    var FOLD_EASE = 0.9, _fA = new THREE.Vector3(), _fB = new THREE.Vector3(),
+        _fU = new THREE.Vector3(), _fU2 = new THREE.Vector3();
+    function foldCamera(ballZ, target, dt) {
+        var F = R.fold, s = foldSegAt(ballZ);
+        if (!F.cam) F.cam = { seg: s, from: s, t: 1 };
+        if (F.cam.seg !== s) { F.cam.from = F.cam.seg; F.cam.seg = s; F.cam.t = 0; }
+        F.cam.t = Math.min(1, F.cam.t + dt / FOLD_EASE);
+        var k = F.cam.t * F.cam.t * (3 - 2 * F.cam.t);
+        var p = R.camera.position;
+        F.saved = { p: p.clone(), q: R.camera.quaternion.clone(), up: R.camera.up.clone() };
+        foldPoint(p.x, Math.max(p.y, FOLD_FLOOR), p.z, _fA);
+        foldPoint(target.x, Math.max(target.y, FOLD_FLOOR), target.z, _fB);
+        _fU.set(0, Math.cos(F.cam.from.th), -Math.sin(F.cam.from.th));
+        _fU2.set(0, Math.cos(F.cam.seg.th), -Math.sin(F.cam.seg.th));
+        _fU.lerp(_fU2, k);
+        if (_fU.lengthSq() < 1e-6) _fU.set(1, 0, 0);
+        _fU.normalize();
+        R.camera.position.copy(_fA);
+        R.camera.up.copy(_fU);
+        R.camera.lookAt(_fB);
+        R.camera.updateMatrixWorld();
+    }
+    function unfoldCamera() {
+        var F = R.fold;
+        if (!F.saved) return;
+        R.camera.position.copy(F.saved.p);
+        R.camera.quaternion.copy(F.saved.q);
+        R.camera.up.copy(F.saved.up);
+        R.camera.updateMatrixWorld();
+        F.saved = null;
+    }
+
     function buildHole(hole, themeName, weatherKind) {
+        setFold(hole);          // first: addPad reads it for the depth of a slab
         stopCelebration();
         // The cup this hole's greens are cut for (G3.holeR: a long hole's is smaller).
         R.cupR = G3.holeR(hole);
@@ -8120,6 +8356,23 @@
         // A hole changed with a ball inside a pipe would leave it shrunk.
         R.ball.scale.setScalar(1);
         R.ball.visible = true;
+        /* A gravity hole: its bands, then the fold on everything there is to
+           fold, before the programs are warmed so they compile with it. On a
+           folded face nothing casts a shadow — the sun's shadow pass draws
+           the net unfolded, and a wall's shadow on the floor where the wall
+           would be lying flat is a lie. */
+        if (R.fold.on) {
+            addHinges(g, hole, theme);
+            patchFold(R.scene);
+            g.traverse(function (o) {
+                if (!o.isMesh || !o.geometry) return;
+                if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+                var bb = o.geometry.boundingBox, c = new THREE.Vector3();
+                bb.getCenter(c);
+                o.localToWorld(c);
+                if (foldSegAt(c.z) !== R.fold.segs[0] || bb.max.z - bb.min.z > 6) o.castShadow = false;
+            });
+        }
         warmPrograms();
     }
 
@@ -11666,6 +11919,15 @@
            picture that says the camera is not really up there. The demo's
            orbit is the same picture and the same tell, with the extra reason
            that there is nobody there to pick a club out of it. */
+        // On a gravity hole the view turns with the face the ball is on, for
+        // this draw only (foldCamera); the bag is placed in front of that view.
+        if (R.fold.on) {
+            /* Anything added to the scene after the hole was built (the
+               flag, the cup's liner, the aim's pieces) is given the fold on
+               the hole's first frames. patchFold skips what already has it. */
+            if ((R.fold.late = (R.fold.late || 0) + 1) <= 3) patchFold(R.scene);
+            foldCamera(world.ball.z, R.smooth.target, dt);
+        }
         var front = null;
         if (G3.bag) {
             G3.bag.setVisible(!R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight');
@@ -11675,7 +11937,7 @@
             G3.bag.setBackdrop(!!R.fx);
             G3.bag.update(dt, R.camera, R.camera.aspect);
             // And the club in hand, behind the ball (bag.js `address`).
-            G3.bag.addressUpdate(dt, !!(aim && aim.show && !world.moving && !world.sunk) &&
+            G3.bag.addressUpdate(dt, !!(aim && aim.show && !world.moving && !world.sunk) && !R.fold.on &&
                 !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight', world.ball, aim ? aim.yaw : 0, R.camera, R.look);
             var open01 = G3.bag.state.open01;
             if (R.fx && open01 > 0.002) front = { k: open01, dim: BACK_DIM, layer: G3.bag.LAYER, lights: passLights };
@@ -11704,6 +11966,7 @@
             R.renderer.render(R.scene, R.camera);
         }
         if (rest) R.renderer.shadowMap.autoUpdate = true;
+        if (R.fold.on) unfoldCamera();
     }
 
     /* Whether this frame may go without drawing the shadow map again.
@@ -12334,6 +12597,9 @@
         init: init,
         resize: resize,
         buildHole: buildHole,
+        // The gravity fold, for the suite: whether the hole is folded, and where a net point is drawn.
+        get fold() { return R.fold; },
+        foldPoint: foldPoint,
         frame: frame,
         hitAt: hitAt,
         splashAt: splashAt,
