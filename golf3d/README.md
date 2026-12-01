@@ -1254,7 +1254,7 @@ or a hole whose ace was the putt at the flag. The long game was left at five.
 | --- | --- | --- |
 | Quarry Ridge | The Backboard, The Drop, Switchback, The Spoil Tip, The Ledge, The Cannon | Step Up, Halfpipe, Stairway, The Gorge, Two Roads, Crown |
 | Clockwork Court | Pendulum, Three Against Two, Change Ringing, The Weir, Upside Down, Midnight | Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
-| Cinder Cone | The Springboard, The Cone (v1.150.0, where The Ash Slide stood), Through the Pipe, Loop the Loop, Blowhole, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
+| Cinder Cone | The Springboard, The Cone (v1.150.0, where The Ash Slide stood), The Tube (v1.286.0, where Through the Pipe stood), Loop the Loop, Blowhole, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
 
 The merged courses keep the ids `quarry`, `clockwork` and `cinder`, so a
 record set there before is a record for a different six holes, the same as
@@ -1853,7 +1853,7 @@ is flush with the lawn and why Through the Pipe's green is split: its east
 two thirds lean, and the lava beside a lean that falls below the crust's level
 has to be a second, lower pool.
 
-**Through the Pipe** (`cinder` 3) is the first crust hole: the pipe or the
+**Through the Pipe** (`cinder` 3, until v1.286.0, when The Tube replaced it) was the first crust hole: the pipe or the
 crust, aim or timing. The field went from eleven deep to eight so a mallet
 gets across; the crust sets four seconds in seven. The pipe is the ace (0.82%
 in the hole lab, "tutorial"); the crust is the walk across that leaves a
@@ -2784,7 +2784,8 @@ in `tests.html`'s `REBUILT` list, so every drive on it leaves a real second.
 
 The owner's ask (v1.186.0): "some gravity tiles (so you can play either on the
 wall or upside down on some gravity bending maps)". Built in v1.284.0, on Up
-the Wall (`icehouse` 5) and Upside Down (`clockwork` 5).
+the Wall (`icehouse` 5) and Upside Down (`clockwork` 5); The Tube (`cinder` 3)
+followed in v1.286.0.
 
 **The physics stays flat; the picture folds.** The physics is a height field —
 "down" is always −y, and nothing can stand on a wall — so a gravity hole is
@@ -2803,9 +2804,11 @@ x-parallel hinges exist, so the fold is a profile in the (z, y) plane with x
 unchanged — a net may still jog sideways between hinges. Pads are split at the
 hinges; a pad across one would be drawn bent at its vertices.
 
-**The fold is in the vertex stage** (`render.js` → "gravity tiles"). Three of
-three.js's own chunks — `project_vertex`, `defaultnormal_vertex`,
-`worldpos_vertex` — carry it behind `G3_FOLD`, so a hole without faces compiles
+**The fold is in the vertex stage** (`render.js` → "gravity tiles"). Two of
+three.js's own chunks — `project_vertex` and `worldpos_vertex` — carry it
+behind `G3_FOLD` (normals are left unfolded on purpose: each face has its own
+"down" and takes the sun as the floor does, where folded normals left the
+ceiling dark), so a hole without faces compiles
 the programs it always did. On a gravity hole every course material gets the
 define and two shared uniforms (`patchFold`, with a cache key of its own), so
 the pads, the rails, the grass, the ball, the aim line and the trail all land on
@@ -2824,10 +2827,23 @@ the ball's face instead put a camera behind a ball on the wall under the floor.
 The bands themselves are chevrons across each hinge (`addHinges`), drawn on the
 net and folded with it, so they bend round the corner they mark.
 
-What it does not do yet: nothing on a folded face casts a shadow (the sun's
-shadow pass draws the net unfolded); a deck's underside is drawn in its top's
-material, so from outside a ceiling shows grass and its cup; the ceiling's
-turf faces away from the sun and reads dark; the club at the ball is hidden on
+**The Tube** (`cinder` 3, v1.286.0) is the third: five strips round the inside
+of a lava tube, up the back wall, along the roof and down the front on to a
+floor beside the tee. The net jogs east on the way round — the front wall and
+the second floor are the east half only — so the front of the tube is open in
+front of the tee, where the camera stands, and the roof is crossed on the
+slant. It added two things. In a room three units high the camera's height
+over a folded face is capped (`faces.camY`, 2.2 by default); uncapped, a seat
+four units up was folded through the far wall and out under the floor. And a
+deck's underside on a gravity hole is the side material (`punchedSlab` splits
+ExtrudeGeometry's lid group, bottom first), so a ceiling seen from outside is
+rock or timber, not a lawn with a cup in it. Seen from outside, a gravity
+room's walls read dark: its outward faces pointed down in the net, and with
+the normals unfolded they stay unlit.
+
+What it does not do yet: nothing on a gravity hole casts a shadow but the ball
+(the sun's shadow pass draws the net unfolded, and its flat shadow lay on the
+ground under the box); the club at the ball is hidden on
 a gravity hole; and a lofted ball would fly straight across a fold, which is
 why both holes are putter-and-mallet holes. `shader-tests.html` → "GRAVITY
 TILES" checks the chunks, that every gravity hole compiles folded programs,

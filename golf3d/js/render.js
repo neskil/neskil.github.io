@@ -2125,6 +2125,19 @@
         });
         geo.rotateX(-Math.PI / 2);       // lay it flat: extrusion now runs +y
         geo.translate(0, -thick, 0);     // top face at y = 0, like the box
+        /* On a gravity hole a deck is seen from behind — a ceiling from the
+           roof, a wall from outside — so its underside is cut earth, not a
+           second lawn with a second cup in it. ExtrudeGeometry writes the
+           lids as one group, the bottom (z = 0, now y = −thick) first and the
+           top after it, the same count each; split them and send the bottom
+           to the side material. */
+        if (R.fold.on && geo.groups.length === 2 && geo.groups[0].materialIndex === 0) {
+            var lid = geo.groups[0], half = lid.count / 2, walls = geo.groups[1];
+            geo.clearGroups();
+            geo.addGroup(lid.start, half, 1);
+            geo.addGroup(lid.start + half, half, 0);
+            geo.addGroup(walls.start, walls.count, 1);
+        }
         return geo;
     }
 
@@ -8054,8 +8067,8 @@
        the ball rolls up the wall, and "down" is into whatever face it is on.
 
        The fold is done in the vertex stage, once, for everything: three.js's
-       own project_vertex, defaultnormal_vertex and worldpos_vertex chunks
-       carry it behind G3_FOLD, so a hole without faces compiles exactly the
+       own project_vertex and worldpos_vertex chunks carry it behind G3_FOLD
+       (normals are left unfolded on purpose — see installFold), so a hole without faces compiles exactly the
        programs it always did, and on one with faces every course material is
        given the define and two shared uniforms (patchFold). The ball, the aim
        line, the trail, the grass — anything drawn at a net position — lands
@@ -8098,23 +8111,16 @@
             '    float d = w.z - s.x, c = cos(s.w), n = sin(s.w);',
             '    return vec4(w.x, s.z + d * n + w.y * c, s.y + d * c - w.y * n, w.w);',
             '}',
-            'vec3 g3FoldN(vec3 v, vec4 w) {',
-            '    if (!g3In(w)) return v;',
-            '    vec4 s = g3SegAt(w.z);',
-            '    float c = cos(s.w), n = sin(s.w);',
-            '    return vec3(v.x, v.z * n + v.y * c, v.z * c - v.y * n);',
-            '}',
             '#endif',
             ''
         ].join('\n');
         SC.project_vertex = SC.project_vertex.replace(
             'mvPosition = modelViewMatrix * mvPosition;',
             '#ifdef G3_FOLD\nmvPosition = viewMatrix * g3FoldP( modelMatrix * mvPosition );\n#else\nmvPosition = modelViewMatrix * mvPosition;\n#endif');
-        SC.defaultnormal_vertex = SC.defaultnormal_vertex.replace(
-            'transformedNormal = normalMatrix * transformedNormal;',
-            '#ifdef G3_FOLD\n{\n\tvec4 g3p = vec4( position, 1.0 );\n\t#ifdef USE_INSTANCING\n\tg3p = instanceMatrix * g3p;\n\t#endif\n' +
-            '\tg3p = modelMatrix * g3p;\n\ttransformedNormal = mat3( viewMatrix ) * g3FoldN( normalize( mat3( modelMatrix ) * transformedNormal ), g3p );\n}\n' +
-            '#else\ntransformedNormal = normalMatrix * transformedNormal;\n#endif');
+        /* Normals are deliberately not folded. Each face of a gravity hole
+           has its own "down", and it takes the sun as the floor does: folded
+           normals left the ceiling — its turf facing away from the sun —
+           dark, and a wall lit edge-on. (defaultnormal_vertex is untouched.) */
         SC.worldpos_vertex = SC.worldpos_vertex.replace(
             'worldPosition = modelMatrix * worldPosition;',
             'worldPosition = modelMatrix * worldPosition;\n\t#ifdef G3_FOLD\n\tworldPosition = g3FoldP( worldPosition );\n\t#endif');
@@ -8147,6 +8153,7 @@
         F.segs = segs;
         F.x0 = F.on ? f.x0 : 0;
         F.x1 = F.on ? f.x1 : 0;
+        F.camY = F.on && f.camY ? f.camY : 2.2;
         F.cam = null;
         F.late = 0;
         for (i = 0; i < FOLD_MAX; i++) {
@@ -8251,7 +8258,14 @@
         var k = F.cam.t * F.cam.t * (3 - 2 * F.cam.t);
         var p = R.camera.position;
         F.saved = { p: p.clone(), q: R.camera.quaternion.clone(), up: R.camera.up.clone() };
-        foldPoint(p.x, Math.max(p.y, FOLD_FLOOR), p.z, _fA);
+        /* Off the floor, the camera stays inside the room: its height over
+           the net is height over whatever face it is folded on to, and in a
+           tube three units high a seat four units up is through the far wall
+           and out under the floor (The Tube's first try was a black screen).
+           `faces.camY` caps it, a little under the room's own height. */
+        var camY = p.y;
+        if (s !== F.segs[0] || foldSegAt(p.z) !== F.segs[0]) camY = Math.min(camY, F.camY);
+        foldPoint(p.x, Math.max(camY, FOLD_FLOOR), p.z, _fA);
         foldPoint(target.x, Math.max(target.y, FOLD_FLOOR), target.z, _fB);
         _fU.set(0, Math.cos(F.cam.from.th), -Math.sin(F.cam.from.th));
         _fU2.set(0, Math.cos(F.cam.seg.th), -Math.sin(F.cam.seg.th));
@@ -8504,20 +8518,15 @@
         R.ball.visible = true;
         /* A gravity hole: its bands, then the fold on everything there is to
            fold, before the programs are warmed so they compile with it. On a
-           folded face nothing casts a shadow — the sun's shadow pass draws
-           the net unfolded, and a wall's shadow on the floor where the wall
-           would be lying flat is a lie. */
+           gravity hole nothing in the hole casts a shadow — the sun's shadow
+           pass draws the net unfolded, and the shadow of a net lying flat on
+           the ground under a box is a lie. The ball still casts one. */
         if (R.fold.on) {
             addHinges(g, hole, theme);
             patchFold(R.scene);
-            g.traverse(function (o) {
-                if (!o.isMesh || !o.geometry) return;
-                if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-                var bb = o.geometry.boundingBox, c = new THREE.Vector3();
-                bb.getCenter(c);
-                o.localToWorld(c);
-                if (foldSegAt(c.z) !== R.fold.segs[0] || bb.max.z - bb.min.z > 6) o.castShadow = false;
-            });
+            // Merged meshes (every rail on the hole in one) span the folds,
+            // so the rule is the whole hole, not a mesh at a time.
+            g.traverse(function (o) { if (o.isMesh) o.castShadow = false; });
         }
         warmPrograms();
     }

@@ -31,8 +31,8 @@ standard: change the plan, not the pin.
   heading, so its ace is the straight line and a straight chip at the flag
   drops (80%). The read is the weight; a stone that turns the ball (a tilted
   rubber face) would make it the line as well.
-- **Still lanes on Cinder Cone**: The Springboard, Through the Pipe, Loop the
-  Loop — a lane with a machine in it, where the course has a cone to build on.
+- **Still lanes on Cinder Cone**: The Springboard and Loop the Loop — a lane
+  with a machine in it, where the course has a cone to build on.
 
 ## 2. New surfaces and hazards — the owner's ask (v1.186.0)
 
@@ -75,12 +75,14 @@ grounded branch:
 
 ### 2b. Gravity tiles — shipped (v1.284.0)
 
-README → "Gravity tiles". What is left: a lofted ball carried in the frame of
-the face it left (today it would fly straight across a fold, so gravity holes
-are putter-and-mallet holes); shadows on folded faces; a deck's underside in
-its own material; light on a ceiling's turf; the club at the ball on a folded
-face; and more holes — a **Möbius lane** (floor, wall, ceiling, wall and back
-down beside the tee, the net jogging east), or an Apogee Yard 2 of them.
+README → "Gravity tiles". The Tube (`cinder` 3, v1.286.0) is the loop round
+and back down beside the tee. What is left: a lofted ball carried in the frame
+of the face it left (today it would fly straight across a fold, so gravity
+holes are putter-and-mallet holes); shadows that are folded too (today a
+gravity hole casts none but the ball's); the outside of a gravity room lit
+(its walls read dark from outside, the price of unfolded normals); the club at
+the ball on a folded face; and hinges that are not x-parallel, which a true
+Möbius strip or a corner turned sideways would need.
 
 Lava leftovers: the forge's lava lake (b2-16) marked as lava next time it is
 forged, Endless's volcanic worlds, a crust that is not a rectangle.
