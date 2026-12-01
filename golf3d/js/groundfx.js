@@ -189,7 +189,7 @@
         }
 
         /* The sheets: a splash's crown and the jet after it, as solid water
-           rather than points (the owner, v1.283.0). A mini golf ball goes in
+           rather than points (the owner, v1.284.0). A mini golf ball goes in
            at walking pace a long way from the camera, and the drops alone
            read as specks; a wall of water that stands up round the hole and
            falls back reads at any distance. An open cylinder for the crown
@@ -885,7 +885,7 @@
         var sp = Math.sqrt(S.vx * S.vx + S.vy * S.vy + S.vz * S.vz);
         var h = Math.max(0.08, clamp01(sp / 18));
         var dx = A.dx, dz = A.dz, flat = A.flat, y = surf + 0.02;
-        /* What is *drawn* never goes below a good plop (the owner, v1.283.0:
+        /* What is *drawn* never goes below a good plop (the owner, v1.284.0:
            "make an animation if you put it in water"). A mini golf ball
            rolls off a jetty at walking pace, and at its own `h` that was a
            few specks and a ring nobody saw. `h` itself is still returned as

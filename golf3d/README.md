@@ -1265,7 +1265,7 @@ every theme to a hole of your own. The write-ups of the holes that went are
 left below where they explain something still in the code — The Belfry's
 Rounds is why the shutters' spacing rule exists — and are marked as gone.
 
-**Seaside Green was rebuilt in v1.283.0** on the owner's word: "classic mini
+**Seaside Green was rebuilt in v1.284.0** on the owner's word: "classic mini
 golf design with increasing difficulty", and "I don't want a slant on the
 floor, they should be flat". Every floor on it is level, so everything that
 turns a ball is something the player can see from the tee — a rail, an angle,

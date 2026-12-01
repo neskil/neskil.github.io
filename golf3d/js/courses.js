@@ -2966,7 +2966,7 @@
 
     /* ── mini golf, the first of three: Seaside Green ─────────────────────
 
-       The first six holes anybody plays, rebuilt in v1.283.0 as the owner
+       The first six holes anybody plays, rebuilt in v1.284.0 as the owner
        asked: classic mini golf, flat floors, and harder hole by hole. Every
        floor on this course is level. A tilt is a thing a player cannot see
        from the tee, and on the first course of the game the only things
@@ -2996,7 +2996,7 @@
        on the jetty, a par four, the bold line is a two. **The bag is the
        putter and the mallet** (CONFIG.MINI_BAG) on every hole: nothing on a
        classic seaside course is played through the air. Measured with the
-       hole lab (v1.283.0, coarse): aces 1.18%, 0.67%, 0.26%, 0.14%, 0.32%
+       hole lab (v1.284.0, coarse): aces 1.18%, 0.67%, 0.26%, 0.14%, 0.32%
        and none, and on the island every miss is a stroke. */
 
 
@@ -3196,7 +3196,7 @@
                and firm, with water a degree either side of it.
 
                The stage is round at the back and has no backboard either (the
-               owner, v1.283.0: "no back board if you put too hard"): the one
+               owner, v1.284.0: "no back board if you put too hard"): the one
                line that gets there has to arrive with just enough on it, or
                it runs across the stage and off the far side into the sea. */
             name: 'The Jetty', par: 4,

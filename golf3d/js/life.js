@@ -801,7 +801,7 @@ window.G3 = window.G3 || {};
         seaside: function (w) {
             var s = w.ahead(36 + w.rnd() * 6, 8 + w.rnd() * 3);
             lighthouse(w, s.x, s.z);
-            /* A palm island out in the bay (the owner, v1.283.0): ahead of
+            /* A palm island out in the bay (the owner, v1.284.0): ahead of
                the tee as the lighthouse is, but on its own bearing, so the
                two never stand on top of each other. */
             for (var k = 0, q; k < 8; k++) {
