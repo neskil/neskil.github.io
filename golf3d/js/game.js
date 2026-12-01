@@ -3969,7 +3969,7 @@
         var sw = stage.clientWidth || window.innerWidth, sh = stage.clientHeight || window.innerHeight;
         var top = $('mini-map').offsetTop || 60;
         var asp = G3.minimap.aspect(hole, 0.42, 1.7);
-        var maxW = Math.min(sw - 20, 560) - 14, maxH = Math.max(160, sh - top - 150);
+        var maxW = Math.min(sw - 20, 560) - 26, maxH = Math.max(160, sh - top - 150);
         var cw = Math.max(160, Math.min(maxW, maxH * asp));
         canvas.style.width = cw + 'px';
         // The plate is the plan's width, so the frame fits it and the foot wraps under it.
