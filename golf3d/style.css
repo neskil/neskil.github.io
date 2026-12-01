@@ -3871,20 +3871,28 @@ body.picker-open .stage-hud,
    once, but there is no reason to make that a rule either. A dot rather than
    a redraw: the plan under it is static, so the one thing that needs to move
    every frame is the marker, not the canvas. */
+/* v1.274.0: a page out of a yardage book — a peat plate with a brass
+   hairline, the hole's number and the pin on its head, the plan in a chalk
+   frame, and a foot that reads out whatever you measure. The plan is as big
+   as the stage allows (game.js toggleMiniMap sizes the canvas). */
 .mini-map {
     position: absolute;
     right: 12px;
     top: 12px;
-    width: min(30ch, calc(100% - 24px));
-    padding: 0.4rem;
+    max-width: calc(100% - 20px);
+    padding: 0.45rem 0.5rem 0.5rem;
     border-radius: 6px;
-    background: var(--ov-bg);
-    border: 1px solid var(--ov-border);
+    background: var(--ov-bg-open);
+    border: 1px solid rgba(201, 163, 82, 0.38);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 3px rgba(0, 0, 0, 0.18);
+    line-height: 1.2;
+    font-family: 'Barlow Semi Condensed', system-ui, sans-serif;
+    color: var(--ink);
     opacity: 0;
     pointer-events: none;
     transform: translateY(-6px);
     transition: opacity 0.2s ease, transform 0.2s ease;
-    z-index: 4;
+    z-index: 6;
 }
 
 .mini-map.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
@@ -3894,25 +3902,90 @@ body.picker-open .stage-hud,
     pointer-events: none;
 }
 
+.mm-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 0.1rem 0.4rem;
+    font-size: 0.86rem;
+}
+.mm-title {
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink);
+}
+.mm-pin {
+    margin-left: auto;
+    font-weight: 600;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+}
+.mm-x {
+    width: 1.7rem;
+    height: 1.7rem;
+    padding: 0;
+    border-radius: 4px;
+    border: 1px solid var(--ov-border);
+    background: transparent;
+    color: var(--ink-dim);
+    font: inherit;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.mm-x:hover { color: var(--ink); background: var(--ov-hot); }
+
+.mm-wrap {
+    position: relative;
+    padding: 3px;
+    border-radius: 4px;
+    background: #d9cfae;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
 .mm-canvas {
     display: block;
-    width: 100%;
     height: auto;
-    border-radius: 7px;
-    background: #1b2a24;
+    border-radius: 2px;
+    background: #24321f;
+}
+.mm-ink {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    touch-action: none;
+    cursor: crosshair;
 }
 
-.mm-ball {
-    position: absolute;
-    width: 8px;
-    height: 8px;
-    margin: -4px 0 0 -4px;
-    border-radius: 50%;
-    background: #e8cf7e;
-    border: 1px solid rgba(20, 24, 16, 0.8);
-    box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
-    pointer-events: none;
+.mm-foot {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 1.9rem;
+    padding: 0.4rem 0.1rem 0;
+    font-size: 0.8rem;
 }
+.mm-read { color: var(--ink-dim); flex: 1; min-width: 0; }
+.mm-read.has { color: var(--ink); }
+.mm-read b { color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
+.mm-read i { font-style: normal; color: var(--ink-dim); margin: 0 0.35rem; }
+.mm-lie { color: var(--under); white-space: nowrap; }
+.mm-bit { white-space: nowrap; }
+.mm-clear {
+    padding: 0.25rem 0.6rem;
+    border-radius: 4px;
+    border: 1px solid var(--ov-border);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.76rem;
+    cursor: pointer;
+}
+.mm-clear[hidden] { display: none; }
+.mm-clear:hover { background: var(--ov-hot); }
+
+.map-pill { padding: 0.3rem 0.5rem; }
+.map-pill .ico { width: 1.15em; height: 1.15em; vertical-align: middle; }
 
 body.compact-ui .mini-map { top: 52px; right: 10px; }
 
