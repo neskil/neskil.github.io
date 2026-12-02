@@ -3314,6 +3314,90 @@
     var FRINGE_OUT = 1.3;       // never nearer the stakes than this
     var FRINGE_MAX = 900;       // clumps on one hole, at most
     // Made fresh each hole: disposeGroup takes the geometry with the hole.
+    /* ── the scenery's trees ──────────────────────────────────────────────
+       A forest tree used to be one cone on a stick or one twenty-faced
+       blob: fine as a speck on the horizon, and a spike or a gem in the row
+       nearest the camera (the owner, v1.301.0: "can the background trees be
+       improved, especially the ones closest in view?"). These are the two
+       shapes the woods and the fringe plant instead, each one merged
+       geometry so a stand of hundreds is still one instanced draw:
+
+         spruce — three skirts of needles, each narrower and higher than the
+           one under it, their hems ragged rather than a ruled circle;
+         crown  — a broadleaf of overlapping clumps, a bushy silhouette
+           rather than one polyhedron.
+
+       Both carry a baked shade in their vertex colours: dark under each
+       skirt and under the crown, light at the tips and on top. That is the
+       light getting into a tree, which a Lambert face cannot do on its own
+       and which is most of what makes a low-poly tree read as foliage. The
+       instance colour multiplies over it, so each tree keeps its own green.
+       `lo` is the cheaper cut for the far wood, and for every tree on the
+       low quality setting: fewer sides and skirts, one clump — a quarter of
+       the triangles where nobody can count them. */
+    function shadeMerge(parts) {
+        var pos = [], nor = [], col = [], i, k, g, p, n, f;
+        for (i = 0; i < parts.length; i++) {
+            g = parts[i].geo.index ? parts[i].geo.toNonIndexed() : parts[i].geo;
+            p = g.attributes.position; n = g.attributes.normal;
+            for (k = 0; k < p.count; k++) {
+                pos.push(p.getX(k), p.getY(k), p.getZ(k));
+                nor.push(n.getX(k), n.getY(k), n.getZ(k));
+                f = parts[i].shade(p.getX(k), p.getY(k), p.getZ(k), n.getY(k));
+                col.push(f, f, f);
+            }
+        }
+        var out = new THREE.BufferGeometry();
+        out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        return out;
+    }
+    // A spruce `height` tall and 1 across its lowest skirt, standing on y = 0.
+    function spruceGeometry(height, lo) {
+        var tiers = lo ? [[0, 0.62, 1], [0.42, 1, 0.62]]
+                       : [[0, 0.52, 1], [0.3, 0.78, 0.76], [0.55, 1, 0.5]];
+        var seg = lo ? 7 : 9, parts = [];
+        tiers.forEach(function (t, i) {
+            var yb = t[0] * height, h = (t[1] - t[0]) * height;
+            var geo = new THREE.ConeGeometry(t[2], h, seg, 1);
+            geo.rotateY(i * 0.9);
+            geo.translate(0, yb + h / 2, 0);
+            // A ragged hem: every other point of the skirt's rim hangs lower.
+            var p = geo.attributes.position, k, a;
+            for (k = 0; k < p.count; k++) {
+                if (Math.abs(p.getY(k) - yb) > 1e-4) continue;
+                a = Math.round((Math.atan2(p.getZ(k), p.getX(k)) + 7) / (6.2832 / seg));
+                if (a % 2 && Math.hypot(p.getX(k), p.getZ(k)) > 0.01) p.setY(k, yb - h * 0.12);
+            }
+            geo.computeVertexNormals();
+            parts.push({ geo: geo, shade: function (x, y) {
+                var u = Math.max(0, Math.min(1, (y - yb) / h));
+                return (0.56 + 0.44 * u) * (0.94 + i * 0.07);
+            } });
+        });
+        return shadeMerge(parts);
+    }
+    // A broadleaf crown about 1 across, centred on the origin.
+    var CROWN_CLUMPS = [[0, -0.05, 0, 0.74], [0.42, 0.18, 0.16, 0.54], [-0.4, 0.12, -0.2, 0.56],
+        [0.04, 0.42, -0.12, 0.5]];
+    function crownGeometry(lo) {
+        // The far cut is one rounded clump: a cluster of unsubdivided ones
+        // read as crumpled paper rather than leaves.
+        var parts = (lo ? [[0, 0, 0, 0.95]] : CROWN_CLUMPS).map(function (c) {
+            var geo = new THREE.IcosahedronGeometry(c[3], 1);
+            geo.translate(c[0], c[1], c[2]);
+            return { geo: geo, shade: function (x, y, z, ny) {
+                // Light from above and on the outside, dark in the middle and under.
+                var u = Math.max(0, Math.min(1, (y + 0.75) / 1.6));
+                return 0.5 + 0.36 * u + 0.16 * Math.max(0, ny);
+            } };
+        });
+        var g = shadeMerge(parts);
+        g.scale(1, 0.88, 1);
+        return g;
+    }
+
     function fringeShapes() {
         var bush = new THREE.IcosahedronGeometry(1, 0);
         bush.scale(1, 0.62, 1); bush.translate(0, 0.42, 0);
@@ -3326,10 +3410,10 @@
         var bloom = new THREE.TetrahedronGeometry(1, 0);
         var trunk = new THREE.CylinderGeometry(0.1, 0.16, 1, 6);
         trunk.translate(0, 0.5, 0);
-        var cone = new THREE.ConeGeometry(1, 2.2, 7);
-        cone.translate(0, 1.1, 0);
-        var crown = new THREE.IcosahedronGeometry(1, 0);
-        crown.scale(1, 0.85, 1);
+        // The fringe's trees stand nearest the play of anything in the
+        // country, so they get the full cut (see spruceGeometry).
+        var cone = spruceGeometry(2.2, R.quality === 'low');
+        var crown = crownGeometry(R.quality === 'low');
         return { bush: bush, heather: heather, tussock: tussock, rock: rock,
             bloom: bloom, trunk: trunk, cone: cone, crown: crown };
     }
@@ -3439,7 +3523,8 @@
         for (key in lots) {
             lot = lots[key];
             mat = new THREE.MeshLambertMaterial({
-                color: new THREE.Color(lot.colour).multiplyScalar(1 - wet * 0.22)
+                color: new THREE.Color(lot.colour).multiplyScalar(1 - wet * 0.22),
+                vertexColors: !!shapes[lot.shape].attributes.color
             });
             mesh = new THREE.InstancedMesh(shapes[lot.shape], mat, lot.m.length);
             for (i = 0; i < lot.m.length; i++) mesh.setMatrixAt(i, lot.m[i]);
@@ -3499,8 +3584,8 @@
        shader has for nothing). Its shadow stays, which is right — it is
        still standing. */
     var WOODS_NEAR = 4.5;
-    function woodsMaterial() {
-        var m = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    function woodsMaterial(shaded) {
+        var m = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: shaded });
         m.onBeforeCompile = function (sh) {
             sh.vertexShader = sh.vertexShader
                 .replace('#include <common>', '#include <common>\nvarying float vEyeD;')
@@ -3521,7 +3606,7 @@
         var density = spec.density || 0.6, conifer = spec.conifer === undefined ? 0.5 : spec.conifer;
         var lo = spec.h ? spec.h[0] : 3, hi = spec.h ? spec.h[1] : 5.5;
         var leaves = spec.leaf, wet = R.weather ? (R.weather.wet || 0) : 0;
-        var lots = { trunk: [], cone: [], crown: [] }, count = 0, trees = [], tr;
+        var lots = { trunk: [], cone: [], crown: [], coneFar: [], crownFar: [] }, count = 0, trees = [], tr;
         // Each tree's parts are kept together until the end, so a hole with
         // more than WOODS_MAX of them can be thinned evenly over the whole
         // wood rather than cut off along one side of the grid.
@@ -3584,10 +3669,10 @@
                     // A spruce or a pine: a tall cone on a short bole. Far out
                     // the bole is lost in the wood and is not drawn.
                     if (!far) put('trunk', 0x5b4330, x, y, z, 1.6, th * 0.3, 1.6, h1 * 6.28);
-                    put('cone', leaf, x, y + th * 0.18, z, cr, th * 0.38, cr, h2 * 6.28);
+                    put(far ? 'coneFar' : 'cone', leaf, x, y + th * 0.18, z, cr, th * 0.38, cr, h2 * 6.28);
                 } else {
                     if (!far) put('trunk', 0x6b503a, x, y, z, 1.9, th * 0.62, 1.9, h1 * 6.28);
-                    put('crown', leaf, x, y + th * 0.68, z, cr * 1.35, cr * 1.1, cr * 1.35, h2 * 6.28);
+                    put(far ? 'crownFar' : 'crown', leaf, x, y + th * 0.68, z, cr * 1.35, cr * 1.1, cr * 1.35, h2 * 6.28);
                 }
             }
         }
@@ -3597,15 +3682,17 @@
             count++;
         }
         if (!count) return;
-        var shapes = { trunk: new THREE.CylinderGeometry(0.1, 0.16, 1, 5),
-            cone: new THREE.ConeGeometry(1, 2.6, 7), crown: new THREE.IcosahedronGeometry(1, 0) };
+        // The near wood in the full cut, the far wood (past `far`) in the
+        // cheap one: see spruceGeometry.
+        var shapes = { trunk: new THREE.CylinderGeometry(0.1, 0.16, 1, 6),
+            cone: spruceGeometry(2.6, R.quality === 'low'), coneFar: spruceGeometry(2.6, true),
+            crown: crownGeometry(R.quality === 'low'), crownFar: crownGeometry(true) };
         shapes.trunk.translate(0, 0.5, 0);
-        shapes.cone.translate(0, 1.3, 0);
         var key, lot, mesh, i, col = new THREE.Color();
         for (key in lots) {
             lot = lots[key];
             if (!lot.length) continue;
-            mesh = new THREE.InstancedMesh(shapes[key], woodsMaterial(), lot.length);
+            mesh = new THREE.InstancedMesh(shapes[key], woodsMaterial(!!shapes[key].attributes.color), lot.length);
             for (i = 0; i < lot.length; i++) {
                 mesh.setMatrixAt(i, lot[i].m);
                 // Each tree a shade of its own, so a stand is not one colour.
