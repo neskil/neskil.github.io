@@ -8670,8 +8670,8 @@
     G3.SHOWCASE_KINDS = [
         {
             id: 'showcase', name: 'Showcase', short: 'All kinds', icon: '\u2726',
-            groups: null, per: G3.SHOWCASE_PER_KIND,
-            blurb: 'Two holes of classic, two of adventure and two of the long game.'
+            groups: null, per: G3.SHOWCASE_PER_KIND, grid: 1, mix: true,
+            blurb: 'Two holes each of classic, adventure and the long game, and one on the grid, shuffled.'
         },
         {
             id: 'showcase-mini', name: 'Mini golf showcase', short: 'Mini golf', icon: '\u2691',
@@ -8709,11 +8709,17 @@
        deal first, then a course not in it yet — and the dice lean towards
        the holes you have played least (holeWeight). With no save every hole
        is in the bottom tier and the deal is the even spread it always was. */
-    function dealHoles(courses, n, rnd, save) {
+    function dealHoles(courses, n, rnd, save, recent) {
         var all = [];
         courses.forEach(function (c) {
             for (var j = 0; j < c.holes.length; j++) {
-                all.push({ course: c, index: j, stars: holeStars(save, c.id, j) });
+                /* A hole dealt in the last few showcases sits under every
+                   tier (the owner, v1.291.0: "does the showcase always start
+                   here?"). Stars alone could not move the deal on: autoplay
+                   and the demo earn none, so they dealt the same unstarred
+                   holes every time. */
+                var again = recent && recent.indexOf(c.id + ':' + j) >= 0 ? 4 : 0;
+                all.push({ course: c, index: j, stars: holeStars(save, c.id, j) + again });
             }
         });
         var picked = [], usedCourse = {}, usedKind = {};
@@ -8743,8 +8749,42 @@
        fewest plays (dealHoles). Left out, the deal is the even one. The holes
        come out mini golf first and the long game last, in the order the
        kinds are filed. */
-    G3.dealShowcase = function (rng, save, kindId) {
+    /* The holes the last few showcases dealt, as "course:index", kept for
+       this viewer across visits (a convenience: lost, the deal is only less
+       varied). Live deals — the ones made without dice — read it and add to
+       it; a test's seeded deal does neither unless it hands its own list. */
+    var RECENT_KEY = 'g3-showcase-recent', RECENT_MAX = 21;
+    G3.showcaseRecent = function () {
+        try {
+            var r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+            return Array.isArray(r) ? r : [];
+        } catch (e) { return []; }
+    };
+    function noteRecent(keys) {
+        var r = G3.showcaseRecent().filter(function (k) { return keys.indexOf(k) < 0; }).concat(keys);
+        try { localStorage.setItem(RECENT_KEY, JSON.stringify(r.slice(-RECENT_MAX))); } catch (e) { /* private window */ }
+    }
+
+    /* Shuffle a deal so no two holes of one kind sit side by side where
+       that can be helped — the owner: "it can mix, doesn't have to start
+       with the mini golf". */
+    function mixDeal(picks, rnd) {
+        var best = picks.slice(), bestBad = Infinity;
+        for (var t = 0; t < 40 && bestBad > 0; t++) {
+            var a = picks.slice();
+            for (var i = a.length - 1; i > 0; i--) {
+                var j = Math.floor(rnd() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x;
+            }
+            var bad = 0;
+            for (i = 1; i < a.length; i++) if (a[i].group === a[i - 1].group) bad++;
+            if (bad < bestBad) { best = a; bestBad = bad; }
+        }
+        return best;
+    }
+
+    G3.dealShowcase = function (rng, save, kindId, recent) {
         var rnd = rng || Math.random;
+        if (recent === undefined) recent = rng ? null : G3.showcaseRecent();
         var kind = G3.showcaseKind(kindId) || G3.SHOWCASE_KINDS[0];
         var groups = G3.COURSE_GROUPS.filter(function (g) {
             return !kind.groups || kind.groups.indexOf(g.id) >= 0;
@@ -8754,17 +8794,35 @@
         }
         var picks = [];
         if (kind.per) {
-            groups.forEach(function (g) { picks = picks.concat(dealHoles(playable(g), kind.per, rnd, save)); });
+            groups.forEach(function (g) { picks = picks.concat(dealHoles(playable(g), kind.per, rnd, save, recent)); });
         } else {
             var pool = [];
             groups.forEach(function (g) { pool = pool.concat(playable(g)); });
-            picks = dealHoles(pool, kind.count, rnd, save);
+            picks = dealHoles(pool, kind.count, rnd, save, recent);
         }
-        var order = groups.map(function (g) { return g.id; });
-        picks = picks.map(function (p, k) { return { p: p, k: k }; }).sort(function (a, b) {
-            return (order.indexOf(a.p.course.group) - order.indexOf(b.p.course.group)) || (a.k - b.k);
-        }).map(function (o) { return o.p; });
-        var themes = picks.map(function (p) { return p.course.theme; });
+        var out = picks.map(function (p) {
+            return { group: p.course.group, theme: p.course.theme,
+                     from: { id: p.course.id, index: p.index }, hole: p.course.holes[p.index] };
+        });
+        /* And a hole out of Challenge mode, the maths drawn in neon: one
+           hole of a fresh deal (dealChallenge), keyed by that deal the way
+           Challenge mode keys its own. */
+        for (var g = 0; g < (kind.grid || 0); g++) {
+            var ch = G3.dealChallenge(Math.floor(rnd() * 1e9)), at = Math.floor(rnd() * ch.holes.length);
+            out.push({ group: 'challenge', theme: ch.theme, from: ch.from[at], hole: ch.holes[at] });
+        }
+        if (kind.mix) {
+            out = mixDeal(out, rnd);
+        } else {
+            var order = groups.map(function (gr) { return gr.id; });
+            out = out.map(function (o, k) { return { o: o, k: k }; }).sort(function (a, b) {
+                return (order.indexOf(a.o.group) - order.indexOf(b.o.group)) || (a.k - b.k);
+            }).map(function (x) { return x.o; });
+        }
+        var themes = out.map(function (o) { return o.theme; });
+        var from = out.map(function (o) { return o.from; });
+        if (recent && !rng) noteRecent(from.filter(function (f) { return f.id.indexOf('challenge-') !== 0; })
+            .map(function (f) { return f.id + ':' + f.index; }));
         return {
             id: kind.id,
             group: 'showcase',
@@ -8772,8 +8830,9 @@
             blurb: kind.blurb + ' Holes without stars first, a new deal every round.',
             theme: themes[0],
             themes: themes,
-            from: picks.map(function (p) { return { id: p.course.id, index: p.index }; }),
-            holes: picks.map(function (p) { return p.course.holes[p.index]; }),
+            groups: out.map(function (o) { return o.group; }),
+            from: from,
+            holes: out.map(function (o) { return o.hole; }),
             isShowcase: true
         };
     };
@@ -9090,6 +9149,7 @@
     };
     G3.RANGE_COURSE = rangeCourse;
 
+    var dealtBySeed = {};
     G3.courseById = function (id) {
         if (id === 'range') return G3.RANGE_COURSE;
         if (G3.showcaseKind(id)) {
@@ -9098,6 +9158,14 @@
         }
         if (id === 'challenge-library') {
             return G3.CHALLENGE_LIBRARY || (G3.CHALLENGE_LIBRARY = G3.challengeLibrary());
+        }
+        /* A deal's own key answers with that deal — a showcase's grid hole
+           is filed under one ('challenge-<seed>'), and asking about it must
+           neither deal over the Challenge in play nor answer with it. */
+        var seed = /^challenge-(\d+)$/.exec(String(id));
+        if (seed && !(G3.CHALLENGE && G3.CHALLENGE.seed === +seed[1])) {
+            if (!dealtBySeed[id]) dealtBySeed = {}, dealtBySeed[id] = G3.dealChallenge(+seed[1]);
+            return dealtBySeed[id];
         }
         if (id === 'challenge' || String(id).indexOf('challenge-') === 0) {
             return G3.CHALLENGE || (G3.CHALLENGE = G3.dealChallenge());
