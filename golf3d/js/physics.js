@@ -2056,6 +2056,11 @@
     function fromLie(power, club, kind) {
         return Math.min(power, lieCeiling(club, kind));
     }
+    // The share of a strike's backspin (`bite`) the lie lets through.
+    function lieSpin(kind) {
+        var k = C.LIE_SPIN && C.LIE_SPIN[kind];
+        return k === undefined ? 1 : k;
+    }
     // Whether the club can be swung from this lie at all.
     function playable(club, kind) {
         return lieCeiling(club, kind) >= C.MIN_POWER;
@@ -3299,6 +3304,7 @@
         deliver: deliver,
         lieCeiling: lieCeiling,
         fromLie: fromLie,
+        lieSpin: lieSpin,
         playable: playable,
         spray: spray,
         sprayShot: sprayShot,

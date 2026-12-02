@@ -1079,6 +1079,8 @@
         // Last, so nothing above can put back what a bunker takes away
         // (physics.fromLie): out of sand a long club has a lower ceiling.
         shot.power = P.fromLie(shot.power, state.club, lie && lie.pad.kind);
+        // …and sand between the face and the ball takes half the backspin.
+        shot.bite = (shot.bite || 0) * P.lieSpin(lie && lie.pad.kind);
         if (!P.launch(state.world, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return;
         if (ask) state.world.ball.bite = shot.bite;
         // The range asks of every shot whether it went past the line (see
@@ -4627,6 +4629,29 @@
         var t = runTable(club, kind, shapeNow(), hole.gravity || 1, G3.longHole(hole));
         $('power-dist').textContent = (capped ? 'sand: max ' : 'full ') +
             G3.distance.bandText(runAt(t, capped ? cap : club.power, club), hole);
+    }
+
+    /* The lie chip: out of a bunker, what reaches the ball, in the
+       launch monitor's terms — power as a share of the club's full swing
+       (physics.lieCeiling: an iron's `sand`, a wedge's whole) and backspin as
+       a share of what the strike would put on it off grass (physics.lieSpin).
+       The bag's cards already carry the distances; this is the why. Asked
+       every frame, a string compare when nothing has moved. */
+    var lastLieChip = null;
+    function syncLieChip() {
+        var club = state.club, kind = state.phase === 'aim' && club && !state.course.isRange ? lieKind() : null;
+        var spin = P.lieSpin(kind), cap = club ? P.lieCeiling(club, kind) : Infinity;
+        var on = kind === 'sand' && club.id !== 'putter';
+        var power = on ? Math.round(Math.min(1, cap / club.power) * 100) : 100;
+        var key = on ? club.id + '|' + power + '|' + spin : '';
+        if (key === lastLieChip) return;
+        lastLieChip = key;
+        var chip = $('lie-chip');
+        chip.hidden = !on;
+        if (!on) return;
+        $('lie-power').textContent = power + '%';
+        $('lie-spin').textContent = Math.round(spin * 100) + '%';
+        chip.classList.toggle('cut', power < 100);
     }
 
     /* The meter reads in fractions of the club in hand, and it runs past 100%:
@@ -8779,6 +8804,7 @@
             // rolling, so the preview you aim with is the course you will hit.
             state.world.time += dt;
         }
+        syncLieChip();
 
         // The wind gusts whether or not anything is happening, so the readout
         // under the hole name is refreshed on the frame rather than the shot.
@@ -8828,6 +8854,7 @@
         }
         // And out of a bunker, the cap the strike will put on it.
         intent.power = P.fromLie(intent.power, state.club, lieKind());
+        intent.bite *= P.lieSpin(lieKind());
         // How far past a full swing this is, 0..1. The renderer opens the cone
         // by exactly the spread physics would apply — the club's ceiling is
         // the only part of that sum the renderer has no way to know.
