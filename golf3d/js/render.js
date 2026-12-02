@@ -12114,7 +12114,7 @@
         stepTracer(dt, world);
         // Only while the ball is up: a ball rolling on the ground drew it as
         // a white line along the green behind every putt (the owner,
-        // v1.301.0: "don't like this white line on the green"). Once it
+        // v1.302.0: "don't like this white line on the green"). Once it
         // touches down the streak runs out; a later hop starts a fresh one
         // rather than joining across the ground it rolled over.
         var flying = !world.grounded || (world.warping && tailed);
