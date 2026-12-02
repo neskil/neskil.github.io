@@ -1686,34 +1686,59 @@
                 })();
             })();
 
-            /* The showcase: what a new game plays. Two holes from every kind,
-               in the picker's order, out of eight different courses — and
-               each one still the hole it is at home, which is what its sky,
-               its plan and its world are all keyed by. */
+            /* The showcase: what a new game plays. Two holes from every kind
+               out of six different courses, one hole off the grid, shuffled
+               so no two of a kind sit together — and each one still the hole
+               it is at home, which is what its sky, its plan and its world
+               are all keyed by. */
             (function () {
                 function lcg(seed) {
                     var s = seed >>> 0;
                     return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
                 }
                 var per = G3.SHOWCASE_PER_KIND, kinds = G3.COURSE_GROUPS.map(function (g) { return g.id; });
-                var bad = '', deals = {}, k, d;
+                var size = kinds.length * per + 1;
+                var bad = '', deals = {}, firsts = {}, k, d;
                 for (k = 0; k < 60; k++) {
                     d = G3.dealShowcase(lcg(k * 7919 + 1));
                     deals[d.from.map(function (f) { return f.id + f.index; }).join()] = 1;
-                    var ids = {}, home;
-                    if (d.holes.length !== kinds.length * per) bad = bad || 'deal ' + k + ' has ' + d.holes.length + ' holes';
+                    firsts[d.groups[0]] = 1;
+                    var ids = {}, count = {}, home;
+                    if (d.holes.length !== size) bad = bad || 'deal ' + k + ' has ' + d.holes.length + ' holes';
                     d.from.forEach(function (f, i) {
                         home = G3.courseById(f.id);
                         if (ids[f.id]) bad = bad || 'deal ' + k + ' takes two holes from ' + f.id;
                         ids[f.id] = 1;
-                        if (home.group !== kinds[Math.floor(i / per)]) bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' is ' + home.group;
-                        if (home.holes[f.index] !== d.holes[i]) bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' is not ' + f.id + '/' + f.index;
+                        var g = home.isChallenge ? 'challenge' : home.group;
+                        count[g] = (count[g] || 0) + 1;
+                        if (d.groups[i] !== g) bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' says ' + d.groups[i] + ', is ' + g;
+                        if (i && d.groups[i] === d.groups[i - 1]) bad = bad || 'deal ' + k + ' puts two ' + g + ' holes together';
+                        if (home.holes[f.index] !== d.holes[i] &&
+                            !(home.isChallenge && home.holes[f.index].name === d.holes[i].name))
+                            bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' is not ' + f.id + '/' + f.index;
                         if (d.themes[i] !== home.theme) bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' is drawn in the wrong world';
                         if (home.playtest) bad = bad || 'deal ' + k + ' dealt the playtest';
                     });
+                    kinds.forEach(function (g) { if (count[g] !== per) bad = bad || 'deal ' + k + ' has ' + count[g] + ' ' + g; });
+                    if (count.challenge !== 1) bad = bad || 'deal ' + k + ' has ' + count.challenge + ' grid holes';
                 }
-                assert('a showcase is two holes of every kind, in order, from six different courses',
+                assert('a showcase is two holes of every kind from six courses and one grid hole, no two of a kind together',
                     !bad, bad);
+                assert('…and it does not always open on the same kind',
+                    Object.keys(firsts).length === kinds.length + 1, Object.keys(firsts).join());
+                var was0 = G3.CHALLENGE, probe = G3.dealShowcase(lcg(9));
+                var gi = probe.groups.indexOf('challenge');
+                G3.courseById(probe.from[gi].id);
+                assert('looking up a showcase grid hole does not deal over the Challenge in play',
+                    G3.CHALLENGE === was0);
+                /* What the last showcases dealt sits under every tier, so a
+                   round of autoplay (which earns no stars) moves the deal on. */
+                var r0 = G3.dealShowcase(lcg(77), null, 'showcase-mini', []);
+                var seenKeys = r0.from.map(function (f) { return f.id + ':' + f.index; });
+                var r1 = G3.dealShowcase(lcg(78), null, 'showcase-mini', seenKeys);
+                assert('a showcase does not deal again what the last one dealt',
+                    r1.from.every(function (f) { return seenKeys.indexOf(f.id + ':' + f.index) < 0; }),
+                    JSON.stringify(r1.from));
                 assert('and the deal changes from round to round',
                     Object.keys(deals).length >= 55, Object.keys(deals).length + ' different deals in 60');
                 var a = G3.dealShowcase(lcg(42)), b = G3.dealShowcase(lcg(42));
@@ -1731,7 +1756,7 @@
                     G3.SHOWCASE = null;
                     var dealt = G3.courseById('showcase');
                     assert('courseById deals a showcase when asked for one, and keeps it',
-                        dealt.isShowcase && dealt.holes.length === kinds.length * per &&
+                        dealt.isShowcase && dealt.holes.length === size &&
                         G3.courseById('showcase') === dealt);
                 } finally {
                     G3.SHOWCASE = was;

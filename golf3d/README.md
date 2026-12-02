@@ -5970,6 +5970,23 @@ it is the one in play (`G3.SHOWCASE`), and `?course=showcase-long` works as
 anywhere else. `dealShowcase(rng, save, id)` deals all three the same way —
 next section.
 
+**Shuffled, with a grid hole, and never the last deal again** (v1.291.0; the
+owner: "does the showcase always start here? … it can mix, doesn't have to
+start with the mini golf … the whole point is to see multiple parts of the
+game"). The all-kinds showcase is now seven holes: its two of each kind plus
+**one hole off a fresh Challenge deal** (filed under that deal's
+`challenge-<seed>` key, which `courseById` answers with that deal without
+touching the Challenge in play), and the seven are **shuffled** (`mixDeal`)
+so no two of a kind sit side by side; `groups` on the deal says which kind
+each hole is. The mini and long showcases keep their filed order. And a
+live deal remembers what the last few dealt (`G3.showcaseRecent`,
+`localStorage` key `g3-showcase-recent`, the last 21 holes): those holes
+sit under every star tier in `dealHoles`. Stars alone could not move the
+deal on, because autoplay and the demo earn none — so every autoplay
+showcase was dealing the same unstarred holes (Seaside Green, just rebuilt,
+first every time). A seeded deal (the tests') neither reads nor writes it
+unless it is handed a list.
+
 ### Stars, and the dice leaning towards what you have not played
 
 Every hole gives up to **three stars**, the same as the 2D game next door:
