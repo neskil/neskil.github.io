@@ -6036,22 +6036,36 @@ and carries the stars won over what it deals from.
 ## Challenge mode: maths in a grid world
 
 The button under the showcase. Six holes whose ground is a mathematical
-function rather than a place, out of a **curated library** of eight families
-and eighteen variants (`courses.js → CHALLENGE_LIBRARY`): sine seas
-(*Sine Sea*, *Crosscurrent*, *Long Swell*), crossed seas (*Egg Crate*,
-*Waffle*), ripples (*Stone in a Pond*, *Bullseye*, *Two Stones*), saddles
-(*The Pass*, *Shoulder*), wells (*Twin Wells*, *Gravity Assist*), a hovering
-tee (*Hover*, *High Wire*), spirals (*Whirlpool*, *Galaxy*) and cones with
-the cup in the crater (*Volcano*, *Caldera*). Every variant's numbers and cup
-were chosen by hand; a deal (`dealChallenge`) picks six of the eight families
-and one variant of each, so every round is different and every hole in it has
-been looked at. `turntable.html?course=challenge` photographs the whole
-library at once.
+function rather than a place, out of a **curated library** of fourteen
+families and thirty-one variants (`courses.js → CHALLENGE_LIBRARY`), in
+climbing order: sine seas (*Sine Sea*, *Crosscurrent*, *Long Swell*), crossed
+seas (*Egg Crate*, *Waffle*), lattices (*Quasicrystal* — five seas at
+five-fold angles, a pattern that never repeats — and *Honeycomb*, three at
+sixty degrees), ripples (*Stone in a Pond*, *Bullseye*, *Two Stones*),
+saddles (*The Pass*, *Shoulder*), wells (*Twin Wells*, *Gravity Assist*), a
+hovering tee (*Hover*, *High Wire*), spirals (*Whirlpool*, *Galaxy*), roses
+(*Four-Leaf*, a clover of hills round the cup with one square on the line,
+and *Pinwheel*, five twisted blades whose valleys curl into the middle),
+black holes (*Event Horizon*, *Slingshot*, *Binary*), holes in the floor
+(*Swiss Cheese*, *Bridgework*), lemniscates (*Infinity*, tee in one loop of a
+figure-eight wall and cup in the other, the wall low only where the loops
+cross; *Figure Eight*, a ditch you hop or ride round), terraces (*Ziggurat*,
+four squared steps up to the cup on the roof; *Amphitheatre*, the back row
+down to the stage) and cones with the cup in the crater (*Volcano*,
+*Caldera*). Every variant's numbers and cup were chosen by hand; a deal
+(`dealChallenge`) picks six of the fourteen families and one variant of each,
+so every round is different and every hole in it has been looked at.
+`turntable.html?course=challenge` photographs the whole library at once.
 
 - **The ground** is `pad.field`: closed-form terms (`wave`, `ripple`, `saddle`,
-  `gauss`) with closed-form gradients, faded out by `pad.calm` round the cup
+  `gauss`, `spiral`, `rose`, `lemniscate`, `terrace` — physics.js lists what
+  each one is) with closed-form gradients, faded out by `pad.calm` round the cup
   and the tee so a cup is always cut into flat ground wherever it lands
-  (`physics.js → fieldAt / calmAt`). The suite checks the gradient against a
+  (`physics.js → fieldAt / calmAt`). A variant can narrow its calm
+  (`calmR`) where the feature has to come close to the cup, and a tee already
+  on level ground — a terrace's bottom tread, which sits at −a rather than at
+  the field's zero — says `teeFlat` and gets no calm, which would otherwise
+  lift a mound round it. The suite checks the gradient against a
   finite difference, that a seed deals the same six twice and another seed
   does not, that forty deals reach every variant, that every cup in the
   library is on flat ground, and that the bot holes every variant.
