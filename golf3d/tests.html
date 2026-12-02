@@ -6976,7 +6976,7 @@
                     return !P.circleBox(h.cup.x, h.cup.z, C.HOLE_R + 0.05, B) || B.base > h.cup.y + 0.5 || B.top < h.cup.y - 0.2;
                 });
                 if (!tee || !cup || !flat || !clear || !h.place.drift || h.portal !== true || P.outOfBounds(h, h.cup.x, h.cup.z) ||
-                    h.par < 2 || h.par > 5 || !G3.THEMES[h.theme]) { good = false; why = k + ': ' + h.name; }
+                    h.par < 2 || h.par > 6 || !G3.THEMES[h.theme]) { good = false; why = k + ': ' + h.name; }
                 h.endless.things.forEach(function (t) { kinds[t] = 1; });
                 var r = G3.bot.play(h, 10, G3.bagFor(h));
                 if (r.sunk) sunk++;
@@ -7051,6 +7051,66 @@
             assert('corners come rounded, at forty-five degrees, square, or a mix', styles.round && styles.cham && styles.square && styles.mix,
                 Object.keys(styles).join(', '));
             assert('…and a forty-five degree corner is cut where its kerb stands (there are ' + cut45 + ')', cut45 >= 20 && cutOk);
+
+            /* More of them, and longer (v1.299.0, the owner: "a bit more
+               diverse … some harder or longer, with some obstacles, some
+               decor"). Later in a round the long shapes come — a gauntlet with
+               something in every cell, a marathon through two rooms, a launch
+               pad over a gap — and the adventure shelf's machines: a speed
+               strip, a wall with a door, a turntable, a loop-the-loop. And
+               every hole floats among lawns of its own, out of play. */
+            var shapes = {}, things2 = {}, longest = 0, lawnsOk = true, lawnN = 0, decorN = 0, loopH = [], whyG = '';
+            for (k = 0; k < 220; k++) {
+                var g = E.generate(E.mix(31, k), 6 + k % 14, W[(k * 7) % W.length]);
+                shapes[g.endless.shape] = 1;
+                g.endless.things.forEach(function (t) { things2[t] = 1; });
+                longest = Math.max(longest, g.endless.cells);
+                decorN += (g.decor || []).length;
+                if (g.loops && loopH.length < 6) loopH.push(g);
+                g.pads.forEach(function (pd) {
+                    if (!pd.lawn) return;
+                    lawnN++;
+                    // Out of play, and a clear gap from every pad of the course: no joint, no way on to it along the floor.
+                    if (!pd.oob) { lawnsOk = false; whyG = g.name + ': a lawn in play'; }
+                    g.pads.forEach(function (o) {
+                        if (o === pd || o.lawn) return;
+                        if (pd.x < o.x + o.w + 0.3 && o.x < pd.x + pd.w + 0.3 && pd.z < o.z + o.d + 0.3 && o.z < pd.z + pd.d + 0.3) {
+                            lawnsOk = false; whyG = g.name + ': a lawn against the course';
+                        }
+                    });
+                    // Below the lane nearest it, never level with it.
+                    var mx = pd.x + pd.w / 2, mz = pd.z + pd.d / 2, best = Infinity, by = 0;
+                    g.pads.forEach(function (o) {
+                        if (o.lawn || o.inlay) return;
+                        var dd = Math.hypot(Math.max(o.x - mx, 0, mx - o.x - o.w), Math.max(o.z - mz, 0, mz - o.z - o.d));
+                        if (dd < best) { best = dd; by = o.y; }
+                    });
+                    if (pd.y > by - 0.6) { lawnsOk = false; whyG = g.name + ': a lawn as high as the lane'; }
+                });
+            }
+            assert('the long shapes and the jump are dealt', shapes.gauntlet && shapes.marathon && shapes.jump, Object.keys(shapes).join(', '));
+            assert('…and the adventure machines', things2.boost && things2.door && things2.loop && things2.turntable, Object.keys(things2).join(', '));
+            assert('…and some holes run to a dozen cells and more', longest >= 12, longest + ' cells');
+            assert('every hole floats among lawns of its own, out of play and clear of the course (there are ' + lawnN + ')',
+                lawnN >= 300 && decorN >= 100 && lawnsOk, whyG || decorN + ' props');
+            /* A loop's housing leaves no road on but the ride: from anywhere
+               across the cell before it, at any weight, a ball that ends past
+               the loop went over the top of it. */
+            var leaks = 0, rode = 0;
+            loopH.forEach(function (g) {
+                var L = g.loops[0], fx = Math.sin(L.yaw), fz = Math.cos(L.yaw), lx = fz, lz = -fx;
+                var cx = L.x - fx * 0.15 + lx * 0.2, cz = L.z - fz * 0.15 + lz * 0.2;
+                for (var b = -1.3; b <= 1.31; b += 0.52) for (var dy = -0.6; dy <= 0.61; dy += 0.2) [6, 12, 18].forEach(function (pw) {
+                    var sx = cx - fx * 1.55 + lx * b, sz = cz - fz * 1.55 + lz * b, top = P.surfaceTop(g, sx, sz);
+                    if (!top) return;
+                    var wd = P.createWorld(g, { x: sx, z: sz, y: top.y + G3.ballR(g) }, 0), on = false;
+                    if (!P.launch(wd, L.yaw + dy, pw, 0, 0)) return;
+                    for (var st = 0; st < 1500; st++) { P.advance(wd, C.SIM_DT); if (wd.ride) on = true; if (P.done(wd)) break; }
+                    if (on) rode++;
+                    else if ((wd.ball.x - cx) * fx + (wd.ball.z - cz) * fz > 1.0 && !wd.out) leaks++;
+                });
+            });
+            assert('a loop-the-loop is the only way on past it (' + loopH.length + ' loops, ' + rode + ' rides)', loopH.length >= 3 && rode > 50 && leaks === 0, leaks + ' slipped by');
         })();
 
         section('PRO SHOP & BALL COSMETICS');

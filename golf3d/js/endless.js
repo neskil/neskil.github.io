@@ -145,7 +145,11 @@
         { id: 'hairpin', min: 0.1, w: 1.7 },
         { id: 'room', min: 0.12, w: 2 },
         { id: 'fork', min: 0.2, w: 1.9 },
-        { id: 'pipe', min: 0.25, w: 1.5 }
+        { id: 'pipe', min: 0.25, w: 1.5 },
+        // The long ones and the jump (v1.299.0, the owner: "some harder or longer, with some obstacles").
+        { id: 'jump', min: 0.18, w: 1.4 },
+        { id: 'gauntlet', min: 0.28, w: 1.5 },
+        { id: 'marathon', min: 0.38, w: 1.3 }
     ];
     function shapeFor(r, d, avoid) {
         var pool = SHAPES.filter(function (s) { return s.min <= d + 1e-9 && s.id !== avoid; });
@@ -211,8 +215,32 @@
                     for (k = 0; k < n; k++) cell(k === n - 1 ? 'end' : 'auto');
                 }
                 break;
+            case 'jump':
+                // Like the pipe, but over the top: a launch pad throws the ball across the gap.
+                n = Math.floor(r() * 2);
+                for (k = 0; k < n; k++) cell('auto');
+                cell('straight', { mouth: true, spring: true });
+                cell('straight', { landing: true, gap: true });
+                n = 1 + Math.floor(r() * (1.5 + d));
+                for (k = 0; k < n; k++) cell(k === n - 1 ? 'end' : 'auto');
+                break;
+            case 'gauntlet':
+                // A long run with something in every cell of it, and one turn half-way.
+                n = 4 + Math.floor(r() * (1.5 + d * 2));
+                var mid = 1 + Math.floor(r() * (n - 2));
+                for (k = 0; k < n; k++) cell(k === n - 1 ? 'end' : k === mid ? 'turn' : 'straight', { busy: k < n - 1 && k !== mid });
+                break;
+            case 'marathon':
+                // The long way round: a lane, a room to get across, more lane, and a plaza at the end.
+                n = 1 + Math.floor(r() * 2);
+                for (k = 0; k < n; k++) cell('auto');
+                room('room', pick(r, ['ahead', 'across', 'side']));
+                n = 2 + Math.floor(r() * 2);
+                for (k = 0; k < n; k++) cell('auto');
+                room('plaza', null);
+                break;
             default:   // 'lane'
-                n = 3 + Math.floor(r() * (2 + d * 3.2));
+                n = 3 + Math.floor(r() * (2 + d * 4.2));
                 for (k = 0; k < n; k++) cell(k === n - 1 ? 'end' : 'auto');
         }
         return L;
@@ -227,7 +255,7 @@
     function lay(r, specs) {
         var occ = {}, pieces = [], open = {};
         var ci = 0, cj = 0, h = 'N', run = 0, k;
-        function free(i, j) { return j >= 0 && j <= 11 && Math.abs(i) <= 4 && occ[key(i, j)] === undefined; }
+        function free(i, j) { return j >= 0 && j <= 14 && Math.abs(i) <= 5 && occ[key(i, j)] === undefined; }
         for (k = 0; k < specs.length; k++) {
             var s = specs[k], last = k === specs.length - 1, v;
             if (s.gap) {
@@ -394,15 +422,20 @@
         { id: 'twin', min: 0.35, w: 1.3, names: ['Twin Rotors', 'Egg Beater', 'The Mixer'], says: 'twin blades' },
         { id: 'ice', min: 0.35, w: 1, names: ['The Glaze', 'Rink', 'Black Ice'], says: 'a cell of ice' },
         { id: 'plank', min: 0.45, w: 1.4, names: ['The Plank', 'Tightrope', 'Walk the Plank'], says: 'a plank with no rails' },
-        { id: 'flipper', min: 0.55, w: 1.4, names: ['The Flipper', 'Tilt', 'Paddle'], says: 'a flipper' }
+        { id: 'flipper', min: 0.55, w: 1.4, names: ['The Flipper', 'Tilt', 'Paddle'], says: 'a flipper' },
+        // From the adventure shelf (v1.299.0): a speed strip, a wall with a door in it, and a loop-the-loop.
+        { id: 'boost', min: 0.1, w: 1.3, names: ['Speed Strip', 'Turbo', 'Afterburner'], says: 'a speed strip' },
+        { id: 'door', min: 0.15, w: 1.6, names: ['The Doorway', 'Keyhole', 'Castle Gate'], says: 'a wall with a door in it' },
+        { id: 'loop', min: 0.4, w: 1.3, names: ['Loop the Loop', 'Corkscrew', 'Upside Down'], says: 'a loop-the-loop' }
     ];
     var THING = {};
     THINGS.forEach(function (t) { THING[t.id] = t; });
     var ROLLING = { bumpers: 1, hump: 1, moguls: 1 };   // what may stand on a ramp
-    function deal(r, d, flat, y, not) {
+    function deal(r, d, flat, y, not, noLoop) {
         var pool = THINGS.filter(function (t) {
             if (t.min > d + 1e-9 || t.id === not) return false;
             if (t.id === 'mill') return flat && Math.abs(y) < 1e-9;
+            if (t.id === 'loop') return flat && !noLoop;
             return flat || ROLLING[t.id];
         });
         var total = 0, i;
@@ -422,7 +455,8 @@
             { id: 'bigblade', w: 1.6, min: 0.2, names: ['The Big Wheel', 'Helicopter', 'The Sweeper'], says: 'a long blade turning' },
             { id: 'moguls', w: 1.4, names: ['Mogul Field', 'Bumpy Square', 'The Paddock'], says: 'a field of humps' },
             { id: 'baffle', w: 1.6, names: ['The Baffle', 'Switchboard', 'Zag'], says: 'a wall to get round' },
-            { id: 'bunkers', w: 1.2, names: ['Beach Room', 'The Dunes', 'Twin Traps'], says: 'bunkers' }
+            { id: 'bunkers', w: 1.2, names: ['Beach Room', 'The Dunes', 'Twin Traps'], says: 'bunkers' },
+            { id: 'turntable', w: 1.6, min: 0.22, names: ['The Turntable', 'Lazy Susan', 'Record Player'], says: 'a turntable' }
         ],
         plaza: [
             { id: 'island', w: 2, names: ['Behind the Wall', 'Hide and Seek', 'The Screen'], says: 'a block in front of the cup' },
@@ -492,7 +526,7 @@
             var rampP = s.fall ? 0.45 : 0.16 + 0.12 * d, stepP = s.fall ? 0.75 : 0.18 + 0.14 * d;
             if (s.landing) {
                 // Over the gap, the far island is higher or lower than the near one.
-                var dy = (r() < 0.6 ? -1 : 1) * (0.5 + r() * 0.7);
+                var dy = pieces[k - 1].spec.spring ? (r() < 0.75 ? -(0.4 + r() * 0.7) : 0.3 + r() * 0.3) : (r() < 0.6 ? -1 : 1) * (0.5 + r() * 0.7);
                 y = Math.max(LOW + 0.6, Math.min(HIGH - 0.4, y + dy));
                 P.ys = P.ye = y;
                 return;
@@ -519,7 +553,7 @@
             return P.ys + (P.ye - P.ys) * Math.max(0, Math.min(1, t));
         }
 
-        var pads = [], extra = [], warps = [], used = [], says = [];
+        var pads = [], extra = [], warps = [], used = [], says = [], loops = [];
         var tee, cup, cupThing = 'plain', room = null, lastThing = null;
         pieces.forEach(function (P, k) {
             var F = frameOf(P), s = P.spec, kind = 'green';
@@ -542,7 +576,8 @@
                 return;
             }
 
-            if (k > 0 && k < last && straight && !s.mouth && !s.landing && r() < 0.42 + 0.45 * d) thing = deal(r, d, flat, P.ys, lastThing && lastThing.id);
+            if (k > 0 && k < last && straight && !s.mouth && !s.landing && (s.busy || r() < 0.42 + 0.45 * d))
+                thing = deal(r, d, flat, P.ys, lastThing && lastThing.id, loops.length > 0 || pieces[k - 1].t === 'room');
             if (k > 0 && k < last && !straight && !s.landing && r() < 0.12 * d) thing = THING.bumpers;
             P.thing = thing; lastThing = thing;
             if (thing) used.push(thing);
@@ -644,6 +679,35 @@
                         used[used.length - 1] = thing;
                     }
                     break;
+                case 'boost':
+                    // A speed tile across the line, kicking a rolling ball on along its own heading.
+                    b = (r() - 0.5) * 0.6;
+                    q = at(F, -0.45, b);
+                    pads.push(A.rollover(q[0], q[1], 0.62, 4.5 + 2.5 * r(), P.ys));
+                    break;
+                case 'door':
+                    /* A wall right across the lane with a door off to one side:
+                       two of them, the doors on opposite sides, later on. */
+                    var dSide = r() < 0.5 ? 1 : -1, two = d > 0.45 && r() < 0.5;
+                    (two ? [-0.75, 0.75] : [0]).forEach(function (a, i) {
+                        var off = (i ? -dSide : dSide) * (0.3 + 0.3 * r()), gp = 1.0 + 0.2 * r(), c2 = at(F, a, 0);
+                        // `at` counts from the wall's west or south end; the frame's `s` may run the other way.
+                        var sAlong = F.f[1] !== 0 ? F.s[0] : F.s[1];
+                        var ops = { gap: gp, at: S / 2 + off * sAlong, h: 0.62, kind: kerbKind };
+                        w = w.concat(F.f[1] !== 0 ? A.aperture(F.x0, c2[1] - 0.15, S, 0.3, ops) : A.aperture(c2[0] - 0.15, F.z0, 0.3, S, ops));
+                    });
+                    break;
+                case 'loop':
+                    /* A loop-the-loop in a housing, Loop the Loop's (courses.js)
+                       fitted to one cell: the only way on is in at the mouth, up
+                       and over, and out of the far side a ball's width across. */
+                    var LF = 0.15, LB = -0.2, LR = 0.95;
+                    q = at(F, LF, LB);
+                    loops.push(A.loop(q[0], q[1], Math.atan2(F.f[0], F.f[1]), LR, 1));
+                    w.push(board(at(F, -1.05, LB - 0.85), at(F, 1.3, LB - 0.85), { t: 0.8, h: 0.7, kind: kerbKind }));   // beside the mouth, its face inside the loop's catch
+                    w.push(board(at(F, -1.2, LB + 0.36 + 0.25), at(F, -1.2, 1.55 - 0.25), { t: 0.5, h: 0.7, kind: kerbKind })); // across the way out
+                    w.push(board(at(F, -0.83, LB + 0.48), at(F, -0.12, LB + 0.48), { t: 0.24, h: 0.7, kind: kerbKind }));    // between the lanes
+                    break;
                 case 'flipper':
                     b = r() < 0.5 ? 1 : -1;
                     q = at(F, 0.2, 0);
@@ -652,15 +716,22 @@
             }
 
             // A pipe: the mouth near the far end of the near island, the far end on the landing.
-            if (s.mouth) {
+            if (s.mouth && s.spring) {
+                q = at(F, 0.05, 0);
+                pads.push(A.sprung(q[0], q[1], 1.15, 9 + 1.2 * r(), P.ys));
+                P.mouth = { spring: true };
+            } else if (s.mouth) {
                 var mr = 0.62 - 0.12 * d, mo = (r() - 0.5) * 1.3;
                 q = at(F, 0.55, mo);
                 P.mouth = { x: q[0], z: q[1], r: mr };
             }
             if (s.landing) {
                 var M = pieces[k - 1].mouth, lq = at(F, -0.6, 0);
-                warps.push(A.pipe(M.x, M.z, lq[0], lq[1], Math.atan2(F.f[0], F.f[1]), M.r));
-                says.push('a pipe across the gap');
+                if (M.spring) says.push('a launch pad over the gap');
+                else {
+                    warps.push(A.pipe(M.x, M.z, lq[0], lq[1], Math.atan2(F.f[0], F.f[1]), M.r));
+                    says.push('a pipe across the gap');
+                }
             }
             lift(w, P.ys);
             extra = extra.concat(w);
@@ -785,6 +856,13 @@
                 case 'moguls':
                     p.bumps = moguls(r, F, 6, S, S);
                     break;
+                case 'turntable':
+                    // A timber disc let into the floor, turning: it carries a ball across it off its line.
+                    q = at(F, 0, 0);
+                    var tt = A.turntable(q[0], q[1], 1.9 + 0.3 * r(), (r() < 0.5 ? 1 : -1) * (0.8 + 0.6 * r()));
+                    tt.y = P.ys;
+                    pads.push(tt);
+                    break;
                 case 'baffle':
                     // A wall from one side across most of the room, the gap on the side away from the door.
                     b = P.exit === 'across' || P.exit === 'side' ? 1 : (r() < 0.5 ? 1 : -1);
@@ -838,7 +916,7 @@
            (the owner, v1.187.0: "variation is the key"). */
         var cornerStyle = pick(r, ['round', 'round', 'cham', 'cham', 'square', 'mix', 'mix', 'mix']);
         pieces.forEach(function (P, k) {
-            if (P.ramp || (P.thing && !{ bumpers: 1, hump: 1, moguls: 1, island: 1, pinball: 1, corral: 1, mesa: 1, bowl: 1, bunkers: 1, baffle: 1, bigblade: 1, fork: 1 }[P.thing.id])) return;
+            if (P.ramp || (P.thing && !{ bumpers: 1, hump: 1, moguls: 1, island: 1, pinball: 1, corral: 1, mesa: 1, bowl: 1, bunkers: 1, baffle: 1, bigblade: 1, fork: 1, turntable: 1, boost: 1 }[P.thing.id])) return;
             if (P.t === 'cell' && P.pad && (P.pad.push || P.pad.kind === 'wood')) return;
             var F = P.F, out = {}, any = false, cham = {}, anyCham = false;
             var cs = [['sw', F.x0, F.z0, -1, -1], ['se', F.x0 + F.w, F.z0, 1, -1], ['nw', F.x0, F.z0 + F.d, -1, 1], ['ne', F.x0 + F.w, F.z0 + F.d, 1, 1]];
@@ -950,16 +1028,20 @@
         var senses = pieces.filter(function (P) { return P.t === 'cell' && P.dout && P.dout !== P.din; })
             .map(function (P) { return P.dout === left(P.din) ? 'L' : 'R'; });
         var uturn = senses.some(function (x, i) { return i > 0 && x === senses[i - 1]; });
-        var hard = used.filter(function (t) { return ['mill', 'plank', 'flipper', 'gate', 'twin', 'fork'].indexOf(t.id) >= 0; }).length;
-        var par = Math.max(2, Math.min(5, 2 + (cellsN >= 7 ? 1 : 0) + (turns >= 4 ? 1 : 0) + (hard >= 2 ? 1 : 0) +
-            (uturn ? 1 : 0)));
+        var hard = used.filter(function (t) { return ['mill', 'plank', 'flipper', 'gate', 'twin', 'fork', 'loop', 'door'].indexOf(t.id) >= 0; }).length;
+        // The long ones run to a par six: a stroke more for a hole of eleven cells and up.
+        var par = Math.max(2, Math.min(6, 2 + (cellsN >= 7 ? 1 : 0) + (cellsN >= 11 ? 1 : 0) + (turns >= 4 ? 1 : 0) + (hard >= 2 ? 1 : 0) +
+            (uturn ? 1 : 0) + (shape === 'jump' || shape === 'marathon' ? 1 : 0)));
 
         // A name: the hole's own shape where that is the point of it, else the thing it is built round.
         var main = used.length ? used[Math.floor(r() * used.length)] : null;
         var SHAPE_NAMES = {
             hairpin: ['The Hairpin', 'Out and Back', 'U-Turn', 'The Paperclip'],
             cascade: ['The Cascade', 'Staircase', 'Downhill Run', 'The Falls'],
-            pipe: ['The Wormhole', 'Mind the Gap', 'Down the Pipe', 'The Crossing']
+            pipe: ['The Wormhole', 'Mind the Gap', 'Down the Pipe', 'The Crossing'],
+            jump: ['The Leap', 'Springboard', 'Ski Jump', 'Over the Edge'],
+            gauntlet: ['The Gauntlet', 'Assault Course', 'Running the Gauntlet', 'Obstacle Course'],
+            marathon: ['The Marathon', 'Long Way Round', 'Grand Tour', 'The Odyssey']
         };
         var name;
         if (SHAPE_NAMES[shape] && (r() < 0.65 || !main)) name = pick(r, SHAPE_NAMES[shape]);
@@ -969,6 +1051,8 @@
         if (cupThing === 'volcano' && !main && !SHAPE_NAMES[shape]) name = 'The Volcano';
 
         var lead = [];
+        if (shape === 'marathon') lead.push('a long one');
+        if (shape === 'gauntlet') lead.push('something in every cell');
         if (shape === 'hairpin') lead.push('out and back round a hairpin');
         else if (turns) lead.push(turns === 1 ? 'one turn' : turns + ' turns');
         var steps = pieces.filter(function (P) { return P.step; }).length, ramps = pieces.filter(function (P) { return P.ramp; }).length;
@@ -992,16 +1076,123 @@
         var blurb = (lead.length ? cap(list(lead)) + '.' : 'A straight lane.') + ' Riding through ' + entry.name +
             (entry.line ? ': ' + entry.line.charAt(0).toLowerCase() + entry.line.slice(1) : '.');
 
+        var garden = gardens(r, pieces, occ, cellAt, entry);
+        pads = pads.concat(garden.pads);
+        extra = extra.concat(garden.walls);
+
         var hole = PW.world({
             name: name, par: par, bag: ['putter', 'mallet'],
-            blurb: blurb, pads: pads, extra: extra, tee: tee, cup: cup, warps: warps.length ? warps : undefined
+            blurb: blurb, pads: pads, extra: extra, tee: tee, cup: cup, warps: warps.length ? warps : undefined,
+            loops: loops.length ? loops : undefined, decor: garden.decor
         });
         hole.scene = entry.scene; hole.theme = entry.theme; hole.inWorld = entry.name;
         hole.endless = { seed: seed, n: n, shape: shape, cells: pieces.reduce(function (s, P) { return s + P.cells.length; }, 0),
-            turns: turns, things: used.map(function (t) { return t.id; }), cup: cupThing, corners: cornerStyle };
+            turns: turns, things: used.map(function (t) { return t.id; }), cup: cupThing, corners: cornerStyle,
+            garden: garden.set, islands: garden.pads.length };
         hole.place = placeFor(entry);
         return hole;
     }
+    /* ── the gardens ────────────────────────────────────────────────────
+
+       A course hung in the air with nothing round it reads as a diagram.
+       Round every hole now float a few islands of its own (v1.299.0, the
+       owner: "some decor"): little rounded lawns off to the side of the lane,
+       a step or two below it, each with something on it — a stand of trees,
+       firs, palms, an outcrop, a bench under a tree, barrels and crates, a
+       windmill. They are out of bounds (`oob`) and stand a cell's margin off
+       every kerb, so they are scenery the ball never reaches unless it has
+       already left the course; and never beside a plank, which has no kerbs
+       to keep a ball off them. What grows on them goes by the world: firs in
+       the snow, palms by the sea, rock in space, a yard's clutter indoors. */
+    var GARDENS = ['grove', 'grove', 'park', 'palms', 'pines', 'rocks', 'yard', 'mill'];
+    function gardenFor(r, entry) {
+        var m = ' ' + (entry.media || '') + ' ', c = entry.category || '';
+        if (/ snow /.test(m)) return r() < 0.7 ? 'pines' : 'rocks';
+        if (/ (underwater|ocean) /.test(m) || c === 'ocean') return r() < 0.6 ? 'palms' : 'rocks';
+        if (/ space /.test(m) || c === 'alien') return r() < 0.7 ? 'rocks' : 'yard';
+        if (/ (interior|tiny) /.test(m) || c === 'domestic' || c === 'interior') return r() < 0.6 ? 'yard' : 'park';
+        return pick(r, GARDENS);
+    }
+    function gardens(r, pieces, occ, cellAt, entry) {
+        var out = { pads: [], walls: [], decor: [], set: gardenFor(r, entry) };
+        var near = {}, cand = [], i, j, k;
+        function used(a, b) { var o = occ[key(a, b)]; return o !== undefined && o >= 0; }
+        pieces.forEach(function (P) {
+            P.cells.forEach(function (c) {
+                for (var di = -1; di <= 1; di++) for (var dj = -1; dj <= 1; dj++) {
+                    var a = c.i + di, b = c.j + dj, kk = key(a, b);
+                    if (occ[kk] !== undefined || b < 0) continue;
+                    // Nothing round the tee: a tree there stands between the seat and the hole.
+                    if (Math.abs(a - pieces[0].cells[0].i) <= 1 && b <= pieces[0].cells[0].j + 1) continue;
+                    // A plank has no kerbs: nothing beside it, or a ball off it lands on a lawn.
+                    if (P.thing && P.thing.id === 'plank' && (di === 0 || dj === 0)) { near[kk] = false; continue; }
+                    if (near[kk] === false) continue;
+                    var lo = Math.min(P.ys, P.ye);
+                    if (near[kk] === undefined) { near[kk] = { i: a, j: b, y: lo }; cand.push(near[kk]); }
+                    else near[kk].y = Math.min(near[kk].y, lo);
+                }
+            });
+        });
+        cand = cand.filter(function (c) { return near[key(c.i, c.j)] !== false; });
+        // Shuffled, then the first few that are not side by side with one already taken.
+        for (k = cand.length - 1; k > 0; k--) { j = Math.floor(r() * (k + 1)); var t = cand[k]; cand[k] = cand[j]; cand[j] = t; }
+        var want = 2 + Math.floor(r() * 3), took = [];
+        for (k = 0; k < cand.length && took.length < want; k++) {
+            var c = cand[k];
+            if (took.some(function (o) { return Math.abs(o.i - c.i) <= 1 && Math.abs(o.j - c.j) <= 1; })) continue;
+            took.push(c);
+        }
+        var kind = out.set === 'rocks' ? 'rough' : 'green';
+        took.forEach(function (c, n) {
+            var w = 1.7 + r() * 0.9, d = 1.7 + r() * 0.9;
+            var cx = c.i * S + S / 2 + (r() - 0.5) * (S - w - 0.9), cz = c.j * S + S / 2 + (r() - 0.5) * (S - d - 0.9);
+            var y = c.y - (0.7 + r() * 0.9), R = Math.min(w, d) * (0.3 + r() * 0.18);
+            var p = A.pad(cx - w / 2, cz - d / 2, w, d, y, kind);
+            p.oob = true; p.lawn = true;
+            p.round = { sw: R, se: R, nw: R, ne: R };
+            out.pads.push(p);
+            var set = out.set === 'mill' && n > 0 ? 'grove' : out.set, yaw = r() * TAU;
+            function spot(f) { return [cx + (r() - 0.5) * w * f, cz + (r() - 0.5) * d * f]; }
+            var q = spot(0.3), q2 = spot(0.45);
+            switch (set) {
+                case 'grove':
+                    out.walls.push(A.tree(q[0], q[1], { h: 1.7 + r() * 0.9 }));
+                    if (r() < 0.5) out.walls.push(A.tree(q2[0], q2[1], { h: 1.3 + r() * 0.6 }));
+                    break;
+                case 'pines':
+                    out.decor.push(A.pine(q[0], q[1], { yaw: yaw, scale: 0.8 + r() * 0.5 }));
+                    if (r() < 0.6) out.decor.push(A.pine(q2[0], q2[1], { yaw: yaw + 1, scale: 0.6 + r() * 0.4 }));
+                    break;
+                case 'palms':
+                    out.walls.push(A.tree(q[0], q[1], { h: 2.0 + r() * 0.8, palm: true }));
+                    if (r() < 0.5) out.decor.push(A.barrel(q2[0], q2[1], { yaw: yaw }));
+                    break;
+                case 'rocks':
+                    // Two or three stones of different sizes, apart enough to read as an outcrop.
+                    var st = [];
+                    for (var tries = 0; tries < 12 && st.length < 2 + (r() < 0.5 ? 1 : 0); tries++) {
+                        var sz = 0.5 + r() * 0.5, sq = spot(0.55);
+                        if (st.some(function (o) { return Math.hypot(o[0] - sq[0], o[1] - sq[1]) < (o[2] + sz) * 0.62; })) continue;
+                        st.push([sq[0], sq[1], sz]);
+                        out.walls.push(A.crag(sq[0], sq[1], { s: sz, h: sz * (0.7 + r() * 0.5) }));
+                    }
+                    break;
+                case 'yard':
+                    out.decor.push(r() < 0.5 ? A.barrel(q[0], q[1], { yaw: yaw }) : A.crate(q[0], q[1], { yaw: yaw }));
+                    out.decor.push(r() < 0.5 ? A.crate(q2[0], q2[1], { yaw: yaw + 0.6 }) : A.bin(q2[0], q2[1], { yaw: yaw }));
+                    break;
+                case 'park':
+                    out.walls.push(A.tree(q[0], q[1], { h: 1.6 + r() * 0.8 }));
+                    out.decor.push(r() < 0.6 ? A.bench(q2[0], q2[1], { yaw: yaw }) : A.sign(q2[0], q2[1], { yaw: yaw }));
+                    break;
+                case 'mill':
+                    out.decor.push(A.windmill(cx, cz, { yaw: Math.PI + (r() - 0.5) * 0.8, scale: 0.7 }));
+                    break;
+            }
+        });
+        return out;
+    }
+
     function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
     function list(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
 
