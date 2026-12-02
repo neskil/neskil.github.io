@@ -5141,6 +5141,8 @@
                             P.fromLie(c.power * c.sand * 0.5, c, 'sand') === c.power * c.sand * 0.5 &&
                             P.fromLie(c.power, c, 'fairway') === c.power;
                     }), i7.sand);
+                assert('sand takes half the backspin, and nothing else does',
+                    P.lieSpin('sand') === 0.5 && P.lieSpin('fairway') === 1 && P.lieSpin(null) === 1 && P.lieSpin('rough') === 1);
                 (function () {
                     var bunker = {
                         pads: [A.pad(-60, -10, 120, 30, 0, 'sand', 0, 0), A.pad(-60, 20, 120, 140, 0, 'fairway', 0, 0)],

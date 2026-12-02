@@ -221,7 +221,7 @@
             if (w !== undefined) return w;
         }
         this.sims++;
-        return trial(this.hole, this.from, yaw, power, club.loft, this.time + wait, club.bite,
+        return trial(this.hole, this.from, yaw, power, club.loft, this.time + wait, (club.bite || 0) * P.lieSpin(this.lie),
                      { seconds: this.seconds, dt: this.dt });
     };
 
@@ -333,7 +333,7 @@
 
     Search.prototype.mishit = function (c) {
         this.sims++;
-        var w = trial(this.hole, this.from, c.yaw, c.power, c.club.loft, this.time + c.wait, c.club.bite,
+        var w = trial(this.hole, this.from, c.yaw, c.power, c.club.loft, this.time + c.wait, (c.club.bite || 0) * P.lieSpin(this.lie),
                       { seconds: this.seconds, dt: this.dt });
         this.sums[c.steady] += w ? this.value(this.hole, w, this.vhere) : 1 + this.vhere;
     };
@@ -561,7 +561,7 @@
             if (this.qi >= this.queue.length) { this.next(); continue; }
             c = this.queue[this.qi++];
             used++;
-            w = trial(hole, from, c.yaw, c.power, c.club.loft, this.time, c.club.bite,
+            w = trial(hole, from, c.yaw, c.power, c.club.loft, this.time, (c.club.bite || 0) * P.lieSpin(this.lie),
                       { seconds: pl.opts.seconds || SECONDS, dt: pl.opts.dt || DT });
             if (this.seed) {
                 this.seed.push({ yaw: c.yaw, club: c.club, power: c.power, world: w });
@@ -945,7 +945,7 @@
                 m.power = P.fromLie(m.power, shot.club, lieAt(hole, from));
                 var hit = trial(hole, from, m.yaw, m.power, shot.club.loft,
                                 time + shot.wait + late(hole, opts.hands, opts.rng || Math.random, shot.wait),
-                                shot.club.bite, { seconds: opts.seconds || SECONDS, dt: opts.dt || DT });
+                                (shot.club.bite || 0) * P.lieSpin(lieAt(hole, from)), { seconds: opts.seconds || SECONDS, dt: opts.dt || DT });
                 if (hit) shot = { s: shot.s, yaw: m.yaw, power: m.power, club: shot.club,
                                   wait: shot.wait, world: hit, meant: shot, sims: shot.sims,
                                   planned: shot.planned };
