@@ -416,7 +416,16 @@
        a sweeping banked blue-ice arc on the right where a mallet or putter
        rides the outer glacier berm around the bend onto the green (the bold
        ace line), and a stepping-stone floe on the left a wedge carry across
-       the water (the safe two-shot route). */
+       the water (the safe two-shot route).
+
+       v1.298.1 (the owner: "a bit more smooth and a little easier"): the
+       road now starts 1.5 back, inside the tee floe — it began on the
+       floe's edge, and its outer corner hung off it over a sliver of water
+       that caught balls at the start of the ride — and the berm went from
+       0.45 to 0.6 so it holds a mallet round the bend. Ace share 0.16% ->
+       0.44% (the gap alone was 0.33%; a 0.8 berm on top was 0.54%, too
+       easy). A wider bank profile (r 4.4-5.2) was worse: it tilts the
+       inside of the turn too. */
     add({
         id: 'fjord', title: 'Aurora Drift', world: 'Aurora Fjord', kind: 'wild', tier: 2,
         caption: 'Ride the banked ice arc round the right for the ace, or hop the snow floe on the left.',
@@ -426,8 +435,9 @@
             blurb: 'Two ways across the fjord: ride the banked ice arc round the right for a one, or wedge across the stepping floe on the left.',
             pads: [
                 disc(8.0, 2.2, 2.8, 0, 'green'),
-                A.road({ x: 6.1, z: 3.6, w: 4.0, dir: -0.68, y: 0, kind: 'ice' }, [
-                    ['arc', 8.2, 1.50, { bank: 0.45, kerb: 'out' }],
+                A.road({ x: 7.04, z: 2.43, w: 4.0, dir: -0.68, y: 0, kind: 'ice' }, [
+                    ['line', 1.5],
+                    ['arc', 8.2, 1.50, { bank: 0.6, kerb: 'out' }],
                     ['line', 2.4, { kerb: 'out' }]
                 ]),
                 (function () {
