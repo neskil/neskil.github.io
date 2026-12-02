@@ -3618,6 +3618,8 @@
            is SLOW — so HOLD's 1.8 seconds played as nearly five, with nothing
            moving on screen, before the banner came back. */
         var rate = r.t < 0 || r.t >= end ? 1 : RE.rate(r.tape, r.t, r.ball);
+        // The long game's tape is shown at its live pace (C.LONG_PLAYBACK); the hold is not.
+        if (r.t >= 0 && r.t < end && G3.longHole(state.world.hole)) rate *= C.LONG_PLAYBACK;
         r.t += dt * rate;
         /* …and it holds on past HOLD while the celebration is still going
            off, up to HOLD_MAX: cutting back to the banner half way through
@@ -8743,8 +8745,11 @@
                over frames are carried, so the ball still runs at real speed on
                a screen of any refresh rate. */
             var ev;
+            // The long game is watched a touch slower (C.LONG_PLAYBACK); the
+            // shot itself is the same shot, only the clock it is shown on moves.
+            var rollDt = G3.longHole(state.world.hole) ? dt * C.LONG_PLAYBACK : dt;
             if (sim) {
-                simAcc = Math.min(simAcc + dt, 0.25);
+                simAcc = Math.min(simAcc + rollDt, 0.25);
                 while (simAcc >= SIM_STEP && state.phase === 'rolling') {
                     simAcc -= SIM_STEP;
                     ev = P.advance(state.world, SIM_STEP, {});
@@ -8755,7 +8760,7 @@
                 }
                 syncDistance();
             } else {
-                ev = P.advance(state.world, dt, {});
+                ev = P.advance(state.world, rollDt, {});
                 if (tape) G3.replay.record(tape, state.world, ev);
                 handleEvents(ev);
                 trackBall();
