@@ -5833,6 +5833,31 @@ along every seam of the winter court — from the summer garden at u 0.4 to
 the ground render reads as ground (slopes of 0.55 to 1.9, and a wall of the
 world's things right across the band). Crossing it needs the sampler to see
 under a roof; on its old spot it is the same hole again.
+
+The batch: `forge.mjs --batch 7 --with <glowwood's finished file>:b6-01,<the
+moor>:b7-01,<the Bamboo Sea>:b7-01 --count 12 --skip <every world an earlier
+batch made a map of or passed over, 347 of them>`, after the three fixes were
+each forged alone on their own patch (`--worlds <id> --count 1 --lean <n>
+--recipe '{"us":[0.2],"turns":[t]}'`). Nine new maps from 71 worlds tried
+(58 sampled from nothing, the sample's key having moved with `W`, `back`,
+`fixed` and `line`; 26 minutes), and all twelve were loaded live and looked
+at from the tee and from above. Two were taken out on that look, each laid on
+its world's water, which neither names (lesson 8): Okavango in Flood
+(delta-in-flood, the tee among lily pads on the floodwater) and The Gold-Wire
+Harbour (cloisonne-typhoon, an enamel sea). That leaves ten: the three fixes,
+then Three-Tier Falls and a Rainbow, The Hill of Round Doors, The Glaze Stops
+at the Knees, Stampede off the Cave Wall, Some Assembly Required (the mini
+hole, a par three of 20), The Glass Birches (across a beaver pond's black
+ice, which is ice, and plays as ground) and Sheer Ice. Every long one is a par
+four of 47 to 86 units round an elbow; for the bot with hands they play 3.0
+to 3.5, and The Glaze Stops at the Knees 4.8 (86 units, half a ball a round in
+trouble). The bands on the patches laid along the flight keep within one or
+two units of its line (`gen.corridor` 0.97 to 1.8); on those turned half a
+radian off it the line soon leaves the patch (10 to 17), and the band follows
+the gaps between the world's things instead (`gen.band` under 5%). The
+Falls have the most of their world's own water as a hazard (341 cells, a
+river down the right).
+
 Dropped: the Fields of Gazing Grain (a second fix at fun 2, look 2), A Great
 Huge Game of Chess (third fix, "bad spot in world"), the Field in Thick
 Paint, Mara Crossing and Raku Aspens (fun 1, look 1), and the four drops
