@@ -2727,9 +2727,30 @@
                 } else {
                     var lands = landingOf(land.pad.kind);
                     var grip = landGrip(lands.grip, Math.max(0, impact));
-                    b.vx *= grip;
-                    b.vz *= grip;
-                    b.vy = impact * lands.bounce;
+                    if (land.pad.kind === 'rubber') {
+                        /* A rubber face throws the ball back off itself, not
+                           straight up: the fall is reflected about the face's
+                           own normal, so a stone that leans turns a skip
+                           towards the way it leans down (Ducks and Drakes,
+                           v1.288.0). On a level stone it is exactly the rule
+                           below. Every other surface keeps the plain one — a
+                           green that kicked every pitch down its slope would
+                           be a different game. */
+                        var lg = padGrad(land.pad, b.x, b.z);
+                        var nx = -lg.x, nz = -lg.z, nl = Math.sqrt(nx * nx + 1 + nz * nz);
+                        nx /= nl; nz /= nl;
+                        var ny = 1 / nl;
+                        var vn = b.vx * nx + b.vy * ny + b.vz * nz;
+                        var tx = b.vx - vn * nx, ty = b.vy - vn * ny, tz = b.vz - vn * nz;
+                        var out = vn < 0 ? -vn * lands.bounce : 0;
+                        b.vx = tx * grip + out * nx;
+                        b.vz = tz * grip + out * nz;
+                        b.vy = ty * grip + out * ny;
+                    } else {
+                        b.vx *= grip;
+                        b.vz *= grip;
+                        b.vy = impact * lands.bounce;
+                    }
                 }
                 /* Backspin, spent on the first thing the ball touches. It is
                    taken off the ground speed rather than off the bounce,

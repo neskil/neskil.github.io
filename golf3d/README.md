@@ -1353,12 +1353,17 @@ brink — since v1.122.0 a long shallow table with a timber backboard, the pin a
 its far end just past where a chip on the flag's line can reach the top, so the
 ace is a carry to the near end and off the board; **Ducks and Drakes** (v1.280.0, replacing The Reach) puts two rubber stones in the bay
 between the tee and a gathering green: no club carries the bay, so the one-shot hole is a
-pitch skipped off the stones (`kind: 'rubber'`), and the safe way is an unrailed boardwalk. And then
+pitch skipped off the stones (`kind: 'rubber'`), and the safe way is an unrailed boardwalk.
+Since v1.288.0 the second stone leans and stands off the line, and a rubber
+face throws a ball back off itself (`physics` → the landing, reflected about
+the face's normal), so the skip is turned to a pin on the far side and the
+chip straight at the flag drowns. And then
 **Under the Boardwalk**, which is the joke at the course's expense: a bar too
-tall to fly across the top of a dogleg, standing high enough off the ground
-that a putt runs under it. The club that has answered every other hole is
-suddenly the wrong one; pitch the corner, land it short of the bar and let it
-run.
+tall to fly across the leg of a dogleg, standing high enough off the ground
+that a putt runs under it. Since v1.288.0 it is a par three with only the
+putter and mallet in the bag — the one hole on the loft course where nothing
+flies — a short leg with a round end, a 45° bank in the corner for the safe
+two, and the mallet off the leg's back rail and under the bar for the ace.
 
 Highland turned the same screw with ground instead of water; The Backboard
 and Over the Top (The Spoil Tip since v1.283.0) are on Quarry Ridge now, and the other four went in v1.122.0.
@@ -1759,7 +1764,7 @@ next.
 | **Travelator** | An acceleration on a pad: `pad.push = { x, z }` | `physics.substep`, grounded branch | Drag balances it at `|push| / -ln(friction)`, so a belt has a *speed* rather than a shove, and a ball put down against the run of it is turned round instead of stopped. |
 | **Turntable** | A timber deck set into the floor, turning: `pad.turn = { cx, cz, w }`, `turntable()` in courses.js | `physics.substep`, grounded branch; `render.addTurntable` | The push is the drag the deck's own speed would cost, `-ln(friction)·(ω × r)`, so the deck's speed is the ball's terminal one — a belt bent into a circle. Nothing pulls inward, so a carried ball drifts out and is let off the rim; never a lie that holds, like a belt. ω counts as three.js's `rotation.y` does, and the marks turn by ω·t. First on The Turntable (`icehouse` 2, v1.279.0). |
 | **Speed tile** | A rollover in the floor: `pad.boost`, `rollover()` in courses.js | `physics.substep`, grounded branch; `render.addRollover` | Adds `boost` to the ball's speed along its own heading, once per crossing (`world.boostOn`): the direction is the player's, only the pace is the tile's. A ball rolling back over one is kicked back. First on Rollover Lane (`parlour` 1, v1.280.0). |
-| **Rubber** | A surface: `kind: 'rubber'` | `CONFIG.LANDING.rubber` | Rolls like a green; a landing keeps 0.78 of its fall and 0.95 of its run, so a pitch bounces two or three times and skips on. The opposite of sand. First on Ducks and Drakes (`tidewater` 6, v1.280.0). |
+| **Rubber** | A surface: `kind: 'rubber'` | `CONFIG.LANDING.rubber` | Rolls like a green; a landing keeps 0.78 of its fall and 0.95 of its run, so a pitch bounces two or three times and skips on, and off a leaning face it is thrown the way the face leans (v1.288.0). The opposite of sand. First on Ducks and Drakes (`tidewater` 6, v1.280.0). |
 | **Launch pad** | An upward speed given to anything that touches it: `pad.spring` | landing and rolling, both | `sqrt(2·GRAVITY·h)` reaches height h — 8.5 clears two units, 10.4 clears three. |
 | **Pipe** | A mouth and where it puts you: `hole.warps = [{ x, z, r, tx, tz, yaw }]` | `physics.takeWarp` / `rideWarp` | One way. A two-way pipe is two of them; `pipes()` returns the pair. The trip takes `warpLength()`, about 1.2 s, and changes nothing else — see [The wormhole](#the-wormhole). |
 | **Loop** | A track the ball rides round the inside of: `hole.loops = [{ x, z, yaw, R, shift }]`, `loop()` in courses.js | `physics.takeLoop` / `rideLoop` | About √(5gR) at the foot to make the top, and the boards take more — a 1.1 loop wants about 14, a firm mallet. Under that it comes off the top or rolls back out. See [The loop](#the-loop). |
@@ -2204,6 +2209,14 @@ hole measures as it did: 0.64% aces in the hole lab, an opener's share. The
 mountain's air glows: the volcano theme has embers going up under any sky
 (`theme.motes: 'embers'`, weather.js `MOTES`), and its own list of skies — it
 had none, and was dealt the seaside's, rain and sea mist on a volcano.
+
+**The Springboard and Loop the Loop, v1.287.0** — the two holes PLAN still
+called lanes. The Springboard is a J now: a narrow lane up to the wall, and the
+green behind it off to the east with a quarter-round back corner that turns a
+ball coming down off the pad along to the pin (0.32%, an opener). Loop the
+Loop's green ends in a half round with the pin at the back, where a ball out of
+the loop at pace comes to rest; the sand across the back is gone (0.29%, every
+ace through the loop).
 
 #### Apogee Yard
 
@@ -7930,11 +7943,14 @@ and `LOCKS` — and `js/scoring.js` owns the rules: `availableStars` is stars
 earned minus stars spent, both kinds of purchase live in `save.balls`, and the
 equipped club finish is `save.club`.
 
-- **The economy.** 330 stars exist (270 on the courses, 60 on the World Tour).
-  Balls cost 217, club finishes 79 and celebrations 32, so a completionist can
-  own everything with two to spare. `tests.html` holds the sum under the cap;
+- **The economy.** 345 stars exist (270 on the courses, 75 on the World Tour).
+  Balls cost 216, club finishes 92 and celebrations 36, so a completionist can
+  own everything with one to spare. `tests.html` holds the sum under the cap;
   add an item and re-price rather than loosen it (the celebrations went in by
-  taking a star or a few off the dearer balls and clubs, v1.200.0).
+  taking a star or a few off the dearer balls and clubs, v1.200.0; Plasma
+  Globe, Thunderstrike and three finishes the same way, v1.289.0). Only ever
+  re-price *down*: `spentStars` sums today's prices, so a price that went up
+  would take stars back off a player who had already bought it.
 - **Hole-in celebrations** (v1.200.0, the owner: "similar to how they work for
   Rocket League"). The equipped one goes off over the cup on a hole in one
   only (v1.204.0, the owner: "wasn't celebration animation only in hole in
@@ -8020,9 +8036,28 @@ equipped club finish is `save.club`.
   placeholder until then and the fallback without WebGL. A new ball needs
   nothing extra: if it draws in the game it draws in the grid.
 - **Club finishes recolour, never rebuild.** `bag.js` keeps every material set
-  `mats()` hands out and `setFinish` repaints paint, head steel and grips in
-  place. The extreme finishes (`glow: 'fire' | 'ice'`) breathe an emissive
-  intensity in `glowTick`; no light is added, so nothing recompiles.
+  `mats()` hands out and `setFinish` repaints paint, head steel, grips and
+  shaft in place. The extreme finishes (`glow: 'fire' | 'ice'`) breathe an
+  emissive intensity in `glowTick`; no light is added, so nothing recompiles.
+- **…and each one is a shader as well** (v1.289.0, the owner: "the unlocks are
+  a bit boring compared to the golf balls and bags"). A finish was four
+  colours, and the driver — whose shell paints itself (`driverSkin`) — wore
+  none of them. Now `clubFx` splices one pattern function (`CF_FS → cfShade`)
+  into the head, crown, paint and grip materials and into the driver's shell
+  (on its carbon only: the face, frame and decals stay), after the emissive,
+  where it can read the normal and still hand the lights its own colour,
+  roughness, metal, glow and a bump. The finish's `fx` picks the pattern by a
+  uniform (`uCfMode`), so it is one program per part whatever is worn and a
+  finish change is still only numbers; every set has its own uniforms
+  (`M.fx`) because the shop shows the shelf while the bag wears what is
+  equipped. The pattern is laid in the mesh's own centimetres (`vCfP`) so it
+  sticks to the metal, fades its detail where a pixel covers more than it can
+  show (`cfLod`, for the bag in the corner), and measures its bump in the same
+  centimetres against the view scale (`vCfS`) so the bag's scale does not
+  flatten it. `animated` (and `glow`) keep `uCfTime` running. Adding one: a
+  branch in `cfShade`, a name in `CF_MODES`, and the finish's `fx`/`fxA`–`fxC`
+  in `balls.js`; `shader-tests.html` wears every finish on a built bag and
+  checks no program was compiled for it.
 - **The dimples** (`shaders.js → GB_DIMPLE_FN`) are a frequency-7 geodesic
   grid, 492 of them, found per pixel: fold to the positive octant, pick one of
   four icosahedron faces, then the nearest of three grid corners. Every face

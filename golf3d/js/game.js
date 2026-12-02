@@ -9172,6 +9172,23 @@
             ctx.strokeStyle = '#ffd15c';
             ctx.lineWidth = w * 0.02;
             ctx.stroke();
+        } else if (sw.type === 'plasma') {
+            grd = ctx.createRadialGradient(cx, cy, rad * 0.05, cx, cy, rad);
+            grd.addColorStop(0, '#ffe6fb');
+            grd.addColorStop(0.18, '#c46bff');
+            grd.addColorStop(0.5, '#2a0f4f');
+            grd.addColorStop(1, '#0a0418');
+            ctx.fillStyle = grd;
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#ffb3f5';
+            ctx.lineWidth = Math.max(1.2, w * 0.02);
+            [[0.95, -0.35], [-0.8, -0.7], [-0.6, 0.85], [0.55, 0.9]].forEach(function (e) {
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.quadraticCurveTo(cx + e[0] * rad * 0.35 + e[1] * rad * 0.18, cy + e[1] * rad * 0.35 - e[0] * rad * 0.18,
+                    cx + e[0] * rad * 0.82, cy + e[1] * rad * 0.82);
+                ctx.stroke();
+            });
         } else if (sw.type === 'cyber') {
             ctx.fillStyle = '#120f24';
             ctx.fillRect(0, 0, w, h);

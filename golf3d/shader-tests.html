@@ -665,7 +665,7 @@
                     var n = [];
                     R.state.scene.traverse(function (o) {
                         var m = o.material;
-                        if (m && m.customProgramCacheKey && m.customProgramCacheKey() === 'loft-driver-skin-2' &&
+                        if (m && m.customProgramCacheKey && m.customProgramCacheKey().indexOf('loft-driver-skin-2') === 0 &&
                             o.parent && o.geometry.index) n.push(o.geometry.index.count / 3);
                     });
                     return n;
@@ -750,6 +750,42 @@
                     (G3.CELEBRATIONS || []).length >= 6 && celeDrawn > 40 && wCount() === celeBefore && celeAfter === celeLights,
                     wCount() + ' programs (was ' + celeBefore + '), ' + celeDrawn + ' points at most, lights ' + celeLights + ' → ' + celeAfter);
                 R.stopCelebration();
+
+                /* The club finishes are a shader each (bag.js → clubFx), picked
+                   by a uniform: wearing every one of them on the built bag,
+                   row open and shut, compiles nothing, and each one really
+                   reaches the heads. */
+                var fxModes = G3.bag.FX_MODES || {};
+                var finishes = G3.CLUB_FINISHES || [];
+                assert('every club finish but the stock one names a pattern the shader has, and every pattern is worn',
+                    finishes.slice(1).every(function (f) { return fxModes[f.fx] > 0; }) &&
+                    Object.keys(fxModes).every(function (k) { return finishes.some(function (f) { return f.fx === k; }); }),
+                    finishes.filter(function (f, i) { return i && !fxModes[f.fx]; }).map(function (f) { return f.id; }).join(', '));
+                G3.bag.setBag(G3.CONFIG.ALL_CLUBS);
+                G3.bag.setExpanded(true);
+                wFrames(6);
+                var fxBefore = wCount(), fxWorn = 0;
+                finishes.forEach(function (f) {
+                    G3.bag.setFinish(f);
+                    wFrames(2);
+                    var worn = G3.bag.fxModes();
+                    if (worn.length && worn.every(function (m) { return m === (fxModes[f.fx] || 0); })) fxWorn++;
+                });
+                G3.bag.setExpanded(false);
+                wFrames(24);
+                var fxPrograms = renderer.info.programs.filter(function (pr) {
+                    return String(pr.cacheKey || '').indexOf('club-fx-1') >= 0;
+                }).length;
+                assert('every club finish is worn by every club in the bag without compiling a program (' + finishes.length + ' of them)',
+                    finishes.length >= 12 && fxWorn === finishes.length && wCount() === fxBefore && fxPrograms >= 3,
+                    fxWorn + ' worn, ' + wCount() + ' programs (was ' + fxBefore + '), ' + fxPrograms + ' club programs');
+                var fxErrs = drainErrors();
+                assert('and the club shader compiles, links and logs nothing',
+                    fxErrs.length === 0 && unlinkedPrograms().length === 0,
+                    fxErrs.join(' | ').slice(0, 400) + unlinkedPrograms().join(', '));
+                G3.bag.setFinish(null);
+                G3.bag.setBag(G3.CONFIG.CLUBS);
+                wFrames(2);
             }
 
             /* Auto follows the frame rate (render.js → stepGovernor). v1.169's
