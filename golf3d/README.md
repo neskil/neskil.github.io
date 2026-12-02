@@ -2205,6 +2205,14 @@ mountain's air glows: the volcano theme has embers going up under any sky
 (`theme.motes: 'embers'`, weather.js `MOTES`), and its own list of skies — it
 had none, and was dealt the seaside's, rain and sea mist on a volcano.
 
+**The Springboard and Loop the Loop, v1.287.0** — the two holes PLAN still
+called lanes. The Springboard is a J now: a narrow lane up to the wall, and the
+green behind it off to the east with a quarter-round back corner that turns a
+ball coming down off the pad along to the pin (0.32%, an opener). Loop the
+Loop's green ends in a half round with the pin at the back, where a ball out of
+the loop at pace comes to rest; the sand across the back is gone (0.29%, every
+ace through the loop).
+
 #### Apogee Yard
 
 The fourth, and the only adventure course that leaves the floor alone. Ice,
