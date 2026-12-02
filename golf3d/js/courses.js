@@ -3523,6 +3523,12 @@
        course can be reached along the floor, so the bag stops being a choice of
        how hard and becomes a choice of how high. */
 
+    // Under the Boardwalk's east leg, bar and pin (tidewater 5).
+    var BWALK = { len: 6.5, bar: 7.6, cx: 8.4, cz: 9.0 };
+
+    // Ducks and Drakes' second stone and pin (tidewater 6).
+    var DUCK = { x: 2.2, lean: -0.14, cup: 3.9, cz: 19.6, r: 1.3, flank: 0.7 };
+
     var tidewater = [
         build({
             /* Two stones and a green across a bay, and the green is the one
@@ -3757,37 +3763,41 @@
             ]
         }),
         build({
-            /* The joke at the course's expense, now with a corner in it. The
-               boardwalk stands across the top leg in front of the pin, too
-               tall to fly and high enough off the boards that a putt runs
-               under it — so the club that has answered every other hole is the
-               wrong one. Round is two or three putts up the leg, through the
-               sand and along under the bar. Short is a pitch over the inside
-               of the corner that lands in front of the bar and runs on under
-               it, and that is the ace. Land it past the bar and it is sitting
-               behind the pin with a putt back. */
-            name: 'Under the Boardwalk', par: 4,
-            bag: ['putter', 'mallet', 'chipper', 'wedge'],   // a lofted route is part of the hole
-            blurb: 'Round the corner and under the boardwalk. Pitch the corner if you like — but land it short and let it run.',
+            /* The joke at the course's expense: the one hole on the loft
+               course with nothing in the bag that flies. A classic dogleg —
+               up a lane, round the corner, along a leg with a round end —
+               with the boardwalk standing across the leg in front of the
+               pin, too tall to fly and high enough off the boards that a
+               putt runs under it. The safe way is two putts: up the lane
+               off the 45° bank in the corner, and along under the bar. The
+               bold one is the mallet on the slant off the leg's back rail,
+               past the inside corner and under the bar to the pin (0.12%).
+
+               It was a par four to v1.288.0: sand across the lane, a long
+               leg, and a pitch over the corner as the ace, which measured
+               0.03% and, once the leg was short enough to reach, was a
+               straight chip at the flag. A lofted club on a water hole does
+               that (CLAUDE.md → "Classic mini golf"), so the hole lost its
+               own bag and plays with mini golf's, the putter and mallet. */
+            name: 'Under the Boardwalk', par: 3,
+            blurb: 'Nothing in the bag flies today. Round the corner and under the boardwalk — off the bank, or off the back rail if you dare.',
             pads: [
-                pad(0, 0, 5, 4.4),
-                pad(0, 4.4, 5, 1.8, 0, 'sand'),
-                pad(0, 6.2, 5, 5.8),
-                pad(5, 7, 10, 5)
+                pad(0, 1.8, 5, 10.2),
+                rounded(pad(5, 7, BWALK.len, 5), { ne: 2.5, se: 2.5 })
             ],
-            water: [rect(5, -2, 12, 9, -0.7)],
+            water: [rect(5, -2, BWALK.len + 2, 9, -0.7)],
             /* The bar stops short of the rails on both sides. Partly so there
                is a second way through for anyone who would rather thread a
                gap than trust the run-out, and partly for the camera: a bar
                this tall spanning the whole lane hides the flag behind it. */
-            extra: beam(10.6, 7.6, 0.5, 3.8),
-            tee: { x: 2.5, z: 1.6 }, cup: { x: 13.2, z: 9.5 },
+            extra: beam(BWALK.bar, 7.6, 0.5, 3.8).concat([bank(1.1, 10.9, 3.1, -Math.PI / 4)]),
+            tee: { x: 2.5, z: 3.4 }, cup: { x: BWALK.cx, z: BWALK.cz },
             decor: [
                 piling(7.5, 3.0, -0.7),
                 piling(11.0, 3.0, -0.7),
                 buoy(9.2, 5.0, -0.7, { variant: 1 }),
                 palm(-1.8, 9.6),
-                palm(16.4, 12.4, { yaw: 1.1 })
+                palm(BWALK.len + 6.4, 12.4, { yaw: 1.1 })
             ]
         }),
         build({
@@ -3807,23 +3817,32 @@
                boardwalk down the east side, a plank with no rail on its water
                side, putted along in two.
 
+               The second stone leans (`lean`, v1.288.0) and stands west of
+               the line to the pin, which is over on the east side: a rubber
+               face throws a ball back off itself (physics → the landing), so
+               a skip that comes down on it is turned east, towards the pin.
+               A chip struck straight at the flag misses the stone and drowns;
+               the ace is aimed left of the flag on purpose (0.12%). Level
+               stones in a row put the straight chip in 80% of the time.
+
                It replaced The Reach (a carry to a rock and a crater that
                gathered everything), a par four with no ace on it at all. */
             name: 'Ducks and Drakes', par: 3,
             bag: ['putter', 'chipper', 'wedge'],
             blurb: 'Skip it off the rubber stones and on to the green, or walk the boardwalk round.',
             pads: (function () {
-                function stone(cx, cz, r) {
+                function stone(cx, cz, r, lean) {
                     var p = pad(cx - r, cz - r, 2 * r, 2 * r, 0, 'rubber');
                     p.r = r;
                     p.rIn = r;
+                    if (lean) { p.sx = lean; p.y = -lean * r; }   // level at its middle; leans down to the east when lean < 0
                     return p;
                 }
                 return [
                     pad(0, 0, 6, 4),
                     pad(6, 0, 1.4, 22, 0, 'wood'),
                     stone(3, 7.8, 1.6),
-                    stone(3, 12.3, 1.3),
+                    stone(DUCK.x, 12.3, DUCK.r, DUCK.lean),
                     /* The green gathers: a hollow with a flat floor round the
                        cup (`mesa` turned upside down), so a skip that comes
                        down near the pin is drawn in rather than run past. A
@@ -3831,14 +3850,14 @@
                        green has to stay level with the boardwalk beside it. */
                     (function () {
                         var g = pad(0, 16, 6, 6);
-                        g.bumps = [mesa(3, 19, 1.3, 1.5, -0.18)];
+                        g.bumps = [mesa(DUCK.cup, DUCK.cz, 1.3, DUCK.flank, -0.18)];
                         return g;
                     })()
                 ];
             })(),
             water: [rect(-5, 4, 11, 12, -0.7)],
             gaps: [shore(rect(-5, 4, 11, 12), 0.6)],
-            tee: { x: 3, z: 1.6 }, cup: { x: 3, z: 19 },
+            tee: { x: 3, z: 1.6 }, cup: { x: DUCK.cup, z: DUCK.cz },
             decor: [
                 buoy(-2.5, 9.5, -0.7),
                 buoy(-1.0, 14.0, -0.7, { variant: 1 }),
