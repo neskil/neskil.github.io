@@ -352,7 +352,7 @@ canvas:active { cursor: grabbing; }
    it; nothing drags it), the maps list's plans and the achievements' icons:
    on a phone those were dead patches in the shop — a swipe that landed on a
    card's picture neither scrolled the panel nor slid the shelf, and "it felt
-   like something was overlapping" (the owner, v1.291.1). A picture added to
+   like something was overlapping" (the owner, v1.292.1). A picture added to
    a scrolling panel goes in this list; ui-tests checks every one here. */
 .cc-map, .hc-map, .mm-canvas, .bc-swatch, .ml-plan, .ach-item canvas, #shop-cele-preview {
     touch-action: manipulation; cursor: inherit;
@@ -6220,7 +6220,7 @@ body.flight-mode .controls { display: none; }
     cursor: grab;
     /* Sideways spins the club or ball, and up and down is the panel's: on a
        phone this stage is a third of the shop, and with `none` a swipe up
-       over it turned the model instead of scrolling (v1.291.1). A drag that
+       over it turned the model instead of scrolling (v1.292.1). A drag that
        starts sideways still tilts as it goes; a mouse still does both. */
     touch-action: pan-y;
     justify-self: center;

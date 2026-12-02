@@ -227,6 +227,17 @@
          saddle  [cx, cz], a, s    a·(dx² - dz²)/s²: a pass between two hills
          gauss   [cx, cz], a, s    a·e^(-r²/2s²): one smooth hill, or a well
          spiral  [cx, cz], k, n, a  a·sin(k·r − n·θ): n grooves winding inwards
+         rose    [cx, cz], n, R, a, rot, tw   a·cos(n(θ − rot − tw·r))·(r/R)²e^(1−(r/R)²):
+                 n petal hills and n valleys between them, biggest at r = R,
+                 twisted into a pinwheel by tw
+         lemniscate [cx, cz], c, a, s, rot   a·e^(−(F/s)²) with F the figure of
+                 eight (X²+Z²)² − 2(X²−Z²) in units of c: a groove (a < 0) or a
+                 ridge (a > 0) along the curve, broad and flat where it crosses
+         terrace [cx, cz], a, n, step, r0, w, p   a·(S(t)/n − 1): a stepped cone
+                 of n flat treads, `step` deep, risers a fraction w of a tread,
+                 a flat top r0 across, round or (p > 2) squared off by a p-norm.
+                 Zero on the top, −a past the foot: a ziggurat (a > 0) or an
+                 amphitheatre (a < 0), with the cup on the zero either way
 
        height = plane + bumps + M·F, where F is the sum of the terms and M the
        product of the calm masks; the gradient is M∇F + F∇M, which is the one
@@ -288,6 +299,62 @@
                 f += (t.a === undefined ? 1 : t.a) * ((h00 * (1 - ux) + h10 * ux) * (1 - uz) + (h01 * (1 - ux) + h11 * ux) * uz);
                 if (fx > 0 && fx < G.nx - 1) g.x += (t.a === undefined ? 1 : t.a) * ((h10 - h00) * (1 - uz) + (h11 - h01) * uz) / G.d;
                 if (fz > 0 && fz < G.nz - 1) g.z += (t.a === undefined ? 1 : t.a) * ((h01 - h00) * (1 - ux) + (h11 - h10) * ux) / G.d;
+            } else if (t.rose) {
+                /* In polar terms f = a·cos(nφ)·w(r), φ = θ − rot − tw·r and
+                   w = q·e^(1−q), q = r²/R². Both parts of the slope carry a
+                   1/r or 1/r² that w's r² cancels, so it is written with e^(1−q)
+                   and nothing divides by r at the middle. */
+                dx = x - t.rose[0]; dz = z - t.rose[1];
+                var R2 = t.R * t.R, rq = (dx * dx + dz * dz) / R2, ex = Math.exp(1 - rq);
+                var tw = t.tw || 0, rr = Math.sqrt(dx * dx + dz * dz);
+                v = t.n * (Math.atan2(dz, dx) - (t.rot || 0) - tw * rr);
+                var cs = Math.cos(v), sn = Math.sin(v);
+                f += t.a * cs * rq * ex;
+                // fr/r and fθ/r²: radial and round-the-circle, over r.
+                var frr = t.a * ex / R2 * (cs * (2 - 2 * rq) + t.n * tw * sn * rr);
+                var fth = -t.a * t.n * sn * ex / R2;
+                g.x += frr * dx - fth * dz;
+                g.z += frr * dz + fth * dx;
+            } else if (t.lemniscate) {
+                var lc = Math.cos(t.rot || 0), ls = Math.sin(t.rot || 0), c = t.c;
+                dx = x - t.lemniscate[0]; dz = z - t.lemniscate[1];
+                var X = (dx * lc + dz * ls) / c, Z = (-dx * ls + dz * lc) / c, Q = X * X + Z * Z;
+                var F = Q * Q - 2 * (X * X - Z * Z);
+                e = Math.exp(-(F * F) / (t.s * t.s));
+                f += t.a * e;
+                d = t.a * e * (-2 * F / (t.s * t.s)) / c;
+                var FX = 4 * X * (Q - 1), FZ = 4 * Z * (Q + 1);
+                g.x += d * (FX * lc - FZ * ls);
+                g.z += d * (FX * ls + FZ * lc);
+            } else if (t.terrace) {
+                /* t counts the treads still above this point; S(t) is t
+                   floored, plus a smoothstep up the riser that ends each
+                   tread. A tread is level, so a ball can stop on any of them. */
+                dx = x - t.terrace[0]; dz = z - t.terrace[1];
+                var p = t.p || 2, adx = Math.abs(dx), adz = Math.abs(dz), u, ux = 0, uz = 0;
+                if (p === 2) {
+                    u = Math.sqrt(dx * dx + dz * dz);
+                    if (u > 1e-9) { ux = dx / u; uz = dz / u; }
+                } else {
+                    u = Math.pow(Math.pow(adx, p) + Math.pow(adz, p), 1 / p);
+                    if (u > 1e-9) {
+                        ux = (dx < 0 ? -1 : 1) * Math.pow(adx / u, p - 1);
+                        uz = (dz < 0 ? -1 : 1) * Math.pow(adz / u, p - 1);
+                    }
+                }
+                var n = t.n, st = t.step, w = t.w || 0.35;
+                var tt = (n * st + (t.r0 || 0) - u) / st, S, dS = 0;
+                if (tt >= n) S = n;
+                else if (tt <= 0) S = 0;
+                else {
+                    var k = Math.floor(tt), fr = tt - k, y = (fr - (1 - w)) / w;
+                    if (y <= 0) S = k;
+                    else { S = k + y * y * (3 - 2 * y); dS = 6 * y * (1 - y) / w; }
+                }
+                f += t.a * (S / n - 1);
+                // dS/dt · dt/du (−1/step) · ∇u
+                d = -t.a / n * dS / st;
+                g.x += d * ux; g.z += d * uz;
             } else if (t.gauss) {
                 dx = x - t.gauss[0]; dz = z - t.gauss[1];
                 v = t.a * Math.exp(-(dx * dx + dz * dz) / (2 * t.s * t.s));
