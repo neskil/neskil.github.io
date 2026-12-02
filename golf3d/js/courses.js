@@ -6012,25 +6012,30 @@
                it at all. The ball goes over because the floor throws it over,
                and the first time it happens is worth the whole course.
 
-               The pad and the tee are over on the west side, the pin is over
-               on the east, and a bank across the far west corner turns a ball
-               running up the lane on to the pin — Sea Legs' kicker. A pad
-               throws a ball up and leaves its heading alone, so with the tee,
-               the pad and the pin in a row the putt at the flag was the ace
-               (README → "The hole lab"); out of line, the pad is the way over
-               and the bank the way in, and the safe two is over and a putt
-               across. */
+               The tee is at the foot of a narrow lane, the wall is across its
+               head, and the green is behind the wall and off to the east — a
+               J, hidden from the tee until the ball is over. Its far west
+               corner is a quarter round as big as the lane is wide, so a ball
+               that comes down off the pad and runs on rides the curve and is
+               turned east along the back towards the pin. A pad throws a ball
+               up and leaves its heading alone, so the read is the slant up
+               the lane: square at the curve and it comes round to the flag.
+               The safe two is over and a putt across.
+
+               It was a seven-wide rectangle with the wall across it and a 45°
+               bank in the corner (to v1.286.0): the same question, on the
+               course's plainest plan. Measured: 0.32%, an opener's share. */
             name: 'The Springboard', par: 3,
-            blurb: 'A wall too tall to fly and a bag with nothing that flies. Stand on the pad instead.',
+            blurb: 'A wall too tall to fly and a bag with nothing that flies. Stand on the pad instead — the green is round the corner behind it.',
             pads: [
-                pad(0, 0, 7, 20),
-                sprung(1.6, 8.6, 1.2, 10.2)
+                pad(0, 0, 3.6, 10.2),
+                rounded(pad(-1, 10.2, 9.5, 8.3), { nw: 4.5, ne: 1.5 }),
+                sprung(1.8, 8.4, 1.2, 10.2)
             ],
             extra: [
-                wall(-0.2, 10.2, 7.4, 0.4, 1.35, { base: -0.1 }),
-                bank(1.1, 18.9, 3.1, -Math.PI / 4)
+                wall(-0.2, 10.2, 4, 0.4, 1.35, { base: -0.1 })
             ],
-            tee: { x: 1.4, z: 1.6 }, cup: { x: 6.2, z: 18.9 }
+            tee: { x: 1.8, z: 1.6 }, cup: { x: 6.2, z: 16.5 }
         }),
         build({
             /* The cone the course is named for, which for sixty releases it
@@ -6122,6 +6127,14 @@
                boards on whichever side it lands — usually the near one, rolling
                back to you. A putter cannot get it round at all.
 
+               The green past it ends in a half round, and the pin is at the
+               back of it, where a ball out of the loop at pace comes to rest
+               off the curve (rest map, v1.287.0); the sand that stood across
+               the back is gone, and the curve hands an overhit ball back
+               instead. The pin used to sit in the middle of a square green
+               and aced 0.37%; at the back it is 0.29%, all of it through the
+               loop — a pin out east was aced off the belt lane instead.
+
                And there is a way that does not need the nerve: the belt lane
                up the east side, running back at you, which a firm putt or a
                soft mallet climbs and comes out on the green a long putt from
@@ -6140,8 +6153,7 @@
                 pad(0, 3.5, 7, 4, 1, 'wood', 0, -0.25),        // the drop
                 pad(0, 7.5, 5.5, 3.9, 0, 'wood'),              // under the ride
                 belt(5.5, 7.5, 1.5, 3.9, 0, -6),               // the long way, against the run
-                pad(0, 11.4, 7, 6.6),
-                pad(0, 18, 7, 1.6, 0, 'sand')
+                rounded(pad(0, 11.4, 7, 7.4), { nw: 3.5, ne: 3.5 })
             ],
             loops: [loop(2.5, 9.7, 0, 1.1, 1)],
             /* The housing. Low, and kept out from under the track: the back
@@ -6153,7 +6165,7 @@
                 wall(2.86, 8.5, 0.24, 0.95, 0.6, { base: -0.1 }),   // between the lanes
                 wall(4.08, 8.5, 1.42, 2.7, 0.6, { base: -0.1 })     // and east
             ],
-            tee: { x: 3.3, z: 1.5 }, cup: { x: 3.5, z: 15 }
+            tee: { x: 3.3, z: 1.5 }, cup: { x: 3.3, z: 17.5 }
         }),
         build({
             /* A lake of lava with three tiles of crust across it, and the
