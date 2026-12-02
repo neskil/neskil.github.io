@@ -1055,7 +1055,7 @@
                     R.buildHole(h, c.theme, null);
                     var rects = P.fenceRects(h);
                     R.state.scene.traverse(function (o) {
-                        if (!o.isInstancedMesh || !/^woods-(cone|crown)$/.test(o.name)) return;
+                        if (!o.isInstancedMesh || !/^woods-(cone|crown)(Far)?$/.test(o.name)) return;
                         for (var i = 0; i < o.count; i++) {
                             o.getMatrixAt(i, _fm4);
                             _fv.setFromMatrixPosition(_fm4);
