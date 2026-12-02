@@ -1766,6 +1766,31 @@
                     G3.nextCourseId('seaside') !== 'showcase');
             })();
 
+            /* The main quest: every course of a kind in order, and after a
+               course the next one in its line. */
+            (function () {
+                var mini = G3.questLine('mini'), adv = G3.questLine('adventure'), lng = G3.questLine('long');
+                var save = { courses: {}, holes: {} };
+                var q0 = G3.questProgress(save, 'mini');
+                assert('a fresh quest starts on the first course of its kind',
+                    q0.next === mini[0] && q0.done === 0 && !q0.complete && q0.total === mini.length);
+                save.courses[mini[0].id] = { rounds: 1 };
+                assert('…and moves on once that course has been played through',
+                    G3.questProgress(save, 'mini').next === mini[1] && G3.questProgress(save, 'mini').done === 1);
+                mini.forEach(function (c) { save.courses[c.id] = { rounds: 2 }; });
+                var qd = G3.questProgress(save, 'mini');
+                assert('a finished line says so and starts again from the top',
+                    qd.complete && qd.next === mini[0] && qd.done === mini.length);
+                assert('next in line walks a kind, then on to the next kind, then round',
+                    G3.nextInLine(mini[0].id) === mini[1].id &&
+                    G3.nextInLine(mini[mini.length - 1].id) === adv[0].id &&
+                    G3.nextInLine(adv[adv.length - 1].id) === lng[0].id &&
+                    G3.nextInLine(lng[lng.length - 1].id) === mini[0].id &&
+                    G3.nextInLine('showcase') === null);
+                assert('no quest line holds the playtest',
+                    mini.concat(adv, lng).every(function (c) { return !c.playtest; }));
+            })();
+
             /* The other two showcases: six holes of mini golf, or of the long
                game, and every deal goes for the holes with the fewest stars
                first (the owner: "six holes I haven't played or have zero stars
