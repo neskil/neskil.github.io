@@ -6005,15 +6005,30 @@ twice running (`course → add` passes the last one):
 - *hairpin* — out, across and back, the two legs sharing one kerb;
 - *cascade* — a step or ramp down into nearly every cell;
 - *pipe* — two islands with a cell of air between and a pipe from the
-  first to the second, which stands higher or lower.
+  first to the second, which stands higher or lower;
+- *jump* — the pipe's gap with a launch pad (`sprung`) instead of a pipe:
+  hit it with pace and the ball flies the gap on to the far island, mostly
+  lower; too soft and it drops in (v1.300.0);
+- *gauntlet* — a run of five to seven cells with one turn, something in
+  every cell of it;
+- *marathon* — a lane, a room to get across, more lane and a plaza at the
+  end: a dozen cells and more, par five or six.
+
+The long shapes, the jump and the machines below are the owner's ask of
+v1.300.0: "a bit more diverse … some harder or longer, with some obstacles,
+some decor". The grid is eleven cells wide and fifteen deep for them.
 
 Pieces are laid where the last one left off, only on free cells, never
 south of the tee's row (the seat is behind it) or more than four cells
 either side; a blueprint that will not fit is dealt again. Each piece is
 level, a step down, or (a straight cell) a ramp. Straight cells may hold one
-thing from `THINGS` — eighteen of them, from bumpers, posts, a slalom, moguls
+thing from `THINGS` — twenty-one of them, from bumpers, posts, a slalom, moguls
 and a bunker to blades, gates, a funnel, slingshots, a camber, a windmill, an
-unrailed plank and a flipper — dealt more often, and the harder ones only,
+unrailed plank and a flipper, and from the adventure shelf a speed strip
+(`rollover`), a wall with a door in it or two (`aperture`) and a
+loop-the-loop in a housing that leaves no way on but the ride (Loop the
+Loop's, fitted to a cell; `tests.html` fires a sweep at it to prove it) —
+dealt more often, and the harder ones only,
 the further into the round (`d = n / 14`), and never the same one two cells
 running. Every edge that neither leads on nor lies inside its own room gets a
 kerb (segmented along a ramp; where two pieces at different heights sit side
@@ -6042,8 +6057,19 @@ as the joint the ball came in by, or the carpet steps there by the mound's
 height. The pad is drawn on a 0.2 grid (`pad.res`; `TERRAIN_FINE` is the
 floor for a pad that asks), and the renderer shrinks the patch to whatever
 of it is level (`levelSquare`), so a cup on uneven ground anywhere gets a
-smaller flat square instead of a step. Par is two plus one each for length, four
-turns, two hard things and a hairpin. Built with `portals.world()`, so every
+smaller flat square instead of a step. Par is two plus one each for length (and
+another past eleven cells), four turns, two hard things, a hairpin, and a
+jump or a marathon; at most six. A room may hold a turntable now as well.
+
+**The gardens** (`gardens`). Round every hole float two to four lawns of its
+own, a step or two under the lane beside them, each with something on it:
+trees, firs, palms, an outcrop, a bench, barrels and crates, a windmill —
+picked by the world (firs in the snow, palms by the sea, rock in space,
+clutter indoors). They are `oob` and drawn as the grass they are
+(`pad.lawn`, `render.js → addTerrain`/`addPad`), kept a margin off every
+kerb, away from the tee's seat and never beside an unrailed plank.
+`turntable.html?course=endless&seed=<n>&n=<k>` photographs six holes of a
+round from hole k. Built with `portals.world()`, so every
 lane is open, unstaked and hung in the air. `tests.html → ENDLESS` plays
 three dozen with the bot.
 
