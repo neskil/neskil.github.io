@@ -370,6 +370,17 @@
             g.fill();
         }
 
+        // Magnet strips: a red line along the strip.
+        var mags = hole.magnets || [], mi;
+        for (mi = 0; mi < mags.length; mi++) {
+            g.strokeStyle = 'rgba(216,40,58,0.9)';
+            g.lineWidth = Math.max(1.5, 0.26 * scale);
+            g.beginPath();
+            g.moveTo(toX(mags[mi].x0), toY(mags[mi].z0));
+            g.lineTo(toX(mags[mi].x1), toY(mags[mi].z1));
+            g.stroke();
+        }
+
         var k, wl, B;
         for (k = 0; k < hole.walls.length; k++) {
             wl = hole.walls[k];

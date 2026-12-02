@@ -3523,6 +3523,9 @@
        course can be reached along the floor, so the bag stops being a choice of
        how hard and becomes a choice of how high. */
 
+    // Jackpot's magnet strip (parlour 6), across the way to the mouth.
+    var JACK = { x0: 1.6, z0: 4.3, x1: 4.4, z1: 5.7, pull: 18, reach: 0.75 };
+
     // Under the Boardwalk's east leg, bar and pin (tidewater 5).
     var BWALK = { len: 6.5, bar: 7.6, cx: 8.4, cz: 9.0 };
 
@@ -5367,10 +5370,11 @@
                of the ball's speed — miss both and the next shot is played from
                a standing start in a hole. */
             name: 'Two Ramps', par: 3,
-            /* The steep ramp wants more pace than a putter has in it, and the
-               mini bag (CONFIG.MINI_BAG) has nothing else that rolls; the
-               mallet is the club that makes the steep way a choice. */
-            bag: ['putter', 'mallet', 'chipper', 'wedge'],
+            /* The steep ramp wants more pace than a putter has in it; the
+               mallet is the club that makes the steep way a choice. The bag
+               carried a chipper and a wedge as well until v1.289.0, and the
+               chip straight at the flag landed on the deck and dropped 96% of
+               the time, so it plays with mini golf's own two now. */
             blurb: 'Two ways up to the deck, one steep and one long, and a drain down the middle of them.',
             pads: [
                 pad(0, 0, 9, 7),
@@ -5457,7 +5461,18 @@
                back. Nothing on the table goes in on a straight line — the
                vault is in the way of a putt at the flag and its wall stands
                higher than a pitch at the flag comes down. Par is three now;
-               it was four with three doors and none of them led anywhere. */
+               it was four with three doors and none of them led anywhere.
+
+               And a magnet across the way to the mouth (`magnets`, physics →
+               magnet strips, v1.289.0), which is what makes it a finisher.
+               The pipe keeps the pace it is given, so the window was wide —
+               0.44%, three times a closer's share, most of it a chip, the
+               bag having had a chipper in it. The chipper is gone, and the
+               strip grabs anything soft: a ball has to be firm enough to
+               cross the magnet and soft enough that what comes out over the
+               dome stops at the pin, and that window is 0.09%. A ball the
+               magnet takes runs along it and off one end, a putt from the
+               mouth or the vault. */
             var W = 9.4, L = 19, cx = 4.7, cz = 15.4, mx = 1.4, mz = 8.4;
             var p = pad(0, 0, W, L);
             p.round = { nw: 4.5, ne: 4.5, sw: 1.8, se: 1.8 };   // just short of a dome: the cup keeps its flat
@@ -5474,10 +5489,10 @@
             }
             return build({
                 name: 'Jackpot', par: 3,
-                bag: ['putter', 'mallet', 'chipper', 'wedge'],
-                blurb: 'The pin is in the vault and the vault opens at the back. Go round, or find the hole in the table — it comes out over the pin.',
+                blurb: 'The pin is in the vault and the vault opens at the back. Go round, or find the hole in the table — firm enough to cross the magnet, and it comes out over the pin.',
                 pads: [p],
                 warps: [pipe(mx, mz, cx, cz + 2.75, Math.PI, 0.45)],
+                magnets: [JACK],
                 extra: [].concat(
                     arc(cx, cz, 2.6, 175 * Math.PI / 180, 365 * Math.PI / 180, { h: 1.3, t: 0.3 }),
                     [bumper(2.6, 6.4), bumper(6.8, 6.4), post(mx - 0.7, mz - 0.6), bumper(4.7, 9.6),
