@@ -5372,7 +5372,7 @@
             name: 'Two Ramps', par: 3,
             /* The steep ramp wants more pace than a putter has in it; the
                mallet is the club that makes the steep way a choice. The bag
-               carried a chipper and a wedge as well until v1.289.0, and the
+               carried a chipper and a wedge as well until v1.290.0, and the
                chip straight at the flag landed on the deck and dropped 96% of
                the time, so it plays with mini golf's own two now. */
             blurb: 'Two ways up to the deck, one steep and one long, and a drain down the middle of them.',
@@ -5464,7 +5464,7 @@
                it was four with three doors and none of them led anywhere.
 
                And a magnet across the way to the mouth (`magnets`, physics →
-               magnet strips, v1.289.0), which is what makes it a finisher.
+               magnet strips, v1.290.0), which is what makes it a finisher.
                The pipe keeps the pace it is given, so the window was wide —
                0.44%, three times a closer's share, most of it a chip, the
                bag having had a chipper in it. The chipper is gone, and the

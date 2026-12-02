@@ -32,7 +32,7 @@ The owner: "think of new kinds of surfaces we could add … some gravity tiles
 (so you can play either on the wall or upside down on some gravity bending
 maps) or some new hazards like lava or something else you can come up with."
 Lava and the cooling crust shipped (v1.225.0, README → "Lava, and the crust"),
-the turntable (v1.279.0), speed tiles and rubber (v1.280.0), magnet strips (v1.289.0), and gravity
+the turntable (v1.279.0), speed tiles and rubber (v1.280.0), magnet strips (v1.290.0), and gravity
 tiles (v1.284.0) — README →
 "Adventure golf" has all of them. Mud was dropped: sand already plugs a
 landing ball and keeps 0.02 of its speed, so a bog would play as a bunker.
