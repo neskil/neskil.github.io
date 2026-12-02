@@ -347,9 +347,18 @@ canvas:active { cursor: grabbing; }
 /* The rule above is for the board, which is dragged; these are pictures. A
    course card's plan fills most of the card, so with `touch-action: none` a
    swipe that began on it was swallowed and the picker scrolled only from the
-   gutters. The minimap and the hole card's plan sit in scrolling panels too. */
-.cc-map, .hc-map, .mm-canvas { touch-action: manipulation; cursor: inherit; }
-.cc-map:active, .hc-map:active, .mm-canvas:active { cursor: inherit; }
+   gutters. The minimap and the hole card's plan sit in scrolling panels too.
+   So do the Pro Shop's card pictures, the celebration preview (a tap replays
+   it; nothing drags it), the maps list's plans and the achievements' icons:
+   on a phone those were dead patches in the shop — a swipe that landed on a
+   card's picture neither scrolled the panel nor slid the shelf, and "it felt
+   like something was overlapping" (the owner, v1.293.1). A picture added to
+   a scrolling panel goes in this list; ui-tests checks every one here. */
+.cc-map, .hc-map, .mm-canvas, .bc-swatch, .ml-plan, .ach-item canvas, #shop-cele-preview {
+    touch-action: manipulation; cursor: inherit;
+}
+.cc-map:active, .hc-map:active, .mm-canvas:active, .bc-swatch:active, .ml-plan:active,
+.ach-item canvas:active, #shop-cele-preview:active { cursor: inherit; }
 
 /* ── clubs and power ────────────────────────────────────────────────────── */
 
@@ -6215,11 +6224,19 @@ body.flight-mode .controls { display: none; }
     border: 1px solid var(--panel-border);
     overflow: hidden;
     cursor: grab;
-    touch-action: none;
+    /* Sideways spins the club or ball, and up and down is the panel's: on a
+       phone this stage is a third of the shop, and with `none` a swipe up
+       over it turned the model instead of scrolling (v1.293.1). A drag that
+       starts sideways still tilts as it goes; a mouse still does both. */
+    touch-action: pan-y;
     justify-self: center;
 }
 .shop-preview-wrap:active { cursor: grabbing; }
+/* A canvas is `none` of its own (the board's rule), and the browser takes the
+   strictest touch-action between a finger and the scroller: the stage's pan-y
+   is only the stage's if its canvas says so too. */
 .shop-preview-wrap canvas {
+    touch-action: pan-y;
     display: block;
     width: 100%;
     height: 100%;
@@ -6379,6 +6396,9 @@ body.flight-mode .controls { display: none; }
 .shop-tab.on .ico { color: #16180f; }
 .shop-cats[hidden], .shop-preview-wrap[hidden] { display: none; }
 .shop-club-wrap { cursor: default; }
+/* The flat stages (the club without WebGL, the celebration) are pictures, not
+   something dragged: the panel's in every direction. */
+.shop-club-wrap, .shop-club-wrap canvas { touch-action: manipulation; }
 /* The Clubs and Bags shelves: the real models on the 3D stage, given room. */
 .shop-preview-wrap.gear {
     width: 100%;
