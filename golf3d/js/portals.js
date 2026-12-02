@@ -1248,7 +1248,7 @@
     });
 
     /* The Tree City — the forge's b6-02, the first keep since the Pop-Up
-       Book (v1.287.0, the owner: "keep · fun 2/5 · difficulty 3 · look 4/5
+       Book (v1.290.0, the owner: "keep · fun 2/5 · difficulty 3 · look 4/5
        … The brush work for fairway a bit off and non sharp. Didn't test if
        there was collision with the trees. Cool map", a three on the par
        four). The ground is Climbing the Tree City's own, by the stream under

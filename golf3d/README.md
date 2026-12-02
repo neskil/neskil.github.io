@@ -5713,7 +5713,7 @@ without the stakes round its pool, the mini bag picking the putter or the
 mallet for you, the glide on ice, and The Springboard's pad and embers.
 
 **Batch 7: the world's water, the world's corridor, a wider patch, and a
-keep** (v1.287.0). Batch 6's second copy (from build v1.286.0) was the first
+keep** (v1.290.0). Batch 6's second copy (from build v1.286.0) was the first
 copy played whole: fourteen of fourteen rated, on the six-chip form. One keep
 (the Tree City), nine fixes, four drops. What was liked were the four
 best-looking worlds, every one a long dogleg in a busy place: glowwood (fun 4,

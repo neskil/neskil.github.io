@@ -486,7 +486,7 @@
     // …and the second (v1.221.0): Echronedal's night, so Great A'Tuin's stars, as its forged map had.
     SCENES.fire = SCENES.turtle;
     SCENES.popup = SCENES.attic;
-    // …and the Tree City (v1.287.0): a wood of giants, so the mushroom wood's.
+    // …and the Tree City (v1.290.0): a wood of giants, so the mushroom wood's.
     SCENES.treecity = SCENES.mushroom;
     SCENES.fjord = SCENES.abyss;
 
