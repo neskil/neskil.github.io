@@ -8791,7 +8791,7 @@
        play over the pass of, two wells, and a field you tee off a platform
        hovering above, a spiral and a volcano. Each deal picks its own
        holes out of a curated library, so the
-       same eight families make a different six holes every round (see the
+       same fourteen families make a different six holes every round (see the
        library below: the variants are curated, the deal is not).
 
        Wherever the cup is, the ground there is made flat: the field is faded
@@ -8805,17 +8805,18 @@
     var CHALLENGE_BAG = ['putter', 'mallet', 'chipper', 'wedge'];
     var CHALLENGE_CALM = { r0: CUP_FLAT + 0.2, r1: CUP_FLAT + 2.2 };
 
-    function calmAround(pts) {
+    function calmAround(pts, r) {
+        r = r || [CHALLENGE_CALM.r0, CHALLENGE_CALM.r1];
         return pts.map(function (q) {
-            return { x: q.x, z: q.z, r0: CHALLENGE_CALM.r0, r1: CHALLENGE_CALM.r1 };
+            return { x: q.x, z: q.z, r0: r[0], r1: r[1] };
         });
     }
 
-    /* The library: eight families, two or three curated variants each.
+    /* The library: fourteen families, two or three curated variants each.
        Every one is a hole somebody chose — the field's numbers, the tee and
        the cup — rather than a roll of the dice, because a random cup on a
        random sea is more often a dull hole than a strange one. What a deal
-       does is pick six of the eight families and one variant out of each
+       does is pick six of the fourteen families and one variant out of each
        (dealChallenge), so a round is still a surprise and every hole in it is
        one that has been looked at.
 
@@ -8826,6 +8827,17 @@
        suite plays every variant in the library. */
     var TAU = Math.PI * 2;
     function ph(k, x) { return 1.5 * Math.PI - k * x; }   // a wave's trough at x
+
+    /* n seas of the same length laid at n even angles round half a turn:
+       three make a honeycomb, five a quasicrystal (it never repeats). */
+    function lattice(n, k, a, ph0) {
+        var out = [], i, t;
+        for (i = 0; i < n; i++) {
+            t = Math.PI * i / n + Math.PI / 2;
+            out.push({ wave: [k * Math.cos(t), k * Math.sin(t)], a: a, ph: ph0 });
+        }
+        return out;
+    }
 
     var CHALLENGE_LIBRARY = [
         { family: 'sine', variants: [
@@ -8846,6 +8858,14 @@
             { name: 'Waffle', par: 3, f: [0, 0, 13, 22], tee: [6.5, 2], cup: [3.8, 19],
               blurb: 'The same crossed seas, finer: forty little hollows between you and the flag.',
               field: [{ wave: [TAU / 3.8, 0], a: 0.19, ph: 1.0 }, { wave: [0, TAU / 3.8], a: 0.19, ph: 0.2 }] }
+        ] },
+        { family: 'lattice', variants: [
+            { name: 'Quasicrystal', par: 3, f: [0, 0, 14, 22], tee: [7, 2], cup: [9.2, 18.4],
+              blurb: 'Five seas at five-fold angles: a pattern that is never quite the same twice. No two hollows break alike.',
+              field: lattice(5, TAU / 4.4, 0.12, 0.3) },
+            { name: 'Honeycomb', par: 3, f: [0, 0, 14, 22], tee: [7, 2], cup: [4.6, 18.2],
+              blurb: 'Three seas at sixty degrees make a hive of cells. Hop from rim to rim, or roll the seams between them.',
+              field: lattice(3, TAU / 3.6, 0.18, 0.5 * Math.PI) }
         ] },
         { family: 'ripple', variants: [
             { name: 'Stone in a Pond', par: 3, f: [0, 0, 14, 22], tee: [7, 2], cup: [7, 19.5],
@@ -8893,6 +8913,14 @@
               blurb: 'Three arms, and you are teeing off at the edge of one. Across them, or along?',
               field: [{ spiral: [9, 11], k: TAU / 3.6, n: 3, a: 0.46 }] }
         ] },
+        { family: 'rose', variants: [
+            { name: 'Four-Leaf', par: 3, f: [0, 0, 16, 20], tee: [8, 2], cup: [8, 12],
+              blurb: 'A clover of four hills round the cup, and one of them square on your line. Over it, or round by a valley?',
+              field: [{ rose: [8, 12], n: 4, R: 4, a: 0.75, rot: 0 }] },
+            { name: 'Pinwheel', par: 3, f: [0, 0, 16, 20], tee: [8, 2], cup: [8, 12.5],
+              blurb: 'Five blades, twisted. Find the valley that curls the right way and it spins you into the middle.',
+              field: [{ rose: [8, 12.5], n: 5, R: 4.6, a: 0.65, rot: 0.3, tw: 0.32 }] }
+        ] },
         { family: 'blackhole', variants: [
             { name: 'Event Horizon', par: 3, f: [0, 0, 16, 22], tee: [8, 2], cup: [8, 19.5],
               blurb: 'A black hole dead on the line. Go round it close enough that it bends you in, not so close it keeps you.',
@@ -8916,6 +8944,22 @@
               blurb: 'A row of holes across the hole and a thread of glass between each. Roll a bridge, or fly the lot.',
               field: [{ wave: [0, TAU / 7], a: 0.12, ph: 0.3 }],
               voids: [[1.6, 11, 2.05], [5.9, 11, 2.05], [10.1, 11, 2.05], [14.4, 11, 2.05]] }
+        ] },
+        { family: 'lemniscate', variants: [
+            { name: 'Infinity', par: 3, f: [0, 0, 16, 24], tee: [8, 6.5], cup: [8, 17.5], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.7],
+              blurb: 'Tee in one loop of a figure eight, cup in the other. The wall is low only where the loops cross.',
+              field: [{ lemniscate: [8, 12], c: 5.5, a: 0.85, s: 0.5, rot: Math.PI / 2 }] },
+            { name: 'Figure Eight', par: 3, f: [0, 0, 16, 22], tee: [8, 2], cup: [12.2, 12], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.7],
+              blurb: 'A ditch in the shape of infinity, and the cup sits inside its right-hand loop. Hop the ditch, or ride it round.',
+              field: [{ lemniscate: [8, 12], c: 4.2, a: -0.8, s: 0.8, rot: 0 }] }
+        ] },
+        { family: 'terrace', variants: [
+            { name: 'Ziggurat', par: 3, f: [0, 0, 16, 22], tee: [8, 2], cup: [8, 14], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.6], teeFlat: true,
+              blurb: 'Four square steps up to a flat top with the cup on it. Bump it up the stairs, or fly it on to the roof.',
+              field: [{ terrace: [8, 14], a: 2.4, n: 4, step: 1.6, r0: 2, w: 0.4, p: 6 }] },
+            { name: 'Amphitheatre', par: 3, f: [0, 0, 16, 22], tee: [8, 2], cup: [8, 12.5], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.6], teeFlat: true,
+              blurb: 'You tee off from the back row. The cup is on the stage, and every step down is a step up on the far side.',
+              field: [{ terrace: [8, 12.5], a: -1.8, n: 4, step: 1.5, r0: 2.4, w: 0.4 }] }
         ] },
         { family: 'volcano', variants: [
             { name: 'Volcano', par: 3, f: [0, 0, 16, 18], tee: [8, 2], cup: [8, 11],
@@ -8941,7 +8985,10 @@
         var tee = { x: v.tee[0], z: v.tee[1] }, cup = { x: v.cup[0], z: v.cup[1] };
         var field = pad(f.x - m, f.z - m, f.w + 2 * m, f.d + 2 * m, 0, 'glass');
         field.field = v.field;
-        field.calm = calmAround(v.hover ? [cup] : [cup, tee]);
+        /* A tee already on level ground (a terrace's tread, which sits at
+           −a rather than at the field's zero) is left alone: a calm there
+           would fade it back up to zero, a mound round the tee. */
+        field.calm = calmAround(v.hover || v.teeFlat ? [cup] : [cup, tee], v.calmR);
         field.hue = hue;
         if (v.voids) field.voids = v.voids.map(function (q) { return { x: q[0], z: q[1], r: q[2] }; });
         var pads = [field];
@@ -8961,7 +9008,8 @@
 
     // A colour range per family, so a round walks round the wheel.
     var CHALLENGE_HUES = [[0.78, 0.25], [0.52, 0.22], [0.92, 0.2], [0.08, 0.18],
-                          [0.62, 0.3], [0.3, 0.2], [0.85, 0.35], [0.7, 0.1], [0.45, 0.25], [0.0, 0.12]];
+                          [0.62, 0.3], [0.3, 0.2], [0.85, 0.35], [0.7, 0.1], [0.45, 0.25], [0.0, 0.12],
+                          [0.15, 0.2], [0.58, 0.3], [0.96, 0.25], [0.38, 0.22]];
 
     function challengeCourse(id, ref, holes, extra) {
         var c = {
@@ -8984,7 +9032,7 @@
         return challengeCourse('challenge-library', 'challenge-library', holes, {});
     };
 
-    /* A deal: six of the eight families, in the library's order (it climbs —
+    /* A deal: six of the fourteen families, in the library's order (it climbs —
        the plain seas first, the hover and the volcano late), and one curated
        variant out of each. Seeded, so a seed is a deal. */
     G3.dealChallenge = function (seed) {

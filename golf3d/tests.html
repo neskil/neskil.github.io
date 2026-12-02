@@ -313,7 +313,11 @@
                     { ripple: [10, 10], k: 1.1, a: 0.6, fall: 0.08 },
                     { saddle: [8, 12], a: 0.3, s: 6 },
                     { gauss: [14, 5], a: -0.9, s: 2.5 },
-                    { spiral: [12, 13], k: 1.7, n: 3, a: 0.4 }
+                    { spiral: [12, 13], k: 1.7, n: 3, a: 0.4 },
+                    { rose: [6, 14], n: 5, R: 3.5, a: 0.5, rot: 0.3, tw: 0.4 },
+                    { lemniscate: [13, 9], c: 3.5, a: -0.6, s: 0.6, rot: 0.7 },
+                    { terrace: [9, 6], a: 1.4, n: 3, step: 1.3, r0: 1.2, w: 0.45, p: 6 },
+                    { terrace: [15, 15], a: -1.1, n: 3, step: 1.2, r0: 1, w: 0.4 }
                 ], calm: [{ x: 4, z: 4, r0: 1.4, r1: 3 }, { x: 5.5, z: 6, r0: 1, r1: 3.2 }] };
                 var worst = 0, e = 1e-5, x, z, g, dx, dz;
                 for (x = 0.13; x < 20; x += 0.37) {
@@ -332,7 +336,7 @@
 
             /* The library is curated (courses.js → CHALLENGE_LIBRARY), so it is
                the library that is proven: every variant in it on flat ground
-               at the cup and holed by the bot. A deal is six of the eight
+               at the cup and holed by the bot. A deal is six of the fourteen
                families, one variant each, and a seed is a deal. */
             (function () {
                 var a1 = G3.dealChallenge(424242), a2 = G3.dealChallenge(424242), b1 = G3.dealChallenge(99);
@@ -368,7 +372,7 @@
                     if (!r.sunk) failed.push(h.name);
                     else if (r.strokes > h.par + 2) over.push(h.name + ' took ' + r.strokes);
                 });
-                assert('there are at least sixteen curated challenge holes', lib.holes.length >= 16, lib.holes.length + '');
+                assert('there are at least thirty curated challenge holes', lib.holes.length >= 30, lib.holes.length + '');
                 assert('every challenge cup is cut into flat ground', flatWorst < 1e-9,
                     flatAt + ' slopes ' + flatWorst.toExponential(2));
                 assert('the bot holes every hole in the challenge library', !failed.length, failed.join('; '));
