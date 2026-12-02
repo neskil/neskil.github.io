@@ -1708,7 +1708,7 @@
            a scale no tile has, and the mower's stripes in the light rather
            than only in the lie of the blades. */
         function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
-        function shells(kind, tex, base, layers, mow) {
+        function shells(kind, tex, base, layers, mow, calm) {
             var out = [], i, f, mat, tint;
             var warm = new THREE.Color('#dff0ae');
             /* One layer's colour: darker at the roots, and the last of it
@@ -1724,6 +1724,18 @@
             var bc = new THREE.Color(base);
             var pale = smooth01((0.2126 * bc.r + 0.7152 * bc.g + 0.0722 * bc.b - 0.40) / 0.40);
             var root = 0.40 + 0.30 * pale, tip = 1.08 - 0.10 * pale;
+            /* `calm` squeezes that spread about the stack's mean shade (the
+               0.43 below), so the far colour stays where it was. The rough's
+               blades are long and its sheet coarse, and at the full spread
+               the near rough came out as near-black roots and pale tips a
+               few pixels apart on a phone: salt-and-pepper rather than grass
+               (the owner's screenshot of Dunmore's Waste, v1.298.2, a hole
+               that is all rough from shelf to green). */
+            if (calm) {
+                var mid = root + (tip - root) * 0.43;
+                root = mid + (root - mid) * calm;
+                tip = mid + (tip - mid) * calm;
+            }
             function shade(at) {
                 return new THREE.Color(base)
                     .multiplyScalar((root + (tip - root) * at) * (1 - wet * 0.24))
@@ -1820,7 +1832,7 @@
                    shape a hole is played on — the fairway's mown edge,
                    wandering through the rough (courses `mow`) — was the one
                    shape you could not see from anywhere. */
-                rough: shells('rough', TX.shellFor('rough'), '#3c6b34', SHELL_LAYERS, 0)
+                rough: shells('rough', TX.shellFor('rough'), '#3c6b34', SHELL_LAYERS, 0, 0.6)
             },
             fins: {},
             walls: {
@@ -3767,7 +3779,14 @@
            level road (a slab, punched like any other) or on a green laid at
            the end of it. */
         var holed = cup && P.padContains(pad, cup.x, cup.z) &&
-            Math.abs(P.padHeight(pad, cup.x, cup.z) - cup.y) < 0.06 && !pad.r && !pad.lane;
+            Math.abs(P.padHeight(pad, cup.x, cup.z) - cup.y) < 0.06 && !pad.r && !pad.lane &&
+            /* …and not when something is laid over it there. A green inlaid
+               flush into rough (Dunmore's punchbowl) is level with the cup
+               too, and the rough took the cup for its own: a square of rough
+               and its grass stitched into the middle of the round green (the
+               owner's screenshot, v1.298.2). The inlay is the surface the cup
+               is in; the ground under it is cut away. */
+            !cover.some(function (c) { return P.padContains(c, cup.x, cup.z); });
         var cut = null;
         if (holed) {
             // Clamped to what the pad can actually spare, though courses.js
