@@ -8900,7 +8900,7 @@
 
     var CHALLENGE_LIBRARY = [
         { family: 'sine', variants: [
-            { name: 'Sine Sea', par: 3, f: [0, 0, 12, 22], tee: [6, 2], cup: [6, 18.5],
+            { name: 'Sine Sea', par: 3, f: [0, 0, 12, 22], tee: [2.5, 2.5], edge: { a: 1.4, s: 5 }, cup: [6, 18.5],
               blurb: 'Ridge after ridge across the line. Pace it to crest the last one and no more.',
               field: [{ wave: [0, TAU / 5.5], a: 0.42, ph: 0.6 }, { wave: [TAU / 12, 0], a: 0.1, ph: 1.3 }] },
             { name: 'Crosscurrent', par: 3, f: [0, 0, 12, 22], tee: [6, 2], cup: [9.4, 17.5],
@@ -8911,7 +8911,7 @@
               field: [{ wave: [TAU / 3.6, 0], a: 0.32, ph: ph(TAU / 3.6, 6) }] }
         ] },
         { family: 'crate', variants: [
-            { name: 'Egg Crate', par: 3, f: [0, 0, 13, 22], tee: [6.5, 2], cup: [8.2, 17.2],
+            { name: 'Egg Crate', par: 3, f: [0, 0, 13, 22], tee: [10.5, 2.5], cup: [8.2, 17.2],
               blurb: 'Two seas crossed. Every hollow is a trap and every crest a ramp.',
               field: [{ wave: [TAU / 6, 0], a: 0.36, ph: 0.4 }, { wave: [0, TAU / 6], a: 0.36, ph: 2.2 }] },
             { name: 'Waffle', par: 3, f: [0, 0, 13, 22], tee: [6.5, 2], cup: [3.8, 19],
@@ -8919,15 +8919,15 @@
               field: [{ wave: [TAU / 3.8, 0], a: 0.19, ph: 1.0 }, { wave: [0, TAU / 3.8], a: 0.19, ph: 0.2 }] }
         ] },
         { family: 'lattice', variants: [
-            { name: 'Quasicrystal', par: 3, f: [0, 0, 14, 22], tee: [7, 2], cup: [9.2, 18.4],
+            { name: 'Quasicrystal', par: 3, f: [0, 0, 14, 22], tee: [2.5, 3], edge: { a: 0.8, s: 6, b: 0.5, k: 0.55 }, cup: [9.2, 18.4],
               blurb: 'Five seas at five-fold angles: a pattern that is never quite the same twice. No two hollows break alike.',
               field: lattice(5, TAU / 4.4, 0.12, 0.3) },
-            { name: 'Honeycomb', par: 3, f: [0, 0, 14, 22], tee: [7, 2], cup: [4.6, 18.2],
+            { name: 'Honeycomb', par: 3, f: [0, 0, 14, 22], tee: [11.5, 2.5], cup: [4.6, 18.2],
               blurb: 'Three seas at sixty degrees make a hive of cells. Hop from rim to rim, or roll the seams between them.',
               field: lattice(3, TAU / 3.6, 0.18, 0.5 * Math.PI) }
         ] },
         { family: 'ripple', variants: [
-            { name: 'Stone in a Pond', par: 3, f: [0, 0, 14, 22], tee: [7, 2], cup: [7, 19.5],
+            { name: 'Stone in a Pond', par: 3, f: [0, 0, 14, 22], tee: [11.5, 2.5], edge: { a: 0.2, s: 4, b: 0.9, k: 0.6 }, cup: [7, 19.5],
               blurb: 'Rings running out from where the stone went in. Ride one round, or cut across them.',
               field: [{ ripple: [7, 10.5], k: TAU / 4.2, a: 0.52, fall: 0.07 }] },
             { name: 'Bullseye', par: 3, f: [0, 0, 14, 22], tee: [7, 2], cup: [7, 15.5],
@@ -8946,7 +8946,7 @@
               field: [{ saddle: [7, 13], a: 1.3, s: 8 }] }
         ] },
         { family: 'wells', variants: [
-            { name: 'Twin Wells', par: 4, f: [0, 0, 14, 24], tee: [7, 2], cup: [7, 21],
+            { name: 'Twin Wells', par: 4, f: [0, 0, 14, 24], tee: [11, 2.5], edge: { a: -1.6, s: 4 }, cup: [7, 21],
               blurb: 'Two wells in a rolling floor, and they take anything that comes near.',
               field: [{ gauss: [4.6, 9.5], a: -1.5, s: 1.9 }, { gauss: [9.6, 15], a: -1.5, s: 1.9 },
                       { wave: [TAU / 8, TAU / 6], a: 0.14, ph: 1.7 }] },
@@ -8965,18 +8965,22 @@
               field: [{ wave: [TAU / 5, 0], a: 0.26, ph: 0.9 }, { wave: [0, TAU / 5], a: 0.26, ph: 2.6 }] }
         ] },
         { family: 'spiral', variants: [
-            { name: 'Whirlpool', par: 3, f: [0, 0, 16, 18], tee: [8, 1.8], cup: [8, 11],
+            { name: 'Whirlpool', par: 3, f: [0, 0, 16, 18], tee: [13.5, 3], edge: { a: 1.2, s: 5, b: 0.4, k: 0.7 }, cup: [8, 11],
               blurb: 'Two grooves winding into the cup. Drop into one and let it carry you round.',
               field: [{ spiral: [8, 11], k: TAU / 3.2, n: 2, a: 0.45 }] },
-            { name: 'Galaxy', par: 3, f: [0, 0, 16, 18], tee: [2.5, 2], cup: [9, 11],
+            { name: 'Galaxy', par: 3, f: [0, 0, 16, 18], tee: [2.5, 2], edge: { a: 0.4, s: 5, b: 1, k: 0.45 }, cup: [9, 11],
               blurb: 'Three arms, and you are teeing off at the edge of one. Across them, or along?',
               field: [{ spiral: [9, 11], k: TAU / 3.6, n: 3, a: 0.46 }] }
         ] },
         { family: 'rose', variants: [
-            { name: 'Four-Leaf', par: 3, f: [0, 0, 16, 20], tee: [8, 2], cup: [8, 12],
-              blurb: 'A clover of four hills round the cup, and one of them square on your line. Over it, or round by a valley?',
-              field: [{ rose: [8, 12], n: 4, R: 4, a: 0.75, rot: 0 }] },
-            { name: 'Pinwheel', par: 3, f: [0, 0, 16, 20], tee: [8, 2], cup: [8, 12.5],
+            /* Teed off the side and the clover turned so the straight line
+               clips a hill's shoulder (cos 4φ = ½, φ = 15° off the tee's
+               bearing): played straight it breaks away, so it is aim wide
+               and let the hill turn it, or find the valley. */
+            { name: 'Four-Leaf', par: 3, f: [0, 0, 16, 20], tee: [2.5, 4], cup: [8, 12],
+              blurb: 'Teed off to the side of a clover, and a hill\'s shoulder is on the straight line. Aim wide and let it turn you in, or find a valley.',
+              field: [{ rose: [8, 12], n: 4, R: 4, a: 0.75, rot: Math.atan2(4 - 12, 2.5 - 8) - Math.PI / 12 }] },
+            { name: 'Pinwheel', par: 3, f: [0, 0, 16, 20], tee: [14, 5], edge: { a: 0.3, s: 5, b: 0.8, k: 0.5 }, cup: [8, 12.5],
               blurb: 'Five blades, twisted. Find the valley that curls the right way and it spins you into the middle.',
               field: [{ rose: [8, 12.5], n: 5, R: 4.6, a: 0.65, rot: 0.3, tw: 0.32 }] }
         ] },
@@ -8995,11 +8999,11 @@
               wells: [{ x: 4.5, z: 10, pull: 20, core: 0.8 }, { x: 11.5, z: 12, pull: 20, core: 0.8 }] }
         ] },
         { family: 'holes', variants: [
-            { name: 'Swiss Cheese', par: 3, f: [0, 0, 15, 22], tee: [7.5, 2], cup: [8.5, 19],
+            { name: 'Swiss Cheese', par: 3, f: [0, 0, 15, 22], tee: [3, 2.5], edge: { a: 1, s: 5, b: 0.5, k: 0.6 }, cup: [8.5, 19],
               blurb: 'Holes in the floor and nothing under them. Read the crate and keep clear of the dark.',
               field: [{ wave: [TAU / 6, 0], a: 0.22, ph: 0.8 }, { wave: [0, TAU / 6], a: 0.22, ph: 2.0 }],
               voids: [[4.5, 7.5, 1.3], [10.5, 9, 1.6], [6.5, 13, 1.2], [11, 15.5, 1.0], [3.5, 16.5, 1.1]] },
-            { name: 'Bridgework', par: 3, f: [0, 0, 16, 22], tee: [8, 2], cup: [8, 19],
+            { name: 'Bridgework', par: 3, f: [0, 0, 16, 22], tee: [12.5, 2.5], cup: [8, 19],
               blurb: 'A row of holes across the hole and a thread of glass between each. Roll a bridge, or fly the lot.',
               field: [{ wave: [0, TAU / 7], a: 0.12, ph: 0.3 }],
               voids: [[1.6, 11, 2.05], [5.9, 11, 2.05], [10.1, 11, 2.05], [14.4, 11, 2.05]] }
@@ -9013,15 +9017,15 @@
               field: [{ lemniscate: [8, 12], c: 4.2, a: -0.8, s: 0.8, rot: 0 }] }
         ] },
         { family: 'terrace', variants: [
-            { name: 'Ziggurat', par: 3, f: [0, 0, 16, 22], tee: [8, 2], cup: [8, 14], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.6], teeFlat: true,
+            { name: 'Ziggurat', par: 3, f: [0, 0, 16, 22], tee: [2, 3], edge: { a: 1.4, s: 5, b: 0.5, k: 0.5 }, cup: [8, 14], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.6], teeFlat: true,
               blurb: 'Four square steps up to a flat top with the cup on it. Bump it up the stairs, or fly it on to the roof.',
-              field: [{ terrace: [8, 14], a: 2.4, n: 4, step: 1.6, r0: 2, w: 0.4, p: 6 }] },
-            { name: 'Amphitheatre', par: 3, f: [0, 0, 16, 22], tee: [8, 2], cup: [8, 12.5], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.6], teeFlat: true,
+              field: [{ terrace: [8, 14], a: 2, n: 4, step: 1.6, r0: 2, w: 0.4, p: 6 }] },
+            { name: 'Amphitheatre', par: 3, f: [0, 0, 16, 22], tee: [14, 4], edge: { a: 1.5, s: 5 }, cup: [8, 12.5], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.6], teeFlat: true,
               blurb: 'You tee off from the back row. The cup is on the stage, and every step down is a step up on the far side.',
               field: [{ terrace: [8, 12.5], a: -1.8, n: 4, step: 1.5, r0: 2.4, w: 0.4 }] }
         ] },
         { family: 'volcano', variants: [
-            { name: 'Volcano', par: 3, f: [0, 0, 16, 18], tee: [8, 2], cup: [8, 11],
+            { name: 'Volcano', par: 3, f: [0, 0, 16, 18], tee: [3, 3], edge: { a: -1.4, s: 4, b: 0.5, k: 0.6 }, cup: [8, 11],
               blurb: 'Up the cone and into the crater. Not enough and it comes back down to you.',
               field: [{ gauss: [8, 11], a: 2.1, s: 3 }] },
             { name: 'Caldera', par: 3, f: [0, 0, 16, 18], tee: [8, 2], cup: [8, 11.5],
@@ -9043,7 +9047,11 @@
         var f = { x: v.f[0], z: v.f[1], w: v.f[2], d: v.f[3] }, m = CHALLENGE_RUN;
         var tee = { x: v.tee[0], z: v.tee[1] }, cup = { x: v.cup[0], z: v.cup[1] };
         var field = pad(f.x - m, f.z - m, f.w + 2 * m, f.d + 2 * m, 0, 'glass');
-        field.field = v.field;
+        /* The run-off past the play area (`edge`, physics.js): rises into
+           a lip on some holes so an overhit comes back, falls away on
+           others so it is gone, rolls in dunes on others. */
+        field.field = v.edge ? v.field.concat([{ edge: [f.x, f.z, f.x + f.w, f.z + f.d],
+            a: v.edge.a, s: v.edge.s, b: v.edge.b, k: v.edge.k }]) : v.field;
         /* A tee already on level ground (a terrace's tread, which sits at
            −a rather than at the field's zero) is left alone: a calm there
            would fade it back up to zero, a mound round the tee. */
