@@ -146,7 +146,7 @@
         { id: 'room', min: 0.12, w: 2 },
         { id: 'fork', min: 0.2, w: 1.9 },
         { id: 'pipe', min: 0.25, w: 1.5 },
-        // The long ones and the jump (v1.301.0, the owner: "some harder or longer, with some obstacles").
+        // The long ones and the jump (v1.302.0, the owner: "some harder or longer, with some obstacles").
         { id: 'jump', min: 0.18, w: 1.4 },
         { id: 'gauntlet', min: 0.28, w: 1.5 },
         { id: 'marathon', min: 0.38, w: 1.3 }
@@ -423,7 +423,7 @@
         { id: 'ice', min: 0.35, w: 1, names: ['The Glaze', 'Rink', 'Black Ice'], says: 'a cell of ice' },
         { id: 'plank', min: 0.45, w: 1.4, names: ['The Plank', 'Tightrope', 'Walk the Plank'], says: 'a plank with no rails' },
         { id: 'flipper', min: 0.55, w: 1.4, names: ['The Flipper', 'Tilt', 'Paddle'], says: 'a flipper' },
-        // From the adventure shelf (v1.301.0): a speed strip, a wall with a door in it, and a loop-the-loop.
+        // From the adventure shelf (v1.302.0): a speed strip, a wall with a door in it, and a loop-the-loop.
         { id: 'boost', min: 0.1, w: 1.3, names: ['Speed Strip', 'Turbo', 'Afterburner'], says: 'a speed strip' },
         { id: 'door', min: 0.15, w: 1.6, names: ['The Doorway', 'Keyhole', 'Castle Gate'], says: 'a wall with a door in it' },
         { id: 'loop', min: 0.4, w: 1.3, names: ['Loop the Loop', 'Corkscrew', 'Upside Down'], says: 'a loop-the-loop' }
@@ -1095,7 +1095,7 @@
     /* ── the gardens ────────────────────────────────────────────────────
 
        A course hung in the air with nothing round it reads as a diagram.
-       Round every hole now float a few islands of its own (v1.301.0, the
+       Round every hole now float a few islands of its own (v1.302.0, the
        owner: "some decor"): little rounded lawns off to the side of the lane,
        a step or two below it, each with something on it — a stand of trees,
        firs, palms, an outcrop, a bench under a tree, barrels and crates, a
