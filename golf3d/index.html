@@ -1120,6 +1120,37 @@
                         <span class="sh-stars"></span>
                     </span>
                 </button>
+                <!-- The main quest: every course of a kind in order, each
+                     button the next one you have not finished. courses.js →
+                     questProgress; game.js → drawQuest. -->
+                <p class="menu-sec"><b>Main quest</b><span>Every course of a kind, in order. Each picks up where you left off.</span></p>
+                <button type="button" class="sh-go quest-go quest-mini" id="menu-quest-mini" data-group="mini">
+                    <span class="sh-die" aria-hidden="true">&#x2691;</span>
+                    <span class="sh-go-text">
+                        <b>Classic</b>
+                        <span class="sh-sub"></span>
+                        <span class="sh-short"></span>
+                        <span class="sh-stars"></span>
+                    </span>
+                </button>
+                <button type="button" class="sh-go quest-go quest-adventure" id="menu-quest-adventure" data-group="adventure">
+                    <span class="sh-die" aria-hidden="true">&#x21AF;</span>
+                    <span class="sh-go-text">
+                        <b>Adventure</b>
+                        <span class="sh-sub"></span>
+                        <span class="sh-short"></span>
+                        <span class="sh-stars"></span>
+                    </span>
+                </button>
+                <button type="button" class="sh-go quest-go quest-long" id="menu-quest-long" data-group="long">
+                    <span class="sh-die" aria-hidden="true">&#x27FF;</span>
+                    <span class="sh-go-text">
+                        <b>Long game</b>
+                        <span class="sh-sub"></span>
+                        <span class="sh-short"></span>
+                        <span class="sh-stars"></span>
+                    </span>
+                </button>
                 <p class="menu-sec"><b>Something different</b><span>A puzzle round, or a course picked for you.</span></p>
                 <!-- Challenge mode: six mathematical surfaces drawn in neon,
                      and a new cup on every one each round.

@@ -5772,6 +5772,12 @@ body.lane-swing .swipe-hint {
 .sh-opts:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
 .sh-opts[aria-expanded="true"] { color: #1d1530; background: #c4b5fd; border-color: #c4b5fd; }
 .surprise-go { --cg-tint: #c4b5fd; }
+/* The main quest, a kind a tile, in the kinds' own tints. */
+.menu-featured .quest-go { grid-column: span 2; }
+.quest-go { margin: 0 0 0.85rem; }
+.quest-mini { --cg-tint: #7dd3fc; }
+.quest-adventure { --cg-tint: #fbbf24; }
+.quest-long { --cg-tint: #86efac; }
 .showcase-mini { --cg-tint: #7dd3fc; }
 .showcase-long { --cg-tint: #86efac; }
 .sh-stars { font-size: 0.7rem; line-height: 1.2; color: var(--gold); font-variant-numeric: tabular-nums; }
