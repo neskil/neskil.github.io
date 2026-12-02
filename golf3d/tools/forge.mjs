@@ -174,7 +174,7 @@ const RECIPE = Object.assign({
        share of the band's cells the world has something standing on, which
        the game clears) and never over what the game cannot clear (`fixed`:
        not instanced, so drawn whatever the hole does — the hollow tree). */
-    wetHazard: true, noCover: true, minBusy: 0.005,
+    wetHazard: true, noCover: true, minBusy: 0.005, coreW: 24, coreBack: 3,
     bends: [9, 5.5, 13], bendAts: [0.45, 0.55, 0.65], bandMax: 0.3, bandFixed: 0.05, lineCost: 0.15,
     mini: { L: 26, relief: 1.2, reliefMin: 0.5, reliefMax: 3, maxSlope: 0.35, minSlope: 0.08, long: false, rough: false,
             fairwayW: 3.5, ace: 0.004, dig: 0.35, digR: 2.5, lane: 1, overPar: -0.2, bend: 0 }
@@ -312,10 +312,25 @@ function clearLine(mask, g, tee, cup, r, elbow) {
     }
     return true;
 }
-function relief(h) { let lo = Infinity, hi = -Infinity; for (const x of h) { lo = Math.min(lo, x); hi = Math.max(hi, x); } return hi - lo; }
-function steepest(h, nx, nz, d) {
+function relief(h, nx, core) {
+    let lo = Infinity, hi = -Infinity;
+    for (let c = 0; c < h.length; c++) {
+        // …over the core, as `steepest` is (batch 7).
+        if (core) { const i = c % nx, k = (c - i) / nx; if (i < core[0] || i > core[1] || k < core[2]) continue; }
+        lo = Math.min(lo, h[c]); hi = Math.max(hi, h[c]);
+    }
+    return hi - lo;
+}
+/* Over the core only, with `core` [x0, x1, k0] (batch 7): the patch was
+   widened to 36 and lengthened twelve behind the tee for room to miss and a
+   camera to stand, and a wall or a bank in that margin turned down most of
+   the worlds the first run tried — 33 of 39 patches with the relief asked
+   for had one cell too steep, nearly all off the 24-wide middle the earlier
+   batches were judged on. The vet still plays every rest spot. */
+function steepest(h, nx, nz, d, core) {
     let m = 0;
-    for (let k = 0; k < nz - 1; k++) for (let i = 0; i < nx - 1; i++) {
+    const i0 = core ? core[0] : 0, i1 = core ? core[1] : nx - 1, k0 = core ? core[2] : 0;
+    for (let k = k0; k < nz - 1; k++) for (let i = i0; i < Math.min(nx - 1, i1); i++) {
         m = Math.max(m, Math.abs(h[k * nx + i + 1] - h[k * nx + i]) / d, Math.abs(h[(k + 1) * nx + i] - h[k * nx + i]) / d);
     }
     return m;
@@ -1020,7 +1035,8 @@ async function forgeOne(row, li) {
             const b = bake(q, rr);
             if (process.env.FORGE_DEBUG && !b) console.log(`  ${row[0]} u${q.u} t${q.turn}: holes in the ground (${q.h.filter((x) => x === null).length}/${q.h.length})`);
             if (!b) continue;
-            const rel = relief(b.h), sl = steepest(b.h, q.nx, q.nz, q.d);
+            const core = r.coreW ? [Math.max(0, Math.round((-r.coreW / 2 - q.x0) / q.d)), Math.min(q.nx - 1, Math.round((r.coreW / 2 - q.x0) / q.d)), Math.max(0, Math.round((-(r.coreBack || 0) - q.z0) / q.d))] : null;
+            const rel = relief(b.h, q.nx, core), sl = steepest(b.h, q.nx, q.nz, q.d, core);
             if (process.env.FORGE_DEBUG) console.log(`  ${row[0]} u${q.u} t${q.turn} ×${passes}: relief ${rel.toFixed(2)} slope ${sl.toFixed(2)} flight ${((q.flightY - b.y0) / q.scale).toFixed(1)} scale ${q.scale.toFixed(2)}`);
             if (rel < r.reliefMin || rel > r.reliefMax || sl > r.maxSlope || sl < (r.minSlope || 0)) continue;
             // A patch that is mostly the world's water is a hole on a lake (batch 5: the Mountain, the Tower, the Chinar Terraces).

@@ -89,6 +89,18 @@ night. Not asked for — wants the owner's yes.
 
 Each is concrete and was left on purpose when the work around it shipped.
 
+- **The forge cannot see under a roof** (batch 7, the House of Four Seasons:
+  "a better spot to show both the snow and the non snow part"). The ground
+  render keeps the nearest surface that faces up, so a gallery or a gate's
+  roof is ground to it, with a cliff at each eave; every seam between the
+  House's gardens is one. A second pass that drops surfaces standing well
+  over the ground round them (or reads the lowest face as well as the
+  highest) would let a hole cross one, and then the House can be forged
+  across the court's gate (u ≈ 0.75, heading −z). README → "Batch 7".
+- **The world's water when the world is off**: a forged hole's `wet` cells
+  are a hazard drawn only by the world. With live worlds switched off the
+  stand-in shows ground there; a per-cell water sheet would show it.
+
 - **Pass and play** (README → "Pass and play"): names a player can type, and a
   record per player.
 - **A compact club card** when the band the picker row is allowed is short:

@@ -5800,6 +5800,13 @@ The notes, and what each moved:
   `minBusy` (0.5%): so is one with nothing of the world's on it, nothing to
   frame the hole. One mini lean in twelve (seventh) where there were three in
   the first nine.
+- **The core** (`coreW` 24, `coreBack` 3). A patch is judged for relief and
+  for its steepest cell over the 24-wide middle the earlier batches were
+  judged on, not over the whole of the wider, longer one: on the first run
+  of this batch one map came of thirteen worlds, and of the patches with the
+  relief asked for, 33 of 39 were turned down for one cell too steep, nearly
+  all in the new margins (a wall, a bank). Judged on the core, five came of
+  the next twenty-two. The margins are still played and vetted.
 
 The keep went into the tour as **The Tree City** (`treecity`), finished with
 `forge-finish b6-02 --resample --fill -5,46.5,5.2 --pond none --tour
