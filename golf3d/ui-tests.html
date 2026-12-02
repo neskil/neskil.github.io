@@ -653,6 +653,54 @@
             assert('no control in the bar or the picker is wider than the viewport',
                 !wide.length, wide.slice(0, 4).join(', ') + ' (viewport ' + w + 'px)');
 
+            /* ── a swipe that starts on a picture still scrolls ─────────────
+
+               `canvas { touch-action: none }` is for the board, which is
+               dragged, and every canvas inherits it. A picture in a scrolling
+               panel that is not given back its pan is a dead patch on a phone:
+               the course cards were first, and then the Pro Shop's card
+               pictures, its celebration preview, the maps list's plans and
+               the achievements' icons (v1.291.1, "felt like something was
+               overlapping"). Each is put in its real panel and asked whether
+               a vertical swipe begun on it is the browser's to scroll — which
+               is every touch-action from it up to the modal allowing pan-y. */
+            section('a swipe that starts on a picture still scrolls');
+            var panY = function (el, stop) {
+                for (var e = el; e && e !== stop; e = e.parentElement) {
+                    var ta = win.getComputedStyle(e).touchAction;
+                    if (!(ta === 'auto' || ta === 'manipulation' || /pan-y/.test(ta))) return e.id || e.className || e.tagName;
+                }
+                return '';
+            };
+            var probes = [
+                ['#shop-grid', '<button type="button" class="ball-card"><canvas class="bc-swatch" width="116" height="116"></canvas></button>', 'canvas'],
+                ['#shop-grid', '<button type="button" class="ball-card"><canvas class="bc-swatch bc-cele" width="140" height="116"></canvas></button>', 'canvas'],
+                ['#ach-list', '<li><div class="ach-item"><canvas width="116" height="116"></canvas></div></li>', 'canvas'],
+                ['#menu .modal-inner', '<div class="ml-item"><canvas class="ml-plan"></canvas></div>', 'canvas']
+            ];
+            var deadPics = [];
+            probes.forEach(function (pr) {
+                var host = doc.querySelector(pr[0]);
+                if (!host) { deadPics.push(pr[0] + ' is missing'); return; }
+                var holder = doc.createElement('div');
+                holder.innerHTML = pr[1];
+                var node = holder.firstChild;
+                host.appendChild(node);
+                var pic = node.matches(pr[2]) ? node : node.querySelector(pr[2]);
+                var why = panY(pic, host.closest('.modal'));
+                if (why) deadPics.push(pr[0] + ' ' + pic.className + ' (stopped by ' + why + ')');
+                host.removeChild(node);
+            });
+            ['shop-cele-preview', 'shop-club-preview', 'shop-preview'].forEach(function (id) {
+                var el = doc.getElementById(id);
+                var why = el ? panY(el, el.closest('.modal')) : id + ' is missing';
+                if (why) deadPics.push('#' + id + ' (stopped by ' + why + ')');
+            });
+            assert('every picture in a scrolling panel lets a vertical swipe scroll it (the shop\'s cards, its previews, the maps list, the achievements)',
+                deadPics.length === 0 && probes.length === 4, deadPics.join('; '));
+            assert('and the board itself still takes every touch for the game',
+                win.getComputedStyle(doc.getElementById('board')).touchAction === 'none');
+
             /* ── Pro Shop modal contrast & mobile fit ──────────────────────── */
 
             section('pro shop mobile layout and contrast');
