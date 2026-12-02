@@ -87,31 +87,51 @@ export async function samplePatches(browser, world, recipe) {
                 }));
                 const qs = new THREE.Scene(); qs.add(quad);
                 const bg = sc.background, fog = sc.fog, keep = r.getRenderTarget(), ac = r.autoClear;
-                const buf = new Uint8Array(w * h * 4);
-                try {
-                    sc.background = null; sc.fog = null; r.autoClear = true;
+                /* Drawn twice: everything, then with every instanced mesh
+                   hidden (batch 7). The game clears only instanced things off
+                   a fairway band (backdrop.mjs → sculpt: trees, stones, tufts),
+                   so what stands in the second picture is drawn whatever the
+                   hole does — glowwood's root arch beside the tee, which the
+                   forge left off the trunks because it stood on the band, and
+                   the owner hit straight through: "one tree that is hollow
+                   from the tee". `fixed` is that second picture. */
+                const read = () => {
+                    const buf = new Uint8Array(w * h * 4);
                     r.setRenderTarget(rt); r.render(sc, cam);
                     r.setRenderTarget(out); r.render(qs, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1));
                     r.readRenderTargetPixels(out, 0, 0, w, h, buf);
+                    return buf;
+                };
+                let buf, fbuf;
+                const hidden = [];
+                try {
+                    sc.background = null; sc.fog = null; r.autoClear = true;
+                    buf = read();
+                    sc.traverse((o) => { if (o.isInstancedMesh && o.visible) { o.visible = false; hidden.push(o); } });
+                    fbuf = read();
                 } finally {
+                    for (const o of hidden) o.visible = true;
                     sc.background = bg; sc.fog = fog; r.autoClear = ac; r.setRenderTarget(keep);
                     rt.depthTexture.dispose(); rt.dispose(); out.dispose(); quad.geometry.dispose(); quad.material.dispose();
                 }
-                const res = new Array(q.nx * q.nz).fill(0);
-                for (let k = 0; k < q.nz; k++) for (let i = 0; i < q.nx; i++) {
-                    const g = q.h[k * q.nx + i];
-                    if (g === null) continue;
-                    let m = 0;
-                    for (let a = 0; a < PX; a++) for (let b = 0; b < PX; b++) {
-                        // Picture x runs with golf -x (the camera looks down), so mirror it.
-                        const px = (q.nx - 1 - i) * PX + b, py = k * PX + a, j = (py * w + px) * 4;
-                        const d = (buf[j] * 256 + buf[j + 1]) / 65535;
-                        if (d >= 0.9999) continue;
-                        m = Math.max(m, (top - d * far - g) / s);
+                const cells = (b) => {
+                    const res = new Array(q.nx * q.nz).fill(0);
+                    for (let k = 0; k < q.nz; k++) for (let i = 0; i < q.nx; i++) {
+                        const g = q.h[k * q.nx + i];
+                        if (g === null) continue;
+                        let m = 0;
+                        for (let a = 0; a < PX; a++) for (let e = 0; e < PX; e++) {
+                            // Picture x runs with golf -x (the camera looks down), so mirror it.
+                            const px = (q.nx - 1 - i) * PX + e, py = k * PX + a, j = (py * w + px) * 4;
+                            const d = (b[j] * 256 + b[j + 1]) / 65535;
+                            if (d >= 0.9999) continue;
+                            m = Math.max(m, (top - d * far - g) / s);
+                        }
+                        res[k * q.nx + i] = +m.toFixed(2);
                     }
-                    res[k * q.nx + i] = +m.toFixed(2);
-                }
-                return res;
+                    return res;
+                };
+                return { all: cells(buf), fixed: cells(fbuf) };
             }
             /* The ground of a patch, from one render rather than a raycast
                per cell (backdrop.mjs → groundUnder, one ray at a time, is
@@ -273,6 +293,21 @@ export async function samplePatches(browser, world, recipe) {
                 tRay += performance.now() - tr;
                 const q = { u, turn, yaw, scale: s, ox, oz, flightY: a[1], nx, nz, d: R.d, x0: -R.W / 2, z0: -R.back, h, miss };
                 if (got.wet) q.wet = got.wet;
+                /* The world's own flight over the patch, in its golf units
+                   (batch 7: "it should follow the wood corridor", the Bamboo
+                   Sea). Portals' makers keep their camera's line clear of the
+                   world's things (vendor/portals → makePath), so it is the way
+                   through a wood the sampler cannot see from above — thin
+                   bamboo under a canopy higher than CEIL. A point a golf unit
+                   apart, from a little behind the tee to past the patch's end. */
+                const du = s / Math.max(1, D.length), line = [];
+                for (let v = Math.max(0, u - (R.back + 4) * du); v <= Math.min(1, u + (R.L + 12) * du); v += du) {
+                    const pp = B.pathAt(v), dx = (pp[0] - ox) / s, dz = (pp[2] - oz) / s;
+                    const gx = dx * c - dz * sn, gz = dx * sn + dz * c;
+                    if (gz < -R.back - 4 || gz > R.L + 12) continue;
+                    line.push([+gx.toFixed(2), +gz.toFixed(2)]);
+                }
+                if (line.length >= 2) q.line = line;
                 if (check) {
                     q.rayH = check.h;
                     // What the ray passes through on the first cells the two
@@ -314,7 +349,7 @@ export async function samplePatches(browser, world, recipe) {
                    highest and lowest ground as a longer one already drawn is
                    the same picture, row for row, and is cut from it. */
                 const ts = performance.now();
-                q.stoodBy = {};
+                q.stoodBy = {}; q.fixedBy = {};
                 const drawn = [];
                 for (const L of (R.crops || [R.L]).slice().sort((x, y) => y - x)) {
                     const nzL = Math.min(nz, Math.round((L + R.back) / R.d) + 1);
@@ -322,12 +357,14 @@ export async function samplePatches(browser, world, recipe) {
                     const v = qc.h.filter((x) => x !== null), hi = v.length ? Math.max(...v) : null, lo = v.length ? Math.min(...v) : null;
                     const same = drawn.find((x) => x.hi === hi && x.lo === lo && x.res);
                     let res = null;
-                    if (same) res = same.res.slice(0, nzL * nx);
+                    if (same) res = { all: same.res.all.slice(0, nzL * nx), fixed: same.res.fixed.slice(0, nzL * nx) };
                     else try { res = stood(qc, s, c, sn, ox, oz); } catch (e) { q.stoodErr = String(e.message || e).slice(0, 120); }
                     drawn.push({ hi, lo, res });
-                    q.stoodBy[L] = res;
+                    q.stoodBy[L] = res ? res.all : null;
+                    q.fixedBy[L] = res ? res.fixed : null;
                 }
                 q.stood = q.stoodBy[R.L] !== undefined ? q.stoodBy[R.L] : null;
+                q.fixed = q.fixedBy[R.L] !== undefined ? q.fixedBy[R.L] : null;
                 tStood += performance.now() - ts;
                 patches.push(q);
             }
@@ -344,7 +381,7 @@ export async function samplePatches(browser, world, recipe) {
 if (import.meta.url === 'file://' + process.argv[1]) {
     const world = process.argv[2], one = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
     const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-    const r = await samplePatches(b, world, { us: one('--u', '0.3,0.5,0.7').split(',').map(Number), turns: one('--turn', '0').split(',').map(Number), ahead: 3, W: +one('--W', 16), L: +one('--L', 24), back: 3, d: +one('--d', 1), scaleK: 1, ground: one('--ground', 'render'), gpx: +one('--gpx', 9) });
+    const r = await samplePatches(b, world, { us: one('--u', '0.3,0.5,0.7').split(',').map(Number), turns: one('--turn', '0').split(',').map(Number), ahead: 3, W: +one('--W', 16), L: +one('--L', 24), back: +one('--back', 3), d: +one('--d', 1), scaleK: 1, ground: one('--ground', 'render'), gpx: +one('--gpx', 9) });
     await b.close();
     if (r.error) { console.log(r.error); process.exit(1); }
     console.log(world, 'scale', r.scale.toFixed(2), 'ms', JSON.stringify(r.t));
@@ -365,11 +402,13 @@ if (import.meta.url === 'file://' + process.argv[1]) {
             (q.diag || []).forEach((l) => console.log('    ' + l));
             console.log(`  check: ${same}/${q.h.length} cells agree, ${nul} ground on one side only, ${off} off by more than 0.002 (worst ${worst.toFixed(3)} golf units)`);
         }
-        console.log(`u ${q.u} turn ${q.turn} miss ${q.miss}/${q.h.length} relief ${((hi - lo) / q.scale).toFixed(2)} golf units, flight ${((q.flightY - lo) / q.scale).toFixed(1)} over, ${st} cells with something standing${q.stoodErr ? ' (' + q.stoodErr + ')' : ''}`);
+        const nw = q.wet ? q.wet.reduce((a, x) => a + x, 0) : 0;
+        console.log(`u ${q.u} turn ${q.turn} miss ${q.miss}/${q.h.length} relief ${((hi - lo) / q.scale).toFixed(2)} golf units, flight ${((q.flightY - lo) / q.scale).toFixed(1)} over, ${st} cells with something standing, ${nw} wet${q.stoodErr ? ' (' + q.stoodErr + ')' : ''}`);
         if (process.argv.includes('--map') && q.stood) {
             for (let k = q.nz - 1; k >= 0; k--) {
                 let row = '';
-                for (let i = 0; i < q.nx; i++) { const t = q.stood[k * q.nx + i]; row += t < 0.15 ? '.' : t < 1 ? 'o' : 'O'; }
+                // ~ water, F something the game cannot clear off a fairway (not instanced), o/O what it can.
+                for (let i = 0; i < q.nx; i++) { const t = q.stood[k * q.nx + i]; row += q.wet && q.wet[k * q.nx + i] ? '~' : q.fixed && q.fixed[k * q.nx + i] >= 0.15 ? 'F' : t < 0.15 ? '.' : t < 1 ? 'o' : 'O'; }
                 console.log('  ' + row);
             }
         }

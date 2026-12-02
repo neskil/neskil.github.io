@@ -368,7 +368,14 @@
         var d = Math.hypot(hole.cup.x - ball.x, hole.cup.z - ball.z);
         var F = knobs(opts && opts.tour);
         var keys = null, dur, line = false;
-        if (opts && opts.line) {
+        if (opts && opts.line && opts.ride) {
+            keys = worldRide(hole, ball, seat, opts.line, F);
+            if (keys) {
+                line = 'ride';
+                dur = clamp(F.LINE_BASE + pathLength(keys) * F.LINE_PER_UNIT, F.LINE_MIN, F.LINE_MAX);
+            }
+        }
+        if (!keys && opts && opts.line) {
             keys = worldLine(hole, ball, seat, opts.line, F);
             if (keys) {
                 line = true;
@@ -477,6 +484,71 @@
            wiped to rather than flown: the cut is on the last key of the line
            (`held`). Flown, the pass over the ball turned the view round at
            up to 76°/s, which is what the cut is there to spare a player. */
+        var tail = keyframes(hole, ball, seat, F);
+        keys.push(tail[2], tail[3]);
+        keys.hold = keys.length - 3;
+        return keys;
+    }
+
+    /* ── riding in on the world's line ──────────────────────────────────
+
+       The forge's holes (batch 7, the owner on Mended Country: "the intro
+       sequence needs to be good as well, the fly over in the beginning of the
+       map. Some are great and some less so. Take inspo on the path from the
+       trans worlds portals thing"). Endless rides a world's own line, as
+       Portals' camera does, forwards and looking the way it goes; and every
+       forged hole is laid ahead of that line, its tee on it. So this rides
+       in as the world's own flight would: from RIDE_BACK units back along
+       the line behind the tee, forwards over the tee and on down the hole,
+       for as long as the line stays within RIDE_WIDE of the hole and short
+       of RIDE_STOP of the way to the cup. The look runs RIDE_LOOK units
+       ahead along the line, the way the world's camera looks, and is drawn
+       over to the cup as the ride goes down the hole, so the flag is in the
+       picture when it is cut. Never under RIDE_UP over the hole's ground.
+       Cut on its last key and wiped to the seat, as the tour's line is.
+       Null when the line does not run past this tee. */
+    function worldRide(hole, ball, seat, line, F) {
+        var pts = line.pts, n = pts ? pts.length : 0;
+        if (n < 4) return null;
+        var cup = hole.cup, dx = cup.x - ball.x, dz = cup.z - ball.z, d = Math.hypot(dx, dz);
+        if (d < 4) return null;
+        var ux = dx / d, uz = dz / d;
+        var it = nearest(pts, ball.x, ball.z);
+        if (flat(pts[it], ball) > F.LINE_NEAR) return null;
+        // Which way along the line is down the hole.
+        var a0 = pts[Math.max(0, it - 1)], a1 = pts[Math.min(n - 1, it + 1)];
+        var step = ((a1[0] - a0[0]) * ux + (a1[2] - a0[2]) * uz) >= 0 ? 1 : -1;
+        // Back along it behind the tee.
+        var j = it, run = 0;
+        while (j - step >= 0 && j - step < n && run < F.RIDE_BACK) { run += seg(pts[j], pts[j - step]); j -= step; }
+        if (run < F.RIDE_BACK * 0.4) return null;
+        var base = Math.max(ball.y, cup.y);
+        var chosen = [j], gap = 0, i;
+        for (i = j + step; i >= 0 && i < n; i += step) {
+            gap += seg(pts[i - step], pts[i]);
+            var al = alongOf(pts[i], ball, ux, uz);
+            if (al > d * F.RIDE_STOP) break;
+            // Off the hole: the distance from the tee-to-cup line, once it is past the tee.
+            if (al > 0 && Math.abs((pts[i][0] - ball.x) * uz - (pts[i][2] - ball.z) * ux) > F.RIDE_WIDE) break;
+            if (gap >= F.KEY_STEP * 0.6) { chosen.push(i); gap = 0; }
+        }
+        if (chosen.length < 3) return null;
+        var keys = [], k, p, q, w, la, lb, lx, ly, lz, ahead, m, gy;
+        for (k = 0; k < chosen.length; k++) {
+            p = pts[chosen[k]];
+            // The look: RIDE_LOOK on along the line…
+            m = chosen[k]; ahead = 0;
+            while (m + step >= 0 && m + step < n && ahead < F.RIDE_LOOK) { ahead += seg(pts[m], pts[m + step]); m += step; }
+            q = pts[m];
+            la = { x: q[0], y: q[1] - F.RIDE_DROP, z: q[2] };
+            // …drawn over to the cup down the hole.
+            w = Math.max(0, Math.min(1, alongOf(p, ball, ux, uz) / Math.max(1, d * F.RIDE_STOP)));
+            w = w * w * (3 - 2 * w);
+            lb = { x: cup.x, y: cup.y + 0.4, z: cup.z };
+            lx = la.x + (lb.x - la.x) * w; ly = la.y + (lb.y - la.y) * w; lz = la.z + (lb.z - la.z) * w;
+            gy = groundAt(hole, p[0], p[2], base);
+            keys.push(key(p[0], Math.max(p[1], gy + F.RIDE_UP), p[2], lx, ly, lz));
+        }
         var tail = keyframes(hole, ball, seat, F);
         keys.push(tail[2], tail[3]);
         keys.hold = keys.length - 3;

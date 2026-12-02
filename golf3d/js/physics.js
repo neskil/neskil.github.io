@@ -1328,11 +1328,33 @@
 
     function waterAt(hole, x, z) {
         var w = hole.water, i;
-        if (!w) return null;
-        for (i = 0; i < w.length; i++) {
-            if (x >= w[i].x && x <= w[i].x + w[i].w && z >= w[i].z && z <= w[i].z + w[i].d) return w[i];
+        if (w) {
+            for (i = 0; i < w.length; i++) {
+                if (x >= w[i].x && x <= w[i].x + w[i].w && z >= w[i].z && z <= w[i].z + w[i].d) return w[i];
+            }
         }
-        return null;
+        return hole.wetGrid ? wetCell(hole.wetGrid, x, z) : null;
+    }
+
+    /* The world's own water on a forged hole (batch 7, `hole.wetGrid`;
+       forge.js → wetGrid). Until then a world's river or lake was one of the
+       world's things to the forge: out where a ball stopped, rolled straight
+       across — "the tee should not be in water. It should be an actual water
+       hazard instead" (glowwood), "water is not actual hazard" (Chess). Now
+       each wet cell of the grid is water a hair over the ground the sampler
+       read there (the water's own surface), so a ball that touches down in it
+       drowns exactly as in a pond, with the same drop; one flown over it goes
+       on. The world draws the water: nothing is added to the picture. Each
+       cell's water is one object, made the first time it is asked for. */
+    var WET_Y = 0.06;
+    function wetCell(g, x, z) {
+        var i = Math.round((x - g.x0) / g.d), k = Math.round((z - g.z0) / g.d);
+        if (i < 0 || k < 0 || i >= g.nx || k >= g.nz) return null;
+        var c = k * g.nx + i;
+        if (!g.on[c]) return null;
+        var o = g.cells[c];
+        if (!o) o = g.cells[c] = { x: g.x0 + (i - 0.5) * g.d, z: g.z0 + (k - 0.5) * g.d, w: g.d, d: g.d, y: g.h[c] + WET_Y, wet: true };
+        return o;
     }
 
     /* ── lava, and the crust that sets on it ────────────────────────────
@@ -1897,6 +1919,7 @@
         world.lift = air || topped ? 0 : liftFor(world.hole, l);
         world.air = air ? (topped ? 0 : air.cl) : 0;
         world.inAir = !!air;
+        world.ranOff = false;
         if (b.vy > 0.01) world.grounded = false;
         return true;
     }
@@ -2568,6 +2591,7 @@
                     // giving us, so leaving the lip of a ramp is a jump and
                     // walking off a ledge is a drop.
                     world.grounded = false;
+                    world.ranOff = true;    // off a sculpted hole's ground, it stops there (below)
                     b.vy = climb > 0 ? climb : 0;
                 } else if (next.y + G3.ballR(hole) < b.y - C.DROP) {
                     world.grounded = false;
@@ -2772,8 +2796,17 @@
         if (hole.edge) {
             var eg = hole.edge;
             if (b.x < eg.x0 || b.x > eg.x1 || b.z < eg.z0 || b.z > eg.z1) {
-                var lip = surfaceTop(hole, Math.max(eg.x0, Math.min(eg.x1, b.x)), Math.max(eg.z0, Math.min(eg.z1, b.z)));
-                if (!lip || b.y < lip.y + G3.ballR(hole) * 0.5) {
+                var ex = Math.max(eg.x0, Math.min(eg.x1, b.x)), ez = Math.max(eg.z0, Math.min(eg.z1, b.z));
+                var lip = surfaceTop(hole, ex, ez);
+                /* A ball rolling on the ground is stopped on the edge rather
+                   than let drop half its size through the world drawn there
+                   (batch 7, Wool on the Thorn: "the ball fall thru solid
+                   ground if you miss.. that shouldn't happen"). The world's
+                   ground runs on past the patch, often higher than its last
+                   row, and the ball was seen to sink into it. */
+                var rolled = world.grounded || world.ranOff;
+                if (lip && rolled) { b.x = ex; b.z = ez; b.y = lip.y + G3.ballR(hole); }
+                if (!lip || rolled || b.y < lip.y + G3.ballR(hole) * 0.5) {
                     b.vx = b.vy = b.vz = 0;
                     world.out = true;
                     world.fell = true;

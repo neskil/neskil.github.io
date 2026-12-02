@@ -9147,7 +9147,7 @@
                 '    float minI = min(min(i00, i10), min(i01, i11)), maxI = max(max(i00, i10), max(i01, i11));',
                 '    float iz = minI > maxI * 0.8 ? mix(mix(i00, i10, df.x), mix(i01, i11, df.x), df.y) : inv(floor(vUv * size));',
                 '    float depth = 0.9999995;',
-                '    vec3 pc = vec3(0.0); float pa = 0.0, pg = 0.0, stripe = 0.0;',
+                '    float pa = 0.0, pg = 0.0, stripe = 0.0;',
                 '    if (iz > 0.00002) {',
                 '        float z = 1.0 / iz;',
                 '        vec3 at = (camWorld * vec4(vRay * z, 1.0)).xyz;',
@@ -9184,9 +9184,12 @@
                 // grid to a few hundredths (forge-sculpt), and at 1.3 the paint climbed
                 // a sauropod's legs and the foot of every trunk.
                 '                if (abs(at.y - gh) < 0.3) {',
-                /* Edges that wander the way mown grass does: two slow waves
-                   and a quicker one, a few tenths of a unit at most. */
-                '                    float wob = 0.22 * sin(at.x * 0.9 + at.z * 0.45) * sin(at.z * 0.7 - at.x * 0.3) + 0.08 * sin(at.x * 3.1 - at.z * 2.3);',
+                /* Edges that wander the way mown grass does: two slow waves,
+                   a tenth of a unit or so — and cut clean (batch 7, the
+                   Tree City: "the brush work for fairway a bit off and non
+                   sharp"). It was a unit-wide fade with a quicker ripple on
+                   it, which read as a smudge. */
+                '                    float wob = 0.12 * sin(at.x * 0.9 + at.z * 0.45) * sin(at.z * 0.7 - at.x * 0.3);',
                 '                    for (int j = 0; j < 6; j++) {',
                 '                        vec4 k = decal[j]; vec4 t = decalTint[j];',
                 '                        float d;',
@@ -9201,20 +9204,17 @@
                 '                            vec2 q = abs(at.xz - 0.5 * (k.xy + k.zw)) - 0.5 * (k.zw - k.xy) + rc;',
                 '                            d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rc;',
                 '                        }',
-                '                        float a = (1.0 - smoothstep(-0.5, 0.45, d + wob)) * step(0.001, abs(k.z - k.x) + abs(k.w - k.y));',
+                '                        float a = (1.0 - smoothstep(-0.07, 0.07, d + wob)) * step(0.001, abs(k.z - k.x) + abs(k.w - k.y));',
                 '                        pa = max(pa, a); pg = max(pg, a * t.r);',
                 '                    }',
-                /* Mown grass is calmer than what grows round it: the world's
-                   own picture there, softened over a few texels. */
-                '                    if (pa > 0.001) {',
-                '                        vec2 tx = vec2(3.5 / size.x, 1.75 / size.y);',
-                // Never below the picture's own half: under it is the depth, packed into red and green, and a tap there painted the foot of the screen crimson.
-                '                        float ylo = 0.5 + 0.75 / size.y;',
-                '                        pc = 0.25 * (pow(texture2D(map, cuv + vec2(tx.x, 0.0)).rgb, vec3(2.2)) + pow(texture2D(map, cuv - vec2(tx.x, 0.0)).rgb, vec3(2.2)) +',
-                '                                     pow(texture2D(map, min(cuv + vec2(0.0, tx.y), vec2(1.0))).rgb, vec3(2.2)) + pow(texture2D(map, vec2(cuv.x, max(cuv.y - tx.y, ylo))).rgb, vec3(2.2)));',
-                '                        c = mix(c, pc, 0.85 * pa);',
-                '                        stripe = smoothstep(-0.2, 0.2, sin(at.z * 1.9 + at.x * 0.3));',
-                '                    }',
+                /* The world's own picture is left sharp under the paint (batch
+                   7). It used to be softened over a few texels first, "calmer
+                   than what grows round it", but four taps three texels apart
+                   doubled every leaf and smeared whatever stood beside the
+                   fairway on to it: "weeds blur on the fairways? From the
+                   hills?" (Wool on the Thorn). The mown look is the tone and
+                   the stripes below. */
+                '                    if (pa > 0.001) stripe = smoothstep(-0.2, 0.2, sin(at.z * 1.9 + at.x * 0.3));',
                 '                }',
                 '            }',
                 '        }',
@@ -10082,6 +10082,61 @@
         return C.LONG_CAM.PUNCH === undefined ? 1 : C.LONG_CAM.PUNCH;
     }
 
+    /* The world's ground under a seat that has left the hole's own (batch
+       7, Wool on the Thorn: "camera drops if you zoom all the way back").
+       A forged hole's grid is all the ground the game knows; behind the tee
+       it ran three units, and the seat at the far end of the zoom stood
+       thirteen back, down among the moor's heather, which the world draws
+       but nothing here had heard of. Asked of the world itself
+       (backdrop.mjs → floorAt), only for a seat off the grid, on a cell of
+       FLOOR_CELL units, remembered for the hole, and at most one new cell a
+       frame (a raycast into a world is milliseconds): until a cell is known
+       the seat is as it was, and the lerp smooths the lift when it comes.
+       Null where there is nothing to ask. */
+    var FLOOR_CELL = 1.5, WORLD_CLEAR = 1.2;
+    function worldFloor(hole, x, z) {
+        var B = G3.backdrop;
+        if (!R.live || !R.place || !R.place.grid || !hole.edge || !B || !B.floorAt) return null;
+        var eg = hole.edge;
+        if (x >= eg.x0 && x <= eg.x1 && z >= eg.z0 && z <= eg.z1) return null;
+        if (R.floorFor !== hole) { R.floorFor = hole; R.floors = {}; R.floorTop = null; }
+        var key = Math.round(x / FLOOR_CELL) + ',' + Math.round(z / FLOOR_CELL);
+        if (key in R.floors) return R.floors[key];
+        if (R.floorAsked === R.frameNo) return null;
+        R.floorAsked = R.frameNo;
+        if (R.floorTop === null) {
+            var G = R.place.grid, top = -Infinity;
+            for (var i = 0; i < G.h.length; i++) if (G.h[i] > top) top = G.h[i];
+            R.floorTop = top + 12;
+        }
+        var y = null;
+        try { y = B.floorAt(R.place, Math.round(x / FLOOR_CELL) * FLOOR_CELL, Math.round(z / FLOOR_CELL) * FLOOR_CELL, R.floorTop); } catch (e) { y = null; }
+        R.floors[key] = y;
+        return y;
+    }
+
+    /* The seat lifted until it stands WORLD_CLEAR over the world's ground,
+       and its line to the ball clears SIGHT_CLEAR over it wherever that line
+       is off the hole's own ground — the moor's heather stood between the
+       far seat and the ball. Each point is a worldFloor cell, so the lift
+       arrives over a few frames as the cells are learned. */
+    var SIGHT_T = [0.12, 0.25, 0.4, 0.55, 0.7], SIGHT_CLEAR = 0.5;
+    function worldSight(hole, px, py, pz, bx, by, bz) {
+        if (!R.live || !R.place || !R.place.grid || !hole.edge) return py;
+        var f = worldFloor(hole, px, pz), i, t, x, z;
+        if (f !== null && py < f + WORLD_CLEAR) py = f + WORLD_CLEAR;
+        for (i = 0; i < SIGHT_T.length; i++) {
+            t = SIGHT_T[i];
+            x = px + (bx - px) * t; z = pz + (bz - pz) * t;
+            f = worldFloor(hole, x, z);
+            if (f === null) continue;
+            // The line at t is py + (by - py)·t: high enough when that clears the floor.
+            var need = (f + SIGHT_CLEAR - by * t) / (1 - t);
+            if (need > py) py = need;
+        }
+        return py;
+    }
+
     function seatFor(hole, ball, out) {
         var c = R.cam;
         var yaw = (c.lock ? c.bearing : c.yaw) - c.view;
@@ -10270,6 +10325,8 @@
             pz = ball.z - Math.cos(yaw) * back;
             // The ball has to be seen over a bank behind it: the line to it, not to the lead.
             py += easedLift(sightLift(hole, ball, ball.x, by, ball.z, px, py, pz));
+            // …and never inside the world drawn round a sculpted hole, nor looking at the ball through it, where its own ground has run out (worldFloor).
+            py = worldSight(hole, px, py, pz, ball.x, by, ball.z);
             /* The backswing (`R.windup`, from game.js → setWindup). The owner, on
                the follow camera: "perhaps when you start the stroke you can start
                to align the camera with a better start position". Everything
@@ -10454,6 +10511,8 @@
             if (R.place && R.place.flyLine !== false && R.live && B && B.line) {
                 try { opts.line = B.line(R.place, R.placeSeat, 360); } catch (e) { opts.line = null; }
             }
+            // A forged hole rides in forwards on that line, as Endless and Portals do (flyover.js → worldRide).
+            if (hole.forge) opts.ride = true;
         }
         R.fly = { plan: G3.flyover.plan(hole, ball, _seat, opts), t: 0, lift: 0 };
         return true;
@@ -11937,6 +11996,7 @@
     function frame(dt, world, aim) {
         if (!R.ready || !R.holeGroup) return;
         R.clock += dt;
+        R.frameNo = (R.frameNo || 0) + 1;     // worldFloor asks the world one new cell a frame
         if (aim && aim.club) R.aimClub = aim.club;
 
         syncMovers(world.time);
