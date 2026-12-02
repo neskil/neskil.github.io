@@ -4779,6 +4779,54 @@
             col: col, base: new THREE.Color(col), t: -1 });
     }
 
+    /* ── magnet strips ── (physics → magnet strips)
+
+       A steel strip let into the floor along the magnet's segment, painted
+       in the red and silver bands of a horseshoe magnet, and a faint wash
+       either side as wide as its reach, so the pull can be read from the tee.
+       The wash brightens while the ball is inside it (stepMagnets). */
+    function addMagnets(group, hole, theme) {
+        (hole.magnets || []).forEach(function (m) {
+            var ax = m.x1 - m.x0, az = m.z1 - m.z0, L = Math.sqrt(ax * ax + az * az);
+            if (L < 1e-6) return;
+            var reach = m.reach || 0.7;
+            var mx = (m.x0 + m.x1) / 2, mz = (m.z0 + m.z1) / 2;
+            var top = P.surfaceTop(hole, mx, mz);
+            var y = top ? markY(top.pad, mx, mz) : MARK_LIFT;
+            var g = new THREE.Group();
+            g.position.set(mx, y, mz);
+            g.rotation.y = Math.atan2(ax, az);      // local +z runs along the strip
+            var washMat = markMat(theme.magnet || 0xff3a4a, 0.14);
+            var wash = new THREE.Mesh(new THREE.PlaneGeometry(2 * reach, L), washMat);
+            wash.rotation.x = -Math.PI / 2;
+            g.add(wash);
+            var bands = Math.max(2, Math.round(L / 0.45)), bl = L / bands, k;
+            var red = markMat(0xd8283a, 0.98), steel = markMat(0xc9d0d8, 0.98);
+            for (k = 0; k < bands; k++) {
+                var b = new THREE.Mesh(new THREE.PlaneGeometry(0.26, bl * 0.96), k % 2 ? steel : red);
+                b.rotation.x = -Math.PI / 2;
+                b.position.set(0, 0.004, -L / 2 + bl * (k + 0.5));
+                b.renderOrder = 2;
+                g.add(b);
+            }
+            group.add(g);
+            R.magnets.push({ m: m, wash: washMat, reach: reach, glow: 0 });
+        });
+    }
+    function stepMagnets(dt) {
+        if (!R.magnets || !R.magnets.length || !R.ball) return;
+        var b = R.ball.position, i, s, m, ax, az, L2, t, d, on;
+        for (i = 0; i < R.magnets.length; i++) {
+            s = R.magnets[i]; m = s.m;
+            ax = m.x1 - m.x0; az = m.z1 - m.z0; L2 = ax * ax + az * az;
+            t = ((b.x - m.x0) * ax + (b.z - m.z0) * az) / L2;
+            d = Math.abs((b.x - m.x0) * az - (b.z - m.z0) * ax) / Math.sqrt(L2);
+            on = t >= 0 && t <= 1 && d < s.reach;
+            s.glow += ((on ? 1 : 0) - s.glow) * Math.min(1, dt * 8);
+            s.wash.opacity = 0.14 + 0.3 * s.glow;
+        }
+    }
+
     R.boosted = function (pad) {
         for (var i = 0; i < (R.rollovers || []).length; i++) {
             var s = R.rollovers[i];
@@ -8330,6 +8378,7 @@
         R.posts = [];
         R.springs = [];
         R.rollovers = [];
+        R.magnets = [];
         R.lamps = [];
 
         /* One set of surfaces per hole: the textures behind them are the
@@ -8415,6 +8464,7 @@
         if (theme.grid) addGrid(og, hole, theme);
         if (theme.glow) addNeonBackdrop(og, hole, theme);
         if (hole.wells) addWells(g, hole, theme);
+        if (hole.magnets) addMagnets(g, hole, theme);
         // The grid world's effects switch on with the theme (see hitAt), and
         // its tail is drawn larger, because it is a light and not a smudge.
         R.glow = !!theme.glow;
@@ -12112,6 +12162,7 @@
         glowPosts(dt);
         stepSprings(dt);
         stepRollovers(dt);
+        stepMagnets(dt);
         if (G3.life) G3.life.update(dt, R.clock);
 
         var i;

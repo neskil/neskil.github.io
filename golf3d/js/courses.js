@@ -3523,6 +3523,9 @@
        course can be reached along the floor, so the bag stops being a choice of
        how hard and becomes a choice of how high. */
 
+    // Jackpot's magnet strip (parlour 6), across the way to the mouth.
+    var JACK = { x0: 1.6, z0: 4.3, x1: 4.4, z1: 5.7, pull: 18, reach: 0.75 };
+
     // Under the Boardwalk's east leg, bar and pin (tidewater 5).
     var BWALK = { len: 6.5, bar: 7.6, cx: 8.4, cz: 9.0 };
 
@@ -5367,10 +5370,11 @@
                of the ball's speed — miss both and the next shot is played from
                a standing start in a hole. */
             name: 'Two Ramps', par: 3,
-            /* The steep ramp wants more pace than a putter has in it, and the
-               mini bag (CONFIG.MINI_BAG) has nothing else that rolls; the
-               mallet is the club that makes the steep way a choice. */
-            bag: ['putter', 'mallet', 'chipper', 'wedge'],
+            /* The steep ramp wants more pace than a putter has in it; the
+               mallet is the club that makes the steep way a choice. The bag
+               carried a chipper and a wedge as well until v1.290.0, and the
+               chip straight at the flag landed on the deck and dropped 96% of
+               the time, so it plays with mini golf's own two now. */
             blurb: 'Two ways up to the deck, one steep and one long, and a drain down the middle of them.',
             pads: [
                 pad(0, 0, 9, 7),
@@ -5457,7 +5461,18 @@
                back. Nothing on the table goes in on a straight line — the
                vault is in the way of a putt at the flag and its wall stands
                higher than a pitch at the flag comes down. Par is three now;
-               it was four with three doors and none of them led anywhere. */
+               it was four with three doors and none of them led anywhere.
+
+               And a magnet across the way to the mouth (`magnets`, physics →
+               magnet strips, v1.290.0), which is what makes it a finisher.
+               The pipe keeps the pace it is given, so the window was wide —
+               0.44%, three times a closer's share, most of it a chip, the
+               bag having had a chipper in it. The chipper is gone, and the
+               strip grabs anything soft: a ball has to be firm enough to
+               cross the magnet and soft enough that what comes out over the
+               dome stops at the pin, and that window is 0.09%. A ball the
+               magnet takes runs along it and off one end, a putt from the
+               mouth or the vault. */
             var W = 9.4, L = 19, cx = 4.7, cz = 15.4, mx = 1.4, mz = 8.4;
             var p = pad(0, 0, W, L);
             p.round = { nw: 4.5, ne: 4.5, sw: 1.8, se: 1.8 };   // just short of a dome: the cup keeps its flat
@@ -5474,10 +5489,10 @@
             }
             return build({
                 name: 'Jackpot', par: 3,
-                bag: ['putter', 'mallet', 'chipper', 'wedge'],
-                blurb: 'The pin is in the vault and the vault opens at the back. Go round, or find the hole in the table — it comes out over the pin.',
+                blurb: 'The pin is in the vault and the vault opens at the back. Go round, or find the hole in the table — firm enough to cross the magnet, and it comes out over the pin.',
                 pads: [p],
                 warps: [pipe(mx, mz, cx, cz + 2.75, Math.PI, 0.45)],
+                magnets: [JACK],
                 extra: [].concat(
                     arc(cx, cz, 2.6, 175 * Math.PI / 180, 365 * Math.PI / 180, { h: 1.3, t: 0.3 }),
                     [bumper(2.6, 6.4), bumper(6.8, 6.4), post(mx - 0.7, mz - 0.6), bumper(4.7, 9.6),
@@ -8202,6 +8217,42 @@
         return G3.COURSES[0].id;
     };
 
+    /* ── the main quest: every course of a kind, in order ────────────────
+
+       The owner (v1.292.0): "when you finish a course you should get the
+       option to start the next one in the line — a main quest mode where
+       you do all the courses in order per type". A line is a kind's courses
+       in the order the picker files them (the playtest is nobody's quest);
+       a course is done once a round of it has been finished. The quest of a
+       kind is the first course in its line not done yet, and once every one
+       is, the line starts again from the top. */
+    G3.questLine = function (group) {
+        return G3.coursesInGroup(group).filter(function (c) { return !c.playtest; });
+    };
+    G3.questDone = function (save, id) {
+        var c = save && save.courses ? save.courses[id] : null;
+        return !!(c && c.rounds > 0);
+    };
+    G3.questProgress = function (save, group) {
+        var line = G3.questLine(group), done = 0, next = null;
+        line.forEach(function (c) {
+            if (G3.questDone(save, c.id)) done++;
+            else if (!next) next = c;
+        });
+        return { line: line, done: done, total: line.length, next: next || line[0], complete: !next };
+    };
+    /* After a course, the one after it in its own line — the next kind's
+       first after a line's last, and back round to the first kind's after
+       the very last. */
+    G3.nextInLine = function (id) {
+        var groups = G3.COURSE_GROUPS.map(function (g) { return g.id; }), flat = [];
+        groups.forEach(function (g) { flat = flat.concat(G3.questLine(g)); });
+        for (var i = 0; i < flat.length; i++) {
+            if (flat[i].id === id) return flat[(i + 1) % flat.length].id;
+        }
+        return null;
+    };
+
     /* ── shuffle: the course picked for you ──────────────────────────────
 
        The list is eighteen courses long and most players walk it in the order
@@ -8655,8 +8706,8 @@
     G3.SHOWCASE_KINDS = [
         {
             id: 'showcase', name: 'Showcase', short: 'All kinds', icon: '\u2726',
-            groups: null, per: G3.SHOWCASE_PER_KIND,
-            blurb: 'Two holes of classic, two of adventure and two of the long game.'
+            groups: null, per: G3.SHOWCASE_PER_KIND, grid: 1, mix: true,
+            blurb: 'Two holes each of classic, adventure and the long game, and one on the grid, shuffled.'
         },
         {
             id: 'showcase-mini', name: 'Mini golf showcase', short: 'Mini golf', icon: '\u2691',
@@ -8694,11 +8745,17 @@
        deal first, then a course not in it yet — and the dice lean towards
        the holes you have played least (holeWeight). With no save every hole
        is in the bottom tier and the deal is the even spread it always was. */
-    function dealHoles(courses, n, rnd, save) {
+    function dealHoles(courses, n, rnd, save, recent) {
         var all = [];
         courses.forEach(function (c) {
             for (var j = 0; j < c.holes.length; j++) {
-                all.push({ course: c, index: j, stars: holeStars(save, c.id, j) });
+                /* A hole dealt in the last few showcases sits under every
+                   tier (the owner, v1.291.0: "does the showcase always start
+                   here?"). Stars alone could not move the deal on: autoplay
+                   and the demo earn none, so they dealt the same unstarred
+                   holes every time. */
+                var again = recent && recent.indexOf(c.id + ':' + j) >= 0 ? 4 : 0;
+                all.push({ course: c, index: j, stars: holeStars(save, c.id, j) + again });
             }
         });
         var picked = [], usedCourse = {}, usedKind = {};
@@ -8728,8 +8785,42 @@
        fewest plays (dealHoles). Left out, the deal is the even one. The holes
        come out mini golf first and the long game last, in the order the
        kinds are filed. */
-    G3.dealShowcase = function (rng, save, kindId) {
+    /* The holes the last few showcases dealt, as "course:index", kept for
+       this viewer across visits (a convenience: lost, the deal is only less
+       varied). Live deals — the ones made without dice — read it and add to
+       it; a test's seeded deal does neither unless it hands its own list. */
+    var RECENT_KEY = 'g3-showcase-recent', RECENT_MAX = 21;
+    G3.showcaseRecent = function () {
+        try {
+            var r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+            return Array.isArray(r) ? r : [];
+        } catch (e) { return []; }
+    };
+    function noteRecent(keys) {
+        var r = G3.showcaseRecent().filter(function (k) { return keys.indexOf(k) < 0; }).concat(keys);
+        try { localStorage.setItem(RECENT_KEY, JSON.stringify(r.slice(-RECENT_MAX))); } catch (e) { /* private window */ }
+    }
+
+    /* Shuffle a deal so no two holes of one kind sit side by side where
+       that can be helped — the owner: "it can mix, doesn't have to start
+       with the mini golf". */
+    function mixDeal(picks, rnd) {
+        var best = picks.slice(), bestBad = Infinity;
+        for (var t = 0; t < 40 && bestBad > 0; t++) {
+            var a = picks.slice();
+            for (var i = a.length - 1; i > 0; i--) {
+                var j = Math.floor(rnd() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x;
+            }
+            var bad = 0;
+            for (i = 1; i < a.length; i++) if (a[i].group === a[i - 1].group) bad++;
+            if (bad < bestBad) { best = a; bestBad = bad; }
+        }
+        return best;
+    }
+
+    G3.dealShowcase = function (rng, save, kindId, recent) {
         var rnd = rng || Math.random;
+        if (recent === undefined) recent = rng ? null : G3.showcaseRecent();
         var kind = G3.showcaseKind(kindId) || G3.SHOWCASE_KINDS[0];
         var groups = G3.COURSE_GROUPS.filter(function (g) {
             return !kind.groups || kind.groups.indexOf(g.id) >= 0;
@@ -8739,17 +8830,35 @@
         }
         var picks = [];
         if (kind.per) {
-            groups.forEach(function (g) { picks = picks.concat(dealHoles(playable(g), kind.per, rnd, save)); });
+            groups.forEach(function (g) { picks = picks.concat(dealHoles(playable(g), kind.per, rnd, save, recent)); });
         } else {
             var pool = [];
             groups.forEach(function (g) { pool = pool.concat(playable(g)); });
-            picks = dealHoles(pool, kind.count, rnd, save);
+            picks = dealHoles(pool, kind.count, rnd, save, recent);
         }
-        var order = groups.map(function (g) { return g.id; });
-        picks = picks.map(function (p, k) { return { p: p, k: k }; }).sort(function (a, b) {
-            return (order.indexOf(a.p.course.group) - order.indexOf(b.p.course.group)) || (a.k - b.k);
-        }).map(function (o) { return o.p; });
-        var themes = picks.map(function (p) { return p.course.theme; });
+        var out = picks.map(function (p) {
+            return { group: p.course.group, theme: p.course.theme,
+                     from: { id: p.course.id, index: p.index }, hole: p.course.holes[p.index] };
+        });
+        /* And a hole out of Challenge mode, the maths drawn in neon: one
+           hole of a fresh deal (dealChallenge), keyed by that deal the way
+           Challenge mode keys its own. */
+        for (var g = 0; g < (kind.grid || 0); g++) {
+            var ch = G3.dealChallenge(Math.floor(rnd() * 1e9)), at = Math.floor(rnd() * ch.holes.length);
+            out.push({ group: 'challenge', theme: ch.theme, from: ch.from[at], hole: ch.holes[at] });
+        }
+        if (kind.mix) {
+            out = mixDeal(out, rnd);
+        } else {
+            var order = groups.map(function (gr) { return gr.id; });
+            out = out.map(function (o, k) { return { o: o, k: k }; }).sort(function (a, b) {
+                return (order.indexOf(a.o.group) - order.indexOf(b.o.group)) || (a.k - b.k);
+            }).map(function (x) { return x.o; });
+        }
+        var themes = out.map(function (o) { return o.theme; });
+        var from = out.map(function (o) { return o.from; });
+        if (recent && !rng) noteRecent(from.filter(function (f) { return f.id.indexOf('challenge-') !== 0; })
+            .map(function (f) { return f.id + ':' + f.index; }));
         return {
             id: kind.id,
             group: 'showcase',
@@ -8757,8 +8866,9 @@
             blurb: kind.blurb + ' Holes without stars first, a new deal every round.',
             theme: themes[0],
             themes: themes,
-            from: picks.map(function (p) { return { id: p.course.id, index: p.index }; }),
-            holes: picks.map(function (p) { return p.course.holes[p.index]; }),
+            groups: out.map(function (o) { return o.group; }),
+            from: from,
+            holes: out.map(function (o) { return o.hole; }),
             isShowcase: true
         };
     };
@@ -8776,7 +8886,7 @@
        play over the pass of, two wells, and a field you tee off a platform
        hovering above, a spiral and a volcano. Each deal picks its own
        holes out of a curated library, so the
-       same eight families make a different six holes every round (see the
+       same fourteen families make a different six holes every round (see the
        library below: the variants are curated, the deal is not).
 
        Wherever the cup is, the ground there is made flat: the field is faded
@@ -8790,17 +8900,18 @@
     var CHALLENGE_BAG = ['putter', 'mallet', 'chipper', 'wedge'];
     var CHALLENGE_CALM = { r0: CUP_FLAT + 0.2, r1: CUP_FLAT + 2.2 };
 
-    function calmAround(pts) {
+    function calmAround(pts, r) {
+        r = r || [CHALLENGE_CALM.r0, CHALLENGE_CALM.r1];
         return pts.map(function (q) {
-            return { x: q.x, z: q.z, r0: CHALLENGE_CALM.r0, r1: CHALLENGE_CALM.r1 };
+            return { x: q.x, z: q.z, r0: r[0], r1: r[1] };
         });
     }
 
-    /* The library: eight families, two or three curated variants each.
+    /* The library: fourteen families, two or three curated variants each.
        Every one is a hole somebody chose — the field's numbers, the tee and
        the cup — rather than a roll of the dice, because a random cup on a
        random sea is more often a dull hole than a strange one. What a deal
-       does is pick six of the eight families and one variant out of each
+       does is pick six of the fourteen families and one variant out of each
        (dealChallenge), so a round is still a surprise and every hole in it is
        one that has been looked at.
 
@@ -8811,6 +8922,17 @@
        suite plays every variant in the library. */
     var TAU = Math.PI * 2;
     function ph(k, x) { return 1.5 * Math.PI - k * x; }   // a wave's trough at x
+
+    /* n seas of the same length laid at n even angles round half a turn:
+       three make a honeycomb, five a quasicrystal (it never repeats). */
+    function lattice(n, k, a, ph0) {
+        var out = [], i, t;
+        for (i = 0; i < n; i++) {
+            t = Math.PI * i / n + Math.PI / 2;
+            out.push({ wave: [k * Math.cos(t), k * Math.sin(t)], a: a, ph: ph0 });
+        }
+        return out;
+    }
 
     var CHALLENGE_LIBRARY = [
         { family: 'sine', variants: [
@@ -8831,6 +8953,14 @@
             { name: 'Waffle', par: 3, f: [0, 0, 13, 22], tee: [6.5, 2], cup: [3.8, 19],
               blurb: 'The same crossed seas, finer: forty little hollows between you and the flag.',
               field: [{ wave: [TAU / 3.8, 0], a: 0.19, ph: 1.0 }, { wave: [0, TAU / 3.8], a: 0.19, ph: 0.2 }] }
+        ] },
+        { family: 'lattice', variants: [
+            { name: 'Quasicrystal', par: 3, f: [0, 0, 14, 22], tee: [7, 2], cup: [9.2, 18.4],
+              blurb: 'Five seas at five-fold angles: a pattern that is never quite the same twice. No two hollows break alike.',
+              field: lattice(5, TAU / 4.4, 0.12, 0.3) },
+            { name: 'Honeycomb', par: 3, f: [0, 0, 14, 22], tee: [7, 2], cup: [4.6, 18.2],
+              blurb: 'Three seas at sixty degrees make a hive of cells. Hop from rim to rim, or roll the seams between them.',
+              field: lattice(3, TAU / 3.6, 0.18, 0.5 * Math.PI) }
         ] },
         { family: 'ripple', variants: [
             { name: 'Stone in a Pond', par: 3, f: [0, 0, 14, 22], tee: [7, 2], cup: [7, 19.5],
@@ -8878,6 +9008,14 @@
               blurb: 'Three arms, and you are teeing off at the edge of one. Across them, or along?',
               field: [{ spiral: [9, 11], k: TAU / 3.6, n: 3, a: 0.46 }] }
         ] },
+        { family: 'rose', variants: [
+            { name: 'Four-Leaf', par: 3, f: [0, 0, 16, 20], tee: [8, 2], cup: [8, 12],
+              blurb: 'A clover of four hills round the cup, and one of them square on your line. Over it, or round by a valley?',
+              field: [{ rose: [8, 12], n: 4, R: 4, a: 0.75, rot: 0 }] },
+            { name: 'Pinwheel', par: 3, f: [0, 0, 16, 20], tee: [8, 2], cup: [8, 12.5],
+              blurb: 'Five blades, twisted. Find the valley that curls the right way and it spins you into the middle.',
+              field: [{ rose: [8, 12.5], n: 5, R: 4.6, a: 0.65, rot: 0.3, tw: 0.32 }] }
+        ] },
         { family: 'blackhole', variants: [
             { name: 'Event Horizon', par: 3, f: [0, 0, 16, 22], tee: [8, 2], cup: [8, 19.5],
               blurb: 'A black hole dead on the line. Go round it close enough that it bends you in, not so close it keeps you.',
@@ -8901,6 +9039,22 @@
               blurb: 'A row of holes across the hole and a thread of glass between each. Roll a bridge, or fly the lot.',
               field: [{ wave: [0, TAU / 7], a: 0.12, ph: 0.3 }],
               voids: [[1.6, 11, 2.05], [5.9, 11, 2.05], [10.1, 11, 2.05], [14.4, 11, 2.05]] }
+        ] },
+        { family: 'lemniscate', variants: [
+            { name: 'Infinity', par: 3, f: [0, 0, 16, 24], tee: [8, 6.5], cup: [8, 17.5], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.7],
+              blurb: 'Tee in one loop of a figure eight, cup in the other. The wall is low only where the loops cross.',
+              field: [{ lemniscate: [8, 12], c: 5.5, a: 0.85, s: 0.5, rot: Math.PI / 2 }] },
+            { name: 'Figure Eight', par: 3, f: [0, 0, 16, 22], tee: [8, 2], cup: [12.2, 12], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.7],
+              blurb: 'A ditch in the shape of infinity, and the cup sits inside its right-hand loop. Hop the ditch, or ride it round.',
+              field: [{ lemniscate: [8, 12], c: 4.2, a: -0.8, s: 0.8, rot: 0 }] }
+        ] },
+        { family: 'terrace', variants: [
+            { name: 'Ziggurat', par: 3, f: [0, 0, 16, 22], tee: [8, 2], cup: [8, 14], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.6], teeFlat: true,
+              blurb: 'Four square steps up to a flat top with the cup on it. Bump it up the stairs, or fly it on to the roof.',
+              field: [{ terrace: [8, 14], a: 2.4, n: 4, step: 1.6, r0: 2, w: 0.4, p: 6 }] },
+            { name: 'Amphitheatre', par: 3, f: [0, 0, 16, 22], tee: [8, 2], cup: [8, 12.5], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.6], teeFlat: true,
+              blurb: 'You tee off from the back row. The cup is on the stage, and every step down is a step up on the far side.',
+              field: [{ terrace: [8, 12.5], a: -1.8, n: 4, step: 1.5, r0: 2.4, w: 0.4 }] }
         ] },
         { family: 'volcano', variants: [
             { name: 'Volcano', par: 3, f: [0, 0, 16, 18], tee: [8, 2], cup: [8, 11],
@@ -8926,7 +9080,10 @@
         var tee = { x: v.tee[0], z: v.tee[1] }, cup = { x: v.cup[0], z: v.cup[1] };
         var field = pad(f.x - m, f.z - m, f.w + 2 * m, f.d + 2 * m, 0, 'glass');
         field.field = v.field;
-        field.calm = calmAround(v.hover ? [cup] : [cup, tee]);
+        /* A tee already on level ground (a terrace's tread, which sits at
+           −a rather than at the field's zero) is left alone: a calm there
+           would fade it back up to zero, a mound round the tee. */
+        field.calm = calmAround(v.hover || v.teeFlat ? [cup] : [cup, tee], v.calmR);
         field.hue = hue;
         if (v.voids) field.voids = v.voids.map(function (q) { return { x: q[0], z: q[1], r: q[2] }; });
         var pads = [field];
@@ -8946,7 +9103,8 @@
 
     // A colour range per family, so a round walks round the wheel.
     var CHALLENGE_HUES = [[0.78, 0.25], [0.52, 0.22], [0.92, 0.2], [0.08, 0.18],
-                          [0.62, 0.3], [0.3, 0.2], [0.85, 0.35], [0.7, 0.1], [0.45, 0.25], [0.0, 0.12]];
+                          [0.62, 0.3], [0.3, 0.2], [0.85, 0.35], [0.7, 0.1], [0.45, 0.25], [0.0, 0.12],
+                          [0.15, 0.2], [0.58, 0.3], [0.96, 0.25], [0.38, 0.22]];
 
     function challengeCourse(id, ref, holes, extra) {
         var c = {
@@ -8969,7 +9127,7 @@
         return challengeCourse('challenge-library', 'challenge-library', holes, {});
     };
 
-    /* A deal: six of the eight families, in the library's order (it climbs —
+    /* A deal: six of the fourteen families, in the library's order (it climbs —
        the plain seas first, the hover and the volcano late), and one curated
        variant out of each. Seeded, so a seed is a deal. */
     G3.dealChallenge = function (seed) {
@@ -9075,6 +9233,7 @@
     };
     G3.RANGE_COURSE = rangeCourse;
 
+    var dealtBySeed = {};
     G3.courseById = function (id) {
         if (id === 'range') return G3.RANGE_COURSE;
         if (G3.showcaseKind(id)) {
@@ -9083,6 +9242,14 @@
         }
         if (id === 'challenge-library') {
             return G3.CHALLENGE_LIBRARY || (G3.CHALLENGE_LIBRARY = G3.challengeLibrary());
+        }
+        /* A deal's own key answers with that deal — a showcase's grid hole
+           is filed under one ('challenge-<seed>'), and asking about it must
+           neither deal over the Challenge in play nor answer with it. */
+        var seed = /^challenge-(\d+)$/.exec(String(id));
+        if (seed && !(G3.CHALLENGE && G3.CHALLENGE.seed === +seed[1])) {
+            if (!dealtBySeed[id]) dealtBySeed = {}, dealtBySeed[id] = G3.dealChallenge(+seed[1]);
+            return dealtBySeed[id];
         }
         if (id === 'challenge' || String(id).indexOf('challenge-') === 0) {
             return G3.CHALLENGE || (G3.CHALLENGE = G3.dealChallenge());

@@ -313,7 +313,11 @@
                     { ripple: [10, 10], k: 1.1, a: 0.6, fall: 0.08 },
                     { saddle: [8, 12], a: 0.3, s: 6 },
                     { gauss: [14, 5], a: -0.9, s: 2.5 },
-                    { spiral: [12, 13], k: 1.7, n: 3, a: 0.4 }
+                    { spiral: [12, 13], k: 1.7, n: 3, a: 0.4 },
+                    { rose: [6, 14], n: 5, R: 3.5, a: 0.5, rot: 0.3, tw: 0.4 },
+                    { lemniscate: [13, 9], c: 3.5, a: -0.6, s: 0.6, rot: 0.7 },
+                    { terrace: [9, 6], a: 1.4, n: 3, step: 1.3, r0: 1.2, w: 0.45, p: 6 },
+                    { terrace: [15, 15], a: -1.1, n: 3, step: 1.2, r0: 1, w: 0.4 }
                 ], calm: [{ x: 4, z: 4, r0: 1.4, r1: 3 }, { x: 5.5, z: 6, r0: 1, r1: 3.2 }] };
                 var worst = 0, e = 1e-5, x, z, g, dx, dz;
                 for (x = 0.13; x < 20; x += 0.37) {
@@ -332,7 +336,7 @@
 
             /* The library is curated (courses.js → CHALLENGE_LIBRARY), so it is
                the library that is proven: every variant in it on flat ground
-               at the cup and holed by the bot. A deal is six of the eight
+               at the cup and holed by the bot. A deal is six of the fourteen
                families, one variant each, and a seed is a deal. */
             (function () {
                 var a1 = G3.dealChallenge(424242), a2 = G3.dealChallenge(424242), b1 = G3.dealChallenge(99);
@@ -368,7 +372,7 @@
                     if (!r.sunk) failed.push(h.name);
                     else if (r.strokes > h.par + 2) over.push(h.name + ' took ' + r.strokes);
                 });
-                assert('there are at least sixteen curated challenge holes', lib.holes.length >= 16, lib.holes.length + '');
+                assert('there are at least thirty curated challenge holes', lib.holes.length >= 30, lib.holes.length + '');
                 assert('every challenge cup is cut into flat ground', flatWorst < 1e-9,
                     flatAt + ' slopes ' + flatWorst.toExponential(2));
                 assert('the bot holes every hole in the challenge library', !failed.length, failed.join('; '));
@@ -1686,34 +1690,59 @@
                 })();
             })();
 
-            /* The showcase: what a new game plays. Two holes from every kind,
-               in the picker's order, out of eight different courses — and
-               each one still the hole it is at home, which is what its sky,
-               its plan and its world are all keyed by. */
+            /* The showcase: what a new game plays. Two holes from every kind
+               out of six different courses, one hole off the grid, shuffled
+               so no two of a kind sit together — and each one still the hole
+               it is at home, which is what its sky, its plan and its world
+               are all keyed by. */
             (function () {
                 function lcg(seed) {
                     var s = seed >>> 0;
                     return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
                 }
                 var per = G3.SHOWCASE_PER_KIND, kinds = G3.COURSE_GROUPS.map(function (g) { return g.id; });
-                var bad = '', deals = {}, k, d;
+                var size = kinds.length * per + 1;
+                var bad = '', deals = {}, firsts = {}, k, d;
                 for (k = 0; k < 60; k++) {
                     d = G3.dealShowcase(lcg(k * 7919 + 1));
                     deals[d.from.map(function (f) { return f.id + f.index; }).join()] = 1;
-                    var ids = {}, home;
-                    if (d.holes.length !== kinds.length * per) bad = bad || 'deal ' + k + ' has ' + d.holes.length + ' holes';
+                    firsts[d.groups[0]] = 1;
+                    var ids = {}, count = {}, home;
+                    if (d.holes.length !== size) bad = bad || 'deal ' + k + ' has ' + d.holes.length + ' holes';
                     d.from.forEach(function (f, i) {
                         home = G3.courseById(f.id);
                         if (ids[f.id]) bad = bad || 'deal ' + k + ' takes two holes from ' + f.id;
                         ids[f.id] = 1;
-                        if (home.group !== kinds[Math.floor(i / per)]) bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' is ' + home.group;
-                        if (home.holes[f.index] !== d.holes[i]) bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' is not ' + f.id + '/' + f.index;
+                        var g = home.isChallenge ? 'challenge' : home.group;
+                        count[g] = (count[g] || 0) + 1;
+                        if (d.groups[i] !== g) bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' says ' + d.groups[i] + ', is ' + g;
+                        if (i && d.groups[i] === d.groups[i - 1]) bad = bad || 'deal ' + k + ' puts two ' + g + ' holes together';
+                        if (home.holes[f.index] !== d.holes[i] &&
+                            !(home.isChallenge && home.holes[f.index].name === d.holes[i].name))
+                            bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' is not ' + f.id + '/' + f.index;
                         if (d.themes[i] !== home.theme) bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' is drawn in the wrong world';
                         if (home.playtest) bad = bad || 'deal ' + k + ' dealt the playtest';
                     });
+                    kinds.forEach(function (g) { if (count[g] !== per) bad = bad || 'deal ' + k + ' has ' + count[g] + ' ' + g; });
+                    if (count.challenge !== 1) bad = bad || 'deal ' + k + ' has ' + count.challenge + ' grid holes';
                 }
-                assert('a showcase is two holes of every kind, in order, from six different courses',
+                assert('a showcase is two holes of every kind from six courses and one grid hole, no two of a kind together',
                     !bad, bad);
+                assert('…and it does not always open on the same kind',
+                    Object.keys(firsts).length === kinds.length + 1, Object.keys(firsts).join());
+                var was0 = G3.CHALLENGE, probe = G3.dealShowcase(lcg(9));
+                var gi = probe.groups.indexOf('challenge');
+                G3.courseById(probe.from[gi].id);
+                assert('looking up a showcase grid hole does not deal over the Challenge in play',
+                    G3.CHALLENGE === was0);
+                /* What the last showcases dealt sits under every tier, so a
+                   round of autoplay (which earns no stars) moves the deal on. */
+                var r0 = G3.dealShowcase(lcg(77), null, 'showcase-mini', []);
+                var seenKeys = r0.from.map(function (f) { return f.id + ':' + f.index; });
+                var r1 = G3.dealShowcase(lcg(78), null, 'showcase-mini', seenKeys);
+                assert('a showcase does not deal again what the last one dealt',
+                    r1.from.every(function (f) { return seenKeys.indexOf(f.id + ':' + f.index) < 0; }),
+                    JSON.stringify(r1.from));
                 assert('and the deal changes from round to round',
                     Object.keys(deals).length >= 55, Object.keys(deals).length + ' different deals in 60');
                 var a = G3.dealShowcase(lcg(42)), b = G3.dealShowcase(lcg(42));
@@ -1731,7 +1760,7 @@
                     G3.SHOWCASE = null;
                     var dealt = G3.courseById('showcase');
                     assert('courseById deals a showcase when asked for one, and keeps it',
-                        dealt.isShowcase && dealt.holes.length === kinds.length * per &&
+                        dealt.isShowcase && dealt.holes.length === size &&
                         G3.courseById('showcase') === dealt);
                 } finally {
                     G3.SHOWCASE = was;
@@ -1739,6 +1768,31 @@
                 assert('the showcase is reached by name and listed nowhere',
                     G3.COURSES.every(function (c) { return c.id !== 'showcase'; }) &&
                     G3.nextCourseId('seaside') !== 'showcase');
+            })();
+
+            /* The main quest: every course of a kind in order, and after a
+               course the next one in its line. */
+            (function () {
+                var mini = G3.questLine('mini'), adv = G3.questLine('adventure'), lng = G3.questLine('long');
+                var save = { courses: {}, holes: {} };
+                var q0 = G3.questProgress(save, 'mini');
+                assert('a fresh quest starts on the first course of its kind',
+                    q0.next === mini[0] && q0.done === 0 && !q0.complete && q0.total === mini.length);
+                save.courses[mini[0].id] = { rounds: 1 };
+                assert('…and moves on once that course has been played through',
+                    G3.questProgress(save, 'mini').next === mini[1] && G3.questProgress(save, 'mini').done === 1);
+                mini.forEach(function (c) { save.courses[c.id] = { rounds: 2 }; });
+                var qd = G3.questProgress(save, 'mini');
+                assert('a finished line says so and starts again from the top',
+                    qd.complete && qd.next === mini[0] && qd.done === mini.length);
+                assert('next in line walks a kind, then on to the next kind, then round',
+                    G3.nextInLine(mini[0].id) === mini[1].id &&
+                    G3.nextInLine(mini[mini.length - 1].id) === adv[0].id &&
+                    G3.nextInLine(adv[adv.length - 1].id) === lng[0].id &&
+                    G3.nextInLine(lng[lng.length - 1].id) === mini[0].id &&
+                    G3.nextInLine('showcase') === null);
+                assert('no quest line holds the playtest',
+                    mini.concat(adv, lng).every(function (c) { return !c.playtest; }));
             })();
 
             /* The other two showcases: six holes of mini golf, or of the long
@@ -1934,7 +1988,11 @@
                         G3.bagFor(h).some(function (c) { return c.loft >= LOFTED; }));
                 }
             });
-            assert('some holes are played out of a smaller bag', restricted >= 4,
+            /* A floor so the checks above cannot pass by finding nothing, not
+               a quota: v1.288.0–v1.290.0 took the lofted clubs out of Under
+               the Boardwalk, Two Ramps and Jackpot, whose straight chips at
+               the flag were dropping, and left three. */
+            assert('some holes are played out of a smaller bag', restricted >= 3,
                 restricted + ' found');
             assert('the extra clubs are not in the default bag',
                 C.EXTRA_CLUBS.every(function (x) {
@@ -3339,6 +3397,27 @@
             var heading = Math.atan2(slant.ball.x - 10, slant.ball.z - 2);
             assert('…and leaves its direction alone: the line is the player\'s',
                 Math.abs(heading - 0.08) < 0.01, 'came out on ' + heading.toFixed(3));
+
+            // ── magnet strips ──
+            /* A strip down the middle of a lane (physics → magnet strips): a
+               slow ball rolled across it is caught and held on its line, a
+               firm one crosses; and one that meets it on the slant is turned
+               along it. Nothing a putter strikes square gets across. */
+            function magLane() {
+                var h = lab({ pads: [A.pad(0, 0, 20, 30)], tee: { x: 2, z: 2 }, cup: { x: 18, z: 28 } });
+                h.magnets = [{ x0: 10, z0: 4, x1: 10, z1: 22 }];
+                return h;
+            }
+            var slowCross = shootFrom(magLane(), { x: 4, z: 10 }, Math.PI / 2, 9, 0);
+            var fastCross = shootFrom(magLane(), { x: 4, z: 10 }, Math.PI / 2, 20, 0);
+            assert('a magnet strip catches a slow ball rolled across it and holds it on its line',
+                Math.abs(slowCross.ball.x - 10) < 0.25, 'stopped at x=' + slowCross.ball.x.toFixed(2));
+            assert('…and a firm one crosses it',
+                fastCross.ball.x > 12, 'stopped at x=' + fastCross.ball.x.toFixed(2));
+            var slanted = shootFrom(magLane(), { x: 8, z: 5 }, 0.2, 16, 0);
+            assert('a ball that meets a strip on the slant is turned along it',
+                slanted.ball.z > 14 && Math.abs(slanted.ball.x - 10) < 0.25,
+                'stopped at (' + slanted.ball.x.toFixed(2) + ', ' + slanted.ball.z.toFixed(2) + ')');
 
             // ── rubber ──
             /* The landing table's opposite of sand: most of the fall comes

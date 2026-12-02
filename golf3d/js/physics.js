@@ -227,6 +227,17 @@
          saddle  [cx, cz], a, s    a·(dx² - dz²)/s²: a pass between two hills
          gauss   [cx, cz], a, s    a·e^(-r²/2s²): one smooth hill, or a well
          spiral  [cx, cz], k, n, a  a·sin(k·r − n·θ): n grooves winding inwards
+         rose    [cx, cz], n, R, a, rot, tw   a·cos(n(θ − rot − tw·r))·(r/R)²e^(1−(r/R)²):
+                 n petal hills and n valleys between them, biggest at r = R,
+                 twisted into a pinwheel by tw
+         lemniscate [cx, cz], c, a, s, rot   a·e^(−(F/s)²) with F the figure of
+                 eight (X²+Z²)² − 2(X²−Z²) in units of c: a groove (a < 0) or a
+                 ridge (a > 0) along the curve, broad and flat where it crosses
+         terrace [cx, cz], a, n, step, r0, w, p   a·(S(t)/n − 1): a stepped cone
+                 of n flat treads, `step` deep, risers a fraction w of a tread,
+                 a flat top r0 across, round or (p > 2) squared off by a p-norm.
+                 Zero on the top, −a past the foot: a ziggurat (a > 0) or an
+                 amphitheatre (a < 0), with the cup on the zero either way
 
        height = plane + bumps + M·F, where F is the sum of the terms and M the
        product of the calm masks; the gradient is M∇F + F∇M, which is the one
@@ -288,6 +299,62 @@
                 f += (t.a === undefined ? 1 : t.a) * ((h00 * (1 - ux) + h10 * ux) * (1 - uz) + (h01 * (1 - ux) + h11 * ux) * uz);
                 if (fx > 0 && fx < G.nx - 1) g.x += (t.a === undefined ? 1 : t.a) * ((h10 - h00) * (1 - uz) + (h11 - h01) * uz) / G.d;
                 if (fz > 0 && fz < G.nz - 1) g.z += (t.a === undefined ? 1 : t.a) * ((h01 - h00) * (1 - ux) + (h11 - h10) * ux) / G.d;
+            } else if (t.rose) {
+                /* In polar terms f = a·cos(nφ)·w(r), φ = θ − rot − tw·r and
+                   w = q·e^(1−q), q = r²/R². Both parts of the slope carry a
+                   1/r or 1/r² that w's r² cancels, so it is written with e^(1−q)
+                   and nothing divides by r at the middle. */
+                dx = x - t.rose[0]; dz = z - t.rose[1];
+                var R2 = t.R * t.R, rq = (dx * dx + dz * dz) / R2, ex = Math.exp(1 - rq);
+                var tw = t.tw || 0, rr = Math.sqrt(dx * dx + dz * dz);
+                v = t.n * (Math.atan2(dz, dx) - (t.rot || 0) - tw * rr);
+                var cs = Math.cos(v), sn = Math.sin(v);
+                f += t.a * cs * rq * ex;
+                // fr/r and fθ/r²: radial and round-the-circle, over r.
+                var frr = t.a * ex / R2 * (cs * (2 - 2 * rq) + t.n * tw * sn * rr);
+                var fth = -t.a * t.n * sn * ex / R2;
+                g.x += frr * dx - fth * dz;
+                g.z += frr * dz + fth * dx;
+            } else if (t.lemniscate) {
+                var lc = Math.cos(t.rot || 0), ls = Math.sin(t.rot || 0), c = t.c;
+                dx = x - t.lemniscate[0]; dz = z - t.lemniscate[1];
+                var X = (dx * lc + dz * ls) / c, Z = (-dx * ls + dz * lc) / c, Q = X * X + Z * Z;
+                var F = Q * Q - 2 * (X * X - Z * Z);
+                e = Math.exp(-(F * F) / (t.s * t.s));
+                f += t.a * e;
+                d = t.a * e * (-2 * F / (t.s * t.s)) / c;
+                var FX = 4 * X * (Q - 1), FZ = 4 * Z * (Q + 1);
+                g.x += d * (FX * lc - FZ * ls);
+                g.z += d * (FX * ls + FZ * lc);
+            } else if (t.terrace) {
+                /* t counts the treads still above this point; S(t) is t
+                   floored, plus a smoothstep up the riser that ends each
+                   tread. A tread is level, so a ball can stop on any of them. */
+                dx = x - t.terrace[0]; dz = z - t.terrace[1];
+                var p = t.p || 2, adx = Math.abs(dx), adz = Math.abs(dz), u, ux = 0, uz = 0;
+                if (p === 2) {
+                    u = Math.sqrt(dx * dx + dz * dz);
+                    if (u > 1e-9) { ux = dx / u; uz = dz / u; }
+                } else {
+                    u = Math.pow(Math.pow(adx, p) + Math.pow(adz, p), 1 / p);
+                    if (u > 1e-9) {
+                        ux = (dx < 0 ? -1 : 1) * Math.pow(adx / u, p - 1);
+                        uz = (dz < 0 ? -1 : 1) * Math.pow(adz / u, p - 1);
+                    }
+                }
+                var n = t.n, st = t.step, w = t.w || 0.35;
+                var tt = (n * st + (t.r0 || 0) - u) / st, S, dS = 0;
+                if (tt >= n) S = n;
+                else if (tt <= 0) S = 0;
+                else {
+                    var k = Math.floor(tt), fr = tt - k, y = (fr - (1 - w)) / w;
+                    if (y <= 0) S = k;
+                    else { S = k + y * y * (3 - 2 * y); dS = 6 * y * (1 - y) / w; }
+                }
+                f += t.a * (S / n - 1);
+                // dS/dt · dt/du (−1/step) · ∇u
+                d = -t.a / n * dS / st;
+                g.x += d * ux; g.z += d * uz;
             } else if (t.gauss) {
                 dx = x - t.gauss[0]; dz = z - t.gauss[1];
                 v = t.a * Math.exp(-(dx * dx + dz * dz) / (2 * t.s * t.s));
@@ -2310,6 +2377,56 @@
         }
         return _well;
     }
+    /* ── magnet strips ──
+
+       A hole's `magnets` ([{ x0, z0, x1, z1, pull, reach }]) are steel strips
+       set into the floor along a segment. A rolling ball within `reach` of
+       one is pulled across towards its line, at pull·sin(π·s/reach) for an
+       offset s, so the pull is nothing on the line and nothing at the edge
+       of its reach and strongest halfway; and the part of its speed across
+       the strip is damped while it is in reach. So a slow ball that comes
+       near is caught and runs along the strip to its end, where nothing
+       holds it any more and it goes straight on; a fast one crosses with
+       its line bent a little. The question is the weight, and a strip is a
+       rail the ball can choose to leave by being struck harder. Ground only:
+       a ball in the air is not held (README → "Magnet strips"). */
+    var _mag = { x: 0, z: 0, n: 0 };
+    function magnetPull(hole, x, z) {
+        _mag.x = 0; _mag.z = 0; _mag.n = 0;
+        var ms = hole.magnets, i, m, ax, az, L2, t, nx, nz, sd, reach, f, L;
+        if (!ms) return _mag;
+        for (i = 0; i < ms.length; i++) {
+            m = ms[i];
+            ax = m.x1 - m.x0; az = m.z1 - m.z0;
+            L2 = ax * ax + az * az;
+            if (L2 < 1e-9) continue;
+            t = ((x - m.x0) * ax + (z - m.z0) * az) / L2;
+            if (t < 0 || t > 1) continue;
+            L = Math.sqrt(L2);
+            nx = -az / L; nz = ax / L;
+            sd = (m.x0 - x) * nx + (m.z0 - z) * nz;        // towards the line
+            reach = m.reach || 0.7;
+            if (sd >= reach || sd <= -reach) continue;
+            f = (m.pull === undefined ? 14 : m.pull) * Math.sin(Math.PI * sd / reach);
+            _mag.x += f * nx; _mag.z += f * nz;
+            _mag.n = i + 1;
+            _mag.nx = nx; _mag.nz = nz; _mag.fade = 1 - Math.abs(sd) / reach;
+        }
+        return _mag;
+    }
+    var MAGNET_DAMP = 6;
+    function magnetise(hole, b, dt) {
+        var mp = magnetPull(hole, b.x, b.z);
+        if (!mp.n) return false;
+        b.vx += mp.x * dt;
+        b.vz += mp.z * dt;
+        var across = b.vx * mp.nx + b.vz * mp.nz;
+        var keep = Math.exp(-MAGNET_DAMP * mp.fade * dt);
+        b.vx -= across * (1 - keep) * mp.nx;
+        b.vz -= across * (1 - keep) * mp.nz;
+        return true;
+    }
+
     function swallowed(world, events) {
         var ws = world.hole.wells, b = world.ball, i, w;
         if (!ws) return false;
@@ -2526,6 +2643,7 @@
                     b.vx += wp.x * dt;
                     b.vz += wp.z * dt;
                 }
+                if (hole.magnets) magnetise(hole, b, dt);
 
                 var fr = frictionOf(pad.kind);
                 var decay = Math.pow(fr, dt);
@@ -2878,6 +2996,10 @@
                     var wr = wellPull(hole, b.x, b.z);
                     wellSlope = Math.sqrt(wr.x * wr.x + wr.z * wr.z) / grav;
                 }
+                if (hole.magnets) {
+                    var mr = magnetPull(hole, b.x, b.z);
+                    wellSlope += Math.sqrt(mr.x * mr.x + mr.z * mr.z) / grav;
+                }
                 settled = (lie && !lie.pad.push && !lie.pad.turn &&
                         slopeAt(lie.pad, b.x, b.z) + wellSlope <= holdOf(lie.pad.kind)) ||
                     world.slowFor > C.STUCK;
@@ -3127,6 +3249,7 @@
         laneOutline: laneOutline,
         padRadius: padRadius,
         surfaceUnder: surfaceUnder,
+        magnetPull: magnetPull,
         surfaceTop: surfaceTop,
         waterAt: waterAt,
         crustAt: crustAt,

@@ -6948,6 +6948,7 @@
     function drawMenu() {
         drawHome();
         drawShowcase();
+        drawQuest();
         drawChallenge();
         drawEndless();
         drawShuffle();
@@ -7650,6 +7651,26 @@
         });
     }
 
+    /* The main quest's three tiles: how far along each line is and the
+       course a press plays (courses.js → questProgress). */
+    function drawQuest() {
+        var save = state && state.save ? state.save : S.load();
+        G3.COURSE_GROUPS.forEach(function (g) {
+            var btn = $('menu-quest-' + g.id);
+            if (!btn) return;
+            var q = G3.questProgress(save, g.id);
+            btn.querySelector('.sh-sub').textContent = q.complete
+                ? 'All ' + q.total + ' done — again from ' + q.next.name + '.'
+                : (q.done ? 'Next: ' : 'Start: ') + q.next.name + '.';
+            btn.querySelector('.sh-short').textContent = q.complete ? 'All done ✓' : q.next.name;
+            btn.querySelector('.sh-stars').textContent = q.done + '/' + q.total + ' courses';
+        });
+    }
+
+    function takeQuest(group) {
+        takeCourse(G3.questProgress(state && state.save ? state.save : S.load(), group).next.id);
+    }
+
     // The round behind the list is a showcase nobody has started yet.
     function showcaseWaiting(id) {
         return !!(state && state.course && state.course.isShowcase && state.world &&
@@ -7879,6 +7900,8 @@
                 ? '\u223F New ground, new cups'
                 : shuffleOn
                 ? '\uD83C\uDFB2 Surprise me'
+                : G3.nextInLine(state.course.id)
+                ? 'Next in line: ' + G3.courseById(G3.nextInLine(state.course.id)).name
                 : 'Next: ' + G3.courseById(G3.nextCourseId(state.course.id)).name;
         } else {
             next.hidden = true;
@@ -10519,6 +10542,11 @@
                 takeRandom();
                 return;
             }
+            /* Otherwise the next course in its line, started straight away
+               (the main quest) — it used to open the list on it, one more
+               press for the one thing the button had already named. */
+            var inLine = G3.nextInLine(state.course.id);
+            if (inLine) { menuTaking = false; takeCourse(inLine); return; }
             openMenu(G3.nextCourseId(state.course.id));
         });
         $('shuffle-go').addEventListener('click', function () { takeRandom(); });
@@ -10548,6 +10576,10 @@
         });
         // Something in the world happened because of the golf (render.js → stepPlace).
         window.addEventListener('g3-world-event', function (e) { toast(e.detail); });
+        G3.COURSE_GROUPS.forEach(function (g) {
+            var qb = $('menu-quest-' + g.id);
+            if (qb) qb.addEventListener('click', function () { takeQuest(g.id); });
+        });
         G3.SHOWCASE_KINDS.forEach(function (kind) {
             var btn = $(showcaseButton(kind.id));
             if (btn) btn.addEventListener('click', function () { takeShowcase(kind.id); });
