@@ -310,7 +310,10 @@ if (args.includes('--write')) {
     if (map.gen) {
         map.gen.hands = +(hands / HR).toFixed(2); map.gen.wet = +(hwet / HR).toFixed(2);
         if (map.fairway && map.fairway.length >= 7) map.gen.bend = map.fairway[2]; else delete map.gen.bend;
-        if (!map.water) delete map.gen.pond; else map.gen.pond = map.water[0][4];
+        if (!map.water) { delete map.gen.pond; delete map.gen.dug; } else map.gen.pond = map.water[0][4];
+        // …and the world's things as they are now (batch 7: --resample works them out afresh).
+        ['outs', 'solid'].forEach((k) => { if (map[k] && map[k].length) map.gen[k] = map[k].length; else delete map.gen[k]; });
+        if (map.wet && map.wet.length) map.gen.lake = map.wet.length; else delete map.gen.lake;
     }
     data.maps[at] = map;
     writeFileSync(f, text.slice(0, m.index) + 'window.G3.FORGE = ' + JSON.stringify(data) + ';\n');
