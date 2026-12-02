@@ -717,6 +717,14 @@ G3.CONFIG = {
             blurb: 'Lands and stops. The one club that gives up its run on purpose.'
         }
     ],
+    /* The backspin a lie leaves a strike, as a fraction (physics.lieSpin).
+       Out of a bunker there is sand between the face and the ball, so a
+       wedge that checks up off the fairway comes out of the sand with half
+       the bite and runs on. Only backspin: the ceiling the sand puts on an
+       iron is each club's own `sand`, above. Both are said on the lie chip
+       over the controls (game.js syncLieChip), TrackMan-fashion: power and
+       spin as a percentage of the club's full strike. */
+    LIE_SPIN: { sand: 0.5 },
     DEFAULT_CLUB: 'driver',
 
     /* Mini golf's bag. Classic and adventure mini golf are one game and the
@@ -887,6 +895,11 @@ G3.CONFIG = {
 
 
     SIM_DT: 1 / 120,
+    /* How fast a long hole's shot is shown, against the clock. The flight
+       and roll are worked out exactly as before — same steps, same landing,
+       same distance — and only watched slower: the owner found a drive "a
+       bit quick" (v1.301.0). Mini golf plays at 1. */
+    LONG_PLAYBACK: 0.92,
     MAX_SUBSTEPS: 32,
     MAX_SHOT_SECONDS: 22,
     /* Seconds into a shot before a whirlpool's push is capped
