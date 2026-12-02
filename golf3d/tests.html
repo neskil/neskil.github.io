@@ -3360,6 +3360,26 @@
                 onRubber.lands >= 3 && onRubber.z > onTurf.z + 2,
                 onRubber.lands + ' landings to ' + onRubber.z.toFixed(1) + ', against ' +
                 onTurf.lands + ' to ' + onTurf.z.toFixed(1));
+            /* …and a leaning face throws it back off itself (v1.288.0): the
+               first landing on a stone that falls to the east sends the ball
+               east, where a level one leaves its line alone. */
+            function skipped(lean) {
+                var stone = A.pad(3, 6, 4, 4, lean ? 0.3 : 0, 'rubber');
+                if (lean) stone.sx = lean;
+                var h = lab({ pads: [A.pad(0, 0, 10, 6), stone, A.pad(0, 10, 10, 30)], cup: { x: 5, z: 38 } });
+                var w = P.createWorld(h, { x: 5, z: 1 }, 0), i, ev;
+                P.launch(w, 0, 10.5, 45 * Math.PI / 180);   // comes down at z ≈ 7.5, on the stone
+                for (i = 0; i < 4000 && !P.done(w); i++) {
+                    ev = {};
+                    P.advance(w, C.SIM_DT, ev);
+                    if (ev.land) return w.ball.vx;
+                }
+                return NaN;
+            }
+            var level = skipped(0), leaning = skipped(-0.15);
+            assert('a leaning rubber face turns a skip the way it leans; a level one does not',
+                Math.abs(level) < 1e-6 && leaning > 0.3,
+                'vx off the level stone ' + level.toFixed(3) + ', off the leaning one ' + leaning.toFixed(3));
 
             // ── the launch pad ──
             var padded = lab({

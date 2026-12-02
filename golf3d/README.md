@@ -1353,12 +1353,17 @@ brink — since v1.122.0 a long shallow table with a timber backboard, the pin a
 its far end just past where a chip on the flag's line can reach the top, so the
 ace is a carry to the near end and off the board; **Ducks and Drakes** (v1.280.0, replacing The Reach) puts two rubber stones in the bay
 between the tee and a gathering green: no club carries the bay, so the one-shot hole is a
-pitch skipped off the stones (`kind: 'rubber'`), and the safe way is an unrailed boardwalk. And then
+pitch skipped off the stones (`kind: 'rubber'`), and the safe way is an unrailed boardwalk.
+Since v1.288.0 the second stone leans and stands off the line, and a rubber
+face throws a ball back off itself (`physics` → the landing, reflected about
+the face's normal), so the skip is turned to a pin on the far side and the
+chip straight at the flag drowns. And then
 **Under the Boardwalk**, which is the joke at the course's expense: a bar too
-tall to fly across the top of a dogleg, standing high enough off the ground
-that a putt runs under it. The club that has answered every other hole is
-suddenly the wrong one; pitch the corner, land it short of the bar and let it
-run.
+tall to fly across the leg of a dogleg, standing high enough off the ground
+that a putt runs under it. Since v1.288.0 it is a par three with only the
+putter and mallet in the bag — the one hole on the loft course where nothing
+flies — a short leg with a round end, a 45° bank in the corner for the safe
+two, and the mallet off the leg's back rail and under the bar for the ace.
 
 Highland turned the same screw with ground instead of water; The Backboard
 and Over the Top (The Spoil Tip since v1.283.0) are on Quarry Ridge now, and the other four went in v1.122.0.
@@ -1759,7 +1764,7 @@ next.
 | **Travelator** | An acceleration on a pad: `pad.push = { x, z }` | `physics.substep`, grounded branch | Drag balances it at `|push| / -ln(friction)`, so a belt has a *speed* rather than a shove, and a ball put down against the run of it is turned round instead of stopped. |
 | **Turntable** | A timber deck set into the floor, turning: `pad.turn = { cx, cz, w }`, `turntable()` in courses.js | `physics.substep`, grounded branch; `render.addTurntable` | The push is the drag the deck's own speed would cost, `-ln(friction)·(ω × r)`, so the deck's speed is the ball's terminal one — a belt bent into a circle. Nothing pulls inward, so a carried ball drifts out and is let off the rim; never a lie that holds, like a belt. ω counts as three.js's `rotation.y` does, and the marks turn by ω·t. First on The Turntable (`icehouse` 2, v1.279.0). |
 | **Speed tile** | A rollover in the floor: `pad.boost`, `rollover()` in courses.js | `physics.substep`, grounded branch; `render.addRollover` | Adds `boost` to the ball's speed along its own heading, once per crossing (`world.boostOn`): the direction is the player's, only the pace is the tile's. A ball rolling back over one is kicked back. First on Rollover Lane (`parlour` 1, v1.280.0). |
-| **Rubber** | A surface: `kind: 'rubber'` | `CONFIG.LANDING.rubber` | Rolls like a green; a landing keeps 0.78 of its fall and 0.95 of its run, so a pitch bounces two or three times and skips on. The opposite of sand. First on Ducks and Drakes (`tidewater` 6, v1.280.0). |
+| **Rubber** | A surface: `kind: 'rubber'` | `CONFIG.LANDING.rubber` | Rolls like a green; a landing keeps 0.78 of its fall and 0.95 of its run, so a pitch bounces two or three times and skips on, and off a leaning face it is thrown the way the face leans (v1.288.0). The opposite of sand. First on Ducks and Drakes (`tidewater` 6, v1.280.0). |
 | **Launch pad** | An upward speed given to anything that touches it: `pad.spring` | landing and rolling, both | `sqrt(2·GRAVITY·h)` reaches height h — 8.5 clears two units, 10.4 clears three. |
 | **Pipe** | A mouth and where it puts you: `hole.warps = [{ x, z, r, tx, tz, yaw }]` | `physics.takeWarp` / `rideWarp` | One way. A two-way pipe is two of them; `pipes()` returns the pair. The trip takes `warpLength()`, about 1.2 s, and changes nothing else — see [The wormhole](#the-wormhole). |
 | **Loop** | A track the ball rides round the inside of: `hole.loops = [{ x, z, yaw, R, shift }]`, `loop()` in courses.js | `physics.takeLoop` / `rideLoop` | About √(5gR) at the foot to make the top, and the boards take more — a 1.1 loop wants about 14, a firm mallet. Under that it comes off the top or rolls back out. See [The loop](#the-loop). |
