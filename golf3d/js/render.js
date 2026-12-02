@@ -12108,7 +12108,15 @@
         // so the drop leaves a streak.
         var tailed = !world.warping || P.warpPhase(world.warping).phase === 'drop';
         stepTracer(dt, world);
-        if (world.moving && speed > 1.2 && tailed) {
+        // Only while the ball is up: a ball rolling on the ground drew it as
+        // a white line along the green behind every putt (the owner,
+        // v1.300.0: "don't like this white line on the green"). Once it
+        // touches down the streak runs out; a later hop starts a fresh one
+        // rather than joining across the ground it rolled over.
+        var flying = !world.grounded || (world.warping && tailed);
+        if (world.moving && !flying) R.trailBreak = true;
+        if (world.moving && speed > 1.2 && tailed && flying) {
+            if (R.trailBreak) { R.trailBreak = false; clearTrail(); }
             R.trailOn = true;
             // As wide as the ball is drawn (`lookFor`), and through its middle.
             R.trailW = R.look;
