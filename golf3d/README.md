@@ -6234,7 +6234,12 @@ so every round is different and every hole in it has been looked at.
   (`calmR`) where the feature has to come close to the cup, and a tee already
   on level ground — a terrace's bottom tread, which sits at −a rather than at
   the field's zero — says `teeFlat` and gets no calm, which would otherwise
-  lift a mound round it. The suite checks the gradient against a
+  lift a mound round it. Some variants also say what the run-off past the
+  play area does (`edge`): rise into a lip so an overhit comes back, fall
+  away so it is gone, or roll in dunes. Keep a falling edge above the neon
+  theme's floor (`surroundY` −2.4), or the floor shows through it as black
+  patches. Most tees sit off to one side, so the line is not the hole's
+  middle. The suite checks the gradient against a
   finite difference, that a seed deals the same six twice and another seed
   does not, that forty deals reach every variant, that every cup in the
   library is on flat ground, and that the bot holes every variant.

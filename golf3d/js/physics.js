@@ -238,6 +238,9 @@
                  a flat top r0 across, round or (p > 2) squared off by a p-norm.
                  Zero on the top, −a past the foot: a ziggurat (a > 0) or an
                  amphitheatre (a < 0), with the cup on the zero either way
+         edge    [x0, z0, x1, z1], a, s, b, k   nothing inside the box; past
+                 it the ground rises (a > 0) or falls (a < 0) over s units and
+                 rolls in dunes b·sin(kx)·sin(kz): what the run-off does
 
        height = plane + bumps + M·F, where F is the sum of the terms and M the
        product of the calm masks; the gradient is M∇F + F∇M, which is the one
@@ -349,12 +352,32 @@
                 else {
                     var k = Math.floor(tt), fr = tt - k, y = (fr - (1 - w)) / w;
                     if (y <= 0) S = k;
-                    else { S = k + y * y * (3 - 2 * y); dS = 6 * y * (1 - y) / w; }
+                    else { S = k + y * y * y * (y * (6 * y - 15) + 10); dS = 30 * y * y * (1 - y) * (1 - y) / w; }
                 }
                 f += t.a * (S / n - 1);
                 // dS/dt · dt/du (−1/step) · ∇u
                 d = -t.a / n * dS / st;
                 g.x += d * ux; g.z += d * uz;
+            } else if (t.edge) {
+                /* Nothing inside the box; outside it, the ground goes
+                   somewhere over the first s units past the edge — up into a
+                   lip (a > 0), down off a drop (a < 0) — and rolls in dunes
+                   of height b and wavenumber k as it does. d is how far
+                   outside the box, S its smoothstep, M the dunes:
+                   f = S·M, ∇f = M·S'·∇d + S·∇M. */
+                var E = t.edge, ox = x < E[0] ? x - E[0] : x > E[2] ? x - E[2] : 0;
+                var oz = z < E[1] ? z - E[1] : z > E[3] ? z - E[3] : 0;
+                var od = Math.sqrt(ox * ox + oz * oz);
+                if (od > 1e-9) {
+                    // smootherstep, not smoothstep: C2, so the slope has no kink where the ramp ends
+                    var eu = Math.min(od / t.s, 1), eS = eu * eu * eu * (eu * (6 * eu - 15) + 10);
+                    var edS = eu < 1 ? 30 * eu * eu * (1 - eu) * (1 - eu) / t.s : 0;
+                    var ek = t.k || 0, eb = t.b || 0, sx = Math.sin(ek * x), sz = Math.sin(ek * z);
+                    var eM = t.a + eb * sx * sz;
+                    f += eS * eM;
+                    g.x += eM * edS * ox / od + eS * eb * ek * Math.cos(ek * x) * sz;
+                    g.z += eM * edS * oz / od + eS * eb * ek * sx * Math.cos(ek * z);
+                }
             } else if (t.gauss) {
                 dx = x - t.gauss[0]; dz = z - t.gauss[1];
                 v = t.a * Math.exp(-(dx * dx + dz * dz) / (2 * t.s * t.s));
