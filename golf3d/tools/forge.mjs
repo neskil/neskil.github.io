@@ -175,7 +175,7 @@ const RECIPE = Object.assign({
        the game clears) and never over what the game cannot clear (`fixed`:
        not instanced, so drawn whatever the hole does — the hollow tree). */
     wetHazard: true, noCover: true, minBusy: 0.005,
-    bends: [9, 5.5, 13], bendAts: [0.45, 0.55, 0.65], bandMax: 0.08, bandFixed: 0.03, lineCost: 0.15,
+    bends: [9, 5.5, 13], bendAts: [0.45, 0.55, 0.65], bandMax: 0.3, bandFixed: 0.05, lineCost: 0.15,
     mini: { L: 26, relief: 1.2, reliefMin: 0.5, reliefMax: 3, maxSlope: 0.35, minSlope: 0.08, long: false, rough: false,
             fairwayW: 3.5, ace: 0.004, dig: 0.35, digR: 2.5, lane: 1, overPar: -0.2, bend: 0 }
 }, JSON.parse(one('--recipe', '{}')));
