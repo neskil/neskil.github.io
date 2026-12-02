@@ -5379,7 +5379,7 @@
                0.18% with no magnet at all; with it, the magnet is the ace:
                0.21%, and 0.06% with the strip switched off.
 
-               Two Ramps stood here (v1.70.0–v1.292.0): a shallow ramp and a
+               Two Ramps stood here (v1.70.0–v1.293.0): a shallow ramp and a
                steep one with a sand drain between, on the course's plainest
                rectangle. */
             var W = 8, L = 14, cx = 4;
@@ -5471,7 +5471,7 @@
 
                And a magnet just in front of the mouth (`magnets`, physics →
                magnet strips; v1.290.0 halfway up the table, moved to the
-               mouth in v1.293.0), which is what makes it a finisher.
+               mouth in v1.294.0), which is what makes it a finisher.
                The pipe keeps the pace it is given, so the window was wide —
                0.44%, three times a closer's share, most of it a chip, the
                bag having had a chipper in it. The chipper is gone, and the
