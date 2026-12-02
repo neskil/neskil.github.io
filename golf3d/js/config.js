@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.302.0';
+G3.VERSION = '1.304.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -898,7 +898,7 @@ G3.CONFIG = {
     /* How fast a long hole's shot is shown, against the clock. The flight
        and roll are worked out exactly as before — same steps, same landing,
        same distance — and only watched slower: the owner found a drive "a
-       bit quick" (v1.302.0). Mini golf plays at 1. */
+       bit quick" (v1.301.0). Mini golf plays at 1. */
     LONG_PLAYBACK: 0.92,
     MAX_SUBSTEPS: 32,
     MAX_SHOT_SECONDS: 22,
