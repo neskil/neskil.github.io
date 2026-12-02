@@ -7824,11 +7824,14 @@ and `LOCKS` — and `js/scoring.js` owns the rules: `availableStars` is stars
 earned minus stars spent, both kinds of purchase live in `save.balls`, and the
 equipped club finish is `save.club`.
 
-- **The economy.** 330 stars exist (270 on the courses, 60 on the World Tour).
-  Balls cost 217, club finishes 79 and celebrations 32, so a completionist can
-  own everything with two to spare. `tests.html` holds the sum under the cap;
+- **The economy.** 345 stars exist (270 on the courses, 75 on the World Tour).
+  Balls cost 216, club finishes 92 and celebrations 36, so a completionist can
+  own everything with one to spare. `tests.html` holds the sum under the cap;
   add an item and re-price rather than loosen it (the celebrations went in by
-  taking a star or a few off the dearer balls and clubs, v1.200.0).
+  taking a star or a few off the dearer balls and clubs, v1.200.0; Plasma
+  Globe, Thunderstrike and three finishes the same way, v1.289.0). Only ever
+  re-price *down*: `spentStars` sums today's prices, so a price that went up
+  would take stars back off a player who had already bought it.
 - **Hole-in celebrations** (v1.200.0, the owner: "similar to how they work for
   Rocket League"). The equipped one goes off over the cup on a hole in one
   only (v1.204.0, the owner: "wasn't celebration animation only in hole in
@@ -7914,9 +7917,28 @@ equipped club finish is `save.club`.
   placeholder until then and the fallback without WebGL. A new ball needs
   nothing extra: if it draws in the game it draws in the grid.
 - **Club finishes recolour, never rebuild.** `bag.js` keeps every material set
-  `mats()` hands out and `setFinish` repaints paint, head steel and grips in
-  place. The extreme finishes (`glow: 'fire' | 'ice'`) breathe an emissive
-  intensity in `glowTick`; no light is added, so nothing recompiles.
+  `mats()` hands out and `setFinish` repaints paint, head steel, grips and
+  shaft in place. The extreme finishes (`glow: 'fire' | 'ice'`) breathe an
+  emissive intensity in `glowTick`; no light is added, so nothing recompiles.
+- **…and each one is a shader as well** (v1.289.0, the owner: "the unlocks are
+  a bit boring compared to the golf balls and bags"). A finish was four
+  colours, and the driver — whose shell paints itself (`driverSkin`) — wore
+  none of them. Now `clubFx` splices one pattern function (`CF_FS → cfShade`)
+  into the head, crown, paint and grip materials and into the driver's shell
+  (on its carbon only: the face, frame and decals stay), after the emissive,
+  where it can read the normal and still hand the lights its own colour,
+  roughness, metal, glow and a bump. The finish's `fx` picks the pattern by a
+  uniform (`uCfMode`), so it is one program per part whatever is worn and a
+  finish change is still only numbers; every set has its own uniforms
+  (`M.fx`) because the shop shows the shelf while the bag wears what is
+  equipped. The pattern is laid in the mesh's own centimetres (`vCfP`) so it
+  sticks to the metal, fades its detail where a pixel covers more than it can
+  show (`cfLod`, for the bag in the corner), and measures its bump in the same
+  centimetres against the view scale (`vCfS`) so the bag's scale does not
+  flatten it. `animated` (and `glow`) keep `uCfTime` running. Adding one: a
+  branch in `cfShade`, a name in `CF_MODES`, and the finish's `fx`/`fxA`–`fxC`
+  in `balls.js`; `shader-tests.html` wears every finish on a built bag and
+  checks no program was compiled for it.
 - **The dimples** (`shaders.js → GB_DIMPLE_FN`) are a frequency-7 geodesic
   grid, 492 of them, found per pixel: fold to the positive octant, pick one of
   four icosahedron faces, then the nearest of three grid corners. Every face

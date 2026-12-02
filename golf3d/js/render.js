@@ -219,7 +219,8 @@
         rainbow: 10, holo: 11, magma: 12, cyber: 13,
         featherie: 14, aurora: 15,
         tennis: 16, beach: 17, basketball: 18, baseball: 19,
-        eightball: 20, football: 21, bowling: 22, disco: 23
+        eightball: 20, football: 21, bowling: 22, disco: 23,
+        plasma: 24
     };
 
     function makeBallBundle() {
@@ -313,6 +314,10 @@
         } else if (modeName === 'matte' || modeName === 'camo') {
             bundle.phong.shininess = 22;
             bundle.phong.specular.setHex(0x6e736b);
+        } else if (modeName === 'plasma') {
+            // Glass round a lamp: a highlight that does not outshine the core.
+            bundle.phong.shininess = 140;
+            bundle.phong.specular.setHex(0x5a4a70);
         } else if (modeName === 'holo' || modeName === 'carbon' || modeName === 'rainbow') {
             bundle.phong.shininess = 120;
             bundle.phong.specular.setHex(0xffffff);

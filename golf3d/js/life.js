@@ -738,8 +738,10 @@ window.G3 = window.G3 || {};
         for (k = 0; k < 8; k++) spots.push(P0.spot(inner, outer, 0.5) || { x: P0.cx, z: P0.cz + P0.hz + 6, a: 0 });
         rig({
             step: function (t) {
-                var c = Math.floor((t + ph) / period), u = ((t + ph) % period) / period;
-                var sp = spots[c % spots.length], dir = sp.a + 1.3;
+                // Floored both ways: the clock can stand below zero, and a
+                // negative `%` indexed past the list and threw in the frame.
+                var c = Math.floor((t + ph) / period), u = (t + ph) / period - c;
+                var sp = spots[((c % spots.length) + spots.length) % spots.length], dir = sp.a + 1.3;
                 if (u < 0.22) {
                     var f = u / 0.22;
                     fish.visible = true;

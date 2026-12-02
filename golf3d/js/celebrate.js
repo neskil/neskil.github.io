@@ -127,6 +127,46 @@ window.G3 = window.G3 || {};
 
     var GOLD = hex(0xffd36a), WHITE = hex(0xfff8e8), BRASS = hex(0xc9a352);
 
+    /* A lightning bolt from the cloud to the lip: a walk down in jagged
+       steps that pull in toward the cup as they near it, drawn as points
+       close enough to read as a line, with a couple of short forks. */
+    function boltPath(fx, x, y, z, steps, to, wander) {
+        var rnd = fx.rnd, pts = [[x, y, z]];
+        for (var i = 1; i <= steps; i++) {
+            var k = i / steps, pull = to ? k * k : 0;
+            var last = pts[pts.length - 1], dy = y / steps;
+            var nx = last[0] + (rnd() - 0.5) * wander * (1 - pull), nz = last[2] + (rnd() - 0.5) * wander * (1 - pull);
+            if (to) { nx += (0 - nx) * pull; nz += (0 - nz) * pull; }
+            pts.push([nx, Math.max(0.03, last[1] - dy * (0.8 + rnd() * 0.4)), nz]);
+        }
+        if (to) pts[pts.length - 1] = [0, 0.03, 0];
+        return pts;
+    }
+    // Each point twice: a white-hot core and a wider blue glow round it.
+    function boltDraw(fx, pts, size, life) {
+        for (var i = 1; i < pts.length; i++) {
+            var a = pts[i - 1], b = pts[i];
+            var len = Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2]));
+            var n = Math.max(1, Math.ceil(len / 0.09));
+            for (var j = 0; j < n; j++) {
+                var u = j / n, x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u, z = a[2] + (b[2] - a[2]) * u;
+                part(fx, { x: x, y: y, z: z, grav: 0, life: life, c: hex(0xffffff), c1: hex(0xbfe0ff), size: size, flick: 1 });
+                if (j % 2 === 0) part(fx, { x: x, y: y, z: z, grav: 0, life: life * 0.8, c: hex(0x3f7fff), size: size * 3.2 });
+            }
+        }
+    }
+    function bolt(fx, k) {
+        var rnd = fx.rnd, a = rnd() * TAU, r = 0.6 + rnd() * 1.2;
+        var main = boltPath(fx, Math.cos(a) * r, 6.0, Math.sin(a) * r, 13, true, 1.3);
+        boltDraw(fx, main, 0.34 * k + 0.1, 0.42);
+        for (var f = 0; f < 2; f++) {
+            var at0 = main[3 + Math.floor(rnd() * 8)];
+            var fork = boltPath(fx, at0[0], at0[1], at0[2], 5, false, 1.8);
+            for (var q = 1; q < fork.length; q++) fork[q][1] = at0[1] - (at0[1] - fork[q][1]) * 0.35;
+            boltDraw(fx, fork, 0.18, 0.3);
+        }
+    }
+
     /* Each script is called once a step with fx.t0 < fx.t; `at` and `stream`
        turn that window into "now" and "this many". */
     var SCRIPTS = {
@@ -221,6 +261,48 @@ window.G3 = window.G3 || {};
                     });
                 });
                 if (at(fx, 0)) burstOf(fx, 20, { upper: true, speed: 2.5, grav: 8, drag: 1, life: 0.5, c: hex(0xffe2a8), size: 0.16 });
+            }
+        },
+
+        /* A storm gathers over the flag and the cup is struck: a bolt is a
+           jagged chain of points from the cloud to the lip, with a branch
+           or two, there for a blink; then the flash, the ring and the
+           sparks, and a second strike down a new path, as lightning does.
+           The cloud sits under seven units: the ace replay frames no higher
+           (render.js → reachOf). */
+        'cele-thunder': {
+            peek: 0.42,
+            dur: 2.4,
+            run: function (fx) {
+                var rnd = fx.rnd, i;
+                if (at(fx, 0)) {
+                    for (i = 0; i < 30; i++) {
+                        var a = rnd() * TAU, r = rnd() * 2.2;
+                        part(fx, {
+                            x: Math.cos(a) * r, y: 5.8 + rnd() * 0.9, z: Math.sin(a) * r,
+                            vx: -Math.cos(a) * 0.4, vz: -Math.sin(a) * 0.4, grav: 0, drag: 0.6,
+                            life: 2.0 + rnd() * 0.4, c: rnd() < 0.5 ? hex(0x3b4150) : hex(0x515a6c),
+                            size: 1.1 + rnd() * 0.6, add: false, keep: true
+                        });
+                    }
+                }
+                [[0.35, 1], [0.62, 0.7]].forEach(function (k) {
+                    if (!at(fx, k[0])) return;
+                    bolt(fx, k[1]);
+                    part(fx, { y: 3.2, grav: 0, life: 0.2, c: hex(0xeaf4ff), size: 6 * k[1], grow: 1 });
+                    beam(fx, { h: 6, r: 0.1, dur: 0.3, c: hex(0xa8d4ff), a: 0.3 * k[1] });
+                    ring(fx, { r0: 0.2, r1: 4.6 * k[1], dur: 0.6, c: hex(0x9fd0ff), a: 0.9 });
+                    lens(fx, { y: 0.3, r0: 0.3, r1: 3 * k[1], k: 0.35 * k[1], dur: 0.45 });
+                    burstOf(fx, Math.round(60 * k[1]), { upper: true, speed: 6, lift: 1.5, grav: 9, drag: 0.8, life: 0.8,
+                        c: hex(0xfff6c8), c1: hex(0x4fa8ff), size: 0.16, flick: 1, land: true });
+                });
+                // What is left crackling on the green.
+                var n = stream(fx, 0.4, 1.7, 46);
+                for (i = 0; i < n; i++) {
+                    var b = rnd() * TAU, d = 0.2 + rnd() * 1.4;
+                    part(fx, { x: Math.cos(b) * d, y: 0.04 + rnd() * 0.15, z: Math.sin(b) * d, grav: 0,
+                        life: 0.1 + rnd() * 0.1, c: rnd() < 0.5 ? hex(0x9fe2ff) : hex(0xffffff), size: 0.14, flick: 1 });
+                }
             }
         },
 
