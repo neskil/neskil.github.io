@@ -4265,7 +4265,7 @@
         // canvas the height it was standing in. That is a new size for the
         // renderer, and one nothing else would tell it about: the window has
         // not changed, only what is in it.
-        if (was !== on) { R.resize(); measurePickerBand(); }
+        if (was !== on) { R.resize(); measurePickerBand(); if (typeof syncView === 'function') syncView(); }
     }
 
     /* Six of the eight chips live behind ☰ when the bar is compact. The view
@@ -5578,7 +5578,10 @@
            dial's own and stays true — it is only measured from somewhere else,
            which is what the word in front of it says. */
         $('view-knob').style.left = (50 + (R.cam.view / VIEW_MAX) * 50) + '%';
-        $('view-val').textContent = locked ? 'Locked · ' + where : where;
+        // A phone's pill is a quarter of the row; the padlock says "Locked" in
+        // one glyph where the word would push the reading off the end.
+        var lockSays = document.body.classList.contains('compact-ui') ? '\uD83D\uDD12 ' : 'Locked \u00B7 ';
+        $('view-val').textContent = locked ? lockSays + where : where;
         $('viewctl').classList.toggle('off-axis', !straight || locked);
         $('viewctl').classList.toggle('locked', locked);
         $('btn-view-lock').textContent = locked ? '🔒' : '🔓';
@@ -10247,6 +10250,13 @@
         // Wrapped: openMenu takes the course to nudge towards, and a click
         // handler would otherwise hand it an Event.
         $('btn-courses').addEventListener('click', function () { openMenu(); });
+        // The back arrow is the game's own menu, not the way off the site
+        // (☰ → Extras → Leave the game is): a stray thumb should cost a menu, not a round.
+        if ($('home-link')) $('home-link').addEventListener('click', function (e) {
+            e.preventDefault();
+            closeTopMenu();
+            openMenu();
+        });
         // Dev mode, the last chip in ☰: off, a tap turns it on; on, it opens the Dev menu.
         if ($('btn-dev')) $('btn-dev').addEventListener('click', function () {
             if (!dev) setDev(true, false);
