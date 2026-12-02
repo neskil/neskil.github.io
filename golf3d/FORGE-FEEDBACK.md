@@ -57,7 +57,7 @@ keyed `1:<id>`.
 | `straight` | the hole has no shape (since v1.247.0; before, a note: "too straight") | `bend` up (lesson 10); past what a 24-wide patch allows, `W` |
 | `water` | a pond looks wrong, or lies across the world's things (since v1.247.0) | lesson 11: find which cells of `outs`/`solid` are under the water and move or drop the pond. Never a recipe number |
 | `stuck` | ball got stuck | a vetting gap: run the stuck sweep on that map and tighten `vet()` |
-| `camera` | bad view | the tee's heading (`turn`) or `ahead`; perhaps prefer `turn: 0` |
+| `camera` | bad view | the tee's heading (`turn`) or `ahead`; perhaps prefer `turn: 0`. Zoomed out behind the tee, the seat stood over the world's unsculpted ground until batch 7: `back` 12, and render.js → `worldSight` holds a seat off the hole's ground over the world's |
 | `paint` | the fairway or green paint looks wrong (since v1.229.0; before, `ugly`) | `render.js` → the plate's paint, which takes its colour from the world's own picture. Look at it on a dark, a bright and a busy world before shipping |
 | `ugly` | the spot looks bad (until v1.229.0 also the paint: read old ones by their note) | the patch (`u`, `turn`) or the stand-in palette (`themeFor` in `js/forge.js`) |
 | `mini` | better as mini golf here (since v1.229.0) | forge that world on a `mini` lean |
@@ -77,7 +77,7 @@ keyed `1:<id>`.
 
 Standing lessons, from batches 1 to 4 and the copy that sent batch 4 back
 (v1.229.0, the owner: "Lots of recurring issues, take some general
-learnings please"). Read them before moving a recipe number: every one is a
+learnings please"), with 10–11 from batch 5's copy and 12–16 from batch 6's. Read them before moving a recipe number: every one is a
 loop that went round more than once before it was seen.
 
 1. **Measure a hole by the bot with hands, not by the perfect bot.** All
@@ -166,6 +166,42 @@ loop that went round more than once before it was seen.
    where nothing of the world's stands (`digPond`, `ponds`), and
    `forge-finish --dig` says when a basin lands on something. Before
    shipping, check every map for cells of its `outs`/`solid` under its water.
+12. **A world's water is water** (batch 6's second copy, v1.294.0: "the tee
+   should not be in water. It should be an actual water hazard instead",
+   glowwood; "water is not actual hazard", Chess). Lesson 8 kept the tee and
+   the green off it and made it out where a ball stopped, which a person
+   reads as water they can roll straight across. It is a hazard now
+   (`wetHazard`, `m.wet`, physics → `wetCell`): a splash and a drop. If a map
+   still has a tee or a green that looks wet, its water is unnamed (lesson 8):
+   `forge-sample.mjs <world> --u <u> --turn <t> --map` shows it as `~`.
+13. **What the game cannot clear is drawn** (glowwood: "one tree that is
+   hollow from the tee"). Only instanced things are cleared off a fairway
+   band (backdrop.mjs → sculpt), so a tree that is its own mesh stays where
+   it is. The sampler marks those (`fixed`, `F` on its `--map`), the band
+   keeps off them, and they are hard wherever they stand. A `clip` or a
+   "hollow" note on a forged map is `forge-finish --resample` first.
+14. **The world's line is the corridor** (the Bamboo Sea: "naive placement
+   of fairway. It should follow the wood corridor"). The sampler cannot see
+   everything that stands (thin stalks under a high canopy), but the
+   world's makers kept their camera's line clear of it, and every forged tee
+   is on that line. The band is scored by how far it strays from it
+   (`corridorOf`). If "corridor" or "naive placement" comes back, raise
+   `lineCost`, not `bandMax`.
+15. **Add nothing to a world that it does not have** (the Fields: "the added
+   water hazard looks bad and clip the terrain here as on other maps as
+   well"). Lesson 3 said it of colour; it is as true of water. A dug or
+   flooded pond is pressed into the world only at its mesh's vertices and
+   reads as a sheet pasted on. `dig` and `pond` are 0. The hazards are the
+   world's own: its water, its trees, the rough, the corner.
+16. **A good spot is a busy, open one** (batch 6: "bad place in world" five
+   times). Every map played under a ceiling (`covered`) was rated 1/1, and so
+   was the one with nothing of its world on it; all four forged mini holes
+   were 1 or dropped. Those patches are turned down (`noCover`, `minBusy`),
+   and a mini lean is one in twelve. The liked maps were long doglegs in
+   busy worlds (glowwood, the House, the Tree City, the moor): forge more of
+   those. A seam between two parts of a world (the House's gardens) is often
+   a roof, which the ground render reads as ground; a hole across one is a
+   sampler job, not a recipe number.
 
 ## What to do
 

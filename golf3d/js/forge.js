@@ -103,6 +103,7 @@
         var bags = { roll: ['putter', 'mallet'], loft: ['putter', 'mallet', 'chipper', 'wedge'] };
         var said = [];
         if (m.water) said.push('water lies in the hollows');
+        if (m.wet) said.push('the world’s own water is a hazard');
         if (m.solid) said.push('the trunks are hard');
         if (m.outs) said.push('the world’s own things are out of bounds: a ball that stops among them is played again');
         var h = PW.world({
@@ -123,6 +124,10 @@
            forge.mjs → solidOf; physics.collideSolid): `solid` is
            [cell, height over the ground] pairs. */
         if (m.solid && m.solid.length) h.solidGrid = solidGrid(G, m.solid);
+        /* …and the world's own water (batch 7: forge.mjs → `wet`), which
+           was out of bounds where a ball stopped and was rolled across: now
+           a ball that touches down in it drowns (physics → wetCell). */
+        if (m.wet && m.wet.length) h.wetGrid = wetGrid(G, m.wet);
         /* `paint` (batch 4 on, the owner: "these realistic maps must have
            some fairway and green to become good"): the tee, the strips and
            the green are painted on the world's own picture (render.js →
@@ -136,6 +141,11 @@
         var on = {};
         pairs.forEach(function (p) { on[p[0]] = p[1]; });
         return { x0: G.x0, z0: G.z0, d: G.d, nx: G.nx, nz: G.nz, h: G.h, on: on, n: pairs.length };
+    }
+    function wetGrid(G, cells) {
+        var on = {};
+        cells.forEach(function (k) { on[k] = 1; });
+        return { x0: G.x0, z0: G.z0, d: G.d, nx: G.nx, nz: G.nz, h: G.h, on: on, n: cells.length, cells: {} };
     }
     function outGrid(G, cells) {
         var on = {};
@@ -211,6 +221,8 @@
         if (m.solid || m.paint) what.push(m.solid || null, !!m.paint);
         // Batch 5's rough and fairway band, likewise.
         if (m.rough || m.fairway) what.push(!!m.rough, m.fairway || null);
+        // Batch 7's water of the world's own, and its trunks on the band.
+        if (m.wet) what.push(m.wet);
         return 'forge:' + hashOf(JSON.stringify(what));
     }
     var KEYS = null;
@@ -445,7 +457,7 @@
 
     G3.forge = {
         DATA: DATA, ISSUES: ISSUES, VERDICTS: VERDICTS, DIFFICULTY: DIFFICULTY,
-        maps: maps, byId: byId, holeOf: holeOf, outGrid: outGrid,
+        maps: maps, byId: byId, holeOf: holeOf, outGrid: outGrid, wetGrid: wetGrid,
         dev: dev,
         notes: notes, noteFor: noteFor, note: note, clear: clear, nextUnrated: nextUnrated,
         keyOf: keyOf, keyFor: keyFor, releasedKey: releasedKey, noteAt: noteAt, noteKey: noteKey,

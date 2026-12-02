@@ -60,7 +60,7 @@ them.
 | `js/courses.js` | The ninety holes, as data, plus the rail generator, the band layout the long-game courses are written in — rows that tilt and carry their level into the next one, and a cross-fall that puts a whole hole on the side of a hill — the dune fields the links is made of, the landforms the two parkland courses are shaped by, the bag each hole is played out of, and the [draw](#the-draw) behind the picker's die. |
 | `js/physics.js` | The simulation. No three.js, no DOM, pure. |
 | `js/forge.js`, `js/forge-maps.js` | [The forge](#the-forge-new-tour-holes-made-by-a-tool-and-rated-in-dev-mode): new tour holes made by `tools/forge.mjs` from Portals worlds' own ground (`forge-maps.js`, generated), built and kept here with the owner's verdicts on them (localStorage, dev mode). Loaded after `endless.js`. |
-| `js/portals.js` | [The World Tour](#the-world-tour-every-hole-in-a-world): the twenty-five holes — hole, palette, shelf, caption and the Portals world each is played in — the tour's deal, and `courseById` taught to answer `portals`, `portal-library` and `world-<id>`. Written with `G3.authoring`; loaded straight after `courses.js` on every page that loads that. |
+| `js/portals.js` | [The World Tour](#the-world-tour-every-hole-in-a-world): the twenty-six holes — hole, palette, shelf, caption and the Portals world each is played in — the tour's deal, and `courseById` taught to answer `portals`, `portal-library` and `world-<id>`. Written with `G3.authoring`; loaded straight after `courses.js` on every page that loads that. |
 | `js/worlds.js` | The tour holes' stand-in set pieces, for when the live world is not drawn. three.js primitives only. Loaded before `render.js`. |
 | `js/backdrop.mjs`, `vendor/portals/` | The live worlds: Portals' own engine, kit, twelve worlds and three.js r170 (vendored unmodified, CC BY-NC-SA 4.0), and the module that builds one behind a hole and fits the hole into it. |
 | `js/tour-ground.js`, `tools/world-ground.mjs`, `tools/bake-ground.mjs` | Ground baked from a Portals world for a hole sculpted to it (generated), the tool that reads a world's terrain, and the one that bakes a piece of it. |
@@ -5734,6 +5734,157 @@ difficulty to three words (FORGE-FEEDBACK.md has the mapping). The
 released-hole notes are HANDOFF.md's "batch 6 copy": Burnside longer and
 without the stakes round its pool, the mini bag picking the putter or the
 mallet for you, the glide on ice, and The Springboard's pad and embers.
+
+**Batch 7: the world's water, the world's corridor, a wider patch, and a
+keep** (v1.294.0). Batch 6's second copy (from build v1.286.0) was the first
+copy played whole: fourteen of fourteen rated, on the six-chip form. One keep
+(the Tree City), nine fixes, four drops. What was liked were the four
+best-looking worlds, every one a long dogleg in a busy place: glowwood (fun 4,
+look 5, difficulty right, "otherwise great map"), the House of Four Seasons
+(fun 4, look 5), the Tree City (look 4, kept) and Wool on the Thorn (fun 3,
+look 4, difficulty right). What failed: all four mini holes (fun 1, or
+dropped: "bad placement", "can't see flag", "grass shader is off"), all three
+maps played under a ceiling (`covered`: fun 1, look 1), and placement, "bad
+place in world" on five maps. The lessons are FORGE-FEEDBACK.md's 12 to 16.
+The notes, and what each moved:
+
+- **"The tee should not be in water. It should be an actual water hazard
+  instead"** (glowwood) and **"water is not actual hazard"** (Chess). The
+  world's own water was one of the world's things to the forge: out where a
+  ball stopped, rolled straight across. Now it is water (`wetHazard`,
+  forge.mjs → `wetOf`; `m.wet`, forge.js → wetGrid; physics → `wetCell`):
+  each wet cell is water a hair over the surface the sampler read there, a
+  ball that comes down in it drowns with the usual drop, and one flown over
+  goes on. The world draws it; nothing is added to the picture. Tour keeps
+  carry it too (`tour-ground.js → wet`, portals.js → marks).
+- **"There is one tree that is hollow from the tee"** (glowwood). The game
+  clears only *instanced* things off a fairway band (backdrop.mjs → sculpt),
+  but the forge left everything on the band soft, so a tree that is its own
+  mesh stood on the fairway, drawn, and passed through. The sampler now draws
+  each patch from above a second time with every instanced mesh hidden
+  (forge-sample.mjs → `fixed`): what stands in that picture is drawn whatever
+  the hole does. A band is not laid over more than `bandFixed` (5%) of it,
+  and what is there is hard (`solidOf`, `outsOf`). Glowwood's and the Bamboo
+  Sea's trees are all their own meshes; the Tree City's too.
+- **"Naive placement of fairway. It should follow the wood corridor"** (the
+  Bamboo Sea). The sampler cannot see thin bamboo under a canopy higher than
+  `CEIL`, but Portals' makers keep their camera's line clear of the world's
+  things, and every forged tee is on it: the line is the corridor. Each
+  patch now carries the flight's line in its own golf units
+  (forge-sample.mjs → `line`), and each cup is tried with eighteen elbows —
+  `bends` 9, 5.5 and 13 off the straight line either side, at `bendAts`
+  0.45, 0.55 and 0.65 of the way — scored by the share of the band the
+  world's things would have to be cleared from (`bandOf`, at most
+  `bandMax`), the `fixed` share, and how far the band strays from the line
+  (`corridorOf`, `lineCost`). The best two are played, and their score ranks
+  the cup. Re-forged on its own patch, the Bamboo Sea's band now bends left
+  where the line does, its cup thirteen units over (it was dead straight up
+  the patch, the cup eleven units off the line).
+- **"You should extend the playable area. The ball fall thru solid ground if
+  you miss"** (Wool on the Thorn), **"the playable area is too short"** (the
+  Fields). `W` 24 → 36. And a ball rolling off the patch (`hole.edge`) is
+  stopped on the edge and called out at once (physics: `world.ranOff`)
+  rather than dropping half its size into the world drawn there, which runs
+  on past the patch, often higher than its last row.
+- **"Camera drops if you zoom all the way back"** (the moor). Behind the tee
+  the patch ran three units; the follow seat at the far end of the zoom stands
+  thirteen back, over the world's own unsculpted heather. `back` 3 → 12, so
+  every seat at the tee is over the hole's own ground, and where a seat is
+  still off it, it is held over the world's ground and its line to the ball
+  clear of it (render.js → `worldSight`, asking backdrop.mjs → `floorAt` one
+  1.5-unit cell a frame, remembered for the hole). Seen headless at full zoom
+  on the moor, the seat did not need lifting; the far seat now stands over
+  sculpted ground on every new map.
+- **"The brush work for fairway a bit off and non sharp"** (the Tree City)
+  and **"weeds blur on the fairways? From the hills?"** (the moor). The
+  paint (render.js → the plate) softened the world's picture over four taps
+  three texels apart, which doubled every leaf and smeared what stood beside
+  the band on to it, and faded its edge over a unit with a ripple on it. Now
+  the world's picture is left sharp under the tone and stripes, and the edge
+  is cut clean (a tenth of a unit), wandering gently. Looked at on the Tree
+  City's leaves, the moor, the House's snow and glowwood's night.
+- **"The added water hazard looks bad and clip the terrain here as on other
+  maps as well"** (the Fields). `dig` 0.45 → 0 and `pond` 0.08 → 0: the forge
+  adds no water. A basin is pressed into a world only at its mesh's vertices,
+  so on a coarse world the drawn water and the drawn ground disagree, and it
+  read as a pale blue sheet pasted on (seen on the moor and the Tree City).
+  The hazards are the world's own now: its water, its trees, the rough and
+  the corner.
+- **"The intro sequence needs to be good as well … take inspo on the path
+  from the trans worlds portals thing"** (Mended Country). Endless rides a
+  world's own flight line, as Portals' camera does, forwards; and every
+  forged tee is on that line. So a forged hole's intro rides in on it
+  (flyover.js → `worldRide`): from `RIDE_BACK` (40) units behind the tee,
+  forwards over the tee and on down the hole while the line stays within
+  `RIDE_WIDE` of it and short of `RIDE_STOP` of the way, looking on along
+  the line and drawn over to the cup, then cut and wiped to the seat as the
+  tour's line is. The tour's holes keep their intros.
+- **Placement.** `noCover`: a patch under a ceiling is turned down;
+  `minBusy` (0.5%): so is one with nothing of the world's on it, nothing to
+  frame the hole. One mini lean in twelve (seventh) where there were three in
+  the first nine.
+- **The core** (`coreW` 24, `coreBack` 3). A patch is judged for relief and
+  for its steepest cell over the 24-wide middle the earlier batches were
+  judged on, not over the whole of the wider, longer one: on the first run
+  of this batch one map came of thirteen worlds, and of the patches with the
+  relief asked for, 33 of 39 were turned down for one cell too steep, nearly
+  all in the new margins (a wall, a bank). Judged on the core, five came of
+  the next twenty-two. The margins are still played and vetted.
+
+The keep went into the tour as **The Tree City** (`treecity`), finished with
+`forge-finish b6-02 --resample --fill -5,46.5,5.2 --pond none --tour
+treecity`: the dug pond inside its corner filled back in, and the trees on
+its band (ten of them) made hard where they are drawn — "didn't test if
+there was collision with the trees". `--resample` is new: it samples a map's
+own patch again in a browser and works out its water, outs and trunks by
+forge.mjs's rules as they stand (forge.mjs is importable now; its batch runs
+only when it is the script started). The bot with hands plays the Tree City
+in 3.75.
+
+The fixes. **Glowwood**, its fifth fix, finished by hand to the note
+(`forge-finish b6-01 --resample --tee 1.5,4 --bend 5,40`): the tee moved
+out of the stream onto the bank, the stream a hazard down the left of the
+tee shot, the tree in front of the tee hard, the band's elbow two units in to
+keep the line off it — 3.9 for the bot with hands. **Wool on the Thorn**
+re-forged on its own patch with the new recipe (36 wide, its water a
+hazard, a dogleg left: 3.3). **The Bamboo Sea** re-forged on its own patch
+along the corridor (3.2). **The House of Four Seasons** sits this batch out:
+"a better spot to show both the snow and the non snow part" was looked for
+along every seam of the winter court — from the summer garden at u 0.4 to
+0.475 turned west, and from the autumn side through the court's gate at u
+0.725 to 0.75 — and each seam is a roofed gallery or the gate's roof, which
+the ground render reads as ground (slopes of 0.55 to 1.9, and a wall of the
+world's things right across the band). Crossing it needs the sampler to see
+under a roof; on its old spot it is the same hole again.
+
+The batch: `forge.mjs --batch 7 --with <glowwood's finished file>:b6-01,<the
+moor>:b7-01,<the Bamboo Sea>:b7-01 --count 12 --skip <every world an earlier
+batch made a map of or passed over, 347 of them>`, after the three fixes were
+each forged alone on their own patch (`--worlds <id> --count 1 --lean <n>
+--recipe '{"us":[0.2],"turns":[t]}'`). Nine new maps from 71 worlds tried
+(58 sampled from nothing, the sample's key having moved with `W`, `back`,
+`fixed` and `line`; 26 minutes), and all twelve were loaded live and looked
+at from the tee and from above. Two were taken out on that look, each laid on
+its world's water, which neither names (lesson 8): Okavango in Flood
+(delta-in-flood, the tee among lily pads on the floodwater) and The Gold-Wire
+Harbour (cloisonne-typhoon, an enamel sea). That leaves ten: the three fixes,
+then Three-Tier Falls and a Rainbow, The Hill of Round Doors, The Glaze Stops
+at the Knees, Stampede off the Cave Wall, Some Assembly Required (the mini
+hole, a par three of 20), The Glass Birches (across a beaver pond's black
+ice, which is ice, and plays as ground) and Sheer Ice. Every long one is a par
+four of 47 to 86 units round an elbow; for the bot with hands they play 3.0
+to 3.5, and The Glaze Stops at the Knees 4.8 (86 units, half a ball a round in
+trouble). The bands on the patches laid along the flight keep within one or
+two units of its line (`gen.corridor` 0.97 to 1.8); on those turned half a
+radian off it the line soon leaves the patch (10 to 17), and the band follows
+the gaps between the world's things instead (`gen.band` under 5%). The
+Falls have the most of their world's own water as a hazard (341 cells, a
+river down the right).
+
+Dropped: the Fields of Gazing Grain (a second fix at fun 2, look 2), A Great
+Huge Game of Chess (third fix, "bad spot in world"), the Field in Thick
+Paint, Mara Crossing and Raku Aspens (fun 1, look 1), and the four drops
+(Mended Country, The City That Left, Every Wingbeat Stays, Still Waving).
 
 **In the game.** The last chip in ☰ is **Dev mode**, the game's existing
 dev mode (it was five taps on About; it also gives the free Pro Shop

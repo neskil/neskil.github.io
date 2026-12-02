@@ -152,6 +152,12 @@
             G.solid.forEach(function (p) { s[p[0]] = p[1]; });
             h.solidGrid = Object.assign({ h: G.h, on: s, n: G.solid.length }, sub);
         }
+        // …and the world's own water, which drowns a ball (batch 7: forge.js → wetGrid, physics → wetCell).
+        if (G.wet && G.wet.length) {
+            var w = {};
+            G.wet.forEach(function (k) { w[k] = 1; });
+            h.wetGrid = Object.assign({ h: G.h, on: w, n: G.wet.length, cells: {} }, sub);
+        }
     }
 
     /* A train on a straight track along x: a locomotive and its coaches,
@@ -186,7 +192,7 @@
        `u` is how far along that world's own flight path the tee stands,
        `scale` its units to one of ours, `lift` and `turn` a nudge up and
        round (backdrop.mjs → anchorFor). */
-    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "fjord": ["aurora-fjord", {"u": 0.52, "at": {"x": 0, "z": 310, "y": 0.2, "yaw": 3.1416, "scale": 2.2}}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [14.9, 2.4, 1.7], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 2.3}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "popup": ["paper-kingdom", {"reach": 2.5, "u": 0.35, "at": {"x": 299.3, "z": 190.32, "y": 1.23, "yaw": -1.1232, "scale": 3}}]};
+    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "fjord": ["aurora-fjord", {"u": 0.52, "at": {"x": 0, "z": 310, "y": 0.2, "yaw": 3.1416, "scale": 2.2}}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [14.9, 2.4, 1.7], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 2.3}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "popup": ["paper-kingdom", {"reach": 2.5, "u": 0.35, "at": {"x": 299.3, "z": 190.32, "y": 1.23, "yaw": -1.1232, "scale": 3}}], "treecity": ["lamps-among-golden-leaves", {"reach": 2.5, "u": 0.2, "at": {"x": -14.17, "z": -159.94, "y": 0.51, "yaw": -2.6074, "scale": 3}}]};
     function add(w) {
         w.hole.scene = w.scene || w.id; w.hole.worldId = w.id; w.hole.theme = w.theme;
         var q = PLACES[w.id];
@@ -1241,6 +1247,56 @@
         })()
     });
 
+    /* The Tree City — the forge's b6-02, the first keep since the Pop-Up
+       Book (v1.294.0, the owner: "keep · fun 2/5 · difficulty 3 · look 4/5
+       … The brush work for fairway a bit off and non sharp. Didn't test if
+       there was collision with the trees. Cool map", a three on the par
+       four). The ground is Climbing the Tree City's own, by the stream under
+       the gold roof, read and baked by tools/forge.mjs: a dogleg right round
+       the silver boles, rough off a painted fairway band (the fairway is a
+       road, forge.js → holeOf, as the forged maps lay it).
+       Finished with tools/forge-finish.mjs (--resample --fill -5,46.5,5.2
+       --pond none --tour treecity) for what batch 7 learnt: the dug pond
+       inside the corner is filled back in (the added water "looks bad and
+       clip[s] the terrain", the owner on the Fields), and every tree the
+       game cannot clear off the band is hard where it is drawn — ten more
+       than the forge had, which left those on the band soft. The bot with a
+       person's hands plays it in 3.75 (3.33 as rated). The brush work is
+       the paint's, sharpened for every forged hole (render.js → the plate). */
+    add({
+        id: 'treecity', title: 'The Tree City', world: 'Climbing the Tree City', kind: 'wild', tier: 2,
+        caption: 'A dogleg par four in an evening wood of silver-barked giants with leaves of gold, along the stream below the city. The wood is the world\'s own.',
+        theme: 'treecity',
+        hole: (function () {
+            var G = (G3.TOUR_GROUND || {}).treecity, field = G ? [{ grid: G }] : [];
+            function on(p, inlay) { p.field = field; if (inlay) p.inlay = true; return p; }
+            var ground = on(pad(-12, -3, 24, 109, 0, 'rough'));
+            ground.ghost = true;
+            // The band, as forge.js → holeOf lays a dogleg: two roads with round ends meeting at the elbow.
+            var fw = [-2.83, 1.19, 3.8, 46.64, 7, -7, 84.8];
+            function leg(x0, z0, x1, z1) {
+                return on(A.road({ x: x0, z: z0, dir: Math.atan2(x1 - x0, z1 - z0), w: fw[4], y: 0, kind: 'fairway', caps: true },
+                    [['line', Math.hypot(x1 - x0, z1 - z0)]]), true);
+            }
+            var h = world({
+                name: 'The Tree City', par: 4, long: true,
+                blurb: 'Under the gold roof by the stream. The fairway turns right round the silver boles, and the trees are hard: cut the corner over them or play the band round. The green waits at the far end below the city\'s hill.',
+                pads: [
+                    ground,
+                    on(pad(-4, -1, 2, 2, 0, 'fairway'), true),
+                    leg(fw[0], fw[1], fw[2], fw[3]),
+                    leg(fw[2], fw[3], fw[5], fw[6]),
+                    on(pad(-10, 81.8, 6, 6, 0, 'green'), true)
+                ],
+                tee: { x: -3, z: 0 }, cup: { x: -7, z: 84.8 }
+            });
+            marks(h, G);
+            h.paint = true;
+            h.aim = { x: fw[2], z: fw[3] };
+            return h;
+        })()
+    });
+
     /* ── the shelves ────────────────────────────────────────────────────── */
 
     var KINDS = {
@@ -1251,6 +1307,17 @@
     /* ── the palettes ───────────────────────────────────────────────────── */
 
     var THEMES = {
+        /* The Tree City's stand-in, for when its world is off: an evening
+           wood, gold leaf-litter under a low sun (the forge's stand-in was
+           Great A'Tuin's violet night, which was nobody's idea of it). */
+        treecity: {
+            sky: [0x5a3a22, 0xf0c27c], fog: 0xd9a865,
+            sun: 0xffd6a0, sunPos: [-11, 7, -6], ambient: 0xb08a58, ambientI: 0.72,
+            grass: ['#a8862e', '#977829'], rail: 0xe9dcc0,
+            birds: false, motes: true,
+            surroundY: -6, surround: 'floor', floor: '#4a3a1e',
+            water: 0x4a6a78, side: '#6b5530'
+        },
         /* The forge's palette for this world as the owner rated it (forge.js →
            themeFor: the attic's stand-in, its grass turned to the paper's
            violet ink), kept as it was: look 4/5. */

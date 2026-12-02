@@ -6297,6 +6297,41 @@
                 var fp = G3.flyover.plan(flat, b, seat, { tour: true, line: { pts: off, u: 0.4 } });
                 assert('a line elsewhere in the world falls back to the tour sweep',
                     !fp.line && fp.keys.length === tour.keys.length && approx(fp.dur, tour.dur, 1e-9));
+
+                /* A forged hole rides in on the line instead (batch 7,
+                   flyover.js → worldRide; the owner: "take inspo on the path
+                   from the trans worlds portals thing"): forwards, the way
+                   Endless and Portals' own camera fly it, from behind the tee
+                   over the tee and on down the hole, looking on along the
+                   line and over to the cup, cut on its last key and wiped to
+                   the seat like the tour's line. */
+                var rp = G3.flyover.plan(flat, b, seat, { tour: true, line: { pts: pts, u: 0.4 }, ride: true });
+                assert('a forged hole rides in on the line', rp.line === 'ride' && rp.keys.length > 5, rp.keys.length + ' keys');
+                var r0 = poseAt(rp, 0);
+                assert('from behind the tee, on the line itself',
+                    along(r0.px, r0.pz) < -T.RIDE_BACK * 0.8 && Math.abs(r0.py - 5) < 0.01 && Math.abs(r0.px - (6 + Math.sin(r0.pz / 9) * 2)) < 0.01,
+                    along(r0.px, r0.pz).toFixed(1));
+                assert('looking the way it flies', along(r0.tx, r0.tz) > along(r0.px, r0.pz));
+                var rworst = 0, rprev = -Infinity, rlow = Infinity, rpose;
+                for (i = 0; i <= 160 && rp.dur * i / 160 <= rp.cut; i++) {
+                    rpose = G3.flyover.at(rp, rp.dur * i / 160);
+                    s = along(rpose.px, rpose.pz);
+                    if (rprev - s > rworst) rworst = rprev - s;
+                    rprev = s;
+                    rlow = Math.min(rlow, rpose.py - groundAt(flat, rpose.px, rpose.pz, b.y));
+                }
+                assert('forwards all the way to the cut, over the ground', rworst < 0.35 && rlow > 1.2, rworst.toFixed(3) + ' back, ' + rlow.toFixed(2) + ' up');
+                var rc = poseAt(rp, rp.cut);
+                assert('past the tee and down the hole by the cut, looking nearer the cup than it began',
+                    along(rc.px, rc.pz) > 0 && along(rc.px, rc.pz) <= d * T.RIDE_STOP + 1e-6 &&
+                    Math.hypot(rc.tx - flat.cup.x, rc.tz - flat.cup.z) < Math.hypot(r0.tx - flat.cup.x, r0.tz - flat.cup.z),
+                    along(rc.px, rc.pz).toFixed(1) + ' of ' + d.toFixed(1));
+                var re = poseAt(rp, rp.dur);
+                assert('cut on its last key, and it too lands exactly on the seat',
+                    rp.keys.hold === rp.keys.length - 3 && rp.cut < rp.dur &&
+                    ['px', 'py', 'pz', 'tx', 'ty', 'tz'].every(function (k) { return approx(re[k], seat[k], 1e-9); }));
+                var rfar = G3.flyover.plan(flat, b, seat, { tour: true, line: { pts: off, u: 0.4 }, ride: true });
+                assert('a line that does not pass the tee is not ridden', rfar.line !== 'ride');
             })();
 
             /* The cut. The sweep is an orbit round the hole, and it is cut
@@ -6551,6 +6586,36 @@
             assert('…a trunk turns back a ball rolled at it, and lets one flown over it by',
                 !!hs.solidGrid && hs.paint === true && hit.z < 11.5 && over.z >= 16, hit.z.toFixed(2) + ' / ' + over.z.toFixed(2));
             assert('…and the trunks and the paint give a map a new key', F.keyFor(ms, 4) !== F.keyFor(Object.assign({}, ms, { solid: null, paint: false }), 4));
+            /* Batch 7: the world's own water is a hazard (`wet`, physics →
+               wetCell; glowwood: "the tee should not be in water. It should
+               be an actual water hazard instead"). A ball that comes to the
+               ground in a wet cell drowns, with a drop; one flown over it
+               does not; the cell beside it is dry. */
+            var mw = JSON.parse(JSON.stringify(m));
+            mw.water = []; mw.outs = []; mw.wet = [(20 + 3) * nx + (6 + 10), (20 + 3) * nx + (7 + 10), (21 + 3) * nx + (6 + 10)];
+            var hw = F.holeOf(mw);
+            function landAt(H, x, z) {
+                var w = P.createWorld(H, { x: x, z: z, y: P.surfaceTop(H, x, z).y + C.BALL_R }, 0);
+                P.settle(w); return w;
+            }
+            var drowned = landAt(hw, 6, 20), beside = landAt(hw, 3, 20);
+            assert('…the world\'s own water drowns a ball that comes down in it, and not one beside it',
+                !!hw.wetGrid && drowned.splash && !beside.splash && !beside.out && !!P.waterAt(hw, 6.2, 20.3) && !P.waterAt(hw, 4, 20));
+            var spot = P.dropSpot(hw, [{ x: 0, y: 1, z: 18 }, { x: 6, y: 1, z: 20 }], 0);
+            assert('…with a drop beside it on dry ground', !!spot && !P.waterAt(hw, spot.x, spot.z), spot ? spot.x.toFixed(1) + ',' + spot.z.toFixed(1) : 'none');
+            assert('…and the water gives a map a new key', F.keyFor(mw, 7) !== F.keyFor(Object.assign({}, mw, { wet: null }), 7));
+            /* …and a ball rolled off the edge of the patch stops on the edge,
+               out, instead of dropping half its size into the world drawn
+               there (Wool on the Thorn: "the ball fall thru solid ground if
+               you miss"). */
+            var he = F.holeOf(Object.assign(JSON.parse(JSON.stringify(m)), { water: [], outs: [] }));
+            var ew = P.createWorld(he, { x: 7.5, z: 20, y: P.surfaceTop(he, 7.5, 20).y + C.BALL_R }, 0);
+            ew.ball.vx = 9; ew.moving = true;
+            for (var en = 0; en < 600 && !P.done(ew); en++) P.advance(ew, 1 / 60);
+            var lip = P.surfaceTop(he, he.edge.x1, 20).y;
+            assert('…a ball rolled off the patch is out on its edge, not sunk through the world',
+                ew.out && Math.abs(ew.ball.x - he.edge.x1) < 0.01 && ew.ball.y >= lip + G3.ballR(he) - 1e-6,
+                'out ' + ew.out + ' at ' + ew.ball.x.toFixed(2) + ', ' + (ew.ball.y - lip).toFixed(3) + ' over the lip');
         })();
         /* The forge's batch (forge-maps.js, made by tools/forge.mjs) is
            played in dev mode only, but each map is still a hole somebody

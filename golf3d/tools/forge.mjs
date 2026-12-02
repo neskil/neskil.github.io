@@ -57,7 +57,8 @@ const RECIPE = Object.assign({
     // their own patches with the bot with hands, batch 4's fixes played a
     // 47-unit par four in 2.3 and sixty units in 3.0 — a driver carries
     // about forty, so a person needs two real shots only past fifty-five.
-    L: 85, W: 24, back: 3, d: 1, ahead: 3, ace: 0.003, scaleK: 1, strip: 5,
+    L: 85, W: 36, back: 12, d: 1,      // W 24 → 36, back 3 → 12 in batch 7 (below)
+    ahead: 3, ace: 0.003, scaleK: 1, strip: 5,
     long: true,
     // Clutter (since batch 2): `stand` is how tall a thing standing on the
     // ground may be (golf units) before it counts, `bump` how far the raw
@@ -73,7 +74,7 @@ const RECIPE = Object.assign({
     // out of bounds, so a ball that stops among the trees is replayed rather
     // than rolled through them; `risk` is the share of tee shots fanned
     // round the line that should end wet or out — the hazards in play.
-    pond: 0.08, outs: true, risk: 0.45, smoothHard: 8,
+    pond: 0, outs: true, risk: 0.45, smoothHard: 8,     // pond 0.08 → 0 in batch 7 (below)
     // `turnCost`: a patch off the flight's heading pays this per radian
     // (batch 1's `camera` issues were both on turned patches).
     turnCost: 0.6,
@@ -105,7 +106,8 @@ const RECIPE = Object.assign({
     // `noEagle`: no cup the perfect bot holes in two under par (`pin`). Off:
     // tried for batch 4, it turned down every cup of every world tried — the
     // perfect bot chips in from wherever its drive stops.
-    dig: 0.45, digR: 4.5, solid: true, paint: true, noEagle: false, par: [45, 95],
+    dig: 0, digR: 4.5, solid: true,     // dig 0.45 → 0 in batch 7 (below)
+    paint: true, noEagle: false, par: [45, 95],
     // Batch 5 (from batch 4's verdicts and the four batches before it,
     // README → "The forge", Batch 5, and FORGE-FEEDBACK.md → "What four
     // batches taught"). Every batch has come back "easy", and the reason
@@ -143,6 +145,37 @@ const RECIPE = Object.assign({
        the pond is dug on the inside of the corner, where the straight line
        comes down — cut it and carry the water, or play round (`pin`). */
     bend: 9, bendAt: 0.55,
+    /* Batch 7 (from batch 6's verdicts, README → "The forge", Batch 7, and
+       FORGE-FEEDBACK.md lessons 12–15). One keep (the Tree City), and the
+       notes, map by map: "you should extend the playable area. The ball fall
+       thru solid ground if you miss" (Wool on the Thorn), "the playable area
+       is too short" (the Fields), "the added water hazard looks bad and clip
+       the terrain here as on other maps as well" (the Fields), "the tee
+       should not be in water. It should be an actual water hazard instead"
+       (glowwood), "water is not actual hazard" (Chess), "one tree that is
+       hollow from the tee" (glowwood), "naive placement of fairway. It should
+       follow the wood corridor" (the Bamboo Sea), and "bad place in world"
+       on five maps, the three played under a ceiling (`covered`) among them,
+       all rated 1/1. So:
+       `W` 24 → 36 and `back` 3 → 12: half as wide again, and the camera
+       behind the tee stands over the hole's own ground at every zoom (it
+       stood over the world's unsculpted heather, "camera drops if you zoom
+       all the way back").
+       `dig` 0.45 → 0 and `pond` 0.08 → 0: no water the world does not have.
+       A basin is pressed into the world's ground only at its mesh's
+       vertices, so on a coarse world the drawn water and the drawn ground
+       disagree (README → "Round two of finishing"), and it read as a flat
+       blue sheet pasted on. The world's own water is a hazard now instead
+       (`wetHazard`: physics → wetCell), as its trees are trunks.
+       `noCover`: a patch under a ceiling is turned down; `minBusy`: so is a
+       patch with nothing of the world's on it (nothing frames the hole).
+       `bends`, `bendAts`: the elbows tried round each cup, and the band is
+       laid where the world's things already leave a corridor (`bandMax`, the
+       share of the band's cells the world has something standing on, which
+       the game clears) and never over what the game cannot clear (`fixed`:
+       not instanced, so drawn whatever the hole does — the hollow tree). */
+    wetHazard: true, noCover: true, minBusy: 0.005, coreW: 24, coreBack: 3,
+    bends: [9, 5.5, 13], bendAts: [0.45, 0.55, 0.65], bandMax: 0.3, bandFixed: 0.05, lineCost: 0.15,
     mini: { L: 26, relief: 1.2, reliefMin: 0.5, reliefMax: 3, maxSlope: 0.35, minSlope: 0.08, long: false, rough: false,
             fairwayW: 3.5, ace: 0.004, dig: 0.35, digR: 2.5, lane: 1, overPar: -0.2, bend: 0 }
 }, JSON.parse(one('--recipe', '{}')));
@@ -154,10 +187,16 @@ const RECIPE = Object.assign({
 // Batch 6: the shortest lean 0.75 → 0.9 (the Fields of Gazing Grain, a par
 // three at the 64-unit lean: "if longer then ok … the challenge to hit two
 // straight drivers in a row").
+/* Batch 7: one mini lean in twelve, seventh, where there were three in the
+   first nine. Batch 6 played four forged mini holes and rated every one fun
+   1 (or dropped it): "bad placement", "can't see flag", "grass shader is
+   off". A 26-unit lane laid on a world is a lane in a field; the World Tour's
+   drawn holes and Endless are where mini golf in a world is good. */
 const LEAN = [
-    { L: 0.9, relief: 0.6 }, { L: 1, relief: 1 }, { mini: true }, { L: 1.25, relief: 1.5 },
-    { mini: true }, { L: 0.9, relief: 1.5 }, { L: 1, relief: 0.6 }, { L: 1.25, relief: 1 },
-    { mini: true }, { L: 1, relief: 1.5 }, { L: 0.9, relief: 1 }, { L: 1.25, relief: 0.6 }
+    { L: 0.9, relief: 0.6 }, { L: 1, relief: 1 }, { L: 1.25, relief: 1.5 },
+    { L: 0.9, relief: 1.5 }, { L: 1, relief: 0.6 }, { L: 1.25, relief: 1 },
+    { mini: true }, { L: 1, relief: 1.5 }, { L: 0.9, relief: 1 }, { L: 1.25, relief: 0.6 },
+    { L: 1, relief: 1 }, { L: 1.25, relief: 1.5 }
 ];
 const leanL = (l) => l.mini ? RECIPE.mini.L : Math.round(RECIPE.L * l.L);
 // Par by length for a long-game hole (CONFIG.CLUBS: a driver runs about
@@ -207,7 +246,7 @@ function bake(q, r) {
     let h = raw;
     for (let n = 0; n < r.smooth; n++) h = blur(h, q.nx, q.nz);
     const cl = clutter(q, raw, r);
-    return { h, y0: lo - 0.1 * q.scale, clutter: cl.mask, standing: cl.standing, covered: cl.covered, wet: q.wet || null,
+    return { h, y0: lo - 0.1 * q.scale, clutter: cl.mask, standing: cl.standing, fixed: cl.fixed, covered: cl.covered, wet: q.wet || null, line: q.line || null,
              wetShare: q.wet ? q.wet.reduce((a, x) => a + x, 0) / q.wet.length : 0 };
 }
 /* Where the ball would roll through the world's things. Two kinds, and the
@@ -237,7 +276,12 @@ function clutter(q, raw, r) {
        trunk. */
     const standing = Uint8Array.from(raw, (x, k) => ((!covered && q.stood && q.stood[k] >= r.stand) || (q.wet && q.wet[k])) ? 1 : 0);
     const mask = Uint8Array.from(raw, (x, k) => (standing[k] || Math.abs(x - sm[k]) >= r.bump) ? 1 : 0);
-    return { mask, standing, covered };
+    /* …and of what stands, what the game cannot clear off a fairway band
+       (batch 7, forge-sample.mjs → `fixed`: not instanced, so drawn whatever
+       the hole does). A band is never laid over it, and it is a trunk even
+       beside the band (`solidOf`): glowwood's was the hollow tree. */
+    const fixed = q.fixed && !covered ? Uint8Array.from(raw, (x, k) => q.fixed[k] >= r.stand ? 1 : 0) : null;
+    return { mask, standing, fixed, covered };
 }
 // Is the way from tee to cup clear: the lane along the line, the tee's pad and the green?
 /* With an elbow (batch 6, `bend`) the line that has to be clear is the
@@ -268,10 +312,25 @@ function clearLine(mask, g, tee, cup, r, elbow) {
     }
     return true;
 }
-function relief(h) { let lo = Infinity, hi = -Infinity; for (const x of h) { lo = Math.min(lo, x); hi = Math.max(hi, x); } return hi - lo; }
-function steepest(h, nx, nz, d) {
+function relief(h, nx, core) {
+    let lo = Infinity, hi = -Infinity;
+    for (let c = 0; c < h.length; c++) {
+        // …over the core, as `steepest` is (batch 7).
+        if (core) { const i = c % nx, k = (c - i) / nx; if (i < core[0] || i > core[1] || k < core[2]) continue; }
+        lo = Math.min(lo, h[c]); hi = Math.max(hi, h[c]);
+    }
+    return hi - lo;
+}
+/* Over the core only, with `core` [x0, x1, k0] (batch 7): the patch was
+   widened to 36 and lengthened twelve behind the tee for room to miss and a
+   camera to stand, and a wall or a bank in that margin turned down most of
+   the worlds the first run tried — 33 of 39 patches with the relief asked
+   for had one cell too steep, nearly all off the 24-wide middle the earlier
+   batches were judged on. The vet still plays every rest spot. */
+function steepest(h, nx, nz, d, core) {
     let m = 0;
-    for (let k = 0; k < nz - 1; k++) for (let i = 0; i < nx - 1; i++) {
+    const i0 = core ? core[0] : 0, i1 = core ? core[1] : nx - 1, k0 = core ? core[2] : 0;
+    for (let k = k0; k < nz - 1; k++) for (let i = i0; i < Math.min(nx - 1, i1); i++) {
         m = Math.max(m, Math.abs(h[k * nx + i + 1] - h[k * nx + i]) / d, Math.abs(h[(k + 1) * nx + i] - h[k * nx + i]) / d);
     }
     return m;
@@ -333,15 +392,32 @@ function ponds(h, g, tee, cup, share, greenR, standing) {
 /* Not on the fairway band either (batch 6): the world clears its trees from
    the band (render.js → the clearing), and a cell left out there is out of
    bounds on open fairway, where nothing is drawn. */
-function outsOf(standing, g, tee, cup, greenR, fw) {
+/* Water is not out since batch 7 when it is a hazard (`wet`, physics →
+   wetCell): a ball that touches down in it drowns. And what the game cannot
+   clear stays out on the band too, since it is drawn there. */
+function outsOf(standing, g, tee, cup, greenR, fw, wet, fixed) {
     if (!standing) return [];
     const out = [];
     for (let k = 0; k < g.nz; k++) for (let i = 0; i < g.nx; i++) {
-        if (!standing[k * g.nx + i]) continue;
+        const c = k * g.nx + i;
+        if (!standing[c] || (wet && wet[c])) continue;
         const x = g.x0 + i * g.d, z = g.z0 + k * g.d;
         if (Math.hypot(x - tee.x, z - tee.z) < 1.2 || Math.hypot(x - cup.x, z - cup.z) < 2.2) continue;
-        if (fw && fwDist(x, z, fw) < fw[4] / 2 + 0.8) continue;
-        out.push(k * g.nx + i);
+        if (fw && fwDist(x, z, fw) < fw[4] / 2 + 0.8 && !(fixed && fixed[c])) continue;
+        out.push(c);
+    }
+    return out;
+}
+// The world's water on the hole, as cells (batch 7): never the tee's or the green's.
+function wetOf(wet, g, tee, cup, greenR) {
+    if (!wet) return [];
+    const out = [];
+    for (let k = 0; k < g.nz; k++) for (let i = 0; i < g.nx; i++) {
+        const c = k * g.nx + i;
+        if (!wet[c]) continue;
+        const x = g.x0 + i * g.d, z = g.z0 + k * g.d;
+        if (Math.hypot(x - tee.x, z - tee.z) < 1.6 || Math.hypot(x - cup.x, z - cup.z) < greenR + 0.5) continue;
+        out.push(c);
     }
     return out;
 }
@@ -358,16 +434,19 @@ function outsOf(standing, g, tee, cup, greenR, fw) {
    the strips is made hard: the world clears its things from the strips
    (backdrop.mjs → sculpt), and a trunk that is not drawn must not be hit.
    Returns [cell, height] pairs (forge.js → solidGrid). */
-function solidOf(standing, stood, g, tee, cup, greenR, strips, fw, wet) {
+function solidOf(standing, stood, g, tee, cup, greenR, strips, fw, wet, fixed) {
     if (!standing || !stood) return [];
     const n = g.nx * g.nz, on = new Uint8Array(n);
-    const inStrip = (x, z) => (strips || []).some((r) => x > r[0] - 0.8 && x < r[2] + 0.8 && z > r[1] - 0.8 && z < r[3] + 0.8) ||
-        (fw && fwDist(x, z, fw) < fw[4] / 2 + 0.8) ||
+    /* Batch 7: only what the game clears is left soft on the band. Glowwood's
+       trees are each their own mesh, which the clearing (backdrop.mjs →
+       sculpt) never takes out, so on the band they were drawn and hollow. */
+    const inStrip = (x, z, c) => ((strips || []).some((r) => x > r[0] - 0.8 && x < r[2] + 0.8 && z > r[1] - 0.8 && z < r[3] + 0.8) ||
+        (fw && fwDist(x, z, fw) < fw[4] / 2 + 0.8)) && !(fixed && fixed[c]) ||
         Math.hypot(x - cup.x, z - cup.z) < greenR + 1.1 || Math.hypot(x - tee.x, z - tee.z) < 2;
     for (let k = 0; k < g.nz; k++) for (let i = 0; i < g.nx; i++) {
         const c = k * g.nx + i;
-        // Water is out, never a trunk.
-        if (standing[c] && !(wet && wet[c]) && !inStrip(g.x0 + i * g.d, g.z0 + k * g.d)) on[c] = 1;
+        // Water is out (or a hazard), never a trunk.
+        if (standing[c] && !(wet && wet[c]) && !inStrip(g.x0 + i * g.d, g.z0 + k * g.d, c)) on[c] = 1;
     }
     // Chessboard distance in from the nearest clear cell (or the patch's edge).
     const dist = new Int32Array(n).fill(0), q = [];
@@ -525,23 +604,79 @@ function fwDist(x, z, f) {
    band. Returns the elbows worth trying, each with the inside of its corner
    (where the pond is dug: on the straight line, pushed just far enough off
    the band to leave it dry). */
-function elbowsFor(tee, cup, r) {
+/* Batch 7 ("naive placement of fairway. It should follow the wood
+   corridor", the Bamboo Sea): with `bends` and `bendAts` the elbows tried
+   round each cup are several — three offsets either side at three points up
+   the line — and each is judged by the band it makes (`bandOf`): never over
+   anything the game cannot clear, and with the fewest cells of the world's
+   things the game would have to clear to lay it (at most `bandMax` of the
+   band). The best two are played. So the band runs where the world already
+   leaves a way through, not a straight swathe cut across its trees. */
+function elbowsFor(tee, cup, r, base, g) {
     if (!r.bend || !r.long) return [null];
-    const out = [], t = r.bendAt || 0.55, lim = r.W / 2 - r.fairwayW / 2 - 1;
-    const sides = Math.abs(cup.x - tee.x) < 2 ? [-1, 1] : [cup.x > tee.x ? -1 : 1];
-    const lx = tee.x + (cup.x - tee.x) * t, lz = tee.z + (cup.z - tee.z) * t;
-    for (const s of sides) {
-        const ex = Math.max(-lim, Math.min(lim, lx + s * r.bend));
-        if (Math.abs(ex - lx) < r.bend * 0.6) continue;
+    const out = [], lim = r.W / 2 - r.fairwayW / 2 - 1;
+    const ts = r.bendAts || [r.bendAt || 0.55], offs = r.bends || [r.bend];
+    const sides = r.bends ? [-1, 1] : Math.abs(cup.x - tee.x) < 2 ? [-1, 1] : [cup.x > tee.x ? -1 : 1];
+    for (const t of ts) for (const b of offs) for (const s of sides) {
+        const lx = tee.x + (cup.x - tee.x) * t, lz = tee.z + (cup.z - tee.z) * t;
+        const ex = Math.max(-lim, Math.min(lim, lx + s * b));
+        if (Math.abs(ex - lx) < b * 0.6) continue;
         const e = { x: +ex.toFixed(2), z: +lz.toFixed(2), off: +(ex - lx).toFixed(2) };
         // Stepped off the band until the basin clears it (the legs slant, so the offset alone is short).
         const R = r.digR || 3.5, fw = fairwayOf(tee, cup, 3, r.fairwayW, e);
         let cx = lx;
         while (fwDist(cx, lz, fw) < R + r.fairwayW / 2 + 0.4 && Math.abs(cx) < r.W / 2) cx -= s * 0.25;
         e.inside = { cx: +cx.toFixed(2), cz: +lz.toFixed(2) };
+        if (base && g) {
+            const bd = bandOf(base, g, fw);
+            if (bd.fixedShare > (r.bandFixed || 0) || bd.share > (r.bandMax === undefined ? 1 : r.bandMax)) continue;
+            e.band = bd.share;
+            e.line = corridorOf(base.line, fw);
+            e.sc = bd.share * 10 + Math.abs(Math.abs(e.off) - r.bend) * 0.03 + (r.lineCost || 0) * e.line;
+        }
         out.push(e);
     }
+    if (base && g) { out.sort((a, b) => a.sc - b.sc); return out.slice(0, 2); }
     return out.length ? out : [null];
+}
+/* What lies under a band (batch 7): the share of its cells with the world's
+   things standing (which the game clears) and how many cells of what it
+   cannot clear (`fixed`), within the band's half width and a margin. */
+function bandOf(base, g, fw) {
+    const half = fw[4] / 2 + 0.8;
+    let n = 0, on = 0, fixed = 0;
+    const x0 = Math.min(fw[0], fw[2], fw.length >= 7 ? fw[5] : fw[0]) - half, x1 = Math.max(fw[0], fw[2], fw.length >= 7 ? fw[5] : fw[0]) + half;
+    const z0 = Math.min(fw[1], fw[3], fw.length >= 7 ? fw[6] : fw[1]) - half, z1 = Math.max(fw[1], fw[3], fw.length >= 7 ? fw[6] : fw[1]) + half;
+    for (let k = Math.max(0, Math.floor((z0 - g.z0) / g.d)); k < g.nz && g.z0 + k * g.d <= z1; k++) {
+        for (let i = Math.max(0, Math.floor((x0 - g.x0) / g.d)); i < g.nx && g.x0 + i * g.d <= x1; i++) {
+            const x = g.x0 + i * g.d, z = g.z0 + k * g.d;
+            if (fwDist(x, z, fw) >= half) continue;
+            const c = k * g.nx + i;
+            n++;
+            if (base.standing && base.standing[c]) on++;
+            if (base.fixed && base.fixed[c]) fixed++;
+        }
+    }
+    return { share: n ? on / n : 0, fixed, fixedShare: n ? fixed / n : 0 };
+}
+/* How far a band strays from the world's own flight (batch 7, the corridor:
+   forge-sample.mjs → `line`): the mean, every two units along its
+   centreline, of the distance to the line past the first two. 0 for a band
+   that keeps to it, and for a patch with no line. */
+function corridorOf(line, fw) {
+    if (!line) return 0;
+    const legs = fw.length >= 7 ? [[fw[0], fw[1], fw[2], fw[3]], [fw[2], fw[3], fw[5], fw[6]]] : [[fw[0], fw[1], fw[2], fw[3]]];
+    let t = 0, n = 0;
+    for (const L of legs) {
+        const len = Math.hypot(L[2] - L[0], L[3] - L[1]);
+        for (let a = 0; a <= len; a += 2) {
+            const x = L[0] + (L[2] - L[0]) * a / (len || 1), z = L[1] + (L[3] - L[1]) * a / (len || 1);
+            let d = Infinity;
+            for (let j = 0; j < line.length - 1; j++) d = Math.min(d, segDist(x, z, [line[j][0], line[j][1], line[j + 1][0], line[j + 1][1]]));
+            t += Math.max(0, d - 2); n++;
+        }
+    }
+    return n ? t / n : 0;
 }
 function segDist(x, z, f) {
     const ax = f[2] - f[0], az = f[3] - f[1], t = Math.max(0, Math.min(1, ((x - f[0]) * ax + (z - f[1]) * az) / (ax * ax + az * az || 1)));
@@ -633,7 +768,9 @@ function pin(q, base, r) {
     for (let z = r.L * 0.55; z <= r.L * 0.92; z += step) {
         for (let x = -(r.W / 2 - gr - 2); x <= r.W / 2 - gr - 2 + 1e-6; x += step) {
             const cup = { x: +x.toFixed(2), z: +z.toFixed(2) };
-            for (const elbow of elbowsFor(tee, cup, r)) {
+            const elbows = elbowsFor(tee, cup, r, base, g);
+            if (!elbows.length) { why.band = (why.band || 0) + 1; continue; }
+            for (const elbow of elbows) {
             if (base.clutter && !clearLine(base.clutter, g, tee, cup, r, elbow)) {
                 why.line++;
                 continue;
@@ -656,14 +793,16 @@ function pin(q, base, r) {
             };
             if (!map.strips) delete map.strips;
             if (fw) map.fairway = fw;
-            if (elbow) map.bend = elbow.off;
+            if (elbow) { map.bend = elbow.off; if (elbow.band !== undefined) { map.band = elbow.band; map.corridor = elbow.line; } }
             if (r.rough) map.rough = true;
             if (r.long) { map.long = true; map.green = gr; }
             if (pond) map.water = [pond.rect];
             if (dug) { map.water = [dug.rect]; map.dug = true; }
-            const outs = r.outs ? outsOf(base.standing, g, tee, cup, gr, fw) : [];
+            const lake = r.wetHazard ? wetOf(base.wet, g, tee, cup, gr) : [];
+            if (lake.length) map.wet = lake;
+            const outs = r.outs ? outsOf(base.standing, g, tee, cup, gr, fw, r.wetHazard ? base.wet : null, base.fixed) : [];
             if (outs.length) map.outs = outs;
-            const solid = r.solid ? solidOf(base.standing, q.stood, g, tee, cup, gr, map.strips, map.fairway, base.wet) : [];
+            const solid = r.solid ? solidOf(base.standing, q.stood, g, tee, cup, gr, map.strips, map.fairway, base.wet, base.fixed) : [];
             if (solid.length) map.solid = solid;
             if (r.paint) map.paint = true;
             const m = measure(map);
@@ -686,7 +825,11 @@ function pin(q, base, r) {
                 /* A dogleg is not pulled to the middle (batch 6): the tie-break
                    to the middle is what laid every hole of batch 5 straight up
                    its patch. */
-                const sc = (r.hands ? 0 : Math.abs(m.bot - (map.par - 1))) + 3 * Math.abs(m.risk - r.risk) + (elbow ? 0 : 0.1 * Math.abs(x) / (r.W / 2));
+                /* …and since batch 7 the band's own score (`elbowsFor`): the
+                   world's things it lies over and how far it strays from the
+                   world's corridor, so the cups along the way through come
+                   first. */
+                const sc = (r.hands ? 0 : Math.abs(m.bot - (map.par - 1))) + 3 * Math.abs(m.risk - r.risk) + (elbow ? (elbow.sc || 0) : 0.1 * Math.abs(x) / (r.W / 2));
                 cands.push({ sc, map, m });
                 continue;
             }
@@ -726,7 +869,7 @@ function pin(q, base, r) {
         best.m.lenPar = best.map.par;
         best.map.par = Math.max(3, Math.round(best.m.hands - (r.overPar || 0)));
     }
-    if (!best && process.env.FORGE_DEBUG) console.log(`  ${q.world} u${q.u} t${q.turn}: no pin — line blocked ${why.line}, bot never holed ${why.bot}, over par ${why.par}, eagle ${why.eagle || 0}; ${base.standing ? base.standing.reduce((a, x) => a + x, 0) : 0} cells standing, ${base.clutter.reduce((a, x) => a + x, 0)} cluttered`);
+    if (!best && process.env.FORGE_DEBUG) console.log(`  ${q.world} u${q.u} t${q.turn}: no pin — no band ${why.band || 0}, line blocked ${why.line}, bot never holed ${why.bot}, over par ${why.par}, eagle ${why.eagle || 0}; ${base.standing ? base.standing.reduce((a, x) => a + x, 0) : 0} cells standing, ${base.clutter.reduce((a, x) => a + x, 0)} cluttered`);
     return best;
 }
 
@@ -750,9 +893,14 @@ function pinAndVet(cands, r) {
     }
     return { i: -1, log };
 }
+/* forge-finish.mjs --resample imports the masks and the world's things from
+   here (batch 7), so the batch below runs only when this file is the one
+   that was started. */
+export { RECIPE, bake, outsOf, wetOf, solidOf };
+const IS_MAIN = import.meta.url === 'file://' + process.argv[1];
 if (!isMainThread) {
     parentPort.on('message', (t) => parentPort.postMessage(pinAndVet(t.cands, t.r)));
-} else {
+} else if (IS_MAIN) {
 /* ── the batch ────────────────────────────────────────────────────── */
 
 const THREADS = Math.max(1, +one('--threads', Math.max(1, cpus().length - 1)));
@@ -839,7 +987,8 @@ const SRC = createHash('sha1').update(readFileSync(join(js, 'backdrop.mjs'))).up
 const stats = { cached: 0, sampled: 0, load: 0, ground: 0, stood: 0 };
 async function sampled(world) {
     const R = {
-        us: [0.2, 0.35, 0.5, 0.65, 0.8], turns: [-0.5, 0, 0.5], ahead: RECIPE.ahead,
+        // A fix re-forged on a spot of its own (batch 7: the House across its two gardens) samples just those.
+        us: RECIPE.us || [0.2, 0.35, 0.5, 0.65, 0.8], turns: RECIPE.turns || [-0.5, 0, 0.5], ahead: RECIPE.ahead,
         W: RECIPE.W, L: SAMPLE_L, back: RECIPE.back, d: RECIPE.d, scaleK: RECIPE.scaleK, ground: GROUND,
         crops: [...new Set(LEAN.map(leanL))]
     };
@@ -859,7 +1008,8 @@ async function sampled(world) {
 function crop(q, L) {
     const nz = Math.min(q.nz, Math.round((L + q.back) / q.d) + 1);
     const n = nz * q.nx, h = q.h.slice(0, n);
-    return Object.assign({}, q, { nz, h, wet: q.wet ? q.wet.slice(0, n) : null, stood: q.stoodBy && L in q.stoodBy ? q.stoodBy[L] : null, miss: h.filter((x) => x === null).length });
+    return Object.assign({}, q, { nz, h, wet: q.wet ? q.wet.slice(0, n) : null, stood: q.stoodBy && L in q.stoodBy ? q.stoodBy[L] : null,
+        fixed: q.fixedBy && L in q.fixedBy ? q.fixedBy[L] : null, miss: h.filter((x) => x === null).length });
 }
 
 async function forgeOne(row, li) {
@@ -885,13 +1035,19 @@ async function forgeOne(row, li) {
             const b = bake(q, rr);
             if (process.env.FORGE_DEBUG && !b) console.log(`  ${row[0]} u${q.u} t${q.turn}: holes in the ground (${q.h.filter((x) => x === null).length}/${q.h.length})`);
             if (!b) continue;
-            const rel = relief(b.h), sl = steepest(b.h, q.nx, q.nz, q.d);
+            const core = r.coreW ? [Math.max(0, Math.round((-r.coreW / 2 - q.x0) / q.d)), Math.min(q.nx - 1, Math.round((r.coreW / 2 - q.x0) / q.d)), Math.max(0, Math.round((-(r.coreBack || 0) - q.z0) / q.d))] : null;
+            const rel = relief(b.h, q.nx, core), sl = steepest(b.h, q.nx, q.nz, q.d, core);
             if (process.env.FORGE_DEBUG) console.log(`  ${row[0]} u${q.u} t${q.turn} ×${passes}: relief ${rel.toFixed(2)} slope ${sl.toFixed(2)} flight ${((q.flightY - b.y0) / q.scale).toFixed(1)} scale ${q.scale.toFixed(2)}`);
             if (rel < r.reliefMin || rel > r.reliefMax || sl > r.maxSlope || sl < (r.minSlope || 0)) continue;
             // A patch that is mostly the world's water is a hole on a lake (batch 5: the Mountain, the Tower, the Chinar Terraces).
             if (b.wetShare > (r.wetMax || 0.3)) { if (process.env.FORGE_DEBUG) console.log(`  ${row[0]} u${q.u} t${q.turn}: ${Math.round(b.wetShare * 100)}% water`); continue; }
             if ((q.flightY - b.y0) / q.scale < 2) continue;
             const busy = b.covered ? 0 : b.clutter.reduce((a, x) => a + x, 0) / b.clutter.length;
+            /* Batch 7: "bad place in world" on five maps, and the three played
+               under a ceiling (covered) were all fun 1, look 1, as was the
+               mini hole with nothing of its world on it at all. */
+            if (r.noCover && b.covered) { if (process.env.FORGE_DEBUG) console.log(`  ${row[0]} u${q.u} t${q.turn}: under a ceiling`); continue; }
+            if (busy < (r.minBusy || 0)) { if (process.env.FORGE_DEBUG) console.log(`  ${row[0]} u${q.u} t${q.turn}: nothing of the world's on it`); continue; }
             scored.push({ q, b, rel, sl, smooth: passes, sc: Math.abs(Math.log(rel / r.relief)) + sl + (r.turnCost || 0) * Math.abs(q.turn) + (r.clutterCost || 0) * busy });
         }
     }
@@ -920,6 +1076,8 @@ async function forgeOne(row, li) {
         if (c.b.wetShare) map.gen.water = +c.b.wetShare.toFixed(2);
         if (map.dug) { map.gen.dug = true; delete map.dug; }
         if (map.bend) { map.gen.bend = map.bend; delete map.bend; }
+        if (map.band !== undefined) { map.gen.band = +map.band.toFixed(3); map.gen.corridor = +map.corridor.toFixed(2); delete map.band; delete map.corridor; }
+        if (map.wet) map.gen.lake = map.wet.length;
         map.metrics = { bot: p.m.bot, ace: +(p.m.share * 100).toFixed(3), straight: p.m.straight };
         if (map.long) map.metrics.risk = +(p.m.risk * 100).toFixed(1);
         return { map, log };

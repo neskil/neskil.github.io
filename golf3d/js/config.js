@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.293.1';
+G3.VERSION = '1.294.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1107,7 +1107,18 @@ G3.CONFIG = {
             LINE_BASE: 3.5,
             LINE_PER_UNIT: 0.075,
             LINE_MIN: 7,
-            LINE_MAX: 12
+            LINE_MAX: 12,
+            /* A forged hole rides in on the world's line instead (batch 7,
+               flyover.js → worldRide): from RIDE_BACK units behind the tee,
+               forwards, looking RIDE_LOOK on along the line and RIDE_DROP
+               below it, never under RIDE_UP over the ground, until RIDE_STOP
+               of the way to the cup or RIDE_WIDE off the hole. */
+            RIDE_BACK: 40,
+            RIDE_STOP: 0.7,
+            RIDE_WIDE: 14,
+            RIDE_LOOK: 16,
+            RIDE_DROP: 1.5,
+            RIDE_UP: 2.5
         }
     },
 
