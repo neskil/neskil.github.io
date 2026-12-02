@@ -19,14 +19,17 @@ window.G3 = window.G3 || {};
         { id: 'glass',   name: 'Glass & Void' }
     ];
 
-    /* The economy: 330 stars in the game (270 on the fifteen courses, 60 on
-       the World Tour). The twenty-five balls cost 217, the nine club finishes
-       79 and the eight hole-in celebrations 32, so 328 buys everything with
-       a little to spare; early favourites unlock in a hole or two and
-       anything can be bought in any order. The eight other-sports balls
-       (category 'novelty') are priced at two and three stars, and the
-       celebrations went in by taking a star or a few off the dearer balls and
-       clubs: a new item past them means re-pricing, not loosening the test.
+    /* The economy: 345 stars in the game (270 on the fifteen courses, 75 on
+       the World Tour). The twenty-seven balls cost 216, the thirteen club
+       finishes 92 and the nine hole-in celebrations 36, so 344 buys
+       everything with a star to spare; early favourites unlock in a hole or
+       two and anything can be bought in any order. The eight other-sports
+       balls (category 'novelty') are priced at two and three stars, and the
+       celebrations, then Plasma Globe, Thunderstrike and the three new
+       finishes (Damascus, Oil Slick, Nebula) went in by taking a star or a
+       few off the dearer balls and clubs — never adding one, so nothing a
+       player owns can cost more than they paid: a new item past them means
+       re-pricing, not loosening the test.
 
        Stars are not the only price at the top. A ball with a `lock` also needs
        the achievement of that name met (LOCKS below, judged by
@@ -242,7 +245,7 @@ window.G3 = window.G3 || {};
         {
             id: 'woodland-camo',
             name: 'Woodland Camo',
-            cost: 10,
+            cost: 9,
             category: 'pattern',
             badge: 'Camo',
             inspired: 'Tactical Peat & Moss',
@@ -266,7 +269,7 @@ window.G3 = window.G3 || {};
         {
             id: 'rainbow-tie',
             name: 'Chroma Swirl',
-            cost: 13,
+            cost: 12,
             lock: 'kinds',
             category: 'shader',
             badge: 'Animated',
@@ -278,9 +281,22 @@ window.G3 = window.G3 || {};
             swatch: { type: 'rainbow' }
         },
         {
+            id: 'plasma-globe',
+            name: 'Plasma Globe',
+            cost: 14,
+            category: 'shader',
+            badge: 'Live Shader',
+            inspired: 'Tesla Plasma Lamp',
+            blurb: 'A plasma lamp you can putt: violet lightning crawling from a glowing core out to the glass, with a hot spot wherever it touches.',
+            mode: 'plasma',
+            animated: true,
+            colors: ['#0a0418', '#c46bff', '#ffb3f5'],
+            swatch: { type: 'plasma' }
+        },
+        {
             id: 'holo-prism',
             name: 'Prismatic Holo',
-            cost: 15,
+            cost: 14,
             lock: 'ace',
             category: 'shader',
             badge: 'Shader FX',
@@ -294,7 +310,7 @@ window.G3 = window.G3 || {};
         {
             id: 'magma-core',
             name: 'Molten Ember',
-            cost: 16,
+            cost: 15,
             lock: 'tour',
             category: 'shader',
             badge: 'Emissive',
@@ -308,7 +324,7 @@ window.G3 = window.G3 || {};
         {
             id: 'cyber-wire',
             name: 'Neon Grid',
-            cost: 18,
+            cost: 16,
             lock: 'rounds',
             category: 'shader',
             badge: 'Shader FX',
@@ -322,7 +338,7 @@ window.G3 = window.G3 || {};
         {
             id: 'aurora',
             name: 'Northern Lights',
-            cost: 20,
+            cost: 18,
             lock: 'under',
             category: 'shader',
             badge: 'Animated',
@@ -336,7 +352,7 @@ window.G3 = window.G3 || {};
         {
             id: 'crystal-glass',
             name: 'Crystal Glass',
-            cost: 22,
+            cost: 19,
             lock: 'courses',
             category: 'glass',
             badge: 'Glass Shader',
@@ -351,7 +367,7 @@ window.G3 = window.G3 || {};
         {
             id: 'black-hole',
             name: 'Singularity',
-            cost: 26,
+            cost: 22,
             lock: 'perfect',
             category: 'glass',
             badge: 'Void Shader',
@@ -397,59 +413,95 @@ window.G3 = window.G3 || {};
             paint: null, head: null, grip: 0x1d2127,
             colors: ['#1f6fff', '#f97316', '#eab308', '#22c55e']
         },
+        /* `fx` names the pattern the finish is worked in, per pixel (bag.js
+           → cfShade), and `fxA`–`fxC` are its colours: what each one means
+           is that pattern's business. `gripStyle` is the grip's: a leather
+           `wrap`, a `cord`, or a wrap whose seams `glow`, stitched in
+           `gripAccent`. `shaft` tints the shaft (chrome without it), and
+           `animated` keeps the clock running for a pattern that moves. */
         {
-            id: 'club-brass', kind: 'club', name: 'Clubhouse Brass', cost: 3, badge: 'Finish',
-            blurb: 'Brass inlays, warm satin steel and oxblood leather grips — the set behind the bar.',
-            paint: 0xc9a352, head: 0xb8a27a, grip: 0x4a2620,
-            colors: ['#c9a352', '#b8a27a', '#4a2620']
+            id: 'club-brass', kind: 'club', name: 'Clubhouse Brass', cost: 2, badge: 'Hammered',
+            blurb: 'Hand-hammered brass heads with the patina of a hundred club nights, oxblood leather wraps and cream stitching.',
+            paint: 0xc9a352, head: 0xc8a565, grip: 0x4a2620, fx: 'brass',
+            gripStyle: 'wrap', gripAccent: 0xe8dcc0,
+            colors: ['#c9a352', '#8a6a34', '#4a2620']
         },
         {
-            id: 'club-blackout', kind: 'club', name: 'Blackout', cost: 4, badge: 'Finish',
-            blurb: 'Gunmetal heads, black paint fills and black cord grips. Nothing catches the light but the face.',
-            paint: 0x2a2d33, head: 0x3f444c, grip: 0x101113,
+            id: 'club-blackout', kind: 'club', name: 'Blackout', cost: 3, badge: 'Stealth',
+            blurb: 'Bead-blasted gunmetal with a laser-etched honeycomb you only see when the light finds it, a forged-carbon crown and a black shaft.',
+            paint: 0x16181c, head: 0x3a3f47, grip: 0x101113, shaft: 0x23262b, fx: 'stealth',
+            gripStyle: 'cord', gripAccent: 0x3a3f47,
             colors: ['#2a2d33', '#3f444c', '#101113']
         },
         {
-            id: 'club-copper', kind: 'club', name: 'Raw Copper', cost: 5, badge: 'Finish',
-            blurb: 'Copper-plated heads left to warm with age, burnt-orange fills and tan grips.',
-            paint: 0xd0703c, head: 0xc07a52, grip: 0x7a5434,
-            colors: ['#d0703c', '#c07a52', '#7a5434']
+            id: 'club-copper', kind: 'club', name: 'Raw Copper', cost: 4, badge: 'Patina',
+            blurb: 'Raw copper left out in the weather: heat-tinted where it was worked, blooming verdigris where it was not. Tan leather wraps.',
+            paint: 0xd0703c, head: 0xd08a5c, grip: 0x7a5434, fx: 'patina', fxA: 0x4fa592,
+            gripStyle: 'wrap', gripAccent: 0x3f2a1a,
+            colors: ['#d0703c', '#4fa592', '#7a5434']
         },
         {
-            id: 'club-racing', kind: 'club', name: 'Racing Green', cost: 6, badge: 'Finish',
-            blurb: 'Deep green lacquer over bright steel with cream grips, like an old roadster.',
-            paint: 0x1f6b45, head: 0xa6b0b8, grip: 0xe8dfc8,
-            colors: ['#1f6b45', '#a6b0b8', '#e8dfc8']
+            id: 'club-racing', kind: 'club', name: 'Racing Green', cost: 5, badge: 'Lacquer',
+            blurb: 'Deep green metal-flake lacquer that sparkles as it turns, cream fills and cream grips with green stitching, like an old roadster.',
+            paint: 0xece3c8, head: 0x175c3a, grip: 0xe8dfc8, fx: 'flake', fxA: 0x6dffa6,
+            gripStyle: 'wrap', gripAccent: 0x1f6b45,
+            colors: ['#1f6b45', '#ece3c8', '#a6b0b8']
         },
         {
-            id: 'club-glacier', kind: 'club', name: 'Glacier', cost: 8, badge: 'Finish',
-            blurb: 'Ice-blue fills, frosted silver heads and white grips.',
-            paint: 0x7fd3ff, head: 0xcfdde8, grip: 0xeef2f5,
+            id: 'club-glacier', kind: 'club', name: 'Glacier', cost: 6, badge: 'Crackle',
+            blurb: 'Frosted silver crazed like old lake ice, with blue light in the cracks, ice-blue fills and white grips.',
+            paint: 0x7fd3ff, head: 0xd4e2ec, grip: 0xeef2f5, fx: 'crackle', fxA: 0x3aa7e8, fxB: 0x9fdcff,
+            gripStyle: 'wrap', gripAccent: 0x7fd3ff,
             colors: ['#7fd3ff', '#cfdde8', '#eef2f5']
         },
         {
-            id: 'club-rose', kind: 'club', name: 'Rose Gold', cost: 10, badge: 'Finish',
-            blurb: 'Rose-gold heads with blush fills and ivory grips.',
-            paint: 0xe39a8f, head: 0xd9a48c, grip: 0xf1e9dd,
+            id: 'club-damascus', kind: 'club', name: 'Damascus', cost: 7, badge: 'Forged',
+            blurb: 'Folded steel, etched so every layer of the forging shows in the head as a wave of bright and dark. Gunmetal fills, dark leather wraps.',
+            paint: 0x3b3f46, head: 0xc5ccd3, grip: 0x2a1d16, fx: 'damascus', fxA: 0x464b53, fxB: 0x1a1c20,
+            gripStyle: 'wrap', gripAccent: 0x9aa3ad,
+            colors: ['#c5ccd3', '#2b2e33', '#2a1d16']
+        },
+        {
+            id: 'club-rose', kind: 'club', name: 'Rose Gold', cost: 8, badge: 'Guilloché',
+            blurb: 'Rose-gold heads engine-turned like a watch case, pearl blush fills that shift to gold edge-on, and ivory grips.',
+            paint: 0xe39a8f, head: 0xd9a48c, grip: 0xf1e9dd, shaft: 0xd8b0a0, fx: 'guilloche', fxA: 0xf3cf8a,
+            gripStyle: 'wrap', gripAccent: 0xd9a48c,
             colors: ['#e39a8f', '#d9a48c', '#f1e9dd']
         },
         {
-            id: 'club-tour-gold', kind: 'club', name: 'Tour Gold', cost: 12, badge: 'Trophy', lock: 'under',
-            blurb: 'Gold-plated heads and black fills: the set they hand you with the trophy.',
-            paint: 0x16181c, head: 0xe0b44a, grip: 0x16181c,
+            id: 'club-oilslick', kind: 'club', name: 'Oil Slick', cost: 8, badge: 'Iridescent',
+            blurb: 'Black chrome under a film of oil: every colour of a puddle in the car park, sliding across the head as it turns.',
+            paint: 0x1a1426, head: 0x30343c, grip: 0x121116, shaft: 0x2c2f36, fx: 'oilslick', fxA: 0x1a1426, animated: true,
+            gripStyle: 'wrap', gripAccent: 0x6a4cff,
+            colors: ['#7a5cff', '#1fd1c1', '#ff5fa2']
+        },
+        {
+            id: 'club-tour-gold', kind: 'club', name: 'Tour Gold', cost: 10, badge: 'Trophy', lock: 'under',
+            blurb: 'Diamond-cut gold that throws a glint across its facets every few seconds, black lacquer fills and a gold shaft: the set they hand you with the trophy.',
+            paint: 0x16181c, head: 0xe0b44a, grip: 0x16181c, shaft: 0xd6ad4c, fx: 'trophy', fxA: 0xffe2a0, animated: true,
+            gripStyle: 'wrap', gripAccent: 0xe0b44a,
             colors: ['#e0b44a', '#16181c', '#f5d37a']
         },
         {
-            id: 'club-frostbite', kind: 'club', name: 'Frostbite', cost: 15, badge: 'Extreme', lock: 'tour',
-            blurb: 'Heads frosted in hoarfrost, fills glowing glacier-cyan and breathing slowly, grips white as a snowfield.',
+            id: 'club-frostbite', kind: 'club', name: 'Frostbite', cost: 12, badge: 'Extreme', lock: 'tour',
+            blurb: 'Hoarfrost grown over ice-blue heads, glacier-cyan veins breathing under it, ice crystals that glitter as it turns, and grips with glowing seams.',
             paint: 0x9ff3ff, head: 0x9fd8f5, grip: 0xf4f9fc, glow: 'ice', emissive: 0x3cc8f0, headGlow: 0x1f6e94,
+            fx: 'frost', fxA: 0x38c6ff, fxB: 0x7ff0ff, gripStyle: 'glow', gripAccent: 0x3cc8f0,
             colors: ['#9ff3ff', '#d8f1ff', '#2fb8e8']
         },
         {
-            id: 'club-inferno', kind: 'club', name: 'Inferno', cost: 16, badge: 'Extreme', lock: 'perfect',
-            blurb: 'Charred black heads split by ember-orange fills that flicker like a forge, on scorched leather grips.',
-            paint: 0xff6a1a, head: 0x2a1f1b, grip: 0x3a1a10, glow: 'fire', emissive: 0xff4a0a, headGlow: 0x8a2a06,
+            id: 'club-inferno', kind: 'club', name: 'Inferno', cost: 13, badge: 'Extreme', lock: 'perfect',
+            blurb: 'Charred black heads with lava creeping through the cracks, fills that burn like a forge and scorched leather grips glowing at the seams.',
+            paint: 0xff6a1a, head: 0x2a1f1b, grip: 0x3a1a10, shaft: 0x2a2320, glow: 'fire', emissive: 0xff4a0a, headGlow: 0x8a2a06,
+            fx: 'lava', fxA: 0xff3a06, fxB: 0xffc23a, gripStyle: 'glow', gripAccent: 0xff5a14,
             colors: ['#ff6a1a', '#2a1f1b', '#ffd15c']
+        },
+        {
+            id: 'club-nebula', kind: 'club', name: 'Nebula', cost: 14, badge: 'Extreme', lock: 'kinds',
+            blurb: 'A pocket of deep space in every head: violet and teal gas drifting slowly through it, stars twinkling, fills lit from inside.',
+            paint: 0x2a1850, head: 0x0d1030, grip: 0x0b0b14, shaft: 0x1c1d2a, fx: 'nebula', animated: true,
+            fxA: 0x7a3cff, fxB: 0x1fc8d8, fxC: 0xff4fb0, gripStyle: 'glow', gripAccent: 0x8a5cff,
+            colors: ['#7a3cff', '#1fc8d8', '#ff4fb0']
         }
     ];
 
@@ -542,6 +594,11 @@ window.G3 = window.G3 || {};
             id: 'cele-fireworks', kind: 'cele', name: 'Fireworks', cost: 4, badge: 'Show',
             blurb: 'Three rockets out of the cup on fizzing trails, each bursting in its own colour over the flag.',
             colors: ['#ff4d5e', '#45d0ff', '#ffd447', '#7dff8a']
+        },
+        {
+            id: 'cele-thunder', kind: 'cele', name: 'Thunderstrike', cost: 4, badge: 'Storm',
+            blurb: 'A storm cloud gathers over the flag and lightning hits the cup — twice — with a flash, a shock ring, sparks off the lip and the green left crackling.',
+            colors: ['#a8d4ff', '#ffffff', '#3b4150']
         },
         {
             id: 'cele-ember', kind: 'cele', name: 'Ember Spiral', cost: 5, badge: 'Elemental',

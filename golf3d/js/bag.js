@@ -474,6 +474,12 @@
             // Polished weights and screws.
             chrome: metal(0xd4dce4, FINISH.chrome, { rough: 0.08 })
         };
+        // The finish's pattern, on every part of a head that wears one.
+        out.fx = fxUniforms();
+        clubFx(out.head, CF_PART.head, out.fx);
+        clubFx(out.crown, CF_PART.head, out.fx);
+        clubFx(out.paint, CF_PART.paint, out.fx);
+        clubFx(out.grip, CF_PART.grip, out.fx);
         // A showcase's set is its own: painted with the finish it is showing,
         // never with the one the bag is wearing.
         if (_show) return out;
@@ -501,6 +507,9 @@
         M.head.emissive.copy(ink(f && f.headGlow != null ? f.headGlow : 0x000000));
         M.crown.emissive.copy(M.head.emissive);
         M.paint.emissiveIntensity = M.head.emissiveIntensity = M.crown.emissiveIntensity = 1;
+        // A shaft is chrome unless the finish says otherwise.
+        M.steel.color.copy(ink(f && f.shaft != null ? f.shaft : 0x8d98a4));
+        fxPaint(M, f);
     }
     function setFinish(finish) {
         _finish = finish || null;
@@ -522,10 +531,409 @@
         M.head.emissiveIntensity = M.crown.emissiveIntensity = 0.6 + 0.4 * k;
     }
     function glowTick(dt) {
-        if (!_finish || !_finish.glow) return;
+        if (!_finish || !(_finish.glow || _finish.animated)) return;
         _glowT += dt || 0;
-        var k = glowLevel(_finish, _glowT);
-        for (var i = 0; i < _sets.length; i++) glowSet(_sets[i].M, k);
+        var k = _finish.glow ? glowLevel(_finish, _glowT) : 1;
+        for (var i = 0; i < _sets.length; i++) {
+            if (_finish.glow) glowSet(_sets[i].M, k);
+            fxTime(_sets[i].M, _glowT, k);
+        }
+    }
+
+    /* ── the finishes' own shader ──────────────────────────────────────
+
+       A finish used to be four colours, and next to the balls (a shader
+       each) and the bags (a print each) the shelf read as a paint chart:
+       Inferno was an orange iron, and the driver — whose shell paints itself
+       (`driverSkin`) — wore every finish exactly as it shipped. Now each
+       finish is also a pattern worked out per pixel on the head, the paint,
+       the grip and the driver's crown: hammered brass, forged carbon,
+       verdigris, metal flake, crackled ice, guilloché, diamond-cut gold,
+       frost, lava, Damascus, oil slick, a nebula.
+
+       One program per part, whatever the finish: the pattern is picked by a
+       uniform (`uCfMode`), so buying, equipping or previewing a finish is
+       still a change of numbers and never a compile ("The number of lights
+       in the scene must never change" is the same rule for programs, and
+       shader-tests holds it). Every material set carries its own uniforms
+       (`M.fx`), because the shop's showcase wears the finish on the shelf
+       while the bag wears the one equipped.
+
+       The pattern is laid in the mesh's own coordinates, in centimetres
+       (`vCfP`), so it is stuck to the metal as the club turns, and its
+       detail fades out where a pixel covers more of it than it can show
+       (`cfLod`): the bag in the corner draws a head forty pixels wide. A
+       bump is measured in the same centimetres against the same pixel, so a
+       hammered head is as hammered in the corner as in the shop. */
+    var CF_MODES = {
+        brass: 1, stealth: 2, patina: 3, flake: 4, crackle: 5, guilloche: 6,
+        trophy: 7, frost: 8, lava: 9, damascus: 10, oilslick: 11, nebula: 12
+    };
+    var CF_GRIPS = { plain: 0, wrap: 1, cord: 2, glow: 3 };
+    // Which parts of a club a pattern is worked on: the define each program gets.
+    var CF_PART = { head: 0, paint: 1, crown: 2, grip: 3 };
+
+    function fxUniforms() {
+        return {
+            uCfMode: { value: 0 }, uCfTime: { value: 0 }, uCfGlow: { value: 1 },
+            uCfA: { value: new THREE.Color(0, 0, 0) },
+            uCfB: { value: new THREE.Color(0, 0, 0) },
+            uCfC: { value: new THREE.Color(0, 0, 0) },
+            uCfGrip: { value: 0 },
+            uCfD: { value: new THREE.Color(0, 0, 0) },
+            uCfBase: { value: new THREE.Color(0, 0, 0) }
+        };
+    }
+    function fxPaint(M, f) {
+        var u = M.fx;
+        if (!u) return;
+        u.uCfMode.value = f && f.fx ? (CF_MODES[f.fx] || 0) : 0;
+        u.uCfGrip.value = f && f.gripStyle ? (CF_GRIPS[f.gripStyle] || 0) : 0;
+        u.uCfA.value.copy(ink(f && f.fxA != null ? f.fxA : 0x000000));
+        u.uCfB.value.copy(ink(f && f.fxB != null ? f.fxB : 0x000000));
+        u.uCfC.value.copy(ink(f && f.fxC != null ? f.fxC : 0x000000));
+        u.uCfD.value.copy(ink(f && f.gripAccent != null ? f.gripAccent : 0x000000));
+        u.uCfBase.value.copy(ink(f && f.head != null ? f.head : 0x000000));
+        u.uCfGlow.value = 1;
+        // The driver's ring and hairline take the finish's paint.
+        if (M.ring) M.ring.copy(ink(f && f.paint != null ? f.paint : M.ringOwn));
+    }
+    function fxTime(M, t, k) {
+        if (!M.fx) return;
+        M.fx.uCfTime.value = t;
+        M.fx.uCfGlow.value = k;
+    }
+
+    var CF_VS = [
+        'varying vec3 vCfP;', 'varying vec3 vCfN;', 'varying float vCfS;', ''
+    ].join('\n');
+    var CF_VS_BODY = [
+        '#include <begin_vertex>',
+        '\tvCfP = position * 100.0;',
+        '\tvCfN = normal;',
+        // How many view units one unit of this mesh is: a bump is measured in
+        // the mesh's centimetres, and the bag is drawn scaled.
+        '\tvCfS = length((modelViewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);'
+    ].join('\n');
+
+    var CF_FS = [
+        'uniform int uCfMode;', 'uniform int uCfGrip;', 'uniform float uCfTime;', 'uniform float uCfGlow;',
+        'uniform vec3 uCfA;', 'uniform vec3 uCfB;', 'uniform vec3 uCfC;', 'uniform vec3 uCfD;', 'uniform vec3 uCfBase;',
+        'varying vec3 vCfP;', 'varying vec3 vCfN;', 'varying float vCfS;',
+        'float cfHash(vec3 p) {',
+        '  p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));',
+        '  p *= 17.0;',
+        '  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));',
+        '}',
+        'vec3 cfHash3(vec3 p) {',
+        '  return vec3(cfHash(p), cfHash(p + vec3(19.1, 7.3, 3.9)), cfHash(p + vec3(5.7, 31.3, 11.1)));',
+        '}',
+        'float cfNoise(vec3 x) {',
+        '  vec3 i = floor(x), f = fract(x);',
+        '  f = f * f * (3.0 - 2.0 * f);',
+        '  return mix(mix(mix(cfHash(i), cfHash(i + vec3(1.0, 0.0, 0.0)), f.x),',
+        '                 mix(cfHash(i + vec3(0.0, 1.0, 0.0)), cfHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),',
+        '             mix(mix(cfHash(i + vec3(0.0, 0.0, 1.0)), cfHash(i + vec3(1.0, 0.0, 1.0)), f.x),',
+        '                 mix(cfHash(i + vec3(0.0, 1.0, 1.0)), cfHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);',
+        '}',
+        'float cfFbm(vec3 p) {',
+        '  float s = 0.0, a = 0.5;',
+        '  for (int i = 0; i < 4; i++) { s += a * cfNoise(p); p = p * 2.03 + vec3(1.7, 9.2, 4.1); a *= 0.5; }',
+        '  return s / 0.9375;',
+        '}',
+        // Distance to the nearest and second-nearest of a jittered lattice,
+        // and the nearest one's cell and point.
+        'vec2 cfVoronoi(vec3 p, out vec3 cell, out vec3 at) {',
+        '  vec3 i = floor(p), f = fract(p);',
+        '  float d1 = 8.0, d2 = 8.0;',
+        '  cell = i; at = p;',
+        '  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {',
+        '    vec3 g = vec3(float(x), float(y), float(z));',
+        '    vec3 o = g + cfHash3(i + g) * 0.85 + 0.075;',
+        '    vec3 r = o - f;',
+        '    float d = dot(r, r);',
+        '    if (d < d1) { d2 = d1; d1 = d; cell = i + g; at = i + o; }',
+        '    else if (d < d2) { d2 = d; }',
+        '  }',
+        '  return vec2(sqrt(d1), sqrt(d2));',
+        '}',
+        // A thin film: the colour a layer of this thickness reflects.
+        'vec3 cfFilm(float t) {',
+        '  return clamp(0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67))), 0.0, 1.0);',
+        '}',
+        // The face of the mesh a pixel is on, as a flat pair: what a pattern
+        // that is drawn rather than grown (a hex, a guilloché) is laid on.
+        'vec2 cfPlane(vec3 p) {',
+        '  vec3 q = abs(vCfN);',
+        '  return q.x > q.y && q.x > q.z ? p.zy : (q.y > q.z ? p.xz : p.xy);',
+        '}',
+        // Three.js's own perturbNormalArb, handed a height in the mesh's
+        // centimetres: `vCfS` turns it into view units.
+        'vec3 cfBump(vec3 n, float h, vec3 vpos) {',
+        '  vec3 dpx = dFdx(vpos), dpy = dFdy(vpos);',
+        '  float hv = h * 0.01 * vCfS;',
+        '  float dhx = dFdx(hv), dhy = dFdy(hv);',
+        '  vec3 r1 = cross(dpy, n), r2 = cross(n, dpx);',
+        '  float det = dot(dpx, r1);',
+        '  vec3 g = sign(det) * (dhx * r1 + dhy * r2);',
+        '  return normalize(abs(det) * n - g);',
+        '}',
+        // Everything a finish does, per pixel. `alb`, `ro` and `me` arrive as
+        // the material's own and leave as the finish's; `em` is light the
+        // metal gives out, `h` a height for the bump. `fr` is 1 edge-on.
+        'void cfShade(int part, vec3 p, float lod, float fr, vec3 n, vec3 v,',
+        '             inout vec3 alb, inout float ro, inout float me, inout vec3 em, inout float h) {',
+        '  float t = uCfTime;',
+        '  vec3 cell, at;',
+        // The driver's crown is carbon until a finish is on it: start it
+        // from the finish's own head, as a metal.
+        '  if (part == 2) { alb = uCfBase; me = 0.9; ro = 0.3; }',
+        '  if (uCfMode == 1) {', // Clubhouse Brass: hammered, with an old patina in it
+        '    vec2 vo = cfVoronoi(p * 2.1, cell, at);',
+        '    h = (vo.x * vo.x - 0.3) * 0.022 * lod;',
+        '    float ridge = 1.0 - smoothstep(0.0, 0.16, vo.y - vo.x);',
+        '    float pat = cfFbm(p * 0.7 + 2.0);',
+        '    float tone = cfHash(cell);',
+        '    alb *= 0.88 + 0.24 * tone;',
+        '    alb = mix(alb, alb * vec3(0.42, 0.40, 0.28), smoothstep(0.52, 0.78, pat) * 0.7);',
+        '    ro = mix(0.16 + 0.10 * tone, 0.42, ridge * lod);',
+        '    if (part == 1) { ro = 0.30; h *= 0.3; }',
+        '  } else if (uCfMode == 2) {', // Blackout: bead-blasted, a laser-etched honeycomb only the light finds
+        '    vec2 q = cfPlane(p) * 1.35;',
+        '    vec2 hx = vec2(1.0, 1.7320508);',
+        '    vec2 ha = mod(q, hx) - hx * 0.5, hb = mod(q - hx * 0.5, hx) - hx * 0.5;',
+        '    vec2 hc = dot(ha, ha) < dot(hb, hb) ? ha : hb;',
+        '    vec2 ab = abs(hc);',
+        '    float edge = 0.5 - max(dot(ab, normalize(hx)), ab.x);',
+        '    float line = (1.0 - smoothstep(0.02, 0.06, edge)) * lod;',
+        '    float grit = cfNoise(p * 38.0);',
+        '    alb *= 0.85 + 0.25 * grit * lod;',
+        '    ro = mix(0.62 + 0.12 * (grit - 0.5) * lod, 0.14, line);',
+        '    alb = mix(alb, alb * 0.6, line);',
+        '    h = -line * 0.004;',
+        '    if (part == 1) { ro = 0.16; alb *= 0.6; h = 0.0; }',
+        '    if (part == 2) {', // the crown is forged carbon: chopped tow pressed into a marble
+        '      vec3 w = p + 0.6 * vec3(cfNoise(p * 0.8), cfNoise(p * 0.8 + 5.0), cfNoise(p * 0.8 + 9.0));',
+        '      vec2 fo = cfVoronoi(w * vec3(1.4, 0.7, 2.4), cell, at);',
+        '      float sh = cfHash(cell);',
+        '      float sheen = 0.5 + 0.5 * sin(dot(w, cfHash3(cell) * 30.0));',
+        '      alb = vec3(0.012 + 0.05 * sh * sh + 0.03 * sheen * sh);',
+        '      ro = 0.20 + 0.10 * (1.0 - sh); me = 0.25; h = 0.0;',
+        '    }',
+        '  } else if (uCfMode == 3) {', // Raw Copper: heat colour and a verdigris bloom
+        '    float heat = cfFbm(p * 0.35 + 3.1);',
+        '    alb *= mix(vec3(1.10, 0.92, 0.80), vec3(0.95, 0.62, 0.70), smoothstep(0.35, 0.75, heat));',
+        '    float n0 = cfFbm(p * 0.9) + 0.22 * cfNoise(p * 5.0);',
+        '    float ver = smoothstep(0.70, 0.80, n0);',
+        '    float spot = smoothstep(0.82, 0.90, cfFbm(p * 2.6 + 7.7));',
+        '    ver = max(ver, spot * 0.7) * (0.55 + 0.45 * cfNoise(p * 6.0));',
+        '    alb = mix(alb, uCfA * (0.55 + 0.6 * cfNoise(p * 9.0)), ver);',
+        '    ro = mix(ro * 0.9, 0.82, ver); me = mix(me, 0.0, ver);',
+        '    h = ver * 0.012 * lod;',
+        '    if (part == 1) { ver = 0.0; }',
+        '  } else if (uCfMode == 4) {', // Racing Green: metal-flake lacquer
+        '    vec3 fc = floor(p * 24.0);',
+        '    vec3 fd = normalize(cfHash3(fc) * 2.0 - 1.0);',
+        '    float glint = smoothstep(0.86, 0.99, abs(dot(fd, v))) * step(0.5, cfHash(fc + 3.3));',
+        '    float flk = glint * lod * lod;',
+        '    me = 0.55; ro = 0.30;',
+        '    alb *= 0.9 + 0.2 * cfNoise(p * 11.0);',
+        '    em += uCfA * flk * 0.45;',
+        '    alb = mix(alb, uCfA, flk * 0.3);',
+        // A lacquer: the edge goes to the coat, the way a candy paint does.
+        '    alb = mix(alb, alb * 0.35, fr * 0.5);',
+        '    if (part == 1) { me = 0.05; ro = 0.22; em *= 0.3; }',
+        '  } else if (uCfMode == 5) {', // Glacier: frosted metal crackled like old ice
+        '    vec2 vo = cfVoronoi(p * 1.3 + 0.4 * cfNoise(p * 2.0), cell, at);',
+        '    float crack = 1.0 - smoothstep(0.0, 0.07, vo.y - vo.x);',
+        '    float frost = cfFbm(p * 3.2);',
+        '    alb = mix(alb, alb * vec3(0.86, 0.95, 1.08), frost * 0.5);',
+        '    alb = mix(alb, uCfA, crack * 0.85);',
+        '    ro = mix(0.40 + 0.20 * frost, 0.10, crack);',
+        '    em += uCfA * crack * 0.22 + uCfB * pow(fr, 3.0) * 0.22;',
+        '    h = -crack * 0.006 * lod + frost * 0.002 * lod;',
+        '    if (part == 1) { ro = 0.12; em += uCfB * 0.08; }',
+        '  } else if (uCfMode == 6) {', // Rose Gold: engine-turned guilloché, and pearl in the paint
+        '    vec2 q = cfPlane(p);',
+        '    float r = length(q - vec2(-1.5, -1.0));',
+        '    float ang = atan(q.y + 1.0, q.x + 1.5);',
+        '    float g = sin(r * 26.0 + sin(ang * 18.0) * 2.2);',
+        '    float g2 = sin(q.x * 22.0 + sin(q.y * 6.0) * 2.0);',
+        '    float cut = mix(g, g2, smoothstep(-0.2, 0.2, sin(q.y * 1.7)));',
+        '    h = cut * 0.0035 * lod;',
+        '    ro = 0.18 + 0.12 * (0.5 + 0.5 * cut) * lod;',
+        '    alb *= 0.94 + 0.10 * cut * lod;',
+        '    if (part == 1) {',
+        '      h = 0.0; ro = 0.20; me = 0.15;',
+        '      alb = mix(alb, uCfA, fr * 0.7);',
+        '      em += cfFilm(fr * 0.8 + 0.1) * fr * 0.05;',
+        '    }',
+        '  } else if (uCfMode == 7) {', // Tour Gold: diamond-cut facets and a glint that runs across them
+        '    vec2 vo = cfVoronoi(p * 0.85, cell, at);',
+        '    vec3 tilt = cfHash3(cell + 1.7) * 2.0 - 1.0;',
+        '    float seam = 1.0 - smoothstep(0.0, 0.05, vo.y - vo.x);',
+        // Each facet falls to nothing at its edge, so neighbours meet in a
+        // bevel rather than a step (a step in a height is a line of sparks).
+        '    h = dot(p - at / 0.85, tilt) * 0.22 * lod * smoothstep(0.0, 0.12, vo.y - vo.x);',
+        '    ro = mix(0.08 + 0.06 * cfHash(cell), 0.30, seam * lod);',
+        '    alb *= 0.92 + 0.16 * cfHash(cell + 4.0);',
+        '    float sweep = p.x * 0.55 + p.y * 0.35 + p.z * 0.25 - (mod(t * 3.2, 28.0) - 10.0);',
+        '    float band = exp(-sweep * sweep * 1.8);',
+        '    em += uCfA * band * (0.12 + 0.5 * step(0.55, cfHash(cell + 9.0)));',
+        '    if (part == 1) { h = 0.0; ro = 0.12; me = 0.0; em *= 0.0; }', // the fills: black lacquer
+        '  } else if (uCfMode == 8) {', // Frostbite: hoarfrost grown over glowing ice
+        '    float f1 = 1.0 - abs(cfNoise(p * 1.6) * 2.0 - 1.0);',
+        '    float f2 = 1.0 - abs(cfNoise(p * 3.7 + 4.0) * 2.0 - 1.0);',
+        '    float fern = pow(f1, 5.0) + 0.6 * pow(f2, 7.0);',
+        '    float rime = smoothstep(0.35, 0.75, fern) * (0.55 + 0.45 * cfFbm(p * 0.6));',
+        '    vec2 vo = cfVoronoi(p * 0.9, cell, at);',
+        '    float vein = 1.0 - smoothstep(0.0, 0.09, vo.y - vo.x);',
+        '    alb = mix(alb, vec3(0.92, 0.97, 1.0), rime);',
+        '    ro = mix(ro, 0.85, rime); me = mix(me, 0.0, rime);',
+        '    vec3 sc = floor(p * 7.0);',
+        '    float spark = step(0.94, cfHash(sc)) * smoothstep(0.75, 1.0, abs(dot(normalize(cfHash3(sc) - 0.5), v)));',
+        '    em += vec3(0.85, 0.95, 1.0) * spark * lod * (0.6 + 0.4 * sin(t * 5.0 + cfHash(sc) * 30.0));',
+        '    em += uCfA * vein * uCfGlow * 0.9 * (1.0 - rime);',
+        '    h = rime * 0.01 * lod - vein * 0.004 * lod;',
+        '    if (part == 1) {',
+        '      float sh = cfNoise(p * 1.5 + vec3(0.0, t * 0.4, 0.0));',
+        '      em += uCfB * (0.25 + 0.75 * sh) * uCfGlow * 0.6;',
+        '      alb = mix(alb, vec3(0.92, 0.97, 1.0), rime * 0.5);',
+        '    }',
+        '  } else if (uCfMode == 9) {', // Inferno: charred, with lava moving in the cracks
+        '    vec3 flow = vec3(0.0, -t * 0.22, t * 0.05);',
+        '    float wv = cfFbm(p * 0.6 + flow * 0.5);',
+        '    float ridge = 1.0 - abs(cfNoise(p * 0.85 + wv * 1.6 + flow) * 2.0 - 1.0);',
+        '    float crack = pow(clamp(ridge, 0.0, 1.0), 7.0);',
+        '    float hot = smoothstep(0.25, 0.9, crack);',
+        '    float ash = cfNoise(p * 14.0);',
+        '    alb = mix(alb * (0.7 + 0.5 * ash), vec3(0.35, 0.06, 0.01), hot);',
+        '    ro = mix(0.78, 0.45, hot); me = mix(0.25, 0.0, hot);',
+        '    vec3 lava = mix(uCfA, uCfB, smoothstep(0.4, 0.95, crack));',
+        '    em += lava * crack * (0.55 + 0.6 * uCfGlow) * 1.6;',
+        '    h = -hot * 0.008 * lod + ash * 0.002 * lod;',
+        '    if (part == 1) {', // the fills are flames, climbing
+        '      float fl = cfFbm(vec3(p.x * 1.6, p.y * 1.1 - t * 2.4, p.z * 1.6 + t * 0.3));',
+        '      float lick = smoothstep(0.35, 0.8, fl);',
+        '      em += mix(uCfA * 0.6, uCfB * 1.4, lick) * (0.4 + 0.8 * lick) * uCfGlow;',
+        '      h = 0.0;',
+        '    }',
+        '  } else if (uCfMode == 10) {', // Damascus: folded steel, etched so its layers show
+        '    float w = cfFbm(p * 0.35) * 4.0 + cfFbm(p * 1.1 + 7.0) * 0.9;',
+        '    float layer = sin((p.x * 0.5 + p.y * 1.0 + p.z * 0.4 + w) * 11.0);',
+        '    float bright = smoothstep(-0.35, 0.35, layer);',
+        '    bright = mix(0.5, bright, lod);',
+        '    alb = mix(uCfA, alb, bright);',
+        '    ro = mix(0.48, 0.14, bright);',
+        '    h = bright * 0.0035 * lod;',
+        '    if (part == 1) { alb = mix(alb, uCfB, 0.6); ro = 0.25; }',
+        '  } else if (uCfMode == 11) {', // Oil Slick: a thin film over black chrome
+        '    float th = cfFbm(p * 0.45 + vec3(t * 0.04, t * 0.02, 0.0)) * 1.8 + (1.0 - fr) * 0.9;',
+        '    vec3 film = cfFilm(th);',
+        '    alb = mix(alb, film * 0.95 + 0.05, 0.9);',
+        '    me = 1.0; ro = 0.12;',
+        '    em += film * 0.05;',
+        '    if (part == 1) { alb = uCfA; me = 0.2; ro = 0.18; em = film * fr * 0.12; }',
+        '  } else if (uCfMode == 12) {', // Nebula: deep space in the head, stars in it
+        '    vec3 dr = vec3(t * 0.015, t * 0.01, -t * 0.012);',
+        '    vec3 wq = p * 0.32 + dr;',
+        '    vec3 wp = wq + 1.3 * vec3(cfFbm(wq + 1.0), cfFbm(wq + 4.7), cfFbm(wq + 9.1));',
+        '    float cl = cfFbm(wp);',
+        '    float cl2 = cfFbm(wp * 1.9 + 3.3);',
+        '    vec3 neb = mix(uCfA, uCfB, smoothstep(0.35, 0.7, cl2));',
+        '    neb = mix(neb, uCfC, smoothstep(0.62, 0.8, cl) * 0.8);',
+        '    float dens = smoothstep(0.38, 0.78, cl);',
+        '    vec3 sc = floor(p * 4.5);',
+        '    vec3 sf = fract(p * 4.5) - 0.5 - (cfHash3(sc) - 0.5) * 0.6;',
+        '    float sz = cfHash(sc + 2.2);',
+        '    float star = step(0.86, sz) * (1.0 - smoothstep(0.0, 0.10 + 0.08 * sz, length(sf)));',
+        '    star *= 0.55 + 0.45 * sin(t * (1.5 + 3.0 * sz) + sz * 40.0);',
+        '    alb = mix(alb, neb * 0.25, dens);',
+        '    me = 0.35; ro = 0.28;',
+        '    em += neb * dens * dens * 1.1 * uCfGlow + vec3(0.95, 0.95, 1.0) * star * mix(0.4, 1.0, lod) * 1.6;',
+        '    if (part == 1) { em += neb * 0.35 + uCfC * 0.15; }',
+        '  }',
+        '}',
+        // The grips: a leather wrap, a cord, or a wrap whose seams glow.
+        'void cfGripShade(vec3 p, float lod, inout vec3 alb, inout vec3 em) {',
+        '  if (uCfGrip == 0) return;',
+        '  float ang = atan(p.z, p.x) / 6.28318;',
+        '  if (uCfGrip == 2) {',
+        '    float a = sin((ang * 40.0 + p.y * 3.0) * 6.28318), b = sin((ang * 40.0 - p.y * 3.0) * 6.28318);',
+        '    float x = (0.5 + 0.25 * (a + b)) * lod;',
+        '    alb *= 0.75 + 0.45 * x;',
+        '    alb = mix(alb, uCfD, step(0.82, x) * 0.6);',
+        '    return;',
+        '  }',
+        '  float s = fract(ang + p.y / 2.1);',
+        '  float seam = 1.0 - smoothstep(0.0, 0.06, min(s, 1.0 - s));',
+        '  float stitch = (1.0 - smoothstep(0.0, 0.025, abs(s - 0.12))) * step(0.5, fract((ang * 30.0 - p.y * 1.5)));',
+        '  float perf = (1.0 - smoothstep(0.08, 0.14, length(fract(vec2(ang * 18.0, p.y * 1.6)) - 0.5))) * step(0.25, s) * step(s, 0.95);',
+        '  alb *= 1.0 - seam * 0.55 - perf * 0.35 * lod;',
+        '  alb *= 0.92 + 0.12 * cfNoise(p * 9.0);',
+        '  alb = mix(alb, uCfD, stitch * lod);',
+        '  if (uCfGrip == 3) {',
+        '    float pulse = 0.65 + 0.35 * sin(uCfTime * 2.0 - p.y * 0.4);',
+        '    em += uCfD * (seam * 1.2 + stitch * 0.6) * pulse * uCfGlow;',
+        '  }',
+        '}',
+        ''
+    ].join('\n');
+
+    /* Where the pattern lands: after the emissive, so it can read the normal
+       the lights are about to use and still hand them its own colour,
+       roughness and metal. `mask` is how much of the pixel is the finish's
+       (the driver's shell keeps its face, its frame and its decals). */
+    function cfBody(part, mask) {
+        if (part === CF_PART.grip) {
+            return [
+                '#include <emissivemap_fragment>',
+                '\t{',
+                '\t\tfloat cfLod = 1.0 - smoothstep(0.08, 0.35, length(fwidth(vCfP)));',
+                '\t\tvec3 cfAlb = diffuseColor.rgb, cfEm = vec3(0.0);',
+                '\t\tcfGripShade(vCfP, cfLod, cfAlb, cfEm);',
+                '\t\tdiffuseColor.rgb = cfAlb;',
+                '\t\ttotalEmissiveRadiance += cfEm;',
+                '\t}'
+            ].join('\n');
+        }
+        return [
+            '#include <emissivemap_fragment>',
+            '\tif (uCfMode > 0) {',
+            '\t\tfloat cfLod = 1.0 - smoothstep(0.05, 0.3, length(fwidth(vCfP)));',
+            '\t\tvec3 cfV = normalize(vViewPosition);',
+            '\t\tfloat cfFr = pow(1.0 - clamp(abs(dot(normal, cfV)), 0.0, 1.0), 2.0);',
+            '\t\tvec3 cfAlb = diffuseColor.rgb, cfEm = vec3(0.0);',
+            '\t\tfloat cfRo = roughnessFactor, cfMe = metalnessFactor, cfH = 0.0;',
+            '\t\tcfShade(' + part + ', vCfP, cfLod, cfFr, normal, cfV, cfAlb, cfRo, cfMe, cfEm, cfH);',
+            '\t\tfloat cfW = ' + (mask || '1.0') + ';',
+            '\t\tdiffuseColor.rgb = mix(diffuseColor.rgb, cfAlb, cfW);',
+            '\t\troughnessFactor = clamp(mix(roughnessFactor, cfRo, cfW), 0.04, 1.0);',
+            '\t\tmetalnessFactor = mix(metalnessFactor, cfMe, cfW);',
+            // A head that glows is lit in its pattern, not all over.
+            '\t\tif (uCfMode == 8 || uCfMode == 9) totalEmissiveRadiance *= mix(1.0, ' + (part === CF_PART.paint ? '0.5' : '0.12') + ', cfW);',
+            '\t\ttotalEmissiveRadiance += cfEm * cfW;',
+            '\t\tnormal = cfBump(normal, cfH * cfW, -vViewPosition);',
+            '\t}'
+        ].join('\n');
+    }
+
+    /* Hands a material the finish's pattern, on top of whatever its own
+       onBeforeCompile already does (the driver's shell paints itself first). */
+    function clubFx(m, part, u, mask) {
+        var own = m.onBeforeCompile, ownKey = m.customProgramCacheKey;
+        var hadOwn = own && own !== THREE.Material.prototype.onBeforeCompile;
+        m.extensions = m.extensions || {};
+        m.extensions.derivatives = true;
+        m.onBeforeCompile = function (sh, r) {
+            if (hadOwn) own.call(this, sh, r);
+            Object.keys(u).forEach(function (k) { sh.uniforms[k] = u[k]; });
+            sh.vertexShader = CF_VS + sh.vertexShader.replace('#include <begin_vertex>', CF_VS_BODY);
+            sh.fragmentShader = CF_FS + sh.fragmentShader.replace('#include <emissivemap_fragment>', cfBody(part, mask));
+        };
+        var base = hadOwn && ownKey ? ownKey.call(m) : '';
+        m.customProgramCacheKey = function () { return base + '|club-fx-1-' + part; };
+        return m;
     }
 
     // Daylight falling into an open bag, drawn: a strip, light at the top.
@@ -1431,7 +1839,7 @@
        texture for the slots it knows (`map`), and a sampler of our own is
        handed the canvas's bytes as they are — which read as linear made a
        charcoal face a pale grey. */
-    function driverSkin(L, tl, face) {
+    function driverSkin(L, tl, face, M) {
         var m = new THREE.MeshPhysicalMaterial({
             map: carbonTexture(), metalness: 0.25, roughness: 0.42,
             clearcoat: 1.0, clearcoatRoughness: 0.05,
@@ -1508,6 +1916,15 @@
                 '#include <lights_physical_fragment>\n#ifdef CLEARCOAT\n\tmaterial.clearcoat *= dCoat;\n#endif');
         };
         m.customProgramCacheKey = function () { return 'loft-driver-skin-2'; };
+        /* The finish's pattern goes on the carbon, and only the carbon: the
+           face, its white frame and the artwork stay the driver's own. The
+           ring and the hairline take the finish's paint (`fxPaint`). */
+        if (M && M.fx) {
+            M.ring = uni.uRing.value;
+            M.ringOwn = L.metal;
+            clubFx(m, CF_PART.crown, M.fx, '(1.0 - dPaint) * (1.0 - dOn) * (1.0 - dFrame) * (1.0 - max(dRing, dHair))');
+            fxPaint(M, _show ? null : _finish);
+        }
         return m;
     }
 
@@ -1516,7 +1933,7 @@
         var tl = Math.tan(club.loft || 0);
         // The shop's showcase is a close-up: it is the fine shell from the start.
         var shell = driverShellOnce(tl, !_show);
-        var skinned = new THREE.Mesh(shell, driverSkin(L, tl, shell.userData.face));
+        var skinned = new THREE.Mesh(shell, driverSkin(L, tl, shell.userData.face, M));
         a.add(skinned);
         if (!_forBall && !_show) _drvFine.push({ mesh: skinned, tl: tl });
 
@@ -4234,9 +4651,11 @@
             head: box.translate(holder.position.clone()),
             paint: function (f) { finish = f || null; paintSet(set, finish); },
             tick: function (dt) {
-                if (!finish || !finish.glow) return;
+                if (!finish || !(finish.glow || finish.animated)) return;
                 t += dt || 0;
-                glowSet(M, glowLevel(finish, t));
+                var k = finish.glow ? glowLevel(finish, t) : 1;
+                if (finish.glow) glowSet(M, k);
+                fxTime(M, t, k);
             },
             dispose: function () { disposeTree(root); }
         };
@@ -4277,6 +4696,9 @@
         studioEnv: studioEnv,
         PRINTS: Object.keys(PRINTS),
         setFinish: setFinish,
+        // The club shader's patterns, and which one each set is wearing (shader-tests).
+        FX_MODES: CF_MODES,
+        fxModes: function () { return _sets.filter(function (s) { return s.club; }).map(function (s) { return s.M.fx.uCfMode.value; }); },
         address: address,
         addressUpdate: addressUpdate,
         build: build,
