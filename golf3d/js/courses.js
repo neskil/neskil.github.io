@@ -3523,8 +3523,12 @@
        course can be reached along the floor, so the bag stops being a choice of
        how hard and becomes a choice of how high. */
 
-    // Jackpot's magnet strip (parlour 6), across the way to the mouth.
-    var JACK = { x0: 1.6, z0: 4.3, x1: 4.4, z1: 5.7, pull: 18, reach: 0.75 };
+    // Magna Save's drain, strip and pin (parlour 4).
+    var MAGNA = { dx: 4, dz: 7, dr: 1.4, pull: 14, cx: 4, cz: 11.8, bx: 6.4, bz: 8.4,
+        strip: [[4, 2.6, 2, 5.2], [2, 5.2, 2, 8.6], [2, 8.6, 2.8, 9.8]] };
+
+    // Jackpot's magnet strip (parlour 6), just in front of the mouth.
+    var JACK = { x0: 1.0, z0: 6.9, x1: 2.8, z1: 7.75, pull: 24, reach: 0.75 };
 
     // Under the Boardwalk's east leg, bar and pin (tidewater 5).
     var BWALK = { len: 6.5, bar: 7.6, cx: 8.4, cz: 9.0 };
@@ -5357,41 +5361,43 @@
                 tee: { x: cx, z: 1.4 }, cup: { x: cx, z: cz }
             });
         })(),
-        build({
-            /* Tilt was a leaning table with two posts on it, and the lean was
-               the whole hole — which meant there was one shot on it and the
-               only question was whether you had hit it hard enough.
+        (function () {
+            /* The magnet: a strip let into the table that carries a soft ball
+               round the drain in the middle of it (`magnets`, physics →
+               magnet strips). The pin is straight up the table from the tee
+               and the drain is between them, so a putt at the flag goes down
+               it. The strip leaves the tee's foot on the slant, runs up the
+               west side of the drain and turns in at the top towards the pin:
+               a ball struck soft along it is taken round both corners and let
+               go at the end on the strip's own line, and the weight is the
+               whole question — too firm and it flies off a corner, into the
+               drain or the rail; too soft and it stops on the strip short of
+               the end. The safe way is round the east side of the drain, off
+               the rail, in two.
 
-               Two ramps and a drain is the same table with a decision in it.
-               The shallow ramp on the left is five units long and forgiving
-               and puts you at the back of the deck; the steep one on the right
-               is three and wants real pace and puts you beside the pin. Between
-               them is the drain, which is sand, and sand keeps four thousandths
-               of the ball's speed — miss both and the next shot is played from
-               a standing start in a hole. */
-            name: 'Two Ramps', par: 3,
-            /* The steep ramp wants more pace than a putter has in it; the
-               mallet is the club that makes the steep way a choice. The bag
-               carried a chipper and a wedge as well until v1.290.0, and the
-               chip straight at the flag landed on the deck and dropped 96% of
-               the time, so it plays with mini golf's own two now. */
-            blurb: 'Two ways up to the deck, one steep and one long, and a drain down the middle of them.',
-            pads: [
-                pad(0, 0, 9, 7),
-                pad(0.6, 7, 2.4, 5, 0, 'wood', 0, 0.24),
-                pad(3.4, 7, 2.2, 5, 0, 'sand'),
-                pad(6, 7, 2.4, 3, 0, 'wood', 0, 0.4),
-                pad(6, 10, 2.4, 2, 1.2),
-                pad(0, 12, 9, 6, 1.2)
-            ],
-            extra: [bumper(4.5, 4.2)],
-            decor: arcadeRoom(9, 18, 'TWO RAMPS', 1, [jukebox, cabinet]),
-            /* The pin was at x 6.6 until the stubs of rail crossed at every
-               inside corner came out (railFor): two of them had been
-               narrowing the steep ramp's mouth, and without them the putt at
-               the flag went up it and dropped. */
-            tee: { x: 4.5, z: 1.6 }, cup: { x: 6.9, z: 15 }
-        }),
+               A bumper stands across the bank off the east rail, which aced
+               0.18% with no magnet at all; with it, the magnet is the ace:
+               0.21%, and 0.06% with the strip switched off.
+
+               Two Ramps stood here (v1.70.0–v1.290.0): a shallow ramp and a
+               steep one with a sand drain between, on the course's plainest
+               rectangle. */
+            var W = 8, L = 14, cx = 4;
+            var p = pad(0, 0, W, L);
+            p.round = { nw: W / 2, ne: W / 2, sw: 1.2, se: 1.2 };
+            p.voids = [{ x: MAGNA.dx, z: MAGNA.dz, r: MAGNA.dr }];
+            return build({
+                name: 'Magna Save', par: 3,
+                blurb: 'A drain between you and the pin, and a magnet strip round it. Putt soft along the strip and it carries you round; firm and it lets go.',
+                pads: [p],
+                magnets: MAGNA.strip.map(function (q) {
+                    return { x0: q[0], z0: q[1], x1: q[2], z1: q[3], pull: MAGNA.pull };
+                }),
+                extra: [bumper(MAGNA.bx, MAGNA.bz)],
+                decor: arcadeRoom(W, L, 'MAGNA SAVE', 1, [jukebox, cabinet]),
+                tee: { x: cx, z: 1.4 }, cup: { x: MAGNA.cx, z: MAGNA.cz }
+            });
+        })(),
         (function () {
             /* Two bats that fire, hung down the rails.
 
@@ -5463,14 +5469,15 @@
                higher than a pitch at the flag comes down. Par is three now;
                it was four with three doors and none of them led anywhere.
 
-               And a magnet across the way to the mouth (`magnets`, physics →
-               magnet strips, v1.290.0), which is what makes it a finisher.
+               And a magnet just in front of the mouth (`magnets`, physics →
+               magnet strips; v1.290.0 halfway up the table, moved to the
+               mouth in v1.291.0), which is what makes it a finisher.
                The pipe keeps the pace it is given, so the window was wide —
                0.44%, three times a closer's share, most of it a chip, the
                bag having had a chipper in it. The chipper is gone, and the
                strip grabs anything soft: a ball has to be firm enough to
                cross the magnet and soft enough that what comes out over the
-               dome stops at the pin, and that window is 0.09%. A ball the
+               dome stops at the pin, and that window is 0.10%. A ball the
                magnet takes runs along it and off one end, a putt from the
                mouth or the vault. */
             var W = 9.4, L = 19, cx = 4.7, cz = 15.4, mx = 1.4, mz = 8.4;
