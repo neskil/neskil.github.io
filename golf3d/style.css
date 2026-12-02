@@ -3996,6 +3996,8 @@ body.picker-open .stage-hud,
 .mm-clear:hover { background: var(--ov-hot); }
 
 .map-pill { padding: 0.3rem 0.5rem; }
+/* The word is for the phone row only (below), where the pill is a column wide. */
+.map-word { display: none; }
 .map-pill .ico { width: 1.15em; height: 1.15em; vertical-align: middle; }
 
 body.compact-ui .mini-map { top: 52px; right: 10px; }
@@ -4408,19 +4410,35 @@ body.compact-ui .picker { padding-top: 52px; }
     body.compact-ui #btn-full .chip-text { display: none; }
 
     body.compact-ui .viewctl { top: 58px; }
-    body.compact-ui .ctl-head { flex-wrap: nowrap; gap: 0.4rem; margin-bottom: 0.35rem; }
+    /* Four near-equal columns, not four widths set by their words (the owner:
+       "Map is tiny and the view one is huge"). Map says its name so it is a
+       button the size of the others, View drops its word for the reading
+       (the dial under it says what the reading is), and the two that carry a
+       changing value get a little more than the two that never change. */
+    body.compact-ui .ctl-head {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.95fr) minmax(0, 1.1fr) minmax(0, 1.1fr);
+        gap: 0.4rem;
+        margin-bottom: 0.35rem;
+    }
     body.compact-ui .ctl-head > .pill {
-        flex: 1 1 auto;
         min-width: 0;
         height: 38px;
         justify-content: center;
-        padding: 0 0.5rem;
+        padding: 0 0.4rem;
         font-size: 0.84rem;
+        overflow: hidden;
     }
-    body.compact-ui .ctl-head > .map-pill { flex: none; width: 42px; }
-    body.compact-ui .map-pill .ico { width: 1.3em; height: 1.3em; }
-    body.compact-ui #btn-view { min-width: 4.4rem; }
-    body.compact-ui .club-chip { font-size: 0.9rem; }
+    body.compact-ui .ctl-head > .pill > b {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    body.compact-ui .map-word { display: inline; }
+    body.compact-ui .view-word { display: none; }
+    body.compact-ui .map-pill .ico { width: 1.2em; height: 1.2em; }
+    body.compact-ui #btn-view { min-width: 0; }
+    body.compact-ui .club-chip { font-size: 0.88rem; }
 
     /* Everything that started under the old rows moves down by what they grew. */
     body.compact-ui .fs-prompt,
@@ -4435,7 +4453,10 @@ body.compact-ui .picker { padding-top: 52px; }
 @media (max-width: 399px) {
     body.compact-ui .hud-line { font-size: 0.78rem; padding: 0 0.45rem; }
     body.compact-ui .hud-line span + span { padding-left: 0.35rem; }
-    body.compact-ui .ctl-head > .pill { font-size: 0.8rem; }
+    body.compact-ui .ctl-head > .pill { font-size: 0.8rem; padding: 0 0.3rem; }
+    body.compact-ui .club-chip { font-size: 0.82rem; }
+    /* The pill is the toggle with or without its arrow; the reading needs the room. */
+    body.compact-ui .view-toggle .ctl-caret { display: none; }
 }
 
 
