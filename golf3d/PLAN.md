@@ -25,14 +25,6 @@ standard: change the plan, not the pin.
 
 - (Sea Legs and Cold Store ace over 1%, but they are openers and are meant to
   be generous.)
-- **Under the Boardwalk** (`tidewater` 5): a par four with no ace, which a par
-  four may be. Look at it for plan, not for share.
-- **Ducks and Drakes** (`tidewater` 6): a skip off flat stones never changes
-  heading, so its ace is the straight line and a straight chip at the flag
-  drops (80%). The read is the weight; a stone that turns the ball (a tilted
-  rubber face) would make it the line as well.
-- **Still lanes on Cinder Cone**: The Springboard and Loop the Loop — a lane
-  with a machine in it, where the course has a cone to build on.
 
 ## 2. New surfaces and hazards — the owner's ask (v1.186.0)
 
