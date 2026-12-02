@@ -6033,6 +6033,24 @@ outranks the spread: with four unstarred holes on one long course, a long
 showcase deals all four of them. The button's line says which it is doing
 and carries the stars won over what it deals from.
 
+## The main quest: every course of a kind, in order
+
+(v1.292.0; the owner: "when you finish a course you should get the option to
+start the next one in the line — a main quest mode where you do all the
+courses in order per type".) Three tiles under the showcases, one per kind —
+**Classic**, **Adventure**, **Long game** — each naming the course it plays:
+the first in that kind's line (`courses.js → questLine`, the picker's order,
+never the playtest) without a finished round in the save
+(`questProgress`, done = `save.courses[id].rounds > 0`), with how many of the
+line are done. Once all are, the tile says so and plays the line again from
+the top (`game.js → drawQuest`, `takeQuest`).
+
+A finished drawn course's card now says **Next in line: …** and a press
+starts it (`G3.nextInLine`: the next course of its kind, the next kind's
+first after a line's last, round to the start after the very last). It used
+to open the list with the next course picked, one press short. Shuffle,
+showcases, the tour, Challenge and Endless keep their own buttons.
+
 ## Challenge mode: maths in a grid world
 
 The button under the showcase. Six holes whose ground is a mathematical

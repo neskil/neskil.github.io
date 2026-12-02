@@ -8224,6 +8224,42 @@
         return G3.COURSES[0].id;
     };
 
+    /* ── the main quest: every course of a kind, in order ────────────────
+
+       The owner (v1.292.0): "when you finish a course you should get the
+       option to start the next one in the line — a main quest mode where
+       you do all the courses in order per type". A line is a kind's courses
+       in the order the picker files them (the playtest is nobody's quest);
+       a course is done once a round of it has been finished. The quest of a
+       kind is the first course in its line not done yet, and once every one
+       is, the line starts again from the top. */
+    G3.questLine = function (group) {
+        return G3.coursesInGroup(group).filter(function (c) { return !c.playtest; });
+    };
+    G3.questDone = function (save, id) {
+        var c = save && save.courses ? save.courses[id] : null;
+        return !!(c && c.rounds > 0);
+    };
+    G3.questProgress = function (save, group) {
+        var line = G3.questLine(group), done = 0, next = null;
+        line.forEach(function (c) {
+            if (G3.questDone(save, c.id)) done++;
+            else if (!next) next = c;
+        });
+        return { line: line, done: done, total: line.length, next: next || line[0], complete: !next };
+    };
+    /* After a course, the one after it in its own line — the next kind's
+       first after a line's last, and back round to the first kind's after
+       the very last. */
+    G3.nextInLine = function (id) {
+        var groups = G3.COURSE_GROUPS.map(function (g) { return g.id; }), flat = [];
+        groups.forEach(function (g) { flat = flat.concat(G3.questLine(g)); });
+        for (var i = 0; i < flat.length; i++) {
+            if (flat[i].id === id) return flat[(i + 1) % flat.length].id;
+        }
+        return null;
+    };
+
     /* ── shuffle: the course picked for you ──────────────────────────────
 
        The list is eighteen courses long and most players walk it in the order
