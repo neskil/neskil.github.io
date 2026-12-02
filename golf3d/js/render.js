@@ -2212,7 +2212,7 @@
                 geo.computeVertexNormals();
             }
             var mesh = new THREE.Mesh(geo, set[i]);
-            mesh.position.set(cx, cy + (pad.bumps || pad.field ? 0 : height * f) +
+            mesh.position.set(cx, cy + (shape || pad.bumps || pad.field ? 0 : height * f) +
                 discLift(pad), cz);
             // Lit by the sun and darkened by anything standing on the pad, but
             // casting nothing itself: a cut-out shadow needs a depth material
@@ -4327,7 +4327,8 @@
         // The ground under a crust is the lava's to draw (addLava, addCrust).
         if (pad.kind === 'crust') return;
         if (pad.shelf) addShelf(group, pad);
-        if (pad.bumps || pad.field) { addTerrain(group, pad, theme, cup, pads); return; }
+        // …and a pad with holes in it (pad.voids), which only the terrain path cuts.
+        if (pad.bumps || pad.field || pad.voids) { addTerrain(group, pad, theme, cup, pads); return; }
         var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
         var sx = pad.sx || 0, sz = pad.sz || 0;
         var cy = P.padHeight(pad, cx, cz);
@@ -4799,6 +4800,10 @@
             var washMat = markMat(theme.magnet || 0xff3a4a, 0.14);
             var wash = new THREE.Mesh(new THREE.PlaneGeometry(2 * reach, L), washMat);
             wash.rotation.x = -Math.PI / 2;
+            /* Drawn after the grass's shells: on a pad the terrain path
+               draws (one with holes in it), they are drawn after an
+               ordinary mark and paint over it. */
+            wash.renderOrder = 4;
             g.add(wash);
             var bands = Math.max(2, Math.round(L / 0.45)), bl = L / bands, k;
             var red = markMat(0xd8283a, 0.98), steel = markMat(0xc9d0d8, 0.98);
@@ -4806,7 +4811,7 @@
                 var b = new THREE.Mesh(new THREE.PlaneGeometry(0.26, bl * 0.96), k % 2 ? steel : red);
                 b.rotation.x = -Math.PI / 2;
                 b.position.set(0, 0.004, -L / 2 + bl * (k + 0.5));
-                b.renderOrder = 2;
+                b.renderOrder = 5;
                 g.add(b);
             }
             group.add(g);
