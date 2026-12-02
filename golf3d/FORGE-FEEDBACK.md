@@ -166,7 +166,7 @@ loop that went round more than once before it was seen.
    where nothing of the world's stands (`digPond`, `ponds`), and
    `forge-finish --dig` says when a basin lands on something. Before
    shipping, check every map for cells of its `outs`/`solid` under its water.
-12. **A world's water is water** (batch 6's second copy, v1.294.0: "the tee
+12. **A world's water is water** (batch 6's second copy, v1.295.0: "the tee
    should not be in water. It should be an actual water hazard instead",
    glowwood; "water is not actual hazard", Chess). Lesson 8 kept the tee and
    the green off it and made it out where a ball stopped, which a person
