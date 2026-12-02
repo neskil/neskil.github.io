@@ -3797,8 +3797,11 @@
            surround's own rock, tiled the way the surround is, with nothing
            growing on it — so the floor between the buttes carries straight
            on into the plain past the stakes instead of reading as a lawn. */
-        worldUv(geo, pad.oob ? SUR_TILE : (TX.SCALE[pad.kind] || TX.SCALE.green), cx, cz);
-        if (pad.oob) mat = groundMaterial(theme);
+        /* …except a `lawn` (endless.js → gardens): out of play, but a lawn
+           to look at, so it is drawn as the grass it is. */
+        var bareOob = pad.oob && !pad.lawn;
+        worldUv(geo, bareOob ? SUR_TILE : (TX.SCALE[pad.kind] || TX.SCALE.green), cx, cz);
+        if (bareOob) mat = groundMaterial(theme);
         if (holes.length) addVoidRims(group, pad);
         if (pad.hue) { tintRainbow(geo, pad, cx, cy, cz, RAINBOW_GLASS); mat = rainbowGlass(); }
         var rockGeo = pad.rock && !pad.r ? splitSteep(geo) : null;
@@ -3853,7 +3856,7 @@
             if (rockGeo) splitSteep(grassOn);
             if (wild) splitCountry(grassOn, R.country, cx, cz);
         }
-        if (!pad.oob) addShells(group, pad, cup, false, cx, cy, cz, grassOn);
+        if (!bareOob) addShells(group, pad, cup, false, cx, cy, cz, grassOn);
 
         // …and the cup's patch, which is a second flat surface stitched into
         // the hole left in the grid, with its own mat of grass over it.
@@ -4407,12 +4410,13 @@
         }
         // The tiling rides on the pad rather than on the texture, which is
         // what lets every pad of a kind share one material (buildSurfaces).
-        worldUv(geo, pad.oob ? SUR_TILE : (TX.SCALE[pad.kind] || TX.SCALE.green), cx, cz);
+        var bareOob = pad.oob && !pad.lawn;
+        worldUv(geo, bareOob ? SUR_TILE : (TX.SCALE[pad.kind] || TX.SCALE.green), cx, cz);
         // A box is a cap and its sides as well, since capAndSides.
         var look = padMaterial(pad.kind, pad.inlay && !pad.stands ? 'inlay' : 'slab');
         // Out of play is bare rock, as it is in addTerrain: a ledge under a
         // rim or the top of a butte nobody can reach wears no grass.
-        if (pad.oob) {
+        if (bareOob) {
             var bare = groundMaterial(theme);
             look = look.map(function (m) { return m === R.surf.side ? m : bare; });
         }
@@ -4422,7 +4426,7 @@
         mesh.castShadow = true;
         group.add(mesh);
         if (pad.crown) addCrown(group, pad, cy);
-        if (pad.oob) return;
+        if (bareOob) return;
 
         // …and the grass standing on it, if it is the sort of pad that grows.
         addShells(group, pad, cup, holed, cx, cy, cz, null,

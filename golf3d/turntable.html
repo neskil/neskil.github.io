@@ -67,6 +67,8 @@
     <script src="js/courses.js?v=1.300.0"></script>
     <script src="js/tour-ground.js?v=1.300.0"></script>
     <script src="js/portals.js?v=1.300.0"></script>
+    <script src="js/portal-worlds.js?v=1.300.0"></script>
+    <script src="js/endless.js?v=1.300.0"></script>
     <script src="js/audit.js?v=1.300.0"></script>
     <script src="js/textures.js?v=1.300.0"></script>
     <script src="js/shaders.js?v=1.300.0"></script>
@@ -123,6 +125,16 @@
            library, which no deal ever shows at once (courses.js). */
         var pool = wantCourse === 'challenge' ? [G3.courseById('challenge-library')] : G3.COURSES;
         if (wantCourse === 'challenge') wantCourse = 'challenge-library';
+        /* ?course=endless&seed=<n>&n=<k>: six made-up holes, numbers k to
+           k + 5 of that seed's round — the generator by itself, in the first
+           world dealt, so the climb through a round can be looked at. */
+        if (wantCourse === 'endless' && G3.endless) {
+            var E = G3.endless, eSeed = parseInt(qs.get('seed'), 10) || 1, eN = parseInt(qs.get('n'), 10) || 0;
+            var eWorld = E.worlds()[eSeed % E.worlds().length];
+            var eHoles = [];
+            for (var ek = 0; ek < 6; ek++) eHoles.push(E.generate(E.mix(eSeed, eN + ek + 1), eN + ek, eWorld));
+            pool = [{ id: 'endless', name: 'Endless · seed ' + eSeed + ' from ' + (eN + 1), theme: eWorld.theme, holes: eHoles }];
+        }
         pool.forEach(function (course) {
             if (wantCourse !== 'all' && course.id !== wantCourse) return;
             course.holes.forEach(function (hole, i) {
