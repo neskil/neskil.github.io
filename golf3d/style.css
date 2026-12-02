@@ -836,6 +836,8 @@ body.bag-right .controls { padding-left: 0; padding-right: min(26%, 220px); }
 }
 
 .hud-line span + span { padding-left: 0.6rem; border-left: 1px solid rgba(255, 255, 255, 0.18); }
+/* With one player the tag is hidden, and the hole number is the first figure. */
+.hud-line .hud-player[hidden] + span { padding-left: 0 !important; border-left: 0; }
 
 /* The one figure of the four that is worth a second look mid-shot. */
 #shud-dist { color: var(--accent); }
@@ -4375,6 +4377,65 @@ body.compact-ui .picker { padding-top: 52px; }
        back up by exactly the height it stopped taking. */
     body.compact-ui .stage.view-collapsed .hole-card { top: 90px; }
     body.compact-ui .stage.view-collapsed .school { top: 90px; }
+}
+
+/* A phone's top two rows as two rows of one grid rather than two loose
+   clusters (the owner, v1.297.0: "a bit too small and not structured"). Every
+   control up here is one height — 40px in the bar, 38px under it, a thumb
+   rather than a fingertip — and both rows run the full width between the same
+   two gutters, so the back arrow, the map button and the left edge of the
+   figures share one line, and so do ☰ and the club. The figures take whatever
+   the bar leaves; ⛶ gives up its word for them. */
+@media (max-width: 640px) {
+    body.compact-ui .topbar { gap: 0.4rem; }
+    body.compact-ui .home-link { flex: none; width: 40px; height: 40px; font-size: 1.1rem; }
+    body.compact-ui .stage-hud { flex: 1 1 auto; }
+    body.compact-ui .hud-line {
+        height: 38px;
+        justify-content: space-between;
+        gap: 0.3rem;
+        padding: 0 0.55rem;
+        font-size: 0.84rem;
+    }
+    body.compact-ui .hud-line span + span { padding-left: 0.45rem; }
+    body.compact-ui .topbar-actions { gap: 0.4rem; }
+    body.compact-ui .topbar-actions > button.chip {
+        min-width: 40px;
+        height: 40px;
+        padding: 0 0.7rem;
+        font-size: 0.95rem;
+    }
+    body.compact-ui #btn-full .chip-text { display: none; }
+
+    body.compact-ui .viewctl { top: 58px; }
+    body.compact-ui .ctl-head { flex-wrap: nowrap; gap: 0.4rem; margin-bottom: 0.35rem; }
+    body.compact-ui .ctl-head > .pill {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 38px;
+        justify-content: center;
+        padding: 0 0.5rem;
+        font-size: 0.84rem;
+    }
+    body.compact-ui .ctl-head > .map-pill { flex: none; width: 42px; }
+    body.compact-ui .map-pill .ico { width: 1.3em; height: 1.3em; }
+    body.compact-ui #btn-view { min-width: 4.4rem; }
+    body.compact-ui .club-chip { font-size: 0.9rem; }
+
+    /* Everything that started under the old rows moves down by what they grew. */
+    body.compact-ui .fs-prompt,
+    body.compact-ui .hole-card,
+    body.compact-ui .school,
+    body.compact-ui .mini-map { top: 138px; }
+    body.compact-ui .stage.view-collapsed .hole-card,
+    body.compact-ui .stage.view-collapsed .school,
+    body.compact-ui .stage.view-collapsed .mini-map { top: 104px; }
+    body.compact-ui .picker { padding-top: 58px; }
+}
+@media (max-width: 399px) {
+    body.compact-ui .hud-line { font-size: 0.78rem; padding: 0 0.45rem; }
+    body.compact-ui .hud-line span + span { padding-left: 0.35rem; }
+    body.compact-ui .ctl-head > .pill { font-size: 0.8rem; }
 }
 
 
