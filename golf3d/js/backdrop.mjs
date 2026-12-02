@@ -950,8 +950,26 @@ function toHole(place, seat, v) {
     return { x: _p.x + A.sx, y: _p.y + A.sy, z: _p.z + A.sz };
 }
 
+/* The world's ground under a point of the hole, in the hole's own golf
+   units (the inverse of `toHole` for x and z): for the camera, which must
+   not stand inside the world where the hole's own ground has run out
+   (render.js → worldFloor; batch 7, Wool on the Thorn: "camera drops if
+   you zoom all the way back" — the seat behind the tee stood among the
+   moor's heather, off the patch, where the world was never pressed).
+   `top` is the hole height the ray starts from, so a canopy above it is
+   not taken for ground. Null without the world built and anchored. */
+function floorAt(place, x, z, top) {
+    const W = cur;
+    if (!W || !engine || !place || W.def.id !== place.world || place.drift || !W.anchor || W.anchor.key !== place) return null;
+    const A = W.anchor;
+    _yaw.setFromAxisAngle(_up, A.turn);
+    _p.set((x - A.sx) * A.scale, 0, (z - A.sz) * A.scale).applyQuaternion(_yaw);
+    const wy = groundUnder(W, _p.x + A.x, A.y + (top - A.sy) * A.scale, _p.z + A.z, true);
+    return wy === null || wy === undefined ? null : (wy - A.y) / A.scale + A.sy;
+}
+
 G3.backdrop = {
-    canvas, want, prepare, frame, info,
+    canvas, want, prepare, frame, info, floorAt,
     setQuality(t) { qualityTier = t || 'auto'; applyQuality(); },
     // Auto's rung says whether the world blooms (render.js → syncLiveScale).
     setAutoBloom(on) {

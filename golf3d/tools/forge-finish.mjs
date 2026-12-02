@@ -18,6 +18,9 @@
 //   --dig x,z,r,depth[;…] (press a basin into flat ground, and flood it)
 //   --bend x,z|none (a dogleg: the fairway band turns at this elbow; batch 6)
 //   --out-box x0,z0,x1,z1[;…] (cells out of bounds)  --palette '{json}' (colours over the stand-in)  --par n  --long (the full bag)  --map (a plan)  --write (back into the batch)
+//   --resample (batch 7: the map's own patch sampled again in a browser — needs the server — for
+//     what the forge has learnt to read since it was made: the world's water as a hazard, and what
+//     the game cannot clear off the band made hard; the outs, trunks and water are worked out afresh)
 // Prints the bot's strokes, the ace share from the tee, the share of tee
 // shots that end wet or out, and the vet (forge.mjs → vet). With --tour it
 // also prints the hole for portals.js. No browser, no server: a few seconds.
@@ -115,6 +118,36 @@ if (one('--out-box')) {
     map.outs = [...on].sort((a, b) => a - b);
     console.log(`${map.outs.length} cells out of bounds`);
 }
+/* --resample (batch 7): the map's patch read again by tools/forge-sample.mjs,
+   on its own spot and size, and the world's things on it worked out by
+   forge.mjs's own rules as they stand now — the water a hazard (`wet`), and
+   what the game cannot clear (not instanced) left hard on the band: the Tree
+   City was kept with "didn't test if there was collision with the trees",
+   and glowwood's band ran through a tree drawn there and passed through. */
+if (args.includes('--resample')) {
+    const { samplePatches } = await import('./forge-sample.mjs');
+    const F = await import('./forge.mjs');
+    const { createRequire } = await import('node:module');
+    const { chromium } = createRequire('/opt/')('playwright');
+    const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    const W = (g.nx - 1) * g.d, back = -g.z0, L = (g.nz - 1) * g.d - back;
+    const res = await samplePatches(b, map.world, { us: [map.u], turns: [map.gen.turn || 0], ahead: F.RECIPE.ahead, W, L, back, d: g.d, scaleK: 1, ground: 'render', crops: [L] });
+    await b.close();
+    if (res.error) { console.error('resample: ' + res.error); process.exit(1); }
+    const q = Object.assign(res.patches[0], { world: map.world });
+    if (q.nx !== g.nx || q.nz !== g.nz) { console.error(`resample: the patch came back ${q.nx}×${q.nz}, the map is ${g.nx}×${g.nz}`); process.exit(1); }
+    const r = Object.assign({}, F.RECIPE, { smooth: map.gen.smooth || 2 }), base = F.bake(q, r);
+    const gg = { x0: g.x0, z0: g.z0, d: g.d, nx: g.nx, nz: g.nz };
+    map.outs = F.outsOf(base.standing, gg, map.tee, map.cup, gr, map.fairway, base.wet, base.fixed);
+    map.solid = F.solidOf(base.standing, q.stood, gg, map.tee, map.cup, gr, map.strips, map.fairway, base.wet, base.fixed);
+    map.wet = F.wetOf(base.wet, gg, map.tee, map.cup, gr);
+    ['outs', 'solid', 'wet'].forEach((k) => { if (!map[k].length) delete map[k]; });
+    const nf = base.fixed ? base.fixed.reduce((a, x) => a + x, 0) : 0;
+    console.log(`resampled: ${base.standing.reduce((a, x) => a + x, 0)} cells of the world's things (${nf} the game cannot clear), ${(map.wet || []).length} of its water; ${(map.outs || []).length} out, ${(map.solid || []).length} hard`);
+    const wetTee = base.wet && base.wet.some((x, c) => x && Math.hypot(g.x0 + (c % g.nx) * g.d - map.tee.x, g.z0 + Math.floor(c / g.nx) * g.d - map.tee.z) < 1.6);
+    if (wetTee) console.log('THE TEE IS IN THE WORLD\'S WATER — move it (--tee)');
+}
+
 // --palette '{"grass":["#3a2a22","#33241d"],"water":16738842}': colours over the forge's stand-in (forge.js → themeFor).
 if (one('--palette')) map.palette = JSON.parse(one('--palette'));
 
@@ -248,14 +281,14 @@ console.log(`  vet: ${moving} never stop, ${stuck} of ${rests.size} rest spots n
 
 if (args.includes('--map')) {
     let lo = Infinity, hi = -Infinity; g.h.forEach((v) => { lo = Math.min(lo, v); hi = Math.max(hi, v); });
-    const solidSet = new Set((map.solid || []).map((p) => p[0])), outSet = new Set(map.outs || []);
+    const solidSet = new Set((map.solid || []).map((p) => p[0])), outSet = new Set(map.outs || []), wetSet = new Set(map.wet || []);
     for (let k = g.nz - 1; k >= 0; k--) {
         let row = '';
         for (let i = 0; i < g.nx; i++) {
             const x = g.x0 + i * g.d, z = g.z0 + k * g.d, v = g.h[k * g.nx + i];
             // F flag, T tee, E elbow, ~ water (in a pond's box), | a trunk, o out, the band in capitals' place: height digits stay.
             const c = k * g.nx + i, fw = map.fairway;
-            const inW = (map.water || []).some((r) => x >= r[0] && x <= r[0] + r[2] && z >= r[1] && z <= r[1] + r[3] && v < r[4]);
+            const inW = (map.water || []).some((r) => x >= r[0] && x <= r[0] + r[2] && z >= r[1] && z <= r[1] + r[3] && v < r[4]) || wetSet.has(c);
             row += Math.hypot(x - map.cup.x, z - map.cup.z) < 0.4 ? 'F' : Math.hypot(x - map.tee.x, z - map.tee.z) < 0.4 ? 'T'
                 : fw && fw.length >= 7 && Math.hypot(x - fw[2], z - fw[3]) < 0.6 ? 'E' : inW ? '~' : solidSet.has(c) ? '|' : outSet.has(c) ? 'o'
                 : ' .:-=+*#%@'[Math.min(9, Math.floor((v - lo) / (hi - lo + 1e-9) * 10))];
@@ -277,7 +310,10 @@ if (args.includes('--write')) {
     if (map.gen) {
         map.gen.hands = +(hands / HR).toFixed(2); map.gen.wet = +(hwet / HR).toFixed(2);
         if (map.fairway && map.fairway.length >= 7) map.gen.bend = map.fairway[2]; else delete map.gen.bend;
-        if (!map.water) delete map.gen.pond; else map.gen.pond = map.water[0][4];
+        if (!map.water) { delete map.gen.pond; delete map.gen.dug; } else map.gen.pond = map.water[0][4];
+        // …and the world's things as they are now (batch 7: --resample works them out afresh).
+        ['outs', 'solid'].forEach((k) => { if (map[k] && map[k].length) map.gen[k] = map[k].length; else delete map.gen[k]; });
+        if (map.wet && map.wet.length) map.gen.lake = map.wet.length; else delete map.gen.lake;
     }
     data.maps[at] = map;
     writeFileSync(f, text.slice(0, m.index) + 'window.G3.FORGE = ' + JSON.stringify(data) + ';\n');
@@ -294,6 +330,7 @@ if (tour) {
     const tg = { x0: g.x0, z0: g.z0, d: g.d, nx: g.nx, nz: g.nz, h: g.h };
     if (map.outs && map.outs.length) tg.outs = map.outs;
     if (map.solid && map.solid.length) tg.solid = map.solid;
+    if (map.wet && map.wet.length) tg.wet = map.wet;
     const line = `    G3.TOUR_GROUND['${tour}'] = ${JSON.stringify(tg)};`;
     const re = new RegExp(`^    G3\\.TOUR_GROUND\\['${tour}'\\] = .*$`, 'm');
     writeFileSync(f, re.test(text) ? text.replace(re, line) : text.replace(/\n\}\)\(window\.G3\);\s*$/, '\n' + line + '\n})(window.G3);\n'));
