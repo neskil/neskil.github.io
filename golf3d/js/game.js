@@ -2899,6 +2899,9 @@
         }
     }
 
+    // How long a range ball lies where it stopped before it is back on the tee.
+    var RANGE_BACK_MS = 900;
+
     function resetRangeBall() {
         if (!state || !state.course.isRange) return;
         var hole = state.world.hole;
@@ -2940,14 +2943,25 @@
             holeComplete(true);
             return;
         }
-        state.phase = 'aim';
-        if (!state.course.isRange) turnToCup();
         if (state.course.isRange) {
+            /* The ball goes back to the tee by itself, and until it does no
+               swing is taken: 'rangeback' is a phase no input accepts. Left in
+               'aim', a swing from where the ball had landed was taken and then
+               snatched back to the tee mid-flight when the timer fired. The
+               reset checks it is still the same wait for the same ball — the
+               world as it is now, not `w`, since dropBack swaps the world on
+               water and out of bounds. */
+            state.phase = 'rangeback';
+            state.aim.show = false;
             judgeRangeShot(w);
+            var back = state.world;
             setTimeout(function () {
-                if (state && state.course.isRange) resetRangeBall();
-            }, 2000);
+                if (state && state.course.isRange && state.phase === 'rangeback' &&
+                    state.world === back) resetRangeBall();
+            }, RANGE_BACK_MS);
         } else {
+            state.phase = 'aim';
+            turnToCup();
             syncLie();
             nextClub();
             startStuckCheck();
@@ -7071,6 +7085,31 @@
             if (worlds[i]) list.push(worlds[i]);
             if (courses[i]) list.push(courses[i]);
         }
+        /* Everything opens on the driving range: a card like the others,
+           but it has nothing to choose on a page of its own, so pressing it
+           goes straight to the tee. */
+        if (filter === ALL_GROUP.id && G3.RANGE_COURSE) {
+            var rc = G3.RANGE_COURSE, rth = G3.THEMES[rc.theme] || G3.THEMES.parkland, range = document.createElement('button');
+            range.type = 'button';
+            range.className = 'world world-range';
+            range.setAttribute('role', 'listitem');
+            range.style.setProperty('--w-tint', '#d6a842');
+            range.title = rc.blurb;
+            range.innerHTML =
+                '<span class="world-sky" style="background:linear-gradient(' + hexOf(rth.sky[0]) + ',' + hexOf(rth.sky[1]) + ')">' +
+                '<canvas class="cc-map" data-course="range" data-hole="0"></canvas>' +
+                '<span class="world-tag">Practice</span></span>' +
+                '<span class="world-text"><span class="world-name">' + rc.name + '</span>' +
+                '<span class="world-meta">Free practice</span></span>';
+            range.addEventListener('click', function () {
+                if (menuTaking) return;
+                menuTaking = true;
+                maybeAutoFullscreen();
+                closeMenu();
+                newRound('range');
+            });
+            host.appendChild(range);
+        }
         list.forEach(function (o) {
             if (shelved && o.group !== shelf) {
                 shelf = o.group;
@@ -10222,7 +10261,6 @@
         if ($('btn-range')) $('btn-range').addEventListener('click', function () { newRound('range'); });
         if ($('btn-players')) $('btn-players').addEventListener('click', cyclePlayers);
         syncPlayersChip();
-        if ($('menu-btn-range')) $('menu-btn-range').addEventListener('click', function () { maybeAutoFullscreen(); closeMenu(); newRound('range'); });
         if ($('btn-balls')) $('btn-balls').addEventListener('click', openShop);
         if ($('menu-btn-shop')) $('menu-btn-shop').addEventListener('click', openShop);
         $('btn-card').addEventListener('click', function () { openCard(null); });
@@ -10570,11 +10608,22 @@
            "Start game" over it, as a visit opens. The press that got here
            has already been and gone as a pointerdown/keydown, so the demo's
            any-press-leaves listener does not take it straight back out. */
-        $('menu-btn-home').addEventListener('click', function () {
+        function toTitle() {
             if (!G3.bot) return;
             menuKind = null;
             $('menu').className = 'modal';
             startDemo();
+        }
+        $('menu-btn-title').addEventListener('click', toTitle);
+        /* Main menu: the round's own ☰ menu (settings and help, the Pro
+           Shop, restart, card and map), opened over the round the picker was
+           covering — shut the way Keep playing shuts it. With no round under
+           the picker there is no ☰ menu to show, so it is the title screen. */
+        $('menu-btn-home').addEventListener('click', function () {
+            if (!(state && state.world)) { toTitle(); return; }
+            maybeAutoFullscreen();
+            closeMenu();
+            if (!$('topbar-menu').classList.contains('open')) toggleTopMenu();
         });
         loadSchool();
         $('sc-toggle').addEventListener('click', function () {
