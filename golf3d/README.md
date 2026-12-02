@@ -1765,6 +1765,7 @@ next.
 | **Turntable** | A timber deck set into the floor, turning: `pad.turn = { cx, cz, w }`, `turntable()` in courses.js | `physics.substep`, grounded branch; `render.addTurntable` | The push is the drag the deck's own speed would cost, `-ln(friction)·(ω × r)`, so the deck's speed is the ball's terminal one — a belt bent into a circle. Nothing pulls inward, so a carried ball drifts out and is let off the rim; never a lie that holds, like a belt. ω counts as three.js's `rotation.y` does, and the marks turn by ω·t. First on The Turntable (`icehouse` 2, v1.279.0). |
 | **Speed tile** | A rollover in the floor: `pad.boost`, `rollover()` in courses.js | `physics.substep`, grounded branch; `render.addRollover` | Adds `boost` to the ball's speed along its own heading, once per crossing (`world.boostOn`): the direction is the player's, only the pace is the tile's. A ball rolling back over one is kicked back. First on Rollover Lane (`parlour` 1, v1.280.0). |
 | **Rubber** | A surface: `kind: 'rubber'` | `CONFIG.LANDING.rubber` | Rolls like a green; a landing keeps 0.78 of its fall and 0.95 of its run, so a pitch bounces two or three times and skips on, and off a leaning face it is thrown the way the face leans (v1.288.0). The opposite of sand. First on Ducks and Drakes (`tidewater` 6, v1.280.0). |
+| **Magnet strip** | A hole's `magnets: [{ x0, z0, x1, z1, pull, reach }]` | `physics.magnetPull`, `magnetise` | A steel strip along a segment. A rolling ball within `reach` (0.7) is pulled to its line at pull·sin(π·s/reach) and the speed across it is damped, so nothing a putter strikes square gets over it and a firm mallet does; a ball caught on the slant runs along it and off the end. Ground only. Drawn red and silver with a wash as wide as its reach that brightens while the ball is in it. First on Jackpot (`parlour` 6, v1.289.0) — [Magnet strips](#magnet-strips). |
 | **Launch pad** | An upward speed given to anything that touches it: `pad.spring` | landing and rolling, both | `sqrt(2·GRAVITY·h)` reaches height h — 8.5 clears two units, 10.4 clears three. |
 | **Pipe** | A mouth and where it puts you: `hole.warps = [{ x, z, r, tx, tz, yaw }]` | `physics.takeWarp` / `rideWarp` | One way. A two-way pipe is two of them; `pipes()` returns the pair. The trip takes `warpLength()`, about 1.2 s, and changes nothing else — see [The wormhole](#the-wormhole). |
 | **Loop** | A track the ball rides round the inside of: `hole.loops = [{ x, z, yaw, R, shift }]`, `loop()` in courses.js | `physics.takeLoop` / `rideLoop` | About √(5gR) at the foot to make the top, and the boards take more — a 1.1 loop wants about 14, a firm mallet. Under that it comes off the top or rolls back out. See [The loop](#the-loop). |
@@ -2792,6 +2793,28 @@ between two thirds of a stroke and a stroke and a quarter under par — about
 where Coral Keys sits (the course rebuilt to that tool), and a stroke or two
 closer to par than Ashdown and Dunmore. The perfect bot plays it in 11. It is
 in `tests.html`'s `REBUILT` list, so every drive on it leaves a real second.
+
+### Magnet strips
+
+v1.289.0, from PLAN's list of one-field surfaces ("a well stretched into a
+line"). A hole's `magnets` are segments; `physics.magnetPull` is the pull on a
+point, read in the grounded branch of the step (`magnetise`) and in the rest
+check, where a magnet counts as slope as a well does, so a ball is never left
+sitting in its pull off the line. Two things decide how it plays, and both are
+on purpose:
+
+- **The pull is nothing on the line and nothing at the edge of the reach**
+  (a half sine across it), so a caught ball settles on the line rather than
+  being thrown back and forth across it — and the damping of the speed
+  *across* the strip, never along it, is what makes it catch at all. Measured
+  on a lane: square across it, a ball struck at 9 (most of a full putt) is
+  held on the line and one at 17 crosses.
+- **Nothing beyond the ends.** A ball carried along the strip leaves its end
+  on the strip's own line, so the end is aimed like a rail.
+
+Jackpot's strip lies across the way from the tee to the pipe's mouth: the
+pipe keeps the pace it is given, so a soft ball is the magnet's and a firm
+one has to be the right firm to stop at the pin after the pipe.
 
 ### Gravity tiles
 

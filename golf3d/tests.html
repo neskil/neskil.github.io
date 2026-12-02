@@ -1934,7 +1934,11 @@
                         G3.bagFor(h).some(function (c) { return c.loft >= LOFTED; }));
                 }
             });
-            assert('some holes are played out of a smaller bag', restricted >= 4,
+            /* A floor so the checks above cannot pass by finding nothing, not
+               a quota: v1.288.0–v1.289.0 took the lofted clubs out of Under
+               the Boardwalk, Two Ramps and Jackpot, whose straight chips at
+               the flag were dropping, and left three. */
+            assert('some holes are played out of a smaller bag', restricted >= 3,
                 restricted + ' found');
             assert('the extra clubs are not in the default bag',
                 C.EXTRA_CLUBS.every(function (x) {
@@ -3339,6 +3343,27 @@
             var heading = Math.atan2(slant.ball.x - 10, slant.ball.z - 2);
             assert('…and leaves its direction alone: the line is the player\'s',
                 Math.abs(heading - 0.08) < 0.01, 'came out on ' + heading.toFixed(3));
+
+            // ── magnet strips ──
+            /* A strip down the middle of a lane (physics → magnet strips): a
+               slow ball rolled across it is caught and held on its line, a
+               firm one crosses; and one that meets it on the slant is turned
+               along it. Nothing a putter strikes square gets across. */
+            function magLane() {
+                var h = lab({ pads: [A.pad(0, 0, 20, 30)], tee: { x: 2, z: 2 }, cup: { x: 18, z: 28 } });
+                h.magnets = [{ x0: 10, z0: 4, x1: 10, z1: 22 }];
+                return h;
+            }
+            var slowCross = shootFrom(magLane(), { x: 4, z: 10 }, Math.PI / 2, 9, 0);
+            var fastCross = shootFrom(magLane(), { x: 4, z: 10 }, Math.PI / 2, 20, 0);
+            assert('a magnet strip catches a slow ball rolled across it and holds it on its line',
+                Math.abs(slowCross.ball.x - 10) < 0.25, 'stopped at x=' + slowCross.ball.x.toFixed(2));
+            assert('…and a firm one crosses it',
+                fastCross.ball.x > 12, 'stopped at x=' + fastCross.ball.x.toFixed(2));
+            var slanted = shootFrom(magLane(), { x: 8, z: 5 }, 0.2, 16, 0);
+            assert('a ball that meets a strip on the slant is turned along it',
+                slanted.ball.z > 14 && Math.abs(slanted.ball.x - 10) < 0.25,
+                'stopped at (' + slanted.ball.x.toFixed(2) + ', ' + slanted.ball.z.toFixed(2) + ')');
 
             // ── rubber ──
             /* The landing table's opposite of sand: most of the fall comes

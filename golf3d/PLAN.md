@@ -32,7 +32,7 @@ The owner: "think of new kinds of surfaces we could add … some gravity tiles
 (so you can play either on the wall or upside down on some gravity bending
 maps) or some new hazards like lava or something else you can come up with."
 Lava and the cooling crust shipped (v1.225.0, README → "Lava, and the crust"),
-the turntable (v1.279.0), speed tiles and rubber (v1.280.0), and gravity
+the turntable (v1.279.0), speed tiles and rubber (v1.280.0), magnet strips (v1.289.0), and gravity
 tiles (v1.284.0) — README →
 "Adventure golf" has all of them. Mud was dropped: sand already plugs a
 landing ball and keeps 0.02 of its speed, so a bog would play as a bunker.
@@ -60,7 +60,6 @@ grounded branch:
 - **Slow tiles** (`pad.boost` below zero): the rollover's other half, a pad
   that takes pace off along the ball's heading. One line in the speed tile's
   branch (clamp at zero speed) and a mark that reads as a brake.
-- **Magnet strip** (`pad.magnet`): a well (`hole.wells`) stretched into a line.
 - **Crumbling tiles** (`pad.crumble`): the tile drops out (`pad.oob`) a second
   after the ball rolls over it; it changes the *second* shot. `replay.js` has
   to record the tile list.

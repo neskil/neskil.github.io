@@ -2287,6 +2287,56 @@
         }
         return _well;
     }
+    /* ── magnet strips ──
+
+       A hole's `magnets` ([{ x0, z0, x1, z1, pull, reach }]) are steel strips
+       set into the floor along a segment. A rolling ball within `reach` of
+       one is pulled across towards its line, at pull·sin(π·s/reach) for an
+       offset s, so the pull is nothing on the line and nothing at the edge
+       of its reach and strongest halfway; and the part of its speed across
+       the strip is damped while it is in reach. So a slow ball that comes
+       near is caught and runs along the strip to its end, where nothing
+       holds it any more and it goes straight on; a fast one crosses with
+       its line bent a little. The question is the weight, and a strip is a
+       rail the ball can choose to leave by being struck harder. Ground only:
+       a ball in the air is not held (README → "Magnet strips"). */
+    var _mag = { x: 0, z: 0, n: 0 };
+    function magnetPull(hole, x, z) {
+        _mag.x = 0; _mag.z = 0; _mag.n = 0;
+        var ms = hole.magnets, i, m, ax, az, L2, t, nx, nz, sd, reach, f, L;
+        if (!ms) return _mag;
+        for (i = 0; i < ms.length; i++) {
+            m = ms[i];
+            ax = m.x1 - m.x0; az = m.z1 - m.z0;
+            L2 = ax * ax + az * az;
+            if (L2 < 1e-9) continue;
+            t = ((x - m.x0) * ax + (z - m.z0) * az) / L2;
+            if (t < 0 || t > 1) continue;
+            L = Math.sqrt(L2);
+            nx = -az / L; nz = ax / L;
+            sd = (m.x0 - x) * nx + (m.z0 - z) * nz;        // towards the line
+            reach = m.reach || 0.7;
+            if (sd >= reach || sd <= -reach) continue;
+            f = (m.pull === undefined ? 14 : m.pull) * Math.sin(Math.PI * sd / reach);
+            _mag.x += f * nx; _mag.z += f * nz;
+            _mag.n = i + 1;
+            _mag.nx = nx; _mag.nz = nz; _mag.fade = 1 - Math.abs(sd) / reach;
+        }
+        return _mag;
+    }
+    var MAGNET_DAMP = 6;
+    function magnetise(hole, b, dt) {
+        var mp = magnetPull(hole, b.x, b.z);
+        if (!mp.n) return false;
+        b.vx += mp.x * dt;
+        b.vz += mp.z * dt;
+        var across = b.vx * mp.nx + b.vz * mp.nz;
+        var keep = Math.exp(-MAGNET_DAMP * mp.fade * dt);
+        b.vx -= across * (1 - keep) * mp.nx;
+        b.vz -= across * (1 - keep) * mp.nz;
+        return true;
+    }
+
     function swallowed(world, events) {
         var ws = world.hole.wells, b = world.ball, i, w;
         if (!ws) return false;
@@ -2503,6 +2553,7 @@
                     b.vx += wp.x * dt;
                     b.vz += wp.z * dt;
                 }
+                if (hole.magnets) magnetise(hole, b, dt);
 
                 var fr = frictionOf(pad.kind);
                 var decay = Math.pow(fr, dt);
@@ -2845,6 +2896,10 @@
                     var wr = wellPull(hole, b.x, b.z);
                     wellSlope = Math.sqrt(wr.x * wr.x + wr.z * wr.z) / grav;
                 }
+                if (hole.magnets) {
+                    var mr = magnetPull(hole, b.x, b.z);
+                    wellSlope += Math.sqrt(mr.x * mr.x + mr.z * mr.z) / grav;
+                }
                 settled = (lie && !lie.pad.push && !lie.pad.turn &&
                         slopeAt(lie.pad, b.x, b.z) + wellSlope <= holdOf(lie.pad.kind)) ||
                     world.slowFor > C.STUCK;
@@ -3094,6 +3149,7 @@
         laneOutline: laneOutline,
         padRadius: padRadius,
         surfaceUnder: surfaceUnder,
+        magnetPull: magnetPull,
         surfaceTop: surfaceTop,
         waterAt: waterAt,
         crustAt: crustAt,
