@@ -3317,7 +3317,7 @@
     /* ── the scenery's trees ──────────────────────────────────────────────
        A forest tree used to be one cone on a stick or one twenty-faced
        blob: fine as a speck on the horizon, and a spike or a gem in the row
-       nearest the camera (the owner, v1.301.0: "can the background trees be
+       nearest the camera (the owner, v1.304.0: "can the background trees be
        improved, especially the ones closest in view?"). These are the two
        shapes the woods and the fringe plant instead, each one merged
        geometry so a stand of hundreds is still one instanced draw:
