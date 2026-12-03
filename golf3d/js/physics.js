@@ -2156,7 +2156,7 @@
     /* A tree is played round its trunk, and its trunk is round. It was the
        box `courses.tree` lays out, 0.62 a side, round a trunk drawn about 0.4
        across — so a ball bounced off the air beside the bark, and off a
-       corner sticking out farther still (the owner, v1.312.0: "the hitbox is
+       corner sticking out farther still (the owner, v1.313.0: "the hitbox is
        tight so you can play around the trees"). Now a square, still tree is
        a circle TRUNK of its half-width, the radius render.addTree draws the
        foot of the trunk at, and it gives back what a rail does: a post

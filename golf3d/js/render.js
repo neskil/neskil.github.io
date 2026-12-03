@@ -3657,7 +3657,7 @@
 
     /* How wooded this hole is, against its course's own `woods`. A course
        is one country, but no two holes in it are cut through the same stand
-       (the owner, v1.312.0: "the amount of trees per map can differ"), so
+       (the owner, v1.313.0: "the amount of trees per map can differ"), so
        each hole gets a factor on the course's density, from 0.45 (a clearing)
        to 1.5 (deep wood), and a nudge to its mix of conifer and broadleaf —
        both off the hole's name, so a hole is the same wood every visit. A
