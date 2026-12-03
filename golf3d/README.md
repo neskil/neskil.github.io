@@ -7695,7 +7695,7 @@ owner, "the fake airtime is not feeling that good on the long game map".)
     in the sea beyond the pin) gets no slider. On the drawn holes about four
     water shots in five get one.
 
-    **The ball on the line** (v1.319.0, the owner: "the line should be
+    **The ball on the line** (v1.320.0, the owner: "the line should be
     interactive, so you can see the ball while sliding"). When the card
     opens the ball is lifted out of the water on to the drop (`game.js →
     penBall`) and the camera goes to it as to any ball at rest
