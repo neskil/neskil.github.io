@@ -730,6 +730,299 @@
         ];
     }
 
+    /* ── drawn shapes: a hole as a picture ──────────────────────────────
+
+       Every pad above is a rectangle with something done to it, or a disc,
+       or a road — ground written as so many boxes. Freeform golf is written
+       the other way round: the ground is a *picture*, and the picture is a
+       function. `SD` is a handful of signed distances (negative inside,
+       positive outside, the distance to the edge either way) and the ways to
+       put them together, and `form` turns one into a pad:
+
+         SD.disc(cx, cz, r)            a circle
+         SD.ring(cx, cz, R, t)         a band t either side of a circle
+         SD.box(cx, cz, hw, hd, r)     a rectangle, its corners rounded by r
+         SD.stroke(points, r)          a line through the points, r either
+                                       side of it, round at the ends
+         SD.poly(points)               any polygon, convex or not
+         SD.union(a, b, …)             all of them
+         SD.cut(a, b)                  a with b taken out of it
+         SD.inter(a, b)                only where both are
+         SD.grow(a, d)                 a, d bigger all round (d < 0: smaller)
+
+       So a spiral is a disc with a stroke wound through it cut out, a
+       fractal is a triangle with triangles cut out of it again and again,
+       and a maze is a line drawn through a grid, grown to a lane's width.
+       None of it is a box, and nothing about the hole needed to be.
+
+       `form` samples the function once on a square grid (`res` apart, over
+       `box`), and that grid is everything the game ever reads: the physics
+       asks it whether a point is on the ground (physics.maskHas), and its
+       marching squares are the outline the renderer extrudes and the line
+       the rails stand along (`maskRails`), so the edge the ball rolls off and
+       the edge drawn are one edge. The author's function is never called
+       again after the hole is built. A drawn shape is one piece of ground,
+       with as many holes in it as it likes; two pieces are two pads. Its
+       level and tilt are a pad's (`y`, `sx`, `sz`) — the picture is only the
+       outline — and `open: true` leaves every edge of it unrailed. */
+    var SD = {
+        disc: function (cx, cz, r) {
+            return function (x, z) {
+                var dx = x - cx, dz = z - cz;
+                return Math.sqrt(dx * dx + dz * dz) - r;
+            };
+        },
+        ring: function (cx, cz, R, t) {
+            return function (x, z) {
+                var dx = x - cx, dz = z - cz;
+                return Math.abs(Math.sqrt(dx * dx + dz * dz) - R) - t;
+            };
+        },
+        box: function (cx, cz, hw, hd, r) {
+            r = r || 0;
+            return function (x, z) {
+                var qx = Math.abs(x - cx) - hw + r, qz = Math.abs(z - cz) - hd + r;
+                var ox = Math.max(qx, 0), oz = Math.max(qz, 0);
+                return Math.sqrt(ox * ox + oz * oz) + Math.min(Math.max(qx, qz), 0) - r;
+            };
+        },
+        stroke: function (pts, r) {
+            return function (x, z) {
+                var best = Infinity, i, ax, az, ex, ez, t, dx, dz, q;
+                for (i = 0; i < pts.length - 1; i++) {
+                    ax = pts[i][0]; az = pts[i][1];
+                    ex = pts[i + 1][0] - ax; ez = pts[i + 1][1] - az;
+                    q = ex * ex + ez * ez;
+                    t = q > 0 ? ((x - ax) * ex + (z - az) * ez) / q : 0;
+                    t = t < 0 ? 0 : t > 1 ? 1 : t;
+                    dx = x - ax - ex * t; dz = z - az - ez * t;
+                    q = dx * dx + dz * dz;
+                    if (q < best) best = q;
+                }
+                return Math.sqrt(best) - r;
+            };
+        },
+        // The distance to the nearest side, and the sign from the crossings.
+        poly: function (pts) {
+            return function (x, z) {
+                var n = pts.length, d = Infinity, s = 1, i, j, ex, ez, wx, wz, t, bx, bz, q, c0, c1, c2;
+                for (i = 0, j = n - 1; i < n; j = i, i++) {
+                    ex = pts[j][0] - pts[i][0]; ez = pts[j][1] - pts[i][1];
+                    wx = x - pts[i][0]; wz = z - pts[i][1];
+                    t = (wx * ex + wz * ez) / (ex * ex + ez * ez);
+                    t = t < 0 ? 0 : t > 1 ? 1 : t;
+                    bx = wx - ex * t; bz = wz - ez * t;
+                    q = bx * bx + bz * bz;
+                    if (q < d) d = q;
+                    c0 = z >= pts[i][1]; c1 = z < pts[j][1]; c2 = ex * wz > ez * wx;
+                    if ((c0 && c1 && c2) || (!c0 && !c1 && !c2)) s = -s;
+                }
+                return s * Math.sqrt(d);
+            };
+        },
+        union: function () {
+            var fs = Array.prototype.slice.call(arguments);
+            return function (x, z) {
+                var m = Infinity, i, v;
+                for (i = 0; i < fs.length; i++) { v = fs[i](x, z); if (v < m) m = v; }
+                return m;
+            };
+        },
+        cut: function (a, b) {
+            return function (x, z) { return Math.max(a(x, z), -b(x, z)); };
+        },
+        inter: function (a, b) {
+            return function (x, z) { return Math.max(a(x, z), b(x, z)); };
+        },
+        grow: function (a, d) {
+            return function (x, z) { return a(x, z) - d; };
+        }
+    };
+
+    /* The outline of a sampled shape, as closed rings walked with the ground
+       on their left: anticlockwise round the outside (atan2's sense, as every
+       outline in the game is walked) and clockwise round each hole, so the
+       sign of a ring's area says which it is. Marching squares, with each
+       crossing put where the samples either side interpolate to zero — the
+       same interpolation maskHas reads — and the two saddle cases settled by
+       the middle of the cell. Segments are joined by the cell side they
+       cross, never by comparing coordinates, so every ring closes exactly. */
+    // [from side, to side] per corner case: 1 bottom-left, 2 bottom-right,
+    // 4 top-right, 8 top-left inside; sides 0 bottom, 1 right, 2 top, 3 left.
+    var MARCH = {
+        1: [[0, 3]], 2: [[1, 0]], 3: [[1, 3]], 4: [[2, 1]], 6: [[2, 0]], 7: [[2, 3]],
+        8: [[3, 2]], 9: [[0, 2]], 11: [[1, 2]], 12: [[3, 1]], 13: [[0, 1]], 14: [[3, 0]]
+    };
+    function marchRings(m) {
+        var nx = m.nx, nz = m.nz, v = m.v, next = new Map(), i, j, c, k, s, segs;
+        function side(e, ci, cj) {
+            // A cell side by its lower corner: even for along x, odd for along z.
+            return e === 0 ? (cj * nx + ci) * 2 : e === 1 ? (cj * nx + ci + 1) * 2 + 1
+                : e === 2 ? ((cj + 1) * nx + ci) * 2 : (cj * nx + ci) * 2 + 1;
+        }
+        function cross(key) {
+            var o = key >> 1, ci = o % nx, cj = (o - ci) / nx, up = key & 1;
+            var a = v[o], b = v[up ? o + nx : o + 1], t = a / (a - b);
+            return [m.x0 + (ci + (up ? 0 : t)) * m.d, m.z0 + (cj + (up ? t : 0)) * m.d];
+        }
+        for (j = 0; j < nz - 1; j++) {
+            for (i = 0; i < nx - 1; i++) {
+                k = j * nx + i;
+                c = (v[k] <= 0 ? 1 : 0) | (v[k + 1] <= 0 ? 2 : 0) |
+                    (v[k + nx + 1] <= 0 ? 4 : 0) | (v[k + nx] <= 0 ? 8 : 0);
+                if (c === 5) {
+                    segs = (v[k] + v[k + 1] + v[k + nx] + v[k + nx + 1]) <= 0 ? [[0, 1], [2, 3]] : [[0, 3], [2, 1]];
+                } else if (c === 10) {
+                    segs = (v[k] + v[k + 1] + v[k + nx] + v[k + nx + 1]) <= 0 ? [[3, 0], [1, 2]] : [[1, 0], [3, 2]];
+                } else {
+                    segs = MARCH[c];
+                }
+                if (!segs) continue;
+                for (s = 0; s < segs.length; s++) next.set(side(segs[s][0], i, j), side(segs[s][1], i, j));
+            }
+        }
+        var rings = [], seen = new Set(), ring, at;
+        next.forEach(function (to, from) {
+            if (seen.has(from)) return;
+            ring = [];
+            at = from;
+            while (!seen.has(at)) {
+                seen.add(at);
+                ring.push(cross(at));
+                at = next.get(at);
+            }
+            rings.push(ring);
+        });
+        return rings;
+    }
+
+    function ringArea(r) {
+        var a = 0, i, p, q;
+        for (i = 0; i < r.length; i++) {
+            p = r[i]; q = r[(i + 1) % r.length];
+            a += p[0] * q[1] - q[0] * p[1];
+        }
+        return a / 2;
+    }
+
+    // Douglas–Peucker on a closed ring: split at the point furthest from the
+    // first, and simplify both halves to within `tol`.
+    function simplifyRing(r, tol) {
+        if (r.length < 8) return r;
+        var far = 0, best = -1, i, dx, dz, q;
+        for (i = 1; i < r.length; i++) {
+            dx = r[i][0] - r[0][0]; dz = r[i][1] - r[0][1];
+            q = dx * dx + dz * dz;
+            if (q > best) { best = q; far = i; }
+        }
+        function dp(a, b, out) {
+            var ax = r[a][0], az = r[a][1], ex = r[b % r.length][0] - ax, ez = r[b % r.length][1] - az;
+            var L = Math.sqrt(ex * ex + ez * ez) || 1e-9, k, d, worst = -1, at = -1;
+            for (k = a + 1; k < b; k++) {
+                d = Math.abs((r[k][0] - ax) * ez - (r[k][1] - az) * ex) / L;
+                if (d > worst) { worst = d; at = k; }
+            }
+            if (worst > tol) { dp(a, at, out); dp(at, b, out); } else out.push(r[a]);
+        }
+        var out = [];
+        dp(0, far, out);
+        dp(far, r.length, out);
+        return out;
+    }
+
+    function inRing(r, x, z) {
+        var inside = false, i, j;
+        for (i = 0, j = r.length - 1; i < r.length; j = i++) {
+            if ((r[i][1] > z) !== (r[j][1] > z) &&
+                x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) inside = !inside;
+        }
+        return inside;
+    }
+
+    function form(f, o) {
+        var res = o.res || 0.1, b = o.box, i, j, val, k;
+        var x0 = b[0] - 2 * res, z0 = b[1] - 2 * res;
+        var nx = Math.ceil((b[2] - b[0]) / res) + 5, nz = Math.ceil((b[3] - b[1]) / res) + 5;
+        var v = new Float32Array(nx * nz);
+        for (j = 0; j < nz; j++) {
+            for (i = 0; i < nx; i++) {
+                val = f(x0 + i * res, z0 + j * res);
+                // The grid's own border is always outside, so every ring closes.
+                if (i < 1 || j < 1 || i > nx - 2 || j > nz - 2) val = Math.max(val, res);
+                // Nothing exactly on the line: a crossing on a corner is two at once.
+                v[j * nx + i] = val === 0 ? 1e-7 : val;
+            }
+        }
+        var m = { x0: x0, z0: z0, d: res, nx: nx, nz: nz, v: v };
+        /* Specks are not ground. Anything under four cells across — a
+           Mandelbrot's satellites, a sliver left between two cut-outs — is
+           filled in (a hole) or wiped out (an island) in the grid itself, so
+           the ball cannot find a crumb of floor the picture does not show. */
+        var keep = [], rings = marchRings(m);
+        rings.forEach(function (r) {
+            var a = ringArea(r);
+            if (Math.abs(a) >= 16 * res * res) { keep.push(r); return; }
+            var lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+            r.forEach(function (p) {
+                lo[0] = Math.min(lo[0], p[0]); lo[1] = Math.min(lo[1], p[1]);
+                hi[0] = Math.max(hi[0], p[0]); hi[1] = Math.max(hi[1], p[1]);
+            });
+            for (j = Math.floor((lo[1] - z0) / res); j <= Math.ceil((hi[1] - z0) / res); j++) {
+                for (i = Math.floor((lo[0] - x0) / res); i <= Math.ceil((hi[0] - x0) / res); i++) {
+                    k = j * nx + i;
+                    if (!inRing(r, x0 + i * res, z0 + j * res)) continue;
+                    v[k] = a > 0 ? Math.max(v[k], res / 2) : Math.min(v[k], -res / 2);
+                }
+            }
+        });
+        if (keep.length !== rings.length) {
+            keep = marchRings(m).filter(function (r) { return Math.abs(ringArea(r)) >= 16 * res * res; });
+        }
+        keep = keep.map(function (r) { return simplifyRing(r, res * 0.25); });
+        var outer = keep.filter(function (r) { return ringArea(r) > 0; });
+        if (outer.length !== 1) {
+            throw new Error('form: a drawn shape is one piece of ground, and this one is ' + outer.length);
+        }
+        var minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        outer[0].forEach(function (p) {
+            minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]);
+            minZ = Math.min(minZ, p[1]); maxZ = Math.max(maxZ, p[1]);
+        });
+        var p = pad(minX, minZ, maxX - minX, maxZ - minZ, o.y, o.kind, o.sx, o.sz);
+        p.mask = m;
+        p.rings = outer.concat(keep.filter(function (r) { return ringArea(r) < 0; }));
+        if (o.open) p.open = true;
+        if (o.openHoles) p.openHoles = true;
+        /* A Voronoi cell's grid is let out by a cell's width all round and
+           physics.cellHas trims it back to exactly the seed's own ground (see
+           there for why); the box grows with it. The rings stay as sampled. */
+        if (o.cell) {
+            p.cell = o.cell;
+            for (k = 0; k < v.length; k++) v[k] -= res;
+            p.x -= res; p.z -= res; p.w += 2 * res; p.d += 2 * res;
+        }
+        return p;
+    }
+
+    /* A turning ring with a door in it: chords of `arc` round (cx, cz) at
+       radius R, every one carrying the same `orbit` (physics.wallBox), so the
+       ring goes round as one thing at w radians a second — positive is
+       clockwise seen from above, as a yaw is. The door is `door` units of arc
+       centred on bearing `at` (atan2's, as `arc` measures) when the clock
+       reads zero; the renderer draws the ring as the one curve it is. */
+    function dial(cx, cz, R, w, opts) {
+        var o = opts || {}, t = o.t === undefined ? 0.3 : o.t, h = o.h === undefined ? 0.55 : o.h;
+        var base = o.base === undefined ? -0.1 : o.base, half = (o.door || 1.3) / R / 2;
+        var at = o.at || 0, a0 = at + half, a1 = at + Math.PI * 2 - half;
+        var ring = { cx: cx, cz: cz, R: R, a0: a0, a1: a1, t: t, h: h, base: base };
+        return arc(cx, cz, R, a0, a1, {
+            t: t, h: h, base: base, n: Math.ceil(R * (a1 - a0) / 0.42), kind: o.kind
+        }).map(function (wl) {
+            wl.orbit = { x: cx, z: cz, w: w, r: R, phase: o.phase || 0, ring: ring };
+            return wl;
+        });
+    }
+
     /* ── the long game ──────────────────────────────────────────────────
 
        Everything above is mini golf: a lane, a rail, an obstacle in the middle
@@ -2385,10 +2678,65 @@
         });
     }
 
+    /* The rails round a drawn shape (courses.form): one along every side of
+       its outline — outside and round every hole in it — where the ground
+       simply stops, by the edge walk's own rule. A neighbour within a step of
+       this level, or above it, is ground that carries on (above, its face is
+       the wall); one far below is a drop, and railed; a `gaps` rectangle opens
+       it, and a shape that says `open` has no rails at all (`openHoles`:
+       none round its holes, which are then drops). A rail stands a
+       half-thickness outside its side, and down to the lower ground where
+       there is some. Round an outside corner of the ground each rail runs on
+       a half-thickness past it, so the two close the corner between them;
+       round an inside one they already cross, and running on would leave the
+       ends standing out into the drop. */
+    function maskRails(pads, p, gaps, out) {
+        if (p.open) return;
+        var P = G3.physics;
+        p.rings.forEach(function (ring, ri) {
+            if (ri && p.openHoles) return;
+            var n = ring.length, k, a, b, dx, dz, len, ox, oz, mx, mz, y0, y1, here, there, lo, e0, e1;
+            // A left turn at a corner (the ground is on the left) is an outside one.
+            function outside(i) {
+                var p0 = ring[(i + n - 1) % n], p1 = ring[i], p2 = ring[(i + 1) % n];
+                return (p1[0] - p0[0]) * (p2[1] - p1[1]) - (p1[1] - p0[1]) * (p2[0] - p1[0]) > 1e-9;
+            }
+            for (k = 0; k < n; k++) {
+                a = ring[k]; b = ring[(k + 1) % n];
+                dx = b[0] - a[0]; dz = b[1] - a[1];
+                len = Math.sqrt(dx * dx + dz * dz);
+                if (len < 1e-6) continue;
+                e0 = outside(k) ? RAIL_T / 2 : 0;
+                e1 = outside((k + 1) % n) ? RAIL_T / 2 : 0;
+                // Outward is the right of the walk: the ground is on its left.
+                ox = dz / len; oz = -dx / len;
+                mx = (a[0] + b[0]) / 2; mz = (a[1] + b[1]) / 2;
+                here = P.padHeight(p, mx, mz);
+                there = heightAt(pads, mx + ox * PROBE, mz + oz * PROBE, p);
+                if (there !== null && there > here - 0.3) continue;
+                if (inAny(gaps, mx, mz)) continue;
+                y0 = P.padHeight(p, a[0], a[1]); y1 = P.padHeight(p, b[0], b[1]);
+                lo = Math.min(y0, y1) - 0.35;
+                if (there !== null) lo = Math.min(lo, there - 0.05);
+                /* Nothing shorter than a rail is thick: a sliver of outline
+                   left by the simplifier is a rail's thickness long anyway,
+                   which costs it nothing but overlap with its neighbours. */
+                if (len + e0 + e1 < RAIL_T) { e0 += (RAIL_T - len - e0 - e1) / 2; e1 = RAIL_T - len - e0; }
+                // Its middle moved along the side by half the difference of the two run-ons.
+                mx += dx / len * (e1 - e0) / 2; mz += dz / len * (e1 - e0) / 2;
+                var rail = bank(mx + ox * RAIL_T / 2, mz + oz * RAIL_T / 2, len + e0 + e1,
+                    Math.atan2(-dz, dx), { t: RAIL_T, h: Math.max(y0, y1) + RAIL_H - lo, base: lo });
+                rail.trace = true;
+                out.push(rail);
+            }
+        });
+    }
+
     function enclose(pads, gaps) {
         var out = [], i;
         for (i = 0; i < pads.length; i++) {
             if (pads[i].lane) { laneRails(pads[i], out); continue; }
+            if (pads[i].mask) { maskRails(pads, pads[i], gaps, out); continue; }
             edgeRails(pads, pads[i], 's', gaps, out);
             edgeRails(pads, pads[i], 'n', gaps, out);
             edgeRails(pads, pads[i], 'w', gaps, out);
@@ -2447,7 +2795,7 @@
         });
         if (!R) return;
         pads.forEach(function (p) {
-            if (p.r || p.lane || p.bumps || p.field || p.inlay || p.west || p.east || p.voids ||
+            if (p.r || p.lane || p.mask || p.bumps || p.field || p.inlay || p.west || p.east || p.voids ||
                 p.push || p.spring || p.hover || p.round) return;
             var r = Math.min(R, Math.min(p.w, p.d) / 4), out = {}, any = false;
             if (r < 0.45) return;
@@ -8472,6 +8820,274 @@
         })()
     ];
 
+    /* ── freeform golf: Fractal Gardens ───────────────────────────────────
+
+       The third kind of mini golf (the owner, v1.312.0: "reinvent the way we
+       do mini golf maps … more cool and out there maps"). Classic is a lane
+       and a rail; adventure is a machine or a floor that plays back. Both
+       are written in boxes. Freeform is written in pictures: every hole here
+       is a signed distance (`SD`, `form` — see "drawn shapes" above), and
+       the ground, its outline and every rail on it fall out of that one
+       function. Nothing on the course is a rectangle.
+
+       1. **Crazy Paving** — a terrace of stone broken into Voronoi cells
+          (one cell per seed, each the ground nearer its seed than any
+          other), each at its own level. A crack a step high is a drop the
+          ball runs off; one two steps high is railed by the rule every edge
+          here obeys. The route down is written by the cracks.
+       2. **Nautilus** — an Archimedean spiral wound into a disc, with the
+          cup in the eye of it. Two doors in the coil, never on one line.
+       3. **Space Filler** — the second-order Hilbert curve, a lane that
+          visits every cell of a four-by-four grid without crossing itself,
+          floating over the water. Forty-five units along the floor; nine
+          across the top for a chip that dares the gaps.
+       4. **Sierpinski** — a triangle with the middle quarter taken out, and
+          the middle of each corner out of that, and again: twenty-seven
+          triangles of floor, thirteen holes to the water between them.
+       5. **The Vault** — a combination lock: three rings turning at three
+          rates, a door in each, and the cup behind all three.
+       6. **Mandelbrot** — the set itself, as an island green in the sea:
+          the tee in the head, the cup in the heart, a neck no wider than a
+          door between them and no rail anywhere, tilted so the line bends.
+
+       Played with the putter and the mallet; Space Filler adds the strong
+       wedge. Flat floors, as a classic course's are, with one exception that
+       is the point of its hole (Mandelbrot's fall). */
+    var fractal = (function () {
+        var TAU = Math.PI * 2;
+
+        /* A Voronoi cell: the ground nearer seed i than any other seed, cut
+           to the outline `clip`. Not a true distance but the squared
+           distance to this seed less the squared distance to the nearest
+           other, which is linear across each edge — so the grid reads it back
+           exactly, and two neighbours, whose values there are each other's
+           negatives, are given the very same edge. No crack, no overlap. */
+        function cell(seeds, i, clip) {
+            var s = seeds[i];
+            return SD.inter(clip, function (x, z) {
+                var near = Infinity, j, dx, dz;
+                for (j = 0; j < seeds.length; j++) {
+                    if (j === i) continue;
+                    dx = x - seeds[j][0]; dz = z - seeds[j][1];
+                    near = Math.min(near, dx * dx + dz * dz);
+                }
+                dx = x - s[0]; dz = z - s[1];
+                return (dx * dx + dz * dz - near) / 6;
+            });
+        }
+
+        // Points along r = r0 + pitch·(θ − θ0)/2π from r0 out to r1.
+        function spiral(cx, cz, r0, r1, pitch, thetaEnd) {
+            var turns = (r1 - r0) / pitch, th0 = thetaEnd - turns * TAU, pts = [], n = Math.ceil(turns * 90), k, th, r;
+            for (k = 0; k <= n; k++) {
+                th = th0 + (thetaEnd - th0) * k / n;
+                r = r0 + pitch * (th - th0) / TAU;
+                pts.push([cx + Math.cos(th) * r, cz + Math.sin(th) * r]);
+            }
+            return pts;
+        }
+
+        // The Hilbert curve of order n over a 2ⁿ grid, as cell coordinates in
+        // the order it visits them (the classic d → (x, y) walk).
+        function hilbert(order) {
+            var N = 1 << order, out = [], d, t, x, y, s, rx, ry, tmp;
+            for (d = 0; d < N * N; d++) {
+                t = d; x = 0; y = 0;
+                for (s = 1; s < N; s *= 2) {
+                    rx = 1 & (t / 2);
+                    ry = 1 & (t ^ rx);
+                    if (!ry) {
+                        if (rx) { x = s - 1 - x; y = s - 1 - y; }
+                        tmp = x; x = y; y = tmp;
+                    }
+                    x += s * rx; y += s * ry;
+                    t = Math.floor(t / 4);
+                }
+                out.push([x, y]);
+            }
+            return out;
+        }
+
+        // The holes of a Sierpinski triangle to `depth`, each shrunk about its
+        // own middle by `keep` so the floor between them is a bridge and not a
+        // point.
+        function sierpinski(a, b, c, depth, keep, out) {
+            if (!depth) return out;
+            var ab = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], bc = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2],
+                ca = [(c[0] + a[0]) / 2, (c[1] + a[1]) / 2];
+            var mx = (ab[0] + bc[0] + ca[0]) / 3, mz = (ab[1] + bc[1] + ca[1]) / 3;
+            out.push(SD.poly([ab, bc, ca].map(function (p) {
+                return [mx + (p[0] - mx) * keep, mz + (p[1] - mz) * keep];
+            })));
+            sierpinski(a, ab, ca, depth - 1, keep, out);
+            sierpinski(ab, b, bc, depth - 1, keep, out);
+            sierpinski(ca, bc, c, depth - 1, keep, out);
+            return out;
+        }
+
+        /* The Mandelbrot set's distance estimate, ½·|z|·ln|z| / |z'|, in the
+           c-plane; inside it (no escape in the budget) a small negative. */
+        function mandel(re, im) {
+            var zr = 0, zi = 0, dr = 0, di = 0, k, t, m2 = 0, q = (re - 0.25) * (re - 0.25) + im * im;
+            // The main cardioid and the head are inside without asking.
+            if (q * (q + re - 0.25) < im * im / 4 || (re + 1) * (re + 1) + im * im < 1 / 16) return -0.02;
+            for (k = 0; k < 300; k++) {
+                // z' ← 2·z·z' + 1, then z ← z² + c
+                t = 2 * (zr * dr - zi * di) + 1;
+                di = 2 * (zr * di + zi * dr);
+                dr = t;
+                t = zr * zr - zi * zi + re;
+                zi = 2 * zr * zi + im;
+                zr = t;
+                m2 = zr * zr + zi * zi;
+                if (m2 > 1e8) break;
+            }
+            if (m2 <= 1e8) return -0.02;
+            var m = Math.sqrt(m2);
+            return 0.5 * m * Math.log(m) / Math.sqrt(dr * dr + di * di);
+        }
+
+        return [
+            build((function () {
+                /* Twenty seeds jittered off a four-by-five grid (seeded,
+                   so the same stone every load), each cell at its own level
+                   in steps of 0.2 — over CONFIG.STEP_UP, so nothing rolls back
+                   up a crack, and under the edge walk's 0.3, so a crack one
+                   step high is a drop and not a rail. Two steps or more and
+                   the crack is railed, by the rule every edge here obeys; the
+                   cells written well above their row are plinths, railed all
+                   round. The levels fall from the tee's row to the cup's, and
+                   the rails that fall out of them are the hole: nobody placed
+                   one. */
+                var LEVEL = [
+                    [4, 4, 4, 6],
+                    [3, 6, 3, 2],
+                    [2, 2, 3, 1],
+                    [4, 1, 1, 0],
+                    [1, 0, 0, 2]
+                ];
+                var clip = SD.box(6.5, 8, 5.5, 7.5, 2.5), rnd = seeded(0xc0b1e5), seeds = [], lv = [], i, j;
+                for (j = 0; j < 5; j++) {
+                    for (i = 0; i < 4; i++) {
+                        seeds.push([1 + (i + 0.5) * 2.75 + (rnd() - 0.5) * 1.5, 0.5 + (j + 0.5) * 3 + (rnd() - 0.5) * 1.6]);
+                        lv.push(LEVEL[j][i] * 0.2);
+                    }
+                }
+                var CUP = 18;
+                return {
+                    name: 'Crazy Paving', par: 3,
+                    blurb: 'Stone broken into cells, each a step lower or higher than the next. Run off the low cracks; the high ones are railed.',
+                    pads: seeds.map(function (s, k) {
+                        return form(cell(seeds, k, clip), { box: [1, 0.5, 12, 15.5], y: lv[k], cell: { seeds: seeds, i: k } });
+                    }),
+                    tee: { x: seeds[1][0], z: seeds[1][1] - 0.6 }, cup: { x: seeds[CUP][0], z: seeds[CUP][1] }
+                };
+            })()),
+            build((function () {
+                /* The shell is a logarithmic spiral, r = rE·e^(b(θ − θE)),
+                   growing threefold a turn as a nautilus's does: the outline
+                   is its last whorl closed across the mouth, the wall inside
+                   is the turn before, and the chambers are cut by septa — a
+                   radial wall across the whorl every 1.15 radians, with a
+                   door at its outer end the way the siphuncle runs through a
+                   real one. A ball that rides the shell's outer wall goes
+                   through every door; the question is how far it gets before
+                   the curve takes its pace. */
+                var cx = 9.5, cz = 9, rE = 9.2, thE = 0.25, b = Math.log(3) / TAU;
+                function rr(th) { return rE * Math.exp(b * (th - thE)); }
+                function at(th, r) { return [cx + Math.cos(th) * r, cz + Math.sin(th) * r]; }
+                var shell = [], whorl = [], septa = [], th, k;
+                for (th = thE - TAU; th <= thE + 1e-9; th += TAU / 180) shell.push(at(th, rr(th)));
+                for (th = thE - TAU - 5.2; th <= thE - TAU + 1e-9; th += TAU / 180) whorl.push(at(th, rr(th)));
+                for (k = 1; k <= 4; k++) {
+                    th = thE - 0.25 - k * 1.15;
+                    septa.push(SD.stroke([at(th, rr(th - TAU)), at(th, rr(th) - Math.min(1.6, 0.26 * rr(th)) - 0.2)], 0.17));
+                }
+                var walls = SD.union.apply(null, [SD.stroke(whorl, 0.2)].concat(septa));
+                var tee = at(thE - 0.55, (rr(thE - 0.55) + rr(thE - 0.55 - TAU)) / 2);
+                // The third chamber, against the shell: where a full mallet that rides the
+                // wall through both doors runs out of pace (tools/rest-map.mjs).
+                var cup = at(thE - 2.88, rr(thE - 2.88) - 0.62);
+                return {
+                    name: 'Nautilus', par: 3,
+                    blurb: 'A shell, chamber after chamber, each smaller than the last. Every wall has a door at its outer edge: ride the shell round and in.',
+                    pads: [form(SD.cut(SD.poly(shell), walls), { box: [0, 0, 19, 19], res: 0.08 })],
+                    tee: { x: tee[0], z: tee[1] }, cup: { x: cup[0], z: cup[1] }
+                };
+            })()),
+            build((function () {
+                var P0 = 1.6, G = 3.1, path = hilbert(2).map(function (c) { return [P0 + c[0] * G, P0 + c[1] * G]; });
+                var end = path[path.length - 1];
+                return {
+                    name: 'Space Filler', par: 3,
+                    blurb: 'A lane that visits every square of the grid without crossing itself. Forty-five units along it, nine across the top — if you trust the wedge.',
+                    pads: [form(SD.stroke(path, 0.95), { box: [0, 0, P0 * 2 + 3 * G, P0 * 2 + 3 * G] })],
+                    water: [rect(-3, -3, 2 * P0 + 3 * G + 6, 2 * P0 + 3 * G + 6, -0.6)],
+                    bag: ['putter', 'mallet', 'chipper'],
+                    tee: { x: P0, z: P0 - 0.2 }, cup: { x: end[0], z: end[1] }
+                };
+            })()),
+            build((function () {
+                var L = 16, A = [0, 0], B = [L, 0], Cc = [L / 2, L * Math.sqrt(3) / 2];
+                var holes = sierpinski(A, B, Cc, 3, 0.74, []);
+                /* A fractal has no room in it to stand, so the tee is a round
+                   pad off the bottom-left corner and the cup a round green off
+                   the top one, and everything between is the triangle. */
+                var tee = [-0.3, -0.9], cup = [L / 2, Cc[1] + 0.9];
+                return {
+                    name: 'Sierpinski', par: 3,
+                    blurb: 'A triangle with its middle taken out, and the middles of what is left, and again. Thirteen holes to the water; thread the bridges.',
+                    pads: [form(SD.union(SD.cut(SD.grow(SD.poly([A, B, Cc]), -0.05), SD.union.apply(null, holes)),
+                        SD.disc(tee[0], tee[1], 1.5), SD.disc(cup[0], cup[1], 1.6)),
+                        { box: [-2, -2.6, L, Cc[1] + 2.6], res: 0.08, openHoles: true })],
+                    water: [rect(-5, -5, L + 8, Cc[1] + 10, -0.6)],
+                    tee: { x: tee[0], z: tee[1] }, cup: { x: cup[0], z: cup[1] }
+                };
+            })()),
+            build((function () {
+                /* Three rings at sixteen, twelve and eight seconds a turn, the
+                   middle one the other way: every forty-eight seconds all
+                   three doors come round to face the tee together, and in
+                   between, two at a time. The doors are set so the first
+                   time is four seconds in (a door's bearing falls by its
+                   ring's ω·t, so it starts ω·T0 round from where it will be). */
+                var cx = 7, cz = 7.4, R = 6.3, S = -Math.PI / 2, T0 = 4;
+                var W1 = TAU / 16, W2 = -TAU / 12, W3 = TAU / 8;
+                return {
+                    name: 'The Vault', par: 3,
+                    blurb: 'A combination lock: three rings turning at three rates, a door in each. Wait for the doors to come round to you.',
+                    pads: [form(SD.disc(cx, cz, R), { box: [cx - R, cz - R, cx + R, cz + R] })],
+                    extra: [].concat(
+                        dial(cx, cz, 4.6, W1, { at: S + W1 * T0, door: 2.1 }),
+                        dial(cx, cz, 3.2, W2, { at: S + W2 * T0, door: 1.8 }),
+                        dial(cx, cz, 1.8, W3, { at: S + W3 * T0, door: 1.5 })
+                    ),
+                    tee: { x: cx, z: cz - R + 0.9 }, cup: { x: cx, z: cz }
+                };
+            })()),
+            build((function () {
+                // c = re + i·im laid with the real axis up the hole: re −2…0.5
+                // is z 0…15, im −1.2…1.2 is x 0…14.4.
+                var S = 7, X0 = 8.4, EPS = 0.1;
+                function at(re, im) { return { x: X0 + im * S, z: (re + 2) * S }; }
+                var tee = at(-1, 0), cup = at(-0.05, 0.52);
+                return {
+                    name: 'Mandelbrot', par: 3,
+                    blurb: 'The set itself, as an island green. Tee in the head, cup in the heart, a neck no wider than a door between, and no rail anywhere. It falls to the right.',
+                    /* The head and the heart meet at a single point, tangent, so
+                       any thickening of the set fills the join out to a waist
+                       two units wide. Two bays are bitten out either side of
+                       it to make the neck what the blurb says it is. */
+                    pads: [form(SD.cut(function (x, z) {
+                        return mandel(z / S - 2, (x - X0) / S) * S - EPS;
+                    }, SD.union(SD.disc(X0 - 2.05, 1.25 * S, 1.6), SD.disc(X0 + 2.05, 1.25 * S, 1.6))), { box: [0, 0, 16.8, 17.6], res: 0.06, open: true, sx: -0.03 })],
+                    water: [rect(-4, -4, 24.8, 25.6, -0.6)],
+                    tee: { x: tee.x, z: tee.z }, cup: { x: cup.x, z: cup.z }
+                };
+            })())
+        ];
+    })();
+
     /* The kinds of golf, and the picker's tabs over them.
 
        Three kinds and two tabs (the owner, v1.236.0: fewer categories —
@@ -8499,6 +9115,11 @@
             blurb: 'Windmills, gates, bumpers and bells to time; ice, belts, launch pads, pipes and other gravities underfoot. The course plays back.'
         },
         {
+            id: 'freeform', name: 'Freeform', icon: '✺',
+            tint: '#f0abfc',
+            blurb: 'Holes drawn as pictures rather than built out of lanes: spirals, fractals, a space-filling curve, a combination lock and the Mandelbrot set. Nothing here is a box.'
+        },
+        {
             id: 'long', name: 'Long game', icon: '\u27FF',
             tint: '#86efac',
             blurb: 'Full-size holes and no fences on any of them. Two shots to most greens, and a line of stakes where the course stops.'
@@ -8510,8 +9131,8 @@
     G3.COURSE_TABS = [
         {
             id: 'minigolf', name: 'Mini golf', icon: '\u2691',
-            tint: '#7dd3fc', kinds: ['mini', 'adventure'],
-            blurb: 'Played with a putter. Classic lanes to read, and adventure courses that play back.'
+            tint: '#7dd3fc', kinds: ['mini', 'adventure', 'freeform'],
+            blurb: 'Played with a putter. Classic lanes to read, adventure courses that play back, and freeform holes drawn as pictures.'
         },
         {
             id: 'long', name: 'Long game', icon: '\u27FF',
@@ -8618,6 +9239,14 @@
             blurb: 'Six holes on the moon, at seven tenths of the weight. The ball flies further and hangs longer; the ground is the same ground.',
             theme: 'lunar',
             holes: apogee
+        },
+        {
+            id: 'fractal',
+            group: 'freeform',
+            name: 'Fractal Gardens',
+            blurb: 'Six holes drawn from mathematics on a lake at dusk: cracked paving, a nautilus, a space-filling curve, the Sierpinski triangle, a combination lock and the Mandelbrot set.',
+            theme: 'dream',
+            holes: fractal
         },
         {
             id: 'parkland',
@@ -9200,12 +9829,12 @@
         {
             id: 'showcase', name: 'Showcase', short: 'All kinds', icon: '\u2726',
             groups: null, per: G3.SHOWCASE_PER_KIND, grid: 1, mix: true,
-            blurb: 'Two holes each of classic, adventure and the long game, and one on the grid, shuffled.'
+            blurb: 'Two holes each of classic, adventure and the long game, one freeform, and one on the grid, shuffled.'
         },
         {
             id: 'showcase-mini', name: 'Mini golf showcase', short: 'Mini golf', icon: '\u2691',
             groups: C.MINI_GROUPS, count: 6,
-            blurb: 'Six holes of classic and adventure mini golf.'
+            blurb: 'Six holes of classic, adventure and freeform mini golf.'
         },
         {
             id: 'showcase-long', name: 'Long game showcase', short: 'Long game', icon: '\u27FF',
@@ -9322,8 +9951,12 @@
             return G3.coursesInGroup(g.id).filter(function (c) { return !c.playtest; });
         }
         var picks = [];
+        /* Never two holes from one course, so a kind with a single course
+           (freeform, so far) gives one. */
         if (kind.per) {
-            groups.forEach(function (g) { picks = picks.concat(dealHoles(playable(g), kind.per, rnd, save, recent)); });
+            groups.forEach(function (g) {
+                picks = picks.concat(dealHoles(playable(g), Math.min(kind.per, playable(g).length), rnd, save, recent));
+            });
         } else {
             var pool = [];
             groups.forEach(function (g) { pool = pool.concat(playable(g)); });

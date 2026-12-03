@@ -745,7 +745,7 @@ G3.CONFIG = {
        editor — keeps CLUBS. */
     MINI_BAG: ['putter', 'mallet'],
     MINI_LOFT_BAG: ['putter', 'mallet', 'chipper', 'wedge'],
-    MINI_GROUPS: ['mini', 'adventure'],
+    MINI_GROUPS: ['mini', 'adventure', 'freeform'],
 
     RESTITUTION: 0.62,    // horizontal speed kept after a rail bounce
     /* A pop bumper (courses.bumper, physics.popBumper) is not a rail: it is

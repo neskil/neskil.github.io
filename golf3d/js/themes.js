@@ -628,6 +628,24 @@
             water: 0x2b6f8f,
             side: '#75705f'
         },
+        /* Fractal Gardens (freeform): a sculpture garden on a still lake at
+           dusk. Lilac overhead going to peach at the horizon, the light low
+           and warm, every hole a plinth of pale stone standing in the water —
+           the shapes are the point, so nothing round them competes. */
+        dream: {
+            sky: [0x34307a, 0xf3b9c4],
+            fog: 0xf3c4c8,
+            sun: 0xffe6cf, sunPos: [-10, 9, 7], ambient: 0xc3b6f2, ambientI: 0.8,
+            grass: ['#62b98f', '#58ad85'],
+            rail: 0xfbf3ec,
+            machine: 0xff7ac8,
+            stars: 0.35,
+            cloudLum: 0.95,
+            surroundY: -1.2, surround: 'water',
+            ridge: { colour: '#7a6aa8', cap: '#f4c9c9', peak: 6, rough: 0.35 },
+            water: 0x6d63c6,
+            side: '#ece1d4'
+        },
         works: {
             sky: [0x0d121d, 0x33405e],
             fog: 0x33405e,

@@ -34,7 +34,7 @@
     var SECONDS = C.MAX_SHOT_SECONDS;
 
     /* The longest beat on the hole, in seconds, or 0 when nothing on it moves.
-       All four kinds of motion (golf3d/CLAUDE.md, "a wall may move four ways");
+       All five kinds of motion (golf3d/CLAUDE.md, "a wall may move five ways");
        four sails come round every quarter turn, so their beat is a quarter. */
     function beat(hole) {
         var T = 0;
@@ -43,6 +43,7 @@
             if (w.spin) T = Math.max(T, 2 * Math.PI / Math.abs(w.spin));
             if (w.swing && w.swing.speed) T = Math.max(T, 2 * Math.PI / Math.abs(w.swing.speed));
             if (w.sails && w.sails.speed) T = Math.max(T, Math.PI / 2 / Math.abs(w.sails.speed));
+            if (w.orbit && w.orbit.w) T = Math.max(T, 2 * Math.PI / Math.abs(w.orbit.w));
         });
         // And a crust that sets and melts (physics → "lava, and the crust").
         (hole.crusts || []).forEach(function (c) { T = Math.max(T, c.period); });

@@ -2082,6 +2082,7 @@
        rounding comes out as the four corners it always was. */
     function slabShape(pad) {
         if (pad.lane) return laneShape(pad);
+        if (pad.mask) return maskShape(pad);
         var shape = new THREE.Shape();
         var hw = pad.w / 2, hd = pad.d / 2, c = pad.round || {}, ch = pad.cham || {};
         // Counter-clockwise in shape space, each corner as [x, y, its world
@@ -2125,6 +2126,23 @@
             else shape.moveTo(pts[i][0] - cx, -(pts[i][1] - cz));
         }
         shape.closePath();
+        return shape;
+    }
+
+    /* A drawn shape's outline (courses.form): its outer ring, and every
+       other ring as a hole in it — the rings the shape's own marching squares
+       walked, which are the edge physics.maskHas puts the ball off. */
+    function maskShape(pad) {
+        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2, shape = null;
+        pad.rings.forEach(function (ring, k) {
+            var path = k ? new THREE.Path() : (shape = new THREE.Shape()), i;
+            for (i = 0; i < ring.length; i++) {
+                if (i) path.lineTo(ring[i][0] - cx, -(ring[i][1] - cz));
+                else path.moveTo(ring[i][0] - cx, -(ring[i][1] - cz));
+            }
+            path.closePath();
+            if (k) shape.holes.push(path);
+        });
         return shape;
     }
 
@@ -2194,7 +2212,7 @@
                 tp.needsUpdate = true;
             } else if (holed) {
                 geo = shellShape(pad, cup, bare);
-            } else if (pad.r || pad.round || pad.lane || (bare && bare.length)) {
+            } else if (pad.r || pad.round || pad.lane || pad.mask || (bare && bare.length)) {
                 geo = shellShape(pad, null, bare);
             } else {
                 geo = new THREE.PlaneGeometry(pad.w, pad.d, 1, 1);
@@ -2486,6 +2504,7 @@
         var pts = [], i, n, a;
         var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
         if (pad.lane) return P.laneOutline(pad.lane, Math.min(step, 0.25));
+        if (pad.mask) return pad.rings[0];
         if (pad.r) {
             n = Math.max(24, Math.ceil(2 * Math.PI * pad.r / step));
             for (i = 0; i < n; i++) {
@@ -3814,7 +3833,7 @@
         var ws = hole.walls || [], i, w, cx, cz, c, sn, rx, rz;
         for (i = 0; i < ws.length; i++) {
             w = ws[i];
-            if (w.move || w.spin || w.swing || w.sails) continue;
+            if (w.move || w.spin || w.swing || w.sails || w.orbit) continue;
             cx = w.x + w.w / 2; cz = w.z + w.d / 2;
             c = Math.cos(w.yaw || 0); sn = Math.sin(w.yaw || 0);
             rx = x - cx; rz = z - cz;
@@ -4559,13 +4578,13 @@
            country below alone, so a slab that went down to the surround would
            be half folded and half not. */
         if (R.fold.on) thick = holed ? R.cupD + 0.25 : 0.45;
-        var boxed = !pad.r && !(holed || pad.round || pad.lane);
+        var boxed = !pad.r && !(holed || pad.round || pad.lane || pad.mask);
         var geo = pad.r
             ? discGeometry(pad, thick, cup, holed)
             : !boxed
                 ? punchedSlab(pad, thick, holed ? cup : null)
                 : capAndSides(new THREE.BoxGeometry(pad.w, thick, pad.d));
-        if ((holed || pad.round || pad.lane) && !pad.r) {
+        if ((holed || pad.round || pad.lane || pad.mask) && !pad.r) {
             // The box is centred on its own middle; the extruded slab is built
             // that way too, so both share the placement below.
             geo.translate(0, thick / 2, 0);
@@ -6215,7 +6234,41 @@
         }
     }
 
+    /* A turning ring (courses.dial), drawn whole off the first of its chords
+       to be met — one curved wall with its door left out, in a group that
+       turns about the ring's middle. syncMovers turns the group by the angle
+       physics.wallBox turns every chord by, so the ring drawn and the chords
+       the ball meets cannot part company. */
+    function addDial(group, wall) {
+        var o = wall.orbit, ring = o.ring, i;
+        for (i = 0; i < R.movers.length; i++) if (R.movers[i].dial === ring) return;
+        var n = Math.max(12, Math.ceil(ring.R * (ring.a1 - ring.a0) / 0.12)), shape = new THREE.Shape(), a;
+        var ro = ring.R + ring.t / 2, ri = ring.R - ring.t / 2;
+        for (i = 0; i <= n; i++) {
+            a = ring.a0 + (ring.a1 - ring.a0) * i / n;
+            if (i) shape.lineTo(Math.cos(a) * ro, -Math.sin(a) * ro);
+            else shape.moveTo(Math.cos(a) * ro, -Math.sin(a) * ro);
+        }
+        for (i = n; i >= 0; i--) {
+            a = ring.a0 + (ring.a1 - ring.a0) * i / n;
+            shape.lineTo(Math.cos(a) * ri, -Math.sin(a) * ri);
+        }
+        shape.closePath();
+        var geo = new THREE.ExtrudeGeometry(shape, { depth: ring.h, bevelEnabled: false });
+        geo.rotateX(-Math.PI / 2);
+        var mesh = new THREE.Mesh(geo, R.surf.walls[wall.kind] || R.surf.walls.rail);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        var g = new THREE.Group();
+        g.position.set(ring.cx, ring.base, ring.cz);
+        g.rotation.y = o.phase || 0;
+        g.add(mesh);
+        group.add(g);
+        R.movers.push({ dial: ring, mesh: g, wall: wall });
+    }
+
     function addWall(group, wall) {
+        if (wall.orbit) { addDial(group, wall); return; }
         if (wall.kind === 'tree') { addTree(group, wall); return; }
         if (wall.kind === 'rock' || wall.kind === 'meteor') { addRock(group, wall); return; }
         if (P.isPost(wall)) { addPost(group, wall); return; }
@@ -9823,6 +9876,11 @@
             if (m.rotor) {
                 // Sails turn by the angle physics.millSail reads the tip off.
                 m.rotor.rotation.z = t * m.wall.sails.speed + (m.wall.sails.phase || 0);
+                continue;
+            }
+            if (m.dial) {
+                // A ring turns by the angle physics.wallBox turns its chords by.
+                m.mesh.rotation.y = t * m.wall.orbit.w + (m.wall.orbit.phase || 0);
                 continue;
             }
             B = P.wallBox(m.wall, t, _box);

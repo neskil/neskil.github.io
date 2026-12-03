@@ -554,6 +554,9 @@
         if (z < pad.z || z > pad.z + pad.d) return false;
         // A road (courses.road): the box is only its bounds — see laneHas.
         if (pad.lane) return x >= pad.x && x <= pad.x + pad.w && laneHas(pad.lane, x, z);
+        // A drawn shape (courses.form): the box is only its bounds — see maskHas.
+        if (pad.mask) return x >= pad.x && x <= pad.x + pad.w && maskHas(pad.mask, x, z) &&
+            (!pad.cell || cellHas(pad.cell, x, z));
         /* Holes in the ground (Challenge mode's `voids`): circles where the
            pad is simply not there, so a ball rolling over one drops through. */
         if (pad.voids) {
@@ -782,6 +785,50 @@
         lanePoint(L, 0, p);
         if (L.cap0) end(p[0], p[1], -p[2], -p[3], p[3], -p[2]);
         return out;
+    }
+
+    /* ── the drawn shape ──
+
+       `pad.mask` is ground whose outline is a picture rather than a box: a
+       spiral, a fractal, a maze, the Mandelbrot set (courses.form). It is
+       authored as a signed distance — negative inside, positive outside —
+       and courses.js samples that once, on a square grid `d` apart, so the
+       ball never runs the author's function: it reads the grid back
+       bilinearly here and is on the ground wherever that is not positive.
+       The outline the renderer draws and the rails stand along are the same
+       grid's marching squares, which put the edge exactly where this
+       interpolation crosses zero along every cell side.
+
+         x0, z0   the grid's first sample; nx, nz how many each way
+         d        the spacing
+         v        the samples, row by row (z outer, x inner)
+
+       Off the grid is outside. Height is not the shape's business: a drawn
+       shape is a pad, its level `y` and its tilt `sx`/`sz` like any other. */
+    function maskHas(m, x, z) {
+        var fx = (x - m.x0) / m.d, fz = (z - m.z0) / m.d;
+        if (fx < 0 || fz < 0 || fx > m.nx - 1 || fz > m.nz - 1) return false;
+        var ix = Math.min(m.nx - 2, Math.floor(fx)), iz = Math.min(m.nz - 2, Math.floor(fz));
+        var ux = fx - ix, uz = fz - iz, o = iz * m.nx + ix, v = m.v;
+        return (v[o] * (1 - ux) + v[o + 1] * ux) * (1 - uz) +
+            (v[o + m.nx] * (1 - ux) + v[o + m.nx + 1] * ux) * uz <= 0;
+    }
+
+    /* A Voronoi cell (courses.form with `cell`): ground that is this seed's
+       because no other seed is nearer — the lower index taking a tie, so
+       every point of a tiling is in exactly one cell. Three cells meet at a
+       point no grid can interpolate, and a sampled edge leaves a pinhole
+       there; so a cell's grid is drawn a little wide and this has the last
+       word, exactly. */
+    function cellHas(c, x, z) {
+        var s = c.seeds, i = c.i, dx = x - s[i][0], dz = z - s[i][1], mine = dx * dx + dz * dz, j, q;
+        for (j = 0; j < s.length; j++) {
+            if (j === i) continue;
+            dx = x - s[j][0]; dz = z - s[j][1];
+            q = dx * dx + dz * dz;
+            if (q < mine || (q === mine && j < i)) return false;
+        }
+        return true;
     }
 
     /* The floor of the cup, as a pad the rest of the code can treat like any
@@ -1579,6 +1626,22 @@
                 vz -= rate * (cx - sw.hinge.x);
             }
         }
+        /* An orbit (courses.dial): the wall goes round a point at `w`
+           radians a second, turning as it goes so it keeps the same face to
+           the middle — a piece of a ring that rotates. Its middle has the
+           velocity ω × r, as a hinged bat's does, so the ring carries a ball
+           it meets on its face round with it. */
+        if (w.orbit) {
+            var ob = w.orbit, oa = ob.w * t + (ob.phase || 0);
+            var oc = Math.cos(oa), os = Math.sin(oa), rx = cx - ob.x, rz = cz - ob.z;
+            // A positive turn goes as yaw does: (x, z) → (x cos + z sin, z cos − x sin).
+            cx = ob.x + rx * oc + rz * os;
+            cz = ob.z - rx * os + rz * oc;
+            yaw += oa;
+            spin += ob.w;
+            vx += ob.w * (cz - ob.z);
+            vz -= ob.w * (cx - ob.x);
+        }
         // `out` lets a caller reuse one object rather than allocate per call —
         // the solver across thousands of substeps, the renderer once per mover
         // per frame. Omitting it is for the one-off: a test, an inspector.
@@ -1646,6 +1709,21 @@
                 SWEEP.cz = sw.hinge.z - Math.sin(yaw) * sw.reach;
                 if (circleBox(x, z, G3.ballR(hole), SWEEP)) return true;
             }
+        }
+        return false;
+    }
+
+    /* Whether a ball at (x, z) lies in the band a turning ring's walls sweep
+       (courses.dial). A ring has a door in it, and a ball that stops in the
+       doorway is in the way of the wall coming round behind the door: it is
+       not at rest until the wall has pushed it into the room either side. */
+    function inOrbit(hole, x, z) {
+        var walls = hole.walls, i, w, o, dx, dz, br = G3.ballR(hole);
+        for (i = 0; i < walls.length; i++) {
+            w = walls[i]; o = w.orbit;
+            if (!o) continue;
+            dx = x - o.x; dz = z - o.z;
+            if (Math.abs(Math.sqrt(dx * dx + dz * dz) - o.r) < w.d / 2 + br) return true;
         }
         return false;
     }
@@ -2195,9 +2273,25 @@
                carries its whole travel in there as well, so the circle covers
                it wherever on the stroke the clock has put it; one that turns,
                or that swings, does not move its middle at all. */
-            dx = b.x - (w.x + w.w / 2); dz = b.z - (w.z + w.d / 2);
-            reach = (w.w + w.d) / 2 + (w.move ? Math.abs(w.move.amp) : 0) +
-                (w.swing && w.swing.hinge ? 2 * Math.abs(w.swing.reach) : 0) + br;
+            if (w.orbit) {
+                /* A ring's chord is measured where the ring has carried it.
+                   Every chord of one ring turns by the same angle, so its
+                   cosine and sine are worked out once per moment and kept on
+                   the ring — a ring is fifty chords, and fifty transforms a
+                   substep is the cost this reject is here to save. */
+                var ob = w.orbit, rg = ob.ring || ob, ox = w.x + w.w / 2 - ob.x, oz = w.z + w.d / 2 - ob.z;
+                if (rg.at !== world.time) {
+                    var oa = ob.w * world.time + (ob.phase || 0);
+                    rg.at = world.time; rg.cos = Math.cos(oa); rg.sin = Math.sin(oa);
+                }
+                dx = b.x - (ob.x + ox * rg.cos + oz * rg.sin);
+                dz = b.z - (ob.z - ox * rg.sin + oz * rg.cos);
+                reach = (w.w + w.d) / 2 + br;
+            } else {
+                dx = b.x - (w.x + w.w / 2); dz = b.z - (w.z + w.d / 2);
+                reach = (w.w + w.d) / 2 + (w.move ? Math.abs(w.move.amp) : 0) +
+                    (w.swing && w.swing.hinge ? 2 * Math.abs(w.swing.reach) : 0) + br;
+            }
             if (dx * dx + dz * dz > reach * reach) continue;
             // A post is round and has a coil in it, and is no box at all.
             if (isPost(w)) { popBumper(b, w, dx, dz, events, br); continue; }
@@ -3036,6 +3130,8 @@
             }
             // In a firing bat's path it is not at rest, it is waiting to be hit.
             if (settled && inSweep(hole, b.x, b.z)) settled = false;
+            // …and in a turning ring's track it is waiting to be pushed off it.
+            if (settled && inOrbit(hole, b.x, b.z)) settled = false;
             /* And on a crust it is not at rest, it is waiting for the melt:
                the shot is not over until the lava has had its say, so a
                ball that stops on the crust is a splash to the bot and the
@@ -3269,6 +3365,8 @@
     G3.physics = {
         isPost: isPost,
         inSweep: inSweep,
+        inOrbit: inOrbit,
+        maskHas: maskHas,
         padHeight: padHeight,
         padContains: padContains,
         mowEdge: mowEdge,

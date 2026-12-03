@@ -1139,6 +1139,32 @@ window.G3 = window.G3 || {};
                 if (p) crystal(w.b, p.x, w.ground(p.x, p.z) - 0.1, p.z, 0.7 + w.rnd(), 0x1d1a22, w.rnd);
             }
         },
+        /* Fractal Gardens: a sculpture garden standing in the lake. Plinths of
+           the holes' own pale stone, each with a solid on it — a ball, a cone,
+           a ring on edge, a cube on its corner — and out over the water ahead
+           a torus knot the size of a house, turning slowly. */
+        dream: function (w) {
+            var i, p, y, s, c, cols = [0xf6c1d3, 0xc7b6ff, 0xffdcb0, 0xa6e3d4];
+            p = w.ahead(34 + w.rnd() * 6, 10 + w.rnd() * 3);
+            if (p) {
+                var g = spinner(w.group, p.x, w.ground(p.x, p.z) + 9, p.z, 'y', 0.09, w.rnd() * 6);
+                var knot = new THREE.Mesh(new THREE.TorusKnotGeometry(4.2, 1.1, 120, 14, 2, 3),
+                    new THREE.MeshLambertMaterial({ color: 0xf3b6cf }));
+                knot.rotation.x = 0.5;
+                g.add(knot);
+            }
+            for (i = 0; i < 8; i++) {
+                p = w.spot(3, 15, 1.6);
+                if (!p) continue;
+                y = w.ground(p.x, p.z); s = 0.7 + w.rnd() * 0.6; c = cols[i % 4];
+                w.b.add(T.box, 0xece1d4, p.x, y + s, p.z, s * 1.3, s * 2, s * 1.3, w.rnd() * 3);
+                y += s * 2;
+                if (i % 4 === 0) w.b.add(T.ball, c, p.x, y + s * 0.8, p.z, s * 0.8, s * 0.8, s * 0.8);
+                else if (i % 4 === 1) w.b.add(T.cone, c, p.x, y + s * 0.9, p.z, s * 0.8, s * 1.8, s * 0.8);
+                else if (i % 4 === 2) w.b.add(T.ring, c, p.x, y + s * 0.95, p.z, s * 0.8, s * 0.8, s * 0.8, w.rnd() * 3);
+                else w.b.add(T.box, c, p.x, y + s * 0.85, p.z, s, s, s, w.rnd() * 3, 0.62, 0.79);
+            }
+        },
         lunar: function (w) {
             var i, p;
             for (i = 0; i < 10; i++) {
