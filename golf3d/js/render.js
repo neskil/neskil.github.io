@@ -3412,7 +3412,7 @@
         return g;
     }
 
-    /* ── leaf-card trees (v1.314.0) ──────────────────────────────────────
+    /* ── leaf-card trees (v1.315.0) ──────────────────────────────────────
 
        The owner: "can you make them nicer? take inspo from models found in
        the portal worlds?" The Portals worlds' trees (vendor/portals →
@@ -3841,7 +3841,7 @@
                             cr, cr * (conifer ? 1 + h4 : 0.9), cr, h2 * 6.28);
                         continue;
                     }
-                    // A leaf-card tree (v1.314.0), trunk and all: see leafAtlas.
+                    // A leaf-card tree (v1.315.0), trunk and all: see leafAtlas.
                     var fv = Math.floor(h4 * 3) % 3;
                     if (conifer) put('ftreeC' + fv, spec.leaf[h3 < w / 2 ? 0 : 1], x, y - 0.05, z, cr * 1.6, th * 1.25, cr * 1.6, h2 * 6.28);
                     else put('ftreeB' + fv, spec.leaf[h3 < w / 2 ? 0 : 1], x, y - 0.05, z, cr * 2.2, th * 1.05, cr * 2.2, h2 * 6.28);
@@ -4003,7 +4003,7 @@
         return m;
     }
 
-    /* Which trees a hole grows (v1.314.0). The owner, on the leaf-card
+    /* Which trees a hole grows (v1.315.0). The owner, on the leaf-card
        trees: "not all holes need the leaf styled maps — key is having them
        varied." So each hole draws its own: the leaf-card wood ('card'), the
        faceted one it had before ('facet'), or the two mixed through each
@@ -4117,7 +4117,7 @@
                 leanX = (treeHash(x * 0.61, z * 1.7) - 0.5) * 0.12;
                 leanZ = (treeHash(z * 0.83, x * 1.3) - 0.5) * 0.12;
                 rootY = y;
-                /* One leaf-card tree a tree (v1.314.0), trunk and all, in one
+                /* One leaf-card tree a tree (v1.315.0), trunk and all, in one
                    of three shapes of each kind so a stand is not one tree
                    repeated; the far wood in the cheaper cut. */
                 if (!(style === 'card' || (style === 'mix' && treeHash(x * 1.37 - 2.1, z * 0.71 + 4.4) < 0.5))) {
