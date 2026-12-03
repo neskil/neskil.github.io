@@ -4,7 +4,7 @@ A **World Tour** of twenty holes, each played inside a world borrowed from
 Ethan Mollick's Portals ([The World Tour](#the-world-tour-every-hole-in-a-world))
 — and beside it in the same picker, the game this started as:
 
-Fifteen six-hole courses of 3D golf under two tabs, **Mini golf** and **the
+Sixteen six-hole courses of 3D golf under two tabs, **Mini golf** and **the
 long game**, and three kinds (since v1.236.0, when crazy golf was folded into
 adventure — the owner: "world, mini golf, long game", mini golf in two).
 **Classic** mini golf: three courses of lanes, rails, ledges, banks and
@@ -1209,7 +1209,7 @@ say what it cost rather than how long it went on.
 
 ## The courses
 
-Fifteen, six holes each, filed under three kinds (`course.group`:
+Sixteen, six holes each, filed under three kinds (`course.group`:
 `mini` — shown as Classic — `adventure` and `long`) and shown under two tabs
 (`G3.COURSE_TABS`): Mini golf, which draws its two kinds as two shelves under a
 heading each, and Long game (see [The picker](#the-picker)). A classic hole is
@@ -1235,6 +1235,7 @@ being the three machine courses now first on the adventure shelf.
 | Redstone Canyon | long | `canyon` | Ground that is missing, six ways, and since v1.130.0 really missing: every piece of the course stands on its own banded walls out of a canyon floor that is out of play. A wall across the drive, a ledge along the rim, a rim seven up over a mesa, a pinnacle tee, benches to climb, and a temple to go round. |
 | Coral Keys | long | `lagoon` | One big island a hole (two on the par five), with the sea let into it as a cove, a bay or the lagoon inside a crescent, and every hole a choice between the carry and the way round: a cove at the flag, a shelf of turf above the beach, a key in the crook of a crescent, a lagoon between two islands, a Cape-style slanting shore, and a clifftop green round a point. Tees stand on headlands 2.6 up. `island`, `cliff` (with `sheer` for a sea cliff, render.addPad) and `lay` in courses.js; bays are dips in the disc's outline (`wave.bays`, physics.padRadius); the shallows are `render.addShelf`. Built to `tools/human-check.mjs` rather than to the perfect bot, which had scored the first version (a string of small keys) ten under while people found it too hard. |
 | Alpenglow Pass | long | `alpine` | A mountainside: off granite crags, up a pasture to a shelf under a snow-capped cliff band, down a valley over the glacier stream twice, across a tarn under a waterfall, along a ridge with the drop down one side, and down to the chalet. Firs, a chairlift, cairns, and peaks round every hole. |
+| Emberwood Vale | long | `autumn` | The park in October and the longest course: three par fives. Two fairways round a spinney, a hundred-unit avenue with a burn where two good shots finish, a dell with a brook in it, a switchback round two woods, a mill pond to bite off, and a drive over a lake from the top of the hill. |
 
 ### Fourteen courses, from eighteen (v1.122.0)
 
@@ -2794,6 +2795,32 @@ between two thirds of a stroke and a stroke and a quarter under par — about
 where Coral Keys sits (the course rebuilt to that tool), and a stroke or two
 closer to par than Ashdown and Dunmore. The perfect bot plays it in 11. It is
 in `tests.html`'s `REBUILT` list, so every drive on it leaves a real second.
+
+### Emberwood Vale
+
+The seventh long course (v1.308.0), because the owner asked for "more fun
+long game maps — those are the most fun". The brief it was built to: longer
+holes, more of them three-shotters, and every hole a decision made from the
+tee rather than a hazard to survive. It is Ashdown's vocabulary (`commons`,
+`shape`, `scoop`, `pond`, `mere`, `burn`, woods at the edge of play), so
+nothing on it is new to the physics; what is new is the `autumn` theme — a
+low gold sun, a warm haze, tired yellow-green grass and woods in copper,
+scarlet and gold with a few pines left green — and `theme.leaf`, which turns
+the trees *in play* as well (render.js `R.surf.leaf`/`leafWarm`); every other
+theme keeps the summer greens.
+
+| # | Hole | Par | What it asks |
+| --- | --- | --- | --- |
+| 1 | Kindling | 4 | The fairway splits round a spinney of oaks: the narrow left one by the pond is the straight line to a green set left, the wide right one leaves a carry over sand. |
+| 2 | The Avenue | 5 | A hundred units down a corridor of beeches, drifting left and back. A burn crosses where a drive and a full second finish: lay up short of it or carry it. Two bunkers either side of a raised green. |
+| 3 | The Hollow | 3 | Tee and green on either side of a dell with a brook in the bottom; short rolls back down the bank into the water. |
+| 4 | Switchback | 5 | A double dogleg — up the east, across, up the west, back across — with a thick wood in each corner and a pond in the second. Either corner can be cut over the trees. |
+| 5 | Mill Pond | 4 | A pond across the whole left of the hole from the tee: bite off as much as you dare, or go round by the dry rough on the right. A windmill on the far shore. |
+| 6 | Ember Hill | 5 | Off the top of the course five units up, over a lake in the valley, then two pitches back up — a shelf between two bunkers and a bank — to a green on the hilltop. |
+
+How it measures: the perfect bot plays it in 14 against par 26 (its usual
+shape — it holes approaches), and every drive leaves a real second, so it is
+in `tests.html`'s `REBUILT` list. With `BOT_HANDS` over 12 rounds it scores 20.3, 5.8 under par 26: every hole between three quarters of a stroke and a stroke and a fifth under par, a little nearer par than Alpenglow (5.2 under on 24) once its extra par five is counted.
 
 ### Magnet strips
 
