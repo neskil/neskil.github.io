@@ -56,6 +56,7 @@
     var SHEET_N = 4;     // two splashes' worth: a crown and a jet each
     var MARK_N = 24;
     var SOIL_N = 16;          // patches of bare earth: hard landings and divots
+    var BEAD_N = 12;          // the drop's line back: one bead a stop (physics → walkLine)
     var TRACK = 400;          // points in the grass track before the oldest is reused
     var TRACK_STEP = 0.08;    // how far the ball rolls between track points
 
@@ -75,7 +76,7 @@
         // points, each with the strand it belongs to and when it was pressed,
         // because grass, unlike sand, stands back up.
         track: null, tr: [], trAt: -1, trCount: 0, trStrand: 0, lastTr: null, trBase: null, trFade: 0,
-        dropRing: null, dropT: 0,
+        dropRing: null, dropT: 0, beads: [], beadMat: null,
         queue: [],
         grass: [[0.31, 0.68, 0.33], [0.26, 0.63, 0.29]],
         // What the ball was doing before it arrived, read by the landings.
@@ -273,6 +274,25 @@
         S.dropRing.visible = false;
         S.dropRing.renderOrder = 2;
         scene.add(S.dropRing);
+        /* …and the line back it can be slid along (game.js → the card's
+           slider): a small bead at every stop it can take, so the line is on
+           the ground as well as on the card. One material for all of them,
+           the ring's kind, so they are the ring's program too. */
+        var bg = new THREE.CircleGeometry(1, 16);
+        bg.rotateX(-Math.PI / 2);
+        S.beadMat = new THREE.MeshBasicMaterial({
+            color: 0xd6b25e, transparent: true, opacity: 0, depthWrite: false,
+            polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4
+        });
+        for (var bi = 0; bi < BEAD_N; bi++) {
+            var bead = new THREE.Mesh(bg, S.beadMat);
+            bead.name = 'drop-bead';
+            bead.frustumCulled = false;
+            bead.visible = false;
+            bead.renderOrder = 2;
+            scene.add(bead);
+            S.beads.push(bead);
+        }
         S.ready = true;
     }
 
@@ -1114,6 +1134,7 @@
             var u = 0.5 + 0.5 * Math.sin(S.dropT * 4);
             S.dropRing.material.opacity = Math.min(1, S.dropT * 3) * (0.55 + 0.35 * u);
             S.dropRing.scale.setScalar((S.br || C.BALL_R) * (2.2 + 0.5 * u));
+            S.beadMat.opacity = Math.min(1, S.dropT * 3) * 0.55;
         }
     }
 
@@ -1121,16 +1142,33 @@
         if (S.lastTr && S.lastTr.strand === S.trStrand) S.trStrand++;
     }
 
-    // Where a drop would go, or nothing (spot null).
-    function dropMark(hole, spot) {
+    /* Where a drop would go, or nothing (spot null), and the stops it could
+       be slid to (`line`, the spots; none drawn when there is one). Moved
+       while it is already up — the slider being dragged — it keeps its fade
+       rather than starting it again, or a drag would hold it invisible. */
+    function dropMark(hole, spot, line) {
         if (!S.dropRing) return;
+        var i, n = spot && line && line.length > 1 ? Math.min(line.length, BEAD_N) : 0;
+        for (i = 0; i < BEAD_N; i++) {
+            var bead = S.beads[i];
+            if (i >= n) { bead.visible = false; continue; }
+            bead.position.set(line[i].x, groundY(hole, line[i]) + 0.01, line[i].z);
+            bead.scale.setScalar(G3.ballR(hole) * 0.6);
+            bead.visible = true;
+        }
         if (!spot) { S.dropRing.visible = false; return; }
-        var s = P.surfaceUnder(hole, spot.x, spot.z, spot.y + P.stepUp(hole));
-        S.dropRing.position.set(spot.x, (s ? s.y : spot.y - G3.ballR(hole)) + 0.012, spot.z);
+        S.dropRing.position.set(spot.x, groundY(hole, spot) + 0.012, spot.z);
+        if (S.dropRing.visible) return;
         S.dropRing.scale.setScalar(G3.ballR(hole) * 2.2);
         S.dropRing.material.opacity = 0;
+        S.beadMat.opacity = 0;
         S.dropRing.visible = true;
         S.dropT = 0;
+    }
+
+    function groundY(hole, spot) {
+        var s = P.surfaceUnder(hole, spot.x, spot.z, spot.y + P.stepUp(hole));
+        return s ? s.y : spot.y - G3.ballR(hole);
     }
 
     function clear(th) {
@@ -1148,6 +1186,7 @@
         S.trCount = 0; S.trAt = -1; S.lastTr = null; S.trStrand++; S.trFade = 0;
         S.track.geometry.setDrawRange(0, 0);
         S.dropRing.visible = false;
+        for (i = 0; i < BEAD_N; i++) S.beads[i].visible = false;
         S.ringsLive = 0;
         S.queue.length = 0;
         S.air = 0; S.vx = S.vy = S.vz = 0;

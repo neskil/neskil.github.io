@@ -800,14 +800,22 @@
 
             <div class="toast" id="toast"></div>
             <!-- After the water or out of play (game.js → the penalty card): a
-                 moment held on it, a tap skipping it, then the choice. -->
+                 moment held on it, a tap skipping it, then the choice — and,
+                 where the line back from the pin has lies on it, a slider for
+                 where on it the drop goes. -->
             <div class="pen-skip" id="pen-skip" hidden aria-hidden="true">Tap to skip</div>
             <div class="penalty" id="penalty" hidden role="dialog" aria-labelledby="pen-title">
                 <span class="pen-title" id="pen-title">Water hazard</span>
                 <p class="pen-sub" id="pen-sub"></p>
+                <div class="pen-line" id="pen-line" hidden>
+                    <span class="pen-end" aria-hidden="true">Near</span>
+                    <input type="range" class="pen-slider" id="pen-slider" min="0" max="0" step="1" value="0" aria-label="Where on the line back to drop" aria-describedby="pen-dist" />
+                    <span class="pen-end" aria-hidden="true">Back</span>
+                    <span class="pen-dist" id="pen-dist"></span>
+                </div>
                 <div class="pen-row">
                     <button type="button" class="pen-btn pen-drop" id="pen-drop" title="Drop (D)">Drop <b id="pen-drop-cost">+1</b></button>
-                    <button type="button" class="pen-btn pen-again" id="pen-again" title="Re-hit (Enter)">Re-hit <b id="pen-again-cost">+1</b><span class="pen-count" id="pen-count" aria-hidden="true">5</span></button>
+                    <button type="button" class="pen-btn pen-again pen-def" id="pen-again" title="Re-hit (Enter)">Re-hit <b id="pen-again-cost">+1</b><span class="pen-count" id="pen-count" aria-hidden="true">5</span></button>
                 </div>
             </div>
             <!-- Where the flag is, on a hole laid on a world's own ground
