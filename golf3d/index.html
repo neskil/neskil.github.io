@@ -29,8 +29,17 @@
     <link rel="icon" href="../favicon.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@900&text=RIFT&display=swap" rel="stylesheet">
+    <!-- The fonts are not waited for. A stylesheet in the head holds every
+         script below it until it arrives, so a slow answer from Google held
+         the whole game; asked for as print, they block nothing, and turn into
+         the page's own the moment they land. Until then the fallbacks in
+         style.css stand in. -->
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@900&text=RIFT&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@900&text=RIFT&display=swap" rel="stylesheet">
+    </noscript>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-9GP823TGLB"></script>
     <script>
         window.dataLayer = window.dataLayer || [];

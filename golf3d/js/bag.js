@@ -580,6 +580,7 @@
             uCfB: { value: new THREE.Color(0, 0, 0) },
             uCfC: { value: new THREE.Color(0, 0, 0) },
             uCfGrip: { value: 0 },
+            uCfOne: { value: 1 },
             uCfD: { value: new THREE.Color(0, 0, 0) },
             uCfBase: { value: new THREE.Color(0, 0, 0) }
         };
@@ -620,6 +621,22 @@
         'uniform int uCfMode;', 'uniform int uCfGrip;', 'uniform float uCfTime;', 'uniform float uCfGlow;',
         'uniform vec3 uCfA;', 'uniform vec3 uCfB;', 'uniform vec3 uCfC;', 'uniform vec3 uCfD;', 'uniform vec3 uCfBase;',
         'varying vec3 vCfP;', 'varying vec3 vCfN;', 'varying float vCfS;',
+        /* The loops below run to `CF_ONE`, which is always 1 — but on WebGL2
+           it is a uniform, so the compiler cannot know that. Chrome on
+           Windows hands every shader to Direct3D's compiler, which unrolls a
+           loop it can count and inlines every call: fbm's four octaves at
+           seventeen call sites, the voronoi's twenty-seven cells at six, all
+           written out in full in every program that wears a finish. Each of
+           the five took 10 to 15 seconds to compile on a first visit, before
+           the page could show anything; with loops it cannot count, 2.6. The
+           pattern is the same to the last bit. WebGL1's GLSL only allows a
+           loop that counts to a constant, so there it stays one. */
+        'uniform int uCfOne;',
+        '#if __VERSION__ >= 300',
+        '#define CF_ONE uCfOne',
+        '#else',
+        '#define CF_ONE 1',
+        '#endif',
         'float cfHash(vec3 p) {',
         '  p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));',
         '  p *= 17.0;',
@@ -638,7 +655,7 @@
         '}',
         'float cfFbm(vec3 p) {',
         '  float s = 0.0, a = 0.5;',
-        '  for (int i = 0; i < 4; i++) { s += a * cfNoise(p); p = p * 2.03 + vec3(1.7, 9.2, 4.1); a *= 0.5; }',
+        '  for (int i = 0; i < 4 * CF_ONE; i++) { s += a * cfNoise(p); p = p * 2.03 + vec3(1.7, 9.2, 4.1); a *= 0.5; }',
         '  return s / 0.9375;',
         '}',
         // Distance to the nearest and second-nearest of a jittered lattice,
@@ -647,7 +664,7 @@
         '  vec3 i = floor(p), f = fract(p);',
         '  float d1 = 8.0, d2 = 8.0;',
         '  cell = i; at = p;',
-        '  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {',
+        '  for (int z = -1; z <= CF_ONE; z++) for (int y = -1; y <= CF_ONE; y++) for (int x = -1; x <= CF_ONE; x++) {',
         '    vec3 g = vec3(float(x), float(y), float(z));',
         '    vec3 o = g + cfHash3(i + g) * 0.85 + 0.075;',
         '    vec3 r = o - f;',
