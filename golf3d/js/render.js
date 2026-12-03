@@ -3412,6 +3412,324 @@
         return g;
     }
 
+    /* ── leaf-card trees (v1.315.0) ──────────────────────────────────────
+
+       The owner: "can you make them nicer? take inspo from models found in
+       the portal worlds?" The Portals worlds' trees (vendor/portals →
+       kit/flora.js) get their look from one idea, which is reimplemented
+       here in this renderer's own terms rather than borrowed: a tree is a
+       skeleton — a trunk and a few boughs — with its foliage as a lumpy dark
+       core shingled over with small cut-out cards, each one a printed
+       cluster of leaves (or, on a conifer, a bough of needles) from one
+       procedural atlas. The core stops you seeing through the crown; the
+       cards make the silhouette ragged and catch the light leaf by leaf; and
+       every card's normal points out from the middle of the crown, so the
+       whole thing shades like one soft volume and is dark inside and under.
+
+       One atlas (leafAtlas) for every tree: a leaf cluster, a conifer bough
+       and a solid cell the bark and the core sample. The geometry carries
+       `aLeaf` — 1 for foliage, which the instance colour tints, 0 for bark,
+       which keeps its own brown — so a whole tree, trunk and all, is one
+       instanced draw. Sizes are a tree one unit tall standing on y = 0. */
+    var ATLAS_CELL = { leaf: [0, 0.5, 0.25, 1], bough: [0.25, 0.5, 0.5, 1], solid: [0.5625, 0.5625, 0.5625, 0.5625] };
+    var _atlas = null;
+    function leafAtlas() {
+        if (_atlas) return _atlas;
+        var S = 128, cv = document.createElement('canvas');
+        cv.width = S * 4; cv.height = S * 2;
+        var g = cv.getContext('2d'), i, a, r, x, y, len, wd, v, k;
+        var rnd = (function () { var s = 7; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
+        function shade(v) { var c = Math.round(255 * v); return 'rgb(' + c + ',' + c + ',' + c + ')'; }
+        // A cluster of leaves: forty-odd pointed ovals radiating from the
+        // middle of the cell, lighter towards the top, each with a midrib.
+        g.save();
+        g.translate(S / 2, S / 2);
+        for (i = 0; i < 90; i++) {
+            a = rnd() * Math.PI * 2;
+            r = Math.sqrt(rnd()) * S * 0.36;
+            x = Math.cos(a) * r; y = Math.sin(a) * r;
+            len = S * (0.075 + rnd() * 0.04); wd = len * (0.55 + rnd() * 0.15);
+            v = 0.62 + 0.38 * (0.5 - y / S) + (rnd() - 0.5) * 0.18;
+            g.save();
+            g.translate(x, y);
+            g.rotate(a + Math.PI / 2 + (rnd() - 0.5) * 0.9);
+            g.beginPath();
+            g.moveTo(0, -len);
+            g.quadraticCurveTo(wd, -len * 0.2, 0, len);
+            g.quadraticCurveTo(-wd, -len * 0.2, 0, -len);
+            g.fillStyle = shade(Math.min(1, v));
+            g.fill();
+            g.strokeStyle = shade(Math.max(0, v - 0.25));
+            g.lineWidth = 1;
+            g.beginPath(); g.moveTo(0, -len * 0.8); g.lineTo(0, len * 0.9); g.stroke();
+            g.restore();
+        }
+        g.restore();
+        // A conifer bough: a stem from the bottom of the cell to its top with
+        // needles swept forward off both sides, narrowing to the tip.
+        g.save();
+        g.translate(S * 1.5, S);
+        g.lineCap = 'round';
+        for (k = 0; k < 5; k++) {
+            var side = [0, -1, 1, -2, 2][k];
+            var sx = side * S * 0.1;
+            for (i = 0; i < 52; i++) {
+                var t = i / 52, py = -t * S * 0.94 - S * 0.03;
+                var px = sx * (1 - t * 0.8) + Math.sin(t * 3) * 2;
+                var nl = S * 0.24 * (1 - t * 0.7) * (side ? (Math.abs(side) > 1 ? 0.6 : 0.85) : 1);
+                v = 0.55 + 0.4 * t + (rnd() - 0.5) * 0.15;
+                g.strokeStyle = shade(Math.min(1, v));
+                g.lineWidth = 3.2;
+                for (var sd = -1; sd <= 1; sd += 2) {
+                    g.beginPath();
+                    g.moveTo(px, py);
+                    g.lineTo(px + sd * nl * 0.85, py - nl * 0.55);
+                    g.stroke();
+                }
+            }
+            g.strokeStyle = shade(0.4);
+            g.lineWidth = 3;
+            g.beginPath(); g.moveTo(sx, -S * 0.03); g.lineTo(0, -S * 0.97); g.stroke();
+        }
+        g.restore();
+        // Solid white, for the bark and the core.
+        g.fillStyle = '#ffffff';
+        g.fillRect(S * 2, 0, S, S);
+        _atlas = new THREE.CanvasTexture(cv);
+        _atlas.anisotropy = 2;
+        return _atlas;
+    }
+
+    function TreeBuilder() { this.p = []; this.n = []; this.c = []; this.u = []; this.l = []; this.i = []; this.count = 0; }
+    TreeBuilder.prototype.v = function (p, n, c, uv, leaf) {
+        this.p.push(p[0], p[1], p[2]);
+        var nl = Math.hypot(n[0], n[1], n[2]) || 1;
+        this.n.push(n[0] / nl, n[1] / nl, n[2] / nl);
+        this.c.push(c[0], c[1], c[2]);
+        this.u.push(uv[0], uv[1]);
+        this.l.push(leaf);
+        return this.count++;
+    };
+    TreeBuilder.prototype.quad = function (a, b, c, d) { this.i.push(a, b, c, a, c, d); };
+    TreeBuilder.prototype.geometry = function () {
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
+        g.setAttribute('aLeaf', new THREE.Float32BufferAttribute(this.l, 1));
+        g.setIndex(this.i);
+        return g;
+    };
+    function tseed(seed) {
+        var s = (seed * 2654435761) >>> 0 || 1;
+        return function () { s = (s + 0x6d2b79f5) >>> 0; var t = s; t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    }
+    var BARK = [0.34, 0.25, 0.17], SOLID = [ATLAS_CELL.solid[0], ATLAS_CELL.solid[1]];
+    // A tapering tube of bark through pts, `sides` round.
+    function barkTube(G, pts, rad, sides) {
+        var rings = [], i, k;
+        for (i = 0; i < pts.length; i++) {
+            var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+            var t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], tl = Math.hypot(t[0], t[1], t[2]) || 1;
+            t = [t[0] / tl, t[1] / tl, t[2] / tl];
+            var up = Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+            var n1 = [up[1] * t[2] - up[2] * t[1], up[2] * t[0] - up[0] * t[2], up[0] * t[1] - up[1] * t[0]];
+            var nl = Math.hypot(n1[0], n1[1], n1[2]); n1 = [n1[0] / nl, n1[1] / nl, n1[2] / nl];
+            var n2 = [t[1] * n1[2] - t[2] * n1[1], t[2] * n1[0] - t[0] * n1[2], t[0] * n1[1] - t[1] * n1[0]];
+            var ring = [];
+            for (k = 0; k < sides; k++) {
+                var an = k / sides * Math.PI * 2, ca = Math.cos(an), sa = Math.sin(an);
+                var d = [n1[0] * ca + n2[0] * sa, n1[1] * ca + n2[1] * sa, n1[2] * ca + n2[2] * sa];
+                var dk = 0.8 + 0.2 * (i / (pts.length - 1 || 1));
+                ring.push(G.v([pts[i][0] + d[0] * rad[i], pts[i][1] + d[1] * rad[i], pts[i][2] + d[2] * rad[i]], d,
+                    [BARK[0] * dk, BARK[1] * dk, BARK[2] * dk], SOLID, 0));
+            }
+            if (i) for (k = 0; k < sides; k++) G.quad(rings[i - 1][k], rings[i - 1][(k + 1) % sides], ring[(k + 1) % sides], ring[k]);
+            rings.push(ring);
+        }
+    }
+    var _ico = {};
+    function icoDirs(detail) {
+        if (_ico[detail]) return _ico[detail];
+        var g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, out = [];
+        for (var k = 0; k < p.count; k++) out.push([p.getX(k), p.getY(k), p.getZ(k)]);
+        return (_ico[detail] = out);
+    }
+    /* One clump of foliage: a lumpy dark core and `cards` leaf cards
+       shingled over its upper surface. `crown` is the middle of the whole
+       crown, which the shading and the card normals are taken from. */
+    function foliageClump(G, rnd, c, r, cards, crown, crownR, cell, detail) {
+        var w = [], k, d, j;
+        for (k = 0; k < 3; k++) w.push([(rnd() - 0.5) * 6, (rnd() - 0.5) * 6, (rnd() - 0.5) * 6, rnd() * 6.28]);
+        function lump(d) { var s = 0; for (var q = 0; q < 3; q++) s += Math.sin(d[0] * w[q][0] + d[1] * w[q][1] + d[2] * w[q][2] + w[q][3]); return 1 + 0.22 * s / 3; }
+        var dirs = icoDirs(detail), base = G.count;
+        for (k = 0; k < dirs.length; k++) {
+            d = dirs[k];
+            var s = lump(d) * 0.82, p = [c[0] + d[0] * r * s, c[1] + d[1] * r * s * (d[1] < 0 ? 0.7 : 1), c[2] + d[2] * r * s];
+            var q = [p[0] - crown[0], p[1] - crown[1], p[2] - crown[2]], ql = Math.hypot(q[0], q[1], q[2]) || 1;
+            var f = (0.3 + 0.18 * (d[1] * 0.5 + 0.5)) * (0.55 + 0.45 * Math.min(1, ql / crownR));
+            G.v(p, [d[0] * 0.6 + q[0] / ql * 0.4, d[1] * 0.6 + q[1] / ql * 0.4, d[2] * 0.6 + q[2] / ql * 0.4], [f, f, f], SOLID, 1);
+        }
+        for (k = 0; k < dirs.length; k += 3) G.i.push(base + k, base + k + 1, base + k + 2);
+        // The cards: a golden-angle spiral down from the top, over the upper
+        // three quarters of the clump, each tilted out and drooping a little.
+        var off = rnd() * 6.28;
+        for (j = 0; j < cards; j++) {
+            var yy = 1 - (j + 0.5) / cards * 1.55, rr = Math.sqrt(Math.max(0, 1 - yy * yy)), th = off + j * 2.39996;
+            d = [Math.cos(th) * rr + (rnd() - 0.5) * 0.25, yy + (rnd() - 0.5) * 0.2, Math.sin(th) * rr + (rnd() - 0.5) * 0.25];
+            var dl = Math.hypot(d[0], d[1], d[2]); d = [d[0] / dl, d[1] / dl, d[2] / dl];
+            var sz = r * (0.6 + rnd() * 0.3), out = 0.78 + rnd() * 0.2;
+            var p2 = [c[0] + d[0] * r * out, c[1] + d[1] * r * out, c[2] + d[2] * r * out];
+            var rv = [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5];
+            var tg = [d[1] * rv[2] - d[2] * rv[1], d[2] * rv[0] - d[0] * rv[2], d[0] * rv[1] - d[1] * rv[0]];
+            var tl = Math.hypot(tg[0], tg[1], tg[2]) || 1; tg = [tg[0] / tl, tg[1] / tl, tg[2] / tl];
+            var U = [d[0] * 0.55 + tg[0] * 0.8, d[1] * 0.55 + tg[1] * 0.8 - 0.2, d[2] * 0.55 + tg[2] * 0.8];
+            var ul = Math.hypot(U[0], U[1], U[2]); U = [U[0] / ul * sz, U[1] / ul * sz, U[2] / ul * sz];
+            var V = [U[1] * d[2] - U[2] * d[1], U[2] * d[0] - U[0] * d[2], U[0] * d[1] - U[1] * d[0]];
+            var vl = Math.hypot(V[0], V[1], V[2]) || 1; V = [V[0] / vl * sz, V[1] / vl * sz, V[2] / vl * sz];
+            var q2 = [p2[0] - crown[0], p2[1] - crown[1], p2[2] - crown[2]], q2l = Math.hypot(q2[0], q2[1], q2[2]) || 1;
+            var nr = [d[0] * 0.45 + q2[0] / q2l * 0.55 + (rnd() - 0.5) * 0.3, d[1] * 0.45 + q2[1] / q2l * 0.55 + rnd() * 0.25,
+                d[2] * 0.45 + q2[2] / q2l * 0.55 + (rnd() - 0.5) * 0.3];
+            var lit = (0.62 + 0.38 * Math.min(1, q2l / crownR)) * (0.75 + 0.3 * (q2[1] / crownR * 0.5 + 0.5)) * (0.88 + rnd() * 0.24);
+            var lo = [lit * 0.82, lit * 0.82, lit * 0.82], hi = [lit * 1.05, lit * 1.05, lit * 1.05];
+            var fx = rnd() < 0.5, u0 = fx ? cell[2] : cell[0], u1 = fx ? cell[0] : cell[2];
+            var i0 = G.v([p2[0] - U[0] - V[0], p2[1] - U[1] - V[1], p2[2] - U[2] - V[2]], nr, lo, [u0, cell[1]], 1);
+            var i1 = G.v([p2[0] - U[0] + V[0], p2[1] - U[1] + V[1], p2[2] - U[2] + V[2]], nr, lo, [u1, cell[1]], 1);
+            var i2 = G.v([p2[0] + U[0] + V[0], p2[1] + U[1] + V[1], p2[2] + U[2] + V[2]], nr, hi, [u1, cell[3]], 1);
+            var i3 = G.v([p2[0] + U[0] - V[0], p2[1] + U[1] - V[1], p2[2] + U[2] - V[2]], nr, hi, [u0, cell[3]], 1);
+            G.quad(i0, i1, i2, i3);
+        }
+    }
+    /* A broadleaf one unit tall: a leaning trunk forking into three or four
+       boughs, a clump at the end of each and one over the middle. With
+       `crownOnly` there is no wood and the crown is centred on the origin,
+       one unit across, for a tree whose trunk is drawn on its own (addTree). */
+    function broadleafTree(seed, lo, crownOnly) {
+        var G = new TreeBuilder(), rnd = tseed(seed + 11), i;
+        var lean = [(rnd() - 0.5) * 0.06, (rnd() - 0.5) * 0.06];
+        var crown = [lean[0], 0.62, lean[1]], crownR = 0.4;
+        var nb = lo ? 2 : 3 + (rnd() < 0.5 ? 1 : 0), tips = [];
+        if (!crownOnly) barkTube(G, [[0, 0, 0], [lean[0] * 0.5, 0.2, lean[1] * 0.5], [lean[0], 0.42, lean[1]]], [0.045, 0.034, 0.024], lo ? 5 : 6);
+        var a0 = rnd() * 6.28;
+        for (i = 0; i < nb; i++) {
+            var a = a0 + i / nb * 6.28 + (rnd() - 0.5) * 0.6, out = 0.2 + rnd() * 0.08, yb = 0.34 + rnd() * 0.08;
+            var b0 = [lean[0] * yb / 0.46, yb, lean[1] * yb / 0.46];
+            var tip = [b0[0] + Math.cos(a) * out, yb + 0.18 + rnd() * 0.1, b0[2] + Math.sin(a) * out];
+            if (!crownOnly) barkTube(G, [b0, [(b0[0] + tip[0]) / 2, (b0[1] + tip[1]) / 2 + 0.02, (b0[2] + tip[2]) / 2], tip], [0.02, 0.013, 0.007], 4);
+            tips.push(tip);
+        }
+        if (lo) {
+            foliageClump(G, rnd, crown, 0.36, 20, crown, crownR, ATLAS_CELL.leaf, 0);
+        } else {
+            foliageClump(G, rnd, [crown[0], crown[1] + 0.08, crown[2]], 0.27, 22, crown, crownR, ATLAS_CELL.leaf, 1);
+            tips.forEach(function (t) {
+                foliageClump(G, rnd, [t[0], t[1] + 0.04, t[2]], 0.17 + rnd() * 0.05, 14, crown, crownR, ATLAS_CELL.leaf, 0);
+            });
+        }
+        var g = G.geometry();
+        if (crownOnly) { g.translate(-crown[0], -crown[1], -crown[2]); g.scale(1.45, 1.45, 1.45); }
+        return g;
+    }
+    /* A conifer one unit tall: a straight stem, a dark spire of a core, and
+       whorls of drooping bough cards, long at the bottom and short at the
+       top, each whorl turned from the last. With `crownOnly`, no stem and the
+       foliage from y = 0 up. */
+    function boughCard(G, base, tip, side, hw, up, lo2, hi2, cell) {
+        var i0 = G.v([base[0] - side[0] * hw * 0.35, base[1] - side[1] * hw * 0.35, base[2] - side[2] * hw * 0.35], up, lo2, [cell[0], cell[1]], 1);
+        var i1 = G.v([base[0] + side[0] * hw * 0.35, base[1] + side[1] * hw * 0.35, base[2] + side[2] * hw * 0.35], up, lo2, [cell[2], cell[1]], 1);
+        var i2 = G.v([tip[0] + side[0] * hw, tip[1] + side[1] * hw, tip[2] + side[2] * hw], up, hi2, [cell[2], cell[3]], 1);
+        var i3 = G.v([tip[0] - side[0] * hw, tip[1] - side[1] * hw, tip[2] - side[2] * hw], up, hi2, [cell[0], cell[3]], 1);
+        G.quad(i0, i1, i2, i3);
+    }
+    function coniferTree(seed, lo, crownOnly) {
+        var G = new TreeBuilder(), rnd = tseed(seed + 23), T = lo ? 6 : 10, per = lo ? 5 : 7, i, j;
+        var y0 = crownOnly ? 0 : 0.14, y1 = 1;
+        if (!crownOnly) barkTube(G, [[0, 0, 0], [0, 0.5, 0], [0, 0.9, 0]], [0.032, 0.02, 0.006], lo ? 5 : 6);
+        // The core: a dark cone so the crown is never see-through.
+        var core = new THREE.ConeGeometry(0.17, (y1 - y0) * 0.9, lo ? 6 : 8, 1, true), cp = core.attributes.position, cn = core.attributes.normal;
+        var cb = G.count, cidx = core.index.array;
+        for (i = 0; i < cp.count; i++) {
+            var yy = cp.getY(i) + y0 + (y1 - y0) * 0.45;
+            var f = 0.26 + 0.16 * (yy - y0) / (y1 - y0);
+            G.v([cp.getX(i), yy, cp.getZ(i)], [cn.getX(i), cn.getY(i), cn.getZ(i)], [f, f, f], SOLID, 1);
+        }
+        for (i = 0; i < cidx.length; i++) G.i.push(cb + cidx[i]);
+        var cell = ATLAS_CELL.bough, mid = [0, (y0 + y1) / 2, 0];
+        for (i = 0; i < T; i++) {
+            var t = i / (T - 1), y = y0 + (y1 - y0) * (0.04 + 0.88 * t);
+            var L = 0.3 * Math.pow(1 - t, 0.9) + 0.05, wd = L * 1.05, a0 = rnd() * 6.28;
+            for (j = 0; j < per; j++) {
+                var a = a0 + j / per * 6.28 + (rnd() - 0.5) * 0.4, dx = Math.cos(a), dz = Math.sin(a);
+                var droop = 0.25 + rnd() * 0.25, L2 = L * (0.85 + rnd() * 0.3);
+                var base = [dx * 0.02, y, dz * 0.02], tip = [dx * L2, y - L2 * droop, dz * L2];
+                // Rolled about its own length, so a whorl reads from the side as well as from above.
+                var roll = (j % 2 ? 1 : -1) * (0.35 + rnd() * 0.25);
+                var side = [-dz * Math.cos(roll), Math.sin(roll), dx * Math.cos(roll)];
+                var hw = wd * 0.5;
+                var up = [dx * 0.4, 1, dz * 0.4];
+                var lit = (0.66 + 0.34 * t) * (0.88 + rnd() * 0.24), lo2 = [lit * 0.7, lit * 0.7, lit * 0.7], hi2 = [lit * 1.05, lit * 1.05, lit * 1.05];
+                boughCard(G, base, tip, side, hw, up, lo2, hi2, cell);
+                // …crossed by a second, rolled the other way and steeper, so
+                // a bough still has body when it is seen end on.
+                if (!lo) boughCard(G, base, tip, [-dz * Math.cos(-roll * 2.2), Math.sin(-roll * 2.2), dx * Math.cos(-roll * 2.2)], hw * 0.8, up, lo2, hi2, cell);
+            }
+        }
+        // …and the leader: one upright card at the top.
+        var lt = G.count, th2 = 0.08, ld = [0.9, 0.9, 0.9];
+        G.v([-th2 * 0.5, y1 - 0.12, 0], [0, 0.3, 1], ld, [cell[0], cell[1]], 1);
+        G.v([th2 * 0.5, y1 - 0.12, 0], [0, 0.3, 1], ld, [cell[2], cell[1]], 1);
+        G.v([th2 * 0.5, y1 + 0.04, 0], [0, 0.3, 1], ld, [cell[2], cell[3]], 1);
+        G.v([-th2 * 0.5, y1 + 0.04, 0], [0, 0.3, 1], ld, [cell[0], cell[3]], 1);
+        G.quad(lt, lt + 1, lt + 2, lt + 3);
+        return G.geometry();
+    }
+    var _treeCache = {};
+    function treeShape(kind, variant, lo, crownOnly) {
+        var key = kind + variant + (lo ? 'l' : 'h') + (crownOnly ? 'c' : '');
+        if (_treeCache[key]) return _treeCache[key];
+        var g = kind === 'conifer' ? coniferTree(variant * 7 + 3, lo, crownOnly) : broadleafTree(variant * 5 + 1, lo, crownOnly);
+        // Shared across holes: disposeGroup's dispose only frees the GPU copy,
+        // which three uploads again the next time a hole draws it.
+        return (_treeCache[key] = g);
+    }
+    /* The material for leaf cards: cut out by the atlas, both faces drawn,
+       and — instanced — the instance colour tinting the foliage only
+       (`aLeaf`), so the bark stays bark. Its shadow is cut out too. */
+    function leafify(m) {
+        m.map = leafAtlas();
+        m.alphaTest = 0.42;
+        m.side = THREE.DoubleSide;
+        m.vertexColors = true;
+        var prev = m.onBeforeCompile;
+        m.onBeforeCompile = function (sh) {
+            if (prev) prev(sh);
+            sh.vertexShader = sh.vertexShader
+                .replace('#include <common>', '#include <common>\nattribute float aLeaf;')
+                .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n\tvColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, aLeaf);\n#endif');
+        };
+        var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+        m.customProgramCacheKey = function () { return key + '|leafcard'; };
+        return m;
+    }
+    // A leaf material of cards in the colour of a plain one (addTree's
+    // crowns), made once per material and kept on it.
+    function cardLeaf(plain) {
+        var u = plain.userData;
+        if (!u.card) {
+            u.card = leafify(new THREE.MeshLambertMaterial({ color: plain.color.clone() }));
+            if (u.card.color) u.card.color.multiplyScalar(1.35);   // the cards' baked shade darkens it
+            plain.addEventListener('dispose', function () { if (u.card) { u.card.dispose(); u.card = null; } });
+        }
+        return u.card;
+    }
+    var _leafDepth = null;
+    function leafDepth() {
+        return _leafDepth || (_leafDepth = new THREE.MeshDepthMaterial({
+            depthPacking: THREE.RGBADepthPacking, map: leafAtlas(), alphaTest: 0.42, side: THREE.DoubleSide }));
+    }
+
     function fringeShapes() {
         var bush = new THREE.IcosahedronGeometry(1, 0);
         bush.scale(1, 0.62, 1); bush.translate(0, 0.42, 0);
@@ -3428,14 +3746,19 @@
         // country, so they get the full cut (see spruceGeometry).
         var cone = spruceGeometry(2.2, R.quality === 'low');
         var crown = crownGeometry(R.quality === 'low');
-        return { bush: bush, heather: heather, tussock: tussock, rock: rock,
+        var out = { bush: bush, heather: heather, tussock: tussock, rock: rock,
             bloom: bloom, trunk: trunk, cone: cone, crown: crown };
+        for (var v = 0; v < 3; v++) {
+            out['ftreeC' + v] = treeShape('conifer', v + 3, R.quality === 'low');
+            out['ftreeB' + v] = treeShape('broadleaf', v + 3, R.quality === 'low');
+        }
+        return out;
     }
 
     function addFringe(group, hole, theme) {
         var spec = theme.fringe;
         if (!spec || !hole.open || !hole.fence || hole.stakes === false || hole.portal) return;
-        var fences = P.fenceRects(hole), pads = hole.pads;
+        var fences = P.fenceRects(hole), pads = hole.pads, fstyle = treeStyle(hole);
         var minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, q, p;
         for (q = 0; q < pads.length; q++) {
             p = pads[q];
@@ -3467,7 +3790,7 @@
                 !P.surfaceTop(hole, x, z + r) || !P.surfaceTop(hole, x, z - r);
         }
 
-        var shrubs = spec.shrubs, density = spec.density || 0.5, count = 0;
+        var shrubs = spec.shrubs, density = spec.density || 0.5, count = 0, mix = woodsMix(hole);
         var x, z, gx, gz, h1, h2, h3, h4, s, d, line, w, n, size, k, kind, y, slope;
         for (gx = minX; gx <= maxX && count < FRINGE_MAX; gx += FRINGE_STEP) {
             for (gz = minZ; gz <= maxZ && count < FRINGE_MAX; gz += FRINGE_STEP) {
@@ -3499,7 +3822,7 @@
                    the stakes and the thicket is thick: a stand, wherever it
                    falls, rather than a row along either line. */
                 var tree = spec.trees && d > Math.max(3, line + 1.2) && n > 0.55 &&
-                    h4 < spec.trees * (n - 0.45) * 0.9;
+                    h4 < spec.trees * mix.amount * (n - 0.45) * 0.9;
                 if (!tree && h3 >= w) continue;
                 // Not on a bank too steep to grow on.
                 slope = Math.abs(P.padHeight(s.pad, x + 0.3, z) - s.y) +
@@ -3511,10 +3834,17 @@
                 if (tree) {
                     var th = 2.2 + h1 * 1.6, cr = 0.75 + h2 * 0.45;
                     var conifer = treeHash(x + 0.5, z - 0.5) < (spec.conifer === undefined ? 0.5 : spec.conifer);
-                    put('trunk', 0x6b503a, x, y - 0.2, z, 1.4, th * (conifer ? 0.55 : 0.75), 1.4, h1 * 6.28);
-                    put(conifer ? 'cone' : 'crown', spec.leaf[h3 < w / 2 ? 0 : 1],
-                        x, y + (conifer ? th * 0.3 : th * 0.78), z,
-                        cr, cr * (conifer ? 1 + h4 : 0.9), cr, h2 * 6.28);
+                    if (fstyle === 'facet' || (fstyle === 'mix' && treeHash(x * 1.37 - 2.1, z * 0.71 + 4.4) >= 0.5)) {
+                        put('trunk', 0x6b503a, x, y - 0.2, z, 1.4, th * (conifer ? 0.55 : 0.75), 1.4, h1 * 6.28);
+                        put(conifer ? 'cone' : 'crown', spec.leaf[h3 < w / 2 ? 0 : 1],
+                            x, y + (conifer ? th * 0.3 : th * 0.78), z,
+                            cr, cr * (conifer ? 1 + h4 : 0.9), cr, h2 * 6.28);
+                        continue;
+                    }
+                    // A leaf-card tree (v1.315.0), trunk and all: see leafAtlas.
+                    var fv = Math.floor(h4 * 3) % 3;
+                    if (conifer) put('ftreeC' + fv, spec.leaf[h3 < w / 2 ? 0 : 1], x, y - 0.05, z, cr * 1.6, th * 1.25, cr * 1.6, h2 * 6.28);
+                    else put('ftreeB' + fv, spec.leaf[h3 < w / 2 ? 0 : 1], x, y - 0.05, z, cr * 2.2, th * 1.05, cr * 2.2, h2 * 6.28);
                     continue;
                 }
 
@@ -3537,13 +3867,29 @@
         var key, lot, mesh, i, mat;
         for (key in lots) {
             lot = lots[key];
-            mat = new THREE.MeshLambertMaterial({
-                color: new THREE.Color(lot.colour).multiplyScalar(1 - wet * 0.22),
-                vertexColors: !!shapes[lot.shape].attributes.color
-            });
-            if (lot.shape === 'cone' || lot.shape === 'crown') addSway(mat, lot.shape === 'cone' ? 0.012 : 0.02);
+            var ftree = /^ftree/.test(lot.shape);
+            if (ftree) {
+                // The foliage takes the colour per instance, so the bark keeps its own.
+                mat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
+                addSway(mat, /^ftreeC/.test(lot.shape) ? 0.025 : 0.04, 0.25);
+            } else {
+                mat = new THREE.MeshLambertMaterial({
+                    color: new THREE.Color(lot.colour).multiplyScalar(1 - wet * 0.22),
+                    vertexColors: !!shapes[lot.shape].attributes.color
+                });
+                if (lot.shape === 'cone' || lot.shape === 'crown') addSway(mat, lot.shape === 'cone' ? 0.012 : 0.02);
+            }
             mesh = new THREE.InstancedMesh(shapes[lot.shape], mat, lot.m.length);
             for (i = 0; i < lot.m.length; i++) mesh.setMatrixAt(i, lot.m[i]);
+            if (ftree) {
+                var fc = new THREE.Color();
+                for (i = 0; i < lot.m.length; i++) {
+                    fc.setHex(lot.colour).multiplyScalar((0.88 + treeHash(i * 0.71, i * 1.37) * 0.22) * (1 - wet * 0.22));
+                    mesh.setColorAt(i, fc);
+                }
+                mesh.instanceColor.needsUpdate = true;
+                mesh.customDepthMaterial = leafDepth();
+            }
             mesh.instanceMatrix.needsUpdate = true;
             mesh.castShadow = lot.shape !== 'bloom';
             mesh.receiveShadow = true;
@@ -3613,7 +3959,9 @@
        centimetres nobody sees. One set of uniforms is shared by every
        swaying material and stepped once a frame (swayTrees). */
     var SWAY_U = { uSwayT: { value: 0 }, uSwayW: { value: new THREE.Vector3(0, 0, 0) } };
-    function addSway(m, amp) {
+    function addSway(m, amp, root) {
+        // `root`: how far up the shape (in its own units) the sway starts.
+        var bias = root === undefined ? 0.9 : -root;
         var prev = m.onBeforeCompile;
         m.onBeforeCompile = function (sh) {
             if (prev) prev(sh);
@@ -3626,7 +3974,7 @@
                     '#ifdef USE_INSTANCING',
                     'mvPosition = instanceMatrix * mvPosition;',
                     'vec3 swRoot = instanceMatrix[3].xyz;',
-                    'float swH = max(0.0, transformed.y + 0.9) * length(instanceMatrix[1].xyz);',
+                    'float swH = max(0.0, transformed.y + ' + bias.toFixed(2) + ') * length(instanceMatrix[1].xyz);',
                     'float swPh = dot(swRoot.xz, vec2(0.37, 0.61));',
                     'float swRock = 0.65 + 0.35 * sin(uSwayT * (1.1 + uSwayW.z * 1.4) + swPh);',
                     'float swFl = sin(uSwayT * (2.2 + uSwayW.z) + swPh * 3.1 + mvPosition.y * 1.3);',
@@ -3637,7 +3985,7 @@
                 ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|sway' + amp; };
+        m.customProgramCacheKey = function () { return key + '|sway' + amp + '|' + bias; };
         return m;
     }
 
@@ -3655,15 +4003,49 @@
         return m;
     }
 
+    /* Which trees a hole grows (v1.315.0). The owner, on the leaf-card
+       trees: "not all holes need the leaf styled maps — key is having them
+       varied." So each hole draws its own: the leaf-card wood ('card'), the
+       faceted one it had before ('facet'), or the two mixed through each
+       other ('mix'), off where its tee and cup are, so a round changes from
+       hole to hole and a hole is the same on every visit. The woods, the
+       fringe and the trees in play all ask this, so a hole agrees with itself. */
+    function treeStyle(hole) {
+        if (!hole || !hole.tee || !hole.cup) return 'mix';
+        var h = treeHash(hole.tee.x * 0.731 + hole.cup.z * 0.217 + 3.3, hole.tee.z * 0.389 - hole.cup.x * 0.553 + 1.9);
+        return h < 0.4 ? 'card' : (h < 0.7 ? 'mix' : 'facet');
+    }
+
+    /* How wooded this hole is, against its course's own `woods`. A course
+       is one country, but no two holes in it are cut through the same stand
+       (the owner, v1.313.0: "the amount of trees per map can differ"), so
+       each hole gets a factor on the course's density, from 0.45 (a clearing)
+       to 1.5 (deep wood), and a nudge to its mix of conifer and broadleaf —
+       both off the hole's name, so a hole is the same wood every visit. A
+       hole may name its own with `woods: { amount, conifer }`, or
+       `woods: false` for none. The fringe's trees follow the same amount. */
+    function woodsMix(hole) {
+        var o = hole.woods, key = String(hole.name || '') + (hole.par || ''), k, h = 0;
+        if (o === false) return { amount: 0, conifer: 0 };
+        for (k = 0; k < key.length; k++) h = (h * 31 + key.charCodeAt(k)) % 100003;
+        var a = treeHash(h * 0.013 + 1.7, h * 0.029 - 3.1), c = treeHash(h * 0.041 - 0.4, h * 0.007 + 2.2);
+        var mix = { amount: 0.45 + a * 1.05, conifer: (c - 0.5) * 0.4 };
+        if (o && o.amount !== undefined) mix.amount = o.amount;
+        if (o && o.conifer !== undefined) mix.conifer = o.conifer;
+        return mix;
+    }
+
     function addWoods(group, hole, theme, plan) {
         var spec = theme.woods;
         if (!spec || !hole.open || !hole.fence || hole.stakes === false || hole.portal) return;
         var fences = P.fenceRects(hole), b = hole.bounds, reach = spec.reach || 30;
         var tee = hole.tee || { x: (b.minX + b.maxX) / 2, z: b.minZ };
-        var density = spec.density || 0.6, conifer = spec.conifer === undefined ? 0.5 : spec.conifer;
+        var mix = woodsMix(hole);
+        var density = (spec.density || 0.6) * mix.amount;
+        var conifer = Math.max(0, Math.min(1, (spec.conifer === undefined ? 0.5 : spec.conifer) + mix.conifer));
         var lo = spec.h ? spec.h[0] : 3, hi = spec.h ? spec.h[1] : 5.5;
         var leaves = spec.leaf, wet = R.weather ? (R.weather.wet || 0) : 0;
-        var lots = { trunk: [], cone: [], crown: [], coneFar: [], crownFar: [] }, count = 0, trees = [], tr;
+        var lots = {}, count = 0, trees = [], tr, style = treeStyle(hole);
         // Each tree's parts are kept together until the end, so a hole with
         // more than WOODS_MAX of them can be thinned evenly over the whole
         // wood rather than cut off along one side of the grid.
@@ -3735,40 +4117,61 @@
                 leanX = (treeHash(x * 0.61, z * 1.7) - 0.5) * 0.12;
                 leanZ = (treeHash(z * 0.83, x * 1.3) - 0.5) * 0.12;
                 rootY = y;
-                if (con) {
-                    // A spruce or a pine: a tall cone on a short bole. Far out
-                    // the bole is lost in the wood and is not drawn.
-                    if (!far) put('trunk', 0x5b4330, x, y, z, 1.6, th * 0.3, 1.6, h1 * 6.28);
-                    put(far ? 'coneFar' : 'cone', leaf, x, y + th * 0.18, z, cr, th * 0.38, cr, h2 * 6.28);
-                } else {
-                    // A broadleaf keeps its trunk however far out: without
-                    // one its crown is a ball floating over the heather.
-                    put('trunk', 0x6b503a, x, y, z, 1.9, th * 0.62, 1.9, h1 * 6.28);
-                    put(far ? 'crownFar' : 'crown', leaf, x, y + th * 0.68, z, cr * 1.35, cr * 1.1, cr * 1.35, h2 * 6.28);
+                /* One leaf-card tree a tree (v1.315.0), trunk and all, in one
+                   of three shapes of each kind so a stand is not one tree
+                   repeated; the far wood in the cheaper cut. */
+                if (!(style === 'card' || (style === 'mix' && treeHash(x * 1.37 - 2.1, z * 0.71 + 4.4) < 0.5))) {
+                    // The faceted wood, as it was before the cards.
+                    if (con) {
+                        // A spruce or a pine: a tall cone on a short bole. Far out
+                        // the bole is lost in the wood and is not drawn.
+                        if (!far) put('trunk', 0x5b4330, x, y, z, 1.6, th * 0.3, 1.6, h1 * 6.28);
+                        put(far ? 'coneFar' : 'cone', leaf, x, y + th * 0.18, z, cr, th * 0.38, cr, h2 * 6.28);
+                    } else {
+                        // A broadleaf keeps its trunk however far out: without
+                        // one its crown is a ball floating over the heather.
+                        put('trunk', 0x6b503a, x, y, z, 1.9, th * 0.62, 1.9, h1 * 6.28);
+                        put(far ? 'crownFar' : 'crown', leaf, x, y + th * 0.68, z, cr * 1.35, cr * 1.1, cr * 1.35, h2 * 6.28);
+                    }
+                    continue;
                 }
+                var vr = Math.floor(treeHash(x * 2.3 + 0.1, z * 1.9 - 0.4) * 3) % 3;
+                if (con) put((far ? 'conF' : 'con') + vr, leaf, x, y - 0.05, z, cr * 3.1, th * 1.15, cr * 3.1, h2 * 6.28);
+                else put((far ? 'broF' : 'bro') + vr, leaf, x, y - 0.05, z, cr * 2.35, th * 0.92, cr * 2.35, h2 * 6.28);
             }
         }
         var every = Math.max(1, trees.length / WOODS_MAX), q;
         for (q = 0; q < trees.length; q += every) {
-            trees[Math.floor(q)].forEach(function (part) { lots[part.s].push(part); });
+            trees[Math.floor(q)].forEach(function (part) { (lots[part.s] || (lots[part.s] = [])).push(part); });
             count++;
         }
         if (!count) return;
         // The near wood in the full cut, the far wood (past `far`) in the
         // cheap one: see spruceGeometry.
-        var shapes = { trunk: new THREE.CylinderGeometry(0.1, 0.16, 1, 6),
-            cone: spruceGeometry(2.6, R.quality === 'low'), coneFar: spruceGeometry(2.6, true),
-            crown: crownGeometry(R.quality === 'low'), crownFar: crownGeometry(true) };
-        shapes.trunk.translate(0, 0.5, 0);
+        var lowQ = R.quality === 'low', shapes = {};
+        for (var sv = 0; sv < 3; sv++) {
+            shapes['con' + sv] = treeShape('conifer', sv, lowQ);
+            shapes['conF' + sv] = treeShape('conifer', sv, true);
+            shapes['bro' + sv] = treeShape('broadleaf', sv, lowQ);
+            shapes['broF' + sv] = treeShape('broadleaf', sv, true);
+        }
+        if (lots.trunk || lots.cone || lots.crown || lots.coneFar || lots.crownFar) {
+            shapes.trunk = new THREE.CylinderGeometry(0.1, 0.16, 1, 6);
+            shapes.trunk.translate(0, 0.5, 0);
+            shapes.cone = spruceGeometry(2.6, lowQ); shapes.coneFar = spruceGeometry(2.6, true);
+            shapes.crown = crownGeometry(lowQ); shapes.crownFar = crownGeometry(true);
+        }
         var key, lot, mesh, mat, i, col = new THREE.Color(), hv;
         for (key in lots) {
             lot = lots[key];
             if (!lot.length) continue;
-            var leafy = !!shapes[key].attributes.color;
-            mat = woodsMaterial(leafy);
+            var card = !!shapes[key].attributes.aLeaf, leafy = !!shapes[key].attributes.color;
+            mat = card ? leafify(woodsMaterial(true)) : woodsMaterial(leafy);
             // Conifers are stiffer than broadleaves, as swayTrees has it.
-            if (leafy) addSway(mat, /^cone/.test(key) ? 0.012 : 0.02);
+            if (card) addSway(mat, /^con/.test(key) ? 0.025 : 0.04, 0.25);
+            else if (leafy) addSway(mat, /^cone/.test(key) ? 0.012 : 0.02);
             mesh = new THREE.InstancedMesh(shapes[key], mat, lot.length);
+            if (card) mesh.customDepthMaterial = leafDepth();
             for (i = 0; i < lot.length; i++) {
                 mesh.setMatrixAt(i, lot[i].m);
                 // Each tree a shade of its own, so a stand is not one colour.
@@ -5384,6 +5787,9 @@
         var leaf = R.surf.leaf[a < 0.5 ? 0 : 1];
 
         // The trunk stands still, with every other trunk on the hole (stand).
+        /* …and drawn at the foot exactly as thick as the ball meets it
+           (physics.isTrunk): what you see is what you can play round. */
+        if (P.isTrunk && P.isTrunk(wall)) trunkR = B.hw * P.TRUNK / 1.15;
         stand(group, new THREE.CylinderGeometry(trunkR * 0.7, trunkR * 1.15, h, 7),
             R.surf.walls.tree, B.cx, B.base + h / 2, B.cz);
 
@@ -5398,6 +5804,9 @@
         crownAt.position.set(B.cx, top - crown * 0.4, B.cz);
         group.add(crownAt);
         var lift = crown * 0.4;
+        // The hole's style (treeStyle): faceted, cards, or each tree either.
+        var cards = !wall.still && (R.treeStyle === 'card' ||
+            (R.treeStyle !== 'facet' && treeHash(B.cx * 1.37 - 2.1, B.cz * 0.71 + 4.4) < 0.5));
         if (wall.fir) {
             /* A mountain fir (courses.tree `fir`): a spire rather than a
                cone, four skirts of needles each narrower than the one under
@@ -5413,8 +5822,32 @@
                 mesh.castShadow = true;
                 crownAt.add(mesh);
             }
+        } else if (cards && a < 0.5) {
+            /* A conifer of bough cards (leaf-card trees): the same model as
+               the woods behind it, its crown hung on the pivot, filling the
+               space the two skirts below used to — from 1.4 crowns under the
+               top of the trunk to 1.4 over it. */
+            mesh = new THREE.Mesh(treeShape('conifer', Math.floor(b * 3), R.quality === 'low', true), cardLeaf(leaf));
+            mesh.scale.set(crown * 2.9, crown * 2.8, crown * 2.9);
+            mesh.position.set(0, lift - crown * 1.4, 0);
+            mesh.rotation.y = a * 6.283;
+            mesh.castShadow = true;
+            mesh.customDepthMaterial = leafDepth();
+            crownAt.add(mesh);
+        } else if (cards && b <= 0.62) {
+            // A broadleaf of leaf cards, the size of the two blobs below.
+            mesh = new THREE.Mesh(treeShape('broadleaf', Math.floor(a * 6) % 3, R.quality === 'low', true), cardLeaf(leaf));
+            mesh.scale.setScalar(crown * 1.75);
+            mesh.position.set(0, lift + crown * 0.1, 0);
+            mesh.rotation.y = b * 6.283;
+            mesh.castShadow = true;
+            mesh.customDepthMaterial = leafDepth();
+            crownAt.add(mesh);
         } else if (a < 0.5) {
-            // A conifer: two skirts, the upper one narrower and higher.
+            /* A conifer: two skirts, the upper one narrower and higher. A tree
+               in a thicket (`still`) keeps this and the blobs below, which
+               merge with everything else that stands still (stand) — the
+               card models carry colours that merge would drop. */
             for (i = 0; i < 2; i++) {
                 geo = new THREE.ConeGeometry(crown * (1 - i * 0.34), crown * (2.1 - i * 0.5), 8);
                 mesh = new THREE.Mesh(geo, leaf);
@@ -8614,10 +9047,29 @@
        a rigid transform — its start along the profile, the profile point it
        starts at, and the angle it is turned through — so foldSeg is all the
        camera needs to turn the whole view with the face the ball is on. */
-    var FOLD_MAX = 6;
+    /* The bends (v1.316.0). A hinge is not a crease: the turn is spread over
+       an arc of the net centred on the hinge's z, `r` round (the hinge's own
+       `r`, else the hole's `faces.r`, else FOLD_R), so the floor curves up
+       into the wall and the wall over into the ceiling like the inside of a
+       pipe. The net is unchanged — an arc is as long as the strip it is
+       drawn from — so physics.js, the bot and the suite still see the flat
+       hole, and the ball rolls round the bend at the speed it had. A net
+       piece is then one of two kinds: straight (k = 0) or an arc of constant
+       curvature k = angle / length, and a point a height y over the net at z
+       is drawn at the piece's centre line plus y along its normal there.
+
+       A mesh only bends where it has vertices, so everything on the hole is
+       cut across every arc into strips a tenth of a unit deep when the hole
+       is built (sliceForFold); a deck drawn as four corners would otherwise
+       cross the bend as a straight chord. */
+    var FOLD_MAX = 12, FOLD_R = 1.2, FOLD_STEP = 0.1;
     /* Nothing below this height is folded: the country round a gravity hole
        (its surround, its props) stays where it is, and the hole's own slabs
-       are decks thin enough to stand above it (addPad). */
+       are decks thin enough to stand above it (addPad). Nor is anything
+       beyond the net's own ends (g3Box): the scenery's posts stand up
+       through FOLD_FLOOR, and before the box a post a dozen units past the
+       ceiling had its top folded back over the hole — a yellow line drawn
+       across the whole sky from the post to the room. */
     var FOLD_FLOOR = -0.9;
     (function installFold() {
         var SC = THREE.ShaderChunk;
@@ -8626,21 +9078,21 @@
             '',
             '#ifdef G3_FOLD',
             'uniform vec4 g3Seg[' + FOLD_MAX + '];',
+            'uniform float g3K[' + FOLD_MAX + '];',
             'uniform vec4 g3Fold;',
+            'uniform vec4 g3Box;',
             '#define FOLD_FLOOR ' + FOLD_FLOOR.toFixed(2),
-            'vec4 g3SegAt(float z) {',
-            '    vec4 s = g3Seg[0];',
-            '    for (int i = 1; i < ' + FOLD_MAX + '; i++) {',
-            '        if (float(i) < g3Fold.x && z >= g3Seg[i].x) s = g3Seg[i];',
-            '    }',
-            '    return s;',
-            '}',
-            'bool g3In(vec4 w) { return g3Fold.x > 1.5 && w.x >= g3Fold.y && w.x <= g3Fold.z && w.y >= FOLD_FLOOR; }',
+            'bool g3In(vec4 w) { return g3Fold.x > 1.5 && w.x >= g3Fold.y && w.x <= g3Fold.z && w.y >= FOLD_FLOOR && w.z >= g3Box.x && w.z <= g3Box.y; }',
             'vec4 g3FoldP(vec4 w) {',
             '    if (!g3In(w)) return w;',
-            '    vec4 s = g3SegAt(w.z);',
-            '    float d = w.z - s.x, c = cos(s.w), n = sin(s.w);',
-            '    return vec4(w.x, s.z + d * n + w.y * c, s.y + d * c - w.y * n, w.w);',
+            '    vec4 s = g3Seg[0]; float k = g3K[0];',
+            '    for (int i = 1; i < ' + FOLD_MAX + '; i++) {',
+            '        if (float(i) < g3Fold.x && w.z >= g3Seg[i].x) { s = g3Seg[i]; k = g3K[i]; }',
+            '    }',
+            '    float d = w.z - s.x, t = s.w + k * d;',
+            '    vec2 p = abs(k) < 1e-5 ? vec2(s.y + d * cos(s.w), s.z + d * sin(s.w))',
+            '                           : vec2(s.y + (sin(t) - sin(s.w)) / k, s.z + (cos(s.w) - cos(t)) / k);',
+            '    return vec4(w.x, p.y + w.y * cos(t), p.x - w.y * sin(t), w.w);',
             '}',
             '#endif',
             ''
@@ -8651,47 +9103,85 @@
         /* Normals are deliberately not folded. Each face of a gravity hole
            has its own "down", and it takes the sun as the floor does: folded
            normals left the ceiling — its turf facing away from the sun —
-           dark, and a wall lit edge-on. (defaultnormal_vertex is untouched.) */
+           dark, and a wall lit edge-on. One exception: a face that points
+           down the net past the first bend is the outside of the room (the
+           back of the wall, the roof over the ceiling), and unfolded it
+           faced the ground and drew nearly black. It takes the sun as the
+           floor's top does. */
+        SC.defaultnormal_vertex = SC.defaultnormal_vertex +
+            '\n#ifdef G3_FOLD\n{\n' +
+            '    vec4 g3w = modelMatrix * vec4( position, 1.0 );\n' +
+            '    if ( g3In( g3w ) && g3Fold.x > 1.5 && g3w.z >= g3Seg[1].x ) {\n' +
+            '        vec3 g3n = ( vec4( transformedNormal, 0.0 ) * viewMatrix ).xyz;\n' +
+            '        if ( g3n.y < -0.3 ) { g3n.y = -g3n.y; transformedNormal = ( viewMatrix * vec4( g3n, 0.0 ) ).xyz; }\n' +
+            '    }\n' +
+            '}\n#endif\n';
         SC.worldpos_vertex = SC.worldpos_vertex.replace(
             'worldPosition = modelMatrix * worldPosition;',
             'worldPosition = modelMatrix * worldPosition;\n\t#ifdef G3_FOLD\n\tworldPosition = g3FoldP( worldPosition );\n\t#endif');
     })();
 
     R.fold = {
-        on: false, segs: [], x0: 0, x1: 0,
+        on: false, segs: [], arcs: [], x0: 0, x1: 0, z0: 0, z1: 0,
         seg: { value: (function () { var a = [], i; for (i = 0; i < FOLD_MAX; i++) a.push(new THREE.Vector4()); return a; })() },
+        k: { value: (function () { var a = [], i; for (i = 0; i < FOLD_MAX; i++) a.push(0); return a; })() },
         info: { value: new THREE.Vector4() },
+        box: { value: new THREE.Vector4() },
         cam: null
     };
 
-    /* The segments of a hole's net, worked out from its hinges. */
+    // A piece's centre line at net z: [z, y, angle].
+    function foldLine(s, z) {
+        var d = z - s.z0, t = s.th + s.k * d;
+        if (Math.abs(s.k) < 1e-5) return [s.pz + d * Math.cos(s.th), s.py + d * Math.sin(s.th), t];
+        return [s.pz + (Math.sin(t) - Math.sin(s.th)) / s.k, s.py + (Math.cos(s.th) - Math.cos(t)) / s.k, t];
+    }
+
+    /* The pieces of a hole's net, worked out from its hinges: straight, then
+       an arc round each hinge, then straight again. An arc is shortened if
+       it would run into the next one. */
     function setFold(hole) {
-        var F = R.fold, f = hole && hole.faces, i, s, h, segs = [{ z0: 0, pz: 0, py: 0, th: 0 }];
+        var F = R.fold, f = hole && hole.faces, i, s, h, segs = [{ z0: 0, pz: 0, py: 0, th: 0, k: 0 }], arcs = [];
         if (f && f.hinges && f.hinges.length) {
             var hs = f.hinges.slice().sort(function (a, b) { return a.z - b.z; });
-            for (i = 0; i < hs.length && segs.length < FOLD_MAX; i++) {
-                s = segs[segs.length - 1];
+            for (i = 0; i < hs.length && segs.length + 1 < FOLD_MAX; i++) {
                 h = hs[i];
-                segs.push({
-                    z0: h.z,
-                    pz: s.pz + (h.z - s.z0) * Math.cos(s.th),
-                    py: s.py + (h.z - s.z0) * Math.sin(s.th),
-                    th: s.th + h.angle
-                });
+                var r = h.r || f.r || FOLD_R, L = Math.abs(h.angle) * r;
+                if (i > 0) L = Math.min(L, (h.z - hs[i - 1].z) * 0.9);
+                if (i < hs.length - 1) L = Math.min(L, (hs[i + 1].z - h.z) * 0.9);
+                L = Math.max(L, 0.05);
+                var a0 = h.z - L / 2, a1 = h.z + L / 2;
+                s = segs[segs.length - 1];
+                var e = foldLine(s, a0);
+                segs.push({ z0: a0, pz: e[0], py: e[1], th: e[2], k: h.angle / L });
+                e = foldLine(segs[segs.length - 1], a1);
+                segs.push({ z0: a1, pz: e[0], py: e[1], th: e[2], k: 0 });
+                arcs.push([a0, a1, L / Math.abs(h.angle)]);
             }
         }
         F.on = segs.length > 1;
         F.segs = segs;
+        F.arcs = arcs;
         F.x0 = F.on ? f.x0 : 0;
         F.x1 = F.on ? f.x1 : 0;
+        // The net's ends, from its pads, with room for the rails round them.
+        var zLo = Infinity, zHi = -Infinity;
+        if (F.on) (hole.pads || []).forEach(function (p) {
+            if (p.x + p.w < F.x0 || p.x > F.x1) return;
+            zLo = Math.min(zLo, p.z); zHi = Math.max(zHi, p.z + p.d);
+        });
+        if (!isFinite(zLo)) { zLo = -1e4; zHi = 1e4; }
+        F.z0 = zLo - 1; F.z1 = zHi + 1;
         F.camY = F.on && f.camY ? f.camY : 2.2;
         F.cam = null;
         F.late = 0;
         for (i = 0; i < FOLD_MAX; i++) {
             s = segs[Math.min(i, segs.length - 1)];
             F.seg.value[i].set(s.z0, s.pz, s.py, s.th);
+            F.k.value[i] = s.k;
         }
         F.info.value.set(F.on ? segs.length : 0, F.x0, F.x1, 0);
+        F.box.value.set(F.z0, F.z1, 0, 0);
     }
 
     function foldSegAt(z) {
@@ -8699,18 +9189,122 @@
         for (i = 1; i < segs.length; i++) if (z >= segs[i].z0) s = segs[i];
         return s;
     }
-    // A net point through one segment's rigid transform (whatever its z).
+    // The angle of the face at net z: what "up" is for a ball there.
+    function foldAngleAt(z) { return foldLine(foldSegAt(z), z)[2]; }
+    // A net point through the piece at its z.
     function foldThrough(s, x, y, z, out) {
-        var d = z - s.z0, c = Math.cos(s.th), n = Math.sin(s.th);
-        return out.set(x, s.py + d * n + y * c, s.pz + d * c - y * n);
+        var l = foldLine(s, z);
+        return out.set(x, l[1] + y * Math.cos(l[2]), l[0] - y * Math.sin(l[2]));
     }
-    // A net point where it is drawn: through the segment it lies in.
+    // A net point where it is drawn: through the piece it lies in.
     function foldPoint(x, y, z, out) {
         var F = R.fold;
-        if (!F.on || x < F.x0 || x > F.x1 || y < FOLD_FLOOR) return out.set(x, y, z);
+        if (!F.on || x < F.x0 || x > F.x1 || y < FOLD_FLOOR || z < F.z0 || z > F.z1) return out.set(x, y, z);
         return foldThrough(foldSegAt(z), x, y, z, out);
     }
     R.foldPoint = foldPoint;
+
+    /* Cut a mesh across every arc of the fold, so it has vertices to bend
+       with. Each triangle is clipped into strips between fixed world-z cuts
+       (the arc's ends and every FOLD_STEP between); the cuts are the same
+       for every mesh, so two triangles sharing an edge split it at the same
+       points and the bend opens no cracks. Every attribute is interpolated,
+       and groups are kept, so a deck keeps its lawn on top and its earth
+       below. Done once, when the hole is built, on the hole's own meshes;
+       a geometry shared with something else is cloned first. */
+    function foldCuts() {
+        var cuts = [];
+        R.fold.arcs.forEach(function (a) {
+            var n = Math.max(2, Math.ceil((a[1] - a[0]) / FOLD_STEP)), j;
+            for (j = 0; j <= n; j++) cuts.push(a[0] + (a[1] - a[0]) * j / n);
+        });
+        return cuts;
+    }
+    function sliceForFold(root) {
+        var F = R.fold, cuts = foldCuts(), seen = [];
+        if (!cuts.length) return;
+        var box = new THREE.Box3();
+        root.updateMatrixWorld(true);
+        root.traverse(function (o) {
+            if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.isBufferGeometry) return;
+            if (o.userData.g3Sliced) return;
+            var geo = o.geometry, pos = geo.attributes.position;
+            if (!pos || pos.usage === THREE.DynamicDrawUsage || Object.keys(geo.morphAttributes || {}).length) return;
+            if (!geo.boundingBox) geo.computeBoundingBox();
+            box.copy(geo.boundingBox).applyMatrix4(o.matrixWorld);
+            if (box.max.x < F.x0 || box.min.x > F.x1 || box.max.y < FOLD_FLOOR || box.max.z < F.z0 || box.min.z > F.z1) return;
+            var hit = false, i;
+            for (i = 0; i < F.arcs.length && !hit; i++) hit = box.max.z > F.arcs[i][0] && box.min.z < F.arcs[i][1];
+            if (!hit) return;
+            var out = sliceGeometry(geo, o.matrixWorld, cuts);
+            if (out) {
+                if (seen.indexOf(geo) < 0) seen.push(geo);
+                o.geometry = out;
+            }
+            o.userData.g3Sliced = true;
+        });
+    }
+    function sliceGeometry(geo, mw, cuts) {
+        var names = Object.keys(geo.attributes), attrs = names.map(function (n) { return geo.attributes[n]; });
+        var e = mw.elements, idx = geo.index, posA = geo.attributes.position;
+        var count = idx ? idx.count : posA.count, any = false, i, j;
+        if (attrs.some(function (a) { return a.isInterleavedBufferAttribute; })) return null;
+        function vert(v) {
+            var x = posA.getX(v), y = posA.getY(v), z = posA.getZ(v);
+            var vals = attrs.map(function (a) {
+                var r = [], c; for (c = 0; c < a.itemSize; c++) r.push(a.array[v * a.itemSize + c]); return r;
+            });
+            return { w: e[2] * x + e[6] * y + e[10] * z + e[14], v: vals };
+        }
+        function lerp(p, q, t) {
+            return { w: p.w + (q.w - p.w) * t, v: p.v.map(function (arr, a) {
+                return arr.map(function (x, c) { return x + (q.v[a][c] - x) * t; });
+            }) };
+        }
+        // Clip a polygon to w >= lo (sign 1) or w <= hi (sign -1).
+        function clip(poly, c, sign) {
+            var res = [], n = poly.length, k;
+            for (k = 0; k < n; k++) {
+                var p = poly[k], q = poly[(k + 1) % n];
+                var dp = sign * (p.w - c), dq = sign * (q.w - c);
+                if (dp >= 0) res.push(p);
+                if ((dp >= 0) !== (dq >= 0)) res.push(lerp(p, q, dp / (dp - dq)));
+            }
+            return res;
+        }
+        var outV = attrs.map(function () { return []; }), groups = [];
+        var srcGroups = geo.groups.length ? geo.groups : [{ start: 0, count: count, materialIndex: 0 }];
+        function emit(p) { p.v.forEach(function (arr, a) { for (var c = 0; c < arr.length; c++) outV[a].push(arr[c]); }); }
+        srcGroups.forEach(function (g) {
+            var start = outV[0].length / attrs[0].itemSize, end = Math.min(g.start + g.count, count);
+            for (i = g.start; i + 2 < end; i += 3) {
+                var tri = [0, 1, 2].map(function (k) { return vert(idx ? idx.getX(i + k) : i + k); });
+                var lo = Math.min(tri[0].w, tri[1].w, tri[2].w), hi = Math.max(tri[0].w, tri[1].w, tri[2].w);
+                var inside = cuts.filter(function (c) { return c > lo + 1e-6 && c < hi - 1e-6; });
+                if (!inside.length) { tri.forEach(emit); continue; }
+                any = true;
+                var bounds = [-Infinity].concat(inside, [Infinity]);
+                for (j = 0; j + 1 < bounds.length; j++) {
+                    var poly = tri;
+                    if (bounds[j] > -Infinity) poly = clip(poly, bounds[j], 1);
+                    if (bounds[j + 1] < Infinity) poly = clip(poly, bounds[j + 1], -1);
+                    for (var k = 1; k + 1 < poly.length; k++) { emit(poly[0]); emit(poly[k]); emit(poly[k + 1]); }
+                }
+            }
+            var n = outV[0].length / attrs[0].itemSize - start;
+            groups.push({ start: start, count: n, materialIndex: g.materialIndex });
+        });
+        if (!any) return null;
+        var out = new THREE.BufferGeometry();
+        names.forEach(function (nm, a) {
+            var src = attrs[a];
+            out.setAttribute(nm, new THREE.BufferAttribute(new src.array.constructor(outV[a]), src.itemSize, src.normalized));
+        });
+        if (geo.groups.length) groups.forEach(function (g) { out.addGroup(g.start, g.count, g.materialIndex); });
+        out.computeBoundingBox();
+        out.computeBoundingSphere();
+        return out;
+    }
 
     /* Give every course material the fold: the define, the two shared
        uniforms, and a cache key of its own so a folded program is never
@@ -8736,6 +9330,8 @@
                     if (prev) prev.call(this, sh, r);
                     sh.uniforms.g3Seg = R.fold.seg;
                     sh.uniforms.g3Fold = R.fold.info;
+                    sh.uniforms.g3K = R.fold.k;
+                    sh.uniforms.g3Box = R.fold.box;
                 };
                 m.customProgramCacheKey = function () { return key0 + '|g3fold'; };
                 m.defines = Object.assign({}, m.defines || {}, { G3_FOLD: '' });
@@ -8773,20 +9369,29 @@
        places the camera works in the net, as on any hole. For the draw, the
        camera and what it looks at are each folded where they are — a
        camera still behind the ball on the floor while the ball climbs the
-       wall stays on the floor looking up at it, which is continuous across
-       every hinge because the fold is — and the camera's up turns to the
-       face the ball is on, eased over FOLD_EASE seconds when the ball
-       crosses a band, so the room turns round the player rather than
-       cutting. (Carrying the whole view through the ball's face instead
+       wall stays on the floor looking up at it — and the camera's up follows
+       the face under the ball, which turns smoothly through each bend now
+       that the bends are curved; it is eased (FOLD_EASE) so a ball rolling
+       fast round a bend turns the room round the player rather than
+       snapping it. (Carrying the whole view through the ball's face instead
        put a camera behind a ball on the wall underneath the floor.) */
-    var FOLD_EASE = 0.9, _fA = new THREE.Vector3(), _fB = new THREE.Vector3(),
-        _fU = new THREE.Vector3(), _fU2 = new THREE.Vector3();
+    var FOLD_EASE = 0.35, _fA = new THREE.Vector3(), _fB = new THREE.Vector3(),
+        _fU = new THREE.Vector3();
+    /* How high over the net the camera may be at z. Inside a bend a point
+       higher over the net than the bend's radius is past its centre and
+       would be drawn backwards, so near an arc the cap comes down to under
+       the radius, and rises again (continuously) away from it. */
+    function foldCamCap(z, cap) {
+        R.fold.arcs.forEach(function (a) {
+            var out = Math.max(0, a[0] - z, z - a[1]);
+            cap = Math.min(cap, a[2] * 0.85 + out * 1.5);
+        });
+        return cap;
+    }
     function foldCamera(ballZ, target, dt) {
-        var F = R.fold, s = foldSegAt(ballZ);
-        if (!F.cam) F.cam = { seg: s, from: s, t: 1 };
-        if (F.cam.seg !== s) { F.cam.from = F.cam.seg; F.cam.seg = s; F.cam.t = 0; }
-        F.cam.t = Math.min(1, F.cam.t + dt / FOLD_EASE);
-        var k = F.cam.t * F.cam.t * (3 - 2 * F.cam.t);
+        var F = R.fold, want = foldAngleAt(ballZ);
+        if (!F.cam) F.cam = { th: want };
+        F.cam.th += (want - F.cam.th) * (1 - Math.exp(-dt / FOLD_EASE));
         var p = R.camera.position;
         F.saved = { p: p.clone(), q: R.camera.quaternion.clone(), up: R.camera.up.clone() };
         /* Off the floor, the camera stays inside the room: its height over
@@ -8794,15 +9399,12 @@
            tube three units high a seat four units up is through the far wall
            and out under the floor (The Tube's first try was a black screen).
            `faces.camY` caps it, a little under the room's own height. */
-        var camY = p.y;
-        if (s !== F.segs[0] || foldSegAt(p.z) !== F.segs[0]) camY = Math.min(camY, F.camY);
+        var camY = p.y, a0 = F.arcs.length ? F.arcs[0][0] : Infinity;
+        if (ballZ >= a0 || p.z >= a0) camY = Math.min(camY, F.camY);
+        camY = Math.min(camY, foldCamCap(p.z, Infinity));
         foldPoint(p.x, Math.max(camY, FOLD_FLOOR), p.z, _fA);
-        foldPoint(target.x, Math.max(target.y, FOLD_FLOOR), target.z, _fB);
-        _fU.set(0, Math.cos(F.cam.from.th), -Math.sin(F.cam.from.th));
-        _fU2.set(0, Math.cos(F.cam.seg.th), -Math.sin(F.cam.seg.th));
-        _fU.lerp(_fU2, k);
-        if (_fU.lengthSq() < 1e-6) _fU.set(1, 0, 0);
-        _fU.normalize();
+        foldPoint(target.x, Math.max(Math.min(target.y, foldCamCap(target.z, Infinity)), FOLD_FLOOR), target.z, _fB);
+        _fU.set(0, Math.cos(F.cam.th), -Math.sin(F.cam.th));
         R.camera.position.copy(_fA);
         R.camera.up.copy(_fU);
         R.camera.lookAt(_fB);
@@ -8961,6 +9563,7 @@
         // Rails, trunks and rocks that stand still are gathered as they are
         // built and left as one mesh a material (stand, standAll).
         R.standing = {};
+        R.treeStyle = treeStyle(hole);   // addTree's trees match the hole's wood
         for (i = 0; i < hole.walls.length; i++) {
             if (!hole.walls[i].bend) { addWall(g, hole.walls[i]); continue; }
             if (bends.indexOf(hole.walls[i].bend) < 0) {
@@ -9058,6 +9661,7 @@
            the ground under a box is a lie. The ball still casts one. */
         if (R.fold.on) {
             addHinges(g, hole, theme);
+            sliceForFold(g);
             patchFold(R.scene);
             // Merged meshes (every rail on the hole in one) span the folds,
             // so the rule is the whole hole, not a mesh at a time.

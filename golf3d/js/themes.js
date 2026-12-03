@@ -201,6 +201,36 @@
                 leaf: [0xb03a1a, 0xd0782a, 0xe2aa34, 0x8a3018, 0x2f5a2a, 0xc45a22]
             }
         },
+        /* Blossom Brook: the park in April. A clean blue sky with a
+           little warmth low down, new grass a shade brighter than summer's,
+           and woods of cherry blossom — pinks and white with fresh green
+           among them. `leaf` turns the trees in play to blossom too. */
+        spring: {
+            air: 1.8,
+            sky: [0x4f93dc, 0xe6eef6],
+            fog: 0xe6eef6,
+            sun: 0xfff6e6, sunPos: [10, 15, 8], ambient: 0xc8d8ec, ambientI: 0.58,
+            grass: ['#5fb653', '#52a649'],
+            rail: 0x8a7355,
+            surroundY: -0.9, surround: 'floor', floor: '#3f6a34',
+            ridge: { colour: '#4a6a52', cap: '#9ab08a', peak: 9, rough: 0.40 },
+            relief: 2.6,
+            water: 0x2f86b0,
+            side: '#8f7a55',
+            leaf: [0xf2a3c4, 0xfbe0ec, 0xe88ab2],
+            fringe: {
+                shrubs: [
+                    { shape: 'bush', colour: 0xd9669a, size: 0.55, bloom: 0xf7c4da },
+                    { shape: 'bush', colour: 0x4f8a3a, size: 0.6, bloom: 0xfbf6f0 },
+                    { shape: 'bush', colour: 0x3f7a34, size: 0.7 }
+                ],
+                trees: 0.2, conifer: 0.2, leaf: [0xf2a3c4, 0xfbe0ec], density: 0.55
+            },
+            woods: {
+                density: 0.85, conifer: 0.2, h: [3.4, 6.0], reach: 34,
+                leaf: [0xf2a3c4, 0xfbe0ec, 0xe27aa8, 0xf7c9dc, 0x4a8a3a, 0x5f9e45]
+            }
+        },
         links: {
             air: 1.3,
             /* Open country under a big cold sky. The one theme whose surround
