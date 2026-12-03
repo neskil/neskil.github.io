@@ -100,7 +100,12 @@
             surroundY: -0.78, surround: 'water',
             ridge: { colour: '#4e7d80', cap: '#9fcfc4', peak: 7, rough: 0.42 },
             water: 0x11a5c0,
-            side: '#c9b287'
+            side: '#c9b287',
+            /* Coral Keys' horizon (v1.305.0): green volcanic islands standing
+               apart in the sea, sand at the waterline (`patchy`, `beach`).
+               Only an open hole draws a range, so the mini lagoon has none. */
+            range: { peak: 30, depth: 110, gap: 6, rise: 14, patchy: 0.46, beach: 0.9, snowline: 9, treeline: 0.45,
+                rock: '#4f8a46', forest: '#2f6a34', sand: '#e6d6a4', snow: '#ffffff' }
         },
         highland: {
             sky: [0x4d74ab, 0xd9e5f0],
@@ -146,14 +151,21 @@
                     { shape: 'bush', colour: 0x4a7d34, size: 0.5 },
                     { shape: 'bush', colour: 0x3f5f2a, size: 0.7 }
                 ],
-                trees: 0.2, conifer: 0.45, leaf: [0x3d7a32, 0x59993f], density: 0.55
+                trees: 0.34, conifer: 0.45, leaf: [0x3d7a32, 0x59993f], density: 0.6
             },
             /* …and the forest the park is cut out of (render.addWoods): oak,
                beech and pine in stands, over the country and down the bank. */
             woods: {
-                density: 0.85, conifer: 0.4, h: [3.4, 6.2], reach: 34,
+                density: 1, conifer: 0.4, h: [3.4, 6.6], reach: 62,
                 leaf: [0x255a24, 0x2f6328, 0x3a6e2c, 0x1f4a24, 0x447a30]
-            }
+            },
+            /* Wooded downs round the park (v1.305.0): round-shouldered hills
+               rather than crags, grass on the tops and the forest climbing
+               them from the valley (render.addRange, `soft`). */
+            range: { peak: 30, depth: 120, gap: 14, rise: 34, soft: true, scale: 1.3, snowline: 9, treeline: 0.55,
+                rock: '#4f7a3c', snow: '#ffffff', forest: '#2a5226' },
+            // A brook through the woods beyond the green (render.addCreek).
+            creek: { w: 1.4, mud: 0x4f4632, stone: 0x8c877c, reeds: 0x6b8a3c }
         },
         links: {
             air: 1.3,
@@ -190,8 +202,16 @@
                     { shape: 'bush', colour: 0x56683a, size: 0.5, bloom: 0xe0b92c },
                     { shape: 'tussock', colour: 0xb7ae78, size: 0.45 }
                 ],
-                density: 0.55
-            }
+                density: 0.6
+            },
+            /* Wind-bent pine in clumps on the far dunes (v1.305.0): a links
+               has few trees, but a horizon of none read as a lawn. */
+            woods: { density: 0.16, conifer: 0.9, h: [2.4, 4.2], reach: 50, leaf: [0x3a5634, 0x44603a, 0x334b30] },
+            // …and the grassy hills inland behind the dunes.
+            range: { peak: 20, depth: 110, gap: 22, rise: 34, soft: true, scale: 1.5, snowline: 9, treeline: 0.3,
+                rock: '#6e8a52', snow: '#ffffff', forest: '#40603a' },
+            // A burn out to the sea, between sandy banks.
+            creek: { w: 1.5, mud: 0x8c7d58, stone: 0x9a978c, reeds: 0xa59c68 }
         },
         /* The arcade. A basement at night with the lights left on: a black
            ceiling, one warm neon over the table and a floor that is not
@@ -313,10 +333,17 @@
                     { shape: 'heather', colour: 0x5f4a63, size: 0.8 },
                     { shape: 'bush', colour: 0x46593a, size: 0.55, bloom: 0xe5bf2e }
                 ],
-                trees: 0.07, conifer: 1, leaf: [0x2f5a36, 0x3b6b3a], density: 0.6
+                trees: 0.16, conifer: 1, leaf: [0x2f5a36, 0x3b6b3a], density: 0.65
             },
             // A heath with Scots pine in clumps on it, not a forest.
-            woods: { density: 0.3, conifer: 0.85, h: [3, 5], reach: 26, leaf: [0x2f5a36, 0x3b6b3a, 0x34502f] }
+            woods: { density: 0.5, conifer: 0.85, h: [3, 5.4], reach: 56, leaf: [0x2f5a36, 0x3b6b3a, 0x34502f] },
+            /* Moorland fells behind the heath (v1.305.0): heather-brown
+               slopes with grey scree on the faces, a darker band of pine
+               on the lower ground. */
+            range: { peak: 34, depth: 120, gap: 12, rise: 30, soft: true, snowline: 9, treeline: 0.32,
+                rock: '#6c5a6c', snow: '#ffffff', forest: '#33492f' },
+            // A peaty beck across the moor.
+            creek: { w: 1.2, mud: 0x3f3328, stone: 0x7e7884, reeds: 0x7b7a46 }
         },
         /* ── the adventure courses ──────────────────────────────────────
 
@@ -425,6 +452,10 @@
                something. */
             surroundY: -4.6, surround: 'rock', ground: '#8d4f34',
             relief: 3.9,
+            /* Mesas and buttes out on the plain (v1.305.0): the range snapped
+               to benches (`terrace`), bedded in the canyon's own colours. */
+            range: { peak: 36, depth: 120, gap: 18, rise: 26, terrace: 4, scale: 1.2, snowline: 9, treeline: 0,
+                bands: [[0, '#7a5337'], [0.22, '#a9553a'], [0.42, '#b3603e'], [0.58, '#8f402b'], [0.7, '#d9c49b'], [0.82, '#b7946a']] },
             ridge: { colour: '#7d3f2b', cap: '#d9955c', peak: 12, rough: 0.52 },
             water: 0x2f7f9a,
             side: '#a85c39',
@@ -474,6 +505,8 @@
                slopes (render.addWoods). */
             range: { peak: 52, depth: 120, gap: 0, rise: 16, snowline: 0.5, treeline: 0.3,
                 rock: '#5c6067', snow: '#f2f6fa', forest: '#2a4430' },
+            // A glacier stream over grey shingle.
+            creek: { w: 1.5, mud: 0x8a8a86, stone: 0xb4b5b4, reeds: 0x5f7a3a },
             water: 0x4cc4c4,
             side: '#6b6e74',
             // Dwarf pine, alpine rose, boulders, and firs (render.addFringe).
@@ -487,7 +520,7 @@
                 trees: 0.3, conifer: 1, leaf: [0x2c5638, 0x335f3e], density: 0.5
             },
             // Fir forest below the treeline.
-            woods: { density: 0.7, conifer: 1, h: [3.6, 6.4], reach: 58, leaf: [0x2c5638, 0x335f3e, 0x264a33] },
+            woods: { density: 0.9, conifer: 1, h: [3.6, 6.8], reach: 64, leaf: [0x2c5638, 0x335f3e, 0x264a33] },
             strata: [
                 [-99, '#55585d'], [-2.5, '#63666b'], [1.2, '#6e7176'], [3.4, '#5e6166'],
                 [5.0, '#76797e'], [7.6, '#84878c'], [10.0, '#eef2f6']

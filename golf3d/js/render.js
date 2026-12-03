@@ -3475,6 +3475,7 @@
                 z = gz + (h2 - 0.5) * FRINGE_STEP;
                 d = fenceDist(fences, x, z);
                 if (d < FRINGE_OUT) continue;
+                if (R.creekAt && R.creekAt(x, z, 0.5)) continue;
                 s = groundAt(x, z);
                 if (!s) continue;
                 line = countryLine(x, z);
@@ -3639,6 +3640,7 @@
                 if (d < countryLine(x, z) + WOODS_IN) continue;
                 if (Math.hypot(x - tee.x, z - tee.z) < WOODS_TEE) continue;
                 if (P.waterAt(hole, x, z)) continue;
+                if (R.creekAt && R.creekAt(x, z, 1.4)) continue;
                 /* Stands and glades: a slow noise decides how thick the wood
                    is here, and a faster one breaks the edge of each stand so
                    no glade is a circle. */
@@ -7378,6 +7380,8 @@
            below is built from, rather than a second copy of it. */
         R.groundAt = function () { return theme.surroundY; };
         R.groundMat = null;
+        R.surFlat = 0;
+        R.creekAt = null;
 
         if (theme.surround === 'water') {
             // The sea makes its own shape out of its own waves, and it is flat
@@ -7411,6 +7415,7 @@
             });
         }
         var amp = theme.relief || 0;
+        R.surFlat = flatR;
         R.groundAt = function (x, z) {
             return theme.surroundY + (amp ? surRelief(x, z, Math.hypot(x - cx, z - cz), amp, flatR) : 0);
         };
@@ -7616,16 +7621,40 @@
        above a ragged snowline where the ground is gentle enough to hold it
        (so the gullies fill and the steep faces stay rock), rock on anything
        steep, and dark forest on the low slopes. */
+    /* Four kinds of range come out of the one function (v1.305.0, the
+       owner: "more geometry to the maps … some mountains or height"):
+
+         the default — ridged noise, sharp crests and gullies: an alp;
+         `soft`      — the same octaves unfolded, so round-shouldered hills
+                       with valleys between: a park's downs, a heath's fells;
+         `terrace`   — the height snapped to that many benches with a steep
+                       riser between, flat-shaded: mesas and buttes;
+         `patchy`    — a slow mask that drops most of the ring below the
+                       base, so what is left stands apart: islands in a sea.
+
+       `scale` stretches the noise for broader landforms. */
     function rangeHeight(R, x, z, r, r0) {
-        var f = [1 / 46, 1 / 21, 1 / 9], w = [0.62, 0.28, 0.1], h = 0, k, n, rid;
+        var sc = R.scale || 1, f = [1 / (46 * sc), 1 / (21 * sc), 1 / (9 * sc)], w = [0.62, 0.28, 0.1], h = 0, k, n, rid;
         for (k = 0; k < 3; k++) {
             n = surNoise(x * f[k] + 31.7 * k, z * f[k] - 17.3 * k);
+            if (R.soft) { h += w[k] * n * n * 1.5; continue; }
             rid = 1 - Math.abs(2 * n - 1);
             h += w[k] * rid * rid;
         }
+        if (R.terrace) {
+            var q = h * R.terrace, fl = Math.floor(q), fr = q - fl;
+            // Mostly bench, with a short steep riser at the top of each step.
+            h = (fl + Math.max(0, (fr - 0.78) / 0.22)) / R.terrace;
+        }
         var t = (r - r0) / (R.rise || 30), env = t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
         var climb = 0.55 + 0.45 * Math.min(1, (r - r0) / (R.depth || 110));
-        return env * climb * R.peak * (0.18 + 0.95 * h);
+        var out = env * climb * R.peak * (0.18 + 0.95 * h);
+        if (R.patchy) {
+            var m = surNoise(x / 38 + 7.1, z / 38 - 3.3), lo = R.patchy;
+            m = m <= lo ? 0 : m >= lo + 0.22 ? 1 : (m - lo) / 0.22;
+            out = out * m * m * (3 - 2 * m) - (1 - m) * 3;
+        }
+        return out;
     }
 
     function addRange(group, hole, theme, plan) {
@@ -7685,7 +7714,14 @@
             e1.cross(e2).normalize();
             var ny = Math.abs(e1.y), hm = (p[1] + q[1] + w[1]) / 3;
             var jit = (surNoise(p[0] * 0.13, p[2] * 0.13) - 0.5) * R.peak * 0.18;
-            if (hm > snowline + jit && ny > 0.56) c.copy(snow);
+            if (R.beach && hm < base + 1.5 + R.beach) c.set(R.sand || '#e3d3a0');
+            else if (R.bands) {
+                // Bedded rock, the canyon's: the band is the height's.
+                var fr2 = (hm - base) / R.peak + jit / R.peak * 0.3, bi = 0;
+                while (bi + 1 < R.bands.length && fr2 > R.bands[bi + 1][0]) bi++;
+                c.set(R.bands[bi][1]).multiplyScalar(ny > 0.8 ? 1.06 : 0.9);
+            }
+            else if (hm > snowline + jit && ny > 0.56) c.copy(snow);
             else if (hm < treeline + jit * 0.5 && ny > 0.62) c.copy(wood).multiplyScalar(0.85 + 0.3 * surNoise(p[0] * 0.3, p[2] * 0.3));
             else c.copy(rock).multiplyScalar(0.78 + 0.4 * surNoise(p[0] * 0.21 + 5, p[2] * 0.21));
             [p, q, w].forEach(function (v) { pos.push(v[0] - cx, v[1], v[2] - cz); col.push(c.r, c.g, c.b); });
@@ -7705,6 +7741,265 @@
         var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
         mesh.position.set(cx, 0, cz);
         group.add(mesh);
+    }
+
+
+
+    /* ── the shade in a bunker (v1.305.0) ────────────────────────────────
+
+       The owner: "deeper bunkers". The long game's sand is an inlay and
+       lies flush (courses.lips raises a turf lip round it instead), and a
+       flat disc of one colour reads flat however deep the ground round it
+       is. What says "hollow" to the eye is light: the face under the near
+       lip in shadow, the far face — tilted towards you and the sun — lit,
+       and a dark line where the turf breaks over the edge. So that is
+       painted on the sand, as one ring per bunker lying a hair over it:
+       dark at the rim on the near side fading in towards the middle, a
+       warm highlight on the far side, by vertex colour and alpha.
+
+       Paint only: it lies on the sand's own plane (padHeight), so the ball
+       rolls on what it rolled on before and nothing stands up out of it. */
+    function addBunkerShade(group, hole, theme) {
+        if (!hole.open || hole.portal || !hole.tee) return;
+        var bunkers = hole.pads.filter(function (p) { return p.kind === 'sand' && p.r && p.inlay; });
+        if (!bunkers.length) return;
+        var pos = [], col = [], idx = [], base = 0;
+        var SEG = 48, BAND = 4;
+        bunkers.forEach(function (b) {
+            var bx = b.x + b.w / 2, bz = b.z + b.d / 2;
+            // "Near" is towards the tee: that lip is the one you look over.
+            var toTee = Math.atan2(hole.tee.z - bz, hole.tee.x - bx);
+            var lift = discLift(b) + 0.035, width = Math.min(1.4, b.r * 0.55), i, k, a, rr, t, x, z, near, dark, lite;
+            for (i = 0; i < SEG; i++) {
+                a = i / SEG * Math.PI * 2;
+                rr = P.padRadius(b, a);
+                near = 0.5 + 0.5 * Math.cos(a - toTee);          // 1 under the near lip
+                for (k = 0; k <= BAND; k++) {
+                    t = k / BAND;                                 // 0 at the rim, 1 inside
+                    var r2 = Math.max(0.05, rr - 0.02 - width * t * (0.6 + 0.6 * near));
+                    x = bx + Math.cos(a) * r2; z = bz + Math.sin(a) * r2;
+                    pos.push(x, P.padHeight(b, x, z) + lift, z);
+                    dark = (1 - t) * (1 - t);
+                    // The near face: shadow. The far face: a lit, warmer band
+                    // a little in from the rim, with a dark crease at the edge.
+                    var edge = k === 0 ? 0.55 : 0;
+                    lite = Math.max(0, 1 - near * 1.6) * Math.sin(Math.min(1, t * 1.4) * Math.PI) * 0.5;
+                    var alpha = Math.min(0.85, edge + dark * (0.2 + 0.65 * near) + lite * 0.7);
+                    var shade = lite > dark * near ? 1.22 : 0.32;
+                    col.push(shade, shade * 0.94, shade * 0.8, alpha);
+                }
+            }
+            for (i = 0; i < SEG; i++) {
+                var j = (i + 1) % SEG;
+                for (k = 0; k < BAND; k++) {
+                    var a0 = base + i * (BAND + 1) + k, b0 = base + j * (BAND + 1) + k;
+                    idx.push(a0, a0 + 1, b0 + 1, a0, b0 + 1, b0);
+                }
+            }
+            base += SEG * (BAND + 1);
+        });
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+        geo.setIndex(idx);
+        var sand = new THREE.Color(theme.sand || 0xd9c48f);
+        var mat = new THREE.ShaderMaterial({
+            uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tint: { value: sand } }]),
+            vertexShader: [
+                'attribute vec4 color;',
+                'varying vec4 vCol;',
+                '#include <fog_pars_vertex>',
+                'void main() {',
+                '  vCol = color;',
+                '  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);',
+                '  gl_Position = projectionMatrix * mvPosition;',
+                '  #include <fog_vertex>',
+                '}'
+            ].join('\n'),
+            fragmentShader: [
+                'uniform vec3 tint;',
+                'varying vec4 vCol;',
+                '#include <fog_pars_fragment>',
+                'void main() {',
+                '  gl_FragColor = vec4(min(tint * vCol.rgb, vec3(1.0)), vCol.a);',
+                '  #include <fog_fragment>',
+                '}'
+            ].join('\n'),
+            fog: true,
+            transparent: true, depthWrite: false,
+            polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+            side: THREE.DoubleSide
+        });
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.name = 'bunker-shade';
+        mesh.renderOrder = 1;
+        group.add(mesh);
+    }
+
+    /* ── a creek through the country (v1.305.0) ──────────────────────────
+
+       The owner: "more geometry to the maps … creek". A stream winding
+       round the far side of the hole, beyond the green, out where the
+       country is still nearly level (just past the surround's flat, before
+       its relief grows), through the woods with a glade cut for it. Muddy
+       banks, stones along them and reeds at the water's edge.
+
+       Scenery only, like the woods and the range: it is past the bank and
+       far past the stakes, where a ball is never simulated, so nothing in
+       it is solid. Laid on R.groundAt a hair above it — the surround is too
+       coarse out here to be cut for a channel three units wide — so the
+       banks are a ribbon of their own, darker than the country, and the
+       water a ribbon on top in the course's own water material. The woods
+       ask R.creekAt and leave its line clear. */
+    function addCreek(group, hole, theme, plan) {
+        var spec = theme.creek;
+        if (!spec || !hole.open || !hole.fence || hole.stakes === false || hole.portal) return;
+        var b = hole.bounds, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+        var cup = hole.cup || { x: cx, z: b.maxZ };
+        var fences = P.fenceRects(hole);
+        var seed = treeHash(cx * 0.37 + b.maxZ * 0.11, cz * 0.53 - b.minX * 0.07);
+        var aC = Math.atan2(cup.z - cz, cup.x - cx) + (seed - 0.5) * 0.6;
+        var W = spec.w || 1.3, BANK = W + (spec.bank || 1.1), OUT = (spec.out || 4.5) + BANK;
+        var span = spec.span || 1.25, pts = [], a, rr, x, z, wob;
+        /* Its line: on each bearing from the middle of the hole, march out
+           until the stakes are OUT behind — so it follows the hole's own
+           shape a few units past the stakes, beyond the green and round
+           both shoulders — and then let it wander a little further out. */
+        function footOn(ang) {
+            var ca = Math.cos(ang), sa = Math.sin(ang), r0;
+            for (r0 = 2; r0 < 400; r0 += 0.5) {
+                if (fenceDist(fences, cx + ca * r0, cz + sa * r0) > OUT) return r0;
+            }
+            return null;
+        }
+        var rC = footOn(aC);
+        if (!rC) return;
+        var step = 1.3 / rC;
+        for (a = aC - span; a <= aC + span; a += step) {
+            rr = footOn(a);
+            if (rr === null) continue;
+            wob = 1.6 + 1.5 * Math.sin(a * 6 + seed * 9) + 0.7 * Math.sin(a * 15 - seed * 4);
+            pts.push([cx + Math.cos(a) * (rr + wob), cz + Math.sin(a) * (rr + wob)]);
+        }
+        // Smooth the march's corners out (a rectangle's corner is a kink).
+        for (var pass = 0; pass < 3; pass++) {
+            for (var si = 1; si < pts.length - 1; si++) {
+                pts[si] = [(pts[si - 1][0] + pts[si][0] * 2 + pts[si + 1][0]) / 4,
+                           (pts[si - 1][1] + pts[si][1] * 2 + pts[si + 1][1]) / 4];
+            }
+        }
+        if (pts.length < 6) return;
+        /* The ground under it: the hole's own country past the stakes where
+           the slab still runs, else the bank down to the plain, else the
+           plain. */
+        function hAt(qx, qz) {
+            var s0 = P.surfaceTop(hole, qx, qz);
+            if (s0) return s0.y;
+            var y0 = skirtAt(plan, theme, qx, qz);
+            return y0 === null ? R.groundAt(qx, qz) : y0;
+        }
+        var minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, i;
+        for (i = 0; i < pts.length; i++) {
+            minX = Math.min(minX, pts[i][0]); maxX = Math.max(maxX, pts[i][0]);
+            minZ = Math.min(minZ, pts[i][1]); maxZ = Math.max(maxZ, pts[i][1]);
+        }
+        R.creekAt = function (qx, qz, m) {
+            var lim = BANK + (m || 0);
+            if (qx < minX - lim || qx > maxX + lim || qz < minZ - lim || qz > maxZ + lim) return false;
+            for (var k = 0; k < pts.length - 1; k++) {
+                var ax = pts[k][0], az = pts[k][1], dx = pts[k + 1][0] - ax, dz = pts[k + 1][1] - az;
+                var t = ((qx - ax) * dx + (qz - az) * dz) / (dx * dx + dz * dz);
+                t = t < 0 ? 0 : t > 1 ? 1 : t;
+                if (Math.hypot(qx - ax - dx * t, qz - az - dz * t) < lim) return true;
+            }
+            return false;
+        };
+        // A ribbon `half` wide either side of the line, `lift` over the ground,
+        // tapering to nothing over the last few points at each end.
+        function ribbon(half, lift, edgeLift, flat) {
+            var pos = [], idx = [], n = pts.length, k;
+            for (k = 0; k < n; k++) {
+                var p0 = pts[Math.max(0, k - 1)], p1 = pts[Math.min(n - 1, k + 1)];
+                var tx = p1[0] - p0[0], tz = p1[1] - p0[1], tl = Math.hypot(tx, tz) || 1;
+                var nx = -tz / tl, nz = tx / tl, end = Math.min(1, Math.min(k, n - 1 - k) / 6);
+                var hw = half * (0.35 + 0.65 * end) * (0.85 + 0.3 * surNoise(pts[k][0] * 0.2, pts[k][1] * 0.2));
+                var lx = pts[k][0] + nx * hw, lz = pts[k][1] + nz * hw;
+                var rx = pts[k][0] - nx * hw, rz = pts[k][1] - nz * hw;
+                // The water lies level across: the low side of the bed.
+                var yl = hAt(lx, lz), ym = hAt(pts[k][0], pts[k][1]), yr = hAt(rx, rz);
+                var lev = Math.min(yl, ym, yr);
+                // The bank's middle is the bed, under the water's level; its
+                // edges meet the ground.
+                pos.push(lx, (flat ? lev : yl) + edgeLift, lz,
+                         pts[k][0], lev + lift, pts[k][1],
+                         rx, (flat ? lev : yr) + edgeLift, rz);
+                if (k) {
+                    var o = (k - 1) * 3;
+                    idx.push(o, o + 3, o + 4, o, o + 4, o + 1, o + 1, o + 4, o + 5, o + 1, o + 5, o + 2);
+                }
+            }
+            var geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setIndex(idx);
+            geo.computeVertexNormals();
+            // Wound one way or the other depending on the arc: make the face look up.
+            if (geo.attributes.normal.getY(1) < 0) {
+                for (k = 0; k < idx.length; k += 3) { var t2 = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t2; }
+                geo.setIndex(idx); geo.computeVertexNormals();
+            }
+            return geo;
+        }
+        var wet = R.weather ? (R.weather.wet || 0) : 0;
+        var bank = new THREE.Mesh(ribbon(BANK, 0.0, 0.02),
+            new THREE.MeshLambertMaterial({ color: new THREE.Color(spec.mud || 0x5a4a36).multiplyScalar(1 - wet * 0.2) }));
+        bank.receiveShadow = true;
+        bank.name = 'creek-bank';
+        group.add(bank);
+        var water = new THREE.Mesh(ribbon(W, 0.08, 0.08, true), waterMaterial(theme, {}));
+        water.name = 'creek-water';
+        group.add(water);
+
+        // Stones along both banks, and reeds at the water's edge.
+        var rock = new THREE.DodecahedronGeometry(1, 0);
+        rock.scale(1, 0.55, 0.8);
+        var reed = new THREE.ConeGeometry(0.18, 1, 4, 1);
+        reed.translate(0, 0.5, 0);
+        var stones = [], reeds = [], k, side, h1, h2, nx, nz, d, px, pz;
+        for (k = 1; k < pts.length - 1; k++) {
+            nx = -(pts[k + 1][1] - pts[k - 1][1]); nz = pts[k + 1][0] - pts[k - 1][0];
+            d = Math.hypot(nx, nz) || 1; nx /= d; nz /= d;
+            for (side = -1; side <= 1; side += 2) {
+                h1 = treeHash(pts[k][0] * 1.7 + side, pts[k][1] * 2.3);
+                h2 = treeHash(pts[k][1] * 0.9 - side, pts[k][0] * 1.3);
+                if (h1 < 0.55) {
+                    d = W + (BANK - W) * (0.15 + 0.7 * h2);
+                    px = pts[k][0] + nx * d * side; pz = pts[k][1] + nz * d * side;
+                    var sz = 0.22 + 0.5 * h1;
+                    _fm.makeRotationY(h2 * 6.28); _fm.scale(_fs.set(sz, sz, sz));
+                    _fm.setPosition(px, hAt(px, pz) + 0.02, pz);
+                    stones.push(_fm.clone());
+                }
+                if (spec.reeds && h2 < 0.6) {
+                    for (var q = 0; q < 3; q++) {
+                        d = W * (0.75 + 0.25 * q / 2) + h1 * 0.2;
+                        px = pts[k][0] + nx * d * side + (q - 1) * 0.25; pz = pts[k][1] + nz * d * side;
+                        var hgt = 0.6 + 0.6 * treeHash(px, pz);
+                        _fm.makeRotationY(q); _fm.scale(_fs.set(1, hgt, 1));
+                        _fm.setPosition(px, hAt(px, pz) + 0.05, pz);
+                        reeds.push(_fm.clone());
+                    }
+                }
+            }
+        }
+        [[rock, stones, spec.stone || 0x8a857c, 'creek-stones'], [reed, reeds, spec.reeds, 'creek-reeds']].forEach(function (L) {
+            if (!L[1].length) return;
+            var m = new THREE.InstancedMesh(L[0], new THREE.MeshLambertMaterial({ color: L[2] }), L[1].length);
+            for (var j = 0; j < L[1].length; j++) m.setMatrixAt(j, L[1][j]);
+            m.instanceMatrix.needsUpdate = true;
+            m.castShadow = true; m.receiveShadow = true;
+            m.name = L[3];
+            group.add(m);
+        });
     }
 
     function addRidges(group, hole, theme, weather) {
@@ -8537,6 +8832,7 @@
         addSkirt(og, hole, theme, skirt);
         addRidges(og, hole, theme, weather);
         addRange(og, hole, theme, skirt);
+        addCreek(og, hole, theme, skirt);
 
         var i;
         // The country past the stakes is drawn as country (splitCountry).
@@ -8568,6 +8864,7 @@
             }
         }
         addFins(g, hole);
+        addBunkerShade(g, hole, theme);
         R.country = null;
         // What grows where the hole ends (addFringe), with the rest of the place.
         R.fringe = 0;

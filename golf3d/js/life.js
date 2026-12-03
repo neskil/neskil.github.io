@@ -43,11 +43,11 @@ window.G3 = window.G3 || {};
         },
         links: {
             flowers: [[0xf2a7c6, 0xfbf3f7], [0xf6d743, 0xfffbe6], [0xb9a4e2, 0xf2a7c6]],
-            scrub: [0x687d3a, 0x7a8d46, 0x5a6e34], bird: 0xf1f1ee, gull: true
+            scrub: [0x687d3a, 0x7a8d46, 0x5a6e34], bird: 0xf1f1ee, gull: true, stone: 0x9a978c
         },
         heath: {
             flowers: [[0x9a5bb3, 0xc49bd6], [0xf1c40f, 0xe0ac12], [0xc49bd6, 0xf1c40f]],
-            scrub: [0x4b5f2f, 0x5b6c31, 0x405429], bird: 0x2a2a30, gull: false, gorse: true
+            scrub: [0x4b5f2f, 0x5b6c31, 0x405429], bird: 0x2a2a30, gull: false, gorse: true, stone: 0x7e7884
         },
         canyon: {
             flowers: [[0xe5533f, 0xf3a03b], [0xf2c94c, 0xe67e22], [0xd35f1f, 0xf6cfa8]],
@@ -271,9 +271,103 @@ window.G3 = window.G3 || {};
         }
     }
 
+    // Local (lx, lz) to world for a thing turned by `yaw` (its length along local z).
+    function local(it, lx, lz) {
+        var c = Math.cos(it.yaw), s = Math.sin(it.yaw);
+        return [it.x + lx * c + lz * s, it.z - lx * s + lz * c];
+    }
+
+    /* A park bench behind the tee (v1.305.0): slats on two cast ends. */
+    function bench(b, hole, it) {
+        var g = groundAt(hole, it.x, it.z);
+        if (!g) return;
+        var y = g.y, yaw = it.yaw + Math.PI / 2, p, k;
+        var o = { x: it.x, z: it.z, yaw: yaw };
+        for (k = -1; k <= 1; k += 2) {
+            p = local(o, 0, k * 0.72);
+            b.add(T.box, DARK, p[0], y + 0.22, p[1], 0.42, 0.44, 0.06, yaw);
+        }
+        for (k = 0; k < 3; k++) {
+            p = local(o, -0.12 + k * 0.12, 0);
+            b.add(T.box, WOOD, p[0], y + 0.46, p[1], 0.1, 0.035, 1.6, yaw);
+        }
+        for (k = 0; k < 2; k++) {
+            p = local(o, -0.22, 0);
+            b.add(T.box, WOOD, p[0], y + 0.62 + k * 0.14, p[1], 0.035, 0.09, 1.6, yaw, 0, -0.18);
+        }
+    }
+
+    /* A field boundary out past the stakes: dry stone on the heath and the
+       links, post and rail round the park, laid along the ground. */
+    var WALLS = { parkland: 'rail', canyon: 'rail', alpine: 'stone' };
+    function wall(b, hole, it, look) {
+        var kind = WALLS[look.name] || 'stone', rnd = seeded(it.seed || 1);
+        var n, k, q, p, g, hgt;
+        if (kind === 'rail') {
+            n = Math.max(2, Math.round(it.len / 1.8));
+            var prev = null;
+            for (k = 0; k <= n; k++) {
+                q = -it.len / 2 + it.len * k / n;
+                p = local(it, 0, q);
+                g = groundAt(hole, p[0], p[1]);
+                if (!g) { prev = null; continue; }
+                b.add(T.box, 0x7a5a3a, p[0], g.y + 0.5, p[1], 0.11, 1.0, 0.11, it.yaw);
+                if (prev) {
+                    var mz = (q + prev.q) / 2, mp = local(it, 0, mz), dy = g.y - prev.y;
+                    var pitch = -Math.atan2(dy, it.len / n);
+                    for (var r2 = 0; r2 < 2; r2++) {
+                        b.add(T.box, 0x9a7650, mp[0], (g.y + prev.y) / 2 + 0.42 + r2 * 0.36, mp[1],
+                            0.06, 0.1, Math.hypot(it.len / n, dy) + 0.06, it.yaw, pitch);
+                    }
+                }
+                prev = { q: q, y: g.y };
+            }
+            return;
+        }
+        // Dry stone: two courses of rough blocks and a row of coping set on edge.
+        n = Math.round(it.len / 0.42);
+        for (k = 0; k < n; k++) {
+            q = -it.len / 2 + (k + 0.5) * it.len / n;
+            p = local(it, (rnd() - 0.5) * 0.06, q);
+            g = groundAt(hole, p[0], p[1]);
+            if (!g) continue;
+            hgt = 0.62 + (rnd() - 0.5) * 0.1;
+            var tone = 0.82 + rnd() * 0.3, base = look.stone || 0x8d877c;
+            _c.setHex(base).multiplyScalar(tone);
+            b.add(T.box, _c.getHex(), p[0], g.y + hgt * 0.3, p[1], 0.62, hgt * 0.6, 0.44, it.yaw + (rnd() - 0.5) * 0.12);
+            _c.setHex(base).multiplyScalar(tone * 0.95);
+            b.add(T.box, _c.getHex(), p[0], g.y + hgt * 0.75, p[1], 0.48, hgt * 0.32, 0.4, it.yaw + (rnd() - 0.5) * 0.15);
+            _c.setHex(base).multiplyScalar(tone * 0.85);
+            b.add(T.blob, _c.getHex(), p[0], g.y + hgt + 0.06, p[1], 0.2, 0.12, 0.2, rnd() * 6.28);
+        }
+    }
+
+    /* A three-sided timber shelter with a pitched roof, open to the hole. */
+    function shelter(b, hole, it) {
+        var g = groundAt(hole, it.x, it.z);
+        if (!g) return;
+        var y = g.y, yaw = it.yaw, p, k;
+        var TIMBER = 0x7d5b3c, DARKW = 0x5e432c, ROOF = 0x4a3f3a;
+        b.add(T.box, 0x9a9184, it.x, y + 0.06, it.z, 2.4, 0.12, 2.0, yaw);           // floor
+        p = local(it, 0, -0.95);
+        b.add(T.box, TIMBER, p[0], y + 0.95, p[1], 2.3, 1.8, 0.1, yaw);              // back
+        for (k = -1; k <= 1; k += 2) {
+            p = local(it, k * 1.15, -0.2);
+            b.add(T.box, TIMBER, p[0], y + 0.95, p[1], 0.1, 1.8, 1.5, yaw);          // sides
+            p = local(it, k * 1.15, 0.92);
+            b.add(T.box, DARKW, p[0], y + 0.95, p[1], 0.14, 1.9, 0.14, yaw);         // front posts
+        }
+        for (k = -1; k <= 1; k += 2) {
+            p = local(it, k * 0.68, 0);
+            b.add(T.box, ROOF, p[0], y + 2.12, p[1], 1.45, 0.08, 2.4, yaw, 0, k * 0.55);
+        }
+        p = local(it, 0, -0.55);
+        b.add(T.box, WOOD, p[0], y + 0.45, p[1], 1.9, 0.07, 0.36, yaw);              // seat
+    }
+
     var BUILD = {
         flowers: flowers, shrub: shrub, teemarker: teeMarker, washer: washer,
-        bin: bin, cart: cart, rake: rake
+        bin: bin, cart: cart, rake: rake, bench: bench, wall: wall, shelter: shelter
     };
 
     /* ── the life ──────────────────────────────────────────────────────── */
@@ -1575,7 +1669,7 @@ window.G3 = window.G3 || {};
             L.update(0, 0);
             return;
         }
-        var look = lookFor(themeName), b = new Batch(), i, it;
+        var look = Object.assign({ name: themeName }, lookFor(themeName)), b = new Batch(), i, it;
         for (i = 0; i < (hole.dressing || []).length; i++) {
             it = hole.dressing[i];
             if (BUILD[it.kind]) BUILD[it.kind](b, hole, it, look);

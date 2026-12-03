@@ -2358,6 +2358,19 @@
                     var drop = out - P.padHeight(p, px, pz);
                     if (drop > worst) worst = drop;
                 }
+                /* A round bunker's edge is its outline, not its bounding box:
+                   the box's corners lie out on the grass, and since v1.305.0
+                   the grass round a long-game bunker rises into a lip
+                   (courses.lips) — a bank the ball rolls up, measured on its
+                   own by the lip assertions — which a corner read as a step. */
+                if (p.r) {
+                    var pcx = p.x + p.w / 2, pcz = p.z + p.d / 2;
+                    for (var ka = 0; ka < 64; ka++) {
+                        var ang = ka / 64 * Math.PI * 2, er = P.padRadius(p, ang) - 1e-6;
+                        edge(pcx + Math.cos(ang) * er, pcz + Math.sin(ang) * er, Math.cos(ang), Math.sin(ang));
+                    }
+                    return worst;
+                }
                 for (x = p.x; x <= p.x + p.w + 1e-9; x += 0.3) {
                     edge(Math.min(x, p.x + p.w), p.z, 0, -1);
                     edge(Math.min(x, p.x + p.w), p.z + p.d, 0, 1);
@@ -2545,12 +2558,53 @@
                 worstHump <= C.HOLD.rough,
                 humpAt + ' reaches ' + worstHump.toFixed(3) + ' against ' + C.HOLD.rough);
 
+            /* A bunker's lip (courses.lips, v1.305.0): a ring of turf standing
+               round the long game's sand so a bunker reads as a hollow. Each
+               hump is outside the sand (the flush test below holds the sand
+               itself), on rough or fairway, and that grass still holds a ball
+               on it — it is a bank the ball rolls back off, not a wall. */
+            var lipped = 0, lipBunkers = 0, worstLip = 0, lipAt = '', lipOff = '';
+            ALL.forEach(function (e) {
+                if (!e.hole.lips) return;
+                lipped += e.hole.lips;
+                e.hole.pads.forEach(function (p) {
+                    if (p.kind === 'sand' && p.r && p.inlay) lipBunkers++;
+                    if (p.inlay || !p.bumps) return;
+                    p.bumps.forEach(function (m) {
+                        if (!m.lip) return;
+                        var k, t, x, z, g, q;
+                        for (k = 0; k < 24; k++) {
+                            for (t = 0; t <= 1.001; t += 0.25) {
+                                x = m.cx + Math.cos(k / 24 * Math.PI * 2) * m.r * t;
+                                z = m.cz + Math.sin(k / 24 * Math.PI * 2) * m.r * t;
+                                for (q = 0; q < e.hole.pads.length; q++) {
+                                    var o = e.hole.pads[q];
+                                    if (o.inlay && t < 0.999 && P.padContains(o, x, z) && !lipOff)
+                                        lipOff = e.course.id + '/' + e.hole.name + ': a lip reaches into the ' + o.kind;
+                                }
+                                if (!P.padContains(p, x, z)) continue;
+                                if (p.kind !== 'rough' && p.kind !== 'fairway' && !lipOff)
+                                    lipOff = e.course.id + '/' + e.hole.name + ': a lip on ' + p.kind;
+                                g = P.slopeAt(p, x, z) / (C.HOLD[p.kind] || C.HOLD_DEFAULT);
+                                if (g > worstLip) { worstLip = g; lipAt = e.course.id + '/' + e.hole.name + ' (' + p.kind + ')'; }
+                            }
+                        }
+                    });
+                });
+            });
+            assert('the long game\'s bunkers stand in a lip of turf', lipped >= 150, lipped + ' lip humps round ' + lipBunkers + ' bunkers');
+            assert('and no lip reaches into the sand, a green, or off the grass', !lipOff, lipOff);
+            assert('and the grass of every lip still holds a ball', worstLip <= 1,
+                lipAt + ' reaches ' + (worstLip * 100).toFixed(0) + '% of what it holds');
+
             /* The dressing (courses.dress). Nothing in it is solid, so each
                kind is held to the one place it may stand without being a thing
                the ball visibly plays through:
 
-               - tall things — the cart, the ball washer, the bin — behind the
-                 tee, where nobody plays a stroke, or out of bounds;
+               - tall things — the cart, the ball washer, the bin, the bench,
+                 the shelter — behind the tee, where nobody plays a stroke, or
+                 out of bounds;
+               - walls and fences out of bounds along every step of them;
                - scrub out of bounds and nowhere else;
                - flowers in the rough, never on the fairway, a green or sand;
                - tee markers beside the tee and not in front of it;
@@ -2559,7 +2613,7 @@
 
                It is regenerated from the hole every build, so it is also
                held to coming out the same twice. */
-            var KINDS = ['teemarker', 'washer', 'bin', 'cart', 'rake', 'flowers', 'shrub'];
+            var KINDS = ['teemarker', 'washer', 'bin', 'cart', 'rake', 'flowers', 'shrub', 'bench', 'wall', 'shelter'];
             var dressed = 0, items = 0, dressFault = '', perKind = {};
             ALL.forEach(function (e) {
                 var h = e.hole, tag = e.course.id + '/' + h.name;
@@ -2590,6 +2644,16 @@
                     else if ((d.kind === 'cart' || d.kind === 'washer' || d.kind === 'bin') &&
                              along > -1.2 && !oob) dressFault = where + ' is in play: neither behind the tee nor out of bounds';
                     else if (d.kind === 'shrub' && !oob) dressFault = where + ' is in bounds';
+                    else if ((d.kind === 'bench' || d.kind === 'shelter') && along > -1.2 && !oob)
+                        dressFault = where + ' is in play: neither behind the tee nor out of bounds';
+                    /* A wall or a fence (v1.305.0) is out of bounds every
+                       step of its length, not just at its middle. */
+                    else if (d.kind === 'wall' && (function () {
+                        for (var q = -d.len / 2; q <= d.len / 2 + 1e-6; q += 0.25) {
+                            if (!P.outOfBounds(h, d.x + Math.sin(d.yaw) * q, d.z + Math.cos(d.yaw) * q)) return true;
+                        }
+                        return false;
+                    })()) dressFault = where + ' runs in bounds';
                     else if (d.kind === 'flowers' && k !== 'rough') dressFault = where + ' grows on ' + k;
                     else if (d.kind === 'teemarker' && (Math.abs(along) > 1 || across < 1 || across > 2.2))
                         dressFault = where + ' is not beside the tee';
