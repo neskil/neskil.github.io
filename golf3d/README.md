@@ -7695,6 +7695,21 @@ owner, "the fake airtime is not feeling that good on the long game map".)
     in the sea beyond the pin) gets no slider. On the drawn holes about four
     water shots in five get one.
 
+    **The ball on the line** (v1.320.0, the owner: "the line should be
+    interactive, so you can see the ball while sliding"). When the card
+    opens the ball is lifted out of the water on to the drop (`game.js →
+    penBall`) and the camera goes to it as to any ball at rest
+    (`render.lineCam` lets go of the shot's chase and short-game look);
+    Re-hit is still what the countdown takes until something is touched.
+    A drag anywhere on the course then pulls the ball back along the line,
+    a stop for every 44 px down the glass and nearer going up, with the
+    camera following it — down, because from behind the ball back along the
+    line is towards you. It counts from the press rather than picking the
+    bead under the finger: the beads move as the camera follows the ball,
+    and the ones further back are behind it. The world under the card is
+    thrown away either way, so the lifted ball is never played; the re-hit
+    still goes from `w.origin`.
+
   The same shot after: the view goes from −12° to −7.6° with no reversal;
   the fastest turn in the flight is 0.36–0.57 rad/s, down from 1.84, and the
   angular acceleration peaks at 5.7 rad/s², down from 34. Before the Fire,
