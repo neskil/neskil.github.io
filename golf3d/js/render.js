@@ -8404,6 +8404,223 @@
         group.add(mesh);
     }
 
+    /* ── the shade at the foot of a rail (v1.321.0) ──────────────────────
+
+       A rail stood on the felt with nothing where the two meet: lit from
+       above, the green ran up to the paint at full brightness and every
+       rail and block looked pasted on rather than stood there. In a real
+       course the foot of a wall is where the light cannot get — ambient
+       occlusion, which the lights here do not do — so it is drawn: the
+       footprint of every wall that stands still (and every curved rail) is
+       painted into one canvas, blurred by the canvas's own shadow, and laid
+       on the ground as a darkening, a soft half-unit band that is darkest
+       in the corner.
+
+       Two things make it one coat rather than a pile of them. The picture
+       is one texture over the whole hole, so where two rails meet the shade
+       is the union of them and not twice as dark. And the mesh it is laid
+       on is one grid of cells round the walls, each cell drawn once, seated
+       on the ground a corner at a time (physics.surfaceUnder) — so it lies
+       on a raised table, a slope or a bridge as the felt does — and a cell
+       is dropped where its corners are not on one piece of ground (a step,
+       an edge over the water) or where it would cover the cup. A corner
+       only takes shade from a wall whose side its own ground meets, so a
+       rail on a table does not darken the floor below it.
+
+       Mini golf only: a long hole has no rails, and its ground is not
+       felt. Moving walls are left out — their shade would have to move. */
+    function addRailShade(group, hole) {
+        if (hole.open || hole.portal || !hole.walls || !hole.walls.length || !document.createElement) return;
+        var REACH = 0.55, STEP = 0.25, PX = 0.05, i, k;
+        var boxes = [], arcs = [];
+        for (i = 0; i < hole.walls.length; i++) {
+            var w = hole.walls[i];
+            if (w.bend) { if (arcs.indexOf(w.bend) < 0) arcs.push(w.bend); continue; }
+            if (w.move || w.spin || w.swing || w.sails || w.orbit || w.tri || w.ghost) continue;
+            if (w.kind === 'tree' || w.kind === 'rock' || w.kind === 'meteor' || w.kind === 'unseen' ||
+                w.kind === 'slingback' || w.kind === 'train' || w.kind === 'load') continue;
+            if (!(w.h > 0.12)) continue;
+            var B = P.wallBox(w, 0);
+            boxes.push({ cx: B.cx, cz: B.cz, hw: B.hw, hd: B.hd, yaw: B.yaw, base: B.base, top: B.top, post: P.isPost(w) });
+        }
+        if (!boxes.length && !arcs.length) return;
+        // Where each wall stands, as a list of rough discs for the height test.
+        var feet = boxes.map(function (b) {
+            return { x: b.cx, z: b.cz, r: Math.sqrt(b.hw * b.hw + b.hd * b.hd) + REACH, base: b.base, top: b.top };
+        });
+        var minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        feet.forEach(function (f) {
+            minX = Math.min(minX, f.x - f.r); maxX = Math.max(maxX, f.x + f.r);
+            minZ = Math.min(minZ, f.z - f.r); maxZ = Math.max(maxZ, f.z + f.r);
+        });
+        arcs.forEach(function (a) {
+            var r = a.R + a.t / 2 + REACH;
+            minX = Math.min(minX, a.cx - r); maxX = Math.max(maxX, a.cx + r);
+            minZ = Math.min(minZ, a.cz - r); maxZ = Math.max(maxZ, a.cz + r);
+        });
+        var spanX = maxX - minX, spanZ = maxZ - minZ;
+        if (!(spanX > 0 && spanZ > 0) || spanX * spanZ > 40000) return;
+        var px = Math.max(PX, Math.max(spanX, spanZ) / 1024);
+        var cw = Math.ceil(spanX / px), ch = Math.ceil(spanZ / px);
+        var cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        var ctx = cv.getContext('2d');
+        if (!ctx) return;
+        // Drawn far off the canvas and thrown back on as its shadow, so all
+        // that lands is the blur — one fill, so overlaps are a union.
+        var OFF = cw + 64;
+        ctx.shadowColor = 'rgba(0,0,0,1)';
+        ctx.shadowBlur = REACH / px * 0.9;
+        ctx.shadowOffsetX = OFF;
+        ctx.fillStyle = '#000';
+        ctx.strokeStyle = '#000';
+        ctx.beginPath();
+        boxes.forEach(function (b) {
+            var u = (b.cx - minX) / px - OFF, v = (b.cz - minZ) / px;
+            if (b.post) {
+                ctx.moveTo(u + b.hw / px, v);
+                ctx.arc(u, v, b.hw / px, 0, Math.PI * 2);
+                return;
+            }
+            // The box's own axes on the canvas: x is (cos, -sin) of its yaw.
+            var c = Math.cos(b.yaw), s = Math.sin(b.yaw), hx = b.hw / px, hz = b.hd / px;
+            var pts = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]];
+            for (k = 0; k < 4; k++) {
+                var lx = pts[k][0], lz = pts[k][1];
+                var X = u + lx * c + lz * s, Y = v - lx * s + lz * c;
+                if (k) ctx.lineTo(X, Y); else ctx.moveTo(X, Y);
+            }
+            ctx.closePath();
+        });
+        ctx.fill();
+        arcs.forEach(function (a) {
+            ctx.beginPath();
+            ctx.lineWidth = a.t / px;
+            ctx.lineCap = 'round';
+            var lo = Math.min(a.a0, a.a1), hi = Math.max(a.a0, a.a1);
+            ctx.arc((a.cx - minX) / px - OFF, (a.cz - minZ) / px, a.R / px, lo, hi, false);
+            ctx.stroke();
+        });
+        var img;
+        try { img = ctx.getImageData(0, 0, cw, ch).data; } catch (e) { return; }
+        function shadeAt(x, z) {
+            var u = Math.round((x - minX) / px), v = Math.round((z - minZ) / px);
+            if (u < 0 || v < 0 || u >= cw || v >= ch) return 0;
+            return img[(v * cw + u) * 4 + 3] / 255;
+        }
+        // The height test: is there a wall standing on this bit of ground?
+        // A rail is usually sunk into the felt (its base below the floor), so
+        // it counts if the ground's height is anywhere up its side.
+        function stands(base, top, y) { return y > base - 0.15 && y < top - 0.05; }
+        function footing(x, z, y) {
+            var j, f, d;
+            for (j = 0; j < feet.length; j++) {
+                f = feet[j];
+                d = (x - f.x) * (x - f.x) + (z - f.z) * (z - f.z);
+                if (d < f.r * f.r && stands(f.base, f.top, y)) return true;
+            }
+            for (j = 0; j < arcs.length; j++) {
+                f = arcs[j];
+                d = Math.sqrt((x - f.cx) * (x - f.cx) + (z - f.cz) * (z - f.cz));
+                if (Math.abs(d - f.R) < f.t / 2 + REACH && stands(f.base || 0, (f.base || 0) + f.h, y)) return true;
+            }
+            return false;
+        }
+        var nx = Math.ceil(spanX / STEP) + 1, nz = Math.ceil(spanZ / STEP) + 1;
+        var ys = new Float32Array(nx * nz), ok = new Uint8Array(nx * nz), lit = new Uint8Array(nx * nz);
+        var cupX = hole.cup ? hole.cup.x : 1e9, cupZ = hole.cup ? hole.cup.z : 1e9;
+        var cupR = G3.holeR(hole) + 0.3, ix, iz;
+        for (iz = 0; iz < nz; iz++) {
+            for (ix = 0; ix < nx; ix++) {
+                var x = minX + ix * STEP, z = minZ + iz * STEP, n = iz * nx + ix;
+                if (shadeAt(x, z) < 0.01 && shadeAt(x + STEP / 2, z + STEP / 2) < 0.01 &&
+                    shadeAt(x - STEP / 2, z - STEP / 2) < 0.01) continue;
+                var su = P.surfaceUnder(hole, x, z, 1e4);
+                if (!su || su.pad.ghost) continue;
+                ys[n] = su.y;
+                ok[n] = 1;
+                lit[n] = footing(x, z, su.y) ? 1 : 0;
+                if ((x - cupX) * (x - cupX) + (z - cupZ) * (z - cupZ) < cupR * cupR) ok[n] = 2;
+            }
+        }
+        var pos = [], uv = [], kk = [], idx = [], map = new Int32Array(nx * nz).fill(-1);
+        function vert(n) {
+            if (map[n] >= 0) return map[n];
+            var x = minX + (n % nx) * STEP, z = minZ + Math.floor(n / nx) * STEP;
+            map[n] = pos.length / 3;
+            pos.push(x, ys[n] + 0.02, z);
+            uv.push((x - minX) / (cw * px), 1 - (z - minZ) / (ch * px));
+            kk.push(lit[n]);
+            return map[n];
+        }
+        for (iz = 0; iz < nz - 1; iz++) {
+            for (ix = 0; ix < nx - 1; ix++) {
+                var a = iz * nx + ix, b2 = a + 1, c2 = a + nx, d2 = c2 + 1;
+                if (ok[a] !== 1 || ok[b2] !== 1 || ok[c2] !== 1 || ok[d2] !== 1) continue;
+                if (!(lit[a] || lit[b2] || lit[c2] || lit[d2])) continue;
+                var y0 = Math.min(ys[a], ys[b2], ys[c2], ys[d2]), y1 = Math.max(ys[a], ys[b2], ys[c2], ys[d2]);
+                if (y1 - y0 > 0.1) continue;
+                var A = vert(a), Bv = vert(b2), C = vert(c2), D = vert(d2);
+                idx.push(A, C, Bv, Bv, C, D);
+            }
+        }
+        if (!idx.length) return;
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        geo.setAttribute('foot', new THREE.Float32BufferAttribute(kk, 1));
+        geo.setIndex(idx);
+        var tex = new THREE.CanvasTexture(cv);
+        tex.minFilter = THREE.LinearFilter;
+        tex.generateMipmaps = false;
+        var mat = new THREE.ShaderMaterial({
+            uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { shade: { value: null }, depth: { value: 0.75 } }]),
+            vertexShader: [
+                'attribute float foot;',
+                'varying vec2 vUv;',
+                'varying float vFoot;',
+                '#include <fog_pars_vertex>',
+                'void main() {',
+                '  vUv = uv; vFoot = foot;',
+                '  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);',
+                '  gl_Position = projectionMatrix * mvPosition;',
+                '  #include <fog_vertex>',
+                '}'
+            ].join('\n'),
+            fragmentShader: [
+                'uniform sampler2D shade;',
+                'uniform float depth;',
+                'varying vec2 vUv;',
+                'varying float vFoot;',
+                '#include <fog_pars_fragment>',
+                'void main() {',
+                // A little steeper than the blur, so the band stays a crease
+                // at the wall rather than a grey halo round it.
+                '  float s = texture2D(shade, vUv).a;',
+                '  float a = pow(s, 1.3) * depth * vFoot;',
+                '  #ifdef USE_FOG',
+                '    #ifdef FOG_EXP2',
+                '      float f = 1.0 - exp(-fogDensity * fogDensity * fogDepth * fogDepth);',
+                '    #else',
+                '      float f = smoothstep(fogNear, fogFar, fogDepth);',
+                '    #endif',
+                '    a *= 1.0 - f;',
+                '  #endif',
+                '  gl_FragColor = vec4(0.0, 0.0, 0.0, a);',
+                '}'
+            ].join('\n'),
+            fog: true,
+            transparent: true, depthWrite: false,
+            polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+        });
+        mat.uniforms.shade.value = tex;
+        mat.addEventListener('dispose', function () { tex.dispose(); });
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.name = 'rail-shade';
+        mesh.renderOrder = 1;
+        group.add(mesh);
+    }
+
     /* ── a creek through the country (v1.310.0) ──────────────────────────
 
        The owner: "more geometry to the maps … creek". A stream winding
@@ -9639,6 +9856,7 @@
             }
         }
         standAll(g);
+        addRailShade(g, hole);
         for (i = 0; i < hole.water.length; i++) {
             n0 = g.children.length;
             addWater(g, hole.water[i], theme);
