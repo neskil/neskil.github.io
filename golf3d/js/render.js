@@ -269,6 +269,12 @@
             phong.bumpMap = TX.dimple;
             phong.bumpScale = 0.012;
         }
+        /* What the ball wears while its own program is still compiling
+           (`userData.late`, buildBall): a white ball with drawn dimples,
+           which is all the shader above is on most balls anyway. */
+        var plain = phong.onBeforeCompile === THREE.Material.prototype.onBeforeCompile ? phong :
+            new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 85, specular: 0xd0d8de,
+                bumpMap: TX.dimple, bumpScale: 0.012 });
 
         var glass = SH.BALL_GLASS_VS && SH.BALL_GLASS_FS ? new THREE.ShaderMaterial({
             uniforms: u,
@@ -285,7 +291,7 @@
             extensions: { derivatives: true }
         }) : phong;
 
-        return { phong: phong, glass: glass, voidMat: voidMat, uniforms: u };
+        return { phong: phong, plain: plain, glass: glass, voidMat: voidMat, uniforms: u };
     }
 
     function applyBallStyleTo(mesh, bundle, styleId, tintHex) {
@@ -305,7 +311,7 @@
             mesh.material = bundle.voidMat;
             return;
         }
-        mesh.material = bundle.phong;
+        mesh.material = bundle.phong.userData.late ? bundle.plain : bundle.phong;
         u.uGbMode.value = BALL_MODES[modeName] !== undefined ? BALL_MODES[modeName] : 0;
         // Surface finish per material family: velvet matte vs tour urethane vs holo/carbon clearcoat
         if (modeName === 'featherie') {
@@ -339,6 +345,11 @@
             bundle.phong.shininess = 88;
             bundle.phong.specular.setHex(0xd6dde2);
         }
+        if (bundle.plain !== bundle.phong) {
+            bundle.plain.shininess = bundle.phong.shininess;
+            bundle.plain.specular.copy(bundle.phong.specular);
+            bundle.plain.color.copy(u.uGbTint.value);
+        }
     }
 
     function syncBallUniforms(bundle, t, sunDir, theme, weather, fogNear, fogFar) {
@@ -367,6 +378,9 @@
         R.ballMats = makeBallBundle();
         R.ballStyleId = R.ballStyleId || 'tour-white';
         R.ballTintHex = R.ballTintHex !== undefined ? R.ballTintHex : 0xffffff;
+        // Its own program is compiled behind the first hole, not before it
+        // (compileTogether, stepLate).
+        if (parallelCompile() && R.ballMats.plain !== R.ballMats.phong) R.ballMats.phong.userData.late = true;
         R.ball = new THREE.Mesh(geo, R.ballMats.phong);
         R.ball.castShadow = true;
         applyBallStyleTo(R.ball, R.ballMats, R.ballStyleId, R.ballTintHex);
@@ -9691,10 +9705,185 @@
         var t0 = window.performance && performance.now ? performance.now() : 0;
         try {
             R.scene.updateMatrixWorld();
-            R.renderer.compile(R.scene, R.camera);
+            if (!compileTogether()) R.renderer.compile(R.scene, R.camera);
             keepPrograms();
         } catch (e) { /* the first frame compiles whatever this did not */ }
         R.warmMs = (window.performance && performance.now ? performance.now() : 0) - t0;
+    }
+
+    /* …all at once, rather than one after another.
+
+       three.js r128 asks the driver for a program's list of uniforms the
+       moment it has asked for the program to be linked, and that question
+       cannot be answered until the link is done — so each program was
+       compiled start to finish before the next one was even handed over.
+       Where the driver keeps its own copy of what it compiled last time that
+       is quick, and a reload is a second and a half. On a first visit it is
+       not: Chrome on Windows turns every shader into Direct3D's, and the
+       first hole's sixty-odd programs took 36 to 53 seconds on an RTX 3070 Ti
+       before the page came up at all (the owner: "the load is very slow on
+       desktop").
+
+       KHR_parallel_shader_compile says the driver compiles on threads of its
+       own and only makes you wait when you ask about one. So pass one hands
+       it every program with nothing asked back: no error check, and the
+       uniform count answered as nought, so three.js files an empty list.
+       Then each new program is given a list that is looked up for real the
+       first time it is wanted, the link status is asked of each (which is
+       the wait — for all of them together), and pass two throws away the
+       empty lists the materials took: dispose() drops a material's hold on
+       its program and compile() takes it back, finding the very program pass
+       one made. Every program is lent one extra user while that happens so
+       none is deleted in between. Without the extension this is not tried
+       and the hole compiles one program at a time as it always did.
+
+       Some programs are not waited for at all. The ball's own (every ball in
+       the shop, in one shader) was ten seconds on its own on that machine,
+       and the club finishes' 2.6 apiece, and parallel or not the page waits
+       for the slowest. So a material its maker flags `userData.late` (the
+       ball, bag.js's finishes) is taken off its meshes before anything is
+       compiled and a plain twin put on instead — the ball's dimpled coat, a
+       club's own material without the pattern. Pass one hands the real one
+       over on a stand-in mesh that is never drawn, and stepLate puts it back
+       on the frame the driver says it is done (the owner: "can you have them
+       load later?"). */
+    var ACTIVE_UNIFORMS = 0x8B86, COMPLETION_STATUS = 0x91B1;
+    var lateReg = [], lateWorn = [], latePending = null, stubbing = false;
+    function parallelCompile() {
+        if (R.parallel === undefined) {
+            R.parallel = !!(R.renderer && R.renderer.info.programs &&
+                R.renderer.getContext().getExtension('KHR_parallel_shader_compile'));
+        }
+        return R.parallel;
+    }
+    // One per late material: its twin, and a shape to compile it on. The
+    // twin is not kept in userData, which clone() copies through JSON.
+    function lateEntry(m) {
+        for (var i = 0; i < lateReg.length; i++) if (lateReg[i].m === m) return lateReg[i];
+        var ballCoat = R.ballMats && m === R.ballMats.phong;
+        var twin = ballCoat ? R.ballMats.plain : m.clone();
+        if (!ballCoat) twin.userData = {};
+        var e = { m: m, twin: twin, geo: null, issued: false };
+        lateReg.push(e);
+        return e;
+    }
+    function compileTogether() {
+        var r = R.renderer, gl = r.getContext();
+        if (!parallelCompile()) return false;
+        R.scene.traverse(function (o) {
+            var m = o.material;
+            if (!o.isMesh || !m || Array.isArray(m) || !m.userData.late) return;
+            var e = lateEntry(m);
+            e.geo = e.geo || o.geometry;
+            o.material = e.twin;
+            lateWorn.push({ mesh: o, e: e });
+        });
+        // The ball may be wearing glass: its own coat is still to come.
+        if (R.ballMats && R.ballMats.phong.userData.late) {
+            var be = lateEntry(R.ballMats.phong);
+            be.geo = be.geo || R.ball.geometry;
+        }
+        var before = r.info.programs.slice(), mid = null, fresh = [], late = [], stands = [], held, seen = [], i;
+        var realParam = gl.getProgramParameter, check = r.debug.checkShaderErrors;
+        gl.getProgramParameter = function (prog, name) {
+            return name === ACTIVE_UNIFORMS ? 0 : realParam.call(gl, prog, name);
+        };
+        r.debug.checkShaderErrors = false;
+        stubbing = true;
+        try {
+            r.compile(R.scene, R.camera);
+            lateReg.forEach(function (e) {
+                if (e.issued || !e.geo) return;
+                var s = new THREE.Mesh(e.geo, e.m);
+                s.visible = false;
+                e.issued = true;
+                stands.push(s);
+                R.scene.add(s);
+            });
+            if (stands.length) {
+                mid = r.info.programs.slice();
+                r.compile(R.scene, R.camera);
+            }
+        } finally {
+            stands.forEach(function (s) { R.scene.remove(s); });
+            stubbing = false;
+            gl.getProgramParameter = realParam;
+            r.debug.checkShaderErrors = check;
+        }
+
+        for (i = 0; i < r.info.programs.length; i++) {
+            var p = r.info.programs[i];
+            if (before.indexOf(p) < 0) fresh.push(p);
+            if (mid && mid.indexOf(p) < 0) late.push(p);
+        }
+        if (stands.length) {
+            // Kept for good: nothing else holds them until their meshes do.
+            late.forEach(function (p) { p.usedTimes++; p.kept = true; });
+            latePending = (latePending || []).concat(late);
+        }
+        if (!fresh.length) return true;
+        var Uniforms = fresh[0].getUniforms().constructor, none = fresh[0].getUniforms();
+        fresh.forEach(function (p) {
+            var list = null;
+            /* Looked up for real the first time it is wanted — but not while
+               the count is still being answered as nought, or a late program
+               that a later hole's pass one meets would keep an empty list. */
+            p.getUniforms = function () {
+                return stubbing ? none : list || (list = new Uniforms(gl, p.program));
+            };
+            if (late.indexOf(p) < 0) linkCheck(gl, p);
+        });
+
+        held = r.info.programs.slice();
+        held.forEach(function (p) { p.usedTimes++; });
+        R.scene.traverse(function (o) {
+            var m = o.material, k;
+            if (!m) return;
+            m = Array.isArray(m) ? m : [m];
+            for (k = 0; k < m.length; k++) {
+                if (seen.indexOf(m[k]) < 0) { seen.push(m[k]); m[k].dispose(); }
+            }
+        });
+        r.compile(R.scene, R.camera);
+        held.forEach(function (p) { p.usedTimes--; });
+        return true;
+    }
+
+    // What three.js would have said, had it been let ask.
+    function linkCheck(gl, p) {
+        if (gl.getProgramParameter(p.program, gl.LINK_STATUS)) return true;
+        console.error('THREE.WebGLProgram: shader error: ', p.name,
+            gl.getProgramInfoLog(p.program), gl.getShaderInfoLog(p.vertexShader),
+            gl.getShaderInfoLog(p.fragmentShader));
+        return false;
+    }
+
+    /* The late materials back on their meshes, on the frame they are all
+       ready: asked every sixth frame, which costs nothing — that question is
+       the one that never waits. Each took an empty uniform list in pass one,
+       so it is disposed of first and finds its program again, filled in, the
+       next time it is drawn. A program that failed leaves the twins on. */
+    function stepLate() {
+        var gl, i, done;
+        if (!latePending || R.frameNo % 6) return;
+        gl = R.renderer.getContext();
+        for (i = 0; i < latePending.length; i++) {
+            if (!gl.getProgramParameter(latePending[i].program, COMPLETION_STATUS)) return;
+        }
+        done = latePending;
+        latePending = null;
+        for (i = 0; i < done.length; i++) if (!linkCheck(gl, done[i])) return;
+        lateReg.forEach(function (e) {
+            if (!e.issued) return;
+            e.m.userData.late = false;
+            e.m.dispose();
+        });
+        lateWorn.forEach(function (w) {
+            if (w.e.issued && w.mesh.material === w.e.twin) w.mesh.material = w.e.m;
+        });
+        lateWorn = lateWorn.filter(function (w) { return !w.e.issued; });
+        lateReg = lateReg.filter(function (e) { return !e.issued; });
+        if (R.ball && R.ballMats) applyBallStyleTo(R.ball, R.ballMats, R.ballStyleId, R.ballTintHex);
     }
 
     /* …and kept, so the next hole does not compile them again.
@@ -13143,6 +13332,7 @@
 
         syncMovers(world.time);
         rollBall(world.ball, dt);
+        stepLate();
         if (R.ballMats) {
             R.ballMats.uniforms.uGbTime.value = R.clock;
             R.ballMats.uniforms.time.value = R.clock;

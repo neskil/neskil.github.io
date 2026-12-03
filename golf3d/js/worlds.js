@@ -20,7 +20,10 @@
 
     function mat(colour, o) {
         o = o || {};
-        var m = new T.MeshLambertMaterial({ color: colour, flatShading: !!o.flat });
+        /* `o.flat` asks for facets, which r128's Lambert cannot draw (it is
+           lit per vertex), so it is not passed on: handing it over drew
+           nothing different and cost a console warning per material. */
+        var m = new T.MeshLambertMaterial({ color: colour });
         if (o.emissive !== undefined) m.emissive = new T.Color(o.emissive);
         if (o.far) m.fog = false;
         if (o.opacity !== undefined) { m.transparent = true; m.opacity = o.opacity; m.depthWrite = false; }
