@@ -101,7 +101,7 @@
             ridge: { colour: '#4e7d80', cap: '#9fcfc4', peak: 7, rough: 0.42 },
             water: 0x11a5c0,
             side: '#c9b287',
-            /* Coral Keys' horizon (v1.309.0): green volcanic islands standing
+            /* Coral Keys' horizon (v1.310.0): green volcanic islands standing
                apart in the sea, sand at the waterline (`patchy`, `beach`).
                Only an open hole draws a range, so the mini lagoon has none. */
             range: { peak: 30, depth: 110, gap: 6, rise: 14, patchy: 0.46, beach: 0.9, snowline: 9, treeline: 0.45,
@@ -159,7 +159,7 @@
                 density: 1, conifer: 0.4, h: [3.4, 6.6], reach: 62,
                 leaf: [0x255a24, 0x2f6328, 0x3a6e2c, 0x1f4a24, 0x447a30]
             },
-            /* Wooded downs round the park (v1.309.0): round-shouldered hills
+            /* Wooded downs round the park (v1.310.0): round-shouldered hills
                rather than crags, grass on the tops and the forest climbing
                them from the valley (render.addRange, `soft`). */
             range: { peak: 30, depth: 120, gap: 14, rise: 34, soft: true, scale: 1.3, snowline: 9, treeline: 0.55,
@@ -204,7 +204,7 @@
                 ],
                 density: 0.6
             },
-            /* Wind-bent pine in clumps on the far dunes (v1.309.0): a links
+            /* Wind-bent pine in clumps on the far dunes (v1.310.0): a links
                has few trees, but a horizon of none read as a lawn. */
             woods: { density: 0.16, conifer: 0.9, h: [2.4, 4.2], reach: 50, leaf: [0x3a5634, 0x44603a, 0x334b30] },
             // …and the grassy hills inland behind the dunes.
@@ -337,7 +337,7 @@
             },
             // A heath with Scots pine in clumps on it, not a forest.
             woods: { density: 0.5, conifer: 0.85, h: [3, 5.4], reach: 56, leaf: [0x2f5a36, 0x3b6b3a, 0x34502f] },
-            /* Moorland fells behind the heath (v1.309.0): heather-brown
+            /* Moorland fells behind the heath (v1.310.0): heather-brown
                slopes with grey scree on the faces, a darker band of pine
                on the lower ground. */
             range: { peak: 34, depth: 120, gap: 12, rise: 30, soft: true, snowline: 9, treeline: 0.32,
@@ -452,7 +452,7 @@
                something. */
             surroundY: -4.6, surround: 'rock', ground: '#8d4f34',
             relief: 3.9,
-            /* Mesas and buttes out on the plain (v1.309.0): the range snapped
+            /* Mesas and buttes out on the plain (v1.310.0): the range snapped
                to benches (`terrace`), bedded in the canyon's own colours. */
             range: { peak: 36, depth: 120, gap: 18, rise: 26, terrace: 4, scale: 1.2, snowline: 9, treeline: 0,
                 bands: [[0, '#7a5337'], [0.22, '#a9553a'], [0.42, '#b3603e'], [0.58, '#8f402b'], [0.7, '#d9c49b'], [0.82, '#b7946a']] },

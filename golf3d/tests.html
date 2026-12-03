@@ -2359,7 +2359,7 @@
                     if (drop > worst) worst = drop;
                 }
                 /* A round bunker's edge is its outline, not its bounding box:
-                   the box's corners lie out on the grass, and since v1.309.0
+                   the box's corners lie out on the grass, and since v1.310.0
                    the grass round a long-game bunker rises into a lip
                    (courses.lips) — a bank the ball rolls up, measured on its
                    own by the lip assertions — which a corner read as a step. */
@@ -2558,7 +2558,7 @@
                 worstHump <= C.HOLD.rough,
                 humpAt + ' reaches ' + worstHump.toFixed(3) + ' against ' + C.HOLD.rough);
 
-            /* A bunker's lip (courses.lips, v1.309.0): a ring of turf standing
+            /* A bunker's lip (courses.lips, v1.310.0): a ring of turf standing
                round the long game's sand so a bunker reads as a hollow. Each
                hump is outside the sand (the flush test below holds the sand
                itself), on rough or fairway, and that grass still holds a ball
@@ -2646,7 +2646,7 @@
                     else if (d.kind === 'shrub' && !oob) dressFault = where + ' is in bounds';
                     else if ((d.kind === 'bench' || d.kind === 'shelter') && along > -1.2 && !oob)
                         dressFault = where + ' is in play: neither behind the tee nor out of bounds';
-                    /* A wall or a fence (v1.309.0) is out of bounds every
+                    /* A wall or a fence (v1.310.0) is out of bounds every
                        step of its length, not just at its middle. */
                     else if (d.kind === 'wall' && (function () {
                         for (var q = -d.len / 2; q <= d.len / 2 + 1e-6; q += 0.25) {

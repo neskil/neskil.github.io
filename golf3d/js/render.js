@@ -7687,7 +7687,7 @@
        above a ragged snowline where the ground is gentle enough to hold it
        (so the gullies fill and the steep faces stay rock), rock on anything
        steep, and dark forest on the low slopes. */
-    /* Four kinds of range come out of the one function (v1.309.0, the
+    /* Four kinds of range come out of the one function (v1.310.0, the
        owner: "more geometry to the maps … some mountains or height"):
 
          the default — ridged noise, sharp crests and gullies: an alp;
@@ -7811,7 +7811,7 @@
 
 
 
-    /* ── the shade in a bunker (v1.309.0) ────────────────────────────────
+    /* ── the shade in a bunker (v1.310.0) ────────────────────────────────
 
        The owner: "deeper bunkers". The long game's sand is an inlay and
        lies flush (courses.lips raises a turf lip round it instead), and a
@@ -7902,7 +7902,7 @@
         group.add(mesh);
     }
 
-    /* ── a creek through the country (v1.309.0) ──────────────────────────
+    /* ── a creek through the country (v1.310.0) ──────────────────────────
 
        The owner: "more geometry to the maps … creek". A stream winding
        round the far side of the hole, beyond the green, out where the
