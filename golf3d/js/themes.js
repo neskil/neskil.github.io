@@ -155,6 +155,40 @@
                 leaf: [0x255a24, 0x2f6328, 0x3a6e2c, 0x1f4a24, 0x447a30]
             }
         },
+        /* Emberwood Vale: the park in October. The same country as
+           Ashdown — floor surround, woods in stands, a ridge on the horizon —
+           under a low gold afternoon sun, with the woods gone to copper,
+           scarlet and gold and a few pines left green among them. The grass
+           is a shade tired and yellower than summer's, so the fairway still
+           reads against the rough but nothing on the hole is greener than the
+           greens. `leaf` turns the trees in play as well (render.js R.surf),
+           which on every other course keep the summer's two greens. */
+        autumn: {
+            air: 1.8,
+            sky: [0x5a86c4, 0xf0dcc0],
+            fog: 0xf0dcc0,
+            sun: 0xffd9a0, sunPos: [-12, 9, 9], ambient: 0xd8c0a0, ambientI: 0.55,
+            grass: ['#7aa84e', '#6d9a45'],
+            rail: 0x8a6a48,
+            surroundY: -0.9, surround: 'floor', floor: '#5a5a2c',
+            ridge: { colour: '#6a4a32', cap: '#a8784a', peak: 9, rough: 0.42 },
+            relief: 2.6,
+            water: 0x2f6f8f,
+            side: '#8f6f4a',
+            leaf: [0xc4521f, 0xe0a030, 0xd8752a],
+            fringe: {
+                shrubs: [
+                    { shape: 'bush', colour: 0xa8441e, size: 0.6 },
+                    { shape: 'bush', colour: 0xc98a2a, size: 0.5 },
+                    { shape: 'bush', colour: 0x6b5a2a, size: 0.7 }
+                ],
+                trees: 0.2, conifer: 0.25, leaf: [0xb8481c, 0xd99a2b], density: 0.55
+            },
+            woods: {
+                density: 0.85, conifer: 0.25, h: [3.4, 6.2], reach: 34,
+                leaf: [0xb03a1a, 0xd0782a, 0xe2aa34, 0x8a3018, 0x2f5a2a, 0xc45a22]
+            }
+        },
         links: {
             air: 1.3,
             /* Open country under a big cold sky. The one theme whose surround

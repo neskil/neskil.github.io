@@ -1874,19 +1874,21 @@
             // The round trees' own green: a little warmer than either of the two
             // below, which is most of what tells a round tree from a blob.
             leafWarm: new THREE.MeshLambertMaterial({
-                color: new THREE.Color(0x6aa43f).multiplyScalar(1 - wet * 0.22)
+                color: new THREE.Color(theme.leaf ? theme.leaf[2] : 0x6aa43f).multiplyScalar(1 - wet * 0.22)
             }),
             // A fir's needles, darker and bluer than any broadleaf (addTree).
             fir: new THREE.MeshLambertMaterial({
                 color: new THREE.Color(0x2c5638).multiplyScalar(1 - wet * 0.22)
             }),
-            // Two leaf greens, so a treeline is not one colour repeated.
+            /* Two leaf greens, so a treeline is not one colour repeated — or
+               a theme's own (`theme.leaf`: the two, then the round trees'
+               warm one), which is how the autumn course turns its trees. */
             leaf: [
                 new THREE.MeshLambertMaterial({
-                    color: new THREE.Color(0x3d7a32).multiplyScalar(1 - wet * 0.22)
+                    color: new THREE.Color(theme.leaf ? theme.leaf[0] : 0x3d7a32).multiplyScalar(1 - wet * 0.22)
                 }),
                 new THREE.MeshLambertMaterial({
-                    color: new THREE.Color(0x59993f).multiplyScalar(1 - wet * 0.22)
+                    color: new THREE.Color(theme.leaf ? theme.leaf[1] : 0x59993f).multiplyScalar(1 - wet * 0.22)
                 })
             ],
             post: new THREE.MeshLambertMaterial({ color: 0x6b7280 }),
