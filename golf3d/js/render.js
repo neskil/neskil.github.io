@@ -9061,10 +9061,29 @@
        a rigid transform — its start along the profile, the profile point it
        starts at, and the angle it is turned through — so foldSeg is all the
        camera needs to turn the whole view with the face the ball is on. */
-    var FOLD_MAX = 6;
+    /* The bends (v1.316.0). A hinge is not a crease: the turn is spread over
+       an arc of the net centred on the hinge's z, `r` round (the hinge's own
+       `r`, else the hole's `faces.r`, else FOLD_R), so the floor curves up
+       into the wall and the wall over into the ceiling like the inside of a
+       pipe. The net is unchanged — an arc is as long as the strip it is
+       drawn from — so physics.js, the bot and the suite still see the flat
+       hole, and the ball rolls round the bend at the speed it had. A net
+       piece is then one of two kinds: straight (k = 0) or an arc of constant
+       curvature k = angle / length, and a point a height y over the net at z
+       is drawn at the piece's centre line plus y along its normal there.
+
+       A mesh only bends where it has vertices, so everything on the hole is
+       cut across every arc into strips a tenth of a unit deep when the hole
+       is built (sliceForFold); a deck drawn as four corners would otherwise
+       cross the bend as a straight chord. */
+    var FOLD_MAX = 12, FOLD_R = 1.2, FOLD_STEP = 0.1;
     /* Nothing below this height is folded: the country round a gravity hole
        (its surround, its props) stays where it is, and the hole's own slabs
-       are decks thin enough to stand above it (addPad). */
+       are decks thin enough to stand above it (addPad). Nor is anything
+       beyond the net's own ends (g3Box): the scenery's posts stand up
+       through FOLD_FLOOR, and before the box a post a dozen units past the
+       ceiling had its top folded back over the hole — a yellow line drawn
+       across the whole sky from the post to the room. */
     var FOLD_FLOOR = -0.9;
     (function installFold() {
         var SC = THREE.ShaderChunk;
@@ -9073,21 +9092,21 @@
             '',
             '#ifdef G3_FOLD',
             'uniform vec4 g3Seg[' + FOLD_MAX + '];',
+            'uniform float g3K[' + FOLD_MAX + '];',
             'uniform vec4 g3Fold;',
+            'uniform vec4 g3Box;',
             '#define FOLD_FLOOR ' + FOLD_FLOOR.toFixed(2),
-            'vec4 g3SegAt(float z) {',
-            '    vec4 s = g3Seg[0];',
-            '    for (int i = 1; i < ' + FOLD_MAX + '; i++) {',
-            '        if (float(i) < g3Fold.x && z >= g3Seg[i].x) s = g3Seg[i];',
-            '    }',
-            '    return s;',
-            '}',
-            'bool g3In(vec4 w) { return g3Fold.x > 1.5 && w.x >= g3Fold.y && w.x <= g3Fold.z && w.y >= FOLD_FLOOR; }',
+            'bool g3In(vec4 w) { return g3Fold.x > 1.5 && w.x >= g3Fold.y && w.x <= g3Fold.z && w.y >= FOLD_FLOOR && w.z >= g3Box.x && w.z <= g3Box.y; }',
             'vec4 g3FoldP(vec4 w) {',
             '    if (!g3In(w)) return w;',
-            '    vec4 s = g3SegAt(w.z);',
-            '    float d = w.z - s.x, c = cos(s.w), n = sin(s.w);',
-            '    return vec4(w.x, s.z + d * n + w.y * c, s.y + d * c - w.y * n, w.w);',
+            '    vec4 s = g3Seg[0]; float k = g3K[0];',
+            '    for (int i = 1; i < ' + FOLD_MAX + '; i++) {',
+            '        if (float(i) < g3Fold.x && w.z >= g3Seg[i].x) { s = g3Seg[i]; k = g3K[i]; }',
+            '    }',
+            '    float d = w.z - s.x, t = s.w + k * d;',
+            '    vec2 p = abs(k) < 1e-5 ? vec2(s.y + d * cos(s.w), s.z + d * sin(s.w))',
+            '                           : vec2(s.y + (sin(t) - sin(s.w)) / k, s.z + (cos(s.w) - cos(t)) / k);',
+            '    return vec4(w.x, p.y + w.y * cos(t), p.x - w.y * sin(t), w.w);',
             '}',
             '#endif',
             ''
@@ -9098,47 +9117,85 @@
         /* Normals are deliberately not folded. Each face of a gravity hole
            has its own "down", and it takes the sun as the floor does: folded
            normals left the ceiling — its turf facing away from the sun —
-           dark, and a wall lit edge-on. (defaultnormal_vertex is untouched.) */
+           dark, and a wall lit edge-on. One exception: a face that points
+           down the net past the first bend is the outside of the room (the
+           back of the wall, the roof over the ceiling), and unfolded it
+           faced the ground and drew nearly black. It takes the sun as the
+           floor's top does. */
+        SC.defaultnormal_vertex = SC.defaultnormal_vertex +
+            '\n#ifdef G3_FOLD\n{\n' +
+            '    vec4 g3w = modelMatrix * vec4( position, 1.0 );\n' +
+            '    if ( g3In( g3w ) && g3Fold.x > 1.5 && g3w.z >= g3Seg[1].x ) {\n' +
+            '        vec3 g3n = ( vec4( transformedNormal, 0.0 ) * viewMatrix ).xyz;\n' +
+            '        if ( g3n.y < -0.3 ) { g3n.y = -g3n.y; transformedNormal = ( viewMatrix * vec4( g3n, 0.0 ) ).xyz; }\n' +
+            '    }\n' +
+            '}\n#endif\n';
         SC.worldpos_vertex = SC.worldpos_vertex.replace(
             'worldPosition = modelMatrix * worldPosition;',
             'worldPosition = modelMatrix * worldPosition;\n\t#ifdef G3_FOLD\n\tworldPosition = g3FoldP( worldPosition );\n\t#endif');
     })();
 
     R.fold = {
-        on: false, segs: [], x0: 0, x1: 0,
+        on: false, segs: [], arcs: [], x0: 0, x1: 0, z0: 0, z1: 0,
         seg: { value: (function () { var a = [], i; for (i = 0; i < FOLD_MAX; i++) a.push(new THREE.Vector4()); return a; })() },
+        k: { value: (function () { var a = [], i; for (i = 0; i < FOLD_MAX; i++) a.push(0); return a; })() },
         info: { value: new THREE.Vector4() },
+        box: { value: new THREE.Vector4() },
         cam: null
     };
 
-    /* The segments of a hole's net, worked out from its hinges. */
+    // A piece's centre line at net z: [z, y, angle].
+    function foldLine(s, z) {
+        var d = z - s.z0, t = s.th + s.k * d;
+        if (Math.abs(s.k) < 1e-5) return [s.pz + d * Math.cos(s.th), s.py + d * Math.sin(s.th), t];
+        return [s.pz + (Math.sin(t) - Math.sin(s.th)) / s.k, s.py + (Math.cos(s.th) - Math.cos(t)) / s.k, t];
+    }
+
+    /* The pieces of a hole's net, worked out from its hinges: straight, then
+       an arc round each hinge, then straight again. An arc is shortened if
+       it would run into the next one. */
     function setFold(hole) {
-        var F = R.fold, f = hole && hole.faces, i, s, h, segs = [{ z0: 0, pz: 0, py: 0, th: 0 }];
+        var F = R.fold, f = hole && hole.faces, i, s, h, segs = [{ z0: 0, pz: 0, py: 0, th: 0, k: 0 }], arcs = [];
         if (f && f.hinges && f.hinges.length) {
             var hs = f.hinges.slice().sort(function (a, b) { return a.z - b.z; });
-            for (i = 0; i < hs.length && segs.length < FOLD_MAX; i++) {
-                s = segs[segs.length - 1];
+            for (i = 0; i < hs.length && segs.length + 1 < FOLD_MAX; i++) {
                 h = hs[i];
-                segs.push({
-                    z0: h.z,
-                    pz: s.pz + (h.z - s.z0) * Math.cos(s.th),
-                    py: s.py + (h.z - s.z0) * Math.sin(s.th),
-                    th: s.th + h.angle
-                });
+                var r = h.r || f.r || FOLD_R, L = Math.abs(h.angle) * r;
+                if (i > 0) L = Math.min(L, (h.z - hs[i - 1].z) * 0.9);
+                if (i < hs.length - 1) L = Math.min(L, (hs[i + 1].z - h.z) * 0.9);
+                L = Math.max(L, 0.05);
+                var a0 = h.z - L / 2, a1 = h.z + L / 2;
+                s = segs[segs.length - 1];
+                var e = foldLine(s, a0);
+                segs.push({ z0: a0, pz: e[0], py: e[1], th: e[2], k: h.angle / L });
+                e = foldLine(segs[segs.length - 1], a1);
+                segs.push({ z0: a1, pz: e[0], py: e[1], th: e[2], k: 0 });
+                arcs.push([a0, a1, L / Math.abs(h.angle)]);
             }
         }
         F.on = segs.length > 1;
         F.segs = segs;
+        F.arcs = arcs;
         F.x0 = F.on ? f.x0 : 0;
         F.x1 = F.on ? f.x1 : 0;
+        // The net's ends, from its pads, with room for the rails round them.
+        var zLo = Infinity, zHi = -Infinity;
+        if (F.on) (hole.pads || []).forEach(function (p) {
+            if (p.x + p.w < F.x0 || p.x > F.x1) return;
+            zLo = Math.min(zLo, p.z); zHi = Math.max(zHi, p.z + p.d);
+        });
+        if (!isFinite(zLo)) { zLo = -1e4; zHi = 1e4; }
+        F.z0 = zLo - 1; F.z1 = zHi + 1;
         F.camY = F.on && f.camY ? f.camY : 2.2;
         F.cam = null;
         F.late = 0;
         for (i = 0; i < FOLD_MAX; i++) {
             s = segs[Math.min(i, segs.length - 1)];
             F.seg.value[i].set(s.z0, s.pz, s.py, s.th);
+            F.k.value[i] = s.k;
         }
         F.info.value.set(F.on ? segs.length : 0, F.x0, F.x1, 0);
+        F.box.value.set(F.z0, F.z1, 0, 0);
     }
 
     function foldSegAt(z) {
@@ -9146,18 +9203,122 @@
         for (i = 1; i < segs.length; i++) if (z >= segs[i].z0) s = segs[i];
         return s;
     }
-    // A net point through one segment's rigid transform (whatever its z).
+    // The angle of the face at net z: what "up" is for a ball there.
+    function foldAngleAt(z) { return foldLine(foldSegAt(z), z)[2]; }
+    // A net point through the piece at its z.
     function foldThrough(s, x, y, z, out) {
-        var d = z - s.z0, c = Math.cos(s.th), n = Math.sin(s.th);
-        return out.set(x, s.py + d * n + y * c, s.pz + d * c - y * n);
+        var l = foldLine(s, z);
+        return out.set(x, l[1] + y * Math.cos(l[2]), l[0] - y * Math.sin(l[2]));
     }
-    // A net point where it is drawn: through the segment it lies in.
+    // A net point where it is drawn: through the piece it lies in.
     function foldPoint(x, y, z, out) {
         var F = R.fold;
-        if (!F.on || x < F.x0 || x > F.x1 || y < FOLD_FLOOR) return out.set(x, y, z);
+        if (!F.on || x < F.x0 || x > F.x1 || y < FOLD_FLOOR || z < F.z0 || z > F.z1) return out.set(x, y, z);
         return foldThrough(foldSegAt(z), x, y, z, out);
     }
     R.foldPoint = foldPoint;
+
+    /* Cut a mesh across every arc of the fold, so it has vertices to bend
+       with. Each triangle is clipped into strips between fixed world-z cuts
+       (the arc's ends and every FOLD_STEP between); the cuts are the same
+       for every mesh, so two triangles sharing an edge split it at the same
+       points and the bend opens no cracks. Every attribute is interpolated,
+       and groups are kept, so a deck keeps its lawn on top and its earth
+       below. Done once, when the hole is built, on the hole's own meshes;
+       a geometry shared with something else is cloned first. */
+    function foldCuts() {
+        var cuts = [];
+        R.fold.arcs.forEach(function (a) {
+            var n = Math.max(2, Math.ceil((a[1] - a[0]) / FOLD_STEP)), j;
+            for (j = 0; j <= n; j++) cuts.push(a[0] + (a[1] - a[0]) * j / n);
+        });
+        return cuts;
+    }
+    function sliceForFold(root) {
+        var F = R.fold, cuts = foldCuts(), seen = [];
+        if (!cuts.length) return;
+        var box = new THREE.Box3();
+        root.updateMatrixWorld(true);
+        root.traverse(function (o) {
+            if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.isBufferGeometry) return;
+            if (o.userData.g3Sliced) return;
+            var geo = o.geometry, pos = geo.attributes.position;
+            if (!pos || pos.usage === THREE.DynamicDrawUsage || Object.keys(geo.morphAttributes || {}).length) return;
+            if (!geo.boundingBox) geo.computeBoundingBox();
+            box.copy(geo.boundingBox).applyMatrix4(o.matrixWorld);
+            if (box.max.x < F.x0 || box.min.x > F.x1 || box.max.y < FOLD_FLOOR || box.max.z < F.z0 || box.min.z > F.z1) return;
+            var hit = false, i;
+            for (i = 0; i < F.arcs.length && !hit; i++) hit = box.max.z > F.arcs[i][0] && box.min.z < F.arcs[i][1];
+            if (!hit) return;
+            var out = sliceGeometry(geo, o.matrixWorld, cuts);
+            if (out) {
+                if (seen.indexOf(geo) < 0) seen.push(geo);
+                o.geometry = out;
+            }
+            o.userData.g3Sliced = true;
+        });
+    }
+    function sliceGeometry(geo, mw, cuts) {
+        var names = Object.keys(geo.attributes), attrs = names.map(function (n) { return geo.attributes[n]; });
+        var e = mw.elements, idx = geo.index, posA = geo.attributes.position;
+        var count = idx ? idx.count : posA.count, any = false, i, j;
+        if (attrs.some(function (a) { return a.isInterleavedBufferAttribute; })) return null;
+        function vert(v) {
+            var x = posA.getX(v), y = posA.getY(v), z = posA.getZ(v);
+            var vals = attrs.map(function (a) {
+                var r = [], c; for (c = 0; c < a.itemSize; c++) r.push(a.array[v * a.itemSize + c]); return r;
+            });
+            return { w: e[2] * x + e[6] * y + e[10] * z + e[14], v: vals };
+        }
+        function lerp(p, q, t) {
+            return { w: p.w + (q.w - p.w) * t, v: p.v.map(function (arr, a) {
+                return arr.map(function (x, c) { return x + (q.v[a][c] - x) * t; });
+            }) };
+        }
+        // Clip a polygon to w >= lo (sign 1) or w <= hi (sign -1).
+        function clip(poly, c, sign) {
+            var res = [], n = poly.length, k;
+            for (k = 0; k < n; k++) {
+                var p = poly[k], q = poly[(k + 1) % n];
+                var dp = sign * (p.w - c), dq = sign * (q.w - c);
+                if (dp >= 0) res.push(p);
+                if ((dp >= 0) !== (dq >= 0)) res.push(lerp(p, q, dp / (dp - dq)));
+            }
+            return res;
+        }
+        var outV = attrs.map(function () { return []; }), groups = [];
+        var srcGroups = geo.groups.length ? geo.groups : [{ start: 0, count: count, materialIndex: 0 }];
+        function emit(p) { p.v.forEach(function (arr, a) { for (var c = 0; c < arr.length; c++) outV[a].push(arr[c]); }); }
+        srcGroups.forEach(function (g) {
+            var start = outV[0].length / attrs[0].itemSize, end = Math.min(g.start + g.count, count);
+            for (i = g.start; i + 2 < end; i += 3) {
+                var tri = [0, 1, 2].map(function (k) { return vert(idx ? idx.getX(i + k) : i + k); });
+                var lo = Math.min(tri[0].w, tri[1].w, tri[2].w), hi = Math.max(tri[0].w, tri[1].w, tri[2].w);
+                var inside = cuts.filter(function (c) { return c > lo + 1e-6 && c < hi - 1e-6; });
+                if (!inside.length) { tri.forEach(emit); continue; }
+                any = true;
+                var bounds = [-Infinity].concat(inside, [Infinity]);
+                for (j = 0; j + 1 < bounds.length; j++) {
+                    var poly = tri;
+                    if (bounds[j] > -Infinity) poly = clip(poly, bounds[j], 1);
+                    if (bounds[j + 1] < Infinity) poly = clip(poly, bounds[j + 1], -1);
+                    for (var k = 1; k + 1 < poly.length; k++) { emit(poly[0]); emit(poly[k]); emit(poly[k + 1]); }
+                }
+            }
+            var n = outV[0].length / attrs[0].itemSize - start;
+            groups.push({ start: start, count: n, materialIndex: g.materialIndex });
+        });
+        if (!any) return null;
+        var out = new THREE.BufferGeometry();
+        names.forEach(function (nm, a) {
+            var src = attrs[a];
+            out.setAttribute(nm, new THREE.BufferAttribute(new src.array.constructor(outV[a]), src.itemSize, src.normalized));
+        });
+        if (geo.groups.length) groups.forEach(function (g) { out.addGroup(g.start, g.count, g.materialIndex); });
+        out.computeBoundingBox();
+        out.computeBoundingSphere();
+        return out;
+    }
 
     /* Give every course material the fold: the define, the two shared
        uniforms, and a cache key of its own so a folded program is never
@@ -9183,6 +9344,8 @@
                     if (prev) prev.call(this, sh, r);
                     sh.uniforms.g3Seg = R.fold.seg;
                     sh.uniforms.g3Fold = R.fold.info;
+                    sh.uniforms.g3K = R.fold.k;
+                    sh.uniforms.g3Box = R.fold.box;
                 };
                 m.customProgramCacheKey = function () { return key0 + '|g3fold'; };
                 m.defines = Object.assign({}, m.defines || {}, { G3_FOLD: '' });
@@ -9220,20 +9383,29 @@
        places the camera works in the net, as on any hole. For the draw, the
        camera and what it looks at are each folded where they are — a
        camera still behind the ball on the floor while the ball climbs the
-       wall stays on the floor looking up at it, which is continuous across
-       every hinge because the fold is — and the camera's up turns to the
-       face the ball is on, eased over FOLD_EASE seconds when the ball
-       crosses a band, so the room turns round the player rather than
-       cutting. (Carrying the whole view through the ball's face instead
+       wall stays on the floor looking up at it — and the camera's up follows
+       the face under the ball, which turns smoothly through each bend now
+       that the bends are curved; it is eased (FOLD_EASE) so a ball rolling
+       fast round a bend turns the room round the player rather than
+       snapping it. (Carrying the whole view through the ball's face instead
        put a camera behind a ball on the wall underneath the floor.) */
-    var FOLD_EASE = 0.9, _fA = new THREE.Vector3(), _fB = new THREE.Vector3(),
-        _fU = new THREE.Vector3(), _fU2 = new THREE.Vector3();
+    var FOLD_EASE = 0.35, _fA = new THREE.Vector3(), _fB = new THREE.Vector3(),
+        _fU = new THREE.Vector3();
+    /* How high over the net the camera may be at z. Inside a bend a point
+       higher over the net than the bend's radius is past its centre and
+       would be drawn backwards, so near an arc the cap comes down to under
+       the radius, and rises again (continuously) away from it. */
+    function foldCamCap(z, cap) {
+        R.fold.arcs.forEach(function (a) {
+            var out = Math.max(0, a[0] - z, z - a[1]);
+            cap = Math.min(cap, a[2] * 0.85 + out * 1.5);
+        });
+        return cap;
+    }
     function foldCamera(ballZ, target, dt) {
-        var F = R.fold, s = foldSegAt(ballZ);
-        if (!F.cam) F.cam = { seg: s, from: s, t: 1 };
-        if (F.cam.seg !== s) { F.cam.from = F.cam.seg; F.cam.seg = s; F.cam.t = 0; }
-        F.cam.t = Math.min(1, F.cam.t + dt / FOLD_EASE);
-        var k = F.cam.t * F.cam.t * (3 - 2 * F.cam.t);
+        var F = R.fold, want = foldAngleAt(ballZ);
+        if (!F.cam) F.cam = { th: want };
+        F.cam.th += (want - F.cam.th) * (1 - Math.exp(-dt / FOLD_EASE));
         var p = R.camera.position;
         F.saved = { p: p.clone(), q: R.camera.quaternion.clone(), up: R.camera.up.clone() };
         /* Off the floor, the camera stays inside the room: its height over
@@ -9241,15 +9413,12 @@
            tube three units high a seat four units up is through the far wall
            and out under the floor (The Tube's first try was a black screen).
            `faces.camY` caps it, a little under the room's own height. */
-        var camY = p.y;
-        if (s !== F.segs[0] || foldSegAt(p.z) !== F.segs[0]) camY = Math.min(camY, F.camY);
+        var camY = p.y, a0 = F.arcs.length ? F.arcs[0][0] : Infinity;
+        if (ballZ >= a0 || p.z >= a0) camY = Math.min(camY, F.camY);
+        camY = Math.min(camY, foldCamCap(p.z, Infinity));
         foldPoint(p.x, Math.max(camY, FOLD_FLOOR), p.z, _fA);
-        foldPoint(target.x, Math.max(target.y, FOLD_FLOOR), target.z, _fB);
-        _fU.set(0, Math.cos(F.cam.from.th), -Math.sin(F.cam.from.th));
-        _fU2.set(0, Math.cos(F.cam.seg.th), -Math.sin(F.cam.seg.th));
-        _fU.lerp(_fU2, k);
-        if (_fU.lengthSq() < 1e-6) _fU.set(1, 0, 0);
-        _fU.normalize();
+        foldPoint(target.x, Math.max(Math.min(target.y, foldCamCap(target.z, Infinity)), FOLD_FLOOR), target.z, _fB);
+        _fU.set(0, Math.cos(F.cam.th), -Math.sin(F.cam.th));
         R.camera.position.copy(_fA);
         R.camera.up.copy(_fU);
         R.camera.lookAt(_fB);
@@ -9506,6 +9675,7 @@
            the ground under a box is a lie. The ball still casts one. */
         if (R.fold.on) {
             addHinges(g, hole, theme);
+            sliceForFold(g);
             patchFold(R.scene);
             // Merged meshes (every rail on the hole in one) span the folds,
             // so the rule is the whole hole, not a mesh at a time.
@@ -11769,9 +11939,10 @@
         return true;
     }
 
-    // Where a drop would go, while the penalty card is up (game.js); null hides it.
-    function markDrop(spot) {
-        if (G3.groundfx && R.hole) G3.groundfx.dropMark(R.hole, spot);
+    // Where a drop would go, while the penalty card is up (game.js), and the
+    // stops on the line back it can be slid to; null hides both.
+    function markDrop(spot, line) {
+        if (G3.groundfx && R.hole) G3.groundfx.dropMark(R.hole, spot, line);
     }
 
     function dropCamera(dt) {
