@@ -425,7 +425,17 @@
        0.45 to 0.6 so it holds a mallet round the bend. Ace share 0.16% ->
        0.44% (the gap alone was 0.33%; a 0.8 berm on top was 0.54%, too
        easy). A wider bank profile (r 4.4-5.2) was worse: it tilts the
-       inside of the turn too. */
+       inside of the turn too.
+
+       v1.308.1 (the owner, a ball stuck by the tee with the putter head
+       buried in ice): a bank eases in over its profile radius (~4) before
+       the arc, and the 1.5 of straight in that v1.298.1 laid inside the tee
+       floe was shorter than that, so the road's first edge stood up to 0.42
+       out of the floe — three times the step a ball rolls up. Putts stopped
+       against it and the slab was drawn over ball and club. The bank now
+       starts 0.14 of the way round (its start edge is under 0.03) and is
+       1.0 high to give the ride back what that cost: ace share 0.41% ->
+       0.34%, the mallet's line a touch up, the putter's down. */
     add({
         id: 'fjord', title: 'Aurora Drift', world: 'Aurora Fjord', kind: 'wild', tier: 2,
         caption: 'Ride the banked ice arc round the right for the ace, or hop the snow floe on the left.',
@@ -437,7 +447,7 @@
                 disc(8.0, 2.2, 2.8, 0, 'green'),
                 A.road({ x: 7.04, z: 2.43, w: 4.0, dir: -0.68, y: 0, kind: 'ice' }, [
                     ['line', 1.5],
-                    ['arc', 8.2, 1.50, { bank: 0.6, kerb: 'out' }],
+                    ['arc', 8.2, 1.50, { bank: { a: 1.0, span: [0.14, 1] }, kerb: 'out' }],
                     ['line', 2.4, { kerb: 'out' }]
                 ]),
                 (function () {
