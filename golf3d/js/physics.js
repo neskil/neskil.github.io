@@ -2153,8 +2153,21 @@
             w.w === w.d && !w.yaw && !w.move && !w.spin && !w.swing;
     }
 
-    function popBumper(b, w, dx, dz, events, br) {
-        var rr = w.w / 2 + br, q = dx * dx + dz * dz, d, nx, nz, vn, out;
+    /* A tree is played round its trunk, and its trunk is round. It was the
+       box `courses.tree` lays out, 0.62 a side, round a trunk drawn about 0.4
+       across — so a ball bounced off the air beside the bark, and off a
+       corner sticking out farther still (the owner, v1.312.0: "the hitbox is
+       tight so you can play around the trees"). Now a square, still tree is
+       a circle TRUNK of its half-width, the radius render.addTree draws the
+       foot of the trunk at, and it gives back what a rail does: a post
+       without the rubber. The canopy is still not solid. */
+    var TRUNK = 0.62;
+    function isTrunk(w) {
+        return w.kind === 'tree' && w.w === w.d && !w.yaw && !w.move && !w.spin && !w.swing;
+    }
+
+    function popBumper(b, w, dx, dz, events, br, radius) {
+        var rr = (radius === undefined ? w.w / 2 : radius) + br, q = dx * dx + dz * dz, d, nx, nz, vn, out;
         if (q >= rr * rr) return;
         d = Math.sqrt(q);
         if (d > 1e-9) { nx = dx / d; nz = dz / d; } else { nx = 0; nz = -1; }
@@ -2162,7 +2175,7 @@
         b.z = w.z + w.d / 2 + nz * rr;
         vn = b.vx * nx + b.vz * nz;
         if (vn < 0) {
-            out = w.kind === 'post' ? -vn * C.RESTITUTION :
+            out = w.kind !== 'bumper' ? -vn * C.RESTITUTION :
                 Math.max(-vn * C.BUMPER.give, C.BUMPER.kick);
             b.vx += (out - vn) * nx;
             b.vz += (out - vn) * nz;
@@ -2201,6 +2214,7 @@
             if (dx * dx + dz * dz > reach * reach) continue;
             // A post is round and has a coil in it, and is no box at all.
             if (isPost(w)) { popBumper(b, w, dx, dz, events, br); continue; }
+            if (isTrunk(w)) { popBumper(b, w, dx, dz, events, br, w.w / 2 * TRUNK); continue; }
 
             B = wallBox(w, world.time, SCRATCH);
             // A sail's own height is in the box rather than on the wall: the
@@ -3268,6 +3282,8 @@
 
     G3.physics = {
         isPost: isPost,
+        isTrunk: isTrunk,
+        TRUNK: TRUNK,
         inSweep: inSweep,
         padHeight: padHeight,
         padContains: padContains,
