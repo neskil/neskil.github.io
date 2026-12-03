@@ -270,8 +270,8 @@
             phong.bumpScale = 0.012;
         }
         /* What the ball wears while its own program is still compiling
-           (`ready` false, buildBall): a white ball with drawn dimples, which
-           is all the shader above is on most balls anyway. */
+           (`userData.late`, buildBall): a white ball with drawn dimples,
+           which is all the shader above is on most balls anyway. */
         var plain = phong.onBeforeCompile === THREE.Material.prototype.onBeforeCompile ? phong :
             new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 85, specular: 0xd0d8de,
                 bumpMap: TX.dimple, bumpScale: 0.012 });
@@ -311,7 +311,7 @@
             mesh.material = bundle.voidMat;
             return;
         }
-        mesh.material = bundle.ready === false ? bundle.plain : bundle.phong;
+        mesh.material = bundle.phong.userData.late ? bundle.plain : bundle.phong;
         u.uGbMode.value = BALL_MODES[modeName] !== undefined ? BALL_MODES[modeName] : 0;
         // Surface finish per material family: velvet matte vs tour urethane vs holo/carbon clearcoat
         if (modeName === 'featherie') {
@@ -380,7 +380,7 @@
         R.ballTintHex = R.ballTintHex !== undefined ? R.ballTintHex : 0xffffff;
         // Its own program is compiled behind the first hole, not before it
         // (compileTogether, stepLate).
-        if (parallelCompile()) R.ballMats.ready = false;
+        if (parallelCompile() && R.ballMats.plain !== R.ballMats.phong) R.ballMats.phong.userData.late = true;
         R.ball = new THREE.Mesh(geo, R.ballMats.phong);
         R.ball.castShadow = true;
         applyBallStyleTo(R.ball, R.ballMats, R.ballStyleId, R.ballTintHex);
@@ -9157,14 +9157,18 @@
        none is deleted in between. Without the extension this is not tried
        and the hole compiles one program at a time as it always did.
 
-       One program is not waited for at all. The ball's own (every ball in
-       the shop, in one shader) is the dearest in the game, ten seconds on
-       its own on that machine, and parallel or not the page would wait for
-       the slowest. So it is handed over in pass one on a stand-in mesh that
-       is never drawn, the ball plays the first hole in its plain dimpled
-       coat, and stepLate puts its own back on the frame the driver says it
-       is done (the owner: "can you have them load later?"). */
+       Some programs are not waited for at all. The ball's own (every ball in
+       the shop, in one shader) was ten seconds on its own on that machine,
+       and the club finishes' 2.6 apiece, and parallel or not the page waits
+       for the slowest. So a material its maker flags `userData.late` (the
+       ball, bag.js's finishes) is taken off its meshes before anything is
+       compiled and a plain twin put on instead — the ball's dimpled coat, a
+       club's own material without the pattern. Pass one hands the real one
+       over on a stand-in mesh that is never drawn, and stepLate puts it back
+       on the frame the driver says it is done (the owner: "can you have them
+       load later?"). */
     var ACTIVE_UNIFORMS = 0x8B86, COMPLETION_STATUS = 0x91B1;
+    var lateReg = [], lateWorn = [], latePending = null, stubbing = false;
     function parallelCompile() {
         if (R.parallel === undefined) {
             R.parallel = !!(R.renderer && R.renderer.info.programs &&
@@ -9172,27 +9176,57 @@
         }
         return R.parallel;
     }
+    // One per late material: its twin, and a shape to compile it on. The
+    // twin is not kept in userData, which clone() copies through JSON.
+    function lateEntry(m) {
+        for (var i = 0; i < lateReg.length; i++) if (lateReg[i].m === m) return lateReg[i];
+        var ballCoat = R.ballMats && m === R.ballMats.phong;
+        var twin = ballCoat ? R.ballMats.plain : m.clone();
+        if (!ballCoat) twin.userData = {};
+        var e = { m: m, twin: twin, geo: null, issued: false };
+        lateReg.push(e);
+        return e;
+    }
     function compileTogether() {
         var r = R.renderer, gl = r.getContext();
         if (!parallelCompile()) return false;
-        var before = r.info.programs.slice(), mid = null, fresh = [], late = [], held, seen = [], i;
-        var realParam = gl.getProgramParameter, check = r.debug.checkShaderErrors, stand = null;
+        R.scene.traverse(function (o) {
+            var m = o.material;
+            if (!o.isMesh || !m || Array.isArray(m) || !m.userData.late) return;
+            var e = lateEntry(m);
+            e.geo = e.geo || o.geometry;
+            o.material = e.twin;
+            lateWorn.push({ mesh: o, e: e });
+        });
+        // The ball may be wearing glass: its own coat is still to come.
+        if (R.ballMats && R.ballMats.phong.userData.late) {
+            var be = lateEntry(R.ballMats.phong);
+            be.geo = be.geo || R.ball.geometry;
+        }
+        var before = r.info.programs.slice(), mid = null, fresh = [], late = [], stands = [], held, seen = [], i;
+        var realParam = gl.getProgramParameter, check = r.debug.checkShaderErrors;
         gl.getProgramParameter = function (prog, name) {
             return name === ACTIVE_UNIFORMS ? 0 : realParam.call(gl, prog, name);
         };
         r.debug.checkShaderErrors = false;
+        stubbing = true;
         try {
             r.compile(R.scene, R.camera);
-            if (R.ballMats && R.ballMats.ready === false && !R.ballLate) {
+            lateReg.forEach(function (e) {
+                if (e.issued || !e.geo) return;
+                var s = new THREE.Mesh(e.geo, e.m);
+                s.visible = false;
+                e.issued = true;
+                stands.push(s);
+                R.scene.add(s);
+            });
+            if (stands.length) {
                 mid = r.info.programs.slice();
-                stand = new THREE.Mesh(R.ball.geometry, R.ballMats.phong);
-                stand.visible = false;
-                stand.castShadow = true;
-                R.scene.add(stand);
                 r.compile(R.scene, R.camera);
             }
         } finally {
-            if (stand) R.scene.remove(stand);
+            stands.forEach(function (s) { R.scene.remove(s); });
+            stubbing = false;
             gl.getProgramParameter = realParam;
             r.debug.checkShaderErrors = check;
         }
@@ -9202,17 +9236,21 @@
             if (before.indexOf(p) < 0) fresh.push(p);
             if (mid && mid.indexOf(p) < 0) late.push(p);
         }
-        if (stand) {
-            // Kept for good: nothing else holds them until the ball does.
+        if (stands.length) {
+            // Kept for good: nothing else holds them until their meshes do.
             late.forEach(function (p) { p.usedTimes++; p.kept = true; });
-            R.ballLate = late;
-            if (!late.length) R.ballMats.ready = true;   // it was compiled already
+            latePending = (latePending || []).concat(late);
         }
         if (!fresh.length) return true;
-        var Uniforms = fresh[0].getUniforms().constructor;
+        var Uniforms = fresh[0].getUniforms().constructor, none = fresh[0].getUniforms();
         fresh.forEach(function (p) {
             var list = null;
-            p.getUniforms = function () { return list || (list = new Uniforms(gl, p.program)); };
+            /* Looked up for real the first time it is wanted — but not while
+               the count is still being answered as nought, or a late program
+               that a later hole's pass one meets would keep an empty list. */
+            p.getUniforms = function () {
+                return stubbing ? none : list || (list = new Uniforms(gl, p.program));
+            };
             if (late.indexOf(p) < 0) linkCheck(gl, p);
         });
 
@@ -9240,23 +9278,32 @@
         return false;
     }
 
-    /* The ball's own coat, on the frame it is ready: asked every sixth frame,
-       which costs nothing — the question is the one that never waits. Its
-       material took an empty uniform list from pass one, so it is disposed
-       of first and finds its program again, filled in, the next time it is
-       drawn. A program that failed keeps the plain ball. */
+    /* The late materials back on their meshes, on the frame they are all
+       ready: asked every sixth frame, which costs nothing — that question is
+       the one that never waits. Each took an empty uniform list in pass one,
+       so it is disposed of first and finds its program again, filled in, the
+       next time it is drawn. A program that failed leaves the twins on. */
     function stepLate() {
-        var late = R.ballLate, gl, i;
-        if (!late || R.ballMats.ready !== false || R.frameNo % 6) return;
+        var gl, i, done;
+        if (!latePending || R.frameNo % 6) return;
         gl = R.renderer.getContext();
-        for (i = 0; i < late.length; i++) {
-            if (!gl.getProgramParameter(late[i].program, COMPLETION_STATUS)) return;
+        for (i = 0; i < latePending.length; i++) {
+            if (!gl.getProgramParameter(latePending[i].program, COMPLETION_STATUS)) return;
         }
-        R.ballLate = null;
-        for (i = 0; i < late.length; i++) if (!linkCheck(gl, late[i])) return;
-        R.ballMats.phong.dispose();
-        R.ballMats.ready = true;
-        applyBallStyleTo(R.ball, R.ballMats, R.ballStyleId, R.ballTintHex);
+        done = latePending;
+        latePending = null;
+        for (i = 0; i < done.length; i++) if (!linkCheck(gl, done[i])) return;
+        lateReg.forEach(function (e) {
+            if (!e.issued) return;
+            e.m.userData.late = false;
+            e.m.dispose();
+        });
+        lateWorn.forEach(function (w) {
+            if (w.e.issued && w.mesh.material === w.e.twin) w.mesh.material = w.e.m;
+        });
+        lateWorn = lateWorn.filter(function (w) { return !w.e.issued; });
+        lateReg = lateReg.filter(function (e) { return !e.issued; });
+        if (R.ball && R.ballMats) applyBallStyleTo(R.ball, R.ballMats, R.ballStyleId, R.ballTintHex);
     }
 
     /* …and kept, so the next hole does not compile them again.

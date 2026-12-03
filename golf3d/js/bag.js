@@ -950,6 +950,9 @@
         };
         var base = hadOwn && ownKey ? ownKey.call(m) : '';
         m.customProgramCacheKey = function () { return base + '|club-fx-1-' + part; };
+        // Compiled behind the first hole, the club in its plain colours until
+        // then (render.js → compileTogether).
+        m.userData.late = true;
         return m;
     }
 
