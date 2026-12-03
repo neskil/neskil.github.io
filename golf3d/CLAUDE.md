@@ -3,7 +3,7 @@
 **Loft Links**: a World Tour of twenty-six holes, each played inside a world from
 Ethan Mollick's Portals and dealt six at a time — what a new game plays — and
 Endless, made-up mini golf riding through all 471 Portals worlds, in
-front of seventeen six-hole courses of 3D golf under two tabs — Mini golf (three Classic courses, six Adventure) and the Long game, on vendored
+front of eighteen six-hole courses of 3D golf under two tabs — Mini golf (three Classic courses, six Adventure, one Freeform) and the Long game, on vendored
 three.js (r128), ES5-flavoured plain JavaScript, no build step. Open
 `index.html` and it runs.
 
@@ -89,13 +89,13 @@ for a headless driver to read.
 | `shader-tests.html` | The half the above structurally cannot do: compiles every shader for real through the real `render.js`, both water paths, the runtime quality switch, the uniform boundary, one `frame()`, and every theme. | a GL context |
 | `ui-tests.html` | The page rather than the game: index.html's own markup under the real stylesheet, with the scripts stripped out. Sweeps every `var(--x)` in `style.css` for one that is undefined where the rule lands, and lights every chip to check a switched-on control still reads. See README → "The chrome, which neither suite could see either". | nothing |
 
-And one tool that is not a suite. `turntable.html` draws all hundred and two holes
+And one tool that is not a suite. `turntable.html` draws all hundred and eight holes
 from eight fixed angles — tee, plan, four compass bearings, a five-degree graze
 and a hero shot — as one contact sheet per course, with `js/audit.js`'s findings
 printed under each row:
 
 ```sh
-node golf3d/tools/turntable.mjs                        # all seventeen, ~7 min
+node golf3d/tools/turntable.mjs                        # all eighteen, ~7 min
 node golf3d/tools/turntable.mjs quarry --hole 4 --tile 640 --views graze,hero
 ```
 
@@ -304,16 +304,18 @@ taught. README → "Seaside Green was rebuilt" has the hole-by-hole table.
   arrays of GLSL source strings. The turf is a third thing: four fragments
   spliced into three.js's Lambert via `onBeforeCompile`. Changing any of them
   means reading GLSL, not setting a property.
-- **A wall may move four ways**: `move` slides it, `spin` turns it round,
-  `swing` sweeps it between two angles and stops at each end (a flipper), and
-  `sails` turns a windmill's four sails in the upright plane (`mill`).
-  Anything that filters for movers has to ask about all four — the renderer's
+- **A wall may move five ways**: `move` slides it, `spin` turns it round,
+  `swing` sweeps it between two angles and stops at each end (a flipper),
+  `sails` turns a windmill's four sails in the upright plane (`mill`), and
+  `orbit` carries it round a point (`dial`, a turning ring — a dial is
+  drawn whole, as `R.movers`' `dial`, and its chords share one angle).
+  Anything that filters for movers has to ask about all five — the renderer's
   `R.movers` (sails are a `rotor` there, not a box), the tests' gate-window
   assertion and the bot's "does this hole need a wait before striking", which
   missed flippers until v1.66.0. The editor has its own copies (a ported
   gate-window assertion, ghost boxes, a plan-repaint trigger, `cloneShape`,
   its export); those wait for its catch-up, per the standing instruction.
-  The minimap draws sails as the line they turn in. If you add a fifth kind of
+  The minimap draws sails as the line they turn in. If you add a sixth kind of
   motion, grep for `w.move || w.spin` before you do anything else.
 - **A pad may now *do* something as well as be somewhere**: `push` is a
   travelator, `spring` a launch pad, and a hole's `warps` are pipes. All three
