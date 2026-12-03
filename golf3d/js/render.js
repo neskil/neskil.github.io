@@ -5396,10 +5396,50 @@
 
     /* ── magnet strips ── (physics → magnet strips)
 
-       A steel strip let into the floor along the magnet's segment, painted
-       in the red and silver bands of a horseshoe magnet, and a faint wash
-       either side as wide as its reach, so the pull can be read from the tee.
-       The wash brightens while the ball is inside it (stepMagnets). */
+       A steel strip let into the floor along the magnet's segment: a dark
+       rounded plate with the red and silver bands of a horseshoe magnet laid
+       in it, a red north pole at one end and a blue south pole at the other,
+       and a glowing core down the middle. Either side, a wash as wide as its
+       reach that fades out from the strip and is crossed by faint field
+       lines, so the pull can be read from the tee. Electric arcs crackle
+       along it now and then; while the ball is inside the wash the wash
+       brightens, the crackle quickens and some of the arcs jump to the ball
+       (stepMagnets). The arcs are camera-facing ribbons rather than lines,
+       since a WebGL line is one pixel wide on every phone. */
+    var _magWashTex = null;
+    function magnetWashTex() {
+        if (_magWashTex) return _magWashTex;
+        var c = document.createElement('canvas');
+        c.width = 128; c.height = 64;
+        var x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 128, 0);
+        gr.addColorStop(0, 'rgba(255,255,255,0)');
+        gr.addColorStop(0.22, 'rgba(255,255,255,0.18)');
+        gr.addColorStop(0.42, 'rgba(255,255,255,0.6)');
+        gr.addColorStop(0.5, 'rgba(255,255,255,1)');
+        gr.addColorStop(0.58, 'rgba(255,255,255,0.6)');
+        gr.addColorStop(0.78, 'rgba(255,255,255,0.18)');
+        gr.addColorStop(1, 'rgba(255,255,255,0)');
+        x.fillStyle = gr;
+        x.fillRect(0, 0, 128, 64);
+        // Field lines across the strip, like iron filings.
+        x.globalCompositeOperation = 'destination-out';
+        x.fillStyle = 'rgba(0,0,0,0.55)';
+        for (var k = 0; k < 4; k++) x.fillRect(0, k * 16 + 10, 128, 6);
+        _magWashTex = new THREE.CanvasTexture(c);
+        _magWashTex.wrapS = THREE.ClampToEdgeWrapping;
+        _magWashTex.wrapT = THREE.RepeatWrapping;
+        return _magWashTex;
+    }
+    function stadiumShape(w, len) {
+        var r = w / 2, h = len / 2, s = new THREE.Shape();
+        s.moveTo(-r, -h);
+        s.lineTo(-r, h);
+        s.absarc(0, h, r, Math.PI, 0, true);
+        s.lineTo(r, -h);
+        s.absarc(0, -h, r, 0, -Math.PI, true);
+        return s;
+    }
+    var MAG_ARCS = 5, MAG_PTS = 10;
     function addMagnets(group, hole, theme) {
         (hole.magnets || []).forEach(function (m) {
             var ax = m.x1 - m.x0, az = m.z1 - m.z0, L = Math.sqrt(ax * ax + az * az);
@@ -5411,38 +5451,182 @@
             var g = new THREE.Group();
             g.position.set(mx, y, mz);
             g.rotation.y = Math.atan2(ax, az);      // local +z runs along the strip
-            var washMat = markMat(theme.magnet || 0xff3a4a, 0.14);
-            var wash = new THREE.Mesh(new THREE.PlaneGeometry(2 * reach, L), washMat);
-            wash.rotation.x = -Math.PI / 2;
-            /* Drawn after the grass's shells: on a pad the terrain path
-               draws (one with holes in it), they are drawn after an
-               ordinary mark and paint over it. */
-            wash.renderOrder = 4;
-            g.add(wash);
-            var bands = Math.max(2, Math.round(L / 0.45)), bl = L / bands, k;
-            var red = markMat(0xd8283a, 0.98), steel = markMat(0xc9d0d8, 0.98);
-            for (k = 0; k < bands; k++) {
-                var b = new THREE.Mesh(new THREE.PlaneGeometry(0.26, bl * 0.96), k % 2 ? steel : red);
-                b.rotation.x = -Math.PI / 2;
-                b.position.set(0, 0.004, -L / 2 + bl * (k + 0.5));
-                b.renderOrder = 5;
-                g.add(b);
+            function flat(geo, mat, yy, order) {
+                var me = new THREE.Mesh(geo, mat);
+                me.rotation.x = -Math.PI / 2;
+                me.position.y = yy;
+                /* Drawn after the grass's shells: on a pad the terrain path
+                   draws (one with holes in it), they are drawn after an
+                   ordinary mark and paint over it. */
+                me.renderOrder = order;
+                g.add(me);
+                return me;
             }
+            var tex = magnetWashTex().clone();
+            tex.needsUpdate = true;
+            tex.repeat.set(1, Math.max(1, L / 0.5));
+            var washMat = markMat(theme.magnet || 0xff3a4a, 0.22);
+            washMat.map = tex;
+            flat(new THREE.PlaneGeometry(2 * reach, L + 0.3), washMat, 0, 4);
+
+            // The plate, a rim of lighter steel round it, then the bands.
+            flat(new THREE.ShapeGeometry(stadiumShape(0.42, L), 10), markMat(0x8d97a3, 0.98), 0.002, 5);
+            flat(new THREE.ShapeGeometry(stadiumShape(0.36, L), 10), markMat(0x262b33, 0.98), 0.003, 5);
+            var bands = Math.max(2, Math.round(L / 0.42)), bl = L / bands, k;
+            var red = markMat(0xe0303f, 0.98), steel = markMat(0xd9e0e8, 0.98);
+            var shine = markMat(0xffffff, 0.35), shade = markMat(0x000000, 0.18);
+            for (k = 0; k < bands; k++) {
+                var zc = -L / 2 + bl * (k + 0.5);
+                flat(new THREE.PlaneGeometry(0.26, bl * 0.86), k % 2 ? steel : red, 0.004, 6).position.z = zc;
+                flat(new THREE.PlaneGeometry(0.035, bl * 0.86), shine, 0.005, 7).position.set(-0.095, 0.005, zc);
+                flat(new THREE.PlaneGeometry(0.035, bl * 0.86), shade, 0.005, 7).position.set(0.095, 0.005, zc);
+            }
+            // The poles: north red, south blue, at the ends of the plate.
+            [[-1, 0xff3344], [1, 0x3f8cff]].forEach(function (p) {
+                flat(new THREE.CircleGeometry(0.1, 20), markMat(p[1], 0.98), 0.006, 7).position.z = p[0] * (L / 2 + 0.06);
+                flat(new THREE.RingGeometry(0.1, 0.125, 20), markMat(0xffffff, 0.55), 0.006, 7).position.z = p[0] * (L / 2 + 0.06);
+            });
+            // The core: a soft blue-white line of light down the middle.
+            var coreMat = new THREE.MeshBasicMaterial({
+                color: 0x8fd4ff, map: tex, transparent: true, opacity: 0.5, depthWrite: false,
+                side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+            });
+            flat(new THREE.PlaneGeometry(0.16, L), coreMat, 0.007, 8);
             group.add(g);
-            R.magnets.push({ m: m, wash: washMat, reach: reach, glow: 0 });
+
+            // The arcs: MAG_ARCS slots, each a glow ribbon and a core ribbon.
+            var nR = MAG_ARCS * 2, nV = nR * MAG_PTS * 2, idx = [], r, i;
+            var uv = new Float32Array(nV * 2);
+            for (i = 0; i < nV / 2; i++) { uv[i * 4] = 0.5; uv[i * 4 + 1] = 0; uv[i * 4 + 2] = 0.5; uv[i * 4 + 3] = 1; }
+            for (r = 0; r < nR; r++) {
+                for (i = 0; i < MAG_PTS - 1; i++) {
+                    var v = (r * MAG_PTS + i) * 2;
+                    idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+                }
+            }
+            var ag = new THREE.BufferGeometry();
+            ag.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(nV * 3).fill(-9999), 3));
+            ag.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(nV * 3), 3));
+            ag.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+            ag.setIndex(idx);
+            var arcMesh = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({
+                map: TX.dot, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending, vertexColors: true
+            }));
+            arcMesh.frustumCulled = false;
+            arcMesh.renderOrder = 9;
+            group.add(arcMesh);
+            var arcs = [];
+            for (i = 0; i < MAG_ARCS; i++) arcs.push({ life: 0, max: 0, a: [0, 0, 0], b: [0, 0, 0], h: 0, flick: 0, pts: new Float32Array(MAG_PTS * 3) });
+            R.magnets.push({ m: m, wash: washMat, core: coreMat, reach: reach, glow: 0, y: y, L: L,
+                arcs: arcs, mesh: arcMesh, next: Math.random() * 0.6, ph: Math.random() * 6 });
         });
     }
+
+    // Lays out one arc's jagged points between a and b, bowed upward.
+    function jagArc(s, c) {
+        var i, t, env, dx = c.b[0] - c.a[0], dz = c.b[2] - c.a[2];
+        var len = Math.sqrt(dx * dx + dz * dz) || 1, px = -dz / len, pz = dx / len;
+        var j = Math.min(0.09, 0.05 + len * 0.08);
+        for (i = 0; i < MAG_PTS; i++) {
+            t = i / (MAG_PTS - 1);
+            env = Math.sin(Math.PI * t);
+            var off = (Math.random() * 2 - 1) * j * env, up = (Math.random() * 2 - 1) * j * 0.6 * env;
+            c.pts[i * 3] = c.a[0] + dx * t + px * off;
+            c.pts[i * 3 + 1] = c.a[1] + (c.b[1] - c.a[1]) * t + c.h * env + up;
+            c.pts[i * 3 + 2] = c.a[2] + dz * t + pz * off;
+        }
+    }
+
+    function spawnArc(s, ballT, ballOn) {
+        var c = null, i, m = s.m;
+        for (i = 0; i < s.arcs.length; i++) if (s.arcs[i].life <= 0) { c = s.arcs[i]; break; }
+        if (!c) return;
+        var ax = m.x1 - m.x0, az = m.z1 - m.z0, y = s.y + 0.012, b = R.ball && R.ball.position;
+        var t0, t1;
+        if (ballOn && b && Math.random() < 0.6) {
+            // From the strip, near where the ball is, up to the ball.
+            t0 = Math.max(0, Math.min(1, ballT + (Math.random() - 0.5) * 0.25 / s.L));
+            c.a[0] = m.x0 + ax * t0; c.a[1] = y; c.a[2] = m.z0 + az * t0;
+            c.b[0] = b.x; c.b[1] = b.y; c.b[2] = b.z;
+            c.h = 0.04 + Math.random() * 0.05;
+            if (Math.random() < 0.35) burst(b.x, b.y, b.z, 0xbfe6ff, 3, 1.1);
+        } else {
+            // A hop along the strip itself.
+            t0 = Math.random();
+            var hop = (0.12 + Math.random() * 0.3) / s.L * (Math.random() < 0.5 ? -1 : 1);
+            t1 = Math.max(0, Math.min(1, t0 + hop));
+            if (Math.abs(t1 - t0) * s.L < 0.06) t1 = Math.max(0, Math.min(1, t0 - hop));
+            c.a[0] = m.x0 + ax * t0; c.a[1] = y; c.a[2] = m.z0 + az * t0;
+            c.b[0] = m.x0 + ax * t1; c.b[1] = y; c.b[2] = m.z0 + az * t1;
+            c.h = 0.03 + Math.random() * 0.09;
+        }
+        c.max = c.life = 0.07 + Math.random() * 0.13;
+        c.flick = 0;
+        jagArc(s, c);
+    }
+
+    function drawArcs(s) {
+        var pos = s.mesh.geometry.attributes.position.array, col = s.mesh.geometry.attributes.color.array;
+        var cam = R.camera.position, ci, i, k, o;
+        var widths = [0.11, 0.032], tints = [[0.25, 0.55, 1.0], [0.85, 0.95, 1.0]];
+        for (ci = 0; ci < s.arcs.length; ci++) {
+            var c = s.arcs[ci];
+            for (k = 0; k < 2; k++) {
+                var base = ((ci * 2 + k) * MAG_PTS) * 2;
+                if (c.life <= 0) {
+                    for (i = 0; i < MAG_PTS * 2; i++) pos[(base + i) * 3 + 1] = -9999;
+                    continue;
+                }
+                var f = (c.life / c.max) * (0.6 + Math.random() * 0.4), w = widths[k] / 2;
+                for (i = 0; i < MAG_PTS; i++) {
+                    var p = i * 3, i0 = Math.max(0, i - 1) * 3, i1 = Math.min(MAG_PTS - 1, i + 1) * 3;
+                    var tx = c.pts[i1] - c.pts[i0], ty = c.pts[i1 + 1] - c.pts[i0 + 1], tz = c.pts[i1 + 2] - c.pts[i0 + 2];
+                    var vx = cam.x - c.pts[p], vy = cam.y - c.pts[p + 1], vz = cam.z - c.pts[p + 2];
+                    var sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx;
+                    var sl = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1;
+                    sx *= w / sl; sy *= w / sl; sz *= w / sl;
+                    o = (base + i * 2) * 3;
+                    pos[o] = c.pts[p] - sx; pos[o + 1] = c.pts[p + 1] - sy; pos[o + 2] = c.pts[p + 2] - sz;
+                    pos[o + 3] = c.pts[p] + sx; pos[o + 4] = c.pts[p + 1] + sy; pos[o + 5] = c.pts[p + 2] + sz;
+                    var tc = tints[k];
+                    col[o] = col[o + 3] = tc[0] * f;
+                    col[o + 1] = col[o + 4] = tc[1] * f;
+                    col[o + 2] = col[o + 5] = tc[2] * f;
+                }
+            }
+        }
+        s.mesh.geometry.attributes.position.needsUpdate = true;
+        s.mesh.geometry.attributes.color.needsUpdate = true;
+    }
+
     function stepMagnets(dt) {
         if (!R.magnets || !R.magnets.length || !R.ball) return;
-        var b = R.ball.position, i, s, m, ax, az, L2, t, d, on;
+        var b = R.ball.position, i, j, s, m, ax, az, L2, t, d, on;
         for (i = 0; i < R.magnets.length; i++) {
             s = R.magnets[i]; m = s.m;
             ax = m.x1 - m.x0; az = m.z1 - m.z0; L2 = ax * ax + az * az;
             t = ((b.x - m.x0) * ax + (b.z - m.z0) * az) / L2;
             d = Math.abs((b.x - m.x0) * az - (b.z - m.z0) * ax) / Math.sqrt(L2);
-            on = t >= 0 && t <= 1 && d < s.reach;
+            on = t >= 0 && t <= 1 && d < s.reach && b.y < s.y + 0.4;
             s.glow += ((on ? 1 : 0) - s.glow) * Math.min(1, dt * 8);
-            s.wash.opacity = 0.14 + 0.3 * s.glow;
+            s.ph += dt;
+            s.wash.opacity = 0.22 + 0.33 * s.glow;
+            s.core.opacity = 0.4 + 0.15 * Math.sin(s.ph * 3.1) + 0.45 * s.glow;
+            // The crackle: one now and then, a storm with the ball in it.
+            s.next -= dt;
+            if (s.next <= 0) {
+                spawnArc(s, t, on);
+                s.next = on ? 0.03 + Math.random() * 0.08 : 0.15 + Math.random() * (Math.random() < 0.3 ? 0.1 : 1.0);
+            }
+            for (j = 0; j < s.arcs.length; j++) {
+                var c = s.arcs[j];
+                if (c.life <= 0) continue;
+                c.life -= dt;
+                c.flick += dt;
+                if (c.flick > 0.035) { c.flick = 0; jagArc(s, c); }
+            }
+            drawArcs(s);
         }
     }
 
