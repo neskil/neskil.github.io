@@ -6859,6 +6859,31 @@ so a treeline reads as several kinds of tree rather than two shapes repeated.
 butterflies and the swaying crowns are there and move with the clock, and that
 a mini golf lane has none of them.
 
+### Leaf-card trees, one look of three (v1.314.0)
+
+The owner: "can you make them nicer? take inspo from models found in the
+portal worlds?" and then "not all holes need the leaf styled maps. key is
+having them varied."
+
+- **The model** (`render.js`, "leaf-card trees"). The Portals flora idea,
+  reimplemented rather than copied: a bark skeleton (`barkTube`), a lumpy dark
+  core so a crown is never see-through, and alpha-cut cards from one
+  procedural atlas (`leafAtlas`: a leaf cluster, a conifer bough, a solid
+  cell). Card normals point out of the crown, so it shades as one volume.
+  Broadleaves are a trunk, three or four boughs and a clump on each;
+  conifers are whorls of crossed, drooping bough cards over a dark spire.
+  `aLeaf` lets the instance colour tint the foliage and not the bark, so a
+  whole tree is one instanced draw; `leafDepth` cuts the shadow out too.
+- **One look of three per hole** (`treeStyle`): `card`, `facet` (the faceted
+  wood it had before) or `mix`, off the hole's tee and cup. The woods, the
+  fringe and the trees in play (`addTree`, via `R.treeStyle`) all ask it.
+  A thicket's `still` trees keep the faceted crowns, because `standAll`
+  merges them and drops vertex colours.
+- **Tests**: shader-tests counts both kinds of woods mesh
+  (`woods-con0`/`woods-broF2` and `woods-cone`/`woods-crownFar`), and holds
+  that over the long courses all three looks appear and none takes more
+  than 70% of the holes.
+
 ### More ground round the long game (v1.310.0)
 
 The owner: "more trees please. More geometry to the maps! Deeper bunkers,
