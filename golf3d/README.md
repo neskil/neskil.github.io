@@ -2798,7 +2798,7 @@ in `tests.html`'s `REBUILT` list, so every drive on it leaves a real second.
 
 ### Emberwood Vale
 
-The seventh long course (v1.308.0), because the owner asked for "more fun
+The seventh long course (v1.310.0), because the owner asked for "more fun
 long game maps — those are the most fun". The brief it was built to: longer
 holes, more of them three-shotters, and every hole a decision made from the
 tee rather than a hazard to survive. It is Ashdown's vocabulary (`commons`,
