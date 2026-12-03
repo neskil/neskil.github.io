@@ -5313,6 +5313,27 @@
        face dips and wobbles back, the rim flashes, and a ring of its colour
        runs out across the floor (the owner on The Springboard, v1.277.0:
        "the bounce pad could be more fun"). The kick itself is the same kick. */
+    /* The foot of a half moon (courses.moon): a painted line across the
+       felt where the ramp starts, so the slope is a thing you can see from
+       the tee and not only a thing the ball finds — the one slope on a
+       classic course, and the owner's rule there is that what turns the ball
+       is visible. Read from `pad.moon`, the way the ramp climbs. */
+    function addMoonLine(group, pad) {
+        var dir = pad.moon, alongX = dir === 'n' || dir === 's';
+        var fx = dir === 'e' ? pad.x : dir === 'w' ? pad.x + pad.w : pad.x + pad.w / 2;
+        var fz = dir === 'n' ? pad.z : dir === 's' ? pad.z + pad.d : pad.z + pad.d / 2;
+        var len = (alongX ? pad.w : pad.d) - 0.16;
+        // A shade inside the foot, so the line sits on the ramp's own felt
+        // and is not half on the flat pad it meets.
+        var inX = dir === 'e' ? 0.09 : dir === 'w' ? -0.09 : 0;
+        var inZ = dir === 'n' ? 0.09 : dir === 's' ? -0.09 : 0;
+        var line = new THREE.Mesh(new THREE.PlaneGeometry(alongX ? len : 0.1, alongX ? 0.1 : len), markMat(0xf6f3ea, 0.9));
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(fx + inX, markY(pad, fx + inX, fz + inZ), fz + inZ);
+        line.renderOrder = 1;
+        group.add(line);
+    }
+
     function addSpring(group, pad, theme) {
         var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
         var r = pad.r || Math.min(pad.w, pad.d) / 2;
@@ -6965,6 +6986,25 @@
         R.movers.push({ dial: ring, mesh: g, wall: wall });
     }
 
+    /* A kerb up the side of a ramp (courses.kerbTop): the top of the box is
+       drawn a kerb's height above the plane the ramp is tilted on instead of
+       level at the highest point it guards. Only what is drawn — the ball
+       meets the box physics built. `top` is the local height of the top
+       face; anything below it is the side and stays where it is. */
+    var _kv = new THREE.Vector3(), _ke = new THREE.Euler();
+    function slopeTop(geo, sl, cx, cy, cz, yaw, top) {
+        var pos = geo.attributes.position, i, wy;
+        _ke.set(0, yaw || 0, 0);
+        for (i = 0; i < pos.count; i++) {
+            if (pos.getY(i) < top - 1e-6) continue;
+            _kv.set(pos.getX(i), 0, pos.getZ(i)).applyEuler(_ke);
+            wy = sl.y + sl.sx * (cx + _kv.x - sl.x0) + sl.sz * (cz + _kv.z - sl.z0) + sl.h;
+            pos.setY(i, wy - cy);
+        }
+        pos.needsUpdate = true;
+        geo.computeVertexNormals();
+    }
+
     function addWall(group, wall) {
         if (wall.orbit) { addDial(group, wall); return; }
         if (wall.kind === 'tree') { addTree(group, wall); return; }
@@ -6985,6 +7025,7 @@
         // buildSurfaces) — a hole has up to twenty rails and one coat of paint.
         // …and a wall that never moves is drawn with the rest of its kind.
         if (!(wall.move || wall.spin || wall.swing)) {
+            if (wall.slope) slopeTop(geo, wall.slope, B.cx, B.base + wall.h / 2, B.cz, B.yaw, wall.h / 2);
             stand(group, geo, R.surf.walls[wall.kind] || R.surf.walls.rail,
                 B.cx, B.base + wall.h / 2, B.cz, 0, B.yaw, 0);
             if (wall.tower) addTower(group, wall.tower);
@@ -7381,6 +7422,7 @@
         shape.closePath();
         var geo = new THREE.ExtrudeGeometry(shape, { depth: b.h, bevelEnabled: false });
         geo.rotateX(-Math.PI / 2);
+        if (b.slope) slopeTop(geo, b.slope, b.cx, b.base, b.cz, 0, b.h);
         var pos = geo.attributes.position, nrm = geo.attributes.normal, i, x, z, l, d;
         for (i = 0; i < pos.count; i++) {
             if (Math.abs(nrm.getY(i)) > 0.5) continue;
@@ -7403,8 +7445,10 @@
            so what is drawn is what the ball meets, near enough. */
         [[b.cap0, b.a0], [b.cap1, b.a1]].forEach(function (e) {
             if (!e[0]) return;
-            var cap = new THREE.Mesh(new THREE.CylinderGeometry(b.t / 2, b.t / 2, b.h, 16), mat);
-            cap.position.set(b.cx + Math.cos(e[1]) * b.R, b.base + b.h / 2, b.cz + Math.sin(e[1]) * b.R);
+            var ex = b.cx + Math.cos(e[1]) * b.R, ez = b.cz + Math.sin(e[1]) * b.R, eh = b.h;
+            if (b.slope) eh = b.slope.y + b.slope.sx * (ex - b.slope.x0) + b.slope.sz * (ez - b.slope.z0) + b.slope.h - b.base;
+            var cap = new THREE.Mesh(new THREE.CylinderGeometry(b.t / 2, b.t / 2, eh, 16), mat);
+            cap.position.set(ex, b.base + eh / 2, ez);
             cap.castShadow = true;
             cap.receiveShadow = true;
             group.add(cap);
@@ -10091,6 +10135,7 @@
             if (hole.pads[i].spring) addSpring(g, hole.pads[i], theme);
             if (hole.pads[i].turn) addTurntable(g, hole.pads[i], theme);
             if (hole.pads[i].boost) addRollover(g, hole.pads[i], theme);
+            if (hole.pads[i].moon) addMoonLine(g, hole.pads[i]);
         }
         for (i = 0; i < (hole.warps || []).length; i++) addMouth(g, hole, hole.warps[i], theme);
         for (i = 0; i < (hole.loops || []).length; i++) addLoop(g, hole, hole.loops[i], theme);

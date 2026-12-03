@@ -711,6 +711,24 @@
             water: 0x120e30,
             side: '#c9cde2'
         },
+        /* Half Moon Park (classic): a town's putting park on a summer
+           afternoon — lanes of felt laid in poured concrete, white kerbs, a
+           lawn round them with limes and a bandstand, and a pond at the far
+           end of the last hole. The slab's cut face is the concrete it is
+           cast in, so a ramp reads as a ramp from the tee: the face is pale
+           against the lawn and grows as the lane climbs. */
+        park: {
+            sky: [0x4a95d6, 0xe3eff2],
+            fog: 0xe3eff2,
+            sun: 0xfff1d8, sunPos: [-9, 15, 8], ambient: 0xb3d3e6, ambientI: 0.58,
+            grass: ['#3fa65a', '#37984f'],
+            rail: 0xf3f1ea,
+            surroundY: -0.7, surround: 'floor', floor: '#4f8a3e',
+            ridge: { colour: '#4f7352', cap: '#93ad85', peak: 7, rough: 0.38 },
+            relief: 1.6,
+            water: 0x3b8fb0,
+            side: '#c9c4b6'
+        },
         works: {
             sky: [0x0d121d, 0x33405e],
             fog: 0x33405e,

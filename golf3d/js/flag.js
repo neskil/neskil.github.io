@@ -41,6 +41,8 @@
                      lines: [['NESKIL', 0.32], ['GOLF INC.', 0.16]], sub: 'Seaside Green' },
         quarry:    { cloth: '#f2c21b', ink: '#1b1b1b', accent: '#1b1b1b', motif: 'hazard',
                      lines: [['NESKIL', 0.30], ['GOLF INC.', 0.15]], sub: 'Hard hats beyond this point' },
+        halfmoon:  { cloth: '#2f7d4a', ink: '#fffbea', accent: '#ffe9a8', motif: 'moon',
+                     lines: [['NESKIL', 0.30], ['HALF MOON', 0.14]], sub: 'Keep off the flower beds' },
         tidewater: { cloth: '#14857f', ink: '#f4fffd', accent: '#7fd8cf', motif: 'waves',
                      lines: [['NESKIL', 0.32], ['GOLF INC.', 0.16]], sub: 'Bring a towel' },
         // Adventure
@@ -94,7 +96,7 @@
     /* A theme's own course, for a hole that has lost track of where it came
        from (a showcase deal, an editor playtest). */
     var THEME_DESIGN = {
-        seaside: 'seaside', quarry: 'quarry', works: 'works', arcade: 'parlour',
+        seaside: 'seaside', quarry: 'quarry', park: 'halfmoon', works: 'works', arcade: 'parlour',
         clockwork: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee', dream: 'fractal', prism: 'prism',
         parkland: 'parkland', links: 'whinstone', heath: 'dunmore', canyon: 'redstone',
         alpine: 'alpine', autumn: 'emberwood', spring: 'blossom', neon: 'neon'
@@ -216,6 +218,15 @@
                 g.globalAlpha = 0.35 + rand() * 0.5;
                 star(g, x0 + rand() * (W - x0), rand() * H, H * (0.018 + rand() * 0.035), 5);
             }
+            break;
+        case 'moon':
+            // The course's own hole from above: a half moon of felt with
+            // the line painted across its foot.
+            x = W * 0.78; y = H * 0.66; r = H * 0.36;
+            g.globalAlpha = 0.28;
+            g.beginPath(); g.arc(x, y, r, Math.PI, Math.PI * 2); g.closePath(); g.fill();
+            g.globalAlpha = 0.85;
+            g.fillRect(x - r, y + H * 0.02, r * 2, H * 0.03);
             break;
         case 'ring':
             g.globalAlpha = 0.5;

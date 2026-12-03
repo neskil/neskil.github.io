@@ -2601,6 +2601,7 @@
             var bend = { cx: cx, cz: cz, R: r + RAIL_T / 2, a0: from, a1: to,
                          t: RAIL_T, base: lo - 0.35, h: (hi - lo) + RAIL_H + 0.35,
                          cap0: cap0, cap1: cap1 };
+            bend.slope = kerbTop(p, {}).slope;
             arc(cx, cz, bend.R, bend.a0, bend.a1, {
                 t: RAIL_T, n: m, base: bend.base, h: bend.h, kind: 'rail'
             }).forEach(function (w) { w.bend = bend; out.push(w); });
@@ -2637,10 +2638,26 @@
         var b = run.t1 + (floorPast(pads, p, side, run.t1, 1) ? 0 : RAIL_T);
         var base = run.lo - 0.35;
         var h = (run.hi - run.lo) + RAIL_H + 0.35;
-        if (side === 's') return wall(p.x + a, p.z - RAIL_T, b - a, RAIL_T, h, { base: base });
-        if (side === 'n') return wall(p.x + a, p.z + p.d, b - a, RAIL_T, h, { base: base });
-        if (side === 'w') return wall(p.x - RAIL_T, p.z + a, RAIL_T, b - a, h, { base: base });
-        return wall(p.x + p.w, p.z + a, RAIL_T, b - a, h, { base: base });
+        var w;
+        if (side === 's') w = wall(p.x + a, p.z - RAIL_T, b - a, RAIL_T, h, { base: base });
+        else if (side === 'n') w = wall(p.x + a, p.z + p.d, b - a, RAIL_T, h, { base: base });
+        else if (side === 'w') w = wall(p.x - RAIL_T, p.z + a, RAIL_T, b - a, h, { base: base });
+        else w = wall(p.x + p.w, p.z + a, RAIL_T, b - a, h, { base: base });
+        return kerbTop(p, w);
+    }
+
+    /* A kerb that climbs with its ramp. A rail is a level box as tall as the
+       highest ground it guards (above), which is right for the ball and wrong
+       for the eye on a pad that says `kerbs: 'follow'`: up the side of a ramp
+       it is a block wall at the foot and a kerb at the top. `slope` is the
+       plane the pad is tilted on, and the renderer draws the rail's top a
+       kerb's height above it (render.addWall, addBend) — the box the ball
+       meets is the same box. Only a plain tilted pad: humps have no plane. */
+    function kerbTop(p, w) {
+        if (p.kerbs === 'follow' && (p.sx || p.sz) && !p.bumps) {
+            w.slope = { y: p.y, x0: p.x, z0: p.z, sx: p.sx || 0, sz: p.sz || 0, h: RAIL_H };
+        }
+        return w;
     }
 
     /* The kerbs along a road (courses.road), wherever a piece asked for one
@@ -3518,7 +3535,7 @@
         return h;
     }
 
-    /* ── mini golf, the first of three: Seaside Green ─────────────────────
+    /* ── mini golf, the first of four: Seaside Green ──────────────────────
 
        The first six holes anybody plays, rebuilt in v1.284.0 as the owner
        asked: classic mini golf, flat floors, and harder hole by hole. Every
@@ -3783,6 +3800,228 @@
                 buoy(-3.0, 9.0, -0.7),
                 buoy(10.0, 9.0, -0.7, { variant: 1 }),
                 boat(9.6, 5.0, -0.7, { yaw: -0.6 })
+            ]
+        })
+    ];
+
+    /* ── mini golf, the second of four: Half Moon Park ────────────────────
+
+       One classic hole, six ways (the owner, v1.324.0): "a half circle in
+       the top at an incline so you have to gauge the power of your stroke so
+       that the ball falls off the half circle to fall down in a hole. And the
+       hole is protected so you can't go straight."
+
+       So every hole here has a **half moon**: a ramp of felt rising away
+       from the cup, its far end a semicircle with a kerb round it. The cup
+       is at its foot behind a crescent of brick that closes every line from
+       the tee. A ball sent up beside the brick climbs, meets the curve, rides
+       round it — and when it has lost enough pace, falls off it and rolls
+       back down the slope. The weight is where it falls off: too soft and it
+       comes straight back down the side it went up, right and it drops off
+       the top of the curve on to the cup, too firm and it rides the whole
+       way round and comes down the far side (or, on the last hole, over the
+       top into the pond).
+
+       This is the one classic course with a slope on the floor, and it is
+       the owner's design, not a tilt: the ramp is a thing you see from the
+       tee. Its kerbs climb with it (`kerbs: 'follow'`, render.addWall), its
+       concrete face grows under it, and a painted line marks where it starts
+       (render.addMoonLine). Nothing on the course moves but the ball.
+
+       The card climbs:
+
+       1. **Half Moon** — the shot, plain: a straight lane and one moon.
+       2. **The Bay** — the moon is a bay off the side of the lane, so the
+          way in is a diagonal.
+       3. **The Bowl** — the half circle is a bowl round the cup itself, and
+          the horseshoe opens only up the slope.
+       4. **The Gateway** — a garden wall across the lane with one gate in it
+          off to the side: the gate picks the line, the rail beyond it turns
+          it on to the moon.
+       5. **Two Moons** — a moon at each end, the tee and the cup across the
+          middle from each other: either way works, firmly, and a miss swings
+          from one moon to the other.
+       6. **Over the Top** — no kerb round the top of the moon, and the pond
+          beyond it. Too firm is a stroke.
+
+       Measured with the hole lab's full sweep while it was drawn: aces 0.75%,
+       0.70%, 0.48%, 0.27%, 0.26% and 0.09% of the mallet's lines and weights
+       — an opener's share down to a closer's — and on every one the putt at
+       the flag hits the brick. The bag is the putter and the mallet
+       (CONFIG.MINI_BAG); the moons ask for the mallet at two thirds to most
+       of a swing, and the putter is for what comes back. */
+
+    /* A half moon: a pad of felt rising `rise` from its foot to its far end,
+       which is a semicircle (`pad.round` on both far corners, half its width
+       each). `dir` is the way it climbs: 'n' to +z, 's' to −z, 'e' to +x and
+       'w' to −x. Its kerbs follow the slope and its foot is painted. */
+    function moon(x, z, w, d, rise, dir) {
+        var p;
+        if (dir === 'n') { p = pad(x, z, w, d, 0, 'green', 0, rise / d); p.round = { nw: w / 2, ne: w / 2 }; }
+        else if (dir === 's') { p = pad(x, z, w, d, rise, 'green', 0, -rise / d); p.round = { sw: w / 2, se: w / 2 }; }
+        else if (dir === 'w') { p = pad(x, z, w, d, rise, 'green', -rise / w, 0); p.round = { sw: d / 2, nw: d / 2 }; }
+        else { p = pad(x, z, w, d, 0, 'green', rise / w, 0); p.round = { se: d / 2, ne: d / 2 }; }
+        p.kerbs = 'follow';
+        p.moon = dir;
+        return p;
+    }
+
+    /* The guard: an arc of brick round the cup at radius `r`, open towards
+       `open` (an atan2 angle — the way the ball comes down off the moon) over
+       `gap` radians, and closed everywhere else. A crescent is the back half
+       and a little more (gap π − 0.3); a horseshoe wraps further. */
+    function guard(cx, cz, open, gap, r) {
+        return arc(cx, cz, r || 1.0, open + gap / 2, open + 2 * Math.PI - gap / 2,
+            { t: 0.3, h: 0.55, drawn: 'mill' });
+    }
+    var CRESCENT = Math.PI - 0.3;
+
+    // The lane the plain holes share: 5.4 across, the moon 3.6 deep rising
+    // 0.8, and the cup 1.7 short of where the moon starts. (With the cup at
+    // 1.3 and a rise of 0.9 the first hole gave away 1.7% of the sweep.)
+    var MOON = { w: 5.4, flat: 6.4, deep: 3.6, rise: 0.8, back: 1.7 };
+
+    var halfmoon = [
+        build({
+            /* The shot, and nothing else. A straight lane, the moon at the
+               top, and the crescent round the front of the cup. The putt at
+               the flag hits the brick; the ace is up either side of it with
+               the mallet at two thirds to most of a swing — off the side rail
+               on to the moon at an angle, or straight up beside the brick to
+               ride the curve and fall off it over the cup. What does not drop
+               mostly comes back to within a putt: the moon hands it back. */
+            name: 'Half Moon', par: 3,
+            blurb: 'Up beside the brick, round the half moon, and let it fall back down to the cup.',
+            pads: [
+                rounded(pad(0, 0, MOON.w, MOON.flat), { sw: 1.0, se: 1.0 }),
+                moon(0, MOON.flat, MOON.w, MOON.deep, MOON.rise, 'n')
+            ],
+            extra: guard(MOON.w / 2, MOON.flat - MOON.back, Math.PI / 2, CRESCENT),
+            tee: { x: MOON.w / 2, z: 1.0 }, cup: { x: MOON.w / 2, z: MOON.flat - MOON.back },
+            decor: [
+                bench(-1.6, 3.0, { yaw: Math.PI / 2 }),
+                bin(-1.5, 5.2),
+                sign(7.0, 0.4, { yaw: -0.5 })
+            ]
+        }),
+        build({
+            /* The moon is a bay off the side of the lane. The cup sits at the
+               mouth of the bay behind its crescent, so nothing from the tee
+               gets in from the front, and the way on to the moon is a
+               diagonal across the lane into the bay: up it, round the curve,
+               and back out of the bay down on to the cup. The putter can do
+               it at full stretch; the mallet at half to most of a swing. */
+            name: 'The Bay', par: 3,
+            blurb: 'The half moon is round the corner. Across the lane into the bay, and let it roll back out.',
+            pads: [
+                rounded(pad(0, 0, 4.4, 9), { sw: 1.0, se: 1.0, nw: 1.6 }),
+                moon(4.4, 5.0, 3.4, 4.0, 0.8, 'e')
+            ],
+            extra: guard(3.1, 7.0, 0, CRESCENT),
+            tee: { x: 1.6, z: 1.0 }, cup: { x: 3.1, z: 7.0 },
+            decor: [
+                bench(6.6, 2.4, { yaw: -Math.PI / 2 }),
+                bin(6.4, 0.6),
+                sign(-1.4, 7.6, { yaw: 1.2 })
+            ]
+        }),
+        build({
+            /* The half circle as a bowl round the cup: a round-ended table
+               whose far half rises from a unit and a half out from the cup to
+               the kerb, on rings centred on the cup (`channel`) — so whatever
+               stops on it comes straight back down at the pin. The horseshoe
+               round the cup is open only up the slope, a quarter turn of it,
+               so the ball has to come down the bowl's middle to drop. Up
+               either side of the horseshoe, with most of a swing, and the
+               bowl turns it in. */
+            name: 'The Bowl', par: 3,
+            blurb: 'The half moon is a bowl round the cup. Send it up the bank and let the bowl turn it in.',
+            pads: [(function () {
+                var p = pad(0, 0, 9, 12);
+                p.round = { sw: 2.2, se: 2.2, nw: 4.5, ne: 4.5 };
+                p.bumps = [channel(4.5, 7.5, 5.1, 3.7, 0.8, -0.3, Math.PI + 0.3)];
+                p.res = 0.45;
+                return p;
+            })()],
+            extra: guard(4.5, 7.5, Math.PI / 2, Math.PI / 2 - 0.07, 1.05),
+            tee: { x: 4.5, z: 1.2 }, cup: { x: 4.5, z: 7.5 },
+            decor: [
+                bench(-1.6, 4.0, { yaw: Math.PI / 2 }),
+                bench(10.6, 4.0, { yaw: -Math.PI / 2 }),
+                bin(10.4, 1.4),
+                sign(-1.0, -0.6, { yaw: 0.5 })
+            ]
+        }),
+        build({
+            /* A garden wall across the lane, one gate in it off to the right
+               with a lintel over it, and the moon beyond. The gate picks the
+               line: through it heading up and right, off the right-hand rail,
+               and on to the moon at an angle that brings it back to the
+               middle. Straight through the gate is straight up the right side
+               of the moon and straight back down it. */
+            name: 'The Gateway', par: 3,
+            blurb: 'Through the gate, off the rail, and up the half moon at an angle.',
+            pads: [
+                rounded(pad(0, 0, MOON.w, MOON.flat), { sw: 1.0, se: 1.0 }),
+                moon(0, MOON.flat, MOON.w, MOON.deep, MOON.rise, 'n')
+            ],
+            extra: aperture(0, 2.6, MOON.w, 0.5, { gap: 1.25, at: 4.0, h: 1.0, head: 0.72, kind: 'mill' })
+                .concat(guard(MOON.w / 2, MOON.flat - MOON.back, Math.PI / 2, CRESCENT)),
+            tee: { x: MOON.w / 2, z: 1.0 }, cup: { x: MOON.w / 2, z: MOON.flat - MOON.back },
+            decor: [
+                bench(-1.6, 6.4, { yaw: Math.PI / 2 }),
+                bin(7.0, 4.0),
+                sign(-1.2, 0.2, { yaw: 0.6 })
+            ]
+        }),
+        build({
+            /* Two moons, one at each end of a short lane, and the tee and the
+               cup facing each other across its middle with the crescent
+               between them. Up either moon — the cup is on the far side of
+               the lane, so the ball has to ride the curve over to that side
+               before it lets go. It wants a firm hit, and a ball that misses
+               does not come back to you: it swings across to the other moon
+               and back, and settles somewhere in the middle. */
+            name: 'Two Moons', par: 3,
+            blurb: 'A half moon at each end. Pick one, ride it round, and drop back across to the cup.',
+            pads: [
+                moon(0, 0, 5, 3.4, 0.7, 's'),
+                pad(0, 3.4, 5, 4.4),
+                moon(0, 7.8, 5, 3.4, 0.7, 'n')
+            ],
+            extra: guard(3.8, 5.6, 0, CRESCENT),
+            tee: { x: 1.0, z: 5.6 }, cup: { x: 3.8, z: 5.6 },
+            decor: [
+                bench(-1.7, 8.6, { yaw: Math.PI / 2 }),
+                bench(6.7, 2.6, { yaw: -Math.PI / 2 }),
+                bin(-1.5, 2.2),
+                sign(6.6, 9.4, { yaw: -2.2 })
+            ]
+        }),
+        build({
+            /* The last moon has no kerb round its top. A tee box opens on to
+               a wide green and the widest moon on the course, and past the
+               top of it is the park pond: the ball that rides the curve too
+               fast does not come round it, it goes over the lip and into the
+               water, a stroke and the same shot again. The horseshoe is
+               tighter too — open an eighth of a turn up the slope — so the
+               drop has to come off the very top of the curve. Soft is safe and leaves a
+               putt; the right weight is a narrow thing. */
+            name: 'Over the Top', par: 3,
+            blurb: 'No back board on this half moon, and the pond behind it. Firm enough to ride it, not to clear it.',
+            pads: [
+                rounded(pad(1.5, 0, 3.4, 3), { sw: 0.8, se: 0.8 }),
+                pad(0, 3, 6.4, 3.4),
+                moon(0, 6.4, 6.4, 3.8, 0.9, 'n')
+            ],
+            water: [rect(-3, 6.8, 12.4, 7.2, -0.6)],
+            gaps: [rect(-1, 8.2, 8.4, 6)],
+            extra: guard(3.2, 5.1, Math.PI / 2, 0.78),
+            tee: { x: 3.2, z: 1.0 }, cup: { x: 3.2, z: 5.1 },
+            decor: [
+                bench(-1.7, 2.6, { yaw: Math.PI / 2 }),
+                bin(8.0, 1.6),
+                sign(8.2, 4.8, { yaw: -1.3 })
             ]
         })
     ];
@@ -4071,7 +4310,7 @@
         })
     ];
 
-    /* ── mini golf, the last of three: Tidewater Reach ────────────────────
+    /* ── mini golf, the last of four: Tidewater Reach ─────────────────────
 
        The loft course. Every hole here is built round the one thing a chip can
        do that a putt cannot — leave the ground — and each asks for it in a
@@ -4444,7 +4683,7 @@
         })
     ];
 
-    /* ── mini golf, the second of three: Quarry Ridge ─────────────────────
+    /* ── mini golf, the third of four: Quarry Ridge ───────────────────────
 
        Height, both ways: ground that is missing and ground that is in the
        way. It was two courses — Quarry Ridge, ramps and ledges with a long way
@@ -9635,6 +9874,14 @@
             blurb: 'Six flat, classic holes by the sea, each one harder than the last. Learn the pace here.',
             theme: 'seaside',
             holes: seaside
+        },
+        {
+            id: 'halfmoon',
+            group: 'mini',
+            name: 'Half Moon Park',
+            blurb: 'Six holes, each with a half moon at the top of a slope and a cup at its foot you cannot putt straight at. Judge the weight, ride the curve, and let it fall back down.',
+            theme: 'park',
+            holes: halfmoon
         },
         {
             id: 'quarry',
