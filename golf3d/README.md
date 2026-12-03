@@ -1773,7 +1773,7 @@ next.
 | **Turntable** | A timber deck set into the floor, turning: `pad.turn = { cx, cz, w }`, `turntable()` in courses.js | `physics.substep`, grounded branch; `render.addTurntable` | The push is the drag the deck's own speed would cost, `-ln(friction)·(ω × r)`, so the deck's speed is the ball's terminal one — a belt bent into a circle. Nothing pulls inward, so a carried ball drifts out and is let off the rim; never a lie that holds, like a belt. ω counts as three.js's `rotation.y` does, and the marks turn by ω·t. First on The Turntable (`icehouse` 2, v1.279.0). |
 | **Speed tile** | A rollover in the floor: `pad.boost`, `rollover()` in courses.js | `physics.substep`, grounded branch; `render.addRollover` | Adds `boost` to the ball's speed along its own heading, once per crossing (`world.boostOn`): the direction is the player's, only the pace is the tile's. A ball rolling back over one is kicked back. First on Rollover Lane (`parlour` 1, v1.280.0). |
 | **Rubber** | A surface: `kind: 'rubber'` | `CONFIG.LANDING.rubber` | Rolls like a green; a landing keeps 0.78 of its fall and 0.95 of its run, so a pitch bounces two or three times and skips on, and off a leaning face it is thrown the way the face leans (v1.288.0). The opposite of sand. First on Ducks and Drakes (`tidewater` 6, v1.280.0). |
-| **Magnet strip** | A hole's `magnets: [{ x0, z0, x1, z1, pull, reach }]` | `physics.magnetPull`, `magnetise` | A steel strip along a segment. A rolling ball within `reach` (0.7) is pulled to its line at pull·sin(π·s/reach) and the speed across it is damped, so nothing a putter strikes square gets over it and a firm mallet does; a ball caught on the slant runs along it and off the end. Ground only. Drawn red and silver with a wash as wide as its reach that brightens while the ball is in it. On Magna Save (`parlour` 4) and Jackpot (`parlour` 6), v1.290.0–v1.294.0 — [Magnet strips](#magnet-strips). |
+| **Magnet strip** | A hole's `magnets: [{ x0, z0, x1, z1, pull, reach }]` | `physics.magnetPull`, `magnetise` | A steel strip along a segment. A rolling ball within `reach` (0.7) is pulled to its line at pull·sin(π·s/reach) and the speed across it is damped, so nothing a putter strikes square gets over it and a firm mallet does; a ball caught on the slant runs along it and off the end. Ground only. Drawn as a red-and-silver bar on a steel plate with red and blue poles and a glowing core, in a wash as wide as its reach that fades out from the strip; blue-white arcs crackle along it now and then, and quicken and jump to the ball while it is in the wash (v1.322.0). On Magna Save (`parlour` 4) and Jackpot (`parlour` 6), v1.290.0–v1.294.0 — [Magnet strips](#magnet-strips). |
 | **Launch pad** | An upward speed given to anything that touches it: `pad.spring` | landing and rolling, both | `sqrt(2·GRAVITY·h)` reaches height h — 8.5 clears two units, 10.4 clears three. |
 | **Pipe** | A mouth and where it puts you: `hole.warps = [{ x, z, r, tx, tz, yaw }]` | `physics.takeWarp` / `rideWarp` | One way. A two-way pipe is two of them; `pipes()` returns the pair. The trip takes `warpLength()`, about 1.2 s, and changes nothing else — see [The wormhole](#the-wormhole). |
 | **Loop** | A track the ball rides round the inside of: `hole.loops = [{ x, z, yaw, R, shift }]`, `loop()` in courses.js | `physics.takeLoop` / `rideLoop` | About √(5gR) at the foot to make the top, and the boards take more — a 1.1 loop wants about 14, a firm mallet. Under that it comes off the top or rolls back out. See [The loop](#the-loop). |
@@ -2354,7 +2354,7 @@ Hole lab (coarse, v1.319.0): aces 0.078%, 0.044%, 0.267% (wedge), none, 0.086% (
 
 ### Prism Pavilion: optics
 
-The owner, after Fractal Gardens (v1.321.0): "More cool maps!" The second
+The owner, after Fractal Gardens (v1.323.0): "More cool maps!" The second
 freeform course draws its holes from optics, and that needed one new
 material: **the mirror**. A wall of kind `mirror` gives back
 `CONFIG.MIRROR` (0.9) of the speed into it where a rail gives 0.62, so the
@@ -2391,7 +2391,7 @@ neighbour and half over nothing.
 | 5 | Prism | A glass triangle that is a belt pushing across the line, so a slow ball bends further than a quick one, into a fan of seven coloured bands; the cup is in the green. |
 | 6 | Lighthouse | A round mirrored room and a mirror bar turning through its middle every twelve seconds, stopping short of the wall, so a ball can creep round the rim under it. Clocked. |
 
-Hole lab (coarse, v1.321.0): aces 1.23% (the trick hole; the dish's and
+Hole lab (coarse, v1.323.0): aces 1.23% (the trick hole; the dish's and
 the gallery's focus are generous by nature), 0.79%, 0.21%, 0.26%, 0.19%,
 0.03% (at four moments); the bot holes each in one or two.
 

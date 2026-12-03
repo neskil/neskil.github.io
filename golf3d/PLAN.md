@@ -88,6 +88,14 @@ night. Not asked for — wants the owner's yes.
 
 Each is concrete and was left on purpose when the work around it shipped.
 
+- **Contact shade for what the rail shade leaves out** (v1.321.0,
+  `render.js → addRailShade`). Rails, blocks, posts and curved rails now
+  darken the felt at their foot; moving walls (gates, blades, flippers,
+  sails, dials), trees, rocks and decor do not. The movers want a small
+  shade quad parented to the mover mesh (it slides with it, and only on a
+  flat floor); props want the same canvas pass fed their footprints. The
+  ball already has a shadow; the cup's lip could take a ring of the same.
+
 - **The forge cannot see under a roof** (batch 7, the House of Four Seasons:
   "a better spot to show both the snow and the non snow part"). The ground
   render keeps the nearest surface that faces up, so a gallery or a gate's

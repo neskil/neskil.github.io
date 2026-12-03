@@ -285,16 +285,24 @@
            cabinet. Stars, because the roof is nominally the sky and a flat
            black one reads as a bug. */
         arcade: {
-            sky: [0x120a20, 0x3a1c52],
-            fog: 0x3a1c52,
-            sun: 0xffc8f0, sunPos: [5, 15, 5], ambient: 0x8a5ec4, ambientI: 0.85,
+            sky: [0x0c0716, 0x24123a],
+            fog: 0x24123a,
+            sun: 0xffc8f0, sunPos: [5, 15, 5], ambient: 0x7d6aa8, ambientI: 0.68,
             grass: ['#1f6b63', '#1a5d57'],
             rail: 0xf472b6,
             stars: 0.7,
             cloudLum: 0.16,
-            surroundY: -2.2, surround: 'floor', floor: '#20122e',
+            surroundY: -2.2, surround: 'floor', floor: '#110c17',
             water: 0x1c5f8f,
-            side: '#3b2a4a'
+            side: '#3b2a4a',
+            /* Its own grade, over the weather's, as the grid world has (render.js
+               has why). Under the clear sky's daylight bloom and rays the pink
+               rails and the vault on Jackpot bled into a violet haze over the
+               whole table. A dimmer room with a high threshold, so only the
+               neon — the sign, the inserts, the magnet's sparks — glows. */
+            grade: { bloom: 0.2, threshold: 0.93, rays: 0, exposure: 0.64, contrast: 1.12,
+                saturation: 1.08, vignette: 0.4, grain: 0.014, aberration: 0.6,
+                lift: [0, 0, 0], tint: [0.98, 0.98, 1.02] }
         },
         /* Brass and dusk. The court is a machine and it is lit like one — a
            low warm sun off to one side so every blade and every gate throws a
