@@ -1874,19 +1874,21 @@
             // The round trees' own green: a little warmer than either of the two
             // below, which is most of what tells a round tree from a blob.
             leafWarm: new THREE.MeshLambertMaterial({
-                color: new THREE.Color(0x6aa43f).multiplyScalar(1 - wet * 0.22)
+                color: new THREE.Color(theme.leaf ? theme.leaf[2] : 0x6aa43f).multiplyScalar(1 - wet * 0.22)
             }),
             // A fir's needles, darker and bluer than any broadleaf (addTree).
             fir: new THREE.MeshLambertMaterial({
                 color: new THREE.Color(0x2c5638).multiplyScalar(1 - wet * 0.22)
             }),
-            // Two leaf greens, so a treeline is not one colour repeated.
+            /* Two leaf greens, so a treeline is not one colour repeated — or
+               a theme's own (`theme.leaf`: the two, then the round trees'
+               warm one), which is how the autumn course turns its trees. */
             leaf: [
                 new THREE.MeshLambertMaterial({
-                    color: new THREE.Color(0x3d7a32).multiplyScalar(1 - wet * 0.22)
+                    color: new THREE.Color(theme.leaf ? theme.leaf[0] : 0x3d7a32).multiplyScalar(1 - wet * 0.22)
                 }),
                 new THREE.MeshLambertMaterial({
-                    color: new THREE.Color(0x59993f).multiplyScalar(1 - wet * 0.22)
+                    color: new THREE.Color(theme.leaf ? theme.leaf[1] : 0x59993f).multiplyScalar(1 - wet * 0.22)
                 })
             ],
             post: new THREE.MeshLambertMaterial({ color: 0x6b7280 }),
@@ -3410,7 +3412,7 @@
         return g;
     }
 
-    /* ── leaf-card trees (v1.311.0) ──────────────────────────────────────
+    /* ── leaf-card trees (v1.314.0) ──────────────────────────────────────
 
        The owner: "can you make them nicer? take inspo from models found in
        the portal worlds?" The Portals worlds' trees (vendor/portals →
@@ -3788,7 +3790,7 @@
                 !P.surfaceTop(hole, x, z + r) || !P.surfaceTop(hole, x, z - r);
         }
 
-        var shrubs = spec.shrubs, density = spec.density || 0.5, count = 0;
+        var shrubs = spec.shrubs, density = spec.density || 0.5, count = 0, mix = woodsMix(hole);
         var x, z, gx, gz, h1, h2, h3, h4, s, d, line, w, n, size, k, kind, y, slope;
         for (gx = minX; gx <= maxX && count < FRINGE_MAX; gx += FRINGE_STEP) {
             for (gz = minZ; gz <= maxZ && count < FRINGE_MAX; gz += FRINGE_STEP) {
@@ -3820,7 +3822,7 @@
                    the stakes and the thicket is thick: a stand, wherever it
                    falls, rather than a row along either line. */
                 var tree = spec.trees && d > Math.max(3, line + 1.2) && n > 0.55 &&
-                    h4 < spec.trees * (n - 0.45) * 0.9;
+                    h4 < spec.trees * mix.amount * (n - 0.45) * 0.9;
                 if (!tree && h3 >= w) continue;
                 // Not on a bank too steep to grow on.
                 slope = Math.abs(P.padHeight(s.pad, x + 0.3, z) - s.y) +
@@ -3839,7 +3841,7 @@
                             cr, cr * (conifer ? 1 + h4 : 0.9), cr, h2 * 6.28);
                         continue;
                     }
-                    // A leaf-card tree (v1.311.0), trunk and all: see leafAtlas.
+                    // A leaf-card tree (v1.314.0), trunk and all: see leafAtlas.
                     var fv = Math.floor(h4 * 3) % 3;
                     if (conifer) put('ftreeC' + fv, spec.leaf[h3 < w / 2 ? 0 : 1], x, y - 0.05, z, cr * 1.6, th * 1.25, cr * 1.6, h2 * 6.28);
                     else put('ftreeB' + fv, spec.leaf[h3 < w / 2 ? 0 : 1], x, y - 0.05, z, cr * 2.2, th * 1.05, cr * 2.2, h2 * 6.28);
@@ -4001,7 +4003,7 @@
         return m;
     }
 
-    /* Which trees a hole grows (v1.311.0). The owner, on the leaf-card
+    /* Which trees a hole grows (v1.314.0). The owner, on the leaf-card
        trees: "not all holes need the leaf styled maps — key is having them
        varied." So each hole draws its own: the leaf-card wood ('card'), the
        faceted one it had before ('facet'), or the two mixed through each
@@ -4013,12 +4015,34 @@
         var h = treeHash(hole.tee.x * 0.731 + hole.cup.z * 0.217 + 3.3, hole.tee.z * 0.389 - hole.cup.x * 0.553 + 1.9);
         return h < 0.4 ? 'card' : (h < 0.7 ? 'mix' : 'facet');
     }
+
+    /* How wooded this hole is, against its course's own `woods`. A course
+       is one country, but no two holes in it are cut through the same stand
+       (the owner, v1.313.0: "the amount of trees per map can differ"), so
+       each hole gets a factor on the course's density, from 0.45 (a clearing)
+       to 1.5 (deep wood), and a nudge to its mix of conifer and broadleaf —
+       both off the hole's name, so a hole is the same wood every visit. A
+       hole may name its own with `woods: { amount, conifer }`, or
+       `woods: false` for none. The fringe's trees follow the same amount. */
+    function woodsMix(hole) {
+        var o = hole.woods, key = String(hole.name || '') + (hole.par || ''), k, h = 0;
+        if (o === false) return { amount: 0, conifer: 0 };
+        for (k = 0; k < key.length; k++) h = (h * 31 + key.charCodeAt(k)) % 100003;
+        var a = treeHash(h * 0.013 + 1.7, h * 0.029 - 3.1), c = treeHash(h * 0.041 - 0.4, h * 0.007 + 2.2);
+        var mix = { amount: 0.45 + a * 1.05, conifer: (c - 0.5) * 0.4 };
+        if (o && o.amount !== undefined) mix.amount = o.amount;
+        if (o && o.conifer !== undefined) mix.conifer = o.conifer;
+        return mix;
+    }
+
     function addWoods(group, hole, theme, plan) {
         var spec = theme.woods;
         if (!spec || !hole.open || !hole.fence || hole.stakes === false || hole.portal) return;
         var fences = P.fenceRects(hole), b = hole.bounds, reach = spec.reach || 30;
         var tee = hole.tee || { x: (b.minX + b.maxX) / 2, z: b.minZ };
-        var density = spec.density || 0.6, conifer = spec.conifer === undefined ? 0.5 : spec.conifer;
+        var mix = woodsMix(hole);
+        var density = (spec.density || 0.6) * mix.amount;
+        var conifer = Math.max(0, Math.min(1, (spec.conifer === undefined ? 0.5 : spec.conifer) + mix.conifer));
         var lo = spec.h ? spec.h[0] : 3, hi = spec.h ? spec.h[1] : 5.5;
         var leaves = spec.leaf, wet = R.weather ? (R.weather.wet || 0) : 0;
         var lots = {}, count = 0, trees = [], tr, style = treeStyle(hole);
@@ -4093,7 +4117,7 @@
                 leanX = (treeHash(x * 0.61, z * 1.7) - 0.5) * 0.12;
                 leanZ = (treeHash(z * 0.83, x * 1.3) - 0.5) * 0.12;
                 rootY = y;
-                /* One leaf-card tree a tree (v1.311.0), trunk and all, in one
+                /* One leaf-card tree a tree (v1.314.0), trunk and all, in one
                    of three shapes of each kind so a stand is not one tree
                    repeated; the far wood in the cheaper cut. */
                 if (!(style === 'card' || (style === 'mix' && treeHash(x * 1.37 - 2.1, z * 0.71 + 4.4) < 0.5))) {
@@ -5763,6 +5787,9 @@
         var leaf = R.surf.leaf[a < 0.5 ? 0 : 1];
 
         // The trunk stands still, with every other trunk on the hole (stand).
+        /* …and drawn at the foot exactly as thick as the ball meets it
+           (physics.isTrunk): what you see is what you can play round. */
+        if (P.isTrunk && P.isTrunk(wall)) trunkR = B.hw * P.TRUNK / 1.15;
         stand(group, new THREE.CylinderGeometry(trunkR * 0.7, trunkR * 1.15, h, 7),
             R.surf.walls.tree, B.cx, B.base + h / 2, B.cz);
 

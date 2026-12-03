@@ -69,6 +69,8 @@
                      lines: [['NESKIL', 0.30], ['KEYS', 0.20]], sub: 'Island time' },
         alpine:    { cloth: '#f4f4f0', ink: '#b3262b', accent: '#b3262b', motif: 'peaks',
                      lines: [['NESKIL', 0.30], ['ALPINE', 0.18]], sub: 'Please yodel quietly' },
+        emberwood: { cloth: '#9a3412', ink: '#fde7c2', accent: '#f2a93b', motif: 'pennant',
+                     lines: [['NESKIL', 0.30], ['EMBERWOOD', 0.14]], sub: 'Mind the leaves' },
         range:     { cloth: '#2a2f36', ink: '#ffffff', accent: '#f2c21b', motif: 'target',
                      lines: [['NESKIL', 0.30], ['RANGE', 0.20]], sub: 'Golf Inc. · Balls on us' },
         // Not courses
@@ -88,7 +90,7 @@
         seaside: 'seaside', quarry: 'quarry', works: 'works', arcade: 'parlour',
         clockwork: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee',
         parkland: 'parkland', links: 'whinstone', heath: 'dunmore', canyon: 'redstone',
-        alpine: 'alpine', neon: 'neon'
+        alpine: 'alpine', autumn: 'emberwood', neon: 'neon'
     };
 
     var owner = null;          // hole → course id, built on first ask

@@ -149,6 +149,8 @@
         lagoon: ['clear', 'fair', 'golden', 'mist', 'drizzle', 'rain'],
         highland: ['fair', 'clear', 'overcast', 'mist', 'drizzle', 'golden'],
         parkland: ['clear', 'fair', 'golden', 'overcast', 'mist', 'drizzle'],
+        // October: the gold hour first, then clear and fair, and the mist the vale is named for.
+        autumn: ['golden', 'fair', 'clear', 'mist', 'overcast', 'drizzle'],
         // A links is on a coast and the weather says so: wind, cloud and rain
         // are the normal condition and a still clear day is the treat.
         links: ['fair', 'overcast', 'drizzle', 'clear', 'rain', 'golden'],

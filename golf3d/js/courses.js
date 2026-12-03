@@ -8176,6 +8176,302 @@
         })()
     ];
 
+    /* ── the long game, the seventh: Emberwood Vale ───────────────────────
+
+       The owner (v1.311.0): "more fun long game maps — those are the most fun".
+       So this is the long course with the most golf in it: three par fives
+       out of six, every hole longer than its Ashdown cousin, and each one
+       built round a decision a player makes from the tee rather than a
+       hazard to survive — which fairway, how much lake, over the trees or
+       round them. The park is Ashdown's vocabulary (`commons`, `shape`,
+       `scoop`, `pond`, woods at the edge of play) in October: the `autumn`
+       theme turns the woods copper and gold. README → "Emberwood Vale". */
+    function ember(h) {
+        h.long = true; h.shaped = true; h.open = true;
+        return build(h);
+    }
+
+    var emberwood = [
+        (function () {
+            /* Two fairways. Off a low bluff the hole splits round a spinney
+               of oaks: the left fairway is the straight line at a green that
+               sits left, pinched between the spinney and a pond; the right
+               one is twice as wide and leaves the approach over a bunker.
+               They join again in front of the green. */
+            var park = commons(0, [
+                [{ d: 5, y: 3.0 },     [8, rgh], [9, fwy], [9, rgh]],
+                [{ d: 3, sz: -0.7 },   [26, rgh]],
+                [{ d: 4, sz: -0.1 },   [6, rgh], [13, fwy], [7, rgh]],
+                [14,                   [5, rgh], [15, fwy], [6, rgh]],
+                [16,                   [3, rgh], [7, fwy], [6, rgh], [8, fwy], [2, rgh]],
+                [8,                    [3, rgh], [20, fwy], [3, rgh]],
+                [{ d: 4, sz: 0.25 },   [4, rgh], [16, fwy], [6, rgh]],
+                [12,                   [3, rgh], [13, fwy], [10, rgh]],
+                [4,                    [26, rgh]]
+            ]);
+            var field = [].concat(
+                massif(-11, 30, 11, 2.2, 5),
+                massif(37, 34, 11, 2.2, 5),
+                [hill(13, 34, 3.6, 0.5)]
+            );
+            var ground = shape(scoop(park.pads, { seed: 81 }), field);
+            var lobes = mere(-3.2, 34, 2.6, 5.5, 2.2, 8101);
+            var lake = pond(ground, lobes);
+            return ember({
+                name: 'Kindling', par: 4,
+                blurb: 'Two fairways round a spinney of oaks: the narrow one by the pond is the straight line in, the wide one leaves a carry over sand.',
+                pads: ground.concat([
+                    inlay(ground, 14.5, 57, 1.6, snd, 1.3),
+                    inlay(ground, 9, 60, 4.4, grn, 3.8)
+                ]),
+                fence: widen(park.fence, 6, 6),
+                water: [lake],
+                extra: [].concat(
+                    thicket([[13, 33, 2.1, 6.5, 14], [13, 39.5, 1.6, 2.2, 3]], 8103, { gap: 1.5,
+                        clear: [keep(6.5, 34, 3.4), keep(20, 34, 3.6)] }),
+                    forest(-4, 14, 2.4, 9, 7, 8105, { gap: 2.4 }),
+                    forest(30, 30, 2.4, 22, 11, 8107, { gap: 2.4 }),
+                    forest(-4, 52, 2.4, 9, 6, 8109, { gap: 2.4, clear: clearOf(lobes) }),
+                    [tree(2.5, 67), tree(16, 67.5)]
+                ),
+                tee: { x: 12.5, z: 2.5 }, cup: { x: 9, z: 60 },
+                decor: [sign(10, 2.6, { yaw: 0.2 }), bench(15.4, 4.2, { yaw: -0.3 })]
+            });
+        })(),
+        (function () {
+            /* The avenue: a hundred-unit three-shotter down a corridor of
+               copper beeches, the fairway drifting left and back right like
+               a drive through a park. A burn crosses where two good shots
+               would finish, so the second is either a lay-up short of it or
+               a long carry over it; then a pitch up a rise to a green between
+               two bunkers. */
+            var park = commons(0, [
+                [{ d: 5, y: 2.5 },     [7, rgh], [8, fwy], [7, rgh]],
+                [{ d: 3, sz: -0.6 },   [22, rgh]],
+                [14,                   [6, rgh], [10, fwy], [6, rgh]],
+                [14,                   [5, rgh], [10, fwy], [7, rgh]],
+                [12,                   [4, rgh], [10, fwy], [8, rgh]],
+                [12,                   [5, rgh], [10, fwy], [7, rgh]],
+                [12,                   [22, rgh]],
+                [12,                   [6, rgh], [10, fwy], [6, rgh]],
+                [12,                   [8, rgh], [10, fwy], [4, rgh]],
+                [{ d: 4, sz: 0.2 },    [8, rgh], [10, fwy], [4, rgh]],
+                [14,                   [6, rgh], [12, fwy], [4, rgh]],
+                [4,                    [22, rgh]]
+            ]);
+            var field = [].concat(
+                massif(-11, 56, 11, 2.3, 5),
+                massif(33, 56, 11, 2.3, 5)
+            );
+            var ground = shape(scoop(park.pads, { seed: 83 }), field);
+            var lobes = burn([[-8.5, 66.4], [3, 65.6], [11, 66.8], [19, 65.8], [30.5, 66.4]], 2.0, 1.0, 8201);
+            var lake = pond(ground, lobes);
+            var wet = clearOf(lobes);
+            return ember({
+                name: 'The Avenue', par: 5,
+                blurb: 'A hundred units down an avenue of beeches. A burn crosses where two good ones finish: lay up short, or carry it.',
+                pads: ground.concat([
+                    inlay(ground, 7.6, 104, 1.4, snd, 1.4),
+                    inlay(ground, 18.4, 109.5, 1.3, snd, 1.4),
+                    inlay(ground, 12.5, 107, 4.6, grn, 4.0)
+                ]),
+                fence: widen(park.fence, 6, 6),
+                water: [lake],
+                extra: [].concat(
+                    forest(1.6, 30, 0.8, 18, 9, 8203, { gap: 2.6 }),
+                    forest(20.5, 26, 0.8, 16, 8, 8205, { gap: 2.6 }),
+                    forest(0.8, 88, 0.7, 18, 8, 8207, { gap: 2.6, clear: wet }),
+                    forest(20.8, 84, 0.6, 12, 6, 8209, { gap: 2.6, clear: wet }),
+                    forest(-4, 57, 2.4, 47, 18, 8211, { gap: 2.4, clear: wet }),
+                    forest(26, 57, 2.4, 47, 18, 8213, { gap: 2.4, clear: wet }),
+                    [tree(6, 115), tree(19, 115)]
+                ),
+                tee: { x: 11, z: 2.5 }, cup: { x: 12.5, z: 107 }
+            });
+        })(),
+        (function () {
+            /* Over the hollow. Tee and green stand on either side of a dell
+               with a brook in the bottom of it, and the ground falls into it
+               from both: short is a ball rolling back down the bank into the
+               water, and the green is wide but not deep, with sand behind. */
+            var park = commons(0, [
+                [{ d: 5, y: 3.0 },     [6, rgh], [9, fwy], [7, rgh]],
+                [{ d: 5, sz: -0.5 },   [22, rgh]],
+                [8,                    [22, rgh]],
+                [{ d: 6, sz: 0.4 },    [22, rgh]],
+                [12,                   [4, rgh], [14, fwy], [4, rgh]],
+                [4,                    [22, rgh]]
+            ]);
+            var field = [].concat(massif(-10, 18, 10, 2.0, 5), massif(32, 18, 10, 2.0, 5));
+            var ground = shape(park.pads, field);
+            var lobes = burn([[-11, 14.2], [0, 13.6], [9, 14.6], [17, 13.8], [33, 14.3]], 1.5, 0.7, 8301);
+            var brook = pond(ground, lobes);
+            return ember({
+                name: 'The Hollow', par: 3,
+                blurb: 'Across a dell with a brook in the bottom of it. Short rolls back down the bank into the water.',
+                pads: ground.concat([
+                    inlay(ground, 15.8, 32.6, 1.3, snd, 1.0),
+                    inlay(ground, 6.2, 32.4, 1.2, snd, 1.0),
+                    inlay(ground, 11, 28.8, 4.4, grn, 3.0)
+                ]),
+                fence: widen(park.fence, 5, 5),
+                water: [brook],
+                extra: [].concat(
+                    forest(-3, 22, 2.2, 12, 8, 8303, { gap: 2.4, clear: clearOf(lobes) }),
+                    forest(25, 22, 2.2, 12, 8, 8305, { gap: 2.4, clear: clearOf(lobes) }),
+                    [tree(11, 37.5, { h: 3.2, t: 0.8 })]
+                ),
+                tee: { x: 10.5, z: 2.5 }, cup: { x: 11.4, z: 29 }
+            });
+        })(),
+        (function () {
+            /* The switchback: a double dogleg, up the east side, across, up
+               the west side and back across to a green on the east. The two
+               corners are woods with a pond in the second, and each can be
+               cut: from the west leg a full drive over the trees and the pond
+               comes down at the second crossing, two shots in one. */
+            var park = commons(0, [
+                [{ d: 5, y: 2.0 },     [22, rgh], [8, fwy], [4, rgh]],
+                [{ d: 3, sz: -0.4 },   [34, rgh]],
+                [14,                   [20, rgh], [10, fwy], [4, rgh]],
+                [12,                   [19, rgh], [11, fwy], [4, rgh]],
+                [8,                    [3, rgh], [28, fwy], [3, rgh]],
+                [14,                   [3, rgh], [11, fwy], [20, rgh]],
+                [14,                   [3, rgh], [11, fwy], [20, rgh]],
+                [8,                    [3, rgh], [28, fwy], [3, rgh]],
+                [{ d: 4, sz: 0.2 },    [18, rgh], [12, fwy], [4, rgh]],
+                [14,                   [18, rgh], [12, fwy], [4, rgh]],
+                [4,                    [34, rgh]]
+            ]);
+            var field = [].concat(
+                massif(-11, 50, 12, 2.3, 5),
+                massif(45, 50, 12, 2.3, 5),
+                [hill(10, 20, 4, 0.5)]
+            );
+            var ground = shape(scoop(park.pads, { seed: 87 }), field);
+            var lobes = mere(25, 59, 3.6, 4.6, 2.2, 8401);
+            var lake = pond(ground, lobes);
+            var wet = clearOf(lobes);
+            return ember({
+                name: 'Switchback', par: 5,
+                blurb: 'Up the east, across, up the west and back across. Cut either corner over the woods — the second has a pond in it.',
+                pads: ground.concat([
+                    inlay(ground, 6, 74, 1.5, snd, 1.3),
+                    inlay(ground, 19, 92, 1.3, snd, 1.4),
+                    inlay(ground, 24, 89, 4.4, grn, 4.0)
+                ]),
+                fence: widen(park.fence, 5, 5),
+                water: [lake],
+                extra: [].concat(
+                    thicket([[9, 20, 6.5, 10, 44], [14, 30, 3, 3, 7]], 8403, { gap: 1.4, still: true,
+                        clear: [keep(25, 20, 6), keep(9, 38, 4.5)] }),
+                    thicket([[24, 54, 6.5, 10, 34], [20, 64, 3, 4, 8]], 8405, { gap: 1.45, still: true,
+                        clear: wet.concat([keep(9, 56, 6.5), keep(24, 74, 4.6)]) }),
+                    forest(-3, 56, 2.4, 22, 10, 8407, { gap: 2.4 }),
+                    forest(37, 26, 2.4, 22, 10, 8409, { gap: 2.4 }),
+                    forest(8, 90, 5, 4, 6, 8411, { gap: 2.4 })
+                ),
+                tee: { x: 26, z: 2.5 }, cup: { x: 24, z: 89 },
+                decor: [bench(31, 4.4, { yaw: -0.4 })]
+            });
+        })(),
+        (function () {
+            /* The mill pond. From a tee in the south-west corner the pond
+               lies across the whole of the left of the hole; the fairway is
+               beyond it and to the right. Carry as much of it as you dare —
+               the more you take on, the shorter the approach — or go round
+               by the dry rough on the east. A mill on the far shore. */
+            var park = commons(0, [
+                [{ d: 5, y: 1.6 },     [3, rgh], [8, fwy], [17, rgh]],
+                [{ d: 3, sz: -0.45 },  [28, rgh]],
+                [18,                   [28, rgh]],
+                [4,                    [10, rgh], [14, fwy], [4, rgh]],
+                [14,                   [8, rgh], [16, fwy], [4, rgh]],
+                [12,                   [10, rgh], [13, fwy], [5, rgh]],
+                [{ d: 4, sz: 0.2 },    [10, rgh], [13, fwy], [5, rgh]],
+                [12,                   [11, rgh], [12, fwy], [5, rgh]],
+                [4,                    [28, rgh]]
+            ], { w: 14 });
+            var field = [].concat(
+                massif(38, 40, 10, 2.0, 5),
+                [hill(24, 16, 3.4, 0.35)]
+            );
+            var ground = shape(scoop(park.pads, { seed: 89 }), field);
+            var lobes = mere(8.5, 18, 8.2, 5.2, 2.6, 8501);
+            var lake = pond(ground, lobes);
+            var wet = clearOf(lobes);
+            return ember({
+                name: 'Mill Pond', par: 4,
+                blurb: 'The pond lies across the left of the hole. Bite off as much of it as you dare, or go round by the right.',
+                pads: ground.concat([
+                    inlay(ground, 12, 64.5, 1.5, snd, 1.3),
+                    inlay(ground, 17.5, 66, 4.4, grn, 3.8)
+                ]),
+                fence: widen(park.fence, 6, 5),
+                water: [lake],
+                extra: [].concat(
+                    forest(-4, 50, 2.4, 18, 9, 8503, { gap: 2.4, clear: wet }),
+                    forest(32, 22, 2.4, 18, 9, 8505, { gap: 2.4 }),
+                    forest(4, 40, 2.6, 4, 5, 8507, { gap: 2.2, clear: wet }),
+                    [tree(13, 75), tree(24, 74.5)]
+                ),
+                tee: { x: 7, z: 2.5 }, cup: { x: 17.5, z: 66 },
+                decor: [windmill(-6.5, 26, { yaw: 0.9 }), boat(2.5, 15.5, { yaw: 0.4 })]
+            });
+        })(),
+        (function () {
+            /* Ember Hill. The tee is the top of the course, five units up,
+               and the drive goes out over a lake in the valley to a wide
+               landing; then the hole climbs back up in two pitches, a shelf
+               with a bunker either side, and a bank to a green on the hilltop
+               with the whole vale behind it. Three shots, and every one of
+               them a different height. */
+            var park = commons(0, [
+                [{ d: 5, y: 5.0 },     [8, rgh], [9, fwy], [9, rgh]],
+                [{ d: 4, sz: -0.9 },   [26, rgh]],
+                [{ d: 6, sz: -0.15 },  [26, rgh]],
+                [14,                   [26, rgh]],
+                [4,                    [5, rgh], [16, fwy], [5, rgh]],
+                [14,                   [5, rgh], [16, fwy], [5, rgh]],
+                [10,                   [6, rgh], [14, fwy], [6, rgh]],
+                [{ d: 10, sz: 0.12 },  [6, rgh], [13, fwy], [7, rgh]],
+                [{ d: 10, sz: 0.12 },  [7, rgh], [12, fwy], [7, rgh]],
+                [8,                    [6, rgh], [14, fwy], [6, rgh]],
+                [{ d: 3, sz: 0.4 },    [26, rgh]],
+                [13,                   [6, rgh], [14, fwy], [6, rgh]],
+                [4,                    [26, rgh]]
+            ]);
+            var field = [].concat(
+                massif(-11, 46, 11, 2.3, 5),
+                massif(37, 46, 11, 2.3, 5)
+            );
+            var ground = shape(scoop(park.pads, { seed: 91 }), field);
+            var lobes = mere(13, 22, 9, 4, 2.6, 8601);
+            var lake = pond(ground, lobes);
+            var wet = clearOf(lobes);
+            return ember({
+                name: 'Ember Hill', par: 5,
+                blurb: 'Off the top of the course over the lake, then two pitches back up to a green on the hilltop.',
+                pads: ground.concat([
+                    inlay(ground, 7.4, 81, 1.4, snd, 1.4),
+                    inlay(ground, 18.6, 81.5, 1.4, snd, 1.4),
+                    inlay(ground, 13, 95, 4.4, grn, 3.8)
+                ]),
+                fence: widen(park.fence, 6, 6),
+                water: [lake],
+                extra: [].concat(
+                    forest(-3, 20, 2.4, 14, 9, 8603, { gap: 2.4, clear: wet }),
+                    forest(29, 20, 2.4, 14, 9, 8605, { gap: 2.4, clear: wet }),
+                    forest(1.5, 66, 1.0, 20, 10, 8607, { gap: 2.4 }),
+                    forest(24.5, 66, 1.0, 20, 10, 8609, { gap: 2.4 }),
+                    [tree(4, 102), tree(22, 102)]
+                ),
+                tee: { x: 12.5, z: 2.5 }, cup: { x: 13, z: 95 },
+                decor: [sign(10, 2.5, { yaw: 0.2 }), bench(15.6, 4.3, { yaw: -0.2 })]
+            });
+        })()
+    ];
+
     /* The kinds of golf, and the picker's tabs over them.
 
        Three kinds and two tabs (the owner, v1.236.0: fewer categories —
@@ -8370,6 +8666,14 @@
             blurb: 'Six holes on a mountainside: off granite crags, up to a shelf under the snow, down a valley over the glacier stream, across a tarn and along a ridge.',
             theme: 'alpine',
             holes: alpine
+        },
+        {
+            id: 'emberwood',
+            group: 'long',
+            name: 'Emberwood Vale',
+            blurb: 'The park in October, and the longest course on the shelf: three par fives, two fairways, a switchback round the woods and a lake to drive over from the top of the hill.',
+            theme: 'autumn',
+            holes: emberwood
         }
     ];
 

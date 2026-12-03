@@ -41,6 +41,10 @@ window.G3 = window.G3 || {};
             flowers: [[0xfbf8ee, 0xf4d03f], [0xf4d03f, 0xe8a33d], [0xee9bbd, 0xb7a2e0]],
             scrub: [0x3f7d34, 0x4c8b3b, 0x356c2f], bird: 0x26262e, gull: false
         },
+        autumn: {
+            flowers: [[0xf2c14e, 0xe8892c], [0xd9542b, 0xf2c14e], [0xb7a2e0, 0xf4efe2]],
+            scrub: [0x8a6a2a, 0x9a4a22, 0x6b6a30], bird: 0x26262e, gull: false
+        },
         links: {
             flowers: [[0xf2a7c6, 0xfbf3f7], [0xf6d743, 0xfffbe6], [0xb9a4e2, 0xf2a7c6]],
             scrub: [0x687d3a, 0x7a8d46, 0x5a6e34], bird: 0xf1f1ee, gull: true, stone: 0x9a978c
