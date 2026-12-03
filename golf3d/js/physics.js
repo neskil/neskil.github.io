@@ -2231,8 +2231,21 @@
             w.w === w.d && !w.yaw && !w.move && !w.spin && !w.swing;
     }
 
-    function popBumper(b, w, dx, dz, events, br) {
-        var rr = w.w / 2 + br, q = dx * dx + dz * dz, d, nx, nz, vn, out;
+    /* A tree is played round its trunk, and its trunk is round. It was the
+       box `courses.tree` lays out, 0.62 a side, round a trunk drawn about 0.4
+       across — so a ball bounced off the air beside the bark, and off a
+       corner sticking out farther still (the owner, v1.313.0: "the hitbox is
+       tight so you can play around the trees"). Now a square, still tree is
+       a circle TRUNK of its half-width, the radius render.addTree draws the
+       foot of the trunk at, and it gives back what a rail does: a post
+       without the rubber. The canopy is still not solid. */
+    var TRUNK = 0.62;
+    function isTrunk(w) {
+        return w.kind === 'tree' && w.w === w.d && !w.yaw && !w.move && !w.spin && !w.swing;
+    }
+
+    function popBumper(b, w, dx, dz, events, br, radius) {
+        var rr = (radius === undefined ? w.w / 2 : radius) + br, q = dx * dx + dz * dz, d, nx, nz, vn, out;
         if (q >= rr * rr) return;
         d = Math.sqrt(q);
         if (d > 1e-9) { nx = dx / d; nz = dz / d; } else { nx = 0; nz = -1; }
@@ -2240,7 +2253,7 @@
         b.z = w.z + w.d / 2 + nz * rr;
         vn = b.vx * nx + b.vz * nz;
         if (vn < 0) {
-            out = w.kind === 'post' ? -vn * C.RESTITUTION :
+            out = w.kind !== 'bumper' ? -vn * C.RESTITUTION :
                 Math.max(-vn * C.BUMPER.give, C.BUMPER.kick);
             b.vx += (out - vn) * nx;
             b.vz += (out - vn) * nz;
@@ -2295,6 +2308,7 @@
             if (dx * dx + dz * dz > reach * reach) continue;
             // A post is round and has a coil in it, and is no box at all.
             if (isPost(w)) { popBumper(b, w, dx, dz, events, br); continue; }
+            if (isTrunk(w)) { popBumper(b, w, dx, dz, events, br, w.w / 2 * TRUNK); continue; }
 
             B = wallBox(w, world.time, SCRATCH);
             // A sail's own height is in the box rather than on the wall: the
@@ -3311,6 +3325,71 @@
         return null;
     }
 
+    /* ── the line back ──────────────────────────────────────────────────
+
+       dropSpot is one spot, the nearest lie by the crossing. The owner asked
+       to choose it ("select the line for the drop — drag a slider on the
+       screen for the placement"), and that is the other relief a penalty
+       area gives (Rule 17.1d(2), back on the line): on the line from the
+       hole through where the ball crossed, as far back as you like, so the
+       next shot is played from a distance you would rather have.
+
+       The line is a row of stops for the card's slider. The first is
+       dropSpot's spot, so leaving the slider alone drops where the card
+       always did. Then lies walked back along the line in steps sized to the
+       hole, each settled from rest like the first and each further from the
+       hole than the one before; a step whose point on the line will not hold
+       a ball is tried a little to either side (inside a club length of it,
+       which the rule allows) before it is given up.
+
+       dropLine starts it from the first spot; walkLine walks it, `budget`
+       settles at a time, and says whether there is more. A settle is a
+       millisecond or so and a hole can want dozens, so the card walks it a
+       slice a frame rather than freezing on the frame it opens. */
+    var LINE_STOPS = 9;
+    var LINE_STEPS = 16;
+    var LINE_SIDE = [0, 0.5, -0.5, 1, -1];
+
+    function dropLine(hole, first) {
+        var cross = first.cross, cup = hole.cup;
+        var line = { cross: cross, spots: [first], k: 1, s: 0, done: true };
+        if (!cup || !cross) return line;
+        var ox = cross.x - cup.x, oz = cross.z - cup.z, far = Math.sqrt(ox * ox + oz * oz);
+        if (far < 1e-3) return line;
+        line.dx = ox / far; line.dz = oz / far;
+        line.step = Math.max(0.8, Math.min(6, far * 0.07));
+        line.last = Math.sqrt((first.x - cup.x) * (first.x - cup.x) + (first.z - cup.z) * (first.z - cup.z));
+        line.done = false;
+        return line;
+    }
+
+    function walkLine(hole, line, time, budget) {
+        var cup = hole.cup, left = budget || 1;
+        while (!line.done && left > 0) {
+            if (line.k > LINE_STEPS || line.spots.length >= LINE_STOPS) { line.done = true; break; }
+            var back = line.step * line.k, side = LINE_SIDE[line.s];
+            var x = line.cross.x + line.dx * back - line.dz * side;
+            var z = line.cross.z + line.dz * back + line.dx * side;
+            var found = false;
+            if (dryAt(hole, x, z)) {
+                left--;
+                var spot = restsAt(hole, x, z, time);
+                if (spot) {
+                    var d = Math.sqrt((spot.x - cup.x) * (spot.x - cup.x) + (spot.z - cup.z) * (spot.z - cup.z));
+                    // Further back than the last stop, by enough to be a choice.
+                    if (d >= line.last + line.step * 0.5) {
+                        spot.cross = line.cross;
+                        line.spots.push(spot);
+                        line.last = d;
+                        found = true;
+                    }
+                }
+            }
+            if (found || ++line.s >= LINE_SIDE.length) { line.k++; line.s = 0; }
+        }
+        return !line.done;
+    }
+
     function simulateShot(hole, from, yaw, power, loft, time, bite) {
         var w = createWorld(hole, from, time);
         if (!launch(w, yaw, power, loft, bite)) return w;
@@ -3364,6 +3443,8 @@
 
     G3.physics = {
         isPost: isPost,
+        isTrunk: isTrunk,
+        TRUNK: TRUNK,
         inSweep: inSweep,
         inOrbit: inOrbit,
         maskHas: maskHas,
@@ -3412,6 +3493,8 @@
         simulateShot: simulateShot,
         escapes: escapes,
         dropSpot: dropSpot,
+        dropLine: dropLine,
+        walkLine: walkLine,
         dryAt: dryAt,
         previewPath: previewPath,
         speedOf: speedOf,

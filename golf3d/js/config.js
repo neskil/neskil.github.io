@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.311.1';
+G3.VERSION = '1.318.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -898,8 +898,11 @@ G3.CONFIG = {
     /* How fast a long hole's shot is shown, against the clock. The flight
        and roll are worked out exactly as before — same steps, same landing,
        same distance — and only watched slower: the owner found a drive "a
-       bit quick" (v1.301.0). Mini golf plays at 1. */
+       bit quick" (v1.301.0). Mini golf plays at 1. The Dev menu's
+       "Simulation speed" sliders override both while dev mode is on
+       (game.js → playback). */
     LONG_PLAYBACK: 0.92,
+    SIM_SPEED: { MIN: 0.4, MAX: 1.6, STEP: 0.01 },
     MAX_SUBSTEPS: 32,
     MAX_SHOT_SECONDS: 22,
     /* Seconds into a shot before a whirlpool's push is capped
@@ -1298,6 +1301,7 @@ G3.CONFIG = {
        It shows the swing styles other than the touch swing (game.js "swing
        styles"); a round struck with one of them is not recorded. */
     DEV_KEY: 'loftLinks.dev',
+    SIM_SPEED_KEY: 'loftLinks.simSpeed',
     /* Pass-and-play: how many are sharing the device, 1 to 4 (game.js →
        "pass and play"), and the ball each of them plays. White is player one's
        because it is the ball everybody already has; the other three are a

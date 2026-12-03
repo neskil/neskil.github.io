@@ -4,7 +4,7 @@ A **World Tour** of twenty holes, each played inside a world borrowed from
 Ethan Mollick's Portals ([The World Tour](#the-world-tour-every-hole-in-a-world))
 — and beside it in the same picker, the game this started as:
 
-Sixteen six-hole courses of 3D golf under two tabs, **Mini golf** and **the
+Seventeen six-hole courses of 3D golf under two tabs, **Mini golf** and **the
 long game**, and three kinds (since v1.236.0, when crazy golf was folded into
 adventure — the owner: "world, mini golf, long game", mini golf in two).
 **Classic** mini golf: three courses of lanes, rails, ledges, banks and
@@ -81,7 +81,7 @@ them.
 | `js/bot.js` | The greedy player: fan out candidate shots, keep the one that finishes nearest the cup, refine twice. And the caddie's [plan](#the-plan-v11280) over it: a graph of where shots come to rest, searched for a route to the cup. Pure — no three.js, no DOM. What proves every hole is solvable in `tests.html`, and what plays for you in [autoplay](#the-caddie-autoplay). |
 | `js/life.js` | What is on a hole that is not the hole: the long game's [dressing](#the-life-on-the-long-game) and its flock, ducks and butterflies, and the [world round each drawn hole](#the-worlds-round-the-drawn-holes) — a recipe per theme. Static props are built as one mesh per hole; what moves is stepped every frame. Loaded before `render.js` on every page that loads it. |
 | `js/sandfx.js` | What a bunker does back: grains ploughed up off both shoulders of a rolling ball at a rate and height set by its speed, a furrow pressed in behind it, and a landing's crown, dust and crater shaped by how fast and how flat the ball came down and how long it had been in the air. Multiply-blended marks that stay for the hole. Nothing in the simulation. Loaded before `render.js`, which runs without it. |
-| `js/groundfx.js` | What the rest of the ground does back. Grass: clippings in the course's own turf colour (most off the rough, a few off a green), a pale shiver running out through the grass, soil and dust off a hard landing, a faint dent where a ball comes down firmly on grass (a soft landing leaves nothing), a faint track pressed through the turf behind a rolling ball that stands back up within about twenty seconds, blades flicked off a ball running through the rough and a fine spray off wet grass. Marks on grass are laid up among the blades (`render.grassLift`), not on the ground, which the shells hide. Water: a crown of drops leant along the line of entry, a column after a hard one, mist, foam and ripple rings (big drops falling back ring the surface too). Lava: cooling embers, gobs, smoke and orange rings. Splinters off wood, frost and a glitter trail off ice, embers off a crust, the strike's clippings and clod, and off a fairway struck with real power (over 85%) a small divot scar with the brown earth in it — nowhere else (the owner: "only if you hit fairway with power"), a knock of dust off a rail, and the brass ring where a drop would go while the penalty card is up. One point cloud, a ring pool and a mark pool, all built at `init` and kept in the scene hidden so nothing compiles mid-hole; the marks share `sandfx`'s mark program. Nothing in the simulation. Loaded after `sandfx.js`, before `render.js`, which falls back to its old bursts without it. |
+| `js/groundfx.js` | What the rest of the ground does back. Grass: clippings in the course's own turf colour (most off the rough, a few off a green), a pale shiver running out through the grass, soil and dust off a hard landing, a faint dent where a ball comes down firmly on grass (a soft landing leaves nothing), a faint track pressed through the turf behind a rolling ball that stands back up within about twenty seconds, blades flicked off a ball running through the rough and a fine spray off wet grass. Marks on grass are laid up among the blades (`render.grassLift`), not on the ground, which the shells hide. Water: a crown of drops leant along the line of entry, a column after a hard one, mist, foam and ripple rings (big drops falling back ring the surface too). Lava: cooling embers, gobs, smoke and orange rings. Splinters off wood, frost and a glitter trail off ice, embers off a crust, the strike's clippings and clod, and off a fairway struck with real power (over 85%) a small divot scar with the brown earth in it — nowhere else (the owner: "only if you hit fairway with power"), a knock of dust off a rail, and the brass ring where a drop would go while the penalty card is up, with a bead at each stop on the line back it can be slid along. One point cloud, a ring pool and a mark pool, all built at `init` and kept in the scene hidden so nothing compiles mid-hole; the marks share `sandfx`'s mark program. Nothing in the simulation. Loaded after `sandfx.js`, before `render.js`, which falls back to its old bursts without it. |
 | `js/flag.js` | The flag on the pin: a printed design per course (and for the World Tour, Endless, forged maps, the range and Challenge mode), painted front and back on one canvas, and the cloth — a Verlet particle sheet stepped in the pin's frame under the weather's wind, less the pin's own movement, with the hoist nailed to the pole. Pure arrays, no three.js, so `tests.html` → FLAG steps it for real. `render.js` draws it on the coarse sheet, or through a Catmull-Rom sheet three times finer once the flag stands over ~70 px tall on screen, and keeps its old drawn ripple on Low and Auto's last rung (`cloth: false` in `CONFIG.QUALITY_TIERS` / `QUALITY_AUTO`). Loaded before `render.js`, which flies a plain red flag without it. |
 | `js/render.js` | The course, in three.js: geometry, lights, camera and the frame. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, the one on the hole card, and the live map you measure on (its ink layer is game.js "the live map"). |
@@ -1209,7 +1209,7 @@ say what it cost rather than how long it went on.
 
 ## The courses
 
-Sixteen, six holes each, filed under three kinds (`course.group`:
+Seventeen, six holes each, filed under three kinds (`course.group`:
 `mini` — shown as Classic — `adventure` and `long`) and shown under two tabs
 (`G3.COURSE_TABS`): Mini golf, which draws its two kinds as two shelves under a
 heading each, and Long game (see [The picker](#the-picker)). A classic hole is
@@ -1236,6 +1236,7 @@ being the three machine courses now first on the adventure shelf.
 | Coral Keys | long | `lagoon` | One big island a hole (two on the par five), with the sea let into it as a cove, a bay or the lagoon inside a crescent, and every hole a choice between the carry and the way round: a cove at the flag, a shelf of turf above the beach, a key in the crook of a crescent, a lagoon between two islands, a Cape-style slanting shore, and a clifftop green round a point. Tees stand on headlands 2.6 up. `island`, `cliff` (with `sheer` for a sea cliff, render.addPad) and `lay` in courses.js; bays are dips in the disc's outline (`wave.bays`, physics.padRadius); the shallows are `render.addShelf`. Built to `tools/human-check.mjs` rather than to the perfect bot, which had scored the first version (a string of small keys) ten under while people found it too hard. |
 | Alpenglow Pass | long | `alpine` | A mountainside: off granite crags, up a pasture to a shelf under a snow-capped cliff band, down a valley over the glacier stream twice, across a tarn under a waterfall, along a ridge with the drop down one side, and down to the chalet. Firs, a chairlift, cairns, and peaks round every hole. |
 | Emberwood Vale | long | `autumn` | The park in October and the longest course: three par fives. Two fairways round a spinney, a hundred-unit avenue with a burn where two good shots finish, a dell with a brook in it, a switchback round two woods, a mill pond to bite off, and a drive over a lake from the top of the hill. |
+| Blossom Brook | long | `spring` | The park in April under cherry blossom: two brooks to stop short of and carry, a par five up four terraces, a green on a peninsula, a long downhill slide into a pond, a par five zigzagging between two lakes, and a green in a bowl of mounds. |
 
 ### Fourteen courses, from eighteen (v1.122.0)
 
@@ -2822,6 +2823,26 @@ How it measures: the perfect bot plays it in 14 against par 26 (its usual
 shape — it holes approaches), and every drive leaves a real second, so it is
 in `tests.html`'s `REBUILT` list. With `BOT_HANDS` over 12 rounds it scores 20.3, 5.8 under par 26: every hole between three quarters of a stroke and a stroke and a fifth under par, a little nearer par than Alpenglow (5.2 under on 24) once its extra par five is counted.
 
+### Blossom Brook
+
+The eighth long course, the day after Emberwood ("nice, can you do more
+maps"). The same park vocabulary again, in spring: the `spring` theme is a
+clean blue sky, new grass and woods of cherry blossom, pink and white with
+fresh green among them, and `theme.leaf` puts blossom on the trees in play.
+Each hole is a shape no other long course had:
+
+| # | Hole | Par | What it asks |
+| --- | --- | --- | --- |
+| 1 | Two Brooks | 4 | A brook where a full drive off the bluff comes down, so the drive stops short of it; a second right across the front of the green, so the approach carries it. |
+| 2 | The Terraces | 5 | Four flat shelves a unit and a half apart, joined by banks (`sz: 0.5` rows), the fairway stepping across the hill from one to the next. Everything is played up; a ball on a bank comes back down it. |
+| 3 | The Peninsula | 3 | A green in a lake that wraps three sides of it (the island ring with a gap on the west), joined to the shore by a neck with a pot bunker in it. Carry it at an angle, or walk round and pitch. |
+| 4 | The Slide | 4 | Six units of fall over forty from the tee — a drive keeps running — and a pond the width of the hole where a full one runs out. |
+| 5 | Twin Lakes | 5 | Ninety-seven units zigzagging between a lake in from the left where the drive lands and one from the right where the second does. |
+| 6 | The Bowl | 4 | A round green in a ring of nine mounds (The Dell's `ring`, at the end of a par four): fly it over the rim and the bowl feeds it in. |
+
+The perfect bot plays it in 13 against par 25 and every drive leaves a real
+second (`REBUILT`). With `BOT_HANDS` over 12 rounds it scored 20.5, 4.5 under par 25 — the nearest to par of the long courses — with The Peninsula over par (a splash a round in two); widening the neck to the green took that hole to 2.33, two thirds under, like the course's other short hole.
+
 ### Magnet strips
 
 v1.290.0, from PLAN's list of one-field surfaces ("a well stretched into a
@@ -2880,6 +2901,20 @@ x-parallel hinges exist, so the fold is a profile in the (z, y) plane with x
 unchanged — a net may still jog sideways between hinges. Pads are split at the
 hinges; a pad across one would be drawn bent at its vertices.
 
+**The bends are curves** (v1.316.0, the owner: "can the walls be a bit more
+smooth and curved?"). A hinge is drawn as an arc of the net centred on its z,
+`r` round — the hinge's own `r`, else `faces.r`, else 1.2 — so the floor runs
+up into the wall like the inside of a pipe. The net is unchanged (an arc is as
+long as the strip it is drawn from), so the physics still plays it flat. A
+mesh bends only where it has vertices, so `sliceForFold` cuts every mesh of the
+hole across each arc into strips a tenth of a unit deep when the hole is built,
+at the same world-z cuts for every mesh so shared edges open no cracks. Keep
+the tee and the cup (its whole radius) off the arcs — a cup in a bend is drawn
+curved — which is why The Tube, three units high with its cup close to the
+last hinge, has `r: 0.55`. Inside a bend a point higher over the net than the
+radius would be drawn past the centre, backwards, so the camera's height is
+capped under the radius near an arc (`foldCamCap`).
+
 **The fold is in the vertex stage** (`render.js` → "gravity tiles"). Two of
 three.js's own chunks — `project_vertex` and `worldpos_vertex` — carry it
 behind `G3_FOLD` (normals are left unfolded on purpose: each face has its own
@@ -2914,8 +2949,15 @@ four units up was folded through the far wall and out under the floor. And a
 deck's underside on a gravity hole is the side material (`punchedSlab` splits
 ExtrudeGeometry's lid group, bottom first), so a ceiling seen from outside is
 rock or timber, not a lawn with a cup in it. Seen from outside, a gravity
-room's walls read dark: its outward faces pointed down in the net, and with
-the normals unfolded they stay unlit.
+room's walls used to read near-black: its outward faces point down in the net,
+and with the normals unfolded they faced the ground. Since v1.316.0 a face
+pointing down the net past the first bend has its normal turned up
+(`defaultnormal_vertex`), so the outside takes the sun as the floor does.
+
+Nor is anything folded beyond the net's own ends (`g3Box`, from the pads plus
+a unit). The scenery's posts stand up through `FOLD_FLOOR`, and before the box
+a post well past the ceiling had its top folded back over the hole — a yellow
+line drawn across the sky from the post to the room, on Upside Down.
 
 What it does not do yet: nothing on a gravity hole casts a shadow but the ball
 (the sun's shadow pass draws the net unfolded, and its flat shadow lay on the
@@ -6838,6 +6880,31 @@ so a treeline reads as several kinds of tree rather than two shapes repeated.
 butterflies and the swaying crowns are there and move with the clock, and that
 a mini golf lane has none of them.
 
+### Leaf-card trees, one look of three (v1.315.0)
+
+The owner: "can you make them nicer? take inspo from models found in the
+portal worlds?" and then "not all holes need the leaf styled maps. key is
+having them varied."
+
+- **The model** (`render.js`, "leaf-card trees"). The Portals flora idea,
+  reimplemented rather than copied: a bark skeleton (`barkTube`), a lumpy dark
+  core so a crown is never see-through, and alpha-cut cards from one
+  procedural atlas (`leafAtlas`: a leaf cluster, a conifer bough, a solid
+  cell). Card normals point out of the crown, so it shades as one volume.
+  Broadleaves are a trunk, three or four boughs and a clump on each;
+  conifers are whorls of crossed, drooping bough cards over a dark spire.
+  `aLeaf` lets the instance colour tint the foliage and not the bark, so a
+  whole tree is one instanced draw; `leafDepth` cuts the shadow out too.
+- **One look of three per hole** (`treeStyle`): `card`, `facet` (the faceted
+  wood it had before) or `mix`, off the hole's tee and cup. The woods, the
+  fringe and the trees in play (`addTree`, via `R.treeStyle`) all ask it.
+  A thicket's `still` trees keep the faceted crowns, because `standAll`
+  merges them and drops vertex colours.
+- **Tests**: shader-tests counts both kinds of woods mesh
+  (`woods-con0`/`woods-broF2` and `woods-cone`/`woods-crownFar`), and holds
+  that over the long courses all three looks appear and none takes more
+  than 70% of the holes.
+
 ### More ground round the long game (v1.310.0)
 
 The owner: "more trees please. More geometry to the maps! Deeper bunkers,
@@ -7550,6 +7617,26 @@ owner, "the fake airtime is not feeling that good on the long game map".)
     that holds a ball still and dry, no nearer the hole, is the drop. None,
     and there is no card. The caddie, the demo and the range keep the old
     straight replay. `tests.html` → "The drop".
+
+    **Where on the line** (v1.317.0, the owner: "select the line for the
+    drop — drag a slider on the screen for the placement, auto select if you
+    don't choose within 5 s"). The card has a Near … Back slider along the
+    line from the pin through the crossing (Rule 17.1d(2), back on the line),
+    the distance to the pin under it, a bead on the ground at every stop and
+    the brass ring on the chosen one. `physics.dropLine` starts the line on
+    `dropSpot`'s spot, and `walkLine` walks it back in hole-sized steps
+    (7% of the crossing's distance to the pin, 0.8–6 units), settling each
+    stop on a copy of the world, each further from the pin than the last, up
+    to a club length either side when the line itself will not hold a ball;
+    it is resumable, and game.js walks it 4 ms a frame from under the
+    splash hold, so the card opens with the slider ready and no frame freezes
+    on it (one hole needed half a second in one go). Left alone the
+    card takes Re-hit after five seconds as before; touching the slider is
+    choosing the drop, so the countdown starts again and takes the drop
+    where the slider is. The filled button is always the one it will take.
+    A line with no lie past the first (it runs on into more water — a ball
+    in the sea beyond the pin) gets no slider. On the drawn holes about four
+    water shots in five get one.
 
   The same shot after: the view goes from −12° to −7.6° with no reversal;
   the fastest turn in the flight is 0.36–0.57 rad/s, down from 1.84, and the

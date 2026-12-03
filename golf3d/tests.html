@@ -1259,8 +1259,8 @@
 
         section('Course data');
         (function () {
-            assert('seventeen courses', G3.COURSES.length === 17);
-            assert('a hundred and two holes in total', ALL.length === 102);
+            assert('eighteen courses', G3.COURSES.length === 18);
+            assert('a hundred and eight holes in total', ALL.length === 108);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -3203,7 +3203,7 @@
                             });
                     }));
             });
-            assert('there are open holes to check', openHoles === 42, openHoles + ' found');
+            assert('there are open holes to check', openHoles === 48, openHoles + ' found');
 
             var worstLie = 0, worstLieName = '';
             ALL.forEach(function (entry) {
@@ -5356,11 +5356,30 @@
             var wet = [];
             for (z = 12.5; z <= 16; z += 0.2) wet.push({ x: 3, y: 0, z: z });
             assert('…and a path that was never on dry ground has no drop', P.dropSpot(h, wet, 0) === null);
+            /* The line back (physics.dropLine/walkLine): the card's slider
+               runs along the line from the pin through the crossing, and
+               every stop on it is a lie further back than the one before. */
+            var line = P.dropLine(h, spot), slices = 0;
+            while (P.walkLine(h, line, 0, 1) && slices < 400) slices++;
+            var st = line.spots, ok = st[0] === spot, prev = -1, i;
+            for (i = 0; i < st.length; i++) {
+                var d = Math.sqrt((st[i].x - 3) * (st[i].x - 3) + (st[i].z - 26) * (st[i].z - 26));
+                var v = P.createWorld(h, st[i], 0);
+                v.moving = true;
+                P.settle(v, 5);
+                if (d <= prev || v.splash || v.out || !P.dryAt(h, st[i].x, st[i].z) || st[i].z >= 12) ok = false;
+                prev = d;
+            }
+            assert('drop line: the slider starts on the drop the card always offered, with stops back down the line',
+                st[0] === spot && st.length >= 5 && line.done, st.length + ' stops');
+            assert('…each one a dry lie, further from the pin than the last', ok,
+                st.map(function (p) { return p.z.toFixed(1); }).join(' '));
+            assert('…walked a settle at a time, so the card can spread it over frames', slices >= st.length - 1, slices + ' slices');
         })();
         (function () {
             // Every drawn hole with water or stakes: real shots that end
             // there, and the drop each is offered.
-            var tried = 0, got = 0, faults = [];
+            var tried = 0, got = 0, faults = [], lines = 0, stops = 0, lineFaults = [];
             ALL.forEach(function (e) {
                 var h = e.hole;
                 if (!(h.water && h.water.length) && !h.fence) return;
@@ -5379,6 +5398,20 @@
                     var sp = P.dropSpot(h, tr, w.time);
                     if (!sp) continue;
                     got++;
+                    // …and every stop on the line back the slider offers.
+                    if (w.splash) {
+                        var ln = P.dropLine(h, sp), lp = -1;
+                        while (P.walkLine(h, ln, w.time, 8)) { /* walking */ }
+                        lines++; stops += ln.spots.length;
+                        ln.spots.forEach(function (q) {
+                            var lv = P.createWorld(h, q, w.time);
+                            lv.moving = true;
+                            P.settle(lv, 5);
+                            var ld = Math.sqrt((q.x - h.cup.x) * (q.x - h.cup.x) + (q.z - h.cup.z) * (q.z - h.cup.z));
+                            if (lv.splash || lv.out || ld <= lp || !P.dryAt(h, q.x, q.z)) lineFaults.push(e.course.id + ' ' + h.name);
+                            lp = ld;
+                        });
+                    }
                     var v = P.createWorld(h, sp, w.time);
                     v.moving = true;
                     P.settle(v, 5);
@@ -5390,6 +5423,10 @@
             assert('drop: real shots into water or out of play on the drawn holes (at least 60)', tried >= 60, tried + ' shots');
             assert('…nearly all are offered a drop', got >= tried * 0.9, got + ' of ' + tried);
             assert('…and every drop offered rests dry, in play and no nearer the hole', faults.length === 0, faults.slice(0, 4).join('; '));
+            assert('drop line: the water shots on the drawn holes mostly get a line to choose along (2+ stops on average)',
+                lines >= 20 && stops >= lines * 2, stops + ' stops on ' + lines + ' lines');
+            assert('…and every stop on every line rests dry, in play, each further from the hole than the last',
+                lineFaults.length === 0, lineFaults.slice(0, 4).join('; '));
         })();
 
         section('Scoring and the save file');
@@ -5698,7 +5735,7 @@
 
             // The long courses rebuilt to the line in PLAN.md §0. One joins
             // this list when it meets it, and is held there from then on.
-            var REBUILT = ['parkland', 'whinstone', 'dunmore', 'redstone', 'alpine', 'emberwood'];
+            var REBUILT = ['parkland', 'whinstone', 'dunmore', 'redstone', 'alpine', 'emberwood', 'blossom'];
             var b0 = performance.now(), planned = [];
             ALL.forEach(function (entry) {
                 var h = entry.hole;

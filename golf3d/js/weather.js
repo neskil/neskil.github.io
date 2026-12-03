@@ -151,6 +151,8 @@
         parkland: ['clear', 'fair', 'golden', 'overcast', 'mist', 'drizzle'],
         // October: the gold hour first, then clear and fair, and the mist the vale is named for.
         autumn: ['golden', 'fair', 'clear', 'mist', 'overcast', 'drizzle'],
+        // April: bright and fair mostly, a shower, and a soft morning mist.
+        spring: ['clear', 'fair', 'drizzle', 'golden', 'mist', 'overcast'],
         // A links is on a coast and the weather says so: wind, cloud and rain
         // are the normal condition and a still clear day is the treat.
         links: ['fair', 'overcast', 'drizzle', 'clear', 'rain', 'golden'],
