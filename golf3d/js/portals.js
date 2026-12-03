@@ -673,7 +673,7 @@
        units a unit rather than 1.8 (PLACES), so the hall stands round the
        hole rather than over it.
 
-       The owner, v1.308.0: "still scaled wrong … otherwise great fit. Move
+       The owner, v1.309.0: "still scaled wrong … otherwise great fit. Move
        the placement also closer into the lava." So the world went the same
        way again, to 3.2 world units a golf unit, and the hole was turned
        (`turn` -0.48) to run straight up the river instead of across it
