@@ -8178,7 +8178,7 @@
 
     /* ── the long game, the seventh: Emberwood Vale ───────────────────────
 
-       The owner (v1.310.0): "more fun long game maps — those are the most fun".
+       The owner (v1.311.0): "more fun long game maps — those are the most fun".
        So this is the long course with the most golf in it: three par fives
        out of six, every hole longer than its Ashdown cousin, and each one
        built round a decision a player makes from the tee rather than a
