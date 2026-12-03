@@ -1055,7 +1055,7 @@
                     R.buildHole(h, c.theme, null);
                     var rects = P.fenceRects(h);
                     R.state.scene.traverse(function (o) {
-                        if (!o.isInstancedMesh || !/^woods-(cone|crown)(Far)?$/.test(o.name)) return;
+                        if (!o.isInstancedMesh || !/^woods-((con|bro)F?\d|(cone|crown)(Far)?)$/.test(o.name)) return;
                         for (var i = 0; i < o.count; i++) {
                             o.getMatrixAt(i, _fm4);
                             _fv.setFromMatrixPosition(_fm4);
@@ -1081,13 +1081,38 @@
                     var c = G3.courseById(id), n = 0;
                     R.buildHole(c.holes[0], c.theme, null);
                     R.state.scene.traverse(function (o) {
-                        if (o.isInstancedMesh && /^woods-(cone|crown)(Far)?$/.test(o.name)) n += o.count;
+                        if (o.isInstancedMesh && /^woods-((con|bro)F?\d|(cone|crown)(Far)?)$/.test(o.name)) n += o.count;
                     });
                     return n;
                 }
                 var links = trees('whinstone'), park = trees('parkland');
                 assert('a links grows only a scatter of trees, not a wood (' + links + ' against the park\'s ' + park + ')',
                     links > 0 && links * 3 < park, links + ' / ' + park);
+            })();
+            /* The leaf-card trees (v1.315.0) are one look of three, not the
+               only one: the owner asked for the holes to be varied. So over
+               the long courses' holes, some grow the card wood, some the
+               faceted one, and some the two mixed — and every hole still
+               grows a wood, whichever it drew. */
+            (function () {
+                var seen = { card: 0, facet: 0, mix: 0 }, holes = 0;
+                ['parkland', 'dunmore', 'alpine'].forEach(function (id) {
+                    var c = G3.courseById(id);
+                    c.holes.forEach(function (h) {
+                        R.buildHole(h, c.theme, null);
+                        var cardN = 0, facetN = 0;
+                        R.state.scene.traverse(function (o) {
+                            if (!o.isInstancedMesh) return;
+                            if (/^woods-(con|bro)F?\d$/.test(o.name)) cardN += o.count;
+                            if (/^woods-(cone|crown)(Far)?$/.test(o.name)) facetN += o.count;
+                        });
+                        holes++;
+                        seen[cardN && facetN ? 'mix' : (cardN ? 'card' : (facetN ? 'facet' : 'none'))]++;
+                    });
+                });
+                assert('the holes grow varied woods: cards, faceted and mixed all appear (' + JSON.stringify(seen) + ')',
+                    seen.card > 0 && seen.facet > 0 && seen.mix > 0 && !seen.none, JSON.stringify(seen));
+                assert('and no one look takes over a round', seen.card < holes * 0.7 && seen.facet < holes * 0.7, JSON.stringify(seen));
             })();
         }
 
