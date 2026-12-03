@@ -11945,6 +11945,14 @@
         if (G3.groundfx && R.hole) G3.groundfx.dropMark(R.hole, spot, line);
     }
 
+    /* The ball lifted on to the drop's line (game.js → penBall). Whatever the
+       shot left the camera doing — a chase, the short-game look, which holds
+       still over a splash — is let go, so it comes to the ball on the stop
+       like to any ball at rest, and follows it along the line. */
+    function lineCam() {
+        R.chase = null; R.shortCam = null; R.above = null; R.lookSpring = null; R.launch = null; R.liftS = null;
+    }
+
     function dropCamera(dt) {
         var d = R.drop, W = C.FLY.WIPE;
         if (!d.arrive) {
@@ -14186,6 +14194,7 @@
         startDive: startDive,
         dropTo: dropTo,
         markDrop: markDrop,
+        lineCam: lineCam,
         setWindup: setWindup,
         startLap: startLap,
         stopLap: stopLap,

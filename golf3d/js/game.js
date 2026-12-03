@@ -3036,12 +3036,22 @@
        Where the line has no lie past the first (it runs straight into more
        water) there is no slider and the card is as it was.
 
+       **The line is played on the course as well** (the owner: "the line
+       should be interactive, so you can see the ball while sliding"). When
+       the card opens the ball is lifted out of the water on to the drop
+       (penBall) and the camera goes to it like to any ball at rest, so the
+       lie is seen rather than read off a distance; it stays the Re-hit the
+       countdown takes until something is touched. A drag anywhere on the
+       course then slides the ball back and forth along the line (lineGrab),
+       the camera following it, and is the same choice as the slider.
+
        `state.track` is the ball's path through the shot, sampled as it went
        (trackBall); physics.js has no record of where it has been. */
     var PEN_HOLD = { water: 2.4, lava: 2.4, out: 1.9 };
     var PEN_CHOOSE = 5;
     var PEN_WALK_MS = 4;
     var pen = null;
+    var lineDrag = null;
 
     function trackBall() {
         var t = state.track, b = state.world.ball;
@@ -3090,6 +3100,8 @@
         }
         if (pen.stage === 'choose') {
             walkPenLine();
+            // A finger on the line is still choosing: no count runs out under it.
+            if (lineDrag) pen.at = pen.t;
             var left = Math.max(0, PEN_CHOOSE - (pen.t - pen.at));
             $(pen.def === 'drop' ? 'pen-drop' : 'pen-again').style.setProperty('--pen-left', (left / PEN_CHOOSE).toFixed(3));
             $('pen-count').textContent = Math.ceil(left);
@@ -3100,6 +3112,7 @@
     // The look of the moment, not the game: the world is thrown away after.
     function holdBall(w, dt) {
         var b = w.ball;
+        if (pen.lifted) return;
         if (pen.kind !== 'out') {
             if (b.y > pen.sinkTo) b.y = Math.max(pen.sinkTo, b.y - dt * (pen.kind === 'lava' ? 0.18 : 0.32));
             return;
@@ -3152,6 +3165,7 @@
         syncPenLine();
         $('penalty').hidden = false;
         if (R.markDrop) R.markDrop(pen.spot, pen.line.spots);
+        penBall();
     }
 
     function findDrop() {
@@ -3179,7 +3193,7 @@
         sl.value = String(pen.pick);
         $('pen-line').hidden = !many;
         $('pen-sub').textContent = many
-            ? 'Slide to drop further back on the line, or play it again from where you were.'
+            ? 'Drag the ball back along the line, or play it again from where you were.'
             : 'Drop by where it went in, or play it again from where you were.';
         var s = spots[pen.pick], cup = pen.world.hole.cup;
         $('pen-dist').textContent = cup ? metresText(Math.sqrt((s.x - cup.x) * (s.x - cup.x) + (s.z - cup.z) * (s.z - cup.z))) + ' to the pin' : '';
@@ -3197,6 +3211,32 @@
         if (pen.def !== 'drop') { pen.def = 'drop'; syncPenDefault(); }
         syncPenLine();
         if (R.markDrop) R.markDrop(pen.spot, spots);
+        penBall();
+    }
+
+    // The ball out of the water and on the chosen stop, at rest, so the
+    // camera comes to it like any ball that has stopped. Nothing is played
+    // from it: the world under the card is thrown away either way
+    // (penaltyPick), and the re-hit goes from w.origin.
+    function penBall() {
+        var b = pen.world.ball, s = pen.spot;
+        b.x = s.x; b.y = s.y; b.z = s.z;
+        b.vx = b.vy = b.vz = 0;
+        pen.lifted = true;
+        if (R.lineCam) R.lineCam();
+    }
+
+    /* A drag on the course, while the card has a line, slides the ball along
+       it: every LINE_PX down the glass is a stop further back, up is nearer,
+       counted from where the ball was at the press. Down, because the camera
+       sits behind the ball looking at the pin, so back along the line is
+       towards you — the ball pulled back. Not the stop under the finger: the
+       camera follows the ball, and the beads would move under the finger as
+       the view did (and the ones further back are behind the camera). */
+    var LINE_PX = 44;
+    function lineGrab(e) {
+        if (!pen || pen.stage !== 'choose' || !pen.line || pen.line.spots.length < 2) return null;
+        return { id: e.pointerId, y: e.clientY, from: pen.pick };
     }
 
     // The filled button is the one the countdown takes, and the count rides on it.
@@ -3232,6 +3272,7 @@
 
     function closePenalty() {
         pen = null;
+        lineDrag = null;
         if ($('penalty')) $('penalty').hidden = true;
         if ($('pen-skip')) $('pen-skip').hidden = true;
         if (R.markDrop) R.markDrop(null);
@@ -5266,11 +5307,17 @@
             // Two fingers mean zoom; the look drag they interrupt goes back to
             // where it started rather than ending somewhere half-turned.
             cancelLook();
+            lineDrag = null;
             pinching = true;
             seedPinch();
             return;
         }
         if (pinching) return;
+
+        // The drop's line, while the penalty card is up: a drag slides the
+        // ball along it rather than turning the view.
+        lineDrag = lineGrab(e);
+        if (lineDrag) return;
 
         // The bag is in front of everything else, so it is asked first: a
         // press that lands on it is a press on the picker, not a shot. Which
@@ -5310,6 +5357,13 @@
             var d = pinchSpread();
             if (pinchDist > 0 && d > 0) zoom((pinchDist - d) * 0.02);
             pinchDist = d;
+            return;
+        }
+
+        if (lineDrag && lineDrag.id === e.pointerId) {
+            var run = Math.round((e.clientY - lineDrag.y) / LINE_PX);
+            var stop = Math.max(0, Math.min(pen.line.spots.length - 1, lineDrag.from + run));
+            if (stop !== pen.pick) penSlide(stop);
             return;
         }
 
@@ -5359,6 +5413,7 @@
     }
 
     function onUp(e) {
+        if (lineDrag && lineDrag.id === e.pointerId) { lineDrag = null; forget(e.pointerId); return; }
         if (bagGesture && bagGesture.id === e.pointerId) {
             var fired = bagGesture.fired, hit = bagGesture.hit;
             bagGesture = null;
@@ -5383,6 +5438,7 @@
     // The system took the pointer away — a palm, a notification, an edge
     // swipe. Nothing was loaded, so this only puts the view back.
     function onCancel(e) {
+        if (lineDrag && lineDrag.id === e.pointerId) lineDrag = null;
         if (bagGesture && bagGesture.id === e.pointerId) { bagGesture = null; forget(e.pointerId); return; }
         if (look && look.id === e.pointerId) cancelLook();
         forget(e.pointerId);
@@ -5397,6 +5453,7 @@
        register". */
     function onRelease(e) {
         if (!pointers[e.pointerId]) return;
+        if (lineDrag && lineDrag.id === e.pointerId) lineDrag = null;
         if (bagGesture && bagGesture.id === e.pointerId) bagGesture = null;
         if (look && look.id === e.pointerId) look = null;
         forget(e.pointerId);
