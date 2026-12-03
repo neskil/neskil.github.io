@@ -3202,6 +3202,9 @@
     // A pad with the corners it names rounded off (`pad.round`), for the
     // curved rails a classic course bends its lanes round.
     function rounded(p, round) { p.round = round; return p; }
+    // …and all four of them: on a pad as wide as it is deep, a disc with a rail
+    // round it; on a long one, a pill.
+    function allRound(r) { return { sw: r, se: r, nw: r, ne: r }; }
 
     var seaside = [
         build({
@@ -3703,7 +3706,18 @@
        different way: carry it, drop it, land it on top of something, or (once,
        on purpose) resist the urge and keep it down. Almost nothing on this
        course can be reached along the floor, so the bag stops being a choice of
-       how hard and becomes a choice of how high. */
+       how hard and becomes a choice of how high.
+
+       And none of it is drawn with a set square. It was, and from above it
+       read as boxes floating in a lagoon (the owner: "not just rectangular
+       shapes"): now the stepping stones are round, the green they lead to is
+       a pill, the tees and the far corners of the islands sweep round, and the
+       Boardwalk's tee end is a half-circle. Each radius is either a pad's
+       half-width exactly or leaves a straight edge longer than a rail sample
+       (STEP), because a sliver of straight between two curves gets no rail
+       at all — a chink in the kerb. And a curve that reaches into a `gaps`
+       box is opened there, so Tabletop's apron keeps a small radius on the
+       corner beside the table's brink. */
 
     // Magna Save's drain, strip and pin (parlour 4).
     var MAGNA = { dx: 4, dz: 7, dr: 1.4, pull: 14, cx: 4, cz: 11.8, bx: 6.4, bz: 8.4,
@@ -3746,10 +3760,10 @@
                nine tenths of a full swing or more, and the back rail sends it
                back down across the green to the cup. The lab's window is four
                and a half degrees wide across the top tenth of the dial — about
-               one shot in seven hundred of the sweep, a skill hole's share and
-               the most giving on this course, which is right for the hole that
-               opens it. Short of the green is the bay; on the green but off
-               the line is a putt for two.
+               one shot in five hundred of the sweep, a skill hole's share and
+               among the most giving on this course, which is right for the
+               hole that opens it. Short of the green is the bay; on the green
+               but off the line is a putt for two.
 
                It used to be the stones and a green out of reach of everything
                from the tee: two carries and a putt, and no ace at all (the lab
@@ -3758,10 +3772,10 @@
             name: 'Stepping Stones', par: 3, needsLoft: true,
             blurb: 'Two stones on the way across: the big one is safe, the little one short. Or carry it all to the near end and let the back rail bring it to the pin.',
             pads: [
-                pad(0, 0, 5.5, 4.5),            // the tee
-                pad(3.0, 5.3, 3.6, 3.4),        // the big stone, half left from the tee
-                pad(-2.4, 5.0, 1.8, 1.8),       // the little one, half right, on the flag's line
-                pad(-7, 7.6, 7.8, 2.6)          // the green, end on, off to the right
+                rounded(pad(0, 0, 5.5, 4.5), { sw: 2.2, se: 2.2, nw: 1.1, ne: 1.1 }),   // the tee
+                rounded(pad(3.05, 5.25, 3.5, 3.5), allRound(1.75)),   // the big stone, half left from the tee
+                rounded(pad(-2.4, 5.0, 1.8, 1.8), allRound(0.9)),   // the little one, half right, on the flag's line
+                rounded(pad(-7, 7.6, 7.8, 2.6), allRound(1.3))   // the green, end on, off to the right
             ],
             water: [rect(-9, 4.5, 20, 5.7, -0.7)],
             tee: { x: 2.75, z: 1.8 }, cup: { x: -2.3, z: 8.8 },
@@ -3812,11 +3826,11 @@
             name: 'Short Side', par: 3, needsLoft: true,
             blurb: 'The pin hides behind the sand on the right, and the green leans towards it. Land on the fat of the green, or land it by the sand and let the slope bring it round.',
             pads: [
-                pad(1, 0, 6, 4.5),
-                pad(-1, 7, 7.2, 6, 0.3, 'green', -0.025, 0),          // the fat of the green
-                pad(6.2, 7, 4.8, 3.2, 0.12, 'sand', -0.025, 0),       // the trap, short right
+                rounded(pad(1, 0, 6, 4.5), { sw: 2.2, se: 2.2 }),
+                rounded(pad(-1, 7, 7.2, 6, 0.3, 'green', -0.025, 0), { sw: 2.6 }),   // the fat of the green
+                rounded(pad(6.2, 7, 4.8, 3.2, 0.12, 'sand', -0.025, 0), { se: 1.5 }),   // the trap, short right
                 pad(6.2, 10.2, 4.8, 2.8, 0.12, 'green', -0.025, 0),   // the pin's shelf
-                pad(-1, 13, 12, 1.6, 0.3, 'green', -0.025, 0.2)       // the bank behind it all
+                rounded(pad(-1, 13, 12, 1.6, 0.3, 'green', -0.025, 0.2), { nw: 0.78, ne: 0.78 })   // the bank behind it all
             ],
             water: [rect(-5, 4.5, 20, 2.5, -0.7)],
             gaps: [shore(rect(1, 4.5, 6, 0.01), 0.4)],
@@ -3867,8 +3881,8 @@
             name: 'The Letterbox', par: 3, needsLoft: true,
             blurb: 'The pin is indoors. Post it through the letterbox from the tee, or land on the jetty and knock at the door.',
             pads: [
-                pad(0, 0, 5, 3.4),                  // the tee
-                pad(-1, 6.4, 10.6, 6),              // the boathouse floor
+                rounded(pad(0, 0, 5, 3.4), { sw: 1.65, se: 1.65, nw: 0.85, ne: 0.85 }),   // the tee
+                rounded(pad(-1, 6.4, 10.6, 6), { nw: 1.8, ne: 1.8 }),   // the boathouse floor
                 pad(6.6, 1.6, 2.4, 4.8)             // the jetty up to the front door
             ],
             water: [rect(-6, -2, 24, 8.41, -0.7)],
@@ -3922,7 +3936,7 @@
             name: 'Tabletop', par: 3, needsLoft: true,
             blurb: 'The green is a metre up, out to the right, with a board along the back. Land on the near end and bank it off the board, or land short and chip.',
             pads: [
-                pad(0, 0, 6, 4.5),
+                rounded(pad(0, 0, 6, 4.5), { sw: 2.2, se: 2.2 }),
                 /* The apron runs under the table rather than up to it — pads
                    are allowed to overlap when one is clearly above the other,
                    which is the same rule that makes a bridge work. It turns a
@@ -3933,7 +3947,7 @@
                    and the three edges without a board are brinks: short or wide
                    rolls off on to the apron, which is a chip back rather than a
                    kerb that saves you. */
-                pad(0.5, 7.5, 12, 8),
+                rounded(pad(0.5, 7.5, 12, 8), { sw: 2.5, se: 1.5, nw: 3, ne: 3 }),   // se stays clear of the table's brink
                 pad(5.6, 8.2, 5.8, 2.6, 0.9)
             ],
             water: [rect(-5, 4.5, 23, 3, -0.7), rect(-5, 7.5, 5.5, 9, -0.7), rect(12.5, 7.5, 6, 9, -0.7)],
@@ -3971,7 +3985,7 @@
             name: 'Under the Boardwalk', par: 3,
             blurb: 'Nothing in the bag flies today. Round the corner and under the boardwalk — off the bank, or off the back rail if you dare.',
             pads: [
-                pad(0, 1.8, 5, 10.2),
+                rounded(pad(0, 1.8, 5, 10.2), { sw: 2.5, se: 2.5 }),
                 rounded(pad(5, 7, BWALK.len, 5), { ne: 2.5, se: 2.5 })
             ],
             water: [rect(5, -2, BWALK.len + 2, 9, -0.7)],
@@ -4028,7 +4042,7 @@
                     return p;
                 }
                 return [
-                    pad(0, 0, 6, 4),
+                    rounded(pad(0, 0, 6, 4), { sw: 2 }),
                     pad(6, 0, 1.4, 22, 0, 'wood'),
                     stone(3, 7.8, 1.6),
                     stone(DUCK.x, 12.3, DUCK.r, DUCK.lean),
