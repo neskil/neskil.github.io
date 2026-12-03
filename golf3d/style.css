@@ -1835,6 +1835,12 @@ body.demo .stage .replay-tag { display: none; }
 }
 .pin-tag-flag { font-size: 0.85rem; }
 .pin-tag-dist { color: var(--ink); }
+/* The shot tag (game.js → syncShotTag): the same plate over the ball, carry
+   and total, from touchdown until a while after it stops. */
+.shot-tag { gap: 0.3rem; }
+.shot-tag-k { font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+.shot-tag-sep { opacity: 0.6; }
+.shot-tag.fading { opacity: 0; }
 
 .toast {
     position: absolute;

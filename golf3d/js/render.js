@@ -12976,6 +12976,17 @@
         return { x: (nx + 1) / 2 * w, y: (1 - ny) / 2 * h, w: w, h: h, ahead: ahead, dist: dist };
     }
 
+    /* Any world point on the screen, in the canvas's CSS pixels, for
+       game.js's shot tag over the ball. Same shape as pinScreen. */
+    var _scrPt = null;
+    function screenAt(x, y, z) {
+        if (!R.camera || !R.renderer) return null;
+        if (!_scrPt) _scrPt = new THREE.Vector3();
+        var el = R.renderer.domElement, w = el.clientWidth, h = el.clientHeight;
+        _scrPt.set(x, y, z).project(R.camera);
+        return { x: (_scrPt.x + 1) / 2 * w, y: (1 - _scrPt.y) / 2 * h, w: w, h: h, ahead: _scrPt.z < 1 };
+    }
+
     G3.render = {
         // The machines answering the ball (game.js handleEvents). `bumped` was
         // written on the inside object and never handed out, so the Parlour's
@@ -12986,6 +12997,7 @@
         // How tall a kind of grass stands on the hole being played (setGrass).
         grassHeight: function (kind) { return SHELL_HEIGHT[kind] || 0; },
         pinScreen: pinScreen,
+        screenAt: screenAt,
         camSettled: camSettled,
         setBallColour: setBallColour,
         setBallStyle: setBallStyle,
