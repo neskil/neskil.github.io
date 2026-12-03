@@ -9577,7 +9577,9 @@
         br = C.BALL_R * (R.look || 1);
         W.x = br * 1.05;
         top = P.surfaceUnder(R.hole, pos.x, pos.z, pos.y);
-        var grows = top && top.pad && SHELL_HEIGHT[top.pad.kind];
+        // Not on a green: there it read as a white line behind every putt
+        // (the owner, v1.305.0: "don't like this white line on the green").
+        var grows = top && top.pad && top.pad.kind !== 'green' && SHELL_HEIGHT[top.pad.kind];
         var rolling = grows && pos.y - br - top.y < br * 0.4 && !jumped;
         if (!rolling) {
             // Break the line once; the head stays where the ball left the grass.
