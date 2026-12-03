@@ -277,7 +277,7 @@ window.G3 = window.G3 || {};
         return [it.x + lx * c + lz * s, it.z - lx * s + lz * c];
     }
 
-    /* A park bench behind the tee (v1.305.0): slats on two cast ends. */
+    /* A park bench behind the tee (v1.309.0): slats on two cast ends. */
     function bench(b, hole, it) {
         var g = groundAt(hole, it.x, it.z);
         if (!g) return;

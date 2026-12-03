@@ -2654,7 +2654,7 @@
     }
 
 
-    /* ── a bunker's lip (v1.305.0) ───────────────────────────────────────
+    /* ── a bunker's lip (v1.309.0) ───────────────────────────────────────
 
        The owner: "deeper bunkers". A long-game bunker is an inlay, and an
        inlay is flush with the ground it is laid into or it is wrong (see
@@ -2891,7 +2891,7 @@
         }
 
         /* A bench behind the tee, square to the line, where the next group
-           waits (v1.305.0, the owner: "decor"). */
+           waits (v1.309.0, the owner: "decor"). */
         x = tee.x - ux * 3.1;
         z = tee.z - uz * 3.1;
         if (standOn(x, z) && clearOfDecor(x, z, 1.8) && !nearWall(x, z, 0.8)) {
@@ -2936,7 +2936,7 @@
             k++;
         }
 
-        /* Field boundaries out past the stakes (v1.305.0): a dry-stone wall
+        /* Field boundaries out past the stakes (v1.309.0): a dry-stone wall
            or a post-and-rail fence (the renderer picks by course) running
            along the property a few units out, in a run or two that start
            and stop where the ground lets them. Out of bounds every step of
