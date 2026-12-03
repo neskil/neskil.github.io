@@ -4534,6 +4534,67 @@
         pinTag.el.style.setProperty('--pin-turn', Math.round(turn) + 'deg');
     }
 
+    /* The shot tag: how far that one went, carry and total, on a plate like
+       the pin tag's that rides on the ball (the owner: "you should get how
+       long your hit was. Carry and total … same style as the flag distance,
+       focused on the ball once it touches the ground, then fade it out a
+       while after the ball comes to rest or if you start your next swing").
+
+       Long-game holes only (`G3.longHole`; the owner: "don't need it for mini
+       golf styled maps"). It comes up at the first touchdown (physics
+       `firstLand`), so only a shot that flew has one — a putt's length is right there in front of
+       you. Carry is fixed from then on; total runs with the ball and is
+       straight-line from where it was struck. It goes SHOT_TAG_HOLD seconds
+       after the ball stops, at once when the next swing is wound up or
+       struck, and with anything that takes the ball away (the cup, the
+       water, out of play, a new hole). Not on the demo or the caddie. */
+    var SHOT_TAG_HOLD = 3.2;
+    var shotTag = null;
+    function syncShotTag() {
+        if (!shotTag) shotTag = { el: $('shot-tag'), carry: $('shot-tag-carry'), total: $('shot-tag-total'),
+            on: false, fading: false, restAt: 0, text: null };
+        var t = shotTag;
+        if (!t.el) return;
+        var w = state && state.world;
+        if (!w) return;
+        // The next swing begun: the needle or the arc running, or a swipe pulled back.
+        var winding = !!(needle || arc) || (!!swipe && state.aim.power >= C.MIN_POWER);
+        var want = !demo && !sim && !auto && !state.course.isRange && G3.longHole(w.hole) && !!w.firstLand &&
+            !w.sunk && !w.splash && !w.out && !winding;
+        // A new stroke, a drop or a new hole has no touchdown yet: it starts over.
+        if (!w.firstLand || w.moving) t.restAt = 0;
+        if (want && !w.moving) {
+            var now = performance.now() / 1000;
+            if (!t.restAt) t.restAt = now;
+            if (now - t.restAt > SHOT_TAG_HOLD) want = false;
+        }
+        var p = want && R.screenAt ? R.screenAt(w.ball.x, w.ball.y + G3.ballR(w.hole) * 2, w.ball.z) : null;
+        if (!p || !p.ahead) want = false;
+        if (!want) {
+            if (t.on && !t.fading) {
+                t.fading = true;
+                t.el.classList.add('fading');
+                clearTimeout(t.timer);
+                t.timer = setTimeout(function () { t.el.hidden = true; t.on = t.fading = false; t.el.classList.remove('fading'); }, 400);
+            }
+            return;
+        }
+        if (!t.on || t.fading) {
+            clearTimeout(t.timer);
+            t.el.classList.remove('fading');
+            t.el.hidden = false; t.on = true; t.fading = false;
+        }
+        var D = G3.distance, o = w.origin, fl = w.firstLand;
+        var carry = D.said(Math.hypot(fl.x - o.x, fl.z - o.z), w.hole);
+        var total = D.said(Math.hypot(w.ball.x - o.x, w.ball.z - o.z), w.hole);
+        var text = carry + '|' + total;
+        if (text !== t.text) { t.text = text; t.carry.textContent = carry; t.total.textContent = total; }
+        var tw = t.el.offsetWidth || 120, th = t.el.offsetHeight || 22, m = 10;
+        var cx = Math.max(m, Math.min(p.w - tw - m, p.x - tw / 2));
+        var cy = Math.max(m + 84, Math.min(p.h - th - m - 120, p.y - th - 10));
+        t.el.style.transform = 'translate(' + Math.round(cx) + 'px,' + Math.round(cy) + 'px)';
+    }
+
     function syncDistance() {
         var hole = state.course.holes[state.holeIndex], b = state.world.ball, cup = hole.cup;
         var d = Math.hypot(cup.x - b.x, cup.z - b.z);
@@ -8865,6 +8926,7 @@
         if (R.setWindup) R.setWindup(state.phase === 'aim' && !!(swipe || needle || arc) && state.aim.power >= C.MIN_POWER);
         R.frame(dt, state.world, intent);
         syncPinTag();
+        syncShotTag();
         if (!loaderGone) {
             /* The world renderer, made while the loader still covers the
                page (backdrop.mjs → warm): it would be made a moment later

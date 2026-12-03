@@ -3539,6 +3539,7 @@
                 color: new THREE.Color(lot.colour).multiplyScalar(1 - wet * 0.22),
                 vertexColors: !!shapes[lot.shape].attributes.color
             });
+            if (lot.shape === 'cone' || lot.shape === 'crown') addSway(mat, lot.shape === 'cone' ? 0.012 : 0.02);
             mesh = new THREE.InstancedMesh(shapes[lot.shape], mat, lot.m.length);
             for (i = 0; i < lot.m.length; i++) mesh.setMatrixAt(i, lot.m[i]);
             mesh.instanceMatrix.needsUpdate = true;
@@ -3549,7 +3550,7 @@
         }
         R.fringe = count;
     }
-    var _fm = new THREE.Matrix4(), _fs = new THREE.Vector3();
+    var _fm = new THREE.Matrix4(), _fl = new THREE.Matrix4(), _fs = new THREE.Vector3(), _fe = new THREE.Euler();
 
     /* ── the woods: a forest the hole is cut out of ─────────────────────
 
@@ -3573,6 +3574,7 @@
     var WOODS_IN = 1.6;         // past the rough's edge before a wood starts
     var WOODS_TEE = 15;         // a clearing this wide round the tee
     var WOODS_MAX = 2400;       // trees on one hole, at most
+    var LEAN_REACH = 0.45;      // a crown's drift off its root at the most a tree leans (addWoods)
 
     // The height of the bank on a point, read off the skirt's own plan:
     // null on the slab (the pads answer there) and past the bank.
@@ -3597,6 +3599,46 @@
        shader has for nothing). Its shadow stays, which is right — it is
        still standing. */
     var WOODS_NEAR = 4.5;
+
+    /* The wind in the wood. A crown on its own pivot (addTree) is one draw
+       call a tree, which a forest of two thousand cannot afford, so the
+       instanced trees lean in the vertex shader instead: each vertex is
+       pushed downwind by how far it stands above the tree's root, and rocks
+       on the gusts at a beat set by where the tree stands — the same wind and
+       the same rhythm swayTrees gives the hole's own trees, plus a faster
+       flutter that runs up the crown. It is a handful of ALU per vertex and
+       no extra draw; the shadow does not move with it, which at a few
+       centimetres nobody sees. One set of uniforms is shared by every
+       swaying material and stepped once a frame (swayTrees). */
+    var SWAY_U = { uSwayT: { value: 0 }, uSwayW: { value: new THREE.Vector3(0, 0, 0) } };
+    function addSway(m, amp) {
+        var prev = m.onBeforeCompile;
+        m.onBeforeCompile = function (sh) {
+            if (prev) prev(sh);
+            sh.uniforms.uSwayT = SWAY_U.uSwayT;
+            sh.uniforms.uSwayW = SWAY_U.uSwayW;
+            sh.vertexShader = sh.vertexShader
+                .replace('#include <common>', '#include <common>\nuniform float uSwayT;\nuniform vec3 uSwayW;')
+                .replace('#include <project_vertex>', [
+                    'vec4 mvPosition = vec4(transformed, 1.0);',
+                    '#ifdef USE_INSTANCING',
+                    'mvPosition = instanceMatrix * mvPosition;',
+                    'vec3 swRoot = instanceMatrix[3].xyz;',
+                    'float swH = max(0.0, transformed.y + 0.9) * length(instanceMatrix[1].xyz);',
+                    'float swPh = dot(swRoot.xz, vec2(0.37, 0.61));',
+                    'float swRock = 0.65 + 0.35 * sin(uSwayT * (1.1 + uSwayW.z * 1.4) + swPh);',
+                    'float swFl = sin(uSwayT * (2.2 + uSwayW.z) + swPh * 3.1 + mvPosition.y * 1.3);',
+                    'mvPosition.xz += (uSwayW.xy * swRock + vec2(swFl, swFl * 0.6) * (0.25 + uSwayW.z * 0.5)) * swH * ' + amp.toFixed(3) + ';',
+                    '#endif',
+                    'mvPosition = modelViewMatrix * mvPosition;',
+                    'gl_Position = projectionMatrix * mvPosition;'
+                ].join('\n'));
+        };
+        var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+        m.customProgramCacheKey = function () { return key + '|sway' + amp; };
+        return m;
+    }
+
     function woodsMaterial(shaded) {
         var m = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: shaded });
         m.onBeforeCompile = function (sh) {
@@ -3623,11 +3665,19 @@
         // Each tree's parts are kept together until the end, so a hole with
         // more than WOODS_MAX of them can be thinned evenly over the whole
         // wood rather than cut off along one side of the grid.
+        /* No tree in a wood stands dead plumb: each leans a few degrees,
+           off where it stands, the trunk and crown together (the crown is
+           carried along the lean so it stays on its trunk). */
+        var leanX, leanZ, rootY;
         function put(shape, colour, x, y, z, sx, sy, sz, yaw) {
+            // root · lean · (up the trunk) · yaw · size
             _fm.makeRotationY(yaw);
             _fm.scale(_fs.set(sx, sy, sz));
-            _fm.setPosition(x, y, z);
-            tr.push({ s: shape, m: _fm.clone(), c: colour });
+            _fm.setPosition(0, y - rootY, 0);
+            _fe.set(leanX, 0, leanZ, 'XYZ');
+            _fl.makeRotationFromEuler(_fe);
+            _fl.setPosition(x, rootY, z);
+            tr.push({ s: shape, m: _fl.multiply(_fm).clone(), c: colour });
         }
         var gx, gz, x, z, h1, h2, h3, h4, d, s, y, n, want, th, cr, con, leaf, slope, far;
         for (gx = b.minX - reach; gx <= b.maxX + reach; gx += WOODS_STEP) {
@@ -3637,8 +3687,9 @@
                 x = gx + (h1 - 0.5) * WOODS_STEP * 0.9;
                 z = gz + (h2 - 0.5) * WOODS_STEP * 0.9;
                 d = fenceDist(fences, x, z);
-                if (d < countryLine(x, z) + WOODS_IN) continue;
-                if (Math.hypot(x - tee.x, z - tee.z) < WOODS_TEE) continue;
+                // LEAN_REACH: how far a leaning crown can carry over its root.
+                if (d < countryLine(x, z) + WOODS_IN + LEAN_REACH) continue;
+                if (Math.hypot(x - tee.x, z - tee.z) < WOODS_TEE + LEAN_REACH) continue;
                 if (P.waterAt(hole, x, z)) continue;
                 if (R.creekAt && R.creekAt(x, z, 1.4)) continue;
                 /* Stands and glades: a slow noise decides how thick the wood
@@ -3679,13 +3730,18 @@
                 con = treeHash(x - 0.7, z + 0.9) < conifer;
                 leaf = leaves[Math.floor(h2 * leaves.length) % leaves.length];
                 trees.push(tr = []);
+                leanX = (treeHash(x * 0.61, z * 1.7) - 0.5) * 0.12;
+                leanZ = (treeHash(z * 0.83, x * 1.3) - 0.5) * 0.12;
+                rootY = y;
                 if (con) {
                     // A spruce or a pine: a tall cone on a short bole. Far out
                     // the bole is lost in the wood and is not drawn.
                     if (!far) put('trunk', 0x5b4330, x, y, z, 1.6, th * 0.3, 1.6, h1 * 6.28);
                     put(far ? 'coneFar' : 'cone', leaf, x, y + th * 0.18, z, cr, th * 0.38, cr, h2 * 6.28);
                 } else {
-                    if (!far) put('trunk', 0x6b503a, x, y, z, 1.9, th * 0.62, 1.9, h1 * 6.28);
+                    // A broadleaf keeps its trunk however far out: without
+                    // one its crown is a ball floating over the heather.
+                    put('trunk', 0x6b503a, x, y, z, 1.9, th * 0.62, 1.9, h1 * 6.28);
                     put(far ? 'crownFar' : 'crown', leaf, x, y + th * 0.68, z, cr * 1.35, cr * 1.1, cr * 1.35, h2 * 6.28);
                 }
             }
@@ -3702,15 +3758,23 @@
             cone: spruceGeometry(2.6, R.quality === 'low'), coneFar: spruceGeometry(2.6, true),
             crown: crownGeometry(R.quality === 'low'), crownFar: crownGeometry(true) };
         shapes.trunk.translate(0, 0.5, 0);
-        var key, lot, mesh, i, col = new THREE.Color();
+        var key, lot, mesh, mat, i, col = new THREE.Color(), hv;
         for (key in lots) {
             lot = lots[key];
             if (!lot.length) continue;
-            mesh = new THREE.InstancedMesh(shapes[key], woodsMaterial(!!shapes[key].attributes.color), lot.length);
+            var leafy = !!shapes[key].attributes.color;
+            mat = woodsMaterial(leafy);
+            // Conifers are stiffer than broadleaves, as swayTrees has it.
+            if (leafy) addSway(mat, /^cone/.test(key) ? 0.012 : 0.02);
+            mesh = new THREE.InstancedMesh(shapes[key], mat, lot.length);
             for (i = 0; i < lot.length; i++) {
                 mesh.setMatrixAt(i, lot[i].m);
                 // Each tree a shade of its own, so a stand is not one colour.
-                col.setHex(lot[i].c).multiplyScalar((0.86 + treeHash(i * 0.37, i * 1.13) * 0.24) * (1 - wet * 0.22));
+                /* …and a hue too: some a touch yellower, some bluer, the
+                   way a real stand has young growth and old beside it. */
+                hv = treeHash(i * 1.91 + 0.3, i * 0.53);
+                col.setHex(lot[i].c).offsetHSL((hv - 0.5) * 0.05, (hv - 0.5) * 0.12, 0)
+                    .multiplyScalar((0.86 + treeHash(i * 0.37, i * 1.13) * 0.24) * (1 - wet * 0.22));
                 mesh.setColorAt(i, col);
             }
             mesh.instanceMatrix.needsUpdate = true;
@@ -5417,6 +5481,8 @@
        way it is going. A still day is a breath of movement and no more. */
     function swayTrees(wind) {
         var i, c, rock, t = R.clock;
+        SWAY_U.uSwayT.value = t % 3600;
+        SWAY_U.uSwayW.value.set(wind.x, wind.z, wind.speed || 0);
         for (i = 0; i < R.canopies.length; i++) {
             c = R.canopies[i];
             rock = 0.65 + 0.35 * Math.sin(t * (1.1 + wind.speed * 1.4) + c.ph);
@@ -9874,7 +9940,9 @@
         br = C.BALL_R * (R.look || 1);
         W.x = br * 1.05;
         top = P.surfaceUnder(R.hole, pos.x, pos.z, pos.y);
-        var grows = top && top.pad && SHELL_HEIGHT[top.pad.kind];
+        // Not on a green: there it read as a white line behind every putt
+        // (the owner, v1.307.0: "don't like this white line on the green").
+        var grows = top && top.pad && top.pad.kind !== 'green' && SHELL_HEIGHT[top.pad.kind];
         var rolling = grows && pos.y - br - top.y < br * 0.4 && !jumped;
         if (!rolling) {
             // Break the line once; the head stays where the ball left the grass.
@@ -13271,6 +13339,17 @@
         return { x: (nx + 1) / 2 * w, y: (1 - ny) / 2 * h, w: w, h: h, ahead: ahead, dist: dist };
     }
 
+    /* Any world point on the screen, in the canvas's CSS pixels, for
+       game.js's shot tag over the ball. Same shape as pinScreen. */
+    var _scrPt = null;
+    function screenAt(x, y, z) {
+        if (!R.camera || !R.renderer) return null;
+        if (!_scrPt) _scrPt = new THREE.Vector3();
+        var el = R.renderer.domElement, w = el.clientWidth, h = el.clientHeight;
+        _scrPt.set(x, y, z).project(R.camera);
+        return { x: (_scrPt.x + 1) / 2 * w, y: (1 - _scrPt.y) / 2 * h, w: w, h: h, ahead: _scrPt.z < 1 };
+    }
+
     G3.render = {
         // The machines answering the ball (game.js handleEvents). `bumped` was
         // written on the inside object and never handed out, so the Parlour's
@@ -13281,6 +13360,7 @@
         // How tall a kind of grass stands on the hole being played (setGrass).
         grassHeight: function (kind) { return SHELL_HEIGHT[kind] || 0; },
         pinScreen: pinScreen,
+        screenAt: screenAt,
         camSettled: camSettled,
         setBallColour: setBallColour,
         setBallStyle: setBallStyle,
