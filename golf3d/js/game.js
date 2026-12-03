@@ -1446,6 +1446,28 @@
             return STYLES.indexOf(v) >= 0 ? v : 'swipe';
         } catch (e) { return 'swipe'; }
     })();
+    /* ── simulation speed (Dev menu) ──
+
+       How fast a shot is watched against the clock, one number for the long
+       game and one for mini golf. The shot itself is the same shot at any
+       speed: only the clock it is shown on moves. The sliders apply while dev
+       mode is on; off, it is CONFIG's LONG_PLAYBACK and 1. Kept in storage so a
+       speed being tried survives a reload. */
+    var simSpeed = (function () {
+        var v = null;
+        try { v = JSON.parse(localStorage.getItem(C.SIM_SPEED_KEY) || 'null'); } catch (e) { v = null; }
+        return v && typeof v === 'object' ? v : {};
+    })();
+    function simSpeedDefault(kind) { return kind === 'long' ? C.LONG_PLAYBACK : 1; }
+    function simSpeedOf(kind) {
+        var v = +simSpeed[kind];
+        return dev && v >= C.SIM_SPEED.MIN && v <= C.SIM_SPEED.MAX ? v : simSpeedDefault(kind);
+    }
+    function playback(hole) { return simSpeedOf(G3.longHole(hole) ? 'long' : 'mini'); }
+    function setSimSpeed(kind, v) {
+        if (v == null) delete simSpeed[kind]; else simSpeed[kind] = v;
+        try { localStorage.setItem(C.SIM_SPEED_KEY, JSON.stringify(simSpeed)); } catch (e) { /* no storage */ }
+    }
     /* ── touch swing settings ──
 
        What the touch swing reads and how hard, picked in the Swing panel so
@@ -3620,8 +3642,8 @@
            is SLOW — so HOLD's 1.8 seconds played as nearly five, with nothing
            moving on screen, before the banner came back. */
         var rate = r.t < 0 || r.t >= end ? 1 : RE.rate(r.tape, r.t, r.ball);
-        // The long game's tape is shown at its live pace (C.LONG_PLAYBACK); the hold is not.
-        if (r.t >= 0 && r.t < end && G3.longHole(state.world.hole)) rate *= C.LONG_PLAYBACK;
+        // The tape is shown at its live pace (playback); the hold is not.
+        if (r.t >= 0 && r.t < end) rate *= playback(state.world.hole);
         r.t += dt * rate;
         /* …and it holds on past HOLD while the celebration is still going
            off, up to HOLD_MAX: cutting back to the banner half way through
@@ -6397,7 +6419,17 @@
         $('dev-ver').textContent = 'v' + (G3.VERSION || '?') + (G3.forge.maps().length ? ' \u00B7 batch ' + G3.forge.DATA.batch : '');
         drawMaps();
         syncDevSwing();
+        syncSimSpeed();
         $('dev-menu').className = 'modal show';
+    }
+    function syncSimSpeed() {
+        ['long', 'mini'].forEach(function (kind) {
+            var input = $('sim-speed-' + kind), out = $('sim-speed-' + kind + '-v');
+            if (!input) return;
+            var v = simSpeedOf(kind);
+            input.value = String(v);
+            out.textContent = Math.round(v * 100) + '%' + (Math.abs(v - simSpeedDefault(kind)) < 1e-6 ? ' \u00B7 default' : '');
+        });
     }
     function closeDev() { if ($('dev-menu')) $('dev-menu').className = 'modal'; }
     function syncDevSwing() {
@@ -8831,9 +8863,9 @@
                over frames are carried, so the ball still runs at real speed on
                a screen of any refresh rate. */
             var ev;
-            // The long game is watched a touch slower (C.LONG_PLAYBACK); the
-            // shot itself is the same shot, only the clock it is shown on moves.
-            var rollDt = G3.longHole(state.world.hole) ? dt * C.LONG_PLAYBACK : dt;
+            // Watched at the hole's playback speed (C.LONG_PLAYBACK, or the Dev
+            // menu's slider); the shot itself is the same shot at any speed.
+            var rollDt = dt * playback(state.world.hole);
             if (sim) {
                 simAcc = Math.min(simAcc + rollDt, 0.25);
                 while (simAcc >= SIM_STEP && state.phase === 'rolling') {
@@ -8863,7 +8895,8 @@
             syncLaneScale();
             // Gates and blades keep their own time whether or not the ball is
             // rolling, so the preview you aim with is the course you will hit.
-            state.world.time += dt;
+            // On the same clock as the roll, so a gate keeps one pace aimed or rolling.
+            state.world.time += dt * playback(state.world.hole);
         }
         syncLieChip();
 
@@ -10374,6 +10407,15 @@
                 if (G3.camTune) G3.camTune.open();
             });
             $('dev-unlock').addEventListener('click', unlockAllShopDev);
+            ['long', 'mini'].forEach(function (kind) {
+                var input = $('sim-speed-' + kind);
+                if (!input) return;
+                input.min = C.SIM_SPEED.MIN; input.max = C.SIM_SPEED.MAX; input.step = C.SIM_SPEED.STEP;
+                input.addEventListener('input', function () { setSimSpeed(kind, parseFloat(input.value)); syncSimSpeed(); });
+            });
+            if ($('sim-speed-reset')) $('sim-speed-reset').addEventListener('click', function () {
+                setSimSpeed('long', null); setSimSpeed('mini', null); syncSimSpeed();
+            });
             $('dev-reset').addEventListener('click', resetShopDev);
             $('dev-off').addEventListener('click', function () { setDev(false, false); });
             $('ff-save').addEventListener('click', saveForgeForm);

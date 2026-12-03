@@ -7186,6 +7186,10 @@ body.flight-mode .controls { display: none; }
 .dev-sec { margin-top: 0.9rem; padding-top: 0.2rem; border-top: 1px solid var(--panel-border); }
 .dev-styles button { font-size: 0.85rem; padding: 0.6rem 0.2rem; }
 #dev-where button { font-size: 0.85rem; padding: 0.6rem 0.2rem; }
+.sim-speed .ss-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.88rem; color: var(--ink); margin-top: 0.35rem; }
+.sim-speed .ss-row output { font-variant-numeric: tabular-nums; color: var(--ink-dim); font-size: 0.82rem; }
+.sim-speed input[type=range] { width: 100%; margin: 0.2rem 0 0.15rem; accent-color: var(--accent); }
+.sim-speed .ss-reset { margin-top: 0.35rem; padding: 0.5rem 0.8rem; font-family: inherit; font-weight: 600; font-size: 0.85rem; color: var(--ink); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--panel-border); border-radius: 6px; cursor: pointer; }
 .dev-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 .dev-tools .dev-wide { grid-column: 1 / -1; }
 
