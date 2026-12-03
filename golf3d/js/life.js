@@ -697,6 +697,36 @@ window.G3 = window.G3 || {};
         b.add(T.post, 0x555555, x, y + s * 1.75, z, s * 0.03, s * 0.4, s * 0.03);
     }
 
+    /* A park bandstand: an eight-sided white deck on a brick plinth,
+       eight posts and a green roof with a finial, turned to face the hole. */
+    function bandstand(w, x, z) {
+        var y = w.ground(x, z), i, a;
+        w.b.add(T.disc, 0x9a4a32, x, y + 0.3, z, 3.1, 0.6, 3.1);
+        w.b.add(T.disc, WHITE, x, y + 0.66, z, 3.2, 0.12, 3.2);
+        for (i = 0; i < 8; i++) {
+            a = i / 8 * Math.PI * 2;
+            w.b.add(T.post, WHITE, x + Math.cos(a) * 2.8, y + 2.0, z + Math.sin(a) * 2.8, 0.09, 2.7, 0.09);
+            w.b.add(T.box, WHITE, x + Math.cos(a + 0.39) * 2.62, y + 1.15, z + Math.sin(a + 0.39) * 2.62, 2.1, 0.07, 0.07, -(a + 0.39) + Math.PI / 2);
+        }
+        w.b.add(T.disc, WHITE, x, y + 3.38, z, 3.3, 0.12, 3.3);
+        w.b.add(T.cone, 0x2f6b4a, x, y + 4.15, z, 3.55, 1.5, 3.55);
+        w.b.add(T.post, 0xd8b04a, x, y + 5.15, z, 0.05, 0.6, 0.05);
+        w.b.add(T.ball, 0xd8b04a, x, y + 5.5, z, 0.12, 0.12, 0.12);
+    }
+    // A slatted park bench, its length along local x, facing `yaw`.
+    function parkBench(w, x, z, yaw) {
+        var y = w.ground(x, z), c = Math.cos(yaw), sn = Math.sin(yaw);
+        function at(lx, lz) { return [x + lx * c + lz * sn, z - lx * sn + lz * c]; }
+        var q = at(0, 0);
+        w.b.add(T.box, 0x8a6440, q[0], y + 0.45, q[1], 1.6, 0.06, 0.45, yaw);
+        q = at(0, -0.22);
+        w.b.add(T.box, 0x8a6440, q[0], y + 0.75, q[1], 1.6, 0.32, 0.05, yaw);
+        [-0.7, 0.7].forEach(function (lx) {
+            var r = at(lx, 0);
+            w.b.add(T.box, DARK, r[0], y + 0.24, r[1], 0.06, 0.48, 0.5, yaw);
+        });
+    }
+
     // ── the kit: things that move ──
 
     // A group that turns about one of its axes at a steady rate.
@@ -974,6 +1004,65 @@ window.G3 = window.G3 || {};
                 if (p) walker(w.group, sheep(w.rnd), p.x, p.z, w.ground(p.x, p.z), 0.8 + w.rnd(), (w.rnd() < 0.5 ? 1 : -1) * 0.12, w.rnd() * 6, 0.04);
             }
             w.flock({ bird: 0x2a221c, size: 2.4, flock: 2 });
+        },
+        park: function (w) {
+            /* Half Moon Park: a town putting green in its park. Limes round
+               it, a bandstand ahead of the tee where the player looks, beds
+               of flowers, benches and lamps along the paths, and a pale half
+               moon up in the afternoon sky — the course's own shape. */
+            var i, p, y, s, k;
+            var LEAF = [0x3f7d34, 0x4c8b3b, 0x356c2f], BLOOM = [0xe8579a, 0xf4d03f, 0xf4f0fa, 0xd9342b, 0xb7a2e0];
+            var b = w.ahead(16 + w.rnd() * 4, 9 + w.rnd() * 3);
+            if (b) bandstand(w, b.x, b.z);
+            for (i = 0; i < 12; i++) {
+                p = w.spot(5, 24, 2.4);
+                if (!p || (b && Math.hypot(p.x - b.x, p.z - b.z) < 6)) continue;
+                y = w.ground(p.x, p.z); s = 1.6 + w.rnd() * 1.1;
+                w.b.add(T.post, 0x5e4630, p.x, y + s * 0.6, p.z, s * 0.09, s * 1.2, s * 0.09);
+                for (k = 0; k < 3; k++) {
+                    w.b.add(T.ball, LEAF[(i + k) % 3], p.x + (w.rnd() - 0.5) * s * 0.6, y + s * (1.5 + k * 0.32),
+                        p.z + (w.rnd() - 0.5) * s * 0.6, s * (0.75 - k * 0.12), s * (0.62 - k * 0.1), s * (0.75 - k * 0.12), w.rnd() * 6);
+                }
+            }
+            for (i = 0; i < 4; i++) {
+                p = w.spot(2.5, 9, 1.4);
+                if (!p) continue;
+                y = w.ground(p.x, p.z);
+                w.b.add(T.disc, 0x6b4a2e, p.x, y + 0.06, p.z, 1.3, 0.12, 1.3);
+                for (k = 0; k < 16; k++) {
+                    var a = k * 2.39996, r = 1.15 * Math.sqrt((k + 0.5) / 16);
+                    w.b.add(T.stem, STEM, p.x + Math.cos(a) * r, y + 0.22, p.z + Math.sin(a) * r, 0.02, 0.3, 0.02);
+                    w.b.add(T.head, BLOOM[(i + (k % 3)) % BLOOM.length], p.x + Math.cos(a) * r, y + 0.4, p.z + Math.sin(a) * r, 0.09, 0.07, 0.09, a);
+                }
+            }
+            for (i = 0; i < 4; i++) {
+                p = w.spot(2, 7, 1);
+                if (!p) continue;
+                parkBench(w, p.x, p.z, Math.atan2(w.cx - p.x, w.cz - p.z));
+            }
+            for (i = 0; i < 4; i++) {
+                p = w.spot(1.5, 8, 0.6);
+                if (!p) continue;
+                y = w.ground(p.x, p.z);
+                w.b.add(T.post, DARK, p.x, y + 1.2, p.z, 0.06, 2.4, 0.06);
+                w.b.add(T.post, DARK, p.x, y + 0.12, p.z, 0.14, 0.24, 0.14);
+                w.glow.add(T.ball, 0xfff3c8, p.x, y + 2.5, p.z, 0.2, 0.24, 0.2);
+            }
+            for (i = 0; i < 3; i++) {
+                p = w.spot(3, 12, 2);
+                if (!p) continue;
+                y = w.ground(p.x, p.z);
+                w.b.add(T.box, LEAF[2], p.x, y + 0.45, p.z, 3.2, 0.9, 0.8, p.a + Math.PI / 2);
+            }
+            p = w.ahead(80, -22);
+            if (p) {
+                var moon = new THREE.Mesh(new THREE.CircleGeometry(5, 32, 0, Math.PI),
+                    new THREE.MeshBasicMaterial({ color: 0xf6f4ea, transparent: true, opacity: 0.55, fog: false, depthWrite: false }));
+                moon.position.set(p.x, w.ground(p.x, p.z) + 26, p.z);
+                moon.rotation.y = Math.atan2(w.cx - p.x, w.cz - p.z);   // its face to the hole
+                w.group.add(moon);
+            }
+            w.flock({ bird: 0x26262e });
         },
         works: function (w) {
             var i, p;

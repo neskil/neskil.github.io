@@ -4,13 +4,13 @@ A **World Tour** of twenty holes, each played inside a world borrowed from
 Ethan Mollick's Portals ([The World Tour](#the-world-tour-every-hole-in-a-world))
 — and beside it in the same picker, the game this started as:
 
-Nineteen six-hole courses of 3D golf under two tabs, **Mini golf** and **the
+Twenty six-hole courses of 3D golf under two tabs, **Mini golf** and **the
 long game**, and four kinds (since v1.236.0, when crazy golf was folded into
 adventure — the owner: "world, mini golf, long game", mini golf in two; and
 since v1.319.0 mini golf in three, with **Freeform**: holes drawn as pictures —
 [Freeform golf](#freeform-golf-holes-drawn-as-pictures)).
-**Classic** mini golf: three courses of lanes, rails, ledges, banks and
-carries. **Adventure**: six where the course plays back. Three of
+**Classic** mini golf: four courses of lanes, rails, ledges, banks,
+carries and half moons. **Adventure**: six where the course plays back. Three of
 blades, gates, bumpers, angled banks and pendulums, where the shot is a matter
 of timing rather than of aim — and on Clockwork Court of bells geared to each
 other and a mill race under the machinery, where a mistimed shot is a stroke.
@@ -1224,6 +1224,7 @@ being the three machine courses now first on the adventure shelf.
 | Course | Group | Theme | What it is about |
 | --- | --- | --- | --- |
 | Seaside Green | mini | `seaside` | The opener, played with a putter and a mallet, every floor flat. Classic seaside putting in order of difficulty: a block on the line, a dogleg, a hairpin round a curved end, a lighthouse with a door, an island green over a footbridge, and a railless jetty to a round stage with no backboard. |
+| Half Moon Park | mini | `park` | One classic hole six ways, on the owner's word (v1.324.0): a half moon of felt rising at the top of the lane and a cup at its foot behind a crescent of brick, so the putt at the flag never drops and the shot is the weight — up beside the brick, round the curve, and let it fall back down. A plain lane, a bay off the side, a bowl round the cup, a garden wall with one gate, a moon at each end, and one with no kerb round its top and a pond behind it. [Half Moon Park](#half-moon-park-the-half-moon-v13240). |
 | Quarry Ridge | mini | `quarry` | Height, both ways: ground that is missing and ground that is in the way. A curved backboard behind a bricked-up door, a drop off a pillar with a stair down its side, a quarter-pipe that turns what climbs it, a slanted wall only the chipper goes over, a road banked round a bend over the pool, and a cannon with a plank beside it. The best six of the old Quarry Ridge and Highland Steps (v1.122.0). |
 | Tidewater Reach | mini | `lagoon` | The loft course. Almost nothing here can be reached along the floor, and every carry has a safe target and a short one. |
 | Windmill Works | adventure | `works` | Gates, blades and a windmill, after dark. Timing — and a slower way round on the holes that would otherwise be one shot: sand beside the gate round First Gear's dogleg, a back gate round Turnstile's fence. The third is The Carousel: four blades in a round room that carry a ball round and set it down by the pin. The fourth is The Line, a belt across the way that is crossed like a river, and the last is a chute, a lip and a carry over the mill race (v1.149.0). |
@@ -1509,6 +1510,67 @@ gaps would more than halve each time; on boards it is 0.6 and the spacing comes
 out at something you can see from the tee and read as a wave. About two fifths
 of every cycle is a departure that rides it clean to the cup; the rest is a
 bounce off the first shutter and no other punishment at all.
+
+### Half Moon Park: the half moon (v1.324.0)
+
+The owner: "There is a classic mini golf design where you have a half circle
+in the top at an incline so you have to gauge the power of your stroke so that
+the ball falls off the half circle to fall down in a hole. And the hole is
+protected so you can't go straight. Do a classic mini golf course in this
+style." So every hole on Half Moon Park is that hole: a **half moon** — a
+ramp of felt rising away from the cup, its far end a semicircle with a kerb
+round it — and the cup at its foot behind a **crescent** of brick that closes
+every line from the tee. A ball sent up beside the brick climbs, meets the
+curve, rides round it, and when it has lost its pace falls off and rolls back
+down. Too soft comes straight back down the side it went up; right drops off
+the top of the curve on to the cup; too firm rides all the way round and down
+the far side.
+
+It is the one classic course with a slope on its floor, which the classic rule
+("I don't want a slant on the floor") would otherwise forbid. It is allowed
+here because the slope is the owner's design and because it is *visible*,
+which is what the rule was about: the kerbs climb with the ramp, the slab's
+concrete face grows under it, and a white line is painted across its foot.
+
+| Hole | What to read | The safe way | The ace (hole lab, full sweep) |
+| --- | --- | --- | --- |
+| Half Moon | a straight lane, the moon at the top, the crescent round the front of the cup | a soft one up either side, back down, a putt | up either side of the brick at two thirds to most of a swing, riding the curve and dropping off it over the cup (0.75%) |
+| The Bay | the moon is a bay off the side of the lane, the cup at its mouth | into the bay and let it come back out | a diagonal across the lane into the bay and back out on to the cup; the putter can do it at full stretch (0.70%) |
+| The Bowl | a round-ended table whose far half rises on rings centred on the cup (`channel`), a horseshoe open a quarter turn up the slope | up the bank, back down to a putt | up either side of the horseshoe; the bowl turns it in down the middle (0.48%) |
+| The Gateway | a garden wall across the lane with one gate off to the right under a lintel | through the gate, then a putt | through the gate heading up and right, off the right rail and on to the moon at an angle that brings it back to the middle (0.27%) |
+| Two Moons | a moon at each end, the tee and the cup facing each other across the middle, the crescent open away from the tee | up a moon, and a putt from wherever it settles | firm, up either moon, round to the far side and down into the cup from behind (0.26%) |
+| Over the Top | a tee box, a wide green and the widest moon — with no kerb round its top and the pond behind it; the horseshoe open only an eighth of a turn | soft, a putt back | the right weight, narrowly: firm enough to ride the curve, not to go over it into the water (0.09%) |
+
+**How it is built.** `moon(x, z, w, d, rise, dir)` beside the course is a pad
+tilted `rise` over its depth, climbing `dir` ('n', 's', 'e' or 'w'), with
+`pad.round` on both far corners at half its width — so the curve is the
+rounded-corner kerb every fenced hole already has, and nothing new in the
+physics. `guard(cx, cz, open, gap, r)` is an `arc` of brick drawn whole
+(`drawn: 'mill'`), open `gap` radians towards `open`. Two fields on the pad
+are only for the eye:
+
+- **`kerbs: 'follow'`** — a tilted pad's rails are level boxes as tall as the
+  highest ground they guard (`railFor`), which up the side of a ramp is a
+  wall a unit high at the foot with a step where it meets the flat lane. With
+  this set, `courses.kerbTop` hands the rail (and the curve, through
+  `cornerRails`) the pad's plane as `slope`, and `render.addWall`/`addBend`
+  lay the top of the kerb along it (`slopeTop`). The physics boxes are not
+  touched.
+- **`moon`** — the way it climbs, which `render.addMoonLine` reads to paint
+  the line across its foot.
+
+The theme is `park`: a lawn floor, white kerbs, the concrete face the slab is
+cast in, and a live world (`life.js → park`) of limes, a bandstand ahead of
+the tee, flower beds, benches, lamps, a hedge or two, and a pale half moon in
+the afternoon sky.
+
+Measuring it: the hole lab's share is the **mallet's** (README → "The hole
+lab"), which is about twice a share taken over the whole bag, and the first
+draft of the opener read 1.7% — a giveaway — with the cup 1.3 short of the
+moon and a 0.9 rise. Narrowing the crescent did nothing to that (the aces
+come down from straight up the slope, not past the brick's ends); moving the
+cup to 1.7 short and the rise to 0.8 took it to 0.75%. The card was then put in
+the order the lab measured, which is not the order it was drawn in.
 
 ### Walls you go through, and bats that stop
 

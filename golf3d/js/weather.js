@@ -145,6 +145,8 @@
     var BY_THEME = {
         seaside: ['clear', 'fair', 'golden', 'mist', 'drizzle', 'rain'],
         quarry: ['clear', 'fair', 'golden', 'dust', 'overcast', 'drizzle'],
+        // A town park in summer: a fine afternoon, a gold evening, a shower.
+        park: ['clear', 'fair', 'golden', 'overcast', 'drizzle'],
         works: ['fair', 'clear', 'mist', 'overcast', 'rain'],
         lagoon: ['clear', 'fair', 'golden', 'mist', 'drizzle', 'rain'],
         highland: ['fair', 'clear', 'overcast', 'mist', 'drizzle', 'golden'],
