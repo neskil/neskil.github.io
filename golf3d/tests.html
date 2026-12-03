@@ -1259,8 +1259,8 @@
 
         section('Course data');
         (function () {
-            assert('seventeen courses', G3.COURSES.length === 17);
-            assert('a hundred and two holes in total', ALL.length === 102);
+            assert('eighteen courses', G3.COURSES.length === 18);
+            assert('a hundred and eight holes in total', ALL.length === 108);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -1702,7 +1702,9 @@
                     return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
                 }
                 var per = G3.SHOWCASE_PER_KIND, kinds = G3.COURSE_GROUPS.map(function (g) { return g.id; });
-                var size = kinds.length * per + 1;
+                // Never two holes from one course, so a kind of one course gives one.
+                function perKind(g) { return Math.min(per, G3.coursesInGroup(g).length); }
+                var size = kinds.reduce(function (n, g) { return n + perKind(g); }, 0) + 1;
                 var bad = '', deals = {}, firsts = {}, k, d;
                 for (k = 0; k < 60; k++) {
                     d = G3.dealShowcase(lcg(k * 7919 + 1));
@@ -1724,10 +1726,10 @@
                         if (d.themes[i] !== home.theme) bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' is drawn in the wrong world';
                         if (home.playtest) bad = bad || 'deal ' + k + ' dealt the playtest';
                     });
-                    kinds.forEach(function (g) { if (count[g] !== per) bad = bad || 'deal ' + k + ' has ' + count[g] + ' ' + g; });
+                    kinds.forEach(function (g) { if (count[g] !== perKind(g)) bad = bad || 'deal ' + k + ' has ' + count[g] + ' ' + g; });
                     if (count.challenge !== 1) bad = bad || 'deal ' + k + ' has ' + count.challenge + ' grid holes';
                 }
-                assert('a showcase is two holes of every kind from six courses and one grid hole, no two of a kind together',
+                assert('a showcase is two holes of every kind (one of a kind with one course), never two from a course, and one grid hole, no two of a kind together',
                     !bad, bad);
                 assert('…and it does not always open on the same kind',
                     Object.keys(firsts).length === kinds.length + 1, Object.keys(firsts).join());
@@ -1775,6 +1777,7 @@
                course the next one in its line. */
             (function () {
                 var mini = G3.questLine('mini'), adv = G3.questLine('adventure'), lng = G3.questLine('long');
+                var free = G3.questLine('freeform');
                 var save = { courses: {}, holes: {} };
                 var q0 = G3.questProgress(save, 'mini');
                 assert('a fresh quest starts on the first course of its kind',
@@ -1789,11 +1792,12 @@
                 assert('next in line walks a kind, then on to the next kind, then round',
                     G3.nextInLine(mini[0].id) === mini[1].id &&
                     G3.nextInLine(mini[mini.length - 1].id) === adv[0].id &&
-                    G3.nextInLine(adv[adv.length - 1].id) === lng[0].id &&
+                    G3.nextInLine(adv[adv.length - 1].id) === free[0].id &&
+                    G3.nextInLine(free[free.length - 1].id) === lng[0].id &&
                     G3.nextInLine(lng[lng.length - 1].id) === mini[0].id &&
                     G3.nextInLine('showcase') === null);
                 assert('no quest line holds the playtest',
-                    mini.concat(adv, lng).every(function (c) { return !c.playtest; }));
+                    mini.concat(adv, free, lng).every(function (c) { return !c.playtest; }));
             })();
 
             /* The other two showcases: six holes of mini golf, or of the long
@@ -2259,11 +2263,12 @@
                    aiming window the ball can be steered through. A hole that
                    can be sealed shut scores zero here and the bot below never
                    finishes it. */
-                var movers = h.walls.filter(function (wl) { return wl.move || wl.spin || wl.swing || wl.sails; });
+                var movers = h.walls.filter(function (wl) { return wl.move || wl.spin || wl.swing || wl.sails || wl.orbit; });
                 if (movers.length) {
                     movers.forEach(function (wl) {
                         var B0 = P.wallBox(wl, 0);
-                        var period = wl.spin ? (2 * Math.PI / Math.abs(wl.spin))
+                        var period = wl.orbit ? (2 * Math.PI / Math.abs(wl.orbit.w))
+                            : wl.spin ? (2 * Math.PI / Math.abs(wl.spin))
                             : wl.swing ? (2 * Math.PI / wl.swing.speed)
                             : wl.sails ? (Math.PI / 2 / wl.sails.speed)
                             : P.movePeriod(wl.move);
@@ -2275,7 +2280,7 @@
                             if (g > 0.25) open++;
                         }
                         if (widest < worstGap) { worstGap = widest; worstGapName = tag; }
-                        var what = wl.spin ? 'blade' : wl.swing ? 'flipper' : wl.sails ? 'windmill' : 'gate';
+                        var what = wl.orbit ? 'ring' : wl.spin ? 'blade' : wl.swing ? 'flipper' : wl.sails ? 'windmill' : 'gate';
                         assert(tag + ': the way past this ' + what + ' opens and stays open',
                             open >= 8, 'only ' + open + ' of 24 phases are passable');
                         assert(tag + ': and it opens wide enough to aim at',

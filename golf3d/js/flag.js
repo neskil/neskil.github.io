@@ -56,6 +56,9 @@
                      lines: [['NESKIL', 0.30], ['GOLF INC.', 0.15]], sub: 'Not liable for lava' },
         apogee:    { cloth: '#141c3c', ink: '#f2f4ff', accent: '#ffe27a', motif: 'stars',
                      lines: [['NESKIL', 0.28], ['LUNAR DIV.', 0.15]], sub: 'Golf Inc. · 0.7 g' },
+        // Freeform
+        fractal:   { cloth: '#6d4fc4', ink: '#fff4fb', accent: '#f9a8d4', motif: 'infinity',
+                     lines: [['NESKIL', 0.30], ['FRACTAL', 0.17]], sub: 'Self-similar since 1975' },
         // Long game
         parkland:  { cloth: '#1d5a32', ink: '#f3e6b4', accent: '#f3e6b4', motif: 'pennant',
                      lines: [['NESKIL', 0.30], ['GOLF CLUB', 0.16]], sub: 'Members & guests' },
@@ -90,7 +93,7 @@
        from (a showcase deal, an editor playtest). */
     var THEME_DESIGN = {
         seaside: 'seaside', quarry: 'quarry', works: 'works', arcade: 'parlour',
-        clockwork: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee',
+        clockwork: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee', dream: 'fractal',
         parkland: 'parkland', links: 'whinstone', heath: 'dunmore', canyon: 'redstone',
         alpine: 'alpine', autumn: 'emberwood', spring: 'blossom', neon: 'neon'
     };
