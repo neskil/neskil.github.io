@@ -6333,7 +6333,9 @@
                 pad(4.4, 16, 3.6, 5)
             ],
             // camY: the camera's height over a folded face, under the tube's three.
-            faces: { x0: -1, x1: 9, camY: 1.7, hinges: [
+            // r: tighter bends than the default, in a room three units high,
+            // and the last one clear of the cup (shader-tests → "GRAVITY TILES").
+            faces: { x0: -1, x1: 9, camY: 1.7, r: 0.55, hinges: [
                 { z: 5, angle: Math.PI / 2 }, { z: 8, angle: Math.PI / 2 },
                 { z: 13, angle: Math.PI / 2 }, { z: 16, angle: Math.PI / 2 }
             ] },
