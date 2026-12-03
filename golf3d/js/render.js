@@ -9644,7 +9644,7 @@
         W.x = br * 1.05;
         top = P.surfaceUnder(R.hole, pos.x, pos.z, pos.y);
         // Not on a green: there it read as a white line behind every putt
-        // (the owner, v1.306.0: "don't like this white line on the green").
+        // (the owner, v1.307.0: "don't like this white line on the green").
         var grows = top && top.pad && top.pad.kind !== 'green' && SHELL_HEIGHT[top.pad.kind];
         var rolling = grows && pos.y - br - top.y < br * 0.4 && !jumped;
         if (!rolling) {
