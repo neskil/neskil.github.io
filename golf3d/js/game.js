@@ -4540,8 +4540,9 @@
        focused on the ball once it touches the ground, then fade it out a
        while after the ball comes to rest or if you start your next swing").
 
-       It comes up at the first touchdown (physics `firstLand`), so only a
-       shot that flew has one — a putt's length is right there in front of
+       Long-game holes only (`G3.longHole`; the owner: "don't need it for mini
+       golf styled maps"). It comes up at the first touchdown (physics
+       `firstLand`), so only a shot that flew has one — a putt's length is right there in front of
        you. Carry is fixed from then on; total runs with the ball and is
        straight-line from where it was struck. It goes SHOT_TAG_HOLD seconds
        after the ball stops, at once when the next swing is wound up or
@@ -4558,7 +4559,7 @@
         if (!w) return;
         // The next swing begun: the needle or the arc running, or a swipe pulled back.
         var winding = !!(needle || arc) || (!!swipe && state.aim.power >= C.MIN_POWER);
-        var want = !demo && !sim && !auto && !state.course.isRange && !!w.firstLand &&
+        var want = !demo && !sim && !auto && !state.course.isRange && G3.longHole(w.hole) && !!w.firstLand &&
             !w.sunk && !w.splash && !w.out && !winding;
         // A new stroke, a drop or a new hole has no touchdown yet: it starts over.
         if (!w.firstLand || w.moving) t.restAt = 0;
