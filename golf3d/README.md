@@ -4,9 +4,11 @@ A **World Tour** of twenty holes, each played inside a world borrowed from
 Ethan Mollick's Portals ([The World Tour](#the-world-tour-every-hole-in-a-world))
 — and beside it in the same picker, the game this started as:
 
-Seventeen six-hole courses of 3D golf under two tabs, **Mini golf** and **the
-long game**, and three kinds (since v1.236.0, when crazy golf was folded into
-adventure — the owner: "world, mini golf, long game", mini golf in two).
+Eighteen six-hole courses of 3D golf under two tabs, **Mini golf** and **the
+long game**, and four kinds (since v1.236.0, when crazy golf was folded into
+adventure — the owner: "world, mini golf, long game", mini golf in two; and
+since v1.319.0 mini golf in three, with **Freeform**: holes drawn as pictures —
+[Freeform golf](#freeform-golf-holes-drawn-as-pictures)).
 **Classic** mini golf: three courses of lanes, rails, ledges, banks and
 carries. **Adventure**: six where the course plays back. Three of
 blades, gates, bumpers, angled banks and pendulums, where the shot is a matter
@@ -1209,13 +1211,14 @@ say what it cost rather than how long it went on.
 
 ## The courses
 
-Seventeen, six holes each, filed under three kinds (`course.group`:
-`mini` — shown as Classic — `adventure` and `long`) and shown under two tabs
-(`G3.COURSE_TABS`): Mini golf, which draws its two kinds as two shelves under a
-heading each, and Long game (see [The picker](#the-picker)). A classic hole is
-one swing and a putt; an adventure hole is a mechanism you have to time or a
-floor that does something to the ball; a long-game hole is a drive and an
-approach. Until v1.236.0 there were four kinds and four tabs, crazy golf
+Eighteen, six holes each, filed under four kinds (`course.group`:
+`mini` — shown as Classic — `adventure`, `freeform` and `long`) and shown
+under two tabs (`G3.COURSE_TABS`): Mini golf, which draws its three kinds as
+three shelves under a heading each, and Long game (see [The picker](#the-picker)).
+A classic hole is one swing and a putt; an adventure hole is a mechanism you
+have to time or a floor that does something to the ball; a freeform hole is a
+picture — a spiral, a fractal — whose outline is the hole; a long-game hole is
+a drive and an approach. Until v1.236.0 there were four kinds and four tabs, crazy golf
 being the three machine courses now first on the adventure shelf.
 
 | Course | Group | Theme | What it is about |
@@ -1229,6 +1232,7 @@ being the three machine courses now first on the adventure shelf.
 | Icehouse Yard | adventure | `icehouse` | Nothing stops. A putter runs eight and a half units on grass and thirty-two on ice. |
 | Cinder Cone | adventure | `volcano` | Machinery on a mountainside: a launch pad over a wall, a belt running back at you, a pipe under the lake, a loop-the-loop, a vent in the floor of a hollow, and Caldera, which asks for all of it. The best six of the old Helter Skelter and Cinder Cone (v1.122.0). |
 | Apogee Yard | adventure | `lunar` | The floor sits still and the ball does not: six holes at six gravities. Light takes distance away as a defence; heavy takes the air. |
+| Fractal Gardens | freeform | `dream` | Six holes drawn from mathematics, nothing a box: Voronoi paving, a nautilus shell, the Hilbert curve, the Sierpinski triangle, a three-ring combination lock and the Mandelbrot set. A sculpture garden on a lake at dusk. [Freeform golf](#freeform-golf-holes-drawn-as-pictures). |
 | Ashdown Park | long | `parkland` | The long game, on a hillside: bluffs, a crest, a cross-fall into a lake, and two round greens. No fence — the park carries on past the stakes. |
 | Whinstone Links | long | `links` | No flat lies and no straight edges. The ground is the hazard, and on one hole it is a sandhill. |
 | Dunmore Heath | long | `heath` | The long game again, shaped rather than furnished: crests, hollows, a punchbowl, a whorl, one dry ravine and a hillside you climb — and moorland water, a burn, a tarn and a pond. |
@@ -2297,6 +2301,56 @@ than a saving: a ball that leaves the ground falls past `OOB_Y` and comes back
 as a stroke, which is the same price a splash costs on a course that has a sea
 to lose it in.
 
+### Freeform golf: holes drawn as pictures
+
+The owner (v1.319.0): "reinvent the way we do mini golf maps … more cool and
+out there maps". Every other hole is written as ground — so many boxes, discs
+and roads. A freeform hole is written as a **picture**: one signed distance
+function (negative inside, positive outside), and the floor, its outline and
+every rail on it fall out of that.
+
+- **`SD`** (courses.js, "drawn shapes") is the vocabulary: `disc`, `ring`,
+  `box`, `stroke` (a line through points, grown to a width), `poly`, and
+  `union`, `cut`, `inter`, `grow`. A spiral is a disc with a stroke cut out,
+  a fractal is a triangle with triangles cut out again and again.
+- **`form(f, opts)`** samples it once on a grid (`res`, 0.1 by default, over
+  `box`) and makes a pad with `mask` and `rings`. The author's function is
+  never called again. `physics.maskHas` reads the grid back bilinearly;
+  the grid's marching squares (`marchRings`) are the outline `render.maskShape`
+  extrudes and the line `maskRails` lays rails along, so the edge the ball
+  rolls off is the edge drawn. Specks under four cells across are wiped from
+  the grid. One shape is one piece of ground (with any number of holes in it);
+  its level and tilt are a pad's `y`, `sx`, `sz` — flat or planar only, since
+  a field on a shape would need a terrain path nobody has written. `open`
+  leaves it unrailed; `openHoles` leaves its holes unrailed, so they are drops.
+- **Rails** follow the edge walk's rule: a neighbour within 0.3 or above is
+  ground that carries on, anything lower is railed, a `gaps` rectangle opens
+  it. A rail runs a half-thickness past an outside corner and not past an
+  inside one, and is never shorter than its own thickness.
+- **Voronoi cells** (`form` with `cell: { seeds, i }`): three cells meet at
+  a point no grid interpolates, so a cell's grid is drawn a cell wide and
+  `physics.cellHas` (nearest seed, lower index on a tie) has the last word —
+  a tiling with no pinholes and no overlaps. The cell function is the squared
+  distance difference, linear across each edge, so neighbours' rings agree.
+- **Turning rings** (`dial`, `wall.orbit = { x, z, w, r, phase, ring }`): the
+  fifth way a wall moves. Every chord of a ring orbits the middle at ω, and
+  the renderer draws the ring as one curved mesh (`render.addDial`). A ball
+  stopped in a ring's track is not at rest (`physics.inOrbit`); the bot's
+  waits on a ring hole span the slowest ring's turn.
+- `audit.js` leaves shapes to `tests.html`, as it does roads and discs: its
+  seam and crack rules walk a pad's box, and a shape's box is not its outline.
+
+| # | Hole | What it is |
+| --- | --- | --- |
+| 1 | Crazy Paving | Twenty Voronoi cells at their own levels, steps of 0.2 (one-way drops); two steps or more is railed, so the cracks make the rails. A bank off either side round the central plinth is the ace. |
+| 2 | Nautilus | A logarithmic-spiral shell growing threefold a turn, four septa with doors at the outer wall; a full mallet that rides the shell through two doors finishes at the pin. |
+| 3 | Space Filler | The order-2 Hilbert curve as a floating lane, 45 units along it and 9 across: the strong wedge is in the bag for the carry, and a straight chip at the flag can drop (the bold line, so allowed). |
+| 4 | Sierpinski | Three levels of holes to the water, a round tee and a round green on two corners. Played in two. |
+| 5 | The Vault | Rings at 16, 12 and 8 s a turn, the middle one reversed; every 48 s (first at 4 s) all three doors face the tee and a firm straight putt drops — the combination is the ace, so this clocked hole is not on the suite's straight-putt list. |
+| 6 | Mandelbrot | The set as a railless island, tilted to fall right, two bays bitten out to pinch the neck to a door's width. Played in two. |
+
+Hole lab (coarse, v1.319.0): aces 0.078%, 0.044%, 0.267% (wedge), none, 0.086% (at the alignment), none; the bot holes every one in one to three.
+
 ### Ashdown Park
 
 The first of the three long-game courses, and it is the same game — same
@@ -3362,6 +3416,9 @@ fault everywhere else.
   punch a cup — so a green goes where the field is flat. Every long-game green
   and bunker is written this way now; see
   [Round greens and oval bunkers](#round-greens-and-oval-bunkers).
+- **form / SD / dial** — a hole drawn as a picture rather than built of
+  boxes, and a ring that turns. See
+  [Freeform golf](#freeform-golf-holes-drawn-as-pictures).
 - **sprung / belt / pipe** — the ground doing something rather than sitting
   still: a launch pad laid into the floor as a disc, a pad with an acceleration
   on it, and a mouth with somewhere it puts you. See

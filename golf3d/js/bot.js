@@ -175,6 +175,15 @@
             this.waits = [];
             for (i = 0; i < 8; i++) this.waits.push(+(per * i / 8).toFixed(3));
         }
+        /* And so does a turning ring (courses.dial): its door comes round
+           once a turn, so on a ring hole the waits are spread over the
+           slowest ring's whole turn. */
+        var turn = 0;
+        hole.walls.forEach(function (wl) { if (wl.orbit) turn = Math.max(turn, 2 * Math.PI / Math.abs(wl.orbit.w)); });
+        if (turn) {
+            this.waits = [];
+            for (i = 0; i < 12; i++) this.waits.push(+(turn * i / 12).toFixed(3));
+        }
         /* `opts.score` is the planner's (see "the plan", below): strokes to
            go from wherever a candidate comes to rest, read off the route it
            found, in place of the distance to the cup. Everything else about
@@ -455,7 +464,7 @@
     }
 
     function moving(hole) {
-        return hole.walls.some(function (wl) { return wl.move || wl.spin || wl.swing || wl.sails; }) ||
+        return hole.walls.some(function (wl) { return wl.move || wl.spin || wl.swing || wl.sails || wl.orbit; }) ||
             !!(hole.crusts && hole.crusts.length);
     }
 
