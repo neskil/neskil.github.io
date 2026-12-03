@@ -1856,6 +1856,13 @@
                 // A bumper is meant to be aimed at, so it is the one thing on a
                 // hole painted a colour nothing else on it wears.
                 bumper: paint(0xf0409a),
+                /* A mirror (CONFIG.MIRROR) is silvered and shines: the one
+                   rail that hands back every bit of the bounce has to look
+                   like nothing else on the hole does. */
+                mirror: new THREE.MeshPhongMaterial({
+                    color: theme.mirror || 0xb4bdd9, specular: 0xffffff, shininess: 220,
+                    emissive: new THREE.Color(theme.mirror || 0xb4bdd9).multiplyScalar(0.1)
+                }),
                 beam: paint(0x9a6a3c),
                 // A mill's wings are brick, its tower tarred timber, and its
                 // sails pale cloth on a timber frame — pale against the dark
@@ -5024,6 +5031,26 @@
         worldUv(geo, bareOob ? SUR_TILE : (TX.SCALE[pad.kind] || TX.SCALE.green), cx, cz);
         // A box is a cap and its sides as well, since capAndSides.
         var look = padMaterial(pad.kind, pad.inlay && !pad.stands ? 'inlay' : 'slab');
+        /* A pad with a `tint` (Prism Pavilion's spectrum) is its kind's own
+           top in that colour, with its weave and not its grass, and bare:
+           the colour is the point, and blades over it would be the theme's
+           grass again. One material per tint. */
+        if (pad.tint !== undefined) {
+            var tints = R.surf.tints || (R.surf.tints = {});
+            look = look.map(function (m) {
+                if (m === R.surf.side) return m;
+                var key = pad.kind + ':' + pad.tint + ':' + m.uuid;
+                if (!tints[key]) {
+                    tints[key] = m.clone();
+                    tints[key].color = new THREE.Color(pad.tint);
+                    // The colour is the felt's own, not a wash over the theme's grass.
+                    tints[key].map = null;
+                    tints[key].onBeforeCompile = m.onBeforeCompile;
+                    if (m.customProgramCacheKey) tints[key].customProgramCacheKey = m.customProgramCacheKey;
+                }
+                return tints[key];
+            });
+        }
         // Out of play is bare rock, as it is in addTerrain: a ledge under a
         // rim or the top of a butte nobody can reach wears no grass.
         if (bareOob) {
@@ -5039,6 +5066,7 @@
         if (bareOob) return;
 
         // …and the grass standing on it, if it is the sort of pad that grows.
+        if (pad.tint !== undefined) return;
         addShells(group, pad, cup, holed, cx, cy, cz, null,
             bareInlays(pads, pad, holed ? cup : null));
     }
@@ -5155,6 +5183,12 @@
             pad: pad, cx: cx, cz: cz, run: run, sx: Math.sin(yaw), sz: Math.cos(yaw),
             pace: beltPace(mag), lanes: []
         };
+        /* A belt drawn as a picture (courses.form, then a `push`) is not a
+           strip, so it has no seams across it: its chevrons run in rows side
+           by side over its whole box, and a chevron shows only where all of
+           it is on the belt (placeBelt). */
+        var rows = pad.mask ? Math.max(1, Math.round(across / 1.2)) : 1;
+        if (pad.mask) wide = Math.min(0.42, across / rows * 0.36);
 
         var seamGeo = new THREE.PlaneGeometry(across * 0.9, 0.07);
         seamGeo.rotateX(-Math.PI / 2);
@@ -5163,9 +5197,16 @@
         chevGeo.rotateX(-Math.PI / 2);
         var chevMat = markMat(theme.machine || 0xffd34d, 0.95);
 
-        [[seamGeo, seamMat, seams, run / seams, 0, 1],
-         [chevGeo, chevMat, n, step, 0.006, 2]].forEach(function (l) {
-            var lane = { gap: l[3], lift: l[4], meshes: [] };
+        var kinds = [[seamGeo, seamMat, seams, run / seams, 0, 1, 0],
+            [chevGeo, chevMat, n, step, 0.006, 2, 0]];
+        if (pad.mask) {
+            kinds = [];
+            for (var row = 0; row < rows; row++) {
+                kinds.push([chevGeo, chevMat, n, step, 0.006, 2, (row + 0.5 - rows / 2) * across / rows]);
+            }
+        }
+        kinds.forEach(function (l) {
+            var lane = { gap: l[3], lift: l[4], side: l[6], half: wide, meshes: [] };
             for (var i = 0; i < l[2]; i++) {
                 var m = new THREE.Mesh(l[0], l[1]);
                 m.rotation.y = yaw;
@@ -5177,6 +5218,15 @@
         });
         placeBelt(belt, 0);
         (R.belts || (R.belts = [])).push(belt);
+    }
+
+    // A chevron `half` wide at (x, z) is all on a drawn belt: its tip, its
+    // two wings and its notch.
+    function onMask(pad, x, z, half, sx, sz) {
+        var m = pad.mask;
+        return P.maskHas(m, x + sx * half, z + sz * half) &&
+            P.maskHas(m, x - sx * half + sz * half, z - sz * half - sx * half) &&
+            P.maskHas(m, x - sx * half - sz * half, z - sz * half + sx * half);
     }
 
     /* Where every piece of a belt is `t` seconds into its run. */
@@ -5192,9 +5242,9 @@
                 s = s * s * (3 - 2 * s);
                 m = lane.meshes[i];
                 f -= half;
-                x = b.cx + b.sx * f;
-                z = b.cz + b.sz * f;
-                m.visible = s > 0.02;
+                x = b.cx + b.sx * f + b.sz * lane.side;
+                z = b.cz + b.sz * f - b.sx * lane.side;
+                m.visible = s > 0.02 && (!b.pad.mask || onMask(b.pad, x, z, lane.half, b.sx, b.sz));
                 m.scale.set(s, 1, s);
                 m.position.set(x, markY(b.pad, x, z) + lane.lift, z);
             }
@@ -6807,6 +6857,23 @@
         var chrome = R.surf.chrome || (R.surf.chrome = new THREE.MeshPhongMaterial({
             color: 0xc9d2da, shininess: 140, specular: 0xffffff
         }));
+        /* A pillar (courses.pillar): a column of coloured glass on a
+           silver foot, with a silver collar at the ball's height — where it
+           is struck — and a cap. Every pillar has a glass of its own colour. */
+        if (wall.kind === 'pillar') {
+            var tint = wall.tint === undefined ? 0xbfe6ff : wall.tint, ht = wall.h - 0.1;
+            var glassy = new THREE.MeshPhongMaterial({
+                color: tint, emissive: new THREE.Color(tint).multiplyScalar(0.12),
+                specular: 0xffffff, shininess: 200, transparent: true, opacity: 0.62
+            });
+            part(new THREE.CylinderGeometry(r * 1.06, r * 1.1, 0.08, 28), chrome, 0.04);
+            part(new THREE.CylinderGeometry(r * 0.97, r, ht - 0.14, 28), glassy, 0.08 + (ht - 0.14) / 2);
+            mesh = part(new THREE.TorusGeometry(r * 0.99, 0.03, 8, 32), chrome, C.BALL_R);
+            mesh.rotation.x = Math.PI / 2;
+            part(new THREE.CylinderGeometry(r * 1.04, r * 0.99, 0.08, 28), chrome, ht - 0.02);
+            group.add(g);
+            return;
+        }
         if (wall.kind === 'post') {
             var rubber = R.surf.rubber || (R.surf.rubber = new THREE.MeshLambertMaterial({ color: 0x17151c }));
             part(new THREE.CylinderGeometry(r * 0.42, r * 0.48, top - base, 14), chrome, base + (top - base) / 2);

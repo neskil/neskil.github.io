@@ -1169,6 +1169,55 @@ window.G3 = window.G3 || {};
                 else w.b.add(T.box, c, p.x, y + s * 0.85, p.z, s, s, s, w.rnd() * 3, 0.62, 0.79);
             }
         },
+        /* Prism Pavilion: the pavilion's furniture, out on the black water.
+           A mirror ball the size of a house turning slowly overhead ahead of
+           the hole, and glass prisms on plinths, each throwing its spectrum
+           across the water as a fan of light — unlit and added on, so the
+           colours glow against the night as light does. */
+        prism: function (w) {
+            var i, k, p, y, s, g, SPEC = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6, 0x4f46e5, 0x9333ea];
+            p = w.ahead(30 + w.rnd() * 6, 9 + w.rnd() * 3);
+            if (p) {
+                g = spinner(w.group, p.x, w.ground(p.x, p.z) + 11, p.z, 'y', 0.12, w.rnd() * 6);
+                g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(3.6, 2), new THREE.MeshPhongMaterial({
+                    color: 0xdfe6fb, specular: 0xffffff, shininess: 120, flatShading: true, emissive: 0x2a2450
+                })));
+                var wire = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 30, 4),
+                    new THREE.MeshBasicMaterial({ color: 0x1a1530 }));
+                wire.position.y = 3.6 + 15;
+                g.add(wire);
+            }
+            var glass = new THREE.MeshPhongMaterial({
+                color: 0xe0f2ff, emissive: 0x2a3a66, specular: 0xffffff, shininess: 200, transparent: true, opacity: 0.7
+            });
+            var beams = SPEC.map(function (c) {
+                return new THREE.MeshBasicMaterial({
+                    color: c, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending,
+                    depthWrite: false, side: THREE.DoubleSide
+                });
+            });
+            for (i = 0; i < 6; i++) {
+                p = w.spot(3, 14, 1.8);
+                if (!p) continue;
+                y = w.ground(p.x, p.z); s = 0.7 + w.rnd() * 0.5;
+                w.b.add(T.box, 0xcfd3e6, p.x, y + s * 0.8, p.z, s * 1.5, s * 1.6, s * 1.5, w.rnd() * 3);
+                g = new THREE.Group();
+                g.position.set(p.x, y + s * 2.25, p.z);
+                g.rotation.y = w.rnd() * 6.28;
+                var pr = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.75, s * 0.75, s * 1.4, 3), glass);
+                pr.rotation.x = Math.PI / 2;
+                g.add(pr);
+                // The spectrum: seven strips fanning out of the prism's far face.
+                for (k = 0; k < 7; k++) {
+                    var len = 5 + s * 3, strip = new THREE.Mesh(new THREE.PlaneGeometry(len, s * 0.22), beams[k]);
+                    strip.geometry.translate(len / 2 + s * 0.4, 0, 0);
+                    strip.rotation.y = -0.18 + k * 0.06;
+                    strip.rotation.z = -0.06;
+                    g.add(strip);
+                }
+                w.group.add(g);
+            }
+        },
         lunar: function (w) {
             var i, p;
             for (i = 0; i < 10; i++) {

@@ -59,6 +59,8 @@
         // Freeform
         fractal:   { cloth: '#6d4fc4', ink: '#fff4fb', accent: '#f9a8d4', motif: 'infinity',
                      lines: [['NESKIL', 0.30], ['FRACTAL', 0.17]], sub: 'Self-similar since 1975' },
+        prism:     { cloth: '#14102e', ink: '#f5f3ff', accent: '#ffffff', motif: 'prism',
+                     lines: [['NESKIL', 0.30], ['OPTICS', 0.18]], sub: 'Angle in, angle out' },
         // Long game
         parkland:  { cloth: '#1d5a32', ink: '#f3e6b4', accent: '#f3e6b4', motif: 'pennant',
                      lines: [['NESKIL', 0.30], ['GOLF CLUB', 0.16]], sub: 'Members & guests' },
@@ -93,7 +95,7 @@
        from (a showcase deal, an editor playtest). */
     var THEME_DESIGN = {
         seaside: 'seaside', quarry: 'quarry', works: 'works', arcade: 'parlour',
-        clockwork: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee', dream: 'fractal',
+        clockwork: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee', dream: 'fractal', prism: 'prism',
         parkland: 'parkland', links: 'whinstone', heath: 'dunmore', canyon: 'redstone',
         alpine: 'alpine', autumn: 'emberwood', spring: 'blossom', neon: 'neon'
     };
@@ -306,6 +308,31 @@
             g.textAlign = 'center';
             g.textBaseline = 'middle';
             g.fillText('∞', W * 0.6, H * 0.52);
+            break;
+        // A prism and the spectrum fanning out of it.
+        case 'prism':
+            x = W * 0.66; y = H * 0.5; r = H * 0.3;
+            var bands = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#4f46e5', '#9333ea'];
+            g.globalAlpha = 0.85;
+            for (i = 0; i < bands.length; i++) {
+                g.fillStyle = bands[i];
+                g.beginPath();
+                g.moveTo(x + r * 0.35, y);
+                g.lineTo(W, y - H * 0.26 + H * 0.52 * i / bands.length);
+                g.lineTo(W, y - H * 0.26 + H * 0.52 * (i + 1) / bands.length);
+                g.closePath();
+                g.fill();
+            }
+            g.globalAlpha = 0.5;
+            g.fillStyle = a;
+            g.fillRect(x0, y - H * 0.012, x - x0 - r * 0.4, H * 0.024);
+            g.globalAlpha = 0.9;
+            g.lineWidth = Math.max(1, H * 0.014);
+            g.beginPath();
+            g.moveTo(x, y - r); g.lineTo(x + r * 0.87, y + r * 0.5); g.lineTo(x - r * 0.87, y + r * 0.5);
+            g.closePath();
+            g.globalAlpha = 0.25; g.fill();
+            g.globalAlpha = 0.9; g.stroke();
             break;
         case 'grid':
             g.globalAlpha = 0.35;
