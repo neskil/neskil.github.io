@@ -2653,6 +2653,124 @@
         h.hummocks = made.length;
     }
 
+
+    /* ── a bunker's lip (v1.310.0) ───────────────────────────────────────
+
+       The owner: "deeper bunkers". A long-game bunker is an inlay, and an
+       inlay is flush with the ground it is laid into or it is wrong (see
+       README → "Round greens and oval bunkers") — so the sand cannot go
+       down. The ground round it can come up instead, which is how a real
+       bunker reads as deep from the tee anyway: a turf lip standing round
+       the sand, highest at the back where the face is, so the bunker is a
+       hollow in a bank rather than a beige patch on a lawn.
+
+       A ring of raised cosines just outside the rim, each one wholly
+       outside every inlay (so the flush rule is untouched — nothing under
+       the sand moves), clear of the water, the tee and the cup, on rough or
+       fairway only, and never steeper with the ground already there than
+       that grass holds a ball on. The back of the ring (away from the tee)
+       is half as tall again as the front. Real ground: the ball rolls up
+       it and back into the sand, which is what a lip is for. */
+    var LIP = { r: 1.4, rMax: 2.4, grad: 0.26, back: 1.6, gap: 0.12, n: 9 };
+
+    function lips(h) {
+        var P = G3.physics, C = G3.CONFIG;
+        var ground = h.pads.filter(function (p) { return !p.inlay; });
+        var inlays = h.pads.filter(function (p) { return p.inlay; });
+        var bunkers = h.pads.filter(function (p) { return p.kind === 'sand' && p.r && p.inlay; });
+        if (!bunkers.length || !h.tee || !h.cup) return;
+        var made = [];
+
+        function ok(x, z, grad) {
+            var k, p, any = false;
+            for (k = 0; k < inlays.length; k++) if (P.padContains(inlays[k], x, z)) return false;
+            if (P.waterAt(h, x, z)) return false;
+            for (k = 0; k < ground.length; k++) {
+                p = ground[k];
+                if (!P.padContains(p, x, z)) continue;
+                if ((p.kind !== 'rough' && p.kind !== 'fairway') || p.stands || p.oob) return false;
+                if (P.slopeAt(p, x, z) + grad > (C.HOLD[p.kind] || C.HOLD_DEFAULT) * 0.9) return false;
+                any = true;
+            }
+            return any;
+        }
+        function discOk(x, z, r, grad) {
+            if (!ok(x, z, grad)) return false;
+            for (var k = 0; k < 16; k++) {
+                var t = k / 16 * Math.PI * 2;
+                if (!ok(x + Math.cos(t) * r, z + Math.sin(t) * r, grad)) return false;
+                if (!ok(x + Math.cos(t) * r * 0.5, z + Math.sin(t) * r * 0.5, grad)) return false;
+            }
+            return true;
+        }
+
+        bunkers.forEach(function (b) {
+            var bx = b.x + b.w / 2, bz = b.z + b.d / 2;
+            var back = Math.atan2(bz - h.tee.z, bx - h.tee.x);
+            var rl = Math.max(LIP.r, Math.min(LIP.rMax, b.r * 0.6));
+            var n = Math.max(LIP.n, Math.round(2 * Math.PI * (b.r + rl) / (rl * 1.1)));
+            for (var i = 0; i < n; i++) {
+                var t = i / n * Math.PI * 2;
+                var f = 0.5 + 0.5 * Math.cos(t - back), grad = LIP.grad * (1 + (LIP.back - 1) * f) / LIP.back;
+                // The broadest lip that fits on this bearing, then narrower:
+                // a lip squeezed between the sand and a green is still a lip.
+                for (var s2 = 0; s2 < 3; s2++) {
+                    var rs = rl * [1, 0.7, 0.5][s2];
+                    if (rs < 0.6) break;
+                    // The whole disc outside the sand on every bearing, an
+                    // oval's waves included (discOk samples it).
+                    var rr = P.padRadius(b, t) + rs + LIP.gap;
+                    var cx = bx + Math.cos(t) * rr, cz = bz + Math.sin(t) * rr;
+                    if (Math.hypot(cx - h.tee.x, cz - h.tee.z) < rs + TEE_FLAT + 1) continue;
+                    if (Math.hypot(cx - h.cup.x, cz - h.cup.z) < rs + CUP_FLAT + 1) continue;
+                    // Two neighbours overlapping add: allow for it in the slope.
+                    if (!discOk(cx, cz, rs, grad * 1.35)) continue;
+                    var m = hill(cx, cz, rs, grad * 2 * rs / Math.PI);
+                    m.lip = true;
+                    made.push(m);
+                    break;
+                }
+            }
+        });
+        if (!made.length) return;
+        for (var q = 0; q < ground.length; q++) {
+            var p = ground[q];
+            if (p.stands || p.oob) continue;
+            var x0 = p.west ? p.west.lo : p.x, x1 = p.east ? p.east.hi : p.x + p.w;
+            var mine = made.filter(function (m) {
+                var dx = Math.max(x0 - m.cx, 0, m.cx - x1), dz = Math.max(p.z - m.cz, 0, m.cz - p.z - p.d);
+                return dx * dx + dz * dz < m.r * m.r;
+            });
+            if (mine.length) p.bumps = (p.bumps || []).concat(mine);
+        }
+        /* Neighbours add, and two bunkers' rings can meet: measure the
+           finished ground and take out any lip that leaves grass steeper
+           than it holds a ball on, until none does. */
+        function tooSteep(m) {
+            for (var k = 0; k < 24; k++) {
+                for (var t = 0; t <= 1.001; t += 0.25) {
+                    var x = m.cx + Math.cos(k / 24 * Math.PI * 2) * m.r * t;
+                    var z = m.cz + Math.sin(k / 24 * Math.PI * 2) * m.r * t;
+                    for (var j = 0; j < ground.length; j++) {
+                        var g = ground[j];
+                        if (g.stands || g.oob || !P.padContains(g, x, z)) continue;
+                        if (P.slopeAt(g, x, z) > (C.HOLD[g.kind] || C.HOLD_DEFAULT) * 0.96) return true;
+                    }
+                }
+            }
+            return false;
+        }
+        for (var pass = 0; pass < 6; pass++) {
+            var bad = made.filter(tooSteep);
+            if (!bad.length) break;
+            made = made.filter(function (m) { return bad.indexOf(m) < 0; });
+            ground.forEach(function (g) {
+                if (g.bumps) g.bumps = g.bumps.filter(function (m) { return bad.indexOf(m) < 0; });
+            });
+        }
+        h.lips = made.length;
+    }
+
     /* ── the dressing ───────────────────────────────────────────────────
 
        A golf course is full of small things that are not the hole: the
@@ -2772,6 +2890,17 @@
             }
         }
 
+        /* A bench behind the tee, square to the line, where the next group
+           waits (v1.310.0, the owner: "decor"). */
+        x = tee.x - ux * 3.1;
+        z = tee.z - uz * 3.1;
+        if (standOn(x, z) && clearOfDecor(x, z, 1.8) && !nearWall(x, z, 0.8)) {
+            var bg = P.surfaceTop(h, x, z);
+            if (bg && P.slopeAt(bg.pad, x, z) < 0.14 && !out.some(function (o) { return Math.hypot(o.x - x, o.z - z) < 1.5; })) {
+                item('bench', x, z, { yaw: Math.atan2(ux, uz) });
+            }
+        }
+
         if (!f) return out;
         var area = f.w * f.d;
 
@@ -2805,6 +2934,58 @@
             if (!ok || nearWall(x, z, r)) continue;
             item('shrub', x, z, { r: r, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
             k++;
+        }
+
+        /* Field boundaries out past the stakes (v1.310.0): a dry-stone wall
+           or a post-and-rail fence (the renderer picks by course) running
+           along the property a few units out, in a run or two that start
+           and stop where the ground lets them. Out of bounds every step of
+           the way, so nothing is ever played through one. */
+        function runOk(cx0, cz0, dx0, dz0, len) {
+            for (var q = -len / 2; q <= len / 2 + 1e-6; q += 0.8) {
+                var qx = cx0 + dx0 * q, qz = cz0 + dz0 * q;
+                if (!P.outOfBounds(h, qx, qz) || !standOn(qx, qz) || nearWall(qx, qz, 0.6)) return false;
+                if (!P.outOfBounds(h, qx + dz0 * 0.5, qz - dx0 * 0.5) || !P.outOfBounds(h, qx - dz0 * 0.5, qz + dx0 * 0.5)) return false;
+                var g = P.surfaceTop(h, qx, qz);
+                if (!g || P.slopeAt(g.pad, qx, qz) > 0.3) return false;
+            }
+            return true;
+        }
+        var runs = 0;
+        for (t = 0; t < 40 && runs < 3; t++) {
+            var sideX = rnd() < 0.5, off = 3 + rnd() * 4, len = 7 + rnd() * 9, cx1, cz1, ddx, ddz;
+            if (sideX) {
+                cx1 = rnd() < 0.5 ? f.x - off : f.x + f.w + off;
+                cz1 = f.z + len / 2 + rnd() * Math.max(0, f.d - len);
+                ddx = 0; ddz = 1;
+            } else {
+                cz1 = rnd() < 0.5 ? f.z - off : f.z + f.d + off;
+                cx1 = f.x + len / 2 + rnd() * Math.max(0, f.w - len);
+                ddx = 1; ddz = 0;
+            }
+            // A field wall is never ruled straight.
+            var tw = (rnd() - 0.5) * 0.3, ct = Math.cos(tw), st = Math.sin(tw);
+            var rdx = ddx * ct - ddz * st, rdz = ddx * st + ddz * ct;
+            if (!runOk(cx1, cz1, rdx, rdz, len)) continue;
+            if (out.some(function (o) { return o.kind === 'wall' && Math.hypot(o.x - cx1, o.z - cz1) < (o.len + len) / 2 + 2; })) continue;
+            item('wall', cx1, cz1, { yaw: Math.atan2(rdx, rdz), len: len, seed: Math.floor(rnd() * 1e6) });
+            runs++;
+        }
+
+        /* …and a timber shelter well behind the tee or out in the country,
+           where a squall is sat out: one to a hole, where there is room. */
+        for (t = 0; t < 30; t++) {
+            var sa2 = Math.atan2(-uz, -ux) + (rnd() - 0.5) * 2.2, sr2 = 7 + rnd() * 6;
+            x = tee.x + Math.cos(sa2) * sr2;
+            z = tee.z + Math.sin(sa2) * sr2;
+            var along2 = (x - tee.x) * ux + (z - tee.z) * uz;
+            if (along2 > -3 && !P.outOfBounds(h, x, z)) continue;
+            if (!discOf(x, z, 1.6, ['rough', 'fairway']) || nearWall(x, z, 1.8) || !clearOfDecor(x, z, 3)) continue;
+            if (out.some(function (o) { return Math.hypot(o.x - x, o.z - z) < (o.kind === 'wall' ? o.len / 2 + 2 : 2.4); })) continue;
+            var hg = P.surfaceTop(h, x, z);
+            if (!hg || P.slopeAt(hg.pad, x, z) > 0.12) continue;
+            item('shelter', x, z, { yaw: Math.atan2(cup.x - x, cup.z - z) });
+            break;
         }
         return out;
     }
@@ -2864,6 +3045,7 @@
         }
 
         if (h.open && h.shaped && !h.calm) hummocks(h);
+        if (h.open && !h.portal && h.pads.some(function (p) { return p.kind === 'fairway'; })) lips(h);
 
         /* An open hole is not enclosed — that is what open means. There is no
            edge for `enclose` to find a rail for anyway: the ground runs past

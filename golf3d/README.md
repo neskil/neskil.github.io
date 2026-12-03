@@ -6838,6 +6838,47 @@ so a treeline reads as several kinds of tree rather than two shapes repeated.
 butterflies and the swaying crowns are there and move with the clock, and that
 a mini golf lane has none of them.
 
+### More ground round the long game (v1.310.0)
+
+The owner: "more trees please. More geometry to the maps! Deeper bunkers,
+creek. Some mountains or height. More trees. Decor." Five things, each built
+on machinery that was already there, and each held to the rule the rest of
+this section keeps — nothing the ball cannot feel stands where it plays.
+
+- **Mountains on every long course** (`theme.range`, `render.addRange`). The
+  range was Alpenglow's alone; `rangeHeight` now makes four kinds of it:
+  the ridged alp (default), `soft` round-shouldered hills (Ashdown's wooded
+  downs, Dunmore's fells, the grassy hills behind Whinstone's dunes),
+  `terrace` benches for Redstone's mesas (coloured by `bands`, the canyon's
+  beds), and `patchy` islands for Coral Keys (`beach` puts sand at the
+  waterline). Only an open hole draws one, so the mini lagoon has none.
+- **More trees.** Denser `woods` and fringe trees on the park, the heath and
+  the pass, and the woods reach far enough out to climb the new hills
+  (`rangeAt`). Whinstone has a thin scatter of wind-bent pine now —
+  `shader-tests.html` holds it to under a third of the park's count, so a
+  links stays a links.
+- **A creek** (`theme.creek`, `render.addCreek`) winds round the far side of
+  every park, heath, links and pass hole, a few units past the stakes: on
+  each bearing from the hole's middle it marches out until the stakes are
+  behind, then wanders. Muddy banks with stones and reeds; the water lies
+  level across its bed. Scenery only — out of bounds the whole way — and the
+  woods and fringe ask `R.creekAt` to leave its line clear.
+- **Deeper bunkers**, two ways. The sand is an inlay and must lie flush (see
+  "Round greens and oval bunkers"), so `courses.lips` raises the *grass*:
+  a ring of raised cosines just outside each long-game bunker, taller at the
+  back, wholly outside every inlay, and pruned on the finished height field
+  until no grass is steeper than it holds a ball on (`tests.html` checks
+  both, and "a ball can climb out of every bunker" now reads a round bunker
+  on its own outline rather than its bounding box). And `addBunkerShade`
+  paints the hollow on the sand: shadow under the near lip, a lit far face,
+  a dark crease at the rim — paint on the sand's own plane, nothing to hit.
+- **Decor** (`courses.dress`, `life.js`): a bench behind every tee, a timber
+  shelter well behind it or out of bounds, and field boundaries out past the
+  stakes — post and rail round the park and the canyon, dry stone on the
+  heath, the links and the pass. Benches and shelters are held to the
+  "behind the tee or out of bounds" rule; a wall is out of bounds at every
+  step of its length.
+
 ### The worlds round the drawn holes
 
 A mini golf hole is a slab standing on something — the sea, a quarry floor,

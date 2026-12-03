@@ -1071,11 +1071,23 @@
                 assert(id + ': none of it in the clearing round the tee', nearTee >= 14.99, nearTee.toFixed(2));
                 assert(id + ': and none of it in the water', wet === 0, wet);
             });
+            /* A links is open country: it had no wood at all until v1.310.0,
+               when the owner asked for more trees on every map. It has a thin
+               scatter of wind-bent pine on the far dunes now — and it is
+               held to staying a scatter, a small fraction of the park's
+               forest, so it never reads as a parkland course by the sea. */
             (function () {
-                var c = G3.courseById('whinstone'), n = 0;
-                R.buildHole(c.holes[0], c.theme, null);
-                R.state.scene.traverse(function (o) { if (/^woods-/.test(o.name)) n++; });
-                assert('a links grows no wood', n === 0, n);
+                function trees(id) {
+                    var c = G3.courseById(id), n = 0;
+                    R.buildHole(c.holes[0], c.theme, null);
+                    R.state.scene.traverse(function (o) {
+                        if (o.isInstancedMesh && /^woods-(cone|crown)(Far)?$/.test(o.name)) n += o.count;
+                    });
+                    return n;
+                }
+                var links = trees('whinstone'), park = trees('parkland');
+                assert('a links grows only a scatter of trees, not a wood (' + links + ' against the park\'s ' + park + ')',
+                    links > 0 && links * 3 < park, links + ' / ' + park);
             })();
         }
 
