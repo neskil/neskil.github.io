@@ -4,7 +4,7 @@ A **World Tour** of twenty holes, each played inside a world borrowed from
 Ethan Mollick's Portals ([The World Tour](#the-world-tour-every-hole-in-a-world))
 — and beside it in the same picker, the game this started as:
 
-Sixteen six-hole courses of 3D golf under two tabs, **Mini golf** and **the
+Seventeen six-hole courses of 3D golf under two tabs, **Mini golf** and **the
 long game**, and three kinds (since v1.236.0, when crazy golf was folded into
 adventure — the owner: "world, mini golf, long game", mini golf in two).
 **Classic** mini golf: three courses of lanes, rails, ledges, banks and
@@ -1209,7 +1209,7 @@ say what it cost rather than how long it went on.
 
 ## The courses
 
-Sixteen, six holes each, filed under three kinds (`course.group`:
+Seventeen, six holes each, filed under three kinds (`course.group`:
 `mini` — shown as Classic — `adventure` and `long`) and shown under two tabs
 (`G3.COURSE_TABS`): Mini golf, which draws its two kinds as two shelves under a
 heading each, and Long game (see [The picker](#the-picker)). A classic hole is
@@ -1236,6 +1236,7 @@ being the three machine courses now first on the adventure shelf.
 | Coral Keys | long | `lagoon` | One big island a hole (two on the par five), with the sea let into it as a cove, a bay or the lagoon inside a crescent, and every hole a choice between the carry and the way round: a cove at the flag, a shelf of turf above the beach, a key in the crook of a crescent, a lagoon between two islands, a Cape-style slanting shore, and a clifftop green round a point. Tees stand on headlands 2.6 up. `island`, `cliff` (with `sheer` for a sea cliff, render.addPad) and `lay` in courses.js; bays are dips in the disc's outline (`wave.bays`, physics.padRadius); the shallows are `render.addShelf`. Built to `tools/human-check.mjs` rather than to the perfect bot, which had scored the first version (a string of small keys) ten under while people found it too hard. |
 | Alpenglow Pass | long | `alpine` | A mountainside: off granite crags, up a pasture to a shelf under a snow-capped cliff band, down a valley over the glacier stream twice, across a tarn under a waterfall, along a ridge with the drop down one side, and down to the chalet. Firs, a chairlift, cairns, and peaks round every hole. |
 | Emberwood Vale | long | `autumn` | The park in October and the longest course: three par fives. Two fairways round a spinney, a hundred-unit avenue with a burn where two good shots finish, a dell with a brook in it, a switchback round two woods, a mill pond to bite off, and a drive over a lake from the top of the hill. |
+| Blossom Brook | long | `spring` | The park in April under cherry blossom: two brooks to stop short of and carry, a par five up four terraces, a green on a peninsula, a long downhill slide into a pond, a par five zigzagging between two lakes, and a green in a bowl of mounds. |
 
 ### Fourteen courses, from eighteen (v1.122.0)
 
@@ -2821,6 +2822,26 @@ theme keeps the summer greens.
 How it measures: the perfect bot plays it in 14 against par 26 (its usual
 shape — it holes approaches), and every drive leaves a real second, so it is
 in `tests.html`'s `REBUILT` list. With `BOT_HANDS` over 12 rounds it scores 20.3, 5.8 under par 26: every hole between three quarters of a stroke and a stroke and a fifth under par, a little nearer par than Alpenglow (5.2 under on 24) once its extra par five is counted.
+
+### Blossom Brook
+
+The eighth long course, the day after Emberwood ("nice, can you do more
+maps"). The same park vocabulary again, in spring: the `spring` theme is a
+clean blue sky, new grass and woods of cherry blossom, pink and white with
+fresh green among them, and `theme.leaf` puts blossom on the trees in play.
+Each hole is a shape no other long course had:
+
+| # | Hole | Par | What it asks |
+| --- | --- | --- | --- |
+| 1 | Two Brooks | 4 | A brook where a full drive off the bluff comes down, so the drive stops short of it; a second right across the front of the green, so the approach carries it. |
+| 2 | The Terraces | 5 | Four flat shelves a unit and a half apart, joined by banks (`sz: 0.5` rows), the fairway stepping across the hill from one to the next. Everything is played up; a ball on a bank comes back down it. |
+| 3 | The Peninsula | 3 | A green in a lake that wraps three sides of it (the island ring with a gap on the west), joined to the shore by a neck with a pot bunker in it. Carry it at an angle, or walk round and pitch. |
+| 4 | The Slide | 4 | Six units of fall over forty from the tee — a drive keeps running — and a pond the width of the hole where a full one runs out. |
+| 5 | Twin Lakes | 5 | Ninety-seven units zigzagging between a lake in from the left where the drive lands and one from the right where the second does. |
+| 6 | The Bowl | 4 | A round green in a ring of nine mounds (The Dell's `ring`, at the end of a par four): fly it over the rim and the bowl feeds it in. |
+
+The perfect bot plays it in 13 against par 25 and every drive leaves a real
+second (`REBUILT`). With `BOT_HANDS` over 12 rounds it scored 20.5, 4.5 under par 25 — the nearest to par of the long courses — with The Peninsula over par (a splash a round in two); widening the neck to the green took that hole to 2.33, two thirds under, like the course's other short hole.
 
 ### Magnet strips
 
