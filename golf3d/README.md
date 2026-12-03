@@ -2901,6 +2901,20 @@ x-parallel hinges exist, so the fold is a profile in the (z, y) plane with x
 unchanged — a net may still jog sideways between hinges. Pads are split at the
 hinges; a pad across one would be drawn bent at its vertices.
 
+**The bends are curves** (v1.316.0, the owner: "can the walls be a bit more
+smooth and curved?"). A hinge is drawn as an arc of the net centred on its z,
+`r` round — the hinge's own `r`, else `faces.r`, else 1.2 — so the floor runs
+up into the wall like the inside of a pipe. The net is unchanged (an arc is as
+long as the strip it is drawn from), so the physics still plays it flat. A
+mesh bends only where it has vertices, so `sliceForFold` cuts every mesh of the
+hole across each arc into strips a tenth of a unit deep when the hole is built,
+at the same world-z cuts for every mesh so shared edges open no cracks. Keep
+the tee and the cup (its whole radius) off the arcs — a cup in a bend is drawn
+curved — which is why The Tube, three units high with its cup close to the
+last hinge, has `r: 0.55`. Inside a bend a point higher over the net than the
+radius would be drawn past the centre, backwards, so the camera's height is
+capped under the radius near an arc (`foldCamCap`).
+
 **The fold is in the vertex stage** (`render.js` → "gravity tiles"). Two of
 three.js's own chunks — `project_vertex` and `worldpos_vertex` — carry it
 behind `G3_FOLD` (normals are left unfolded on purpose: each face has its own
@@ -2935,8 +2949,15 @@ four units up was folded through the far wall and out under the floor. And a
 deck's underside on a gravity hole is the side material (`punchedSlab` splits
 ExtrudeGeometry's lid group, bottom first), so a ceiling seen from outside is
 rock or timber, not a lawn with a cup in it. Seen from outside, a gravity
-room's walls read dark: its outward faces pointed down in the net, and with
-the normals unfolded they stay unlit.
+room's walls used to read near-black: its outward faces point down in the net,
+and with the normals unfolded they faced the ground. Since v1.316.0 a face
+pointing down the net past the first bend has its normal turned up
+(`defaultnormal_vertex`), so the outside takes the sun as the floor does.
+
+Nor is anything folded beyond the net's own ends (`g3Box`, from the pads plus
+a unit). The scenery's posts stand up through `FOLD_FLOOR`, and before the box
+a post well past the ceiling had its top folded back over the hole — a yellow
+line drawn across the sky from the post to the room, on Upside Down.
 
 What it does not do yet: nothing on a gravity hole casts a shadow but the ball
 (the sun's shadow pass draws the net unfolded, and its flat shadow lay on the

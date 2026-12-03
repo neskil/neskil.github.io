@@ -952,9 +952,10 @@
                and a hole without faces must be left alone. */
             section('GRAVITY TILES');
             var SC = THREE.ShaderChunk;
-            assert('the fold is in both vertex chunks it belongs in, and the normals are left alone',
+            assert('the fold is in both vertex chunks it belongs in, and the normals only turn the outside of the room to the sun',
                 SC.project_vertex.indexOf('g3FoldP') >= 0 && SC.worldpos_vertex.indexOf('g3FoldP') >= 0 &&
-                SC.common.indexOf('uniform vec4 g3Seg') >= 0 && SC.defaultnormal_vertex.indexOf('g3') < 0);
+                SC.common.indexOf('uniform vec4 g3Seg') >= 0 && SC.common.indexOf('uniform float g3K') >= 0 &&
+                SC.defaultnormal_vertex.indexOf('g3n.y = -g3n.y') >= 0 && SC.defaultnormal_vertex.indexOf('g3FoldP') < 0);
             var folded = 0, _g1 = new THREE.Vector3(), _g2 = new THREE.Vector3();
             G3.COURSES.forEach(function (course) {
                 // The drawn courses only: the tour and Endless deal their holes.
@@ -972,27 +973,59 @@
                     assert(course.id + '/' + h.name + ': builds and draws folded, clean',
                         ok && errs.length === 0 && bad.length === 0 && R.fold.on && progs > 0,
                         why || errs.concat(bad).join(' | ').slice(0, 300) || ('folded programs ' + progs));
-                    var gap = 0;
-                    h.faces.hinges.forEach(function (hg) {
-                        // On the surface: above it, a 90° fold rightly
-                        // parts the two sides by the height times √2.
-                        R.foldPoint(h.tee.x, 0, hg.z - 1e-4, _g1);
-                        R.foldPoint(h.tee.x, 0, hg.z + 1e-4, _g2);
-                        gap = Math.max(gap, _g1.distanceTo(_g2));
+                    /* Every bend is a curve now (v1.316.0), so the fold is
+                       continuous off the surface too: at every join between
+                       a straight and an arc, at the surface and half a unit
+                       over it (a rail's top). A crease parted the two sides
+                       above the surface by the height times √2. */
+                    var gap = 0, arcs = R.fold.arcs;
+                    arcs.forEach(function (a) {
+                        [a[0], a[1]].forEach(function (z) {
+                            [0, 0.5, -0.4].forEach(function (y) {
+                                R.foldPoint(h.tee.x, y, z - 1e-4, _g1);
+                                R.foldPoint(h.tee.x, y, z + 1e-4, _g2);
+                                gap = Math.max(gap, _g1.distanceTo(_g2));
+                            });
+                        });
                     });
-                    assert(course.id + '/' + h.name + ': the fold is continuous at every hinge', gap < 1e-3,
-                        'opens ' + gap.toFixed(4));
+                    assert(course.id + '/' + h.name + ': the fold is continuous at every bend, on the surface and off it',
+                        gap < 1e-3 && arcs.length === h.faces.hinges.length, 'opens ' + gap.toFixed(4) + ', ' + arcs.length + ' bends');
+                    /* And the bend is round: half way through an arc the
+                       surface is the arc's radius from its centre, which a
+                       crease (or an arc drawn as one chord) is not. */
+                    var round = 0;
+                    arcs.forEach(function (a) {
+                        var pts = [a[0], (a[0] + a[1]) / 2, a[1]].map(function (z) { return R.foldPoint(h.tee.x, 0, z, new THREE.Vector3()); });
+                        var sag = pts[1].distanceTo(pts[0].clone().add(pts[2]).multiplyScalar(0.5));
+                        // A quarter circle of radius r: chord r√2, sag r(1 − 1/√2).
+                        var want = a[2] * (1 - Math.cos((a[1] - a[0]) / a[2] / 2));
+                        round = Math.max(round, Math.abs(sag - want));
+                        if (sag < 0.05) round = Math.max(round, 1);
+                    });
+                    /* The tee and the cup stand on a flat face: a cup cut in
+                       a bend is drawn curved, and a straight look down into
+                       it shows turf (The Tube's first bends ran over its cup). */
+                    var inBend = arcs.filter(function (a) {
+                        var m = G3.holeR(h) + 0.05;
+                        return (h.cup.z > a[0] - m && h.cup.z < a[1] + m) || (h.tee.z > a[0] - 0.2 && h.tee.z < a[1] + 0.2);
+                    });
+                    assert(course.id + '/' + h.name + ': the tee and the cup are clear of every bend', inBend.length === 0,
+                        inBend.map(function (a) { return a[0].toFixed(2) + '–' + a[1].toFixed(2); }).join(', '));
+                    assert(course.id + '/' + h.name + ': every bend is a curve, not a crease', round < 1e-3, 'off by ' + round.toFixed(4));
                 });
             });
             assert('there are gravity holes to check', folded >= 2, folded + ' found');
             var ud = G3.courseById('clockwork').holes.filter(function (h) { return h.name === 'Upside Down'; })[0];
             if (ud) {
                 R.buildHole(ud, 'clockwork', null);
-                // Half way across the ceiling: 6 up, back out over the floor
-                // to 7 − 3.5, and the ball side of the net facing down.
+                // Half way across the ceiling: back out over the floor to
+                // 7 − 3.5, and the ball side of the net facing down. The two
+                // quarter bends (radius r) each take a corner of r(2 − π/2)
+                // off the net's run, so the ceiling is 6 + r(2 − π/2) up.
                 R.foldPoint(3.5, 0.5, 16.5, _g1);
+                var udR = 1.2, top = 6 + udR * (2 - Math.PI / 2);
                 assert('Upside Down: a point on the ceiling is drawn under it, upside down',
-                    Math.abs(_g1.x - 3.5) < 1e-6 && Math.abs(_g1.y - 5.5) < 1e-6 && Math.abs(_g1.z - 3.5) < 1e-6,
+                    Math.abs(_g1.x - 3.5) < 1e-6 && Math.abs(_g1.y - (top - 0.5)) < 1e-6 && Math.abs(_g1.z - 3.5) < 1e-6,
                     _g1.toArray().map(function (v) { return v.toFixed(3); }).join(', '));
             }
             R.buildHole(G3.COURSES[0].holes[0], G3.COURSES[0].theme, null);
