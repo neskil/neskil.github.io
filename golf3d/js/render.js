@@ -11146,9 +11146,10 @@
         return true;
     }
 
-    // Where a drop would go, while the penalty card is up (game.js); null hides it.
-    function markDrop(spot) {
-        if (G3.groundfx && R.hole) G3.groundfx.dropMark(R.hole, spot);
+    // Where a drop would go, while the penalty card is up (game.js), and the
+    // stops on the line back it can be slid to; null hides both.
+    function markDrop(spot, line) {
+        if (G3.groundfx && R.hole) G3.groundfx.dropMark(R.hole, spot, line);
     }
 
     function dropCamera(dt) {

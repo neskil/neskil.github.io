@@ -3001,10 +3001,24 @@
        well swallowed. No lie anywhere near that holds a ball: no card, the
        replay.
 
+       **Where the drop goes** is the player's too (the owner: "select the
+       line for the drop — drag a slider on the screen for the placement,
+       auto select if you don't choose within 5 s"). The line is back from
+       the pin through where the ball crossed (physics.dropLine, Rule
+       17.1d(2)), walked a slice a frame while the card is up; each lie found
+       on it is a stop on the slider, and a bead on the ground. The slider
+       starts on the spot the card always offered, so leaving it alone
+       changes nothing. Touching it is choosing the drop: the countdown
+       starts again and, run out, takes the drop where the slider is rather
+       than the replay — the filled button is always the one it will take.
+       Where the line has no lie past the first (it runs straight into more
+       water) there is no slider and the card is as it was.
+
        `state.track` is the ball's path through the shot, sampled as it went
        (trackBall); physics.js has no record of where it has been. */
     var PEN_HOLD = { water: 2.4, lava: 2.4, out: 1.9 };
     var PEN_CHOOSE = 5;
+    var PEN_WALK_MS = 4;
     var pen = null;
 
     function trackBall() {
@@ -3044,14 +3058,20 @@
         pen.t += dt;
         holdBall(w, dt);
         if (pen.stage === 'hold') {
+            /* The drop and the line back are worked out under the hold, while
+               the splash plays, so the card opens with its slider ready
+               rather than growing one in front of you. */
+            if (pen.kind !== 'out' && pen.spot === undefined && pen.t > 0.15) findDrop();
+            else walkPenLine();
             if (pen.t >= pen.hold) offerDrop();
             return;
         }
         if (pen.stage === 'choose') {
+            walkPenLine();
             var left = Math.max(0, PEN_CHOOSE - (pen.t - pen.at));
-            $('pen-again').style.setProperty('--pen-left', (left / PEN_CHOOSE).toFixed(3));
+            $(pen.def === 'drop' ? 'pen-drop' : 'pen-again').style.setProperty('--pen-left', (left / PEN_CHOOSE).toFixed(3));
             $('pen-count').textContent = Math.ceil(left);
-            if (left <= 0) penaltyPick('again');
+            if (left <= 0) penaltyPick(pen.def);
         }
     }
 
@@ -3096,20 +3116,76 @@
         if (state.strokes >= state.course.holes[state.holeIndex].par + C.PICKUP) { penaltyPick('again'); return; }
         // Out of bounds: stroke and distance, never a drop (Rule 18.2).
         if (pen.kind === 'out') { penaltyPick('again'); return; }
-        if (pen.spot === undefined) {
-            try { pen.spot = P.dropSpot(w.hole, pen.track, w.time); } catch (err) { pen.spot = null; }
-        }
+        if (pen.spot === undefined) findDrop();
         if (!pen.spot) { penaltyPick('again'); return; }
         pen.stage = 'choose';
         pen.at = pen.t;
+        pen.pick = 0;
+        pen.def = 'again';
         $('pen-title').textContent = pen.kind === 'lava' ? 'Lava' : 'Water hazard';
         $('pen-drop-cost').textContent = '+1';
         $('pen-again-cost').textContent = '+1';
-        $('pen-sub').textContent = 'Drop by where it went in, or play it again from where you were.';
-        $('pen-again').style.setProperty('--pen-left', '1');
         $('pen-count').textContent = PEN_CHOOSE;
+        syncPenDefault();
+        syncPenLine();
         $('penalty').hidden = false;
-        if (R.markDrop) R.markDrop(pen.spot);
+        if (R.markDrop) R.markDrop(pen.spot, pen.line.spots);
+    }
+
+    function findDrop() {
+        var w = pen.world;
+        try { pen.spot = P.dropSpot(w.hole, pen.track, w.time); } catch (err) { pen.spot = null; }
+        pen.line = pen.spot ? P.dropLine(w.hole, pen.spot) : null;
+    }
+
+    // The line back, a slice a frame (physics.walkLine), from under the hold
+    // on. Once the card is up, a stop found late is added to the slider, and
+    // its bead to the ground, as it comes.
+    function walkPenLine() {
+        var L = pen.line, w = pen.world;
+        if (!L || L.done) return;
+        var n = L.spots.length, t0 = performance.now();
+        while (P.walkLine(w.hole, L, w.time, 1) && performance.now() - t0 < PEN_WALK_MS) { /* walking */ }
+        if (L.spots.length === n || pen.stage !== 'choose') return;
+        syncPenLine();
+        if (R.markDrop) R.markDrop(pen.spot, L.spots);
+    }
+
+    function syncPenLine() {
+        var spots = pen.line.spots, many = spots.length > 1, sl = $('pen-slider');
+        sl.max = String(spots.length - 1);
+        sl.value = String(pen.pick);
+        $('pen-line').hidden = !many;
+        $('pen-sub').textContent = many
+            ? 'Slide to drop further back on the line, or play it again from where you were.'
+            : 'Drop by where it went in, or play it again from where you were.';
+        var s = spots[pen.pick], cup = pen.world.hole.cup;
+        $('pen-dist').textContent = cup ? metresText(Math.sqrt((s.x - cup.x) * (s.x - cup.x) + (s.z - cup.z) * (s.z - cup.z))) + ' to the pin' : '';
+    }
+
+    // The slider moved (or an arrow key moved it): the drop goes there, and
+    // it is the drop the countdown now takes, from five again.
+    function penSlide(i) {
+        if (!pen || pen.stage !== 'choose') return;
+        var spots = pen.line.spots;
+        if (spots.length < 2) return;
+        pen.pick = Math.max(0, Math.min(spots.length - 1, Math.round(i)));
+        pen.spot = spots[pen.pick];
+        pen.at = pen.t;
+        if (pen.def !== 'drop') { pen.def = 'drop'; syncPenDefault(); }
+        syncPenLine();
+        if (R.markDrop) R.markDrop(pen.spot, spots);
+    }
+
+    // The filled button is the one the countdown takes, and the count rides on it.
+    function syncPenDefault() {
+        var drop = pen.def === 'drop', d = $('pen-drop'), a = $('pen-again');
+        d.classList.toggle('pen-def', drop);
+        a.classList.toggle('pen-def', !drop);
+        (drop ? d : a).style.setProperty('--pen-left', '1');
+        (drop ? d : a).appendChild($('pen-count'));
+        d.title = drop ? 'Drop here (Enter or D)' : 'Drop (D)';
+        a.title = drop ? 'Re-hit (R)' : 'Re-hit (Enter or R)';
     }
 
     function penaltyPick(which) {
@@ -5959,8 +6035,13 @@
             e.preventDefault(); nextHole(); return;
         }
         if (pen && pen.stage === 'choose') {
+            // The slider with focus moves itself on these, and says so (input).
+            if (e.target === $('pen-slider') && /^(Arrow|Home$|End$|Page)/.test(k)) return;
             if (k === 'd' || k === 'D') { e.preventDefault(); penaltyPick('drop'); }
-            else if (k === 'Enter' || k === ' ' || k === 'r' || k === 'R') { e.preventDefault(); penaltyPick('again'); }
+            else if (k === 'r' || k === 'R') { e.preventDefault(); penaltyPick('again'); }
+            else if (k === 'Enter' || k === ' ') { e.preventDefault(); penaltyPick(pen.def); }
+            else if (k === 'ArrowRight' || k === 'ArrowUp') { e.preventDefault(); penSlide(pen.pick + 1); }
+            else if (k === 'ArrowLeft' || k === 'ArrowDown') { e.preventDefault(); penSlide(pen.pick - 1); }
             return;
         }
         if (state.phase !== 'aim') return;
@@ -10340,6 +10421,7 @@
         window.addEventListener('keydown', skipPenaltyHold, true);
         $('pen-drop').addEventListener('click', function () { penaltyPick('drop'); });
         $('pen-again').addEventListener('click', function () { penaltyPick('again'); });
+        $('pen-slider').addEventListener('input', function () { penSlide(+this.value); });
         $('btn-restart').addEventListener('click', restartHole);
         // Wrapped: openMenu takes the course to nudge towards, and a click
         // handler would otherwise hand it an Event.
