@@ -216,7 +216,10 @@ recipe). The released-hole lines:
   across (the ace share 0.29% → 0.51%), the world drawn at 2.3 rather than
   1.8. "Would should be smaller" was read as *world*; if the hall now looks
   too small round the hole, it was meant the other way: put 1.8 back and
-  shrink the hole instead. **Not yet seen.**
+  shrink the hole instead. v1.308.0, the owner: "still scaled wrong …
+  otherwise great fit. Move the placement also closer into the lava": the
+  world at 3.2, and the hole turned to run up the middle of the river
+  (`turn` -0.48, `dx` 7) with the melt either side. **Not yet seen.**
 - **Before the Fire** (`fire`, fix, fun 1, difficulty 1, `easy,flat`: "Cool
   map but too straight and boring layout", a two on the par four): the tee
   moved to the right of the valley (7, 1), the cup to (−4, 51), and two
