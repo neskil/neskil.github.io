@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.320.0';
+G3.VERSION = '1.321.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -748,6 +748,13 @@ G3.CONFIG = {
     MINI_GROUPS: ['mini', 'adventure', 'freeform'],
 
     RESTITUTION: 0.62,    // horizontal speed kept after a rail bounce
+    /* A mirror (a wall of kind 'mirror': courses.form's `mirror`) gives it
+       all back. A rail's 0.62 bends every bounce towards the rail, since only
+       the speed into it is lost, and the holes built on mirrors (Prism
+       Pavilion) are built on the angle out being the angle in: an ellipse
+       sending every line from one focus through the other, a dish sending
+       every straight line to its focus. */
+    MIRROR: 0.9,
     /* A pop bumper (courses.bumper, physics.popBumper) is not a rail: it is
        round, it gives back more than a rail does, and it fires. `give` is the
        share of the speed it was struck at that comes back off it, and `kick`

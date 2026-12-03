@@ -391,7 +391,7 @@
             // A bumper and a rubber post are round (physics.isPost), and the
             // plan says so rather than drawing the box nobody plays.
             if (P.isPost && P.isPost(wl)) {
-                g.fillStyle = wl.kind === 'post' ? '#e8e8ee' : 'rgb(' + pal.machine.join(',') + ')';
+                g.fillStyle = wl.kind === 'post' || wl.kind === 'pillar' ? '#e8e8ee' : 'rgb(' + pal.machine.join(',') + ')';
                 g.beginPath();
                 g.arc(toX(B.cx), toY(B.cz), Math.max(1.4, B.hw * scale), 0, 6.283);
                 g.fill();

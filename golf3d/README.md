@@ -4,7 +4,7 @@ A **World Tour** of twenty holes, each played inside a world borrowed from
 Ethan Mollick's Portals ([The World Tour](#the-world-tour-every-hole-in-a-world))
 — and beside it in the same picker, the game this started as:
 
-Eighteen six-hole courses of 3D golf under two tabs, **Mini golf** and **the
+Nineteen six-hole courses of 3D golf under two tabs, **Mini golf** and **the
 long game**, and four kinds (since v1.236.0, when crazy golf was folded into
 adventure — the owner: "world, mini golf, long game", mini golf in two; and
 since v1.319.0 mini golf in three, with **Freeform**: holes drawn as pictures —
@@ -1211,13 +1211,13 @@ say what it cost rather than how long it went on.
 
 ## The courses
 
-Eighteen, six holes each, filed under four kinds (`course.group`:
+Nineteen, six holes each, filed under four kinds (`course.group`:
 `mini` — shown as Classic — `adventure`, `freeform` and `long`) and shown
 under two tabs (`G3.COURSE_TABS`): Mini golf, which draws its three kinds as
 three shelves under a heading each, and Long game (see [The picker](#the-picker)).
 A classic hole is one swing and a putt; an adventure hole is a mechanism you
 have to time or a floor that does something to the ball; a freeform hole is a
-picture — a spiral, a fractal — whose outline is the hole; a long-game hole is
+picture — a spiral, a fractal, a mirror's curve — whose outline is the hole; a long-game hole is
 a drive and an approach. Until v1.236.0 there were four kinds and four tabs, crazy golf
 being the three machine courses now first on the adventure shelf.
 
@@ -1233,6 +1233,7 @@ being the three machine courses now first on the adventure shelf.
 | Cinder Cone | adventure | `volcano` | Machinery on a mountainside: a launch pad over a wall, a belt running back at you, a pipe under the lake, a loop-the-loop, a vent in the floor of a hollow, and Caldera, which asks for all of it. The best six of the old Helter Skelter and Cinder Cone (v1.122.0). |
 | Apogee Yard | adventure | `lunar` | The floor sits still and the ball does not: six holes at six gravities. Light takes distance away as a defence; heavy takes the air. |
 | Fractal Gardens | freeform | `dream` | Six holes drawn from mathematics, nothing a box: Voronoi paving, a nautilus shell, the Hilbert curve, the Sierpinski triangle, a three-ring combination lock and the Mandelbrot set. A sculpture garden on a lake at dusk. [Freeform golf](#freeform-golf-holes-drawn-as-pictures). |
+| Prism Pavilion | freeform | `prism` | Six holes drawn from optics on a mirrored-rail pavilion at night: an ellipse's two foci, a parabolic dish, a periscope, a kaleidoscope, a prism that disperses the ball, and a lighthouse beam. [Prism Pavilion](#prism-pavilion-optics). |
 | Ashdown Park | long | `parkland` | The long game, on a hillside: bluffs, a crest, a cross-fall into a lake, and two round greens. No fence — the park carries on past the stakes. |
 | Whinstone Links | long | `links` | No flat lies and no straight edges. The ground is the hazard, and on one hole it is a sandhill. |
 | Dunmore Heath | long | `heath` | The long game again, shaped rather than furnished: crests, hollows, a punchbowl, a whorl, one dry ravine and a hillside you climb — and moorland water, a burn, a tarn and a pond. |
@@ -2351,6 +2352,49 @@ every rail on it fall out of that.
 
 Hole lab (coarse, v1.319.0): aces 0.078%, 0.044%, 0.267% (wedge), none, 0.086% (at the alignment), none; the bot holes every one in one to three.
 
+### Prism Pavilion: optics
+
+The owner, after Fractal Gardens (v1.321.0): "More cool maps!" The second
+freeform course draws its holes from optics, and that needed one new
+material: **the mirror**. A wall of kind `mirror` gives back
+`CONFIG.MIRROR` (0.9) of the speed into it where a rail gives 0.62, so the
+angle out is nearly the angle in, and geometry that focuses light focuses a
+golf ball. `form`'s `mirror` silvers a shape's rails — `true`, `'outer'`, or
+a function of a rail's middle for part of an outline — and its `tol` keeps a
+curve's facets short enough to aim off (a mirror is only as true as its
+chords). A curved mirror is drawn a ball's radius outside its curve
+(`SD.grow(…, BALL_R)`), so it is the ball's middle that meets the true curve.
+
+Mirror rooms are billiard tables, and at 1.0 the first draft gave the game
+away: an overhit ball pinballed round until it found the cup. At 0.9 an overhit
+still comes round, but not for ever.
+
+Three more pieces came with it, all general:
+
+- **`pillar`** (courses.js): a round column of tinted glass, round to the
+  ball as a post is (`physics.isPost`) with a rail's give.
+- **`pad.tint`**: a pad drawn in one colour of felt, its kind's own top
+  without the grass map or the blades (`render.addPad`). The prism's spectrum.
+- **A drawn belt**: a `form` pad with a `push` gets rows of chevrons across
+  its box, each shown only where all of it is on the shape (`render.onMask`).
+
+And a fix to the edge walk round a drawn shape: `maskRails` now asks about a
+side a unit at a time (`SIDE`), since one side can be half against a
+neighbour and half over nothing.
+
+| # | Hole | What it is |
+| --- | --- | --- |
+| 1 | Whispering Gallery | An ellipse, tee and cup on its two foci, a column between. The far cap is silvered: any line off it comes back through the cup, and every such line is the same length. Par 2. |
+| 2 | The Dish | A parabolic end wall with its focus on the cup and a screen in front of it. Straight up the lane, parallel to the axis, and the dish sends it back over the screen. |
+| 3 | Periscope | A Z of lane turned by two mirrors at 45°, a column on the middle line; the sides are mirrors too, so bank it. |
+| 4 | Kaleidoscope | Three mirrors at 60° and seven glass beads in the toy's own symmetry. |
+| 5 | Prism | A glass triangle that is a belt pushing across the line, so a slow ball bends further than a quick one, into a fan of seven coloured bands; the cup is in the green. |
+| 6 | Lighthouse | A round mirrored room and a mirror bar turning through its middle every twelve seconds, stopping short of the wall, so a ball can creep round the rim under it. Clocked. |
+
+Hole lab (coarse, v1.321.0): aces 1.23% (the trick hole; the dish's and
+the gallery's focus are generous by nature), 0.79%, 0.21%, 0.26%, 0.19%,
+0.03% (at four moments); the bot holes each in one or two.
+
 ### Ashdown Park
 
 The first of the three long-game courses, and it is the same game — same
@@ -3089,7 +3133,7 @@ both ends of the hole are inside it.
 
 ### The draw
 
-Eighteen courses is more than a list is good for, and the order they are in is
+Nineteen courses is more than a list is good for, and the order they are in is
 the order they were *built* in — Seaside Green first because it was the first
 one that existed. So the picker has a second way out of it, and it is the fifth
 tab on the row: a die, four chips saying how it should be thrown, and a switch
@@ -3419,6 +3463,8 @@ fault everywhere else.
 - **form / SD / dial** — a hole drawn as a picture rather than built of
   boxes, and a ring that turns. See
   [Freeform golf](#freeform-golf-holes-drawn-as-pictures).
+- **mirror / pillar / tint** — a rail that gives the bounce back, a glass
+  column, a pad in one colour. See [Prism Pavilion](#prism-pavilion-optics).
 - **sprung / belt / pipe** — the ground doing something rather than sitting
   still: a launch pad laid into the floor as a disc, a pad with an acceleration
   on it, and a mouth with somewhere it puts you. See

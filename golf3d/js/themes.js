@@ -676,6 +676,33 @@
             water: 0x6d63c6,
             side: '#ece1d4'
         },
+        /* Prism Pavilion (freeform): a glass pavilion at night. Deep
+           violet overhead going to a rose horizon, the felt indigo like a
+           baize under a lamp, every rail silvered (theme.mirror), on the
+           pavilion's dark floor under a moon. */
+        prism: {
+            sky: [0x0b0820, 0x5a2f6e],
+            fog: 0x3a2556,
+            sun: 0xb9b2ff, sunPos: [8, 12, -5], ambient: 0x7c78c8, ambientI: 0.8,
+            grass: ['#4a5bd0', '#4152c2'],
+            rail: 0xe9e4ff,
+            mirror: 0xa9b3d8,
+            machine: 0x7df9ff,
+            stars: 0.9,
+            cloudLum: 0.1,
+            birds: false,
+            // A soft bloom, so the silver and the spectra glow a little.
+            grade: { bloom: 0.16, threshold: 0.7, rays: 0, exposure: 0.86, contrast: 1.08,
+                saturation: 1.15, vignette: 0.34, grain: 0.02, aberration: 0.3,
+                lift: [0, 0, 0], tint: [1, 1, 1] },
+            /* A floor, not a lake: the sea reflects its sky, and a night sky
+               in it came out a grey chop flecked with foam. Near black, so
+               the felt, the silver and the spectra are what is lit. */
+            surroundY: -1.6, surround: 'floor', floor: '#08071a',
+            ridge: { colour: '#2a1f4a', cap: '#6d5a9c', peak: 7, rough: 0.4 },
+            water: 0x120e30,
+            side: '#c9cde2'
+        },
         works: {
             sky: [0x0d121d, 0x33405e],
             fog: 0x33405e,

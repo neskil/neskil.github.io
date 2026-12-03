@@ -2227,7 +2227,7 @@
        round: the editor lets any wall wear the kind, and a long one wearing it
        is a pink rail rather than a very wide circle. */
     function isPost(w) {
-        return (w.kind === 'bumper' || w.kind === 'post') &&
+        return (w.kind === 'bumper' || w.kind === 'post' || w.kind === 'pillar') &&
             w.w === w.d && !w.yaw && !w.move && !w.spin && !w.swing;
     }
 
@@ -2329,7 +2329,7 @@
                    brought, whichever is more — the bumper's rule along a
                    line. A ball rolling along it, or leaning on it, is under
                    the trip and gets a rail. */
-                var back = -vn * C.RESTITUTION;
+                var back = -vn * (w.kind === 'mirror' ? C.MIRROR : C.RESTITUTION);
                 if (w.kick && -vn > C.SLING.trip) {
                     back = Math.max(-vn * C.SLING.give, C.SLING.kick);
                     events.kicked = w;

@@ -171,6 +171,9 @@
         lunar: ['clear', 'fair'],
         // The garden at dusk: the gold hour first, and the still air of a lake.
         dream: ['golden', 'clear', 'fair', 'mist'],
+        // The pavilion at night: a clear sky for the stars, or a mist the
+        // lamps hang in.
+        prism: ['clear', 'fair', 'mist'],
         /* The grid world, tried under every kind there is (the owner asked):
            a clear night, a fair one, and a golden hour that turns its sky the
            peach-to-violet of a vaporwave sunset are all the grid world. So is

@@ -360,6 +360,17 @@
         return bumper(cx, cz, size === undefined ? 0.34 : size, { kind: 'post', h: 0.42 });
     }
 
+    /* A pillar: a column of glass of radius r, round to the ball as a post
+       is (physics.isPost) and giving back a rail's share. Scenery that
+       plays — the thing standing between two foci, a kaleidoscope's beads.
+       `tint` is the glass's colour. */
+    function pillar(cx, cz, r, opts) {
+        var o = opts || {};
+        var w = wall(cx - r, cz - r, 2 * r, 2 * r, o.h === undefined ? 1.1 : o.h, { base: -0.1, kind: 'pillar' });
+        if (o.tint !== undefined) w.tint = o.tint;
+        return w;
+    }
+
     /* A bank: a wall standing at an angle, authored by its middle, its length
        and how far round it is turned.
 
@@ -978,7 +989,7 @@
         if (keep.length !== rings.length) {
             keep = marchRings(m).filter(function (r) { return Math.abs(ringArea(r)) >= 16 * res * res; });
         }
-        keep = keep.map(function (r) { return simplifyRing(r, res * 0.25); });
+        keep = keep.map(function (r) { return simplifyRing(r, o.tol || res * 0.25); });
         var outer = keep.filter(function (r) { return ringArea(r) > 0; });
         if (outer.length !== 1) {
             throw new Error('form: a drawn shape is one piece of ground, and this one is ' + outer.length);
@@ -993,6 +1004,7 @@
         p.rings = outer.concat(keep.filter(function (r) { return ringArea(r) < 0; }));
         if (o.open) p.open = true;
         if (o.openHoles) p.openHoles = true;
+        if (o.mirror) p.mirror = o.mirror;
         /* A Voronoi cell's grid is let out by a cell's width all round and
            physics.cellHas trims it back to exactly the seed's own ground (see
            there for why); the box grows with it. The rings stay as sampled. */
@@ -2690,11 +2702,21 @@
        a half-thickness past it, so the two close the corner between them;
        round an inside one they already cross, and running on would leave the
        ends standing out into the drop. */
+    var SIDE = 1;
     function maskRails(pads, p, gaps, out) {
         if (p.open) return;
         var P = G3.physics;
         p.rings.forEach(function (ring, ri) {
             if (ri && p.openHoles) return;
+            /* A long side is asked about a unit at a time: one side of a
+               shape can be half against a neighbour and half over nothing
+               (Prism's glass, its base half on the fan and half not), and
+               asked once at its middle it is railed or open all along. */
+            ring = ring.reduce(function (acc, q, i) {
+                var r = ring[(i + 1) % ring.length], m = Math.ceil(Math.hypot(r[0] - q[0], r[1] - q[1]) / SIDE), j;
+                for (j = 0; j < m; j++) acc.push([q[0] + (r[0] - q[0]) * j / m, q[1] + (r[1] - q[1]) * j / m]);
+                return acc;
+            }, []);
             var n = ring.length, k, a, b, dx, dz, len, ox, oz, mx, mz, y0, y1, here, there, lo, e0, e1;
             // A left turn at a corner (the ground is on the left) is an outside one.
             function outside(i) {
@@ -2725,7 +2747,9 @@
                 // Its middle moved along the side by half the difference of the two run-ons.
                 mx += dx / len * (e1 - e0) / 2; mz += dz / len * (e1 - e0) / 2;
                 var rail = bank(mx + ox * RAIL_T / 2, mz + oz * RAIL_T / 2, len + e0 + e1,
-                    Math.atan2(-dz, dx), { t: RAIL_T, h: Math.max(y0, y1) + RAIL_H - lo, base: lo });
+                    Math.atan2(-dz, dx), { t: RAIL_T, h: Math.max(y0, y1) + RAIL_H - lo, base: lo,
+                        kind: p.mirror === true || (p.mirror === 'outer' && !ri) ||
+                            (typeof p.mirror === 'function' && p.mirror(mx, mz)) ? 'mirror' : undefined });
                 rail.trace = true;
                 out.push(rail);
             }
@@ -9104,6 +9128,177 @@
         ];
     })();
 
+    /* ── freeform, the second: Prism Pavilion ────────────────────────────
+
+       The owner, after Fractal Gardens: "More cool maps!" Six holes drawn
+       from optics rather than from fractals — a pavilion of glass and
+       silvered rails at night, where a mirror (CONFIG.MIRROR) gives back
+       every bit of a bounce and so the angle out is the angle in. That makes
+       geometry playable: an ellipse sends every line out of one focus
+       through the other, a parabola sends every straight line up the hole to
+       its focus, a room of mirrors is a room with the cup in it many times
+       over. And one hole of refraction: a prism that is a belt, which bends
+       a slow ball more than a fast one. README → "Prism Pavilion". */
+    var prism = (function () {
+        var TAU = Math.PI * 2, BR = G3.CONFIG.BALL_R;
+
+        // An ellipse as a polygon, centre (cx, cz), half-axes a along x and b along z.
+        function ellipse(cx, cz, a, b, n) {
+            var out = [], k, t;
+            for (k = 0; k < n; k++) {
+                t = TAU * k / n;
+                out.push([cx + Math.cos(t) * a, cz + Math.sin(t) * b]);
+            }
+            return out;
+        }
+
+        return [
+            build((function () {
+                /* The whispering gallery. The tee and the cup are the two
+                   foci of an ellipse, and a column stands between them; the
+                   wall is a mirror, so a ball struck from one focus in any
+                   direction comes off the wall through the other — and every
+                   one of those lines is the same length, the ellipse's long
+                   axis. The direction is free; the pace is the hole. The wall
+                   is drawn a ball's radius out from the ellipse, so it is the
+                   ball's middle that bounces off the true curve. */
+                var cx = 4.5, cz = 5.6, a = 3.2, b = 4.5, c = Math.sqrt(b * b - a * a);
+                return {
+                    name: 'Whispering Gallery', par: 2,
+                    blurb: 'An ellipse with a mirror for a wall: tee and cup are its two foci. Any line off the wall comes back through the cup — the pace is the question.',
+                    pads: [form(SD.grow(SD.poly(ellipse(cx, cz, a, b, 360)), BR),
+                        { box: [cx - a - 0.4, cz - b - 0.4, cx + a + 0.4, cz + b + 0.4], tol: 0.004,
+                            mirror: function (x, z) { return z > cz + 1.2; } })],
+                    extra: [pillar(cx, cz, 1.1, { tint: 0xc4b5fd })],
+                    tee: { x: cx, z: cz - c }, cup: { x: cx, z: cz + c }
+                };
+            })()),
+            build((function () {
+                /* The dish. The far end of the lane is a parabola with its
+                   focus on the cup, and a screen stands in front of the cup.
+                   A ball struck straight up the lane, parallel to the axis,
+                   comes off the dish through the focus — from behind the
+                   screen — and from the tee line every such path is the same
+                   length, focal length plus vertex. Aim at the flag and the
+                   screen has it. */
+                var x0 = 3.5, zv = 10, f = 1.6, half = 3.5, outline = [[0, 0], [2 * half, 0]], k, x;
+                function dish(x) { return zv - (x - x0) * (x - x0) / (4 * f); }
+                for (k = 0; k <= 90; k++) {
+                    x = x0 + half - 2 * half * k / 90;
+                    outline.push([x, dish(x)]);
+                }
+                return {
+                    name: 'The Dish', par: 3,
+                    blurb: 'A parabolic mirror at the end of the lane, the cup at its focus behind a screen. Play it straight up the lane, not at the flag: the dish sends it back.',
+                    pads: [form(SD.grow(SD.poly(outline), BR), { box: [-0.4, -0.4, 2 * half + 0.4, zv + 0.4], tol: 0.004, mirror: true })],
+                    extra: [bank(x0, zv - f - 0.95, 1.7, 0, { t: 0.3, kind: 'mirror' })],
+                    tee: { x: x0 + 2, z: 1 }, cup: { x: x0, z: zv - f }
+                };
+            })()),
+            build((function () {
+                /* The periscope: a lane turned twice through a right angle,
+                   each time by a mirror at forty-five degrees, so a ball up
+                   the middle of the first leg comes out up the middle of the
+                   last. A column stands in the middle of the crossing leg,
+                   which takes that line away — but the sides are mirrors too,
+                   and in a corridor of mirrors the cup is there many times
+                   over: one bounce off a side and the line is clear. */
+                var W = 2.4, L1 = 4, X2 = 4.4, L3 = 9;
+                var outline = [[0, 0], [W, 0], [W, L1], [X2, L1], [X2 + W, L1 + W], [X2 + W, L3], [X2, L3],
+                    [X2, L1 + W], [W, L1 + W], [0, L1]];
+                return {
+                    name: 'Periscope', par: 3,
+                    blurb: 'Two mirrors at forty-five degrees turn the lane and turn it back. A column blocks the middle line; the walls are mirrors, so bank it.',
+                    pads: [form(SD.grow(SD.poly(outline), BR), { box: [-0.4, -0.4, X2 + W + 0.4, L3 + 0.4], tol: 0.004, mirror: true })],
+                    extra: [pillar((W + X2) / 2, L1 + W / 2, 0.45, { tint: 0x93c5fd })],
+                    tee: { x: W / 2, z: 1 }, cup: { x: X2 + W / 2, z: L3 - 1.1 }
+                };
+            })()),
+            build((function () {
+                /* The kaleidoscope: three mirrors at sixty degrees, which is
+                   what the toy is, and seven beads of coloured glass in the
+                   middle of it in the toy's own symmetry. Unfolded, a room of
+                   three mirrors tiles the floor with itself, so the cup is
+                   everywhere — find the copy you can see past the beads. */
+                var L = 12, h = L * Math.sqrt(3) / 2, gx = L / 2, gz = h / 3, beads = [], k, t;
+                var GLASS = [0xfca5a5, 0xfdba74, 0xfde047, 0x86efac, 0x7dd3fc, 0xa5b4fc, 0xf0abfc];
+                beads.push(pillar(gx, gz, 0.55, { tint: GLASS[6] }));
+                for (k = 0; k < 6; k++) {
+                    t = Math.PI * 2 / 3 + k * TAU / 6;
+                    beads.push(pillar(gx + Math.cos(t) * 2.2, gz + Math.sin(t) * 2.2, k % 2 ? 0.34 : 0.45, { tint: GLASS[k] }));
+                }
+                return {
+                    name: 'Kaleidoscope', par: 3,
+                    blurb: 'Three mirrors at sixty degrees and seven beads of glass between them. In a room of mirrors the cup is everywhere; find a copy you can see.',
+                    pads: [form(SD.grow(SD.poly([[0, 0], [L, 0], [L / 2, h]]), BR), { box: [-0.4, -0.4, L + 0.4, h + 0.4], tol: 0.004, mirror: true })],
+                    extra: beads,
+                    tee: { x: gx, z: 1 }, cup: { x: gx, z: h - 2.6 }
+                };
+            })()),
+            build((function () {
+                /* The prism: a triangle of glass that is a belt, pushing
+                   across the line of play. A ball is under the push for as
+                   long as it takes to cross, so a slow one is bent further
+                   than a quick one — a prism's dispersion — and the fan of
+                   coloured felt beyond is the spectrum it throws, red the
+                   least bent and violet the most. The cup is in the green.
+                   The direction is the aim and the pace together. */
+                var tri = [[1.5, 7], [8.5, 9.6], [1.5, 12.2]], ox = 5, oz = 9.6, R = 9, BANDS = 7;
+                var SPECTRUM = [0xdc2626, 0xea580c, 0xeab308, 0x16a34a, 0x2563eb, 0x4338ca, 0x7e22ce];
+                var fan = SD.cut(SD.disc(ox, oz, R), SD.poly(tri));
+                var a0 = 0.34, a1 = -1.17, pads = [], k;
+                // The spectrum's bands, by bearing from the prism's middle: red on the right.
+                // Together they are the fan: a sector of the disc and nothing else.
+                function band(k) {
+                    var lo = a0 + (a1 - a0) * k / BANDS, hi = a0 + (a1 - a0) * (k + 1) / BANDS;
+                    return SD.inter(fan, function (x, z) {
+                        var t = Math.atan2(x - ox, z - oz);
+                        return Math.max(t - lo, hi - t) * 3;
+                    });
+                }
+                /* Every piece is sampled on the one grid (BOX), so where two
+                   meet their two values are each other's negatives and the
+                   seam between them is one line with nothing under it. */
+                var BOX = [ox - R - 0.3, -0.3, ox + R + 0.3, oz + R + 0.3];
+                for (k = 0; k < BANDS; k++) {
+                    var p = form(band(k), { box: BOX });
+                    p.tint = SPECTRUM[k];
+                    pads.push(p);
+                }
+                var glass = form(SD.poly(tri), { box: BOX, kind: 'ice' });
+                glass.push = { x: -5, z: 0 };
+                var lane = form(SD.cut(SD.box(5, 4.8, 1.5, 4.8, 0.6), SD.poly(tri)), { box: BOX });
+                return {
+                    name: 'Prism', par: 3,
+                    blurb: 'A glass prism that pushes: a soft putt bends further than a firm one, and the fan of colour beyond is the spectrum it throws. The cup is in the green.',
+                    pads: [lane, glass].concat(pads),
+                    tee: { x: 5, z: 1 }, cup: { x: 2.4, z: 15.5 }
+                };
+            })()),
+            build((function () {
+                /* The lighthouse: a round room of mirror with a lamp in the
+                   middle and a beam through it — a mirror bar across the room,
+                   stopping short of the wall by a ball's breadth and a bit,
+                   once round every twelve seconds, so twice past any point. Across the room is a matter of
+                   timing it. Round the edge is a matter of nerve: a ball
+                   struck along the wall creeps round it in short chords,
+                   outside the beam's reach, the way a whisper goes round a
+                   dome. Tee and cup are alcoves at either end. */
+                var cx = 7, cz = 8, R = 6.5, E = R + BR, AL = 1.25;
+                var room = SD.union(SD.disc(cx, cz, E), SD.disc(cx, cz - E - 0.55, AL), SD.disc(cx, cz + E + 0.55, AL));
+                var arm = spinner(cx, cz, 11.6, 0.32, { spin: TAU / 12, h: 0.6 });
+                arm.kind = 'mirror';
+                return {
+                    name: 'Lighthouse', par: 3,
+                    blurb: 'A beam sweeps the round room, twice every twelve seconds. Time a line across it, or hug the mirrored wall and creep round under its reach.',
+                    pads: [form(room, { box: [cx - E - 0.3, cz - E - 2.2, cx + E + 0.3, cz + E + 2.2], tol: 0.004, mirror: true })],
+                    extra: [pillar(cx, cz, 0.75, { tint: 0xfff1b8, h: 1.6 }), arm],
+                    tee: { x: cx, z: cz - E - 0.55 }, cup: { x: cx, z: cz + E + 0.55 }
+                };
+            })())
+        ];
+    })();
+
     /* ── the long game, the eighth: Blossom Brook ─────────────────────────
 
        The owner again, the day after Emberwood: "nice, can you do more
@@ -9382,7 +9577,7 @@
         {
             id: 'freeform', name: 'Freeform', icon: '✺',
             tint: '#f0abfc',
-            blurb: 'Holes drawn as pictures rather than built out of lanes: spirals, fractals, a space-filling curve, a combination lock and the Mandelbrot set. Nothing here is a box.'
+            blurb: 'Holes drawn as pictures rather than built out of lanes: spirals, fractals, mirrors and the curves that focus them, a prism. Nothing here is a box.'
         },
         {
             id: 'long', name: 'Long game', icon: '\u27FF',
@@ -9512,6 +9707,14 @@
             blurb: 'Six holes drawn from mathematics on a lake at dusk: cracked paving, a nautilus, a space-filling curve, the Sierpinski triangle, a combination lock and the Mandelbrot set.',
             theme: 'dream',
             holes: fractal
+        },
+        {
+            id: 'prism',
+            group: 'freeform',
+            name: 'Prism Pavilion',
+            blurb: 'Six holes drawn from optics in a glass pavilion at night, the rails silvered so a bounce gives everything back: an ellipse, a parabolic dish, a periscope, a kaleidoscope, a prism and a lighthouse.',
+            theme: 'prism',
+            holes: prism
         },
         {
             id: 'parkland',
