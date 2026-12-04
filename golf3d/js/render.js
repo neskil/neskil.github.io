@@ -8271,9 +8271,10 @@
        "what is the ground made of". */
     function groundMaterial(theme) {
         var mat = new THREE.MeshLambertMaterial({
+            // `paving` lays the floor in setts or carpet instead (textures.js).
             map: TX.rock(theme.surround === 'rock'
                 ? (theme.ground || '#9c8466')
-                : (theme.floor || '#3f4450'))
+                : (theme.floor || '#3f4450'), theme.paving)
         });
         mat.onBeforeCompile = surroundShader;
         return mat;

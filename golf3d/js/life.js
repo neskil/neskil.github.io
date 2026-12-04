@@ -581,6 +581,23 @@ window.G3 = window.G3 || {};
         T.ring = new THREE.TorusGeometry(1, 0.22, 4, 16).toNonIndexed();
         T.disc = new THREE.CylinderGeometry(1, 1, 1, 14).toNonIndexed();
         T.frustum = new THREE.CylinderGeometry(0.2, 1, 1, 12).toNonIndexed();
+        // A mill chimney's taper: a little narrower at the top than the foot.
+        T.taper = new THREE.CylinderGeometry(0.72, 1, 1, 10).toNonIndexed();
+        // A window: one face towards +z, which is all of a window anyone sees.
+        T.quad = new THREE.PlaneGeometry(1, 1).toNonIndexed();
+        // A dome: the top half of a ball, its rim at y = 0.
+        T.dome = new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed();
+        /* A ridge roof: a prism with its ridge along x, a unit wide in z and a
+           unit tall, standing on y = 0 — gable ends at the two sides. */
+        var pr = new THREE.BufferGeometry(), A = [-0.5, 0, -0.5], B = [-0.5, 0, 0.5], C = [-0.5, 1, 0],
+            D = [0.5, 0, -0.5], E = [0.5, 0, 0.5], F = [0.5, 1, 0];
+        pr.setAttribute('position', new THREE.Float32BufferAttribute([].concat(
+            A, B, C, D, F, E,           // the gables
+            B, F, C, B, E, F,           // the front slope
+            A, F, D, A, C, F,           // the back slope
+            A, E, B, A, D, E), 3));     // the underside
+        pr.computeVertexNormals();
+        T.prism = pr;
     }
 
     // A spot in a band round the hole: `inner` to `outer` units out from the
@@ -1065,13 +1082,15 @@ window.G3 = window.G3 || {};
             w.flock({ bird: 0x26262e });
         },
         works: function (w) {
-            var i, p;
+            var i, p, R0 = Math.max(w.hx, w.hz);
+            // The yard's own chimneys, brick, with a band at the top and smoke.
             for (i = 0; i < 3; i++) {
                 p = w.spot(8, 20, 2);
                 if (!p) continue;
                 var y = w.ground(p.x, p.z), h = 7 + w.rnd() * 5;
-                w.b.add(T.post, 0x6b3f33, p.x, y + h / 2, p.z, 0.7, h, 0.7);
-                w.b.add(T.post, 0x3a3a3a, p.x, y + h + 0.2, p.z, 0.8, 0.4, 0.8);
+                w.b.add(T.taper, 0x6b3f33, p.x, y + h / 2, p.z, 0.75, h, 0.75);
+                w.b.add(T.post, 0x3a3a3a, p.x, y + h + 0.2, p.z, 0.62, 0.4, 0.62);
+                w.b.add(T.post, 0x4a3028, p.x, y + 0.4, p.z, 0.95, 0.8, 0.95);
                 smoke(w.group, p.x, y + h + 0.6, p.z, { colour: 0x9a9a9a, period: 6, rise: 7, n: 7, size: 1.3, alpha: 0.5 });
             }
             for (i = 0; i < 6; i++) {
@@ -1081,14 +1100,82 @@ window.G3 = window.G3 || {};
                 if (w.rnd() < 0.5) w.b.add(T.box, 0x8a6a40, p.x, gy + 0.4, p.z, 0.8, 0.8, 0.8, w.rnd() * 3);
                 else w.b.add(T.post, i % 2 ? 0x2f6b9a : 0xb04a32, p.x, gy + 0.5, p.z, 0.35, 1.0, 0.35);
             }
+            // The yard's stock: coal heaps, crates stacked on pallets, drums.
+            for (i = 0; i < 3; i++) {
+                p = w.spot(6, 16, 3);
+                if (!p) continue;
+                var hy = w.ground(p.x, p.z), hr = 1.8 + w.rnd() * 1.2;
+                w.b.add(T.cone, 0x1e1e22, p.x, hy + hr * 0.42, p.z, hr, hr * 0.85, hr, w.rnd() * 3);
+                w.b.add(T.cone, 0x2a2a30, p.x + hr * 0.5, hy + hr * 0.25, p.z - hr * 0.3, hr * 0.6, hr * 0.5, hr * 0.6, w.rnd() * 3);
+            }
+            for (i = 0; i < 4; i++) {
+                p = w.spot(4, 14, 1.8);
+                if (!p) continue;
+                var sy = w.ground(p.x, p.z), syaw = w.rnd() * 6.28, sc = Math.cos(syaw), ss = Math.sin(syaw), j, n2 = 2 + Math.floor(w.rnd() * 3);
+                w.b.add(T.box, 0x6b5236, p.x, sy + 0.06, p.z, 2.6, 0.12, 1.2, syaw);
+                for (j = 0; j < n2; j++) {
+                    var ox = (j % 2 - 0.5) * 1.15, oy = Math.floor(j / 2) * 0.95;
+                    w.b.add(T.box, j % 3 ? 0x8a6a40 : 0x7a5a36, p.x + ox * sc, sy + 0.6 + oy, p.z - ox * ss, 1.05, 0.9, 1.0, syaw + (w.rnd() - 0.5) * 0.15);
+                }
+            }
+            for (i = 0; i < 4; i++) {
+                p = w.spot(3, 12, 1.2);
+                if (!p) continue;
+                var dy = w.ground(p.x, p.z), dc = [0x2f6b9a, 0xb04a32, 0x3f5a3a][i % 3];
+                for (var d = 0; d < 4; d++) {
+                    w.b.add(T.post, dc, p.x + (d % 2) * 0.75 - 0.37, dy + 0.5, p.z + Math.floor(d / 2) * 0.75 - 0.37, 0.34, 1.0, 0.34);
+                }
+            }
+            // Lamps round the yard, sodium-warm against the blue.
+            for (i = 0; i < 10; i++) {
+                var a = i / 10 * Math.PI * 2 + 0.3, lr = R0 + 7;
+                var lx = w.cx + Math.cos(a) * lr, lz = w.cz + Math.sin(a) * lr;
+                if (!w.clear(lx, lz, 0.6)) continue;
+                var ly = w.ground(lx, lz);
+                w.b.add(T.post, 0x23262c, lx, ly + 2, lz, 0.08, 4, 0.08);
+                w.b.add(T.box, 0x23262c, lx, ly + 4, lz, 0.8, 0.12, 0.2, -a);
+                w.glow.add(T.ball, 0xffc46a, lx - Math.cos(a) * 0.35, ly + 3.88, lz - Math.sin(a) * 0.35, 0.2, 0.12, 0.2);
+            }
+            /* The mill town: sheds in front, mills behind them, and the back
+               row the tall spinning mills with every floor lit. */
+            var chim = skyline(w, w.far, {
+                rows: [{ r: 36, w: [6, 10], h: [4, 6], gap: 1 }, { r: 50, w: [8, 14], h: [8, 13], gap: 3 },
+                    { r: 68, w: [10, 16], h: [13, 20], gap: 4 }],
+                walls: [0x6b3a2e, 0x5a3328, 0x7a4434, 0x63382c, 0x4e3a34],
+                trim: 0x2e2826, roofCol: [0x2e3440, 0x343a46, 0x283038],
+                roofs: ['saw', 'saw', 'flat', 'pitch'],
+                towers: 0, stacks: 0.35,
+                lit: 0xffcf6a, dark: 0x1a1c22, litShare: 0.52
+            });
+            // Tall mill chimneys among the roofs, smoking.
+            for (i = 0; i < 6; i++) {
+                var ca = w.rnd() * 6.28, cr = R0 + 44 + w.rnd() * 24;
+                var cx2 = w.cx + Math.cos(ca) * cr, cz2 = w.cz + Math.sin(ca) * cr;
+                if (!w.clear(cx2, cz2, 3)) continue;
+                var cy = w.ground(cx2, cz2) - 0.5, ch = 20 + w.rnd() * 10;
+                w.far.add(T.taper, 0x6b3a2e, cx2, cy + ch / 2, cz2, 1.4, ch, 1.4);
+                w.far.add(T.post, 0x2e2826, cx2, cy + ch, cz2, 1.15, 0.8, 1.15);
+                if (i < 3) smoke(w.group, cx2, cy + ch + 0.6, cz2, { colour: 0x7a7c84, period: 9, rise: 12, n: 5, size: 2.4, alpha: 0.4, spread: 1.6 });
+            }
+            for (i = 0; i < 2; i++) {
+                p = w.ahead(46 + w.rnd() * 18, 14 + w.rnd() * 18);
+                if (w.clear(p.x, p.z, 8)) towerMill(w, w.far, p.x, p.z, 14 + w.rnd() * 5);
+            }
+            var ga = w.rnd() * 6.28;
+            p = { x: w.cx + Math.cos(ga) * (R0 + 58), z: w.cz + Math.sin(ga) * (R0 + 58) };
+            if (w.clear(p.x, p.z, 12)) gasholder(w, w.far, p.x, p.z, 8);
+            ga += 2 + w.rnd();
+            p = { x: w.cx + Math.cos(ga) * (R0 + 30), z: w.cz + Math.sin(ga) * (R0 + 30) };
+            if (w.clear(p.x, p.z, 3)) waterTower(w, w.far, p.x, p.z);
+            moon(w, 140, 34, 0xf2efe2, 7);
             w.flock({ bird: 0x1e1e22 });
         },
         arcade: function (w) {
-            var i, p, cols = [0xff4fa3, 0x4fe3ff, 0xffe14f, 0x9b6bff];
+            var i, p, cols = NEON, R0 = Math.max(w.hx, w.hz);
             for (i = 0; i < 8; i++) {
                 p = w.spot(4, 18, 1);
                 if (!p) continue;
-                var y = w.ground(p.x, p.z), h = 1.5 + w.rnd() * 3, c = cols[i % cols.length];
+                var y = w.ground(p.x, p.z), h = 1.5 + w.rnd() * 3, c = cols[i % 4];
                 w.b.add(T.post, 0x2a1d3d, p.x, y + h / 2, p.z, 0.25, h, 0.25);
                 w.glow.add(T.ring, c, p.x, y + h + 0.1, p.z, 0.45, 0.45, 0.45 * 1.4, 0, Math.PI / 2);
             }
@@ -1097,7 +1184,7 @@ window.G3 = window.G3 || {};
                 if (!p) continue;
                 var g = spinner(w.group, p.x, w.ground(p.x, p.z) + 2.5 + w.rnd() * 2, p.z, 'y', 0.6 + w.rnd(), w.rnd() * 6);
                 var shape = new THREE.Mesh(i % 2 ? new THREE.OctahedronGeometry(0.6, 0) : new THREE.TorusGeometry(0.6, 0.12, 6, 16),
-                    new THREE.MeshBasicMaterial({ color: cols[i % cols.length] }));
+                    new THREE.MeshBasicMaterial({ color: cols[i % 4] }));
                 shape.rotation.x = 0.5;
                 g.add(shape);
             }
@@ -1105,9 +1192,35 @@ window.G3 = window.G3 || {};
                 p = w.spot(5, 14, 2);
                 if (p) w.b.add(T.ball, 0xd8dde3, p.x, w.ground(p.x, p.z) + 0.9, p.z, 0.9, 0.9, 0.9);
             }
+            /* The machines, in a ring round the table facing in: cabinets in
+               twos and threes along it with a pinball machine now and then. */
+            var ring = R0 + 13, n = Math.floor(Math.PI * 2 * ring / 1.15), a0 = w.rnd() * 6.28, k = 0;
+            for (i = 0; i < n; i++) {
+                // Gaps between the banks, so it is a room and not a fence.
+                if (i % 7 === 6 || i % 7 === 5) continue;
+                var a = a0 + i / n * Math.PI * 2, mx = w.cx + Math.cos(a) * ring, mz = w.cz + Math.sin(a) * ring;
+                if (!w.clear(mx, mz, 1.2)) continue;
+                var yaw = Math.atan2(w.cx - mx, w.cz - mz);
+                if (i % 7 === 3) pinTable(w, mx, mz, yaw, k++);
+                else cabinet(w, mx, mz, yaw, k++);
+            }
+            hallWalls(w, w.far, R0 + 44, 12);
         },
         clockwork: function (w) {
-            var i, p;
+            var i, p, a, R = Math.max(16, Math.max(w.hx, w.hz) + 9);
+            // The court's floor is a clock, with the hole at its hub.
+            courtDial(w, R);
+            // Gas lamps round the rim of the dial, lit for the dusk.
+            for (i = 0; i < 14; i++) {
+                a = i / 14 * Math.PI * 2 + 0.2;
+                var lx = w.cx + Math.cos(a) * (R + 0.9), lz = w.cz + Math.sin(a) * (R + 0.9);
+                if (!w.clear(lx, lz, 0.6)) continue;
+                var ly = w.ground(lx, lz);
+                w.b.add(T.post, 0x2a2622, lx, ly + 0.2, lz, 0.2, 0.4, 0.2);
+                w.b.add(T.post, 0x2a2622, lx, ly + 1.7, lz, 0.07, 3.0, 0.07);
+                w.b.add(T.cone, 0x2a2622, lx, ly + 3.6, lz, 0.3, 0.28, 0.3);
+                w.glow.add(T.ball, 0xffd58a, lx, ly + 3.25, lz, 0.2, 0.27, 0.2);
+            }
             for (i = 0; i < 5; i++) {
                 p = w.spot(5, 18, 3);
                 if (!p) continue;
@@ -1138,9 +1251,44 @@ window.G3 = window.G3 || {};
                 w.b.add(T.post, 0xb08d3c, p.x, py + ph2 / 2, p.z, 0.18, ph2, 0.18);
                 w.b.add(T.ball, 0xd4b25a, p.x, py + ph2 + 0.2, p.z, 0.28, 0.28, 0.28);
             }
-            // …and a clock face the size of a house, still telling the time.
+            // …a clock face the size of a house, still telling the time,
             p = w.spot(12, 18, 4);
             if (p) clockFace(w, p.x, p.z);
+            // an orrery ahead of the tee, where the player looks,
+            for (i = 0; i < 6; i++) {
+                p = w.ahead(12 + w.rnd() * 6, 9 + w.rnd() * 5);
+                if (w.clear(p.x, p.z, 7.5)) { orrery(w, p.x, p.z); break; }
+            }
+            // and a pendulum off to one side.
+            p = w.spot(9, 18, 4);
+            if (p) pendulum(w, p.x, p.z);
+
+            /* The town the court is in: three rows of it, the back row the
+               tallest, clock towers among the roofs. */
+            var chim = skyline(w, w.far, {
+                rows: [{ r: 40, w: [4, 7], h: [5, 9], gap: 1.2 }, { r: 54, w: [5, 9], h: [8, 13], gap: 1.6 },
+                    { r: 72, w: [6, 11], h: [12, 19], gap: 2.4 }],
+                walls: [0x8a6a4a, 0x7a5a3e, 0x9a7a58, 0x6e5440, 0xa08466],
+                trim: 0x4a3828, roofCol: [0x3e4a52, 0x4a5258, 0x7a4a32, 0x3a3f46, 0xa8763a],
+                roofs: ['pitch', 'pitch', 'dome', 'flat', 'pitch'],
+                towers: 0.09, clocks: 0xfff0c8, stacks: 0.55,
+                lit: 0xffc870, dark: 0x2e2620, litShare: 0.34
+            });
+            /* Giant gear trains turning behind the roofs: the works of the
+               town's own clock, too big to keep indoors. */
+            var R0 = Math.max(w.hx, w.hz);
+            for (i = 0; i < 3; i++) {
+                a = w.rnd() * 6.28;
+                p = i ? { x: w.cx + Math.cos(a) * (R0 + 62), z: w.cz + Math.sin(a) * (R0 + 62) } : w.ahead(48 + w.rnd() * 6, 14 + w.rnd() * 8);
+                if (!w.clear(p.x, p.z, 20)) continue;
+                gearTrain(w, p.x, p.z, i === 1 ? [9, 5.5] : [7.5, 11, 6], [0xb08d3c, 0x8a8f96, 0xa8643a], 0.05 * (i % 2 ? -1 : 1));
+            }
+            // Steam off a few of the chimneys.
+            for (i = 0; i < 4 && chim.length; i++) {
+                var ch = chim.splice(Math.floor(w.rnd() * chim.length), 1)[0];
+                smoke(w.group, ch.x, ch.y, ch.z, { colour: 0xece2d2, period: 8 + w.rnd() * 3, rise: 9, n: 5, size: 1.7, alpha: 0.42, spread: 1.2 });
+            }
+            airship(w, R0 + 28, 11);
             w.flock({ bird: 0x3a3a3a });
         },
         mill: function (w) {
@@ -1532,6 +1680,463 @@ window.G3 = window.G3 || {};
         rig({ step: function (t) { turn.rotation.z = ph + rate * t; } });
     }
 
+    /* ── the clockwork court's own (v1.327.0) ──
+
+       It was a brown sky over a brown floor with five gears on it, and the
+       floor ran flat to the horizon with nothing on it at all: the one course
+       named for a place that had no place round it. What it is now, from the
+       hole outwards: the court's floor is a clock — a dial laid into the setts
+       with the hole as its hub and two hands sweeping round under the slab;
+       gas lamps round the dial's rim; an orrery and a pendulum among the
+       gears; and past them the town the court belongs to, roofs and domes and
+       clock towers lit in their windows, with giant gear trains turning
+       behind the roofs, steam off the chimneys and an airship going round. */
+
+    var dialTex = null;
+    function dialTexture() {
+        if (dialTex) return dialTex;
+        var cv = document.createElement('canvas'), s = 1024, c = s / 2, g, i, a, r;
+        cv.width = cv.height = s;
+        g = cv.getContext('2d');
+        function ring(r0, col) { g.beginPath(); g.arc(c, c, r0, 0, 6.2832); g.fillStyle = col; g.fill(); }
+        ring(c, '#22170a');           // the bronze rim
+        ring(c * 0.965, '#1c140c');
+        ring(c * 0.95, '#3e2c12');    // the chapter ring, old brass
+        ring(c * 0.70, '#1c140c');
+        ring(c * 0.685, '#1e1a17');   // the dial plate: dark stone
+        // The minute track: sixty ticks, every fifth a long one.
+        g.strokeStyle = '#140d06';
+        for (i = 0; i < 60; i++) {
+            a = i / 60 * Math.PI * 2;
+            g.lineWidth = i % 5 ? 4 : 9;
+            r = i % 5 ? 0.90 : 0.87;
+            g.beginPath();
+            g.moveTo(c + Math.sin(a) * c * r, c - Math.cos(a) * c * r);
+            g.lineTo(c + Math.sin(a) * c * 0.94, c - Math.cos(a) * c * 0.94);
+            g.stroke();
+        }
+        // Roman numerals, each turned so its foot is towards the hub, XII
+        // at the top of the canvas (which the mesh turns to face down the hole).
+        var NUM = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+        g.fillStyle = '#120b05';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.font = 'bold ' + Math.round(s * 0.085) + 'px Georgia, "Times New Roman", serif';
+        for (i = 0; i < 12; i++) {
+            a = i / 12 * Math.PI * 2;
+            g.save();
+            g.translate(c + Math.sin(a) * c * 0.775, c - Math.cos(a) * c * 0.775);
+            g.rotate(a);
+            g.fillText(NUM[i], 0, 0);
+            g.restore();
+        }
+        dialTex = new THREE.CanvasTexture(cv);
+        dialTex.anisotropy = 4;
+        return dialTex;
+    }
+
+    /* The dial in the floor, with the hole at its hub, and its two hands.
+       It is ground, not a prop — laid flat at the floor's own height, a slab's
+       depth below anything the ball rolls on — so it is drawn under the hole
+       on purpose and is kept out of the world's batch, which the suite holds
+       clear of the hole's footprint. */
+    function courtDial(w, R) {
+        var y = w.ground(w.cx, w.cz), h = w.hole;
+        var dx = h.cup.x - h.tee.x, dz = h.cup.z - h.tee.z, L = Math.hypot(dx, dz) || 1;
+        var face = new THREE.Group();
+        face.position.set(w.cx, y, w.cz);
+        // XII down the line of play, so the numerals read upright from the tee.
+        face.rotation.y = Math.atan2(-dx / L, -dz / L);
+        w.group.add(face);
+        var geo = new THREE.CircleGeometry(R, 96);
+        geo.rotateX(-Math.PI / 2);
+        var mat = new THREE.MeshLambertMaterial({ map: dialTexture(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        var disc = new THREE.Mesh(geo, mat);
+        disc.position.y = 0.03;
+        disc.receiveShadow = true;
+        face.add(disc);
+        // Spade hands in gilt, flat on the dial and bright against its dark
+        // plate: the minute hand round in two minutes, the hour hand twelve
+        // times slower.
+        var steel = new THREE.MeshLambertMaterial({ color: 0x9c7a3a });
+        var hands = [[R * 0.86, R * 0.045, 1 / 120], [R * 0.6, R * 0.07, 1 / 1440]].map(function (hd, k) {
+            var sh = new THREE.Shape(), len = hd[0], wd = hd[1];
+            sh.moveTo(-wd * 0.5, -len * 0.14);
+            sh.lineTo(wd * 0.5, -len * 0.14);
+            sh.lineTo(wd * 0.35, len * 0.72);
+            sh.lineTo(wd * 1.3, len * 0.8);
+            sh.lineTo(0, len);
+            sh.lineTo(-wd * 1.3, len * 0.8);
+            sh.lineTo(-wd * 0.35, len * 0.72);
+            sh.closePath();
+            var hg = new THREE.ShapeGeometry(sh);
+            hg.rotateX(-Math.PI / 2);
+            var m = new THREE.Mesh(hg, steel);
+            m.position.y = 0.07 + k * 0.03;
+            m.receiveShadow = true;
+            face.add(m);
+            return { m: m, w: hd[2], ph: w.rnd() * 6.28 };
+        });
+        rig({ step: function (t) { for (var k = 0; k < 2; k++) hands[k].m.rotation.y = -(hands[k].ph + t * hands[k].w * 6.283); } });
+    }
+
+    /* A town on the horizon, as one batch that casts no shadow (the shadow
+       camera stops well short of it): rows of houses, halls and towers in a
+       ring round the hole, each turned to face it, the back rows taller so
+       the skyline climbs away; pitched, domed, spired and flat roofs with
+       chimney stacks; and a scatter of lit windows on the faces towards the
+       hole, in the unlit batch so they glow through the dusk. `o` names the
+       palette and the shapes, so a works town and a clockmakers' town are
+       the same code. Returns the tops of the chimneys, for steam. */
+    function skyline(w, far, o) {
+        var rows = o.rows, chimneys = [], i, k, ring, ang, x, z, yaw, bw, bd, bh, y, col, roof, c, s;
+        var R0 = Math.max(w.hx, w.hz);
+        for (k = 0; k < rows.length; k++) {
+            ring = R0 + rows[k].r;
+            ang = w.rnd() * 6.28;
+            var end = ang + Math.PI * 2;
+            while (ang < end) {
+                bw = rows[k].w[0] + w.rnd() * (rows[k].w[1] - rows[k].w[0]);
+                var step = (bw + 0.6 + w.rnd() * rows[k].gap) / ring;
+                ang += step / 2;
+                x = w.cx + Math.cos(ang) * ring;
+                z = w.cz + Math.sin(ang) * ring;
+                ang += step / 2;
+                if (!w.clear(x, z, bw)) continue;
+                yaw = Math.atan2(w.cx - x, w.cz - z);
+                c = Math.cos(yaw); s = Math.sin(yaw);
+                bd = bw * (0.7 + w.rnd() * 0.5);
+                var tower = w.rnd() < (o.towers || 0) * (k ? 1.4 : 0.4);
+                bh = tower ? rows[k].h[1] * (1.5 + w.rnd() * 0.5) : rows[k].h[0] + w.rnd() * (rows[k].h[1] - rows[k].h[0]);
+                if (tower) { bw = Math.min(bw, 4 + w.rnd() * 1.5); bd = bw; }
+                y = w.ground(x, z) - 0.5;
+                col = o.walls[Math.floor(w.rnd() * o.walls.length)];
+                far.add(T.box, col, x, y + bh / 2, z, bw, bh, bd, yaw);
+                // A string course under the roof, a shade darker.
+                far.add(T.box, o.trim, x, y + bh - 0.3, z, bw + 0.3, 0.45, bd + 0.3, yaw);
+                roof = tower ? 'spire' : o.roofs[Math.floor(w.rnd() * o.roofs.length)];
+                var rc = o.roofCol[Math.floor(w.rnd() * o.roofCol.length)];
+                if (roof === 'pitch') {
+                    far.add(T.prism, rc, x, y + bh, z, bw * 1.06, bw * 0.42, bd * 1.08, yaw);
+                } else if (roof === 'dome') {
+                    far.add(T.dome, rc, x, y + bh, z, bw * 0.42, bw * 0.42, bw * 0.42, yaw);
+                    far.add(T.post, o.trim, x, y + bh + bw * 0.42 + 0.5, z, 0.12, 1.0, 0.12);
+                } else if (roof === 'spire') {
+                    far.add(T.cone, rc, x, y + bh + bw * 0.9, z, bw * 0.62, bw * 1.8, bw * 0.62, yaw + Math.PI / 4);
+                } else if (roof === 'saw') {
+                    // A works shed's sawtooth: three north lights in a row.
+                    for (i = 0; i < 3; i++) {
+                        var lx = (i - 1) * bw / 3;
+                        far.add(T.box, rc, x + lx * c, y + bh + 0.7, z - lx * s, bw / 3 * 0.9, 1.4, bd, yaw, 0, 0.5);
+                        if (o.lit) w.glow.add(T.box, o.lit, x + lx * c + 0.25 * c, y + bh + 0.65, z - lx * s - 0.25 * s, 0.12, 1.0, bd * 0.8, yaw, 0, 0.5);
+                    }
+                } else {
+                    far.add(T.box, o.trim, x, y + bh + 0.3, z, bw * 0.9, 0.6, bd * 0.9, yaw);
+                }
+                // Chimney stacks on the ordinary roofs.
+                if (!tower && w.rnd() < (o.stacks || 0.5)) {
+                    var sx = (w.rnd() - 0.5) * bw * 0.6, sh = 1.4 + w.rnd() * 1.6;
+                    far.add(T.box, o.trim, x + sx * c, y + bh + sh / 2 + 0.4, z - sx * s, 0.7, sh, 0.7, yaw);
+                    chimneys.push({ x: x + sx * c, y: y + bh + sh + 0.4, z: z - sx * s });
+                }
+                // The windows on the face towards the hole: a grid of them,
+                // some lit. On a tower, a clock face instead, near the top.
+                var fz = bd / 2 + 0.05, nx = Math.max(1, Math.floor(bw / 1.9)), ny = Math.max(1, Math.floor((bh - 1.5) / 2.4));
+                if (tower && o.clocks) {
+                    var cr = bw * 0.36, cy = y + bh - cr - 0.9;
+                    w.glow.add(T.disc, o.clocks, x + s * fz, cy, z + c * fz, cr, 0.1, cr, yaw, Math.PI / 2);
+                    far.add(T.ring, o.trim, x + s * (fz + 0.05), cy, z + c * (fz + 0.05), cr, cr, cr * 0.8, yaw);
+                    far.add(T.box, 0x1e1a16, x + s * (fz + 0.1), cy + cr * 0.3, z + c * (fz + 0.1), 0.14, cr * 0.65, 0.05, yaw, 0, 0.4);
+                    far.add(T.box, 0x1e1a16, x + s * (fz + 0.1), cy, z + c * (fz + 0.1), cr * 0.5, 0.16, 0.05, yaw, 0, 0.2);
+                    ny = Math.max(0, ny - 2);
+                }
+                for (var iy = 0; iy < ny; iy++) {
+                    for (var ix = 0; ix < nx; ix++) {
+                        var wx = (ix - (nx - 1) / 2) * (bw / nx), wy = y + 1.6 + iy * 2.4;
+                        var lit = w.rnd() < o.litShare;
+                        (lit ? w.glow : far).add(T.quad, lit ? o.lit : o.dark, x + wx * c + s * fz, wy, z - wx * s + c * fz,
+                            0.62, 1.05, 1, yaw);
+                    }
+                }
+            }
+        }
+        return chimneys;
+    }
+
+    // A train of gears standing on edge, half sunk in the ground and meshing,
+    // each turning against its neighbour at the rate its size gives it.
+    function gearTrain(w, x, z, sizes, hexes, w0) {
+        var y = w.ground(x, z), face = Math.atan2(w.cx - x, w.cz - z);
+        var tx = Math.cos(face), tz = -Math.sin(face), u = 0, rate = w0;
+        for (var i = 0; i < sizes.length; i++) {
+            if (i) {
+                u += (sizes[i - 1] + sizes[i]) * 0.97;
+                rate = -rate * sizes[i - 1] / sizes[i];
+            }
+            gear(w, x + tx * u, y + sizes[i] * 0.55, z + tz * u, sizes[i], false, rate, hexes[i % hexes.length], face);
+        }
+    }
+
+    /* An orrery as tall as a house: a brass column on a stepped plinth, the
+       sun lit on top of it, and the planets on arms going round it each at
+       its own pace — the ringed one slowest. */
+    function orrery(w, x, z) {
+        var y = w.ground(x, z), H = 4.6, BR = 0xc9974a, k;
+        w.b.add(T.disc, 0x4a3a2a, x, y + 0.3, z, 2.2, 0.6, 2.2);
+        w.b.add(T.disc, 0x6b5a3a, x, y + 0.75, z, 1.6, 0.3, 1.6);
+        w.b.add(T.post, BR, x, y + H / 2 + 0.6, z, 0.22, H, 0.22);
+        w.b.add(T.ring, BR, x, y + H + 0.6, z, 1.25, 1.25, 1.0, 0, Math.PI / 2);
+        w.glow.add(T.ball, 0xffd27a, x, y + H + 1.35, z, 0.75, 0.75, 0.75);
+        var PL = [[2.4, 0.22, 0x9aa3ad, 0.5], [3.6, 0.34, 0x6aa0d8, 0.31], [5.0, 0.3, 0xc4603a, 0.2], [6.8, 0.55, 0xd9b77a, 0.11]];
+        for (k = 0; k < PL.length; k++) {
+            // Each arm, its drop and its planet are one mesh that turns.
+            var g = spinner(w.group, x, y + H + 0.9 - k * 0.42, z, 'y', PL[k][3], w.rnd() * 6.28);
+            var pb = new Batch(), L = PL[k][0], pr = PL[k][1];
+            pb.add(T.box, BR, L / 2, 0, 0, L, 0.07, 0.07);
+            pb.add(T.box, BR, L, 0.25, 0, 0.06, 0.5, 0.06);
+            pb.add(T.ball, PL[k][2], L, 0.55 + pr, 0, pr, pr, pr);
+            // The last one is ringed.
+            if (k === PL.length - 1) pb.add(T.ring, 0xe6d3a0, L, 0.55 + pr, 0, pr * 1.7, pr * 1.7, pr * 0.5, 0, -1.2);
+            g.add(pb.mesh());
+        }
+    }
+
+    /* A long-case pendulum out in the open: a brass frame, the rod, and a
+       bob the size of a cartwheel swinging across the line of sight. */
+    function pendulum(w, x, z) {
+        // Face on to the hole: the frame across the line of sight, the bob's
+        // face towards the player and its swing from side to side.
+        var y = w.ground(x, z), H = 9, yaw = Math.atan2(w.cx - x, w.cz - z);
+        var c = Math.cos(yaw), s = Math.sin(yaw), BR = 0xb08d3c;
+        w.b.add(T.post, BR, x - c * 2.6, y + H / 2, z + s * 2.6, 0.2, H, 0.2);
+        w.b.add(T.post, BR, x + c * 2.6, y + H / 2, z - s * 2.6, 0.2, H, 0.2);
+        w.b.add(T.box, 0x6b5a3a, x, y + H + 0.2, z, 6.0, 0.5, 0.6, yaw);
+        w.b.add(T.box, 0x4a3a2a, x, y + 0.15, z, 6.4, 0.3, 1.4, yaw);
+        var pivot = new THREE.Group();
+        pivot.position.set(x, y + H - 0.1, z);
+        pivot.rotation.y = yaw;
+        w.group.add(pivot);
+        var swing = new THREE.Group();
+        pivot.add(swing);
+        var rod = new THREE.Mesh(new THREE.BoxGeometry(0.1, 6.4, 0.1), new THREE.MeshLambertMaterial({ color: 0x8a8f96 }));
+        rod.position.y = -3.2;
+        swing.add(rod);
+        var bob = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.3, 24), new THREE.MeshLambertMaterial({ color: 0xd4b25a }));
+        bob.rotation.x = Math.PI / 2;
+        bob.position.y = -6.9;
+        bob.castShadow = rod.castShadow = true;
+        swing.add(bob);
+        var ph = w.rnd() * 6;
+        rig({ step: function (t) { swing.rotation.z = Math.sin(t * 1.2 + ph) * 0.38; } });
+    }
+
+    /* An airship going round the town: a canvas envelope with brass ribs,
+       a gondola, tail fins and a propeller turning, on a slow wide circle. */
+    function airship(w, R, H) {
+        var g = spinner(w.group, w.cx, w.ground(w.cx, w.cz) + H, w.cz, 'y', -0.035, w.rnd() * 6.28);
+        var ship = new THREE.Group();
+        ship.position.x = R;
+        g.add(ship);
+        var CLOTH = 0xd9c49a, BRASS = 0xb08d3c, sb = new Batch(), i;
+        sb.add(T.ball, CLOTH, 0, 0, 0, 2.2, 2.2, 6.4);
+        for (i = -2; i <= 2; i++) {
+            var k = Math.sqrt(1 - Math.pow(i * 1.4 / 6.4, 2));
+            sb.add(T.ring, BRASS, 0, 0, i * 1.4, 2.16 * k, 2.16 * k, 1);
+        }
+        sb.add(T.box, 0x5a3f2a, 0, -2.6, 0, 0.9, 0.7, 2.6);
+        sb.add(T.box, 0x3a2a1e, 0, -2.0, 0, 0.12, 1.0, 0.12);
+        for (i = 0; i < 4; i++) {
+            var fa = i * Math.PI / 2;
+            sb.add(T.box, CLOTH, Math.sin(fa) * 2.0, Math.cos(fa) * 2.0, -5.4, 0.08, 1.8, 1.8, 0, 0, -fa);
+        }
+        var body = sb.mesh();
+        body.castShadow = false;
+        ship.add(body);
+        var prop = spinner(ship, 0, -2.6, -1.6, 'z', 9, 0), pb = new Batch();
+        pb.add(T.box, BRASS, 0, 0, 0, 0.12, 1.5, 0.05);
+        pb.add(T.box, BRASS, 0, 0, 0, 1.5, 0.12, 0.05);
+        prop.add(pb.mesh());
+    }
+
+    /* ── the works' own (v1.327.0) ──
+
+       Windmill Works was a grey floor under the stars with three chimneys
+       standing on it, and the night beyond them was a flat band of haze. It is
+       a mill town on the night shift now: the yard is setts, and round it the
+       brick mills stand with their windows lit, sawtooth sheds glowing along
+       their north lights, a gasholder in its frame, a water tank on legs, tower
+       windmills turning on the skyline, and a full moon coming up over it. */
+
+    // A tower windmill on the skyline: a brick tower, a cap, four sails turning
+    // on one mesh, lit windows up the tower.
+    function towerMill(w, far, x, z, H) {
+        var y = w.ground(x, z) - 0.5, yaw = Math.atan2(w.cx - x, w.cz - z), c = Math.cos(yaw), s = Math.sin(yaw), i;
+        far.add(T.taper, 0x5a3a30, x, y + H / 2, z, H * 0.2, H, H * 0.2);
+        far.add(T.cone, 0x2e3440, x, y + H + H * 0.1, z, H * 0.17, H * 0.22, H * 0.17);
+        for (i = 0; i < 3; i++) {
+            w.glow.add(T.quad, 0xffcf6a, x + s * H * 0.185 * (1 - i * 0.08), y + H * (0.3 + i * 0.22), z + c * H * 0.185 * (1 - i * 0.08),
+                H * 0.035, H * 0.06, 1, yaw);
+        }
+        var face = new THREE.Group();
+        face.position.set(x + s * H * 0.2, y + H * 0.98, z + c * H * 0.2);
+        face.rotation.y = yaw;
+        w.group.add(face);
+        var hub = spinner(face, 0, 0, 0, 'z', 0.5 + w.rnd() * 0.3, w.rnd() * 6), sb = new Batch();
+        for (i = 0; i < 4; i++) {
+            var a = i * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), L = H * 0.62;
+            sb.add(T.box, 0x3a2e26, -sa * L / 2, ca * L / 2, 0, H * 0.025, L, H * 0.025, 0, 0, a);
+            sb.add(T.box, 0xcfc6b2, -sa * L * 0.58 + ca * H * 0.05, ca * L * 0.58 + sa * H * 0.05, 0, H * 0.1, L * 0.78, H * 0.01, 0, 0, a);
+        }
+        var sails = sb.mesh();
+        sails.castShadow = false;
+        hub.add(sails);
+    }
+
+    // A gasholder: the bell in its ring of lattice columns, banded with the
+    // guide rails round the top.
+    function gasholder(w, far, x, z, R) {
+        var y = w.ground(x, z), H = R * 1.1, i, a;
+        far.add(T.disc, 0x4a5a52, x, y + H * 0.42, z, R * 0.92, H * 0.84, R * 0.92);
+        far.add(T.dome, 0x52625a, x, y + H * 0.84, z, R * 0.92, R * 0.18, R * 0.92);
+        for (i = 0; i < 12; i++) {
+            a = i / 12 * Math.PI * 2;
+            far.add(T.box, 0x6a3a30, x + Math.cos(a) * R, y + H / 2, z + Math.sin(a) * R, 0.35, H, 0.35, -a);
+        }
+        for (i = 0; i < 3; i++) far.add(T.ring, 0x6a3a30, x, y + H * (0.36 + i * 0.32), z, R, R, R * 0.25, 0, Math.PI / 2);
+    }
+
+    function waterTower(w, far, x, z) {
+        var y = w.ground(x, z), i, a;
+        for (i = 0; i < 4; i++) {
+            a = i / 4 * Math.PI * 2 + 0.78;
+            far.add(T.box, 0x3a3a40, x + Math.cos(a) * 1.6, y + 4, z + Math.sin(a) * 1.6, 0.25, 8.2, 0.25, 0, 0.1 * Math.sin(a), -0.1 * Math.cos(a));
+        }
+        far.add(T.box, 0x4a4e58, x, y + 9.4, z, 4.2, 2.8, 4.2, 0.4);
+        far.add(T.cone, 0x2e3440, x, y + 11.3, z, 3.2, 1.0, 3.2, 0.4);
+    }
+
+    // A full moon over the horizon ahead, with a halo, out of the fog.
+    function moon(w, dist, side, hex, size) {
+        var p = w.ahead(dist, side), y = w.ground(p.x, p.z);
+        var g = new THREE.Group();
+        g.position.set(p.x, y + size * 4.6, p.z);
+        g.rotation.y = Math.atan2(w.cx - p.x, w.cz - p.z);
+        w.group.add(g);
+        g.add(new THREE.Mesh(new THREE.CircleGeometry(size, 40),
+            new THREE.MeshBasicMaterial({ color: hex, fog: false, toneMapped: false })));
+        // The halo is a soft glow behind it (textures.js → dot), added on.
+        var halo = new THREE.Mesh(new THREE.PlaneGeometry(size * 6, size * 6),
+            new THREE.MeshBasicMaterial({ color: hex, map: G3.textures && G3.textures.dot, transparent: true, opacity: 0.22,
+                blending: THREE.AdditiveBlending, fog: false, depthWrite: false, toneMapped: false }));
+        halo.position.z = -0.05;
+        g.add(halo);
+    }
+
+    /* ── the parlour's own (v1.327.0) ──
+
+       Pinball Parlour was a purple floor under the stars with a few neon
+       posts on it: a basement with nothing in it. It is the arcade now —
+       arcade carpet underfoot, a ring of cabinets round the table with their
+       screens lit and their marquees glowing, pinball machines among them,
+       and far out the walls of the hall, lined with neon tube and signs. The
+       stars stay: the roof is still nominally the sky. */
+
+    var NEON = [0xff4fa3, 0x4fe3ff, 0xffe14f, 0x9b6bff, 0x5bff9a];
+
+    // An upright cabinet facing `yaw`: the body, the angled panel, the screen
+    // lit, the marquee over it lit in its own colour.
+    function cabinet(w, x, z, yaw, k) {
+        var y = w.ground(x, z), c = Math.cos(yaw), s = Math.sin(yaw);
+        var body = [0x1c1630, 0x2a1238, 0x10202e, 0x2e1a1a][k % 4], neon = NEON[k % NEON.length];
+        function at(lz) { return [x + s * lz, z + c * lz]; }
+        w.b.add(T.box, body, x, y + 1.0, z, 0.95, 2.0, 0.85, yaw);
+        w.b.add(T.box, neon, x - c * 0.49, y + 1.0, z + s * 0.49, 0.03, 1.6, 0.6, yaw);   // side art stripe
+        w.b.add(T.box, neon, x + c * 0.49, y + 1.0, z - s * 0.49, 0.03, 1.6, 0.6, yaw);
+        var q = at(0.5);
+        w.b.add(T.box, 0x15121c, q[0], y + 1.02, q[1], 0.95, 0.12, 0.42, yaw, -0.3);
+        q = at(0.43);
+        w.glow.add(T.quad, [0x7fe7ff, 0x9dff9a, 0xffb0e0, 0xfff1a0][k % 4], q[0], y + 1.5, q[1], 0.66, 0.5, 1, yaw, -0.18);
+        q = at(0.36);
+        w.glow.add(T.quad, neon, q[0], y + 1.9, q[1], 0.86, 0.22, 1, yaw);
+        w.glow.add(T.ball, NEON[(k + 2) % NEON.length], at(0.62)[0] - c * 0.15, y + 1.12, at(0.62)[1] + s * 0.15, 0.04, 0.04, 0.04);
+    }
+
+    // A pinball machine: the table on its legs, tilted to the player, and
+    // the backbox standing up behind it with its glass lit.
+    function pinTable(w, x, z, yaw, k) {
+        var y = w.ground(x, z), c = Math.cos(yaw), s = Math.sin(yaw), i, neon = NEON[k % NEON.length];
+        for (i = 0; i < 4; i++) {
+            var lx = (i % 2 - 0.5) * 0.6, lz = (i < 2 ? -0.5 : 0.5) * 1.1;
+            w.b.add(T.box, 0x2a2a30, x + lx * c + lz * s, y + 0.4, z - lx * s + lz * c, 0.06, 0.8, 0.06, yaw);
+        }
+        w.b.add(T.box, 0x1a1428, x, y + 0.92, z, 0.74, 0.3, 1.4, yaw, -0.06);
+        w.glow.add(T.box, 0x231a40, x, y + 1.08, z, 0.64, 0.02, 1.28, yaw, -0.06);
+        w.glow.add(T.ball, neon, x - s * 0.2, y + 1.1, z - c * 0.2, 0.06, 0.03, 0.06);
+        w.glow.add(T.ball, NEON[(k + 1) % NEON.length], x + c * 0.15 - s * 0.35, y + 1.1, z - s * 0.15 - c * 0.35, 0.06, 0.03, 0.06);
+        w.b.add(T.box, 0x1a1428, x - s * 0.66, y + 1.55, z - c * 0.66, 0.74, 0.9, 0.18, yaw);
+        w.glow.add(T.quad, neon, x - s * 0.56, y + 1.58, z - c * 0.56, 0.62, 0.7, 1, yaw);
+    }
+
+    // A neon sign: the word on a canvas, the tube's own colour as a blur
+    // round a white-hot core, added on so it glows against the dark.
+    function neonSign(text, hex) {
+        var cv = document.createElement('canvas'), g = cv.getContext('2d'), col = '#' + ('00000' + hex.toString(16)).slice(-6);
+        cv.width = 512; cv.height = 128;
+        // As big as fits: a long word is set smaller rather than cut off.
+        var px = 84;
+        g.font = 'bold ' + px + 'px "Arial Black", Arial, sans-serif';
+        px = Math.min(px, Math.floor(px * 440 / Math.max(1, g.measureText(text).width)));
+        g.font = 'bold ' + px + 'px "Arial Black", Arial, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.shadowColor = col;
+        g.shadowBlur = 22;
+        g.lineWidth = 9;
+        g.strokeStyle = col;
+        g.strokeText(text, 256, 66);
+        g.shadowBlur = 8;
+        g.lineWidth = 3;
+        g.strokeStyle = '#ffffff';
+        g.strokeText(text, 256, 66);
+        var t = new THREE.CanvasTexture(cv);
+        return new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending,
+            depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
+    }
+
+    /* The walls of the hall: a ring of dark panels a long way out, two runs
+       of neon tube along them, and signs over the top. */
+    function hallWalls(w, far, R, H) {
+        var n = Math.ceil(Math.PI * 2 * R / 6), i, a, x, z, yaw, k;
+        for (i = 0; i < n; i++) {
+            a = i / n * Math.PI * 2;
+            x = w.cx + Math.cos(a) * R; z = w.cz + Math.sin(a) * R;
+            yaw = Math.atan2(w.cx - x, w.cz - z);
+            var y = w.ground(x, z) - 0.5, wd = Math.PI * 2 * R / n + 0.1;
+            far.add(T.box, i % 2 ? 0x2c2140 : 0x33264a, x, y + H / 2, z, wd, H, 1.0, yaw);
+            far.add(T.box, 0x0c0a12, x + Math.sin(yaw) * 0.55, y + 0.6, z + Math.cos(yaw) * 0.55, wd, 1.2, 0.2, yaw);
+            w.glow.add(T.box, NEON[0], x + Math.sin(yaw) * 0.55, y + 3.2, z + Math.cos(yaw) * 0.55, wd, 0.16, 0.08, yaw);
+            w.glow.add(T.box, NEON[1], x + Math.sin(yaw) * 0.55, y + H - 1.6, z + Math.cos(yaw) * 0.55, wd, 0.16, 0.08, yaw);
+            // Every third panel a pilaster of upright tube between the runs.
+            if (i % 3 === 0) {
+                w.glow.add(T.box, NEON[3], x + Math.sin(yaw) * 0.56 - Math.cos(yaw) * wd / 2, y + (H + 1.6) / 2, z + Math.cos(yaw) * 0.56 + Math.sin(yaw) * wd / 2,
+                    0.14, H - 4.8, 0.08, yaw);
+            }
+        }
+        var WORDS = [['PINBALL', NEON[0]], ['ARCADE', NEON[1]], ['TILT', NEON[2]], ['HI-SCORE', NEON[3]], ['FREE PLAY', NEON[4]]];
+        // The first straight down the line of play, the rest spaced round.
+        var p0 = w.ahead(R - Math.max(w.hx, w.hz) - 1.5, 0), a0 = Math.atan2(p0.z - w.cz, p0.x - w.cx);
+        for (k = 0; k < WORDS.length; k++) {
+            a = a0 + k / WORDS.length * Math.PI * 2;
+            // Stood well off the wall: the sign is flat and the wall curves,
+            // and its ends sank into the panels behind it.
+            x = w.cx + Math.cos(a) * (R - 3); z = w.cz + Math.sin(a) * (R - 3);
+            var sign = new THREE.Mesh(new THREE.PlaneGeometry(18, 4.5), neonSign(WORDS[k][0], WORDS[k][1]));
+            sign.position.set(x, w.ground(x, z) + H * 0.55, z);
+            sign.rotation.y = Math.atan2(w.cx - x, w.cz - z);
+            w.group.add(sign);
+        }
+    }
+
     function lighthouse(w, x, z) {
         var y = w.ground(x, z);
         rocks(w.b, x, y - 0.6, z, 2.6, 0x7d766c, w.rnd);
@@ -1847,7 +2452,10 @@ window.G3 = window.G3 || {};
         var w = {
             group: group, hole: hole, rnd: rnd, cx: P0.cx, cz: P0.cz,
             b: new Batch(), glow: new Batch(),
-            spot: P0.spot, ahead: P0.ahead,
+            spot: P0.spot, ahead: P0.ahead, clear: P0.clear, hx: P0.hx, hz: P0.hz,
+            // Scenery too far out for the shadow camera (a town on the
+            // horizon): one more batch, lit but casting no shadow.
+            far: new Batch(),
             ground: function (x, z) { return ground ? ground(x, z) : 0; },
             // Ground of the plain's own (craters): drawn in its material, so
             // it carries uvs as well, at the plain's tiling.
@@ -1858,6 +2466,7 @@ window.G3 = window.G3 || {};
         var props = w.b.count(), glow = w.glow.count(), m, meshes = [];
         if ((m = w.b.mesh())) { group.add(m); meshes.push(m); }
         if ((m = w.glow.mesh(true))) { group.add(m); meshes.push(m); }
+        if ((m = w.far.mesh())) { m.castShadow = false; group.add(m); meshes.push(m); props += w.far.count(); }
         if (w.ground3 && w.ground3.p.length) {
             var gg = new THREE.BufferGeometry();
             gg.setAttribute('position', new THREE.Float32BufferAttribute(w.ground3.p, 3));

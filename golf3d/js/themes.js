@@ -25,6 +25,8 @@
      cloudLum   scales the cloud colours, for the same reason.
      ground     tints the rock, so two rock courses are not the same place.
      floor      the same for a `floor` surround.
+     paving     lays that floor rather than leaving it rock: 'setts' for a
+                court or a yard, 'carpet' for the arcade (textures.js).
      machine    what the marks on a travelator, a launch pad and a pipe mouth
                 are painted (render.js, "the machinery"). They have to be the
                 first thing read from the tee, and what colour does that
@@ -292,7 +294,8 @@
             rail: 0xf472b6,
             stars: 0.7,
             cloudLum: 0.16,
-            surroundY: -2.2, surround: 'floor', floor: '#110c17',
+            // Arcade carpet (textures.js), and the hall round it (life.js).
+            surroundY: -2.2, surround: 'floor', floor: '#100b18', paving: 'carpet',
             water: 0x1c5f8f,
             side: '#3b2a4a',
             /* Its own grade, over the weather's, as the grid world has (render.js
@@ -310,13 +313,20 @@
            mechanism readable from the tee. The surround is workshop floor, and
            the rails are the same brass as the works. */
         clockwork: {
-            sky: [0x4a2f14, 0xe0a45c],
-            fog: 0xe0a45c,
-            sun: 0xffd79a, sunPos: [-11, 9, 6], ambient: 0xc08c50, ambientI: 0.62,
+            /* A real dusk since v1.327.0: indigo overhead going down to amber
+               at the rooftops. It was brown over orange, the same colour as
+               the floor, and the court sat in one muddy wash with no horizon;
+               the cold top is what makes the brass read warm. `air` pushes the
+               fog back so the town round the court (life.js) stands clear. */
+            air: 1.5,
+            sky: [0x2c3160, 0xf0ad6a],
+            fog: 0xeaa76a,
+            sun: 0xffd79a, sunPos: [-11, 9, 6], ambient: 0xb89070, ambientI: 0.62,
             grass: ['#4a7f45', '#40713d'],
             rail: 0xc9974a,
             cloudLum: 0.85,
-            surroundY: -2.5, surround: 'floor', floor: '#3a2b1e',
+            // The court is paved: dark granite setts round a dial in the floor.
+            surroundY: -2.5, surround: 'floor', floor: '#4a4038', paving: 'setts',
             water: 0x2d6a86,
             side: '#6b543a'
         },
@@ -752,16 +762,20 @@
             side: '#c9c4b6'
         },
         works: {
-            sky: [0x0d121d, 0x33405e],
-            fog: 0x33405e,
+            /* The mill town round the yard (life.js, v1.327.0) wants to be
+               seen, so the fog starts further out, and the bottom of the sky
+               has the warmth of the town's own lights in it. */
+            air: 1.4,
+            sky: [0x0d121d, 0x3d4462],
+            fog: 0x3a4260,
             sun: 0xffe0b0, sunPos: [6, 14, -4], ambient: 0x5a6c94, ambientI: 0.75,
             grass: ['#2f7f5c', '#2a7355'],
             rail: 0xd9b36a,
             stars: 0.9,             // the one course played after dark
             cloudLum: 0.20,         // …so its clouds are moonlit, not sunlit
-            surroundY: -2.6, surround: 'floor',
+            surroundY: -2.6, surround: 'floor', paving: 'setts',
             water: 0x2b6f8f,
-            floor: '#2b2f39',
+            floor: '#30343e',
             side: '#4a4a55'
         }
     };

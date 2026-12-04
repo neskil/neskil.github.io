@@ -538,6 +538,140 @@
         });
     }
 
+    /* A paved floor rather than a rock one (theme.paving): granite setts laid
+       in courses, each course offset half a stone from the last, every stone
+       a little different in size, tone and how domed it is, with dark mortar
+       between them. For a court and a works yard, where a floor of rock noise
+       read as a desert. Sixteen courses to a tile, so a stone is a little over
+       half a unit across — about the size of a ball's travel in a frame at
+       full pace, which is what makes it read as ground rather than as tiles.
+
+       The shader's de-tiling noise lands on top of it as it does on the rock,
+       which here reads as wear: some patches of the yard darker and some sun-
+       bleached. */
+    function settsTexture(tint) {
+        return canvasTex(512, function (g, s) {
+            var rows = 16, rh = s / rows, r, x, w, shade, y;
+            g.fillStyle = 'rgba(0,0,0,1)';
+            g.fillRect(0, 0, s, s);
+            g.fillStyle = tint;
+            g.globalAlpha = 0.42;
+            g.fillRect(0, 0, s, s);           // the mortar: the tint, dark
+            g.globalAlpha = 1;
+            for (r = 0; r < rows; r++) {
+                y = r * rh;
+                x = (r % 2) * rh * 0.7 - rh * 1.4;
+                while (x < s) {
+                    w = rh * (1.15 + Math.random() * 0.55);
+                    shade = 0.78 + Math.random() * 0.36;
+                    // Drawn twice across the seam so the tile repeats.
+                    stone(x, y, w, shade);
+                    if (x < 0) stone(x + s, y, w, shade);
+                    if (x + w > s) stone(x - s, y, w, shade);
+                    x += w;
+                }
+            }
+            function stone(x0, y0, w0, k) {
+                var gap = rh * 0.09, x1 = x0 + gap, y1 = y0 + gap, ww = w0 - gap * 2, hh = rh - gap * 2;
+                var rad = Math.min(ww, hh) * 0.28;
+                g.save();
+                g.beginPath();
+                g.moveTo(x1 + rad, y1);
+                g.arcTo(x1 + ww, y1, x1 + ww, y1 + hh, rad);
+                g.arcTo(x1 + ww, y1 + hh, x1, y1 + hh, rad);
+                g.arcTo(x1, y1 + hh, x1, y1, rad);
+                g.arcTo(x1, y1, x1 + ww, y1, rad);
+                g.closePath();
+                g.fillStyle = tint;
+                g.fill();
+                g.clip();
+                // Its own tone, then a dome: lit on the sun's side, in its own
+                // shadow on the other, which is what makes a sett a stone.
+                g.fillStyle = k > 1 ? 'rgba(255,255,255,' + ((k - 1) * 0.9) + ')' : 'rgba(0,0,0,' + ((1 - k) * 0.9) + ')';
+                g.fillRect(x1, y1, ww, hh);
+                var grd = g.createLinearGradient(x1, y1, x1 + ww * 0.4, y1 + hh);
+                grd.addColorStop(0, 'rgba(255,255,255,0.16)');
+                grd.addColorStop(0.55, 'rgba(255,255,255,0)');
+                grd.addColorStop(1, 'rgba(0,0,0,0.22)');
+                g.fillStyle = grd;
+                g.fillRect(x1, y1, ww, hh);
+                for (var n = 0; n < 14; n++) {
+                    g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.08)';
+                    g.fillRect(x1 + Math.random() * ww, y1 + Math.random() * hh, 1 + Math.random() * 2, 1 + Math.random() * 2);
+                }
+                g.restore();
+            }
+        });
+    }
+
+    /* Arcade carpet (theme.paving 'carpet'): the black pile with neon
+       confetti on it that every amusement arcade has had since the eighties —
+       zigzags, rings, triangles and stars in the cabinet colours, scattered
+       so no two are the same and drawn across the seams so it repeats. It is
+       lit, not glowing; under the parlour's dim light it reads as a carpet
+       you could stand on, and the shapes catch the neon. */
+    function carpetTexture(tint) {
+        // Darker than the neon itself: the texture is handed over as linear
+        // and comes out a good deal brighter than it is drawn (README → "Light").
+        var COLS = ['#8a2456', '#227a8c', '#8a7a24', '#4f3690', '#2a8a52'];
+        return canvasTex(512, function (g, s) {
+            var n, x, y, k, c, a, sz;
+            g.fillStyle = tint;
+            g.fillRect(0, 0, s, s);
+            // The pile: a fine speckle so the black is cloth, not paint.
+            for (n = 0; n < 7000; n++) {
+                g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.05)';
+                g.fillRect(Math.random() * s | 0, Math.random() * s | 0, 1, 1);
+            }
+            g.lineCap = 'round';
+            g.lineJoin = 'round';
+            for (n = 0; n < 46; n++) {
+                x = Math.random() * s; y = Math.random() * s;
+                c = COLS[n % COLS.length]; a = Math.random() * 6.283; sz = 8 + Math.random() * 10;
+                k = n % 5;
+                for (var dx = -s; dx <= s; dx += s) {
+                    for (var dy = -s; dy <= s; dy += s) {
+                        if (x + dx < -40 || x + dx > s + 40 || y + dy < -40 || y + dy > s + 40) continue;
+                        shape(x + dx, y + dy, k, c, a, sz);
+                    }
+                }
+            }
+            function shape(px, py, kind, col, ang, r) {
+                g.save();
+                g.translate(px, py);
+                g.rotate(ang);
+                g.strokeStyle = col;
+                g.fillStyle = col;
+                g.lineWidth = 2.5;
+                g.beginPath();
+                if (kind === 0) {                 // a zigzag
+                    g.moveTo(-r, 0);
+                    for (var i = 1; i <= 4; i++) g.lineTo(-r + i * r / 2, i % 2 ? -r * 0.35 : r * 0.35);
+                    g.stroke();
+                } else if (kind === 1) {          // a ring
+                    g.arc(0, 0, r * 0.5, 0, 6.283);
+                    g.stroke();
+                } else if (kind === 2) {          // a triangle
+                    g.moveTo(0, -r * 0.6); g.lineTo(r * 0.55, r * 0.4); g.lineTo(-r * 0.55, r * 0.4);
+                    g.closePath();
+                    g.stroke();
+                } else if (kind === 3) {          // a star
+                    for (var j = 0; j < 10; j++) {
+                        var rr = j % 2 ? r * 0.22 : r * 0.55, aa = j / 10 * 6.283;
+                        g[j ? 'lineTo' : 'moveTo'](Math.cos(aa) * rr, Math.sin(aa) * rr);
+                    }
+                    g.closePath();
+                    g.fill();
+                } else {                          // a squiggle
+                    g.moveTo(-r, 0);
+                    g.bezierCurveTo(-r * 0.4, -r * 0.8, r * 0.1, r * 0.8, r * 0.8, -r * 0.1);
+                    g.stroke();
+                }
+                g.restore();
+            }
+        });
+    }
+
     function dotTexture() {
         return canvasTex(64, function (g, s) {
             var grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
@@ -697,9 +831,13 @@
        every course can share the one upload.
        Cached by tint: two holes on the same course ask for the same rock, and
        rebuilding it was a canvas thrown away every hole load. */
-    function rock(tint) {
-        if (!rocks[tint]) rocks[tint] = dress(rockTexture(tint));
-        return rocks[tint];
+    function rock(tint, paving) {
+        var key = (paving || 'rock') + tint;
+        if (!rocks[key]) {
+            rocks[key] = dress(paving === 'setts' ? settsTexture(tint)
+                : paving === 'carpet' ? carpetTexture(tint) : rockTexture(tint));
+        }
+        return rocks[key];
     }
 
     G3.textures = {
