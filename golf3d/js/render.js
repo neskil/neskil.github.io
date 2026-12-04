@@ -9299,6 +9299,10 @@
                 // Fades out by the edge, unevenly: the noise eats the rim first.
                 '  float edge = 1.0 - smoothstep(0.25, 1.0, r + (n - 0.5) * 0.5);',
                 '  float a = strength * edge * (0.55 + 0.6 * n);',
+                // The cup's ring (seed 1) at about a third of the tee's: at
+                // full strength it read as a white halo round the hole (the
+                // owner, v1.325.1: "make the white more subtle").
+                '  a *= mix(1.0, 0.35, vW.y);',
                 '  #ifdef USE_FOG',
                 '    #ifdef FOG_EXP2',
                 '      float f = 1.0 - exp(-fogDensity * fogDensity * fogDepth * fogDepth);',
