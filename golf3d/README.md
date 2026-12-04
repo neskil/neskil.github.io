@@ -7124,15 +7124,33 @@ builds a little world round the slab:
 | lagoon | sand islands with palms, more fish, terns |
 | quarry | rubble, cut blocks, a timber derrick swinging its load, crows |
 | highland | pines and boulders, sheep wandering, a pair of eagles |
-| works | chimneys trailing smoke, crates and drums |
-| arcade | neon-ringed pillars, shapes spinning in the air, giant pinballs |
-| clockwork | gears the size of houses turning in trains, cogs on the floor, a clock face telling the time |
+| works | a setts yard with brick chimneys smoking, coal heaps, crates and drums, sodium lamps; round it a mill town on the night shift — brick mills with lit windows, sawtooth sheds, tall chimneys, a gasholder, a water tower, tower windmills turning — and a full moon |
+| arcade | arcade carpet; neon-ringed pillars, shapes spinning in the air, giant pinballs; a ring of cabinets and pinball machines with their screens lit; the hall's walls far out, with neon tube and signs |
+| clockwork | a court of setts with a bronze clock dial laid under the hole and its gilt hands sweeping round; gas lamps, gears, an orrery, a pendulum, a clock face telling the time; a town of roofs, domes and lit clock towers round it, giant gear trains behind the roofs, steam, an airship |
 | mill | a windmill with its sails going round, hay bales, trees |
 | belfry | gravestones, dead trees, lamps, a flock of pigeons |
 | icehouse | ice crystals, snowmen, snowy pines, penguins waddling |
 | fairground | a Ferris wheel with its cabins hanging level, striped tents, balloons let go, lights |
 | volcano | a smoking volcano with a glowing crater and embers, lava pools, obsidian |
 | lunar | craters, a rocket and its flag, a ringed planet on the horizon, a satellite, shooting stars |
+
+**The three courses that had no horizon have a place round them now**
+(v1.326.0). Clockwork Court, Windmill Works and Pinball Parlour each stood on a
+flat floor that ran bare to the fog — a brown court under a brown sky, a grey
+yard, a purple basement — and the owner asked for better background and
+landscape, naming Clockwork. What they share is `life.skyline`: rows of
+buildings in a ring round the hole, each turned to face it, the back rows
+taller so the skyline climbs, pitched, domed, spired, flat or sawtooth roofs,
+chimney stacks, and a grid of windows on the face towards the hole with a share
+of them lit in the unlit batch. It goes into a third batch, `w.far`, lit but
+casting no shadow (the shadow camera stops well short of it), and the theme's
+`air` pushes the fog back far enough for the rows to stand in layers of haze.
+The floor is laid rather than rock (`theme.paving`: `setts` or `carpet`,
+textures.js), and windows are single quads, which halved the triangles; a hole
+of Clockwork's world is about nineteen thousand, a hundred-odd meshes. The
+clock dial under each Clockwork hole is ground, not a prop: it lies at the
+floor's own height, a slab's depth below anything the ball rolls on, and is
+kept out of the batch the suite holds clear of the hole's footprint.
 
 Two rules decide where anything goes. **Nothing stands on the hole**: every
 prop is outside the hole's bounds by a clear margin *including its own size*,

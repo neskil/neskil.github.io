@@ -25,6 +25,8 @@
      cloudLum   scales the cloud colours, for the same reason.
      ground     tints the rock, so two rock courses are not the same place.
      floor      the same for a `floor` surround.
+     paving     lays that floor rather than leaving it rock: 'setts' for a
+                court or a yard, 'carpet' for the arcade (textures.js).
      machine    what the marks on a travelator, a launch pad and a pipe mouth
                 are painted (render.js, "the machinery"). They have to be the
                 first thing read from the tee, and what colour does that
