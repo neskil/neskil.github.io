@@ -1289,7 +1289,7 @@ window.G3 = window.G3 || {};
                 p = w.spot(3, 14, 1.8);
                 if (!p) continue;
                 y = w.ground(p.x, p.z); s = 0.7 + w.rnd() * 0.5;
-                w.b.add(T.box, 0xcfd3e6, p.x, y + s * 0.8, p.z, s * 1.5, s * 1.6, s * 1.5, w.rnd() * 3);
+                w.b.add(T.box, 0x2c2850, p.x, y + s * 0.8, p.z, s * 1.5, s * 1.6, s * 1.5, w.rnd() * 3);
                 g = new THREE.Group();
                 g.position.set(p.x, y + s * 2.25, p.z);
                 g.rotation.y = w.rnd() * 6.28;
@@ -1305,6 +1305,58 @@ window.G3 = window.G3 || {};
                     g.add(strip);
                 }
                 w.group.add(g);
+            }
+        },
+        /* Encore Hall: the hall round the stage, in the dark. Speaker
+           stacks, light trusses each throwing a cone of warm light down,
+           and music notes in gold hanging in the air, turning and bobbing. */
+        stage: function (w) {
+            var i, p, y, s, yaw, g;
+            var gold = new THREE.MeshPhongMaterial({
+                color: 0xf2c14e, emissive: 0x6a4308, specular: 0xffffff, shininess: 90
+            });
+            var light = new THREE.MeshBasicMaterial({
+                color: 0xffd9a0, transparent: true, opacity: 0.035, blending: THREE.AdditiveBlending,
+                depthWrite: false, side: THREE.DoubleSide
+            });
+            for (i = 0; i < 4; i++) {
+                p = w.spot(3, 12, 2.2);
+                if (!p) continue;
+                y = w.ground(p.x, p.z); s = 0.8 + w.rnd() * 0.4; yaw = w.rnd() * 6.28;
+                w.b.add(T.box, 0x141117, p.x, y + s, p.z, s * 1.2, s * 2, s, yaw);
+                w.b.add(T.box, 0x3b3640, p.x + Math.sin(yaw) * s * 0.51, y + s, p.z + Math.cos(yaw) * s * 0.51,
+                    s * 1.0, s * 1.8, 0.04, yaw);
+            }
+            for (i = 0; i < 3; i++) {
+                p = w.spot(4, 14, 3);
+                if (!p) continue;
+                y = w.ground(p.x, p.z); yaw = w.rnd() * 6.28;
+                w.b.add(T.box, 0x26242b, p.x, y + 3.2, p.z, 0.22, 6.4, 0.22, 0);
+                w.b.add(T.box, 0x26242b, p.x, y + 6.3, p.z, 2.2, 0.2, 0.2, yaw);
+                w.b.add(T.box, 0x1a181d, p.x + Math.cos(yaw) * 0.8, y + 6.0, p.z - Math.sin(yaw) * 0.8, 0.4, 0.45, 0.4, yaw);
+                var cone = new THREE.Mesh(new THREE.ConeGeometry(1.7, 6, 24, 1, true), light);
+                cone.position.set(p.x + Math.cos(yaw) * 0.8, y + 3, p.z - Math.sin(yaw) * 0.8);
+                w.group.add(cone);
+            }
+            var headGeo = new THREE.SphereGeometry(0.3, 14, 10), stemGeo = new THREE.BoxGeometry(0.06, 1.0, 0.06);
+            var flagGeo = new THREE.BoxGeometry(0.34, 0.09, 0.05);
+            for (i = 0; i < 8; i++) {
+                p = w.spot(2, 15, 1.5);
+                if (!p) continue;
+                (function (base, ph) {
+                    g = new THREE.Group();
+                    g.position.set(p.x, base, p.z);
+                    var head = new THREE.Mesh(headGeo, gold);
+                    head.scale.set(1.25, 0.85, 0.7); head.rotation.z = 0.4;
+                    var stem = new THREE.Mesh(stemGeo, gold);
+                    stem.position.set(0.32, 0.5, 0);
+                    var tail = new THREE.Mesh(flagGeo, gold);
+                    tail.position.set(0.47, 0.88, 0); tail.rotation.z = -0.6;
+                    g.add(head, stem, tail);
+                    w.group.add(g);
+                    var me = g;
+                    rig({ step: function (t) { me.position.y = base + Math.sin(t * 0.9 + ph) * 0.25; me.rotation.y = ph + t * 0.45; } });
+                })(w.ground(p.x, p.z) + 2.2 + w.rnd() * 2.6, w.rnd() * 6.28);
             }
         },
         lunar: function (w) {

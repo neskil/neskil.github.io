@@ -694,7 +694,7 @@
             sun: 0xb9b2ff, sunPos: [8, 12, -5], ambient: 0x7c78c8, ambientI: 0.8,
             grass: ['#4a5bd0', '#4152c2'],
             rail: 0xe9e4ff,
-            mirror: 0xa9b3d8,
+            mirror: 0x8fd6ff,
             machine: 0x7df9ff,
             stars: 0.9,
             cloudLum: 0.1,
@@ -706,10 +706,32 @@
             /* A floor, not a lake: the sea reflects its sky, and a night sky
                in it came out a grey chop flecked with foam. Near black, so
                the felt, the silver and the spectra are what is lit. */
-            surroundY: -1.6, surround: 'floor', floor: '#08071a',
+            surroundY: -1.6, surround: 'floor', floor: '#020106',
             ridge: { colour: '#2a1f4a', cap: '#6d5a9c', peak: 7, rough: 0.4 },
             water: 0x120e30,
-            side: '#c9cde2'
+            side: '#4a4470'
+        },
+        /* Encore Hall (freeform): a concert stage with the house lights
+           down — red felt like the seats, brass rails, a warm spot from
+           above, and the dark of the hall all round. The instruments wear
+           their own colours (pad.tint, wall.tint). */
+        stage: {
+            sky: [0x050307, 0x2b0d1c],
+            fog: 0x1c0b15,
+            sun: 0xffdcae, sunPos: [-6, 14, -4], ambient: 0x9a7484, ambientI: 0.72,
+            grass: ['#8c2232', '#7f1e2d'],
+            rail: 0xd8b25c,
+            machine: 0xffd34d,
+            stars: 0,
+            cloudLum: 0.03,         // not 0: render reads 0 as unset, and lights them fully
+            birds: false,
+            grade: { bloom: 0.2, threshold: 0.68, rays: 0, exposure: 0.9, contrast: 1.08,
+                saturation: 1.1, vignette: 0.4, grain: 0.025, aberration: 0.2,
+                lift: [0, 0, 0], tint: [1.04, 1, 0.95] },
+            surroundY: -1.4, surround: 'floor', floor: '#050304',
+            ridge: { colour: '#24101a', cap: '#4a2232', peak: 6, rough: 0.3 },
+            water: 0x14080e,
+            side: '#3a1a22'
         },
         /* Half Moon Park (classic): a town's putting park on a summer
            afternoon — lanes of felt laid in poured concrete, white kerbs, a

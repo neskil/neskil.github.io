@@ -63,6 +63,8 @@
                      lines: [['NESKIL', 0.30], ['FRACTAL', 0.17]], sub: 'Self-similar since 1975' },
         prism:     { cloth: '#14102e', ink: '#f5f3ff', accent: '#ffffff', motif: 'prism',
                      lines: [['NESKIL', 0.30], ['OPTICS', 0.18]], sub: 'Angle in, angle out' },
+        encore:    { cloth: '#5e1222', ink: '#fbe7b8', accent: '#f2c14e', motif: 'note',
+                     lines: [['NESKIL', 0.30], ['ENCORE', 0.18]], sub: 'Every bounce a note' },
         // Long game
         parkland:  { cloth: '#1d5a32', ink: '#f3e6b4', accent: '#f3e6b4', motif: 'pennant',
                      lines: [['NESKIL', 0.30], ['GOLF CLUB', 0.16]], sub: 'Members & guests' },
@@ -97,7 +99,7 @@
        from (a showcase deal, an editor playtest). */
     var THEME_DESIGN = {
         seaside: 'seaside', quarry: 'quarry', park: 'halfmoon', works: 'works', arcade: 'parlour',
-        clockwork: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee', dream: 'fractal', prism: 'prism',
+        clockwork: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee', dream: 'fractal', prism: 'prism', stage: 'encore',
         parkland: 'parkland', links: 'whinstone', heath: 'dunmore', canyon: 'redstone',
         alpine: 'alpine', autumn: 'emberwood', spring: 'blossom', neon: 'neon'
     };
@@ -344,6 +346,22 @@
             g.closePath();
             g.globalAlpha = 0.25; g.fill();
             g.globalAlpha = 0.9; g.stroke();
+            break;
+        // A quaver: a sloped head, a stem and its tail.
+        case 'note':
+            x = W * 0.7; y = H * 0.66; r = H * 0.1;
+            g.globalAlpha = 0.9;
+            g.fillStyle = a;
+            g.beginPath();
+            g.ellipse(x, y, r * 1.3, r * 0.9, -0.4, 0, Math.PI * 2);
+            g.fill();
+            g.fillRect(x + r * 1.05, y - H * 0.44, Math.max(2, H * 0.03), H * 0.44);
+            g.beginPath();
+            g.moveTo(x + r * 1.05, y - H * 0.44);
+            g.quadraticCurveTo(x + r * 3.2, y - H * 0.3, x + r * 2.4, y - H * 0.12);
+            g.quadraticCurveTo(x + r * 2.6, y - H * 0.28, x + r * 1.05 + H * 0.03, y - H * 0.32);
+            g.closePath();
+            g.fill();
             break;
         case 'grid':
             g.globalAlpha = 0.35;
