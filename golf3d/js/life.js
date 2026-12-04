@@ -1216,6 +1216,16 @@ window.G3 = window.G3 || {};
             var i, p, a, R0 = Math.max(w.hx, w.hz), R = Math.max(16, R0 + 9), edge = R + 9, back = w.aim + Math.PI;
             plaza(w, edge, 'setts', '#4a4038', 0x3a322a, 0.5);
             courtDial(w, R);
+            // A place on the court off the line of play: the view past the
+            // flag is the horizon, and a gear the size of a house stood in it
+            // was all a portrait phone saw from the tee.
+            function aside(inner, outer, m) {
+                for (var k = 0; k < 8; k++) {
+                    var q = w.spot(inner, outer, m);
+                    if (q && Math.abs(((q.a - w.aim) % 6.283 + 9.425) % 6.283 - 3.1416) > 0.8) return q;
+                }
+                return null;
+            }
             // Gas lamps round the rim of the dial, lit for the dusk.
             for (i = 0; i < 8; i++) {
                 a = i / 8 * Math.PI * 2 + 0.2;
@@ -1227,8 +1237,10 @@ window.G3 = window.G3 || {};
                 w.b.add(T.cone, 0x2a2622, lx, ly + 3.6, lz, 0.3, 0.28, 0.3);
                 w.glow.add(T.ball, 0xffd58a, lx, ly + 3.25, lz, 0.2, 0.27, 0.2);
             }
-            for (i = 0; i < 3; i++) {
-                p = w.spot(5, 15, 3);
+            // Two gears on the court, not three: with the clock face and the
+            // orrery a third made the court a scrapyard.
+            for (i = 0; i < 2; i++) {
+                p = aside(5, 15, 3);
                 if (!p) continue;
                 var r = 1.4 + w.rnd() * 2.2, y = w.ground(p.x, p.z);
                 // Alternately lying flat and standing on edge, alternately
@@ -1238,7 +1250,7 @@ window.G3 = window.G3 || {};
                     (i % 2 ? -1 : 1) * 0.5 / r, i % 3 ? 0xb08d3c : 0x8a8f96, p.a);
             }
             // Cogs that came off something, lying where they fell.
-            for (i = 0; i < 4; i++) {
+            for (i = 0; i < 2; i++) {
                 p = w.spot(3, 12, 1);
                 if (!p) continue;
                 var cr = 0.35 + w.rnd() * 0.5, cy = w.ground(p.x, p.z) + 0.08, k;
@@ -1250,7 +1262,7 @@ window.G3 = window.G3 || {};
                 }
             }
             // …a clock face the size of a house, still telling the time,
-            p = w.spot(12, 16, 4);
+            p = aside(12, 16, 4);
             if (p) clockFace(w, p.x, p.z);
             // and an orrery ahead of the tee, where the player looks.
             for (i = 0; i < 6; i++) {
@@ -1274,9 +1286,11 @@ window.G3 = window.G3 || {};
             hillTown(w, w.far, p.x, p.z, 11, 13, town);
             // One gear train standing out in the fields, the town clock's
             // works too big to keep indoors.
+            // Off to one side and not too big: at full size it was a wall
+            // across the view on any hole that bends towards it.
             for (i = 0; i < 4; i++) {
-                p = w.ahead(40 + w.rnd() * 12, 16 + w.rnd() * 10);
-                if (w.clear(p.x, p.z, 16)) { gearTrain(w, p.x, p.z, [7, 10.5, 5.5], [0xb08d3c, 0x8a8f96, 0xa8643a], 0.05); break; }
+                p = w.ahead(50 + w.rnd() * 10, 22 + w.rnd() * 8);
+                if (w.clear(p.x, p.z, 11)) { gearTrain(w, p.x, p.z, [4.5, 6.5, 3.5], [0xb08d3c, 0x8a8f96, 0xa8643a], 0.07); break; }
             }
             // Cypresses in the country, never in the town's arc.
             for (i = 0; i < 14; i++) {
