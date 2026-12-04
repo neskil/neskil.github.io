@@ -567,7 +567,8 @@
        hammered head is as hammered in the corner as in the shop. */
     var CF_MODES = {
         brass: 1, stealth: 2, patina: 3, flake: 4, crackle: 5, guilloche: 6,
-        trophy: 7, frost: 8, lava: 9, damascus: 10, oilslick: 11, nebula: 12
+        trophy: 7, frost: 8, lava: 9, damascus: 10, oilslick: 11, nebula: 12,
+        wood: 13, marble: 14, stained: 15
     };
     var CF_GRIPS = { plain: 0, wrap: 1, cord: 2, glow: 3 };
     // Which parts of a club a pattern is worked on: the define each program gets.
@@ -869,6 +870,48 @@
         '    me = 0.35; ro = 0.28;',
         '    em += neb * dens * dens * 1.1 * uCfGlow + vec3(0.95, 0.95, 1.0) * star * mix(0.4, 1.0, lod) * 1.6;',
         '    if (part == 1) { em += neb * 0.35 + uCfC * 0.15; }',
+        // ── The tiers' new finishes (v1.329.0). ──
+        '  } else if (uCfMode == 13) {', // Persimmon: oiled wood, the grain running through the head
+        '    vec3 a0 = alb;',
+        '    vec3 wq = p * 0.45 + 0.9 * vec3(cfNoise(p * 0.12), cfNoise(p * 0.12 + 3.0), cfNoise(p * 0.12 + 6.0));',
+        '    float ring = fract(length(wq.xz + vec2(3.1, 1.7)) * 2.2 + cfNoise(wq * 0.8) * 0.5);',
+        '    float late = smoothstep(0.45, 0.85, ring) * (1.0 - smoothstep(0.9, 1.0, ring));',
+        // Fine straight grain along the head as well as the rings across it.
+        '    float streak = cfNoise(vec3(p.x * 0.35, p.y * 6.0, p.z * 0.35));',
+        '    float pore = cfNoise(vec3(p.x * 0.7, p.y * 9.0, p.z * 0.7)) * lod;',
+        '    vec3 wood = mix(uCfB, a0, 0.35 + 0.4 * cfFbm(p * 0.3));',
+        '    alb = mix(wood, uCfA, clamp(late * 0.9 + (streak - 0.5) * 0.5 * lod, 0.0, 1.0)) * (0.85 + 0.25 * pore);',
+        '    me = 0.0; ro = 0.30 - 0.08 * late;',
+        '    h = -late * 0.002 * lod + pore * 0.0015 * lod;',
+        '    if (part == 1) { alb = a0; ro = 0.2; h = 0.0; }', // the fills: red lacquer
+        '  } else if (uCfMode == 14) {', // Carrara: white marble, grey veins and the odd one in gold leaf
+        '    vec3 mq = p * 0.22;',
+        '    vec3 mw = mq + 1.2 * vec3(cfFbm(mq * 1.3), cfFbm(mq * 1.3 + 4.1), cfFbm(mq * 1.3 + 8.7));',
+        '    float v1 = 1.0 - abs(sin((mw.x + mw.y * 0.6 + mw.z * 0.3) * 6.0 + cfNoise(mw * 2.0) * 4.0));',
+        '    float vein = pow(clamp(v1, 0.0, 1.0), 9.0);',
+        '    float fine = pow(1.0 - abs(cfNoise(mw * 5.0) * 2.0 - 1.0), 14.0) * lod;',
+        '    float gm = step(0.6, cfNoise(mq * 0.9 + 11.0));',
+        '    float gold = vein * gm;',
+        '    alb = mix(alb, alb * vec3(0.92, 0.92, 0.95), cfNoise(mq * 3.0) * 0.5);',
+        '    alb = mix(alb, uCfA, max(vein * (1.0 - gm) * 0.8, fine * 0.35));',
+        '    alb = mix(alb, uCfB, gold);',
+        '    me = gold; ro = mix(0.14, 0.22, gold);',
+        '    h = -vein * 0.002 * lod;',
+        '    if (part == 1) { alb = uCfB; me = 1.0; ro = 0.25; h = 0.0; }', // the fills: gold
+        '  } else if (uCfMode == 15) {', // Stained Glass: panes held in lead, lit from inside
+        '    vec2 vo = cfVoronoi(p * 0.85, cell, at);',
+        '    float lead = 1.0 - smoothstep(0.05, 0.12, vo.y - vo.x);',
+        '    float pick = cfHash(cell);',
+        '    vec3 pane = pick < 0.25 ? uCfA : (pick < 0.5 ? uCfB : (pick < 0.75 ? uCfC : uCfD));',
+        '    float tex = 0.75 + 0.35 * cfNoise(p * 2.2 + cell);',
+        // The light moves through the window, pane by pane.
+        '    float sweep = sin(dot(at / 0.85, vec3(0.5, 0.8, 0.3)) * 0.7 - t * 1.4) * 0.5 + 0.5;',
+        '    float lit = (0.45 + 0.75 * sweep) * tex;',
+        '    alb = mix(pane * 0.3, vec3(0.04, 0.04, 0.05), lead);',
+        '    me = 0.6 * lead; ro = mix(0.08, 0.55, lead);',
+        '    em += pane * lit * (1.0 - lead) * (0.8 + 0.5 * (1.0 - fr)) * mix(0.6, 1.0, lod);',
+        '    h = lead * 0.006 * lod;',
+        '    if (part == 1) { em *= 1.3; h = 0.0; }',
         '  }',
         '}',
         // The grips: a leather wrap, a cord, or a wrap whose seams glow.
@@ -2638,6 +2681,120 @@
             }
         }
     };
+    /* ── the tiers' new prints (v1.329.0) ── */
+    /* Houndstooth is not drawn, it is woven: a 2/2 twill (a cell shows the
+       warp where (x + y) mod 4 < 2, the weft elsewhere) with four dark
+       threads and four light in both directions, which is all a houndstooth
+       is. Eight-pixel threads, eight teeth to a tile. */
+    PRINTS.houndstooth = function (g, N) {
+        var c = 8, n = N / c, rnd = seededRnd(17), x, y;
+        var dark = '#16161a', light = '#efe6d2';
+        for (y = 0; y < n; y++) {
+            for (x = 0; x < n; x++) {
+                var warpUp = (x + y) % 4 < 2;
+                var isDark = warpUp ? (x % 8) < 4 : (y % 8) < 4;
+                g.fillStyle = isDark ? dark : light;
+                g.fillRect(x * c, y * c, c, c);
+            }
+        }
+        // Wool: a little fuzz of both colours over the weave.
+        for (var i = 0; i < 2600; i++) {
+            g.fillStyle = rnd() < 0.5 ? 'rgba(239,230,210,0.10)' : 'rgba(22,22,26,0.12)';
+            g.fillRect(rnd() * N, rnd() * N, 1 + rnd() * 3, 1);
+        }
+    };
+    /* Argyle: tall diamonds on a lattice (navy at the corners, burgundy and
+       moss in turn between them), a cream overcheck stitched through their
+       middles parallel to their sides. Four diamonds across a tile and two
+       up, so the lattice and the overcheck both come back in at the edges. */
+    PRINTS.argyle = function (g, N) {
+        var W = N / 4, H = N / 2, i, j, rnd = seededRnd(29);
+        g.fillStyle = '#1d2c52'; g.fillRect(0, 0, N, N);
+        function diamond(cx, cy) {
+            g.beginPath();
+            g.moveTo(cx, cy - H / 2); g.lineTo(cx + W / 2, cy); g.lineTo(cx, cy + H / 2); g.lineTo(cx - W / 2, cy);
+            g.closePath(); g.fill();
+        }
+        for (j = -1; j <= 2; j++) {
+            for (i = -1; i <= 4; i++) {
+                g.fillStyle = ((i % 2) + 2) % 2 === 0 ? '#7a1c2c' : '#4d6b3a';
+                diamond(i * W + W / 2, j * H + H / 2);
+            }
+        }
+        // The knit: fine vertical stitches all over.
+        for (var k = 0; k < 3200; k++) {
+            g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.10)';
+            g.fillRect(rnd() * N, rnd() * N, 1, 2 + rnd() * 3);
+        }
+        g.strokeStyle = 'rgba(238,227,200,0.85)';
+        g.lineWidth = 2.2;
+        if (g.setLineDash) g.setLineDash([7, 5]);
+        var slope = H / W;
+        for (var kk = -6; kk <= 6; kk++) {
+            g.beginPath(); g.moveTo(-N, slope * -N + kk * H); g.lineTo(2 * N, slope * 2 * N + kk * H); g.stroke();
+            g.beginPath(); g.moveTo(-N, -slope * -N + kk * H); g.lineTo(2 * N, -slope * 2 * N + kk * H); g.stroke();
+        }
+        if (g.setLineDash) g.setLineDash([]);
+    };
+    /* Aloha: palm fronds and hibiscus on deep teal, scattered on a jittered
+       grid so nothing piles up, every one drawn nine times so the shirt
+       tiles. Fronds first, flowers over them. */
+    PRINTS.tropical = function (g, N) {
+        var rnd = seededRnd(53), i;
+        var base = g.createLinearGradient(0, 0, 0, N);
+        base.addColorStop(0, '#0f5a5e'); base.addColorStop(1, '#0b4a50');
+        g.fillStyle = base; g.fillRect(0, 0, N, N);
+        function frond(x, y, len, ang, col) {
+            g.save(); g.translate(x, y); g.rotate(ang);
+            g.strokeStyle = col; g.fillStyle = col; g.lineWidth = len * 0.025;
+            g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * 0.5, -len * 0.12, len, 0); g.stroke();
+            for (var k = 1; k < 14; k++) {
+                var u = k / 14, px = len * u, py = -len * 0.12 * 4 * u * (1 - u) * 0.5;
+                var leaf = len * 0.32 * Math.sin(Math.PI * Math.min(1, u * 1.15));
+                [-1, 1].forEach(function (side) {
+                    g.save(); g.translate(px, py); g.rotate(side * 0.95 + 0.25);
+                    g.beginPath(); g.ellipse(leaf * 0.5, 0, leaf * 0.5, len * 0.022, 0, 0, Math.PI * 2); g.fill();
+                    g.restore();
+                });
+            }
+            g.restore();
+        }
+        function hibiscus(x, y, r, rot, petal, eye) {
+            g.save(); g.translate(x, y); g.rotate(rot);
+            for (var k = 0; k < 5; k++) {
+                g.save(); g.rotate(k / 5 * Math.PI * 2);
+                var gr = g.createRadialGradient(0, -r * 0.2, r * 0.05, 0, -r * 0.55, r * 0.6);
+                gr.addColorStop(0, eye); gr.addColorStop(0.35, petal); gr.addColorStop(1, petal);
+                g.fillStyle = gr;
+                g.beginPath(); g.ellipse(0, -r * 0.55, r * 0.42, r * 0.55, 0, 0, Math.PI * 2); g.fill();
+                g.restore();
+            }
+            g.strokeStyle = '#ffe9a8'; g.lineWidth = r * 0.06;
+            g.beginPath(); g.moveTo(0, 0); g.lineTo(r * 0.55, -r * 0.35); g.stroke();
+            g.fillStyle = '#ffd23f';
+            for (k = 0; k < 5; k++) { g.beginPath(); g.arc(r * (0.45 + 0.03 * k), -r * (0.28 + 0.03 * k), r * 0.05, 0, Math.PI * 2); g.fill(); }
+            g.restore();
+        }
+        var fronds = [], flowers = [], cells = 4, cx, cy;
+        for (cy = 0; cy < cells; cy++) for (cx = 0; cx < cells; cx++) {
+            fronds.push([(cx + rnd()) * N / cells, (cy + rnd()) * N / cells, N * (0.26 + rnd() * 0.1), rnd() * 6.28,
+                rnd() < 0.5 ? '#1f7a4a' : '#2c9a5c']);
+            if ((cx + cy) % 2 === 0) flowers.push([(cx + 0.2 + rnd() * 0.6) * N / cells, (cy + 0.2 + rnd() * 0.6) * N / cells,
+                N * (0.06 + rnd() * 0.025), rnd() * 6.28, rnd() < 0.5 ? '#f06a4f' : '#ff8fb3']);
+        }
+        fronds.forEach(function (f) { tiled(g, N, function (ox, oy) { frond(f[0] + ox, f[1] + oy, f[2], f[3], f[4]); }); });
+        for (i = 0; i < 18; i++) {
+            var lx = rnd() * N, ly = rnd() * N, lr = N * 0.035, la = rnd() * 6.28;
+            tiled(g, N, function (ox, oy) {
+                g.save(); g.translate(lx + ox, ly + oy); g.rotate(la);
+                g.fillStyle = 'rgba(240,250,245,0.75)';
+                g.beginPath(); g.ellipse(0, 0, lr, lr * 0.35, 0, 0, Math.PI * 2); g.fill();
+                g.restore();
+            });
+        }
+        flowers.forEach(function (f) { tiled(g, N, function (ox, oy) { hibiscus(f[0] + ox, f[1] + oy, f[2], f[3], f[4], '#8a0f2a'); }); });
+    };
+
     var _prints = {};
     function printTexture(id) {
         if (!id || !PRINTS[id]) return whiteTexel();

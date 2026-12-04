@@ -55,7 +55,7 @@
     }
 
     function emptySave() {
-        return { courses: {}, holes: {}, rounds: 0, aces: 0, balls: ['tour-white'], freeBalls: [], ball: 'tour-white', club: 'club-stock', cele: 'cele-classic', bag: 'bag-stock' };
+        return { courses: {}, holes: {}, rounds: 0, aces: 0, balls: ['tour-white'], freeBalls: [], ball: 'tour-white', club: 'club-stock', cele: 'cele-classic', bag: 'bag-stock', trail: 'trail-classic' };
     }
 
     /* ── stars, and the holes behind them ──────────────────────────────
@@ -160,7 +160,8 @@
             ball: typeof prev.ball === 'string' && prev.ball ? prev.ball : 'tour-white',
             club: typeof prev.club === 'string' && prev.club ? prev.club : 'club-stock',
             cele: typeof prev.cele === 'string' && prev.cele ? prev.cele : 'cele-classic',
-            bag: typeof prev.bag === 'string' && prev.bag ? prev.bag : 'bag-stock'
+            bag: typeof prev.bag === 'string' && prev.bag ? prev.bag : 'bag-stock',
+            trail: typeof prev.trail === 'string' && prev.trail ? prev.trail : 'trail-classic'
         }, id;
         for (id in prev.courses) {
             if (Object.prototype.hasOwnProperty.call(prev.courses, id)) next.courses[id] = prev.courses[id];
@@ -172,6 +173,7 @@
         if (!ownsBall(next, next.club)) next.club = 'club-stock';
         if (!ownsBall(next, next.cele)) next.cele = 'cele-classic';
         if (!ownsBall(next, next.bag)) next.bag = 'bag-stock';
+        if (!ownsBall(next, next.trail)) next.trail = 'trail-classic';
         return next;
     }
 
@@ -189,6 +191,7 @@
             if (typeof d.club === 'string' && ownsBall(s, d.club)) s.club = d.club;
             if (typeof d.cele === 'string' && ownsBall(s, d.cele)) s.cele = d.cele;
             if (typeof d.bag === 'string' && ownsBall(s, d.bag)) s.bag = d.bag;
+            if (typeof d.trail === 'string' && ownsBall(s, d.trail)) s.trail = d.trail;
             if (d.courses && typeof d.courses === 'object') {
                 for (var id in d.courses) {
                     if (!Object.prototype.hasOwnProperty.call(d.courses, id)) continue;
@@ -298,11 +301,15 @@
         return null;
     }
 
-    // The four free items, one per shelf, that every save owns.
-    function isFree(id) { return id === 'tour-white' || id === 'club-stock' || id === 'cele-classic' || id === 'bag-stock'; }
+    // The five free items, one per shelf, that every save owns.
+    function isFree(id) {
+        return id === 'tour-white' || id === 'club-stock' || id === 'cele-classic' || id === 'bag-stock' || id === 'trail-classic';
+    }
 
     // Which slot of the save an item is equipped on.
-    function slotOf(b) { return b && (b.kind === 'club' || b.kind === 'cele' || b.kind === 'bag') ? b.kind : 'ball'; }
+    function slotOf(b) {
+        return b && (b.kind === 'club' || b.kind === 'cele' || b.kind === 'bag' || b.kind === 'trail') ? b.kind : 'ball';
+    }
 
     function ownsBall(saveData, ballId) {
         if (isFree(ballId)) return true;
@@ -363,6 +370,8 @@
             return n;
         }
         if (key === 'rounds') return sv.rounds || 0;
+        // Stars earned, spent or not (balls.js LOCKS.collector).
+        if (key === 'collector') return earnedStars(sv, cs, worlds).got;
         if (key === 'under') {
             for (var id in sv.courses || {}) {
                 if (!Object.prototype.hasOwnProperty.call(sv.courses, id)) continue;
@@ -409,10 +418,62 @@
         return { locked: !met && !ownsBall(saveData, itemId), met: met, have: have, need: L.need, text: L.text };
     }
 
-    /* Buy any item in any order as soon as availableStars >= its cost and its
-       achievement (if it has one) is met, and equip it immediately. Returns
-       `{ ok, reason?, save, need? }`; reason is 'insufficient' or
-       'achievement'. */
+    /* ── tiers ──────────────────────────────────────────────────────────
+
+       Every shelf (the slot an item is worn on: ball, club, cele, bag, trail) climbs
+       the tiers in balls.js (`G3.SHOP_TIERS`), and a tier opens once every
+       item of the tier below it on the same shelf is owned. A secret takes no
+       part: it is found, never bought, and nobody waits on it. Owning an item
+       already is never undone by its tier, so a save from before the tiers
+       keeps everything it bought. */
+    function tierName(n) {
+        var list = G3.SHOP_TIERS || [];
+        for (var i = 0; i < list.length; i++) if (list[i].n === n) return list[i].name;
+        return 'Tier ' + n;
+    }
+
+    function shelfItems(catalog, slot) {
+        var list = catalog || G3.SHOP_ITEMS || G3.BALLS || [];
+        return list.filter(function (b) { return !b.secret && slotOf(b) === slot; });
+    }
+
+    /* `{ tier, name, open, locked, prev, prevName, have, need }` for one item:
+       `have` of the `need` items in the tier below are owned. */
+    function tierStatus(saveData, itemId, opts) {
+        var o = opts || {};
+        var b = findBall(o.catalog, itemId);
+        var n = b && b.tier ? b.tier : 1;
+        var out = { tier: n, name: tierName(n), open: true, locked: false, prev: n - 1, prevName: n > 1 ? tierName(n - 1) : '', have: 0, need: 0 };
+        if (!b || b.secret || n <= 1) return out;
+        var below = shelfItems(o.catalog, slotOf(b)).filter(function (x) { return (x.tier || 1) === n - 1; });
+        out.need = below.length;
+        out.have = below.filter(function (x) { return ownsBall(saveData, x.id); }).length;
+        out.open = out.have >= out.need;
+        out.locked = !out.open && !ownsBall(saveData, itemId);
+        return out;
+    }
+
+    /* One shelf's tiers, bottom to top: `[{ tier, name, owned, total, open }]`,
+       for the strip over the shop's shelf. */
+    function tierLadder(saveData, slot, catalog) {
+        var items = shelfItems(catalog, slot), out = [], i;
+        var top = items.reduce(function (m, b) { return Math.max(m, b.tier || 1); }, 1);
+        for (i = 1; i <= top; i++) {
+            var mine = items.filter(function (b) { return (b.tier || 1) === i; });
+            out.push({
+                tier: i, name: tierName(i), total: mine.length,
+                owned: mine.filter(function (b) { return ownsBall(saveData, b.id); }).length,
+                // The same rule as tierStatus: only the tier directly below counts.
+                open: i === 1 || out[i - 2].owned >= out[i - 2].total
+            });
+        }
+        return out;
+    }
+
+    /* Buy any item as soon as its tier is open, availableStars >= its cost and
+       its achievement (if it has one) is met, and equip it immediately.
+       Returns `{ ok, reason?, save, need? }`; reason is 'tier',
+       'achievement' or 'insufficient', asked in that order. */
     function buyBall(prev, ballId, opts) {
         var o = opts || {};
         var b = findBall(o.catalog, ballId);
@@ -423,6 +484,8 @@
         }
         // A secret is found, never bought (balls.js, the Easter egg).
         if (b.secret && !o.found) return { ok: false, reason: 'secret', save: prev };
+        var ts = tierStatus(prev, ballId, o);
+        if (ts.locked) return { ok: false, reason: 'tier', tier: ts, save: prev };
         var ls = lockStatus(prev, ballId, o);
         if (ls.locked) return { ok: false, reason: 'achievement', lock: ls, save: prev };
         var avail = availableStars(prev, o.courses, o.worlds, o.catalog);
@@ -481,6 +544,13 @@
         return id;
     }
 
+    function equippedTrail(saveData) {
+        var id = saveData && typeof saveData.trail === 'string' ? saveData.trail : 'trail-classic';
+        var f = findBall(null, id);
+        if (!ownsBall(saveData, id) || !f || f.kind !== 'trail') return 'trail-classic';
+        return id;
+    }
+
     /* Dev-mode unlocks sit in `freeBalls` rather than `balls`, so unlocking
        cosmetics to test shaders never adds phantom star debt to `spentStars`. */
     function unlockBallFree(prev, ballId, catalog) {
@@ -509,6 +579,7 @@
         if (!ownsBall(next, next.club)) next.club = 'club-stock';
         if (!ownsBall(next, next.cele)) next.cele = 'cele-classic';
         if (!ownsBall(next, next.bag)) next.bag = 'bag-stock';
+        if (!ownsBall(next, next.trail)) next.trail = 'trail-classic';
         return { ok: true, save: next };
     }
 
@@ -539,9 +610,13 @@
         equippedClub: equippedClub,
         equippedCele: equippedCele,
         equippedBag: equippedBag,
+        equippedTrail: equippedTrail,
         grantSecrets: grantSecrets,
         lockProgress: lockProgress,
         lockStatus: lockStatus,
+        tierStatus: tierStatus,
+        tierLadder: tierLadder,
+        slotOf: slotOf,
         unlockBallFree: unlockBallFree,
         unlockAllBallsFree: unlockAllBallsFree,
         resetFreeBalls: resetFreeBalls
