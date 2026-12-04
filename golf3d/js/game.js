@@ -9183,6 +9183,7 @@
        shelf is called in a sentence, and the numerals on the cards. */
     var SHOP_NOUN = { balls: 'ball', clubs: 'finish', bags: 'bag', cele: 'celebration', trails: 'trail' };
     var SHOP_SLOT = { balls: 'ball', clubs: 'club', bags: 'bag', cele: 'cele', trails: 'trail' };
+    var SHOP_NOUNS = { balls: 'balls', clubs: 'finishes', bags: 'bags', cele: 'celebrations', trails: 'trails' };
     var ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
     function shopTier(save, id) {
         return S.tierStatus ? S.tierStatus(save, id) : { tier: 1, name: '', locked: false, open: true, have: 0, need: 0 };
@@ -10151,7 +10152,7 @@
                     (curTier.tier === t.tier && !byId(inspect).secret ? ' here' : '');
                 btn.setAttribute('role', 'listitem');
                 btn.setAttribute('aria-label', 'Tier ' + ROMAN[t.tier] + ', ' + t.name + ': ' +
-                    (full ? 'all owned' : t.open ? t.owned + ' of ' + t.total + ' owned' : 'locked'));
+                    (full ? 'all owned' : t.open ? t.owned + ' of ' + t.total + ' owned' : 'locked, ' + t.left + ' more from the tiers below'));
                 var fill = document.createElement('span');
                 fill.className = 'st-fill';
                 fill.style.width = Math.round(100 * t.owned / Math.max(1, t.total)) + '%';
@@ -10205,8 +10206,9 @@
         if (lockEl) {
             var why = [];
             if (tierCur.locked) {
-                why.push('🔒 Own every ' + tierCur.prevName + ' ' + SHOP_NOUN[shopTab] + ' to open the ' +
-                    tierCur.name + ' tier — ' + tierCur.have + ' / ' + tierCur.need);
+                why.push('🔒 Own ' + tierCur.left + ' more ' + (tierCur.left === 1 ? SHOP_NOUN[shopTab] : SHOP_NOUNS[shopTab]) +
+                    ' from the tiers below to open ' + tierCur.name + ' — ' + tierCur.have + ' / ' + tierCur.need +
+                    ' (any ' + tierCur.skip + ' can be skipped)');
             }
             if (cur.lock && !ownedCur) {
                 why.push((lockCur.met ? '✓ ' : '🔒 ') + lockCur.text + ' — ' + lockCur.have + ' / ' + lockCur.need);
@@ -10239,7 +10241,7 @@
             act.className = 'shop-action dev';
             act.disabled = false;
         } else if (tierCur.locked) {
-            act.textContent = '🔒 Finish ' + tierCur.prevName + ' first · ' + tierCur.have + ' / ' + tierCur.need;
+            act.textContent = '🔒 ' + tierCur.left + ' more to open ' + tierCur.name + ' · ' + tierCur.have + ' / ' + tierCur.need;
             act.disabled = true;
         } else if (lockCur.locked) {
             act.textContent = '🔒 Locked · ' + lockCur.have + ' / ' + lockCur.need;
@@ -10400,14 +10402,16 @@
                   (S.tierStatus && S.tierStatus(save, id).locked))) res = S.unlockBallFree(save, id);
         else res = S.buyBall(save, id);
         if (!res.ok) return;
+        var slot = SHOP_SLOT[shopTab] || 'ball';
+        var ladderWas = !owned && S.tierLadder ? S.tierLadder(save, slot) : null;
         if (state) state.save = S.save(res.save);
         else S.save(res.save);
-        // The last of a tier bought: say which tier it opened.
-        if (!owned && b && S.tierLadder) {
-            var ladder = S.tierLadder(res.save, SHOP_SLOT[shopTab] || 'ball');
-            var mine = ladder[(b.tier || 1) - 1], up = ladder[b.tier || 1];
-            if (mine && up && mine.owned >= mine.total && !b.secret) {
-                toast('\ud83d\udd13 ' + mine.name + ' complete: the ' + up.name + ' tier is open', 'good', 4200);
+        // A purchase that opened a tier (or two): say which.
+        if (ladderWas && b && !b.secret) {
+            var opened = S.tierLadder(res.save, slot).filter(function (t, i) { return t.open && !ladderWas[i].open; });
+            if (opened.length) {
+                toast('\ud83d\udd13 ' + opened.map(function (t) { return t.name; }).join(' and ') +
+                    (opened.length > 1 ? ' tiers are' : ' tier is') + ' open', 'good', 4200);
             }
         }
         applyEquippedBall();

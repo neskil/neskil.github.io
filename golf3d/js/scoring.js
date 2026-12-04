@@ -420,12 +420,20 @@
 
     /* ── tiers ──────────────────────────────────────────────────────────
 
-       Every shelf (the slot an item is worn on: ball, club, cele, bag, trail) climbs
-       the tiers in balls.js (`G3.SHOP_TIERS`), and a tier opens once every
-       item of the tier below it on the same shelf is owned. A secret takes no
-       part: it is found, never bought, and nobody waits on it. Owning an item
-       already is never undone by its tier, so a save from before the tiers
-       keeps everything it bought. */
+       Every shelf (the slot an item is worn on: ball, club, cele, bag, trail)
+       climbs the tiers in balls.js (`G3.SHOP_TIERS`). A tier opens once all
+       but `G3.SHOP_TIER_SKIP` of the items in the tiers below it on the same
+       shelf are owned (v1.330.0, the owner: "There can be some leeway to the
+       unlocks. Like you always have the next 3 open or something so you can
+       skip some steps. Similar to the unlocks works in helldiver's 2"). It
+       was every item of the tier directly below, which made one thing a
+       player did not want — or could not have yet, behind an achievement —
+       a wall. Counted over every tier below, so a skip is spent once: three
+       passed over in Range are the same three all the way up.
+
+       A secret takes no part: it is found, never bought, and nobody waits on
+       it. Owning an item already is never undone by its tier, so a save
+       from before the tiers keeps everything it bought. */
     function tierName(n) {
         var list = G3.SHOP_TIERS || [];
         for (var i = 0; i < list.length; i++) if (list[i].n === n) return list[i].name;
@@ -437,35 +445,42 @@
         return list.filter(function (b) { return !b.secret && slotOf(b) === slot; });
     }
 
-    /* `{ tier, name, open, locked, prev, prevName, have, need }` for one item:
-       `have` of the `need` items in the tier below are owned. */
+    function tierSkip() { return typeof G3.SHOP_TIER_SKIP === 'number' ? G3.SHOP_TIER_SKIP : 0; }
+
+    /* `{ tier, name, open, locked, prev, prevName, have, need, total, left,
+       skip }` for one item: `have` of the `total` items in the tiers below
+       it on its shelf are owned, and `need` (all but `skip` of them) opens
+       it, `left` more to go. */
     function tierStatus(saveData, itemId, opts) {
         var o = opts || {};
         var b = findBall(o.catalog, itemId);
         var n = b && b.tier ? b.tier : 1;
-        var out = { tier: n, name: tierName(n), open: true, locked: false, prev: n - 1, prevName: n > 1 ? tierName(n - 1) : '', have: 0, need: 0 };
+        var out = { tier: n, name: tierName(n), open: true, locked: false, prev: n - 1, prevName: n > 1 ? tierName(n - 1) : '',
+            have: 0, need: 0, total: 0, left: 0, skip: tierSkip() };
         if (!b || b.secret || n <= 1) return out;
-        var below = shelfItems(o.catalog, slotOf(b)).filter(function (x) { return (x.tier || 1) === n - 1; });
-        out.need = below.length;
+        var below = shelfItems(o.catalog, slotOf(b)).filter(function (x) { return (x.tier || 1) < n; });
+        out.total = below.length;
+        out.need = Math.max(0, out.total - out.skip);
         out.have = below.filter(function (x) { return ownsBall(saveData, x.id); }).length;
-        out.open = out.have >= out.need;
+        out.left = Math.max(0, out.need - out.have);
+        out.open = out.left === 0;
         out.locked = !out.open && !ownsBall(saveData, itemId);
         return out;
     }
 
-    /* One shelf's tiers, bottom to top: `[{ tier, name, owned, total, open }]`,
-       for the strip over the shop's shelf. */
+    /* One shelf's tiers, bottom to top: `[{ tier, name, owned, total, open,
+       left }]`, for the strip over the shop's shelf. */
     function tierLadder(saveData, slot, catalog) {
-        var items = shelfItems(catalog, slot), out = [], i;
+        var items = shelfItems(catalog, slot), out = [], i, ownedBelow = 0, totalBelow = 0, skip = tierSkip();
         var top = items.reduce(function (m, b) { return Math.max(m, b.tier || 1); }, 1);
         for (i = 1; i <= top; i++) {
             var mine = items.filter(function (b) { return (b.tier || 1) === i; });
-            out.push({
-                tier: i, name: tierName(i), total: mine.length,
-                owned: mine.filter(function (b) { return ownsBall(saveData, b.id); }).length,
-                // The same rule as tierStatus: only the tier directly below counts.
-                open: i === 1 || out[i - 2].owned >= out[i - 2].total
-            });
+            var owned = mine.filter(function (b) { return ownsBall(saveData, b.id); }).length;
+            // The same rule as tierStatus: all but `skip` of everything below.
+            var left = Math.max(0, totalBelow - skip - ownedBelow);
+            out.push({ tier: i, name: tierName(i), total: mine.length, owned: owned, open: left === 0, left: left });
+            ownedBelow += owned;
+            totalBelow += mine.length;
         }
         return out;
     }

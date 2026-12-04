@@ -7288,33 +7288,50 @@
                 S.earnedStars(sv, mockCourses, mockWorlds).got === 48 &&
                 S.availableStars(sv, mockCourses, mockWorlds) === 48);
 
-            /* A tier is shut until every item of the one below it on the same
-               shelf is owned; the free item counts, a secret does not. */
+            /* A tier is shut until all but SHOP_TIER_SKIP of the items in the
+               tiers below it on the same shelf are owned (the owner: "some
+               leeway … so you can skip some steps"); the free item counts, a
+               secret does not. */
+            var SKIP = G3.SHOP_TIER_SKIP;
             var range = balls.filter(function (b) { return b.tier === 1; });
             var club2 = balls.filter(function (b) { return b.tier === 2; })[0];
             var shut = S.buyBall(sv, club2.id, opts), ts0 = S.tierStatus(sv, club2.id, opts);
             assert('a fresh save is refused a Clubhouse ball for its tier, and told how far off it is',
+                SKIP === 3 && range.length - 1 > SKIP &&
                 !shut.ok && shut.reason === 'tier' && !S.ownsBall(shut.save, club2.id) && ts0.locked &&
-                ts0.have === 1 && ts0.need === range.length && ts0.prevName === 'Range' && ts0.name === 'Clubhouse',
-                ts0.have + ' / ' + ts0.need + ' ' + ts0.prevName + ' -> ' + ts0.name);
-            var climb = sv, rangeOk = true;
-            range.slice(1, -1).forEach(function (b) {
-                var r = S.buyBall(climb, b.id, opts);
-                rangeOk = rangeOk && r.ok;
-                climb = r.save;
+                ts0.have === 1 && ts0.total === range.length && ts0.need === range.length - SKIP &&
+                ts0.left === ts0.need - 1 && ts0.skip === SKIP && ts0.name === 'Clubhouse',
+                ts0.have + ' / ' + ts0.need + ' of ' + ts0.total + ', ' + ts0.left + ' to go -> ' + ts0.name);
+            var climb = sv, bought = 0, openedAt = -1;
+            range.slice(1).forEach(function (b) {
+                if (openedAt >= 0) return;
+                climb = S.buyBall(climb, b.id, opts).save;
+                bought++;
+                if (!S.tierStatus(climb, club2.id, opts).locked) openedAt = bought;
             });
-            assert('with every Range ball but one owned, Clubhouse is still shut',
-                rangeOk && range.length >= 3 && S.tierStatus(climb, club2.id, opts).locked && S.buyBall(climb, club2.id, opts).reason === 'tier');
-            climb = S.buyBall(climb, range[range.length - 1].id, opts).save;
             var opened = S.buyBall(climb, club2.id, opts);
-            assert('the last Range ball opens Clubhouse, and a Clubhouse ball can be bought',
-                !S.tierStatus(climb, club2.id, opts).locked && opened.ok && S.ownsBall(opened.save, club2.id));
+            assert('Clubhouse opens the moment all but three Range balls are owned, and a Clubhouse ball can be bought',
+                openedAt === range.length - 1 - SKIP && opened.ok && S.ownsBall(opened.save, club2.id),
+                'opened after ' + openedAt + ' of ' + (range.length - 1) + ' bought');
             var ladder = S.tierLadder(opened.save, 'ball');
-            assert('the shop\'s ladder agrees: Range all owned, Clubhouse open with one, Pro shut',
-                ladder.length === 5 && ladder[0].owned === ladder[0].total && ladder[1].open &&
-                ladder[1].owned === 1 && !ladder[2].open && ladder[4].name === 'Legend');
-            assert('the tiers are per shelf: a whole Range of balls opens no Clubhouse club finish',
-                S.tierStatus(climb, 'club-copper', opts).locked && S.buyBall(climb, 'club-copper', opts).reason === 'tier');
+            assert('the shop\'s ladder agrees: Range part owned, Clubhouse open with one, Pro shut and how far off',
+                ladder.length === 5 && ladder[0].owned === 1 + openedAt && ladder[1].open && ladder[1].owned === 1 &&
+                !ladder[2].open && ladder[2].left === range.length + ladder[1].total - SKIP - ladder[0].owned - 1 &&
+                ladder[4].name === 'Legend', JSON.stringify(ladder.slice(0, 3)));
+            /* The skips are spent once, over every tier below: three passed
+               over in Range and Clubhouse open Pro, a fourth does not. */
+            var low = balls.filter(function (b) { return b.tier < 3 && b.cost > 0; });
+            var proId = balls.filter(function (b) { return b.tier === 3; })[0].id;
+            var allBut = function (n) {
+                var v = S.emptySave();
+                low.slice(n).forEach(function (b) { v = S.unlockBallFree(v, b.id).save; });
+                return v;
+            };
+            assert('skipping three of the lower balls still opens Pro; skipping four does not',
+                !S.tierStatus(allBut(SKIP), proId, opts).locked && S.tierStatus(allBut(SKIP + 1), proId, opts).locked);
+            var lowAll = allBut(0);
+            assert('the tiers are per shelf: every Range and Clubhouse ball opens no Pro club finish',
+                S.tierStatus(lowAll, 'club-damascus', opts).locked && S.buyBall(lowAll, 'club-damascus', opts).reason === 'tier');
             var legacy = S.emptySave();
             legacy.balls.push('woodland-camo');
             assert('an item already owned is never shut by its tier (a save from before the tiers keeps what it bought)',
@@ -7323,6 +7340,10 @@
             assert('the secret celebration takes no part in the tiers',
                 G3.celebrationById('cele-ducks').tier === undefined && !S.tierStatus(sv, 'cele-ducks', opts).locked &&
                 S.tierLadder(S.emptySave(), 'cele').every(function (t) { return t.total > 0; }));
+            /* No shelf can be climbed for nothing: on a fresh save every
+               shelf's top tier is shut. */
+            assert('on a fresh save every shelf\'s Legend tier is shut',
+                ['ball', 'club', 'bag', 'cele', 'trail'].every(function (sl) { return !S.tierLadder(S.emptySave(), sl)[4].open; }));
 
             /* Shopping higher up: lower tiers owned as dev unlocks, which own
                an item without spending a star, so the arithmetic below is only
@@ -7526,8 +7547,8 @@
                 buyDust.ok && S.equippedTrail(buyDust.save) === 'trail-stardust' &&
                 S.equippedBall(buyDust.save) === cheapId && S.equippedCele(buyDust.save) === 'cele-classic' &&
                 S.spentStars(buyDust.save) === dearCost + cheapCost + G3.trailById('trail-stardust').cost);
-            var fresh = S.emptySave(), smokeTry = S.buyBall(fresh, 'trail-smoke', opts);
-            assert('a fresh save wears the White Line, cannot wear a trail it does not own, and is refused a Clubhouse trail for its tier',
+            var fresh = S.emptySave(), smokeTry = S.buyBall(fresh, 'trail-helix', opts);
+            assert('a fresh save wears the White Line, cannot wear a trail it does not own, and is refused a Major trail for its tier',
                 S.equippedTrail(fresh) === 'trail-classic' && S.ownsBall(fresh, 'trail-classic') &&
                 !S.equipBall(fresh, 'trail-fire').ok && !smokeTry.ok && smokeTry.reason === 'tier');
             var badTrail = S.emptySave();
