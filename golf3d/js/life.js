@@ -1082,10 +1082,15 @@ window.G3 = window.G3 || {};
             w.flock({ bird: 0x26262e });
         },
         works: function (w) {
-            var i, p, R0 = Math.max(w.hx, w.hz);
+            /* Less, and further (v1.328.0): a paved yard with a kerb, the mill
+               town in a crescent behind the tee rather than a ring, and down
+               the line of play the moor running out to moonlit hills, two
+               tower windmills turning on it and the moon over them. */
+            var i, p, R0 = Math.max(w.hx, w.hz), edge = R0 + 17, back = w.aim + Math.PI;
+            plaza(w, edge, 'setts', '#262a32', 0x22252c, 0.5);
             // The yard's own chimneys, brick, with a band at the top and smoke.
-            for (i = 0; i < 3; i++) {
-                p = w.spot(8, 20, 2);
+            for (i = 0; i < 2; i++) {
+                p = w.spot(8, 14, 2);
                 if (!p) continue;
                 var y = w.ground(p.x, p.z), h = 7 + w.rnd() * 5;
                 w.b.add(T.taper, 0x6b3f33, p.x, y + h / 2, p.z, 0.75, h, 0.75);
@@ -1093,23 +1098,16 @@ window.G3 = window.G3 || {};
                 w.b.add(T.post, 0x4a3028, p.x, y + 0.4, p.z, 0.95, 0.8, 0.95);
                 smoke(w.group, p.x, y + h + 0.6, p.z, { colour: 0x9a9a9a, period: 6, rise: 7, n: 7, size: 1.3, alpha: 0.5 });
             }
-            for (i = 0; i < 6; i++) {
-                p = w.spot(4, 14, 1);
-                if (!p) continue;
-                var gy = w.ground(p.x, p.z);
-                if (w.rnd() < 0.5) w.b.add(T.box, 0x8a6a40, p.x, gy + 0.4, p.z, 0.8, 0.8, 0.8, w.rnd() * 3);
-                else w.b.add(T.post, i % 2 ? 0x2f6b9a : 0xb04a32, p.x, gy + 0.5, p.z, 0.35, 1.0, 0.35);
-            }
-            // The yard's stock: coal heaps, crates stacked on pallets, drums.
-            for (i = 0; i < 3; i++) {
-                p = w.spot(6, 16, 3);
+            // The yard's stock: a coal heap or two, crates on pallets, drums.
+            for (i = 0; i < 2; i++) {
+                p = w.spot(6, 12, 3);
                 if (!p) continue;
                 var hy = w.ground(p.x, p.z), hr = 1.8 + w.rnd() * 1.2;
                 w.b.add(T.cone, 0x1e1e22, p.x, hy + hr * 0.42, p.z, hr, hr * 0.85, hr, w.rnd() * 3);
                 w.b.add(T.cone, 0x2a2a30, p.x + hr * 0.5, hy + hr * 0.25, p.z - hr * 0.3, hr * 0.6, hr * 0.5, hr * 0.6, w.rnd() * 3);
             }
-            for (i = 0; i < 4; i++) {
-                p = w.spot(4, 14, 1.8);
+            for (i = 0; i < 3; i++) {
+                p = w.spot(4, 12, 1.8);
                 if (!p) continue;
                 var sy = w.ground(p.x, p.z), syaw = w.rnd() * 6.28, sc = Math.cos(syaw), ss = Math.sin(syaw), j, n2 = 2 + Math.floor(w.rnd() * 3);
                 w.b.add(T.box, 0x6b5236, p.x, sy + 0.06, p.z, 2.6, 0.12, 1.2, syaw);
@@ -1118,8 +1116,8 @@ window.G3 = window.G3 || {};
                     w.b.add(T.box, j % 3 ? 0x8a6a40 : 0x7a5a36, p.x + ox * sc, sy + 0.6 + oy, p.z - ox * ss, 1.05, 0.9, 1.0, syaw + (w.rnd() - 0.5) * 0.15);
                 }
             }
-            for (i = 0; i < 4; i++) {
-                p = w.spot(3, 12, 1.2);
+            for (i = 0; i < 3; i++) {
+                p = w.spot(3, 11, 1.2);
                 if (!p) continue;
                 var dy = w.ground(p.x, p.z), dc = [0x2f6b9a, 0xb04a32, 0x3f5a3a][i % 3];
                 for (var d = 0; d < 4; d++) {
@@ -1127,8 +1125,8 @@ window.G3 = window.G3 || {};
                 }
             }
             // Lamps round the yard, sodium-warm against the blue.
-            for (i = 0; i < 10; i++) {
-                var a = i / 10 * Math.PI * 2 + 0.3, lr = R0 + 7;
+            for (i = 0; i < 8; i++) {
+                var a = i / 8 * Math.PI * 2 + 0.3, lr = R0 + 7;
                 var lx = w.cx + Math.cos(a) * lr, lz = w.cz + Math.sin(a) * lr;
                 if (!w.clear(lx, lz, 0.6)) continue;
                 var ly = w.ground(lx, lz);
@@ -1136,37 +1134,39 @@ window.G3 = window.G3 || {};
                 w.b.add(T.box, 0x23262c, lx, ly + 4, lz, 0.8, 0.12, 0.2, -a);
                 w.glow.add(T.ball, 0xffc46a, lx - Math.cos(a) * 0.35, ly + 3.88, lz - Math.sin(a) * 0.35, 0.2, 0.12, 0.2);
             }
-            /* The mill town: sheds in front, mills behind them, and the back
-               row the tall spinning mills with every floor lit. */
+            // The mill town behind the tee: sheds, then mills, then the tall
+            // spinning mills with every floor lit.
             var chim = skyline(w, w.far, {
-                rows: [{ r: 36, w: [6, 10], h: [4, 6], gap: 1 }, { r: 50, w: [8, 14], h: [8, 13], gap: 3 },
-                    { r: 68, w: [10, 16], h: [13, 20], gap: 4 }],
+                arc: [back, 1.3],
+                rows: [{ r: edge - R0 + 5, w: [6, 10], h: [4, 6], gap: 1 }, { r: edge - R0 + 18, w: [8, 14], h: [8, 13], gap: 3 },
+                    { r: edge - R0 + 34, w: [10, 16], h: [13, 19], gap: 4 }],
                 walls: [0x6b3a2e, 0x5a3328, 0x7a4434, 0x63382c, 0x4e3a34],
                 trim: 0x2e2826, roofCol: [0x2e3440, 0x343a46, 0x283038],
                 roofs: ['saw', 'saw', 'flat', 'pitch'],
                 towers: 0, stacks: 0.35,
                 lit: 0xffcf6a, dark: 0x1a1c22, litShare: 0.52
             });
-            // Tall mill chimneys among the roofs, smoking.
-            for (i = 0; i < 6; i++) {
-                var ca = w.rnd() * 6.28, cr = R0 + 44 + w.rnd() * 24;
+            // Tall mill chimneys among its roofs, smoking.
+            for (i = 0; i < 4; i++) {
+                var ca = back + (w.rnd() - 0.5) * 2.2, cr = edge + 22 + w.rnd() * 20;
                 var cx2 = w.cx + Math.cos(ca) * cr, cz2 = w.cz + Math.sin(ca) * cr;
                 if (!w.clear(cx2, cz2, 3)) continue;
                 var cy = w.ground(cx2, cz2) - 0.5, ch = 20 + w.rnd() * 10;
                 w.far.add(T.taper, 0x6b3a2e, cx2, cy + ch / 2, cz2, 1.4, ch, 1.4);
                 w.far.add(T.post, 0x2e2826, cx2, cy + ch, cz2, 1.15, 0.8, 1.15);
-                if (i < 3) smoke(w.group, cx2, cy + ch + 0.6, cz2, { colour: 0x7a7c84, period: 9, rise: 12, n: 5, size: 2.4, alpha: 0.4, spread: 1.6 });
+                if (i < 2) smoke(w.group, cx2, cy + ch + 0.6, cz2, { colour: 0x7a7c84, period: 9, rise: 12, n: 5, size: 2.4, alpha: 0.4, spread: 1.6 });
             }
-            for (i = 0; i < 2; i++) {
-                p = w.ahead(46 + w.rnd() * 18, 14 + w.rnd() * 18);
-                if (w.clear(p.x, p.z, 8)) towerMill(w, w.far, p.x, p.z, 14 + w.rnd() * 5);
-            }
-            var ga = w.rnd() * 6.28;
-            p = { x: w.cx + Math.cos(ga) * (R0 + 58), z: w.cz + Math.sin(ga) * (R0 + 58) };
+            var ga = back + (w.rnd() < 0.5 ? -1 : 1) * 0.9;
+            p = { x: w.cx + Math.cos(ga) * (edge + 30), z: w.cz + Math.sin(ga) * (edge + 30) };
             if (w.clear(p.x, p.z, 12)) gasholder(w, w.far, p.x, p.z, 8);
-            ga += 2 + w.rnd();
-            p = { x: w.cx + Math.cos(ga) * (R0 + 30), z: w.cz + Math.sin(ga) * (R0 + 30) };
+            ga = back + (ga > back ? -1.5 : 1.5);
+            p = { x: w.cx + Math.cos(ga) * (edge + 6), z: w.cz + Math.sin(ga) * (edge + 6) };
             if (w.clear(p.x, p.z, 3)) waterTower(w, w.far, p.x, p.z);
+            // Out on the moor, down the line of play: two tower mills.
+            for (i = 0; i < 2; i++) {
+                p = w.ahead(46 + w.rnd() * 20, 16 + w.rnd() * 18);
+                if (w.clear(p.x, p.z, 8)) towerMill(w, w.far, p.x, p.z, 13 + w.rnd() * 4);
+            }
             moon(w, 140, 34, 0xf2efe2, 7);
             w.flock({ bird: 0x1e1e22 });
         },
@@ -1207,12 +1207,28 @@ window.G3 = window.G3 || {};
             hallWalls(w, w.far, R0 + 44, 12);
         },
         clockwork: function (w) {
-            var i, p, a, R = Math.max(16, Math.max(w.hx, w.hz) + 9);
-            // The court's floor is a clock, with the hole at its hub.
+            /* Less, and further (v1.328.0): the court is a paved circle with
+               the dial in it and a kerb round it; the town is a crescent behind
+               the tee, not a wall on every side; and down the line of play the
+               view runs out over open country — cypresses, one gear train
+               standing in the fields, a small town on a rise — to mountains
+               on the skyline (theme.ridge). */
+            var i, p, a, R0 = Math.max(w.hx, w.hz), R = Math.max(16, R0 + 9), edge = R + 9, back = w.aim + Math.PI;
+            plaza(w, edge, 'setts', '#4a4038', 0x3a322a, 0.5);
             courtDial(w, R);
+            // A place on the court off the line of play: the view past the
+            // flag is the horizon, and a gear the size of a house stood in it
+            // was all a portrait phone saw from the tee.
+            function aside(inner, outer, m) {
+                for (var k = 0; k < 8; k++) {
+                    var q = w.spot(inner, outer, m);
+                    if (q && Math.abs(((q.a - w.aim) % 6.283 + 9.425) % 6.283 - 3.1416) > 0.8) return q;
+                }
+                return null;
+            }
             // Gas lamps round the rim of the dial, lit for the dusk.
-            for (i = 0; i < 14; i++) {
-                a = i / 14 * Math.PI * 2 + 0.2;
+            for (i = 0; i < 8; i++) {
+                a = i / 8 * Math.PI * 2 + 0.2;
                 var lx = w.cx + Math.cos(a) * (R + 0.9), lz = w.cz + Math.sin(a) * (R + 0.9);
                 if (!w.clear(lx, lz, 0.6)) continue;
                 var ly = w.ground(lx, lz);
@@ -1221,8 +1237,10 @@ window.G3 = window.G3 || {};
                 w.b.add(T.cone, 0x2a2622, lx, ly + 3.6, lz, 0.3, 0.28, 0.3);
                 w.glow.add(T.ball, 0xffd58a, lx, ly + 3.25, lz, 0.2, 0.27, 0.2);
             }
-            for (i = 0; i < 5; i++) {
-                p = w.spot(5, 18, 3);
+            // Two gears on the court, not three: with the clock face and the
+            // orrery a third made the court a scrapyard.
+            for (i = 0; i < 2; i++) {
+                p = aside(5, 15, 3);
                 if (!p) continue;
                 var r = 1.4 + w.rnd() * 2.2, y = w.ground(p.x, p.z);
                 // Alternately lying flat and standing on edge, alternately
@@ -1231,10 +1249,9 @@ window.G3 = window.G3 || {};
                 gear(w, p.x, i % 2 ? y + r + 0.2 : y + 0.3, p.z, r, i % 2 === 0,
                     (i % 2 ? -1 : 1) * 0.5 / r, i % 3 ? 0xb08d3c : 0x8a8f96, p.a);
             }
-            // The workshop floor: cogs that came off something, lying where
-            // they fell, and brass pillars with a ball on top.
-            for (i = 0; i < 7; i++) {
-                p = w.spot(3, 14, 1);
+            // Cogs that came off something, lying where they fell.
+            for (i = 0; i < 2; i++) {
+                p = w.spot(3, 12, 1);
                 if (!p) continue;
                 var cr = 0.35 + w.rnd() * 0.5, cy = w.ground(p.x, p.z) + 0.08, k;
                 w.b.add(T.ring, 0x9c7a34, p.x, cy, p.z, cr, cr, cr * 0.9, 0, Math.PI / 2);
@@ -1244,47 +1261,50 @@ window.G3 = window.G3 || {};
                         cr * 0.25, cr * 0.18, cr * 0.25, -ta);
                 }
             }
-            for (i = 0; i < 4; i++) {
-                p = w.spot(3, 12, 1);
-                if (!p) continue;
-                var py = w.ground(p.x, p.z), ph2 = 1.6 + w.rnd() * 1.5;
-                w.b.add(T.post, 0xb08d3c, p.x, py + ph2 / 2, p.z, 0.18, ph2, 0.18);
-                w.b.add(T.ball, 0xd4b25a, p.x, py + ph2 + 0.2, p.z, 0.28, 0.28, 0.28);
-            }
             // …a clock face the size of a house, still telling the time,
-            p = w.spot(12, 18, 4);
+            p = aside(12, 16, 4);
             if (p) clockFace(w, p.x, p.z);
-            // an orrery ahead of the tee, where the player looks,
+            // and an orrery ahead of the tee, where the player looks.
             for (i = 0; i < 6; i++) {
-                p = w.ahead(12 + w.rnd() * 6, 9 + w.rnd() * 5);
+                p = w.ahead(12 + w.rnd() * 5, 9 + w.rnd() * 5);
                 if (w.clear(p.x, p.z, 7.5)) { orrery(w, p.x, p.z); break; }
             }
-            // and a pendulum off to one side.
-            p = w.spot(9, 18, 4);
-            if (p) pendulum(w, p.x, p.z);
 
-            /* The town the court is in: three rows of it, the back row the
-               tallest, clock towers among the roofs. */
-            var chim = skyline(w, w.far, {
-                rows: [{ r: 40, w: [4, 7], h: [5, 9], gap: 1.2 }, { r: 54, w: [5, 9], h: [8, 13], gap: 1.6 },
-                    { r: 72, w: [6, 11], h: [12, 19], gap: 2.4 }],
+            var town = {
                 walls: [0x8a6a4a, 0x7a5a3e, 0x9a7a58, 0x6e5440, 0xa08466],
                 trim: 0x4a3828, roofCol: [0x3e4a52, 0x4a5258, 0x7a4a32, 0x3a3f46, 0xa8763a],
                 roofs: ['pitch', 'pitch', 'dome', 'flat', 'pitch'],
-                towers: 0.09, clocks: 0xfff0c8, stacks: 0.55,
+                towers: 0.12, clocks: 0xfff0c8, stacks: 0.55,
                 lit: 0xffc870, dark: 0x2e2620, litShare: 0.34
-            });
-            /* Giant gear trains turning behind the roofs: the works of the
-               town's own clock, too big to keep indoors. */
-            var R0 = Math.max(w.hx, w.hz);
-            for (i = 0; i < 3; i++) {
-                a = w.rnd() * 6.28;
-                p = i ? { x: w.cx + Math.cos(a) * (R0 + 62), z: w.cz + Math.sin(a) * (R0 + 62) } : w.ahead(48 + w.rnd() * 6, 14 + w.rnd() * 8);
-                if (!w.clear(p.x, p.z, 20)) continue;
-                gearTrain(w, p.x, p.z, i === 1 ? [9, 5.5] : [7.5, 11, 6], [0xb08d3c, 0x8a8f96, 0xa8643a], 0.05 * (i % 2 ? -1 : 1));
+            };
+            // The court's own town, behind the tee: two rows on an arc.
+            town.rows = [{ r: edge - R0 + 6, w: [4, 7], h: [5, 9], gap: 1.4 }, { r: edge - R0 + 19, w: [5, 9], h: [8, 14], gap: 2.2 }];
+            town.arc = [back, 1.2];
+            var chim = skyline(w, w.far, town);
+            // A small town on a rise far off down the line of play.
+            p = w.ahead(84 + w.rnd() * 10, 20 + w.rnd() * 10);
+            hillTown(w, w.far, p.x, p.z, 11, 13, town);
+            // One gear train standing out in the fields, the town clock's
+            // works too big to keep indoors.
+            // Off to one side and not too big: at full size it was a wall
+            // across the view on any hole that bends towards it.
+            for (i = 0; i < 4; i++) {
+                p = w.ahead(50 + w.rnd() * 10, 22 + w.rnd() * 8);
+                if (w.clear(p.x, p.z, 11)) { gearTrain(w, p.x, p.z, [4.5, 6.5, 3.5], [0xb08d3c, 0x8a8f96, 0xa8643a], 0.07); break; }
             }
-            // Steam off a few of the chimneys.
-            for (i = 0; i < 4 && chim.length; i++) {
+            // Cypresses in the country, never in the town's arc.
+            for (i = 0; i < 14; i++) {
+                a = w.rnd() * Math.PI * 2;
+                var off = Math.abs(((a - back) % 6.283 + 9.425) % 6.283 - 3.1416);
+                if (off < 1.35) continue;
+                var cd = edge + 8 + w.rnd() * 60, tx = w.cx + Math.cos(a) * cd, tz = w.cz + Math.sin(a) * cd;
+                if (!w.clear(tx, tz, 1.5)) continue;
+                var th = 4.5 + w.rnd() * 3.5, ty = w.ground(tx, tz) - 0.2;
+                cypress(w.far, tx, ty, tz, th, w.rnd() < 0.5 ? 0x2e3a26 : 0x34422a);
+                if (w.rnd() < 0.5) cypress(w.far, tx + 1.3, ty, tz + 0.6, th * 0.75, 0x2a3522);
+            }
+            // Steam off a couple of the chimneys.
+            for (i = 0; i < 2 && chim.length; i++) {
                 var ch = chim.splice(Math.floor(w.rnd() * chim.length), 1)[0];
                 smoke(w.group, ch.x, ch.y, ch.z, { colour: 0xece2d2, period: 8 + w.rnd() * 3, rise: 9, n: 5, size: 1.7, alpha: 0.42, spread: 1.2 });
             }
@@ -1752,7 +1772,7 @@ window.G3 = window.G3 || {};
         geo.rotateX(-Math.PI / 2);
         var mat = new THREE.MeshLambertMaterial({ map: dialTexture(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
         var disc = new THREE.Mesh(geo, mat);
-        disc.position.y = 0.03;
+        disc.position.y = 0.05;
         disc.receiveShadow = true;
         face.add(disc);
         // Spade hands in gilt, flat on the dial and bright against its dark
@@ -1772,7 +1792,7 @@ window.G3 = window.G3 || {};
             var hg = new THREE.ShapeGeometry(sh);
             hg.rotateX(-Math.PI / 2);
             var m = new THREE.Mesh(hg, steel);
-            m.position.y = 0.07 + k * 0.03;
+            m.position.y = 0.09 + k * 0.03;
             m.receiveShadow = true;
             face.add(m);
             return { m: m, w: hd[2], ph: w.rnd() * 6.28 };
@@ -1780,87 +1800,170 @@ window.G3 = window.G3 || {};
         rig({ step: function (t) { for (var k = 0; k < 2; k++) hands[k].m.rotation.y = -(hands[k].ph + t * hands[k].w * 6.283); } });
     }
 
-    /* A town on the horizon, as one batch that casts no shadow (the shadow
-       camera stops well short of it): rows of houses, halls and towers in a
-       ring round the hole, each turned to face it, the back rows taller so
-       the skyline climbs away; pitched, domed, spired and flat roofs with
-       chimney stacks; and a scatter of lit windows on the faces towards the
-       hole, in the unlit batch so they glow through the dusk. `o` names the
-       palette and the shapes, so a works town and a clockmakers' town are
-       the same code. Returns the tops of the chimneys, for steam. */
+    /* One building of a town, facing the hole: the walls, a string course,
+       its roof (pitched, domed, spired, flat or sawtooth), maybe a chimney
+       stack, and a grid of windows on the face towards the hole with a share
+       of them lit — in the unlit batch, so they glow through the dusk. A
+       tower gets a lit clock face near the top instead of its upper windows.
+       Pushes the top of its chimney, if it has one, on to `chimneys`. */
+    function building(w, far, x, z, bw, bh, bd, tower, o, chimneys) {
+        var yaw = Math.atan2(w.cx - x, w.cz - z), c = Math.cos(yaw), s = Math.sin(yaw), i;
+        var y = w.ground(x, z) - 0.5;
+        far.add(T.box, o.walls[Math.floor(w.rnd() * o.walls.length)], x, y + bh / 2, z, bw, bh, bd, yaw);
+        far.add(T.box, o.trim, x, y + bh - 0.3, z, bw + 0.3, 0.45, bd + 0.3, yaw);
+        var roof = tower ? 'spire' : o.roofs[Math.floor(w.rnd() * o.roofs.length)];
+        var rc = o.roofCol[Math.floor(w.rnd() * o.roofCol.length)];
+        if (roof === 'pitch') {
+            far.add(T.prism, rc, x, y + bh, z, bw * 1.06, bw * 0.42, bd * 1.08, yaw);
+        } else if (roof === 'dome') {
+            far.add(T.dome, rc, x, y + bh, z, bw * 0.42, bw * 0.42, bw * 0.42, yaw);
+            far.add(T.post, o.trim, x, y + bh + bw * 0.42 + 0.5, z, 0.12, 1.0, 0.12);
+        } else if (roof === 'spire') {
+            far.add(T.cone, rc, x, y + bh + bw * 0.9, z, bw * 0.62, bw * 1.8, bw * 0.62, yaw + Math.PI / 4);
+        } else if (roof === 'saw') {
+            // A works shed's sawtooth: three north lights in a row, glazed.
+            for (i = 0; i < 3; i++) {
+                var lx = (i - 1) * bw / 3;
+                far.add(T.box, rc, x + lx * c, y + bh + 0.7, z - lx * s, bw / 3 * 0.9, 1.4, bd, yaw, 0, 0.5);
+                w.glow.add(T.box, o.lit, x + lx * c + 0.25 * c, y + bh + 0.65, z - lx * s - 0.25 * s, 0.12, 1.0, bd * 0.8, yaw, 0, 0.5);
+            }
+        } else {
+            far.add(T.box, o.trim, x, y + bh + 0.3, z, bw * 0.9, 0.6, bd * 0.9, yaw);
+        }
+        if (!tower && chimneys && w.rnd() < (o.stacks || 0.5)) {
+            var sx = (w.rnd() - 0.5) * bw * 0.6, sh = 1.4 + w.rnd() * 1.6;
+            far.add(T.box, o.trim, x + sx * c, y + bh + sh / 2 + 0.4, z - sx * s, 0.7, sh, 0.7, yaw);
+            chimneys.push({ x: x + sx * c, y: y + bh + sh + 0.4, z: z - sx * s });
+        }
+        var fz = bd / 2 + 0.05, nx = Math.max(1, Math.floor(bw / 1.9)), ny = Math.max(1, Math.floor((bh - 1.5) / 2.4));
+        if (tower && o.clocks) {
+            var cr = bw * 0.36, cy = y + bh - cr - 0.9;
+            w.glow.add(T.disc, o.clocks, x + s * fz, cy, z + c * fz, cr, 0.1, cr, yaw, Math.PI / 2);
+            far.add(T.ring, o.trim, x + s * (fz + 0.05), cy, z + c * (fz + 0.05), cr, cr, cr * 0.8, yaw);
+            far.add(T.box, 0x1e1a16, x + s * (fz + 0.1), cy + cr * 0.3, z + c * (fz + 0.1), 0.14, cr * 0.65, 0.05, yaw, 0, 0.4);
+            far.add(T.box, 0x1e1a16, x + s * (fz + 0.1), cy, z + c * (fz + 0.1), cr * 0.5, 0.16, 0.05, yaw, 0, 0.2);
+            ny = Math.max(0, ny - 2);
+        }
+        for (var iy = 0; iy < ny; iy++) {
+            for (var ix = 0; ix < nx; ix++) {
+                var wx = (ix - (nx - 1) / 2) * (bw / nx), wy = y + 1.6 + iy * 2.4;
+                var lit = w.rnd() < o.litShare;
+                (lit ? w.glow : far).add(T.quad, lit ? o.lit : o.dark, x + wx * c + s * fz, wy, z - wx * s + c * fz,
+                    0.62, 1.05, 1, yaw);
+            }
+        }
+    }
+
+    /* A town round the hole, as one batch that casts no shadow (the shadow
+       camera stops well short of it): rows of buildings on rings, the back
+       rows taller so the roofs climb away. Not the whole way round — a wall
+       of buildings on every bearing was a horizon with no distance in it —
+       but on an arc (`o.arc`: the bearing it is centred on and how far
+       either side it runs), the houses getting lower towards each end so
+       the town peters out into the country instead of stopping at a line.
+       `o` names the palette and the shapes, so a works town and a
+       clockmakers' town are the same code. Returns the chimney tops, for
+       steam. */
     function skyline(w, far, o) {
-        var rows = o.rows, chimneys = [], i, k, ring, ang, x, z, yaw, bw, bd, bh, y, col, roof, c, s;
-        var R0 = Math.max(w.hx, w.hz);
+        var rows = o.rows, chimneys = [], k, ring, ang, x, z, bw, bd, bh;
+        var R0 = Math.max(w.hx, w.hz), mid = o.arc[0], half = o.arc[1];
         for (k = 0; k < rows.length; k++) {
             ring = R0 + rows[k].r;
-            ang = w.rnd() * 6.28;
-            var end = ang + Math.PI * 2;
-            while (ang < end) {
+            ang = mid - half;
+            while (ang < mid + half) {
                 bw = rows[k].w[0] + w.rnd() * (rows[k].w[1] - rows[k].w[0]);
                 var step = (bw + 0.6 + w.rnd() * rows[k].gap) / ring;
                 ang += step / 2;
                 x = w.cx + Math.cos(ang) * ring;
                 z = w.cz + Math.sin(ang) * ring;
+                var off = Math.abs(ang - mid) / half;
                 ang += step / 2;
-                if (!w.clear(x, z, bw)) continue;
-                yaw = Math.atan2(w.cx - x, w.cz - z);
-                c = Math.cos(yaw); s = Math.sin(yaw);
+                if (off > 1 || !w.clear(x, z, bw)) continue;
+                // The ends of the arc: lower, and gappier.
+                var fade = 1 - Math.pow(off, 3);
+                if (w.rnd() > 0.35 + 0.65 * fade) continue;
                 bd = bw * (0.7 + w.rnd() * 0.5);
-                var tower = w.rnd() < (o.towers || 0) * (k ? 1.4 : 0.4);
+                var tower = off < 0.7 && w.rnd() < (o.towers || 0) * (k ? 1.4 : 0.4);
                 bh = tower ? rows[k].h[1] * (1.5 + w.rnd() * 0.5) : rows[k].h[0] + w.rnd() * (rows[k].h[1] - rows[k].h[0]);
+                bh = Math.max(3, bh * (0.45 + 0.55 * fade));
                 if (tower) { bw = Math.min(bw, 4 + w.rnd() * 1.5); bd = bw; }
-                y = w.ground(x, z) - 0.5;
-                col = o.walls[Math.floor(w.rnd() * o.walls.length)];
-                far.add(T.box, col, x, y + bh / 2, z, bw, bh, bd, yaw);
-                // A string course under the roof, a shade darker.
-                far.add(T.box, o.trim, x, y + bh - 0.3, z, bw + 0.3, 0.45, bd + 0.3, yaw);
-                roof = tower ? 'spire' : o.roofs[Math.floor(w.rnd() * o.roofs.length)];
-                var rc = o.roofCol[Math.floor(w.rnd() * o.roofCol.length)];
-                if (roof === 'pitch') {
-                    far.add(T.prism, rc, x, y + bh, z, bw * 1.06, bw * 0.42, bd * 1.08, yaw);
-                } else if (roof === 'dome') {
-                    far.add(T.dome, rc, x, y + bh, z, bw * 0.42, bw * 0.42, bw * 0.42, yaw);
-                    far.add(T.post, o.trim, x, y + bh + bw * 0.42 + 0.5, z, 0.12, 1.0, 0.12);
-                } else if (roof === 'spire') {
-                    far.add(T.cone, rc, x, y + bh + bw * 0.9, z, bw * 0.62, bw * 1.8, bw * 0.62, yaw + Math.PI / 4);
-                } else if (roof === 'saw') {
-                    // A works shed's sawtooth: three north lights in a row.
-                    for (i = 0; i < 3; i++) {
-                        var lx = (i - 1) * bw / 3;
-                        far.add(T.box, rc, x + lx * c, y + bh + 0.7, z - lx * s, bw / 3 * 0.9, 1.4, bd, yaw, 0, 0.5);
-                        if (o.lit) w.glow.add(T.box, o.lit, x + lx * c + 0.25 * c, y + bh + 0.65, z - lx * s - 0.25 * s, 0.12, 1.0, bd * 0.8, yaw, 0, 0.5);
-                    }
-                } else {
-                    far.add(T.box, o.trim, x, y + bh + 0.3, z, bw * 0.9, 0.6, bd * 0.9, yaw);
-                }
-                // Chimney stacks on the ordinary roofs.
-                if (!tower && w.rnd() < (o.stacks || 0.5)) {
-                    var sx = (w.rnd() - 0.5) * bw * 0.6, sh = 1.4 + w.rnd() * 1.6;
-                    far.add(T.box, o.trim, x + sx * c, y + bh + sh / 2 + 0.4, z - sx * s, 0.7, sh, 0.7, yaw);
-                    chimneys.push({ x: x + sx * c, y: y + bh + sh + 0.4, z: z - sx * s });
-                }
-                // The windows on the face towards the hole: a grid of them,
-                // some lit. On a tower, a clock face instead, near the top.
-                var fz = bd / 2 + 0.05, nx = Math.max(1, Math.floor(bw / 1.9)), ny = Math.max(1, Math.floor((bh - 1.5) / 2.4));
-                if (tower && o.clocks) {
-                    var cr = bw * 0.36, cy = y + bh - cr - 0.9;
-                    w.glow.add(T.disc, o.clocks, x + s * fz, cy, z + c * fz, cr, 0.1, cr, yaw, Math.PI / 2);
-                    far.add(T.ring, o.trim, x + s * (fz + 0.05), cy, z + c * (fz + 0.05), cr, cr, cr * 0.8, yaw);
-                    far.add(T.box, 0x1e1a16, x + s * (fz + 0.1), cy + cr * 0.3, z + c * (fz + 0.1), 0.14, cr * 0.65, 0.05, yaw, 0, 0.4);
-                    far.add(T.box, 0x1e1a16, x + s * (fz + 0.1), cy, z + c * (fz + 0.1), cr * 0.5, 0.16, 0.05, yaw, 0, 0.2);
-                    ny = Math.max(0, ny - 2);
-                }
-                for (var iy = 0; iy < ny; iy++) {
-                    for (var ix = 0; ix < nx; ix++) {
-                        var wx = (ix - (nx - 1) / 2) * (bw / nx), wy = y + 1.6 + iy * 2.4;
-                        var lit = w.rnd() < o.litShare;
-                        (lit ? w.glow : far).add(T.quad, lit ? o.lit : o.dark, x + wx * c + s * fz, wy, z - wx * s + c * fz,
-                            0.62, 1.05, 1, yaw);
-                    }
-                }
+                building(w, far, x, z, bw, bh, bd, tower, o, chimneys);
             }
         }
         return chimneys;
+    }
+
+    /* A small town far off on its own, round (px, pz): a cluster of houses
+       on a rise with one or two towers standing out of it — the landmark on
+       the horizon a portrait phone can see past the flag. */
+    function hillTown(w, far, px, pz, rad, n, o) {
+        var placed = [], i, t, x, z, d;
+        for (i = 0; i < n * 3 && placed.length < n; i++) {
+            t = w.rnd() * Math.PI * 2; d = rad * Math.sqrt(w.rnd());
+            x = px + Math.cos(t) * d; z = pz + Math.sin(t) * d;
+            if (!w.clear(x, z, 4)) continue;
+            var near = false;
+            for (var j = 0; j < placed.length; j++) if (Math.hypot(placed[j][0] - x, placed[j][1] - z) < 5) near = true;
+            if (near) continue;
+            placed.push([x, z]);
+            var tower = placed.length <= (o.townTowers || 2), core = 1 - d / rad;
+            var bw = tower ? 3.6 + w.rnd() : 4 + w.rnd() * 3.5;
+            var bh = tower ? 18 + w.rnd() * 8 : 4 + core * 7 + w.rnd() * 3;
+            building(w, far, x, z, bw, bh, tower ? bw : bw * (0.8 + w.rnd() * 0.4), tower, o, null);
+        }
+    }
+
+    // A cypress: a tall dark flame of a tree, for country with a long view.
+    function cypress(b, x, y, z, h, hex) {
+        b.add(T.post, 0x4a3a2a, x, y + h * 0.06, z, h * 0.03, h * 0.12, h * 0.03);
+        b.add(T.ball, hex, x, y + h * 0.52, z, h * 0.13, h * 0.46, h * 0.13);
+    }
+
+    /* A paved court laid on the ground round the hole — setts out to a kerb,
+       and the country beyond it. Ground, like the dial: draped on the plain
+       a hair proud of it, in the surround's own de-tiled splice
+       (render.js → groundMat.paved), and kept out of the world's batch. */
+    function plaza(w, R, kind, tint, kerb, fine) {
+        if (!w.paved) return;
+        // `fine` shrinks the stones: at the country's own tiling a sett is a
+        // paving slab beside a golf ball.
+        var RINGS = 18, SECT = 72, pos = [], uv = [], idx = [], i, j, r, a, x, z, tile = (w.tile || 9) * (fine || 1);
+        for (i = 0; i <= RINGS; i++) {
+            r = R * i / RINGS;
+            for (j = 0; j <= SECT; j++) {
+                a = j / SECT * Math.PI * 2;
+                x = w.cx + Math.cos(a) * r; z = w.cz + Math.sin(a) * r;
+                pos.push(x, w.ground(x, z) + 0.025, z);
+                uv.push(x / tile, z / tile);
+            }
+        }
+        for (i = 0; i < RINGS; i++) {
+            for (j = 0; j < SECT; j++) {
+                var p0 = i * (SECT + 1) + j, p1 = p0 + SECT + 1;
+                // Wound to face up: outward then round is a downward normal.
+                idx.push(p0, p0 + 1, p1, p0 + 1, p1 + 1, p1);
+            }
+        }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setIndex(idx);
+        g.computeVertexNormals();
+        var mat = w.paved(kind, tint);
+        mat.polygonOffset = true;
+        mat.polygonOffsetFactor = -1;
+        mat.polygonOffsetUnits = -1;
+        var m = new THREE.Mesh(g, mat);
+        m.receiveShadow = true;
+        w.group.add(m);
+        // The kerb round its edge.
+        var n = Math.ceil(Math.PI * 2 * R / 1.4);
+        for (i = 0; i < n; i++) {
+            a = (i + 0.5) / n * Math.PI * 2;
+            x = w.cx + Math.cos(a) * R; z = w.cz + Math.sin(a) * R;
+            if (!w.clear(x, z, 0.5)) continue;
+            w.b.add(T.box, kerb, x, w.ground(x, z) + 0.1, z, Math.PI * 2 * R / n + 0.04, 0.28, 0.45, -a + Math.PI / 2);
+        }
     }
 
     // A train of gears standing on edge, half sunk in the ground and meshing,
@@ -2453,6 +2556,10 @@ window.G3 = window.G3 || {};
             group: group, hole: hole, rnd: rnd, cx: P0.cx, cz: P0.cz,
             b: new Batch(), glow: new Batch(),
             spot: P0.spot, ahead: P0.ahead, clear: P0.clear, hx: P0.hx, hz: P0.hz,
+            // The bearing of the line of play, tee to cup.
+            aim: Math.atan2(hole.cup.z - hole.tee.z, hole.cup.x - hole.tee.x),
+            // A paved court's material, where the ground has one (plaza).
+            paved: groundMat && groundMat.paved, tile: groundMat && groundMat.tile,
             // Scenery too far out for the shadow camera (a town on the
             // horizon): one more batch, lit but casting no shadow.
             far: new Batch(),

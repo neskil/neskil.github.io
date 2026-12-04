@@ -293,7 +293,9 @@
         featherie: 14, aurora: 15,
         tennis: 16, beach: 17, basketball: 18, baseball: 19,
         eightball: 20, football: 21, bowling: 22, disco: 23,
-        plasma: 24
+        plasma: 24,
+        volley: 25, cricket: 26, circuit: 27, lavalamp: 28, chrome: 29,
+        moon: 30
     };
 
     function makeBallBundle() {
@@ -393,10 +395,25 @@
         } else if (modeName === 'matte' || modeName === 'camo') {
             bundle.phong.shininess = 22;
             bundle.phong.specular.setHex(0x6e736b);
-        } else if (modeName === 'plasma') {
+        } else if (modeName === 'plasma' || modeName === 'lavalamp') {
             // Glass round a lamp: a highlight that does not outshine the core.
             bundle.phong.shininess = 140;
             bundle.phong.specular.setHex(0x5a4a70);
+        } else if (modeName === 'chrome') {
+            // A mirror: its own reflection is the colour; this is the sun's pin of light on it.
+            bundle.phong.shininess = 320;
+            bundle.phong.specular.setHex(0xffffff);
+        } else if (modeName === 'cricket') {
+            // Polished leather: a soft, warm shine.
+            bundle.phong.shininess = 70;
+            bundle.phong.specular.setHex(0x7a5a5a);
+        } else if (modeName === 'circuit') {
+            bundle.phong.shininess = 60;
+            bundle.phong.specular.setHex(0x9aa59a);
+        } else if (modeName === 'moon') {
+            // Painted armour plate: a dull metal sheen, not a polish.
+            bundle.phong.shininess = 34;
+            bundle.phong.specular.setHex(0x3c3f43);
         } else if (modeName === 'holo' || modeName === 'carbon' || modeName === 'rainbow') {
             bundle.phong.shininess = 120;
             bundle.phong.specular.setHex(0xffffff);
@@ -408,7 +425,7 @@
             // Lacquer, polished resin and mirror: a hard, tight highlight.
             bundle.phong.shininess = modeName === 'disco' ? 240 : 170;
             bundle.phong.specular.setHex(0xffffff);
-        } else if (modeName === 'beach' || modeName === 'football') {
+        } else if (modeName === 'beach' || modeName === 'football' || modeName === 'volley') {
             bundle.phong.shininess = 60;
             bundle.phong.specular.setHex(0xb8bcc0);
         } else if (modeName === 'magma' || modeName === 'cyber' || modeName === 'aurora') {
@@ -663,6 +680,61 @@
         R.trailOn = false;
         R.trailW = 1;
         R.scene.add(R.trail);
+        /* What a bought trail pours off the ball (trails.js): two point
+           clouds, light and matter, in world coordinates. Built here and
+           always in the scene, empty when idle, so they are compiled with
+           everything else rather than on the first shot that wears one. */
+        R.trailId = R.trailId || 'trail-classic';
+        R.trailFx = G3.trails ? G3.trails.start(R.trailId) : null;
+        R.trailMatter = celeCloud(TRAIL_MATTER, false, TRAIL_FS_MATTER);
+        R.trailLight = celeCloud(TRAIL_LIGHT, true);
+        R.trailMatter.renderOrder = 3;
+        R.trailLight.renderOrder = 4;
+        R.scene.add(R.trailMatter);
+        R.scene.add(R.trailLight);
+    }
+
+    // The trail the save wears (game.js → applyEquippedBall).
+    function setTrail(id) {
+        id = id || 'trail-classic';
+        if (id === R.trailId && R.trailFx) return;
+        R.trailId = id;
+        R.trailFx = G3.trails ? G3.trails.start(id) : null;
+        fillTrailFx();
+    }
+
+    // How long a sample of the ribbon lasts: the trail's own, or the White Line's.
+    function trailLife() {
+        return G3.trails ? G3.trails.style(R.trailId).life : C.TRAIL_LOOK.LIFE;
+    }
+
+    // The particles moved on and copied into the two clouds.
+    function stepTrailFx(dt) {
+        if (!R.trailFx) return;
+        G3.trails.step(R.trailFx, Math.min(dt, 0.05));
+        fillTrailFx();
+    }
+    function fillTrailFx() {
+        if (!R.trailLight) return;
+        var parts = R.trailFx ? R.trailFx.parts : [];
+        [[R.trailLight, true, TRAIL_LIGHT], [R.trailMatter, false, TRAIL_MATTER]].forEach(function (e) {
+            var g = e[0].geometry, pos = g.attributes.position.array, tint = g.attributes.tint.array;
+            var al = g.attributes.alpha.array, sz = g.attributes.size.array, n = 0;
+            for (var i = 0; i < parts.length && n < e[2]; i++) {
+                var p = parts[i];
+                if (p.add !== e[1] || p.oa <= 0.002) continue;
+                pos[n * 3] = p.ox; pos[n * 3 + 1] = p.oy; pos[n * 3 + 2] = p.oz;
+                tint[n * 3] = p.or; tint[n * 3 + 1] = p.og; tint[n * 3 + 2] = p.ob;
+                // A matter particle's sign says puff (soft) or drop: TRAIL_FS_MATTER.
+                al[n] = p.soft ? -p.oa : p.oa;
+                sz[n] = p.os;
+                n++;
+            }
+            if (!n && !g.drawRange.count) return;
+            g.setDrawRange(0, n);
+            g.attributes.position.needsUpdate = g.attributes.tint.needsUpdate = true;
+            g.attributes.alpha.needsUpdate = g.attributes.size.needsUpdate = true;
+        });
     }
 
     var _tA = null, _tB = null, _tC = null;
@@ -683,11 +755,16 @@
         var n = C.TRAIL, pts = R.trailPts, cam = R.camera.position;
         var pos = R.trail.geometry.attributes.position.array;
         var col = R.trail.geometry.attributes.color.array;
-        var half = (R.glow ? T.GLOW_WIDTH : T.WIDTH) * C.BALL_R * R.trailW;
-        var m = 0, k, s, sp, sn, f, w, c;
+        /* The White Line is white on a course and neon magenta in the grid
+           world; a bought trail (trails.js) is its own colour everywhere. */
+        var tr = G3.trails && !(R.glow && R.trailId === 'trail-classic') ? G3.trails.style(R.trailId) : null;
+        var life = tr ? tr.life : T.LIFE;
+        var unit = C.BALL_R * R.trailW;
+        var half = (tr ? tr.width : R.glow ? T.GLOW_WIDTH : T.WIDTH) * unit;
+        var m = 0, k, s, sp, sn, f, w, c, rb, jx = 0, jy = 0, jz = 0;
         for (k = 0; k < R.trailN; k++) {
             s = (R.trailAt - k + n) % n;
-            f = 1 - (R.clock - R.trailT[s]) / T.LIFE;
+            f = 1 - (R.clock - R.trailT[s]) / life;
             if (f <= 0) break;
             // Along the ribbon: from the next-older sample to the next-newer.
             sp = (s - 1 + n) % n;                   // older
@@ -702,11 +779,17 @@
             var strength = Math.min(1, Math.max(T.SLOW, R.trailV[s] / T.FULL_SPEED));
             w = half * f;
             c = f * f * strength;
+            if (tr) {
+                rb = G3.trails.ribbon(R.trailId, f, R.clock, R.trailT[s]);
+                w *= rb[3];
+                jx = _tC.x * rb[4] * unit; jy = _tC.y * rb[4] * unit; jz = _tC.z * rb[4] * unit;
+            }
             var o = m * 6;
-            pos[o] = pts[s * 3] + _tC.x * w; pos[o + 1] = pts[s * 3 + 1] + _tC.y * w; pos[o + 2] = pts[s * 3 + 2] + _tC.z * w;
-            pos[o + 3] = pts[s * 3] - _tC.x * w; pos[o + 4] = pts[s * 3 + 1] - _tC.y * w; pos[o + 5] = pts[s * 3 + 2] - _tC.z * w;
-            // White on a course, neon magenta in the grid world.
-            if (R.glow) { col[o] = col[o + 3] = c * 1.2; col[o + 1] = col[o + 4] = c * 0.25; col[o + 2] = col[o + 5] = c * 1.1; }
+            var bx = pts[s * 3] + jx, by = pts[s * 3 + 1] + jy, bz = pts[s * 3 + 2] + jz;
+            pos[o] = bx + _tC.x * w; pos[o + 1] = by + _tC.y * w; pos[o + 2] = bz + _tC.z * w;
+            pos[o + 3] = bx - _tC.x * w; pos[o + 4] = by - _tC.y * w; pos[o + 5] = bz - _tC.z * w;
+            if (tr) { col[o] = col[o + 3] = c * rb[0]; col[o + 1] = col[o + 4] = c * rb[1]; col[o + 2] = col[o + 5] = c * rb[2]; }
+            else if (R.glow) { col[o] = col[o + 3] = c * 1.2; col[o + 1] = col[o + 4] = c * 0.25; col[o + 2] = col[o + 5] = c * 1.1; }
             else { col[o] = col[o + 3] = c * 0.9; col[o + 1] = col[o + 4] = c * 0.95; col[o + 2] = col[o + 5] = c * 0.85; }
             m++;
         }
@@ -932,6 +1015,8 @@
        light mid-hole: two point clouds — light, drawn additively, and matter
        (paper, dust), drawn over — four flat rings and two beams. */
     var CELE_LIGHT = 1500, CELE_MATTER = 420, CELE_DUCKS = 32;
+    // The ball trail's particles (trails.js MAX_PARTS between the two).
+    var TRAIL_LIGHT = 700, TRAIL_MATTER = 400;
 
     /* A rubber duck, modelled: one geometry with its colours in it, a unit
        long, its origin under its middle and its beak to +x — the shape
@@ -1089,7 +1174,25 @@
         '}'
     ].join('\n');
 
-    function celeCloud(n, light) {
+    /* A bought trail's matter (trails.js): round, where a celebration's is a
+       strip of paper. The alpha's sign picks the look — negative a soft puff
+       of smoke or mist, positive a glossy drop of slime with a highlight. */
+    var TRAIL_FS_MATTER = [
+        'varying vec3 vTint;',
+        'varying float vAlpha;',
+        'void main() {',
+        '    vec2 q = gl_PointCoord - 0.5;',
+        '    float d = length(q) * 2.0;',
+        '    if (d > 1.0) discard;',
+        '    float soft = step(vAlpha, 0.0);',
+        '    float a = mix(1.0 - smoothstep(0.78, 1.0, d), pow(1.0 - d, 1.6), soft);',
+        '    float hi = (1.0 - soft) * (1.0 - smoothstep(0.0, 0.3, length(q - vec2(-0.16, -0.17)) * 2.0));',
+        '    vec3 c = vTint * mix(mix(1.0, 0.62, smoothstep(0.4, 1.0, d)), 1.0, soft);',
+        '    gl_FragColor = vec4(mix(c, vec3(1.0), hi * 0.7), a * abs(vAlpha));',
+        '}'
+    ].join('\n');
+
+    function celeCloud(n, light, fs) {
         var g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
         g.setAttribute('tint', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
@@ -1099,7 +1202,7 @@
         var m = new THREE.ShaderMaterial({
             uniforms: { uHalfH: { value: 400 } },
             vertexShader: CELE_VS,
-            fragmentShader: light ? CELE_FS_LIGHT : CELE_FS_MATTER,
+            fragmentShader: fs || (light ? CELE_FS_LIGHT : CELE_FS_MATTER),
             transparent: true, depthWrite: false,
             blending: light ? THREE.AdditiveBlending : THREE.NormalBlending
         });
@@ -8581,6 +8684,14 @@
                 var m = groundMaterial(theme);
                 m.vertexColors = true;
                 return m;
+            },
+            /* …and a paved court laid on that ground (life.js → plaza): the
+               same de-tiling splice over setts instead of the country's rock,
+               so the court and the country it ends in are one kind of thing. */
+            paved: function (kind, tint) {
+                var m = new THREE.MeshLambertMaterial({ map: TX.rock(tint, kind) });
+                m.onBeforeCompile = surroundShader;
+                return m;
             }
         };
     }
@@ -8704,8 +8815,11 @@
 
            `air` is how much of the range the weather leaves: a clear day gets
            nearly all of it, a sea fog has no business leaving a mountain range
-           crisply drawn above the water it has just swallowed. */
-        var air = Math.max(0, Math.min(1, 1.45 - 0.45 * weather.fog)) * (1 - band.haze);
+           crisply drawn above the water it has just swallowed. A theme can
+           thin it (`ridge.air`, more than one): a night range has to come out
+           darker than the sky behind it, and two thirds of its own colour
+           over a fog bluer than that sky never can. */
+        var air = Math.max(0, Math.min(1, (1.45 - 0.45 * weather.fog) * (ridge.air || 1))) * (1 - band.haze);
         var fog = skyTint(theme.fog, weather, false);
         var rock = new THREE.Color(ridge.colour);
         var cap = new THREE.Color(ridge.cap);
@@ -10704,6 +10818,7 @@
         R.blurK = 0;
         R.blurPrev = null;
         clearTrail();
+        if (R.trailFx) { R.trailFx = G3.trails.start(R.trailId); fillTrailFx(); }
         clearTracer();
         // The last hole's furrows and craters were in the last hole's sand.
         if (G3.sandfx) G3.sandfx.clear();
@@ -14455,7 +14570,17 @@
             // The streak does not vanish when the ball stops: it runs out
             // behind it, the same fade it had while moving.
             if (R.trailN > 1) drawTrail(C.TRAIL_LOOK);
-            if (R.trailN < 2 || R.clock - R.trailT[R.trailAt] > C.TRAIL_LOOK.LIFE) { R.trailOn = false; clearTrail(); }
+            if (R.trailN < 2 || R.clock - R.trailT[R.trailAt] > trailLife()) { R.trailOn = false; clearTrail(); }
+        }
+        /* A bought trail's particles pour off the ball on the ground as well
+           as in the air (trails.js); the White Line has none. */
+        if (R.trailFx) {
+            if (world.moving && speed > 1.2 && tailed) {
+                var tu = C.BALL_R * R.look;
+                G3.trails.emit(R.trailFx, dt, world.ball.x, R.ball.position.y, world.ball.z, tu,
+                    flying ? null : R.ball.position.y - tu);
+            } else G3.trails.lift(R.trailFx);
+            stepTrailFx(dt);
         }
         // On glass the ball leaves a wake behind it (stepWake).
         if (R.glow) stepWake(world, speed);
@@ -15236,6 +15361,7 @@
         sinkAt: sinkAt,
         celebrate: celebrate,
         setCelebration: setCelebration,
+        setTrail: setTrail,
         stopCelebration: stopCelebration,
         celebrating: celebrating,
         divot: divot,

@@ -67,6 +67,10 @@ window.G3 = window.G3 || {};
             squeak: !!o.squeak,           // says so when it bounces (fx.events)
             keep: !!o.keep,               // holds its colour to the last moment, like paper
             duckling: !!o.duckling,       // one of the Easter egg's parade
+            wob: o.wob || 0,              // a bubble: drifts from side to side as it rises
+            spin: o.spin || 0,            // a coin: turns over as it flies, flat once it lands
+            pop: !!o.pop,                 // a bubble: a few specks of spray when it goes
+            trail1: o.trail1 || null,     // what a trail cools to (a rocket's goes to red)
             // helix and pull
             ang: o.ang || 0, rad: o.rad || 0, angV: o.angV || 0, radV: o.radV || 0,
             cy: o.cy || 0, rad0: o.rad || 0, y0: o.y || 0,
@@ -351,6 +355,121 @@ window.G3 = window.G3 || {};
                     var d = dir(rnd), r = 1 + rnd() * 2.2;
                     part(fx, { x: d[0] * r, y: Math.max(0.15, 1.6 + d[1] * r), z: d[2] * r, grav: 0, life: 0.35, c: hex(0xffffff), size: 0.22, flick: 1 });
                 }
+            }
+        },
+
+        /* ── the tiers' new celebrations (v1.329.0) ── */
+
+        /* The cup foams over: bubbles drift up out of it, rising as they slow
+           (a buoyancy, `grav` below zero), wandering side to side, their
+           colour sliding as a soap film's does, and each one pops in a few
+           specks when its time is up. */
+        'cele-bubbles': {
+            peek: 1.1,
+            dur: 3.2,
+            run: function (fx) {
+                var rnd = fx.rnd, n = stream(fx, 0, 1.6, 55), i;
+                var tints = [0xbfe9ff, 0xffc4f0, 0xd8ffcf, 0xfff2b8, 0xe0d0ff].map(hex);
+                for (i = 0; i < n; i++) {
+                    var a = rnd() * TAU, s = 0.3 + rnd() * 0.9;
+                    part(fx, {
+                        x: Math.cos(a) * 0.15, z: Math.sin(a) * 0.15, y: 0.05,
+                        vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 1.4 + rnd() * 1.4,
+                        grav: -0.35, drag: 0.9, life: 1.2 + rnd() * 1.4,
+                        c: pick(rnd, tints), c1: pick(rnd, tints), size: 0.22 + rnd() * 0.3,
+                        wob: 0.6, pop: true, keep: true
+                    });
+                }
+                if (at(fx, 0)) {
+                    // The froth at the lip.
+                    burstOf(fx, 30, { upper: true, flat: 1.5, speed: 1.6, lift: 0.4, grav: 2, drag: 1.5, life: 0.7, c: hex(0xffffff), size: 0.14, land: true });
+                    ring(fx, { r0: 0.2, r1: 1.6, dur: 0.8, c: hex(0xbfe9ff), a: 0.6 });
+                }
+            }
+        },
+
+        /* Ding ding ding: coins out of the cup like a fruit machine paying
+           out, turning over as they fly (`spin`) and landing flat in a heap
+           round the flag, with a glint or two coming off it. */
+        'cele-jackpot': {
+            peek: 0.75,
+            dur: 3.0,
+            run: function (fx) {
+                var rnd = fx.rnd, n = stream(fx, 0, 1.0, 150), i;
+                var golds = [0xffd23f, 0xf2b52a, 0xffe58a].map(hex);
+                for (i = 0; i < n; i++) {
+                    var a = rnd() * TAU, s = 0.8 + rnd() * 2.2;
+                    part(fx, {
+                        x: Math.cos(a) * 0.1, z: Math.sin(a) * 0.1, y: 0.05,
+                        vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 7 + rnd() * 3,
+                        grav: 13, drag: 0.3, life: 1.8 + rnd() * 0.7,
+                        c: pick(rnd, golds), size: 0.2 + rnd() * 0.06, add: false, spin: 1, land: true, keep: true
+                    });
+                    if (rnd() < 0.25) {
+                        part(fx, { x: Math.cos(a) * 0.3, y: 0.2 + rnd() * 2.5, z: Math.sin(a) * 0.3, grav: 0, life: 0.25,
+                            c: hex(0xfff6d0), size: 0.16, flick: 1 });
+                    }
+                }
+                if (at(fx, 0)) {
+                    part(fx, { y: 0.4, grav: 0, life: 0.3, c: hex(0xffe9a0), size: 2.2, grow: 1.2 });
+                    ring(fx, { r0: 0.2, r1: 3, dur: 0.7, c: hex(0xffd23f), a: 0.9 });
+                    beam(fx, { h: 4.5, r: 0.3, dur: 1.2, c: hex(0xffd36a), a: 0.4 });
+                }
+                if (at(fx, 1.4)) {
+                    for (i = 0; i < 36; i++) {
+                        var b = rnd() * TAU, d = 0.3 + rnd() * 2.6;
+                        part(fx, { x: Math.cos(b) * d, y: 0.1 + rnd() * 0.3, z: Math.sin(b) * d, grav: 0,
+                            life: 0.5 + rnd() * 0.6, c: hex(0xffffff), c1: hex(0xffd36a), size: 0.18, flick: 1 });
+                    }
+                }
+            }
+        },
+
+        /* Shooting stars: nine come down at a slant round the flag on
+           blue-white trails, each landing in a flash and a spit of sparks,
+           and then a big gold one goes straight in the cup with the rings, a
+           pillar of light and a ripple through space. Where they land is
+           worked out once, on the effect's own generator, so a card draws
+           the same every time. */
+        'cele-meteors': {
+            peek: 1.0,
+            dur: 3.4,
+            run: function (fx) {
+                var rnd = fx.rnd, k;
+                if (!fx.meteors) {
+                    fx.meteors = [];
+                    for (k = 0; k < 9; k++) {
+                        var a = rnd() * TAU, r = 1.0 + rnd() * 1.6;
+                        fx.meteors.push({ t: 0.05 + k * 0.17 + rnd() * 0.08, x: Math.cos(a) * r, z: Math.sin(a) * r, big: false });
+                    }
+                    fx.meteors.push({ t: 1.8, x: 0, z: 0, big: true });
+                }
+                fx.meteors.forEach(function (m) {
+                    var fly = m.big ? 0.7 : 0.55;
+                    if (at(fx, m.t)) {
+                        var sx = m.x + 2.4, sy = 6.4, sz = m.z - 1.0;
+                        part(fx, {
+                            x: sx, y: sy, z: sz, vx: (m.x - sx) / fly, vy: -sy / fly, vz: (m.z - sz) / fly,
+                            grav: 0, life: fly + 0.05, c: hex(0xffffff), c1: m.big ? hex(0xffd08a) : hex(0xcfeaff),
+                            size: m.big ? 0.5 : 0.3,
+                            trail: m.big ? hex(0xffc070) : hex(0x9fd8ff), trail1: m.big ? hex(0xc4400a) : hex(0x2a4ab8)
+                        });
+                    }
+                    if (!at(fx, m.t + fly)) return;
+                    if (!m.big) {
+                        part(fx, { x: m.x, y: 0.2, z: m.z, grav: 0, life: 0.2, c: hex(0xe8f4ff), size: 1.3, grow: 1 });
+                        burstOf(fx, 24, { x: m.x, z: m.z, upper: true, speed: 3, lift: 1, grav: 9, drag: 0.8, life: 0.6,
+                            c: hex(0xffffff), c1: hex(0x4f8fff), size: 0.15, flick: 1, land: true });
+                        return;
+                    }
+                    part(fx, { y: 0.4, grav: 0, life: 0.35, c: hex(0xffffff), size: 3.2, grow: 1.6 });
+                    beam(fx, { h: 7, r: 0.3, dur: 1.2, c: hex(0xffc070), a: 0.6 });
+                    ring(fx, { r0: 0.2, r1: 5.5, dur: 0.9, c: hex(0xffb36a), a: 1 });
+                    ring(fx, { r0: 0.2, r1: 3.6, dur: 0.8, c: hex(0x9fd8ff), a: 0.8, delay: 0.15 });
+                    lens(fx, { y: 0.4, r0: 0.3, r1: 3.5, k: 0.4, dur: 0.6 });
+                    burstOf(fx, 110, { upper: true, speed: 6.5, lift: 2, grav: 9, drag: 0.9, life: 1.0,
+                        c: hex(0xfff0c8), c1: hex(0xff5a1a), size: 0.18, flick: 1, land: true });
+                });
             }
         },
 
@@ -750,18 +869,30 @@ window.G3 = window.G3 || {};
                 p.x += Math.sin(p.ph + p.age * 4.3) * 0.9 * dt;
                 p.z += Math.cos(p.ph * 1.7 + p.age * 3.1) * 0.9 * dt;
             }
+            if (p.wob) {
+                p.x += Math.sin(p.ph + p.age * 3.1) * p.wob * dt;
+                p.z += Math.cos(p.ph * 1.3 + p.age * 2.6) * p.wob * dt;
+            }
             // Paper and water come to rest on the green; light goes out on it.
             if (p.y < 0 && p.vy < 0) {
                 if (p.bounce && p.vy < -1.2) {
                     p.y = 0; p.vy = -p.vy * p.bounce; p.vx *= 0.7; p.vz *= 0.7;
                     if (p.squeak && fx.events.length < 40) fx.events.push('squeak');
                 } else if (p.bounce) { p.y = 0; p.vx = p.vy = p.vz = 0; }
-                else if (p.land) { p.y = 0; p.vx = p.vy = p.vz = 0; p.flut = p.flut ? 0.0001 : 0; }
+                else if (p.land) { p.y = 0; p.vx = p.vy = p.vz = 0; p.flut = p.flut ? 0.0001 : 0; p.spin = 0; }
                 else if (!p.shell) { p.y = 0; p.life = Math.min(p.life, p.age + 0.06); }
             }
             if (p.trail && fx.parts.length < 1400) {
                 part(fx, { x: p.x, y: p.y, z: p.z, vx: (fx.rnd() - 0.5) * 0.4, vy: -0.5, vz: (fx.rnd() - 0.5) * 0.4,
-                    grav: 2, life: 0.45, c: p.trail, c1: hex(0x802010), size: 0.14 });
+                    grav: 2, life: 0.45, c: p.trail, c1: p.trail1 || hex(0x802010), size: 0.14 });
+            }
+            if (p.pop && p.age >= p.life) {
+                for (var q = 0; q < 5; q++) {
+                    var pd = dir(fx.rnd);
+                    part(fx, { x: p.x, y: p.y, z: p.z, vx: pd[0] * 1.4, vy: pd[1] * 1.4, vz: pd[2] * 1.4, grav: 1, drag: 2,
+                        life: 0.22, c: hex(0xffffff), size: 0.07 });
+                }
+                p.pop = false;
             }
             if (p.shell && p.age >= p.life) {
                 var col = p.shell;
@@ -790,6 +921,13 @@ window.G3 = window.G3 || {};
             s *= 0.35 + 0.65 * turn;
             var shade = 0.55 + 0.45 * turn;
             p.or *= shade; p.og *= shade; p.ob *= shade;
+        }
+        if (p.spin) {
+            // A coin turning over: thin edge-on, bright face-on.
+            var face = Math.abs(Math.cos(p.ph + p.age * 9));
+            s *= 0.4 + 0.6 * face;
+            var lit = 0.6 + 0.5 * face;
+            p.or = Math.min(1, p.or * lit); p.og = Math.min(1, p.og * lit); p.ob = Math.min(1, p.ob * lit);
         }
         if (p.grow) s *= Math.max(0.05, 1 + p.grow * u2);
         p.ox = p.x; p.oy = p.y; p.oz = p.z;

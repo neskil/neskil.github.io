@@ -25,6 +25,7 @@
     <script src="js/config.js"></script>
     <script src="js/balls.js"></script>
     <script src="js/celebrate.js"></script>
+    <script src="js/trails.js"></script>
     <script src="js/physics.js"></script>
     <script src="js/courses.js"></script>
     <script src="js/tour-ground.js"></script>
@@ -7231,17 +7232,37 @@
                 !!G3.ballById('holo-prism') && !!G3.ballById('crystal-glass') &&
                 !!G3.ballById('black-hole'));
 
-            var seen = {}, nonDecreasing = true, totalCost = 0;
+            var seen = {}, totalCost = 0;
             for (var bi = 0; bi < balls.length; bi++) {
                 if (seen[balls[bi].id]) seen._dup = true;
                 seen[balls[bi].id] = true;
-                if (bi > 0 && balls[bi].cost < balls[bi - 1].cost) nonDecreasing = false;
                 totalCost += balls[bi].cost;
             }
             var maxStars = S.earnedStars(S.emptySave()).max;
-            assert('ball ids are unique, priced in rising tiers, and total cost fits inside earnable stars',
-                !seen._dup && nonDecreasing && totalCost > 0 && totalCost <= maxStars,
+            assert('ball ids are unique and their total cost fits inside earnable stars',
+                !seen._dup && totalCost > 0 && totalCost <= maxStars,
                 'cost ' + totalCost + ' / max ' + maxStars);
+
+            /* The tiers (balls.js → TIERS, the owner: "make the later stuff
+               not unlock until you unlocked the previous tier"). Every shelf
+               climbs all of them from its free item, in catalog order, rising
+               in price inside a tier and never undercutting the tier below. */
+            var tierFaults = [];
+            [['balls', G3.BALLS], ['clubs', G3.CLUB_FINISHES], ['bags', G3.BAG_SKINS], ['celebrations', G3.CELEBRATIONS], ['trails', G3.TRAILS]].forEach(function (sh) {
+                var list = sh[1].filter(function (b) { return !b.secret; }), top = 0;
+                list.forEach(function (b, k) {
+                    var prev = list[k - 1];
+                    if (!(b.tier >= 1 && b.tier <= G3.SHOP_TIERS.length)) tierFaults.push(b.id + ' has no tier');
+                    if (prev && b.tier < prev.tier) tierFaults.push(b.id + ' is out of tier order');
+                    if (prev && b.tier > prev.tier + 1) tierFaults.push(sh[0] + ' skips a tier at ' + b.id);
+                    if (prev && b.cost < prev.cost) tierFaults.push(b.id + ' is cheaper than ' + prev.id + ' before it');
+                    top = Math.max(top, b.tier);
+                });
+                if (list[0].tier !== 1 || list[0].cost !== 0) tierFaults.push(sh[0] + ' does not start with its free item in tier I');
+                if (top !== G3.SHOP_TIERS.length) tierFaults.push(sh[0] + ' stops at tier ' + top);
+            });
+            assert('all five shelves climb all five tiers in order from their free item, rising in price and never undercutting the tier below',
+                G3.SHOP_TIERS.length === 5 && !tierFaults.length, tierFaults.join('; '));
 
             // Build a save with ~50 earned stars across mock holes + worlds and test buying in ANY order.
             var sv = S.emptySave();
@@ -7267,23 +7288,70 @@
                 S.earnedStars(sv, mockCourses, mockWorlds).got === 48 &&
                 S.availableStars(sv, mockCourses, mockWorlds) === 48);
 
-            // Buying a high-tier ball with no achievement on it, before any cheaper one, works.
-            var carbonCost = G3.ballById('carbon-gold').cost;
-            var tripleCost = G3.ballById('triple-track').cost;
-            var buyCarbon = S.buyBall(sv, 'carbon-gold', opts);
-            assert('a dear ball can be bought first in any order without prerequisites',
-                buyCarbon.ok && !buyCarbon.alreadyOwned && S.ownsBall(buyCarbon.save, 'carbon-gold') &&
-                S.equippedBall(buyCarbon.save) === 'carbon-gold');
-            assert('spending stars reduces available balance without lowering earned stars',
-                S.earnedStars(buyCarbon.save, mockCourses, mockWorlds).got === 48 &&
-                S.spentStars(buyCarbon.save) === carbonCost &&
-                S.availableStars(buyCarbon.save, mockCourses, mockWorlds) === 48 - carbonCost);
+            /* A tier is shut until every item of the one below it on the same
+               shelf is owned; the free item counts, a secret does not. */
+            var range = balls.filter(function (b) { return b.tier === 1; });
+            var club2 = balls.filter(function (b) { return b.tier === 2; })[0];
+            var shut = S.buyBall(sv, club2.id, opts), ts0 = S.tierStatus(sv, club2.id, opts);
+            assert('a fresh save is refused a Clubhouse ball for its tier, and told how far off it is',
+                !shut.ok && shut.reason === 'tier' && !S.ownsBall(shut.save, club2.id) && ts0.locked &&
+                ts0.have === 1 && ts0.need === range.length && ts0.prevName === 'Range' && ts0.name === 'Clubhouse',
+                ts0.have + ' / ' + ts0.need + ' ' + ts0.prevName + ' -> ' + ts0.name);
+            var climb = sv, rangeOk = true;
+            range.slice(1, -1).forEach(function (b) {
+                var r = S.buyBall(climb, b.id, opts);
+                rangeOk = rangeOk && r.ok;
+                climb = r.save;
+            });
+            assert('with every Range ball but one owned, Clubhouse is still shut',
+                rangeOk && range.length >= 3 && S.tierStatus(climb, club2.id, opts).locked && S.buyBall(climb, club2.id, opts).reason === 'tier');
+            climb = S.buyBall(climb, range[range.length - 1].id, opts).save;
+            var opened = S.buyBall(climb, club2.id, opts);
+            assert('the last Range ball opens Clubhouse, and a Clubhouse ball can be bought',
+                !S.tierStatus(climb, club2.id, opts).locked && opened.ok && S.ownsBall(opened.save, club2.id));
+            var ladder = S.tierLadder(opened.save, 'ball');
+            assert('the shop\'s ladder agrees: Range all owned, Clubhouse open with one, Pro shut',
+                ladder.length === 5 && ladder[0].owned === ladder[0].total && ladder[1].open &&
+                ladder[1].owned === 1 && !ladder[2].open && ladder[4].name === 'Legend');
+            assert('the tiers are per shelf: a whole Range of balls opens no Clubhouse club finish',
+                S.tierStatus(climb, 'club-copper', opts).locked && S.buyBall(climb, 'club-copper', opts).reason === 'tier');
+            var legacy = S.emptySave();
+            legacy.balls.push('woodland-camo');
+            assert('an item already owned is never shut by its tier (a save from before the tiers keeps what it bought)',
+                !S.tierStatus(legacy, 'woodland-camo', opts).locked && S.equipBall(legacy, 'woodland-camo').ok &&
+                S.tierStatus(legacy, 'pix-tour', opts).locked);
+            assert('the secret celebration takes no part in the tiers',
+                G3.celebrationById('cele-ducks').tier === undefined && !S.tierStatus(sv, 'cele-ducks', opts).locked &&
+                S.tierLadder(S.emptySave(), 'cele').every(function (t) { return t.total > 0; }));
 
-            var buyTriple = S.buyBall(buyCarbon.save, 'triple-track', opts);
-            var afterTriple = 48 - carbonCost - tripleCost;
+            /* Shopping higher up: lower tiers owned as dev unlocks, which own
+               an item without spending a star, so the arithmetic below is only
+               what these tests buy. Balls only, so the other slots stay stock. */
+            function ballsUpTo(save, tier) {
+                var next = save;
+                balls.forEach(function (b) { if (b.tier < tier && !S.ownsBall(next, b.id)) next = S.unlockBallFree(next, b.id).save; });
+                return next;
+            }
+            // Inside an open tier, any order: the dearest Pro ball before the cheapest.
+            var dearId = 'splatter-drip', cheapId = 'triple-track';
+            var dearCost = G3.ballById(dearId).cost;
+            var cheapCost = G3.ballById(cheapId).cost;
+            var pro = ballsUpTo(sv, 3);
+            var buyDear = S.buyBall(pro, dearId, opts);
+            assert('inside an open tier a dear ball can be bought before a cheap one',
+                G3.ballById(dearId).tier === 3 && G3.ballById(cheapId).tier === 3 && dearCost > cheapCost &&
+                buyDear.ok && !buyDear.alreadyOwned && S.ownsBall(buyDear.save, dearId) &&
+                S.equippedBall(buyDear.save) === dearId);
+            assert('spending stars reduces available balance without lowering earned stars',
+                S.earnedStars(buyDear.save, mockCourses, mockWorlds).got === 48 &&
+                S.spentStars(buyDear.save) === dearCost &&
+                S.availableStars(buyDear.save, mockCourses, mockWorlds) === 48 - dearCost);
+
+            var buyCheap = S.buyBall(buyDear.save, cheapId, opts);
+            var afterCheap = 48 - dearCost - cheapCost;
             assert('remaining stars can buy any other affordable ball in any order',
-                buyTriple.ok && S.availableStars(buyTriple.save, mockCourses, mockWorlds) === afterTriple &&
-                S.ownsBall(buyTriple.save, 'triple-track'));
+                buyCheap.ok && S.availableStars(buyCheap.save, mockCourses, mockWorlds) === afterCheap &&
+                S.ownsBall(buyCheap.save, cheapId));
 
             /* The top shelf is behind achievements as well as stars: with the
                stars in hand and the goal unmet the sale is refused, and saying
@@ -7297,6 +7365,9 @@
             var richSv = sv;
             for (hi = 0; hi < 6; hi++) richSv = S.recordHole(richSv, 'c3', hi, 1, 3, { scored: true }).save;
             for (hi = 0; hi < 6; hi++) richSv = S.recordHole(richSv, 'c1', hi, 2, 3, { scored: true }).save;
+            assert('a shut tier is the first thing a sale is refused for, before the achievement',
+                S.buyBall(richSv, 'crystal-glass', opts).reason === 'tier');
+            richSv = ballsUpTo(richSv, 5);
             var glassLocked = S.buyBall(richSv, 'crystal-glass', opts);
             assert('a locked ball is refused for its achievement even with the stars to pay',
                 S.availableStars(richSv, mockCourses, mockWorlds) >= glassCost &&
@@ -7310,7 +7381,7 @@
             assert('an achievement met and the stars in hand buys a locked ball',
                 buyHole.ok && S.ownsBall(buyHole.save, 'black-hole') &&
                 S.spentStars(buyHole.save) === holeCost);
-            var poor = S.buyBall(buyTriple.save, 'crystal-glass', { courses: mockCourses, worlds: mockWorlds });
+            var poor = S.buyBall(ballsUpTo(S.emptySave(), 5), 'crystal-glass', { courses: mockCourses, worlds: mockWorlds });
             assert('a locked ball is refused before its price is even asked',
                 !poor.ok && poor.reason === 'achievement');
             var ten = sv;
@@ -7318,6 +7389,11 @@
             assert('rounds, aces and under par are counted from the save',
                 S.lockProgress(ten, 'rounds') === 10 && S.lockProgress(ten, 'under') === 1 &&
                 S.lockProgress(sv, 'under') === 0 && S.lockProgress(sv, 'ace') === 0);
+            assert('Star Collector counts stars earned, spent or not, and asks for 200 of them for Quicksilver',
+                S.lockProgress(sv, 'collector', mockCourses, mockWorlds) === 48 &&
+                S.lockProgress(buyDear.save, 'collector', mockCourses, mockWorlds) === 48 &&
+                G3.SHOP_LOCKS.collector.need === 200 && G3.ballById('quicksilver').lock === 'collector' &&
+                G3.SHOP_LOCK_ORDER.indexOf('collector') >= 0);
 
             // Club finishes: the same wallet, kept in the same list, equipped on their own slot.
             var clubs = G3.CLUB_FINISHES || [];
@@ -7326,11 +7402,11 @@
                 clubs.length >= 6 && clubs[0].id === 'club-stock' && clubs[0].cost === 0 &&
                 clubs.every(function (c) { return c.kind === 'club'; }) &&
                 totalCost + clubCost <= maxStars, (totalCost + clubCost) + ' / ' + maxStars);
-            var buyBrass = S.buyBall(buyTriple.save, 'club-brass', opts);
+            var buyBrass = S.buyBall(buyCheap.save, 'club-brass', opts);
             assert('a club finish is bought with stars and equipped without touching the ball',
                 buyBrass.ok && S.equippedClub(buyBrass.save) === 'club-brass' &&
-                S.equippedBall(buyBrass.save) === 'triple-track' &&
-                S.spentStars(buyBrass.save) === carbonCost + tripleCost + G3.clubFinishById('club-brass').cost);
+                S.equippedBall(buyBrass.save) === cheapId &&
+                S.spentStars(buyBrass.save) === dearCost + cheapCost + G3.clubFinishById('club-brass').cost);
             assert('a fresh save has the stock clubs, and a club cannot be equipped unowned',
                 S.equippedClub(S.emptySave()) === 'club-stock' &&
                 !S.equipBall(S.emptySave(), 'club-glacier').ok);
@@ -7345,11 +7421,11 @@
             assert('every celebration has a script to run and the dearest ones are behind achievements',
                 celes.every(function (c) { return G3.celebrate.ids.indexOf(c.id) >= 0; }) &&
                 celes.filter(function (c) { return c.lock && G3.SHOP_LOCKS[c.lock]; }).length >= 2);
-            var buyConf = S.buyBall(buyTriple.save, 'cele-confetti', opts);
+            var buyConf = S.buyBall(buyCheap.save, 'cele-confetti', opts);
             assert('a celebration is bought with stars and equipped without touching the ball or the clubs',
                 buyConf.ok && S.equippedCele(buyConf.save) === 'cele-confetti' &&
-                S.equippedBall(buyConf.save) === 'triple-track' && S.equippedClub(buyConf.save) === 'club-stock' &&
-                S.spentStars(buyConf.save) === carbonCost + tripleCost + G3.celebrationById('cele-confetti').cost);
+                S.equippedBall(buyConf.save) === cheapId && S.equippedClub(buyConf.save) === 'club-stock' &&
+                S.spentStars(buyConf.save) === dearCost + cheapCost + G3.celebrationById('cele-confetti').cost);
             assert('a fresh save has Cup Sparkle, and a celebration cannot be equipped unowned',
                 S.equippedCele(S.emptySave()) === 'cele-classic' &&
                 !S.equipBall(S.emptySave(), 'cele-fireworks').ok &&
@@ -7362,10 +7438,9 @@
             for (hi = 0; hi < 6; hi++) farm = S.recordHole(farm, 'c2', hi, 2, 3, { scored: true }).save;
             spread = farm;
             for (hi = 1; hi < 5; hi++) spread = S.recordHole(spread, 'c1', hi, 1, 3, { scored: true }).save;
-            var singLock = S.buyBall(farm, 'cele-singularity', opts);
             assert('twelve aces on one hole are one hole towards Ace Hunter, and Singularity stays locked',
                 S.lockProgress(farm, 'ace', mockCourses, mockWorlds) === 1 &&
-                !singLock.ok && singLock.reason === 'achievement');
+                S.lockStatus(farm, 'cele-singularity', opts).locked);
             assert('aces on five different holes meet it',
                 S.lockProgress(spread, 'ace', mockCourses, mockWorlds) === 5 &&
                 S.lockStatus(spread, 'cele-singularity', opts).met &&
@@ -7434,24 +7509,99 @@
                     fx.done && most >= 30 && most <= 1500 && tall > 1.5 && tall < 11 && wide < 9 && low === 0 && n / 60 < 5,
                     'peak ' + most + ' particles, ' + tall.toFixed(1) + ' high, ' + wide.toFixed(1) + ' wide, ' + low + ' under the green');
             });
+            /* Ball trails (v1.329.0, the owner: "add new category, ball
+               trail? … Standard is the white line"): the fifth shelf, the
+               same wallet, its own slot, and its looks in trails.js. */
+            var trls = G3.TRAILS || [];
+            var allCost = (G3.SHOP_ITEMS || []).reduce(function (t, b) { return t + b.cost; }, 0);
+            assert('trails exist, ship with the White Line free, and everything on all five shelves fits inside earnable stars',
+                trls.length >= 6 && trls[0].id === 'trail-classic' && trls[0].cost === 0 &&
+                trls.every(function (t) { return t.kind === 'trail' && S.slotOf(t) === 'trail'; }) &&
+                allCost <= maxStars, allCost + ' / ' + maxStars);
+            assert('every trail has a look in trails.js, and the top one is behind an achievement',
+                !!G3.trails && trls.every(function (t) { return G3.trails.ids.indexOf(t.id) >= 0; }) &&
+                trls.filter(function (t) { return t.tier === 5 && t.lock && G3.SHOP_LOCKS[t.lock]; }).length >= 1);
+            var buyDust = S.buyBall(buyCheap.save, 'trail-stardust', opts);
+            assert('a trail is bought with stars and worn on its own slot, leaving the ball and celebration alone',
+                buyDust.ok && S.equippedTrail(buyDust.save) === 'trail-stardust' &&
+                S.equippedBall(buyDust.save) === cheapId && S.equippedCele(buyDust.save) === 'cele-classic' &&
+                S.spentStars(buyDust.save) === dearCost + cheapCost + G3.trailById('trail-stardust').cost);
+            var fresh = S.emptySave(), smokeTry = S.buyBall(fresh, 'trail-smoke', opts);
+            assert('a fresh save wears the White Line, cannot wear a trail it does not own, and is refused a Clubhouse trail for its tier',
+                S.equippedTrail(fresh) === 'trail-classic' && S.ownsBall(fresh, 'trail-classic') &&
+                !S.equipBall(fresh, 'trail-fire').ok && !smokeTry.ok && smokeTry.reason === 'tier');
+            var badTrail = S.emptySave();
+            badTrail.trail = 'trail-fire';
+            assert('a save naming a trail it does not own wears the White Line',
+                S.equippedTrail(badTrail) === 'trail-classic' &&
+                S.resetFreeBalls(S.unlockBallFree(S.emptySave(), 'trail-fire').save).save.trail === 'trail-classic');
+
+            /* …and each one pours what it should off a ball: nothing for the
+               White Line, a sensible number of particles for the rest, none
+               of them flung far off the line of flight, all of them gone
+               soon after the ball stops, and a slime drop dropped on the
+               ground staying on it. */
+            trls.forEach(function (t) {
+                var fx = G3.trails.start(t.id), u = 0.16, most = 0, off = 0, bad = 0, n, bx = 0, by = 1;
+                for (n = 0; n < 120; n++) {
+                    bx += 6 / 60;
+                    by = 1 + Math.sin(n / 120 * Math.PI) * 0.6;
+                    G3.trails.emit(fx, 1 / 60, bx, by, 0, u, null);
+                    G3.trails.step(fx, 1 / 60);
+                    most = Math.max(most, fx.parts.length);
+                    fx.parts.forEach(function (p) {
+                        if (!isFinite(p.ox + p.oy + p.oz + p.os + p.oa + p.or + p.og + p.ob)) bad++;
+                        // Sideways or above: a drip is meant to fall (into the ground, which hides it).
+                        if (p.oa > 0 && (Math.abs(p.oz) > 12 * u || p.oy - by > 14 * u)) off++;
+                    });
+                }
+                G3.trails.lift(fx);
+                for (n = 0; n < 240 && fx.parts.length; n++) G3.trails.step(fx, 1 / 60);
+                var none = t.id === 'trail-classic';
+                assert(t.name + ' pours off the ball, stays on its line and clears ' + (n / 60).toFixed(1) + 's after it stops',
+                    (none ? most === 0 : most >= 8 && most <= G3.trails.MAX_PARTS) && bad === 0 && off === 0 && !fx.parts.length,
+                    'peak ' + most + ', ' + off + ' far off the line, ' + bad + ' not finite, ' + fx.parts.length + ' left');
+                var rb0 = G3.trails.ribbon(t.id, 1, 0.5, 0.2).slice(), rbOk = true;
+                for (var rf = 0; rf <= 1; rf += 0.1) {
+                    var rb = G3.trails.ribbon(t.id, rf, 0.37, rf * 3);
+                    if (!(rb[0] >= 0 && rb[0] <= 1.6 && rb[1] >= 0 && rb[1] <= 1.6 && rb[2] >= 0 && rb[2] <= 1.6 && rb[3] > 0 && isFinite(rb[4]))) rbOk = false;
+                }
+                assert(t.name + '\'s streak has a colour at every age, and its head stays on the ball', rbOk && rb0[4] === 0);
+            });
+            var slimeFx = G3.trails.start('trail-slime'), sunk = 0, landed = 0;
+            for (var sn = 0; sn < 90; sn++) {
+                G3.trails.emit(slimeFx, 1 / 60, sn * 0.05, 0.16, 0, 0.16, sn < 60 ? 0 : null);
+                G3.trails.step(slimeFx, 1 / 60);
+                slimeFx.parts.forEach(function (p) {
+                    if (p.floor === 0 && p.oy < -1e-6) sunk++;
+                    if (p.landed) landed++;
+                });
+            }
+            assert('Slime dropped off a rolling ball lands on the ground it rolled on and does not sink through it',
+                landed > 0 && sunk === 0, landed + ' landed, ' + sunk + ' sunk');
+            var dm1 = G3.trails.peekDemo('trail-fire'), dm2 = G3.trails.peekDemo('trail-fire');
+            assert('a trail\'s shop picture draws the same every time, with a streak behind the ball',
+                dm1.fx.parts.length > 0 && dm1.fx.parts.length === dm2.fx.parts.length &&
+                dm1.fx.parts[0].ox === dm2.fx.parts[0].ox && dm1.hist.length > 10);
+
             var pk1 = G3.celebrate.peek('cele-fireworks', 5), pk2 = G3.celebrate.peek('cele-fireworks', 5);
             assert('a shop card\'s picture draws the same every time (seeded)',
                 pk1.parts.length > 0 && pk1.parts.length === pk2.parts.length && pk1.parts[0].ox === pk2.parts[0].ox);
 
             // Switching back to an owned ball works; switching to a locked ball fails cleanly
-            var eqWhite = S.equipBall(buyTriple.save, 'tour-white');
+            var eqWhite = S.equipBall(buyCheap.save, 'tour-white');
             var eqLocked = S.equipBall(eqWhite.save, 'woodland-camo');
             assert('can equip any owned ball and cannot equip a locked ball',
                 eqWhite.ok && S.equippedBall(eqWhite.save) === 'tour-white' &&
                 !eqLocked.ok && S.equippedBall(eqLocked.save) === 'tour-white');
 
             // LocalStorage round-trip preserves unlocked balls and equipped ball
-            S.save(buyTriple.save);
+            S.save(buyCheap.save);
             var reloaded = S.load();
             assert('save and load round-trip unlocked balls and equipped selection',
-                S.ownsBall(reloaded, 'carbon-gold') && S.ownsBall(reloaded, 'triple-track') &&
-                S.equippedBall(reloaded) === 'triple-track' &&
-                S.spentStars(reloaded) === carbonCost + tripleCost);
+                S.ownsBall(reloaded, dearId) && S.ownsBall(reloaded, cheapId) &&
+                S.equippedBall(reloaded) === cheapId &&
+                S.spentStars(reloaded) === dearCost + cheapCost);
             S.save(buyBrass.save);
             assert('save and load round-trip the club finish',
                 S.equippedClub(S.load()) === 'club-brass');
@@ -7461,10 +7611,10 @@
             assert('dev unlock equips locked ball without spending stars',
                 S.ownsBall(devOne, 'black-hole') && S.equippedBall(devOne) === 'black-hole' &&
                 S.spentStars(devOne) === 0 && S.availableStars(devOne, mockCourses, mockWorlds) === 48);
-            var devAll = S.unlockAllBallsFree(buyTriple.save).save;
+            var devAll = S.unlockAllBallsFree(buyCheap.save).save;
             assert('dev unlockAll unlocks every catalog ball without adding star debt',
                 balls.every(function (b) { return S.ownsBall(devAll, b.id); }) &&
-                S.spentStars(devAll) === carbonCost + tripleCost);
+                S.spentStars(devAll) === dearCost + cheapCost);
             var devReset = S.resetFreeBalls(devOne).save;
             assert('resetFreeBalls removes dev-only unlocks and falls back to tour-white if unowned',
                 !S.ownsBall(devReset, 'black-hole') && S.equippedBall(devReset) === 'tour-white');

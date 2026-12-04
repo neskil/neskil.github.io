@@ -7186,9 +7186,9 @@ builds a little world round the slab:
 | lagoon | sand islands with palms, more fish, terns |
 | quarry | rubble, cut blocks, a timber derrick swinging its load, crows |
 | highland | pines and boulders, sheep wandering, a pair of eagles |
-| works | a setts yard with brick chimneys smoking, coal heaps, crates and drums, sodium lamps; round it a mill town on the night shift — brick mills with lit windows, sawtooth sheds, tall chimneys, a gasholder, a water tower, tower windmills turning — and a full moon |
+| works | a kerbed yard of setts with brick chimneys smoking, coal heaps, crates and drums, sodium lamps; behind the tee a crescent of mill town on the night shift — brick mills with lit windows, sawtooth sheds, tall chimneys, a gasholder, a water tower; ahead a dark moor running out to low hills, two tower windmills turning on it and a full moon |
 | arcade | arcade carpet; neon-ringed pillars, shapes spinning in the air, giant pinballs; a ring of cabinets and pinball machines with their screens lit; the hall's walls far out, with neon tube and signs |
-| clockwork | a court of setts with a bronze clock dial laid under the hole and its gilt hands sweeping round; gas lamps, gears, an orrery, a pendulum, a clock face telling the time; a town of roofs, domes and lit clock towers round it, giant gear trains behind the roofs, steam, an airship |
+| clockwork | a kerbed court of setts with a bronze clock dial laid under the hole and its gilt hands sweeping round; gas lamps, gears, an orrery, a clock face telling the time; behind the tee a crescent of roofs, domes and lit clock towers; ahead green country with cypresses, one giant gear train, a hill town and dusk-violet mountains; steam, an airship |
 | mill | a windmill with its sails going round, hay bales, trees |
 | belfry | gravestones, dead trees, lamps, a flock of pigeons |
 | icehouse | ice crystals, snowmen, snowy pines, penguins waddling |
@@ -7197,22 +7197,42 @@ builds a little world round the slab:
 | lunar | craters, a rocket and its flag, a ringed planet on the horizon, a satellite, shooting stars |
 
 **The three courses that had no horizon have a place round them now**
-(v1.327.0). Clockwork Court, Windmill Works and Pinball Parlour each stood on a
-flat floor that ran bare to the fog — a brown court under a brown sky, a grey
-yard, a purple basement — and the owner asked for better background and
-landscape, naming Clockwork. What they share is `life.skyline`: rows of
-buildings in a ring round the hole, each turned to face it, the back rows
-taller so the skyline climbs, pitched, domed, spired, flat or sawtooth roofs,
-chimney stacks, and a grid of windows on the face towards the hole with a share
-of them lit in the unlit batch. It goes into a third batch, `w.far`, lit but
-casting no shadow (the shadow camera stops well short of it), and the theme's
-`air` pushes the fog back far enough for the rows to stand in layers of haze.
-The floor is laid rather than rock (`theme.paving`: `setts` or `carpet`,
-textures.js), and windows are single quads, which halved the triangles; a hole
-of Clockwork's world is about nineteen thousand, a hundred-odd meshes. The
-clock dial under each Clockwork hole is ground, not a prop: it lies at the
-floor's own height, a slab's depth below anything the ball rolls on, and is
-kept out of the batch the suite holds clear of the hole's footprint.
+(v1.327.0, thinned in v1.328.0). Clockwork Court, Windmill Works and Pinball
+Parlour each stood on a flat floor that ran bare to the fog — a brown court
+under a brown sky, a grey yard, a purple basement — and the owner asked for
+better background and landscape, naming Clockwork. The first answer, a town in
+a full ring round the hole, walled the view in; the owner asked for a horizon,
+and then that "sometimes less is more". So the two outdoor ones are now built
+in three depths, each with less in it than the one before:
+
+- **A court**, `life.plaza`: setts laid on the ground in the surround's own
+  material (`R.groundMat.paved`, so the de-tiling noise carries on across it),
+  a draped disc a few units past the hole with a kerb round its edge, stones at
+  half the country's tiling so a sett is not a paving slab beside a golf ball.
+  Lamps, a few gears or the yard's stock stand on it, and nothing else.
+- **A town behind the tee only**, `life.skyline` with `arc`: rows of buildings
+  each turned to face the hole, back rows taller, pitched, domed, spired, flat
+  or sawtooth roofs, chimney stacks, a grid of windows with a share lit in the
+  unlit batch. The arc fades at both ends — buildings lower and further apart
+  the further round they are — so the town peters out into country instead of
+  stopping at a line. It goes into `w.far`, lit but casting no shadow.
+- **Country and a horizon ahead**, down the line of play, which is where a
+  portrait camera looks: the surround as a rolling `floor` (green fields at
+  Clockwork, a dark moor at the works), a few set pieces far apart in it — a
+  hill town, cypresses, one gear train; two tower windmills and the moon — and
+  the theme's `ridge` on the skyline. Clockwork's range is a deep violet so it
+  survives the haze of a clear dusk; the works' range needed `ridge.air` (it
+  thins the baked haze in front of a range) to come out darker than the night
+  sky behind it rather than paler.
+
+Pinball Parlour stays indoors on purpose: its ring of cabinets and the hall's
+walls with their neon signs are the room it is played in, and a horizon there
+would be a hole in the wall. Windows are single quads and the far props are
+batched, so a hole of Clockwork's world is about ten thousand triangles, a
+hundred-odd meshes. The clock dial under each Clockwork hole is ground, not a
+prop: it lies at the floor's own height, a slab's depth below anything the ball
+rolls on, and like the court it is kept out of the batch the suite holds clear
+of the hole's footprint.
 
 Two rules decide where anything goes. **Nothing stands on the hole**: every
 prop is outside the hole's bounds by a clear margin *including its own size*,
@@ -8498,22 +8518,58 @@ the draw, stored as the ones excluded so that an empty value is every kind and
 a new group of courses arrives ticked rather than hidden. All these writes are wrapped — a browser with storage
 disabled should cost you your records, not your round.
 
-## The Pro Shop: balls, club finishes, celebrations and what they cost
+## The Pro Shop: balls, club finishes, bags, celebrations, trails and what they cost
 
-Three shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
-finished round's card). `js/balls.js` is the catalog — `BALLS`, `CLUB_FINISHES`,
-and `LOCKS` — and `js/scoring.js` owns the rules: `availableStars` is stars
-earned minus stars spent, both kinds of purchase live in `save.balls`, and the
-equipped club finish is `save.club`.
+Five shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
+finished round's card). `js/balls.js` is the catalog — `BALLS`,
+`CLUB_FINISHES`, `BAG_SKINS`, `CELEBRATIONS`, `TRAILS`, `TIERS` and `LOCKS` —
+and `js/scoring.js` owns the rules: `availableStars` is stars earned minus
+stars spent, every purchase lives in `save.balls`, and what is worn is one
+slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`; `slotOf`).
 
-- **The economy.** 345 stars exist (270 on the courses, 75 on the World Tour).
-  Balls cost 216, club finishes 92 and celebrations 36, so a completionist can
-  own everything with one to spare. `tests.html` holds the sum under the cap;
-  add an item and re-price rather than loosen it (the celebrations went in by
-  taking a star or a few off the dearer balls and clubs, v1.200.0; Plasma
-  Globe, Thunderstrike and three finishes the same way, v1.289.0). Only ever
-  re-price *down*: `spentStars` sums today's prices, so a price that went up
-  would take stars back off a player who had already bought it.
+- **The economy.** 456 stars exist (378 on the courses, 78 on the World Tour).
+  Balls cost 231, club finishes 101, bags 52, celebrations 45 and trails 25,
+  so a completionist can own everything with two to spare. `tests.html` holds
+  the sum under the cap; add an item and re-price rather than loosen it (the
+  celebrations went in by taking a star or a few off the dearer balls and
+  clubs, v1.200.0; Plasma Globe, Thunderstrike and three finishes the same
+  way, v1.289.0; the tiers' new items, the Doomsday Moon and the whole Trails
+  shelf, v1.329.0). Only ever re-price *down*: `spentStars` sums today's
+  prices, so a price that went up would take stars back off a player who had
+  already bought it.
+- **Tiers** (v1.329.0, the owner: "make the later stuff not unlock until you
+  unlocked the previous tier"). Every item has a `tier`, 1–5 — Range,
+  Clubhouse, Pro, Major, Legend — and a tier is shut until every non-secret
+  item of the tier below it *on the same shelf* is owned
+  (`scoring.tierStatus`, `tierLadder`); `buyBall` refuses with reason
+  `'tier'` before it asks about an achievement or the price. Each shelf's
+  catalog runs in tier order and rising price, and the top of one tier never
+  costs more than the bottom of the next (`tests.html` checks all five
+  shelves). Owning an item is never undone, so a save from before the tiers
+  keeps everything it bought, and dev unlocks count as owned. The shop shows
+  the ladder as a strip of five plates over the shelf (owned / total, a lock
+  on a shut one; tap one to jump to it), a numeral on every card, and a toast
+  when a purchase opens the next tier.
+- **Trails** (v1.329.0, the owner: "add new category, ball trail? Could be
+  fire, smoke, etc. … Standard is the white line"). The fifth shelf, worn on
+  `save.trail`; the White Line is free and is the streak the game always
+  drew. `js/trails.js` is how each one looks, DOM-free like celebrate.js: the
+  ribbon's width, life and colour at each age (`ribbon`, which render.js's
+  `drawTrail` asks per sample, and lightning's zigzag), and a particle
+  emitter laid along the way the ball came each frame, in ball radii so it
+  keeps its shape behind the long game's ball. `render.js` draws the
+  particles as two point clouds (`trailLight` additive, `trailMatter` in
+  normal blend with `TRAIL_FS_MATTER`, whose alpha's sign picks a soft puff
+  or a glossy drop), built once with the ribbon and always in the scene, so
+  nothing compiles mid-hole — `shader-tests.html` runs every trail on a
+  moving ball and counts programs and lights. **The ribbon stays air-only for
+  every trail** (the owner, v1.302.0: "don't like this white line on the
+  green"); a bought trail's particles pour off a rolling ball too, which is
+  what makes one worth buying on a mini golf course. The shop draws the same
+  simulation flat (`game.js → drawTrailFrame` over `trails.demo`: a chip,
+  a landing and a roll-out to the flag, on a loop), in the celebration's
+  canvas.
+- **Star Collector** (the `collector` lock): 200 stars earned. Quicksilver.
 - **Hole-in celebrations** (v1.200.0, the owner: "similar to how they work for
   Rocket League"). The equipped one goes off over the cup on a hole in one
   only (v1.204.0, the owner: "wasn't celebration animation only in hole in
@@ -8575,11 +8631,12 @@ equipped club finish is `save.club`.
   unlock" count on purpose.
 - **Ace Hunter** (the `ace` lock) is five *different* holes aced, counted from
   each hole's best score, not five aces: one generous hole could be replayed
-  for all of them. It unlocks Singularity (★10) and the Holo Prism ball.
+  for all of them. It unlocks Singularity (★8) and the Holo Prism ball.
 - **Achievement locks.** A top-shelf item with `lock` also needs that
   achievement met — counted from the save alone by `scoring.lockProgress`
   (rounds, aces on five different holes, a round under par, every kind of course, eight courses, six
-  World Tour holes, a perfect course). `buyBall` refuses with reason
+  World Tour holes, 200 stars, a perfect course). Every shelf's Legend tier has
+  at least one. `buyBall` refuses with reason
   `'achievement'`. Owning an item already is never undone by a lock.
 - **The Achievements screen** (the menu's 🏆 plate, or the shop's third tab)
   lists the locks in `LOCK_ORDER` with their `title`, progress and every item
@@ -8592,6 +8649,15 @@ equipped club finish is `save.club`.
   its ray meets first, pentagons' planes sitting slightly further out). A ball
   whose marking is not where the default thumbnail turn shows it names a
   `pose` (the eight, the finger holes).
+- **Shader balls added with the tiers** (v1.329.0, modes 25–30): Volleyball,
+  Cricket, Overclock (a circuit board on the cube's faces, pulses running
+  its traces), Lava Lamp (metaballs measured on the plane facing the eye, like
+  the plasma globe), Quicksilver (a mirror worked out in view space against
+  the world's up and the sun, so it does not roll with the ball) and the
+  Doomsday Moon — an original battle-station moon (the owner asked for "Death
+  star"; the name and design are our own): plates cut per row of latitude, a
+  trench with running lights, and a dish whose ribs charge to a point and fire
+  on a seven-second cycle.
 - **The grid's thumbnails are the real ball.** `createBallPreview().snapshot`
   renders each ball once, straight on and without its coaster, on the
   preview's own WebGL context and copies it to the card's 2D canvas, a few a
