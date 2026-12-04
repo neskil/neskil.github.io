@@ -38,6 +38,7 @@
     <script src="js/config.js"></script>
     <script src="js/balls.js"></script>
     <script src="js/celebrate.js"></script>
+    <script src="js/trails.js"></script>
     <script src="js/themes.js"></script>
     <script src="js/physics.js"></script>
     <script src="js/courses.js"></script>
@@ -750,6 +751,37 @@
                     (G3.CELEBRATIONS || []).length >= 6 && celeDrawn > 40 && wCount() === celeBefore && celeAfter === celeLights,
                     wCount() + ' programs (was ' + celeBefore + '), ' + celeDrawn + ' points at most, lights ' + celeLights + ' → ' + celeAfter);
                 R.stopCelebration();
+
+                /* The ball trails (trails.js, render.js setTrail) pour off a
+                   ball in the middle of a hole, so their two point clouds are
+                   built and warmed with it: every trail on the shelf, worn on
+                   a ball running across the hole, costs no program and no
+                   light, and the bought ones really draw something. */
+                var trBefore = wCount(), trDrawn = 0, trClassic = 0;
+                var tb = wWorld.ball, tx0 = tb.x, tz0 = tb.z;
+                (G3.TRAILS || []).forEach(function (t) {
+                    R.setTrail(t.id);
+                    wWorld.moving = true;
+                    tb.vx = 6; tb.vy = 0; tb.vz = 0;
+                    for (var tf = 0; tf < 16; tf++) {
+                        tb.x = tx0 + tf * 0.3 - 2.4;
+                        R.frame(0.05, wWorld, wAim);
+                        var tg = R.state.trailLight.geometry.drawRange.count + R.state.trailMatter.geometry.drawRange.count;
+                        if (t.id === 'trail-classic') trClassic = Math.max(trClassic, tg);
+                        else trDrawn = Math.max(trDrawn, tg);
+                    }
+                    tb.vx = 0; wWorld.moving = false;
+                    R.frame(0.05, wWorld, wAim);
+                });
+                tb.x = tx0; tb.z = tz0;
+                R.setTrail('trail-classic');
+                var trLights = 0;
+                R.state.scene.traverseVisible(function (o) { if (o.isLight) trLights++; });
+                assert('every ball trail pours off a moving ball without compiling a program or adding a light (' +
+                    (G3.TRAILS || []).length + ' of them)',
+                    (G3.TRAILS || []).length >= 6 && trDrawn > 5 && trClassic === 0 && wCount() === trBefore && trLights === celeLights,
+                    wCount() + ' programs (was ' + trBefore + '), ' + trDrawn + ' points at most, White Line ' + trClassic +
+                    ', lights ' + celeLights + ' → ' + trLights);
 
                 /* The club finishes are a shader each (bag.js → clubFx), picked
                    by a uniform: wearing every one of them on the built bag,

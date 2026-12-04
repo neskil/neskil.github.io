@@ -8498,22 +8498,58 @@ the draw, stored as the ones excluded so that an empty value is every kind and
 a new group of courses arrives ticked rather than hidden. All these writes are wrapped — a browser with storage
 disabled should cost you your records, not your round.
 
-## The Pro Shop: balls, club finishes, celebrations and what they cost
+## The Pro Shop: balls, club finishes, bags, celebrations, trails and what they cost
 
-Three shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
-finished round's card). `js/balls.js` is the catalog — `BALLS`, `CLUB_FINISHES`,
-and `LOCKS` — and `js/scoring.js` owns the rules: `availableStars` is stars
-earned minus stars spent, both kinds of purchase live in `save.balls`, and the
-equipped club finish is `save.club`.
+Five shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
+finished round's card). `js/balls.js` is the catalog — `BALLS`,
+`CLUB_FINISHES`, `BAG_SKINS`, `CELEBRATIONS`, `TRAILS`, `TIERS` and `LOCKS` —
+and `js/scoring.js` owns the rules: `availableStars` is stars earned minus
+stars spent, every purchase lives in `save.balls`, and what is worn is one
+slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`; `slotOf`).
 
-- **The economy.** 345 stars exist (270 on the courses, 75 on the World Tour).
-  Balls cost 216, club finishes 92 and celebrations 36, so a completionist can
-  own everything with one to spare. `tests.html` holds the sum under the cap;
-  add an item and re-price rather than loosen it (the celebrations went in by
-  taking a star or a few off the dearer balls and clubs, v1.200.0; Plasma
-  Globe, Thunderstrike and three finishes the same way, v1.289.0). Only ever
-  re-price *down*: `spentStars` sums today's prices, so a price that went up
-  would take stars back off a player who had already bought it.
+- **The economy.** 456 stars exist (378 on the courses, 78 on the World Tour).
+  Balls cost 231, club finishes 101, bags 52, celebrations 45 and trails 25,
+  so a completionist can own everything with two to spare. `tests.html` holds
+  the sum under the cap; add an item and re-price rather than loosen it (the
+  celebrations went in by taking a star or a few off the dearer balls and
+  clubs, v1.200.0; Plasma Globe, Thunderstrike and three finishes the same
+  way, v1.289.0; the tiers' new items, the Doomsday Moon and the whole Trails
+  shelf, v1.329.0). Only ever re-price *down*: `spentStars` sums today's
+  prices, so a price that went up would take stars back off a player who had
+  already bought it.
+- **Tiers** (v1.329.0, the owner: "make the later stuff not unlock until you
+  unlocked the previous tier"). Every item has a `tier`, 1–5 — Range,
+  Clubhouse, Pro, Major, Legend — and a tier is shut until every non-secret
+  item of the tier below it *on the same shelf* is owned
+  (`scoring.tierStatus`, `tierLadder`); `buyBall` refuses with reason
+  `'tier'` before it asks about an achievement or the price. Each shelf's
+  catalog runs in tier order and rising price, and the top of one tier never
+  costs more than the bottom of the next (`tests.html` checks all five
+  shelves). Owning an item is never undone, so a save from before the tiers
+  keeps everything it bought, and dev unlocks count as owned. The shop shows
+  the ladder as a strip of five plates over the shelf (owned / total, a lock
+  on a shut one; tap one to jump to it), a numeral on every card, and a toast
+  when a purchase opens the next tier.
+- **Trails** (v1.329.0, the owner: "add new category, ball trail? Could be
+  fire, smoke, etc. … Standard is the white line"). The fifth shelf, worn on
+  `save.trail`; the White Line is free and is the streak the game always
+  drew. `js/trails.js` is how each one looks, DOM-free like celebrate.js: the
+  ribbon's width, life and colour at each age (`ribbon`, which render.js's
+  `drawTrail` asks per sample, and lightning's zigzag), and a particle
+  emitter laid along the way the ball came each frame, in ball radii so it
+  keeps its shape behind the long game's ball. `render.js` draws the
+  particles as two point clouds (`trailLight` additive, `trailMatter` in
+  normal blend with `TRAIL_FS_MATTER`, whose alpha's sign picks a soft puff
+  or a glossy drop), built once with the ribbon and always in the scene, so
+  nothing compiles mid-hole — `shader-tests.html` runs every trail on a
+  moving ball and counts programs and lights. **The ribbon stays air-only for
+  every trail** (the owner, v1.302.0: "don't like this white line on the
+  green"); a bought trail's particles pour off a rolling ball too, which is
+  what makes one worth buying on a mini golf course. The shop draws the same
+  simulation flat (`game.js → drawTrailFrame` over `trails.demo`: a chip,
+  a landing and a roll-out to the flag, on a loop), in the celebration's
+  canvas.
+- **Star Collector** (the `collector` lock): 200 stars earned. Quicksilver.
 - **Hole-in celebrations** (v1.200.0, the owner: "similar to how they work for
   Rocket League"). The equipped one goes off over the cup on a hole in one
   only (v1.204.0, the owner: "wasn't celebration animation only in hole in
@@ -8575,11 +8611,12 @@ equipped club finish is `save.club`.
   unlock" count on purpose.
 - **Ace Hunter** (the `ace` lock) is five *different* holes aced, counted from
   each hole's best score, not five aces: one generous hole could be replayed
-  for all of them. It unlocks Singularity (★10) and the Holo Prism ball.
+  for all of them. It unlocks Singularity (★8) and the Holo Prism ball.
 - **Achievement locks.** A top-shelf item with `lock` also needs that
   achievement met — counted from the save alone by `scoring.lockProgress`
   (rounds, aces on five different holes, a round under par, every kind of course, eight courses, six
-  World Tour holes, a perfect course). `buyBall` refuses with reason
+  World Tour holes, 200 stars, a perfect course). Every shelf's Legend tier has
+  at least one. `buyBall` refuses with reason
   `'achievement'`. Owning an item already is never undone by a lock.
 - **The Achievements screen** (the menu's 🏆 plate, or the shop's third tab)
   lists the locks in `LOCK_ORDER` with their `title`, progress and every item
@@ -8592,6 +8629,15 @@ equipped club finish is `save.club`.
   its ray meets first, pentagons' planes sitting slightly further out). A ball
   whose marking is not where the default thumbnail turn shows it names a
   `pose` (the eight, the finger holes).
+- **Shader balls added with the tiers** (v1.329.0, modes 25–30): Volleyball,
+  Cricket, Overclock (a circuit board on the cube's faces, pulses running
+  its traces), Lava Lamp (metaballs measured on the plane facing the eye, like
+  the plasma globe), Quicksilver (a mirror worked out in view space against
+  the world's up and the sun, so it does not roll with the ball) and the
+  Doomsday Moon — an original battle-station moon (the owner asked for "Death
+  star"; the name and design are our own): plates cut per row of latitude, a
+  trench with running lights, and a dish whose ribs charge to a point and fire
+  on a seven-second cycle.
 - **The grid's thumbnails are the real ball.** `createBallPreview().snapshot`
   renders each ball once, straight on and without its coaster, on the
   preview's own WebGL context and copies it to the card's 2D canvas, a few a
