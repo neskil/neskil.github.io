@@ -34,13 +34,17 @@ window.G3 = window.G3 || {};
        you unlocked the previous tier"). `tier` is 1–5 on every item, the
        catalog of each shelf runs in tier order and in rising price inside a
        tier, and the top of one tier never costs more than the bottom of the
-       next. A tier is shut until every item of the one below it on the same
-       shelf is owned; buying in any order is still true inside a tier.
+       next. A tier is shut until all but TIER_SKIP of the items in the tiers
+       below it on the same shelf are owned (v1.330.0, the owner: "some
+       leeway … so you can skip some steps. Similar to the unlocks works in
+       helldiver's 2"); buying in any order is still true inside a tier.
 
        Stars and a tier are not the only price at the top. An item with a
        `lock` also needs the achievement of that name met (LOCKS below, judged
        by `scoring.lockStatus`), so the showpieces are earned by playing the
        game widely rather than by grinding one course for stars. */
+    // How many items on a shelf may be passed over and the climb go on (scoring.tierStatus).
+    var TIER_SKIP = 3;
     var TIERS = [
         { n: 1, name: 'Range' },
         { n: 2, name: 'Clubhouse' },
@@ -874,6 +878,7 @@ window.G3 = window.G3 || {};
     G3.SHOP_ITEMS = BALLS.concat(CLUB_FINISHES, CELEBRATIONS, BAG_SKINS, TRAILS);
     G3.SHOP_LOCKS = LOCKS;
     G3.SHOP_TIERS = TIERS;
+    G3.SHOP_TIER_SKIP = TIER_SKIP;
     G3.SHOP_LOCK_ORDER = LOCK_ORDER;
 
 })(window.G3);

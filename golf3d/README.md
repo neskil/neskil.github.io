@@ -8539,17 +8539,24 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`; `slotOf`).
   already bought it.
 - **Tiers** (v1.329.0, the owner: "make the later stuff not unlock until you
   unlocked the previous tier"). Every item has a `tier`, 1–5 — Range,
-  Clubhouse, Pro, Major, Legend — and a tier is shut until every non-secret
-  item of the tier below it *on the same shelf* is owned
-  (`scoring.tierStatus`, `tierLadder`); `buyBall` refuses with reason
-  `'tier'` before it asks about an achievement or the price. Each shelf's
+  Clubhouse, Pro, Major, Legend — and a tier is shut until all but
+  `SHOP_TIER_SKIP` (three) of the non-secret items in the tiers below it *on
+  the same shelf* are owned (`scoring.tierStatus`, `tierLadder`); `buyBall`
+  refuses with reason `'tier'` before it asks about an achievement or the
+  price. The skip is v1.330.0 (the owner: "There can be some leeway to the
+  unlocks … so you can skip some steps. Similar to the unlocks works in
+  helldiver's 2"): it was every item of the tier directly below, so one
+  item a player did not want — or one behind an achievement — was a wall.
+  The three are counted over every tier below, so they are spent once, not
+  three a tier; on the small shelves the first tier or two are open from the
+  start, and every shelf's Legend tier is shut on a fresh save. Each shelf's
   catalog runs in tier order and rising price, and the top of one tier never
   costs more than the bottom of the next (`tests.html` checks all five
   shelves). Owning an item is never undone, so a save from before the tiers
   keeps everything it bought, and dev unlocks count as owned. The shop shows
   the ladder as a strip of five plates over the shelf (owned / total, a lock
-  on a shut one; tap one to jump to it), a numeral on every card, and a toast
-  when a purchase opens the next tier.
+  on a shut one; tap one to jump to it), a numeral on every card, how many
+  more open a shut tier, and a toast when a purchase opens one.
 - **Trails** (v1.329.0, the owner: "add new category, ball trail? Could be
   fire, smoke, etc. … Standard is the white line"). The fifth shelf, worn on
   `save.trail`; the White Line is free and is the streak the game always
