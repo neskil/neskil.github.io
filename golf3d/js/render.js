@@ -1857,11 +1857,11 @@
                 // hole painted a colour nothing else on it wears.
                 bumper: paint(0xf0409a),
                 /* A mirror (CONFIG.MIRROR) is silvered and shines: the one
-                   rail that hands back every bit of the bounce has to look
-                   like nothing else on the hole does. */
+                   rail that hands back nearly all of the bounce has to look
+                   like nothing else on the hole does: a cyan glass that glows. */
                 mirror: new THREE.MeshPhongMaterial({
                     color: theme.mirror || 0xb4bdd9, specular: 0xffffff, shininess: 220,
-                    emissive: new THREE.Color(theme.mirror || 0xb4bdd9).multiplyScalar(0.1)
+                    emissive: new THREE.Color(theme.mirror || 0xb4bdd9).multiplyScalar(0.45)
                 }),
                 beam: paint(0x9a6a3c),
                 // A mill's wings are brick, its tower tarred timber, and its
@@ -5186,16 +5186,23 @@
         /* A belt drawn as a picture (courses.form, then a `push`) is not a
            strip, so it has no seams across it: its chevrons run in rows side
            by side over its whole box, and a chevron shows only where all of
-           it is on the belt (placeBelt). */
-        var rows = pad.mask ? Math.max(1, Math.round(across / 1.2)) : 1;
-        if (pad.mask) wide = Math.min(0.42, across / rows * 0.36);
+           it is on the belt (placeBelt). Smaller and closer than a strip's,
+           since only the ones wholly on the shape show: the prism's first
+           draft showed four, and nobody could read a belt from four. */
+        var rows = pad.mask ? Math.max(1, Math.round(across / 0.8)) : 1;
+        if (pad.mask) {
+            wide = Math.min(0.3, across / rows * 0.36);
+            n = Math.max(1, Math.floor(run / 1.1));
+            step = run / n;
+        }
 
         var seamGeo = new THREE.PlaneGeometry(across * 0.9, 0.07);
         seamGeo.rotateX(-Math.PI / 2);
         var seamMat = markMat(0x120e18, 0.5);
         var chevGeo = new THREE.ShapeGeometry(chevronShape(wide, wide * 0.85, wide * 0.42));
         chevGeo.rotateX(-Math.PI / 2);
-        var chevMat = markMat(theme.machine || 0xffd34d, 0.95);
+        // `pad.mark` where the machine colour would vanish into the pad.
+        var chevMat = markMat(pad.mark || theme.machine || 0xffd34d, 0.95);
 
         var kinds = [[seamGeo, seamMat, seams, run / seams, 0, 1, 0],
             [chevGeo, chevMat, n, step, 0.006, 2, 0]];
@@ -5268,6 +5275,7 @@
         var t = pad.turn, r = pad.r || Math.min(pad.w, pad.d) / 2;
         var pivot = new THREE.Object3D();
         pivot.position.set(t.cx, markY(pad, t.cx, t.cz), t.cz);
+        if (pad.record) { addRecord(group, pad, pivot, r, t); return; }
         var seamMat = markMat(0x120e18, 0.45);
         var i, m, n = Math.max(6, Math.round(2 * r / 0.6));
         for (i = 1; i < n; i++) {
@@ -5297,6 +5305,37 @@
             m.renderOrder = 2;
             pivot.add(m);
         }
+        group.add(pivot);
+        (R.turntables || (R.turntables = [])).push({ pivot: pivot, w: t.w });
+    }
+
+    /* A record on its deck (Encore Hall, courses `record`): the turntable's
+       rule drawn as vinyl — grooves in rings, a label with a stripe across it
+       so the turning reads, and a hole left in the label for the cup at the
+       spindle. The pad under it is tinted black; this is only the markings. */
+    function addRecord(group, pad, pivot, r, t) {
+        var i, m, groove = markMat(0x3a3640, 0.55), hole = C.HOLE_R * 1.25;
+        for (i = 0; i < 9; i++) {
+            var rr = r * (0.42 + 0.55 * i / 8);
+            var g = new THREE.RingGeometry(rr - 0.025, rr, 72);
+            g.rotateX(-Math.PI / 2);
+            m = new THREE.Mesh(g, groove);
+            m.renderOrder = 1;
+            pivot.add(m);
+        }
+        var label = new THREE.RingGeometry(hole, r * 0.33, 48);
+        label.rotateX(-Math.PI / 2);
+        m = new THREE.Mesh(label, markMat(pad.label || 0xc8283c, 1));
+        m.position.y = 0.004;
+        m.renderOrder = 2;
+        pivot.add(m);
+        var stripe = new THREE.PlaneGeometry(r * 0.33 - hole - 0.06, 0.12);
+        stripe.rotateX(-Math.PI / 2);
+        stripe.translate(hole + (r * 0.33 - hole) / 2, 0, 0);
+        m = new THREE.Mesh(stripe, markMat(0xf4ecd8, 1));
+        m.position.y = 0.008;
+        m.renderOrder = 3;
+        pivot.add(m);
         group.add(pivot);
         (R.turntables || (R.turntables = [])).push({ pivot: pivot, w: t.w });
     }
@@ -6865,7 +6904,7 @@
         // Measured from the ground it stands on: courses.bumper sinks the
         // solid a tenth below the baize, so that is where the table is.
         var r = wall.w / 2, base = 0, top = wall.h - 0.1;
-        var g = new THREE.Group(), mesh, k = (R.posts || (R.posts = [])).length;
+        var g = new THREE.Group(), mesh, m2, k = (R.posts || (R.posts = [])).length;
         g.position.set(wall.x + r, (wall.base || 0) + 0.1, wall.z + wall.d / 2);
         function part(geo, mat, y) {
             var m = new THREE.Mesh(geo, mat);
@@ -6892,6 +6931,48 @@
             mesh = part(new THREE.TorusGeometry(r * 0.99, 0.03, 8, 32), chrome, C.BALL_R);
             mesh.rotation.x = Math.PI / 2;
             part(new THREE.CylinderGeometry(r * 1.04, r * 0.99, 0.08, 28), chrome, ht - 0.02);
+            group.add(g);
+            return;
+        }
+        /* A drum (Encore Hall): a pop bumper drawn as the drum it is — a
+           lacquered shell in the wall's `tint`, chrome hoops top and bottom,
+           and a white head that is the lamp, so it flashes when it is hit.
+           A cymbal is a post: a chrome stand with a brass disc over it. */
+        if (wall.drum) {
+            var shell = new THREE.MeshPhongMaterial({ color: wall.tint || 0xb3202f, shininess: 110, specular: 0xffffff });
+            var head = new THREE.MeshPhongMaterial({
+                color: 0xf4f1ea, emissive: new THREE.Color(wall.tint || 0xb3202f), emissiveIntensity: 0.5,
+                shininess: 30, specular: 0x444444
+            });
+            part(new THREE.CylinderGeometry(r, r, top - 0.06, 32), shell, (top - 0.06) / 2);
+            mesh = part(new THREE.TorusGeometry(r, 0.035, 8, 36), chrome, 0.05);
+            mesh.rotation.x = Math.PI / 2;
+            mesh = part(new THREE.TorusGeometry(r, 0.04, 8, 36), chrome, top - 0.04);
+            mesh.rotation.x = Math.PI / 2;
+            part(new THREE.CylinderGeometry(r * 0.97, r * 0.97, 0.03, 32), head, top - 0.04);
+            for (var lug = 0; lug < 6; lug++) {
+                var la = lug * Math.PI / 3;
+                m2 = part(new THREE.BoxGeometry(0.05, top * 0.4, 0.05), chrome, top * 0.5);
+                m2.position.x = Math.cos(la) * r * 1.01; m2.position.z = Math.sin(la) * r * 1.01;
+            }
+            var halo = new THREE.Mesh(new THREE.CircleGeometry(r * 1.9, 28), new THREE.MeshBasicMaterial({
+                color: wall.tint || 0xb3202f, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false
+            }));
+            halo.rotation.x = -Math.PI / 2;
+            halo.position.y = 0.012;
+            g.add(halo);
+            group.add(g);
+            R.posts.push({ wall: wall, lamp: head, pool: halo, flash: 0, ph: k * 2.1 });
+            return;
+        }
+        if (wall.cymbal) {
+            var brass = R.surf.cymbal || (R.surf.cymbal = new THREE.MeshPhongMaterial({
+                color: 0xd9a93a, emissive: 0x3a2808, shininess: 160, specular: 0xfff2c0
+            }));
+            part(new THREE.CylinderGeometry(r * 0.35, r * 0.45, 1.1, 10), chrome, 0.55);
+            part(new THREE.CylinderGeometry(r * 1.2, r * 1.3, 0.05, 16), R.surf.decor.metalDark, 0.025);
+            part(new THREE.ConeGeometry(wall.cymbal, 0.09, 40, 1, true), brass, 1.16);
+            part(new THREE.CylinderGeometry(wall.cymbal * 0.995, wall.cymbal, 0.012, 40), brass, 1.11);
             group.add(g);
             return;
         }
@@ -7005,6 +7086,17 @@
         geo.computeVertexNormals();
     }
 
+    /* A wall's coat: its kind's, or a lacquer of its own `tint` (Encore
+       Hall's bars, a piano's fallboard), one per colour. */
+    function wallMat(wall) {
+        if (wall.tint === undefined) return R.surf.walls[wall.kind] || R.surf.walls.rail;
+        var key = 'lacquer:' + wall.tint, mats = R.surf.tinted || (R.surf.tinted = {});
+        return mats[key] || (mats[key] = new THREE.MeshPhongMaterial({
+            color: wall.tint, shininess: 120, specular: 0xffffff,
+            emissive: new THREE.Color(wall.tint).multiplyScalar(0.12)
+        }));
+    }
+
     function addWall(group, wall) {
         if (wall.orbit) { addDial(group, wall); return; }
         if (wall.kind === 'tree') { addTree(group, wall); return; }
@@ -7026,12 +7118,12 @@
         // …and a wall that never moves is drawn with the rest of its kind.
         if (!(wall.move || wall.spin || wall.swing)) {
             if (wall.slope) slopeTop(geo, wall.slope, B.cx, B.base + wall.h / 2, B.cz, B.yaw, wall.h / 2);
-            stand(group, geo, R.surf.walls[wall.kind] || R.surf.walls.rail,
+            stand(group, geo, wallMat(wall),
                 B.cx, B.base + wall.h / 2, B.cz, 0, B.yaw, 0);
             if (wall.tower) addTower(group, wall.tower);
             return;
         }
-        var mesh = new THREE.Mesh(geo, R.surf.walls[wall.kind] || R.surf.walls.rail);
+        var mesh = new THREE.Mesh(geo, wallMat(wall));
         mesh.position.set(B.cx, B.base + wall.h / 2, B.cz);
         mesh.rotation.y = B.yaw;
         mesh.castShadow = true;

@@ -9506,6 +9506,7 @@
                 }
                 var glass = form(SD.poly(tri), { box: BOX, kind: 'ice' });
                 glass.push = { x: -5, z: 0 };
+                glass.mark = 0x5b21b6;          // violet chevrons: cyan vanishes into white ice
                 var lane = form(SD.cut(SD.box(5, 4.8, 1.5, 4.8, 0.6), SD.poly(tri)), { box: BOX });
                 return {
                     name: 'Prism', par: 3,
@@ -9533,6 +9534,245 @@
                     pads: [form(room, { box: [cx - E - 0.3, cz - E - 2.2, cx + E + 0.3, cz + E + 2.2], tol: 0.004, mirror: true })],
                     extra: [pillar(cx, cz, 0.75, { tint: 0xfff1b8, h: 1.6 }), arm],
                     tee: { x: cx, z: cz - E - 0.55 }, cup: { x: cx, z: cz + E + 0.55 }
+                };
+            })())
+        ];
+    })();
+
+    /* ── the freeform third: Encore Hall ────────────────────────────────
+
+       The owner, after Prism Pavilion: "what would be a fun map!" Six
+       instruments on a concert stage, each drawn as itself and each one
+       played by the ball: a key sounds as the ball rolls on to it (a pad
+       with a `note`, physics `events.keyed`), a bar, a valve or a drum when
+       the ball strikes it (a wall with a `note`, `events.chimed`), and
+       audio.note voices them. README → "Encore Hall". */
+    var encore = (function () {
+        var NAMES = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
+        // 'C4', 'F#3' → hertz, by equal temperament off A4.
+        function hz(n) {
+            var m = /^([A-G])(#?)(\d)$/.exec(n);
+            return 440 * Math.pow(2, (NAMES[m[1]] + (m[2] ? 1 : 0) + (m[3] - 4) * 12) / 12);
+        }
+        function note(voice, n) { return { f: typeof n === 'number' ? n : hz(n), voice: voice }; }
+        // Ground between two lines across the hole, z0 < z < z1.
+        function slab(z0, z1) { return function (x, z) { return Math.max(z0 - z, z - z1); }; }
+        function smooth(a, b, k) {
+            return function (x, z) {
+                var p = a(x, z), q = b(x, z), h = Math.max(k - Math.abs(p - q), 0) / k;
+                return Math.min(p, q) - h * h * k / 4;
+            };
+        }
+        function tinted(p, tint, n) { p.tint = tint; if (n) p.note = n; return p; }
+        /* A key, a fret, a rosette: laid into the instrument's one railed
+           shape (an inlay takes the tie, physics.surfaceUnder) and railed
+           nowhere itself. Drawn as pieces side by side, every seam between
+           them grew a stub of rail where three met. */
+        function inlaid(p) { p.inlay = true; p.open = true; return p; }
+        // A bar of `len` centred on (cx, cz) and running along the unit (ux, uz).
+        function bar(cx, cz, len, ux, uz, opts) {
+            return bank(cx, cz, len, Math.atan2(-uz, ux), opts);
+        }
+        function drum(cx, cz, r, tint, n, h) {
+            var w = bumper(cx, cz, 2 * r, { h: h || 0.62 });
+            w.drum = true; w.tint = tint; w.note = n;
+            return w;
+        }
+        function cymbal(cx, cz, disc, n) {
+            var w = post(cx, cz, 0.24);
+            w.cymbal = disc; w.note = n;
+            return w;
+        }
+
+        return [
+            build((function () {
+                /* The grand piano, seen from above with the lid off: a
+                   keyboard across the front, a straight side, and the
+                   bentside curving in to the tail. The tee is at the bass end
+                   of the keys and the fallboard stands behind them, so the
+                   way in is along the keyboard — an octave of C major under
+                   the front of the keys, the sharps at the back — round the
+                   treble corner, and up the bentside, which bends the ball
+                   in and lets it go towards the tail, where the cup is. */
+                var K = 6, D = 1.7, RC = 1.7, XT = 2.4, ZT = 6.8, KX = 0.9, KW = 0.55, k, t;
+                var outline = [[0, 0], [K - RC, 0]];
+                for (k = 1; k <= 24; k++) {
+                    t = -Math.PI / 2 + k / 24 * Math.PI / 2;
+                    outline.push([K - RC + Math.cos(t) * RC, RC + Math.sin(t) * RC]);
+                }
+                for (k = 1; k <= 48; k++) {
+                    t = k / 48;
+                    outline.push([K - (K - XT) * (3 * t * t - 2 * t * t * t), RC + (ZT - RC) * t]);
+                }
+                for (k = 1; k <= 36; k++) {
+                    t = k / 36 * Math.PI;
+                    outline.push([XT / 2 + Math.cos(t) * XT / 2, ZT + Math.sin(t) * XT / 2]);
+                }
+                var piano = SD.poly(outline), BOX = [-0.3, -0.3, K + 0.3, ZT + XT / 2 + 0.3];
+                var WHITE = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
+                var BLACK = [[1, 'C#4'], [2, 'D#4'], [4, 'F#4'], [5, 'G#4'], [6, 'A#4']];
+                var blacks = BLACK.map(function (b) { return SD.box(KX + b[0] * KW, D - 0.475, 0.16, 0.475); });
+                var sharps = SD.union.apply(null, blacks), o = { box: BOX, tol: 0.01 };
+                var pads = [tinted(form(piano, o), 0x1c1a21)];
+                WHITE.forEach(function (n, i) {
+                    pads.push(inlaid(tinted(form(SD.cut(SD.inter(piano, SD.box(KX + (i + 0.5) * KW, D / 2, KW / 2 - 0.02, D / 2)), sharps), o),
+                        0xf3efe4, note('piano', n))));
+                });
+                BLACK.forEach(function (b, i) {
+                    pads.push(inlaid(tinted(form(SD.inter(piano, blacks[i]), o), 0x18161d, note('piano', b[1]))));
+                });
+                var fallboard = wall(0, D, K - 2.1, 0.26, 0.5, { base: -0.1 });
+                fallboard.tint = 0x0e0d12;
+                return {
+                    name: 'Grand Piano', par: 3,
+                    blurb: 'Along the keys, round the treble end and up the curve of the case to the tail. Play the scale on the way: the front of the keys is C major, the back has the sharps.',
+                    pads: pads,
+                    extra: [fallboard],
+                    tee: { x: 0.45, z: 0.85 }, cup: { x: XT / 2, z: ZT }
+                };
+            })()),
+            build((function () {
+                /* The xylophone: its frame a trapezoid, its bars the rails —
+                   five down each side and four across the top, in the toy's
+                   rainbow and a pentatonic scale, so any run of bounces is a
+                   tune. A mallet lies down the middle with its head on the
+                   line to the cup: bank it, and hear the bank. */
+                var A = [2.4, 0], B = [5.6, 0], C2 = [8, 10], D2 = [0, 10], extra = [];
+                var RAINBOW = [0xe23b3b, 0xf08a24, 0xf2c81f, 0x34b85a, 0x2f8fe0, 0x6b4fd8, 0xc04fc8];
+                function side(p, q, n, inX, inZ, notes, c0) {
+                    var dx = q[0] - p[0], dz = q[1] - p[1], L = Math.sqrt(dx * dx + dz * dz), ux = dx / L, uz = dz / L, j, w;
+                    for (j = 0; j < n; j++) {
+                        w = bar(p[0] + ux * (j + 0.5) * L / n + inX * 0.2, p[1] + uz * (j + 0.5) * L / n + inZ * 0.2,
+                            L / n - 0.12, ux, uz, { t: 0.28, h: 0.5 });
+                        w.tint = RAINBOW[(c0 + j) % RAINBOW.length];
+                        w.note = note('bar', notes[j]);
+                        extra.push(w);
+                    }
+                }
+                side(A, D2, 5, 0.972, 0.233, ['C5', 'D5', 'E5', 'G5', 'A5'], 0);
+                side(B, C2, 5, -0.972, 0.233, ['C4', 'D4', 'E4', 'G4', 'A4'], 0);
+                side(D2, C2, 4, 0, -1, ['C6', 'A5', 'G5', 'E5'], 5);
+                var handle = wall(3.87, 2.9, 0.26, 2.5, 0.35, { base: -0.1 });
+                handle.tint = 0xc9a36a;
+                extra.push(handle, pillar(4, 5.9, 0.55, { tint: 0xd94a4a, h: 0.8 }));
+                return {
+                    name: 'Xylophone', par: 2,
+                    blurb: 'The bars are the rails and every one is a note. The mallet’s head is on the line to the cup, so bank it, and hear the bank.',
+                    pads: [form(SD.poly([A, B, C2, D2]), { box: [-0.3, -0.3, 8.3, 10.3], tol: 0.01 })],
+                    extra: extra,
+                    tee: { x: 4, z: 0.9 }, cup: { x: 4, z: 8.7 }
+                };
+            })()),
+            build((function () {
+                /* The record player: a plinth, a record turning on its deck
+                   (a turntable, drawn as vinyl: render.addRecord) with the cup
+                   at the spindle, and the tone arm reaching across from the
+                   back corner, which is on the line from the tee. The record
+                   carries the ball round as it crosses, so let it: the line
+                   is the aim and the spin together. */
+                var rec = turntable(4, 4.6, 3.0, -0.8);
+                rec.record = true; rec.tint = 0x111014; rec.label = 0xc8283c;
+                var ax = 8, az = 7.1, ex = 5.4, ez = 3.0, L = Math.sqrt((ax - ex) * (ax - ex) + (az - ez) * (az - ez));
+                var arm = bar((ax + ex) / 2, (az + ez) / 2, L, (ex - ax) / L, (ez - az) / L, { t: 0.24, h: 0.45 });
+                arm.tint = 0xd0d4dc;
+                var plinth = tinted(form(SD.box(4.5, 4.2, 4.5, 4.2, 0.7), { box: [-0.3, -0.3, 9.3, 8.7], tol: 0.01 }), 0x6b4a2e);
+                return {
+                    name: 'Record Player', par: 2,
+                    blurb: 'The cup is the spindle and the tone arm is in the way. The record carries the ball round as it crosses: aim wide and let it turn you in.',
+                    pads: [plinth, rec],
+                    extra: [arm, pillar(ax, az, 0.38, { tint: 0xd0d4dc, h: 0.7 })],
+                    tee: { x: 8.1, z: 0.9 }, cup: { x: 4, z: 4.6 }
+                };
+            })()),
+            build((function () {
+                /* The French horn: the lead pipe from the mouthpiece with
+                   three valves along it, the tuning slide's bend turning the
+                   ball back, and the bell flaring open with the cup in its
+                   throat. A valve is a speed tile in its round casing
+                   (`rollover`): over it, it blows its note and gives the ball a
+                   push, and the bend wants every bit of pace the ball can
+                   bring. Valves that blocked the pipe came first — sliding
+                   pistons, then blades turning in the casings — and three of
+                   anything across a pipe that narrow shut it: the bot could
+                   not get past the first in ten. */
+                var lead = SD.box(2.8, 1.0, 2.8, 0.8), VX = [1.9, 3.1, 4.3];
+                var casings = VX.map(function (x) { return SD.disc(x, 1.0, 0.95); });
+                var bend = SD.inter(SD.ring(5.4, 2.6, 1.6, 0.8), function (x) { return 5.4 - x; });
+                var back = SD.box(4.3, 4.2, 1.2, 0.8);
+                var bell = [], k, x;
+                for (k = 0; k <= 24; k++) { x = 3.2 - 2.9 * k / 24; bell.push([x, 4.2 + 0.8 + Math.pow((3.2 - x) / 2.9, 2)]); }
+                for (k = 24; k >= 0; k--) { x = 3.2 - 2.9 * k / 24; bell.push([x, 4.2 - 0.8 - Math.pow((3.2 - x) / 2.9, 2)]); }
+                var shape = SD.union.apply(null, [lead, bend, back, SD.poly(bell)].concat(casings));
+                var valves = ['C4', 'E4', 'G4'].map(function (n, i) {
+                    var p = rollover(VX[i], 1.0, 0.45, 2.2);
+                    p.note = note('brass', n);
+                    return p;
+                });
+                return {
+                    name: 'French Horn', par: 3,
+                    blurb: 'Over the three valves, each one a note and a push, round the bend and back into the bell. Miss a valve and the bend wins.',
+                    pads: [form(shape, { box: [-0.3, -0.3, 7.3, 6.3], tol: 0.01 })].concat(valves),
+                    tee: { x: 0.6, z: 1.0 }, cup: { x: 1.3, z: 4.2 }
+                };
+            })()),
+            build((function () {
+                /* The guitar: a headstock to tee off, a neck with its frets
+                   (each one a note as the ball crosses it, a slide up the
+                   strings), and a body of two bouts and a waist. The sound
+                   hole is right on the line down the neck, and it is a pipe:
+                   in there and the ball comes out back at the headstock. The
+                   cup is behind the bridge, so the way is off the neck at an
+                   angle, past the sound hole, and round the lower bout. */
+                var cx = 4, S = 7.6, NUT = 1.8, k;
+                var head = SD.box(cx, 0.9, 1.0, 0.9, 0.35), neck = SD.box(cx, 3.7, 0.75, 2.1);
+                var body = smooth(SD.disc(cx, 7.4, 2.3), SD.disc(cx, 11.4, 2.9), 1.4);
+                var all = SD.union(head, neck, body), BOX = [cx - 3.2, -0.3, cx + 3.2, 14.6];
+                var o = { box: BOX, res: 0.05, tol: 0.01 }, pads = [], at = [NUT], edge = 0.06;
+                for (k = 1; k <= 10; k++) at.push(NUT + S * (1 - Math.pow(2, -k / 12)));
+                var SH = { x: cx, z: 7.4 };
+                pads.push(tinted(form(all, o), 0xe2b97a));
+                pads.push(inlaid(tinted(form(SD.inter(all, slab(-1, NUT - edge)), o), 0x2a1a10)));
+                at.forEach(function (z, i) {
+                    // The nut, then ten frets, each a semitone up from the open E.
+                    pads.push(inlaid(tinted(form(SD.inter(all, slab(z - edge, z + edge)), o),
+                        i ? 0xcfd2da : 0xf1e9d2, note('pluck', hz('E3') * Math.pow(2, i / 12)))));
+                    if (i < at.length - 1) pads.push(inlaid(tinted(form(SD.inter(all, slab(z + edge, at[i + 1] - edge)), o), 0x3b2416)));
+                });
+                pads.push(inlaid(tinted(form(SD.ring(SH.x, SH.z, 0.66, 0.13), o), 0x5a3418)));
+                pads.push(inlaid(tinted(form(SD.disc(SH.x, SH.z, 0.53), o), 0x0b0907)));
+                var bridge = wall(cx - 0.8, 11.0, 1.6, 0.32, 0.4, { base: -0.1 });
+                bridge.tint = 0x2b1a10;
+                return {
+                    name: 'Guitar', par: 3,
+                    blurb: 'Down the neck and over the frets, then wide of the sound hole: it is a pipe, and it sends you back to the headstock. The cup is behind the bridge.',
+                    pads: pads,
+                    warps: [pipe(SH.x, SH.z, cx, 1.0, Math.PI, 0.4)],
+                    extra: [bridge],
+                    tee: { x: cx, z: 0.7 }, cup: { x: cx, z: 10.4 }
+                };
+            })()),
+            build((function () {
+                /* The drum kit, from out front: the kick drum on the line,
+                   two toms over it, the snare and the floor tom either side
+                   of the throne — and the cup is the throne. Every drum is a
+                   pop bumper that plays as it fires the ball back; the
+                   cymbals are posts on stands that crash. */
+                var RED = 0xb3202f;
+                return {
+                    name: 'Drum Kit', par: 3,
+                    blurb: 'The cup is the drummer’s seat and the kit is round it. Every drum fires the ball back and plays as it does: find the way through, or play a solo.',
+                    pads: [form(SD.box(5, 4.8, 4.8, 4.8, 2.0), { box: [-0.3, -0.3, 10.3, 9.9], tol: 0.01 })],
+                    extra: [
+                        drum(5, 5.0, 0.85, RED, note('drum', 55), 0.8),
+                        drum(4.1, 6.15, 0.42, RED, note('drum', 196)),
+                        drum(5.9, 6.15, 0.42, RED, note('drum', 147)),
+                        drum(3.3, 6.95, 0.5, 0xe8e2d4, note('snare', 220), 0.5),
+                        drum(6.8, 7.05, 0.6, RED, note('drum', 98), 0.7),
+                        cymbal(2.4, 7.7, 0.55, note('cymbal', 1)),
+                        cymbal(3.0, 4.5, 0.7, note('cymbal', 1)),
+                        cymbal(7.3, 4.8, 0.8, note('cymbal', 1))
+                    ],
+                    tee: { x: 5, z: 0.9 }, cup: { x: 5, z: 8.1 }
                 };
             })())
         ];
@@ -9962,6 +10202,14 @@
             blurb: 'Six holes drawn from optics in a glass pavilion at night, the rails silvered so a bounce gives everything back: an ellipse, a parabolic dish, a periscope, a kaleidoscope, a prism and a lighthouse.',
             theme: 'prism',
             holes: prism
+        },
+        {
+            id: 'encore',
+            group: 'freeform',
+            name: 'Encore Hall',
+            blurb: 'Six instruments on a concert stage, each one played by the ball: keys to roll over, bars to bank off, frets, valves, a record on its deck and a drum kit that fires back.',
+            theme: 'stage',
+            holes: encore
         },
         {
             id: 'parkland',

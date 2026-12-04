@@ -4,7 +4,7 @@ A **World Tour** of twenty holes, each played inside a world borrowed from
 Ethan Mollick's Portals ([The World Tour](#the-world-tour-every-hole-in-a-world))
 — and beside it in the same picker, the game this started as:
 
-Twenty six-hole courses of 3D golf under two tabs, **Mini golf** and **the
+Twenty-one six-hole courses of 3D golf under two tabs, **Mini golf** and **the
 long game**, and four kinds (since v1.236.0, when crazy golf was folded into
 adventure — the owner: "world, mini golf, long game", mini golf in two; and
 since v1.319.0 mini golf in three, with **Freeform**: holes drawn as pictures —
@@ -1211,13 +1211,13 @@ say what it cost rather than how long it went on.
 
 ## The courses
 
-Nineteen, six holes each, filed under four kinds (`course.group`:
+Twenty-one, six holes each, filed under four kinds (`course.group`:
 `mini` — shown as Classic — `adventure`, `freeform` and `long`) and shown
 under two tabs (`G3.COURSE_TABS`): Mini golf, which draws its three kinds as
 three shelves under a heading each, and Long game (see [The picker](#the-picker)).
 A classic hole is one swing and a putt; an adventure hole is a mechanism you
 have to time or a floor that does something to the ball; a freeform hole is a
-picture — a spiral, a fractal, a mirror's curve — whose outline is the hole; a long-game hole is
+picture — a spiral, a fractal, a mirror's curve, an instrument — whose outline is the hole; a long-game hole is
 a drive and an approach. Until v1.236.0 there were four kinds and four tabs, crazy golf
 being the three machine courses now first on the adventure shelf.
 
@@ -1234,6 +1234,7 @@ being the three machine courses now first on the adventure shelf.
 | Cinder Cone | adventure | `volcano` | Machinery on a mountainside: a launch pad over a wall, a belt running back at you, a pipe under the lake, a loop-the-loop, a vent in the floor of a hollow, and Caldera, which asks for all of it. The best six of the old Helter Skelter and Cinder Cone (v1.122.0). |
 | Apogee Yard | adventure | `lunar` | The floor sits still and the ball does not: six holes at six gravities. Light takes distance away as a defence; heavy takes the air. |
 | Fractal Gardens | freeform | `dream` | Six holes drawn from mathematics, nothing a box: Voronoi paving, a nautilus shell, the Hilbert curve, the Sierpinski triangle, a three-ring combination lock and the Mandelbrot set. A sculpture garden on a lake at dusk. [Freeform golf](#freeform-golf-holes-drawn-as-pictures). |
+| Encore Hall | freeform | `stage` | Six instruments on a concert stage, each played by the ball: a grand piano's keys, a xylophone's bars, a record turning on its deck, a French horn's valves, a guitar's frets and sound hole, and a drum kit of pop bumpers. [Encore Hall](#encore-hall-instruments). |
 | Prism Pavilion | freeform | `prism` | Six holes drawn from optics on a mirrored-rail pavilion at night: an ellipse's two foci, a parabolic dish, a periscope, a kaleidoscope, a prism that disperses the ball, and a lighthouse beam. [Prism Pavilion](#prism-pavilion-optics). |
 | Ashdown Park | long | `parkland` | The long game, on a hillside: bluffs, a crest, a cross-fall into a lake, and two round greens. No fence — the park carries on past the stakes. |
 | Whinstone Links | long | `links` | No flat lies and no straight edges. The ground is the hazard, and on one hole it is a sandhill. |
@@ -2414,6 +2415,64 @@ every rail on it fall out of that.
 
 Hole lab (coarse, v1.319.0): aces 0.078%, 0.044%, 0.267% (wedge), none, 0.086% (at the alignment), none; the bot holes every one in one to three.
 
+### Encore Hall: instruments
+
+The owner, after Prism Pavilion (v1.325.0): "what would be a fun map!" The
+third freeform course is six instruments on a concert stage, each drawn as
+itself and each one **played by the ball**. That is the new piece, and it is
+general:
+
+- **A pad with a `note`** sounds once as the ball rolls on to it
+  (physics `events.keyed`, off `world.keyPad`): a key, a fret, a valve.
+- **A wall with a `note`** sounds when it is struck rather than leant on
+  (`events.chimed`, at more than 0.3 into it): a bar, a drum, a cymbal. A
+  pop bumper with a note plays it instead of the coil's pop.
+- `audio.note(n, speed)` voices a note — `{ f, voice }`, the voice one of
+  piano, bar, pluck, brass, drum, snare, cymbal — louder the faster the ball.
+
+And four smaller pieces:
+
+- **Inlays in a drawn shape.** The keys and the frets were first drawn as
+  pads side by side, and every seam where three met grew a stub of rail.
+  Now the instrument is one railed shape and the pieces are `inlay` +
+  `open` pads laid into it, which take the tie (`physics.surfaceUnder`).
+  The audit's `sliver-pad` lets a drawn inlay be narrower than the ball:
+  the ground under it holds the ball by itself.
+- **`wall.tint`**: a wall in a lacquer of its own colour (`render.wallMat`)
+  — the xylophone's rainbow, the piano's fallboard.
+- **A drum** (`wall.drum`) is a pop bumper drawn as a shell, hoops and a
+  head that is its lamp; **a cymbal** (`wall.cymbal`, the disc's radius) is
+  a post on a stand under a brass disc.
+- **A record** (`pad.record`) is a turntable drawn as vinyl: grooves, a
+  label with a stripe so the turning reads, a hole left for the cup at the
+  spindle (`render.addRecord`).
+
+| # | Hole | What it is |
+| --- | --- | --- |
+| 1 | Grand Piano | The tee at the bass end of the keys, the fallboard behind them: along an octave of C major (the sharps at the back), round the treble corner, and up the bentside, which bends the ball in and lets it go at the tail. |
+| 2 | Xylophone | A trapezoid whose rails are fourteen bars in a rainbow and a pentatonic scale; a mallet lies down the middle with its head on the line. Bank it, and hear the bank. Par 2. |
+| 3 | Record Player | The cup at the spindle of a record turning at 0.8 rad/s, the tone arm across the line from the tee. Aim wide and let the record turn you in. Par 2. |
+| 4 | French Horn | A lead pipe with three valves, round the tuning slide's bend and back into the bell. A valve is a speed tile in its casing — a note and a push — and the bend wants the pace. |
+| 5 | Guitar | Down the neck over ten frets (a slide up from the open E), wide of the sound hole — a pipe back to the headstock — to a cup in front of the bridge. |
+| 6 | Drum Kit | The cup is the throne; a kick drum, two toms, a snare and a floor tom round it are pop bumpers that play, and three cymbals crash. |
+
+The horn's valves blocked the pipe in the first two drafts — pistons
+sliding across it, then blades turning in the casings — and three of
+anything across a pipe that narrow shut it: the bot could not get past the
+first in ten, and a piston closing on a rail squeezed the ball out through
+it. As speed tiles they are the way round instead of the thing in it.
+
+Hole lab (coarse, v1.325.0): aces 0.42%, 0.44%, 0.67% (a putter can, off
+the record), 0.19%, 0.05%, 0.03%; the bot holes five in one and the guitar
+in two, and no putt at the flag drops.
+
+The same release looked at Prism Pavilion close up and fixed what that
+showed: its floor was meant to be near black and came out royal blue (the
+lit materials take a hex as a linear albedo, so `#08071a` was not dark),
+its mirror rails could not be told from its plain ones (they glow cyan now),
+and its glass belt's chevrons were cyan on white ice (`pad.mark` paints them
+violet, and a drawn belt's chevrons are smaller and closer).
+
 ### Prism Pavilion: optics
 
 The owner, after Fractal Gardens (v1.323.0): "More cool maps!" The second
@@ -3195,7 +3254,7 @@ both ends of the hole are inside it.
 
 ### The draw
 
-Nineteen courses is more than a list is good for, and the order they are in is
+Twenty-one courses is more than a list is good for, and the order they are in is
 the order they were *built* in — Seaside Green first because it was the first
 one that existed. So the picker has a second way out of it, and it is the fifth
 tab on the row: a die, four chips saying how it should be thrown, and a switch
@@ -3525,6 +3584,9 @@ fault everywhere else.
 - **form / SD / dial** — a hole drawn as a picture rather than built of
   boxes, and a ring that turns. See
   [Freeform golf](#freeform-golf-holes-drawn-as-pictures).
+- **note / inlay / drum** — a pad or a wall that plays when the ball rolls on
+  to it or strikes it, a drawn piece laid into a railed shape, a pop bumper
+  drawn as a drum. See [Encore Hall](#encore-hall-instruments).
 - **mirror / pillar / tint** — a rail that gives the bounce back, a glass
   column, a pad in one colour. See [Prism Pavilion](#prism-pavilion-optics).
 - **sprung / belt / pipe** — the ground doing something rather than sitting

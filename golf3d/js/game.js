@@ -2867,10 +2867,18 @@
         var b = state.world.ball, now = performance.now();
         // A pop bumper rings and lights, whichever bounce it also was.
         // A slingshot's kicker is the same coil, so it answers the same way.
+        // An instrument (Encore Hall): a struck bar or drum plays its note
+        // instead of the coil's pop, and a key plays as it is rolled on to.
+        var rung = ev.chimed;
         if (ev.bumped || ev.kicked) {
-            if (A.pop) A.pop(P.groundSpeed(b));
+            if (A.pop && rung !== (ev.bumped || ev.kicked)) A.pop(P.groundSpeed(b));
             if (R.bumped) R.bumped(ev.bumped || ev.kicked);
         }
+        if (rung && A.note) {
+            A.note(rung.note, P.groundSpeed(b));
+            if (R.bumped) R.bumped(rung);
+        }
+        if (ev.keyed && A.note) A.note(ev.keyed.note, P.groundSpeed(b));
         // A launch pad firing: the coil's pop, and the pad answers (render.js).
         if (ev.sprung) {
             if (A.pop) A.pop(P.speedOf(b));
