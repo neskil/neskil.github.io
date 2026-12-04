@@ -1442,19 +1442,19 @@ G3.CONFIG = {
        starts on the second rung — the resolution worlds had before v1.169 —
        and a desktop on the first; the frame rate moves them from there. */
     QUALITY_AUTO: [
-        { k: 0.88, maxW: 1440, dpr: 2,    bloom: true,  shells: 6 },
-        { k: 0.74, maxW: 1240, dpr: 2,    bloom: true,  shells: 6 },
-        { k: 0.64, maxW: 1000, dpr: 1.6,  bloom: true,  shells: 5 },
-        { k: 0.54, maxW: 820,  dpr: 1.35, bloom: false, shells: 4 },
-        { k: 0.45, maxW: 660,  dpr: 1.15, bloom: false, shells: 3 },
-        { k: 0.36, maxW: 520,  dpr: 1,    bloom: false, shells: 2, cloth: false }
+        { k: 0.88, maxW: 1440, dpr: 2,    bloom: true,  shells: 6, shadow: 2048, shadowSoft: 1 },
+        { k: 0.74, maxW: 1240, dpr: 2,    bloom: true,  shells: 6, shadow: 2048, shadowSoft: 1 },
+        { k: 0.64, maxW: 1000, dpr: 1.6,  bloom: true,  shells: 5, shadow: 1536, shadowSoft: 0.9 },
+        { k: 0.54, maxW: 820,  dpr: 1.35, bloom: false, shells: 4, shadow: 1024, shadowSoft: 0.8 },
+        { k: 0.45, maxW: 660,  dpr: 1.15, bloom: false, shells: 3, shadow: 1024, shadowSoft: 0.7 },
+        { k: 0.36, maxW: 520,  dpr: 1,    bloom: false, shells: 2, shadow: 1024, shadowSoft: 0.6, cloth: false }
     ],
     QUALITY_TIERS: {
-        auto:   { label: 'Auto',   liveK: 0.85, liveMaxW: 1600, dprCap: 2.0, shells: 6, fxTier: null, worldBloom: true,  depthScale: 0.5, shadowEvery: 1, says: 'Follows the frame rate: steps resolution, sharpness, bloom, grass and finally the cloth flag down when it drops and back up when there is room.' },
-        low:    { label: 'Low',    liveK: 0.60, liveMaxW: 1080, dprCap: 1.0, shells: 2, fxTier: 0,    worldBloom: false, depthScale: 0.5, shadowEvery: 3, cloth: false, says: 'Half-res worlds, grade-only post, two grass shells and a drawn flag — coolest and fastest.' },
-        medium: { label: 'Medium', liveK: 0.78, liveMaxW: 1360, dprCap: 1.5, shells: 4, fxTier: 1,    worldBloom: true,  depthScale: 0.5, shadowEvery: 2, says: 'Balanced resolution, bloom, four grass shells and a cloth flag.' },
-        high:   { label: 'High',   liveK: 1.00, liveMaxW: 1920, dprCap: 2.0, shells: 6, fxTier: 2,    worldBloom: true,  depthScale: 1.0, shadowEvery: 1, says: 'Full native world resolution, full bloom and light shafts, six grass shells.' },
-        ultra:  { label: 'Ultra',  liveK: 1.15, liveMaxW: 2400, dprCap: 2.25, shells: 6, fxTier: 2,   worldBloom: true,  depthScale: 1.0, shadowEvery: 1, says: 'Supersampled worlds, full post chain and crisp full-resolution depth.' }
+        auto:   { label: 'Auto',   liveK: 0.85, liveMaxW: 1600, dprCap: 2.0, shells: 6, fxTier: null, worldBloom: true,  depthScale: 0.5, shadowEvery: 1, says: 'Follows the frame rate: steps resolution, sharpness, bloom, grass, shadow detail and finally the cloth flag down when it drops and back up when there is room.' },
+        low:    { label: 'Low',    liveK: 0.60, liveMaxW: 1080, dprCap: 1.0, shells: 2, fxTier: 0,    worldBloom: false, depthScale: 0.5, shadowEvery: 3, cloth: false, shadow: 1024, shadowSoft: 0.6, says: 'Half-res worlds, grade-only post, two grass shells, light shadows and a drawn flag — coolest and fastest.' },
+        medium: { label: 'Medium', liveK: 0.78, liveMaxW: 1360, dprCap: 1.5, shells: 4, fxTier: 1,    worldBloom: true,  depthScale: 0.5, shadowEvery: 2, shadow: 1536, shadowSoft: 0.85, says: 'Balanced resolution, bloom, four grass shells, soft shadows and a cloth flag.' },
+        high:   { label: 'High',   liveK: 1.00, liveMaxW: 1920, dprCap: 2.0, shells: 6, fxTier: 2,    worldBloom: true,  depthScale: 1.0, shadowEvery: 1, shadow: 2048, shadowSoft: 1, says: 'Full native world resolution, full bloom and light shafts, six grass shells, soft shadows.' },
+        ultra:  { label: 'Ultra',  liveK: 1.15, liveMaxW: 2400, dprCap: 2.25, shells: 6, fxTier: 2,   worldBloom: true,  depthScale: 1.0, shadowEvery: 1, shadow: 4096, shadowSoft: 1, says: 'Supersampled worlds, full post chain, crisp full-resolution depth and the finest shadows.' }
     }
 };
 

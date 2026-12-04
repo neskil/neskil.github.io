@@ -118,6 +118,77 @@
         return want > 0 ? h * (want - 0.7) / SHELL_LAYERS : 0;
     }
 
+    /* ── soft shadows, and how much of them a tier gets (v1.328.0) ────────
+
+       The sun's shadow was asked to be soft — `radius` was set from the
+       cloud, sharp on a clear day and broad under overcast — and never was:
+       three.js r128's PCFSoftShadowMap is a fixed 2×2 bilinear filter that
+       does not read `radius` at all. Only the plain PCF filter reads it, and
+       its seventeen taps on a square grid show as stacked copies of the edge
+       once the radius is more than a texel or two.
+
+       So the PCF branch of three.js's shadow chunk is replaced, once, before
+       anything is compiled: twelve taps on a Poisson disc, the disc turned
+       per pixel by interleaved gradient noise. A wide penumbra comes out as
+       one smooth gradient with a fine grain in it — which postfx's own grain
+       already covers — for fewer taps than the grid it replaces. The type is
+       set once and never changed, because a change of shadow type recompiles
+       every lit program in the scene; everything a tier changes is a uniform
+       (the radius) or the size of the map (a new texture, no new shader). */
+    function softShadowChunk() {
+        var src = THREE.ShaderChunk.shadowmap_pars_fragment;
+        if (!src || src.indexOf('g3PoissonShadow') >= 0) return !!src;
+        var a = src.indexOf('#if defined( SHADOWMAP_TYPE_PCF )');
+        var b = src.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', a);
+        if (a < 0 || b < 0) return false;
+        var taps = [[-0.326, -0.406], [-0.840, -0.074], [-0.696, 0.457], [-0.203, 0.621],
+            [0.962, -0.195], [0.473, -0.480], [0.519, 0.767], [0.185, -0.893],
+            [0.507, 0.064], [0.896, 0.412], [-0.322, -0.933], [-0.792, -0.598]];
+        var body = ['#if defined( SHADOWMAP_TYPE_PCF )',
+            '      // g3PoissonShadow (render.js softShadowChunk)',
+            '      vec2 g3Texel = shadowRadius / shadowMapSize;',
+            '      float g3Ang = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));',
+            '      float g3C = cos(g3Ang), g3S = sin(g3Ang);',
+            '      mat2 g3Rot = mat2(g3C, g3S, -g3S, g3C);',
+            '      shadow = 0.0;'];
+        taps.forEach(function (t) {
+            body.push('      shadow += texture2DCompare( shadowMap, shadowCoord.xy + g3Rot * vec2(' +
+                t[0].toFixed(3) + ', ' + t[1].toFixed(3) + ') * g3Texel, shadowCoord.z );');
+        });
+        body.push('      shadow *= ' + (1 / taps.length).toFixed(6) + ';');
+        THREE.ShaderChunk.shadowmap_pars_fragment = src.slice(0, a) + body.join('\n') + '\n    ' + src.slice(b);
+        return true;
+    }
+
+    /* The shadow map's size and how soft its edge is, for the tier in force:
+       a fixed preset's own (CONFIG.QUALITY_TIERS → shadow, shadowSoft), or
+       Auto's current rung's. Softness is in world terms — the radius is
+       scaled by the map size so a smaller map is not a blurrier one. */
+    function shadowFor() {
+        var T = C.QUALITY_TIERS && C.QUALITY_TIERS[R.quality], size = 2048, soft = 1;
+        if (T && R.quality !== 'auto') {
+            size = T.shadow || size; soft = T.shadowSoft === undefined ? soft : T.shadowSoft;
+        } else if (R.autoStep !== undefined && C.QUALITY_AUTO) {
+            var r = autoRung();
+            size = r.shadow || size; soft = r.shadowSoft === undefined ? soft : r.shadowSoft;
+        }
+        var cap = R.renderer && R.renderer.capabilities ? R.renderer.capabilities.maxTextureSize : 4096;
+        return { size: Math.min(size, cap || 4096), soft: soft };
+    }
+
+    function syncShadow() {
+        var sun = R.sun;
+        if (!sun || !sun.shadow) return;
+        var f = shadowFor();
+        if (sun.shadow.mapSize.x !== f.size) {
+            sun.shadow.mapSize.set(f.size, f.size);
+            // three.js only makes the map when there is none: drop it and the
+            // next frame's shadow pass builds it at the new size.
+            if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+        }
+        sun.shadow.radius = (R.sunSoft || 2) * f.soft * f.size / 2048;
+    }
+
     function syncShellLayers() {
         var want = shellCountFor(), i, sh;
         for (i = 0; i < R.shells.length; i++) {
@@ -158,7 +229,9 @@
             : new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
         R.renderer.setPixelRatio(dprFor());
         R.renderer.shadowMap.enabled = true;
-        R.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        // The soft filter (softShadowChunk) rides on the PCF branch; if the
+        // chunk could not be patched, the stock soft filter as before.
+        R.renderer.shadowMap.type = softShadowChunk() ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
         if (THREE.sRGBEncoding !== undefined) R.renderer.outputEncoding = THREE.sRGBEncoding;
 
         /* The picture goes through postfx.js if the context will have it, and
@@ -9822,13 +9895,16 @@
         var dist = Math.hypot(pos[0] * reach, Math.max(2.5, pos[1] * lift), pos[2] * reach);
         sun.shadow.camera.near = Math.max(0.5, dist - span * 1.5 - 8);
         sun.shadow.camera.far = dist + span * 1.5 + 8;
-        sun.shadow.mapSize.set(2048, 2048);
+        sun.shadow.mapSize.set(shadowFor().size, shadowFor().size);
         sun.shadow.bias = -0.0009;
         sun.shadow.normalBias = 0.035;
-        sun.shadow.radius = 1.5 + weather.cloud * 4.5;
+        // In texels of a 2048 map: a clear sun's edge is a few centimetres of
+        // penumbra, an overcast one's a soft smudge (syncShadow scales it).
+        R.sunSoft = 1.6 + weather.cloud * 6;
         group.add(sun);
         group.add(sun.target);
         R.sun = sun;
+        syncShadow();
         // The sand's spray is drawn unlit, so it is told what light the sand is in.
         if (G3.sandfx) G3.sandfx.light(amb, sun, weather.wet || 0);
         if (G3.groundfx) G3.groundfx.light(amb, sun, weather.wet || 0);
@@ -11105,6 +11181,7 @@
         R.autoStep = n;
         syncLiveScale();
         syncShellLayers();
+        syncShadow();
         if (R.ready && dprFor() !== dprWas) resize();
         gov.samples.length = 0;
         gov.settle = Math.max(gov.settle, 0.8);
@@ -11124,6 +11201,7 @@
         if (G3.backdrop && G3.backdrop.setQuality) G3.backdrop.setQuality(q);
         syncLiveScale();
         syncShellLayers();
+        syncShadow();
         if (R.ready) resize();
         return R.quality;
     }
