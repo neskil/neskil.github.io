@@ -287,11 +287,13 @@
 
     /* A pad narrower than the ball. Nothing can stand on it, the renderer
        still draws a slab for it, and it is almost always the remains of an
-       arithmetic slip in a row of `bands`. */
+       arithmetic slip in a row of `bands`. A drawn inlay is not one: a
+       fret or a black key (Encore Hall) is laid into ground that holds the
+       ball by itself, and is only what that ground is made of underfoot. */
     function slivers(hole, out) {
         hole.pads.forEach(function (p, i) {
             var least = Math.min(p.w, p.d);
-            if (least >= 0.32) return;
+            if (least >= 0.32 || (p.inlay && p.mask)) return;
             out.push({
                 code: 'sliver-pad', sev: 'error', x: p.x + p.w / 2, z: p.z + p.d / 2,
                 msg: 'pad #' + i + ' (' + p.kind + ') is ' + fmt(p.w) + ' x ' + fmt(p.d) +

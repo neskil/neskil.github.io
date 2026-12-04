@@ -2259,6 +2259,7 @@
             b.vz += (out - vn) * nz;
             events.bounce = true;
             if (w.kind === 'bumper') events.bumped = w;
+            if (w.note && -vn > 0.3) events.chimed = w;
         }
     }
 
@@ -2337,6 +2338,8 @@
                 b.vx += (back - vn) * hit.nx;
                 b.vz += (back - vn) * hit.nz;
                 events.bounce = true;
+                // A bar with a `note` rings when it is struck, not leant on.
+                if (w.note && -vn > 0.3) events.chimed = w;
             }
             wv = wallPointVelocity(B, hit.cx, hit.cz);
             wn = wv.x * hit.nx + wv.z * hit.nz;
@@ -2708,6 +2711,9 @@
                 b.vy = 0;
             } else {
                 var pad = here.pad;
+                // A key (a pad with a `note`) sounds once, as the ball rolls on to it.
+                if (pad.note && world.keyPad !== pad) events.keyed = pad;
+                world.keyPad = pad;
                 /* The gradient of the ground under the ball rather than the
                    pad's own tilt, so a hump accelerates the ball exactly as a
                    ramp does and neither this line nor anything below it knows

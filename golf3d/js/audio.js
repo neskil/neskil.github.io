@@ -377,6 +377,45 @@
             noise(0.14, 900, 2.5, 0.05);
             setTimeout(function () { tone(400, 0.18, 'sawtooth', 0.08, 230); }, 190);
         },
+        /* An instrument played by the ball (Encore Hall): a key it rolls on
+           to, a bar or a drum it strikes (courses.js `note`). `n` is the
+           note — a pitch and a voice — and the speed sets how hard it is
+           played, so a ball creeping over the keys plays them softly. */
+        note: function (n, speed) {
+            var f = n.f, p = Math.max(0.25, Math.min(1, (speed || 3) / 7));
+            switch (n.voice) {
+                case 'piano':
+                    tone(f, 1.1, 'triangle', 0.11 * p);
+                    tone(f * 2, 0.45, 'sine', 0.035 * p);
+                    break;
+                case 'bar':           // a xylophone's bar: wood, bright and short
+                    tone(f, 0.4, 'sine', 0.13 * p);
+                    tone(f * 3.98, 0.07, 'sine', 0.045 * p);
+                    break;
+                case 'pluck':
+                    tone(f, 0.7, 'triangle', 0.09 * p);
+                    tone(f * 2, 0.18, 'sawtooth', 0.012 * p);
+                    break;
+                case 'brass':
+                    tone(f, 0.32, 'sawtooth', 0.045 * p);
+                    tone(f * 0.5, 0.32, 'square', 0.02 * p);
+                    break;
+                case 'drum':          // a tom or the kick: a thump that falls in pitch
+                    tone(f, 0.32, 'sine', 0.26 * p, f * 0.55);
+                    noise(0.05, 500, 1, 0.06 * p, 'lowpass');
+                    break;
+                case 'snare':
+                    noise(0.2, 1900, 0.7, 0.16 * p);
+                    tone(f, 0.08, 'triangle', 0.06 * p, f * 0.8);
+                    break;
+                case 'cymbal':
+                    noise(0.9, 6500, 0.5, 0.07 * p, 'highpass');
+                    noise(0.3, 3200, 2, 0.03 * p);
+                    break;
+                default:
+                    tone(f, 0.4, 'sine', 0.1 * p);
+            }
+        },
         ace: function () {
             [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) {
                 setTimeout(function () { tone(f, 0.35, 'triangle', 0.15); }, i * 90);
