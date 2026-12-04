@@ -7020,7 +7020,8 @@
         if (wall.kind === 'load') { addLoad(group, wall); return; }
         var B = P.wallBox(wall, 0);
         if (wall.swing && wall.kind === 'blade') { addFlipper(group, wall, B); return; }
-        var geo = new THREE.BoxGeometry(wall.w, wall.h, wall.d);
+        var still = !(wall.move || wall.spin || wall.swing);
+        var geo = (still && roundRailGeo(wall)) || new THREE.BoxGeometry(wall.w, wall.h, wall.d);
         // One material per kind, shared by every wall wearing it (see
         // buildSurfaces) — a hole has up to twenty rails and one coat of paint.
         // …and a wall that never moves is drawn with the rest of its kind.
@@ -7399,6 +7400,123 @@
         group.add(pin);
     }
 
+    /* ── a rail with a rounded top (v1.325.0) ────────────────────────────
+
+       A rail was a box: two hard top edges, each a single line where the
+       lit top met the shaded side, which is what made a course read as
+       grey blocks laid on a green. A moulded mini golf rail is rounded
+       over at the top, so it is drawn that way — a cross-section with its
+       two top corners turned on a radius, swept along the rail (straight)
+       or round its centre (a bend), with the normals of a true round so
+       the light rolls over the edge as a soft highlight instead of
+       stopping at a crease. Ends and the underside are closed flat.
+
+       The ball still meets the box (physics never sees this): the radius
+       is a few centimetres off the top corners, well above where a ball
+       touches a rail. The profile is the same for a straight and a bend
+       of the same thickness, so where they meet the joint is seamless. */
+    function railProfile(t, h, y0) {
+        var r = Math.min(t * 0.42, 0.12, h * 0.3), hw = t / 2, top = y0 + h, k, a, segs = [], arc;
+        segs.push([[hw, y0, 1, 0], [hw, top - r, 1, 0]]);
+        arc = [];
+        for (k = 0; k <= 4; k++) {
+            a = k / 4 * Math.PI / 2;
+            arc.push([hw - r + Math.cos(a) * r, top - r + Math.sin(a) * r, Math.cos(a), Math.sin(a)]);
+        }
+        segs.push(arc);
+        segs.push([[hw - r, top, 0, 1], [-hw + r, top, 0, 1]]);
+        arc = [];
+        for (k = 0; k <= 4; k++) {
+            a = Math.PI / 2 + k / 4 * Math.PI / 2;
+            arc.push([-hw + r + Math.cos(a) * r, top - r + Math.sin(a) * r, Math.cos(a), Math.sin(a)]);
+        }
+        segs.push(arc);
+        segs.push([[-hw, top - r, -1, 0], [-hw, y0, -1, 0]]);
+        segs.push([[-hw, y0, 0, -1], [hw, y0, 0, -1]]);
+        // The outline for the end caps, once round, counter-clockwise in (s, y).
+        var ring = [];
+        segs.forEach(function (sg, i) {
+            for (k = 0; k < sg.length - 1; k++) ring.push(sg[k]);
+        });
+        return { segs: segs, ring: ring };
+    }
+
+    // `frames`: [{ o: [x, y, z], s: [x, z] (unit, across), t: [x, z] (unit, along) }].
+    // The side vector must be along × up, which keeps every face facing out.
+    function sweepRail(prof, frames) {
+        var pos = [], nrm = [], idx = [], n = frames.length, j, k, si, sg, base, f;
+        for (si = 0; si < prof.segs.length; si++) {
+            sg = prof.segs[si];
+            base = pos.length / 3;
+            for (j = 0; j < n; j++) {
+                f = frames[j];
+                for (k = 0; k < sg.length; k++) {
+                    var p = sg[k];
+                    pos.push(f.o[0] + f.s[0] * p[0], f.o[1] + p[1], f.o[2] + f.s[1] * p[0]);
+                    nrm.push(f.s[0] * p[2], p[3], f.s[1] * p[2]);
+                }
+            }
+            for (j = 0; j < n - 1; j++) {
+                for (k = 0; k < sg.length - 1; k++) {
+                    var A = base + j * sg.length + k, B = A + 1, C = A + sg.length, D = C + 1;
+                    idx.push(A, C, B, B, C, D);
+                }
+            }
+        }
+        // Flat ends: a fan off the outline's middle, facing back along the rail.
+        [[frames[0], -1], [frames[n - 1], 1]].forEach(function (e) {
+            var fr = e[0], sgn = e[1], ring = prof.ring, cs = 0, cy = 0, m;
+            for (m = 0; m < ring.length; m++) { cs += ring[m][0]; cy += ring[m][1]; }
+            cs /= ring.length; cy /= ring.length;
+            var b0 = pos.length / 3;
+            pos.push(fr.o[0] + fr.s[0] * cs, fr.o[1] + cy, fr.o[2] + fr.s[1] * cs);
+            nrm.push(fr.t[0] * sgn, 0, fr.t[1] * sgn);
+            for (m = 0; m < ring.length; m++) {
+                pos.push(fr.o[0] + fr.s[0] * ring[m][0], fr.o[1] + ring[m][1], fr.o[2] + fr.s[1] * ring[m][0]);
+                nrm.push(fr.t[0] * sgn, 0, fr.t[1] * sgn);
+            }
+            for (m = 0; m < ring.length; m++) {
+                var p0 = b0 + 1 + m, p1 = b0 + 1 + (m + 1) % ring.length;
+                if (sgn < 0) idx.push(b0, p0, p1); else idx.push(b0, p1, p0);
+            }
+        });
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+        geo.setIndex(idx);
+        return geo;
+    }
+
+    /* A still rail's geometry, centred as BoxGeometry(w, h, d) would be, or
+       null when the wall is not a rail shape (a block, a slab, a sloped top). */
+    function roundRailGeo(wall) {
+        var kind = wall.kind || 'rail';
+        if (kind !== 'rail' || wall.slope || wall.tower || !(wall.h > 0.2)) return null;
+        var along = wall.w >= wall.d, len = along ? wall.w : wall.d, t = along ? wall.d : wall.w;
+        if (t > 0.7 || len < t * 1.5) return null;
+        var prof = railProfile(t, wall.h, -wall.h / 2);
+        // along x: s = (0, 1) in (x, z); along z: s = (-1, 0) — along × up both times.
+        var T = along ? [1, 0] : [0, 1], S = along ? [0, 1] : [-1, 0];
+        return sweepRail(prof, [
+            { o: [-T[0] * len / 2, 0, -T[1] * len / 2], s: S, t: T },
+            { o: [T[0] * len / 2, 0, T[1] * len / 2], s: S, t: T }
+        ]);
+    }
+
+    // A bend's rounded sweep, in the bend mesh's own frame (origin at its centre, y up from its base).
+    function roundBendGeo(b) {
+        if ((b.kind || 'rail') !== 'rail' || b.slope || !(b.h > 0.2) || b.t > 0.7) return null;
+        var n = Math.max(10, Math.ceil(b.R * Math.abs(b.a1 - b.a0) / 0.07)), k, a, fr = [];
+        var sg = b.a1 >= b.a0 ? 1 : -1, prof = railProfile(b.t, b.h, 0);
+        for (k = 0; k <= n; k++) {
+            a = b.a0 + (b.a1 - b.a0) * k / n;
+            var T = [-Math.sin(a) * sg, Math.cos(a) * sg];
+            fr.push({ o: [Math.cos(a) * b.R, 0, Math.sin(a) * b.R], s: [-T[1], T[0]], t: T });
+        }
+        return sweepRail(prof, fr);
+    }
+
     /* The kerb round a rounded corner (courses.cornerRails), or a curved wall
        that asked to be drawn (`arc`'s `drawn`, in `b.kind`'s material), drawn
        as the one curve it is rather than as the chords the solver meets. A band of rail
@@ -7420,11 +7538,12 @@
             shape.lineTo(Math.cos(a) * ri, -Math.sin(a) * ri);
         }
         shape.closePath();
-        var geo = new THREE.ExtrudeGeometry(shape, { depth: b.h, bevelEnabled: false });
-        geo.rotateX(-Math.PI / 2);
+        var geo = roundBendGeo(b) || new THREE.ExtrudeGeometry(shape, { depth: b.h, bevelEnabled: false });
+        var rounded = !(geo instanceof THREE.ExtrudeGeometry);
+        if (!rounded) geo.rotateX(-Math.PI / 2);
         if (b.slope) slopeTop(geo, b.slope, b.cx, b.base, b.cz, 0, b.h);
         var pos = geo.attributes.position, nrm = geo.attributes.normal, i, x, z, l, d;
-        for (i = 0; i < pos.count; i++) {
+        for (i = 0; i < pos.count && !rounded; i++) {
             if (Math.abs(nrm.getY(i)) > 0.5) continue;
             x = pos.getX(i); z = pos.getZ(i); l = Math.hypot(x, z) || 1;
             d = (nrm.getX(i) * x + nrm.getZ(i) * z) / l;
@@ -8699,6 +8818,16 @@
         group.add(mesh);
     }
 
+    /* Where the visible surface is on a pad: its top, or the tips of its
+       grass where the pad is drawn with blades (addShells). Every overlay
+       laid on the ground (the rail and mover shade, the wear) sits there — a
+       darkening laid on the slab under 0.115 of green blades is hidden by
+       them, and a darkening over the tips reads as the same thing from
+       above. */
+    function turfTop(pad) {
+        return pad && SHELL_HEIGHT[pad.kind] ? SHELL_HEIGHT[pad.kind] : 0;
+    }
+
     /* ── the shade at the foot of a rail (v1.321.0) ──────────────────────
 
        A rail stood on the felt with nothing where the two meet: lit from
@@ -8723,7 +8852,8 @@
        rail on a table does not darken the floor below it.
 
        Mini golf only: a long hole has no rails, and its ground is not
-       felt. Moving walls are left out — their shade would have to move. */
+       felt. Moving walls are not in the picture — their shade has to move
+       with them, which is addMoverShade's. */
     function addRailShade(group, hole) {
         if (hole.open || hole.portal || !hole.walls || !hole.walls.length || !document.createElement) return;
         var REACH = 0.55, STEP = 0.25, PX = 0.05, i, k;
@@ -8732,11 +8862,13 @@
             var w = hole.walls[i];
             if (w.bend) { if (arcs.indexOf(w.bend) < 0) arcs.push(w.bend); continue; }
             if (w.move || w.spin || w.swing || w.sails || w.orbit || w.tri || w.ghost) continue;
-            if (w.kind === 'tree' || w.kind === 'rock' || w.kind === 'meteor' || w.kind === 'unseen' ||
-                w.kind === 'slingback' || w.kind === 'train' || w.kind === 'load') continue;
+            if (w.kind === 'unseen' || w.kind === 'slingback' || w.kind === 'train' || w.kind === 'load') continue;
             if (!(w.h > 0.12)) continue;
             var B = P.wallBox(w, 0);
-            boxes.push({ cx: B.cx, cz: B.cz, hw: B.hw, hd: B.hd, yaw: B.yaw, base: B.base, top: B.top, post: P.isPost(w) });
+            // A trunk or a stone (v1.325.0) is shaded as the disc it is played as.
+            var prop = w.kind === 'tree' || w.kind === 'rock' || w.kind === 'meteor';
+            if (prop) B.hw = B.hd = Math.max(B.hw, B.hd);
+            boxes.push({ cx: B.cx, cz: B.cz, hw: B.hw, hd: B.hd, yaw: B.yaw, base: B.base, top: B.top, post: prop || P.isPost(w) });
         }
         if (!boxes.length && !arcs.length) return;
         // Where each wall stands, as a list of rough discs for the height test.
@@ -8822,7 +8954,7 @@
             return false;
         }
         var nx = Math.ceil(spanX / STEP) + 1, nz = Math.ceil(spanZ / STEP) + 1;
-        var ys = new Float32Array(nx * nz), ok = new Uint8Array(nx * nz), lit = new Uint8Array(nx * nz);
+        var ys = new Float32Array(nx * nz), lift = new Float32Array(nx * nz), ok = new Uint8Array(nx * nz), lit = new Uint8Array(nx * nz);
         var cupX = hole.cup ? hole.cup.x : 1e9, cupZ = hole.cup ? hole.cup.z : 1e9;
         var cupR = G3.holeR(hole) + 0.3, ix, iz;
         for (iz = 0; iz < nz; iz++) {
@@ -8833,6 +8965,7 @@
                 var su = P.surfaceUnder(hole, x, z, 1e4);
                 if (!su || su.pad.ghost) continue;
                 ys[n] = su.y;
+                lift[n] = turfTop(su.pad);
                 ok[n] = 1;
                 lit[n] = footing(x, z, su.y) ? 1 : 0;
                 if ((x - cupX) * (x - cupX) + (z - cupZ) * (z - cupZ) < cupR * cupR) ok[n] = 2;
@@ -8843,7 +8976,7 @@
             if (map[n] >= 0) return map[n];
             var x = minX + (n % nx) * STEP, z = minZ + Math.floor(n / nx) * STEP;
             map[n] = pos.length / 3;
-            pos.push(x, ys[n] + 0.02, z);
+            pos.push(x, ys[n] + lift[n] + 0.02, z);
             uv.push((x - minX) / (cw * px), 1 - (z - minZ) / (ch * px));
             kk.push(lit[n]);
             return map[n];
@@ -8912,6 +9045,174 @@
         mat.addEventListener('dispose', function () { tex.dispose(); });
         var mesh = new THREE.Mesh(geo, mat);
         mesh.name = 'rail-shade';
+        mesh.renderOrder = 1;
+        group.add(mesh);
+    }
+
+    /* The same shade under a wall that moves (v1.325.0): a gate, a blade, a
+       flipper. It cannot be in the baked picture, so each gets a small quad
+       of its own, hung on the mover's mesh at the ground's height — it
+       slides and turns with the wall because it is part of it — with the
+       falloff worked out in the shader from the box itself, matching the
+       baked band's softness. The ground is read once, under the wall's
+       middle: a machine sits on a flat bed (courses.machineKeeps). */
+    function addMoverShade(hole) {
+        if (hole.open || hole.portal || !R.movers || !R.movers.length) return;
+        var REACH = 0.55, mat = null, i, m;
+        for (i = 0; i < R.movers.length; i++) {
+            m = R.movers[i];
+            if (m.rotor || m.dial || m.fade || !m.mesh || !m.wall) continue;
+            var w = m.wall, B = P.wallBox(w, 0);
+            var su = P.surfaceUnder(hole, B.cx, B.cz, B.top);
+            if (!su || su.pad.ghost || su.y < B.base - 0.15 || su.y > B.top - 0.05) continue;
+            var hw = B.hw, hd = B.hd, ex = hw + REACH, ez = hd + REACH;
+            var geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute([-ex, 0, -ez, ex, 0, -ez, -ex, 0, ez, ex, 0, ez], 3));
+            geo.setAttribute('hsz', new THREE.Float32BufferAttribute([hw, hd, hw, hd, hw, hd, hw, hd], 2));
+            geo.setIndex([0, 2, 1, 1, 2, 3]);
+            if (!mat) {
+                mat = new THREE.ShaderMaterial({
+                    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { depth: { value: 0.75 }, sigma: { value: REACH * 0.45 } }]),
+                    vertexShader: [
+                        'attribute vec2 hsz;',
+                        'varying vec2 vP; varying vec2 vH;',
+                        '#include <fog_pars_vertex>',
+                        'void main() {',
+                        '  vP = position.xz; vH = hsz;',
+                        '  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);',
+                        '  gl_Position = projectionMatrix * mvPosition;',
+                        '  #include <fog_vertex>',
+                        '}'
+                    ].join('\n'),
+                    fragmentShader: [
+                        'uniform float depth; uniform float sigma;',
+                        'varying vec2 vP; varying vec2 vH;',
+                        '#include <fog_pars_fragment>',
+                        'void main() {',
+                        // Distance out from the box; the baked band's blurred
+                        // edge is half dark at the wall and gaussian beyond.
+                        '  float d = length(max(abs(vP) - vH, 0.0));',
+                        '  float s = 0.5 * exp(-d * d / (2.0 * sigma * sigma));',
+                        '  float a = pow(s, 1.3) * depth;',
+                        '  #ifdef USE_FOG',
+                        '    #ifdef FOG_EXP2',
+                        '      float f = 1.0 - exp(-fogDensity * fogDensity * fogDepth * fogDepth);',
+                        '    #else',
+                        '      float f = smoothstep(fogNear, fogFar, fogDepth);',
+                        '    #endif',
+                        '    a *= 1.0 - f;',
+                        '  #endif',
+                        '  gl_FragColor = vec4(0.0, 0.0, 0.0, a);',
+                        '}'
+                    ].join('\n'),
+                    fog: true,
+                    transparent: true, depthWrite: false,
+                    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+                });
+            }
+            var q = new THREE.Mesh(geo, mat);
+            q.name = 'mover-shade';
+            q.renderOrder = 1;
+            // The mesh stands at the box's middle (syncMovers); down to the ground.
+            q.position.y = su.y + turfTop(su.pad) - (B.base + m.h / 2) + 0.02;
+            m.mesh.add(q);
+        }
+    }
+
+    /* ── where the carpet is worn (v1.325.0) ─────────────────────────────
+
+       A real course's felt is not one even colour: it is scuffed pale where
+       everyone stands to putt off and round the cup where everyone walks up
+       to fish the ball out. Two patches of that, laid on the felt the way
+       the rail shade is (rings of vertices, each seated on the ground, a
+       vertex off the ground dropping its cells): a soft, uneven, slightly
+       bleached wash a unit and a bit round the tee and the cup — broken up
+       by noise so it reads as wear and not as a spotlight. It never covers
+       the cup itself: the ring starts at the rim. A straight path from one
+       to the other was the first idea and is wrong on any dogleg — it would
+       run through the rails. Mini golf only. */
+    function addWear(group, hole) {
+        if (hole.open || hole.portal || !hole.tee || !hole.cup) return;
+        var pos = [], wr = [], idx = [];
+        function patch(cx, cz, y0, r0, R, seed) {
+            var SEG = 40, RINGS = 6, k, j, base = pos.length / 3, ok = [];
+            for (j = 0; j <= RINGS; j++) {
+                var rr = r0 + (R - r0) * j / RINGS;
+                for (k = 0; k < SEG; k++) {
+                    var a = k / SEG * Math.PI * 2, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
+                    var su = P.surfaceUnder(hole, x, z, 1e4);
+                    // Only on the floor the patch's middle is on: not over a
+                    // rail's table edge on to the ground below.
+                    var good = su && !su.pad.ghost && Math.abs(su.y - y0) < 0.3;
+                    ok.push(!!good);
+                    pos.push(x, (su ? su.y + turfTop(su.pad) : 0) + 0.018, z);
+                    // (distance out, 0..1; a seed so the two patches differ)
+                    wr.push((rr - r0) / (R - r0), seed);
+                }
+            }
+            for (j = 0; j < RINGS; j++) {
+                for (k = 0; k < SEG; k++) {
+                    var a0 = j * SEG + k, b0 = j * SEG + (k + 1) % SEG, c0 = a0 + SEG, d0 = b0 + SEG;
+                    if (!(ok[a0] && ok[b0] && ok[c0] && ok[d0])) continue;
+                    var ys = [pos[(base + a0) * 3 + 1], pos[(base + b0) * 3 + 1], pos[(base + c0) * 3 + 1], pos[(base + d0) * 3 + 1]];
+                    if (Math.max.apply(null, ys) - Math.min.apply(null, ys) > 0.1) continue;
+                    idx.push(base + a0, base + b0, base + c0, base + b0, base + d0, base + c0);   // face up
+                }
+            }
+        }
+        var teeAt = P.surfaceUnder(hole, hole.tee.x, hole.tee.z, 1e4);
+        if (teeAt) patch(hole.tee.x, hole.tee.z, teeAt.y, 0.0001, 1.25, 0);
+        if (hole.cup.y !== undefined) patch(hole.cup.x, hole.cup.z, hole.cup.y, G3.holeR(hole) + 0.03, 1.35, 1);
+        if (!idx.length) return;
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('wear', new THREE.Float32BufferAttribute(wr, 2));
+        geo.setIndex(idx);
+        var mat = new THREE.ShaderMaterial({
+            uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { strength: { value: 0.16 } }]),
+            vertexShader: [
+                'attribute vec2 wear;',
+                'varying vec2 vW; varying vec2 vXZ;',
+                '#include <fog_pars_vertex>',
+                'void main() {',
+                '  vW = wear; vXZ = position.xz;',
+                '  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);',
+                '  gl_Position = projectionMatrix * mvPosition;',
+                '  #include <fog_vertex>',
+                '}'
+            ].join('\n'),
+            fragmentShader: [
+                'uniform float strength;',
+                'varying vec2 vW; varying vec2 vXZ;',
+                '#include <fog_pars_fragment>',
+                'float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+                'float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);',
+                '  return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }',
+                'void main() {',
+                '  float r = vW.x;',
+                '  vec2 q = vXZ * 2.3 + vW.y * 17.0;',
+                '  float n = n2(q) * 0.6 + n2(q * 2.7) * 0.4;',
+                // Fades out by the edge, unevenly: the noise eats the rim first.
+                '  float edge = 1.0 - smoothstep(0.25, 1.0, r + (n - 0.5) * 0.5);',
+                '  float a = strength * edge * (0.55 + 0.6 * n);',
+                '  #ifdef USE_FOG',
+                '    #ifdef FOG_EXP2',
+                '      float f = 1.0 - exp(-fogDensity * fogDensity * fogDepth * fogDepth);',
+                '    #else',
+                '      float f = smoothstep(fogNear, fogFar, fogDepth);',
+                '    #endif',
+                '    a *= 1.0 - f;',
+                '  #endif',
+                // Bleached and a touch yellow: felt that has lost its dye.
+                '  gl_FragColor = vec4(0.86, 0.85, 0.66, a);',
+                '}'
+            ].join('\n'),
+            fog: true,
+            transparent: true, depthWrite: false,
+            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+        });
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.name = 'wear';
         mesh.renderOrder = 1;
         group.add(mesh);
     }
@@ -10153,6 +10454,8 @@
         }
         standAll(g);
         addRailShade(g, hole);
+        addMoverShade(hole);
+        addWear(g, hole);
         for (i = 0; i < hole.water.length; i++) {
             n0 = g.children.length;
             addWater(g, hole.water[i], theme);
