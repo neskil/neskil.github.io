@@ -7197,7 +7197,7 @@ builds a little world round the slab:
 | lunar | craters, a rocket and its flag, a ringed planet on the horizon, a satellite, shooting stars |
 
 **The three courses that had no horizon have a place round them now**
-(v1.326.0). Clockwork Court, Windmill Works and Pinball Parlour each stood on a
+(v1.327.0). Clockwork Court, Windmill Works and Pinball Parlour each stood on a
 flat floor that ran bare to the fog — a brown court under a brown sky, a grey
 yard, a purple basement — and the owner asked for better background and
 landscape, naming Clockwork. What they share is `life.skyline`: rows of

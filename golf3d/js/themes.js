@@ -313,7 +313,7 @@
            mechanism readable from the tee. The surround is workshop floor, and
            the rails are the same brass as the works. */
         clockwork: {
-            /* A real dusk since v1.326.0: indigo overhead going down to amber
+            /* A real dusk since v1.327.0: indigo overhead going down to amber
                at the rooftops. It was brown over orange, the same colour as
                the floor, and the court sat in one muddy wash with no horizon;
                the cold top is what makes the brass read warm. `air` pushes the
@@ -762,7 +762,7 @@
             side: '#c9c4b6'
         },
         works: {
-            /* The mill town round the yard (life.js, v1.326.0) wants to be
+            /* The mill town round the yard (life.js, v1.327.0) wants to be
                seen, so the fog starts further out, and the bottom of the sky
                has the warmth of the town's own lights in it. */
             air: 1.4,

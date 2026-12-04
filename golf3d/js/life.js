@@ -1680,7 +1680,7 @@ window.G3 = window.G3 || {};
         rig({ step: function (t) { turn.rotation.z = ph + rate * t; } });
     }
 
-    /* ── the clockwork court's own (v1.326.0) ──
+    /* ── the clockwork court's own (v1.327.0) ──
 
        It was a brown sky over a brown floor with five gears on it, and the
        floor ran flat to the horizon with nothing on it at all: the one course
@@ -1958,7 +1958,7 @@ window.G3 = window.G3 || {};
         prop.add(pb.mesh());
     }
 
-    /* ── the works' own (v1.326.0) ──
+    /* ── the works' own (v1.327.0) ──
 
        Windmill Works was a grey floor under the stars with three chimneys
        standing on it, and the night beyond them was a flat band of haze. It is
@@ -2032,7 +2032,7 @@ window.G3 = window.G3 || {};
         g.add(halo);
     }
 
-    /* ── the parlour's own (v1.326.0) ──
+    /* ── the parlour's own (v1.327.0) ──
 
        Pinball Parlour was a purple floor under the stars with a few neon
        posts on it: a basement with nothing in it. It is the arcade now —
