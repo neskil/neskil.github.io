@@ -2417,7 +2417,7 @@ Hole lab (coarse, v1.319.0): aces 0.078%, 0.044%, 0.267% (wedge), none, 0.086% (
 
 ### Encore Hall: instruments
 
-The owner, after Prism Pavilion (v1.325.0): "what would be a fun map!" The
+The owner, after Prism Pavilion (v1.326.0): "what would be a fun map!" The
 third freeform course is six instruments on a concert stage, each drawn as
 itself and each one **played by the ball**. That is the new piece, and it is
 general:
@@ -2462,7 +2462,7 @@ anything across a pipe that narrow shut it: the bot could not get past the
 first in ten, and a piston closing on a rail squeezed the ball out through
 it. As speed tiles they are the way round instead of the thing in it.
 
-Hole lab (coarse, v1.325.0): aces 0.42%, 0.44%, 0.67% (a putter can, off
+Hole lab (coarse, v1.326.0): aces 0.42%, 0.44%, 0.67% (a putter can, off
 the record), 0.19%, 0.05%, 0.03%; the bot holes five in one and the guitar
 in two, and no putt at the flag drops.
 
