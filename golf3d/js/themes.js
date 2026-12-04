@@ -41,8 +41,10 @@
                 it is arithmetic rather than modesty: at two hundred units and
                 an eye four above the ground, seventeen units is already most
                 of the sky this camera has above the horizon. 7 is a coast
-                across the water, 12 is an alp. Leave it out and the horizon is flat, which is
-                what a course played indoors or inside a works wants.
+                across the water, 12 is an alp. `air`, above one, thins the
+                haze in front of them, for a night range that has to come out
+                darker than the sky it stands against. Leave it out and the
+                horizon is flat, which is what a course played indoors wants.
      air        how much further than usual the fog starts and ends (the
                 mountain's thin air, render.buildHole), and half as much again
                 for a camera looking down (render.overFog) — so from above the
@@ -314,10 +316,10 @@
            the rails are the same brass as the works. */
         clockwork: {
             /* A real dusk since v1.327.0: indigo overhead going down to amber
-               at the rooftops. It was brown over orange, the same colour as
-               the floor, and the court sat in one muddy wash with no horizon;
-               the cold top is what makes the brass read warm. `air` pushes the
-               fog back so the town round the court (life.js) stands clear. */
+               at the horizon. It was brown over orange, the same colour as the
+               floor, and the court sat in one muddy wash with no horizon; the
+               cold top is what makes the brass read warm. `air` pushes the fog
+               back so the country round the court (life.js) stands clear. */
             air: 1.5,
             sky: [0x2c3160, 0xf0ad6a],
             fog: 0xeaa76a,
@@ -325,8 +327,13 @@
             grass: ['#4a7f45', '#40713d'],
             rail: 0xc9974a,
             cloudLum: 0.85,
-            // The court is paved: dark granite setts round a dial in the floor.
-            surroundY: -2.5, surround: 'floor', floor: '#4a4038', paving: 'setts',
+            /* Country beyond the court (v1.328.0): the court itself is paved
+               in life.js (plaza), and past its kerb the ground is dry olive
+               fields rolling out to mountains. They are a deep violet because a
+               clear dusk's haze leaves only two thirds of a range's own colour,
+               and anything paler is the sky's colour by the time it gets here. */
+            surroundY: -2.5, surround: 'floor', floor: '#3e4a2a', relief: 2.6,
+            ridge: { colour: '#140e40', cap: '#8a4a5a', peak: 24, rough: 0.6 },
             water: 0x2d6a86,
             side: '#6b543a'
         },
@@ -762,7 +769,7 @@
             side: '#c9c4b6'
         },
         works: {
-            /* The mill town round the yard (life.js, v1.327.0) wants to be
+            /* The mill town behind the yard (life.js, v1.327.0) wants to be
                seen, so the fog starts further out, and the bottom of the sky
                has the warmth of the town's own lights in it. */
             air: 1.4,
@@ -773,9 +780,14 @@
             rail: 0xd9b36a,
             stars: 0.9,             // the one course played after dark
             cloudLum: 0.20,         // …so its clouds are moonlit, not sunlit
-            surroundY: -2.6, surround: 'floor', paving: 'setts',
+            /* The yard is paved in life.js (plaza); past it the moor rolls
+               out to low hills, black against the glow of the mist (v1.328.0):
+               dark ground, a near-black range, and `ridge.air` so the haze does
+               not lift it paler than the night sky behind it. */
+            surroundY: -2.6, surround: 'floor', relief: 2.4,
+            ridge: { colour: '#05070d', cap: '#262c40', peak: 14, rough: 0.5, air: 1.5 },
             water: 0x2b6f8f,
-            floor: '#30343e',
+            floor: '#15181a',
             side: '#4a4a55'
         }
     };

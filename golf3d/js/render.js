@@ -8508,6 +8508,14 @@
                 var m = groundMaterial(theme);
                 m.vertexColors = true;
                 return m;
+            },
+            /* …and a paved court laid on that ground (life.js → plaza): the
+               same de-tiling splice over setts instead of the country's rock,
+               so the court and the country it ends in are one kind of thing. */
+            paved: function (kind, tint) {
+                var m = new THREE.MeshLambertMaterial({ map: TX.rock(tint, kind) });
+                m.onBeforeCompile = surroundShader;
+                return m;
             }
         };
     }
@@ -8631,8 +8639,11 @@
 
            `air` is how much of the range the weather leaves: a clear day gets
            nearly all of it, a sea fog has no business leaving a mountain range
-           crisply drawn above the water it has just swallowed. */
-        var air = Math.max(0, Math.min(1, 1.45 - 0.45 * weather.fog)) * (1 - band.haze);
+           crisply drawn above the water it has just swallowed. A theme can
+           thin it (`ridge.air`, more than one): a night range has to come out
+           darker than the sky behind it, and two thirds of its own colour
+           over a fog bluer than that sky never can. */
+        var air = Math.max(0, Math.min(1, (1.45 - 0.45 * weather.fog) * (ridge.air || 1))) * (1 - band.haze);
         var fog = skyTint(theme.fog, weather, false);
         var rock = new THREE.Color(ridge.colour);
         var cap = new THREE.Color(ridge.cap);
