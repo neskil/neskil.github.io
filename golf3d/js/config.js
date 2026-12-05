@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.335.0';
+G3.VERSION = '1.336.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -375,7 +375,7 @@ G3.CONFIG = {
                far too quick or too slow costs a little, not a lot. */
             rhythm: { IDEAL: 1, TOL: 0.8, SPAN: 1.8, PACE: 0.25, PACE_TOL: 1.3, PACE_SPAN: 1.6, PACE_W: 0.5 },
             snap:   { TARGET: 0.22, TOL: 0.55, SPAN: 1.4 },
-            /* Tempo, the default (the owner, v1.333.0–v1.335.0: "back swing
+            /* Tempo, the default (the owner, v1.333.0–v1.336.0: "back swing
                then 2 or 3× speed on swing is good"; then "speed should not
                affect right and left. It's a multiplier … ok is a range there.
                But it can affect range past 100% swing"; "too high speed and
@@ -398,7 +398,7 @@ G3.CONFIG = {
                       SPAN_HI: 1.0, SPAN_LO: 1.2, SLOW_LOSS: 0.3,
                       GAIN: 0.08, GAIN_OVER: 0.6, BACK_MIN: 0.15, FAST_OK: 0.1 },
             /* How much of a timing miss goes on the line by itself: none (the
-               owner, v1.335.0 — left and right are the swipe's shape). AMP is
+               owner, v1.336.0 — left and right are the swipe's shape). AMP is
                how much a fully rushed swing multiplies that shape's miss on
                top (1 + AMP times the lean and the loop), under every timing;
                a rushed putt also runs long (PUTT.JAB). */
@@ -419,7 +419,7 @@ G3.CONFIG = {
            two ends of the swipe up were looked at. FREE is let go: a thumb's
            own arc, retraced, is about 0.17, plus room for a shake on the way
            down. On a full swing the loop is the path, and it curves the ball
-           (v1.335.0, the owner: "right and left is the shape of the back
+           (v1.336.0, the owner: "right and left is the shape of the back
            swing and up swing"): up to CURVE of a full slice or hook over SPAN,
            and which way is which side of the pull the swipe came back up on
            (swing.js `wideCurve`). On a putt, which cannot curve, it charges
@@ -577,9 +577,11 @@ G3.CONFIG = {
        fraction of its own. An iron cannot be swung at full length out of
        sand — the meter still runs and the swing is still yours, it is just
        that nothing past that fraction of the club's power reaches the ball,
-       so a half swing out of a bunker is the half swing it always was. The
-       5 iron keeps about eighteen metres, the 7 iron thirteen and a half and
-       the 9 iron twelve, so the ladder down the bag holds from sand. The
+       so a half swing out of a bunker is the half swing it always was. No
+       iron keeps less than 90% (the owner, v1.335.1: at 80% the 5 iron could
+       not get out of the sand and on in a par 5's two) — 90, 92 and 95 down
+       the bag, so the ladder holds from sand. What the sand takes most is the
+       spin (LIE_SPIN). The
        driver's is 0: it is not in the bag at all while the ball is in a
        bunker (game.js syncLie). The two wedges and the putter have no `sand`
        — those are the clubs built to come out of one, and they lose nothing
@@ -631,19 +633,19 @@ G3.CONFIG = {
            of run apart with nothing in between. */
         {
             id: 'iron5', name: '5 Iron', short: '5i', key: '3',
-            loft: 17 * Math.PI / 180, power: 17.9, carry: 20.7, total: 27.0, sand: 0.80,
+            loft: 17 * Math.PI / 180, power: 17.9, carry: 20.7, total: 27.0, sand: 0.90,
             shapes: ['draw', 'fade', 'backspin', 'topped'],
             blurb: 'The long iron. The second shot on a par 5, and the long par 3.'
         },
         {
             id: 'iron', name: '7 Iron', short: '7i', key: '4',
-            loft: 22 * Math.PI / 180, power: 14.4, carry: 13.9, total: 17.9, sand: 0.85,
+            loft: 22 * Math.PI / 180, power: 14.4, carry: 13.9, total: 17.9, sand: 0.92,
             shapes: ['draw', 'fade', 'backspin', 'topped'],
             blurb: 'The long approach. Carries what the driver runs into.'
         },
         {
             id: 'iron9', name: '9 Iron', short: '9i', key: '5',
-            loft: 32 * Math.PI / 180, power: 13.3, carry: 11.0, total: 14.1, sand: 0.90,
+            loft: 32 * Math.PI / 180, power: 13.3, carry: 11.0, total: 14.1, sand: 0.95,
             shapes: ['draw', 'fade', 'backspin', 'topped'],
             blurb: 'The short iron. High at the flag, and it still releases a little.'
         },
@@ -755,12 +757,23 @@ G3.CONFIG = {
     ],
     /* The backspin a lie leaves a strike, as a fraction (physics.lieSpin).
        Out of a bunker there is sand between the face and the ball, so a
-       wedge that checks up off the fairway comes out of the sand with half
-       the bite and runs on. Only backspin: the ceiling the sand puts on an
-       iron is each club's own `sand`, above. Both are said on the lie chip
+       wedge that checks up off the fairway comes out of the sand with under
+       a third of the bite and runs on — 0.3 since v1.335.1, when the irons'
+       power cap came off most of the way and the spin took up the cost. The
+       rough (and a beach) lets 0.6 through: grass between face and ball, so a
+       wedge off the fairway checks and one out of the rough releases. Only
+       backspin: the ceiling the sand puts on an iron is each club's own
+       `sand`, above, and the rough's is LIE_POWER, below. Both are said on the lie chip
        over the controls (game.js syncLieChip), TrackMan-fashion: power and
        spin as a percentage of the club's full strike. */
-    LIE_SPIN: { sand: 0.5 },
+    LIE_SPIN: { sand: 0.3, rough: 0.6, beach: 0.6 },
+    /* The ceiling a lie off the fairway puts on every lofted club, as a
+       fraction of its swing (physics.lieCeiling) — a bunker's is each
+       club's own `sand` instead. Rough grabs the hosel a little; an
+       island's beach plays as rough rather than as a bunker. Small on
+       purpose (the owner, v1.335.1: "slight difference to reward a shot
+       into the fairway", the spin above doing most of it). */
+    LIE_POWER: { rough: 0.95, beach: 0.95 },
     DEFAULT_CLUB: 'driver',
 
     /* Mini golf's bag. Classic and adventure mini golf are one game and the
@@ -1715,7 +1728,12 @@ G3.CONFIG.TRACER = { MAX: 480, STEP: 0.12, PX: 0.9, W: 0.0025, MAX_W: 0.22, NEAR
    cup, kept below NDC of the frame (1 is the top edge; the HUD covers about
    the top fifth), never flatter than MIN. The pitch the player chose is
    remembered and gone back to once the flag fits at it again. */
-G3.CONFIG.AIM_PITCH_FIT = { TOP: 2.25, NDC: 0.5, MIN: 0.2 };
+/* A long hole's tee starts the same search from TEE rather than from the
+   default pitch, so the flag starts as high in the frame as it can be
+   (game.js `loadHole`), and against TEE_NDC: closer to the bar, leaving the
+   pin tag room under it. Both are required: the batch-7 merge dropped them
+   once and every long hole drew black (v1.334.1). */
+G3.CONFIG.AIM_PITCH_FIT = { TOP: 2.25, NDC: 0.5, MIN: 0.2, TEE: 0.9, TEE_NDC: 0.62 };
 
 /* A long hole played as the long game: real air (CONFIG.AIR), LONG_BALL's
    ball, the tracer, the chase (LONG_CAM) and the pin tag. Until v1.234.0

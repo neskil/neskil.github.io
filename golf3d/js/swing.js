@@ -438,7 +438,7 @@
        three times quicker, a thrash past 100% quicker still.
 
        **Speed never sends the ball left or right on its own; it multiplies**
-       (the owner, v1.335.0: "speed should not affect right and left … it's a
+       (the owner, v1.336.0: "speed should not affect right and left … it's a
        multiplier … ok is a range there"; "speed can amplify the issue … too
        slow you lose a bit of distance … too high speed and you amplify
        slice/draw … it's a span"). Left and right are the shape of the swipe

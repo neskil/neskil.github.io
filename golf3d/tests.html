@@ -1207,6 +1207,13 @@
            on the ground at its own radius, a long putt drops as it did at the
            mini sizes, and the ground climbs and stops exactly as it did. */
         section('The long game\'s ball and cup');
+        /* game.js loadHole sets a long tee's pitch from these two; a merge
+           that dropped them made the pitch undefined, the camera NaN, and
+           every long hole a black screen (v1.334.1). */
+        assert('a long tee\'s first tilt has its numbers (AIM_PITCH_FIT.TEE, TEE_NDC)',
+            isFinite(C.AIM_PITCH_FIT.TEE) && C.AIM_PITCH_FIT.TEE > C.AIM_PITCH_FIT.MIN &&
+            isFinite(C.AIM_PITCH_FIT.TEE_NDC) && C.AIM_PITCH_FIT.TEE_NDC < 1,
+            JSON.stringify(C.AIM_PITCH_FIT));
         (function () {
             var mini = lab(), long = lab({ pads: [A.pad(0, 0, 20, 40, 0, 'green')], tee: { x: 10, z: 2 }, cup: { x: 10, z: 8 } });
             long.longGame = true;
@@ -4609,7 +4616,7 @@
                 lazy = read(gesture(0.15, 0.6), 'rhythm');
             assert('rhythm: up at the pace of down is clean', even.tempo.said === 'clean' && even.perfect);
             /* Timing never moves the ball sideways by itself (the owner,
-               v1.335.0): slow is distance, quick multiplies the swipe's miss. */
+               v1.336.0): slow is distance, quick multiplies the swipe's miss. */
             assert('rhythm: much faster up is rushed — and a straight swipe stays straight and full',
                 rushed.tempo.said === 'rushed' && rushed.off === 0 && rushed.weight === 1);
             assert('rhythm: much slower up is lazy — short, and not off line',
@@ -5309,8 +5316,25 @@
                             P.fromLie(c.power * c.sand * 0.5, c, 'sand') === c.power * c.sand * 0.5 &&
                             P.fromLie(c.power, c, 'fairway') === c.power;
                     }), i7.sand);
-                assert('sand takes half the backspin, and nothing else does',
-                    P.lieSpin('sand') === 0.5 && P.lieSpin('fairway') === 1 && P.lieSpin(null) === 1 && P.lieSpin('rough') === 1);
+                assert('no iron keeps less than 90% out of sand (the owner, v1.335.0)',
+                    C.CLUBS.filter(function (c) { return /^iron/.test(c.id); }).every(function (c) { return c.sand >= 0.9; }));
+                assert('sand takes most of the backspin, the rough some, the fairway none',
+                    P.lieSpin('sand') === 0.3 && P.lieSpin('rough') < 1 && P.lieSpin('rough') > P.lieSpin('sand') &&
+                    P.lieSpin('fairway') === 1 && P.lieSpin(null) === 1 && P.lieSpin('green') === 1);
+                assert('the rough cuts a lofted club a little and never the putter (the owner, v1.335.0)',
+                    [dr0, i7, lw].every(function (c) {
+                        var r = P.lieCeiling(c, 'rough') / c.power;
+                        return r > 0.9 && r < 1 && P.lieCeiling(c, 'fairway') === Infinity;
+                    }) && P.lieCeiling(pt, 'rough') === Infinity && P.playable(dr0, 'rough'));
+                /* An island's beach is sand underfoot but not a bunker
+                   (physics.lieOf): Coral Keys read its whole shore as one. */
+                assert('a beach is not a bunker: full irons and the driver',
+                    P.lieOf({ kind: 'sand', beach: true }) === 'beach' && P.lieOf({ kind: 'sand' }) === 'sand' &&
+                    P.playable(dr0, P.lieOf({ kind: 'sand', beach: true })) &&
+                    P.lieCeiling(i7, P.lieOf({ kind: 'sand', beach: true })) === P.lieCeiling(i7, 'rough') &&
+                    G3.COURSES.filter(function (c) { return c.id === 'keys'; })[0].holes.every(function (h) {
+                        return h.pads.some(function (p) { return p.kind === 'sand' && p.beach; });
+                    }));
                 (function () {
                     var bunker = {
                         pads: [A.pad(-60, -10, 120, 30, 0, 'sand', 0, 0), A.pad(-60, 20, 120, 140, 0, 'fairway', 0, 0)],

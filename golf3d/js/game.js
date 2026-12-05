@@ -817,8 +817,10 @@
            which the top of the pin is still below the HUD — so the frame is
            the whole way from the ball to the flag rather than a band of sky. */
         if (!demo && G3.longHole(hole) && R.fitPitch) {
-            R.cam.pitch = R.fitPitch(hole, state.world.ball, state.aim.yaw,
-                                     C.AIM_PITCH_FIT.TEE, C.AIM_PITCH_FIT.TEE_NDC);
+            var teePitch = R.fitPitch(hole, state.world.ball, state.aim.yaw,
+                                      C.AIM_PITCH_FIT.TEE || 0.46, C.AIM_PITCH_FIT.TEE_NDC);
+            // A pitch that is not a number is a camera at NaN: a black screen.
+            if (isFinite(teePitch)) R.cam.pitch = teePitch;
         }
         syncView();
         syncSeat();
@@ -1096,7 +1098,7 @@
         // Last, so nothing above can put back what a bunker takes away
         // (physics.fromLie): out of sand a long club has a lower ceiling.
         shot.power = P.fromLie(shot.power, state.club, lie && P.lieOf(lie.pad));
-        // …and sand between the face and the ball takes half the backspin.
+        // …and sand between the face and the ball takes most of the backspin.
         shot.bite = (shot.bite || 0) * P.lieSpin(lie && P.lieOf(lie.pad));
         if (!P.launch(state.world, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return;
         if (ask) state.world.ball.bite = shot.bite;
@@ -3107,6 +3109,9 @@
         var b = w.ball;
         pen = { world: w, kind: kind, stage: 'hold', t: 0, hold: PEN_HOLD[kind], spot: undefined,
                 track: state.track || [], vx: b.vx, vy: b.vy, vz: b.vz, sinkTo: b.y - G3.ballR(w.hole) * 3 };
+        // The ground under it now, or where it was struck from (holdBall).
+        var under = P.surfaceUnder(w.hole, b.x, b.z, b.y + P.stepUp(w.hole));
+        pen.groundY = under ? under.y : w.origin ? w.origin.y - G3.ballR(w.hole) : undefined;
         state.phase = 'penalty';
         toast(kind === 'lava' ? 'Into the lava' : kind === 'water' ? 'In the water'
             : w.swallowed ? 'Swallowed by the well' : 'Out of play', 'bad', pen.hold * 1000);
@@ -3162,6 +3167,17 @@
         pen.vy -= (g || 9.8) * dt;
         var nx = b.x + pen.vx * dt, ny = b.y + pen.vy * dt, nz = b.z + pen.vz * dt;
         var s = P.surfaceUnder(w.hole, nx, nz, b.y + P.stepUp(w.hole));
+        /* Past the ground there is nothing to land on, and on a tour hole the
+           world drawn round it is only a picture: the ball fell through it
+           and the camera chased it down into the black under the world (the
+           owner, v1.334.1: a black screen with "Tap to skip" after a shot
+           over the line). So with no ground under it, it comes to rest when
+           it drops to the height of the last ground it flew over. */
+        if (s) pen.groundY = s.y;
+        else if (pen.groundY !== undefined && ny < pen.groundY + G3.ballR(w.hole)) {
+            pen.vx = pen.vy = pen.vz = 0;
+            return;
+        }
         if (s && ny < s.y + G3.ballR(w.hole)) {
             ny = s.y + G3.ballR(w.hole);
             pen.vy = pen.vy < -1 ? -pen.vy * 0.35 : 0;
@@ -3549,12 +3565,16 @@
             lieBag = state.bag.filter(function (c) { return P.playable(c, kind); });
             if (lieBag.length && lieBag.length < state.bag.length) why = 'sand';
             else lieBag = null;
+        } else if (hole.longGame && C.LIE_POWER && C.LIE_POWER[kind] !== undefined) {
+            // The rough keeps the whole bag; only the cards change.
+            why = kind;
         }
         if (why === (state.lieBagFor || null)) return;
         state.greenBag = lieBag;
         state.lieBagFor = why;
         // The cards in the bag say what each club reaches from here.
-        state.lieCards = why === 'sand' ? lieCards(lieBag, kind, hole) : lieCards(state.bag, null, hole);
+        state.lieCards = why === 'sand' ? lieCards(lieBag, kind, hole) :
+            why && why !== 'green' ? lieCards(state.bag, kind, hole) : lieCards(state.bag, null, hole);
         if (G3.bag && G3.bag.setLie) G3.bag.setLie(state.lieCards);
         if (G3.bag && G3.bag.setBag) G3.bag.setBag(bag());
         if (why === 'green' && state.club !== putter) {
@@ -3602,6 +3622,8 @@
                 var carry = w.firstLand ? w.firstLand.z : 0;
                 P.settle(w);
                 lieCardMemo[key] = { power: Math.round(cap * 10) / 10, carry: carry, total: w.ball.z };
+                // Which lie cut it, for the card's band and the picker; none when uncut.
+                if (cap < club.power) lieCardMemo[key].lie = kind;
             }
             (out = out || {})[club.id] = lieCardMemo[key];
         });
@@ -4861,11 +4883,11 @@
         // the readout says so rather than promising the fairway's distance.
         var cap = P.lieCeiling(club, lieKind());
         var capped = cap < club.power;
-        var key = [club.id, shapeNow(), kind, hole.gravity || 1, hole.longGame, G3.longHole(hole), capped].join('|');
+        var key = [club.id, shapeNow(), kind, hole.gravity || 1, hole.longGame, G3.longHole(hole), capped, cap].join('|');
         if (key === lastRun) return;
         lastRun = key;
         var t = runTable(club, kind, shapeNow(), hole.gravity || 1, G3.longHole(hole));
-        $('power-dist').textContent = (capped ? 'sand: max ' : 'full ') +
+        $('power-dist').textContent = (capped ? lieKind() + ': max ' : 'full ') +
             G3.distance.bandText(runAt(t, capped ? cap : club.power, club), hole);
     }
 
@@ -4879,14 +4901,15 @@
     function syncLieChip() {
         var club = state.club, kind = state.phase === 'aim' && club && !state.course.isRange ? lieKind() : null;
         var spin = P.lieSpin(kind), cap = club ? P.lieCeiling(club, kind) : Infinity;
-        var on = kind === 'sand' && club.id !== 'putter';
+        var on = !!club && club.id !== 'putter' && (kind === 'sand' || (state.world.hole.longGame && (spin < 1 || cap < club.power)));
         var power = on ? Math.round(Math.min(1, cap / club.power) * 100) : 100;
-        var key = on ? club.id + '|' + power + '|' + spin : '';
+        var key = on ? club.id + '|' + kind + '|' + power + '|' + spin : '';
         if (key === lastLieChip) return;
         lastLieChip = key;
         var chip = $('lie-chip');
         chip.hidden = !on;
         if (!on) return;
+        $('lie-name').textContent = kind === 'sand' ? 'Bunker' : kind === 'beach' ? 'Beach' : 'Rough';
         $('lie-power').textContent = power + '%';
         $('lie-spin').textContent = Math.round(spin * 100) + '%';
         chip.classList.toggle('cut', power < 100);
@@ -5067,7 +5090,7 @@
         // Out of a bunker, the reach the sand leaves it (syncLie, lieCards).
         var card = (state.lieCards && state.lieCards[club.id]) || club;
         var totalText = card.total ? ' · reach <b>' + G3.distance.bandText(card.total, state.world.hole) + '</b>' +
-            (card !== club ? ' from sand' : '') : '';
+            (card.lie ? ' from ' + card.lie : '') : '';
         var biteText = club.bite ? ' · bite <b>' + Math.round(club.bite * 100) + '%</b>' : '';
         // One line on a phone: the key only where there is a keyboard
         // (style.css hides .pk-key on touch), and the power units left to the
