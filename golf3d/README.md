@@ -153,9 +153,14 @@ other club's apex before it bought much distance, so it is 52° now.
 **Out of a bunker** the bag changes (`game.syncLie`, the same place that hands
 you the putter on a green). The driver is not in it: its `sand` is 0, and the
 club in hand drops to the 5 iron. The irons stay, but each is capped at a
-fraction of its own ceiling (`club.sand`, `physics.fromLie`): 0.80 for the 5
-iron, 0.85 for the 7, 0.90 for the 9, which keeps about 18, 13.5 and 12 metres
-of their full swings. It is a cap, not a scale: a half swing from sand is the
+fraction of its own ceiling (`club.sand`, `physics.fromLie`): 0.90 for the 5
+iron, 0.92 for the 7, 0.95 for the 9 — never under 90% (the owner, v1.335.0);
+what the sand mostly takes is backspin, to 30% (`LIE_SPIN`). **The rough** cuts
+a little: every lofted club keeps 95% of its swing and 60% of its backspin
+(`LIE_POWER`, `LIE_SPIN`), so finding the fairway pays (v1.335.0). An island's
+beach (Coral Keys) is sand underfoot but not a bunker: it plays as rough
+(`physics.lieOf`). The lie chip over the controls says all three — Bunker,
+Rough, Beach — with the power and spin left. It is a cap, not a scale: a half swing from sand is the
 half swing it is from the fairway. The putter and both wedges have no `sand`
 and lose nothing. The shot, the aim preview, the "full ≈" readout (which reads
 "sand: max ≈" there) and the bot all go through the same function. So do the
@@ -482,31 +487,40 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
     left. A shape drawn on purpose has its own bow taken off the width
     first, so a draw is not charged twice. The card says "Too wide a loop".
   - **Timing** (off / tempo / even / snap, `swipeTimes`, `swipeTempoFlight`,
-    `swipeTempo`). **Tempo is the default** (v1.334.0, the owner: "back swing
-    then 2 or 3× speed on swing is good, but if you do it too much you get more
-    slice … if you do quick and it's super straight you go far"). The swipe up
-    should be quicker than the pull down by a ratio that climbs with the shot
-    (`tempoIdeal`: 1.3× for a chip, 2.2× at a full swing, 2.8× at the end of
-    the overdraw — a big shot wants a quicker strike). It reads out as a **ball
-    flight**: the start line and the curve are separate (`start`, `curve` on
-    the gate), so the line of the swipe and its tempo combine into golf's whole
-    family — too quick comes over the top (starts left, slices: with a lean
-    right, a push slice), too slow hangs back (starts right, hooks, and comes up
-    short). Inside the band quicker pays: up to `GAIN` more distance at its
-    quick edge, from half a swing up and only with a clean line, and a dead
-    straight line moves that edge out (`STRAIGHT`) — quick *and* straight is
-    the long ball. The curve is `curveSpin`, built like a shape's so a full
-    slice turns the ball `SWIPE.CURVE.TURN` (22°) across any flight: about
-    eight units right on a forty-unit drive. The card says the ratio against
-    the band to aim for, names the flight ("Pull slice: started left, curved
-    right."), and the big word is the flight's own. A putt stays on *even*.
-    A stored `rhythm` (the old default, saved with every other row) is moved
-    to tempo once (`tempoSeen`). *Even* (`rhythm`)
+    `swipeTempo`). **Tempo is the default** (v1.333.0, reworked v1.336.0 on
+    the owner's word: "speed should not affect right and left … it's a
+    multiplier … too slow you lose a bit of distance … too high speed and you
+    amplify slice/draw … you need a bit quicker up swing for 100% power … it's
+    a span"). The swipe up should be quicker than the pull down by a ratio that
+    climbs with the shot (`tempoIdeal`: 1.3× for a chip, 2.2× at a full swing,
+    2.8× at the end of the overdraw), and there is a span round it that is
+    simply fine. **Speed never moves the ball sideways by itself**
+    (`TIMING.LINE` is 0, under every timing). Slower than the span loses up to
+    `SLOW_LOSS` of the distance; quicker multiplies whatever the swipe's shape
+    already did by up to 1 + `AMP` — a lean pushes further, a loop curves
+    harder, and a dead straight swipe stays dead straight. Past a full swing
+    the span also pays: up to `GAIN` more distance at its quick edge, for a
+    clean line, and a dead straight line moves that edge out (`STRAIGHT`).
+    **Left and right are the swipe's shape**: its angle sets where the ball
+    starts (`line`), and the path up against the path down curves it
+    (`swipeWide` `side`, `wideCurve`) — up the right of where you pulled down
+    curves it left, up the left curves it right, the same way a bow draws or
+    fades it, so the two never argue. On a putt, which cannot curve, the loop
+    still costs the line (`wideOff`). The curve is `curveSpin`, built like a
+    shape's so a full slice turns the ball `SWIPE.CURVE.TURN` (22°) across any
+    flight: about eight units right on a forty-unit drive. The card has a
+    *Path* row for the curve, the tempo's ratio against the span ("Aim
+    1.3–3.3×", and "any miss ×1.6" when too quick), a *Flight* row naming the
+    result ("Pull slice: started left, curved right."), and the big word is
+    the flight's own — or "Short" when a slow swing's lost distance is the
+    bigger fault. A putt stays on *even*. A stored `rhythm` (the old default,
+    saved with every other row) is moved to tempo once (`tempoSeen`).
+    *Even* (`rhythm`)
     wants the swipe up at the pace of the pull down; *snap* wants it to take
     about `TIMING.snap.TARGET` (0.22 s) however far you pulled, so length and
     speed together make the shot. Read in doublings, and pauses (holding at
-    the bottom) are not counted. Rushed pulls the ball left; lazy — quitting on
-    it — pushes it right and gives away up to `TIMING.POWER_LOSS` of distance.
+    the bottom) are not counted. Rushed amplifies the swipe's own miss, as
+    tempo's does; lazy gives away up to `TIMING.POWER_LOSS` of distance.
   - **Swipe shapes** (off / curve to bend, `swipeBow`, `swipeShape`): bow the
     swipe out to the right and back and the ball does the same — starts right,
     draws back; bow left for a fade. Under `BOW.MIN` of the swipe's length is a

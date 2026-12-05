@@ -39,7 +39,7 @@ Niklas Billgren's personal site, hosted on GitHub Pages. Static HTML/CSS/JS, no 
 | `assets/` | `og/` link-preview images (one per page), `preview/` card-back screenshots for the landing page, and `portrait.webp` for the About card. |
 | `favicon.ico` | Site-wide favicon. |
 | `CLAUDE.md` | Root pointer so agents load `.agents/AGENTS.md`, which is not a path Claude Code looks in by itself. |
-| `tools/` | Dependency-free Node scripts: the test runner, the site checker, and a static server. See "Checks" below. |
+| `tools/` | Dependency-free Node scripts: the test runner, the site checker, the merge helper and its drop check, and a static server. See "Checks" below. |
 | `.github/workflows/ci.yml` | Runs both checks on every push and pull request. |
 
 ## What crawlers see
@@ -202,16 +202,20 @@ stay in history, so a fresh clone is unchanged until someone rewrites it.
 
 ## Checks
 
-Two commands, both dependency-free — no `package.json`, no lockfile, nothing to
+Three commands, all dependency-free — no `package.json`, no lockfile, nothing to
 install. The site has no build step and neither does the tooling for it; all
 they need is Node 18+ and a Chrome or Chromium on the machine.
 
 ```
 node tools/run-tests.mjs      # every headless suite in the repo
 node tools/check-site.mjs     # robots/sitemap/meta/link invariants
+node tools/check-merges.mjs   # the merge at HEAD dropped neither side's work
 ```
 
-`.github/workflows/ci.yml` runs both on every push and pull request.
+`.github/workflows/ci.yml` runs all three on every push and pull request
+(`check-merges` over the merges that push brings in). Merging itself goes
+through `tools/merge-master.mjs`; why, and the one move it exists to stop, is
+in [.agents/AGENTS.md](.agents/AGENTS.md) → "Merging master".
 
 **`run-tests.mjs`** serves the repo over HTTP (the harnesses fetch their
 modules, so `file://` gives CORS errors) and loads each suite in headless

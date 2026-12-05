@@ -27,6 +27,34 @@ jobs:
       # No install step: the checker has no dependencies, same as the site.
       - run: node tools/check-site.mjs
 
+  merges:
+    name: No merge dropped work
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the merge bases are history
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Every merge this push (or PR) brings in: a line either side added
+      # that is gone from the result, where the other side never touched it,
+      # is work a conflict resolution threw away (.agents/AGENTS.md →
+      # "Merging master"). Older history is not re-judged here.
+      - name: Check the pushed merges
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          from="${BASE:-$BEFORE}"
+          if [ -z "$from" ] || [ "$from" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$from^{commit}" 2>/dev/null; then
+            node tools/check-merges.mjs --last 5
+          else
+            node tools/check-merges.mjs "$from..$HEAD_SHA"
+          fi
+
   tests:
     name: Headless test suites
     runs-on: ubuntu-latest

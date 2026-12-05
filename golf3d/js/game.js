@@ -817,8 +817,10 @@
            which the top of the pin is still below the HUD — so the frame is
            the whole way from the ball to the flag rather than a band of sky. */
         if (!demo && G3.longHole(hole) && R.fitPitch) {
-            R.cam.pitch = R.fitPitch(hole, state.world.ball, state.aim.yaw,
-                                     C.AIM_PITCH_FIT.TEE, C.AIM_PITCH_FIT.TEE_NDC);
+            var teePitch = R.fitPitch(hole, state.world.ball, state.aim.yaw,
+                                      C.AIM_PITCH_FIT.TEE || 0.46, C.AIM_PITCH_FIT.TEE_NDC);
+            // A pitch that is not a number is a camera at NaN: a black screen.
+            if (isFinite(teePitch)) R.cam.pitch = teePitch;
         }
         syncView();
         syncSeat();
@@ -1075,9 +1077,9 @@
         // with the swipe, which brings its own measure of how well it was.
         shot = SW.shape(shot, g && g.junk ? 'straight' : (g && g.shapeName) || shapeNow(), state.club.loft, state.club.bite,
             P.gravityOf(state.world.hole), g ? (g.shapeOff !== undefined ? g.shapeOff : g.off) : 0, state.world.hole, frac);
-        /* A touch swing's tempo curves the ball on its own (swing.js
-           `swipeTempoFlight`): too quick slices, too slow hooks. Costed like
-           every other miss — more past 100%, less on Easy strike. */
+        /* A touch swing's path curves the ball (swing.js `wideCurve`): up
+           the left of the way down slices it, up the right hooks it. Costed
+           like every other miss — more past 100%, less on Easy strike. */
         if (g && g.curve && !g.junk) {
             var ck = (g.mult || 1) * (SW.assisted() ? C.ASSIST.COST : 1);
             shot.spin = (shot.spin || 0) + SW.curveSpin(g.curve * ck, shot.power, shot.loft, P.gravityOf(state.world.hole), state.world.hole);
@@ -1096,7 +1098,7 @@
         // Last, so nothing above can put back what a bunker takes away
         // (physics.fromLie): out of sand a long club has a lower ceiling.
         shot.power = P.fromLie(shot.power, state.club, lie && P.lieOf(lie.pad));
-        // …and sand between the face and the ball takes half the backspin.
+        // …and sand between the face and the ball takes most of the backspin.
         shot.bite = (shot.bite || 0) * P.lieSpin(lie && P.lieOf(lie.pad));
         if (!P.launch(state.world, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return;
         if (ask) state.world.ball.bite = shot.bite;
@@ -1519,7 +1521,7 @@
                 normal: 'You can lean about 6°. More goes off line.',
                 hard: 'You can lean less than 2°.' },
         timing: { off: 'Only the line counts.',
-                  tempo: 'Pull down slowly, swipe up 2–3× quicker — quicker for a big shot. Too quick slices, too slow hooks. Quick and straight goes furthest.',
+                  tempo: 'Pull down slowly, swipe up about 2–3× quicker — quicker for a big shot. Too slow loses distance; too quick makes any lean or curve bigger. Past 100%, quick and straight goes furthest.',
                   rhythm: 'Swipe up at the speed you pulled down. Not too fast, not too slow.',
                   snap: 'Swipe up in about 0.2 seconds.' },
         shapes: { off: 'A curved swipe is a bad swipe.',
@@ -1540,7 +1542,7 @@
            here) outlives a change of default. */
         out.padPicked = raw.padPicked === true;
         if (!out.padPicked) out.pad = C.SWIPE.DEFAULT.pad;
-        /* Tempo became the default in v1.334.0, and the old default, rhythm,
+        /* Tempo became the default in v1.333.0, and the old default, rhythm,
            rides along in every saved set whether anybody picked it or not —
            so it is moved on once. Picked again after that, it stays. */
         if (raw.timing === 'rhythm' && raw.tempoSeen !== true) out.timing = 'tempo';
@@ -2272,8 +2274,9 @@
 
     // What a good swing is, said once here and once in How to play.
     var GOOD_SWING = 'A good swing is straight, quick and through: pull down smoothly, then snap back up the ' +
-        'dashed line about 2–3× quicker, and on past the top. Too quick slices it; too slow pushes it ' +
-        'right and hooks. Quick and dead straight goes furthest. The card after each shot says what happened.';
+        'dashed line about 2–3× quicker, and on past the top. The lean sets where the ball starts; coming up ' +
+        'beside the way down curves it. Too slow loses distance; too quick makes any miss bigger. ' +
+        'The card after each shot says what happened.';
 
     function tutorText() {
         if (tutor === 0) return 'Swipe left or right on the course to aim — the white line is where the ball starts. ' +
@@ -2317,7 +2320,7 @@
         var n = { junk: 0, loop: 0, rushed: 0, lazy: 0, left: 0, right: 0 };
         reads.forEach(function (r) {
             if (r.junk) { n.junk++; return; }
-            if (r.loop) n.loop++;
+            if (r.loop || r.curve) n.loop++;
             if (r.tempo && r.tempo.said === 'rushed' && r.tempo.amount) n.rushed++;
             if (r.tempo && r.tempo.said === 'lazy' && r.tempo.amount) n.lazy++;
             if (r.line) n[r.angle > 0 ? 'right' : 'left']++;
@@ -2327,13 +2330,13 @@
         if (n.left + n.right > most) best = 'line';
         var say = {
             junk: 'Those were not read as swings. Make it one smooth stroke: pull straight down, then straight back up.',
-            loop: 'Your swipe comes back up wide of the way it went down. Come back up the same line.',
+            loop: 'Your swipe comes back up beside the way it went down, and that curves the ball. Come back up the same line.',
             rushed: tune.timing === 'tempo'
-                ? 'You are swiping up too quickly: over the top, so it starts left and slices. Pull down slower, or come up a little gentler.'
-                : 'You are swiping up too fast, which pulls the ball left. Come up at the speed you pulled down.',
+                ? 'You are swiping up too quickly, which makes every lean and curve bigger. Pull down slower, or come up a little gentler.'
+                : 'You are swiping up too fast, which makes every lean and curve bigger. Come up at the speed you pulled down.',
             lazy: tune.timing === 'tempo'
-                ? 'You are swiping up too slowly: you hang back, so it starts right and hooks. Snap up about 2–3× quicker than you pulled down.'
-                : 'You are swiping up too slowly, which pushes the ball right and short. Come up at the speed you pulled down.',
+                ? 'You are swiping up too slowly, and it comes up short. Snap up about 2–3× quicker than you pulled down.'
+                : 'You are swiping up too slowly, and it comes up short. Come up at the speed you pulled down.',
             line: 'Your swipe leans ' + (n.right >= n.left ? 'right' : 'left') + ', and the ball goes the way it leans. ' +
                 'Keep your thumb on the dashed line, straight up through the green.'
         }[best];
@@ -3106,6 +3109,9 @@
         var b = w.ball;
         pen = { world: w, kind: kind, stage: 'hold', t: 0, hold: PEN_HOLD[kind], spot: undefined,
                 track: state.track || [], vx: b.vx, vy: b.vy, vz: b.vz, sinkTo: b.y - G3.ballR(w.hole) * 3 };
+        // The ground under it now, or where it was struck from (holdBall).
+        var under = P.surfaceUnder(w.hole, b.x, b.z, b.y + P.stepUp(w.hole));
+        pen.groundY = under ? under.y : w.origin ? w.origin.y - G3.ballR(w.hole) : undefined;
         state.phase = 'penalty';
         toast(kind === 'lava' ? 'Into the lava' : kind === 'water' ? 'In the water'
             : w.swallowed ? 'Swallowed by the well' : 'Out of play', 'bad', pen.hold * 1000);
@@ -3161,6 +3167,17 @@
         pen.vy -= (g || 9.8) * dt;
         var nx = b.x + pen.vx * dt, ny = b.y + pen.vy * dt, nz = b.z + pen.vz * dt;
         var s = P.surfaceUnder(w.hole, nx, nz, b.y + P.stepUp(w.hole));
+        /* Past the ground there is nothing to land on, and on a tour hole the
+           world drawn round it is only a picture: the ball fell through it
+           and the camera chased it down into the black under the world (the
+           owner, v1.334.1: a black screen with "Tap to skip" after a shot
+           over the line). So with no ground under it, it comes to rest when
+           it drops to the height of the last ground it flew over. */
+        if (s) pen.groundY = s.y;
+        else if (pen.groundY !== undefined && ny < pen.groundY + G3.ballR(w.hole)) {
+            pen.vx = pen.vy = pen.vz = 0;
+            return;
+        }
         if (s && ny < s.y + G3.ballR(w.hole)) {
             ny = s.y + G3.ballR(w.hole);
             pen.vy = pen.vy < -1 ? -pen.vy * 0.35 : 0;
@@ -3548,12 +3565,16 @@
             lieBag = state.bag.filter(function (c) { return P.playable(c, kind); });
             if (lieBag.length && lieBag.length < state.bag.length) why = 'sand';
             else lieBag = null;
+        } else if (hole.longGame && C.LIE_POWER && C.LIE_POWER[kind] !== undefined) {
+            // The rough keeps the whole bag; only the cards change.
+            why = kind;
         }
         if (why === (state.lieBagFor || null)) return;
         state.greenBag = lieBag;
         state.lieBagFor = why;
         // The cards in the bag say what each club reaches from here.
-        state.lieCards = why === 'sand' ? lieCards(lieBag, kind, hole) : lieCards(state.bag, null, hole);
+        state.lieCards = why === 'sand' ? lieCards(lieBag, kind, hole) :
+            why && why !== 'green' ? lieCards(state.bag, kind, hole) : lieCards(state.bag, null, hole);
         if (G3.bag && G3.bag.setLie) G3.bag.setLie(state.lieCards);
         if (G3.bag && G3.bag.setBag) G3.bag.setBag(bag());
         if (why === 'green' && state.club !== putter) {
@@ -3601,6 +3622,8 @@
                 var carry = w.firstLand ? w.firstLand.z : 0;
                 P.settle(w);
                 lieCardMemo[key] = { power: Math.round(cap * 10) / 10, carry: carry, total: w.ball.z };
+                // Which lie cut it, for the card's band and the picker; none when uncut.
+                if (cap < club.power) lieCardMemo[key].lie = kind;
             }
             (out = out || {})[club.id] = lieCardMemo[key];
         });
@@ -4860,11 +4883,11 @@
         // the readout says so rather than promising the fairway's distance.
         var cap = P.lieCeiling(club, lieKind());
         var capped = cap < club.power;
-        var key = [club.id, shapeNow(), kind, hole.gravity || 1, hole.longGame, G3.longHole(hole), capped].join('|');
+        var key = [club.id, shapeNow(), kind, hole.gravity || 1, hole.longGame, G3.longHole(hole), capped, cap].join('|');
         if (key === lastRun) return;
         lastRun = key;
         var t = runTable(club, kind, shapeNow(), hole.gravity || 1, G3.longHole(hole));
-        $('power-dist').textContent = (capped ? 'sand: max ' : 'full ') +
+        $('power-dist').textContent = (capped ? lieKind() + ': max ' : 'full ') +
             G3.distance.bandText(runAt(t, capped ? cap : club.power, club), hole);
     }
 
@@ -4878,14 +4901,15 @@
     function syncLieChip() {
         var club = state.club, kind = state.phase === 'aim' && club && !state.course.isRange ? lieKind() : null;
         var spin = P.lieSpin(kind), cap = club ? P.lieCeiling(club, kind) : Infinity;
-        var on = kind === 'sand' && club.id !== 'putter';
+        var on = !!club && club.id !== 'putter' && (kind === 'sand' || (state.world.hole.longGame && (spin < 1 || cap < club.power)));
         var power = on ? Math.round(Math.min(1, cap / club.power) * 100) : 100;
-        var key = on ? club.id + '|' + power + '|' + spin : '';
+        var key = on ? club.id + '|' + kind + '|' + power + '|' + spin : '';
         if (key === lastLieChip) return;
         lastLieChip = key;
         var chip = $('lie-chip');
         chip.hidden = !on;
         if (!on) return;
+        $('lie-name').textContent = kind === 'sand' ? 'Bunker' : kind === 'beach' ? 'Beach' : 'Rough';
         $('lie-power').textContent = power + '%';
         $('lie-spin').textContent = Math.round(spin * 100) + '%';
         chip.classList.toggle('cut', power < 100);
@@ -5066,7 +5090,7 @@
         // Out of a bunker, the reach the sand leaves it (syncLie, lieCards).
         var card = (state.lieCards && state.lieCards[club.id]) || club;
         var totalText = card.total ? ' · reach <b>' + G3.distance.bandText(card.total, state.world.hole) + '</b>' +
-            (card !== club ? ' from sand' : '') : '';
+            (card.lie ? ' from ' + card.lie : '') : '';
         var biteText = club.bite ? ' · bite <b>' + Math.round(club.bite * 100) + '%</b>' : '';
         // One line on a phone: the key only where there is a keyboard
         // (style.css hides .pk-key on touch), and the power units left to the

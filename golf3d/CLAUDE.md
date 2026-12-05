@@ -21,10 +21,14 @@ point at them.
 - **Finish on `master`, without being asked.** A change here is not done when
   the feature branch is pushed. Once it is complete and verified:
   1. `git fetch origin master` and fast-forward local `master` to it.
-  2. Merge the branch with `--no-ff` and a `merge: <summary>` subject reusing
+  2. Merge the branch with `node tools/merge-master.mjs <branch>` (from the
+     repo root; it merges `--no-ff` and settles version-only conflicts hunk by
+     hunk — never `git checkout --ours/--theirs` a file, AGENTS.md → "Merging
+     master"), then commit with a `merge: <summary>` subject reusing
      the feature commit's one-line summary — the shape most merges in this
      folder's history already take.
-  3. **Re-run the verification on the merged result**, not just on the branch.
+  3. **Re-run the verification on the merged result**, not just on the branch,
+     and `node tools/check-merges.mjs` to prove the merge kept both sides.
      `master` moves under long-running work; the merge can pull in a commit the
      branch was never tested against.
   4. `git push -u origin master`.
