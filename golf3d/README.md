@@ -1267,6 +1267,7 @@ being the three machine courses now first on the adventure shelf.
 | Icehouse Yard | adventure | `icehouse` | Nothing stops. A putter runs eight and a half units on grass and thirty-two on ice. |
 | Cinder Cone | adventure | `volcano` | Machinery on a mountainside: a launch pad over a wall, a belt running back at you, a pipe under the lake, a loop-the-loop, a vent in the floor of a hollow, and Caldera, which asks for all of it. The best six of the old Helter Skelter and Cinder Cone (v1.122.0). |
 | Apogee Yard | adventure | `lunar` | The floor sits still and the ball does not: six holes at six gravities. Light takes distance away as a defence; heavy takes the air. |
+| Every Way Up | adventure | `station` | Six gravity holes on a space station: up walls, across ceilings, round the outside of blocks and on to their undersides. |
 | Fractal Gardens | freeform | `dream` | Six holes drawn from mathematics, nothing a box: Voronoi paving, a nautilus shell, the Hilbert curve, the Sierpinski triangle, a three-ring combination lock and the Mandelbrot set. A sculpture garden on a lake at dusk. [Freeform golf](#freeform-golf-holes-drawn-as-pictures). |
 | Encore Hall | freeform | `stage` | Six instruments on a concert stage, each played by the ball: a grand piano's keys, a xylophone's bars, a record turning on its deck, a French horn's valves, a guitar's frets and sound hole, and a drum kit of pop bumpers. [Encore Hall](#encore-hall-instruments). |
 | Prism Pavilion | freeform | `prism` | Six holes drawn from optics on a mirrored-rail pavilion at night: an ellipse's two foci, a parabolic dish, a periscope, a kaleidoscope, a prism that disperses the ball, and a lighthouse beam. [Prism Pavilion](#prism-pavilion-optics). |
@@ -2398,6 +2399,33 @@ There is no water anywhere on the yard, and that is the honest choice rather
 than a saving: a ball that leaves the ground falls past `OOB_Y` and comes back
 as a stroke, which is the same price a splash costs on a course that has a sea
 to lose it in.
+
+#### Every Way Up
+
+The owner: "build some cool maps!" (v1.337.0). Six holes on a space station
+(`station` theme: black sky, stars, the Earth ahead), every one a gravity hole
+(`faces`): physics plays the flat net and `render.js` folds it, so the ball
+rolls up walls, across ceilings and round the outside of blocks. The other
+gravity holes only ever turned up and over; these are the folds nobody had
+built: a pin on a wall, over a block and down the back, a staircase, through
+a ceiling's lip on to the roof, and round the far edge on to the underside.
+
+| # | Hole | Profile | Ace (coarse lab) | What it does |
+| --- | --- | --- | --- | --- |
+| 1 | Bulkhead | +90 | 0.29% opener | The pin is on the wall; a bank at the foot turns the ball up to it. |
+| 2 | Over the Hump | +90 −90 −90 +90 | 0.34% opener | Up a block, across its top, down the back; a bumper on the roof. |
+| 3 | Giant Steps | +90 −90 +90 −90 | 0.32% | Two steps up, a wall block on the first tread. |
+| 4 | Blast Doors | +90 +90 | 0.28% skill | Up the wall and across the ceiling under two sliding doors. |
+| 5 | Inside Out | +90 +90 −180 | 0.17% skill | Up, across the ceiling, round its lip on to the roof. |
+| 6 | Overhang | +90 −90 −180 | 0.13% closer | Up on to a ledge, round its far edge on to the underside, through an aperture. |
+
+Two engine changes came with it. `FOLD_MAX` went from 12 to 20 segments, so a
+hole may have up to nine hinges. And the camera now follows the ball round a
+**convex** bend (`foldCamera` → `foldBlocked`): a camera left on the near face
+looked at a ball round the corner *through* the deck, so when the folded net
+blocks its line of sight the offset is carried into the ball's face frame
+instead, eased in over `F.cam.w`. Up the Wall's shelf had the same fault.
+Putter and mallet only, as on every gravity hole.
 
 ### Freeform golf: holes drawn as pictures
 

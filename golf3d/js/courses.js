@@ -7422,11 +7422,37 @@
         })
     ];
 
-    /* PROTOTYPE — the gravity course (work in progress). */
+    /* ── adventure golf, the seventh: Every Way Up ──────────────────────
+
+       The gravity course (v1.337.0): six holes on a station in orbit, where
+       the plating under every face is a floor of its own. Every hole is a
+       gravity hole (README → "Gravity tiles"): a flat net that physics.js
+       plays as it plays any hole, folded by render.js so the ball climbs the
+       walls, crosses the ceilings and goes round the outside of things. Each
+       hole folds a way no other hole in the game does, in climbing order:
+
+         1. a cup in a wall,
+         2. up and over a block and down the far side,
+         3. a staircase whose risers are played on,
+         4. a ceiling with two blast doors sliding across it,
+         5. inside out — up the room, across its ceiling, round the lip and
+            on to the roof,
+         6. over the top of a wall and round the shelf's lip to a cup hanging
+            under it.
+
+       Putter and mallet only (CONFIG.MINI_BAG): a lofted ball would fly
+       straight across a fold. */
     var orbital = [
         build({
+            /* The opener: one fold, and the cup is in it. An L of floor, the
+               tee at its west end, and the bulkhead rising off its east half
+               with the pin part way up it — the flag sticks out of the wall
+               at you. The putt at the flag meets the floor's north rail,
+               where there is no wall to climb; the bank in the corner turns
+               a ball up the bulkhead, and short of the pin it waits on the
+               wall for the next putt. */
             name: 'Bulkhead', par: 3,
-            blurb: 'prototype',
+            blurb: 'The pin is in the wall. Off the corner bank, up the bulkhead, and let it stop on the wall.',
             pads: [
                 pad(0, 0, 5, 3.4),
                 pad(5, 0, 5, 4.5),
@@ -7434,7 +7460,117 @@
             ],
             faces: { x0: -1, x1: 11, hinges: [{ z: 4.5, angle: Math.PI / 2 }] },
             extra: [bank(8.6, 2.0, 3.0, -Math.PI / 4)],
-            tee: { x: 1.5, z: 1.7 }, cup: { x: 8.0, z: 9.0 }
+            tee: { x: 1.5, z: 1.7 }, cup: { x: 8.6, z: 7.4 }
+        }),
+        build({
+            /* Up the front of a block, across its top, down its back and on
+               to the floor behind it: the ball rides over the block the way a
+               toy car does, and the pin is behind it, out of sight from the
+               tee. The block's faces are plating (wood), so a mallet keeps
+               its pace round all four bends. A beacon stands on the top on
+               the straight line; round it either side is the hole. */
+            name: 'Over the Hump', par: 3,
+            blurb: 'Up the block, over the top, down the back. The pin is behind it — go round the beacon on top.',
+            pads: [
+                pad(0, 0, 6, 6),
+                pad(0, 6, 6, 3, 0, 'wood'),
+                pad(0, 9, 6, 3, 0, 'wood'),
+                pad(0, 12, 6, 3, 0, 'wood'),
+                pad(0, 15, 6, 6)
+            ],
+            faces: { x0: -1, x1: 7, r: 0.8, hinges: [
+                { z: 6, angle: Math.PI / 2 }, { z: 9, angle: -Math.PI / 2 },
+                { z: 12, angle: -Math.PI / 2 }, { z: 15, angle: Math.PI / 2 }
+            ] },
+            extra: [bumper(3.7, 10.5, 0.9)],
+            tee: { x: 3, z: 1.6 }, cup: { x: 4.3, z: 18.6 }
+        }),
+        build({
+            /* Two giant steps, and the risers are played on: up the first,
+               across the tread, up the second to the top. The top step is
+               the east part only, so the second riser is narrower than the
+               first and a ball has to be east of the tread's block to climb
+               it. Straight at the flag meets the block. */
+            name: 'Giant Steps', par: 3,
+            blurb: 'Walk up the risers. The top step is off to the right, and the block on the tread is in the way.',
+            pads: [
+                pad(0, 0, 7, 5),
+                pad(0, 5, 7, 2.5, 0, 'wood'),
+                pad(0, 7.5, 7, 3.5),
+                pad(2.5, 11, 4.5, 2.5, 0, 'wood'),
+                pad(2.5, 13.5, 4.5, 5)
+            ],
+            faces: { x0: -1, x1: 8, r: 0.7, camY: 1.8, hinges: [
+                { z: 5, angle: Math.PI / 2 }, { z: 7.5, angle: -Math.PI / 2 },
+                { z: 11, angle: Math.PI / 2 }, { z: 13.5, angle: -Math.PI / 2 }
+            ] },
+            extra: [wall(3.0, 8.9, 1.2, 0.6, 0.6, { base: -0.1 })],
+            tee: { x: 1.5, z: 1.6 }, cup: { x: 5.4, z: 16.4 }
+        }),
+        build({
+            /* Up the back wall and out along the ceiling, where two blast
+               doors slide across the way at two rates. They never meet the
+               rails, so the way is never shut — it is only narrow, and in a
+               different place each time. The pin is on the ceiling beyond
+               the second door, hanging over the open front of the module. */
+            name: 'Blast Doors', par: 3,
+            blurb: 'Up the wall and along the ceiling, upside down, between two sliding doors. Time it.',
+            pads: [
+                pad(0, 0, 8, 5),
+                pad(0, 5, 8, 4, 0, 'wood'),
+                pad(0, 9, 8, 10, 0, 'wood')
+            ],
+            faces: { x0: -1, x1: 9, r: 1.0, camY: 1.8, hinges: [
+                { z: 5, angle: Math.PI / 2 }, { z: 9, angle: Math.PI / 2 }
+            ] },
+            extra: [
+                slider(0.3, 12, 3.4, 0.4, { amp: 2.0, speed: 1.6 }),
+                slider(4.3, 14.6, 3.4, 0.4, { amp: 2.0, speed: 1.1, phase: 1.3 }),
+                post(4.5, 11.6, 0.5)
+            ],
+            tee: { x: 2, z: 1.6 }, cup: { x: 5.4, z: 15.9 }
+        }),
+        build({
+            /* Inside out. Up the back of the room, across its ceiling towards
+               the open front, round the ceiling's lip — a half turn, so the
+               ball comes over on to the roof — and back along the roof to
+               the pin. A beacon hangs from the ceiling on the straight line. */
+            name: 'Inside Out', par: 3,
+            blurb: 'Up the room, across the ceiling, round the lip and back along the roof. The pin is on top.',
+            pads: [
+                pad(0, 0, 7, 6),
+                pad(0, 6, 7, 4, 0, 'wood'),
+                pad(0, 10, 7, 6, 0, 'wood'),
+                pad(0, 16, 7, 6)
+            ],
+            faces: { x0: -1, x1: 8, camY: 1.7, hinges: [
+                { z: 6, angle: Math.PI / 2 }, { z: 10, angle: Math.PI / 2 },
+                { z: 16, angle: -Math.PI, r: 0.45 }
+            ] },
+            extra: [bumper(2.85, 13, 0.9)],
+            tee: { x: 3.5, z: 1.6 }, cup: { x: 2.4, z: 19.8 }
+        }),
+        build({
+            /* The closer: up the station's outer wall, across the shelf on
+               top of it, and round the shelf's far lip on to its underside,
+               where the pin hangs over the drop. A rack stands across the
+               shelf with one gap in it, off the line; through it and round
+               the lip at the right weight is the ace, and too hard runs on
+               along the underside into the back rail. */
+            name: 'Overhang', par: 3,
+            blurb: 'Up the wall, across the shelf, through the gap and round the lip. The pin hangs underneath.',
+            pads: [
+                pad(0, 0, 7, 5),
+                pad(0, 5, 7, 4.5, 0, 'wood'),
+                pad(0, 9.5, 7, 4.5),
+                pad(0, 14, 7, 3.6)
+            ],
+            faces: { x0: -1, x1: 8, camY: 1.7, hinges: [
+                { z: 5, angle: Math.PI / 2 }, { z: 9.5, angle: -Math.PI / 2 },
+                { z: 14, angle: -Math.PI, r: 0.45 }
+            ] },
+            extra: aperture(0, 11.6, 7, 0.4, { gap: 1.6, at: 1.15, h: 0.6 }),
+            tee: { x: 3.5, z: 1.6 }, cup: { x: 2.9, z: 16.0 }
         })
     ];
 
@@ -10265,9 +10401,9 @@
         {
             id: 'orbital',
             group: 'adventure',
-            name: 'Orbital (prototype)',
-            blurb: 'prototype',
-            theme: 'lunar',
+            name: 'Every Way Up',
+            blurb: 'Six holes on a station in orbit, where every face is a floor. Up the walls, across the ceilings and round the outside of things.',
+            theme: 'station',
             holes: orbital
         },
         {

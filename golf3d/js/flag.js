@@ -58,6 +58,8 @@
                      lines: [['NESKIL', 0.30], ['GOLF INC.', 0.15]], sub: 'Not liable for lava' },
         apogee:    { cloth: '#141c3c', ink: '#f2f4ff', accent: '#ffe27a', motif: 'stars',
                      lines: [['NESKIL', 0.28], ['LUNAR DIV.', 0.15]], sub: 'Golf Inc. · 0.7 g' },
+        orbital:   { cloth: '#0d1630', ink: '#e8f1ff', accent: '#5fd4ff', motif: 'infinity',
+                     lines: [['NESKIL', 0.30], ['ORBITAL', 0.17]], sub: 'Every way is up' },
         // Freeform
         fractal:   { cloth: '#6d4fc4', ink: '#fff4fb', accent: '#f9a8d4', motif: 'infinity',
                      lines: [['NESKIL', 0.30], ['FRACTAL', 0.17]], sub: 'Self-similar since 1975' },
@@ -99,7 +101,7 @@
        from (a showcase deal, an editor playtest). */
     var THEME_DESIGN = {
         seaside: 'seaside', quarry: 'quarry', park: 'halfmoon', works: 'works', arcade: 'parlour',
-        clockwork: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee', dream: 'fractal', prism: 'prism', stage: 'encore',
+        clockwork: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee', station: 'orbital', dream: 'fractal', prism: 'prism', stage: 'encore',
         parkland: 'parkland', links: 'whinstone', heath: 'dunmore', canyon: 'redstone',
         alpine: 'alpine', autumn: 'emberwood', spring: 'blossom', neon: 'neon'
     };

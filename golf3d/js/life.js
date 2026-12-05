@@ -1557,8 +1557,71 @@ window.G3 = window.G3 || {};
             satellite(w);
             shootingStar(w.group, w.hole, w.rnd);
             shootingStar(w.group, w.hole, w.rnd);
+        },
+        /* Every Way Up: the station's hull round the hole, a few modules and
+           solar wings standing on it out in the dark, and the earth rising
+           ahead — big, blue and lit from the side, its clouds turning. */
+        station: function (w) {
+            var i, p;
+            for (i = 0; i < 5; i++) {
+                p = w.spot(12, 30, 3);
+                if (p) stationModule(w, p.x, p.z);
+            }
+            p = w.ahead(110, 10);
+            if (p) earth(w, p.x, w.ground(p.x, p.z) + 4, p.z);
+            satellite(w);
+            shootingStar(w.group, w.hole, w.rnd);
         }
     };
+
+    // A pressurised module on its truss, with a pair of solar wings.
+    function stationModule(w, x, z) {
+        var y = w.ground(x, z), rnd = w.rnd, len = 3 + rnd() * 3, a = rnd() * Math.PI;
+        w.b.add(T.post, 0x8d96a3, x, y + 0.9, z, 0.18, 1.8, 0.18);
+        var g = new THREE.Group();
+        g.position.set(x, y + 2.2, z);
+        g.rotation.y = a;
+        var hull = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, len, 14),
+            new THREE.MeshLambertMaterial({ color: 0xdfe4ea }));
+        hull.rotation.z = Math.PI / 2;
+        g.add(hull);
+        var wing = new THREE.MeshLambertMaterial({ color: 0x23407a, emissive: 0x0a1630 });
+        [-1, 1].forEach(function (sd) {
+            var wg = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 4.2), wing);
+            wg.position.set(sd * len * 0.3, 0, sd * 2.6);
+            g.add(wg);
+        });
+        var lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: 0x5fd4ff }));
+        lamp.position.set(len / 2 + 0.1, 0, 0);
+        g.add(lamp);
+        var ph = rnd() * 2;
+        rig({ step: function (t) { lamp.visible = ((t + ph) % 2) < 0.3; } });
+        w.group.add(g);
+    }
+
+    // The earth: ocean, land and cloud painted on a canvas, turning slowly.
+    function earth(w, x, y, z) {
+        var cv = document.createElement('canvas'), W = 512, H = 256, c = cv.getContext('2d'), rnd = w.rnd, i;
+        c.fillStyle = '#1f5fae'; c.fillRect(0, 0, W, H);
+        for (i = 0; i < 26; i++) {
+            c.fillStyle = rnd() < 0.5 ? '#3f7d43' : '#8a7a4a';
+            c.beginPath();
+            c.ellipse(rnd() * W, H * (0.2 + rnd() * 0.6), 20 + rnd() * 60, 10 + rnd() * 30, rnd() * 3, 0, 6.3);
+            c.fill();
+        }
+        c.fillStyle = 'rgba(255,255,255,0.75)';
+        for (i = 0; i < 70; i++) {
+            c.beginPath();
+            c.ellipse(rnd() * W, rnd() * H, 10 + rnd() * 40, 3 + rnd() * 8, 0, 0, 6.3);
+            c.fill();
+        }
+        c.fillStyle = '#f4f8ff'; c.fillRect(0, 0, W, 14); c.fillRect(0, H - 14, W, 14);
+        var g = spinner(w.group, x, y, z, 'y', 0.015, 0);
+        g.add(new THREE.Mesh(new THREE.SphereGeometry(34, 40, 24),
+            new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv), fog: false, emissive: 0x0b1a33 })));
+        g.add(new THREE.Mesh(new THREE.SphereGeometry(35.6, 40, 24),
+            new THREE.MeshBasicMaterial({ color: 0x6fb8ff, transparent: true, opacity: 0.16, fog: false, side: THREE.BackSide })));
+    }
 
     /* An impact crater, as a piece of the plain itself.
 

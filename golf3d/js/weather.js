@@ -171,6 +171,8 @@
            own the theme would have fallen back to the seaside's list and
            rained on the moon. */
         lunar: ['clear', 'fair'],
+        // In orbit there is no weather at all, only the sun and the dark.
+        station: ['clear'],
         // The garden at dusk: the gold hour first, and the still air of a lake.
         dream: ['golden', 'clear', 'fair', 'mist'],
         // The pavilion at night: a clear sky for the stars, or a mist the

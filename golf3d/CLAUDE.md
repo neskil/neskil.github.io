@@ -3,7 +3,7 @@
 **Loft Links**: a World Tour of twenty-six holes, each played inside a world from
 Ethan Mollick's Portals and dealt six at a time — what a new game plays — and
 Endless, made-up mini golf riding through all 471 Portals worlds, in
-front of twenty-one six-hole courses of 3D golf under two tabs — Mini golf (four Classic courses, six Adventure, three Freeform) and the Long game, on vendored
+front of twenty-two six-hole courses of 3D golf under two tabs — Mini golf (four Classic courses, seven Adventure, three Freeform) and the Long game, on vendored
 three.js (r128), ES5-flavoured plain JavaScript, no build step. Open
 `index.html` and it runs.
 
@@ -93,13 +93,13 @@ for a headless driver to read.
 | `shader-tests.html` | The half the above structurally cannot do: compiles every shader for real through the real `render.js`, both water paths, the runtime quality switch, the uniform boundary, one `frame()`, and every theme. | a GL context |
 | `ui-tests.html` | The page rather than the game: index.html's own markup under the real stylesheet, with the scripts stripped out. Sweeps every `var(--x)` in `style.css` for one that is undefined where the rule lands, and lights every chip to check a switched-on control still reads. See README → "The chrome, which neither suite could see either". | nothing |
 
-And one tool that is not a suite. `turntable.html` draws all hundred and twenty-six holes
+And one tool that is not a suite. `turntable.html` draws all hundred and thirty-two holes
 from eight fixed angles — tee, plan, four compass bearings, a five-degree graze
 and a hero shot — as one contact sheet per course, with `js/audit.js`'s findings
 printed under each row:
 
 ```sh
-node golf3d/tools/turntable.mjs                        # all twenty-one, ~7 min
+node golf3d/tools/turntable.mjs                        # all twenty-two, ~7 min
 node golf3d/tools/turntable.mjs quarry --hole 4 --tile 640 --views graze,hero
 ```
 

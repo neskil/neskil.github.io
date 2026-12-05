@@ -674,6 +674,25 @@
             water: 0x00e5ff,
             side: '#1d1145'
         },
+        /* Every Way Up (v1.337.0): a station in orbit, where the plating
+           under every face is its own floor. Black overhead going to the
+           blue of the earth's limb at the bottom of the sky; a hard white
+           sun, because nothing out here softens it; the hull of the station
+           as the floor round every hole, and the gravity bands in cyan. */
+        station: {
+            sky: [0x010208, 0x14284a],
+            fog: 0x14284a,
+            sun: 0xfff7ea, sunPos: [-8, 12, 6], ambient: 0x6a7fae, ambientI: 0.75,
+            grass: ['#3aa574', '#34966a'],
+            rail: 0xe6ecf3,
+            machine: 0x5fd4ff,
+            stars: 1,
+            cloudLum: 0.06,
+            birds: false,
+            surroundY: -2.6, surround: 'floor', floor: '#161b24',
+            water: 0x2b6f8f,
+            side: '#aab3bd'
+        },
         lunar: {
             sky: [0x05060c, 0x2b2f3c],
             fog: 0x2b2f3c,
