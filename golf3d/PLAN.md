@@ -65,9 +65,6 @@ The shared-ground course (README → "Lyngvik Links") shipped on the owner's
   Down's cup (34, 22.5) is the first thing to look for; then the Mere's carry
   (23 units over the pond, perhaps too much water for a mid-iron miss). Fix,
   then re-run with `--rounds 12` until nothing is unfinished.
-- **The suites were still running at push.** The branch's `tests.html` was
-  green apart from the counts and kinds the course added, which are fixed.
-  If a later run is red, start here.
 - **No flowers, scrub or field walls on it.** `courses.dress` reads
   `h.fence` as one rectangle (`f.w * f.d`), and Lyngvik's fence is a list of
   three, so the area is NaN and those loops place nothing. Use the extent of
