@@ -184,14 +184,6 @@ Each is concrete and was left on purpose when the work around it shipped.
 
 ---
 
-- **Re-run the golf3d suites on a quiet machine.** v1.339.2 (the loading
-  screen's 20 s failsafe, `game.js` → `hideLoader`) was pushed with
-  `golf3d/tests.html` and `golf3d/shader-tests.html` timing out at 360 s while
-  WoW was running (CPU about 76%); `ui-tests.html` passed. Run
-  `node tools/run-tests.mjs golf3d` with nothing else open. If they still hang,
-  bisect against `master` before v1.339.2. Also check whether the owner's
-  stuck "Raking the bunkers" loader is gone, and whether the console shows the
-  "no first frame after 20 s" warning.
 - **`tools/merge-master.mjs` leaves conflict markers on Windows.** Twice it
   printed "No conflicts left" while `index.html`, the other three pages and
   `config.js` still held `<<<<<<<` blocks that differed only in version
