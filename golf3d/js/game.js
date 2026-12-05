@@ -9193,6 +9193,19 @@
        the first thing anybody sees the game, whichever screen boot() chose. */
     var loaderGone = false;
 
+    /* The curtain's own way out. It lifts off the first frame drawn, so a
+       first frame that throws — or a machine so slow to compile that it never
+       comes — left the plate up for good, with the one thing that would say
+       why (the console) behind it and nothing on the page to say anything was
+       wrong. Twenty seconds is past any honest cold start; after it the page
+       is shown as it stands, and a game that is merely slow carries on
+       underneath. */
+    setTimeout(function () {
+        if (loaderGone) return;
+        if (window.console && console.warn) console.warn('Rift Golf: no first frame after 20 s, lifting the loading screen anyway');
+        hideLoader();
+    }, 20000);
+
     function hideLoader() {
         loaderGone = true;
         var el = $('loader');

@@ -3,7 +3,7 @@
 **Loft Links**: a World Tour of twenty-six holes, each played inside a world from
 Ethan Mollick's Portals and dealt six at a time — what a new game plays — and
 Endless, made-up mini golf riding through all 471 Portals worlds, in
-front of twenty-one six-hole courses of 3D golf under two tabs — Mini golf (four Classic courses, six Adventure, three Freeform) and the Long game, on vendored
+front of twenty-two six-hole courses of 3D golf under two tabs — Mini golf (four Classic courses, seven Adventure, three Freeform) and the Long game, on vendored
 three.js (r128), ES5-flavoured plain JavaScript, no build step. Open
 `index.html` and it runs.
 
@@ -93,13 +93,13 @@ for a headless driver to read.
 | `shader-tests.html` | The half the above structurally cannot do: compiles every shader for real through the real `render.js`, both water paths, the runtime quality switch, the uniform boundary, one `frame()`, and every theme. | a GL context |
 | `ui-tests.html` | The page rather than the game: index.html's own markup under the real stylesheet, with the scripts stripped out. Sweeps every `var(--x)` in `style.css` for one that is undefined where the rule lands, and lights every chip to check a switched-on control still reads. See README → "The chrome, which neither suite could see either". | nothing |
 
-And one tool that is not a suite. `turntable.html` draws all hundred and twenty-six holes
+And one tool that is not a suite. `turntable.html` draws all hundred and thirty-two holes
 from eight fixed angles — tee, plan, four compass bearings, a five-degree graze
 and a hero shot — as one contact sheet per course, with `js/audit.js`'s findings
 printed under each row:
 
 ```sh
-node golf3d/tools/turntable.mjs                        # all twenty-one, ~7 min
+node golf3d/tools/turntable.mjs                        # all twenty-two, ~7 min
 node golf3d/tools/turntable.mjs quarry --hole 4 --tile 640 --views graze,hero
 ```
 
@@ -242,6 +242,47 @@ taught. README → "Seaside Green was rebuilt" has the hole-by-hole table.
 - **A splash has to read for a ball rolling in at walking pace**, not just a
   hard landing: `groundfx.splash` draws a solid crown and jet at a floor size
   for that reason. Keep that floor if you touch it.
+
+### Adding a long-game course
+
+The steps, in order, so a new course is not built by rediscovering them.
+README → "Ashdown Park", "No fence on the long game" and "Whinstone Links"
+have the vocabulary behind each one.
+
+1. **Plan the six holes before writing a row.** Look at the other long
+   courses' contact sheets and give each hole a plan none of them has (the
+   rules in "Designing a hole" above apply here too).
+2. **Write each hole in `courses.js`** next to the other long courses:
+   `commons` rows for the ground (fairway and rough, with `sz` for climbs),
+   `tilt` for a cross-fall, `shape` with `hill`/`massif`/`ring` for
+   landforms (inside flat rows, see "Things that will bite"), `pond` + `mere`
+   or `burn` for water *before* the inlays, `inlay` for greens, bunkers and
+   tees, `forest`/`tree` for trees (with `clear` round water and greens),
+   `widen` for the stakes. Each hole goes through `build` with `long`,
+   `shaped` and `open` set.
+3. **Register it** in `G3.COURSES` (`group: 'long'`, a name, a blurb, a
+   theme). A new theme also needs: an entry in `themes.js`, a `LOOK` in
+   `life.js` (flowers, scrub, birds), a weather list in `weather.js`, and a
+   flag in `flag.js` (`DESIGNS` under the course id, `THEME_DESIGN` for
+   the theme). Any new decor kind is drawn in `render.addDecor`.
+4. **Measure it**: `tools/par-check.mjs <id>` (the hole's shape: every drive
+   should leave a real second), then `tools/human-check.mjs <id> --rounds 12`
+   (is it fair for a person), then the turntable for what it looks like.
+5. **Write it down**: a row in README → "The courses" and a section under the
+   other long courses with the hole table and the two bots' scores.
+6. Bump the version (above) and run the three suites.
+
+**One piece of ground for all six holes** (Lyngvik Links, README → "Lyngvik
+Links"): build the ground, water, trees and bunkers once in a memoised
+function and hand the same arrays to every hole, with the fence as the list of
+rectangles round the whole property. Then nothing about the ground may depend
+on which hole is being played: set `calm: true` (hummocks are seeded off the
+hole's name) and `estate: { keeps }` with every tee and cup, which makes
+`build` skip the bunker lips so you lay them once with `lips()` (each bunker
+carries `from`, the tee of the hole it guards). Pass `multi: true` to
+`commons` so rows with several fairways are still mown. Add a `pin` at
+every other hole's cup and tee markers at every other tee, or the course
+looks like one hole on a big lawn.
 
 ## Things that will bite
 

@@ -158,6 +158,8 @@
         // A links is on a coast and the weather says so: wind, cloud and rain
         // are the normal condition and a still clear day is the treat.
         links: ['fair', 'overcast', 'drizzle', 'clear', 'rain', 'golden'],
+        // A northern summer: long clear days and the low evening sun.
+        nordic: ['clear', 'fair', 'golden', 'overcast', 'drizzle', 'mist'],
         /* And the one course with no air on it, which is a shorter list than
            any other course has and is meant to be. Every other kind of weather
            in the file works by putting something between the camera and the
@@ -171,6 +173,8 @@
            own the theme would have fallen back to the seaside's list and
            rained on the moon. */
         lunar: ['clear', 'fair'],
+        // In orbit there is no weather at all, only the sun and the dark.
+        station: ['clear'],
         // The garden at dusk: the gold hour first, and the still air of a lake.
         dream: ['golden', 'clear', 'fair', 'mist'],
         // The pavilion at night: a clear sky for the stars, or a mist the

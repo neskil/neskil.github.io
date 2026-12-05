@@ -1099,7 +1099,7 @@
             z += spec.d;
             y += sz * spec.d;
         }
-        if (opts && opts.mow) mow(plan, opts.mow);
+        if (opts && opts.mow) mow(plan, opts.mow, opts.multi);
         return merge(pads);
     }
 
@@ -1146,8 +1146,9 @@
     var MOW_KEEP = 0.5;     // the least rough a curve may leave beside it
     var MOW_LEAST = 1;      // …and the least fairway, measured from its far edge
 
-    function mow(plan, seed) {
+    function mow(plan, seed, multi) {
         var rnd = seeded(typeof seed === 'number' ? seed : 1), i = 0, j, k, run, a, b;
+        if (multi) return mowAll(plan, rnd);
         function fairwayOf(row) {
             var hit = -1, q;
             for (q = 0; q < row.cells.length; q++) {
@@ -1172,6 +1173,43 @@
             ribbon(run, plan[i - 1], plan[j], rnd);
             i = j;
         }
+    }
+
+    /* …and a row with more than one fairway in it, which is what a course
+       laid out on one piece of ground is (Lyngvik Links: six holes side by
+       side, so a row crosses two or three of them). `mow` leaves such a
+       row alone, and it has to — every hole written before this one was
+       mown on that rule, and changing it would move their edges. This is
+       the same ribbon, opt-in (`commons(…, { multi: true })`): each
+       fairway cell joins the run whose last cell sits over it in the row
+       before, and a run ends when its column stops having a fairway. Two
+       holes' ribbons may share the rough between them; one takes its west
+       edge and the other its east. */
+    function mowAll(plan, rnd) {
+        var open = [], done = [], i, q, c, j, r, last, hit, next;
+        for (i = 0; i < plan.length; i++) {
+            next = [];
+            for (q = 0; q < plan[i].cells.length; q++) {
+                c = plan[i].cells[q];
+                if (c.kind !== 'fairway') continue;
+                hit = null;
+                for (j = 0; j < open.length && !hit; j++) {
+                    r = open[j];
+                    last = r.run[r.run.length - 1];
+                    last = last.row.cells[last.k];
+                    if (!(c.x1 <= last.x0 + 1 || c.x0 >= last.x1 - 1)) hit = r;
+                }
+                if (hit) open.splice(open.indexOf(hit), 1);
+                else hit = { start: i, run: [] };
+                hit.run.push({ row: plan[i], k: q });
+                hit.end = i;
+                next.push(hit);
+            }
+            done = done.concat(open);
+            open = next;
+        }
+        done = done.concat(open).sort(function (x, y) { return x.start - y.start; });
+        done.forEach(function (r) { ribbon(r.run, plan[r.start - 1], plan[r.end + 1], rnd); });
     }
 
     // Rough the whole way across a cell's width, at its level: the only thing
@@ -1319,7 +1357,7 @@
            still do not share an edge. */
         return {
             pads: bands(z0 - s, out, -w,
-                { mow: o.mow === false ? 0 : (o.mow || rowSeed(rows)) }),
+                { mow: o.mow === false ? 0 : (o.mow || rowSeed(rows)), multi: o.multi }),
             fence: { x: 0, z: z0, w: span, d: depth }
         };
     }
@@ -1603,6 +1641,10 @@
        cairn, a chairlift running `w` along `yaw` from (x, z), and a waterfall
        `w` wide off the lip it is placed on at height `y`. */
     function chalet(x, z, y, opts) { return decor('chalet', x, z, y, opts); }
+    // Lyngvik's: the white clubhouse, and the flag on a green you are not
+    // playing (render.addDecor).
+    function manor(x, z, y, opts) { return decor('manor', x, z, y, opts); }
+    function pin(x, z, y, opts) { return decor('pin', x, z, y, opts); }
     /* The garden's (Blossom Brook, render.addGardenProp): a torii gate, a
        stone lantern and a pagoda. */
     function torii(x, z, y, opts) { return decor('torii', x, z, y, opts); }
@@ -3072,7 +3114,15 @@
         var ground = h.pads.filter(function (p) { return !p.inlay; });
         var inlays = h.pads.filter(function (p) { return p.inlay; });
         var bunkers = h.pads.filter(function (p) { return p.kind === 'sand' && p.r && p.inlay; });
-        if (!bunkers.length || !h.tee || !h.cup) return;
+        /* What has to stay flat, and which way each bunker faces. On one
+           hole that is its own tee and cup, and the back of every bunker is
+           away from its tee. On ground six holes share (`h.estate`, Lyngvik)
+           the lips are laid once for all of them, so they are the same lips
+           whichever hole is being played: every tee and cup is kept, and a
+           bunker faces the tee of the hole it guards (`b.from`). */
+        var flat = h.estate ? h.estate.keeps : (h.tee && h.cup ? [
+            keep(h.tee.x, h.tee.z, TEE_FLAT), keep(h.cup.x, h.cup.z, CUP_FLAT)] : null);
+        if (!bunkers.length || !flat) return;
         var made = [];
 
         function ok(x, z, grad) {
@@ -3100,7 +3150,8 @@
 
         bunkers.forEach(function (b) {
             var bx = b.x + b.w / 2, bz = b.z + b.d / 2;
-            var back = Math.atan2(bz - h.tee.z, bx - h.tee.x);
+            var from = b.from || h.tee;
+            var back = Math.atan2(bz - from.z, bx - from.x);
             var rl = Math.max(LIP.r, Math.min(LIP.rMax, b.r * 0.6));
             var n = Math.max(LIP.n, Math.round(2 * Math.PI * (b.r + rl) / (rl * 1.1)));
             for (var i = 0; i < n; i++) {
@@ -3115,8 +3166,7 @@
                     // oval's waves included (discOk samples it).
                     var rr = P.padRadius(b, t) + rs + LIP.gap;
                     var cx = bx + Math.cos(t) * rr, cz = bz + Math.sin(t) * rr;
-                    if (Math.hypot(cx - h.tee.x, cz - h.tee.z) < rs + TEE_FLAT + 1) continue;
-                    if (Math.hypot(cx - h.cup.x, cz - h.cup.z) < rs + CUP_FLAT + 1) continue;
+                    if (flat.some(function (q) { return Math.hypot(cx - q.x, cz - q.z) < rs + q.r + 1; })) continue;
                     // Two neighbours overlapping add: allow for it in the slope.
                     if (!discOk(cx, cz, rs, grad * 1.35)) continue;
                     var m = hill(cx, cz, rs, grad * 2 * rs / Math.PI);
@@ -3274,7 +3324,8 @@
             var b = h.pads[i];
             if (b.kind !== 'sand' || !b.r) continue;
             var bx = b.x + b.w / 2, bz = b.z + b.d / 2;
-            var th = Math.atan2(bz - tee.z, bx - tee.x) + (rnd() - 0.5) * 1.6;
+            var bt = b.from || tee;
+            var th = Math.atan2(bz - bt.z, bx - bt.x) + (rnd() - 0.5) * 1.6;
             var rr = P.padRadius(b, th) + 0.55;
             x = bx + Math.cos(th) * rr;
             z = bz + Math.sin(th) * rr;
@@ -3363,8 +3414,9 @@
         }
 
         /* …and a timber shelter well behind the tee or out in the country,
-           where a squall is sat out: one to a hole, where there is room. */
-        for (t = 0; t < 30; t++) {
+           where a squall is sat out: one to a hole, where there is room.
+           Not on shared ground, where behind one tee is another hole. */
+        for (t = 0; t < 30 && !h.estate; t++) {
             var sa2 = Math.atan2(-uz, -ux) + (rnd() - 0.5) * 2.2, sr2 = 7 + rnd() * 6;
             x = tee.x + Math.cos(sa2) * sr2;
             z = tee.z + Math.sin(sa2) * sr2;
@@ -3435,7 +3487,8 @@
         }
 
         if (h.open && h.shaped && !h.calm) hummocks(h);
-        if (h.open && !h.portal && h.pads.some(function (p) { return p.kind === 'fairway'; })) lips(h);
+        // Shared ground has had its lips laid once already (`estate`).
+        if (h.open && !h.portal && !h.estate && h.pads.some(function (p) { return p.kind === 'fairway'; })) lips(h);
 
         /* An open hole is not enclosed — that is what open means. There is no
            edge for `enclose` to find a rail for anyway: the ground runs past
@@ -7422,6 +7475,158 @@
         })
     ];
 
+    /* ── adventure golf, the seventh: Every Way Up ──────────────────────
+
+       The gravity course (v1.337.0): six holes on a station in orbit, where
+       the plating under every face is a floor of its own. Every hole is a
+       gravity hole (README → "Gravity tiles"): a flat net that physics.js
+       plays as it plays any hole, folded by render.js so the ball climbs the
+       walls, crosses the ceilings and goes round the outside of things. Each
+       hole folds a way no other hole in the game does, in climbing order:
+
+         1. a cup in a wall,
+         2. up and over a block and down the far side,
+         3. a staircase whose risers are played on,
+         4. a ceiling with two blast doors sliding across it,
+         5. inside out — up the room, across its ceiling, round the lip and
+            on to the roof,
+         6. over the top of a wall and round the shelf's lip to a cup hanging
+            under it.
+
+       Putter and mallet only (CONFIG.MINI_BAG): a lofted ball would fly
+       straight across a fold. */
+    var orbital = [
+        build({
+            /* The opener: one fold, and the cup is in it. An L of floor, the
+               tee at its west end, and the bulkhead rising off its east half
+               with the pin part way up it — the flag sticks out of the wall
+               at you. The putt at the flag meets the floor's north rail,
+               where there is no wall to climb; the bank in the corner turns
+               a ball up the bulkhead, and short of the pin it waits on the
+               wall for the next putt. */
+            name: 'Bulkhead', par: 3,
+            blurb: 'The pin is in the wall. Off the corner bank, up the bulkhead, and let it stop on the wall.',
+            pads: [
+                pad(0, 0, 5, 3.4),
+                pad(5, 0, 5, 4.5),
+                pad(5, 4.5, 5, 8)
+            ],
+            faces: { x0: -1, x1: 11, hinges: [{ z: 4.5, angle: Math.PI / 2 }] },
+            extra: [bank(8.6, 2.0, 3.0, -Math.PI / 4)],
+            tee: { x: 1.5, z: 1.7 }, cup: { x: 8.6, z: 7.4 }
+        }),
+        build({
+            /* Up the front of a block, across its top, down its back and on
+               to the floor behind it: the ball rides over the block the way a
+               toy car does, and the pin is behind it, out of sight from the
+               tee. The block's faces are plating (wood), so a mallet keeps
+               its pace round all four bends. A beacon stands on the top on
+               the straight line; round it either side is the hole. */
+            name: 'Over the Hump', par: 3,
+            blurb: 'Up the block, over the top, down the back. The pin is behind it — go round the beacon on top.',
+            pads: [
+                pad(0, 0, 6, 6),
+                pad(0, 6, 6, 3, 0, 'wood'),
+                pad(0, 9, 6, 3, 0, 'wood'),
+                pad(0, 12, 6, 3, 0, 'wood'),
+                pad(0, 15, 6, 6)
+            ],
+            faces: { x0: -1, x1: 7, r: 0.8, hinges: [
+                { z: 6, angle: Math.PI / 2 }, { z: 9, angle: -Math.PI / 2 },
+                { z: 12, angle: -Math.PI / 2 }, { z: 15, angle: Math.PI / 2 }
+            ] },
+            extra: [bumper(3.7, 10.5, 0.9)],
+            tee: { x: 3, z: 1.6 }, cup: { x: 4.3, z: 18.6 }
+        }),
+        build({
+            /* Two giant steps, and the risers are played on: up the first,
+               across the tread, up the second to the top. The top step is
+               the east part only, so the second riser is narrower than the
+               first and a ball has to be east of the tread's block to climb
+               it. Straight at the flag meets the block. */
+            name: 'Giant Steps', par: 3,
+            blurb: 'Walk up the risers. The top step is off to the right, and the block on the tread is in the way.',
+            pads: [
+                pad(0, 0, 7, 5),
+                pad(0, 5, 7, 2.5, 0, 'wood'),
+                pad(0, 7.5, 7, 3.5),
+                pad(2.5, 11, 4.5, 2.5, 0, 'wood'),
+                pad(2.5, 13.5, 4.5, 5)
+            ],
+            faces: { x0: -1, x1: 8, r: 0.7, camY: 1.8, hinges: [
+                { z: 5, angle: Math.PI / 2 }, { z: 7.5, angle: -Math.PI / 2 },
+                { z: 11, angle: Math.PI / 2 }, { z: 13.5, angle: -Math.PI / 2 }
+            ] },
+            extra: [wall(3.0, 8.9, 1.2, 0.6, 0.6, { base: -0.1 })],
+            tee: { x: 1.5, z: 1.6 }, cup: { x: 5.4, z: 16.4 }
+        }),
+        build({
+            /* Up the back wall and out along the ceiling, where two blast
+               doors slide across the way at two rates. They never meet the
+               rails, so the way is never shut — it is only narrow, and in a
+               different place each time. The pin is on the ceiling beyond
+               the second door, hanging over the open front of the module. */
+            name: 'Blast Doors', par: 3,
+            blurb: 'Up the wall and along the ceiling, upside down, between two sliding doors. Time it.',
+            pads: [
+                pad(0, 0, 8, 5),
+                pad(0, 5, 8, 4, 0, 'wood'),
+                pad(0, 9, 8, 10, 0, 'wood')
+            ],
+            faces: { x0: -1, x1: 9, r: 1.0, camY: 1.8, hinges: [
+                { z: 5, angle: Math.PI / 2 }, { z: 9, angle: Math.PI / 2 }
+            ] },
+            extra: [
+                slider(0.3, 12, 3.4, 0.4, { amp: 2.0, speed: 1.6 }),
+                slider(4.3, 14.6, 3.4, 0.4, { amp: 2.0, speed: 1.1, phase: 1.3 }),
+                post(4.5, 11.6, 0.5)
+            ],
+            tee: { x: 2, z: 1.6 }, cup: { x: 5.4, z: 15.9 }
+        }),
+        build({
+            /* Inside out. Up the back of the room, across its ceiling towards
+               the open front, round the ceiling's lip — a half turn, so the
+               ball comes over on to the roof — and back along the roof to
+               the pin. A beacon hangs from the ceiling on the straight line. */
+            name: 'Inside Out', par: 3,
+            blurb: 'Up the room, across the ceiling, round the lip and back along the roof. The pin is on top.',
+            pads: [
+                pad(0, 0, 7, 6),
+                pad(0, 6, 7, 4, 0, 'wood'),
+                pad(0, 10, 7, 6, 0, 'wood'),
+                pad(0, 16, 7, 6)
+            ],
+            faces: { x0: -1, x1: 8, camY: 1.7, hinges: [
+                { z: 6, angle: Math.PI / 2 }, { z: 10, angle: Math.PI / 2 },
+                { z: 16, angle: -Math.PI, r: 0.45 }
+            ] },
+            extra: [bumper(2.85, 13, 0.9)],
+            tee: { x: 3.5, z: 1.6 }, cup: { x: 2.4, z: 19.8 }
+        }),
+        build({
+            /* The closer: up the station's outer wall, across the shelf on
+               top of it, and round the shelf's far lip on to its underside,
+               where the pin hangs over the drop. A rack stands across the
+               shelf with one gap in it, off the line; through it and round
+               the lip at the right weight is the ace, and too hard runs on
+               along the underside into the back rail. */
+            name: 'Overhang', par: 3,
+            blurb: 'Up the wall, across the shelf, through the gap and round the lip. The pin hangs underneath.',
+            pads: [
+                pad(0, 0, 7, 5),
+                pad(0, 5, 7, 4.5, 0, 'wood'),
+                pad(0, 9.5, 7, 4.5),
+                pad(0, 14, 7, 3.6)
+            ],
+            faces: { x0: -1, x1: 8, camY: 1.7, hinges: [
+                { z: 5, angle: Math.PI / 2 }, { z: 9.5, angle: -Math.PI / 2 },
+                { z: 14, angle: -Math.PI, r: 0.45 }
+            ] },
+            extra: aperture(0, 11.6, 7, 0.4, { gap: 1.6, at: 1.15, h: 0.6 }),
+            tee: { x: 3.5, z: 1.6 }, cup: { x: 2.9, z: 16.0 }
+        })
+    ];
+
     /* ── the long game, the last of three: Dunmore Heath ──────────────────
 
        The long game again, and deliberately not a second Ashdown Park.
@@ -10111,6 +10316,222 @@
         })()
     ];
 
+    /* ── the long game, the ninth: Lyngvik Links ─────────────────────────
+
+       The owner, looking at aerial photographs of Danish and Swedish links
+       courses: "perhaps a course that actually have other holes? so you
+       see the next one you are going to take … like if you miss fairway
+       you might end up on the other one". Every other course in the game is
+       six holes built one at a time, each alone in its own country, out of
+       bounds a few units off either edge. This one is a single piece of
+       ground with all six holes laid out on it, the way a real course is:
+
+         - four strips side by side, the holes running up and back down
+           them, with the two short holes crossing at the ends;
+         - the ground, the water, the trees and the bunkers are built
+           **once** (`lyngGround`) and every hole is handed the same ones,
+           so the green you can see across the mounds from the third tee
+           is the green you will putt on at the fifth;
+         - out of bounds is the edge of the property and nowhere else, so a
+           slice off one tee is on the next fairway, with a lie, and a shot
+           to play back over the fescue;
+         - every green you are not playing flies its flag (`pin`), every
+           tee has its markers, and the clubhouse stands over the last
+           green, where you can see it from every hole on the card.
+
+       The links look from the same photographs: golden fescue on the
+       mounds between the holes (`fescue`, life.js), ponds shared between
+       holes rather than one lake to each, and one white house on the
+       skyline. README → "Lyngvik Links". */
+    var LYNG = {
+        holes: [
+            { name: 'Neighbours', par: 4, tee: { x: 11, z: 5 }, cup: { x: 11.5, z: 58 },
+              green: [11, 58.5, 3.8, 3.4],
+              blurb: 'Up the first strip with the third coming back down beside you. Slice it and you are on their fairway, with the pond between you and home.' },
+            { name: 'Over the Top', par: 3, tee: { x: 15, z: 68 }, cup: { x: 37, z: 75.8 },
+              green: [37.5, 75.5, 3.6, 3.2],
+              blurb: 'Across the top of the course from one strip to the next, over the fescue. Two bunkers, and the third tee behind the green.' },
+            { name: 'Back Down', par: 4, tee: { x: 30, z: 84 }, cup: { x: 34, z: 22.5 },
+              green: [34, 22, 3.8, 3.4],
+              blurb: 'Down the second strip, the first on your right and the fifth on your left. The pond waits for the slice.' },
+            { name: 'The Mere', par: 3, tee: { x: 38, z: 11 }, cup: { x: 61, z: 9.5 },
+              green: [61.5, 9.5, 3.6, 3.2],
+              blurb: 'Over the pond at the foot of the course, with the clubhouse lawn out of bounds just past the green.' },
+            { name: 'The Long Strip', par: 5, tee: { x: 55, z: 20 }, cup: { x: 57.5, z: 104 },
+              green: [57.5, 104.5, 4.0, 3.6],
+              blurb: 'All the way up the third strip, the pond eating in from the right halfway and the eighteenth — the sixth — over the mounds beside you.' },
+            { name: 'Manor Home', par: 4, tee: { x: 80, z: 108 }, cup: { x: 77, z: 44 },
+              green: [77, 43.5, 3.9, 3.5],
+              blurb: 'Home down the last strip towards the white house. Hook it and you are back on the fifth, over the pond.' }
+        ],
+        // [x0, x1, z0, z1] — a hole's fairway may be written in two pieces
+        // where it steps sideways; the mower makes one ribbon of them.
+        fairways: [
+            [5, 16, 14, 32], [6, 17, 32, 50],                       // 1
+            [28, 40, 32, 50], [26, 38, 50, 68],                     // 3
+            [50, 62, 28, 46], [48, 59, 46, 70], [51, 63, 70, 96],   // 5
+            [72, 84, 54, 76], [71, 83, 76, 98]                      // 6
+        ],
+        // [x, z, r, rz, hole]: the hole a bunker guards is the tee its lip faces.
+        bunkers: [
+            [19.5, 36, 1.4, 1.2, 0], [6, 62, 1.3, 1.1, 0],
+            [33, 72.5, 1.2, 1.0, 1], [42, 79.5, 1.3, 1.1, 1],
+            [42.5, 44, 1.4, 1.2, 2], [38.5, 18.5, 1.2, 1.0, 2],
+            [64.5, 4.8, 1.2, 1.0, 3],
+            [54, 74, 1.6, 1.0, 4], [60.5, 88, 1.3, 1.1, 4], [52.8, 100.8, 1.3, 1.1, 4],
+            [86.5, 82, 1.4, 1.2, 5], [82, 47.5, 1.3, 1.1, 5]
+        ],
+        // [cx, cz, rx, rz, depth, seed]: one between the first and third,
+        // one under the fourth's carry, one between the fifth and sixth.
+        ponds: [[22.5, 41, 2.2, 5, 4.2, 9101], [50, 10, 4.5, 3.8, 4.4, 9103], [66.5, 61, 2.3, 6, 4.4, 9105]],
+        // The property: the first two strips stop at the top of the third
+        // tee, the fourth starts above the clubhouse lawn.
+        fence: [{ x: 0, z: 0, w: 44, d: 90 }, { x: 44, z: 0, w: 22, d: 114 }, { x: 66, z: 32, w: 26, d: 82 }],
+        W: 92, D: 114,
+        manor: { x: 80, z: 15 }
+    };
+
+    /* The ground all six holes share, built once (it is a fair amount of
+       work, and six copies of it would be six chances to disagree). */
+    var lyngMemo = null;
+    function lyngGround() {
+        if (lyngMemo) return lyngMemo;
+        var rgh = 'rough', fwy = 'fairway', snd = 'sand', grn = 'green';
+        var L = LYNG, i, k, cuts = [0, L.D], rows = [], segs, x, za, zb;
+        L.fairways.forEach(function (f) { cuts.push(f[2], f[3]); });
+        cuts = cuts.filter(function (z, j) { return cuts.indexOf(z) === j; }).sort(function (a, b) { return a - b; });
+        for (i = 0; i + 1 < cuts.length; i++) {
+            za = cuts[i]; zb = cuts[i + 1];
+            segs = L.fairways.filter(function (f) { return f[2] <= za && f[3] >= zb; })
+                .sort(function (a, b) { return a[0] - b[0]; });
+            var row = [zb - za];
+            for (x = 0, k = 0; k < segs.length; k++) {
+                row.push([segs[k][0] - x, rgh], [segs[k][1] - segs[k][0], fwy]);
+                x = segs[k][1];
+            }
+            row.push([L.W - x, rgh]);
+            rows.push(row);
+        }
+        var park = commons(0, rows, { multi: true, mow: 9107 });
+        // The land rises gently away from the clubhouse, north and west.
+        var pads = tilt(park.pads, -0.006, 0.01);
+        // Mounds in the rough between the strips, where the fescue grows:
+        // broad enough that a ball on one still holds, low enough that you
+        // see the next hole over them.
+        var field = [
+            hill(22, 22, 4, 0.5), hill(22.5, 59, 4, 0.5),
+            hill(44.5, 37, 3.6, 0.45), hill(43, 60, 4, 0.5), hill(44, 24, 3.2, 0.4),
+            hill(67, 84, 3.6, 0.5), hill(67.5, 44, 3, 0.4),
+            hill(27, 94, 6, 0.9)
+        ].concat(massif(14, 104, 11, 2.0, 5), massif(98, 22, 10, 1.6, 5), massif(-14, 50, 11, 2.2, 5));
+        var ground = shape(pads, field);
+        var lobes = L.ponds.map(function (p) { return mere(p[0], p[1], p[2], p[3], p[4], p[5]); });
+        var water = lobes.map(function (lb) { return pond(ground, lb); });
+        var keeps = [], inlays = [], g;
+        L.holes.forEach(function (h) {
+            keeps.push(keep(h.tee.x, h.tee.z, TEE_FLAT), keep(h.cup.x, h.cup.z, CUP_FLAT));
+            g = h.green;
+            inlays.push(inlay(ground, h.tee.x, h.tee.z, 1.7, fwy));
+            inlays.push(inlay(ground, g[0], g[1], g[2], grn, g[3]));
+        });
+        L.bunkers.forEach(function (b) {
+            var s = inlay(ground, b[0], b[1], b[2], snd, b[3]);
+            s.from = L.holes[b[4]].tee;
+            inlays.push(s);
+        });
+        var all = ground.concat(inlays);
+        var wet = [].concat.apply([], lobes.map(function (lb) { return clearOf(lb, 1.2); }));
+        var dry = wet.concat(L.holes.map(function (h) { return keep(h.green[0], h.green[1], h.green[2] + 2.5); }),
+            L.holes.map(function (h) { return keep(h.tee.x, h.tee.z, 3.5); }),
+            L.bunkers.map(function (b) { return keep(b[0], b[1], b[2] + 1.5); }));
+        var trees = [].concat(
+            forest(-3, 46, 3, 34, 14, 9111, { gap: 2.6, clear: dry }),
+            forest(22, 100, 18, 7, 18, 9113, { gap: 2.6, clear: dry }),
+            forest(95, 74, 3, 34, 14, 9115, { gap: 2.6, clear: dry }),
+            forest(75, 119, 14, 3, 10, 9117, { gap: 2.6, clear: dry }),
+            forest(28, -4, 6, 2, 4, 9119, { gap: 2.6, clear: dry }),
+            forest(45, 26, 1.6, 2.2, 3, 9121, { gap: 2.2, clear: dry }),
+            forest(67, 36, 1.6, 2, 3, 9123, { gap: 2.2, clear: dry }),
+            forest(69, 102, 2, 3, 4, 9125, { gap: 2.2, clear: dry })
+        );
+        /* Lips round every bunker, laid once for the whole property (see
+           `lips`): the stand-in hole carries every tee and cup to keep flat. */
+        lips({ pads: all, water: water, estate: { keeps: keeps } });
+        lyngMemo = { pads: all, water: water, trees: trees, keeps: keeps, fence: L.fence };
+        return lyngMemo;
+    }
+
+    /* The fescue, the other tees' markers and the other greens' flags: the
+       parts of the course a hole can see but is not playing. The fescue is
+       placed once, off the first hole built, and the same list is handed to
+       all six — the ground under it is the same ground. */
+    var lyngFescue = null;
+    function lyngDress(h, me) {
+        var P = G3.physics, L = LYNG, out = [], i, x, z, r, t, ok, k;
+        function kindAt(qx, qz) {
+            if (P.waterAt(h, qx, qz)) return null;
+            var s = P.surfaceTop(h, qx, qz);
+            return s ? s.pad.kind : null;
+        }
+        if (!lyngFescue) {
+            var rnd = seeded(9131), list = [];
+            for (t = 0; t < 4000 && list.length < 90; t++) {
+                r = 1.1 + rnd() * 1.6;
+                x = -8 + (L.W + 16) * rnd();
+                z = -8 + (L.D + 16) * rnd();
+                ok = L.holes.every(function (q) {
+                    return Math.hypot(x - q.tee.x, z - q.tee.z) > 5 && Math.hypot(x - q.green[0], z - q.green[1]) > q.green[2] + 3;
+                });
+                if (!ok || Math.hypot(x - L.manor.x, z - L.manor.z) < 14) continue;
+                // On rough only, and well off any fairway's edge: fescue is
+                // what you are in when you have missed by a lot.
+                for (k = 0; k < 12 && ok; k++) {
+                    var a = k / 12 * Math.PI * 2;
+                    if (kindAt(x + Math.cos(a) * (r + 1.4), z + Math.sin(a) * (r + 1.4)) !== 'rough') ok = false;
+                }
+                if (!ok || kindAt(x, z) !== 'rough') continue;
+                if (list.some(function (o) { return Math.hypot(o.x - x, o.z - z) < o.r + r + 0.6; })) continue;
+                if (h.walls.some(function (w) { return x > w.x - r && x < w.x + w.w + r && z > w.z - r && z < w.z + w.d + r; })) continue;
+                list.push({ kind: 'fescue', x: x, z: z, r: r, yaw: 0, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
+            }
+            lyngFescue = list;
+        }
+        out = out.concat(lyngFescue);
+        // The other tees' markers, a colour to each hole.
+        L.holes.forEach(function (q, j) {
+            if (j === me) return;
+            var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz);
+            var ux = dx / n, uz = dz / n;
+            for (i = -1; i <= 1; i += 2) {
+                out.push({ kind: 'teemarker', x: q.tee.x + uz * 1.5 * i + ux * 0.35, z: q.tee.z - ux * 1.5 * i + uz * 0.35, yaw: 0, variant: j % 3,
+                    at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz } });
+            }
+        });
+        return out;
+    }
+
+    function lyngHole(i) {
+        var G = lyngGround(), L = LYNG, s = L.holes[i];
+        var h = build({
+            name: s.name, par: s.par, long: true, shaped: true, open: true,
+            // The ground is the course's, not this hole's: no hummocks of its
+            // own (they are seeded off the hole's name) and lips laid once.
+            calm: true, estate: { keeps: G.keeps, course: 'lyngvik' },
+            blurb: s.blurb,
+            pads: G.pads, water: G.water, extra: G.trees,
+            fence: G.fence,
+            tee: { x: s.tee.x, z: s.tee.z }, cup: { x: s.cup.x, z: s.cup.z },
+            decor: [manor(L.manor.x, L.manor.z, { yaw: 0 })].concat(
+                L.holes.filter(function (q, j) { return j !== i; }).map(function (q) {
+                    return pin(q.cup.x, q.cup.z, { variant: L.holes.indexOf(q) });
+                }))
+        });
+        h.dressing = (h.dressing || []).concat(lyngDress(h, i));
+        return h;
+    }
+
+    var lyngvik = [0, 1, 2, 3, 4, 5].map(lyngHole);
+
     /* The kinds of golf, and the picker's tabs over them.
 
        Three kinds and two tabs (the owner, v1.236.0: fewer categories —
@@ -10272,6 +10693,14 @@
             holes: apogee
         },
         {
+            id: 'orbital',
+            group: 'adventure',
+            name: 'Every Way Up',
+            blurb: 'Six holes on a station in orbit, where every face is a floor. Up the walls, across the ceilings and round the outside of things.',
+            theme: 'station',
+            holes: orbital
+        },
+        {
             id: 'fractal',
             group: 'freeform',
             name: 'Fractal Gardens',
@@ -10358,6 +10787,14 @@
             blurb: 'Spring, and the cherry trees out. Two brooks to stop short of, four terraces to climb, a green on a peninsula, a long downhill slide into a pond, two lakes to zigzag between and a green in a bowl.',
             theme: 'spring',
             holes: blossom
+        },
+        {
+            id: 'lyngvik',
+            group: 'long',
+            name: 'Lyngvik Links',
+            blurb: 'Six holes on one piece of links, side by side the way a real course is. You can see the next hole from this one, and a wild drive finishes on it — out of bounds is only the edge of the property.',
+            theme: 'nordic',
+            holes: lyngvik
         }
     ];
 
