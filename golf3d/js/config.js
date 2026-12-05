@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.337.1';
+G3.VERSION = '1.338.1';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -287,7 +287,7 @@ G3.CONFIG = {
        and [45, 1.4] the Pitch's: the two sit a degree apart so each keeps its
        own flight — the Pitch the one it always had, the Gap Wedge the lower,
        longer one the owner asked for in mini golf (v1.240.0). [22] and [32]
-       came down in v1.337.0 when the 7 and 9 irons were lengthened: re-solved
+       came down in v1.338.0 when the 7 and 9 irons were lengthened: re-solved
        with their new power for the same top, a stride over the drive's. */
     AIR_LIFT: [[12, 1.4], [17, 1.89], [22, 1.9], [32, 1.5], [38, 1.75], [44, 1.0], [45, 1.4], [52, 0.9046], [58, 0.48]],
     AIR_DECAY: 3,
@@ -626,7 +626,7 @@ G3.CONFIG = {
            it did. With the lift every loft gets now (AIR_LIFT) it climbs three
            and a quarter — as high as a drive, the way a real 7 iron does —
            and comes down at 47° rather than 33°, still finishing at eighteen.
-           Since v1.337.0 it is longer — 16.6 of power, twenty-three all
+           Since v1.338.0 it is longer — 16.6 of power, twenty-three all
            told, 127 m in the long game — so the bag steps down
            149 / 127 / 105 m like a real set, and a part swing fills in
            below it (see AIR). */
@@ -1700,7 +1700,7 @@ G3.CONFIG.GROUND_FX = { AMOUNT: 0.65, SIZE: 0.85, ALPHA: 0.8, THROW: 0.85 };
    and drops in steeper still. And the 7 and 9 irons went too short to
    show it: 98 and 78 m against the 5 iron's 149, where a real set goes
    about seven eighths and three quarters as far. A short flight given
-   lift enough to climb balloons instead, so the owner's answer (v1.337.0:
+   lift enough to climb balloons instead, so the owner's answer (v1.338.0:
    "the short irons can go a little further … you can always do shorter
    swing") was distance: 127 and 105 m now (CLUBS), and lift that climbs
    with the loft for a top that climbs down the bag — 5 iron 15 m, 7 iron
