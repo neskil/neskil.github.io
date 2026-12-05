@@ -9701,7 +9701,7 @@
         bank.name = 'creek-bank';
         group.add(bank);
         /* The water is see-through over a darker bed, as a pond's is
-           (v1.335.0, the owner on The Sandhill: "Water looks could be
+           (v1.337.0, the owner on The Sandhill: "Water looks could be
            improved"): drawn opaque it was one flat blue ribbon laid on the
            bank, with nothing under it and a hard edge. Now the bed shows
            through it, deepest down the middle. */

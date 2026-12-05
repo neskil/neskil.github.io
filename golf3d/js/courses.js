@@ -7782,7 +7782,7 @@
                on a line that bends a unit either way, inside a band of rough
                of its own, and it runs off both edges of the ground — so there
                is no way round it, and the stakes stand back. */
-            /* v1.335.0 (the owner: `fix`, `dull`; the bot with hands 3.1 on
+            /* v1.337.0 (the owner: `fix`, `dull`; the bot with hands 3.1 on
                the par four, never in the gorge): the gorge runs on a slant now,
                nearest the tee on the left and furthest on the right, and the
                green has moved right along a fairway that bends to it. So the
@@ -9094,7 +9094,7 @@
                and the drive goes out over a lake in the valley; then the hole
                climbs back up in two pitches to a green on the hilltop.
 
-               Rebuilt in v1.335.0 (the owner: `fix`, `dull`; the bot with
+               Rebuilt in v1.337.0 (the owner: `fix`, `dull`; the bot with
                hands played it in 3.8, a stroke and more under par, and found
                no trouble anywhere: it was a mirror down the middle — twin
                hills, twin woods, twin bunkers, twin trees, a straight band).
