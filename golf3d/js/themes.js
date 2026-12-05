@@ -205,10 +205,16 @@
                 leaf: [0xb03a1a, 0xd0782a, 0xe2aa34, 0x8a3018, 0x2f5a2a, 0xc45a22]
             }
         },
-        /* Blossom Brook: the park in April. A clean blue sky with a
-           little warmth low down, new grass a shade brighter than summer's,
-           and woods of cherry blossom — pinks and white with fresh green
-           among them. `leaf` turns the trees in play to blossom too. */
+        /* Blossom Brook: a Japanese garden in April (v1.333.0; until then
+           the park in April under woods of cherry blossom, pink and white,
+           which the owner did not like: "looks a bit weird and out of place
+           … Make it full Japan theme in this case. More hills", and "Dont
+           like pink tree like i said before"). A clean blue sky, new grass,
+           and woods of dark pine and maple with a white cherry here and
+           there (one tree in eight each); the trees in play are green. Steep wooded
+           hills stand close round it with a snow-capped peak behind them
+           (`range`), and the stone lanterns, torii and pagodas are the
+           holes' own (courses → bloom). */
         spring: {
             air: 1.8,
             sky: [0x4f93dc, 0xe6eef6],
@@ -217,23 +223,26 @@
             grass: ['#5fb653', '#52a649'],
             rail: 0x8a7355,
             surroundY: -0.9, surround: 'floor', floor: '#3f6a34',
-            ridge: { colour: '#4a6a52', cap: '#9ab08a', peak: 9, rough: 0.40 },
-            relief: 2.6,
+            ridge: { colour: '#3f5f4a', cap: '#e9eef2', peak: 15, rough: 0.45 },
+            relief: 3.2,
             water: 0x2f86b0,
             side: '#8f7a55',
-            leaf: [0xf2a3c4, 0xfbe0ec, 0xe88ab2],
+            leaf: [0x2f5f36, 0x3d7040, 0x4f8a3e],
             fringe: {
                 shrubs: [
-                    { shape: 'bush', colour: 0xd9669a, size: 0.55, bloom: 0xf7c4da },
-                    { shape: 'bush', colour: 0x4f8a3a, size: 0.6, bloom: 0xfbf6f0 },
-                    { shape: 'bush', colour: 0x3f7a34, size: 0.7 }
+                    // Clipped azalea and box, as a Japanese garden keeps them.
+                    { shape: 'bush', colour: 0x3f7a34, size: 0.55, bloom: 0xfbf6f0 },
+                    { shape: 'bush', colour: 0x4f8a3a, size: 0.6 },
+                    { shape: 'bush', colour: 0x2f5f2c, size: 0.7 }
                 ],
-                trees: 0.2, conifer: 0.2, leaf: [0xf2a3c4, 0xfbe0ec], density: 0.55
+                trees: 0.2, conifer: 0.55, leaf: [0x2f5f36, 0x3d7040], density: 0.55
             },
             woods: {
-                density: 0.85, conifer: 0.2, h: [3.4, 6.0], reach: 34,
-                leaf: [0xf2a3c4, 0xfbe0ec, 0xe27aa8, 0xf7c9dc, 0x4a8a3a, 0x5f9e45]
-            }
+                density: 0.9, conifer: 0.6, h: [3.4, 6.4], reach: 40,
+                leaf: [0x2a5530, 0x35663a, 0x2f5f36, 0x3d7040, 0x2a5530, 0x35663a, 0xb5442a, 0xf3ede6]
+            },
+            range: { peak: 34, depth: 110, gap: 10, rise: 36, soft: true, scale: 1.1, snowline: 0.78, treeline: 0.7,
+                rock: '#5d6e58', snow: '#f4f6f8', forest: '#2c5530' }
         },
         links: {
             air: 1.3,

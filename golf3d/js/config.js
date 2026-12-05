@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.332.0';
+G3.VERSION = '1.333.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1635,30 +1635,15 @@ G3.CONFIG.GROUND_FX = { AMOUNT: 0.65, SIZE: 0.85, ALPHA: 0.8, THROW: 0.85 };
    The clubs are solved, at that pace, for the distances they had (driver
    ≈ 228 m all told) with a real ball's shape: a drive climbs on its spin
    to about 27 m, is up for under two seconds like every other map's, and
-   comes down at 38°, slowly and steeply enough to stop.
-
-   The irons used to share one lift (cl 0.295) whatever their loft, which
-   put the 9 iron's top at 11 m under the 5 iron's 15 and the 7 iron at
-   under ten — the owner (v1.332.0): "9 goes much higher than 5 iron. Same
-   swing speed almost but path is different". It is the path: a more lofted
-   face spins the ball harder, so it launches steeper, climbs on more lift
-   and drops in steeper still. So the lift climbs with the loft now, each
-   point re-solved with its `v` for a top that rises down the bag — 5 iron
-   13 m, 7 iron 13.5, 9 iron 15, pitch 17, wedge 18 — on the card's own
-   finishing distance, so no club's total moved. What the 9 iron cannot do
-   is top the 5 iron by much in metres: it runs 78 m to the 5 iron's 149
-   (a real 9 iron goes about four fifths as far), and a short flight
-   given more lift than this balloons instead of climbing. What it does do
-   is go up twice as steeply for its length — a quarter of its carry
-   against a ninth — and land at 42° to the 5 iron's 29°. */
+   comes down at 38°, slowly and steeply enough to stop. */
 G3.CONFIG.AIR = {
     G: 9.81, K: 0.0191, CD: 0.24, SPIN: 0.04, VREF: 22, PACE: 0,
     CLUBS: [
         { deg: 12, v: 0.459, cl: 0.24 },     // driver: 27 m up, 1.9 s, 199 m carry
-        { deg: 17, v: 0.446, cl: 0.195 },    // 5 iron: 13 m, 1.25 s, lands at 29°
-        { deg: 22, v: 0.342, cl: 0.776 },    // 7 iron: 13.5 m, 1.4 s, 36°
-        { deg: 32, v: 0.328, cl: 0.875 },    // 9 iron: 15 m, 1.35 s, 42°
-        { deg: 45, v: 0.330, cl: 0.852 },    // pitch: 17 m, 1.3 s, 52°
+        { deg: 17, v: 0.419, cl: 0.295 },    // 5 iron: 15 m, 1.4 s
+        { deg: 22, v: 0.389, cl: 0.295 },    // 7 iron: 10 m, 1.0 s
+        { deg: 32, v: 0.353, cl: 0.295 },    // 9 iron: 11 m, 1.1 s
+        { deg: 45, v: 0.329, cl: 0.29 },     // pitch: 13 m, 1.1 s
         { deg: 52, v: 0.336, cl: 0.14 }      // wedge: 18 m, 1.2 s
     ]
 };
@@ -1693,11 +1678,8 @@ G3.CONFIG.TRACER = { MAX: 480, STEP: 0.12, PX: 0.9, W: 0.0025, MAX_W: 0.22, NEAR
    of the picture (render.js `fitPitch`): the top of the pin, TOP over the
    cup, kept below NDC of the frame (1 is the top edge; the HUD covers about
    the top fifth), never flatter than MIN. The pitch the player chose is
-   remembered and gone back to once the flag fits at it again. A long hole's
-   tee starts the same search from TEE rather than from the default pitch, so
-   the flag starts as high in the frame as it can be (game.js `loadHole`),
-   and against TEE_NDC: closer to the bar, leaving the pin tag room under it. */
-G3.CONFIG.AIM_PITCH_FIT = { TOP: 2.25, NDC: 0.5, MIN: 0.2, TEE: 0.9, TEE_NDC: 0.62 };
+   remembered and gone back to once the flag fits at it again. */
+G3.CONFIG.AIM_PITCH_FIT = { TOP: 2.25, NDC: 0.5, MIN: 0.2 };
 
 /* A long hole played as the long game: real air (CONFIG.AIR), LONG_BALL's
    ball, the tracer, the chase (LONG_CAM) and the pin tag. Until v1.234.0
