@@ -153,9 +153,14 @@ other club's apex before it bought much distance, so it is 52° now.
 **Out of a bunker** the bag changes (`game.syncLie`, the same place that hands
 you the putter on a green). The driver is not in it: its `sand` is 0, and the
 club in hand drops to the 5 iron. The irons stay, but each is capped at a
-fraction of its own ceiling (`club.sand`, `physics.fromLie`): 0.80 for the 5
-iron, 0.85 for the 7, 0.90 for the 9, which keeps about 18, 13.5 and 12 metres
-of their full swings. It is a cap, not a scale: a half swing from sand is the
+fraction of its own ceiling (`club.sand`, `physics.fromLie`): 0.90 for the 5
+iron, 0.92 for the 7, 0.95 for the 9 — never under 90% (the owner, v1.335.0);
+what the sand mostly takes is backspin, to 30% (`LIE_SPIN`). **The rough** cuts
+a little: every lofted club keeps 95% of its swing and 60% of its backspin
+(`LIE_POWER`, `LIE_SPIN`), so finding the fairway pays (v1.335.0). An island's
+beach (Coral Keys) is sand underfoot but not a bunker: it plays as rough
+(`physics.lieOf`). The lie chip over the controls says all three — Bunker,
+Rough, Beach — with the power and spin left. It is a cap, not a scale: a half swing from sand is the
 half swing it is from the fairway. The putter and both wedges have no `sand`
 and lose nothing. The shot, the aim preview, the "full ≈" readout (which reads
 "sand: max ≈" there) and the bot all go through the same function. So do the
