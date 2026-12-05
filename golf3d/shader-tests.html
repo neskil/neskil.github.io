@@ -1156,9 +1156,10 @@
             })();
             /* The leaf-card trees (v1.315.0) are one look of three, not the
                only one: the owner asked for the holes to be varied. So over
-               the long courses' holes, some grow the card wood, some the
-               faceted one, and some the two mixed — and every hole still
-               grows a wood, whichever it drew. */
+               the long courses' holes, some grow the card wood and some the
+               faceted one — and since v1.333.0 never the two mixed ("it looks
+               much better than the blob if they are next to each other") —
+               and every hole still grows a wood, whichever it drew. */
             (function () {
                 var seen = { card: 0, facet: 0, mix: 0 }, holes = 0;
                 ['parkland', 'dunmore', 'alpine'].forEach(function (id) {
@@ -1175,8 +1176,8 @@
                         seen[cardN && facetN ? 'mix' : (cardN ? 'card' : (facetN ? 'facet' : 'none'))]++;
                     });
                 });
-                assert('the holes grow varied woods: cards, faceted and mixed all appear (' + JSON.stringify(seen) + ')',
-                    seen.card > 0 && seen.facet > 0 && seen.mix > 0 && !seen.none, JSON.stringify(seen));
+                assert('the holes grow varied woods: cards and faceted both appear, never mixed on one hole (' + JSON.stringify(seen) + ')',
+                    seen.card > 0 && seen.facet > 0 && !seen.mix && !seen.none, JSON.stringify(seen));
                 assert('and no one look takes over a round', seen.card < holes * 0.7 && seen.facet < holes * 0.7, JSON.stringify(seen));
             })();
         }

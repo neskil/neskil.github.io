@@ -2619,7 +2619,8 @@
 
                It is regenerated from the hole every build, so it is also
                held to coming out the same twice. */
-            var KINDS = ['teemarker', 'washer', 'bin', 'cart', 'rake', 'flowers', 'shrub', 'bench', 'wall', 'shelter'];
+            // No bench since v1.333.0 ("distracting the view"): courses.dress no longer sets one behind the tee.
+            var KINDS = ['teemarker', 'washer', 'bin', 'cart', 'rake', 'flowers', 'shrub', 'wall', 'shelter'];
             var dressed = 0, items = 0, dressFault = '', perKind = {};
             ALL.forEach(function (e) {
                 var h = e.hole, tag = e.course.id + '/' + h.name;
@@ -2992,7 +2993,7 @@
             var decorCount = 0, badDecor = '';
             var VALID_DECOR = ['buoy', 'piling', 'bench', 'boat', 'rowboat', 'sailboat', 'bin', 'barrel', 'crate', 'palm', 'pine', 'sign', 'windmill',
                                'skyline', 'cabinet', 'marquee', 'lamp', 'jukebox', 'claw', 'fruit',
-                               'chalet', 'cairn', 'lift', 'waterfall', 'blocks', 'cart'];
+                               'chalet', 'cairn', 'lift', 'waterfall', 'blocks', 'cart', 'torii', 'toro', 'pagoda'];
             ALL.forEach(function (entry) {
                 (entry.hole.decor || []).forEach(function (d) {
                     decorCount++;
@@ -3018,7 +3019,7 @@
             // Authoring decor helpers & flexible argument handling
             var helperKinds = ['buoy', 'piling', 'bench', 'boat', 'sailboat', 'bin', 'barrel', 'crate', 'palm', 'pine', 'sign', 'windmill',
                                'skyline', 'cabinet', 'marquee', 'lamp', 'jukebox', 'claw', 'fruit',
-                               'chalet', 'cairn', 'lift', 'waterfall'];
+                               'chalet', 'cairn', 'lift', 'waterfall', 'torii', 'toro', 'pagoda'];
             var helpersOk = helperKinds.every(function (k) {
                 return typeof A[k] === 'function' && A[k](1, 2).kind === k;
             });

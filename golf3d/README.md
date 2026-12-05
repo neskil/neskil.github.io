@@ -6261,6 +6261,29 @@ be seen. Then Claude forges the next batch. A `keep` moves into the World
 Tour: its grid into `tour-ground.js`, a `PLACES` entry and a hole in
 `portals.js`.
 
+
+**Batch 7's copy** (from build v1.330.1) came back with none of batch 7 rated
+— the third copy of five to come back unplayed while the released holes were
+played and rated (nineteen of them). So, as with batch 6's first copy, the
+recipe did not move, no batch 8 was forged (it would replace
+`js/forge-maps.js` and the waiting batch with it) and nothing went into the
+tour: batch 7 is still the batch. What the copy did move:
+
+- **"Some trees dont have collision"** (the Tree City, released). Two faults,
+  both the sampler's. Only the middle of each thing seen from above was
+  made hard (`solidOf`: a thing two cells deep keeps its middle post), which
+  is right for a crown a ball rolls under and wrong for a trunk: a bole three
+  cells across had a unit of soft bark either side of its post. And the
+  picture from above missed a tree beside the first leg outright. A third
+  pass now crosses every cell with short level rays at 0.5, 1.5 and 3 units
+  over its own ground (forge-sample.mjs → `low`), and a cell a ray strikes is
+  a trunk: hard across all of it, and up to the crowns when the highest ray
+  struck. Rays, not another picture: drawn from a camera cut a couple of
+  units over the ground, the Tree City's world was full of something its
+  shaders draw round any close camera, which no ray finds and the ball never
+  meets. `--map` shows trunks as `T`. The Tree City resampled with it: 59 →
+  78 hard cells. Every batch from now on is forged with it.
+- The rest were released holes: HANDOFF.md → "batch 7 copy".
 ## Endless: mini golf through every world
 
 The owner's ask (v1.181.0): the tour's worlds have a flight path, so let a
@@ -7166,8 +7189,9 @@ this section keeps — nothing the ball cannot feel stands where it plays.
   on its own outline rather than its bounding box). And `addBunkerShade`
   paints the hollow on the sand: shadow under the near lip, a lit far face,
   a dark crease at the rim — paint on the sand's own plane, nothing to hit.
-- **Decor** (`courses.dress`, `life.js`): a bench behind every tee, a timber
-  shelter well behind it or out of bounds, and field boundaries out past the
+- **Decor** (`courses.dress`, `life.js`): a timber shelter well behind the
+  tee or out of bounds (the bench that stood behind every tee was taken out in
+  v1.333.0: "distracting the view"), and field boundaries out past the
   stakes — post and rail round the park and the canyon, dry stone on the
   heath, the links and the pass. Benches and shelters are held to the
   "behind the tee or out of bounds" rule; a wall is out of bounds at every

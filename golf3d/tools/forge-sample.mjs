@@ -131,7 +131,60 @@ export async function samplePatches(browser, world, recipe) {
                     }
                     return res;
                 };
-                return { all: cells(buf), fixed: cells(fbuf) };
+                /* …and what stands low, by rays (batch 7's copy, the Tree
+                   City: "some trees dont have collision"). Under a roof of
+                   crowns the picture from above sees the crowns or, where
+                   they are over CEIL, the ground: of that wood's trunks it
+                   found fifteen. Nor will a picture from lower down do: cut
+                   at a trunk's height, it was full of something its shaders
+                   draw round any camera close to them, which no ray finds.
+                   So each cell is crossed by two short level rays, along x
+                   and along z, at each of `LOWS` over its own ground, and
+                   what they strike that is not the ground (higher than the
+                   ground there by a third of a unit) is standing. `low` is
+                   the highest of `LOWS` struck, per cell. */
+                const low = new Array(q.nx * q.nz).fill(0), LOWS = [0.5, 1.5, 3];
+                const meshes = [];
+                const pb = new THREE.Box3(), wb = new THREE.Box3();
+                {
+                    const corners = [[q.x0, q.z0], [q.x0 + W, q.z0], [q.x0, q.z0 + Lz], [q.x0 + W, q.z0 + Lz]];
+                    for (const [gx, gz] of corners) pb.expandByPoint(new THREE.Vector3(ox + s * (gx * c + gz * sn), lo(v) - s, oz + s * (-gx * sn + gz * c)));
+                    pb.max.y = hi + 4 * s;
+                }
+                function lo(a) { return Math.min(...a); }
+                sc.updateMatrixWorld();
+                sc.traverseVisible((o) => {
+                    if (!o.isMesh || o.frustumCulled === false || !o.geometry) return;
+                    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+                    if (!m || (m.transparent && m.depthWrite === false)) return;
+                    if (o.isInstancedMesh) { if (!o.boundingBox) o.computeBoundingBox(); wb.copy(o.boundingBox).applyMatrix4(o.matrixWorld); }
+                    else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); wb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); }
+                    if (wb.intersectsBox(pb)) meshes.push(o);
+                });
+                const rc = new THREE.Raycaster(), o3 = new THREE.Vector3(), d3 = new THREE.Vector3();
+                const ux = new THREE.Vector3(c, 0, -sn), uz = new THREE.Vector3(sn, 0, c);
+                for (let k = 0; k < q.nz; k++) for (let i = 0; i < q.nx; i++) {
+                    const cI = k * q.nx + i, g = q.h[cI];
+                    if (g === null) continue;
+                    const gx = q.x0 + i * q.d, gz = q.z0 + k * q.d, wx = ox + s * (gx * c + gz * sn), wz = oz + s * (-gx * sn + gz * c);
+                    for (const lh of LOWS) {
+                        let hit = false;
+                        for (const u of [ux, uz]) {
+                            o3.set(wx, g + lh * s, wz).addScaledVector(u, -q.d * s / 2);
+                            rc.set(o3, d3.copy(u)); rc.far = q.d * s;
+                            for (const x of rc.intersectObjects(meshes, false)) {
+                                // Not the ground rising across the cell: the ground under the hit is well below it.
+                                const hx = Math.round(((x.point.x - ox) * c - (x.point.z - oz) * sn) / s / q.d - q.x0 / q.d);
+                                const hz = Math.round(((x.point.x - ox) * sn + (x.point.z - oz) * c) / s / q.d - q.z0 / q.d);
+                                const gh = hx >= 0 && hz >= 0 && hx < q.nx && hz < q.nz ? q.h[hz * q.nx + hx] : null;
+                                if (gh !== null && x.point.y - gh > s / 3) { hit = true; break; }
+                            }
+                            if (hit) break;
+                        }
+                        if (hit) low[cI] = lh;
+                    }
+                }
+                return { all: cells(buf), fixed: cells(fbuf), low };
             }
             /* The ground of a patch, from one render rather than a raycast
                per cell (backdrop.mjs → groundUnder, one ray at a time, is
@@ -349,7 +402,7 @@ export async function samplePatches(browser, world, recipe) {
                    highest and lowest ground as a longer one already drawn is
                    the same picture, row for row, and is cut from it. */
                 const ts = performance.now();
-                q.stoodBy = {}; q.fixedBy = {};
+                q.stoodBy = {}; q.fixedBy = {}; q.lowBy = {};
                 const drawn = [];
                 for (const L of (R.crops || [R.L]).slice().sort((x, y) => y - x)) {
                     const nzL = Math.min(nz, Math.round((L + R.back) / R.d) + 1);
@@ -357,14 +410,16 @@ export async function samplePatches(browser, world, recipe) {
                     const v = qc.h.filter((x) => x !== null), hi = v.length ? Math.max(...v) : null, lo = v.length ? Math.min(...v) : null;
                     const same = drawn.find((x) => x.hi === hi && x.lo === lo && x.res);
                     let res = null;
-                    if (same) res = { all: same.res.all.slice(0, nzL * nx), fixed: same.res.fixed.slice(0, nzL * nx) };
+                    if (same) res = { all: same.res.all.slice(0, nzL * nx), fixed: same.res.fixed.slice(0, nzL * nx), low: same.res.low.slice(0, nzL * nx) };
                     else try { res = stood(qc, s, c, sn, ox, oz); } catch (e) { q.stoodErr = String(e.message || e).slice(0, 120); }
                     drawn.push({ hi, lo, res });
                     q.stoodBy[L] = res ? res.all : null;
                     q.fixedBy[L] = res ? res.fixed : null;
+                    q.lowBy[L] = res ? res.low : null;
                 }
                 q.stood = q.stoodBy[R.L] !== undefined ? q.stoodBy[R.L] : null;
                 q.fixed = q.fixedBy[R.L] !== undefined ? q.fixedBy[R.L] : null;
+                q.low = q.lowBy[R.L] !== undefined ? q.lowBy[R.L] : null;
                 tStood += performance.now() - ts;
                 patches.push(q);
             }
@@ -408,7 +463,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
             for (let k = q.nz - 1; k >= 0; k--) {
                 let row = '';
                 // ~ water, F something the game cannot clear off a fairway (not instanced), o/O what it can.
-                for (let i = 0; i < q.nx; i++) { const t = q.stood[k * q.nx + i]; row += q.wet && q.wet[k * q.nx + i] ? '~' : q.fixed && q.fixed[k * q.nx + i] >= 0.15 ? 'F' : t < 0.15 ? '.' : t < 1 ? 'o' : 'O'; }
+                for (let i = 0; i < q.nx; i++) { const t = q.stood[k * q.nx + i]; row += q.wet && q.wet[k * q.nx + i] ? '~' : q.low && q.low[k * q.nx + i] >= 1.5 ? 'T' : q.fixed && q.fixed[k * q.nx + i] >= 0.15 ? 'F' : t < 0.15 ? '.' : t < 1 ? 'o' : 'O'; }
                 console.log('  ' + row);
             }
         }

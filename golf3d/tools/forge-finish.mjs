@@ -139,7 +139,7 @@ if (args.includes('--resample')) {
     const r = Object.assign({}, F.RECIPE, { smooth: map.gen.smooth || 2 }), base = F.bake(q, r);
     const gg = { x0: g.x0, z0: g.z0, d: g.d, nx: g.nx, nz: g.nz };
     map.outs = F.outsOf(base.standing, gg, map.tee, map.cup, gr, map.fairway, base.wet, base.fixed);
-    map.solid = F.solidOf(base.standing, q.stood, gg, map.tee, map.cup, gr, map.strips, map.fairway, base.wet, base.fixed);
+    map.solid = F.solidOf(base.standing, q.stood, gg, map.tee, map.cup, gr, map.strips, map.fairway, base.wet, base.fixed, q.low);
     map.wet = F.wetOf(base.wet, gg, map.tee, map.cup, gr);
     ['outs', 'solid', 'wet'].forEach((k) => { if (!map[k].length) delete map[k]; });
     const nf = base.fixed ? base.fixed.reduce((a, x) => a + x, 0) : 0;
