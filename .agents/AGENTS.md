@@ -117,9 +117,49 @@ Folder-based routing — each major page or app is fully isolated with its own
 - **Conventional commits**: descriptive prefixes (`feat:`, `fix:`, `perf:`,
   `chore:`, `docs:`).
 - Never commit `.claude/` — verify it stays excluded via `.gitignore`.
+- **Merging master — never drop the other side's work.** See the section below.
 - Once a feature branch is fully merged into `master` and pushed to origin,
   ask before deleting the branch (local + remote) or removing a git worktree
   for it — don't do it unprompted.
+
+## Merging master
+
+The owner runs several Claude sessions at once, so `master` moves under every
+one of them, and almost every merge conflicts on the same lines: the version
+strings (`G3.VERSION`, every `?v=`). That is where work gets lost. Seven merges
+in golf3d's history dropped another session's changes — whole comment blocks,
+menu cases, CSS — and one session today did it again before its tests caught
+it. Every time it was the same move:
+
+> The conflict looks like nothing but version numbers, so the file is resolved
+> with `git checkout --ours <file>` (or `--theirs`, or
+> `git checkout <branch> -- <file>`). That takes **the whole file** from one
+> side. Everything else the other side changed in that file is gone, the merge
+> commits cleanly, and the suites may well stay green.
+
+So:
+
+1. **Merge with the helper**, not by hand:
+   `node tools/merge-master.mjs` (or `node tools/merge-master.mjs <branch>`
+   when merging a feature branch into `master`). It settles each conflict block
+   whose two sides differ *only* in version numbers, taking the higher, and
+   leaves every other conflict marked in the file. It never commits.
+2. **Never resolve a file with `checkout --ours/--theirs`, `checkout <ref> --`,
+   `git restore --source`, or by copying one side's file over.** Open the
+   conflict blocks and combine them. If a file has many, settle them one block
+   at a time.
+3. **Bump past both versions** — the helper says which number to go above.
+   The project's own `CLAUDE.md` lists every place its version lives.
+4. **Check before you push**: `node tools/check-merges.mjs` checks the merge at
+   HEAD (or a range: `origin/master..HEAD`). It looks at every line either side
+   added since the merge base and reports any that are missing from the result
+   where the other side never touched them. CI runs it on every push, so a drop
+   is a red build — but the owner sees the site before they see CI, so check
+   first.
+5. **Then run the suites on the merged result** (below), and push.
+
+If `check-merges` reports a drop, do not push. Take the lost lines from the
+side it names (`git show <sha>:<file>`), put them back, and check again.
 
 ## Testing & verification
 
