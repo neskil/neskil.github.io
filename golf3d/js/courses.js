@@ -3279,10 +3279,14 @@
             }
         }
 
-        /* A bench behind the tee, square to the line, where the next group
-           waits (v1.310.0, the owner: "decor"). */
-        x = tee.x - ux * 3.1;
-        z = tee.z - uz * 3.1;
+        /* A bench beside the tee, facing up the hole, where the next group
+           waits (v1.310.0, the owner: "decor"). Off to the washer's side and
+           only a little back: it stood 3.1 straight behind the tee until
+           v1.331.0, which is right under the camera, and filled the bottom
+           of the first picture of every long hole (the owner: "the bench is
+           in the way for the camera"). */
+        x = tee.x - ux * 1.4 + px * 5.0 * side;
+        z = tee.z - uz * 1.4 + pz * 5.0 * side;
         if (standOn(x, z) && clearOfDecor(x, z, 1.8) && !nearWall(x, z, 0.8)) {
             var bg = P.surfaceTop(h, x, z);
             if (bg && P.slopeAt(bg.pad, x, z) < 0.14 && !out.some(function (o) { return Math.hypot(o.x - x, o.z - z) < 1.5; })) {
