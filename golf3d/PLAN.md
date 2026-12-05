@@ -57,9 +57,17 @@ The shared-ground course (README → "Lyngvik Links") shipped on the owner's
   trees and fescue drawn at once; shadow sharpness, since `bounds` is the
   whole property (~100 × 120) rather than one hole; the intro flyover, which
   orbits the middle of the property instead of the hole; and the minimap.
-- **The suites and `human-check.mjs lyngvik` were still running at push.**
-  The branch's `tests.html` was green apart from the counts and kinds the
-  course added, which are fixed. If a later run is red, start here.
+- **The bot with hands cannot always finish three holes** (`human-check.mjs
+  lyngvik --rounds 8`, after push): 22.8 against par 23 overall, which is
+  fair, but Back Down was UNFINISHED (capped at 12) in 2 of 8 rounds with 3.5
+  putts a round, The Mere once (1 splash a round, over the pond) and The Long
+  Strip once. A stuck lie or a green that will not hold a putt near Back
+  Down's cup (34, 22.5) is the first thing to look for; then the Mere's carry
+  (23 units over the pond, perhaps too much water for a mid-iron miss). Fix,
+  then re-run with `--rounds 12` until nothing is unfinished.
+- **The suites were still running at push.** The branch's `tests.html` was
+  green apart from the counts and kinds the course added, which are fixed.
+  If a later run is red, start here.
 - **No flowers, scrub or field walls on it.** `courses.dress` reads
   `h.fence` as one rectangle (`f.w * f.d`), and Lyngvik's fence is a list of
   three, so the area is NaN and those loops place nothing. Use the extent of
