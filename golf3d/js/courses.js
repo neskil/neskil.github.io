@@ -7782,41 +7782,54 @@
                on a line that bends a unit either way, inside a band of rough
                of its own, and it runs off both edges of the ground — so there
                is no way round it, and the stakes stand back. */
-            var cut = gully([[-16, 23.4], [-5, 22.9], [4, 23.7], [12, 22.9], [21, 23.6], [36, 23.1]], 8305, { scale: 0.9 });
+            /* v1.335.0 (the owner: `fix`, `dull`; the bot with hands 3.1 on
+               the par four, never in the gorge): the gorge runs on a slant now,
+               nearest the tee on the left and furthest on the right, and the
+               green has moved right along a fairway that bends to it. So the
+               drive is the choice the hole is about: the short carry left
+               leaves the longer second over the bunker; the long carry right
+               opens the green. The bunker guards the left of the approach and
+               a tree the back right, where the two used to stand as a pair. */
+            /* Further down the hole, too: off the bluff a drive now flies
+               to z 40–45, so the gorge at 23 was carried by fifteen units and
+               never seen. It lies where a drive comes down, in rough of its
+               own: no fairway is written on its banks. */
+            var cut = gully([[-16, 32.6], [-5, 34.4], [4, 36.1], [12, 37.6], [21, 39.4], [36, 42.2]], 8305, { scale: 0.9 });
             var field = massif(24, 12, 11, 1.8, 5)
-                .concat([hill(17.5, 38, 2.5, -0.6), hill(2.5, 59, 2.4, 0.5)]);
+                .concat([hill(17.5, 27, 2.5, -0.6), hill(2.5, 59, 2.4, 0.5)]);
             var heath = commons(0, [
                 [{ d: 5, y: 3.6 },      [4, rgh], [9, fwy], [7, rgh]],
                 [{ d: 4, sz: -0.6 },    [20, rgh]],
                 [{ d: 6, sz: -0.2 },    [4, rgh], [9, fwy], [7, rgh]],
                 [7,                     [4, rgh], [9, fwy], [7, rgh]],
                 [12,                    [20, rgh]],
-                [{ d: 5, sz: 0.22 },    [4, rgh], [10, fwy], [6, rgh]],
-                [{ d: 4, sz: 0.13 },    [4, rgh], [10, fwy], [6, rgh]],
-                [8,                     [4, rgh], [11, fwy], [5, rgh]],
-                [{ d: 3, sz: 0.25 },    [5, rgh], [10, fwy], [5, rgh]],
-                [10,                    [5, rgh], [10, fwy], [5, rgh]],
+                [{ d: 5, sz: 0.22 },    [20, rgh]],
+                [{ d: 4, sz: 0.13 },    [20, rgh]],
+                [3,                     [20, rgh]],
+                [5,                     [6, rgh], [11, fwy], [3, rgh]],
+                [{ d: 3, sz: 0.25 },    [7, rgh], [10, fwy], [3, rgh]],
+                [10,                    [8, rgh], [10, fwy], [2, rgh]],
                 [{ d: 3, sz: -0.3 },    [20, rgh]]
             ], { e: 16 });
             return build({
                 name: 'The Ravine', par: 4, long: true, shaped: true, open: true,
-                blurb: 'Off the tee and over a gorge two units deep, or lay up short of it. The green sits on a shelf behind a bunker.',
+                blurb: 'A gorge two units deep slants across the hole: carry it short on the left, or long on the right for the open line to a green on a shelf.',
                 pads: (function (g) {
                     return g.concat([
-                        inlay(g, 10, 48.5, 3.0, snd, 1.6),
-                        inlay(g, 10, 59.5, 4.4, grn, 3.4)
+                        inlay(g, 9.6, 48.5, 2.2, snd, 1.4),
+                        inlay(g, 13.4, 59.5, 4.2, grn, 3.4)
                     ]);
                 }(carve(shape(scoop(heath.pads, { seed: 13 }), field), cut, { rock: true }))),
                 fence: widen(heath.fence, 5, 5),
                 extra: [].concat(
                     forest(1.7, 15, 0.5, 5, 3, 8299, { gap: 2.2 }),
-                    forest(-3, 34, 1.8, 18, 7, 8301, { gap: 2.6, clear: [keep(2.4, 38, 4.5)] }),
-                    forest(23, 34, 1.8, 18, 7, 8303, { gap: 2.6, clear: [keep(17.6, 40, 4)] }),
-                    crags(2.4, 38, 3, 5, 8291, { s: 1.2, h: 0.8 }),
-                    crags(17.6, 40, 2.6, 4, 8297, { s: 1.1, h: 0.75 }),
-                    [tree(18.3, 58), tree(18.3, 61)]
+                    forest(-3, 34, 1.8, 18, 7, 8301, { gap: 2.6, clear: [keep(2.4, 27, 4.5)] }),
+                    forest(23, 34, 1.8, 18, 7, 8303, { gap: 2.6, clear: [keep(18.4, 48, 4)] }),
+                    crags(2.4, 27, 3, 5, 8291, { s: 1.2, h: 0.8 }),
+                    crags(18.4, 48, 2.6, 4, 8297, { s: 1.1, h: 0.75 }),
+                    [tree(19.6, 63.5)]
                 ),
-                tee: { x: 9.5, z: 2.5 }, cup: { x: 10, z: 59.5 }
+                tee: { x: 9.5, z: 2.5 }, cup: { x: 14, z: 60 }
             });
         })()
     ];
@@ -9078,53 +9091,66 @@
         })(),
         (function () {
             /* Ember Hill. The tee is the top of the course, five units up,
-               and the drive goes out over a lake in the valley to a wide
-               landing; then the hole climbs back up in two pitches, a shelf
-               with a bunker either side, and a bank to a green on the hilltop
-               with the whole vale behind it. Three shots, and every one of
-               them a different height. */
+               and the drive goes out over a lake in the valley; then the hole
+               climbs back up in two pitches to a green on the hilltop.
+
+               Rebuilt in v1.335.0 (the owner: `fix`, `dull`; the bot with
+               hands played it in 3.8, a stroke and more under par, and found
+               no trouble anywhere: it was a mirror down the middle — twin
+               hills, twin woods, twin bunkers, twin trees, a straight band).
+               Now it is a question at each shot. The lake lies across the
+               valley on a slant, so the line right of the tee is the shorter
+               way home and the longer carry. The fairway drifts left as it
+               climbs and comes back right at the top, round an oak standing
+               in it where the second comes down, a pool waits right of where
+               a drive does, and the green is up on the
+               right with one bunker short of its left side and a fall-away
+               on its right. Nothing either side matches the other. */
             var park = commons(0, [
                 [{ d: 5, y: 5.0 },     [8, rgh], [9, fwy], [9, rgh]],
                 [{ d: 4, sz: -0.9 },   [26, rgh]],
                 [{ d: 6, sz: -0.15 },  [26, rgh]],
                 [14,                   [26, rgh]],
-                [4,                    [5, rgh], [16, fwy], [5, rgh]],
-                [14,                   [5, rgh], [16, fwy], [5, rgh]],
-                [10,                   [6, rgh], [14, fwy], [6, rgh]],
-                [{ d: 10, sz: 0.12 },  [6, rgh], [13, fwy], [7, rgh]],
-                [{ d: 10, sz: 0.12 },  [7, rgh], [12, fwy], [7, rgh]],
-                [8,                    [6, rgh], [14, fwy], [6, rgh]],
+                [4,                    [3, rgh], [15, fwy], [8, rgh]],
+                [14,                   [2, rgh], [15, fwy], [9, rgh]],
+                [10,                   [3, rgh], [13, fwy], [10, rgh]],
+                [{ d: 10, sz: 0.12 },  [5, rgh], [12, fwy], [9, rgh]],
+                [{ d: 10, sz: 0.12 },  [8, rgh], [11, fwy], [7, rgh]],
+                [8,                    [10, rgh], [12, fwy], [4, rgh]],
                 [{ d: 3, sz: 0.4 },    [26, rgh]],
-                [13,                   [6, rgh], [14, fwy], [6, rgh]],
+                [13,                   [9, rgh], [13, fwy], [4, rgh]],
                 [4,                    [26, rgh]]
             ]);
             var field = [].concat(
-                massif(-11, 46, 11, 2.3, 5),
-                massif(37, 46, 11, 2.3, 5)
+                massif(-10, 54, 12, 2.6, 5),
+                massif(35, 80, 8, 1.5, 4),
+                [hill(23.5, 96, 3.2, -0.5)]
             );
             var ground = shape(scoop(park.pads, { seed: 91 }), field);
-            var lobes = mere(13, 22, 9, 4, 2.6, 8601);
+            // The slant: the lake reaches further up the hole on the right.
+            var lobes = mere(9, 20, 6, 3.4, 2.6, 8601).concat(mere(18, 25, 6.5, 3.6, 2.6, 8611),
+                // …and a pool where a drive pushed right comes down (z 42–49, tools: the bot with hands).
+                mere(21.5, 45, 3.2, 5.5, 2.2, 8613));
             var lake = pond(ground, lobes);
             var wet = clearOf(lobes);
             return ember({
                 name: 'Ember Hill', par: 5,
-                blurb: 'Off the top of the course over the lake, then two pitches back up to a green on the hilltop.',
+                blurb: 'Off the top of the course over a lake that slants across the valley: the more of it you carry, the shorter the climb. Round the oak, then up to a green on the right of the hilltop.',
                 pads: ground.concat([
-                    inlay(ground, 7.4, 81, 1.4, snd, 1.4),
-                    inlay(ground, 18.6, 81.5, 1.4, snd, 1.4),
-                    inlay(ground, 13, 95, 4.4, grn, 3.8)
+                    inlay(ground, 12.4, 90.8, 1.5, snd, 1.2),
+                    inlay(ground, 16.2, 95, 4.2, grn, 3.6)
                 ]),
                 fence: widen(park.fence, 6, 6),
                 water: [lake],
                 extra: [].concat(
-                    forest(-3, 20, 2.4, 14, 9, 8603, { gap: 2.4, clear: wet }),
-                    forest(29, 20, 2.4, 14, 9, 8605, { gap: 2.4, clear: wet }),
-                    forest(1.5, 66, 1.0, 20, 10, 8607, { gap: 2.4 }),
-                    forest(24.5, 66, 1.0, 20, 10, 8609, { gap: 2.4 }),
-                    [tree(4, 102), tree(22, 102)]
+                    forest(-3, 22, 2.4, 12, 8, 8603, { gap: 2.4, clear: wet }),
+                    forest(31, 30, 2.6, 16, 10, 8605, { gap: 2.4, clear: wet }),
+                    forest(0.5, 70, 1.4, 12, 6, 8607, { gap: 2.4 }),
+                    forest(26, 62, 1.0, 10, 6, 8609, { gap: 2.4 }),
+                    [tree(14.8, 79), tree(5, 101), tree(25.5, 88)]
                 ),
-                tee: { x: 12.5, z: 2.5 }, cup: { x: 13, z: 95 },
-                decor: [sign(10, 2.5, { yaw: 0.2 }), bench(15.6, 4.3, { yaw: -0.2 })]
+                tee: { x: 12.5, z: 2.5 }, cup: { x: 17, z: 95.6 },
+                decor: [sign(10, 2.5, { yaw: 0.2 })]
             });
         })()
     ];
