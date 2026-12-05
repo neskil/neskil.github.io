@@ -35,16 +35,38 @@ standard: change the plan, not the pin.
   uses the same camera now and needs a look too. The suites were also not
   re-run after its two merges with master (version-only conflicts).
 
-## 1b. The suites outgrew the runner's time cap
+## 1b. Lyngvik Links (v1.341.0) — what is left
 
-`tools/run-tests.mjs` gives a heavy suite a fixed 360 s (`timeoutMs: 360000`,
-line ~95). Run alone and uncapped on the owner's desktop at v1.337.0,
-`tests.html` took 249 s and `shader-tests.html` 353 s. Under any other load
-(another session's run, a stray headless Chrome) both go over the cap and are
-reported as "browser timed out — the suite hung", which they are not. Raise the
-cap, or make it an env setting, and check how close CI runs are to it. Sessions
-running suites at once on the one desktop is the usual cause, so a suite run
-there should first check that no other `run-tests.mjs` is going.
+The shared-ground course (README → "Lyngvik Links") shipped on the owner's
+"merge and push either way", before every check had come back.
+
+- **Not yet seen in the game itself**, only on turntable sheets (plan, tee,
+  hero; 0 audit errors). Play it on a phone (`?course=lyngvik&hole=N`) and
+  look at what the turntable cannot show: frame rate with six holes of ground,
+  trees and fescue drawn at once; shadow sharpness, since `bounds` is the
+  whole property (~100 × 120) rather than one hole; the intro flyover, which
+  orbits the middle of the property instead of the hole; and the minimap.
+- **The bot with hands cannot always finish three holes** (`human-check.mjs
+  lyngvik --rounds 8`, after push): 22.8 against par 23 overall, which is
+  fair, but Back Down was UNFINISHED (capped at 12) in 2 of 8 rounds with 3.5
+  putts a round, The Mere once (1 splash a round, over the pond) and The Long
+  Strip once. A stuck lie or a green that will not hold a putt near Back
+  Down's cup (34, 22.5) is the first thing to look for; then the Mere's carry
+  (23 units over the pond, perhaps too much water for a mid-iron miss). Fix,
+  then re-run with `--rounds 12` until nothing is unfinished.
+- **No flowers, scrub or field walls on it.** `courses.dress` reads
+  `h.fence` as one rectangle (`f.w * f.d`), and Lyngvik's fence is a list of
+  three, so the area is NaN and those loops place nothing. Use the extent of
+  `physics.fenceRects(h)` instead, and check that the shrubs and walls still
+  land out of bounds round an L-shaped property.
+- **Fescue is scenery only.** A stand plays as the rough under it. A deeper
+  lie in fescue would be a new surface (§2 below), not a dressing change.
+- **The club's shadow under a low sun** draws a long dark wedge across the
+  tee on holes that play east (Lyngvik 2 and 4 show it clearly). This was
+  there before Lyngvik; it is just most visible here.
+- **Load cost**: building the shared ground, its lips and the fescue adds
+  about 0.6 s to loading `courses.js` (`lyngGround` is memoised, so it is
+  paid once, not six times). The bunker lips are most of that.
 
 ## 2. New surfaces and hazards — the owner's ask (v1.186.0)
 
@@ -107,6 +129,34 @@ night. Not asked for — wants the owner's yes.
 ## 4. Smaller things and loose ends
 
 Each is concrete and was left on purpose when the work around it shipped.
+
+- **A third level of detail for the woods, if the leaf-card trees cost
+  frames.** Since v1.337.0 every tree is leaf cards (the owner: "if it affect
+  performance, perhaps we need a way to have different level of detail for
+  the trees"). Today there are two cuts: full near the stakes, `lo` past 14
+  units and everywhere on Low. Holes that were faceted went from 410–515k to
+  490–650k scene triangles, level with the card holes, so nothing was added
+  blind. If a hole stutters on the phone: an impostor (a camera-facing card
+  per tree, or a few baked angles) past ~40 units, and/or move the `lo`
+  threshold in with the quality tier. Measure first: renderer.info
+  triangles on Ashdown 2 and Blossom 5 are the heaviest.
+
+- **A shader-tests assertion for the warm-up's empty uniform lists.**
+  v1.339.1 fixed holes drawing black from about the third hole of a course
+  on desktop Chrome: `render.js → compileTogether` returned before its pass
+  two when a hole needed no new program, so every material kept the empty
+  uniform list pass one gave it (black ground, flat turf, leaf cards as white
+  squares). Nothing in the suites caught it. The check, as run by hand in the
+  browser: load three or more holes of one course in a row (`G3.game.newRound`)
+  and, after each, walk `R.scene` asking `renderer.properties.get(m)` for every
+  material whose `uniformsList` is shorter than the program's
+  `getUniforms().seq` entries found in its `uniforms` (master before the fix:
+  86 on Whinstone 3; after: 0). It only bites where
+  `KHR_parallel_shader_compile` exists, which SwiftShader may not offer, so
+  the test has to fake the extension or skip with a note. Then mutation-check
+  it by putting the early return back. Also confirm CI went green on the
+  v1.339.1 push: locally `shader-tests` and `tests.html` only timed out on a
+  loaded machine.
 
 - **Screen-space ambient occlusion as an Ultra (and maybe High) extra.**
   The corners are darkened by baked overlays (`addRailShade` and friends),
