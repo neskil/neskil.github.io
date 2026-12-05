@@ -4630,6 +4630,83 @@
             assert('and a crooked swipe is not perfect whatever its timing',
                 !read(gesture(0.3, 0.3, 0, 60), 'rhythm').perfect);
 
+            /* ── tempo: slow back, quick through, and a ball flight ── */
+            (function () {
+                function tr(g, frac, extra) {
+                    var o = { over: 0, feel: 'normal', timing: 'tempo', frac: frac === undefined ? 1 : frac };
+                    for (var k in extra || {}) o[k] = extra[k];
+                    return SW.swipeRead(g, o);
+                }
+                assert('tempo: the quicker strike asked for climbs with the shot',
+                    SW.tempoIdeal(0.3, 0) < SW.tempoIdeal(1, 0) && SW.tempoIdeal(1, 0) < SW.tempoIdeal(1, 1) &&
+                    SW.tempoIdeal(1, 0) >= 2 && SW.tempoIdeal(1, 0) <= 3);
+                var full = tr(gesture(0.5, 0.22));
+                assert('tempo: a full swing up about 2× quicker than down is clean and perfect',
+                    full.tempo.said === 'clean' && full.perfect && full.start === 0 && full.curve === 0,
+                    full.tempo.ratio.toFixed(2));
+                var evenFull = tr(gesture(0.3, 0.3));
+                assert('tempo: an even full swing hangs back — it pushes, hooks and comes up short',
+                    evenFull.tempo.said === 'lazy' && evenFull.start > 0 && evenFull.curve < 0 && evenFull.weight < 1 &&
+                    /^Push (draw|hook)$/.test(evenFull.flight.name), evenFull.flight && evenFull.flight.name);
+                var crawlFull = tr(gesture(0.3, 0.8));
+                assert('tempo: and much too slow is a push hook', crawlFull.flight.name === 'Push hook', crawlFull.flight.name);
+                var chip = tr(gesture(0.3, 0.25), 0.3);
+                assert('tempo: the same near-even stroke is right for a little chip', chip.tempo.said === 'clean');
+                var quick = tr(gesture(0.66, 0.22)), mid = tr(gesture(0.45, 0.22));
+                assert('tempo: inside the band, quicker and straight goes further',
+                    quick.tempo.said === 'clean' && quick.gain > mid.gain && quick.weight > 1,
+                    quick.gain.toFixed(3) + ' / ' + mid.gain.toFixed(3));
+                assert('tempo: and the extra distance is only for a real swing, not a chip',
+                    tr(gesture(0.66, 0.22), 0.3).gain === 0);
+                var over = tr(gesture(0.9, 0.12));
+                assert('tempo: much too quick comes over the top: starts left, slices right',
+                    over.tempo.said === 'rushed' && over.start < 0 && over.curve > 0 && over.flight.name === 'Pull slice',
+                    over.flight.name);
+                assert('tempo: a slice costs its extra distance', over.gain === 0);
+                var pushSlice = tr(gesture(0.9, 0.12, 0, 100));
+                assert('tempo: lean right and rush it, and it starts right and slices: a push slice',
+                    pushSlice.flight.name === 'Push slice', pushSlice.flight.name);
+                var pullHook = tr(gesture(0.3, 0.3, 0, -75));
+                assert('tempo: lean left and hang back: it hooks',
+                    /hook/.test(pullHook.flight.name), pullHook.flight.name);
+                var b1 = SW.swipeTempoFlight({ back: 0.7, through: 0.2 }, { frac: 1, straight: 1 }),
+                    b0 = SW.swipeTempoFlight({ back: 0.7, through: 0.2 }, { frac: 1, straight: 0 });
+                assert('tempo: a dead straight line can go quicker before it slices',
+                    b1.said === 'clean' && b0.said === 'rushed', b1.said + ' / ' + b0.said);
+                assert('tempo: and a crooked one slices harder at the same speed',
+                    SW.swipeTempoFlight({ back: 0.8, through: 0.1 }, { frac: 1, straight: 0 }).curve >=
+                    SW.swipeTempoFlight({ back: 0.8, through: 0.1 }, { frac: 1, straight: 1 }).curve);
+                assert('tempo: a flick down is not a slow backswing to be quicker than',
+                    SW.swipeTempoFlight({ back: 0.02, through: 0.07 }, { frac: 1 }).said === 'clean');
+                assert('tempo: the band narrows past a full swing',
+                    SW.tempoBand(1, 1, 0).hi / SW.tempoBand(1, 1, 0).ideal < SW.tempoBand(1, 0, 0).hi / SW.tempoBand(1, 0, 0).ideal);
+                var putt = tr(gesture(0.3, 0.3), 0.5, { putt: true });
+                assert('tempo: a putt is still an even stroke, judged as rhythm',
+                    putt.timing === 'rhythm' && putt.tempo.said === 'clean' && putt.curve === 0);
+                // What it does to the ball.
+                var gO = SW.swipeGate(over), hit = SW.apply({ yaw: 0, power: 20 }, gO);
+                assert('tempo: the gate carries the start and the curve', gO.start < 0 && gO.curve > 0);
+                assert('tempo: over the top starts the ball left (+ yaw)', hit.yaw > 0, hit.yaw.toFixed(4));
+                var gS = SW.swipeGate(evenFull), hitS = SW.apply({ yaw: 0, power: 20 }, gS);
+                assert('tempo: hanging back starts it right, without bending it the same way', hitS.yaw < 0 && hitS.spin === 0);
+                var iron = C.ALL_CLUBS.filter(function (c) { return c.id === 'iron'; })[0];
+                var sl = SW.curveSpin(1, 20, iron.loft), hk = SW.curveSpin(-1, 20, iron.loft);
+                assert('tempo: a slice spins it right (− spin), a hook left, and neither past the cap',
+                    sl < 0 && hk > 0 && approx(sl, -hk, 1e-9) && Math.abs(sl) <= S.CURVE.SPIN_MAX + 1e-9, sl.toFixed(3));
+                assert('tempo: a ball with no loft takes no curve', SW.curveSpin(1, 20, 0) === 0);
+                assert('tempo: a big miss is named for its flight', /slice/i.test(SW.grade(gO).word), SW.grade(gO).word);
+                var rows = SW.swipeReport(over, { frac: 1 }), byWhat = {};
+                rows.forEach(function (r) { byWhat[r.what] = r.says; });
+                assert('tempo: the card says the flight, and why',
+                    /Pull slice/.test(byWhat.Flight || '') && /over the top/i.test(byWhat.Flight + byWhat.Tempo), JSON.stringify(byWhat));
+                assert('tempo: and the band to aim for', /Aim \d\.\d–\d\.\d×/.test(byWhat.Tempo || ''), byWhat.Tempo);
+                var qRows = SW.swipeReport(quick, { frac: 1 }).filter(function (r) { return r.what === 'Power'; })[0];
+                assert('tempo: the extra distance is said on the card, and not as too hard',
+                    /Speed \+\d+%/.test(qRows.says) && !/too hard/.test(qRows.says), qRows.says);
+                assert('tempo: a clean swing has no flight line',
+                    !SW.swipeReport(full, { frac: 1 }).some(function (r) { return r.what === 'Flight'; }));
+            })();
+
             // The bow: drawn shapes.
             assert('a straight swipe has no bow', approx(SW.swipeBow(gesture(0.3, 0.3).through, { x: 0, y: 200 }, { x: 0, y: 0 }), 0, 1e-9));
             var bowR = SW.swipeBow(gesture(0.3, 0.3, 36).through, { x: 0, y: 200 }, { x: 0, y: 0 });

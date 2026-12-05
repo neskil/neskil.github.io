@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.330.1';
+G3.VERSION = '1.331.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -358,7 +358,7 @@ G3.CONFIG = {
        the finger area for the swing more to the right"): the thumb that
        swings is a right thumb, and over the ball it covered the ball. */
     SWIPE: {
-        DEFAULT: { assist: 'off', hand: 'right', club: 'auto', pad: 'right', feel: 'normal', timing: 'rhythm', shapes: 'on', where: 'all' },
+        DEFAULT: { assist: 'off', hand: 'right', club: 'auto', pad: 'right', feel: 'normal', timing: 'tempo', shapes: 'on', where: 'all' },
         FEEL: {
             /* Normal was 3.5° clean over an 11° span with a 0.9 floor, and
                the owner found it had become a bit too hard (v1.204.0); 5°
@@ -375,6 +375,26 @@ G3.CONFIG = {
                far too quick or too slow costs a little, not a lot. */
             rhythm: { IDEAL: 1, TOL: 0.8, SPAN: 1.8, PACE: 0.25, PACE_TOL: 1.3, PACE_SPAN: 1.6, PACE_W: 0.5 },
             snap:   { TARGET: 0.22, TOL: 0.55, SPAN: 1.4 },
+            /* Tempo, the default (the owner, v1.331.0: "back swing then 2 or
+               3× speed on swing is good, but if you do it too much you get
+               more slice … if you do quick and it's super straight you go
+               far"). The swipe up should be RATIO times quicker than the
+               pull down: RATIO_LOW for a little chip, RATIO_FULL at a full
+               swing and RATIO_TOP at the end of the overdraw — so the harder
+               the shot, the quicker the strike. TOL_LO doublings slower is
+               still clean, TOL_HI quicker (plus STRAIGHT more when the line
+               is dead straight). Past the quick edge it comes over the top:
+               SPAN_HI more is a full slice that starts PULL to the left and
+               curves right, worse by CROOKED for a crooked line. Past the
+               slow edge it hangs back: SPAN_LO more is a full push that
+               HOOKs back. Inside the band, the quicker and straighter, the
+               further: up to GAIN more distance at the quick edge, from
+               GAIN_FROM of a full swing up. BACK_MIN is the least a pull is
+               timed at (a flick down is not a slow backswing to be quicker
+               than) and FAST_OK a swipe up too quick to have quit on it. */
+            tempo:  { RATIO_LOW: 1.3, RATIO_FULL: 2.2, RATIO_TOP: 2.8, TOL_LO: 0.55, TOL_HI: 0.45, STRAIGHT: 0.3,
+                      SPAN_HI: 1.0, SPAN_LO: 1.2, PULL: 0.8, PUSH: 0.8, HOOK: 0.8, CROOKED: 0.5,
+                      GAIN: 0.07, GAIN_FROM: 0.5, BACK_MIN: 0.15, FAST_OK: 0.1 },
             LINE: 0.6,
             POWER_LOSS: 0.3
         },
@@ -428,7 +448,12 @@ G3.CONFIG = {
            past that either side. Under MIN is no shot at all — a thumb that
            slipped, not a swing. A club with no loft has no spin to give, so
            letting go early with a putter is still no shot. */
-        SPIN_AT: { MIN: 0.45, IDEAL: 0.75, FLAT: 0.05, SPAN: 0.25 }
+        SPIN_AT: { MIN: 0.45, IDEAL: 0.75, FLAT: 0.05, SPAN: 0.25 },
+        /* The curve a mistimed swing puts on the ball (swing.js `curveSpin`):
+           a full slice or hook turns the ball TURN across its flight — more
+           than a fade asked for on purpose, and with no start line set to
+           bring it back — capped at SPIN_MAX of sidespin. */
+        CURVE: { TURN: 22 * Math.PI / 180, SPIN_MAX: 2.6 }
     },
 
     /* What backspin a strike can put on the ball, whichever way it is asked

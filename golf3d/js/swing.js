@@ -163,9 +163,14 @@
     function apply(shot, g) {
         var s = G3.physics.spray(g ? g.over : 0);
         var off = g ? g.off : 0;
-        if (!off) return { yaw: shot.yaw, power: shot.power, spin: 0 };
+        var start = g ? g.start || 0 : 0;
+        if (!off && !start) return { yaw: shot.yaw, power: shot.power, spin: 0 };
         var k = (g.mult || 1) * (assist ? C.ASSIST.COST : 1);
         off *= k;
+        /* A tempo miss moves where the ball starts without bending it the
+           same way — its curve is its own (`curve`, put on by game.js with
+           `curveSpin`). + is right, which is − yaw. */
+        if (!off) return { yaw: shot.yaw - start * k * s.yaw, power: shot.power, spin: 0 };
         /* +yaw is left on screen, and so is +spin (physics bends a ball
            toward rising yaw). Early is left — a pull that draws — so the sign
            is flipped: `off` is negative for early. It ran the other way until
@@ -173,7 +178,7 @@
            side: every word the game said about a miss was right, and every
            ball went the opposite way. */
         return {
-            yaw: shot.yaw - off * s.yaw,
+            yaw: shot.yaw - off * s.yaw - start * k * s.yaw,
             power: shot.power * Math.max(0.3, 1 - Math.abs(off) * s.power),
             spin: -off * s.yaw * C.SWING.SPIN
         };
@@ -327,7 +332,10 @@
                   right and the ball is pushed right and fades; left, pulled
                   and drawn. An angle does not care how big the phone is or
                   how long the pull was. How much lean is forgiven is `feel`.
-         timing   'rhythm': the swipe up at the same pace as the pull down.
+         timing   'tempo' (the default): the swipe up 2–3× quicker than the
+                  pull down, more for a bigger shot; read as a ball flight —
+                  start and curve apart — see `swipeTempoFlight`.
+                  'rhythm': the swipe up at the same pace as the pull down.
                   'snap': the swipe up in about the same short time however
                   far you pulled — so a long pull wants a fast swipe and a
                   short one a gentle one, and length and speed together make
@@ -422,6 +430,114 @@
         }
         return { amount: amount, ratio: ratio, why: why,
                  said: amount < 0 ? 'rushed' : amount > 0 ? 'lazy' : 'clean' };
+    }
+
+    /* ── tempo, the default timing ──
+
+       A golf swing is slow back and quick through: about three to one for
+       a full swing, nearer even for a little chip. So the swipe up is read
+       against the pull down, and the target ratio climbs with the shot —
+       a chip wants it a little quicker than the pull, a full swing two or
+       three times quicker, a thrash past 100% quicker still.
+
+       What comes out is a ball flight, not one number: where the ball
+       *starts* and which way it *curves* are separate, and the line of the
+       swipe and its tempo each move one more than the other. Too quick and
+       you come over the top: it starts left and slices. Too slow and you hang
+       back: it starts right and hooks. Put that on top of a swipe that leans
+       one way or the other and you get the whole family — a pull slice, a
+       push slice, a straight slice, a push hook.
+
+       And inside the band, quicker is better: the nearer the quick edge, and
+       the straighter the line, the further it goes (`gain`). A dead straight
+       line lets you go quicker before it slices. That is the risk to take. */
+    function tempoIdeal(frac, over, putt) {
+        var T = C.SWIPE.TIMING.tempo;
+        if (putt) return 1;
+        var f = Math.max(0, Math.min(1, frac === undefined ? 1 : frac));
+        var o = Math.max(0, Math.min(1, over || 0));
+        return T.RATIO_LOW + (T.RATIO_FULL - T.RATIO_LOW) * f + (T.RATIO_TOP - T.RATIO_FULL) * o;
+    }
+
+    // The band as ratios, for the card and the lane: [slow edge, ideal, quick edge].
+    function tempoBand(frac, over, straight) {
+        var T = C.SWIPE.TIMING.tempo;
+        var narrow = assist ? 1 : 1 - C.SWIPE.TIGHTEN * ease(over);
+        var lo = assist ? T.TOL_LO + C.ASSIST.TEMPO : T.TOL_LO * narrow;
+        var hi = (assist ? T.TOL_HI + C.ASSIST.TEMPO : T.TOL_HI * narrow) + T.STRAIGHT * Math.max(0, Math.min(1, straight || 0));
+        var ideal = tempoIdeal(frac, over);
+        return { ideal: ideal, lo: ideal / Math.pow(2, lo), hi: ideal * Math.pow(2, hi), tolLo: lo, tolHi: hi };
+    }
+
+    /* `o` is { frac: the meter as a share of a full swing, over: the
+       overdraw (0..1), straight: 1 dead on the line … 0 at the edge of its
+       clean lean }. Returns the old shape ({ amount, ratio, said, why }) so
+       everything that reads a tempo still can, plus start (−1 left … +1
+       right), curve (−1 hooks … +1 slices) and gain (extra distance). */
+    function swipeTempoFlight(times, o) {
+        o = o || {};
+        var T = C.SWIPE.TIMING.tempo;
+        var out = { amount: 0, ratio: 1, said: null, why: null, start: 0, curve: 0, gain: 0, mode: 'tempo' };
+        if (!(times.through > 0)) return out;
+        var straight = Math.max(0, Math.min(1, o.straight === undefined ? 1 : o.straight));
+        var band = tempoBand(o.frac, o.over, straight);
+        var back = Math.max(T.BACK_MIN, times.back || 0);
+        var ratio = back / times.through;
+        var l = Math.log(ratio / band.ideal) / Math.LN2;
+        var f = Math.max(0, Math.min(1, o.frac === undefined ? 1 : o.frac));
+        var g = Math.max(0, Math.min(1, (f - T.GAIN_FROM) / (1 - T.GAIN_FROM)));
+        var share = g * g * (3 - 2 * g);
+        out.ratio = ratio; out.band = band; out.straight = straight;
+        if (l > band.tolHi) {
+            // Over the top: out to the left, and it slices back across.
+            var e = Math.min(1, (l - band.tolHi) / T.SPAN_HI);
+            out.amount = -e; out.said = 'rushed'; out.why = 'quick';
+            out.start = -e * T.PULL;
+            out.curve = Math.min(1, e * (1 + T.CROOKED * (1 - straight)));
+            out.gain = T.GAIN * share * Math.max(0, 1 - 2 * e) * straight;
+        } else if (l < -band.tolLo && times.through > T.FAST_OK) {
+            // Hung back: blocked out right, and the hands flip it back left.
+            var e2 = Math.min(1, (-l - band.tolLo) / T.SPAN_LO);
+            out.amount = e2; out.said = 'lazy'; out.why = 'slow';
+            out.start = e2 * T.PUSH;
+            out.curve = -e2 * T.HOOK;
+        } else {
+            out.said = 'clean';
+            out.gain = T.GAIN * share * straight * Math.max(0, Math.min(1, l / band.tolHi));
+        }
+        return out;
+    }
+
+    /* The sidespin a curve of −1…1 puts on a ball struck at `power` with
+       `loft`, worked out the way a shape's is (`shape`), so a full slice
+       turns it SWIPE.CURVE.TURN across its flight however long that is.
+       + curve is a slice (right on screen), which is − spin. */
+    function curveSpin(curve, power, loft, grav, hole) {
+        var K = C.SWIPE.CURVE;
+        if (!curve || !(loft > 0)) return 0;
+        var t = hole && G3.physics ? G3.physics.bendTime(hole, power, loft)
+            : 2 * power * Math.sin(loft) / (grav || C.GRAVITY);
+        if (!(t > 0)) return 0;
+        var spin = Math.min(K.SPIN_MAX, K.TURN / (C.SPIN_ACCEL * t));
+        return -Math.max(-1.5, Math.min(1.5, curve)) * spin;
+    }
+
+    /* The ball flight in golf's own words, off where it starts (+ right) and
+       which way it curves (+ right): "Pull slice", "Push", "Straight" … and
+       a plain sentence for the card. A righty's words; game.js `sides` swaps
+       left and right for a lefty. */
+    var FLIGHT = { START: 0.12, CURVE: 0.12, BIG: 0.55 };
+    function flightOf(start, curve) {
+        var s = Math.abs(start) < FLIGHT.START ? 0 : start > 0 ? 1 : -1;
+        var c = Math.abs(curve) < FLIGHT.CURVE ? 0 : curve > 0 ? 1 : -1;
+        var big = Math.abs(curve) >= FLIGHT.BIG;
+        var startW = s < 0 ? 'Pull' : s > 0 ? 'Push' : '';
+        var curveW = c > 0 ? (big ? 'slice' : 'fade') : c < 0 ? (big ? 'hook' : 'draw') : '';
+        var name = startW && curveW ? startW + ' ' + curveW
+            : startW || (curveW ? curveW.charAt(0).toUpperCase() + curveW.slice(1) : 'Straight');
+        var says = (s < 0 ? 'Started left' : s > 0 ? 'Started right' : 'Started on line') +
+            (c > 0 ? ', curved right.' : c < 0 ? ', curved left.' : s ? ', stayed out there.' : ', stayed straight.');
+        return { name: name, says: says, start: start, curve: curve, side: s, bend: c };
     }
 
     /* How far the through-swing bowed out from the straight line between its
@@ -590,28 +706,52 @@
             times.through *= 0.9 / Math.max(0.2, g.upTo - 0.1);
             spin = { at: g.upTo, ask: Math.max(0, swipeSpin(g.upTo)) };
         }
-        var tempo = swipeTempo(times, opt.timing, over);
         var bow = swipeBow(g.through, g.low, g.cross);
         var shape = opt.shapes ? swipeShape(bow, opt.shapes) : null;
         var wide = swipeWide(g.pts, g.low, g.cross, g.through);
         var loop = wideOff(wide, bow, !!shape, bow > 0 ? 1 : bow < 0 ? -1 : 0);
-        // Rushing comes over the top and pulls it; quitting on it blocks it
-        // right. On top of whatever the line already did, and the loop.
-        var off = Math.max(-1, Math.min(1, line + loop + tempo.amount * C.SWIPE.TIMING.LINE));
+        /* Tempo is the full swing's timing. A putt is a stroke, not a swing,
+           and is still asked to come up at the pace it went back (rhythm). */
+        var timing = opt.timing || 'off';
+        var flightMode = timing === 'tempo' && !putt;
+        if (timing === 'tempo' && putt) timing = 'rhythm';
+        var straight = loop ? 0 : Math.max(0, 1 - Math.abs(angle) / Math.max(1e-6, swipeTol(over, opt.feel, putt)));
+        var tempo = flightMode
+            ? swipeTempoFlight(times, { frac: opt.frac, over: opt.rawOver === undefined ? over : opt.rawOver, straight: straight })
+            : swipeTempo(times, timing, over);
+        /* Rhythm and snap: rushing comes over the top and pulls it, quitting
+           blocks it right — on the line, on top of whatever the swipe did.
+           Tempo moves the start and the curve separately (`start`, `curve`). */
+        var off = Math.max(-1, Math.min(1, line + loop + (flightMode ? 0 : tempo.amount * C.SWIPE.TIMING.LINE)));
         // Quitting on it costs distance, more so past a full swing; on a putt
         // a snatch runs it long as well (SWIPE.PUTT.JAB).
         var cost = assist ? C.ASSIST.COST : 1;
         var weight = 1 - Math.min(0.7, Math.max(0, tempo.amount) * C.SWIPE.TIMING.POWER_LOSS * mult * cost);
         if (putt && !assist) weight += Math.max(0, -tempo.amount) * C.SWIPE.PUTT.JAB;
+        // Quick and straight goes further (tempo only).
+        var gain = flightMode && line === 0 && !loop ? (tempo.gain || 0) : 0;
+        weight += gain;
         var mess = swipeMess(g.pts, g.y0, g.low.y - g.y0);
+        var start = flightMode ? tempo.start || 0 : 0, curve = flightMode ? tempo.curve || 0 : 0;
+        /* What the ball does, all told, for the card: the line pushes or
+           pulls and bends a little the same way (`apply`); the tempo moves the
+           start and does most of the curving. A shape drawn on purpose is
+           not a mistake and is left out of it. */
+        var flight = mess.junk ? null : flightOf(off + start, curve + off * FLIGHT_BEND);
         return {
-            angle: angle, line: line, wide: wide, loop: mess.junk ? 0 : loop, times: times, tempo: tempo, timing: opt.timing || 'off', putt: putt, mult: mult,
-            spin: mess.junk ? null : spin,
+            angle: angle, line: line, wide: wide, loop: mess.junk ? 0 : loop, times: times, tempo: tempo, timing: timing, putt: putt, mult: mult,
+            spin: mess.junk ? null : spin, straight: straight, gain: mess.junk ? 0 : gain,
+            start: mess.junk ? 0 : start, curve: mess.junk ? 0 : curve, flight: flight,
             bow: bow, shape: mess.junk ? null : shape, off: off, weight: weight, over: over, feel: opt.feel, deck: !!opt.deck,
             mess: mess, junk: mess.junk ? swipeJunk(opt.rand) : null,
             perfect: !mess.junk && off === 0 && tempo.amount === 0 && (!shape || shape.cook === 0)
         };
     }
+
+    // How much a line miss bends the ball the same way, relative to the
+    // curve scale (`apply` puts SWING.SPIN of the yaw on as spin) — for the
+    // flight's words only.
+    var FLIGHT_BEND = 0.35;
 
     /* The read as a gate, the shape `apply` and `shape` read. Inside a full
        swing the meter's gate never arms and the spray there is nothing —
@@ -633,6 +773,8 @@
         g.mult = read.mult || 1;
         if (read.junk) { g.junk = read.junk; g.perfect = false; return (g.read = read, g); }
         if (read.shape) { g.shapeName = read.shape.name; g.shapeOff = read.shape.off; }
+        g.start = read.start || 0;
+        g.curve = read.curve || 0;
         g.read = read;
         return g;
     }
@@ -676,7 +818,18 @@
         }
         var t = read.tempo, tm = read.times, ms = Math.round(tm.through * 1000) + ' ms';
         var tier = t.amount === 0 ? 'good' : Math.abs(t.amount) < 0.5 ? 'meh' : 'bad';
-        if (read.timing === 'rhythm' && t.said) {
+        if (read.timing === 'tempo' && t.said && t.band) {
+            /* Said as the ratio the player made against the band they were
+               asked for, so the number to change is on the card: "Up 4.1×
+               quicker than down. Aim 1.5–3×." */
+            var b = t.band, aim = ' Aim ' + b.lo.toFixed(1) + '–' + b.hi.toFixed(1) + '×.';
+            var made = t.ratio >= 5 ? 'Over 5× quicker up.' : t.ratio >= 1 ? t.ratio.toFixed(1) + '× quicker up.'
+                : (1 / t.ratio).toFixed(1) + '× slower up.';
+            out.push({ what: 'Tempo', tier: tier, score: score(t.amount), says: made + (t.said === 'clean'
+                ? (read.gain > 0.01 ? ' Quick and straight!' : ' Good.')
+                : t.said === 'rushed' ? ' Too quick: over the top.' + aim
+                : ' Too slow: hung back.' + aim) });
+        } else if (read.timing === 'rhythm' && t.said) {
             var r = t.ratio;
             out.push({ what: 'Tempo', tier: tier, score: score(t.amount), says: t.said === 'clean' ? 'Even.'
                 : t.why === 'pace' ? (t.said === 'rushed' ? 'Too fast, ' : 'Too slow, ') + ms + '.'
@@ -684,6 +837,16 @@
         } else if (read.timing === 'snap' && t.said) {
             out.push({ what: 'Speed', tier: tier, score: score(t.amount), says: (t.said === 'clean' ? 'Good, '
                 : t.said === 'rushed' ? 'Too fast, ' : 'Too slow, ') + ms + '.' });
+        }
+        /* The ball flight in golf's words: where it started and which way it
+           curved. Only when the tempo is read (it is what splits the start
+           from the curve), and only when the ball did something worth a word;
+           the Tempo line above it says why. */
+        var fl = read.flight;
+        if (read.timing === 'tempo' && fl && (fl.side || fl.bend)) {
+            var sev = Math.max(Math.abs(fl.start), Math.abs(fl.curve));
+            out.push({ what: 'Flight', tier: sev < 0.45 ? 'meh' : 'bad', score: score(sev),
+                says: fl.name + ': ' + fl.says.charAt(0).toLowerCase() + fl.says.slice(1) });
         }
         if (read.shape) {
             var nm = read.shape.name === 'draw' ? 'Draw' : 'Fade';
@@ -699,16 +862,17 @@
         }
         if (power) {
             var pc = Math.round(power.frac * 100);
-            var lost = Math.round((1 - read.weight) * 100);
+            var lost = Math.round((1 - (read.weight - (read.gain || 0))) * 100);
             var said = pc + '%.';
             if (lost > 0) said += ' Lost ' + lost + '%.';
             else if (lost < 0) said += ' ' + (-lost) + '% too hard.';
+            if (read.gain > 0.005) said += ' Speed +' + Math.round(read.gain * 100) + '%.';
             if (read.flush) said += ' Pure strike, +' + Math.round(read.flush * 100) + '%.';
             // Past a full swing, say what it multiplied: it is why the miss
             // went as far wrong as it did.
             if (read.mult > 1.05 && !read.perfect && (pc > 100 || read.putt)) said += ' Miss ×' + read.mult.toFixed(1) + '.';
             out.push({ what: 'Power', says: said, tier: lost ? 'meh' : pc > 100 ? 'hot' : 'good',
-                       score: read.weight > 1 ? Math.max(0, 2 - read.weight) : Math.max(0, read.weight) });
+                       score: (function (w) { return w > 1 ? Math.max(0, 2 - w) : Math.max(0, w); })(read.weight - (read.gain || 0)) });
         }
         // Why the bands were tighter than usual: no bar, it is not a reading.
         if (read.deck) out.push({ what: 'Lie', says: 'Driver off the fairway. Harder.', tier: 'meh', score: null });
@@ -873,6 +1037,16 @@
         if (g.junk) return { word: wordFor(g.junk.kind === 'duff' ? WORDS.duff : WORDS.shank, g), tier: 'bad' };
         if (g.perfect) return { word: 'Perfect', tier: 'perfect' };
         var a = Math.abs(g.off);
+        /* A touch swing with tempo reads as a ball flight: its start and its
+           curve are separate, so the word is the flight's own — "Pull
+           slice" — once it is more than a little off. */
+        var fl = g.read && g.read.flight;
+        if (fl && (g.curve || g.start)) {
+            var sev = Math.max(Math.abs(g.off + (g.start || 0)), Math.abs(g.curve || 0) * 0.9);
+            if (sev < 0.15) return { word: 'Great', tier: 'great' };
+            if (sev < 0.3) return { word: 'Good', tier: 'good' };
+            return { word: fl.name + (sev >= 0.7 ? '!' : ''), tier: sev < 0.7 ? 'off' : 'bad' };
+        }
         if (a < 0.2) return { word: 'Great', tier: 'great' };
         if (a < 0.45) return { word: 'Good', tier: 'good' };
         var left = g.off < 0;
@@ -945,6 +1119,11 @@
         swipeOff: swipeOff,
         swipeTimes: swipeTimes,
         swipeTempo: swipeTempo,
+        swipeTempoFlight: swipeTempoFlight,
+        tempoIdeal: tempoIdeal,
+        tempoBand: tempoBand,
+        curveSpin: curveSpin,
+        flightOf: flightOf,
         swipeBow: swipeBow,
         swipeWide: swipeWide,
         swipeShape: swipeShape,

@@ -481,7 +481,27 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
     was heading — a thumb finishing across the line to the left pulls it
     left. A shape drawn on purpose has its own bow taken off the width
     first, so a draw is not charged twice. The card says "Too wide a loop".
-  - **Timing** (off / rhythm / snap, `swipeTimes`, `swipeTempo`): *rhythm*
+  - **Timing** (off / tempo / even / snap, `swipeTimes`, `swipeTempoFlight`,
+    `swipeTempo`). **Tempo is the default** (v1.331.0, the owner: "back swing
+    then 2 or 3× speed on swing is good, but if you do it too much you get more
+    slice … if you do quick and it's super straight you go far"). The swipe up
+    should be quicker than the pull down by a ratio that climbs with the shot
+    (`tempoIdeal`: 1.3× for a chip, 2.2× at a full swing, 2.8× at the end of
+    the overdraw — a big shot wants a quicker strike). It reads out as a **ball
+    flight**: the start line and the curve are separate (`start`, `curve` on
+    the gate), so the line of the swipe and its tempo combine into golf's whole
+    family — too quick comes over the top (starts left, slices: with a lean
+    right, a push slice), too slow hangs back (starts right, hooks, and comes up
+    short). Inside the band quicker pays: up to `GAIN` more distance at its
+    quick edge, from half a swing up and only with a clean line, and a dead
+    straight line moves that edge out (`STRAIGHT`) — quick *and* straight is
+    the long ball. The curve is `curveSpin`, built like a shape's so a full
+    slice turns the ball `SWIPE.CURVE.TURN` (22°) across any flight: about
+    eight units right on a forty-unit drive. The card says the ratio against
+    the band to aim for, names the flight ("Pull slice: started left, curved
+    right."), and the big word is the flight's own. A putt stays on *even*.
+    A stored `rhythm` (the old default, saved with every other row) is moved
+    to tempo once (`tempoSeen`). *Even* (`rhythm`)
     wants the swipe up at the pace of the pull down; *snap* wants it to take
     about `TIMING.snap.TARGET` (0.22 s) however far you pulled, so length and
     speed together make the shot. Read in doublings, and pauses (holding at

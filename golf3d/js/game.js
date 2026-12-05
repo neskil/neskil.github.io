@@ -1065,6 +1065,13 @@
         // with the swipe, which brings its own measure of how well it was.
         shot = SW.shape(shot, g && g.junk ? 'straight' : (g && g.shapeName) || shapeNow(), state.club.loft, state.club.bite,
             P.gravityOf(state.world.hole), g ? (g.shapeOff !== undefined ? g.shapeOff : g.off) : 0, state.world.hole, frac);
+        /* A touch swing's tempo curves the ball on its own (swing.js
+           `swipeTempoFlight`): too quick slices, too slow hooks. Costed like
+           every other miss — more past 100%, less on Easy strike. */
+        if (g && g.curve && !g.junk) {
+            var ck = (g.mult || 1) * (SW.assisted() ? C.ASSIST.COST : 1);
+            shot.spin = (shot.spin || 0) + SW.curveSpin(g.curve * ck, shot.power, shot.loft, P.gravityOf(state.world.hole), state.world.hole);
+        }
         /* A backspin swipe: as much of the spin this club at this swing can
            make as the release asked for (swing.js `spinBite`). Written after
            launch as well, because launch caps a bite under 1 and a wedge past
@@ -1482,7 +1489,7 @@
         { key: 'pad', label: 'Swing pad', opts: [['left', 'Left'], ['centre', 'Centre'], ['right', 'Right']] },
         { key: 'where', label: 'Courses', opts: [['all', 'Every course'], ['long', 'Long game']] },
         { key: 'feel', label: 'Line', opts: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']] },
-        { key: 'timing', label: 'Timing', opts: [['off', 'Off'], ['rhythm', 'Rhythm'], ['snap', 'Snap']] },
+        { key: 'timing', label: 'Timing', opts: [['off', 'Off'], ['tempo', 'Tempo'], ['rhythm', 'Even'], ['snap', 'Snap']] },
         { key: 'shapes', label: 'Swipe shapes', opts: [['off', 'Off'], ['on', 'Curve to bend']] }
     ];
     var TUNE_SAYS = {
@@ -1498,10 +1505,11 @@
                right: 'The swing pad on the right of the screen.' },
         where: { all: 'Use this swing on all courses.',
                  long: 'Use this swing on the long game and the range only.' },
-        feel: { easy: 'You can lean about 8°. It is still straight.',
-                normal: 'You can lean about 3½°. More goes off line.',
+        feel: { easy: 'You can lean about 10°. It is still straight.',
+                normal: 'You can lean about 6°. More goes off line.',
                 hard: 'You can lean less than 2°.' },
         timing: { off: 'Only the line counts.',
+                  tempo: 'Pull down slowly, swipe up 2–3× quicker — quicker for a big shot. Too quick slices, too slow hooks. Quick and straight goes furthest.',
                   rhythm: 'Swipe up at the speed you pulled down. Not too fast, not too slow.',
                   snap: 'Swipe up in about 0.2 seconds.' },
         shapes: { off: 'A curved swipe is a bad swipe.',
@@ -1522,6 +1530,11 @@
            here) outlives a change of default. */
         out.padPicked = raw.padPicked === true;
         if (!out.padPicked) out.pad = C.SWIPE.DEFAULT.pad;
+        /* Tempo became the default in v1.331.0, and the old default, rhythm,
+           rides along in every saved set whether anybody picked it or not —
+           so it is moved on once. Picked again after that, it stays. */
+        if (raw.timing === 'rhythm' && raw.tempoSeen !== true) out.timing = 'tempo';
+        out.tempoSeen = true;
         return out;
     })();
 
@@ -2002,6 +2015,7 @@
             through: sw.up.concat([[cross.x, cross.y]]).map(mp)
         }, {
             over: over, feel: tune.feel, timing: tune.timing,
+            frac: state.aim.power / state.club.power,
             rawOver: P.overdraw(state.aim.power, state.club.power),
             putt: (state.club.loft || 0) < 9 * Math.PI / 180,
             shapes: !picked && tune.shapes === 'on' && bendable.length ? bendable : null,
@@ -2247,16 +2261,16 @@
     }
 
     // What a good swing is, said once here and once in How to play.
-    var GOOD_SWING = 'A good swing is straight, even and through: back up the dashed line you pulled ' +
-        'down, at the same speed, and on past the top. Too fast pulls it left; too slow pushes it ' +
-        'right and short. The card after each shot says what to fix.';
+    var GOOD_SWING = 'A good swing is straight, quick and through: pull down smoothly, then snap back up the ' +
+        'dashed line about 2–3× quicker, and on past the top. Too quick slices it; too slow pushes it ' +
+        'right and hooks. Quick and dead straight goes furthest. The card after each shot says what happened.';
 
     function tutorText() {
         if (tutor === 0) return 'Swipe left or right on the course to aim — the white line is where the ball starts. ' +
             'Drag up or down to look higher or lower, and pinch to zoom.';
         if (tutor === TUTOR_SWING) {
             if (swipe && !swipe.needle && state.aim.power >= C.MIN_POWER) {
-                return 'Now swipe straight back up through where you started, at about the speed you pulled down.';
+                return 'Now swipe straight back up through where you started — quicker than you pulled down.';
             }
             return 'Put your thumb in the swing pad and pull straight down to set the power — the ticks say how far. ' +
                 'Then swipe straight back up to hit.';
@@ -2304,8 +2318,12 @@
         var say = {
             junk: 'Those were not read as swings. Make it one smooth stroke: pull straight down, then straight back up.',
             loop: 'Your swipe comes back up wide of the way it went down. Come back up the same line.',
-            rushed: 'You are swiping up too fast, which pulls the ball left. Come up at the speed you pulled down.',
-            lazy: 'You are swiping up too slowly, which pushes the ball right and short. Come up at the speed you pulled down.',
+            rushed: tune.timing === 'tempo'
+                ? 'You are swiping up too quickly: over the top, so it starts left and slices. Pull down slower, or come up a little gentler.'
+                : 'You are swiping up too fast, which pulls the ball left. Come up at the speed you pulled down.',
+            lazy: tune.timing === 'tempo'
+                ? 'You are swiping up too slowly: you hang back, so it starts right and hooks. Snap up about 2–3× quicker than you pulled down.'
+                : 'You are swiping up too slowly, which pushes the ball right and short. Come up at the speed you pulled down.',
             line: 'Your swipe leans ' + (n.right >= n.left ? 'right' : 'left') + ', and the ball goes the way it leans. ' +
                 'Keep your thumb on the dashed line, straight up through the green.'
         }[best];
@@ -2394,7 +2412,8 @@
         var x = r.width / 2, y0 = SCALE_TOP + 6;
         var low = Math.min(r.height - 10, SCALE_TOP + swipeLength() * SW.markAt() * 0.8);
         var end = Math.max(-26, SCALE_TOP - 34);
-        var down = 950, hold = 220, up = Math.round(down * (low - end) / Math.max(1, low - y0));
+        // Tempo: slow back, about two and a half times quicker through.
+        var down = 950, hold = 220, up = Math.round(down / 2.5 * (low - end) / Math.max(1, low - y0));
         var fade = 380, lead = 420, one = lead + down + hold + up + fade, laps = 2;
         function at(y) { return 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; }
         var frames = [];
@@ -2417,7 +2436,7 @@
             var s0 = k * one;
             line('1 · Press', s0);
             line('2 · Pull straight down', s0 + lead);
-            line('3 · Straight back up, same speed', s0 + lead + down + hold);
+            line('3 · Snap straight back up, 2–3× quicker', s0 + lead + down + hold);
         }
         say.textContent = '';
         demoTimers.push(setTimeout(stopSwingDemo, one * laps + 60));
