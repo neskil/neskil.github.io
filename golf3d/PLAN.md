@@ -256,7 +256,7 @@ Each is concrete and was left on purpose when the work around it shipped.
 ` only, so in a CRLF
   checkout nothing matches — and it then *stages* the file, markers and all,
   so `git diff --diff-filter=U` goes quiet and a plain commit ships them.
-  Match `?
+  Match `?
 `, refuse to stage a file that still holds a marker line,
   and have `check-merges.mjs` fail on a committed one.
 
