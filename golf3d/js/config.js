@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.334.0';
+G3.VERSION = '1.334.1';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -375,7 +375,7 @@ G3.CONFIG = {
                far too quick or too slow costs a little, not a lot. */
             rhythm: { IDEAL: 1, TOL: 0.8, SPAN: 1.8, PACE: 0.25, PACE_TOL: 1.3, PACE_SPAN: 1.6, PACE_W: 0.5 },
             snap:   { TARGET: 0.22, TOL: 0.55, SPAN: 1.4 },
-            /* Tempo, the default (the owner, v1.334.0: "back swing then 2 or
+            /* Tempo, the default (the owner, v1.334.1: "back swing then 2 or
                3× speed on swing is good, but if you do it too much you get
                more slice … if you do quick and it's super straight you go
                far"). The swipe up should be RATIO times quicker than the
@@ -1704,7 +1704,12 @@ G3.CONFIG.TRACER = { MAX: 480, STEP: 0.12, PX: 0.9, W: 0.0025, MAX_W: 0.22, NEAR
    cup, kept below NDC of the frame (1 is the top edge; the HUD covers about
    the top fifth), never flatter than MIN. The pitch the player chose is
    remembered and gone back to once the flag fits at it again. */
-G3.CONFIG.AIM_PITCH_FIT = { TOP: 2.25, NDC: 0.5, MIN: 0.2 };
+/* A long hole's tee starts the same search from TEE rather than from the
+   default pitch, so the flag starts as high in the frame as it can be
+   (game.js `loadHole`), and against TEE_NDC: closer to the bar, leaving the
+   pin tag room under it. Both are required: the batch-7 merge dropped them
+   once and every long hole drew black (v1.334.1). */
+G3.CONFIG.AIM_PITCH_FIT = { TOP: 2.25, NDC: 0.5, MIN: 0.2, TEE: 0.9, TEE_NDC: 0.62 };
 
 /* A long hole played as the long game: real air (CONFIG.AIR), LONG_BALL's
    ball, the tracer, the chase (LONG_CAM) and the pin tag. Until v1.234.0
