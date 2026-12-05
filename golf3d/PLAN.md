@@ -25,6 +25,26 @@ standard: change the plan, not the pin.
 
 - (Sea Legs and Cold Store ace over 1%, but they are openers and are meant to
   be generous.)
+- **Every Way Up (`orbital`, v1.340.0) has never been looked at.** It shipped
+  on green suites without one screenshot: no turntable sheet, no game pass.
+  Look at all six holes (`node golf3d/tools/turntable.mjs orbital --views
+  plan,tee,hero` and `?course=orbital&hole=N`): the folds, the station theme
+  and props, and above all the new convex-bend camera (`render.js →
+  foldCamera`/`foldBlocked`) on Over the Hump, Giant Steps, Inside Out and
+  Overhang, where the ball goes round an outside edge. Up the Wall's shelf
+  uses the same camera now and needs a look too. The suites were also not
+  re-run after its two merges with master (version-only conflicts).
+
+## 1b. The suites outgrew the runner's time cap
+
+`tools/run-tests.mjs` gives a heavy suite a fixed 360 s (`timeoutMs: 360000`,
+line ~95). Run alone and uncapped on the owner's desktop at v1.337.0,
+`tests.html` took 249 s and `shader-tests.html` 353 s. Under any other load
+(another session's run, a stray headless Chrome) both go over the cap and are
+reported as "browser timed out — the suite hung", which they are not. Raise the
+cap, or make it an env setting, and check how close CI runs are to it. Sessions
+running suites at once on the one desktop is the usual cause, so a suite run
+there should first check that no other `run-tests.mjs` is going.
 
 ## 2. New surfaces and hazards — the owner's ask (v1.186.0)
 
@@ -180,6 +200,20 @@ Each is concrete and was left on purpose when the work around it shipped.
   since v1.100.
 
 ---
+
+- **Re-run the golf3d suites on a quiet machine.** v1.339.2 (the loading
+  screen's 20 s failsafe, `game.js` → `hideLoader`) was pushed with
+  `golf3d/tests.html` and `golf3d/shader-tests.html` timing out at 360 s while
+  WoW was running (CPU about 76%); `ui-tests.html` passed. Run
+  `node tools/run-tests.mjs golf3d` with nothing else open. If they still hang,
+  bisect against `master` before v1.339.2. Also check whether the owner's
+  stuck "Raking the bunkers" loader is gone, and whether the console shows the
+  "no first frame after 20 s" warning.
+- **`tools/merge-master.mjs` leaves conflict markers on Windows.** Twice it
+  printed "No conflicts left" while `index.html`, the other three pages and
+  `config.js` still held `<<<<<<<` blocks that differed only in version
+  strings (probably CRLF). Have it fail loudly if any marker remains, and
+  settle CRLF blocks.
 
 ## Findings worth keeping
 
