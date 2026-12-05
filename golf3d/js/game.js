@@ -810,6 +810,16 @@
            camera set once would be reset by the next one. */
         R.setCam({ yaw: state.aim.yaw, dist: 9, pitch: 0.46, view: 0,
                    mode: demo ? 'demo' : 'follow', lock: false });
+        /* …and on a long hole, tilted down until the flag sits just under the
+           bar along the top (the owner, v1.331.0: "place the flag so you can
+           see the distance, but as high up in the current camera view as
+           possible"): the steepest pitch, from AIM_PITCH_FIT.TEE down, at
+           which the top of the pin is still below the HUD — so the frame is
+           the whole way from the ball to the flag rather than a band of sky. */
+        if (!demo && G3.longHole(hole) && R.fitPitch) {
+            R.cam.pitch = R.fitPitch(hole, state.world.ball, state.aim.yaw,
+                                     C.AIM_PITCH_FIT.TEE, C.AIM_PITCH_FIT.TEE_NDC);
+        }
         syncView();
         syncSeat();
         R.state.lastBall.set(state.world.ball.x, state.world.ball.y, state.world.ball.z);
