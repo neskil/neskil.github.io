@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.331.0';
+G3.VERSION = '1.332.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1639,7 +1639,7 @@ G3.CONFIG.GROUND_FX = { AMOUNT: 0.65, SIZE: 0.85, ALPHA: 0.8, THROW: 0.85 };
 
    The irons used to share one lift (cl 0.295) whatever their loft, which
    put the 9 iron's top at 11 m under the 5 iron's 15 and the 7 iron at
-   under ten — the owner (v1.331.0): "9 goes much higher than 5 iron. Same
+   under ten — the owner (v1.332.0): "9 goes much higher than 5 iron. Same
    swing speed almost but path is different". It is the path: a more lofted
    face spins the ball harder, so it launches steeper, climbs on more lift
    and drops in steeper still. So the lift climbs with the loft now, each
