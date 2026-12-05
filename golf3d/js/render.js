@@ -10975,18 +10975,28 @@
             late.forEach(function (p) { p.usedTimes++; p.kept = true; });
             latePending = (latePending || []).concat(late);
         }
-        if (!fresh.length) return true;
-        var Uniforms = fresh[0].getUniforms().constructor, none = fresh[0].getUniforms();
-        fresh.forEach(function (p) {
-            var list = null;
-            /* Looked up for real the first time it is wanted — but not while
-               the count is still being answered as nought, or a late program
-               that a later hole's pass one meets would keep an empty list. */
-            p.getUniforms = function () {
-                return stubbing ? none : list || (list = new Uniforms(gl, p.program));
-            };
-            if (late.indexOf(p) < 0) linkCheck(gl, p);
-        });
+        /* Pass two runs even when pass one made no new program. Every
+           material pass one met was filed an empty uniform list, new
+           program or kept one, and only pass two's dispose-and-compile
+           gives it a real one. A hole made entirely of kept programs (the
+           third hole of a course, often) used to return here, and was
+           drawn with no colour, map or alpha of its own: each material
+           took whatever the last one on its program left behind, and the
+           ground went black and the leaf cards white squares (the owner,
+           v1.339.1, on desktop Chrome, which has the extension). */
+        if (fresh.length) {
+            var Uniforms = fresh[0].getUniforms().constructor, none = fresh[0].getUniforms();
+            fresh.forEach(function (p) {
+                var list = null;
+                /* Looked up for real the first time it is wanted — but not while
+                   the count is still being answered as nought, or a late program
+                   that a later hole's pass one meets would keep an empty list. */
+                p.getUniforms = function () {
+                    return stubbing ? none : list || (list = new Uniforms(gl, p.program));
+                };
+                if (late.indexOf(p) < 0) linkCheck(gl, p);
+            });
+        }
 
         held = r.info.programs.slice();
         held.forEach(function (p) { p.usedTimes++; });
