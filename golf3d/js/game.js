@@ -1079,7 +1079,7 @@
         // Last, so nothing above can put back what a bunker takes away
         // (physics.fromLie): out of sand a long club has a lower ceiling.
         shot.power = P.fromLie(shot.power, state.club, lie && P.lieOf(lie.pad));
-        // …and sand between the face and the ball takes half the backspin.
+        // …and sand between the face and the ball takes most of the backspin.
         shot.bite = (shot.bite || 0) * P.lieSpin(lie && P.lieOf(lie.pad));
         if (!P.launch(state.world, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return;
         if (ask) state.world.ball.bite = shot.bite;
@@ -3519,12 +3519,16 @@
             lieBag = state.bag.filter(function (c) { return P.playable(c, kind); });
             if (lieBag.length && lieBag.length < state.bag.length) why = 'sand';
             else lieBag = null;
+        } else if (hole.longGame && C.LIE_POWER && C.LIE_POWER[kind] !== undefined) {
+            // The rough keeps the whole bag; only the cards change.
+            why = kind;
         }
         if (why === (state.lieBagFor || null)) return;
         state.greenBag = lieBag;
         state.lieBagFor = why;
         // The cards in the bag say what each club reaches from here.
-        state.lieCards = why === 'sand' ? lieCards(lieBag, kind, hole) : lieCards(state.bag, null, hole);
+        state.lieCards = why === 'sand' ? lieCards(lieBag, kind, hole) :
+            why && why !== 'green' ? lieCards(state.bag, kind, hole) : lieCards(state.bag, null, hole);
         if (G3.bag && G3.bag.setLie) G3.bag.setLie(state.lieCards);
         if (G3.bag && G3.bag.setBag) G3.bag.setBag(bag());
         if (why === 'green' && state.club !== putter) {
@@ -3572,6 +3576,8 @@
                 var carry = w.firstLand ? w.firstLand.z : 0;
                 P.settle(w);
                 lieCardMemo[key] = { power: Math.round(cap * 10) / 10, carry: carry, total: w.ball.z };
+                // Which lie cut it, for the card's band and the picker; none when uncut.
+                if (cap < club.power) lieCardMemo[key].lie = kind;
             }
             (out = out || {})[club.id] = lieCardMemo[key];
         });
@@ -4831,11 +4837,11 @@
         // the readout says so rather than promising the fairway's distance.
         var cap = P.lieCeiling(club, lieKind());
         var capped = cap < club.power;
-        var key = [club.id, shapeNow(), kind, hole.gravity || 1, hole.longGame, G3.longHole(hole), capped].join('|');
+        var key = [club.id, shapeNow(), kind, hole.gravity || 1, hole.longGame, G3.longHole(hole), capped, cap].join('|');
         if (key === lastRun) return;
         lastRun = key;
         var t = runTable(club, kind, shapeNow(), hole.gravity || 1, G3.longHole(hole));
-        $('power-dist').textContent = (capped ? 'sand: max ' : 'full ') +
+        $('power-dist').textContent = (capped ? lieKind() + ': max ' : 'full ') +
             G3.distance.bandText(runAt(t, capped ? cap : club.power, club), hole);
     }
 
@@ -4849,14 +4855,15 @@
     function syncLieChip() {
         var club = state.club, kind = state.phase === 'aim' && club && !state.course.isRange ? lieKind() : null;
         var spin = P.lieSpin(kind), cap = club ? P.lieCeiling(club, kind) : Infinity;
-        var on = kind === 'sand' && club.id !== 'putter';
+        var on = !!club && club.id !== 'putter' && (kind === 'sand' || (state.world.hole.longGame && (spin < 1 || cap < club.power)));
         var power = on ? Math.round(Math.min(1, cap / club.power) * 100) : 100;
-        var key = on ? club.id + '|' + power + '|' + spin : '';
+        var key = on ? club.id + '|' + kind + '|' + power + '|' + spin : '';
         if (key === lastLieChip) return;
         lastLieChip = key;
         var chip = $('lie-chip');
         chip.hidden = !on;
         if (!on) return;
+        $('lie-name').textContent = kind === 'sand' ? 'Bunker' : kind === 'beach' ? 'Beach' : 'Rough';
         $('lie-power').textContent = power + '%';
         $('lie-spin').textContent = Math.round(spin * 100) + '%';
         chip.classList.toggle('cut', power < 100);
@@ -5037,7 +5044,7 @@
         // Out of a bunker, the reach the sand leaves it (syncLie, lieCards).
         var card = (state.lieCards && state.lieCards[club.id]) || club;
         var totalText = card.total ? ' · reach <b>' + G3.distance.bandText(card.total, state.world.hole) + '</b>' +
-            (card !== club ? ' from sand' : '') : '';
+            (card.lie ? ' from ' + card.lie : '') : '';
         var biteText = club.bite ? ' · bite <b>' + Math.round(club.bite * 100) + '%</b>' : '';
         // One line on a phone: the key only where there is a keyboard
         // (style.css hides .pk-key on touch), and the power units left to the

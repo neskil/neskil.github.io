@@ -2117,8 +2117,8 @@
         return power * (1 + C.OVER_GAIN * t * t);
     }
 
-    /* What a club can deliver from where the ball lies — today, that is
-       whether it is in a bunker. Out of sand an iron keeps CONFIG's
+    /* What a club can deliver from where the ball lies: a bunker most of
+       all, and the rough a little (below). Out of sand an iron keeps CONFIG's
        `club.sand` of its ceiling and no more: a cap rather than a scale, so a
        half swing out of a bunker is the same half swing it always was, and
        only the top of the meter is gone. A club with no `sand` — the putter,
@@ -2129,7 +2129,14 @@
        shot, its preview, the distance readout and the bot all ask here, so
        the cone never draws a shot out of a bunker that will not be played. */
     function lieCeiling(club, kind) {
-        return kind === 'sand' && club && club.sand !== undefined ? club.power * club.sand : Infinity;
+        if (!club) return Infinity;
+        if (kind === 'sand') return club.sand !== undefined ? club.power * club.sand : Infinity;
+        /* Off the fairway — rough, or an island's beach — every lofted club
+           keeps CONFIG.LIE_POWER of its swing: a small cut, so the fairway
+           pays (the owner, v1.330.3). Most of what the rough costs is spin
+           (LIE_SPIN). The putter rolls the ball and is never cut. */
+        var k = C.LIE_POWER && C.LIE_POWER[kind];
+        return k !== undefined && club.loft > 0 ? club.power * k : Infinity;
     }
     /* The lie a pad gives a ball sitting on it, as lieCeiling reads it.
        A beach is sand underfoot — it rolls and lands as sand — but it is
@@ -2137,7 +2144,7 @@
        them (courses → `island`), and reading the whole shore as a bunker
        took the driver away and a fifth of every iron's pace anywhere off
        the grass, so a lagoon the hole asks you to carry could not be
-       carried from the beach (v1.330.2). */
+       carried from the beach (v1.330.2). A beach plays as rough (LIE_POWER). */
     function lieOf(pad) {
         if (!pad) return null;
         return pad.kind === 'sand' && pad.beach ? 'beach' : pad.kind;

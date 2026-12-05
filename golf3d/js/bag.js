@@ -3194,7 +3194,7 @@
         var bandText = (held ? 'IN HAND' : 'KEY ' + club.key) +
             ' \u00b7 LOFT ' + Math.round(club.loft * 180 / Math.PI) + '\u00b0';
         if (club.bite) bandText += ' \u00b7 BITE ' + Math.round(club.bite * 100) + '%';
-        if (LIE && LIE[club.id]) bandText += ' \u00b7 SAND';
+        if (LIE && LIE[club.id] && LIE[club.id].lie) bandText += ' \u00b7 ' + LIE[club.id].lie.toUpperCase();
         g.fillText(bandText, W / 2, 4 + BAND_H / 2);
 
         /* The name, in the page's own face, in one flat colour: a gradient
