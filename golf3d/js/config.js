@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.334.0';
+G3.VERSION = '1.335.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -375,27 +375,35 @@ G3.CONFIG = {
                far too quick or too slow costs a little, not a lot. */
             rhythm: { IDEAL: 1, TOL: 0.8, SPAN: 1.8, PACE: 0.25, PACE_TOL: 1.3, PACE_SPAN: 1.6, PACE_W: 0.5 },
             snap:   { TARGET: 0.22, TOL: 0.55, SPAN: 1.4 },
-            /* Tempo, the default (the owner, v1.334.0: "back swing then 2 or
-               3× speed on swing is good, but if you do it too much you get
-               more slice … if you do quick and it's super straight you go
-               far"). The swipe up should be RATIO times quicker than the
-               pull down: RATIO_LOW for a little chip, RATIO_FULL at a full
-               swing and RATIO_TOP at the end of the overdraw — so the harder
-               the shot, the quicker the strike. TOL_LO doublings slower is
-               still clean, TOL_HI quicker (plus STRAIGHT more when the line
-               is dead straight). Past the quick edge it comes over the top:
-               SPAN_HI more is a full slice that starts PULL to the left and
-               curves right, worse by CROOKED for a crooked line. Past the
-               slow edge it hangs back: SPAN_LO more is a full push that
-               HOOKs back. Inside the band, the quicker and straighter, the
-               further: up to GAIN more distance at the quick edge, from
-               GAIN_FROM of a full swing up. BACK_MIN is the least a pull is
-               timed at (a flick down is not a slow backswing to be quicker
-               than) and FAST_OK a swipe up too quick to have quit on it. */
+            /* Tempo, the default (the owner, v1.333.0–v1.335.0: "back swing
+               then 2 or 3× speed on swing is good"; then "speed should not
+               affect right and left. It's a multiplier … ok is a range there.
+               But it can affect range past 100% swing"; "too high speed and
+               you amplify slice/draw … it's a span"). The swipe up should
+               be RATIO times quicker than the pull down: RATIO_LOW for a
+               little chip, RATIO_FULL at a full swing and RATIO_TOP at the
+               end of the overdraw — the harder the shot, the quicker the
+               strike. TOL_LO doublings slower and TOL_HI quicker (plus
+               STRAIGHT more when the line is dead straight) is the band that
+               is simply fine. Past its slow edge, SPAN_LO more loses SLOW_LOSS
+               of the distance; past its quick edge, SPAN_HI more multiplies
+               the swipe's own miss — its lean and its loop — by 1 + AMP
+               (below). Never a direction of its own. Past a full swing
+               the band pays: up to GAIN more distance at its quick edge,
+               eased in over the first GAIN_OVER of the overdraw. BACK_MIN is
+               the least a pull is timed at (a flick down is not a slow
+               backswing to be quicker than) and FAST_OK a swipe up too quick
+               to have hung back on. */
             tempo:  { RATIO_LOW: 1.3, RATIO_FULL: 2.2, RATIO_TOP: 2.8, TOL_LO: 0.55, TOL_HI: 0.45, STRAIGHT: 0.3,
-                      SPAN_HI: 1.0, SPAN_LO: 1.2, PULL: 0.8, PUSH: 0.8, HOOK: 0.8, CROOKED: 0.5,
-                      GAIN: 0.07, GAIN_FROM: 0.5, BACK_MIN: 0.15, FAST_OK: 0.1 },
-            LINE: 0.6,
+                      SPAN_HI: 1.0, SPAN_LO: 1.2, SLOW_LOSS: 0.3,
+                      GAIN: 0.08, GAIN_OVER: 0.6, BACK_MIN: 0.15, FAST_OK: 0.1 },
+            /* How much of a timing miss goes on the line by itself: none (the
+               owner, v1.335.0 — left and right are the swipe's shape). AMP is
+               how much a fully rushed swing multiplies that shape's miss on
+               top (1 + AMP times the lean and the loop), under every timing;
+               a rushed putt also runs long (PUTT.JAB). */
+            LINE: 0,
+            AMP: 1.0,
             POWER_LOSS: 0.3
         },
         /* MIN was 0.09, IDEAL 0.18: a right thumb's own arc up a full pull
@@ -410,12 +418,15 @@ G3.CONFIG = {
            up the other — a loop — read as straight before, because only the
            two ends of the swipe up were looked at. FREE is let go: a thumb's
            own arc, retraced, is about 0.17, plus room for a shake on the way
-           down. Past it the line is charged up to MAX of a full miss, over
-           SPAN; the last quarter of the swipe up says which way (a thumb
-           finishing across the line to the left pulls it left). Kept mild on
-           the owner's word — lower MAX if it plays too hard. A shape drawn on
-           purpose is not charged twice: its bow comes off the width first. */
-        WIDE: { FREE: 0.28, SPAN: 0.35, MAX: 0.35, TAIL: 0.25 },
+           down. On a full swing the loop is the path, and it curves the ball
+           (v1.335.0, the owner: "right and left is the shape of the back
+           swing and up swing"): up to CURVE of a full slice or hook over SPAN,
+           and which way is which side of the pull the swipe came back up on
+           (swing.js `wideCurve`). On a putt, which cannot curve, it charges
+           the line instead, up to MAX of a full miss, the way the last
+           quarter of the swipe up was heading. A shape drawn on purpose is
+           not charged twice: its bow comes off the width first. */
+        WIDE: { FREE: 0.28, SPAN: 0.35, MAX: 0.35, TAIL: 0.25, CURVE: 0.85 },
         /* A scribble rather than a swing (swing.js `swipeMess`, `swipeJunk`):
            a path more than RATIO times as long as a clean pull-and-swipe of
            the same depth (plus SLACK px), or more than TURNS changes between
@@ -449,10 +460,10 @@ G3.CONFIG = {
            slipped, not a swing. A club with no loft has no spin to give, so
            letting go early with a putter is still no shot. */
         SPIN_AT: { MIN: 0.45, IDEAL: 0.75, FLAT: 0.05, SPAN: 0.25 },
-        /* The curve a mistimed swing puts on the ball (swing.js `curveSpin`):
-           a full slice or hook turns the ball TURN across its flight — more
-           than a fade asked for on purpose, and with no start line set to
-           bring it back — capped at SPIN_MAX of sidespin. */
+        /* The curve a loop puts on the ball (swing.js `wideCurve`,
+           `curveSpin`): a full slice or hook turns the ball TURN across its
+           flight — more than a fade asked for on purpose, and with no start
+           line set to bring it back — capped at SPIN_MAX of sidespin. */
         CURVE: { TURN: 22 * Math.PI / 180, SPIN_MAX: 2.6 }
     },
 
