@@ -2131,6 +2131,17 @@
     function lieCeiling(club, kind) {
         return kind === 'sand' && club && club.sand !== undefined ? club.power * club.sand : Infinity;
     }
+    /* The lie a pad gives a ball sitting on it, as lieCeiling reads it.
+       A beach is sand underfoot — it rolls and lands as sand — but it is
+       not a bunker: the island holes are discs of beach with grass laid in
+       them (courses → `island`), and reading the whole shore as a bunker
+       took the driver away and a fifth of every iron's pace anywhere off
+       the grass, so a lagoon the hole asks you to carry could not be
+       carried from the beach (v1.330.2). */
+    function lieOf(pad) {
+        if (!pad) return null;
+        return pad.kind === 'sand' && pad.beach ? 'beach' : pad.kind;
+    }
     function fromLie(power, club, kind) {
         return Math.min(power, lieCeiling(club, kind));
     }
@@ -3489,6 +3500,7 @@
         deliver: deliver,
         lieCeiling: lieCeiling,
         fromLie: fromLie,
+        lieOf: lieOf,
         lieSpin: lieSpin,
         playable: playable,
         spray: spray,

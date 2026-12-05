@@ -12601,7 +12601,7 @@
        (the owner: "the auto adjust aim would also be nice if it adjusted the
        vertical angle a bit as well"). */
     var _fitCam = new THREE.PerspectiveCamera(), _fitSeat = {}, _fitP = new THREE.Vector3();
-    function fitPitch(hole, ball, yaw, most) {
+    function fitPitch(hole, ball, yaw, most, ndc) {
         var c = R.cam, F = C.AIM_PITCH_FIT;
         if (!hole || !hole.cup || !ball || c.mode !== 'follow' || c.lock) return most;
         /* Everything seatFor reads that is not the seat itself is set aside
@@ -12632,7 +12632,7 @@
             _fitCam.lookAt(_fitSeat.tx, _fitSeat.ty, _fitSeat.tz);
             _fitCam.updateMatrixWorld();
             _fitP.set(hole.cup.x, top, hole.cup.z).project(_fitCam);
-            if (_fitP.z < 1 && _fitP.y <= F.NDC) { fits = true; break; }
+            if (_fitP.z < 1 && _fitP.y <= (ndc || F.NDC)) { fits = true; break; }
         }
         c.yaw = keep.yaw; c.pitch = keep.pitch; c.kick = keep.kick; c.speedPull = keep.pull;
         if (R.chase) R.chase.w = keep.chase;

@@ -3284,11 +3284,12 @@
             }
         }
 
-        /* No bench behind the tee any more (v1.310.0 put one on every long
-           hole; v1.333.0, the owner on Over the Water: "Remove all the
-           benches behind the tee. They are distracting the view"): it stood
-           three units back on the line, which is where the camera looks
-           from. */
+        /* No bench by the tee any more. v1.310.0 put one 3.1 straight behind
+           every long tee; v1.331.0 moved it beside the tee, off the camera
+           ("the bench is in the way for the camera"); v1.333.0 took it out
+           (the owner on Over the Water, rated on the build before that move:
+           "Remove All the benches behind the tee. They are distracting the
+           view"). */
 
         if (!f) return out;
         var area = f.w * f.d;
@@ -8332,6 +8333,7 @@
             o.wild === undefined ? 0.05 : o.wild, keySeed(cx, cz, rx, o), o.bays);
         p.inlay = false;
         p.shelf = KEY_SHELF;
+        p.beach = true;     // sand underfoot, but not a bunker (physics.lieOf)
         return p;
     }
     /* Ground standing `h` above the beach, with sides: a headland the tee is
