@@ -251,8 +251,14 @@ Each is concrete and was left on purpose when the work around it shipped.
 - **`tools/merge-master.mjs` leaves conflict markers on Windows.** Twice it
   printed "No conflicts left" while `index.html`, the other three pages and
   `config.js` still held `<<<<<<<` blocks that differed only in version
-  strings (probably CRLF). Have it fail loudly if any marker remains, and
-  settle CRLF blocks.
+  strings. Cause (found on the leaf-card trees merge, v1.339.0): the block
+  regex at `tools/merge-master.mjs:72` matches `
+` only, so in a CRLF
+  checkout nothing matches — and it then *stages* the file, markers and all,
+  so `git diff --diff-filter=U` goes quiet and a plain commit ships them.
+  Match `?
+`, refuse to stage a file that still holds a marker line,
+  and have `check-merges.mjs` fail on a committed one.
 
 ## Findings worth keeping
 

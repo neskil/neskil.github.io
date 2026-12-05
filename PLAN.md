@@ -17,24 +17,6 @@ Discoveries from the November 2026 repo sweep, ordered by impact. Phase 2 (`carg
 - ~~Root `index.html`~~ (done): extracted `style.css` and `js/home.js`, keeping the tiny theme/perf-tier head script inline to avoid FOUC.
 - Same pattern applies to `cargo-lander/index.html` (~146 KB), `car/index.html` (~134 KB), and `converter/index.html` (~93 KB).
 
-## 0. `tools/merge-master.mjs` misses conflicts in CRLF files — fix first
-
-Found merging the leaf-card trees (golf3d v1.339.0) on a Windows checkout. The
-conflict-block regex (line 72) matches `
-` only, so in a file checked out
-with CRLF line endings no `<<<<<<< … >>>>>>>` block matches and nothing is
-settled. Worse, it then stages the file with the markers still in it and
-prints "No conflicts left", so `git diff --diff-filter=U` goes quiet and a
-plain commit would ship the markers. It hit six files (golf3d/js/config.js, the
-four pages' `?v=`, root index.html); they were settled by hand.
-
-- **Action**: match `?
-` throughout the block regex (or normalise to
-  `
-` and write the file back with its own ending), and before staging,
-  refuse any file that still contains a line starting `<<<<<<< `, `=======`
-  or `>>>>>>> `. `check-merges.mjs` could fail on a committed marker as well.
-
 ## 4. Speed up headless test suite (`tools/run-tests.mjs`)
 
 - Baseline prior to the newest suites was 19 suites in ~50–60s (`CONCURRENCY = 3`, alphabetical order). Four suites dominate wall-clock time:
@@ -46,7 +28,6 @@ four pages' `?v=`, root index.html); they were settled by hand.
   1. ~~Schedule known slow suites longest-first in `tools/run-tests.mjs` instead of alphabetical order, and raise default `CONCURRENCY`~~ (done — `HEAVY_SUITES` scheduled first with `CONCURRENCY = 4`, plus `*-check.html` harnesses and `viz-poc/tests.html` added to discovery).
   2. Profile `golf/tests.html` (45 `simulate` loops) and `golf3d/tests.html` for redundant simulation steps, and replace `setTimeout(..., 10)` polling in `golf/ui-tests.html` with `requestAnimationFrame` / event-driven waits.
   3. **Throttle heavy WebGL suites separately**: running 4 `HEAVY_SUITES` concurrently on software-WebGL VMs starves CPU and can push `golf3d/tests.html` and `golf3d/shader-tests.html` past their 360s timeout (and introduce timing flakes in concurrent suites like `cargo-lander/tests.html`, which passes in ~7s in isolation). Run `HEAVY_SUITES` at concurrency 1–2 before fanning out to 4 for lightweight suites.
-  4. **`golf3d/shader-tests.html` is near its limit even alone**: ~335–340s on the owner's Windows box (SwiftShader) against the 360s heavy timeout (Dec 2026), and it timed out the moment the machine was busy. Either split it or raise the heavy timeout; `golf3d/tests.html` is ~250s alone.
 
 ## 5. Remaining git & branch hygiene
 
