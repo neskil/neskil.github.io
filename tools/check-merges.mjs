@@ -87,6 +87,16 @@ function fileAt(rev, path) {
     return tryGit('show', `${rev}:${path}`);
 }
 
+const MARKER_LINE_RE = /^(?:<<<<<<< |>>>>>>> )/;
+
+function findConflictMarkers(text) {
+    const lines = text.split(/\r?\n/), hits = [];
+    for (let i = 0; i < lines.length; i++) {
+        if (MARKER_LINE_RE.test(lines[i])) hits.push({ line: i + 1, text: lines[i] });
+    }
+    return hits;
+}
+
 function checkMerge(sha) {
     const parents = git('rev-list', '--parents', '-n', '1', sha).trim().split(/\s+/).slice(1);
     if (parents.length < 2) return null;
@@ -99,12 +109,19 @@ function checkMerge(sha) {
         { name: 'second parent', rev: b, ch: changes(o, b) },
     ];
     const drops = [];
+    const markers = [];
+    const checkedMarkers = new Set();
     let resolved = 0;
     sides.forEach((side, i) => {
         const other = sides[1 - i];
         for (const [path, c] of side.ch) {
-            if (!c.lines.length) continue;
             const merged = fileAt(sha, path);
+            if (merged !== null && !checkedMarkers.has(path)) {
+                checkedMarkers.add(path);
+                const hits = findConflictMarkers(merged);
+                if (hits.length) markers.push({ path, hits });
+            }
+            if (!c.lines.length) continue;
             if (merged === null) {
                 // Deleted in the merge. Only a drop if the other side did not delete it.
                 if (fileAt(other.rev, path) !== null) drops.push({ side, path, lost: c.lines.map((l) => l.text), deleted: true });
@@ -123,7 +140,7 @@ function checkMerge(sha) {
             if (lost.length) drops.push({ side, path, lost, deleted: false });
         }
     });
-    return { sha, subject: git('log', '-1', '--format=%s', sha).trim(), drops, resolved };
+    return { sha, subject: git('log', '-1', '--format=%s', sha).trim(), drops, markers, resolved };
 }
 
 function mergesIn(args) {
@@ -155,12 +172,18 @@ let bad = 0;
 for (const sha of merges) {
     const r = checkMerge(sha);
     if (!r) continue;
-    if (!r.drops.length) {
+    if (!r.drops.length && !r.markers.length) {
         console.log(`ok    ${sha.slice(0, 9)} ${r.subject}${r.resolved ? `  (${r.resolved} line(s) settled where both sides edited the same lines)` : ''}`);
         continue;
     }
     bad++;
-    console.log(`DROP  ${sha.slice(0, 9)} ${r.subject}`);
+    const tag = r.drops.length && r.markers.length ? 'BAD ' : r.markers.length ? 'MARK' : 'DROP';
+    console.log(`${tag}  ${sha.slice(0, 9)} ${r.subject}`);
+    for (const m of r.markers) {
+        console.log(`        ${m.path} — ${m.hits.length} committed conflict marker line(s)`);
+        for (const h of m.hits.slice(0, 4)) console.log(`          L${h.line}: ${h.text.trim().slice(0, 110)}`);
+        if (m.hits.length > 4) console.log(`          … and ${m.hits.length - 4} more`);
+    }
     for (const f of r.drops) {
         const why = f.deleted ? 'file deleted by the merge' : `${f.lost.length} line(s) lost, where the other side had not touched them`;
         console.log(`        ${f.path} — ${f.side.name} (${f.side.rev.slice(0, 9)}): ${why}`);
@@ -169,7 +192,7 @@ for (const sha of merges) {
     }
 }
 if (bad) {
-    console.log(`\n${bad} merge(s) look like they dropped work. See .agents/AGENTS.md → "Merging master".`);
+    console.log(`\n${bad} merge(s) failed verification (dropped work or committed conflict markers). See .agents/AGENTS.md → "Merging master".`);
     process.exit(1);
 }
-console.log(`\n${merges.length} merge(s) checked — nothing dropped.`);
+console.log(`\n${merges.length} merge(s) checked — nothing dropped, no conflict markers.`);

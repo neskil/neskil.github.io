@@ -32,7 +32,10 @@ function tryGit(...args) {
 }
 
 const VERSION_RE = /\d+\.\d+\.\d+/g;
-function mask(s) { return s.replace(/\?v=[0-9][0-9A-Za-z.\-]*/g, '?v=<V>').replace(VERSION_RE, '<V>'); }
+const MARKER_RE = /^(?:<<<<<<< |>>>>>>> )/m;
+function mask(s) {
+    return s.replace(/\r\n/g, '\n').replace(/\?v=[0-9][0-9A-Za-z.\-]*/g, '?v=<V>').replace(VERSION_RE, '<V>');
+}
 function cmp(a, b) {
     const x = a.split('.').map(Number), y = b.split('.').map(Number);
     for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
@@ -68,8 +71,8 @@ const left = [];
 for (const file of unmerged) {
     const text = readFileSync(file, 'utf8');
     let open = 0;
-    // <<<<<<< ours … [||||||| base …] ======= theirs >>>>>>>
-    const out = text.replace(/^<<<<<<< [^\n]*\n([\s\S]*?)(?:^\|\|\|\|\|\|\| [^\n]*\n[\s\S]*?)?^=======\n([\s\S]*?)^>>>>>>> [^\n]*\n/gm,
+    // <<<<<<< ours … [||||||| base …] ======= theirs >>>>>>> (LF or CRLF)
+    const out = text.replace(/^<<<<<<< [^\r\n]*\r?\n([\s\S]*?)(?:^\|\|\|\|\|\|\| [^\r\n]*\r?\n[\s\S]*?)?^=======\r?\n([\s\S]*?)^>>>>>>> [^\r\n]*(?:\r?\n|$)/gm,
         (block, ours, theirs) => {
             if (mask(ours) !== mask(theirs)) { open++; return block; }
             const a = top(ours), b = top(theirs);
@@ -80,8 +83,16 @@ for (const file of unmerged) {
             return pick;
         });
     if (out !== text) writeFileSync(file, out);
-    if (open) left.push(`${file} (${open} conflict${open > 1 ? 's' : ''})`);
-    else git('add', '--', file);
+    // Never stage a file that still carries conflict markers — even if a block
+    // did not match the pattern above, leaving it unmerged stops a plain commit
+    // from shipping markers.
+    const stillMarked = MARKER_RE.test(out);
+    if (open || stillMarked) {
+        const detail = open ? `${open} conflict${open > 1 ? 's' : ''}` : 'unresolved conflict markers';
+        left.push(`${file} (${detail})`);
+    } else {
+        git('add', '--', file);
+    }
 }
 
 if (settled) console.log(`Settled ${settled} version-only conflict block(s), each to the higher version.`);
