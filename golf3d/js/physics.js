@@ -3295,6 +3295,16 @@
         var b = w.ball, dx = b.x - x, dz = b.z - z;
         if (dx * dx + dz * dz > 0.25 * 0.25) return null;
         if (!dryAt(hole, b.x, b.z)) return null;
+        /* …and it stays there when it is put down there. A ball that creeps
+           to a stop on a bank passes the settle above, and the drop places
+           the ball where it stopped, not where it was let go: on Homeward a
+           line stop crept still beside the pond and, set down on that very
+           spot, rolled in (v1.337.0). */
+        var again = createWorld(hole, { x: b.x, y: b.y, z: b.z }, time);
+        again.moving = true;
+        settle(again, 5);
+        var ax = again.ball.x - b.x, az = again.ball.z - b.z;
+        if (again.sunk || again.splash || again.out || again.moving || ax * ax + az * az > 0.25 * 0.25) return null;
         return { x: b.x, y: b.y, z: b.z };
     }
 

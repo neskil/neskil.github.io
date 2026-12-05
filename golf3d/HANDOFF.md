@@ -396,12 +396,25 @@ kept and still waiting. Nineteen released holes were rated:
   `addGardenProp`: `torii`, `toro`, `pagoda`). The two benches by its tees
   went too. The holes' shapes are unchanged; Two Brooks (fun 1, look 1) may
   want more than paint. **Not yet seen.**
-- **Ember Hill** (`emberwood:5`), **The Ravine** (`dunmore:5`): fix, `dull`,
-  no note. Not done this round: each wants a decision only it has (lesson
-  10's question, "what is the challenge?"), and that is a redesign apiece.
-- **The Sandhill** (`whinstone:2`, keep: "Water looks could be improved"):
-  not done; the water shader is every course's, so it is a change to look
-  at on every water hole, not this one.
+- **Ember Hill** (`emberwood:5`, fix, `dull`, no note), v1.337.0: the
+  challenge is the second shot. The fairway drifts left then right, and three
+  pools lie where the bot's drives and seconds come down (z 20–45); a bunker
+  short left of a green moved right, a tree in the right of the lay-up and one
+  behind the green, the hills lopsided, the bench gone. The bot with hands
+  3.8 → 4.0 on the par five, never wet. **Not yet seen.**
+- **The Ravine** (`dunmore:5`, fix, `dull`, no note), v1.337.0: off the bluff
+  drives were flying the gorge by fifteen units. It now slants across where
+  drives come down (z 33 left to 42 right, in rough of its own: no fairway on
+  its banks), the green moved right along a fairway that bends to it, a cross
+  bunker left of the approach and one tree back right. The bot with hands
+  3.1 → 3.3, now and then in the gorge. Still under par for that player: if it
+  comes back `dull`, a longer hole (par five over the gorge) is the next move.
+  **Not yet seen.**
+- **The Sandhill** (`whinstone:2`, keep: "Water looks could be improved"),
+  v1.337.0: its water is the creek round the hole, and every creek now has a
+  dark bed under see-through water (render.js → `addCreek`), so it reads as
+  water over a streambed rather than a painted blue strip. Every creek on
+  every course changes with it. **Not yet seen.**
 - Keeps with no note (The Vault fun 5, The Peninsula fun 5, "More like this,
   is asymetrical and therefore fun, new challenge", The Slide, The Whins, The
   Cape, Landfall, The Atoll): nothing asked. The Peninsula's note is the
