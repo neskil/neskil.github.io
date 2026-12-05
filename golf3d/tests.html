@@ -3239,7 +3239,7 @@
                 var g = two.pads.filter(function (p) {
                     return p.kind === 'green' && P.padContains(p, two.cup.x, two.cup.z);
                 })[0];
-                assert('on shared ground another hole's green plays as fairway',
+                assert("on shared ground another hole's green plays as fairway",
                     !!g && P.lieOf(g, three) === 'fairway' && P.lieOf(g, two) === 'green' && P.lieOf(g) === 'green');
             })();
 
