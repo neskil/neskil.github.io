@@ -126,10 +126,13 @@ Folder-based routing — each major page or app is fully isolated with its own
 
 The owner runs several Claude sessions at once, so `master` moves under every
 one of them, and almost every merge conflicts on the same lines: the version
-strings (`G3.VERSION`, every `?v=`). That is where work gets lost. Seven merges
-in golf3d's history dropped another session's changes — whole comment blocks,
-menu cases, CSS — and one session today did it again before its tests caught
-it. Every time it was the same move:
+strings (`G3.VERSION`, every `?v=`). That is where work gets lost. At least
+nine merges in golf3d's history dropped another session's changes — whole
+comment blocks, menu cases, CSS. One took the long tee's camera numbers and
+every long hole drew black (v1.334.1); the same one quietly undid the owner's
+"9 iron flies higher than the 5" for three releases before anyone noticed
+(restored v1.335.2), because nothing on screen broke. Every time it was the
+same move:
 
 > The conflict looks like nothing but version numbers, so the file is resolved
 > with `git checkout --ours <file>` (or `--theirs`, or
