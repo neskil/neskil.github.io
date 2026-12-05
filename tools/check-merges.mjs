@@ -3,7 +3,7 @@
 //
 //   node tools/check-merges.mjs                 # the merge you are about to push (HEAD, if it is one)
 //   node tools/check-merges.mjs origin/master..HEAD   # every merge in a range
-//   node tools/check-merges.mjs --last 40       # the last 40 merges on master's first-parent line
+//   node tools/check-merges.mjs --last 40       # the last 40 merges in master's history, side branches included
 //   node tools/check-merges.mjs <sha> [<sha>…]  # particular merges
 //
 // The failure it exists for (.agents/AGENTS.md → "Merging master"): a conflict
@@ -131,7 +131,7 @@ function mergesIn(args) {
     if (lastAt >= 0) {
         const n = Number(args[lastAt + 1]) || 20;
         const ref = tryGit('rev-parse', '--verify', '-q', 'origin/master') ? 'origin/master' : 'HEAD';
-        return git('rev-list', '--merges', '--first-parent', '-n', String(n), ref).trim().split('\n').filter(Boolean);
+        return git('rev-list', '--merges', '-n', String(n), ref).trim().split('\n').filter(Boolean);
     }
     if (!args.length) {
         const head = git('rev-parse', 'HEAD').trim();
