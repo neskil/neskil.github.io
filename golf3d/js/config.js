@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.332.0';
+G3.VERSION = '1.333.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -585,7 +585,11 @@ G3.CONFIG = {
            flight's lift it flies thirteen and climbs two, and finishes where
            it did. With the lift every loft gets now (AIR_LIFT) it climbs three
            and a quarter — as high as a drive, the way a real 7 iron does —
-           and comes down at 47° rather than 33°, still finishing at eighteen. */
+           and comes down at 47° rather than 33°, still finishing at eighteen.
+           Since v1.333.0 it is longer — 16.8 of power, twenty-three and a
+           half all told, 129 m in the long game — so the bag steps down
+           149 / 129 / 106 m like a real set, and a part swing fills in
+           below it (see AIR). */
         /* The irons either side of the 7 are the gaps the long game's own
            holes leave. A par 5 is seventy to ninety metres, so the second
            shot after a drive is twenty-five to forty-five — past the 7 iron's
@@ -601,13 +605,13 @@ G3.CONFIG = {
         },
         {
             id: 'iron', name: '7 Iron', short: '7i', key: '4',
-            loft: 22 * Math.PI / 180, power: 14.4, carry: 13.9, total: 17.9, sand: 0.85,
+            loft: 22 * Math.PI / 180, power: 16.8, carry: 18.5, total: 23.4, sand: 0.73,
             shapes: ['draw', 'fade', 'backspin', 'topped'],
             blurb: 'The long approach. Carries what the driver runs into.'
         },
         {
             id: 'iron9', name: '9 Iron', short: '9i', key: '5',
-            loft: 32 * Math.PI / 180, power: 13.3, carry: 11.0, total: 14.1, sand: 0.90,
+            loft: 32 * Math.PI / 180, power: 16, carry: 15.2, total: 19.2, sand: 0.75,
             shapes: ['draw', 'fade', 'backspin', 'topped'],
             blurb: 'The short iron. High at the flag, and it still releases a little.'
         },
@@ -1642,22 +1646,23 @@ G3.CONFIG.GROUND_FX = { AMOUNT: 0.65, SIZE: 0.85, ALPHA: 0.8, THROW: 0.85 };
    under ten — the owner (v1.332.0): "9 goes much higher than 5 iron. Same
    swing speed almost but path is different". It is the path: a more lofted
    face spins the ball harder, so it launches steeper, climbs on more lift
-   and drops in steeper still. So the lift climbs with the loft now, each
-   point re-solved with its `v` for a top that rises down the bag — 5 iron
-   13 m, 7 iron 13.5, 9 iron 15, pitch 17, wedge 18 — on the card's own
-   finishing distance, so no club's total moved. What the 9 iron cannot do
-   is top the 5 iron by much in metres: it runs 78 m to the 5 iron's 149
-   (a real 9 iron goes about four fifths as far), and a short flight
-   given more lift than this balloons instead of climbing. What it does do
-   is go up twice as steeply for its length — a quarter of its carry
-   against a ninth — and land at 42° to the 5 iron's 29°. */
+   and drops in steeper still. And the 7 and 9 irons went too short to
+   show it: 98 and 78 m against the 5 iron's 149, where a real set goes
+   about seven eighths and three quarters as far. A short flight given
+   lift enough to climb balloons instead, so the owner's answer (v1.333.0:
+   "the short irons can go a little further … you can always do shorter
+   swing") was distance: 129 and 106 m now (CLUBS), and lift that climbs
+   with the loft for a top that climbs down the bag — 5 iron 15 m, 7 iron
+   18, 9 iron 22 — landing at 32°, 38° and 45°. The pitch and the wedge
+   are mini golf's too and keep their lengths, so they top out under the
+   9 iron; the gap down to them is a part swing of it. */
 G3.CONFIG.AIR = {
     G: 9.81, K: 0.0191, CD: 0.24, SPIN: 0.04, VREF: 22, PACE: 0,
     CLUBS: [
         { deg: 12, v: 0.459, cl: 0.24 },     // driver: 27 m up, 1.9 s, 199 m carry
-        { deg: 17, v: 0.446, cl: 0.195 },    // 5 iron: 13 m, 1.25 s, lands at 29°
-        { deg: 22, v: 0.342, cl: 0.776 },    // 7 iron: 13.5 m, 1.4 s, 36°
-        { deg: 32, v: 0.328, cl: 0.875 },    // 9 iron: 15 m, 1.35 s, 42°
+        { deg: 17, v: 0.419, cl: 0.295 },    // 5 iron: 15 m, 1.4 s, lands at 32°, 149 m
+        { deg: 22, v: 0.372, cl: 0.464 },    // 7 iron: 18 m, 38°, 129 m
+        { deg: 32, v: 0.347, cl: 0.558 },    // 9 iron: 22 m, 45°, 106 m
         { deg: 45, v: 0.330, cl: 0.852 },    // pitch: 17 m, 1.3 s, 52°
         { deg: 52, v: 0.336, cl: 0.14 }      // wedge: 18 m, 1.2 s
     ]
