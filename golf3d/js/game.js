@@ -817,8 +817,10 @@
            which the top of the pin is still below the HUD — so the frame is
            the whole way from the ball to the flag rather than a band of sky. */
         if (!demo && G3.longHole(hole) && R.fitPitch) {
-            R.cam.pitch = R.fitPitch(hole, state.world.ball, state.aim.yaw,
-                                     C.AIM_PITCH_FIT.TEE, C.AIM_PITCH_FIT.TEE_NDC);
+            var teePitch = R.fitPitch(hole, state.world.ball, state.aim.yaw,
+                                      C.AIM_PITCH_FIT.TEE || 0.46, C.AIM_PITCH_FIT.TEE_NDC);
+            // A pitch that is not a number is a camera at NaN: a black screen.
+            if (isFinite(teePitch)) R.cam.pitch = teePitch;
         }
         syncView();
         syncSeat();
@@ -3106,6 +3108,9 @@
         var b = w.ball;
         pen = { world: w, kind: kind, stage: 'hold', t: 0, hold: PEN_HOLD[kind], spot: undefined,
                 track: state.track || [], vx: b.vx, vy: b.vy, vz: b.vz, sinkTo: b.y - G3.ballR(w.hole) * 3 };
+        // The ground under it now, or where it was struck from (holdBall).
+        var under = P.surfaceUnder(w.hole, b.x, b.z, b.y + P.stepUp(w.hole));
+        pen.groundY = under ? under.y : w.origin ? w.origin.y - G3.ballR(w.hole) : undefined;
         state.phase = 'penalty';
         toast(kind === 'lava' ? 'Into the lava' : kind === 'water' ? 'In the water'
             : w.swallowed ? 'Swallowed by the well' : 'Out of play', 'bad', pen.hold * 1000);
@@ -3161,6 +3166,17 @@
         pen.vy -= (g || 9.8) * dt;
         var nx = b.x + pen.vx * dt, ny = b.y + pen.vy * dt, nz = b.z + pen.vz * dt;
         var s = P.surfaceUnder(w.hole, nx, nz, b.y + P.stepUp(w.hole));
+        /* Past the ground there is nothing to land on, and on a tour hole the
+           world drawn round it is only a picture: the ball fell through it
+           and the camera chased it down into the black under the world (the
+           owner, v1.334.1: a black screen with "Tap to skip" after a shot
+           over the line). So with no ground under it, it comes to rest when
+           it drops to the height of the last ground it flew over. */
+        if (s) pen.groundY = s.y;
+        else if (pen.groundY !== undefined && ny < pen.groundY + G3.ballR(w.hole)) {
+            pen.vx = pen.vy = pen.vz = 0;
+            return;
+        }
         if (s && ny < s.y + G3.ballR(w.hole)) {
             ny = s.y + G3.ballR(w.hole);
             pen.vy = pen.vy < -1 ? -pen.vy * 0.35 : 0;

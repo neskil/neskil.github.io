@@ -1207,6 +1207,13 @@
            on the ground at its own radius, a long putt drops as it did at the
            mini sizes, and the ground climbs and stops exactly as it did. */
         section('The long game\'s ball and cup');
+        /* game.js loadHole sets a long tee's pitch from these two; a merge
+           that dropped them made the pitch undefined, the camera NaN, and
+           every long hole a black screen (v1.334.1). */
+        assert('a long tee\'s first tilt has its numbers (AIM_PITCH_FIT.TEE, TEE_NDC)',
+            isFinite(C.AIM_PITCH_FIT.TEE) && C.AIM_PITCH_FIT.TEE > C.AIM_PITCH_FIT.MIN &&
+            isFinite(C.AIM_PITCH_FIT.TEE_NDC) && C.AIM_PITCH_FIT.TEE_NDC < 1,
+            JSON.stringify(C.AIM_PITCH_FIT));
         (function () {
             var mini = lab(), long = lab({ pads: [A.pad(0, 0, 20, 40, 0, 'green')], tee: { x: 10, z: 2 }, cup: { x: 10, z: 8 } });
             long.longGame = true;
