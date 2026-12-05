@@ -46,6 +46,34 @@ cap, or make it an env setting, and check how close CI runs are to it. Sessions
 running suites at once on the one desktop is the usual cause, so a suite run
 there should first check that no other `run-tests.mjs` is going.
 
+## 1c. Lyngvik Links (v1.341.0) — what is left
+
+The shared-ground course (README → "Lyngvik Links") shipped on the owner's
+"merge and push either way", before every check had come back.
+
+- **Not yet seen in the game itself**, only on turntable sheets (plan, tee,
+  hero; 0 audit errors). Play it on a phone (`?course=lyngvik&hole=N`) and
+  look at what the turntable cannot show: frame rate with six holes of ground,
+  trees and fescue drawn at once; shadow sharpness, since `bounds` is the
+  whole property (~100 × 120) rather than one hole; the intro flyover, which
+  orbits the middle of the property instead of the hole; and the minimap.
+- **The suites and `human-check.mjs lyngvik` were still running at push.**
+  The branch's `tests.html` was green apart from the counts and kinds the
+  course added, which are fixed. If a later run is red, start here.
+- **No flowers, scrub or field walls on it.** `courses.dress` reads
+  `h.fence` as one rectangle (`f.w * f.d`), and Lyngvik's fence is a list of
+  three, so the area is NaN and those loops place nothing. Use the extent of
+  `physics.fenceRects(h)` instead, and check that the shrubs and walls still
+  land out of bounds round an L-shaped property.
+- **Fescue is scenery only.** A stand plays as the rough under it. A deeper
+  lie in fescue would be a new surface (§2 below), not a dressing change.
+- **The club's shadow under a low sun** draws a long dark wedge across the
+  tee on holes that play east (Lyngvik 2 and 4 show it clearly). This was
+  there before Lyngvik; it is just most visible here.
+- **Load cost**: building the shared ground, its lips and the fescue adds
+  about 0.6 s to loading `courses.js` (`lyngGround` is memoised, so it is
+  paid once, not six times). The bunker lips are most of that.
+
 ## 2. New surfaces and hazards — the owner's ask (v1.186.0)
 
 The owner: "think of new kinds of surfaces we could add … some gravity tiles
