@@ -102,7 +102,30 @@ window.G3 = window.G3 || {};
             head: new THREE.OctahedronGeometry(1, 0),
             wheel: new THREE.CylinderGeometry(1, 1, 1, 10).toNonIndexed()
         };
+        T.stones = [11, 23, 37, 51, 67].map(stoneGeo);
         return T;
+    }
+
+    /* A fieldstone, unit-sized: an icosphere squared off (a superellipsoid, so
+       it has faces and corners rather than being a ball), its top flattened
+       and its vertices shaken — the same shake for every vertex at the same
+       place, so no seam opens. Flat-shaded, a dozen facets a side. */
+    function stoneGeo(seed) {
+        var g = new THREE.IcosahedronGeometry(1, 1), pa = g.attributes.position;
+        var rnd = seeded(seed), shake = {}, i, x, y, z, l, key, r;
+        function sq(v) { return (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), 0.7); }
+        for (i = 0; i < pa.count; i++) {
+            x = pa.getX(i); y = pa.getY(i); z = pa.getZ(i);
+            l = Math.sqrt(x * x + y * y + z * z) || 1;
+            x /= l; y /= l; z /= l;
+            key = Math.round(x * 500) + ',' + Math.round(y * 500) + ',' + Math.round(z * 500);
+            r = shake[key] || (shake[key] = 0.84 + rnd() * 0.3);
+            x = sq(x) * r; y = sq(y) * r; z = sq(z) * r;
+            if (y > 0) y *= 0.72;                // flat-topped, bedded like a block
+            pa.setXYZ(i, x, y, z);
+        }
+        g.computeVertexNormals();
+        return g;
     }
 
     var _m = new THREE.Matrix4(), _n = new THREE.Matrix3(), _q = new THREE.Quaternion();
@@ -332,21 +355,57 @@ window.G3 = window.G3 || {};
             }
             return;
         }
-        // Dry stone: two courses of rough blocks and a row of coping set on edge.
-        n = Math.round(it.len / 0.42);
-        for (k = 0; k < n; k++) {
-            q = -it.len / 2 + (k + 0.5) * it.len / n;
-            p = local(it, (rnd() - 0.5) * 0.06, q);
-            g = groundAt(hole, p[0], p[1]);
-            if (!g) continue;
-            hgt = 0.62 + (rnd() - 0.5) * 0.1;
-            var tone = 0.82 + rnd() * 0.3, base = look.stone || 0x8d877c;
-            _c.setHex(base).multiplyScalar(tone);
-            b.add(T.box, _c.getHex(), p[0], g.y + hgt * 0.3, p[1], 0.62, hgt * 0.6, 0.44, it.yaw + (rnd() - 0.5) * 0.12);
-            _c.setHex(base).multiplyScalar(tone * 0.95);
-            b.add(T.box, _c.getHex(), p[0], g.y + hgt * 0.75, p[1], 0.48, hgt * 0.32, 0.4, it.yaw + (rnd() - 0.5) * 0.15);
-            _c.setHex(base).multiplyScalar(tone * 0.85);
-            b.add(T.blob, _c.getHex(), p[0], g.y + hgt + 0.06, p[1], 0.2, 0.12, 0.2, rnd() * 6.28);
+        /* Dry stone, a gärsgård (v1.338.0, the owner: "more like this
+           reference" — a Swedish field wall of rounded fieldstone laid with no
+           mortar). Three courses of different stones, each stone its own
+           size, set a little off line and tipped, each course shifted half a
+           stone against the one below so the joints never stack; narrower
+           going up, the top row ragged where a stone is missing or a big
+           one sits proud. Grey-brown with the odd stone darker, pale lichen
+           on a few and moss and grass at the foot. The old wall was one box
+           repeated every 0.42, which read as a brick fence. */
+        var base = look.stone || 0x8d877c, st = T.stones, ycum = 0, c, stoneY;
+        var COURSES = [
+            { y: -0.04, hy: 0.25, wx: 0.40, lo: 0.34, hi: 0.54, gap: 0.00, tone: 0.9 },
+            { y: 0.32, hy: 0.21, wx: 0.34, lo: 0.28, hi: 0.46, gap: 0.04, tone: 1.0 },
+            { y: 0.58, hy: 0.17, wx: 0.27, lo: 0.22, hi: 0.38, gap: 0.14, tone: 1.06 }
+        ];
+        for (c = 0; c < COURSES.length; c++) {
+            var C = COURSES[c];
+            q = -it.len / 2 + C.lo * (c * 0.9 + rnd() * 0.6);
+            while (q < it.len / 2 - C.lo) {
+                var hl = C.lo + rnd() * (C.hi - C.lo), hx = C.wx * (0.88 + rnd() * 0.24);
+                var hy = C.hy * (0.78 + rnd() * 0.42), at = q + hl;
+                q += hl * 2 * (0.8 + rnd() * 0.1);
+                if (at > it.len / 2) break;
+                if (rnd() < C.gap) continue;        // a missing stone in the coping
+                p = local(it, (rnd() - 0.5) * 0.1, at);
+                g = groundAt(hole, p[0], p[1]);
+                if (!g) continue;
+                var tone = (0.74 + rnd() * 0.36) * C.tone * 0.66;   // lit as sRGB-as-linear, it would burn out chalk-white
+                _c.setHex(base).multiplyScalar(tone);
+                if (rnd() < 0.18) _c.multiplyScalar(0.78);      // a dark, wet stone
+                stoneY = g.y + C.y + hy;
+                var yw = it.yaw + (rnd() - 0.5) * 0.3;
+                b.add(st[Math.floor(rnd() * st.length)], _c.getHex(), p[0], stoneY, p[1],
+                    hx, hy, hl, yw, (rnd() - 0.5) * 0.22, (rnd() - 0.5) * 0.18);
+                if (c === 2 && rnd() < 0.3) {       // a big one set proud on the top
+                    _c.setHex(base).multiplyScalar(tone * 1.1);
+                    b.add(st[Math.floor(rnd() * st.length)], _c.getHex(), p[0], stoneY + hy * 0.9, p[1],
+                        hx * 0.8, hy * 0.85, hl * 0.7, yw + 1, 0.1, 0.1);
+                }
+                if (rnd() < 0.3) {                  // lichen, pale and flat on the top
+                    _c.setHex(rnd() < 0.5 ? 0xb9bd8e : 0xcfc99a);
+                    b.add(T.blob, _c.getHex(), p[0] + (rnd() - 0.5) * hx, stoneY + hy * 0.8, p[1] + (rnd() - 0.5) * hl,
+                        0.08 + rnd() * 0.08, 0.025, 0.08 + rnd() * 0.08, rnd() * 6.28);
+                }
+                if (c === 0 && rnd() < 0.45) {      // moss and grass hiding the foot
+                    var side = rnd() < 0.5 ? -1 : 1, mp = local(it, side * (hx + 0.02), at + (rnd() - 0.5) * hl);
+                    _c.setHex(rnd() < 0.5 ? 0x55702f : 0x46602a);
+                    b.add(T.blob, _c.getHex(), mp[0], g.y + 0.04, mp[1],
+                        0.16 + rnd() * 0.12, 0.09 + rnd() * 0.06, 0.18 + rnd() * 0.14, rnd() * 6.28);
+                }
+            }
         }
     }
 
