@@ -1290,7 +1290,13 @@
        game cannot clear off the band is hard where it is drawn — ten more
        than the forge had, which left those on the band soft. The bot with a
        person's hands plays it in 3.75 (3.33 as rated). The brush work is
-       the paint's, sharpened for every forged hole (render.js → the plate). */
+       the paint's, sharpened for every forged hole (render.js → the plate).
+       Batch 7's copy: "Some trees dont have collision". Resampled again with
+       the sampler's low rays (forge-sample.mjs → `low`): every cell of a
+       trunk is hard now, not only its middle (a bole three cells across had
+       a unit of soft bark either side of its post), and one tree by the
+       first leg that the picture from above had missed altogether: 59 → 78
+       hard cells, the ground unchanged. */
     add({
         id: 'treecity', title: 'The Tree City', world: 'Climbing the Tree City', kind: 'wild', tier: 2,
         caption: 'A dogleg par four in an evening wood of silver-barked giants with leaves of gold, along the stream below the city. The wood is the world\'s own.',

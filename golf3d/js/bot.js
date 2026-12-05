@@ -126,7 +126,7 @@
        or strikes is capped by this, misses included. */
     function lieAt(hole, from) {
         var under = P.surfaceUnder(hole, from.x, from.z, from.y + P.stepUp(hole));
-        return under ? under.pad.kind : null;
+        return under ? P.lieOf(under.pad) : null;
     }
 
     /* One candidate, played out in a throwaway world. */

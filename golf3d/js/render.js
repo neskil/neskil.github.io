@@ -4037,7 +4037,7 @@
                 /* A tree, now and then, where the country is well out from
                    the stakes and the thicket is thick: a stand, wherever it
                    falls, rather than a row along either line. */
-                var tree = spec.trees && d > Math.max(3, line + 1.2) && n > 0.55 &&
+                var tree = spec.trees && d > Math.max(3, line + 1.2) + ((hole.woods && hole.woods.back) || 0) && n > 0.55 &&
                     h4 < spec.trees * mix.amount * (n - 0.45) * 0.9;
                 if (!tree && h3 >= w) continue;
                 // Not on a bank too steep to grow on.
@@ -4225,11 +4225,18 @@
        faceted one it had before ('facet'), or the two mixed through each
        other ('mix'), off where its tee and cup are, so a round changes from
        hole to hole and a hole is the same on every visit. The woods, the
-       fringe and the trees in play all ask this, so a hole agrees with itself. */
+       fringe and the trees in play all ask this, so a hole agrees with itself.
+       No hole mixes them any more (v1.333.0, the owner on Switchback: "I
+       like the new style of tree, it looks much better than the blob if
+       they are next to each other so please switch"): what was 'mix' grows
+       leaf cards, so a little over half the holes are card and the rest
+       faceted (still varied, as v1.315.0 asked), and
+       a hole may name its own (`trees: 'card' | 'facet'`). */
     function treeStyle(hole) {
-        if (!hole || !hole.tee || !hole.cup) return 'mix';
+        if (hole && (hole.trees === 'card' || hole.trees === 'facet')) return hole.trees;
+        if (!hole || !hole.tee || !hole.cup) return 'card';
         var h = treeHash(hole.tee.x * 0.731 + hole.cup.z * 0.217 + 3.3, hole.tee.z * 0.389 - hole.cup.x * 0.553 + 1.9);
-        return h < 0.4 ? 'card' : (h < 0.7 ? 'mix' : 'facet');
+        return h < 0.55 ? 'card' : 'facet';
     }
 
     /* How wooded this hole is, against its course's own `woods`. A course
@@ -4239,7 +4246,10 @@
        to 1.5 (deep wood), and a nudge to its mix of conifer and broadleaf —
        both off the hole's name, so a hole is the same wood every visit. A
        hole may name its own with `woods: { amount, conifer }`, or
-       `woods: false` for none. The fringe's trees follow the same amount. */
+       `woods: false` for none. The fringe's trees follow the same amount.
+       `woods.back` stands the wood that many units further out from the
+       stakes (v1.333.0, the owner on The Waste: "move back the trees a
+       little"). */
     function woodsMix(hole) {
         var o = hole.woods, key = String(hole.name || '') + (hole.par || ''), k, h = 0;
         if (o === false) return { amount: 0, conifer: 0 };
@@ -4288,7 +4298,7 @@
                 z = gz + (h2 - 0.5) * WOODS_STEP * 0.9;
                 d = fenceDist(fences, x, z);
                 // LEAN_REACH: how far a leaning crown can carry over its root.
-                if (d < countryLine(x, z) + WOODS_IN + LEAN_REACH) continue;
+                if (d < countryLine(x, z) + WOODS_IN + LEAN_REACH + ((hole.woods && hole.woods.back) || 0)) continue;
                 if (Math.hypot(x - tee.x, z - tee.z) < WOODS_TEE + LEAN_REACH) continue;
                 if (P.waterAt(hole, x, z)) continue;
                 if (R.creekAt && R.creekAt(x, z, 1.4)) continue;
@@ -6486,6 +6496,74 @@
         if (g) return g.y;
         return theme && theme.surroundY !== undefined ? theme.surroundY : 0;
     }
+    /* Blossom Brook's garden (v1.333.0, the owner: "Make it full Japan
+       theme … more hills and other Japanese stuff"): a torii gate in
+       vermilion with its black top rail, a stone lantern (tōrō), and a
+       five-storey pagoda for the country out past the stakes. Scenery all
+       three: the ball goes nowhere near them (courses.blossom puts them out
+       of play). */
+    var GARDEN = null;
+    function addGardenProp(dg, kind) {
+        GARDEN = {
+            red: new THREE.MeshLambertMaterial({ color: 0xc8402a }),
+            black: new THREE.MeshLambertMaterial({ color: 0x2a2624 }),
+            stone: new THREE.MeshLambertMaterial({ color: 0x9a968c }),
+            plaster: new THREE.MeshLambertMaterial({ color: 0xece4d4 }),
+            roof: new THREE.MeshLambertMaterial({ color: 0x3e4147 }),
+            glow: new THREE.MeshBasicMaterial({ color: 0xffe2a8 })
+        };
+        var G = GARDEN, i, m;
+        function part(geo, mat, x, y, z) {
+            m = new THREE.Mesh(geo, mat);
+            m.position.set(x, y, z);
+            m.castShadow = true;
+            m.receiveShadow = true;
+            dg.add(m);
+            return m;
+        }
+        if (kind === 'torii') {
+            // Two posts leaning in a hair, the tie beam (nuki) through them,
+            // and the kasagi on top: black, its ends swept up.
+            for (i = -1; i <= 1; i += 2) {
+                part(new THREE.CylinderGeometry(0.17, 0.21, 3.9, 10), G.red, i * 1.6, 1.95, 0).rotation.z = i * 0.025;
+                part(new THREE.CylinderGeometry(0.26, 0.26, 0.3, 10), G.black, i * 1.6, 0.15, 0);
+            }
+            part(new THREE.BoxGeometry(4.0, 0.24, 0.22), G.red, 0, 3.05, 0);
+            part(new THREE.BoxGeometry(0.22, 0.6, 0.18), G.red, 0, 3.45, 0);
+            part(new THREE.BoxGeometry(4.5, 0.26, 0.36), G.red, 0, 3.86, 0);
+            var kasa = new THREE.BoxGeometry(5.3, 0.22, 0.46, 12, 1, 1), kp = kasa.attributes.position;
+            for (i = 0; i < kp.count; i++) { var kx = kp.getX(i) / 2.65; kp.setY(i, kp.getY(i) + 0.28 * kx * kx * kx * kx); }
+            kasa.computeVertexNormals();
+            part(kasa, G.black, 0, 4.1, 0);
+        } else if (kind === 'toro') {
+            // Base, post, the fire box (lit), its roof, and the jewel on top.
+            part(new THREE.CylinderGeometry(0.42, 0.5, 0.22, 6), G.stone, 0, 0.11, 0);
+            part(new THREE.CylinderGeometry(0.14, 0.17, 0.75, 8), G.stone, 0, 0.6, 0);
+            part(new THREE.CylinderGeometry(0.36, 0.32, 0.14, 6), G.stone, 0, 1.04, 0);
+            part(new THREE.BoxGeometry(0.42, 0.36, 0.42), G.stone, 0, 1.29, 0);
+            part(new THREE.BoxGeometry(0.2, 0.18, 0.44), G.glow, 0, 1.3, 0);
+            part(new THREE.BoxGeometry(0.44, 0.18, 0.2), G.glow, 0, 1.3, 0);
+            part(new THREE.ConeGeometry(0.58, 0.32, 6), G.stone, 0, 1.63, 0);
+            part(new THREE.SphereGeometry(0.11, 8, 6), G.stone, 0, 1.86, 0);
+        } else if (kind === 'pagoda') {
+            // A stone plinth, five storeys each a little smaller, a broad
+            // grey roof flaring over each, and the finial spire.
+            part(new THREE.BoxGeometry(4.2, 0.6, 4.2), G.stone, 0, 0.3, 0);
+            var y = 0.6, w = 3.0, hgt = 1.5;
+            for (i = 0; i < 5; i++) {
+                part(new THREE.BoxGeometry(w, hgt, w), i ? G.plaster : G.red, 0, y + hgt / 2, 0);
+                part(new THREE.BoxGeometry(w * 0.2, hgt * 0.95, w + 0.02), G.red, 0, y + hgt / 2, 0);
+                var roof = new THREE.CylinderGeometry(w * 0.42, w * 0.95, 0.42, 4, 1);
+                roof.rotateY(Math.PI / 4);
+                part(roof, G.roof, 0, y + hgt + 0.18, 0);
+                y += hgt + 0.36;
+                w *= 0.86; hgt *= 0.9;
+            }
+            part(new THREE.CylinderGeometry(0.07, 0.1, 2.4, 6), G.black, 0, y + 1.1, 0);
+            for (i = 0; i < 5; i++) part(new THREE.TorusGeometry(0.2, 0.04, 4, 10), G.black, 0, y + 0.5 + i * 0.3, 0).rotation.x = Math.PI / 2;
+        }
+    }
+
     function addAlpineProp(dg, d, kind, hole, theme) {
         var surf = R.surf.decor, stone = R.surf.walls.rock, m, i, k;
         function box(w, h, dd, mat, x, y, z) {
@@ -6792,6 +6870,8 @@
             addArcadeProp(dg, d, kind);
         } else if (kind === 'chalet' || kind === 'cairn' || kind === 'lift' || kind === 'waterfall') {
             addAlpineProp(dg, d, kind, hole, theme);
+        } else if (kind === 'torii' || kind === 'toro' || kind === 'pagoda') {
+            addGardenProp(dg, kind);
         } else if (kind === 'blocks' || kind === 'cart') {
             addQuarryProp(dg, d, kind);
         } else if (PROP_SCALE[kind]) {
@@ -12598,7 +12678,7 @@
        (the owner: "the auto adjust aim would also be nice if it adjusted the
        vertical angle a bit as well"). */
     var _fitCam = new THREE.PerspectiveCamera(), _fitSeat = {}, _fitP = new THREE.Vector3();
-    function fitPitch(hole, ball, yaw, most) {
+    function fitPitch(hole, ball, yaw, most, ndc) {
         var c = R.cam, F = C.AIM_PITCH_FIT;
         if (!hole || !hole.cup || !ball || c.mode !== 'follow' || c.lock) return most;
         /* Everything seatFor reads that is not the seat itself is set aside
@@ -12629,7 +12709,7 @@
             _fitCam.lookAt(_fitSeat.tx, _fitSeat.ty, _fitSeat.tz);
             _fitCam.updateMatrixWorld();
             _fitP.set(hole.cup.x, top, hole.cup.z).project(_fitCam);
-            if (_fitP.z < 1 && _fitP.y <= F.NDC) { fits = true; break; }
+            if (_fitP.z < 1 && _fitP.y <= (ndc || F.NDC)) { fits = true; break; }
         }
         c.yaw = keep.yaw; c.pitch = keep.pitch; c.kick = keep.kick; c.speedPull = keep.pull;
         if (R.chase) R.chase.w = keep.chase;

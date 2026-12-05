@@ -153,9 +153,14 @@ other club's apex before it bought much distance, so it is 52° now.
 **Out of a bunker** the bag changes (`game.syncLie`, the same place that hands
 you the putter on a green). The driver is not in it: its `sand` is 0, and the
 club in hand drops to the 5 iron. The irons stay, but each is capped at a
-fraction of its own ceiling (`club.sand`, `physics.fromLie`): 0.80 for the 5
-iron, 0.85 for the 7, 0.90 for the 9, which keeps about 18, 13.5 and 12 metres
-of their full swings. It is a cap, not a scale: a half swing from sand is the
+fraction of its own ceiling (`club.sand`, `physics.fromLie`): 0.90 for the 5
+iron, 0.92 for the 7, 0.95 for the 9 — never under 90% (the owner, v1.335.0);
+what the sand mostly takes is backspin, to 30% (`LIE_SPIN`). **The rough** cuts
+a little: every lofted club keeps 95% of its swing and 60% of its backspin
+(`LIE_POWER`, `LIE_SPIN`), so finding the fairway pays (v1.335.0). An island's
+beach (Coral Keys) is sand underfoot but not a bunker: it plays as rough
+(`physics.lieOf`). The lie chip over the controls says all three — Bunker,
+Rough, Beach — with the power and spin left. It is a cap, not a scale: a half swing from sand is the
 half swing it is from the fairway. The putter and both wedges have no `sand`
 and lose nothing. The shot, the aim preview, the "full ≈" readout (which reads
 "sand: max ≈" there) and the bot all go through the same function. So do the
@@ -481,12 +486,41 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
     was heading — a thumb finishing across the line to the left pulls it
     left. A shape drawn on purpose has its own bow taken off the width
     first, so a draw is not charged twice. The card says "Too wide a loop".
-  - **Timing** (off / rhythm / snap, `swipeTimes`, `swipeTempo`): *rhythm*
+  - **Timing** (off / tempo / even / snap, `swipeTimes`, `swipeTempoFlight`,
+    `swipeTempo`). **Tempo is the default** (v1.333.0, reworked v1.336.0 on
+    the owner's word: "speed should not affect right and left … it's a
+    multiplier … too slow you lose a bit of distance … too high speed and you
+    amplify slice/draw … you need a bit quicker up swing for 100% power … it's
+    a span"). The swipe up should be quicker than the pull down by a ratio that
+    climbs with the shot (`tempoIdeal`: 1.3× for a chip, 2.2× at a full swing,
+    2.8× at the end of the overdraw), and there is a span round it that is
+    simply fine. **Speed never moves the ball sideways by itself**
+    (`TIMING.LINE` is 0, under every timing). Slower than the span loses up to
+    `SLOW_LOSS` of the distance; quicker multiplies whatever the swipe's shape
+    already did by up to 1 + `AMP` — a lean pushes further, a loop curves
+    harder, and a dead straight swipe stays dead straight. Past a full swing
+    the span also pays: up to `GAIN` more distance at its quick edge, for a
+    clean line, and a dead straight line moves that edge out (`STRAIGHT`).
+    **Left and right are the swipe's shape**: its angle sets where the ball
+    starts (`line`), and the path up against the path down curves it
+    (`swipeWide` `side`, `wideCurve`) — up the right of where you pulled down
+    curves it left, up the left curves it right, the same way a bow draws or
+    fades it, so the two never argue. On a putt, which cannot curve, the loop
+    still costs the line (`wideOff`). The curve is `curveSpin`, built like a
+    shape's so a full slice turns the ball `SWIPE.CURVE.TURN` (22°) across any
+    flight: about eight units right on a forty-unit drive. The card has a
+    *Path* row for the curve, the tempo's ratio against the span ("Aim
+    1.3–3.3×", and "any miss ×1.6" when too quick), a *Flight* row naming the
+    result ("Pull slice: started left, curved right."), and the big word is
+    the flight's own — or "Short" when a slow swing's lost distance is the
+    bigger fault. A putt stays on *even*. A stored `rhythm` (the old default,
+    saved with every other row) is moved to tempo once (`tempoSeen`).
+    *Even* (`rhythm`)
     wants the swipe up at the pace of the pull down; *snap* wants it to take
     about `TIMING.snap.TARGET` (0.22 s) however far you pulled, so length and
     speed together make the shot. Read in doublings, and pauses (holding at
-    the bottom) are not counted. Rushed pulls the ball left; lazy — quitting on
-    it — pushes it right and gives away up to `TIMING.POWER_LOSS` of distance.
+    the bottom) are not counted. Rushed amplifies the swipe's own miss, as
+    tempo's does; lazy gives away up to `TIMING.POWER_LOSS` of distance.
   - **Swipe shapes** (off / curve to bend, `swipeBow`, `swipeShape`): bow the
     swipe out to the right and back and the ball does the same — starts right,
     draws back; bow left for a fade. Under `BOW.MIN` of the swipe's length is a
@@ -6261,6 +6295,29 @@ be seen. Then Claude forges the next batch. A `keep` moves into the World
 Tour: its grid into `tour-ground.js`, a `PLACES` entry and a hole in
 `portals.js`.
 
+
+**Batch 7's copy** (from build v1.330.1) came back with none of batch 7 rated
+— the third copy of five to come back unplayed while the released holes were
+played and rated (nineteen of them). So, as with batch 6's first copy, the
+recipe did not move, no batch 8 was forged (it would replace
+`js/forge-maps.js` and the waiting batch with it) and nothing went into the
+tour: batch 7 is still the batch. What the copy did move:
+
+- **"Some trees dont have collision"** (the Tree City, released). Two faults,
+  both the sampler's. Only the middle of each thing seen from above was
+  made hard (`solidOf`: a thing two cells deep keeps its middle post), which
+  is right for a crown a ball rolls under and wrong for a trunk: a bole three
+  cells across had a unit of soft bark either side of its post. And the
+  picture from above missed a tree beside the first leg outright. A third
+  pass now crosses every cell with short level rays at 0.5, 1.5 and 3 units
+  over its own ground (forge-sample.mjs → `low`), and a cell a ray strikes is
+  a trunk: hard across all of it, and up to the crowns when the highest ray
+  struck. Rays, not another picture: drawn from a camera cut a couple of
+  units over the ground, the Tree City's world was full of something its
+  shaders draw round any close camera, which no ray finds and the ball never
+  meets. `--map` shows trunks as `T`. The Tree City resampled with it: 59 →
+  78 hard cells. Every batch from now on is forged with it.
+- The rest were released holes: HANDOFF.md → "batch 7 copy".
 ## Endless: mini golf through every world
 
 The owner's ask (v1.181.0): the tour's worlds have a flight path, so let a
@@ -7166,8 +7223,9 @@ this section keeps — nothing the ball cannot feel stands where it plays.
   on its own outline rather than its bounding box). And `addBunkerShade`
   paints the hollow on the sand: shadow under the near lip, a lit far face,
   a dark crease at the rim — paint on the sand's own plane, nothing to hit.
-- **Decor** (`courses.dress`, `life.js`): a bench behind every tee, a timber
-  shelter well behind it or out of bounds, and field boundaries out past the
+- **Decor** (`courses.dress`, `life.js`): a timber shelter well behind the
+  tee or out of bounds (the bench that stood behind every tee was taken out in
+  v1.333.0: "distracting the view"), and field boundaries out past the
   stakes — post and rail round the park and the canyon, dry stone on the
   heath, the links and the pass. Benches and shelters are held to the
   "behind the tee or out of bounds" rule; a wall is out of bounds at every

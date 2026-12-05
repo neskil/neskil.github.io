@@ -434,7 +434,10 @@ function wetOf(wet, g, tee, cup, greenR) {
    the strips is made hard: the world clears its things from the strips
    (backdrop.mjs → sculpt), and a trunk that is not drawn must not be hit.
    Returns [cell, height] pairs (forge.js → solidGrid). */
-function solidOf(standing, stood, g, tee, cup, greenR, strips, fw, wet, fixed) {
+/* Struck by forge-sample.mjs's low rays (`low`, golf units over the
+   ground: 0.5, 1.5 or 3), a cell is a trunk. */
+export const TRUNK = 0.5;
+function solidOf(standing, stood, g, tee, cup, greenR, strips, fw, wet, fixed, low) {
     if (!standing || !stood) return [];
     const n = g.nx * g.nz, on = new Uint8Array(n);
     /* Batch 7: only what the game clears is left soft on the band. Glowwood's
@@ -446,7 +449,7 @@ function solidOf(standing, stood, g, tee, cup, greenR, strips, fw, wet, fixed) {
     for (let k = 0; k < g.nz; k++) for (let i = 0; i < g.nx; i++) {
         const c = k * g.nx + i;
         // Water is out (or a hazard), never a trunk.
-        if (standing[c] && !(wet && wet[c]) && !inStrip(g.x0 + i * g.d, g.z0 + k * g.d, c)) on[c] = 1;
+        if ((standing[c] || low && low[c] >= TRUNK) && !(wet && wet[c]) && !inStrip(g.x0 + i * g.d, g.z0 + k * g.d, c)) on[c] = 1;
     }
     // Chessboard distance in from the nearest clear cell (or the patch's edge).
     const dist = new Int32Array(n).fill(0), q = [];
@@ -486,8 +489,16 @@ function solidOf(standing, stood, g, tee, cup, greenR, strips, fw, wet, fixed) {
     for (let c = 0; c < n; c++) {
         // A thing two cells deep or less (a crown three across) keeps only its middle.
         const D = deep[comp[c]];
-        if (!on[c] || dist[c] < (D <= 2 ? D : D - 1)) continue;
-        out.push([c, +Math.max(0.6, Math.min(12, stood[c])).toFixed(2)]);
+        /* …unless it is a trunk, struck by a low ray (forge-sample.mjs →
+           `low`, batch 7's copy, the Tree City: "some trees dont have
+           collision"). A bole three cells across kept only its middle post,
+           and a ball ran a unit into the bark either side of it; one tree
+           by the first leg the picture from above never saw at all. A trunk
+           is hard across all of it, and up to the crowns if the highest ray
+           struck it. */
+        const trunk = low && low[c] >= TRUNK;
+        if (!on[c] || !trunk && dist[c] < (D <= 2 ? D : D - 1)) continue;
+        out.push([c, +Math.max(0.6, Math.min(12, trunk ? Math.max(stood[c], low[c] >= 3 ? 12 : low[c] + 0.5) : stood[c])).toFixed(2)]);
     }
     return out;
 }
@@ -802,7 +813,7 @@ function pin(q, base, r) {
             if (lake.length) map.wet = lake;
             const outs = r.outs ? outsOf(base.standing, g, tee, cup, gr, fw, r.wetHazard ? base.wet : null, base.fixed) : [];
             if (outs.length) map.outs = outs;
-            const solid = r.solid ? solidOf(base.standing, q.stood, g, tee, cup, gr, map.strips, map.fairway, base.wet, base.fixed) : [];
+            const solid = r.solid ? solidOf(base.standing, q.stood, g, tee, cup, gr, map.strips, map.fairway, base.wet, base.fixed, q.low) : [];
             if (solid.length) map.solid = solid;
             if (r.paint) map.paint = true;
             const m = measure(map);
@@ -1009,7 +1020,7 @@ function crop(q, L) {
     const nz = Math.min(q.nz, Math.round((L + q.back) / q.d) + 1);
     const n = nz * q.nx, h = q.h.slice(0, n);
     return Object.assign({}, q, { nz, h, wet: q.wet ? q.wet.slice(0, n) : null, stood: q.stoodBy && L in q.stoodBy ? q.stoodBy[L] : null,
-        fixed: q.fixedBy && L in q.fixedBy ? q.fixedBy[L] : null, miss: h.filter((x) => x === null).length });
+        fixed: q.fixedBy && L in q.fixedBy ? q.fixedBy[L] : null, low: q.lowBy && L in q.lowBy ? q.lowBy[L] : null, miss: h.filter((x) => x === null).length });
 }
 
 async function forgeOne(row, li) {

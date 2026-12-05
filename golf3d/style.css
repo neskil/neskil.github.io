@@ -5232,7 +5232,9 @@ body.lane-swing .swipe-hint {
 }
 .sc2-rows li { display: contents; font-size: 0.86rem; }
 .sc2-rows b { font-weight: 700; font-size: 0.86rem; color: #f3ecd6; }
-.sc2-rows span { font-size: 0.84rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Wrapped, not cut: the line that says why the ball curved is the point of
+   the card, and on a phone it ran off the end as "Pull slice. Started l…". */
+.sc2-rows span { font-size: 0.84rem; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
 .sc2-bar {
     position: relative;
     display: block;

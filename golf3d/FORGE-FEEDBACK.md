@@ -77,7 +77,7 @@ keyed `1:<id>`.
 
 Standing lessons, from batches 1 to 4 and the copy that sent batch 4 back
 (v1.229.0, the owner: "Lots of recurring issues, take some general
-learnings please"), with 10–11 from batch 5's copy and 12–16 from batch 6's. Read them before moving a recipe number: every one is a
+learnings please"), with 10–11 from batch 5's copy, 12–16 from batch 6's and 17 from batch 7's. Read them before moving a recipe number: every one is a
 loop that went round more than once before it was seen.
 
 1. **Measure a hole by the bot with hands, not by the perfect bot.** All
@@ -202,6 +202,17 @@ loop that went round more than once before it was seen.
    those. A seam between two parts of a world (the House's gardens) is often
    a roof, which the ground render reads as ground; a hole across one is a
    sampler job, not a recipe number.
+17. **What stands is struck by a ray, not seen from above** (batch 7's
+   copy, the Tree City: "Some trees dont have collision"). From above a
+   wood is crowns, and a crown is rightly soft (rolled under), so the forge
+   kept only the middle of each thing hard: a wide bole had soft bark either
+   side of its post, and one tree was never seen at all. Since v1.333.0 the
+   sampler crosses each cell with level rays near the ground
+   (forge-sample.mjs → `low`) and a struck cell is hard all across. Do not
+   go back to a low picture instead of rays: a world's shaders can draw
+   things round any close camera that are not there for the ball. A `clip`
+   on a trunk now is the ray heights (`LOWS`) or a world whose trunks are a
+   shader, not geometry.
 
 ## What to do
 
@@ -236,11 +247,22 @@ loop that went round more than once before it was seen.
    question to HANDOFF.md.
 
 **When the batch comes back unplayed** (every forge line `(not rated)`, no
-play stats, as batch 2's first copy did in v1.219.0): there is nothing to move
-the recipe by, and forging replaces `js/forge-maps.js`, so the unplayed batch
-would go with it. Keep the batch; do the released-map notes; a `fix` that is a
-re-forge goes on the end of the batch as the next id (README → "Batch 2's
-copy"), and say plainly that the batch is still waiting.
+play stats, as batch 2's first copy did in v1.219.0, batch 6's first and
+batch 7's): there is nothing to move the recipe by, and forging replaces
+`js/forge-maps.js`, so the unplayed batch would go with it. Keep the batch;
+do the released-map notes; a `fix` that is a re-forge goes on the end of the
+batch as the next id (README → "Batch 2's copy"), and say plainly that the
+batch is still waiting. This holds even when the message asks to "forge the
+next batch": that line is the owner's standing template, pasted with every
+copy, and this rule is what it means when there is nothing rated. Say so in
+the summary, so it does not read as skipped work.
+
+**Released-map notes are most of an unplayed copy's work**, and the owner's
+"like I said before" means a note has come back: before answering one, look
+for the earlier one in HANDOFF.md (and in README for the hole's course), and
+answer both. A `keep` with no note needs nothing. Notes too big for the round
+(a hole redesigned from scratch, a shader every course shares) go in
+HANDOFF.md's section for the copy with why they waited.
 
 **When only part of it was played** (batch 2's second copy, v1.221.0: five
 of seventeen rated, the first five): move the recipe by those, and forge the

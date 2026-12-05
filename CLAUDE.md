@@ -27,6 +27,9 @@ merged to `master`, pushed, and the page has refreshed. So:
   moved under you, that is the owner's other Claude sessions: merge it in,
   resolve the conflict (usually only version strings — take the higher one and
   bump past it), re-run the checks and push, rather than stopping to ask.
+  **Merge with `node tools/merge-master.mjs`, never resolve a file with
+  `git checkout --ours/--theirs`** — that takes one side's whole file and has
+  dropped other sessions' work again and again. AGENTS.md → "Merging master".
 
 ## Read these first
 
@@ -55,8 +58,9 @@ rule governs these docs too.
 ```
 node tools/run-tests.mjs      # every headless suite (about a minute)
 node tools/check-site.mjs     # robots/sitemap/meta/JSON-LD/link invariants
+node tools/check-merges.mjs   # after a merge: did it drop either side's work?
 ```
 
-Both are dependency-free — no install step, just Node and a Chrome already on
-the machine. CI runs the same two, so a red one is a red build. README →
+All three are dependency-free — no install step, just Node and a Chrome already
+on the machine. CI runs the same three, so a red one is a red build. README →
 "Checks" explains what they cover.

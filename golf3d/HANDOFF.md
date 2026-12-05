@@ -348,6 +348,64 @@ chips now. Four released holes:
   game.js's call to it found nothing. It is exported now, with the pad's
   `sprung`.
 
+## From the forge's feedback (batch 7 copy, v1.333.0)
+
+None of batch 7 rated (README → "The forge", "Batch 7's copy"): the batch is
+kept and still waiting. Nineteen released holes were rated:
+
+- **The Tree City** (`world-treecity`, fix, "Some trees dont have
+  collision", plus `dull`): every trunk cell hard now, and a missed tree by
+  the first leg (README, "Batch 7's copy"). `dull` is not answered yet: the
+  bot with hands still plays it in 3.75. **Not yet seen.**
+- **Space Filler** (`fractal:2`, fix, "Hard with par 3", eight strokes): a
+  par four, the lane 0.95 → 1.1 wide. The chip over the water still aces
+  for the perfect bot (0.28%), as the birdie line. **Not yet seen.**
+- **Sierpinski** (`fractal:3`, fix, difficulty 5, seven strokes, no note):
+  the holes shrunk to 0.62 of their triangles (0.74), so the bridges are
+  wider. **Not yet seen.**
+- **Over the Water** (`parkland:3`, keep: "Remove All the benches behind the
+  tee. They are distracting the view"): `courses.dress` no longer puts a
+  bench behind any tee. **Not yet seen.**
+- **The Waste** (`dunmore:3`, fix: "hills along the green are too
+  symmetrical … the green on a hill instead with different plateaus and
+  advanced geometry. And move back the trees a little"): rebuilt. The
+  green is on the top tread of a three-tier knoll, right of the line and
+  back (physics → `terrace`, squared a little by its p-norm), the punchbowl
+  ring is gone, the two hills are no longer a pair, and the wood stands
+  three units further out (`woods.back`, new). The bot with hands 2.3 on the
+  par three. **Not yet seen.**
+- **Switchback** (`emberwood:3`, fix: "I like the new style of tree, it looks
+  much better that the blob if they are next to each other so please
+  switch"): no hole mixes leaf-card and faceted trees any more (render.js →
+  `treeStyle`), a little over half grow cards, and Switchback is named
+  `trees: 'card'`. **Not yet seen.**
+- **Kindling** (`emberwood:0`, fix: "A bit symmetrical and the trees are
+  never an issue", `dull`): the hills made lopsided and two oaks put in play
+  (the right fairway's landing, and the narrow way's line to the green). The
+  bot with hands did not notice: 3.0 before and after, a stroke under par.
+  If it comes back `dull`, the next move is the green, not more trees.
+- **Blossom Brook** (Twin Lakes, keep: "The cherry blossom looks a bit weird
+  and out of place … Make it full Japan theme … More hills and other Japanese
+  stuff"; Two Brooks, fix, fun 1: "Dont like pink tree like i said before"):
+  a Japanese garden now. The woods are pine and maple with a white cherry one
+  tree in eight, no pink anywhere; steep wooded hills close round it with a
+  snow-capped peak (`spring.range`); stone lanterns either side of every tee
+  (six units off, out of the camera's way), a torii out past the stakes on
+  each hole and a five-storey pagoda over the trees on two (render.js →
+  `addGardenProp`: `torii`, `toro`, `pagoda`). The two benches by its tees
+  went too. The holes' shapes are unchanged; Two Brooks (fun 1, look 1) may
+  want more than paint. **Not yet seen.**
+- **Ember Hill** (`emberwood:5`), **The Ravine** (`dunmore:5`): fix, `dull`,
+  no note. Not done this round: each wants a decision only it has (lesson
+  10's question, "what is the challenge?"), and that is a redesign apiece.
+- **The Sandhill** (`whinstone:2`, keep: "Water looks could be improved"):
+  not done; the water shader is every course's, so it is a change to look
+  at on every water hole, not this one.
+- Keeps with no note (The Vault fun 5, The Peninsula fun 5, "More like this,
+  is asymetrical and therefore fun, new challenge", The Slide, The Whins, The
+  Cape, Landfall, The Atoll): nothing asked. The Peninsula's note is the
+  standing direction for redesigns: asymmetry.
+
 ## The owner's ideas waiting their turn
 
 Both done in v1.162.0 (see "After the handoff was written" below and README
