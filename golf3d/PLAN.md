@@ -88,6 +88,23 @@ night. Not asked for — wants the owner's yes.
 
 Each is concrete and was left on purpose when the work around it shipped.
 
+- **A shader-tests assertion for the warm-up's empty uniform lists.**
+  v1.339.1 fixed holes drawing black from about the third hole of a course
+  on desktop Chrome: `render.js → compileTogether` returned before its pass
+  two when a hole needed no new program, so every material kept the empty
+  uniform list pass one gave it (black ground, flat turf, leaf cards as white
+  squares). Nothing in the suites caught it. The check, as run by hand in the
+  browser: load three or more holes of one course in a row (`G3.game.newRound`)
+  and, after each, walk `R.scene` asking `renderer.properties.get(m)` for every
+  material whose `uniformsList` is shorter than the program's
+  `getUniforms().seq` entries found in its `uniforms` (master before the fix:
+  86 on Whinstone 3; after: 0). It only bites where
+  `KHR_parallel_shader_compile` exists, which SwiftShader may not offer, so
+  the test has to fake the extension or skip with a note. Then mutation-check
+  it by putting the early return back. Also confirm CI went green on the
+  v1.339.1 push: locally `shader-tests` and `tests.html` only timed out on a
+  loaded machine.
+
 - **Screen-space ambient occlusion as an Ultra (and maybe High) extra.**
   The corners are darkened by baked overlays (`addRailShade` and friends),
   which cost nothing a frame and are the right answer on a phone. A real
