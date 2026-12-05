@@ -1454,18 +1454,21 @@
        frame (R.movers) and a tree's crown leans in the wind (R.canopies);
        those stay meshes of their own. */
     var _standAt = new THREE.Object3D();
-    function stand(group, geo, mat, x, y, z, rx, ry, rz) {
+    function stand(group, geo, mat, x, y, z, rx, ry, rz, sx, sy, sz) {
         if (!R.standing) {
             // Not inside a build (nothing calls it so): a mesh, as it was.
             var one = new THREE.Mesh(geo, mat);
             one.position.set(x, y, z);
             one.rotation.set(rx || 0, ry || 0, rz || 0);
+            one.scale.set(sx || 1, sy || 1, sz || 1);
             one.castShadow = one.receiveShadow = true;
+            if (mat.alphaTest && mat.map) one.customDepthMaterial = leafDepth();
             group.add(one);
             return;
         }
         _standAt.position.set(x, y, z);
         _standAt.rotation.set(rx || 0, ry || 0, rz || 0);
+        _standAt.scale.set(sx || 1, sy || 1, sz || 1);
         _standAt.updateMatrix();
         var lot = R.standing[mat.uuid] || (R.standing[mat.uuid] = { mat: mat, parts: [], verts: 0, idx: 0 });
         var n = geo.attributes.position.count;
@@ -1482,12 +1485,18 @@
             lot = lots[key];
             var P3 = new Float32Array(lot.verts * 3), N3 = new Float32Array(lot.verts * 3);
             var U2 = new Float32Array(lot.verts * 2);
+            /* A leaf-card crown (addTree, a thicket's) carries its shade in
+               its vertex colours and which part is leaf in `aLeaf`; a
+               material that reads colours gets them merged too. */
+            var C3 = lot.mat.vertexColors ? new Float32Array(lot.verts * 3) : null;
+            var L1 = C3 ? new Float32Array(lot.verts) : null, col, lf;
             var I = lot.verts > 65535 ? new Uint32Array(lot.idx) : new Uint16Array(lot.idx);
             at = 0; ia = 0;
             for (i = 0; i < lot.parts.length; i++) {
                 part = lot.parts[i];
                 pos = part.geo.attributes.position; nor = part.geo.attributes.normal;
                 uv = part.geo.attributes.uv; ix = part.geo.index;
+                col = part.geo.attributes.color; lf = part.geo.attributes.aLeaf;
                 _sn.getNormalMatrix(part.m);
                 for (k = 0; k < pos.count; k++) {
                     _sv.fromBufferAttribute(pos, k).applyMatrix4(part.m);
@@ -1497,6 +1506,11 @@
                         N3[(at + k) * 3] = _sv.x; N3[(at + k) * 3 + 1] = _sv.y; N3[(at + k) * 3 + 2] = _sv.z;
                     }
                     if (uv) { U2[(at + k) * 2] = uv.getX(k); U2[(at + k) * 2 + 1] = uv.getY(k); }
+                    if (C3) {
+                        C3[(at + k) * 3] = col ? col.getX(k) : 1; C3[(at + k) * 3 + 1] = col ? col.getY(k) : 1;
+                        C3[(at + k) * 3 + 2] = col ? col.getZ(k) : 1;
+                        L1[at + k] = lf ? lf.getX(k) : 1;
+                    }
                 }
                 if (ix) for (k = 0; k < ix.count; k++) I[ia++] = ix.getX(k) + at;
                 else for (k = 0; k < pos.count; k++) I[ia++] = at + k;
@@ -1507,9 +1521,14 @@
             geo.setAttribute('position', new THREE.BufferAttribute(P3, 3));
             geo.setAttribute('normal', new THREE.BufferAttribute(N3, 3));
             geo.setAttribute('uv', new THREE.BufferAttribute(U2, 2));
+            if (C3) {
+                geo.setAttribute('color', new THREE.BufferAttribute(C3, 3));
+                geo.setAttribute('aLeaf', new THREE.BufferAttribute(L1, 1));
+            }
             geo.setIndex(new THREE.BufferAttribute(I, 1));
             mesh = new THREE.Mesh(geo, lot.mat);
             mesh.castShadow = mesh.receiveShadow = true;
+            if (lot.mat.alphaTest && lot.mat.map) mesh.customDepthMaterial = leafDepth();
             // How many things this one mesh is, for the inspector and the tests.
             mesh.userData.standing = lot.parts.length;
             group.add(mesh);
@@ -3544,90 +3563,6 @@
     var FRINGE_OUT = 1.3;       // never nearer the stakes than this
     var FRINGE_MAX = 900;       // clumps on one hole, at most
     // Made fresh each hole: disposeGroup takes the geometry with the hole.
-    /* ── the scenery's trees ──────────────────────────────────────────────
-       A forest tree used to be one cone on a stick or one twenty-faced
-       blob: fine as a speck on the horizon, and a spike or a gem in the row
-       nearest the camera (the owner, v1.304.0: "can the background trees be
-       improved, especially the ones closest in view?"). These are the two
-       shapes the woods and the fringe plant instead, each one merged
-       geometry so a stand of hundreds is still one instanced draw:
-
-         spruce — three skirts of needles, each narrower and higher than the
-           one under it, their hems ragged rather than a ruled circle;
-         crown  — a broadleaf of overlapping clumps, a bushy silhouette
-           rather than one polyhedron.
-
-       Both carry a baked shade in their vertex colours: dark under each
-       skirt and under the crown, light at the tips and on top. That is the
-       light getting into a tree, which a Lambert face cannot do on its own
-       and which is most of what makes a low-poly tree read as foliage. The
-       instance colour multiplies over it, so each tree keeps its own green.
-       `lo` is the cheaper cut for the far wood, and for every tree on the
-       low quality setting: fewer sides and skirts, one clump — a quarter of
-       the triangles where nobody can count them. */
-    function shadeMerge(parts) {
-        var pos = [], nor = [], col = [], i, k, g, p, n, f;
-        for (i = 0; i < parts.length; i++) {
-            g = parts[i].geo.index ? parts[i].geo.toNonIndexed() : parts[i].geo;
-            p = g.attributes.position; n = g.attributes.normal;
-            for (k = 0; k < p.count; k++) {
-                pos.push(p.getX(k), p.getY(k), p.getZ(k));
-                nor.push(n.getX(k), n.getY(k), n.getZ(k));
-                f = parts[i].shade(p.getX(k), p.getY(k), p.getZ(k), n.getY(k));
-                col.push(f, f, f);
-            }
-        }
-        var out = new THREE.BufferGeometry();
-        out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-        out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-        out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-        return out;
-    }
-    // A spruce `height` tall and 1 across its lowest skirt, standing on y = 0.
-    function spruceGeometry(height, lo) {
-        var tiers = lo ? [[0, 0.62, 1], [0.42, 1, 0.62]]
-                       : [[0, 0.52, 1], [0.3, 0.78, 0.76], [0.55, 1, 0.5]];
-        var seg = lo ? 7 : 9, parts = [];
-        tiers.forEach(function (t, i) {
-            var yb = t[0] * height, h = (t[1] - t[0]) * height;
-            var geo = new THREE.ConeGeometry(t[2], h, seg, 1);
-            geo.rotateY(i * 0.9);
-            geo.translate(0, yb + h / 2, 0);
-            // A ragged hem: every other point of the skirt's rim hangs lower.
-            var p = geo.attributes.position, k, a;
-            for (k = 0; k < p.count; k++) {
-                if (Math.abs(p.getY(k) - yb) > 1e-4) continue;
-                a = Math.round((Math.atan2(p.getZ(k), p.getX(k)) + 7) / (6.2832 / seg));
-                if (a % 2 && Math.hypot(p.getX(k), p.getZ(k)) > 0.01) p.setY(k, yb - h * 0.12);
-            }
-            geo.computeVertexNormals();
-            parts.push({ geo: geo, shade: function (x, y) {
-                var u = Math.max(0, Math.min(1, (y - yb) / h));
-                return (0.56 + 0.44 * u) * (0.94 + i * 0.07);
-            } });
-        });
-        return shadeMerge(parts);
-    }
-    // A broadleaf crown about 1 across, centred on the origin.
-    var CROWN_CLUMPS = [[0, -0.05, 0, 0.74], [0.42, 0.18, 0.16, 0.54], [-0.4, 0.12, -0.2, 0.56],
-        [0.04, 0.42, -0.12, 0.5]];
-    function crownGeometry(lo) {
-        // The far cut is one rounded clump: a cluster of unsubdivided ones
-        // read as crumpled paper rather than leaves.
-        var parts = (lo ? [[0, 0, 0, 0.95]] : CROWN_CLUMPS).map(function (c) {
-            var geo = new THREE.IcosahedronGeometry(c[3], 1);
-            geo.translate(c[0], c[1], c[2]);
-            return { geo: geo, shade: function (x, y, z, ny) {
-                // Light from above and on the outside, dark in the middle and under.
-                var u = Math.max(0, Math.min(1, (y + 0.75) / 1.6));
-                return 0.5 + 0.36 * u + 0.16 * Math.max(0, ny);
-            } };
-        });
-        var g = shadeMerge(parts);
-        g.scale(1, 0.88, 1);
-        return g;
-    }
-
     /* ── leaf-card trees (v1.315.0) ──────────────────────────────────────
 
        The owner: "can you make them nicer? take inspo from models found in
@@ -3956,14 +3891,7 @@
         var rock = new THREE.DodecahedronGeometry(1, 0);
         rock.scale(1, 0.55, 0.8); rock.translate(0, 0.2, 0);
         var bloom = new THREE.TetrahedronGeometry(1, 0);
-        var trunk = new THREE.CylinderGeometry(0.1, 0.16, 1, 6);
-        trunk.translate(0, 0.5, 0);
-        // The fringe's trees stand nearest the play of anything in the
-        // country, so they get the full cut (see spruceGeometry).
-        var cone = spruceGeometry(2.2, R.quality === 'low');
-        var crown = crownGeometry(R.quality === 'low');
-        var out = { bush: bush, heather: heather, tussock: tussock, rock: rock,
-            bloom: bloom, trunk: trunk, cone: cone, crown: crown };
+        var out = { bush: bush, heather: heather, tussock: tussock, rock: rock, bloom: bloom };
         for (var v = 0; v < 3; v++) {
             out['ftreeC' + v] = treeShape('conifer', v + 3, R.quality === 'low');
             out['ftreeB' + v] = treeShape('broadleaf', v + 3, R.quality === 'low');
@@ -3974,7 +3902,7 @@
     function addFringe(group, hole, theme) {
         var spec = theme.fringe;
         if (!spec || !hole.open || !hole.fence || hole.stakes === false || hole.portal) return;
-        var fences = P.fenceRects(hole), pads = hole.pads, fstyle = treeStyle(hole);
+        var fences = P.fenceRects(hole), pads = hole.pads;
         var minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, q, p;
         for (q = 0; q < pads.length; q++) {
             p = pads[q];
@@ -4050,13 +3978,6 @@
                 if (tree) {
                     var th = 2.2 + h1 * 1.6, cr = 0.75 + h2 * 0.45;
                     var conifer = treeHash(x + 0.5, z - 0.5) < (spec.conifer === undefined ? 0.5 : spec.conifer);
-                    if (fstyle === 'facet' || (fstyle === 'mix' && treeHash(x * 1.37 - 2.1, z * 0.71 + 4.4) >= 0.5)) {
-                        put('trunk', 0x6b503a, x, y - 0.2, z, 1.4, th * (conifer ? 0.55 : 0.75), 1.4, h1 * 6.28);
-                        put(conifer ? 'cone' : 'crown', spec.leaf[h3 < w / 2 ? 0 : 1],
-                            x, y + (conifer ? th * 0.3 : th * 0.78), z,
-                            cr, cr * (conifer ? 1 + h4 : 0.9), cr, h2 * 6.28);
-                        continue;
-                    }
                     // A leaf-card tree (v1.315.0), trunk and all: see leafAtlas.
                     var fv = Math.floor(h4 * 3) % 3;
                     if (conifer) put('ftreeC' + fv, spec.leaf[h3 < w / 2 ? 0 : 1], x, y - 0.05, z, cr * 1.6, th * 1.25, cr * 1.6, h2 * 6.28);
@@ -4093,7 +4014,6 @@
                     color: new THREE.Color(lot.colour).multiplyScalar(1 - wet * 0.22),
                     vertexColors: !!shapes[lot.shape].attributes.color
                 });
-                if (lot.shape === 'cone' || lot.shape === 'crown') addSway(mat, lot.shape === 'cone' ? 0.012 : 0.02);
             }
             mesh = new THREE.InstancedMesh(shapes[lot.shape], mat, lot.m.length);
             for (i = 0; i < lot.m.length; i++) mesh.setMatrixAt(i, lot.m[i]);
@@ -4131,8 +4051,8 @@
        the stakes than the rough's own edge plus WOODS_IN (the fringe's
        thickets are what stand in that band), and never in a clearing round
        the tee, where the camera stands behind the first shot. Instanced,
-       with a colour per instance, so a whole forest is three draw calls
-       (trunks, cones, crowns) and a shadow pass each. Which trees and how
+       with a colour per instance, so a whole forest is a dozen draw calls at
+       most (three shapes of each kind, near and far cut) and a shadow pass each. Which trees and how
        thick is the theme's (`theme.woods`). */
     var WOODS_STEP = 1.9;       // the sampling grid, in units
     var WOODS_IN = 1.6;         // past the rough's edge before a wood starts
@@ -4219,26 +4139,6 @@
         return m;
     }
 
-    /* Which trees a hole grows (v1.315.0). The owner, on the leaf-card
-       trees: "not all holes need the leaf styled maps — key is having them
-       varied." So each hole draws its own: the leaf-card wood ('card'), the
-       faceted one it had before ('facet'), or the two mixed through each
-       other ('mix'), off where its tee and cup are, so a round changes from
-       hole to hole and a hole is the same on every visit. The woods, the
-       fringe and the trees in play all ask this, so a hole agrees with itself.
-       No hole mixes them any more (v1.333.0, the owner on Switchback: "I
-       like the new style of tree, it looks much better than the blob if
-       they are next to each other so please switch"): what was 'mix' grows
-       leaf cards, so a little over half the holes are card and the rest
-       faceted (still varied, as v1.315.0 asked), and
-       a hole may name its own (`trees: 'card' | 'facet'`). */
-    function treeStyle(hole) {
-        if (hole && (hole.trees === 'card' || hole.trees === 'facet')) return hole.trees;
-        if (!hole || !hole.tee || !hole.cup) return 'card';
-        var h = treeHash(hole.tee.x * 0.731 + hole.cup.z * 0.217 + 3.3, hole.tee.z * 0.389 - hole.cup.x * 0.553 + 1.9);
-        return h < 0.55 ? 'card' : 'facet';
-    }
-
     /* How wooded this hole is, against its course's own `woods`. A course
        is one country, but no two holes in it are cut through the same stand
        (the owner, v1.313.0: "the amount of trees per map can differ"), so
@@ -4271,7 +4171,7 @@
         var conifer = Math.max(0, Math.min(1, (spec.conifer === undefined ? 0.5 : spec.conifer) + mix.conifer));
         var lo = spec.h ? spec.h[0] : 3, hi = spec.h ? spec.h[1] : 5.5;
         var leaves = spec.leaf, wet = R.weather ? (R.weather.wet || 0) : 0;
-        var lots = {}, count = 0, trees = [], tr, style = treeStyle(hole);
+        var lots = {}, count = 0, trees = [], tr;
         // Each tree's parts are kept together until the end, so a hole with
         // more than WOODS_MAX of them can be thinned evenly over the whole
         // wood rather than cut off along one side of the grid.
@@ -4346,21 +4246,6 @@
                 /* One leaf-card tree a tree (v1.315.0), trunk and all, in one
                    of three shapes of each kind so a stand is not one tree
                    repeated; the far wood in the cheaper cut. */
-                if (!(style === 'card' || (style === 'mix' && treeHash(x * 1.37 - 2.1, z * 0.71 + 4.4) < 0.5))) {
-                    // The faceted wood, as it was before the cards.
-                    if (con) {
-                        // A spruce or a pine: a tall cone on a short bole. Far out
-                        // the bole is lost in the wood and is not drawn.
-                        if (!far) put('trunk', 0x5b4330, x, y, z, 1.6, th * 0.3, 1.6, h1 * 6.28);
-                        put(far ? 'coneFar' : 'cone', leaf, x, y + th * 0.18, z, cr, th * 0.38, cr, h2 * 6.28);
-                    } else {
-                        // A broadleaf keeps its trunk however far out: without
-                        // one its crown is a ball floating over the heather.
-                        put('trunk', 0x6b503a, x, y, z, 1.9, th * 0.62, 1.9, h1 * 6.28);
-                        put(far ? 'crownFar' : 'crown', leaf, x, y + th * 0.68, z, cr * 1.35, cr * 1.1, cr * 1.35, h2 * 6.28);
-                    }
-                    continue;
-                }
                 var vr = Math.floor(treeHash(x * 2.3 + 0.1, z * 1.9 - 0.4) * 3) % 3;
                 if (con) put((far ? 'conF' : 'con') + vr, leaf, x, y - 0.05, z, cr * 3.1, th * 1.15, cr * 3.1, h2 * 6.28);
                 else put((far ? 'broF' : 'bro') + vr, leaf, x, y - 0.05, z, cr * 2.35, th * 0.92, cr * 2.35, h2 * 6.28);
@@ -4373,19 +4258,13 @@
         }
         if (!count) return;
         // The near wood in the full cut, the far wood (past `far`) in the
-        // cheap one: see spruceGeometry.
+        // cheap one (`lo`: fewer whorls and clumps where nobody can count them).
         var lowQ = R.quality === 'low', shapes = {};
         for (var sv = 0; sv < 3; sv++) {
             shapes['con' + sv] = treeShape('conifer', sv, lowQ);
             shapes['conF' + sv] = treeShape('conifer', sv, true);
             shapes['bro' + sv] = treeShape('broadleaf', sv, lowQ);
             shapes['broF' + sv] = treeShape('broadleaf', sv, true);
-        }
-        if (lots.trunk || lots.cone || lots.crown || lots.coneFar || lots.crownFar) {
-            shapes.trunk = new THREE.CylinderGeometry(0.1, 0.16, 1, 6);
-            shapes.trunk.translate(0, 0.5, 0);
-            shapes.cone = spruceGeometry(2.6, lowQ); shapes.coneFar = spruceGeometry(2.6, true);
-            shapes.crown = crownGeometry(lowQ); shapes.crownFar = crownGeometry(true);
         }
         var key, lot, mesh, mat, i, col = new THREE.Color(), hv;
         for (key in lots) {
@@ -6257,8 +6136,8 @@
        why — so everything above the first metre is free to be as big as it
        looks. What it is *not* is a billboard: a course seen from the overview
        and from the ball's own eyeline in the same round has no view a flat
-       sheet survives, and eight triangles of low-poly canopy cost less than
-       the alpha-tested sheet would anyway.
+       sheet survives. Its crown is a leaf-card tree (leafAtlas), many small
+       cards round a solid core, which holds up from every side.
 
        Every dimension is shaken out of where the tree stands, so a treeline is
        a treeline rather than a row of identical bollards, and it is the same
@@ -6317,103 +6196,54 @@
         crownAt.position.set(B.cx, top - crown * 0.4, B.cz);
         group.add(crownAt);
         var lift = crown * 0.4;
-        // The hole's style (treeStyle): faceted, cards, or each tree either.
-        var cards = !wall.still && (R.treeStyle === 'card' ||
-            (R.treeStyle !== 'facet' && treeHash(B.cx * 1.37 - 2.1, B.cz * 0.71 + 4.4) < 0.5));
+        /* Every crown is a leaf-card tree (v1.337.0, the owner: "I think we
+           move only to the new tree model, it looks so much better"): the
+           same models as the woods behind it, its crown hung on the pivot. */
+        var lo = R.quality === 'low';
         if (wall.fir) {
-            /* A mountain fir (courses.tree `fir`): a spire rather than a
-               cone, four skirts of needles each narrower than the one under
-               it, from a little off the ground to a point well over the
-               trunk — the shape that sheds snow, and the one an alpine
-               treeline is drawn in. */
-            var spire = crown * 0.82;
-            for (i = 0; i < 4; i++) {
-                geo = new THREE.ConeGeometry(spire * (1 - i * 0.2), spire * (1.5 - i * 0.12), 7);
-                mesh = new THREE.Mesh(geo, R.surf.fir);
-                mesh.position.set(0, lift - h * 0.42 + i * spire * 0.78, 0);
-                mesh.rotation.y = a * 6.283 + i;
-                mesh.castShadow = true;
-                crownAt.add(mesh);
-            }
-        } else if (cards && a < 0.5) {
-            /* A conifer of bough cards (leaf-card trees): the same model as
-               the woods behind it, its crown hung on the pivot, filling the
-               space the two skirts below used to — from 1.4 crowns under the
-               top of the trunk to 1.4 over it. */
-            mesh = new THREE.Mesh(treeShape('conifer', Math.floor(b * 3), R.quality === 'low', true), cardLeaf(leaf));
+            /* A mountain fir (courses.tree `fir`): a conifer of bough cards
+               drawn narrow and dark, in the envelope the four-skirt spire it
+               replaced had — its lowest whorl `spire` out from the trunk at
+               the old skirt's height, its point at the old point — so the
+               octagon portals.fir stands under it is still the skirt drawn.
+               The model's whorls hang to 0.09 under its foot and reach 0.38
+               out; its point is 1.04 up. */
+            var spire = crown * 0.82, foot = lift - h * 0.42 - spire * 0.75, tall = spire * 3.66 / 1.13;
+            mesh = new THREE.Mesh(treeShape('conifer', Math.floor(b * 3), lo, true), cardLeaf(R.surf.fir));
+            mesh.scale.set(spire / 0.38, tall, spire / 0.38);
+            mesh.position.set(0, foot + 0.09 * tall, 0);
+            mesh.rotation.y = a * 6.283;
+        } else if (a < 0.5) {
+            // A conifer, from 1.4 crowns under the top of the trunk to 1.4 over it.
+            mesh = new THREE.Mesh(treeShape('conifer', Math.floor(b * 3), lo, true), cardLeaf(leaf));
             mesh.scale.set(crown * 2.9, crown * 2.8, crown * 2.9);
             mesh.position.set(0, lift - crown * 1.4, 0);
             mesh.rotation.y = a * 6.283;
-            mesh.castShadow = true;
-            mesh.customDepthMaterial = leafDepth();
-            crownAt.add(mesh);
-        } else if (cards && b <= 0.62) {
-            // A broadleaf of leaf cards, the size of the two blobs below.
-            mesh = new THREE.Mesh(treeShape('broadleaf', Math.floor(a * 6) % 3, R.quality === 'low', true), cardLeaf(leaf));
+        } else {
+            /* A broadleaf. A third of them in the theme's warm green (the
+               round trees' colour before the cards), so a stand still reads
+               as several kinds and the autumn course keeps its third colour. */
+            mesh = new THREE.Mesh(treeShape('broadleaf', Math.floor(a * 6) % 3, lo, true),
+                cardLeaf(b > 0.62 ? (R.surf.leafWarm || leaf) : leaf));
             mesh.scale.setScalar(crown * 1.75);
             mesh.position.set(0, lift + crown * 0.1, 0);
             mesh.rotation.y = b * 6.283;
-            mesh.castShadow = true;
-            mesh.customDepthMaterial = leafDepth();
-            crownAt.add(mesh);
-        } else if (a < 0.5) {
-            /* A conifer: two skirts, the upper one narrower and higher. A tree
-               in a thicket (`still`) keeps this and the blobs below, which
-               merge with everything else that stands still (stand) — the
-               card models carry colours that merge would drop. */
-            for (i = 0; i < 2; i++) {
-                geo = new THREE.ConeGeometry(crown * (1 - i * 0.34), crown * (2.1 - i * 0.5), 8);
-                mesh = new THREE.Mesh(geo, leaf);
-                mesh.position.set(0, lift - crown * 0.35 + i * crown * 0.95, 0);
-                mesh.castShadow = true;
-                crownAt.add(mesh);
-            }
-        } else if (b > 0.62) {
-            /* A round tree: three soft clumps stacked into one rounded crown,
-               the chunky toy-box tree every cosy golf game is planted with.
-               Rounder than the faceted broadleaf beside it (one level of
-               subdivision rather than none), and a shade warmer, so a stand
-               of mixed trees reads as several kinds rather than one shape
-               repeated. */
-            var warm = R.surf.leafWarm || leaf;
-            for (i = 0; i < 3; i++) {
-                geo = new THREE.IcosahedronGeometry(crown * (i ? 0.62 : 0.9), 1);
-                geo.scale(1, 0.9, 1);
-                mesh = new THREE.Mesh(geo, i === 2 ? leaf : warm);
-                mesh.position.set(
-                    i ? crown * 0.45 * (i === 1 ? 1 : -0.8) * (a - 0.3) : 0,
-                    lift + crown * (i ? 0.55 + i * 0.12 : 0.25),
-                    i ? crown * 0.42 * (i === 1 ? -0.6 : 1) * (b - 0.2) : 0
-                );
-                mesh.castShadow = true;
-                crownAt.add(mesh);
-            }
-        } else {
-            // A broadleaf: two blobs, the second shouldered off the first.
-            for (i = 0; i < 2; i++) {
-                geo = new THREE.IcosahedronGeometry(crown * (1 - i * 0.28), 0);
-                geo.scale(1, 0.82, 1);
-                mesh = new THREE.Mesh(geo, leaf);
-                mesh.position.set(
-                    i ? crown * (b - 0.5) * 0.7 : 0,
-                    lift + crown * (i ? 0.62 : 0.1),
-                    i ? crown * (a - 0.5) * 0.7 : 0
-                );
-                mesh.rotation.y = a * 6.283;
-                mesh.castShadow = true;
-                crownAt.add(mesh);
-            }
         }
+        mesh.castShadow = true;
+        mesh.customDepthMaterial = leafDepth();
+        crownAt.add(mesh);
         /* A tree in a thicket (courses.forest `still`) is one of a hundred,
            and a hundred crowns each swaying on a pivot are three hundred draw
            calls. So its crown stands still and is drawn with every other
            thing that stands still (stand): in a wood that dense nobody is
-           watching one tree move. */
+           watching one tree move. standAll keeps the cards' baked shade
+           and cuts their shadow out, as the pivot's mesh would have. */
         if (wall.still && R.standing) {
             crownAt.children.slice().forEach(function (m) {
                 stand(group, m.geometry, m.material,
                     crownAt.position.x + m.position.x, crownAt.position.y + m.position.y,
-                    crownAt.position.z + m.position.z, m.rotation.x, m.rotation.y, m.rotation.z);
+                    crownAt.position.z + m.position.z, m.rotation.x, m.rotation.y, m.rotation.z,
+                    m.scale.x, m.scale.y, m.scale.z);
             });
             group.remove(crownAt);
             return;
@@ -10811,7 +10641,6 @@
         // Rails, trunks and rocks that stand still are gathered as they are
         // built and left as one mesh a material (stand, standAll).
         R.standing = {};
-        R.treeStyle = treeStyle(hole);   // addTree's trees match the hole's wood
         for (i = 0; i < hole.walls.length; i++) {
             if (!hole.walls[i].bend) { addWall(g, hole.walls[i]); continue; }
             if (bends.indexOf(hole.walls[i].bend) < 0) {

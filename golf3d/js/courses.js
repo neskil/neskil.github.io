@@ -9010,7 +9010,6 @@
             var wet = clearOf(lobes);
             return ember({
                 name: 'Switchback', par: 5,
-                trees: 'card',   // the owner: "I like the new style of tree … please switch" (render.js → treeStyle)
                 blurb: 'Up the east, across, up the west and back across. Cut either corner over the woods — the second has a pond in it.',
                 pads: ground.concat([
                     inlay(ground, 6, 74, 1.5, snd, 1.3),
