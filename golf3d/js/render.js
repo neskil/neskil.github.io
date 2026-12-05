@@ -9700,7 +9700,17 @@
         bank.receiveShadow = true;
         bank.name = 'creek-bank';
         group.add(bank);
-        var water = new THREE.Mesh(ribbon(W, 0.08, 0.08, true), waterMaterial(theme, {}));
+        /* The water is see-through over a darker bed, as a pond's is
+           (v1.337.0, the owner on The Sandhill: "Water looks could be
+           improved"): drawn opaque it was one flat blue ribbon laid on the
+           bank, with nothing under it and a hard edge. Now the bed shows
+           through it, deepest down the middle. */
+        var bed = new THREE.Mesh(ribbon(W * 1.05, 0.015, 0.03),
+            new THREE.MeshLambertMaterial({ color: new THREE.Color(spec.mud || 0x5a4a36).multiplyScalar(0.55 * (1 - wet * 0.2)) }));
+        bed.receiveShadow = true;
+        bed.name = 'creek-bed';
+        group.add(bed);
+        var water = new THREE.Mesh(ribbon(W, 0.08, 0.08, true), waterMaterial(theme, { alpha: 0.78 }));
         water.name = 'creek-water';
         group.add(water);
 
