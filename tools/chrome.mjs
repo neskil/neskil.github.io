@@ -80,7 +80,7 @@ export async function dumpDom(url, { budgetMs = 60000, timeoutMs = 180000 } = {}
     const { stdout } = await run(
         findChrome(),
         [...BASE_FLAGS, `--virtual-time-budget=${budgetMs}`, '--dump-dom', url],
-        { timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }
+        { timeout: timeoutMs, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024 }
     );
     return stdout;
 }
