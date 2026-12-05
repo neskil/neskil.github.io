@@ -810,6 +810,16 @@
            camera set once would be reset by the next one. */
         R.setCam({ yaw: state.aim.yaw, dist: 9, pitch: 0.46, view: 0,
                    mode: demo ? 'demo' : 'follow', lock: false });
+        /* …and on a long hole, tilted down until the flag sits just under the
+           bar along the top (the owner, v1.331.0: "place the flag so you can
+           see the distance, but as high up in the current camera view as
+           possible"): the steepest pitch, from AIM_PITCH_FIT.TEE down, at
+           which the top of the pin is still below the HUD — so the frame is
+           the whole way from the ball to the flag rather than a band of sky. */
+        if (!demo && G3.longHole(hole) && R.fitPitch) {
+            R.cam.pitch = R.fitPitch(hole, state.world.ball, state.aim.yaw,
+                                     C.AIM_PITCH_FIT.TEE, C.AIM_PITCH_FIT.TEE_NDC);
+        }
         syncView();
         syncSeat();
         R.state.lastBall.set(state.world.ball.x, state.world.ball.y, state.world.ball.z);
@@ -1085,9 +1095,9 @@
         }
         // Last, so nothing above can put back what a bunker takes away
         // (physics.fromLie): out of sand a long club has a lower ceiling.
-        shot.power = P.fromLie(shot.power, state.club, lie && lie.pad.kind);
+        shot.power = P.fromLie(shot.power, state.club, lie && P.lieOf(lie.pad));
         // …and sand between the face and the ball takes half the backspin.
-        shot.bite = (shot.bite || 0) * P.lieSpin(lie && lie.pad.kind);
+        shot.bite = (shot.bite || 0) * P.lieSpin(lie && P.lieOf(lie.pad));
         if (!P.launch(state.world, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return;
         if (ask) state.world.ball.bite = shot.bite;
         // The range asks of every shot whether it went past the line (see
@@ -1530,7 +1540,7 @@
            here) outlives a change of default. */
         out.padPicked = raw.padPicked === true;
         if (!out.padPicked) out.pad = C.SWIPE.DEFAULT.pad;
-        /* Tempo became the default in v1.331.0, and the old default, rhythm,
+        /* Tempo became the default in v1.333.0, and the old default, rhythm,
            rides along in every saved set whether anybody picked it or not —
            so it is moved on once. Picked again after that, it stays. */
         if (raw.timing === 'rhythm' && raw.tempoSeen !== true) out.timing = 'tempo';
@@ -3529,7 +3539,7 @@
         var hole = state.world.hole, b = state.world.ball, putter = null, i;
         for (i = 0; i < state.bag.length; i++) if (state.bag[i].id === 'putter') putter = state.bag[i];
         var under = state.course.isRange ? null : P.surfaceUnder(hole, b.x, b.z, b.y + P.stepUp(hole));
-        var kind = under ? under.pad.kind : null;
+        var kind = under ? P.lieOf(under.pad) : null;
         var lieBag = null, why = null;
         if (putter && hole.longGame && kind === 'green') {
             lieBag = [putter];
@@ -4797,7 +4807,7 @@
     function lieKind() {
         var b = state.world.ball;
         var lie = P.surfaceUnder(state.world.hole, b.x, b.z, b.y + P.stepUp(state.world.hole));
-        return lie ? lie.pad.kind : null;
+        return lie ? P.lieOf(lie.pad) : null;
     }
 
     function runKind() {
