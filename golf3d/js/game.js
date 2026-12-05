@@ -1540,7 +1540,7 @@
            here) outlives a change of default. */
         out.padPicked = raw.padPicked === true;
         if (!out.padPicked) out.pad = C.SWIPE.DEFAULT.pad;
-        /* Tempo became the default in v1.333.0, and the old default, rhythm,
+        /* Tempo became the default in v1.334.0, and the old default, rhythm,
            rides along in every saved set whether anybody picked it or not —
            so it is moved on once. Picked again after that, it stays. */
         if (raw.timing === 'rhythm' && raw.tempoSeen !== true) out.timing = 'tempo';

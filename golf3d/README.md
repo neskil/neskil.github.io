@@ -482,7 +482,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
     left. A shape drawn on purpose has its own bow taken off the width
     first, so a draw is not charged twice. The card says "Too wide a loop".
   - **Timing** (off / tempo / even / snap, `swipeTimes`, `swipeTempoFlight`,
-    `swipeTempo`). **Tempo is the default** (v1.333.0, the owner: "back swing
+    `swipeTempo`). **Tempo is the default** (v1.334.0, the owner: "back swing
     then 2 or 3× speed on swing is good, but if you do it too much you get more
     slice … if you do quick and it's super straight you go far"). The swipe up
     should be quicker than the pull down by a ratio that climbs with the shot

@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.333.0';
+G3.VERSION = '1.334.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -375,7 +375,7 @@ G3.CONFIG = {
                far too quick or too slow costs a little, not a lot. */
             rhythm: { IDEAL: 1, TOL: 0.8, SPAN: 1.8, PACE: 0.25, PACE_TOL: 1.3, PACE_SPAN: 1.6, PACE_W: 0.5 },
             snap:   { TARGET: 0.22, TOL: 0.55, SPAN: 1.4 },
-            /* Tempo, the default (the owner, v1.333.0: "back swing then 2 or
+            /* Tempo, the default (the owner, v1.334.0: "back swing then 2 or
                3× speed on swing is good, but if you do it too much you get
                more slice … if you do quick and it's super straight you go
                far"). The swipe up should be RATIO times quicker than the
