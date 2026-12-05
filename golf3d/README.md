@@ -3048,8 +3048,9 @@ of the round with a golden hour and one grey day, and no mist or dust.
 
 What is new to draw:
 
-- **Firs** (`tree(…, { fir: true })`, `forest(…, { fir: true })`): a spire of
-  four narrowing skirts of dark needles rather than the two-cone conifer.
+- **Firs** (`tree(…, { fir: true })`, `forest(…, { fir: true })`): a leaf-card
+  conifer in dark needles, drawn narrow in the envelope the old four-skirt spire
+  had, so `portals.js → fir`'s octagon under it is still the skirt drawn.
 - **The range** (`theme.range`) and **crowned crags** (`granite`), above.
 - **A chalet, a cairn, a chairlift and a waterfall** (`chalet`, `cairn`,
   `lift`, `waterfall` in courses.js, `render.addAlpineProp`). Decor, so never
@@ -7192,11 +7193,13 @@ so a treeline reads as several kinds of tree rather than two shapes repeated.
 butterflies and the swaying crowns are there and move with the clock, and that
 a mini golf lane has none of them.
 
-### Leaf-card trees, one look of three (v1.315.0)
+### Leaf-card trees, every tree (v1.315.0, v1.337.0)
 
 The owner: "can you make them nicer? take inspo from models found in the
-portal worlds?" and then "not all holes need the leaf styled maps. key is
-having them varied."
+portal worlds?" At first one look of three per hole (cards, the faceted wood,
+or both mixed), then no mixing (v1.333.0: "it looks much better than the blob
+if they are next to each other"), and since v1.337.0 cards only: "I think we
+move only to the new tree model, it looks so much better."
 
 - **The model** (`render.js`, "leaf-card trees"). The Portals flora idea,
   reimplemented rather than copied: a bark skeleton (`barkTube`), a lumpy dark
@@ -7207,15 +7210,20 @@ having them varied."
   conifers are whorls of crossed, drooping bough cards over a dark spire.
   `aLeaf` lets the instance colour tint the foliage and not the bark, so a
   whole tree is one instanced draw; `leafDepth` cuts the shadow out too.
-- **One look of three per hole** (`treeStyle`): `card`, `facet` (the faceted
-  wood it had before) or `mix`, off the hole's tee and cup. The woods, the
-  fringe and the trees in play (`addTree`, via `R.treeStyle`) all ask it.
-  A thicket's `still` trees keep the faceted crowns, because `standAll`
-  merges them and drops vertex colours.
-- **Tests**: shader-tests counts both kinds of woods mesh
-  (`woods-con0`/`woods-broF2` and `woods-cone`/`woods-crownFar`), and holds
-  that over the long courses all three looks appear and none takes more
-  than 70% of the holes.
+- **Everywhere**: the woods, the fringe and every tree in play (`addTree`):
+  conifers, broadleaves (a third in the theme's warm green, `theme.leaf[2]`,
+  the colour the round trees had), Alpenglow's firs, and a thicket's `still`
+  trees, whose crowns `standAll` merges with their vertex colours and `aLeaf`
+  and gives a cut-out shadow. Palms keep the lagoon's palm model.
+- **Level of detail**: the woods past 14 units from the stakes, and every tree
+  on the low quality setting, use the cheap cut (`lo`: fewer whorls, one
+  clump). Moving the faceted holes to cards cost them 13–26% more scene
+  triangles (Ashdown's Long Meadow 504k → 599k), which is where the card holes
+  already were (Switchback 605k → 624k).
+- **Tests**: shader-tests holds that every long hole's wood is cards and
+  nothing faceted stands in the woods or fringe, and that on holes with a
+  thicket and with firs no crown wears a plain leaf material and the batched
+  crowns keep their shade and cut-out shadow.
 
 ### More ground round the long game (v1.310.0)
 
@@ -7494,8 +7502,8 @@ Scenery only, never solid, and kept out of three places: the play side of
 the rough's edge plus `WOODS_IN` (the fringe's band), a `WOODS_TEE` clearing
 round the tee where the camera stands for the first shot, and the water.
 `shader-tests.html` → "The woods" holds all three. Instanced with a colour
-per instance, so a forest of up to `WOODS_MAX` trees is three draw calls and
-their shadows. The side seat stands out from the hole, which on these
+per instance, so a forest of up to `WOODS_MAX` trees is a dozen draw calls at
+most (three leaf-card shapes of each kind, near and far cut) and their shadows. The side seat stands out from the hole, which on these
 courses is among the trees, so the woods' material discards anything within
 `WOODS_NEAR` of the eye — the shadow stays.
 
