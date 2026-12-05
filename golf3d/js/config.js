@@ -286,8 +286,10 @@ G3.CONFIG = {
        between them moves neither. [44, 1.0] is the Gap Wedge's (EXTRA_CLUBS)
        and [45, 1.4] the Pitch's: the two sit a degree apart so each keeps its
        own flight — the Pitch the one it always had, the Gap Wedge the lower,
-       longer one the owner asked for in mini golf (v1.240.0). */
-    AIR_LIFT: [[12, 1.4], [17, 1.89], [22, 2.39], [32, 2.05], [38, 1.75], [44, 1.0], [45, 1.4], [52, 0.9046], [58, 0.48]],
+       longer one the owner asked for in mini golf (v1.240.0). [22] and [32]
+       came down in v1.333.0 when the 7 and 9 irons were lengthened: re-solved
+       with their new power for the same top, a stride over the drive's. */
+    AIR_LIFT: [[12, 1.4], [17, 1.89], [22, 1.9], [32, 1.5], [38, 1.75], [44, 1.0], [45, 1.4], [52, 0.9046], [58, 0.48]],
     AIR_DECAY: 3,
 
     /* The swing gate itself — what a shot past a full swing has to do to keep
@@ -586,9 +588,9 @@ G3.CONFIG = {
            it did. With the lift every loft gets now (AIR_LIFT) it climbs three
            and a quarter — as high as a drive, the way a real 7 iron does —
            and comes down at 47° rather than 33°, still finishing at eighteen.
-           Since v1.333.0 it is longer — 16.8 of power, twenty-three and a
-           half all told, 129 m in the long game — so the bag steps down
-           149 / 129 / 106 m like a real set, and a part swing fills in
+           Since v1.333.0 it is longer — 16.6 of power, twenty-three all
+           told, 127 m in the long game — so the bag steps down
+           149 / 127 / 105 m like a real set, and a part swing fills in
            below it (see AIR). */
         /* The irons either side of the 7 are the gaps the long game's own
            holes leave. A par 5 is seventy to ninety metres, so the second
@@ -605,13 +607,13 @@ G3.CONFIG = {
         },
         {
             id: 'iron', name: '7 Iron', short: '7i', key: '4',
-            loft: 22 * Math.PI / 180, power: 16.8, carry: 18.5, total: 23.4, sand: 0.73,
+            loft: 22 * Math.PI / 180, power: 16.6, carry: 18, total: 23.2, sand: 0.74,
             shapes: ['draw', 'fade', 'backspin', 'topped'],
             blurb: 'The long approach. Carries what the driver runs into.'
         },
         {
             id: 'iron9', name: '9 Iron', short: '9i', key: '5',
-            loft: 32 * Math.PI / 180, power: 16, carry: 15.2, total: 19.2, sand: 0.75,
+            loft: 32 * Math.PI / 180, power: 15.4, carry: 14.8, total: 19.1, sand: 0.77,
             shapes: ['draw', 'fade', 'backspin', 'topped'],
             blurb: 'The short iron. High at the flag, and it still releases a little.'
         },
@@ -1651,7 +1653,7 @@ G3.CONFIG.GROUND_FX = { AMOUNT: 0.65, SIZE: 0.85, ALPHA: 0.8, THROW: 0.85 };
    about seven eighths and three quarters as far. A short flight given
    lift enough to climb balloons instead, so the owner's answer (v1.333.0:
    "the short irons can go a little further … you can always do shorter
-   swing") was distance: 129 and 106 m now (CLUBS), and lift that climbs
+   swing") was distance: 127 and 105 m now (CLUBS), and lift that climbs
    with the loft for a top that climbs down the bag — 5 iron 15 m, 7 iron
    18, 9 iron 22 — landing at 32°, 38° and 45°. The pitch and the wedge
    are mini golf's too and keep their lengths, so they top out under the
@@ -1661,8 +1663,8 @@ G3.CONFIG.AIR = {
     CLUBS: [
         { deg: 12, v: 0.459, cl: 0.24 },     // driver: 27 m up, 1.9 s, 199 m carry
         { deg: 17, v: 0.419, cl: 0.295 },    // 5 iron: 15 m, 1.4 s, lands at 32°, 149 m
-        { deg: 22, v: 0.372, cl: 0.464 },    // 7 iron: 18 m, 38°, 129 m
-        { deg: 32, v: 0.347, cl: 0.558 },    // 9 iron: 22 m, 45°, 106 m
+        { deg: 22, v: 0.373, cl: 0.48 },     // 7 iron: 18 m, 38°, 127 m
+        { deg: 32, v: 0.358, cl: 0.569 },    // 9 iron: 22 m, 45°, 105 m
         { deg: 45, v: 0.330, cl: 0.852 },    // pitch: 17 m, 1.3 s, 52°
         { deg: 52, v: 0.336, cl: 0.14 }      // wedge: 18 m, 1.2 s
     ]
