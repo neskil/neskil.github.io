@@ -88,6 +88,17 @@ night. Not asked for — wants the owner's yes.
 
 Each is concrete and was left on purpose when the work around it shipped.
 
+- **A third level of detail for the woods, if the leaf-card trees cost
+  frames.** Since v1.337.0 every tree is leaf cards (the owner: "if it affect
+  performance, perhaps we need a way to have different level of detail for
+  the trees"). Today there are two cuts: full near the stakes, `lo` past 14
+  units and everywhere on Low. Holes that were faceted went from 410–515k to
+  490–650k scene triangles, level with the card holes, so nothing was added
+  blind. If a hole stutters on the phone: an impostor (a camera-facing card
+  per tree, or a few baked angles) past ~40 units, and/or move the `lo`
+  threshold in with the quality tier. Measure first: renderer.info
+  triangles on Ashdown 2 and Blossom 5 are the heaviest.
+
 - **Screen-space ambient occlusion as an Ultra (and maybe High) extra.**
   The corners are darkened by baked overlays (`addRailShade` and friends),
   which cost nothing a frame and are the right answer on a phone. A real
