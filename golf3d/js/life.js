@@ -53,6 +53,11 @@ window.G3 = window.G3 || {};
             flowers: [[0xf2a7c6, 0xfbf3f7], [0xf6d743, 0xfffbe6], [0xb9a4e2, 0xf2a7c6]],
             scrub: [0x687d3a, 0x7a8d46, 0x5a6e34], bird: 0xf1f1ee, gull: true, stone: 0x9a978c
         },
+        nordic: {
+            flowers: [[0xf4f4f8, 0xf4d03f], [0x8aa8e0, 0xf4f4f8], [0xf2a7c6, 0xf4f4f8]],
+            scrub: [0x3f5a3a, 0x4a643f, 0x55703f], bird: 0xf1f1ee, gull: true, stone: 0x9a978c,
+            fescue: [0xc9b46e, 0xa9a058, 0xd8c98a]
+        },
         heath: {
             flowers: [[0x9a5bb3, 0xc49bd6], [0xf1c40f, 0xe0ac12], [0xc49bd6, 0xf1c40f]],
             scrub: [0x4b5f2f, 0x5b6c31, 0x405429], bird: 0x2a2a30, gull: false, gorse: true, stone: 0x7e7884
@@ -176,6 +181,30 @@ window.G3 = window.G3 || {};
             b.add(T.stem, STEM, x, g.y + h / 2 - 0.02, z, 0.011, h, 0.011, 0, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3);
             top = g.y + h;
             b.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.06, 0.03, 0.06, rnd() * 6.28);
+        }
+    }
+
+    /* Fescue (Lyngvik Links): a stand of fine golden grass on the rough
+       between the holes, a good deal taller than the rough and blowing pale
+       at the tips — what a links in Denmark or Sweden is mostly made of
+       from the air. Blades only, leaning every way, densest in the middle
+       of a stand. Not solid: the ball goes through it, and the rough under
+       it is what it plays as. */
+    var FESCUE = [0xcdb877, 0xbca560, 0xdccd94];
+    function fescue(b, hole, it, look) {
+        var rnd = seeded(it.seed), pal = look.fescue || FESCUE;
+        var n = Math.round(it.r * it.r * 48), i, a, rr, x, z, g, h, lean;
+        for (i = 0; i < n; i++) {
+            a = rnd() * Math.PI * 2;
+            rr = rnd() * it.r;
+            x = it.x + Math.cos(a) * rr;
+            z = it.z + Math.sin(a) * rr;
+            g = groundAt(hole, x, z);
+            if (!g) continue;
+            h = MAT.rough + 0.2 + 0.42 * (1 - 0.6 * rr / it.r) * (0.6 + 0.4 * rnd());
+            lean = 0.15 + rnd() * 0.35;
+            b.add(T.stem, pal[(it.variant + (rnd() < 0.3 ? 1 : 0)) % pal.length], x, g.y + h / 2 - 0.03, z,
+                0.024, h, 0.024, rnd() * 6.28, lean, (rnd() - 0.5) * 0.3);
         }
     }
 
@@ -374,7 +403,7 @@ window.G3 = window.G3 || {};
     }
 
     var BUILD = {
-        flowers: flowers, shrub: shrub, teemarker: teeMarker, washer: washer,
+        flowers: flowers, fescue: fescue, shrub: shrub, teemarker: teeMarker, washer: washer,
         bin: bin, cart: cart, rake: rake, bench: bench, wall: wall, shelter: shelter
     };
 
