@@ -378,7 +378,8 @@ kept and still waiting. Nineteen released holes were rated:
   much better that the blob if they are next to each other so please
   switch"): no hole mixes leaf-card and faceted trees any more (render.js →
   `treeStyle`), a little over half grow cards, and Switchback is named
-  `trees: 'card'`. **Not yet seen.**
+  `trees: 'card'`. Superseded in v1.337.0: every tree is a leaf-card tree
+  ("I think we move only to the new tree model"), `treeStyle` is gone. **Not yet seen.**
 - **Kindling** (`emberwood:0`, fix: "A bit symmetrical and the trees are
   never an issue", `dull`): the hills made lopsided and two oaks put in play
   (the right fairway's landing, and the narrow way's line to the green). The

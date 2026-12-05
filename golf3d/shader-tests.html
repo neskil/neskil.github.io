@@ -1120,7 +1120,7 @@
                     R.buildHole(h, c.theme, null);
                     var rects = P.fenceRects(h);
                     R.state.scene.traverse(function (o) {
-                        if (!o.isInstancedMesh || !/^woods-((con|bro)F?\d|(cone|crown)(Far)?)$/.test(o.name)) return;
+                        if (!o.isInstancedMesh || !/^woods-(con|bro)F?\d$/.test(o.name)) return;
                         for (var i = 0; i < o.count; i++) {
                             o.getMatrixAt(i, _fm4);
                             _fv.setFromMatrixPosition(_fm4);
@@ -1146,7 +1146,7 @@
                     var c = G3.courseById(id), n = 0;
                     R.buildHole(c.holes[0], c.theme, null);
                     R.state.scene.traverse(function (o) {
-                        if (o.isInstancedMesh && /^woods-((con|bro)F?\d|(cone|crown)(Far)?)$/.test(o.name)) n += o.count;
+                        if (o.isInstancedMesh && /^woods-(con|bro)F?\d$/.test(o.name)) n += o.count;
                     });
                     return n;
                 }
@@ -1154,31 +1154,57 @@
                 assert('a links grows only a scatter of trees, not a wood (' + links + ' against the park\'s ' + park + ')',
                     links > 0 && links * 3 < park, links + ' / ' + park);
             })();
-            /* The leaf-card trees (v1.315.0) are one look of three, not the
-               only one: the owner asked for the holes to be varied. So over
-               the long courses' holes, some grow the card wood and some the
-               faceted one — and since v1.333.0 never the two mixed ("it looks
-               much better than the blob if they are next to each other") —
-               and every hole still grows a wood, whichever it drew. */
+            /* Every tree is a leaf-card tree (v1.337.0, the owner: "I think we
+               move only to the new tree model"). Over the long courses every
+               hole's wood is cards; and on the holes with the most trees in
+               play — a thicket of `still` ones batched by standAll, and
+               Alpenglow's firs — no crown is drawn in a plain leaf material
+               (the faceted cones and blobs wore those), and the batched
+               crowns keep the cards' baked shade, which a merge without
+               colours would drop. */
             (function () {
-                var seen = { card: 0, facet: 0, mix: 0 }, holes = 0;
-                ['parkland', 'dunmore', 'alpine'].forEach(function (id) {
+                var holes = 0, carded = 0, faceted = 0;
+                ['parkland', 'dunmore', 'alpine', 'emberwood', 'blossom'].forEach(function (id) {
                     var c = G3.courseById(id);
                     c.holes.forEach(function (h) {
                         R.buildHole(h, c.theme, null);
-                        var cardN = 0, facetN = 0;
+                        var cardN = 0;
                         R.state.scene.traverse(function (o) {
-                            if (!o.isInstancedMesh) return;
-                            if (/^woods-(con|bro)F?\d$/.test(o.name)) cardN += o.count;
-                            if (/^woods-(cone|crown)(Far)?$/.test(o.name)) facetN += o.count;
+                            if (o.isInstancedMesh && /^woods-(con|bro)F?\d$/.test(o.name)) cardN += o.count;
+                            if (/^(woods|fringe)-(cone|crown|trunk)(Far)?$/.test(o.name)) faceted++;
                         });
                         holes++;
-                        seen[cardN && facetN ? 'mix' : (cardN ? 'card' : (facetN ? 'facet' : 'none'))]++;
+                        if (cardN > 0) carded++;
                     });
                 });
-                assert('the holes grow varied woods: cards and faceted both appear, never mixed on one hole (' + JSON.stringify(seen) + ')',
-                    seen.card > 0 && seen.facet > 0 && !seen.mix && !seen.none, JSON.stringify(seen));
-                assert('and no one look takes over a round', seen.card < holes * 0.7 && seen.facet < holes * 0.7, JSON.stringify(seen));
+                assert('every long hole grows the leaf-card wood (' + carded + ' of ' + holes + ')', carded === holes, carded + ' / ' + holes);
+                assert('and nothing faceted stands in the woods or the fringe', faceted === 0, faceted);
+                [['parkland', 2], ['emberwood', 3], ['alpine', 2]].forEach(function (pick) {
+                    var c = G3.courseById(pick[0]), h = c.holes[pick[1]];
+                    R.buildHole(h, c.theme, null);
+                    var surf = R.state.surf, plain = surf.leaf.concat([surf.leafWarm, surf.fir]);
+                    var bare = 0, cards = 0, stood = 0, shaded = true;
+                    R.state.holeGroup.traverse(function (o) {
+                        if (!o.isMesh || o.isInstancedMesh) return;
+                        if (plain.indexOf(o.material) >= 0) bare++;
+                        if (o.material && o.material.map && o.material.alphaTest > 0 && o.geometry.attributes.aLeaf) {
+                            cards++;
+                            if (o.userData.standing) {
+                                stood += o.userData.standing;
+                                var col = o.geometry.attributes.color;
+                                // Shaded: the merged colours vary (a plain merge leaves none).
+                                var lo2 = Infinity, hi2 = -Infinity;
+                                for (var ci = 0; col && ci < col.count; ci += 7) { lo2 = Math.min(lo2, col.getX(ci)); hi2 = Math.max(hi2, col.getX(ci)); }
+                                if (!col || hi2 - lo2 < 0.1) shaded = false;
+                                if (!o.customDepthMaterial) shaded = false;
+                            }
+                        }
+                    });
+                    var still = h.walls.filter(function (w) { return w.kind === 'tree' && w.still; }).length;
+                    assert(pick[0] + ' ' + (pick[1] + 1) + ': no crown in a plain leaf (' + cards + ' card meshes)', bare === 0 && cards > 0, bare + ' plain');
+                    if (still) assert(pick[0] + ' ' + (pick[1] + 1) + ': its ' + still + ' thicket crowns are cards, batched with their shade and cut-out shadow',
+                        stood >= still && shaded, stood + ' stood, shaded ' + shaded);
+                });
             })();
         }
 
