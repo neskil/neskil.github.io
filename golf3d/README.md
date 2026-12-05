@@ -3146,6 +3146,10 @@ short holes crossing at the ends.
 - **The rest of the course is visible**: a `pin` at every other cup, tee
   markers at every other tee (dressing items carrying `at`), and the
   clubhouse (`manor`) out of bounds behind the last green.
+- **Another hole's green plays as fairway** (`physics.lieOf(pad, hole)`,
+  v1.341.1): you get the whole bag on it, not the putter, and the bot no
+  longer counts it as "a putt or two to go". Before that the bot aimed Back
+  Down's drive at the second green and putted there until it hit the cap.
 - **Rows with several fairways are mown** (`commons(…, { multi: true })` →
   `mowAll`), opt-in so no older hole's edges moved.
 - **The `nordic` theme**: a pale northern sky, pine and birch, golden

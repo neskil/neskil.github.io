@@ -3228,6 +3228,21 @@
             });
             assert('there are open holes to check', openHoles === 54, openHoles + ' found');
 
+            /* Shared ground (Lyngvik Links): a ball at rest on another hole's
+               green is on fairway, not on a green — the game hands the putter
+               out by the lie, and the bot judged "on a green" as a putt or two
+               to go, so it aimed Back Down's drive at the second green and
+               putted there until it gave up. */
+            (function () {
+                var L = G3.COURSES.filter(function (c) { return c.id === 'lyngvik'; })[0];
+                var two = L.holes[1], three = L.holes[2];
+                var g = two.pads.filter(function (p) {
+                    return p.kind === 'green' && P.padContains(p, two.cup.x, two.cup.z);
+                })[0];
+                assert('on shared ground another hole's green plays as fairway',
+                    !!g && P.lieOf(g, three) === 'fairway' && P.lieOf(g, two) === 'green' && P.lieOf(g) === 'green');
+            })();
+
             var worstLie = 0, worstLieName = '';
             ALL.forEach(function (entry) {
                 var h = entry.hole;
