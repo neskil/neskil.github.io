@@ -6333,6 +6333,91 @@
        three: the ball goes nowhere near them (courses.blossom puts them out
        of play). */
     var GARDEN = null;
+    /* Lyngvik Links (the owner's photographs of a Danish links): the white
+       manor that is the clubhouse, a landmark on the skyline from every hole
+       — a long two-storey block, a pediment over a colonnade on the front,
+       a hipped slate roof and a wing at each end — and the flag on a green
+       you are not playing, so the next hole can be seen from this one. Both
+       scenery: the house stands out of bounds, and a pin is a stick in a
+       green the ball is not aimed at, drawn plain (the hole's own flag is
+       the cloth one). Front faces +z. */
+    var LYNG = null;
+    var PIN_CLOTH = [0xd9342b, 0xf2c21b, 0x2f6fd1, 0xf2f2ee, 0xe8762a, 0x2fa35a];
+    function addLyngProp(dg, d, kind) {
+        if (!LYNG) LYNG = {
+            white: new THREE.MeshLambertMaterial({ color: 0xf1efe8 }),
+            roof: new THREE.MeshLambertMaterial({ color: 0x3b4048 }),
+            glass: new THREE.MeshLambertMaterial({ color: 0x2b3442 }),
+            stone: new THREE.MeshLambertMaterial({ color: 0xb9b4a6 }),
+            pole: new THREE.MeshLambertMaterial({ color: 0xf4f4f0 }),
+            cloth: PIN_CLOTH.map(function (c) { return new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }); })
+        };
+        var M = LYNG, i, k, m;
+        function box(w, h, dd, mat, x, y, z) {
+            m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), mat);
+            m.position.set(x, y, z);
+            m.castShadow = true;
+            m.receiveShadow = true;
+            dg.add(m);
+            return m;
+        }
+        function hip(w, dd, h, x, y, z) {
+            // A hipped roof: a four-sided pyramid stretched over the block.
+            var g = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1);
+            g.rotateY(Math.PI / 4);
+            g.scale(w, h, dd);
+            m = new THREE.Mesh(g, M.roof);
+            m.position.set(x, y + h / 2, z);
+            m.castShadow = true;
+            dg.add(m);
+        }
+        if (kind === 'manor') {
+            box(14, 0.6, 7.4, M.stone, 0, 0.0, 0);                    // plinth, sunk into the lawn
+            box(13, 5.2, 6.4, M.white, 0, 2.6, 0);                    // the main block
+            hip(13.8, 7.2, 2.6, 0, 5.2, 0);
+            for (k = -1; k <= 1; k += 2) {
+                box(4.2, 3.8, 5.2, M.white, k * 8.6, 1.9, -0.4);       // the wings
+                hip(4.8, 5.8, 1.7, k * 8.6, 3.8, -0.4);
+                box(0.5, 1.6, 0.5, M.white, k * 3.6, 7.0, -0.6);       // chimneys
+            }
+            // The colonnade and the pediment over it.
+            for (i = 0; i < 6; i++) {
+                m = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 4.4, 10), M.white);
+                m.position.set(-2.75 + i * 1.1, 2.6, 3.9);
+                m.castShadow = true;
+                dg.add(m);
+            }
+            box(6.6, 0.5, 1.8, M.white, 0, 5.05, 3.5);
+            var sh = new THREE.Shape();
+            sh.moveTo(-3.4, 0); sh.lineTo(3.4, 0); sh.lineTo(0, 1.4); sh.lineTo(-3.4, 0);
+            m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.8, bevelEnabled: false }), M.white);
+            m.position.set(0, 5.3, 2.6);
+            m.castShadow = true;
+            dg.add(m);
+            box(6.0, 0.25, 2.4, M.stone, 0, 0.42, 4.0);              // the steps
+            // Windows: two rows across the front, one on each wing.
+            for (k = 0; k < 2; k++) {
+                for (i = -5; i <= 5; i++) {
+                    if (Math.abs(i) < 3) continue;
+                    box(0.62, 1.15, 0.06, M.glass, i * 1.1, 1.7 + k * 2.1, 3.22);
+                }
+            }
+            for (i = -1; i <= 1; i += 2) box(0.62, 1.15, 0.06, M.glass, i * 8.6, 1.8, 2.22);
+            for (i = -2; i <= 2; i++) box(0.62, 1.15, 0.06, M.glass, i * 1.1, 1.7 + 2.1, 3.22 + 0.001);
+        } else if (kind === 'pin') {
+            m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.4, 6), M.pole);
+            m.position.set(0, 1.2, 0);
+            dg.add(m);
+            var fg = new THREE.PlaneGeometry(0.9, 0.55);
+            fg.translate(0.45, 0, 0);
+            m = new THREE.Mesh(fg, M.cloth[(d.variant || 0) % M.cloth.length]);
+            m.position.set(0.035, 2.1, 0);
+            m.rotation.y = 0.5 + (d.variant || 0) * 0.37;
+            m.castShadow = true;
+            dg.add(m);
+        }
+    }
+
     function addGardenProp(dg, kind) {
         GARDEN = {
             red: new THREE.MeshLambertMaterial({ color: 0xc8402a }),
@@ -6702,6 +6787,8 @@
             addAlpineProp(dg, d, kind, hole, theme);
         } else if (kind === 'torii' || kind === 'toro' || kind === 'pagoda') {
             addGardenProp(dg, kind);
+        } else if (kind === 'manor' || kind === 'pin') {
+            addLyngProp(dg, d, kind);
         } else if (kind === 'blocks' || kind === 'cart') {
             addQuarryProp(dg, d, kind);
         } else if (PROP_SCALE[kind]) {
@@ -10149,7 +10236,14 @@
        cut across every arc into strips a tenth of a unit deep when the hole
        is built (sliceForFold); a deck drawn as four corners would otherwise
        cross the bend as a straight chord. */
-    var FOLD_MAX = 12, FOLD_R = 1.2, FOLD_STEP = 0.1;
+    /* FOLD_MAX is pieces, not hinges: the floor, then an arc and a straight
+       for every hinge, so it allows (FOLD_MAX − 1) / 2 hinges — nine. It was
+       twelve (five hinges) until the gravity course's staircase and
+       corkscrew wanted more; it costs two uniform arrays of that length and
+       a loop of that length per folded vertex, on a gravity hole only.
+       shader-tests holds every hole's bends to its hinges, so a hole with
+       more than this is a failure, never a hole quietly drawn flat. */
+    var FOLD_MAX = 20, FOLD_R = 1.2, FOLD_STEP = 0.1;
     /* Nothing below this height is folded: the country round a gravity hole
        (its surround, its props) stays where it is, and the hole's own slabs
        are decks thin enough to stand above it (addPad). Nor is anything
@@ -10259,6 +10353,19 @@
         });
         if (!isFinite(zLo)) { zLo = -1e4; zHi = 1e4; }
         F.z0 = zLo - 1; F.z1 = zHi + 1;
+        /* Where along the net there is a deck at all — the stretches the
+           camera's line of sight is tested against (foldBlocked). */
+        F.solid = [];
+        if (F.on) {
+            (hole.pads || []).filter(function (p) { return p.x + p.w >= F.x0 && p.x <= F.x1; })
+                .map(function (p) { return [p.z, p.z + p.d]; })
+                .sort(function (a, b) { return a[0] - b[0]; })
+                .forEach(function (r) {
+                    var last = F.solid[F.solid.length - 1];
+                    if (last && r[0] <= last[1] + 0.05) last[1] = Math.max(last[1], r[1]);
+                    else F.solid.push([r[0], r[1]]);
+                });
+        }
         F.camY = F.on && f.camY ? f.camY : 2.2;
         F.cam = null;
         F.late = 0;
@@ -10475,9 +10582,46 @@
         });
         return cap;
     }
-    function foldCamera(ballZ, target, dt) {
-        var F = R.fold, want = foldAngleAt(ballZ);
-        if (!F.cam) F.cam = { th: want };
+    /* Round the outside of a corner the camera has to change sides. Folded
+       where it is, a camera left on the near face of a convex bend — over
+       the top of a wall on to its shelf, round the lip of a ceiling on to
+       the roof, under an overhang — looks at the ball through the deck the
+       ball has just rolled round. So the line of sight is tried against the
+       folded net, in the (z, y) plane the fold lives in and with every deck
+       taken as solid across the whole width (`solid`, from setFold), and
+       when it is blocked the camera is *carried* instead: its offset from
+       the ball in the net is laid into the ball's own face, which round a
+       convex corner is open air behind the ball. Round a concave one the
+       carried camera is the one under the floor (the note above), which is
+       why it is only ever the second choice, taken when it can see and the
+       folded one cannot. `cam.w` eases between the two, so the change of
+       side is a move and not a cut. */
+    var FOLD_SIDE = 0.3, _fP = new THREE.Vector3(), _fC = new THREE.Vector3();
+    function foldCross(ax, ay, bx, by, cx, cy, dx, dy) {
+        var d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+        var d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
+        var d3 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx);
+        var d4 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+        return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+    }
+    // Does the folded net stand between a camera at A and the ball at P?
+    // The deck under the ball, a little either side of it, is the ball's own.
+    function foldBlocked(A, P, ballZ) {
+        var F = R.fold, i, z, l, prev;
+        for (i = 0; i < F.solid.length; i++) {
+            prev = null;
+            for (z = F.solid[i][0]; z <= F.solid[i][1] + 1e-6; z += 0.2) {
+                if (Math.abs(z - ballZ) < 0.7) { prev = null; continue; }
+                l = foldLine(foldSegAt(z), z);
+                if (prev && foldCross(A.z, A.y, P.z, P.y, prev[0], prev[1], l[0], l[1])) return true;
+                prev = l;
+            }
+        }
+        return false;
+    }
+    function foldCamera(ball, target, dt) {
+        var F = R.fold, ballZ = ball.z, want = foldAngleAt(ballZ);
+        if (!F.cam) F.cam = { th: want, w: 0 };
         F.cam.th += (want - F.cam.th) * (1 - Math.exp(-dt / FOLD_EASE));
         var p = R.camera.position;
         F.saved = { p: p.clone(), q: R.camera.quaternion.clone(), up: R.camera.up.clone() };
@@ -10488,9 +10632,29 @@
            `faces.camY` caps it, a little under the room's own height. */
         var camY = p.y, a0 = F.arcs.length ? F.arcs[0][0] : Infinity;
         if (ballZ >= a0 || p.z >= a0) camY = Math.min(camY, F.camY);
+        var roomY = camY;
         camY = Math.min(camY, foldCamCap(p.z, Infinity));
         foldPoint(p.x, Math.max(camY, FOLD_FLOOR), p.z, _fA);
         foldPoint(target.x, Math.max(Math.min(target.y, foldCamCap(target.z, Infinity)), FOLD_FLOOR), target.z, _fB);
+        // The carried camera, and which of the two can see the ball.
+        var side = 0;
+        if (F.arcs.length && F.solid.length) {
+            foldPoint(ball.x, Math.max(ball.y, 0.05), ballZ, _fP);
+            if (foldBlocked(_fA, _fP, ballZ)) {
+                var l = foldLine(foldSegAt(ballZ), ballZ), t = l[2], dz = p.z - ballZ, up = Math.max(roomY, 0.3);
+                _fC.set(p.x, l[1] + up * Math.cos(t) + dz * Math.sin(t), l[0] - up * Math.sin(t) + dz * Math.cos(t));
+                if (!foldBlocked(_fC, _fP, ballZ)) side = 1;
+            }
+        }
+        F.cam.w += (side - F.cam.w) * (1 - Math.exp(-dt / FOLD_SIDE));
+        if (F.cam.w > 1e-3) {
+            if (side === 0) {
+                // Easing back: the carried seat as it is now, not as it was.
+                var l2 = foldLine(foldSegAt(ballZ), ballZ), t2 = l2[2], dz2 = p.z - ballZ, up2 = Math.max(roomY, 0.3);
+                _fC.set(p.x, l2[1] + up2 * Math.cos(t2) + dz2 * Math.sin(t2), l2[0] - up2 * Math.sin(t2) + dz2 * Math.cos(t2));
+            }
+            _fA.lerp(_fC, F.cam.w);
+        }
         _fU.set(0, Math.cos(F.cam.th), -Math.sin(F.cam.th));
         R.camera.position.copy(_fA);
         R.camera.up.copy(_fU);
@@ -14594,7 +14758,7 @@
                flag, the cup's liner, the aim's pieces) is given the fold on
                the hole's first frames. patchFold skips what already has it. */
             if ((R.fold.late = (R.fold.late || 0) + 1) <= 3) patchFold(R.scene);
-            foldCamera(world.ball.z, R.smooth.target, dt);
+            foldCamera(world.ball, R.smooth.target, dt);
         }
         var front = null;
         if (G3.bag) {

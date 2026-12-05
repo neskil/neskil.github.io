@@ -290,6 +290,38 @@
             // A burn out to the sea, between sandy banks.
             creek: { w: 1.5, mud: 0x8c7d58, stone: 0x9a978c, reeds: 0xa59c68 }
         },
+        /* Lyngvik Links: a Scandinavian links (the owner's photographs of
+           Danish and Swedish courses). Greener and softer than Whinstone,
+           under a higher, paler northern sky, with golden fescue standing on
+           the mounds between the holes (the course dresses those, life.js →
+           fescue) and in tussocks along the edge, juniper among it, and pine
+           and birch in the woods round the property. */
+        nordic: {
+            air: 1.3,
+            sky: [0x6d9ccb, 0xdde9f0],
+            fog: 0xdde9f0,
+            sun: 0xfff3dc, sunPos: [-12, 10, 12], ambient: 0xbcd0de, ambientI: 0.55,
+            grass: ['#76a957', '#699d4c'],
+            rail: 0xeef0ea,
+            surroundY: -0.55, surround: 'floor', floor: '#4f7440',
+            ridge: { colour: '#55704a', cap: '#8fa178', peak: 8, rough: 0.4 },
+            relief: 2.6,
+            water: 0x2f6a8c,
+            side: '#86794f',
+            fringe: {
+                shrubs: [
+                    { shape: 'tussock', colour: 0xc9b679, size: 0.5 },
+                    { shape: 'tussock', colour: 0xb9a466, size: 0.45 },
+                    { shape: 'tussock', colour: 0xd6c78e, size: 0.4 },
+                    { shape: 'bush', colour: 0x3f5a3a, size: 0.55 }
+                ],
+                trees: 0.12, conifer: 0.7, leaf: [0x35573a, 0x4d7444], density: 0.7
+            },
+            woods: { density: 0.42, conifer: 0.65, h: [3, 5.2], reach: 54, leaf: [0x33553a, 0x4a7242, 0x5d8448] },
+            range: { peak: 16, depth: 110, gap: 22, rise: 30, soft: true, scale: 1.4, snowline: 99, treeline: 0.55,
+                rock: '#6a8452', snow: '#ffffff', forest: '#3d5e3a' },
+            creek: { w: 1.4, mud: 0x7d7352, stone: 0x9a978c, reeds: 0xb3a66c }
+        },
         /* The arcade. A basement at night with the lights left on: a black
            ceiling, one warm neon over the table and a floor that is not
            pretending to be ground at all. The grass is the baize on a table
@@ -673,6 +705,25 @@
             surroundY: -2.4, surround: 'floor', floor: '#07031a',
             water: 0x00e5ff,
             side: '#1d1145'
+        },
+        /* Every Way Up (v1.337.0): a station in orbit, where the plating
+           under every face is its own floor. Black overhead going to the
+           blue of the earth's limb at the bottom of the sky; a hard white
+           sun, because nothing out here softens it; the hull of the station
+           as the floor round every hole, and the gravity bands in cyan. */
+        station: {
+            sky: [0x010208, 0x14284a],
+            fog: 0x14284a,
+            sun: 0xfff7ea, sunPos: [-8, 12, 6], ambient: 0x6a7fae, ambientI: 0.75,
+            grass: ['#3aa574', '#34966a'],
+            rail: 0xe6ecf3,
+            machine: 0x5fd4ff,
+            stars: 1,
+            cloudLum: 0.06,
+            birds: false,
+            surroundY: -2.6, surround: 'floor', floor: '#161b24',
+            water: 0x2b6f8f,
+            side: '#aab3bd'
         },
         lunar: {
             sky: [0x05060c, 0x2b2f3c],

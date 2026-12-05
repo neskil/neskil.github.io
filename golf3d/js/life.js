@@ -53,6 +53,11 @@ window.G3 = window.G3 || {};
             flowers: [[0xf2a7c6, 0xfbf3f7], [0xf6d743, 0xfffbe6], [0xb9a4e2, 0xf2a7c6]],
             scrub: [0x687d3a, 0x7a8d46, 0x5a6e34], bird: 0xf1f1ee, gull: true, stone: 0x9a978c
         },
+        nordic: {
+            flowers: [[0xf4f4f8, 0xf4d03f], [0x8aa8e0, 0xf4f4f8], [0xf2a7c6, 0xf4f4f8]],
+            scrub: [0x3f5a3a, 0x4a643f, 0x55703f], bird: 0xf1f1ee, gull: true, stone: 0x9a978c,
+            fescue: [0xc9b46e, 0xa9a058, 0xd8c98a]
+        },
         heath: {
             flowers: [[0x9a5bb3, 0xc49bd6], [0xf1c40f, 0xe0ac12], [0xc49bd6, 0xf1c40f]],
             scrub: [0x4b5f2f, 0x5b6c31, 0x405429], bird: 0x2a2a30, gull: false, gorse: true, stone: 0x7e7884
@@ -199,6 +204,30 @@ window.G3 = window.G3 || {};
             b.add(T.stem, STEM, x, g.y + h / 2 - 0.02, z, 0.011, h, 0.011, 0, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3);
             top = g.y + h;
             b.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.06, 0.03, 0.06, rnd() * 6.28);
+        }
+    }
+
+    /* Fescue (Lyngvik Links): a stand of fine golden grass on the rough
+       between the holes, a good deal taller than the rough and blowing pale
+       at the tips — what a links in Denmark or Sweden is mostly made of
+       from the air. Blades only, leaning every way, densest in the middle
+       of a stand. Not solid: the ball goes through it, and the rough under
+       it is what it plays as. */
+    var FESCUE = [0xcdb877, 0xbca560, 0xdccd94];
+    function fescue(b, hole, it, look) {
+        var rnd = seeded(it.seed), pal = look.fescue || FESCUE;
+        var n = Math.round(it.r * it.r * 48), i, a, rr, x, z, g, h, lean;
+        for (i = 0; i < n; i++) {
+            a = rnd() * Math.PI * 2;
+            rr = rnd() * it.r;
+            x = it.x + Math.cos(a) * rr;
+            z = it.z + Math.sin(a) * rr;
+            g = groundAt(hole, x, z);
+            if (!g) continue;
+            h = MAT.rough + 0.2 + 0.42 * (1 - 0.6 * rr / it.r) * (0.6 + 0.4 * rnd());
+            lean = 0.15 + rnd() * 0.35;
+            b.add(T.stem, pal[(it.variant + (rnd() < 0.3 ? 1 : 0)) % pal.length], x, g.y + h / 2 - 0.03, z,
+                0.024, h, 0.024, rnd() * 6.28, lean, (rnd() - 0.5) * 0.3);
         }
     }
 
@@ -433,7 +462,7 @@ window.G3 = window.G3 || {};
     }
 
     var BUILD = {
-        flowers: flowers, shrub: shrub, teemarker: teeMarker, washer: washer,
+        flowers: flowers, fescue: fescue, shrub: shrub, teemarker: teeMarker, washer: washer,
         bin: bin, cart: cart, rake: rake, bench: bench, wall: wall, shelter: shelter
     };
 
@@ -1616,8 +1645,71 @@ window.G3 = window.G3 || {};
             satellite(w);
             shootingStar(w.group, w.hole, w.rnd);
             shootingStar(w.group, w.hole, w.rnd);
+        },
+        /* Every Way Up: the station's hull round the hole, a few modules and
+           solar wings standing on it out in the dark, and the earth rising
+           ahead — big, blue and lit from the side, its clouds turning. */
+        station: function (w) {
+            var i, p;
+            for (i = 0; i < 5; i++) {
+                p = w.spot(12, 30, 3);
+                if (p) stationModule(w, p.x, p.z);
+            }
+            p = w.ahead(110, 10);
+            if (p) earth(w, p.x, w.ground(p.x, p.z) + 4, p.z);
+            satellite(w);
+            shootingStar(w.group, w.hole, w.rnd);
         }
     };
+
+    // A pressurised module on its truss, with a pair of solar wings.
+    function stationModule(w, x, z) {
+        var y = w.ground(x, z), rnd = w.rnd, len = 3 + rnd() * 3, a = rnd() * Math.PI;
+        w.b.add(T.post, 0x8d96a3, x, y + 0.9, z, 0.18, 1.8, 0.18);
+        var g = new THREE.Group();
+        g.position.set(x, y + 2.2, z);
+        g.rotation.y = a;
+        var hull = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, len, 14),
+            new THREE.MeshLambertMaterial({ color: 0xdfe4ea }));
+        hull.rotation.z = Math.PI / 2;
+        g.add(hull);
+        var wing = new THREE.MeshLambertMaterial({ color: 0x23407a, emissive: 0x0a1630 });
+        [-1, 1].forEach(function (sd) {
+            var wg = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 4.2), wing);
+            wg.position.set(sd * len * 0.3, 0, sd * 2.6);
+            g.add(wg);
+        });
+        var lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: 0x5fd4ff }));
+        lamp.position.set(len / 2 + 0.1, 0, 0);
+        g.add(lamp);
+        var ph = rnd() * 2;
+        rig({ step: function (t) { lamp.visible = ((t + ph) % 2) < 0.3; } });
+        w.group.add(g);
+    }
+
+    // The earth: ocean, land and cloud painted on a canvas, turning slowly.
+    function earth(w, x, y, z) {
+        var cv = document.createElement('canvas'), W = 512, H = 256, c = cv.getContext('2d'), rnd = w.rnd, i;
+        c.fillStyle = '#1f5fae'; c.fillRect(0, 0, W, H);
+        for (i = 0; i < 26; i++) {
+            c.fillStyle = rnd() < 0.5 ? '#3f7d43' : '#8a7a4a';
+            c.beginPath();
+            c.ellipse(rnd() * W, H * (0.2 + rnd() * 0.6), 20 + rnd() * 60, 10 + rnd() * 30, rnd() * 3, 0, 6.3);
+            c.fill();
+        }
+        c.fillStyle = 'rgba(255,255,255,0.75)';
+        for (i = 0; i < 70; i++) {
+            c.beginPath();
+            c.ellipse(rnd() * W, rnd() * H, 10 + rnd() * 40, 3 + rnd() * 8, 0, 0, 6.3);
+            c.fill();
+        }
+        c.fillStyle = '#f4f8ff'; c.fillRect(0, 0, W, 14); c.fillRect(0, H - 14, W, 14);
+        var g = spinner(w.group, x, y, z, 'y', 0.015, 0);
+        g.add(new THREE.Mesh(new THREE.SphereGeometry(34, 40, 24),
+            new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv), fog: false, emissive: 0x0b1a33 })));
+        g.add(new THREE.Mesh(new THREE.SphereGeometry(35.6, 40, 24),
+            new THREE.MeshBasicMaterial({ color: 0x6fb8ff, transparent: true, opacity: 0.16, fog: false, side: THREE.BackSide })));
+    }
 
     /* An impact crater, as a piece of the plain itself.
 
