@@ -243,6 +243,47 @@ taught. README → "Seaside Green was rebuilt" has the hole-by-hole table.
   hard landing: `groundfx.splash` draws a solid crown and jet at a floor size
   for that reason. Keep that floor if you touch it.
 
+### Adding a long-game course
+
+The steps, in order, so a new course is not built by rediscovering them.
+README → "Ashdown Park", "No fence on the long game" and "Whinstone Links"
+have the vocabulary behind each one.
+
+1. **Plan the six holes before writing a row.** Look at the other long
+   courses' contact sheets and give each hole a plan none of them has (the
+   rules in "Designing a hole" above apply here too).
+2. **Write each hole in `courses.js`** next to the other long courses:
+   `commons` rows for the ground (fairway and rough, with `sz` for climbs),
+   `tilt` for a cross-fall, `shape` with `hill`/`massif`/`ring` for
+   landforms (inside flat rows, see "Things that will bite"), `pond` + `mere`
+   or `burn` for water *before* the inlays, `inlay` for greens, bunkers and
+   tees, `forest`/`tree` for trees (with `clear` round water and greens),
+   `widen` for the stakes. Each hole goes through `build` with `long`,
+   `shaped` and `open` set.
+3. **Register it** in `G3.COURSES` (`group: 'long'`, a name, a blurb, a
+   theme). A new theme also needs: an entry in `themes.js`, a `LOOK` in
+   `life.js` (flowers, scrub, birds), a weather list in `weather.js`, and a
+   flag in `flag.js` (`DESIGNS` under the course id, `THEME_DESIGN` for
+   the theme). Any new decor kind is drawn in `render.addDecor`.
+4. **Measure it**: `tools/par-check.mjs <id>` (the hole's shape: every drive
+   should leave a real second), then `tools/human-check.mjs <id> --rounds 12`
+   (is it fair for a person), then the turntable for what it looks like.
+5. **Write it down**: a row in README → "The courses" and a section under the
+   other long courses with the hole table and the two bots' scores.
+6. Bump the version (above) and run the three suites.
+
+**One piece of ground for all six holes** (Lyngvik Links, README → "Lyngvik
+Links"): build the ground, water, trees and bunkers once in a memoised
+function and hand the same arrays to every hole, with the fence as the list of
+rectangles round the whole property. Then nothing about the ground may depend
+on which hole is being played: set `calm: true` (hummocks are seeded off the
+hole's name) and `estate: { keeps }` with every tee and cup, which makes
+`build` skip the bunker lips so you lay them once with `lips()` (each bunker
+carries `from`, the tee of the hole it guards). Pass `multi: true` to
+`commons` so rows with several fairways are still mown. Add a `pin` at
+every other hole's cup and tee markers at every other tee, or the course
+looks like one hole on a big lawn.
+
 ## Things that will bite
 
 - **Live worlds are on at the start of every visit, on every device, and

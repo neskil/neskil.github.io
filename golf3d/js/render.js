@@ -6333,6 +6333,91 @@
        three: the ball goes nowhere near them (courses.blossom puts them out
        of play). */
     var GARDEN = null;
+    /* Lyngvik Links (the owner's photographs of a Danish links): the white
+       manor that is the clubhouse, a landmark on the skyline from every hole
+       — a long two-storey block, a pediment over a colonnade on the front,
+       a hipped slate roof and a wing at each end — and the flag on a green
+       you are not playing, so the next hole can be seen from this one. Both
+       scenery: the house stands out of bounds, and a pin is a stick in a
+       green the ball is not aimed at, drawn plain (the hole's own flag is
+       the cloth one). Front faces +z. */
+    var LYNG = null;
+    var PIN_CLOTH = [0xd9342b, 0xf2c21b, 0x2f6fd1, 0xf2f2ee, 0xe8762a, 0x2fa35a];
+    function addLyngProp(dg, d, kind) {
+        if (!LYNG) LYNG = {
+            white: new THREE.MeshLambertMaterial({ color: 0xf1efe8 }),
+            roof: new THREE.MeshLambertMaterial({ color: 0x3b4048 }),
+            glass: new THREE.MeshLambertMaterial({ color: 0x2b3442 }),
+            stone: new THREE.MeshLambertMaterial({ color: 0xb9b4a6 }),
+            pole: new THREE.MeshLambertMaterial({ color: 0xf4f4f0 }),
+            cloth: PIN_CLOTH.map(function (c) { return new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }); })
+        };
+        var M = LYNG, i, k, m;
+        function box(w, h, dd, mat, x, y, z) {
+            m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), mat);
+            m.position.set(x, y, z);
+            m.castShadow = true;
+            m.receiveShadow = true;
+            dg.add(m);
+            return m;
+        }
+        function hip(w, dd, h, x, y, z) {
+            // A hipped roof: a four-sided pyramid stretched over the block.
+            var g = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1);
+            g.rotateY(Math.PI / 4);
+            g.scale(w, h, dd);
+            m = new THREE.Mesh(g, M.roof);
+            m.position.set(x, y + h / 2, z);
+            m.castShadow = true;
+            dg.add(m);
+        }
+        if (kind === 'manor') {
+            box(14, 0.6, 7.4, M.stone, 0, 0.0, 0);                    // plinth, sunk into the lawn
+            box(13, 5.2, 6.4, M.white, 0, 2.6, 0);                    // the main block
+            hip(13.8, 7.2, 2.6, 0, 5.2, 0);
+            for (k = -1; k <= 1; k += 2) {
+                box(4.2, 3.8, 5.2, M.white, k * 8.6, 1.9, -0.4);       // the wings
+                hip(4.8, 5.8, 1.7, k * 8.6, 3.8, -0.4);
+                box(0.5, 1.6, 0.5, M.white, k * 3.6, 7.0, -0.6);       // chimneys
+            }
+            // The colonnade and the pediment over it.
+            for (i = 0; i < 6; i++) {
+                m = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 4.4, 10), M.white);
+                m.position.set(-2.75 + i * 1.1, 2.6, 3.9);
+                m.castShadow = true;
+                dg.add(m);
+            }
+            box(6.6, 0.5, 1.8, M.white, 0, 5.05, 3.5);
+            var sh = new THREE.Shape();
+            sh.moveTo(-3.4, 0); sh.lineTo(3.4, 0); sh.lineTo(0, 1.4); sh.lineTo(-3.4, 0);
+            m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.8, bevelEnabled: false }), M.white);
+            m.position.set(0, 5.3, 2.6);
+            m.castShadow = true;
+            dg.add(m);
+            box(6.0, 0.25, 2.4, M.stone, 0, 0.42, 4.0);              // the steps
+            // Windows: two rows across the front, one on each wing.
+            for (k = 0; k < 2; k++) {
+                for (i = -5; i <= 5; i++) {
+                    if (Math.abs(i) < 3) continue;
+                    box(0.62, 1.15, 0.06, M.glass, i * 1.1, 1.7 + k * 2.1, 3.22);
+                }
+            }
+            for (i = -1; i <= 1; i += 2) box(0.62, 1.15, 0.06, M.glass, i * 8.6, 1.8, 2.22);
+            for (i = -2; i <= 2; i++) box(0.62, 1.15, 0.06, M.glass, i * 1.1, 1.7 + 2.1, 3.22 + 0.001);
+        } else if (kind === 'pin') {
+            m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.4, 6), M.pole);
+            m.position.set(0, 1.2, 0);
+            dg.add(m);
+            var fg = new THREE.PlaneGeometry(0.9, 0.55);
+            fg.translate(0.45, 0, 0);
+            m = new THREE.Mesh(fg, M.cloth[(d.variant || 0) % M.cloth.length]);
+            m.position.set(0.035, 2.1, 0);
+            m.rotation.y = 0.5 + (d.variant || 0) * 0.37;
+            m.castShadow = true;
+            dg.add(m);
+        }
+    }
+
     function addGardenProp(dg, kind) {
         GARDEN = {
             red: new THREE.MeshLambertMaterial({ color: 0xc8402a }),
@@ -6702,6 +6787,8 @@
             addAlpineProp(dg, d, kind, hole, theme);
         } else if (kind === 'torii' || kind === 'toro' || kind === 'pagoda') {
             addGardenProp(dg, kind);
+        } else if (kind === 'manor' || kind === 'pin') {
+            addLyngProp(dg, d, kind);
         } else if (kind === 'blocks' || kind === 'cart') {
             addQuarryProp(dg, d, kind);
         } else if (PROP_SCALE[kind]) {

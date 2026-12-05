@@ -1278,6 +1278,7 @@ being the three machine courses now first on the adventure shelf.
 | Coral Keys | long | `lagoon` | One big island a hole (two on the par five), with the sea let into it as a cove, a bay or the lagoon inside a crescent, and every hole a choice between the carry and the way round: a cove at the flag, a shelf of turf above the beach, a key in the crook of a crescent, a lagoon between two islands, a Cape-style slanting shore, and a clifftop green round a point. Tees stand on headlands 2.6 up. `island`, `cliff` (with `sheer` for a sea cliff, render.addPad) and `lay` in courses.js; bays are dips in the disc's outline (`wave.bays`, physics.padRadius); the shallows are `render.addShelf`. Built to `tools/human-check.mjs` rather than to the perfect bot, which had scored the first version (a string of small keys) ten under while people found it too hard. |
 | Alpenglow Pass | long | `alpine` | A mountainside: off granite crags, up a pasture to a shelf under a snow-capped cliff band, down a valley over the glacier stream twice, across a tarn under a waterfall, along a ridge with the drop down one side, and down to the chalet. Firs, a chairlift, cairns, and peaks round every hole. |
 | Emberwood Vale | long | `autumn` | The park in October and the longest course: three par fives. Two fairways round a spinney, a hundred-unit avenue with a burn where two good shots finish, a dell with a brook in it, a switchback round two woods, a mill pond to bite off, and a drive over a lake from the top of the hill. |
+| Lyngvik Links | long | `nordic` | Six holes on **one** piece of Scandinavian links, side by side up and down four strips: you see the other holes, their flags and the white clubhouse from every tee, and a wild drive finishes on a neighbouring fairway rather than out of bounds. Golden fescue on the mounds between the holes. |
 | Blossom Brook | long | `spring` | The park in April under cherry blossom: two brooks to stop short of and carry, a par five up four terraces, a green on a peninsula, a long downhill slide into a pond, a par five zigzagging between two lakes, and a green in a bowl of mounds. |
 
 ### Fourteen courses, from eighteen (v1.122.0)
@@ -3124,6 +3125,45 @@ Each hole is a shape no other long course had:
 
 The perfect bot plays it in 13 against par 25 and every drive leaves a real
 second (`REBUILT`). With `BOT_HANDS` over 12 rounds it scored 20.5, 4.5 under par 25 — the nearest to par of the long courses — with The Peninsula over par (a splash a round in two); widening the neck to the green took that hole to 2.33, two thirds under, like the course's other short hole.
+
+### Lyngvik Links
+
+The ninth long course (v1.341.0), from the owner looking at aerial photos of
+Danish and Swedish links: "perhaps a course that actually have other holes? so
+you see the next one … if you miss fairway you might end up on the other one".
+Every other course is six holes each alone in its own country. This one is
+one property with all six laid out on it (`courses.js → LYNG`, `lyngGround`):
+four strips of fairway side by side, the holes running up and back, the two
+short holes crossing at the ends.
+
+- **The ground is built once and shared.** Every hole gets the same pads,
+  water, trees and bunkers, so nothing about the ground may depend on which
+  hole is played: `calm` (no name-seeded hummocks), `estate.keeps` (bunker
+  lips laid once, each facing the tee of the hole it guards, `b.from`).
+- **Out of bounds is the property's edge only** — the fence is three
+  rectangles round the whole course, so a slice off one tee has a lie on the
+  next fairway.
+- **The rest of the course is visible**: a `pin` at every other cup, tee
+  markers at every other tee (dressing items carrying `at`), and the
+  clubhouse (`manor`) out of bounds behind the last green.
+- **Rows with several fairways are mown** (`commons(…, { multi: true })` →
+  `mowAll`), opt-in so no older hole's edges moved.
+- **The `nordic` theme**: a pale northern sky, pine and birch, golden
+  tussocks on the fringe, and `fescue` stands (life.js) on the rough between
+  the holes — blades only; a golden base under them was tried and read as
+  sand bunkers.
+
+| # | Hole | Par | Length |
+| --- | --- | --- | --- |
+| 1 | Neighbours | 4 | 53 — up the first strip, the third beside you, a pond between |
+| 2 | Over the Top | 3 | 23 — across the top over the fescue |
+| 3 | Back Down | 4 | 62 — down the second strip towards the clubhouse |
+| 4 | The Mere | 3 | 23 — over the pond at the foot, OB lawn past the green |
+| 5 | The Long Strip | 5 | 84 — up the third strip, a pond in from the right |
+| 6 | Manor Home | 4 | 64 — home down the last strip to the white house |
+
+The perfect bot plays it in 12 against par 23 (Blossom Brook: 13 against 25).
+CLAUDE.md → "Adding a long-game course" has the recipe for another one.
 
 ### Magnet strips
 

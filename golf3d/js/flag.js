@@ -72,6 +72,8 @@
                      lines: [['NESKIL', 0.30], ['GOLF CLUB', 0.16]], sub: 'Members & guests' },
         whinstone: { cloth: '#f3d23a', ink: '#1a1a1a', accent: '#1a1a1a', motif: 'check',
                      lines: [['NESKIL', 0.30], ['LINKS', 0.20]], sub: 'Golf Inc. · Est. 2025' },
+        lyngvik:   { cloth: '#f4f1e6', ink: '#1f4e8c', accent: '#d8a93a', motif: 'stripes',
+                     lines: [['NESKIL', 0.30], ['LYNGVIK', 0.17]], sub: 'Mind the fescue' },
         dunmore:   { cloth: '#6a3b86', ink: '#f6ecff', accent: '#c79be0', motif: 'stripes',
                      lines: [['NESKIL', 0.30], ['HEATH', 0.20]], sub: 'Mind the heather' },
         redstone:  { cloth: '#c0582f', ink: '#fff2e0', accent: '#7b2f17', motif: 'mesa',
@@ -102,7 +104,7 @@
     var THEME_DESIGN = {
         seaside: 'seaside', quarry: 'quarry', park: 'halfmoon', works: 'works', arcade: 'parlour',
         clockwork: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee', station: 'orbital', dream: 'fractal', prism: 'prism', stage: 'encore',
-        parkland: 'parkland', links: 'whinstone', heath: 'dunmore', canyon: 'redstone',
+        parkland: 'parkland', links: 'whinstone', nordic: 'lyngvik', heath: 'dunmore', canyon: 'redstone',
         alpine: 'alpine', autumn: 'emberwood', spring: 'blossom', neon: 'neon'
     };
 
