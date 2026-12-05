@@ -10229,7 +10229,14 @@
        cut across every arc into strips a tenth of a unit deep when the hole
        is built (sliceForFold); a deck drawn as four corners would otherwise
        cross the bend as a straight chord. */
-    var FOLD_MAX = 12, FOLD_R = 1.2, FOLD_STEP = 0.1;
+    /* FOLD_MAX is pieces, not hinges: the floor, then an arc and a straight
+       for every hinge, so it allows (FOLD_MAX − 1) / 2 hinges — nine. It was
+       twelve (five hinges) until the gravity course's staircase and
+       corkscrew wanted more; it costs two uniform arrays of that length and
+       a loop of that length per folded vertex, on a gravity hole only.
+       shader-tests holds every hole's bends to its hinges, so a hole with
+       more than this is a failure, never a hole quietly drawn flat. */
+    var FOLD_MAX = 20, FOLD_R = 1.2, FOLD_STEP = 0.1;
     /* Nothing below this height is folded: the country round a gravity hole
        (its surround, its props) stays where it is, and the hole's own slabs
        are decks thin enough to stand above it (addPad). Nor is anything
@@ -10339,6 +10346,19 @@
         });
         if (!isFinite(zLo)) { zLo = -1e4; zHi = 1e4; }
         F.z0 = zLo - 1; F.z1 = zHi + 1;
+        /* Where along the net there is a deck at all — the stretches the
+           camera's line of sight is tested against (foldBlocked). */
+        F.solid = [];
+        if (F.on) {
+            (hole.pads || []).filter(function (p) { return p.x + p.w >= F.x0 && p.x <= F.x1; })
+                .map(function (p) { return [p.z, p.z + p.d]; })
+                .sort(function (a, b) { return a[0] - b[0]; })
+                .forEach(function (r) {
+                    var last = F.solid[F.solid.length - 1];
+                    if (last && r[0] <= last[1] + 0.05) last[1] = Math.max(last[1], r[1]);
+                    else F.solid.push([r[0], r[1]]);
+                });
+        }
         F.camY = F.on && f.camY ? f.camY : 2.2;
         F.cam = null;
         F.late = 0;
@@ -10555,9 +10575,46 @@
         });
         return cap;
     }
-    function foldCamera(ballZ, target, dt) {
-        var F = R.fold, want = foldAngleAt(ballZ);
-        if (!F.cam) F.cam = { th: want };
+    /* Round the outside of a corner the camera has to change sides. Folded
+       where it is, a camera left on the near face of a convex bend — over
+       the top of a wall on to its shelf, round the lip of a ceiling on to
+       the roof, under an overhang — looks at the ball through the deck the
+       ball has just rolled round. So the line of sight is tried against the
+       folded net, in the (z, y) plane the fold lives in and with every deck
+       taken as solid across the whole width (`solid`, from setFold), and
+       when it is blocked the camera is *carried* instead: its offset from
+       the ball in the net is laid into the ball's own face, which round a
+       convex corner is open air behind the ball. Round a concave one the
+       carried camera is the one under the floor (the note above), which is
+       why it is only ever the second choice, taken when it can see and the
+       folded one cannot. `cam.w` eases between the two, so the change of
+       side is a move and not a cut. */
+    var FOLD_SIDE = 0.3, _fP = new THREE.Vector3(), _fC = new THREE.Vector3();
+    function foldCross(ax, ay, bx, by, cx, cy, dx, dy) {
+        var d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+        var d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
+        var d3 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx);
+        var d4 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+        return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+    }
+    // Does the folded net stand between a camera at A and the ball at P?
+    // The deck under the ball, a little either side of it, is the ball's own.
+    function foldBlocked(A, P, ballZ) {
+        var F = R.fold, i, z, l, prev;
+        for (i = 0; i < F.solid.length; i++) {
+            prev = null;
+            for (z = F.solid[i][0]; z <= F.solid[i][1] + 1e-6; z += 0.2) {
+                if (Math.abs(z - ballZ) < 0.7) { prev = null; continue; }
+                l = foldLine(foldSegAt(z), z);
+                if (prev && foldCross(A.z, A.y, P.z, P.y, prev[0], prev[1], l[0], l[1])) return true;
+                prev = l;
+            }
+        }
+        return false;
+    }
+    function foldCamera(ball, target, dt) {
+        var F = R.fold, ballZ = ball.z, want = foldAngleAt(ballZ);
+        if (!F.cam) F.cam = { th: want, w: 0 };
         F.cam.th += (want - F.cam.th) * (1 - Math.exp(-dt / FOLD_EASE));
         var p = R.camera.position;
         F.saved = { p: p.clone(), q: R.camera.quaternion.clone(), up: R.camera.up.clone() };
@@ -10568,9 +10625,29 @@
            `faces.camY` caps it, a little under the room's own height. */
         var camY = p.y, a0 = F.arcs.length ? F.arcs[0][0] : Infinity;
         if (ballZ >= a0 || p.z >= a0) camY = Math.min(camY, F.camY);
+        var roomY = camY;
         camY = Math.min(camY, foldCamCap(p.z, Infinity));
         foldPoint(p.x, Math.max(camY, FOLD_FLOOR), p.z, _fA);
         foldPoint(target.x, Math.max(Math.min(target.y, foldCamCap(target.z, Infinity)), FOLD_FLOOR), target.z, _fB);
+        // The carried camera, and which of the two can see the ball.
+        var side = 0;
+        if (F.arcs.length && F.solid.length) {
+            foldPoint(ball.x, Math.max(ball.y, 0.05), ballZ, _fP);
+            if (foldBlocked(_fA, _fP, ballZ)) {
+                var l = foldLine(foldSegAt(ballZ), ballZ), t = l[2], dz = p.z - ballZ, up = Math.max(roomY, 0.3);
+                _fC.set(p.x, l[1] + up * Math.cos(t) + dz * Math.sin(t), l[0] - up * Math.sin(t) + dz * Math.cos(t));
+                if (!foldBlocked(_fC, _fP, ballZ)) side = 1;
+            }
+        }
+        F.cam.w += (side - F.cam.w) * (1 - Math.exp(-dt / FOLD_SIDE));
+        if (F.cam.w > 1e-3) {
+            if (side === 0) {
+                // Easing back: the carried seat as it is now, not as it was.
+                var l2 = foldLine(foldSegAt(ballZ), ballZ), t2 = l2[2], dz2 = p.z - ballZ, up2 = Math.max(roomY, 0.3);
+                _fC.set(p.x, l2[1] + up2 * Math.cos(t2) + dz2 * Math.sin(t2), l2[0] - up2 * Math.sin(t2) + dz2 * Math.cos(t2));
+            }
+            _fA.lerp(_fC, F.cam.w);
+        }
         _fU.set(0, Math.cos(F.cam.th), -Math.sin(F.cam.th));
         R.camera.position.copy(_fA);
         R.camera.up.copy(_fU);
@@ -14665,7 +14742,7 @@
                flag, the cup's liner, the aim's pieces) is given the fold on
                the hole's first frames. patchFold skips what already has it. */
             if ((R.fold.late = (R.fold.late || 0) + 1) <= 3) patchFold(R.scene);
-            foldCamera(world.ball.z, R.smooth.target, dt);
+            foldCamera(world.ball, R.smooth.target, dt);
         }
         var front = null;
         if (G3.bag) {

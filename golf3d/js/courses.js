@@ -7421,6 +7421,22 @@
         })
     ];
 
+    /* PROTOTYPE — the gravity course (work in progress). */
+    var orbital = [
+        build({
+            name: 'Bulkhead', par: 3,
+            blurb: 'prototype',
+            pads: [
+                pad(0, 0, 5, 3.4),
+                pad(5, 0, 5, 4.5),
+                pad(5, 4.5, 5, 8)
+            ],
+            faces: { x0: -1, x1: 11, hinges: [{ z: 4.5, angle: Math.PI / 2 }] },
+            extra: [bank(8.6, 2.0, 3.0, -Math.PI / 4)],
+            tee: { x: 1.5, z: 1.7 }, cup: { x: 8.0, z: 9.0 }
+        })
+    ];
+
     /* ── the long game, the last of three: Dunmore Heath ──────────────────
 
        The long game again, and deliberately not a second Ashdown Park.
@@ -10186,6 +10202,14 @@
             blurb: 'Six holes on the moon, at seven tenths of the weight. The ball flies further and hangs longer; the ground is the same ground.',
             theme: 'lunar',
             holes: apogee
+        },
+        {
+            id: 'orbital',
+            group: 'adventure',
+            name: 'Orbital (prototype)',
+            blurb: 'prototype',
+            theme: 'lunar',
+            holes: orbital
         },
         {
             id: 'fractal',
