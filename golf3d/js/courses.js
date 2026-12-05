@@ -8313,6 +8313,7 @@
             o.wild === undefined ? 0.05 : o.wild, keySeed(cx, cz, rx, o), o.bays);
         p.inlay = false;
         p.shelf = KEY_SHELF;
+        p.beach = true;     // sand underfoot, but not a bunker (physics.lieOf)
         return p;
     }
     /* Ground standing `h` above the beach, with sides: a headland the tee is

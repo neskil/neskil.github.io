@@ -1078,9 +1078,9 @@
         }
         // Last, so nothing above can put back what a bunker takes away
         // (physics.fromLie): out of sand a long club has a lower ceiling.
-        shot.power = P.fromLie(shot.power, state.club, lie && lie.pad.kind);
+        shot.power = P.fromLie(shot.power, state.club, lie && P.lieOf(lie.pad));
         // …and sand between the face and the ball takes half the backspin.
-        shot.bite = (shot.bite || 0) * P.lieSpin(lie && lie.pad.kind);
+        shot.bite = (shot.bite || 0) * P.lieSpin(lie && P.lieOf(lie.pad));
         if (!P.launch(state.world, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return;
         if (ask) state.world.ball.bite = shot.bite;
         // The range asks of every shot whether it went past the line (see
@@ -3510,7 +3510,7 @@
         var hole = state.world.hole, b = state.world.ball, putter = null, i;
         for (i = 0; i < state.bag.length; i++) if (state.bag[i].id === 'putter') putter = state.bag[i];
         var under = state.course.isRange ? null : P.surfaceUnder(hole, b.x, b.z, b.y + P.stepUp(hole));
-        var kind = under ? under.pad.kind : null;
+        var kind = under ? P.lieOf(under.pad) : null;
         var lieBag = null, why = null;
         if (putter && hole.longGame && kind === 'green') {
             lieBag = [putter];
@@ -4778,7 +4778,7 @@
     function lieKind() {
         var b = state.world.ball;
         var lie = P.surfaceUnder(state.world.hole, b.x, b.z, b.y + P.stepUp(state.world.hole));
-        return lie ? lie.pad.kind : null;
+        return lie ? P.lieOf(lie.pad) : null;
     }
 
     function runKind() {
