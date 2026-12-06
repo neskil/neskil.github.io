@@ -10558,33 +10558,47 @@
        handed to an unfolded material that happens to share its source. The
        bag and the club in hand are drawn in front of the camera and are
        left alone. */
+    /* The ball is the one thing whose materials are not all on it. Its own
+       coat is compiled late (compileTogether) and worn only once stepLate
+       hands it back, and glass or the void are worn only when chosen — so a
+       walk of the scene folded whichever one it had on at the time, and on
+       a phone (which has the parallel-compile extension) the real coat came
+       back unfolded: the ball was drawn on the flat net, behind the wall it
+       was rolling up (the owner, on Bulkhead). All four get the fold; on a
+       hole with no faces g3Fold says so and the fold is a no-op. */
     function patchFold(root) {
         var bagLayer = G3.bag && G3.bag.LAYER;
+        if (R.ballMats) {
+            var B = R.ballMats;
+            foldMats([B.phong, B.plain, B.glass, B.voidMat]);
+        }
         root.traverse(function (o) {
             if (!o.material) return;
             if (bagLayer !== undefined && o.layers && o.layers.test && o.layers.mask === (1 << bagLayer)) return;
             o.frustumCulled = false;
-            var mats = Array.isArray(o.material) ? o.material : [o.material];
-            mats.forEach(function (m) {
-                if (!m || m.userData.g3Fold) return;
-                if (m.isShaderMaterial || m.isRawShaderMaterial) {
-                    var vs = m.vertexShader || '';
-                    if (vs.indexOf('<common>') < 0 || vs.indexOf('<project_vertex>') < 0) return;
-                }
-                var key0 = m.customProgramCacheKey();
-                var prev = m.onBeforeCompile;
-                m.onBeforeCompile = function (sh, r) {
-                    if (prev) prev.call(this, sh, r);
-                    sh.uniforms.g3Seg = R.fold.seg;
-                    sh.uniforms.g3Fold = R.fold.info;
-                    sh.uniforms.g3K = R.fold.k;
-                    sh.uniforms.g3Box = R.fold.box;
-                };
-                m.customProgramCacheKey = function () { return key0 + '|g3fold'; };
-                m.defines = Object.assign({}, m.defines || {}, { G3_FOLD: '' });
-                m.userData.g3Fold = true;
-                m.needsUpdate = true;
-            });
+            foldMats(Array.isArray(o.material) ? o.material : [o.material]);
+        });
+    }
+    function foldMats(mats) {
+        mats.forEach(function (m) {
+            if (!m || m.userData.g3Fold) return;
+            if (m.isShaderMaterial || m.isRawShaderMaterial) {
+                var vs = m.vertexShader || '';
+                if (vs.indexOf('<common>') < 0 || vs.indexOf('<project_vertex>') < 0) return;
+            }
+            var key0 = m.customProgramCacheKey();
+            var prev = m.onBeforeCompile;
+            m.onBeforeCompile = function (sh, r) {
+                if (prev) prev.call(this, sh, r);
+                sh.uniforms.g3Seg = R.fold.seg;
+                sh.uniforms.g3Fold = R.fold.info;
+                sh.uniforms.g3K = R.fold.k;
+                sh.uniforms.g3Box = R.fold.box;
+            };
+            m.customProgramCacheKey = function () { return key0 + '|g3fold'; };
+            m.defines = Object.assign({}, m.defines || {}, { G3_FOLD: '' });
+            m.userData.g3Fold = true;
+            m.needsUpdate = true;
         });
     }
 
