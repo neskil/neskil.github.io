@@ -460,7 +460,8 @@ async function want(id) {
     return want2(id);
 }
 async function want2(id) {
-    if (wanted !== id) return false;
+    // Left before it was built (wanted is null now): nothing to build.
+    if (!id || wanted !== id) return false;
     if (cur && cur.def.id === id) return true;
     if (spare && spare.def.id === id) return takeSpare();
     const E = boot();

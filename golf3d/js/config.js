@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.345.4';
+G3.VERSION = '1.346.1';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1393,6 +1393,8 @@ G3.CONFIG = {
     SHUFFLE_KEY: 'loftLinks.shuffle',
     SHUFFLE_MODE_KEY: 'loftLinks.shuffleMode',
     SHUFFLE_SKIP_KEY: 'loftLinks.shuffleSkip',
+    // The main quest's road: which stages are done and how (quest.js).
+    QUEST_KEY: 'loftLinks.quest.v1',
     /* How the bot plays when a player is watching rather than when a test
        suite is counting. The fan is narrower than the suite's because every
        candidate is a whole shot simulated inside one frame and the game is

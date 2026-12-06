@@ -34,6 +34,7 @@
     <script src="js/endless.js"></script>
     <script src="js/forge-maps.js"></script>
     <script src="js/forge.js"></script>
+    <script src="js/quest.js"></script>
     <script src="js/custom.js"></script>
     <script src="js/audit.js"></script>
     <script src="js/scoring.js"></script>
@@ -1806,6 +1807,62 @@
                     G3.nextInLine('showcase') === null);
                 assert('no quest line holds the playtest',
                     mini.concat(adv, free, lng).every(function (c) { return !c.playtest; }));
+            })();
+
+            /* The road of the main quest (quest.js): everything, one stage of
+               each kind in turn, a line of story a stage, and Mastery after. */
+            (function () {
+                var Q = G3.quest, R = Q.road(), K = G3.CONFIG.QUEST_KEY;
+                var kinds = Q.KINDS.map(function (k) { return k.id; });
+                assert('the road starts classic, adventure, long game, worlds, challenge — and round again',
+                    R.slice(0, 10).map(function (s) { return s.kind; }).join() === kinds.concat(kinds).join(),
+                    R.slice(0, 10).map(function (s) { return s.kind; }).join());
+                var courses = R.filter(function (s) { return s.course; }).map(function (s) { return s.course; });
+                var every = G3.questLine('mini').concat(G3.questLine('freeform'), G3.questLine('adventure'), G3.questLine('long'));
+                assert('every course is on the road exactly once',
+                    courses.length === every.length && every.every(function (c) { return courses.indexOf(c.id) >= 0; }));
+                var legWorlds = [];
+                R.forEach(function (s) { if (s.worlds) legWorlds = legWorlds.concat(s.worlds); });
+                assert('every world of the tour is on the road exactly once, in legs',
+                    legWorlds.length === G3.portals.WORLDS.length &&
+                    G3.portals.WORLDS.every(function (w) { return legWorlds.indexOf(w.id) >= 0; }));
+                assert('every stage has a page of the story and a chapter',
+                    R.every(function (s) { return s.story && s.chapterName; }), R.length + ' stages, ' + Q.STORY.length + ' lines');
+                assert('stage keys are unique', R.every(function (s, i) {
+                    return R.every(function (t, j) { return i === j || t.key !== s.key; }); }));
+                var leg = G3.portals.leg(R.filter(function (s) { return s.worlds; })[0].worlds);
+                assert('a leg is a tour of just its worlds', leg.isPortals && leg.holes.length === R[3].worlds.length);
+                var was = null;
+                try { was = localStorage.getItem(K); localStorage.removeItem(K); } catch (e) { /* none */ }
+                var st0 = Q.status();
+                assert('a fresh road stands at its first stage', st0.done === 0 && st0.next === R[0] && !st0.complete);
+                Q.finish(R[0].key, { vsPar: -1, strokes: 11, stars: 14, max: 18 });
+                var st1 = Q.status();
+                assert('finishing a stage moves the road on and keeps its score',
+                    st1.done === 1 && st1.next === R[1] && st1.vsPar === -1 && st1.last === R[0]);
+                R.forEach(function (s) { Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
+                var st2 = Q.status();
+                assert('a walked road is complete', st2.complete && st2.done === R.length);
+                // Mastery: the course with the smallest share of its stars.
+                var save = { courses: {}, holes: {} };
+                R.forEach(function (s) {
+                    if (s.course) G3.courseById(s.course).holes.forEach(function (h, i) { save.holes[s.course + ':' + i] = { plays: 1, stars: 3 }; });
+                    if (s.worlds) s.worlds.forEach(function (id) { save.holes['world-' + id + ':0'] = { plays: 1, stars: 3 }; });
+                });
+                var weak = R.filter(function (s) { return s.kind === 'long'; })[2];
+                save.holes[weak.course + ':0'].stars = 0;
+                var mp = Q.masteryPick(save);
+                assert('mastery picks the course with the fewest stars', mp.stage === weak, mp.stage.key);
+                assert('…and not the one just played when asked', Q.masteryPick(save, weak.key).stage !== weak);
+                try { if (was === null) localStorage.removeItem(K); else localStorage.setItem(K, was); } catch (e) { /* none */ }
+            })();
+
+            /* A released map's dev rating: a score out of ten, listed lowest first. */
+            (function () {
+                var F = G3.forge;
+                assert('the dev score runs 1 to 10', F.SCORES.length === 10 && F.SCORES[0][0] === '1' && F.SCORES[9][0] === '10');
+                assert('a score reads as a verdict for the list\'s dot',
+                    F.verdictOfScore(9) === 'keep' && F.verdictOfScore(5) === 'fix' && F.verdictOfScore(2) === 'drop');
             })();
 
             /* The other two showcases: six holes of mini golf, or of the long

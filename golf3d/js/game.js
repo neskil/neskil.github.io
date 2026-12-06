@@ -149,6 +149,7 @@
        to six and the unplayed ones simply stay blank, exactly as they do when
        you walk in halfway through. It is there so the picker can drop you on
        the hole you came back for. */
+    var pendingQuest = null;
     function newRound(courseId, startAt) {
         var course = G3.courseById(courseId);
         var at = Math.max(0, Math.min(course.holes.length - 1, startAt || 0));
@@ -164,8 +165,11 @@
             club: clubById(defaultClubId),
             drag: null,
             save: state && state.save ? state.save : S.load(),
-            phase: 'aim'
+            phase: 'aim',
+            // The main quest's stage this round is, if it was started as one (takeQuestStage).
+            quest: pendingQuest
         };
+        pendingQuest = null;
         // A card each (pass and play, below) — one, on the range and under
         // the demo, whatever the chip says.
         var n = course.isRange || demo ? 1 : playerCount;
@@ -3963,6 +3967,7 @@
             res = S.recordRound(state.save, state.course.id, state.scores, state.course.holes,
                                 { byPar: !!(state.course.isShowcase || state.course.isChallenge || state.course.isPortals) });
             state.save = S.save(res.save);
+            if (state.quest) res.quest = noteQuest(res);
         }
         state.phase = 'finished';
         openCard(res);
@@ -6841,7 +6846,11 @@
             var on = FF.issues.indexOf(b.dataset.v) >= 0;
             b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
-        $('ff-save').disabled = !FF.verdict;
+        Array.prototype.forEach.call($('ff-score').children, function (b) {
+            var on = String(FF.score) === b.dataset.v;
+            b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+        $('ff-save').disabled = ffTarget && !ffTarget.forge ? !FF.score : !FF.verdict;
     }
     var ffTarget = null, ffBack = false;
     /* `target` is any map (the Played maps list); without one, the hole
@@ -6854,7 +6863,7 @@
         var old = G3.forge.noteAt(t.key), onIt = !!here && here.key === t.key;
         var holed = onIt && (state.phase === 'holed' || state.phase === 'finished');
         var strokes = holed ? state.scores[state.holeIndex] : null;
-        FF = old ? JSON.parse(JSON.stringify(old)) : { verdict: null, fun: 3, difficulty: 3, look: 3, issues: [], note: '' };
+        FF = old ? JSON.parse(JSON.stringify(old)) : { verdict: null, fun: 3, difficulty: 3, look: 3, issues: [], note: '', score: null };
         if (onIt) FF.strokes = strokes ? strokes + ' (par ' + t.par + ')' : (holed ? FF.strokes : 'gave up after ' + state.strokes);
         else if (!old) {
             // Rated from the list: the last card this device has for it, if any.
@@ -6867,7 +6876,14 @@
         ffButtons($('ff-diff'), G3.forge.DIFFICULTY, 'difficulty');
         ffButtons($('ff-look'), sc, 'look');
         ffButtons($('ff-issues'), G3.forge.ISSUES, 'issues', true);
+        ffButtons($('ff-score'), G3.forge.SCORES, 'score');
+        /* A released hole gets the simple form — a score out of ten and a
+           comment (the owner: "simple score 1 to 10 how good the map is, and
+           free comment field") — and a forge map the batch's own. */
+        $('ff-simple').hidden = !!w;
+        $('ff-forge').hidden = !w;
         $('ff-note').value = FF.note || '';
+        $('ff-comment').value = FF.note || '';
         $('ff-title').textContent = 'Rate ' + t.label;
         $('ff-sub').textContent = (strokes ? 'You took ' + strokes + ' on a par ' + t.par + '. ' : '') +
             (w ? (onIt && state.course.isForge ? 'Map ' + (state.holeIndex + 1) + ' of ' + state.course.holes.length + ' in this batch.' : 'A new map \u00B7 ' + w.world + '.')
@@ -6893,11 +6909,16 @@
     }
     function saveForgeForm() {
         var t = ffTarget;
-        if (!t || !FF || !FF.verdict) return;
-        FF.note = $('ff-note').value.trim();
-        var n = { verdict: FF.verdict, fun: +FF.fun, difficulty: +FF.difficulty, look: +FF.look,
-            issues: FF.issues.slice(), note: FF.note, strokes: FF.strokes };
-        if (!t.forge) { n.title = t.label; n.where = t.where; n.par = t.par; }
+        if (!t || !FF || (t.forge ? !FF.verdict : !FF.score)) return;
+        var n;
+        if (t.forge) {
+            FF.note = $('ff-note').value.trim();
+            n = { verdict: FF.verdict, fun: +FF.fun, difficulty: +FF.difficulty, look: +FF.look,
+                issues: FF.issues.slice(), note: FF.note, strokes: FF.strokes };
+        } else {
+            n = { score: +FF.score, verdict: G3.forge.verdictOfScore(+FF.score), note: $('ff-comment').value.trim(),
+                strokes: FF.strokes, title: t.label, where: t.where, par: t.par };
+        }
         G3.forge.noteKey(t.key, n);
         ffTarget = null;
         $('forge-form').className = 'modal';
@@ -6943,7 +6964,7 @@
        how this person likes to play, not how far they have got. A reload
        rather than resetting each module's state in place, so nothing holding
        the old save in memory can write it back. */
-    var PROGRESS_KEYS = [C.SAVE_KEY, ENDLESS_KEY, C.SCHOOL_KEY];
+    var PROGRESS_KEYS = [C.SAVE_KEY, ENDLESS_KEY, C.SCHOOL_KEY, C.QUEST_KEY];
 
     function openResetConfirm() {
         if (!$('reset-confirm')) return;
@@ -7303,6 +7324,7 @@
         drawHome();
         drawShowcase();
         drawQuest();
+        drawQuestMain();
         drawChallenge();
         drawEndless();
         drawShuffle();
@@ -7311,7 +7333,7 @@
         drawPlans();
         /* With nothing on offer, what is on offer is the round waiting
            behind the list — or the tour. */
-        if (!menuSuggest) focus = showcaseWaiting() ? $(showcaseButton(state.course.id)) : $('menu-portals');
+        if (!menuSuggest) focus = showcaseWaiting() ? $(showcaseButton(state.course.id)) : $('menu-quest-go') || $('menu-portals');
         // How much of all of it is done, across the top.
         var got = 0, max = 0;
         pickables().forEach(function (o) { got += o.got; max += o.max; });
@@ -8050,6 +8072,177 @@
         takeCourse(G3.questProgress(state && state.save ? state.save : S.load(), group).next.id);
     }
 
+    /* ── the main quest: everything, in order (quest.js) ────────────────
+
+       What is next on the road: the first stage not done, or once every one
+       is, Mastery's pick — the course or leg with the smallest share of its
+       stars. `avoid` keeps Mastery from handing back the one just played. */
+    function questNext(avoid) {
+        var Q = G3.quest;
+        if (!Q) return null;
+        var st = Q.status();
+        if (!st.complete) return { stage: st.next, status: st, mastery: false };
+        var pick = Q.masteryPick(state && state.save ? state.save : S.load(), avoid);
+        return pick ? { stage: pick.stage, status: st, mastery: true, pick: pick } : null;
+    }
+
+    // Start a stage: a course, a leg of worlds or a Challenge round.
+    function takeQuestStage(next) {
+        if (!next || menuTaking) return;
+        menuTaking = true;
+        maybeAutoFullscreen();
+        var stage = next.stage;
+        pendingQuest = { key: stage.key, mastery: !!next.mastery, index: stage.index };
+        if (stage.worlds) {
+            G3.JOURNEY = G3.portals.leg(stage.worlds);
+            newRound('portals');
+        } else if (stage.kind === 'challenge') {
+            newChallenge();
+        } else {
+            newRound(stage.course);
+        }
+    }
+    function takeQuestNext() { takeQuestStage(questNext(state && state.quest ? state.quest.key : null)); }
+
+    /* A quest round finished and recorded: its stage is done (or, in
+       Mastery, bettered), and the card is told what changed. */
+    function noteQuest(res) {
+        var q = state.quest, holes = state.course.holes, stars = 0;
+        holes.forEach(function (h, i) { stars += S.stars(state.scores[i], h.par); });
+        var before = G3.quest.status();
+        G3.quest.finish(q.key, { vsPar: res.totals.vsPar, strokes: res.totals.strokes, stars: stars,
+            max: holes.length * 3, mastery: q.mastery });
+        var after = G3.quest.status();
+        return { stage: G3.quest.byKey(q.key), mastery: q.mastery, stars: stars, max: holes.length * 3,
+            before: before, after: after, finished: !before.complete && after.complete };
+    }
+
+    /* The quest's card in the picker: where the road stands, the road
+       itself as a trail of dots (a stage each, in its kind's colour; filled
+       behind you, ringed where you stand), the line of story the last stage
+       left you, and the button that plays the next. A tap on a dot shows
+       that stage in the story slot. */
+    /* Closed, the card shows the row of the road you are on; open (the
+       owner: "the map should be expandable"), the whole road and the book
+       under it — every stage, how it went and the page it turned up. */
+    var questPeek = null, questOpen = false;
+    function drawQuestMain() {
+        var host = $('menu-quest');
+        if (!host || !G3.quest) return;
+        var Q = G3.quest, nx = questNext(), st = nx ? nx.status : Q.status(), R = st.road;
+        var p = Q.load();
+        host.classList.toggle('mastery', !!st.complete);
+        var head = st.complete ? 'Mastery' : 'Main quest';
+        var chapter = st.complete ? 'The road is walked \u00B7 ' + (st.mastery ? st.mastery + (st.mastery === 1 ? ' round' : ' rounds') + ' of mastery' : 'now make it yours')
+            : st.next.chapterName;
+        var tally = st.done + '/' + st.total + (st.done ? ' \u00B7 ' + S.formatVsPar(st.vsPar) + ' \u00B7 \u2605 ' + st.stars + '/' + st.max : '');
+        if (st.complete && nx && nx.pick) tally = '\u2605 ' + nx.pick.total.got + '/' + nx.pick.total.max;
+
+        // The trail: ten to a row, snaking back and forth — or, closed, the one row you are on.
+        var PER = 10, DX = 30, DY = 34, X0 = 16, Y0 = 20;
+        var at = st.complete ? R.length : st.next.index;
+        var from = questOpen ? 0 : Math.floor(Math.min(at, R.length - 1) / PER) * PER;
+        var to = questOpen ? R.length : Math.min(R.length, from + PER);
+        var rows = Math.ceil((to - from) / PER);
+        function pos(i) {
+            var r = Math.floor((i - from) / PER), j = (i - from) % PER;
+            if (questOpen && r % 2) j = PER - 1 - j;
+            return { x: X0 + j * DX, y: Y0 + r * DY };
+        }
+        var W = X0 * 2 + (PER - 1) * DX, H = Y0 + (rows - 1) * DY + 16;
+        var svg = '<svg class="qc-map" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="The road: ' + st.done + ' of ' + st.total + ' stages done">';
+        for (var i = from; i + 1 < to; i++) {
+            var a = pos(i), b = pos(i + 1), d;
+            if (a.y === b.y) d = 'M' + a.x + ' ' + a.y + 'H' + b.x;
+            else d = 'M' + a.x + ' ' + a.y + 'A' + (DY / 2) + ' ' + (DY / 2) + ' 0 0 ' + (a.x > W / 2 ? 1 : 0) + ' ' + b.x + ' ' + b.y;
+            svg += '<path class="qc-seg' + (i + 1 <= at - 0 && p.done[R[i + 1].key] ? ' done' : '') + '" d="' + d + '"/>';
+        }
+        R.forEach(function (s, i) {
+            if (i < from || i >= to) return;
+            var c = pos(i), k = Q.kind(s.kind), done = !!p.done[s.key];
+            if (i === from || R[i - 1].chapter !== s.chapter) {
+                svg += '<text class="qc-ch" x="' + c.x + '" y="' + (c.y - 10) + '">' + s.chapterName.split(' \u00B7 ')[0].replace('Chapter ', '') + '</text>';
+            }
+            svg += '<g class="qc-dot' + (done ? ' done' : '') + (i === at ? ' here' : '') + (questPeek === i ? ' peek' : '') +
+                '" data-i="' + i + '" tabindex="0" role="button" style="--k:' + k.tint + '">' +
+                '<title>Stage ' + (i + 1) + ' \u00B7 ' + k.name + (done || i === at ? ' \u00B7 ' + s.name : '') + '</title>' +
+                (i === at ? '<circle class="qc-pulse" cx="' + c.x + '" cy="' + c.y + '" r="9"/>' : '') +
+                '<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (i === at ? 7 : 5.5) + '"/></g>';
+        });
+        svg += '</svg>';
+
+        // The story slot: the peeked stage, or the line the last one left.
+        var story, peekHead = '';
+        var pk = questPeek !== null ? R[questPeek] : null;
+        if (pk) {
+            var kk = Q.kind(pk.kind), dd = p.done[pk.key];
+            peekHead = 'Stage ' + (pk.index + 1) + ' \u00B7 ' + kk.name + ' \u00B7 ' +
+                (dd || pk.index === at ? pk.name : 'not reached yet') +
+                (dd ? ' \u00B7 ' + S.formatVsPar(dd.vsPar) + (dd.max ? ' \u00B7 \u2605 ' + dd.stars + '/' + dd.max : '') : '');
+            story = dd ? pk.story : pk.index === at ? 'Next on the road.' : 'The page is still blank.';
+        } else if (st.complete) {
+            story = Q.masteryLine(st.mastery);
+        } else {
+            story = st.last ? st.last.story : Q.PROLOGUE;
+        }
+
+        // The button: the next stage, or Mastery's pick.
+        var go = '';
+        if (nx) {
+            var ks = Q.kind(nx.stage.kind);
+            go = '<button type="button" class="qc-go" id="menu-quest-go" style="--k:' + ks.tint + '">' +
+                '<span class="qc-go-icon" aria-hidden="true">' + ks.icon + '</span>' +
+                '<span class="qc-go-text"><b>' + (nx.mastery ? 'Mastery: ' : 'Stage ' + (nx.stage.index + 1) + ': ') + nx.stage.name + '</b>' +
+                '<small>' + ks.name + ' \u00B7 ' + nx.stage.short +
+                (nx.mastery ? ' \u00B7 \u2605 ' + nx.pick.got + '/' + nx.pick.max + ', your fewest' : st.done ? '' : ' \u00B7 where it starts') + '</small></span>' +
+                '<span class="qc-go-arrow" aria-hidden="true">&#x2192;</span></button>';
+        }
+        // The book: every stage, a line each, under its chapter.
+        var book = '';
+        if (questOpen) {
+            var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+            book = '<ol class="qc-book">';
+            R.forEach(function (s2, i2) {
+                if (i2 === 0 || R[i2 - 1].chapter !== s2.chapter) book += '<li class="qb-ch">' + esc(s2.chapterName) + '</li>';
+                var k2 = Q.kind(s2.kind), d2 = p.done[s2.key], seen = d2 || i2 === at;
+                book += '<li class="qb-st' + (d2 ? ' done' : '') + (i2 === at ? ' here' : '') + '" style="--k:' + k2.tint + '">' +
+                    '<span class="qb-n">' + (i2 + 1) + '</span><span class="qb-dot" aria-hidden="true"></span>' +
+                    '<span class="qb-body"><b>' + esc(seen ? s2.name : k2.name) + '</b>' +
+                    '<small>' + esc(k2.name + (d2 ? ' \u00B7 ' + S.formatVsPar(d2.vsPar) + (d2.max ? ' \u00B7 \u2605 ' + d2.stars + '/' + d2.max : '') : i2 === at ? ' \u00B7 next' : '')) + '</small>' +
+                    (d2 ? '<i>' + esc(s2.story) + '</i>' : '') + '</span></li>';
+            });
+            book += '</ol>';
+        }
+        host.innerHTML =
+            '<div class="qc-head"><span class="qc-kicker">' + head + '</span><b class="qc-chapter"></b><span class="qc-tally"></span>' +
+            '<button type="button" class="qc-expand" aria-expanded="' + questOpen + '">' + (questOpen ? 'Close the road \u25B4' : 'The whole road \u25BE') + '</button></div>' +
+            svg +
+            '<p class="qc-story"><span class="qc-peek"></span><span class="qc-line"></span></p>' + go + book;
+        host.querySelector('.qc-expand').addEventListener('click', function () {
+            questOpen = !questOpen;
+            questPeek = null;
+            drawQuestMain();
+            var e2 = host.querySelector('.qc-expand');
+            if (e2) e2.focus();
+        });
+        host.querySelector('.qc-chapter').textContent = chapter;
+        host.querySelector('.qc-tally').textContent = tally;
+        host.querySelector('.qc-peek').textContent = peekHead;
+        host.querySelector('.qc-peek').hidden = !peekHead;
+        host.querySelector('.qc-line').textContent = story;
+        Array.prototype.forEach.call(host.querySelectorAll('.qc-dot'), function (g) {
+            function peek() {
+                var i = +g.getAttribute('data-i');
+                questPeek = questPeek === i ? null : i;
+                drawQuestMain();
+            }
+            g.addEventListener('click', peek);
+            g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); peek(); } });
+        });
+        var btn = $('menu-quest-go');
+        if (btn) btn.addEventListener('click', function () { takeQuestStage(questNext()); });
+    }
+
     // The round behind the list is a showcase nobody has started yet.
     function showcaseWaiting(id) {
         return !!(state && state.course && state.course.isShowcase && state.world &&
@@ -8179,9 +8372,28 @@
             '<tfoot><tr><td></td><td>Total</td><td>' + par + '</td><td>' + tot.strokes + '</td></tr>' +
             '<tr><td></td><td>To par</td><td></td><td class="' +
             (tot.vsPar < 0 ? 'under' : tot.vsPar > 0 ? 'over' : 'level') + '">' +
-            S.formatVsPar(tot.vsPar) + '</td></tr></tfoot></table>';
+            S.formatVsPar(tot.vsPar) + '</td></tr></tfoot></table>' + questCardNote(res);
         cardNext(res);
         $('scorecard').className = 'modal show';
+    }
+
+    /* Under a quest round's card: the stage behind you and the page of the
+       book it turned up. A round that was not recorded did not move the road,
+       and says so. */
+    function questCardNote(res) {
+        if (!res || !state.quest || !G3.quest) return '';
+        var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+        if (!res.quest) {
+            return '<div class="card-quest"><b>Main quest</b><p>This round was not recorded, so the road has not moved. Play the stage again to go on.</p></div>';
+        }
+        var q = res.quest, a = q.after;
+        var title = q.mastery ? 'Mastery \u00B7 ' + q.stage.name + ' \u00B7 \u2605 ' + q.stars + '/' + q.max
+            : 'Main quest \u00B7 stage ' + (q.stage.index + 1) + ' of ' + a.total + ' done';
+        var line = q.mastery ? G3.quest.masteryLine(a.mastery) : q.stage.story;
+        var more = q.finished ? 'The road is walked: ' + S.formatVsPar(a.vsPar) + ' over ' + a.total + ' stages. Mastery opens \u2014 your fewest stars first.'
+            : !q.mastery && a.next ? 'Next: ' + a.next.chapterName + '.' : '';
+        return '<div class="card-quest"><b>' + esc(title) + '</b><p class="cq-line">' + esc(line) + '</p>' +
+            (more ? '<p class="cq-more">' + esc(more) + '</p>' : '') + '</div>';
     }
 
     // A score's class on the card.
@@ -8266,7 +8478,10 @@
                the card before the press. */
             /* And a showcase offers another one. It is a draw already, so it
                outranks the shuffle switch: the deal is the surprise. */
-            next.textContent = state.course.isEndless
+            var qn = state.quest && G3.quest ? questNext(state.quest.key) : null;
+            next.textContent = qn
+                ? (qn.mastery ? '\u2691 Mastery: ' : '\u2691 Stage ' + (qn.stage.index + 1) + ': ') + qn.stage.name
+                : state.course.isEndless
                 ? '\u221E A new endless round'
                 : state.course.single && shuffleOn
                 ? '\uD83C\uDFB2 Surprise me'
@@ -11182,6 +11397,8 @@
         $('card-again').addEventListener('click', function () { if (state.course.isEndless) newEndless(); else newRound(state.course.id); });
         $('card-next').addEventListener('click', function () {
             $('scorecard').className = 'modal';
+            // A quest round: on down the road.
+            if (state.quest && G3.quest) { menuTaking = false; takeQuestNext(); return; }
             if (state.course.isEndless) { newEndless(); return; }
             // A world played on its own, which the draw may have handed you:
             // with shuffle on, the next is drawn too.
@@ -11417,7 +11634,9 @@
         get demo() { return !!demo; },
         // The turn to the cup after a stroke, for a driver checking its tilt.
         turnToCup: turnToCup,
-        aimTurnTiming: aimTurnTiming
+        aimTurnTiming: aimTurnTiming,
+        // The end of a round, for a driver that has filled the card itself (the quest's check).
+        finishRound: finishRound
     };
 
 })(window.G3);
