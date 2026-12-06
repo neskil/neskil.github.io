@@ -7982,8 +7982,8 @@
             var plan4 = G3.flyover.plan(h4, b4, seat4);
             var midPose = G3.flyover.at(plan4, plan4.cut * 0.45);
             assert('estate flyover looks near the active hole rather than the middle of the property',
-                Math.hypot(midPose.lx - mid4.x, midPose.lz - mid4.z) < 8,
-                'look=(' + midPose.lx.toFixed(1) + ',' + midPose.lz.toFixed(1) + ') mid=(' + mid4.x.toFixed(1) + ',' + mid4.z.toFixed(1) + ')');
+                Math.hypot(midPose.tx - mid4.x, midPose.tz - mid4.z) < 8,
+                'look=(' + midPose.tx.toFixed(1) + ',' + midPose.tz.toFixed(1) + ') mid=(' + mid4.x.toFixed(1) + ',' + mid4.z.toFixed(1) + ')');
         })();
 
         /* ── done ──────────────────────────────────────────────────────── */
