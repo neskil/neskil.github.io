@@ -7334,17 +7334,191 @@
         /* With nothing on offer, what is on offer is the round waiting
            behind the list — or the tour. */
         if (!menuSuggest) focus = showcaseWaiting() ? $(showcaseButton(state.course.id)) : $('menu-quest-go') || $('menu-portals');
-        // How much of all of it is done, across the top.
-        var got = 0, max = 0;
-        pickables().forEach(function (o) { got += o.got; max += o.max; });
         var save = state && state.save ? state.save : S.load();
-        var avail = S.availableStars ? S.availableStars(save) : got;
-        $('menu-progress-text').textContent = '\u2605 ' + got + ' / ' + max + '  \u00b7  ' + avail + ' to spend';
-        $('menu-progress-bar').style.width = (max ? Math.round(100 * got / max) : 0) + '%';
+        var avail = S.availableStars ? S.availableStars(save) : 0;
+        drawMenuDash(save, avail);
         if ($('menu-shop-stars')) $('menu-shop-stars').textContent = '\u2605 ' + avail;
         syncShopNew(save, avail);
         // Keyboard and screen reader land on what is being offered.
         if (focus) { try { focus.focus(); } catch (e) { /* ignore */ } }
+    }
+
+    var menuStatsOpen = false;
+    var menuAnyHolePlayed = false;
+    var SHOP_SHELVES = [
+        { slot: 'ball', label: 'Balls' },
+        { slot: 'club', label: 'Clubs' },
+        { slot: 'bag', label: 'Bags' },
+        { slot: 'cele', label: 'Hole-in' },
+        { slot: 'trail', label: 'Trails' }
+    ];
+
+    function syncMenuStatsToggle() {
+        var panel = $('menu-stats-panel'), btn = $('menu-stats-toggle');
+        if (!panel || !btn) return;
+        panel.hidden = !menuStatsOpen;
+        btn.setAttribute('aria-expanded', menuStatsOpen ? 'true' : 'false');
+        btn.classList.toggle('open', menuStatsOpen);
+        if ($('menu-stats-toggle-text')) $('menu-stats-toggle-text').textContent = menuStatsOpen ? 'Hide' : 'Stats';
+    }
+
+    /* Clubhouse progress, map-style breakdown, Pro Shop unlock readiness, and
+       play stats at the top of the course hub. */
+    function drawMenuDash(save, avail) {
+        if (!$('menu-dash')) return;
+        var styles = [WORLDS_GROUP].concat(G3.COURSE_GROUPS).map(function (g) {
+            return {
+                id: g.id, name: g.name, icon: g.icon, tint: g.tint,
+                isWorlds: g.id === WORLDS_GROUP.id,
+                mapsPlayed: 0, mapsTotal: 0, holesPlayed: 0, holesTotal: 0,
+                got: 0, max: 0
+            };
+        });
+        var byId = {};
+        styles.forEach(function (st) { byId[st.id] = st; });
+
+        var totalGot = 0, totalMax = 0, mapsPlayed = 0, mapsTotal = 0, holesPlayed = 0, holesTotal = 0;
+        pickables().forEach(function (o) {
+            var st = byId[o.group];
+            var hp = 0, i;
+            for (i = 0; i < o.holes; i++) {
+                if (S.holeRecord(save, o.key, i).plays > 0) hp++;
+            }
+            totalGot += o.got;
+            totalMax += o.max;
+            mapsTotal++;
+            if (o.played) mapsPlayed++;
+            holesTotal += o.holes;
+            holesPlayed += hp;
+            if (st) {
+                st.mapsTotal++;
+                if (o.played) st.mapsPlayed++;
+                st.holesTotal += o.holes;
+                st.holesPlayed += hp;
+                st.got += o.got;
+                st.max += o.max;
+            }
+        });
+
+        var mapsLeft = Math.max(0, mapsTotal - mapsPlayed);
+        var holesLeft = Math.max(0, holesTotal - holesPlayed);
+        var pct = totalMax ? Math.round(100 * totalGot / totalMax) : 0;
+
+        if ($('menu-progress-text')) $('menu-progress-text').textContent = totalGot + ' / ' + totalMax;
+        if ($('menu-progress-pct')) $('menu-progress-pct').textContent = pct + '%';
+        if ($('menu-maps-summary')) $('menu-maps-summary').textContent = mapsPlayed + ' / ' + mapsTotal + ' played \u00b7 ' + mapsLeft + ' left';
+
+        // Multi-style segmented bar + inline style legend
+        var segHost = $('menu-progress-segments'), legHost = $('menu-progress-legend');
+        if (segHost) {
+            segHost.innerHTML = styles.map(function (st) {
+                var w = st.max ? (100 * st.got / st.max) : 0;
+                var tip = st.name + ': \u2605 ' + st.got + '/' + st.max + ' \u00b7 ' + st.mapsPlayed + '/' + st.mapsTotal + ' played';
+                return '<span class="mp-seg" style="flex:' + Math.max(1, st.max) + ';--seg-tint:' + st.tint + '" title="' + tip + '">' +
+                    '<i class="mp-fill' + (st.got > 0 ? ' has-fill' : '') + '" style="width:' + w.toFixed(1) + '%"></i></span>';
+            }).join('');
+        }
+        if (legHost) {
+            legHost.innerHTML = styles.map(function (st) {
+                var shortName = st.id === 'long' ? 'Long' : st.name;
+                return '<span class="mp-leg" style="--seg-tint:' + st.tint + '">' +
+                    '<i class="mp-dot" aria-hidden="true"></i>' +
+                    '<span class="mp-leg-name">' + shortName + '</span>' +
+                    '<b>' + st.got + '/' + st.max + '</b></span>';
+            }).join('');
+        }
+
+        // Pro Shop unlock readiness & per-shelf totals
+        var shelves = SHOP_SHELVES.map(function (sh) {
+            return { slot: sh.slot, label: sh.label, owned: 0, total: 0, ready: 0 };
+        });
+        var shelfMap = {};
+        shelves.forEach(function (sh) { shelfMap[sh.slot] = sh; });
+        var shopOwned = 0, shopTotal = 0, shopReady = 0;
+        var items = G3.SHOP_ITEMS || G3.BALLS || [];
+        items.forEach(function (b) {
+            var owned = !!(S.ownsBall && S.ownsBall(save, b.id));
+            if (b.secret && !owned) return;
+            var slot = S.slotOf ? S.slotOf(b) : (b.kind || 'ball');
+            var sh = shelfMap[slot];
+            shopTotal++;
+            if (sh) sh.total++;
+            if (owned) {
+                shopOwned++;
+                if (sh) sh.owned++;
+            } else if (b.cost > 0 && b.cost <= avail &&
+                !(S.tierStatus && S.tierStatus(save, b.id).locked) &&
+                !(S.lockStatus && S.lockStatus(save, b.id).locked)) {
+                shopReady++;
+                if (sh) sh.ready++;
+            }
+        });
+
+        if ($('menu-dash-wallet')) $('menu-dash-wallet').textContent = '\u2605 ' + avail;
+        if ($('menu-dash-ready')) {
+            $('menu-dash-ready').hidden = !shopReady;
+            $('menu-dash-ready').textContent = shopReady ? shopReady + ' ready' : '';
+        }
+        if ($('menu-dash-owned')) $('menu-dash-owned').textContent = shopOwned + '/' + shopTotal + (shopReady ? '' : ' unlocked');
+        if ($('menu-dash-shop')) $('menu-dash-shop').classList.toggle('has-new', shopReady > 0);
+
+        // First-visit nudge disappears once any hole has been played
+        menuAnyHolePlayed = holesPlayed > 0;
+        if ($('menu-new')) $('menu-new').hidden = menuAnyHolePlayed;
+
+        // Expandable breakdown panel
+        if ($('ms-styles-sub')) $('ms-styles-sub').textContent = holesPlayed + ' / ' + holesTotal + ' holes \u00b7 ' + holesLeft + ' left';
+        if ($('ms-styles')) {
+            $('ms-styles').innerHTML = styles.map(function (st) {
+                var w = st.max ? (100 * st.got / st.max) : 0;
+                var left = Math.max(0, st.mapsTotal - st.mapsPlayed);
+                var meta = st.isWorlds
+                    ? st.mapsPlayed + ' / ' + st.mapsTotal + ' worlds played \u00b7 ' + left + ' left'
+                    : st.mapsPlayed + ' / ' + st.mapsTotal + ' courses \u00b7 ' + left + ' left \u00b7 ' + st.holesPlayed + '/' + st.holesTotal + ' holes';
+                return '<div class="ms-style" style="--seg-tint:' + st.tint + '">' +
+                    '<div class="ms-st-top"><span class="ms-st-name"><i aria-hidden="true">' + st.icon + '</i> ' + st.name + '</span>' +
+                    '<span class="ms-st-stars">\u2605 ' + st.got + ' / ' + st.max + '</span></div>' +
+                    '<div class="ms-st-bar"><i style="width:' + w.toFixed(1) + '%"></i></div>' +
+                    '<div class="ms-st-meta">' + meta + '</div></div>';
+            }).join('');
+        }
+        if ($('ms-endless')) {
+            var est = endlessStats(), eHoles = est.holes || 0;
+            var eSeen = est.worlds ? Object.keys(est.worlds).length : 0;
+            var eTotal = G3.PORTAL_INDEX ? G3.PORTAL_INDEX.length : 0;
+            $('ms-endless').textContent = '\u221E Endless \u00b7 ' +
+                (eHoles
+                    ? eHoles + (eHoles === 1 ? ' hole' : ' holes') + ' played \u00b7 ' + eSeen + ' / ' + eTotal + ' worlds seen'
+                    : eTotal + ' Portals worlds to ride');
+        }
+        if ($('ms-shop-sub')) {
+            var shopLeft = Math.max(0, shopTotal - shopOwned);
+            $('ms-shop-sub').textContent = shopOwned + ' / ' + shopTotal + ' unlocked' +
+                (shopReady ? ' \u00b7 ' + shopReady + ' ready now' : ' \u00b7 ' + shopLeft + ' left');
+        }
+        if ($('ms-shelves')) {
+            $('ms-shelves').innerHTML = shelves.map(function (sh) {
+                return '<div class="ms-shelf' + (sh.ready ? ' has-ready' : '') + '">' +
+                    '<span class="ms-shelf-name">' + sh.label + '</span>' +
+                    '<b>' + sh.owned + '/' + sh.total + '</b>' +
+                    (sh.ready ? '<span class="ms-shelf-ready">+' + sh.ready + ' ready</span>' : '<span class="ms-shelf-left">' + Math.max(0, sh.total - sh.owned) + ' left</span>') +
+                    '</div>';
+            }).join('');
+        }
+        var ach = achievementRows(save);
+        var achDone = ach.filter(function (r) { return r.met; }).length;
+        if ($('ms-ach-label')) $('ms-ach-label').textContent = 'Achievements (' + achDone + '/' + ach.length + ')';
+
+        if ($('ms-grid')) {
+            var rounds = save.rounds || 0;
+            var aces = Math.max(save.aces || 0, S.lockProgress ? S.lockProgress(save, 'ace') : 0);
+            $('ms-grid').innerHTML =
+                '<div class="ms-stat"><b>' + mapsPlayed + ' / ' + mapsTotal + '</b><span>Maps played</span><em>' + mapsLeft + ' left</em></div>' +
+                '<div class="ms-stat"><b>' + holesPlayed + ' / ' + holesTotal + '</b><span>Holes played</span><em>' + holesLeft + ' left</em></div>' +
+                '<div class="ms-stat"><b>' + rounds + '</b><span>Rounds</span><em>\u2605 ' + totalGot + ' earned</em></div>' +
+                '<div class="ms-stat"><b>' + aces + '</b><span>Aces</span><em>\u2605 ' + avail + ' to spend</em></div>';
+        }
+        syncMenuStatsToggle();
     }
 
     function hexOf(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
@@ -7726,6 +7900,8 @@
         $('menu-mine').hidden = !!menuPick && !onDraw;
         // A card's page has the dialog to itself.
         $('menu-featured').hidden = !!menuPick && !onDraw;
+        if ($('menu-dash')) $('menu-dash').hidden = !!menuPick && !onDraw;
+        if ($('menu-new')) $('menu-new').hidden = menuAnyHolePlayed || (!!menuPick && !onDraw);
         if (onDraw) return $('shuffle-go');
         if (menuPick) { $('menu-worlds').innerHTML = ''; return drawDetail(menuPick); }
         $('menu-detail').innerHTML = '';
@@ -11492,17 +11668,34 @@
             $('menu').className = 'modal';
             startDemo();
         }
-        $('menu-btn-title').addEventListener('click', toTitle);
-        /* Main menu: the round's own ☰ menu (settings and help, the Pro
-           Shop, restart, card and map), opened over the round the picker was
-           covering — shut the way Keep playing shuts it. With no round under
-           the picker there is no ☰ menu to show, so it is the title screen. */
-        $('menu-btn-home').addEventListener('click', function () {
+        if ($('menu-btn-title')) $('menu-btn-title').addEventListener('click', toTitle);
+        if ($('btn-demo-title')) $('btn-demo-title').addEventListener('click', function () {
+            closeTopMenu();
+            toTitle();
+        });
+        /* Settings from the Clubhouse: shut the picker and open the round/settings
+           drawer with Settings & help unfolded so sound, swing, graphics and help
+           are immediately in view. With no round under the picker, fall back to
+           the demo screen. */
+        if ($('menu-btn-home')) $('menu-btn-home').addEventListener('click', function () {
             if (!(state && state.world)) { toTitle(); return; }
             maybeAutoFullscreen();
             closeMenu();
             if (!$('topbar-menu').classList.contains('open')) toggleTopMenu();
+            var sg = $('tm-settings');
+            if (sg && !sg.classList.contains('open')) {
+                sg.classList.add('open');
+                var sf = document.querySelector('.tm-fold[data-fold="tm-settings"]');
+                if (sf) sf.setAttribute('aria-expanded', 'true');
+            }
         });
+        if ($('menu-stats-toggle')) $('menu-stats-toggle').addEventListener('click', function () {
+            menuStatsOpen = !menuStatsOpen;
+            syncMenuStatsToggle();
+        });
+        if ($('menu-dash-shop')) $('menu-dash-shop').addEventListener('click', function () { openShop(); });
+        if ($('menu-stats-shop')) $('menu-stats-shop').addEventListener('click', function () { openShop(); });
+        if ($('menu-stats-ach')) $('menu-stats-ach').addEventListener('click', openAchievements);
         loadSchool();
         $('sc-toggle').addEventListener('click', function () {
             this.blur();
