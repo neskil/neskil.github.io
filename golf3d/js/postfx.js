@@ -579,8 +579,34 @@
         FX.b2 = target(qw, qh);
     }
 
+    function renderToRT(scene, camera) {
+        var rt = FX.rt, r = FX.renderer;
+        // Bind while depthBuffer/stencilBuffer are still true so first-use
+        // setupRenderTarget allocates the 24-bit MSAA DEPTH24_STENCIL8 buffer.
+        // Then clear both flags around render() so r128's
+        // updateMultisampleRenderTarget blits COLOR_BUFFER_BIT only: resolving
+        // MSAA D24S8 falls back to a CPU staging copy in ANGLE D3D11
+        // (Blit11::CopyDepthStencil) even though postfx never reads depth.
+        r.setRenderTarget(rt);
+        var hadDepth = rt.depthBuffer, hadStencil = rt.stencilBuffer;
+        if (rt.isWebGLMultisampleRenderTarget) {
+            rt.depthBuffer = false;
+            rt.stencilBuffer = false;
+        }
+        try {
+            r.render(scene, camera);
+        } finally {
+            rt.depthBuffer = hadDepth;
+            rt.stencilBuffer = hadStencil;
+        }
+    }
+
     function draw(mat, to) {
         FX.quad.material = mat;
+        if (to && to === FX.rt) {
+            renderToRT(FX.scene, FX.camera);
+            return;
+        }
         FX.renderer.setRenderTarget(to || null);
         FX.renderer.render(FX.scene, FX.camera);
     }
@@ -702,7 +728,7 @@
         } else {
             FX.renderer.setRenderTarget(FX.rt);
             FX.renderer.clear();
-            FX.renderer.render(scene, camera);
+            renderToRT(scene, camera);
         }
 
         var wantBloom = tier >= 1 ? base.bloom : 0;
@@ -760,7 +786,7 @@
         if (front.lights) front.lights('course');
         r.setRenderTarget(FX.rt);
         r.clear();
-        r.render(scene, camera);
+        renderToRT(scene, camera);
         // Half size, then quarter, blurred wide at each: a soft gaussian of
         // the whole course for the price of six small passes.
         FX.uBlur.tDiffuse.value = FX.rt.texture;
@@ -790,7 +816,7 @@
            course pass drew is left as it is. */
         var shadows = r.shadowMap.autoUpdate;
         if (front.lights) { front.lights('bag'); r.shadowMap.autoUpdate = false; }
-        r.render(scene, camera);
+        renderToRT(scene, camera);
         if (front.lights) { r.shadowMap.autoUpdate = shadows; front.lights(null); }
         camera.layers.mask = mask;
         r.autoClear = auto;

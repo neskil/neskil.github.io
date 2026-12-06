@@ -2666,6 +2666,15 @@ kbd {
     transition: none;
 }
 
+/* Pause infinite animations inside closed modals so hidden doors, rings and
+   diagrams do not tick styles or repaint off-compositor behind the live canvas. */
+.modal:not(.show),
+.modal:not(.show) *,
+.modal:not(.show) *::before,
+.modal:not(.show) *::after {
+    animation-play-state: paused !important;
+}
+
 .modal-inner {
     width: min(520px, 100%);
     max-height: 88vh;
@@ -4176,6 +4185,12 @@ body.compact-ui .chip-text { display: inline; }
     opacity: 1;
     transform: none;
     pointer-events: auto;
+}
+
+.topbar-menu:not(.open) *,
+.topbar-menu:not(.open) *::before,
+.topbar-menu:not(.open) *::after {
+    animation-play-state: paused !important;
 }
 
 .topbar-menu .chip {
@@ -6508,6 +6523,9 @@ body.lane-swing .swipe-hint {
 }
 
 .loader.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+.loader.gone *,
+.loader.gone *::before,
+.loader.gone *::after { animation-play-state: paused !important; }
 
 .ld-scene { width: min(320px, 78vw); height: auto; overflow: visible; }
 .ld-ground { fill: #3c4a2a; }

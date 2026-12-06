@@ -433,3 +433,21 @@ looks like one hole on a big lawn.
   both paths in that single source — a forked copy will drift — and keep the
   wave level-of-detail *outside* the ifdef: it is an aliasing fix both paths
   need, not an effect.
+- **Do not resolve `FX.rt`'s MSAA depth/stencil buffer (`postfx.js → renderToRT`).**
+  three.js r128's `updateMultisampleRenderTarget` passes `DEPTH_BUFFER_BIT |
+  STENCIL_BUFFER_BIT` to `gl.blitFramebuffer` whenever `rt.depthBuffer` /
+  `rt.stencilBuffer` are true. D3D11 cannot hardware-resolve multisampled
+  `DEPTH24_STENCIL8`, so ANGLE falls back to a CPU staging copy
+  (`Blit11::CopyDepthStencil`, ~31% of GPU thread CPU) for a resolved depth
+  buffer `postfx.js` never reads. `renderToRT` binds `FX.rt` first (so first-use
+  `setupRenderTarget` allocates the 24-bit MSAA depth-stencil buffer), then
+  clears both flags around `r.render()` and restores them in `finally`.
+- **Keep per-frame `rAF` free of DOM layout reads and hidden CSS animations.**
+  Reading `offsetWidth` / `clientHeight` inside `loop()` / `frame()` right after
+  HUD updates causes forced synchronous layout reflows (`render.js` caches
+  `R.cssW` / `R.cssH` in `resize()`; `game.js` tracks `#swipe` via
+  `ResizeObserver` and caches pin/shot tag dimensions on text change). Closed
+  overlays that hide with `visibility: hidden` or `opacity: 0` (`.modal:not(.show)`,
+  `.topbar-menu:not(.open)`, `.loader.gone`) must keep `animation-play-state:
+  paused` so off-compositor animations like `.en-trail` (`stroke-dashoffset`)
+  and `@property --door-run` do not repaint behind the 3D canvas every frame.

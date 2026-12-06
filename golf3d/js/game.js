@@ -2402,10 +2402,46 @@
             aim.style.top = Math.round(Math.max(90, Math.min(stage.height * 0.42, top))) + 'px';
         }
     }
+    /* Cached border-box dimensions of #swipe via ResizeObserver so per-frame
+       HUD checks (syncHints, syncTutor, syncLaneScale) do not force
+       synchronous style/layout flushes by reading offsetWidth/offsetHeight. */
+    var ZERO_BOX = { w: 0, h: 0 };
+    var swipeBoxState = { el: null, w: 0, h: 0, obs: null, ready: false };
+    function swipeBox() {
+        var el = swipeBoxState.el || (swipeBoxState.el = $('swipe'));
+        if (!el || el.hidden) return ZERO_BOX;
+        if (!swipeBoxState.ready) {
+            swipeBoxState.ready = true;
+            if (typeof ResizeObserver === 'function') {
+                swipeBoxState.obs = new ResizeObserver(function (entries) {
+                    var e = entries && entries[0];
+                    if (e && e.borderBoxSize && e.borderBoxSize[0]) {
+                        swipeBoxState.w = Math.round(e.borderBoxSize[0].inlineSize);
+                        swipeBoxState.h = Math.round(e.borderBoxSize[0].blockSize);
+                    } else if (e && e.contentRect) {
+                        swipeBoxState.w = Math.round(e.contentRect.width);
+                        swipeBoxState.h = Math.round(e.contentRect.height);
+                    } else {
+                        swipeBoxState.w = el.offsetWidth;
+                        swipeBoxState.h = el.offsetHeight;
+                    }
+                });
+                swipeBoxState.obs.observe(el);
+            }
+            swipeBoxState.w = el.offsetWidth;
+            swipeBoxState.h = el.offsetHeight;
+        } else if (!swipeBoxState.obs) {
+            swipeBoxState.w = el.offsetWidth;
+            swipeBoxState.h = el.offsetHeight;
+        }
+        return swipeBoxState;
+    }
+
     function syncHints(now) {
+        if (!hints.up && hints.strokes >= HINT_STROKES) return;
         var lane = $('swipe'), coach = $('coach');
         var open = state && state.world && styleLive() === 'swipe' && styleOpen() && !swipe &&
-            !lane.hidden && lane.offsetWidth > 0 && !document.querySelector('.modal.show') &&
+            !lane.hidden && swipeBox().w > 0 && !document.querySelector('.modal.show') &&
             !$('stage').classList.contains('picker-open') && !$('stage').classList.contains('replaying') &&
             (coach.hidden || (tutor === 0 && !tip)) && !miniMapOn;
         var want = '';
@@ -2478,15 +2514,16 @@
 
     function syncTutor() {
         var coach = $('coach'), lane = $('swipe');
+        var teaching = tutor !== 'done' || !!tip;
+        if (!demoAsked && !teaching) { if (!coach.hidden) coach.hidden = true; return; }
         // "Show me a good swing" in How to play waits for the pad to be up.
         if (demoAsked && state && styleLive() === 'swipe' && styleOpen() && !swipe &&
-            !lane.hidden && lane.offsetWidth > 0 && !document.querySelector('.modal.show')) {
+            !lane.hidden && swipeBox().w > 0 && !document.querySelector('.modal.show')) {
             demoAsked = false;
             playSwingDemo();
         }
-        var teaching = tutor !== 'done' || !!tip;
         var on = teaching && state && styleLive() === 'swipe' && styleOpen() &&
-            !lane.hidden && lane.offsetWidth > 0 && !(tutor === TUTOR_SWING && swipe && swipe.through);
+            !lane.hidden && swipeBox().w > 0 && !(tutor === TUTOR_SWING && swipe && swipe.through);
         if (!on) { if (!coach.hidden) coach.hidden = true; return; }
         // The aim step moves on by itself once the line has turned.
         if (tutor === 0) {
@@ -2683,9 +2720,10 @@
     function syncLaneScale() {
         // Not while it is put away by a class (the flyover, the picker):
         // measured at no width, everything would be drawn down its left edge.
-        if (swipe || $('swipe').hidden || !$('swipe').offsetWidth || !state.club) return;
+        var sb = swipeBox();
+        if (swipe || !sb.w || !state.club) return;
         var b = state.world.ball;
-        var key = [$('swipe').offsetWidth, $('swipe').offsetHeight, state.club.id, shapeNow(), runKind(), lieKind(), tune.feel, offDeck(),
+        var key = [sb.w, sb.h, state.club.id, shapeNow(), runKind(), lieKind(), tune.feel, offDeck(),
             b.x.toFixed(1), b.z.toFixed(1), state.holeIndex].join('|');
         if (key === scaleKey) return;
         scaleKey = key;
@@ -4736,24 +4774,37 @@
         return h._sculpted;
     }
     function syncPinTag() {
-        if (!pinTag) pinTag = { el: $('pin-tag'), dist: $('pin-tag-dist'), text: null };
+        if (!pinTag) pinTag = { el: $('pin-tag'), dist: $('pin-tag-dist'), text: null, w: 0, h: 0, tx: null, ty: null, turn: null };
         if (!pinTag.el) return;
         var hole = state && state.course && !state.course.isRange && state.course.holes[state.holeIndex];
         var p = hole && (sculptedHole(hole) || G3.longHole(hole)) && !state.world.sunk && pinTagSettled() && R.pinScreen ? R.pinScreen() : null;
         var show = !!p && !(p.ahead && p.dist < 14 && p.x > 0 && p.x < p.w && p.y > 0 && p.y < p.h);
+        var justShown = show && !pinTagOn;
         if (show !== pinTagOn) { pinTagOn = show; pinTag.el.hidden = !show; }
         if (!show) return;
         var b = state.world.ball, text = G3.distance.toFlag(Math.hypot(hole.cup.x - b.x, hole.cup.z - b.z), hole);
-        if (text !== pinTag.text) { pinTag.text = text; pinTag.dist.textContent = text; }
-        var tw = pinTag.el.offsetWidth || 60, th = pinTag.el.offsetHeight || 20, m = 10;
+        var textChanged = text !== pinTag.text;
+        if (textChanged) { pinTag.text = text; pinTag.dist.textContent = text; }
+        if (justShown || textChanged || !pinTag.w) {
+            pinTag.w = pinTag.el.offsetWidth || 60;
+            pinTag.h = pinTag.el.offsetHeight || 20;
+        }
+        var tw = pinTag.w, th = pinTag.h, m = 10;
         // The tag sits over the point, its arrow on it; clamped inside the screen.
         var tx = p.x - tw / 2, ty = p.y - th - 8;
         var cx = Math.max(m, Math.min(p.w - tw - m, tx)), cy = Math.max(m + 84, Math.min(p.h - th - m - 120, ty));
         if (!p.ahead) cy = p.h - th - m - 120;
         var dx = p.x - (cx + tw / 2), dy = p.y - (cy + th), turn = 0;
         if (!p.ahead || Math.abs(cx - tx) > 1 || Math.abs(cy - ty) > 1) turn = Math.atan2(-dx, dy) * 180 / Math.PI;
-        pinTag.el.style.transform = 'translate(' + Math.round(cx) + 'px,' + Math.round(cy) + 'px)';
-        pinTag.el.style.setProperty('--pin-turn', Math.round(turn) + 'deg');
+        var rx = Math.round(cx), ry = Math.round(cy), rt = Math.round(turn);
+        if (rx !== pinTag.tx || ry !== pinTag.ty) {
+            pinTag.tx = rx; pinTag.ty = ry;
+            pinTag.el.style.transform = 'translate(' + rx + 'px,' + ry + 'px)';
+        }
+        if (rt !== pinTag.turn) {
+            pinTag.turn = rt;
+            pinTag.el.style.setProperty('--pin-turn', rt + 'deg');
+        }
     }
 
     /* The shot tag: how far that one went, carry and total, on a plate like
@@ -4774,7 +4825,7 @@
     var shotTag = null;
     function syncShotTag() {
         if (!shotTag) shotTag = { el: $('shot-tag'), carry: $('shot-tag-carry'), total: $('shot-tag-total'),
-            on: false, fading: false, restAt: 0, text: null };
+            on: false, fading: false, restAt: 0, text: null, w: 0, h: 0, tx: null, ty: null };
         var t = shotTag;
         if (!t.el) return;
         var w = state && state.world;
@@ -4801,7 +4852,8 @@
             }
             return;
         }
-        if (!t.on || t.fading) {
+        var justShown = !t.on || t.fading;
+        if (justShown) {
             clearTimeout(t.timer);
             t.el.classList.remove('fading');
             t.el.hidden = false; t.on = true; t.fading = false;
@@ -4810,11 +4862,20 @@
         var carry = D.said(Math.hypot(fl.x - o.x, fl.z - o.z), w.hole);
         var total = D.said(Math.hypot(w.ball.x - o.x, w.ball.z - o.z), w.hole);
         var text = carry + '|' + total;
-        if (text !== t.text) { t.text = text; t.carry.textContent = carry; t.total.textContent = total; }
-        var tw = t.el.offsetWidth || 120, th = t.el.offsetHeight || 22, m = 10;
+        var textChanged = text !== t.text;
+        if (textChanged) { t.text = text; t.carry.textContent = carry; t.total.textContent = total; }
+        if (justShown || textChanged || !t.w) {
+            t.w = t.el.offsetWidth || 120;
+            t.h = t.el.offsetHeight || 22;
+        }
+        var tw = t.w, th = t.h, m = 10;
         var cx = Math.max(m, Math.min(p.w - tw - m, p.x - tw / 2));
         var cy = Math.max(m + 84, Math.min(p.h - th - m - 120, p.y - th - 10));
-        t.el.style.transform = 'translate(' + Math.round(cx) + 'px,' + Math.round(cy) + 'px)';
+        var rx = Math.round(cx), ry = Math.round(cy);
+        if (rx !== t.tx || ry !== t.ty) {
+            t.tx = rx; t.ty = ry;
+            t.el.style.transform = 'translate(' + rx + 'px,' + ry + 'px)';
+        }
     }
 
     function syncDistance() {
