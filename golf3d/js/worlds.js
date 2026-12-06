@@ -491,6 +491,8 @@
     SCENES.popup = SCENES.attic;
     // …and the Tree City (v1.295.0): a wood of giants, so the mushroom wood's.
     SCENES.treecity = SCENES.mushroom;
+    // …and the Glowwood (v1.342.0): a bioluminescent night wood, so the mushroom wood's.
+    SCENES.glowwood = SCENES.mushroom;
     SCENES.fjord = SCENES.abyss;
 
     G3.worlds = { build: build, step: step, SCENES: SCENES, state: W };

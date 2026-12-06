@@ -3142,20 +3142,29 @@ short holes crossing at the ends.
   lips laid once, each facing the tee of the hole it guards, `b.from`).
 - **Out of bounds is the property's edge only** — the fence is three
   rectangles round the whole course, so a slice off one tee has a lie on the
-  next fairway.
+  next fairway. `addStakes` nudges each edge outward before checking neighbouring
+  rectangles so shared interior edges never get white stakes (v1.342.0).
 - **The rest of the course is visible**: a `pin` at every other cup, tee
   markers at every other tee (dressing items carrying `at`), and the
-  clubhouse (`manor`) out of bounds behind the last green.
+  clubhouse (`manor`) out of bounds behind the last green. Every fairway runs
+  all the way up to and wraps round its green as a foregreen, and the two par
+  threes have foregreen collars too; the flag is Nordic royal blue and gold so
+  it reads clearly against the white manor house (v1.342.0).
 - **Another hole's green plays as fairway** (`physics.lieOf(pad, hole)`,
   v1.341.1): you get the whole bag on it, not the putter, and the bot no
   longer counts it as "a putt or two to go". Before that the bot aimed Back
   Down's drive at the second green and putted there until it hit the cap.
+- **One sky across the whole estate** (v1.342.0): every hole on an `estate`
+  course holds the same sky and prevailing wind (`golden`, evening light, on
+  Lyngvik; `W` / the sky chip still cycles all six Nordic skies for the round).
 - **Rows with several fairways are mown** (`commons(…, { multi: true })` →
   `mowAll`), opt-in so no older hole's edges moved.
-- **The `nordic` theme**: a pale northern sky, pine and birch, golden
-  tussocks on the fringe, and `fescue` stands (life.js) on the rough between
-  the holes — blades only; a golden base under them was tried and read as
-  sand bunkers.
+- **The `nordic` theme**: a pale northern sky, pure Nordic pines (`conifer: 1`,
+  `addTree` reading `theme.woods.conifer`), golden tussocks on the fringe,
+  juniper scrub round the edge, and `fescue` stands (life.js) on the rough
+  between the holes — blades only; a golden base under them was tried and read
+  as sand bunkers. In v1.342.0 theme-matched `fescue` rough-cut grass patches
+  were added to `courses.dress` for all long courses too.
 
 | # | Hole | Par | Length |
 | --- | --- | --- | --- |
@@ -3166,7 +3175,7 @@ short holes crossing at the ends.
 | 5 | The Long Strip | 5 | 84 — up the third strip, a pond in from the right |
 | 6 | Manor Home | 4 | 64 — home down the last strip to the white house |
 
-The perfect bot plays it in 12 against par 23 (Blossom Brook: 13 against 25).
+The perfect bot plays it in 11 against par 23 (Blossom Brook: 13 against 25).
 CLAUDE.md → "Adding a long-game course" has the recipe for another one.
 
 ### Magnet strips
@@ -6391,6 +6400,23 @@ tour: batch 7 is still the batch. What the copy did move:
   meets. `--map` shows trunks as `T`. The Tree City resampled with it: 59 →
   78 hard cells. Every batch from now on is forged with it.
 - The rest were released holes: HANDOFF.md → "batch 7 copy".
+
+**Batch 7's second copy** (from build v1.341.0, shipped as v1.342.0) rated one
+map of batch 7 — `b7-01` (**Under the Fibre-Optic Willow**, `glowwood`: `keep`,
+fun 3, difficulty right, look 3, no issues or note) — and left `b7-02`–`b7-10`
+unplayed. The keep moved into the World Tour as **The Glowwood** (`glowwood`,
+the twenty-seventh tour hole, with its 141 cells of live glowing rill water and
+121 hard trunk cells) and was removed from `forge-maps.js`; with no negative
+signal to move the recipe by, `b7-02`–`b7-10` remain waiting in batch 7. The
+three released-hole notes were all on **Lyngvik Links** (HANDOFF.md → "batch 7
+second copy"): shared golden-hour evening light and wind across all six holes
+of an estate course, `addStakes` fixed so shared edges of touching fence
+rectangles never plant interior OB stakes, fairways extended up to and wrapping
+round every green as foregreens, Nordic blue-and-gold flag cloth for contrast
+against the white manor, pure Nordic pines (`addTree` reading `woods.conifer`
+and improved broadleaf crown proportions), and theme-matched rough-cut grass
+patches (`fescue`) plus richer scrub added across all long courses in
+`courses.dress`.
 ## Endless: mini golf through every world
 
 The owner's ask (v1.181.0): the tour's worlds have a flight path, so let a

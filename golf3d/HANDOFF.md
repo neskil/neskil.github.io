@@ -47,6 +47,7 @@ screenshots. His standing asks, each quoted from a message:
 | The Orrery, Three Doors Down, The Three-Body Problem, Deck to Deck, The Forge | placed | Never commented on. Each should be measured with `tools/tee-sweep.mjs` for the Marble Run's fault (every cell the same). |
 | Five new worlds (below) | placed | A single pass, written and measured but **never looked at on a phone**. |
 | The Rain Pond (`savanna`) | sculpted, forged | The first forge keep (batch 1, b1-03: "look 5/5 … easy, too short … have some hazard"). Finished by hand with `tools/forge-finish.mjs` (v1.214.0): cup up the slope at (−4, 15), a pond in the basin between drawn to its waterline. **Not yet seen.** |
+| The Glowwood (`glowwood`) | sculpted, forged | Fifth forge keep (batch 7, b7-01, v1.342.0: `keep`, fun 3, difficulty right, look 3, no issues/note). Dogleg par 4 beside the glowing rill (141 live water cells, 121 hard trunk cells). Moved into the World Tour. |
 
 ## How a hole and its world are joined — the three attempts
 
@@ -419,6 +420,51 @@ kept and still waiting. Nineteen released holes were rated:
   is asymetrical and therefore fun, new challenge", The Slide, The Whins, The
   Cape, Landfall, The Atoll): nothing asked. The Peninsula's note is the
   standing direction for redesigns: asymmetry.
+
+## From the forge's feedback (batch 7 second copy, v1.342.0)
+
+One of batch 7 rated (`b7-01`, **Under the Fibre-Optic Willow**, `glowwood`:
+`keep`, fun 3, difficulty right, look 3, no issues or note), moved into the
+World Tour as **The Glowwood** (`glowwood`). The other nine maps
+(`b7-02`–`b7-10`) are unplayed, so the recipe did not move and those nine stay
+in batch 7 waiting. Three released holes rated, all on **Lyngvik Links**:
+
+- **Manor Home** (`lyngvik:5`, fix, "The whole course should have the same
+  weather? And there is usually viability on to the flag and the farwai upp up
+  to green. Or fore green etc. Too aggressive out posts. Remove them unless
+  end of map"; plus follow-up "evening light was nice on the lyngvik map"):
+  - **Same weather across the course**: estate courses (`hole.estate`) now hold
+    one sky and one prevailing wind direction across all six holes — for
+    Lyngvik Links that is `golden` (evening light), with `W` / the sky chip
+    still cycling all six Nordic skies for the whole round. **Open design
+    question**: keep per-hole skies on the other 21 courses, or hold one
+    weather per round across every 6-hole course too?
+  - **OB stakes (`addStakes`)**: fixed a bug where touching fence rectangles
+    failed `inside()` because the test point was never nudged outward, planting
+    two bogus rows of white OB stakes straight down the middle of Lyngvik Links
+    at `x = 44` and `x = 66` between fairways. Stakes now stand only on the
+    outer property boundary ("end of map"), spaced wider (`gap = 13`) on
+    estate courses.
+  - **Fairways up to the green, foregreens, and flag visibility**: every par 4/5
+    fairway on Lyngvik now runs continuously up to and wraps round its green as
+    a foregreen, and both par 3s get a foregreen collar. Lyngvik's flag cloth
+    changed from cream-white to Nordic royal blue with gold stripes so it stands
+    out sharply against the white manor house behind Hole 6. **Not yet seen.**
+- **Neighbours** (`lyngvik:0`, fix, `dull`, "Nice looking map, but it should
+  have fore green around the green. And the Pines look great but the other tree
+  looks a bit out of place"): foregreen added and fairway extended to the green
+  with a gentle bend and a front-left green bunker guarding the approach.
+  `nordic` is now pure Nordic pines (`conifer: 1`, Nordic pine `leaf` palette),
+  and `addTree` now follows each theme's `woods.conifer` ratio instead of a
+  hardcoded 50/50 split (and broadleaf crowns in `addTree` sit lower on shorter
+  trunks so they no longer read as pom-poms on poles). **Not yet seen.**
+- **Back Down** (`lyngvik:2`, fix, "Same feedback as other here. I like the
+  patches of more roguh cut grass. Small bushes etc. That could be in more
+  maps"): same Lyngvik fixes above, plus `courses.dress` now scatters
+  theme-matched patches of taller rough-cut grass (`fescue` in `life.js → LOOK`,
+  on rough well off fairways and greens) and richer out-of-bounds scrub across
+  all non-estate long courses, and `lyngDress` adds shared juniper shrubs round
+  Lyngvik's edges. **Not yet seen.**
 
 ## The owner's ideas waiting their turn
 

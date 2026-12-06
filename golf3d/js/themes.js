@@ -294,14 +294,16 @@
            Danish and Swedish courses). Greener and softer than Whinstone,
            under a higher, paler northern sky, with golden fescue standing on
            the mounds between the holes (the course dresses those, life.js →
-           fescue) and in tussocks along the edge, juniper among it, and pine
-           and birch in the woods round the property. */
+           fescue) and in tussocks along the edge, juniper among it, and pines
+           in the woods round the property (the owner on Neighbours: "the Pines
+           look great but the other tree looks a bit out of place"). */
         nordic: {
             air: 1.3,
             sky: [0x6d9ccb, 0xdde9f0],
             fog: 0xdde9f0,
             sun: 0xfff3dc, sunPos: [-12, 10, 12], ambient: 0xbcd0de, ambientI: 0.55,
             grass: ['#76a957', '#699d4c'],
+            leaf: [0x33553a, 0x4a7242, 0x5d8448],
             rail: 0xeef0ea,
             surroundY: -0.55, surround: 'floor', floor: '#4f7440',
             ridge: { colour: '#55704a', cap: '#8fa178', peak: 8, rough: 0.4 },
@@ -315,9 +317,9 @@
                     { shape: 'tussock', colour: 0xd6c78e, size: 0.4 },
                     { shape: 'bush', colour: 0x3f5a3a, size: 0.55 }
                 ],
-                trees: 0.12, conifer: 0.7, leaf: [0x35573a, 0x4d7444], density: 0.7
+                trees: 0.12, conifer: 1, leaf: [0x35573a, 0x4d7444], density: 0.7
             },
-            woods: { density: 0.42, conifer: 0.65, h: [3, 5.2], reach: 54, leaf: [0x33553a, 0x4a7242, 0x5d8448] },
+            woods: { density: 0.42, conifer: 1, h: [3, 5.2], reach: 54, leaf: [0x33553a, 0x4a7242, 0x5d8448] },
             range: { peak: 16, depth: 110, gap: 22, rise: 30, soft: true, scale: 1.4, snowline: 99, treeline: 0.55,
                 rock: '#6a8452', snow: '#ffffff', forest: '#3d5e3a' },
             creek: { w: 1.4, mud: 0x7d7352, stone: 0x9a978c, reeds: 0xb3a66c }
