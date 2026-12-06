@@ -1,9 +1,11 @@
 # Claude Code — Project Context (golf3d)
 
-**Loft Links**: a World Tour of twenty-seven holes, each played inside a world from
-Ethan Mollick's Portals and dealt six at a time — what a new game plays — and
-Endless, made-up mini golf riding through all 471 Portals worlds, in
-front of twenty-two six-hole courses of 3D golf under two tabs — Mini golf (four Classic courses, seven Adventure, three Freeform) and the Long game, on vendored
+**Rift Golf** (called Loft Links in older docs, code comments and commits): a
+World Tour of holes, each played inside a world from Ethan Mollick's Portals
+and dealt six at a time — what a new game plays — and Endless, made-up mini
+golf riding through all 471 Portals worlds, in front of the six-hole courses of
+3D golf under two tabs — Mini golf (Classic, Adventure, Freeform) and the Long
+game (README → "The courses" has the current list), on vendored
 three.js (r128), ES5-flavoured plain JavaScript, no build step. Open
 `index.html` and it runs.
 
@@ -18,69 +20,51 @@ point at them.
 
 ## Standing instructions
 
-- **Finish on `master`, without being asked.** A change here is not done when
-  the feature branch is pushed. Once it is complete and verified:
-  1. `git fetch origin master` and fast-forward local `master` to it.
-  2. Merge the branch with `node tools/merge-master.mjs <branch>` (from the
-     repo root; it merges `--no-ff` and settles version-only conflicts hunk by
-     hunk — never `git checkout --ours/--theirs` a file, AGENTS.md → "Merging
-     master"), then commit with a `merge: <summary>` subject reusing
-     the feature commit's one-line summary — the shape most merges in this
-     folder's history already take.
-  3. **Re-run the verification on the merged result**, not just on the branch,
-     and `node tools/check-merges.mjs` to prove the merge kept both sides.
-     `master` moves under long-running work; the merge can pull in a commit the
-     branch was never tested against.
-  4. `git push -u origin master`.
-
-  Don't open a PR for it. A PR is for when the owner asks for one, or when
-  landing it needs a call that isn't yours — a conflict where both sides
-  changed the same behaviour, or a change reaching outside `golf3d/`.
+- **Finish on `master`, without being asked** — the ship loop in the root
+  [CLAUDE.md](../CLAUDE.md) (bump, merge with `tools/merge-master.mjs`,
+  re-verify the merged result, `check-merges`, push). Don't open a PR unless
+  the owner asks, or landing it needs a call that isn't yours — a conflict
+  where both sides changed the same behaviour, or a change reaching outside
+  `golf3d/`.
 - **Verify before committing at all**: `tests.html`, `shader-tests.html` and
   `ui-tests.html` must stay fully green, and anything visual still needs to be
   looked at in a real browser (recipe below) rather than reasoned about. A
   shader that compiles is not a shader that looks right — the suites can prove
   the first and never the second.
-- Bump `G3.VERSION` (top of `js/config.js`) on every commit that ships a
-  user-visible change — patch for fixes, minor for features — and update the
-  matching `?v=X.Y.Z` cache-busting string on **every** local `<script>` and
-  `<link>` in **all four** pages that load the modules: `index.html`,
-  `level-editor.html`, `turntable.html` **and** `hole-lab.html`. GitHub Pages
-  caches hard; a stale query string means phones keep running the old JS after
-  a deploy. Skip only for docs/comment-only or pure-refactor commits.
+- **Bump the version on every commit that ships a user-visible change** —
+  patch for fixes, minor for features: `node tools/bump-version.mjs golf3d`
+  (or `… golf3d minor`) from the repo root. Skip only for docs/comment-only or
+  pure-refactor commits. GitHub Pages caches hard; a stale `?v=` means phones
+  keep running the old JS after a deploy.
 
-  All four, and the same string in all four. `level-editor.html` sat on
-  `1.15.0` for thirteen releases because this rule named only `index.html`, and
-  they are separate cache keys for the *same* modules: the editor was serving a
-  browser its own months-old copy of `physics.js` while the game next door got
-  the current one. An editor whose whole claim is that it runs the game's code
-  cannot be running a different build of it.
-
-  Then `turntable.html` did the same thing — six releases, for the same reason,
-  because the rule had been widened once and named two. It is the worse case of
-  the two: a tool whose entire job is to show you what the current build looks
-  like, quietly photographing an old one. `hole-lab.html` went in on the
-  commit that added it — its workers load `js/` by the page's own version, so
-  a stale string there measures an old build. If a fifth page ever loads
-  `js/`, it goes in this list on the same commit.
+  The version lives in `G3.VERSION` (top of `js/config.js`), every local
+  `?v=` in the four pages that load `js/` — `index.html`, `level-editor.html`,
+  `turntable.html`, `hole-lab.html` — and the two links into the game on the
+  root `index.html`. Every one of those has been missed by hand at least once
+  (`level-editor.html` sat on `1.15.0` for thirteen releases, serving a build
+  of `physics.js` months older than the game next door; `turntable.html`
+  photographed an old build for six), which is why the tool writes them and
+  `check-site.mjs` fails the build if any disagree. If a fifth page ever loads
+  `js/`, add it to `tools/versions.mjs` on the same commit.
 - **Level-editor compatibility is not required** (owner's call, updated
   2026-11). Do not let `level-editor.html` slow down development or restrict
   map design, new mechanics, wall/pad/decor kinds, or hole shapes: no new
   feature needs editor support, and no test holds the editor to every shipped
   hole. Keeping editor-created designs playable (`Playtest`) is nice-to-have
   when it works effortlessly, never a constraint on game or course
-  innovation. (Still bump `?v=` in `level-editor.html` when touching shared
-  `js/` modules so cached pages don't mix builds, unless the editor is
-  explicitly retired.)
+  innovation. (It still shares the version, so cached pages don't mix builds —
+  `bump-version.mjs` handles that.)
 
 ## Verification
 
-**Three suites, and all three must be green.** Each needs a local server — the
+**Three suites, and all three must be green.** `node tools/run-tests.mjs golf3d`
+runs all three headless (golf3d's are the slowest in the repo). Driving one by
+hand, each needs a local server — the
 modules are separate `<script>` tags, and the third one *fetches* index.html, so
 `file://` will not do:
 
 ```sh
-python3 -m http.server 8899          # from the repo root, not from golf3d/
+node tools/serve.mjs 8899            # from the repo root, not from golf3d/
 ```
 
 All three print the same summary line (`✓ N passed`, or the failures) and all
