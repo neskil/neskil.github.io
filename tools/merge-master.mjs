@@ -96,7 +96,7 @@ for (const file of unmerged) {
 }
 
 if (settled) console.log(`Settled ${settled} version-only conflict block(s), each to the higher version.`);
-if (highest) console.log(`Both sides set version numbers: the merge needs one above ${highest} (bump it everywhere the project lists — golf3d/CLAUDE.md).`);
+if (highest) console.log(`Both sides set version numbers: the merge needs one above ${highest} — run: node tools/bump-version.mjs <project> --past ${highest}.`);
 if (left.length) {
     console.log('\nStill conflicted — read both sides and combine them by hand; never `git checkout --ours/--theirs` a file:');
     for (const l of left) console.log('  ' + l);

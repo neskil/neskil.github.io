@@ -9,14 +9,14 @@ Put a fact in exactly one place; point at it rather than restating it.
 
 | Doc | Owns |
 | --- | --- |
-| **[CLAUDE.md](../CLAUDE.md)** | A root pointer to this file, plus how the owner works (phone only: a change is done when it is merged to `master` and pushed). Claude Code loads a root `CLAUDE.md` automatically but does not look in `.agents/`, so without it these rules are only found by someone going to look. |
+| **[CLAUDE.md](../CLAUDE.md)** | A root pointer to this file, plus how the owner works (phone only: a change is done when it is merged to `master` and pushed), the default project (`golf3d/`), and the ship loop: bump, merge, check, push. Claude Code loads a root `CLAUDE.md` automatically but does not look in `.agents/`, so without it these rules are only found by someone going to look. |
 | **AGENTS.md** (this file) | Workspace-wide rules: structure, stack, styling, git conventions — what applies to every page. |
 | **[README.md](../README.md)** | Site layout table, link-preview (OG image) recipe, local dev server, and the `tools/` checks (what they enforce and why). |
 | **[PLAN.md](../PLAN.md)** | Repo-wide cleanup & efficiency backlog (shared `/vendor/`, remaining media optimization, `index.html` split, `run-tests.mjs` scheduling, remaining stale branches). |
 | `cargo-lander/CLAUDE.md`, `supply-chain/CLAUDE.md`, `3d-engine-poc/CLAUDE.md`, `golf3d/CLAUDE.md`, `viz-poc/CLAUDE.md`, `cargo-packer/CLAUDE.md` | Per-project standing instructions, versioning/cache-busting, and headless verification recipes. Read the relevant one before touching that folder — do not re-derive its test commands here, they drift. |
 | `bil/README.md` | The Swedish car calculator: US→Sweden parameter map, the formulas, which figures are sourced and which are estimates, and what is left to do. |
 | `orbit/README.md` | Pocket Orbit: units, the physics and the autopilot, how the star thresholds were set, and where the Earth texture comes from. |
-| `car/PLAN.md`, `golf3d/PLAN.md`, `cargo-packer/PLAN.md`, `paper-plane/PLAN.md` | Open TODOs for the car cost calculator, Loft Links, Cargo Packer 3D and Paper Plane Glider, ordered by impact. |
+| `car/PLAN.md`, `golf3d/PLAN.md`, `cargo-packer/PLAN.md`, `paper-plane/PLAN.md` | Open TODOs for the car cost calculator, Rift Golf, Cargo Packer 3D and Paper Plane Glider, ordered by impact. |
 
 ## Project & page structure
 
@@ -31,7 +31,7 @@ Folder-based routing — each major page or app is fully isolated with its own
   `/converter/` (unit reference/conversion utilities).
 - **Isolated applications**: `/cargo-lander/`, `/supply-chain/`,
   `/3d-engine-poc/` (Yard Master 3D), `/golf/` and `/golf3d/` (Pocket Links and
-  Loft Links), `/viz-poc/` (3D Observatory), `/car/`, `/elevator/` (Tiny Elevator
+  Rift Golf, formerly Loft Links), `/viz-poc/` (3D Observatory), `/car/`, `/elevator/` (Tiny Elevator
   Tycoon), `/paper-plane/` (Paper Plane Glider), `/sand/` (Sand Clock),
   `/terrarium/` (Pocket Weather Terrarium), `/fika/` (Fika Generator),
   `/name-song/` (Sound of Your Name), `/bil/` (Leasa · Hyra · Köpa, the
@@ -78,7 +78,7 @@ Folder-based routing — each major page or app is fully isolated with its own
   - **`/wow/`** is Warcraft-themed on the owner's request: night
     sky, gilded Cinzel type, party frames and quest log. Keep it in the
     game's look rather than the site's slate glass.
-  - **`/golf3d/`** (Loft Links) is a clubhouse at dusk on the owner's
+  - **`/golf3d/`** (Rift Golf) is a clubhouse at dusk on the owner's
     request: peat and moss grounds, chalk ink, brass as the one accent,
     opaque matte plates with small radii, Barlow Semi Condensed. No blur, no
     glow, no gloss: do not bring the glass back. The one exception, on the
@@ -151,8 +151,9 @@ So:
    `git restore --source`, or by copying one side's file over.** Open the
    conflict blocks and combine them. If a file has many, settle them one block
    at a time.
-3. **Bump past both versions** — the helper says which number to go above.
-   The project's own `CLAUDE.md` lists every place its version lives.
+3. **Bump past both versions** — the helper prints the
+   `node tools/bump-version.mjs <project> --past X.Y.Z` line to run, which
+   writes every place the version lives (`tools/versions.mjs`).
 4. **Check before you push**: `node tools/check-merges.mjs` checks the merge at
    HEAD (or a range: `origin/master..HEAD`). It looks at every line either side
    added since the merge base and reports any that are missing from the result
@@ -166,16 +167,10 @@ side it names (`git show <sha>:<file>`), put them back, and check again.
 
 ## Testing & verification
 
-- **Before pushing, run both checks** — they are what CI runs, so a red one
-  is a red build:
-
-  ```
-  node tools/run-tests.mjs      # every headless suite (~20s)
-  node tools/check-site.mjs     # robots/sitemap/meta/link invariants
-  ```
-
-  Neither needs an install step. See README.md → "Checks" for what they
-  cover and how suites are discovered.
+- **Before pushing, run the three checks** — `run-tests`, `check-site`,
+  `check-merges`. They are what CI runs, so a red one is a red build. The
+  commands and the order they go in are the root [CLAUDE.md](../CLAUDE.md) →
+  "The ship loop"; README.md → "Checks" says what each covers.
 - Plain pages (`/cv/`, `/games/`, `/math/`, `/converter/`, `/car/`) need no
   local server — open and exercise them directly over `file://`.
 - `cargo-lander/`, `supply-chain/`, `3d-engine-poc/`, and `golf3d/` each have
