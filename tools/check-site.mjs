@@ -26,6 +26,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative, dirname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT } from './serve.mjs';
+import { VERSIONED, PAGE_ASSET_RE, rootLinkRe } from './versions.mjs';
 
 const SITE = 'https://neskil.github.io';
 const GA_ID = 'G-9GP823TGLB';
@@ -242,43 +243,29 @@ async function main() {
         }
     }
 
+    // The list of projects and pages lives in tools/versions.mjs.
     // ── Cache-busting version sync ───────────────────────────────────────
-    const VERSIONED = [
-        {
-            dir: 'cargo-lander',
-            src: 'cargo-lander/game/game.js',
-            re: /(?:CargoGame\.|static\s+)VERSION\s*=\s*['"]([^'"]+)['"]/,
-            pages: ['cargo-lander/index.html', 'cargo-lander/level-editor.html', 'cargo-lander/tests.html'],
-        },
-        {
-            dir: 'golf',
-            src: 'golf/js/config.js',
-            re: /GOLF\.VERSION\s*=\s*['"]([^'"]+)['"]/,
-            pages: ['golf/index.html', 'golf/level-editor.html'],
-        },
-        {
-            dir: 'golf3d',
-            src: 'golf3d/js/config.js',
-            re: /G3\.VERSION\s*=\s*['"]([^'"]+)['"]/,
-            pages: ['golf3d/index.html', 'golf3d/level-editor.html', 'golf3d/turntable.html', 'golf3d/hole-lab.html'],
-        },
-    ];
     const rootHtml = await readFile(join(ROOT, 'index.html'), 'utf8');
     for (const v of VERSIONED) {
         const srcText = await readFile(join(ROOT, v.src), 'utf8');
-        const ver = srcText.match(v.re)?.[1];
+        const ver = srcText.match(v.re)?.[2];
         if (!ver) {
             fail(v.src, 'could not parse version constant');
             continue;
         }
-        const rootLinkRe = new RegExp(`href="${v.dir}/index\\.html\\?v=([^"]+)"`);
-        const rootVer = rootHtml.match(rootLinkRe)?.[1];
-        if (rootVer !== ver) {
-            fail('index.html', `${v.dir}/index.html?v=${rootVer ?? '(missing)'} does not match ${v.src} (${ver})`);
+        // Every root link into the project, not just the first: golf3d has two
+        // (the spotlight card and the 2D/3D picker), and checking one let the
+        // other go stale.
+        const rootVers = [...rootHtml.matchAll(rootLinkRe(v.dir))].map(m => m[1]);
+        if (!rootVers.length) fail('index.html', `no ${v.dir}/index.html?v= link (expected ${ver})`);
+        for (const rootVer of rootVers) {
+            if (rootVer !== ver) {
+                fail('index.html', `${v.dir}/index.html?v=${rootVer} does not match ${v.src} (${ver})`);
+            }
         }
         for (const page of v.pages) {
             const pageText = await readFile(join(ROOT, page), 'utf8');
-            for (const m of pageText.matchAll(/(?:href|src)="([^"?]+\.(?:js|css))\?v=([^"]+)"/g)) {
+            for (const m of pageText.matchAll(PAGE_ASSET_RE)) {
                 if (m[2] !== ver) {
                     fail(page, `${m[1]}?v=${m[2]} does not match ${v.src} (${ver})`);
                 }

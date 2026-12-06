@@ -4500,13 +4500,21 @@
         var mesh = new THREE.Mesh(geo, mat);
         mesh.position.set(cx, cy + lift, cz);
         mesh.receiveShadow = true;
-        mesh.castShadow = true;
+        /* A world's baked ground (`field`, a tour hole's or a forged map's)
+           and the strips draped a hair over it cast nothing. Each would shade
+           the other at a depth the shadow map cannot tell apart, and on a
+           phone that is acne: the Glowwood's tee shot came back as black
+           sawtooth across the whole fairway (v1.345.3; Apogee's was the same
+           fault on a pad's sides — see lights()). The world's relief is too
+           gentle for its own shadow to be missed; the ball, flag and set
+           pieces still cast on it. */
+        mesh.castShadow = !pad.field;
         group.add(mesh);
         if (rockGeo) {
             var rock = new THREE.Mesh(rockGeo, R.surf.side);
             rock.position.copy(mesh.position);
             rock.receiveShadow = true;
-            rock.castShadow = true;
+            rock.castShadow = !pad.field;
             group.add(rock);
         }
 
@@ -8115,6 +8123,70 @@
         group.add(mesh);
     }
 
+    /* The world's own water on a tour hole (`hole.wetGrid`, physics →
+       wetCell), for when the world is not on screen. Live, the world draws
+       its stream and this is put away with the ghosts; without it nothing
+       drew the water at all, so the Glowwood's stand-in was a dry gully with
+       a teal fairway beside it that read as the stream (the owner: "this map
+       is broken"). Drawn where the ball drowns: a sheet draped over the bed
+       of the wet cells, its shore about half way to the next dry grid point,
+       which is where wetCell's box ends. */
+    function addWetOnGrid(group, hole, theme) {
+        var G = hole.wetGrid, pos = [], i, k;
+        if (!G || !G.n) return;
+        /* The shore is the bed's own contour at the level nine wet cells in
+           ten lie under, taken only next to the wet cells: the grid's mask
+           alone drew a staircase down a diagonal stream. */
+        var lv = [];
+        for (k in G.on) lv.push(G.h[k]);
+        lv.sort(function (p, q) { return p - q; });
+        var L = lv[Math.min(lv.length - 1, Math.floor(lv.length * 0.9))] + 0.02;
+        function wet(ci, ck) {
+            var di, dk, ii, kk;
+            for (dk = -1; dk <= 1; dk++) for (di = -1; di <= 1; di++) {
+                ii = ci + di; kk = ck + dk;
+                if (ii < 0 || kk < 0 || ii >= G.nx || kk >= G.nz) continue;
+                if (G.on[kk * G.nx + ii]) return L - G.h[ck * G.nx + ci];
+            }
+            return -1;
+        }
+        function corner(ci, ck) {
+            var c = ck * G.nx + ci;
+            return [G.x0 + ci * G.d, G.z0 + ck * G.d, wet(ci, ck), G.h[c]];
+        }
+        function clip(tri) {
+            var out = [], j, a, b, t;
+            for (j = 0; j < 3; j++) {
+                a = tri[j]; b = tri[(j + 1) % 3];
+                if (a[2] > 0) out.push(a);
+                if ((a[2] > 0) !== (b[2] > 0)) {
+                    t = a[2] / (a[2] - b[2]);
+                    out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0, a[3] + (b[3] - a[3]) * t]);
+                }
+            }
+            for (j = 1; j + 1 < out.length; j++) {
+                pos.push(out[0][0], out[0][3], out[0][1], out[j + 1][0], out[j + 1][3], out[j + 1][1], out[j][0], out[j][3], out[j][1]);
+            }
+        }
+        for (k = 0; k < G.nz - 1; k++) for (i = 0; i < G.nx - 1; i++) {
+            var a = corner(i, k), b = corner(i + 1, k), c = corner(i + 1, k + 1), d = corner(i, k + 1);
+            if (a[2] <= 0 && b[2] <= 0 && c[2] <= 0 && d[2] <= 0) continue;
+            clip([a, b, c]); clip([a, c, d]);
+        }
+        if (!pos.length) return;
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        var mat = waterMaterial(theme, { alpha: 0.85 });
+        /* Level with the tips of the rough it is laid over, not with the
+           ground under them: a sheet a hair over the bed was drowned in the
+           grass, which stands taller than the stream is drawn deep. */
+        mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2;
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.position.y = (SHELL_HEIGHT.rough || 0.2) + 0.03;
+        mesh.renderOrder = 1;
+        group.add(mesh);
+    }
+
     /* Lava (physics → "lava, and the crust"; the shader is SH.LAVA_FS). One
        material per surface, so a crust's sheet can be told its own phase. */
     function lavaMaterial(theme, opts) {
@@ -9337,11 +9409,12 @@
                 'attribute float foot;',
                 'varying vec2 vUv;',
                 'varying float vFoot;',
+                '#include <common>',
                 '#include <fog_pars_vertex>',
                 'void main() {',
                 '  vUv = uv; vFoot = foot;',
-                '  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);',
-                '  gl_Position = projectionMatrix * mvPosition;',
+                '  #include <begin_vertex>',
+                '  #include <project_vertex>',
                 '  #include <fog_vertex>',
                 '}'
             ].join('\n'),
@@ -9406,11 +9479,12 @@
                     vertexShader: [
                         'attribute vec2 hsz;',
                         'varying vec2 vP; varying vec2 vH;',
+                        '#include <common>',
                         '#include <fog_pars_vertex>',
                         'void main() {',
                         '  vP = position.xz; vH = hsz;',
-                        '  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);',
-                        '  gl_Position = projectionMatrix * mvPosition;',
+                        '  #include <begin_vertex>',
+                        '  #include <project_vertex>',
                         '  #include <fog_vertex>',
                         '}'
                     ].join('\n'),
@@ -9503,11 +9577,12 @@
             vertexShader: [
                 'attribute vec2 wear;',
                 'varying vec2 vW; varying vec2 vXZ;',
+                '#include <common>',
                 '#include <fog_pars_vertex>',
                 'void main() {',
                 '  vW = wear; vXZ = position.xz;',
-                '  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);',
-                '  gl_Position = projectionMatrix * mvPosition;',
+                '  #include <begin_vertex>',
+                '  #include <project_vertex>',
                 '  #include <fog_vertex>',
                 '}'
             ].join('\n'),
@@ -10030,6 +10105,16 @@
     function lights(group, hole, theme, weather) {
         var cx = (hole.bounds.minX + hole.bounds.maxX) / 2;
         var cz = (hole.bounds.minZ + hole.bounds.maxZ) / 2;
+        var span = Math.max(hole.bounds.maxX - hole.bounds.minX, hole.bounds.maxZ - hole.bounds.minZ) * 0.75 + 4;
+        // On shared ground (`estate`, Lyngvik), `bounds` is the whole ~100×120
+        // property, which stretches the shadow map twice as thin as a normal
+        // long hole. Frame the active hole with margin for the neighbouring
+        // strips instead.
+        if (hole.estate && hole.tee && hole.cup) {
+            cx = (hole.tee.x + hole.cup.x) / 2;
+            cz = (hole.tee.z + hole.cup.z) / 2;
+            span = Math.min(span, Math.max(Math.abs(hole.cup.x - hole.tee.x), Math.abs(hole.cup.z - hole.tee.z)) * 0.65 + 24);
+        }
 
         /* The fill light is the sky, so it is the same colour as the sky: an
            overcast one goes grey, a golden one goes orange. Skipping this is
@@ -10050,7 +10135,6 @@
         sun.position.set(cx + pos[0] * reach, Math.max(2.5, pos[1] * lift), cz + pos[2] * reach);
         sun.target.position.set(cx, 0, cz);
         sun.castShadow = true;
-        var span = Math.max(hole.bounds.maxX - hole.bounds.minX, hole.bounds.maxZ - hole.bounds.minZ) * 0.75 + 4;
         sun.shadow.camera.left = -span;
         sun.shadow.camera.right = span;
         sun.shadow.camera.top = span;
@@ -10398,6 +10482,16 @@
         F.arcs = arcs;
         F.x0 = F.on ? f.x0 : 0;
         F.x1 = F.on ? f.x1 : 0;
+        // A horizontal slider anchored on the net (Blast Doors) must stay
+        // inside the fold box over its full sweep, or vertices that cross
+        // x0/x1 stay unfolded on the floor while the rest rides the ceiling.
+        if (F.on) (hole.walls || []).forEach(function (w) {
+            if (!w.move || w.move.axis === 'z') return;
+            if (w.x + w.w < F.x0 || w.x > F.x1) return;
+            var amp = Math.abs(w.move.amp || 0);
+            F.x0 = Math.min(F.x0, w.x - amp - 0.5);
+            F.x1 = Math.max(F.x1, w.x + w.w + amp + 0.5);
+        });
         // The net's ends, from its pads, with room for the rails round them.
         var zLo = Infinity, zHi = -Infinity;
         if (F.on) (hole.pads || []).forEach(function (p) {
@@ -10701,12 +10795,18 @@
         if (ballZ >= a0 || p.z >= a0) camY = Math.min(camY, F.camY);
         var roomY = camY;
         camY = Math.min(camY, foldCamCap(p.z, Infinity));
-        foldPoint(p.x, Math.max(camY, FOLD_FLOOR), p.z, _fA);
-        foldPoint(target.x, Math.max(Math.min(target.y, foldCamCap(target.z, Infinity)), FOLD_FLOOR), target.z, _fB);
+        /* Folded through the net whatever its x or z. foldPoint leaves
+           anything off the net's box flat, which is right for scenery and
+           wrong for the camera: with the ball high on Bulkhead's wall the
+           seat behind it swung out past faces.x0/x1 (or the net's end),
+           stayed flat, and that is behind the wall — the deck drawn from
+           underneath, the cup's liner sticking out of it (v1.345.2). */
+        foldThrough(foldSegAt(p.z), p.x, Math.max(camY, FOLD_FLOOR), p.z, _fA);
+        foldThrough(foldSegAt(target.z), target.x, Math.max(Math.min(target.y, foldCamCap(target.z, Infinity)), FOLD_FLOOR), target.z, _fB);
         // The carried camera, and which of the two can see the ball.
         var side = 0;
         if (F.arcs.length && F.solid.length) {
-            foldPoint(ball.x, Math.max(ball.y, 0.05), ballZ, _fP);
+            foldThrough(foldSegAt(ballZ), ball.x, Math.max(ball.y, 0.05), ballZ, _fP);
             if (foldBlocked(_fA, _fP, ballZ)) {
                 var l = foldLine(foldSegAt(ballZ), ballZ), t = l[2], dz = p.z - ballZ, up = Math.max(roomY, FOLD_SEAT);
                 _fC.set(p.x, l[1] + up * Math.cos(t) + dz * Math.sin(t), l[0] - up * Math.sin(t) + dz * Math.cos(t));
@@ -10908,6 +11008,11 @@
             n0 = g.children.length;
             addWater(g, hole.water[i], theme);
             if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(g.children[n0++]);
+        }
+        if (sculpted && hole.wetGrid) {
+            n0 = g.children.length;
+            addWetOnGrid(g, hole, theme);
+            while (n0 < g.children.length) R.ghosts.push(g.children[n0++]);
         }
         for (i = 0; i < (hole.crusts || []).length; i++) addCrust(g, hole.crusts[i], hole, theme);
         addCup(g, hole, themeName);

@@ -21,7 +21,7 @@ Niklas Billgren's personal site, hosted on GitHub Pages. Static HTML/CSS/JS, no 
 | `3d-engine-poc/` | Yard Master — a WebGL container-stacking puzzle (three.js, vendored, no build step). See [3d-engine-poc/README.md](3d-engine-poc/README.md). |
 | `cargo-packer/` | Cargo Packer 3D — eight container-loading algorithms (good, baseline and deliberately bad) packing the same editable cargo, side by side, with centre-of-gravity tracking and a guided tour per algorithm. See [cargo-packer/README.md](cargo-packer/README.md). |
 | `golf/` | Pocket Links — a 2D mini golf game (canvas, own physics): seventeen six-hole courses, each a biome with a trick of its own (wind on the farm, dunes in the desert, boost pads at a neon arcade, one-way check gates in sunken ruins, brass gears and turnstiles, turnstiles and travelators at the funfair, a record player on a desk, avalanche chutes on the mountain, lava and geysers on the volcano, black holes in space), and a procedural draw, opened in turn by the stars each hole gives and picked from a tabbed scenic catalog with hole plans; a title screen, pass-and-play for up to four, and a board that turns for an upright phone. Plus `level-editor.html`, a visual hole editor that runs on the game's own modules. See [golf/README.md](golf/README.md). Shares one landing-page card with `golf3d/`; the card's flip side picks between them. |
-| `golf3d/` | Loft Links — 3D golf: a World Tour of twenty-five holes, each played inside a world from Ethan Mollick's Portals (vendored in `golf3d/vendor/portals/`, CC BY-NC-SA 4.0), in front of twenty six-hole courses under two tabs (three.js, vendored; own physics), plus `level-editor.html`, a plan-and-preview hole editor that runs on the game's own modules, and `turntable.html`, which draws every hole from eight angles as a contact sheet per course. See [golf3d/README.md](golf3d/README.md). |
+| `golf3d/` | Rift Golf (formerly Loft Links) — 3D golf: a World Tour of holes, each played inside a world from Ethan Mollick's Portals (vendored in `golf3d/vendor/portals/`, CC BY-NC-SA 4.0), in front of six-hole mini and long courses (three.js, vendored; own physics), plus `level-editor.html`, a plan-and-preview hole editor that runs on the game's own modules, and `turntable.html`, which draws every hole from eight angles as a contact sheet per course. See [golf3d/README.md](golf3d/README.md). |
 | `viz-poc/` | 3D Observatory — ten interactive 3D visualizations behind one scene switcher: opens on a ray-traced Schwarzschild black hole (`js/data/geodesic.js`, gravity lensing, accretion disc, relativistic beaming, mass presets and interactive 2D light-path inset), followed by a trade-flow globe, this repo drawn as a city, a particle morph field, a raymarched nebula, boid flocking, a Mandelbulb, four strange attractors, a wave field, and Rainmaker (`js/data/erosion.js`, a 256×256 seeded island eroded by rain with cloudburst/sculpt tools). Every scene has live controls; the whole interface folds away. Asserted by `tests.html`. See [viz-poc/CLAUDE.md](viz-poc/CLAUDE.md). |
 | `sand/` | Sand Clock — a falling-sand sandbox (canvas, cellular automaton) that opens as a one-minute hourglass: the neck passes one grain a step, and it holds 3,600. Some thirty materials that react (lava sets to stone in water, acid eats all but glass, gunpowder trails burn like fuses, metal carries pulses from a battery, seeds grow into trees, ants dig), picked from seven basics plus six group trays; tools for lines, boxes, taps and drains (fill-capped), wind, heat, cold, lightning and blasts; gravity in four directions (or phone tilt), speed, undo, share-by-link and PNG export; volcano, garden, lab and machines scenes. A Detail setting (Auto picks from a benchmark) changes the grid size, and 32×32 chunks that have settled sleep, which is what keeps fine grids fast. Logic in `js/sim.js`, no DOM; asserted by `tests.html`. |
 | `terrarium/` | Pocket Weather Terrarium — a 3D world in a corked jar (three.js, vendored) whose sky follows the live weather (Open-Meteo, no key) and the sun's true elevation at a chosen place, with the moon's real phase; drag to turn the jar on its stand, pinch to zoom in. Daisies grow in clumps, reeds and lily pads ring the pond, birds wheel overhead on fine days, leaves come down in autumn (or when the glass is tapped), and rain with the sun out brings a rainbow. The time of year comes from the date and hemisphere (`seasonOf` in `js/weather.js`): blossom on the tree in spring, fewer flowers in winter. Mist lifts off the pond on cool mornings, a lantern lights the path at dusk, and shooting stars cross clear nights. Starts from the browser's time zone without asking; city search and "use my location" refine it, and it falls back to a seasonal guess offline. Logic in `js/weather.js`, asserted by `tests.html`; the scene is `js/scene.js`, and the sheep, the worm in the soil and the saucer that visits every few minutes (or after five quick taps, or `?ufo=N` seconds in) are `js/visitors.js`, along with the butterflies on warm days and the duck and duckling on the pond. The jar opens with a short eased turn; `?intro=0` skips it for screenshots. |
@@ -212,6 +212,11 @@ node tools/check-site.mjs     # robots/sitemap/meta/link invariants
 node tools/check-merges.mjs   # the merge at HEAD dropped neither side's work
 ```
 
+And one that writes rather than checks: `node tools/bump-version.mjs <project>
+[patch|minor|X.Y.Z|--past X.Y.Z]` sets a project's cache-busting version in
+every place `tools/versions.mjs` lists — the same list `check-site.mjs` holds
+them to.
+
 `.github/workflows/ci.yml` runs all three on every push and pull request
 (`check-merges` over the merges that push brings in). Merging itself goes
 through `tools/merge-master.mjs`; why, and the one move it exists to stop, is
@@ -222,7 +227,7 @@ modules, so `file://` gives CORS errors) and loads each suite in headless
 Chrome — the same `--virtual-time-budget` trick as the screenshot recipe above,
 so eighteen seconds of page timers return in about one. It reads the verdict
 out of each harness's `<div id="summary">` and exits non-zero if any suite is
-red. Currently twenty-six suites (over 7,500 assertions), about a minute.
+red. Several minutes on a cloud box, most of it golf3d's suites.
 
 Two things about it are deliberate:
 
@@ -267,7 +272,8 @@ desktop width on a phone, which is how `cargo-lander/level-editor.html` shipped
 until the check went in. The one exception is `supply-chain-legacy/`, a frozen
 snapshot that is meant to stay exactly as it was.
 
-It also checks that every `<loc>` in the sitemap resolves to a real file, that
+It also checks that each versioned project's `?v=` strings all match its
+version constant (`tools/versions.mjs`), that every `<loc>` in the sitemap resolves to a real file, that
 no `Disallow` rule matches nothing (a stale rule protects nothing), that every
 `og:image` and canonical is absolute and correct, that every JSON-LD block
 parses and every site URL inside it resolves, that every page declares a

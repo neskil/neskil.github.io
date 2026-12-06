@@ -48,7 +48,7 @@
 
         gtag('config', 'G-9GP823TGLB');
     </script>
-    <link rel="stylesheet" href="style.css?v=1.345.2">
+    <link rel="stylesheet" href="style.css?v=1.346.3">
     <!-- The live worlds' module (js/backdrop.mjs, at the foot of the page)
          imports Portals' engine and its three.js, which import more, four
          levels deep — and a browser only learns of each level by fetching and
@@ -160,6 +160,7 @@
         <symbol id="i-cele" viewBox="0 0 24 24"><path d="M6.5 20h11M11 20v-9.5l5.5 2-5.5 2"/><path d="M11 3.5v2.6M5.2 6.8l2 1.7M17.2 6.2l-1.8 1.9M19 11l-1.8.5"/></symbol>
         <symbol id="i-trail" viewBox="0 0 24 24"><circle cx="16.6" cy="7.6" r="3.3"/><path d="M14 10.3L4 18.6M16.2 11.6l-6.7 7.2M12.6 8.5L5.2 13.1"/></symbol>
         <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4.5a2 2 0 0 0 0 4H7M17 6h2.5a2 2 0 0 1 0 4H17"/><path d="M12 14v5.5M8.5 19.5h7"/></symbol>
+        <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
     </svg>
 
     <!-- Up until the first frame of the course is drawn (game.js → hideLoader),
@@ -194,7 +195,7 @@
                  site: on a phone it sits where a thumb lands, and one stray tap
                  used to end the round (the owner, v1.301.0). Leaving is in ☰ →
                  Extras. The href is the fallback for a page whose script never ran. -->
-            <a class="home-link" id="home-link" href="../index.html" title="Courses and main menu" aria-label="Courses and main menu">&#8592;</a>
+            <a class="home-link" id="home-link" href="../index.html" title="Courses and main menu" aria-label="Courses and main menu"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></a>
             <div class="brand">
                 <h1 class="title">Rift <span>Golf</span></h1>
                 <p class="tagline">A Multiverse of twenty-six holes in twenty-four worlds, beside fifteen courses of every kind of golf.</p>
@@ -991,7 +992,7 @@
             <div class="about-head" id="about-head">
                 <div class="about-title-row">
                     <h2 id="about-title">About Rift Golf</h2>
-                    <button type="button" class="about-ver" id="about-ver" title="Rift Golf build">v1.345.2</button>
+                    <button type="button" class="about-ver" id="about-ver" title="Rift Golf build">v1.346.2</button>
                     <span class="dev-pill" id="about-dev-pill" hidden>DEV MODE</span>
                 </div>
             </div>
@@ -1025,6 +1026,7 @@
             <ul class="reset-list">
                 <li>every star, best score and course record</li>
                 <li>balls, club colours, bags and celebrations from the Pro Shop</li>
+                <li>how far you have walked the Main quest</li>
                 <li>how far you have ridden in Endless</li>
                 <li>your swing school lessons on the range</li>
             </ul>
@@ -1054,7 +1056,7 @@
             <!-- A first visit's way in: what the game is, and where the
                  page that explains it is (game.js wires it to openHowTo). -->
             <div class="menu-new">
-                <p>New here? Start with <b>Play the Multiverse</b>, or learn the swing first.</p>
+                <p>New here? Start with the <b>Main quest</b>, or learn the swing first.</p>
                 <button type="button" class="chip menu-howto" id="menu-howto" title="How to play — a minute's read">?<span class="chip-text"> How to play</span></button>
             </div>
             <!-- On a desktop the round starts fullscreen: a browser only lets a
@@ -1087,6 +1089,13 @@
                      some structure and grouping to be clear what the
                      different options mean"). -->
                 <p class="menu-sec"><b>Start playing</b><span>Each one deals a round and puts you on the first tee.</span></p>
+                <!-- The main quest: everything there is, one stage after
+                     another — classic, adventure, long game, a leg of
+                     worlds, a challenge, and round again — drawn as a road
+                     of dots with a line of story for each stage behind you;
+                     once it is walked, Mastery. quest.js has the road;
+                     game.js → drawQuestMain fills this in. -->
+                <div class="quest-card" id="menu-quest"></div>
                 <button type="button" class="door" id="menu-portals">
                     <!-- The eye is a black hole: two sets of log-spiral arms
                          turning at different speeds read as matter pouring
@@ -1157,7 +1166,7 @@
                 <!-- The main quest: every course of a kind in order, each
                      button the next one you have not finished. courses.js →
                      questProgress; game.js → drawQuest. -->
-                <p class="menu-sec"><b>Main quest</b><span>Every course of a kind, in order. Each picks up where you left off.</span></p>
+                <p class="menu-sec"><b>One kind at a time</b><span>Every course of a kind, in order. Each picks up where you left off.</span></p>
                 <button type="button" class="sh-go quest-go quest-mini" id="menu-quest-mini" data-group="mini">
                     <span class="sh-die" aria-hidden="true">&#x2691;</span>
                     <span class="sh-go-text">
@@ -1351,7 +1360,7 @@
                 <button type="button" class="primary" id="maps-copy">Copy new</button>
             </div>
             <button type="button" class="forge-all" id="forge-all" aria-pressed="false">
-                <span><b>Rate released maps too</b><span class="forge-all-sub">Ask after every Multiverse and course hole · <span id="forge-all-n">none rated yet</span></span></span>
+                <span><b>Rate released maps too</b><span class="forge-all-sub">Score 1–10 and a comment after every Multiverse and course hole · <span id="forge-all-n">none rated yet</span></span></span>
                 <span class="forge-all-pip" aria-hidden="true"></span>
             </button>
             <div class="dev-sec">
@@ -1390,6 +1399,16 @@
         <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="ff-title">
             <h2 id="ff-title">Rate this map</h2>
             <p class="sub" id="ff-sub">—</p>
+            <!-- A released hole (dev mode): how good it is, 1 to 10, and
+                 whatever you want to say. The copy lists them lowest first,
+                 the order to rework them in. -->
+            <div class="ff-simple" id="ff-simple" hidden>
+                <div class="ff-label">How good is this map? <i>1 poor · 10 great</i></div>
+                <div class="ff-row ff-ten" role="radiogroup" aria-label="Score out of ten" id="ff-score"></div>
+                <textarea class="ff-note ff-comment" id="ff-comment" maxlength="1000" rows="3" placeholder="Comment (optional): what to change, what works"></textarea>
+            </div>
+            <!-- A forge map: the batch's fuller form (forge.js). -->
+            <div class="ff-forge" id="ff-forge">
             <div class="ff-row" role="radiogroup" aria-label="Verdict" id="ff-verdict"></div>
             <div class="ff-scale"><span class="ff-label">Fun</span><div class="ff-row" role="radiogroup" aria-label="Fun" id="ff-fun"></div></div>
             <div class="ff-scale"><span class="ff-label">Difficulty</span><div class="ff-row" role="radiogroup" aria-label="Difficulty" id="ff-diff"></div></div>
@@ -1397,6 +1416,7 @@
             <div class="ff-label">Anything wrong? <i>optional</i></div>
             <div class="ff-chips" id="ff-issues"></div>
             <input type="text" class="ff-note" id="ff-note" maxlength="240" placeholder="A line of your own (optional)">
+            </div>
             <div class="modal-actions">
                 <button type="button" id="ff-later">Later</button>
                 <button type="button" class="primary" id="ff-save">Save &amp; next</button>
@@ -1541,51 +1561,52 @@
 
     <!-- Load order is dependency order: config, then the pure logic, then the
          things that touch the screen. game.js boots itself on DOMContentLoaded. -->
-    <script src="js/config.js?v=1.345.2"></script>
-    <script src="js/camtune.js?v=1.345.2"></script>
-    <script src="js/balls.js?v=1.345.2"></script>
-    <script src="js/celebrate.js?v=1.345.2"></script>
-    <script src="js/trails.js?v=1.345.2"></script>
-    <script src="js/themes.js?v=1.345.2"></script>
-    <script src="js/physics.js?v=1.345.2"></script>
-    <script src="js/courses.js?v=1.345.2"></script>
-    <script src="js/tour-ground.js?v=1.345.2"></script>
-    <script src="js/portals.js?v=1.345.2"></script>
-    <script src="js/portal-worlds.js?v=1.345.2"></script>
-    <script src="js/endless.js?v=1.345.2"></script>
-    <script src="js/forge-maps.js?v=1.345.2"></script>
-    <script src="js/forge.js?v=1.345.2"></script>
-    <script src="js/audit.js?v=1.345.2"></script>
-    <script src="js/custom.js?v=1.345.2"></script>
-    <script src="js/scoring.js?v=1.345.2"></script>
-    <script src="js/swing.js?v=1.345.2"></script>
-    <script src="js/school.js?v=1.345.2"></script>
-    <script src="js/audio.js?v=1.345.2"></script>
-    <script src="js/music.js?v=1.345.2"></script>
-    <script src="js/bag.js?v=1.345.2"></script>
-    <script src="js/textures.js?v=1.345.2"></script>
-    <script src="js/shaders.js?v=1.345.2"></script>
-    <script src="js/postfx.js?v=1.345.2"></script>
-    <script src="js/weather.js?v=1.345.2"></script>
-    <script src="js/flyover.js?v=1.345.2"></script>
-    <script src="js/replay.js?v=1.345.2"></script>
-    <script src="js/bot.js?v=1.345.2"></script>
-    <script src="js/models.js?v=1.345.2"></script>
-    <script src="js/life.js?v=1.345.2"></script>
-    <script src="js/worlds.js?v=1.345.2"></script>
-    <script src="js/sandfx.js?v=1.345.2"></script>
-    <script src="js/groundfx.js?v=1.345.2"></script>
-    <script src="js/flag.js?v=1.345.2"></script>
-    <script src="js/render.js?v=1.345.2"></script>
-    <script src="js/minimap.js?v=1.345.2"></script>
-    <script src="js/debug.js?v=1.345.2"></script>
-    <script src="js/game.js?v=1.345.2"></script>
+    <script src="js/config.js?v=1.346.3"></script>
+    <script src="js/camtune.js?v=1.346.3"></script>
+    <script src="js/balls.js?v=1.346.3"></script>
+    <script src="js/celebrate.js?v=1.346.3"></script>
+    <script src="js/trails.js?v=1.346.3"></script>
+    <script src="js/themes.js?v=1.346.3"></script>
+    <script src="js/physics.js?v=1.346.3"></script>
+    <script src="js/courses.js?v=1.346.3"></script>
+    <script src="js/tour-ground.js?v=1.346.3"></script>
+    <script src="js/portals.js?v=1.346.3"></script>
+    <script src="js/portal-worlds.js?v=1.346.3"></script>
+    <script src="js/endless.js?v=1.346.3"></script>
+    <script src="js/forge-maps.js?v=1.346.3"></script>
+    <script src="js/forge.js?v=1.346.3"></script>
+    <script src="js/quest.js?v=1.346.3"></script>
+    <script src="js/audit.js?v=1.346.3"></script>
+    <script src="js/custom.js?v=1.346.3"></script>
+    <script src="js/scoring.js?v=1.346.3"></script>
+    <script src="js/swing.js?v=1.346.3"></script>
+    <script src="js/school.js?v=1.346.3"></script>
+    <script src="js/audio.js?v=1.346.3"></script>
+    <script src="js/music.js?v=1.346.3"></script>
+    <script src="js/bag.js?v=1.346.3"></script>
+    <script src="js/textures.js?v=1.346.3"></script>
+    <script src="js/shaders.js?v=1.346.3"></script>
+    <script src="js/postfx.js?v=1.346.3"></script>
+    <script src="js/weather.js?v=1.346.3"></script>
+    <script src="js/flyover.js?v=1.346.3"></script>
+    <script src="js/replay.js?v=1.346.3"></script>
+    <script src="js/bot.js?v=1.346.3"></script>
+    <script src="js/models.js?v=1.346.3"></script>
+    <script src="js/life.js?v=1.346.3"></script>
+    <script src="js/worlds.js?v=1.346.3"></script>
+    <script src="js/sandfx.js?v=1.346.3"></script>
+    <script src="js/groundfx.js?v=1.346.3"></script>
+    <script src="js/flag.js?v=1.346.3"></script>
+    <script src="js/render.js?v=1.346.3"></script>
+    <script src="js/minimap.js?v=1.346.3"></script>
+    <script src="js/debug.js?v=1.346.3"></script>
+    <script src="js/game.js?v=1.346.3"></script>
 
     <!-- The live worlds behind the tour's holes: Portals' own engine and its
          own three.js (r170, a module), drawing into a canvas render.js uses as
          the background. Last, a module, and nothing waits for it. Its import
          map and the files it pulls in are named in the head, so they are on
          their way before this line is reached. -->
-    <script type="module" src="js/backdrop.mjs?v=1.345.2"></script>
+    <script type="module" src="js/backdrop.mjs?v=1.346.3"></script>
 </body>
 </html>
