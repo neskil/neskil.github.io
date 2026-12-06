@@ -272,6 +272,8 @@
         if (!R.ready) return;
         var el = R.renderer.domElement;
         var w = el.clientWidth || el.width, h = el.clientHeight || el.height;
+        R.cssW = w;
+        R.cssH = h;
         R.renderer.setPixelRatio(dprFor());
         R.renderer.setSize(w, h, false);
         R.camera.aspect = w / Math.max(1, h);
@@ -928,7 +930,7 @@
         if (n < 2) { R.tracer.geometry.setDrawRange(0, 6); return; }
         var pos = R.tracer.geometry.attributes.position.array;
         var al = R.tracer.geometry.attributes.alpha.array;
-        var perPx = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, R.renderer.domElement.clientHeight || 600);
+        var perPx = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, R.cssH || R.renderer.domElement.clientHeight || 600);
         function at(m, out) {
             if (m >= pts.length / 3) return out.copy(head);
             return out.set(pts[m * 3], pts[m * 3 + 1], pts[m * 3 + 2]);
@@ -11878,6 +11880,11 @@
         R.bgTex = new THREE.CanvasTexture(B.canvas);
         R.bgTex.minFilter = R.bgTex.magFilter = THREE.LinearFilter;
         R.bgTex.generateMipmaps = false;
+        // Skip UNPACK_FLIP_Y_WEBGL during per-frame texImage2D(canvas) so
+        // Firefox avoids row-by-row vertical inversion in WebGLImageConverter;
+        // the fragment shader reads inverted V instead (top half = color at
+        // v in [0, 0.5], bottom half = depth at v in [0.5, 1]).
+        R.bgTex.flipY = false;
         var mat = new THREE.ShaderMaterial({
             depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth, fog: false, toneMapped: false,
             uniforms: {
@@ -11922,12 +11929,12 @@
                 // this game's units; nothing there is nought.
                 'float inv(vec2 t) {',
                 '    t = clamp(t, vec2(0.0), size - 1.0);',
-                '    vec3 e = texture2D(map, vec2((t.x + 0.5) / size.x, 0.5 * (t.y + 0.5) / size.y)).rgb;',
+                '    vec3 e = texture2D(map, vec2((t.x + 0.5) / size.x, 1.0 - 0.5 * (t.y + 0.5) / size.y)).rgb;',
                 '    float n = (floor(e.r * 255.0 + 0.5) * 256.0 + floor(e.g * 255.0 + 0.5)) / 65534.0;',
                 '    return n < 0.9995 ? scale / (wNear * pow(wFar / wNear, n)) : 0.0;',
                 '}',
                 'void main() {',
-                '    vec2 cuv = vec2(vUv.x, 0.5 + 0.5 * clamp(vUv.y, 0.75 / size.y, 1.0));',
+                '    vec2 cuv = vec2(vUv.x, 0.5 - 0.5 * clamp(vUv.y, 0.75 / size.y, 1.0));',
                 '    vec3 c = texture2D(map, cuv).rgb;',
                 '    c = pow(c, vec3(2.2));',
                 /* The depth half. Four texels round the pixel, each read at
@@ -15098,7 +15105,7 @@
         if (!R.camera || !R.renderer) return 0;
         R.flagSwivel.getWorldPosition(_flagAt);
         var d = Math.max(0.05, R.camera.position.distanceTo(_flagAt));
-        var hPx = R.renderer.domElement.clientHeight || R.renderer.domElement.height || 600;
+        var hPx = R.cssH || R.renderer.domElement.clientHeight || R.renderer.domElement.height || 600;
         return FLAG_H * hPx / (2 * d * Math.tan((R.camera.fov || 50) * Math.PI / 360));
     }
 
@@ -15616,7 +15623,7 @@
     function pinScreen() {
         if (!R.pin || !R.camera || !R.renderer) return null;
         if (!_pinPt) _pinPt = new THREE.Vector3();
-        var el = R.renderer.domElement, w = el.clientWidth, h = el.clientHeight;
+        var el = R.renderer.domElement, w = R.cssW || el.clientWidth, h = R.cssH || el.clientHeight;
         _pinPt.set(0, 2.25, 0);
         R.pin.localToWorld(_pinPt);
         var dist = R.camera.position.distanceTo(_pinPt);
@@ -15632,7 +15639,7 @@
     function screenAt(x, y, z) {
         if (!R.camera || !R.renderer) return null;
         if (!_scrPt) _scrPt = new THREE.Vector3();
-        var el = R.renderer.domElement, w = el.clientWidth, h = el.clientHeight;
+        var el = R.renderer.domElement, w = R.cssW || el.clientWidth, h = R.cssH || el.clientHeight;
         _scrPt.set(x, y, z).project(R.camera);
         return { x: (_scrPt.x + 1) / 2 * w, y: (1 - _scrPt.y) / 2 * h, w: w, h: h, ahead: _scrPt.z < 1 };
     }
