@@ -1136,7 +1136,7 @@
         cand = cand.filter(function (c) { return near[key(c.i, c.j)] !== false; });
         // Shuffled, then the first few that are not side by side with one already taken.
         for (k = cand.length - 1; k > 0; k--) { j = Math.floor(r() * (k + 1)); var t = cand[k]; cand[k] = cand[j]; cand[j] = t; }
-        var want = 2 + Math.floor(r() * 3), took = [];
+        var want = 0, took = [];   // owner: no footing decor (islands with props) in endless
         for (k = 0; k < cand.length && took.length < want; k++) {
             var c = cand[k];
             if (took.some(function (o) { return Math.abs(o.i - c.i) <= 1 && Math.abs(o.j - c.j) <= 1; })) continue;
