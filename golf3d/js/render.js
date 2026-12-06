@@ -2099,6 +2099,7 @@
             /* Two leaf greens, so a treeline is not one colour repeated — or
                a theme's own (`theme.leaf`: the two, then the round trees'
                warm one), which is how the autumn course turns its trees. */
+            conifer: theme.woods && theme.woods.conifer !== undefined ? theme.woods.conifer : 0.5,
             leaf: [
                 new THREE.MeshLambertMaterial({
                     color: new THREE.Color(theme.leaf ? theme.leaf[0] : 0x3d7a32).multiplyScalar(1 - wet * 0.22)
@@ -6174,7 +6175,10 @@
         // Tall enough to look like a tree from the ball, which is lower down
         // than the collision box needs to be: the wall stops the ball, the
         // canopy stops the player thinking the hole is open there.
-        var h = wall.h * (1.05 + a * 0.5);
+        var conChance = R.surf && R.surf.conifer !== undefined ? R.surf.conifer : 0.5;
+        var isCon = !wall.fir && a < conChance;
+        var isBroad = !wall.fir && !isCon;
+        var h = wall.h * (1.05 + a * 0.5) * (isBroad ? 0.78 : 1);
         var crown = Math.max(B.hw, B.hd) * (2.6 + b * 1.1);
         var leaf = R.surf.leaf[a < 0.5 ? 0 : 1];
 
@@ -6213,7 +6217,7 @@
             mesh.scale.set(spire / 0.38, tall, spire / 0.38);
             mesh.position.set(0, foot + 0.09 * tall, 0);
             mesh.rotation.y = a * 6.283;
-        } else if (a < 0.5) {
+        } else if (isCon) {
             // A conifer, from 1.4 crowns under the top of the trunk to 1.4 over it.
             mesh = new THREE.Mesh(treeShape('conifer', Math.floor(b * 3), lo, true), cardLeaf(leaf));
             mesh.scale.set(crown * 2.9, crown * 2.8, crown * 2.9);
@@ -6225,8 +6229,8 @@
                as several kinds and the autumn course keeps its third colour. */
             mesh = new THREE.Mesh(treeShape('broadleaf', Math.floor(a * 6) % 3, lo, true),
                 cardLeaf(b > 0.62 ? (R.surf.leafWarm || leaf) : leaf));
-            mesh.scale.setScalar(crown * 1.75);
-            mesh.position.set(0, lift + crown * 0.1, 0);
+            mesh.scale.setScalar(crown * 2.05);
+            mesh.position.set(0, lift - crown * 0.25, 0);
             mesh.rotation.y = b * 6.283;
         }
         mesh.castShadow = true;
@@ -8299,7 +8303,7 @@
             color: 0xd9d4c2, shininess: 12, specular: 0x33342f
         });
         var geo = new THREE.CylinderGeometry(0.06, 0.08, 0.8, 6);
-        var gap = 9, r, i, k;
+        var gap = hole.estate ? 13 : 9, r, i, k;
         /* Nothing within this of the tee. A boundary can legitimately run
            behind a teeing ground and two of these holes have one that does,
            but the bag rides in front of the camera at a fixed offset and a
@@ -8308,11 +8312,13 @@
         var CLEAR_OF_TEE = 7;
 
         /* A stake goes on the edge of a rectangle unless that edge is inside
-           another one — where two rectangles overlap to make a dogleg, the
-           line through the middle of the elbow is not a boundary at all and a
-           row of stakes across it would be describing a wall that is not
-           there. Nudged a hair outwards before the test, because the shared
-           edge of two touching rectangles is on the boundary of both. */
+           another one — where two rectangles overlap or touch (a dogleg, or
+           Lyngvik's three-rectangle estate), the line through the middle is
+           not a boundary at all and a row of stakes across it would describe
+           a wall that is not there. Nudged a hair outwards along the edge's
+           normal (and forward along its tangent at corners) before testing,
+           because the shared edge of two touching rectangles lies on the
+           boundary of both. */
         function inside(x, z, skip) {
             var q;
             for (q = 0; q < rects.length; q++) {
@@ -8325,11 +8331,12 @@
 
         for (r = 0; r < rects.length; r++) {
             var f = rects[r];
+            // [x0, z0, x1, z1, outNx, outNz, tanX, tanZ]
             var sides = [
-                [f.x, f.z, f.x + f.w, f.z],
-                [f.x + f.w, f.z, f.x + f.w, f.z + f.d],
-                [f.x + f.w, f.z + f.d, f.x, f.z + f.d],
-                [f.x, f.z + f.d, f.x, f.z]
+                [f.x, f.z, f.x + f.w, f.z, 0, -1, 1, 0],
+                [f.x + f.w, f.z, f.x + f.w, f.z + f.d, 1, 0, 0, 1],
+                [f.x + f.w, f.z + f.d, f.x, f.z + f.d, 0, 1, -1, 0],
+                [f.x, f.z + f.d, f.x, f.z, -1, 0, 0, -1]
             ];
             for (i = 0; i < sides.length; i++) {
                 var s0 = sides[i];
@@ -8339,7 +8346,7 @@
                     var t = k / n;
                     var x = s0[0] + (s0[2] - s0[0]) * t;
                     var z = s0[1] + (s0[3] - s0[1]) * t;
-                    if (inside(x, z, r)) continue;
+                    if (inside(x + s0[4] * 0.15 + s0[6] * 0.05, z + s0[5] * 0.15 + s0[7] * 0.05, r)) continue;
                     if (Math.hypot(x - hole.tee.x, z - hole.tee.z) < CLEAR_OF_TEE) continue;
                     var top = P.surfaceTop(hole, x, z);
                     if (!top) continue;

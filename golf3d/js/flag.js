@@ -72,7 +72,7 @@
                      lines: [['NESKIL', 0.30], ['GOLF CLUB', 0.16]], sub: 'Members & guests' },
         whinstone: { cloth: '#f3d23a', ink: '#1a1a1a', accent: '#1a1a1a', motif: 'check',
                      lines: [['NESKIL', 0.30], ['LINKS', 0.20]], sub: 'Golf Inc. · Est. 2025' },
-        lyngvik:   { cloth: '#f4f1e6', ink: '#1f4e8c', accent: '#d8a93a', motif: 'stripes',
+        lyngvik:   { cloth: '#1f4e8c', ink: '#f4f1e6', accent: '#e5b73b', motif: 'stripes',
                      lines: [['NESKIL', 0.30], ['LYNGVIK', 0.17]], sub: 'Mind the fescue' },
         dunmore:   { cloth: '#6a3b86', ink: '#f6ecff', accent: '#c79be0', motif: 'stripes',
                      lines: [['NESKIL', 0.30], ['HEATH', 0.20]], sub: 'Mind the heather' },

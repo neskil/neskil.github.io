@@ -39,23 +39,28 @@ window.G3 = window.G3 || {};
     var LOOK = {
         parkland: {
             flowers: [[0xfbf8ee, 0xf4d03f], [0xf4d03f, 0xe8a33d], [0xee9bbd, 0xb7a2e0]],
-            scrub: [0x3f7d34, 0x4c8b3b, 0x356c2f], bird: 0x26262e, gull: false
+            scrub: [0x3f7d34, 0x4c8b3b, 0x356c2f], bird: 0x26262e, gull: false,
+            fescue: [0x587f39, 0x6a8e42, 0x7b9a4b]
         },
         autumn: {
             flowers: [[0xf2c14e, 0xe8892c], [0xd9542b, 0xf2c14e], [0xb7a2e0, 0xf4efe2]],
-            scrub: [0x8a6a2a, 0x9a4a22, 0x6b6a30], bird: 0x26262e, gull: false
+            scrub: [0x8a6a2a, 0x9a4a22, 0x6b6a30], bird: 0x26262e, gull: false,
+            fescue: [0xa98540, 0xb87838, 0x907b3c]
         },
         spring: {
             flowers: [[0xf4f0fa, 0xf4d03f], [0xe8579a, 0xf7c4da], [0xf4d03f, 0xb7a2e0]],
-            scrub: [0x4c8b3b, 0x5f9e45, 0x3f7d34], bird: 0x26262e, gull: false
+            scrub: [0x4c8b3b, 0x5f9e45, 0x3f7d34], bird: 0x26262e, gull: false,
+            fescue: [0x5e8b3e, 0x729c4a, 0x86a955]
         },
         hakone: {
             flowers: [[0xf7f5ee, 0xf0c24b], [0xd44a2a, 0xf7f5ee], [0xe8a848, 0xc93b28]],
-            scrub: [0x264d32, 0x345e3b, 0x8f3422], bird: 0x1e2128, gull: false, stone: 0x6f747a
+            scrub: [0x264d32, 0x345e3b, 0x8f3422], bird: 0x1e2128, gull: false, stone: 0x6f747a,
+            fescue: [0x6e854e, 0x8f8a52, 0xb5a66e]
         },
         links: {
             flowers: [[0xf2a7c6, 0xfbf3f7], [0xf6d743, 0xfffbe6], [0xb9a4e2, 0xf2a7c6]],
-            scrub: [0x687d3a, 0x7a8d46, 0x5a6e34], bird: 0xf1f1ee, gull: true, stone: 0x9a978c
+            scrub: [0x687d3a, 0x7a8d46, 0x5a6e34], bird: 0xf1f1ee, gull: true, stone: 0x9a978c,
+            fescue: [0xc9b46e, 0xb6a25c, 0xd8c682]
         },
         nordic: {
             flowers: [[0xf4f4f8, 0xf4d03f], [0x8aa8e0, 0xf4f4f8], [0xf2a7c6, 0xf4f4f8]],
@@ -64,11 +69,18 @@ window.G3 = window.G3 || {};
         },
         heath: {
             flowers: [[0x9a5bb3, 0xc49bd6], [0xf1c40f, 0xe0ac12], [0xc49bd6, 0xf1c40f]],
-            scrub: [0x4b5f2f, 0x5b6c31, 0x405429], bird: 0x2a2a30, gull: false, gorse: true, stone: 0x7e7884
+            scrub: [0x4b5f2f, 0x5b6c31, 0x405429], bird: 0x2a2a30, gull: false, gorse: true, stone: 0x7e7884,
+            fescue: [0x8c7b48, 0x7d6a46, 0x9e8954]
+        },
+        alpine: {
+            flowers: [[0xf4f6fc, 0x72a4e8], [0xf4d03f, 0xf4f6fc], [0xc59be6, 0xf4f6fc]],
+            scrub: [0x385e38, 0x466d40, 0x2f5232], bird: 0x26262e, gull: false, stone: 0x8e939a,
+            fescue: [0x678546, 0x789452, 0x8a9f5e]
         },
         canyon: {
             flowers: [[0xe5533f, 0xf3a03b], [0xf2c94c, 0xe67e22], [0xd35f1f, 0xf6cfa8]],
-            scrub: [0x8b9a6c, 0x9ba67b, 0x7b8a5f], bird: 0x3a2b24, gull: false
+            scrub: [0x8b9a6c, 0x9ba67b, 0x7b8a5f], bird: 0x3a2b24, gull: false,
+            fescue: [0xb99e63, 0xa68952, 0xc9b074]
         }
     };
     var STEM = 0x4d8a36, WOOD = 0x8a6440, DARK = 0x2e3236, WHITE = 0xf2f2ee;
@@ -192,46 +204,53 @@ window.G3 = window.G3 || {};
         return g ? g.y + (h !== null ? h : (MAT[g.pad.kind] || 0)) * 0.6 : null;
     }
 
+    function patchPlane(hole, cx, cz) {
+        var g0 = groundAt(hole, cx, cz);
+        if (!g0) return null;
+        var gx = groundAt(hole, cx + 0.5, cz), gz = groundAt(hole, cx, cz + 0.5);
+        return { y: g0.y, dx: gx ? (gx.y - g0.y) * 2 : 0, dz: gz ? (gz.y - g0.y) * 2 : 0 };
+    }
+
     function flowers(b, hole, it, look) {
         var rnd = seeded(it.seed), pal = look.flowers[it.variant % look.flowers.length];
-        var n = Math.round(it.r * it.r * 18), i, a, rr, x, z, g, h, top;
+        var pl = patchPlane(hole, it.x, it.z);
+        if (!pl) return;
+        var n = Math.round(it.r * it.r * 18), i, a, rr, ox, oz, x, z, gy, h, top;
         for (i = 0; i < n; i++) {
             a = rnd() * Math.PI * 2;
             rr = Math.sqrt(rnd()) * it.r;
-            x = it.x + Math.cos(a) * rr;
-            z = it.z + Math.sin(a) * rr;
-            g = groundAt(hole, x, z);
-            if (!g) continue;
+            ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
+            x = it.x + ox; z = it.z + oz;
+            gy = pl.y + ox * pl.dx + oz * pl.dz;
             // Taller in the middle of a clump than at its edge, and every one
             // standing clear of the rough it grows in.
             h = MAT.rough + 0.06 + 0.16 * (1 - rr / it.r) * rnd() + 0.05 * rnd();
-            b.add(T.stem, STEM, x, g.y + h / 2 - 0.02, z, 0.011, h, 0.011, 0, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3);
-            top = g.y + h;
+            b.add(T.stem, STEM, x, gy + h / 2 - 0.02, z, 0.011, h, 0.011, 0, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3);
+            top = gy + h;
             b.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.06, 0.03, 0.06, rnd() * 6.28);
         }
     }
 
-    /* Fescue (Lyngvik Links): a stand of fine golden grass on the rough
-       between the holes, a good deal taller than the rough and blowing pale
-       at the tips — what a links in Denmark or Sweden is mostly made of
-       from the air. Blades only, leaning every way, densest in the middle
-       of a stand. Not solid: the ball goes through it, and the rough under
-       it is what it plays as. */
+    /* Fescue (Lyngvik Links and long-course rough): a stand of fine grass on
+       the rough between the holes, a good deal taller than the rough and
+       leaning every way, densest in the middle of a stand. Not solid: the ball
+       goes through it, and the rough under it is what it plays as. */
     var FESCUE = [0xcdb877, 0xbca560, 0xdccd94];
     function fescue(b, hole, it, look) {
         var rnd = seeded(it.seed), pal = look.fescue || FESCUE;
-        var n = Math.round(it.r * it.r * 48), i, a, rr, x, z, g, h, lean;
+        var pl = patchPlane(hole, it.x, it.z);
+        if (!pl) return;
+        var n = Math.round(it.r * it.r * 22), i, a, rr, ox, oz, x, z, gy, h, lean;
         for (i = 0; i < n; i++) {
             a = rnd() * Math.PI * 2;
             rr = rnd() * it.r;
-            x = it.x + Math.cos(a) * rr;
-            z = it.z + Math.sin(a) * rr;
-            g = groundAt(hole, x, z);
-            if (!g) continue;
+            ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
+            x = it.x + ox; z = it.z + oz;
+            gy = pl.y + ox * pl.dx + oz * pl.dz;
             h = MAT.rough + 0.2 + 0.42 * (1 - 0.6 * rr / it.r) * (0.6 + 0.4 * rnd());
             lean = 0.15 + rnd() * 0.35;
-            b.add(T.stem, pal[(it.variant + (rnd() < 0.3 ? 1 : 0)) % pal.length], x, g.y + h / 2 - 0.03, z,
-                0.024, h, 0.024, rnd() * 6.28, lean, (rnd() - 0.5) * 0.3);
+            b.add(T.stem, pal[(it.variant + (rnd() < 0.3 ? 1 : 0)) % pal.length], x, gy + h / 2 - 0.03, z,
+                0.032, h, 0.032, rnd() * 6.28, lean, (rnd() - 0.5) * 0.3);
         }
     }
 

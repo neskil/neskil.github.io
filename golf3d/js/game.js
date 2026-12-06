@@ -797,9 +797,12 @@
 
         // The sky is part of the hole: chosen from the course and the hole
         // number, so it is the same sky every time you come back to this one.
+        // An estate course (Lyngvik Links: six holes on one piece of ground)
+        // holds one sky across all six — walking to the next tee does not turn
+        // golden hour into a rain squall.
         var ref = holeRef(i);
         state.weather = G3.weather
-            ? G3.weather.pick(ref.id, ref.index, themeAt(i))
+            ? G3.weather.pick(ref.id, hole.estate ? 0 : ref.index, themeAt(i))
             : null;
         R.buildHole(hole, themeAt(i), state.weather);
         A.ambience(state.weather);

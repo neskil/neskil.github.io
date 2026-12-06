@@ -3255,7 +3255,7 @@
        tried and left out for the same reason: they lie on the line of play,
        which is exactly where the ball would roll through them. `tests.html`
        holds every item to these rules. */
-    var DRESS = { flowers: 0.0045, shrubs: 0.009 };
+    var DRESS = { flowers: 0.0045, fescue: 0.006, shrubs: 0.014 };
 
     function dress(h) {
         var P = G3.physics, out = [], rnd = seeded(nameSeed(h.name) ^ 0x6a09e667);
@@ -3356,6 +3356,7 @@
            "Remove All the benches behind the tee. They are distracting the
            view"). */
 
+        if (!f || h.estate) return out;
         f = fenceBox(f);
         if (!f) return out;
         var area = f.w * f.d;
@@ -3374,10 +3375,26 @@
             k++;
         }
 
+        /* Patches of taller rough-cut grass (fescue, sedge, meadow tufts): on
+           rough only, kept well off fairways, tees and greens (the owner on
+           Back Down: "I like the patches of more rough cut grass. Small bushes
+           etc. That could be in more maps"). */
+        want = Math.max(4, Math.min(12, Math.round(area * 0.0045)));
+        for (t = 0, k = 0; k < want && t < want * 30; t++) {
+            r = 0.8 + rnd() * 1.0;
+            x = f.x - 4 + (f.w + 8) * rnd();
+            z = f.z - 4 + (f.d + 8) * rnd();
+            if (Math.hypot(x - tee.x, z - tee.z) < 4.5 || Math.hypot(x - cup.x, z - cup.z) < 6) continue;
+            if (!discOf(x, z, r + 1.0, ['rough']) || nearWall(x, z, r + 0.4)) continue;
+            if (out.some(function (o) { return o.kind === 'fescue' && Math.hypot(o.x - x, o.z - z) < o.r + r + 0.6; })) continue;
+            item('fescue', x, z, { r: r, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
+            k++;
+        }
+
         /* Scrub, out in the country past the stakes: the one thing in here
            with any height to it, so the one thing kept entirely out of
            bounds. */
-        want = Math.max(8, Math.min(22, Math.round(area * DRESS.shrubs)));
+        want = Math.max(10, Math.min(30, Math.round(area * DRESS.shrubs)));
         for (t = 0, k = 0; k < want && t < want * 40; t++) {
             r = 0.45 + rnd() * 0.55;
             x = f.x - 8 + (f.w + 16) * rnd();
@@ -10379,17 +10396,21 @@
               green: [77, 43.5, 3.9, 3.5],
               blurb: 'Home down the last strip towards the white house. Hook it and you are back on the fifth, over the pond.' }
         ],
-        // [x0, x1, z0, z1] — a hole's fairway may be written in two pieces
-        // where it steps sideways; the mower makes one ribbon of them.
+        // [x0, x1, z0, z1] — a hole's fairway may be written in pieces where
+        // it steps sideways; the mower makes one ribbon of them. Every fairway
+        // runs all the way up to and round its green as a foregreen, and the
+        // two par threes get a foregreen collar of their own.
         fairways: [
-            [5, 16, 14, 32], [6, 17, 32, 50],                       // 1
-            [28, 40, 32, 50], [26, 38, 50, 68],                     // 3
-            [50, 62, 28, 46], [48, 59, 46, 70], [51, 63, 70, 96],   // 5
-            [72, 84, 54, 76], [71, 83, 76, 98]                      // 6
+            [5, 15.5, 14, 32], [7, 17.5, 32, 48], [5.5, 16.5, 48, 64],           // 1
+            [32, 43, 70, 80.5],                                                    // 2 foregreen
+            [28, 39.5, 16.5, 32], [28, 40, 32, 50], [26, 38, 50, 68],             // 3
+            [56.5, 66, 4.5, 14],                                                   // 4 foregreen
+            [50, 62, 28, 46], [48, 59, 46, 70], [51, 63, 70, 96], [51.5, 63.5, 96, 110], // 5
+            [71.5, 83, 38, 54], [72, 84, 54, 76], [71, 83, 76, 98]                // 6
         ],
         // [x, z, r, rz, hole]: the hole a bunker guards is the tee its lip faces.
         bunkers: [
-            [19.5, 36, 1.4, 1.2, 0], [6, 62, 1.3, 1.1, 0],
+            [18.2, 36, 1.5, 1.3, 0], [6.5, 54.2, 1.4, 1.1, 0],
             [33, 72.5, 1.2, 1.0, 1], [42, 79.5, 1.3, 1.1, 1],
             [42.5, 44, 1.4, 1.2, 2], [38.5, 18.5, 1.2, 1.0, 2],
             [64.5, 4.8, 1.2, 1.0, 3],
@@ -10508,6 +10529,21 @@
                 if (list.some(function (o) { return Math.hypot(o.x - x, o.z - z) < o.r + r + 0.6; })) continue;
                 if (h.walls.some(function (w) { return x > w.x - r && x < w.x + w.w + r && z > w.z - r && z < w.z + w.d + r; })) continue;
                 list.push({ kind: 'fescue', x: x, z: z, r: r, yaw: 0, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
+            }
+            // Juniper bushes out past the property boundary, shared across all six holes.
+            for (t = 0, k = 0; k < 28 && t < 1600; t++) {
+                r = 0.45 + rnd() * 0.55;
+                x = -10 + (L.W + 20) * rnd();
+                z = -10 + (L.D + 20) * rnd();
+                if (Math.hypot(x - L.manor.x, z - L.manor.z) < 14) continue;
+                for (i = 0, ok = true; i < 9 && ok; i++) {
+                    var sa = i / 8 * Math.PI * 2, sr = i ? r + 0.4 : 0;
+                    if (!P.outOfBounds(h, x + Math.cos(sa) * sr, z + Math.sin(sa) * sr)) ok = false;
+                    if (kindAt(x + Math.cos(sa) * sr, z + Math.sin(sa) * sr) !== 'rough') ok = false;
+                }
+                if (!ok || h.walls.some(function (w) { return x > w.x - r && x < w.x + w.w + r && z > w.z - r && z < w.z + w.d + r; })) continue;
+                list.push({ kind: 'shrub', x: x, z: z, r: r, yaw: 0, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
+                k++;
             }
             lyngFescue = list;
         }
