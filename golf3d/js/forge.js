@@ -258,7 +258,8 @@
         return n;
     }
     // Ask after every released hole too, not only the forge's (off until switched on).
-    function rateAll() { return load(RATE_ALL_KEY, false) === true; }
+    // On unless switched off: in dev mode the point is to rate as you play (v1.346.0).
+    function rateAll() { return load(RATE_ALL_KEY, true) !== false; }
     function setRateAll(on) { store(RATE_ALL_KEY, !!on); }
     function released() {
         var all = notes();
@@ -297,6 +298,11 @@
     // Difficulty in words, kept on the old 1–5 scale (1 too easy, 3 right, 5 too hard).
     var DIFFICULTY = [['1', 'Too easy'], ['3', 'Right'], ['5', 'Too hard']];
     var VERDICTS = [['keep', 'Keep'], ['fix', 'Keep if fixed'], ['drop', 'Drop']];
+    /* A released hole's simple score, 1 to 10 (v1.346.0). The verdict is
+       read off it so the Played maps list keeps its coloured dot. */
+    var SCORES = [];
+    for (var sc = 1; sc <= 10; sc++) SCORES.push([String(sc), String(sc)]);
+    function verdictOfScore(n) { return n >= 7 ? 'keep' : n >= 4 ? 'fix' : 'drop'; }
 
     /* ── play stats (the owner: "keep track of play stats") ──────────
 
@@ -402,6 +408,11 @@
     }
 
     function line(n) {
+        if (typeof n.score === 'number') {
+            return 'score ' + n.score + '/10' +
+                (n.strokes ? ' · ' + (/^gave/.test(n.strokes) ? n.strokes : 'took ' + n.strokes) : '') +
+                (n.note ? ' · comment: ' + n.note.replace(/\s+/g, ' ') : '');
+        }
         return n.verdict + ' · fun ' + n.fun + '/5 · difficulty ' + n.difficulty + ' · look ' + n.look + '/5' +
             (n.strokes ? ' · ' + (/^gave/.test(n.strokes) ? n.strokes : 'took ' + n.strokes) : '') +
             (n.issues && n.issues.length ? ' · issues ' + n.issues.join(',') : '') +
@@ -432,9 +443,16 @@
             keys.push(k);
             lines.push(head + ' · ' + line(n) + stat(k, m.par));
         });
-        var rel = released().filter(want);
+        /* Released holes, lowest score first: the order to rework them in
+           (the owner: "improve and rework the lowest scoring maps in order").
+           Older notes from the fuller form, with no score, go last. */
+        var rel = released().filter(want).sort(function (a, b) {
+            var x = all[a].score, y = all[b].score;
+            x = typeof x === 'number' ? x : 99; y = typeof y === 'number' ? y : 99;
+            return x - y || a.localeCompare(b);
+        });
         if (rel.length) {
-            lines.push('RELEASED MAPS');
+            lines.push('RELEASED MAPS · lowest score first · Claude: rework these in this order, worst first, keeping what the comments say works');
             rel.forEach(function (k) {
                 var n = all[k];
                 keys.push(k);
@@ -456,7 +474,7 @@
     function exportText(opts) { return exportFor(opts).text; }
 
     G3.forge = {
-        DATA: DATA, ISSUES: ISSUES, VERDICTS: VERDICTS, DIFFICULTY: DIFFICULTY,
+        DATA: DATA, ISSUES: ISSUES, VERDICTS: VERDICTS, DIFFICULTY: DIFFICULTY, SCORES: SCORES, verdictOfScore: verdictOfScore,
         maps: maps, byId: byId, holeOf: holeOf, outGrid: outGrid, wetGrid: wetGrid,
         dev: dev,
         notes: notes, noteFor: noteFor, note: note, clear: clear, nextUnrated: nextUnrated,

@@ -1747,6 +1747,11 @@
             return G3.PORTAL_LIBRARY ||
                 (G3.PORTAL_LIBRARY = course('portal-library', 'portal-library', WORLDS, { name: 'Every world' }));
         },
+        // A set tour of the worlds named, in that order: a leg of the main quest (quest.js).
+        leg: function (ids) {
+            var list = ids.map(byId).filter(Boolean);
+            return course('portals', 'portals', list.length ? list : [WORLDS[0]], {});
+        },
         // One world on its own, from the gallery: a course of one hole.
         single: function (id) {
             var w = byId(id) || WORLDS[0];
