@@ -8383,8 +8383,8 @@
         var p = Q.load();
         host.classList.toggle('mastery', !!st.complete);
         var head = st.complete ? 'Mastery' : 'Main quest';
-        var chapter = st.complete ? 'The road is walked \u00B7 ' + (st.mastery ? st.mastery + (st.mastery === 1 ? ' round' : ' rounds') + ' of mastery' : 'now make it yours')
-            : st.next.chapterName;
+        var chapter = st.complete ? 'All ' + st.total + ' stages done' + (st.mastery ? ' \u00B7 ' + st.mastery + (st.mastery === 1 ? ' mastery round' : ' mastery rounds') : '')
+            : 'Stage ' + (st.next.index + 1) + ' of ' + st.total;
         var tally = st.done + '/' + st.total + (st.done ? ' \u00B7 ' + S.formatVsPar(st.vsPar) + ' \u00B7 \u2605 ' + st.stars + '/' + st.max : '');
         if (st.complete && nx && nx.pick) tally = '\u2605 ' + nx.pick.total.got + '/' + nx.pick.total.max;
 
@@ -8400,7 +8400,7 @@
             return { x: X0 + j * DX, y: Y0 + r * DY };
         }
         var W = X0 * 2 + (PER - 1) * DX, H = Y0 + (rows - 1) * DY + 16;
-        var svg = '<svg class="qc-map" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="The road: ' + st.done + ' of ' + st.total + ' stages done">';
+        var svg = '<svg class="qc-map" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="Progress: ' + st.done + ' of ' + st.total + ' stages done">';
         for (var i = from; i + 1 < to; i++) {
             var a = pos(i), b = pos(i + 1), d;
             if (a.y === b.y) d = 'M' + a.x + ' ' + a.y + 'H' + b.x;
@@ -8411,7 +8411,7 @@
             if (i < from || i >= to) return;
             var c = pos(i), k = Q.kind(s.kind), done = !!p.done[s.key];
             if (i === from || R[i - 1].chapter !== s.chapter) {
-                svg += '<text class="qc-ch" x="' + c.x + '" y="' + (c.y - 10) + '">' + s.chapterName.split(' \u00B7 ')[0].replace('Chapter ', '') + '</text>';
+                svg += '<text class="qc-ch" x="' + c.x + '" y="' + (c.y - 10) + '">' + s.chapterName.replace('Round ', '') + '</text>';
             }
             svg += '<g class="qc-dot' + (done ? ' done' : '') + (i === at ? ' here' : '') + (questPeek === i ? ' peek' : '') +
                 '" data-i="' + i + '" tabindex="0" role="button" style="--k:' + k.tint + '">' +
@@ -8421,19 +8421,14 @@
         });
         svg += '</svg>';
 
-        // The story slot: the peeked stage, or the line the last one left.
-        var story, peekHead = '';
+        // The peek slot: shown when a stage dot is tapped.
+        var peekHead = '';
         var pk = questPeek !== null ? R[questPeek] : null;
         if (pk) {
             var kk = Q.kind(pk.kind), dd = p.done[pk.key];
             peekHead = 'Stage ' + (pk.index + 1) + ' \u00B7 ' + kk.name + ' \u00B7 ' +
-                (dd || pk.index === at ? pk.name : 'not reached yet') +
+                (dd || pk.index === at ? pk.name : 'locked') +
                 (dd ? ' \u00B7 ' + S.formatVsPar(dd.vsPar) + (dd.max ? ' \u00B7 \u2605 ' + dd.stars + '/' + dd.max : '') : '');
-            story = dd ? pk.story : pk.index === at ? 'Next on the road.' : 'The page is still blank.';
-        } else if (st.complete) {
-            story = Q.masteryLine(st.mastery);
-        } else {
-            story = st.last ? st.last.story : '';
         }
 
         // The button: the next stage, or Mastery's pick.
@@ -8444,10 +8439,10 @@
                 '<span class="qc-go-icon" aria-hidden="true">' + ks.icon + '</span>' +
                 '<span class="qc-go-text"><b>' + (nx.mastery ? 'Mastery: ' : 'Stage ' + (nx.stage.index + 1) + ': ') + nx.stage.name + '</b>' +
                 '<small>' + ks.name + ' \u00B7 ' + nx.stage.short +
-                (nx.mastery ? ' \u00B7 \u2605 ' + nx.pick.got + '/' + nx.pick.max + ', your fewest' : st.done ? '' : ' \u00B7 where it starts') + '</small></span>' +
+                (nx.mastery ? ' \u00B7 \u2605 ' + nx.pick.got + '/' + nx.pick.max + ', your fewest' : st.done ? '' : ' \u00B7 start') + '</small></span>' +
                 '<span class="qc-go-arrow" aria-hidden="true">&#x2192;</span></button>';
         }
-        // The book: every stage, a line each, under its chapter.
+        // The full list: every stage, grouped by round.
         var book = '';
         if (questOpen) {
             var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -8459,15 +8454,15 @@
                     '<span class="qb-n">' + (i2 + 1) + '</span><span class="qb-dot" aria-hidden="true"></span>' +
                     '<span class="qb-body"><b>' + esc(seen ? s2.name : k2.name) + '</b>' +
                     '<small>' + esc(k2.name + (d2 ? ' \u00B7 ' + S.formatVsPar(d2.vsPar) + (d2.max ? ' \u00B7 \u2605 ' + d2.stars + '/' + d2.max : '') : i2 === at ? ' \u00B7 next' : '')) + '</small>' +
-                    (d2 ? '<i>' + esc(s2.story) + '</i>' : '') + '</span></li>';
+                    '</span></li>';
             });
             book += '</ol>';
         }
         host.innerHTML =
             '<div class="qc-head"><span class="qc-kicker">' + head + '</span><b class="qc-chapter"></b><span class="qc-tally"></span>' +
-            '<button type="button" class="qc-expand" aria-expanded="' + questOpen + '">' + (questOpen ? 'Close the road \u25B4' : 'The whole road \u25BE') + '</button></div>' +
+            '<button type="button" class="qc-expand" aria-expanded="' + questOpen + '">' + (questOpen ? 'Hide \u25B4' : 'All stages \u25BE') + '</button></div>' +
             svg +
-            '<p class="qc-story"><span class="qc-peek"></span><span class="qc-line"></span></p>' + go + book;
+            '<p class="qc-story"><span class="qc-peek"></span></p>' + go + book;
         host.querySelector('.qc-expand').addEventListener('click', function () {
             questOpen = !questOpen;
             questPeek = null;
@@ -8477,10 +8472,9 @@
         });
         host.querySelector('.qc-chapter').textContent = chapter;
         host.querySelector('.qc-tally').textContent = tally;
-        host.querySelector('.qc-story').hidden = !peekHead && !story;
+        host.querySelector('.qc-story').hidden = !peekHead;
         host.querySelector('.qc-peek').textContent = peekHead;
         host.querySelector('.qc-peek').hidden = !peekHead;
-        host.querySelector('.qc-line').textContent = story;
         Array.prototype.forEach.call(host.querySelectorAll('.qc-dot'), function (g) {
             function peek() {
                 var i = +g.getAttribute('data-i');
@@ -8623,28 +8617,9 @@
             '<tfoot><tr><td></td><td>Total</td><td>' + par + '</td><td>' + tot.strokes + '</td></tr>' +
             '<tr><td></td><td>To par</td><td></td><td class="' +
             (tot.vsPar < 0 ? 'under' : tot.vsPar > 0 ? 'over' : 'level') + '">' +
-            S.formatVsPar(tot.vsPar) + '</td></tr></tfoot></table>' + questCardNote(res);
+            S.formatVsPar(tot.vsPar) + '</td></tr></tfoot></table>';
         cardNext(res);
         $('scorecard').className = 'modal show';
-    }
-
-    /* Under a quest round's card: the stage behind you and the page of the
-       book it turned up. A round that was not recorded did not move the road,
-       and says so. */
-    function questCardNote(res) {
-        if (!res || !state.quest || !G3.quest) return '';
-        var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-        if (!res.quest) {
-            return '<div class="card-quest"><b>Main quest</b><p>This round was not recorded, so the road has not moved. Play the stage again to go on.</p></div>';
-        }
-        var q = res.quest, a = q.after;
-        var title = q.mastery ? 'Mastery \u00B7 ' + q.stage.name + ' \u00B7 \u2605 ' + q.stars + '/' + q.max
-            : 'Main quest \u00B7 stage ' + (q.stage.index + 1) + ' of ' + a.total + ' done';
-        var line = q.mastery ? G3.quest.masteryLine(a.mastery) : q.stage.story;
-        var more = q.finished ? 'The road is walked: ' + S.formatVsPar(a.vsPar) + ' over ' + a.total + ' stages. Mastery opens \u2014 your fewest stars first.'
-            : !q.mastery && a.next ? 'Next: ' + a.next.chapterName + '.' : '';
-        return '<div class="card-quest"><b>' + esc(title) + '</b><p class="cq-line">' + esc(line) + '</p>' +
-            (more ? '<p class="cq-more">' + esc(more) + '</p>' : '') + '</div>';
     }
 
     // A score's class on the card.

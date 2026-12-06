@@ -1826,8 +1826,8 @@
                 assert('every world of the tour is on the road exactly once, in legs',
                     legWorlds.length === G3.portals.WORLDS.length &&
                     G3.portals.WORLDS.every(function (w) { return legWorlds.indexOf(w.id) >= 0; }));
-                assert('every stage has a page of the story and a chapter',
-                    R.every(function (s) { return s.story && s.chapterName; }), R.length + ' stages, ' + Q.STORY.length + ' lines');
+                assert('every stage has a round and a key',
+                    R.every(function (s) { return s.key && s.name && s.chapterName; }), R.length + ' stages');
                 assert('stage keys are unique', R.every(function (s, i) {
                     return R.every(function (t, j) { return i === j || t.key !== s.key; }); }));
                 var leg = G3.portals.leg(R.filter(function (s) { return s.worlds; })[0].worlds);
