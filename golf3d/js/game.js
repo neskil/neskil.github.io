@@ -7612,9 +7612,9 @@
             state.phase !== 'finished' && !waiting;
         $('menu-portals-title').textContent = mid ? 'Start a new Multiverse run' : 'Play the Multiverse';
         $('menu-portals-sub').textContent =
-            PW.LENGTH + ' holes, each in a different world, and a new six every round.' +
-            (rec.best === null ? '' : ' Your best: ' + S.formatVsPar(rec.bestVsPar) + ' against par.') +
-            (stars ? ' \u2605 ' + stars + ' of ' + PW.WORLDS.length * 3 + ' stars.' : '');
+            PW.LENGTH + '-hole course from random worlds from Portals by Fable 5.2 and Ethan Mollick.' +
+            (rec.best === null ? '' : ' Best: ' + S.formatVsPar(rec.bestVsPar) + '.') +
+            (stars ? ' \u2605 ' + stars + '/' + PW.WORLDS.length * 3 + '.' : '');
         // The eye wears the sky of the world the door opens on.
         var first = waiting ? G3.THEMES[themeAt(0)] : G3.THEMES[PW.WORLDS[found % PW.WORLDS.length].theme];
         $('menu-portals').style.setProperty('--eye-a', hexOf(first.sky[0]));
@@ -8433,7 +8433,7 @@
         } else if (st.complete) {
             story = Q.masteryLine(st.mastery);
         } else {
-            story = st.last ? st.last.story : '';
+            story = '';
         }
 
         // The button: the next stage, or Mastery's pick.
