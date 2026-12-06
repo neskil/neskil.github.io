@@ -10687,12 +10687,18 @@
         if (ballZ >= a0 || p.z >= a0) camY = Math.min(camY, F.camY);
         var roomY = camY;
         camY = Math.min(camY, foldCamCap(p.z, Infinity));
-        foldPoint(p.x, Math.max(camY, FOLD_FLOOR), p.z, _fA);
-        foldPoint(target.x, Math.max(Math.min(target.y, foldCamCap(target.z, Infinity)), FOLD_FLOOR), target.z, _fB);
+        /* Folded through the net whatever its x or z. foldPoint leaves
+           anything off the net's box flat, which is right for scenery and
+           wrong for the camera: with the ball high on Bulkhead's wall the
+           seat behind it swung out past faces.x0/x1 (or the net's end),
+           stayed flat, and that is behind the wall — the deck drawn from
+           underneath, the cup's liner sticking out of it (v1.345.2). */
+        foldThrough(foldSegAt(p.z), p.x, Math.max(camY, FOLD_FLOOR), p.z, _fA);
+        foldThrough(foldSegAt(target.z), target.x, Math.max(Math.min(target.y, foldCamCap(target.z, Infinity)), FOLD_FLOOR), target.z, _fB);
         // The carried camera, and which of the two can see the ball.
         var side = 0;
         if (F.arcs.length && F.solid.length) {
-            foldPoint(ball.x, Math.max(ball.y, 0.05), ballZ, _fP);
+            foldThrough(foldSegAt(ballZ), ball.x, Math.max(ball.y, 0.05), ballZ, _fP);
             if (foldBlocked(_fA, _fP, ballZ)) {
                 var l = foldLine(foldSegAt(ballZ), ballZ), t = l[2], dz = p.z - ballZ, up = Math.max(roomY, FOLD_SEAT);
                 _fC.set(p.x, l[1] + up * Math.cos(t) + dz * Math.sin(t), l[0] - up * Math.sin(t) + dz * Math.cos(t));

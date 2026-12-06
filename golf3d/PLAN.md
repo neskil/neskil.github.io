@@ -35,6 +35,10 @@ standard: change the plan, not the pin.
   the canvas every frame of a shot (no flat frames on holes 1–6, repeated);
   not seen on a real phone, and only the bot's tee shot was driven, so a
   putt from mid-hole on Over the Hump or Giant Steps is untried.
+  v1.345.2: with the ball resting high on Bulkhead's wall the seat behind
+  it fell off the net's box, was left unfolded and drew the deck from
+  behind the wall (the owner's phone). The camera now always folds; a grid
+  of resting spots up the wall was photographed before and after.
 
 ## 1b. Lyngvik Links (v1.341.0) — what is left
 

@@ -7388,8 +7388,12 @@
             assert('the long shapes and the jump are dealt', shapes.gauntlet && shapes.marathon && shapes.jump, Object.keys(shapes).join(', '));
             assert('…and the adventure machines', things2.boost && things2.door && things2.loop && things2.turntable, Object.keys(things2).join(', '));
             assert('…and some holes run to a dozen cells and more', longest >= 12, longest + ' cells');
-            assert('every hole floats among lawns of its own, out of play and clear of the course (there are ' + lawnN + ')',
-                lawnN >= 300 && decorN >= 100 && lawnsOk, whyG || decorN + ' props');
+            /* The lawns were taken out (v1.345.1, the owner: "no footing
+               decor" — islands with props round an endless hole). The checks
+               above still hold any that come back to out of play, clear of
+               the course and below it. */
+            assert('no hole has floating lawns of its own any more (there are ' + lawnN + ')',
+                lawnN === 0 && lawnsOk, whyG || decorN + ' props');
             /* A loop's housing leaves no road on but the ride: from anywhere
                across the cell before it, at any weight, a ball that ends past
                the loop went over the top of it. */
