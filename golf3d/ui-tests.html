@@ -785,6 +785,40 @@
                     aRect.width <= w + 1, Math.round(aRect.width) + 'px');
                 aboutModal.classList.remove('show');
             }
+
+            section('clubhouse progress dashboard and expandable stats');
+            var dash = doc.getElementById('menu-dash');
+            var statsBtn = doc.getElementById('menu-stats-toggle');
+            var statsPanel = doc.getElementById('menu-stats-panel');
+            var dashShop = doc.getElementById('menu-dash-shop');
+            assert('Clubhouse header carries the multi-style progress dashboard, Pro Shop summary and stats toggle',
+                !!dash && !!doc.getElementById('menu-progress-segments') && !!dashShop &&
+                !!statsBtn && !!statsPanel && statsPanel.hidden === true &&
+                statsBtn.getAttribute('aria-expanded') === 'false' &&
+                statsBtn.getAttribute('aria-controls') === 'menu-stats-panel');
+            assert('the attract demo lives in Extras rather than beside the Clubhouse title',
+                !doc.getElementById('menu-btn-title') && !!doc.getElementById('btn-demo-title'));
+            if (dash && statsPanel) {
+                statsPanel.hidden = false;
+                var dashBtns = dash.querySelectorAll('button');
+                var badDash = '';
+                for (i = 0; i < dashBtns.length; i++) {
+                    var b = dashBtns[i];
+                    ['off', 'on'].forEach(function (st) {
+                        b.classList.toggle('on', st === 'on');
+                        var cs = win.getComputedStyle(b);
+                        var r = contrast(parseColor(cs.color), effectiveBg(b));
+                        if (r < CONTRAST && !badDash) badDash = (b.id || b.className) + ' (' + st + ') ' + r.toFixed(2) + ':1';
+                    });
+                    b.classList.remove('on');
+                }
+                assert('every button in the Clubhouse dashboard clears ' + CONTRAST + ':1 contrast',
+                    dashBtns.length >= 4 && !badDash, badDash || (dashBtns.length + ' buttons'));
+                var dRect = dash.getBoundingClientRect();
+                assert('expanded Clubhouse dashboard fits inside ' + w + 'px phone viewport without clipping',
+                    dRect.width <= w + 1, Math.round(dRect.width) + 'px');
+                statsPanel.hidden = true;
+            }
         }
     })();
     </script>

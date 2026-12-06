@@ -194,7 +194,7 @@
                  site: on a phone it sits where a thumb lands, and one stray tap
                  used to end the round (the owner, v1.301.0). Leaving is in ☰ →
                  Extras. The href is the fallback for a page whose script never ran. -->
-            <a class="home-link" id="home-link" href="../index.html" title="Courses and main menu" aria-label="Courses and main menu">&#8592;</a>
+            <a class="home-link" id="home-link" href="../index.html" title="Clubhouse &amp; courses" aria-label="Clubhouse &amp; courses">&#8592;</a>
             <div class="brand">
                 <h1 class="title">Rift <span>Golf</span></h1>
                 <p class="tagline">A Multiverse of twenty-six holes in twenty-four worlds, beside fifteen courses of every kind of golf.</p>
@@ -245,7 +245,7 @@
                          game controls and can be one row"). The range is on
                          the Courses list (the Driving Range card on Everything) and T. -->
                     <div class="tm-primary">
-                        <button class="chip" id="btn-courses" title="Pick a course"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-flag"/></svg></span> <span class="tm-lbl">Courses<span class="tm-sub">Multiverse · Endless · fifteen courses</span></span></button>
+                        <button class="chip" id="btn-courses" title="Open the Clubhouse and course picker"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-flag"/></svg></span> <span class="tm-lbl">Clubhouse<span class="tm-sub">Courses · Multiverse · Endless</span></span></button>
                     </div>
                     <button class="chip tm-shop" id="btn-balls" title="Pro Shop — balls and club colours (B)"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-shop"/></svg></span> <span class="tm-lbl">Pro Shop<span class="tm-sub"><span id="tm-shop-stars">★ 0</span> to spend · balls, clubs, celebrations</span></span><span class="tm-go" aria-hidden="true">›</span></button>
                     <div class="tm-quick">
@@ -278,6 +278,7 @@
                     <div class="tm-group" id="tm-more" data-group>
                         <button class="chip" id="btn-players" title="Pass and play — players sharing this device (1–4)" aria-pressed="false"><svg class="ico"><use href="#i-players"/></svg><span class="chip-text"> Players</span> <span id="players-count">1</span></button>
                         <button class="chip" id="btn-sim" title="Let the caddie play on — hole after hole, course after course" aria-pressed="false"><svg class="ico"><use href="#i-caddie"/></svg><span class="chip-text"> Autoplay</span></button>
+                        <button class="chip" id="btn-demo-title" title="Watch the caddie play on the title demo screen"><svg class="ico"><use href="#i-camera"/></svg><span class="chip-text"> Watch demo</span></button>
                         <button class="chip" id="btn-flight" title="Free-fly camera around the course (`)" aria-pressed="false" hidden><svg class="ico"><use href="#i-fly"/></svg><span class="chip-text"> Flight</span></button>
                         <a class="chip" id="chip-editor" href="level-editor.html" title="Build a hole of your own"><svg class="ico"><use href="#i-pencil"/></svg><span class="chip-text"> Editor</span></a>
                         <a class="chip" id="chip-leave" href="../index.html" title="Leave Rift Golf for the rest of the site"><svg class="ico"><use href="#i-leave"/></svg><span class="chip-text"> Leave the game</span></a>
@@ -1039,23 +1040,68 @@
     <div class="modal" id="menu">
         <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="menu-title">
             <div class="menu-head-row">
-                <h2 id="menu-title">Where to?</h2>
+                <div class="menu-brand">
+                    <span class="menu-eyebrow">Clubhouse</span>
+                    <h2 id="menu-title">Rift <span>Golf</span></h2>
+                </div>
                 <div class="menu-head-actions">
-                    <!-- Main menu: shut the picker and open the round's ☰ menu
-                         (game.js → toggleTopMenu). Start screen: back to the
-                         title screen the game starts on, with the caddie
-                         playing (game.js → startDemo). -->
-                    <button type="button" class="chip menu-btn-home" id="menu-btn-home" title="Open the main menu">☰<span class="chip-text"> Main menu</span></button>
-                    <button type="button" class="chip menu-btn-home" id="menu-btn-title" title="Back to the start screen">⌂<span class="chip-text"> Start screen</span></button>
+                    <!-- Settings opens the round & settings drawer unfolded to Settings & help;
+                         Help opens How to play. The attract demo lives in Extras rather than
+                         above the clubhouse — this screen IS the game's main hub. -->
+                    <button type="button" class="chip menu-btn-home" id="menu-btn-home" title="Settings, sound, swing and controls"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg><span class="chip-text"> Settings</span></button>
+                    <button type="button" class="chip menu-howto" id="menu-howto" title="How to play — a minute's read"><svg class="ico" aria-hidden="true"><use href="#i-help"/></svg><span class="chip-text"> Help</span></button>
                 </div>
             </div>
-            <!-- How much of all of it is done: every star there is, as one bar. -->
-            <p class="menu-progress"><span class="mp-bar" aria-hidden="true"><i id="menu-progress-bar"></i></span><span id="menu-progress-text"></span></p>
-            <!-- A first visit's way in: what the game is, and where the
-                 page that explains it is (game.js wires it to openHowTo). -->
-            <div class="menu-new">
-                <p>New here? Start with <b>Play the Multiverse</b>, or learn the swing first.</p>
-                <button type="button" class="chip menu-howto" id="menu-howto" title="How to play — a minute's read">?<span class="chip-text"> How to play</span></button>
+            <!-- Clubhouse progress & unlocks: a multi-style segmented bar across all
+                 five map styles, Pro Shop readiness, maps played/left, and an expandable
+                 stats breakdown (game.js → drawMenuDash). -->
+            <section class="menu-dash" id="menu-dash" aria-label="Progress and unlocks">
+                <div class="md-top">
+                    <div class="md-stars-total">
+                        <span class="md-star-ico" aria-hidden="true">★</span>
+                        <b id="menu-progress-text">0 / 0</b>
+                        <span class="md-pct" id="menu-progress-pct">0%</span>
+                    </div>
+                    <div class="md-maps-pill" id="menu-maps-summary">0 / 0 played · 0 left</div>
+                </div>
+                <div class="mp-track" id="menu-progress-segments" role="img" aria-label="Progress across map styles"></div>
+                <div class="mp-legend" id="menu-progress-legend"></div>
+                <div class="md-bar-foot">
+                    <button type="button" class="dash-shop-btn" id="menu-dash-shop" title="Pro Shop — spend stars on balls, clubs, bags, celebrations and trails (B)">
+                        <svg class="ico" aria-hidden="true"><use href="#i-shop"/></svg>
+                        <span class="dash-shop-label">Pro Shop</span>
+                        <span class="dash-shop-wallet" id="menu-dash-wallet">★ 0</span>
+                        <span class="dash-shop-ready" id="menu-dash-ready" hidden></span>
+                        <span class="dash-shop-owned" id="menu-dash-owned">0/0</span>
+                    </button>
+                    <button type="button" class="dash-toggle" id="menu-stats-toggle" aria-expanded="false" aria-controls="menu-stats-panel">
+                        <span id="menu-stats-toggle-text">Stats</span>
+                        <span class="dash-caret" aria-hidden="true">▾</span>
+                    </button>
+                </div>
+                <div class="ms-panel" id="menu-stats-panel" hidden>
+                    <div class="ms-sec">
+                        <p class="ms-head"><b>By map style</b><span id="ms-styles-sub"></span></p>
+                        <div class="ms-styles" id="ms-styles"></div>
+                        <p class="ms-endless" id="ms-endless"></p>
+                    </div>
+                    <div class="ms-sec">
+                        <p class="ms-head"><b>Pro Shop &amp; unlocks</b><span id="ms-shop-sub"></span></p>
+                        <div class="ms-shelves" id="ms-shelves"></div>
+                        <div class="ms-shop-actions">
+                            <button type="button" class="ms-link-btn" id="menu-stats-shop">Open Pro Shop ›</button>
+                            <button type="button" class="ms-link-btn" id="menu-stats-ach"><span id="ms-ach-label">Achievements</span> ›</button>
+                        </div>
+                    </div>
+                    <div class="ms-sec">
+                        <p class="ms-head"><b>Play stats</b></p>
+                        <div class="ms-grid" id="ms-grid"></div>
+                    </div>
+                </div>
+            </section>
+            <!-- First-visit nudge: hidden once the player has finished a hole. -->
+            <div class="menu-new" id="menu-new">
+                <p>New here? Start with the <b>Main quest</b>, or tap <b>Help</b> to learn the swing.</p>
             </div>
             <!-- On a desktop the round starts fullscreen: a browser only lets a
                  page go fullscreen off a press, and Start and a pick in this
