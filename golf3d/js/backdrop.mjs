@@ -46,14 +46,14 @@ let held = false, slices = 0;   // frames a build aside has been given, for stat
 let clock = 0;
 const ev = { on: false, t: 0 };
 const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-const info = { near: 0.1, far: 5000, scale: 1, w: 2, h: 2 };
-let qualityTier = 'auto', depthScale = 0.5, worldBloom = true, shadowEvery = 1, frameTick = 0;
+const info = { near: 0.1, far: 5000, scale: 1, w: 2, h: 2, dw: 2, dh: 2 };
+let qualityTier = 'auto', depthScale = 0.5, worldBloom = true, shadowEvery = 2, frameTick = 0;
 
 function applyQuality() {
     const T = (G3.CONFIG && G3.CONFIG.QUALITY_TIERS && G3.CONFIG.QUALITY_TIERS[qualityTier]) || null;
     depthScale = T ? T.depthScale : (qualityTier === 'high' || qualityTier === 'ultra' ? 1.0 : 0.5);
     worldBloom = T ? T.worldBloom !== false : (qualityTier !== 'low');
-    shadowEvery = T ? (T.shadowEvery || 1) : 1;
+    shadowEvery = T ? (T.shadowEvery || 1) : (qualityTier === 'ultra' ? 1 : 2);
     if (engine) {
         if (engine.post && engine.post.bloom) {
             engine.post.bloom.enabled = worldBloom && engine.rtType === THREE.HalfFloatType;
@@ -62,14 +62,75 @@ function applyQuality() {
     }
 }
 
+/* When golf3d has a WebGL2 context we hand Portals a lightweight canvas proxy
+   returning that same context instead of opening a second WebGL context. Both
+   three.js instances (r128 + r170) then share GPU textures directly without
+   per-frame cross-context ReadPixels / texImage2D copies, the 2x-height canvas,
+   or the 16-bit log-packing depth blit. `G3.render.claimGL` resets WebGL state
+   whenever control crosses between the two renderers (including async background
+   world-prepare slices). If WebGL2 is absent (or `__G3_FORCE_TWO_CANVAS` is
+   set for testing the fallback), we fall back cleanly to the offscreen canvas. */
 let lastDepthTex = null;
+let shared = false, glColor = null, glDepth = null;
+
+function claimPortals() {
+    if (shared && G3.render && G3.render.claimGL) G3.render.claimGL('portals', engine && engine.renderer);
+}
 
 function boot() {
     if (engine) return engine;
-    engine = new Engine(canvas, [], {
+    const golfR = G3.render && G3.render.state && G3.render.state.renderer;
+    const sharedGL = !window.__G3_FORCE_TWO_CANVAS && golfR && golfR.capabilities && golfR.capabilities.isWebGL2
+        ? golfR.getContext() : null;
+    let target = canvas;
+    if (sharedGL) {
+        shared = true;
+        const realCanvas = golfR.domElement;
+        target = {
+            width: size.w,
+            height: size.h,
+            style: {},
+            getContext() { return sharedGL; },
+            addEventListener(type, fn, opts) { if (realCanvas) realCanvas.addEventListener(type, fn, opts); },
+            removeEventListener(type, fn, opts) { if (realCanvas) realCanvas.removeEventListener(type, fn, opts); },
+            setAttribute() {}
+        };
+        if (sharedGL.bindVertexArray) sharedGL.bindVertexArray(null);
+        // Reset unpack pixelStorei to WebGL defaults before r170's WebGLState
+        // creates its 1x1 TEXTURE_2D_ARRAY / TEXTURE_3D placeholder textures
+        // (golf3d leaves UNPACK_FLIP_Y_WEBGL = true, which texImage3D rejects).
+        sharedGL.pixelStorei(sharedGL.UNPACK_FLIP_Y_WEBGL, false);
+        sharedGL.pixelStorei(sharedGL.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        sharedGL.pixelStorei(sharedGL.UNPACK_ALIGNMENT, 4);
+        if (G3.render && G3.render.claimGL) G3.render.claimGL('portals', null);
+    }
+    engine = new Engine(target, [], {
         freeze: true, hold: true, single: true, quality: 'medium', pixelRatio: 1,   // one level everywhere: a hole is baked to this level's ground
         samples: 0, checkShaders: false
     });
+    if (shared) {
+        // Wrap every WebGL-touching entry point on r170's renderer so async
+        // _prepare / compile / _warmDraw / kitDefer slices between frames also
+        // reset GL state cleanly on hand-off from golf3d.
+        const er = engine.renderer;
+        for (const fn of [
+            'render', 'compile', 'compileAsync', 'initTexture', 'initRenderTarget',
+            'setRenderTarget', 'setViewport', 'clear', 'clearColor', 'clearDepth',
+            'clearStencil', 'copyFramebufferToTexture', 'copyTextureToTexture',
+            'readRenderTargetPixels'
+        ]) {
+            if (typeof er[fn] !== 'function') continue;
+            const orig = er[fn].bind(er);
+            er[fn] = function () {
+                claimPortals();
+                return orig.apply(this, arguments);
+            };
+        }
+        // Keep the final graded world picture in the composer's offscreen RT
+        // so golf3d binds its WebGLTexture directly and never draws Portals to
+        // the default framebuffer.
+        engine.post.composer.renderToScreen = false;
+    }
     for (const rt of [engine.post.composer.renderTarget1, engine.post.composer.renderTarget2]) {
         rt.depthTexture = new THREE.DepthTexture(size.w, size.h);
         rt.depthTexture.minFilter = THREE.NearestFilter;
@@ -89,10 +150,15 @@ function boot() {
         const w = size.w, h = size.h;
         if (w < 2 || h < 2) return;
         this.w = w; this.h = h;
-        // Twice the height: the picture in the top half, its depth below.
-        this.renderer.setPixelRatio(1); this.renderer.setSize(w, 2 * h, false);
         const dw = Math.max(2, Math.round(w * depthScale)), dh = Math.max(2, Math.round(h * depthScale));
-        depthRT.setSize(dw, dh);
+        this.renderer.setPixelRatio(1);
+        if (shared) {
+            this.renderer.setSize(w, h, false);
+        } else {
+            // Two-canvas fallback: color (w x h) in top rows, depth (dw x dh) in bottom-left.
+            this.renderer.setSize(w, h + dh, false);
+            depthRT.setSize(dw, dh);
+        }
         this.post.setSize(w, h, 1);
         this.portalRT.setSize(w, h);
         this.camera.aspect = this.portalCam.aspect = w / h;
@@ -714,6 +780,7 @@ function frameOf(W, place, dt, cam, w, h, clear, A, c, crossed) {
         if (!W.hid || W.hid.place !== place) W.hid = { place, list: place.hide.map((n) => W.scene.getObjectByName(n)).filter(Boolean) };
         for (const o of W.hid.list) o.visible = false;
     }
+    let dw = w, dh = h;
     try {
         markSoftDepth(W);
         if (engine.post.stylePass && engine.post.stylePass.material) {
@@ -728,14 +795,33 @@ function frameOf(W, place, dt, cam, w, h, clear, A, c, crossed) {
             sm.autoUpdate = true;
         }
         if (place.drift) portalFor(W, place, dt, c);
-        engine.renderer.setViewport(0, h, w, h);
-        engine.post.render(W.scene, c, W.post, clock, 1);
-        // The picture is what matters: if the depth pass cannot be drawn on
-        // this machine the world is still shown, behind everything.
-        if (!W.flat) { try { drawDepth(W, c, w, h); } catch (e) { W.flat = true; console.warn('backdrop depth', e); } }
-    } catch (e) { failed[W.def.id] = true; cur = null; console.warn('backdrop draw', e); return false; }
+        if (shared) {
+            glColor = null; glDepth = null;
+            try {
+                engine.post.render(W.scene, c, W.post, clock, 1);
+            } finally {
+                engine.renderer.autoClearDepth = true;
+            }
+            const props = engine.renderer.properties;
+            const cTex = engine.post.composer.readBuffer && engine.post.composer.readBuffer.texture;
+            glColor = (cTex && props.get(cTex).__webglTexture) || null;
+            glDepth = (!W.flat && lastDepthTex && props.get(lastDepthTex).__webglTexture) || null;
+        } else {
+            dw = Math.max(2, Math.round(w * depthScale));
+            dh = Math.max(2, Math.round(h * depthScale));
+            engine.renderer.setViewport(0, dh, w, h);
+            try {
+                engine.post.render(W.scene, c, W.post, clock, 1);
+            } finally {
+                engine.renderer.autoClearDepth = true;
+            }
+            // The picture is what matters: if the depth pass cannot be drawn on
+            // this machine the world is still shown, behind everything.
+            if (!W.flat) { try { drawDepth(W, c, dw, dh); } catch (e) { W.flat = true; console.warn('backdrop depth', e); } }
+        }
+    } catch (e) { failed[W.def.id] = true; cur = null; glColor = null; glDepth = null; console.warn('backdrop draw', e); return false; }
     if (!W.shown) { W.shown = (W.shown0 = (W.shown0 || 0) + 1) > 3; }
-    info.near = c.near; info.far = c.far; info.scale = A.scale; info.w = w; info.h = h;
+    info.near = c.near; info.far = c.far; info.scale = A.scale; info.w = w; info.h = h; info.dw = dw; info.dh = dh;
     return true;
 }
 
@@ -971,6 +1057,9 @@ function floorAt(place, x, z, top) {
 
 G3.backdrop = {
     canvas, want, prepare, frame, info, floorAt,
+    get shared() { return shared; },
+    get glColor() { return glColor; },
+    get glDepth() { return glDepth; },
     setQuality(t) { qualityTier = t || 'auto'; applyQuality(); },
     // Auto's rung says whether the world blooms (render.js → syncLiveScale).
     setAutoBloom(on) {

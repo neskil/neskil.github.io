@@ -1731,6 +1731,77 @@
                 pvRun.err ? pvRun.err.message : '');
         }
 
+        if (glOK) {
+            section('FRAME PERFORMANCE & SHARED PLATE');
+            drainErrors();
+            var hPerf = G3.courseById('works').holes[0];
+            R.buildHole(hPerf, 'works', null);
+            var frozenCount = 0, dynOk = true;
+            R.state.holeGroup.traverse(function (o) {
+                if (o.isMesh && o.matrixAutoUpdate === false) frozenCount++;
+            });
+            if (R.state.pin && R.state.pin.matrixAutoUpdate !== true) dynOk = false;
+            (R.state.movers || []).forEach(function (m) {
+                if (m.mesh && m.mesh.matrixAutoUpdate !== true) dynOk = false;
+                if (m.rotor && m.rotor.matrixAutoUpdate !== true) dynOk = false;
+            });
+            (R.state.shells || []).forEach(function (sh) {
+                if (sh.mesh && sh.mesh.matrixAutoUpdate !== true) dynOk = false;
+            });
+            assert('static hole meshes freeze matrixAutoUpdate while dynamic subtrees stay live',
+                R.state.scene.matrixAutoUpdate === false &&
+                R.state.holeGroup.matrixAutoUpdate === false &&
+                frozenCount > 5 && dynOk,
+                'frozen=' + frozenCount + ' dynOk=' + dynOk);
+
+            assert('Portals shadow cadence throttles on Auto and High while keeping Ultra at 1',
+                G3.CONFIG.QUALITY_TIERS.auto.shadowEvery === 2 &&
+                G3.CONFIG.QUALITY_TIERS.high.shadowEvery === 2 &&
+                G3.CONFIG.QUALITY_TIERS.ultra.shadowEvery === 1);
+
+            assert('render exposes claimGL for shared WebGL2 context hand-off',
+                typeof R.claimGL === 'function');
+
+            // Compile and draw the world plate shader in both shared-texture and
+            // two-canvas fallback modes to prove both GLSL branches link cleanly.
+            var plateOk = attempt('world plate shader compiles & links cleanly', function () {
+                var mockCanvas = document.createElement('canvas');
+                mockCanvas.width = 16; mockCanvas.height = 24;
+                var prevBD = G3.backdrop;
+                var gl = renderer.getContext();
+                var dummyTex = gl.createTexture();
+                gl.bindTexture(gl.TEXTURE_2D, dummyTex);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(16));
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                gl.bindTexture(gl.TEXTURE_2D, null);
+                var wPerf = P.createWorld(hPerf, hPerf.tee, 0);
+                R.state.place = { world: 'test' };
+                R.state.placeSeat = { x: 0, z: 0, yaw: 0, h: 4, cx: 0, cz: 0 };
+                R.state.placeSoft = [0, 0, 0, 0];
+                R.state.placeKeep = [];
+                try {
+                    G3.backdrop = {
+                        canvas: mockCanvas, shared: true, glColor: dummyTex, glDepth: null,
+                        info: { near: 0.1, far: 1000, scale: 1, w: 16, h: 16, dw: 16, dh: 16 },
+                        frame: function () { return true; }
+                    };
+                    R.frame(0.016, wPerf, { yaw: 0, power: 0 });
+                    G3.backdrop.shared = false;
+                    G3.backdrop.info.dw = 8; G3.backdrop.info.dh = 8;
+                    R.frame(0.016, wPerf, { yaw: 0, power: 0 });
+                } finally {
+                    G3.backdrop = prevBD;
+                    R.state.place = null;
+                    if (R.state.plate) R.state.plate.visible = false;
+                    gl.deleteTexture(dummyTex);
+                }
+            });
+            assert('world plate compiles and draws cleanly in shared and fallback modes',
+                plateOk.ok && drainErrors().length === 0 && unlinkedPrograms().length === 0,
+                plateOk.err ? plateOk.err.message : '');
+        }
+
         } catch (e) {
             assert('the suite runs to the end', false,
                 e.message + ' @' + ((e.stack || '').split('\n')[1] || '').trim());

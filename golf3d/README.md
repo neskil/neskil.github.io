@@ -5127,19 +5127,19 @@ over level ground (`bestU`); `PLACES` in portals.js overrides `u`, `scale`,
 `lift`, `turn`, `dx`/`dz`, or says `ground: false` for a world with nothing
 under it.
 
-**The two pictures share depth** (v1.153.0). They are drawn by two renderers
-that share no object, and until this version the golf was simply painted
-over the world: a pillar between the camera and the green was behind the
-green (the owner: "the occlusion is weird in the 3D space"). Now the world
-is drawn twice a frame — once as itself, and once with one plain material
-that writes each pixel's distance from the camera, 16 bits on a log scale in
-red and green (`backdrop.mjs → drawDepth`). The canvas is twice as tall as
-the picture: the picture on top, the distance under it. `render.js →
-addWorldPlate` draws one sheet across the view before anything else, which
-paints the top half and writes the bottom half into this renderer's own
-depth buffer, converted to its units and its projection. Everything the game
-draws after that is depth-tested against the world like any other geometry.
-Three things to know:
+**The two pictures share depth** (v1.153.0; shared WebGL2 context in v1.347.4).
+Originally drawn by two separate WebGL contexts (with `backdrop.mjs → drawDepth`
+packing 16-bit log distance into the bottom of a `w × (h + dh)` offscreen canvas
+uploaded via `texSubImage2D`, still kept as the non-WebGL2 fallback), on WebGL2
+both renderers (r128 and Portals r170) now share one `WebGL2RenderingContext`
+via a lightweight canvas proxy and `render.js → claimGL` state hand-off. Portals
+renders into its composer's offscreen RT (`renderToScreen = false`) with a
+hardware `DepthTexture`, and `render.js → addWorldPlate` binds both GPU textures
+directly without cross-context readback or `texImage2D` copies, drawing one
+sheet across the view before anything else that paints the world and writes its
+depth into golf3d's depth buffer (converted to golf3d's units and projection).
+Everything the game draws after that is depth-tested against the world like any
+other geometry. Three things to know:
 
 - **Only what is solid is in the depth pass.** Sprites, particles, glows,
   sky domes and anything cut out by an alpha map are skipped (`solid()`):

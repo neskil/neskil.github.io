@@ -304,13 +304,23 @@ looks like one hole on a big lawn.
   edited.** It is the whole of release s8f now (471 worlds); after dropping
   in a newer one, run `node tools/portal-index.mjs`. It is Portals' engine and worlds on three.js r170, a second
   three.js beside this game's r128; they never share an object. Everything
-  that adapts it is `js/backdrop.mjs`. The two pictures share depth through
-  one canvas — the world's picture in the top half, each pixel's distance in
-  the bottom — which `render.js → addWorldPlate` writes into this renderer's
-  depth buffer, so the world can stand in front of the hole. Change the
-  packing on one side and you change it on the other. README → "The World
-  Tour" has that, how a hole is fitted, and how to look at one
-  (`?world=<id>&live=1`, `G3.backdrop.debug()`). The suites cannot see it.
+  that adapts it is `js/backdrop.mjs`. On WebGL2, `backdrop.mjs` passes
+  `new Engine(canvasProxy, ...)` golf3d's own `WebGL2RenderingContext` (never
+  the real `<canvas>` element, because r170's `setSize` would resize it), sets
+  `composer.renderToScreen = false`, and binds Portals' already-on-GPU color RT
+  and hardware `DepthTexture` directly into `render.js → addWorldPlate` via
+  `properties.get(tex).__webglTexture` (zero-version dummy textures). Any GL
+  hand-off between r128 and r170 — including async `_prepare` slices between
+  frames — must go through `render.js → claimGL` (`gl.bindVertexArray(null)` +
+  `renderer.resetState()`), and unpack `pixelStorei` (`UNPACK_FLIP_Y_WEBGL =
+  false`, `UNPACK_PREMULTIPLY_ALPHA_WEBGL = false`, `UNPACK_ALIGNMENT = 4`) must
+  be reset before `new Engine()` so r170's 1×1 `texImage3D` placeholder textures
+  do not hit `GL_INVALID_OPERATION`. When WebGL2 sharing is unavailable (or
+  `window.__G3_FORCE_TWO_CANVAS = true`), it falls back to the offscreen
+  `w × (h + dh)` canvas (color in top `h` rows, 16-bit log depth in bottom-left
+  `dw × dh`, uploaded with `texSubImage2D`). README → "The World Tour" has how
+  a hole is fitted and how to look at one (`?world=<id>&live=1`,
+  `G3.backdrop.debug()`). The suites cannot see live worlds.
 
 - **A `color-mix()` over an undefined custom property is a dropped
   declaration, not a fallback colour.** The picker's tint used to be declared

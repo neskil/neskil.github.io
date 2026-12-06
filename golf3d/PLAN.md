@@ -65,49 +65,6 @@ hole-centred intro flyover, and active-hole shadow frustum. What is left:
   about 0.6 s to loading `courses.js` (`lyngGround` is memoised, so it is
   paid once, not six times). The bunker lips are most of that.
 
-## 1c. Live-world & frame performance — Firefox profile findings (v1.347.x)
-
-A 53.6 s Firefox/Windows D3D11 profile of v1.347.1 showed ~3.5 ms/frame (`rAF`)
-without a live Portals world and **18–58 ms/frame** with one. The low-hanging
-fixes (skipping ANGLE's CPU MSAA depth-stencil resolve in `postfx.js`,
-eliminating per-frame forced layout reflows in `render.js` / `game.js`,
-`R.bgTex.flipY = false`, and pausing infinite CSS animations inside closed
-overlays) are shipped. What remains, ordered by measured impact:
-
-- **Share one `WebGL2RenderingContext` between `render.js` (r128) and
-  `backdrop.mjs` (Portals r170) — the #1 remaining live-world bottleneck.**
-  With two separate WebGL contexts, `R.bgTex = new THREE.CanvasTexture(B.canvas)`
-  (`render.js → addWorldPlate`) forces Firefox's out-of-process WebGL to run a
-  synchronous `PWebGL::Msg_ReadPixels` IPC round-trip every live-world frame
-  (**22.35 s wall / 17.3 ms avg per frame**, 60–72% of `rAF`) plus shared-memory
-  `memcpy` and GPU-thread `WebGLImageConverter` conversion (**~10 s CPU** across
-  both processes). Because `vendor/portals/` is not edited, the clean path is to
-  hand `new Engine(canvasProxy, ...)` a lightweight canvas wrapper whose
-  `getContext()` returns golf3d's own `WebGL2RenderingContext`, reset WebGL state
-  on hand-off (`renderer.state.reset()`, `gl.bindVertexArray(null)`, active
-  texture / viewport / scissor / blend / cull), and bind Portals' already-on-GPU
-  color texture and `lastDepthTex` `DepthTexture` directly into `R.plate` via
-  `renderer.properties.get(tex).__webglTexture`. That removes `ReadPixels`,
-  `texImage2D`, shared-memory copies, the `2×`-height canvas, and the
-  `drawDepth()` 16-bit log-packing pass in one move.
-- **Two-canvas fallback wins** (worth doing if keeping two contexts on any
-  browser/path): honor `depthScale` (`0.5` on Auto/Medium) in the hardware-depth
-  branch of `backdrop.mjs → drawDepth` (today `depthRT` is sized to `0.5×`, but
-  the `lastDepthTex` branch ignores `depthScale` and blits full-res `w × h` into
-  a `w × 2h` canvas, doubling readback bytes), and upload via `texSubImage2D`
-  after the first allocation instead of reallocating texture storage every frame.
-- **Static scene matrices (`updateMatrixWorld` ~592 ms CPU over 53.6 s):** set
-  `matrixAutoUpdate = false` (after one `updateMatrix()`) on static hole meshes
-  (pads, static rails, trees, rocks, static decor — never movers, pin/flag,
-  swaying shells/trees, bobbing decor, or the ball).
-- **Portals shadow cadence (`frameOf` ~1.47 s CPU):** `shadowEvery` throttling
-  is already wired in `backdrop.mjs`; defaulting `shadowEvery: 2` on Auto/High
-  (matching `render.js → shadowRests`) halves Portals' shadow-pass draw calls on
-  static-sun worlds.
-- **Flag cloth LOD (`flapFlag` ~215 ms CPU in `flag.js`):** raise `FLAG_FAR`
-  from 14 px to ~32 px and/or step the Verlet sim at 30 Hz (alternate frames)
-  when mid-distance.
-
 ## 2. New surfaces and hazards — the owner's ask (v1.186.0)
 
 The owner: "think of new kinds of surfaces we could add … some gravity tiles
