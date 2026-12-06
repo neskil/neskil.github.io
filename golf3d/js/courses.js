@@ -1650,6 +1650,7 @@
     function torii(x, z, y, opts) { return decor('torii', x, z, y, opts); }
     function toro(x, z, y, opts) { return decor('toro', x, z, y, opts); }
     function pagoda(x, z, y, opts) { return decor('pagoda', x, z, y, opts); }
+    function shrine(x, z, y, opts) { return decor('shrine', x, z, y, opts); }
     function cairn(x, z, y, opts) { return decor('cairn', x, z, y, opts); }
     /* …and the stone a cairn is, to the ball. Decor is scenery and the ball
        rolls through it, which on Knife Edge's lip was a ball going clean
@@ -3015,8 +3016,21 @@
        stand on the hummocks and not through them. */
     var HUMMOCK = { r: 2.4, rMax: 5.4, grad: 0.13, density: 0.014, grow: 8, clear: 0.6, tilt: 0.25 };
 
+    function fenceBox(f) {
+        if (!f || !Array.isArray(f)) return f;
+        var x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity, i, q;
+        for (i = 0; i < f.length; i++) {
+            q = f[i];
+            if (q.x < x0) x0 = q.x;
+            if (q.z < z0) z0 = q.z;
+            if (q.x + q.w > x1) x1 = q.x + q.w;
+            if (q.z + q.d > z1) z1 = q.z + q.d;
+        }
+        return x1 > x0 ? { x: x0, z: z0, w: x1 - x0, d: z1 - z0 } : null;
+    }
+
     function hummocks(h) {
-        var P = G3.physics, f = h.fence;
+        var P = G3.physics, f = fenceBox(h.fence);
         if (!f) return;
         var rnd = seeded(nameSeed(h.name) ^ 0x2c1b3c6d);
         var ground = h.pads.filter(function (p) { return !p.inlay; });
@@ -3241,7 +3255,7 @@
        tried and left out for the same reason: they lie on the line of play,
        which is exactly where the ball would roll through them. `tests.html`
        holds every item to these rules. */
-    var DRESS = { flowers: 0.0045, shrubs: 0.009 };
+    var DRESS = { flowers: 0.0045, fescue: 0.006, shrubs: 0.014 };
 
     function dress(h) {
         var P = G3.physics, out = [], rnd = seeded(nameSeed(h.name) ^ 0x6a09e667);
@@ -3352,6 +3366,7 @@
             area += fr.w * fr.d;
         }
         var fb = { x: minX, z: minZ, w: maxX - minX, d: maxZ - minZ };
+        f = fb;
         // On shared ground (`estate`, Lyngvik), flowers, scrub and field walls
         // belong to the property rather than to one hole, so seed them off the
         // course name and keep them off every tee, green and clubhouse.
@@ -3387,10 +3402,29 @@
             k++;
         }
 
+        /* Patches of taller rough-cut grass (fescue, sedge, meadow tufts): on
+           rough only, kept well off fairways, tees and greens (the owner on
+           Back Down: "I like the patches of more rough cut grass. Small bushes
+           etc. That could be in more maps"). Shared ground (`estate`) lays its
+           own property-wide fescue once in lyngDress. */
+        if (!h.estate) {
+            want = Math.max(4, Math.min(12, Math.round(area * 0.0045)));
+            for (t = 0, k = 0; k < want && t < want * 30; t++) {
+                r = 0.8 + rnd() * 1.0;
+                x = f.x - 4 + (f.w + 8) * rnd();
+                z = f.z - 4 + (f.d + 8) * rnd();
+                if (Math.hypot(x - tee.x, z - tee.z) < 4.5 || Math.hypot(x - cup.x, z - cup.z) < 6) continue;
+                if (!discOf(x, z, r + 1.0, ['rough']) || nearWall(x, z, r + 0.4)) continue;
+                if (out.some(function (o) { return o.kind === 'fescue' && Math.hypot(o.x - x, o.z - z) < o.r + r + 0.6; })) continue;
+                item('fescue', x, z, { r: r, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
+                k++;
+            }
+        }
+
         /* Scrub, out in the country past the stakes: the one thing in here
            with any height to it, so the one thing kept entirely out of
            bounds. */
-        want = Math.max(8, Math.min(h.estate ? 36 : 22, Math.round(area * DRESS.shrubs)));
+        want = Math.max(10, Math.min(h.estate ? 36 : 30, Math.round(area * DRESS.shrubs)));
         for (t = 0, k = 0; k < want && t < want * 40; t++) {
             r = 0.45 + prnd() * 0.55;
             x = fb.x - 8 + (fb.w + 16) * prnd();
@@ -10396,17 +10430,21 @@
               green: [77, 43.5, 3.9, 3.5],
               blurb: 'Home down the last strip towards the white house. Hook it and you are back on the fifth, over the pond.' }
         ],
-        // [x0, x1, z0, z1] — a hole's fairway may be written in two pieces
-        // where it steps sideways; the mower makes one ribbon of them.
+        // [x0, x1, z0, z1] — a hole's fairway may be written in pieces where
+        // it steps sideways; the mower makes one ribbon of them. Every fairway
+        // runs all the way up to and round its green as a foregreen, and the
+        // two par threes get a foregreen collar of their own.
         fairways: [
-            [5, 16, 14, 32], [6, 17, 32, 50],                       // 1
-            [28, 40, 32, 50], [26, 38, 50, 68],                     // 3
-            [50, 62, 28, 46], [48, 59, 46, 70], [51, 63, 70, 96],   // 5
-            [72, 84, 54, 76], [71, 83, 76, 98]                      // 6
+            [5, 15.5, 14, 32], [7, 17.5, 32, 48], [5.5, 16.5, 48, 64],           // 1
+            [32, 43, 70, 80.5],                                                    // 2 foregreen
+            [28, 39.5, 16.5, 32], [28, 40, 32, 50], [26, 38, 50, 68],             // 3
+            [56.5, 66, 4.5, 14],                                                   // 4 foregreen
+            [50, 62, 28, 46], [48, 59, 46, 70], [51, 63, 70, 96], [51.5, 63.5, 96, 110], // 5
+            [71.5, 83, 38, 54], [72, 84, 54, 76], [71, 83, 76, 98]                // 6
         ],
         // [x, z, r, rz, hole]: the hole a bunker guards is the tee its lip faces.
         bunkers: [
-            [19.5, 36, 1.4, 1.2, 0], [6, 62, 1.3, 1.1, 0],
+            [18.2, 36, 1.5, 1.3, 0], [6.5, 54.2, 1.4, 1.1, 0],
             [33, 72.5, 1.2, 1.0, 1], [42, 79.5, 1.3, 1.1, 1],
             [42.5, 44, 1.4, 1.2, 2], [38.5, 18.5, 1.2, 1.0, 2],
             [64.5, 4.8, 1.2, 1.0, 3],
@@ -10526,6 +10564,21 @@
                 if (h.walls.some(function (w) { return x > w.x - r && x < w.x + w.w + r && z > w.z - r && z < w.z + w.d + r; })) continue;
                 list.push({ kind: 'fescue', x: x, z: z, r: r, yaw: 0, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
             }
+            // Juniper bushes out past the property boundary, shared across all six holes.
+            for (t = 0, k = 0; k < 28 && t < 1600; t++) {
+                r = 0.45 + rnd() * 0.55;
+                x = -10 + (L.W + 20) * rnd();
+                z = -10 + (L.D + 20) * rnd();
+                if (Math.hypot(x - L.manor.x, z - L.manor.z) < 14) continue;
+                for (i = 0, ok = true; i < 9 && ok; i++) {
+                    var sa = i / 8 * Math.PI * 2, sr = i ? r + 0.4 : 0;
+                    if (!P.outOfBounds(h, x + Math.cos(sa) * sr, z + Math.sin(sa) * sr)) ok = false;
+                    if (kindAt(x + Math.cos(sa) * sr, z + Math.sin(sa) * sr) !== 'rough') ok = false;
+                }
+                if (!ok || h.walls.some(function (w) { return x > w.x - r && x < w.x + w.w + r && z > w.z - r && z < w.z + w.d + r; })) continue;
+                list.push({ kind: 'shrub', x: x, z: z, r: r, yaw: 0, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
+                k++;
+            }
             lyngFescue = list;
         }
         out = out.concat(lyngFescue);
@@ -10563,6 +10616,478 @@
     }
 
     var lyngvik = [0, 1, 2, 3, 4, 5].map(lyngHole);
+
+    /* ── the long game, the tenth: Hakone Peaks ───────────────────────────
+
+       The owner: "I want to mix it up a bit on the long game, more Geometry
+       and bigger maps. Multiple paths. Mountains..Japan? The ones are just
+       the same theme and very straight. Please try to fix by creater a new
+       6 course one."
+
+       Six oversized, non-straight holes carved across Japanese volcanic
+       highlands (`hakone` theme: dark basalt strata cliffs, snow-capped
+       volcanic peaks, deep sugi cedar & crimson maple woods, jade caldera
+       water, waterfalls, torii gates, stone lanterns, pagodas and mountain
+       shrines). Every hole bends, splits or wraps around bold 3D landforms
+       and offers multiple strategic routes — twin mountain passes around a
+       central crag, a volcanic island chain across a caldera lake vs the
+       outer crescent rim, a gorge carry vs a sweeping curved bridge, an
+       ascending switchback with high-ridge shortcuts, an L-shaped dogleg
+       with split valleys, and a grand twin-ridge horseshoe climbing to a
+       sacred summit bowl. */
+    var HAK_ROAM = 7;
+    var HAK_FLOOR = -4.2;
+    var HAK_COUNTRY = -5.6;
+
+    function hak(h) {
+        if (h.fence && !Array.isArray(h.fence) && h.fence.w !== undefined && !h.tight) {
+            h.fence = widen(h.fence, HAK_ROAM, HAK_ROAM);
+        }
+        return build(Object.assign({ long: true, shaped: true, open: true }, h));
+    }
+
+    /* A two-tiered weathered volcanic basalt crag: a broader jagged base with
+       an offset spire rising above it, so peaks read as mountain rock rather
+       than lone round drums. */
+    function basalt(cx, cz, rx, rz, top, seed) {
+        var s = seed || 1, dx = (s % 2 ? 1 : -1) * rx * 0.22, dz = (s % 3 ? -1 : 1) * rz * 0.16;
+        return [
+            granite(cx, cz, rx, rz, top * 0.64, { wild: 0.13, seed: s * 31 + 3 }),
+            granite(cx + dx, cz + dz, rx * 0.58, rz * 0.56, top, { wild: 0.14, seed: s * 37 + 11 })
+        ];
+    }
+
+    /* A gorge hole stood on basalt walls out of a deep mountain canyon floor
+       (same principle as Redstone's `redrock`, tuned to `hakone`'s valley
+       depth of -5.6 and cedar/basalt scenery). */
+    function hakGorge(h) {
+        var f = h.fence, M = 24, P = G3.physics;
+        var floor = pad(f.x - M, f.z - M, f.w + 2 * M, f.d + 2 * M, HAK_FLOOR, 'rough');
+        floor.oob = true;
+        var ground = [floor];
+        var r = h.river, lobes = r ? burn(r.pts, r.r, r.depth, r.seed) : [];
+        var water = r ? [pond(ground, lobes)] : [];
+        var rnd = seeded(nameSeed(h.name) ^ 0x4a4b), scree = [];
+        h.pads.forEach(function (p) {
+            if (!p.stands || !p.r) return;
+            var cx = p.x + p.w / 2, cz = p.z + p.d / 2, n = Math.ceil(2 * Math.PI * p.r / 2.4), k;
+            for (k = 0; k < n; k++) {
+                var t = (k + rnd() * 0.6) / n * Math.PI * 2, rr = P.padRadius(p, t) + 0.35 + rnd() * 0.5;
+                var x = cx + Math.cos(t) * rr, z = cz + Math.sin(t) * rr, sr = 1.6 + rnd() * 1.2;
+                if (h.pads.some(function (q) { return q.stands && P.padContains(q, x, z); })) continue;
+                if (lobes.some(function (L) { return Math.hypot(L[0] - x, L[1] - z) < L[2] + sr; })) continue;
+                scree.push(hill(x, z, sr, 0.16 + rnd() * 0.2));
+            }
+        });
+        var E = 6, drop = HAK_FLOOR - HAK_COUNTRY - 0.02;
+        var x0 = floor.x, z0 = floor.z, x1 = floor.x + floor.w, z1 = floor.z + floor.d;
+        var edge = [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]].map(function (L) {
+            return { line: L, r: E, a: -drop, cx: (L[0] + L[2]) / 2, cz: (L[1] + L[3]) / 2 };
+        });
+        floor.bumps = (floor.bumps || []).concat(scree, edge);
+        return build({
+            name: h.name, par: h.par, long: true, open: true, calm: true,
+            blurb: h.blurb,
+            pads: ground.concat(h.pads),
+            fence: h.fence,
+            water: water,
+            extra: h.extra || [],
+            decor: h.decor || [],
+            tee: h.tee, cup: h.cup
+        });
+    }
+
+    var hakone = [
+        (function () {
+            /* 1. Twin Passes (Par 4, 52 × 72, diamond-flared pass).
+               Off a high volcanic bluff, a two-tiered basalt spire splits the
+               valley clean in two. Take the tighter west pass round the crag
+               for a shorter line into the green, or swing wide down the east
+               meadow past a deep waterfall cove. */
+            var peak = granite(23.5, 33, 5.4, 6.4, 8.6, { wild: 0.12, seed: 101 });
+            var spire = granite(22.3, 32, 3.2, 3.8, 13.4, { wild: 0.14, seed: 107 });
+            var land = commons(0, [
+                [{ d: 6, y: 4.0 },    [20, rgh], [12, fwy], [20, rgh]],
+                [{ d: 6, sz: -0.5 },  [52, rgh]],
+                [10,                  [10, rgh], [32, fwy], [10, rgh]],
+                [22,                  [4, rgh], [11, fwy], [22, rgh], [11, fwy], [4, rgh]],
+                [10,                  [6, rgh], [40, fwy], [6, rgh]],
+                [{ d: 4, sz: 0.35 },  [52, rgh]],
+                [10,                  [12, rgh], [28, fwy], [12, rgh]],
+                [4,                   [52, rgh]]
+            ], { m: 12, multi: true });
+            var field = talus(peak, 0.5, 9801).concat(
+                massif(-14, 36, 10, 2.6, 5),
+                massif(68, 34, 10, 2.6, 5),
+                [hill(26, 18, 3.2, 0.4), hill(26, 48, 3.2, 0.35)]
+            );
+            var g = carve(scoop(land.pads, { seed: 9802 }), field);
+            var cove = mere(31.8, 33, 3.4, 5.4, 4.8, 9803);
+            var tarn = pond(g, cove);
+            var wet = clearOf(cove, 1.0);
+            return hak({
+                name: 'Twin Passes', par: 4,
+                blurb: 'A volcanic peak splits the valley in two. Thread the tighter west pass, or swing wide down the east meadow past the waterfall cove.',
+                pads: g.concat([peak, spire],
+                    basalt(-7, 57, 6.4, 6.8, 11.8, 2),
+                    basalt(60, 58, 6.8, 7.2, 12.2, 3), [
+                    inlay(g, 14.5, 45.5, 1.5, snd, 1.3),
+                    inlay(g, 17.5, 62.5, 1.4, snd, 1.2),
+                    inlay(g, 31.5, 63.5, 1.4, snd, 1.2),
+                    inlay(g, 24.5, 63, 4.5, grn, 3.8)
+                ]),
+                // Diamond-shaped boundary: pinches at the tee and sanctuary, flares wide around both passes.
+                fence: [
+                    { x: 14, z: -2, w: 24, d: 18 },
+                    { x: -2, z: 14, w: 56, d: 44 },
+                    { x: 9, z: 56, w: 34, d: 18 }
+                ],
+                water: [tarn],
+                decor: [
+                    toro(20.5, 2.0, { yaw: 0 }),
+                    toro(31.5, 2.0, { yaw: 0 }),
+                    torii(2.0, 33, { yaw: Math.PI / 2 }),
+                    torii(50.0, 33, { yaw: Math.PI / 2 }),
+                    waterfall(28.4, 33, 8.4, { yaw: Math.PI / 2, w: 2.0 }),
+                    pagoda(3.0, 62, { yaw: 0.4 }),
+                    shrine(24.5, 74.5, { yaw: Math.PI })
+                ],
+                extra: [].concat(
+                    forest(-4.5, 24, 2.4, 12, 8, 9805, { fir: true, gap: 2.4 }),
+                    forest(56.5, 24, 2.4, 14, 9, 9807, { fir: true, gap: 2.4 }),
+                    thicket([[20.5, 24, 1.8, 2.4, 5], [21.5, 42, 2.0, 2.2, 5]], 9809, { gap: 1.5, still: true, clear: wet }),
+                    crags(17.5, 33, 1.1, 3, 9811, { s: 1.1, h: 0.8 }),
+                    crags(36.2, 25, 1.0, 2, 9813, { s: 1.0, h: 0.7 })
+                ),
+                tee: { x: 26, z: 3 }, cup: { x: 24.5, z: 63 }
+            });
+        })(),
+
+        (function () {
+            /* 2. Caldera Crossing (Par 5, 62 × 104, sweeping crescent).
+               A wide volcanic caldera lake fills the middle of a curved
+               mountain amphitheatre. The safe three-shotter wraps north up
+               the west meadow and east along the far shore; the bold line
+               leaps off the bluff onto a volcanic island standing out in
+               open jade water, then carries the north bay to the shrine. */
+            var isle = butte(34, 38, 9.2, 9.0, 1.4, { wild: 0.08, facets: true });
+            var land = commons(0, [
+                [{ d: 8, y: 4.5 },    [6, rgh], [12, fwy], [44, rgh]],
+                [{ d: 8, sz: -0.5 },  [62, rgh]],
+                [52,                  [4, rgh], [14, fwy], [44, rgh]],
+                [14,                  [5, rgh], [49, fwy], [8, rgh]],
+                [{ d: 4, sz: 0.5 },   [62, rgh]],
+                [12,                  [34, rgh], [22, fwy], [6, rgh]],
+                [6,                   [62, rgh]]
+            ], { m: 14, multi: true });
+            var field = [].concat(
+                massif(-15, 42, 10, 2.8, 5),
+                massif(82, 42, 10, 2.8, 5),
+                [hill(12, 88, 5, 0.9), hill(26, 87, 4.2, 0.65)]
+            );
+            var g = carve(scoop(land.pads, { seed: 9821 }), field);
+            // Deep multi-lobe volcanic caldera filling the entire east-central basin.
+            var caldera = mere(40.5, 42, 15.5, 17.5, 5.8, 9823);
+            var lake = pond(g, caldera);
+            var wet = clearOf(caldera, 1.0);
+            return hak({
+                name: 'Caldera Crossing', par: 5,
+                blurb: 'A volcanic caldera lake fills the valley. Follow the sweeping crescent shore in three, or leap onto the crater island and cut across the water.',
+                pads: g.concat([
+                    isle,
+                    lay(isle, 34, 38, 6.0, 5.8, 'fairway')
+                ],
+                    basalt(67, 42, 7.6, 13, 14.0, 4),
+                    basalt(-8, 76, 7.0, 8.5, 12.6, 5),
+                    basalt(66, 94, 7.2, 6.8, 13.0, 6), [
+                    inlay(g, 19.5, 73, 1.5, snd, 1.3),
+                    inlay(g, 41.5, 91, 1.4, snd, 1.2),
+                    inlay(g, 54.5, 93, 1.3, snd, 1.2),
+                    inlay(g, 48, 92, 4.6, grn, 4.0)
+                ]),
+                // Crescent-shaped boundary hugging the tee bluff, caldera basin and NE shrine plateau.
+                fence: [
+                    { x: -2, z: -2, w: 30, d: 86 },
+                    { x: 24, z: 18, w: 38, d: 66 },
+                    { x: 28, z: 80, w: 34, d: 24 }
+                ],
+                water: [lake],
+                decor: [
+                    toro(7.5, 3.5, { yaw: 0 }),
+                    toro(16.5, 3.5, { yaw: 0 }),
+                    torii(47.5, 39, { yaw: -0.45, scale: 1.45 }),
+                    torii(26, 80, { yaw: 0 }),
+                    boat(25, 55, { yaw: 0.9 }),
+                    waterfall(60.0, 42, 9.0, { yaw: -Math.PI / 2, w: 2.4 }),
+                    shrine(48, 105, { yaw: Math.PI, scale: 1.15 }),
+                    pagoda(16, 92, { yaw: 0.3 })
+                ],
+                extra: [].concat(
+                    forest(-4.5, 32, 2.6, 20, 11, 9825, { fir: true, gap: 2.5, clear: wet }),
+                    forest(-4, 62, 2.4, 8, 7, 9827, { fir: true, gap: 2.5, clear: wet.concat([keep(-8, 76, 9.5)]) }),
+                    forest(24, 93, 5.0, 3.2, 7, 9829, { gap: 2.4 }),
+                    forest(62, 74, 2.4, 9, 6, 9831, { fir: true, gap: 2.5, clear: wet }),
+                    crags(20.5, 19, 1.1, 3, 9833, { s: 1.1, h: 0.8 }),
+                    crags(56, 74, 1.2, 3, 9835, { s: 1.1, h: 0.8 })
+                ),
+                tee: { x: 12, z: 4.5 }, cup: { x: 48.5, z: 92.2 }
+            });
+        })(),
+
+        (function () {
+            /* 3. Crimson Bridge (Par 3, 50 × 50 basalt gorge).
+               Elevated basalt plateaus over a roaring mountain river gorge.
+               Fire diagonally off the high western crag straight across the
+               drop at the green, or lay up onto the eastern bench and roll
+               across the sweeping curved mountain bridge. */
+            var tee = butte(10, 6, 7.6, 6.6, 6.4, { wild: 0.06, facets: true });
+            var bench = butte(30, 10.5, 7.6, 6.6, 2.6, { wild: 0.06, facets: true });
+            var mesa = butte(30, 30, 10.2, 9.2, 1.9, { wild: 0.06, facets: true });
+            var bridge = road({ x: 32.5, z: 13.8, dir: 0.40, w: 3.6, y: 2.25, kind: 'fairway' },
+                [['arc', 14.5, -0.80]]);
+            bridge.hover = true;
+            return hakGorge({
+                name: 'Crimson Bridge', par: 3,
+                blurb: 'Off a high basalt crag across a river gorge. Carry the whole canyon straight at the flag, or play out to the east bench and cross the curved bridge.',
+                pads: [
+                    tee, bench, mesa, bridge,
+                    ledge(tee, 2.6, 2.0, 9841),
+                    ledge(mesa, 2.0, 1.8, 9843)
+                ].concat(
+                    basalt(33, 41.5, 9.6, 6.4, 12.4, 7),
+                    basalt(-3, 30, 7.2, 8.5, 13.2, 8),
+                    basalt(46, 2, 6.8, 6.6, 11.6, 9), [
+                    lay(tee, 10, 7.5, 2.4, 2.0, 'fairway'),
+                    lay(bench, 30, 10.5, 4.8, 4.2, 'fairway'),
+                    lay(mesa, 23.6, 33.4, 1.5, 1.3, 'sand', { wild: 0.05 }),
+                    lay(mesa, 29.8, 31.6, 5.2, 4.3, 'green', { wild: 0.05 })
+                ]),
+                fence: { x: -2, z: -4, w: 50, d: 48 },
+                river: { pts: [[-12, 20.5], [6, 19.5], [19, 18.8], [33, 20.5], [47, 23.0], [57, 24.5]], r: 2.0, depth: 0.85, seed: 9845 },
+                decor: [
+                    toro(6.0, 5.0, { yaw: 0.4 }),
+                    toro(14.0, 4.2, { yaw: 0.4 }),
+                    torii(34.2, 14.4, { yaw: -0.25 }),
+                    toro(29.8, 25.0, { yaw: 0 }),
+                    toro(34.8, 25.6, { yaw: 0 }),
+                    waterfall(3.6, 28, 8.5, { yaw: Math.PI / 2, w: 2.0 }),
+                    pagoda(43.5, 31, { yaw: -0.5 }),
+                    shrine(22, 41, { yaw: Math.PI - 0.3 })
+                ],
+                extra: [].concat(
+                    crags(6.2, 3.0, 1.0, 3, 9847, { s: 1.0, h: 0.8 }),
+                    crags(32.8, 8.5, 0.9, 2, 9849, { s: 0.9, h: 0.7 }),
+                    [tree(14.0, 3.2, { fir: true }), tree(25.5, 9.2, { fir: true }), tree(37.0, 33.5, { fir: true })]
+                ),
+                tee: { x: 10, z: 7.5 }, cup: { x: 29.8, z: 31.8 }
+            });
+        })(),
+
+        (function () {
+            /* 4. Switchback Ridge (Par 5, 64 × 98, S-shaped climb).
+               A mountain road climbing nearly five units in sweeping terraces:
+               SE tee up to the west bench, then forking round a deep mountain
+               tarn — either threading the narrow west ridge shortcut or taking
+               the wide east switchback — converging on the NW summit green. */
+            var land = commons(0, [
+                [{ d: 8, y: 0.0 },    [44, rgh], [14, fwy], [6, rgh]],
+                [{ d: 12, sz: 0.12 }, [38, rgh], [20, fwy], [6, rgh]],
+                [16,                  [6, rgh], [48, fwy], [10, rgh]],
+                [{ d: 12, sz: 0.14 }, [6, rgh], [12, fwy], [20, rgh], [20, fwy], [6, rgh]],
+                [20,                  [5, rgh], [11, fwy], [25, rgh], [17, fwy], [6, rgh]],
+                [{ d: 10, sz: 0.14 }, [6, rgh], [52, fwy], [6, rgh]],
+                [14,                  [8, rgh], [28, fwy], [28, rgh]],
+                [6,                   [64, rgh]]
+            ], { m: 12, multi: true });
+            var field = [].concat(
+                massif(-14, 52, 10, 2.6, 5),
+                massif(78, 48, 10, 2.6, 5),
+                [hill(20, 10, 4.5, 1.0), hill(52, 84, 5.0, 1.1)]
+            );
+            var g = carve(scoop(land.pads, { seed: 9861 }), field);
+            var tarnLobes = mere(28.5, 58, 6.2, 6.4, 5.2, 9863);
+            var tarn = pond(g, tarnLobes);
+            var wet = clearOf(tarnLobes, 1.0);
+            return hak({
+                name: 'Switchback Ridge', par: 5,
+                blurb: 'A mountain climb in sweeping terraces. Follow the wide east switchback round the high tarn, or thread the narrow west ridge trail to the summit.',
+                pads: g.concat(
+                    basalt(18, 9, 7.2, 5.8, 9.8, 10),
+                    basalt(56, 86, 7.6, 7.0, 14.0, 11),
+                    basalt(-9, 82, 6.8, 7.6, 13.2, 12), [
+                    inlay(g, 13.5, 31, 1.5, snd, 1.3),
+                    inlay(g, 48, 54, 1.6, snd, 1.3),
+                    inlay(g, 24.5, 82.5, 1.4, snd, 1.2),
+                    inlay(g, 17, 84, 4.6, grn, 4.0)
+                ]),
+                // S-shaped boundary following the climbing switchback from SE to NW.
+                fence: [
+                    { x: 32, z: -2, w: 32, d: 38 },
+                    { x: -1, z: 18, w: 66, d: 58 },
+                    { x: -1, z: 72, w: 41, d: 26 }
+                ],
+                water: [tarn],
+                decor: [
+                    toro(46.5, 3.0, { yaw: 0 }),
+                    toro(55.5, 3.0, { yaw: 0 }),
+                    torii(4.0, 28, { yaw: Math.PI / 2 }),
+                    torii(60.0, 58, { yaw: Math.PI / 2 }),
+                    pagoda(39, 86, { yaw: -0.4 }),
+                    shrine(17, 96.5, { yaw: Math.PI })
+                ],
+                extra: [].concat(
+                    thicket([[26, 42, 4.2, 3.2, 12], [29, 14, 3.6, 3.4, 10]], 9865, { gap: 1.6, still: true, clear: wet }),
+                    forest(-4.5, 44, 2.4, 20, 11, 9867, { fir: true, gap: 2.5 }),
+                    forest(68.5, 38, 2.4, 20, 11, 9869, { fir: true, gap: 2.5 }),
+                    forest(44, 86, 4.5, 4, 8, 9871, { gap: 2.4 }),
+                    crags(22.5, 48, 1.2, 3, 9873, { s: 1.1, h: 0.8 }),
+                    crags(38.5, 62, 1.2, 3, 9875, { s: 1.0, h: 0.7 })
+                ),
+                tee: { x: 51, z: 4 }, cup: { x: 17, z: 84 }
+            });
+        })(),
+
+        (function () {
+            /* 5. Two Valleys (Par 4, 54 × 72, L-shaped dogleg right).
+               A sharp L-shaped dogleg right round a clustered basalt spur.
+               The safe north valley takes the wide left fairway and leaves an
+               approach east across a deep mountain brook to the green; the
+               daring line cuts northeast over the spur into the east valley
+               for a short dry wedge straight up the throat. */
+            var spur = granite(26.2, 24.5, 3.8, 5.2, 7.6, { wild: 0.12, seed: 201 });
+            var spurTop = granite(25.4, 23.6, 2.4, 3.0, 11.4, { wild: 0.14, seed: 207 });
+            var land = commons(0, [
+                [{ d: 8, y: 4.4 },    [6, rgh], [12, fwy], [36, rgh]],
+                [{ d: 6, sz: -0.4 },  [54, rgh]],
+                [28,                  [6, rgh], [14, fwy], [13, rgh], [14, fwy], [7, rgh]],
+                [22,                  [6, rgh], [18, fwy], [11, rgh], [15, fwy], [4, rgh]],
+                [8,                   [54, rgh]]
+            ], { m: 12, multi: true });
+            var field = talus(spur, 0.32, 9881).filter(function (b) {
+                return b.cx - b.r > 20.4 && b.cx + b.r < 32.6;
+            }).concat(
+                massif(-14, 38, 10, 2.5, 5),
+                massif(68, 34, 10, 2.5, 5),
+                [hill(39, 9, 4.2, 0.9), hill(13, 66, 4.0, 0.7)]
+            );
+            var g = carve(scoop(land.pads, { seed: 9882 }), field);
+            var brook = burn([[29.5, 42.5], [29.0, 50], [30.2, 57], [29.2, 65], [29.8, 72]], 1.75, 2.2, 9883);
+            var stream = pond(g, brook);
+            var wet = clearOf(brook, 1.0);
+            return hak({
+                name: 'Two Valleys', par: 4,
+                blurb: 'A hard dogleg right round a wooded basalt spur. Play safe up the north valley and cross the brook, or fly the spur into the east valley for a dry wedge in.',
+                pads: g.concat([spur, spurTop],
+                    basalt(45, 7, 6.8, 6.2, 11.4, 13),
+                    basalt(56, 62, 6.4, 6.8, 12.6, 14), [
+                    inlay(g, 19.5, 48, 1.4, snd, 1.2),
+                    inlay(g, 37.5, 57.5, 1.4, snd, 1.2),
+                    inlay(g, 42.5, 53, 4.5, grn, 3.9)
+                ]),
+                // L-shaped boundary wrapping the north leg and east valley.
+                fence: [
+                    { x: -2, z: -2, w: 30, d: 68 },
+                    { x: 24, z: 16, w: 32, d: 52 }
+                ],
+                water: [stream],
+                decor: [
+                    toro(7.5, 3.5, { yaw: 0 }),
+                    toro(16.5, 3.5, { yaw: 0 }),
+                    torii(30.0, 41.0, { yaw: 0 }),
+                    torii(4.5, 46, { yaw: Math.PI / 2 }),
+                    waterfall(50.2, 60, 8.4, { yaw: -Math.PI / 2, w: 1.8 }),
+                    shrine(43, 66.5, { yaw: Math.PI }),
+                    pagoda(8, 65, { yaw: 0.5 })
+                ],
+                extra: [].concat(
+                    thicket([[25, 34, 2.6, 3.2, 8], [26.5, 15, 2.5, 2.6, 6]], 9885, { gap: 1.5, still: true, clear: wet }),
+                    forest(-4, 34, 2.4, 18, 10, 9887, { fir: true, gap: 2.5 }),
+                    forest(58, 34, 2.4, 16, 9, 9889, { fir: true, gap: 2.5 }),
+                    forest(15, 68, 5, 2.4, 6, 9891, { gap: 2.4, clear: wet }),
+                    crags(34, 18, 1.2, 3, 9893, { s: 1.1, h: 0.8 }),
+                    crags(21, 56, 1.1, 2, 9895, { s: 1.0, h: 0.7 })
+                ),
+                tee: { x: 12, z: 4.5 }, cup: { x: 42.5, z: 53.5 }
+            });
+        })(),
+
+        (function () {
+            /* 6. The Summit Shrine (Par 5, 64 × 104, flared amphitheatre).
+               The grand closer: through a crimson torii gate into a huge
+               volcanic amphitheatre with three ways to the sacred summit bowl
+               green. Hug the tighter west crag trail, sweep wide along the
+               east terrace, or leap boldly onto the volcanic island standing
+               in the deep central caldera lake. */
+            var isle = butte(32, 41, 7.6, 8.6, 2.5, { wild: 0.08, facets: true });
+            var land = commons(0, [
+                [{ d: 6, y: 4.2 },    [24, rgh], [16, fwy], [24, rgh]],
+                [{ d: 5, sz: -0.44 }, [64, rgh]],
+                [11,                  [8, rgh], [48, fwy], [8, rgh]],
+                [42,                  [5, rgh], [11, fwy], [31, rgh], [12, fwy], [5, rgh]],
+                [10,                  [8, rgh], [48, fwy], [8, rgh]],
+                [{ d: 8, sz: 0.25 },  [64, rgh]],
+                [18,                  [64, rgh]],
+                [4,                   [64, rgh]]
+            ], { m: 14, multi: true });
+            var field = ring(32, 90, 8.8, 3.8, 1.35, 10).concat(
+                massif(-16, 46, 10, 2.8, 5),
+                massif(80, 46, 10, 2.8, 5),
+                [hill(15, 78, 3.4, 0.45), hill(49, 78, 3.4, 0.45)]
+            );
+            var g = carve(scoop(land.pads, { seed: 9901 }), field);
+            var gorgeTarn = mere(31.5, 43, 10.6, 15.6, 5.6, 9903);
+            var lake = pond(g, gorgeTarn);
+            var wet = clearOf(gorgeTarn, 1.0);
+            return hak({
+                name: 'The Summit Shrine', par: 5,
+                blurb: 'Three roads to a sacred summit bowl: the tighter west crag trail, the wide east terrace, or the bold island leap through the heart of the gorge.',
+                pads: g.concat([
+                    isle,
+                    lay(isle, 32, 41, 4.9, 5.6, 'fairway')
+                ],
+                    basalt(-9, 44, 7.6, 13, 14.2, 15),
+                    basalt(73, 44, 7.6, 13, 14.2, 16),
+                    basalt(14, 106, 8.6, 6.8, 13.6, 17),
+                    basalt(50, 106, 8.6, 6.8, 13.6, 18), [
+                    inlay(g, 12, 54, 1.4, snd, 1.2),
+                    inlay(g, 52, 52, 1.5, snd, 1.3),
+                    inlay(g, 24, 70, 1.4, snd, 1.2),
+                    inlay(g, 40, 70, 1.4, snd, 1.2),
+                    inlay(g, 32, 90, 4.4, grn, 4.0)
+                ]),
+                // Grand amphitheatre boundary: narrows at the torii gate and summit shrine, opens wide around the twin flanks.
+                fence: [
+                    { x: 18, z: -2, w: 28, d: 16 },
+                    { x: -2, z: 12, w: 68, d: 66 },
+                    { x: 10, z: 76, w: 44, d: 28 }
+                ],
+                water: [lake],
+                decor: [
+                    toro(26.5, 2.5, { yaw: 0 }),
+                    toro(37.5, 2.5, { yaw: 0 }),
+                    torii(32, 23, { yaw: 0, scale: 1.35 }),
+                    torii(20, 74, { yaw: 0.25 }),
+                    torii(44, 74, { yaw: -0.25 }),
+                    toro(24.5, 84, { yaw: 0 }),
+                    toro(39.5, 84, { yaw: 0 }),
+                    pagoda(12, 88, { yaw: 0.35 }),
+                    shrine(32, 103.5, { yaw: Math.PI, scale: 1.25 }),
+                    boat(23, 52, { yaw: 0.6 })
+                ],
+                extra: [].concat(
+                    forest(-4.5, 26, 2.6, 12, 8, 9905, { fir: true, gap: 2.5 }),
+                    forest(68.5, 26, 2.6, 12, 8, 9907, { fir: true, gap: 2.5 }),
+                    forest(-4.5, 68, 2.6, 14, 9, 9909, { fir: true, gap: 2.5 }),
+                    forest(68.5, 68, 2.6, 14, 9, 9911, { fir: true, gap: 2.5 }),
+                    forest(11, 95, 3.8, 3, 5, 9913, { gap: 2.4 }),
+                    forest(53, 95, 3.8, 3, 5, 9915, { gap: 2.4 }),
+                    crags(17.5, 31, 1.2, 3, 9917, { s: 1.1, h: 0.8 }),
+                    crags(46.5, 31, 1.2, 3, 9919, { s: 1.1, h: 0.8 })
+                ),
+                tee: { x: 32, z: 3 }, cup: { x: 32, z: 90 }
+            });
+        })()
+    ];
 
     /* The kinds of golf, and the picker's tabs over them.
 
@@ -10827,6 +11352,14 @@
             blurb: 'Six holes on one piece of links, side by side the way a real course is. You can see the next hole from this one, and a wild drive finishes on it — out of bounds is only the edge of the property.',
             theme: 'nordic',
             holes: lyngvik
+        },
+        {
+            id: 'hakone',
+            group: 'long',
+            name: 'Hakone Peaks',
+            blurb: 'Six sweeping Japanese highland holes across volcanic ridges, basalt gorges and caldera lakes — with split fairways, island shortcuts and mountain shrines on every hole.',
+            theme: 'hakone',
+            holes: hakone
         }
     ];
 
@@ -11857,7 +12390,7 @@
         par: 0,
         open: true,
         blurb: 'Targets at 50 to 250 m, unlimited balls, and the swing school.',
-        bag: ['driver', 'iron5', 'iron', 'iron9', 'pitch', 'wedge', 'chipper', 'putter', 'mallet', 'checker'],
+        bag: ['driver', 'wood3', 'iron5', 'iron', 'iron9', 'pitch', 'wedge', 'lob', 'chipper', 'putter', 'mallet', 'checker'],
         pads: [
             pad(7, 2, 6, 6, 0.1, 'wood'),                         // elevated tee deck
             pad(8.5, 3.5, 3, 3, 0.14, 'green'),                   // tee mat
@@ -11927,7 +12460,7 @@
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,
-        chalet: chalet, cairn: cairn, lift: lift, waterfall: waterfall, blocks: blocks, cart: cart, torii: torii, toro: toro, pagoda: pagoda,
+        chalet: chalet, cairn: cairn, lift: lift, waterfall: waterfall, blocks: blocks, cart: cart, torii: torii, toro: toro, pagoda: pagoda, shrine: shrine,
         hill: hill, ring: ring, pond: pond, burn: burn, mere: mere, carve: carve, gully: gully, clearOf: clearOf, widen: widen, ridge: ridge, whorl: whorl, ravine: ravine,
         shape: shape, dunes: dunes, ground: ground, circle: circle, inlay: inlay, dress: dress,
         keep: keep,

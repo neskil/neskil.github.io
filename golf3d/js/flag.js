@@ -72,7 +72,7 @@
                      lines: [['NESKIL', 0.30], ['GOLF CLUB', 0.16]], sub: 'Members & guests' },
         whinstone: { cloth: '#f3d23a', ink: '#1a1a1a', accent: '#1a1a1a', motif: 'check',
                      lines: [['NESKIL', 0.30], ['LINKS', 0.20]], sub: 'Golf Inc. · Est. 2025' },
-        lyngvik:   { cloth: '#f4f1e6', ink: '#1f4e8c', accent: '#d8a93a', motif: 'stripes',
+        lyngvik:   { cloth: '#1f4e8c', ink: '#f4f1e6', accent: '#e5b73b', motif: 'stripes',
                      lines: [['NESKIL', 0.30], ['LYNGVIK', 0.17]], sub: 'Mind the fescue' },
         dunmore:   { cloth: '#6a3b86', ink: '#f6ecff', accent: '#c79be0', motif: 'stripes',
                      lines: [['NESKIL', 0.30], ['HEATH', 0.20]], sub: 'Mind the heather' },
@@ -86,6 +86,8 @@
                      lines: [['NESKIL', 0.30], ['EMBERWOOD', 0.14]], sub: 'Mind the leaves' },
         blossom:   { cloth: '#f7c4da', ink: '#7a1f4a', accent: '#ffffff', motif: 'pennant',
                      lines: [['NESKIL', 0.30], ['BLOSSOM', 0.17]], sub: 'Petals on the green are rub of the green' },
+        hakone:    { cloth: '#b82e24', ink: '#f8f2e4', accent: '#f2c14e', motif: 'peaks',
+                     lines: [['NESKIL', 0.30], ['HAKONE', 0.18]], sub: 'Two roads, one summit' },
         range:     { cloth: '#2a2f36', ink: '#ffffff', accent: '#f2c21b', motif: 'target',
                      lines: [['NESKIL', 0.30], ['RANGE', 0.20]], sub: 'Golf Inc. · Balls on us' },
         // Not courses
@@ -105,7 +107,7 @@
         seaside: 'seaside', quarry: 'quarry', park: 'halfmoon', works: 'works', arcade: 'parlour',
         clockwork: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee', station: 'orbital', dream: 'fractal', prism: 'prism', stage: 'encore',
         parkland: 'parkland', links: 'whinstone', nordic: 'lyngvik', heath: 'dunmore', canyon: 'redstone',
-        alpine: 'alpine', autumn: 'emberwood', spring: 'blossom', neon: 'neon'
+        alpine: 'alpine', autumn: 'emberwood', spring: 'blossom', hakone: 'hakone', neon: 'neon'
     };
 
     var owner = null;          // hole → course id, built on first ask

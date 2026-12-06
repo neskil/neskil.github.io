@@ -244,6 +244,46 @@
             range: { peak: 34, depth: 110, gap: 10, rise: 36, soft: true, scale: 1.1, snowline: 0.78, treeline: 0.7,
                 rock: '#5d6e58', snow: '#f4f6f8', forest: '#2c5530' }
         },
+        /* Hakone Peaks: Japanese volcanic highlands — misty mountain ridges,
+           dark basalt crags with snow on the highest peaks, deep sugi cedar
+           forests punctuated by crimson maples (momiji), jade caldera water,
+           and vermilion torii gates and mountain shrines. Crisp morning sky
+           fading to pale mountain mist, with a low warm sun raking across the
+           terraces and gorges so the elevation reads from every tee. */
+        hakone: {
+            air: 2.0,
+            sky: [0x2b4b7a, 0xd8e2ec],
+            fog: 0xd8e2ec,
+            sun: 0xffe4bc, sunPos: [-13, 10, 9], ambient: 0x9eb8d4, ambientI: 0.58,
+            grass: ['#479652', '#3d8848'],
+            rail: 0xc8402a,
+            surroundY: -5.6, surround: 'floor', floor: '#263f2e',
+            relief: 4.8,
+            ridge: { colour: '#29384a', cap: '#eef3f8', peak: 19, rough: 0.62 },
+            range: { peak: 58, depth: 120, gap: 0, rise: 16, snowline: 0.56, treeline: 0.36,
+                rock: '#3d4652', snow: '#f2f6fa', forest: '#1e3c2c' },
+            creek: { w: 1.5, mud: 0x454a44, stone: 0x6f757a, reeds: 0x4f783a },
+            water: 0x1c6f7c,
+            side: '#464d53',
+            leaf: [0x1f4b30, 0x2a5a38, 0xb82e24],
+            fringe: {
+                shrubs: [
+                    { shape: 'bush', colour: 0x224b2e, size: 0.6 },
+                    { shape: 'bush', colour: 0x9e3222, size: 0.5 },
+                    { shape: 'rock', colour: 0x565c62, size: 0.48 },
+                    { shape: 'bush', colour: 0x2f5a38, size: 0.55 }
+                ],
+                trees: 0.32, conifer: 0.72, leaf: [0x1e4a30, 0x2a5a38, 0xb82e24], density: 0.55
+            },
+            woods: {
+                density: 0.92, conifer: 0.72, h: [3.8, 7.0], reach: 64,
+                leaf: [0x1d472e, 0x265436, 0x1a3e29, 0x2d5e3a, 0x1f4b30, 0xb82e24, 0xd44a28]
+            },
+            strata: [
+                [-99, '#22262c'], [-3.0, '#2e343c'], [0.5, '#3b424b'], [3.5, '#464e57'],
+                [6.8, '#3d454e'], [9.8, '#545d66'], [12.5, '#68717a']
+            ]
+        },
         links: {
             air: 1.3,
             /* Open country under a big cold sky. The one theme whose surround
@@ -294,14 +334,16 @@
            Danish and Swedish courses). Greener and softer than Whinstone,
            under a higher, paler northern sky, with golden fescue standing on
            the mounds between the holes (the course dresses those, life.js →
-           fescue) and in tussocks along the edge, juniper among it, and pine
-           and birch in the woods round the property. */
+           fescue) and in tussocks along the edge, juniper among it, and pines
+           in the woods round the property (the owner on Neighbours: "the Pines
+           look great but the other tree looks a bit out of place"). */
         nordic: {
             air: 1.3,
             sky: [0x6d9ccb, 0xdde9f0],
             fog: 0xdde9f0,
             sun: 0xfff3dc, sunPos: [-12, 10, 12], ambient: 0xbcd0de, ambientI: 0.55,
             grass: ['#76a957', '#699d4c'],
+            leaf: [0x33553a, 0x4a7242, 0x5d8448],
             rail: 0xeef0ea,
             surroundY: -0.55, surround: 'floor', floor: '#4f7440',
             ridge: { colour: '#55704a', cap: '#8fa178', peak: 8, rough: 0.4 },
@@ -315,9 +357,9 @@
                     { shape: 'tussock', colour: 0xd6c78e, size: 0.4 },
                     { shape: 'bush', colour: 0x3f5a3a, size: 0.55 }
                 ],
-                trees: 0.12, conifer: 0.7, leaf: [0x35573a, 0x4d7444], density: 0.7
+                trees: 0.12, conifer: 1, leaf: [0x35573a, 0x4d7444], density: 0.7
             },
-            woods: { density: 0.42, conifer: 0.65, h: [3, 5.2], reach: 54, leaf: [0x33553a, 0x4a7242, 0x5d8448] },
+            woods: { density: 0.42, conifer: 1, h: [3, 5.2], reach: 54, leaf: [0x33553a, 0x4a7242, 0x5d8448] },
             range: { peak: 16, depth: 110, gap: 22, rise: 30, soft: true, scale: 1.4, snowline: 99, treeline: 0.55,
                 rock: '#6a8452', snow: '#ffffff', forest: '#3d5e3a' },
             creek: { w: 1.4, mud: 0x7d7352, stone: 0x9a978c, reeds: 0xb3a66c }

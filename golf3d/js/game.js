@@ -797,9 +797,12 @@
 
         // The sky is part of the hole: chosen from the course and the hole
         // number, so it is the same sky every time you come back to this one.
+        // An estate course (Lyngvik Links: six holes on one piece of ground)
+        // holds one sky across all six — walking to the next tee does not turn
+        // golden hour into a rain squall.
         var ref = holeRef(i);
         state.weather = G3.weather
-            ? G3.weather.pick(ref.id, ref.index, themeAt(i))
+            ? G3.weather.pick(ref.id, hole.estate ? 0 : ref.index, themeAt(i))
             : null;
         R.buildHole(hole, themeAt(i), state.weather);
         A.ambience(state.weather);
@@ -1038,8 +1041,8 @@
         if (needle) { pressNeedle(); return; }
         if (state.phase !== 'aim') return;
         if (state.aim.power < C.MIN_POWER) { askForPower(); return; }
-        var over = P.overdraw(state.aim.power, state.club.power);
-        // A shape has to be struck, whatever the meter says (swing.js).
+        var over = deckHard(P.overdraw(state.aim.power, state.club.power));
+        // A shape — or driver off the deck — has to be struck, whatever the meter says (swing.js).
         if (SW.armsShape(shapeNow(), over)) { openGate(over); return; }
         strike(null);
     }
@@ -1097,9 +1100,9 @@
         }
         // Last, so nothing above can put back what a bunker takes away
         // (physics.fromLie): out of sand a long club has a lower ceiling.
-        shot.power = P.fromLie(shot.power, state.club, lie && P.lieOf(lie.pad));
+        shot.power = P.fromLie(shot.power, state.club, lie && P.lieOf(lie.pad, state.world.hole));
         // …and sand between the face and the ball takes most of the backspin.
-        shot.bite = (shot.bite || 0) * P.lieSpin(lie && P.lieOf(lie.pad));
+        shot.bite = (shot.bite || 0) * P.lieSpin(lie && P.lieOf(lie.pad, state.world.hole));
         if (!P.launch(state.world, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return;
         if (ask) state.world.ball.bite = shot.bite;
         // The range asks of every shot whether it went past the line (see
@@ -1315,8 +1318,9 @@
     var gate = null;
 
     function openGate(over) {
-        gate = SW.start(SW.shapeOver(shapeNow(), over));
+        gate = SW.start(deckHard(SW.shapeOver(shapeNow(), over)));
         gate.shape = shapeNow() !== 'straight' ? shapeNow() : null;
+        if (offDeck() && !SW.assisted()) gate.mult = C.DECK.MULT;
         A.tick(0.5);
         $('power-track').classList.add('gate');
         $('gate').hidden = false;
@@ -2004,6 +2008,17 @@
         return offDeck() ? SW.deckOver(over) : over;
     }
 
+    /* A club's forgiveness off clean turf (e.g. 3 Wood's `fairwayTol`): on
+       fairway or tee it widens the straight-line corridor so a fairway wood
+       is easier to hit straight than a 5 iron; out of rough, beach or sand
+       it plays plain. */
+    function clubTolMult() {
+        if (!state || !state.club || !state.club.fairwayTol) return 1;
+        var hole = state.world.hole, b = state.world.ball;
+        var onTee = state.course.isRange || (Math.abs(b.x - hole.tee.x) + Math.abs(b.z - hole.tee.z) < 0.5);
+        return (onTee || lieKind() === 'fairway') ? state.club.fairwayTol : 1;
+    }
+
     // `upTo` is set for a backspin strike: how far back up the thumb let go.
     function swipeStrike(cross, upTo) {
         var sw = swipe;
@@ -2031,7 +2046,8 @@
             rawOver: P.overdraw(state.aim.power, state.club.power),
             putt: (state.club.loft || 0) < 9 * Math.PI / 180,
             shapes: !picked && tune.shapes === 'on' && bendable.length ? bendable : null,
-            deck: offDeck()
+            deck: offDeck(),
+            tolMult: clubTolMult()
         });
         var g = SW.swipeGate(read);
         g.lefty = flip;
@@ -2156,7 +2172,7 @@
         $('sc2-trail').setAttribute('points', line);
         var end = pts[pts.length - 1];
         attrs('sc2-end', { cx: end ? X(end[0]) : W / 2, cy: end ? Y(end[1]) : pad });
-        var tol = SW.swipeTol(read.over, read.feel), half = Math.tan(tol) * (H - 2 * pad);
+        var tol = SW.swipeTol(read.over, read.feel, read.putt, read.tolMult), half = Math.tan(tol) * (H - 2 * pad);
         $('sc2-cone').setAttribute('points', [W / 2, H - pad, W / 2 - half, pad, W / 2 + half, pad].join(' '));
         attrs('sc2-ideal', { x1: W / 2, y1: H - pad, x2: W / 2, y2: pad });
         $('sc2-svg').setAttribute('class', 'sc2-svg ' + (read.perfect ? 'good' : !read.junk && Math.abs(read.off) < 0.5 ? 'meh' : 'bad'));
@@ -2542,7 +2558,7 @@
     // The line's clean lean for the shot in hand, as the strike will read it.
     function laneTol() {
         var over = deckHard(SW.shapeOver(shapeNow(), P.overdraw(state.aim.power, state.club.power)));
-        return SW.swipeTol(over, tune.feel, (state.club.loft || 0) < 9 * Math.PI / 180);
+        return SW.swipeTol(over, tune.feel, (state.club.loft || 0) < 9 * Math.PI / 180, clubTolMult());
     }
 
     function lineZone(angle) {
@@ -2727,6 +2743,7 @@
         }
         var g = SW.arcGate(a);
         g.shape = a.shape !== 'straight' ? a.shape : null;
+        if (offDeck() && !SW.assisted()) g.mult = (g.mult || 1) * C.DECK.MULT;
         strike(g);
     }
 
@@ -2803,6 +2820,7 @@
         needle = null;
         var g = SW.needleGate(n);
         g.shape = shapeNow() !== 'straight' ? shapeNow() : null;
+        if (offDeck() && !SW.assisted()) g.mult = (g.mult || 1) * C.DECK.MULT;
         strike(g);
     }
 
@@ -2883,7 +2901,7 @@
         if (!auto && tutor === TUTOR_BAG && !$('coach').hidden) tutorSet(TUTOR_BAG + 1);
         syncClubs();
         syncPower();
-        if (state.phase === 'aim' && offDeck()) toast('Driver off the fairway: harder to strike');
+        if (state.phase === 'aim' && offDeck()) toast('Driver off the fairway: harder to strike (+15% miss penalty)');
     }
 
     // dir is +1 or -1; wraps round the bag either way, so a swipe the wrong
@@ -3556,7 +3574,7 @@
         var hole = state.world.hole, b = state.world.ball, putter = null, i;
         for (i = 0; i < state.bag.length; i++) if (state.bag[i].id === 'putter') putter = state.bag[i];
         var under = state.course.isRange ? null : P.surfaceUnder(hole, b.x, b.z, b.y + P.stepUp(hole));
-        var kind = under ? P.lieOf(under.pad) : null;
+        var kind = under ? P.lieOf(under.pad, hole) : null;
         var lieBag = null, why = null;
         if (putter && hole.longGame && kind === 'green') {
             lieBag = [putter];
@@ -4830,7 +4848,7 @@
     function lieKind() {
         var b = state.world.ball;
         var lie = P.surfaceUnder(state.world.hole, b.x, b.z, b.y + P.stepUp(state.world.hole));
-        return lie ? P.lieOf(lie.pad) : null;
+        return lie ? P.lieOf(lie.pad, state.world.hole) : null;
     }
 
     function runKind() {

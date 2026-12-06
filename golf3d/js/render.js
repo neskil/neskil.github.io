@@ -2099,6 +2099,7 @@
             /* Two leaf greens, so a treeline is not one colour repeated — or
                a theme's own (`theme.leaf`: the two, then the round trees'
                warm one), which is how the autumn course turns its trees. */
+            conifer: theme.woods && theme.woods.conifer !== undefined ? theme.woods.conifer : 0.5,
             leaf: [
                 new THREE.MeshLambertMaterial({
                     color: new THREE.Color(theme.leaf ? theme.leaf[0] : 0x3d7a32).multiplyScalar(1 - wet * 0.22)
@@ -6174,7 +6175,10 @@
         // Tall enough to look like a tree from the ball, which is lower down
         // than the collision box needs to be: the wall stops the ball, the
         // canopy stops the player thinking the hole is open there.
-        var h = wall.h * (1.05 + a * 0.5);
+        var conChance = R.surf && R.surf.conifer !== undefined ? R.surf.conifer : 0.5;
+        var isCon = !wall.fir && a < conChance;
+        var isBroad = !wall.fir && !isCon;
+        var h = wall.h * (1.05 + a * 0.5) * (isBroad ? 0.78 : 1);
         var crown = Math.max(B.hw, B.hd) * (2.6 + b * 1.1);
         var leaf = R.surf.leaf[a < 0.5 ? 0 : 1];
 
@@ -6213,7 +6217,7 @@
             mesh.scale.set(spire / 0.38, tall, spire / 0.38);
             mesh.position.set(0, foot + 0.09 * tall, 0);
             mesh.rotation.y = a * 6.283;
-        } else if (a < 0.5) {
+        } else if (isCon) {
             // A conifer, from 1.4 crowns under the top of the trunk to 1.4 over it.
             mesh = new THREE.Mesh(treeShape('conifer', Math.floor(b * 3), lo, true), cardLeaf(leaf));
             mesh.scale.set(crown * 2.9, crown * 2.8, crown * 2.9);
@@ -6225,8 +6229,8 @@
                as several kinds and the autumn course keeps its third colour. */
             mesh = new THREE.Mesh(treeShape('broadleaf', Math.floor(a * 6) % 3, lo, true),
                 cardLeaf(b > 0.62 ? (R.surf.leafWarm || leaf) : leaf));
-            mesh.scale.setScalar(crown * 1.75);
-            mesh.position.set(0, lift + crown * 0.1, 0);
+            mesh.scale.setScalar(crown * 2.05);
+            mesh.position.set(0, lift - crown * 0.25, 0);
             mesh.rotation.y = b * 6.283;
         }
         mesh.castShadow = true;
@@ -6425,6 +6429,8 @@
             stone: new THREE.MeshLambertMaterial({ color: 0x9a968c }),
             plaster: new THREE.MeshLambertMaterial({ color: 0xece4d4 }),
             roof: new THREE.MeshLambertMaterial({ color: 0x3e4147 }),
+            timber: new THREE.MeshLambertMaterial({ color: 0x4f3424 }),
+            gold: new THREE.MeshLambertMaterial({ color: 0xd9a840 }),
             glow: new THREE.MeshBasicMaterial({ color: 0xffe2a8 })
         };
         var G = GARDEN, i, m;
@@ -6476,6 +6482,50 @@
             }
             part(new THREE.CylinderGeometry(0.07, 0.1, 2.4, 6), G.black, 0, y + 1.1, 0);
             for (i = 0; i < 5; i++) part(new THREE.TorusGeometry(0.2, 0.04, 4, 10), G.black, 0, y + 0.5 + i * 0.3, 0).rotation.x = Math.PI / 2;
+        } else if (kind === 'shrine') {
+            // A mountain Shinto sanctuary (Hakone Peaks): stone plinth and
+            // steps, timber veranda, vermilion colonnade, lit shoji sanctum,
+            // swept tiled gable roof with gold chigi and katsuogi ridge billets.
+            part(new THREE.BoxGeometry(5.8, 0.8, 4.4), G.stone, 0, 0.1, 0);
+            part(new THREE.BoxGeometry(2.4, 0.34, 1.0), G.stone, 0, 0.22, 2.55);
+            part(new THREE.BoxGeometry(2.4, 0.18, 0.55), G.stone, 0, 0.08, 3.15);
+            part(new THREE.BoxGeometry(5.3, 0.24, 3.9), G.timber, 0, 0.62, 0);
+            part(new THREE.BoxGeometry(4.0, 2.1, 2.6), G.plaster, 0, 1.78, -0.15);
+            part(new THREE.BoxGeometry(1.7, 1.35, 0.08), G.glow, 0, 1.65, 1.17);
+            part(new THREE.BoxGeometry(1.85, 0.14, 0.12), G.timber, 0, 2.36, 1.18);
+            for (i = -2; i <= 2; i++) {
+                if (i === 0) continue;
+                part(new THREE.CylinderGeometry(0.11, 0.13, 2.25, 8), G.red, i * 1.18, 1.85, 1.65);
+            }
+            for (i = -1; i <= 1; i += 2) {
+                part(new THREE.CylinderGeometry(0.11, 0.13, 2.25, 8), G.red, i * 2.36, 1.85, -1.55);
+                part(new THREE.BoxGeometry(0.12, 0.12, 3.4), G.red, i * 2.48, 1.25, 0.05);
+            }
+            part(new THREE.BoxGeometry(5.2, 0.22, 0.22), G.red, 0, 2.95, 1.65);
+            // Swept tiled roof planes on front and back slopes.
+            for (i = -1; i <= 1; i += 2) {
+                var rp = new THREE.BoxGeometry(6.6, 0.18, 3.2, 10, 1, 6), rpos = rp.attributes.position;
+                for (var vi = 0; vi < rpos.count; vi++) {
+                    var rx = rpos.getX(vi) / 3.3, rz = (rpos.getZ(vi) * i + 1.6) / 3.2;
+                    rpos.setY(vi, rpos.getY(vi) + 0.32 * rx * rx * rx * rx + 0.22 * rz * rz);
+                }
+                rp.computeVertexNormals();
+                m = part(rp, G.roof, 0, 3.55, i * 1.28);
+                m.rotation.x = i * 0.44;
+            }
+            // Ridge beam, gold katsuogi billets, and crossed chigi finials.
+            part(new THREE.BoxGeometry(6.4, 0.34, 0.42), G.black, 0, 4.35, 0);
+            part(new THREE.BoxGeometry(6.55, 0.12, 0.46), G.gold, 0, 4.54, 0);
+            for (i = -1; i <= 1; i++) {
+                m = part(new THREE.CylinderGeometry(0.14, 0.14, 1.15, 8), G.gold, i * 1.45, 4.65, 0);
+                m.rotation.x = Math.PI / 2;
+            }
+            for (i = -1; i <= 1; i += 2) {
+                for (var s2 = -1; s2 <= 1; s2 += 2) {
+                    m = part(new THREE.BoxGeometry(0.14, 1.45, 0.18), G.gold, i * 2.55, 4.65, s2 * 0.22);
+                    m.rotation.x = -s2 * 0.48;
+                }
+            }
         }
     }
 
@@ -6785,7 +6835,7 @@
             addArcadeProp(dg, d, kind);
         } else if (kind === 'chalet' || kind === 'cairn' || kind === 'lift' || kind === 'waterfall') {
             addAlpineProp(dg, d, kind, hole, theme);
-        } else if (kind === 'torii' || kind === 'toro' || kind === 'pagoda') {
+        } else if (kind === 'torii' || kind === 'toro' || kind === 'pagoda' || kind === 'shrine') {
             addGardenProp(dg, kind);
         } else if (kind === 'manor' || kind === 'pin') {
             addLyngProp(dg, d, kind);
@@ -8253,7 +8303,7 @@
             color: 0xd9d4c2, shininess: 12, specular: 0x33342f
         });
         var geo = new THREE.CylinderGeometry(0.06, 0.08, 0.8, 6);
-        var gap = 9, r, i, k;
+        var gap = hole.estate ? 13 : 9, r, i, k;
         /* Nothing within this of the tee. A boundary can legitimately run
            behind a teeing ground and two of these holes have one that does,
            but the bag rides in front of the camera at a fixed offset and a
@@ -8262,11 +8312,13 @@
         var CLEAR_OF_TEE = 7;
 
         /* A stake goes on the edge of a rectangle unless that edge is inside
-           another one — where two rectangles overlap to make a dogleg, the
-           line through the middle of the elbow is not a boundary at all and a
-           row of stakes across it would be describing a wall that is not
-           there. Nudged a hair outwards before the test, because the shared
-           edge of two touching rectangles is on the boundary of both. */
+           another one — where two rectangles overlap or touch (a dogleg, or
+           Lyngvik's three-rectangle estate), the line through the middle is
+           not a boundary at all and a row of stakes across it would describe
+           a wall that is not there. Nudged a hair outwards along the edge's
+           normal (and forward along its tangent at corners) before testing,
+           because the shared edge of two touching rectangles lies on the
+           boundary of both. */
         function inside(x, z, skip) {
             var q;
             for (q = 0; q < rects.length; q++) {
@@ -8279,11 +8331,12 @@
 
         for (r = 0; r < rects.length; r++) {
             var f = rects[r];
+            // [x0, z0, x1, z1, outNx, outNz, tanX, tanZ]
             var sides = [
-                [f.x, f.z, f.x + f.w, f.z],
-                [f.x + f.w, f.z, f.x + f.w, f.z + f.d],
-                [f.x + f.w, f.z + f.d, f.x, f.z + f.d],
-                [f.x, f.z + f.d, f.x, f.z]
+                [f.x, f.z, f.x + f.w, f.z, 0, -1, 1, 0],
+                [f.x + f.w, f.z, f.x + f.w, f.z + f.d, 1, 0, 0, 1],
+                [f.x + f.w, f.z + f.d, f.x, f.z + f.d, 0, 1, -1, 0],
+                [f.x, f.z + f.d, f.x, f.z, -1, 0, 0, -1]
             ];
             for (i = 0; i < sides.length; i++) {
                 var s0 = sides[i];
@@ -8293,7 +8346,7 @@
                     var t = k / n;
                     var x = s0[0] + (s0[2] - s0[0]) * t;
                     var z = s0[1] + (s0[3] - s0[1]) * t;
-                    if (inside(x, z, r)) continue;
+                    if (inside(x + s0[4] * 0.15 + s0[6] * 0.05, z + s0[5] * 0.15 + s0[7] * 0.05, r)) continue;
                     if (Math.hypot(x - hole.tee.x, z - hole.tee.z) < CLEAR_OF_TEE) continue;
                     var top = P.surfaceTop(hole, x, z);
                     if (!top) continue;
@@ -10616,9 +10669,9 @@
        convex corner is open air behind the ball. Round a concave one the
        carried camera is the one under the floor (the note above), which is
        why it is only ever the second choice, taken when it can see and the
-       folded one cannot. `cam.w` eases between the two, so the change of
-       side is a move and not a cut. */
-    var FOLD_SIDE = 0.3, _fP = new THREE.Vector3(), _fC = new THREE.Vector3();
+       folded one cannot. `cam.w` eases in between the two; the way back is a
+       cut, since a seat half way across a fold is inside the net (v1.341.2). */
+    var FOLD_SIDE = 0.1, FOLD_HOLD = 0.8, FOLD_SEAT = 1.2, _fP = new THREE.Vector3(), _fC = new THREE.Vector3(), _fN = new THREE.Vector3();
     function foldCross(ax, ay, bx, by, cx, cy, dx, dy) {
         var d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
         var d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
@@ -10663,19 +10716,30 @@
         if (F.arcs.length && F.solid.length) {
             foldPoint(ball.x, Math.max(ball.y, 0.05), ballZ, _fP);
             if (foldBlocked(_fA, _fP, ballZ)) {
-                var l = foldLine(foldSegAt(ballZ), ballZ), t = l[2], dz = p.z - ballZ, up = Math.max(roomY, 0.3);
+                var l = foldLine(foldSegAt(ballZ), ballZ), t = l[2], dz = p.z - ballZ, up = Math.max(roomY, FOLD_SEAT);
                 _fC.set(p.x, l[1] + up * Math.cos(t) + dz * Math.sin(t), l[0] - up * Math.sin(t) + dz * Math.cos(t));
-                if (!foldBlocked(_fC, _fP, ballZ)) side = 1;
+                if (_fC.y > 0.05 && !foldBlocked(_fC, _fP, ballZ)) side = 1;
             }
+            /* Commit to a seat. The two tests flip as the ball crosses an
+               edge, and a camera that swaps on every flip blends through the
+               wall each time (a white frame on Giant Steps): once carried it
+               stays carried for FOLD_HOLD seconds after the last frame that
+               wanted it. */
+            if (side === 1) F.cam.hold = FOLD_HOLD;
+            else if (F.cam.hold > 0) { F.cam.hold -= dt; if (F.cam.w > 1e-3) side = 1; }
+            // Held long enough and still clear of it: cut back to the plain seat. A blend in either direction goes through the net.
+            else if (F.cam.w > 0) F.cam.w = 0;
         }
         F.cam.w += (side - F.cam.w) * (1 - Math.exp(-dt / FOLD_SIDE));
         if (F.cam.w > 1e-3) {
             if (side === 0) {
                 // Easing back: the carried seat as it is now, not as it was.
-                var l2 = foldLine(foldSegAt(ballZ), ballZ), t2 = l2[2], dz2 = p.z - ballZ, up2 = Math.max(roomY, 0.3);
+                var l2 = foldLine(foldSegAt(ballZ), ballZ), t2 = l2[2], dz2 = p.z - ballZ, up2 = Math.max(roomY, FOLD_SEAT);
                 _fC.set(p.x, l2[1] + up2 * Math.cos(t2) + dz2 * Math.sin(t2), l2[0] - up2 * Math.sin(t2) + dz2 * Math.cos(t2));
             }
-            _fA.lerp(_fC, F.cam.w);
+            // A carried seat under the floor is inside the slab: grey screen. Cut back instead.
+            if (_fC.y < 0.05) { F.cam.w = 0; F.cam.hold = 0; }
+            else _fA.lerp(_fC, F.cam.w);
         }
         _fU.set(0, Math.cos(F.cam.th), -Math.sin(F.cam.th));
         R.camera.position.copy(_fA);

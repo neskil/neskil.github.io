@@ -1280,6 +1280,7 @@ being the three machine courses now first on the adventure shelf.
 | Emberwood Vale | long | `autumn` | The park in October and the longest course: three par fives. Two fairways round a spinney, a hundred-unit avenue with a burn where two good shots finish, a dell with a brook in it, a switchback round two woods, a mill pond to bite off, and a drive over a lake from the top of the hill. |
 | Lyngvik Links | long | `nordic` | Six holes on **one** piece of Scandinavian links, side by side up and down four strips: you see the other holes, their flags and the white clubhouse from every tee, and a wild drive finishes on a neighbouring fairway rather than out of bounds. Golden fescue on the mounds between the holes. |
 | Blossom Brook | long | `spring` | The park in April under cherry blossom: two brooks to stop short of and carry, a par five up four terraces, a green on a peninsula, a long downhill slide into a pond, a par five zigzagging between two lakes, and a green in a bowl of mounds. |
+| Hakone Peaks | long | `hakone` | Six oversized, non-straight Japanese volcanic highland holes across dark basalt cliffs, deep caldera lakes, cedar and crimson-maple forests, waterfalls and mountain shrines — every hole with multiple routes: twin passes round a central peak, a caldera crescent vs volcanic island, a canyon carry vs a curved bridge, a climbing switchback with a west ridge trail, an L-shaped dogleg over a basalt spur, and a three-way amphitheatre climbing to a sacred summit bowl. |
 
 ### Fourteen courses, from eighteen (v1.122.0)
 
@@ -3142,16 +3143,29 @@ short holes crossing at the ends.
   lips laid once, each facing the tee of the hole it guards, `b.from`).
 - **Out of bounds is the property's edge only** — the fence is three
   rectangles round the whole course, so a slice off one tee has a lie on the
-  next fairway.
+  next fairway. `addStakes` nudges each edge outward before checking neighbouring
+  rectangles so shared interior edges never get white stakes (v1.342.0).
 - **The rest of the course is visible**: a `pin` at every other cup, tee
   markers at every other tee (dressing items carrying `at`), and the
-  clubhouse (`manor`) out of bounds behind the last green.
+  clubhouse (`manor`) out of bounds behind the last green. Every fairway runs
+  all the way up to and wraps round its green as a foregreen, and the two par
+  threes have foregreen collars too; the flag is Nordic royal blue and gold so
+  it reads clearly against the white manor house (v1.342.0).
+- **Another hole's green plays as fairway** (`physics.lieOf(pad, hole)`,
+  v1.341.1): you get the whole bag on it, not the putter, and the bot no
+  longer counts it as "a putt or two to go". Before that the bot aimed Back
+  Down's drive at the second green and putted there until it hit the cap.
+- **One sky across the whole estate** (v1.342.0): every hole on an `estate`
+  course holds the same sky and prevailing wind (`golden`, evening light, on
+  Lyngvik; `W` / the sky chip still cycles all six Nordic skies for the round).
 - **Rows with several fairways are mown** (`commons(…, { multi: true })` →
   `mowAll`), opt-in so no older hole's edges moved.
-- **The `nordic` theme**: a pale northern sky, pine and birch, golden
-  tussocks on the fringe, and `fescue` stands (life.js) on the rough between
-  the holes — blades only; a golden base under them was tried and read as
-  sand bunkers.
+- **The `nordic` theme**: a pale northern sky, pure Nordic pines (`conifer: 1`,
+  `addTree` reading `theme.woods.conifer`), golden tussocks on the fringe,
+  juniper scrub round the edge, and `fescue` stands (life.js) on the rough
+  between the holes — blades only; a golden base under them was tried and read
+  as sand bunkers. In v1.342.0 theme-matched `fescue` rough-cut grass patches
+  were added to `courses.dress` for all long courses too.
 
 | # | Hole | Par | Length |
 | --- | --- | --- | --- |
@@ -3162,8 +3176,35 @@ short holes crossing at the ends.
 | 5 | The Long Strip | 5 | 84 — up the third strip, a pond in from the right |
 | 6 | Manor Home | 4 | 64 — home down the last strip to the white house |
 
-The perfect bot plays it in 12 against par 23 (Blossom Brook: 13 against 25).
+The perfect bot plays it in 11 against par 23 (Blossom Brook: 13 against 25).
 CLAUDE.md → "Adding a long-game course" has the recipe for another one.
+
+### Hakone Peaks
+
+The tenth long course (v1.342.0), built to break out of straight single-corridor
+layouts and bring bigger, bolder 3D mountain geometry with multiple strategic
+routes on every hole. Set in Japanese volcanic highlands (`hakone` theme: crisp
+morning indigo-to-mist sky, low warm raking sun, dark layered basalt `strata`,
+tall snow-capped volcanic `range` peaks, sugi cedar and crimson Japanese maple
+woods, deep jade caldera lakes, waterfalls, vermilion torii gates, stone
+lanterns, pagodas and a new mountain Shinto `shrine` pavilion). Shaped
+multi-rectangle fences (`fenceBox` in `courses.js`) wrap the woods tightly
+around diamond passes, crescents, switchbacks, L-doglegs and amphitheatres.
+
+| # | Hole | Par | What it asks |
+| --- | --- | --- | --- |
+| 1 | Twin Passes | 4 | Off a volcanic bluff into a valley split clean in two by a two-tiered basalt peak: thread the tighter west pass, or swing wide down the east meadow past the waterfall cove. |
+| 2 | Caldera Crossing | 5 | A huge volcanic caldera lake fills the middle of the valley: follow the sweeping west-and-north crescent shore in three, or leap onto the volcanic island in the lake to cut across the water. |
+| 3 | Crimson Bridge | 3 | Elevated basalt plateaus over a roaring mountain river gorge: carry the whole canyon diagonally straight at the flag, or play out to the east bench and cross the sweeping curved hover bridge. |
+| 4 | Switchback Ridge | 5 | A climbing mountain road in sweeping terraces from southeast to northwest: follow the wide east switchback round a high mountain tarn, or thread the narrow west ridge shortcut to the summit. |
+| 5 | Two Valleys | 4 | A hard L-shaped dogleg right round a wooded basalt spur: play safe up the north valley and cross the brook, or fly the spur into the east valley for a dry wedge up the throat. |
+| 6 | The Summit Shrine | 5 | Grand closer through a crimson torii gate into a three-way volcanic amphitheatre climbing to a sacred bowl green: the tighter west crag trail, the wide east terrace, or the bold island leap through the heart of the gorge. |
+
+The perfect bot plays it in 14 against par 26 (every par 4 and par 5 drive
+leaves a real second shot, so it is in `tests.html`'s `REBUILT` list). With
+`BOT_HANDS` over 6 rounds per hole it averages 21.5 against par 26 (−4.5, zero
+unfinished rounds; Crimson Bridge averages 3.00 with 0.17 splashes/round and
+Switchback Ridge 4.33 with 0.17 splashes/round).
 
 ### Magnet strips
 
@@ -6387,6 +6428,23 @@ tour: batch 7 is still the batch. What the copy did move:
   meets. `--map` shows trunks as `T`. The Tree City resampled with it: 59 →
   78 hard cells. Every batch from now on is forged with it.
 - The rest were released holes: HANDOFF.md → "batch 7 copy".
+
+**Batch 7's second copy** (from build v1.341.0, shipped as v1.342.0) rated one
+map of batch 7 — `b7-01` (**Under the Fibre-Optic Willow**, `glowwood`: `keep`,
+fun 3, difficulty right, look 3, no issues or note) — and left `b7-02`–`b7-10`
+unplayed. The keep moved into the World Tour as **The Glowwood** (`glowwood`,
+the twenty-seventh tour hole, with its 141 cells of live glowing rill water and
+121 hard trunk cells) and was removed from `forge-maps.js`; with no negative
+signal to move the recipe by, `b7-02`–`b7-10` remain waiting in batch 7. The
+three released-hole notes were all on **Lyngvik Links** (HANDOFF.md → "batch 7
+second copy"): shared golden-hour evening light and wind across all six holes
+of an estate course, `addStakes` fixed so shared edges of touching fence
+rectangles never plant interior OB stakes, fairways extended up to and wrapping
+round every green as foregreens, Nordic blue-and-gold flag cloth for contrast
+against the white manor, pure Nordic pines (`addTree` reading `woods.conifer`
+and improved broadleaf crown proportions), and theme-matched rough-cut grass
+patches (`fescue`) plus richer scrub added across all long courses in
+`courses.dress`.
 ## Endless: mini golf through every world
 
 The owner's ask (v1.181.0): the tour's worlds have a flight path, so let a

@@ -155,6 +155,8 @@
         autumn: ['golden', 'fair', 'clear', 'mist', 'overcast', 'drizzle'],
         // April: bright and fair mostly, a shower, and a soft morning mist.
         spring: ['clear', 'fair', 'drizzle', 'golden', 'mist', 'overcast'],
+        // Hakone highlands: crisp mountain air, golden dawn over the peaks, and mountain mist.
+        hakone: ['clear', 'golden', 'fair', 'mist', 'clear', 'golden'],
         // A links is on a coast and the weather says so: wind, cloud and rain
         // are the normal condition and a still clear day is the treat.
         links: ['fair', 'overcast', 'drizzle', 'clear', 'rain', 'golden'],
@@ -599,7 +601,7 @@
         W.tex = [];
         W.rain = null; W.motes = null; W.mist = []; W.birds = [];
         W.clock = 0;
-        W.dirBase = (hash(hole.name || 'hole') % 628) / 100;
+        W.dirBase = (hash((hole.estate && hole.estate.course) || hole.name || 'hole') % 628) / 100;
 
         var g = new THREE.Group();
         var k = W.now;

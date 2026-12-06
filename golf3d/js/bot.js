@@ -114,7 +114,10 @@
         if (w.splash || w.out) return 1 + here;
         var d = d2(w.ball, hole.cup);
         var lie = P.surfaceUnder(hole, w.ball.x, w.ball.z, w.ball.y + 0.05);
-        var kind = lie ? lie.pad.kind : 'rough';
+        // Another hole's green on shared ground is not "a putt or two" away
+        // (physics.lieOf): it is fairway fifty units from the cup.
+        var kind = lie ? P.lieOf(lie.pad, hole) : 'rough';
+        if (kind === 'beach') kind = 'sand';
         if (kind === 'green') return d < 0.3 ? 1 : 1 + Math.min(1.2, (d - 0.3) / 12);
         return 1.8 + d / 26 + (kind === 'sand' ? 0.35 : kind === 'rough' ? 0.15 : 0) +
             (blockedLie(hole, w.ball, hole.cup, w.time) ? 1 : 0);
@@ -126,7 +129,7 @@
        or strikes is capped by this, misses included. */
     function lieAt(hole, from) {
         var under = P.surfaceUnder(hole, from.x, from.z, from.y + P.stepUp(hole));
-        return under ? P.lieOf(under.pad) : null;
+        return under ? P.lieOf(under.pad, hole) : null;
     }
 
     /* One candidate, played out in a throwaway world. */
@@ -456,7 +459,8 @@
     function estimate(hole, x, y, z) {
         var d = Math.hypot(x - hole.cup.x, z - hole.cup.z);
         var lie = P.surfaceUnder(hole, x, z, y + 0.05);
-        var kind = lie ? lie.pad.kind : 'rough';
+        var kind = lie ? P.lieOf(lie.pad, hole) : 'rough';
+        if (kind === 'beach') kind = 'sand';
         if (!hole.longGame || kind === 'green') {
             return 1 + Math.max(0, d - 0.3) / 12 + (kind === 'sand' ? 0.35 : 0);
         }

@@ -2145,8 +2145,18 @@
        took the driver away and a fifth of every iron's pace anywhere off
        the grass, so a lagoon the hole asks you to carry could not be
        carried from the beach (v1.330.2). A beach plays as rough (LIE_POWER). */
-    function lieOf(pad) {
+    /* What a pad plays as from a lie. `hole` is optional, and matters on
+       one kind of course only: ground several holes share (Lyngvik Links,
+       `hole.estate`), where the ball can come to rest on another hole's
+       green. That green is not this hole's, and treating it as one handed a
+       player the putter fifty units from their own cup — the bot putted to
+       and fro on the second green until it gave up. Off a wrong green you
+       play the whole bag, as from the fringe (real golf gives relief from a
+       wrong green for the same reason). */
+    function lieOf(pad, hole) {
         if (!pad) return null;
+        if (hole && hole.estate && pad.kind === 'green' && hole.cup &&
+            !padContains(pad, hole.cup.x, hole.cup.z)) return 'fairway';
         return pad.kind === 'sand' && pad.beach ? 'beach' : pad.kind;
     }
     function fromLie(power, club, kind) {

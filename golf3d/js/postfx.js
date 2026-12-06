@@ -37,12 +37,18 @@
         'void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
     /* Bright pass. A soft knee rather than a hard cut, so a surface drifting
-       past the threshold fades into the glow instead of switching it on. */
+       past the threshold fades into the glow instead of switching it on.
+       Sanitise non-finite texels (e.g. FP16 specular overflow) before the
+       blur passes so one bad pixel cannot spread into a black bloom square. */
     var BRIGHT_FS =
         'uniform sampler2D tDiffuse; uniform float threshold; uniform float knee;' +
         'varying vec2 vUv;' +
         'void main(){' +
         '  vec3 c = texture2D(tDiffuse, vUv).rgb;' +
+        '  c = vec3(c.r >= 0.0 && c.r < 65000.0 ? c.r : 0.0,' +
+        '           c.g >= 0.0 && c.g < 65000.0 ? c.g : 0.0,' +
+        '           c.b >= 0.0 && c.b < 65000.0 ? c.b : 0.0);' +
+        '  c = min(c, vec3(32.0));' +
         '  float l = max(c.r, max(c.g, c.b));' +
         '  float s = clamp((l - threshold) / max(knee, 1e-4), 0.0, 1.0);' +
         '  gl_FragColor = vec4(c * s * s, 1.0);' +
