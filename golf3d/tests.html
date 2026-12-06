@@ -7963,6 +7963,33 @@
             try { localStorage.removeItem(C.CAM_KEY); } catch (e) { /* no storage */ }
         })();
 
+        section('SHARED GROUND (ESTATE)');
+        (function () {
+            var lyng = G3.COURSES.filter(function (c) { return c.id === 'lyngvik'; })[0];
+            assert('Lyngvik Links is registered with six shared-ground holes', !!lyng && lyng.holes.length === 6);
+            if (!lyng) return;
+            var h2 = lyng.holes[1], h3 = lyng.holes[2], h4 = lyng.holes[3];
+            var hasKind = function (h, k) { return (h.dressing || []).some(function (d) { return d.kind === k; }); };
+            assert('multi-rect estate fences still dress flowers, shrubs and field walls',
+                hasKind(h3, 'flowers') && hasKind(h3, 'shrub') && hasKind(h3, 'wall'));
+            // Property-wide dressing stays in the same places across holes.
+            var propOf = function (h) {
+                return JSON.stringify((h.dressing || []).filter(function (d) {
+                    return d.kind === 'flowers' || d.kind === 'shrub' || d.kind === 'wall';
+                }));
+            };
+            assert('property-wide dressing is identical across holes on the estate', propOf(h2) === propOf(h3));
+            // Flyover on a short estate hole frames that hole rather than the middle of the whole property.
+            var b4 = { x: h4.tee.x, y: P.surfaceTop(h4, h4.tee.x, h4.tee.z).y, z: h4.tee.z };
+            var mid4 = { x: (h4.tee.x + h4.cup.x) / 2, z: (h4.tee.z + h4.cup.z) / 2 };
+            var seat4 = { px: h4.tee.x - 5, py: b4.y + 3, pz: h4.tee.z, tx: h4.cup.x, ty: h4.cup.y, tz: h4.cup.z };
+            var plan4 = G3.flyover.plan(h4, b4, seat4);
+            var midPose = G3.flyover.at(plan4, plan4.cut * 0.45);
+            assert('estate flyover looks near the active hole rather than the middle of the property',
+                Math.hypot(midPose.tx - mid4.x, midPose.tz - mid4.z) < 8,
+                'look=(' + midPose.tx.toFixed(1) + ',' + midPose.tz.toFixed(1) + ') mid=(' + mid4.x.toFixed(1) + ',' + mid4.z.toFixed(1) + ')');
+        })();
+
         /* ── done ──────────────────────────────────────────────────────── */
 
         var el = document.getElementById('summary');
