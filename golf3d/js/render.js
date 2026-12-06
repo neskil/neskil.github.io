@@ -1716,12 +1716,13 @@
             shader.vertexShader.replace('#include <begin_vertex>',
                 '#include <begin_vertex>\n\tvFin = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
         shader.fragmentShader = 'varying vec3 vFin;\nuniform vec4 turfNest;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', [
+            '  float aFw = fwidth(diffuseColor.a);',
             '  if (turfNest.w > 0.0) {',
             '    float nd = length(vFin.xz - turfNest.xz) / turfNest.w;',
             '    if (nd < 1.0 && vFin.y > turfNest.y + turfNest.w * mix(0.1, 0.85, smoothstep(0.3, 1.0, nd))) discard;',
             '  }',
             '#ifdef ALPHATEST',
-            '  float cover = (diffuseColor.a - ALPHATEST) / max(fwidth(diffuseColor.a), 1e-4) + 0.5;',
+            '  float cover = (diffuseColor.a - ALPHATEST) / max(aFw, 0.02) + 0.5;',
             '  if ( cover <= 0.0 ) discard;',
             '  diffuseColor.a = clamp(cover, 0.0, 1.0);',
             '#endif'
