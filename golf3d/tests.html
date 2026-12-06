@@ -4995,11 +4995,18 @@
                     rowOf('Lie') && rowOf('Lie').score === null && /Driver/.test(rowOf('Lie').says));
                 assert('a clean line fills its bar', rep.filter(function (r) { return r.what === 'Line'; })[0].score === 1);
 
-                // The driver off the deck swings as if into the overdraw.
+                // The driver off the deck swings as if into the overdraw and carries +15% miss penalty.
                 assert('off the deck the driver is at least DECK.OVER into the overdraw',
                     SW.deckOver(0) === C.DECK.OVER && SW.deckOver(1) === 1);
                 assert('which narrows the touch swing\'s line band',
                     SW.swipeTol(SW.deckOver(0), 'normal') < 0.85 * SW.swipeTol(0, 'normal'));
+                assert('off the deck the driver carries a 15% miss penalty by default',
+                    approx(C.DECK.MULT, 1.15) && approx(SW.swipeMult(0, false, true), 1.15) &&
+                    approx(SW.swipeMult(0, false, false), 1));
+                var w3 = C.CLUBS.filter(function (c) { return c.id === 'wood3'; })[0];
+                assert('the 3 wood has a wider straight-line band off clean fairway than a 5 iron',
+                    w3 && w3.fairwayTol > 1 &&
+                    SW.swipeTol(0, 'normal', false, w3.fairwayTol) > SW.swipeTol(0, 'normal', false, 1));
                 assert('a miss past a full swing costs under twice what it does at 100%', 1 + C.SWIPE.OVER_MULT < 2);
             })();
         })();
@@ -5332,6 +5339,28 @@
                             var r = flight(longF, c);
                             return Math.abs(r.rest - c.total) < 0.1 * c.total;
                         }));
+                    /* Balanced bag ladder (v1.342.0): every lofted club down
+                       CLUBS carries and finishes shorter than the one above
+                       it (including Pitch > Sand Wedge > Lob Wedge), and the
+                       5 iron flies higher than the 3 wood. */
+                    (function () {
+                        var loftedLong = C.CLUBS.filter(function (c) { return c.loft > 0; }).map(function (c) {
+                            return { c: c, r: flight(longF, c) };
+                        });
+                        var bad = [];
+                        for (var k = 1; k < loftedLong.length; k++) {
+                            var a = loftedLong[k - 1], b = loftedLong[k];
+                            if (!(a.r.carry > b.r.carry && a.r.rest > b.r.rest)) {
+                                bad.push(a.c.short + ' (' + a.r.carry.toFixed(1) + '/' + a.r.rest.toFixed(1) + ') <= ' +
+                                    b.c.short + ' (' + b.r.carry.toFixed(1) + '/' + b.r.rest.toFixed(1) + ')');
+                            }
+                        }
+                        assert('every club down the bag carries and finishes shorter than the one above it',
+                            bad.length === 0, bad.join('; '));
+                        var w3f = flight(longF, club('wood3')), i5f = flight(longF, club('iron5'));
+                        assert('the 5 iron flies higher than the 3 wood',
+                            i5f.top > w3f.top + 1, i5f.top.toFixed(1) + ' m vs ' + w3f.top.toFixed(1) + ' m');
+                    })();
                     var tp = flight(longF, dr, true);
                     assert('a topped drive in the air is not lifted', tp.top < la.top * 0.5,
                         tp.top.toFixed(1) + ' m against ' + la.top.toFixed(1) + ' m');
@@ -5340,10 +5369,10 @@
                 /* Out of a bunker: no driver at all, the irons capped at
                    their `sand` fraction and below that untouched, the wedges
                    and the putter whole (physics.fromLie, game.syncLie). */
-                var dr0 = club('driver'), i7 = club('iron'), lw = club('wedge'), pw = club('pitch'), pt = club('putter');
+                var dr0 = club('driver'), i7 = club('iron'), sw = club('wedge'), lw = club('lob'), pw = club('pitch'), pt = club('putter');
                 assert('the driver cannot be played from sand', !P.playable(dr0, 'sand') && P.playable(dr0, 'fairway'));
                 assert('the wedges and the putter can, and lose nothing',
-                    [lw, pw, pt].every(function (c) {
+                    [sw, lw, pw, pt].every(function (c) {
                         return P.playable(c, 'sand') && P.fromLie(c.power * 1.2, c, 'sand') === c.power * 1.2;
                     }));
                 assert('every iron is capped in sand, and only at the top of its swing',
@@ -7915,8 +7944,9 @@
             });
             assert('every camera-tuning knob exists in G3.CONFIG', missing.length === 0, missing.join(', '));
             var keepPreset = CT.preset;
+            var loftedCount = C.CLUBS.filter(function (c) { return c.loft > 0; }).length;
             assert('Default is the default camera preset with riding chase and putter follow',
-                CT.apply('default') && CT.preset === 'default' && C.LONG_CAM.DIST === 14 && C.LONG_CAM.RIDE.length === 6 && C.LONG_CAM.PUTT_FOLLOW === true);
+                CT.apply('default') && CT.preset === 'default' && C.LONG_CAM.DIST === 14 && C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === true);
             var seen = [CT.preset];
             for (var i = 0; i < CT.presets.length; i++) {
                 CT.next();

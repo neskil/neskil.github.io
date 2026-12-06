@@ -19,7 +19,7 @@
     'use strict';
     var C = G3.CONFIG;
 
-    var EVERY = ['driver', 'iron5', 'iron', 'iron9', 'pitch', 'wedge'];
+    var EVERY = ['driver', 'wood3', 'iron5', 'iron', 'iron9', 'pitch', 'wedge', 'lob'];
 
     /* One row per knob. `path` is under G3.CONFIG. A row with `pick` is a
        choice of `[label, value]`s. */

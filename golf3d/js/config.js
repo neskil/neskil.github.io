@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.343.0';
+G3.VERSION = '1.344.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -282,14 +282,15 @@ G3.CONFIG = {
        less help getting there than a 22° one. A topped shot is struck
        without spin and gets none. */
     /* [38, 1.75] and [52, 0.9046] are pins, not clubs: they are what the
-       checker and the wedge read between 32/45 and 45/58, so a point added
-       between them moves neither. [44, 1.0] is the Gap Wedge's (EXTRA_CLUBS)
-       and [45, 1.4] the Pitch's: the two sit a degree apart so each keeps its
-       own flight — the Pitch the one it always had, the Gap Wedge the lower,
-       longer one the owner asked for in mini golf (v1.240.0). [22] and [32]
-       came down in v1.338.0 when the 7 and 9 irons were lengthened: re-solved
-       with their new power for the same top, a stride over the drive's. */
-    AIR_LIFT: [[12, 1.4], [17, 1.89], [22, 1.9], [32, 1.5], [38, 1.75], [44, 1.0], [45, 1.4], [52, 0.9046], [58, 0.48]],
+       checker and the sand wedge read between 32/45 and 45/58, so a point added
+       between them moves neither. [44, 1.0] is mini golf's Gap Wedge
+       (EXTRA_CLUBS) and [45, 0.85] is the Pitch (re-solved in v1.342.0 when
+       its length moved up to sit cleanly between the 9 iron and the 52° sand
+       wedge). [15, 1.50] is the 3 Wood and [58, 0.72] is the Lob Wedge (also
+       v1.342.0). [22] and [32] came down in v1.338.0 when the 7 and 9 irons
+       were lengthened: re-solved with their new power for the same top, a
+       stride over the drive's. */
+    AIR_LIFT: [[12, 1.4], [15, 1.50], [17, 1.89], [22, 1.9], [32, 1.5], [38, 1.75], [44, 1.0], [45, 0.85], [52, 0.9046], [58, 0.72]],
     AIR_DECAY: 3,
 
     /* The swing gate itself — what a shot past a full swing has to do to keep
@@ -479,7 +480,7 @@ G3.CONFIG = {
        it moved with the wedge (58° to 52°, v1.124.0): past the last point the
        share holds, so the wedge keeps all the spin it had. */
     SPIN: {
-        LOFT: [[0, 0], [12, 0.3], [22, 0.7], [32, 1], [45, 1.15], [52, 1.3]],
+        LOFT: [[0, 0], [12, 0.3], [22, 0.7], [32, 1], [45, 1.15], [52, 1.3], [58, 1.4]],
         BITE: 0.62,
         MAX: 1.12
     },
@@ -537,12 +538,12 @@ G3.CONFIG = {
        on the same 0..1 scale as the overdraw. The misses: MISS_TURN is how much
        of the bend a full-late strike loses (and a full-early one adds),
        MISS_POWER the weight a miss costs the spin shots. */
-    /* The driver anywhere but the tee (swing.js `deckOver`, game.js
-       `offDeck`): no peg under it and the flattest face in the bag, so it is
-       swung as if OVER of the way into the overdraw — the touch swing's line
-       and tempo bands about a fifth narrower. The meter is not overdrawn, so
-       the miss is not multiplied. */
-    DECK: { OVER: 0.7 },
+    /* The driver anywhere but the tee (swing.js `deckOver`, `swipeMult`,
+       game.js `offDeck`): no peg under it and the flattest face in the bag,
+       so it is swung as if OVER of the way into the overdraw — the touch
+       swing's line and tempo bands about a fifth narrower — and misses carry
+       a MULT penalty (+15% by default, v1.342.0). */
+    DECK: { OVER: 0.7, MULT: 1.15 },
 
     SHAPE: {
         TURN: 20 * Math.PI / 180,
@@ -614,6 +615,19 @@ G3.CONFIG = {
             shapes: ['draw', 'fade', 'topped'],
             blurb: 'The reach club. Up and away, and it still runs.'
         },
+        /* The fairway wood (v1.342.0): fills the ~79 m gap between the Driver
+           (228 m) and the 5 Iron (149 m). Sits halfway at ~186 m with a lower,
+           penetrating flight (~14 m apex vs the 5 Iron's ~16.5 m) and wider
+           straight-line forgiveness off clean fairway turf (`fairwayTol`), so
+           off the fairway it is easier to keep straight than a 5 iron while
+           the 5 iron gives more height and plays stronger from bunkers. */
+        {
+            id: 'wood3', name: '3 Wood', short: '3W', key: '3',
+            loft: 15 * Math.PI / 180, power: 21.1, carry: 26.2, total: 34.4, sand: 0.80,
+            fairwayTol: 1.25,
+            shapes: ['draw', 'fade', 'topped'],
+            blurb: 'The fairway wood. Easier straight off the fairway, low and running.'
+        },
         /* The one club that is neither reach nor loft but a real amount of
            both, and the reason it exists is carry. A chipper flies eight
            units at the very most; an iron flies twelve and still runs when it
@@ -632,72 +646,54 @@ G3.CONFIG = {
            below it (see AIR). */
         /* The irons either side of the 7 are the gaps the long game's own
            holes leave. A par 5 is seventy to ninety metres, so the second
-           shot after a drive is twenty-five to forty-five — past the 7 iron's
-           eighteen and short of a driver's forty, which left a driver swung
-           at two thirds off the fairway as the only answer. The par 4s leave
-           nine to eighteen, where the 7 iron and the pitch were four metres
-           of run apart with nothing in between. */
+           shot after a drive is twenty-five to forty-five — now answered by
+           the 3 Wood (~186 m) and 5 Iron (~149 m), with the 5 Iron climbing
+           higher than the 3 Wood. */
         {
-            id: 'iron5', name: '5 Iron', short: '5i', key: '3',
+            id: 'iron5', name: '5 Iron', short: '5i', key: '4',
             loft: 17 * Math.PI / 180, power: 17.9, carry: 20.7, total: 27.0, sand: 0.90,
             shapes: ['draw', 'fade', 'backspin', 'topped'],
-            blurb: 'The long iron. The second shot on a par 5, and the long par 3.'
+            blurb: 'The long iron. Higher flight than the 3 Wood, holds the green.'
         },
         {
-            id: 'iron', name: '7 Iron', short: '7i', key: '4',
+            id: 'iron', name: '7 Iron', short: '7i', key: '5',
             loft: 22 * Math.PI / 180, power: 16.6, carry: 18, total: 23.2, sand: 0.92,
             shapes: ['draw', 'fade', 'backspin', 'topped'],
             blurb: 'The long approach. Carries what the driver runs into.'
         },
         {
-            id: 'iron9', name: '9 Iron', short: '9i', key: '5',
+            id: 'iron9', name: '9 Iron', short: '9i', key: '6',
             loft: 32 * Math.PI / 180, power: 15.4, carry: 14.8, total: 19.1, sand: 0.95,
             shapes: ['draw', 'fade', 'backspin', 'topped'],
             blurb: 'The short iron. High at the flag, and it still releases a little.'
         },
-        /* The top of the bag is set at the lofts these clubs really carry:
-           a pitching wedge is 45° and a lob wedge is 58°, and at 22° and 42°
-           neither of them was doing what its name says — the pitch flew like
-           a long chip and the wedge could not get over anything the iron
-           could not.
-
-           The power came with them. Carry goes as p² sin 2θ, so lifting the
-           face without touching the ceiling would have moved every landing
-           spot on the course: 11.7 at 45° and 12.1 at 58° carry what 14 at
-           22° and 11.5 at 42° carried. What changes is the height and the
-           stopping, which is the whole reason to reach for either.
-
-           Then the lift reached them (AIR_LIFT): on the plain arc the pitch
-           topped out under two metres, lower than the iron, and the wedge
-           under three. Lifted, the pitch climbs three and the wedge three and
-           a half, and both finish where they did. The run these two cards
-           used to give, 14.6 and 13.0, was older than the turf they land on;
-           the card is measured now (tests.html, "what the card says").
-
-           Then the owner (v1.240.0): the pitch "feels a bit weak" in mini golf
-           "and should not be called pitch", and it became a Gap Wedge with
-           more pace — in both games, which was a misreading: the ask was the
-           mini golf club. So the long game has its Pitch back exactly as it
-           was (v1.251.0), and the Gap Wedge is mini golf's (EXTRA_CLUBS). */
+        /* The wedges (rebalanced v1.342.0). The 45° Pitch used to sit at 12.3
+           of power (45 m carry / 57 m total), shorter than the 52° wedge
+           below it (49 m / 62 m) and leaving a 47 m cliff under the 9 iron
+           (104 m). Lengthening the Pitch to 14.3 (~67 m carry / ~83 m total),
+           naming the 52° club Sand Wedge (~49 m / ~62 m — unchanged in physics
+           so every mini-golf hole that carries it is untouched), and adding a
+           58° Lob Wedge (~34 m / ~43 m) puts the whole short game on an even
+           ~20 m ladder: 104 / 83 / 62 / 43 m. */
         {
-            id: 'pitch', name: 'Pitch', short: 'PW', key: '6',
-            loft: 45 * Math.PI / 180, power: 12.3, carry: 8.1, total: 10.5,
+            id: 'pitch', name: 'Pitch', short: 'PW', key: '7',
+            loft: 45 * Math.PI / 180, power: 14.3, carry: 11.5, total: 14.9,
             shapes: ['backspin', 'topped'],
             blurb: 'Up steep and down steeper. Stops near where it lands.'
         },
-        /* The wedge was 58° and 12.7 of pace for a long while, and it read as
-           the weakest swing in the bag: a full one fell short of the pitch
-           beside it. More pace at 58° sends it up past every other club's
-           apex (tests.html, "every full swing tops out within a stride of the
-           drive") before it buys much distance, so the face came down to 52°
-           with the pace up to 13.3: a sixth more carry and run, a full one
-           finishing just past the pitch, and it still lands steeper than
-           anything else in the bag. */
+        /* The 52° wedge: unchanged physics (shared with MINI_LOFT_BAG), now
+           named Sand Wedge (SW) between the 45° Pitch and the 58° Lob Wedge. */
         {
-            id: 'wedge', name: 'Wedge', short: 'LW', key: '7',
+            id: 'wedge', name: 'Sand Wedge', short: 'SW', key: '8',
             loft: 52 * Math.PI / 180, power: 13.3, carry: 8.8, total: 11.2,
             shapes: ['backspin'],
-            blurb: 'The lob. Straight up over water, sand and trees.'
+            blurb: 'Built for sand and short approaches. High flight, soft landing.'
+        },
+        {
+            id: 'lob', name: 'Lob Wedge', short: 'LW', key: '9',
+            loft: 58 * Math.PI / 180, power: 11.8, carry: 6.2, total: 7.9,
+            shapes: ['backspin'],
+            blurb: 'The lob. Straight up over water, sand and trees, and stops dead.'
         }
     ],
 
@@ -719,7 +715,7 @@ G3.CONFIG = {
        will not get there, and it should not need the whole swing to do it. */
     EXTRA_CLUBS: [
         {
-            id: 'mallet', name: 'Mallet', short: 'ML', key: '8',
+            id: 'mallet', name: 'Mallet', short: 'ML', key: '2',
             loft: 0, power: 20, carry: 0, total: 15.8,
             blurb: 'A putter with a hammer behind it. Rolls flat, and rolls a long way.'
         },
@@ -756,7 +752,7 @@ G3.CONFIG = {
             blurb: 'The strong wedge. Carries the trouble and still checks up.'
         },
         {
-            id: 'checker', name: 'Checker', short: 'CK', key: '9',
+            id: 'checker', name: 'Checker', short: 'CK', key: '0',
             loft: 38 * Math.PI / 180, power: 13.1, bite: 0.78, carry: 10.0, total: 10.4,
             blurb: 'Lands and stops. The one club that gives up its run on purpose.'
         }
@@ -1703,22 +1699,26 @@ G3.CONFIG.GROUND_FX = { AMOUNT: 0.65, SIZE: 0.85, ALPHA: 0.8, THROW: 0.85 };
    lift enough to climb balloons instead, so the owner's answer (v1.338.0:
    "the short irons can go a little further … you can always do shorter
    swing") was distance: 127 and 105 m now (CLUBS), and lift that climbs
-   with the loft for a top that climbs down the bag — 5 iron 15 m, 7 iron
-   18, 9 iron 22 — landing at 32°, 38° and 45°. The pitch and the wedge
-   are mini golf's too and keep their lengths, so they top out under the
-   9 iron; the gap down to them is a part swing of it. */
+   with the loft for a top that climbs down the bag — 5 iron 16.5 m, 7 iron
+   18, 9 iron 22 — landing at 33°, 37° and 45°. Since v1.342.0 a 3 Wood
+   sits between the driver and the 5 iron (186 m, penetrating 14 m apex so
+   the 5 iron gives more height), the Pitch sits cleanly between the 9 iron
+   and the 52° Sand Wedge (83 m vs 62 m), and a 58° Lob Wedge finishes the
+   short game at 43 m. */
 /* A merge on the batch-7 branch threw the v1.332.0 lift away and it was
    missing from v1.333.0 to v1.336.0; restored in v1.336.1, with an
    assertion in tests.html so a flat lift cannot come back unnoticed. */
 G3.CONFIG.AIR = {
     G: 9.81, K: 0.0191, CD: 0.24, SPIN: 0.04, VREF: 22, PACE: 0,
     CLUBS: [
-        { deg: 12, v: 0.459, cl: 0.24 },     // driver: 27 m up, 1.9 s, 199 m carry
-        { deg: 17, v: 0.419, cl: 0.295 },    // 5 iron: 15 m, 1.4 s, lands at 32°, 149 m
-        { deg: 22, v: 0.373, cl: 0.48 },     // 7 iron: 18 m, 38°, 127 m
-        { deg: 32, v: 0.358, cl: 0.569 },    // 9 iron: 22 m, 45°, 105 m
-        { deg: 45, v: 0.330, cl: 0.852 },    // pitch: 17 m, 1.3 s, 52°
-        { deg: 52, v: 0.336, cl: 0.14 }      // wedge: 18 m, 1.2 s
+        { deg: 12, v: 0.459, cl: 0.24 },     // driver: 27 m up, 1.9 s, 200 m carry, 228 m total
+        { deg: 15, v: 0.514, cl: 0.085 },    // 3 wood: 14 m up, 1.2 s, 26°, 151 m carry, 186 m total
+        { deg: 17, v: 0.405, cl: 0.36 },     // 5 iron: 16.5 m up, 1.5 s, 33°, 124 m carry, 149 m total
+        { deg: 22, v: 0.373, cl: 0.48 },     // 7 iron: 18 m, 37°, 105 m carry, 127 m total
+        { deg: 32, v: 0.358, cl: 0.569 },    // 9 iron: 22 m, 45°, 86 m carry, 104 m total
+        { deg: 45, v: 0.362, cl: 0.22 },     // pitch: 21 m, 1.4 s, 52°, 67 m carry, 83 m total
+        { deg: 52, v: 0.336, cl: 0.14 },     // sand wedge: 18 m, 1.2 s, 57°, 49 m carry, 62 m total
+        { deg: 58, v: 0.326, cl: 0.18 }      // lob wedge: 16 m, 1.2 s, 61°, 34 m carry, 43 m total
     ]
 };
 
