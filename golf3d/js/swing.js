@@ -259,8 +259,7 @@
     /* The driver off the deck (CONFIG.DECK): any lie but the tee. It swings
        as if it were already that far into the overdraw — the line's clean
        band and the tempo's narrow by TIGHTEN, the way they do past a full
-       swing — but the miss is not multiplied, because nothing was overdrawn
-       (`swipeMult` reads the meter's own overdraw, not this). */
+       swing — and misses carry an extra DECK.MULT penalty (`swipeMult`). */
     function deckOver(over) {
         return Math.max(C.DECK.OVER, over || 0);
     }
@@ -365,18 +364,20 @@
     function feelOf(name) { return C.SWIPE.FEEL[name] || C.SWIPE.FEEL[C.SWIPE.DEFAULT.feel]; }
 
     // How crooked a swipe may be and still be clean — narrower the further
-    // the meter was pulled, on the gate's own curve.
-    function swipeTol(over, feel, putt) {
-        if (assist) return feelOf(feel).TOL * C.ASSIST.TOL;
-        return feelOf(feel).TOL * (1 - C.SWIPE.TIGHTEN * ease(over)) * (putt ? C.SWIPE.PUTT.TOL : 1);
+    // the meter was pulled, on the gate's own curve. `tolMult` widens it for
+    // a forgiving fairway wood off clean turf (e.g. 3 Wood's `fairwayTol`).
+    function swipeTol(over, feel, putt, tolMult) {
+        var m = tolMult > 0 ? tolMult : 1;
+        if (assist) return feelOf(feel).TOL * C.ASSIST.TOL * m;
+        return feelOf(feel).TOL * (1 - C.SWIPE.TIGHTEN * ease(over)) * (putt ? C.SWIPE.PUTT.TOL : 1) * m;
     }
 
     /* The line as the gate's number: 0 inside the tolerance, then out to ±1
        over the feel's SPAN. Right is +, which is the gate's "late": both push
        the ball right (`apply`), so a swipe that drifts right sends the ball
        the way the thumb went. */
-    function swipeOff(angle, over, feel, putt) {
-        var a = Math.abs(angle || 0), tol = swipeTol(over, feel, putt);
+    function swipeOff(angle, over, feel, putt, tolMult) {
+        var a = Math.abs(angle || 0), tol = swipeTol(over, feel, putt, tolMult);
         if (a <= tol) return 0;
         return Math.min(1, (a - tol) / feelOf(feel).SPAN) * (angle > 0 ? 1 : -1);
     }
@@ -706,21 +707,25 @@
        and `opt` is { over, feel, timing, shapes: names the club can bend, or
        null for none }. */
     /* What a miss costs on this swipe, as a multiple of what it would at a
-       full swing: more past one (SWIPE.OVER_MULT), more on a putt, and never
-       on Easy strike. `rawOver` is the meter's own overdraw, not a shape's
-       difficulty — asking for a draw is not swinging past 100%. */
-    function swipeMult(rawOver, putt) {
+       full swing: more past one (SWIPE.OVER_MULT), more on a putt, more for a
+       driver off the deck (DECK.MULT), and never on Easy strike. `rawOver` is
+       the meter's own overdraw, not a shape's difficulty — asking for a draw
+       is not swinging past 100%. */
+    function swipeMult(rawOver, putt, deck) {
         if (assist) return 1;
-        return (1 + C.SWIPE.OVER_MULT * Math.max(0, Math.min(1, rawOver || 0))) * (putt ? C.SWIPE.PUTT.MULT : 1);
+        return (1 + C.SWIPE.OVER_MULT * Math.max(0, Math.min(1, rawOver || 0))) *
+            (putt ? C.SWIPE.PUTT.MULT : 1) *
+            (deck ? (C.DECK.MULT || 1) : 1);
     }
 
     function swipeRead(g, opt) {
         opt = opt || {};
         var over = Math.max(0, Math.min(1, opt.over || 0));
         var putt = !!opt.putt;
-        var mult = swipeMult(opt.rawOver === undefined ? over : opt.rawOver, putt);
+        var tolMult = opt.tolMult > 0 ? opt.tolMult : 1;
+        var mult = swipeMult(opt.rawOver === undefined ? over : opt.rawOver, putt, !!opt.deck);
         var angle = swipeAngle(g.low, g.cross);
-        var line = swipeOff(angle, over, opt.feel, putt);
+        var line = swipeOff(angle, over, opt.feel, putt, tolMult);
         var times = swipeTimes(g.pts, g.y0, g.low.y, g.cross.t);
         /* A backspin swipe stops short (`g.upTo` of the way back up), so its
            swipe up covered less ground: timed as if it had gone the whole way,
@@ -744,7 +749,7 @@
         var timing = opt.timing || 'off';
         var flightMode = timing === 'tempo' && !putt;
         if (timing === 'tempo' && putt) timing = 'rhythm';
-        var straight = loop || curve ? 0 : Math.max(0, 1 - Math.abs(angle) / Math.max(1e-6, swipeTol(over, opt.feel, putt)));
+        var straight = loop || curve ? 0 : Math.max(0, 1 - Math.abs(angle) / Math.max(1e-6, swipeTol(over, opt.feel, putt, tolMult)));
         var rawOver = opt.rawOver === undefined ? over : opt.rawOver;
         var tempo = flightMode
             ? swipeTempoFlight(times, { frac: opt.frac, over: rawOver, straight: straight })
@@ -774,7 +779,7 @@
             angle: angle, line: line, wide: wide, loop: mess.junk ? 0 : loop, times: times, tempo: tempo, timing: timing, putt: putt, mult: mult,
             spin: mess.junk ? null : spin, straight: straight, gain: mess.junk ? 0 : gain, loss: loss, amp: amp,
             curve: mess.junk ? 0 : curve, flight: flight,
-            bow: bow, shape: mess.junk ? null : shape, off: off, weight: weight, over: over, feel: opt.feel, deck: !!opt.deck,
+            bow: bow, shape: mess.junk ? null : shape, off: off, weight: weight, over: over, feel: opt.feel, deck: !!opt.deck, tolMult: tolMult,
             mess: mess, junk: mess.junk ? swipeJunk(opt.rand) : null,
             perfect: !mess.junk && off === 0 && !curve && tempo.amount === 0 && (!shape || shape.cook === 0)
         };
@@ -905,14 +910,14 @@
             else if (lost < 0) said += ' ' + (-lost) + '% too hard.';
             if (read.gain > 0.005) said += ' Speed +' + Math.round(read.gain * 100) + '%.';
             if (read.flush) said += ' Pure strike, +' + Math.round(read.flush * 100) + '%.';
-            // Past a full swing, say what it multiplied: it is why the miss
-            // went as far wrong as it did.
-            if (read.mult > 1.05 && !read.perfect && (pc > 100 || read.putt)) said += ' Miss ×' + read.mult.toFixed(1) + '.';
+            // Past a full swing, on a putt, or driver off the deck: say what it multiplied.
+            if (read.mult > 1.05 && !read.perfect && (pc > 100 || read.putt || read.deck)) said += ' Miss ×' + Number(read.mult.toFixed(2)) + '.';
             out.push({ what: 'Power', says: said, tier: lost ? 'meh' : pc > 100 ? 'hot' : 'good',
                        score: (function (w) { return w > 1 ? Math.max(0, 2 - w) : Math.max(0, w); })(read.weight - (read.gain || 0)) });
         }
-        // Why the bands were tighter than usual: no bar, it is not a reading.
-        if (read.deck) out.push({ what: 'Lie', says: 'Driver off the fairway. Harder.', tier: 'meh', score: null });
+        // Why the bands differed from usual: no bar, it is not a reading.
+        if (read.deck) out.push({ what: 'Lie', says: 'Driver off the fairway. Harder, misses +' + Math.round(((C.DECK.MULT || 1) - 1) * 100) + '%.', tier: 'meh', score: null });
+        else if (read.tolMult > 1.01) out.push({ what: 'Lie', says: 'Fairway wood off clean turf. Easier straight.', tier: 'good', score: null });
         return out;
     }
 
