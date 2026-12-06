@@ -10594,9 +10594,9 @@
        convex corner is open air behind the ball. Round a concave one the
        carried camera is the one under the floor (the note above), which is
        why it is only ever the second choice, taken when it can see and the
-       folded one cannot. `cam.w` eases between the two, so the change of
-       side is a move and not a cut. */
-    var FOLD_SIDE = 0.3, _fP = new THREE.Vector3(), _fC = new THREE.Vector3();
+       folded one cannot. `cam.w` eases in between the two; the way back is a
+       cut, since a seat half way across a fold is inside the net (v1.341.2). */
+    var FOLD_SIDE = 0.1, FOLD_HOLD = 0.8, FOLD_SEAT = 1.2, _fP = new THREE.Vector3(), _fC = new THREE.Vector3(), _fN = new THREE.Vector3();
     function foldCross(ax, ay, bx, by, cx, cy, dx, dy) {
         var d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
         var d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
@@ -10641,19 +10641,30 @@
         if (F.arcs.length && F.solid.length) {
             foldPoint(ball.x, Math.max(ball.y, 0.05), ballZ, _fP);
             if (foldBlocked(_fA, _fP, ballZ)) {
-                var l = foldLine(foldSegAt(ballZ), ballZ), t = l[2], dz = p.z - ballZ, up = Math.max(roomY, 0.3);
+                var l = foldLine(foldSegAt(ballZ), ballZ), t = l[2], dz = p.z - ballZ, up = Math.max(roomY, FOLD_SEAT);
                 _fC.set(p.x, l[1] + up * Math.cos(t) + dz * Math.sin(t), l[0] - up * Math.sin(t) + dz * Math.cos(t));
-                if (!foldBlocked(_fC, _fP, ballZ)) side = 1;
+                if (_fC.y > 0.05 && !foldBlocked(_fC, _fP, ballZ)) side = 1;
             }
+            /* Commit to a seat. The two tests flip as the ball crosses an
+               edge, and a camera that swaps on every flip blends through the
+               wall each time (a white frame on Giant Steps): once carried it
+               stays carried for FOLD_HOLD seconds after the last frame that
+               wanted it. */
+            if (side === 1) F.cam.hold = FOLD_HOLD;
+            else if (F.cam.hold > 0) { F.cam.hold -= dt; if (F.cam.w > 1e-3) side = 1; }
+            // Held long enough and still clear of it: cut back to the plain seat. A blend in either direction goes through the net.
+            else if (F.cam.w > 0) F.cam.w = 0;
         }
         F.cam.w += (side - F.cam.w) * (1 - Math.exp(-dt / FOLD_SIDE));
         if (F.cam.w > 1e-3) {
             if (side === 0) {
                 // Easing back: the carried seat as it is now, not as it was.
-                var l2 = foldLine(foldSegAt(ballZ), ballZ), t2 = l2[2], dz2 = p.z - ballZ, up2 = Math.max(roomY, 0.3);
+                var l2 = foldLine(foldSegAt(ballZ), ballZ), t2 = l2[2], dz2 = p.z - ballZ, up2 = Math.max(roomY, FOLD_SEAT);
                 _fC.set(p.x, l2[1] + up2 * Math.cos(t2) + dz2 * Math.sin(t2), l2[0] - up2 * Math.sin(t2) + dz2 * Math.cos(t2));
             }
-            _fA.lerp(_fC, F.cam.w);
+            // A carried seat under the floor is inside the slab: grey screen. Cut back instead.
+            if (_fC.y < 0.05) { F.cam.w = 0; F.cam.hold = 0; }
+            else _fA.lerp(_fC, F.cam.w);
         }
         _fU.set(0, Math.cos(F.cam.th), -Math.sin(F.cam.th));
         R.camera.position.copy(_fA);

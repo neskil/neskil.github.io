@@ -25,17 +25,16 @@ standard: change the plan, not the pin.
 
 - (Sea Legs and Cold Store ace over 1%, but they are openers and are meant to
   be generous.)
-- **Every Way Up (`orbital`, v1.340.0) — looked at, one flaw left.** Turntable
-  (plan, tee, hero): all six holes read, 0 audit errors. In the game at phone
-  size, a bot's real tee shot on holes 3–6 is followed through the folds with
-  the ball in view and no black frame, and the cup ends read. The flaw: on
-  Giant Steps (hole 3) one frame of the flight is washed white as the camera
-  crosses the second fold's wall (`render.js → foldCamera`, the moment
-  `F.cam.w` swaps to the carried seat). It is one frame on SwiftShader at ~5
-  fps, so a few on a phone at most; the fix would keep that seat out of a
-  wall. Not looked at: frame rate on a phone, and holes 1, 2 and 5's shot
-  paths past the first fold (only 3–6 were driven). The suites were not
-  re-run after the two merges with master (version-only conflicts) until now.
+- **Every Way Up (`orbital`, v1.340.0) — looked at.** Turntable (plan, tee,
+  hero): all six holes read, 0 audit errors. In the game at phone size a
+  bot's real tee shot is followed through the folds on all six holes. The
+  flat white/grey/wood frames the fold camera showed (a seat half way across
+  a fold, a carried seat under the floor or hugging the deck) are fixed in
+  v1.341.2: the carried seat is held 0.8 s once chosen, sits at least 1.2 up,
+  is refused under the floor, and the way back is a cut. Measured by reading
+  the canvas every frame of a shot (no flat frames on holes 1–6, repeated);
+  not seen on a real phone, and only the bot's tee shot was driven, so a
+  putt from mid-hole on Over the Hump or Giant Steps is untried.
 
 ## 1b. Lyngvik Links (v1.341.0) — what is left
 
