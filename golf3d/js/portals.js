@@ -1382,11 +1382,13 @@
 
     var THEMES = {
         /* The Glowwood's stand-in, for when its world is off: a night wood lit
-           by cyan-teal bioluminescence along its stream. */
+           by cyan-teal bioluminescence along its stream. The turf is moss,
+           not the teal it was until v1.345.3: a teal tee, fairway and green
+           beside a dry gully read as the stream, with the tee stood in it. */
         glowwood: {
             sky: [0x091326, 0x16324a], fog: 0x132b40,
             sun: 0x8ef5dc, sunPos: [-9, 10, 6], ambient: 0x4b7fa3, ambientI: 0.68,
-            grass: ['#1c5a5e', '#174d52'], rail: 0x8ae6d0,
+            grass: ['#5a9a4c', '#4f8c44'], rail: 0x8ae6d0,
             stars: 0.6, birds: false, motes: true,
             surroundY: -6, surround: 'floor', floor: '#0d2233',
             water: 0x1e8fa6, side: '#153b4a'

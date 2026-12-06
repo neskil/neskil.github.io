@@ -4500,13 +4500,21 @@
         var mesh = new THREE.Mesh(geo, mat);
         mesh.position.set(cx, cy + lift, cz);
         mesh.receiveShadow = true;
-        mesh.castShadow = true;
+        /* A world's baked ground (`field`, a tour hole's or a forged map's)
+           and the strips draped a hair over it cast nothing. Each would shade
+           the other at a depth the shadow map cannot tell apart, and on a
+           phone that is acne: the Glowwood's tee shot came back as black
+           sawtooth across the whole fairway (v1.345.3; Apogee's was the same
+           fault on a pad's sides — see lights()). The world's relief is too
+           gentle for its own shadow to be missed; the ball, flag and set
+           pieces still cast on it. */
+        mesh.castShadow = !pad.field;
         group.add(mesh);
         if (rockGeo) {
             var rock = new THREE.Mesh(rockGeo, R.surf.side);
             rock.position.copy(mesh.position);
             rock.receiveShadow = true;
-            rock.castShadow = true;
+            rock.castShadow = !pad.field;
             group.add(rock);
         }
 
@@ -8115,6 +8123,70 @@
         group.add(mesh);
     }
 
+    /* The world's own water on a tour hole (`hole.wetGrid`, physics →
+       wetCell), for when the world is not on screen. Live, the world draws
+       its stream and this is put away with the ghosts; without it nothing
+       drew the water at all, so the Glowwood's stand-in was a dry gully with
+       a teal fairway beside it that read as the stream (the owner: "this map
+       is broken"). Drawn where the ball drowns: a sheet draped over the bed
+       of the wet cells, its shore about half way to the next dry grid point,
+       which is where wetCell's box ends. */
+    function addWetOnGrid(group, hole, theme) {
+        var G = hole.wetGrid, pos = [], i, k;
+        if (!G || !G.n) return;
+        /* The shore is the bed's own contour at the level nine wet cells in
+           ten lie under, taken only next to the wet cells: the grid's mask
+           alone drew a staircase down a diagonal stream. */
+        var lv = [];
+        for (k in G.on) lv.push(G.h[k]);
+        lv.sort(function (p, q) { return p - q; });
+        var L = lv[Math.min(lv.length - 1, Math.floor(lv.length * 0.9))] + 0.02;
+        function wet(ci, ck) {
+            var di, dk, ii, kk;
+            for (dk = -1; dk <= 1; dk++) for (di = -1; di <= 1; di++) {
+                ii = ci + di; kk = ck + dk;
+                if (ii < 0 || kk < 0 || ii >= G.nx || kk >= G.nz) continue;
+                if (G.on[kk * G.nx + ii]) return L - G.h[ck * G.nx + ci];
+            }
+            return -1;
+        }
+        function corner(ci, ck) {
+            var c = ck * G.nx + ci;
+            return [G.x0 + ci * G.d, G.z0 + ck * G.d, wet(ci, ck), G.h[c]];
+        }
+        function clip(tri) {
+            var out = [], j, a, b, t;
+            for (j = 0; j < 3; j++) {
+                a = tri[j]; b = tri[(j + 1) % 3];
+                if (a[2] > 0) out.push(a);
+                if ((a[2] > 0) !== (b[2] > 0)) {
+                    t = a[2] / (a[2] - b[2]);
+                    out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0, a[3] + (b[3] - a[3]) * t]);
+                }
+            }
+            for (j = 1; j + 1 < out.length; j++) {
+                pos.push(out[0][0], out[0][3], out[0][1], out[j + 1][0], out[j + 1][3], out[j + 1][1], out[j][0], out[j][3], out[j][1]);
+            }
+        }
+        for (k = 0; k < G.nz - 1; k++) for (i = 0; i < G.nx - 1; i++) {
+            var a = corner(i, k), b = corner(i + 1, k), c = corner(i + 1, k + 1), d = corner(i, k + 1);
+            if (a[2] <= 0 && b[2] <= 0 && c[2] <= 0 && d[2] <= 0) continue;
+            clip([a, b, c]); clip([a, c, d]);
+        }
+        if (!pos.length) return;
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        var mat = waterMaterial(theme, { alpha: 0.85 });
+        /* Level with the tips of the rough it is laid over, not with the
+           ground under them: a sheet a hair over the bed was drowned in the
+           grass, which stands taller than the stream is drawn deep. */
+        mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2;
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.position.y = (SHELL_HEIGHT.rough || 0.2) + 0.03;
+        mesh.renderOrder = 1;
+        group.add(mesh);
+    }
+
     /* Lava (physics → "lava, and the crust"; the shader is SH.LAVA_FS). One
        material per surface, so a crust's sheet can be told its own phase. */
     function lavaMaterial(theme, opts) {
@@ -10900,6 +10972,11 @@
             n0 = g.children.length;
             addWater(g, hole.water[i], theme);
             if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(g.children[n0++]);
+        }
+        if (sculpted && hole.wetGrid) {
+            n0 = g.children.length;
+            addWetOnGrid(g, hole, theme);
+            while (n0 < g.children.length) R.ghosts.push(g.children[n0++]);
         }
         for (i = 0; i < (hole.crusts || []).length; i++) addCrust(g, hole.crusts[i], hole, theme);
         addCup(g, hole, themeName);
