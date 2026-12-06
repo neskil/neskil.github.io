@@ -3013,7 +3013,7 @@
             var decorCount = 0, badDecor = '';
             var VALID_DECOR = ['buoy', 'piling', 'bench', 'boat', 'rowboat', 'sailboat', 'bin', 'barrel', 'crate', 'palm', 'pine', 'sign', 'windmill',
                                'skyline', 'cabinet', 'marquee', 'lamp', 'jukebox', 'claw', 'fruit',
-                               'chalet', 'cairn', 'lift', 'waterfall', 'blocks', 'cart', 'torii', 'toro', 'pagoda',
+                               'chalet', 'cairn', 'lift', 'waterfall', 'blocks', 'cart', 'torii', 'toro', 'pagoda', 'shrine',
                                'manor', 'pin'];
             ALL.forEach(function (entry) {
                 (entry.hole.decor || []).forEach(function (d) {
@@ -3040,7 +3040,7 @@
             // Authoring decor helpers & flexible argument handling
             var helperKinds = ['buoy', 'piling', 'bench', 'boat', 'sailboat', 'bin', 'barrel', 'crate', 'palm', 'pine', 'sign', 'windmill',
                                'skyline', 'cabinet', 'marquee', 'lamp', 'jukebox', 'claw', 'fruit',
-                               'chalet', 'cairn', 'lift', 'waterfall', 'torii', 'toro', 'pagoda'];
+                               'chalet', 'cairn', 'lift', 'waterfall', 'torii', 'toro', 'pagoda', 'shrine'];
             var helpersOk = helperKinds.every(function (k) {
                 return typeof A[k] === 'function' && A[k](1, 2).kind === k;
             });
@@ -3226,7 +3226,7 @@
                             });
                     }));
             });
-            assert('there are open holes to check', openHoles === 54, openHoles + ' found');
+            assert('there are open holes to check', openHoles === 60, openHoles + ' found');
 
             /* Shared ground (Lyngvik Links): a ball at rest on another hole's
                green is on fairway, not on a green — the game hands the putter

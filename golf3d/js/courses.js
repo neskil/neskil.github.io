@@ -10773,8 +10773,8 @@
             var tee = butte(10, 6, 7.6, 6.6, 6.4, { wild: 0.06, facets: true });
             var bench = butte(30, 10.5, 7.6, 6.6, 2.6, { wild: 0.06, facets: true });
             var mesa = butte(30, 30, 10.2, 9.2, 1.9, { wild: 0.06, facets: true });
-            var bridge = road({ x: 32.5, z: 13.8, dir: 0.42, w: 3.8, y: 2.25, kind: 'fairway' },
-                [['arc', 16, -0.84]]);
+            var bridge = road({ x: 32.5, z: 13.8, dir: 0.40, w: 3.6, y: 2.25, kind: 'fairway' },
+                [['arc', 14.5, -0.80]]);
             bridge.hover = true;
             return hakGorge({
                 name: 'Crimson Bridge', par: 3,
@@ -10789,8 +10789,8 @@
                     basalt(46, 2, 6.8, 6.6, 11.6, 9), [
                     lay(tee, 10, 7.5, 2.4, 2.0, 'fairway'),
                     lay(bench, 30, 10.5, 4.8, 4.2, 'fairway'),
-                    lay(mesa, 23.8, 33, 1.5, 1.3, 'sand', { wild: 0.05 }),
-                    lay(mesa, 30.2, 30.2, 5.6, 4.8, 'green', { wild: 0.05 })
+                    lay(mesa, 23.6, 33.4, 1.5, 1.3, 'sand', { wild: 0.05 }),
+                    lay(mesa, 29.8, 31.6, 5.2, 4.3, 'green', { wild: 0.05 })
                 ]),
                 fence: { x: -2, z: -4, w: 50, d: 48 },
                 river: { pts: [[-12, 20.5], [6, 19.5], [19, 18.8], [33, 20.5], [47, 23.0], [57, 24.5]], r: 2.0, depth: 0.85, seed: 9845 },
@@ -10809,7 +10809,7 @@
                     crags(32.8, 8.5, 0.9, 2, 9849, { s: 0.9, h: 0.7 }),
                     [tree(14.0, 3.2, { fir: true }), tree(25.5, 9.2, { fir: true }), tree(37.0, 33.5, { fir: true })]
                 ),
-                tee: { x: 10, z: 7.5 }, cup: { x: 30.2, z: 30.5 }
+                tee: { x: 10, z: 7.5 }, cup: { x: 29.8, z: 31.8 }
             });
         })(),
 
@@ -10884,8 +10884,8 @@
                approach east across a deep mountain brook to the green; the
                daring line cuts northeast over the spur into the east valley
                for a short dry wedge straight up the throat. */
-            var spur = granite(25.5, 24.5, 4.4, 5.4, 7.6, { wild: 0.12, seed: 201 });
-            var spurTop = granite(24.5, 23.6, 2.6, 3.2, 11.4, { wild: 0.14, seed: 207 });
+            var spur = granite(26.2, 24.5, 3.8, 5.2, 7.6, { wild: 0.12, seed: 201 });
+            var spurTop = granite(25.4, 23.6, 2.4, 3.0, 11.4, { wild: 0.14, seed: 207 });
             var land = commons(0, [
                 [{ d: 8, y: 4.4 },    [6, rgh], [12, fwy], [36, rgh]],
                 [{ d: 6, sz: -0.4 },  [54, rgh]],
@@ -10893,7 +10893,9 @@
                 [22,                  [6, rgh], [18, fwy], [11, rgh], [15, fwy], [4, rgh]],
                 [8,                   [54, rgh]]
             ], { m: 12, multi: true });
-            var field = talus(spur, 0.45, 9881).concat(
+            var field = talus(spur, 0.32, 9881).filter(function (b) {
+                return b.cx - b.r > 20.4 && b.cx + b.r < 32.6;
+            }).concat(
                 massif(-14, 38, 10, 2.5, 5),
                 massif(68, 34, 10, 2.5, 5),
                 [hill(39, 9, 4.2, 0.9), hill(13, 66, 4.0, 0.7)]
