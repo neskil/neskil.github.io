@@ -7820,11 +7820,10 @@ body.flight-mode .controls { display: none; }
 .qc-dot.peek circle, .qc-dot:focus-visible circle { stroke: var(--ink); stroke-width: 2.4; stroke-opacity: 1; }
 @keyframes qc-breathe { 0%, 100% { opacity: 0.15; transform: scale(0.8); } 50% { opacity: 0.85; transform: scale(1.25); } }
 @media (prefers-reduced-motion: reduce) { .qc-dot.here .qc-pulse { animation: none; opacity: 0.6; } }
-.qc-story { margin: 0; display: grid; gap: 0.15rem; font-size: 0.88rem; line-height: 1.4; min-height: 2.5em; }
+.qc-story { margin: 0; display: grid; gap: 0.15rem; font-size: 0.88rem; line-height: 1.4; }
 .qc-story[hidden] { display: none; }
 .qc-peek { font-size: 0.74rem; color: var(--gold); font-variant-numeric: tabular-nums; }
 .qc-peek[hidden] { display: none; }
-.qc-line { font-style: italic; color: var(--ink); }
 .qc-go {
     position: relative; overflow: hidden; isolation: isolate;
     display: flex; align-items: center; gap: 0.9rem; width: 100%; min-width: 0;
@@ -7876,16 +7875,6 @@ body.flight-mode .controls { display: none; }
     .qc-go, .qc-go-arrow { animation: none; }
     .qc-go::after { display: none; }
 }
-/* Under a quest round's scorecard: the stage done and the book's page. */
-.card-quest {
-    margin-top: 0.8rem; padding: 0.6rem 0.75rem; border-radius: 5px;
-    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-    background: #23201a; text-align: left;
-}
-.card-quest b { display: block; font-size: 0.76rem; letter-spacing: 0.06em; color: var(--gold); }
-.card-quest p { margin: 0.3rem 0 0; font-size: 0.88rem; line-height: 1.4; }
-.card-quest .cq-line { font-style: italic; }
-.card-quest .cq-more { color: var(--ink-dim); font-size: 0.8rem; }
 /* The released hole's score out of ten: a row of ten, or two of five on a phone. */
 #forge-form .ff-ten { display: grid; grid-template-columns: repeat(10, 1fr); gap: 0.25rem; margin-top: 0.35rem; }
 #forge-form .ff-ten button { padding: 0.45rem 0; min-width: 0; }

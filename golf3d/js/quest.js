@@ -71,76 +71,6 @@
     }
 
     var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-    var CHAPTERS = [
-        'The Book Behind the Bar',
-        'The Doors Open',
-        'Further Than the Map',
-        'The Other Book',
-        'Keep the Greens',
-        'Fresh Ink',
-        'Doors Closing',
-        'The Long Way Home'
-    ];
-
-    /* The story, a line a stage, read in the margins of a scorecard book
-       somebody left behind the clubhouse bar. Nothing is ever said outright:
-       each line is what you would find on that page. Generic to the kind of
-       stage rather than to a course, so reordering a shelf cannot put a
-       windmill line on a links course. */
-    var STORY = [
-        // I
-        'Inside the cover, in pencil: “If you find this, play it in order. — M.”',
-        'Under the first machine’s card: “They are only clocks. Learn the clock.”',
-        'A fairway sketched in the margin. “Walked it twice. Still don’t know where the wind lives.”',
-        'A door that was not there yesterday. The next page is a map of somewhere else.',
-        'Graph paper, glued in. Six curves, and one word circled: “Again.”',
-        // II
-        'A coffee ring on the page. M. scored a two here and wrote it in ink.',
-        '“The gates open for anyone who waits. Most people don’t.”',
-        'Pressed between the pages: a leaf from a tree that does not grow here.',
-        '“Every world has a hole in it somewhere. Someone put them there.”',
-        'The margins fill with sums. Some are crossed out, hard.',
-        // III
-        'A photograph falls out: the clubhouse at dusk, one window lit.',
-        '“Belts, pipes, springs. Somebody built all this for a ball. I’d like to meet them.”',
-        'The handwriting gets bigger here, as if it was written walking.',
-        '“The worlds are getting stranger. Or I am.”',
-        '“The grid has no weather. It’s the only honest course.”',
-        // IV
-        'Two hands now, side by side, arguing about a putt.',
-        '“Bells rang when I holed it. Nobody else was there.”',
-        'A list of clubs. The five iron crossed out, and “trust it” beside it.',
-        '“Met someone in a world made of paper. They had the same book.”',
-        '“The cups move every time. Like they know.”',
-        // V
-        'A pennant pressed flat and faded. Under it: “Home is a short par three.”',
-        '“The course plays back. Let it.”',
-        'A page the rain got to. Only the score can still be read.',
-        '“If this book comes back without me, someone keep the greens.”',
-        'Graph paper again. This time the curves draw a door.',
-        // VI
-        'The lamp over the bar is on. Somebody left the book open at your page.',
-        '“You’re catching up.” — in fresh ink.',
-        'A tee peg tucked into the binding, still clean.',
-        'The last door’s page has no map on it. Only: “Come home.”',
-        'The sums come out. At the foot of the page, one number: yours.',
-        // VII
-        'Pictures instead of lanes. M. drew these. You are sure of it now.',
-        '“Every machine stopped when I left. You started them again.”',
-        'Footprints in the dew down the first fairway, going out.',
-        'The doors shut behind you one by one, gently, the way you close a house at night.',
-        'The grid goes dark a square at a time.',
-        // VIII
-        'Three courses left, and the book’s last pages are blank.',
-        'Someone is walking the hole ahead of you. Too far off to call to.',
-        'The clubhouse. Two coffees on the bar. The book shuts in your hands, and the name inside the cover is yours.'
-    ];
-    var MASTERY = [
-        'The book is yours now. Keep the greens.',
-        'A fresh page, ruled in your own hand.',
-        'Somewhere a flag needs straightening.',
-        'The greenkeeper’s round never ends. That is the point of it.'
-    ];
 
     /* The road: every stage in the order it is played. Built once per
        visit (the courses and worlds are fixed by then) and cached. */
@@ -184,15 +114,14 @@
             });
             if (any) laps++;
         }
-        /* Chapters: one a lap while all five lines still run, and whatever
-           is left after that is the last chapter on its own. */
+        /* Rounds: one a lap while all five lines still run, and whatever
+           is left after that is the last round on its own. */
         var full = Math.min.apply(null, KINDS.map(function (k) { return lines[k.id].length; }));
         out.forEach(function (s, i) {
             s.index = i;
             var ch = Math.min(s.n, full);
             s.chapter = ch;
-            s.chapterName = 'Chapter ' + ROMAN[ch] + ' · ' + (CHAPTERS[ch] || CHAPTERS[CHAPTERS.length - 1]);
-            s.story = STORY[i] || '';
+            s.chapterName = 'Round ' + (ROMAN[ch] || (ch + 1));
         });
         ROAD = out;
         return out;
@@ -302,12 +231,10 @@
         list.forEach(function (x) { tot.got += x.got; tot.max += x.max; });
         return { stage: pick.stage, got: pick.got, max: pick.max, total: tot };
     }
-    function masteryLine(n) { return MASTERY[(n || 0) % MASTERY.length]; }
-
     G3.quest = {
-        KINDS: KINDS, STORY: STORY,
+        KINDS: KINDS,
         kind: kind, road: road, legs: legs, load: load, status: status,
-        finish: finish, byKey: byKey, masteryPick: masteryPick, masteryLine: masteryLine,
+        finish: finish, byKey: byKey, masteryPick: masteryPick,
         // For the suite: forget the cached road (after it swaps the course list).
         _reset: function () { ROAD = null; }
     };
