@@ -599,7 +599,7 @@
         W.tex = [];
         W.rain = null; W.motes = null; W.mist = []; W.birds = [];
         W.clock = 0;
-        W.dirBase = (hash(hole.name || 'hole') % 628) / 100;
+        W.dirBase = (hash((hole.estate && hole.estate.course) || hole.name || 'hole') % 628) / 100;
 
         var g = new THREE.Group();
         var k = W.now;
