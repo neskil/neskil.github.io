@@ -478,10 +478,11 @@
         };
         // The finish's pattern, on every part of a head that wears one.
         out.fx = fxUniforms();
-        clubFx(out.head, CF_PART.head, out.fx);
-        clubFx(out.crown, CF_PART.head, out.fx);
-        clubFx(out.paint, CF_PART.paint, out.fx);
-        clubFx(out.grip, CF_PART.grip, out.fx);
+        out._fxMats = [];
+        clubFx(out.head, CF_PART.head, out);
+        clubFx(out.crown, CF_PART.head, out);
+        clubFx(out.paint, CF_PART.paint, out);
+        clubFx(out.grip, CF_PART.grip, out);
         // A showcase's set is its own: painted with the finish it is showing,
         // never with the one the bag is wearing.
         if (_show) return out;
@@ -591,8 +592,12 @@
     function fxPaint(M, f) {
         var u = M.fx;
         if (!u) return;
-        u.uCfMode.value = f && f.fx ? (CF_MODES[f.fx] || 0) : 0;
-        u.uCfGrip.value = f && f.gripStyle ? (CF_GRIPS[f.gripStyle] || 0) : 0;
+        var nextMode = f && f.fx ? (CF_MODES[f.fx] || 0) : 0;
+        var nextGrip = f && f.gripStyle ? (CF_GRIPS[f.gripStyle] || 0) : 0;
+        var modeChanged = u.uCfMode.value !== nextMode;
+        var gripChanged = u.uCfGrip.value !== nextGrip;
+        u.uCfMode.value = nextMode;
+        u.uCfGrip.value = nextGrip;
         u.uCfA.value.copy(ink(f && f.fxA != null ? f.fxA : 0x000000));
         u.uCfB.value.copy(ink(f && f.fxB != null ? f.fxB : 0x000000));
         u.uCfC.value.copy(ink(f && f.fxC != null ? f.fxC : 0x000000));
@@ -601,6 +606,14 @@
         u.uCfGlow.value = 1;
         // The driver's ring and hairline take the finish's paint.
         if (M.ring) M.ring.copy(ink(f && f.paint != null ? f.paint : M.ringOwn));
+        if ((modeChanged || gripChanged) && M._fxMats) {
+            for (var i = 0; i < M._fxMats.length; i++) {
+                var e = M._fxMats[i];
+                if ((e.part === CF_PART.grip && gripChanged) || (e.part !== CF_PART.grip && modeChanged)) {
+                    e.m.needsUpdate = true;
+                }
+            }
+        }
     }
     function fxTime(M, t, k) {
         if (!M.fx) return;
@@ -620,7 +633,7 @@
         '\tvCfS = length((modelViewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);'
     ].join('\n');
 
-    var CF_FS = [
+    var CF_DECLS = [
         'uniform int uCfMode;', 'uniform int uCfGrip;', 'uniform float uCfTime;', 'uniform float uCfGlow;',
         'uniform vec3 uCfA;', 'uniform vec3 uCfB;', 'uniform vec3 uCfC;', 'uniform vec3 uCfD;', 'uniform vec3 uCfBase;',
         'varying vec3 vCfP;', 'varying vec3 vCfN;', 'varying float vCfS;',
@@ -639,7 +652,9 @@
         '#define CF_ONE uCfOne',
         '#else',
         '#define CF_ONE 1',
-        '#endif',
+        '#endif'
+    ].join('\n');
+    var CF_HASH_FN = [
         'float cfHash(vec3 p) {',
         '  p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));',
         '  p *= 17.0;',
@@ -647,7 +662,9 @@
         '}',
         'vec3 cfHash3(vec3 p) {',
         '  return vec3(cfHash(p), cfHash(p + vec3(19.1, 7.3, 3.9)), cfHash(p + vec3(5.7, 31.3, 11.1)));',
-        '}',
+        '}'
+    ].join('\n');
+    var CF_NOISE_FN = [
         'float cfNoise(vec3 x) {',
         '  vec3 i = floor(x), f = fract(x);',
         '  f = f * f * (3.0 - 2.0 * f);',
@@ -655,12 +672,16 @@
         '                 mix(cfHash(i + vec3(0.0, 1.0, 0.0)), cfHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),',
         '             mix(mix(cfHash(i + vec3(0.0, 0.0, 1.0)), cfHash(i + vec3(1.0, 0.0, 1.0)), f.x),',
         '                 mix(cfHash(i + vec3(0.0, 1.0, 1.0)), cfHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);',
-        '}',
+        '}'
+    ].join('\n');
+    var CF_FBM_FN = [
         'float cfFbm(vec3 p) {',
         '  float s = 0.0, a = 0.5;',
         '  for (int i = 0; i < 4 * CF_ONE; i++) { s += a * cfNoise(p); p = p * 2.03 + vec3(1.7, 9.2, 4.1); a *= 0.5; }',
         '  return s / 0.9375;',
-        '}',
+        '}'
+    ].join('\n');
+    var CF_VORONOI_FN = [
         // Distance to the nearest and second-nearest of a jittered lattice,
         // and the nearest one's cell and point.
         'vec2 cfVoronoi(vec3 p, out vec3 cell, out vec3 at) {',
@@ -676,17 +697,23 @@
         '    else if (d < d2) { d2 = d; }',
         '  }',
         '  return vec2(sqrt(d1), sqrt(d2));',
-        '}',
+        '}'
+    ].join('\n');
+    var CF_FILM_FN = [
         // A thin film: the colour a layer of this thickness reflects.
         'vec3 cfFilm(float t) {',
         '  return clamp(0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67))), 0.0, 1.0);',
-        '}',
+        '}'
+    ].join('\n');
+    var CF_PLANE_FN = [
         // The face of the mesh a pixel is on, as a flat pair: what a pattern
         // that is drawn rather than grown (a hex, a guilloché) is laid on.
         'vec2 cfPlane(vec3 p) {',
         '  vec3 q = abs(vCfN);',
         '  return q.x > q.y && q.x > q.z ? p.zy : (q.y > q.z ? p.xz : p.xy);',
-        '}',
+        '}'
+    ].join('\n');
+    var CF_BUMP_FN = [
         // Three.js's own perturbNormalArb, handed a height in the mesh's
         // centimetres: `vCfS` turns it into view units.
         'vec3 cfBump(vec3 n, float h, vec3 vpos) {',
@@ -697,7 +724,11 @@
         '  float det = dot(dpx, r1);',
         '  vec3 g = sign(det) * (dhx * r1 + dhy * r2);',
         '  return normalize(abs(det) * n - g);',
-        '}',
+        '}'
+    ].join('\n');
+
+    var CF_FS = [
+        CF_DECLS, CF_HASH_FN, CF_NOISE_FN, CF_FBM_FN, CF_VORONOI_FN, CF_FILM_FN, CF_PLANE_FN, CF_BUMP_FN,
         // Everything a finish does, per pixel. `alb`, `ro` and `me` arrive as
         // the material's own and leave as the finish's; `em` is light the
         // metal gives out, `h` a height for the bump. `fr` is 1 edge-on.
@@ -942,26 +973,85 @@
         ''
     ].join('\n');
 
-    /* Where the pattern lands: after the emissive, so it can read the normal
-       the lights are about to use and still hand them its own colour,
-       roughness and metal. `mask` is how much of the pixel is the finish's
-       (the driver's shell keeps its face, its frame and its decals). */
-    function cfBody(part, mask) {
-        if (part === CF_PART.grip) {
-            return [
-                '#include <emissivemap_fragment>',
-                '\t{',
-                '\t\tfloat cfLod = 1.0 - smoothstep(0.08, 0.35, length(fwidth(vCfP)));',
-                '\t\tvec3 cfAlb = diffuseColor.rgb, cfEm = vec3(0.0);',
-                '\t\tcfGripShade(vCfP, cfLod, cfAlb, cfEm);',
-                '\t\tdiffuseColor.rgb = cfAlb;',
-                '\t\ttotalEmissiveRadiance += cfEm;',
-                '\t}'
-            ].join('\n');
+    /* Per-finish specialization of the club shader.
+       Compiling all 15 finishes (6 Voronoi + 20 FBM call sites) into four PBR
+       materials took ~19.4 s on cold Windows Firefox even when stock clubs
+       (`uCfMode == 0`) were equipped. Splitting `cfShade` by `uCfMode == N`
+       means stock clubs inject zero extra GLSL (reusing plain Three.js PBR
+       programs), and an equipped finish compiles only its own snippet and the
+       exact helpers it calls. */
+    var _cfSplit = (function () {
+        var re = /^  (?:\} else )?if \(uCfMode == (\d+)\) \{$/gm;
+        var hits = [], m;
+        while ((m = re.exec(CF_FS)) !== null) {
+            hits.push({ mode: +m[1], start: m.index, bodyStart: m.index + m[0].length });
         }
-        return [
+        var gripIdx = CF_FS.indexOf('void cfGripShade(');
+        var endShade = CF_FS.lastIndexOf('\n  }\n}\n', gripIdx > 0 ? gripIdx : CF_FS.length);
+        var modes = {};
+        for (var i = 0; i < hits.length; i++) {
+            var end = i + 1 < hits.length ? hits[i + 1].start : (endShade >= 0 ? endShade : CF_FS.length);
+            modes[hits[i].mode] = CF_FS.slice(hits[i].bodyStart, end);
+        }
+        var gripFn = gripIdx >= 0 ? CF_FS.slice(gripIdx) : '';
+        return { modes: modes, gripFn: gripFn };
+    })();
+
+    var _cfCache = {};
+    function cfShaderFor(part, mode, grip, mask) {
+        if (part === CF_PART.grip) {
+            if (!grip) return null;
+            var gk = 'g:' + grip;
+            if (_cfCache[gk]) return _cfCache[gk];
+            _cfCache[gk] = {
+                head: [CF_DECLS, CF_HASH_FN, CF_NOISE_FN, _cfSplit.gripFn, ''].join('\n'),
+                body: [
+                    '#include <emissivemap_fragment>',
+                    '\t{',
+                    '\t\tfloat cfLod = 1.0 - smoothstep(0.08, 0.35, length(fwidth(vCfP)));',
+                    '\t\tvec3 cfAlb = diffuseColor.rgb, cfEm = vec3(0.0);',
+                    '\t\tcfGripShade(vCfP, cfLod, cfAlb, cfEm);',
+                    '\t\tdiffuseColor.rgb = cfAlb;',
+                    '\t\ttotalEmissiveRadiance += cfEm;',
+                    '\t}'
+                ].join('\n')
+            };
+            return _cfCache[gk];
+        }
+        if (!mode || !_cfSplit.modes[mode]) return null;
+        var ck = part + ':' + mode + ':' + (mask || '');
+        if (_cfCache[ck]) return _cfCache[ck];
+        var snippet = _cfSplit.modes[mode];
+        // Blackout's forged-carbon crown (`part == 2`) is the only branch in
+        // mode 2 that calls `cfVoronoi`; drop it on head/paint so FXC skips
+        // compiling the 3x3x3 Voronoi loop for those materials.
+        if (mode === 2 && part !== CF_PART.crown) {
+            snippet = snippet.replace(/\n    if \(part == 2\) \{[\s\S]*?\n    \}/, '');
+        }
+        var head = [CF_DECLS];
+        if (/\bcf(Hash|Hash3|Noise|Fbm|Voronoi)\b/.test(snippet)) head.push(CF_HASH_FN);
+        if (/\bcf(Noise|Fbm)\b/.test(snippet)) head.push(CF_NOISE_FN);
+        if (/\bcfFbm\b/.test(snippet)) head.push(CF_FBM_FN);
+        if (/\bcfVoronoi\b/.test(snippet)) head.push(CF_VORONOI_FN);
+        if (/\bcfFilm\b/.test(snippet)) head.push(CF_FILM_FN);
+        if (/\bcfPlane\b/.test(snippet)) head.push(CF_PLANE_FN);
+        head.push(CF_BUMP_FN);
+        head.push([
+            'void cfShade(int part, vec3 p, float lod, float fr, vec3 n, vec3 v,',
+            '             inout vec3 alb, inout float ro, inout float me, inout vec3 em, inout float h) {',
+            '  float t = uCfTime;',
+            '  vec3 cell, at;',
+            part === CF_PART.crown ? '  alb = uCfBase; me = 0.9; ro = 0.3;' : '',
+            snippet,
+            '}',
+            ''
+        ].join('\n'));
+        var glowLine = (mode === 8 || mode === 9)
+            ? '\t\ttotalEmissiveRadiance *= mix(1.0, ' + (part === CF_PART.paint ? '0.5' : '0.12') + ', cfW);'
+            : '';
+        var body = [
             '#include <emissivemap_fragment>',
-            '\tif (uCfMode > 0) {',
+            '\t{',
             '\t\tfloat cfLod = 1.0 - smoothstep(0.05, 0.3, length(fwidth(vCfP)));',
             '\t\tvec3 cfV = normalize(vViewPosition);',
             '\t\tfloat cfFr = pow(1.0 - clamp(abs(dot(normal, cfV)), 0.0, 1.0), 2.0);',
@@ -972,32 +1062,38 @@
             '\t\tdiffuseColor.rgb = mix(diffuseColor.rgb, cfAlb, cfW);',
             '\t\troughnessFactor = clamp(mix(roughnessFactor, cfRo, cfW), 0.04, 1.0);',
             '\t\tmetalnessFactor = mix(metalnessFactor, cfMe, cfW);',
-            // A head that glows is lit in its pattern, not all over.
-            '\t\tif (uCfMode == 8 || uCfMode == 9) totalEmissiveRadiance *= mix(1.0, ' + (part === CF_PART.paint ? '0.5' : '0.12') + ', cfW);',
+            glowLine,
             '\t\ttotalEmissiveRadiance += cfEm * cfW;',
             '\t\tnormal = cfBump(normal, cfH * cfW, -vViewPosition);',
             '\t}'
-        ].join('\n');
+        ].filter(Boolean).join('\n');
+        _cfCache[ck] = { head: head.join('\n'), body: body };
+        return _cfCache[ck];
     }
 
     /* Hands a material the finish's pattern, on top of whatever its own
        onBeforeCompile already does (the driver's shell paints itself first). */
-    function clubFx(m, part, u, mask) {
+    function clubFx(m, part, M, mask) {
+        var u = M.fx;
+        if (M._fxMats) M._fxMats.push({ m: m, part: part });
         var own = m.onBeforeCompile, ownKey = m.customProgramCacheKey;
         var hadOwn = own && own !== THREE.Material.prototype.onBeforeCompile;
         m.extensions = m.extensions || {};
         m.extensions.derivatives = true;
         m.onBeforeCompile = function (sh, r) {
             if (hadOwn) own.call(this, sh, r);
+            var glsl = cfShaderFor(part, u.uCfMode.value | 0, u.uCfGrip.value | 0, mask);
+            if (!glsl) return;
             Object.keys(u).forEach(function (k) { sh.uniforms[k] = u[k]; });
             sh.vertexShader = CF_VS + sh.vertexShader.replace('#include <begin_vertex>', CF_VS_BODY);
-            sh.fragmentShader = CF_FS + sh.fragmentShader.replace('#include <emissivemap_fragment>', cfBody(part, mask));
+            sh.fragmentShader = glsl.head + sh.fragmentShader.replace('#include <emissivemap_fragment>', glsl.body);
         };
         var base = hadOwn && ownKey ? ownKey.call(m) : '';
-        m.customProgramCacheKey = function () { return base + '|club-fx-1-' + part; };
-        // Compiled behind the first hole, the club in its plain colours until
-        // then (render.js → compileTogether).
-        m.userData.late = true;
+        m.customProgramCacheKey = function () {
+            var tag = part === CF_PART.grip ? (u.uCfGrip.value | 0) : (u.uCfMode.value | 0);
+            if (!tag) return base;
+            return base + '|club-fx-1-' + part + '-' + tag;
+        };
         return m;
     }
 
@@ -1989,7 +2085,7 @@
         if (M && M.fx) {
             M.ring = uni.uRing.value;
             M.ringOwn = L.metal;
-            clubFx(m, CF_PART.crown, M.fx, '(1.0 - dPaint) * (1.0 - dOn) * (1.0 - dFrame) * (1.0 - max(dRing, dHair))');
+            clubFx(m, CF_PART.crown, M, '(1.0 - dPaint) * (1.0 - dOn) * (1.0 - dFrame) * (1.0 - max(dRing, dHair))');
             fxPaint(M, _show ? null : _finish);
         }
         return m;

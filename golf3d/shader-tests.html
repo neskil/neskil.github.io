@@ -402,7 +402,7 @@
                 R.state.parallel = true;
                 var wh = G3.courseById('whinstone');
                 for (var hi = 0; hi < 3; hi++) {
-                    R.buildHole(wh.holes[hi], wh.theme, 'clear');
+                    R.buildHole(wh.holes[hi], wh.theme, G3.weather ? G3.weather.KINDS.clear : null);
                     var seen = [];
                     R.state.scene.traverse(function (o) {
                         if (!o.isMesh || !o.material) return;
@@ -831,36 +831,46 @@
                     wCount() + ' programs (was ' + trBefore + '), ' + trDrawn + ' points at most, White Line ' + trClassic +
                     ', lights ' + celeLights + ' → ' + trLights);
 
-                /* The club finishes are a shader each (bag.js → clubFx), picked
-                   by a uniform: wearing every one of them on the built bag,
-                   row open and shut, compiles nothing, and each one really
-                   reaches the heads. */
+                /* The club finishes are specialized per finish (bag.js → clubFx):
+                   stock clubs compile zero finish GLSL, each equipped finish
+                   compiles only its own pattern on demand, and re-equipping a
+                   cached finish compiles nothing. */
                 var fxModes = G3.bag.FX_MODES || {};
                 var finishes = G3.CLUB_FINISHES || [];
                 assert('every club finish but the stock one names a pattern the shader has, and every pattern is worn',
                     finishes.slice(1).every(function (f) { return fxModes[f.fx] > 0; }) &&
                     Object.keys(fxModes).every(function (k) { return finishes.some(function (f) { return f.fx === k; }); }),
                     finishes.filter(function (f, i) { return i && !fxModes[f.fx]; }).map(function (f) { return f.id; }).join(', '));
+                var stockFxProgs = renderer.info.programs.filter(function (pr) {
+                    return String(pr.cacheKey || '').indexOf('club-fx-1') >= 0;
+                }).length;
+                assert('stock clubs compile no finish shader at boot', stockFxProgs === 0, stockFxProgs + ' club-fx programs');
                 G3.bag.setBag(G3.CONFIG.ALL_CLUBS);
                 G3.bag.setExpanded(true);
                 wFrames(6);
-                var fxBefore = wCount(), fxWorn = 0;
+                var fxWorn = 0;
                 finishes.forEach(function (f) {
                     G3.bag.setFinish(f);
                     wFrames(2);
                     var worn = G3.bag.fxModes();
                     if (worn.length && worn.every(function (m) { return m === (fxModes[f.fx] || 0); })) fxWorn++;
                 });
+                var fxAfterFirst = wCount();
+                // Switching back through already-compiled finishes compiles nothing.
+                finishes.forEach(function (f) {
+                    G3.bag.setFinish(f);
+                    wFrames(1);
+                });
                 G3.bag.setExpanded(false);
                 wFrames(24);
                 var fxPrograms = renderer.info.programs.filter(function (pr) {
                     return String(pr.cacheKey || '').indexOf('club-fx-1') >= 0;
                 }).length;
-                assert('every club finish is worn by every club in the bag without compiling a program (' + finishes.length + ' of them)',
-                    finishes.length >= 12 && fxWorn === finishes.length && wCount() === fxBefore && fxPrograms >= 3,
-                    fxWorn + ' worn, ' + wCount() + ' programs (was ' + fxBefore + '), ' + fxPrograms + ' club programs');
+                assert('every club finish compiles cleanly and caches across switches (' + finishes.length + ' of them)',
+                    finishes.length >= 12 && fxWorn === finishes.length && wCount() === fxAfterFirst && fxPrograms >= 3,
+                    fxWorn + ' worn, ' + wCount() + ' programs (after first sweep ' + fxAfterFirst + '), ' + fxPrograms + ' club programs');
                 var fxErrs = drainErrors();
-                assert('and the club shader compiles, links and logs nothing',
+                assert('and every club finish shader compiles, links and logs nothing',
                     fxErrs.length === 0 && unlinkedPrograms().length === 0,
                     fxErrs.join(' | ').slice(0, 400) + unlinkedPrograms().join(', '));
                 G3.bag.setFinish(null);
@@ -1672,14 +1682,21 @@
                 var ran = attempt('equip & render ball ' + b.id, function () {
                     R.setBallStyle(b.id);
                     renderOnce();
+                    if (R.state.renderer.info.programs) R.frame(0.016, P.createWorld(hBall, hBall.tee, 0), { yaw: 0, power: 0 });
                 });
                 var errs = drainErrors(), bad = unlinkedPrograms();
                 if (!ran.ok || errs.length || bad.length) {
                     ballFault = b.id + ': ' + (ran.err ? ran.err.message : errs.concat(bad).join(' | ')).slice(0, 300);
                 }
             });
-            assert('all ' + G3.BALLS.length + ' ball cosmetics and shaders compile and render clean',
-                !ballFault, ballFault);
+            var ballProgsAfter = renderer.info.programs.length;
+            G3.BALLS.forEach(function (b) {
+                R.setBallStyle(b.id);
+                renderOnce();
+            });
+            assert('all ' + G3.BALLS.length + ' ball cosmetics and shaders compile, render clean and stay cached',
+                !ballFault && renderer.info.programs.length === ballProgsAfter,
+                ballFault || (renderer.info.programs.length + ' vs ' + ballProgsAfter + ' programs'));
 
             // Check player color tinting (pass-and-play P2 -> P1) + night theme glass rendering
             var tintFault = attempt('pass-and-play tint + night crystal glass render', function () {
