@@ -125,12 +125,14 @@
     var CLUB_LOOK = {
         putter:  { name: '#7dd3fc', metal: 0x38bdf8, steel: 0x515f72, shine: 34, finish: 'satin' },
         driver:  { name: '#8ab4ff', metal: 0x1f6fff, steel: 0x2f3b4f, shine: 82, finish: 'pvd' },
+        wood3:   { name: '#f87171', metal: 0xef4444, steel: 0x2f3b4f, shine: 82, finish: 'pvd' },
         iron5:   { name: '#fdba74', metal: 0xf97316, steel: 0x9aa6b4, shine: 76, finish: 'brushed' },
         iron:    { name: '#c4b5fd', metal: 0x8b5cf6, steel: 0x9aa6b4, shine: 76, finish: 'brushed' },
         iron9:   { name: '#fda4af', metal: 0xf43f5e, steel: 0x9aa6b4, shine: 76, finish: 'brushed' },
         pitch:   { name: '#86efac', metal: 0x22c55e, steel: 0x929daa, shine: 70, finish: 'satin' },
         chipper: { name: '#bef264', metal: 0x65a30d, steel: 0x929daa, shine: 70, finish: 'satin' },
         wedge:   { name: '#fde68a', metal: 0xeab308, steel: 0x76828f, shine: 96, finish: 'chrome' },
+        lob:     { name: '#e2e8f0', metal: 0xcbd5e1, steel: 0x64748b, shine: 88, finish: 'chrome' },
         mallet:  { name: '#f0abfc', metal: 0xc026d3, steel: 0x4a5568, shine: 30, finish: 'satin' },
         checker: { name: '#5eead4', metal: 0x14b8a6, steel: 0x8d97a3, shine: 24, finish: 'brushed' }
     };
@@ -1040,7 +1042,7 @@
     function faceKind(club) {
         var id = club ? club.id : '';
         if (id === 'putter' || id === 'mallet') return 'putter';
-        if (id === 'wedge') return 'milled';
+        if (id === 'wedge' || id === 'lob') return 'milled';
         if (id === 'checker') return 'checker';
         return 'grooved';
     }
@@ -1144,7 +1146,8 @@
     // a putter 34 — and the mallet is a putter, which it was not until the
     // mallet had a head of its own: it fell through to the default 0.95.
     var LENGTHS = {
-        driver: 1.14, iron5: 0.98, iron: 0.97, iron9: 0.96, pitch: 0.95, chipper: 0.95, wedge: 0.90, checker: 0.92,
+        driver: 1.14, wood3: 1.09, iron5: 0.98, iron: 0.97, iron9: 0.96,
+        pitch: 0.95, chipper: 0.95, wedge: 0.91, lob: 0.89, checker: 0.92,
         putter: 0.86, mallet: 0.86
     };
 
@@ -1909,10 +1912,11 @@
             envMap: studioRadiance(), envMapIntensity: ENV_LIGHT
         });
         var uni = {
-            uCrownArt: { value: drvArtOnce('crown', function () { return drvCrownArt(tl); }) },
+            uCrownArt: { value: drvArtOnce('crown:' + tl.toFixed(5), function () { return drvCrownArt(tl); }) },
             uSoleArt: { value: drvArtOnce('sole:' + tl.toFixed(5) + ':' + L.metal, function () { return drvSoleArt(tl, L); }) },
             uFaceArt: { value: drvArtOnce('face', drvFaceArt) },
             uRing: { value: ink(L.metal) },
+            uTanLoft: { value: tl },
             uFaceBox: { value: new THREE.Vector4(face.z1 - 0.002, face.y0 - 0.001,
                 face.z1 - face.z0 - 0.004, face.y1 - face.y0 + 0.002) }
         };
@@ -1924,7 +1928,7 @@
                     '#include <begin_vertex>\n\tvSk = sk;\n\tvLocal = position;');
             sh.fragmentShader = [
                 'uniform sampler2D uCrownArt;', 'uniform sampler2D uSoleArt;', 'uniform sampler2D uFaceArt;',
-                'uniform vec3 uRing;', 'uniform vec4 uFaceBox;',
+                'uniform vec3 uRing;', 'uniform float uTanLoft;', 'uniform vec4 uFaceBox;',
                 'varying float vSk;', 'varying vec3 vLocal;', ''
             ].join('\n') + sh.fragmentShader.replace('#include <metalnessmap_fragment>', [
                 '#include <metalnessmap_fragment>',
@@ -1953,7 +1957,7 @@
                 '\tdCoat = mix(dCoat, 0.4, dRing);',
                 // The face, wherever the pixel is on the face surface.
                 '\tfloat dY = vLocal.y - ' + f(DRV_FACE.y) + ', dZ = vLocal.z - ' + f(DRV_FACE.z) + ';',
-                '\tfloat dFx = -dY * ' + f(tl) + ' - dZ * dZ / ' + f(2 * DRV_FACE.bulge) +
+                '\tfloat dFx = -dY * uTanLoft - dZ * dZ / ' + f(2 * DRV_FACE.bulge) +
                     ' - dY * dY / ' + f(2 * DRV_FACE.roll) + ';',
                 /* The white frame along the top of the face: a band of the
                    crown a few millimetres deep behind the face edge, widening
@@ -1994,10 +1998,14 @@
     function buildDriver(a, M, club) {
         var L = look(club.id);
         var tl = Math.tan(club.loft || 0);
+        var fw = club.id === 'wood3';
+        var sx = fw ? 0.84 : 1, sy = fw ? 0.78 : 1, sz = fw ? 0.84 : 1;
+        var head = fw ? new THREE.Group() : a;
+        if (fw) { head.scale.set(sx, sy, sz); a.add(head); }
         // The shop's showcase is a close-up: it is the fine shell from the start.
         var shell = driverShellOnce(tl, !_show);
         var skinned = new THREE.Mesh(shell, driverSkin(L, tl, shell.userData.face, M));
-        a.add(skinned);
+        head.add(skinned);
         if (!_forBall && !_show) _drvFine.push({ mesh: skinned, tl: tl });
 
         // Gloss black: the keel and the neck.
@@ -2022,29 +2030,30 @@
             kp.setY(i, drvSoleY(kx, kz) - proud + up * (proud + 0.004));
         }
         creased(keel, 40);
-        a.add(new THREE.Mesh(keel, gloss));
+        head.add(new THREE.Mesh(keel, gloss));
         // The weight in the tail of it, with a hex socket.
         var wy = drvSoleY(-0.098, -0.057) - 0.0045;
-        a.add(rod(M.chrome, v3(-0.098, wy, -0.057), v3(-0.098, wy + 0.004, -0.057), 0.0075, 0.0075, 32));
-        a.add(rod(M.insert, v3(-0.098, wy - 0.0003, -0.057), v3(-0.098, wy + 0.001, -0.057), 0.0028, 0.0028, 6));
+        head.add(rod(M.chrome, v3(-0.098, wy, -0.057), v3(-0.098, wy + 0.004, -0.057), 0.0075, 0.0075, 32));
+        head.add(rod(M.insert, v3(-0.098, wy - 0.0003, -0.057), v3(-0.098, wy + 0.001, -0.057), 0.0028, 0.0028, 6));
 
         /* The hosel: a neck flaring out of the heel, then the adjustable
            sleeve — black, with the white index band every one has — which
            the club's ferrule runs into. The shaft's line is 17mm behind the leading edge,
            which is the face progression of a modern driver: the face stands
            that far ahead of the shaft. */
-        var d = shaftDir(DRV_LIE);
-        var base = v3(-0.017, 0, -0.024);
-        a.add(turned(gloss, base.clone().addScaledVector(d, 0.016), d, [
-            [0, 0], [0.0135, 0.002], [0.0128, 0.022], [0.0098, 0.031], [0.0086, 0.038], [0.0086, 0.040], [0, 0.040]
+        var lie = fw ? 57.5 : DRV_LIE;
+        var d = shaftDir(lie);
+        var base = v3(-0.017 * sx, 0, -0.024 * sz);
+        a.add(turned(gloss, base.clone().addScaledVector(d, 0.016 * sy), d, [
+            [0, 0], [0.0135 * sx, 0.002], [0.0128 * sx, 0.022], [0.0098, 0.031], [0.0086, 0.038], [0.0086, 0.040], [0, 0.040]
         ]));
-        a.add(turned(M.insert, base.clone().addScaledVector(d, 0.056), d, [
+        a.add(turned(M.insert, base.clone().addScaledVector(d, 0.056 * sy), d, [
             [0, 0], [0.0083, 0], [0.0081, 0.026], [0, 0.026]
         ]));
-        a.add(turned(M.white, base.clone().addScaledVector(d, 0.0745), d, [
+        a.add(turned(M.white, base.clone().addScaledVector(d, 0.056 * sy + 0.0185), d, [
             [0.00815, 0], [0.00815, 0.0016]
         ]));
-        return { top: base.clone().addScaledVector(d, 0.082), lie: DRV_LIE, r: 0.0081 };
+        return { top: base.clone().addScaledVector(d, 0.056 * sy + 0.026), lie: lie, r: 0.0081 };
     }
 
     /* ── irons and wedges ───────────────────────────────────────────────── */
@@ -2063,6 +2072,7 @@
         pitch:   { len: 0.075, heel: 0.036, toe: 0.054, neck: 0.040, sole: 0.022, cavity: true, lie: 63.5 },
         chipper: { len: 0.075, heel: 0.036, toe: 0.054, neck: 0.040, sole: 0.022, cavity: true, lie: 63.5 },
         wedge:   { len: 0.080, heel: 0.035, toe: 0.059, neck: 0.044, sole: 0.026, drop: true, bounce: 0.14, lie: 64 },
+        lob:     { len: 0.079, heel: 0.035, toe: 0.060, neck: 0.045, sole: 0.023, drop: true, bounce: 0.08, lie: 64 },
         checker: { len: 0.078, heel: 0.035, toe: 0.056, neck: 0.042, sole: 0.024, drop: true, bounce: 0.08, lie: 64 }
     };
 
@@ -2312,7 +2322,7 @@
 
     function buildHead(club, M) {
         var a = new THREE.Group(), at;
-        if (club.id === 'driver') at = buildDriver(a, M, club);
+        if (club.id === 'driver' || club.id === 'wood3') at = buildDriver(a, M, club);
         else if (club.id === 'putter') at = buildBlade(a, M);
         else if (club.id === 'mallet') at = buildMallet(a, M);
         else at = buildIron(a, M, club);
@@ -3574,7 +3584,8 @@
        simply hide behind each other — splaying them is what makes the bag read
        as four clubs. */
     function closedSpot(i, n) {
-        var spread = (i - (n - 1) / 2);
+        var step = n > 7 ? 6 / (n - 1) : 1;
+        var spread = (i - (n - 1) / 2) * step;
         var floor = BAG_H - WELL;          // where a grip rests in its well
         /* Tighter, and leaning less, than the first arrangement. A bunch as
            wide as this one was put the outer two grips within a centimetre of
@@ -4292,6 +4303,7 @@
             return now + d;
         }
 
+        dt = Math.max(0, Math.min(0.25, dt || 0));
         var ease = 1 - Math.pow(0.0008, dt);      // ~0.25s to settle
         B.open01 += ((B.expanded ? 1 : 0) - B.open01) * ease;
         if (B.open01 < 0.001) B.open01 = 0;
