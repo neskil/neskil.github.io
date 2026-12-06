@@ -25,15 +25,17 @@ standard: change the plan, not the pin.
 
 - (Sea Legs and Cold Store ace over 1%, but they are openers and are meant to
   be generous.)
-- **Every Way Up (`orbital`, v1.340.0) has never been looked at.** It shipped
-  on green suites without one screenshot: no turntable sheet, no game pass.
-  Look at all six holes (`node golf3d/tools/turntable.mjs orbital --views
-  plan,tee,hero` and `?course=orbital&hole=N`): the folds, the station theme
-  and props, and above all the new convex-bend camera (`render.js →
-  foldCamera`/`foldBlocked`) on Over the Hump, Giant Steps, Inside Out and
-  Overhang, where the ball goes round an outside edge. Up the Wall's shelf
-  uses the same camera now and needs a look too. The suites were also not
-  re-run after its two merges with master (version-only conflicts).
+- **Every Way Up (`orbital`, v1.340.0) — looked at, one flaw left.** Turntable
+  (plan, tee, hero): all six holes read, 0 audit errors. In the game at phone
+  size, a bot's real tee shot on holes 3–6 is followed through the folds with
+  the ball in view and no black frame, and the cup ends read. The flaw: on
+  Giant Steps (hole 3) one frame of the flight is washed white as the camera
+  crosses the second fold's wall (`render.js → foldCamera`, the moment
+  `F.cam.w` swaps to the carried seat). It is one frame on SwiftShader at ~5
+  fps, so a few on a phone at most; the fix would keep that seat out of a
+  wall. Not looked at: frame rate on a phone, and holes 1, 2 and 5's shot
+  paths past the first fold (only 3–6 were driven). The suites were not
+  re-run after the two merges with master (version-only conflicts) until now.
 
 ## 1b. Lyngvik Links (v1.341.0) — what is left
 
