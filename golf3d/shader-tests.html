@@ -385,6 +385,54 @@
 
         renderer = R.state.renderer;
 
+        /* The parallel warm-up's pass two (render.js → compileTogether, v1.339.1):
+           must run before any other buildHole compiles Whinstone's programs, so
+           pass one wraps their getUniforms() to return empty while stubbing.
+           On a later hole of the same course (when fresh.length === 0), returning
+           before pass two left every material with an empty uniformsList (black
+           ground, white leaf cards). Force R.state.parallel = true so SwiftShader
+           exercises the same path desktop Chrome takes with
+           KHR_parallel_shader_compile. */
+        (function () {
+            section('PARALLEL WARM-UP UNIFORM LISTS');
+            drainErrors();
+            var savedPar = R.state.parallel;
+            var emptyMats = [], warmChecked = 0;
+            var warmRan = attempt('three consecutive holes under parallel warm-up keep full uniform lists', function () {
+                R.state.parallel = true;
+                var wh = G3.courseById('whinstone');
+                for (var hi = 0; hi < 3; hi++) {
+                    R.buildHole(wh.holes[hi], wh.theme, 'clear');
+                    var seen = [];
+                    R.state.scene.traverse(function (o) {
+                        if (!o.isMesh || !o.material) return;
+                        var ms = Array.isArray(o.material) ? o.material : [o.material];
+                        ms.forEach(function (m) {
+                            if (!m || seen.indexOf(m) >= 0) return;
+                            seen.push(m);
+                            var p = renderer.properties.get(m);
+                            var prog = p && (p.currentProgram || p.program);
+                            if (!prog || !p.uniforms || !p.uniformsList) return;
+                            var seq = prog.getUniforms().seq || [];
+                            var want = 0;
+                            for (var ui = 0; ui < seq.length; ui++) {
+                                if (p.uniforms[seq[ui].id] !== undefined) want++;
+                            }
+                            warmChecked++;
+                            if (p.uniformsList.length < want) {
+                                emptyMats.push('hole ' + (hi + 1) + ' ' + (o.name || m.type) +
+                                    ' (' + p.uniformsList.length + '/' + want + ')');
+                            }
+                        });
+                    });
+                }
+            });
+            R.state.parallel = savedPar;
+            assert('parallel warm-up populates uniformsList across consecutive holes (' + warmChecked + ' materials checked)',
+                warmRan.ok && warmChecked >= 30 && emptyMats.length === 0 && drainErrors().length === 0,
+                (warmRan.err ? warmRan.err.message + ' · ' : '') + emptyMats.slice(0, 6).join(', '));
+        })();
+
         var found = holeWithWater();
         assert('there is a hole with water to test against', !!found);
 

@@ -56,11 +56,13 @@
         }
         var b = hole.bounds;
         var bcx = (b.minX + b.maxX) / 2, bcz = (b.minZ + b.maxZ) / 2;
-        var reach = Math.hypot((b.maxX - b.minX) / 2, (b.maxZ - b.minZ) / 2);
+        var reach = hole.estate ? d * 0.5 + 8 : Math.hypot((b.maxX - b.minX) / 2, (b.maxZ - b.minZ) / 2);
         // The middle it turns round: the shot's own middle, drawn half way
-        // to the middle of the hole's ground.
+        // to the middle of the hole's ground — except on shared ground
+        // (`estate`, Lyngvik), where `bounds` is the whole property and the
+        // orbit should frame this hole rather than the middle of the course.
         var mx = (ball.x + cup.x) / 2, mz = (ball.z + cup.z) / 2;
-        mx += (bcx - mx) * 0.5; mz += (bcz - mz) * 0.5;
+        if (!hole.estate) { mx += (bcx - mx) * 0.5; mz += (bcz - mz) * 0.5; }
         var base = Math.max(ball.y, cup.y);
         var R = clamp(Math.max(reach, d * 0.5) * F.ORBIT_R + F.ORBIT_ADD, F.ORBIT_MIN, F.ORBIT_MAX);
         var H = R * F.ORBIT_H;
