@@ -49,6 +49,10 @@ window.G3 = window.G3 || {};
             flowers: [[0xf4f0fa, 0xf4d03f], [0xe8579a, 0xf7c4da], [0xf4d03f, 0xb7a2e0]],
             scrub: [0x4c8b3b, 0x5f9e45, 0x3f7d34], bird: 0x26262e, gull: false
         },
+        hakone: {
+            flowers: [[0xf7f5ee, 0xf0c24b], [0xd44a2a, 0xf7f5ee], [0xe8a848, 0xc93b28]],
+            scrub: [0x264d32, 0x345e3b, 0x8f3422], bird: 0x1e2128, gull: false, stone: 0x6f747a
+        },
         links: {
             flowers: [[0xf2a7c6, 0xfbf3f7], [0xf6d743, 0xfffbe6], [0xb9a4e2, 0xf2a7c6]],
             scrub: [0x687d3a, 0x7a8d46, 0x5a6e34], bird: 0xf1f1ee, gull: true, stone: 0x9a978c
@@ -359,7 +363,7 @@ window.G3 = window.G3 || {};
 
     /* A field boundary out past the stakes: dry stone on the heath and the
        links, post and rail round the park, laid along the ground. */
-    var WALLS = { parkland: 'rail', canyon: 'rail', alpine: 'stone' };
+    var WALLS = { parkland: 'rail', canyon: 'rail', alpine: 'stone', hakone: 'stone' };
     function wall(b, hole, it, look) {
         var kind = WALLS[look.name] || 'stone', rnd = seeded(it.seed || 1);
         var n, k, q, p, g, hgt;

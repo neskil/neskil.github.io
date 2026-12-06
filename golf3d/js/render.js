@@ -6425,6 +6425,8 @@
             stone: new THREE.MeshLambertMaterial({ color: 0x9a968c }),
             plaster: new THREE.MeshLambertMaterial({ color: 0xece4d4 }),
             roof: new THREE.MeshLambertMaterial({ color: 0x3e4147 }),
+            timber: new THREE.MeshLambertMaterial({ color: 0x4f3424 }),
+            gold: new THREE.MeshLambertMaterial({ color: 0xd9a840 }),
             glow: new THREE.MeshBasicMaterial({ color: 0xffe2a8 })
         };
         var G = GARDEN, i, m;
@@ -6476,6 +6478,50 @@
             }
             part(new THREE.CylinderGeometry(0.07, 0.1, 2.4, 6), G.black, 0, y + 1.1, 0);
             for (i = 0; i < 5; i++) part(new THREE.TorusGeometry(0.2, 0.04, 4, 10), G.black, 0, y + 0.5 + i * 0.3, 0).rotation.x = Math.PI / 2;
+        } else if (kind === 'shrine') {
+            // A mountain Shinto sanctuary (Hakone Peaks): stone plinth and
+            // steps, timber veranda, vermilion colonnade, lit shoji sanctum,
+            // swept tiled gable roof with gold chigi and katsuogi ridge billets.
+            part(new THREE.BoxGeometry(5.8, 0.8, 4.4), G.stone, 0, 0.1, 0);
+            part(new THREE.BoxGeometry(2.4, 0.34, 1.0), G.stone, 0, 0.22, 2.55);
+            part(new THREE.BoxGeometry(2.4, 0.18, 0.55), G.stone, 0, 0.08, 3.15);
+            part(new THREE.BoxGeometry(5.3, 0.24, 3.9), G.timber, 0, 0.62, 0);
+            part(new THREE.BoxGeometry(4.0, 2.1, 2.6), G.plaster, 0, 1.78, -0.15);
+            part(new THREE.BoxGeometry(1.7, 1.35, 0.08), G.glow, 0, 1.65, 1.17);
+            part(new THREE.BoxGeometry(1.85, 0.14, 0.12), G.timber, 0, 2.36, 1.18);
+            for (i = -2; i <= 2; i++) {
+                if (i === 0) continue;
+                part(new THREE.CylinderGeometry(0.11, 0.13, 2.25, 8), G.red, i * 1.18, 1.85, 1.65);
+            }
+            for (i = -1; i <= 1; i += 2) {
+                part(new THREE.CylinderGeometry(0.11, 0.13, 2.25, 8), G.red, i * 2.36, 1.85, -1.55);
+                part(new THREE.BoxGeometry(0.12, 0.12, 3.4), G.red, i * 2.48, 1.25, 0.05);
+            }
+            part(new THREE.BoxGeometry(5.2, 0.22, 0.22), G.red, 0, 2.95, 1.65);
+            // Swept tiled roof planes on front and back slopes.
+            for (i = -1; i <= 1; i += 2) {
+                var rp = new THREE.BoxGeometry(6.6, 0.18, 3.2, 10, 1, 6), rpos = rp.attributes.position;
+                for (var vi = 0; vi < rpos.count; vi++) {
+                    var rx = rpos.getX(vi) / 3.3, rz = (rpos.getZ(vi) * i + 1.6) / 3.2;
+                    rpos.setY(vi, rpos.getY(vi) + 0.32 * rx * rx * rx * rx + 0.22 * rz * rz);
+                }
+                rp.computeVertexNormals();
+                m = part(rp, G.roof, 0, 3.55, i * 1.28);
+                m.rotation.x = i * 0.44;
+            }
+            // Ridge beam, gold katsuogi billets, and crossed chigi finials.
+            part(new THREE.BoxGeometry(6.4, 0.34, 0.42), G.black, 0, 4.35, 0);
+            part(new THREE.BoxGeometry(6.55, 0.12, 0.46), G.gold, 0, 4.54, 0);
+            for (i = -1; i <= 1; i++) {
+                m = part(new THREE.CylinderGeometry(0.14, 0.14, 1.15, 8), G.gold, i * 1.45, 4.65, 0);
+                m.rotation.x = Math.PI / 2;
+            }
+            for (i = -1; i <= 1; i += 2) {
+                for (var s2 = -1; s2 <= 1; s2 += 2) {
+                    m = part(new THREE.BoxGeometry(0.14, 1.45, 0.18), G.gold, i * 2.55, 4.65, s2 * 0.22);
+                    m.rotation.x = -s2 * 0.48;
+                }
+            }
         }
     }
 
@@ -6785,7 +6831,7 @@
             addArcadeProp(dg, d, kind);
         } else if (kind === 'chalet' || kind === 'cairn' || kind === 'lift' || kind === 'waterfall') {
             addAlpineProp(dg, d, kind, hole, theme);
-        } else if (kind === 'torii' || kind === 'toro' || kind === 'pagoda') {
+        } else if (kind === 'torii' || kind === 'toro' || kind === 'pagoda' || kind === 'shrine') {
             addGardenProp(dg, kind);
         } else if (kind === 'manor' || kind === 'pin') {
             addLyngProp(dg, d, kind);
