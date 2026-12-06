@@ -325,21 +325,23 @@
             // The dimples ask how much ball a pixel covers (`fwidth`): core in
             // WebGL 2, an extension to declare in WebGL 1.
             phong.extensions = { derivatives: true };
+            phong.userData.gbMode = 0;
             phong.onBeforeCompile = function (shader) {
                 shader.uniforms.uGbTime = u.uGbTime;
                 shader.uniforms.uGbMode = u.uGbMode;
                 shader.uniforms.uGbTint = u.uGbTint;
                 shader.uniforms.uGbSunDir = u.uGbSunDir;
                 shader.uniforms.uGbSkyTop = u.uGbSkyTop;
+                var bs = SH.ballShader ? SH.ballShader(phong.userData.gbMode | 0) : { head: SH.BALL_FS_HEAD, color: SH.BALL_FS_COLOR };
                 shader.vertexShader = SH.BALL_VS_HEAD +
                     shader.vertexShader.replace('#include <begin_vertex>', SH.BALL_VS_BODY);
-                shader.fragmentShader = SH.BALL_FS_HEAD +
+                shader.fragmentShader = bs.head +
                     shader.fragmentShader
-                        .replace('#include <color_fragment>', SH.BALL_FS_COLOR)
+                        .replace('#include <color_fragment>', bs.color)
                         .replace('#include <normal_fragment_maps>', SH.BALL_FS_NORMAL)
                         .replace('#include <emissivemap_fragment>', SH.BALL_FS_EMISSIVE);
             };
-            phong.customProgramCacheKey = function () { return 'golfball-phong-v2'; };
+            phong.customProgramCacheKey = function () { return 'golfball-phong-v3-' + (phong.userData.gbMode | 0); };
         } else {
             phong.bumpMap = TX.dimple;
             phong.bumpScale = 0.012;
@@ -387,7 +389,12 @@
             return;
         }
         mesh.material = bundle.phong.userData.late ? bundle.plain : bundle.phong;
-        u.uGbMode.value = BALL_MODES[modeName] !== undefined ? BALL_MODES[modeName] : 0;
+        var modeNum = BALL_MODES[modeName] !== undefined ? BALL_MODES[modeName] : 0;
+        u.uGbMode.value = modeNum;
+        if (bundle.phong.userData.gbMode !== modeNum) {
+            bundle.phong.userData.gbMode = modeNum;
+            bundle.phong.needsUpdate = true;
+        }
         // Surface finish per material family: velvet matte vs tour urethane vs holo/carbon clearcoat
         if (modeName === 'featherie') {
             bundle.phong.shininess = 14;
@@ -468,9 +475,8 @@
         R.ballMats = makeBallBundle();
         R.ballStyleId = R.ballStyleId || 'tour-white';
         R.ballTintHex = R.ballTintHex !== undefined ? R.ballTintHex : 0xffffff;
-        // Its own program is compiled behind the first hole, not before it
-        // (compileTogether, stepLate).
-        if (parallelCompile() && R.ballMats.plain !== R.ballMats.phong) R.ballMats.phong.userData.late = true;
+        // Per-mode ball shader specialization compiles only the active mode
+        // (~30–100 ms), so the ball no longer needs late/plain-twin deferral.
         R.ball = new THREE.Mesh(geo, R.ballMats.phong);
         R.ball.castShadow = true;
         applyBallStyleTo(R.ball, R.ballMats, R.ballStyleId, R.ballTintHex);
@@ -10860,6 +10866,7 @@
         setGrass(hole);
         var theme = G3.themeFor(themeName);
         var W = G3.weather;
+        if (typeof weatherKind === 'string' && W && W.KINDS && W.KINDS[weatherKind]) weatherKind = W.KINDS[weatherKind];
         var weather = weatherKind || (W ? W.now : null) || { cloud: 0.4, fog: 1.3, sun: 1, amb: 1, sunSharp: 1, cloudTop: '#ffffff', cloudBase: '#b9c6d4', grade: {} };
         R.theme = theme;
         R.weather = weather;
@@ -11173,11 +11180,23 @@
        on the frame the driver says it is done (the owner: "can you have them
        load later?"). */
     var ACTIVE_UNIFORMS = 0x8B86, COMPLETION_STATUS = 0x91B1;
-    var lateReg = [], lateWorn = [], latePending = null, stubbing = false;
+    var lateReg = [], lateWorn = [], latePending = null, stubbing = false, fxWarmed = false;
+    function parallelExt() {
+        if (R.parallelExt === undefined) {
+            R.parallelExt = !!(R.renderer && R.renderer.info.programs &&
+                R.renderer.getContext().getExtension('KHR_parallel_shader_compile'));
+        }
+        return R.parallelExt;
+    }
+    /* Two-pass batched compile does not require KHR_parallel_shader_compile:
+       even on Firefox (which does not expose the extension), submitting every
+       compileShader + linkProgram in pass one without querying LINK_STATUS or
+       ACTIVE_UNIFORMS lets ANGLE's worker threads compile all programs in
+       parallel before pass two waits for them. Only `late` polling uses
+       COMPLETION_STATUS and needs the extension. */
     function parallelCompile() {
         if (R.parallel === undefined) {
-            R.parallel = !!(R.renderer && R.renderer.info.programs &&
-                R.renderer.getContext().getExtension('KHR_parallel_shader_compile'));
+            R.parallel = !!(R.renderer && R.renderer.info && R.renderer.info.programs);
         }
         return R.parallel;
     }
@@ -11195,19 +11214,23 @@
     function compileTogether() {
         var r = R.renderer, gl = r.getContext();
         if (!parallelCompile()) return false;
-        R.scene.traverse(function (o) {
-            var m = o.material;
-            if (!o.isMesh || !m || Array.isArray(m) || !m.userData.late) return;
-            var e = lateEntry(m);
-            e.geo = e.geo || o.geometry;
-            o.material = e.twin;
-            lateWorn.push({ mesh: o, e: e });
-        });
-        // The ball may be wearing glass: its own coat is still to come.
-        if (R.ballMats && R.ballMats.phong.userData.late) {
-            var be = lateEntry(R.ballMats.phong);
-            be.geo = be.geo || R.ball.geometry;
+        var useLate = parallelExt();
+        if (useLate) {
+            R.scene.traverse(function (o) {
+                var m = o.material;
+                if (!o.isMesh || !m || Array.isArray(m) || !m.userData.late) return;
+                var e = lateEntry(m);
+                e.geo = e.geo || o.geometry;
+                o.material = e.twin;
+                lateWorn.push({ mesh: o, e: e });
+            });
+            // The ball may be wearing glass: its own coat is still to come.
+            if (R.ballMats && R.ballMats.phong.userData.late) {
+                var be = lateEntry(R.ballMats.phong);
+                be.geo = be.geo || R.ball.geometry;
+            }
         }
+        var warmFx = !fxWarmed && R.fx && G3.postfx && G3.postfx.compile;
         var before = r.info.programs.slice(), mid = null, fresh = [], late = [], stands = [], held, seen = [], i;
         var realParam = gl.getProgramParameter, check = r.debug.checkShaderErrors;
         gl.getProgramParameter = function (prog, name) {
@@ -11217,17 +11240,20 @@
         stubbing = true;
         try {
             r.compile(R.scene, R.camera);
-            lateReg.forEach(function (e) {
-                if (e.issued || !e.geo) return;
-                var s = new THREE.Mesh(e.geo, e.m);
-                s.visible = false;
-                e.issued = true;
-                stands.push(s);
-                R.scene.add(s);
-            });
-            if (stands.length) {
-                mid = r.info.programs.slice();
-                r.compile(R.scene, R.camera);
+            if (warmFx) G3.postfx.compile(false);
+            if (useLate) {
+                lateReg.forEach(function (e) {
+                    if (e.issued || !e.geo) return;
+                    var s = new THREE.Mesh(e.geo, e.m);
+                    s.visible = false;
+                    e.issued = true;
+                    stands.push(s);
+                    R.scene.add(s);
+                });
+                if (stands.length) {
+                    mid = r.info.programs.slice();
+                    r.compile(R.scene, R.camera);
+                }
             }
         } finally {
             stands.forEach(function (s) { R.scene.remove(s); });
@@ -11280,6 +11306,7 @@
             }
         });
         r.compile(R.scene, R.camera);
+        if (warmFx) { G3.postfx.compile(true); fxWarmed = true; }
         held.forEach(function (p) { p.usedTimes--; });
         return true;
     }
@@ -11335,7 +11362,7 @@
        many kinds of surface in the game, but the number kept is capped all
        the same, past which a program lives and dies with its materials as
        before. */
-    var KEEP_PROGRAMS = 160;
+    var KEEP_PROGRAMS = 260, keptProgLen = 0;
     function keepPrograms() {
         var list = R.renderer.info.programs || [], i, n = 0;
         for (i = 0; i < list.length; i++) if (list[i].kept) n++;
@@ -11345,6 +11372,7 @@
             list[i].usedTimes++;
             n++;
         }
+        keptProgLen = list.length;
     }
 
     /* ── the live world behind a tour hole ──────────────────────────────
@@ -14983,6 +15011,8 @@
         }
         if (rest) R.renderer.shadowMap.autoUpdate = true;
         if (R.fold.on) unfoldCamera();
+        // Pin any newly compiled cosmetic/switch program so switching back is instant.
+        if (R.renderer.info.programs && R.renderer.info.programs.length !== keptProgLen) keepPrograms();
     }
 
     /* Whether this frame may go without drawing the shadow map again.

@@ -7912,15 +7912,28 @@
        measured against — and one frame later, so the picker appears at once
        rather than after a screen of plans has been rasterised. Only what is
        on screen has canvases at all: the grid or one card's page. */
+    var drawPlansGen = 0;
     function drawPlans() {
         if (!G3.minimap) return;
+        var gen = ++drawPlansGen;
         requestAnimationFrame(function () {
-            var cells = $('menu').querySelectorAll('canvas[data-course]'), k;
-            for (k = 0; k < cells.length; k++) {
-                if (!cells[k].clientWidth) continue;
-                G3.minimap.into(cells[k], cells[k].getAttribute('data-course'),
-                    parseInt(cells[k].getAttribute('data-hole'), 10));
+            if (gen !== drawPlansGen) return;
+            var cells = $('menu').querySelectorAll('canvas[data-course]'), k = 0;
+            function step() {
+                if (gen !== drawPlansGen) return;
+                var t0 = performance.now();
+                while (k < cells.length) {
+                    var c = cells[k++];
+                    if (!c.clientWidth) continue;
+                    G3.minimap.into(c, c.getAttribute('data-course'),
+                        parseInt(c.getAttribute('data-hole'), 10));
+                    if (performance.now() - t0 > 8) {
+                        requestAnimationFrame(step);
+                        return;
+                    }
+                }
             }
+            step();
         });
     }
 

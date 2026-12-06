@@ -951,12 +951,14 @@
        use dedicated ShaderMaterials so they can ray-trace an inner core,
        Fresnel sky reflections and gravitational accretion rings. */
 
-    var GB_DIMPLE_FN = [
+    var GB_HASH_FN = [
         'float gbHash(vec3 p) {',
         '  p = fract(p * vec3(127.1, 311.7, 74.7));',
         '  p += dot(p, p.yzx + 19.19);',
         '  return fract((p.x + p.y) * p.z);',
-        '}',
+        '}'
+    ].join('\n');
+    var GB_NOISE_FN = [
         'float gbNoise(vec3 p) {',
         '  vec3 i = floor(p); vec3 f = fract(p);',
         '  f = f * f * (3.0 - 2.0 * f);',
@@ -966,13 +968,17 @@
         '    mix(mix(gbHash(i + vec3(0.0, 0.0, 1.0)), gbHash(i + vec3(1.0, 0.0, 1.0)), f.x),',
         '        mix(gbHash(i + vec3(0.0, 1.0, 1.0)), gbHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),',
         '    f.z);',
-        '}',
+        '}'
+    ].join('\n');
+    var GB_FBM_FN = [
         'float gbFbm(vec3 p) {',
         '  float v = 0.55 * gbNoise(p);',
         '  v += 0.30 * gbNoise(p * 2.07 + 3.1);',
         '  v += 0.15 * gbNoise(p * 4.31 + 7.4);',
         '  return v;',
-        '}',
+        '}'
+    ].join('\n');
+    var GB_DIMPLE_ONLY_FN = [
         /* One dimple, worked out where it is drawn. The 492 dimple centres are
            a frequency-7 geodesic grid on the icosahedron; folding into the
            positive octant (the icosahedron is symmetric in all three planes)
@@ -1044,6 +1050,7 @@
         '  depth = mix(0.28, (1.0 - r * r) * edge, fade);',
         '}'
     ].join('\n');
+    var GB_DIMPLE_FN = [GB_HASH_FN, GB_NOISE_FN, GB_FBM_FN, GB_DIMPLE_ONLY_FN].join('\n');
 
     var BALL_VS_HEAD = [
         'varying vec3 vGbObj;',
@@ -1061,7 +1068,7 @@
         '  vGbZ = normalize(normalMatrix * vec3(0.0, 0.0, 1.0));'
     ].join('\n');
 
-    var BALL_FS_HEAD = [
+    var GB_FS_DECLS = [
         'uniform float uGbTime;',
         'uniform int uGbMode;',
         'uniform vec3 uGbTint;',
@@ -1070,11 +1077,14 @@
         'varying vec3 vGbObj;',
         'varying vec3 vGbX;',
         'varying vec3 vGbY;',
-        'varying vec3 vGbZ;',
-        GB_DIMPLE_FN,
+        'varying vec3 vGbZ;'
+    ].join('\n');
+    var GB_SPECTRUM_FN = [
         'vec3 gbSpectrum(float t) {',
         '  return 0.52 + 0.48 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));',
-        '}',
+        '}'
+    ].join('\n');
+    var GB_ICODOTS_FN = [
         'float gbIcoDots(vec3 p, float scale, float sharp) {',
         '  vec3 a = abs(p);',
         '  float d = 0.0;',
@@ -1083,7 +1093,9 @@
         '  vec3 i2 = vec3(0.850651, 0.0, 0.525731);',
         '  d = max(d, dot(a, i0)); d = max(d, dot(a, i1)); d = max(d, dot(a, i2));',
         '  return smoothstep(scale - sharp, scale + sharp, d);',
-        '}',
+        '}'
+    ].join('\n');
+    var GB_PENTAGON_FN = [
         'float gbPentagonMask(vec3 p, float rad) {',
         // Symmetric 12-vertex dodecahedron/icosahedron vertices -> flat pentagon faces via abs + plane symmetry!
         '  vec3 q = abs(p);',
@@ -1099,7 +1111,9 @@
         '  float sec = mod(ang + 0.6283185, 1.256637) - 0.6283185;',
         '  float poly = length(loc) * cos(sec) / 0.809017;',
         '  return 1.0 - smoothstep(rad - 0.015, rad + 0.015, poly);',
-        '}',
+        '}'
+    ].join('\n');
+    var GB_BUCKY_FN = [
         // The football's truncated icosahedron: which face a direction lands
         // on is the face plane its ray meets first (dot / plane distance), the
         // pentagons' planes a little further out than the hexagons'. Folded
@@ -1127,8 +1141,11 @@
         '  gbBk4(q, vec3(0.934172, 0.356822, 0.0), ih, 0.0, b1, b2, bp);',
         '  gbBk4(q, vec3(0.0, 0.934172, 0.356822), ih, 0.0, b1, b2, bp);',
         '  return vec2(b1 - b2, bp);',
-        '}',
-        ''
+        '}'
+    ].join('\n');
+
+    var BALL_FS_HEAD = [
+        GB_FS_DECLS, GB_DIMPLE_FN, GB_SPECTRUM_FN, GB_ICODOTS_FN, GB_PENTAGON_FN, GB_BUCKY_FN, ''
     ].join('\n');
 
     var BALL_FS_COLOR = [
@@ -1629,6 +1646,53 @@
         '  totalEmissiveRadiance += gbEmit;'
     ].join('\n');
 
+    /* Per-mode specialization of the ball shader.
+       Compiling all 31 modes in one `if / else if` chain makes Windows ANGLE/FXC
+       spend 10–14 s optimizing and register-allocating 30 unreachable branches on
+       a cold visit (especially Firefox, which has no KHR_parallel_shader_compile).
+       Splitting BALL_FS_COLOR by `uGbMode == N` and including only the helpers that
+       mode actually calls cuts the active ball program down to ~30–100 ms while
+       keeping BALL_FS_COLOR the single source of truth for every ball design. */
+    var _ballSplit = (function () {
+        var re = /^  (?:\} else )?if \(uGbMode == (\d+)\) \{$/gm;
+        var hits = [], m;
+        while ((m = re.exec(BALL_FS_COLOR)) !== null) {
+            hits.push({ mode: +m[1], start: m.index, bodyStart: m.index + m[0].length });
+        }
+        var pre = hits.length ? BALL_FS_COLOR.slice(0, hits[0].start) : '';
+        var tailIdx = BALL_FS_COLOR.lastIndexOf('\n  }\n');
+        var post = tailIdx >= 0 ? BALL_FS_COLOR.slice(tailIdx + 5) : '';
+        var modes = {};
+        for (var i = 0; i < hits.length; i++) {
+            var end = i + 1 < hits.length ? hits[i + 1].start : (tailIdx >= 0 ? tailIdx : BALL_FS_COLOR.length);
+            modes[hits[i].mode] = BALL_FS_COLOR.slice(hits[i].bodyStart, end);
+        }
+        return { pre: pre, post: post, modes: modes };
+    })();
+
+    var _ballCache = {};
+    function ballShader(mode) {
+        var k = _ballSplit.modes[mode] !== undefined ? mode : 0;
+        if (_ballCache[k]) return _ballCache[k];
+        var body = _ballSplit.modes[k];
+        if (body === undefined) return { head: BALL_FS_HEAD, color: BALL_FS_COLOR };
+        var head = [GB_FS_DECLS];
+        if (/\bgb(Hash|Noise|Fbm)\b/.test(body)) head.push(GB_HASH_FN);
+        if (/\bgb(Noise|Fbm)\b/.test(body)) head.push(GB_NOISE_FN);
+        if (/\bgbFbm\b/.test(body)) head.push(GB_FBM_FN);
+        head.push(GB_DIMPLE_ONLY_FN);
+        if (/\bgbSpectrum\b/.test(body)) head.push(GB_SPECTRUM_FN);
+        if (/\bgbIcoDots\b/.test(body)) head.push(GB_ICODOTS_FN);
+        if (/\bgbPentagonMask\b/.test(body)) head.push(GB_PENTAGON_FN);
+        if (/\bgbBucky\b/.test(body)) head.push(GB_BUCKY_FN);
+        head.push('');
+        _ballCache[k] = {
+            head: head.join('\n'),
+            color: _ballSplit.pre + '  {\n' + body + '\n  }\n' + _ballSplit.post
+        };
+        return _ballCache[k];
+    }
+
     /* Crystal Glass Ball Shader — translucent optical glass with Fresnel sky/sun
        reflections, geodesic dimples, chromatic rim and an internally refracted
        faceted emerald crystal prism core. */
@@ -1799,6 +1863,7 @@
         BALL_FS_COLOR: BALL_FS_COLOR,
         BALL_FS_NORMAL: BALL_FS_NORMAL,
         BALL_FS_EMISSIVE: BALL_FS_EMISSIVE,
+        ballShader: ballShader,
         BALL_GLASS_VS: BALL_GLASS_VS,
         BALL_GLASS_FS: BALL_GLASS_FS,
         BALL_VOID_VS: BALL_VOID_VS,

@@ -798,13 +798,22 @@
             };
         },
         stroke: function (pts, r) {
+            var n = pts.length - 1;
+            var axA = new Float64Array(n), azA = new Float64Array(n);
+            var exA = new Float64Array(n), ezA = new Float64Array(n), iqA = new Float64Array(n);
+            for (var k = 0; k < n; k++) {
+                var ax = pts[k][0], az = pts[k][1];
+                var ex = pts[k + 1][0] - ax, ez = pts[k + 1][1] - az;
+                var q = ex * ex + ez * ez;
+                axA[k] = ax; azA[k] = az; exA[k] = ex; ezA[k] = ez;
+                iqA[k] = q > 0 ? 1 / q : 0;
+            }
             return function (x, z) {
                 var best = Infinity, i, ax, az, ex, ez, t, dx, dz, q;
-                for (i = 0; i < pts.length - 1; i++) {
-                    ax = pts[i][0]; az = pts[i][1];
-                    ex = pts[i + 1][0] - ax; ez = pts[i + 1][1] - az;
-                    q = ex * ex + ez * ez;
-                    t = q > 0 ? ((x - ax) * ex + (z - az) * ez) / q : 0;
+                for (i = 0; i < n; i++) {
+                    ax = axA[i]; az = azA[i];
+                    ex = exA[i]; ez = ezA[i];
+                    t = ((x - ax) * ex + (z - az) * ez) * iqA[i];
                     t = t < 0 ? 0 : t > 1 ? 1 : t;
                     dx = x - ax - ex * t; dz = z - az - ez * t;
                     q = dx * dx + dz * dz;
@@ -815,17 +824,26 @@
         },
         // The distance to the nearest side, and the sign from the crossings.
         poly: function (pts) {
+            var n = pts.length;
+            var pxA = new Float64Array(n), pzA = new Float64Array(n), jzA = new Float64Array(n);
+            var exA = new Float64Array(n), ezA = new Float64Array(n), iqA = new Float64Array(n);
+            for (var k = 0, jj = n - 1; k < n; jj = k, k++) {
+                var ex = pts[jj][0] - pts[k][0], ez = pts[jj][1] - pts[k][1];
+                pxA[k] = pts[k][0]; pzA[k] = pts[k][1]; jzA[k] = pts[jj][1];
+                exA[k] = ex; ezA[k] = ez;
+                iqA[k] = 1 / (ex * ex + ez * ez);
+            }
             return function (x, z) {
-                var n = pts.length, d = Infinity, s = 1, i, j, ex, ez, wx, wz, t, bx, bz, q, c0, c1, c2;
-                for (i = 0, j = n - 1; i < n; j = i, i++) {
-                    ex = pts[j][0] - pts[i][0]; ez = pts[j][1] - pts[i][1];
-                    wx = x - pts[i][0]; wz = z - pts[i][1];
-                    t = (wx * ex + wz * ez) / (ex * ex + ez * ez);
+                var d = Infinity, s = 1, i, ex, ez, wx, wz, t, bx, bz, q, c0, c1, c2;
+                for (i = 0; i < n; i++) {
+                    ex = exA[i]; ez = ezA[i];
+                    wx = x - pxA[i]; wz = z - pzA[i];
+                    t = (wx * ex + wz * ez) * iqA[i];
                     t = t < 0 ? 0 : t > 1 ? 1 : t;
                     bx = wx - ex * t; bz = wz - ez * t;
                     q = bx * bx + bz * bz;
                     if (q < d) d = q;
-                    c0 = z >= pts[i][1]; c1 = z < pts[j][1]; c2 = ex * wz > ez * wx;
+                    c0 = z >= pzA[i]; c1 = z < jzA[i]; c2 = ex * wz > ez * wx;
                     if ((c0 && c1 && c2) || (!c0 && !c1 && !c2)) s = -s;
                 }
                 return s * Math.sqrt(d);
@@ -9458,7 +9476,7 @@
        Played with the putter and the mallet; Space Filler adds the strong
        wedge. Flat floors, as a classic course's are, with one exception that
        is the point of its hole (Mandelbrot's fall). */
-    var fractal = (function () {
+    var fractal = function () {
         var TAU = Math.PI * 2;
 
         /* A Voronoi cell: the ground nearer seed i than any other seed, cut
@@ -9699,7 +9717,7 @@
                 };
             })())
         ];
-    })();
+    };
 
     /* ── freeform, the second: Prism Pavilion ────────────────────────────
 
@@ -9712,7 +9730,7 @@
        its focus, a room of mirrors is a room with the cup in it many times
        over. And one hole of refraction: a prism that is a belt, which bends
        a slow ball more than a fast one. README → "Prism Pavilion". */
-    var prism = (function () {
+    var prism = function () {
         var TAU = Math.PI * 2, BR = G3.CONFIG.BALL_R;
 
         // An ellipse as a polygon, centre (cx, cz), half-axes a along x and b along z.
@@ -9871,7 +9889,7 @@
                 };
             })())
         ];
-    })();
+    };
 
     /* ── the freeform third: Encore Hall ────────────────────────────────
 
@@ -9881,7 +9899,7 @@
        with a `note`, physics `events.keyed`), a bar, a valve or a drum when
        the ball strikes it (a wall with a `note`, `events.chimed`), and
        audio.note voices them. README → "Encore Hall". */
-    var encore = (function () {
+    var encore = function () {
         var NAMES = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
         // 'C4', 'F#3' → hertz, by equal temperament off A4.
         function hz(n) {
@@ -10110,7 +10128,7 @@
                 };
             })())
         ];
-    })();
+    };
 
     /* ── the long game, the eighth: Blossom Brook ─────────────────────────
 
@@ -10615,7 +10633,7 @@
         return h;
     }
 
-    var lyngvik = [0, 1, 2, 3, 4, 5].map(lyngHole);
+    var lyngvik = function () { return [0, 1, 2, 3, 4, 5].map(lyngHole); };
 
     /* ── the long game, the tenth: Hakone Peaks ───────────────────────────
 
@@ -10697,7 +10715,7 @@
         });
     }
 
-    var hakone = [
+    var hakone = function () { return [
         (function () {
             /* 1. Twin Passes (Par 4, 52 × 72, diamond-flared pass).
                Off a high volcanic bluff, a two-tiered basalt spire splits the
@@ -11087,7 +11105,7 @@
                 tee: { x: 32, z: 3 }, cup: { x: 32, z: 90 }
             });
         })()
-    ];
+    ]; };
 
     /* The kinds of golf, and the picker's tabs over them.
 
@@ -11167,6 +11185,26 @@
         tint: '#c4b5fd',
         blurb: 'Let the picker choose. Say what it is allowed to draw from, and whether it keeps drawing at the end of every round.'
     };
+
+    /* Defer building heavy courses (SDF freeform courses, Lyngvik, Hakone)
+       until their `holes` array is first read, so script evaluation at boot
+       doesn't pay ~700 ms for courses the player hasn't opened yet. */
+    function lazyCourse(c, buildHoles) {
+        var isMini = C.MINI_GROUPS.indexOf(c.group) >= 0;
+        Object.defineProperty(c, 'holes', {
+            get: function () {
+                var hs = buildHoles();
+                if (isMini) hs.forEach(function (h) { h.mini = true; });
+                Object.defineProperty(c, 'holes', {
+                    value: hs, writable: true, enumerable: true, configurable: true
+                });
+                return hs;
+            },
+            enumerable: true,
+            configurable: true
+        });
+        return c;
+    }
 
     G3.COURSES = [
         {
@@ -11257,30 +11295,27 @@
             theme: 'station',
             holes: orbital
         },
-        {
+        lazyCourse({
             id: 'fractal',
             group: 'freeform',
             name: 'Fractal Gardens',
             blurb: 'Six holes drawn from mathematics on a lake at dusk: cracked paving, a nautilus, a space-filling curve, the Sierpinski triangle, a combination lock and the Mandelbrot set.',
-            theme: 'dream',
-            holes: fractal
-        },
-        {
+            theme: 'dream'
+        }, fractal),
+        lazyCourse({
             id: 'prism',
             group: 'freeform',
             name: 'Prism Pavilion',
             blurb: 'Six holes drawn from optics in a glass pavilion at night, the rails silvered so a bounce gives everything back: an ellipse, a parabolic dish, a periscope, a kaleidoscope, a prism and a lighthouse.',
-            theme: 'prism',
-            holes: prism
-        },
-        {
+            theme: 'prism'
+        }, prism),
+        lazyCourse({
             id: 'encore',
             group: 'freeform',
             name: 'Encore Hall',
             blurb: 'Six instruments on a concert stage, each one played by the ball: keys to roll over, bars to bank off, frets, valves, a record on its deck and a drum kit that fires back.',
-            theme: 'stage',
-            holes: encore
-        },
+            theme: 'stage'
+        }, encore),
         {
             id: 'parkland',
             group: 'long',
@@ -11345,22 +11380,20 @@
             theme: 'spring',
             holes: blossom
         },
-        {
+        lazyCourse({
             id: 'lyngvik',
             group: 'long',
             name: 'Lyngvik Links',
             blurb: 'Six holes on one piece of links, side by side the way a real course is. You can see the next hole from this one, and a wild drive finishes on it — out of bounds is only the edge of the property.',
-            theme: 'nordic',
-            holes: lyngvik
-        },
-        {
+            theme: 'nordic'
+        }, lyngvik),
+        lazyCourse({
             id: 'hakone',
             group: 'long',
             name: 'Hakone Peaks',
             blurb: 'Six sweeping Japanese highland holes across volcanic ridges, basalt gorges and caldera lakes — with split fairways, island shortcuts and mountain shrines on every hole.',
-            theme: 'hakone',
-            holes: hakone
-        }
+            theme: 'hakone'
+        }, hakone)
     ];
 
     /* Which game a hole belongs to, on the hole itself — the showcase deals
@@ -11370,6 +11403,8 @@
        (CONFIG.MINI_BAG); the long game is another. See G3.bagFor. */
     G3.COURSES.forEach(function (c) {
         if (C.MINI_GROUPS.indexOf(c.group) < 0) return;
+        var desc = Object.getOwnPropertyDescriptor(c, 'holes');
+        if (desc && desc.get) return; // lazyCourse tags h.mini when materialized
         c.holes.forEach(function (h) { h.mini = true; });
     });
 

@@ -828,10 +828,26 @@
         if (p.outCol !== undefined) u.portalOut.value.setHex(p.outCol);
     }
 
+    /* Compile all post-processing passes without drawing, so render.js can
+       submit them in the same parallel warm-up batch as the hole's scene. */
+    function compile(disposeFirst) {
+        if (!FX.ok || !FX.renderer || !FX.renderer.compile || !FX.quad) return;
+        var mats = [FX.mBright, FX.mBlur, FX.mComp, FX.mBack];
+        var prev = FX.quad.material;
+        for (var i = 0; i < mats.length; i++) {
+            if (!mats[i]) continue;
+            if (disposeFirst) mats[i].dispose();
+            FX.quad.material = mats[i];
+            FX.renderer.compile(FX.scene, FX.camera);
+        }
+        FX.quad.material = prev;
+    }
+
     G3.postfx = {
         init: init,
         resize: resize,
         render: render,
+        compile: compile,
         setGrade: setGrade,
         setQuality: setQuality,
         lens: lens,
