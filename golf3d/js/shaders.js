@@ -610,6 +610,50 @@
     ].join('\n');
 
     var TURF_FS_BODY = [
+        /* Measure screen-space derivatives in uniform control flow, before
+           any conditional `discard` (cup, ball nest, track). Calling fwidth()
+           after a non-uniform discard is undefined in GLSL ES / SPIR-V and
+           can miscompile on mobile Vulkan/ANGLE drivers (e.g. Adreno 830).
+
+           `fwidth` of the world position is how much ground one pixel covers,
+           which is the number the cut-out is actually competing with: once a
+           pixel is wider than a blade, the mip it samples has averaged the
+           gaps into the blades, the test throws away whichever texels came out
+           short of it, and what is left is not grass at a distance — it is a
+           stipple, and one that crawls as the camera turns. On ground falling
+           away from the eye, where a pixel covers metres rather than
+           centimetres, it combs into wedges instead: the sawtooth that made a
+           parkland hillside look shredded from the demo's seat.
+
+           So past that point the shell stops being a cut-out and becomes what
+           it is standing in for: a solid mat of its own colour, which is the
+           average the mip was trying to give us all along. The tips fill in
+           first because the top shells are the ones testing hardest — a
+           distant lie flattens rather than thinning, which is what grass does
+           to the eye anyway. It is the projected tiling that aliases, so the
+           rate is measured in x and z only; the y a slope adds is stretch the
+           top-down UVs never see. */
+        '  float px = max(fwidth(vTurf.x), fwidth(vTurf.z));',
+        '  float turf = turfNoise(vTurf.xz * 0.30) * 0.62 + turfNoise(vTurf.xz * 1.4) * 0.38;',
+        // Thick and thin. Below one, blades lose height and the top shells
+        // drop them; above, the mat stands up and the stack fills in.
+        '  diffuseColor.a *= 0.84 + 0.30 * turf;',
+        // The stripe, softened at its edges: a mower leaves a seam, not a wall.
+        '  float mow = smoothstep(-0.45, 0.45, sin(vTurf.z * mowK));',
+        // The blades in a stripe stand a shade differently as well as catching
+        // the light differently, which is what keeps the band from reading as
+        // paint when the camera comes down to the ground.
+        '  diffuseColor.a *= mix(0.96, 1.04, mow);',
+        '  diffuseColor.rgb *= mix(0.90, 1.10, mow) * (0.96 + 0.08 * turf);',
+        '  float aFw = fwidth(diffuseColor.a);',
+        '  float solid = smoothstep(LOD_NEAR, LOD_FAR, px);',
+        '  diffuseColor.a = mix(diffuseColor.a, 1.0, solid);',
+        // Closing the gaps is only half of it: what covers the ground out
+        // there is the top shell, and the top shell is the lit tip of a stand
+        // of grass rather than the whole of one. `shellFar` is what takes
+        // whichever layer survives to the colour the stack had — see
+        // render.js's shells().
+        '  diffuseColor.rgb *= mix(vec3(1.0), shellFar, solid);',
         CUP_TEST('vTurf'),
         /* The nest the ball sits in (render.js → nestBall). The long game's
            ball is under half the mini golf one (CONFIG.LONG_BALL) and the
@@ -651,47 +695,7 @@
         '    }',
         '    if (laid > 0.0 && vTurf.y - gy > shellH * mix(1.0, 0.34, laid)) discard;',
         '  }',
-        '  float turf = turfNoise(vTurf.xz * 0.30) * 0.62 + turfNoise(vTurf.xz * 1.4) * 0.38;',
-        // Thick and thin. Below one, blades lose height and the top shells
-        // drop them; above, the mat stands up and the stack fills in.
-        '  diffuseColor.a *= 0.84 + 0.30 * turf;',
-        // The stripe, softened at its edges: a mower leaves a seam, not a wall.
-        '  float mow = smoothstep(-0.45, 0.45, sin(vTurf.z * mowK));',
-        // The blades in a stripe stand a shade differently as well as catching
-        // the light differently, which is what keeps the band from reading as
-        // paint when the camera comes down to the ground.
-        '  diffuseColor.a *= mix(0.96, 1.04, mow);',
-        '  diffuseColor.rgb *= mix(0.90, 1.10, mow) * (0.96 + 0.08 * turf);',
         '  diffuseColor.rgb *= 1.0 + 0.22 * laid;',
-        /* And the stack closes up once it is too far off to be resolved.
-
-           `fwidth` of the world position is how much ground one pixel covers,
-           which is the number the cut-out is actually competing with: once a
-           pixel is wider than a blade, the mip it samples has averaged the
-           gaps into the blades, the test throws away whichever texels came out
-           short of it, and what is left is not grass at a distance — it is a
-           stipple, and one that crawls as the camera turns. On ground falling
-           away from the eye, where a pixel covers metres rather than
-           centimetres, it combs into wedges instead: the sawtooth that made a
-           parkland hillside look shredded from the demo's seat.
-
-           So past that point the shell stops being a cut-out and becomes what
-           it is standing in for: a solid mat of its own colour, which is the
-           average the mip was trying to give us all along. The tips fill in
-           first because the top shells are the ones testing hardest — a
-           distant lie flattens rather than thinning, which is what grass does
-           to the eye anyway. It is the projected tiling that aliases, so the
-           rate is measured in x and z only; the y a slope adds is stretch the
-           top-down UVs never see. */
-        '  float px = max(fwidth(vTurf.x), fwidth(vTurf.z));',
-        '  float solid = smoothstep(LOD_NEAR, LOD_FAR, px);',
-        '  diffuseColor.a = mix(diffuseColor.a, 1.0, solid);',
-        // Closing the gaps is only half of it: what covers the ground out
-        // there is the top shell, and the top shell is the lit tip of a stand
-        // of grass rather than the whole of one. `shellFar` is what takes
-        // whichever layer survives to the colour the stack had — see
-        // render.js's shells().
-        '  diffuseColor.rgb *= mix(vec3(1.0), shellFar, solid);',
         /* The cut-out. With alpha to coverage (render.js, TURF_A2C) the
            height is turned into a ramp one pixel wide centred on the
            threshold — the coverage the blade's edge really has in this
@@ -699,9 +703,9 @@
            still discarded, so the empty parts of a sheet cost no depth. */
         '#ifdef ALPHATEST',
         '#ifdef TURF_A2C',
-        '  float cover = (diffuseColor.a - ALPHATEST) / max(fwidth(diffuseColor.a), 1e-4) + 0.5;',
+        '  float cover = mix(clamp((diffuseColor.a - ALPHATEST) / max(aFw, 0.02) + 0.5, 0.0, 1.0), 1.0, solid);',
         '  if ( cover <= 0.0 ) discard;',
-        '  diffuseColor.a = clamp(cover, 0.0, 1.0);',
+        '  diffuseColor.a = cover;',
         '#else',
         '  if ( diffuseColor.a < ALPHATEST ) discard;',
         '#endif',
