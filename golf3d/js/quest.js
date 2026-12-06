@@ -87,7 +87,6 @@
        each line is what you would find on that page. Generic to the kind of
        stage rather than to a course, so reordering a shelf cannot put a
        windmill line on a links course. */
-    var PROLOGUE = 'A scorecard book behind the bar, its owner long gone. Play it in order.';
     var STORY = [
         // I
         'Inside the cover, in pencil: “If you find this, play it in order. — M.”',
@@ -306,7 +305,7 @@
     function masteryLine(n) { return MASTERY[(n || 0) % MASTERY.length]; }
 
     G3.quest = {
-        KINDS: KINDS, PROLOGUE: PROLOGUE, STORY: STORY,
+        KINDS: KINDS, STORY: STORY,
         kind: kind, road: road, legs: legs, load: load, status: status,
         finish: finish, byKey: byKey, masteryPick: masteryPick, masteryLine: masteryLine,
         // For the suite: forget the cached road (after it swaps the course list).

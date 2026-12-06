@@ -8183,7 +8183,7 @@
         } else if (st.complete) {
             story = Q.masteryLine(st.mastery);
         } else {
-            story = st.last ? st.last.story : Q.PROLOGUE;
+            story = st.last ? st.last.story : '';
         }
 
         // The button: the next stage, or Mastery's pick.
@@ -8227,6 +8227,7 @@
         });
         host.querySelector('.qc-chapter').textContent = chapter;
         host.querySelector('.qc-tally').textContent = tally;
+        host.querySelector('.qc-story').hidden = !peekHead && !story;
         host.querySelector('.qc-peek').textContent = peekHead;
         host.querySelector('.qc-peek').hidden = !peekHead;
         host.querySelector('.qc-line').textContent = story;

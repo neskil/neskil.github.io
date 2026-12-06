@@ -7435,6 +7435,7 @@ body.flight-mode .controls { display: none; }
 @keyframes qc-breathe { 0%, 100% { opacity: 0.15; transform: scale(0.8); } 50% { opacity: 0.85; transform: scale(1.25); } }
 @media (prefers-reduced-motion: reduce) { .qc-dot.here .qc-pulse { animation: none; opacity: 0.6; } }
 .qc-story { margin: 0; display: grid; gap: 0.15rem; font-size: 0.88rem; line-height: 1.4; min-height: 2.5em; }
+.qc-story[hidden] { display: none; }
 .qc-peek { font-size: 0.74rem; color: var(--gold); font-variant-numeric: tabular-nums; }
 .qc-peek[hidden] { display: none; }
 .qc-line { font-style: italic; color: var(--ink); }
