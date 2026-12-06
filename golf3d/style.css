@@ -130,6 +130,7 @@ body::before {
     transition: background 0.2s, transform 0.2s;
 }
 
+.home-link .ico { display: block; }
 .home-link:hover { background: var(--accent-soft); transform: translateX(-2px); }
 
 .brand { min-width: 0; }
