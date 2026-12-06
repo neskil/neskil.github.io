@@ -42,26 +42,20 @@ standard: change the plan, not the pin.
 
 ## 1b. Lyngvik Links (v1.341.0) — what is left
 
-The shared-ground course (README → "Lyngvik Links") shipped on the owner's
-"merge and push either way", before every check had come back.
+The shared-ground course (README → "Lyngvik Links") shipped in v1.341.0;
+v1.345.1 fixed multi-rect dressing (flowers, scrub and field walls), the
+hole-centred intro flyover, and active-hole shadow frustum. What is left:
 
-- **Not yet seen in the game itself**, only on turntable sheets (plan, tee,
-  hero; 0 audit errors). Play it on a phone (`?course=lyngvik&hole=N`) and
-  look at what the turntable cannot show: frame rate with six holes of ground,
-  trees and fescue drawn at once; shadow sharpness, since `bounds` is the
-  whole property (~100 × 120) rather than one hole; the intro flyover, which
-  orbits the middle of the property instead of the hole; and the minimap.
+- **Phone frame rate & minimap check**: live headless checks show ~1.09–1.20M
+  scene triangles with six holes of ground, trees and fescue drawn at once
+  (twice Ashdown 2 / Blossom 5). Play it on a phone (`?course=lyngvik&hole=N`)
+  to check real-device FPS and the minimap framing.
 - **It may play a little easy.** With the wrong-green fix (v1.341.1) the
   bot with hands finishes every round and averages 17.8 against par 23
   (`human-check.mjs lyngvik --rounds 12`), 5.2 under — inside the long
   courses' range but further under than Blossom Brook's 4.5. Neighbours and
   Over the Top come out a stroke under on every card. If the owner finds it
   easy, lengthen those two first.
-- **No flowers, scrub or field walls on it.** `courses.dress` reads
-  `h.fence` as one rectangle (`f.w * f.d`), and Lyngvik's fence is a list of
-  three, so the area is NaN and those loops place nothing. Use the extent of
-  `physics.fenceRects(h)` instead, and check that the shrubs and walls still
-  land out of bounds round an L-shaped property.
 - **Fescue is scenery only.** A stand plays as the rough under it. A deeper
   lie in fescue would be a new surface (§2 below), not a dressing change.
 - **The club's shadow under a low sun** draws a long dark wedge across the
@@ -142,24 +136,8 @@ Each is concrete and was left on purpose when the work around it shipped.
   blind. If a hole stutters on the phone: an impostor (a camera-facing card
   per tree, or a few baked angles) past ~40 units, and/or move the `lo`
   threshold in with the quality tier. Measure first: renderer.info
-  triangles on Ashdown 2 and Blossom 5 are the heaviest.
-
-- **A shader-tests assertion for the warm-up's empty uniform lists.**
-  v1.339.1 fixed holes drawing black from about the third hole of a course
-  on desktop Chrome: `render.js → compileTogether` returned before its pass
-  two when a hole needed no new program, so every material kept the empty
-  uniform list pass one gave it (black ground, flat turf, leaf cards as white
-  squares). Nothing in the suites caught it. The check, as run by hand in the
-  browser: load three or more holes of one course in a row (`G3.game.newRound`)
-  and, after each, walk `R.scene` asking `renderer.properties.get(m)` for every
-  material whose `uniformsList` is shorter than the program's
-  `getUniforms().seq` entries found in its `uniforms` (master before the fix:
-  86 on Whinstone 3; after: 0). It only bites where
-  `KHR_parallel_shader_compile` exists, which SwiftShader may not offer, so
-  the test has to fake the extension or skip with a note. Then mutation-check
-  it by putting the early return back. Also confirm CI went green on the
-  v1.339.1 push: locally `shader-tests` and `tests.html` only timed out on a
-  loaded machine.
+  triangles on Ashdown 2 and Blossom 5 are the heaviest (and Lyngvik Links
+  reaches ~1.09–1.20M with six shared holes).
 
 - **Screen-space ambient occlusion as an Ultra (and maybe High) extra.**
   The corners are darkened by baked overlays (`addRailShade` and friends),

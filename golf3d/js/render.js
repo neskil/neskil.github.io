@@ -9409,11 +9409,12 @@
                 'attribute float foot;',
                 'varying vec2 vUv;',
                 'varying float vFoot;',
+                '#include <common>',
                 '#include <fog_pars_vertex>',
                 'void main() {',
                 '  vUv = uv; vFoot = foot;',
-                '  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);',
-                '  gl_Position = projectionMatrix * mvPosition;',
+                '  #include <begin_vertex>',
+                '  #include <project_vertex>',
                 '  #include <fog_vertex>',
                 '}'
             ].join('\n'),
@@ -9478,11 +9479,12 @@
                     vertexShader: [
                         'attribute vec2 hsz;',
                         'varying vec2 vP; varying vec2 vH;',
+                        '#include <common>',
                         '#include <fog_pars_vertex>',
                         'void main() {',
                         '  vP = position.xz; vH = hsz;',
-                        '  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);',
-                        '  gl_Position = projectionMatrix * mvPosition;',
+                        '  #include <begin_vertex>',
+                        '  #include <project_vertex>',
                         '  #include <fog_vertex>',
                         '}'
                     ].join('\n'),
@@ -9575,11 +9577,12 @@
             vertexShader: [
                 'attribute vec2 wear;',
                 'varying vec2 vW; varying vec2 vXZ;',
+                '#include <common>',
                 '#include <fog_pars_vertex>',
                 'void main() {',
                 '  vW = wear; vXZ = position.xz;',
-                '  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);',
-                '  gl_Position = projectionMatrix * mvPosition;',
+                '  #include <begin_vertex>',
+                '  #include <project_vertex>',
                 '  #include <fog_vertex>',
                 '}'
             ].join('\n'),
@@ -10102,6 +10105,16 @@
     function lights(group, hole, theme, weather) {
         var cx = (hole.bounds.minX + hole.bounds.maxX) / 2;
         var cz = (hole.bounds.minZ + hole.bounds.maxZ) / 2;
+        var span = Math.max(hole.bounds.maxX - hole.bounds.minX, hole.bounds.maxZ - hole.bounds.minZ) * 0.75 + 4;
+        // On shared ground (`estate`, Lyngvik), `bounds` is the whole ~100×120
+        // property, which stretches the shadow map twice as thin as a normal
+        // long hole. Frame the active hole with margin for the neighbouring
+        // strips instead.
+        if (hole.estate && hole.tee && hole.cup) {
+            cx = (hole.tee.x + hole.cup.x) / 2;
+            cz = (hole.tee.z + hole.cup.z) / 2;
+            span = Math.min(span, Math.max(Math.abs(hole.cup.x - hole.tee.x), Math.abs(hole.cup.z - hole.tee.z)) * 0.65 + 24);
+        }
 
         /* The fill light is the sky, so it is the same colour as the sky: an
            overcast one goes grey, a golden one goes orange. Skipping this is
@@ -10122,7 +10135,6 @@
         sun.position.set(cx + pos[0] * reach, Math.max(2.5, pos[1] * lift), cz + pos[2] * reach);
         sun.target.position.set(cx, 0, cz);
         sun.castShadow = true;
-        var span = Math.max(hole.bounds.maxX - hole.bounds.minX, hole.bounds.maxZ - hole.bounds.minZ) * 0.75 + 4;
         sun.shadow.camera.left = -span;
         sun.shadow.camera.right = span;
         sun.shadow.camera.top = span;
@@ -10470,6 +10482,16 @@
         F.arcs = arcs;
         F.x0 = F.on ? f.x0 : 0;
         F.x1 = F.on ? f.x1 : 0;
+        // A horizontal slider anchored on the net (Blast Doors) must stay
+        // inside the fold box over its full sweep, or vertices that cross
+        // x0/x1 stay unfolded on the floor while the rest rides the ceiling.
+        if (F.on) (hole.walls || []).forEach(function (w) {
+            if (!w.move || w.move.axis === 'z') return;
+            if (w.x + w.w < F.x0 || w.x > F.x1) return;
+            var amp = Math.abs(w.move.amp || 0);
+            F.x0 = Math.min(F.x0, w.x - amp - 0.5);
+            F.x1 = Math.max(F.x1, w.x + w.w + amp + 0.5);
+        });
         // The net's ends, from its pads, with room for the rails round them.
         var zLo = Infinity, zHi = -Infinity;
         if (F.on) (hole.pads || []).forEach(function (p) {

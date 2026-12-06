@@ -3356,56 +3356,87 @@
            "Remove All the benches behind the tee. They are distracting the
            view"). */
 
-        if (!f || h.estate) return out;
-        f = fenceBox(f);
-        if (!f) return out;
-        var area = f.w * f.d;
+        var rects = P.fenceRects(h);
+        if (!rects.length) return out;
+        var minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, area = 0;
+        for (i = 0; i < rects.length; i++) {
+            var fr = rects[i];
+            minX = Math.min(minX, fr.x); maxX = Math.max(maxX, fr.x + fr.w);
+            minZ = Math.min(minZ, fr.z); maxZ = Math.max(maxZ, fr.z + fr.d);
+            area += fr.w * fr.d;
+        }
+        var fb = { x: minX, z: minZ, w: maxX - minX, d: maxZ - minZ };
+        f = fb;
+        // On shared ground (`estate`, Lyngvik), flowers, scrub and field walls
+        // belong to the property rather than to one hole, so seed them off the
+        // course name and keep them off every tee, green and clubhouse.
+        var prnd = h.estate ? seeded(nameSeed(h.estate.course || 'estate') ^ 0x517cc1b7) : rnd;
+        function clearOfManor(qx, qz, m) {
+            for (var q = 0; q < h.decor.length; q++) {
+                if (h.decor[q].kind === 'manor' && Math.hypot(h.decor[q].x - qx, h.decor[q].z - qz) < m) return false;
+            }
+            return true;
+        }
+        function clearOfKeeps(qx, qz) {
+            if (!h.estate || !h.estate.keeps) {
+                return Math.hypot(qx - tee.x, qz - tee.z) >= 3.5 && Math.hypot(qx - cup.x, qz - cup.z) >= 5;
+            }
+            for (var q = 0; q < h.estate.keeps.length; q++) {
+                var kp = h.estate.keeps[q];
+                if (Math.hypot(qx - kp.x, qz - kp.z) < 5) return false;
+            }
+            return true;
+        }
 
         /* Flowers in the rough: patches, each a seeded clump, kept off the
            fairway's edge, out of the trees, and away from where you stand to
            play. */
-        var want = Math.max(6, Math.min(16, Math.round(area * DRESS.flowers)));
+        var want = Math.max(6, Math.min(h.estate ? 32 : 16, Math.round(area * DRESS.flowers)));
         for (t = 0, k = 0; k < want && t < want * 30; t++) {
-            r = 0.7 + rnd() * 0.9;
-            x = f.x - 3 + (f.w + 6) * rnd();
-            z = f.z - 3 + (f.d + 6) * rnd();
-            if (Math.hypot(x - tee.x, z - tee.z) < 3.5 || Math.hypot(x - cup.x, z - cup.z) < 5) continue;
+            r = 0.7 + prnd() * 0.9;
+            x = fb.x - 3 + (fb.w + 6) * prnd();
+            z = fb.z - 3 + (fb.d + 6) * prnd();
+            if (!clearOfKeeps(x, z) || !clearOfManor(x, z, 13)) continue;
             if (!discOf(x, z, r + 0.6, ['rough']) || nearWall(x, z, r + 0.3)) continue;
-            item('flowers', x, z, { r: r, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
+            item('flowers', x, z, { r: r, variant: Math.floor(prnd() * 3), seed: Math.floor(prnd() * 1e6) });
             k++;
         }
 
         /* Patches of taller rough-cut grass (fescue, sedge, meadow tufts): on
            rough only, kept well off fairways, tees and greens (the owner on
            Back Down: "I like the patches of more rough cut grass. Small bushes
-           etc. That could be in more maps"). */
-        want = Math.max(4, Math.min(12, Math.round(area * 0.0045)));
-        for (t = 0, k = 0; k < want && t < want * 30; t++) {
-            r = 0.8 + rnd() * 1.0;
-            x = f.x - 4 + (f.w + 8) * rnd();
-            z = f.z - 4 + (f.d + 8) * rnd();
-            if (Math.hypot(x - tee.x, z - tee.z) < 4.5 || Math.hypot(x - cup.x, z - cup.z) < 6) continue;
-            if (!discOf(x, z, r + 1.0, ['rough']) || nearWall(x, z, r + 0.4)) continue;
-            if (out.some(function (o) { return o.kind === 'fescue' && Math.hypot(o.x - x, o.z - z) < o.r + r + 0.6; })) continue;
-            item('fescue', x, z, { r: r, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
-            k++;
+           etc. That could be in more maps"). Shared ground (`estate`) lays its
+           own property-wide fescue once in lyngDress. */
+        if (!h.estate) {
+            want = Math.max(4, Math.min(12, Math.round(area * 0.0045)));
+            for (t = 0, k = 0; k < want && t < want * 30; t++) {
+                r = 0.8 + rnd() * 1.0;
+                x = f.x - 4 + (f.w + 8) * rnd();
+                z = f.z - 4 + (f.d + 8) * rnd();
+                if (Math.hypot(x - tee.x, z - tee.z) < 4.5 || Math.hypot(x - cup.x, z - cup.z) < 6) continue;
+                if (!discOf(x, z, r + 1.0, ['rough']) || nearWall(x, z, r + 0.4)) continue;
+                if (out.some(function (o) { return o.kind === 'fescue' && Math.hypot(o.x - x, o.z - z) < o.r + r + 0.6; })) continue;
+                item('fescue', x, z, { r: r, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
+                k++;
+            }
         }
 
         /* Scrub, out in the country past the stakes: the one thing in here
            with any height to it, so the one thing kept entirely out of
            bounds. */
-        want = Math.max(10, Math.min(30, Math.round(area * DRESS.shrubs)));
+        want = Math.max(10, Math.min(h.estate ? 36 : 30, Math.round(area * DRESS.shrubs)));
         for (t = 0, k = 0; k < want && t < want * 40; t++) {
-            r = 0.45 + rnd() * 0.55;
-            x = f.x - 8 + (f.w + 16) * rnd();
-            z = f.z - 8 + (f.d + 16) * rnd();
+            r = 0.45 + prnd() * 0.55;
+            x = fb.x - 8 + (fb.w + 16) * prnd();
+            z = fb.z - 8 + (fb.d + 16) * prnd();
+            if (!clearOfManor(x, z, 14)) continue;
             for (i = 0, ok = true; i < 9 && ok; i++) {
                 var sa = i / 8 * Math.PI * 2, sr = i ? r + 0.4 : 0;
-                if (!P.outOfBounds(h, x + Math.cos(sa) * sr, z + Math.sin(sa) * sr)) ok = false;
-                if (!kindAt(x + Math.cos(sa) * sr, z + Math.sin(sa) * sr)) ok = false;
+                var sx = x + Math.cos(sa) * sr, sz = z + Math.sin(sa) * sr, sk = kindAt(sx, sz);
+                if (!P.outOfBounds(h, sx, sz) || !sk || sk === 'green' || sk === 'sand') ok = false;
             }
             if (!ok || nearWall(x, z, r)) continue;
-            item('shrub', x, z, { r: r, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
+            item('shrub', x, z, { r: r, variant: Math.floor(prnd() * 3), seed: Math.floor(prnd() * 1e6) });
             k++;
         }
 
@@ -3417,31 +3448,34 @@
         function runOk(cx0, cz0, dx0, dz0, len) {
             for (var q = -len / 2; q <= len / 2 + 1e-6; q += 0.8) {
                 var qx = cx0 + dx0 * q, qz = cz0 + dz0 * q;
-                if (!P.outOfBounds(h, qx, qz) || !standOn(qx, qz) || nearWall(qx, qz, 0.6)) return false;
+                var qk = kindAt(qx, qz);
+                if (!P.outOfBounds(h, qx, qz) || !qk || qk === 'oob' || qk === 'green' || qk === 'sand' || nearWall(qx, qz, 0.6)) return false;
+                if (!clearOfManor(qx, qz, 13)) return false;
                 if (!P.outOfBounds(h, qx + dz0 * 0.5, qz - dx0 * 0.5) || !P.outOfBounds(h, qx - dz0 * 0.5, qz + dx0 * 0.5)) return false;
                 var g = P.surfaceTop(h, qx, qz);
                 if (!g || P.slopeAt(g.pad, qx, qz) > 0.3) return false;
             }
             return true;
         }
-        var runs = 0;
-        for (t = 0; t < 40 && runs < 3; t++) {
-            var sideX = rnd() < 0.5, off = 3 + rnd() * 4, len = 7 + rnd() * 9, cx1, cz1, ddx, ddz;
+        var runs = 0, maxRuns = h.estate ? 6 : 3, maxTries = h.estate ? 120 : 40;
+        for (t = 0; t < maxTries && runs < maxRuns; t++) {
+            var rf = rects.length > 1 ? rects[Math.floor(prnd() * rects.length)] : rects[0];
+            var sideX = prnd() < 0.5, off = 3 + prnd() * 4, len = 7 + prnd() * 9, cx1, cz1, ddx, ddz;
             if (sideX) {
-                cx1 = rnd() < 0.5 ? f.x - off : f.x + f.w + off;
-                cz1 = f.z + len / 2 + rnd() * Math.max(0, f.d - len);
+                cx1 = prnd() < 0.5 ? rf.x - off : rf.x + rf.w + off;
+                cz1 = rf.z + len / 2 + prnd() * Math.max(0, rf.d - len);
                 ddx = 0; ddz = 1;
             } else {
-                cz1 = rnd() < 0.5 ? f.z - off : f.z + f.d + off;
-                cx1 = f.x + len / 2 + rnd() * Math.max(0, f.w - len);
+                cz1 = prnd() < 0.5 ? rf.z - off : rf.z + rf.d + off;
+                cx1 = rf.x + len / 2 + prnd() * Math.max(0, rf.w - len);
                 ddx = 1; ddz = 0;
             }
             // A field wall is never ruled straight.
-            var tw = (rnd() - 0.5) * 0.3, ct = Math.cos(tw), st = Math.sin(tw);
+            var tw = (prnd() - 0.5) * 0.3, ct = Math.cos(tw), st = Math.sin(tw);
             var rdx = ddx * ct - ddz * st, rdz = ddx * st + ddz * ct;
             if (!runOk(cx1, cz1, rdx, rdz, len)) continue;
             if (out.some(function (o) { return o.kind === 'wall' && Math.hypot(o.x - cx1, o.z - cz1) < (o.len + len) / 2 + 2; })) continue;
-            item('wall', cx1, cz1, { yaw: Math.atan2(rdx, rdz), len: len, seed: Math.floor(rnd() * 1e6) });
+            item('wall', cx1, cz1, { yaw: Math.atan2(rdx, rdz), len: len, seed: Math.floor(prnd() * 1e6) });
             runs++;
         }
 
