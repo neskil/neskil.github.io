@@ -242,6 +242,8 @@
         if (G3.postfx && G3.postfx.setQuality) G3.postfx.setQuality(R.quality);
 
         R.scene = new THREE.Scene();
+        R.scene.matrixAutoUpdate = false;
+        R.scene.updateMatrixWorld(true);
         R.camera = new THREE.PerspectiveCamera(52, 1, 0.1, 400);
         // The bag draws on a layer of its own (bag.js LAYER); the camera looks
         // at it as well as the course, except in the picker's split pass.
@@ -268,8 +270,25 @@
         return R;
     }
 
+    /* Shared WebGL2 context hand-off between golf3d (three.js r128) and
+       backdrop.mjs (Portals three.js r170). Whenever the other renderer ran
+       WebGL commands (a live-world frame or an async background prepare slice),
+       the incoming renderer unbinds any active VAO and resets its cached
+       WebGLState / WebGLBindingStates before drawing or compiling. */
+    var glOwner = 'golf';
+    function claimGL(who, renderer) {
+        if (glOwner === who) return;
+        if (renderer) {
+            var gl = renderer.getContext();
+            if (gl && gl.bindVertexArray) gl.bindVertexArray(null);
+            if (renderer.resetState) renderer.resetState();
+        }
+        glOwner = who;
+    }
+
     function resize() {
         if (!R.ready) return;
+        claimGL('golf', R.renderer);
         var el = R.renderer.domElement;
         var w = el.clientWidth || el.width, h = el.clientHeight || el.height;
         R.cssW = w;
@@ -11032,14 +11051,25 @@
         addStakes(g, hole, theme);
         for (i = 0; i < (hole.decor || []).length; i++) addDecor(g, hole.decor[i], theme, hole);
         // The long game's dressing, and what lives on it (life.js).
-        if (G3.life) G3.life.build(g, hole, themeName, theme.surround === 'water', R.groundAt, R.groundMat);
+        var lifeGroup = null;
+        if (G3.life) {
+            lifeGroup = new THREE.Group();
+            g.add(lifeGroup);
+            G3.life.build(lifeGroup, hole, themeName, theme.surround === 'water', R.groundAt, R.groundMat);
+        }
         if (hole.targets) addBoards(g, hole);
         // A portal world's set piece, and the door past its flag (worlds.js).
-        if (G3.worlds) G3.worlds.build(og, hole, theme);
+        var worldsGroup = null;
+        if (G3.worlds) {
+            worldsGroup = new THREE.Group();
+            og.add(worldsGroup);
+            G3.worlds.build(worldsGroup, hole, theme);
+        }
 
         // The rain, the mist banks and whatever is drifting in the air are
         // parented to the hole, so the next hole disposes them with it.
-        if (W) g.add(W.build(hole, theme, weather));
+        var weatherGroup = W ? W.build(hole, theme, weather) : null;
+        if (weatherGroup) g.add(weatherGroup);
         /* A theme may carry a grade of its own over the weather's. Only the
            grid world does: the clear sky's bloom, made for sunlight on grass,
            took the bright lines and rails and spread them over the whole
@@ -11115,7 +11145,50 @@
             // so the rule is the whole hole, not a mesh at a time.
             g.traverse(function (o) { if (o.isMesh) o.castShadow = false; });
         }
+        // Compute world matrices once, then freeze every static hole mesh and
+        // group (`matrixAutoUpdate = false`) so three.js skips per-frame matrix
+        // composition on static pads, rails, trees, rocks and decor while still
+        // updating every animated subtree (movers, flag, swaying foliage, etc.).
+        R.scene.updateMatrixWorld(true);
+        freezeStaticHole(g, lifeGroup, worldsGroup, weatherGroup);
         warmPrograms();
+    }
+
+    function freezeStaticHole(g, lifeGroup, worldsGroup, weatherGroup) {
+        var dyn = new Set(), i, j, k;
+        if (R.pin) dyn.add(R.pin);
+        if (R.sun) { dyn.add(R.sun); if (R.sun.target) dyn.add(R.sun.target); }
+        if (lifeGroup) dyn.add(lifeGroup);
+        if (worldsGroup) dyn.add(worldsGroup);
+        if (weatherGroup) dyn.add(weatherGroup);
+        for (i = 0; i < (R.movers || []).length; i++) {
+            if (R.movers[i].mesh) dyn.add(R.movers[i].mesh);
+            if (R.movers[i].rotor) dyn.add(R.movers[i].rotor);
+        }
+        for (i = 0; i < (R.shells || []).length; i++) if (R.shells[i].mesh) dyn.add(R.shells[i].mesh);
+        for (i = 0; i < (R.canopies || []).length; i++) if (R.canopies[i].g) dyn.add(R.canopies[i].g);
+        for (i = 0; i < (R.bobbers || []).length; i++) if (R.bobbers[i].g) dyn.add(R.bobbers[i].g);
+        for (i = 0; i < (R.turntables || []).length; i++) if (R.turntables[i].pivot) dyn.add(R.turntables[i].pivot);
+        for (i = 0; i < (R.springs || []).length; i++) {
+            if (R.springs[i].g) dyn.add(R.springs[i].g);
+            if (R.springs[i].wave) dyn.add(R.springs[i].wave);
+        }
+        for (i = 0; i < (R.rollovers || []).length; i++) if (R.rollovers[i].g) dyn.add(R.rollovers[i].g);
+        for (i = 0; i < (R.mouths || []).length; i++) if (R.mouths[i].portal) dyn.add(R.mouths[i].portal);
+        for (i = 0; i < (R.belts || []).length; i++) {
+            var lanes = R.belts[i].lanes || [];
+            for (j = 0; j < lanes.length; j++) {
+                var ms = lanes[j].meshes || [];
+                for (k = 0; k < ms.length; k++) dyn.add(ms[k]);
+            }
+        }
+        function walk(node) {
+            if (!node || dyn.has(node)) return;
+            node.matrixAutoUpdate = false;
+            var ch = node.children;
+            for (var c = 0; c < ch.length; c++) walk(ch[c]);
+        }
+        walk(g);
     }
 
     /* Every shader the hole will need, compiled now.
@@ -11136,6 +11209,7 @@
        a count of lights, and this compiles for the one count there is. */
     function warmPrograms() {
         if (!R.renderer || !R.renderer.compile || !R.scene || !R.camera) return;
+        claimGL('golf', R.renderer);
         var t0 = window.performance && performance.now ? performance.now() : 0;
         try {
             R.scene.updateMatrixWorld();
@@ -11795,11 +11869,46 @@
                 Math.max(2, Math.round(cv.width * k)), Math.max(2, Math.round(cv.height * k)), clear);
         }
         if (stepGovernor(B, live)) return;
+        if (live && B.shared && !B.glColor) live = false;
         if (live) {
             if (!R.plate) addWorldPlate(B);
-            R.bgTex.needsUpdate = true;
             var u = R.plate.material.uniforms, I = B.info, P = R.camera.projectionMatrix.elements;
+            if (B.shared) {
+                var rProps = R.renderer.properties;
+                rProps.get(R.sharedColorTex).__webglTexture = B.glColor;
+                u.map.value = R.sharedColorTex;
+                if (B.glDepth) {
+                    rProps.get(R.sharedDepthTex).__webglTexture = B.glDepth;
+                    u.depthMap.value = R.sharedDepthTex;
+                    u.hasDepth.value = 1;
+                } else {
+                    u.depthMap.value = null;
+                    u.hasDepth.value = 0;
+                }
+                u.shared.value = 1;
+            } else {
+                u.map.value = R.bgTex;
+                u.depthMap.value = null;
+                u.shared.value = 0;
+                u.hasDepth.value = 0;
+                var bw = B.canvas.width, bh = B.canvas.height;
+                var bgProps = R.renderer.properties.get(R.bgTex);
+                if (bgProps && bgProps.__webglTexture && R.bgW === bw && R.bgH === bh) {
+                    claimGL('golf', R.renderer);
+                    var gl = R.renderer.getContext();
+                    R.renderer.state.activeTexture(gl.TEXTURE0);
+                    R.renderer.state.bindTexture(gl.TEXTURE_2D, bgProps.__webglTexture);
+                    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+                    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+                    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+                    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, B.canvas);
+                } else {
+                    R.bgW = bw; R.bgH = bh;
+                    R.bgTex.needsUpdate = true;
+                }
+            }
             u.size.value.set(I.w, I.h);
+            u.dSize.value.set(I.dw || I.w, I.dh || I.h);
             u.wNear.value = I.near; u.wFar.value = I.far; u.scale.value = I.scale;
             u.pushNear.value = push;
             u.pA.value = P[10]; u.pB.value = P[14];
@@ -11877,18 +11986,30 @@
        but pushed to the far plane: the playing surface is never cut by a
        fold of somebody else's terrain, and a ball is never lost under it. */
     function addWorldPlate(B) {
+        // Dummy zero-version textures for shared-WebGL2 mode: r128 never uploads
+        // them (`version === 0`), it only binds `__webglTexture` from Portals'
+        // already-on-GPU color RT and hardware DepthTexture.
+        R.sharedColorTex = new THREE.Texture();
+        R.sharedColorTex.version = 0;
+        R.sharedDepthTex = new THREE.Texture();
+        R.sharedDepthTex.version = 0;
+        // Fallback two-canvas texture (used only when WebGL2 sharing is unavailable).
         R.bgTex = new THREE.CanvasTexture(B.canvas);
         R.bgTex.minFilter = R.bgTex.magFilter = THREE.LinearFilter;
         R.bgTex.generateMipmaps = false;
-        // Skip UNPACK_FLIP_Y_WEBGL during per-frame texImage2D(canvas) so
-        // Firefox avoids row-by-row vertical inversion in WebGLImageConverter;
-        // the fragment shader reads inverted V instead (top half = color at
-        // v in [0, 0.5], bottom half = depth at v in [0.5, 1]).
+        // Skip UNPACK_FLIP_Y_WEBGL during per-frame canvas upload so Firefox
+        // avoids row-by-row vertical inversion in WebGLImageConverter.
         R.bgTex.flipY = false;
+        R.bgW = 0; R.bgH = 0;
         var mat = new THREE.ShaderMaterial({
             depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth, fog: false, toneMapped: false,
             uniforms: {
-                map: { value: R.bgTex }, size: { value: new THREE.Vector2(2, 2) },
+                map: { value: B.shared ? R.sharedColorTex : R.bgTex },
+                depthMap: { value: null },
+                shared: { value: B.shared ? 1 : 0 },
+                hasDepth: { value: 0 },
+                size: { value: new THREE.Vector2(2, 2) },
+                dSize: { value: new THREE.Vector2(2, 2) },
                 wNear: { value: 0.1 }, wFar: { value: 5000 }, scale: { value: 1 },
                 pA: { value: -1 }, pB: { value: -0.2 },
                 invProj: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() },
@@ -11913,7 +12034,8 @@
                 '}'
             ].join('\n'),
             fragmentShader: [
-                'uniform sampler2D map; uniform vec2 size;',
+                'uniform sampler2D map, depthMap; uniform vec2 size, dSize;',
+                'uniform float shared, hasDepth;',
                 'uniform float wNear, wFar, scale, pA, pB, softY, pushNear;',
                 'uniform mat4 camWorld; uniform vec4 keep[8]; uniform vec4 soft;',
                 'uniform float gOn, gExp, gSat, gCon; uniform vec3 gTint, gLift;',
@@ -11925,27 +12047,32 @@
                 '    vec3 a = 2.43 * y - 2.51, b = 0.59 * y - 0.03, c = 0.14 * y;',
                 '    return (-b - sqrt(max(b * b - 4.0 * a * c, 0.0))) / (2.0 * a);',
                 '}',
-                // One over the distance to one texel of the depth half, in
+                // One over the distance to one texel of the depth buffer, in
                 // this game's units; nothing there is nought.
                 'float inv(vec2 t) {',
-                '    t = clamp(t, vec2(0.0), size - 1.0);',
-                '    vec3 e = texture2D(map, vec2((t.x + 0.5) / size.x, 1.0 - 0.5 * (t.y + 0.5) / size.y)).rgb;',
+                '    t = clamp(t, vec2(0.0), dSize - 1.0);',
+                '    if (shared > 0.5) {',
+                '        if (hasDepth < 0.5) return 0.0;',
+                '        float d = texture2D(depthMap, (t + 0.5) / dSize).r;',
+                '        return d < 0.999999 ? scale * max(wFar - d * (wFar - wNear), 1e-6) / (wFar * wNear) : 0.0;',
+                '    }',
+                '    vec3 e = texture2D(map, vec2((t.x + 0.5) / size.x, 1.0 - (t.y + 0.5) / (size.y + dSize.y))).rgb;',
                 '    float n = (floor(e.r * 255.0 + 0.5) * 256.0 + floor(e.g * 255.0 + 0.5)) / 65534.0;',
                 '    return n < 0.9995 ? scale / (wNear * pow(wFar / wNear, n)) : 0.0;',
                 '}',
                 'void main() {',
-                '    vec2 cuv = vec2(vUv.x, 0.5 - 0.5 * clamp(vUv.y, 0.75 / size.y, 1.0));',
-                '    vec3 c = texture2D(map, cuv).rgb;',
+                '    vec2 cuv = shared > 0.5 ? vUv : vec2(vUv.x, (size.y - clamp(vUv.y, 0.75 / size.y, 1.0) * size.y) / (size.y + dSize.y));',
+                '    vec3 c = clamp(texture2D(map, cuv).rgb, 0.0, 1.0);',
                 '    c = pow(c, vec3(2.2));',
-                /* The depth half. Four texels round the pixel, each read at
+                /* The depth buffer. Four texels round the pixel, each read at
                    its own centre and decoded, then blended as 1/distance
                    (sky is 0): where the world's outline crosses the hole
                    the edge is a line through the texels, not their
                    staircase. */
-                '    vec2 dp = vUv * size - 0.5, df = fract(dp), dt = floor(dp);',
+                '    vec2 dp = vUv * dSize - 0.5, df = fract(dp), dt = floor(dp);',
                 '    float i00 = inv(dt), i10 = inv(dt + vec2(1.0, 0.0)), i01 = inv(dt + vec2(0.0, 1.0)), i11 = inv(dt + vec2(1.0, 1.0));',
                 '    float minI = min(min(i00, i10), min(i01, i11)), maxI = max(max(i00, i10), max(i01, i11));',
-                '    float iz = minI > maxI * 0.8 ? mix(mix(i00, i10, df.x), mix(i01, i11, df.x), df.y) : inv(floor(vUv * size));',
+                '    float iz = minI > maxI * 0.8 ? mix(mix(i00, i10, df.x), mix(i01, i11, df.x), df.y) : inv(floor(vUv * dSize));',
                 '    float depth = 0.9999995;',
                 '    float pa = 0.0, pg = 0.0, stripe = 0.0;',
                 '    if (iz > 0.00002) {',
@@ -12070,6 +12197,7 @@
         mat.extensions = { fragDepth: true };
         R.plate = new THREE.Mesh(new THREE.PlaneBufferGeometry(2, 2), mat);
         R.plate.frustumCulled = false;
+        R.plate.matrixAutoUpdate = false;
         R.plate.renderOrder = -1e6;
         R.plate.visible = false;
         R.scene.add(R.plate);
@@ -15009,6 +15137,7 @@
            nothing that plays is moving (shadowRests). Only for this draw:
            the switch goes back on behind it, so anything else that draws
            the scene (the turntable, the suites) still gets its shadows. */
+        claimGL('golf', R.renderer);
         var rest = shadowRests(world);
         if (rest) R.renderer.shadowMap.autoUpdate = false;
         var drawn = R.fx && G3.postfx.render(R.scene, R.camera, R.live ? null : sunOnScreen(), dt, front);
@@ -15089,7 +15218,7 @@
        it is drawn through the fine sheet; far off the simulation relaxes
        its constraints half as often, which nobody can see at a dozen pixels. */
     var WIND_MS = 34 / 3.6;
-    var FLAG_NEAR_ON = 70, FLAG_NEAR_OFF = 55, FLAG_FAR = 14;   // css px of flag height
+    var FLAG_NEAR_ON = 70, FLAG_NEAR_OFF = 55, FLAG_FAR = 32;   // css px of flag height
     var _flagAir = { x: 0, y: 0, z: 0 };
     var _flagAt = new THREE.Vector3();
 
@@ -15136,17 +15265,38 @@
         if (!R.flagSim || !clothOn()) { waveFlag(wind); return; }
         if (!R.pin.visible) return;
         var F = G3.flag, sim = R.flagSim;
-        if (R.flagMode !== 'sim') {
+        var fresh = R.flagMode !== 'sim';
+        if (fresh) {
             // A fresh hole's flag starts out already flying.
             F.settle(sim, R.flagMode === null ? 1.5 : 0.4, _flagAir);
             R.flagMode = 'sim';
+            R.flagDt = 0;
             R.flagSwivel.rotation.y = 0;
         }
 
         var px = flagPixels();
+        var wasNear = !!R.flagNear;
         R.flagNear = R.flagFine && (R.flagNear ? px > FLAG_NEAR_OFF : px > FLAG_NEAR_ON);
-        sim.iters = px < FLAG_FAR ? 3 : 6;
-        F.step(sim, dt, _flagAir);
+        var far = px < FLAG_FAR;
+        sim.iters = far ? 3 : 6;
+
+        // Mid/far distance (under 32 CSS px): step the Verlet cloth and rebuild
+        // vertex normals at ~30 Hz (alternate frames at 60 Hz) unless the pin is
+        // shaking or the mesh LOD/mode just changed.
+        var stepDt = dt;
+        var forceUpload = fresh || R.flagNear !== wasNear;
+        if (far && !forceUpload && R.pinShake <= 0) {
+            R.flagDt = (R.flagDt || 0) + dt;
+            if (R.flagDt < 1 / 30) return;
+            stepDt = Math.min(R.flagDt, 0.05);
+            R.flagDt = 0;
+        } else if (R.flagDt) {
+            stepDt = Math.min(dt + R.flagDt, 0.05);
+            R.flagDt = 0;
+        }
+
+        var steps = F.step(sim, stepDt, _flagAir);
+        if (!steps && !forceUpload) return;
 
         var mesh = R.flagNear ? R.flagFine : R.flagCloth;
         var g = mesh.geometry, at = g.attributes.position;
@@ -15660,6 +15810,7 @@
         setBallStyle: setBallStyle,
         createBallPreview: createBallPreview,
         init: init,
+        claimGL: claimGL,
         resize: resize,
         buildHole: buildHole,
         // The gravity fold, for the suite: whether the hole is folded, and where a net point is drawn.
