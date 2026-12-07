@@ -10889,7 +10889,7 @@
         }
         if (!greens.length) return;
         var pos = [], slp = [], edg = [], idx = [], vCount = 0, maxSlope = 0;
-        var eps = 0.15, fDist = 0.45;
+        var eps = 0.15, fDist = 0.85;
         for (i = 0; i < greens.length; i++) {
             p = greens[i];
             var span = Math.max(p.w, p.d);
@@ -10959,7 +10959,8 @@
                 uTime: { value: R.clock || 0 },
                 uStep: { value: longH ? 1.15 : 0.95 },
                 uCup: { value: new THREE.Vector3(hole.cup.x, hole.cup.z, R.cupR || G3.holeR(hole)) },
-                uMaxDist: { value: longH ? 58.0 : 28.0 }
+                uMaxDist: { value: longH ? 58.0 : 28.0 },
+                uAlpha: { value: 0 }
             },
             transparent: true,
             depthWrite: false,
@@ -10971,15 +10972,19 @@
         });
         var mesh = new THREE.Mesh(geo, mat);
         mesh.renderOrder = 3;
-        mesh.visible = R.greenGridOn !== false;
+        mesh.visible = false;
         g.add(mesh);
         R.greenGrid = mesh;
         R.greenGridMat = mat;
+        R.greenGridAlpha = 0;
     }
 
     function setGreenGrid(on) {
         R.greenGridOn = !!on;
-        if (R.greenGrid) R.greenGrid.visible = R.greenGridOn;
+        if (!R.greenGridOn) {
+            R.greenGridAlpha = 0;
+            if (R.greenGrid) R.greenGrid.visible = false;
+        }
     }
 
     function buildHole(hole, themeName, weatherKind) {
@@ -11812,6 +11817,14 @@
 
     var GOV_DOWN_MS = 22.5, GOV_PANIC_MS = 45, GOV_UP_MS = 17.6, GOV_WIN_S = 0.75;
 
+    function setFpsCap(cap) {
+        var n = +cap || 0;
+        R.fpsCap = n > 0 ? n : 0;
+        gov.samples.length = 0;
+        gov.settle = Math.max(gov.settle, 0.5);
+        return R.fpsCap;
+    }
+
     /* `at` is a test's own clock (govFeed, below); while a test holds the
        governor, the real frames leave it alone. */
     function stepGovernor(B, live, at) {
@@ -11841,6 +11854,13 @@
         for (i = 0; i < keep; i++) sum += sorted[i];
         var ms = gov.ms = sum / keep;
         var top = autoSteps().length - 1;
+        // When the player intentionally caps below 60 fps (e.g. 30 fps), scale
+        // the governor's target budget so it doesn't mistake the cap for lag.
+        var cap = R.fpsCap > 0 && R.fpsCap < 60 ? R.fpsCap : 0;
+        var budget = cap ? 1000 / cap : 0;
+        var downMs = cap ? Math.max(GOV_DOWN_MS, budget * 1.35) : GOV_DOWN_MS;
+        var upMs = cap ? Math.max(GOV_UP_MS, budget * 1.06) : GOV_UP_MS;
+        var panicMs = cap ? Math.max(GOV_PANIC_MS, budget * 2.2) : GOV_PANIC_MS;
 
         // Did the last drop help? If not, pixels are not what is slow: undo it.
         if (gov.lastDrop) {
@@ -11854,7 +11874,7 @@
         }
         // A rise that is too much shows up in the next two windows.
         if (gov.lastRise) {
-            if (ms > GOV_DOWN_MS) {
+            if (ms > downMs) {
                 gov.lastRise = 0;
                 setAutoStep(R.autoStep + 1);
                 gov.riseHold = now + gov.riseBack;
@@ -11865,11 +11885,11 @@
             if (++gov.lastRise > 2) gov.lastRise = 0;
         }
 
-        if (ms > GOV_DOWN_MS) {
+        if (ms > downMs) {
             gov.goodWins = 0;
             if (R.autoStep < top && now >= gov.dropHold) {
                 var from = R.autoStep;
-                setAutoStep(R.autoStep + (ms > GOV_PANIC_MS ? 2 : 1));
+                setAutoStep(R.autoStep + (ms > panicMs ? 2 : 1));
                 gov.lastDrop = { from: from, ms: ms };
                 gov.badWins = 0;
             } else if (live && ms > 83 && R.autoStep >= top) {
@@ -11877,7 +11897,7 @@
             }
         } else {
             gov.badWins = 0;
-            if (ms < GOV_UP_MS && R.autoStep > 0 && now >= gov.riseHold) {
+            if (ms < upMs && R.autoStep > 0 && now >= gov.riseHold) {
                 if (++gov.goodWins >= 2) {
                     gov.goodWins = 0;
                     setAutoStep(R.autoStep - 1);
@@ -15060,8 +15080,27 @@
             R.ballMats.uniforms.fogNear.value = R.scene.fog ? R.scene.fog.near : R.fogNear;
             R.ballMats.uniforms.fogFar.value = R.scene.fog ? R.scene.fog.far : R.fogFar;
         }
-        if (R.greenGridMat && R.greenGrid && R.greenGrid.visible) {
-            R.greenGridMat.uniforms.uTime.value = R.clock;
+        if (R.greenGridMat && R.greenGrid) {
+            var wantGrid = false;
+            if (R.greenGridOn !== false && world && !world.moving && !world.sunk && !R.fly && !R.replay) {
+                var aiming = !!(aim && aim.power > 0);
+                var onGreen = false;
+                if (world.hole && world.ball) {
+                    var sur = P.surfaceUnder(world.hole, world.ball.x, world.ball.z, world.ball.y + P.stepUp(world.hole));
+                    onGreen = !!(sur && sur.pad && sur.pad.kind === 'green');
+                }
+                wantGrid = onGreen || aiming;
+            }
+            var targetA = wantGrid ? 1 : 0;
+            var curA = R.greenGridAlpha || 0;
+            curA += (targetA - curA) * (1 - Math.exp(-8 * Math.min(dt || 0.016, 0.1)));
+            if (curA < 0.005) curA = 0; else if (curA > 0.995) curA = 1;
+            R.greenGridAlpha = curA;
+            R.greenGrid.visible = curA > 0;
+            if (curA > 0) {
+                R.greenGridMat.uniforms.uTime.value = R.clock;
+                R.greenGridMat.uniforms.uAlpha.value = curA;
+            }
         }
 
         /* Speed, spent two ways: the camera eases back and the lens opens a
@@ -15971,6 +16010,8 @@
         get greenGrid() { return R.greenGridOn !== false; },
         setQuality: setQuality,
         get quality() { return R.quality; },
+        setFpsCap: setFpsCap,
+        get fpsCap() { return R.fpsCap || 0; },
         // Auto's rung, 0 = sharpest (CONFIG.QUALITY_AUTO); null under a named preset.
         get autoStep() { return R.quality === 'auto' && R.autoStep !== undefined ? R.autoStep : null; },
         setAutoStep: setAutoStep,
