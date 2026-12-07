@@ -15,6 +15,48 @@ README say what was built; a "Done" list here only buries what is still open.
 
 ---
 
+## 0. Sculpted greens — Augusta-style (the owner's ask)
+
+The owner: *"The widen green is like cheating. I want sculpted greens. Think Augusta style! Don't just do blanket circle enlargement. I want character and uniqueness. Start with one green, a short hole where the green matters, so you create an example for future work."*
+
+### Reference implementation: Ashdown Park Hole 5 — *The Dell* (`courses.js`)
+
+Built as the template for every future sculpted green:
+1. **Organic silhouette (`coast`)** — not a uniform circle/oval: `coast(inlay(ground, cx, cz, rx, grn, rz), wild, seed, bays)` carves natural kidney bays, hourglass waists, pear entrances, or amphitheatre lobes tailored to the hole's hazards and approach line.
+2. **Seamless 3D contours (`sculptGreen(ground, green, bumps)`)** — attaches the exact same `hill(cx, cz, r, a)` bumps to **both** the green inlay and every overlapping host pad so green and collar flow as one surface (`worstInlay = 0`), sets `green.res = 0.32` for silky `discTerrainGeometry` curves, and relies on `CUP_FS_BODY` to cut the cup cleanly at any sculpted height. `render.js → addTerrain` keeps `castShadow = false` on green inlays to avoid self-shadow acne, and `addGreenGrid` samples sculpted greens at `ds = 0.36` so the subtle incline grid and contour hairlines hug every break.
+
+### Architectural repertoire (mix across each 6-hole course, no repeats back-to-back)
+
+- **Two-tier shelf** (Augusta #9 / #12): elevated back terrace + lower front shelf with a sweeping diagonal step.
+- **False front** (Augusta #9 / #14): proud upper plateau with a sloping front apron that rejects short approaches.
+- **Amphitheatre / gathering bowl** (Augusta #16 Redbud): curved backstop bank behind/beside the pin feeding approaches toward the cup.
+- **Central spine / ridge** (Augusta #10 / #18): oblique crest splitting the green into two distinct quadrants.
+- **Twin-knob saddle** (Augusta #4 / #6): opposing corner mounds with a curving saddle valley for double-breaking S-putts.
+- **Bunker-swept kidney** (Augusta #13 Azalea): concave bay tucked around a greenside bunker with a high shoulder sloping toward the trouble.
+- **Subtle crown / turtleback** (Augusta #11 / Pinehurst #2): refined dome shedding missed approaches toward the fringe.
+
+### Rules & guardrails (verify on every hole)
+
+- **Peak slope ≤ 0.14** across the entire green (well inside `CONFIG.HOLD.green = 0.22`) so every putt holds cleanly.
+- **Cup lie ≤ 0.075** around `(cup.x, cup.z)` so putts near the hole break cleanly without becoming unputtable cliffs.
+- **Zero seam (`worstInlay ≤ 0.002`)**: every green-sculpt bump must be shared with all overlapping host pads (`sculptGreen`), and kept clear of water boxes and standing canyon/island rims (`stands` / `oob`).
+- **Room around the green**: widen surrounding mounds/trees/bunkers intentionally per hole rather than shrinking a green to fit a tight ring; measure with `par-check.mjs`, `human-check.mjs`, and a close-up screenshot with green slope lines on.
+
+### Rollout checklist (hand-craft course by course)
+
+- [ ] **Ashdown Park (`parkland`)** — H5 *The Dell* done as reference; H1–H4, H6 remaining.
+- [ ] **Whinstone Links (`whinstone`)** — H1–H6 (links-style punchbowls, ridges, crowns).
+- [ ] **Dunmore Heath (`dunmore`)** — H1–H6.
+- [ ] **Redstone Canyon (`redstone`)** — H1–H6 (respect standing mesa rims).
+- [ ] **Coral Keys (`keys`)** — H1–H6 (respect lagoon island rims).
+- [ ] **Alpenglow Pass (`alpine`)** — H1–H6 (combine cleanly with existing mountain tilts).
+- [ ] **Emberwood Vale (`emberwood`)** — H1–H6.
+- [ ] **Blossom Brook (`blossom`)** — H1–H6.
+- [ ] **Lyngvik Links (`lyngvik`)** — H1–H6 on the shared estate (`lyngGround`).
+- [ ] **Hakone Peaks (`hakone`)** — H1–H6.
+
+---
+
 ## 1. Holes the lab still flags
 
 What the hole lab, the rest map and the turntable still show on the drawn

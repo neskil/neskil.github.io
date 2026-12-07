@@ -4536,7 +4536,7 @@
            fault on a pad's sides — see lights()). The world's relief is too
            gentle for its own shadow to be missed; the ball, flag and set
            pieces still cast on it. */
-        mesh.castShadow = !pad.field;
+        mesh.castShadow = !pad.field && !(pad.inlay && pad.kind === 'green');
         group.add(mesh);
         if (rockGeo) {
             var rock = new THREE.Mesh(rockGeo, R.surf.side);
@@ -10888,14 +10888,14 @@
             if (p.kind === 'green' && !p.ghost) greens.push(p);
         }
         if (!greens.length) return;
-        var pos = [], slp = [], edg = [], idx = [], vCount = 0;
+        var pos = [], slp = [], edg = [], idx = [], vCount = 0, maxSlope = 0;
         var eps = 0.15, fDist = 0.45;
         for (i = 0; i < greens.length; i++) {
             p = greens[i];
             var span = Math.max(p.w, p.d);
-            var ds = span < 8 ? 0.45 : span > 22 ? 0.65 : 0.50;
-            var nx = Math.max(2, Math.min(44, Math.ceil(p.w / ds)));
-            var nz = Math.max(2, Math.min(44, Math.ceil(p.d / ds)));
+            var ds = p.bumps ? 0.36 : (span < 8 ? 0.45 : span > 22 ? 0.65 : 0.50);
+            var nx = Math.max(2, Math.min(54, Math.ceil(p.w / ds)));
+            var nz = Math.max(2, Math.min(54, Math.ceil(p.d / ds)));
             var dx = p.w / nx, dz = p.d / nz;
             var lift = (p.inlay ? (discLift(p) || INLAY_LIFT) : 0) + 0.016;
             var cols = nx + 1;
@@ -10927,6 +10927,8 @@
                         var cy = P.padHeight(p, cx, cz) + lift;
                         var sx = (P.padHeight(p, cx + eps, cz) - P.padHeight(p, cx - eps, cz)) / (2 * eps);
                         var sz = (P.padHeight(p, cx, cz + eps) - P.padHeight(p, cx, cz - eps)) / (2 * eps);
+                        var sm = Math.sqrt(sx * sx + sz * sz);
+                        if (sm > maxSlope) maxSlope = sm;
                         var ef = 0;
                         if (inside[ck]) {
                             if (P.padContains(p, cx + fDist, cz)) ef += 0.25;
@@ -10943,7 +10945,7 @@
                 }
             }
         }
-        if (!idx.length) return;
+        if (!idx.length || maxSlope < 0.008) return;
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.setAttribute('aSlope', new THREE.Float32BufferAttribute(slp, 2));
