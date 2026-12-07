@@ -303,3 +303,5 @@ Those were written before this file and hold the notes but not every score.
   bushes (the fringe's and the scrub round the holes) in leaf cards. HANDOFF
   → The Sandhill. The owner's ask to make the creek part of the design is
   PLAN.md §2c.
+- **v1.359.0**: a burn in play gets the creek's shore and reeds, and
+  Burnside's pool is a winding burn through the dogleg's corner (PLAN.md §2c).

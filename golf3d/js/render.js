@@ -8537,6 +8537,115 @@
         group.add(bed);
     }
 
+    /* A burn in play dressed as the scenery creek is (v1.359.0, the owner on
+       the creek round Burnside: "That should be part of maps design instead
+       of just being background decor"). `courses.burn` hands its water the
+       line it was laid along (`w.line`, `w.lineR`); on each side of every
+       point the shore is found where the ground climbs out of the water, and
+       there go the same two things addCreek puts on its banks: a wash of mud
+       or gravel fading into the grass, its reach wandering, and clumps of
+       green reeds. No stones: this bank is in play, and anything drawn
+       there that the ball went through would be a lie about it. Reeds are
+       grass, as the fescue is. */
+    function dressBurn(group, w, hole, theme) {
+        var spec = theme.creek || {}, line = w.line, n = line.length, R0 = w.lineR || 1.5;
+        if (n < 2) return;
+        var wet = R.weather ? (R.weather.wet || 0) : 0;
+        var mud = new THREE.Color(spec.mud || 0x6a5a40).multiplyScalar(0.85 * (1 - wet * 0.25));
+        var grit = new THREE.Color(spec.stone || 0x8a857c).lerp(mud, 0.35);
+        var pos = [], col = [], idx = [], reeds = [], k, side, j;
+        function top(x, z) {
+            var su = P.surfaceTop(hole, x, z);
+            return su ? su : null;
+        }
+        // From the line out to where the ground stands over the water.
+        function shoreAt(px, pz, nx, nz) {
+            for (var d = 0; d < R0 * 3; d += 0.08) {
+                var su = top(px + nx * d, pz + nz * d);
+                if (!su) return null;
+                if (su.y > w.y + 0.01) return d;
+            }
+            return null;
+        }
+        for (side = -1; side <= 1; side += 2) {
+            var run = [];
+            for (k = 0; k < n; k++) {
+                var p0 = line[Math.max(0, k - 1)], p1 = line[Math.min(n - 1, k + 1)];
+                var tx = p1[0] - p0[0], tz = p1[1] - p0[1], tl = Math.hypot(tx, tz) || 1;
+                var nx = -tz / tl * side, nz = tx / tl * side, px = line[k][0], pz = line[k][1];
+                var d0 = shoreAt(px, pz, nx, nz);
+                if (d0 === null) { run.push(null); continue; }
+                var reach = Math.max(0, Math.min(1, (surNoise(px * 0.11 + side * 13, pz * 0.11 - side * 7) - 0.25) * 1.6));
+                var gravel = surNoise(px * 0.07 - 21, pz * 0.07 + side * 5) > 0.58 && reach > 0.3;
+                var outs = [d0 - 0.25, d0 + 0.1 + reach * 0.5, d0 + 0.25 + reach * 1.2];
+                var al = [0.25 + 0.6 * reach, 0.1 + 0.6 * reach, 0];
+                var c = gravel ? grit : mud, base = pos.length / 3;
+                for (j = 0; j < 3; j++) {
+                    var qx = px + nx * outs[j], qz = pz + nz * outs[j], su = top(qx, qz);
+                    var y = su ? Math.max(su.y, w.y) + (su.y > w.y ? turfTop(su.pad) * 0.5 : 0) + 0.02 : w.y + 0.02;
+                    pos.push(qx, y, qz);
+                    col.push(c.r, c.g, c.b, al[j]);
+                }
+                run.push(base);
+                // Reeds where the bank is reedy: a clump at the waterline.
+                var reedy = surNoise(px * 0.13 + side * 3, pz * 0.13 - side * 11);
+                var h1 = treeHash(px * 1.7 + side, pz * 2.3);
+                if (reedy > 0.5 && h1 < 0.8) {
+                    var nb = 5 + Math.floor(h1 * 7), rcx = px + nx * (d0 + 0.05), rcz = pz + nz * (d0 + 0.05);
+                    for (var q = 0; q < nb; q++) {
+                        var ra = q * 2.4 + h1 * 6, rq = 0.08 + 0.3 * treeHash(q + rcx, rcz - q);
+                        var bx = rcx + Math.cos(ra) * rq, bz = rcz + Math.sin(ra) * rq, bs = top(bx, bz);
+                        if (!bs) continue;
+                        var hgt = (0.45 + 0.75 * treeHash(bx * 3.1, bz * 2.7)) * (0.7 + 0.5 * reedy);
+                        _fe.set((treeHash(bx, q) - 0.5) * 0.5, ra, (treeHash(q, bz) - 0.5) * 0.5);
+                        _fm.makeRotationFromEuler(_fe); _fm.scale(_fs.set(1, hgt, 1));
+                        _fm.setPosition(bx, Math.max(bs.y, w.y) + 0.02, bz);
+                        reeds.push(_fm.clone());
+                    }
+                }
+            }
+            for (k = 1; k < n; k++) {
+                if (run[k] === null || run[k - 1] === null) continue;
+                var o0 = run[k - 1], o1 = run[k];
+                for (j = 0; j < 2; j++) idx.push(o0 + j, o1 + j, o1 + j + 1, o0 + j, o1 + j + 1, o0 + j + 1);
+            }
+        }
+        if (idx.length) {
+            var geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+            var nrm = new Float32Array(pos.length);
+            for (k = 1; k < nrm.length; k += 3) nrm[k] = 1;
+            geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+            geo.setIndex(idx);
+            var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
+                vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+                polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+            }));
+            mesh.receiveShadow = true;
+            mesh.renderOrder = 1;
+            mesh.name = 'burn-shore';
+            group.add(mesh);
+        }
+        if (reeds.length) {
+            var reedGeo = new THREE.ConeGeometry(0.06, 1, 3, 1);
+            reedGeo.translate(0, 0.5, 0);
+            var rm = new THREE.InstancedMesh(reedGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), reeds.length);
+            var straw = new THREE.Color(spec.reeds || 0x8a8a4a), green = straw.clone().lerp(new THREE.Color(0x4f7a32), 0.6), rc = new THREE.Color();
+            for (k = 0; k < reeds.length; k++) {
+                rm.setMatrixAt(k, reeds[k]);
+                var hv = treeHash(k * 0.37, k * 1.91);
+                rc.copy(green).lerp(straw, hv < 0.15 ? 0.8 : 0).multiplyScalar((0.8 + 0.35 * treeHash(k * 1.3, k * 0.7)) * (1 - wet * 0.2));
+                rm.setColorAt(k, rc);
+            }
+            rm.instanceMatrix.needsUpdate = true;
+            rm.instanceColor.needsUpdate = true;
+            rm.castShadow = true; rm.receiveShadow = true;
+            rm.name = 'burn-reeds';
+            group.add(rm);
+        }
+    }
+
     /* The out-of-bounds line, as the only thing that can honestly mark one on
        a course with no fence: a row of white stakes.
 
@@ -11505,6 +11614,7 @@
         for (i = 0; i < hole.water.length; i++) {
             n0 = g.children.length;
             addWater(g, hole.water[i], theme);
+            if (hole.water[i].line && !hole.water[i].ghost) dressBurn(g, hole.water[i], hole, theme);
             if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(g.children[n0++]);
         }
         if (sculpted && hole.wetGrid) {

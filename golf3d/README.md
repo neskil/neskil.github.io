@@ -2914,7 +2914,7 @@ green behind a pool, an island and a point between sand and water.
 | 1 | The Whins | 4 | Three pots in the middle of the landing ground, where a full drive comes down. Wide and safe to the left of them, or tight between them and the stakes on the right for the open line in. The green is on a shelf a unit up, and short runs back down the bank. |
 | 2 | The Punchbowl | 4 | A seven-unit burn across the hole where a full drive runs out: throttle the drive short of it, or thread the six-unit neck of dry ground between its end and the stakes on the left. The green is in a ring of humps that feeds the second back to the pin. |
 | 3 | The Sandhill | 4 | A whinstone dune four units high down the right with the boundary along its foot, two pots on the left where the drive lands, and the longest, thinnest green on the course between two bunkers. A question of line more than length. |
-| 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a pool in the corner. Go up the left and round, or carry as much of the water as you dare and land in the rough a club nearer. Sixty-nine units since v1.277.0, and the stakes stand back out of the picture. |
+| 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a winding burn (a pool until v1.359.0). Go up the left and round, or carry the burn across the corner and land on the island of rough it bends round; it waits again short and right of the green. Sixty-nine units since v1.277.0, and the stakes stand back out of the picture. |
 | 5 | The Ait | 3 | An island green in a ring of water. Seven units of carry and no way to lay up. |
 | 6 | Elbow Point | 5 | Two pots in the landing ground and the stakes close on the right, then hard left round a pool lying in country that is not the golf course. The second is the wager: round the corner, or across the end of the pool. The green is out on the point, a long bunker across its front and water close behind. |
 
@@ -2952,6 +2952,19 @@ would be describing a wall that is not there. You may still fly the corner, and
 the pool is what decides how much of it: carry falls off with the square of the
 speed, so the further across the water a line goes, the less of a margin it
 has. Burnside's pool is in reach only because its tee is up in the dunes.
+
+**A burn in play is dressed like the creek past the stakes** (v1.359.0, the
+owner on the scenery creek round Burnside: "That should be part of maps
+design instead of just being background decor"). `courses.burn` hands its
+lobes the line it was laid along, `pond` passes it on as the water's `line`
+and `lineR`, and `render.js → dressBurn` walks out from that line on both
+sides to where the ground climbs out of the water and lays the creek's shore
+wash and reed clumps there — no stones, which would stand on ground in play
+and let the ball through. Burnside's pool became the first: a burn in from the
+east stakes, across the inside of the dogleg, north up the right of the
+fairway and back east short and right of the green (`BURNSIDE_BURN`, the
+ground flattened along it with `keep`s so one level fills the whole of it).
+The bot with hands 3.25 → 3.33, now wet about once in twelve rounds.
 
 Burnside is no longer one of the two (v1.277.0, the owner: "Remove or lessen
 the out of bounds sticks please and make hole a bit longer", after an eagle

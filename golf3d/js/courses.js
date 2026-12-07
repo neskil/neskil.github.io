@@ -2004,6 +2004,7 @@
         carve(pads, bumps, { rock: o.rock });
         var w = rect(minX, minZ, maxX - minX, maxZ - minZ, lo - (o.freeboard === undefined ? 0.08 : o.freeboard));
         w.dip = true;
+        if (lobes.line) { w.line = lobes.line; w.lineR = lobes.r; }
         return w;
     }
 
@@ -2105,6 +2106,11 @@
                           r * (0.8 + rnd() * 0.35), depth * (0.85 + rnd() * 0.3)]);
             }
         }
+        /* The course of it, for `pond` to hand the water: the renderer
+           dresses a burn's banks along it (render.js → dressBurn), as the
+           scenery creek's are (v1.359.0). */
+        out.line = out.map(function (L) { return [L[0], L[1]]; });
+        out.r = r;
         return out;
     }
 
@@ -5978,6 +5984,10 @@
         return out;
     }
 
+    /* Burnside's burn, shared by its ground (flattened along it) and its water. */
+    var BURNSIDE_BURN = [[53.5, 18], [45, 21.5], [37, 19.5], [30.5, 23], [27.2, 30], [28.2, 37],
+                         [32.5, 41.2], [40, 42.6], [47, 41], [53.5, 43.5]];
+
     var whinstone = [
         build({
             /* The opener, and the one hole out here with no water on it — the
@@ -6125,7 +6135,7 @@
                of it; a dune is a dune. The fall off its face is what buys the
                carry, and the carry is what puts the pool in reach at all. */
             name: 'Burnside', par: 4, open: true,
-            blurb: 'Off a tee up in the dunes and hard right round the burn pool. Go the long way round, or carry as much of the water as you dare.',
+            blurb: 'Off a tee up in the dunes and hard right round a winding burn. Go the long way round, or carry it across the corner — it is waiting again short and right of the green.',
             pads: ground = moor({
                 tee: { x: 13, z: -8 }, seed: 2237, n: 50, z0: -18,
                 area: { x: 3, z: -3, w: 58, d: 79 },
@@ -6141,21 +6151,28 @@
                     [4, [10, rgh], [30, fwy], [24, rgh]],
                     [16, [64, rgh]]
                 ],
-                flat: [keep(13, 4, 10), keep(31, 27, 11), keep(41, 54, 7),
-                       keep(31, 38, 3.2), keep(10, 52, 3.4), keep(35.5, 49.5, 3)],
+                flat: [keep(13, 4, 10), keep(41, 54, 7),
+                       keep(39, 32, 3.2), keep(10, 52, 3.4), keep(35.5, 50, 3)].concat(
+                       BURNSIDE_BURN.map(function (q) { return keep(q[0], q[1], 4.2); })),
                 inlays: [
                     [41, 54, 4.6, grn],
-                    [31, 38, 1.8, snd],
+                    [39, 32, 1.8, snd],
                     [10, 52, 2.0, snd],
-                    [35.5, 49.5, 1.5, snd]
+                    [35.5, 50, 1.5, snd]
                 ]
             }),
-            // The pool in the corner, in a hollow rather than a box: its
-            // hollows stop a unit and more short of the fairway on the left.
-            water: [pond(ground, mere(31, 27, 6.6, 5.2, 2.2, 2241))],
+            /* The burn through the corner (v1.359.0; the owner on the creek
+               round this hole: "That should be part of maps design instead
+               of just being background decor"). It was a pool; now it is the
+               burn itself, in from the east stakes, winding west across the
+               inside of the dogleg, turning north up the right of the
+               fairway and back east short and right of the green. Cut the
+               corner and you carry it once off the tee; the approach from
+               the left side of the elbow has it all along the right. */
+            water: [pond(ground, burn(BURNSIDE_BURN, 1.9, 1.1, 2241))],
             extra: [].concat(
-                crags(46, 25, 4, 6, 2237, { s: 1.4, h: 1.0 }),
-                crags(44, 37, 2.5, 3, 2239, { s: 1.1, h: 0.8 })
+                // On the island the burn bends round, clear of its banks.
+                crags(46.5, 31, 3.2, 6, 2237, { s: 1.3, h: 1.0 })
             ),
             fence: [{ x: 3, z: -15, w: 51, d: 80 }],
             tee: { x: 13, z: -8 }, cup: { x: 41.5, z: 54.5 }
