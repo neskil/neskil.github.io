@@ -7210,9 +7210,14 @@
             b.classList.toggle('on', on);
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
+        Array.prototype.forEach.call(document.querySelectorAll('#qp-fpscap-seg button'), function (b) {
+            var on = (+b.dataset.fpscap || 0) === fpsCap;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
     }
 
-    /* ── the frame-rate readout ─────────────────────────────────────────── */
+    /* ── the frame-rate readout & cap ──────────────────────────────────── */
 
     /* One number, averaged over half a second and written to the DOM only when
        it changes. Averaging is the whole point: an instantaneous 1/dt on a
@@ -7224,6 +7229,41 @@
        It costs a counter and, twice a second, one textContent. Nothing here
        measures anything the frame was not already doing. */
     var fpsAcc = 0, fpsFrames = 0, fpsShown = -1;
+    // 0 = match the screen/monitor refresh rate via native rAF VSync;
+    // positive values (120, 60, 30) cap the render loop to that ceiling.
+    var fpsCap = 0, capNext = 0;
+
+    function fpsCapWanted() {
+        var raw = 0;
+        try { raw = +(localStorage.getItem(C.FPS_CAP_KEY) || 0) || 0; } catch (e) { raw = 0; }
+        var allowed = C.FPS_CAPS || [0, 120, 60, 30];
+        return allowed.indexOf(raw) >= 0 ? raw : 0;
+    }
+
+    function setFpsCap(cap, silent) {
+        var n = +cap || 0;
+        var allowed = C.FPS_CAPS || [0, 120, 60, 30];
+        if (allowed.indexOf(n) < 0) n = 0;
+        fpsCap = n;
+        capNext = 0;
+        fpsAcc = 0;
+        fpsFrames = 0;
+        fpsShown = -1;
+        try {
+            if (n === 0) localStorage.removeItem(C.FPS_CAP_KEY);
+            else localStorage.setItem(C.FPS_CAP_KEY, String(n));
+        } catch (e) { /* ignore */ }
+        if (R && R.setFpsCap) R.setFpsCap(n);
+        syncQuality();
+        if (!silent) toast(n ? ('FPS cap: ' + n) : 'FPS cap: Screen');
+    }
+
+    function syncFpsCap() {
+        fpsCap = fpsCapWanted();
+        capNext = 0;
+        if (R && R.setFpsCap) R.setFpsCap(fpsCap);
+        syncQuality();
+    }
 
     function fpsWanted() {
         try { return localStorage.getItem(C.FPS_KEY) !== '1'; } catch (e) { return true; }
@@ -7264,8 +7304,10 @@
         fpsShown = key;
         var el = $('fps');
         el.textContent = fps + ' fps' + (rung === null || rung === undefined ? '' : ' · auto ' + (rung + 1) + '/' + C.QUALITY_AUTO.length);
-        el.classList.toggle('low', fps < 45 && fps >= 30);
-        el.classList.toggle('bad', fps < 30);
+        var target = fpsCap > 0 ? Math.min(60, fpsCap) : 60;
+        var lowAt = Math.round(target * 0.75), badAt = Math.round(target * 0.5);
+        el.classList.toggle('low', fps < lowAt && fps >= badAt);
+        el.classList.toggle('bad', fps < badAt);
     }
 
     /* ── the view row, folded ───────────────────────────────────────────── */
@@ -9549,6 +9591,13 @@
 
     function loop(now) {
         raf = requestAnimationFrame(loop);
+        if (fpsCap > 0) {
+            var minMs = 1000 / fpsCap;
+            // 1.2ms tolerance prevents dropping every other VSync tick when
+            // e.g. a 60Hz display fires at 16.5ms against a 16.67ms 60fps cap.
+            if (capNext && now < capNext - 1.2) return;
+            capNext = (!capNext || now - capNext > minMs) ? now + minMs : capNext + minMs;
+        }
         var raw = (now - last) / 1000;
         var dt = Math.min(0.05, raw);
         last = now;
@@ -11483,6 +11532,12 @@
                 if (want !== !$('fps').hidden) toggleFps();
             });
         });
+        Array.prototype.forEach.call(document.querySelectorAll('#qp-fpscap-seg button'), function (b) {
+            b.addEventListener('click', function () {
+                var want = +b.dataset.fpscap || 0;
+                if (want !== fpsCap) setFpsCap(want);
+            });
+        });
         $('arc').addEventListener('pointerdown', function (e) {
             if (e.button !== undefined && e.button > 0) return;
             e.preventDefault();
@@ -11663,6 +11718,7 @@
             closeTopMenu();
         }, true);
         syncFps();
+        syncFpsCap();
         if ($('btn-grid')) $('btn-grid').addEventListener('click', toggleGreenGrid);
         syncFlyover();
         syncGrid();

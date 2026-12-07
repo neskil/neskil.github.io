@@ -515,7 +515,7 @@
             ['btn-water', 'btn-live', 'btn-fps', 'tm-about'].forEach(function (id) {
                 assert('#' + id + ' is not a second copy in the ☰ menu', !doc.getElementById(id));
             });
-            ['qp-water-seg', 'qp-live-seg', 'qp-fps-seg'].forEach(function (id) {
+            ['qp-water-seg', 'qp-live-seg', 'qp-fps-seg', 'qp-fpscap-seg'].forEach(function (id) {
                 assert('#' + id + ' still switches it in the Graphics pad', !!doc.getElementById(id));
             });
             (function () {

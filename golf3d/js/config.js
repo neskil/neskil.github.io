@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.349.3';
+G3.VERSION = '1.350.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1348,6 +1348,11 @@ G3.CONFIG = {
        folded on a phone and open everywhere else, so only a player who has
        actually pressed the thing has anything stored. */
     FPS_KEY: 'loftLinks.hideFps',
+    /* Frame-rate cap: '0' (default) follows the display/monitor refresh rate
+       via native requestAnimationFrame VSync; '120', '60', or '30' throttles
+       the render loop to that ceiling. */
+    FPS_CAP_KEY: 'loftLinks.fpsCap',
+    FPS_CAPS: [0, 120, 60, 30],
     VIEWCTL_KEY: 'loftLinks.viewCtlOpen',
     /* The one setting with three states rather than two: '1' asked for, '0'
        waved off, and nothing at all — which is most players, and which follows

@@ -11817,6 +11817,14 @@
 
     var GOV_DOWN_MS = 22.5, GOV_PANIC_MS = 45, GOV_UP_MS = 17.6, GOV_WIN_S = 0.75;
 
+    function setFpsCap(cap) {
+        var n = +cap || 0;
+        R.fpsCap = n > 0 ? n : 0;
+        gov.samples.length = 0;
+        gov.settle = Math.max(gov.settle, 0.5);
+        return R.fpsCap;
+    }
+
     /* `at` is a test's own clock (govFeed, below); while a test holds the
        governor, the real frames leave it alone. */
     function stepGovernor(B, live, at) {
@@ -11846,6 +11854,13 @@
         for (i = 0; i < keep; i++) sum += sorted[i];
         var ms = gov.ms = sum / keep;
         var top = autoSteps().length - 1;
+        // When the player intentionally caps below 60 fps (e.g. 30 fps), scale
+        // the governor's target budget so it doesn't mistake the cap for lag.
+        var cap = R.fpsCap > 0 && R.fpsCap < 60 ? R.fpsCap : 0;
+        var budget = cap ? 1000 / cap : 0;
+        var downMs = cap ? Math.max(GOV_DOWN_MS, budget * 1.35) : GOV_DOWN_MS;
+        var upMs = cap ? Math.max(GOV_UP_MS, budget * 1.06) : GOV_UP_MS;
+        var panicMs = cap ? Math.max(GOV_PANIC_MS, budget * 2.2) : GOV_PANIC_MS;
 
         // Did the last drop help? If not, pixels are not what is slow: undo it.
         if (gov.lastDrop) {
@@ -11859,7 +11874,7 @@
         }
         // A rise that is too much shows up in the next two windows.
         if (gov.lastRise) {
-            if (ms > GOV_DOWN_MS) {
+            if (ms > downMs) {
                 gov.lastRise = 0;
                 setAutoStep(R.autoStep + 1);
                 gov.riseHold = now + gov.riseBack;
@@ -11870,11 +11885,11 @@
             if (++gov.lastRise > 2) gov.lastRise = 0;
         }
 
-        if (ms > GOV_DOWN_MS) {
+        if (ms > downMs) {
             gov.goodWins = 0;
             if (R.autoStep < top && now >= gov.dropHold) {
                 var from = R.autoStep;
-                setAutoStep(R.autoStep + (ms > GOV_PANIC_MS ? 2 : 1));
+                setAutoStep(R.autoStep + (ms > panicMs ? 2 : 1));
                 gov.lastDrop = { from: from, ms: ms };
                 gov.badWins = 0;
             } else if (live && ms > 83 && R.autoStep >= top) {
@@ -11882,7 +11897,7 @@
             }
         } else {
             gov.badWins = 0;
-            if (ms < GOV_UP_MS && R.autoStep > 0 && now >= gov.riseHold) {
+            if (ms < upMs && R.autoStep > 0 && now >= gov.riseHold) {
                 if (++gov.goodWins >= 2) {
                     gov.goodWins = 0;
                     setAutoStep(R.autoStep - 1);
@@ -15995,6 +16010,8 @@
         get greenGrid() { return R.greenGridOn !== false; },
         setQuality: setQuality,
         get quality() { return R.quality; },
+        setFpsCap: setFpsCap,
+        get fpsCap() { return R.fpsCap || 0; },
         // Auto's rung, 0 = sharpest (CONFIG.QUALITY_AUTO); null under a named preset.
         get autoStep() { return R.quality === 'auto' && R.autoStep !== undefined ? R.autoStep : null; },
         setAutoStep: setAutoStep,
