@@ -537,6 +537,21 @@
        number in here that has to agree with anything else (textures.MOW), and
        passing it beats writing 3.59 in two files. */
 
+    /* The relief splice (render.js → RELIEF): the normal, taken to world
+       space, has its tilt multiplied by `reliefK` and is handed back, so
+       the light sees steeper ground than the ball does. In world space
+       because a mesh may be built lying in any plane; at 1 it is exactly
+       the normal three.js computed. */
+    var RELIEF_VS_HEAD = 'uniform float reliefK;\n';
+    var RELIEF_VS_BODY = [
+        '#include <defaultnormal_vertex>',
+        '\tif ( reliefK != 1.0 ) {',
+        '\t\tvec3 rlfW = normalize( ( vec4( transformedNormal, 0.0 ) * viewMatrix ).xyz );',
+        '\t\trlfW = normalize( vec3( rlfW.x * reliefK, rlfW.y, rlfW.z * reliefK ) );',
+        '\t\ttransformedNormal = normalize( ( viewMatrix * vec4( rlfW, 0.0 ) ).xyz );',
+        '\t}'
+    ].join('\n');
+
     var TURF_VS_HEAD = 'varying vec3 vTurf;\n';
     var TURF_VS_BODY = [
         '#include <begin_vertex>',
@@ -1919,6 +1934,8 @@
         LAVA_FS: LAVA_FS,
         TURF_VS_HEAD: TURF_VS_HEAD,
         TURF_VS_BODY: TURF_VS_BODY,
+        RELIEF_VS_HEAD: RELIEF_VS_HEAD,
+        RELIEF_VS_BODY: RELIEF_VS_BODY,
         TURF_FS_HEAD: TURF_FS_HEAD,
         TURF_FS_BODY: TURF_FS_BODY,
         TRACK_LIFE: TRACK_LIFE,
