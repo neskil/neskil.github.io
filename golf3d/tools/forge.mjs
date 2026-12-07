@@ -176,6 +176,23 @@ const RECIPE = Object.assign({
        not instanced, so drawn whatever the hole does — the hollow tree). */
     wetHazard: true, noCover: true, minBusy: 0.005, coreW: 24, coreBack: 3,
     bends: [9, 5.5, 13], bendAts: [0.45, 0.55, 0.65], bandMax: 0.3, bandFixed: 0.05, lineCost: 0.15,
+    /* Batch 8 (from batch 7's third copy, v1.351.0; README → "The forge",
+       Batch 8, and FORGE-FEEDBACK.md lessons 18–19). Seven rated: three
+       keeps and four fixes, no drops, the looks 4.4 on average, but five of
+       seven still "too easy", and on every one of the three keeps the paint
+       was what was wrong: "Fairway colors off", "fairway and green coloring
+       a bit off", "some fuzzy shader of some transparent thing", and on two
+       released keeps "the fairways dont need to be painted. Everything can
+       be a fairway here". So:
+       `rough` true → false: the world's ground is fairway from edge to edge,
+       and only the green is painted (render.js → the plate). The band is
+       still laid and cleared along the corridor, so the world's things stay
+       off the line, but it is not drawn and it rolls as the rest does.
+       `L` 85 → 105, `par` [45, 95] → [45, 115]: "make it longer" (the owner
+       on Homeward, Balloon Hop, the turtle), and difficulty 1 on every map
+       for seven batches. The longest lean (131) is a par five now.
+       `overPar` 0.3 → 0.5: the cup the bot with hands finds harder. */
+    rough: false, L: 105, par: [45, 115], overPar: 0.5,
     mini: { L: 26, relief: 1.2, reliefMin: 0.5, reliefMax: 3, maxSlope: 0.35, minSlope: 0.08, long: false, rough: false,
             fairwayW: 3.5, ace: 0.004, dig: 0.35, digR: 2.5, lane: 1, overPar: -0.2, bend: 0 }
 }, JSON.parse(one('--recipe', '{}')));

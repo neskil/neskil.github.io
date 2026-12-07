@@ -466,6 +466,35 @@ in batch 7 waiting. Three released holes rated, all on **Lyngvik Links**:
   all non-estate long courses, and `lyngDress` adds shared juniper shrubs round
   Lyngvik's edges. **Not yet seen.**
 
+## From the forge's feedback (batch 7 third copy, v1.351.0)
+
+Four pastes (builds v1.347.1 and v1.347.4). Seven of batch 7 rated, plus 52
+released holes. Every score and note, word for word, is in
+[RATINGS.md](RATINGS.md), with the meta analysis and the **polish queue**
+(released holes worst first: work from its top). What was done this round:
+
+- **Keeps into the tour**: Wool on the Thorn (`moor`), The Bamboo Sea
+  (`bamboo`, rated fix, fun 5 and look 5, but its only fault was the paint,
+  which is a renderer change) and Stampede off the Cave Wall (`stampede`).
+  **Not yet seen.**
+- **Paint**: on every world hole only the green is painted now, and the
+  ground is fairway everywhere. This includes the Tree City and the Glowwood
+  ("the fairways dont need to be painted. Everything can be a fairway
+  here"). **Not yet seen.**
+- **The Marble Run** (`world-attic:0`): the dominoes go over when the ball
+  lands on the tray, not at the first turn. **Not yet seen.**
+- **The Bowl** (`halfmoon:2`): starts with the mallet (`teeClub`).
+- **Intro ride** on forged holes starts 64 units back (was 40), for "a better
+  flyover" and the turtle's "from further distance". The turtle's own intro
+  is the tour's orbit and was not changed: it is in the queue.
+- Waiting, in queue order: Half Moon Park and Prism Pavilion (the two
+  lowest courses; Prism's "consolidate the best into an adventure golf"
+  needs the owner's yes), Turnstile, The Dell, the Snow Globe, the Orrery,
+  and the parallax the owner saw on Slack Water and the Maelstrom (a placed
+  hole not fixed to its world as the camera moves; this is a bug to find,
+  not a design question). Also the Iron River's rock by the cup (no hitbox:
+  make it solid or clear it off, `place.clear`).
+
 ## The owner's ideas waiting their turn
 
 Both done in v1.162.0 (see "After the handoff was written" below and README

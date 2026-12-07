@@ -77,7 +77,7 @@ keyed `1:<id>`.
 
 Standing lessons, from batches 1 to 4 and the copy that sent batch 4 back
 (v1.229.0, the owner: "Lots of recurring issues, take some general
-learnings please"), with 10–11 from batch 5's copy, 12–16 from batch 6's and 17 from batch 7's. Read them before moving a recipe number: every one is a
+learnings please"), with 10–11 from batch 5's copy, 12–16 from batch 6's, 17 from batch 7's and 18–19 from batch 7's third copy. Read them before moving a recipe number: every one is a
 loop that went round more than once before it was seen.
 
 1. **Measure a hole by the bot with hands, not by the perfect bot.** All
@@ -213,9 +213,36 @@ loop that went round more than once before it was seen.
    things round any close camera that are not there for the ball. A `clip`
    on a trunk now is the ray heights (`LOWS`) or a world whose trunks are a
    shader, not geometry.
+18. **Paint the target and nothing else** (batch 7's third copy, v1.351.0:
+   "Fairway colors off", "fairway and green coloring a bit off", "some fuzzy
+   shader of some transparent thing", and on two released keeps "the
+   fairways dont need to be painted. Everything can be a fairway here").
+   Lesson 3 said this about colour. It holds for the fairway band itself:
+   every attempt at painting a fairway on a world (turf green, then the
+   world's own colour, then sharpened) came back wrong. Only the green is
+   painted now, and the world's ground is fairway everywhere (`rough` off).
+   Do not bring back rough that nobody can see. If "can't see where to go"
+   comes back, mark the line with the world's own things (lesson 14's
+   corridor), not paint.
+19. **Difficulty has not moved in seven batches: use length and real
+   trouble.** Five of seven maps in batch 7 were "too easy" while the looks
+   averaged 4.4. Across 52 released holes "too easy" or "make it longer"
+   was the most common note (RATINGS.md → meta analysis). Moving relief,
+   rough and par did not change it. What the owner asks for by name is
+   length ("so you have to use iron 5 or 7") and trouble a bad swing
+   finds ("if you miss by bad swing … you should fall in water"). Batch 8
+   has `L` 105 and `overPar` 0.5. If it still comes back easy, the next
+   step is the cup, not more numbers: on the far side of the world's water
+   or behind its trunks, chosen by the bot with hands.
 
 ## What to do
 
+0. **Write it down first** in [RATINGS.md](RATINGS.md): every line of the
+   copy into the ledger, word for word, then the polish queue re-ranked
+   and the progress tables updated. That file is the only permanent copy.
+   The phone keeps ratings in `localStorage`, and the paste only lives in
+   one chat. RATINGS.md also has the meta analysis. Read it before moving
+   anything, and add to it when a copy shows a new pattern.
 1. **Sum it up for them first**: what they liked and why, what failed, which
    recipe settings (`gen`) the keeps and drops share. Two or three lines a
    map at most.

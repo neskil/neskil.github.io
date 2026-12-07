@@ -1,0 +1,275 @@
+# Ratings — every score the owner has given, and what they add up to
+
+The owner rates holes on their phone (☰ → Dev menu → Copy new) and pastes the
+copy into a Claude session. FORGE-FEEDBACK.md says how to act on one copy.
+This file is the **permanent record across copies**. The game keeps ratings
+only in the phone's `localStorage`, and the paste only in a chat, so a rating
+that is not written here is lost. It has three parts:
+
+1. **The ledger**: every rated hole, newest copy first, the owner's words
+   copied exactly.
+2. **The meta analysis**: what the scores have in common, batch by batch and
+   course by course, so later rounds can see whether things are getting
+   better.
+3. **The polish queue**: released holes ordered from worst score to best.
+   That is the order the owner asked for map polish ("start perhaps with 1–3
+   rated maps and then move up to the better rated ones").
+
+**Keeping it up (every copy):** append the copy's lines to the ledger under a
+new heading with its build, re-rank the polish queue, update the two tables
+under "Progress", and add a line to "What changed since the last copy". A
+hole that is reworked keeps its row in the queue, marked *reworked vX* with
+what was done, until a new score replaces the old one. A rating is always of
+the version that was played.
+
+Scores: a released hole gets one score out of 10. A forge map gets fun /5,
+look /5 and difficulty (1 too easy, 3 right, 5 too hard), plus a verdict.
+
+---
+
+## Progress
+
+### The forge, batch by batch
+
+| Batch | Rated / made | Keep | Fix | Drop | Avg fun | Avg look | Difficulty "right" | Recipe move that followed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 10 / 10 | 1 | 6 | 3 | — | — | 0 | long game, longer, a hazard |
+| 2 | 5 / 17 | 1 | 2 | 2 | — | — | 0 | longer, clutter rules |
+| 3 | 13 / 20 | 0 | 7 | 6 | — | — | 0 | rough, ponds, trunks |
+| 4 | 9 / 21 | 1 | 7 | 1 | — | — | 0 | the bot with hands picks cups (lesson 1) |
+| 5 | 12 / 14 | 0 | — | — | — | — | — | doglegs (lesson 10) |
+| 6 | 14 / 14 | 1 | 9 | 4 | — | — | 2 | world's water, corridor, wider patch |
+| 7 | 7 / 10 | 3 | 4 | 0 | 2.9 | 4.4 | 2 of 7 | no fairway paint, all fairway, longer (batch 8) |
+
+Batches 1–6 are filled in from README → "The forge". The averages were not
+kept before batch 7, so read them from here on. **Batch 7 is the best so
+far**: 3 keeps out of 7 rated where every earlier batch had at most one, no
+drops, and the looks average 4.4/5. What has not moved in seven batches is
+**difficulty**: 5 of 7 maps were still "too easy". Look ≥ 4 has come with fun
+≥ 4 only when the hole bends through a busy, open place (the moor, the
+Bamboo Sea, the cave wall).
+
+### Released holes, by course (scores /10, from the v1.347 copies)
+
+| Course | Holes rated | Average | Low | High |
+| --- | --- | --- | --- | --- |
+| World Tour | 19 | 5.8 | 2 (Snow Globe, Orrery) | 10 (Three-Body Problem) |
+| Ashdown Park | 6 | 5.8 | 2 (The Dell) | 9 (Over the Water) |
+| Seaside Green | 6 | 5.7 | 3 (The Lighthouse) | 8 (Sea Legs) |
+| Windmill Works | 6 | 4.5 | 1 (Turnstile) | 9 (The Carousel) |
+| Prism Pavilion | 6 | 2.8 | 1 (Periscope, Kaleidoscope) | 7 (Prism) |
+| Half Moon Park | 6 | 2.5 | 1 (The Bay, Two Moons) | 5 (The Bowl) |
+| Hakone Peaks | 1 | 3 | | |
+| Dunmore Heath | 1 | 4 | | |
+| **All 52** | 52 | **4.9** | | |
+
+Spread: 1 ×5, 2 ×6, 3 ×9, 4 ×6, 5 ×5, 6 ×3, 7 ×7, 8 ×7, 9 ×3, 10 ×1.
+
+## Meta analysis (as of the v1.347 copies)
+
+What the 52 released scores and 7 forge ratings have in common, roughly in
+order of how often each comes up. Each one says what it means for the next
+piece of work.
+
+1. **Too easy is the most common note.** It is said outright on 11 holes
+   (Two Valleys, The Knuckles, Three Doors Down, The Dish, The Line, The
+   Level Crossing, Three-Body, Maelstrom, Glowwood, Long Meadow, the lob on
+   the Pyramid), and the forge's difficulty has come back 1 on almost every
+   map for seven batches. The owner scored par or better on 41 of the 52.
+   Even the 8–10 holes carry "a bit easy". **Next:** a hole needs a way to
+   fail that a good shot avoids (water past the green, a ledge, a gate). A
+   wide target is not enough. Measure with the bot with hands, not the
+   perfect bot (FORGE-FEEDBACK lesson 1).
+2. **Make it longer.** Homeward, The Dell ("so you have to use iron 5 or 7"),
+   Balloon Hop and Across the Shell. Length is the cheapest difficulty the
+   owner has asked for by name. The forge's `L` goes up in batch 8 for this
+   reason.
+3. **The intent has to be readable from the tee.** "What is the intent for
+   the user to complete the hole? It just looks random" (The Bay), "I don't
+   get this design at all" (Two Moons), "weird design" (Turnstile), "a
+   clearer target and design on the map to simplify and show the intent"
+   (Shoot the Rapids), "no challenge in how hard you go" (Grand Finale).
+   **Next:** build each hole around one readable idea: a bold line and a safe
+   way that costs a stroke (CLAUDE.md → "Designing a hole").
+4. **Holes on one course that look alike score low.** "The total course has
+   too many similar styled holes" (Half Moon), "too similar to first hole"
+   (The Gateway), and Prism Pavilion, where only one hole of six was fun:
+   "Perhaps we don't need a full course. But we consolidate the best into an
+   adventure golf instead". The two lowest courses are the two most uniform
+   ones. **Next:** a course is six different ideas, or fewer holes.
+5. **The hole must belong to its world.** Slack Water and The Maelstrom move
+   with the camera, like parallax, instead of staying fixed in the world. The
+   Snow Globe clips through the world's animations. The Orrery "should fit
+   better in the library world. Some books as obstacles". The Hill of Round
+   Doors was "at the outskirts". "Everything can be a fairway here" (Tree
+   City, Glowwood). **Next:** obstacles should be the world's own things;
+   anchor placed holes to the world; paint nothing on the world that it does
+   not have (lessons 3 and 15, and since v1.351.0 the fairway paint too).
+6. **Painted fairways on worlds came back wrong every time** (5 notes in one
+   copy). From v1.351.0 only the green is painted.
+7. **Hitboxes have to match what is drawn.** The Iron River's rock by the
+   cup, The Sugar Gate, the Carousel's edges and the Tree City's trees.
+   **Next:** what can be seen is either hard or removed (lesson 17).
+8. **Classic means flat.** "Why is there an incline?" (First Gear), "Remove
+   the incline" (The Mill). This repeats the rule in CLAUDE.md → "Classic
+   mini golf".
+9. **The owner likes:** good looks above all (all 8–10 scores are on
+   good-looking holes: Ashdown, the Sugar Gate, Three-Body); one unique
+   mechanic (the Carousel, Prism, the ramp in Grand Finale, the railless top
+   of Over the Top); asymmetry (The Peninsula); an event in the world (the
+   dominoes, which should fall "when you land on the green"); a finish with
+   some drama ("some effect when ball is swallowed by hole", Three-Body).
+
+## The polish queue (released holes, worst first)
+
+Work from the top. **Keep** = what the owner's note says works and must stay.
+Status is *open* until a hole is reworked. A reworked hole is re-rated in a
+later copy, and its new score moves it in the queue.
+
+| # | Hole (`course:n`) | Score | Note, in short | Keep | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1 | The Bay (`halfmoon:1`) | 1 | design unclear, looks random | the look | open |
+| 2 | Two Moons (`halfmoon:4`) | 1 | "do something else" | — | open |
+| 3 | Turnstile (`works:4`) | 1 | weird design, redo | — | open |
+| 4 | Periscope (`prism:2`) | 1 | hard and too tight | — | open (see Prism note) |
+| 5 | Kaleidoscope (`prism:3`) | 1 | "this whole course is bad" | — | open (see Prism note) |
+| 6 | Over the Top (`halfmoon:5`) | 2 | way too hard (8 strokes); water needs a reason, e.g. a park | no guardrail at the top of the ramp | open |
+| 7 | The Dell (`parkland:4`) | 2 | evenly spaced bumps are dull; a huge green with plateaus, longer (iron 5–7) | the looks | open |
+| 8 | The Snow Globe (`world-globe:0`) | 2 | clips the world's animations; wants ice and more complexity | — | open |
+| 9 | The Orrery (`world-orrery:0`) | 2 | doesn't fit the library; books as obstacles | — | open |
+| 10 | Whispering Gallery (`prism:0`) | 2 | boring | — | open |
+| 11 | The Dish (`prism:1`) | 2 | too easy | — | open |
+| 12 | Half Moon (`halfmoon:0`) | 3 | course too uniform; cup should be on the incline | — | open |
+| 13 | The Gateway (`halfmoon:3`) | 3 | too like hole 1 | the wooded pass-through | open |
+| 14 | Homeward (`parkland:5`) | 3 | make it longer | looks, water round the home | open |
+| 15 | The Lighthouse (`seaside:3`) | 3 | looks off; right idea, weak execution | the concept | open |
+| 16 | First Gear (`works:0`) | 3 | why an incline? the moving thing should be better-looking decor | — | open |
+| 17 | The Mill (`works:1`) | 3 | too much fog; proper boundary; ace if you go straight and miss the sails; no incline | the concept | open |
+| 18 | Two Valleys (`hakone:4`) | 3 | too easy | — | open |
+| 19 | Slack Water (`world-abyss:0`) | 3 | moves with the camera, not fixed in the world | the design | open |
+| 20 | Three Doors Down (`world-stairs:0`) | 3 | a lottery, too easy; alternative routes | — | open |
+| 21 | Grand Finale (`works:5`) | 4 | target dull; no power challenge: one path, trouble if long or short | the ramp | open |
+| 22 | The Waste (`dunmore:3`) | 4 | smoother hill to the green | the terraced green (v1.333.0) | open |
+| 23 | The Forge (`world-forge:0`) | 4 | jump pad too small and odd | the looks | open |
+| 24 | Balloon Hop (`world-gasgiant:0`) | 4 | jump mats odd; longer | — | open |
+| 25 | The Knuckles (`world-pins:0`) | 4 | too easy | — | open |
+| 26 | Lighthouse (`prism:5`) | 4 | can be tighter | — | open |
+| 27 | The Bowl (`halfmoon:2`) | 5 | start with the mallet; higher incline | otherwise OK | open |
+| 28 | The Bend (`seaside:1`) | 5 | (no note) | — | open |
+| 29 | The Jetty (`seaside:5`) | 5 | a clean hit off the middle of the 45° should clear easily; an off-centre one should go in the water | the design | open |
+| 30 | The Stepped Side (`world-pyramid:0`) | 5 | nothing special; the lob cheats it; are worlds running fast? | — | open |
+| 31 | The Tree City (`world-treecity:0`) | 5 | a little boring; no fairway paint, all fairway | — | **paint reworked v1.351.0** (all fairway, no band paint) |
+| 32 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | open |
+| 33 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | open |
+| 34 | The Pop-Up Book (`world-popup:0`) | 6 | dull placement | — | open |
+| 35 | Opening Drive (`parkland:0`) | 7 | very nice looking | everything | — |
+| 36 | The Hairpin (`seaside:2`) | 7 | (no note) | — | — |
+| 37 | The Line (`works:3`) | 7 | fun, a bit easy | — | open |
+| 38 | The Iron River (`world-ironriver:0`) | 7 | the rock next to the cup has no hitbox | the looks | open |
+| 39 | The Maelstrom (`world-maelstrom:0`) | 7 | too easy; moves with the camera | — | open |
+| 40 | Prism (`prism:4`) | 7 | the only fun one on its course | everything | — |
+| 41 | The Elbow (`parkland:2`) | 8 | "Great! All around" | everything | — |
+| 42 | Sea Legs (`seaside:0`) | 8 | good starter | — | — |
+| 43 | The Marble Run (`world-attic:0`) | 8 | dominoes should fall when you land on the green; texture flicker | the design | open |
+| 44 | The Level Crossing (`world-railway:0`) | 8 | great but easy | — | open |
+| 45 | Across the Shell (`world-turtle:0`) | 8 | longer intro from further away; longer hole | — | intro longer v1.351.0 (forged/ridden holes only) |
+| 46 | The Glowwood (`world-glowwood:0`) | 8 | a bit easy; fairway paint bad, all fairway | — | **paint reworked v1.351.0** |
+| 47 | Shoot the Rapids (`world-rapids:0`) | 8 | clearer target / intent; edges don't blend | — | open |
+| 48 | Over the Water (`parkland:3`) | 9 | some bushes could be better | everything | — |
+| 49 | The Carousel (`works:2`) | 9 | polish edges; clock theme would be cool | the mechanic | open |
+| 50 | The Sugar Gate (`world-table:0`) | 9 | "one of the best"; hitboxes | everything | open |
+| 51 | The Three-Body Problem (`world-threebody:0`) | 10 | a bit easy; an effect when the ball is swallowed | everything | open |
+
+**Prism Pavilion, as a whole.** The owner suggested replacing the course: "we
+don't need a full course. But we consolidate the best into a adventure golf
+instead here". The idea is to keep Prism (hole 4), drop the rest, and move
+the hole to the adventure shelf. That changes which courses exist, so it
+waits for the owner to say yes. Ask before doing it.
+
+## The ledger
+
+### Copy of 2026-12-07 (builds v1.347.1 and v1.347.4), four pastes
+
+**Forge, batch 7** (recipe as in `forge-maps.js` batch 7):
+
+| Map | Key | World | Par | Verdict | Fun | Diff | Look | Took | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| b7-02 Wool on the Thorn | forge:t2m4gr | carded-moor | 4 | keep | 4 | 1 | 4 | 2 (also a 5) | "Something strange on the fairway. Like some fuzzy shader of some transparent thing still left." |
+| b7-03 The Bamboo Sea | forge:18xkyvj | bamboo-surf | 4 | fix | 5 | 3 | 5 | 5 | "Fairway and green coloring a bit off otherwise nice" |
+| b7-04 Three-Tier Falls and a Rainbow | forge:1hyygaf | valley-of-falls | 4 | fix (dull) | 2 | 1 | 5 | 3 | "Fairway colors off. Otherwise cool map. Do also a better flyover." |
+| b7-05 The Hill of Round Doors | forge:15ba9td | hill-of-round-doors | 4 | fix (layout) | 1 | 1 | 4 | 3 | "Could be cool but redo hole placement in the world. This was a full and at the outskirts." |
+| b7-06 The Glaze Stops at the Knees | forge:1mesreo | glaze-stops-at-the-knees | 4 | fix | 1 | 1 | 5 | 3 | "This one is cool but it you should have some mini golf is a better fit" |
+| b7-07 Stampede off the Cave Wall | forge:pc7q2r | running-wall | 4 | keep (dull) | 4 | 1 | 5 | 5 | "Cool." |
+| b7-08 Some Assembly Required | forge:7j7jr6 | still-on-the-sprue | 3 | not rated | | | | 3 | |
+| b7-09 The Glass Birches, b7-10 Sheer Ice | | | 4 | not played | | | | | |
+
+Earlier in batch 7: b7-01 Under the Fibre-Optic Willow (glowwood), keep, fun
+3, difficulty right, look 3 (v1.342.0 copy).
+
+**Released** (score /10 · took (par) · note, exactly as written):
+
+- `halfmoon:1` The Bay · 1 · 4 (3) · "Looks ok, but the design is so unclear. What is the intent for the user to complete the hole? It just looks random"
+- `halfmoon:4` Two Moons · 1 · 4 (3) · "I don't get this design at all. Do something else."
+- `works:4` Turnstile · 1 · 3 (3) · "Werid design.. redo please."
+- `prism:2` Periscope · 1 · 2 (3) · "Hard and too tight map"
+- `prism:3` Kaleidoscope · 1 · 3 (3) · "This hole course is bad."
+- `halfmoon:5` Over the Top · 2 · 8 (3), gave up 1 · "Way too hard, but I like the twist of no guardrail for to top of the incline/ ramp. But water have to be justified more in the background so you get shy. Like a park or something."
+- `parkland:4` The Dell · 2 · 2 (3) · "Great looking map, but uninspiring design for the equally spaced bumps. Instead have a huge green with different plateaus so that is the hard part. And make the distance bigger so you have to use iron 5 or 7"
+- `world-globe:0` The Snow Globe · 2 · 2 (3) · "Clipping with world animations and the map is fine but not good. Should have some ice and more fun complexity"
+- `world-orrery:0` The Orrery · 2 · 2 (3) · "Ok design, but should made to fit better in the library world. Some books as obstacles perhaps etc."
+- `prism:0` Whispering Gallery · 2 · 2 (2) · "Boring."
+- `prism:1` The Dish · 2 · 1 (3) · "Too easy"
+- `halfmoon:0` Half Moon · 3 · 2 (3) · "Almost. But the total course has too many similar styled holes. And this execution is that really there. The hole should be on the incline."
+- `halfmoon:3` The Gateway · 3 · 1 (3) · "Too similar to first hole, just with added guidance with the wooded pass thru."
+- `parkland:5` Homeward · 3 · 2 (4) · "Great looking, and nice with the water hazard around the home. But make it longer."
+- `seaside:3` The Lighthouse · 3 · 2 (3) · "Estetiscs of this one is off. But connect in right mind, but need improvements in execution."
+- `works:0` First Gear · 3 · 3 (3) · "Why is there an incline? Redo and make the moving thing more interesting decor style."
+- `works:1` The Mill · 3 · 3 (3) · "Too much fog. And great in concept but lacking in execution. Should have proper boundary changed. And you should ace it if you can go straight and not hit the windmill. Remove the incline as well."
+- `hakone:4` Two Valleys · 3 · 2 (4) · "Too easy!"
+- `world-abyss:0` Slack Water · 3 · 5 (3) · "Great map design, but its not "grounded in the world" the mini golf Geometry moves when you change the camera not attached to the world in the background"
+- `world-stairs:0` Three Doors Down · 3 · 1 (3) · "Lottery too easy. should have some alternative routes etc"
+- `works:5` Grand Finale · 4 · 2 (3) · "The ramp is great, but the target platform is not that inspiring. There should be a challsnge in how hard you go, and there is non right now. So keep one oath and have some obsticl if you over shoot or under shoot."
+- `dunmore:3` The Waste · 4 · 4 (3) · "Can the hill for the green be smoother?"
+- `world-forge:0` The Forge · 4 · 2 (3) · "The size of the jump pad is too small. And s little weird. Great looks."
+- `world-gasgiant:0` Balloon Hop · 4 · 5 (3) · "Juno mats is a bit weird but ok map. Should have longer distance."
+- `world-pins:0` The Knuckles · 4 · 1 (3) · "Ok, too easy."
+- `prism:5` Lighthouse · 4 · 6 (3) · "Ok. Can be tigheter"
+- `halfmoon:2` The Bowl · 5 · 2 (3) · "Should start with mallet. Some tweak to make the incline even higher but otherwise ok map!"
+- `seaside:1` The Bend · 5 · 2 (3) · (no note)
+- `seaside:5` The Jetty · 5 · 4 (4) · "Cool design but wrong in execution. If you hit the middle of the 45 degree you should clear the map by ease. But if you miss by bad swing (off center) then you should fall in water."
+- `world-pyramid:0` The Stepped Side · 5 · 3 (3) · "Have the world's started going to quick? The physics speed? This one is ok. Nothing special. Easy to "cheat" with the lob."
+- `world-treecity:0` The Tree City · 5 · 4 (4) · "Nice but w little boring and the fairways dont need to be painted. Everything can be a farieay here."
+- `parkland:1` Long Meadow · 6 · 2 (5) · "Great looking map, but a little boring / easy."
+- `seaside:4` Island Green · 6 · 2 (3) · "Great looking map, but hard to get the angle right with the 45 degree bump."
+- `world-popup:0` The Pop-Up Book · 6 · 6 (3) · "Cool.but a bit dull placement"
+- `parkland:0` Opening Drive · 7 · 2 (4) · "A very nice looking map."
+- `seaside:2` The Hairpin · 7 · 2 (3) · (no note)
+- `works:3` The Line · 7 · 1 (3) · "Kinds fun, perhaps a bit easy or straight forward. But good."
+- `world-ironriver:0` The Iron River · 7 · 6 (4) · "No hitbox on the rock next to the hole. Please remove them or add the hitbox. Otherwise great looking map."
+- `world-maelstrom:0` The Maelstrom · 7 · 2 (3) · "Very cool. A bit too easy perhaps. And the map is lot anchored to the world. It shifts when you move camera like parallax"
+- `prism:4` Prism · 7 · 1 (3) · "That is only nap that have been fun and interesting. Perhaps we don't need a full course. But we consolidate the best into a adventure golf instead here!"
+- `parkland:2` The Elbow · 8 · 2 (4) · "Great! All around"
+- `seaside:0` Sea Legs · 8 · 2 (3) · "Good starter course. Not amazing."
+- `world-attic:0` The Marble Run · 8 · 2 (3) · "Domino's should fall when you land on the green. Otherwise great. Some flicker from some textures in the world. But overall design is fun."
+- `world-railway:0` The Level Crossing · 8 · 2 (3) · "Great but easy"
+- `world-turtle:0` Across the Shell · 8 · 1 (4) · "Very cool, but intro flyover could be a bit longer and from further distance. And length of course perhaps increased?"
+- `world-glowwood:0` The Glowwood · 8 · 2 (4) · "Cool map. A bit easy, and the fairway paint is bad (everything can be fairway?) so not to ruin the look of the world."
+- `world-rapids:0` Shoot the Rapids · 8 · 3 (3) · "Yes, good. But could have a clearer target and design on the map to simplify and show the intent. Also edges don't blend fully."
+- `parkland:3` Over the Water · 9 · 2 (3) · "Amazing. Some bushes could be improved but otherwise great."
+- `works:2` The Carousel · 9 · 3 (3) · "Fun! There is some polish perhaps on how the edges and so look but cool unique design that works fairly well. Would be cool if it was clock themed."
+- `world-table:0` The Sugar Gate · 9 · 2 (3) · "One of the best maps. So good looking. Hitboxes could be improved"
+- `world-threebody:0` The Three-Body Problem · 10 · 3 (3), played 2, gave up 1 · "Great map, perhaps a bit easy. And should be some effect when ball is swallowed by home."
+
+### Earlier copies
+
+Kept in HANDOFF.md, one section per copy ("From the forge's feedback …").
+Those were written before this file and hold the notes but not every score.
+
+## What changed since the last copy
+
+- **v1.351.0** (this copy): only the green is painted on world holes now, and
+  the ground is all fairway. The Tree City and the Glowwood are all fairway.
+  Wool on the Thorn, the Bamboo Sea and Stampede off the Cave Wall went into
+  the World Tour. Forge recipe for batch 8: `rough` off, `L` 85 → 105, `par`
+  up to 115 for a four, `overPar` 0.3 → 0.5. The intro ride on forged holes
+  starts further back. Batch 8 forged (README → "The forge", Batch 8).
