@@ -5987,12 +5987,12 @@ body.lane-swing .swipe-hint {
 .menu-fs-chip { gap: 0.38rem; }
 .menu-fs-chip[hidden] { display: none; }
 .menu-fs-chip .fs-corners { width: 13px; height: 13px; flex: 0 0 13px; }
-.menu-fs-chip.on {
-    background: color-mix(in srgb, var(--accent) 18%, #22261c);
+.menu-fs-chip[aria-checked="true"] {
+    background: color-mix(in srgb, var(--accent) 16%, #22261c);
     border-color: color-mix(in srgb, var(--accent) 55%, transparent);
     color: var(--ink);
 }
-.menu-fs-chip.on .fs-corners i { border-color: var(--accent); }
+.menu-fs-chip[aria-checked="true"] .fs-corners i { border-color: var(--accent); }
 .menu-dash {
     margin: 0.6rem 0 0.75rem;
     padding: 0.72rem 0.78rem;
@@ -6022,26 +6022,27 @@ body.lane-swing .swipe-hint {
 .md-stars-total {
     display: inline-flex;
     align-items: center;
-    gap: 0.32rem;
+    gap: 0.36rem;
     font-variant-numeric: tabular-nums;
 }
 .md-star-ico {
     display: inline-flex;
     align-items: center;
     color: var(--gold);
-    font-size: 0.98rem;
+    font-size: 0.96rem;
     line-height: 1;
-    transform: translateY(-0.04em);
+    transform: translateY(-0.02em);
 }
-.md-stars-total b { font-size: 1.05rem; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; line-height: 1; }
+.md-stars-total b { font-size: 1.05rem; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; line-height: 1.15; }
 .md-pct {
     display: inline-flex;
     align-items: center;
-    font-size: 0.74rem;
+    justify-content: center;
+    font-size: 0.72rem;
     font-weight: 700;
     line-height: 1;
     color: var(--gold);
-    padding: 0.16rem 0.38rem;
+    padding: 0.2rem 0.38rem 0.17rem;
     background: rgba(214, 178, 94, 0.14);
     border-radius: 3px;
 }
@@ -6121,12 +6122,12 @@ body.lane-swing .swipe-hint {
     display: inline-flex;
     align-items: center;
     flex-wrap: nowrap;
-    gap: 0.34rem;
+    gap: 0.36rem;
     min-height: 36px;
     padding: 0.34rem 0.56rem;
     font: inherit;
     font-size: 0.79rem;
-    line-height: 1;
+    line-height: 1.15;
     color: var(--ink);
     background: #22261c;
     border: 1px solid var(--panel-border);
@@ -6148,10 +6149,11 @@ body.lane-swing .swipe-hint {
 .dash-shop-ready {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     font-size: 0.68rem;
     font-weight: 700;
     line-height: 1;
-    padding: 0.14rem 0.36rem;
+    padding: 0.22rem 0.38rem 0.19rem;
     border-radius: 3px;
     background: var(--accent);
     color: #16180f;
@@ -7878,11 +7880,12 @@ body.flight-mode .controls { display: none; }
 .qc-dot.here .qc-pulse { fill: none; stroke: var(--accent); stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: qc-breathe 2.2s ease-in-out infinite; }
 .qc-dot.peek circle, .qc-dot:focus-visible circle { stroke: var(--ink); stroke-width: 2.4; stroke-opacity: 1; }
 .qc-sym {
-    font-size: 10.5px; font-weight: 700; fill: var(--k); opacity: 0.72; text-anchor: middle;
-    dominant-baseline: central; pointer-events: none;
+    color: var(--k); opacity: 0.78;
+    fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+    pointer-events: none;
 }
-.qc-dot.here .qc-sym { opacity: 1; font-size: 11.5px; }
-.qc-dot.done .qc-sym { fill: #16180f; opacity: 1; }
+.qc-dot.here .qc-sym { opacity: 1; }
+.qc-dot.done .qc-sym { color: #16180f; opacity: 1; }
 @keyframes qc-breathe { 0%, 100% { opacity: 0.15; transform: scale(0.8); } 50% { opacity: 0.85; transform: scale(1.25); } }
 @media (prefers-reduced-motion: reduce) { .qc-dot.here .qc-pulse { animation: none; opacity: 0.6; } }
 .qc-story { margin: 0; display: grid; gap: 0.15rem; font-size: 0.88rem; line-height: 1.4; }
@@ -7929,9 +7932,12 @@ body.flight-mode .controls { display: none; }
 }
 .qc-go-icon {
     flex: none; width: 3rem; height: 3rem; display: grid; place-items: center;
-    border-radius: 50%; background: var(--k); color: #16180f; font-size: 1.45rem; font-weight: 700; line-height: 1;
+    border-radius: 50%; background: var(--k); color: #16180f;
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--k) 35%, transparent);
 }
+.qc-go-icon .ico { width: 1.55rem; height: 1.55rem; stroke-width: 2.2; display: block; }
+.sh-die { display: inline-flex; align-items: center; justify-content: center; }
+.sh-die .ico { width: 1.25rem; height: 1.25rem; display: block; }
 .qc-go-text { display: grid; gap: 0.16rem; flex: 1; min-width: 0; }
 .qc-go-text b { font-size: 1.2rem; font-weight: 700; letter-spacing: 0.01em; line-height: 1.18; }
 .qc-go-text small { font-size: 0.84rem; color: var(--ink-dim); line-height: 1.3; }

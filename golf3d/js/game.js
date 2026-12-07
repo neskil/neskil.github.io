@@ -6484,7 +6484,6 @@
         var on = fsAutoWanted();
         var full = !!fullscreenElement();
         el.setAttribute('aria-checked', on ? 'true' : 'false');
-        el.classList.toggle('on', on);
         el.classList.toggle('beckoning', on && !full);
         var tip = !on
             ? 'Fullscreen off — the course stays inside the page'
@@ -8446,12 +8445,13 @@
         }
         for (var zj = zFrom; zj < zTo; zj++) {
             var zs = R[zj], zx = ZX0 + (zj - zFrom) * ZDX, zk = Q.kind(zs.kind), zDone = !!p.done[zs.key];
+            var ir = zj === at ? 6.8 : 6;
             zoomSvg += '<g class="qc-dot' + (zDone ? ' done' : '') + (zj === at ? ' here' : '') + (questPeek === zj ? ' peek' : '') +
                 '" data-i="' + zj + '" tabindex="0" role="button" style="--k:' + zk.tint + '">' +
                 '<title>Stage ' + (zj + 1) + ' \u00B7 ' + esc(zk.name) + (zDone || zj === at ? ' \u00B7 ' + esc(zs.name) : '') + '</title>' +
                 (zj === at ? '<circle class="qc-pulse" cx="' + zx + '" cy="' + ZY + '" r="14.5"/>' : '') +
                 '<circle cx="' + zx + '" cy="' + ZY + '" r="' + (zj === at ? 11.5 : 9.8) + '"/>' +
-                '<text class="qc-sym" x="' + zx + '" y="' + ZY + '">' + zk.icon + '</text></g>';
+                '<use class="qc-sym" href="#i-k-' + zk.id + '" x="' + (zx - ir) + '" y="' + (ZY - ir) + '" width="' + (ir * 2) + '" height="' + (ir * 2) + '"/></g>';
         }
         zoomSvg += '</svg>';
 
@@ -8496,7 +8496,7 @@
         if (nx) {
             var ks = Q.kind(nx.stage.kind);
             go = '<button type="button" class="qc-go" id="menu-quest-go" style="--k:' + ks.tint + '">' +
-                '<span class="qc-go-icon" aria-hidden="true">' + ks.icon + '</span>' +
+                '<span class="qc-go-icon" aria-hidden="true"><svg class="ico"><use href="#i-k-' + ks.id + '"/></svg></span>' +
                 '<span class="qc-go-text"><b>' + (nx.mastery ? 'Mastery: ' : 'Stage ' + (nx.stage.index + 1) + ': ') + esc(nx.stage.name) + '</b>' +
                 '<small>' + esc(ks.name) + ' \u00B7 ' + esc(nx.stage.short) +
                 (nx.mastery ? ' \u00B7 \u2605 ' + nx.pick.got + '/' + nx.pick.max + ', your fewest' : st.done ? '' : ' \u00B7 start') + '</small></span></button>';
