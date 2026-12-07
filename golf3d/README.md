@@ -7867,6 +7867,30 @@ round from it the player has walked, and `updateCamera` is where the two meet.
 - **Overview**, backed off along the aim line far enough to fit the hole's
   bounding radius inside the narrower of the two frustum half-angles.
 
+**Always smooth** (v1.351.0, the owner: "avoid some unnecessary movements as
+much as possible … a smooth camera, that is always smooth"). The eye and the
+look chase the seat on a critically damped spring (`render.js → seatSpring`)
+rather than a lerp. A lerp moves at full speed the frame its seat moves, so
+every tap of the aim, every V and the strike itself was a jolt — measured with
+a fixed-step recorder on Seaside 2, 6,000 u/s² and 550°/s on Follow → Side,
+325 u/s² at the strike. The spring has the lerp's lag on a steady follow
+(stiffness twice the lerp's rate), starts and stops gently and never
+overshoots; a seat a long way off is chased more softly (by the square root of
+the distance past `SEAT_FAR`), so V turns the view in about a second instead of
+whipping it. A camera with its own path (the drop, the dive, the intro, the
+replay, the lap, the long game's chase) hands its speed to the spring when it
+lets go. Mode switches are now 414 u/s² and 4.5 rad/s at the peak, the strike
+under 10. The strike/landing flinch (`KICK`) is off for the same reason; the
+long game's presets had already taken it and the speed zoom out.
+
+**Under the sea, the camera stays under the sea.** `backdrop.mjs → ceilAt`
+gives the hole height of a ceiling for a world Portals never flies out of the
+water (`SURFACE`, by world: the Kelp Cathedral's, set under its kelp canopy),
+and `updateCamera` eases the eye under it along the line it is looking down, so
+the map comes closer rather than tipping. Above it, Slack Water's map was the
+sea's surface seen from its wrong side with the hole drawn on it, and The
+Nave's own tee seat stood just over the water.
+
 **The overview lifts the weather.** It used to be worthless on half the courses
 and worse than worthless on a misty one: the fog distances are the theme's,
 scaled by the weather (`buildHole`), and both are chosen for a camera standing

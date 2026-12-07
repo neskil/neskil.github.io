@@ -1055,8 +1055,29 @@ function floorAt(place, x, z, top) {
     return wy === null || wy === undefined ? null : (wy - A.y) / A.scale + A.sy;
 }
 
+/* The sea's surface over a world under it, in hole units (render.js →
+   worldCeiling): the eye is kept under it, because from above the world is
+   a sheet of water seen from its wrong side with the hole drawn over it
+   (the owner: "weird when you look from above the surface", the Kelp
+   Cathedral's overview). World y, by world: the worlds the tour or the
+   ride can put a hole in whose camera Portals never takes out of the
+   water. Not the surface itself but the bottom of what hangs under it: the
+   Kelp Cathedral's sea is at 0 and its canopy trails a few metres below,
+   and a map kept just under the water looked down through a thicket of
+   fronds; its own flight never climbs above -16. Null anywhere else, and
+   without the world built and anchored. */
+const SURFACE = { 'kelp-cathedral': -12 };
+function ceilAt(place) {
+    const W = cur;
+    if (!W || !engine || !place || !W.def || W.def.id !== place.world || !W.anchor || W.anchor.key !== place) return null;
+    const s = SURFACE[W.def.id];
+    if (s === undefined) return null;
+    const A = W.anchor;
+    return (s - A.y) / A.scale + A.sy;
+}
+
 G3.backdrop = {
-    canvas, want, prepare, frame, info, floorAt,
+    canvas, want, prepare, frame, info, floorAt, ceilAt,
     get shared() { return shared; },
     get glColor() { return glColor; },
     get glDepth() { return glDepth; },
