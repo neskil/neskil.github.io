@@ -105,9 +105,9 @@ piece of work.
    Doors was "at the outskirts". "Everything can be a fairway here" (Tree
    City, Glowwood). **Next:** obstacles should be the world's own things;
    anchor placed holes to the world; paint nothing on the world that it does
-   not have (lessons 3 and 15, and since v1.355.0 the fairway paint too).
+   not have (lessons 3 and 15, and since v1.356.0 the fairway paint too).
 6. **Painted fairways on worlds came back wrong every time** (5 notes in one
-   copy). From v1.355.0 only the green is painted.
+   copy). From v1.356.0 only the green is painted.
 7. **Hitboxes have to match what is drawn.** The Iron River's rock by the
    cup, The Sugar Gate, the Carousel's edges and the Tree City's trees.
    **Next:** what can be seen is either hard or removed (lesson 17).
@@ -132,14 +132,14 @@ later copy, and its new score moves it in the queue.
 | 1 | The Bay (`halfmoon:1`) | 1 | design unclear, looks random | the look | open |
 | 2 | Two Moons (`halfmoon:4`) | 1 | "do something else" | — | open |
 | 3 | Turnstile (`works:4`) | 1 | weird design, redo | — | open |
-| 4 | Periscope (`prism:2`) | 1 | hard and too tight | — | archived v1.354.0 (not in Curio Hall) |
-| 5 | Kaleidoscope (`prism:3`) | 1 | "this whole course is bad" | — | archived v1.354.0 (not in Curio Hall) |
+| 4 | Periscope (`prism:2`) | 1 | hard and too tight | — | **replaced v1.354.0**: Prism Pavilion retired into Curio Hall; not kept |
+| 5 | Kaleidoscope (`prism:3`) | 1 | "this whole course is bad" | — | **replaced v1.354.0**: Prism Pavilion retired into Curio Hall; not kept |
 | 6 | Over the Top (`halfmoon:5`) | 2 | way too hard (8 strokes); water needs a reason, e.g. a park | no guardrail at the top of the ramp | open |
 | 7 | The Dell (`parkland:4`) | 2 | evenly spaced bumps are dull; a huge green with plateaus, longer (iron 5–7) | the looks | open |
 | 8 | The Snow Globe (`world-globe:0`) | 2 | clips the world's animations; wants ice and more complexity | — | open |
 | 9 | The Orrery (`world-orrery:0`) | 2 | doesn't fit the library; books as obstacles | — | open |
-| 10 | Whispering Gallery (`prism:0`) | 2 | boring | — | archived v1.354.0 (not in Curio Hall) |
-| 11 | The Dish (`prism:1`) | 2 | too easy | — | archived v1.354.0 (not in Curio Hall) |
+| 10 | Whispering Gallery (`prism:0`) | 2 | boring | — | **replaced v1.354.0**: not kept in Curio Hall |
+| 11 | The Dish (`prism:1`) | 2 | too easy | — | **replaced v1.354.0**: not kept in Curio Hall |
 | 12 | Half Moon (`halfmoon:0`) | 3 | course too uniform; cup should be on the incline | — | open |
 | 13 | The Gateway (`halfmoon:3`) | 3 | too like hole 1 | the wooded pass-through | open |
 | 14 | Homeward (`parkland:5`) | 3 | make it longer | looks, water round the home | open |
@@ -154,12 +154,12 @@ later copy, and its new score moves it in the queue.
 | 23 | The Forge (`world-forge:0`) | 4 | jump pad too small and odd | the looks | open |
 | 24 | Balloon Hop (`world-gasgiant:0`) | 4 | jump mats odd; longer | — | open |
 | 25 | The Knuckles (`world-pins:0`) | 4 | too easy | — | open |
-| 26 | Lighthouse (`prism:5`) | 4 | can be tighter | — | moved into Curio Hall v1.354.0 |
+| 26 | Lighthouse (`prism:5`) | 4 | can be tighter | — | **reworked v1.354.0** as `curio:3`: room 6.5 → 3.8, cup behind a narrow neck, beam every 12 s (0.10% aces); not yet re-rated |
 | 27 | The Bowl (`halfmoon:2`) | 5 | start with the mallet; higher incline | otherwise OK | open |
 | 28 | The Bend (`seaside:1`) | 5 | (no note) | — | open |
 | 29 | The Jetty (`seaside:5`) | 5 | a clean hit off the middle of the 45° should clear easily; an off-centre one should go in the water | the design | open |
 | 30 | The Stepped Side (`world-pyramid:0`) | 5 | nothing special; the lob cheats it; are worlds running fast? | — | open |
-| 31 | The Tree City (`world-treecity:0`) | 5 | a little boring; no fairway paint, all fairway | — | **paint reworked v1.355.0** (all fairway, no band paint) |
+| 31 | The Tree City (`world-treecity:0`) | 5 | a little boring; no fairway paint, all fairway | — | **paint reworked v1.356.0** (all fairway, no band paint) |
 | 32 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | open |
 | 33 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | open |
 | 34 | The Pop-Up Book (`world-popup:0`) | 6 | dull placement | — | open |
@@ -168,13 +168,13 @@ later copy, and its new score moves it in the queue.
 | 37 | The Line (`works:3`) | 7 | fun, a bit easy | — | open |
 | 38 | The Iron River (`world-ironriver:0`) | 7 | the rock next to the cup has no hitbox | the looks | open |
 | 39 | The Maelstrom (`world-maelstrom:0`) | 7 | too easy; moves with the camera | — | open |
-| 40 | Prism (`prism:4`) | 7 | the only fun one on its course | everything | moved into Curio Hall v1.354.0 |
+| 40 | Prism (`prism:4`) | 7 | the only fun one on its course | everything | **moved v1.354.0** to `curio:2` (Curio Hall, hall of light), unchanged |
 | 41 | The Elbow (`parkland:2`) | 8 | "Great! All around" | everything | — |
 | 42 | Sea Legs (`seaside:0`) | 8 | good starter | — | — |
 | 43 | The Marble Run (`world-attic:0`) | 8 | dominoes should fall when you land on the green; texture flicker | the design | open |
 | 44 | The Level Crossing (`world-railway:0`) | 8 | great but easy | — | open |
-| 45 | Across the Shell (`world-turtle:0`) | 8 | longer intro from further away; longer hole | — | intro longer v1.355.0 (forged/ridden holes only) |
-| 46 | The Glowwood (`world-glowwood:0`) | 8 | a bit easy; fairway paint bad, all fairway | — | **rebuilt by hand v1.351.0** (another session: up the Mother-Tree's roots); green-only paint v1.355.0 |
+| 45 | Across the Shell (`world-turtle:0`) | 8 | longer intro from further away; longer hole | — | intro longer v1.356.0 (forged/ridden holes only) |
+| 46 | The Glowwood (`world-glowwood:0`) | 8 | a bit easy; fairway paint bad, all fairway | — | **rebuilt by hand v1.351.0** (another session: up the Mother-Tree's roots); green-only paint v1.356.0 |
 | 47 | Shoot the Rapids (`world-rapids:0`) | 8 | clearer target / intent; edges don't blend | — | open |
 | 48 | Over the Water (`parkland:3`) | 9 | some bushes could be better | everything | — |
 | 49 | The Carousel (`works:2`) | 9 | polish edges; clock theme would be cool | the mechanic | open |
@@ -189,19 +189,22 @@ worth keeping across Fractal Gardens, Encore Hall and Prism Pavilion are
 **Record Player** (`encore:2`), **Prism** (`prism:4`, 7/10) and maybe
 **Xylophone** (`encore:1`). The plan the owner asked for is to merge them
 into **one adventure course with themed sections** and retire the rest of
-the three courses. **Done in v1.354.0: Curio Hall** (`curio`, built by another
-session): Record Player and Xylophone in the music room, Prism and Lighthouse
-in the hall of light, and two new holes (a pipe and a vanishing bridge) in the
-water garden. Each hall has its own theme. The other holes are archived. Not
-yet rated. (This session built a rival, Cabinet of Wonders, using The Vault
-and Space Filler in place of the two new holes. It was dropped at the merge so
-there is one course.)
+the three courses. **Done on `master` in v1.354.0: Curio Hall** (`curio`), six
+holes in three halls, the theme changing hall by hall: the music room (Record
+Player `curio:0`, unchanged; Xylophone `curio:1`, now a par three with a gap by
+the mallet's head as the bold line), the hall of light (Prism `curio:2`,
+unchanged; Lighthouse `curio:3`, tighter), and the water garden (Möbius
+`curio:4` and Zeno's Bridge `curio:5`, new). Fractal Gardens, Prism Pavilion
+and Encore Hall are gone from `G3.COURSES`. README → "Curio Hall". Not yet
+rated.
 
-**Prism Pavilion, as a whole.** The owner suggested replacing the course: "we
-don't need a full course. But we consolidate the best into a adventure golf
-instead here". The idea is to keep Prism (hole 4), drop the rest, and move
-the hole to the adventure shelf. That changes which courses exist, so it
-waits for the owner to say yes. Ask before doing it.
+*A second take, **Cabinet of Wonders** (Xylophone, Record Player, Prism, The
+Vault, Lighthouse, Space Filler), was built at the same time on the batch-7
+branch. It was dropped when that branch merged (v1.356.0), so only Curio Hall
+ships.*
+
+**Prism Pavilion, as a whole.** Done: replaced by Curio Hall (above), with
+Prism kept on the adventure shelf.
 
 ## The ledger
 
@@ -284,7 +287,9 @@ Those were written before this file and hold the notes but not every score.
 
 ## What changed since the last copy
 
-- **v1.355.0** (this copy): only the green is painted on world holes now, and
+- **v1.354.0**: Curio Hall replaces the three Freeform courses (above). The
+  polish queue's Prism Pavilion rows are marked replaced.
+- **v1.356.0** (this copy): only the green is painted on world holes now, and
   the ground is all fairway. The Tree City is all fairway (the Glowwood was rebuilt by hand in v1.351.0).
   Wool on the Thorn, the Bamboo Sea and Stampede off the Cave Wall went into
   the World Tour. Forge recipe for batch 8: `rough` off, `L` 85 → 105, `par`
