@@ -10697,6 +10697,7 @@
         if (h.fence && !Array.isArray(h.fence) && h.fence.w !== undefined && !h.tight) {
             h.fence = widen(h.fence, HAK_ROAM, HAK_ROAM);
         }
+        seatCrags(h.pads, h.decor);
         return build(Object.assign({ long: true, shaped: true, open: true }, h));
     }
 
@@ -10730,26 +10731,97 @@
     /* A pinnacle is nearly all crown: a stub of wall standing just proud of
        the shoulder, and a jagged spike from there to its peak. A tall wall
        under a short cone read as a stack of roofs. */
+    var HAK_SPIRE_SHARE = [1, 0.8, 0.66];
+    var HAK_CRAGS = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+    var HAK_SPILLS = [];
     function pinnacles(cx, cz, rx, rz, wall, summit, seed, aim) {
         var a = aim === undefined ? seed * 2.39996 : aim, s = seed * 41 + 7;
-        // [direction off the aim, how far out, radius, height as a share of
-        // the summit] — a tall one, a middling one, a stub, inside the shoulder.
-        return [[0, 0.25, 0.45, 1], [2.4, 0.4, 0.34, 0.8], [-2.1, 0.44, 0.3, 0.66]].map(function (q, i) {
+        // [direction off the aim, how far out, radius] — a tall one, a
+        // middling one, a stub, inside the shoulder; HAK_SPIRE_SHARE their peaks.
+        return [[0, 0.25, 0.45], [2.4, 0.4, 0.34], [-2.1, 0.44, 0.3]].map(function (q, i) {
             var t = a + q[0], prx = rx * q[2], prz = rz * q[2];
-            var y = wall + 0.5, peak = summit * q[3];
+            var y = wall + 0.5, peak = summit * HAK_SPIRE_SHARE[i];
             var crown = Object.assign({}, HAK_SPIRE, { h: Math.max(0.8, (peak - y) / Math.min(prx, prz)) });
             return hakRock(cx + Math.cos(t) * rx * q[1], cz + Math.sin(t) * rz * q[1], prx, prz, y,
                 s + i * 13, crown, 0.12);
         });
     }
-    /* A crag: a low plinth of `wall` all round (the strata and the sheer
-       face a ball comes back off), a broad jagged mass climbing off it to
+    /* A crag: a plinth at `wall` (seatCrags sinks it under the ground the
+       hole gives it, so the rock rises out of the grass), a broad jagged
+       mass climbing off it to
        about three fifths of `summit`, and the pinnacles out of that to the
        summit itself. The first pad is the shoulder (talus is laid round it). */
     function hakCrag(cx, cz, rx, rz, wall, summit, seed, aim) {
         var crown = Object.assign({}, HAK_SHOULDER, { h: Math.max(0.5, (summit * 0.6 - wall) / Math.min(rx, rz)) });
-        return [hakRock(cx, cz, rx, rz, wall, seed * 31 + 3, crown, 0.15)]
+        var out = [hakRock(cx, cz, rx, rz, wall, seed * 31 + 3, crown, 0.15)]
             .concat(pinnacles(cx, cz, rx, rz, wall, summit, seed, aim));
+        // The peaks each spire climbs to, as pinnacles shares them out.
+        if (HAK_CRAGS) HAK_CRAGS.set(out[0], { summit: summit, rx: rx, rz: rz, spires: out.slice(1).map(function (p, i) {
+            return { pad: p, peak: summit * HAK_SPIRE_SHARE[i] };
+        }) });
+        return out;
+    }
+    /* Seat every crag in the ground it stands in, before the hole is built:
+       the plinth goes just under the lowest ground anywhere under the
+       shoulder, so the rock climbs straight out of the grass. A plinth top
+       left level with the rough (as `wall` alone did on Summit Shrine, 1.99
+       in a field at 2.0) is two floors at one height — tests.html's "no two
+       pads fight for the same ground" — and one stood above it is a drum.
+       The crowns are rebuilt for the new height so the peaks stay put, and a
+       `spill` is moved on to the face the seating left. Nothing may read a
+       crag's height before this (physics caches a crown's triangles). */
+    function seatCrags(pads, decor) {
+        if (!HAK_CRAGS) return;
+        var P = G3.physics;
+        function ground(x, z) {
+            var g = -Infinity;
+            pads.forEach(function (q) {
+                if (q.crown || q.inlay || !P.padContains(q, x, z)) return;
+                g = Math.max(g, P.padHeight(q, x, z));
+            });
+            return g;
+        }
+        pads.forEach(function (p) {
+            var m = HAK_CRAGS.get(p);
+            if (!m) return;
+            var lo = Infinity, x, z, g;
+            for (x = p.x + 0.4; x < p.x + p.w; x += 0.8) {
+                for (z = p.z + 0.4; z < p.z + p.d; z += 0.8) {
+                    if (!P.padContains(p, x, z)) continue;
+                    g = ground(x, z);
+                    if (g > -Infinity) lo = Math.min(lo, g);
+                }
+            }
+            if (lo === Infinity) return;
+            // A unit under: the crown's first 0.35 of rise must not meet the grass.
+            var wall = lo - 1.0;
+            p.y = wall;
+            p.crown = Object.assign({}, p.crown, { h: Math.max(0.5, (m.summit * 0.6 - wall) / Math.min(m.rx, m.rz)) });
+            // Each spire's buried plinth a step below the last, so no two
+            // share a height where their lips overlap.
+            m.spires.forEach(function (s, i) {
+                var r = Math.min(s.pad.rx || s.pad.r, s.pad.rz || s.pad.r);
+                s.pad.y = wall - 0.8 * (i + 1);
+                s.pad.crown = Object.assign({}, s.pad.crown, { h: Math.max(0.8, (s.peak - s.pad.y) / r) });
+            });
+        });
+        (decor || []).forEach(function (d) {
+            var k, sp;
+            for (k = 0; k < HAK_SPILLS.length; k++) if (HAK_SPILLS[k].d === d) sp = HAK_SPILLS[k];
+            if (!sp) return;
+            var p = sp.rock, cx = p.x + p.w / 2, cz = p.z + p.d / 2, a = sp.a;
+            var r0 = P.padRadius(p, a), r, y;
+            // In from the rim to where the face stands three units over the
+            // ground at its foot, and the fall stood just off the face there.
+            var foot = ground(cx + Math.cos(a) * (r0 + 0.5), cz + Math.sin(a) * (r0 + 0.5));
+            for (r = r0 - 0.1; r > r0 * 0.6; r -= 0.1) {
+                y = P.padHeight(p, cx + Math.cos(a) * r, cz + Math.sin(a) * r);
+                if (y >= foot + 3) break;
+            }
+            d.x = cx + Math.cos(a) * (r + 0.35);
+            d.z = cz + Math.sin(a) * (r + 0.35);
+            d.y = y + 0.05;
+        });
     }
     // `ground` is what the crag stands on (the gorge floor on Crimson Bridge).
     function basalt(cx, cz, rx, rz, top, seed, aim, ground) {
@@ -10774,7 +10846,9 @@
     function spill(rock, opts) {
         var P = G3.physics, p = rock[0], cx = p.x + p.w / 2, cz = p.z + p.d / 2;
         var a = Math.atan2(Math.cos(opts.yaw), Math.sin(opts.yaw)), r = P.padRadius(p, a) - 0.45;
-        return waterfall(cx + Math.cos(a) * r, cz + Math.sin(a) * r, p.y + 0.05, opts);
+        var d = waterfall(cx + Math.cos(a) * r, cz + Math.sin(a) * r, p.y + 0.05, opts);
+        HAK_SPILLS.push({ d: d, rock: p, a: a });     // seatCrags puts it on the face
+        return d;
     }
 
     /* A gorge hole stood on basalt walls out of a deep mountain canyon floor
@@ -10805,6 +10879,7 @@
             return { line: L, r: E, a: -drop, cx: (L[0] + L[2]) / 2, cz: (L[1] + L[3]) / 2 };
         });
         floor.bumps = (floor.bumps || []).concat(scree, edge);
+        seatCrags(ground.concat(h.pads), h.decor);
         return build({
             name: h.name, par: h.par, long: true, open: true, calm: true,
             blurb: h.blurb,

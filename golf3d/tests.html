@@ -2245,6 +2245,10 @@
                    disagreement in the band around the rim, and the worst
                    amount by which an inlay stands proud anywhere. */
                 var clash = null, seam = null, worstSeam = 0, proud = 0, proudAt = null;
+                function onFace(pd, x, z) {
+                    return !!pd.crown && P.padHeight(pd, x, z) -
+                        (pd.y + (pd.sx || 0) * (x - pd.x) + (pd.sz || 0) * (z - pd.z)) > 0.35;
+                }
                 var RIM = 0.4;      // how wide the band around an inlay's edge is
                 for (var i = 0; i < h.pads.length && !clash; i++) {
                     for (var j = i + 1; j < h.pads.length && !clash; j++) {
@@ -2264,6 +2268,15 @@
                             for (sz2 = 0.2; sz2 < oz; sz2 += 0.4) {
                                 if (!P.padContains(a, x0 + sx2, z0 + sz2)) continue;
                                 if (!P.padContains(b, x0 + sx2, z0 + sz2)) continue;
+                                /* A crag's crown is ground since v1.352, a
+                                   faceted surface rising out of whatever it
+                                   stands in (Hakone's spires out of their
+                                   shoulder, the shoulder out of the rough).
+                                   Where it climbs through another pad the two
+                                   cross along a line: rock out of grass, not
+                                   two floors flickering. Only its flat lip
+                                   can fight, so the face is skipped. */
+                                if (onFace(a, x0 + sx2, z0 + sz2) || onFace(b, x0 + sx2, z0 + sz2)) continue;
                                 both = true;
                                 gap = Math.abs(P.padHeight(a, x0 + sx2, z0 + sz2) -
                                                P.padHeight(b, x0 + sx2, z0 + sz2));
@@ -2296,6 +2309,7 @@
                             }
                         }
                         if (both && !a.inlay && !b.inlay && !clash &&
+                            !onFace(a, x0 + ox / 2, z0 + oz / 2) && !onFace(b, x0 + ox / 2, z0 + oz / 2) &&
                             Math.abs(P.padHeight(a, x0 + ox / 2, z0 + oz / 2) -
                                      P.padHeight(b, x0 + ox / 2, z0 + oz / 2)) < 0.35) {
                             clash = i + '/' + j;
