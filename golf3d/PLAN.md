@@ -198,8 +198,10 @@ Each is concrete and was left on purpose when the work around it shipped.
   blades and flippers carry a quad of their own; the tee and cup have a
   worn patch. Left out: windmill sails and turning dials (their shade
   would turn in a plane the quad cannot), decor, and the long game. The
-  rounded rail profile (`railProfile`) covers plain still rails and bends;
-  a mover, a mirror and the other wall kinds are still boxes.
+  rounded rail profile (`railProfile`) covers plain still rails and bends,
+  mitred where two meet (`railJoins`, v1.354.1); a mover, a mirror and the
+  other wall kinds are still boxes, and two rails of different heights still
+  meet as overlapping ends.
 
 - **The forge cannot see under a roof** (batch 7, the House of Four Seasons:
   "a better spot to show both the snow and the non snow part"). The ground
