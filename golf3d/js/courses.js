@@ -10715,8 +10715,8 @@
     /* The shoulder's crown climbs steeply straight off the rim (a ring a
        tenth of the way in, unshaken in radius, already a quarter of the way
        up), so the wall runs on into rock rather than meeting a brim. */
-    var HAK_SHOULDER = { rings: [[1, 0], [0.9, 0.28, 0], [0.68, 0.58, 0.6], [0.42, 0.82], [0.2, 0.96]], jit: 0.5, jh: 1, n: 16, peak: [0.05, -0.04] };
-    var HAK_SPIRE = { rings: [[1, 0], [0.72, 0.3], [0.5, 0.55], [0.32, 0.78], [0.17, 0.92]], jit: 0.6, jh: 1.5, n: 9, peak: [0.07, 0.05] };
+    var HAK_SHOULDER = { rings: [[1, 0], [0.88, 0.36, 0.4], [0.62, 0.68], [0.34, 0.9]], jit: 0.7, jh: 1.6, n: 10, peak: [0.06, -0.05] };
+    var HAK_SPIRE = { rings: [[1, 0], [0.7, 0.38], [0.45, 0.66], [0.22, 0.88]], jit: 0.8, jh: 1.6, n: 7, peak: [0.12, 0.08] };
     function hakRock(cx, cz, rx, rz, y, seed, crown, wild) {
         var p = granite(cx, cz, rx, rz, y, { wild: wild || 0.15, seed: seed });
         p.crown = crown;
@@ -10734,7 +10734,7 @@
         var a = aim === undefined ? seed * 2.39996 : aim, s = seed * 41 + 7;
         // [direction off the aim, how far out, radius, height as a share of
         // the summit] — a tall one, a middling one, a stub, inside the shoulder.
-        return [[0, 0.2, 0.5, 1], [2.3, 0.32, 0.36, 0.86], [-2.0, 0.36, 0.28, 0.78]].map(function (q, i) {
+        return [[0, 0.25, 0.45, 1], [2.4, 0.4, 0.34, 0.8], [-2.1, 0.44, 0.3, 0.66]].map(function (q, i) {
             var t = a + q[0], prx = rx * q[2], prz = rz * q[2];
             var y = wall + 0.5, peak = summit * q[3];
             var crown = Object.assign({}, HAK_SPIRE, { h: Math.max(0.8, (peak - y) / Math.min(prx, prz)) });
@@ -10742,17 +10742,30 @@
                 s + i * 13, crown, 0.12);
         });
     }
-    /* A crag: a short cliff of `wall` all round (the strata and the sheer
+    /* A crag: a low plinth of `wall` all round (the strata and the sheer
        face a ball comes back off), a broad jagged mass climbing off it to
-       about four fifths of `summit`, and the pinnacles out of that to the
+       about three fifths of `summit`, and the pinnacles out of that to the
        summit itself. The first pad is the shoulder (talus is laid round it). */
-    function crag(cx, cz, rx, rz, wall, summit, seed, aim) {
-        var crown = Object.assign({}, HAK_SHOULDER, { h: Math.max(0.5, (summit * 0.8 - wall) / Math.min(rx, rz)) });
+    function hakCrag(cx, cz, rx, rz, wall, summit, seed, aim) {
+        var crown = Object.assign({}, HAK_SHOULDER, { h: Math.max(0.5, (summit * 0.6 - wall) / Math.min(rx, rz)) });
         return [hakRock(cx, cz, rx, rz, wall, seed * 31 + 3, crown, 0.15)]
             .concat(pinnacles(cx, cz, rx, rz, wall, summit, seed, aim));
     }
-    function basalt(cx, cz, rx, rz, top, seed, aim) {
-        return crag(cx, cz, rx, rz, top * 0.36, top * 1.1, seed, aim);
+    // `ground` is what the crag stands on (the gorge floor on Crimson Bridge).
+    function basalt(cx, cz, rx, rz, top, seed, aim, ground) {
+        return hakCrag(cx, cz, rx, rz, (ground || 0) + top * 0.14, top * 1.1, seed, aim);
+    }
+    /* Trees kept off the crags: a wood laid round a crag's foot would
+       otherwise put a trunk on the crown's lip, seated on the slope. */
+    function offCrags(trees, crags) {
+        var P = G3.physics;
+        return trees.filter(function (t) {
+            var x = t.w === undefined ? t.x : t.x + t.w / 2, z = t.d === undefined ? t.z : t.z + t.d / 2;
+            return !crags.some(function (c) {
+                var p = c[0], cx = p.x + p.w / 2, cz = p.z + p.d / 2;
+                return Math.hypot(x - cx, z - cz) < P.padRadius(p, Math.atan2(z - cz, x - cx)) + 1.2;
+            });
+        });
     }
     /* A waterfall spilling off a crag, from under the rock where its cliff
        meets the crown and down the face: found on the rim the way it faces
@@ -10812,7 +10825,7 @@
                for a shorter line into the green, or swing wide down the east
                meadow past a deep waterfall cove. */
             // Its pinnacles stand west of the middle, off the waterfall's lip.
-            var spire = crag(23.5, 33, 5.4, 6.4, 4.4, 15.2, 101, Math.PI), peak = spire[0];
+            var spire = hakCrag(23.5, 33, 5.4, 6.4, 1.8, 15.2, 101, Math.PI), peak = spire[0];
             var land = commons(0, [
                 [{ d: 6, y: 4.0 },    [20, rgh], [12, fwy], [20, rgh]],
                 [{ d: 6, sz: -0.5 },  [52, rgh]],
@@ -10956,7 +10969,7 @@
                 [['arc', 14.5, -0.80]]);
             bridge.hover = true;
             // Its pinnacles are turned off the waterfall's lip.
-            var fallRock = basalt(-3, 30, 7.2, 8.5, 13.2, 8, Math.PI);
+            var fallRock = basalt(-3, 30, 7.2, 8.5, 13.2, 8, Math.PI, HAK_FLOOR);
             return hakGorge({
                 name: 'Crimson Bridge', par: 3,
                 blurb: 'Off a high basalt crag across a river gorge. Carry the whole canyon straight at the flag, or play out to the east bench and cross the curved bridge.',
@@ -10965,9 +10978,9 @@
                     ledge(tee, 2.6, 2.0, 9841),
                     ledge(mesa, 2.0, 1.8, 9843)
                 ].concat(
-                    basalt(33, 41.5, 9.6, 6.4, 12.4, 7),
+                    basalt(33, 41.5, 9.6, 6.4, 12.4, 7, undefined, HAK_FLOOR),
                     fallRock,
-                    basalt(46, 2, 6.8, 6.6, 11.6, 9), [
+                    basalt(46, 2, 6.8, 6.6, 11.6, 9, undefined, HAK_FLOOR), [
                     lay(tee, 10, 7.5, 2.4, 2.0, 'fairway'),
                     lay(bench, 30, 10.5, 4.8, 4.2, 'fairway'),
                     lay(mesa, 23.6, 33.4, 1.5, 1.3, 'sand', { wild: 0.05 }),
@@ -11065,7 +11078,7 @@
                approach east across a deep mountain brook to the green; the
                daring line cuts northeast over the spur into the east valley
                for a short dry wedge straight up the throat. */
-            var spurTop = crag(26.2, 24.5, 3.8, 5.2, 3.6, 12.4, 201), spur = spurTop[0];
+            var spurTop = hakCrag(26.2, 24.5, 3.8, 5.2, 1.5, 12.4, 201), spur = spurTop[0];
             var land = commons(0, [
                 [{ d: 8, y: 4.4 },    [6, rgh], [12, fwy], [36, rgh]],
                 [{ d: 6, sz: -0.4 },  [54, rgh]],
@@ -11150,6 +11163,12 @@
             var gorgeTarn = mere(31.5, 43, 10.6, 15.6, 5.6, 9903);
             var lake = pond(g, gorgeTarn);
             var wet = clearOf(gorgeTarn, 1.0);
+            var summitCrags = [
+                basalt(-9, 44, 7.6, 13, 14.2, 15),
+                basalt(73, 44, 7.6, 13, 14.2, 16),
+                basalt(14, 106, 8.6, 6.8, 13.6, 17),
+                basalt(50, 106, 8.6, 6.8, 13.6, 18)
+            ];
             return hak({
                 name: 'The Summit Shrine', par: 5,
                 blurb: 'Three roads to a sacred summit bowl: the tighter west crag trail, the wide east terrace, or the bold island leap through the heart of the gorge.',
@@ -11157,10 +11176,7 @@
                     isle,
                     lay(isle, 32, 41, 4.9, 5.6, 'fairway')
                 ],
-                    basalt(-9, 44, 7.6, 13, 14.2, 15),
-                    basalt(73, 44, 7.6, 13, 14.2, 16),
-                    basalt(14, 106, 8.6, 6.8, 13.6, 17),
-                    basalt(50, 106, 8.6, 6.8, 13.6, 18), [
+                    summitCrags[0], summitCrags[1], summitCrags[2], summitCrags[3], [
                     inlay(g, 12, 54, 1.4, snd, 1.2),
                     inlay(g, 52, 52, 1.5, snd, 1.3),
                     inlay(g, 24, 70, 1.4, snd, 1.2),
@@ -11186,7 +11202,7 @@
                     shrine(32, 103.5, { yaw: Math.PI, scale: 1.25 }),
                     boat(23, 52, { yaw: 0.6 })
                 ],
-                extra: [].concat(
+                extra: offCrags([].concat(
                     forest(-4.5, 26, 2.6, 12, 8, 9905, { fir: true, gap: 2.5 }),
                     forest(68.5, 26, 2.6, 12, 8, 9907, { fir: true, gap: 2.5 }),
                     forest(-4.5, 68, 2.6, 14, 9, 9909, { fir: true, gap: 2.5 }),
@@ -11195,7 +11211,7 @@
                     forest(53, 95, 3.8, 3, 5, 9915, { gap: 2.4 }),
                     crags(17.5, 31, 1.2, 3, 9917, { s: 1.1, h: 0.8 }),
                     crags(46.5, 31, 1.2, 3, 9919, { s: 1.1, h: 0.8 })
-                ),
+                ), summitCrags),
                 tee: { x: 32, z: 3 }, cup: { x: 32, z: 90 }
             });
         })()
