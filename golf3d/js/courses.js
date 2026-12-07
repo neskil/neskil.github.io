@@ -10700,15 +10700,68 @@
         return build(Object.assign({ long: true, shaped: true, open: true }, h));
     }
 
-    /* A two-tiered weathered volcanic basalt crag: a broader jagged base with
-       an offset spire rising above it, so peaks read as mountain rock rather
-       than lone round drums. */
-    function basalt(cx, cz, rx, rz, top, seed) {
-        var s = seed || 1, dx = (s % 2 ? 1 : -1) * rx * 0.22, dz = (s % 3 ? -1 : 1) * rz * 0.16;
-        return [
-            granite(cx, cz, rx, rz, top * 0.64, { wild: 0.13, seed: s * 31 + 3 }),
-            granite(cx + dx, cz + dz, rx * 0.58, rz * 0.56, top, { wild: 0.14, seed: s * 37 + 11 })
-        ];
+    /* A volcanic crag: a broad weathered shoulder with a cluster of
+       pinnacles standing out of it, each with its own jagged top, so the
+       skyline is a ragged run of peaks rather than a drum with a cone on it
+       (the owner, v1.351: the big boulders "don't look that great"; it had
+       been a two-tier drum, and read as a silo with a roof). Every piece of
+       it is ground — physics plays a crown as rock since v1.352 — so a ball
+       that flies into a peak comes back off it. `aim` turns the tallest
+       pinnacle towards a side (radians, atan2 sense), to keep it off a
+       waterfall's lip. */
+    /* The rings keep inside one another however the jitter falls (each one
+       times 1 + jit/4 stays under the one outside it times 1 - jit/4), so the
+       crown is a height field and physics can look a point up in it. */
+    /* The shoulder's crown climbs steeply straight off the rim (a ring a
+       tenth of the way in, unshaken in radius, already a quarter of the way
+       up), so the wall runs on into rock rather than meeting a brim. */
+    var HAK_SHOULDER = { rings: [[1, 0], [0.9, 0.28, 0], [0.68, 0.58, 0.6], [0.42, 0.82], [0.2, 0.96]], jit: 0.5, jh: 1, n: 16, peak: [0.05, -0.04] };
+    var HAK_SPIRE = { rings: [[1, 0], [0.72, 0.3], [0.5, 0.55], [0.32, 0.78], [0.17, 0.92]], jit: 0.6, jh: 1.5, n: 9, peak: [0.07, 0.05] };
+    function hakRock(cx, cz, rx, rz, y, seed, crown, wild) {
+        var p = granite(cx, cz, rx, rz, y, { wild: wild || 0.15, seed: seed });
+        p.crown = crown;
+        /* The cliff is drawn on the outline itself, uncut: the faceting
+           pulls a wall in under its rim, and with the crown standing on the
+           outline that left a dark eave right round every crag. */
+        p.facets = false;
+        p.weathered = false;
+        return p;
+    }
+    /* A pinnacle is nearly all crown: a stub of wall standing just proud of
+       the shoulder, and a jagged spike from there to its peak. A tall wall
+       under a short cone read as a stack of roofs. */
+    function pinnacles(cx, cz, rx, rz, wall, summit, seed, aim) {
+        var a = aim === undefined ? seed * 2.39996 : aim, s = seed * 41 + 7;
+        // [direction off the aim, how far out, radius, height as a share of
+        // the summit] — a tall one, a middling one, a stub, inside the shoulder.
+        return [[0, 0.2, 0.5, 1], [2.3, 0.32, 0.36, 0.86], [-2.0, 0.36, 0.28, 0.78]].map(function (q, i) {
+            var t = a + q[0], prx = rx * q[2], prz = rz * q[2];
+            var y = wall + 0.5, peak = summit * q[3];
+            var crown = Object.assign({}, HAK_SPIRE, { h: Math.max(0.8, (peak - y) / Math.min(prx, prz)) });
+            return hakRock(cx + Math.cos(t) * rx * q[1], cz + Math.sin(t) * rz * q[1], prx, prz, y,
+                s + i * 13, crown, 0.12);
+        });
+    }
+    /* A crag: a short cliff of `wall` all round (the strata and the sheer
+       face a ball comes back off), a broad jagged mass climbing off it to
+       about four fifths of `summit`, and the pinnacles out of that to the
+       summit itself. The first pad is the shoulder (talus is laid round it). */
+    function crag(cx, cz, rx, rz, wall, summit, seed, aim) {
+        var crown = Object.assign({}, HAK_SHOULDER, { h: Math.max(0.5, (summit * 0.8 - wall) / Math.min(rx, rz)) });
+        return [hakRock(cx, cz, rx, rz, wall, seed * 31 + 3, crown, 0.15)]
+            .concat(pinnacles(cx, cz, rx, rz, wall, summit, seed, aim));
+    }
+    function basalt(cx, cz, rx, rz, top, seed, aim) {
+        return crag(cx, cz, rx, rz, top * 0.36, top * 1.1, seed, aim);
+    }
+    /* A waterfall spilling off a crag, from under the rock where its cliff
+       meets the crown and down the face: found on the rim the way it faces
+       (opts.yaw, render's sense — it looks along (sin, cos)), at the cliff's
+       height, rather than written by hand and left standing off the rock. */
+    function spill(rock, opts) {
+        var P = G3.physics, p = rock[0], cx = p.x + p.w / 2, cz = p.z + p.d / 2;
+        var a = Math.atan2(Math.cos(opts.yaw), Math.sin(opts.yaw)), r = P.padRadius(p, a) - 0.45;
+        return waterfall(cx + Math.cos(a) * r, cz + Math.sin(a) * r, p.y + 0.05, opts);
     }
 
     /* A gorge hole stood on basalt walls out of a deep mountain canyon floor
@@ -10758,8 +10811,8 @@
                valley clean in two. Take the tighter west pass round the crag
                for a shorter line into the green, or swing wide down the east
                meadow past a deep waterfall cove. */
-            var peak = granite(23.5, 33, 5.4, 6.4, 8.6, { wild: 0.12, seed: 101 });
-            var spire = granite(22.3, 32, 3.2, 3.8, 13.4, { wild: 0.14, seed: 107 });
+            // Its pinnacles stand west of the middle, off the waterfall's lip.
+            var spire = crag(23.5, 33, 5.4, 6.4, 4.4, 15.2, 101, Math.PI), peak = spire[0];
             var land = commons(0, [
                 [{ d: 6, y: 4.0 },    [20, rgh], [12, fwy], [20, rgh]],
                 [{ d: 6, sz: -0.5 },  [52, rgh]],
@@ -10782,7 +10835,7 @@
             return hak({
                 name: 'Twin Passes', par: 4,
                 blurb: 'A volcanic peak splits the valley in two. Thread the tighter west pass, or swing wide down the east meadow past the waterfall cove.',
-                pads: g.concat([peak, spire],
+                pads: g.concat(spire,
                     basalt(-7, 57, 6.4, 6.8, 11.8, 2),
                     basalt(60, 58, 6.8, 7.2, 12.2, 3), [
                     inlay(g, 14.5, 45.5, 1.5, snd, 1.3),
@@ -10802,7 +10855,7 @@
                     toro(31.5, 2.0, { yaw: 0 }),
                     torii(2.0, 33, { yaw: Math.PI / 2 }),
                     torii(50.0, 33, { yaw: Math.PI / 2 }),
-                    waterfall(28.4, 33, 8.4, { yaw: Math.PI / 2, w: 2.0 }),
+                    spill(spire, { yaw: Math.PI / 2, w: 2.0 }),
                     pagoda(3.0, 62, { yaw: 0.4 }),
                     shrine(24.5, 74.5, { yaw: Math.PI })
                 ],
@@ -10844,6 +10897,8 @@
             var caldera = mere(40.5, 42, 15.5, 17.5, 5.8, 9823);
             var lake = pond(g, caldera);
             var wet = clearOf(caldera, 1.0);
+            // Its pinnacles are turned off the waterfall's lip.
+            var fallRock = basalt(67, 42, 7.6, 13, 14.0, 4, 0);
             return hak({
                 name: 'Caldera Crossing', par: 5,
                 blurb: 'A volcanic caldera lake fills the valley. Follow the sweeping crescent shore in three, or leap onto the crater island and cut across the water.',
@@ -10851,7 +10906,7 @@
                     isle,
                     lay(isle, 34, 38, 6.0, 5.8, 'fairway')
                 ],
-                    basalt(67, 42, 7.6, 13, 14.0, 4),
+                    fallRock,
                     basalt(-8, 76, 7.0, 8.5, 12.6, 5),
                     basalt(66, 94, 7.2, 6.8, 13.0, 6), [
                     inlay(g, 19.5, 73, 1.5, snd, 1.3),
@@ -10872,7 +10927,7 @@
                     torii(47.5, 39, { yaw: -0.45, scale: 1.45 }),
                     torii(26, 80, { yaw: 0 }),
                     boat(25, 55, { yaw: 0.9 }),
-                    waterfall(60.0, 42, 9.0, { yaw: -Math.PI / 2, w: 2.4 }),
+                    spill(fallRock, { yaw: -Math.PI / 2, w: 2.4 }),
                     shrine(48, 105, { yaw: Math.PI, scale: 1.15 }),
                     pagoda(16, 92, { yaw: 0.3 })
                 ],
@@ -10900,6 +10955,8 @@
             var bridge = road({ x: 32.5, z: 13.8, dir: 0.40, w: 3.6, y: 2.25, kind: 'fairway' },
                 [['arc', 14.5, -0.80]]);
             bridge.hover = true;
+            // Its pinnacles are turned off the waterfall's lip.
+            var fallRock = basalt(-3, 30, 7.2, 8.5, 13.2, 8, Math.PI);
             return hakGorge({
                 name: 'Crimson Bridge', par: 3,
                 blurb: 'Off a high basalt crag across a river gorge. Carry the whole canyon straight at the flag, or play out to the east bench and cross the curved bridge.',
@@ -10909,7 +10966,7 @@
                     ledge(mesa, 2.0, 1.8, 9843)
                 ].concat(
                     basalt(33, 41.5, 9.6, 6.4, 12.4, 7),
-                    basalt(-3, 30, 7.2, 8.5, 13.2, 8),
+                    fallRock,
                     basalt(46, 2, 6.8, 6.6, 11.6, 9), [
                     lay(tee, 10, 7.5, 2.4, 2.0, 'fairway'),
                     lay(bench, 30, 10.5, 4.8, 4.2, 'fairway'),
@@ -10924,7 +10981,7 @@
                     torii(34.2, 14.4, { yaw: -0.25 }),
                     toro(29.8, 25.0, { yaw: 0 }),
                     toro(34.8, 25.6, { yaw: 0 }),
-                    waterfall(3.6, 28, 8.5, { yaw: Math.PI / 2, w: 2.0 }),
+                    spill(fallRock, { yaw: Math.PI / 2, w: 2.0 }),
                     pagoda(43.5, 31, { yaw: -0.5 }),
                     shrine(22, 41, { yaw: Math.PI - 0.3 })
                 ],
@@ -11008,8 +11065,7 @@
                approach east across a deep mountain brook to the green; the
                daring line cuts northeast over the spur into the east valley
                for a short dry wedge straight up the throat. */
-            var spur = granite(26.2, 24.5, 3.8, 5.2, 7.6, { wild: 0.12, seed: 201 });
-            var spurTop = granite(25.4, 23.6, 2.4, 3.0, 11.4, { wild: 0.14, seed: 207 });
+            var spurTop = crag(26.2, 24.5, 3.8, 5.2, 3.6, 12.4, 201), spur = spurTop[0];
             var land = commons(0, [
                 [{ d: 8, y: 4.4 },    [6, rgh], [12, fwy], [36, rgh]],
                 [{ d: 6, sz: -0.4 },  [54, rgh]],
@@ -11028,12 +11084,14 @@
             var brook = burn([[29.5, 42.5], [29.0, 50], [30.2, 57], [29.2, 65], [29.8, 72]], 1.75, 2.2, 9883);
             var stream = pond(g, brook);
             var wet = clearOf(brook, 1.0);
+            // Its pinnacles are turned off the waterfall's lip.
+            var fallRock = basalt(56, 62, 6.4, 6.8, 12.6, 14, 0);
             return hak({
                 name: 'Two Valleys', par: 4,
                 blurb: 'A hard dogleg right round a wooded basalt spur. Play safe up the north valley and cross the brook, or fly the spur into the east valley for a dry wedge in.',
-                pads: g.concat([spur, spurTop],
+                pads: g.concat(spurTop,
                     basalt(45, 7, 6.8, 6.2, 11.4, 13),
-                    basalt(56, 62, 6.4, 6.8, 12.6, 14), [
+                    fallRock, [
                     inlay(g, 19.5, 48, 1.4, snd, 1.2),
                     inlay(g, 37.5, 57.5, 1.4, snd, 1.2),
                     inlay(g, 42.5, 53, 4.5, grn, 3.9)
@@ -11049,7 +11107,7 @@
                     toro(16.5, 3.5, { yaw: 0 }),
                     torii(30.0, 41.0, { yaw: 0 }),
                     torii(4.5, 46, { yaw: Math.PI / 2 }),
-                    waterfall(50.2, 60, 8.4, { yaw: -Math.PI / 2, w: 1.8 }),
+                    spill(fallRock, { yaw: -Math.PI / 2, w: 1.8 }),
                     shrine(43, 66.5, { yaw: Math.PI }),
                     pagoda(8, 65, { yaw: 0.5 })
                 ],
