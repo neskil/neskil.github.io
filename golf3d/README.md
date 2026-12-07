@@ -6422,6 +6422,41 @@ Huge Game of Chess (third fix, "bad spot in world"), the Field in Thick
 Paint, Mara Crossing and Raku Aspens (fun 1, look 1), and the four drops
 (Mended Country, The City That Left, Every Wingbeat Stays, Still Waving).
 
+**Batch 7's third copy, and batch 8** (v1.355.0). Seven of batch 7 rated
+(with b7-01 in the second copy): three keeps (b7-01 the Glowwood, b7-02 Wool
+on the Thorn, b7-07 Stampede off the Cave Wall), four fixes, no drops. Fun
+averaged 2.9 and looks 4.4, the best batch so far, but five of seven were
+"too easy". Every score is in [RATINGS.md](RATINGS.md), and the lessons are
+FORGE-FEEDBACK.md's 18 and 19. What moved:
+
+- **Into the tour**: Wool on the Thorn (`moor`), the Bamboo Sea (`bamboo`:
+  rated fix, but fun 5, look 5, difficulty right, and its one fault was the
+  paint, which is a renderer change) and Stampede off the Cave Wall
+  (`stampede`), built by portals.js → `forgedKeep`.
+- **Only the green is painted** (render.js → the plate), and a forged map is
+  fairway everywhere (`rough` off). The fairway band is still laid, so the
+  world's things are cleared off the line, but it is not drawn.
+- **Recipe**: `L` 85 → 105, `par` [45, 115], `overPar` 0.3 → 0.5.
+  `RIDE_BACK` 40 → 64 (the intro ride starts further back).
+- **The fixes found no new spot.** The Glaze on a mini lean: no patch gentle
+  enough. The Hill of Round Doors away from its old u: none in relief. The
+  Falls along the line: its world hung while loading. All three were dropped
+  (fun 1–2).
+
+The batch: `forge.mjs --batch 8 --count 12 --keep b7-08,b7-09,b7-10 --skip
+<every world an earlier batch made a map of, and the three above>`. The run
+was cut short twice, once by the local server's time limit and once on
+purpose. **Sampling now takes 7–10 minutes a world** on this box (`stood`
+about 400 s, most of it the low rays of v1.333.0), against about 25 seconds in
+batch 7's run, and about one world in eight gives a map. So batch 8 is
+small: **Saguaro Serigraph** (b8-01, a par four of 95 units) and the three
+carried over from batch 7 unplayed (Some Assembly Required, The Glass
+Birches, Sheer Ice; carried once, lesson 4). A crash marks every world it had
+not reached as `passed`. Strip those from `passed` (the ones logged `error:`)
+before the next `--keep`. **Before batch 9, make the sampler faster** (the
+low rays over fewer cells, or only on the band). Otherwise a full batch takes
+an afternoon.
+
 **In the game.** The last chip in ☰ is **Dev mode**, the game's existing
 dev mode (it was five taps on About; it also gives the free Pro Shop
 unlocks). Off, a tap turns it on; on, it reads **Dev menu** with the build

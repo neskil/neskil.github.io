@@ -4098,7 +4098,7 @@
                so the ball has to come down the bowl's middle to drop. Up
                either side of the horseshoe, with most of a swing, and the
                bowl turns it in. */
-            name: 'The Bowl', par: 3,
+            name: 'The Bowl', par: 3, teeClub: 'mallet',   // the owner, v1.355.0: "Should start with mallet"
             blurb: 'The half moon is a bowl round the cup. Send it up the bank and let the bowl turn it in.',
             pads: [(function () {
                 var p = pad(0, 0, 9, 12);
@@ -10906,6 +10906,19 @@
             theme: 'station',
             holes: orbital
         },
+        /* The best six of the three Freeform courses (the owner, v1.355.0:
+           "from prism, fractal and encore, combine into the best 6 course
+           ones (and you can archive the rest)"; "I don't think any of the
+           map except the 'record player' was a fun or good map. Xylophone
+           could have been?"; Prism, 7/10, "the only map that have been fun
+           and interesting … consolidate the best into a adventure golf").
+           One course, three rooms, each hole keeping its own room's look
+           (`themes`): the stage (Xylophone, Record Player), the glass
+           pavilion (Prism, Lighthouse), the garden of mathematics (The Vault,
+           kept at fun 5 in batch 7's copy, and Space Filler, made a par four
+           for it). Fractal Gardens, Prism Pavilion and Encore Hall are
+           archived: their holes are still built above (`fractal`, `prism`,
+           `encore`), only no longer listed. RATINGS.md has every score. */
         lazyCourse({
             id: 'curio',
             group: 'adventure',

@@ -11776,13 +11776,22 @@
                     if (p.lane && p.lane.segs.every(function (g) { return !g.R; })) place.clear.push([p.lane.x0, p.lane.z0, p.lane.x1, p.lane.z1, 'cap', p.lane.hw + 0.8]);
                     else place.clear.push([p.x - 0.8, p.z - 0.8, p.x + p.w + 0.8, p.z + p.d + 0.8]);
                     if (!hole.paint) return;
-                    if (p.lane) {
-                        var L = p.lane;
-                        rects.unshift([L.x0, L.z0, L.x1, L.z1, [0, 0, 0], -L.hw]);
-                        return;
-                    }
-                    var gn = p.kind === 'green', e = gn ? 0.3 : 0;
-                    rects.push([p.x - e, p.z - e, p.x + p.w + e, p.z + p.d + e, [gn ? 1 : 0, 0, 0], gn ? p.w / 2 + e : 1.4]);
+                    /* Only the green is painted (batch 7's third copy,
+                       v1.355.0). The fairway band and the tee came back
+                       wrong on every world they were laid on — "Fairway
+                       colors off" (the Falls), "fairway and green coloring a
+                       bit off" (the Bamboo Sea), "some fuzzy shader of some
+                       transparent thing still left" (the moor) — and the
+                       owner's word on two released keeps was that they were
+                       not wanted at all: "the fairways dont need to be
+                       painted. Everything can be a fairway here" (the Tree
+                       City), "the fairway paint is bad … so not to ruin the
+                       look of the world" (the Glowwood). So the world's own
+                       ground is the fairway, all of it (forge.mjs `rough`
+                       off), and the one mark on it is the target. */
+                    if (p.lane || p.kind !== 'green') return;
+                    var e = 0.3;
+                    rects.push([p.x - e, p.z - e, p.x + p.w + e, p.z + p.d + e, [1, 0, 0], p.w / 2 + e]);
                 });
                 place.grid = gp.field[0].grid;
                 if (rects.length) R.placeDecals = { grid: place.grid, rects: rects.slice(0, 6), dirty: true };

@@ -192,7 +192,7 @@
        `u` is how far along that world's own flight path the tee stands,
        `scale` its units to one of ours, `lift` and `turn` a nudge up and
        round (backdrop.mjs → anchorFor). */
-    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "fjord": ["aurora-fjord", {"u": 0.52, "at": {"x": 0, "z": 310, "y": 0.2, "yaw": 3.1416, "scale": 2.2}}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [14.9, 2.4, 1.7], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 3.2, "turn": -0.48, "dx": 7}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "popup": ["paper-kingdom", {"reach": 2.5, "u": 0.35, "at": {"x": 299.3, "z": 190.32, "y": 1.23, "yaw": -1.1232, "scale": 3}}], "treecity": ["lamps-among-golden-leaves", {"reach": 2.5, "u": 0.2, "at": {"x": -14.17, "z": -159.94, "y": 0.51, "yaw": -2.6074, "scale": 3}}], "glowwood": ["glowwood", {"u": 0.8, "at": {"x": 26.9, "z": 247, "y": 12.3, "yaw": 3.1416, "scale": 2.241}}]};
+    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "fjord": ["aurora-fjord", {"u": 0.52, "at": {"x": 0, "z": 310, "y": 0.2, "yaw": 3.1416, "scale": 2.2}}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [14.9, 2.4, 1.7], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 3.2, "turn": -0.48, "dx": 7}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "popup": ["paper-kingdom", {"reach": 2.5, "u": 0.35, "at": {"x": 299.3, "z": 190.32, "y": 1.23, "yaw": -1.1232, "scale": 3}}], "treecity": ["lamps-among-golden-leaves", {"reach": 2.5, "u": 0.2, "at": {"x": -14.17, "z": -159.94, "y": 0.51, "yaw": -2.6074, "scale": 3}}], "glowwood": ["glowwood", {"u": 0.8, "at": {"x": 26.9, "z": 247, "y": 12.3, "yaw": 3.1416, "scale": 2.241}}], "moor": ["carded-moor", {"reach": 2.5, "u": 0.2, "at": {"x": 33.31, "z": -161.52, "y": -0.28, "yaw": 2.4306, "scale": 0.659}}], "bamboo": ["bamboo-surf", {"reach": 2.5, "u": 0.2, "at": {"x": 168.21, "z": 261.31, "y": -8.11, "yaw": -2.007, "scale": 1.648}}], "stampede": ["running-wall", {"reach": 2.5, "u": 0.2, "at": {"x": 0, "z": -150.13, "y": -8.32, "yaw": 3.1416, "scale": 0.685}}]};
     function add(w) {
         w.hole.scene = w.scene || w.id; w.hole.worldId = w.id; w.hole.theme = w.theme;
         var q = PLACES[w.id];
@@ -568,8 +568,9 @@
        weight is the ace (tools/portal-check.mjs has the window); and the
        edge of the hatch is the attic floor.
 
-       Coming round that turn is also what sets the world's dominoes going
-       (PLACES → event). */
+       Landing on the tray is what sets the world's dominoes going (PLACES
+       → event; until v1.355.0 it was coming round the first turn, and the
+       owner: "Domino's should fall when you land on the green"). */
     add({
         id: 'attic', title: 'The Marble Run', world: 'Marble Run, Falling Dominoes', kind: 'home', tier: 1,
         caption: 'Three wooden chutes in an attic and a tin tray at the bottom. There is a hatch at the first turn.',
@@ -1304,7 +1305,7 @@
         hole: (function () {
             var G = (G3.TOUR_GROUND || {}).treecity, field = G ? [{ grid: G }] : [];
             function on(p, inlay) { p.field = field; if (inlay) p.inlay = true; return p; }
-            var ground = on(pad(-12, -3, 24, 109, 0, 'rough'));
+            var ground = on(pad(-12, -3, 24, 109, 0, 'fairway'));   // all fairway since v1.355.0: "Everything can be a fairway here"
             ground.ghost = true;
             // The band, as forge.js → holeOf lays a dogleg: two roads with round ends meeting at the elbow.
             var fw = [-2.83, 1.19, 3.8, 46.64, 7, -7, 84.8];
@@ -1401,6 +1402,88 @@
         })()
     });
 
+    /* Batch 7's third copy (v1.355.0): three more forge keeps, each a
+       dogleg par four on its world's own ground, built the way forge.js →
+       holeOf builds a forged map but all fairway — the owner on the Tree
+       City and the Glowwood: "the fairways dont need to be painted.
+       Everything can be a fairway here". Only the green is painted
+       (render.js → the plate). Each was finished with tools/forge-finish.mjs
+       <id> --tour <tour id>, which wrote its grid, outs, trunks and water
+       into tour-ground.js. `fw` is the band as forge.js lays it: [x0, z0,
+       elbow x, elbow z, width, cup x, cup z]. */
+    function forgedKeep(id, o) {
+        var G = (G3.TOUR_GROUND || {})[id], field = G ? [{ grid: G }] : [];
+        function on(p, inlay) { p.field = field; if (inlay) p.inlay = true; return p; }
+        var ground = on(pad(o.ground[0], o.ground[1], o.ground[2], o.ground[3], 0, 'fairway'));
+        ground.ghost = true;
+        var fw = o.fw, gr = 3;
+        function leg(x0, z0, x1, z1) {
+            return on(A.road({ x: x0, z: z0, dir: Math.atan2(x1 - x0, z1 - z0), w: fw[4], y: 0, kind: 'fairway', caps: true },
+                [['line', Math.hypot(x1 - x0, z1 - z0)]]), true);
+        }
+        var h = world({
+            name: o.name, par: 4, long: true, blurb: o.blurb,
+            pads: [
+                ground,
+                on(pad(o.tee.x - 1, o.tee.z - 1, 2, 2, 0, 'fairway'), true),
+                leg(fw[0], fw[1], fw[2], fw[3]),
+                leg(fw[2], fw[3], fw[5], fw[6]),
+                on(pad(o.cup.x - gr, o.cup.z - gr, 2 * gr, 2 * gr, 0, 'green'), true)
+            ],
+            tee: o.tee, cup: o.cup
+        });
+        marks(h, G);
+        h.paint = true;
+        h.aim = { x: fw[2], z: fw[3] };
+        return h;
+    }
+
+    /* b7-02, rated keep, fun 4, look 4, two on the par four: "Something
+       strange on the fairway. Like some fuzzy shader of some transparent
+       thing still left" — the band's paint, which is gone. Its third forging
+       (batch 6: fun 3, look 4, "you should extend the playable area"). The
+       bot with a person's hands: 3.08. */
+    add({
+        id: 'moor', title: 'Wool on the Thorn', world: 'Wool on the Thorn', kind: 'wild', tier: 2,
+        caption: 'A dogleg left over a Highland moor that is all needle felt, under the cloud caught on its tor. The thorn and the felted boulders are the world\'s own.',
+        theme: 'moor',
+        hole: forgedKeep('moor', {
+            name: 'Wool on the Thorn', ground: [-18, -12, 36, 97],
+            fw: [0.02, 1.2, 0.55, 40.75, 7, -13, 62.69], tee: { x: 0, z: 0 }, cup: { x: -13, z: 62.69 },
+            blurb: 'Up the felted moor and turn left under the tor. The thorn bushes are hard and the moor\'s water is wet; the green sits left on the last rise.'
+        })
+    });
+
+    /* b7-03, rated fix, fun 5, difficulty right, look 5 — the best-rated map
+       the forge has made: "Fairway and green coloring a bit off otherwise
+       nice". The colouring was the plate's paint, a change to the renderer
+       for every world hole rather than to this map, so it went straight in.
+       Its third forging (laid along the wood's corridor in batch 7, lesson
+       14). The bot with a person's hands: 3.17. */
+    add({
+        id: 'bamboo', title: 'The Bamboo Sea', world: 'The Bamboo Sea', kind: 'wild', tier: 2,
+        caption: 'A dogleg par four down a corridor through giant bamboo, where typhoon swells roll over the canopy. The stalks are the world\'s own.',
+        theme: 'bamboo',
+        hole: forgedKeep('bamboo', {
+            name: 'The Bamboo Sea', ground: [-18, -12, 36, 118],
+            fw: [-0.06, 1.2, -1.65, 35.71, 7, -13, 64.93], tee: { x: 0, z: 0 }, cup: { x: -13, z: 64.93 },
+            blurb: 'Down the corridor the wood leaves open, then left through the stalks to the green. The bamboo is hard: thread it or go round.'
+        })
+    });
+
+    /* b7-07, rated keep, fun 4, look 5, `dull`, five on the par four:
+       "Cool." The bot with a person's hands: 3.67, now and then out. */
+    add({
+        id: 'stampede', title: 'Stampede off the Cave Wall', world: 'Stampede off the Cave Wall', kind: 'wild', tier: 2,
+        caption: 'A dogleg par four down a gorge of charcoal and ochre where Chauvet\'s painted herds run free. The rocks are the world\'s own.',
+        theme: 'stampede',
+        hole: forgedKeep('stampede', {
+            name: 'Stampede off the Cave Wall', ground: [-18, -12, 36, 97],
+            fw: [0.1, 1.2, 4, 47.65, 7, -7.69, 73.31], tee: { x: 0, z: 0 }, cup: { x: -7.69, z: 73.31 },
+            blurb: 'Down the gorge with the herd. Drive right of the line to the elbow, then turn back left to a green under the cave wall.'
+        })
+    });
+
     /* ── the shelves ────────────────────────────────────────────────────── */
 
     var KINDS = {
@@ -1411,6 +1494,31 @@
     /* ── the palettes ───────────────────────────────────────────────────── */
 
     var THEMES = {
+        /* The three keeps of v1.355.0, for when their worlds are off. */
+        moor: {
+            sky: [0x6a7488, 0xc9cdd6], fog: 0xb4b8c2,
+            sun: 0xfff0d8, sunPos: [-9, 9, 5], ambient: 0x8c8a9a, ambientI: 0.74,
+            grass: ['#7f7a52', '#706b47'], rail: 0xe6e0d4,
+            birds: true, motes: false,
+            surroundY: -6, surround: 'floor', floor: '#4f4636',
+            water: 0x4f6a7a, side: '#5b5040'
+        },
+        bamboo: {
+            sky: [0x2c4a3a, 0x9fc7b2], fog: 0x7fa996,
+            sun: 0xf2ffe0, sunPos: [-8, 10, 4], ambient: 0x6f9a80, ambientI: 0.72,
+            grass: ['#6e9a3e', '#618a36'], rail: 0xd9e4b8,
+            birds: false, motes: true,
+            surroundY: -6, surround: 'floor', floor: '#2f4424',
+            water: 0x3d7f8a, side: '#3f5a2c'
+        },
+        stampede: {
+            sky: [0x2a1d16, 0xc98a52], fog: 0xa87048,
+            sun: 0xffd2a0, sunPos: [-10, 8, -4], ambient: 0x9a6e4c, ambientI: 0.7,
+            grass: ['#9a7446', '#8a673e'], rail: 0x2b2420,
+            birds: false, motes: true,
+            surroundY: -6, surround: 'floor', floor: '#3a2a20',
+            water: 0x4a5e66, side: '#5a3e2a'
+        },
         /* The Glowwood's palette (v1.351.0, with the hole rebuilt): the
            world's own night — navy into violet, the moon's cold key — moss
            turf that is not the colour of its water (until v1.345.3 the turf

@@ -82,6 +82,7 @@ its own but never looks in `.agents/`, which is why this file exists.
 | [.agents/AGENTS.md](.agents/AGENTS.md) | Workspace-wide rules and the doc map of every per-project doc. |
 | [README.md](README.md) | Layout table, crawler rules, OG/card screenshot recipes, the `tools/` checks. |
 | [golf3d/CLAUDE.md](golf3d/CLAUDE.md) | The game's standing instructions, verification recipes, hole design rules and the traps. |
+| [golf3d/RATINGS.md](golf3d/RATINGS.md) | Every score the owner has given, the meta analysis, and the polish queue (worst-rated holes first). |
 | `*/CLAUDE.md`, `*/README.md` | The same for each other project. Read the one for the folder you are in. |
 
 Put a fact in exactly one place and point at it rather than restating it — that

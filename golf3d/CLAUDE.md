@@ -9,7 +9,13 @@ game (README → "The courses" has the current list), on vendored
 three.js (r128), ES5-flavoured plain JavaScript, no build step. Open
 `index.html` and it runs.
 
-Doc map: **[README.md](README.md)** owns the architecture, the file roles and
+Doc map: **[RATINGS.md](RATINGS.md)** owns every score the owner has given
+(the ledger, word for word), the meta analysis of what the scores share, and
+the **polish queue**: released holes from worst score to best, the order the
+owner wants map polish done in. When a round has no other task, or the owner
+asks for "map polish", take the top open row. Record every pasted
+`FORGE FEEDBACK` copy there before acting on it (FORGE-FEEDBACK.md says how).
+**[README.md](README.md)** owns the architecture, the file roles and
 load order, why each shader is written the way it is, the course-authoring
 vocabulary, and the controls. **[PLAN.md](PLAN.md)** owns the open work —
 what is worth doing next, ordered by impact, with the constraints that stopped
