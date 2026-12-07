@@ -9941,14 +9941,7 @@
         floor.receiveShadow = true;
         group.add(floor);
 
-        var rim = new THREE.Mesh(
-            new THREE.RingGeometry(HR - 0.005, HR + 0.045, 32),
-            new THREE.MeshBasicMaterial({ color: 0xf2f5f0, side: THREE.DoubleSide })
-        );
-        rim.rotation.x = -Math.PI / 2;
-        rim.position.set(cup.x, cup.y + lift + 0.006, cup.z);
-        group.add(rim);
-        R.cupMesh = rim;
+        R.cupMesh = liner;
         // The lip as drawn, for a camera that goes down the cup (startDive).
         R.cupTop = cup.y + lift;
 
