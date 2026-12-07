@@ -7378,7 +7378,7 @@
         var B = P.wallBox(wall, 0);
         if (wall.swing && wall.kind === 'blade') { addFlipper(group, wall, B); return; }
         var still = !(wall.move || wall.spin || wall.swing);
-        var geo = (still && roundRailGeo(wall)) || new THREE.BoxGeometry(wall.w, wall.h, wall.d);
+        var geo = (still && roundRailGeo(wall, R.joins && R.joins.get(wall))) || new THREE.BoxGeometry(wall.w, wall.h, wall.d);
         // One material per kind, shared by every wall wearing it (see
         // buildSurfaces) — a hole has up to twenty rails and one coat of paint.
         // …and a wall that never moves is drawn with the rest of its kind.
@@ -7808,8 +7808,8 @@
             for (j = 0; j < n; j++) {
                 f = frames[j];
                 for (k = 0; k < sg.length; k++) {
-                    var p = sg[k];
-                    pos.push(f.o[0] + f.s[0] * p[0], f.o[1] + p[1], f.o[2] + f.s[1] * p[0]);
+                    var p = sg[k], sh = (f.k || 0) * p[0];
+                    pos.push(f.o[0] + f.s[0] * p[0] + f.t[0] * sh, f.o[1] + p[1], f.o[2] + f.s[1] * p[0] + f.t[1] * sh);
                     nrm.push(f.s[0] * p[2], p[3], f.s[1] * p[2]);
                 }
             }
@@ -7828,8 +7828,11 @@
             var b0 = pos.length / 3;
             pos.push(fr.o[0] + fr.s[0] * cs, fr.o[1] + cy, fr.o[2] + fr.s[1] * cs);
             nrm.push(fr.t[0] * sgn, 0, fr.t[1] * sgn);
+            var fk = fr.k || 0;
+            pos[b0 * 3] += fr.t[0] * fk * cs; pos[b0 * 3 + 2] += fr.t[1] * fk * cs;
             for (m = 0; m < ring.length; m++) {
-                pos.push(fr.o[0] + fr.s[0] * ring[m][0], fr.o[1] + ring[m][1], fr.o[2] + fr.s[1] * ring[m][0]);
+                var rs = ring[m][0];
+                pos.push(fr.o[0] + fr.s[0] * rs + fr.t[0] * fk * rs, fr.o[1] + ring[m][1], fr.o[2] + fr.s[1] * rs + fr.t[1] * fk * rs);
                 nrm.push(fr.t[0] * sgn, 0, fr.t[1] * sgn);
             }
             for (m = 0; m < ring.length; m++) {
@@ -7845,19 +7848,103 @@
         return geo;
     }
 
-    /* A still rail's geometry, centred as BoxGeometry(w, h, d) would be, or
-       null when the wall is not a rail shape (a block, a slab, a sloped top). */
-    function roundRailGeo(wall) {
+    function roundRailOK(wall) {
         var kind = wall.kind || 'rail';
-        if (kind !== 'rail' || wall.slope || wall.tower || !(wall.h > 0.2)) return null;
+        if (kind !== 'rail' || wall.slope || wall.tower || !(wall.h > 0.2)) return false;
+        if (wall.move || wall.spin || wall.swing || wall.orbit || wall.bend) return false;
         var along = wall.w >= wall.d, len = along ? wall.w : wall.d, t = along ? wall.d : wall.w;
-        if (t > 0.7 || len < t * 1.5) return null;
+        return t <= 0.7 && len >= t * 1.5;
+    }
+
+    /* Where two rounded rails meet (v1.356.1). A rail used to be a box, and
+       two boxes overlapping at a corner made a clean square block. Rounded
+       over, the same overlap does not: at an outside corner each rail's
+       flat end stands proud of the other's rounded edge (a square post with
+       the profile cut off it), and at the inside corner the two rounded
+       edges cross and leave a pit — the little ▽ notch on top of every
+       corner, and on every joint of a curve laid as chords (the owner,
+       Endless's gold rails). So the drawn rails are joined the way a
+       moulding is: each end that meets another rail at an angle is run to
+       where the two centre lines cross and cut on the bisector (a mitre), so
+       the profile turns the corner whole; a rail that ends against the side
+       of another (a T) is run to that one's centre line, inside it. Only the
+       drawing changes — the ball still meets the boxes.
+
+       Returns, per wall, null or [end0, end1]: each null or { d, k } —
+       `d` how far the end moves outward along the rail, `k` how far the
+       end face leans outward per unit across it (the mitre's shear). */
+    function railJoins(walls) {
+        var info = [], i, j, a;
+        for (i = 0; i < walls.length; i++) {
+            var w = walls[i];
+            if (!roundRailOK(w)) { info.push(null); continue; }
+            var B = P.wallBox(w, 0), along = w.w >= w.d, cy = Math.cos(B.yaw), sy = Math.sin(B.yaw);
+            var tl = along ? [1, 0] : [0, 1], sl = along ? [0, 1] : [-1, 0];
+            info.push({
+                c: [B.cx, B.cz], L: (along ? w.w : w.d) / 2, th: along ? w.d : w.w,
+                top: B.base + w.h,
+                T: [tl[0] * cy + tl[1] * sy, -tl[0] * sy + tl[1] * cy],
+                S: [sl[0] * cy + sl[1] * sy, -sl[0] * sy + sl[1] * cy]
+            });
+        }
+        function cross(u, v) { return u[0] * v[1] - u[1] * v[0]; }
+        var out = [];
+        for (i = 0; i < walls.length; i++) {
+            var I = info[i];
+            if (!I) { out.push(null); continue; }
+            var ends = [null, null];
+            for (a = 0; a < 2; a++) {
+                var sgn = a ? 1 : -1, e = [I.T[0] * sgn, I.T[1] * sgn], best = null;
+                for (j = 0; j < walls.length; j++) {
+                    var J = info[j];
+                    if (j === i || !J) continue;
+                    var cr = cross(I.T, J.T);
+                    if (Math.abs(cr) < 0.03) continue;
+                    var df = [J.c[0] - I.c[0], J.c[1] - I.c[1]];
+                    var al = cross(df, J.T) / cr, be = cross(df, I.T) / cr;
+                    var dl = (al - sgn * I.L) * sgn;           // > 0: the crossing lies past this end
+                    if (Math.abs(dl) > Math.max(I.th, J.th) + 0.02) continue;
+                    if (Math.abs(be) > J.L + I.th + 0.02) continue;
+                    var cand;
+                    if (J.L - Math.abs(be) < I.th + 0.02) {
+                        // A corner: both rails end here. Mitre, if they match.
+                        if (Math.abs(I.top - J.top) > 0.03 || Math.abs(I.th - J.th) > 0.02) continue;
+                        var ej = be > 0 ? J.T : [-J.T[0], -J.T[1]];
+                        var n = [e[0] - ej[0], e[1] - ej[1]], nl = Math.hypot(n[0], n[1]);
+                        if (nl < 1e-6) continue;
+                        n = [n[0] / nl, n[1] / nl];
+                        var en = e[0] * n[0] + e[1] * n[1];
+                        if (en < 0.3) continue;
+                        cand = { d: dl, k: -(I.S[0] * n[0] + I.S[1] * n[1]) / en, rank: 0 };
+                    } else {
+                        // A T: this one ends against the side of that one.
+                        if (I.top > J.top + 0.03) continue;
+                        cand = { d: dl, k: 0, rank: 1 };
+                    }
+                    if (!best || cand.rank < best.rank ||
+                        (cand.rank === best.rank && Math.abs(cand.d) < Math.abs(best.d))) best = cand;
+                }
+                ends[a] = best;
+            }
+            out.push(ends[0] || ends[1] ? ends : null);
+        }
+        return out;
+    }
+
+    /* A still rail's geometry, centred as BoxGeometry(w, h, d) would be, or
+       null when the wall is not a rail shape (a block, a slab, a sloped top).
+       `jn` is its entry from railJoins, if any. */
+    function roundRailGeo(wall, jn) {
+        if (!roundRailOK(wall)) return null;
+        var along = wall.w >= wall.d, len = along ? wall.w : wall.d, t = along ? wall.d : wall.w;
         var prof = railProfile(t, wall.h, -wall.h / 2);
         // along x: s = (0, 1) in (x, z); along z: s = (-1, 0) — along × up both times.
         var T = along ? [1, 0] : [0, 1], S = along ? [0, 1] : [-1, 0];
+        var e0 = (jn && jn[0]) || { d: 0, k: 0 }, e1 = (jn && jn[1]) || { d: 0, k: 0 };
+        var h0 = len / 2 + e0.d, h1 = len / 2 + e1.d;
         return sweepRail(prof, [
-            { o: [-T[0] * len / 2, 0, -T[1] * len / 2], s: S, t: T },
-            { o: [T[0] * len / 2, 0, T[1] * len / 2], s: S, t: T }
+            { o: [-T[0] * h0, 0, -T[1] * h0], s: S, t: T, k: -e0.k },
+            { o: [T[0] * h1, 0, T[1] * h1], s: S, t: T, k: e1.k }
         ]);
     }
 
@@ -7923,7 +8010,21 @@
             if (!e[0]) return;
             var ex = b.cx + Math.cos(e[1]) * b.R, ez = b.cz + Math.sin(e[1]) * b.R, eh = b.h;
             if (b.slope) eh = b.slope.y + b.slope.sx * (ex - b.slope.x0) + b.slope.sz * (ez - b.slope.z0) + b.slope.h - b.base;
-            var cap = new THREE.Mesh(new THREE.CylinderGeometry(b.t / 2, b.t / 2, eh, 16), mat);
+            /* On a rounded kerb the cap is turned on the rail's own profile
+               (a post with the same rounded-over top), or a flat-topped
+               cylinder stands proud of the rail as a knob at every end. */
+            var cg;
+            if (rounded) {
+                var cr = Math.min(b.t * 0.42, 0.12, eh * 0.3), hw = b.t / 2, lp = [new THREE.Vector2(0, -eh / 2)], q;
+                lp.push(new THREE.Vector2(hw, -eh / 2), new THREE.Vector2(hw, eh / 2 - cr));
+                for (q = 1; q <= 4; q++) {
+                    var qa = q / 4 * Math.PI / 2;
+                    lp.push(new THREE.Vector2(hw - cr + Math.cos(qa) * cr, eh / 2 - cr + Math.sin(qa) * cr));
+                }
+                lp.push(new THREE.Vector2(0, eh / 2));
+                cg = new THREE.LatheGeometry(lp, 20);
+            } else cg = new THREE.CylinderGeometry(b.t / 2, b.t / 2, eh, 16);
+            var cap = new THREE.Mesh(cg, mat);
             cap.position.set(ex, b.base + eh / 2, ez);
             cap.castShadow = true;
             cap.receiveShadow = true;
@@ -11230,6 +11331,8 @@
         // Rails, trunks and rocks that stand still are gathered as they are
         // built and left as one mesh a material (stand, standAll).
         R.standing = {};
+        var jl = railJoins(hole.walls);
+        R.joins = { get: function (w) { var ix = hole.walls.indexOf(w); return ix < 0 ? null : jl[ix]; } };
         for (i = 0; i < hole.walls.length; i++) {
             if (!hole.walls[i].bend) { addWall(g, hole.walls[i]); continue; }
             if (bends.indexOf(hole.walls[i].bend) < 0) {
@@ -11237,6 +11340,7 @@
                 addBend(g, hole.walls[i].bend);
             }
         }
+        R.joins = null;
         standAll(g);
         addRailShade(g, hole);
         addMoverShade(hole);
