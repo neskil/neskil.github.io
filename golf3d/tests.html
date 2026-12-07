@@ -40,6 +40,7 @@
     <script src="js/scoring.js"></script>
     <script src="js/swing.js"></script>
     <script src="js/school.js"></script>
+    <script src="js/monitor.js"></script>
     <script src="js/minimap.js"></script>
     <script src="js/flyover.js"></script>
     <script src="js/replay.js"></script>
@@ -5577,6 +5578,100 @@
             assert('running out of swing is not clean', !SC.clean(ran));
             assert('the live step says what to do', /strike/i.test(SC.stepFor(SW.start(0.5))));
             assert('the why names the real bonus', /\d+% further/.test(SC.WHY), SC.WHY);
+        })();
+
+        section('The range\'s launch monitor and coach');
+        /* monitor.js: the numbers a launch monitor shows off one flight, the
+           coach's lines about it, the shots to practise and the bag card. The
+           flight here is flown for real through physics, as game.js measures
+           it, so a change to the air or the clubs that breaks a number shows. */
+        (function () {
+            var M = G3.monitor, range = G3.courseById('range').holes[0];
+            function fly(clubId, opt) {
+                opt = opt || {};
+                var club = C.CLUBS.filter(function (c) { return c.id === clubId; })[0];
+                // Off to one side of the tee: straight down the middle is the
+                // range's flag, on the 200 m green, and a driver finds it.
+                var w = P.createWorld(range, { x: range.tee.x - 3, z: range.tee.z }, 0);
+                var loft = club.loft * (opt.topped ? C.SHAPE.TOPPED_LOFT : 1);
+                P.launch(w, 0, P.deliver(club.power * (opt.frac || 1), club.power), loft, opt.bite !== undefined ? opt.bite : club.bite, opt.topped);
+                w.spin = opt.curl || 0;
+                var b = w.ball, vh = Math.hypot(b.vx, b.vz);
+                var f = { club: club, v: Math.hypot(vh, b.vy), vy: b.vy, vh: vh, dir: 0, bite: b.bite, curl: w.spin,
+                          topped: !!opt.topped, frac: opt.frac || 1, apex: 0, hang: 0, land: null };
+                var y0 = b.y, t = 0, prev = null;
+                for (var i = 0; i < 20000 && !P.done(w); i++) {
+                    P.advance(w, 1 / 120, {});
+                    t += 1 / 120;
+                    f.apex = Math.max(f.apex, b.y - y0);
+                    if (w.firstLand && !f.hang) { f.hang = t; f.land = prev; }
+                    if (!w.firstLand) prev = { vy: b.vy, vh: Math.hypot(b.vx, b.vz) };
+                }
+                var o = w.origin, fl = w.firstLand;
+                f.carry = fl ? Math.hypot(fl.x - o.x, fl.z - o.z) : 0;
+                f.total = Math.hypot(b.x - o.x, b.z - o.z);
+                f.offline = -(b.x - o.x);
+                f.curve = fl ? -(fl.x - o.x) : 0;
+                f.scale = G3.distance.scale(range);
+                return M.measure(f);
+            }
+            var seven = fly('iron');
+            var n7 = M.norms('iron');
+            assert('monitor: a stock 7 iron launches at its loft', Math.abs(seven.launch - C.CLUBS.filter(function (c) { return c.id === 'iron'; })[0].loft * 180 / Math.PI) < 1.5, seven.launch.toFixed(1));
+            assert('monitor: …starts and stays on the line', Math.abs(seven.dir) < 0.1 && Math.abs(seven.axis) < 0.1 && Math.abs(seven.curve) < 0.5);
+            assert('monitor: …spins inside its club\'s band', seven.spin >= n7.spinLo && seven.spin <= n7.spinHi, seven.spin);
+            assert('monitor: …carries less than it runs out to, and flies for 3–8 s', seven.carry > 50 && seven.total > seven.carry && seven.hang > 3 && seven.hang < 8,
+                   seven.carry.toFixed(0) + ' / ' + seven.total.toFixed(0) + ' m, ' + seven.hang.toFixed(1) + ' s');
+            assert('monitor: …comes down steeper than it went up', seven.desc > seven.launch, seven.desc.toFixed(0) + '° vs ' + seven.launch.toFixed(0) + '°');
+            assert('monitor: the stock check passes it', M.shotById('stock').check(seven).ok);
+            var drv = fly('driver'), lob = fly('lob');
+            assert('monitor: the driver is the fastest ball and the lob the slowest', drv.speed > seven.speed && seven.speed > lob.speed,
+                   drv.speed.toFixed(0) + ' / ' + seven.speed.toFixed(0) + ' / ' + lob.speed.toFixed(0) + ' mph');
+            assert('monitor: …a full driver reads like one (140–180 mph)', drv.speed > 140 && drv.speed < 180, drv.speed.toFixed(0));
+            assert('monitor: spin climbs with loft', drv.spin < seven.spin && seven.spin < lob.spin, drv.spin + ' / ' + seven.spin + ' / ' + lob.spin);
+            assert('monitor: the lob is high and soft', M.shotById('high').check(lob).ok, lob.launch.toFixed(0) + '° up, ' + lob.desc.toFixed(0) + '° down');
+            // Curl: + is left (a draw), and a draw's axis tilts left.
+            var draw = M.measure({ club: C.CLUBS[1], v: 30, vy: 5, vh: 30, curl: C.SHAPE.SPIN_MAX, curve: -2, scale: C.LONG_M, hang: 1 });
+            var fade = M.measure({ club: C.CLUBS[1], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 2, scale: C.LONG_M, hang: 1 });
+            assert('monitor: a draw\'s spin axis tilts left and a fade\'s right', draw.axis < -5 && fade.axis > 5, draw.axis.toFixed(1) + ' / ' + fade.axis.toFixed(1));
+            assert('monitor: the draw and fade checks tell them apart',
+                M.shotById('draw').check(draw).ok && !M.shotById('draw').check(fade).ok &&
+                M.shotById('fade').check(fade).ok && !M.shotById('fade').check(draw).ok);
+            var topped = fly('iron', { topped: true });
+            assert('monitor: a topped strike reads as a low punch', M.shotById('low').check(topped).ok,
+                   topped.spin + ' rpm, ' + topped.launch.toFixed(1) + '°');
+            var spun = fly('wedge', { bite: Math.min(0.95, (C.CLUBS.filter(function (c) { return c.id === 'wedge'; })[0].bite || 0) + C.SHAPE.BACKSPIN) });
+            assert('monitor: a backspin wedge spins well over a stock one', spun.spin > M.norms('wedge').spinHi, spun.spin);
+            // Every shot on the card can be played from the range's bag, says
+            // how to drag it, and answers every flight with a sentence.
+            M.SHOTS.forEach(function (sh) {
+                assert('monitor: ' + sh.name + ' can be played from the range\'s bag',
+                    sh.need.some(function (id) { return range.bag.indexOf(id) >= 0; }));
+                assert('monitor: ' + sh.name + ' says how to drag it', sh.drag.length >= 2 && !!sh.meter && !!sh.want);
+                [seven, drv, lob, topped, draw].forEach(function (m) {
+                    var v = sh.check(m);
+                    assert('monitor: ' + sh.name + ' answers a ' + m.club + ' with a sentence', typeof v.ok === 'boolean' && /\w/.test(v.says));
+                });
+            });
+            // The coach talks about the drag when there was one.
+            var leanR = M.coach(M.measure({ club: C.CLUBS[5], v: 20, vy: 7, vh: 19, dir: 0.08, scale: C.LONG_M, hang: 1, carry: 20, total: 25 }),
+                { read: { angle: 0.12, tempo: { amount: 0 }, curve: 0 } });
+            assert('coach: a swipe that leaned right is told so', /leaned \d+° to the right/.test(leanR[0].text), leanR[0].text);
+            var junk = M.coach(seven, { read: { junk: { kind: 'duff' } } });
+            assert('coach: a scribble gets one line and it says swing', junk.length === 1 && /pull down/i.test(junk[0].text));
+            var slice = M.coach(M.measure({ club: C.CLUBS[1], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 4, scale: C.LONG_M, hang: 1 }),
+                { read: { angle: 0, curve: 0.8, tempo: { amount: 0 } } });
+            assert('coach: a big curve right is a slice, blamed on the loop', /slice/.test(slice[0].text) && /left side/.test(slice[0].text), slice[0].text);
+            assert('coach: never more than three lines', M.coach(fly('iron', { topped: true, frac: 0.6 }), { read: { angle: 0.3, tempo: { amount: -0.5 }, curve: 0.9 } }).length <= 3);
+            assert('coach: a clean stock shot is praised', M.coach(seven, {})[0].tier === 'good');
+            // The bag card.
+            var card = M.gapNormalise({ iron: { n: 2, carry: 200, total: 260 }, driver: { n: 0, carry: 1, total: 1 }, x: 'junk' });
+            assert('bag card: junk is dropped from storage', Object.keys(card).join() === 'iron', JSON.stringify(card));
+            M.gapAdd(card, drv, true);
+            M.gapAdd(card, topped, false);
+            var rows = M.gapRows(card);
+            assert('bag card: a mishit is not counted, and the longest club is first',
+                rows.length === 2 && rows[0].id === 'driver' && rows[1].n === 2 && Math.abs(rows[1].carry - 100) < 1e-9, JSON.stringify(rows));
         })();
 
         section('The drop');

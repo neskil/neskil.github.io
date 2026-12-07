@@ -3892,6 +3892,146 @@ kbd {
 
 .sc-load:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 
+/* The range's launch monitor (game.js "the launch monitor", monitor.js).
+   Dressed as a simulator's screen — near-black glass, bright figures — so it
+   reads as an instrument rather than another card of the game's. */
+.lm {
+    --lm-ink: #e9f3ee;
+    --lm-dim: #8fa69c;
+    --lm-hot: #5be3a6;
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    width: min(40ch, calc(100% - 24px));
+    max-height: calc(100% - 150px);
+    overflow-y: auto;
+    z-index: 4;
+    line-height: 1.3;
+    border-radius: 8px;
+    background: rgba(8, 14, 13, 0.88);
+    border: 1px solid rgba(91, 227, 166, 0.28);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    color: var(--lm-ink);
+    transition: opacity 0.2s;
+}
+.lm[hidden] { display: none; }
+/* With the swing school up as well (the dev meter), the monitor takes the
+   other side, under the view controls. */
+.school:not([hidden]) ~ .lm { left: auto; right: 12px; top: 120px; }
+.stage.flying .lm,
+.stage.replaying .lm { opacity: 0; pointer-events: none; }
+
+.lm-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.7rem;
+    font: inherit;
+    font-size: 0.8rem;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-align: left;
+}
+.lm-head:focus-visible { outline: 2px solid var(--lm-hot); outline-offset: -2px; border-radius: 8px; }
+.lm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lm-hot); box-shadow: 0 0 8px var(--lm-hot); flex: none; }
+.lm-title { font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.7rem; flex: none; }
+.lm-strip { flex: 1; text-align: right; color: var(--lm-dim); font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lm-strip b { color: var(--lm-ink); font-variant-numeric: tabular-nums; }
+.lm-caret { transition: transform 0.2s; color: var(--lm-dim); }
+.lm:not(.open) .lm-caret { transform: rotate(-90deg); }
+.lm:not(.open) .lm-body { display: none; }
+.lm.open .lm-strip { display: none; }
+.lm.open .lm-head { justify-content: flex-start; }
+.lm.open .lm-caret { margin-left: auto; }
+
+.lm-body { padding: 0 0.7rem 0.7rem; }
+.lm-tabs { display: flex; gap: 0.3rem; margin-bottom: 0.55rem; }
+.lm-tab {
+    flex: 1;
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.25rem 0.4rem;
+    border-radius: 6px;
+    border: 1px solid rgba(143, 166, 156, 0.35);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--lm-dim);
+    cursor: pointer;
+}
+.lm-tab:hover { color: var(--lm-ink); }
+.lm-tab.on { background: var(--lm-hot); border-color: transparent; color: #06140e; }
+
+.lm-club { font-size: 0.72rem; font-weight: 700; color: var(--lm-hot); margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.lm-club span { color: var(--lm-dim); font-weight: 500; text-transform: none; letter-spacing: 0; }
+.lm-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-bottom: 0.5rem; }
+.lm-tile { background: rgba(255, 255, 255, 0.05); border-radius: 4px; padding: 0.25rem 0.35rem; min-width: 0; }
+.lm-tile span { display: block; font-size: 0.58rem; color: var(--lm-dim); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lm-tile b { display: block; font-size: 0.92rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lm-tile b i { font-style: normal; font-size: 0.62rem; color: var(--lm-dim); margin-left: 2px; font-weight: 500; }
+.lm-tile.big b { font-size: 1.25rem; color: var(--lm-hot); }
+.lm-tile.big { grid-column: span 1; }
+.lm-tile[data-k="speed"] { grid-column: span 1; }
+
+.lm-verdict { margin: 0 0 0.4rem; font-size: 0.78rem; font-weight: 700; padding: 0.3rem 0.45rem; border-radius: 4px; }
+.lm-verdict.good { background: rgba(91, 227, 166, 0.14); color: var(--lm-hot); }
+.lm-verdict.bad { background: rgba(212, 132, 108, 0.14); color: var(--over); }
+.lm-tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.lm-tips li { font-size: 0.76rem; padding-left: 0.9rem; position: relative; }
+.lm-tips li::before { content: ''; position: absolute; left: 0; top: 0.42em; width: 6px; height: 6px; border-radius: 50%; background: var(--lm-dim); }
+.lm-tips li.good::before { background: var(--lm-hot); }
+.lm-tips li.warn::before { background: var(--accent); }
+.lm-tips li.bad::before { background: var(--over); }
+.lm-note { margin: 0; font-size: 0.76rem; color: var(--lm-dim); }
+.lm-note b { color: var(--lm-ink); }
+
+.lm-shots { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.5rem; }
+.lm-shot {
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid rgba(143, 166, 156, 0.35);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--lm-ink);
+    cursor: pointer;
+}
+.lm-shot i { font-style: normal; margin-right: 0.3rem; color: var(--lm-hot); }
+.lm-shot.on { background: var(--lm-hot); color: #06140e; border-color: transparent; }
+.lm-shot.on i { color: #06140e; }
+.lm-what { margin: 0 0 0.45rem; font-size: 0.76rem; }
+.lm-h { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--lm-hot); margin: 0.2rem 0 0.25rem; }
+.lm-drag { margin: 0 0 0.45rem; padding-left: 1.1rem; font-size: 0.76rem; display: grid; gap: 0.2rem; }
+.lm-pic { float: right; width: 44px; height: 70px; margin: 0 0 0.3rem 0.5rem; }
+.lm-pic .start, .lm-pic .line { stroke: rgba(255, 255, 255, 0.25); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.lm-pic .down { stroke: var(--lm-dim); stroke-width: 3; fill: none; stroke-linecap: round; }
+.lm-pic .upw { stroke: var(--lm-hot); stroke-width: 3.5; fill: none; stroke-linecap: round; }
+.lm-pic .press { fill: var(--lm-ink); }
+.lm-pic .stop { fill: var(--over); }
+.lm-take, .lm-stop {
+    width: 100%;
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.38rem;
+    border-radius: 5px;
+    margin-top: 0.3rem;
+    cursor: pointer;
+}
+.lm-take { border: 1px solid rgba(91, 227, 166, 0.55); background: rgba(91, 227, 166, 0.14); color: var(--lm-ink); }
+.lm-stop { border: 1px solid rgba(143, 166, 156, 0.3); background: none; color: var(--lm-dim); }
+
+.lm-gap { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.lm-gap th { text-align: left; font-size: 0.58rem; color: var(--lm-dim); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; padding-bottom: 0.2rem; }
+.lm-gap td { padding: 0.15rem 0.3rem 0.15rem 0; white-space: nowrap; }
+.lm-bar { width: 40%; position: relative; }
+.lm-bar i { display: inline-block; height: 6px; background: var(--lm-hot); vertical-align: middle; border-radius: 3px 0 0 3px; }
+.lm-bar i.roll { background: rgba(91, 227, 166, 0.35); border-radius: 0 3px 3px 0; }
+.lm-bar em { font-style: normal; font-size: 0.6rem; color: var(--lm-dim); margin-left: 0.25rem; }
+
 /* The plan under the blurb. Full width of the card, and given a floor of its
    own so a hole whose ground does not fill the frame still reads as a shape on
    a surface rather than as a stain. */
@@ -4457,6 +4597,7 @@ body.compact-ui .viewctl { top: 52px; right: 10px; }
    first three and a half seconds of the hole, which is the flyover. */
 body.compact-ui .hole-card { top: 52px; left: 10px; }
 body.compact-ui .school { top: 52px; left: 10px; }
+body.compact-ui .lm { top: 52px; left: 10px; }
 body.compact-ui .picker { padding-top: 52px; }
 
 /* Narrow enough that the view bar and the hole's figures cannot share a line:
@@ -4472,11 +4613,13 @@ body.compact-ui .picker { padding-top: 52px; }
     }
     body.compact-ui .hole-card { top: 122px; }
     body.compact-ui .school { top: 122px; left: 10px; right: 10px; width: auto; }
+    body.compact-ui .lm { top: 122px; left: 10px; right: 10px; width: auto; }
 
     /* Folded, the row is not there to be cleared: everything under it comes
        back up by exactly the height it stopped taking. */
     body.compact-ui .stage.view-collapsed .hole-card { top: 90px; }
     body.compact-ui .stage.view-collapsed .school { top: 90px; }
+    body.compact-ui .stage.view-collapsed .lm { top: 90px; }
 }
 
 /* A phone's top two rows as two rows of one grid rather than two loose
@@ -4542,9 +4685,11 @@ body.compact-ui .picker { padding-top: 52px; }
     body.compact-ui .fs-prompt,
     body.compact-ui .hole-card,
     body.compact-ui .school,
+    body.compact-ui .lm,
     body.compact-ui .mini-map { top: 138px; }
     body.compact-ui .stage.view-collapsed .hole-card,
     body.compact-ui .stage.view-collapsed .school,
+    body.compact-ui .stage.view-collapsed .lm,
     body.compact-ui .stage.view-collapsed .mini-map { top: 104px; }
     body.compact-ui .picker { padding-top: 58px; }
 }
@@ -4617,6 +4762,7 @@ body.compact-ui .picker { padding-top: 52px; }
     body.compact-ui .fs-prompt { top: 112px; }
     body.compact-ui .hole-card { top: 44px; }
     body.compact-ui .school { top: 44px; }
+    body.compact-ui .lm { top: 44px; }
     body.compact-ui button.chip { padding: 0.3rem 0.55rem; font-size: 0.75rem; }
 
     /* Sideways there is no room for a third line of it: the name and the

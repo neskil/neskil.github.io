@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.347.1';
+G3.VERSION = '1.348.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1324,6 +1324,8 @@ G3.CONFIG = {
     FS_AUTO_KEY: 'loftLinks.fsAuto',
     // Swing school progress on the range: a count per lesson (school.js).
     SCHOOL_KEY: 'loftLinks.school',
+    // The range's launch monitor: the bag card (carry per club) and the shot being practised (monitor.js).
+    MONITOR_KEY: 'loftLinks.monitor',
     /* Set the first time a round is played fullscreen, and never unset: it is
        what stops the ⛶ chip reminding someone who already knows. */
     FS_SEEN_KEY: 'loftLinks.fsSeen',
