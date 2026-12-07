@@ -72,6 +72,7 @@ them.
 | `js/scoring.js` | Scorecard arithmetic and the save file. |
 | `js/swing.js` | The swing gate (what a shot past a full swing costs), shot shapes, the arithmetic of the four swing styles and the strike grade. No DOM, no three.js. |
 | `js/school.js` | The range's swing school: the lessons, what passes one, and what to say while the marker moves. No DOM, no three.js. |
+| `js/monitor.js` | The range's launch monitor and coach: the numbers off one flight (ball speed, launch, spin, spin axis, height, hang time, land angle, carry, total, curve, side), the coach's lines about why it flew like that, the shots to practise with the drag that plays each, and the bag card. No DOM, no three.js. |
 | `js/audio.js` | Synthesised sound effects, the weather's sound bed, the mute and the tab-out — no audio files to ship. |
 | `js/music.js` | The house band: a smooth jazz quartet, synthesised a bar at a time. |
 | `js/themes.js` | What each course looks like: a palette per theme, and nothing else. |
@@ -781,6 +782,43 @@ The range itself names its targets: `hole.targets` (courses.js) is the one
 list the greens, the distance boards (render.js → `addBoards`, alternating
 sides so they do not queue behind each other) and the readout after every
 ball ("7 Iron · 15.5 m (carry 6.5) — past the 10 m board") are all made from.
+
+### Indoors: the simulator bay and its launch monitor
+
+The owner asked for "a TrackMan simulator in the game, only on the range, that
+gives you tips — a coach that shows spin and how to drag for different
+shots", and then for it to be indoors. So the range is a simulator bay now:
+
+- **The room** (render.js → `addBay`): carpet, dark acoustic walls, a
+  ceiling of light panels, a projector, a launch-monitor unit on the floor
+  beside the mat, and in front of the mat the impact screen — the range
+  itself, seen through a black bezel with a green glow round the picture.
+  It is decoration only (physics never hears of it), it adds no lights (the
+  panels are unlit materials), and it is drawn only while the camera is
+  inside it (`R.bay.visible`, in `frame`): the chase leaving after a drive,
+  or the flyover, would otherwise show a box on a lawn. `BAY.BACK` is deep
+  because the seat sits further back on a tall screen (an iPad's is two
+  units behind the tee). The screen's header is low enough to be in a
+  portrait phone's picture, and still above the line of sight to every
+  club's apex. The range's sky is always clear (weather.js `pick`; W still
+  changes it) and the wind reads "indoors".
+- **The monitor** (`js/monitor.js`, game.js → "the launch monitor"): every
+  ball is measured — `lmLaunch` at the strike, `lmTrack` each frame until it
+  lands, `lmFinish` when it stops (or is holed) — and the panel in the
+  range's top-left corner shows it as a simulator does: twelve tiles, a
+  verdict, and up to three coach lines. Carry, total, side, curve, height
+  and the angles are the simulation's own; ball speed and spin are dressed
+  (monitor.js says how), so they move the right way and by the right
+  relative amounts. The coach reads the swipe (`read.angle`, `read.curve`,
+  `read.tempo`) so it can talk about the drag, not just the ball.
+- **Practise**: seven shots — stock, draw, fade, spinner, high & soft, low
+  punch, max drive — each with what it is, how to drag it (with a drawing of
+  the drag), how to play it on the dev meter, what the monitor should show,
+  and a `check` that marks every ball against it.
+- **My bag**: average carry and total per club over full, straight, unshaped
+  shots (`MONITOR_KEY`), so the course's club choice has numbers behind it.
+- It is folded to a one-line strip on a phone; tap for the rest. With the
+  swing school up as well (the dev meter) it moves to the right-hand side.
 
 ### The picker
 
@@ -7920,6 +7958,30 @@ round from it the player has walked, and `updateCamera` is where the two meet.
   the ball every time the aim turns.
 - **Overview**, backed off along the aim line far enough to fit the hole's
   bounding radius inside the narrower of the two frustum half-angles.
+
+**Always smooth** (v1.353.0, the owner: "avoid some unnecessary movements as
+much as possible … a smooth camera, that is always smooth"). The eye and the
+look chase the seat on a critically damped spring (`render.js → seatSpring`)
+rather than a lerp. A lerp moves at full speed the frame its seat moves, so
+every tap of the aim, every V and the strike itself was a jolt — measured with
+a fixed-step recorder on Seaside 2, 6,000 u/s² and 550°/s on Follow → Side,
+325 u/s² at the strike. The spring has the lerp's lag on a steady follow
+(stiffness twice the lerp's rate), starts and stops gently and never
+overshoots; a seat a long way off is chased more softly (by the square root of
+the distance past `SEAT_FAR`), so V turns the view in about a second instead of
+whipping it. A camera with its own path (the drop, the dive, the intro, the
+replay, the lap, the long game's chase) hands its speed to the spring when it
+lets go. Mode switches are now 414 u/s² and 4.5 rad/s at the peak, the strike
+under 10. The strike/landing flinch (`KICK`) is off for the same reason; the
+long game's presets had already taken it and the speed zoom out.
+
+**Under the sea, the camera stays under the sea.** `backdrop.mjs → ceilAt`
+gives the hole height of a ceiling for a world Portals never flies out of the
+water (`SURFACE`, by world: the Kelp Cathedral's, set under its kelp canopy),
+and `updateCamera` eases the eye under it along the line it is looking down, so
+the map comes closer rather than tipping. Above it, Slack Water's map was the
+sea's surface seen from its wrong side with the hole drawn on it, and The
+Nave's own tee seat stood just over the water.
 
 **The overview lifts the weather.** It used to be worthless on half the courses
 and worse than worthless on a misty one: the fog distances are the theme's,

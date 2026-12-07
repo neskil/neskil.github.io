@@ -317,6 +317,9 @@
        override — a query parameter or the W key — wins for the whole round. */
     function pick(courseId, holeIndex, theme) {
         if (W.override && KINDS[W.override]) return KINDS[W.override];
+        // The range is a simulator bay indoors (render.js addBay): what is on
+        // its screen is always a fine day. W still changes it, for a look.
+        if (courseId === 'range') return KINDS.clear;
         var list = order(courseId, theme);
         return KINDS[list[holeIndex % list.length]] || KINDS.fair;
     }

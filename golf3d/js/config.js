@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.351.1';
+G3.VERSION = '1.353.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -990,7 +990,13 @@ G3.CONFIG = {
     /* Feel. None of this touches the simulation — it is what the shot looks
        and sounds like while you are winding it up and after you let go. */
     OVERSWING: 0.85,      // past this fraction the meter turns and the arrow reddens
-    KICK: 0.55,           // camera punch on impact, in units of pull-back
+    /* The camera's flinch on a strike, a landing, a splash (`R.cam.kick`),
+       in units of pull-back. Off since v1.353.0 (the owner: "avoid some
+       unnecessary movements as much as possible … a smooth camera, that is
+       always smooth"): a lunge at the ball and back in a third of a second
+       was the sharpest move the camera made on a mini hole. The long game's
+       presets had already taken it out (LONG_CAM.PUNCH 0). */
+    KICK: 0,
     TRAIL: 56,            // ball trail samples (a ring; enough for LIFE at 30+ fps)
     /* The speed streak behind a moving ball (render.js → buildTrail). Half
        its width at the head, in ball radii, narrowing to nothing over LIFE
@@ -1335,6 +1341,8 @@ G3.CONFIG = {
     FS_AUTO_KEY: 'loftLinks.fsAuto',
     // Swing school progress on the range: a count per lesson (school.js).
     SCHOOL_KEY: 'loftLinks.school',
+    // The range's launch monitor: the bag card (carry per club) and the shot being practised (monitor.js).
+    MONITOR_KEY: 'loftLinks.monitor',
     /* Set the first time a round is played fullscreen, and never unset: it is
        what stops the ⛶ chip reminding someone who already knows. */
     FS_SEEN_KEY: 'loftLinks.fsSeen',

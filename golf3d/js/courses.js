@@ -12458,7 +12458,7 @@
         name: 'Driving Range',
         par: 0,
         open: true,
-        blurb: 'Targets at 50 to 250 m, unlimited balls, and the swing school.',
+        blurb: 'An indoor simulator bay: a launch monitor on every ball, a coach, and targets at 50 to 250 m.',
         bag: ['driver', 'wood3', 'iron5', 'iron', 'iron9', 'pitch', 'wedge', 'lob', 'chipper', 'putter', 'mallet', 'checker'],
         pads: [
             pad(7, 2, 6, 6, 0.1, 'wood'),                         // elevated tee deck
@@ -12486,7 +12486,7 @@
         id: 'range',
         group: 'practice',
         name: 'Driving Range',
-        blurb: 'Targets at 50 to 250 m, unlimited balls, and the swing school.',
+        blurb: 'An indoor simulator bay: a launch monitor on every ball, a coach, and targets at 50 to 250 m.',
         theme: 'parkland',
         isRange: true,
         holes: [rangeHole]

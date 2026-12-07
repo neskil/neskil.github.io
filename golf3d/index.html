@@ -48,7 +48,7 @@
 
         gtag('config', 'G-9GP823TGLB');
     </script>
-    <link rel="stylesheet" href="style.css?v=1.351.1">
+    <link rel="stylesheet" href="style.css?v=1.353.0">
     <!-- The live worlds' module (js/backdrop.mjs, at the foot of the page)
          imports Portals' engine and its three.js, which import more, four
          levels deep — and a browser only learns of each level by fetching and
@@ -204,7 +204,7 @@
                  site: on a phone it sits where a thumb lands, and one stray tap
                  used to end the round (the owner, v1.301.0). Leaving is in ☰ →
                  Extras. The href is the fallback for a page whose script never ran. -->
-            <a class="home-link" id="home-link" href="../index.html" title="Clubhouse &amp; courses" aria-label="Clubhouse &amp; courses"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></a>
+            <a class="home-link" id="home-link" href="../index.html" title="Main menu" aria-label="Main menu"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></a>
             <div class="brand">
                 <h1 class="title">Rift <span>Golf</span></h1>
                 <p class="tagline">A Multiverse of twenty-six holes in twenty-four worlds, beside fifteen courses of every kind of golf.</p>
@@ -255,7 +255,7 @@
                          game controls and can be one row"). The range is on
                          the Courses list (the Driving Range card on Everything) and T. -->
                     <div class="tm-primary">
-                        <button class="chip" id="btn-courses" title="Open the Clubhouse and course picker"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-flag"/></svg></span> <span class="tm-lbl">Clubhouse<span class="tm-sub">Courses · Multiverse · Endless</span></span></button>
+                        <button class="chip" id="btn-courses" title="Main menu — courses, stats and the Pro Shop"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-flag"/></svg></span> <span class="tm-lbl">Main menu<span class="tm-sub">Courses · Multiverse · Endless</span></span></button>
                     </div>
                     <button class="chip tm-shop" id="btn-balls" title="Pro Shop — balls and club colours (B)"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-shop"/></svg></span> <span class="tm-lbl">Pro Shop<span class="tm-sub"><span id="tm-shop-stars">★ 0</span> to spend · balls, clubs, celebrations</span></span><span class="tm-go" aria-hidden="true">›</span></button>
                     <div class="tm-quick">
@@ -477,6 +477,23 @@
                     <p class="sc-step" id="sc-step" aria-live="polite"></p>
                     <div class="sc-goal"><span class="sc-pips" id="sc-pips"></span><span id="sc-goal"></span></div>
                     <button type="button" class="sc-load" id="sc-load">Load it for me</button>
+                </div>
+            </section>
+
+            <!-- The range's launch monitor and coach: every ball measured,
+                 why it flew like that, shots to practise with the drag that
+                 plays each, and the carry of every club. Numbers and words
+                 are js/monitor.js, the panel is game.js "the launch monitor". -->
+            <section class="lm" id="lm" hidden aria-label="Launch monitor">
+                <button type="button" class="lm-head" id="lm-toggle" aria-expanded="true" aria-controls="lm-body">
+                    <span class="lm-dot" aria-hidden="true"></span>
+                    <span class="lm-title">Launch monitor</span>
+                    <span class="lm-strip" id="lm-strip"></span>
+                    <span class="lm-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="lm-body" id="lm-body">
+                    <div class="lm-tabs" id="lm-tabs" role="tablist" aria-label="Monitor"></div>
+                    <div class="lm-pane" id="lm-pane" aria-live="polite"></div>
                 </div>
             </section>
 
@@ -1613,52 +1630,53 @@
 
     <!-- Load order is dependency order: config, then the pure logic, then the
          things that touch the screen. game.js boots itself on DOMContentLoaded. -->
-    <script src="js/config.js?v=1.351.1"></script>
-    <script src="js/camtune.js?v=1.351.1"></script>
-    <script src="js/balls.js?v=1.351.1"></script>
-    <script src="js/celebrate.js?v=1.351.1"></script>
-    <script src="js/trails.js?v=1.351.1"></script>
-    <script src="js/themes.js?v=1.351.1"></script>
-    <script src="js/physics.js?v=1.351.1"></script>
-    <script src="js/courses.js?v=1.351.1"></script>
-    <script src="js/tour-ground.js?v=1.351.1"></script>
-    <script src="js/portals.js?v=1.351.1"></script>
-    <script src="js/portal-worlds.js?v=1.351.1"></script>
-    <script src="js/endless.js?v=1.351.1"></script>
-    <script src="js/forge-maps.js?v=1.351.1"></script>
-    <script src="js/forge.js?v=1.351.1"></script>
-    <script src="js/quest.js?v=1.351.1"></script>
-    <script src="js/audit.js?v=1.351.1"></script>
-    <script src="js/custom.js?v=1.351.1"></script>
-    <script src="js/scoring.js?v=1.351.1"></script>
-    <script src="js/swing.js?v=1.351.1"></script>
-    <script src="js/school.js?v=1.351.1"></script>
-    <script src="js/audio.js?v=1.351.1"></script>
-    <script src="js/music.js?v=1.351.1"></script>
-    <script src="js/bag.js?v=1.351.1"></script>
-    <script src="js/textures.js?v=1.351.1"></script>
-    <script src="js/shaders.js?v=1.351.1"></script>
-    <script src="js/postfx.js?v=1.351.1"></script>
-    <script src="js/weather.js?v=1.351.1"></script>
-    <script src="js/flyover.js?v=1.351.1"></script>
-    <script src="js/replay.js?v=1.351.1"></script>
-    <script src="js/bot.js?v=1.351.1"></script>
-    <script src="js/models.js?v=1.351.1"></script>
-    <script src="js/life.js?v=1.351.1"></script>
-    <script src="js/worlds.js?v=1.351.1"></script>
-    <script src="js/sandfx.js?v=1.351.1"></script>
-    <script src="js/groundfx.js?v=1.351.1"></script>
-    <script src="js/flag.js?v=1.351.1"></script>
-    <script src="js/render.js?v=1.351.1"></script>
-    <script src="js/minimap.js?v=1.351.1"></script>
-    <script src="js/debug.js?v=1.351.1"></script>
-    <script src="js/game.js?v=1.351.1"></script>
+    <script src="js/config.js?v=1.353.0"></script>
+    <script src="js/camtune.js?v=1.353.0"></script>
+    <script src="js/balls.js?v=1.353.0"></script>
+    <script src="js/celebrate.js?v=1.353.0"></script>
+    <script src="js/trails.js?v=1.353.0"></script>
+    <script src="js/themes.js?v=1.353.0"></script>
+    <script src="js/physics.js?v=1.353.0"></script>
+    <script src="js/courses.js?v=1.353.0"></script>
+    <script src="js/tour-ground.js?v=1.353.0"></script>
+    <script src="js/portals.js?v=1.353.0"></script>
+    <script src="js/portal-worlds.js?v=1.353.0"></script>
+    <script src="js/endless.js?v=1.353.0"></script>
+    <script src="js/forge-maps.js?v=1.353.0"></script>
+    <script src="js/forge.js?v=1.353.0"></script>
+    <script src="js/quest.js?v=1.353.0"></script>
+    <script src="js/audit.js?v=1.353.0"></script>
+    <script src="js/custom.js?v=1.353.0"></script>
+    <script src="js/scoring.js?v=1.353.0"></script>
+    <script src="js/swing.js?v=1.353.0"></script>
+    <script src="js/school.js?v=1.353.0"></script>
+    <script src="js/monitor.js?v=1.353.0"></script>
+    <script src="js/audio.js?v=1.353.0"></script>
+    <script src="js/music.js?v=1.353.0"></script>
+    <script src="js/bag.js?v=1.353.0"></script>
+    <script src="js/textures.js?v=1.353.0"></script>
+    <script src="js/shaders.js?v=1.353.0"></script>
+    <script src="js/postfx.js?v=1.353.0"></script>
+    <script src="js/weather.js?v=1.353.0"></script>
+    <script src="js/flyover.js?v=1.353.0"></script>
+    <script src="js/replay.js?v=1.353.0"></script>
+    <script src="js/bot.js?v=1.353.0"></script>
+    <script src="js/models.js?v=1.353.0"></script>
+    <script src="js/life.js?v=1.353.0"></script>
+    <script src="js/worlds.js?v=1.353.0"></script>
+    <script src="js/sandfx.js?v=1.353.0"></script>
+    <script src="js/groundfx.js?v=1.353.0"></script>
+    <script src="js/flag.js?v=1.353.0"></script>
+    <script src="js/render.js?v=1.353.0"></script>
+    <script src="js/minimap.js?v=1.353.0"></script>
+    <script src="js/debug.js?v=1.353.0"></script>
+    <script src="js/game.js?v=1.353.0"></script>
 
     <!-- The live worlds behind the tour's holes: Portals' own engine and its
          own three.js (r170, a module), drawing into a canvas render.js uses as
          the background. Last, a module, and nothing waits for it. Its import
          map and the files it pulls in are named in the head, so they are on
          their way before this line is reached. -->
-    <script type="module" src="js/backdrop.mjs?v=1.351.1"></script>
+    <script type="module" src="js/backdrop.mjs?v=1.353.0"></script>
 </body>
 </html>
