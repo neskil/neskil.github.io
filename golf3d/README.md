@@ -6562,7 +6562,10 @@ all 471 worlds (its README says what is and is not copied).
 `js/portal-worlds.js` is Portals' own registry as plain data
 (`tools/portal-index.mjs` writes it), and `endless.js → worlds()` deals from
 it: a shuffled bag, refilled when empty, so every world comes round before
-any comes round twice and none twice running. The seventeen tour worlds
+any comes round twice and none twice running. A new round starts with the worlds this save
+has not ridden yet (`course(seed, from, seen)`, `seen` being
+`golf3d.endless.worlds`; v1.355.0, the owner: "does the endless pick worlds
+you haven't seen?" — it did not, every round reshuffled all of them). The seventeen tour worlds
 lend their palette, stand-in set piece, hand-set scale and `hide` list; the
 rest take the tour world nearest them in kind (`STAND_IN`, by media then
 shelf). `backdrop.mjs` builds each world from its registry entry, as Portals
@@ -6613,7 +6616,7 @@ unrailed plank and a flipper, and from the adventure shelf a speed strip
 loop-the-loop in a housing that leaves no way on but the ride (Loop the
 Loop's, fitted to a cell; `tests.html` fires a sweep at it to prove it) —
 dealt more often, and the harder ones only,
-the further into the round (`d = n / 14`), and never the same one two cells
+the harder the hole (`d`, below), and never the same one two cells
 running. Every edge that neither leads on nor lies inside its own room gets a
 kerb (segmented along a ramp; where two pieces at different heights sit side
 by side, one kerb from the lower floor to a rail over the higher), and every
@@ -6644,6 +6647,17 @@ of it is level (`levelSquare`), so a cup on uneven ground anywhere gets a
 smaller flat square instead of a step. Par is two plus one each for length (and
 another past eleven cells), four turns, two hard things, a hairpin, and a
 jump or a marathon; at most six. A room may hold a turntable now as well.
+
+**How hard a hole is** (`paceFor`, v1.355.0 — the owner: "Endless holes are
+a bit too easy. Not every hole has to be ace-able … vary the length and
+difficulty"). `d` climbs over the round (`0.25 + n / 9`, full by hole seven),
+and each hole after the first rolls a tier on top: *easy* (a fifth: a third of
+the climb, only lane, plaza, cascade or hairpin), *mid* (two fifths: most of
+it, laid a little longer) or *hard* (the rest: the climb plus 0.35, laid as
+if 0.8 further on, weighted hard to gauntlets, marathons, forks and rooms, and
+a defended cup — a mound, posts or pot bunkers, never plain or a bowl). The
+tier is `hole.endless.tier`. Measured with the bot over 84 holes: aces 33% →
+24%, strokes a hole 1.96 → 2.31, hard holes aced one time in eight.
 
 **The gardens** (`gardens`). Round every hole float two to four lawns of its
 own, a step or two under the lane beside them, each with something on it:
