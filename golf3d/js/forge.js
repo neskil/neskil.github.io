@@ -258,7 +258,7 @@
         return n;
     }
     // Ask after every released hole too, not only the forge's (off until switched on).
-    // On unless switched off: in dev mode the point is to rate as you play (v1.346.0).
+    // On unless switched off: in dev mode the point is to rate as you play (v1.351.0).
     function rateAll() { return load(RATE_ALL_KEY, true) !== false; }
     function setRateAll(on) { store(RATE_ALL_KEY, !!on); }
     function released() {
@@ -298,7 +298,7 @@
     // Difficulty in words, kept on the old 1–5 scale (1 too easy, 3 right, 5 too hard).
     var DIFFICULTY = [['1', 'Too easy'], ['3', 'Right'], ['5', 'Too hard']];
     var VERDICTS = [['keep', 'Keep'], ['fix', 'Keep if fixed'], ['drop', 'Drop']];
-    /* A released hole's simple score, 1 to 10 (v1.346.0). The verdict is
+    /* A released hole's simple score, 1 to 10 (v1.351.0). The verdict is
        read off it so the Played maps list keeps its coloured dot. */
     var SCORES = [];
     for (var sc = 1; sc <= 10; sc++) SCORES.push([String(sc), String(sc)]);

@@ -1,6 +1,6 @@
 /* Loft Links — the main quest: everything, in order, as one long road.
 
-   The owner (v1.346.0): "a main quest for everything … it runs everything
+   The owner (v1.351.0): "a main quest for everything … it runs everything
    in order (but go mini, adventure, long game, world, challenge, mini,
    adventure etc. per course and map for world) … show the progression like
    a fixture map with dots. And if you've done everything it switches to
