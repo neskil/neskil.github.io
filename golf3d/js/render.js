@@ -10352,6 +10352,102 @@
         });
     }
 
+    /* ── the simulator bay ────────────────────────────────────────────────
+
+       The range is played indoors, in a golf simulator's bay (the owner:
+       "would be fun if it was modeled as being indoors"): a carpeted room
+       round the mat, dark acoustic walls, a ceiling of light panels, the
+       launch monitor on the floor behind the ball, and in front of it the
+       impact screen — which is the range itself, seen through a black bezel
+       with a faint glow round its edge, as a projected picture would be.
+       The ball flies out through the screen into the picture, which is what
+       a simulator shows you.
+
+       All decoration: physics.js never hears of it, and nothing in it is
+       tall enough on the line of a shot to stand in front of the ball's
+       flight from the seat (the header's foot is above every club's apex
+       where the line of sight crosses it). No lights — the panels are
+       unlit materials, so the scene keeps its light count (see "The number
+       of lights in the scene must never change"). Sized off the tee, so a
+       moved tee carries its room with it. */
+    var BAY = { HALF: 4.6, BACK: 9, FRONT: 6.5, H: 4.2, HEADER: 2.9 };
+
+    function addBay(g, hole) {
+        var t = hole.tee, B = BAY;
+        var x0 = t.x - B.HALF, x1 = t.x + B.HALF, z0 = t.z - B.BACK, z1 = t.z + B.FRONT;
+        var bay = new THREE.Group();
+        bay.name = 'bay';
+        function box(w, h, d, x, y, z, mat) {
+            var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            m.position.set(x, y, z);
+            m.receiveShadow = false;
+            m.castShadow = false;
+            bay.add(m);
+            return m;
+        }
+        var wall = new THREE.MeshLambertMaterial({ color: 0x23282c });
+        var panel = new THREE.MeshLambertMaterial({ color: 0x2c3237 });
+        var carpet = new THREE.MeshLambertMaterial({ color: 0x1b2a22 });
+        var black = new THREE.MeshBasicMaterial({ color: 0x07090a });
+        var lamp = new THREE.MeshBasicMaterial({ color: 0xf4f1e6 });
+        var glow = new THREE.MeshBasicMaterial({ color: 0x5be3a6 });
+        var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W = x1 - x0, D = z1 - z0;
+        // Carpet, under the deck and the mat (both stand proud of it).
+        box(W, 0.06, D, cx, 0.03, cz, carpet);
+        // The two side walls and the back, with a darker band of acoustic
+        // panels along each side wall at head height.
+        box(0.25, B.H, D, x0 - 0.125, B.H / 2, cz, wall);
+        box(0.25, B.H, D, x1 + 0.125, B.H / 2, cz, wall);
+        box(W + 0.5, B.H, 0.25, cx, B.H / 2, z0 - 0.125, wall);
+        for (var k = 0; k < 4; k++) {
+            var pz = z0 + 1.2 + k * (D - 2.4) / 3;
+            box(0.06, 1.4, 2.2, x0 + 0.03, 1.9, pz, panel);
+            box(0.06, 1.4, 2.2, x1 - 0.03, 1.9, pz, panel);
+        }
+        // The ceiling, and its light panels in two rows.
+        box(W + 0.5, 0.2, D, cx, B.H + 0.1, cz, wall);
+        for (var r = 0; r < 3; r++) {
+            var lz = z0 + 1.5 + r * (D - 3) / 2;
+            box(1.4, 0.04, 0.7, t.x - 1.6, B.H - 0.02, lz, lamp);
+            box(1.4, 0.04, 0.7, t.x + 1.6, B.H - 0.02, lz, lamp);
+        }
+        // The projector, hung over the mat and aimed at the screen.
+        box(0.7, 0.3, 0.6, t.x, B.H - 0.3, t.z - 0.5, black);
+        box(0.08, 0.15, 0.08, t.x, B.H - 0.08, t.z - 0.5, black);
+        // The impact screen's bezel: a header down to HEADER, two posts and
+        // a sill, and a thin glow round the picture's edge.
+        var post = 0.45, sill = 0.25;
+        box(W + 0.5, B.H - B.HEADER, 0.3, cx, (B.H + B.HEADER) / 2, z1, black);
+        box(post, B.HEADER, 0.3, x0 + post / 2, B.HEADER / 2, z1, black);
+        box(post, B.HEADER, 0.3, x1 - post / 2, B.HEADER / 2, z1, black);
+        box(W, sill, 0.3, cx, sill / 2, z1, black);
+        var e = 0.035, iw = W - 2 * post, ih = B.HEADER - sill;
+        box(iw, e, 0.02, cx, B.HEADER - e / 2, z1 - 0.16, glow);
+        box(iw, e, 0.02, cx, sill + e / 2, z1 - 0.16, glow);
+        box(e, ih, 0.02, x0 + post + e / 2, sill + ih / 2, z1 - 0.16, glow);
+        box(e, ih, 0.02, x1 - post - e / 2, sill + ih / 2, z1 - 0.16, glow);
+        // The launch monitor: a squat unit on the carpet beside and behind
+        // the mat (out of the seat's line), its face lit, turned to the ball.
+        var unit = new THREE.MeshLambertMaterial({ color: 0x111417 });
+        var mon = new THREE.Group();
+        mon.position.set(t.x - 2.3, 0, t.z - 1.6);
+        mon.rotation.y = 0.55;
+        bay.add(mon);
+        function part(w, h, d, x, y, z, mat) {
+            var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            m.position.set(x, y, z);
+            mon.add(m);
+        }
+        part(0.5, 0.3, 0.2, 0, 0.24, 0, unit);
+        part(0.38, 0.16, 0.02, 0, 0.26, 0.11, glow);
+        part(0.05, 0.1, 0.05, -0.18, 0.05, 0, unit);
+        part(0.05, 0.1, 0.05, 0.18, 0.05, 0, unit);
+        // A little inside the walls, so the camera never shows a wall edge-on.
+        bay.userData.box = { x0: x0 + 0.2, x1: x1 - 0.2, z0: z0 + 0.2, z1: z1 - 0.3, y1: B.H - 0.5 };
+        g.add(bay);
+        R.bay = bay;
+    }
+
     /* ── gravity tiles: the hole folds, the physics does not ─────────────
 
        A gravity hole is authored as a flat net, like a box unfolded on the
@@ -11163,7 +11259,8 @@
             g.add(lifeGroup);
             G3.life.build(lifeGroup, hole, themeName, theme.surround === 'water', R.groundAt, R.groundMat);
         }
-        if (hole.targets) addBoards(g, hole);
+        R.bay = null;
+        if (hole.targets) { addBoards(g, hole); addBay(g, hole); }
         // A portal world's set piece, and the door past its flag (worlds.js).
         var worldsGroup = null;
         if (G3.worlds) {
@@ -15274,6 +15371,15 @@
             R.courseDim = (1 - (R.fx ? 0 : COURSE_DIM * open01)) * (R.live ? 0.9 : 1);
             passLights(null);
             hideWaterUnderBag(!R.fx && open01 > 0.5);
+        }
+
+        /* The simulator bay is only there while the camera is in it. Seen
+           from outside — the chase climbing after a drive, the flyover — it
+           is a box on a lawn; once the camera has gone through the screen
+           the picture is the range, which is what a simulator shows. */
+        if (R.bay) {
+            var bb = R.bay.userData.box, cp = R.camera.position;
+            R.bay.visible = cp.x > bb.x0 && cp.x < bb.x1 && cp.z > bb.z0 && cp.z < bb.z1 && cp.y < bb.y1;
         }
 
         /* The sun's shadow map is left as it is on alternate frames while

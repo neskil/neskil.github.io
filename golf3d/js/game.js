@@ -835,6 +835,7 @@
         hideBanner();
         syncHud();
         syncSchool();
+        syncMonitor();
         state.flyPending = !again;
         showHoleCard();
         holdForWorld(hole, i);
@@ -1140,6 +1141,7 @@
         if (g && state.course.isRange && !g.shape && !g.swipe && !g.arc && !g.needle) markGateLesson(g);
         // launch() clears the spin, so the bend goes on after it.
         state.world.spin = shot.spin || 0;
+        if (state.course.isRange && !sim && !demo) lmLaunch(shot, g, lie);
         if (g) { sayStrike(g); showGrade(g); }
         // A shape is for one shot. Kept, it would bend the next one too — the
         // approach after a drawn drive — and nobody asked for that one.
@@ -1233,6 +1235,7 @@
         } else if (school.lesson === 'line' && state.shotOver) {
             sayInSchool('That one went past the white line — keep it inside for this lesson.');
         }
+        lmFinish(w);
     }
 
     function markGateLesson(g) {
@@ -1332,6 +1335,219 @@
     function loadForLesson() {
         if (!state || state.phase !== 'aim' || gate) return;
         setPower(state.club.power * G3.school.byId(school.lesson).load);
+    }
+
+    /* ── the launch monitor ─────────────────────────────────────────────────
+
+       The range's simulator screen (monitor.js owns the numbers and the
+       words). A flight is measured here: lmLaunch at the strike, lmTrack on
+       every frame it is in the air, lmFinish when the ball has stopped. Every
+       swing style gets it; only the range does. */
+    var lm = { open: true, tab: 'shot', drill: null, card: {}, last: null, tips: null, verdict: null, rec: null };
+
+    function loadMonitor() {
+        var raw = null;
+        try { raw = JSON.parse(localStorage.getItem(C.MONITOR_KEY) || 'null'); } catch (e) { /* ignore */ }
+        lm.card = G3.monitor.gapNormalise(raw && raw.card);
+        lm.drill = raw && typeof raw.drill === 'string' && G3.monitor.shotById(raw.drill).id === raw.drill ? raw.drill : null;
+        // Folded on a phone to its one-line strip; tap for the rest.
+        lm.open = !document.body.classList.contains('compact-ui');
+    }
+
+    function saveMonitor() {
+        try { localStorage.setItem(C.MONITOR_KEY, JSON.stringify({ card: lm.card, drill: lm.drill })); } catch (e) { /* ignore */ }
+    }
+
+    function lmLaunch(shot, g, lie) {
+        var b = state.world.ball, vh = Math.hypot(b.vx, b.vz);
+        var yaw = Math.atan2(b.vx, b.vz);
+        var dir = -(yaw - state.aim.yaw);          // + right: +yaw is left on screen
+        dir = Math.atan2(Math.sin(dir), Math.cos(dir));
+        lm.rec = {
+            club: state.club, v: Math.hypot(vh, b.vy), vy: b.vy, vh: vh,
+            dir: dir, yaw: yaw, aim: state.aim.yaw,
+            bite: b.bite || 0, curl: state.world.spin || 0, topped: !!shot.topped,
+            frac: state.aim.power / state.club.power,
+            y0: b.y, apex: 0, t: 0, hang: 0, land: null, prev: null,
+            read: g && g.read || null, gate: g && !g.read ? g : null,
+            shape: (g && g.shapeName) || shapeNow(),
+            lie: lie ? P.lieOf(lie.pad, state.world.hole) : null
+        };
+    }
+
+    function lmTrack(dt) {
+        var r = lm.rec, w = state.world, b = w.ball;
+        if (r.hang) return;
+        r.t += dt;
+        r.apex = Math.max(r.apex, b.y - r.y0);
+        if (w.firstLand) {
+            r.hang = r.t;
+            r.land = r.prev || { vy: -b.vy, vh: Math.hypot(b.vx, b.vz) };
+        } else {
+            r.prev = { vy: b.vy, vh: Math.hypot(b.vx, b.vz) };
+        }
+    }
+
+    function lmFinish(w) {
+        var r = lm.rec;
+        lm.rec = null;
+        if (!r || !state.course.isRange) return;
+        var o = w.origin, b = w.ball, fl = w.firstLand;
+        // Sideways off the aim line, and off the line the ball started on; + right.
+        function across(p, yaw) { return -(Math.cos(yaw) * (p.x - o.x) - Math.sin(yaw) * (p.z - o.z)); }
+        r.total = Math.hypot(b.x - o.x, b.z - o.z);
+        // Holed on the full (a drive at the 200 m pin): it never landed, so
+        // all of it was carry and it flew until it dropped.
+        r.carry = fl ? Math.hypot(fl.x - o.x, fl.z - o.z) : w.sunk ? r.total : 0;
+        r.offline = across(b, r.aim);
+        r.curve = fl ? across(fl, r.yaw) : w.sunk ? across(b, r.yaw) : 0;
+        if (!fl) { r.hang = w.sunk ? r.t : 0; r.land = w.sunk ? r.prev : null; }
+        r.scale = G3.distance.scale(w.hole);
+        var M = G3.monitor, m = M.measure(r);
+        lm.last = m;
+        lm.tips = M.coach(m, { read: r.read, gate: r.gate, shape: r.shape, lie: r.lie });
+        lm.verdict = lm.drill ? M.shotById(lm.drill).check(m) : null;
+        var keep = !m.topped && r.frac >= 0.5 && !(r.read && r.read.junk) && r.shape === 'straight';
+        M.gapAdd(lm.card, m, keep);
+        saveMonitor();
+        lm.tab = 'shot';
+        drawMonitor();
+    }
+
+    function syncMonitor() {
+        var on = !!(state && state.course && state.course.isRange) && !demo;
+        $('lm').hidden = !on;
+        $('stage').classList.toggle('lm-on', on);
+        if (on) drawMonitor();
+    }
+
+    function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+    function drawMonitor() {
+        var M = G3.monitor, el = $('lm');
+        if (!el || el.hidden) return;
+        el.classList.toggle('open', lm.open);
+        $('lm-toggle').setAttribute('aria-expanded', lm.open ? 'true' : 'false');
+        var m = lm.last;
+        // The strip: the four numbers anyone asks first.
+        $('lm-strip').innerHTML = m
+            ? '<b>' + m.carry.toFixed(0) + '</b> carry · <b>' + m.total.toFixed(0) + '</b> total · <b>' +
+              M.thousands(m.spin) + '</b> rpm · <b>' + m.launch.toFixed(0) + '°</b>'
+            : 'Hit a ball';
+        var tabs = $('lm-tabs');
+        tabs.innerHTML = '';
+        [['shot', 'Last shot'], ['drill', 'Practise'], ['bag', 'My bag']].forEach(function (t) {
+            var bt = document.createElement('button');
+            bt.type = 'button';
+            bt.className = 'lm-tab' + (lm.tab === t[0] ? ' on' : '');
+            bt.setAttribute('role', 'tab');
+            bt.setAttribute('aria-selected', lm.tab === t[0] ? 'true' : 'false');
+            bt.textContent = t[1];
+            bt.addEventListener('click', function () { bt.blur(); lm.tab = t[0]; drawMonitor(); });
+            tabs.appendChild(bt);
+        });
+        var body = $('lm-pane'), html = '';
+        if (lm.tab === 'shot') {
+            if (!m) {
+                html = '<p class="lm-note">Every ball is measured here — speed, launch, spin, height, carry, curve — ' +
+                       'and the coach says why it flew like that. Pick a shot under <b>Practise</b> to learn how to drag it.</p>';
+            } else {
+                html = '<div class="lm-club">' + esc(m.clubName) + (lm.drill ? ' <span>· practising ' + esc(M.shotById(lm.drill).name) + '</span>' : '') + '</div>';
+                html += '<div class="lm-tiles">' + M.tiles(m).map(function (t) {
+                    return '<div class="lm-tile' + (t.big ? ' big' : '') + '" data-k="' + t.k + '"><span>' + t.label +
+                           '</span><b>' + esc(t.value) + '<i>' + t.unit + '</i></b></div>';
+                }).join('') + '</div>';
+                if (lm.verdict) html += '<p class="lm-verdict ' + (lm.verdict.ok ? 'good' : 'bad') + '">' +
+                    (lm.verdict.ok ? '✓ ' : '✗ ') + esc(lm.verdict.says) + '</p>';
+                html += '<ul class="lm-tips">' + lm.tips.map(function (t) {
+                    return '<li class="' + t.tier + '">' + esc(t.text) + '</li>';
+                }).join('') + '</ul>';
+            }
+        } else if (lm.tab === 'drill') {
+            html = '<div class="lm-shots">' + M.SHOTS.map(function (s) {
+                return '<button type="button" class="lm-shot' + (lm.drill === s.id ? ' on' : '') + '" data-shot="' + s.id + '">' +
+                       '<i aria-hidden="true">' + s.icon + '</i>' + esc(s.name) + '</button>';
+            }).join('') + '</div>';
+            var s = lm.drill ? M.shotById(lm.drill) : null;
+            if (!s) {
+                html += '<p class="lm-note">Pick a shot. The coach tells you how to drag it, what the monitor should show, and checks every ball against it.</p>';
+            } else {
+                var club = clubFor(s);
+                html += '<p class="lm-what">' + esc(s.what) + '</p>';
+                if (styleLive() === 'swipe') {
+                    html += '<div class="lm-h">How to drag it</div>' + dragPic(s.id) + '<ol class="lm-drag">' +
+                        s.drag.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ol>';
+                } else {
+                    html += '<div class="lm-h">How to play it</div><p class="lm-what">' + esc(s.meter) + '</p>';
+                }
+                html += '<div class="lm-h">The monitor should show</div><p class="lm-what">' + esc(s.want) + '</p>';
+                if (club && club !== state.club) {
+                    html += '<button type="button" class="lm-take" data-club="' + club.id + '">Take the ' + esc(club.name) + '</button>';
+                }
+                html += '<button type="button" class="lm-stop">Stop practising</button>';
+            }
+        } else {
+            var rows = M.gapRows(lm.card);
+            if (!rows.length) {
+                html = '<p class="lm-note">Your average carry and total with each club builds up here as you hit full, straight shots — ' +
+                       'so out on the course you know which club goes how far.</p>';
+            } else {
+                var far = rows[0].total || 1;
+                html = '<table class="lm-gap"><thead><tr><th>Club</th><th>Carry</th><th>Total</th><th></th></tr></thead><tbody>' +
+                    rows.map(function (r) {
+                        return '<tr><td>' + esc(r.name) + '</td><td>' + r.carry.toFixed(0) + ' m</td><td>' + r.total.toFixed(0) +
+                               ' m</td><td class="lm-bar"><i style="width:' + Math.round(r.carry / far * 100) + '%"></i><i class="roll" style="width:' +
+                               Math.round((r.total - r.carry) / far * 100) + '%"></i><em>' + r.n + '</em></td></tr>';
+                    }).join('') + '</tbody></table>' +
+                    '<button type="button" class="lm-stop lm-reset">Clear my bag</button>';
+            }
+        }
+        body.innerHTML = html;
+        Array.prototype.forEach.call(body.querySelectorAll('.lm-shot'), function (bt) {
+            bt.addEventListener('click', function () {
+                bt.blur();
+                lm.drill = lm.drill === bt.getAttribute('data-shot') ? null : bt.getAttribute('data-shot');
+                lm.verdict = null;
+                saveMonitor();
+                drawMonitor();
+            });
+        });
+        var take = body.querySelector('.lm-take');
+        if (take) take.addEventListener('click', function () {
+            take.blur();
+            var c = bag().filter(function (x) { return x.id === take.getAttribute('data-club'); })[0];
+            if (c && state.phase === 'aim') pickClub(c);
+            drawMonitor();
+        });
+        var stop = body.querySelector('.lm-stop:not(.lm-reset)');
+        if (stop) stop.addEventListener('click', function () { stop.blur(); lm.drill = null; lm.verdict = null; saveMonitor(); drawMonitor(); });
+        var reset = body.querySelector('.lm-reset');
+        if (reset) reset.addEventListener('click', function () { reset.blur(); lm.card = {}; saveMonitor(); drawMonitor(); });
+    }
+
+    // The club a drill wants: the one in hand if it will do, else its first.
+    function clubFor(s) {
+        if (state.club && s.need.indexOf(state.club.id) >= 0) return state.club;
+        var b = bag(), i, j;
+        for (i = 0; i < s.need.length; i++) for (j = 0; j < b.length; j++) if (b[j].id === s.need[i]) return b[j];
+        return null;
+    }
+
+    /* The drag, drawn: a thumb's path from the press, down, and back up —
+       straight, bowed right (draw) or left (fade), stopped short (spin). */
+    function dragPic(id) {
+        var up = 'M30 18 L30 70', back = 'M30 70 L30 12', note = '';
+        if (id === 'draw') back = 'M30 70 Q48 41 30 12';
+        else if (id === 'fade') back = 'M30 70 Q12 41 30 12';
+        else if (id === 'spin') { back = 'M30 70 L30 30'; note = '<circle cx="30" cy="30" r="3.5" class="stop"/>'; }
+        else if (id === 'bomb') up = 'M30 18 L30 86';
+        var low = id === 'bomb' ? 86 : 70;
+        return '<svg class="lm-pic" viewBox="0 0 60 96" aria-hidden="true">' +
+            '<line x1="8" y1="18" x2="52" y2="18" class="start"/>' +
+            (id === 'bomb' ? '<line x1="14" y1="70" x2="46" y2="70" class="line"/>' : '') +
+            '<path d="' + up + '" class="down"/>' +
+            '<path d="' + back.replace('M30 70', 'M30 ' + low) + '" class="upw"/>' +
+            '<circle cx="30" cy="18" r="4" class="press"/>' + note + '</svg>';
     }
 
     /* ── the swing gate ─────────────────────────────────────────────────────
@@ -1690,6 +1906,7 @@
         toggleStylePad(false);
         syncStyle();
         syncSchool();
+        syncMonitor();
         A.tick(0.5);
         toast(STYLE_INFO[name].name + (name !== 'meter' && styleLive() === 'meter'
             ? '. Set Courses to all courses to use it here.' : '. ' + STYLE_INFO[name].says) +
@@ -2147,7 +2364,7 @@
         var low = stage.top;
         // The hole's own panel too, when it is open: it hangs off the topbar
         // over the course, and the card used to come up underneath it.
-        ['.topbar', '#viewctl', '#hud-detail'].forEach(function (sel) {
+        ['.topbar', '#viewctl', '#hud-detail', '#lm'].forEach(function (sel) {
             var el = document.querySelector(sel);
             if (!el || el.hidden || !el.offsetParent) return;
             var r = el.getBoundingClientRect();
@@ -3735,6 +3952,7 @@
             toast('In the cup from ' + G3.distance.said(d, hole) + '!', 'good');
             // Holed is on a green by any reading — it counts for the line lesson.
             if (school.lesson === 'line' && !state.shotOver) creditLesson('line', 'Holed it, inside the line.');
+            lmFinish(state.world);
             setTimeout(function () {
                 if (state && state.course.isRange) resetRangeBall();
             }, 1800);
@@ -4739,7 +4957,8 @@
         var W = G3.weather;
         if (!W || !state.weather) return;
         var kph = W.windSpeedKph();
-        var text = '· ' + (kph < 4 ? 'still' : kph + ' km/h');
+        // Indoors, in the range's simulator bay: there is no wind to read.
+        var text = state.course.isRange ? '· indoors' : '· ' + (kph < 4 ? 'still' : kph + ' km/h');
         if (text === lastWind) return;
         lastWind = text;
         $('sky-wind').textContent = text;
@@ -9662,6 +9881,7 @@
                 syncDistance();
             } else {
                 ev = P.advance(state.world, rollDt, {});
+                if (lm.rec) lmTrack(rollDt);
                 if (tape) G3.replay.record(tape, state.world, ev);
                 handleEvents(ev);
                 trackBall();
@@ -11885,6 +12105,12 @@
             drawSchool();
         });
         $('sc-load').addEventListener('click', function () { this.blur(); loadForLesson(); });
+        loadMonitor();
+        $('lm-toggle').addEventListener('click', function () {
+            this.blur();
+            lm.open = !lm.open;
+            drawMonitor();
+        });
         syncFsSwitch();
 
         // Before the first buildHole, so the sea and turf shells are compiled
@@ -12004,6 +12230,11 @@
         // The same for the arc and the needle while one is running.
         get arc() { return arc; },
         get needle() { return needle; },
+        /* A swing at whatever the meter holds, for a driver that has set
+           state.aim itself (the range's launch monitor is checked this way).
+           It is the same `shoot` the Swing button presses. */
+        shoot: shoot,
+        get monitor() { return lm; },
         /* Whether the demo is up, for a driver taking a picture of it — and
            for one that has to know it is *not*, which is the question a
            screenshot of anything else silently depends on. */
