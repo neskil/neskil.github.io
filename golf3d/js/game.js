@@ -2060,7 +2060,7 @@
 
     // The lane's width before the bag has its say; style.css's `.swipe`.
     function laneNatural(stage) {
-        return laneSmall() ? Math.min(stage.width * 0.6, 300) : Math.min(stage.width * 0.76, 340);
+        return laneSmall() ? Math.min(stage.width * 0.5, 250) : Math.min(stage.width * 0.64, 290);
     }
 
     /* On a phone held upright the lane's lower corner stood over the bag:
@@ -11784,6 +11784,15 @@
         $('swipe').addEventListener('pointermove', onSwipeMove);
         $('swipe').addEventListener('pointerup', onSwipeUp);
         $('swipe').addEventListener('pointercancel', onSwipeUp);
+        /* The lane is laid out (`placeLane`) whenever the style changes, which
+           can be while the stylesheet has it put away — the flyover, the
+           portal, the wipe — and a box under display:none measures 0×0. The
+           scale drawn then stood on the lane's left edge, 140px long (the
+           owner, v1.357.1: "doesn't start in a good place"), and nothing drew it
+           again when the lane came back. So redraw on every change of size. */
+        if (window.ResizeObserver) {
+            new ResizeObserver(function () { if (!swipe) drawSwipe(); }).observe($('swipe'));
+        }
         document.addEventListener('pointerdown', function (e) {
             if (!$('style-pad').hidden) {
                 if (!(e.target.closest && (e.target.closest('#style-pad') || e.target.closest('#btn-style')))) {

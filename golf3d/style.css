@@ -4831,14 +4831,14 @@ body.compact-ui .picker { padding-top: 52px; }
 .swipe {
     position: absolute;
     left: 50%;
-    width: min(76%, 340px);
+    width: min(64%, 290px);
     transform: translateX(-50%);
     /* A light grey panel, so the place to swipe is somewhere you can see
        rather than somewhere you have to remember — but faint (the owner,
        v1.168.3: "a bit more subtle", and again v1.176.2), so the hole still
-       reads through it. */
-    background: rgba(18, 20, 14, 0.06);
-    border: 1px dashed rgba(232, 225, 203, 0.11);
+       reads through it. Five points more solid since v1.357.1 (the owner). */
+    background: rgba(18, 20, 14, 0.11);
+    border: 1px dashed rgba(232, 225, 203, 0.16);
     border-radius: 6px;
     box-shadow: none;
     touch-action: none;
@@ -4851,10 +4851,12 @@ body.compact-ui .picker { padding-top: 52px; }
 /* Narrower on a phone than on a desktop — the lane is the middle of the
    screen, and every pixel of it is a pixel of course a drag cannot aim on —
    but not so narrow a thumb misses it (the owner, v1.180.0 "smaller", then
-   v1.208.0 "make the touch box bigger": it was 42%, at most 240px). The
+   v1.208.0 "make the touch box bigger": it was 42%, at most 240px; 60%/300px
+   until v1.357.1 narrowed where a swing may start — the thumb still ranges
+   wide once it is down, since the lane holds the pointer). The
    same numbers as game.js `laneNatural`, which sizes it round the bag. */
 @media (max-width: 640px), (pointer: coarse) {
-    .swipe { width: min(60%, 300px); }
+    .swipe { width: min(50%, 250px); }
 }
 .swipe.held { cursor: grabbing; background: rgba(18, 20, 14, 0.14); border-color: rgba(201, 163, 82, 0.45); }
 .swipe-svg {
