@@ -10877,6 +10877,109 @@
         F.saved = null;
     }
 
+    /* Subtle green-reading slope grid: one draped BufferGeometry over every
+       green pad on the hole, with per-vertex terrain slope (aSlope) and
+       fringe feathering (aEdge). Toggled live with setGreenGrid(on). */
+    function addGreenGrid(g, hole) {
+        if (!hole || !hole.pads || !G3.shaders || !G3.shaders.GREEN_GRID_VS) return;
+        var greens = [], i, p;
+        for (i = 0; i < hole.pads.length; i++) {
+            p = hole.pads[i];
+            if (p.kind === 'green' && !p.ghost) greens.push(p);
+        }
+        if (!greens.length) return;
+        var pos = [], slp = [], edg = [], idx = [], vCount = 0;
+        var eps = 0.15, fDist = 0.45;
+        for (i = 0; i < greens.length; i++) {
+            p = greens[i];
+            var span = Math.max(p.w, p.d);
+            var ds = span < 8 ? 0.45 : span > 22 ? 0.65 : 0.50;
+            var nx = Math.max(2, Math.min(44, Math.ceil(p.w / ds)));
+            var nz = Math.max(2, Math.min(44, Math.ceil(p.d / ds)));
+            var dx = p.w / nx, dz = p.d / nz;
+            var lift = (p.inlay ? (discLift(p) || INLAY_LIFT) : 0) + 0.016;
+            var cols = nx + 1;
+            var inside = new Uint8Array(cols * (nz + 1));
+            var vmap = new Int32Array(cols * (nz + 1));
+            var ix, iz, x, z, k;
+            for (iz = 0; iz <= nz; iz++) {
+                z = p.z + iz * dz;
+                for (ix = 0; ix <= nx; ix++) {
+                    x = p.x + ix * dx;
+                    k = iz * cols + ix;
+                    inside[k] = P.padContains(p, x, z) ? 1 : 0;
+                    vmap[k] = -1;
+                }
+            }
+            for (iz = 0; iz < nz; iz++) {
+                for (ix = 0; ix < nx; ix++) {
+                    var k00 = iz * cols + ix;
+                    var k10 = k00 + 1;
+                    var k01 = k00 + cols;
+                    var k11 = k01 + 1;
+                    if (!inside[k00] && !inside[k10] && !inside[k01] && !inside[k11]) continue;
+                    var ks = [k00, k10, k01, k11];
+                    for (var c = 0; c < 4; c++) {
+                        var ck = ks[c];
+                        if (vmap[ck] !== -1) continue;
+                        var cx = p.x + (ck % cols) * dx;
+                        var cz = p.z + Math.floor(ck / cols) * dz;
+                        var cy = P.padHeight(p, cx, cz) + lift;
+                        var sx = (P.padHeight(p, cx + eps, cz) - P.padHeight(p, cx - eps, cz)) / (2 * eps);
+                        var sz = (P.padHeight(p, cx, cz + eps) - P.padHeight(p, cx, cz - eps)) / (2 * eps);
+                        var ef = 0;
+                        if (inside[ck]) {
+                            if (P.padContains(p, cx + fDist, cz)) ef += 0.25;
+                            if (P.padContains(p, cx - fDist, cz)) ef += 0.25;
+                            if (P.padContains(p, cx, cz + fDist)) ef += 0.25;
+                            if (P.padContains(p, cx, cz - fDist)) ef += 0.25;
+                        }
+                        pos.push(cx, cy, cz);
+                        slp.push(sx, sz);
+                        edg.push(ef);
+                        vmap[ck] = vCount++;
+                    }
+                    idx.push(vmap[k00], vmap[k01], vmap[k10], vmap[k10], vmap[k01], vmap[k11]);
+                }
+            }
+        }
+        if (!idx.length) return;
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('aSlope', new THREE.Float32BufferAttribute(slp, 2));
+        geo.setAttribute('aEdge', new THREE.Float32BufferAttribute(edg, 1));
+        geo.setIndex(idx);
+        var longH = G3.longHole(hole);
+        var mat = new THREE.ShaderMaterial({
+            vertexShader: G3.shaders.GREEN_GRID_VS,
+            fragmentShader: G3.shaders.GREEN_GRID_FS,
+            uniforms: {
+                uTime: { value: R.clock || 0 },
+                uStep: { value: longH ? 1.15 : 0.95 },
+                uCup: { value: new THREE.Vector3(hole.cup.x, hole.cup.z, R.cupR || G3.holeR(hole)) },
+                uMaxDist: { value: longH ? 58.0 : 28.0 }
+            },
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+            polygonOffset: true,
+            polygonOffsetFactor: -2,
+            polygonOffsetUnits: -2,
+            extensions: { derivatives: true }
+        });
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.renderOrder = 3;
+        mesh.visible = R.greenGridOn !== false;
+        g.add(mesh);
+        R.greenGrid = mesh;
+        R.greenGridMat = mat;
+    }
+
+    function setGreenGrid(on) {
+        R.greenGridOn = !!on;
+        if (R.greenGrid) R.greenGrid.visible = R.greenGridOn;
+    }
+
     function buildHole(hole, themeName, weatherKind) {
         setFold(hole);          // first: addPad reads it for the depth of a slab
         stopCelebration();
@@ -10918,6 +11021,8 @@
         R.rollovers = [];
         R.magnets = [];
         R.lamps = [];
+        R.greenGrid = null;
+        R.greenGridMat = null;
 
         /* One set of surfaces per hole: the textures behind them are the
            theme's and are only redrawn when the theme changes (textures.js),
@@ -10993,6 +11098,7 @@
         }
         addFins(g, hole);
         addBunkerShade(g, hole, theme);
+        addGreenGrid(g, hole);
         R.country = null;
         // What grows where the hole ends (addFringe), with the rest of the place.
         R.fringe = 0;
@@ -14952,6 +15058,9 @@
             R.ballMats.uniforms.fogNear.value = R.scene.fog ? R.scene.fog.near : R.fogNear;
             R.ballMats.uniforms.fogFar.value = R.scene.fog ? R.scene.fog.far : R.fogFar;
         }
+        if (R.greenGridMat && R.greenGrid && R.greenGrid.visible) {
+            R.greenGridMat.uniforms.uTime.value = R.clock;
+        }
 
         /* Speed, spent two ways: the camera eases back and the lens opens a
            little, both of which read as "this one is going somewhere".
@@ -15856,6 +15965,8 @@
         setLock: setLock,
         fitPitch: fitPitch,
         setWaterQuality: setWaterQuality,
+        setGreenGrid: setGreenGrid,
+        get greenGrid() { return R.greenGridOn !== false; },
         setQuality: setQuality,
         get quality() { return R.quality; },
         // Auto's rung, 0 = sharpest (CONFIG.QUALITY_AUTO); null under a named preset.

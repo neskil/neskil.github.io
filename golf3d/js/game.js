@@ -1032,6 +1032,27 @@
             on ? 'Turn the hole flyover off' : 'Turn the hole flyover on');
     }
 
+    function gridWanted() {
+        try { return localStorage.getItem(C.GRID_KEY) !== '0'; } catch (e) { return true; }
+    }
+
+    function syncGrid() {
+        var on = gridWanted();
+        if (R.setGreenGrid) R.setGreenGrid(on);
+        var btn = $('btn-grid');
+        if (!btn) return;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.setAttribute('aria-label', on ? 'Hide green slope lines' : 'Show green slope lines');
+    }
+
+    function toggleGreenGrid() {
+        var on = !gridWanted();
+        try { localStorage.setItem(C.GRID_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+        syncGrid();
+        toast(on ? 'Green slope lines on' : 'Green slope lines off');
+    }
+
     /* ── the shot ───────────────────────────────────────────────────────── */
 
     /* Swing does one of three things, depending on what is already happening:
@@ -2041,14 +2062,20 @@
         function mx(x) { return flip ? 2 * sw.x0 - x : x; }
         function mp(p) { var q = p.slice(); q[0] = mx(p[0]); return q; }
         function mo(o) { return { x: mx(o.x), y: o.y, t: o.t }; }
+        var isLong = G3.longHole(state.world.hole);
+        var isPutt = (state.club.loft || 0) < 9 * Math.PI / 180;
+        var fracNow = state.aim.power / state.club.power;
+        var isChip = isLong && !isPutt && ((state.club.loft || 0) >= C.SWIPE.CHIP.LOFT_DEG * Math.PI / 180 || fracNow < C.SWIPE.CHIP.FRAC_MAX);
         var read = SW.swipeRead({
             pts: sw.pts.map(mp), x0: sw.x0, y0: sw.y0, low: mo(sw.low), cross: mo(cross), upTo: upTo,
             through: sw.up.concat([[cross.x, cross.y]]).map(mp)
         }, {
             over: over, feel: tune.feel, timing: tune.timing,
-            frac: state.aim.power / state.club.power,
+            frac: fracNow,
             rawOver: P.overdraw(state.aim.power, state.club.power),
-            putt: (state.club.loft || 0) < 9 * Math.PI / 180,
+            putt: isPutt,
+            longGame: isLong,
+            chip: isChip,
             shapes: !picked && tune.shapes === 'on' && bendable.length ? bendable : null,
             deck: offDeck(),
             tolMult: clubTolMult()
@@ -2176,7 +2203,7 @@
         $('sc2-trail').setAttribute('points', line);
         var end = pts[pts.length - 1];
         attrs('sc2-end', { cx: end ? X(end[0]) : W / 2, cy: end ? Y(end[1]) : pad });
-        var tol = SW.swipeTol(read.over, read.feel, read.putt, read.tolMult), half = Math.tan(tol) * (H - 2 * pad);
+        var tol = SW.swipeTol(read.over, read.feel, read.putt, read.tolMult, read.longGame, read.chip), half = Math.tan(tol) * (H - 2 * pad);
         $('sc2-cone').setAttribute('points', [W / 2, H - pad, W / 2 - half, pad, W / 2 + half, pad].join(' '));
         attrs('sc2-ideal', { x1: W / 2, y1: H - pad, x2: W / 2, y2: pad });
         $('sc2-svg').setAttribute('class', 'sc2-svg ' + (read.perfect ? 'good' : !read.junk && Math.abs(read.off) < 0.5 ? 'meh' : 'bad'));
@@ -2599,7 +2626,11 @@
     // The line's clean lean for the shot in hand, as the strike will read it.
     function laneTol() {
         var over = deckHard(SW.shapeOver(shapeNow(), P.overdraw(state.aim.power, state.club.power)));
-        return SW.swipeTol(over, tune.feel, (state.club.loft || 0) < 9 * Math.PI / 180, clubTolMult());
+        var isLong = G3.longHole(state.world.hole);
+        var isPutt = (state.club.loft || 0) < 9 * Math.PI / 180;
+        var frac = state.club.power ? state.aim.power / state.club.power : 0;
+        var isChip = isLong && !isPutt && ((state.club.loft || 0) >= C.SWIPE.CHIP.LOFT_DEG * Math.PI / 180 || frac < C.SWIPE.CHIP.FRAC_MAX);
+        return SW.swipeTol(over, tune.feel, isPutt, clubTolMult(), isLong, isChip);
     }
 
     function lineZone(angle) {
@@ -6162,6 +6193,7 @@
         if (k === 'f' || k === 'F') { toggleFullscreen(); return; }
         if (k === 'w' || k === 'W') { cycleWeather(); return; }
         if (k === 'n' || k === 'N') { toggleMiniMap(); return; }
+        if (k === 'g' || k === 'G') { toggleGreenGrid(); return; }
         if (k === '?' || k === 'h' || k === 'H') { openHowTo(); return; }
         if (k === 'b' || k === 'B') { openShop(); return; }
         if (k === 'Escape') {
@@ -11588,7 +11620,9 @@
             closeTopMenu();
         }, true);
         syncFps();
+        if ($('btn-grid')) $('btn-grid').addEventListener('click', toggleGreenGrid);
         syncFlyover();
+        syncGrid();
         syncStyle();
         syncViewCtl();
         syncCompact();

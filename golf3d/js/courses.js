@@ -3516,6 +3516,138 @@
         return out;
     }
 
+    /* Enlarge long-game greens (target ~1.40x radius, ~2x putting area)
+       wherever the surrounding ground, bunkers, water, trees and fence allow.
+       Expands X and Z independently and allows a modest centre shift away from
+       a greenside bunker or hillside while keeping the cup well inside. Runs
+       before `hummocks` and `lips` so both automatically stay clear. */
+    function widenGreens(h) {
+        var P = G3.physics, pads = h.pads || [], water = h.water || [];
+        var extra = h.extra || [], decor = h.decor || [];
+        var fBox = h.fence ? fenceBox(h.fence) : null;
+        var cup = h.cup;
+        var maxK = 1.42;
+        var groundPads = [], inlayPads = [];
+        for (var pi = 0; pi < pads.length; pi++) {
+            if (pads[pi].inlay) inlayPads.push(pads[pi]); else groundPads.push(pads[pi]);
+        }
+
+        function fits(g, cx, cz, rr, rrz, fine) {
+            var nx = cx - rr, nz = cz - rrz;
+            var ny = g.y + (g.sx || 0) * (nx - g.x) + (g.sz || 0) * (nz - g.z);
+            var cand = {}, pk;
+            for (pk in g) if (Object.prototype.hasOwnProperty.call(g, pk)) cand[pk] = g[pk];
+            cand.x = nx; cand.z = nz; cand.w = 2 * rr; cand.d = 2 * rrz;
+            cand.r = rr; cand.rz = (g.rz || rrz !== rr) ? rrz : undefined;
+            cand.y = ny;
+            if (cup && P.padContains(g, cup.x, cup.z)) {
+                var cdx = cup.x - cx, cdz = cup.z - cz;
+                var cRad = P.padRadius(cand, Math.atan2(cdz, cdx));
+                if (Math.sqrt(cdx * cdx + cdz * cdz) > cRad - 1.6) return false;
+            }
+            var nAng = fine ? 48 : 20;
+            var rings = fine ? [0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0] : [0.55, 0.85, 1.0];
+            for (var a = 0; a < nAng; a++) {
+                var ang = a / nAng * Math.PI * 2;
+                var rad = P.padRadius(cand, ang);
+                var ca = Math.cos(ang), sa = Math.sin(ang);
+                for (var ri = 0; ri < rings.length; ri++) {
+                    var px = cx + ca * rad * rings[ri];
+                    var pz = cz + sa * rad * rings[ri];
+                    if (fBox && (px < fBox.x + 0.4 || px > fBox.x + fBox.w - 0.4 ||
+                                 pz < fBox.z + 0.4 || pz > fBox.z + fBox.d - 0.4)) return false;
+                    var hy = -Infinity, q, o;
+                    for (q = 0; q < groundPads.length; q++) {
+                        o = groundPads[q];
+                        if (!P.padContains(o, px, pz)) continue;
+                        var oh = P.padHeight(o, px, pz);
+                        if (oh > hy) hy = oh;
+                    }
+                    if (hy === -Infinity || Math.abs(P.padHeight(cand, px, pz) - hy) > 0.0015) return false;
+                    for (q = 0; q < inlayPads.length; q++) {
+                        o = inlayPads[q];
+                        if (o === g) continue;
+                        var ox = o.x + o.w / 2, oz = o.z + o.d / 2;
+                        var m = o.kind === 'sand' ? 0.85 : 0.25;
+                        var dx = px - ox, dz = pz - oz;
+                        var orx = (o.r || o.w / 2) + m, orz = (o.rz || o.r || o.d / 2) + m;
+                        if ((dx * dx) / (orx * orx) + (dz * dz) / (orz * orz) < 1) return false;
+                    }
+                    for (q = 0; q < water.length; q++) {
+                        var w = water[q];
+                        if (px >= w.x - 0.35 && px <= w.x + w.w + 0.35 &&
+                            pz >= w.z - 0.35 && pz <= w.z + w.d + 0.35 &&
+                            hy <= w.y + 0.2) return false;
+                    }
+                }
+                // Check terrain-mesh skirt 0.85u past the rim so coarse triangles
+                // lifting onto a nearby bump never tent up through INLAY_LIFT.
+                var sx = cx + ca * (rad + 0.85), sz = cz + sa * (rad + 0.85);
+                for (var sq = 0; sq < groundPads.length; sq++) {
+                    var so = groundPads[sq];
+                    if (!so.bumps || !so.bumps.length || !P.padContains(so, sx, sz)) continue;
+                    if (P.padHeight(so, sx, sz) - P.padHeight(cand, sx, sz) > 0.025) return false;
+                }
+            }
+            var padCheck = {
+                x: cx - (rr + 0.65), z: cz - (rrz + 0.65),
+                w: 2 * (rr + 0.65), d: 2 * (rrz + 0.65),
+                r: rr + 0.65, rz: (g.rz || rrz !== rr) ? rrz + 0.65 : undefined,
+                wave: g.wave
+            };
+            for (var j = 0; j < extra.length; j++) {
+                var ex = extra[j];
+                if (P.padContains(padCheck, ex.x + (ex.w || 0) / 2, ex.z + (ex.d || 0) / 2)) return false;
+            }
+            for (j = 0; j < decor.length; j++) {
+                var dc = decor[j];
+                if (P.padContains(padCheck, dc.x, dc.z)) return false;
+            }
+            return true;
+        }
+
+        var shifts = [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9]];
+        for (var i = 0; i < inlayPads.length; i++) {
+            var g = inlayPads[i];
+            if (g.kind !== 'green' || !g.r) continue;
+            var cx0 = g.x + g.w / 2, cz0 = g.z + g.d / 2;
+            var r0 = g.r, rz0 = g.rz || g.r;
+            var best = { cx: cx0, cz: cz0, r: r0, rz: rz0, area: r0 * rz0 };
+
+            for (var si = 0; si < shifts.length; si++) {
+                var cx = cx0 + shifts[si][0], cz = cz0 + shifts[si][1];
+                var rx = r0, rz = rz0;
+                for (var step = 0.35; step <= 2.45; step += 0.35) {
+                    var tx = Math.min(r0 * maxK, r0 + step);
+                    var tz = Math.min(rz0 * maxK, rz0 + step * (rz0 / r0));
+                    if (fits(g, cx, cz, tx, tz, false)) { rx = tx; rz = tz; } else break;
+                }
+                for (step = 0.35; step <= 2.1; step += 0.35) {
+                    var tx2 = Math.min(r0 * maxK, rx + 0.35);
+                    if (tx2 > rx + 1e-4 && fits(g, cx, cz, tx2, rz, false)) rx = tx2; else break;
+                }
+                for (step = 0.35; step <= 2.1; step += 0.35) {
+                    var tz2 = Math.min(rz0 * maxK, rz + 0.35);
+                    if (tz2 > rz + 1e-4 && fits(g, cx, cz, rx, tz2, false)) rz = tz2; else break;
+                }
+                var area = rx * rz;
+                if (area > best.area + 0.2 && fits(g, cx, cz, rx, rz, true)) {
+                    best = { cx: cx, cz: cz, r: rx, rz: rz, area: area };
+                }
+            }
+            if (best.area > r0 * rz0 + 0.2) {
+                var nx = best.cx - best.r, nz = best.cz - best.rz;
+                g.y = g.y + (g.sx || 0) * (nx - g.x) + (g.sz || 0) * (nz - g.z);
+                g.r = best.r;
+                g.rz = (g.rz || Math.abs(best.rz - best.r) > 0.01) ? best.rz : undefined;
+                g.x = nx;
+                g.z = nz;
+                g.w = 2 * best.r;
+                g.d = 2 * best.rz;
+            }
+        }
+    }
+
     function build(h) {
         var P = G3.physics, i;
         h.water = h.water || [];
@@ -3570,6 +3702,7 @@
             });
         }
 
+        if (h.long && h.open && !h.estate) widenGreens(h);
         if (h.open && h.shaped && !h.calm) hummocks(h);
         // Shared ground has had its lips laid once already (`estate`).
         if (h.open && !h.portal && !h.estate && h.pads.some(function (p) { return p.kind === 'fairway'; })) lips(h);
@@ -10542,6 +10675,8 @@
             forest(67, 36, 1.6, 2, 3, 9123, { gap: 2.2, clear: dry }),
             forest(69, 102, 2, 3, 4, 9125, { gap: 2.2, clear: dry })
         );
+        /* Enlarge shared greens safely before laying bunker lips. */
+        widenGreens({ pads: all, water: water, extra: trees, fence: L.fence });
         /* Lips round every bunker, laid once for the whole property (see
            `lips`): the stand-in hole carries every tee and cup to keep flat. */
         lips({ pads: all, water: water, estate: { keeps: keeps } });

@@ -5065,6 +5065,35 @@
                     w3 && w3.fairwayTol > 1 &&
                     SW.swipeTol(0, 'normal', false, w3.fairwayTol) > SW.swipeTol(0, 'normal', false, 1));
                 assert('a miss past a full swing costs under twice what it does at 100%', 1 + C.SWIPE.OVER_MULT < 2);
+
+                // Long-game putting is harder than mini golf; long putts and chips show clearer misses.
+                var crookedLong = gesture(0.3, 0.3, 35);
+                assert('long-game putting narrows the line band vs mini golf',
+                    SW.swipeTol(0, 'normal', true, 1, true) < SW.swipeTol(0, 'normal', true, 1, false));
+                var shortPutt = SW.swipeRead(crookedLong, { over: 0, feel: 'normal', timing: 'off', putt: true, longGame: true, frac: 0.2 });
+                var longPutt = SW.swipeRead(crookedLong, { over: 0, feel: 'normal', timing: 'off', putt: true, longGame: true, frac: 0.9 });
+                var miniPutt = SW.swipeRead(crookedLong, { over: 0, feel: 'normal', timing: 'off', putt: true, longGame: false, frac: 0.9 });
+                assert('long-game putting misses cost more than mini golf and grow on long putts',
+                    longPutt.mult > shortPutt.mult && shortPutt.mult > miniPutt.mult);
+                var jabLong = SW.swipeRead(gesture(0.6, 0.12), { over: 0, feel: 'normal', timing: 'rhythm', putt: true, longGame: true, frac: 0.8 });
+                var jabMini = SW.swipeRead(gesture(0.6, 0.12), { over: 0, feel: 'normal', timing: 'rhythm', putt: true, longGame: false, frac: 0.8 });
+                assert('rushed long-game putts run further past than mini-golf putts', jabLong.weight > jabMini.weight);
+                var chipMiss = SW.swipeRead(crookedLong, { over: 0, feel: 'normal', timing: 'off', longGame: true, chip: true, frac: 0.5 });
+                var fullMiss = SW.swipeRead(crookedLong, { over: 0, feel: 'normal', timing: 'off', longGame: true, chip: false, frac: 1.0 });
+                assert('mishit chips on long-game holes carry a clearer miss multiplier',
+                    chipMiss.mult > fullMiss.mult && chipMiss.mult >= 1.5);
+                var pull5Chip = SW.swipeRead(gesture(0.3, 0.2, -18), { over: 0, feel: 'normal', timing: 'tempo', longGame: true, chip: true, frac: 0.77 });
+                assert('a 5-degree pull on a long-game chip is a miss, not Perfect',
+                    !pull5Chip.perfect && pull5Chip.line < 0);
+                var cleanLongPutt = SW.swipeRead(gesture(0.3, 0.3), { over: 0, feel: 'normal', timing: 'rhythm', putt: true, longGame: true, frac: 0.9 });
+                var cleanChip = SW.swipeRead(gesture(0.3, 0.2), { over: 0, feel: 'normal', timing: 'tempo', longGame: true, chip: true, frac: 0.5 });
+                assert('clean long-game putts and chips remain pure',
+                    cleanLongPutt.perfect && cleanLongPutt.off === 0 && cleanChip.perfect && cleanChip.off === 0);
+                SW.setAssist(true);
+                assert('easy strike still removes long-game putt and chip multipliers',
+                    SW.swipeMult(0, true, false, true, 0.9, false) === 1 &&
+                    SW.swipeMult(0, false, false, true, 0.5, true) === 1);
+                SW.setAssist(false);
             })();
         })();
 

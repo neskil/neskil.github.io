@@ -4102,10 +4102,10 @@ body.picker-open .stage-hud,
 .mm-clear[hidden] { display: none; }
 .mm-clear:hover { background: var(--ov-hot); }
 
-.map-pill { padding: 0.3rem 0.5rem; }
+.map-pill, .grid-pill { padding: 0.3rem 0.5rem; }
 /* The word is for the phone row only (below), where the pill is a column wide. */
-.map-word { display: none; }
-.map-pill .ico { width: 1.15em; height: 1.15em; vertical-align: middle; }
+.map-word, .grid-word { display: none; }
+.map-pill .ico, .grid-pill .ico { width: 1.15em; height: 1.15em; vertical-align: middle; }
 
 body.compact-ui .mini-map { top: 52px; right: 10px; }
 
@@ -4530,8 +4530,8 @@ body.compact-ui .picker { padding-top: 52px; }
        changing value get a little more than the two that never change. */
     body.compact-ui .ctl-head {
         display: grid;
-        grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.95fr) minmax(0, 1.1fr) minmax(0, 1.1fr);
-        gap: 0.4rem;
+        grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.52fr) minmax(0, 0.9fr) minmax(0, 1.05fr) minmax(0, 1.15fr);
+        gap: 0.35rem;
         margin-bottom: 0.35rem;
     }
     body.compact-ui .ctl-head > .pill {
@@ -4548,8 +4548,10 @@ body.compact-ui .picker { padding-top: 52px; }
         text-overflow: ellipsis;
     }
     body.compact-ui .map-word { display: inline; }
+    body.compact-ui .grid-word { display: none; }
     body.compact-ui .view-word { display: none; }
-    body.compact-ui .map-pill .ico { width: 1.2em; height: 1.2em; }
+    body.compact-ui .map-pill .ico,
+    body.compact-ui .grid-pill .ico { width: 1.2em; height: 1.2em; }
     body.compact-ui #btn-view { min-width: 0; }
     body.compact-ui .club-chip { font-size: 0.88rem; }
 

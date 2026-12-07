@@ -366,18 +366,20 @@
     // How crooked a swipe may be and still be clean — narrower the further
     // the meter was pulled, on the gate's own curve. `tolMult` widens it for
     // a forgiving fairway wood off clean turf (e.g. 3 Wood's `fairwayTol`).
-    function swipeTol(over, feel, putt, tolMult) {
+    function swipeTol(over, feel, putt, tolMult, longGame, chip) {
         var m = tolMult > 0 ? tolMult : 1;
         if (assist) return feelOf(feel).TOL * C.ASSIST.TOL * m;
-        return feelOf(feel).TOL * (1 - C.SWIPE.TIGHTEN * ease(over)) * (putt ? C.SWIPE.PUTT.TOL : 1) * m;
+        var scale = putt ? C.SWIPE.PUTT.TOL * (longGame ? C.SWIPE.LONG_PUTT.TOL : 1)
+            : (chip && longGame ? C.SWIPE.CHIP.TOL : 1);
+        return feelOf(feel).TOL * (1 - C.SWIPE.TIGHTEN * ease(over)) * scale * m;
     }
 
     /* The line as the gate's number: 0 inside the tolerance, then out to ±1
        over the feel's SPAN. Right is +, which is the gate's "late": both push
        the ball right (`apply`), so a swipe that drifts right sends the ball
        the way the thumb went. */
-    function swipeOff(angle, over, feel, putt, tolMult) {
-        var a = Math.abs(angle || 0), tol = swipeTol(over, feel, putt, tolMult);
+    function swipeOff(angle, over, feel, putt, tolMult, longGame, chip) {
+        var a = Math.abs(angle || 0), tol = swipeTol(over, feel, putt, tolMult, longGame, chip);
         if (a <= tol) return 0;
         return Math.min(1, (a - tol) / feelOf(feel).SPAN) * (angle > 0 ? 1 : -1);
     }
@@ -403,11 +405,11 @@
     /* The timing, as a signed amount: 0 clean, negative rushed, positive
        lazy (quit on it), out to ±1. Read in doublings (log2), because "twice
        too fast" and "half as fast" are the same size of mistake. */
-    function swipeTempo(times, mode, over) {
+    function swipeTempo(times, mode, over, tempoScale) {
         var T = C.SWIPE.TIMING[mode];
         if (!T || !(times.through > 0)) return { amount: 0, ratio: 1, said: null };
         // Narrower past a full swing, like the line; wider on Easy strike.
-        var narrow = assist ? 1 : 1 - C.SWIPE.TIGHTEN * ease(over);
+        var narrow = assist ? 1 : (1 - C.SWIPE.TIGHTEN * ease(over)) * (tempoScale > 0 ? tempoScale : 1);
         var tol = assist ? T.TOL + C.ASSIST.TEMPO : T.TOL * narrow;
         var ratio = mode === 'rhythm'
             ? (times.back > 0 ? times.back / times.through : 1)        // >1: the swipe was the quicker half
@@ -610,9 +612,10 @@
     /* What the width costs the line: nothing up to FREE (and a shape drawn
        on purpose gets its own bow on top of that), then up to MAX of a full
        miss over SPAN, the way the swipe was heading at the end. */
-    function wideOff(wide, bow, shaped, bowSign) {
+    function wideOff(wide, bow, shaped, bowSign, wideFree) {
         var W = C.SWIPE.WIDE;
-        var excess = wide.width - W.FREE - (shaped ? Math.abs(bow || 0) : 0);
+        var free = wideFree !== undefined ? wideFree : W.FREE;
+        var excess = wide.width - free - (shaped ? Math.abs(bow || 0) : 0);
         if (!(excess > 0)) return 0;
         var way = wide.finish || -(bowSign || 0) || 1;
         return Math.min(1, excess / W.SPAN) * W.MAX * way;
@@ -624,9 +627,10 @@
        right-hand side of the way down curves the ball left — the same way a
        bow out to the right draws it (`swipeShape`), so a loop and a bow never
        argue — and up the left-hand side curves it right. + is right. */
-    function wideCurve(wide, bow, shaped) {
+    function wideCurve(wide, bow, shaped, wideFree) {
         var W = C.SWIPE.WIDE;
-        var excess = wide.width - W.FREE - (shaped ? Math.abs(bow || 0) : 0);
+        var free = wideFree !== undefined ? wideFree : W.FREE;
+        var excess = wide.width - free - (shaped ? Math.abs(bow || 0) : 0);
         if (!(excess > 0) || !wide.side) return 0;
         return -Math.min(1, excess / W.SPAN) * W.CURVE * (wide.side > 0 ? 1 : -1);
     }
@@ -711,21 +715,31 @@
        driver off the deck (DECK.MULT), and never on Easy strike. `rawOver` is
        the meter's own overdraw, not a shape's difficulty — asking for a draw
        is not swinging past 100%. */
-    function swipeMult(rawOver, putt, deck) {
+    function swipeMult(rawOver, putt, deck, longGame, frac, chip) {
         if (assist) return 1;
-        return (1 + C.SWIPE.OVER_MULT * Math.max(0, Math.min(1, rawOver || 0))) *
+        var m = (1 + C.SWIPE.OVER_MULT * Math.max(0, Math.min(1, rawOver || 0))) *
             (putt ? C.SWIPE.PUTT.MULT : 1) *
             (deck ? (C.DECK.MULT || 1) : 1);
+        if (putt && longGame) {
+            var LP = C.SWIPE.LONG_PUTT;
+            var f = frac === undefined ? 0 : Math.max(0, Math.min(1, (frac - LP.FRAC_FROM) / (1 - LP.FRAC_FROM)));
+            m *= LP.MULT + LP.LONG_MULT * f;
+        } else if (chip && longGame) {
+            m *= C.SWIPE.CHIP.MULT;
+        }
+        return m;
     }
 
     function swipeRead(g, opt) {
         opt = opt || {};
         var over = Math.max(0, Math.min(1, opt.over || 0));
         var putt = !!opt.putt;
+        var longGame = !!opt.longGame;
+        var chip = !!opt.chip && !putt;
         var tolMult = opt.tolMult > 0 ? opt.tolMult : 1;
-        var mult = swipeMult(opt.rawOver === undefined ? over : opt.rawOver, putt, !!opt.deck);
+        var mult = swipeMult(opt.rawOver === undefined ? over : opt.rawOver, putt, !!opt.deck, longGame, opt.frac, chip);
         var angle = swipeAngle(g.low, g.cross);
-        var line = swipeOff(angle, over, opt.feel, putt, tolMult);
+        var line = swipeOff(angle, over, opt.feel, putt, tolMult, longGame, chip);
         var times = swipeTimes(g.pts, g.y0, g.low.y, g.cross.t);
         /* A backspin swipe stops short (`g.upTo` of the way back up), so its
            swipe up covered less ground: timed as if it had gone the whole way,
@@ -742,32 +756,36 @@
            the ball starts (`line`), and the path up against the path down
            curves it (`wideCurve`). A putt has no flight to curve, so its loop
            still costs the line, as it always did. */
-        var loop = putt ? wideOff(wide, bow, !!shape, bow > 0 ? 1 : bow < 0 ? -1 : 0) : 0;
-        var curve = putt ? 0 : wideCurve(wide, bow, !!shape);
+        var wFree = !assist && longGame ? (putt ? C.SWIPE.LONG_PUTT.WIDE_FREE : chip ? C.SWIPE.CHIP.WIDE_FREE : undefined) : undefined;
+        var loop = putt ? wideOff(wide, bow, !!shape, bow > 0 ? 1 : bow < 0 ? -1 : 0, wFree) : 0;
+        var curve = putt ? 0 : wideCurve(wide, bow, !!shape, wFree);
         /* Tempo is the full swing's timing. A putt is a stroke, not a swing,
            and is still asked to come up at the pace it went back (rhythm). */
         var timing = opt.timing || 'off';
         var flightMode = timing === 'tempo' && !putt;
         if (timing === 'tempo' && putt) timing = 'rhythm';
-        var straight = loop || curve ? 0 : Math.max(0, 1 - Math.abs(angle) / Math.max(1e-6, swipeTol(over, opt.feel, putt, tolMult)));
+        var straight = loop || curve ? 0 : Math.max(0, 1 - Math.abs(angle) / Math.max(1e-6, swipeTol(over, opt.feel, putt, tolMult, longGame, chip)));
         var rawOver = opt.rawOver === undefined ? over : opt.rawOver;
+        var tempoScale = putt && longGame ? C.SWIPE.LONG_PUTT.TEMPO_TOL : 1;
         var tempo = flightMode
             ? swipeTempoFlight(times, { frac: opt.frac, over: rawOver, straight: straight })
-            : swipeTempo(times, timing, over);
+            : swipeTempo(times, timing, over, tempoScale);
         /* Timing never moves the ball left or right on its own (TIMING.LINE
            is nought); too quick multiplies what the swipe's shape already did
            (TIMING.AMP), whichever timing is read. */
         var amp = tempo.amp || (1 + Math.max(0, -tempo.amount) * C.SWIPE.TIMING.AMP);
         var off = Math.max(-1, Math.min(1, (line + loop) * amp + tempo.amount * C.SWIPE.TIMING.LINE));
         curve = Math.max(-1.5, Math.min(1.5, curve * amp));
-        /* Timing is distance. Too slow loses some (more past a full swing), too
-           quick catches it thin; on a putt a snatch runs long instead
-           (SWIPE.PUTT.JAB). Inside the tempo band past 100%, quick and
-           straight earns a little. */
+        /* Timing is distance. Too slow loses some (more past a full swing,
+           and more on a decelerated chip), too quick catches it thin; on a
+           putt (and a rushed chip) a snatch runs long instead. Inside the
+           tempo band past 100%, quick and straight earns a little. */
         var cost = assist ? C.ASSIST.COST : 1;
         var loss = flightMode ? tempo.loss : Math.max(0, tempo.amount) * C.SWIPE.TIMING.POWER_LOSS;
+        if (chip && longGame && !assist) loss *= C.SWIPE.CHIP.LOSS_MULT;
         var weight = 1 - Math.min(0.7, loss * mult * cost);
-        if (putt && !assist) weight += Math.max(0, -tempo.amount) * C.SWIPE.PUTT.JAB;
+        if (putt && !assist) weight += Math.max(0, -tempo.amount) * (longGame ? C.SWIPE.LONG_PUTT.JAB : C.SWIPE.PUTT.JAB);
+        else if (chip && longGame && !assist) weight += Math.max(0, -tempo.amount) * C.SWIPE.CHIP.JAB;
         var gain = flightMode && line === 0 && !curve ? (tempo.gain || 0) : 0;
         weight += gain;
         var mess = swipeMess(g.pts, g.y0, g.low.y - g.y0);
@@ -776,7 +794,8 @@
            shape drawn on purpose is not a mistake and is left out of it. */
         var flight = mess.junk || putt ? null : flightOf(off, curve + off * FLIGHT_BEND);
         return {
-            angle: angle, line: line, wide: wide, loop: mess.junk ? 0 : loop, times: times, tempo: tempo, timing: timing, putt: putt, mult: mult,
+            angle: angle, line: line, wide: wide, loop: mess.junk ? 0 : loop, times: times, tempo: tempo, timing: timing,
+            putt: putt, longGame: longGame, chip: chip, mult: mult,
             spin: mess.junk ? null : spin, straight: straight, gain: mess.junk ? 0 : gain, loss: loss, amp: amp,
             curve: mess.junk ? 0 : curve, flight: flight,
             bow: bow, shape: mess.junk ? null : shape, off: off, weight: weight, over: over, feel: opt.feel, deck: !!opt.deck, tolMult: tolMult,
@@ -910,8 +929,8 @@
             else if (lost < 0) said += ' ' + (-lost) + '% too hard.';
             if (read.gain > 0.005) said += ' Speed +' + Math.round(read.gain * 100) + '%.';
             if (read.flush) said += ' Pure strike, +' + Math.round(read.flush * 100) + '%.';
-            // Past a full swing, on a putt, or driver off the deck: say what it multiplied.
-            if (read.mult > 1.05 && !read.perfect && (pc > 100 || read.putt || read.deck)) said += ' Miss ×' + Number(read.mult.toFixed(2)) + '.';
+            // Past a full swing, on a putt, chip, or driver off the deck: say what it multiplied.
+            if (read.mult > 1.05 && !read.perfect && (pc > 100 || read.putt || read.chip || read.deck)) said += ' Miss ×' + Number(read.mult.toFixed(2)) + '.';
             out.push({ what: 'Power', says: said, tier: lost ? 'meh' : pc > 100 ? 'hot' : 'good',
                        score: (function (w) { return w > 1 ? Math.max(0, 2 - w) : Math.max(0, w); })(read.weight - (read.gain || 0)) });
         }
