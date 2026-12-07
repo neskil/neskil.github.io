@@ -2883,6 +2883,21 @@
                         }
                         return;
                     }
+                    /* …and a round pad round its own rim, for the same reason:
+                       the corners of its box are ground it does not cover
+                       (a sculpted green's box reaches into the mounds round
+                       it, courses.sculptGreen), so a step measured there is
+                       between two pads that never meet. */
+                    if (p.r) {
+                        var pcx = p.x + p.w / 2, pcz = p.z + p.d / 2, k3, ang3, rr3;
+                        for (k3 = 0; k3 < 160; k3++) {
+                            ang3 = k3 / 160 * Math.PI * 2;
+                            rr3 = P.padRadius(p, ang3) - 0.02;
+                            seam(pcx + Math.cos(ang3) * rr3, pcz + Math.sin(ang3) * rr3,
+                                Math.cos(ang3), Math.sin(ang3));
+                        }
+                        return;
+                    }
                     for (x = p.x; x <= p.x + p.w + 1e-9; x += 0.2) {
                         seam(Math.min(x, p.x + p.w), p.z, 0, -1);
                         seam(Math.min(x, p.x + p.w), p.z + p.d, 0, 1);

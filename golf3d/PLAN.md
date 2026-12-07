@@ -19,11 +19,61 @@ README say what was built; a "Done" list here only buries what is still open.
 
 The owner: *"The widen green is like cheating. I want sculpted greens. Think Augusta style! Don't just do blanket circle enlargement. I want character and uniqueness. Start with one green, a short hole where the green matters, so you create an example for future work."*
 
-### Reference implementation: Ashdown Park Hole 5 — *The Dell* (`courses.js`)
+The owner, next: *"See if you can improve of the template. Think about the tour. Big and undulated greens."*
 
-Built as the template for every future sculpted green:
-1. **Organic silhouette (`coast`)** — not a uniform circle/oval: `coast(inlay(ground, cx, cz, rx, grn, rz), wild, seed, bays)` carves natural kidney bays, hourglass waists, pear entrances, or amphitheatre lobes tailored to the hole's hazards and approach line.
-2. **Seamless 3D contours (`sculptGreen(ground, green, bumps)`)** — attaches the exact same `hill(cx, cz, r, a)` bumps to **both** the green inlay and every overlapping host pad so green and collar flow as one surface (`worstInlay = 0`), sets `green.res = 0.32` for silky `discTerrainGeometry` curves, and relies on `CUP_FS_BODY` to cut the cup cleanly at any sculpted height. `render.js → addTerrain` keeps `castShadow = false` on green inlays to avoid self-shadow acne, and `addGreenGrid` samples sculpted greens at `ds = 0.36` so the subtle incline grid and contour hairlines hug every break.
+### The template (`courses.js → sculptGreen`), and all six of Ashdown Park
+
+1. **Big.** A tour green is a target with room to miss on it: 5.8–6.6 units
+   across the long axis on Ashdown (they were 3.6–5.0), with the ring of
+   mounds, the trees and the bunkers moved out to make the room — never the
+   green shrunk to fit them. Organic outline with `coast(inlay(…), wild, seed, bays)`.
+2. **Moving everywhere, in more than one shape.** Five contour shapes, all
+   ordinary bumps in physics: `knob` (round rise; a < 0 a bowl), `spine`
+   (a ridge along a line; a < 0 a swale or false front), `terrace` (a
+   plateau, R its top and r its flank — middle off the green, flank across
+   it: a tier), `crown` (broad low knob: a turtleback) and `backstop` (an arc:
+   an amphitheatre's backstop). Use at least two per green.
+3. **Seamless.** `sculptGreen(ground, green, bumps)` hands the bumps to the
+   green and every pad they reach (ground *and* inlays, with a 3-unit margin
+   because a mown edge wanders past its row's box). Lay the green, sculpt,
+   then lay the bunkers.
+4. **Readable.** Slopes of a tenth are under 1% of light, so the sculpted
+   greens rendered as flat tables. Greens are now lit with their relief
+   tripled (`render.js → RELIEF`, `shaders.js → RELIEF_VS_BODY`) — the
+   light only, never the ball. `addTerrain` keeps `castShadow` off green
+   inlays (self-shadow acne) and `addGreenGrid` samples a sculpted green at
+   `ds = 0.36` so the slope lines hug every break.
+5. **A flat pocket for the pin.** tests.html holds every cup to ground with
+   no relief for `CUP_FLAT` (1.25) round it, collar included — the renderer
+   cuts the hole out of a flat patch. A plane is fine; a contour is not. So
+   the pin goes on a `terrace` top (raised: a crown; sunk, a < 0: a bowl
+   with a flat floor), or on plain ground every contour stands `r + 1.25`
+   clear of, and at least 1.25 inside the green's edge. Which is how tour
+   pins are cut anyway: in the flat pockets between the movement.
+6. **A foregreen** (the owner: "fore green is a concept as well"):
+   fairway-height grass in front of the green, so a running approach feeds
+   on and a ball rolled back off a false front stops on short grass. Where
+   the fairway already runs up under the green (Ashdown's par 4s and 5) it
+   is there; a green set in rough gets one as a `commons` row whose fairway
+   runs on in under the front of the green — The Dell's and the island's —
+   the way Lyngvik's are written. Not as a fairway inlay: two inlays may
+   not overlap (tests.html, "no two pads fight for the same ground"), and a
+   foregreen has to tuck under the green's edge or it leaves a sliver of
+   rough between them.
+7. **Measured.** `node golf3d/tools/green-check.mjs <course> [--hole N]`
+   prints peak slope (and where), cup lie, the flat-pocket rule, rise and seam (and where) for
+   every green, and exits 1 on a broken rule.
+
+| Hole | Style | Size | Peak | Rise |
+| --- | --- | --- | --- | --- |
+| 1 Opening Drive | two-tier shelf; pin in a sunken pocket front-right | 6.0×5.0 | 0.134 | 0.50 |
+| 2 Long Meadow | central spine; pin in the right-hand hollow | 6.2×5.0 | 0.133 | 0.32 |
+| 3 The Elbow | amphitheatre bank back-left; pin front-right by the bunker | 5.8×4.6 | 0.128 | 0.36 |
+| 4 Over the Water | turtleback island; pin on the flat crown | 4.6 round | 0.126 | 0.31 |
+| 5 The Dell | terrace, false front, spine; pin in a flat-floored bowl | 6.6×5.6 | 0.124 | 0.58 |
+| 6 Homeward | twin-knob saddle on the fall to the lake | 5.8×4.4 | 0.137 | 0.67 |
+
+The human bot (`human-check.mjs parkland --rounds 12`): 17.8 against par 23, where the flat greens scored 17.7 — the bigger targets and the harder putts come out about even.
 
 ### Architectural repertoire (mix across each 6-hole course, no repeats back-to-back)
 
@@ -40,11 +90,12 @@ Built as the template for every future sculpted green:
 - **Peak slope ≤ 0.14** across the entire green (well inside `CONFIG.HOLD.green = 0.22`) so every putt holds cleanly.
 - **Cup lie ≤ 0.075** around `(cup.x, cup.z)` so putts near the hole break cleanly without becoming unputtable cliffs.
 - **Zero seam (`worstInlay ≤ 0.002`)**: every green-sculpt bump must be shared with all overlapping host pads (`sculptGreen`), and kept clear of water boxes and standing canyon/island rims (`stands` / `oob`).
-- **Room around the green**: widen surrounding mounds/trees/bunkers intentionally per hole rather than shrinking a green to fit a tight ring; measure with `par-check.mjs`, `human-check.mjs`, and a close-up screenshot with green slope lines on.
+- **Room around the green**: widen surrounding mounds/trees/bunkers intentionally per hole rather than shrinking a green to fit a tight ring; measure with `green-check.mjs`, `par-check.mjs`, `human-check.mjs`, and a close-up screenshot with green slope lines on.
+- **Name clash**: `courses.js` is one scope, and it already has a `tier()` (a mini-golf pad) and a `bank()` (an angled wall) — that is why the plateau is `terrace` and the arc `backstop`. A helper that shadows another breaks every hole that called the old one (NaN heights, gates that never open); grep `function <name>` before adding one.
 
 ### Rollout checklist (hand-craft course by course)
 
-- [ ] **Ashdown Park (`parkland`)** — H5 *The Dell* done as reference; H1–H4, H6 remaining.
+- [x] **Ashdown Park (`parkland`)** — all six (table above).
 - [ ] **Whinstone Links (`whinstone`)** — H1–H6 (links-style punchbowls, ridges, crowns).
 - [ ] **Dunmore Heath (`dunmore`)** — H1–H6.
 - [ ] **Redstone Canyon (`redstone`)** — H1–H6 (respect standing mesa rims).
