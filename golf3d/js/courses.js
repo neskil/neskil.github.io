@@ -11264,7 +11264,7 @@
             blurb: 'Lanes, rails, ramps and carries, and nothing on them moves but the ball. Where the pace is learned.'
         },
         {
-            id: 'adventure', name: 'Adventure', icon: '\u21AF',
+            id: 'adventure', name: 'Adventure', icon: '\u2735',
             tint: '#fbbf24',
             blurb: 'Windmills, gates, bumpers and bells to time; ice, belts, launch pads, pipes and other gravities underfoot. The course plays back.'
         },
@@ -12054,19 +12054,19 @@
        stars allow. Each is its own course id, so each keeps its own best. */
     G3.SHOWCASE_KINDS = [
         {
-            id: 'showcase', name: 'Showcase', short: 'All kinds', icon: '\u2726',
+            id: 'showcase', name: 'All-Style Mix', short: 'Smart mix', icon: '\u2726',
             groups: null, per: G3.SHOWCASE_PER_KIND, grid: 1, mix: true,
-            blurb: 'Two holes each of classic, adventure and the long game, one freeform, and one on the grid, shuffled.'
+            blurb: 'Smart playlist mixing holes from every style — fewest stars first.'
         },
         {
-            id: 'showcase-mini', name: 'Mini golf showcase', short: 'Mini golf', icon: '\u2691',
+            id: 'showcase-mini', name: 'Mini Golf Mix', short: 'Mini mix', icon: '\u2691',
             groups: C.MINI_GROUPS, count: 6,
-            blurb: 'Six holes of classic, adventure and freeform mini golf.'
+            blurb: 'Smart 6-hole playlist of classic, adventure & freeform — fewest stars first.'
         },
         {
-            id: 'showcase-long', name: 'Long game showcase', short: 'Long game', icon: '\u27FF',
+            id: 'showcase-long', name: 'Long Game Mix', short: 'Long mix', icon: '\u27FF',
             groups: ['long'], count: 6,
-            blurb: 'Six full-size holes from the long game.'
+            blurb: 'Smart 6-hole playlist of full-size holes — fewest stars first.'
         }
     ];
 

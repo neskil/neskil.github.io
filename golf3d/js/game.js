@@ -7644,9 +7644,7 @@
             state.phase !== 'finished' && !waiting;
         $('menu-portals-title').textContent = mid ? 'Start a new Multiverse run' : 'Play the Multiverse';
         $('menu-portals-sub').textContent =
-            'Curated ' + PW.LENGTH + '-hole course based on portal project by Ethan Mollick (Fable 5.2)' +
-            (rec.best === null ? '' : '. Best: ' + S.formatVsPar(rec.bestVsPar) + '.') +
-            (stars ? (rec.best === null ? '. ' : ' ') + '\u2605 ' + stars + '/' + PW.WORLDS.length * 3 + '.' : '');
+            'Curated ' + PW.LENGTH + '-hole course based on portal project by Ethan Mollick (Fable 5.2)';
         // The eye wears the sky of the world the door opens on.
         var first = waiting ? G3.THEMES[themeAt(0)] : G3.THEMES[PW.WORLDS[found % PW.WORLDS.length].theme];
         $('menu-portals').style.setProperty('--eye-a', hexOf(first.sky[0]));
@@ -8414,44 +8412,76 @@
         var Q = G3.quest, nx = questNext(), st = nx ? nx.status : Q.status(), R = st.road;
         var p = Q.load();
         host.classList.toggle('mastery', !!st.complete);
+        host.classList.toggle('open', !!questOpen);
         var head = st.complete ? 'Mastery' : 'Main quest';
         var chapter = st.complete ? 'All ' + st.total + ' stages done' + (st.mastery ? ' \u00B7 ' + st.mastery + (st.mastery === 1 ? ' mastery round' : ' mastery rounds') : '')
             : 'Stage ' + (st.next.index + 1) + ' of ' + st.total;
         var tally = st.done + '/' + st.total + (st.done ? ' \u00B7 ' + S.formatVsPar(st.vsPar) + ' \u00B7 \u2605 ' + st.stars + '/' + st.max : '');
         if (st.complete && nx && nx.pick) tally = '\u2605 ' + nx.pick.total.got + '/' + nx.pick.total.max;
 
-        // The trail: ten to a row, snaking back and forth — or, closed, the one row you are on.
-        var PER = 10, DX = 30, DY = 34, X0 = 16, Y0 = 20;
         var at = st.complete ? R.length : st.next.index;
-        var from = questOpen ? 0 : Math.floor(Math.min(at, R.length - 1) / PER) * PER;
-        var to = questOpen ? R.length : Math.min(R.length, from + PER);
-        var rows = Math.ceil((to - from) / PER);
+        var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+        // Zoomed trail (collapsed): previous 1 + current + next 4 (6 stages) with kind symbols under each dot.
+        var WIN = Math.min(6, R.length);
+        var zFrom = Math.max(0, Math.min(at - 1, R.length - WIN));
+        var zTo = Math.min(R.length, zFrom + WIN);
+        var zCount = zTo - zFrom;
+        var ZW = 300, ZH = 54, ZX0 = 24, ZY = 22;
+        var ZDX = zCount > 1 ? (ZW - ZX0 * 2) / (zCount - 1) : 0;
+        var zoomSvg = '<svg class="qc-map qc-map-zoom" viewBox="0 0 ' + ZW + ' ' + ZH + '" role="group" aria-label="Upcoming stages: ' + st.done + ' of ' + st.total + ' done">';
+        if (zFrom > 0) {
+            zoomSvg += '<path class="qc-seg done qc-stub" d="M2 ' + ZY + 'H' + ZX0 + '"/>';
+        }
+        if (zTo < R.length) {
+            zoomSvg += '<path class="qc-seg qc-stub" d="M' + (ZX0 + (zCount - 1) * ZDX) + ' ' + ZY + 'H' + (ZW - 2) + '"/>';
+        }
+        for (var zi = zFrom; zi + 1 < zTo; zi++) {
+            var za = ZX0 + (zi - zFrom) * ZDX, zb = ZX0 + (zi + 1 - zFrom) * ZDX;
+            zoomSvg += '<path class="qc-seg' + (zi + 1 <= at && p.done[R[zi + 1].key] ? ' done' : '') + '" d="M' + za + ' ' + ZY + 'H' + zb + '"/>';
+        }
+        for (var zj = zFrom; zj < zTo; zj++) {
+            var zs = R[zj], zx = ZX0 + (zj - zFrom) * ZDX, zk = Q.kind(zs.kind), zDone = !!p.done[zs.key];
+            if (zj === 0 || R[zj - 1].chapter !== zs.chapter) {
+                zoomSvg += '<text class="qc-ch" x="' + zx + '" y="' + (ZY - 12) + '">' + esc(zs.chapterName.replace('Round ', '')) + '</text>';
+            }
+            zoomSvg += '<g class="qc-dot' + (zDone ? ' done' : '') + (zj === at ? ' here' : '') + (questPeek === zj ? ' peek' : '') +
+                '" data-i="' + zj + '" tabindex="0" role="button" style="--k:' + zk.tint + '">' +
+                '<title>Stage ' + (zj + 1) + ' \u00B7 ' + esc(zk.name) + (zDone || zj === at ? ' \u00B7 ' + esc(zs.name) : '') + '</title>' +
+                (zj === at ? '<circle class="qc-pulse" cx="' + zx + '" cy="' + ZY + '" r="10.5"/>' : '') +
+                '<circle cx="' + zx + '" cy="' + ZY + '" r="' + (zj === at ? 8 : 6.2) + '"/>' +
+                '<text class="qc-sym" x="' + zx + '" y="' + (ZY + 22) + '">' + zk.icon + '</text></g>';
+        }
+        zoomSvg += '</svg>';
+
+        // Full snaking trail (expanded): ten to a row, snaking back and forth.
+        var PER = 10, DX = 30, DY = 34, X0 = 16, Y0 = 20;
+        var rows = Math.ceil(R.length / PER);
         function pos(i) {
-            var r = Math.floor((i - from) / PER), j = (i - from) % PER;
-            if (questOpen && r % 2) j = PER - 1 - j;
+            var r = Math.floor(i / PER), j = i % PER;
+            if (r % 2) j = PER - 1 - j;
             return { x: X0 + j * DX, y: Y0 + r * DY };
         }
         var W = X0 * 2 + (PER - 1) * DX, H = Y0 + (rows - 1) * DY + 16;
-        var svg = '<svg class="qc-map" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="Progress: ' + st.done + ' of ' + st.total + ' stages done">';
-        for (var i = from; i + 1 < to; i++) {
+        var fullSvg = '<svg class="qc-map qc-map-full" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="Full progress: ' + st.done + ' of ' + st.total + ' stages done">';
+        for (var i = 0; i + 1 < R.length; i++) {
             var a = pos(i), b = pos(i + 1), d;
             if (a.y === b.y) d = 'M' + a.x + ' ' + a.y + 'H' + b.x;
             else d = 'M' + a.x + ' ' + a.y + 'A' + (DY / 2) + ' ' + (DY / 2) + ' 0 0 ' + (a.x > W / 2 ? 1 : 0) + ' ' + b.x + ' ' + b.y;
-            svg += '<path class="qc-seg' + (i + 1 <= at - 0 && p.done[R[i + 1].key] ? ' done' : '') + '" d="' + d + '"/>';
+            fullSvg += '<path class="qc-seg' + (i + 1 <= at && p.done[R[i + 1].key] ? ' done' : '') + '" d="' + d + '"/>';
         }
-        R.forEach(function (s, i) {
-            if (i < from || i >= to) return;
-            var c = pos(i), k = Q.kind(s.kind), done = !!p.done[s.key];
-            if (i === from || R[i - 1].chapter !== s.chapter) {
-                svg += '<text class="qc-ch" x="' + c.x + '" y="' + (c.y - 10) + '">' + s.chapterName.replace('Round ', '') + '</text>';
+        R.forEach(function (s, idx) {
+            var c = pos(idx), k = Q.kind(s.kind), done = !!p.done[s.key];
+            if (idx === 0 || R[idx - 1].chapter !== s.chapter) {
+                fullSvg += '<text class="qc-ch" x="' + c.x + '" y="' + (c.y - 10) + '">' + esc(s.chapterName.replace('Round ', '')) + '</text>';
             }
-            svg += '<g class="qc-dot' + (done ? ' done' : '') + (i === at ? ' here' : '') + (questPeek === i ? ' peek' : '') +
-                '" data-i="' + i + '" tabindex="0" role="button" style="--k:' + k.tint + '">' +
-                '<title>Stage ' + (i + 1) + ' \u00B7 ' + k.name + (done || i === at ? ' \u00B7 ' + s.name : '') + '</title>' +
-                (i === at ? '<circle class="qc-pulse" cx="' + c.x + '" cy="' + c.y + '" r="9"/>' : '') +
-                '<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (i === at ? 7 : 5.5) + '"/></g>';
+            fullSvg += '<g class="qc-dot' + (done ? ' done' : '') + (idx === at ? ' here' : '') + (questPeek === idx ? ' peek' : '') +
+                '" data-i="' + idx + '" tabindex="0" role="button" style="--k:' + k.tint + '">' +
+                '<title>Stage ' + (idx + 1) + ' \u00B7 ' + esc(k.name) + (done || idx === at ? ' \u00B7 ' + esc(s.name) : '') + '</title>' +
+                (idx === at ? '<circle class="qc-pulse" cx="' + c.x + '" cy="' + c.y + '" r="9"/>' : '') +
+                '<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (idx === at ? 7 : 5.5) + '"/></g>';
         });
-        svg += '</svg>';
+        fullSvg += '</svg>';
 
         // The peek slot: shown when a stage dot is tapped.
         var peekHead = '';
@@ -8469,38 +8499,40 @@
             var ks = Q.kind(nx.stage.kind);
             go = '<button type="button" class="qc-go" id="menu-quest-go" style="--k:' + ks.tint + '">' +
                 '<span class="qc-go-icon" aria-hidden="true">' + ks.icon + '</span>' +
-                '<span class="qc-go-text"><b>' + (nx.mastery ? 'Mastery: ' : 'Stage ' + (nx.stage.index + 1) + ': ') + nx.stage.name + '</b>' +
-                '<small>' + ks.name + ' \u00B7 ' + nx.stage.short +
-                (nx.mastery ? ' \u00B7 \u2605 ' + nx.pick.got + '/' + nx.pick.max + ', your fewest' : st.done ? '' : ' \u00B7 start') + '</small></span>' +
-                '<span class="qc-go-arrow" aria-hidden="true">&#x2192;</span></button>';
+                '<span class="qc-go-text"><b>' + (nx.mastery ? 'Mastery: ' : 'Stage ' + (nx.stage.index + 1) + ': ') + esc(nx.stage.name) + '</b>' +
+                '<small>' + esc(ks.name) + ' \u00B7 ' + esc(nx.stage.short) +
+                (nx.mastery ? ' \u00B7 \u2605 ' + nx.pick.got + '/' + nx.pick.max + ', your fewest' : st.done ? '' : ' \u00B7 start') + '</small></span></button>';
         }
         // The full list: every stage, grouped by round.
-        var book = '';
-        if (questOpen) {
-            var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-            book = '<ol class="qc-book">';
-            R.forEach(function (s2, i2) {
-                if (i2 === 0 || R[i2 - 1].chapter !== s2.chapter) book += '<li class="qb-ch">' + esc(s2.chapterName) + '</li>';
-                var k2 = Q.kind(s2.kind), d2 = p.done[s2.key], seen = d2 || i2 === at;
-                book += '<li class="qb-st' + (d2 ? ' done' : '') + (i2 === at ? ' here' : '') + '" style="--k:' + k2.tint + '">' +
-                    '<span class="qb-n">' + (i2 + 1) + '</span><span class="qb-dot" aria-hidden="true"></span>' +
-                    '<span class="qb-body"><b>' + esc(seen ? s2.name : k2.name) + '</b>' +
-                    '<small>' + esc(k2.name + (d2 ? ' \u00B7 ' + S.formatVsPar(d2.vsPar) + (d2.max ? ' \u00B7 \u2605 ' + d2.stars + '/' + d2.max : '') : i2 === at ? ' \u00B7 next' : '')) + '</small>' +
-                    '</span></li>';
-            });
-            book += '</ol>';
-        }
+        var book = '<ol class="qc-book">';
+        R.forEach(function (s2, i2) {
+            if (i2 === 0 || R[i2 - 1].chapter !== s2.chapter) book += '<li class="qb-ch">' + esc(s2.chapterName) + '</li>';
+            var k2 = Q.kind(s2.kind), d2 = p.done[s2.key], seen = d2 || i2 === at;
+            book += '<li class="qb-st' + (d2 ? ' done' : '') + (i2 === at ? ' here' : '') + '" style="--k:' + k2.tint + '">' +
+                '<span class="qb-n">' + (i2 + 1) + '</span><span class="qb-dot" aria-hidden="true"></span>' +
+                '<span class="qb-body"><b>' + esc(seen ? s2.name : k2.name) + '</b>' +
+                '<small>' + esc(k2.name + (d2 ? ' \u00B7 ' + S.formatVsPar(d2.vsPar) + (d2.max ? ' \u00B7 \u2605 ' + d2.stars + '/' + d2.max : '') : i2 === at ? ' \u00B7 next' : '')) + '</small>' +
+                '</span></li>';
+        });
+        book += '</ol>';
+
         host.innerHTML =
-            '<div class="qc-head"><span class="qc-kicker">' + head + '</span><b class="qc-chapter"></b><span class="qc-tally"></span>' +
+            '<div class="qc-head"><span class="qc-kicker">' + head + '</span><b class="qc-chapter"></b></div>' +
+            '<div class="qc-subrow"><span class="qc-tally"></span>' +
             '<button type="button" class="qc-expand" aria-expanded="' + questOpen + '">' + (questOpen ? 'Hide \u25B4' : 'All stages \u25BE') + '</button></div>' +
-            svg +
-            '<p class="qc-story"><span class="qc-peek"></span></p>' + go + book;
+            '<div class="qc-zoom-wrap"><div class="qc-wrap-inner">' + zoomSvg + '</div></div>' +
+            '<div class="qc-drawer"><div class="qc-wrap-inner">' + fullSvg + '</div></div>' +
+            '<p class="qc-story"><span class="qc-peek"></span></p>' + go +
+            '<div class="qc-drawer qc-book-drawer"><div class="qc-wrap-inner">' + book + '</div></div>';
         host.querySelector('.qc-expand').addEventListener('click', function () {
             questOpen = !questOpen;
             questPeek = null;
-            drawQuestMain();
-            var e2 = host.querySelector('.qc-expand');
-            if (e2) e2.focus();
+            host.classList.toggle('open', questOpen);
+            this.setAttribute('aria-expanded', String(questOpen));
+            this.textContent = questOpen ? 'Hide \u25B4' : 'All stages \u25BE';
+            var stEl = host.querySelector('.qc-story');
+            if (stEl) stEl.hidden = true;
+            Array.prototype.forEach.call(host.querySelectorAll('.qc-dot.peek'), function (dEl) { dEl.classList.remove('peek'); });
         });
         host.querySelector('.qc-chapter').textContent = chapter;
         host.querySelector('.qc-tally').textContent = tally;
@@ -8509,9 +8541,22 @@
         host.querySelector('.qc-peek').hidden = !peekHead;
         Array.prototype.forEach.call(host.querySelectorAll('.qc-dot'), function (g) {
             function peek() {
-                var i = +g.getAttribute('data-i');
-                questPeek = questPeek === i ? null : i;
-                drawQuestMain();
+                var idx = +g.getAttribute('data-i');
+                questPeek = questPeek === idx ? null : idx;
+                var pk2 = questPeek !== null ? R[questPeek] : null;
+                var txt = '';
+                if (pk2) {
+                    var kk2 = Q.kind(pk2.kind), dd2 = p.done[pk2.key];
+                    txt = 'Stage ' + (pk2.index + 1) + ' \u00B7 ' + kk2.name + ' \u00B7 ' +
+                        (dd2 || pk2.index === at ? pk2.name : 'locked') +
+                        (dd2 ? ' \u00B7 ' + S.formatVsPar(dd2.vsPar) + (dd2.max ? ' \u00B7 \u2605 ' + dd2.stars + '/' + dd2.max : '') : '');
+                }
+                Array.prototype.forEach.call(host.querySelectorAll('.qc-dot'), function (dEl) {
+                    dEl.classList.toggle('peek', questPeek === +dEl.getAttribute('data-i'));
+                });
+                host.querySelector('.qc-story').hidden = !txt;
+                host.querySelector('.qc-peek').textContent = txt;
+                host.querySelector('.qc-peek').hidden = !txt;
             }
             g.addEventListener('click', peek);
             g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); peek(); } });
