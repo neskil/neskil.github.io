@@ -7653,8 +7653,8 @@
             $('ms-grid').innerHTML =
                 '<div class="ms-stat"><b>' + mapsPlayed + ' / ' + mapsTotal + '</b><span>Maps played</span><em>' + mapsLeft + ' left</em></div>' +
                 '<div class="ms-stat"><b>' + holesPlayed + ' / ' + holesTotal + '</b><span>Holes played</span><em>' + holesLeft + ' left</em></div>' +
-                '<div class="ms-stat"><b>' + rounds + '</b><span>Rounds</span><em>\u2605 ' + totalGot + ' earned</em></div>' +
-                '<div class="ms-stat"><b>' + aces + '</b><span>Aces</span><em>\u2605 ' + avail + ' to spend</em></div>';
+                '<div class="ms-stat"><b>' + rounds + '</b><span>Rounds</span><em>completed</em></div>' +
+                '<div class="ms-stat"><b>' + aces + '</b><span>Aces</span><em>' + (aces && holesPlayed ? '1 in ' + Math.max(1, Math.round(holesPlayed / aces)) + ' holes' : 'none yet') + '</em></div>';
         }
         syncMenuStatsToggle();
     }
