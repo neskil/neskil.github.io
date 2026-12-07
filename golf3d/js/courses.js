@@ -3516,136 +3516,30 @@
         return out;
     }
 
-    /* Enlarge long-game greens (target ~1.40x radius, ~2x putting area)
-       wherever the surrounding ground, bunkers, water, trees and fence allow.
-       Expands X and Z independently and allows a modest centre shift away from
-       a greenside bunker or hillside while keeping the cup well inside. Runs
-       before `hummocks` and `lips` so both automatically stay clear. */
-    function widenGreens(h) {
-        var P = G3.physics, pads = h.pads || [], water = h.water || [];
-        var extra = h.extra || [], decor = h.decor || [];
-        var fBox = h.fence ? fenceBox(h.fence) : null;
-        var cup = h.cup;
-        var maxK = 1.42;
-        var groundPads = [], inlayPads = [];
-        for (var pi = 0; pi < pads.length; pi++) {
-            if (pads[pi].inlay) inlayPads.push(pads[pi]); else groundPads.push(pads[pi]);
-        }
-
-        function fits(g, cx, cz, rr, rrz, fine) {
-            var nx = cx - rr, nz = cz - rrz;
-            var ny = g.y + (g.sx || 0) * (nx - g.x) + (g.sz || 0) * (nz - g.z);
-            var cand = {}, pk;
-            for (pk in g) if (Object.prototype.hasOwnProperty.call(g, pk)) cand[pk] = g[pk];
-            cand.x = nx; cand.z = nz; cand.w = 2 * rr; cand.d = 2 * rrz;
-            cand.r = rr; cand.rz = (g.rz || rrz !== rr) ? rrz : undefined;
-            cand.y = ny;
-            if (cup && P.padContains(g, cup.x, cup.z)) {
-                var cdx = cup.x - cx, cdz = cup.z - cz;
-                var cRad = P.padRadius(cand, Math.atan2(cdz, cdx));
-                if (Math.sqrt(cdx * cdx + cdz * cdz) > cRad - 1.6) return false;
-            }
-            var nAng = fine ? 48 : 20;
-            var rings = fine ? [0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0] : [0.55, 0.85, 1.0];
-            for (var a = 0; a < nAng; a++) {
-                var ang = a / nAng * Math.PI * 2;
-                var rad = P.padRadius(cand, ang);
-                var ca = Math.cos(ang), sa = Math.sin(ang);
-                for (var ri = 0; ri < rings.length; ri++) {
-                    var px = cx + ca * rad * rings[ri];
-                    var pz = cz + sa * rad * rings[ri];
-                    if (fBox && (px < fBox.x + 0.4 || px > fBox.x + fBox.w - 0.4 ||
-                                 pz < fBox.z + 0.4 || pz > fBox.z + fBox.d - 0.4)) return false;
-                    var hy = -Infinity, q, o;
-                    for (q = 0; q < groundPads.length; q++) {
-                        o = groundPads[q];
-                        if (!P.padContains(o, px, pz)) continue;
-                        var oh = P.padHeight(o, px, pz);
-                        if (oh > hy) hy = oh;
-                    }
-                    if (hy === -Infinity || Math.abs(P.padHeight(cand, px, pz) - hy) > 0.0015) return false;
-                    for (q = 0; q < inlayPads.length; q++) {
-                        o = inlayPads[q];
-                        if (o === g) continue;
-                        var ox = o.x + o.w / 2, oz = o.z + o.d / 2;
-                        var m = o.kind === 'sand' ? 0.85 : 0.25;
-                        var dx = px - ox, dz = pz - oz;
-                        var orx = (o.r || o.w / 2) + m, orz = (o.rz || o.r || o.d / 2) + m;
-                        if ((dx * dx) / (orx * orx) + (dz * dz) / (orz * orz) < 1) return false;
-                    }
-                    for (q = 0; q < water.length; q++) {
-                        var w = water[q];
-                        if (px >= w.x - 0.35 && px <= w.x + w.w + 0.35 &&
-                            pz >= w.z - 0.35 && pz <= w.z + w.d + 0.35 &&
-                            hy <= w.y + 0.2) return false;
-                    }
+    /* Hand-sculpt an Augusta-style green: attaches the exact same smooth
+       contour bumps (tiers, false fronts, gathering bowls, ridges, saddles)
+       to BOTH the green inlay and every overlapping host pad so green and
+       apron flow as one seamless 3D surface (`worstInlay = 0`). Sets fine
+       mesh resolution (`res: 0.32`) for silky terrain curves; the fragment
+       shader (`CUP_FS_BODY`) cuts the cup cleanly at any sculpted height.
+       Reference hole: Ashdown Park Hole 5 ("The Dell"). See PLAN.md §0. */
+    function sculptGreen(pads, green, bumps) {
+        if (!green || !bumps || !bumps.length) return green;
+        green.bumps = (green.bumps || []).concat(bumps);
+        green.res = green.res || 0.32;
+        for (var i = 0; i < pads.length; i++) {
+            var o = pads[i];
+            if (o === green || o.stands || o.oob) continue;
+            for (var b = 0; b < bumps.length; b++) {
+                var bm = bumps[b];
+                if (bm.cx + bm.r >= o.x && bm.cx - bm.r <= o.x + o.w &&
+                    bm.cz + bm.r >= o.z && bm.cz - bm.r <= o.z + o.d) {
+                    if (!o.bumps) o.bumps = [];
+                    o.bumps.push(bm);
                 }
-                // Check terrain-mesh skirt 0.85u past the rim so coarse triangles
-                // lifting onto a nearby bump never tent up through INLAY_LIFT.
-                var sx = cx + ca * (rad + 0.85), sz = cz + sa * (rad + 0.85);
-                for (var sq = 0; sq < groundPads.length; sq++) {
-                    var so = groundPads[sq];
-                    if (!so.bumps || !so.bumps.length || !P.padContains(so, sx, sz)) continue;
-                    if (P.padHeight(so, sx, sz) - P.padHeight(cand, sx, sz) > 0.025) return false;
-                }
-            }
-            var padCheck = {
-                x: cx - (rr + 0.65), z: cz - (rrz + 0.65),
-                w: 2 * (rr + 0.65), d: 2 * (rrz + 0.65),
-                r: rr + 0.65, rz: (g.rz || rrz !== rr) ? rrz + 0.65 : undefined,
-                wave: g.wave
-            };
-            for (var j = 0; j < extra.length; j++) {
-                var ex = extra[j];
-                if (P.padContains(padCheck, ex.x + (ex.w || 0) / 2, ex.z + (ex.d || 0) / 2)) return false;
-            }
-            for (j = 0; j < decor.length; j++) {
-                var dc = decor[j];
-                if (P.padContains(padCheck, dc.x, dc.z)) return false;
-            }
-            return true;
-        }
-
-        var shifts = [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9]];
-        for (var i = 0; i < inlayPads.length; i++) {
-            var g = inlayPads[i];
-            if (g.kind !== 'green' || !g.r) continue;
-            var cx0 = g.x + g.w / 2, cz0 = g.z + g.d / 2;
-            var r0 = g.r, rz0 = g.rz || g.r;
-            var best = { cx: cx0, cz: cz0, r: r0, rz: rz0, area: r0 * rz0 };
-
-            for (var si = 0; si < shifts.length; si++) {
-                var cx = cx0 + shifts[si][0], cz = cz0 + shifts[si][1];
-                var rx = r0, rz = rz0;
-                for (var step = 0.35; step <= 2.45; step += 0.35) {
-                    var tx = Math.min(r0 * maxK, r0 + step);
-                    var tz = Math.min(rz0 * maxK, rz0 + step * (rz0 / r0));
-                    if (fits(g, cx, cz, tx, tz, false)) { rx = tx; rz = tz; } else break;
-                }
-                for (step = 0.35; step <= 2.1; step += 0.35) {
-                    var tx2 = Math.min(r0 * maxK, rx + 0.35);
-                    if (tx2 > rx + 1e-4 && fits(g, cx, cz, tx2, rz, false)) rx = tx2; else break;
-                }
-                for (step = 0.35; step <= 2.1; step += 0.35) {
-                    var tz2 = Math.min(rz0 * maxK, rz + 0.35);
-                    if (tz2 > rz + 1e-4 && fits(g, cx, cz, rx, tz2, false)) rz = tz2; else break;
-                }
-                var area = rx * rz;
-                if (area > best.area + 0.2 && fits(g, cx, cz, rx, rz, true)) {
-                    best = { cx: cx, cz: cz, r: rx, rz: rz, area: area };
-                }
-            }
-            if (best.area > r0 * rz0 + 0.2) {
-                var nx = best.cx - best.r, nz = best.cz - best.rz;
-                g.y = g.y + (g.sx || 0) * (nx - g.x) + (g.sz || 0) * (nz - g.z);
-                g.r = best.r;
-                g.rz = (g.rz || Math.abs(best.rz - best.r) > 0.01) ? best.rz : undefined;
-                g.x = nx;
-                g.z = nz;
-                g.w = 2 * best.r;
-                g.d = 2 * best.rz;
             }
         }
+        return green;
     }
 
     function build(h) {
@@ -3702,7 +3596,6 @@
             });
         }
 
-        if (h.long && h.open && !h.estate) widenGreens(h);
         if (h.open && h.shaped && !h.calm) hummocks(h);
         // Shared ground has had its lips laid once already (`estate`).
         if (h.open && !h.portal && !h.estate && h.pads.some(function (p) { return p.kind === 'fairway'; })) lips(h);
@@ -5753,40 +5646,50 @@
             });
         })(),
         (function () {
-            /* The Dell, which is Lahinch's fifth and the most honest blind hole
-               ever built: a green lying in a hollow between two mounds, with
-               nothing to aim at but the top of the flag. There is no sand on
-               it and it does not need any — the trouble is that you cannot see
-               where the ball finished, and the ring of ground round the green
-               will feed a good one in and hold a bad one out.
-
-               The ring is authored rather than scattered, for the same reason
-               Whinstone's punchbowl is: eight humps standing far enough out
-               that not one of their tails reaches the putting surface, so the
-               green is a flat round table at the bottom of a bowl of heath. */
-            var field = ring(10, 21, 6.4, 3.4, 1.2, 8)
-                .concat(massif(-8, 21, 12, 2.4, 5))
-                .concat(massif(28, 21, 12, 2.4, 5));
+            /* The Dell — Ashdown Park's short par 3 and the reference example
+               for Augusta-style sculpted greens (PLAN.md §0).
+               Off a bluff into a dell between two hills, opening onto a
+               generous, organically shaped green (`coast`) with three
+               hand-authored contours shared seamlessly with the valley floor
+               (`sculptGreen`):
+                 - an elevated back-right tier that feeds balls toward the cup,
+                 - a sneaky front-left false front that rejects short shots,
+                 - a back-left amphitheatre shoulder cradling the pin.
+               The outer ring of eight mounds stands wide enough (r 9.2, skirt
+               3.4) that its tails stop clean of the sculpted putting surface. */
+            var field = ring(10, 21, 9.2, 3.4, 1.3, 8)
+                .concat(massif(-10, 21, 12, 2.4, 5))
+                .concat(massif(30, 21, 12, 2.4, 5));
             var park = commons(0, [
                 [{ d: 4, y: 3.2 },      [5, rgh], [10, fwy], [5, rgh]],
                 [{ d: 3, sz: -0.88 },   [20, rgh]],
                 [3,                     [6, rgh], [8, fwy], [6, rgh]],
                 [20,                    [20, rgh]]
             ], { m: 18 });
+            var ground = shape(park.pads, field);
+            var green = coast(inlay(ground, 10, 21, 5.2, grn, 4.4), 0.11, 5519, [
+                [15.2, 20.5, 0.20, 0.72],
+                [5.0,  22.0, 0.14, 0.65]
+            ]);
+            sculptGreen(ground, green, [
+                hill(12.6, 23.3, 3.8,  0.30),  // elevated back-right tier
+                hill(7.6,  18.0, 3.2, -0.22),  // front-left false front & swale
+                hill(7.4,  23.4, 3.0,  0.22)   // back-left amphitheatre shoulder
+            ]);
             return build({
                 name: 'The Dell', par: 3, long: true, shaped: true, open: true,
-                blurb: 'Blind, off a bluff into a dell between two hills. The top of the flag is all you get.',
-                pads: shape(park.pads, field).concat([circle(10, 21, 3.0, grn, 0.56)]),
+                blurb: 'Blind, off a bluff into a dell between two hills — onto a sculpted two-tier green with a false front left and a high back-right shelf.',
+                pads: ground.concat([green]),
                 fence: widen(park.fence, 5, 5),
                 extra: [].concat(
-                    forest(1.4, 17.5, 0.7, 8.5, 5, 5501, { gap: 2.2, clear: [keep(1.2, 15, 3.6)] }),
-                    forest(18.6, 17.5, 0.7, 8.5, 5, 5503, { gap: 2.2, clear: [keep(18.8, 22, 3.6)] }),
+                    forest(1.4, 17.5, 0.7, 8.5, 5, 5501, { gap: 2.2, clear: [keep(1.2, 15, 3.6), keep(10, 21, 6.4)] }),
+                    forest(18.6, 17.5, 0.7, 8.5, 5, 5503, { gap: 2.2, clear: [keep(18.8, 22, 3.6), keep(10, 21, 6.4)] }),
                     forest(-2.5, 18, 2, 10, 7, 5507, { gap: 2.4, clear: [keep(1.2, 15, 4.6)] }),
                     forest(22.5, 18, 2, 10, 7, 5509, { gap: 2.4, clear: [keep(18.8, 22, 4.4)] }),
                     crags(1.2, 15, 3, 5, 7127, { s: 1.3, h: 1.0 }),
                     crags(18.8, 22, 3, 4, 7131, { s: 1.2, h: 0.95 })
                 ),
-                tee: { x: 10, z: 2 }, cup: { x: 10, z: 21 }
+                tee: { x: 10, z: 2 }, cup: { x: 9.8, z: 21.3 }
             });
         })(),
         (function () {
@@ -10675,8 +10578,6 @@
             forest(67, 36, 1.6, 2, 3, 9123, { gap: 2.2, clear: dry }),
             forest(69, 102, 2, 3, 4, 9125, { gap: 2.2, clear: dry })
         );
-        /* Enlarge shared greens safely before laying bunker lips. */
-        widenGreens({ pads: all, water: water, extra: trees, fence: L.fence });
         /* Lips round every bunker, laid once for the whole property (see
            `lips`): the stand-in hole carries every tee and cup to keep flat. */
         lips({ pads: all, water: water, estate: { keeps: keeps } });
