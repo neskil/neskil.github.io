@@ -126,7 +126,17 @@ node golf3d/tools/par-check.mjs keys                  # the perfect bot: the hol
 node golf3d/tools/human-check.mjs keys --rounds 12    # the bot with hands: is it fair
 ```
 
-Run both after reshaping a long hole. The perfect bot strikes every ball where
+Run both after reshaping a long hole. And after sculpting a green, the
+guardrails PLAN.md §0 sets for it (peak slope, the cup's flat pocket, the
+seam to the collar), printed per green with where each worst point is:
+
+```sh
+node golf3d/tools/green-check.mjs parkland            # exits 1 on a broken rule
+```
+
+Also: `courses.js` is one scope, so a new helper named like an old one
+silently replaces it everywhere (a `bank` once broke every mini-golf gate).
+Grep `function <name>` before adding one. The perfect bot strikes every ball where
 it meant to, so it cannot tell a needle from a fairway; Coral Keys scored ten
 under for it and was the course people found too hard.
 

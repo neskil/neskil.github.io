@@ -1627,6 +1627,17 @@
        plumbing for every layer — three.js's own program cache keys on the
        ALPHATEST define, so the six layers still compile the six programs they
        always did and share this source between them. */
+    /* How much a surface's slopes are exaggerated in its *light*, by kind
+       (shaders.js → RELIEF). A green is the one surface whose small slopes
+       are the whole game: a break of a tenth turns its normal by six degrees,
+       which under a high sun is under one per cent of brightness, and the
+       sculpted greens (courses.js → sculptGreen) came out reading as flat
+       tables. Tripling the normal's tilt for the light — only for the light;
+       the ground and the ball are untouched — makes the knobs, terraces and
+       swales readable from the tee the way a real green's sheen and shadow
+       make them. One uniform per material, so it costs nothing per pad. */
+    var RELIEF = { green: 3.2 };
+
     function turfShader(shader) {
         /* `this` is the material — onBeforeCompile is called as a method — and
            the mow width rides on it rather than being baked in here, because
@@ -1648,8 +1659,10 @@
         shader.uniforms.turfTrackBox = R.trackBox;
         shader.uniforms.turfTrackW = R.trackW;
         shader.uniforms.shellH = this.userData.shellH;
-        shader.vertexShader = SH.TURF_VS_HEAD +
-            shader.vertexShader.replace('#include <begin_vertex>', SH.TURF_VS_BODY);
+        shader.uniforms.reliefK = { value: this.userData.relief || 1 };
+        shader.vertexShader = SH.RELIEF_VS_HEAD + SH.TURF_VS_HEAD +
+            shader.vertexShader.replace('#include <begin_vertex>', SH.TURF_VS_BODY)
+                .replace('#include <defaultnormal_vertex>', SH.RELIEF_VS_BODY);
         shader.fragmentShader = SH.TURF_FS_HEAD +
             shader.fragmentShader.replace('#include <alphatest_fragment>', SH.TURF_FS_BODY);
     }
@@ -1667,8 +1680,10 @@
        one cache key and no program per surface. */
     function cupHoleShader(shader) {
         shader.uniforms.cupHole = R.cupHole;
-        shader.vertexShader = SH.CUP_VS_HEAD +
-            shader.vertexShader.replace('#include <begin_vertex>', SH.CUP_VS_BODY);
+        shader.uniforms.reliefK = { value: this.userData.relief || 1 };
+        shader.vertexShader = SH.RELIEF_VS_HEAD + SH.CUP_VS_HEAD +
+            shader.vertexShader.replace('#include <begin_vertex>', SH.CUP_VS_BODY)
+                .replace('#include <defaultnormal_vertex>', SH.RELIEF_VS_BODY);
         shader.fragmentShader = SH.CUP_FS_HEAD +
             shader.fragmentShader.replace('#include <clipping_planes_fragment>',
                 '#include <clipping_planes_fragment>\n' + SH.CUP_FS_BODY);
@@ -1877,6 +1892,8 @@
             })
         };
 
+        top.green.userData.relief = RELIEF.green;
+
         // Every top keeps the cup open (cupHoleShader) — except the grid's
         // glass, which has a splice of its own and is never cut for a cup.
         for (var tk in top) {
@@ -2030,6 +2047,7 @@
                 // asking for no stripe. Hence the explicit test.
                 mat.userData.mowK = mow === 0 ? 0 : Math.PI / (mow || TX.MOW);
                 mat.userData.shellH = SHELL_H_U[kind] || { value: 0.1 };
+                mat.userData.relief = RELIEF[kind] || 1;
                 /* The splice asks how much ground a pixel covers, which is a
                    derivative — core in WebGL 2 and an extension in WebGL 1,
                    where a shader that uses `fwidth` without declaring it does

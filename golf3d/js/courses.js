@@ -3516,26 +3516,71 @@
         return out;
     }
 
-    /* Hand-sculpt an Augusta-style green: attaches the exact same smooth
-       contour bumps (tiers, false fronts, gathering bowls, ridges, saddles)
-       to BOTH the green inlay and every overlapping host pad so green and
-       apron flow as one seamless 3D surface (`worstInlay = 0`). Sets fine
-       mesh resolution (`res: 0.32`) for silky terrain curves; the fragment
-       shader (`CUP_FS_BODY`) cuts the cup cleanly at any sculpted height.
-       Reference hole: Ashdown Park Hole 5 ("The Dell"). See PLAN.md §0. */
+    /* Hand-sculpt a tour green (PLAN.md §0): big, and moving everywhere.
+
+       The contours are bumps like any other ground's, written in the four
+       shapes a green architect actually builds with — and the shapes are
+       what makes one green differ from the next, so use more than one:
+
+         knob(cx, cz, r, a)            a round rise (a < 0: a bowl, a hollow)
+         spine(x0, z0, x1, z1, r, a)   a ridge along a line (a < 0: a swale)
+         terrace(cx, cz, R, r, a)      a plateau of radius R standing `a` up,
+                                       its flank `r` wide — put the middle off
+                                       the green and the flank crossing it,
+                                       and the green has a terrace and a step
+         crown(cx, cz, r, a)           a broad, low knob: a turtleback
+         backstop(cx, cz, R, r, a, a0, a1)  a curved bank along an arc of radius R
+                                       round (cx, cz) from angle a0 to a1: the
+                                       backstop of an amphitheatre
+
+       `sculptGreen(pads, green, bumps)` hands the same bumps to the green
+       *and* to every other pad they reach — ground and inlays alike, so a
+       bunker beside a sculpted green moves with it — which is what keeps the
+       green flush with its collar (tests.html, `worstInlay`). Lay the green,
+       sculpt, and only then lay the bunkers round it, or a bunker laid
+       before copies the ground's bumps without these. It also gives the
+       green a finer mesh (`res`) and marks it `sculpted`, which the
+       renderer lights with its relief exaggerated (render.js → RELIEF) —
+       slopes of a tenth are less than one per cent of light under a high
+       sun, and a green that moves and reads flat is no better than a flat
+       one. The cup needs ground with no relief for CUP_FLAT round it
+       (tests.html), so put the pin on a terrace top — raised, or sunk into
+       a flat-floored bowl — or where every contour stands r + 1.25 clear.
+       Measure every one with tools/green-check.mjs: peak slope ≤ 0.14,
+       cup lie ≤ 0.075, the cup's flat pocket, seam ≤ 0.002.
+       Reference holes: all six of Ashdown Park. */
+    function knob(cx, cz, r, a) { return hill(cx, cz, r, a); }
+    function crown(cx, cz, r, a) { return hill(cx, cz, r, a); }
+    function spine(x0, z0, x1, z1, r, a) { return trough(x0, z0, x1, z1, r, a); }
+    function terrace(cx, cz, R, r, a) { return mesa(cx, cz, R, r, a); }
+    function backstop(cx, cz, R, r, a, a0, a1) { return channel(cx, cz, R, r, a, a0, a1); }
+    // How far a bump reaches, as a box, whatever shape it is.
+    function bumpBox(m) {
+        if (m.line) {
+            var L = m.line;
+            return [Math.min(L[0], L[2]) - m.r, Math.min(L[1], L[3]) - m.r,
+                    Math.max(L[0], L[2]) + m.r, Math.max(L[1], L[3]) + m.r];
+        }
+        var R = (m.ring ? m.ring.R : 0) + m.r;
+        return [m.cx - R, m.cz - R, m.cx + R, m.cz + R];
+    }
     function sculptGreen(pads, green, bumps) {
         if (!green || !bumps || !bumps.length) return green;
         green.bumps = (green.bumps || []).concat(bumps);
         green.res = green.res || 0.32;
+        green.sculpted = true;
         for (var i = 0; i < pads.length; i++) {
             var o = pads[i];
             if (o === green || o.stands || o.oob) continue;
             for (var b = 0; b < bumps.length; b++) {
-                var bm = bumps[b];
-                if (bm.cx + bm.r >= o.x && bm.cx - bm.r <= o.x + o.w &&
-                    bm.cz + bm.r >= o.z && bm.cz - bm.r <= o.z + o.d) {
+                /* With a margin: a mown edge wanders past the rectangle the
+                   row was written as (`mow`), so a rough pad can own ground
+                   a unit or two inside the fairway's box. */
+                var bx = bumpBox(bumps[b]), M = 3;
+                if (bx[2] >= o.x - M && bx[0] <= o.x + o.w + M &&
+                    bx[3] >= o.z - M && bx[1] <= o.z + o.d + M) {
                     if (!o.bumps) o.bumps = [];
-                    o.bumps.push(bm);
+                    o.bumps.push(bumps[b]);
                 }
             }
         }
@@ -5409,7 +5454,7 @@
             var field = [].concat(
                 ridge(5, 19, 14, 21, 4.5, 0.30, 4),
                 massif(-6, 18, 12, 2.2, 5),
-                [hill(19, 61, 2.2, 0.4)]
+                [hill(21.5, 62, 2.2, 0.4)]
             );
             var park = commons(0, [
                 [{ d: 5, y: 4.0 },      [3.5, rgh], [8, fwy], [9.5, rgh]],
@@ -5430,12 +5475,25 @@
             var lobes = burn([[-8.5, 37.8], [2, 36.9], [9, 38.2], [16, 37.1], [29.5, 37.9]], 2.2, 1.1, 5101);
             var lake = pond(ground, lobes);
             var wet = clearOf(lobes);
+            /* The green is a two-tier shelf (PLAN.md §0): the back half
+               stands a terrace up on the left, the step running across it on
+               the diagonal, and the front half gathers into a shallow dip
+               round the pin, flat-floored — an opening hole's green, readable from the
+               fairway, that still asks which tier you are putting on. */
+            var green = coast(inlay(ground, 11, 62, 6.0, grn, 5.0), 0.08, 5131, [
+                [5.6, 59.0, 0.10, 0.65]
+            ]);
+            sculptGreen(ground, green, [
+                terrace(6.0, 68.4, 3.0, 4.8, 0.40),   // back-left upper tier
+                knob(15.6, 65.6, 2.8, 0.14),          // back-right shoulder
+                terrace(12.2, 59.8, 1.5, 3.4, -0.10)  // the pin's pocket: a sunken flat
+            ]);
             return build({
                 name: 'Opening Drive', par: 4, long: true, shaped: true, open: true,
                 blurb: 'Off the bluff and over the crest — but stop it short of the burn. Then carry it up to the shelf.',
                 pads: ground.concat([
-                    inlay(ground, 7, 55.5, 1.8, snd, 1.4),
-                    inlay(ground, 11, 61, 4.6, grn, 4.0)
+                    inlay(ground, 5.2, 55.6, 1.8, snd, 1.4),
+                    green
                 ]),
                 fence: widen(park.fence, 6, 6),
                 water: [lake],
@@ -5445,9 +5503,9 @@
                     forest(-3, 38, 2.4, 25, 12, 5109, { gap: 2.4, clear: wet.concat([keep(-2, 10, 5)]) }),
                     forest(24, 40, 2.4, 25, 12, 5113, { gap: 2.4, clear: wet.concat([keep(21.5, 10, 2)]) }),
                     crags(-2, 10, 3.5, 6, 7101, { s: 1.4, h: 1.1 }),
-                    [tree(1.6, 3), tree(2.4, 67), tree(19, 67)]
+                    [tree(1.6, 3), tree(1.4, 69.4), tree(20.4, 69.4)]
                 ),
-                tee: { x: 7.5, z: 2.5 }, cup: { x: 11.5, z: 61 },
+                tee: { x: 7.5, z: 2.5 }, cup: { x: 12.2, z: 59.8 },
                 decor: [
                     sign(5.5, 2.5, { yaw: 0.2 }),
                     bench(5.2, 4.2, { yaw: 0.3 }),
@@ -5493,6 +5551,20 @@
             var lobes = mere(-0.6, 76.6, 4.4, 3.6, 2.0, 5215);
             var lake = pond(ground, lobes);
             var wet = clearOf(lobes);
+            /* A central spine (PLAN.md §0): one low crest running from the
+               front-right of the green to the back-left splits it into two
+               halves that fall away from each other, so a third that finishes
+               on the wrong side of it is putting over the ridge — and the
+               pin, in the right-hand hollow, is guarded by it from anything
+               pulled left towards the pond. */
+            var green = coast(inlay(ground, 12.5, 78, 6.2, grn, 5.0), 0.09, 5233, [
+                [6.4, 77.0, 0.12, 0.60]
+            ]);
+            sculptGreen(ground, green, [
+                spine(14.6, 72.0, 6.6, 81.2, 3.6, 0.22),  // the spine
+                terrace(15.8, 80.0, 1.5, 3.2, -0.10),     // right-hand hollow, the pin's pocket
+                knob(7.4, 74.6, 3.2, -0.08)               // front-left run-off
+            ]);
             return build({
                 name: 'Long Meadow', par: 5, long: true, shaped: true, open: true,
                 blurb: 'A belt of sand where the drive comes down. Lay up short of it, carry it with the second, and keep left of the pond.',
@@ -5504,7 +5576,7 @@
                 pads: ground.concat([
                     inlay(ground, 11, 34, 10, snd, 6),
                     inlay(ground, 15.5, 60, 1.8, snd, 2.2),
-                    inlay(ground, 11.5, 77, 5.0, grn, 4.0)
+                    green
                 ]),
                 fence: widen(park.fence, 6, 6),
                 water: [lake],
@@ -5516,9 +5588,9 @@
                     forest(1.6, 59, 0.9, 7, 4, 5209, { gap: 2.2, clear: wet }),
                     forest(-3, 42, 2.4, 30, 12, 5211, { gap: 2.4, clear: wet.concat([keep(1.5, 5, 4)]) }),
                     forest(25, 45, 2.4, 30, 12, 5213, { gap: 2.4 }),
-                    [tree(3, 84), tree(19.5, 84)]
+                    [tree(2.6, 86.4), tree(20.6, 86.4)]
                 ),
-                tee: { x: 8.5, z: 2.5 }, cup: { x: 11.5, z: 77 }
+                tee: { x: 8.5, z: 2.5 }, cup: { x: 15.8, z: 80.0 }
             });
         })(),
         (function () {
@@ -5542,7 +5614,7 @@
             var field = [].concat(
                 massif(46, 22, 13, 2.3, 5),
                 massif(-11, 30, 12, 2.2, 5),
-                [hill(5.5, 58.5, 2.4, 0.4)],
+                [hill(4.5, 61.4, 2.4, 0.4)],
                 // The wood's own ground: a knoll, a hollow and a rise.
                 [hill(9, 15.5, 4.6, 0.55), hill(11.5, 27, 4.4, -0.42), hill(6, 33, 3.6, 0.35)]
             );
@@ -5559,13 +5631,27 @@
                 [4,                     [34, rgh]]
             ]);
             var ground = shape(scoop(park.pads, { seed: 27 }), field);
+            /* An amphitheatre (PLAN.md §0): a curved bank wraps the back and
+               the left of the green, so the approach played in from the
+               right, along the turn, is held by it — one that flies the
+               green comes back down the bank rather than off into the trees
+               — and the pin sits in a flat pocket front right, a step from
+               the bunker, where only a brave approach gets near it. A knob
+               front-left turns the timid one away. */
+            var green = coast(inlay(ground, 8.6, 52, 5.8, grn, 4.6), 0.10, 5333, [
+                [14.2, 50.6, 0.12, 0.65]
+            ]);
+            sculptGreen(ground, green, [
+                backstop(8.6, 51.4, 4.8, 4.4, 0.36, 1.2, 3.2),  // the bank: back round to the left
+                knob(7.0, 46.8, 2.8, 0.10)                 // the knob front left
+            ]);
             return build({
                 name: 'The Elbow', par: 4, long: true, shaped: true, open: true,
                 blurb: 'Off the bluff and hard left at the top. Go round the corner, or carry the wood inside it — come down short and you are among the trunks.',
                 pads: ground.concat([
                     inlay(ground, 27, 40.5, 1.8, snd, 1.6),
-                    inlay(ground, 15, 51.5, 1.4, snd, 1.6),
-                    inlay(ground, 9, 51.5, 4.4, grn, 3.6)
+                    green,
+                    inlay(ground, 16.4, 50.4, 1.4, snd, 1.6)
                 ]),
                 fence: widen(park.fence, 6, 6),
                 extra: [].concat(
@@ -5581,7 +5667,7 @@
                     forest(37, 26, 2.4, 26, 10, 5311, { gap: 2.4, clear: [keep(30, 50, 4)] }),
                     crags(30, 50, 3, 5, 7113, { s: 1.3, h: 1.0 })
                 ),
-                tee: { x: 24.5, z: -3.5 }, cup: { x: 9, z: 51.5 }
+                tee: { x: 24.5, z: -3.5 }, cup: { x: 10.4, z: 50.2 }
             });
         })(),
         (function () {
@@ -5607,11 +5693,16 @@
                 [{ d: 3.5, y: 4.2 },    [3, rgh], [9, fwy], [14, rgh]],
                 [{ d: 2.5, sz: -1.1 },  [26, rgh]],
                 [7.5,                   [20, rgh], [6, fwy]],
-                [14,                    [20, rgh], [6, fwy]],
+                /* The foregreen: a strip of fairway on the island's near
+                   shore, mown in under the front of the green — the one bit
+                   of short grass between the water and the putting surface. */
+                [3.1,                   [20, rgh], [6, fwy]],
+                [1.4,                   [7, rgh], [4.5, fwy], [8.5, rgh], [6, fwy]],
+                [9.5,                   [20, rgh], [6, fwy]],
                 [6,                     [26, rgh]]
             ], { w: 22 });
             var ground = shape(park.pads, field);
-            var gx = 9.2, gz = 21.6, gr = 3.6;
+            var gx = 9.2, gz = 21.8, gr = 4.6;
             /* The lake: a ring of hollows standing far enough out that not
                one reaches under the green (a lobe of radius r at 7.2 out
                touches nothing nearer than 7.2 - r), with a gap at the back
@@ -5621,18 +5712,26 @@
             for (k = 0; k < 26; k++) {
                 ang = k / 26 * Math.PI * 2;
                 if (Math.abs(Math.atan2(Math.sin(ang - 1.25), Math.cos(ang - 1.25))) < 0.2) continue;
-                lobes.push([gx + Math.cos(ang) * 7.2, gz + Math.sin(ang) * 7.2, 2.3, 1.0]);
+                lobes.push([gx + Math.cos(ang) * 8.2, gz + Math.sin(ang) * 8.2, 2.3, 1.0]);
             }
             lobes = lobes.concat(mere(gx, 11.2, 7.6, 4.0, 2.6, 5413).filter(function (L) {
                 return Math.hypot(L[0] - gx, L[1] - gz) - L[2] > gr + 0.5;
             }));
             var lake = pond(ground, lobes);
+            /* A turtleback (PLAN.md §0): the island crowns in the middle and
+               sheds to every side — towards the water, which is the point of
+               it — with the pin on the flat crown itself, so a ball that
+               lands short of it or past it runs on down the shoulder. */
+            var green = inlay(ground, gx, gz, gr, grn);
+            sculptGreen(ground, green, [
+                terrace(gx + 0.6, gz + 0.6, 1.6, 4.0, 0.32)   // the crown, flat on top for the pin
+            ]);
             return build({
                 name: 'Over the Water', par: 3, long: true, shaped: true, open: true,
                 blurb: 'An island green: off the bluff, over the lake, and nothing short of the green but water. The drop zone is on the left.',
                 pads: ground.concat([
                     inlay(ground, 23, 26.6, 1.3, snd, 1.1),
-                    inlay(ground, gx, gz, gr, grn)
+                    green
                 ]),
                 fence: widen(park.fence, 5, 5),
                 water: [lake],
@@ -5642,54 +5741,67 @@
                     crags(-5, 18, 3.5, 5, 7119, { s: 1.4, h: 1.1 }),
                     [tree(1.2, 3)]
                 ),
-                tee: { x: 7.5, z: 1.75 }, cup: { x: 9.2, z: 22 }
+                tee: { x: 7.5, z: 1.75 }, cup: { x: 9.8, z: 22.4 }
             });
         })(),
         (function () {
-            /* The Dell — Ashdown Park's short par 3 and the reference example
-               for Augusta-style sculpted greens (PLAN.md §0).
-               Off a bluff into a dell between two hills, opening onto a
-               generous, organically shaped green (`coast`) with three
-               hand-authored contours shared seamlessly with the valley floor
-               (`sculptGreen`):
-                 - an elevated back-right tier that feeds balls toward the cup,
-                 - a sneaky front-left false front that rejects short shots,
-                 - a back-left amphitheatre shoulder cradling the pin.
-               The outer ring of eight mounds stands wide enough (r 9.2, skirt
-               3.4) that its tails stop clean of the sculpted putting surface. */
-            var field = ring(10, 21, 9.2, 3.4, 1.3, 8)
-                .concat(massif(-10, 21, 12, 2.4, 5))
-                .concat(massif(30, 21, 12, 2.4, 5));
+            /* The Dell — Ashdown Park's short par 3, and the first of its six
+               tour greens (PLAN.md §0, courses.js → sculptGreen).
+               Off a bluff into a dell between two hills, onto a big green
+               (`coast`, kidney-bayed both sides) that moves everywhere:
+                 - a back-right terrace (`terrace`) whose step crosses the green
+                   on the diagonal, so a pin below it is putted to downhill,
+                 - a false front (`spine` with a < 0 along the front lip) that
+                   rolls a short approach back off into the dell,
+                 - a low spine from back-left to the middle that splits the
+                   left half into two putting lines,
+                 - and a gathering bowl round the pin (`terrace`, a < 0: a
+                   flat floor, which the cup needs) that feeds a well-judged
+                   shot in.
+               The ring of mounds stands out at 11 with a skirt of 3.4, so
+               not one tail reaches the putting surface. */
+            /* …all but the front one, which would stand on the fairway:
+               the gap is the foregreen (below), the one way in along the
+               ground. */
+            var field = ring(10, 21.5, 11.2, 3.4, 1.3, 8)
+                .filter(function (m) { return m.cz > 11; })
+                .concat(massif(-12, 21.5, 12, 2.4, 5))
+                .concat(massif(32, 21.5, 12, 2.4, 5));
             var park = commons(0, [
                 [{ d: 4, y: 3.2 },      [5, rgh], [10, fwy], [5, rgh]],
                 [{ d: 3, sz: -0.88 },   [20, rgh]],
                 [3,                     [6, rgh], [8, fwy], [6, rgh]],
-                [20,                    [20, rgh]]
+                /* The foregreen: the fairway mown on up through the gap in
+                   the mounds and in under the front of the green, the one
+                   way in along the ground. */
+                [7,                     [6.5, rgh], [7, fwy], [6.5, rgh]],
+                [15,                    [20, rgh]]
             ], { m: 18 });
             var ground = shape(park.pads, field);
-            var green = coast(inlay(ground, 10, 21, 5.2, grn, 4.4), 0.11, 5519, [
-                [15.2, 20.5, 0.20, 0.72],
-                [5.0,  22.0, 0.14, 0.65]
+            var green = coast(inlay(ground, 10, 22, 6.6, grn, 5.6), 0.09, 5519, [
+                [17.0, 21.0, 0.12, 0.70],
+                [3.2,  23.5, 0.10, 0.60]
             ]);
             sculptGreen(ground, green, [
-                hill(12.6, 23.3, 3.8,  0.30),  // elevated back-right tier
-                hill(7.6,  18.0, 3.2, -0.22),  // front-left false front & swale
-                hill(7.4,  23.4, 3.0,  0.22)   // back-left amphitheatre shoulder
+                terrace(16.2, 28.6, 2.6, 4.8, 0.38),       // back-right terrace
+                spine(4.5, 16.4, 15.5, 16.0, 3.0, -0.24), // false front
+                spine(4.4, 27.4, 6.8, 25.2, 2.6, 0.15),   // back-left spine
+                terrace(9.7, 20.6, 1.5, 3.2, -0.11)       // gathering bowl, flat-floored for the pin
             ]);
             return build({
                 name: 'The Dell', par: 3, long: true, shaped: true, open: true,
-                blurb: 'Blind, off a bluff into a dell between two hills — onto a sculpted two-tier green with a false front left and a high back-right shelf.',
+                blurb: 'Blind, off a bluff into a dell between two hills — onto a big, rolling green: a false front, a terrace back right, and a bowl round the pin.',
                 pads: ground.concat([green]),
                 fence: widen(park.fence, 5, 5),
                 extra: [].concat(
-                    forest(1.4, 17.5, 0.7, 8.5, 5, 5501, { gap: 2.2, clear: [keep(1.2, 15, 3.6), keep(10, 21, 6.4)] }),
-                    forest(18.6, 17.5, 0.7, 8.5, 5, 5503, { gap: 2.2, clear: [keep(18.8, 22, 3.6), keep(10, 21, 6.4)] }),
+                    forest(1.4, 17.5, 0.7, 8.5, 5, 5501, { gap: 2.2, clear: [keep(1.2, 15, 3.6), keep(10, 22, 8.2)] }),
+                    forest(18.6, 17.5, 0.7, 8.5, 5, 5503, { gap: 2.2, clear: [keep(18.8, 22, 3.6), keep(10, 22, 8.2)] }),
                     forest(-2.5, 18, 2, 10, 7, 5507, { gap: 2.4, clear: [keep(1.2, 15, 4.6)] }),
                     forest(22.5, 18, 2, 10, 7, 5509, { gap: 2.4, clear: [keep(18.8, 22, 4.4)] }),
                     crags(1.2, 15, 3, 5, 7127, { s: 1.3, h: 1.0 }),
                     crags(18.8, 22, 3, 4, 7131, { s: 1.2, h: 0.95 })
                 ),
-                tee: { x: 10, z: 2 }, cup: { x: 9.8, z: 21.3 }
+                tee: { x: 10, z: 2 }, cup: { x: 9.6, z: 20.6 }
             });
         })(),
         (function () {
@@ -5765,12 +5877,21 @@
                 wrap
             ];
             var lakes = pools.map(function (L) { return pond(ground, L); });
+            /* A twin-knob saddle (PLAN.md §0), for the closer: a knob on the
+               front-left and another on the back-right, and a saddle between
+               them the pin sits in — so a putt from either corner breaks off
+               one knob and back the other way off the fall to the water. */
+            var green = coast(inlay(ground, 12.5, 47.6, 5.8, grn, 4.4), 0.07, 5633);
+            sculptGreen(ground, green, [
+                knob(7.6, 44.4, 3.8, 0.20),    // front-left knob
+                knob(17.0, 51.0, 3.6, 0.20)    // back-right knob (the saddle between them is the pin's)
+            ]);
             return build({
                 name: 'Homeward', par: 4, long: true, shaped: true, open: true,
                 blurb: 'Water the whole way down one side, the ground falling into it, and a green out on a peninsula. Bite off what you dare.',
                 pads: ground.concat([
-                    inlay(ground, 6.4, 45.6, 1.3, snd, 1.4),
-                    inlay(ground, 12.5, 48, 4.8, grn, 3.6)
+                    green,
+                    inlay(ground, 5.6, 41.4, 1.3, snd, 1.2)
                 ]),
                 fence: widen(park.fence, 6, 3),
                 water: lakes,
@@ -5780,7 +5901,7 @@
                     crags(1.4, 46, 3, 5, 7137, { s: 1.3, h: 1.0 }),
                     [tree(24.6, 38.5), tree(25.2, 30.5)]
                 ),
-                tee: { x: 8.5, z: -8 }, cup: { x: 12.5, z: 48 }
+                tee: { x: 8.5, z: -8 }, cup: { x: 12.6, z: 47.6 }
             });
         })()
     ];
