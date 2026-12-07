@@ -176,7 +176,7 @@ const RECIPE = Object.assign({
        not instanced, so drawn whatever the hole does — the hollow tree). */
     wetHazard: true, noCover: true, minBusy: 0.005, coreW: 24, coreBack: 3,
     bends: [9, 5.5, 13], bendAts: [0.45, 0.55, 0.65], bandMax: 0.3, bandFixed: 0.05, lineCost: 0.15,
-    /* Batch 8 (from batch 7's third copy, v1.355.0; README → "The forge",
+    /* Batch 8 (from batch 7's third copy, v1.356.0; README → "The forge",
        Batch 8, and FORGE-FEEDBACK.md lessons 18–19). Seven rated: three
        keeps and four fixes, no drops, the looks 4.4 on average, but five of
        seven still "too easy", and on every one of the three keeps the paint

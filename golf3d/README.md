@@ -6422,7 +6422,7 @@ Huge Game of Chess (third fix, "bad spot in world"), the Field in Thick
 Paint, Mara Crossing and Raku Aspens (fun 1, look 1), and the four drops
 (Mended Country, The City That Left, Every Wingbeat Stays, Still Waving).
 
-**Batch 7's third copy, and batch 8** (v1.355.0). Seven of batch 7 rated
+**Batch 7's third copy, and batch 8** (v1.356.0). Seven of batch 7 rated
 (with b7-01 in the second copy): three keeps (b7-01 the Glowwood, b7-02 Wool
 on the Thorn, b7-07 Stampede off the Cave Wall), four fixes, no drops. Fun
 averaged 2.9 and looks 4.4, the best batch so far, but five of seven were

@@ -466,7 +466,7 @@ in batch 7 waiting. Three released holes rated, all on **Lyngvik Links**:
   all non-estate long courses, and `lyngDress` adds shared juniper shrubs round
   Lyngvik's edges. **Not yet seen.**
 
-## From the forge's feedback (batch 7 third copy, v1.355.0)
+## From the forge's feedback (batch 7 third copy, v1.356.0)
 
 Four pastes (builds v1.347.1 and v1.347.4). Seven of batch 7 rated, plus 52
 released holes. Every score and note, word for word, is in

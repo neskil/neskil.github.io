@@ -213,7 +213,7 @@ loop that went round more than once before it was seen.
    things round any close camera that are not there for the ball. A `clip`
    on a trunk now is the ray heights (`LOWS`) or a world whose trunks are a
    shader, not geometry.
-18. **Paint the target and nothing else** (batch 7's third copy, v1.355.0:
+18. **Paint the target and nothing else** (batch 7's third copy, v1.356.0:
    "Fairway colors off", "fairway and green coloring a bit off", "some fuzzy
    shader of some transparent thing", and on two released keeps "the
    fairways dont need to be painted. Everything can be a fairway here").

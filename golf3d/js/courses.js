@@ -4143,7 +4143,7 @@
                so the ball has to come down the bowl's middle to drop. Up
                either side of the horseshoe, with most of a swing, and the
                bowl turns it in. */
-            name: 'The Bowl', par: 3, teeClub: 'mallet',   // the owner, v1.355.0: "Should start with mallet"
+            name: 'The Bowl', par: 3, teeClub: 'mallet',   // the owner, v1.356.0: "Should start with mallet"
             blurb: 'The half moon is a bowl round the cup. Send it up the bank and let the bowl turn it in.',
             pads: [(function () {
                 var p = pad(0, 0, 9, 12);
@@ -11027,7 +11027,7 @@
             theme: 'station',
             holes: orbital
         },
-        /* The best six of the three Freeform courses (the owner, v1.355.0:
+        /* The best six of the three Freeform courses (the owner, v1.356.0:
            "from prism, fractal and encore, combine into the best 6 course
            ones (and you can archive the rest)"; "I don't think any of the
            map except the 'record player' was a fun or good map. Xylophone
