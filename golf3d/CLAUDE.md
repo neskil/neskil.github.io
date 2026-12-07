@@ -422,6 +422,12 @@ looks like one hole on a big lawn.
   where a pad's ground is must ask `physics.padContains` rather than read
   `x`/`w`/`z`/`d`, and anything that draws a slab goes through `slabShape`.
   README → "Rounded corners".
+- **`courses.js` is one function scope, so a helper's name must be new.** A
+  second `function crag(…)` (Hakone's, v1.352) was hoisted over the shared
+  one and broke every course that called the old `crag` — NaN meshes, NaN
+  walls and a hung `tests.html`, with no error at the site. Prefix a course's
+  helpers (`hakCrag`, `hakRock`) and check
+  `grep -o "^    function [a-zA-Z_]*" js/courses.js | sort | uniq -d` is empty.
 - **Trees and rocks with no `y` are seated on the ground by `build`.** Naming a
   height by hand is a second copy of the height field; the copies drift the
   first time a row is retilted, and the tests measure it now. Seating is off the

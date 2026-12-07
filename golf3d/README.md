@@ -3289,6 +3289,19 @@ leaves a real second shot, so it is in `tests.html`'s `REBUILT` list). With
 unfinished rounds; Crimson Bridge averages 3.00 with 0.17 splashes/round and
 Switchback Ridge 4.33 with 0.17 splashes/round).
 
+**The crags (v1.352).** Each basalt crag is `hakCrag`: a low plinth (`wall`,
+the sheer face a rolling ball comes back off), a broad jagged shoulder crown
+to about three fifths of the summit, and three leaning pinnacles out of it.
+The owner's complaint was that the old two-tier drums "don't look that great,
+and you can pass thru them": the cone on top was scenery only. Since v1.352 a
+`pad.crown` is ground — `physics.crownTris` is the one copy of its triangles,
+and `render.addCrown` builds its mesh from those same triangles — so a ball
+that flies into a peak meets the rock that is drawn (Alpine's granite
+outcrops got the same fix). Keep a crown's rings nested under any jitter
+(the comment over `HAK_SHOULDER`) or it stops being a height field. A crag in
+the Crimson Bridge gorge passes the floor as `ground`, or its plinth is six
+units of bare drum.
+
 ### Magnet strips
 
 v1.290.0, from PLAN's list of one-field surfaces ("a well stretched into a
