@@ -318,7 +318,11 @@ chips now. Four released holes:
   lessen the out of bounds sticks please and make hole s bit longer"): one
   rectangle of boundary out of the picture instead of the L round the pool,
   and the tee and its dune twelve units back (58 → 69). The bot with hands
-  2.92 → 3.25; the perfect bot 2 → 3. **Not yet seen.**
+  2.92 → 3.25; the perfect bot 2 → 3. **Not yet seen.** v1.359.0: the
+  pool is a winding burn through the corner, dressed like the scenery creek
+  the owner liked round this hole (README → "A burn in play is dressed like
+  the creek"); the crags moved onto the island it bends round. The bot with
+  hands 3.25 → 3.33, wet about once in twelve rounds. **Not yet seen.**
 - **The Carousel** (`works:2`, keep, fun 5): nothing asked.
 - **The Sluice** (`icehouse:3`, keep, fun 3, four strokes: "Auto selector
   should pick putter (and show that you change it …) and the ice is perhaps

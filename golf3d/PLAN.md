@@ -210,7 +210,7 @@ Möbius strip or a corner turned sideways would need.
 Lava leftovers: the forge's lava lake (b2-16) marked as lava next time it is
 forged, Endless's volcanic worlds, a crust that is not a rectangle.
 
-## 2c. A creek in play — the owner's ask (v1.358.0)
+## 2c. A creek in play — the owner's ask (v1.358.0, first one v1.359.0)
 
 The owner, on a hero shot of Burnside with the scenery creek round it (v1.358
 look): "This looks brilliant. That should be part of maps design instead of
@@ -222,7 +222,16 @@ polyline and a width on the hole — read by `physics.waterAt` (distance to
 the line < half-width, at the line's level) and drawn by the same ribbon,
 shore and reeds `addCreek` already draws, with the drop on the near bank.
 Then use it where a long hole's design wants a carry or a lay-up (lesson
-10's "what is the challenge?"), not as paint. Not started.
+10's "what is the challenge?"), not as paint.
+
+**First one shipped, v1.359.0, without new physics**: `courses.burn` already
+lays a winding chain of hollows and `pond` fills it to one level, so a burn in
+play only lacked the creek's dressing. It has it now (README → "A burn in play
+is dressed like the creek"), and Burnside's pool is a winding burn. What is
+left: other holes whose water is a plain burn (Sandhill's and Ember Hill's
+channels, Alpenglow's fords, the Ravine) taking a winding line and the
+dressing; and a burn that falls along its length, which one level per water
+cannot do — split it into reaches, one `pond` each.
 
 ## 3. Another biome
 
