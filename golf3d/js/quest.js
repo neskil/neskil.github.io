@@ -10,9 +10,10 @@
 
    So the road is five lines dealt round-robin, a stage from each in turn:
 
-     mini       Classic, then Freeform: every mini course with nothing
-                moving on it but the ball (seven)
-     adventure  the Adventure shelf (seven)
+     mini       Classic: every mini course with nothing moving on it
+                but the ball (four)
+     adventure  the Adventure shelf (eight, Curio Hall's three halls
+                among them since the Freeform courses were folded in)
      long       the long game (ten)
      worlds     the World Tour's worlds, gentlest first, as seven legs of
                 three or four (a leg is a short tour of its own)

@@ -4,11 +4,12 @@ A **World Tour** of twenty holes, each played inside a world borrowed from
 Ethan Mollick's Portals ([The World Tour](#the-world-tour-every-hole-in-a-world))
 — and beside it in the same picker, the game this started as:
 
-Twenty-one six-hole courses of 3D golf under two tabs, **Mini golf** and **the
+Twenty-two six-hole courses of 3D golf under two tabs, **Mini golf** and **the
 long game**, and four kinds (since v1.236.0, when crazy golf was folded into
 adventure — the owner: "world, mini golf, long game", mini golf in two; and
-since v1.319.0 mini golf in three, with **Freeform**: holes drawn as pictures —
-[Freeform golf](#freeform-golf-holes-drawn-as-pictures)).
+from v1.319.0 to v1.353 mini golf in three, with **Freeform**: holes drawn as
+pictures — folded back into Adventure as [Curio Hall](#curio-hall-three-halls-v13540)
+in v1.354.0).
 **Classic** mini golf: four courses of lanes, rails, ledges, banks,
 carries and half moons. **Adventure**: six where the course plays back. Three of
 blades, gates, bumpers, angled banks and pendulums, where the shot is a matter
@@ -1284,14 +1285,14 @@ say what it cost rather than how long it went on.
 
 ## The courses
 
-Twenty-one, six holes each, filed under four kinds (`course.group`:
-`mini` — shown as Classic — `adventure`, `freeform` and `long`) and shown
-under two tabs (`G3.COURSE_TABS`): Mini golf, which draws its three kinds as
-three shelves under a heading each, and Long game (see [The picker](#the-picker)).
+Twenty-two, six holes each, filed under three kinds (`course.group`:
+`mini` — shown as Classic — `adventure` and `long`) and shown
+under two tabs (`G3.COURSE_TABS`): Mini golf, which draws its two kinds as
+two shelves under a heading each, and Long game (see [The picker](#the-picker)).
 A classic hole is one swing and a putt; an adventure hole is a mechanism you
-have to time or a floor that does something to the ball; a freeform hole is a
-picture — a spiral, a fractal, a mirror's curve, an instrument — whose outline is the hole; a long-game hole is
-a drive and an approach. Until v1.236.0 there were four kinds and four tabs, crazy golf
+have to time or a floor that does something to the ball; a long-game hole is
+a drive and an approach. (Freeform, holes drawn as pictures, was a fourth kind
+from v1.319.0 until its three courses became Curio Hall in v1.354.0.) Until v1.236.0 there were four kinds and four tabs, crazy golf
 being the three machine courses now first on the adventure shelf.
 
 | Course | Group | Theme | What it is about |
@@ -1307,9 +1308,7 @@ being the three machine courses now first on the adventure shelf.
 | Cinder Cone | adventure | `volcano` | Machinery on a mountainside: a launch pad over a wall, a belt running back at you, a pipe under the lake, a loop-the-loop, a vent in the floor of a hollow, and Caldera, which asks for all of it. The best six of the old Helter Skelter and Cinder Cone (v1.122.0). |
 | Apogee Yard | adventure | `lunar` | The floor sits still and the ball does not: six holes at six gravities. Light takes distance away as a defence; heavy takes the air. |
 | Every Way Up | adventure | `station` | Six gravity holes on a space station: up walls, across ceilings, round the outside of blocks and on to their undersides. |
-| Fractal Gardens | freeform | `dream` | Six holes drawn from mathematics, nothing a box: Voronoi paving, a nautilus shell, the Hilbert curve, the Sierpinski triangle, a three-ring combination lock and the Mandelbrot set. A sculpture garden on a lake at dusk. [Freeform golf](#freeform-golf-holes-drawn-as-pictures). |
-| Encore Hall | freeform | `stage` | Six instruments on a concert stage, each played by the ball: a grand piano's keys, a xylophone's bars, a record turning on its deck, a French horn's valves, a guitar's frets and sound hole, and a drum kit of pop bumpers. [Encore Hall](#encore-hall-instruments). |
-| Prism Pavilion | freeform | `prism` | Six holes drawn from optics on a mirrored-rail pavilion at night: an ellipse's two foci, a parabolic dish, a periscope, a kaleidoscope, a prism that disperses the ball, and a lighthouse beam. [Prism Pavilion](#prism-pavilion-optics). |
+| Curio Hall | adventure | `stage` · `prism` · `dream` | The three Freeform courses folded into one (v1.354.0), and the one course whose scenery changes as you play: the music room (a record turning on its deck, a xylophone with the mallet across it), the hall of light (a prism that disperses the ball, a lighthouse beam in a mirrored room) and the water garden (a pipe beside an open edge, a bridge that halves its width twice). A bold line and a safe one on every hole. [Curio Hall](#curio-hall-three-halls-v13540). |
 | Ashdown Park | long | `parkland` | The long game, on a hillside: bluffs, a crest, a cross-fall into a lake, and two round greens. No fence — the park carries on past the stakes. |
 | Whinstone Links | long | `links` | No flat lies and no straight edges. The ground is the hazard, and on one hole it is a sandhill. |
 | Dunmore Heath | long | `heath` | The long game again, shaped rather than furnished: crests, hollows, a punchbowl, a whorl, one dry ravine and a hillside you climb — and moorland water, a burn, a tarn and a pond. |
@@ -2468,7 +2467,46 @@ blocks its line of sight the offset is carried into the ball's face frame
 instead, eased in over `F.cam.w`. Up the Wall's shelf had the same fault.
 Putter and mallet only, as on every gravity hole.
 
+### Curio Hall: three halls (v1.354.0)
+
+The owner, on the three Freeform courses (2026-12-07): "I don't think any of
+the map except the 'record player' was a fun or good map. Xylophone could have
+been?" — and on Prism Pavilion, "That is only map that have been fun and
+interesting … consolidate the best into a adventure golf instead". The other
+Prism holes scored 1–4 (Periscope "hard and too tight", Kaleidoscope "this
+whole course is bad", Whispering Gallery "boring", The Dish "too easy",
+Lighthouse "can be tighter"); on Fractal Gardens, Space Filler was "hard with
+par 3" and Sierpinski too hard. So Fractal Gardens, Prism Pavilion and Encore
+Hall are gone from `G3.COURSES`, and what was worth keeping is one adventure
+course of six in three halls.
+
+**A theme a hole.** A course may carry `themes`, one theme name a hole, beside
+its `theme` (the first hall, what the picker card is drawn in). `game.js →
+themeAt` already read it for Portals deals; the hole is built, the weather
+picked and the portal opened in that hole's theme. `G3.themeOf(course, i)` is
+the one way to ask, and the showcase deal and `turntable.html` use it, so a
+Curio hole dealt into a mix is drawn in its own hall. The flag follows the
+theme (`flag.js → THEME_DESIGN`), so each hall has its own.
+
+| # | Hole | Hall | Par | Aces | Bold line / safe way |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Record Player | music room (`stage`) | 2 | 0.85% (opener) | Kept as it was: aim wide and let the record turn you in past the tone arm. |
+| 2 | Xylophone | music room | 3 | 0.12% | The mallet lies across the frame, head on the left, cup tucked behind the head. Bold: the gap between the head and the left-hand bars (a ball and a half wide), banked in off a bar. Safe: round the end of the handle, a putt more. It was a par two the slanted bars funnelled in (0.88%, a tutorial). |
+| 3 | Prism | hall of light (`prism`) | 3 | 0.37% | Kept as it was (the owner's 7/10): the glass is a belt, and a soft putt bends further than a firm one. |
+| 4 | Lighthouse | hall of light | 3 | 0.10% | Tighter, as asked: the room 3.8 across (was 6.5), the lamp on the line, the beam round once every twelve seconds, and the cup in an alcove behind a 1.9 neck. Bold: one bank off the mirror wall, timed past the beam. Safe: creep round the wall under the beam. The neck is what stopped a putt that stalled short of the lamp being swept round the mirror by the beam and into the old wide-mouthed alcove — the lab's "straight putt drops", 66% on the old room. |
+| 5 | Möbius | water garden (`dream`) | 3 | 0.11% | A hairpin on the lake; the cup is at the foot of the right leg, three the long way. A pipe mouth in the left leg, hard against an inner edge with no rail, drops the ball out on the right leg above the cup at the pace it went in with. Miss it right and it is in the lake. |
+| 6 | Zeno’s Bridge | water garden | 3 | 0.11% (closer) | A railless bridge straight to an island green, halving its width twice (1.4, 0.7, 0.35). The cup is off its line, so the putt at the flag leaves the bridge; a slanted stone at the back of the island kicks a firm ball that stayed on across to the cup. Safe: the railed causeway round the right, two to get round. |
+
+Shares are `tools/hole-lab.mjs curio` (0.5° × 50 weights). The numbers each
+hole was tuned to are the `XYLO`, `LIGHT`, `MOBIUS` and `ZENO` rows above
+`curio` in courses.js. The sections below are the vocabulary the halls are
+still written in (`form`/`SD`, `note`, `mirror`); the courses they describe
+are retired.
+
 ### Freeform golf: holes drawn as pictures
+
+*Retired into [Curio Hall](#curio-hall-three-halls-v13540) (v1.354.0); the
+vocabulary below is still what its holes are drawn in.*
 
 The owner (v1.319.0): "reinvent the way we do mini golf maps … more cool and
 out there maps". Every other hole is written as ground — so many boxes, discs
@@ -2519,6 +2557,9 @@ every rail on it fall out of that.
 Hole lab (coarse, v1.319.0): aces 0.078%, 0.044%, 0.267% (wedge), none, 0.086% (at the alignment), none; the bot holes every one in one to three.
 
 ### Encore Hall: instruments
+
+*Retired (v1.354.0): Record Player and Xylophone live on in
+[Curio Hall](#curio-hall-three-halls-v13540).*
 
 The owner, after Prism Pavilion (v1.326.0): "what would be a fun map!" The
 third freeform course is six instruments on a concert stage, each drawn as
@@ -2577,6 +2618,9 @@ and its glass belt's chevrons were cyan on white ice (`pad.mark` paints them
 violet, and a drawn belt's chevrons are smaller and closer).
 
 ### Prism Pavilion: optics
+
+*Retired (v1.354.0): Prism and a tighter Lighthouse live on in
+[Curio Hall](#curio-hall-three-halls-v13540).*
 
 The owner, after Fractal Gardens (v1.323.0): "More cool maps!" The second
 freeform course draws its holes from optics, and that needed one new
@@ -3769,7 +3813,7 @@ fault everywhere else.
   [Freeform golf](#freeform-golf-holes-drawn-as-pictures).
 - **note / inlay / drum** — a pad or a wall that plays when the ball rolls on
   to it or strikes it, a drawn piece laid into a railed shape, a pop bumper
-  drawn as a drum. See [Encore Hall](#encore-hall-instruments).
+  drawn as a drum. See [Encore Hall](#encore-hall-instruments) and [Curio Hall](#curio-hall-three-halls-v13540).
 - **mirror / pillar / tint** — a rail that gives the bounce back, a glass
   column, a pad in one colour. See [Prism Pavilion](#prism-pavilion-optics).
 - **sprung / belt / pipe** — the ground doing something rather than sitting

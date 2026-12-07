@@ -60,9 +60,9 @@
                      lines: [['NESKIL', 0.28], ['LUNAR DIV.', 0.15]], sub: 'Golf Inc. · 0.7 g' },
         orbital:   { cloth: '#0d1630', ink: '#e8f1ff', accent: '#5fd4ff', motif: 'infinity',
                      lines: [['NESKIL', 0.30], ['ORBITAL', 0.17]], sub: 'Every way is up' },
-        // Freeform
+        // Curio Hall, one flag a hall (by theme: dream, prism, stage)
         fractal:   { cloth: '#6d4fc4', ink: '#fff4fb', accent: '#f9a8d4', motif: 'infinity',
-                     lines: [['NESKIL', 0.30], ['FRACTAL', 0.17]], sub: 'Self-similar since 1975' },
+                     lines: [['NESKIL', 0.30], ['GARDEN', 0.17]], sub: 'Out, round and back' },
         prism:     { cloth: '#14102e', ink: '#f5f3ff', accent: '#ffffff', motif: 'prism',
                      lines: [['NESKIL', 0.30], ['OPTICS', 0.18]], sub: 'Angle in, angle out' },
         encore:    { cloth: '#5e1222', ink: '#fbe7b8', accent: '#f2c14e', motif: 'note',
