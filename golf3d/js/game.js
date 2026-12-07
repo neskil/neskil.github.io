@@ -7612,9 +7612,9 @@
             state.phase !== 'finished' && !waiting;
         $('menu-portals-title').textContent = mid ? 'Start a new Multiverse run' : 'Play the Multiverse';
         $('menu-portals-sub').textContent =
-            PW.LENGTH + '-hole course from random worlds from Portals by Fable 5.2 and Ethan Mollick.' +
-            (rec.best === null ? '' : ' Best: ' + S.formatVsPar(rec.bestVsPar) + '.') +
-            (stars ? ' \u2605 ' + stars + '/' + PW.WORLDS.length * 3 + '.' : '');
+            'Curated ' + PW.LENGTH + '-hole course based on portal project by Ethan Mollick (Fable 5.2)' +
+            (rec.best === null ? '' : '. Best: ' + S.formatVsPar(rec.bestVsPar) + '.') +
+            (stars ? (rec.best === null ? '. ' : ' ') + '\u2605 ' + stars + '/' + PW.WORLDS.length * 3 + '.' : '');
         // The eye wears the sky of the world the door opens on.
         var first = waiting ? G3.THEMES[themeAt(0)] : G3.THEMES[PW.WORLDS[found % PW.WORLDS.length].theme];
         $('menu-portals').style.setProperty('--eye-a', hexOf(first.sky[0]));
