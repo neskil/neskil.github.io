@@ -295,6 +295,125 @@
         W.movers.push(function (t) { sp.position.y = Math.sin(t * 0.25) * 0.5; sp.rotation.y = t * 0.02; });
     };
 
+    /* The Glowwood's own (v1.346.0; it borrowed the mushroom wood's caps
+       until then, and the owner: "the mushrooms look bad"). Its world is a
+       night wood of fibre-optic willows round the Mother-Tree, so that is
+       what stands here: her trunk behind the green, her roots running down
+       towards the terraces the hole is played up, her crown a dome of
+       strands that hang down glowing at their tips, and a ring of smaller
+       willows in the dark round the hole, each in one of the world's three
+       glows. Bulbs on the floor, fireflies over it. */
+    SCENES.glowwood = function (g, hole, e) {
+        var rnd = seeded(23), i, k;
+        var FLOOR = -6, COLS = [0x7a4dff, 0xff4fd8, 0x19e6c8, 0xe8ff7a];
+        var bark = mat(0x241a3c, { emissive: 0x0c0620 }), barkLit = mat(0x2e2250, { emissive: 0x1a0c3a });
+        var vein = glow(0x9f7bff, { add: true, opacity: 0.55 });
+        // Every strand of every willow in one buffer, coloured root to tip.
+        var lp = [], lc = [], tp = [], tc = [], col = new T.Color(), dark = new T.Color(0x0a0820);
+        function strand(x, y, z, len, c, sway) {
+            col.setHex(c);
+            var bx = x + (rnd() - 0.5) * sway, bz = z + (rnd() - 0.5) * sway, n = 4, j, y0, y1;
+            for (j = 0; j < n; j++) {
+                var u0 = j / n, u1 = (j + 1) / n;
+                y0 = y - len * u0; y1 = y - len * u1;
+                lp.push(x + (bx - x) * u0 * u0, y0, z + (bz - z) * u0 * u0, x + (bx - x) * u1 * u1, y1, z + (bz - z) * u1 * u1);
+                var a = dark.clone().lerp(col, 0.25 + u0 * 0.75), b = dark.clone().lerp(col, 0.25 + u1 * 0.75);
+                lc.push(a.r, a.g, a.b, b.r, b.g, b.b);
+            }
+            tp.push(bx, y1, bz); tc.push(col.r, col.g, col.b);
+        }
+        /* A willow: a trunk leaning a little, a dark crown, and strands
+           hung all round the crown's rim and under it. */
+        /* A crown is a clump of dark masses, never one smooth dome: one
+           ellipsoid over strands read as a mushroom cap again. Strands hang
+           from an arch over it, longest at the rim, where a willow's are. */
+        var leafDark = mat(0x0f0b22, { emissive: 0x05031a });
+        function crown(x, y, z, r, n) {
+            for (var q = 0; q < n; q++) {
+                var qa = rnd() * 6.283, qd = r * 0.55 * Math.sqrt(rnd()), qr = r * (0.32 + rnd() * 0.22);
+                put(g, ball(qr, leafDark, 1, 0.7, 1), x + Math.sin(qa) * qd, y + (rnd() - 0.3) * r * 0.25, z + Math.cos(qa) * qd);
+            }
+        }
+        function willow(x, z, h, r, c, n) {
+            var lean = (rnd() - 0.5) * 0.16, tr = cyl(r * 0.06, r * 0.11, h, bark, 8);
+            tr.rotation.z = lean;
+            put(g, tr, x, FLOOR + h / 2, z);
+            var top = FLOOR + h, tx = x - Math.sin(lean) * h / 2;
+            crown(tx, top, z, r, 6);
+            for (k = 0; k < n; k++) {
+                var a = rnd() * 6.283, d = r * (0.35 + 0.7 * Math.sqrt(rnd()));
+                strand(tx + Math.sin(a) * d, top + r * 0.3 * (1 - (d * d) / (r * r)), z + Math.cos(a) * d,
+                    h * (0.3 + rnd() * 0.35) * (0.5 + 0.5 * d / r), rnd() < 0.8 ? c : COLS[(rnd() * 4) | 0], 0.8);
+            }
+        }
+        // The Mother-Tree, behind the green and a little to its left.
+        var mx = e.cx + 4, mz = e.z1 + 24, MH = 30, MR = 5;
+        put(g, cyl(MR * 0.75, MR * 1.25, MH, barkLit, 18), mx, FLOOR + MH / 2, mz);
+        // …her buttress roots, splayed out to the floor, the longest towards the hole.
+        for (i = 0; i < 9; i++) {
+            var ra = (i / 9) * 6.283 + 0.3, toHole = Math.cos(ra - Math.PI) > 0.4, len = toHole ? 26 : 13;
+            var rt = cyl(0.7, MR * 0.5, len, barkLit, 10);
+            var ex = Math.sin(ra) * len * 0.5, ez = Math.cos(ra) * len * 0.5;
+            rt.position.set(mx + ex, FLOOR + 2.2, mz + ez);
+            rt.lookAt(mx + ex * 2, FLOOR - 1, mz + ez * 2);
+            rt.rotateX(Math.PI / 2);
+            g.add(rt);
+            // a vein of the pulse along the top of each
+            var vn = cyl(0.12, 0.3, len * 0.95, vein, 6);
+            vn.position.copy(rt.position).y += 0.55; vn.quaternion.copy(rt.quaternion);
+            g.add(vn);
+        }
+        // …her crown, and the curtain of strands under it.
+        crown(mx, FLOOR + MH + 2, mz, 20, 16);
+        for (i = 0; i < 560; i++) {
+            var a2 = rnd() * 6.283, d2 = 22 * Math.sqrt(rnd());
+            strand(mx + Math.sin(a2) * d2, FLOOR + MH + 2 - 7.5 * (1 - (d2 * d2) / 484), mz + Math.cos(a2) * d2,
+                8 + rnd() * 16 * (0.4 + d2 / 22), COLS[i % 7 === 0 ? 3 : i % 3], 1.6);
+        }
+        // A glow in her heart that the pulse lights.
+        var heart = put(g, ball(3.2, glow(0xb48cff, { add: true, opacity: 0.35 })), mx, FLOOR + MH * 0.55, mz - MR);
+        // The ring of willows round the hole, kept off the line of play.
+        for (i = 0; i < 22; i++) {
+            var side = i % 2 ? 1 : -1, zz = e.z0 - 6 + (i >> 1) * ((e.z1 - e.z0 + 18) / 11) + (rnd() - 0.5) * 4;
+            var xx = (side > 0 ? e.x1 + 15 : e.x0 - 15) + side * rnd() * 16;
+            willow(xx, zz, 13 + rnd() * 9, 4 + rnd() * 3, COLS[i % 3], 70);
+        }
+        // …and behind the tee, so the first look back is not the void.
+        for (i = 0; i < 5; i++) willow(e.cx - 28 + i * 14 + (rnd() - 0.5) * 4, e.z0 - 34 - rnd() * 10, 12 + rnd() * 6, 4 + rnd() * 2, COLS[(i + 1) % 3], 60);
+        var lgeo = new T.BufferGeometry();
+        lgeo.setAttribute('position', new T.Float32BufferAttribute(lp, 3));
+        lgeo.setAttribute('color', new T.Float32BufferAttribute(lc, 3));
+        g.add(new T.LineSegments(lgeo, new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5,
+            blending: T.AdditiveBlending, depthWrite: false })));
+        var tgeo = new T.BufferGeometry();
+        tgeo.setAttribute('position', new T.Float32BufferAttribute(tp, 3));
+        tgeo.setAttribute('color', new T.Float32BufferAttribute(tc, 3));
+        var tips = new T.Points(tgeo, new T.PointsMaterial({ vertexColors: true, size: 0.2, sizeAttenuation: true, transparent: true, opacity: 0.95,
+            blending: T.AdditiveBlending, depthWrite: false }));
+        g.add(tips);
+        // Bulbs on the floor, the low glow of the wood.
+        for (i = 0; i < 70; i++) {
+            var bx = e.cx + (rnd() - 0.5) * 110, bz = e.cz + (rnd() - 0.5) * 140;
+            if (bx > e.x0 - 3 && bx < e.x1 + 3 && bz > e.z0 - 3 && bz < e.z1 + 3) continue;
+            var br = 0.25 + rnd() * 0.5, c3 = COLS[(rnd() * 3) | 0];
+            put(g, cyl(0.05, 0.08, br * 3, mat(0x1c3a3a), 5), bx, FLOOR + br * 1.5, bz);
+            put(g, ball(br, glow(c3, { opacity: 0.9 })), bx, FLOOR + br * 3, bz);
+        }
+        // Fireflies.
+        var ff = specks(260, 0xe8ff7a, 0.16, function (j, p) {
+            p.x = e.cx + (rnd() - 0.5) * 70; p.y = FLOOR + 2 + rnd() * 16; p.z = e.cz + (rnd() - 0.5) * 100;
+        }, { opacity: 0.8 });
+        g.add(ff);
+        // The pulse: her heart and every tip brighten together, slowly.
+        W.movers.push(function (t) {
+            var pulse = 0.5 + 0.5 * Math.sin(t * 0.9);
+            tips.material.size = 0.16 + 0.08 * pulse;
+            heart.material.opacity = 0.2 + 0.3 * pulse;
+            vein.opacity = 0.35 + 0.35 * pulse;
+            ff.position.y = Math.sin(t * 0.3) * 0.6; ff.rotation.y = t * 0.015;
+        });
+    };
+
     SCENES.orrery = function (g, hole, e) {
         var brass = mat(0xc9973a, { emissive: 0x2a1c06 }), i;
         put(g, cyl(0.5, 0.7, 4.6, brass), e.cx, 2.5, e.cz);
@@ -491,8 +610,6 @@
     SCENES.popup = SCENES.attic;
     // …and the Tree City (v1.295.0): a wood of giants, so the mushroom wood's.
     SCENES.treecity = SCENES.mushroom;
-    // …and the Glowwood (v1.342.0): a bioluminescent night wood, so the mushroom wood's.
-    SCENES.glowwood = SCENES.mushroom;
     SCENES.fjord = SCENES.abyss;
 
     G3.worlds = { build: build, step: step, SCENES: SCENES, state: W };

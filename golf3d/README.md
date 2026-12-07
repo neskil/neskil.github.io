@@ -6445,6 +6445,27 @@ against the white manor, pure Nordic pines (`addTree` reading `woods.conifer`
 and improved broadleaf crown proportions), and theme-matched rough-cut grass
 patches (`fescue`) plus richer scrub added across all long courses in
 `courses.dress`.
+
+**The Glowwood, rebuilt by hand (v1.346.0).** On the owner's phone, with
+its world off, the keep was a teal tee and fairway beside a dry gully under
+the mushroom wood's caps (v1.345.3 drew the rill and made the turf moss),
+and the verdict was "a weird and bad map … the mushrooms look bad. Redo it
+proper. Give me some verticality and challenge." It is not a forged map any
+more: `portals.js → glowwood` is a par four of hand-laid decks, each stood
+on its own root down to the floor (`deck`), climbing the Mother-Tree's
+roots — a low tee over the rill, a first terrace for the drive whose back is
+the face of the second, a ramp up its right for a low ball, a dogleg left
+and up to a green 4.6 units over the tee with trunks on its right and the
+drop on its left, and a knuckle hung out over the dark on the left for the
+hero's drive. The rill runs along the floor under the gaps, so a ball short
+of a deck splashes. `human-check.mjs world-glowwood --rounds 16`: 4.25 on the
+par four (best 3, 0.19 wet a round); the perfect caddie DR 9i PW. Live it
+stands in the Mother-Tree's clearing on her axis with her curtain behind the
+green (PLACES: no grid, so nothing is sculpted); its stand-in set piece is
+its own (`worlds.js → SCENES.glowwood`: her trunk, buttress roots and a
+crown of glowing strands, a ring of fibre-optic willows, bulbs and
+fireflies), no longer the mushroom wood's. Its old baked ground stays in
+`tour-ground.js` (generated) and is no longer read.
 ## Endless: mini golf through every world
 
 The owner's ask (v1.181.0): the tour's worlds have a flight path, so let a
