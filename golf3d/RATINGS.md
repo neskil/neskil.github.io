@@ -180,6 +180,16 @@ later copy, and its new score moves it in the queue.
 | 50 | The Sugar Gate (`world-table:0`) | 9 | "one of the best"; hitboxes | everything | open |
 | 51 | The Three-Body Problem (`world-threebody:0`) | 10 | a bit easy; an effect when the ball is swallowed | everything | open |
 
+**The three old Freeform courses, as a whole** (the owner in chat, 2026-12-07,
+no scores): "I don't think any of the map except the 'record player' was a fun
+or good map. Xylophone could have been? but otherwise no", and on Prism
+Pavilion: "consolidate the best into a adventure golf". So the only holes
+worth keeping across Fractal Gardens, Encore Hall and Prism Pavilion are
+**Record Player** (`encore:2`), **Prism** (`prism:4`, 7/10) and maybe
+**Xylophone** (`encore:1`). The plan the owner asked for is to merge them
+into **one adventure course with themed sections** and retire the rest of
+the three courses. Status: open (queued as its own task).
+
 **Prism Pavilion, as a whole.** The owner suggested replacing the course: "we
 don't need a full course. But we consolidate the best into a adventure golf
 instead here". The idea is to keep Prism (hole 4), drop the rest, and move
