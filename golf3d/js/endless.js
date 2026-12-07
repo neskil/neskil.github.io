@@ -151,12 +151,31 @@
         { id: 'gauntlet', min: 0.28, w: 1.5 },
         { id: 'marathon', min: 0.38, w: 1.3 }
     ];
-    function shapeFor(r, d, avoid) {
-        var pool = SHAPES.filter(function (s) { return s.min <= d + 1e-9 && s.id !== avoid; });
+    /* How hard a hole is (v1.355.0, the owner: "Endless holes are a bit too
+       easy. Not every hole has to be ace-able"). The round still climbs, but
+       faster, and each hole rolls its own tier on top: a short breather now
+       and then, a middling hole, or a hard one — long, busy and bent — so
+       the length and the challenge swing from hole to hole instead of
+       creeping up together. The first hole is always a gentle one. */
+    var HARD_SHAPES = { gauntlet: 4, marathon: 4, fork: 2.5, jump: 2, room: 2, hairpin: 2, pipe: 1.5, cascade: 0.5, lane: 0.6, plaza: 0.2 };
+    var EASY_SHAPES = { lane: 1.4, plaza: 1.6, cascade: 1.2, hairpin: 1.1 };
+    function paceFor(r, n) {
+        if (n === 0) return { d: 0.12, tier: 'easy' };
+        var climb = Math.min(1, 0.25 + n / 9), x = r();
+        if (x < 0.2) return { d: climb * 0.35, tier: 'easy' };
+        if (x < 0.58) return { d: climb * 0.8, tier: 'mid' };
+        return { d: Math.min(1, climb + 0.35), tier: 'hard' };
+    }
+    function shapeFor(r, d, avoid, tier) {
+        var pool = SHAPES.filter(function (s) {
+            return s.min <= d + 1e-9 && s.id !== avoid && (tier !== 'easy' || EASY_SHAPES[s.id]);
+        });
+        if (!pool.length) pool = SHAPES.filter(function (s) { return s.id === 'lane' || s.id === 'plaza'; });
+        function wt(s) { return s.w * (tier === 'hard' ? HARD_SHAPES[s.id] || 1 : tier === 'easy' ? EASY_SHAPES[s.id] : 1); }
         var total = 0, i;
-        for (i = 0; i < pool.length; i++) total += pool[i].w;
+        for (i = 0; i < pool.length; i++) total += wt(pool[i]);
         var x = r() * total;
-        for (i = 0; i < pool.length; i++) { x -= pool[i].w; if (x <= 0) return pool[i].id; }
+        for (i = 0; i < pool.length; i++) { x -= wt(pool[i]); if (x <= 0) return pool[i].id; }
         return pool[pool.length - 1].id;
     }
 
@@ -505,10 +524,11 @@
     }
 
     function generate(seed, n, entry, avoid) {
-        var r = rng(seed), d = Math.min(1, n / 14);
-        var shape = shapeFor(r, d, avoid), laid = null, tries = 0, specs;
+        var r = rng(seed), pace = paceFor(r, n), d = pace.d;
+        var shape = shapeFor(r, d, avoid, pace.tier), laid = null, tries = 0, specs;
         while (!laid && tries++ < 12) {
-            specs = blueprint(r, d, shape);
+            // A hard hole is a long one too: its lanes and runs are laid as if further on.
+            specs = blueprint(r, d + (pace.tier === 'hard' ? 0.8 : pace.tier === 'mid' ? 0.2 : 0), shape);
             specs.forEach(function (s) { s.d = d; });
             laid = lay(r, specs);
             if (!laid && tries === 6) shape = 'lane';
@@ -739,7 +759,9 @@
             if (k === 0) tee = { x: F.cx, z: F.z0 + 1.0 };
             if (k === last) {
                 var o = (r() - 0.5) * 1.1, ahead = 0.15 + r() * 0.5;
-                cupThing = d < 0.2 ? pick(r, ['plain', 'bowl', 'sand']) : pick(r, ['plain', 'bowl', 'volcano', 'guard', 'volcano', 'sand']);
+                // A hard hole's cup is defended: no plain cup, and no bowl to funnel a ball in.
+                cupThing = pace.tier === 'hard' ? pick(r, ['volcano', 'guard', 'sand', 'guard', 'volcano']) :
+                    d < 0.2 ? pick(r, ['plain', 'bowl', 'sand']) : pick(r, ['plain', 'bowl', 'volcano', 'guard', 'volcano', 'sand']);
                 // A mound or a dish wants the cup back from the way in, for the room to rise or fall in.
                 if (cupThing === 'bowl' || cupThing === 'volcano') { o = (r() - 0.5) * 0.5; ahead = 0.45 + r() * 0.2; }
                 q = at(F, ahead, o);
@@ -1086,7 +1108,7 @@
             loops: loops.length ? loops : undefined, decor: garden.decor
         });
         hole.scene = entry.scene; hole.theme = entry.theme; hole.inWorld = entry.name;
-        hole.endless = { seed: seed, n: n, shape: shape, cells: pieces.reduce(function (s, P) { return s + P.cells.length; }, 0),
+        hole.endless = { seed: seed, n: n, shape: shape, tier: pace.tier, cells: pieces.reduce(function (s, P) { return s + P.cells.length; }, 0),
             turns: turns, things: used.map(function (t) { return t.id; }), cup: cupThing, corners: cornerStyle,
             garden: garden.set, islands: garden.pads.length };
         hole.place = placeFor(entry);
@@ -1215,16 +1237,26 @@
        it is in is now the one the next hole was going to be in, so the next
        hole is dealt again, in the world after. */
     // `first`, a world id, is where the round starts (the query string's ?from=).
-    function course(seed, first) {
+    /* `seen`, a map of world ids (the save's golf3d.endless.worlds), puts
+       the worlds this player has not ridden yet at the front of the first
+       bag, so a new round goes somewhere new until every world has been seen. */
+    function course(seed, first, seen) {
         seed = (seed === undefined || seed === null || isNaN(seed) ? Math.floor(Math.random() * 4294967296) : seed) >>> 0;
-        var r = rng(mix(seed, 0x51ed270b)), bag = [], last = null;
+        var r = rng(mix(seed, 0x51ed270b)), bag = [], last = null, lap = 0;
+        function shuffle(a) {
+            for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+            return a;
+        }
         function nextWorld() {
             var L = worlds(), B = G3.backdrop, tries = 0, id;
             if (first && worldById(first)) { id = first; first = null; last = id; return worldById(id); }
             do {
                 if (!bag.length) {
-                    bag = L.map(function (w) { return w.id; });
-                    for (var i = bag.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
+                    var ids = L.map(function (w) { return w.id; });
+                    if (!lap++ && seen) {
+                        var fresh = ids.filter(function (id) { return !seen[id]; });
+                        bag = shuffle(fresh).concat(shuffle(ids.filter(function (id) { return seen[id]; })));
+                    } else bag = shuffle(ids);
                     if (bag[0] === last && bag.length > 1) { var t2 = bag[0]; bag[0] = bag[1]; bag[1] = t2; }
                 }
                 id = bag.shift();

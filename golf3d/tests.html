@@ -7478,6 +7478,12 @@
             assert('a round grows: this hole and the next', E.course(5).holes.length === 2 && c.isEndless && c.isPortals);
             assert('every world comes round before any comes round twice', Object.keys(firstLap).length === W.length);
             assert('…and never the same world twice running', run);
+            // A save's seen worlds go to the back of a new round's first bag (v1.355.0).
+            var seenW = {}; W.slice(0, W.length - 12).forEach(function (w) { seenW[w.id] = 1; });
+            var cs = E.course(42, null, seenW); cs.ensure(10);
+            assert('a new round rides worlds this save has not seen first', cs.worlds.slice(0, 12).every(function (id) { return !seenW[id]; }), cs.worlds.slice(0, 12).join(', '));
+            var tiers = {}; for (k = 1; k < 40; k++) tiers[E.generate(E.mix(5, k), k, W[k]).endless.tier] = 1;
+            assert('…and its holes swing between easy, mid and hard', tiers.easy && tiers.mid && tiers.hard, Object.keys(tiers).join(', '));
             assert('a seed is a round', E.course(7).holes[0].endless.seed === E.course(7).holes[0].endless.seed &&
                 E.course(7).worlds.join() === E.course(7).worlds.join() &&
                 JSON.stringify(E.course(7).holes[1].pads) === JSON.stringify(E.course(7).holes[1].pads));
@@ -7540,7 +7546,10 @@
                         if (hh.walls.some(function (wl) {
                             return !wl.move && !wl.spin && !wl.swing && !wl.sails && P.circleBox(q[0], q[1], 0.05, P.wallBox(wl, 0));
                         })) return;
-                        var dy = Math.abs(P.padHeight(pd, q[0] + sx, q[1] + sz) - out.y);
+                        /* Both sides read at the joint itself: read 0.06 apart, a ramp
+                           running on into another downhill (flush, v1.355.0's harder
+                           holes) measured its own gradient as a 0.012 step. */
+                        var dy = Math.abs(P.padHeight(pd, q[0], q[1]) - P.padHeight(out.pad, q[0], q[1]));
                         if (dy > 0.012 && dy < 0.4) { joints = false; whyL = k + ': ' + hh.name + ' steps ' + dy.toFixed(2); }
                     });
                     // A chamfered corner: the point 0.3 r in on the diagonal is off the pad, as the kerb has it.

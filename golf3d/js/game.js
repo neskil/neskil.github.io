@@ -350,7 +350,7 @@
        of holes played (ENDLESS_KEY). */
     var ENDLESS_KEY = 'golf3d.endless';
     function newEndless() {
-        G3.ENDLESS = G3.endless.course();
+        G3.ENDLESS = G3.endless.course(undefined, null, endlessStats().worlds || null);
         newRound('endless');
     }
     function endlessStats() {
@@ -8145,8 +8145,10 @@
         var el = $('menu-endless-sub');
         if (!el) return;
         var n = G3.PORTAL_INDEX ? G3.PORTAL_INDEX.length : 0, st = endlessStats(), seen = st.worlds ? Object.keys(st.worlds).length : 0;
-        el.textContent = 'Made-up mini golf riding through all ' + n + ' Portals worlds, for ever.' +
-            (st.holes ? ' ' + st.holes + (st.holes === 1 ? ' hole' : ' holes') + ' played, ' + seen + ' of ' + n + ' worlds seen.' : '');
+        // Kept to the Multiverse card's three lines beside it (the owner, v1.355.0).
+        el.textContent = seen
+            ? 'Made-up mini golf riding through every Portals world. ' + seen + '\u00a0of\u00a0' + n + ' seen.'
+            : 'Made-up mini golf riding through all ' + n + ' Portals worlds, for ever.';
     }
 
     function takeJourney() {
