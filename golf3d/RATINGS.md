@@ -297,3 +297,9 @@ Those were written before this file and hold the notes but not every score.
   up to 115 for a four, `overPar` 0.3 → 0.5. The intro ride on forged holes
   starts further back. Batch 8 forged small: Saguaro Serigraph plus three
   carried from batch 7 (README → "The forge", "Batch 7's third copy, and batch 8").
+- **v1.358.0**: creeks and ponds are one water (the creek's bed was mud, and
+  its see-through water came out grey-green beside a blue pond), creek shores
+  fade into grass with a wandering mud/gravel beach, green reed clumps, and
+  bushes (the fringe's and the scrub round the holes) in leaf cards. HANDOFF
+  → The Sandhill. The owner's ask to make the creek part of the design is
+  PLAN.md §2c.

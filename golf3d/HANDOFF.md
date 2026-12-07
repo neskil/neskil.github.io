@@ -415,7 +415,17 @@ kept and still waiting. Nineteen released holes were rated:
   v1.337.0: its water is the creek round the hole, and every creek now has a
   dark bed under see-through water (render.js → `addCreek`), so it reads as
   water over a streambed rather than a painted blue strip. Every creek on
-  every course changes with it. **Not yet seen.**
+  every course changes with it. **Seen**: barely different (a shade greyer),
+  and the owner, on a phone shot of it, v1.357: "real life water ponds have
+  some grass at the shore line … perhaps some variance … this looks
+  terrible", and "why green water and the blue in the same map?". v1.358.0:
+  the creek's bed is the ponds' own (sand drowned in the water's colour), so
+  creek and pond are one water — over the brown mud bed the see-through creek
+  had come out grey-green; the even tan mud strip is now a wash faded into
+  the grass whose reach (grass to the water … a gravel beach) wanders along
+  each bank; the water sheet drapes the country so it no longer drops under
+  the far bank in dashes; the reeds are thin green blades in clumps, not tan
+  cones in rows. **Not yet seen.**
 - Keeps with no note (The Vault fun 5, The Peninsula fun 5, "More like this,
   is asymetrical and therefore fun, new challenge", The Slide, The Whins, The
   Cape, Landfall, The Atoll): nothing asked. The Peninsula's note is the

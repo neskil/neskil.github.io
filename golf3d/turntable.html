@@ -56,32 +56,33 @@
          and the tee is the shot the player is actually being asked to judge.
 
          ?course=<id|all>  &hole=1..6  &weather=<id>  &tile=<px>  &views=<list>
+         &eye=x,y,z&at=x,y,z with views=eye: one still from a camera you place
          Drive it headlessly with tools/turntable.mjs. -->
     <canvas id="gl"></canvas>
 
     <script src="../vendor/three.min.js"></script>
-    <script src="js/config.js?v=1.357.0"></script>
-    <script src="js/balls.js?v=1.357.0"></script>
-    <script src="js/themes.js?v=1.357.0"></script>
-    <script src="js/physics.js?v=1.357.0"></script>
-    <script src="js/courses.js?v=1.357.0"></script>
-    <script src="js/tour-ground.js?v=1.357.0"></script>
-    <script src="js/portals.js?v=1.357.0"></script>
-    <script src="js/portal-worlds.js?v=1.357.0"></script>
-    <script src="js/endless.js?v=1.357.0"></script>
-    <script src="js/audit.js?v=1.357.0"></script>
-    <script src="js/textures.js?v=1.357.0"></script>
-    <script src="js/shaders.js?v=1.357.0"></script>
-    <script src="js/postfx.js?v=1.357.0"></script>
-    <script src="js/weather.js?v=1.357.0"></script>
-    <script src="js/flyover.js?v=1.357.0"></script>
-    <script src="js/models.js?v=1.357.0"></script>
-    <script src="js/life.js?v=1.357.0"></script>
-    <script src="js/worlds.js?v=1.357.0"></script>
-    <script src="js/sandfx.js?v=1.357.0"></script>
-    <script src="js/groundfx.js?v=1.357.0"></script>
-    <script src="js/flag.js?v=1.357.0"></script>
-    <script src="js/render.js?v=1.357.0"></script>
+    <script src="js/config.js?v=1.358.0"></script>
+    <script src="js/balls.js?v=1.358.0"></script>
+    <script src="js/themes.js?v=1.358.0"></script>
+    <script src="js/physics.js?v=1.358.0"></script>
+    <script src="js/courses.js?v=1.358.0"></script>
+    <script src="js/tour-ground.js?v=1.358.0"></script>
+    <script src="js/portals.js?v=1.358.0"></script>
+    <script src="js/portal-worlds.js?v=1.358.0"></script>
+    <script src="js/endless.js?v=1.358.0"></script>
+    <script src="js/audit.js?v=1.358.0"></script>
+    <script src="js/textures.js?v=1.358.0"></script>
+    <script src="js/shaders.js?v=1.358.0"></script>
+    <script src="js/postfx.js?v=1.358.0"></script>
+    <script src="js/weather.js?v=1.358.0"></script>
+    <script src="js/flyover.js?v=1.358.0"></script>
+    <script src="js/models.js?v=1.358.0"></script>
+    <script src="js/life.js?v=1.358.0"></script>
+    <script src="js/worlds.js?v=1.358.0"></script>
+    <script src="js/sandfx.js?v=1.358.0"></script>
+    <script src="js/groundfx.js?v=1.358.0"></script>
+    <script src="js/flag.js?v=1.358.0"></script>
+    <script src="js/render.js?v=1.358.0"></script>
 
     <script>
     (function () {
@@ -109,6 +110,12 @@
             graze: { label: 'graze 5°', bearing: 135, elev: 5, fit: 0.72 },
             hero:  { label: 'hero 40°', bearing: 205, elev: 40, fit: 0.92 }
         };
+        /* ?eye=x,y,z&at=x,y,z: one extra view, `eye`, from a point of your
+           choosing — a close-up of a shore or a bush that no orbit frames. */
+        if (qs.get('eye')) {
+            var e3 = qs.get('eye').split(',').map(Number), a3 = (qs.get('at') || '0,0,0').split(',').map(Number);
+            VIEWS.eye = { label: 'eye ' + e3.join(','), eye: e3, at: a3 };
+        }
         var order = (qs.get('views') || 'tee,plan,n,e,s,w,graze,hero')
             .split(',').map(function (s) { return s.trim(); })
             .filter(function (s) { return VIEWS[s]; });
@@ -160,6 +167,13 @@
            above the ground, which is the angle that finds a rail hanging in
            mid-air. Everything else here is the renderer's. */
         function place(hole, view) {
+            if (view.eye) {
+                var c0 = R.state.camera;
+                c0.position.set(view.eye[0], view.eye[1], view.eye[2]);
+                c0.lookAt(view.at[0], view.at[1], view.at[2]);
+                c0.updateMatrixWorld();
+                return { dist: Math.hypot(view.eye[0] - view.at[0], view.eye[1] - view.at[1], view.eye[2] - view.at[2]), radius: 20 };
+            }
             var b = hole.bounds;
             var cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
             var radius = Math.hypot((b.maxX - b.minX) / 2, (b.maxZ - b.minZ) / 2) * 1.1 * (view.fit || 1);
