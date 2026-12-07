@@ -198,10 +198,11 @@ unchanged; Lighthouse `curio:3`, tighter), and the water garden (Möbius
 and Encore Hall are gone from `G3.COURSES`. README → "Curio Hall". Not yet
 rated.
 
-*A second take, **Cabinet of Wonders** (Xylophone, Record Player, Prism, The
-Vault, Lighthouse, Space Filler), was built at the same time on the batch-7
-branch. It was dropped when that branch merged (v1.356.0), so only Curio Hall
-ships.*
+*A second take, **Cabinet of Wonders** (`wonders`: Xylophone, Record Player,
+Prism, The Vault, Lighthouse, Space Filler), was built at the same time on
+`claude/loft-links-batch-7-2wvn4k`. **Not shipped — the owner, 2026-12-07:
+"Keep Curio hall."** If that branch's other work is ever merged, leave
+`wonders` out of it.*
 
 **Prism Pavilion, as a whole.** Done: replaced by Curio Hall (above), with
 Prism kept on the adventure shelf.
