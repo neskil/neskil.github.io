@@ -1786,7 +1786,6 @@
                course the next one in its line. */
             (function () {
                 var mini = G3.questLine('mini'), adv = G3.questLine('adventure'), lng = G3.questLine('long');
-                var free = G3.questLine('freeform');
                 var save = { courses: {}, holes: {} };
                 var q0 = G3.questProgress(save, 'mini');
                 assert('a fresh quest starts on the first course of its kind',
@@ -1801,12 +1800,11 @@
                 assert('next in line walks a kind, then on to the next kind, then round',
                     G3.nextInLine(mini[0].id) === mini[1].id &&
                     G3.nextInLine(mini[mini.length - 1].id) === adv[0].id &&
-                    G3.nextInLine(adv[adv.length - 1].id) === free[0].id &&
-                    G3.nextInLine(free[free.length - 1].id) === lng[0].id &&
+                    G3.nextInLine(adv[adv.length - 1].id) === lng[0].id &&
                     G3.nextInLine(lng[lng.length - 1].id) === mini[0].id &&
                     G3.nextInLine('showcase') === null);
                 assert('no quest line holds the playtest',
-                    mini.concat(adv, free, lng).every(function (c) { return !c.playtest; }));
+                    mini.concat(adv, lng).every(function (c) { return !c.playtest; }));
             })();
 
             /* The road of the main quest (quest.js): everything, one stage of
@@ -1818,7 +1816,7 @@
                     R.slice(0, 10).map(function (s) { return s.kind; }).join() === kinds.concat(kinds).join(),
                     R.slice(0, 10).map(function (s) { return s.kind; }).join());
                 var courses = R.filter(function (s) { return s.course; }).map(function (s) { return s.course; });
-                var every = G3.questLine('mini').concat(G3.questLine('freeform'), G3.questLine('adventure'), G3.questLine('long'));
+                var every = G3.questLine('mini').concat(G3.questLine('adventure'), G3.questLine('long'));
                 assert('every course is on the road exactly once',
                     courses.length === every.length && every.every(function (c) { return courses.indexOf(c.id) >= 0; }));
                 var legWorlds = [];

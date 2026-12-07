@@ -48,7 +48,7 @@
 
         gtag('config', 'G-9GP823TGLB');
     </script>
-    <link rel="stylesheet" href="style.css?v=1.348.3">
+    <link rel="stylesheet" href="style.css?v=1.348.4">
     <!-- The live worlds' module (js/backdrop.mjs, at the foot of the page)
          imports Portals' engine and its three.js, which import more, four
          levels deep — and a browser only learns of each level by fetching and
@@ -1047,21 +1047,22 @@
         <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="menu-title">
             <div class="menu-head-row">
                 <div class="menu-brand">
-                    <span class="menu-eyebrow">Clubhouse</span>
                     <h2 id="menu-title">Rift <span>Golf</span></h2>
                 </div>
                 <div class="menu-head-actions">
-                    <!-- Settings opens the round & settings drawer unfolded to Settings & help;
-                         Help opens How to play. The attract demo lives in Extras rather than
-                         above the clubhouse — this screen IS the game's main hub. -->
+                    <button type="button" class="chip menu-fs-chip" id="menu-fs" role="switch"
+                            aria-checked="true" title="Play fullscreen — pick a course and it fills your screen" hidden>
+                        <span class="fs-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chip-text"> Fullscreen</span>
+                    </button>
                     <button type="button" class="chip menu-btn-home" id="menu-btn-home" title="Settings, sound, swing and controls"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg><span class="chip-text"> Settings</span></button>
                     <button type="button" class="chip menu-howto" id="menu-howto" title="How to play — a minute's read"><svg class="ico" aria-hidden="true"><use href="#i-help"/></svg><span class="chip-text"> Help</span></button>
                 </div>
             </div>
-            <!-- Clubhouse progress & unlocks: a multi-style segmented bar across all
-                 five map styles, Pro Shop readiness, maps played/left, and an expandable
+            <!-- Career stats & unlocks: a multi-style segmented bar across all
+                 map styles, Pro Shop readiness, maps played/left, and an expandable
                  stats breakdown (game.js → drawMenuDash). -->
-            <section class="menu-dash" id="menu-dash" aria-label="Progress and unlocks">
+            <section class="menu-dash" id="menu-dash" aria-label="Career stats and unlocks">
+                <span class="md-kicker">Career stats</span>
                 <div class="md-top">
                     <div class="md-stars-total">
                         <span class="md-star-ico" aria-hidden="true">★</span>
@@ -1109,20 +1110,6 @@
             <div class="menu-new" id="menu-new">
                 <p>New here? Start with the <b>Main quest</b>, or tap <b>Help</b> to learn the swing.</p>
             </div>
-            <!-- On a desktop the round starts fullscreen: a browser only lets a
-                 page go fullscreen off a press, and Start and a pick in this
-                 list are both presses, so the switch is the place the game
-                 asks — and where it says so, every time the list opens. Shown
-                 by game.js → syncFsSwitch only where it can actually be done. -->
-            <button type="button" class="fs-switch" id="menu-fs" role="switch"
-                    aria-checked="true" hidden>
-                <span class="fs-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                <span class="fs-switch-text">
-                    <b>Play fullscreen</b>
-                    <span class="fs-switch-sub" id="menu-fs-sub"></span>
-                </span>
-                <span class="sh-mark" aria-hidden="true"></span>
-            </button>
             <!-- One picker, and everything in it side by side.
 
                  Three ways to be dealt a round sit on top: the World Tour
@@ -1197,13 +1184,13 @@
                     <span class="sh-die" aria-hidden="true">&#x2691;</span>
                     <span class="sh-go-text">
                         <b>Mini Golf Mix</b>
-                        <span class="sh-sub">Smart 6-hole playlist of classic, adventure &amp; freeform — fewest stars first.</span>
+                        <span class="sh-sub">Smart 6-hole playlist of classic &amp; adventure mini golf — fewest stars first.</span>
                         <span class="sh-short">6-hole mini mix</span>
                         <span class="sh-stars"></span>
                     </span>
                 </button>
                 <button type="button" class="sh-go showcase-go showcase-long" id="menu-showcase-long">
-                    <span class="sh-die" aria-hidden="true">&#x27FF;</span>
+                    <span class="sh-die" aria-hidden="true">&#x2197;</span>
                     <span class="sh-go-text">
                         <b>Long Game Mix</b>
                         <span class="sh-sub">Smart 6-hole playlist of full-size holes — fewest stars first.</span>
@@ -1234,7 +1221,7 @@
                     </span>
                 </button>
                 <button type="button" class="sh-go quest-go quest-long" id="menu-quest-long" data-group="long">
-                    <span class="sh-die" aria-hidden="true">&#x27FF;</span>
+                    <span class="sh-die" aria-hidden="true">&#x2197;</span>
                     <span class="sh-go-text">
                         <b>Long game</b>
                         <span class="sh-sub"></span>
@@ -1273,9 +1260,9 @@
                         </span>
                     </button>
                     <button type="button" class="sh-opts" id="menu-draw-settings"
-                            aria-label="Surprise me options: what it draws from"
+                            aria-label="Customize rules"
                             aria-controls="shuffle" aria-expanded="false"
-                            title="What Surprise me draws from">&#x2699;&#xFE0E;</button>
+                            title="Customize rules"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg><span>Customize rules</span></button>
                 </div>
             </div>
             <!-- Where the stars go: above the course tabs, so the shop and
@@ -1609,52 +1596,52 @@
 
     <!-- Load order is dependency order: config, then the pure logic, then the
          things that touch the screen. game.js boots itself on DOMContentLoaded. -->
-    <script src="js/config.js?v=1.348.3"></script>
-    <script src="js/camtune.js?v=1.348.3"></script>
-    <script src="js/balls.js?v=1.348.3"></script>
-    <script src="js/celebrate.js?v=1.348.3"></script>
-    <script src="js/trails.js?v=1.348.3"></script>
-    <script src="js/themes.js?v=1.348.3"></script>
-    <script src="js/physics.js?v=1.348.3"></script>
-    <script src="js/courses.js?v=1.348.3"></script>
-    <script src="js/tour-ground.js?v=1.348.3"></script>
-    <script src="js/portals.js?v=1.348.3"></script>
-    <script src="js/portal-worlds.js?v=1.348.3"></script>
-    <script src="js/endless.js?v=1.348.3"></script>
-    <script src="js/forge-maps.js?v=1.348.3"></script>
-    <script src="js/forge.js?v=1.348.3"></script>
-    <script src="js/quest.js?v=1.348.3"></script>
-    <script src="js/audit.js?v=1.348.3"></script>
-    <script src="js/custom.js?v=1.348.3"></script>
-    <script src="js/scoring.js?v=1.348.3"></script>
-    <script src="js/swing.js?v=1.348.3"></script>
-    <script src="js/school.js?v=1.348.3"></script>
-    <script src="js/audio.js?v=1.348.3"></script>
-    <script src="js/music.js?v=1.348.3"></script>
-    <script src="js/bag.js?v=1.348.3"></script>
-    <script src="js/textures.js?v=1.348.3"></script>
-    <script src="js/shaders.js?v=1.348.3"></script>
-    <script src="js/postfx.js?v=1.348.3"></script>
-    <script src="js/weather.js?v=1.348.3"></script>
-    <script src="js/flyover.js?v=1.348.3"></script>
-    <script src="js/replay.js?v=1.348.3"></script>
-    <script src="js/bot.js?v=1.348.3"></script>
-    <script src="js/models.js?v=1.348.3"></script>
-    <script src="js/life.js?v=1.348.3"></script>
-    <script src="js/worlds.js?v=1.348.3"></script>
-    <script src="js/sandfx.js?v=1.348.3"></script>
-    <script src="js/groundfx.js?v=1.348.3"></script>
-    <script src="js/flag.js?v=1.348.3"></script>
-    <script src="js/render.js?v=1.348.3"></script>
-    <script src="js/minimap.js?v=1.348.3"></script>
-    <script src="js/debug.js?v=1.348.3"></script>
-    <script src="js/game.js?v=1.348.3"></script>
+    <script src="js/config.js?v=1.348.4"></script>
+    <script src="js/camtune.js?v=1.348.4"></script>
+    <script src="js/balls.js?v=1.348.4"></script>
+    <script src="js/celebrate.js?v=1.348.4"></script>
+    <script src="js/trails.js?v=1.348.4"></script>
+    <script src="js/themes.js?v=1.348.4"></script>
+    <script src="js/physics.js?v=1.348.4"></script>
+    <script src="js/courses.js?v=1.348.4"></script>
+    <script src="js/tour-ground.js?v=1.348.4"></script>
+    <script src="js/portals.js?v=1.348.4"></script>
+    <script src="js/portal-worlds.js?v=1.348.4"></script>
+    <script src="js/endless.js?v=1.348.4"></script>
+    <script src="js/forge-maps.js?v=1.348.4"></script>
+    <script src="js/forge.js?v=1.348.4"></script>
+    <script src="js/quest.js?v=1.348.4"></script>
+    <script src="js/audit.js?v=1.348.4"></script>
+    <script src="js/custom.js?v=1.348.4"></script>
+    <script src="js/scoring.js?v=1.348.4"></script>
+    <script src="js/swing.js?v=1.348.4"></script>
+    <script src="js/school.js?v=1.348.4"></script>
+    <script src="js/audio.js?v=1.348.4"></script>
+    <script src="js/music.js?v=1.348.4"></script>
+    <script src="js/bag.js?v=1.348.4"></script>
+    <script src="js/textures.js?v=1.348.4"></script>
+    <script src="js/shaders.js?v=1.348.4"></script>
+    <script src="js/postfx.js?v=1.348.4"></script>
+    <script src="js/weather.js?v=1.348.4"></script>
+    <script src="js/flyover.js?v=1.348.4"></script>
+    <script src="js/replay.js?v=1.348.4"></script>
+    <script src="js/bot.js?v=1.348.4"></script>
+    <script src="js/models.js?v=1.348.4"></script>
+    <script src="js/life.js?v=1.348.4"></script>
+    <script src="js/worlds.js?v=1.348.4"></script>
+    <script src="js/sandfx.js?v=1.348.4"></script>
+    <script src="js/groundfx.js?v=1.348.4"></script>
+    <script src="js/flag.js?v=1.348.4"></script>
+    <script src="js/render.js?v=1.348.4"></script>
+    <script src="js/minimap.js?v=1.348.4"></script>
+    <script src="js/debug.js?v=1.348.4"></script>
+    <script src="js/game.js?v=1.348.4"></script>
 
     <!-- The live worlds behind the tour's holes: Portals' own engine and its
          own three.js (r170, a module), drawing into a canvas render.js uses as
          the background. Last, a module, and nothing waits for it. Its import
          map and the files it pulls in are named in the head, so they are on
          their way before this line is reached. -->
-    <script type="module" src="js/backdrop.mjs?v=1.348.3"></script>
+    <script type="module" src="js/backdrop.mjs?v=1.348.4"></script>
 </body>
 </html>

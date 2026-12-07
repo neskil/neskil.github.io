@@ -36,7 +36,7 @@
     var KINDS = [
         { id: 'mini', name: 'Classic', icon: '⚑', tint: '#7dd3fc' },
         { id: 'adventure', name: 'Adventure', icon: '\u2735', tint: '#fbbf24' },
-        { id: 'long', name: 'Long game', icon: '⟿', tint: '#86efac' },
+        { id: 'long', name: 'Long game', icon: '\u2197', tint: '#86efac' },
         { id: 'worlds', name: 'Multiverse', icon: '◎', tint: '#c4b5fd' },
         { id: 'challenge', name: 'Challenge', icon: '∿', tint: '#f0abfc' }
     ];
@@ -78,7 +78,7 @@
     function road() {
         if (ROAD) return ROAD;
         var lines = {
-            mini: courseLine(['mini', 'freeform']),
+            mini: courseLine(['mini']),
             adventure: courseLine(['adventure']),
             long: courseLine(['long']),
             worlds: legs(),

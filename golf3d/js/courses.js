@@ -11266,15 +11266,10 @@
         {
             id: 'adventure', name: 'Adventure', icon: '\u2735',
             tint: '#fbbf24',
-            blurb: 'Windmills, gates, bumpers and bells to time; ice, belts, launch pads, pipes and other gravities underfoot. The course plays back.'
+            blurb: 'Windmills, gates, bumpers and bells to time; ice, belts, launch pads, pipes, fractals, optics and instruments. The course plays back.'
         },
         {
-            id: 'freeform', name: 'Freeform', icon: '✺',
-            tint: '#f0abfc',
-            blurb: 'Holes drawn as pictures rather than built out of lanes: spirals, fractals, mirrors and the curves that focus them, a prism. Nothing here is a box.'
-        },
-        {
-            id: 'long', name: 'Long game', icon: '\u27FF',
+            id: 'long', name: 'Long game', icon: '\u2197',
             tint: '#86efac',
             blurb: 'Full-size holes and no fences on any of them. Two shots to most greens, and a line of stakes where the course stops.'
         }
@@ -11285,11 +11280,11 @@
     G3.COURSE_TABS = [
         {
             id: 'minigolf', name: 'Mini golf', icon: '\u2691',
-            tint: '#7dd3fc', kinds: ['mini', 'adventure', 'freeform'],
-            blurb: 'Played with a putter. Classic lanes to read, adventure courses that play back, and freeform holes drawn as pictures.'
+            tint: '#7dd3fc', kinds: ['mini', 'adventure'],
+            blurb: 'Played with a putter. Classic lanes to read, and adventure courses that play back.'
         },
         {
-            id: 'long', name: 'Long game', icon: '\u27FF',
+            id: 'long', name: 'Long game', icon: '\u2197',
             tint: '#86efac', kinds: ['long'],
             blurb: 'Full-size holes and no fences on any of them. Two shots to most greens, and a line of stakes where the course stops.'
         }
@@ -11432,21 +11427,21 @@
         },
         lazyCourse({
             id: 'fractal',
-            group: 'freeform',
+            group: 'adventure',
             name: 'Fractal Gardens',
             blurb: 'Six holes drawn from mathematics on a lake at dusk: cracked paving, a nautilus, a space-filling curve, the Sierpinski triangle, a combination lock and the Mandelbrot set.',
             theme: 'dream'
         }, fractal),
         lazyCourse({
             id: 'prism',
-            group: 'freeform',
+            group: 'adventure',
             name: 'Prism Pavilion',
             blurb: 'Six holes drawn from optics in a glass pavilion at night, the rails silvered so a bounce gives everything back: an ellipse, a parabolic dish, a periscope, a kaleidoscope, a prism and a lighthouse.',
             theme: 'prism'
         }, prism),
         lazyCourse({
             id: 'encore',
-            group: 'freeform',
+            group: 'adventure',
             name: 'Encore Hall',
             blurb: 'Six instruments on a concert stage, each one played by the ball: keys to roll over, bars to bank off, frets, valves, a record on its deck and a drum kit that fires back.',
             theme: 'stage'
@@ -12061,10 +12056,10 @@
         {
             id: 'showcase-mini', name: 'Mini Golf Mix', short: 'Mini mix', icon: '\u2691',
             groups: C.MINI_GROUPS, count: 6,
-            blurb: 'Smart 6-hole playlist of classic, adventure & freeform — fewest stars first.'
+            blurb: 'Smart 6-hole playlist of classic & adventure mini golf — fewest stars first.'
         },
         {
-            id: 'showcase-long', name: 'Long Game Mix', short: 'Long mix', icon: '\u27FF',
+            id: 'showcase-long', name: 'Long Game Mix', short: 'Long mix', icon: '\u2197',
             groups: ['long'], count: 6,
             blurb: 'Smart 6-hole playlist of full-size holes — fewest stars first.'
         }

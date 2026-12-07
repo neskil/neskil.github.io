@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.348.3';
+G3.VERSION = '1.348.4';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -807,7 +807,7 @@ G3.CONFIG = {
        editor — keeps CLUBS. */
     MINI_BAG: ['putter', 'mallet'],
     MINI_LOFT_BAG: ['putter', 'mallet', 'chipper', 'wedge'],
-    MINI_GROUPS: ['mini', 'adventure', 'freeform'],
+    MINI_GROUPS: ['mini', 'adventure'],
 
     RESTITUTION: 0.62,    // horizontal speed kept after a rail bounce
     /* A mirror (a wall of kind 'mirror': courses.form's `mirror`) gives it

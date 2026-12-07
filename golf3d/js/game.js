@@ -6484,11 +6484,15 @@
         var on = fsAutoWanted();
         var full = !!fullscreenElement();
         el.setAttribute('aria-checked', on ? 'true' : 'false');
+        el.classList.toggle('on', on);
         el.classList.toggle('beckoning', on && !full);
-        $('menu-fs-sub').textContent = !on
-            ? 'Off — the course stays inside the page'
+        var tip = !on
+            ? 'Fullscreen off — the course stays inside the page'
             : full ? 'You are fullscreen · Esc steps back out'
-                   : 'Pick a course and it fills your screen';
+                   : 'Play fullscreen — pick a course and it fills your screen';
+        el.title = tip;
+        var sub = $('menu-fs-sub');
+        if (sub) sub.textContent = tip;
     }
 
     /* Switching it on is itself a press, so it goes fullscreen there and then
@@ -8422,12 +8426,12 @@
         var at = st.complete ? R.length : st.next.index;
         var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
-        // Zoomed trail (collapsed): previous 1 + current + next 4 (6 stages) with kind symbols under each dot.
+        // Zoomed trail (collapsed): previous 1 + current + next 4 (6 stages) with kind symbols inside each circle.
         var WIN = Math.min(6, R.length);
         var zFrom = Math.max(0, Math.min(at - 1, R.length - WIN));
         var zTo = Math.min(R.length, zFrom + WIN);
         var zCount = zTo - zFrom;
-        var ZW = 300, ZH = 54, ZX0 = 24, ZY = 22;
+        var ZW = 300, ZH = 36, ZX0 = 24, ZY = 18;
         var ZDX = zCount > 1 ? (ZW - ZX0 * 2) / (zCount - 1) : 0;
         var zoomSvg = '<svg class="qc-map qc-map-zoom" viewBox="0 0 ' + ZW + ' ' + ZH + '" role="group" aria-label="Upcoming stages: ' + st.done + ' of ' + st.total + ' done">';
         if (zFrom > 0) {
@@ -8442,20 +8446,17 @@
         }
         for (var zj = zFrom; zj < zTo; zj++) {
             var zs = R[zj], zx = ZX0 + (zj - zFrom) * ZDX, zk = Q.kind(zs.kind), zDone = !!p.done[zs.key];
-            if (zj === 0 || R[zj - 1].chapter !== zs.chapter) {
-                zoomSvg += '<text class="qc-ch" x="' + zx + '" y="' + (ZY - 12) + '">' + esc(zs.chapterName.replace('Round ', '')) + '</text>';
-            }
             zoomSvg += '<g class="qc-dot' + (zDone ? ' done' : '') + (zj === at ? ' here' : '') + (questPeek === zj ? ' peek' : '') +
                 '" data-i="' + zj + '" tabindex="0" role="button" style="--k:' + zk.tint + '">' +
                 '<title>Stage ' + (zj + 1) + ' \u00B7 ' + esc(zk.name) + (zDone || zj === at ? ' \u00B7 ' + esc(zs.name) : '') + '</title>' +
-                (zj === at ? '<circle class="qc-pulse" cx="' + zx + '" cy="' + ZY + '" r="10.5"/>' : '') +
-                '<circle cx="' + zx + '" cy="' + ZY + '" r="' + (zj === at ? 8 : 6.2) + '"/>' +
-                '<text class="qc-sym" x="' + zx + '" y="' + (ZY + 22) + '">' + zk.icon + '</text></g>';
+                (zj === at ? '<circle class="qc-pulse" cx="' + zx + '" cy="' + ZY + '" r="14.5"/>' : '') +
+                '<circle cx="' + zx + '" cy="' + ZY + '" r="' + (zj === at ? 11.5 : 9.8) + '"/>' +
+                '<text class="qc-sym" x="' + zx + '" y="' + ZY + '">' + zk.icon + '</text></g>';
         }
         zoomSvg += '</svg>';
 
         // Full snaking trail (expanded): ten to a row, snaking back and forth.
-        var PER = 10, DX = 30, DY = 34, X0 = 16, Y0 = 20;
+        var PER = 10, DX = 30, DY = 30, X0 = 16, Y0 = 16;
         var rows = Math.ceil(R.length / PER);
         function pos(i) {
             var r = Math.floor(i / PER), j = i % PER;
@@ -8472,9 +8473,6 @@
         }
         R.forEach(function (s, idx) {
             var c = pos(idx), k = Q.kind(s.kind), done = !!p.done[s.key];
-            if (idx === 0 || R[idx - 1].chapter !== s.chapter) {
-                fullSvg += '<text class="qc-ch" x="' + c.x + '" y="' + (c.y - 10) + '">' + esc(s.chapterName.replace('Round ', '')) + '</text>';
-            }
             fullSvg += '<g class="qc-dot' + (done ? ' done' : '') + (idx === at ? ' here' : '') + (questPeek === idx ? ' peek' : '') +
                 '" data-i="' + idx + '" tabindex="0" role="button" style="--k:' + k.tint + '">' +
                 '<title>Stage ' + (idx + 1) + ' \u00B7 ' + esc(k.name) + (done || idx === at ? ' \u00B7 ' + esc(s.name) : '') + '</title>' +
