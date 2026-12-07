@@ -410,8 +410,118 @@
         return m;
     }
 
+    /* ── a crag's crown: drawn rock is rock ────────────────────────────
+
+       A crag nobody plays (courses `granite`, `pad.crown`) used to wear its
+       faceted top as scenery only — render.addCrown drew it and the ball
+       played the flat disc it stood on, on the argument that nothing in the
+       bag reaches it. On the long game everything reaches it: a wedge peaks
+       a dozen units up, so a ball flew in one side of Hakone's peaks and out
+       of the other (the owner, v1.351: "you can pass thru them").
+
+       So the crown is ground now, and this is the one copy of its shape:
+       rings drawn in and up, jittered, to an apex, triangulated once per pad
+       (cached here, never written on the pad — pads are plain data the tests
+       compare). The renderer builds its mesh from these very triangles, so the
+       rock the ball meets is the rock that is drawn, to the vertex. Every
+       triangle of a ring gap lies between two of the n rays out of the
+       middle (only the radii are jittered, never the angles), so a point is
+       looked up in its own wedge; only the apex fan, off-centre, is walked.
+
+       `pad.crown` is `true` (the alpine outcrop: three rings, a low cone) or
+       { h, rings, jit, n, peak }: h the apex height as a fraction of the
+       smaller radius, rings [[radius fraction, height fraction, jitter scale]…]
+       from the rim in, jit how hard each vertex is shaken (jh its height alone, if
+       different), peak the apex's offset as a
+       fraction of the radii. */
+    var _crowns = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+    function crownHash(x, z) {
+        var n = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+        return n - Math.floor(n);
+    }
+    var CROWN_PLAIN = { h: 0.9, rings: [[1, 0], [0.62, 0.45], [0.28, 0.82]], jit: 1, n: 18, peak: [0.08, -0.06] };
+    function crownOf(pad) {
+        var c = _crowns && _crowns.get(pad);
+        if (c) return c;
+        var o = pad.crown === true ? CROWN_PLAIN : pad.crown;
+        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2, n = o.n || 18;
+        var rings = o.rings || CROWN_PLAIN.rings, jit = o.jit === undefined ? 1 : o.jit;
+        var h = Math.min(pad.rx || pad.r, pad.rz || pad.r) * (o.h || CROWN_PLAIN.h);
+        var pts = [], k, i, a, rr, ring, pk = o.peak || CROWN_PLAIN.peak;
+        for (k = 0; k < rings.length; k++) {
+            ring = [];
+            for (i = 0; i < n; i++) {
+                a = i / n * Math.PI * 2;
+                var jr = k ? 1 + (crownHash(cx + i, cz + k) - 0.5) * 0.5 * jit * (rings[k][2] === undefined ? 1 : rings[k][2]) : 0.99;
+                var jh = k ? 1 + (crownHash(cz + i, cx - k) - 0.5) * 0.4 * (o.jh === undefined ? jit : o.jh) : 1;
+                rr = padRadius(pad, a) * rings[k][0] * jr;
+                ring.push([Math.cos(a) * rr, rings[k][1] * h * jh, Math.sin(a) * rr]);
+            }
+            pts.push(ring);
+        }
+        var apex = [(pad.rx || pad.r) * pk[0], h, (pad.rz || pad.r) * pk[1]];
+        var tris = [], fan = [], R = 0;
+        for (k = 0; k < rings.length - 1; k++) {
+            for (i = 0; i < n; i++) {
+                var A = pts[k][i], B = pts[k][(i + 1) % n], C2 = pts[k + 1][i], D = pts[k + 1][(i + 1) % n];
+                tris.push([A, C2, B], [B, C2, D]);
+            }
+        }
+        for (i = 0; i < n; i++) fan.push([pts[rings.length - 1][i], apex, pts[rings.length - 1][(i + 1) % n]]);
+        for (i = 0; i < n; i++) R = Math.max(R, Math.sqrt(pts[0][i][0] * pts[0][i][0] + pts[0][i][2] * pts[0][i][2]));
+        c = { cx: cx, cz: cz, n: n, gaps: rings.length - 1, tris: tris, fan: fan, R2: R * R };
+        if (_crowns) _crowns.set(pad, c);
+        return c;
+    }
+    // The height of triangle T over (x, z), with its slope in g, or NaN if the
+    // point is not over it.
+    function overTri(T, x, z, g) {
+        var A = T[0], B = T[1], C2 = T[2];
+        var e1x = B[0] - A[0], e1z = B[2] - A[2], e2x = C2[0] - A[0], e2z = C2[2] - A[2];
+        var det = e1x * e2z - e2x * e1z;
+        if (Math.abs(det) < 1e-12) return NaN;
+        var px = x - A[0], pz = z - A[2];
+        var u = (px * e2z - e2x * pz) / det, v = (e1x * pz - px * e1z) / det;
+        if (u < -1e-9 || v < -1e-9 || u + v > 1 + 1e-9) return NaN;
+        var e1y = B[1] - A[1], e2y = C2[1] - A[1];
+        if (g) {
+            g.x = (e1y * e2z - e2y * e1z) / det;
+            g.z = (e2y * e1x - e1y * e2x) / det;
+        }
+        return A[1] + u * e1y + v * e2y;
+    }
+    // How far the crown stands over its pad's top at (x, z); 0 off it.
+    function crownAt(pad, x, z, g) {
+        var c = crownOf(pad), dx = x - c.cx, dz = z - c.cz, y, k, i;
+        if (g) { g.x = 0; g.z = 0; }
+        if (dx * dx + dz * dz >= c.R2) return 0;
+        var a = Math.atan2(dz, dx);
+        if (a < 0) a += Math.PI * 2;
+        var s = Math.floor(a / (Math.PI * 2) * c.n) % c.n;
+        for (k = 0; k < c.gaps; k++) {
+            i = (k * c.n + s) * 2;
+            y = overTri(c.tris[i], dx, dz, g);
+            if (y === y) return y;
+            y = overTri(c.tris[i + 1], dx, dz, g);
+            if (y === y) return y;
+        }
+        for (i = 0; i < c.fan.length; i++) {
+            y = overTri(c.fan[i], dx, dz, g);
+            if (y === y) return y;
+        }
+        if (g) { g.x = 0; g.z = 0; }
+        return 0;           // on the flat lip between the rim and the outline
+    }
+    // Every triangle of a crown, relative to the pad's middle and top: render.addCrown's mesh.
+    function crownTris(pad) {
+        var c = crownOf(pad);
+        return c.tris.concat(c.fan);
+    }
+    var _cg = { x: 0, z: 0 };
+
     function padHeight(pad, x, z) {
         var h = pad.y + (pad.sx || 0) * (x - pad.x) + (pad.sz || 0) * (z - pad.z);
+        if (pad.crown) h += crownAt(pad, x, z);
         if (pad.field) h += calmAt(pad.calm, x, z, _mg) * fieldAt(pad.field, x, z, _fg);
         var b = pad.bumps, i, m, dx, dz, q;
         if (b) {
@@ -446,6 +556,11 @@
             var fm = calmAt(pad.calm, x, z, _mg), ff = fieldAt(pad.field, x, z, _fg);
             out.x += fm * _fg.x + ff * _mg.x;
             out.z += fm * _fg.z + ff * _mg.z;
+        }
+        if (pad.crown) {
+            crownAt(pad, x, z, _cg);
+            out.x += _cg.x;
+            out.z += _cg.z;
         }
         var b = pad.bumps, i, m, dx, dz, q, d, k;
         if (b) {
@@ -3499,6 +3614,7 @@
         laneCuts: laneCuts,
         laneOutline: laneOutline,
         padRadius: padRadius,
+        crownTris: crownTris,
         surfaceUnder: surfaceUnder,
         magnetPull: magnetPull,
         surfaceTop: surfaceTop,

@@ -3345,7 +3345,9 @@
                 if (r < 1e-6 || below < 1e-4) continue;
                 var a = Math.atan2(z, x), wy = cy - thick / 2 + y, cut;
                 if (pad.facets) {
-                    cut = (r - facetRadius(pad, a, wy, seed, r, memo)) * Math.min(1, below / 0.7);
+                    // Under a crown the flare to the rim is kept short: 0.7 of
+                    // it faced down and drew a dark seam right round the crag.
+                    cut = (r - facetRadius(pad, a, wy, seed, r, memo)) * Math.min(1, below / (pad.crown ? 0.12 : 0.7));
                 } else {
                     var m1 = Math.max(3, Math.round(r * 1.6)), m2 = Math.max(5, Math.round(r * 3.1));
                     var f = 0.5 + 0.32 * Math.sin(a * m1 + seed + wy * 0.35) +
@@ -3364,33 +3366,18 @@
     }
 
     /* A granite top for a crag nobody plays (courses `crown`): the cut
-       face's outline at the rim, then two rings drawn in and up, jittered,
-       to a point — so a crag reads as an outcrop rather than a drum with a
-       lid on it. Scenery only: the ball plays the flat top it stands over,
-       which nothing in the bag reaches. Drawn in the cut-earth material, so
-       a theme's strata (and its snowline) run on up it. */
+       face's outline at the rim, then rings drawn in and up, jittered, to a
+       point — so a crag reads as an outcrop rather than a drum with a lid on
+       it. The triangles are physics.crownTris, the same ones the ball meets:
+       since v1.352 the crown is ground, not scenery (physics → "a crag's
+       crown"). Drawn in the cut-earth material, so a theme's strata (and its
+       snowline) run on up it. */
     function addCrown(group, pad, cy) {
-        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2, n = 18, i, a, rr, h = Math.min(pad.rx, pad.rz) * 0.9;
-        var rings = [[1, 0], [0.62, 0.45], [0.28, 0.82]], pts = [], k;
-        for (k = 0; k < rings.length; k++) {
-            var ring = [];
-            for (i = 0; i < n; i++) {
-                a = i / n * Math.PI * 2;
-                var jr = k ? 0.75 + treeHash(cx + i, cz + k) * 0.5 : 0.99;
-                rr = P.padRadius(pad, a) * rings[k][0] * jr;
-                ring.push([Math.cos(a) * rr, rings[k][1] * h * (k ? 0.8 + treeHash(cz + i, cx - k) * 0.4 : 1), Math.sin(a) * rr]);
-            }
-            pts.push(ring);
+        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2, tris = P.crownTris(pad), pos = [], i, T;
+        for (i = 0; i < tris.length; i++) {
+            T = tris[i];
+            pos.push(T[0][0], T[0][1], T[0][2], T[1][0], T[1][1], T[1][2], T[2][0], T[2][1], T[2][2]);
         }
-        var apex = [pad.rx * 0.08, h, -pad.rz * 0.06], pos = [];
-        function t(p, q, w) { pos.push(p[0], p[1], p[2], q[0], q[1], q[2], w[0], w[1], w[2]); }
-        for (k = 0; k < rings.length - 1; k++) {
-            for (i = 0; i < n; i++) {
-                var A = pts[k][i], B = pts[k][(i + 1) % n], C2 = pts[k + 1][i], D = pts[k + 1][(i + 1) % n];
-                t(A, C2, B); t(B, C2, D);
-            }
-        }
-        for (i = 0; i < n; i++) t(pts[rings.length - 1][i], apex, pts[rings.length - 1][(i + 1) % n]);
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.computeVertexNormals();
@@ -5053,7 +5040,8 @@
         if (pad.bumps || pad.field || pad.voids) { addTerrain(group, pad, theme, cup, pads); return; }
         var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
         var sx = pad.sx || 0, sz = pad.sz || 0;
-        var cy = P.padHeight(pad, cx, cz);
+        // The slab's own top: a crag's crown stands on it and is not part of it.
+        var cy = pad.crown ? pad.y + sx * (cx - pad.x) + sz * (cz - pad.z) : P.padHeight(pad, cx, cz);
         var rise = (Math.abs(sx) * pad.w + Math.abs(sz) * pad.d) / 2;
         var holed = cup && P.padContains(pad, cup.x, cup.z) &&
             Math.abs(P.padHeight(pad, cup.x, cup.z) - cup.y) < 0.06;
