@@ -5984,15 +5984,22 @@ body.lane-swing .swipe-hint {
 .menu-head-actions .chip .ico { width: 15px; height: 15px; color: var(--accent); }
 .menu-head-actions .chip.on .ico { color: inherit; }
 
-.menu-fs-chip { gap: 0.38rem; }
+.menu-fs-chip { gap: 0.36rem; }
 .menu-fs-chip[hidden] { display: none; }
-.menu-fs-chip .fs-corners { width: 13px; height: 13px; flex: 0 0 13px; }
+.menu-fs-chip .fs-dot {
+    width: 6px; height: 6px; border-radius: 50%; flex: 0 0 6px;
+    background: rgba(232, 225, 203, 0.22);
+    transition: background 0.16s, box-shadow 0.16s;
+}
 .menu-fs-chip[aria-checked="true"] {
-    background: color-mix(in srgb, var(--accent) 16%, #22261c);
+    background: color-mix(in srgb, var(--accent) 14%, #22261c);
     border-color: color-mix(in srgb, var(--accent) 55%, transparent);
     color: var(--ink);
 }
-.menu-fs-chip[aria-checked="true"] .fs-corners i { border-color: var(--accent); }
+.menu-fs-chip[aria-checked="true"] .fs-dot {
+    background: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent);
+}
 .menu-dash {
     margin: 0.6rem 0 0.75rem;
     padding: 0.72rem 0.78rem;
