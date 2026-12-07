@@ -264,6 +264,15 @@ window.G3 = window.G3 || {};
             x = it.x + (i ? Math.cos(a) * it.r * 0.55 : 0);
             z = it.z + (i ? Math.sin(a) * it.r * 0.55 : 0);
             hex = look.scrub[(it.variant + i) % look.scrub.length];
+            /* In leaf cards where the renderer has them (v1.358.0, the
+               owner: "Bushes could also use the new leaf type"), the same
+               cards as the trees'; else the faceted blob it was. */
+            if (b.bushes && G3.render && G3.render.leafBushes) {
+                var gy = groundAt(hole, x, z);
+                b.bushes.push({ x: x, y: (gy ? gy.y : g.y) - 0.05, z: z, s: s * 1.05, yaw: rnd() * 6.28, hex: hex });
+                rnd(); rnd();
+                continue;
+            }
             b.add(T.blob, hex, x, g.y + s * 0.55, z, s, s * 0.78, s, rnd() * 6.28, rnd() * 0.4, rnd() * 0.4);
         }
         // Gorse flowers the whole year round, which is the one thing everybody
@@ -2784,12 +2793,14 @@ window.G3 = window.G3 || {};
             return;
         }
         var look = Object.assign({ name: themeName }, lookFor(themeName)), b = new Batch(), i, it;
+        b.bushes = [];
         for (i = 0; i < (hole.dressing || []).length; i++) {
             it = hole.dressing[i];
             if (BUILD[it.kind]) BUILD[it.kind](b, hole, it, look);
         }
         var m = b.mesh();
         if (m) group.add(m);
+        if (b.bushes.length) G3.render.leafBushes(group, b.bushes);
         flock(group, hole, look);
         ducks(group, hole, sea);
         butterflies(group, hole, hole.dressing);

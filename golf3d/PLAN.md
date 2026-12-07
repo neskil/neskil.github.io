@@ -210,6 +210,20 @@ Möbius strip or a corner turned sideways would need.
 Lava leftovers: the forge's lava lake (b2-16) marked as lava next time it is
 forged, Endless's volcanic worlds, a crust that is not a rectangle.
 
+## 2c. A creek in play — the owner's ask (v1.358.0)
+
+The owner, on a hero shot of Burnside with the scenery creek round it (v1.358
+look): "This looks brilliant. That should be part of maps design instead of
+just being background decor." Today the creek (`render.js → addCreek`) is
+past the stakes and never simulated, while in-play water is rectangles
+(`hole.water`, drawn by `addWater`) or a baked grid (`w.grid`, `wetGrid`). A
+winding burn across or along a fairway wants **one piece of data** — a
+polyline and a width on the hole — read by `physics.waterAt` (distance to
+the line < half-width, at the line's level) and drawn by the same ribbon,
+shore and reeds `addCreek` already draws, with the drop on the near bank.
+Then use it where a long hole's design wants a carry or a lay-up (lesson
+10's "what is the challenge?"), not as paint. Not started.
+
 ## 3. Another biome
 
 After the alpine one, for the long game or a mini course: black-sand volcanic

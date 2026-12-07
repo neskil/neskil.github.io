@@ -3915,9 +3915,58 @@
             depthPacking: THREE.RGBADepthPacking, map: leafAtlas(), alphaTest: 0.42, side: THREE.DoubleSide }));
     }
 
+    /* A bush in leaf cards (v1.358.0, the owner: "Bushes could also use the
+       new leaf type"): a low dome of clumps on the ground — one over the
+       middle and a ring round it — in the same atlas and shading as the
+       trees, so a thicket stops reading as a heap of green gems next to a
+       wood of leafy ones. No wood at all; about the old icosahedron's size
+       (two across, a unit high), so every theme's `size` still means what
+       it meant. */
+    function bushShape(seed, lo) {
+        var key = 'bush' + seed + (lo ? 'l' : 'h');
+        if (_treeCache[key]) return _treeCache[key];
+        var G = new TreeBuilder(), rnd = tseed(seed * 13 + 29), k;
+        var crown = [0, 0.4, 0], crownR = 0.85;
+        foliageClump(G, rnd, [(rnd() - 0.5) * 0.15, 0.52, (rnd() - 0.5) * 0.15], 0.52, lo ? 12 : 20, crown, crownR, ATLAS_CELL.leaf, lo ? 0 : 1);
+        var n = lo ? 3 : 4 + (rnd() < 0.5 ? 1 : 0), a0 = rnd() * 6.28;
+        for (k = 0; k < n; k++) {
+            var a = a0 + k / n * 6.28 + (rnd() - 0.5) * 0.8, r = 0.42 + rnd() * 0.2;
+            foliageClump(G, rnd, [Math.cos(a) * r, 0.26 + rnd() * 0.14, Math.sin(a) * r],
+                0.32 + rnd() * 0.12, lo ? 8 : 12, crown, crownR, ATLAS_CELL.leaf, 0);
+        }
+        return (_treeCache[key] = G.geometry());
+    }
+
+    /* Leaf-card bushes for another module's dressing (life.js → shrub):
+       `list` of { x, y, z, s, yaw, hex }, s the bush's half-width, its
+       foot at y. One instanced draw per variant, coloured per bush. */
+    R.leafBushes = function (group, list) {
+        var by = [[], [], []], v, i, it, mesh, c = new THREE.Color();
+        for (i = 0; i < list.length; i++) by[Math.floor(treeHash(list[i].x * 0.7, list[i].z * 1.3) * 3) % 3].push(list[i]);
+        for (v = 0; v < 3; v++) {
+            if (!by[v].length) continue;
+            var mat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
+            mat.color.multiplyScalar(1.3);
+            addSway(mat, 0.03, 0.1);
+            mesh = new THREE.InstancedMesh(bushShape(v, R.quality === 'low'), mat, by[v].length);
+            for (i = 0; i < by[v].length; i++) {
+                it = by[v][i];
+                _fm.makeRotationY(it.yaw || 0);
+                _fm.scale(_fs.set(it.s, it.s * 1.15, it.s));
+                _fm.setPosition(it.x, it.y, it.z);
+                mesh.setMatrixAt(i, _fm);
+                mesh.setColorAt(i, c.setHex(it.hex).multiplyScalar(0.9 + 0.2 * treeHash(it.z, it.x)));
+            }
+            mesh.instanceMatrix.needsUpdate = true;
+            mesh.instanceColor.needsUpdate = true;
+            mesh.customDepthMaterial = leafDepth();
+            mesh.castShadow = mesh.receiveShadow = true;
+            mesh.name = 'shrub-cards';
+            group.add(mesh);
+        }
+    };
+
     function fringeShapes() {
-        var bush = new THREE.IcosahedronGeometry(1, 0);
-        bush.scale(1, 0.62, 1); bush.translate(0, 0.42, 0);
         var heather = new THREE.DodecahedronGeometry(1, 0);
         heather.scale(1, 0.34, 1); heather.translate(0, 0.18, 0);
         var tussock = new THREE.ConeGeometry(0.7, 1, 5, 1, true);
@@ -3925,8 +3974,9 @@
         var rock = new THREE.DodecahedronGeometry(1, 0);
         rock.scale(1, 0.55, 0.8); rock.translate(0, 0.2, 0);
         var bloom = new THREE.TetrahedronGeometry(1, 0);
-        var out = { bush: bush, heather: heather, tussock: tussock, rock: rock, bloom: bloom };
+        var out = { heather: heather, tussock: tussock, rock: rock, bloom: bloom };
         for (var v = 0; v < 3; v++) {
+            out['bush' + v] = bushShape(v, R.quality === 'low');
             out['ftreeC' + v] = treeShape('conifer', v + 3, R.quality === 'low');
             out['ftreeB' + v] = treeShape('broadleaf', v + 3, R.quality === 'low');
         }
@@ -4021,7 +4071,7 @@
 
                 kind = shrubs[Math.floor(h4 * shrubs.length) % shrubs.length];
                 size = (kind.size || 0.55) * (0.6 + h1 * 0.8);
-                put(kind.shape, kind.colour, x, y, z,
+                put(kind.shape === 'bush' ? 'bush' + (Math.floor(h2 * 3) % 3) : kind.shape, kind.colour, x, y, z,
                     size * (0.85 + h2 * 0.3), size * (0.8 + h3 * 0.5), size, h4 * 6.28);
                 /* Gorse in flower: a few chips of yellow over the clump. */
                 if (kind.bloom) {
@@ -4038,11 +4088,14 @@
         var key, lot, mesh, i, mat;
         for (key in lots) {
             lot = lots[key];
-            var ftree = /^ftree/.test(lot.shape);
+            var ftree = /^(ftree|bush)/.test(lot.shape), card = /^bush/.test(lot.shape);
             if (ftree) {
                 // The foliage takes the colour per instance, so the bark keeps its own.
+                // A bush's cards brightened, as cardLeaf's are: the baked shade
+                // darkens them, and the theme's colour was for a lit solid.
                 mat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
-                addSway(mat, /^ftreeC/.test(lot.shape) ? 0.025 : 0.04, 0.25);
+                if (card) mat.color.multiplyScalar(1.3);
+                addSway(mat, /^ftreeC/.test(lot.shape) ? 0.025 : card ? 0.03 : 0.04, card ? 0.1 : 0.25);
             } else {
                 mat = new THREE.MeshLambertMaterial({
                     color: new THREE.Color(lot.colour).multiplyScalar(1 - wet * 0.22),
@@ -9875,29 +9928,117 @@
             return geo;
         }
         var wet = R.weather ? (R.weather.wet || 0) : 0;
-        var bank = new THREE.Mesh(ribbon(BANK, 0.0, 0.02),
-            new THREE.MeshLambertMaterial({ color: new THREE.Color(spec.mud || 0x5a4a36).multiplyScalar(1 - wet * 0.2) }));
-        bank.receiveShadow = true;
-        bank.name = 'creek-bank';
-        group.add(bank);
-        /* The water is see-through over a darker bed, as a pond's is
-           (v1.337.0, the owner on The Sandhill: "Water looks could be
-           improved"): drawn opaque it was one flat blue ribbon laid on the
-           bank, with nothing under it and a hard edge. Now the bed shows
-           through it, deepest down the middle. */
-        var bed = new THREE.Mesh(ribbon(W * 1.05, 0.015, 0.03),
-            new THREE.MeshLambertMaterial({ color: new THREE.Color(spec.mud || 0x5a4a36).multiplyScalar(0.55 * (1 - wet * 0.2)) }));
+        var tint = new THREE.Color(theme.water);
+        /* The channel under the water: the ponds' own bed (addWater), sand
+           drowned in the water's colour and darkened, so the creek and a
+           pond on the same hole are one water (v1.358.0, the owner: "why
+           green water and blue in the same map?" — over the old brown mud
+           bed the see-through creek came out grey-green beside a blue pond). */
+        var bed = new THREE.Mesh(ribbon(W * 0.95, 0.0, 0.02),
+            new THREE.MeshLambertMaterial({ color: tint.clone().lerp(new THREE.Color(0xa89974), 0.45).multiplyScalar(0.5 * (1 - wet * 0.2)) }));
         bed.receiveShadow = true;
         bed.name = 'creek-bed';
         group.add(bed);
-        var water = new THREE.Mesh(ribbon(W, 0.08, 0.08, true), waterMaterial(theme, { alpha: 0.78 }));
+        var water = new THREE.Mesh(waterRibbon(W), waterMaterial(theme, { alpha: 0.86 }));
         water.name = 'creek-water';
         group.add(water);
+        group.add(shore());
+
+        /* The water's sheet, laid on the country a few centimetres up at
+           every point. Level across with its low edge (as it was) it ran
+           under the country wherever the far bank stood higher, and from
+           the tee the creek came and went in blue dashes; level with the
+           high edge it stood up off the low bank as a slab. The country
+           here is too coarse to be cut for a channel, and across a creek a
+           unit or so wide the tilt of the ground does not read. */
+        function waterRibbon(half) {
+            var pos = [], idx = [], n = pts.length, k;
+            for (k = 0; k < n; k++) {
+                var p0 = pts[Math.max(0, k - 1)], p1 = pts[Math.min(n - 1, k + 1)];
+                var tx = p1[0] - p0[0], tz = p1[1] - p0[1], tl = Math.hypot(tx, tz) || 1;
+                var nx = -tz / tl, nz = tx / tl, end = Math.min(1, Math.min(k, n - 1 - k) / 6);
+                var hw = half * (0.35 + 0.65 * end) * (0.85 + 0.3 * surNoise(pts[k][0] * 0.2, pts[k][1] * 0.2));
+                var lx = pts[k][0] + nx * hw, lz = pts[k][1] + nz * hw, rx = pts[k][0] - nx * hw, rz = pts[k][1] - nz * hw;
+                pos.push(lx, hAt(lx, lz) + 0.06, lz, pts[k][0], hAt(pts[k][0], pts[k][1]) + 0.06, pts[k][1], rx, hAt(rx, rz) + 0.06, rz);
+                if (k) {
+                    var o = (k - 1) * 3;
+                    idx.push(o, o + 4, o + 3, o, o + 1, o + 4, o + 1, o + 5, o + 4, o + 1, o + 2, o + 5);
+                }
+            }
+            var geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setIndex(idx);
+            geo.computeVertexNormals();
+            if (geo.attributes.normal.getY(1) < 0) {
+                for (k = 0; k < idx.length; k += 3) { var t2 = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t2; }
+                geo.setIndex(idx); geo.computeVertexNormals();
+            }
+            return geo;
+        }
+
+        /* The shore (v1.358.0, the owner: "real life water ponds have some
+           grass at the shore line … perhaps some variance"). It was one
+           even strip of mud the whole way along both banks, a tan ruled
+           band. Now it is a wash laid over the country's own grass and faded
+           out into it: wet mud at the waterline, and how far it reaches —
+           from nothing, grass down to the water, to a gravel beach a couple
+           of units wide — wanders along each bank on its own slow noise,
+           and so does whether it is mud or pale gravel. */
+        function shore() {
+            var pos = [], col = [], idx = [], n = pts.length, k, side, j;
+            var mud = new THREE.Color(spec.mud || 0x5a4a36).multiplyScalar(0.85 * (1 - wet * 0.25));
+            var grit = new THREE.Color(spec.stone || 0x8a857c).lerp(mud, 0.35), c = new THREE.Color();
+            for (side = -1; side <= 1; side += 2) {
+                var base = pos.length / 3;
+                for (k = 0; k < n; k++) {
+                    var p0 = pts[Math.max(0, k - 1)], p1 = pts[Math.min(n - 1, k + 1)];
+                    var tx = p1[0] - p0[0], tz = p1[1] - p0[1], tl = Math.hypot(tx, tz) || 1;
+                    var nx = -tz / tl * side, nz = tx / tl * side, end = Math.min(1, Math.min(k, n - 1 - k) / 6);
+                    var px = pts[k][0], pz = pts[k][1];
+                    var reach = surNoise(px * 0.11 + side * 13, pz * 0.11 - side * 7);   // 0 grass to the water … 1 a beach
+                    reach = Math.max(0, Math.min(1, (reach - 0.25) * 1.6));
+                    var gravel = surNoise(px * 0.07 - 21, pz * 0.07 + side * 5) > 0.58;
+                    var hw = W * (0.35 + 0.65 * end) * (0.85 + 0.3 * surNoise(px * 0.2, pz * 0.2));
+                    var outs = [hw * 0.8, hw + 0.15 + reach * (BANK - W) * 0.5, hw + 0.3 + reach * (BANK - W) * 1.1];
+                    var alphas = [0.2 + 0.7 * reach, 0.1 + 0.7 * reach, 0];
+                    c.copy(gravel && reach > 0.3 ? grit : mud);
+                    for (j = 0; j < 3; j++) {
+                        var qx = px + nx * outs[j], qz = pz + nz * outs[j];
+                        pos.push(qx, hAt(qx, qz) + 0.035, qz);
+                        col.push(c.r, c.g, c.b, alphas[j]);
+                    }
+                    if (k) {
+                        var o = base + (k - 1) * 3;
+                        for (j = 0; j < 2; j++) idx.push(o + j, o + j + 3, o + j + 4, o + j, o + j + 4, o + j + 1);
+                    }
+                }
+            }
+            var geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+            geo.setIndex(idx);
+            geo.computeVertexNormals();
+            for (k = 0; k < geo.attributes.normal.count; k++) geo.attributes.normal.setXYZ(k, 0, 1, 0);
+            var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
+                vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+                polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+            }));
+            mesh.receiveShadow = true;
+            mesh.renderOrder = 1;
+            mesh.name = 'creek-bank';
+            return mesh;
+        }
 
         // Stones along both banks, and reeds at the water's edge.
         var rock = new THREE.DodecahedronGeometry(1, 0);
         rock.scale(1, 0.55, 0.8);
-        var reed = new THREE.ConeGeometry(0.18, 1, 4, 1);
+        /* Reeds in clumps of thin green blades (v1.358.0): they were fat
+           tan cones three to a step down the whole of both banks, a picket
+           fence of spikes. Now a blade is a third as thick, clumps fall
+           where a slow noise says the bank is reedy and nowhere else, and
+           each blade leans and takes its own green off the theme's reed
+           colour, pulled well over to green: straw is the tips, not the bed. */
+        var reed = new THREE.ConeGeometry(0.06, 1, 3, 1);
         reed.translate(0, 0.5, 0);
         var stones = [], reeds = [], k, side, h1, h2, nx, nz, d, px, pz;
         for (k = 1; k < pts.length - 1; k++) {
@@ -9914,22 +10055,38 @@
                     _fm.setPosition(px, hAt(px, pz) + 0.02, pz);
                     stones.push(_fm.clone());
                 }
-                if (spec.reeds && h2 < 0.6) {
-                    for (var q = 0; q < 3; q++) {
-                        d = W * (0.75 + 0.25 * q / 2) + h1 * 0.2;
-                        px = pts[k][0] + nx * d * side + (q - 1) * 0.25; pz = pts[k][1] + nz * d * side;
-                        var hgt = 0.6 + 0.6 * treeHash(px, pz);
-                        _fm.makeRotationY(q); _fm.scale(_fs.set(1, hgt, 1));
-                        _fm.setPosition(px, hAt(px, pz) + 0.05, pz);
+                var reedy = surNoise(pts[k][0] * 0.13 + side * 3, pts[k][1] * 0.13 - side * 11);
+                if (spec.reeds && reedy > 0.52 && h2 < 0.75) {
+                    var nb = 5 + Math.floor(h1 * 7);
+                    d = W * (0.8 + 0.3 * h2);
+                    var rcx = pts[k][0] + nx * d * side, rcz = pts[k][1] + nz * d * side;
+                    for (var q = 0; q < nb; q++) {
+                        var ra = q * 2.4 + h1 * 6, rq = 0.08 + 0.3 * treeHash(q + rcx, rcz - q);
+                        px = rcx + Math.cos(ra) * rq; pz = rcz + Math.sin(ra) * rq;
+                        var hgt = (0.45 + 0.75 * treeHash(px * 3.1, pz * 2.7)) * (0.7 + 0.5 * reedy);
+                        _fe.set((treeHash(px, q) - 0.5) * 0.5, ra, (treeHash(q, pz) - 0.5) * 0.5);
+                        _fm.makeRotationFromEuler(_fe); _fm.scale(_fs.set(1, hgt, 1));
+                        _fm.setPosition(px, hAt(px, pz) + 0.02, pz);
                         reeds.push(_fm.clone());
                     }
                 }
             }
         }
+        var reedGreen = spec.reeds ? new THREE.Color(spec.reeds).lerp(new THREE.Color(0x4f7a32), 0.6) : null;
         [[rock, stones, spec.stone || 0x8a857c, 'creek-stones'], [reed, reeds, spec.reeds, 'creek-reeds']].forEach(function (L) {
             if (!L[1].length) return;
-            var m = new THREE.InstancedMesh(L[0], new THREE.MeshLambertMaterial({ color: L[2] }), L[1].length);
+            var isReed = L[3] === 'creek-reeds';
+            var m = new THREE.InstancedMesh(L[0], new THREE.MeshLambertMaterial({ color: isReed ? 0xffffff : L[2] }), L[1].length);
             for (var j = 0; j < L[1].length; j++) m.setMatrixAt(j, L[1][j]);
+            if (isReed) {
+                var rc = new THREE.Color();
+                for (j = 0; j < L[1].length; j++) {
+                    var hv = treeHash(j * 0.37, j * 1.91);
+                    rc.copy(reedGreen).lerp(new THREE.Color(spec.reeds), hv < 0.15 ? 0.8 : 0).multiplyScalar((0.8 + 0.35 * treeHash(j * 1.3, j * 0.7)) * (1 - wet * 0.2));
+                    m.setColorAt(j, rc);
+                }
+                m.instanceColor.needsUpdate = true;
+            }
             m.instanceMatrix.needsUpdate = true;
             m.castShadow = true; m.receiveShadow = true;
             m.name = L[3];
@@ -16278,6 +16435,8 @@
         // bumpers never flashed when struck, until v1.277.0.
         bumped: R.bumped,
         sprung: R.sprung,
+        // Leaf-card bushes for life.js's shrubs (v1.358.0).
+        leafBushes: function (group, list) { return R.leafBushes(group, list); },
         grassLift: grassLift,
         // How tall a kind of grass stands on the hole being played (setGrass).
         grassHeight: function (kind) { return SHELL_HEIGHT[kind] || 0; },
