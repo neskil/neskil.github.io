@@ -1269,8 +1269,8 @@
 
         section('Course data');
         (function () {
-            assert('twenty-four courses', G3.COURSES.length === 24);
-            assert('a hundred and forty-four holes in total', ALL.length === 144);
+            assert('twenty-two courses', G3.COURSES.length === 22);   // three Freeform courses became Cabinet of Wonders (v1.354.0)
+            assert('a hundred and thirty-two holes in total', ALL.length === 132);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
