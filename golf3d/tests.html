@@ -1268,8 +1268,8 @@
 
         section('Course data');
         (function () {
-            assert('twenty-four courses', G3.COURSES.length === 24);
-            assert('a hundred and forty-four holes in total', ALL.length === 144);
+            assert('twenty-two courses', G3.COURSES.length === 22);
+            assert('a hundred and thirty-two holes in total', ALL.length === 132);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -1323,8 +1323,23 @@
                 G3.COURSE_TABS.map(function (t) { return t.name; }).join() === 'Mini golf,Long game' &&
                 G3.tabOfKind('mini').id === 'minigolf' && G3.tabOfKind('adventure').id === 'minigolf' &&
                 G3.tabOfKind('long').id === 'long' && G3.tabOfKind('nope') === null);
-            assert('mini golf is four classic courses and seven adventure ones',
-                G3.coursesInGroup('mini').length === 4 && G3.coursesInGroup('adventure').length === 7);
+            assert('mini golf is four classic courses and eight adventure ones',
+                G3.coursesInGroup('mini').length === 4 && G3.coursesInGroup('adventure').length === 8);
+
+            /* Curio Hall is the three Freeform courses folded into one (the
+               owner, 2026-12-07), and it walks through three halls: a theme a
+               hole, two holes a hall, every one a theme the game has. */
+            (function () {
+                var cu = G3.courseById('curio');
+                assert('Curio Hall is an adventure course of three halls, two holes each',
+                    cu.id === 'curio' && cu.group === 'adventure' && cu.holes.length === 6 &&
+                    cu.themes.join() === 'stage,stage,prism,prism,dream,dream' &&
+                    G3.themeOf(cu, 2) === 'prism' && G3.themeOf(cu, 5) === 'dream' &&
+                    G3.themeOf(G3.courseById('seaside'), 3) === 'seaside',
+                    cu.themes && cu.themes.join());
+                assert('the Freeform courses are gone',
+                    !G3.COURSES.some(function (c) { return /^(fractal|prism|encore)$/.test(c.id); }));
+            })();
 
             assert('every course is in exactly one group\'s list',
                 G3.COURSE_GROUPS.reduce(function (n, g) {
@@ -1732,7 +1747,7 @@
                         if (home.holes[f.index] !== d.holes[i] &&
                             !(home.isChallenge && home.holes[f.index].name === d.holes[i].name))
                             bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' is not ' + f.id + '/' + f.index;
-                        if (d.themes[i] !== home.theme) bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' is drawn in the wrong world';
+                        if (d.themes[i] !== G3.themeOf(home, f.index)) bad = bad || 'deal ' + k + ' hole ' + (i + 1) + ' is drawn in the wrong world';
                         if (home.playtest) bad = bad || 'deal ' + k + ' dealt the playtest';
                     });
                     kinds.forEach(function (g) { if (count[g] !== perKind(g)) bad = bad || 'deal ' + k + ' has ' + count[g] + ' ' + g; });
@@ -1891,7 +1906,7 @@
                         if (home.group !== 'long') bad = bad || 'long deal ' + k + ' took ' + f.id;
                         if (ids[f.id]) bad = bad || 'long deal ' + k + ' takes two holes from ' + f.id;
                         ids[f.id] = 1;
-                        if (home.holes[f.index] !== l.holes[i] || l.themes[i] !== home.theme) bad = bad || 'long deal ' + k + ' hole ' + (i + 1) + ' is not its home hole';
+                        if (home.holes[f.index] !== l.holes[i] || l.themes[i] !== G3.themeOf(home, f.index)) bad = bad || 'long deal ' + k + ' hole ' + (i + 1) + ' is not its home hole';
                     });
                 }
                 assert('a mini showcase is six holes, three each of classic and adventure; a long one six long holes from six courses',

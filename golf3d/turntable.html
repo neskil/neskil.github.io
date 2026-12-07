@@ -60,28 +60,28 @@
     <canvas id="gl"></canvas>
 
     <script src="../vendor/three.min.js"></script>
-    <script src="js/config.js?v=1.351.1"></script>
-    <script src="js/balls.js?v=1.351.1"></script>
-    <script src="js/themes.js?v=1.351.1"></script>
-    <script src="js/physics.js?v=1.351.1"></script>
-    <script src="js/courses.js?v=1.351.1"></script>
-    <script src="js/tour-ground.js?v=1.351.1"></script>
-    <script src="js/portals.js?v=1.351.1"></script>
-    <script src="js/portal-worlds.js?v=1.351.1"></script>
-    <script src="js/endless.js?v=1.351.1"></script>
-    <script src="js/audit.js?v=1.351.1"></script>
-    <script src="js/textures.js?v=1.351.1"></script>
-    <script src="js/shaders.js?v=1.351.1"></script>
-    <script src="js/postfx.js?v=1.351.1"></script>
-    <script src="js/weather.js?v=1.351.1"></script>
-    <script src="js/flyover.js?v=1.351.1"></script>
-    <script src="js/models.js?v=1.351.1"></script>
-    <script src="js/life.js?v=1.351.1"></script>
-    <script src="js/worlds.js?v=1.351.1"></script>
-    <script src="js/sandfx.js?v=1.351.1"></script>
-    <script src="js/groundfx.js?v=1.351.1"></script>
-    <script src="js/flag.js?v=1.351.1"></script>
-    <script src="js/render.js?v=1.351.1"></script>
+    <script src="js/config.js?v=1.352.0"></script>
+    <script src="js/balls.js?v=1.352.0"></script>
+    <script src="js/themes.js?v=1.352.0"></script>
+    <script src="js/physics.js?v=1.352.0"></script>
+    <script src="js/courses.js?v=1.352.0"></script>
+    <script src="js/tour-ground.js?v=1.352.0"></script>
+    <script src="js/portals.js?v=1.352.0"></script>
+    <script src="js/portal-worlds.js?v=1.352.0"></script>
+    <script src="js/endless.js?v=1.352.0"></script>
+    <script src="js/audit.js?v=1.352.0"></script>
+    <script src="js/textures.js?v=1.352.0"></script>
+    <script src="js/shaders.js?v=1.352.0"></script>
+    <script src="js/postfx.js?v=1.352.0"></script>
+    <script src="js/weather.js?v=1.352.0"></script>
+    <script src="js/flyover.js?v=1.352.0"></script>
+    <script src="js/models.js?v=1.352.0"></script>
+    <script src="js/life.js?v=1.352.0"></script>
+    <script src="js/worlds.js?v=1.352.0"></script>
+    <script src="js/sandfx.js?v=1.352.0"></script>
+    <script src="js/groundfx.js?v=1.352.0"></script>
+    <script src="js/flag.js?v=1.352.0"></script>
+    <script src="js/render.js?v=1.352.0"></script>
 
     <script>
     (function () {
@@ -241,15 +241,15 @@
                 courseEl = document.createElement('div');
                 courseEl.className = 'course';
                 var h = document.createElement('h2');
-                h.textContent = job.course.name + ' — ' + job.course.theme;
+                h.textContent = job.course.name + ' — ' + (job.course.themes ? job.course.themes.join(', ') : job.course.theme);
                 courseEl.appendChild(h);
                 sheet.appendChild(courseEl);
             }
 
             var kind = wantWeather && G3.weather.KINDS[wantWeather]
                 ? G3.weather.KINDS[wantWeather]
-                : G3.weather.pick(job.course.id, job.hole.estate ? 0 : job.index, job.course.theme);
-            R.buildHole(job.hole, job.course.theme, kind);
+                : G3.weather.pick(job.course.id, job.hole.estate ? 0 : job.index, G3.themeOf(job.course, job.index));
+            R.buildHole(job.hole, G3.themeOf(job.course, job.index), kind);
             R.state.clock = 4;      // past the first instant, so the flag is flying
 
             var row = document.createElement('div');

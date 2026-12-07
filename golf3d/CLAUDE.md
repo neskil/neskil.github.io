@@ -4,7 +4,7 @@
 World Tour of holes, each played inside a world from Ethan Mollick's Portals
 and dealt six at a time — what a new game plays — and Endless, made-up mini
 golf riding through all 471 Portals worlds, in front of the six-hole courses of
-3D golf under two tabs — Mini golf (Classic, Adventure, Freeform) and the Long
+3D golf under two tabs — Mini golf (Classic, Adventure) and the Long
 game (README → "The courses" has the current list), on vendored
 three.js (r128), ES5-flavoured plain JavaScript, no build step. Open
 `index.html` and it runs.

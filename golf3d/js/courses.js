@@ -9479,387 +9479,121 @@
         })()
     ];
 
-    /* ── freeform golf: Fractal Gardens ───────────────────────────────────
+    /* Curio Hall's measured numbers, one row a hole, set with the hole lab
+       (tools/hole-lab.mjs curio): where the mallet's head and the cup sit on
+       Xylophone, the Lighthouse room and its beam, Möbius's mouth, exit,
+       cup and open edge, and Zeno's Bridge's spans, island, cup and stone.
+       README → "Curio Hall" has the shares they give. */
+    var XYLO = { hx: 2.36, hz: 5.6, hr: 0.55, ex: 5.0, ez: 4.3, cx: 2.0, cz: 8.9 };
+    var LIGHT = { R: 3.8, lamp: 0.9, al: 1.0, T: 12, neck: 1.9, neckL: 0.3 };
+    var MOBIUS = { zt: 8, mx: 2.2, mz: 6.2, mr: 0.45, ex: -0.4, ez: 6.0, cx: 0.45, cz: 1.6, g0: 4.6, g1: 7.8 };
+    var ZENO = { l: 4.8, w: 1.4, ir: 2.2, cx: 0.65, cz: 0.3, sz: 1.35, sl: 0.9 };
+    /* ── adventure golf in three halls: Curio Hall ───────────────────────
 
-       The third kind of mini golf (the owner, v1.312.0: "reinvent the way we
-       do mini golf maps … more cool and out there maps"). Classic is a lane
-       and a rail; adventure is a machine or a floor that plays back. Both
-       are written in boxes. Freeform is written in pictures: every hole here
-       is a signed distance (`SD`, `form` — see "drawn shapes" above), and
-       the ground, its outline and every rail on it fall out of that one
-       function. Nothing on the course is a rectangle.
+       What is left of the three Freeform courses (the owner, 2026-12-07).
+       Fractal Gardens, Prism Pavilion and Encore Hall were eighteen holes
+       drawn as pictures — every one a signed distance (`SD`, `form`) — and
+       the owner's verdict on them was short: "I don't think any of the map
+       except the 'record player' was a fun or good map. Xylophone could have
+       been?" and, on Prism, "That is only map that have been fun and
+       interesting … consolidate the best into a adventure golf instead".
 
-       1. **Crazy Paving** — a terrace of stone broken into Voronoi cells
-          (one cell per seed, each the ground nearer its seed than any
-          other), each at its own level. A crack a step high is a drop the
-          ball runs off; one two steps high is railed by the rule every edge
-          here obeys. The route down is written by the cracks.
-       2. **Nautilus** — an Archimedean spiral wound into a disc, with the
-          cup in the eye of it. Two doors in the coil, never on one line.
-       3. **Space Filler** — the second-order Hilbert curve, a lane that
-          visits every cell of a four-by-four grid without crossing itself,
-          floating over the water. Forty-five units along the floor; nine
-          across the top for a chip that dares the gaps.
-       4. **Sierpinski** — a triangle with the middle quarter taken out, and
-          the middle of each corner out of that, and again: twenty-seven
-          triangles of floor, thirteen holes to the water between them.
-       5. **The Vault** — a combination lock: three rings turning at three
-          rates, a door in each, and the cup behind all three.
-       6. **Mandelbrot** — the set itself, as an island green in the sea:
-          the tee in the head, the cup in the heart, a neck no wider than a
-          door between them and no rail anywhere, tilted so the line bends.
+       So one course of six, in three halls, the scenery changing as you walk
+       through (`course.themes`, one theme a hole — game.js `themeAt`):
 
-       Played with the putter and the mallet; Space Filler adds the strong
-       wedge. Flat floors, as a classic course's are, with one exception that
-       is the point of its hole (Mandelbrot's fall). */
-    var fractal = function () {
-        var TAU = Math.PI * 2;
+         the music room (stage)   1 Record Player, 2 Xylophone
+         the hall of light (prism) 3 Prism, 4 Lighthouse
+         the water garden (dream)  5 Möbius, 6 Zeno's Bridge
 
-        /* A Voronoi cell: the ground nearer seed i than any other seed, cut
-           to the outline `clip`. Not a true distance but the squared
-           distance to this seed less the squared distance to the nearest
-           other, which is linear across each edge — so the grid reads it back
-           exactly, and two neighbours, whose values there are each other's
-           negatives, are given the very same edge. No crack, no overlap. */
-        function cell(seeds, i, clip) {
-            var s = seeds[i];
-            return SD.inter(clip, function (x, z) {
-                var near = Infinity, j, dx, dz;
-                for (j = 0; j < seeds.length; j++) {
-                    if (j === i) continue;
-                    dx = x - seeds[j][0]; dz = z - seeds[j][1];
-                    near = Math.min(near, dx * dx + dz * dz);
-                }
-                dx = x - s[0]; dz = z - s[1];
-                return (dx * dx + dz * dz - near) / 6;
-            });
-        }
-
-        // Points along r = r0 + pitch·(θ − θ0)/2π from r0 out to r1.
-        function spiral(cx, cz, r0, r1, pitch, thetaEnd) {
-            var turns = (r1 - r0) / pitch, th0 = thetaEnd - turns * TAU, pts = [], n = Math.ceil(turns * 90), k, th, r;
-            for (k = 0; k <= n; k++) {
-                th = th0 + (thetaEnd - th0) * k / n;
-                r = r0 + pitch * (th - th0) / TAU;
-                pts.push([cx + Math.cos(th) * r, cz + Math.sin(th) * r]);
-            }
-            return pts;
-        }
-
-        // The Hilbert curve of order n over a 2ⁿ grid, as cell coordinates in
-        // the order it visits them (the classic d → (x, y) walk).
-        function hilbert(order) {
-            var N = 1 << order, out = [], d, t, x, y, s, rx, ry, tmp;
-            for (d = 0; d < N * N; d++) {
-                t = d; x = 0; y = 0;
-                for (s = 1; s < N; s *= 2) {
-                    rx = 1 & (t / 2);
-                    ry = 1 & (t ^ rx);
-                    if (!ry) {
-                        if (rx) { x = s - 1 - x; y = s - 1 - y; }
-                        tmp = x; x = y; y = tmp;
-                    }
-                    x += s * rx; y += s * ry;
-                    t = Math.floor(t / 4);
-                }
-                out.push([x, y]);
-            }
-            return out;
-        }
-
-        // The holes of a Sierpinski triangle to `depth`, each shrunk about its
-        // own middle by `keep` so the floor between them is a bridge and not a
-        // point.
-        function sierpinski(a, b, c, depth, keep, out) {
-            if (!depth) return out;
-            var ab = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], bc = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2],
-                ca = [(c[0] + a[0]) / 2, (c[1] + a[1]) / 2];
-            var mx = (ab[0] + bc[0] + ca[0]) / 3, mz = (ab[1] + bc[1] + ca[1]) / 3;
-            out.push(SD.poly([ab, bc, ca].map(function (p) {
-                return [mx + (p[0] - mx) * keep, mz + (p[1] - mz) * keep];
-            })));
-            sierpinski(a, ab, ca, depth - 1, keep, out);
-            sierpinski(ab, b, bc, depth - 1, keep, out);
-            sierpinski(ca, bc, c, depth - 1, keep, out);
-            return out;
-        }
-
-        /* The Mandelbrot set's distance estimate, ½·|z|·ln|z| / |z'|, in the
-           c-plane; inside it (no escape in the budget) a small negative. */
-        function mandel(re, im) {
-            var zr = 0, zi = 0, dr = 0, di = 0, k, t, m2 = 0, q = (re - 0.25) * (re - 0.25) + im * im;
-            // The main cardioid and the head are inside without asking.
-            if (q * (q + re - 0.25) < im * im / 4 || (re + 1) * (re + 1) + im * im < 1 / 16) return -0.02;
-            for (k = 0; k < 300; k++) {
-                // z' ← 2·z·z' + 1, then z ← z² + c
-                t = 2 * (zr * dr - zi * di) + 1;
-                di = 2 * (zr * di + zi * dr);
-                dr = t;
-                t = zr * zr - zi * zi + re;
-                zi = 2 * zr * zi + im;
-                zr = t;
-                m2 = zr * zr + zi * zi;
-                if (m2 > 1e8) break;
-            }
-            if (m2 <= 1e8) return -0.02;
-            var m = Math.sqrt(m2);
-            return 0.5 * m * Math.log(m) / Math.sqrt(dr * dr + di * di);
-        }
-
-        return [
-            build((function () {
-                /* Twenty seeds jittered off a four-by-five grid (seeded,
-                   so the same stone every load), each cell at its own level
-                   in steps of 0.2 — over CONFIG.STEP_UP, so nothing rolls back
-                   up a crack, and under the edge walk's 0.3, so a crack one
-                   step high is a drop and not a rail. Two steps or more and
-                   the crack is railed, by the rule every edge here obeys; the
-                   cells written well above their row are plinths, railed all
-                   round. The levels fall from the tee's row to the cup's, and
-                   the rails that fall out of them are the hole: nobody placed
-                   one. */
-                var LEVEL = [
-                    [4, 4, 4, 6],
-                    [3, 6, 3, 2],
-                    [2, 2, 3, 1],
-                    [4, 1, 1, 0],
-                    [1, 0, 0, 2]
-                ];
-                var clip = SD.box(6.5, 8, 5.5, 7.5, 2.5), rnd = seeded(0xc0b1e5), seeds = [], lv = [], i, j;
-                for (j = 0; j < 5; j++) {
-                    for (i = 0; i < 4; i++) {
-                        seeds.push([1 + (i + 0.5) * 2.75 + (rnd() - 0.5) * 1.5, 0.5 + (j + 0.5) * 3 + (rnd() - 0.5) * 1.6]);
-                        lv.push(LEVEL[j][i] * 0.2);
-                    }
-                }
-                var CUP = 18;
-                return {
-                    name: 'Crazy Paving', par: 3,
-                    blurb: 'Stone broken into cells, each a step lower or higher than the next. Run off the low cracks; the high ones are railed.',
-                    pads: seeds.map(function (s, k) {
-                        return form(cell(seeds, k, clip), { box: [1, 0.5, 12, 15.5], y: lv[k], cell: { seeds: seeds, i: k } });
-                    }),
-                    tee: { x: seeds[1][0], z: seeds[1][1] - 0.6 }, cup: { x: seeds[CUP][0], z: seeds[CUP][1] }
-                };
-            })()),
-            build((function () {
-                /* The shell is a logarithmic spiral, r = rE·e^(b(θ − θE)),
-                   growing threefold a turn as a nautilus's does: the outline
-                   is its last whorl closed across the mouth, the wall inside
-                   is the turn before, and the chambers are cut by septa — a
-                   radial wall across the whorl every 1.15 radians, with a
-                   door at its outer end the way the siphuncle runs through a
-                   real one. A ball that rides the shell's outer wall goes
-                   through every door; the question is how far it gets before
-                   the curve takes its pace. */
-                var cx = 9.5, cz = 9, rE = 9.2, thE = 0.25, b = Math.log(3) / TAU;
-                function rr(th) { return rE * Math.exp(b * (th - thE)); }
-                function at(th, r) { return [cx + Math.cos(th) * r, cz + Math.sin(th) * r]; }
-                var shell = [], whorl = [], septa = [], th, k;
-                for (th = thE - TAU; th <= thE + 1e-9; th += TAU / 180) shell.push(at(th, rr(th)));
-                for (th = thE - TAU - 5.2; th <= thE - TAU + 1e-9; th += TAU / 180) whorl.push(at(th, rr(th)));
-                for (k = 1; k <= 4; k++) {
-                    th = thE - 0.25 - k * 1.15;
-                    septa.push(SD.stroke([at(th, rr(th - TAU)), at(th, rr(th) - Math.min(1.6, 0.26 * rr(th)) - 0.2)], 0.17));
-                }
-                var walls = SD.union.apply(null, [SD.stroke(whorl, 0.2)].concat(septa));
-                var tee = at(thE - 0.55, (rr(thE - 0.55) + rr(thE - 0.55 - TAU)) / 2);
-                // The third chamber, against the shell: where a full mallet that rides the
-                // wall through both doors runs out of pace (tools/rest-map.mjs).
-                var cup = at(thE - 2.88, rr(thE - 2.88) - 0.62);
-                return {
-                    name: 'Nautilus', par: 3,
-                    blurb: 'A shell, chamber after chamber, each smaller than the last. Every wall has a door at its outer edge: ride the shell round and in.',
-                    pads: [form(SD.cut(SD.poly(shell), walls), { box: [0, 0, 19, 19], res: 0.08 })],
-                    tee: { x: tee[0], z: tee[1] }, cup: { x: cup[0], z: cup[1] }
-                };
-            })()),
-            build((function () {
-                var P0 = 1.6, G = 3.1, path = hilbert(2).map(function (c) { return [P0 + c[0] * G, P0 + c[1] * G]; });
-                var end = path[path.length - 1];
-                /* A par four since v1.333.0 (the owner, "Hard with par 3",
-                   eight strokes): forty-five units of lane is two good
-                   putts and a tap at best, so the chip over the water is
-                   the birdie it should be rather than the only par. The
-                   lane is a little wider for the same reason (0.95 → 1.1). */
-                return {
-                    name: 'Space Filler', par: 4,
-                    blurb: 'A lane that visits every square of the grid without crossing itself. Forty-five units along it, nine across the top — if you trust the wedge.',
-                    pads: [form(SD.stroke(path, 1.1), { box: [0, 0, P0 * 2 + 3 * G, P0 * 2 + 3 * G] })],
-                    water: [rect(-3, -3, 2 * P0 + 3 * G + 6, 2 * P0 + 3 * G + 6, -0.6)],
-                    bag: ['putter', 'mallet', 'chipper'],
-                    tee: { x: P0, z: P0 - 0.2 }, cup: { x: end[0], z: end[1] }
-                };
-            })()),
-            build((function () {
-                var L = 16, A = [0, 0], B = [L, 0], Cc = [L / 2, L * Math.sqrt(3) / 2];
-                /* Each hole shrunk to 0.62 of its triangle (0.74 until
-                   v1.333.0: the owner took seven, "too hard", and the
-                   bridges were a ball and a half wide). */
-                var holes = sierpinski(A, B, Cc, 3, 0.62, []);
-                /* A fractal has no room in it to stand, so the tee is a round
-                   pad off the bottom-left corner and the cup a round green off
-                   the top one, and everything between is the triangle. */
-                var tee = [-0.3, -0.9], cup = [L / 2, Cc[1] + 0.9];
-                return {
-                    name: 'Sierpinski', par: 3,
-                    blurb: 'A triangle with its middle taken out, and the middles of what is left, and again. Thirteen holes to the water; thread the bridges.',
-                    pads: [form(SD.union(SD.cut(SD.grow(SD.poly([A, B, Cc]), -0.05), SD.union.apply(null, holes)),
-                        SD.disc(tee[0], tee[1], 1.5), SD.disc(cup[0], cup[1], 1.6)),
-                        { box: [-2, -2.6, L, Cc[1] + 2.6], res: 0.08, openHoles: true })],
-                    water: [rect(-5, -5, L + 8, Cc[1] + 10, -0.6)],
-                    tee: { x: tee[0], z: tee[1] }, cup: { x: cup[0], z: cup[1] }
-                };
-            })()),
-            build((function () {
-                /* Three rings at sixteen, twelve and eight seconds a turn, the
-                   middle one the other way: every forty-eight seconds all
-                   three doors come round to face the tee together, and in
-                   between, two at a time. The doors are set so the first
-                   time is four seconds in (a door's bearing falls by its
-                   ring's ω·t, so it starts ω·T0 round from where it will be). */
-                var cx = 7, cz = 7.4, R = 6.3, S = -Math.PI / 2, T0 = 4;
-                var W1 = TAU / 16, W2 = -TAU / 12, W3 = TAU / 8;
-                return {
-                    name: 'The Vault', par: 3,
-                    blurb: 'A combination lock: three rings turning at three rates, a door in each. Wait for the doors to come round to you.',
-                    pads: [form(SD.disc(cx, cz, R), { box: [cx - R, cz - R, cx + R, cz + R] })],
-                    extra: [].concat(
-                        dial(cx, cz, 4.6, W1, { at: S + W1 * T0, door: 2.1 }),
-                        dial(cx, cz, 3.2, W2, { at: S + W2 * T0, door: 1.8 }),
-                        dial(cx, cz, 1.8, W3, { at: S + W3 * T0, door: 1.5 })
-                    ),
-                    tee: { x: cx, z: cz - R + 0.9 }, cup: { x: cx, z: cz }
-                };
-            })()),
-            build((function () {
-                // c = re + i·im laid with the real axis up the hole: re −2…0.5
-                // is z 0…15, im −1.2…1.2 is x 0…14.4.
-                var S = 7, X0 = 8.4, EPS = 0.1;
-                function at(re, im) { return { x: X0 + im * S, z: (re + 2) * S }; }
-                var tee = at(-1, 0), cup = at(-0.05, 0.52);
-                return {
-                    name: 'Mandelbrot', par: 3,
-                    blurb: 'The set itself, as an island green. Tee in the head, cup in the heart, a neck no wider than a door between, and no rail anywhere. It falls to the right.',
-                    /* The head and the heart meet at a single point, tangent, so
-                       any thickening of the set fills the join out to a waist
-                       two units wide. Two bays are bitten out either side of
-                       it to make the neck what the blurb says it is. */
-                    pads: [form(SD.cut(function (x, z) {
-                        return mandel(z / S - 2, (x - X0) / S) * S - EPS;
-                    }, SD.union(SD.disc(X0 - 2.05, 1.25 * S, 1.6), SD.disc(X0 + 2.05, 1.25 * S, 1.6))), { box: [0, 0, 16.8, 17.6], res: 0.06, open: true, sx: -0.03 })],
-                    water: [rect(-4, -4, 24.8, 25.6, -0.6)],
-                    tee: { x: tee.x, z: tee.z }, cup: { x: cup.x, z: cup.z }
-                };
-            })())
-        ];
-    };
-
-    /* ── freeform, the second: Prism Pavilion ────────────────────────────
-
-       The owner, after Fractal Gardens: "More cool maps!" Six holes drawn
-       from optics rather than from fractals — a pavilion of glass and
-       silvered rails at night, where a mirror (CONFIG.MIRROR) gives back
-       every bit of a bounce and so the angle out is the angle in. That makes
-       geometry playable: an ellipse sends every line out of one focus
-       through the other, a parabola sends every straight line up the hole to
-       its focus, a room of mirrors is a room with the cup in it many times
-       over. And one hole of refraction: a prism that is a belt, which bends
-       a slow ball more than a fast one. README → "Prism Pavilion". */
-    var prism = function () {
+       Record Player and Prism are the holes the owner kept, as they were.
+       Xylophone was a par two the bars funnelled into the cup (0.88% aces,
+       a tutorial); it is a par three now with a choice in it. Lighthouse
+       ("can be tighter") is a smaller room round a bigger lamp. The water
+       garden is new: a pipe to thread beside an open edge, and a bridge that
+       halves its width twice on the way to an island green. Each has a bold
+       line and a safe way that costs a stroke. README → "Curio Hall". */
+    var curio = function () {
         var TAU = Math.PI * 2, BR = G3.CONFIG.BALL_R;
-
-        // An ellipse as a polygon, centre (cx, cz), half-axes a along x and b along z.
-        function ellipse(cx, cz, a, b, n) {
-            var out = [], k, t;
-            for (k = 0; k < n; k++) {
-                t = TAU * k / n;
-                out.push([cx + Math.cos(t) * a, cz + Math.sin(t) * b]);
-            }
-            return out;
+        var NAMES = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
+        // 'C4', 'F#3' → hertz, by equal temperament off A4.
+        function hz(n) {
+            var m = /^([A-G])(#?)(\d)$/.exec(n);
+            return 440 * Math.pow(2, (NAMES[m[1]] + (m[2] ? 1 : 0) + (m[3] - 4) * 12) / 12);
+        }
+        /* A note a bar or a key plays when the ball strikes it (a wall with
+           a `note`, physics `events.chimed`); audio.note voices it. */
+        function note(voice, n) { return { f: typeof n === 'number' ? n : hz(n), voice: voice }; }
+        function tinted(p, tint) { p.tint = tint; return p; }
+        // A bar of `len` centred on (cx, cz) and running along the unit (ux, uz).
+        function bar(cx, cz, len, ux, uz, opts) {
+            return bank(cx, cz, len, Math.atan2(-uz, ux), opts);
         }
 
         return [
             build((function () {
-                /* The whispering gallery. The tee and the cup are the two
-                   foci of an ellipse, and a column stands between them; the
-                   wall is a mirror, so a ball struck from one focus in any
-                   direction comes off the wall through the other — and every
-                   one of those lines is the same length, the ellipse's long
-                   axis. The direction is free; the pace is the hole. The wall
-                   is drawn a ball's radius out from the ellipse, so it is the
-                   ball's middle that bounces off the true curve. */
-                var cx = 4.5, cz = 5.6, a = 3.2, b = 4.5, c = Math.sqrt(b * b - a * a);
+                /* The record player: a plinth, a record turning on its deck
+                   (a turntable, drawn as vinyl: render.addRecord) with the cup
+                   at the spindle, and the tone arm reaching across from the
+                   back corner, which is on the line from the tee. The record
+                   carries the ball round as it crosses, so let it: the line
+                   is the aim and the spin together. */
+                var rec = turntable(4, 4.6, 3.0, -0.8);
+                rec.record = true; rec.tint = 0x111014; rec.label = 0xc8283c;
+                var ax = 8, az = 7.1, ex = 5.4, ez = 3.0, L = Math.sqrt((ax - ex) * (ax - ex) + (az - ez) * (az - ez));
+                var arm = bar((ax + ex) / 2, (az + ez) / 2, L, (ex - ax) / L, (ez - az) / L, { t: 0.24, h: 0.45 });
+                arm.tint = 0xd0d4dc;
+                var plinth = tinted(form(SD.box(4.5, 4.2, 4.5, 4.2, 0.7), { box: [-0.3, -0.3, 9.3, 8.7], tol: 0.01 }), 0x6b4a2e);
                 return {
-                    name: 'Whispering Gallery', par: 2,
-                    blurb: 'An ellipse with a mirror for a wall: tee and cup are its two foci. Any line off the wall comes back through the cup — the pace is the question.',
-                    pads: [form(SD.grow(SD.poly(ellipse(cx, cz, a, b, 360)), BR),
-                        { box: [cx - a - 0.4, cz - b - 0.4, cx + a + 0.4, cz + b + 0.4], tol: 0.004,
-                            mirror: function (x, z) { return z > cz + 1.2; } })],
-                    extra: [pillar(cx, cz, 1.1, { tint: 0xc4b5fd })],
-                    tee: { x: cx, z: cz - c }, cup: { x: cx, z: cz + c }
+                    name: 'Record Player', par: 2,
+                    blurb: 'The cup is the spindle and the tone arm is in the way. The record carries the ball round as it crosses: aim wide and let it turn you in.',
+                    pads: [plinth, rec],
+                    extra: [arm, pillar(ax, az, 0.38, { tint: 0xd0d4dc, h: 0.7 })],
+                    tee: { x: 8.1, z: 0.9 }, cup: { x: 4, z: 4.6 }
                 };
             })()),
             build((function () {
-                /* The dish. The far end of the lane is a parabola with its
-                   focus on the cup, and a screen stands in front of the cup.
-                   A ball struck straight up the lane, parallel to the axis,
-                   comes off the dish through the focus — from behind the
-                   screen — and from the tee line every such path is the same
-                   length, focal length plus vertex. Aim at the flag and the
-                   screen has it. */
-                var x0 = 3.5, zv = 10, f = 1.6, half = 3.5, outline = [[0, 0], [2 * half, 0]], k, x;
-                function dish(x) { return zv - (x - x0) * (x - x0) / (4 * f); }
-                for (k = 0; k <= 90; k++) {
-                    x = x0 + half - 2 * half * k / 90;
-                    outline.push([x, dish(x)]);
+                /* The xylophone: its frame a trapezoid, its bars the rails —
+                   five down each side and four across the top, in the toy's
+                   rainbow and a pentatonic scale, so any run of bounces is a
+                   tune. The mallet lies across the frame from the cup's
+                   corner, head on the left and handle reaching right, and
+                   the cup is tucked in behind its head.
+
+                   Two ways past it. Bold: through the gap between the head
+                   and the left-hand bars, a ball and a half wide, which is
+                   the line to the cup off one bar — play the scale on the
+                   way in. Safe: round the end of the handle on the right,
+                   where there is room, and the cup is on the far side of the
+                   mallet from there: a putt more. (It was a par two with the
+                   head on the middle line, and the slanted sides banked every
+                   ball in: 0.88% aces, a tutorial.) */
+                var A = [2.4, 0], B = [5.6, 0], C2 = [8, 10], D2 = [0, 10], extra = [];
+                var RAINBOW = [0xe23b3b, 0xf08a24, 0xf2c81f, 0x34b85a, 0x2f8fe0, 0x6b4fd8, 0xc04fc8];
+                function side(p, q, n, inX, inZ, notes, c0) {
+                    var dx = q[0] - p[0], dz = q[1] - p[1], L = Math.sqrt(dx * dx + dz * dz), ux = dx / L, uz = dz / L, j, w;
+                    for (j = 0; j < n; j++) {
+                        w = bar(p[0] + ux * (j + 0.5) * L / n + inX * 0.2, p[1] + uz * (j + 0.5) * L / n + inZ * 0.2,
+                            L / n - 0.12, ux, uz, { t: 0.28, h: 0.5 });
+                        w.tint = RAINBOW[(c0 + j) % RAINBOW.length];
+                        w.note = note('bar', notes[j]);
+                        extra.push(w);
+                    }
                 }
+                side(A, D2, 5, 0.972, 0.233, ['C5', 'D5', 'E5', 'G5', 'A5'], 0);
+                side(B, C2, 5, -0.972, 0.233, ['C4', 'D4', 'E4', 'G4', 'A4'], 0);
+                side(D2, C2, 4, 0, -1, ['C6', 'A5', 'G5', 'E5'], 5);
+                // The mallet: a head on the left, a handle down to the right.
+                var HX = XYLO.hx, HZ = XYLO.hz, HR = XYLO.hr, EX = XYLO.ex, EZ = XYLO.ez;
+                var hl = Math.sqrt((EX - HX) * (EX - HX) + (EZ - HZ) * (EZ - HZ)), hux = (EX - HX) / hl, huz = (EZ - HZ) / hl;
+                var handle = bar(HX + hux * (HR + (hl - HR) / 2), HZ + huz * (HR + (hl - HR) / 2), hl - HR, hux, huz, { t: 0.26, h: 0.35 });
+                handle.tint = 0xc9a36a;
+                extra.push(handle, pillar(HX, HZ, HR, { tint: 0xd94a4a, h: 0.8 }));
                 return {
-                    name: 'The Dish', par: 3,
-                    blurb: 'A parabolic mirror at the end of the lane, the cup at its focus behind a screen. Play it straight up the lane, not at the flag: the dish sends it back.',
-                    pads: [form(SD.grow(SD.poly(outline), BR), { box: [-0.4, -0.4, 2 * half + 0.4, zv + 0.4], tol: 0.004, mirror: true })],
-                    extra: [bank(x0, zv - f - 0.95, 1.7, 0, { t: 0.3, kind: 'mirror' })],
-                    tee: { x: x0 + 2, z: 1 }, cup: { x: x0, z: zv - f }
-                };
-            })()),
-            build((function () {
-                /* The periscope: a lane turned twice through a right angle,
-                   each time by a mirror at forty-five degrees, so a ball up
-                   the middle of the first leg comes out up the middle of the
-                   last. A column stands in the middle of the crossing leg,
-                   which takes that line away — but the sides are mirrors too,
-                   and in a corridor of mirrors the cup is there many times
-                   over: one bounce off a side and the line is clear. */
-                var W = 2.4, L1 = 4, X2 = 4.4, L3 = 9;
-                var outline = [[0, 0], [W, 0], [W, L1], [X2, L1], [X2 + W, L1 + W], [X2 + W, L3], [X2, L3],
-                    [X2, L1 + W], [W, L1 + W], [0, L1]];
-                return {
-                    name: 'Periscope', par: 3,
-                    blurb: 'Two mirrors at forty-five degrees turn the lane and turn it back. A column blocks the middle line; the walls are mirrors, so bank it.',
-                    pads: [form(SD.grow(SD.poly(outline), BR), { box: [-0.4, -0.4, X2 + W + 0.4, L3 + 0.4], tol: 0.004, mirror: true })],
-                    extra: [pillar((W + X2) / 2, L1 + W / 2, 0.45, { tint: 0x93c5fd })],
-                    tee: { x: W / 2, z: 1 }, cup: { x: X2 + W / 2, z: L3 - 1.1 }
-                };
-            })()),
-            build((function () {
-                /* The kaleidoscope: three mirrors at sixty degrees, which is
-                   what the toy is, and seven beads of coloured glass in the
-                   middle of it in the toy's own symmetry. Unfolded, a room of
-                   three mirrors tiles the floor with itself, so the cup is
-                   everywhere — find the copy you can see past the beads. */
-                var L = 12, h = L * Math.sqrt(3) / 2, gx = L / 2, gz = h / 3, beads = [], k, t;
-                var GLASS = [0xfca5a5, 0xfdba74, 0xfde047, 0x86efac, 0x7dd3fc, 0xa5b4fc, 0xf0abfc];
-                beads.push(pillar(gx, gz, 0.55, { tint: GLASS[6] }));
-                for (k = 0; k < 6; k++) {
-                    t = Math.PI * 2 / 3 + k * TAU / 6;
-                    beads.push(pillar(gx + Math.cos(t) * 2.2, gz + Math.sin(t) * 2.2, k % 2 ? 0.34 : 0.45, { tint: GLASS[k] }));
-                }
-                return {
-                    name: 'Kaleidoscope', par: 3,
-                    blurb: 'Three mirrors at sixty degrees and seven beads of glass between them. In a room of mirrors the cup is everywhere; find a copy you can see.',
-                    pads: [form(SD.grow(SD.poly([[0, 0], [L, 0], [L / 2, h]]), BR), { box: [-0.4, -0.4, L + 0.4, h + 0.4], tol: 0.004, mirror: true })],
-                    extra: beads,
-                    tee: { x: gx, z: 1 }, cup: { x: gx, z: h - 2.6 }
+                    name: 'Xylophone', par: 3,
+                    blurb: 'The mallet is across the frame and the cup is behind its head. Thread the gap by the head and bank in off a bar, or go round the handle and take a putt more.',
+                    pads: [form(SD.poly([A, B, C2, D2]), { box: [-0.3, -0.3, 8.3, 10.3], tol: 0.01 })],
+                    extra: extra,
+                    tee: { x: 4, z: 0.9 }, cup: { x: XYLO.cx, z: XYLO.cz }
                 };
             })()),
             build((function () {
@@ -9869,7 +9603,9 @@
                    than a quick one — a prism's dispersion — and the fan of
                    coloured felt beyond is the spectrum it throws, red the
                    least bent and violet the most. The cup is in the green.
-                   The direction is the aim and the pace together. */
+                   The direction is the aim and the pace together. The one
+                   hole of Prism Pavilion the owner kept ("that is only map
+                   that have been fun and interesting"), as it was. */
                 var tri = [[1.5, 7], [8.5, 9.6], [1.5, 12.2]], ox = 5, oz = 9.6, R = 9, BANDS = 7;
                 var SPECTRUM = [0xdc2626, 0xea580c, 0xeab308, 0x16a34a, 0x2563eb, 0x4338ca, 0x7e22ce];
                 var fan = SD.cut(SD.disc(ox, oz, R), SD.poly(tri));
@@ -9904,263 +9640,107 @@
                 };
             })()),
             build((function () {
-                /* The lighthouse: a round room of mirror with a lamp in the
-                   middle and a beam through it — a mirror bar across the room,
+                /* The lighthouse: a round room of mirror (CONFIG.MIRROR, so
+                   the angle out is the angle in) with the lamp in the middle
+                   and a beam through it — a mirror bar across the room,
                    stopping short of the wall by a ball's breadth and a bit,
-                   once round every twelve seconds, so twice past any point. Across the room is a matter of
-                   timing it. Round the edge is a matter of nerve: a ball
-                   struck along the wall creeps round it in short chords,
-                   outside the beam's reach, the way a whisper goes round a
-                   dome. Tee and cup are alcoves at either end. */
-                var cx = 7, cz = 8, R = 6.5, E = R + BR, AL = 1.25;
-                var room = SD.union(SD.disc(cx, cz, E), SD.disc(cx, cz - E - 0.55, AL), SD.disc(cx, cz + E + 0.55, AL));
-                var arm = spinner(cx, cz, 11.6, 0.32, { spin: TAU / 12, h: 0.6 });
+                   going round. The lamp stands on the line from the tee alcove
+                   to the cup's, so there is no straight way across.
+
+                   Bold: one bank off the mirror wall, across the room past the
+                   lamp, timed through the beam. Safe: along the wall, where
+                   the beam cannot reach, in short chords round to the far
+                   alcove — two putts at least. The owner's note on the first
+                   Lighthouse was "can be tighter": the room was 6.5 across
+                   with a lamp of 0.75 and played as a wide-open hall; it is
+                   LIGHT.R now, round a lamp of LIGHT.lamp, and the beam goes
+                   round faster. */
+                var cx = 5.6, cz = 6.4, R = LIGHT.R, E = R + BR, AL = LIGHT.al;
+                var CZ = cz + E + LIGHT.neckL + AL - 0.25;
+                var room = SD.union(SD.disc(cx, cz, E), SD.disc(cx, cz - E - 0.45, AL),
+                    SD.box(cx, cz + E + LIGHT.neckL / 2, LIGHT.neck / 2, LIGHT.neckL / 2 + 0.3), SD.disc(cx, CZ, AL));
+                var arm = spinner(cx, cz, 2 * R - 2 * BR - 0.3, 0.3, { spin: TAU / LIGHT.T, h: 0.6 });
                 arm.kind = 'mirror';
                 return {
                     name: 'Lighthouse', par: 3,
-                    blurb: 'A beam sweeps the round room, twice every twelve seconds. Time a line across it, or hug the mirrored wall and creep round under its reach.',
-                    pads: [form(room, { box: [cx - E - 0.3, cz - E - 2.2, cx + E + 0.3, cz + E + 2.2], tol: 0.004, mirror: true })],
-                    extra: [pillar(cx, cz, 0.75, { tint: 0xfff1b8, h: 1.6 }), arm],
-                    tee: { x: cx, z: cz - E - 0.55 }, cup: { x: cx, z: cz + E + 0.55 }
+                    blurb: 'The lamp is on the line and the beam sweeps the room. Bank off the mirror and time it past the beam, or creep round the wall where it cannot reach you.',
+                    pads: [form(room, { box: [cx - E - 0.3, cz - E - 2, cx + E + 0.3, CZ + AL + 0.3], tol: 0.004, mirror: true })],
+                    extra: [pillar(cx, cz, LIGHT.lamp, { tint: 0xfff1b8, h: 1.6 }), arm],
+                    tee: { x: cx, z: cz - E - 0.45 }, cup: { x: cx, z: CZ }
                 };
-            })())
-        ];
-    };
+            })()),
+            build((function () {
+                /* Möbius: a hairpin on a plinth in the lake — up the left
+                   leg, round the half circle at the top and back down the
+                   right, where the cup is, three strokes the long way. And a
+                   short cut that is a pipe (`warps`, README → "The wormhole"):
+                   a mouth in the left leg, hard against its inner edge, that
+                   puts the ball out on the right leg rolling down at the cup
+                   at the pace it went in with. The edge beside the mouth has
+                   no rail, and on the other side of it is the lake.
 
-    /* ── the freeform third: Encore Hall ────────────────────────────────
+                   So the bold line is a putt at the mouth with the water a
+                   ball's width to its right, weighted to run on the far side
+                   as far as the cup is from the exit; the safe one is up the
+                   railed outside of the leg and round. The strip goes out on
+                   one face and comes back on the other, which is the name. */
+                var XL = 1.6, XR = 7.6, ZT = MOBIUS.zt, W = 1.15, RA = (XR - XL) / 2, path = [[XL, 0.6]], k, t;
+                for (k = 0; k <= 32; k++) {
+                    t = Math.PI - Math.PI * k / 32;
+                    path.push([XL + RA + Math.cos(t) * RA, ZT + Math.sin(t) * RA]);
+                }
+                path.push([XR, 0.9]);
+                var top = ZT + RA + W;
+                return {
+                    name: 'Möbius', par: 3,
+                    blurb: 'Up, round and back down to the cup — or into the pipe by the open edge, which drops you out above the cup rolling at it. Miss it right and you are in the lake.',
+                    pads: [form(SD.stroke(path, W), { box: [XL - W - 0.2, -0.8, XR + W + 0.2, top + 0.2], res: 0.08, tol: 0.01 })],
+                    // The left leg's inner edge, beside the mouth, has no rail.
+                    gaps: [{ x: XL + W - 0.3, z: MOBIUS.g0, w: 0.6, d: MOBIUS.g1 - MOBIUS.g0 }],
+                    warps: [pipe(MOBIUS.mx, MOBIUS.mz, XR + MOBIUS.ex, MOBIUS.ez, Math.PI, MOBIUS.mr)],
+                    water: [rect(-3, -3, XR + W + 6, top + 6, -0.6)],
+                    tee: { x: XL, z: 1.0 }, cup: { x: XR + MOBIUS.cx, z: MOBIUS.cz }
+                };
+            })()),
+            build((function () {
+                /* Zeno's Bridge, the closer: an island green out in the lake
+                   and two ways to it. Straight out from the tee is a bridge
+                   with no rail that halves its width twice on the way —
+                   ZENO.w, then half that for half the length, then half again
+                   for half again — and lands you on the middle of the island
+                   with a putt left. Round to the right is a railed causeway,
+                   wide and safe and long enough to need two to get round.
 
-       The owner, after Prism Pavilion: "what would be a fun map!" Six
-       instruments on a concert stage, each drawn as itself and each one
-       played by the ball: a key sounds as the ball rolls on to it (a pad
-       with a `note`, physics `events.keyed`), a bar, a valve or a drum when
-       the ball strikes it (a wall with a `note`, `events.chimed`), and
-       audio.note voices them. README → "Encore Hall". */
-    var encore = function () {
-        var NAMES = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
-        // 'C4', 'F#3' → hertz, by equal temperament off A4.
-        function hz(n) {
-            var m = /^([A-G])(#?)(\d)$/.exec(n);
-            return 440 * Math.pow(2, (NAMES[m[1]] + (m[2] ? 1 : 0) + (m[3] - 4) * 12) / 12);
-        }
-        function note(voice, n) { return { f: typeof n === 'number' ? n : hz(n), voice: voice }; }
-        // Ground between two lines across the hole, z0 < z < z1.
-        function slab(z0, z1) { return function (x, z) { return Math.max(z0 - z, z - z1); }; }
-        function smooth(a, b, k) {
-            return function (x, z) {
-                var p = a(x, z), q = b(x, z), h = Math.max(k - Math.abs(p - q), 0) / k;
-                return Math.min(p, q) - h * h * k / 4;
-            };
-        }
-        function tinted(p, tint, n) { p.tint = tint; if (n) p.note = n; return p; }
-        /* A key, a fret, a rosette: laid into the instrument's one railed
-           shape (an inlay takes the tie, physics.surfaceUnder) and railed
-           nowhere itself. Drawn as pieces side by side, every seam between
-           them grew a stub of rail where three met. */
-        function inlaid(p) { p.inlay = true; p.open = true; return p; }
-        // A bar of `len` centred on (cx, cz) and running along the unit (ux, uz).
-        function bar(cx, cz, len, ux, uz, opts) {
-            return bank(cx, cz, len, Math.atan2(-uz, ux), opts);
-        }
-        function drum(cx, cz, r, tint, n, h) {
-            var w = bumper(cx, cz, 2 * r, { h: h || 0.62 });
-            w.drum = true; w.tint = tint; w.note = n;
-            return w;
-        }
-        function cymbal(cx, cz, disc, n) {
-            var w = post(cx, cz, 0.24);
-            w.cymbal = disc; w.note = n;
-            return w;
-        }
-
-        return [
-            build((function () {
-                /* The grand piano, seen from above with the lid off: a
-                   keyboard across the front, a straight side, and the
-                   bentside curving in to the tail. The tee is at the bass end
-                   of the keys and the fallboard stands behind them, so the
-                   way in is along the keyboard — an octave of C major under
-                   the front of the keys, the sharps at the back — round the
-                   treble corner, and up the bentside, which bends the ball
-                   in and lets it go towards the tail, where the cup is. */
-                var K = 6, D = 1.7, RC = 1.7, XT = 2.4, ZT = 6.8, KX = 0.9, KW = 0.55, k, t;
-                var outline = [[0, 0], [K - RC, 0]];
-                for (k = 1; k <= 24; k++) {
-                    t = -Math.PI / 2 + k / 24 * Math.PI / 2;
-                    outline.push([K - RC + Math.cos(t) * RC, RC + Math.sin(t) * RC]);
-                }
-                for (k = 1; k <= 48; k++) {
-                    t = k / 48;
-                    outline.push([K - (K - XT) * (3 * t * t - 2 * t * t * t), RC + (ZT - RC) * t]);
-                }
-                for (k = 1; k <= 36; k++) {
-                    t = k / 36 * Math.PI;
-                    outline.push([XT / 2 + Math.cos(t) * XT / 2, ZT + Math.sin(t) * XT / 2]);
-                }
-                var piano = SD.poly(outline), BOX = [-0.3, -0.3, K + 0.3, ZT + XT / 2 + 0.3];
-                var WHITE = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
-                var BLACK = [[1, 'C#4'], [2, 'D#4'], [4, 'F#4'], [5, 'G#4'], [6, 'A#4']];
-                var blacks = BLACK.map(function (b) { return SD.box(KX + b[0] * KW, D - 0.475, 0.16, 0.475); });
-                var sharps = SD.union.apply(null, blacks), o = { box: BOX, tol: 0.01 };
-                var pads = [tinted(form(piano, o), 0x1c1a21)];
-                WHITE.forEach(function (n, i) {
-                    pads.push(inlaid(tinted(form(SD.cut(SD.inter(piano, SD.box(KX + (i + 0.5) * KW, D / 2, KW / 2 - 0.02, D / 2)), sharps), o),
-                        0xf3efe4, note('piano', n))));
-                });
-                BLACK.forEach(function (b, i) {
-                    pads.push(inlaid(tinted(form(SD.inter(piano, blacks[i]), o), 0x18161d, note('piano', b[1]))));
-                });
-                var fallboard = wall(0, D, K - 2.1, 0.26, 0.5, { base: -0.1 });
-                fallboard.tint = 0x0e0d12;
+                   The cup is off to the side of the island, so a putt at the
+                   flag leaves the bridge where it is narrowest: there is no
+                   line along it that drops. */
+                var X = 4.6, Z0 = 2.6, L = ZENO.l, w0 = ZENO.w, IZ = Z0 + L * 1.75 + ZENO.ir - 0.3, IR = ZENO.ir;
+                var bridge = SD.union(
+                    SD.box(X, Z0 + L / 2, w0 / 2, L / 2 + 0.05),
+                    SD.box(X, Z0 + L + L / 4, w0 / 4, L / 4 + 0.05),
+                    SD.box(X, Z0 + L * 1.5 + L / 8, w0 / 8, L / 8 + 0.35)
+                );
+                var cause = SD.stroke([[X + 1.2, 1.4], [X + 4.6, 2.6], [X + 5.6, Z0 + L], [X + 4.4, IZ - 1.2], [X + IR - 0.4, IZ - 0.2]], 0.7);
+                var shape = SD.union(SD.disc(X, 1.2, 1.4), bridge, cause, SD.disc(X, IZ, IR));
+                var zTop = Z0 + L * 1.75;
+                /* A stone at the back of the island, slanted to kick a ball
+                   that comes off the bridge firm across to the cup: the
+                   bold line's reward, and nothing a putt from the causeway
+                   meets on its way to the pin. */
+                var CX = X + ZENO.cx, CZ = IZ + ZENO.cz, SZ = IZ + ZENO.sz;
+                var ox = CX - X, oz = CZ - SZ, ol = Math.sqrt(ox * ox + oz * oz);
+                var nx = ox / ol, nz = oz / ol - 1, nl = Math.sqrt(nx * nx + nz * nz);
+                var stone = bar(X, SZ, ZENO.sl, -nz / nl, nx / nl, { t: 0.3, h: 0.45 });
+                stone.tint = 0xe8ddd0;
                 return {
-                    name: 'Grand Piano', par: 3,
-                    blurb: 'Along the keys, round the treble end and up the curve of the case to the tail. Play the scale on the way: the front of the keys is C major, the back has the sharps.',
-                    pads: pads,
-                    extra: [fallboard],
-                    tee: { x: 0.45, z: 0.85 }, cup: { x: XT / 2, z: ZT }
-                };
-            })()),
-            build((function () {
-                /* The xylophone: its frame a trapezoid, its bars the rails —
-                   five down each side and four across the top, in the toy's
-                   rainbow and a pentatonic scale, so any run of bounces is a
-                   tune. A mallet lies down the middle with its head on the
-                   line to the cup: bank it, and hear the bank. */
-                var A = [2.4, 0], B = [5.6, 0], C2 = [8, 10], D2 = [0, 10], extra = [];
-                var RAINBOW = [0xe23b3b, 0xf08a24, 0xf2c81f, 0x34b85a, 0x2f8fe0, 0x6b4fd8, 0xc04fc8];
-                function side(p, q, n, inX, inZ, notes, c0) {
-                    var dx = q[0] - p[0], dz = q[1] - p[1], L = Math.sqrt(dx * dx + dz * dz), ux = dx / L, uz = dz / L, j, w;
-                    for (j = 0; j < n; j++) {
-                        w = bar(p[0] + ux * (j + 0.5) * L / n + inX * 0.2, p[1] + uz * (j + 0.5) * L / n + inZ * 0.2,
-                            L / n - 0.12, ux, uz, { t: 0.28, h: 0.5 });
-                        w.tint = RAINBOW[(c0 + j) % RAINBOW.length];
-                        w.note = note('bar', notes[j]);
-                        extra.push(w);
-                    }
-                }
-                side(A, D2, 5, 0.972, 0.233, ['C5', 'D5', 'E5', 'G5', 'A5'], 0);
-                side(B, C2, 5, -0.972, 0.233, ['C4', 'D4', 'E4', 'G4', 'A4'], 0);
-                side(D2, C2, 4, 0, -1, ['C6', 'A5', 'G5', 'E5'], 5);
-                var handle = wall(3.87, 2.9, 0.26, 2.5, 0.35, { base: -0.1 });
-                handle.tint = 0xc9a36a;
-                extra.push(handle, pillar(4, 5.9, 0.55, { tint: 0xd94a4a, h: 0.8 }));
-                return {
-                    name: 'Xylophone', par: 2,
-                    blurb: 'The bars are the rails and every one is a note. The mallet’s head is on the line to the cup, so bank it, and hear the bank.',
-                    pads: [form(SD.poly([A, B, C2, D2]), { box: [-0.3, -0.3, 8.3, 10.3], tol: 0.01 })],
-                    extra: extra,
-                    tee: { x: 4, z: 0.9 }, cup: { x: 4, z: 8.7 }
-                };
-            })()),
-            build((function () {
-                /* The record player: a plinth, a record turning on its deck
-                   (a turntable, drawn as vinyl: render.addRecord) with the cup
-                   at the spindle, and the tone arm reaching across from the
-                   back corner, which is on the line from the tee. The record
-                   carries the ball round as it crosses, so let it: the line
-                   is the aim and the spin together. */
-                var rec = turntable(4, 4.6, 3.0, -0.8);
-                rec.record = true; rec.tint = 0x111014; rec.label = 0xc8283c;
-                var ax = 8, az = 7.1, ex = 5.4, ez = 3.0, L = Math.sqrt((ax - ex) * (ax - ex) + (az - ez) * (az - ez));
-                var arm = bar((ax + ex) / 2, (az + ez) / 2, L, (ex - ax) / L, (ez - az) / L, { t: 0.24, h: 0.45 });
-                arm.tint = 0xd0d4dc;
-                var plinth = tinted(form(SD.box(4.5, 4.2, 4.5, 4.2, 0.7), { box: [-0.3, -0.3, 9.3, 8.7], tol: 0.01 }), 0x6b4a2e);
-                return {
-                    name: 'Record Player', par: 2,
-                    blurb: 'The cup is the spindle and the tone arm is in the way. The record carries the ball round as it crosses: aim wide and let it turn you in.',
-                    pads: [plinth, rec],
-                    extra: [arm, pillar(ax, az, 0.38, { tint: 0xd0d4dc, h: 0.7 })],
-                    tee: { x: 8.1, z: 0.9 }, cup: { x: 4, z: 4.6 }
-                };
-            })()),
-            build((function () {
-                /* The French horn: the lead pipe from the mouthpiece with
-                   three valves along it, the tuning slide's bend turning the
-                   ball back, and the bell flaring open with the cup in its
-                   throat. A valve is a speed tile in its round casing
-                   (`rollover`): over it, it blows its note and gives the ball a
-                   push, and the bend wants every bit of pace the ball can
-                   bring. Valves that blocked the pipe came first — sliding
-                   pistons, then blades turning in the casings — and three of
-                   anything across a pipe that narrow shut it: the bot could
-                   not get past the first in ten. */
-                var lead = SD.box(2.8, 1.0, 2.8, 0.8), VX = [1.9, 3.1, 4.3];
-                var casings = VX.map(function (x) { return SD.disc(x, 1.0, 0.95); });
-                var bend = SD.inter(SD.ring(5.4, 2.6, 1.6, 0.8), function (x) { return 5.4 - x; });
-                var back = SD.box(4.3, 4.2, 1.2, 0.8);
-                var bell = [], k, x;
-                for (k = 0; k <= 24; k++) { x = 3.2 - 2.9 * k / 24; bell.push([x, 4.2 + 0.8 + Math.pow((3.2 - x) / 2.9, 2)]); }
-                for (k = 24; k >= 0; k--) { x = 3.2 - 2.9 * k / 24; bell.push([x, 4.2 - 0.8 - Math.pow((3.2 - x) / 2.9, 2)]); }
-                var shape = SD.union.apply(null, [lead, bend, back, SD.poly(bell)].concat(casings));
-                var valves = ['C4', 'E4', 'G4'].map(function (n, i) {
-                    var p = rollover(VX[i], 1.0, 0.45, 2.2);
-                    p.note = note('brass', n);
-                    return p;
-                });
-                return {
-                    name: 'French Horn', par: 3,
-                    blurb: 'Over the three valves, each one a note and a push, round the bend and back into the bell. Miss a valve and the bend wins.',
-                    pads: [form(shape, { box: [-0.3, -0.3, 7.3, 6.3], tol: 0.01 })].concat(valves),
-                    tee: { x: 0.6, z: 1.0 }, cup: { x: 1.3, z: 4.2 }
-                };
-            })()),
-            build((function () {
-                /* The guitar: a headstock to tee off, a neck with its frets
-                   (each one a note as the ball crosses it, a slide up the
-                   strings), and a body of two bouts and a waist. The sound
-                   hole is right on the line down the neck, and it is a pipe:
-                   in there and the ball comes out back at the headstock. The
-                   cup is behind the bridge, so the way is off the neck at an
-                   angle, past the sound hole, and round the lower bout. */
-                var cx = 4, S = 7.6, NUT = 1.8, k;
-                var head = SD.box(cx, 0.9, 1.0, 0.9, 0.35), neck = SD.box(cx, 3.7, 0.75, 2.1);
-                var body = smooth(SD.disc(cx, 7.4, 2.3), SD.disc(cx, 11.4, 2.9), 1.4);
-                var all = SD.union(head, neck, body), BOX = [cx - 3.2, -0.3, cx + 3.2, 14.6];
-                var o = { box: BOX, res: 0.05, tol: 0.01 }, pads = [], at = [NUT], edge = 0.06;
-                for (k = 1; k <= 10; k++) at.push(NUT + S * (1 - Math.pow(2, -k / 12)));
-                var SH = { x: cx, z: 7.4 };
-                pads.push(tinted(form(all, o), 0xe2b97a));
-                pads.push(inlaid(tinted(form(SD.inter(all, slab(-1, NUT - edge)), o), 0x2a1a10)));
-                at.forEach(function (z, i) {
-                    // The nut, then ten frets, each a semitone up from the open E.
-                    pads.push(inlaid(tinted(form(SD.inter(all, slab(z - edge, z + edge)), o),
-                        i ? 0xcfd2da : 0xf1e9d2, note('pluck', hz('E3') * Math.pow(2, i / 12)))));
-                    if (i < at.length - 1) pads.push(inlaid(tinted(form(SD.inter(all, slab(z + edge, at[i + 1] - edge)), o), 0x3b2416)));
-                });
-                pads.push(inlaid(tinted(form(SD.ring(SH.x, SH.z, 0.66, 0.13), o), 0x5a3418)));
-                pads.push(inlaid(tinted(form(SD.disc(SH.x, SH.z, 0.53), o), 0x0b0907)));
-                var bridge = wall(cx - 0.8, 11.0, 1.6, 0.32, 0.4, { base: -0.1 });
-                bridge.tint = 0x2b1a10;
-                return {
-                    name: 'Guitar', par: 3,
-                    blurb: 'Down the neck and over the frets, then wide of the sound hole: it is a pipe, and it sends you back to the headstock. The cup is behind the bridge.',
-                    pads: pads,
-                    warps: [pipe(SH.x, SH.z, cx, 1.0, Math.PI, 0.4)],
-                    extra: [bridge],
-                    tee: { x: cx, z: 0.7 }, cup: { x: cx, z: 10.4 }
-                };
-            })()),
-            build((function () {
-                /* The drum kit, from out front: the kick drum on the line,
-                   two toms over it, the snare and the floor tom either side
-                   of the throne — and the cup is the throne. Every drum is a
-                   pop bumper that plays as it fires the ball back; the
-                   cymbals are posts on stands that crash. */
-                var RED = 0xb3202f;
-                return {
-                    name: 'Drum Kit', par: 3,
-                    blurb: 'The cup is the drummer’s seat and the kit is round it. Every drum fires the ball back and plays as it does: find the way through, or play a solo.',
-                    pads: [form(SD.box(5, 4.8, 4.8, 4.8, 2.0), { box: [-0.3, -0.3, 10.3, 9.9], tol: 0.01 })],
-                    extra: [
-                        drum(5, 5.0, 0.85, RED, note('drum', 55), 0.8),
-                        drum(4.1, 6.15, 0.42, RED, note('drum', 196)),
-                        drum(5.9, 6.15, 0.42, RED, note('drum', 147)),
-                        drum(3.3, 6.95, 0.5, 0xe8e2d4, note('snare', 220), 0.5),
-                        drum(6.8, 7.05, 0.6, RED, note('drum', 98), 0.7),
-                        cymbal(2.4, 7.7, 0.55, note('cymbal', 1)),
-                        cymbal(3.0, 4.5, 0.7, note('cymbal', 1)),
-                        cymbal(7.3, 4.8, 0.8, note('cymbal', 1))
-                    ],
-                    tee: { x: 5, z: 0.9 }, cup: { x: 5, z: 8.1 }
+                    name: 'Zeno’s Bridge', par: 3,
+                    blurb: 'Straight out to the island is a bridge with no rail that halves its width, and halves it again. Round to the right is the long way, railed and safe.',
+                    pads: [form(shape, { box: [X - IR - 0.4, -0.5, X + 6.6, IZ + IR + 0.4], res: 0.06, tol: 0.01 })],
+                    // The bridge has no rail anywhere along it.
+                    gaps: [{ x: X - w0 / 2 - 0.4, z: 2.45, w: w0 + 0.8, d: zTop - 2.45 + 0.3 }],
+                    extra: [stone],
+                    water: [rect(-3, -3, X + 12, IZ + IR + 7, -0.6)],
+                    tee: { x: X, z: 1.0 }, cup: { x: CX, z: CZ }
                 };
             })())
         ];
@@ -11167,7 +10747,7 @@
         {
             id: 'adventure', name: 'Adventure', icon: '\u2735',
             tint: '#fbbf24',
-            blurb: 'Windmills, gates, bumpers and bells to time; ice, belts, launch pads, pipes, fractals, optics and instruments. The course plays back.'
+            blurb: 'Windmills, gates, bumpers and bells to time; ice, belts, launch pads, pipes, optics and instruments. The course plays back.'
         },
         {
             id: 'long', name: 'Long game', icon: '\u2197',
@@ -11327,26 +10907,13 @@
             holes: orbital
         },
         lazyCourse({
-            id: 'fractal',
+            id: 'curio',
             group: 'adventure',
-            name: 'Fractal Gardens',
-            blurb: 'Six holes drawn from mathematics on a lake at dusk: cracked paving, a nautilus, a space-filling curve, the Sierpinski triangle, a combination lock and the Mandelbrot set.',
-            theme: 'dream'
-        }, fractal),
-        lazyCourse({
-            id: 'prism',
-            group: 'adventure',
-            name: 'Prism Pavilion',
-            blurb: 'Six holes drawn from optics in a glass pavilion at night, the rails silvered so a bounce gives everything back: an ellipse, a parabolic dish, a periscope, a kaleidoscope, a prism and a lighthouse.',
-            theme: 'prism'
-        }, prism),
-        lazyCourse({
-            id: 'encore',
-            group: 'adventure',
-            name: 'Encore Hall',
-            blurb: 'Six instruments on a concert stage, each one played by the ball: keys to roll over, bars to bank off, frets, valves, a record on its deck and a drum kit that fires back.',
-            theme: 'stage'
-        }, encore),
+            name: 'Curio Hall',
+            blurb: 'Six curiosities in three halls: a record and a xylophone in the music room, a prism and a lighthouse in the hall of light, a pipe and a vanishing bridge in the water garden. A bold line and a safe one on every hole.',
+            theme: 'stage',
+            themes: ['stage', 'stage', 'prism', 'prism', 'dream', 'dream']
+        }, curio),
         {
             id: 'parkland',
             group: 'long',
@@ -12086,7 +11653,7 @@
             picks = dealHoles(pool, kind.count, rnd, save, recent);
         }
         var out = picks.map(function (p) {
-            return { group: p.course.group, theme: p.course.theme,
+            return { group: p.course.group, theme: G3.themeOf(p.course, p.index),
                      from: { id: p.course.id, index: p.index }, hole: p.course.holes[p.index] };
         });
         /* And a hole out of Challenge mode, the maths drawn in neon: one
@@ -12489,6 +12056,14 @@
         holes: [rangeHole]
     };
     G3.RANGE_COURSE = rangeCourse;
+
+    /* The theme hole i of a course is drawn in. Most courses are one world
+       (`theme`); a course that walks through several — Curio Hall's three
+       halls, a Portals deal, a showcase — says so hole by hole in `themes`.
+       Anything that draws or deals a single hole asks here, not `.theme`. */
+    G3.themeOf = function (course, i) {
+        return course.themes && course.themes[i] ? course.themes[i] : course.theme;
+    };
 
     var dealtBySeed = {};
     G3.courseById = function (id) {
