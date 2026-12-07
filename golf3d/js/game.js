@@ -1374,11 +1374,13 @@
         var o = w.origin, b = w.ball, fl = w.firstLand;
         // Sideways off the aim line, and off the line the ball started on; + right.
         function across(p, yaw) { return -(Math.cos(yaw) * (p.x - o.x) - Math.sin(yaw) * (p.z - o.z)); }
-        r.carry = fl ? Math.hypot(fl.x - o.x, fl.z - o.z) : 0;
         r.total = Math.hypot(b.x - o.x, b.z - o.z);
+        // Holed on the full (a drive at the 200 m pin): it never landed, so
+        // all of it was carry and it flew until it dropped.
+        r.carry = fl ? Math.hypot(fl.x - o.x, fl.z - o.z) : w.sunk ? r.total : 0;
         r.offline = across(b, r.aim);
-        r.curve = fl ? across(fl, r.yaw) : 0;
-        if (!fl) { r.hang = 0; r.land = null; }
+        r.curve = fl ? across(fl, r.yaw) : w.sunk ? across(b, r.yaw) : 0;
+        if (!fl) { r.hang = w.sunk ? r.t : 0; r.land = w.sunk ? r.prev : null; }
         r.scale = G3.distance.scale(w.hole);
         var M = G3.monitor, m = M.measure(r);
         lm.last = m;
