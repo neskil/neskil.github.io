@@ -4536,7 +4536,7 @@
            fault on a pad's sides — see lights()). The world's relief is too
            gentle for its own shadow to be missed; the ball, flag and set
            pieces still cast on it. */
-        mesh.castShadow = !pad.field;
+        mesh.castShadow = !pad.field && !(pad.inlay && pad.kind === 'green');
         group.add(mesh);
         if (rockGeo) {
             var rock = new THREE.Mesh(rockGeo, R.surf.side);
@@ -10893,9 +10893,9 @@
         for (i = 0; i < greens.length; i++) {
             p = greens[i];
             var span = Math.max(p.w, p.d);
-            var ds = span < 8 ? 0.45 : span > 22 ? 0.65 : 0.50;
-            var nx = Math.max(2, Math.min(44, Math.ceil(p.w / ds)));
-            var nz = Math.max(2, Math.min(44, Math.ceil(p.d / ds)));
+            var ds = p.bumps ? 0.36 : (span < 8 ? 0.45 : span > 22 ? 0.65 : 0.50);
+            var nx = Math.max(2, Math.min(54, Math.ceil(p.w / ds)));
+            var nz = Math.max(2, Math.min(54, Math.ceil(p.d / ds)));
             var dx = p.w / nx, dz = p.d / nz;
             var lift = (p.inlay ? (discLift(p) || INLAY_LIFT) : 0) + 0.016;
             var cols = nx + 1;
