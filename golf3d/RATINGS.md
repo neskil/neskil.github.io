@@ -40,6 +40,7 @@ look /5 and difficulty (1 too easy, 3 right, 5 too hard), plus a verdict.
 | 5 | 12 / 14 | 0 | — | — | — | — | — | doglegs (lesson 10) |
 | 6 | 14 / 14 | 1 | 9 | 4 | — | — | 2 | world's water, corridor, wider patch |
 | 7 | 7 / 10 | 3 | 4 | 0 | 2.9 | 4.4 | 2 of 7 | no fairway paint, all fairway, longer (batch 8) |
+| 8 | 0 / 4 | | | | | | | (waiting: 1 new, 3 carried) |
 
 Batches 1–6 are filled in from README → "The forge". The averages were not
 kept before batch 7, so read them from here on. **Batch 7 is the best so
@@ -285,4 +286,5 @@ Those were written before this file and hold the notes but not every score.
   Wool on the Thorn, the Bamboo Sea and Stampede off the Cave Wall went into
   the World Tour. Forge recipe for batch 8: `rough` off, `L` 85 → 105, `par`
   up to 115 for a four, `overPar` 0.3 → 0.5. The intro ride on forged holes
-  starts further back. Batch 8 forged (README → "The forge", Batch 8).
+  starts further back. Batch 8 forged small: Saguaro Serigraph plus three
+  carried from batch 7 (README → "The forge", "Batch 7's third copy, and batch 8").
