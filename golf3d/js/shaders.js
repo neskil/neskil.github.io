@@ -1833,6 +1833,80 @@
         '}'
     ].join('\n');
 
+    /* Subtle green-reading slope grid: draped over green surfaces in render.js
+       (addGreenGrid). Draws resolution-independent anti-aliased hairlines with
+       gentle downhill flow pulses and faint elevation contours, tinted from
+       chalk to clubhouse brass to warm coral-amber with slope steepness. All
+       fwidth() derivatives are computed up front in uniform control flow. */
+    var GREEN_GRID_VS = [
+        'attribute vec2 aSlope;',
+        'attribute float aEdge;',
+        'varying vec3 vWorldPos;',
+        'varying vec2 vSlope;',
+        'varying float vEdge;',
+        'void main() {',
+        '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+        '  vWorldPos = wp.xyz;',
+        '  vSlope = aSlope;',
+        '  vEdge = aEdge;',
+        '  gl_Position = projectionMatrix * viewMatrix * wp;',
+        '}'
+    ].join('\n');
+
+    var GREEN_GRID_FS = [
+        'uniform float uTime;',
+        'uniform float uStep;',
+        'uniform vec3 uCup;',
+        'uniform float uMaxDist;',
+        'varying vec3 vWorldPos;',
+        'varying vec2 vSlope;',
+        'varying float vEdge;',
+        'void main() {',
+        '  vec2 gCoord = vWorldPos.xz / uStep;',
+        '  vec2 gDeriv = max(fwidth(gCoord), vec2(1e-4));',
+        '  vec2 gDist = abs(fract(gCoord - 0.5) - 0.5) / gDeriv;',
+        '  float cCoord = vWorldPos.y / 0.18;',
+        '  float cDeriv = max(fwidth(cCoord), 1e-4);',
+        '  float cDist = abs(fract(cCoord - 0.5) - 0.5) / cDeriv;',
+        '  float lineX = (1.0 - smoothstep(0.55, 1.45, gDist.x)) * (1.0 - smoothstep(0.18, 0.42, gDeriv.x));',
+        '  float lineZ = (1.0 - smoothstep(0.55, 1.45, gDist.y)) * (1.0 - smoothstep(0.18, 0.42, gDeriv.y));',
+        '  float grid = max(lineX, lineZ);',
+        '  float magX = abs(vSlope.x);',
+        '  float magZ = abs(vSlope.y);',
+        '  float slopeMag = length(vSlope);',
+        '  float showX = smoothstep(0.008, 0.030, magX);',
+        '  float showZ = smoothstep(0.008, 0.030, magZ);',
+        '  float spX = clamp(magX * 14.0, 0.25, 2.4);',
+        '  float spZ = clamp(magZ * 14.0, 0.25, 2.4);',
+        '  float dirX = vSlope.x >= 0.0 ? 1.0 : -1.0;',
+        '  float dirZ = vSlope.y >= 0.0 ? 1.0 : -1.0;',
+        '  float phX = fract(gCoord.x + uTime * spX * dirX);',
+        '  float phZ = fract(gCoord.y + uTime * spZ * dirZ);',
+        '  float tailX = dirX > 0.0 ? phX : (1.0 - phX);',
+        '  float tailZ = dirZ > 0.0 ? phZ : (1.0 - phZ);',
+        '  float beadX = smoothstep(0.0, 0.14, tailX) * (1.0 - smoothstep(0.14, 0.56, tailX)) * showX * lineZ;',
+        '  float beadZ = smoothstep(0.0, 0.14, tailZ) * (1.0 - smoothstep(0.14, 0.56, tailZ)) * showZ * lineX;',
+        '  float bead = max(beadX, beadZ);',
+        '  float contour = (1.0 - smoothstep(0.45, 1.35, cDist)) * (1.0 - smoothstep(0.22, 0.48, cDeriv)) * smoothstep(0.014, 0.045, slopeMag);',
+        '  vec3 colFlat = vec3(0.92, 0.94, 0.88);',
+        '  vec3 colMod = vec3(0.90, 0.75, 0.38);',
+        '  vec3 colSteep = vec3(0.92, 0.48, 0.34);',
+        '  vec3 slopeCol = mix(colFlat, colMod, smoothstep(0.015, 0.055, slopeMag));',
+        '  slopeCol = mix(slopeCol, colSteep, smoothstep(0.055, 0.115, slopeMag));',
+        '  float cupMask = smoothstep(uCup.z * 1.15, uCup.z * 1.75, length(vWorldPos.xz - uCup.xy));',
+        '  float edgeMask = smoothstep(0.0, 0.72, vEdge);',
+        '  float camDist = distance(cameraPosition, vWorldPos);',
+        '  float distMask = 1.0 - smoothstep(uMaxDist * 0.52, uMaxDist, camDist);',
+        '  float baseA = grid * mix(0.15, 0.22, smoothstep(0.01, 0.07, slopeMag));',
+        '  float contA = contour * 0.13;',
+        '  float beadA = bead * 0.36;',
+        '  float alpha = min(0.56, baseA + contA + beadA) * cupMask * edgeMask * distMask;',
+        '  if (alpha < 0.005) discard;',
+        '  vec3 col = mix(colFlat, slopeCol, clamp(bead * 0.95 + contour * 0.6 + smoothstep(0.02, 0.09, slopeMag) * 0.45, 0.0, 1.0));',
+        '  gl_FragColor = vec4(col, alpha);',
+        '}'
+    ].join('\n');
+
     G3.shaders = {
         BLACKHOLE_VS: BLACKHOLE_VS,
         BLACKHOLE_FS: BLACKHOLE_FS,
@@ -1867,7 +1941,9 @@
         BALL_GLASS_VS: BALL_GLASS_VS,
         BALL_GLASS_FS: BALL_GLASS_FS,
         BALL_VOID_VS: BALL_VOID_VS,
-        BALL_VOID_FS: BALL_VOID_FS
+        BALL_VOID_FS: BALL_VOID_FS,
+        GREEN_GRID_VS: GREEN_GRID_VS,
+        GREEN_GRID_FS: GREEN_GRID_FS
     };
 
 })(window.G3);
