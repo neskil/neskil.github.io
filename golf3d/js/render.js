@@ -11777,7 +11777,7 @@
                     else place.clear.push([p.x - 0.8, p.z - 0.8, p.x + p.w + 0.8, p.z + p.d + 0.8]);
                     if (!hole.paint) return;
                     /* Only the green is painted (batch 7's third copy,
-                       v1.352.0). The fairway band and the tee came back
+                       v1.354.0). The fairway band and the tee came back
                        wrong on every world they were laid on — "Fairway
                        colors off" (the Falls), "fairway and green coloring a
                        bit off" (the Bamboo Sea), "some fuzzy shader of some

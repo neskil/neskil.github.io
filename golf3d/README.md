@@ -1307,7 +1307,7 @@ being the three machine courses now first on the adventure shelf.
 | Cinder Cone | adventure | `volcano` | Machinery on a mountainside: a launch pad over a wall, a belt running back at you, a pipe under the lake, a loop-the-loop, a vent in the floor of a hollow, and Caldera, which asks for all of it. The best six of the old Helter Skelter and Cinder Cone (v1.122.0). |
 | Apogee Yard | adventure | `lunar` | The floor sits still and the ball does not: six holes at six gravities. Light takes distance away as a defence; heavy takes the air. |
 | Every Way Up | adventure | `station` | Six gravity holes on a space station: up walls, across ceilings, round the outside of blocks and on to their undersides. |
-| Cabinet of Wonders | adventure | `stage` / `prism` / `dream` | The best six holes of the three Freeform courses (v1.352.0, the owner: "combine into the best 6 … and archive the rest"), each in its own room's look (`themes`): Xylophone and Record Player from Encore Hall, Prism and Lighthouse from Prism Pavilion, The Vault and Space Filler from Fractal Gardens. Fractal Gardens, Encore Hall and Prism Pavilion are archived: their holes are still in `courses.js`, no longer listed. The sections below describe the holes. |
+| Cabinet of Wonders | adventure | `stage` / `prism` / `dream` | The best six holes of the three Freeform courses (v1.354.0, the owner: "combine into the best 6 … and archive the rest"), each in its own room's look (`themes`): Xylophone and Record Player from Encore Hall, Prism and Lighthouse from Prism Pavilion, The Vault and Space Filler from Fractal Gardens. Fractal Gardens, Encore Hall and Prism Pavilion are archived: their holes are still in `courses.js`, no longer listed. The sections below describe the holes. |
 | Ashdown Park | long | `parkland` | The long game, on a hillside: bluffs, a crest, a cross-fall into a lake, and two round greens. No fence — the park carries on past the stakes. |
 | Whinstone Links | long | `links` | No flat lies and no straight edges. The ground is the hazard, and on one hole it is a sandhill. |
 | Dunmore Heath | long | `heath` | The long game again, shaped rather than furnished: crests, hollows, a punchbowl, a whorl, one dry ravine and a hillside you climb — and moorland water, a burn, a tarn and a pond. |
@@ -6376,7 +6376,7 @@ Huge Game of Chess (third fix, "bad spot in world"), the Field in Thick
 Paint, Mara Crossing and Raku Aspens (fun 1, look 1), and the four drops
 (Mended Country, The City That Left, Every Wingbeat Stays, Still Waving).
 
-**Batch 7's third copy, and batch 8** (v1.352.0). Seven of batch 7 rated
+**Batch 7's third copy, and batch 8** (v1.354.0). Seven of batch 7 rated
 (with b7-01 in the second copy): three keeps (b7-01 the Glowwood, b7-02 Wool
 on the Thorn, b7-07 Stampede off the Cave Wall), four fixes, no drops. Fun
 averaged 2.9 and looks 4.4, the best batch so far, but five of seven were

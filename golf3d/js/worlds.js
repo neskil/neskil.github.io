@@ -611,7 +611,7 @@
     // …and the Tree City (v1.295.0): a wood of giants, so the mushroom wood's.
     SCENES.treecity = SCENES.mushroom;
     SCENES.fjord = SCENES.abyss;
-    // …and the three forge keeps of v1.352.0: a felted moor (clouds), a bamboo wood (the mushroom wood's), a painted gorge (the forge's).
+    // …and the three forge keeps of v1.354.0: a felted moor (clouds), a bamboo wood (the mushroom wood's), a painted gorge (the forge's).
     SCENES.moor = SCENES.clouds; SCENES.bamboo = SCENES.mushroom; SCENES.stampede = SCENES.forge;
 
     G3.worlds = { build: build, step: step, SCENES: SCENES, state: W };

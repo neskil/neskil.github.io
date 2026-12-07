@@ -569,7 +569,7 @@
        edge of the hatch is the attic floor.
 
        Landing on the tray is what sets the world's dominoes going (PLACES
-       → event; until v1.352.0 it was coming round the first turn, and the
+       → event; until v1.354.0 it was coming round the first turn, and the
        owner: "Domino's should fall when you land on the green"). */
     add({
         id: 'attic', title: 'The Marble Run', world: 'Marble Run, Falling Dominoes', kind: 'home', tier: 1,
@@ -1305,7 +1305,7 @@
         hole: (function () {
             var G = (G3.TOUR_GROUND || {}).treecity, field = G ? [{ grid: G }] : [];
             function on(p, inlay) { p.field = field; if (inlay) p.inlay = true; return p; }
-            var ground = on(pad(-12, -3, 24, 109, 0, 'fairway'));   // all fairway since v1.352.0: "Everything can be a fairway here"
+            var ground = on(pad(-12, -3, 24, 109, 0, 'fairway'));   // all fairway since v1.354.0: "Everything can be a fairway here"
             ground.ghost = true;
             // The band, as forge.js → holeOf lays a dogleg: two roads with round ends meeting at the elbow.
             var fw = [-2.83, 1.19, 3.8, 46.64, 7, -7, 84.8];
@@ -1402,7 +1402,7 @@
         })()
     });
 
-    /* Batch 7's third copy (v1.352.0): three more forge keeps, each a
+    /* Batch 7's third copy (v1.354.0): three more forge keeps, each a
        dogleg par four on its world's own ground, built the way forge.js →
        holeOf builds a forged map but all fairway — the owner on the Tree
        City and the Glowwood: "the fairways dont need to be painted.
@@ -1494,7 +1494,7 @@
     /* ── the palettes ───────────────────────────────────────────────────── */
 
     var THEMES = {
-        /* The three keeps of v1.352.0, for when their worlds are off. */
+        /* The three keeps of v1.354.0, for when their worlds are off. */
         moor: {
             sky: [0x6a7488, 0xc9cdd6], fog: 0xb4b8c2,
             sun: 0xfff0d8, sunPos: [-9, 9, 5], ambient: 0x8c8a9a, ambientI: 0.74,
