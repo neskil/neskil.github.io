@@ -10889,7 +10889,7 @@
         }
         if (!greens.length) return;
         var pos = [], slp = [], edg = [], idx = [], vCount = 0, maxSlope = 0;
-        var eps = 0.15, fDist = 0.45;
+        var eps = 0.15, fDist = 0.85;
         for (i = 0; i < greens.length; i++) {
             p = greens[i];
             var span = Math.max(p.w, p.d);
@@ -10959,7 +10959,8 @@
                 uTime: { value: R.clock || 0 },
                 uStep: { value: longH ? 1.15 : 0.95 },
                 uCup: { value: new THREE.Vector3(hole.cup.x, hole.cup.z, R.cupR || G3.holeR(hole)) },
-                uMaxDist: { value: longH ? 58.0 : 28.0 }
+                uMaxDist: { value: longH ? 58.0 : 28.0 },
+                uAlpha: { value: 0 }
             },
             transparent: true,
             depthWrite: false,
@@ -10971,15 +10972,19 @@
         });
         var mesh = new THREE.Mesh(geo, mat);
         mesh.renderOrder = 3;
-        mesh.visible = R.greenGridOn !== false;
+        mesh.visible = false;
         g.add(mesh);
         R.greenGrid = mesh;
         R.greenGridMat = mat;
+        R.greenGridAlpha = 0;
     }
 
     function setGreenGrid(on) {
         R.greenGridOn = !!on;
-        if (R.greenGrid) R.greenGrid.visible = R.greenGridOn;
+        if (!R.greenGridOn) {
+            R.greenGridAlpha = 0;
+            if (R.greenGrid) R.greenGrid.visible = false;
+        }
     }
 
     function buildHole(hole, themeName, weatherKind) {
@@ -15060,8 +15065,27 @@
             R.ballMats.uniforms.fogNear.value = R.scene.fog ? R.scene.fog.near : R.fogNear;
             R.ballMats.uniforms.fogFar.value = R.scene.fog ? R.scene.fog.far : R.fogFar;
         }
-        if (R.greenGridMat && R.greenGrid && R.greenGrid.visible) {
-            R.greenGridMat.uniforms.uTime.value = R.clock;
+        if (R.greenGridMat && R.greenGrid) {
+            var wantGrid = false;
+            if (R.greenGridOn !== false && world && !world.moving && !world.sunk && !R.fly && !R.replay) {
+                var aiming = !!(aim && aim.power > 0);
+                var onGreen = false;
+                if (world.hole && world.ball) {
+                    var sur = P.surfaceUnder(world.hole, world.ball.x, world.ball.z, world.ball.y + P.stepUp(world.hole));
+                    onGreen = !!(sur && sur.pad && sur.pad.kind === 'green');
+                }
+                wantGrid = onGreen || aiming;
+            }
+            var targetA = wantGrid ? 1 : 0;
+            var curA = R.greenGridAlpha || 0;
+            curA += (targetA - curA) * (1 - Math.exp(-8 * Math.min(dt || 0.016, 0.1)));
+            if (curA < 0.005) curA = 0; else if (curA > 0.995) curA = 1;
+            R.greenGridAlpha = curA;
+            R.greenGrid.visible = curA > 0;
+            if (curA > 0) {
+                R.greenGridMat.uniforms.uTime.value = R.clock;
+                R.greenGridMat.uniforms.uAlpha.value = curA;
+            }
         }
 
         /* Speed, spent two ways: the camera eases back and the lens opens a
