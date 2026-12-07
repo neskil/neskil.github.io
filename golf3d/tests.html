@@ -1323,8 +1323,8 @@
                 G3.COURSE_TABS.map(function (t) { return t.name; }).join() === 'Mini golf,Long game' &&
                 G3.tabOfKind('mini').id === 'minigolf' && G3.tabOfKind('adventure').id === 'minigolf' &&
                 G3.tabOfKind('long').id === 'long' && G3.tabOfKind('nope') === null);
-            assert('mini golf is four classic courses and seven adventure ones',
-                G3.coursesInGroup('mini').length === 4 && G3.coursesInGroup('adventure').length === 7);
+            assert('mini golf is four classic courses and eight adventure ones',
+                G3.coursesInGroup('mini').length === 4 && G3.coursesInGroup('adventure').length === 8);
 
             assert('every course is in exactly one group\'s list',
                 G3.COURSE_GROUPS.reduce(function (n, g) {

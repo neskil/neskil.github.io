@@ -11326,27 +11326,30 @@
             theme: 'station',
             holes: orbital
         },
+        /* The best six of the three Freeform courses (the owner, v1.352.0:
+           "from prism, fractal and encore, combine into the best 6 course
+           ones (and you can archive the rest)"; "I don't think any of the
+           map except the 'record player' was a fun or good map. Xylophone
+           could have been?"; Prism, 7/10, "the only map that have been fun
+           and interesting … consolidate the best into a adventure golf").
+           One course, three rooms, each hole keeping its own room's look
+           (`themes`): the stage (Xylophone, Record Player), the glass
+           pavilion (Prism, Lighthouse), the garden of mathematics (The Vault,
+           kept at fun 5 in batch 7's copy, and Space Filler, made a par four
+           for it). Fractal Gardens, Prism Pavilion and Encore Hall are
+           archived: their holes are still built above (`fractal`, `prism`,
+           `encore`), only no longer listed. RATINGS.md has every score. */
         lazyCourse({
-            id: 'fractal',
+            id: 'wonders',
             group: 'adventure',
-            name: 'Fractal Gardens',
-            blurb: 'Six holes drawn from mathematics on a lake at dusk: cracked paving, a nautilus, a space-filling curve, the Sierpinski triangle, a combination lock and the Mandelbrot set.',
-            theme: 'dream'
-        }, fractal),
-        lazyCourse({
-            id: 'prism',
-            group: 'adventure',
-            name: 'Prism Pavilion',
-            blurb: 'Six holes drawn from optics in a glass pavilion at night, the rails silvered so a bounce gives everything back: an ellipse, a parabolic dish, a periscope, a kaleidoscope, a prism and a lighthouse.',
-            theme: 'prism'
-        }, prism),
-        lazyCourse({
-            id: 'encore',
-            group: 'adventure',
-            name: 'Encore Hall',
-            blurb: 'Six instruments on a concert stage, each one played by the ball: keys to roll over, bars to bank off, frets, valves, a record on its deck and a drum kit that fires back.',
-            theme: 'stage'
-        }, encore),
+            name: 'Cabinet of Wonders',
+            blurb: 'The best of three rooms: a concert stage, a glass pavilion of light and a garden of mathematics. Bank off a xylophone, ride a record, split a prism and crack the vault.',
+            theme: 'stage',
+            themes: ['stage', 'stage', 'prism', 'dream', 'prism', 'dream']
+        }, function () {
+            var e = encore(), p = prism(), f = fractal();
+            return [e[1], e[2], p[4], f[4], p[5], f[2]];
+        }),
         {
             id: 'parkland',
             group: 'long',
