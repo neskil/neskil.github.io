@@ -6354,24 +6354,33 @@ body.lane-swing .swipe-hint {
 .menu-featured { grid-template-columns: repeat(6, 1fr); }
 .menu-featured .showcase-go { grid-column: span 2; }
 .menu-featured .challenge-go, .menu-featured .surprise-cell { grid-column: span 3; }
-/* Surprise me and its rules button side by side with zero overlap. */
-.surprise-cell { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem; min-width: 0; }
-.surprise-cell .surprise-go { min-width: 0; }
-.sh-opts {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 0.25rem; padding: 0.45rem 0.65rem; min-width: 4.8rem;
-    font: inherit; font-size: 0.7rem; font-weight: 600; line-height: 1.1; text-align: center;
-    color: var(--ink-dim);
-    border-radius: 6px;
-    border: 1px solid color-mix(in srgb, #c4b5fd 42%, transparent);
-    background: color-mix(in srgb, #c4b5fd 9%, #1c1a15);
-    cursor: pointer;
-    transition: background 0.16s, color 0.16s, border-color 0.16s;
+/* Surprise me and Customize rules as one unified card: play on top,
+   rules strip across the bottom so both have full width on mobile and desktop. */
+.surprise-cell {
+    display: grid; grid-template-rows: 1fr auto; min-width: 0;
+    border-radius: 6px; overflow: hidden;
+    border: 1px solid color-mix(in srgb, #c4b5fd 45%, transparent);
+    background: color-mix(in srgb, #c4b5fd 7%, #1c1a15);
 }
-.sh-opts .ico { width: 18px; height: 18px; flex: 0 0 auto; color: #c4b5fd; }
-.sh-opts:hover { color: var(--ink); background: color-mix(in srgb, #c4b5fd 20%, #1c1a15); border-color: #c4b5fd; }
-.sh-opts:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
-.sh-opts[aria-expanded="true"] { color: #1d1530; background: #c4b5fd; border-color: #c4b5fd; }
+.surprise-cell .surprise-go {
+    min-width: 0; border: 0; border-radius: 0; background: transparent;
+}
+.surprise-cell .surprise-go:hover { background: color-mix(in srgb, #c4b5fd 12%, transparent); }
+.sh-opts {
+    display: flex; align-items: center; justify-content: center;
+    gap: 0.35rem; padding: 0.36rem 0.55rem; width: 100%; min-width: 0;
+    font: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1.1;
+    color: var(--ink-dim);
+    border: 0; border-top: 1px solid color-mix(in srgb, #c4b5fd 26%, transparent);
+    border-radius: 0;
+    background: color-mix(in srgb, #c4b5fd 6%, transparent);
+    cursor: pointer;
+    transition: background 0.16s, color 0.16s;
+}
+.sh-opts .ico { width: 14px; height: 14px; flex: 0 0 auto; color: #c4b5fd; }
+.sh-opts:hover { color: var(--ink); background: color-mix(in srgb, #c4b5fd 18%, transparent); }
+.sh-opts:focus-visible { outline: 2px solid #c4b5fd; outline-offset: -2px; }
+.sh-opts[aria-expanded="true"] { color: #1d1530; background: #c4b5fd; }
 .sh-opts[aria-expanded="true"] .ico { color: #1d1530; }
 .surprise-go { --cg-tint: #c4b5fd; }
 /* The main quest, a kind a tile, in the kinds' own tints. */
@@ -6417,9 +6426,8 @@ body.lane-swing .swipe-hint {
     .menu-featured .sh-go { flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.5rem 0.25rem; min-height: 60px; text-align: center; }
     .menu-featured .sh-go b { font-size: 0.86rem; }
     .menu-featured .challenge-go, .menu-featured .surprise-go { flex-direction: row; justify-content: center; min-height: 48px; gap: 0.45rem; text-align: left; }
-    .surprise-cell { gap: 0.25rem; }
-    .sh-opts { min-width: 3.1rem; padding: 0.35rem 0.35rem; font-size: 0.62rem; }
-    .sh-opts .ico { width: 17px; height: 17px; }
+    .sh-opts { padding: 0.32rem 0.4rem; font-size: 0.68rem; gap: 0.28rem; }
+    .sh-opts .ico { width: 13px; height: 13px; }
     .menu-sec { margin: 0.35rem 0 0; }
     .menu-sec span { font-size: 0.74rem; }
     .menu-new { font-size: 0.8rem; margin-bottom: 0.55rem; }
@@ -6725,16 +6733,20 @@ body.flight-mode .controls { display: none; }
 #menu .menu-shop { margin: 0 0 0.75rem; }
 #menu .menu-shop.has-new { background: #33361f; }
 .shop-new {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
     font-style: normal;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 700;
+    line-height: 1.1;
     letter-spacing: 0.02em;
-    margin-left: 0.35rem;
-    padding: 0.1rem 0.4rem;
+    padding: 0.14rem 0.38rem;
     border-radius: 4px;
     background: #16180f;
     color: var(--gold);
 }
+.shop-new[hidden] { display: none; }
 
 /* The finished round's card: a full-width plate between the scores and the
    buttons, so the shop is the next thing a thumb finds after six holes. */
@@ -6769,11 +6781,20 @@ body.flight-mode .controls { display: none; }
 }
 .card-shop-text {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
+    gap: 0.16rem;
     line-height: 1.25;
 }
-.card-shop-text b { color: var(--gold); font-weight: 700; }
+.card-shop-text b {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.22rem 0.36rem;
+    color: var(--gold);
+    font-weight: 700;
+}
 .card-shop-text span { color: var(--ink-dim); font-size: 0.86rem; }
 .card-shop.has-new .card-shop-text span { color: var(--ink); }
 .card-shop-go {

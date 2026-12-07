@@ -8862,10 +8862,11 @@
     // The menu's Pro Shop button says when something new is in reach.
     function syncShopNew(save, avail) {
         var el = $('menu-shop-new');
-        if (!el) return;
         var n = affordableBalls(save, avail);
-        el.hidden = !n;
-        el.textContent = n ? n + ' to unlock' : '';
+        if (el) {
+            el.hidden = !n;
+            el.textContent = n ? n + ' to unlock' : '';
+        }
         if ($('menu-btn-shop')) $('menu-btn-shop').classList.toggle('has-new', !!n);
         if ($('menu-shop-stars')) $('menu-shop-stars').textContent = '\u2605 ' + avail;
         if ($('tm-shop-stars')) $('tm-shop-stars').textContent = '\u2605 ' + avail;
