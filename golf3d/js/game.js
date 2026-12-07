@@ -8143,7 +8143,7 @@
         var n = G3.PORTAL_INDEX ? G3.PORTAL_INDEX.length : 0, st = endlessStats(), seen = st.worlds ? Object.keys(st.worlds).length : 0;
         // Kept to the Multiverse card's three lines beside it (the owner, v1.355.0).
         el.textContent = seen
-            ? 'Made-up mini golf riding through every Portals world. ' + seen + ' of ' + n + ' seen.'
+            ? 'Made-up mini golf riding through every Portals world. ' + seen + '\u00a0of\u00a0' + n + ' seen.'
             : 'Made-up mini golf riding through all ' + n + ' Portals worlds, for ever.';
     }
 
