@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.347.3';
+G3.VERSION = '1.348.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -456,6 +456,17 @@ G3.CONFIG = {
            JAB how much long a fully rushed stroke runs — on a putt a snatch
            goes long, where everywhere else a miss only ever comes up short. */
         PUTT: { TOL: 0.55, MULT: 1.4, JAB: 0.22 },
+        /* Putting on a long-game hole (real greens, G3.longHole): tighter line
+           and rhythm windows than mini golf, and misses grow noticeably clearer
+           on long lag putts (scaling from FRAC_FROM up to 100% power). Clean
+           strokes still roll dead true; pulled/pushed or jabbed/lazy putts
+           clearly miss, like real golf. */
+        LONG_PUTT: { TOL: 0.78, TEMPO_TOL: 0.75, WIDE_FREE: 0.18, MULT: 1.25, LONG_MULT: 0.65, FRAC_FROM: 0.30, JAB: 0.34 },
+        /* Chips on a long-game hole (wedges >= LOFT_DEG or partial lofted
+           swings under FRAC_MAX): tighter line and path bands than a full
+           swing (so a 5° pull or loop is a real miss, not "Perfect"), and
+           mishits are much clearer in line, curve and pace. */
+        CHIP: { LOFT_DEG: 40, FRAC_MAX: 0.75, TOL: 0.58, WIDE_FREE: 0.18, MULT: 1.55, LOSS_MULT: 1.35, JAB: 0.14 },
         /* Backspin by touch (swing.js `swipeSpin`): swipe up, and let go
            before you reach the start. Where you let go, as a share of the way
            back up, is the spin: all of it within FLAT of IDEAL, none by SPAN
@@ -1342,6 +1353,9 @@ G3.CONFIG = {
        waved off, and nothing at all — which is most players, and which follows
        prefers-reduced-motion instead of guessing. See game.js's flyWanted. */
     FLY_KEY: 'loftLinks.flyover',
+    /* Green slope/incline lines: on by default so players can read breaks on
+       greens, remembered in localStorage when toggled off ('0') or on ('1'). */
+    GRID_KEY: 'loftLinks.greenGrid',
     /* The swing style on the long game, while the styles are on trial:
        'meter', 'swipe', 'arc' or 'needle' (game.js "swing styles"). SWIPE_KEY
        is the touch swing's old on/off, read once so a player who had turned
