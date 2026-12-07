@@ -7803,8 +7803,7 @@
             el.innerHTML =
                 '<span class="world-sky" style="background:linear-gradient(' + hexOf(o.th.sky[0]) + ',' + hexOf(o.th.sky[1]) + ')">' +
                 '<canvas class="cc-map" data-course="' + o.key + '" data-hole="0"></canvas>' +
-                '<span class="world-tag">' + o.tag + '</span>' +
-                (o.played ? '' : '<span class="world-new">new</span>') + '</span>' +
+                '<span class="world-tag">' + o.tag + '</span></span>' +
                 '<span class="world-text"><span class="world-name">' + o.name + '</span>' +
                 '<span class="world-meta">' + (o.holes === 1 ? 'Par ' + o.par : o.holes + ' holes') +
                 starPips(o.got, o.max) + '</span></span>';
