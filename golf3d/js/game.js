@@ -774,7 +774,7 @@
            which is the putter — nine units of roll on a lane the mallet runs
            the length of. A hole whose own bag has no mallet keeps that rule. */
         /* A hole may name its tee club (`teeClub`): The Bowl's, the owner
-           (v1.351.0): "Should start with mallet" — the putter reaches the
+           (v1.352.0): "Should start with mallet" — the putter reaches the
            cup there, so rollClub below would hand it over. */
         else if (hole.mini && hole.teeClub && clubById(hole.teeClub).id === hole.teeClub) state.club = clubById(hole.teeClub);
         else if (hole.mini && hole.needsLoft && loftClub()) state.club = loftClub();

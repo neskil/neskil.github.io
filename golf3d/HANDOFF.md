@@ -466,7 +466,7 @@ in batch 7 waiting. Three released holes rated, all on **Lyngvik Links**:
   all non-estate long courses, and `lyngDress` adds shared juniper shrubs round
   Lyngvik's edges. **Not yet seen.**
 
-## From the forge's feedback (batch 7 third copy, v1.351.0)
+## From the forge's feedback (batch 7 third copy, v1.352.0)
 
 Four pastes (builds v1.347.1 and v1.347.4). Seven of batch 7 rated, plus 52
 released holes. Every score and note, word for word, is in
@@ -478,7 +478,7 @@ released holes. Every score and note, word for word, is in
   which is a renderer change) and Stampede off the Cave Wall (`stampede`).
   **Not yet seen.**
 - **Paint**: on every world hole only the green is painted now, and the
-  ground is fairway everywhere. This includes the Tree City and the Glowwood
+  ground is fairway everywhere. This includes the Tree City (the Glowwood was rebuilt in v1.351.0)
   ("the fairways dont need to be painted. Everything can be a fairway
   here"). **Not yet seen.**
 - **The Marble Run** (`world-attic:0`): the dominoes go over when the ball

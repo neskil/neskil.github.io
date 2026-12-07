@@ -4098,7 +4098,7 @@
                so the ball has to come down the bowl's middle to drop. Up
                either side of the horseshoe, with most of a swing, and the
                bowl turns it in. */
-            name: 'The Bowl', par: 3, teeClub: 'mallet',   // the owner, v1.351.0: "Should start with mallet"
+            name: 'The Bowl', par: 3, teeClub: 'mallet',   // the owner, v1.352.0: "Should start with mallet"
             blurb: 'The half moon is a bowl round the cup. Send it up the bank and let the bowl turn it in.',
             pads: [(function () {
                 var p = pad(0, 0, 9, 12);

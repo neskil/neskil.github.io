@@ -1198,7 +1198,7 @@ G3.CONFIG = {
                forwards, looking RIDE_LOOK on along the line and RIDE_DROP
                below it, never under RIDE_UP over the ground, until RIDE_STOP
                of the way to the cup or RIDE_WIDE off the hole. */
-            RIDE_BACK: 64,      // 40 → 64, v1.351.0: "do also a better flyover" (the Falls), "from further distance" (the turtle)
+            RIDE_BACK: 64,      // 40 → 64, v1.352.0: "do also a better flyover" (the Falls), "from further distance" (the turtle)
             RIDE_STOP: 0.8,
             RIDE_WIDE: 18,
             RIDE_LOOK: 16,

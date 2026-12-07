@@ -104,9 +104,9 @@ piece of work.
    Doors was "at the outskirts". "Everything can be a fairway here" (Tree
    City, Glowwood). **Next:** obstacles should be the world's own things;
    anchor placed holes to the world; paint nothing on the world that it does
-   not have (lessons 3 and 15, and since v1.351.0 the fairway paint too).
+   not have (lessons 3 and 15, and since v1.352.0 the fairway paint too).
 6. **Painted fairways on worlds came back wrong every time** (5 notes in one
-   copy). From v1.351.0 only the green is painted.
+   copy). From v1.352.0 only the green is painted.
 7. **Hitboxes have to match what is drawn.** The Iron River's rock by the
    cup, The Sugar Gate, the Carousel's edges and the Tree City's trees.
    **Next:** what can be seen is either hard or removed (lesson 17).
@@ -158,7 +158,7 @@ later copy, and its new score moves it in the queue.
 | 28 | The Bend (`seaside:1`) | 5 | (no note) | — | open |
 | 29 | The Jetty (`seaside:5`) | 5 | a clean hit off the middle of the 45° should clear easily; an off-centre one should go in the water | the design | open |
 | 30 | The Stepped Side (`world-pyramid:0`) | 5 | nothing special; the lob cheats it; are worlds running fast? | — | open |
-| 31 | The Tree City (`world-treecity:0`) | 5 | a little boring; no fairway paint, all fairway | — | **paint reworked v1.351.0** (all fairway, no band paint) |
+| 31 | The Tree City (`world-treecity:0`) | 5 | a little boring; no fairway paint, all fairway | — | **paint reworked v1.352.0** (all fairway, no band paint) |
 | 32 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | open |
 | 33 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | open |
 | 34 | The Pop-Up Book (`world-popup:0`) | 6 | dull placement | — | open |
@@ -172,8 +172,8 @@ later copy, and its new score moves it in the queue.
 | 42 | Sea Legs (`seaside:0`) | 8 | good starter | — | — |
 | 43 | The Marble Run (`world-attic:0`) | 8 | dominoes should fall when you land on the green; texture flicker | the design | open |
 | 44 | The Level Crossing (`world-railway:0`) | 8 | great but easy | — | open |
-| 45 | Across the Shell (`world-turtle:0`) | 8 | longer intro from further away; longer hole | — | intro longer v1.351.0 (forged/ridden holes only) |
-| 46 | The Glowwood (`world-glowwood:0`) | 8 | a bit easy; fairway paint bad, all fairway | — | **paint reworked v1.351.0** |
+| 45 | Across the Shell (`world-turtle:0`) | 8 | longer intro from further away; longer hole | — | intro longer v1.352.0 (forged/ridden holes only) |
+| 46 | The Glowwood (`world-glowwood:0`) | 8 | a bit easy; fairway paint bad, all fairway | — | **rebuilt by hand v1.351.0** (another session: up the Mother-Tree's roots); green-only paint v1.352.0 |
 | 47 | Shoot the Rapids (`world-rapids:0`) | 8 | clearer target / intent; edges don't blend | — | open |
 | 48 | Over the Water (`parkland:3`) | 9 | some bushes could be better | everything | — |
 | 49 | The Carousel (`works:2`) | 9 | polish edges; clock theme would be cool | the mechanic | open |
@@ -267,8 +267,8 @@ Those were written before this file and hold the notes but not every score.
 
 ## What changed since the last copy
 
-- **v1.351.0** (this copy): only the green is painted on world holes now, and
-  the ground is all fairway. The Tree City and the Glowwood are all fairway.
+- **v1.352.0** (this copy): only the green is painted on world holes now, and
+  the ground is all fairway. The Tree City is all fairway (the Glowwood was rebuilt by hand in v1.351.0).
   Wool on the Thorn, the Bamboo Sea and Stampede off the Cave Wall went into
   the World Tour. Forge recipe for batch 8: `rough` off, `L` 85 → 105, `par`
   up to 115 for a four, `overPar` 0.3 → 0.5. The intro ride on forged holes
