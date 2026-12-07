@@ -192,7 +192,7 @@
        `u` is how far along that world's own flight path the tee stands,
        `scale` its units to one of ours, `lift` and `turn` a nudge up and
        round (backdrop.mjs → anchorFor). */
-    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "fjord": ["aurora-fjord", {"u": 0.52, "at": {"x": 0, "z": 310, "y": 0.2, "yaw": 3.1416, "scale": 2.2}}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [14.9, 2.4, 1.7], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 3.2, "turn": -0.48, "dx": 7}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "popup": ["paper-kingdom", {"reach": 2.5, "u": 0.35, "at": {"x": 299.3, "z": 190.32, "y": 1.23, "yaw": -1.1232, "scale": 3}}], "treecity": ["lamps-among-golden-leaves", {"reach": 2.5, "u": 0.2, "at": {"x": -14.17, "z": -159.94, "y": 0.51, "yaw": -2.6074, "scale": 3}}], "glowwood": ["glowwood", {"reach": 2.5, "u": 0.2, "at": {"x": -17.98, "z": 518.05, "y": -1.97, "yaw": -2.1459, "scale": 2.241}}]};
+    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "fjord": ["aurora-fjord", {"u": 0.52, "at": {"x": 0, "z": 310, "y": 0.2, "yaw": 3.1416, "scale": 2.2}}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [14.9, 2.4, 1.7], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 3.2, "turn": -0.48, "dx": 7}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "popup": ["paper-kingdom", {"reach": 2.5, "u": 0.35, "at": {"x": 299.3, "z": 190.32, "y": 1.23, "yaw": -1.1232, "scale": 3}}], "treecity": ["lamps-among-golden-leaves", {"reach": 2.5, "u": 0.2, "at": {"x": -14.17, "z": -159.94, "y": 0.51, "yaw": -2.6074, "scale": 3}}], "glowwood": ["glowwood", {"u": 0.8, "at": {"x": 26.9, "z": 247, "y": 12.3, "yaw": 3.1416, "scale": 2.241}}]};
     function add(w) {
         w.hole.scene = w.scene || w.id; w.hole.worldId = w.id; w.hole.theme = w.theme;
         var q = PLACES[w.id];
@@ -1331,42 +1331,72 @@
         })()
     });
 
-    /* The fifth forge keep (batch 7, b7-01, v1.342.0 — rated keep, fun 3,
-       difficulty right, look 3, seven on the par four). Finished by hand in
-       batch 7 from b6-01 (--resample --tee 1.5,4 --bend 5,40): the tee stands
-       on the bank off the glowing stream, the stream is live water down the
-       left (141 wet cells), and the luminous trunks along the dogleg are hard
-       (121 solid cells). The bot with a person's hands plays it in 4.17 with
-       0.25 balls a round wet or out. */
+    /* The Glowwood, built by hand (v1.351.0). It was the fifth forge keep
+       (batch 7, b7-01): a dogleg painted on a gentle patch of the world's
+       ground, under a unit of relief from tee to green, stood round with the
+       mushroom wood's caps when the world was off. The owner: "a weird and
+       bad map … the mushrooms look bad. Redo it proper. Give me some
+       verticality and challenge."
+
+       So it climbs the Mother-Tree's roots, in tiers, the way Deck to Deck
+       crosses the decks: every deck stands on its own root (`deck`, down to
+       the floor), and between them is the dark. From a low deck by the rill
+       the drive carries the pool on to the first terrace, whose back is the
+       face of the second; the second shot turns left and up, on to a green
+       on a knuckle of root four and a half units over the tee, with the
+       drop on its left and the luminous trunks on its right. The hero's line
+       is the knuckle hung out over the dark on the left: carry it from the
+       tee and the green is a short iron away and above it; come up short of
+       it and the ball is gone. A ramp up the right of the first terrace is
+       the way along the ground, for a ball kept low. */
     add({
-        id: 'glowwood', title: 'The Glowwood', world: 'Under the Fibre-Optic Willow', kind: 'alien', tier: 2,
-        caption: 'A dogleg par four beside a glowing stream under the Mother-Tree. The rill is live water down the left, and the luminous trunks are hard.',
+        id: 'glowwood', title: 'The Glowwood', world: 'Under the Fibre-Optic Willow', kind: 'alien', tier: 3,
+        caption: 'A par four up the roots of the Mother-Tree, terrace by terrace, to a green on a knuckle of root over the dark.',
         theme: 'glowwood',
         hole: (function () {
-            var G = (G3.TOUR_GROUND || {}).glowwood, field = G ? [{ grid: G }] : [];
-            function on(p, inlay) { p.field = field; if (inlay) p.inlay = true; return p; }
-            var ground = on(pad(-12, -3, 24, 73, 0, 'rough'));
-            ground.ghost = true;
-            var fw = [1.62, 5.19, 5, 40, 7, -6, 62];
-            function leg(x0, z0, x1, z1) {
-                return on(A.road({ x: x0, z: z0, dir: Math.atan2(x1 - x0, z1 - z0), w: fw[4], y: 0, kind: 'fairway', caps: true },
-                    [['line', Math.hypot(x1 - x0, z1 - z0)]]), true);
-            }
+            // Every deck goes down to the floor (theme surroundY, six under the tee): a tier is a root standing up out of the dark.
+            function root(p) { p.deck = p.y + 6.2; return p; }
             var h = world({
                 name: 'The Glowwood', par: 4, long: true,
-                blurb: 'Beside the glowing rill under the Mother-Tree. Drive up the bank clear of the water on the left, then turn left past the luminous trunks into the green.',
+                blurb: 'Up the Mother-Tree\'s roots. Carry the rill on to the first terrace, then turn left and climb: the green is on a knuckle of root over the dark. Brave, carry the knuckle out on the left from the tee and leave a short iron up.',
                 pads: [
-                    ground,
-                    on(pad(0.5, 3, 2, 2, 0, 'fairway'), true),
-                    leg(fw[0], fw[1], fw[2], fw[3]),
-                    leg(fw[2], fw[3], fw[5], fw[6]),
-                    on(pad(-9, 59, 6, 6, 0, 'green'), true)
+                    // the tee, a low deck by the rill
+                    root(rounded(0, 2, 8, 8, 0, 'fairway')),
+                    // the first terrace, the drive's
+                    root(rounded(1, 31, 18, 26, 1.0, 'fairway')),
+                    // the ramp up its right side to the second, for the ball kept low
+                    root(pad(-8, 36, 5, 8, 1.0, 'fairway', 0, 0.2)),
+                    // the second terrace: across the back of the first and out to the left
+                    root(rounded(7, 52, 26, 16, 2.6, 'fairway')),
+                    // the knuckle hung out on the left, the hero's
+                    root(disc(20, 40, 3.2, 3.4, 'fairway')),
+                    // the green's knuckle, and the green on it
+                    root(rounded(13, 67, 14, 12, 4.6, 'fairway')),
+                    circle(13, 68, 3.4, 'green', 4.6)
                 ],
-                tee: { x: 1.5, z: 4 }, cup: { x: -6, z: 62 }
+                /* The rill, at the foot of the roots: across the front of the
+                   tee, and down the left under the knuckle and the green. A
+                   ball that falls short of a deck splashes into it five units
+                   down rather than vanishing (OOB_Y is under it). Live, the
+                   hole stands in the Mother-Tree's clearing with her floor
+                   just under the rill (PLACES): the roots rise out of it
+                   and her curtain hangs behind the green. */
+                water: [
+                    A.rect(-20, 7, 46, 10, -5.4),
+                    A.rect(23, 17, 8, 30, -5.4),
+                    A.rect(23, 47, 8, 34, -5.4)
+                ],
+                extra: [
+                    // the luminous trunks: across the right of the second terrace, and behind the green
+                    A.tree(-2, 49, { y: 2.6, t: 0.9, h: 3.4 }),
+                    A.tree(2.5, 55, { y: 2.6, t: 0.9, h: 3.4 }),
+                    A.tree(6, 48.5, { y: 2.6, t: 0.8, h: 3.2 }),
+                    A.tree(8, 72, { y: 4.6, t: 0.9, h: 3.6 }),
+                    A.tree(17.5, 72.2, { y: 4.6, t: 0.9, h: 3.6 })
+                ],
+                tee: { x: 0, z: 1.5 }, cup: { x: 13.6, z: 68.4 }
             });
-            marks(h, G);
-            h.paint = true;
-            h.aim = { x: fw[2], z: fw[3] };
+            h.aim = { x: 1, z: 34 };
             return h;
         })()
     });
@@ -1381,17 +1411,19 @@
     /* ── the palettes ───────────────────────────────────────────────────── */
 
     var THEMES = {
-        /* The Glowwood's stand-in, for when its world is off: a night wood lit
-           by cyan-teal bioluminescence along its stream. The turf is moss,
-           not the teal it was until v1.345.3: a teal tee, fairway and green
-           beside a dry gully read as the stream, with the tee stood in it. */
+        /* The Glowwood's palette (v1.351.0, with the hole rebuilt): the
+           world's own night — navy into violet, the moon's cold key — moss
+           turf that is not the colour of its water (until v1.345.3 the turf
+           was teal and read as the stream), root-bark decks, and crowns in
+           the world's violet, rose and teal. */
         glowwood: {
-            sky: [0x091326, 0x16324a], fog: 0x132b40,
-            sun: 0x8ef5dc, sunPos: [-9, 10, 6], ambient: 0x4b7fa3, ambientI: 0.68,
-            grass: ['#5a9a4c', '#4f8c44'], rail: 0x8ae6d0,
-            stars: 0.6, birds: false, motes: true,
-            surroundY: -6, surround: 'floor', floor: '#0d2233',
-            water: 0x1e8fa6, side: '#153b4a'
+            sky: [0x050828, 0x241a5c], fog: 0x140f38,
+            sun: 0xaab4ff, sunPos: [-8, 12, -10], ambient: 0x5a4fb0, ambientI: 0.78,
+            grass: ['#4f9a56', '#468b4d'], rail: 0x8ae6d0,
+            leaf: ['#7a4dff', '#d94fd0', '#2fd6c0'],
+            stars: 0.8, birds: false, motes: true,
+            surroundY: -6, surround: 'floor', floor: '#100b2a',
+            water: 0x19b8c8, side: '#1a1329'
         },
         /* The Tree City's stand-in, for when its world is off: an evening
            wood, gold leaf-litter under a low sun (the forge's stand-in was
