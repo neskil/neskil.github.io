@@ -5125,7 +5125,11 @@
                 var fullMiss = SW.swipeRead(crookedLong, { over: 0, feel: 'normal', timing: 'off', longGame: true, chip: false, frac: 1.0 });
                 assert('mishit chips on long-game holes carry a clearer miss multiplier',
                     chipMiss.mult > fullMiss.mult && chipMiss.mult >= 1.5);
-                var pull5Chip = SW.swipeRead(gesture(0.3, 0.2, -18), { over: 0, feel: 'normal', timing: 'tempo', longGame: true, chip: true, frac: 0.77 });
+                /* A pull is the swipe's line, not its bow: 18 across over 200
+                   up is atan(0.09), 5.1 degrees. (It was written as a bow of
+                   -18, a swipe that bellies out and comes back to the line —
+                   since v1.335 that is no turn at all, and Perfect is right.) */
+                var pull5Chip = SW.swipeRead(gesture(0.3, 0.2, 0, -18), { over: 0, feel: 'normal', timing: 'tempo', longGame: true, chip: true, frac: 0.77 });
                 assert('a 5-degree pull on a long-game chip is a miss, not Perfect',
                     !pull5Chip.perfect && pull5Chip.line < 0);
                 var cleanLongPutt = SW.swipeRead(gesture(0.3, 0.3), { over: 0, feel: 'normal', timing: 'rhythm', putt: true, longGame: true, frac: 0.9 });
