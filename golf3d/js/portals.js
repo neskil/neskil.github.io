@@ -938,39 +938,47 @@
        (tools/portal-check.mjs, tools/tee-sweep.mjs); none has been played on
        a phone yet. HANDOFF.md has the designs and what is left to check. */
 
-    /* A river that runs with the shot, and faster than a putt by the end of
-       it: three reaches, each quicker than the last, and then the fall. The
-       green is a still pool off the last reach. Nothing stops in the river,
-       so the putt is not at the flag — it is across the stream at the bank
-       above the pool, at a pace that has it there as the water brings it
-       down. There is an eddy of sand half way for anyone who would rather
-       take two, and a bar of shingle at the bottom where everything that
-       missed the pool fetches up: from there it is a putt back up against
+    /* A river that runs faster the further it goes, a bar of shingle at
+       its end where everything it keeps fetches up, and a still pool on its
+       far bank. The tee is on the near bank, so the putt crosses the river
+       once, and the river carries it while it does: aim upstream of the
+       flag, and the weight is the drift as well as the length.
+
+       v1.389.0 (the owner, 8: "could have a clearer target and design on
+       the map to simplify and show the intent. Also edges don't blend
+       fully"). It used to be played up the river from its foot: planks with
+       chevrons that read as a boardwalk, a sand eddy half way, a bumper
+       mid-stream, and a pool whose mouth only opened on the last reach, so
+       every ball reached it at the river's pace and none could reach the
+       cup (the sweep). Now the river is the world's water (`tint`, the
+       planks' own pace kept), the pool the only green past the tee and
+       bigger, its far side open — too firm and the putt is through the pool
+       and off — and the eddy, the bumper and six kerbs are gone. Too soft
+       and the water takes it to the shingle, and it is a putt back against
        the stream. */
+    var RP = { water: 0x2f6f86, tx: -2.6, tz: 6, px: 5, pz: 9, pw: 4.6, pd: 9, cx: 8.7, cz: 11.2 };
     add({
         id: 'rapids', title: 'Shoot the Rapids', world: 'Paper Boat Rapids', kind: 'wild', tier: 2,
-        caption: 'A river that runs with the shot, a still pool off its last reach, and a bar of shingle below.',
+        caption: 'A river between the tee and a still pool with nothing past it, and a bar of shingle where the river ends.',
         theme: 'rapids',
         hole: world({
             name: 'Shoot the Rapids', grounded: true, par: 3, bag: ROLL,
-            blurb: 'The river takes the ball and nothing stops in it. Putt across the stream so the water brings you down to the pool — miss and it is the shingle at the bottom.',
+            blurb: 'The pool is across the river, and the river takes the ball while it crosses. Aim upstream of the flag \u2014 too firm and it is through the pool and off, too soft and the water takes it to the shingle.',
             pads: [
-                pad(0, 0, 5, 3, 0, 'green'),
-                belt(0, 3, 5, 5, 0, 1.2, { kind: 'wood' }),
-                belt(0, 8, 5, 5, 0, 1.9, { kind: 'wood' }),
+                pad(RP.tx - 2, RP.tz - 2, 2 - RP.tx, 4, 0, 'green'),
+                belt(0, 0, 5, 7, 0, 1.2, { kind: 'wood' }),
+                belt(0, 7, 5, 6, 0, 1.9, { kind: 'wood' }),
                 belt(0, 13, 5, 7, 0, 2.6, { kind: 'wood' }),
-                pad(5, 14.5, 5, 5.5, 0, 'green'),
-                pad(5, 8.5, 2.6, 3, 0, 'sand'),
+                pad(RP.px, RP.pz, RP.pw, RP.pd, 0, 'green'),
                 pad(0, 20, 5, 2.6, 0, 'sand')
-            ],
+            ].map(function (p) { if (p.push) p.tint = RP.water; return p; }),
             extra: [
-                kerb(0, 0, 5, 0), kerb(0, 0, 0, 22.6), kerb(0, 22.6, 5, 22.6), kerb(5, 20, 5, 22.6),
-                kerb(5, 0, 5, 8.5), kerb(5, 11.5, 5, 14.5),
-                kerb(5, 8.5, 7.6, 8.5), kerb(7.6, 8.5, 7.6, 11.5), kerb(5, 11.5, 7.6, 11.5),
-                kerb(5, 14.5, 10, 14.5), kerb(10, 14.5, 10, 20), kerb(5, 20, 10, 20),
-                bumper(2.6, 10.5, 0.7)
+                kerb(0, 0, 5, 0), kerb(0, 0, 0, RP.tz - 2), kerb(0, RP.tz + 2, 0, 22.6), kerb(0, 22.6, 5, 22.6),
+                kerb(5, 0, 5, RP.pz), kerb(5, RP.pz + RP.pd, 5, 22.6),
+                kerb(RP.px, RP.pz, RP.px + RP.pw, RP.pz), kerb(RP.px, RP.pz + RP.pd, RP.px + RP.pw, RP.pz + RP.pd),
+                kerb(RP.tx - 2, RP.tz - 2, 0, RP.tz - 2), kerb(RP.tx - 2, RP.tz + 2, 0, RP.tz + 2), kerb(RP.tx - 2, RP.tz - 2, RP.tx - 2, RP.tz + 2)
             ],
-            tee: { x: 1.2, z: 1.5 }, cup: { x: 6.4, z: 17.6 }
+            tee: { x: RP.tx, z: RP.tz }, cup: { x: RP.cx, z: RP.cz }
         })
     });
 

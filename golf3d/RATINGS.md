@@ -185,11 +185,11 @@ later copy, and its new score moves it in the queue.
 | 44 | The Level Crossing (`world-railway:0`) | 8 | great but easy | — | **reworked v1.387.0**: once both gaps came round, the putt was straight up the middle between the bollards at any weight (bot with hands 20 aces in 40, avg 1.6). The bollards stand right of the flag's line now, so the ace is a half-degree sliver or a full mallet banked off a kerb between the tracks (0.21% of aim, weight and moment), and the back board is gone. Bot with hands 2.1, no aces |
 | 45 | Across the Shell (`world-turtle:0`) | 8 | longer intro from further away; longer hole | — | intro longer v1.356.0 (forged/ridden holes only) |
 | 46 | The Glowwood (`world-glowwood:0`) | 8 | a bit easy; fairway paint bad, all fairway | — | **rebuilt by hand v1.351.0** (another session: up the Mother-Tree's roots); green-only paint v1.356.0 |
-| 47 | Shoot the Rapids (`world-rapids:0`) | 8 | clearer target / intent; edges don't blend | — | open |
+| 47 | Shoot the Rapids (`world-rapids:0`) | 8 | clearer target / intent; edges don't blend | — | **reworked v1.389.0**: the tee is on the near bank and the putt crosses the river once to a bigger pool with an open far side (aim upstream; too firm is off the back, too soft is the shingle). The river is drawn as water now, and the eddy, the bumper and six kerbs are gone. Still easy for the bot with hands (2.1 → 2.0): its first putt stops close every time, so the difficulty is open |
 | 48 | Over the Water (`parkland:3`) | 9 | some bushes could be better | everything | — |
 | 49 | The Carousel (`works:2`) | 9 | polish edges; clock theme would be cool | the mechanic | open |
 | 50 | The Sugar Gate (`world-table:0`) | 9 | "one of the best"; hitboxes | everything | **fixed v1.387.1**: the breakfast things were only the baked ground, so a ball met a cube as a one-cell ramp and climbed over it. Every cell standing 0.3 over the cloth is a post as well now, so the things turn the ball as drawn. Bot with hands 3.1 → 3.5 (chips that landed on a thing used to stay there) |
-| 51 | The Three-Body Problem (`world-threebody:0`) | 10 | a bit easy; an effect when the ball is swallowed | everything | open |
+| 51 | The Three-Body Problem (`world-threebody:0`) | 10 | a bit easy; an effect when the ball is swallowed | everything | **effect v1.388.0**: the well that takes the ball flares and its lens swells while the ball spirals down into the core (it used to freeze on the rim). Difficulty left as it is: the bot with hands averages 2.9 with the odd disaster, and the owner gave up one of their two plays |
 
 **The three old Freeform courses, as a whole** (the owner in chat, 2026-12-07,
 no scores): "I don't think any of the map except the 'record player' was a fun
@@ -512,3 +512,16 @@ Those were written before this file and hold the notes but not every score.
   #50). A hole sculpted to a world's things (`world-ground --any`) has them
   as ground only, and a thing one cell across is a ramp to a ball: give
   every cell standing clear of the cloth a `solidGrid` post too.
+- **v1.388.0**: The Three-Body Problem's swallow (polish queue #51). A
+  well taking the ball was a toast and a ball frozen on the rim; now
+  game.js `spiralIn` winds it down into the core over the hold, and
+  render.js flares that well (`gulp`, its lens swelling) for as long as it
+  holds the ball, with a violet spit at the moment it is taken
+  (`swallowAt`). The difficulty was left: a person does not find it easy.
+- **v1.389.0**: Shoot the Rapids made readable (polish queue #47). Played
+  up the river from its foot, the pool's mouth only opened on the last
+  reach, so every ball reached it at the river's pace and the sweep found
+  none that could reach the cup. Now a cross-river putt from the near bank
+  to a pool with nothing past it, the belts tinted as water (`pad.tint`
+  keeps the planks' pace), and the clutter cut. The bot with hands did not
+  get worse at it (2.0): its first putt stops near the cup every time.
