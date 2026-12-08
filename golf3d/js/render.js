@@ -897,10 +897,19 @@
             if (pts.length) clearTracer();
             return;
         }
+        /* In the simulator bay there is no line in the room: it starts where
+           the flight went through the screen and is the picture's (the
+           owner: "no trail for in room, only when it hit the screen"). */
+        var bay = R.bay && R.bay.userData.drop;
+        if (bay) {
+            if (world.moving && !bay.on) { if (pts.length) clearTracer(); return; }
+            b = world.ball;
+        }
         if (world.moving && !R.tracerOn && !world.firstLand && !world.grounded &&
             (!pts.length || R.tracerHold > 0 || !R.wasMoving)) {
             pts.length = 0;
-            pts.push(world.origin.x, b.y, world.origin.z);
+            if (bay) pts.push(b.x, b.y, b.z);
+            else pts.push(world.origin.x, b.y, world.origin.z);
             R.tracerOn = true;
             R.tracerFirst = false;  // the first landing is not in the line yet
         }
@@ -11110,6 +11119,23 @@
            opening it can go through (inside the posts, over the sill, under
            the header). */
         bay.userData.screen = { z: z1 - 0.16, x0: x0 + post, x1: x1 - post, y0: sill, y1: B.HEADER };
+        /* The readout on the screen: carry and total in the top of the
+           picture, as a simulator projects them (the owner: "would be cool if
+           the carry and range would show on the screen"). A canvas, drawn
+           only when its words change (stepReadout); see-through, so a ball
+           behind it is still seen. */
+        var rc = document.createElement('canvas');
+        rc.width = 512; rc.height = 96;
+        var rtex = new THREE.CanvasTexture(rc);
+        var rw = Math.min(3.4, iw * 0.8), rh = rw * rc.height / rc.width;
+        var read = new THREE.Mesh(new THREE.PlaneGeometry(rw, rh),
+            new THREE.MeshBasicMaterial({ map: rtex, transparent: true, depthWrite: false }));
+        read.rotation.y = Math.PI;
+        read.position.set(cx, B.HEADER - e - 0.06 - rh / 2, z1 - 0.18);
+        read.visible = false;
+        read.renderOrder = 3;
+        bay.add(read);
+        bay.userData.read = { mesh: read, canvas: rc, tex: rtex, text: '' };
         // The ball that hits the screen and drops (stepBayBall). Plain white:
         // it is the real ball in the room, not the one in the picture.
         var drop = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12),
@@ -11117,10 +11143,16 @@
         drop.visible = false;
         drop.castShadow = false;
         bay.add(drop);
-        bay.userData.drop = { mesh: drop, on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, prevZ: null };
+        bay.userData.drop = { mesh: drop, on: false, landed: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, prevZ: null };
+        // …and the ball in the picture, once the flight is through the screen.
+        var pic = new THREE.Mesh(drop.geometry, drop.material);
+        pic.visible = false;
+        bay.add(pic);
+        bay.userData.pic = pic;
         g.add(bay);
         R.bay = bay;
         R.bayAnchor = null;
+        R.bayFly = null;
     }
 
     /* The simulator's two balls (the owner: "the camera should stop at tee
@@ -11130,6 +11162,27 @@
        where it was at address (bayAnchor, frame). The ball in the room hits
        the screen where the flight crossed it and drops to the carpet, the
        way a real ball does in a bay. Decoration: physics never hears of it. */
+    /* In the bay the eye never moves (the owner: "there should not be
+       parallax effect when moving camera inside the trackman"). Turning the
+       aim, looking up or down, a backswing, a zoom: each turns the view
+       about one fixed eye behind the mat, so the screen and the room never
+       slide across each other — a turn about the eye has no parallax. */
+    /* The look turns only TURN of the way the aim does: turned the whole
+       way about an eye behind the mat, the ball left a phone's picture at
+       thirteen degrees of aim. Turned less, the ball stays in view and the
+       aim line shows the angle, as it would on a simulator's screen. */
+    var BAY_EYE = { BACK: 5.2, UP: 1.75, TURN: 0.4 };
+    function bayEye(seat) {
+        var a = R.bayAnchor, h = R.hole;
+        var ex = a.x, ey = a.y + BAY_EYE.UP, ez = a.z - BAY_EYE.BACK;
+        var dx = seat.tx - seat.px, dy = seat.ty - seat.py, dz = seat.tz - seat.pz;
+        var flat = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
+        var ahead = h && h.cup && h.tee ? Math.atan2(h.cup.x - h.tee.x, h.cup.z - h.tee.z) : 0;
+        var off = Math.atan2(Math.sin(yaw - ahead), Math.cos(yaw - ahead));
+        yaw = ahead + off * BAY_EYE.TURN;
+        seat.px = ex; seat.py = ey; seat.pz = ez;
+        seat.tx = ex + Math.sin(yaw) * flat; seat.ty = ey + dy; seat.tz = ez + Math.cos(yaw) * flat;
+    }
     /* Once the ball is struck the seat stays put but looks up from the mat
        to the middle of the screen, where the flight is (frame eases `w`). */
     function bayLook(seat, w) {
@@ -11142,7 +11195,7 @@
     function stepBayBall(dt, world, struck) {
         var D = R.bay.userData.drop, S = R.bay.userData.screen, b = world.ball, m = D.mesh;
         var r = C.BALL_R * R.look;
-        if (struck) { D.on = false; m.visible = false; D.prevZ = null; }
+        if (struck) { D.on = false; D.landed = false; m.visible = false; D.prevZ = null; }
         if (world.moving && !D.on && D.prevZ !== null && D.prevZ < S.z && b.z >= S.z) {
             // Through the screen: the room's ball stops on it and drops.
             D.on = true;
@@ -11154,7 +11207,9 @@
             D.vz = -Math.abs(b.vz) * BAY_DROP.BACK;
         }
         D.prevZ = world.moving ? b.z : null;
-        if (!D.on) return;
+        var pic = R.bay.userData.pic;
+        R.bayFly = null;
+        if (!D.on) { pic.visible = false; return; }
         var floor = BAY_DROP.FLOOR + r, h = Math.min(dt || 0, 0.05);
         D.vy -= BAY_DROP.G * h;
         D.x += D.vx * h; D.y += D.vy * h; D.z += D.vz * h;
@@ -11162,15 +11217,75 @@
         if (D.x < bx.x0 + r || D.x > bx.x1 - r) { D.x = Math.max(bx.x0 + r, Math.min(bx.x1 - r, D.x)); D.vx = -D.vx * 0.3; }
         if (D.y <= floor) {
             D.y = floor;
+            D.landed = true;
             D.vy = Math.abs(D.vy) > 0.6 ? -D.vy * BAY_DROP.BOUNCE : 0;
             var f = Math.exp(-BAY_DROP.ROLL * h);
             D.vx *= f; D.vz *= f;
         }
+        /* Until the range ball is back on the tee, the ball as it is drawn,
+           with its skin, is the one in the room (R.bayFly), and the flight
+           on the screen is a plain white ball. The trail, a bought trail's
+           particles and the tracer are the other way round: nothing in the
+           room, and on the picture's flight from the screen on (the owner:
+           "no trail for in room, only when it hit the screen"). Back on the
+           tee, the dropped ball stays on the carpet as a plain ball and the
+           real one is the tee's again. */
+        var home = !world.moving && world.hole.tee &&
+            Math.abs(b.x - world.hole.tee.x) + Math.abs(b.z - world.hole.tee.z) < 0.5;
+        if (home) {
+            pic.visible = false;
+            showBayMesh(m, D.x, D.y, D.z, r);
+            return;
+        }
+        m.visible = false;
+        R.bayFly = { x: D.x, y: D.y, z: D.z, landed: D.landed };
+        R.ball.position.set(D.x, D.y, D.z);
+        showBayMesh(pic, b.x, b.y, b.z, r);
+    }
+    /* Carry once the flight has come down, total once it has stopped; up
+       from the first strike, cleared at the next, left up between shots. */
+    function stepReadout(world, struck) {
+        var Rd = R.bay.userData.read, h = world.hole, o = world.origin, fl = world.firstLand, b = world.ball;
+        if (struck) Rd.shot = true;
+        if (!Rd.shot || !o) return;
+        var D = G3.distance, carry = '—', total = '—';
+        var home = !world.moving && h.tee && Math.abs(b.x - h.tee.x) + Math.abs(b.z - h.tee.z) < 0.5;
+        if (!home || !Rd.text) {
+            if (fl) carry = D.said(Math.hypot(fl.x - o.x, fl.z - o.z), h);
+            else if (world.sunk) carry = D.said(Math.hypot(b.x - o.x, b.z - o.z), h);
+            if (!world.moving) total = D.said(Math.hypot(b.x - o.x, b.z - o.z), h);
+            Rd.next = carry + '|' + total;
+        }
+        if (Rd.next === Rd.text) return;
+        Rd.text = Rd.next;
+        var parts = Rd.text.split('|'), c = Rd.canvas, g = c.getContext('2d');
+        g.clearRect(0, 0, c.width, c.height);
+        g.fillStyle = 'rgba(7, 12, 10, 0.55)';
+        g.fillRect(0, 0, c.width, c.height);
+        g.fillStyle = '#5be3a6';
+        g.fillRect(0, c.height - 4, c.width, 4);
+        [['CARRY', parts[0]], ['TOTAL', parts[1]]].forEach(function (kv, i) {
+            var x = c.width * (0.25 + 0.5 * i);
+            g.textAlign = 'center';
+            g.fillStyle = 'rgba(220, 240, 230, 0.75)';
+            g.font = '600 20px system-ui, sans-serif';
+            g.fillText(kv[0], x, 28);
+            g.fillStyle = '#ffffff';
+            g.font = '700 44px system-ui, sans-serif';
+            g.fillText(kv[1], x, 78);
+        });
+        Rd.tex.needsUpdate = true;
+        Rd.mesh.visible = true;
+        Rd.mesh.updateMatrix();
+        Rd.mesh.updateMatrixWorld(true);
+    }
+
+    // The hole's dressing is frozen once built (matrixAutoUpdate off), and
+    // the bay's two balls are in it: their matrices are kept by hand.
+    function showBayMesh(m, x, y, z, r) {
         m.visible = true;
         m.scale.setScalar(r);
-        m.position.set(D.x, D.y, D.z);
-        // The hole's dressing is frozen once built (matrixAutoUpdate off),
-        // and this is in it: its matrices are kept by hand.
+        m.position.set(x, y, z);
         m.updateMatrix();
         m.updateMatrixWorld(true);
     }
@@ -15135,6 +15250,7 @@
         R.seatDt = R.cam.mode === 'follow' && R.smooth.started ? dt : 0;
         seatFor(hole, ball, _seat);
         R.seatDt = 0;
+        if (R.baySeatOn && R.bay) bayEye(_seat);
         if (R.bayLook > 0 && R.bay) bayLook(_seat, R.bayLook);
         if (R.bayHold) { _seat.px = R.bayHold.x; _seat.py = R.bayHold.y; _seat.pz = R.bayHold.z; }
         stepWipe(dt);
@@ -16019,6 +16135,10 @@
 
         syncMovers(world.time);
         rollBall(world.ball, dt);
+        if (R.bay) {
+            stepBayBall(dt, world, !!(world.moving && !R.wasMoving));
+            stepReadout(world, !!(world.moving && !R.wasMoving));
+        }
         stepLate();
         if (R.ballMats) {
             R.ballMats.uniforms.uGbTime.value = R.clock;
@@ -16068,6 +16188,7 @@
         }
         if (baySeat && !R.bayAnchor) baySeat = false;
         if (baySeat) lens = 0;
+        R.baySeatOn = baySeat;
         /* …and under it only by its weight, so the lens closes as the chase
            hands back to the follow seat, not in a third of a second after it
            has gone (v1.249.0: 58.5° back to 52° on a drive's landing). */
@@ -16106,12 +16227,16 @@
         // rather than joining across the ground it rolled over.
         var flying = !world.grounded || (world.warping && tailed);
         if (world.moving && !flying) R.trailBreak = true;
+        /* In the bay the streak and a bought trail's particles are the
+           picture's, from the screen on, never the room's (stepBayBall). */
+        var inBay = R.bay && !R.bay.userData.drop.on;
+        if (inBay) tailed = false;
         if (world.moving && speed > 1.2 && tailed && flying) {
             if (R.trailBreak) { R.trailBreak = false; clearTrail(); }
             R.trailOn = true;
             // As wide as the ball is drawn (`lookFor`), and through its middle.
             R.trailW = R.look;
-            pushTrail(world.ball.x, R.ball.position.y, world.ball.z, speed);
+            pushTrail(world.ball.x, R.bayFly ? world.ball.y : R.ball.position.y, world.ball.z, speed);
         } else if (R.trailOn) {
             // The streak does not vanish when the ball stops: it runs out
             // behind it, the same fade it had while moving.
@@ -16123,8 +16248,8 @@
         if (R.trailFx) {
             if (world.moving && speed > 1.2 && tailed) {
                 var tu = C.BALL_R * R.look;
-                G3.trails.emit(R.trailFx, dt, world.ball.x, R.ball.position.y, world.ball.z, tu,
-                    flying ? null : R.ball.position.y - tu);
+                G3.trails.emit(R.trailFx, dt, world.ball.x, R.bayFly ? world.ball.y : R.ball.position.y, world.ball.z, tu,
+                    flying ? null : (R.bayFly ? world.ball.y : R.ball.position.y) - tu);
             } else G3.trails.lift(R.trailFx);
             stepTrailFx(dt);
         }
@@ -16147,7 +16272,6 @@
         watchWarp(world, dt);
         var struck = !!(world.moving && !R.wasMoving);
         stepLaunch(dt, world, speed);
-        if (R.bay) stepBayBall(dt, world, struck);
         R.bayLook = baySeat ? (R.bayLook || 0) + ((world.moving || world.sunk ? 1 : 0) - (R.bayLook || 0)) * (1 - Math.exp(-6 * (dt || 0))) : 0;
         /* …and the eye is held where it stood at the strike: the address
            seat itself moves as the drag is let go, which walked it three
