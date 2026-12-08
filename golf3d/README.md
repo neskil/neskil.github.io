@@ -7963,6 +7963,38 @@ next to the sound chips because it is the same kind of decision — the thing yo
 turn off when the fan gets loud. Remembered *off* rather than on, so a machine
 that has never been asked gets the good one.
 
+#### The long game's water knows its shore (v1.360.0)
+
+The owner: "see if we can improve the look of the water … for water on the
+actual map as hazard — for the mini golf ones they are alright as is." So the
+ponds, meres and burns of the open courses, and the scenery creek round them,
+compile the same shader with two more defines, `SHORE` and `FLOW`; mini golf
+water never sets either and draws exactly as before (`shader-tests.html` →
+"LONG-GAME WATER" holds both halves of that).
+
+- **The sheet is told where the bank is.** A long-game pond's top is no
+  longer the box's face but a grid over its rectangle (`render.js →
+  shoreSheet`). Each point asks `P.surfaceTop` how deep the water is there —
+  a hollow's floor, a pad's top, or nothing, which is the open box of a dug
+  pond — and a signed distance to the waterline is seeded where the depth
+  crosses zero along a grid edge and swept out both ways (8-neighbour
+  chamfer), so it lands on the line where the ground really cuts the water.
+  The rectangle's edge counts as shore too (that is the kerb). Baked into
+  `attribute vec4 shore`: distance, depth, and for a burn its distance down
+  and across `w.line`; `attribute vec2 flow` is the burn's way downstream.
+  Fully dry cells are left out. The creek's ribbon bakes the same two
+  attributes by hand (edges are the bank, the middle a third of a unit deep).
+- **Both paths:** shallows that lighten and clear towards the bank (alpha
+  drops to 0.55 at the edge, so the bank shows through instead of stopping at
+  a ruled line), a soft bright fringe right at the waterline, and on a burn
+  two ripple trains with their crests across the channel travelling down it,
+  phased on the distance *along the line* so they follow its bends. Two
+  cosines, under the same wave LOD as the sea — phones get the burn running.
+- **Pretty only:** the fringe broken into lace that laps in and out, a fainter
+  second line further out, caustics (two ridged noises drifting against each
+  other) on the shallow bed in sun, and flecks of foam carried downstream on a
+  burn, long along the line and thin across it.
+
 ### Light
 
 Three lights, and the weather sets all three. The sun changes most — an

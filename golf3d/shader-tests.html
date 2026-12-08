@@ -477,6 +477,52 @@
                recompile rather than rebuilding the hole, which is a different
                code path from either of the two above and the one a player
                actually takes. */
+            /* The long game's water (render.js → shoreSheet, addCreek) is
+               the same shader with SHORE and FLOW defined and two attributes
+               baked per vertex. Both paths have to compile with them, a burn
+               has to get both, and mini golf has to get neither — its water
+               is meant to look exactly as it did. */
+            (function () {
+                section('LONG-GAME WATER (SHORE, FLOW)');
+                assert('the water shaders read the attributes render.js bakes',
+                    /attribute vec4 shore;/.test(SH.WATER_VS) && /attribute vec2 flow;/.test(SH.WATER_VS) &&
+                    /vShore/.test(SH.WATER_FS) && /vFlow/.test(SH.WATER_FS));
+                var wh = G3.courseById('whinstone'), burnHole = wh && wh.holes[3];
+                [true, false].forEach(function (pretty) {
+                    var label = pretty ? 'pretty' : 'plain';
+                    drainErrors();
+                    var built = attempt('Burnside builds and draws with ' + label + ' water', function () {
+                        R.setWaterQuality(pretty);
+                        R.buildHole(burnHole, wh.theme, null);
+                        renderOnce();
+                    });
+                    if (!built.ok) return;
+                    var flowing = [];
+                    R.state.scene.traverse(function (o) {
+                        if (o.isMesh && o.material && o.material.defines && 'FLOW' in o.material.defines) flowing.push(o);
+                    });
+                    assert('the ' + label + ' burn is drawn with shore and flow',
+                        flowing.length > 0 && flowing.every(function (o) {
+                            return 'SHORE' in o.material.defines && !!o.geometry.attributes.shore && !!o.geometry.attributes.flow;
+                        }), flowing.length + ' flowing meshes');
+                    var errs = drainErrors();
+                    assert('the ' + label + ' long-game water logs nothing', errs.length === 0, errs.join(' | ').slice(0, 400));
+                    var bad = unlinkedPrograms();
+                    assert('every program links with the ' + label + ' long-game water', bad.length === 0, bad.join(', '));
+                });
+                R.setWaterQuality(true);
+                var mini = G3.courseById('seaside');
+                var wetMini = mini && mini.holes.filter(function (h) { return h.water && h.water.length; })[0];
+                if (wetMini && attempt('a mini golf water hole builds', function () {
+                    R.buildHole(wetMini, mini.theme, null);
+                }).ok) {
+                    assert('mini golf water compiles without the shore path',
+                        R.state.waterMats.length > 0 && R.state.waterMats.every(function (m) {
+                            return !('SHORE' in m.defines) && !('FLOW' in m.defines);
+                        }));
+                }
+            })();
+
             section('THE WATER SWITCH');
             var switchReady = attempt('a pretty hole to flip the switch on', function () {
                 R.setWaterQuality(true);
