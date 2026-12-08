@@ -6254,7 +6254,10 @@ since that file is what every copy starts from; this is what was done.
   (`forge-finish b4-07 --tour popup`), the first keep with the world's
   things hard and out: `forge-finish --tour` now writes `outs` and `solid`
   with the ground and portals.js → `marks` builds them, and it keeps its
-  paint. Dropped for good (`--skip`): Sea of Wax (dropped), Red Sails (fixed
+  paint. Since v1.384.0 it is played the other way round, from the old
+  green's flat over the fold and down a chute between the scrolls to a
+  green in the clearing on the river's bank (the owner: "dull
+  placement"; portals.js has the numbers). Dropped for good (`--skip`): Sea of Wax (dropped), Red Sails (fixed
   three times, fun 1), the moor (fixed three times, look 1), the Temple of
   Artemis (1/1/1). Re-forged on the very patch they were rated on, with the
   new recipe, on the longest lean their ground allowed (the House and the

@@ -171,8 +171,8 @@ later copy, and its new score moves it in the queue.
 | 30 | The Stepped Side (`world-pyramid:0`) | 5 | nothing special; the lob cheats it; are worlds running fast? | — | **reworked v1.383.0**: the slope up to the cap was a governor — any pitch reached the top at a crawl and stopped by the flag at its front edge. The flag is at the back of the cap now with no kerb behind it, so the pitch-and-run is a weight: soft stops short, firm is off the back of the pyramid. Putter and mallet alone were tried and the ramps do not carry a rolled ball round the zig-zag (even the perfect bot gave up), so the wedge stays. The bot with hands 1.80 → 2.30, the lab's ace share 0.03%. The physics speed question not looked at. Not yet re-rated |
 | 31 | The Tree City (`world-treecity:0`) | 5 | a little boring; no fairway paint, all fairway | — | **paint reworked v1.356.0** (all fairway, no band paint) |
 | 32 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | **reworked v1.360.0**: a burn just past the sand belt where the driver used to land, so the drive is a real lay-up-or-carry (bot with hands 3.42 → 3.92, wet 0.17 a round); not yet re-rated |
-| 33 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | open |
-| 34 | The Pop-Up Book (`world-popup:0`) | 6 | dull placement | — | open |
+| 33 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | open — measured after v1.383.0 and left: the 45° kicker turns a ball 13° short of square (RESTITUTION, see v1.382.0), so the holing line is 1.5° right of straight up the bridge, which is the hard angle. Squaring the kicker made straight-up-the-bridge hole at any firm weight (lab 0.33% → 1.36%, the bot with hands 29 aces in 40). A fix needs the square kicker plus a reason for weight after it (water past the cup, cup off the exit line), checked with both bots |
+| 34 | The Pop-Up Book (`world-popup:0`) | 6 | dull placement | — | **reworked v1.384.0**: it ran down the plain half of the page, never among the world's things (bot with hands 2.40, never wet). Turned round: tee on the old green's flat, green in the clearing among the paper scrolls on the river's bank, reached only by the chute off the fold's crest. A full wedge over the crest and down the chute is the two; stop on top for the safe three; too firm is in the river. Bot with hands 3.10, 0.05 wet a round |
 | 35 | Opening Drive (`parkland:0`) | 7 | very nice looking | everything | — |
 | 36 | The Hairpin (`seaside:2`) | 7 | (no note) | — | — |
 | 37 | The Line (`works:3`) | 7 | fun, a bit easy | — | open |
@@ -478,3 +478,9 @@ Those were written before this file and hold the notes but not every score.
   to a flag is a speed governor — it hands every ball over at the same
   crawl — so a flag at the top of one is easy whatever came before it. Put
   the flag where the ball has to arrive with pace, and something behind it.
+- **v1.384.0**: The Pop-Up Book reworked (polish queue #34). "Placement"
+  on a tour hole means where it sits in its world (The Hill of Round Doors:
+  "redo hole placement in the world"), so the hole was moved into the busy
+  part of its own ground rather than given furniture: the world's scrolls
+  round the green and its river behind it. Island Green (#33) was measured
+  and left: see its row for why the square kicker made it a giveaway.
