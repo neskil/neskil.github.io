@@ -3320,7 +3320,7 @@ around diamond passes, crescents, switchbacks, L-doglegs and amphitheatres.
 | 2 | Caldera Crossing | 5 | A huge volcanic caldera lake fills the middle of the valley: follow the sweeping west-and-north crescent shore in three, or leap onto the volcanic island in the lake to cut across the water. |
 | 3 | Crimson Bridge | 3 | Elevated basalt plateaus over a roaring mountain river gorge: carry the whole canyon diagonally straight at the flag, or play out to the east bench and cross the sweeping curved hover bridge. |
 | 4 | Switchback Ridge | 5 | A climbing mountain road in sweeping terraces from southeast to northwest: follow the wide east switchback round a high mountain tarn, or thread the narrow west ridge shortcut to the summit. |
-| 5 | Two Valleys | 4 | A hard L-shaped dogleg right round a wooded basalt spur: play safe up the north valley and cross the brook, or fly the spur into the east valley for a dry wedge up the throat. |
+| 5 | Two Valleys | 4 | A dogleg left round a wooded basalt spur, off a bluff. Since v1.375.0 a brook comes in off the east woods and runs diagonally across the far valley exactly where a full drive runs out, then up between the two valleys: bite off as much of the diagonal as you dare, lay up short with a 3 wood, or go up the right-hand valley and cross the brook on the approach. Then a big green (12.4 × 10) with the pin on a top tier back left, a false front, a hollow and a pot behind, and bunkers short left and right. Eight units longer (70). Bot with hands 2.90 → 3.33. |
 | 6 | The Summit Shrine | 5 | Grand closer through a crimson torii gate into a three-way volcanic amphitheatre climbing to a sacred bowl green: the tighter west crag trail, the wide east terrace, or the bold island leap through the heart of the gorge. |
 
 The perfect bot plays it in 14 against par 26 (every par 4 and par 5 drive
@@ -5218,7 +5218,7 @@ is the place.
 | Aurora Drift | Aurora Fjord | Three snow floes on the mirror fjord: a banked blue-ice arc round the right for the ace, or a wedge across the stepping floe on the left. |
 | The Orrery | Library with a Brass Orrery | A reading table under the long library's vault, the orrery's sun on it and one brass arm swinging round the sun from the right over to the left and back. Past it a row of books across the table with one taken out on the line to the flag: through the gap while the arm is over on the right, or round the left end of the row and back for a sure two (v1.369.0; the books are walls drawn as books, `kind: 'books'`, render.js → addBooks). |
 | The Cloud Ladder | The Cloud Armada | Four landings at four heights, 0.7 g, nothing rolls between them. |
-| Three Doors Down | Stairway Everywhere | Four landings and three doors in the floor; one putt can take two of them to the flag. |
+| Three Doors Down | Stairway Everywhere | Four landings and three doors in the floor. The left door is the sure way (through a second door to the landing by the flag, and a putt); the right one is smaller and comes out at the top of the stair, aimed down it: just enough weight to tip over the top is the ace, more is off the open far side (v1.375.0; it was a two-door ace at most weights). |
 | The Three-Body Problem | Airbrushed Black Hole | Three black holes and the cup where they cancel. |
 | The Forge | Black Glass and Lava | A belt running at a hammer, a pad over a river of iron, an anvil with a flag in it. |
 | The Iron River | Black Glass and Lava | Sculpted. A par four off the bridge over the lava canyon to a green far below on the east bank. |

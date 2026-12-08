@@ -11080,17 +11080,37 @@
         })(),
 
         (function () {
-            /* 5. Two Valleys (Par 4, 54 × 72, L-shaped dogleg right).
-               A sharp L-shaped dogleg right round a clustered basalt spur.
-               The safe north valley takes the wide left fairway and leaves an
-               approach east across a deep mountain brook to the green; the
-               daring line cuts northeast over the spur into the east valley
-               for a short dry wedge straight up the throat. */
+            /* 5. Two Valleys (Par 4, 54 × 72, L-shaped dogleg left).
+               A dogleg left round a clustered basalt spur, off a bluff, with
+               a brook that asks the question on both shots.
+
+               Reworked v1.375.0 (the owner, rated 3: "Too easy!", scored a
+               two). The drive used to fly the spur into the east valley and
+               run out forty units off the tee on open fairway, a 9 iron from
+               a flat green: the bot with hands 2.90, birdie nineteen rounds
+               in twenty. Now the brook comes in off the east woods and runs
+               diagonally across the east valley exactly where that drive
+               runs out, then turns up between the two valleys as it did. So
+               off the tee: bite off as much of the diagonal as you dare (the
+               further left, the further you can go before the water, and the
+               shorter the second), or lay up short with a 3 wood, or go up
+               the north valley and cross the brook on the approach. Every
+               way, the second is a mid iron.
+
+               And the short game is harder on a bigger green (RATINGS → meta
+               analysis, point 2): 9.0 × 7.8 → 12.4 × 10, a top tier back left
+               with the pin on it, a false front that turns a short ball back
+               off, a hollow behind for the one struck too far, and bunkers
+               where a pitch comes down short left and off the right, and a pot
+               in the hollow where an approach struck long finishes. */
             var spurTop = hakCrag(26.2, 24.5, 3.8, 5.2, 1.5, 12.4, 201), spur = spurTop[0];
-            var land = commons(0, [
-                [{ d: 8, y: 4.4 },    [6, rgh], [12, fwy], [36, rgh]],
+            var land = commons(-8, [
+                [{ d: 16, y: 4.4 },   [6, rgh], [12, fwy], [36, rgh]],
                 [{ d: 6, sz: -0.4 },  [54, rgh]],
-                [28,                  [6, rgh], [14, fwy], [13, rgh], [14, fwy], [7, rgh]],
+                [11.3,                [6, rgh], [14, fwy], [13, rgh], [14, fwy], [7, rgh]],
+                // The brook's band: rough across the east valley, its banks too steep to mow.
+                [8.7,                 [6, rgh], [14, fwy], [34, rgh]],
+                [8,                   [6, rgh], [14, fwy], [14, rgh], [13, fwy], [7, rgh]],
                 [22,                  [6, rgh], [18, fwy], [11, rgh], [15, fwy], [4, rgh]],
                 [8,                   [54, rgh]]
             ], { m: 12, multi: true });
@@ -11102,45 +11122,54 @@
                 [hill(39, 9, 4.2, 0.9), hill(13, 66, 4.0, 0.7)]
             );
             var g = carve(scoop(land.pads, { seed: 9882 }), field);
-            var brook = burn([[29.5, 42.5], [29.0, 50], [30.2, 57], [29.2, 65], [29.8, 72]], 1.75, 2.2, 9883);
-            var stream = pond(g, brook);
+            var brook = burn([[59, 36], [52, 33.5], [45.5, 30.5], [39.5, 28], [34.5, 28.5], [31, 33],
+                              [29.5, 40], [29.0, 47], [29.6, 54], [30.2, 59], [29.2, 65], [29.8, 72]], 1.75, 2.2, 9883);
+            var streams = [pond(g, brook, { freeboard: 0.5 })];
             var wet = clearOf(brook, 1.0);
+            var green = coast(inlay(g, 43, 56.5, 6.2, grn, 5.0), 0.07, 9884);
+            sculptGreen(g, green, [
+                terrace(45.2, 58.6, 1.8, 3.0, 0.26),         // the top tier, back left: the pin
+                spine(37.6, 51.3, 48.6, 51.5, 2.4, -0.18),   // the false front
+                knob(42.5, 63.6, 2.8, -0.3)                  // the hollow past the back
+            ]);
             // Its pinnacles are turned off the waterfall's lip.
             var fallRock = basalt(56, 62, 6.4, 6.8, 12.6, 14, 0);
             return hak({
                 name: 'Two Valleys', par: 4,
-                blurb: 'A hard dogleg right round a wooded basalt spur. Play safe up the north valley and cross the brook, or fly the spur into the east valley for a dry wedge in.',
+                blurb: 'A dogleg left round a basalt spur, and a brook across the far valley where a full drive runs out. Bite off what you dare, lay up, or go up the right-hand valley — then a big green with the pin on its top tier.',
                 pads: g.concat(spurTop,
                     basalt(45, 7, 6.8, 6.2, 11.4, 13),
                     fallRock, [
                     inlay(g, 19.5, 48, 1.4, snd, 1.2),
-                    inlay(g, 37.5, 57.5, 1.4, snd, 1.2),
-                    inlay(g, 42.5, 53, 4.5, grn, 3.9)
+                    green,
+                    inlay(g, 48.4, 49.3, 1.7, snd, 1.2),
+                    inlay(g, 35.0, 57.0, 1.2, snd, 1.8),
+                    inlay(g, 47.0, 64.0, 1.4, snd, 1.0)
                 ]),
                 // L-shaped boundary wrapping the north leg and east valley.
                 fence: [
-                    { x: -2, z: -2, w: 30, d: 68 },
+                    { x: -2, z: -10, w: 30, d: 76 },
                     { x: 24, z: 16, w: 32, d: 52 }
                 ],
-                water: [stream],
+                water: streams,
                 decor: [
-                    toro(7.5, 3.5, { yaw: 0 }),
-                    toro(16.5, 3.5, { yaw: 0 }),
-                    torii(30.0, 41.0, { yaw: 0 }),
+                    toro(7.5, -4.5, { yaw: 0 }),
+                    toro(16.5, -4.5, { yaw: 0 }),
+                    torii(13.0, 17.0, { yaw: 0 }),
                     torii(4.5, 46, { yaw: Math.PI / 2 }),
                     spill(fallRock, { yaw: -Math.PI / 2, w: 1.8 }),
                     shrine(43, 66.5, { yaw: Math.PI }),
                     pagoda(8, 65, { yaw: 0.5 })
                 ],
                 extra: [].concat(
-                    thicket([[25, 34, 2.6, 3.2, 8], [26.5, 15, 2.5, 2.6, 6]], 9885, { gap: 1.5, still: true, clear: wet }),
+                    thicket([[25, 34, 2.6, 3.2, 8], [26.5, 15, 2.5, 2.6, 6], [25.6, 51, 1.7, 7.0, 12]], 9885, { gap: 1.5, still: true, clear: wet }),
                     forest(-4, 34, 2.4, 18, 10, 9887, { fir: true, gap: 2.5 }),
-                    forest(58, 34, 2.4, 16, 9, 9889, { fir: true, gap: 2.5 }),
+                    forest(58, 34, 2.4, 16, 9, 9889, { fir: true, gap: 2.5, clear: wet }),
                     forest(15, 68, 5, 2.4, 6, 9891, { gap: 2.4, clear: wet }),
                     crags(34, 18, 1.2, 3, 9893, { s: 1.1, h: 0.8 }),
                     crags(21, 56, 1.1, 2, 9895, { s: 1.0, h: 0.7 })
                 ),
-                tee: { x: 12, z: 4.5 }, cup: { x: 42.5, z: 53.5 }
+                tee: { x: 12, z: -3.5 }, cup: { x: 45.2, z: 58.6 }
             });
         })(),
 
