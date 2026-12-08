@@ -12045,6 +12045,14 @@
         });
         $('menu-portals').addEventListener('click', takeJourney);
         $('menu-endless').addEventListener('click', takeEndless);
+        // The simulator's door: straight to the range's tee, as its card does.
+        if ($('menu-sim')) $('menu-sim').addEventListener('click', function () {
+            if (menuTaking) return;
+            menuTaking = true;
+            maybeAutoFullscreen();
+            closeMenu();
+            newRound('range');
+        });
         // The live worlds behind the tour's holes, on or off (render.js → setLive).
         // It lives in ⚙ Settings; the tiny link under the World Tour grid it
         // used to be was too small to find or hit on a phone.

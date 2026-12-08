@@ -5960,6 +5960,28 @@ body.lane-swing .swipe-hint {
    five worlds' colours come up out of the dark and rush past, faster as they
    near (an ease-in), which reads as riding forward through one world after
    the next; on top, the sign for for ever with a light running round it. */
+/* The simulator's door: full width under the two above, its eye a little
+   impact screen with a ball's flight on it (index.html → #menu-sim). */
+.menu-featured .sim-door { grid-column: 1 / -1; }
+.sim-door { --cg-tint: #5be3a6; }
+.sim-eye {
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle, #1b2a22 0, #0d1512 70%);
+    transition: transform 0.25s ease-out;
+}
+.door:hover .sim-eye { transform: scale(1.06); }
+.sim-eye svg { width: 2.2rem; height: 2.2rem; }
+.sim-scr { fill: #2f6b45; stroke: #5be3a6; stroke-width: 1; }
+.sim-arc { fill: none; stroke: #f2f2ee; stroke-width: 1.1; stroke-linecap: round; stroke-dasharray: 2 1.4; }
+.sim-ball { fill: #f2f2ee; }
+.topbar-menu button.chip.tm-sim {
+    border-color: rgba(91, 227, 166, 0.5);
+    background: #16201b linear-gradient(115deg, rgba(91, 227, 166, 0.14), rgba(91, 227, 166, 0.03) 60%, rgba(91, 227, 166, 0.08));
+}
+.topbar-menu button.chip.tm-sim:hover { border-color: #5be3a6; }
+.tm-sim .tm-go { color: #5be3a6; }
+.tm-sim::after { display: none; }
 .endless-door { --cg-tint: #8fc9b0; }
 .endless-eye {
     --eye-a: #12302a;
