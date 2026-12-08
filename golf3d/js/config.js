@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.366.0';
+G3.VERSION = '1.366.1';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -370,7 +370,7 @@ G3.CONFIG = {
             normal: { TOL: 6 * Math.PI / 180,   SPAN: 15 * Math.PI / 180, FLOOR: 0.75 },
             hard:   { TOL: 1.8 * Math.PI / 180, SPAN: 7 * Math.PI / 180,  FLOOR: 1 }
         },
-        TIGHTEN: 0.45,   // 0.35 until v1.361.2 (the owner: "too easy, especially on long shots")
+        TIGHTEN: 0.65,   // 0.35 until v1.361.2 (the owner: "too easy, especially on long shots"), 0.45 until v1.366.1 ("still a bit too easy … straight with driver at full speed"): at 130% the clean bands are 35% of a full swing's
         TIMING: {
             /* Rhythm also asks for a sensible pace: the swipe up near PACE
                seconds, PACE_TOL doublings either side clean, PACE_SPAN more
