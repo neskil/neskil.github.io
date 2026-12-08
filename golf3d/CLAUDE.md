@@ -43,7 +43,10 @@ point at them.
   solving and not always do straight max shots each time." So prefer a hole
   that makes the player choose a club, a line or a lay-up over one that is
   polished but played flat out; a hazard where a full shot would land is
-  worth more than another tidy edge.
+  worth more than another tidy edge. On the long game, every rework also
+  makes the short game harder, on bigger greens (the owner, the same day:
+  "Short game in general is too easy" and "It's nice with bigger greens in
+  general"; RATINGS → meta analysis, point 2).
 - **Finish on `master`, without being asked** — the ship loop in the root
   [CLAUDE.md](../CLAUDE.md) (bump, merge with `tools/merge-master.mjs`,
   re-verify the merged result, `check-merges`, push). Don't open a PR unless

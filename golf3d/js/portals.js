@@ -192,7 +192,7 @@
        `u` is how far along that world's own flight path the tee stands,
        `scale` its units to one of ours, `lift` and `turn` a nudge up and
        round (backdrop.mjs → anchorFor). */
-    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "fjord": ["aurora-fjord", {"u": 0.52, "at": {"x": 0, "z": 310, "y": 0.2, "yaw": 3.1416, "scale": 2.2}}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [14.9, 2.4, 1.7], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 3.2, "turn": -0.48, "dx": 7}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "popup": ["paper-kingdom", {"reach": 2.5, "u": 0.35, "at": {"x": 299.3, "z": 190.32, "y": 1.23, "yaw": -1.1232, "scale": 3}}], "treecity": ["lamps-among-golden-leaves", {"reach": 2.5, "u": 0.2, "at": {"x": -14.17, "z": -159.94, "y": 0.51, "yaw": -2.6074, "scale": 3}}], "glowwood": ["glowwood", {"u": 0.8, "at": {"x": 26.9, "z": 247, "y": 12.3, "yaw": 3.1416, "scale": 2.241}}], "moor": ["carded-moor", {"reach": 2.5, "u": 0.2, "at": {"x": 33.31, "z": -161.52, "y": -0.28, "yaw": 2.4306, "scale": 0.659}}], "bamboo": ["bamboo-surf", {"reach": 2.5, "u": 0.2, "at": {"x": 168.21, "z": 261.31, "y": -8.11, "yaw": -2.007, "scale": 1.648}}], "stampede": ["running-wall", {"reach": 2.5, "u": 0.2, "at": {"x": 0, "z": -150.13, "y": -8.32, "yaw": 3.1416, "scale": 0.685}}]};
+    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "fjord": ["aurora-fjord", {"u": 0.52, "at": {"x": 0, "z": 310, "y": 0.2, "yaw": 3.1416, "scale": 2.2}}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [14.9, 2.4, 1.7], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 3.2, "turn": -0.48, "dx": 7}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}, "hide": ["@aOrb"]}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "popup": ["paper-kingdom", {"reach": 2.5, "u": 0.35, "at": {"x": 299.3, "z": 190.32, "y": 1.23, "yaw": -1.1232, "scale": 3}}], "treecity": ["lamps-among-golden-leaves", {"reach": 2.5, "u": 0.2, "at": {"x": -14.17, "z": -159.94, "y": 0.51, "yaw": -2.6074, "scale": 3}}], "glowwood": ["glowwood", {"u": 0.8, "at": {"x": 26.9, "z": 247, "y": 12.3, "yaw": 3.1416, "scale": 2.241}}], "moor": ["carded-moor", {"reach": 2.5, "u": 0.2, "at": {"x": 33.31, "z": -161.52, "y": -0.28, "yaw": 2.4306, "scale": 0.659}}], "bamboo": ["bamboo-surf", {"reach": 2.5, "u": 0.2, "at": {"x": 168.21, "z": 261.31, "y": -8.11, "yaw": -2.007, "scale": 1.648}}], "stampede": ["running-wall", {"reach": 2.5, "u": 0.2, "at": {"x": 0, "z": -150.13, "y": -8.32, "yaw": 3.1416, "scale": 0.685}}]};
     function add(w) {
         w.hole.scene = w.scene || w.id; w.hole.worldId = w.id; w.hole.theme = w.theme;
         var q = PLACES[w.id];
@@ -1092,26 +1092,46 @@
     /* Inside a snow globe, seconds after somebody shook it. The floor is
        snow and the glass curves up out of it all the way round, so a ball
        sent at the wall climbs it, runs round and comes back down further
-       on. Three firs stand in the middle across the straight line. Round
-       them along the floor is two putts; up the glass and round in one,
-       at the weight that brings it down off the bank by the flag, is the
-       ace. The flag is a little right of the firs, so it is the right-hand
-       glass that brings it down there; too hard and it rattles along the
-       rail at the top of the bank. */
+       on. Three firs stand in the middle across the straight line, and
+       between them and the flag lies a frozen pond, which keeps all the
+       pace a ball brings on to it: the putt round the firs has to be
+       weighed for the snow beyond the ice, not for the ice.
+
+       The glass is the bold way, up the right-hand side and round to come
+       down by the flag. It used to be a sure thing: a rim ran right round
+       the top, a full-power ball hit it and dropped back down the glass on
+       to the cup every time (the bot with hands aced 23 rounds in 30), and
+       a ball at full power has no weight to get wrong. So the rim is gone
+       from the lower right, where a full-power ball meets the glass: too
+       firm there and it is over the top and out of the globe. A ball that
+       rides the curve without reaching the top is the ace (0.18% of the
+       sweep), and the floor is two putts.
+
+       The world's own skaters circle the pond the globe stands on, and went
+       straight through it (the owner: "clipping with world animations");
+       the place hides them (`hide: ['@aOrb']`, backdrop.mjs). */
     add({
         id: 'globe', title: 'The Snow Globe', world: 'The Shaken Globe', kind: 'home', tier: 2,
-        caption: 'Inside a snow globe. Three firs in the middle, and the glass curving up all round.',
+        caption: 'Inside a snow globe. Three firs, a frozen pond, and the glass curving up all round, with no rim on the lower right.',
         theme: 'globe',
         hole: world({
             name: 'The Snow Globe', par: 3, bag: ROLL,
-            blurb: 'The firs shut the straight line. Walk round them on the floor \u2014 or send it up the glass and let the curve bring it round to the flag.',
+            blurb: 'The firs shut the straight line and the pond past them keeps every bit of pace. Or ride the right-hand glass round to the flag — it has no rim low down, so not too firm.',
             pads: [(function () {
                 var p = disc(0, 0, 6.2, 0, 'green');
                 p.bumps = [channel(0, 0, 6.2, 1.9, 1.3)];
                 return p;
+            })(), (function () {
+                // The frozen pond, laid over the snow between the firs and the flag.
+                var p = circle(-0.2, 2.4, 1.3, 'ice');
+                p.layer = 1;
+                return p;
             })()],
-            extra: A.arc(0, 0, 6.2, 0, TAU, { drawn: 'rail', h: 0.5, base: 1.2, n: 32 }).concat([
-            ]).concat(fir(0, 0, 0.8, 2.4), fir(-0.9, 0.6, 0.6, 1.9), fir(0.9, 0.6, 0.6, 1.9)),
+            /* The rim along the top of the glass, all the way round but for
+               the lower right (−45° to +30°, from +x): where a full-power
+               ball up the right-hand side would meet it. */
+            extra: A.arc(0, 0, 6.2, Math.PI / 6, 1.75 * Math.PI, { drawn: 'rail', h: 0.5, base: 1.2, n: 32 })
+                .concat(fir(0, 0, 0.8, 2.4), fir(-0.9, 0.6, 0.6, 1.9), fir(0.9, 0.6, 0.6, 1.9)),
             tee: { x: 0, z: -3.8 }, cup: { x: 0.9, z: 3.6 }
         })
     });

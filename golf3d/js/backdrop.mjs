@@ -773,11 +773,22 @@ function frameOf(W, place, dt, cam, w, h, clear, A, c, crossed) {
     /* What the world's own flight carries along with its camera (a ship
        flown from behind, a boat ridden) is, from the tee, a hull across the
        bottom of the picture: `place.hide` names it, and after the world has
-       posed it for the frame it is put away. */
+       posed it for the frame it is put away. A name starting with `@` is
+       a geometry attribute instead: every mesh whose geometry carries it is
+       put away. That is for a crowd with no name, moved in its own vertex
+       shader — the Shaken Globe's skaters (`aOrb`), who skate round the pond
+       the Snow Globe stands on and went straight through it. */
     if (place.hide) {
         // Kept on the world, not the place: a place outlives its world, and
         // a list kept on it held a thrown-away world's whole scene in memory.
-        if (!W.hid || W.hid.place !== place) W.hid = { place, list: place.hide.map((n) => W.scene.getObjectByName(n)).filter(Boolean) };
+        if (!W.hid || W.hid.place !== place) {
+            const list = [];
+            for (const n of place.hide) {
+                if (n[0] !== '@') { const o = W.scene.getObjectByName(n); if (o) list.push(o); continue; }
+                W.scene.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes[n.slice(1)]) list.push(o); });
+            }
+            W.hid = { place, list };
+        }
         for (const o of W.hid.list) o.visible = false;
     }
     let dw = w, dh = h;
