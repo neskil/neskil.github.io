@@ -10932,8 +10932,73 @@
         part(0.05, 0.1, 0.05, 0.18, 0.05, 0, unit);
         // A little inside the walls, so the camera never shows a wall edge-on.
         bay.userData.box = { x0: x0 + 0.2, x1: x1 - 0.2, z0: z0 + 0.2, z1: z1 - 0.3, y1: B.H - 0.5 };
+        /* Where the picture is: the plane the ball goes through, and the
+           opening it can go through (inside the posts, over the sill, under
+           the header). */
+        bay.userData.screen = { z: z1 - 0.16, x0: x0 + post, x1: x1 - post, y0: sill, y1: B.HEADER };
+        // The ball that hits the screen and drops (stepBayBall). Plain white:
+        // it is the real ball in the room, not the one in the picture.
+        var drop = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12),
+            new THREE.MeshLambertMaterial({ color: 0xf2f2ee }));
+        drop.visible = false;
+        drop.castShadow = false;
+        bay.add(drop);
+        bay.userData.drop = { mesh: drop, on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, prevZ: null };
         g.add(bay);
         R.bay = bay;
+        R.bayAnchor = null;
+    }
+
+    /* The simulator's two balls (the owner: "the camera should stop at tee
+       and the screen should continue but the ball drop to the ground"). The
+       ball the physics flies is the one in the picture: it goes out through
+       the screen and on down the range, watched from the seat, which stays
+       where it was at address (bayAnchor, frame). The ball in the room hits
+       the screen where the flight crossed it and drops to the carpet, the
+       way a real ball does in a bay. Decoration: physics never hears of it. */
+    /* Once the ball is struck the seat stays put but looks up from the mat
+       to the middle of the screen, where the flight is (frame eases `w`). */
+    function bayLook(seat, w) {
+        var S = R.bay.userData.screen, yaw = R.cam.lock ? R.cam.bearing : R.cam.yaw;
+        var d = Math.max(1, (S.z - seat.pz) / Math.max(0.3, Math.cos(yaw)));
+        var tx = seat.px + Math.sin(yaw) * d, tz = seat.pz + Math.cos(yaw) * d, ty = (S.y0 + S.y1) * 0.45;
+        seat.tx += (tx - seat.tx) * w; seat.ty += (ty - seat.ty) * w; seat.tz += (tz - seat.tz) * w;
+    }
+    var BAY_DROP = { BACK: 0.12, SIDE: 0.4, G: 9.8, BOUNCE: 0.35, ROLL: 2.5, FLOOR: 0.06 };
+    function stepBayBall(dt, world, struck) {
+        var D = R.bay.userData.drop, S = R.bay.userData.screen, b = world.ball, m = D.mesh;
+        var r = C.BALL_R * R.look;
+        if (struck) { D.on = false; m.visible = false; D.prevZ = null; }
+        if (world.moving && !D.on && D.prevZ !== null && D.prevZ < S.z && b.z >= S.z) {
+            // Through the screen: the room's ball stops on it and drops.
+            D.on = true;
+            D.x = Math.max(S.x0 + r, Math.min(S.x1 - r, b.x));
+            D.y = Math.max(S.y0 + r, Math.min(S.y1 - r, b.y));
+            D.z = S.z - r;
+            D.vx = b.vx * BAY_DROP.SIDE;
+            D.vy = Math.min(b.vy, 0) * 0.2;
+            D.vz = -Math.abs(b.vz) * BAY_DROP.BACK;
+        }
+        D.prevZ = world.moving ? b.z : null;
+        if (!D.on) return;
+        var floor = BAY_DROP.FLOOR + r, h = Math.min(dt || 0, 0.05);
+        D.vy -= BAY_DROP.G * h;
+        D.x += D.vx * h; D.y += D.vy * h; D.z += D.vz * h;
+        var bx = R.bay.userData.box;
+        if (D.x < bx.x0 + r || D.x > bx.x1 - r) { D.x = Math.max(bx.x0 + r, Math.min(bx.x1 - r, D.x)); D.vx = -D.vx * 0.3; }
+        if (D.y <= floor) {
+            D.y = floor;
+            D.vy = Math.abs(D.vy) > 0.6 ? -D.vy * BAY_DROP.BOUNCE : 0;
+            var f = Math.exp(-BAY_DROP.ROLL * h);
+            D.vx *= f; D.vz *= f;
+        }
+        m.visible = true;
+        m.scale.setScalar(r);
+        m.position.set(D.x, D.y, D.z);
+        // The hole's dressing is frozen once built (matrixAutoUpdate off),
+        // and this is in it: its matrices are kept by hand.
+        m.updateMatrix();
+        m.updateMatrixWorld(true);
     }
 
     /* ── gravity tiles: the hole folds, the physics does not ─────────────
@@ -14892,6 +14957,8 @@
         R.seatDt = R.cam.mode === 'follow' && R.smooth.started ? dt : 0;
         seatFor(hole, ball, _seat);
         R.seatDt = 0;
+        if (R.bayLook > 0 && R.bay) bayLook(_seat, R.bayLook);
+        if (R.bayHold) { _seat.px = R.bayHold.x; _seat.py = R.bayHold.y; _seat.pz = R.bayHold.z; }
         stepWipe(dt);
         R.camGap = Infinity;   // camSettled(): set below, only on the plain seat
         if (R.drop && dropCamera(dt)) return;
@@ -15813,6 +15880,16 @@
         var speed = Math.hypot(world.ball.vx, world.ball.vy, world.ball.vz);
         var lens = C.SPEED_LENS === undefined ? 1 : C.SPEED_LENS;
         var longH = G3.longHole(world.hole);
+        /* In the simulator bay the seat stays at the tee for the whole shot
+           (stepBayBall says why): no chase, no short-game glide, no lens. It
+           is anchored where the ball sat at address, not on the ball. */
+        var baySeat = !!R.bay && R.cam.mode === 'follow' && !R.fly && !R.replay && !R.dive && !R.lap;
+        if (R.bay && !world.moving && world.hole.tee &&
+            Math.abs(world.ball.x - world.hole.tee.x) + Math.abs(world.ball.z - world.hole.tee.z) < 0.5) {
+            R.bayAnchor = { x: world.ball.x, y: world.ball.y, z: world.ball.z, vx: 0, vy: 0, vz: 0 };
+        }
+        if (baySeat && !R.bayAnchor) baySeat = false;
+        if (baySeat) lens = 0;
         /* …and under it only by its weight, so the lens closes as the chase
            hands back to the follow seat, not in a third of a second after it
            has gone (v1.249.0: 58.5° back to 52° on a drive's landing). */
@@ -15892,9 +15969,21 @@
         watchWarp(world, dt);
         var struck = !!(world.moving && !R.wasMoving);
         stepLaunch(dt, world, speed);
-        watchShort(world, dt, struck);
-        watchChase(world, dt);
-        updateCamera(world.hole, world.ball, dt);
+        if (R.bay) stepBayBall(dt, world, struck);
+        R.bayLook = baySeat ? (R.bayLook || 0) + ((world.moving || world.sunk ? 1 : 0) - (R.bayLook || 0)) * (1 - Math.exp(-6 * (dt || 0))) : 0;
+        /* …and the eye is held where it stood at the strike: the address
+           seat itself moves as the drag is let go, which walked it three
+           units towards the screen and back. */
+        if (baySeat && struck) R.bayHold = R.smooth.pos.clone();
+        else if (!baySeat || (!world.moving && !world.sunk && R.bayLook < 0.05)) R.bayHold = null;
+        if (baySeat) {
+            R.chase = null; R.shortCam = null; R.above = null;
+            updateCamera(world.hole, R.bayAnchor, dt);
+        } else {
+            watchShort(world, dt, struck);
+            watchChase(world, dt);
+            updateCamera(world.hole, world.ball, dt);
+        }
         motionBlur(dt, world, speed);
         if (R.fx && G3.postfx.lens) G3.postfx.lens(lensList());
 
