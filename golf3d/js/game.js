@@ -915,7 +915,9 @@
     function maybeFly() {
         if (!booted || !state || !state.world) return;
         if (!state.flyPending) return;
-        if (!flyWanted()) { state.flyPending = false; syncFlyHint(); return; }
+        // The range has no sweep: you are in the bay at the mat (the owner:
+        // "no need for intro sequence").
+        if (!flyWanted() || state.course.isRange) { state.flyPending = false; syncFlyHint(); return; }
         if (modalUp()) return;
         state.flyPending = false;
         // The card went up with the hole; if a sweep is starting it becomes

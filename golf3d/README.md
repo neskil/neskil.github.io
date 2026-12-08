@@ -851,7 +851,21 @@ shots", and then for it to be indoors. So the range is a simulator bay now:
   it flies out through the screen and down the range. A second, plain white
   ball (`userData.drop`) stops on the screen where the flight crossed it and
   drops to the carpet, bounces and rolls; it stays there until the next
-  strike. The bay is frozen dressing (matrixAutoUpdate off), so that ball's
+  strike. Once the flight is through the screen the ball's skin is the
+  room ball's (`R.bayFly`) and the picture's ball is plain white; the
+  streak, a bought trail's particles and the tracer are never drawn in the
+  room and start on the picture's flight where it went through the screen
+  (the owner: "no trail for in room, only when it hit the screen").
+- **The readout on the screen** (`stepReadout`): CARRY and TOTAL in a
+  see-through strip at the top of the picture, carry once the flight comes
+  down and total once it stops, left up until the next strike. A canvas
+  texture redrawn only when its words change.
+- **No parallax** (`bayEye`): in the bay the eye is one fixed point behind
+  the mat, and aiming, looking up or down, the backswing and a zoom only
+  turn the view about it, so the screen and the room never slide across
+  each other. The look turns `BAY_EYE.TURN` of the aim, or the ball leaves
+  a portrait phone's picture at thirteen degrees. And no flyover on the
+  range (game.js `maybeFly`). The bay is frozen dressing (matrixAutoUpdate off), so that ball's
   matrices are kept by hand — set only its position and it stays at the
   origin, unseen.
 - **The monitor** (`js/monitor.js`, game.js → "the launch monitor"): every
