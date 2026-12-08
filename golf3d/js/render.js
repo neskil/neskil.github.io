@@ -10568,6 +10568,20 @@
         liner.position.set(cup.x, cup.y + (lift - CD) / 2, cup.z);
         group.add(liner);
 
+        /* The collar: a dark ring from the liner out under the grass, a hair
+           below the lip. The grass is cut a shade wider than the cup (×1.08,
+           so no blade hangs over the rim), and where nothing under it fills
+           that sliver — Coral Keys' greens, laid into sand over the sea — the
+           sea a half-unit down showed through as a pale ring round every cup,
+           plainest on the victory lap after a hole-out (the owner's
+           screenshot). Where a cap does fill it, the cap is above this and
+           wins, so it changes nothing there. */
+        var collarG = new THREE.RingGeometry(HR - 0.006, HR * 1.16, 32, 1);
+        collarG.rotateX(-Math.PI / 2);
+        var collar = new THREE.Mesh(collarG, new THREE.MeshLambertMaterial({ color: 0x14170f }));
+        collar.position.set(cup.x, cup.y + lift - 0.004, cup.z);
+        group.add(collar);
+
         /* On a sculpted hole with its world on screen there is no green:
            the ground is the world's picture, and inside the hole's plan the
            plate pushes that picture to the far plane. So nothing hid the
