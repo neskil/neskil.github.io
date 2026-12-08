@@ -384,6 +384,17 @@
         return Math.min(1, (a - tol) / feelOf(feel).SPAN) * (angle > 0 ? 1 : -1);
     }
 
+    /* A lean inside the clean band bends the ball a little that way
+       (CONFIG.SWIPE.LEAN); + is right, like `curve`. Nothing under DEAD of
+       the band, and the band is this shot's own (narrower past 100%). */
+    function swipeLean(angle, over, feel, tolMult, longGame, chip) {
+        var L = C.SWIPE.LEAN;
+        if (!L || assist) return 0;
+        var tol = swipeTol(over, feel, false, tolMult, longGame, chip), dead = tol * L.DEAD, a = Math.abs(angle || 0);
+        if (a <= dead) return 0;
+        return Math.min(1, (a - dead) / Math.max(1e-6, tol - dead)) * L.CURVE * (angle > 0 ? 1 : -1);
+    }
+
     /* How long each half of the swing took, from the samples [x, y, t]: the
        pull from the press to where it first reached nine-tenths of its depth,
        and the swipe from where it last left the bottom tenth to the crossing.
@@ -764,6 +775,7 @@
         var timing = opt.timing || 'off';
         var flightMode = timing === 'tempo' && !putt;
         if (timing === 'tempo' && putt) timing = 'rhythm';
+        var lean = putt || shape ? 0 : swipeLean(angle, over, opt.feel, tolMult, longGame, chip);
         var straight = loop || curve ? 0 : Math.max(0, 1 - Math.abs(angle) / Math.max(1e-6, swipeTol(over, opt.feel, putt, tolMult, longGame, chip)));
         var rawOver = opt.rawOver === undefined ? over : opt.rawOver;
         var tempoScale = putt && longGame ? C.SWIPE.LONG_PUTT.TEMPO_TOL : 1;
@@ -775,7 +787,7 @@
            (TIMING.AMP), whichever timing is read. */
         var amp = tempo.amp || (1 + Math.max(0, -tempo.amount) * C.SWIPE.TIMING.AMP);
         var off = Math.max(-1, Math.min(1, (line + loop) * amp + tempo.amount * C.SWIPE.TIMING.LINE));
-        curve = Math.max(-1.5, Math.min(1.5, curve * amp));
+        curve = Math.max(-1.5, Math.min(1.5, (curve + lean) * amp));
         /* Timing is distance. Too slow loses some (more past a full swing,
            and more on a decelerated chip), too quick catches it thin; on a
            putt (and a rushed chip) a snatch runs long instead. Inside the
@@ -797,7 +809,7 @@
             angle: angle, line: line, wide: wide, loop: mess.junk ? 0 : loop, times: times, tempo: tempo, timing: timing,
             putt: putt, longGame: longGame, chip: chip, mult: mult,
             spin: mess.junk ? null : spin, straight: straight, gain: mess.junk ? 0 : gain, loss: loss, amp: amp,
-            curve: mess.junk ? 0 : curve, flight: flight,
+            curve: mess.junk ? 0 : curve, lean: mess.junk ? 0 : lean * amp, flight: flight,
             bow: bow, shape: mess.junk ? null : shape, off: off, weight: weight, over: over, feel: opt.feel, deck: !!opt.deck, tolMult: tolMult,
             mess: mess, junk: mess.junk ? swipeJunk(opt.rand) : null,
             perfect: !mess.junk && off === 0 && !curve && tempo.amount === 0 && (!shape || shape.cook === 0)
@@ -867,14 +879,15 @@
                        says: 'Too wide a loop. Ball goes ' + way + '.' });
         } else {
             out.push(read.line === 0
-                ? { what: 'Line', says: deg ? 'Straight (' + deg + '° ' + side + ').' : 'Straight.', tier: 'good', score: 1 }
+                ? (read.lean ? { what: 'Line', says: 'Starts straight (' + deg + '° ' + side + '), slight ' + (read.lean > 0 ? 'fade' : 'draw') + '.', tier: 'good', score: 1 }
+                    : { what: 'Line', says: deg ? 'Straight (' + deg + '° ' + side + ').' : 'Straight.', tier: 'good', score: 1 })
                 : { what: 'Line', says: deg + '° ' + side + '. Ball starts ' + side + '.',
                     tier: Math.abs(read.line) < 0.5 ? 'meh' : 'bad', score: score(read.line) });
         }
         /* The path: which side of the way down the swipe came back up, and
            so which way the ball curved (`wideCurve`). */
-        var cv = read.curve || 0;
-        if (cv) {
+        var cv = (read.curve || 0) - (read.lean || 0);
+        if (Math.abs(cv) > 1e-9) {
             var upSide = read.wide && read.wide.side > 0 ? 'right' : 'left';
             out.push({ what: 'Path', tier: Math.abs(cv) < 0.5 ? 'meh' : 'bad', score: score(cv),
                 says: 'Came up ' + upSide + ' of the way down. Curves ' + (cv > 0 ? 'right' : 'left') + '.' });

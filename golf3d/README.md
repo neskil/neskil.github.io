@@ -661,7 +661,11 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   the top — it was ×2.5, which the owner found a lot, then ×1.6 until v1.361.2), and the line's and tempo's clean bands narrow there by `SWIPE.TIGHTEN`
   (to 35% of a full swing's at 130% since v1.366.1, the owner: "the target
   should be smaller at that speed" — a perfect strike still flies straight and
-  earns all of `OVER_GAIN`; a near miss draws or fades, by skill, not dice). A putt (a
+  earns all of `OVER_GAIN`; a near miss draws or fades, by skill, not dice).
+  Inside that band a lean still bends the ball a little (`SWIPE.LEAN`, v1.366.2):
+  it starts on the line, but past `DEAD` of the band it draws or fades that way,
+  up to a gentle `CURVE`, and is not Perfect — only a near-dead-straight swipe
+  is. A putt (a
   club under 9° of loft) has a tighter line (`SWIPE.PUTT.TOL`), costs
   `PUTT.MULT` more, and is the one stroke where a snatch runs *long*
   (`PUTT.JAB`). The card names the multiple when it bit.
