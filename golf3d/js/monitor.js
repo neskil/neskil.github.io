@@ -160,7 +160,7 @@
             need: ['iron', 'iron5', 'iron9', 'wood3', 'driver', 'pitch'],
             what: 'Your bread and butter: starts on the line, stays on it.',
             drag: ['Pull straight down to the white line — no further.',
-                   'Swipe straight up through where you started, two to three times quicker than the pull.',
+                   'Swipe straight up through the line at the top, two to three times quicker than the pull.',
                    'Come back up the same track you went down.'],
             meter: 'Stop the meter on the white line.',
             want: 'Launch dir and spin axis both under 2°, curve under 4 m.',
@@ -207,7 +207,7 @@
             need: ['wedge', 'lob', 'pitch', 'iron9'],
             what: 'Lots of backspin: lands steep and checks up instead of running past the flag.',
             drag: ['Take a wedge.',
-                   'Pull down, then swipe up but LET GO about three quarters of the way back up — short of where you started.',
+                   'Pull down, then swipe up but LET GO about three quarters of the way back up — short of the line at the top.',
                    'Let go too early and it is no swing; go all the way and you get no extra spin.'],
             meter: 'Pick Backspin on the shape chips, then strike in the green.',
             want: 'Spin a quarter over the club’s normal (a wedge 12,000+ rpm), land angle 45°+, little roll.',
@@ -299,7 +299,7 @@
             if (read) {
                 out.push({ tier: Math.abs(m.dir) > 5 ? 'bad' : 'warn',
                     text: 'Started ' + side(m.dir, '°', 1) + ': your swipe up leaned ' + Math.abs(read.angle * DEG).toFixed(0) +
-                          '° to the ' + (read.angle > 0 ? 'right' : 'left') + '. Swipe straight up through where you started.' });
+                          '° to the ' + (read.angle > 0 ? 'right' : 'left') + '. Swipe straight up through the line at the top.' });
             } else if (gate) {
                 out.push({ tier: 'warn', text: 'Started ' + side(m.dir, '°', 1) + ': ' + (r ? 'a late' : 'an early') +
                           ' strike. Press as the marker crosses the line.' });

@@ -2117,12 +2117,13 @@
        bottom of it (the owner: "too hard… I don't know if you should move the
        target depending on the start of the thumb"). Now the scale stands
        still at the top of the lane: press anywhere, pull down to the flag.
-       The strike is still crossing back over where the thumb went in.
+       The strike is crossing back over the top of that scale (`onSwipeDown`).
        And it stands still sideways too (v1.208.0, the owner again: "don't
        move the target depending on where you start"): the guide, the ticks
        and the flag are drawn down the middle of the lane, not down the
        column the thumb went in on. Only the band across the start follows
-       the thumb, since that is the line it is judged on. */
+       the thumb, since that is the line it is judged on — at the top of
+       the scale, since v1.375.1. */
     var SCALE_TOP = 18;
     function swipeBase(y0) {
         return Math.min(y0, $('swipe').getBoundingClientRect().top + SCALE_TOP);
@@ -2143,8 +2144,17 @@
         try { $('swipe').setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         stopSwingDemo();
         var now = performance.now() / 1000;
+        /* The strike line is the top of the scale, not where the thumb went
+           in (the owner, v1.375.1, a press half way down the lane: "doesn't
+           this become weird if you start all the way back here?"). It used
+           to be the press, so a thumb put down at 140 m and pulled to 180 m
+           struck by flicking 40 m back up — a full shot off a twitch, timed
+           on a stroke a tenth of the lane long, with the band sat in the
+           middle of the ticks. Now every swing goes up through the same
+           line, wherever it was started; `press` is kept for the timing. */
+        var base = swipeBase(e.clientY);
         swipe = {
-            id: e.pointerId, x0: e.clientX, y0: e.clientY, len: swipeLength(), base: swipeBase(e.clientY),
+            id: e.pointerId, x0: e.clientX, y0: base, press: e.clientY, len: swipeLength(), base: base,
             low: { x: e.clientX, y: e.clientY, t: now }, through: false, full: false,
             last: { x: e.clientX, y: e.clientY, t: now }, pts: [[e.clientX, e.clientY, now]],
             up: [], needle: live === 'needle'
@@ -2176,7 +2186,7 @@
         if (swipe.needle) {
             // The needle's pull is only the power, and it can be trimmed both
             // ways until the thumb lets go.
-            swipe.low = { x: swipe.x0, y: Math.max(swipe.y0, y), t: t };
+            swipe.low = { x: swipe.x0, y: Math.max(swipe.press, y), t: t };
             loadFromPull(y);
             clubFollows(y);
             return;
@@ -2244,8 +2254,8 @@
         setPower(0);
         if (pulled && !wasNeedle) {
             toast((state.club.loft || 0) > 0
-                ? 'No shot. Swipe up past the start, or let go at ¾ for backspin.'
-                : 'No shot. Swipe up past the start.');
+                ? 'No shot. Swipe up past the top line, or let go at ¾ for backspin.'
+                : 'No shot. Swipe up past the top line.');
         }
     }
 
@@ -2303,7 +2313,7 @@
         var fracNow = state.aim.power / state.club.power;
         var isChip = isLong && !isPutt && ((state.club.loft || 0) >= C.SWIPE.CHIP.LOFT_DEG * Math.PI / 180 || fracNow < C.SWIPE.CHIP.FRAC_MAX);
         var read = SW.swipeRead({
-            pts: sw.pts.map(mp), x0: sw.x0, y0: sw.y0, low: mo(sw.low), cross: mo(cross), upTo: upTo,
+            pts: sw.pts.map(mp), x0: sw.x0, y0: sw.y0, press: sw.press, low: mo(sw.low), cross: mo(cross), upTo: upTo,
             through: sw.up.concat([[cross.x, cross.y]]).map(mp)
         }, {
             over: over, feel: tune.feel, timing: tune.timing,
@@ -2566,7 +2576,7 @@
             'Drag up or down to look higher or lower, and pinch to zoom.';
         if (tutor === TUTOR_SWING) {
             if (swipe && !swipe.needle && state.aim.power >= C.MIN_POWER) {
-                return 'Now swipe straight back up through where you started — quicker than you pulled down.';
+                return 'Now swipe straight back up through the line at the top — quicker than you pulled down.';
             }
             return 'Put your thumb in the swing pad and pull straight down to set the power — the ticks say how far. ' +
                 'Then swipe straight back up to hit.';
@@ -2964,20 +2974,9 @@
         $('sb-right').setAttribute('visibility', words ? 'visible' : 'hidden');
         $('sw-band').setAttribute('visibility', needleOn ? 'hidden' : 'visible');
 
-        // What is loaded, beside the thumb at the bottom of the pull.
-        var read = $('swipe-read');
-        var loaded = s && state.aim.power >= C.MIN_POWER;
-        read.hidden = !loaded;
-        if (loaded) {
-            var run = laneRun(state.aim.power);
-            var ly = Math.min(r.height + 40, s.low.y - r.top);
-            read.textContent = run < near ? '< ' + G3.distance.near(hole) + ' m' : metresText(run);
-            read.className = 'swipe-read' + (state.aim.power > club.power * 1.0001 ? ' over' : '') +
-                (flagOn && Math.abs(ly - flagY) < 6 ? ' flag' : '');
-            var rx = s.low.x - r.left + 22;
-            read.style.left = Math.round(Math.min(rx, r.width - 8)) + 'px';
-            read.style.top = Math.round(ly) + 'px';
-        }
+        /* No chip beside the thumb saying what is loaded (removed v1.375.1,
+           the owner: "don't show the distance during the pullback"): the
+           ticks and the flag say it, and the thumb hid the chip anyway. */
     }
 
     /* The scale depends on the club, the lie, the shape and the flag, none

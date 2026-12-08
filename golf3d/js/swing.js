@@ -400,12 +400,17 @@
        and the swipe from where it last left the bottom tenth to the crossing.
        Measured that way so a pause — holding at the bottom to steady the
        thumb, or resting before pulling — is not counted as a slow swing. */
-    function swipeTimes(pts, y0, lowY, crossT) {
+    /* `press`, when the thumb went in below the strike line (game.js
+       `onSwipeDown`), is where the pull really started: that pull covered
+       only the rest of the depth, so it is timed as if it had gone the whole
+       way at the same pace, or every low press would read as a lazy swipe. */
+    function swipeTimes(pts, y0, lowY, crossT, press) {
         var depth = lowY - y0, tb = 0, td = 0, i;
         if (!(depth > 0) || !pts || pts.length < 2) return { back: 0, through: 0 };
         var t0 = pts[0][2];
+        var p0 = press > y0 ? Math.min(0.6, (press - y0) / depth) : 0;
         for (i = 0; i < pts.length; i++) {
-            if (pts[i][1] - y0 >= 0.9 * depth) { tb = (pts[i][2] - t0) / 0.9; break; }
+            if (pts[i][1] - y0 >= 0.9 * depth) { tb = (pts[i][2] - t0) / (0.9 - p0); break; }
         }
         for (i = pts.length - 1; i >= 0; i--) {
             if (pts[i][1] >= lowY - 0.1 * depth) { td = (crossT - pts[i][2]) / 0.9; break; }
@@ -751,7 +756,7 @@
         var mult = swipeMult(opt.rawOver === undefined ? over : opt.rawOver, putt, !!opt.deck, longGame, opt.frac, chip);
         var angle = swipeAngle(g.low, g.cross);
         var line = swipeOff(angle, over, opt.feel, putt, tolMult, longGame, chip);
-        var times = swipeTimes(g.pts, g.y0, g.low.y, g.cross.t);
+        var times = swipeTimes(g.pts, g.y0, g.low.y, g.cross.t, g.press);
         /* A backspin swipe stops short (`g.upTo` of the way back up), so its
            swipe up covered less ground: timed as if it had gone the whole way,
            or every spin shot would read as rushed. */
