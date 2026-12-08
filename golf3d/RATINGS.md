@@ -150,7 +150,7 @@ later copy, and its new score moves it in the queue.
 | 9 | The Orrery (`world-orrery:0`) | 2 | doesn't fit the library; books as obstacles | the arm | **reworked v1.369.0**: a reading table like the library's own (square, a walnut lip, the rug of the aisle under it) with the orrery's brass sun on it, the arm swinging round the sun as before, and a row of books across the table with one taken out on the line to the flag; two stacks in the corners. Through the gap while the arm is over on the right (one book wide), or round the left end of the row for a sure two. The bot with hands 1.50 → 2.00: aces a round in five, threes a round in five. Not yet re-rated |
 | 10 | Whispering Gallery (`prism:0`) | 2 | boring | — | **replaced v1.354.0**: not kept in Curio Hall |
 | 11 | The Dish (`prism:1`) | 2 | too easy | — | **replaced v1.354.0**: not kept in Curio Hall |
-| 12 | Half Moon (`halfmoon:0`) | 3 | course too uniform; cup should be on the incline | — | open |
+| 12 | Half Moon (`halfmoon:0`) | 3 | course too uniform; cup should be on the incline | — | **reworked v1.370.0**: the cup up on the moon — a short flight, a level landing with the cup on it (half a unit right of the middle, in a horseshoe open up the hill) and the moon climbing on to its round top — so the ball goes up past the cup and is fed back down into it. No longer the same plan as The Gateway. Hole lab 0.75% → 0.65%; the bot with hands 2.02 → 1.88. Not yet re-rated |
 | 13 | The Gateway (`halfmoon:3`) | 3 | too like hole 1 | the wooded pass-through | open |
 | 14 | Homeward (`parkland:5`) | 3 | make it longer | looks, water round the home | open |
 | 15 | The Lighthouse (`seaside:3`) | 3 | looks off; right idea, weak execution | the concept | open |
@@ -366,3 +366,10 @@ Those were written before this file and hold the notes but not every score.
   drawn as books (`kind: 'books'`, `row` or `stack`), so the obstacle is
   the world's own thing, as lesson 5 asks. Seen from the tee, +x is the
   player's left: the old blurb had the arm's sides backwards.
+- **v1.370.0**: Half Moon reworked (polish queue #12). A cup cut into the
+  slope itself would need a level pocket and a guard that follows the
+  slope; a level landing part of the way up the moon does both with the
+  pieces the course already has (`stairs`, a flat pad, `moon`). With the
+  cup in the middle of the landing the moon funnels everything back into
+  it (1.2% of the sweep, the bot with hands 1.23); half a unit off the
+  middle and a taller moon above it (1.3) brought it to an opener's 0.65%.
