@@ -151,7 +151,7 @@ later copy, and its new score moves it in the queue.
 | 10 | Whispering Gallery (`prism:0`) | 2 | boring | — | **replaced v1.354.0**: not kept in Curio Hall |
 | 11 | The Dish (`prism:1`) | 2 | too easy | — | **replaced v1.354.0**: not kept in Curio Hall |
 | 12 | Half Moon (`halfmoon:0`) | 3 | course too uniform; cup should be on the incline | — | **reworked v1.370.0**: the cup up on the moon — a short flight, a level landing with the cup on it (half a unit right of the middle, in a horseshoe open up the hill) and the moon climbing on to its round top — so the ball goes up past the cup and is fed back down into it. No longer the same plan as The Gateway. Hole lab 0.75% → 0.65%; the bot with hands 2.02 → 1.88. Not yet re-rated |
-| 13 | The Gateway (`halfmoon:3`) | 3 | too like hole 1 | the wooded pass-through | open |
+| 13 | The Gateway (`halfmoon:3`) | 3 | too like hole 1 | the wooded pass-through | **partly met v1.370.0** by Half Moon's rework: hole 1's cup is up on a landing now, so the two no longer share a plan. The Gateway itself is unchanged but for its words (the gate is on the player's left; the docs said right). A dogleg past the wall into a sideways moon was tried (after v1.371.0) and had no ace line. Open if the owner still finds the course uniform |
 | 14 | Homeward (`parkland:5`) | 3 | make it longer | looks, water round the home | **reworked v1.371.0**: sixteen units longer (56 → 73: the tee back along a wooded shelf at the tee box's height), so the drive finishes beside the third pool and the second is a 5 iron or a 3 wood along the water instead of a wedge (the perfect bot DR PW → DR 5i PT). The short game harder on a bigger green (5.8×4.4 → 6.6×4.8, rise across it 0.67 → 0.79 at the same peak slope) and a pot bunker short-right between it and the water. Pools, tilt and peninsula kept. The bot with hands 3.35 → 3.47, a splash every fourteen rounds. Not yet re-rated |
 | 15 | The Lighthouse (`seaside:3`) | 3 | looks off; right idea, weak execution | the concept | open |
 | 16 | First Gear (`works:0`) | 3 | why an incline? the moving thing should be better-looking decor | — | open |
@@ -381,3 +381,9 @@ Those were written before this file and hold the notes but not every score.
   climbing rows (0.016); grow it across and a little back instead. The bot
   with hands still two-putts most greens, so the short game shows only as
   a few more fours and fives; read it in the game.
+- **After v1.371.0** (words only): The Gateway (polish queue #13) left as it plays, its
+  words corrected. The tee's left is +x, and the gate is at +x. A dogleg
+  version (the green turning right past the wall, a moon climbing west,
+  the cup at its foot) had no ace line in three layouts: a crescent in a
+  cross-piece under four units deep shuts the way to the moon, and a ball
+  through a side gate reaches a sideways moon only off two rails.
