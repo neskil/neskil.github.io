@@ -48,13 +48,19 @@
         return b[0];
     }
 
-    /* The club for a long-game tee: the one whose full swing runs out
-       nearest the cup. Nearest rather than "the shortest that reaches" — a
-       par 3 a metre and a half past the 7 iron's run is a 7 iron, not a driver
-       swung at half. Only clubs that fly count: a putter or a mallet rolls the
-       whole way and is never what you stand on a tee box with. */
-    /* `from` and `skip` are for the shots after the tee (`nextClub`): where
-       the ball lies instead of the tee, and a club left out of the choice. */
+    /* The club for a long-game tee, and for every shot after it (nextClub):
+       the shortest club whose full swing runs out at or past the cup — one
+       club up, never one that comes up short. It used to be the club whose
+       run finished nearest the cup, which near the green handed you a wedge
+       that could not get there at full power; the owner, v1.366.2: "Auto
+       selector club can rather take 'one club too high' rather than the
+       mathematical correct one. Because the user should be able to choose …
+       especially close to the hole." Too much club can be swung softer;
+       too little cannot be swung harder. When nothing in the bag reaches,
+       the longest club. Only clubs that fly count: a putter or a mallet
+       rolls the whole way and is never what you stand on a tee box with.
+       `from` and `skip` are for the shots after the tee: where the ball
+       lies instead of the tee, and a club left out of the choice. */
     function teeClub(hole, from, skip) {
         var o = from || hole.tee;
         var b = bag(), d = Math.sqrt(Math.pow(hole.cup.x - o.x, 2) + Math.pow(hole.cup.z - o.z, 2));
@@ -64,7 +70,11 @@
             if (!c.carry || !c.total || c.id === skip) continue;
             // The card as this hole flies it (lieCards: the long game's air).
             var f = (state.lieCards && state.lieCards[c.id]) || c;
-            if (!best || Math.abs(f.total - d) < Math.abs(best.f.total - d)) best = { c: c, f: f };
+            // Reaching beats falling short; among those that reach, the
+            // shortest; among those that do not, the longest.
+            if (!best) { best = { c: c, f: f }; continue; }
+            var reach = f.total >= d, bestReach = best.f.total >= d;
+            if (reach !== bestReach ? reach : (reach ? f.total < best.f.total : f.total > best.f.total)) best = { c: c, f: f };
         }
         return best ? best.c : state.club;
     }
