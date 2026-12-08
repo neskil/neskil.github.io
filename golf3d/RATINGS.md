@@ -189,7 +189,7 @@ later copy, and its new score moves it in the queue.
 | 48 | Over the Water (`parkland:3`) | 9 | some bushes could be better | everything | — |
 | 49 | The Carousel (`works:2`) | 9 | polish edges; clock theme would be cool | the mechanic | open |
 | 50 | The Sugar Gate (`world-table:0`) | 9 | "one of the best"; hitboxes | everything | **fixed v1.387.1**: the breakfast things were only the baked ground, so a ball met a cube as a one-cell ramp and climbed over it. Every cell standing 0.3 over the cloth is a post as well now, so the things turn the ball as drawn. Bot with hands 3.1 → 3.5 (chips that landed on a thing used to stay there) |
-| 51 | The Three-Body Problem (`world-threebody:0`) | 10 | a bit easy; an effect when the ball is swallowed | everything | open |
+| 51 | The Three-Body Problem (`world-threebody:0`) | 10 | a bit easy; an effect when the ball is swallowed | everything | **effect v1.388.0**: the well that takes the ball flares and its lens swells while the ball spirals down into the core (it used to freeze on the rim). Difficulty left as it is: the bot with hands averages 2.9 with the odd disaster, and the owner gave up one of their two plays |
 
 **The three old Freeform courses, as a whole** (the owner in chat, 2026-12-07,
 no scores): "I don't think any of the map except the 'record player' was a fun
@@ -512,3 +512,9 @@ Those were written before this file and hold the notes but not every score.
   #50). A hole sculpted to a world's things (`world-ground --any`) has them
   as ground only, and a thing one cell across is a ramp to a ball: give
   every cell standing clear of the cloth a `solidGrid` post too.
+- **v1.388.0**: The Three-Body Problem's swallow (polish queue #51). A
+  well taking the ball was a toast and a ball frozen on the rim; now
+  game.js `spiralIn` winds it down into the core over the hold, and
+  render.js flares that well (`gulp`, its lens swelling) for as long as it
+  holds the ball, with a violet spit at the moment it is taken
+  (`swallowAt`). The difficulty was left: a person does not find it easy.

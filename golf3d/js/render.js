@@ -4951,7 +4951,7 @@
                 feed: 0, shade: 0, beam: 0.55, order: 1, hot: hot, cool: cool });
             glow.position.set(w.x, cy, w.z);
             group.add(glow);
-            R.wells.push({ w: w, disc: disc, glow: glow, core: core, cx: w.x, cy: cy, cz: w.z, rs: rs });
+            R.wells.push({ w: w, disc: disc, glow: glow, core: core, cx: w.x, cy: cy, cz: w.z, rs: rs, gulp: 0 });
         });
     }
 
@@ -6032,6 +6032,23 @@
         return smooth01(ph.s / 0.22);
     }
     function smooth01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+    function nearestWell(x, z) {
+        var best = null, bd = Infinity, i, m, d;
+        for (i = 0; i < R.wells.length; i++) {
+            m = R.wells[i];
+            d = (m.cx - x) * (m.cx - x) + (m.cz - z) * (m.cz - z);
+            if (d < bd) { bd = d; best = m; }
+        }
+        return best;
+    }
+    /* The moment a well takes the ball: a violet spit off the horizon and a
+       flinch of the camera. The flare and the spiral run on from there. */
+    function swallowAt(x, y, z) {
+        var m = nearestWell(x, z);
+        if (m) { x = m.cx; y = m.cy; z = m.cz; }
+        burst(x, y, z, 0xb68cff, 30, 1.9);
+        R.cam.kick = Math.max(R.cam.kick, 0.3);
+    }
 
     /* The frame's work for every black hole on the hole: the shared clock,
        the mouth's gulp, the sky portal opening and closing, the ball's size,
@@ -6073,6 +6090,19 @@
                 pu.open.value = m.open;
             }
         }
+        /* A well that has the ball (physics.js `swallowed`, The Three-Body
+           Problem) flares and spins up for as long as it holds it, and its
+           lens swells (lensList), while game.js's holdBall spirals the ball
+           down into the core — the owner, v1.388.0: "should be some effect
+           when ball is swallowed". The penalty's fresh world lets it settle. */
+        var sw = world.swallowed ? nearestWell(world.ball.x, world.ball.z) : null;
+        for (i = 0; i < R.wells.length; i++) {
+            m = R.wells[i];
+            var full = m === sw ? 1 : 0;
+            m.gulp += (full - m.gulp) * (1 - Math.pow(full ? 0.004 : 0.15, dt));
+            m.disc.material.uniforms.gulp.value = m.gulp;
+            m.glow.material.uniforms.gulp.value = m.gulp;
+        }
         var k = warpScale(wr);
         R.ball.scale.setScalar(Math.max(1e-3, k) * R.look);   // and its drawn size (`lookFor`)
         R.ball.visible = k > 0.01;
@@ -6108,7 +6138,7 @@
         }
         for (i = 0; i < R.wells.length; i++) {
             m = R.wells[i];
-            add(m.cx, m.cy, m.cz, m.rs, 0.8);
+            add(m.cx, m.cy, m.cz, m.rs * (1 + 0.7 * m.gulp), 0.8 + 0.15 * m.gulp);
         }
         celeLenses(add);
         if (R.dive && R.diveBH && R.diveBH.visible) {
@@ -16918,6 +16948,7 @@
         frame: frame,
         hitAt: hitAt,
         splashAt: splashAt,
+        swallowAt: swallowAt,
         emberAt: emberAt,
         sandAt: sandAt,
         groundAt: groundAt,

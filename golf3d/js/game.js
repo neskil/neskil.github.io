@@ -3271,6 +3271,7 @@
             A.rim(P.speedOf(b));
         }
         if (ev.out) A.out();
+        if (ev.swallowed && R.swallowAt) R.swallowAt(b.x, b.y, b.z);
         if (ev.sunk) {
             /* An ace is about to be shown again (holeComplete → the replay), so
                the drop gets a pop and the celebration waits for the replay's
@@ -3478,6 +3479,30 @@
         }
     }
 
+    /* Taken by a well (physics.js `swallowed`): round and round, faster as
+       it goes in, and down into the black core inside a second — it used to
+       freeze on the rim with only the toast to say what had happened (the
+       owner on The Three-Body Problem: "should be some effect when ball is
+       swallowed"). render.js flares the well for as long as it holds it. */
+    function spiralIn(w, dt) {
+        var b = w.ball, ws = w.hole.wells || [], i, d;
+        if (!pen.well) {
+            for (i = 0; i < ws.length; i++) {
+                d = (ws[i].x - b.x) * (ws[i].x - b.x) + (ws[i].z - b.z) * (ws[i].z - b.z);
+                if (!pen.well || d < pen.wd) { pen.well = ws[i]; pen.wd = d; }
+            }
+            if (!pen.well) return;
+            pen.wr = Math.sqrt(pen.wd);
+            pen.wa = Math.atan2(b.z - pen.well.z, b.x - pen.well.x);
+            pen.wy = b.y;
+        }
+        var k = Math.min(1, pen.t / 0.9), e = k * k;
+        pen.wa += dt * (5 + 16 * k);
+        b.x = pen.well.x + Math.cos(pen.wa) * pen.wr * (1 - e);
+        b.z = pen.well.z + Math.sin(pen.wa) * pen.wr * (1 - e);
+        b.y = pen.wy - e * G3.ballR(w.hole) * 2.5;
+    }
+
     // The look of the moment, not the game: the world is thrown away after.
     function holdBall(w, dt) {
         var b = w.ball;
@@ -3486,7 +3511,7 @@
             if (b.y > pen.sinkTo) b.y = Math.max(pen.sinkTo, b.y - dt * (pen.kind === 'lava' ? 0.18 : 0.32));
             return;
         }
-        if (w.swallowed) return;
+        if (w.swallowed) { spiralIn(w, dt); return; }
         var sp = pen.vx * pen.vx + pen.vy * pen.vy + pen.vz * pen.vz;
         if (sp < 0.01) return;
         var g = P.gravityOf ? P.gravityOf(w.hole) : 9.8;
