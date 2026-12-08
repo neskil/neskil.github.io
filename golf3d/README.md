@@ -803,6 +803,18 @@ shots", and then for it to be indoors. So the range is a simulator bay now:
   portrait phone's picture, and still above the line of sight to every
   club's apex. The range's sky is always clear (weather.js `pick`; W still
   changes it) and the wind reads "indoors".
+- **The seat stays at the tee, and two balls** (render.js → `stepBayBall`,
+  `bayLook`; the owner: "the camera should stop at tee and the screen should
+  continue but the ball drop to the ground"). On Follow the range never
+  chases: the eye is held where it stood at the strike (`R.bayHold`, anchored
+  on the ball at address, `R.bayAnchor`) and only the look lifts from the mat
+  to the middle of the screen. The physics ball is the one in the picture —
+  it flies out through the screen and down the range. A second, plain white
+  ball (`userData.drop`) stops on the screen where the flight crossed it and
+  drops to the carpet, bounces and rolls; it stays there until the next
+  strike. The bay is frozen dressing (matrixAutoUpdate off), so that ball's
+  matrices are kept by hand — set only its position and it stays at the
+  origin, unseen.
 - **The monitor** (`js/monitor.js`, game.js → "the launch monitor"): every
   ball is measured — `lmLaunch` at the strike, `lmTrack` each frame until it
   lands, `lmFinish` when it stops (or is holed) — and the panel in the
