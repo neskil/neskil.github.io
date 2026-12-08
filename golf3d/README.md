@@ -1854,6 +1854,11 @@ What the first sweep found (v1.105.0), over the seventy-eight drawn holes:
 - **The Sluice gave two shots in a hundred away.** Its belt is a governor —
   whatever pace a ball brings, it leaves at the belt's — and the grass at the
   end took that pace off at one spot, which was where the pin was. 0.32% now.
+- **A back rail close behind a pin is a funnel** (The Line, v1.385.0). A
+  firm ball that runs past meets the rail and comes straight back down its
+  own line into the cup, so a whole fan of overhit lines is an ace and the
+  lab's window sits at full weight. Open the back (`gaps`) or move the pin
+  well off it; then the ace wants a judged weight.
 - **Caldera's only ace was the shot the hole says not to play**, the vent flown
   straight across the crater. It had none after this, and in v1.126.0 the
   block came out again, the pin moved out of reach of the vent and the tube

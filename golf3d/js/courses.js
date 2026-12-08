@@ -4427,6 +4427,7 @@
                  x: 3.3, z: 10.2, r: 3.3, front: 0.56, back: 0.5, arm: 1.7, spin: 0.8,
                  tx: 3.3, cx: 4.6, cz: 10.0 };
 
+    var LN = { d: 4, a: 18, gx: 3, cx: 4.5, cz: 12.5 };
     var works = [
         build({
             /* The opener, and it says one thing: there is a gate, it has a
@@ -4606,20 +4607,34 @@
                This was The Sweeper, a bar the width of a lane going up and
                down it. Nothing passed the bar, so the hole was a wait and
                then a lay-up, and from above it was the course's fourth
-               rectangle with one thing across it. */
+               rectangle with one thing across it.
+
+               v1.385.0 (the owner: "Kinds fun, perhaps a bit easy or
+               straight forward", a seven). The belt was never the reason it
+               was easy: the back rail was. A full mallet aimed a little
+               upstream ran past the pin, met the rail 1.8 behind it and came
+               straight back down its own line into the cup, so every firm
+               ball in an 18° fan was an ace (the bot with hands: thirteen in
+               forty, 1.70). The back is open now between the round corners
+               (`gaps`, LN.gx in from each side): no back board, so the
+               blast that misses goes off the back. The ace wants a judged
+               weight (76–92% of the mallet, 0.16% of the sweep) and the
+               bot with hands plays it in 2.20, with a four in one round
+               of six. */
             name: 'The Line', par: 3,
-            blurb: 'The belt never stops. Cross it like a ferry: aim upstream, and further upstream the slower you go.',
+            blurb: 'The belt never stops, and there is no back board. Cross it like a ferry: aim upstream, further upstream the slower you go, and do not blast it.',
             pads: [
                 pad(2.5, 0, 4, 4.5),
-                belt(0, 4.5, 10, 4, 18, 0),
-                pad(10, 4.5, 2.4, 4, 0, 'sand'),
+                belt(0, 4.5, 10, LN.d, LN.a, 0),
+                pad(10, 4.5, 2.4, LN.d, 0, 'sand'),
                 (function () {
-                    var p = pad(0, 8.5, 12.4, 6);
+                    var p = pad(0, 4.5 + LN.d, 12.4, 10 - LN.d);
                     p.round = { nw: 3, ne: 3 };
                     return p;
                 })()
             ],
-            tee: { x: 4.5, z: 1.5 }, cup: { x: 4.5, z: 12.5 },
+            gaps: [rect(LN.gx, 14.0, 12.4 - 2 * LN.gx, 1.5)],
+            tee: { x: 4.5, z: 1.5 }, cup: { x: LN.cx, z: LN.cz },
             decor: [
                 crate(-1.6, 5.2, { yaw: 0.3 }),
                 crate(-1.7, 6.6, { yaw: -0.2 }),
