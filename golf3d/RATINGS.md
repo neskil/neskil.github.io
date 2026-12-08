@@ -182,7 +182,7 @@ later copy, and its new score moves it in the queue.
 | 41 | The Elbow (`parkland:2`) | 8 | "Great! All around" | everything | — |
 | 42 | Sea Legs (`seaside:0`) | 8 | good starter | — | — |
 | 43 | The Marble Run (`world-attic:0`) | 8 | dominoes should fall when you land on the green; texture flicker | the design | **dominoes: fixed again v1.386.1**. v1.356.0 moved the event's gate on to the tray, a later merge put the first turn's gate back, and tests.html holds it to the tray now. Still open: the flicker is in the world's own textures (Portals' drawing, not the hole) |
-| 44 | The Level Crossing (`world-railway:0`) | 8 | great but easy | — | open |
+| 44 | The Level Crossing (`world-railway:0`) | 8 | great but easy | — | **reworked v1.387.0**: once both gaps came round, the putt was straight up the middle between the bollards at any weight (bot with hands 20 aces in 40, avg 1.6). The bollards stand right of the flag's line now, so the ace is a half-degree sliver or a full mallet banked off a kerb between the tracks (0.21% of aim, weight and moment), and the back board is gone. Bot with hands 2.1, no aces |
 | 45 | Across the Shell (`world-turtle:0`) | 8 | longer intro from further away; longer hole | — | intro longer v1.356.0 (forged/ridden holes only) |
 | 46 | The Glowwood (`world-glowwood:0`) | 8 | a bit easy; fairway paint bad, all fairway | — | **rebuilt by hand v1.351.0** (another session: up the Mother-Tree's roots); green-only paint v1.356.0 |
 | 47 | Shoot the Rapids (`world-rapids:0`) | 8 | clearer target / intent; edges don't blend | — | open |
@@ -502,3 +502,9 @@ Those were written before this file and hold the notes but not every score.
 - **v1.386.1**: The Marble Run's dominoes fall on the tray again (polish
   queue #43). A fix that lives in one line of data (`PLACES`) can be lost
   in a merge without a test noticing: give each such fix an assertion.
+- **v1.387.0**: The Level Crossing reworked (polish queue #44). On a hole
+  with movers the hole lab sweeps one moment and the bot with hands waits
+  for the best one, so neither says how hard it is for a person: sweep
+  aim, weight and start time together (0.21% here). And a single post on
+  the line is too thin to shade a cup from the tee: the cup takes ±0.4,
+  so whatever stands on the line must be about a unit across.
