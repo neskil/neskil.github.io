@@ -3810,6 +3810,7 @@
     // round it; on a long one, a pill.
     function allRound(r) { return { sw: r, se: r, nw: r, ne: r }; }
 
+    var JT = { y1: -Math.PI / 4 + 0.12, y2: -Math.PI / 4 - 0.12, dz: -2, cz: 17.4 };
     var seaside = [
         build({
             /* The opener, and the oldest hole there is: a straight lane with
@@ -3847,10 +3848,11 @@
                and the corner does the turning.
 
                The safe two is a putt up to the corner and a putt along the
-               top leg. The ace is the bank: struck up the left side of the
-               lane hard enough to come off the angle and run the length of
-               the top leg. A putt at the flag goes straight into the inside
-               rail. */
+               top leg. The ace is the bank: struck up the right side of the
+               lane (the bank is at small x, which is the player's right; the
+               top leg turns left) hard enough to come off the angle and run
+               the length of the top leg. A putt at the flag goes straight
+               into the inside rail. (Until v1.381.0 this said "left side".) */
             name: 'The Bend', par: 3,
             blurb: 'Aim at the corner, not the flag. The angle turns it for you.',
             pads: [
@@ -4008,31 +4010,45 @@
                The stage is round at the back and has no backboard either (the
                owner, v1.284.0: "no back board if you put too hard"): the one
                line that gets there has to arrive with just enough on it, or
-               it runs across the stage and off the far side into the sea. */
+               it runs across the stage and off the far side into the sea.
+
+               v1.382.0 (the owner: "Cool design but wrong in execution. If
+               you hit the middle of the 45 degree you should clear the map by
+               ease. But if you miss by bad swing (off center) then you should
+               fall in water."). A rail keeps 62% of the pace square to it, so
+               a bank at exactly 45° turns a ball some 13° short of a right
+               angle: the line along the pier climbed off it, passed over the
+               second bollard and went in at every weight — the hole lab found
+               no ace at all. Each bollard is turned 0.12 rad so a ball
+               through its middle leaves square along the next plank, and the
+               pier, the last plank and the stage are two units nearer the
+               tee so the line is a firm mallet and not more than the mallet
+               has. Through the middle (a degree either way) it holes; two
+               degrees off it stops by the flag; three off is in the sea. */
             name: 'The Jetty', par: 4,
             blurb: 'No rails, and the sea all round. Off the two bollards if you dare.',
             pads: [
                 pad(0, 0, 6, 4.8),
-                pad(1.3, 4.8, 1.8, 6, 0, 'wood'),
-                pad(1.3, 10.8, 6.4, 1.8, 0, 'wood'),
-                pad(5.9, 12.6, 1.8, 3.4, 0, 'wood'),
-                rounded(pad(4.2, 16, 5.2, 4.8), { nw: 2.6, ne: 2.6, sw: 1.0, se: 1.0 })
+                pad(1.3, 4.8, 1.8, 6 + JT.dz, 0, 'wood'),
+                pad(1.3, 10.8 + JT.dz, 6.4, 1.8, 0, 'wood'),
+                pad(5.9, 12.6 + JT.dz, 1.8, 3.4, 0, 'wood'),
+                rounded(pad(4.2, 16 + JT.dz, 5.2, 4.8), { nw: 2.6, ne: 2.6, sw: 1.0, se: 1.0 })
             ],
             extra: [
                 // The bollards: heavy timbers across the two turns.
-                bank(1.95, 11.95, 1.75, -Math.PI / 4, { t: 0.32, h: 0.5, kind: 'beam' }),
-                bank(7.05, 11.45, 1.75, -Math.PI / 4, { t: 0.32, h: 0.5, kind: 'beam' })
+                bank(1.95, 11.95 + JT.dz, 1.75, JT.y1, { t: 0.32, h: 0.5, kind: 'beam' }),
+                bank(7.05, 11.45 + JT.dz, 1.75, JT.y2, { t: 0.32, h: 0.5, kind: 'beam' })
             ],
-            water: [rect(-1, 4.8, 12, 18, -0.7)],
-            gaps: [shore(rect(-1, 4.8, 12, 18), 0.6)],
-            tee: { x: 2.2, z: 1.4 }, cup: { x: 6.9, z: 18.0 },
+            water: [rect(-1, 4.8, 12, 18 + JT.dz, -0.7)],
+            gaps: [shore(rect(-1, 4.8, 12, 18 + JT.dz), 0.6)],
+            tee: { x: 2.2, z: 1.4 }, cup: { x: 6.9, z: JT.cz + JT.dz },
             decor: [
                 piling(1.1, 7.0, -0.7),
-                piling(3.3, 9.0, -0.7),
-                piling(4.6, 10.6, -0.7),
-                piling(7.9, 14.2, -0.7),
-                piling(5.6, 14.4, -0.7),
-                buoy(6.8, 23.4, -0.7),
+                piling(3.3, 9.0 + JT.dz / 2, -0.7),
+                piling(4.6, 10.6 + JT.dz, -0.7),
+                piling(7.9, 14.2 + JT.dz, -0.7),
+                piling(5.6, 14.4 + JT.dz, -0.7),
+                buoy(6.8, 23.4 + JT.dz, -0.7),
                 buoy(-3.0, 9.0, -0.7),
                 buoy(10.0, 9.0, -0.7, { variant: 1 }),
                 boat(9.6, 5.0, -0.7, { yaw: -0.6 })

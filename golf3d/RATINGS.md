@@ -166,8 +166,8 @@ later copy, and its new score moves it in the queue.
 | 25 | The Knuckles (`world-pins:0`) | 4 | too easy | — | **reworked v1.380.0**: a cup takes a ball rolled over its middle at almost any pace, so the straight putt at a flag in a valley dropped from four fifths of a mallet to full (22 aces in 40 for the bot with hands). Now four pins stand up across the first valley, so the way is a bank off either side rail; the board is shorter and the ridges closer so the bank is a firm mallet, not a full one; and the flag is up the face of the last knuckle rather than on a valley floor (which ran every banked ball along it and into the cup). Short settles below the flag, firm goes over the top and off the end. The bot with hands 1.40 → 3.10, aces 22 → 6 in 40. Not yet re-rated |
 | 26 | Lighthouse (`prism:5`) | 4 | can be tighter | — | **reworked v1.354.0** as `curio:3`: room 6.5 → 3.8, cup behind a narrow neck, beam every 12 s (0.10% aces); not yet re-rated |
 | 27 | The Bowl (`halfmoon:2`) | 5 | start with the mallet; higher incline | otherwise OK | **reworked v1.381.0**: the mallet off the tee was done in v1.356.0; now the bank climbs 1.5 to the kerb instead of 0.8, over the same run, so it stands up round the far half like the side of a bowl. Hole lab 0.48% → 0.37%; the bot with hands 1.65 → 1.80. Not yet re-rated |
-| 28 | The Bend (`seaside:1`) | 5 | (no note) | — | open |
-| 29 | The Jetty (`seaside:5`) | 5 | a clean hit off the middle of the 45° should clear easily; an off-centre one should go in the water | the design | open |
+| 28 | The Bend (`seaside:1`) | 5 | (no note) | — | looked at v1.382.0 and left: easy for the bot with hands (26 aces in 40), but taking the end rail off over the sea changed nothing — the 45° bank leaves the ball slow enough to drop at any weight, on a line straight over the cup. Waiting for a note. Its comment had left and right swapped (fixed) |
+| 29 | The Jetty (`seaside:5`) | 5 | a clean hit off the middle of the 45° should clear easily; an off-centre one should go in the water | the design | **reworked v1.382.0**: a rail keeps 62% of the pace square to it, so a bollard at exactly 45° turned the ball 13° short of square — the line along the pier climbed off it, missed the second bollard and went in at every weight (the hole lab found no ace). Each bollard turned 0.12 rad so a ball through its middle leaves square along the next plank; the pier, last plank and stage two units nearer so the line is a firm mallet. Through the middle (±1°) holes, ±2° stops by the flag, ±3° is in the sea. Hole lab 0 → 0.11% (a closer); the bot with hands 2.77 → 1.57 (its aim is tighter than a thumb). Not yet re-rated |
 | 30 | The Stepped Side (`world-pyramid:0`) | 5 | nothing special; the lob cheats it; are worlds running fast? | — | open |
 | 31 | The Tree City (`world-treecity:0`) | 5 | a little boring; no fairway paint, all fairway | — | **paint reworked v1.356.0** (all fairway, no band paint) |
 | 32 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | **reworked v1.360.0**: a burn just past the sand belt where the driver used to land, so the drive is a real lay-up-or-carry (bot with hands 3.42 → 3.92, wet 0.17 a round); not yet re-rated |
@@ -469,3 +469,8 @@ Those were written before this file and hold the notes but not every score.
   ball can run along — a valley floor is a gutter to the cup.
 - **v1.381.0**: The Bowl's bank raised (polish queue #27), the small tweak
   the owner asked for and nothing else.
+- **v1.382.0**: The Jetty reworked (polish queue #29). A bank at 45° does
+  not turn a ball through a right angle: the rail keeps only RESTITUTION
+  (0.62) of the pace square to it, so the ball leaves (1+e)/2 along and
+  (1−e)/2 back — 13° short. A bank meant to send a ball square along a
+  plank is turned 0.12 rad past 45°. The Bend was left as it was (no note).
