@@ -154,7 +154,7 @@ later copy, and its new score moves it in the queue.
 | 13 | The Gateway (`halfmoon:3`) | 3 | too like hole 1 | the wooded pass-through | **partly met v1.370.0** by Half Moon's rework: hole 1's cup is up on a landing now, so the two no longer share a plan. The Gateway itself is unchanged but for its words (the gate is on the player's left; the docs said right). A dogleg past the wall into a sideways moon was tried (after v1.371.0) and had no ace line. Open if the owner still finds the course uniform |
 | 14 | Homeward (`parkland:5`) | 3 | make it longer | looks, water round the home | **reworked v1.371.0**: sixteen units longer (56 → 73: the tee back along a wooded shelf at the tee box's height), so the drive finishes beside the third pool and the second is a 5 iron or a 3 wood along the water instead of a wedge (the perfect bot DR PW → DR 5i PT). The short game harder on a bigger green (5.8×4.4 → 6.6×4.8, rise across it 0.67 → 0.79 at the same peak slope) and a pot bunker short-right between it and the water. Pools, tilt and peninsula kept. The bot with hands 3.35 → 3.47, a splash every fourteen rounds. Not yet re-rated |
 | 15 | The Lighthouse (`seaside:3`) | 3 | looks off; right idea, weak execution | the concept | **reworked v1.372.0**: the white slab right across the lane (it read as a concrete barrier with a tower on one end) is now the tower's own base, 2.4 wide, with low rails from it to the lane's edges; the door through it narrower (1.2 → 0.95), so the bold line asks for the line as well as the weight. The bank behind it kept — it is the concept. Hole lab 0.11% → 0.06%; the bot with hands 1.60 → 1.88. Not yet re-rated |
-| 16 | First Gear (`works:0`) | 3 | why an incline? the moving thing should be better-looking decor | — | open |
+| 16 | First Gear (`works:0`) | 3 | why an incline? the moving thing should be better-looking decor | — | **reworked v1.373.0**: no incline — the green round the corner was laid on a fall nobody could see, which is what carried a ball through the mouth to the pin; it is flat and the pin a unit nearer the gate. The gate is a cog wheel half sunk in a slot in the floor, rolling up and down the rack in it as it slides. Hole lab 0.38% → 0.14% (an ace at most of a swing, on time, off the bank); the bot with hands 1.98 → 2.00, taking the safe two. Not yet re-rated |
 | 17 | The Mill (`works:1`) | 3 | too much fog; proper boundary; ace if you go straight and miss the sails; no incline | the concept | open |
 | 18 | Two Valleys (`hakone:4`) | 3 | too easy | — | open |
 | 19 | Slack Water (`world-abyss:0`) | 3 | moves with the camera, not fixed in the world | the design | open |
@@ -394,3 +394,10 @@ Those were written before this file and hold the notes but not every score.
   with hands a little worse at it than a person, not better: shut it to
   0.85 and the bot putts into the rail beside the base for ever, where a
   person would back out and come at the door again.
+- **v1.373.0**: First Gear reworked (polish queue #16). An invisible fall
+  was doing the work of the hole: take it away and the 45° bank leaves too
+  little pace for the run through the mouth to the pin (0.38% → 0.02%), so
+  the pin came a unit nearer. A conveyor would have given the pace back
+  visibly, but The Line is that hole already. A gear for a gate wants its
+  middle near the floor (half sunk in a slot), or at a ball's height it is
+  narrower than the box the ball meets.
