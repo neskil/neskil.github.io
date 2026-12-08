@@ -5962,26 +5962,36 @@ body.lane-swing .swipe-hint {
    the next; on top, the sign for for ever with a light running round it. */
 /* The simulator's door: full width under the two above, its eye a little
    impact screen with a ball's flight on it (index.html → #menu-sim). */
-.menu-featured .sim-door { grid-column: 1 / -1; }
-.sim-door { --cg-tint: #5be3a6; }
-.sim-eye {
+.menu-featured .sim-door { grid-column: 1 / -1; display: flex; align-items: center; }
+.sim-door { --cg-tint: #5be3a6; padding: 0.4rem 0.8rem; gap: 0.6rem; }
+.sim-door .door-text b { font-size: 1rem; }
+.sim-door .door-sub { font-weight: 400; }
+.sim-door .sim-eye {
+    width: 1.8rem;
+    height: 1.8rem;
+    border-width: 1px;
     display: grid;
     place-items: center;
     background: radial-gradient(circle, #1b2a22 0, #0d1512 70%);
-    transition: transform 0.25s ease-out;
 }
-.door:hover .sim-eye { transform: scale(1.06); }
-.sim-eye svg { width: 2.2rem; height: 2.2rem; }
+.sim-door .sim-eye svg { width: 1.3rem; height: 1.3rem; }
 .sim-scr { fill: #2f6b45; stroke: #5be3a6; stroke-width: 1; }
 .sim-arc { fill: none; stroke: #f2f2ee; stroke-width: 1.1; stroke-linecap: round; stroke-dasharray: 2 1.4; }
 .sim-ball { fill: #f2f2ee; }
+/* In the ☰ menu: one slim line, not a plate like the Pro Shop's. */
 .topbar-menu button.chip.tm-sim {
-    border-color: rgba(91, 227, 166, 0.5);
-    background: #16201b linear-gradient(115deg, rgba(91, 227, 166, 0.14), rgba(91, 227, 166, 0.03) 60%, rgba(91, 227, 166, 0.08));
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.9rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-align: left;
+    border-color: rgba(91, 227, 166, 0.4);
 }
 .topbar-menu button.chip.tm-sim:hover { border-color: #5be3a6; }
+.tm-sim .tm-lbl { flex: 1 1 auto; }
 .tm-sim .tm-go { color: #5be3a6; }
-.tm-sim::after { display: none; }
 .endless-door { --cg-tint: #8fc9b0; }
 .endless-eye {
     --eye-a: #12302a;
