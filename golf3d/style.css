@@ -4953,25 +4953,6 @@ body.compact-ui .picker { padding-top: 52px; }
 }
 .sw-trail-up.near { stroke: var(--accent); }
 .sw-trail-up.miss { stroke: var(--over); }
-/* What the pull has loaded, beside the thumb: the same rounded metres the
-   ticks read in. */
-.swipe-read {
-    position: absolute;
-    transform: translateY(-50%);
-    padding: 2px 7px;
-    border-radius: 4px;
-    background: var(--ov-bg);
-    border: 1px solid var(--ov-border);
-    color: var(--ink);
-    font-size: 0.82rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    pointer-events: none;
-}
-.swipe-read.over { color: var(--over); border-color: rgba(212, 132, 108, 0.5); }
-.swipe-read.flag { border-color: var(--gold); }
-.swipe-read[hidden] { display: none; }
 .swipe-cue {
     position: absolute;
     left: 0;

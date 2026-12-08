@@ -467,7 +467,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   when the owner found it too small to hit; 56% / 280px and the full height since v1.361.2, a longer pull to keep straight), so more of the course is left for aiming;
   a mouse drag is the same gesture, so it plays on a desktop too. Press and pull straight down — the meter fills
   with the pull (`swipeLoad`), the full swing ticked at the same white line —
-  then swipe up through where you started; crossing that line is the strike,
+  then swipe up through the line at the top; crossing that line is the strike,
   and letting go before it is no shot. Three things are read off the
   gesture's samples (`swipeRead`, coalesced pointer events, timestamped), each
   with a setting in the panel (`TUNE_KEY`; defaults `SWIPE.DEFAULT`):
@@ -537,7 +537,13 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   down to the flag. A press half way down used to put the full swing below
   the lane. Since v1.208.0 it stands still sideways too: the guide, ticks and
   flag run down the middle of the lane, not the column the thumb went in on.
-  The strike line (and the band across it) is still where the thumb went in.
+  The strike line (and the band across it) stayed where the thumb went in
+  until v1.375.1, so a press low in the lane struck off a short flick back up
+  to the press — a full shot from a twitch, the owner: "doesn't this become
+  weird if you start all the way back here?". Now it is the top of the scale
+  too (`onSwipeDown`): a low press loads the meter where it lands, and the
+  swing still goes all the way up through the top. `swipeTimes` times the
+  shortened pull as if it had come from the top (`press`).
 
   **The lane's scale** (v1.190.0, game.js `drawScale`; the owner, after
   playing another finger-golf game: "the slight colours for the swing meter
@@ -547,8 +553,9 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   readout's own `runTable`, capped by the lie, rounded as every distance is,
   and a dot rather than a number inside NEAR — then the overdraw in rust to
   its end. A small brass flag stands where the pin's distance falls on that
-  scale, and a chip beside the thumb says what is loaded (rust past a full
-  swing, a brass rim when it is on the flag). Across the start, the line's
+  scale. (A chip beside the thumb used to say what was loaded; the owner
+  had it taken out in v1.375.1: "don't show the distance during the
+  pullback".) Across the start, the line's
   band: moss for the clean lean, brass out to half the feel's SPAN, rust to a
   full miss — the angles the strike reads (`laneTol` = `swipeTol` with the
   feel, the putt and the deck), drawn at the pull's depth and centred over
