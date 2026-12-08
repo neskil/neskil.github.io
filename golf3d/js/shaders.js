@@ -695,7 +695,7 @@
         '#include <begin_vertex>',
         '\tvCupW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;'
     ].join('\n');
-    var CUP_FS_HEAD = 'varying vec3 vCupW;\nuniform vec4 cupHole;\n#define CUP_GROW 0.99\n';
+    var CUP_FS_HEAD = 'varying vec3 vCupW;\nuniform vec4 cupHole;\n#define CUP_GROW 1.08   // not 0.99: a pale ring of bare ground showed between the cut and the liner\n';
     var CUP_FS_BODY = CUP_TEST('vCupW');
 
     // How long a rolled line stays in the grass (render.js → trackBall).
@@ -704,7 +704,7 @@
     var TURF_FS_HEAD = [
         'varying vec3 vTurf;',
         'uniform vec4 cupHole;',
-        '#define CUP_GROW 1.08',
+        '#define CUP_GROW 1.08   // not 0.99: a pale ring of bare ground showed between the cut and the liner',
         'uniform float mowK;',
         'uniform vec3 shellFar;',
         'uniform vec4 turfNest;',
