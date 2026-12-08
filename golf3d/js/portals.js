@@ -1207,26 +1207,41 @@
        little higher than the last, with a level valley between each pair.
        A ball stops in a valley or nowhere, so the whole hole is the weight.
        The flag is in the third valley; the last ridge is the highest, and
-       over it is off the end of the board. */
+       over it is off the end of the board.
+
+       The owner, v1.380.0 (4/10, an ace): "Ok, too easy." A cup takes a ball
+       rolled over its middle at almost any pace (physics → cupContact), so
+       the straight putt at a flag in a valley dropped at anything from four
+       fifths of a mallet to a full one — 22 aces in 40 for the bot with
+       hands, the hardest hit the surest. Three changes. Four pins stand up
+       out of the board across the first valley, so there is no straight
+       line: the way is off either side rail, a bank. The board is shorter
+       and its ridges closer (3.6 → 2.8 apart) so that bank is a firm
+       mallet rather than a full one. And the flag is up the face of the
+       last knuckle, not on the floor of the valley before it — on the floor,
+       the valley was a gutter that ran every banked ball along it and
+       through the cup. Short settles in the valley below the flag; the
+       right weight climbs to it; firm goes over the top and off the end.
+       The bot with hands 1.40 → 3.10. */
+    var KN = { L: 15, z0: 3.8, sp: 2.8, rw: 0.9, k: 1, r4a: 0.55, pz: 5.2, pins: [2.1, 2.7, 3.3, 3.9], cx: 3, cz: 11.5 };
     add({
         id: 'pins', title: 'The Knuckles', world: 'The Country of Pins', kind: 'bizarre', tier: 2,
-        caption: 'A pin art board pressed up from below: four ridges, three valleys, and the flag in the last of them.',
+        caption: 'A pin art board pressed up from below: four ridges, a row of pins standing up across it, and the flag up the face of the last knuckle.',
         theme: 'pins',
         hole: world({
             name: 'The Knuckles', par: 3, bag: ROLL,
-            blurb: 'Every ball finishes in a valley between the ridges. The flag is in the third: it is all in the weight.',
+            blurb: 'Pins stand up across the board, so bank it off a side rail. The flag is up the face of the last knuckle: short settles below it, firm goes over the top and off the end.',
             pads: [(function () {
-                var p = pad(0, 0, 6, 19, 0, 'green');
-                p.bumps = [
-                    A.trough(0, 4.6, 6, 4.6, 1.1, 0.25),
-                    A.trough(0, 8.2, 6, 8.2, 1.1, 0.38),
-                    A.trough(0, 11.8, 6, 11.8, 1.1, 0.5),
-                    A.trough(0, 15.4, 6, 15.4, 1.1, 0.9)
-                ];
+                var p = pad(0, 0, 6, KN.L, 0, 'green');
+                p.bumps = [0.25, 0.38, 0.5, KN.r4a].map(function (h, i) {
+                    var z = KN.z0 + i * KN.sp;
+                    return A.trough(0, z, 6, z, KN.rw, h * KN.k);
+                });
                 return p;
             })()],
-            extra: [kerb(0, 0, 0, 19, 0, 1.2), kerb(6, 0, 6, 19, 0, 1.2), kerb(0, 0, 6, 0)],
-            tee: { x: 3, z: 1.6 }, cup: { x: 3, z: 13.6 }
+            extra: [kerb(0, 0, 0, KN.L, 0, 1.2), kerb(6, 0, 6, KN.L, 0, 1.2), kerb(0, 0, 6, 0)]
+                .concat(KN.pins.map(function (x) { return post(x, KN.pz, 0.34); })),
+            tee: { x: 3, z: 1.6 }, cup: { x: KN.cx, z: KN.cz }
         })
     });
 
