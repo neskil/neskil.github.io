@@ -4249,12 +4249,19 @@
             ]
         }),
         build({
-            /* A garden wall across the lane, one gate in it off to the right
-               with a lintel over it, and the moon beyond. The gate picks the
-               line: through it heading up and right, off the right-hand rail,
-               and on to the moon at an angle that brings it back to the
-               middle. Straight through the gate is straight up the right side
-               of the moon and straight back down it. */
+            /* A garden wall across the lane, one gate in it off to the left
+               (as the tee sees it: the gate is at +x) with a lintel over it,
+               and the moon beyond. The gate picks the line: through it
+               heading up and left, off the left-hand rail, and on to the moon
+               at an angle that brings it back to the middle. Straight through
+               the gate is straight up the left side of the moon and straight
+               back down it. (Until v1.371.0 this said "right" throughout.)
+
+               The owner found it "too similar to first hole" (v1.347); the
+               first hole has its cup up on a landing since v1.370.0, so the
+               two no longer share a plan. A dogleg — the green turning right
+               past the wall into a moon climbing sideways — was tried and
+               gave no ace line at all in three layouts (after v1.371.0). */
             name: 'The Gateway', par: 3,
             blurb: 'Through the gate, off the rail, and up the half moon at an angle.',
             pads: [
