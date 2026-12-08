@@ -1045,14 +1045,26 @@
        Or pitch it: a wedge carries on to the third course, and the third
        course's back half is one slope up to the cap, so a pitch with the
        right weight on it runs up on to the top and at the flag. A ball that
-       comes back off a course comes down to the one below, not out. */
+       comes back off a course comes down to the one below, not out.
+
+       The owner, v1.383.0 (5/10, par): "Nothing special. Easy to 'cheat'
+       with the lob." The slope up to the cap was a governor: whatever a
+       pitch landed with, it reached the top at a crawl and stopped at its
+       front edge, and the flag was there. The flag is at the back of the cap
+       now and the back has no kerb, so the pitch has to run the slope with
+       pace left and not too much: soft stops on the slope or short of the
+       flag, firm goes off the back of the pyramid. (Putter and mallet alone
+       were tried: the ramps do not carry a rolled ball round the zig-zag,
+       even for the perfect bot, so the wedge stays.) The bot with hands
+       1.80 → 2.30. */
+    var SS = { cx: 2.4, cz: 14.6 };
     add({
         id: 'pyramid', title: 'The Stepped Side', world: 'The Great Pyramid of Giza', kind: 'city', tier: 3,
         caption: 'Four courses of stone and a ramp at alternate ends. The flag is on the top one.',
         theme: 'pyramid',
         hole: world({
             name: 'The Stepped Side', grounded: true, par: 3, bag: LOFT,
-            blurb: 'Run the ramps and it is a zig-zag to the top. Or pitch on to the third course and let the slope run it up to the flag.',
+            blurb: 'Run the ramps and it is a zig-zag to the top. Or pitch on to the third course and let the slope run it up to the flag at the back of the top — no rail behind it.',
             pads: (function () {
                 // Four courses each D deep and H higher than the last; the
                 // cap is the fifth. (Three units and one high until
@@ -1078,11 +1090,10 @@
                     kerb(0, 0, 12, 0), kerb(0, 0, 0, 2 * D), kerb(12, 0, 12, 2 * D, 0, 1.4),
                     kerb(0, 2 * D, 0, 4 * D, H, 1.4), kerb(12, 2 * D, 12, 4 * D, H),
                     kerb(0, 4 * D, 0, 6 * D, 2 * H), kerb(12, 4 * D, 12, 6 * D, 2 * H, 1.4),
-                    kerb(0, 6 * D, 0, 6 * D + 4, 3 * H), kerb(12, 6 * D, 12, 6 * D + 4, 3 * H),
-                    kerb(0, 6 * D + 4, 12, 6 * D + 4, 3 * H, 1.2)
+                    kerb(0, 6 * D, 0, 6 * D + 4, 3 * H), kerb(12, 6 * D, 12, 6 * D + 4, 3 * H)
                 ];
             })(),
-            tee: { x: 2, z: 2.6 }, cup: { x: 2.4, z: 12.6 }
+            tee: { x: 2, z: 2.6 }, cup: { x: SS.cx, z: SS.cz }
         })
     });
 
