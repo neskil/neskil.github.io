@@ -4769,6 +4769,23 @@
                 read(gesture(0.1, 0.9), 'off').perfect && read(gesture(0.1, 0.9), 'off').weight === 1);
             assert('and a crooked swipe is not perfect whatever its timing',
                 !read(gesture(0.3, 0.3, 0, 60), 'rhythm').perfect);
+            /* A lean inside the clean band (v1.366.3, the owner on a 4°-left
+               swipe at 101% that read Perfect: "shouldn't this be a slight
+               slice?"): it still starts on the line, but bends a little that
+               way and is not perfect. Near dead straight is still both. */
+            (function () {
+                var four = read(gesture(0.3, 0.3, 0, -Math.tan(4 * Math.PI / 180) * 200), 'off');
+                var one = read(gesture(0.3, 0.3, 0, -Math.tan(1 * Math.PI / 180) * 200), 'off');
+                assert('a 4° lean inside the band starts on line but draws, and is not perfect',
+                    four.line === 0 && four.off === 0 && four.curve < 0 && four.lean < 0 && !four.perfect &&
+                    /slight draw/.test(SW.swipeReport(four)[0].says), four.curve.toFixed(3));
+                assert('…a gentle bend, never more than LEAN.CURVE',
+                    Math.abs(four.curve) <= S.LEAN.CURVE + 1e-9);
+                assert('a 1° swipe is still dead straight and perfect', one.curve === 0 && one.perfect);
+                var four130 = SW.swipeRead(gesture(0.3, 0.3, 0, -Math.tan(1.5 * Math.PI / 180) * 200), { over: 1, feel: 'normal', timing: 'off' });
+                assert('…but at 130% even 1.5° bends: the straight window is narrower there',
+                    four130.curve < 0 && !four130.perfect);
+            })();
 
             /* ── tempo: slow back, quick through; speed is distance only ── */
             (function () {

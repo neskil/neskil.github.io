@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.366.2';
+G3.VERSION = '1.366.3';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -430,6 +430,15 @@ G3.CONFIG = {
            quarter of the swipe up was heading. A shape drawn on purpose is
            not charged twice: its bow comes off the width first. */
         WIDE: { FREE: 0.28, SPAN: 0.35, MAX: 0.35, TAIL: 0.25, CURVE: 0.85 },
+        /* A lean inside the clean band (swing.js `swipeLean`): the ball still
+           starts on the line, but a swipe more than DEAD of the band off
+           straight up bends it that way, out to CURVE (a gentle draw or fade)
+           at the band's edge and beyond. The band narrows past 100%
+           (TIGHTEN), so at 130% only a near-dead-straight swipe flies dead
+           straight. v1.366.3, the owner on a 4°-left swipe at 101% that read
+           Perfect: "shouldn't this be a slight slice?" — a perfect strike is
+           the straight one, and only it earns OVER_GAIN and the tempo bonus. */
+        LEAN: { DEAD: 0.35, CURVE: 0.25 },
         /* A scribble rather than a swing (swing.js `swipeMess`, `swipeJunk`):
            a path more than RATIO times as long as a clean pull-and-swipe of
            the same depth (plus SLACK px), or more than TURNS changes between
