@@ -4319,6 +4319,16 @@
 
     /* ── crazy golf, the first of three: Windmill Works ──────────────── */
 
+    /* Turnstile's yard (works 5): the approach lawn, the lawn round the
+       yard, and the ring of brick (centre x/z, radius r) with its front gate
+       (`front` radians wide, the turnstile in it) and its side gate (`back`)
+       facing east on to the path. The ring's west side stands on the lawn's
+       west edge and its top on the far edge, so the only way round is up
+       the east. Everything leans `lean` to the east. */
+    var YARD = { ax: 1.2, aw: 5.2, az: 5.4, w: 9.6, d: 8.1, lean: 0.03,
+                 x: 3.3, z: 10.2, r: 3.3, front: 0.56, back: 0.5, arm: 1.7, spin: 0.8,
+                 tx: 3.3, cx: 4.6, cz: 10.0 };
+
     var works = [
         build({
             /* The opener, and it says one thing: there is a gate, it has a
@@ -4493,64 +4503,48 @@
             ]
         }),
         build({
-            /* A green with a fence round it and two ways in: the turnstile in
-               the front, or the gate at the back. That is the whole hole, and
-               it is meant to be read in one look from the tee.
+            /* The works yard (the owner, v1.356.0: "Weird design.. redo
+               please" — it was a fence bent into an L on a big rectangle of
+               felt, with a short bar turning in a gap). Now the yard is the
+               one round thing on the hole: a ring of brick with the cup
+               inside, two gates in it, and the lawn leaning a thirtieth to
+               the east.
 
-               It used to be north, east, north with a blade in each leg and a
-               bunker between them — three things to get past and none of them
-               a choice, at twenty-odd units of lane that no ball in the bag
-               could cover in one, so nothing on it could be holed from the tee
-               whatever you did. Turning was the right instinct and a corridor
-               with two spinners in it was not the way to have it.
-
-                 the turnstile  one bar turning on a post in the gate, the
-                                only way through the front fence. Time it
-                                and you are on the green in one shot, and
-                                the ace is on: the lawn leans a
-                                thirtieth to the east and the pin is
-                                tucked behind the fence on that side, so
-                                the line is at the gate rather than the
-                                flag and the fall carries the ball across
-                                to the cup (The Mill's trick, README → "The
-                                hole lab"). A putt at the flag meets the
-                                fence. Mistime it and the bar sends you
-                                back down the lawn.
-                 the way round  the lawn carries on up the east side,
-                                past the corner of the fence and round to
-                                the gate in the back of it, which is wide
-                                and has nothing in it. Nothing here moves
-                                and nothing on it can go wrong — and it is
-                                too far round to finish in one, so it is a
-                                putt to the back and a putt down to the
-                                pin. A stroke dearer than the ace, and a
-                                stroke cheaper than the bar.
-
-               Fifth on the course because it is the first hole here that hands
-               you the choice between the two: First Gear's sand is a way round
-               the gate that costs you the putt after it, and this is a way
-               round that costs you exactly one shot and gives up the ace. The
-               bar is slow and short, so the front door is a fair bet rather
-               than a dare; the dare is the last hole's. */
+                 the turnstile  a bar turning on a post in the middle of
+                                the front gate, open twice a turn when it
+                                points at you. Time it and you are in the yard in
+                                one shot, and the ace is on: the cup is
+                                tucked east of the gate, so the line is
+                                the gate and the lean carries the ball
+                                across to the cup (The Mill's trick). A
+                                putt at the flag meets the brick; a
+                                mistimed one meets an arm and comes back.
+                 the way round  up the path down the east side of the
+                                ring to the side gate, which faces it and
+                                has nothing in it. Too far round to finish
+                                in one, so a putt up the path and a putt in
+                                through the side gate: a stroke dearer than
+                                the ace, and no arm to beat. */
             name: 'Turnstile', par: 3,
-            blurb: 'A fenced green with a turnstile in the front. Time the bar and go for it, or walk round to the back gate.',
-            pads: [pad(0, 0, 9, 15, 0, 'green', -0.03, 0)],
+            blurb: 'A brick yard with a turnstile in the front gate. Time the bar and go in, or walk round to the side gate.',
+            pads: [
+                rounded(pad(YARD.ax, 0, YARD.aw, YARD.az, -YARD.lean * YARD.ax, 'green', -YARD.lean, 0), { sw: 1.0, se: 1.0 }),
+                rounded(pad(0, YARD.az, YARD.w, YARD.d, 0, 'green', -YARD.lean, 0), { nw: 1.6, ne: 3.2 })
+            ],
             extra: [].concat(
-                // the front fence, with the gate the turnstile turns in
-                aperture(0, 7, 5.4, 0.4, { gap: 2.1, at: 2.2, h: 0.62 }),
-                // the east fence, and the back one, with the gate between
-                [
-                    wall(5.0, 7.4, 0.4, 4.0, 0.62, { base: -0.1 }),
-                    wall(0, 11.0, 2.2, 0.4, 0.62, { base: -0.1 })
-                ],
-                [spinner(2.2, 7.2, 1.8, 0.3, { spin: 1.1 })]
+                arc(YARD.x, YARD.z, YARD.r, -Math.PI / 2 + YARD.front / 2, -YARD.back / 2,
+                    { t: 0.3, h: 0.62, drawn: 'mill' }),
+                arc(YARD.x, YARD.z, YARD.r, YARD.back / 2, 3 * Math.PI / 2 - YARD.front / 2,
+                    { t: 0.3, h: 0.62, drawn: 'mill' }),
+                [spinner(YARD.x, YARD.z - YARD.r, YARD.arm, 0.24, { spin: YARD.spin, yaw: Math.PI / 2 })]
             ),
-            tee: { x: 3.0, z: 1.6 }, cup: { x: 4.1, z: 10.2 },
+            tee: { x: YARD.tx, z: 1.4 }, cup: { x: YARD.cx, z: YARD.cz },
             decor: [
-                sign(-1.6, 5.6, { yaw: 0.4 }),
-                barrel(-1.8, 8.2),
-                crate(-1.8, 9.4, { yaw: 0.3 }),
-                crate(10.6, 3.4, { yaw: -0.4 })
+                sign(YARD.ax - 1.4, 3.0, { yaw: 0.4 }),
+                barrel(-1.6, 9.0),
+                crate(-1.7, 10.4, { yaw: 0.3 }),
+                crate(YARD.w + 1.4, 3.4, { yaw: -0.4 }),
+                barrel(YARD.w + 1.5, 8.0)
             ]
         }),
         build({
