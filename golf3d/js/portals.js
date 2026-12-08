@@ -805,7 +805,17 @@
        flew real air (v1.224.0) a full drive carried past that edge, where
        the world still showed ground and the ball fell through it into the
        lava (the owner: "too short runway for the driver"). The first 66 x 64
-       is the bake as it was; the rest is the same placing baked again. */
+       is the bake as it was; the rest is the same placing baked again.
+
+       v1.385.1 (the owner: "No hitbox on the rock next to the hole. Please
+       remove them or add the hitbox"). The rock is the world's: three
+       shards of orange glass beside the cup (a wide one, the foot of a
+       long spar leaning away over the bank, and a small spike), which
+       Portals draws and the hole had never heard of. Each is an unseen
+       wall now, standing on the green's level (`IR`: middle, size,
+       height), placed from calibrated pictures and checked by drawing the
+       boxes once over the shards. */
+    var IR = { base: 2.3, shards: [[36.7, 44.6, 0.7, 1.6], [35.6, 44.0, 0.5, 4], [35.75, 44.5, 0.5, 4], [35.9, 45.0, 0.5, 4], [34.8, 44.5, 0.6, 1.6]] };
     add({
         id: 'ironriver', title: 'The Iron River', world: 'Black Glass and Lava', kind: 'bizarre', tier: 3,
         caption: 'A par four off a bridge of black glass, across a canyon of lava and down the far bank. The canyon is the world\'s own.',
@@ -831,6 +841,11 @@
                     on(pad(34, 40, 8, 8, 0, 'green'), true)
                 ],
                 water: [lava],
+                extra: IR.shards.map(function (r) {
+                    var w = wall(r[0] - r[2] / 2, r[1] - r[2] / 2, r[2], r[2], r[3], { base: IR.base, yaw: Math.PI / 4, kind: 'unseen' });
+                    w.world = 'shard';   // the world draws it (tests.html → "every unseen wall stands under…")
+                    return w;
+                }),
                 tee: { x: 5, z: 0 }, cup: { x: 38, z: 44 }
             });
         })()

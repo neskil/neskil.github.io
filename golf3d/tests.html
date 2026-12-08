@@ -7307,7 +7307,10 @@
                ball meets — a fir's needles, a cairn, the second square of
                the Orrery's sun (whose foot render.addSun draws round both).
                One that has wandered off its picture is an invisible wall, so
-               every one stands on a tree, a sun or a cairn. */
+               every one stands on a tree, a sun or a cairn — or, on a tour
+               hole, says which of its world's own things it is (`world`:
+               The Iron River's glass shards, which Portals draws and this
+               suite cannot see; their placing was checked in pictures). */
             (function () {
                 var stray = [], n = 0;
                 ALL.map(function (x) { return x.hole; }).concat(PW.WORLDS.map(function (w) { return w.hole; })).forEach(function (h) {
@@ -7315,6 +7318,7 @@
                         if (wl.kind !== 'unseen') return;
                         n++;
                         var cx = wl.x + wl.w / 2, cz = wl.z + wl.d / 2;
+                        if (wl.world && h.place) return;
                         var on = h.walls.some(function (t) {
                             return (t.kind === 'tree' || t.kind === 'sun') && Math.hypot(t.x + t.w / 2 - cx, t.z + t.d / 2 - cz) < 0.05;
                         }) || (h.decor || []).some(function (d) {
