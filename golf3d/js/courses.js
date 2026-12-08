@@ -4045,7 +4045,8 @@
 
        The card climbs:
 
-       1. **Half Moon** — the shot, plain: a straight lane and one moon.
+       1. **Half Moon** — the shot, plain: a straight lane and one moon,
+          the cup on a landing part of the way up it, fed from above.
        2. **The Bay** — the moon is a bay off the side of the lane, split
           by a divider into a way in and a way out, and the pond past the
           cup for the ball that comes round too fast.
@@ -4057,10 +4058,10 @@
        5. **The Terrace** — no moon: the cup up on a terrace, and two ways
           up round a flowerbed, a steep flight that rolls a short ball all the
           way back and a long ramp that holds it where it stops.
-       6. **Over the Top** — no kerb round the top of the tallest moon, and
+       6. **Over the Top** — no kerb round the top of a tall moon, and
           the park's boating lake beyond it. Too firm is a stroke.
 
-       Measured with the hole lab's full sweep while it was drawn: aces 0.75%,
+       Measured with the hole lab's full sweep while it was drawn: aces 0.65%,
        0.80%, 0.48%, 0.27%, 0.24% and 0.26% of the mallet's lines and weights
        — an opener's share down to a skill hole's; the last was a closer's
        0.09% until it was eased (v1.365.0), and the lake behind it is what
@@ -4098,6 +4099,16 @@
     // 0.8, and the cup 1.7 short of where the moon starts. (With the cup at
     // 1.3 and a rise of 0.9 the first hole gave away 1.7% of the sweep.)
     var MOON = { w: 5.4, flat: 6.4, deep: 3.6, rise: 0.8, back: 1.7 };
+
+    /* Half Moon's, in numbers: the lane `flat` long, a short flight `foot`
+       deep at the moon's own gradient up to a level landing `ledge` deep,
+       and the moon (`deep`, rising `rise`) on from the top of it. The cup is
+       on the landing `cz` in from its foot and `cx` across, half a unit to
+       the player's right of the middle, inside a horseshoe open up the hill
+       over `gap`. */
+    var PERCH = { w: 5.4, flat: 5.6, foot: 1.2, ledge: 1.8, deep: 4.0, rise: 1.3, cx: 2.2, cz: 0.9, gap: 1.5 };
+    PERCH.y = PERCH.foot * 0.222;             // the landing's height: the flight is as steep as the old moon
+    PERCH.z = PERCH.flat + PERCH.foot;        // the landing's foot
 
     /* The Bay, in numbers. The lane runs north from the tee; the bay opens
        off the top of its east side, its moon climbing east, split down the
@@ -4137,21 +4148,35 @@
 
     var halfmoon = [
         build({
-            /* The shot, and nothing else. A straight lane, the moon at the
-               top, and the crescent round the front of the cup. The putt at
-               the flag hits the brick; the ace is up either side of it with
-               the mallet at two thirds to most of a swing — off the side rail
-               on to the moon at an angle, or straight up beside the brick to
-               ride the curve and fall off it over the cup. What does not drop
-               mostly comes back to within a putt: the moon hands it back. */
+            /* The cup on the incline (the owner, v1.347: "Almost. But the
+               total course has too many similar styled holes … The hole
+               should be on the incline"). Until v1.370.0 this was the lane,
+               the moon and a crescent round the cup on the flat below it —
+               the same plan as The Gateway without the wall.
+
+               Now the moon starts with a short flight, levels out on a
+               landing, and climbs on from there to its round top; the cup is
+               on the landing, half a unit to the right of the middle, in a
+               horseshoe open only up the hill. So the cup is fed from above:
+               up past it at an angle, either side of the brick (the wider
+               window is up the right, off the side rail), round the curve at
+               the top, and back down into the mouth. The putt at the flag
+               hits the brick; a ball that comes down off line runs past the
+               horseshoe and down the flight to the lane, which hands it back
+               for another go. Too soft never reaches the
+               top and comes back down to the lane the same way. Hole lab
+               0.65% of the mallet's sweep, an opener's share; the bot with
+               hands 1.88 (it was 2.02 with the cup on the flat). */
             name: 'Half Moon', par: 3,
-            blurb: 'Up beside the brick, round the half moon, and let it fall back down to the cup.',
+            blurb: 'The cup is up on the half moon, open only from above. Past it, round the top, and back down into it.',
             pads: [
-                rounded(pad(0, 0, MOON.w, MOON.flat), { sw: 1.0, se: 1.0 }),
-                moon(0, MOON.flat, MOON.w, MOON.deep, MOON.rise, 'n')
+                rounded(pad(0, 0, PERCH.w, PERCH.flat), { sw: 1.0, se: 1.0 }),
+                stairs(0, PERCH.flat, PERCH.w, PERCH.foot, PERCH.y),
+                (function () { var p = pad(0, PERCH.z, PERCH.w, PERCH.ledge, PERCH.y); p.kerbs = 'follow'; return p; })(),
+                (function () { var p = moon(0, PERCH.z + PERCH.ledge, PERCH.w, PERCH.deep, PERCH.rise, 'n'); p.y += PERCH.y; return p; })()
             ],
-            extra: guard(MOON.w / 2, MOON.flat - MOON.back, Math.PI / 2, CRESCENT),
-            tee: { x: MOON.w / 2, z: 1.0 }, cup: { x: MOON.w / 2, z: MOON.flat - MOON.back },
+            extra: guard(PERCH.cx, PERCH.z + PERCH.cz, Math.PI / 2, PERCH.gap, 0.9),
+            tee: { x: PERCH.w / 2, z: 1.0 }, cup: { x: PERCH.cx, z: PERCH.z + PERCH.cz },
             decor: [
                 bench(-1.6, 3.0, { yaw: Math.PI / 2 }),
                 bin(-1.5, 5.2),
