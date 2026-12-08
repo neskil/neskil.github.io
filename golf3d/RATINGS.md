@@ -156,9 +156,9 @@ later copy, and its new score moves it in the queue.
 | 15 | The Lighthouse (`seaside:3`) | 3 | looks off; right idea, weak execution | the concept | **reworked v1.372.0**: the white slab right across the lane (it read as a concrete barrier with a tower on one end) is now the tower's own base, 2.4 wide, with low rails from it to the lane's edges; the door through it narrower (1.2 → 0.95), so the bold line asks for the line as well as the weight. The bank behind it kept — it is the concept. Hole lab 0.11% → 0.06%; the bot with hands 1.60 → 1.88. Not yet re-rated |
 | 16 | First Gear (`works:0`) | 3 | why an incline? the moving thing should be better-looking decor | — | **reworked v1.373.0**: no incline — the green round the corner was laid on a fall nobody could see, which is what carried a ball through the mouth to the pin; it is flat and the pin a unit nearer the gate. The gate is a cog wheel half sunk in a slot in the floor, rolling up and down the rack in it as it slides. Hole lab 0.38% → 0.14% (an ace at most of a swing, on time, off the bank); the bot with hands 1.98 → 2.00, taking the safe two. Not yet re-rated |
 | 17 | The Mill (`works:1`) | 3 | too much fog; proper boundary; ace if you go straight and miss the sails; no incline | the concept | **reworked v1.374.0**: flat, and the pin straight through the door — time the sails and putt at the flag, and it drops. The brick across the whole lane is a house as wide as the sails' sweep, in a waist of the lane with rails either side: a narrow tee box below it, a round green behind. Door 1.3 → 1.0, sails 0.5 → 0.7 wide, so the moment matters. No mist on the course and the fog further out. Hole lab 0.12% → 0.19%; the bot with hands 7.53 (one round in six never holed) → 1.83, aces a round in three. Not yet re-rated |
-| 18 | Two Valleys (`hakone:4`) | 3 | too easy | — | open |
+| 18 | Two Valleys (`hakone:4`) | 3 | too easy | — | **reworked v1.375.0**: a brook across the far valley exactly where the drive used to run out on open fairway (diagonal: the further left, the further you can go before it), then up between the valleys as before — so the drive is a choice of how much to bite off or a 3 wood laid up, and the second a 3 wood rather than a 9 iron. The tee eight units back on its bluff (58 → 70). The short game harder on a bigger green (9.0 × 7.8 → 12.4 × 10): a top tier with the pin, a false front, a hollow and a pot behind, bunkers short left and right. It is a dogleg *left* (the docs said right). The bot with hands 2.90 → 3.33 (birdies nineteen rounds in twenty → seventeen in twenty-four), a drive in the brook one round in twenty-five. Not yet re-rated |
 | 19 | Slack Water (`world-abyss:0`) | 3 | moves with the camera, not fixed in the world | the design | open |
-| 20 | Three Doors Down (`world-stairs:0`) | 3 | a lottery, too easy; alternative routes | — | open |
+| 20 | Three Doors Down (`world-stairs:0`) | 3 | a lottery, too easy; alternative routes | — | **reworked v1.375.0**: two routes that are two different holes. The left door is the sure way (through a second door to the landing by the flag, then a putt); the right door is smaller and comes out at the top of the stair aimed down it — just enough weight to tip over the top is the ace, more is off the open far side for a stroke and distance. No door is aimed at the cup's middle any more (a 0.4 cup takes a ball rolled over its middle at any pace, which is what made it a lottery). The bot with hands 1.10 → 2.00, the sure way every time. The blurb had left and right swapped. Not yet re-rated |
 | 21 | Grand Finale (`works:5`) | 4 | target dull; no power challenge: one path, trouble if long or short | the ramp | open |
 | 22 | The Waste (`dunmore:3`) | 4 | smoother hill to the green | the terraced green (v1.333.0) | open |
 | 23 | The Forge (`world-forge:0`) | 4 | jump pad too small and odd | the looks | open |
@@ -409,3 +409,25 @@ Those were written before this file and hold the notes but not every score.
   three. The old hole's 7.5 was the bot stuck in the corners behind the
   full-width brick; a house only as wide as the sweep, with rails, has no
   corners to get stuck in.
+- **v1.375.0**: Two Valleys reworked (polish queue #18), the first long
+  hole since the owner asked for a harder short game. A pond's water is the
+  box round its hollows, so an L-shaped burn's box takes in whatever the L
+  wraps — here the green, whose false front and hollow, and the bunkers,
+  went under the water. Splitting the burn in two gave the second reach a
+  level read off the first one's hollow (nearly dry), and two boxes side by
+  side draw a shore across the water where they meet. One burn, cut half a
+  unit below its banks (`pond`'s `freeboard`), keeps everything in the box
+  dry, but leaves banks too steep to mow: where the brook crosses the
+  fairway the row is rough (a fairway must hold a ball). And `tests.html`'s
+  seam check no longer counts a crag's cliff as a step in curved ground:
+  the rough beside the green took the green's tier shapes and met the
+  waterfall's rock. The bot's putting holes nearly anything inside five units, so the
+  green's tiers move a person's card and not its; the approach's length
+  (9 iron → 3 wood) is what moved the bot.
+- **v1.375.0**: Three Doors Down reworked (polish queue #20). A pipe's
+  exit fixes the line, so a door aimed at the cup is an ace for any line
+  into the door; and a tour hole's 0.4 cup swallows a ball rolled over its
+  middle at almost any pace, so it is an ace at most weights too. The ace
+  through a door is now aimed 0.36 off the cup's middle (only a ball
+  arriving slowly catches the edge: about one weight in eight that gets
+  over the top of the stair).

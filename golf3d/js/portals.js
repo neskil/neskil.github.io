@@ -532,18 +532,31 @@
     });
 
     /* Four landings that do not agree which way is up. The tee's has two
-       doors in the floor. The right-hand one comes out on a landing whose
-       own door is dead ahead, and that one comes out in front of the flag:
-       two doors on one putt, if the weight is right for the last of it. The
-       left-hand door is the top of the house, and the way down from there is
-       the stair. */
+       doors in the floor, and they are two different holes.
+
+       The left-hand door is the sure way: it comes out on a landing whose
+       own door is dead ahead, and that one comes out on the landing by the
+       flag, running along its near side, a putt away from the cup. The
+       right-hand door is smaller and comes out at the top of the house,
+       aimed straight down the stair at the flag: just enough to tip over
+       the top and the stair runs it down and in off the edge of the cup;
+       more, and it is past and off the open far side of the landing.
+
+       Reworked v1.375.0 (the owner, rated 3: "Lottery too easy. should have
+       some alternative routes etc"). Both doors used to finish with a
+       door aimed at the flag, so any line into the first door and most
+       weights holed it: the bot with hands aced 27 rounds in 30. Now no
+       door is aimed at the cup's middle (a 0.4 cup takes a ball rolled over
+       its middle at any pace), the sure way is a putt in two, and the ace
+       is a weight down the stair with a stroke and distance past it. The
+       bot with hands 1.10 → 2.00; it takes the sure way every time. */
     add({
         id: 'stairs', title: 'Three Doors Down', world: 'Stairway Everywhere', kind: 'after', tier: 3,
         caption: 'Four landings, three doors in the floor and one staircase. After M. C. Escher.',
         theme: 'stairs',
         hole: world({
             name: 'Three Doors Down', par: 3, bag: ROLL,
-            blurb: 'Two doors in the floor. The right one leads through another to the flag in one putt; the left is the long way down the stairs.',
+            blurb: 'Two doors in the floor. The left one is the sure way, through a second door to the landing by the flag. The right one comes out at the top of the stairs: just enough to tip over the top and the stairs run it in; any more and it is off the far side.',
             pads: [
                 pad(0, 0, 7, 7, 0, 'green'),
                 pad(12, 0, 6, 7, 2.2, 'green'),
@@ -553,18 +566,18 @@
             ],
             warps: [
                 pipe(5.7, 5.7, 15, 1.4, 0, 0.5),
-                pipe(15, 5.6, 13, 14.5, Math.PI / 4, 0.6),
-                pipe(1.4, 5.7, 2, 14.2, Math.PI / 2, 0.5)
+                pipe(15, 5.6, 12.6, 12.9, 0, 0.6),
+                pipe(1.4, 5.7, 2, 16, Math.PI / 2, 0.4)
             ],
             extra: [
                 kerb(0, 0, 7, 0), kerb(0, 0, 0, 7), kerb(7, 0, 7, 7), kerb(0, 7, 7, 7),
                 kerb(12, 0, 18, 0, 2.2), kerb(12, 0, 12, 7, 2.2), kerb(18, 0, 18, 7, 2.2), kerb(12, 7, 18, 7, 2.2),
                 kerb(0, 13, 6, 13, 4), kerb(0, 13, 0, 19, 4), kerb(0, 19, 6, 19, 4),
                 kerb(6, 13, 6, 14.5, 4), kerb(6, 17.5, 6, 19, 4),
-                kerb(11.5, 12, 18.5, 12, 1.25),
+                kerb(11.5, 12, 18.5, 12, 1.25), kerb(11.5, 20, 18.5, 20, 1.25),
                 kerb(11.5, 17.5, 11.5, 20, 1.25), kerb(11.5, 12, 11.5, 14.5, 1.25)
             ],
-            tee: { x: 2.2, z: 1.2 }, cup: { x: 16, z: 17.4 }
+            tee: { x: 2.2, z: 1.2 }, cup: { x: 17.5, z: 16.36 }
         })
     });
 

@@ -2894,7 +2894,12 @@
                     function seam(px, pz, dx, dz) {
                         if (outerEdge(entry.hole, p, px, pz, dx, dz)) return;
                         var nb = P.surfaceUnder(entry.hole, px + dx * 0.12, pz + dz * 0.12, Infinity);
-                        if (!nb || nb.pad === p) return;
+                        /* A crag standing in the pad is a cliff, and a cliff
+                           is meant to be a step: Two Valleys' rough beside its
+                           green took the green's tier shapes (sculptGreen hands
+                           them on) and so counted as curved, against the face
+                           of the waterfall's rock (v1.375.0). */
+                        if (!nb || nb.pad === p || nb.pad.stands) return;
                         var d = Math.abs(P.padHeight(p, px, pz) - nb.y);
                         if (d > worstSeam) { worstSeam = d; seamAt = entry.course.id + '/' + entry.hole.name; }
                     }
