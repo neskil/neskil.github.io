@@ -5563,6 +5563,53 @@
        work out for itself. So they are measured and handed over rather than
        guessed at, which is what stops the row landing under the panel naming
        it on a screen nobody tested. */
+    /* ── inspect ──────────────────────────────────────────────────────────
+       The show itself is bag.js (`inspect`); this is the way in (the panel's
+       button, I, a long press on a club in the row), the name card that rides
+       along with it, and the sounds on its beats. */
+    var inspectWatch = 0;
+    function inspectClub(id) {
+        if (!G3.bag || !G3.bag.inspect || !id) return;
+        if (!G3.bag.isExpanded()) { G3.bag.setExpanded(true); syncPicker(); }
+        if (!G3.bag.inspect(id)) return;
+        var club = clubById(id);
+        $('ih-name').textContent = club.name;
+        $('ih-stats').innerHTML = 'Loft <b>' + Math.round(club.loft * 180 / Math.PI) + '°</b>' +
+            (club.bite ? ' · Bite <b>' + Math.round(club.bite * 100) + '%</b>' : '') +
+            (id === state.club.id ? ' · <b>In hand</b>' : '');
+        var hud = $('inspect-hud');
+        hud.style.setProperty('--ih-tint', (G3.bag.look && G3.bag.look(id).name) || '');
+        // Restart its CSS entrance on every show.
+        hud.classList.remove('show');
+        void hud.offsetWidth;
+        hud.classList.add('show');
+        $('stage').classList.add('inspecting');
+        // The stage class comes off when the show does (polled: it is a few
+        // seconds once in a while, not a frame-loop job).
+        clearInterval(inspectWatch);
+        inspectWatch = setInterval(function () {
+            if (G3.bag.isInspecting()) return;
+            clearInterval(inspectWatch);
+            hud.classList.remove('show');
+            $('stage').classList.remove('inspecting');
+        }, 120);
+    }
+    function wireInspect() {
+        var btn = $('picker-inspect');
+        if (btn) btn.addEventListener('click', function () {
+            if (G3.bag && G3.bag.isInspecting()) { G3.bag.stopInspect(); return; }
+            inspectClub((G3.bag && G3.bag.state.hover) || state.club.id);
+        });
+        if (G3.bag && G3.bag.onInspectBeat && A.inspect) {
+            G3.bag.onInspectBeat(function (beat) {
+                A.inspect(beat);
+                if (beat === 'twirl') {
+                    [0.22, 0.44, 0.66].forEach(function (d) { setTimeout(function () { A.inspect('swish'); }, d * 1000); });
+                }
+            });
+        }
+    }
+
     function measurePickerBand() {
         if (!G3.bag || !G3.bag.setBand) return;
         var stage = $('stage').getBoundingClientRect();
@@ -5679,6 +5726,7 @@
     function onHover(e) {
         if (pinching || look) return;
         if (!G3.bag || !R.pickAt) return;
+        if (G3.bag.isInspecting && G3.bag.isInspecting()) return;
         var hit = R.pickAt(ndcX(e), ndcY(e));
         var was = G3.bag.state.hover;
         G3.bag.setHover(hit && hit !== 'bag' ? hit : null);
@@ -5737,9 +5785,24 @@
         // press that lands on it is a press on the picker, not a shot. Which
         // of those it turns into waits for the release — a swipe over it
         // switches clubs instead, so both gestures share the same press.
+        // Mid-inspect, a press anywhere finishes the show (and is only that).
+        if (G3.bag && G3.bag.isInspecting && G3.bag.isInspecting()) {
+            G3.bag.stopInspect();
+            return;
+        }
         var hit = R.pickAt ? R.pickAt(ndcX(e), ndcY(e)) : null;
         if (hit) {
-            bagGesture = { id: e.pointerId, x: e.clientX, y: e.clientY, hit: hit, fired: false };
+            var gesture = bagGesture = { id: e.pointerId, x: e.clientX, y: e.clientY, hit: hit, fired: false };
+            /* Held on a club in the open row, it is inspected rather than
+               taken: the phone's way in, where there is no hover to point the
+               panel's Inspect button at one club. */
+            if (hit !== 'bag' && G3.bag.isExpanded()) {
+                setTimeout(function () {
+                    if (bagGesture !== gesture || gesture.fired) return;
+                    gesture.fired = true;
+                    inspectClub(hit);
+                }, 450);
+            }
             return;
         }
         // A press anywhere else shuts the picker rather than turning the view,
@@ -6438,6 +6501,7 @@
             if (auto) { stopAuto('Your club again'); return; }
             if (sim) { stopSim('Your club again'); return; }
             if (miniMapOn) { toggleMiniMap(false); return; }
+            if (G3.bag && G3.bag.isInspecting && G3.bag.isInspecting()) { G3.bag.stopInspect(); return; }
             if (G3.bag && G3.bag.isExpanded()) { G3.bag.setExpanded(false); syncPicker(); return; }
             toggleStylePad(false);
             toggleQualityPad(false);
@@ -6450,6 +6514,18 @@
             closeTopMenu();
             hideHoleCard();
             return;
+        }
+        if (k === 'i' || k === 'I') {
+            // Inspect: opens the bag first if it is shut.
+            if (G3.bag && G3.bag.isInspecting()) { G3.bag.stopInspect(); return; }
+            if (!state || state.phase !== 'aim') return;
+            if (G3.bag && !G3.bag.isExpanded()) { G3.bag.setExpanded(true); syncPicker(); }
+            inspectClub((G3.bag && G3.bag.state.hover) || state.club.id);
+            return;
+        }
+        if (G3.bag && G3.bag.isInspecting && G3.bag.isInspecting()) {
+            // Anything else mid-show finishes it first.
+            if (k === 'Enter' || k === ' ') { G3.bag.stopInspect(); e.preventDefault(); return; }
         }
         if (G3.bag && G3.bag.isExpanded()) {
             if (k === 'ArrowLeft' || k === 'ArrowUp') {
@@ -11836,6 +11912,7 @@
         $('view-toggle').addEventListener('click', toggleViewCtl);
         // Naming the club and changing it are the same button: the pill opens
         // the picker, which is where the choice already lives.
+        wireInspect();
         $('club-chip').addEventListener('click', function () {
             if (G3.bag) {
                 G3.bag.toggle();

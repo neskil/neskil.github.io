@@ -3847,7 +3847,8 @@
     function syncStubs() {
         var row = live();
         var grid = B.expanded && B.cols !== row.length;
-        row.forEach(function (c) { applyStub(c, grid); });
+        // …all but a club being inspected, which is twirled whole.
+        row.forEach(function (c) { applyStub(c, grid && !(INS.on && c.id === INS.id)); });
     }
 
     /* Re-place the clubs for a new arrangement. Only the open half changes —
@@ -3966,12 +3967,15 @@
                 halo: halo,
                 hit: built.hit,
                 labelBase: { x: 0, y: built.len - 0.02, z: 0 },
+                headMid: headMid.clone(),
                 spot: spot,
                 shaft: built.shaft, fullGeo: built.fullGeo, stubGeo: built.stubGeo,
                 stubLen: built.stubLen, grip: built.grip, cap: built.cap, stubOn: false,
                 now: { x: spot.closed.x, y: spot.closed.y, z: spot.closed.z, rz: spot.closed.rz, rx: spot.closed.rx, ry: spot.closed.ry, scale: 1, lift: 0, glow: 0, labelOp: 0, spin: 0 }
             });
         });
+
+        buildInspect(B.clubRig);
 
         // No shadows: it is a metre from the lens and would smear one across
         // the whole hole.
@@ -4192,6 +4196,11 @@
         if (fit.cols !== B.cols) relayoutOpen(fit.cols);
         B.openScale = fit.scale;
         B.openY = fit.y;
+        // The frustum at the row, in the club rig's own units: what the
+        // inspect show is measured against (`poseInspect`).
+        B.insH = Math.tan((camera.fov || 52) * Math.PI / 360) * OPEN_DEPTH / (fit.scale || 1);
+        B.insD = OPEN_DEPTH / (fit.scale || 1);
+        B.insA = aspect;
 
         /* The scrim, a little further out than the row and sized to whatever
            the frustum is there. Wider than it needs to be on purpose: the
@@ -4351,7 +4360,7 @@
         if (B.lamp) B.lamp.intensity = (0.30 + 0.95 * k) * on;
         if (B.fill) B.fill.intensity = (0.12 + 0.38 * k) * on;
         if (B.rim) B.rim.intensity = (0.14 + 0.45 * k) * on;
-        if (B.spot) B.spot.intensity = SPOT * k * pass;
+        if (B.spot) B.spot.intensity = SPOT * k * pass * (1 + 0.45 * inspectBlend() + 0.5 * Math.min(1, INS.flash));
         if (B.amb) B.amb.intensity = AMB * k * pass;
     }
 
@@ -4401,6 +4410,8 @@
 
         dt = Math.max(0, Math.min(0.25, dt || 0));
         var ease = 1 - Math.pow(0.0008, dt);      // ~0.25s to settle
+        tickInspect(dt);
+        var ik = inspectBlend();
         B.open01 += ((B.expanded ? 1 : 0) - B.open01) * ease;
         if (B.open01 < 0.001) B.open01 = 0;
         place(camera, aspect);
@@ -4466,6 +4477,15 @@
             // while it turns. See `pivot` in buildClub.
             if (c.pivot) c.pivot.rotation.y = -turn;
 
+            /* The inspect show (above): the club being shown takes the
+               show's pose, and the rest of the row sinks out from under it. */
+            var shown = ik > 0 && c.id === INS.id;
+            if (shown) poseInspect(c, ik);
+            else if (ik > 0) {
+                c.group.position.y -= 0.9 * ik;
+                c.group.scale.multiplyScalar(1 - 0.3 * ik);
+            }
+
             // The club in hand catches a light of its own. Every club owns its
             // materials, so this stays on the one club it is meant for.
             /* Gentle. A driver crown is nearly black, and any more than
@@ -4475,7 +4495,7 @@
                the ball rather than in the bag (`inHand`); and lit in the
                bag it was a lamp on the one club with nothing behind it,
                which bloom turned into a white blob with a coloured ring. */
-            var e = 0.10 * c.now.glow * B.open01;
+            var e = 0.10 * c.now.glow * B.open01 + (shown ? 0.16 * Math.min(1, INS.flash) * ik : 0);
             c.group.traverse(function (o) {
                 if (o.material && o.material.emissive) o.material.emissive.setRGB(e * 0.45, e * 0.7, e);
             });
@@ -4488,7 +4508,7 @@
                    flat grey it was drawn against: a polished head already
                    carries its own highlight, and a halo bright enough to
                    mark a slate blade blooms straight over a chrome one. */
-                c.halo.material.opacity = 0.36 * c.now.glow * B.open01;
+                c.halo.material.opacity = 0.36 * c.now.glow * B.open01 * (1 - ik);
                 c.halo.visible = c.halo.material.opacity > 0.01;
             }
 
@@ -4498,7 +4518,7 @@
             // up together the moment the row is open so every club can be
             // compared at a glance rather than one at a time.
             if (c.label) {
-                c.now.labelOp = ease1(c.now.labelOp, B.expanded ? 1 : 0, ease);
+                c.now.labelOp = ease1(c.now.labelOp, B.expanded && !INS.on ? 1 : 0, ease);
                 c.label.material.opacity = c.now.labelOp;
                 c.label.visible = c.now.labelOp > 0.01;
                 faceLabel(c.label, chosen);
@@ -4513,6 +4533,293 @@
 
         // Shut, and nothing moved worth a pixel: stop until something changes.
         B.settled = !B.expanded && B.open01 === 0 && moved < 1e-5;
+    }
+
+    /* ── inspect ───────────────────────────────────────────────────────
+
+       The owner (v1.376.0): "add a inspect club … over the top cool
+       animations for the club, similar to battlefield and call of duty have
+       inspect weapon animations". So: with the row open, one club leaves it
+       and is shown off for about five seconds while the others sink out of
+       the way — drawn with a spin, tossed end over end and caught, brought
+       up to the lens with its face tilted into the light, twirled like a
+       baton, and stood in a hero pose before it goes back in the row.
+
+       It is all choreography on the club that is already in the row: no new
+       model, no new light (the count must never change — README), and the
+       sparks and the glint are sprites, the one kind of material the row
+       already draws (the halo, the cards), so nothing new is compiled the
+       first time a club is inspected.
+
+       The pose is written as tracks of keys against time, in the club rig's
+       own frame, about a point on the shaft (`d` below the top of the head)
+       that slides between the head — for the close-up, which turns the head
+       in place — and the middle of the club, which is where a toss and a
+       twirl turn it. It is blended in from the club's place in the row and
+       back out to it, so starting or skipping one never jumps. */
+    var INS = {
+        id: null, t: 0, on: false,
+        beat: 0,           // the next of BEATS to fire
+        flash: 0,          // the glint, 1 the moment it fires
+        jolt: 0,           // the catch, in seconds since
+        sparks: [], star: null, onBeat: null
+    };
+    var INS_DUR = 5.6, INS_IN = 0.38, INS_OUT = 0.62;
+    var TAU = Math.PI * 2;
+
+    /* Keys: [time, value, ease into it]. Ease 's' is smoothstep, 'o' eases
+       out (fast then settling), 'i' eases in, 'b' overshoots and comes back
+       (a catch), 'l' is linear. */
+    function easeK(u, e) {
+        if (e === 'o') return 1 - Math.pow(1 - u, 3);
+        if (e === 'i') return u * u * u;
+        if (e === 'l') return u;
+        if (e === 'b') { var s = 1.9; u -= 1; return u * u * ((s + 1) * u + s) + 1; }
+        return u * u * (3 - 2 * u);
+    }
+    function trk(keys, t) {
+        if (t <= keys[0][0]) return keys[0][1];
+        for (var i = 0; i < keys.length - 1; i++) {
+            var a = keys[i], b = keys[i + 1];
+            if (t < b[0]) return a[1] + (b[1] - a[1]) * easeK((t - a[0]) / (b[0] - a[0]), b[2]);
+        }
+        return keys[keys.length - 1][1];
+    }
+
+    var TR = {
+        // About the shaft: the draw's whip, a turn through the toss, and the
+        // head turning slowly in the hero pose.
+        spin: [[0, 0], [0.55, TAU, 'o'], [0.8, TAU], [1.62, TAU * 1.5, 's'], [3.0, TAU * 1.5],
+               [3.95, TAU * 2.5, 's'], [5.0, TAU * 2.5 + 0.7, 's']],
+        // End over end, about the rig's own across: the toss.
+        flip: [[0, 0], [0.78, 0], [1.62, -TAU, 's'], [1.9, -TAU + 0.12, 'o'], [2.2, -TAU + 0.32, 's'],
+               [2.95, -TAU + 0.32], [3.15, -TAU, 's']],
+        // In the plane of the screen: a lean, the close-up's diagonal, then
+        // two whole turns of the baton and the hero's tilt.
+        tilt: [[0, 0], [0.55, 0.42, 'o'], [0.8, 0.3, 's'], [1.62, 0.3], [2.05, 0.92, 's'],
+               [2.95, 0.78, 's'], [3.95, TAU * 2 + 0.38, 's'], [4.25, TAU * 2 + 0.3, 'b']],
+        // Round the vertical: the close-up sweeps from the face to the back.
+        yaw: [[0, 0], [1.75, 0], [2.15, -0.75, 's'], [2.95, 1.05, 's'], [3.15, 0, 's'],
+              [4.2, 0], [5.0, -0.35, 's']],
+        // Where on the shaft it turns about, as a share of the club's length.
+        pivot: [[0, 0.1], [0.62, 0.1], [0.82, 0.5, 's'], [1.62, 0.5], [1.85, 0.04, 's'], [2.95, 0.04],
+                [3.12, 0.5, 's'], [3.95, 0.5], [4.2, 0.12, 's']],
+        // The point it turns about, on the screen, in half-heights of the
+        // frame off its middle (so the show is the same size on any screen
+        // and with any number of clubs in the row)…
+        x: [[0, 0], [3.95, 0], [4.3, 0.12, 's']],
+        y: [[0, -0.12], [0.8, -0.12], [1.2, 0.4, 'o'], [1.62, -0.1, 'i'], [1.75, -0.14, 'o'],
+            [2.05, -0.08, 's'], [2.95, -0.1], [3.12, -0.04, 's'], [4.25, -0.18, 's'], [5.0, -0.14, 's']],
+        // …how much nearer the lens it comes, as a share of the way…
+        z: [[0, 0.04], [1.65, 0.04], [2.05, 0.52, 's'], [2.95, 0.46], [3.15, 0, 's'], [4.25, 0.14, 's']],
+        // …and how long it is drawn, in frame heights. Shorter for the baton,
+        // whose tips sweep a circle the length of the club.
+        scale: [[0, 0.8], [0.6, 0.9, 'o'], [3.0, 0.9], [3.2, 0.74, 's'], [3.95, 0.74], [4.3, 0.86, 'b']]
+    };
+
+    /* The moments it does something besides move: a glint, a burst of
+       sparks, a sound. `name` is handed to `onBeat` (game.js plays it). */
+    var BEATS = [
+        { t: 0.05, name: 'draw' },
+        { t: 0.55, name: 'glint', flash: 1 },
+        { t: 0.82, name: 'toss' },
+        { t: 1.62, name: 'catch', sparks: 16, jolt: 1, flash: 1 },
+        { t: 2.3, name: 'glint', flash: 1.2 },
+        { t: 3.12, name: 'twirl' },
+        { t: 3.95, name: 'catch', sparks: 22, jolt: 1, flash: 1.3 },
+        { t: 4.35, name: 'hero' }
+    ];
+
+    function starTexture() {
+        var cv = document.createElement('canvas');
+        cv.width = cv.height = 128;
+        var g = cv.getContext('2d');
+        var grd = g.createRadialGradient(64, 64, 1, 64, 64, 30);
+        grd.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        grd.addColorStop(0.35, 'rgba(255, 246, 214, 0.55)');
+        grd.addColorStop(1, 'rgba(255, 240, 200, 0)');
+        g.fillStyle = grd;
+        g.fillRect(0, 0, 128, 128);
+        // Four rays, thin and long: a star off polished steel.
+        g.globalCompositeOperation = 'lighter';
+        [[0, 1], [1, 0]].forEach(function (d) {
+            var lg = g.createLinearGradient(64 - 62 * d[0], 64 - 62 * d[1], 64 + 62 * d[0], 64 + 62 * d[1]);
+            lg.addColorStop(0, 'rgba(255, 250, 230, 0)');
+            lg.addColorStop(0.5, 'rgba(255, 250, 230, 0.95)');
+            lg.addColorStop(1, 'rgba(255, 250, 230, 0)');
+            g.fillStyle = lg;
+            if (d[0]) g.fillRect(2, 62, 124, 4); else g.fillRect(62, 2, 4, 124);
+        });
+        return srgbCanvas(cv);
+    }
+
+    // The sprites, made once with the row and kept hidden until used.
+    function buildInspect(rig) {
+        var tex = starTexture();
+        function sprite() {
+            var s = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: tex, transparent: true, opacity: 0, depthTest: false, depthWrite: false,
+                blending: THREE.AdditiveBlending
+            }));
+            s.visible = false;
+            s.renderOrder = 9;
+            rig.add(s);
+            return s;
+        }
+        INS.star = sprite();
+        for (var i = 0; i < 26; i++) INS.sparks.push({ s: sprite(), life: 0, vx: 0, vy: 0, vz: 0, size: 0 });
+    }
+
+    function inspectClub() {
+        if (!INS.on) return null;
+        for (var i = 0; i < B.clubs.length; i++) if (B.clubs[i].id === INS.id && B.clubs[i].on) return B.clubs[i];
+        return null;
+    }
+
+    /* Start one. Only with the row open, and only a club in it; a second
+       call for the club being shown starts it again. */
+    function inspect(id) {
+        if (!B.ready || !B.expanded) return false;
+        var c = B.clubs.filter(function (k) { return k.id === id && k.on; })[0];
+        if (!c) return false;
+        if (INS.on && INS.id !== id) syncStubs();
+        INS.id = id; INS.t = 0; INS.on = true; INS.beat = 0; INS.flash = 0; INS.jolt = 9;
+        // A wrapped grid cuts every shaft to a stub (`syncStubs`); a club
+        // being twirled needs the whole of it.
+        applyStub(c, false);
+        B.hover = id;
+        B.settled = false;
+        return true;
+    }
+
+    // Cut it short: straight to the way back into the row.
+    function stopInspect() {
+        if (!INS.on) return;
+        if (INS.t < INS_DUR - INS_OUT) {
+            INS.t = INS_DUR - INS_OUT;
+            INS.beat = BEATS.length;
+        }
+    }
+
+    function isInspecting() { return INS.on; }
+
+    // How far into the show the row is: 0 none, 1 fully.
+    function inspectBlend() {
+        if (!INS.on) return 0;
+        var a = Math.min(1, INS.t / INS_IN), b = Math.min(1, (INS_DUR - INS.t) / INS_OUT);
+        return easeK(Math.max(0, Math.min(a, b)), 's');
+    }
+
+    var _iq = new THREE.Quaternion(), _iq2 = new THREE.Quaternion(), _ie = new THREE.Euler();
+    var _ip = new THREE.Vector3(), _iv = new THREE.Vector3(), _ix = new THREE.Vector3(1, 0, 0);
+    var _iy = new THREE.Vector3(0, 1, 0), _iz = new THREE.Vector3(0, 0, 1);
+    var _ia = new THREE.Quaternion();
+
+    /* The club being shown, posed: its row pose (already on the group) eased
+       toward the show's. The middle of the screen in the rig's frame is where
+       the camera's axis crosses it — the rig is placed `openY` up and scaled
+       by `openScale`, so that is -openY / openScale. */
+    function poseInspect(c, k) {
+        var t = INS.t;
+        var mid = -B.openY / (B.openScale || 1);
+        var H = B.insH || 0.4, D = B.insD || 0.8;
+        // Every club drawn the same length on screen, whatever its own.
+        // …and a little shorter on a screen held upright, which is half as
+        // wide as it is tall and has a twirl to fit across it.
+        var sc = trk(TR.scale, t) * 2 * H / c.len * Math.max(0.78, Math.min(1, 0.6 + 0.4 * (B.insA || 1)));
+        // The catch: a small drop and recoil, like a weight landing in a hand.
+        var jolt = INS.jolt < 0.5 ? -0.08 * Math.exp(-INS.jolt * 9) * Math.cos(INS.jolt * 26) : 0;
+
+        _iq.setFromAxisAngle(_iy, OPEN_YAW + trk(TR.spin, t));
+        _ia.setFromAxisAngle(_iy, trk(TR.yaw, t)); _iq.premultiply(_ia);
+        _ia.setFromAxisAngle(_iz, trk(TR.tilt, t)); _iq.premultiply(_ia);
+        _ia.setFromAxisAngle(_ix, trk(TR.flip, t) + 0.12 * Math.min(1, trk(TR.z, t) * 3)); _iq.premultiply(_ia);
+
+        // Where the pivot sits on the club, and where on the screen it goes.
+        _ip.set(0, c.len * (1 - trk(TR.pivot, t)), 0).multiplyScalar(sc).applyQuaternion(_iq);
+        _iv.set(trk(TR.x, t) * H, mid + (trk(TR.y, t) + jolt) * H, trk(TR.z, t) * D).sub(_ip);
+
+        c.group.position.lerp(_iv, k);
+        _ie.copy(c.group.rotation);
+        _iq2.setFromEuler(_ie).slerp(_iq, k);
+        c.group.quaternion.copy(_iq2);
+        c.group.scale.setScalar(c.group.scale.x + (sc - c.group.scale.x) * k);
+        // The card's anchor is counter-turned against the club (`pivot`);
+        // in the show that would leave it pointing anywhere, so it is hidden.
+        if (c.pivot) c.pivot.rotation.y = 0;
+    }
+
+    // A point on the head of the club being shown, in the rig's frame.
+    function headInRig(c, out) {
+        c.group.updateMatrix();
+        return out.copy(c.headMid || _iv.set(0, c.len, 0)).applyMatrix4(c.group.matrix);
+    }
+
+    var _ih = new THREE.Vector3();
+    function burst(c, n) {
+        headInRig(c, _ih);
+        var tint = ink(look(c.id).metal);
+        var u = (B.insH || 0.4) / 0.4;      // to the frame, like the show
+        for (var i = 0, made = 0; i < INS.sparks.length && made < n; i++) {
+            var p = INS.sparks[i];
+            if (p.life > 0) continue;
+            made++;
+            var a = Math.random() * TAU, up = Math.random() * 2 - 1, sp = (0.35 + Math.random() * 0.75) * u;
+            var r = Math.sqrt(1 - up * up);
+            p.vx = Math.cos(a) * r * sp; p.vy = up * sp + 0.25 * u; p.g = 1.1 * u; p.vz = Math.sin(a) * r * sp * 0.4;
+            p.life = 0.55 + Math.random() * 0.45;
+            p.max = p.life;
+            p.size = (0.03 + Math.random() * 0.05) * u;
+            p.s.position.copy(_ih);
+            p.s.material.color.copy(Math.random() < 0.5 ? tint : _white);
+            p.s.material.rotation = Math.random() * TAU;
+            p.s.visible = true;
+        }
+    }
+    var _white = new THREE.Color(1, 0.96, 0.86);
+
+    // Everything the show does in a frame that is not the club itself.
+    function tickInspect(dt) {
+        var c = inspectClub();
+        var i, p;
+        if (INS.on && !c) INS.on = false;
+        if (INS.on) {
+            INS.t += dt;
+            INS.jolt += dt;
+            while (INS.beat < BEATS.length && INS.t >= BEATS[INS.beat].t) {
+                var b = BEATS[INS.beat++];
+                if (b.flash) INS.flash = b.flash;
+                if (b.jolt) INS.jolt = 0;
+                if (b.sparks && c) burst(c, b.sparks);
+                if (INS.onBeat) { try { INS.onBeat(b.name, INS.id); } catch (e) { /* sound is a nicety */ } }
+            }
+            if (INS.t >= INS_DUR) { INS.on = false; INS.id = null; B.settled = false; syncStubs(); }
+        }
+        INS.flash = Math.max(0, INS.flash - dt * 2.6);
+        if (INS.star) {
+            var f = INS.flash, on = f > 0.01 && c;
+            INS.star.visible = !!on;
+            if (on) {
+                headInRig(c, INS.star.position);
+                var s = (0.12 + 0.34 * Math.sin(Math.min(1, f) * Math.PI) * Math.min(f, 1.3)) * (B.insH || 0.4) / 0.4;
+                INS.star.scale.set(s, s, 1);
+                INS.star.material.opacity = Math.min(1, f * 1.4);
+                INS.star.material.rotation += dt * 2.2;
+            }
+        }
+        for (i = 0; i < INS.sparks.length; i++) {
+            p = INS.sparks[i];
+            if (p.life <= 0) continue;
+            p.life -= dt;
+            if (p.life <= 0) { p.s.visible = false; continue; }
+            p.vy -= (p.g || 1.1) * dt;
+            p.vx *= Math.pow(0.2, dt); p.vz *= Math.pow(0.2, dt);
+            p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt;
+            var u = p.life / p.max;
+            p.s.material.opacity = Math.min(1, u * 1.6);
+            var z = p.size * (0.4 + 0.6 * u);
+            p.s.scale.set(z, z, 1);
+        }
     }
 
     /* ── picking ───────────────────────────────────────────────────────── */
@@ -4567,6 +4874,8 @@
 
     function pick(nx, ny, camera, scene) {
         if (!B.ready) return null;
+        // Mid-show the row is not there to be picked from (game.js stops it).
+        if (INS.on) return null;
         scene.updateMatrixWorld(true);
 
         if (B.expanded) {
@@ -4648,10 +4957,16 @@
        that changes where a club is going, or how it is lit, has to come
        through one of these — which is what makes the early-out in update()
        safe to trust. */
-    function setExpanded(on) { B.expanded = !!on; B.settled = false; syncStubs(); }
-    function toggle() { B.expanded = !B.expanded; B.settled = false; syncStubs(); return B.expanded; }
+    function setExpanded(on) { B.expanded = !!on; B.settled = false; if (!B.expanded) endInspect(); syncStubs(); }
+    function toggle() { B.expanded = !B.expanded; B.settled = false; if (!B.expanded) endInspect(); syncStubs(); return B.expanded; }
+    // Shutting the bag ends a show where it stands; the clubs ease home with it.
+    function endInspect() {
+        INS.on = false; INS.id = null; INS.flash = 0;
+        INS.sparks.forEach(function (p) { p.life = 0; p.s.visible = false; });
+        if (INS.star) INS.star.visible = false;
+    }
     function setSelected(id) { B.selected = id; B.settled = false; }
-    function setHover(id) { if (id !== B.hover) B.settled = false; B.hover = id; }
+    function setHover(id) { if (INS.on) return; if (id !== B.hover) B.settled = false; B.hover = id; }
     function isExpanded() { return B.expanded; }
 
     /* Whether the renderer is blurring the course behind the open row, in
@@ -5000,6 +5315,12 @@
         setExpanded: setExpanded,
         setSelected: setSelected,
         setHover: setHover,
+        inspect: inspect,
+        stopInspect: stopInspect,
+        isInspecting: isInspecting,
+        // fn(beat, clubId): 'draw', 'glint', 'toss', 'catch', 'twirl', 'hero'.
+        onInspectBeat: function (fn) { INS.onBeat = fn; },
+        inspectState: INS,      // the show's clock, for a headless driver
         setBand: setBand,
         screenBox: screenBox,
         setSide: setSide,

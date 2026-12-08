@@ -296,6 +296,25 @@
             noise(0.05, 900, 2.5, 0.04 + p * 0.05);
         },
         sand: function () { noise(0.22, 2600, 0.7, 0.09, 'highpass'); },
+        /* The bag's inspect show (bag.js `inspect`), a beat at a time: the
+           shing of steel drawn, the swish of a toss or a twirl, the slap of
+           a catch, and a glint you can hear. */
+        inspect: function (beat) {
+            if (beat === 'draw' || beat === 'hero') {
+                noise(0.3, 1400, 0.9, 0.07, 'bandpass');
+                tone(1900, 0.32, 'triangle', 0.045, 2900);
+                tone(3800, 0.22, 'sine', 0.02, 4400);
+            } else if (beat === 'toss' || beat === 'twirl' || beat === 'swish') {
+                noise(0.2, beat === 'swish' ? 1100 : 800, 1.1, 0.06, 'bandpass');
+            } else if (beat === 'catch') {
+                noise(0.06, 260, 1.2, 0.12, 'lowpass');
+                tone(150, 0.12, 'sine', 0.12, 70);
+                tone(2600, 0.16, 'triangle', 0.035, 2500);
+            } else if (beat === 'glint') {
+                tone(2900, 0.14, 'sine', 0.035, 3600);
+                tone(4350, 0.2, 'sine', 0.02, 5200);
+            }
+        },
         /* A pipe (physics.js, "the wormhole"): a falling thrum as the ball
            goes down the mouth, and a rising one with a breath of air as the
            sky opens over the exit. Two slid tones and a noise, no files. */

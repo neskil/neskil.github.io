@@ -410,6 +410,31 @@ through over a shot that can barely go wrong is a hoop for its own sake.
 plain object, which is what lets `tests.html` cover the gate, every swing style,
 both edges of every miss and the bound on the envelope without a browser.
 
+### Inspecting a club
+
+The owner asked for a weapon-inspect show like the ones in Battlefield and
+Call of Duty (v1.376.0). With the bag open, **Inspect** beside the club's name,
+the **I** key, or **holding a finger on a club** in the row (450 ms) starts it.
+The other clubs sink out of the way. The chosen club is drawn with a spin,
+tossed end over end and caught (sparks, a small jolt), brought up to the lens
+with its face tilted into the light (a glint), twirled twice like a baton,
+and stood in a hero pose before it goes back in the row. A name card slides in
+at the lower left. It lasts about 5.6 s, and a tap, Esc or Enter cuts to the way
+back.
+
+It all lives in `bag.js` → "inspect". The pose is a set of keyed tracks
+(`TR`) in the club rig's own frame, about a point that slides along the shaft
+between the head and the middle of the club. The tracks are measured in frame
+half-heights (`B.insH`, set in `place`), so the show is the same size on a
+phone and on a laptop, and with two clubs in the bag or nine. It is blended in
+from the club's row pose and back out to it, so starting or skipping one never
+jumps. It adds no light, only more strength on the spot (the light count must
+never change). The sparks and the glint are sprites made with the row,
+so nothing is compiled the first time a club is inspected. The beats
+(`BEATS`) call `onInspectBeat`, and game.js plays `audio.inspect(beat)` on
+each one. A headless driver can set `G3.bag.inspectState.t` to photograph
+any moment.
+
 ### The club at the ball
 
 The club in hand stands behind the ball while a shot is aimed: soled, face
