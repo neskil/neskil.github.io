@@ -4426,22 +4426,39 @@
                open, and nothing gets through a bunker on the run. A ball that
                goes in stops in it, and the pin is tucked to the north, the far
                side from the sand, so what it costs is a putt out of sand —
-               the one pace nobody can judge. */
+               the one pace nobody can judge.
+
+               Flat since v1.373.0, and the gate a gear (the owner: "Why is
+               there an incline? Redo and make the moving thing more
+               interesting decor style"). The green round the corner fell
+               away west, a slope nobody could see, and it was what carried
+               a ball through the mouth to the pin; on the flat the pin is a
+               unit nearer the gate (2.9 → 1.9 past it) to keep an ace in
+               the hole at all — at most of a swing, on time, off the bank
+               (0.14% of the sweep, was 0.38%; the bot with hands takes the
+               safe two every time, 2.0, was 1.98). The gate was a plank on
+               a slide; it is a cog wheel half sunk in a slot in the floor,
+               rolling up and down the rack in it. */
             name: 'First Gear', par: 3,
             blurb: 'Up the lane, off the bank and through the gate before it shuts. Or round through the sand, and putt out of it.',
             pads: [
                 pad(1.5, 0, 3.5, 6),
                 pad(0, 6, 5, 4),
-                pad(-2, 6, 2, 1.3, -0.07, 'sand', 0.035, 0),
-                pad(-4.5, 6, 2.5, 1.3, -0.1575, 'green', 0.035, 0),
-                pad(-4.5, 7.3, 4.5, 2.7, -0.1575, 'green', 0.035, 0)
+                pad(-2, 6, 2, 1.3, 0, 'sand'),
+                pad(-4.5, 6, 2.5, 1.3),
+                pad(-4.5, 7.3, 4.5, 2.7)
             ],
             extra: [
                 bank(4.2, 9.2, 2.2, Math.PI / 4),
                 wall(-0.2, 7.3, 0.4, 0.4, 0.6, { base: -0.1 }),
-                slider(-0.2, 8.3, 0.4, 1.1, { axis: 'z', amp: 0.6, speed: 1.4 })
+                // the gate: a cog wheel rolling up and down a rack in the floor (render.addGear)
+                (function () {
+                    var g = slider(-0.2, 8.3, 0.4, 1.1, { axis: 'z', amp: 0.6, speed: 1.4 });
+                    g.kind = 'gear';
+                    return g;
+                })()
             ],
-            tee: { x: 3.25, z: 1.9 }, cup: { x: -2.9, z: 8.9 },
+            tee: { x: 3.25, z: 1.9 }, cup: { x: -1.9, z: 8.9 },
             decor: [
                 sign(5.9, 1.2, { yaw: -0.4 }),
                 crate(0.8, 3.5, { yaw: 0.3 }),

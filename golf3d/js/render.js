@@ -7429,6 +7429,7 @@
         if (wall.kind === 'train') { addTrain(group, wall); return; }
         if (wall.kind === 'load') { addLoad(group, wall); return; }
         if (wall.kind === 'books') { addBooks(group, wall); return; }
+        if (wall.kind === 'gear' && wall.move) { addGear(group, wall); return; }
         if (wall.kind === 'sun') { addSun(group, wall); return; }
         var B = P.wallBox(wall, 0);
         if (wall.swing && wall.kind === 'blade') { addFlipper(group, wall, B); return; }
@@ -7530,6 +7531,62 @@
             put(w - 0.06, t - 0.05, d - 0.05, M.page, ox - side * 0.0125 * cr, y + t / 2, oz + side * 0.0125 * sr, ry);
             y += t;
         }
+    }
+
+    /* A gear for a gate (courses.js → First Gear): a slider drawn as a
+       cog wheel standing on its edge, half sunk in a slot in the floor and
+       rolling along the rack in it as it slides, so the thing that moves is
+       a machine part rather than a plank. Its axle is across the way it
+       slides; its middle sits just above the floor, so at a ball's height
+       it is as wide as the wall's box and the ball meets the teeth where it
+       meets the wall. The slot and the rack stand still and are batched
+       (stand); the wheel rides R.movers and syncMovers turns it by how far
+       it has come (`roll`). */
+    function addGear(group, wall) {
+        var S = R.surf, mv = wall.move, alongZ = mv.axis === 'z';
+        var iron = S.gearIron || (S.gearIron = new THREE.MeshPhongMaterial({ color: 0x5d636b, specular: 0x9aa3ad, shininess: 50 }));
+        var brass = S.gearBrass || (S.gearBrass = new THREE.MeshPhongMaterial({ color: 0xc9a14a, specular: 0xffe2a0, shininess: 80 }));
+        var slot = S.gearSlot || (S.gearSlot = new THREE.MeshLambertMaterial({ color: 0x1b1d21 }));
+        var B0 = P.wallBox(wall, 0), thick = alongZ ? wall.w : wall.d, half = (alongZ ? wall.d : wall.w) / 2;
+        var R0 = half - 0.06, cy = 0.05, k;
+        // The slot and its rack, the whole length of the travel.
+        var run = Math.abs(mv.amp || 0) + half + 0.05, sw = thick + 0.08;
+        var cx0 = wall.x + wall.w / 2, cz0 = wall.z + wall.d / 2;
+        // (proud of the felt by a hair, or the turf's shells cover it)
+        stand(group, new THREE.BoxGeometry(alongZ ? sw : 2 * run, 0.04, alongZ ? 2 * run : sw), slot, cx0, 0.006, cz0);
+        for (k = -run + 0.08; k < run - 0.04; k += 0.16) {
+            stand(group, new THREE.BoxGeometry(alongZ ? sw * 0.6 : 0.06, 0.02, alongZ ? 0.06 : sw * 0.6), iron,
+                cx0 + (alongZ ? 0 : k), 0.03, cz0 + (alongZ ? k : 0));
+        }
+        // The wheel, built with its axle along x.
+        var g = new THREE.Group(), wheel = new THREE.Group();
+        function part(geo, mat, y, z, rx) {
+            var m = new THREE.Mesh(geo, mat);
+            m.position.set(0, y, z);
+            if (rx) m.rotation.x = rx;
+            m.castShadow = true;
+            wheel.add(m);
+            return m;
+        }
+        part(new THREE.CylinderGeometry(R0, R0, thick, 32).rotateZ(Math.PI / 2), iron, 0, 0);
+        part(new THREE.CylinderGeometry(R0 * 0.72, R0 * 0.72, thick + 0.03, 28).rotateZ(Math.PI / 2), slot, 0, 0);
+        for (k = 0; k < 4; k++) part(new THREE.BoxGeometry(thick + 0.02, 0.09, R0 * 1.45), iron, 0, 0, k * Math.PI / 4);
+        part(new THREE.CylinderGeometry(0.13, 0.13, thick + 0.12, 16).rotateZ(Math.PI / 2), brass, 0, 0);
+        var teeth = 16;
+        for (k = 0; k < teeth; k++) {
+            var a = k / teeth * Math.PI * 2;
+            part(new THREE.BoxGeometry(thick, 0.1, 0.13), iron, Math.cos(a) * (R0 + 0.04), Math.sin(a) * (R0 + 0.04), -a + Math.PI / 2);
+        }
+        // (turned a quarter in a group of its own for a slide along x, so
+        // the roll below is always about the wheel's own axle)
+        var turn = new THREE.Group();
+        turn.position.y = cy - (B0.base + wall.h / 2);
+        if (!alongZ) turn.rotation.y = Math.PI / 2;
+        turn.add(wheel);
+        g.add(turn);
+        g.position.set(B0.cx, B0.base + wall.h / 2, B0.cz);
+        group.add(g);
+        R.movers.push({ mesh: g, wall: wall, h: wall.h, roll: wheel, r: R0 + 0.04, x0: cx0, z0: cz0 });
     }
 
     /* The orrery's sun (portals.js → The Orrery): a brass ball on a
@@ -13100,6 +13157,8 @@
             B = P.wallBox(m.wall, t, _box);
             m.mesh.position.set(B.cx, B.base + m.h / 2, B.cz);
             m.mesh.rotation.y = B.yaw;
+            // A gear rolls along its rack by how far it has slid (addGear).
+            if (m.roll) m.roll.rotation.x = (m.wall.move.axis === 'z' ? B.cz - m.z0 : B.cx - m.x0) / m.r;
             if (m.fade) {
                 var a = trainSeen(m.wall, t), j;
                 if (a !== m.seen) {
