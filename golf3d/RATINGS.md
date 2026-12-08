@@ -155,7 +155,7 @@ later copy, and its new score moves it in the queue.
 | 14 | Homeward (`parkland:5`) | 3 | make it longer | looks, water round the home | **reworked v1.371.0**: sixteen units longer (56 → 73: the tee back along a wooded shelf at the tee box's height), so the drive finishes beside the third pool and the second is a 5 iron or a 3 wood along the water instead of a wedge (the perfect bot DR PW → DR 5i PT). The short game harder on a bigger green (5.8×4.4 → 6.6×4.8, rise across it 0.67 → 0.79 at the same peak slope) and a pot bunker short-right between it and the water. Pools, tilt and peninsula kept. The bot with hands 3.35 → 3.47, a splash every fourteen rounds. Not yet re-rated |
 | 15 | The Lighthouse (`seaside:3`) | 3 | looks off; right idea, weak execution | the concept | **reworked v1.372.0**: the white slab right across the lane (it read as a concrete barrier with a tower on one end) is now the tower's own base, 2.4 wide, with low rails from it to the lane's edges; the door through it narrower (1.2 → 0.95), so the bold line asks for the line as well as the weight. The bank behind it kept — it is the concept. Hole lab 0.11% → 0.06%; the bot with hands 1.60 → 1.88. Not yet re-rated |
 | 16 | First Gear (`works:0`) | 3 | why an incline? the moving thing should be better-looking decor | — | **reworked v1.373.0**: no incline — the green round the corner was laid on a fall nobody could see, which is what carried a ball through the mouth to the pin; it is flat and the pin a unit nearer the gate. The gate is a cog wheel half sunk in a slot in the floor, rolling up and down the rack in it as it slides. Hole lab 0.38% → 0.14% (an ace at most of a swing, on time, off the bank); the bot with hands 1.98 → 2.00, taking the safe two. Not yet re-rated |
-| 17 | The Mill (`works:1`) | 3 | too much fog; proper boundary; ace if you go straight and miss the sails; no incline | the concept | open |
+| 17 | The Mill (`works:1`) | 3 | too much fog; proper boundary; ace if you go straight and miss the sails; no incline | the concept | **reworked v1.374.0**: flat, and the pin straight through the door — time the sails and putt at the flag, and it drops. The brick across the whole lane is a house as wide as the sails' sweep, in a waist of the lane with rails either side: a narrow tee box below it, a round green behind. Door 1.3 → 1.0, sails 0.5 → 0.7 wide, so the moment matters. No mist on the course and the fog further out. Hole lab 0.12% → 0.19%; the bot with hands 7.53 (one round in six never holed) → 1.83, aces a round in three. Not yet re-rated |
 | 18 | Two Valleys (`hakone:4`) | 3 | too easy | — | open |
 | 19 | Slack Water (`world-abyss:0`) | 3 | moves with the camera, not fixed in the world | the design | open |
 | 20 | Three Doors Down (`world-stairs:0`) | 3 | a lottery, too easy; alternative routes | — | open |
@@ -401,3 +401,11 @@ Those were written before this file and hold the notes but not every score.
   visibly, but The Line is that hole already. A gear for a gate wants its
   middle near the floor (half sunk in a slot), or at a ball's height it is
   narrower than the box the ball meets.
+- **v1.374.0**: The Mill reworked (polish queue #17). The owner asked for
+  the putt at the flag to drop, which every other drawn hole is built
+  against, so The Mill is off `tests.html`'s CLOCKED list by name. With the
+  pin straight on, the challenge has to be the moment: a narrower door and
+  broader sails took the bot with hands' aces from most rounds to one in
+  three. The old hole's 7.5 was the bot stuck in the corners behind the
+  full-width brick; a house only as wide as the sweep, with rails, has no
+  corners to get stuck in.

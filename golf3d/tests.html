@@ -3424,10 +3424,16 @@
                     // ball is a challenge whether or not anything is in the way.
                     if (walkableWidth(hole, x, z, px, pz, surf.y) < 2.6) found.narrow = true;
 
-                    for (k = 0; k < hole.walls.length; k++) {
+                    /* A wall that moves is sampled through seven seconds, a
+                       fifth of a second apart. Four looks 0.6 s apart missed
+                       The Mill's sails at 0.9 rad/s (v1.374.0): every look fell
+                       between two sails, so the line read as empty while a sail
+                       crosses it four times a turn. A still wall needs one look. */
+                    for (k = 0; k < hole.walls.length && !found.wall; k++) {
                         w = hole.walls[k];
-                        for (phase = 0; phase < 4; phase++) {
-                            B = P.wallBox(w, phase * 0.6);
+                        var looks = (w.move || w.spin || w.swing || w.sails || w.orbit) ? 36 : 1;
+                        for (phase = 0; phase < looks; phase++) {
+                            B = P.wallBox(w, phase * 0.2);
                             if (surf.y + C.BALL_R - C.BALL_R >= B.top || surf.y + C.BALL_R + C.BALL_R <= B.base) continue;
                             if (P.circleBox(x, z, C.BALL_R, B)) { found.wall = true; break; }
                         }
@@ -6474,7 +6480,9 @@
                off the list. */
             var L = G3.lab;
             var OPEN = [];   // empty since v1.146.0: Apogee was the last
-            var CLOCKED = ['works/First Gear', 'works/The Mill', 'works/Turnstile', 'works/The Carousel', 'clockwork/Pendulum', 'clockwork/Three Against Two', 'clockwork/Change Ringing', 'clockwork/Midnight'];
+            // The Mill is off it by the owner's word (v1.374.0: "you should ace it if you can go
+            // straight and not hit the windmill"): its pin is straight through the door.
+            var CLOCKED = ['works/First Gear', 'works/Turnstile', 'works/The Carousel', 'clockwork/Pendulum', 'clockwork/Three Against Two', 'clockwork/Change Ringing', 'clockwork/Midnight'];
             assert('the lab module is loaded', !!L);
             var b0 = performance.now(), held = 0;
             ALL.forEach(function (entry) {

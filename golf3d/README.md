@@ -1733,8 +1733,14 @@ straight down (`addSails`), so the tip the eye follows is the tip the ball
 meets, and it stands a tarred tower over the doorway with the hub on it. The
 Mill on Windmill Works is the one — for eighty releases the course named
 after windmills had a blade on a stick and a model windmill beside the lane.
-Its pin is off to the east behind the brick, on a green that leans to it, so
-the shot is at the door rather than at the flag ([the hole lab](#the-hole-lab)).
+Since v1.374.0 (the owner: "you should ace it if you can go straight and not
+hit the windmill. Remove the incline as well") the lawn is flat and the pin
+straight through the door, so a putt at the flag timed between two sails
+drops — the one drawn hole that keeps that by design, and off `tests.html`'s
+CLOCKED list. The house is as wide as the sails' sweep (4.4), standing in a
+waist of the lane with rails either side; the door narrower (1.0) and the
+sails broader (0.7), so it is the moment that matters: 0.19% of the sweep,
+the bot with hands 1.83 (it was 7.5, one round in six never holed).
 
 ### The order the holes are in
 
@@ -1829,8 +1835,9 @@ What the first sweep found (v1.105.0), over the seventy-eight drawn holes:
 - **A lean across a seam is a lip.** Two pads meet without a step only where a
   fall runs across the seam between them, so a green that leans sideways past a
   plank or a door trips the ball where they meet — the audit's `bare-step`,
-  which the first Mill had. The Mill's whole lawn leans now, both halves
-  together; The Jetty's far green turns about the middle of the last plank and
+  which the first Mill had. The Mill's whole lawn leaned after this, both
+  halves together (flat again since v1.374.0, with the pin straight through
+  the door by the owner's word); The Jetty's far green turns about the middle of the last plank and
   leans only a fiftieth, which keeps the lip under the audit's two hundredths;
   Pendulum's plank is too narrow for either and has a bank at its end instead.
 - **A launch pad leaves the ball's heading alone.** It throws the ball up and

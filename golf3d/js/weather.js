@@ -147,7 +147,8 @@
         quarry: ['clear', 'fair', 'golden', 'dust', 'overcast', 'drizzle'],
         // A town park in summer: a fine afternoon, a gold evening, a shower.
         park: ['clear', 'fair', 'golden', 'overcast', 'drizzle'],
-        works: ['fair', 'clear', 'mist', 'overcast', 'rain'],
+        // No mist since v1.374.0 (the owner on The Mill: "Too much fog"): the mill town is the view.
+        works: ['fair', 'clear', 'overcast', 'rain'],
         lagoon: ['clear', 'fair', 'golden', 'mist', 'drizzle', 'rain'],
         highland: ['fair', 'clear', 'overcast', 'mist', 'drizzle', 'golden'],
         parkland: ['clear', 'fair', 'golden', 'overcast', 'mist', 'drizzle'],

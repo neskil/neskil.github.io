@@ -4470,35 +4470,45 @@
         build({
             /* The hole the course is named after, and for eighty releases it
                was a blade on a stick with a windmill stood beside the lane as
-               scenery. Now it is the mill: a whitewashed house across the
-               whole lane with one door in it, and the sails coming round in
-               front of the door, each one sweeping down across it and up
-               again (`mill`, physics.millSail).
+               scenery. Now it is the mill: a whitewashed house with one door
+               in it, and the sails coming round in front of the door, each
+               one sweeping down across it and up again (`mill`,
+               physics.millSail).
 
                A sail straight down shuts the door; a quarter turn later there
                is daylight under two of them, and that is the shot — the oldest
                one in crazy golf. Too early and the sail coming down takes the
                ball across the front of the house; too late and the next one
                does. Through the door is a tunnel the depth of the house, and
-               the green behind it falls away a little to the pin, so the pace
-               that beats the sails is the pace that finishes near the flag.
+               the pin is straight on behind it.
 
-               The whole lawn falls to the east as well, a thirtieth, and the
-               pin is over on that side behind the brick. With the pin straight
-               through the door the putt at the flag was the ace at almost any
-               moment (README → "The hole lab"); now a putt at the flag curls
-               into the wall, and the shot is still the door — allowed for on
-               the way in, and the same fall takes it across to the pin on the
-               way out. Both halves of the lawn lean together because a fall
-               along the seam between them would be a lip across the door. */
+               Reworked v1.374.0 (the owner: "Too much fog. And great in
+               concept but lacking in execution. Should have proper boundary
+               changed. And you should ace it if you can go straight and not
+               hit the windmill. Remove the incline as well"). The lawn fell
+               to the east and the pin was over that side behind the brick,
+               so the shot was the door *and* a fall allowed for on the way
+               in — and the bot with hands averaged 7.5, with one round in
+               six never holed. Now the lawn is flat and the pin straight
+               through the door: time the sails and putt straight, and it
+               drops (this is the one drawn hole where a putt at the flag
+               does, by the owner's word; tests.html leaves it off CLOCKED).
+               The house was a brick wall the whole width of the lane; it is
+               as wide as the sails' sweep, standing in a waist of the lane
+               with rails either side, a narrow tee box below and a round
+               green behind. The door is narrower (1.3 → 1.0) and the sails
+               broader (0.5 → 0.7), so the moment matters: 0.19% of the
+               sweep, the bot with hands 1.83, aces a round in three. */
             name: 'The Mill', par: 3,
-            blurb: 'The windmill: one door, four sails coming down across it. Wait for the daylight between two of them.',
+            blurb: 'The windmill: one door, four sails coming down across it, and the pin straight through. Wait for the daylight between two of them.',
             pads: [
-                pad(0, 0, 7, 10.6, 0, 'green', -0.03, 0),
-                pad(0, 10.6, 7, 6.4, 0, 'green', -0.03, -0.02)
+                rounded(pad(2, 0, 3, 2.6), { sw: 0.8, se: 0.8 }),
+                pad(0, 2.6, 7, 6.4),
+                pad(1.3, 9, 4.4, 1.6),
+                rounded(pad(0, 10.6, 7, 5.6), { nw: 3.5, ne: 3.5 })
             ],
-            extra: mill(0, 9, 7, { gap: 1.3, speed: 0.8 }),
-            tee: { x: 3.5, z: 1.6 }, cup: { x: 5.4, z: 14.6 },
+            extra: mill(1.3, 9, 4.4, { gap: 1.0, speed: 0.9, width: 0.7 }),
+            tee: { x: 3.5, z: 1.3 }, cup: { x: 3.5, z: 13.6 },
             decor: [
                 crate(-2.0, 3.0),
                 barrel(-2.0, 4.0),
