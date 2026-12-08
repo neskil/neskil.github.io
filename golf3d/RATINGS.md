@@ -153,7 +153,7 @@ later copy, and its new score moves it in the queue.
 | 12 | Half Moon (`halfmoon:0`) | 3 | course too uniform; cup should be on the incline | — | **reworked v1.370.0**: the cup up on the moon — a short flight, a level landing with the cup on it (half a unit right of the middle, in a horseshoe open up the hill) and the moon climbing on to its round top — so the ball goes up past the cup and is fed back down into it. No longer the same plan as The Gateway. Hole lab 0.75% → 0.65%; the bot with hands 2.02 → 1.88. Not yet re-rated |
 | 13 | The Gateway (`halfmoon:3`) | 3 | too like hole 1 | the wooded pass-through | **partly met v1.370.0** by Half Moon's rework: hole 1's cup is up on a landing now, so the two no longer share a plan. The Gateway itself is unchanged but for its words (the gate is on the player's left; the docs said right). A dogleg past the wall into a sideways moon was tried (after v1.371.0) and had no ace line. Open if the owner still finds the course uniform |
 | 14 | Homeward (`parkland:5`) | 3 | make it longer | looks, water round the home | **reworked v1.371.0**: sixteen units longer (56 → 73: the tee back along a wooded shelf at the tee box's height), so the drive finishes beside the third pool and the second is a 5 iron or a 3 wood along the water instead of a wedge (the perfect bot DR PW → DR 5i PT). The short game harder on a bigger green (5.8×4.4 → 6.6×4.8, rise across it 0.67 → 0.79 at the same peak slope) and a pot bunker short-right between it and the water. Pools, tilt and peninsula kept. The bot with hands 3.35 → 3.47, a splash every fourteen rounds. Not yet re-rated |
-| 15 | The Lighthouse (`seaside:3`) | 3 | looks off; right idea, weak execution | the concept | open |
+| 15 | The Lighthouse (`seaside:3`) | 3 | looks off; right idea, weak execution | the concept | **reworked v1.372.0**: the white slab right across the lane (it read as a concrete barrier with a tower on one end) is now the tower's own base, 2.4 wide, with low rails from it to the lane's edges; the door through it narrower (1.2 → 0.95), so the bold line asks for the line as well as the weight. The bank behind it kept — it is the concept. Hole lab 0.11% → 0.06%; the bot with hands 1.60 → 1.88. Not yet re-rated |
 | 16 | First Gear (`works:0`) | 3 | why an incline? the moving thing should be better-looking decor | — | open |
 | 17 | The Mill (`works:1`) | 3 | too much fog; proper boundary; ace if you go straight and miss the sails; no incline | the concept | open |
 | 18 | Two Valleys (`hakone:4`) | 3 | too easy | — | open |
@@ -387,3 +387,10 @@ Those were written before this file and hold the notes but not every score.
   the cup at its foot) had no ace line in three layouts: a crescent in a
   cross-piece under four units deep shuts the way to the moon, and a ball
   through a side gate reaches a sideways moon only off two rails.
+- **v1.372.0**: The Lighthouse reworked (polish queue #15). The 45° bank
+  is the only corner that keeps a ball's pace for the run along the top: a
+  quarter-round corner in its place gave no ace at all, and a half-round
+  end is The Hairpin, the hole before it. A narrower door makes the bot
+  with hands a little worse at it than a person, not better: shut it to
+  0.85 and the bot putts into the rail beside the base for ever, where a
+  person would back out and come at the door again.
