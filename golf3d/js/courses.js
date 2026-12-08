@@ -5544,19 +5544,37 @@
                 [14,                    [4, rgh], [9, fwy], [9, rgh]],
                 [4,                     [4, rgh], [10, fwy], [8, rgh]],
                 [14,                    [3, rgh], [16, fwy], [3, rgh]],
-                [6,                     [5, rgh], [11, fwy], [6, rgh]],
+                // The burn's row, rough bank to bank, as every burn's is:
+                // mown grass down a hollow's side would not hold a ball.
+                [6,                     [22, rgh]],
                 [{ d: 8, sz: 0.2 },     [6, rgh], [11, fwy], [5, rgh]],
                 [12,                    [6, rgh], [11, fwy], [5, rgh]],
                 [{ d: 5, sz: 0.3 },     [22, rgh]],
                 [10,                    [6, rgh], [11, fwy], [5, rgh]],
                 [3,                     [22, rgh]]
             ], { e: 18 });
+            /* The burn (v1.360.0, PLAN.md §0a; the owner had the hole "a
+               little boring / easy"). Off the bluff a full driver carried the
+               belt and the hole was two drivers and a putt — the lay-up the
+               belt was built to force never happened. The burn lies across
+               the narrow flat row just past the belt (z 41–47), where that
+               carried driver comes down: so the drive is sand, water or a
+               four-unit strip between them, and the question the hole was
+               always meant to ask — lay up short of the belt, or take on
+               both — is asked at last. Measured (human-check, 12 rounds):
+               3.42 → 3.92, wet 0.17 a round, and 3s, 4s and 6s on the card
+               where it was 3s and 4s. The burn's row is rough bank to bank. Two earlier lines, across the landing
+               of the second and at the foot of the green, changed nothing:
+               both were flown. */
+            var LM_BURN = [[-6, 43.0], [2, 44.3], [8, 43.4], [13.5, 44.7], [19, 43.8], [27.5, 44.9]];
             var ground = shape(scoop(park.pads, { seed: 25 }), field);
             // The pond off the green's left shoulder, reaching out into the
             // park rather than stopping at the property line in a straight edge.
             var lobes = mere(-0.6, 76.6, 4.4, 3.6, 2.0, 5215);
             var lake = pond(ground, lobes);
-            var wet = clearOf(lobes);
+            var brook = burn(LM_BURN, 1.35, 0.8, 5219);
+            var stream = pond(ground, brook);
+            var wet = clearOf(lobes).concat(clearOf(brook, 1.2));
             /* A central spine (PLAN.md §0): one low crest running from the
                front-right of the green to the back-left splits it into two
                halves that fall away from each other, so a third that finishes
@@ -5573,7 +5591,7 @@
             ]);
             return build({
                 name: 'Long Meadow', par: 5, long: true, shaped: true, open: true,
-                blurb: 'A belt of sand where the drive comes down. Lay up short of it, carry it with the second, and keep left of the pond.',
+                blurb: 'A belt of sand and a burn just past it, where the drive comes down. Lay up short of the sand, or take on both.',
                 /* The belt is one oval twenty units wide rather than a
                    rectangle, and wider than the fairway on purpose: an ellipse
                    gives back its ends, so a belt that only just spanned the
@@ -5585,7 +5603,7 @@
                     green
                 ]),
                 fence: widen(park.fence, 6, 6),
-                water: [lake],
+                water: [lake, stream],
                 extra: [].concat(
                     forest(2, 17.5, 0.9, 8.5, 5, 5201, { gap: 2.2 }),
                     forest(20.3, 19, 0.8, 7, 4, 5203, { gap: 2.2 }),

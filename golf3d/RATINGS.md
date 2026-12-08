@@ -160,7 +160,7 @@ later copy, and its new score moves it in the queue.
 | 29 | The Jetty (`seaside:5`) | 5 | a clean hit off the middle of the 45° should clear easily; an off-centre one should go in the water | the design | open |
 | 30 | The Stepped Side (`world-pyramid:0`) | 5 | nothing special; the lob cheats it; are worlds running fast? | — | open |
 | 31 | The Tree City (`world-treecity:0`) | 5 | a little boring; no fairway paint, all fairway | — | **paint reworked v1.356.0** (all fairway, no band paint) |
-| 32 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | open |
+| 32 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | **reworked v1.360.0**: a burn just past the sand belt where the driver used to land, so the drive is a real lay-up-or-carry (bot with hands 3.42 → 3.92, wet 0.17 a round); not yet re-rated |
 | 33 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | open |
 | 34 | The Pop-Up Book (`world-popup:0`) | 6 | dull placement | — | open |
 | 35 | Opening Drive (`parkland:0`) | 7 | very nice looking | everything | — |
@@ -305,3 +305,6 @@ Those were written before this file and hold the notes but not every score.
   PLAN.md §2c.
 - **v1.359.0**: a burn in play gets the creek's shore and reeds, and
   Burnside's pool is a winding burn through the dogleg's corner (PLAN.md §2c).
+- **v1.360.0**: Long Meadow reworked the Burnside way (polish queue #32).
+  Two burn lines that looked right were measured and changed nothing — both
+  flown by the driver — before the one past the belt bit. The bots decide.
