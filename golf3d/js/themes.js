@@ -873,8 +873,10 @@
         works: {
             /* The mill town behind the yard (life.js, v1.327.0) wants to be
                seen, so the fog starts further out, and the bottom of the sky
-               has the warmth of the town's own lights in it. */
-            air: 1.4,
+               has the warmth of the town's own lights in it. Further still
+               since v1.374.0 (1.4 → 1.8; the owner on The Mill: "Too much
+               fog"). */
+            air: 1.8,
             sky: [0x0d121d, 0x3d4462],
             fog: 0x3a4260,
             sun: 0xffe0b0, sunPos: [6, 14, -4], ambient: 0x5a6c94, ambientI: 0.75,
