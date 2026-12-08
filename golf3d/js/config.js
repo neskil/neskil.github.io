@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.361.0';
+G3.VERSION = '1.361.1';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1740,7 +1740,7 @@ G3.CONFIG.GROUND_FX = { AMOUNT: 0.65, SIZE: 0.85, ALPHA: 0.8, THROW: 0.85 };
 G3.CONFIG.AIR = {
     G: 9.81, K: 0.0191, CD: 0.24, SPIN: 0.04, VREF: 22, PACE: 0,
     CLUBS: [
-        { deg: 12, v: 0.459, cl: 0.24 },     // driver: 27 m up, 1.9 s, 200 m carry, 228 m total
+        { deg: 12, v: 0.43, cl: 0.24 },      // driver: ~207 m total (was 0.459 / 228 m until v1.361.1: a 130% thrash went too far too easily)
         { deg: 15, v: 0.514, cl: 0.085 },    // 3 wood: 14 m up, 1.2 s, 26°, 151 m carry, 186 m total
         { deg: 17, v: 0.405, cl: 0.36 },     // 5 iron: 16.5 m up, 1.5 s, 33°, 124 m carry, 149 m total
         { deg: 22, v: 0.373, cl: 0.48 },     // 7 iron: 18 m, 37°, 105 m carry, 127 m total
