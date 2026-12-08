@@ -165,7 +165,7 @@ later copy, and its new score moves it in the queue.
 | 24 | Balloon Hop (`world-gasgiant:0`) | 4 | jump mats odd; longer | — | **reworked v1.379.0**: longer — the first gap 5.6 → 9.6, the last balloon seven units further on — so each hop is a weight (a mat throws the ball as far as it was hit): soft falls into the nothing, firm off the second balloon goes over the rail. Bigger mats (0.9/1.1 → 1.3/1.4), the second in line with the third balloon so the hop can be found from anywhere on the second. The short game harder: the last balloon was a bowl that funnelled every landing to the cup; now the cup is on a little plateau off the middle. The bot with hands 2.10 → 3.20 (both hops off the tee two rounds in three; a missed hop is out and played again). Not yet re-rated |
 | 25 | The Knuckles (`world-pins:0`) | 4 | too easy | — | **reworked v1.380.0**: a cup takes a ball rolled over its middle at almost any pace, so the straight putt at a flag in a valley dropped from four fifths of a mallet to full (22 aces in 40 for the bot with hands). Now four pins stand up across the first valley, so the way is a bank off either side rail; the board is shorter and the ridges closer so the bank is a firm mallet, not a full one; and the flag is up the face of the last knuckle rather than on a valley floor (which ran every banked ball along it and into the cup). Short settles below the flag, firm goes over the top and off the end. The bot with hands 1.40 → 3.10, aces 22 → 6 in 40. Not yet re-rated |
 | 26 | Lighthouse (`prism:5`) | 4 | can be tighter | — | **reworked v1.354.0** as `curio:3`: room 6.5 → 3.8, cup behind a narrow neck, beam every 12 s (0.10% aces); not yet re-rated |
-| 27 | The Bowl (`halfmoon:2`) | 5 | start with the mallet; higher incline | otherwise OK | open |
+| 27 | The Bowl (`halfmoon:2`) | 5 | start with the mallet; higher incline | otherwise OK | **reworked v1.381.0**: the mallet off the tee was done in v1.356.0; now the bank climbs 1.5 to the kerb instead of 0.8, over the same run, so it stands up round the far half like the side of a bowl. Hole lab 0.48% → 0.37%; the bot with hands 1.65 → 1.80. Not yet re-rated |
 | 28 | The Bend (`seaside:1`) | 5 | (no note) | — | open |
 | 29 | The Jetty (`seaside:5`) | 5 | a clean hit off the middle of the 45° should clear easily; an off-centre one should go in the water | the design | open |
 | 30 | The Stepped Side (`world-pyramid:0`) | 5 | nothing special; the lob cheats it; are worlds running fast? | — | open |
@@ -467,3 +467,5 @@ Those were written before this file and hold the notes but not every score.
   almost any pace, so the hardest hit was the surest. Block the line (here
   with pins, which belong to the world) and keep the flag off any floor a
   ball can run along — a valley floor is a gutter to the cup.
+- **v1.381.0**: The Bowl's bank raised (polish queue #27), the small tweak
+  the owner asked for and nothing else.
