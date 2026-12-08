@@ -1166,18 +1166,31 @@
        well as drawn to it, and what reaches the eye goes down with the
        barrels. So nothing is putted at the flag. The putt is sent wide,
        upstream, and the current bends it round; too slow and it is drawn in,
-       too firm and it is flung off the far side of the deck. */
+       too firm and it is flung off the far side of the deck.
+
+       v1.386.0 (the owner: "Very cool. A bit too easy perhaps", a seven).
+       "Too firm is flung off" was not true: the rail ran round the whole far
+       half, and the cup was where a full-power putt aimed 4° left ran out of
+       pace after the current had bent it back — no weight to judge, only a
+       degree of aim (the bot with hands: 1.90, eight aces in forty). The
+       rail is open behind the flag now (`MS.gap` of a turn either side), and
+       the cup is back and left, past anything the putter reaches: the mallet
+       sent left of the flag at a weight, 0.15% of the sweep. Firm goes out
+       through the gap. The bot with hands: 2.23. A narrower gap gave the
+       funnel back (the rail's ends turned firm balls into the cup: 1.57). */
+    var MS = { gap: 0.12, cx: 1.2, cz: 5.9 };
     add({
         id: 'maelstrom', title: 'The Maelstrom', world: 'Down the Maelstrom', kind: 'ocean', tier: 3,
-        caption: 'A deck over the eye of a whirlpool. The water carries everything round, and in.',
+        caption: 'A deck over the eye of a whirlpool. The water carries everything round, and in, and the rail is open behind the flag.',
         theme: 'maelstrom',
         hole: world({
             name: 'The Maelstrom', par: 3, bag: ROLL,
-            blurb: 'The current goes round and in. Putt wide of the eye and let the water bend it to the flag — slow is drawn down, firm is flung off.',
+            blurb: 'The current goes round and in. Send the mallet wide of the eye and let the water bend it to the flag. Slow is drawn down; firm goes out through the gap in the rail behind the flag.',
             pads: [disc(0, 0, 7.5, 0, 'green')],
             wells: [{ x: 0, z: 0, pull: 4, core: 0.8, swirl: 14, reach: 4.8 }],
-            extra: A.arc(0, 0, 7.3, 0.05 * Math.PI, 0.95 * Math.PI, { drawn: 'rail', h: 0.6 }),
-            tee: { x: 0, z: -6 }, cup: { x: 0, z: 5.4 }
+            extra: A.arc(0, 0, 7.3, 0.05 * Math.PI, (0.5 - MS.gap) * Math.PI, { drawn: 'rail', h: 0.6 })
+                .concat(A.arc(0, 0, 7.3, (0.5 + MS.gap) * Math.PI, 0.95 * Math.PI, { drawn: 'rail', h: 0.6 })),
+            tee: { x: 0, z: -6 }, cup: { x: MS.cx, z: MS.cz }
         })
     });
 
