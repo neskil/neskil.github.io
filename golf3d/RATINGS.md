@@ -175,7 +175,7 @@ later copy, and its new score moves it in the queue.
 | 34 | The Pop-Up Book (`world-popup:0`) | 6 | dull placement | — | **reworked v1.384.0**: it ran down the plain half of the page, never among the world's things (bot with hands 2.40, never wet). Turned round: tee on the old green's flat, green in the clearing among the paper scrolls on the river's bank, reached only by the chute off the fold's crest. A full wedge over the crest and down the chute is the two; stop on top for the safe three; too firm is in the river. Bot with hands 3.10, 0.05 wet a round |
 | 35 | Opening Drive (`parkland:0`) | 7 | very nice looking | everything | — |
 | 36 | The Hairpin (`seaside:2`) | 7 | (no note) | — | — |
-| 37 | The Line (`works:3`) | 7 | fun, a bit easy | — | open |
+| 37 | The Line (`works:3`) | 7 | fun, a bit easy | — | **reworked v1.385.0**: the back rail 1.8 behind the pin sent every overhit ball straight back into the cup (an 18° fan of full-weight aces; the bot with hands 13 aces in 40, avg 1.70). The back is open between the round corners now: no back board, so the ace wants a judged weight (76–92%) and a blast that misses goes off the back. Bot with hands 2.20 (8 aces, 7 fours in 40) |
 | 38 | The Iron River (`world-ironriver:0`) | 7 | the rock next to the cup has no hitbox | the looks | open |
 | 39 | The Maelstrom (`world-maelstrom:0`) | 7 | too easy; moves with the camera | — | open |
 | 40 | Prism (`prism:4`) | 7 | the only fun one on its course | everything | **moved v1.354.0** to `curio:2` (Curio Hall, hall of light), unchanged |
@@ -484,3 +484,7 @@ Those were written before this file and hold the notes but not every score.
   part of its own ground rather than given furniture: the world's scrolls
   round the green and its river behind it. Island Green (#33) was measured
   and left: see its row for why the square kicker made it a giveaway.
+- **v1.385.0**: The Line reworked (polish queue #37). A back rail close
+  behind a pin is a funnel: overhit balls come back down their own line
+  into the cup (README → "The hole lab"). Look for it first on any hole
+  whose lab window sits at full weight.
