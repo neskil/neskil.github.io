@@ -366,6 +366,11 @@ looks like one hole on a big lawn.
   forged map) is played as the long game — `G3.longHole` is `hole.longGame`,
   wherever the hole lies — so its air, ball, tracer and chase are the long
   courses'.
+- **Seen from the tee, +x is the player's left.** A hole is played up +z,
+  and three.js is right-handed, so a pad at a larger x is on the left of the
+  screen. Write blurbs, captions and comments in the player's frame: The
+  Orrery's said "while the arm is on the left" for 66 versions about an arm
+  that was on the right (RATINGS → v1.369.0).
 - **A long hole has its own ball and cup.** Ask `G3.ballR(hole)`,
   `G3.holeR(hole)`, `G3.cupDepth(hole)` and physics `stepUp(hole)` how big
   they are; `CONFIG.BALL_R`, `HOLE_R`, `CUP_DEPTH` and `STEP_UP` are the mini

@@ -7428,6 +7428,8 @@
         if (wall.sails) { addSails(group, wall); return; }
         if (wall.kind === 'train') { addTrain(group, wall); return; }
         if (wall.kind === 'load') { addLoad(group, wall); return; }
+        if (wall.kind === 'books') { addBooks(group, wall); return; }
+        if (wall.kind === 'sun') { addSun(group, wall); return; }
         var B = P.wallBox(wall, 0);
         if (wall.swing && wall.kind === 'blade') { addFlipper(group, wall, B); return; }
         var still = !(wall.move || wall.spin || wall.swing);
@@ -7464,6 +7466,91 @@
                 group.add(post);
             }
         }
+    }
+
+    /* Books (portals.js → The Orrery): a wall drawn as the books it is.
+       With `row` they stand side by side along the wall's length, spines
+       out on its -z face (the face the tee looks at) and every one flush
+       with it, so the ball meets a spine where it meets the wall; the row's
+       two ends are exact, because a gap between two rows is the hole. With
+       `stack` they lie one on another, the bottom one the wall's whole box
+       — the only one a ball is low enough to touch — and the rest smaller
+       and a little askew. Still, so batched with the rails (stand). */
+    function addBooks(group, wall) {
+        var B = P.wallBox(wall, 0), S = R.surf;
+        var M = S.books || (S.books = {
+            leather: [0x5c1c17, 0x1e2b47, 0x1f3b29, 0x7a4b22, 0x2b1e15, 0x6b5421, 0x42192f, 0x8a2f1f].map(function (c) {
+                return new THREE.MeshLambertMaterial({ color: c });
+            }),
+            page: new THREE.MeshLambertMaterial({ color: 0xe6dabd }),
+            gilt: new THREE.MeshPhongMaterial({ color: 0xc9a14a, shininess: 60, specular: 0x7a5a22 })
+        });
+        var c = Math.cos(B.yaw), s = Math.sin(B.yaw), y0 = B.base + 0.1;
+        var seed = Math.abs(Math.sin(B.cx * 12.9898 + B.cz * 78.233) * 43758.5453) % 1;
+        function rnd() { seed = (seed * 9301 + 0.49297) % 1; seed = Math.abs(Math.sin(seed * 43758.5453)) % 1; return seed; }
+        function put(w, h, d, mat, lx, ly, lz, ry) {
+            stand(group, new THREE.BoxGeometry(w, h, d), mat,
+                B.cx + lx * c + lz * s, y0 + ly, B.cz - lx * s + lz * c, 0, B.yaw + (ry || 0), 0);
+        }
+        var x, t, hgt, dd, lz, leather, k;
+        if (wall.row) {
+            for (x = -B.hw; x < B.hw - 1e-3; x += t) {
+                t = 0.15 + rnd() * 0.17;
+                if (B.hw - (x + t) < 0.12) t = B.hw - x;
+                hgt = 0.68 + rnd() * 0.42;
+                dd = 2 * B.hd * (0.78 + rnd() * 0.22);
+                lz = -B.hd + dd / 2;
+                leather = M.leather[Math.floor(rnd() * M.leather.length)];
+                // the spine across the front, the two boards, and the pages between
+                put(t, hgt, 0.035, leather, x + t / 2, hgt / 2, -B.hd + 0.0175);
+                put(0.03, hgt, dd, leather, x + 0.015, hgt / 2, lz);
+                put(0.03, hgt, dd, leather, x + t - 0.015, hgt / 2, lz);
+                put(t - 0.06, hgt - 0.035, dd - 0.04, M.page, x + t / 2, (hgt - 0.035) / 2, lz + 0.02);
+                if (rnd() < 0.6) {
+                    put(t + 0.004, 0.028, 0.04, M.gilt, x + t / 2, hgt * 0.84, -B.hd + 0.016);
+                    put(t + 0.004, 0.028, 0.04, M.gilt, x + t / 2, hgt * 0.16, -B.hd + 0.016);
+                }
+            }
+            return;
+        }
+        var y = 0, n = wall.stack || 3, w, d, ox, oz, ry, side;
+        for (k = 0; k < n; k++) {
+            t = 0.17 + rnd() * 0.08;
+            w = 2 * B.hw * (k ? 0.8 + rnd() * 0.17 : 1);
+            d = 2 * B.hd * (k ? 0.8 + rnd() * 0.17 : 1);
+            ox = k ? (rnd() - 0.5) * 0.16 : 0; oz = k ? (rnd() - 0.5) * 0.16 : 0;
+            ry = k ? (rnd() - 0.5) * 0.3 : 0;
+            side = rnd() < 0.5 ? -1 : 1;
+            leather = M.leather[Math.floor(rnd() * M.leather.length)];
+            var cr = Math.cos(ry), sr = Math.sin(ry);
+            // boards top and bottom, the spine down one long side, the pages
+            put(w, 0.03, d, leather, ox, y + 0.015, oz, ry);
+            put(w, 0.03, d, leather, ox, y + t - 0.015, oz, ry);
+            put(0.035, t, d, leather, ox + side * (w / 2 - 0.0175) * cr, y + t / 2, oz - side * (w / 2 - 0.0175) * sr, ry);
+            put(w - 0.06, t - 0.05, d - 0.05, M.page, ox - side * 0.0125 * cr, y + t / 2, oz + side * 0.0125 * sr, ry);
+            y += t;
+        }
+    }
+
+    /* The orrery's sun (portals.js → The Orrery): a brass ball on a
+       turned column at the spindle the arm swings round, with a ring at the
+       height of the arm. The wall is the column's box and the same turned
+       an eighth, so the foot is drawn round them both (1.4 of the box's
+       half-width, its corners); the ball is above anything a ball on the
+       table could touch. */
+    function addSun(group, wall) {
+        var B = P.wallBox(wall, 0), S = R.surf, y0 = B.base + 0.1, r = Math.min(B.hw, B.hd);
+        var brass = S.brass || (S.brass = new THREE.MeshPhongMaterial({
+            color: 0xb98a32, specular: 0xffe2a0, shininess: 90, emissive: 0x2a1a06
+        }));
+        var dark = S.brassDark || (S.brassDark = new THREE.MeshPhongMaterial({
+            color: 0x5a3d16, specular: 0x7a5a2a, shininess: 40
+        }));
+        stand(group, new THREE.CylinderGeometry(r * 1.3, r * 1.4, 0.14, 24), dark, B.cx, y0 + 0.07, B.cz);
+        stand(group, new THREE.CylinderGeometry(r * 0.42, r * 0.6, 0.7, 20), brass, B.cx, y0 + 0.49, B.cz);
+        stand(group, new THREE.TorusGeometry(r * 0.75, 0.035, 8, 32), brass, B.cx, y0 + 0.6, B.cz, Math.PI / 2, 0, 0);
+        stand(group, new THREE.CylinderGeometry(0.05, 0.05, 0.5, 8), dark, B.cx, y0 + 1.05, B.cz);
+        stand(group, new THREE.SphereGeometry(r * 0.78, 24, 16), brass, B.cx, y0 + 1.25 + r * 0.6, B.cz);
     }
 
     /* A lighthouse's tower (courses.lighthouse), stood on its base over

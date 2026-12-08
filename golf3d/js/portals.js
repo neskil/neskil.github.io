@@ -470,46 +470,64 @@
         })
     });
 
-    /* An orrery: a brass table, one arm hinged at the spindle in the
-       middle, and a brass rim round the table to play off. The arm lies to
-       the left of the spindle, swings up over the top and down to the
-       right, and comes back: on the left it is out of the way, on the right
-       it is across the straight line to the flag. So the bold putt is
-       straight past the hub while the arm is on its way back over to the
-       left, and it is a one. The safe way is out to the right wide of the
-       arm's reach, or off the rim — a two either way.
+    /* The Orrery: a reading table in the long library, the orrery's
+       sun standing on it and its one brass arm swinging round the sun.
+       Seen from the tee (+x is the player's left) the arm lies to the right
+       of the sun, swings up over the top and down to the left, and comes
+       back. Past it a row of books stands across the table from the
+       right-hand lip, with one book taken out of it on the line to the
+       flag, and stops short of the left-hand lip.
 
-       (A first redraw in the same version had one arm turning right round
-       on the spindle. An arm that is a whole diameter crosses any line
-       near the middle of the table at almost every angle, so the window for
-       getting past it was an instant, not a gap; this swings, and a gap is
-       half of every swing.)
+       So the bold putt is straight through the gap while the arm is over on
+       the right: one book wide (0.7, about two balls), and a ball that
+       finds a spine instead comes back off the row towards the tee, still
+       behind it — a three as often as a two. The safe way is out left, wide
+       of the arm's reach, round the end of the row, and back along the far
+       side of it to the cup: a sure two. The bot with hands aces it a round
+       in five, takes three a round in five, and averages 2.0; the old table
+       it played in 1.5.
 
-       It was three arms at three speeds until v1.160.0, the longest of them
-       reaching nearly to the edge of the table, and the hub standing on the
-       straight line to the flag: no line was clear of all of them at once,
-       the edge of the table was off the world, and the caddie could not
-       make it in under two (the owner: "borderline cruel"). */
+       (Until v1.369.0 it was a round green table with a meteor for the hub
+       and nothing on it but the arm, an orange rim and the flag: the owner
+       found it "OK design, but should be made to fit better in the library
+       world. Some books as obstacles perhaps". The arm stays; the round
+       table, the rock and the bare cloth went. Before v1.160.0 it was three
+       arms at three speeds, "borderline cruel".) */
+    var ORR = { hub: [8, 8.2], arm: 4.2, gap: 10.212, row: 13.4 };
     add({
         id: 'orrery', title: 'The Orrery', world: 'Library with a Brass Orrery', kind: 'interior', tier: 2,
-        caption: 'One brass arm swinging over the spindle and back, a rim to play off, and the flag past the arm.',
+        caption: 'A reading table with the orrery’s arm swinging round its sun, and a row of books across it with one taken out.',
         theme: 'orrery',
         hole: world({
             name: 'The Orrery', grounded: true, par: 3, bag: ROLL,
-            blurb: 'The arm swings over to the right and back. Putt straight past the hub while it is on the left — or go round wide of it and off the rim.',
-            pads: [disc(9, 10, 9.4)],
+            blurb: 'A row of books across the table with one taken out. Putt through the gap while the arm is over on the right — or go round the left end of the row and back.',
+            pads: [pad(2, 0, 14, 17.6, 0, 'green')],
             extra: (function () {
-                var out = [A.flipper(9 - 2.03, 10, 4.4, { rest: 0, arc: Math.PI, speed: 0.9, hinge: 1 }),
-                    wall(8.4, 9.4, 1.2, 1.2, 0.9, { base: -0.1, kind: 'meteor' })];
-                // the rim: twenty straight lengths round the table's edge
-                var n = 20, r = 9.15, k, a0, a1;
-                for (k = 0; k < n; k++) {
-                    a0 = k / n * TAU; a1 = (k + 1) / n * TAU;
-                    out.push(kerb(9 + Math.sin(a0) * r, 10 + Math.cos(a0) * r, 9 + Math.sin(a1) * r, 10 + Math.cos(a1) * r, 0, 0.45));
-                }
+                var hx = ORR.hub[0], hz = ORR.hub[1], g = 0.35;
+                var out = [A.flipper(hx - ORR.arm / 2 + 0.17, hz, ORR.arm, { rest: 0, arc: Math.PI, speed: 0.9, hinge: 1 }),
+                    // the sun's column, round enough: a square and the same turned an eighth
+                    wall(hx - 0.45, hz - 0.45, 0.9, 0.9, 0.9, { base: -0.1, kind: 'sun' }),
+                    wall(hx - 0.45, hz - 0.45, 0.9, 0.9, 0.9, { base: -0.1, yaw: Math.PI / 4, kind: 'unseen' })];
+                // the row, in two lengths either side of the missing book
+                [[2.15, ORR.gap - g], [ORR.gap + g, 12.8]].forEach(function (r) {
+                    var w = wall(r[0], ORR.row, r[1] - r[0], 0.8, 1.1, { base: -0.1, kind: 'books' });
+                    w.row = true;
+                    out.push(w);
+                });
+                // two stacks out of the way, in corners of the table
+                [[2.5, 0.45, 1.4, 1.1, 4], [13.9, 15.95, 1.5, 1.15, 5]].forEach(function (b) {
+                    var w = wall(b[0], b[1], b[2], b[3], 0.1 + b[4] * 0.21, { base: -0.1, kind: 'books' });
+                    w.stack = b[4];
+                    out.push(w);
+                });
+                // the table's lip
+                var x0 = 2.15, x1 = 15.85, z0 = 0.15, z1 = 17.45;
+                [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]].forEach(function (k) {
+                    out.push(kerb(k[0], k[1], k[2], k[3], 0, 0.45));
+                });
                 return out;
             })(),
-            tee: { x: 9, z: 4.8 }, cup: { x: 11.8, z: 15.8 }
+            tee: { x: 8, z: 2.4 }, cup: { x: 10.6, z: 15.8 }
         })
     });
 
@@ -1660,8 +1678,8 @@
         orrery: {
             sky: [0x140c08, 0x2c1b12], fog: 0x24160e,
             sun: 0xffcfa0, sunPos: [5, 13, -5], ambient: 0x8f6542, ambientI: 0.68,
-            grass: ['#0a1f16', '#081912'], rail: 0x4a2c11, machine: 0x7a5020,
-            rock: 0x6e481f, flipperBody: 0x6e481f, flipperTrim: 0x241408, flipperPin: 0x8a5a24,
+            grass: ['#0a1f16', '#081912'], rail: 0x2e1a0c, machine: 0x7a5020,
+            rock: 0x6e481f, flipperBody: 0xa47530, flipperTrim: 0x3a2410, flipperPin: 0xd8b058,
             stars: 0.4, cloudLum: 0.08, birds: false,
             surroundY: -0.42, surround: 'floor', floor: '#24150d',
             water: 0x2b6f8f, side: '#1c0e06'

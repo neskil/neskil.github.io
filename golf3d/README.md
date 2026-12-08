@@ -5208,7 +5208,7 @@ is the place.
 | Slack Water | Kelp Cathedral | Two currents across the line, one each way, and a bank of still water between. A current carries a ball sideways for as long as it is in it: stop on the slack, or go through both in one putt round the weed. |
 | Loop and Rink | Carnival on the Frozen River | A boardwalk to a loop-the-loop that comes out on line for the flag, then a hexagonal rink: ice in the middle, a band of green round the boards and a rug round the flag. A slow bar on the ice, hung off the line, crosses it for part of each turn: the shot is the timing. |
 | Aurora Drift | Aurora Fjord | Three snow floes on the mirror fjord: a banked blue-ice arc round the right for the ace, or a wedge across the stepping floe on the left. |
-| The Orrery | Library with a Brass Orrery | Three arms on one spindle at three speeds. |
+| The Orrery | Library with a Brass Orrery | A reading table under the long library's vault, the orrery's sun on it and one brass arm swinging round the sun from the right over to the left and back. Past it a row of books across the table with one taken out on the line to the flag: through the gap while the arm is over on the right, or round the left end of the row and back for a sure two (v1.369.0; the books are walls drawn as books, `kind: 'books'`, render.js → addBooks). |
 | The Cloud Ladder | The Cloud Armada | Four landings at four heights, 0.7 g, nothing rolls between them. |
 | Three Doors Down | Stairway Everywhere | Four landings and three doors in the floor; one putt can take two of them to the flag. |
 | The Three-Body Problem | Airbrushed Black Hole | Three black holes and the cup where they cancel. |
