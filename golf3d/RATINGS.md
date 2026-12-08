@@ -159,7 +159,7 @@ later copy, and its new score moves it in the queue.
 | 18 | Two Valleys (`hakone:4`) | 3 | too easy | — | **reworked v1.375.0**: a brook across the far valley exactly where the drive used to run out on open fairway (diagonal: the further left, the further you can go before it), then up between the valleys as before — so the drive is a choice of how much to bite off or a 3 wood laid up, and the second a 3 wood rather than a 9 iron. The tee eight units back on its bluff (58 → 70). The short game harder on a bigger green (9.0 × 7.8 → 12.4 × 10): a top tier with the pin, a false front, a hollow and a pot behind, bunkers short left and right. It is a dogleg *left* (the docs said right). The bot with hands 2.90 → 3.33 (birdies nineteen rounds in twenty → seventeen in twenty-four), a drive in the brook one round in twenty-five. Not yet re-rated |
 | 19 | Slack Water (`world-abyss:0`) | 3 | moves with the camera, not fixed in the world | the design | open |
 | 20 | Three Doors Down (`world-stairs:0`) | 3 | a lottery, too easy; alternative routes | — | **reworked v1.375.0**: two routes that are two different holes. The left door is the sure way (through a second door to the landing by the flag, then a putt); the right door is smaller and comes out at the top of the stair aimed down it — just enough weight to tip over the top is the ace, more is off the open far side for a stroke and distance. No door is aimed at the cup's middle any more (a 0.4 cup takes a ball rolled over its middle at any pace, which is what made it a lottery). The bot with hands 1.10 → 2.00, the sure way every time. The blurb had left and right swapped. Not yet re-rated |
-| 21 | Grand Finale (`works:5`) | 4 | target dull; no power challenge: one path, trouble if long or short | the ramp | open |
+| 21 | Grand Finale (`works:5`) | 4 | target dull; no power challenge: one path, trouble if long or short | the ramp | **reworked v1.376.1**: one path (the boardwalk and footbridge gone; the owner, this round: "don't need the side safety ramp. Just the jump"). Short is the race, long is sand round the back and left of the green, and a 45° bank on the green turns a ball of the right weight in to the cup. The chute is a railless plank (banks off its rails holed out at any weight) and the tee lower (2 → 1.2) so the strike counts for more than the drop. Hole lab 0.21% → 0.12% (a closer); the bot with hands 2.03 → 2.75, wet 0.13 a round. Not yet re-rated |
 | 22 | The Waste (`dunmore:3`) | 4 | smoother hill to the green | the terraced green (v1.333.0) | open |
 | 23 | The Forge (`world-forge:0`) | 4 | jump pad too small and odd | the looks | open |
 | 24 | Balloon Hop (`world-gasgiant:0`) | 4 | jump mats odd; longer | — | open |
@@ -431,3 +431,13 @@ Those were written before this file and hold the notes but not every score.
   through a door is now aimed 0.36 off the cup's middle (only a ball
   arriving slowly catches the edge: about one weight in eight that gets
   over the top of the stair).
+- **v1.376.1**: Grand Finale reworked (polish queue #21). A drop before a
+  jump evens out the weight (the speed it adds is the same for every
+  putt), and a rail to bank off soaks up the rest: the bank lines off the
+  chute's rails holed out at anything from two thirds of a mallet to full.
+  Water past the green as well as short of it was too hard (the bot with
+  hands 6.75: it lays up at the foot of the chute and every splash puts it
+  back there); sand behind a rail is the long miss instead. And any cup a
+  straight shot from the tee can reach is a straight putt at the flag, so
+  the ace bends off a 45° bank *after* the jump, where the pace it keeps
+  still decides it.

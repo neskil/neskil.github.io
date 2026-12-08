@@ -4649,52 +4649,61 @@
                 barrel(YARD.w + 1.5, 8.0)
             ]
         }),
-        build({
+        build((function () { var GF = { gx0: -3.0, gx1: 4.2, z0: 14.8, z1: 21.0, bx: 1.7, bz: 19.6, bl: 1.8, cx: -1.7, cz: 19.8, top: 1.2 }; return {
             /* The one hole on the course with a hill in it, and it is all
-               hill: the tee is on top of the works, a chute runs down from
-               it to a lip, and past the lip is the mill race with the green
-               on the far bank. The ball leaves the lip with whatever the
-               putt gave it plus what the chute did, so the weight of the
-               putt is the length of the carry — short is the race, and a
-               full mallet lands deep and comes back off the round wall
-               behind the green.
+               hill: the tee is on top of the works, a plank chute runs down
+               from it to a lip, and past the lip is the mill race with the
+               green on the far bank. The ball leaves the lip with whatever
+               the putt gave it plus what the chute did, so the weight of the
+               putt is the length of the carry.
 
-               The other five holes are machines that will not wait. This
-               one is over as soon as the ball is struck, and the dare is
-               all in the striking. For anybody who would rather not: let it
-               trickle down, and from the foot of the chute a boardwalk
-               runs east and a footbridge crosses the race. Three shots,
-               dry.
-
-               It was "ramp, blade, water, green" in a six-wide lane, a par
-               four on which nothing struck from the tee reached the green
-               at all (README → "Where the ball finishes"). An S-bend with
-               the mill on it was tried in its place and dropped: the banks
-               brought every ball to the same cell. */
+               Reworked v1.376.1 (the owner, rated 4: "The ramp is great, but
+               the target platform is not that inspiring. There should be a
+               challenge in how hard you go, and there is none right now. So
+               keep one path and have some obstacle if you over shoot or
+               under shoot", and on this round: "don't need the side safety
+               ramp. Just the jump"). The boardwalk and footbridge round the
+               race are gone; one path. A full mallet used to land deep and
+               come back off the round wall behind the green, so every weight
+               that cleared the race was the same two (the bot with hands
+               2.03, never wet). Now:
+                 short  the race, as before;
+                 long   sand, round the back of the green and down its left
+                        past the cup, behind the rail;
+                 the ace  straight down the chute, on to the green, into the
+                        45° bank standing on it, which turns the ball left
+                        along to the cup — at three quarters of a mallet or
+                        so; firmer and it runs past into the sand.
+               The chute has no rails now (a board laid on the slope): a rail
+               to bank off soaked up the difference between one weight and
+               the next, and the bank lines off it holed out at anything from
+               two thirds to full. The tee came down too (2 → 1.2), so the
+               drop adds less and the strike counts for more. The safe way
+               is to tap it down to the foot of the chute and jump the race
+               from there. Hole lab 0.21% → 0.12% (a closer); the bot with
+               hands 2.03 → 2.75, 0.13 splashes a round. */
             name: 'Grand Finale', par: 3,
-            blurb: 'Down the chute, off the lip, over the mill race. Or trickle down and take the footbridge.',
+            blurb: 'Down the chute, off the lip, over the mill race. Short is the race, long is the sand; the bank on the green turns the right weight in.',
             pads: [
-                pad(0, 0, 3, 3.2, 2),
-                pad(0, 3.2, 3, 6.6, 2, 'wood', 0, -0.30303),
+                pad(0, 0, 3, 3.2, GF.top),
+                pad(0, 3.2, 3, 6.6, GF.top, 'wood', 0, -GF.top / 6.6),
                 pad(0, 9.8, 3, 1.6, 0, 'wood'),
                 pad(0, 11.4, 3, 1.6, 0, 'wood', 0, 0.35),
-                pad(3, 9.8, 3.5, 1.6, 0, 'wood'),          // the boardwalk
-                pad(5, 11.4, 1.5, 4.2, 0, 'wood'),         // and the footbridge
-                (function () {
-                    var p = pad(-3, 15.6, 9.5, 8);
-                    p.round = { nw: 4, ne: 4 };
-                    return p;
-                })()
+                // The green, the sand past the cup on the left and the sand behind.
+                rounded(pad(GF.gx0, GF.z0, GF.gx1 - GF.gx0, GF.z1 - GF.z0), { sw: 2.4, se: 2.4 }),
+                rounded(pad(GF.gx0 - 1.6, GF.z0 + 1.8, 1.6, GF.z1 + 1.6 - GF.z0 - 1.8, 0, 'sand'), { nw: 1.6, sw: 1.6 }),
+                rounded(pad(GF.gx0, GF.z1, GF.gx1 - GF.gx0, 1.6, 0, 'sand'), { ne: 1.6 })
             ],
-            water: [rect(-5.5, 11.2, 14.5, 4.4, -0.9)],
-            gaps: [shore(rect(-5.5, 13, 16, 2.6), 0.6)],
-            tee: { x: 1.5, z: 1.4 }, cup: { x: -1.4, z: 18.6 },
+            water: [rect(-6.5, 11.2, 16, GF.z0 - 11.2 + 0.4, -0.9)],
+            gaps: [shore(rect(-6.5, 13, 16, GF.z0 - 13), 0.6), brink(rect(0, 3.2, 3, 9.8))],
+            extra: [bank(GF.bx, GF.bz, GF.bl, Math.PI / 4)],
+            tee: { x: 1.5, z: 1.4 }, cup: { x: GF.cx, z: GF.cz },
             decor: [
-                windmill(-5.2, 19.5, { yaw: 0.6 }),
+                windmill(-6.6, 20.6, { yaw: 0.6 }),
                 crate(4.6, 1.2, { yaw: 0.3 }),
                 barrel(4.8, 2.6)
             ]
-        })
+        }; })())
     ];
 
     /* ── mini golf, the last of four: Tidewater Reach ─────────────────────
