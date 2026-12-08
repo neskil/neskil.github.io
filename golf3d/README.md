@@ -464,7 +464,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
 - **Touch swing.** A light grey lane up the middle of the stage, from about
   where the ball sits down to the controls — narrower and a little shorter on
   a phone (`laneSmall`, v1.180.0; widened again to 60% / 300px in v1.208.0,
-  when the owner found it too small to hit), so more of the course is left for aiming;
+  when the owner found it too small to hit; 56% / 280px and the full height since v1.361.2, a longer pull to keep straight), so more of the course is left for aiming;
   a mouse drag is the same gesture, so it plays on a desktop too. Press and pull straight down — the meter fills
   with the pull (`swipeLoad`), the full swing ticked at the same white line —
   then swipe up through where you started; crossing that line is the strike,
@@ -657,8 +657,8 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   untouched, exactly as the meter's.
 - **Past 100%, and on the green, a touch miss costs more** (`swipeMult`):
   every consequence — push, pull, bend, the weight a lazy swing loses — is
-  multiplied by `1 + SWIPE.OVER_MULT ×` the meter's own overdraw (×1.75 at
-  the top — it was ×2.5, which the owner found a lot), and the tempo's clean band narrows there like the line's. A putt (a
+  multiplied by `1 + SWIPE.OVER_MULT ×` the meter's own overdraw (×1.8 at
+  the top — it was ×2.5, which the owner found a lot, then ×1.6 until v1.361.2), and the tempo's clean band narrows there like the line's. A putt (a
   club under 9° of loft) has a tighter line (`SWIPE.PUTT.TOL`), costs
   `PUTT.MULT` more, and is the one stroke where a snatch runs *long*
   (`PUTT.JAB`). The card names the multiple when it bit.
