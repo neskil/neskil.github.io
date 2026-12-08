@@ -8175,8 +8175,13 @@
     function waterMaterial(theme, opts) {
         var deep = lin(theme.water);
         var shallow = deep.clone().lerp(lin(0xffffff), 0.18);
+        var defs = R.prettyWater ? { PRETTY: '' } : {};
+        // Long-game water (shoreSheet, addCreek) carries per-vertex shore
+        // data; mini golf water never does and compiles without it.
+        if (opts && opts.shore) defs.SHORE = '';
+        if (opts && opts.flow) defs.FLOW = '';
         var mat = new THREE.ShaderMaterial({
-            defines: R.prettyWater ? { PRETTY: '' } : {},
+            defines: defs,
             uniforms: {
                 deep: { value: deep },
                 shallow: { value: shallow },
@@ -8467,7 +8472,99 @@
         }
     }
 
-    function addWater(group, w, theme) {
+    /* The surface of a long-game pond or burn, as a sheet that knows its
+       shore (the water shader's SHORE path). A grid over the water's
+       rectangle, every point asked how deep the water is over the ground
+       there (physics' own surfaceTop: a hollow's floor, a pad's top, or
+       nothing at all, which is the open box of a dug pond); then a signed
+       distance to the waterline, seeded where the depth crosses zero along
+       a grid edge and swept out both ways, so the fringe the shader draws
+       lands on the line where the ground actually cuts the water. The
+       rectangle's own edge counts as shore too: there the water meets its
+       kerb. A burn (`w.line`) also gets its distance down and across the
+       line and the direction downstream, which is what makes it run. */
+    function shoreSheet(w, hole, openDepth) {
+        var h = Math.max(0.3, Math.sqrt(w.w * w.d / 14000));
+        var nx = Math.max(2, Math.ceil(w.w / h) + 1), nz = Math.max(2, Math.ceil(w.d / h) + 1);
+        var hx = w.w / (nx - 1), hz = w.d / (nz - 1), N = nx * nz;
+        var dep = new Float32Array(N), sd = new Float32Array(N), i, k, c;
+        for (k = 0; k < nz; k++) for (i = 0; i < nx; i++) {
+            var su = P.surfaceTop(hole, w.x + i * hx, w.z + k * hz);
+            dep[k * nx + i] = su ? w.y - su.y : openDepth;
+        }
+        var BIG = 1e4;
+        for (c = 0; c < N; c++) sd[c] = BIG;
+        // Seeds: along each grid edge whose ends disagree, the crossing.
+        function seed(a, b, len) {
+            var da = dep[a], db = dep[b];
+            if ((da > 0) === (db > 0)) return;
+            var t = da / (da - db);
+            var va = t * len, vb = (1 - t) * len;
+            if (va < Math.abs(sd[a])) sd[a] = da > 0 ? va : -va;
+            if (vb < Math.abs(sd[b])) sd[b] = db > 0 ? vb : -vb;
+        }
+        for (k = 0; k < nz; k++) for (i = 0; i < nx; i++) {
+            c = k * nx + i;
+            if (i + 1 < nx) seed(c, c + 1, hx);
+            if (k + 1 < nz) seed(c, c + nx, hz);
+        }
+        // Sweep (8-neighbour chamfer), keeping each side's sign.
+        var dd = Math.hypot(hx, hz), mag = new Float32Array(N);
+        for (c = 0; c < N; c++) mag[c] = Math.abs(sd[c]);
+        function relax(c, o, len) { if (mag[o] + len < mag[c]) mag[c] = mag[o] + len; }
+        for (k = 0; k < nz; k++) for (i = 0; i < nx; i++) {
+            c = k * nx + i;
+            if (i > 0) relax(c, c - 1, hx);
+            if (k > 0) { relax(c, c - nx, hz); if (i > 0) relax(c, c - nx - 1, dd); if (i + 1 < nx) relax(c, c - nx + 1, dd); }
+        }
+        for (k = nz - 1; k >= 0; k--) for (i = nx - 1; i >= 0; i--) {
+            c = k * nx + i;
+            if (i + 1 < nx) relax(c, c + 1, hx);
+            if (k + 1 < nz) { relax(c, c + nx, hz); if (i + 1 < nx) relax(c, c + nx + 1, dd); if (i > 0) relax(c, c + nx - 1, dd); }
+        }
+        var line = w.line && w.line.length > 1 ? w.line : null, cum = [0];
+        if (line) for (c = 1; c < line.length; c++) {
+            cum.push(cum[c - 1] + Math.hypot(line[c][0] - line[c - 1][0], line[c][1] - line[c - 1][1]));
+        }
+        var pos = new Float32Array(N * 3), sh = new Float32Array(N * 4), fl = line ? new Float32Array(N * 2) : null;
+        for (k = 0; k < nz; k++) for (i = 0; i < nx; i++) {
+            c = k * nx + i;
+            var x = w.x + i * hx, z = w.z + k * hz;
+            var edge = Math.min(i * hx, (nx - 1 - i) * hx, k * hz, (nz - 1 - k) * hz);
+            var m = dep[c] > 0 ? Math.min(mag[c], edge) : -mag[c];
+            pos[c * 3] = x; pos[c * 3 + 1] = w.y; pos[c * 3 + 2] = z;
+            sh[c * 4] = m; sh[c * 4 + 1] = dep[c];
+            if (line) {
+                var best = Infinity, bs = 0, bv = 0, btx = 1, btz = 0;
+                for (var j = 0; j + 1 < line.length; j++) {
+                    var ax = line[j][0], az = line[j][1], ex = line[j + 1][0] - ax, ez = line[j + 1][1] - az;
+                    var L = Math.hypot(ex, ez) || 1, tx = ex / L, tz = ez / L;
+                    var u = (x - ax) * tx + (z - az) * tz, uc = Math.max(0, Math.min(L, u));
+                    var v = -(x - ax) * tz + (z - az) * tx;
+                    var d2 = (u - uc) * (u - uc) + v * v;
+                    if (d2 < best) { best = d2; bs = cum[j] + uc; bv = v; btx = tx; btz = tz; }
+                }
+                sh[c * 4 + 2] = bs; sh[c * 4 + 3] = bv;
+                fl[c * 2] = btx; fl[c * 2 + 1] = btz;
+            }
+        }
+        var idx = [];
+        for (k = 0; k + 1 < nz; k++) for (i = 0; i + 1 < nx; i++) {
+            c = k * nx + i;
+            // Cells wholly dry are under the ground; leave them out.
+            if (dep[c] <= 0 && dep[c + 1] <= 0 && dep[c + nx] <= 0 && dep[c + nx + 1] <= 0) continue;
+            idx.push(c, c + nx, c + 1, c + 1, c + nx, c + nx + 1);
+        }
+        if (!idx.length) return null;
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('shore', new THREE.BufferAttribute(sh, 4));
+        if (fl) geo.setAttribute('flow', new THREE.BufferAttribute(fl, 2));
+        geo.setIndex(idx);
+        return geo;
+    }
+
+    function addWater(group, w, theme, hole) {
         if (w.grid) { addPondOnGrid(group, w, theme); return; }
         if (w.lava) { addLava(group, w, theme); return; }
         /* A box rather than a plane: the pads reach down to the surrounding
@@ -8496,7 +8593,16 @@
         var murk = new THREE.MeshLambertMaterial({
             color: tint.clone().multiplyScalar(0.45)
         });
-        var top = waterMaterial(theme, { alpha: 0.86 });
+        /* The long game's ponds and burns get a top that knows its shore
+           (shoreSheet); mini golf keeps the box's own face, as it was. */
+        var depthOpen = Math.min(depth * 0.7, 0.8);
+        var sheet = hole && hole.open && theme.surround !== 'water' ? shoreSheet(w, hole, depthOpen) : null;
+        var top = sheet ? new THREE.MeshBasicMaterial({ visible: false }) : waterMaterial(theme, { alpha: 0.86 });
+        if (sheet) {
+            var sm = new THREE.Mesh(sheet, waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow }));
+            sm.name = 'pond-water';
+            group.add(sm);
+        }
         /* On a course whose whole surround is sea, the box's dark sides stood
            a few centimetres proud of the sea plane and drew a black line
            ruled across the ocean where the rectangle stopped. The sea needs
@@ -10048,7 +10154,7 @@
         bed.receiveShadow = true;
         bed.name = 'creek-bed';
         group.add(bed);
-        var water = new THREE.Mesh(waterRibbon(W), waterMaterial(theme, { alpha: 0.86 }));
+        var water = new THREE.Mesh(waterRibbon(W), waterMaterial(theme, { alpha: 0.86, shore: true, flow: true }));
         water.name = 'creek-water';
         group.add(water);
         group.add(shore());
@@ -10061,14 +10167,21 @@
            here is too coarse to be cut for a channel, and across a creek a
            unit or so wide the tilt of the ground does not read. */
         function waterRibbon(half) {
-            var pos = [], idx = [], n = pts.length, k;
+            // `shore` and `flow` for the long-game water path: the banks are
+            // the ribbon's edges, the middle is about a third of a unit deep,
+            // and it runs the way the line was laid.
+            var pos = [], idx = [], sh = [], fl = [], n = pts.length, k, s0 = 0;
             for (k = 0; k < n; k++) {
                 var p0 = pts[Math.max(0, k - 1)], p1 = pts[Math.min(n - 1, k + 1)];
                 var tx = p1[0] - p0[0], tz = p1[1] - p0[1], tl = Math.hypot(tx, tz) || 1;
                 var nx = -tz / tl, nz = tx / tl, end = Math.min(1, Math.min(k, n - 1 - k) / 6);
                 var hw = half * (0.35 + 0.65 * end) * (0.85 + 0.3 * surNoise(pts[k][0] * 0.2, pts[k][1] * 0.2));
                 var lx = pts[k][0] + nx * hw, lz = pts[k][1] + nz * hw, rx = pts[k][0] - nx * hw, rz = pts[k][1] - nz * hw;
+                if (k) s0 += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
                 pos.push(lx, hAt(lx, lz) + 0.06, lz, pts[k][0], hAt(pts[k][0], pts[k][1]) + 0.06, pts[k][1], rx, hAt(rx, rz) + 0.06, rz);
+                // v measured as shoreSheet measures it: positive on the left of the way down.
+                sh.push(0, 0.05, s0, hw, hw, 0.35, s0, 0, 0, 0.05, s0, -hw);
+                fl.push(tx / tl, tz / tl, tx / tl, tz / tl, tx / tl, tz / tl);
                 if (k) {
                     var o = (k - 1) * 3;
                     idx.push(o, o + 4, o + 3, o, o + 1, o + 4, o + 1, o + 5, o + 4, o + 1, o + 2, o + 5);
@@ -10076,6 +10189,8 @@
             }
             var geo = new THREE.BufferGeometry();
             geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setAttribute('shore', new THREE.Float32BufferAttribute(sh, 4));
+            geo.setAttribute('flow', new THREE.Float32BufferAttribute(fl, 2));
             geo.setIndex(idx);
             geo.computeVertexNormals();
             if (geo.attributes.normal.getY(1) < 0) {
@@ -11613,7 +11728,7 @@
         addWear(g, hole);
         for (i = 0; i < hole.water.length; i++) {
             n0 = g.children.length;
-            addWater(g, hole.water[i], theme);
+            addWater(g, hole.water[i], theme, hole);
             if (hole.water[i].line && !hole.water[i].ghost) dressBurn(g, hole.water[i], hole, theme);
             if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(g.children[n0++]);
         }

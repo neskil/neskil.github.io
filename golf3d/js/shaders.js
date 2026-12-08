@@ -202,9 +202,28 @@
 
     var WATER_VS = [
         'varying vec3 vWorld;',
+        /* Long-game water only (render.js → shoreSheet, addCreek): what the
+           sheet knows about the ground it is lying in, baked per vertex.
+           `shore` is x: metres to the waterline (negative on the dry side),
+           y: how deep the water is there, z/w: distance down and across a
+           burn's line; `flow` is the burn's direction downstream. */
+        '#ifdef SHORE',
+        'attribute vec4 shore;',
+        'varying vec4 vShore;',
+        '#endif',
+        '#ifdef FLOW',
+        'attribute vec2 flow;',
+        'varying vec2 vFlow;',
+        '#endif',
         'void main(){',
         '  vec4 wp = modelMatrix * vec4(position, 1.0);',
         '  vWorld = wp.xyz;',
+        '#ifdef SHORE',
+        '  vShore = shore;',
+        '#endif',
+        '#ifdef FLOW',
+        '  vFlow = flow;',
+        '#endif',
         '  gl_Position = projectionMatrix * viewMatrix * wp;',
         '}'
     ].join('\n');
@@ -218,6 +237,12 @@
         // deck it stands on, and showed as a puddle at the bottom of the hole.
         'uniform vec4 cupHole;',
         'varying vec3 vWorld;',
+        '#ifdef SHORE',
+        'varying vec4 vShore;',
+        '#endif',
+        '#ifdef FLOW',
+        'varying vec2 vFlow;',
+        '#endif',
 
         /* One travelling wave. The slope is what the normal is built from; the
            height is what tells the pretty path where the crests are, and it is
@@ -327,6 +352,26 @@
         '  train(g, hgt, hsum, normalize(wp * 0.9 - w * 0.2), 33.10, 0.0007 * chop, 8.03, p, t, fp);',
         '#endif',
 
+        /* A burn runs (long game only, FLOW). Two ripple trains whose crests
+           lie across the channel and travel down it, measured along the
+           burn's own line (vShore.z) rather than along a fixed bearing, so
+           they follow it round its bends. A little lateral skew keeps the
+           crests from being ruled straight across. Same LOD as the sea's
+           trains: phones get this too, it is two cosines. */
+        '#ifdef FLOW',
+        '  {',
+        '    vec2 fd = vFlow, fn = vec2(-fd.y, fd.x);',
+        '    float k1 = clamp(6.2831 / (3.3 * fp * 8.0), 0.0, 1.0);',
+        '    float k2 = clamp(6.2831 / (5.9 * fp * 8.0), 0.0, 1.0);',
+        '    float q1 = vShore.z * 3.3 + vShore.w * 0.9 - t * 4.2;',
+        '    float q2 = vShore.z * 5.9 - vShore.w * 1.7 - t * 6.1;',
+        '    g += (fd * 3.3 + fn * 0.9) * cos(q1) * 0.016 * k1;',
+        '    g += (fd * 5.9 - fn * 1.7) * cos(q2) * 0.008 * k2;',
+        '    hgt += (sin(q1) * 0.016 * k1 + sin(q2) * 0.008 * k2);',
+        '    hsum += 0.016 * k1 + 0.008 * k2;',
+        '  }',
+        '#endif',
+
         /* Three layers, each on a grid the others are not aligned to: the
            second is turned by about 37 degrees, the third by about 68 the
            other way, so no two lattices ever agree on where a row is. */
@@ -414,6 +459,63 @@
         '  col = mix(col, vec3(0.92, 0.96, 0.98), foam * 0.85);',
         '#endif',
 
+        /* ── where the water meets the bank (long game only, SHORE) ──
+
+           The sheet is told, per vertex, how far it is to the waterline and
+           how deep it is (render.js → shoreSheet). Both paths get the cheap
+           half: shallows that lighten and clear towards the bank, and a soft
+           bright fringe right at it, which is what hides the hard line where
+           the ground cuts through the water plane. The pretty path breaks
+           that fringe into lace that laps in and out, draws a second, fainter
+           line further out, lets the sun's caustics play on the shallow bed,
+           and on a burn drifts flecks of foam downstream. */
+        '  float shoreA = 1.0;',
+        '#ifdef SHORE',
+        '  {',
+        '    float sd = vShore.x, dep = max(vShore.y, 0.0);',
+        '    float shal = 1.0 - smoothstep(0.05, 0.9, dep);',
+        '    float seen = 1.0 - clamp(fres, 0.0, 0.9);',
+        // Shallows: the water over a near bed is lighter and greener.
+        '    col = mix(col, mix(shallow, vec3(0.30, 0.34, 0.20), 0.35) * 1.3, shal * 0.45 * seen);',
+        '    float near = clamp(1.0 - fp * 3.0, 0.0, 1.0);',
+        '    float fringe = 1.0 - smoothstep(0.0, 0.32, sd);',
+        '    float sf = fringe * 0.55;',
+        '#ifdef PRETTY',
+        '    float lap = 0.5 + 0.5 * sin(t * 1.15 + vnoise2(p * 0.45) * 6.283);',
+        '    float lace = vnoise2(p * 4.2 + vec2(t * 0.17, -t * 0.11)) * 0.6 + vnoise2(p * 10.5 - t * 0.23) * 0.4;',
+        '    float band = 1.0 - smoothstep(0.0, 0.16 + 0.34 * lap, sd);',
+        '    float ring = 1.0 - smoothstep(0.0, 0.07, abs(sd - (0.42 + 0.38 * lap)));',
+        '    sf = max(fringe * 0.35, band * smoothstep(0.32, 0.62, lace + band * 0.3));',
+        '    sf = max(sf, ring * smoothstep(0.5, 0.75, lace) * 0.55 * (1.0 - lap * 0.6));',
+        /* Caustics: the light a rippled surface focuses on the bed, as two
+           ridged noises drifting against each other. Only where it is
+           shallow enough to see the bed, only through the water rather than
+           off it, and only in sun. */
+        '    if (shal * near > 0.01) {',
+        '      vec2 cq = p * 1.9 + g * 2.0;',
+        '      float r1 = 1.0 - abs(vnoise2(cq + vec2(t * 0.31, t * 0.12)) * 2.0 - 1.0);',
+        '      float r2 = 1.0 - abs(vnoise2(cq * 1.37 - vec2(t * 0.17, -t * 0.27) + 5.3) * 2.0 - 1.0);',
+        '      float cau = pow(r1 * r2, 5.0);',
+        '      col += sunColour * cau * shal * seen * near * gloss * 0.55;',
+        '    }',
+        '#ifdef FLOW',
+        '    {',
+        // Flecks carried downstream: long along the line, thin across it.
+        '      float fl = vnoise2(vec2(vShore.z * 0.9 - t * 0.85, vShore.w * 3.4));',
+        '      float fl2 = vnoise2(vec2(vShore.z * 2.3 - t * 1.3, vShore.w * 7.0) + 9.1);',
+        '      sf = max(sf, smoothstep(0.72, 0.9, fl * 0.65 + fl2 * 0.35) * 0.38);',
+        '    }',
+        '#endif',
+        '#endif',
+        '    sf *= near * (1.0 - smoothstep(0.0, 0.05, -sd));',
+        '    col = mix(col, vec3(0.90, 0.94, 0.95), sf * 0.8);',
+        '    foam = max(foam, sf);',
+        // Clearer towards the bank, so the bank shows through the edge of
+        // the water rather than stopping at a ruled line.
+        '    shoreA = mix(0.55, 1.0, smoothstep(0.0, 0.6, dep));',
+        '  }',
+        '#endif',
+
         '  col = mix(col, fogColour, smoothstep(fogNear, fogFar, dist));',
 
         /* How much of the bed shows through. The flat number the cheap path
@@ -424,9 +526,12 @@
            the pretty path spends it — and foam, being air, is opaque. A sea
            (alpha 1) is unaffected either way; the term is scaled by what is
            left to give. */
-        '  float a = alpha;',
+        '  float a = alpha * shoreA;',
         '#ifdef PRETTY',
-        '  a = clamp(alpha + (1.0 - alpha) * (fres * 0.85 + foam), 0.0, 1.0);',
+        '  a = clamp(a + (1.0 - a) * (fres * 0.85 + foam), 0.0, 1.0);',
+        '#endif',
+        '#ifdef SHORE',
+        '  a = max(a, foam * 0.9);',
         '#endif',
         '  gl_FragColor = vec4(col, a);',
         '}'
