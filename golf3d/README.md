@@ -1415,7 +1415,7 @@ ball, which is what the classic shelf promises.
 | The Hairpin | a divider up the middle and a semicircular end: one curved rail | up, round with a putt short of the curve, then down | the mallet up the left rail, riding the whole curve and back down to the pin (0.26%) |
 | The Lighthouse | a striped tower on its own base in the lane, low rails from the base to the edges, its one door left of the middle (0.95 wide), and a 45° bank in the far left corner behind it (reworked v1.372.0: the base was a white slab right across the lane) | through the door, then back across | through the door and off the bank, which turns it right along the top to the pin (0.06%; the bot with hands 1.88, was 1.60) |
 | Island Green | a railed footbridge to an island, open at the front, and a kicker where the bridge lands | along the bridge, then a putt | straight up the bridge into the kicker, which turns it east to the pin (0.32%, and every miss of the bridge is a stroke) |
-| The Jetty | three railless planks with two turns, a bollard across each, and a round stage with no backboard | a putt along each plank, par four | off both bollards in one for a two; too much and it runs off the back of the stage into the sea |
+| The Jetty | three railless planks with two turns, a bollard across each (each turned 0.12 rad off 45° so a centred ball leaves square, v1.382.0), and a round stage with no backboard | a putt along each plank, par four | off both bollards in one with a firm mallet through their middles; a degree off still holes, three off is in the sea (0.11%) |
 
 **The lighthouse** is the seaside course's windmill: `courses.lighthouse` is an
 `aperture` of white stone (kind `lighthouse`), and the striped tower is
