@@ -1358,10 +1358,27 @@
        mini golf hole the owner's `mini` asked for now: the mini bag, the tee
        past the first fold, 21.5 units. The bot with a person's hands plays
        it in 2.9 (it played the long version in 2.7 and the owner took
-       eight). */
+       eight).
+
+       v1.384.0 (the owner: "Cool.but a bit dull placement", a six). The
+       hole ran down the plain half of the page, beside the world's things
+       and never among them: the bot with hands 2.40, never wet. It is
+       turned round now. The tee is the old green's flat (the one level
+       spot the forge left on that side), and the green is the clearing
+       among the paper scrolls on the river's bank, where the forge's
+       ground was already near level (a 4% fall to the river). The scrolls
+       stand six and seven units tall all round it, so the only way in is
+       the chute between them off the top of the fold. A full wedge
+       carries the crest and runs down the chute (two); stopping on the
+       crest and putting down is the safe three; too firm into the
+       clearing and the ball is off the page into the river. The cup sits
+       off the chute's line, between two paper flowers that are hard
+       (`solid`), so the last putt is a read across the fall. The bot with
+       hands: 3.1, 0.05 wet a round. `PU` holds the numbers. */
+    var PU = { tx: -7, tz: 31, lx: -5, lz: 22, lw: 8.5, ld: 7.5, gx: 8.4, gz: 19, gd: 6.4, cx: 10.4, cz: 20.6 };
     add({
         id: 'popup', title: 'The Pop-Up Book', world: 'The Pop-Up Book Opens', kind: 'bizarre', tier: 2,
-        caption: 'Mini golf across one sheet of paper folded into a kingdom, with a paper river down the right. The folds are the world\'s own.',
+        caption: 'Mini golf across one sheet of paper folded into a kingdom: over the fold and down a chute between paper scrolls to a green on the river\'s bank. The folds and scrolls are the world\'s own.',
         theme: 'popup',
         hole: (function () {
             var G = (G3.TOUR_GROUND || {}).popup, field = G ? [{ grid: G }] : [];
@@ -1370,17 +1387,17 @@
             ground.ghost = true;
             var h = world({
                 name: 'The Pop-Up Book', par: 3, bag: LOFT,
-                blurb: 'Down the page between the folds. The river runs the whole right side; the card kingdom stands on the left, and its towers are paper you can hit. The green sits left, against the fold.',
+                blurb: 'Over the fold and into the paper kingdom. The green is a clearing among the scrolls with the river behind it, and the one way in is the chute off the crest. Carry the crest with the wedge and run down the chute, or stop on top and putt down. Too firm and it is in the river.',
                 pads: [
                     ground,
-                    on(pad(-9, 10, 2, 2, 0, 'fairway'), true),
-                    on(pad(-7.5, 12, 7, 4.23, 0, 'fairway'), true),
-                    on(pad(-9.5, 16.23, 7, 13.13, 0, 'fairway'), true),
-                    on(pad(-10, 29.46, 6, 6, 0, 'green'), true)
+                    on(pad(-10, 29.46, 6, 6, 0, 'fairway'), true),
+                    on(pad(PU.lx, PU.lz, PU.lw, PU.ld, 0, 'fairway'), true),
+                    on(pad(0, 21.6, 8.4, 3.4, 0, 'fairway'), true),
+                    on(pad(PU.gx, PU.gz, 11.9 - PU.gx, PU.gd, 0, 'green'), true)
                 ],
                 // Drawn to its waterline on the grid (render.js → addPondOnGrid).
                 water: G ? [Object.assign(A.rect(4.5, -3.5, 8, 52, 0.586), { grid: G })] : [],
-                tee: { x: -8, z: 11 }, cup: { x: -7, z: 32.46 }
+                tee: { x: PU.tx, z: PU.tz }, cup: { x: PU.cx, z: PU.cz }
             });
             marks(h, G);
             h.paint = true;
