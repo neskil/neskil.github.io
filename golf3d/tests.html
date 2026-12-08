@@ -7302,6 +7302,19 @@
                 assert(w.id + ': no wall stands in the cup', clear);
             });
 
+            /* The Marble Run's dominoes go over when the ball lands on the
+               tray (the owner: "Domino's should fall when you land on the
+               green", v1.356.0). A merge put the first turn's gate back
+               once and nobody saw it for thirty versions (v1.386.1). */
+            (function () {
+                var mr = PW.WORLDS.filter(function (w) { return w.id === 'attic'; })[0];
+                var ev = mr && mr.hole.place && mr.hole.place.event, g = ev && ev.gate;
+                var tray = mr && mr.hole.pads.filter(function (p) { return p.kind === 'green' && !p.y; })[0];
+                assert('the Marble Run\'s dominoes are set off on the tray, not at the first turn',
+                    !!(g && tray && g[0] > tray.x && g[0] < tray.x + tray.w && g[1] > tray.z && g[1] < tray.z + tray.d),
+                    JSON.stringify(g));
+            })();
+
             /* An `unseen` wall is solid and drawn by nothing (render.addWall):
                it is the part of something drawn as something else that the
                ball meets — a fir's needles, a cairn, the second square of
