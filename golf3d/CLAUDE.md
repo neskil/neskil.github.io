@@ -243,7 +243,11 @@ future fixes and maps." What it did, in order, and what to copy:
 5. **Measured both bots against master**: `par-check.mjs` for the shape and
    `human-check.mjs --rounds 12` for fairness. The rework made the hole a
    little harder (3.25 → 3.33) and put water in play (0 → 0.08 splashes a
-   round). A rework that leaves those numbers where they were changed paint.
+   round). A rework that leaves those numbers where they were changed paint
+   — Long Meadow (v1.360.0) had two burn lines that looked right and moved
+   nothing, because the driver flew both; the third, where the driver
+   actually came down, took it 3.42 → 3.92. Put the hazard where the bot's
+   shots land, not where it looks good on the plan.
 6. **Looked at it from where it is played** — tee, behind the green, a low
    graze (`turntable.html?…&views=eye&eye=x,y,z&at=x,y,z` places a camera) —
    before shipping, and wrote the hole's new line into README's table,

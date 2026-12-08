@@ -5536,7 +5536,7 @@
             var field = [].concat(
                 ridge(5, 16, 14, 16, 4.5, 0.28, 4),
                 massif(28, 26, 13, 2.4, 5),
-                [hill(9, 21, 2.5, -0.36), hill(20.5, 49, 3, 0.45)]
+                [hill(9, 21, 2.5, -0.36), hill(19.5, 60, 3, 0.45)]
             );
             var park = commons(0, [
                 [{ d: 5, y: 3.2 },      [4, rgh], [9, fwy], [9, rgh]],
@@ -5544,7 +5544,9 @@
                 [14,                    [4, rgh], [9, fwy], [9, rgh]],
                 [4,                     [4, rgh], [10, fwy], [8, rgh]],
                 [14,                    [3, rgh], [16, fwy], [3, rgh]],
-                [6,                     [5, rgh], [11, fwy], [6, rgh]],
+                // The burn's row, rough bank to bank, as every burn's is:
+                // mown grass down a hollow's side would not hold a ball.
+                [6,                     [22, rgh]],
                 [{ d: 8, sz: 0.2 },     [6, rgh], [11, fwy], [5, rgh]],
                 [12,                    [6, rgh], [11, fwy], [5, rgh]],
                 [{ d: 5, sz: 0.3 },     [22, rgh]],
@@ -5552,21 +5554,25 @@
                 [3,                     [22, rgh]]
             ], { e: 18 });
             /* The burn (v1.360.0, PLAN.md §0a; the owner had the hole "a
-               little boring / easy"). Out of the left-hand woods and slanting
-               across the foot of the bank up to the green, where a full
-               second that comes up short of the green comes down: so the
-               second is a question — go for the green in two and carry it, or
-               lay up short, where a bunker guards the right of the lay-up.
-               The carry is shortest down the left, nearest the pond. All of
-               it in the one flat row (z 55–67), clear of the field's humps,
-               so one level fills it. */
-            var LM_BURN = [[-6, 60.8], [0, 62.6], [5.5, 61.8], [10.5, 64], [15.5, 65.4], [21, 64.6], [27.5, 65.6]];
+               little boring / easy"). Off the bluff a full driver carried the
+               belt and the hole was two drivers and a putt — the lay-up the
+               belt was built to force never happened. The burn lies across
+               the narrow flat row just past the belt (z 41–47), where that
+               carried driver comes down: so the drive is sand, water or a
+               four-unit strip between them, and the question the hole was
+               always meant to ask — lay up short of the belt, or take on
+               both — is asked at last. Measured (human-check, 12 rounds):
+               3.42 → 3.92, wet 0.17 a round, and 3s, 4s and 6s on the card
+               where it was 3s and 4s. The burn's row is rough bank to bank. Two earlier lines, across the landing
+               of the second and at the foot of the green, changed nothing:
+               both were flown. */
+            var LM_BURN = [[-6, 43.0], [2, 44.3], [8, 43.4], [13.5, 44.7], [19, 43.8], [27.5, 44.9]];
             var ground = shape(scoop(park.pads, { seed: 25 }), field);
             // The pond off the green's left shoulder, reaching out into the
             // park rather than stopping at the property line in a straight edge.
             var lobes = mere(-0.6, 76.6, 4.4, 3.6, 2.0, 5215);
             var lake = pond(ground, lobes);
-            var brook = burn(LM_BURN, 1.7, 1.0, 5219);
+            var brook = burn(LM_BURN, 1.35, 0.8, 5219);
             var stream = pond(ground, brook);
             var wet = clearOf(lobes).concat(clearOf(brook, 1.2));
             /* A central spine (PLAN.md §0): one low crest running from the
@@ -5585,7 +5591,7 @@
             ]);
             return build({
                 name: 'Long Meadow', par: 5, long: true, shaped: true, open: true,
-                blurb: 'A belt of sand where the drive comes down, and a burn across the foot of the green. Go for it in two over the burn, or lay up short of it past the bunker.',
+                blurb: 'A belt of sand and a burn just past it, where the drive comes down. Lay up short of the sand, or take on both.',
                 /* The belt is one oval twenty units wide rather than a
                    rectangle, and wider than the fairway on purpose: an ellipse
                    gives back its ends, so a belt that only just spanned the
@@ -5593,7 +5599,7 @@
                    hole's whole argument with it. */
                 pads: ground.concat([
                     inlay(ground, 11, 34, 10, snd, 6),
-                    inlay(ground, 17.5, 53.5, 1.7, snd, 2.0),
+                    inlay(ground, 15.5, 60, 1.8, snd, 2.2),
                     green
                 ]),
                 fence: widen(park.fence, 6, 6),
