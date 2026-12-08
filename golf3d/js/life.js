@@ -1172,6 +1172,23 @@ window.G3 = window.G3 || {};
                     w.b.add(T.head, BLOOM[(i + (k % 3)) % BLOOM.length], p.x + Math.cos(a) * r, y + 0.4, p.z + Math.sin(a) * r, 0.09, 0.07, 0.09, a);
                 }
             }
+            /* A bed a hole asks for in the gap between two of its pads
+               (`hole.beds`, rectangles: The Terrace's flowerbed). A planter
+               of soil from the lawn below up to just under the kerbs, so the
+               gap reads as a bed and not a pit, and flowers in rows over it. */
+            (w.hole.beds || []).forEach(function (bd, n) {
+                var gx = bd.x + bd.w / 2, gz = bd.z + bd.d / 2, base = w.ground(gx, gz), top = bd.y === undefined ? 0.06 : bd.y;
+                var nx = Math.max(2, Math.round(bd.w / 0.42)), nz = Math.max(2, Math.round(bd.d / 0.42)), ix, iz, fx, fz;
+                w.b.add(T.box, 0x6b4a2e, gx, (base + top) / 2, gz, bd.w, top - base, bd.d);
+                for (ix = 0; ix < nx; ix++) {
+                    for (iz = 0; iz < nz; iz++) {
+                        fx = bd.x + (ix + 0.5) * bd.w / nx + (w.rnd() - 0.5) * 0.12;
+                        fz = bd.z + (iz + 0.5) * bd.d / nz + (w.rnd() - 0.5) * 0.12;
+                        w.b.add(T.stem, STEM, fx, top + 0.16, fz, 0.02, 0.3, 0.02);
+                        w.b.add(T.head, BLOOM[(n + ix + iz) % BLOOM.length], fx, top + 0.34, fz, 0.1, 0.08, 0.1, w.rnd() * 6);
+                    }
+                }
+            });
             for (i = 0; i < 4; i++) {
                 p = w.spot(2, 7, 1);
                 if (!p) continue;

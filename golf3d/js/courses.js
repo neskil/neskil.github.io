@@ -4054,14 +4054,14 @@
        4. **The Gateway** — a garden wall across the lane with one gate in it
           off to the side: the gate picks the line, the rail beyond it turns
           it on to the moon.
-       5. **Two Moons** — a moon at each end, the tee and the cup across the
-          middle from each other: either way works, firmly, and a miss swings
-          from one moon to the other.
+       5. **The Terrace** — no moon: the cup up on a terrace, and two ways
+          up round a flowerbed, a steep flight that rolls a short ball all the
+          way back and a long ramp that holds it where it stops.
        6. **Over the Top** — no kerb round the top of the moon, and the pond
           beyond it. Too firm is a stroke.
 
        Measured with the hole lab's full sweep while it was drawn: aces 0.75%,
-       0.80%, 0.48%, 0.27%, 0.26% and 0.09% of the mallet's lines and weights
+       0.80%, 0.48%, 0.27%, 0.24% and 0.09% of the mallet's lines and weights
        — an opener's share down to a closer's — and on every one the putt at
        the flag hits the brick. The bag is the putter and the mallet
        (CONFIG.MINI_BAG); the moons ask for the mallet at two thirds to most
@@ -4115,6 +4115,22 @@
         var w = wall(BAY.lw, BAY.dz, BAY.div, 0.3, hi + RAIL_H + 0.35, { base: -0.35, kind: 'mill' });
         w.slope = { y: m.y, x0: m.x, z0: m.z, sx: m.sx, sz: 0, h: RAIL_H };
         return w;
+    }
+
+    /* The Terrace, in numbers: a lawn at the bottom, a terrace across the
+       top `h` up, and between them on the left a flat alley and a steep
+       flight, on the right one long ramp; the flowerbed is the gap between
+       the two. A flight is a pad rising `rise` over its depth, kerbs
+       following it. */
+    var TERRACE = { w: 6.4, lawn: 3.4, alley: 1.6, ramp: 1.6, flat: 2.0, steep: 1.2, deep: 2.2, h: 0.6,
+                    corner: 1.5, tx: 2.4, cx: 2.8 };
+    TERRACE.top = TERRACE.lawn + TERRACE.flat + TERRACE.steep;
+    TERRACE.cz = TERRACE.top + TERRACE.deep - 0.5;
+    function stairs(x, z, w, d, rise) {
+        var p = pad(x, z, w, d, 0, 'green', 0, rise / d);
+        p.kerbs = 'follow';
+        p.moon = 'n';                         // the painted line across its foot
+        return p;
     }
 
     var halfmoon = [
@@ -4228,27 +4244,49 @@
             ]
         }),
         build({
-            /* Two moons, one at each end of a short lane, and the tee and the
-               cup facing each other across its middle with the crescent
-               between them. Up either moon — the cup is on the far side of
-               the lane, so the ball has to ride the curve over to that side
-               before it lets go. It wants a firm hit, and a ball that misses
-               does not come back to you: it swings across to the other moon
-               and back, and settles somewhere in the middle. */
-            name: 'Two Moons', par: 3,
-            blurb: 'A half moon at each end. Pick one, ride it round, and drop back across to the cup.',
+            /* The terrace (the owner on the Two Moons that was here, v1.356.0:
+               "I don't get this design at all. Do something else."). The cup
+               is up on a terrace across the top of the hole, and there are
+               two ways up to it round a flowerbed, which is all the tee sees
+               between them: on the left a narrow alley and a short, steep
+               flight (TERRACE.steep), on the right a long, gentle ramp.
+
+               The steep way is the short one and the only real chance of a
+               one: up the alley, up the flight, and the terrace's round
+               corner turns the ball along the back rail to the cup. Short of
+               the top and the flight rolls it all the way back down to the
+               lawn. The gentle ramp is too shallow to roll anything back —
+               a ball short on it stays where it stops — so it is the safe
+               way, and the long way round to the cup: a putt along the
+               terrace to finish. Too firm either way and the ball runs the
+               length of the terrace and down the other side, a lap of the
+               flowerbed back to the lawn.
+
+               The long ramp holds only a ball sent straight up it: one that
+               goes up it on the slant from the tee still has its sideways
+               pace when it runs out of climb, and comes back down. So the
+               safe way is two shots — across to the foot of the ramp, then up
+               it — and that is the stroke it costs. Hole lab 0.24%, every ace
+               up the steep side at three quarters of a swing or more. */
+            name: 'The Terrace', par: 3, teeClub: 'mallet',
+            blurb: 'Two ways up to the terrace. The steep steps on the left roll you back if you are short; the long ramp on the right holds you where you stop.',
             pads: [
-                moon(0, 0, 5, 3.4, 0.7, 's'),
-                pad(0, 3.4, 5, 4.4),
-                moon(0, 7.8, 5, 3.4, 0.7, 'n')
+                rounded(pad(0, 0, TERRACE.w, TERRACE.lawn), { sw: 1.0, se: 1.0 }),
+                pad(0, TERRACE.lawn, TERRACE.alley, TERRACE.flat),
+                stairs(0, TERRACE.lawn + TERRACE.flat, TERRACE.alley, TERRACE.steep, TERRACE.h),
+                stairs(TERRACE.w - TERRACE.ramp, TERRACE.lawn, TERRACE.ramp, TERRACE.flat + TERRACE.steep, TERRACE.h),
+                rounded(pad(0, TERRACE.top, TERRACE.w, TERRACE.deep, TERRACE.h),
+                    { nw: TERRACE.corner, ne: TERRACE.corner })
             ],
-            extra: guard(3.8, 5.6, 0, CRESCENT),
-            tee: { x: 1.0, z: 5.6 }, cup: { x: 3.8, z: 5.6 },
+            // The flowerbed between the two ways up (life.js → park draws it).
+            beds: [{ x: TERRACE.alley + 0.3, z: TERRACE.lawn + 0.3,
+                     w: TERRACE.w - TERRACE.alley - TERRACE.ramp - 0.6, d: TERRACE.flat + TERRACE.steep - 0.6 }],
+            tee: { x: TERRACE.tx, z: 0.9 }, cup: { x: TERRACE.cx, z: TERRACE.cz },
             decor: [
-                bench(-1.7, 8.6, { yaw: Math.PI / 2 }),
-                bench(6.7, 2.6, { yaw: -Math.PI / 2 }),
-                bin(-1.5, 2.2),
-                sign(6.6, 9.4, { yaw: -2.2 })
+                bench(-1.6, 3.0, { yaw: Math.PI / 2 }),
+                bench(TERRACE.w + 1.6, 3.0, { yaw: -Math.PI / 2 }),
+                bin(TERRACE.w + 1.4, 0.8),
+                sign(-1.2, TERRACE.top + 1.2, { yaw: 1.2 })
             ]
         }),
         build({

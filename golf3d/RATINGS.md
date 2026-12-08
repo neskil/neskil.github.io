@@ -130,7 +130,7 @@ later copy, and its new score moves it in the queue.
 | # | Hole (`course:n`) | Score | Note, in short | Keep | Status |
 | --- | --- | --- | --- | --- | --- |
 | 1 | The Bay (`halfmoon:1`) | 1 | design unclear, looks random | the look | **reworked v1.362.1**: the bay split by a brick divider into a way in (the lower channel, open to the tee) and a way out (the upper, under the top rail) with the cup at its mouth; the pond past the cup takes the ball that comes round too fast and the shot pulled up the left. Hole lab 0.80%, one diagonal at half to a full swing; starts on the mallet. Not yet re-rated |
-| 2 | Two Moons (`halfmoon:4`) | 1 | "do something else" | — | open |
+| 2 | Two Moons (`halfmoon:4`) | 1 | "do something else" | — | **replaced v1.363.0** by The Terrace: the cup on a raised terrace, two ways up round a flowerbed — a steep flight that rolls a short ball back to the lawn (the bold way, every ace) and a long ramp that holds a straight ball where it stops (the safe way, a stroke more). Hole lab 0.24%. Not yet rated |
 | 3 | Turnstile (`works:4`) | 1 | weird design, redo | — | open |
 | 4 | Periscope (`prism:2`) | 1 | hard and too tight | — | **replaced v1.354.0**: Prism Pavilion retired into Curio Hall; not kept |
 | 5 | Kaleidoscope (`prism:3`) | 1 | "this whole course is bad" | — | **replaced v1.354.0**: Prism Pavilion retired into Curio Hall; not kept |
@@ -314,3 +314,8 @@ Those were written before this file and hold the notes but not every score.
   moon; and without water past the cup, hitting harder never cost anything
   (every window ran to 100%). A moon gentler than the green's grip (0.22)
   keeps the ball instead of handing it back.
+- **v1.363.0**: Two Moons replaced by The Terrace (polish queue #2), the
+  owner having said "do something else". A ramp shallower than the green's
+  grip (0.22) holds only a ball going straight up it; one on the slant keeps
+  its sideways pace and rolls back, so the safe way is two shots. Parks can
+  now ask for a flowerbed in a gap between pads (`hole.beds`, life.js).
