@@ -5539,6 +5539,15 @@
 
     var rgh = 'rough', fwy = 'fairway', snd = 'sand', grn = 'green';
 
+    /* The Dell, in numbers: the green's middle and radii, the dell's floor
+       (the row after the bluff's drop), the cup, the bunker, and the tiers. */
+    var DELL = { gz: 27, rx: 9, rz: 7.6, floor: 10, cx: 14.6, cz: 31.4, bx: 17.0, bz: 21.4,
+        bumps: function (D) { return [
+            terrace(14.8, 31.6, 2.4, 5.9, 0.5),
+            terrace(5.0, 30.6, 2.6, 4.6, 0.24),
+            spine(3.5, D.gz - D.rz + 0.9, 16.5, D.gz - D.rz + 0.7, 3.0, -0.24),
+            knob(14.5, D.gz + D.rz + 4.4, 4.0, -0.55)
+        ]; } };
     var parkland = [
         (function () {
             /* Downhill off a bluff, along the floor of the park, over a burn
@@ -5861,63 +5870,61 @@
             });
         })(),
         (function () {
-            /* The Dell — Ashdown Park's short par 3, and the first of its six
+            /* The Dell — Ashdown Park's long par 3, and the first of its six
                tour greens (PLAN.md §0, courses.js → sculptGreen).
-               Off a bluff into a dell between two hills, onto a big green
-               (`coast`, kidney-bayed both sides) that moves everywhere:
-                 - a back-right terrace (`terrace`) whose step crosses the green
-                   on the diagonal, so a pin below it is putted to downhill,
-                 - a false front (`spine` with a < 0 along the front lip) that
-                   rolls a short approach back off into the dell,
-                 - a low spine from back-left to the middle that splits the
-                   left half into two putting lines,
-                 - and a gathering bowl round the pin (`terrace`, a < 0: a
-                   flat floor, which the cup needs) that feeds a well-judged
-                   shot in.
-               The ring of mounds stands out at 11 with a skirt of 3.4, so
-               not one tail reaches the putting surface. */
-            /* …all but the front one, which would stand on the fairway:
-               the gap is the foregreen (below), the one way in along the
-               ground. */
-            var field = ring(10, 21.5, 11.2, 3.4, 1.3, 8)
-                .filter(function (m) { return m.cz > 11; })
-                .concat(massif(-12, 21.5, 12, 2.4, 5))
-                .concat(massif(32, 21.5, 12, 2.4, 5));
+               Off a bluff, down a long dell between two hills, onto a huge
+               green (`coast`, bayed for a bunker front right) in three tiers:
+                 - the front tier, low and broad, where a 9 iron's run or a
+                   short 7 iron finishes: two putts up the steps from there,
+                 - a middle tier back left (`terrace`, 0.24 up), the big
+                   target to bail out to,
+                 - and the top tier back right (`terrace`, 0.5 up, its flat
+                   top 2.4 across) with the pin on it, past the bunker front
+                   right, and a hollow behind it (`knob`, a < 0) for the one
+                   struck too far.
+               A false front (`spine`, a < 0) along the front lip still turns
+               a short ball back off on to the foregreen.
+
+               It was a short hole with eight even mounds round its green (the
+               owner, rated 2: "uninspiring design for the equally spaced
+               bumps … have a huge green with different plateaus so that is
+               the hard part. And make the distance bigger so you have to use
+               iron 5 or 7"). The ring is gone, the dell seven units longer and
+               the pin back on the top tier: thirty units, a full 7 iron or a
+               soft 5 (a full 9 iron off the bluff runs twenty-five). */
+            var D = DELL;
+            var field = [].concat(massif(-12, D.gz, 12, 2.4, 5), massif(32, D.gz, 12, 2.4, 5));
             var park = commons(0, [
                 [{ d: 4, y: 3.2 },      [5, rgh], [10, fwy], [5, rgh]],
                 [{ d: 3, sz: -0.88 },   [20, rgh]],
-                [3,                     [6, rgh], [8, fwy], [6, rgh]],
-                /* The foregreen: the fairway mown on up through the gap in
-                   the mounds and in under the front of the green, the one
-                   way in along the ground. */
+                [D.floor,               [6, rgh], [8, fwy], [6, rgh]],
+                /* The foregreen: the fairway mown on up in under the front of
+                   the green (PLAN.md §0.6), where the false front drops a
+                   short ball. */
                 [7,                     [6.5, rgh], [7, fwy], [6.5, rgh]],
-                [15,                    [20, rgh]]
+                [18,                    [20, rgh]]
             ], { m: 18 });
             var ground = shape(park.pads, field);
-            var green = coast(inlay(ground, 10, 22, 6.6, grn, 5.6), 0.09, 5519, [
-                [17.0, 21.0, 0.12, 0.70],
-                [3.2,  23.5, 0.10, 0.60]
+            var green = coast(inlay(ground, 10, D.gz, D.rx, grn, D.rz), 0.07, 5519, [
+                [D.bx, D.bz, 0.12, 0.70],
+                [10 - D.rx, D.gz + 2.5, 0.08, 0.60]
             ]);
-            sculptGreen(ground, green, [
-                terrace(16.2, 28.6, 2.6, 4.8, 0.38),       // back-right terrace
-                spine(4.5, 16.4, 15.5, 16.0, 3.0, -0.24), // false front
-                spine(4.4, 27.4, 6.8, 25.2, 2.6, 0.15),   // back-left spine
-                terrace(9.7, 20.6, 1.5, 3.2, -0.11)       // gathering bowl, flat-floored for the pin
-            ]);
+            sculptGreen(ground, green, D.bumps(D));
+            var trap = inlay(ground, D.bx, D.bz, 1.7, snd, 1.3);
             return build({
                 name: 'The Dell', par: 3, long: true, shaped: true, open: true,
-                blurb: 'Blind, off a bluff into a dell between two hills — onto a big, rolling green: a false front, a terrace back right, and a bowl round the pin.',
-                pads: ground.concat([green]),
+                blurb: 'Off a bluff into a dell between two hills, onto a huge green in three tiers. The pin is on the top one.',
+                pads: ground.concat([green, trap]),
                 fence: widen(park.fence, 5, 5),
                 extra: [].concat(
-                    forest(1.4, 17.5, 0.7, 8.5, 5, 5501, { gap: 2.2, clear: [keep(1.2, 15, 3.6), keep(10, 22, 8.2)] }),
-                    forest(18.6, 17.5, 0.7, 8.5, 5, 5503, { gap: 2.2, clear: [keep(18.8, 22, 3.6), keep(10, 22, 8.2)] }),
-                    forest(-2.5, 18, 2, 10, 7, 5507, { gap: 2.4, clear: [keep(1.2, 15, 4.6)] }),
-                    forest(22.5, 18, 2, 10, 7, 5509, { gap: 2.4, clear: [keep(18.8, 22, 4.4)] }),
+                    forest(1.4, D.gz - 4, 0.7, 8.5, 5, 5501, { gap: 2.2, clear: [keep(1.2, 15, 3.6), keep(10, D.gz, Math.hypot(D.rx, D.rz) + 0.6)] }),
+                    forest(18.6, D.gz - 4, 0.7, 8.5, 5, 5503, { gap: 2.2, clear: [keep(19.6, 16.5, 3.6), keep(10, D.gz, Math.hypot(D.rx, D.rz) + 0.6), keep(D.bx, D.bz, 3)] }),
+                    forest(-2.5, D.gz - 3, 2, 10, 7, 5507, { gap: 2.4, clear: [keep(1.2, 15, 4.6)] }),
+                    forest(22.5, D.gz - 3, 2, 10, 7, 5509, { gap: 2.4, clear: [keep(19.6, 16.5, 4.4), keep(D.bx, D.bz, 3)] }),
                     crags(1.2, 15, 3, 5, 7127, { s: 1.3, h: 1.0 }),
-                    crags(18.8, 22, 3, 4, 7131, { s: 1.2, h: 0.95 })
+                    crags(19.6, 16.5, 3, 4, 7131, { s: 1.2, h: 0.95 })
                 ),
-                tee: { x: 10, z: 2 }, cup: { x: 9.6, z: 20.6 }
+                tee: { x: 10, z: 2 }, cup: { x: D.cx, z: D.cz }
             });
         })(),
         (function () {

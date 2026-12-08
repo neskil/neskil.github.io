@@ -2727,7 +2727,7 @@ no longer drives any green on the course: `tools/par-check.mjs` measures it.
 | 2 | Long Meadow | 5 | A belt of sand twelve units deep where the drive lands, and since v1.360.0 a burn across the strip just past it — a full driver off the bluff used to carry the belt, so the lay-up it was built for never happened. Lay up short of the sand, or take on both; a long third to a green with a pond off its left shoulder. Bot with hands 3.42 → 3.92. | Hell's Half Acre, Pine Valley 7 |
 | 3 | The Elbow | 4 | A real dogleg: north off the east bluff, then hard left along the top to a green on a shelf. The inside of the corner is a thick wood on a knoll and a hollow (v1.232.0) — go round, or carry the whole of it; a ball that comes down short is among a hundred trunks. | Heathland pine courses |
 | 4 | Over the Water | 3 | An island green (v1.232.0): off the bluff, over a lake that fills the floor of the park, to a round green with water all round it and a walkway out at the back. The dry way is the drop zone on the east shore (left from the tee) and a pitch over the channel. | TPC Sawgrass 17 |
-| 5 | The Dell | 3 | Blind, off a bluff into a dell between two hills, with a ring of mounds round the green and the top of the flag all you get. | The Dell, Lahinch 5 |
+| 5 | The Dell | 3 | Off a bluff and down a long dell between two hills to a huge green in three tiers (reworked v1.366.0, the owner: "a huge green with different plateaus so that is the hard part … iron 5 or 7"): the pin on the small top tier back right past a bunker, a broad middle tier back left to bail out to, a false front, and a hollow behind for the one struck too far. Thirty units — a full 7 iron or a soft 5; it was nineteen, a 9 iron, with eight even mounds round the green. | The name, from Lahinch 5 |
 | 6 | Homeward | 4 | A chain of five pools steps down one side of the hole, the whole park tilts into them, and the last wraps round the side and the back of the green, which stands on a peninsula (v1.232.0). Bite off as much as you dare. | Cape, TPC Sawgrass 18 |
 
 The card climbs (see [The order the holes are in](#the-order-the-holes-are-in)):
@@ -3230,7 +3230,7 @@ Each hole is a shape no other long course had:
 | 3 | The Peninsula | 3 | A green in a lake that wraps three sides of it (the island ring with a gap on the west), joined to the shore by a neck with a pot bunker in it. Carry it at an angle, or walk round and pitch. |
 | 4 | The Slide | 4 | Six units of fall over forty from the tee — a drive keeps running — and a pond the width of the hole where a full one runs out. |
 | 5 | Twin Lakes | 5 | Ninety-seven units zigzagging between a lake in from the left where the drive lands and one from the right where the second does. |
-| 6 | The Bowl | 4 | A round green in a ring of nine mounds (The Dell's `ring`, at the end of a par four): fly it over the rim and the bowl feeds it in. |
+| 6 | The Bowl | 4 | A round green in a ring of nine mounds (`ring`, which ringed The Dell until v1.366.0, at the end of a par four): fly it over the rim and the bowl feeds it in. |
 
 The perfect bot plays it in 13 against par 25 and every drive leaves a real
 second (`REBUILT`). With `BOT_HANDS` over 12 rounds it scored 20.5, 4.5 under par 25 — the nearest to par of the long courses — with The Peninsula over par (a splash a round in two); widening the neck to the green took that hole to 2.33, two thirds under, like the course's other short hole.
