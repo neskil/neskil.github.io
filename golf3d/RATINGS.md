@@ -129,7 +129,7 @@ later copy, and its new score moves it in the queue.
 
 | # | Hole (`course:n`) | Score | Note, in short | Keep | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | The Bay (`halfmoon:1`) | 1 | design unclear, looks random | the look | open |
+| 1 | The Bay (`halfmoon:1`) | 1 | design unclear, looks random | the look | **reworked v1.362.0**: the bay split by a brick divider into a way in (the lower channel, open to the tee) and a way out (the upper, under the top rail) with the cup at its mouth; the pond past the cup takes the ball that comes round too fast and the shot pulled up the left. Hole lab 0.80%, one diagonal at half to a full swing; starts on the mallet. Not yet re-rated |
 | 2 | Two Moons (`halfmoon:4`) | 1 | "do something else" | — | open |
 | 3 | Turnstile (`works:4`) | 1 | weird design, redo | — | open |
 | 4 | Periscope (`prism:2`) | 1 | hard and too tight | — | **replaced v1.354.0**: Prism Pavilion retired into Curio Hall; not kept |
@@ -308,3 +308,9 @@ Those were written before this file and hold the notes but not every score.
 - **v1.360.0**: Long Meadow reworked the Burnside way (polish queue #32).
   Two burn lines that looked right were measured and changed nothing — both
   flown by the driver — before the one past the belt bit. The bots decide.
+- **v1.362.0**: The Bay reworked (polish queue #1). Three drafts were
+  measured and dropped before the one shipped: a 45° corner bank into the
+  bay took half the ball's pace, so only a near-full mallet got round the
+  moon; and without water past the cup, hitting harder never cost anything
+  (every window ran to 100%). A moon gentler than the green's grip (0.22)
+  keeps the ball instead of handing it back.

@@ -4046,8 +4046,9 @@
        The card climbs:
 
        1. **Half Moon** — the shot, plain: a straight lane and one moon.
-       2. **The Bay** — the moon is a bay off the side of the lane, so the
-          way in is a diagonal.
+       2. **The Bay** — the moon is a bay off the side of the lane, split
+          by a divider into a way in and a way out, and the pond past the
+          cup for the ball that comes round too fast.
        3. **The Bowl** — the half circle is a bowl round the cup itself, and
           the horseshoe opens only up the slope.
        4. **The Gateway** — a garden wall across the lane with one gate in it
@@ -4060,7 +4061,7 @@
           beyond it. Too firm is a stroke.
 
        Measured with the hole lab's full sweep while it was drawn: aces 0.75%,
-       0.70%, 0.48%, 0.27%, 0.26% and 0.09% of the mallet's lines and weights
+       0.80%, 0.48%, 0.27%, 0.26% and 0.09% of the mallet's lines and weights
        — an opener's share down to a closer's — and on every one the putt at
        the flag hits the brick. The bag is the putter and the mallet
        (CONFIG.MINI_BAG); the moons ask for the mallet at two thirds to most
@@ -4096,6 +4097,26 @@
     // 1.3 and a rise of 0.9 the first hole gave away 1.7% of the sweep.)
     var MOON = { w: 5.4, flat: 6.4, deep: 3.6, rise: 0.8, back: 1.7 };
 
+    /* The Bay, in numbers. The lane runs north from the tee; the bay opens
+       off the top of its east side, its moon climbing east, split down the
+       middle by a low brick divider into a lower channel (the way in) and an
+       upper one (the way out). The cup sits at the mouth of the upper channel
+       under the lane's top rail, and the pond is past it on the west. */
+    var BAY = { lw: 4.4, bw: 2.2, rise: 0.62, bz: 3.0, ch: 1.3, div: 0.7, cx: 3.0, r: 0.75, co: 0.65, tx: 0.9, tz: 0.8 };
+    BAY.dz = BAY.bz + BAY.ch;                 // the divider's south face
+    BAY.ld = BAY.dz + 0.3 + BAY.ch + 0.1;     // the top of the lane and the bay
+    BAY.cz = BAY.ld - BAY.co;                 // the cup, at the mouth of the upper channel
+    BAY.nz = BAY.ld - 1.4;                    // where the lane narrows…
+    BAY.nx = 1.6;                             // …to start here
+    BAY.wx = 3.0;                             // and the top rail starts past the pond
+    BAY.moon = moon(BAY.lw, BAY.bz, BAY.bw, BAY.ld - BAY.bz, BAY.rise, 'e');
+    function bayDivider() {
+        var m = BAY.moon, hi = BAY.rise * BAY.div / BAY.bw;
+        var w = wall(BAY.lw, BAY.dz, BAY.div, 0.3, hi + RAIL_H + 0.35, { base: -0.35, kind: 'mill' });
+        w.slope = { y: m.y, x0: m.x, z0: m.z, sx: m.sx, sz: 0, h: RAIL_H };
+        return w;
+    }
+
     var halfmoon = [
         build({
             /* The shot, and nothing else. A straight lane, the moon at the
@@ -4120,20 +4141,37 @@
             ]
         }),
         build({
-            /* The moon is a bay off the side of the lane. The cup sits at the
-               mouth of the bay behind its crescent, so nothing from the tee
-               gets in from the front, and the way on to the moon is a
-               diagonal across the lane into the bay: up it, round the curve,
-               and back out of the bay down on to the cup. The putter can do
-               it at full stretch; the mallet at half to most of a swing. */
-            name: 'The Bay', par: 3,
-            blurb: 'The half moon is round the corner. Across the lane into the bay, and let it roll back out.',
+            /* Reworked (the owner, v1.356.0: "Looks ok, but the design is so
+               unclear. What is the intent for the user to complete the hole?
+               It just looks random"), so that the way round is drawn on the
+               hole. The bay opens off the top of the lane's east side, and a
+               brick divider splits it into two channels: the lower one, open
+               to the tee, is the way in; the upper one, under the top rail,
+               is the way out, and the cup sits at its mouth behind a crescent
+               that shuts it from everything the tee can see. So: a firm
+               diagonal into the lower channel, up the ramp, round the half
+               moon's end, and back along the top rail on to the cup.
+
+               And it can be got wrong, which the old bay could not. The top
+               left of the lane is the park pond with no rail along it: a ball
+               that comes round too fast runs past the cup and in, and so does
+               a shot sent up the left instead of into the bay. Too soft comes
+               back down the lower channel — the safe way, a putt from beside
+               the crescent. Hole lab: 0.80% of the mallet's sweep, nearly all
+               of it the one diagonal at half to a full swing; the putt at the
+               flag hits the brick. */
+            name: 'The Bay', par: 3, teeClub: 'mallet',   // the putter cannot get round the bay
+            blurb: 'Into the bay\'s lower lane, round the half moon and back along the top to the cup. Too hard and it runs on into the pond.',
             pads: [
-                rounded(pad(0, 0, 4.4, 9), { sw: 1.0, se: 1.0, nw: 1.6 }),
-                moon(4.4, 5.0, 3.4, 4.0, 0.8, 'e')
+                rounded(pad(0, 0, BAY.lw, BAY.nz), { sw: 0.6, se: 1.0 }),
+                pad(BAY.nx, BAY.nz, BAY.lw - BAY.nx, BAY.ld - BAY.nz),
+                BAY.moon
             ],
-            extra: guard(3.1, 7.0, 0, CRESCENT),
-            tee: { x: 1.6, z: 1.0 }, cup: { x: 3.1, z: 7.0 },
+            extra: [bayDivider()].concat(
+                arc(BAY.cx, BAY.cz, BAY.r, -2.9, -0.35, { t: 0.3, h: 0.55, drawn: 'mill' })),
+            water: [rect(-2.2, BAY.nz - 0.6, BAY.wx + 2.2, BAY.ld - BAY.nz + 2.2)],
+            gaps: [rect(-0.6, BAY.nz - 0.3, BAY.wx + 0.6, BAY.ld - BAY.nz + 0.9)],
+            tee: { x: BAY.tx, z: BAY.tz }, cup: { x: BAY.cx, z: BAY.cz },
             decor: [
                 bench(6.6, 2.4, { yaw: -Math.PI / 2 }),
                 bin(6.4, 0.6),
