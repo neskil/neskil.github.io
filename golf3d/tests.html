@@ -7280,9 +7280,10 @@
 
             /* An `unseen` wall is solid and drawn by nothing (render.addWall):
                it is the part of something drawn as something else that the
-               ball meets — a fir's needles, a cairn. One that has wandered
-               off its picture is an invisible wall, so every one stands on a
-               tree or a cairn. */
+               ball meets — a fir's needles, a cairn, the second square of
+               the Orrery's sun (whose foot render.addSun draws round both).
+               One that has wandered off its picture is an invisible wall, so
+               every one stands on a tree, a sun or a cairn. */
             (function () {
                 var stray = [], n = 0;
                 ALL.map(function (x) { return x.hole; }).concat(PW.WORLDS.map(function (w) { return w.hole; })).forEach(function (h) {
@@ -7291,14 +7292,14 @@
                         n++;
                         var cx = wl.x + wl.w / 2, cz = wl.z + wl.d / 2;
                         var on = h.walls.some(function (t) {
-                            return t.kind === 'tree' && Math.hypot(t.x + t.w / 2 - cx, t.z + t.d / 2 - cz) < 0.05;
+                            return (t.kind === 'tree' || t.kind === 'sun') && Math.hypot(t.x + t.w / 2 - cx, t.z + t.d / 2 - cz) < 0.05;
                         }) || (h.decor || []).some(function (d) {
                             return d.kind === 'cairn' && Math.hypot(d.x - cx, d.z - cz) < 0.05;
                         });
                         if (!on) stray.push(h.name);
                     });
                 });
-                assert('every unseen wall stands under the fir or the cairn it is the solid part of', n >= 9 && !stray.length,
+                assert('every unseen wall stands under the fir, sun or cairn it is the solid part of', n >= 9 && !stray.length,
                     n + ' unseen, astray on ' + stray.join(', '));
                 /* …and the globe's firs, rolled at from the tee across every
                    line that meets them: no ball's middle comes within a

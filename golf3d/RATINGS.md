@@ -147,7 +147,7 @@ later copy, and its new score moves it in the queue.
 | 6 | Over the Top (`halfmoon:5`) | 2 | way too hard (8 strokes); water needs a reason, e.g. a park | no guardrail at the top of the ramp | **eased v1.365.0**: still no kerb round the top, the moon taller (0.9 → 1.3) and longer so a full mallet no longer clears it on its own, the horseshoe's mouth a touch wider, and the pond a boating lake the length of the park — rowing boats, a landing stage, benches facing it — that reads from the tee. Hole lab 0.09% → 0.26%; the bot with hands 3.75 → 2.67, worst round 6, a splash every six rounds. Not yet re-rated |
 | 7 | The Dell (`parkland:4`) | 2 | evenly spaced bumps are dull; a huge green with plateaus, longer (iron 5–7) | the looks | **reworked v1.366.0**: the ring of even mounds gone; a huge green (9×7.6, was 6.6×5.6) in three tiers — the pin on a small top tier back right past a new bunker, a broad middle tier back left to bail out to, the false front, and a hollow behind for the long one — and the hole thirty units instead of nineteen, so the tee shot is a full 7 iron or a soft 5 (it was a 9 iron). The woods, crags and the two hills kept. Bot with hands 1.88 → 2.08. Not yet re-rated |
 | 8 | The Snow Globe (`world-globe:0`) | 2 | clips the world's animations; wants ice and more complexity | — | **reworked v1.368.0**: the clipping was the world's skaters circling the pond the globe stands on, now hidden for this hole (`hide: ['@aOrb']`); a frozen pond between the firs and the flag; and the rim gone from the lower right of the glass, because a full-power ride up it hit the rim and dropped on to the cup every time (the bot with hands aced 23 rounds in 30). Now the ride is a weight shot and too firm is out: 0.18% of the sweep, the bot with hands 1.23 → 1.98. Not yet re-rated |
-| 9 | The Orrery (`world-orrery:0`) | 2 | doesn't fit the library; books as obstacles | — | open |
+| 9 | The Orrery (`world-orrery:0`) | 2 | doesn't fit the library; books as obstacles | the arm | **reworked v1.369.0**: a reading table like the library's own (square, a walnut lip, the rug of the aisle under it) with the orrery's brass sun on it, the arm swinging round the sun as before, and a row of books across the table with one taken out on the line to the flag; two stacks in the corners. Through the gap while the arm is over on the right (one book wide), or round the left end of the row for a sure two. The bot with hands 1.50 → 2.00: aces a round in five, threes a round in five. Not yet re-rated |
 | 10 | Whispering Gallery (`prism:0`) | 2 | boring | — | **replaced v1.354.0**: not kept in Curio Hall |
 | 11 | The Dish (`prism:1`) | 2 | too easy | — | **replaced v1.354.0**: not kept in Curio Hall |
 | 12 | Half Moon (`halfmoon:0`) | 3 | course too uniform; cup should be on the incline | — | open |
@@ -357,3 +357,12 @@ Those were written before this file and hold the notes but not every score.
   nobody gets wrong. Ice laid where balls are moving fast changes nothing;
   it has to lie where they slow down. A tour hole's world can now hide a
   crowd by geometry attribute (`place.hide`, `@name`).
+- **v1.369.0**: The Orrery reworked (polish queue #9). The arm was never
+  the hole for the bot with hands — it waits for the window, and a person
+  timing a slow arm is not much worse — so the old table played in 1.5.
+  What made it a decision was a gap a person can miss: two balls wide it
+  is a needle (1.5° of putting error is ±0.28 across at eleven units),
+  three balls wide it is aced every other round. The row of books is walls
+  drawn as books (`kind: 'books'`, `row` or `stack`), so the obstacle is
+  the world's own thing, as lesson 5 asks. Seen from the tee, +x is the
+  player's left: the old blurb had the arm's sides backwards.
