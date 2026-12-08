@@ -100,7 +100,7 @@ The owner, next: *"See if you can improve of the template. Think about the tour.
 | 3 The Elbow | amphitheatre bank back-left; pin front-right by the bunker | 5.8×4.6 | 0.128 | 0.36 |
 | 4 Over the Water | turtleback island; pin on the flat crown | 4.6 round | 0.126 | 0.31 |
 | 5 The Dell | three tiers (v1.366.0): low front, middle back-left, a small top tier back-right with the pin; false front; hollow behind | 9.0×7.6 | 0.133 | 0.74 |
-| 6 Homeward | twin-knob saddle on the fall to the lake | 5.8×4.4 | 0.137 | 0.67 |
+| 6 Homeward | twin-knob saddle on the fall to the lake, bigger (v1.371.0) | 6.6×4.8 | 0.136 | 0.79 |
 
 The human bot (`human-check.mjs parkland --rounds 12`): 17.8 against par 23, where the flat greens scored 17.7 — the bigger targets and the harder putts come out about even.
 

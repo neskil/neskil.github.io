@@ -152,7 +152,7 @@ later copy, and its new score moves it in the queue.
 | 11 | The Dish (`prism:1`) | 2 | too easy | — | **replaced v1.354.0**: not kept in Curio Hall |
 | 12 | Half Moon (`halfmoon:0`) | 3 | course too uniform; cup should be on the incline | — | **reworked v1.370.0**: the cup up on the moon — a short flight, a level landing with the cup on it (half a unit right of the middle, in a horseshoe open up the hill) and the moon climbing on to its round top — so the ball goes up past the cup and is fed back down into it. No longer the same plan as The Gateway. Hole lab 0.75% → 0.65%; the bot with hands 2.02 → 1.88. Not yet re-rated |
 | 13 | The Gateway (`halfmoon:3`) | 3 | too like hole 1 | the wooded pass-through | open |
-| 14 | Homeward (`parkland:5`) | 3 | make it longer | looks, water round the home | open |
+| 14 | Homeward (`parkland:5`) | 3 | make it longer | looks, water round the home | **reworked v1.371.0**: sixteen units longer (56 → 73: the tee back along a wooded shelf at the tee box's height), so the drive finishes beside the third pool and the second is a 5 iron or a 3 wood along the water instead of a wedge (the perfect bot DR PW → DR 5i PT). The short game harder on a bigger green (5.8×4.4 → 6.6×4.8, rise across it 0.67 → 0.79 at the same peak slope) and a pot bunker short-right between it and the water. Pools, tilt and peninsula kept. The bot with hands 3.35 → 3.47, a splash every fourteen rounds. Not yet re-rated |
 | 15 | The Lighthouse (`seaside:3`) | 3 | looks off; right idea, weak execution | the concept | open |
 | 16 | First Gear (`works:0`) | 3 | why an incline? the moving thing should be better-looking decor | — | open |
 | 17 | The Mill (`works:1`) | 3 | too much fog; proper boundary; ace if you go straight and miss the sails; no incline | the concept | open |
@@ -373,3 +373,11 @@ Those were written before this file and hold the notes but not every score.
   cup in the middle of the landing the moon funnels everything back into
   it (1.2% of the sweep, the bot with hands 1.23); half a unit off the
   middle and a taller moon above it (1.3) brought it to an opener's 0.65%.
+- **v1.371.0**: Homeward reworked (polish queue #14), the first long hole
+  under the owner's two notes (bigger greens, a harder short game). Its
+  green was already at the slope limit (peak 0.137 of 0.14), so a harder
+  green has to be a bigger one: broader knobs give more break for the same
+  peak. Growing the green deeper towards the front put its seam on the
+  climbing rows (0.016); grow it across and a little back instead. The bot
+  with hands still two-putts most greens, so the short game shows only as
+  a few more fours and fives; read it in the game.
