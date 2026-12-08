@@ -5258,7 +5258,7 @@ is the place.
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. |
 | The Maelstrom | Down the Maelstrom | A deck over the eye of a whirlpool (a well with `swirl` and `reach`). The straight putt goes down the eye; sent just right of it, upstream, the current bends it round to the flag across most of the mallet's range. |
 | The Snow Globe | The Shaken Globe | The floor curves up into the glass all round (a `channel` on a disc), three firs shut the straight line, and a frozen pond lies between them and the flag (v1.368.0). Round them on the floor — the ice keeps every bit of pace it is given — or up the right-hand glass and down by the flag; the rim is gone from the lower right, so too firm there is over the top and out. |
-| The Knuckles | The Country of Pins | Four ridges of pins across the board (`trough`s), each higher than the last, with a level valley between each pair. A ball stops in a valley or nowhere; the flag is in the third. |
+| The Knuckles | The Country of Pins | Four ridges of pins across the board (`trough`s), each higher than the last, and a row of pins standing up across the first valley, so the way is a bank off a side rail. The flag is up the face of the last knuckle: short settles below it, firm goes over and off the end (v1.380.0). |
 
 **The hole** is `portals.js → WORLDS`: `{ id, title, world, kind, caption,
 theme, tier, hole, place }`, written with `G3.authoring`. `world()` makes each
