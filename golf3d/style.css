@@ -5436,6 +5436,10 @@ body.lane-swing .swipe-hint {
     text-shadow: 0 1px 0 rgba(10, 12, 8, 0.9), 0 1px 3px rgba(10, 12, 8, 0.75);
 }
 .swing-card[hidden] { display: none; }
+/* On the range with the launch monitor open, the card would sit on top of
+   it (the owner's phone: "lot of overlaps"); the panel has the same numbers
+   and the coach's line, so the card stands down. */
+.stage.lm-on.lm-open .swing-card { display: none; }
 .swing-card.show { animation: cardIn 0.22s ease-out; }
 .swing-card.fading {
     opacity: 0;
