@@ -29,6 +29,16 @@ point at them.
 
 ## Standing instructions
 
+- **Rework, don't add (the owner, 2026-12-08): "we have a quantity over
+  quality issue right now … many of them are very similar or a bit unclear on
+  being an actual challenge. So rather than create new ones, update existing
+  for a while."** Until the owner lifts it: no new courses, holes, forge
+  batches or World Tour holes. A round with no named task takes the top open
+  row of RATINGS.md's polish queue and reworks that hole the way Burnside was
+  (below, "The worked example"), or the next item of PLAN.md §0a. A rework
+  that does not change what the player has to *decide* is not a rework — the
+  test is whether you can name the hole's challenge in one sentence and the
+  hole's neighbours have different ones.
 - **Finish on `master`, without being asked** — the ship loop in the root
   [CLAUDE.md](../CLAUDE.md) (bump, merge with `tools/merge-master.mjs`,
   re-verify the merged result, `check-merges`, push). Don't open a PR unless
@@ -202,6 +212,37 @@ really have the game play feeling"). What that has meant in practice:
   holds a ball, the audit's geometry faults.
 - **A count is a floor, never a quota.** "There are N bunkers to check" exists
   so a check cannot pass by finding nothing. Rebuilding a hole may move it.
+
+### The worked example: Burnside's burn (v1.359.0)
+
+The owner on the result: "Nice! More like that, give as good example for
+future fixes and maps." What it did, in order, and what to copy:
+
+1. **Started from something the owner pointed at.** The scenery creek past
+   the stakes looked right to them ("That should be part of maps design
+   instead of just being background decor"); the hole's own hazard, a blob
+   pool, did not. Take the owner's notes and screenshots literally.
+2. **One hazard that asks two questions.** A burn that winds through the
+   inside of the dogleg and turns back short and right of the green: off the
+   tee, carry it across the corner or go up the left; on the approach, it is
+   all along the right. One feature, a decision on two shots, and a safe way
+   that costs a stroke. Not a bar ruled across the fairway — which is what
+   most of the game's other burns still are (PLAN.md §0a).
+3. **Shaped like the real thing**: a line of points that bends twice,
+   `burn()` to wobble its banks, `keep`s along it so one water level fills it,
+   and the bank dressing (`dressBurn`: grass to the water, a wandering
+   mud/gravel beach, reed clumps). Nothing drawn on ground in play that the
+   ball would pass through — no stones on the bank.
+4. **Moved what it displaced** (the crags onto the island, a bunker into the
+   landing area) and ran the audit until it was clean.
+5. **Measured both bots against master**: `par-check.mjs` for the shape and
+   `human-check.mjs --rounds 12` for fairness. The rework made the hole a
+   little harder (3.25 → 3.33) and put water in play (0 → 0.08 splashes a
+   round). A rework that leaves those numbers where they were changed paint.
+6. **Looked at it from where it is played** — tee, behind the green, a low
+   graze (`turntable.html?…&views=eye&eye=x,y,z&at=x,y,z` places a camera) —
+   before shipping, and wrote the hole's new line into README's table,
+   HANDOFF and RATINGS.
 
 ### Classic mini golf (the owner, v1.283.0–v1.285.0)
 

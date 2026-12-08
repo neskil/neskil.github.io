@@ -15,6 +15,35 @@ README say what was built; a "Done" list here only buries what is still open.
 
 ---
 
+## 0a. Quality over quantity — rework the holes we have (the owner, 2026-12-08)
+
+"I think we have a quantity over quality issue right now with current maps.
+Many of them are very similar or a bit unclear on being an actual challenge.
+So rather than create new ones update existing for a while now." No new holes
+or courses until the owner says otherwise (CLAUDE.md → Standing
+instructions). The method is CLAUDE.md → "The worked example: Burnside's
+burn". The work, in this order:
+
+1. **RATINGS.md's polish queue, top open row first** — the owner's order.
+2. **The ruled burns.** A burn laid as a straight bar across the fairway is
+   the same hole on every course that has one: a carry at one distance and
+   nothing else to decide. Each wants a line that bends through where the
+   shots come down, so it asks a question off the tee *and* on the approach,
+   as Burnside's does. Still straight (v1.359.0): The Cannon, The Whins,
+   Bell Heather, The Waste, Redstone, The Perch, High Pasture (two),
+   Knife Edge, Kindling, The Avenue, Switchback Ridge, Zeno's Bridge (two,
+   mini), and the two `h.river` holes (The Ravine, Manor Home) — check each
+   one's line before assuming.
+3. **Holes whose neighbours share their challenge.** Look at a course's
+   contact sheet (`turntable.mjs <course> --views plan`) and name each hole's
+   challenge in one sentence; two the same means one changes.
+
+Ship each rework the way Burnside shipped: owner's note honoured, one
+feature asking two questions, both bots measured against master, screenshots
+from where it is played.
+
+---
+
 ## 0. Sculpted greens — Augusta-style (the owner's ask)
 
 The owner: *"The widen green is like cheating. I want sculpted greens. Think Augusta style! Don't just do blanket circle enlargement. I want character and uniqueness. Start with one green, a short hole where the green matters, so you create an example for future work."*
