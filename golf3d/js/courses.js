@@ -5978,15 +5978,23 @@
                 massif(-10, 20, 13, 2.6, 5),
                 [hill(6, 27, 1.9, -0.22), hill(6.5, 34, 2.2, 0.35)]
             );
-            /* The tee box is four and a half units deeper than it was
-               built, and the tee the same distance further back: a livelier
+            /* Sixteen units longer since v1.371.0 (the owner: "Great
+               looking, and nice with the water hazard around the home. But
+               make it longer"): the tee is back on a long shelf of fairway
+               at the tee box's height, so the drive finishes beside the
+               third pool rather than the fourth and the second is a 5 iron
+               or a 3 wood along the water, not a wedge (the perfect bot DR
+               PW → DR 5i). Before that the tee box was four and a half units
+               deeper than it was built, and the tee the same distance
+               further back: a livelier
                landing (CONFIG.LAND_FIRM) ran the drive on up the climb to the
                green instead of stopping at the foot of it, which is where the
                second shot lives. `mow` pins the seed the original rows gave,
                so the fairway's edge is the same edge; the rough's hummocks
                are dealt again, because they keep clear of the tee. */
-            var park = commons(-10.5, [
+            var park = commons(-26.5, [
                 [{ d: 10.5, y: 1.6 },   [4, rgh], [9, fwy], [9, rgh]],
+                [16,                    [4, rgh], [9, fwy], [9, rgh]],
                 [5,                     [4, rgh], [9, fwy], [9, rgh]],
                 [{ d: 4, sz: -0.09 },   [4, rgh], [9, fwy], [9, rgh]],
                 [{ d: 4, sz: -0.09 },   [4, rgh], [8, fwy], [10, rgh]],
@@ -6028,18 +6036,25 @@
             /* A twin-knob saddle (PLAN.md §0), for the closer: a knob on the
                front-left and another on the back-right, and a saddle between
                them the pin sits in — so a putt from either corner breaks off
-               one knob and back the other way off the fall to the water. */
-            var green = coast(inlay(ground, 12.5, 47.6, 5.8, grn, 4.4), 0.07, 5633);
+               one knob and back the other way off the fall to the water.
+               Bigger since v1.371.0 (6.6 by 4.8, was 5.8 by 4.4), and the
+               knobs broader and taller with it, so there is more of a putt to
+               read for the same peak slope (0.136; the rise across the green
+               0.67 → 0.79) — and a pot bunker short and right, between the
+               green and the water, where an approach that comes up short of
+               the front-right lands. */
+            var green = coast(inlay(ground, 12.5, 47.6, 6.6, grn, 4.8), 0.07, 5633);
             sculptGreen(ground, green, [
-                knob(7.6, 44.4, 3.8, 0.20),    // front-left knob
-                knob(17.0, 51.0, 3.6, 0.20)    // back-right knob (the saddle between them is the pin's)
+                knob(6.9, 44.5, 4.25, 0.22),   // front-left knob
+                knob(17.6, 51.7, 4.0, 0.22)    // back-right knob (the saddle between them is the pin's)
             ]);
             return build({
                 name: 'Homeward', par: 4, long: true, shaped: true, open: true,
                 blurb: 'Water the whole way down one side, the ground falling into it, and a green out on a peninsula. Bite off what you dare.',
                 pads: ground.concat([
                     green,
-                    inlay(ground, 5.6, 41.4, 1.3, snd, 1.2)
+                    inlay(ground, 5.6, 41.4, 1.3, snd, 1.2),
+                    inlay(ground, 16.8, 41.5, 1.1, snd, 0.9)
                 ]),
                 fence: widen(park.fence, 6, 3),
                 water: lakes,
@@ -6047,9 +6062,12 @@
                     forest(2, 24, 0.9, 16, 9, 5601, { gap: 2.2 }),
                     forest(-3, 26, 2.4, 24, 11, 5603, { gap: 2.4, clear: [keep(1.4, 46, 4)] }),
                     crags(1.4, 46, 3, 5, 7137, { s: 1.3, h: 1.0 }),
-                    [tree(24.6, 38.5), tree(25.2, 30.5)]
+                    [tree(24.6, 38.5), tree(25.2, 30.5)],
+                    // the shelf the tee went back along, wooded either side
+                    forest(-1.5, -15, 2.2, 9, 7, 5641, { gap: 2.4 }),
+                    forest(19.5, -16, 2.2, 8, 6, 5643, { gap: 2.4 })
                 ),
-                tee: { x: 8.5, z: -8 }, cup: { x: 12.6, z: 47.6 }
+                tee: { x: 8.5, z: -24 }, cup: { x: 12.6, z: 48.0 }
             });
         })()
     ];
