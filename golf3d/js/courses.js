@@ -4250,13 +4250,20 @@
                round the cup is open only up the slope, a quarter turn of it,
                so the ball has to come down the bowl's middle to drop. Up
                either side of the horseshoe, with most of a swing, and the
-               bowl turns it in. */
+               bowl turns it in.
+
+               v1.381.0 (the owner: "Some tweak to make the incline even
+               higher but otherwise ok map!"): the bank climbs 1.5 to the kerb
+               instead of 0.8, over the same run, so it stands up round the
+               far half like the side of a bowl. A ball needs more of the
+               mallet to use it and comes back down faster. Hole lab 0.48% →
+               0.37%; the bot with hands 1.65 → 1.80. */
             name: 'The Bowl', par: 3, teeClub: 'mallet',   // the owner, v1.356.0: "Should start with mallet"
             blurb: 'The half moon is a bowl round the cup. Send it up the bank and let the bowl turn it in.',
             pads: [(function () {
                 var p = pad(0, 0, 9, 12);
                 p.round = { sw: 2.2, se: 2.2, nw: 4.5, ne: 4.5 };
-                p.bumps = [channel(4.5, 7.5, 5.1, 3.7, 0.8, -0.3, Math.PI + 0.3)];
+                p.bumps = [channel(4.5, 7.5, 5.1, 3.7, 1.5, -0.3, Math.PI + 0.3)];
                 p.res = 0.45;
                 return p;
             })()],
