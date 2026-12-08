@@ -1149,10 +1149,26 @@ window.G3 = window.G3 || {};
                moon up in the afternoon sky — the course's own shape. */
             var i, p, y, s, k;
             var LEAF = [0x3f7d34, 0x4c8b3b, 0x356c2f], BLOOM = [0xe8579a, 0xf4d03f, 0xf4f0fa, 0xd9342b, 0xb7a2e0];
+            /* Off the water. The placer keeps clear of the pads and nothing
+               else, and a pond can run well past them (Over the Top's boating
+               lake): a lime, a lamp or a bench is not stood in it. */
+            var wet = function (q, m) {
+                return (w.hole.water || []).some(function (r) {
+                    return !r.grid && q.x > r.x - m && q.x < r.x + r.w + m && q.z > r.z - m && q.z < r.z + r.d + m;
+                });
+            };
+            var spot = function (inner, outer, m) {
+                for (var t = 0; t < 8; t++) {
+                    var q = w.spot(inner, outer, m);
+                    if (!q || !wet(q, (m || 1) + 0.4)) return q;
+                }
+                return null;
+            };
             var b = w.ahead(16 + w.rnd() * 4, 9 + w.rnd() * 3);
+            if (b && wet(b, 3.5)) b = null;
             if (b) bandstand(w, b.x, b.z);
             for (i = 0; i < 12; i++) {
-                p = w.spot(5, 24, 2.4);
+                p = spot(5, 24, 2.4);
                 if (!p || (b && Math.hypot(p.x - b.x, p.z - b.z) < 6)) continue;
                 y = w.ground(p.x, p.z); s = 1.6 + w.rnd() * 1.1;
                 w.b.add(T.post, 0x5e4630, p.x, y + s * 0.6, p.z, s * 0.09, s * 1.2, s * 0.09);
@@ -1162,7 +1178,7 @@ window.G3 = window.G3 || {};
                 }
             }
             for (i = 0; i < 4; i++) {
-                p = w.spot(2.5, 9, 1.4);
+                p = spot(2.5, 9, 1.4);
                 if (!p) continue;
                 y = w.ground(p.x, p.z);
                 w.b.add(T.disc, 0x6b4a2e, p.x, y + 0.06, p.z, 1.3, 0.12, 1.3);
@@ -1189,13 +1205,35 @@ window.G3 = window.G3 || {};
                     }
                 }
             });
+            /* A landing stage a hole asks for on its lake (`hole.stages`,
+               rectangles: Over the Top's). Planks a little under the lawn,
+               from the bank out over the water on piles. */
+            (w.hole.stages || []).forEach(function (st) {
+                var mx = st.x + st.w / 2, wy = -0.6, top, n, k;
+                (w.hole.water || []).forEach(function (r) {
+                    if (mx > r.x && mx < r.x + r.w && st.z + st.d / 2 > r.z && st.z + st.d / 2 < r.z + r.d) wy = r.y;
+                });
+                // A park's pond stands a hand above its lawn (theme.surroundY),
+                // so the deck is set off the water, not the grass.
+                top = Math.max(w.ground(mx, st.z - 0.4), wy) + 0.12;
+                w.b.add(T.box, 0x9a7650, mx, top - 0.05, st.z + st.d / 2 - 0.2, st.w, 0.1, st.d + 0.4);
+                n = Math.max(3, Math.round((st.d + 0.4) / 0.28));
+                for (k = 1; k < n; k++) {
+                    w.b.add(T.box, 0x6a4e34, mx, top + 0.003, st.z - 0.4 + k * (st.d + 0.4) / n, st.w, 0.01, 0.03);
+                }
+                for (k = 0; k < 3; k++) {
+                    var pz = st.z + 0.4 + k * (st.d - 0.55) / 2;
+                    w.b.add(T.post, 0x5e4630, st.x + 0.08, (top + wy - 0.3) / 2, pz, 0.12, top - wy + 0.3 + 0.12, 0.12);
+                    w.b.add(T.post, 0x5e4630, st.x + st.w - 0.08, (top + wy - 0.3) / 2, pz, 0.12, top - wy + 0.3 + 0.12, 0.12);
+                }
+            });
             for (i = 0; i < 4; i++) {
-                p = w.spot(2, 7, 1);
+                p = spot(2, 7, 1);
                 if (!p) continue;
                 parkBench(w, p.x, p.z, Math.atan2(w.cx - p.x, w.cz - p.z));
             }
             for (i = 0; i < 4; i++) {
-                p = w.spot(1.5, 8, 0.6);
+                p = spot(1.5, 8, 0.6);
                 if (!p) continue;
                 y = w.ground(p.x, p.z);
                 w.b.add(T.post, DARK, p.x, y + 1.2, p.z, 0.06, 2.4, 0.06);
@@ -1203,7 +1241,7 @@ window.G3 = window.G3 || {};
                 w.glow.add(T.ball, 0xfff3c8, p.x, y + 2.5, p.z, 0.2, 0.24, 0.2);
             }
             for (i = 0; i < 3; i++) {
-                p = w.spot(3, 12, 2);
+                p = spot(3, 12, 2);
                 if (!p) continue;
                 y = w.ground(p.x, p.z);
                 w.b.add(T.box, LEAF[2], p.x, y + 0.45, p.z, 3.2, 0.9, 0.8, p.a + Math.PI / 2);
