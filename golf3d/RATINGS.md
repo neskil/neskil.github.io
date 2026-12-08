@@ -188,7 +188,7 @@ later copy, and its new score moves it in the queue.
 | 47 | Shoot the Rapids (`world-rapids:0`) | 8 | clearer target / intent; edges don't blend | — | open |
 | 48 | Over the Water (`parkland:3`) | 9 | some bushes could be better | everything | — |
 | 49 | The Carousel (`works:2`) | 9 | polish edges; clock theme would be cool | the mechanic | open |
-| 50 | The Sugar Gate (`world-table:0`) | 9 | "one of the best"; hitboxes | everything | open |
+| 50 | The Sugar Gate (`world-table:0`) | 9 | "one of the best"; hitboxes | everything | **fixed v1.387.1**: the breakfast things were only the baked ground, so a ball met a cube as a one-cell ramp and climbed over it. Every cell standing 0.3 over the cloth is a post as well now, so the things turn the ball as drawn. Bot with hands 3.1 → 3.5 (chips that landed on a thing used to stay there) |
 | 51 | The Three-Body Problem (`world-threebody:0`) | 10 | a bit easy; an effect when the ball is swallowed | everything | open |
 
 **The three old Freeform courses, as a whole** (the owner in chat, 2026-12-07,
@@ -508,3 +508,7 @@ Those were written before this file and hold the notes but not every score.
   aim, weight and start time together (0.21% here). And a single post on
   the line is too thin to shade a cup from the tee: the cup takes ±0.4,
   so whatever stands on the line must be about a unit across.
+- **v1.387.1**: The Sugar Gate's breakfast things made hard (polish queue
+  #50). A hole sculpted to a world's things (`world-ground --any`) has them
+  as ground only, and a thing one cell across is a ramp to a ball: give
+  every cell standing clear of the cloth a `solidGrid` post too.

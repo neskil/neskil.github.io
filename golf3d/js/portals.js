@@ -893,6 +893,7 @@
        cubes. Left of them is a gate one cube wide, and through it an alley
        between the teapot and the rim of the plate, with the cup at its far
        end. Or chip the cubes. Either side of the table is the floor. */
+    var SG = { top: 0.3, cap: 0.05 };
     add({
         id: 'table', title: 'The Sugar Gate', world: 'Breakfast Kingdom, the cloth', kind: 'home', tier: 1,
         caption: 'A par three on the tablecloth itself, through a gate of sugar cubes. The breakfast things are the world\'s own.',
@@ -902,7 +903,7 @@
             function on(p, inlay) { p.field = field; if (inlay) p.inlay = true; return p; }
             var cloth = on(pad(-9.6, -0.8, 15.7, 28.4, 0, 'fairway'));
             cloth.ghost = true;
-            return world({
+            var hole = world({
                 name: 'The Sugar Gate', par: 3, bag: LOFT,
                 blurb: 'The cubes shut the straight line. Thread the gate on their left and run the alley between the teapot and the plate \u2014 or chip the lot.',
                 pads: [
@@ -912,6 +913,21 @@
                 ],
                 tee: { x: 0, z: 0 }, cup: { x: -0.5, z: 25.6 }
             });
+            /* The breakfast things are hard (the owner: "Hitboxes could be
+               improved"). They are the baked ground, as high as they stand,
+               and a sugar cube half a unit across is one cell of it: from the
+               cloth a ball met a ramp, climbed it and ran on over the top.
+               Every cell standing SG.top over the cloth is a post as well
+               (physics → collideSolid: a round post of half a cell, a
+               rail's bounce), so a cube turns the ball the way it is drawn.
+               A post's top is a hair over the thing's own (SG.cap), so a
+               chip that lands on one is put off it rather than left there. */
+            if (G) {
+                var on = {}, n = 0;
+                for (var k = 0; k < G.h.length; k++) if (G.h[k] > SG.top) { on[k] = SG.cap; n++; }
+                hole.solidGrid = { x0: G.x0, z0: G.z0, d: G.d, nx: G.nx, nz: G.nz, h: G.h, on: on, n: n };
+            }
+            return hole;
         })()
     });
 
