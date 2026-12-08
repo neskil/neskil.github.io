@@ -857,7 +857,8 @@ shots", and then for it to be indoors. So the range is a simulator bay now:
   room and start on the picture's flight where it went through the screen
   (the owner: "no trail for in room, only when it hit the screen").
 - **The readout on the screen** (`stepReadout`): CARRY and TOTAL in a
-  see-through strip at the top of the picture, carry once the flight comes
+  see-through strip at the foot of the picture (the top is under the view
+  controls and the launch monitor on a phone), carry once the flight comes
   down and total once it stops, left up until the next strike. A canvas
   texture redrawn only when its words change.
 - **No parallax** (`bayEye`): in the bay the eye is one fixed point behind
@@ -883,7 +884,8 @@ shots", and then for it to be indoors. So the range is a simulator bay now:
   and a `check` that marks every ball against it.
 - **My bag**: average carry and total per club over full, straight, unshaped
   shots (`MONITOR_KEY`), so the course's club choice has numbers behind it.
-- It is folded to a one-line strip on a phone; tap for the rest. With the
+- It is folded to a one-line strip on a phone; tap for the rest. While it is
+  open the stroke card stands down (`.stage.lm-open`): it sat on the panel. With the
   swing school up as well (the dev meter) it moves to the right-hand side.
 
 ### The picker
