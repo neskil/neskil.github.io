@@ -131,7 +131,7 @@ later copy, and its new score moves it in the queue.
 | --- | --- | --- | --- | --- | --- |
 | 1 | The Bay (`halfmoon:1`) | 1 | design unclear, looks random | the look | **reworked v1.362.1**: the bay split by a brick divider into a way in (the lower channel, open to the tee) and a way out (the upper, under the top rail) with the cup at its mouth; the pond past the cup takes the ball that comes round too fast and the shot pulled up the left. Hole lab 0.80%, one diagonal at half to a full swing; starts on the mallet. Not yet re-rated |
 | 2 | Two Moons (`halfmoon:4`) | 1 | "do something else" | — | **replaced v1.363.0** by The Terrace: the cup on a raised terrace, two ways up round a flowerbed — a steep flight that rolls a short ball back to the lawn (the bold way, every ace) and a long ramp that holds a straight ball where it stops (the safe way, a stroke more). Hole lab 0.24%. Not yet rated |
-| 3 | Turnstile (`works:4`) | 1 | weird design, redo | — | open |
+| 3 | Turnstile (`works:4`) | 1 | weird design, redo | — | **reworked v1.364.0**: a round brick yard with the cup inside and the lawn leaning east; a bar turning in the front gate (time it, off the west rail or straight, and the lean takes it to the cup), or the path round to the side gate that faces it (two putts, nothing to beat). Hole lab 0.14%, bot 2. Not yet re-rated |
 | 4 | Periscope (`prism:2`) | 1 | hard and too tight | — | **replaced v1.354.0**: Prism Pavilion retired into Curio Hall; not kept |
 | 5 | Kaleidoscope (`prism:3`) | 1 | "this whole course is bad" | — | **replaced v1.354.0**: Prism Pavilion retired into Curio Hall; not kept |
 | 6 | Over the Top (`halfmoon:5`) | 2 | way too hard (8 strokes); water needs a reason, e.g. a park | no guardrail at the top of the ramp | open |
@@ -319,3 +319,8 @@ Those were written before this file and hold the notes but not every score.
   grip (0.22) holds only a ball going straight up it; one on the slant keeps
   its sideways pace and rolls back, so the safe way is two shots. Parks can
   now ask for a flowerbed in a gap between pads (`hole.beds`, life.js).
+- **v1.364.0**: Turnstile reworked (polish queue #3). A cross of four arms
+  centred in a gate never lets anything through — one arm is always across
+  each half — so the turnstile is one bar, open twice a turn. A gate that
+  faces a strip narrower than a putt's run-up is no gate: the second gate
+  faces the path.
