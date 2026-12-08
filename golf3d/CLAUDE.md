@@ -207,6 +207,11 @@ really have the game play feeling"). What that has meant in practice:
   opener 0.3–0.9%, a skill hole 0.1–0.3%, a closer 0.05–0.15%), then the
   turntable and the game for what it looks like. Every par 3 should have a
   bold line a person can read from the tee and a safe way that costs a stroke.
+  When the owner calls a mini hole too hard, measure that with
+  `tools/human-check.mjs <course> --hole N --rounds 40`: it plays mini
+  courses too, and its average, worst round and splashes are what a person
+  feels — Over the Top's ace share was in band while it averaged 3.75
+  (RATINGS → v1.365.0).
 - **The suite is there to catch faults, not to pick the design.** If a test
   fails a hole that plays well and looks right, read the test before bending
   the hole: ask what fault it was written to catch and whether this is one.

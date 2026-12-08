@@ -134,7 +134,7 @@ later copy, and its new score moves it in the queue.
 | 3 | Turnstile (`works:4`) | 1 | weird design, redo | — | **reworked v1.364.0**: a round brick yard with the cup inside and the lawn leaning east; a bar turning in the front gate (time it, off the west rail or straight, and the lean takes it to the cup), or the path round to the side gate that faces it (two putts, nothing to beat). Hole lab 0.14%, bot 2. Not yet re-rated |
 | 4 | Periscope (`prism:2`) | 1 | hard and too tight | — | **replaced v1.354.0**: Prism Pavilion retired into Curio Hall; not kept |
 | 5 | Kaleidoscope (`prism:3`) | 1 | "this whole course is bad" | — | **replaced v1.354.0**: Prism Pavilion retired into Curio Hall; not kept |
-| 6 | Over the Top (`halfmoon:5`) | 2 | way too hard (8 strokes); water needs a reason, e.g. a park | no guardrail at the top of the ramp | open |
+| 6 | Over the Top (`halfmoon:5`) | 2 | way too hard (8 strokes); water needs a reason, e.g. a park | no guardrail at the top of the ramp | **eased v1.365.0**: still no kerb round the top, the moon taller (0.9 → 1.3) and longer so a full mallet no longer clears it on its own, the horseshoe's mouth a touch wider, and the pond a boating lake the length of the park — rowing boats, a landing stage, benches facing it — that reads from the tee. Hole lab 0.09% → 0.26%; the bot with hands 3.75 → 2.67, worst round 6, a splash every six rounds. Not yet re-rated |
 | 7 | The Dell (`parkland:4`) | 2 | evenly spaced bumps are dull; a huge green with plateaus, longer (iron 5–7) | the looks | open |
 | 8 | The Snow Globe (`world-globe:0`) | 2 | clips the world's animations; wants ice and more complexity | — | open |
 | 9 | The Orrery (`world-orrery:0`) | 2 | doesn't fit the library; books as obstacles | — | open |
@@ -324,3 +324,11 @@ Those were written before this file and hold the notes but not every score.
   each half — so the turnstile is one bar, open twice a turn. A gate that
   faces a strip narrower than a putt's run-up is no gate: the second gate
   faces the path.
+- **v1.365.0**: Over the Top eased (polish queue #6). The ace share alone
+  did not say why it was too hard: `human-check.mjs` plays mini courses too,
+  and it had the hole at 3.75 for the bot with hands, the only one over par,
+  with nearly three putts a round. A wider mouth alone made the bot go for
+  it and splash (rounds of 12 and 13); a cup further from the moon made it
+  worse (the ball comes back too fast). A taller moon is what took the
+  splashes out. Parks keep their limes, lamps and benches off any pond now,
+  and draw a landing stage a hole asks for (`hole.stages`, life.js).

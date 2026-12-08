@@ -4057,13 +4057,15 @@
        5. **The Terrace** — no moon: the cup up on a terrace, and two ways
           up round a flowerbed, a steep flight that rolls a short ball all the
           way back and a long ramp that holds it where it stops.
-       6. **Over the Top** — no kerb round the top of the moon, and the pond
-          beyond it. Too firm is a stroke.
+       6. **Over the Top** — no kerb round the top of the tallest moon, and
+          the park's boating lake beyond it. Too firm is a stroke.
 
        Measured with the hole lab's full sweep while it was drawn: aces 0.75%,
-       0.80%, 0.48%, 0.27%, 0.24% and 0.09% of the mallet's lines and weights
-       — an opener's share down to a closer's — and on every one the putt at
-       the flag hits the brick. The bag is the putter and the mallet
+       0.80%, 0.48%, 0.27%, 0.24% and 0.26% of the mallet's lines and weights
+       — an opener's share down to a skill hole's; the last was a closer's
+       0.09% until it was eased (v1.365.0), and the lake behind it is what
+       makes it the hardest to score on — and on every one the putt at the
+       flag hits the brick. The bag is the putter and the mallet
        (CONFIG.MINI_BAG); the moons ask for the mallet at two thirds to most
        of a swing, and the putter is for what comes back. */
 
@@ -4291,28 +4293,48 @@
         }),
         build({
             /* The last moon has no kerb round its top. A tee box opens on to
-               a wide green and the widest moon on the course, and past the
-               top of it is the park pond: the ball that rides the curve too
-               fast does not come round it, it goes over the lip and into the
-               water, a stroke and the same shot again. The horseshoe is
-               tighter too — open an eighth of a turn up the slope — so the
-               drop has to come off the very top of the curve. Soft is safe and leaves a
-               putt; the right weight is a narrow thing. */
+               a wide green and the tallest moon on the course, and past the
+               top of it is the park's boating lake, rowing boats out on it
+               and two more tied up at a landing stage: the ball that rides
+               the curve too fast does not come round it, it goes over the lip
+               and into the water, a stroke and the same shot again. The
+               horseshoe is open only up the slope, so every way in is up the
+               moon and back down it — off to one side, round the brick, and
+               firm enough to climb most of it.
+
+               It was too hard (the owner, 8 strokes on a par 3: the moon was
+               0.9 high and over 3.8, the mouth 0.78 rad, and the bot with
+               hands averaged 3.8). The moon is taller and a little longer
+               now, so a full mallet no longer clears it on its own, and the
+               mouth is a touch wider: 0.26% of the sweep and about 2.7 for
+               the bot with hands, a splash every eight rounds. The pond grew
+               into a lake the length of the park so it reads from the tee
+               before the ball finds it. */
             name: 'Over the Top', par: 3,
-            blurb: 'No back board on this half moon, and the pond behind it. Firm enough to ride it, not to clear it.',
+            blurb: 'No back board on this half moon, and the boating lake behind it. Firm enough to ride it, not to clear it.',
             pads: [
                 rounded(pad(1.5, 0, 3.4, 3), { sw: 0.8, se: 0.8 }),
                 pad(0, 3, 6.4, 3.4),
-                moon(0, 6.4, 6.4, 3.8, 0.9, 'n')
+                moon(0, 6.4, 6.4, 4.0, 1.3, 'n')
             ],
-            water: [rect(-3, 6.8, 12.4, 7.2, -0.6)],
-            gaps: [rect(-1, 8.2, 8.4, 6)],
-            extra: guard(3.2, 5.1, Math.PI / 2, 0.78),
-            tee: { x: 3.2, z: 1.0 }, cup: { x: 3.2, z: 5.1 },
+            water: [rect(-8, 6.8, 22.4, 14, -0.6)],
+            gaps: [rect(-1, 8.4, 8.4, 6)],
+            /* The landing stage, drawn by life.js (park): planks on piles out
+               from the south bank, east of the moon, where the tee sees it. */
+            stages: [{ x: 9.6, z: 6.8, w: 1.1, d: 2.8 }],
+            extra: guard(3.2, 5.2, Math.PI / 2, 0.9),
+            tee: { x: 3.2, z: 1.0 }, cup: { x: 3.2, z: 5.2 },
             decor: [
                 bench(-1.7, 2.6, { yaw: Math.PI / 2 }),
+                bench(-4.6, 5.7, { yaw: 0 }),
+                bench(12.6, 5.7, { yaw: 0 }),
                 bin(8.0, 1.6),
-                sign(8.2, 4.8, { yaw: -1.3 })
+                sign(8.2, 4.8, { yaw: -1.3 }),
+                boat(9.0, 8.6, { yaw: 0.05 }),
+                boat(11.3, 8.9, { yaw: -0.08, variant: 1 }),
+                boat(-4.4, 12.6, { yaw: 0.7 }),
+                boat(10.6, 15.8, { yaw: -1.2 }),
+                boat(1.2, 18.4, { yaw: 2.1, variant: 1 })
             ]
         })
     ];
