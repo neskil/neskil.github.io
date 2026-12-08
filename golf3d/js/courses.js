@@ -3898,20 +3898,41 @@
         }),
         build({
             /* The lighthouse: the seaside course's windmill. A striped tower
-               stands right across the lane on a white stone base, and the
-               only way past it is the door in its foot — off to the right of
-               the middle. Behind it a bank across the far corner turns
-               whatever comes out of the door back west, along the top of the
-               lane, to the pin.
+               stands on the lane on its own white stone base, and the only
+               way past it is the door through its foot — left of the middle
+               as the tee sees it (+x). Low rails run from the base to the
+               lane's edges, flush with its front, so nothing gets round it.
+               Behind it a 45° bank across the far left corner turns whatever
+               comes out of the door back right, along the top of the lane,
+               to the pin.
 
-               The pin is behind the west half of the base, so a putt at the
-               flag hits the stonework. The safe way is through the door and a
-               putt back across; the ace is through the door with enough on it
-               to come off the bank and run west along the top. */
+               The pin is behind the right-hand rail, so a putt at the flag
+               hits it. The safe way is through the door and a putt back
+               across; the ace is through the door with enough on it to come
+               off the bank and run along the top.
+
+               Reworked v1.372.0 (the owner: "Aesthetics of this one is off.
+               But concept in right mind, but need improvements in
+               execution"). The base was a white slab right across the lane,
+               1.4 deep and as wide as the lane, with the tower stood on one
+               end of it: it read as a concrete barrier, not a lighthouse. It
+               is now the tower's own base, 2.4 wide, and the door through
+               it narrower (1.2 → 0.95), so the bold line asks for the line
+               as well as the weight: the bot with hands aced it 17 rounds in
+               40 and now 11 (avg 1.60 → 1.88). A door of 0.85 left it
+               putting into the rail beside the base for ever. A curved far
+               end in place of the bank was tried: a whole half circle is The
+               Hairpin, the hole before, and a quarter circle bleeds the pace
+               the run along the top needs (no ace at all). The comments
+               said "right" for the door until then: from the tee, +x is
+               left. */
             name: 'The Lighthouse', par: 3,
             blurb: 'Through the door in the lighthouse, and off the bank behind it.',
             pads: [pad(0, 0, 5.6, 13.2)],
-            extra: lighthouse(0, 6, 5.6, { at: 3.9 }).concat([
+            extra: lighthouse(2.7, 6, 2.4, { at: 1.2, gap: 0.95 }).concat([
+                // the rails either side of the base, flush with its front
+                wall(0, 6, 2.7, 0.3, 0.55, { base: -0.1 }),
+                wall(5.1, 6, 0.5, 0.3, 0.55, { base: -0.1 }),
                 bank(4.45, 12.05, 3.0, Math.PI / 4, { t: 0.3, h: 0.55 })
             ]),
             tee: { x: 2.8, z: 1.4 }, cup: { x: 1.5, z: 11.8 },
