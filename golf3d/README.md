@@ -8188,7 +8188,9 @@ So on a hole `G3.longHole` says yes to, a lofted shot flies real air
 of the speed, and backspin's lift square to the velocity, also as its square,
 all at `LONG_M` metres to the unit. Each club's launch speed (`v`, per unit of
 its power) and lift (`cl`) are read by loft, solved so a full swing finishes
-where its card always said (driver ≈ 228 m) with a real ball's shape: the
+where its card always said (driver ≈ 228 m — trimmed to ≈ 207 m in v1.361.3,
+`v` 0.459 → 0.43, because a 130% thrash reached too far too easily; the card's
+`carry`/`total` columns still describe mini golf) with a real ball's shape: the
 drive climbs on its spin to about twenty-seven metres and comes down 38°,
 far slower than it left; the irons top out at ten to fifteen metres and the
 wedges at thirteen to eighteen.
