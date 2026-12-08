@@ -5217,7 +5217,7 @@ is the place.
 | The Nave | Kelp Cathedral | Sculpted. A par four down the trench, a half-pipe, to a shelf levelled into one bank. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. |
 | The Maelstrom | Down the Maelstrom | A deck over the eye of a whirlpool (a well with `swirl` and `reach`). The straight putt goes down the eye; sent just right of it, upstream, the current bends it round to the flag across most of the mallet's range. |
-| The Snow Globe | The Shaken Globe | The floor curves up into the glass all round (a `channel` on a disc) and three firs shut the straight line. Round them on the floor, or up the right-hand glass and down by the flag. |
+| The Snow Globe | The Shaken Globe | The floor curves up into the glass all round (a `channel` on a disc), three firs shut the straight line, and a frozen pond lies between them and the flag (v1.368.0). Round them on the floor — the ice keeps every bit of pace it is given — or up the right-hand glass and down by the flag; the rim is gone from the lower right, so too firm there is over the top and out. |
 | The Knuckles | The Country of Pins | Four ridges of pins across the board (`trough`s), each higher than the last, with a level valley between each pair. A ball stops in a valley or nowhere; the flag is in the third. |
 
 **The hole** is `portals.js → WORLDS`: `{ id, title, world, kind, caption,
@@ -5370,7 +5370,10 @@ flight), so the ropes whip and the planks fall as Portals timed them.
 or ride a boat with their camera, and from the tee it is a hull across the
 bottom of the picture: `place.hide` names the world's objects to hide
 (`['ship']` for the Airbrushed Abyss), and `backdrop.mjs` hides them each
-frame after the world has posed them. `place.turn` (radians) turns the hole
+frame after the world has posed them. A name starting with `@` is a geometry
+attribute instead, for a crowd with no name moved in its own vertex shader:
+`['@aOrb']` puts away the Shaken Globe's skaters, who circle the pond the Snow
+Globe stands on and skated straight through it (v1.368.0). `place.turn` (radians) turns the hole
 on its anchor, which is how The Three-Body Problem puts the cover's black
 hole behind its flag. A grid theme can set its glass's own colours
 (`glass: { color, emissive, specular }`) and a hole's wells can be painted in
