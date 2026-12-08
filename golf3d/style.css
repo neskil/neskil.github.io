@@ -685,6 +685,144 @@ body.bag-right .controls { padding-left: 0; padding-right: min(26%, 220px); }
     text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
 }
 
+/* The name and the Inspect button beside it, on one line so the panel is
+   no taller than it was (the row is laid out under it). */
+.picker-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: 0.15rem;
+}
+
+.picker-head .picker-name { margin: 0; }
+
+.picker-inspect {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.28rem 0.65rem 0.28rem 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    border-radius: 999px;
+    background: rgba(24, 27, 19, 0.78);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+
+.picker-inspect svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.picker-inspect:hover { border-color: var(--accent); transform: translateY(-1px); }
+.picker-inspect:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.picker:not(.show) .picker-inspect { pointer-events: none; }
+
+/* The flag's distance tag is about the hole, which the open bag covers. */
+body.picker-open .pin-tag { visibility: hidden; }
+
+/* The faded view controls' children turn pointer events back on for
+   themselves, so the invisible pill caught the press meant for Inspect on
+   a phone. Off with the rest of the panel, the way `.controls *` is. */
+.stage.picker-open .viewctl * { pointer-events: none; }
+
+/* Mid-show the panel steps back for the name card. */
+.stage.inspecting .picker { opacity: 0; }
+.stage.inspecting .picker * { pointer-events: none; }
+
+/* The name card: a slanted slab in the lower left that slides in with a
+   wipe of light, the way a shooter names the gun being shown off. */
+.inspect-hud {
+    --ih-tint: var(--accent);
+    position: absolute;
+    /* Top left: the panel it replaces is gone for the show, and the bottom
+       corners are the bag's. */
+    left: clamp(0.8rem, 4vw, 2.4rem);
+    top: clamp(0.8rem, 6vh, 2.6rem);
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.55rem 1.4rem 0.6rem 1rem;
+    line-height: 1.2;
+    color: var(--ink);
+    background: linear-gradient(100deg, rgba(10, 12, 9, 0.82) 70%, rgba(10, 12, 9, 0));
+    border-left: 3px solid var(--ih-tint);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    opacity: 0;
+    transform: translateX(-24px) skewX(-8deg);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.35s cubic-bezier(.2, 1.4, .4, 1);
+    overflow: hidden;
+}
+
+.inspect-hud > * { transform: skewX(8deg); }
+
+.inspect-hud::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 30%, rgba(255, 248, 225, 0.35) 50%, transparent 70%);
+    transform: translateX(-120%);
+}
+
+.inspect-hud.show {
+    opacity: 1;
+    transform: translateX(0) skewX(-8deg);
+    transition-delay: 0.15s;
+}
+
+.inspect-hud.show::after { animation: ih-wipe 0.9s 0.35s ease-out both; }
+
+.inspect-hud:not(.show)::after { animation-play-state: paused; }
+
+@keyframes ih-wipe {
+    to { transform: translateX(120%); }
+}
+
+.ih-kicker {
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--ih-tint);
+}
+
+.ih-name {
+    font-size: clamp(1.3rem, 3.6vw, 2.1rem);
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    text-shadow: 0 3px 18px rgba(0, 0, 0, 0.6);
+}
+
+.ih-stats {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.7rem;
+    color: var(--ink-dim);
+}
+
+.ih-stats b { color: var(--ink); }
+
+.ih-hint {
+    margin-top: 0.2rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    opacity: 0.75;
+}
+
 .picker-blurb {
     margin: 0.1rem 0 0;
     max-width: 30ch;
@@ -8151,3 +8289,6 @@ body.flight-mode .controls { display: none; }
 .qb-body b { font-size: 0.88rem; font-weight: 600; }
 .qb-body small { font-size: 0.74rem; color: var(--ink-dim); }
 .qb-body i { font-size: 0.8rem; line-height: 1.35; color: var(--ink); opacity: 0.85; }
+
+/* The compact topbar rides over the top of the stage (see `.picker` above). */
+body.compact-ui .inspect-hud { top: 60px; }
