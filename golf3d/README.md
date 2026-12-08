@@ -658,7 +658,10 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
 - **Past 100%, and on the green, a touch miss costs more** (`swipeMult`):
   every consequence — push, pull, bend, the weight a lazy swing loses — is
   multiplied by `1 + SWIPE.OVER_MULT ×` the meter's own overdraw (×1.8 at
-  the top — it was ×2.5, which the owner found a lot, then ×1.6 until v1.361.2), and the tempo's clean band narrows there like the line's. A putt (a
+  the top — it was ×2.5, which the owner found a lot, then ×1.6 until v1.361.2), and the line's and tempo's clean bands narrow there by `SWIPE.TIGHTEN`
+  (to 35% of a full swing's at 130% since v1.366.1, the owner: "the target
+  should be smaller at that speed" — a perfect strike still flies straight and
+  earns all of `OVER_GAIN`; a near miss draws or fades, by skill, not dice). A putt (a
   club under 9° of loft) has a tighter line (`SWIPE.PUTT.TOL`), costs
   `PUTT.MULT` more, and is the one stroke where a snatch runs *long*
   (`PUTT.JAB`). The card names the multiple when it bit.
