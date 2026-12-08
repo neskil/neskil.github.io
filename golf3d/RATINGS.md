@@ -176,7 +176,7 @@ later copy, and its new score moves it in the queue.
 | 35 | Opening Drive (`parkland:0`) | 7 | very nice looking | everything | — |
 | 36 | The Hairpin (`seaside:2`) | 7 | (no note) | — | — |
 | 37 | The Line (`works:3`) | 7 | fun, a bit easy | — | **reworked v1.385.0**: the back rail 1.8 behind the pin sent every overhit ball straight back into the cup (an 18° fan of full-weight aces; the bot with hands 13 aces in 40, avg 1.70). The back is open between the round corners now: no back board, so the ace wants a judged weight (76–92%) and a blast that misses goes off the back. Bot with hands 2.20 (8 aces, 7 fours in 40) |
-| 38 | The Iron River (`world-ironriver:0`) | 7 | the rock next to the cup has no hitbox | the looks | open |
+| 38 | The Iron River (`world-ironriver:0`) | 7 | the rock next to the cup has no hitbox | the looks | **fixed v1.385.1**: the three glass shards by the cup (the world's) are unseen walls on the green's level now. Still open: the bot with hands plays this par four in 2.2 (a drive onto the green from the bridge, then one putt), so the next pass is the long hole itself: a drive that cannot reach the green, and a green that asks something of the putt |
 | 39 | The Maelstrom (`world-maelstrom:0`) | 7 | too easy; moves with the camera | — | open |
 | 40 | Prism (`prism:4`) | 7 | the only fun one on its course | everything | **moved v1.354.0** to `curio:2` (Curio Hall, hall of light), unchanged |
 | 41 | The Elbow (`parkland:2`) | 8 | "Great! All around" | everything | — |
@@ -488,3 +488,10 @@ Those were written before this file and hold the notes but not every score.
   behind a pin is a funnel: overhit balls come back down their own line
   into the cup (README → "The hole lab"). Look for it first on any hole
   whose lab window sits at full weight.
+- **v1.385.1**: The Iron River's shards made hard (polish queue #38). A
+  world's own thing on a sculpted hole that the ground scan cannot see
+  (thin and upright, so `floorAt` looks past it) is located from two
+  pictures with known camera numbers — the editor camera keeps the aim's
+  yaw, not the one asked for — and given unseen walls with an absolute
+  `base` at the ground's height; drawing them once (no `kind`) shows
+  whether they sit on the thing.
