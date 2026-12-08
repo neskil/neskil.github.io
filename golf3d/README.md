@@ -5244,7 +5244,7 @@ is the place.
 | The Butter Knife | Breakfast Kingdom | Up a ramp and over a gap to the placemat, or walk the teaspoon, a ball wide. |
 | Up the Shell | The World Turtle | 0.8 g. Along the neck and up a table mountain. No rail anywhere. |
 | The Marble Run | Marble Run, Falling Dominoes | Three chutes and a tray at the bottom the long way round, or out through the hatch at the first turn and down by the flag. Coming round that turn sets the world's dominoes going. |
-| Balloon Hop | Living Balloons over a Gas Giant | A third of a g. The pads throw the ball and it stays thrown. |
+| Balloon Hop | Living Balloons over a Gas Giant | Light gravity. Three balloons spread far apart; each mat throws the ball as far as it was hit, and the cup is on a little plateau on the last (v1.379.0). |
 | Slack Water | Kelp Cathedral | Two currents across the line, one each way, and a bank of still water between. A current carries a ball sideways for as long as it is in it: stop on the slack, or go through both in one putt round the weed. |
 | Loop and Rink | Carnival on the Frozen River | A boardwalk to a loop-the-loop that comes out on line for the flag, then a hexagonal rink: ice in the middle, a band of green round the boards and a rug round the flag. A slow bar on the ice, hung off the line, crosses it for part of each turn: the shot is the timing. |
 | Aurora Drift | Aurora Fjord | Three snow floes on the mirror fjord: a banked blue-ice arc round the right for the ace, or a wedge across the stepping floe on the left. |

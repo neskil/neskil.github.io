@@ -262,26 +262,42 @@
        balloon's pad is off to one side — land beside it and take two more,
        or come down on it still running and be thrown on to the third.
        The chipper is in the bag (the owner, v1.195.0): at this weight a
-       pitch hangs long enough to be a choice, not a shortcut. */
+       pitch hangs long enough to be a choice, not a shortcut.
+
+       The owner, v1.379.0 (4/10, five strokes): "Jump mats is a bit weird
+       but ok map. Should have longer distance." The balloons are spread
+       out — the first gap 5.6 → 9.6, the third balloon seven units further
+       on — so each hop is a weight (a mat keeps the pace it is given, so
+       how far it throws you is how hard you hit it): soft comes down in the
+       nothing between, and a hop off the second balloon too firm goes over
+       the rail. The mats are bigger (0.9 and 1.1 → 1.3 and 1.4) so they
+       can be hit on purpose, the second one a little in from the side and
+       the third balloon in line with it, so a ball that stopped anywhere on
+       the second can find the line. And the third balloon is no bowl any
+       more (it funnelled every landing to the cup): the cup is on a small
+       round plateau off the middle, a putt that has to climb on and stop.
+       The bot with hands 2.10 → 3.20, both hops off the tee about two rounds
+       in three. */
+    var BH = { b2: 21, b3: 37, b3x: 6.5, b3r: 5, m1: 1.3, m2: 1.4, m2x: 4.8, cx: 8.2, cz: 38.6, tr: 0.9, tf: 0.8, ta: 0.45 };
     add({
         id: 'gasgiant', title: 'Balloon Hop', world: 'Living Balloons over a Gas Giant', kind: 'alien', tier: 2,
         caption: 'Light gravity, three balloons and nothing under them for a thousand miles.',
         theme: 'gasgiant',
         hole: world({
             name: 'Balloon Hop', par: 3, bag: ['putter', 'mallet', 'chipper'], gravity: 0.7,
-            blurb: 'The pads throw the ball and at this weight it stays thrown. Balloon to balloon — or both hops in one.',
+            blurb: 'The mats throw the ball as far as you hit it, and at this weight it stays thrown. Balloon to balloon — or both hops in one — and the cup is up on a little plateau.',
             pads: [
-                disc(4, 3.2, 3.2), sprung(4, 5.4, 0.9, 10.7),
-                disc(4, 17, 5), sprung(6.4, 18.8, 1.1, 10.7),
+                disc(4, 3.2, 3.2), sprung(4, 5.2, BH.m1, 10.7),
+                disc(4, BH.b2, 5), sprung(BH.m2x, BH.b2 + 1.8, BH.m2, 10.7),
                 (function () {
-                    var p = disc(10, 30, 4.6);
-                    p.bumps = [channel(10, 30, 4.2, 2.2, 0.6)];
+                    var p = disc(BH.b3x, BH.b3, BH.b3r);
+                    p.bumps = [mesa(BH.cx, BH.cz, BH.tr, BH.tf, BH.ta)];
                     return p;
                 })()
             ],
-            extra: A.arc(4, 17, 4.8, 0.12 * Math.PI, 0.88 * Math.PI, { drawn: 'rail', h: 0.7 })
-                .concat(A.arc(10, 30, 4.45, -0.15 * Math.PI, 0.95 * Math.PI, { drawn: 'rail', h: 0.9 })),
-            tee: { x: 4, z: 1.6 }, cup: { x: 10, z: 30 }
+            extra: A.arc(4, BH.b2, 4.8, 0.12 * Math.PI, 0.88 * Math.PI, { drawn: 'rail', h: 0.7 })
+                .concat(A.arc(BH.b3x, BH.b3, BH.b3r - 0.15, -0.15 * Math.PI, 0.95 * Math.PI, { drawn: 'rail', h: 0.9 })),
+            tee: { x: 4, z: 1.6 }, cup: { x: BH.cx, z: BH.cz }
         })
     });
 
