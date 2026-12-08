@@ -8354,6 +8354,16 @@
                forward on the right. The knoll is the row's own field (the
                treads read as ground, not inlays), the row raised by its
                height so the foot meets the rows before it level. */
+            /* v1.377.1 (the owner: "Can the hill for the green be
+               smoother?"). Two broad treads instead of three narrow ones,
+               their risers spread over three quarters of each tread rather
+               than half, so the knoll reads as a soft hill with a shelf in
+               it rather than a stack of steps. And the green on top is
+               bigger (radius 3.6 from 3.0) with a low knob behind it on the
+               right and the cup forward on the left, so a putt from the back
+               has a break to read rather than a straight roll — the owner's
+               "bigger greens" and "short game too easy" (RATINGS → meta,
+               point 2). */
             var KX = 12.2, KZ = 22.2, KA = 1.5;
             var field = massif(-7, 26, 13, 2.6, 5)
                 .concat(massif(28, 13, 8, 1.3, 4));
@@ -8367,14 +8377,16 @@
             ground.forEach(function (p) {
                 if (p.z < 11.9 || p.inlay) return;
                 p.y += KA;
-                p.field = (p.field || []).concat([{ terrace: [KX, KZ], a: KA, n: 3, step: 2.0, r0: 3.4, w: 0.5, p: 2.6 }]);
+                p.field = (p.field || []).concat([{ terrace: [KX, KZ], a: KA, n: 2, step: 3.2, r0: 4.0, w: 0.75, p: 2.6 }]);
             });
+            var green = inlay(ground, KX, KZ, 3.6, grn);
+            sculptGreen(ground, green, [knob(10.5, 24.1, 2.2, 0.16)]);
             return build({
                 name: 'The Waste', par: 3, long: true, shaped: true, open: true,
-                blurb: 'Off a shelf, over the waste, to a green on the top of a knoll of three tiers. Short is a tier down; long is off the back.',
+                blurb: 'Off a shelf, over the waste, to a big green on the top of a soft two-tier knoll. Short is a tier down; long is off the back; the green breaks off a knob behind it.',
                 pads: ground.concat([
                     inlay(ground, 10, 10, 8, snd, 2.0),
-                    inlay(ground, KX, KZ, 3.0, grn)
+                    green
                 ]),
                 fence: widen(heath.fence, 4, 4),
                 woods: { back: 3 },
@@ -8382,7 +8394,7 @@
                     crags(-5, 19, 3.5, 6, 8353, { s: 1.4, h: 1.1 }),
                     crags(25, 12, 3.2, 4, 8363, { s: 1.3, h: 1.0 })
                 ),
-                tee: { x: 10, z: 2.5 }, cup: { x: 12.9, z: 22.8 }
+                tee: { x: 10, z: 2.5 }, cup: { x: 13.4, z: 21.4 }
             });
         })(),
         (function () {

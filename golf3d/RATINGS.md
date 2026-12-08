@@ -160,7 +160,7 @@ later copy, and its new score moves it in the queue.
 | 19 | Slack Water (`world-abyss:0`) | 3 | moves with the camera, not fixed in the world | the design | open |
 | 20 | Three Doors Down (`world-stairs:0`) | 3 | a lottery, too easy; alternative routes | — | **reworked v1.375.0**: two routes that are two different holes. The left door is the sure way (through a second door to the landing by the flag, then a putt); the right door is smaller and comes out at the top of the stair aimed down it — just enough weight to tip over the top is the ace, more is off the open far side for a stroke and distance. No door is aimed at the cup's middle any more (a 0.4 cup takes a ball rolled over its middle at any pace, which is what made it a lottery). The bot with hands 1.10 → 2.00, the sure way every time. The blurb had left and right swapped. Not yet re-rated |
 | 21 | Grand Finale (`works:5`) | 4 | target dull; no power challenge: one path, trouble if long or short | the ramp | **reworked v1.376.1**: one path (the boardwalk and footbridge gone; the owner, this round: "don't need the side safety ramp. Just the jump"). Short is the race, long is sand round the back and left of the green, and a 45° bank on the green turns a ball of the right weight in to the cup. The chute is a railless plank (banks off its rails holed out at any weight) and the tee lower (2 → 1.2) so the strike counts for more than the drop. Hole lab 0.21% → 0.12% (a closer); the bot with hands 2.03 → 2.75, wet 0.13 a round. Not yet re-rated |
-| 22 | The Waste (`dunmore:3`) | 4 | smoother hill to the green | the terraced green (v1.333.0) | open |
+| 22 | The Waste (`dunmore:3`) | 4 | smoother hill to the green | the terraced green (v1.333.0) | **reworked v1.377.1**: the knoll is two broad treads instead of three narrow ones, its risers spread over three quarters of each tread instead of half, so it reads as a soft hill with a shelf in it. The terraced idea kept: short is still a tier down, long off the back. The short game harder on a bigger green (radius 3.0 → 3.6) with a low knob behind it on the right and the pin forward left, so a putt from the back breaks (peak slope 0.11, cup flat). The bot with hands 2.00 → 2.13 (three-putts or a missed green a round in eight). Not yet re-rated |
 | 23 | The Forge (`world-forge:0`) | 4 | jump pad too small and odd | the looks | open |
 | 24 | Balloon Hop (`world-gasgiant:0`) | 4 | jump mats odd; longer | — | open |
 | 25 | The Knuckles (`world-pins:0`) | 4 | too easy | — | open |
@@ -441,3 +441,9 @@ Those were written before this file and hold the notes but not every score.
   straight shot from the tee can reach is a straight putt at the flag, so
   the ace bends off a 45° bank *after* the jump, where the pace it keeps
   still decides it.
+- **v1.377.1**: The Waste reworked (polish queue #22). A terrace field's
+  `w` is how much of each tread its riser takes: at 0.5 with three treads
+  the knoll read as steps, at 0.75 with two it reads as a hill. A sculpted
+  knob behind a flat cup is the cheapest way to make a long-game putt a
+  read: it moved the bot with hands more (2.00 → 2.13) than the green's
+  extra size took off.
