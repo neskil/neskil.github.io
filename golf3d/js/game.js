@@ -1434,6 +1434,7 @@
         var on = !!(state && state.course && state.course.isRange) && !demo;
         $('lm').hidden = !on;
         $('stage').classList.toggle('lm-on', on);
+        if (!on) $('stage').classList.remove('lm-open');
         if (on) drawMonitor();
     }
 
@@ -1443,6 +1444,8 @@
         var M = G3.monitor, el = $('lm');
         if (!el || el.hidden) return;
         el.classList.toggle('open', lm.open);
+        // The stroke card would sit on the open panel; the panel says it all.
+        $('stage').classList.toggle('lm-open', !!lm.open);
         $('lm-toggle').setAttribute('aria-expanded', lm.open ? 'true' : 'false');
         var m = lm.last;
         // The strip: the four numbers anyone asks first.

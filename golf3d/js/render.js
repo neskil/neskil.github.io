@@ -11119,7 +11119,7 @@
            opening it can go through (inside the posts, over the sill, under
            the header). */
         bay.userData.screen = { z: z1 - 0.16, x0: x0 + post, x1: x1 - post, y0: sill, y1: B.HEADER };
-        /* The readout on the screen: carry and total in the top of the
+        /* The readout on the screen: carry and total at the foot of the
            picture, as a simulator projects them (the owner: "would be cool if
            the carry and range would show on the screen"). A canvas, drawn
            only when its words change (stepReadout); see-through, so a ball
@@ -11131,7 +11131,9 @@
         var read = new THREE.Mesh(new THREE.PlaneGeometry(rw, rh),
             new THREE.MeshBasicMaterial({ map: rtex, transparent: true, depthWrite: false }));
         read.rotation.y = Math.PI;
-        read.position.set(cx, B.HEADER - e - 0.06 - rh / 2, z1 - 0.18);
+        // At the foot of the picture: the top is under the view controls
+        // and the launch monitor on a phone.
+        read.position.set(cx, sill + e + 0.06 + rh / 2, z1 - 0.18);
         read.visible = false;
         read.renderOrder = 3;
         bay.add(read);
