@@ -12734,8 +12734,10 @@
            is that far from the tee towards the flag (half way, unless it
            says), or passes through its `gate` — a spot on the hole,
            [x, z, r] — or drops. The Marble Run's is the dominoes beside it
-           going over in a wave, set off as the ball comes round the first
-           turn. backdrop.mjs plays it; a new hole rewinds it. */
+           going over in a wave, set off as the ball lands on the tray (the
+           owner: "Domino's should fall when you land on the green"; a merge
+           once put the first turn's gate back, v1.386.1). backdrop.mjs
+           plays it; a new hole rewinds it. */
         if (R.place && R.place.event && B && B.play && world && world.ball && !R.eventFired) {
             var h = world.hole, tx = h.cup.x - h.tee.x, tz = h.cup.z - h.tee.z;
             var along = ((world.ball.x - h.tee.x) * tx + (world.ball.z - h.tee.z) * tz) / Math.max(1e-6, tx * tx + tz * tz);

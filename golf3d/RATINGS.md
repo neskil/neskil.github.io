@@ -181,7 +181,7 @@ later copy, and its new score moves it in the queue.
 | 40 | Prism (`prism:4`) | 7 | the only fun one on its course | everything | **moved v1.354.0** to `curio:2` (Curio Hall, hall of light), unchanged |
 | 41 | The Elbow (`parkland:2`) | 8 | "Great! All around" | everything | — |
 | 42 | Sea Legs (`seaside:0`) | 8 | good starter | — | — |
-| 43 | The Marble Run (`world-attic:0`) | 8 | dominoes should fall when you land on the green; texture flicker | the design | open |
+| 43 | The Marble Run (`world-attic:0`) | 8 | dominoes should fall when you land on the green; texture flicker | the design | **dominoes: fixed again v1.386.1**. v1.356.0 moved the event's gate on to the tray, a later merge put the first turn's gate back, and tests.html holds it to the tray now. Still open: the flicker is in the world's own textures (Portals' drawing, not the hole) |
 | 44 | The Level Crossing (`world-railway:0`) | 8 | great but easy | — | open |
 | 45 | Across the Shell (`world-turtle:0`) | 8 | longer intro from further away; longer hole | — | intro longer v1.356.0 (forged/ridden holes only) |
 | 46 | The Glowwood (`world-glowwood:0`) | 8 | a bit easy; fairway paint bad, all fairway | — | **rebuilt by hand v1.351.0** (another session: up the Mother-Tree's roots); green-only paint v1.356.0 |
@@ -499,3 +499,6 @@ Those were written before this file and hold the notes but not every score.
   hole this round whose ace was a pace governor (The Line's back rail, the
   putter's full pace here): find what hands every ball over at the same
   speed, and put the flag where that speed is wrong.
+- **v1.386.1**: The Marble Run's dominoes fall on the tray again (polish
+  queue #43). A fix that lives in one line of data (`PLACES`) can be lost
+  in a merge without a test noticing: give each such fix an assertion.
