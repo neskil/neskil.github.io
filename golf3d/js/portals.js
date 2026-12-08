@@ -721,33 +721,52 @@
        (`turn` -0.48) to run straight up the river instead of across it
        (its far end lay on the dark bank) and moved seven units over
        (`dx`) on to the river's middle, where the melt is brightest, with
-       lava either side of the whole lane. */
+       lava either side of the whole lane.
+
+       The owner, v1.378.0 (4/10, two strokes): "The size of the jump pad is
+       too small. And a little weird. Great looks." Both were one fault. A
+       launch pad throws a ball straight up and keeps its pace, and the belt
+       brought every ball to it at the belt's own pace whatever the putt — so
+       the jump was a lottery decided by the hammer (36 aces in 40 for the
+       bot with hands once the pad was made big), and a ball that crept over
+       it at a crawl hopped about on it and stopped behind it, against the
+       wall, where no shot gets back over (9 rounds in 40 never finished).
+       So the pad is a kicker ramp the width of the lane, and the hole is two
+       questions. The belt, through the hammer, puts every ball down on a
+       green deck short of the ramp at the same spot (that is what a belt
+       does: it brings any ball to its own pace) — mistime the hammer and it
+       stops you, a stroke spent. Then the jump, off the deck with the
+       mallet, and the weight is the whole of it: soft runs out of pace in
+       the air and drops in the iron; firm flies the anvil and is gone off
+       the back; right comes down in the dish round the flag. A ball too soft
+       to clear the lip just rolls back down to the deck. No wall at the end
+       any more, so nothing can stop behind the jump. */
+    var FG = { amp: 0.9, belt: 7, deck: 20.5, rl: 1.4, rs: 0.4, ay: 0.5, az: 27.5, ar: 3.4, ring: 2.7, fall: 1.4, lip: 0.2, cx: 3, cz: 27.5 };
     add({
         id: 'forge', title: 'The Forge', world: 'Black Glass and Lava', kind: 'bizarre', tier: 3,
-        caption: 'A conveyor at a hammer, a launch pad past it, a river of iron and an anvil with the flag in it.',
+        caption: 'A conveyor through a hammer to a deck, a kicker ramp off the end of it, a river of iron and an anvil with the flag in it.',
         theme: 'forge',
         hole: world({
             name: 'The Forge', grounded: true, par: 3, bag: ROLL,
-            blurb: 'Stay on the belt, past the hammer and over the little pad, and it throws you over the iron into the anvil. Off the belt is a putt to the pad.',
+            blurb: 'Time the hammer and the belt sets you down on the deck. Then the jump: off the ramp with the mallet, and the weight is everything. Soft is the iron, firm flies the anvil.',
             pads: [
                 pad(0, 0, 6, 5, 0, 'green'),
-                belt(1.5, 5, 3, 9, 0, 7),
-                pad(0, 5, 1.5, 9, 0, 'green'), pad(4.5, 5, 1.5, 9, 0, 'green'),
-                pad(0, 14, 6, 6, 0, 'green'),
-                sprung(3.4, 17, 0.75, 12.7),
+                belt(1.5, 5, 3, 9, 0, FG.belt),
+                pad(0, 5, 1.5, FG.deck - 5, 0, 'green'), pad(4.5, 5, 1.5, FG.deck - 5, 0, 'green'),
+                pad(1.5, 14, 3, FG.deck - 14, 0, 'green'),
+                pad(0, FG.deck, 6, FG.rl, 0, 'wood', 0, FG.rs),
                 (function () {
-                    var p = disc(3, 26.6, 4.2, 1.2);
-                    p.bumps = [channel(3, 26.6, 3.9, 2.0, 0.7)];
+                    var p = disc(3, FG.az, FG.ar, FG.ay);
+                    p.bumps = [channel(3, FG.az, FG.ring, FG.fall, FG.lip)];
                     return p;
                 })()
             ],
-            water: [A.rect(-6, 19.6, 18, 2.8, -0.3)],
+            water: [A.rect(-6, FG.deck + FG.rl, 18, FG.az - FG.ar - FG.deck - FG.rl + 0.4, -0.3)],
             extra: [
-                kerb(0, 0, 6, 0), kerb(0, 0, 0, 20), kerb(6, 0, 6, 20),
-                slider(1.5, 9.4, 1.5, 0.5, { axis: 'x', amp: 1.6, speed: 1.4, h: 0.8 }),
-                kerb(0, 19.3, 6, 19.3, 0, 0.5)
+                kerb(0, 0, 6, 0), kerb(0, 0, 0, FG.deck), kerb(6, 0, 6, FG.deck),
+                slider(2.4, 9.4, 1.2, 0.5, { axis: 'x', amp: FG.amp, speed: 1.4, h: 0.8 })
             ],
-            tee: { x: 3, z: 2 }, cup: { x: 3, z: 26.6 }
+            tee: { x: 3, z: 2 }, cup: { x: FG.cx, z: FG.cz }
         })
     });
 

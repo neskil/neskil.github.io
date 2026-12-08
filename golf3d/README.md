@@ -5252,7 +5252,7 @@ is the place.
 | The Cloud Ladder | The Cloud Armada | Four landings at four heights, 0.7 g, nothing rolls between them. |
 | Three Doors Down | Stairway Everywhere | Four landings and three doors in the floor. The left door is the sure way (through a second door to the landing by the flag, and a putt); the right one is smaller and comes out at the top of the stair, aimed down it: just enough weight to tip over the top is the ace, more is off the open far side (v1.375.0; it was a two-door ace at most weights). |
 | The Three-Body Problem | Airbrushed Black Hole | Three black holes and the cup where they cancel. |
-| The Forge | Black Glass and Lava | A belt running at a hammer, a pad over a river of iron, an anvil with a flag in it. |
+| The Forge | Black Glass and Lava | A belt through a hammer sets the ball down on a deck; then a jump off a kicker ramp the width of the lane, over a river of iron into the dish of an anvil — soft is the iron, firm flies it (v1.378.0). |
 | The Iron River | Black Glass and Lava | Sculpted. A par four off the bridge over the lava canyon to a green far below on the east bank. |
 | The Nave | Kelp Cathedral | Sculpted. A par four down the trench, a half-pipe, to a shelf levelled into one bank. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. |
