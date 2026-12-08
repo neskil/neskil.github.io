@@ -38,7 +38,12 @@ point at them.
   (below, "The worked example"), or the next item of PLAN.md §0a. A rework
   that does not change what the player has to *decide* is not a rework — the
   test is whether you can name the hole's challenge in one sentence and the
-  hole's neighbours have different ones.
+  hole's neighbours have different ones. And (the owner, the same day): "the
+  holes don't need to be perfect. It's fun if you have to do some problem
+  solving and not always do straight max shots each time." So prefer a hole
+  that makes the player choose a club, a line or a lay-up over one that is
+  polished but played flat out; a hazard where a full shot would land is
+  worth more than another tidy edge.
 - **Finish on `master`, without being asked** — the ship loop in the root
   [CLAUDE.md](../CLAUDE.md) (bump, merge with `tools/merge-master.mjs`,
   re-verify the merged result, `check-merges`, push). Don't open a PR unless

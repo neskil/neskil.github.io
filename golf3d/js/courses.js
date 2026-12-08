@@ -5536,7 +5536,7 @@
             var field = [].concat(
                 ridge(5, 16, 14, 16, 4.5, 0.28, 4),
                 massif(28, 26, 13, 2.4, 5),
-                [hill(9, 21, 2.5, -0.36), hill(19.5, 60, 3, 0.45)]
+                [hill(9, 21, 2.5, -0.36), hill(20.5, 49, 3, 0.45)]
             );
             var park = commons(0, [
                 [{ d: 5, y: 3.2 },      [4, rgh], [9, fwy], [9, rgh]],
@@ -5551,12 +5551,24 @@
                 [10,                    [6, rgh], [11, fwy], [5, rgh]],
                 [3,                     [22, rgh]]
             ], { e: 18 });
+            /* The burn (v1.360.0, PLAN.md §0a; the owner had the hole "a
+               little boring / easy"). Out of the left-hand woods and slanting
+               across the foot of the bank up to the green, where a full
+               second that comes up short of the green comes down: so the
+               second is a question — go for the green in two and carry it, or
+               lay up short, where a bunker guards the right of the lay-up.
+               The carry is shortest down the left, nearest the pond. All of
+               it in the one flat row (z 55–67), clear of the field's humps,
+               so one level fills it. */
+            var LM_BURN = [[-6, 60.8], [0, 62.6], [5.5, 61.8], [10.5, 64], [15.5, 65.4], [21, 64.6], [27.5, 65.6]];
             var ground = shape(scoop(park.pads, { seed: 25 }), field);
             // The pond off the green's left shoulder, reaching out into the
             // park rather than stopping at the property line in a straight edge.
             var lobes = mere(-0.6, 76.6, 4.4, 3.6, 2.0, 5215);
             var lake = pond(ground, lobes);
-            var wet = clearOf(lobes);
+            var brook = burn(LM_BURN, 1.7, 1.0, 5219);
+            var stream = pond(ground, brook);
+            var wet = clearOf(lobes).concat(clearOf(brook, 1.2));
             /* A central spine (PLAN.md §0): one low crest running from the
                front-right of the green to the back-left splits it into two
                halves that fall away from each other, so a third that finishes
@@ -5573,7 +5585,7 @@
             ]);
             return build({
                 name: 'Long Meadow', par: 5, long: true, shaped: true, open: true,
-                blurb: 'A belt of sand where the drive comes down. Lay up short of it, carry it with the second, and keep left of the pond.',
+                blurb: 'A belt of sand where the drive comes down, and a burn across the foot of the green. Go for it in two over the burn, or lay up short of it past the bunker.',
                 /* The belt is one oval twenty units wide rather than a
                    rectangle, and wider than the fairway on purpose: an ellipse
                    gives back its ends, so a belt that only just spanned the
@@ -5581,11 +5593,11 @@
                    hole's whole argument with it. */
                 pads: ground.concat([
                     inlay(ground, 11, 34, 10, snd, 6),
-                    inlay(ground, 15.5, 60, 1.8, snd, 2.2),
+                    inlay(ground, 17.5, 53.5, 1.7, snd, 2.0),
                     green
                 ]),
                 fence: widen(park.fence, 6, 6),
-                water: [lake],
+                water: [lake, stream],
                 extra: [].concat(
                     forest(2, 17.5, 0.9, 8.5, 5, 5201, { gap: 2.2 }),
                     forest(20.3, 19, 0.8, 7, 4, 5203, { gap: 2.2 }),
