@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.361.0';
+G3.VERSION = '1.361.1';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -370,7 +370,7 @@ G3.CONFIG = {
             normal: { TOL: 6 * Math.PI / 180,   SPAN: 15 * Math.PI / 180, FLOOR: 0.75 },
             hard:   { TOL: 1.8 * Math.PI / 180, SPAN: 7 * Math.PI / 180,  FLOOR: 1 }
         },
-        TIGHTEN: 0.35,
+        TIGHTEN: 0.45,   // 0.35 until v1.361.1 (the owner: "too easy, especially on long shots")
         TIMING: {
             /* Rhythm also asks for a sensible pace: the swipe up near PACE
                seconds, PACE_TOL doublings either side clean, PACE_SPAN more
@@ -447,10 +447,11 @@ G3.CONFIG = {
         /* Past a full swing a bad swipe costs more than its share: every
            consequence — the push or pull, the bend, the weight — is
            multiplied by 1 + OVER_MULT × the overdraw, so the top of the bar
-           costs 1.75× what the same swipe costs at 100%. It was 2.5×, which
-           the owner found a lot for a swing a quarter past full. The tempo's
+           costs 1.8× what the same swipe costs at 100%. It was 2.5×, which
+           the owner found a lot for a swing a quarter past full; 1.6× until
+           v1.361.1, when the long shots felt too easy again. The tempo's
            clean band narrows there by TIGHTEN, like the line's. */
-        OVER_MULT: 0.6,
+        OVER_MULT: 0.8,
         /* Putting (a club with no loft). TOL is the line's clean band as a
            share of the feel's, MULT what a miss costs over a full swing's, and
            JAB how much long a fully rushed stroke runs — on a putt a snatch

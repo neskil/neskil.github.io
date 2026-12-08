@@ -4842,10 +4842,11 @@ body.compact-ui .picker { padding-top: 52px; }
    but not so narrow a thumb misses it (the owner, v1.180.0 "smaller", then
    v1.208.0 "make the touch box bigger": it was 42%, at most 240px; 60%/300px
    until v1.357.1 narrowed where a swing may start — the thumb still ranges
-   wide once it is down, since the lane holds the pointer). The
+   wide once it is down, since the lane holds the pointer; 50%/250px until
+   v1.361.1, "a bit bigger"). The
    same numbers as game.js `laneNatural`, which sizes it round the bag. */
 @media (max-width: 640px), (pointer: coarse) {
-    .swipe { width: min(50%, 250px); }
+    .swipe { width: min(56%, 280px); }
 }
 .swipe.held { cursor: grabbing; background: rgba(18, 20, 14, 0.14); border-color: rgba(201, 163, 82, 0.45); }
 .swipe-svg {

@@ -2008,7 +2008,12 @@
         var lane = $('swipe');
         var stage = $('stage').getBoundingClientRect();
         var ctl = document.querySelector('.controls .ctl-row').getBoundingClientRect();
-        var top = Math.round(stage.height * 0.43);
+        /* A phone's lane starts a little higher (v1.361.1, the owner: "make
+           the touch area a bit bigger … still a bit too easy, especially on
+           long shots"): a taller lane is a longer pull for a full swing
+           (`swipeLength`), and a longer thumb stroke is harder to keep on
+           its line. */
+        var top = Math.round(stage.height * (laneSmall() ? 0.40 : 0.43));
         var bottom = Math.round(ctl.top - stage.top - 34);
         /* On a phone it stops short of the controls (the owner, v1.180.0: "a
            bit smaller on mobile"). The pull is measured off the lane's height
@@ -2053,14 +2058,14 @@
     /* A phone, or anything held in the hand: the same test the view row
        folds on (`viewCtlOpenByDefault`), and the same one style.css narrows
        `.swipe` under. */
-    var LANE_SHORT = 0.95;   // 0.82 until v1.208.0 ("make the touch box bigger")
+    var LANE_SHORT = 1;      // 0.82 until v1.208.0 ("make the touch box bigger"), 0.95 until v1.361.1 ("bigger" again)
     function laneSmall() {
         return !!(window.matchMedia && window.matchMedia('(max-width: 640px), (pointer: coarse)').matches);
     }
 
     // The lane's width before the bag has its say; style.css's `.swipe`.
     function laneNatural(stage) {
-        return laneSmall() ? Math.min(stage.width * 0.5, 250) : Math.min(stage.width * 0.64, 290);
+        return laneSmall() ? Math.min(stage.width * 0.56, 280) : Math.min(stage.width * 0.64, 290);
     }
 
     /* On a phone held upright the lane's lower corner stood over the bag:
