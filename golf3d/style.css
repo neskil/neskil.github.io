@@ -6630,12 +6630,16 @@ body.lane-swing .swipe-hint {
 }
 
 /* Six columns: the two doors across the top, the three showcases (every
-   kind, mini golf, the long game) a third each, then the challenge, the
-   simulator and the draw a third each. The long game used to be one deal in four inside a
+   kind, mini golf, the long game) a third each, then the challenge and the
+   simulator a half each; the draw is full width under the doors. The long game used to be one deal in four inside a
    single Showcase button, and easy to never meet (v1.189.0). */
 .menu-featured { grid-template-columns: repeat(6, 1fr); }
 .menu-featured .showcase-go { grid-column: span 2; }
-.menu-featured .challenge-go, .menu-featured .sim-go, .menu-featured .surprise-cell { grid-column: span 2; }
+.menu-featured .challenge-go, .menu-featured .sim-go { grid-column: span 3; }
+/* The draw sits right under the two doors, the full width: play on the
+   left, the rules on a strip down its right side. */
+.menu-featured .surprise-cell { grid-column: 1 / -1; grid-template-rows: none; grid-template-columns: 1fr auto; }
+.menu-featured .surprise-cell .sh-opts { width: auto; border-top: 0; border-left: 1px solid color-mix(in srgb, #c4b5fd 26%, transparent); padding: 0.4rem 0.9rem; }
 /* Surprise me and Customize rules as one unified card: play on top,
    rules strip across the bottom so both have full width on mobile and desktop. */
 .surprise-cell {
@@ -6709,6 +6713,8 @@ body.lane-swing .swipe-hint {
     .menu-featured .sh-go b { font-size: 0.86rem; }
     .sh-opts { padding: 0.32rem 0.4rem; font-size: 0.68rem; gap: 0.28rem; }
     .sh-opts .ico { width: 13px; height: 13px; }
+    .menu-featured .surprise-go { flex-direction: row; justify-content: flex-start; gap: 0.6rem; padding: 0.55rem 0.7rem; text-align: left; min-height: 0; }
+    .menu-featured .surprise-cell .sh-opts { flex-direction: column; padding: 0.35rem 0.6rem; }
     .menu-sec { margin: 0.35rem 0 0; }
     .menu-sec span { font-size: 0.74rem; }
     .menu-new { font-size: 0.8rem; margin-bottom: 0.55rem; }
