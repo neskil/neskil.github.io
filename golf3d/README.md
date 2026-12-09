@@ -881,7 +881,11 @@ shots", and then for it to be indoors. So the range is a simulator bay now:
 - **Practise**: seven shots — stock, draw, fade, spinner, high & soft, low
   punch, max drive — each with what it is, how to drag it (with a drawing of
   the drag), how to play it on the dev meter, what the monitor should show,
-  and a `check` that marks every ball against it.
+  and a `check` that marks every ball against it. The drawing is animated: a
+  thumb plays the pull, a beat, and the quicker swipe (game.js `dragPic`).
+  There is no shape picker any more, so the shot being practised sets the
+  shape a swipe cannot (`drillShape`): Low punch plays every straight swipe
+  topped; on the meter, Draw, Fade and Spinner set theirs too.
 - **My bag**: average carry and total per club over full, straight, unshaped
   shots (`MONITOR_KEY`), so the course's club choice has numbers behind it.
 - It is folded to a one-line strip on a phone; tap for the rest. While it is

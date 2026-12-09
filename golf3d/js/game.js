@@ -1561,12 +1561,27 @@
         else if (id === 'spin') { back = 'M30 70 L30 30'; note = '<circle cx="30" cy="30" r="3.5" class="stop"/>'; }
         else if (id === 'bomb') up = 'M30 18 L30 86';
         var low = id === 'bomb' ? 86 : 70;
+        back = back.replace('M30 70', 'M30 ' + low);
+        /* A thumb plays the drag over and over (the owner: "would be cool if
+           they were animated"): down the pull at an even pace, a beat at the
+           bottom, then back up two to three times quicker, as the steps say,
+           and a moment's rest before the next. The motion is one path, the
+           pull and the swipe joined, with keyPoints set by each part's
+           length so the two speeds come out right; a curve is counted a
+           tenth longer than its chord. */
+        var top = +back.split(' ').pop();
+        var pull = low - 18, swipe = (low - top) * (back.indexOf('Q') >= 0 ? 1.1 : 1);
+        var f = (pull / (pull + swipe)).toFixed(3);
+        var motion = up + ' ' + back.replace(/^M\S+ \S+ /, '');
+        var thumb = '<circle r="5" class="thumb"><animateMotion dur="2.6s" repeatCount="indefinite" calcMode="linear"' +
+            ' keyPoints="0;' + f + ';' + f + ';1;1" keyTimes="0;0.45;0.55;0.72;1" path="' + motion + '"/>' +
+            '<animate attributeName="opacity" dur="2.6s" repeatCount="indefinite" values="0;1;1;1;0;0" keyTimes="0;0.05;0.72;0.78;0.86;1"/></circle>';
         return '<svg class="lm-pic" viewBox="0 0 60 96" aria-hidden="true">' +
             '<line x1="8" y1="18" x2="52" y2="18" class="start"/>' +
             (id === 'bomb' ? '<line x1="14" y1="70" x2="46" y2="70" class="line"/>' : '') +
             '<path d="' + up + '" class="down"/>' +
-            '<path d="' + back.replace('M30 70', 'M30 ' + low) + '" class="upw"/>' +
-            '<circle cx="30" cy="18" r="4" class="press"/>' + note + '</svg>';
+            '<path d="' + back + '" class="upw"/>' +
+            '<circle cx="30" cy="18" r="4" class="press"/>' + note + thumb + '</svg>';
     }
 
     /* ── the swing gate ─────────────────────────────────────────────────────
@@ -1661,8 +1676,24 @@
         return ['straight'].concat(list);
     }
 
+    /* On the range, the shot being practised sets the shape there is no
+       longer a picker for (the owner: "the topped shot doesn't exist"). The
+       low punch is the ball played back in the stance: topped, on any
+       swing. On the meter, which has no bow and no let-go, the draw, the
+       fade and the spinner are set the same way; on the touch swing those
+       three are swung, so only the punch is. */
+    var DRILL_SHAPE = { low: 'topped', draw: 'draw', fade: 'fade', spin: 'backspin' };
+    function drillShape() {
+        if (!state || !state.course || !state.course.isRange || !lm.drill) return null;
+        var want = DRILL_SHAPE[lm.drill];
+        if (!want || (want !== 'topped' && styleLive() === 'swipe')) return null;
+        return (state.club.shapes || []).indexOf(want) >= 0 ? want : null;
+    }
+
     function shapeNow() {
         if (!state) return 'straight';
+        var d = drillShape();
+        if (d) return d;
         var s = state.aim.shape || 'straight';
         return shapesOf().indexOf(s) >= 0 ? s : 'straight';
     }
