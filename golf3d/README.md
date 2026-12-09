@@ -4607,6 +4607,12 @@ Two consequences worth knowing:
   the way is the base, down in the mouth of the cup, and the pin is still
   scenery rather than simulation: nothing stops the ball, so when one drops the
   pin rattles instead, which is what your ear is expecting under the cup sound.
+  **On a long hole the pole is solid high up** (v1.391.0, `physics.js →
+  pinContact`, `CONFIG.PIN`): from 0.3 over the lip to its top it is a
+  vertical cylinder the ball comes off softly (restitution 0.3 across it, 85%
+  of the pace along it), with a clink and a shake. Below that it is still
+  scenery, so putts and low run-ups play as before; a pitch flown at the
+  flag can hit it and drop, or be knocked away. Mini golf pins are scenery.
 
 On a tilted green the liner is sunk vertically, so one side of the rim sits
 proud of the grass. That is not a bug and it is not corrected: it is what a real

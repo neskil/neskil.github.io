@@ -2510,6 +2510,40 @@
        and its floor is a pad like any other (see surfaceUnder). "Holed" is then
        a statement about geometry rather than a threshold: the ball is under the
        rim and has not got the vertical speed to climb back out. */
+    /* The flagstick, on a long hole: a vertical pole stood in the middle of
+       the cup, solid from CONFIG.PIN.LOW over the lip to its top. A substep
+       moves the ball at most half its radius (advance), well inside ball +
+       pole, so a point test cannot step through it. The ball comes off the
+       pole across its axis at RESTITUTION and keeps GRIP of its pace along
+       it; what it does vertically is untouched, so a ball dropping on to the
+       pin from above still falls into the cup. Low down it is not there at
+       all, which keeps every putt as it was. */
+    function pinContact(world, events) {
+        var b = world.ball, hole = world.hole, cup = hole.cup, P = C.PIN;
+        var R = G3.ballR(hole), reach = R + P.R;
+        var dx = b.x - cup.x, dz = b.z - cup.z;
+        if (dx > reach || dx < -reach || dz > reach || dz < -reach) return false;
+        if (b.y < cup.y + P.LOW || b.y > cup.y - G3.cupDepth(hole) + P.TOP + R) return false;
+        var d2 = dx * dx + dz * dz;
+        if (d2 >= reach * reach) return false;
+        var d = Math.sqrt(d2), nx, nz;
+        if (d > 1e-6) { nx = dx / d; nz = dz / d; }
+        else {
+            // Dead centre: send it back the way it came.
+            var h = Math.sqrt(b.vx * b.vx + b.vz * b.vz) || 1;
+            nx = -b.vx / h; nz = -b.vz / h;
+        }
+        var vn = b.vx * nx + b.vz * nz;
+        b.x = cup.x + nx * reach;
+        b.z = cup.z + nz * reach;
+        if (vn >= 0) return false;          // already leaving it
+        var tx = b.vx - vn * nx, tz = b.vz - vn * nz;
+        b.vx = tx * P.GRIP - vn * P.RESTITUTION * nx;
+        b.vz = tz * P.GRIP - vn * P.RESTITUTION * nz;
+        events.pinHit = Math.max(events.pinHit || 0, -vn);
+        return true;
+    }
+
     function cupContact(world, events) {
         var b = world.ball, hole = world.hole, cup = hole.cup;
         var R = G3.ballR(hole), H = G3.holeR(hole), k = H / C.HOLE_R;
@@ -3196,6 +3230,7 @@
         if (world.loopFor > 0) world.loopFor -= dt;
         else if (hole.loops && takeLoop(world, events)) return;
 
+        if (hole.cup && G3.longHole(hole)) pinContact(world, events);
         if (cupContact(world, events)) return;
         if (drown(world, events)) return;
         if (swallowed(world, events)) return;
@@ -3649,6 +3684,7 @@
         spray: spray,
         sprayShot: sprayShot,
         advance: advance,
+        pinContact: pinContact,
         settle: settle,
         done: done,
         simulateShot: simulateShot,

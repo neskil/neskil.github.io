@@ -1263,6 +1263,33 @@
                     var w = shootFrom(long, { x: 10, z: 2 }, 0, lag);
                     return w.sunk && approx(w.ball.y, long.cup.y - G3.cupDepth(long) + G3.ballR(long), 1e-9);
                 })());
+
+            /* The flagstick (physics.js → pinContact): solid high up on a long
+               hole, scenery low down and on every mini golf hole. */
+            function atPin(hole, y, vz) {
+                var w = P.createWorld(hole, { x: hole.cup.x, z: hole.cup.z - 1, y: y }, 0), i, hit = false, ev;
+                P.launch(w, 0, 1, 0);       // for the shot's own bookkeeping; the flight is set below
+                w.grounded = false; w.inAir = true; w.moving = true;
+                w.ball.vx = 0; w.ball.vy = 0; w.ball.vz = vz;
+                for (i = 0; i < 30 && !w.sunk && !w.out; i++) {
+                    ev = P.advance(w, 1 / 120);
+                    if (ev.pinHit) hit = true;
+                }
+                return { w: w, hit: hit };
+            }
+            var high = atPin(long, long.cup.y + 1.2, 12);
+            assert('a long hole\'s flagstick turns a ball flown into it high up',
+                high.hit && high.w.ball.vz < 0 && high.w.ball.z < long.cup.z,
+                'vz ' + high.w.ball.vz.toFixed(2) + ' z ' + high.w.ball.z.toFixed(2));
+            assert('…and gives back only a little of the pace',
+                -high.w.ball.vz < 12 * (C.PIN.RESTITUTION + 0.05));
+            var over = atPin(long, long.cup.y + C.PIN.TOP + 0.5, 12);
+            assert('…and a ball flown over the top of it carries on',
+                !over.hit && over.w.ball.vz > 11);
+            var minPin = lab({ pads: [A.pad(0, 0, 20, 40, 0, 'green')], tee: { x: 10, z: 2 }, cup: { x: 10, z: 8 } });
+            var mp = atPin(minPin, minPin.cup.y + 1.2, 12);
+            assert('a mini golf flag is still scenery: the same ball goes straight through',
+                !mp.hit && mp.w.ball.vz > 11);
         })();
 
         /* ── course data ───────────────────────────────────────────────── */

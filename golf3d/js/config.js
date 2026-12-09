@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.390.5';
+G3.VERSION = '1.391.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1595,6 +1595,16 @@ G3.CONFIG.LONG_M = 5.5;
    golf seat (render.js `seatLook`): one number, everywhere on the hole, so
    the ball takes the same share of the screen from the tee to the cup. */
 G3.CONFIG.LONG_BALL = { BALL: 0.45, CUP: 0.6, SEAT: 0.6 };
+
+/* The flagstick on a long hole is solid from LOW over the lip to its top
+   (physics.js → pinContact; the owner, v1.391.0: "The flag in long game should be
+   a thing you can hit right? At least high up?"). Below LOW it is still
+   scenery, so every putt and low run-up plays exactly as it did and a putt at
+   the flag still drops. R is the pole as drawn (render.js tapers 0.021–0.030),
+   TOP its height over the floor of the cup; a struck pole is a flexible stick
+   in a liner, so it gives back little (RESTITUTION, across it) and takes some
+   of the pace along it (GRIP). Mini golf pins stay scenery. */
+G3.CONFIG.PIN = { R: 0.026, LOW: 0.3, TOP: 2.25, RESTITUTION: 0.3, GRIP: 0.85 };
 
 /* The follow seat's lift over a bank behind the ball (render.js →
    easedLift): a critically damped spring of SIGHT_EASE per second, so a lift
