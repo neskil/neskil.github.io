@@ -154,7 +154,7 @@ later copy, and its new score moves it in the queue.
 | 10 | The Orrery (`world-orrery:0`) | 2 | doesn't fit the library; books as obstacles | the arm | **reworked v1.369.0**: a reading table like the library's own (square, a walnut lip, the rug of the aisle under it) with the orrery's brass sun on it, the arm swinging round the sun as before, and a row of books across the table with one taken out on the line to the flag; two stacks in the corners. Through the gap while the arm is over on the right (one book wide), or round the left end of the row for a sure two. The bot with hands 1.50 → 2.00: aces a round in five, threes a round in five. Not yet re-rated |
 | 11 | Whispering Gallery (`prism:0`) | 2 | boring | — | **replaced v1.354.0**: not kept in Curio Hall |
 | 12 | The Dish (`prism:1`) | 2 | too easy | — | **replaced v1.354.0**: not kept in Curio Hall |
-| 13 | Change Ringing (`clockwork:2`) | 2 | weird, no clear goal | — | open |
+| 13 | Change Ringing (`clockwork:2`) | 2 | weird, no clear goal | — | **reworked v1.392.4**: the pin was hidden behind the wall and the ace was a bounce off a machine at the right moment. Now the pin is in sight over the wall at the bottom of a gentle dip, and each door has its clock just behind it (a quick bat on the right, a slow bell on the left): through either on its beat and the dip gathers you to the pin; mistimed, the machine sends you off. Hole lab 0.33% → 0.06% (a closer's share); the bot with hands 2.0 → 2.2. Not yet re-rated |
 | 14 | The Nave (`world-nave:0`) | 2 | camera is broken | — | open — the follow seat has no test against the world's own meshes (HANDOFF → The Nave); needs a seat that pulls in when the world's depth is nearer than the ball |
 | 15 | The Rain Pond (`world-savanna:0`) | 2 | longer; water looks off, natural look not an overlay | — | open |
 | 16 | Half Moon (`halfmoon:0`) | 3 | course too uniform; cup should be on the incline | — | **reworked v1.370.0**: the cup up on the moon — a short flight, a level landing with the cup on it (half a unit right of the middle, in a horseshoe open up the hill) and the moon climbing on to its round top — so the ball goes up past the cup and is fed back down into it. No longer the same plan as The Gateway. Hole lab 0.75% → 0.65%; the bot with hands 2.02 → 1.88. Not yet re-rated |
@@ -387,6 +387,8 @@ Kept in HANDOFF.md, one section per copy ("From the forge's feedback …").
 Those were written before this file and hold the notes but not every score.
 
 ## What changed since the last copy
+
+- **v1.392.4**: Change Ringing reworked (polish queue, top open row).
 
 - **v1.392.0** (the copy of 2026-12-09): batch 8's two keeps went into the
   World Tour (The Glass Birches `birches`, Sheer Ice `sheerice`); the recipe

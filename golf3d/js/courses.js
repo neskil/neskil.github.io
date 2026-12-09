@@ -6983,8 +6983,8 @@
         }),
         build({
             /* Two doors in one wall, and a different clock behind each of
-               them: a bat on the left running fast, a bell on the right
-               running slow. Neither door is harder to hit than the other. What
+               them: a bat on the player's right running fast, a bell on the
+               left running slow. Neither door is harder to hit than the other. What
                differs is what you have to know before you take the shot,
                because the machine behind a door is the one thing a door hides.
 
@@ -6997,32 +6997,36 @@
                doors are then a metre apart — which is the polite version of
                this hole, and the card says par three either way. */
             name: 'Change Ringing', par: 3,
-            blurb: 'Two doors in one wall, a clock behind each, and the pin tucked behind the wall between them. Come through on the angle.',
-            /* The pin was at the far end, four units past both machines,
-               where the ace was a fluke (0.011%); then behind the wall between
-               the doors (v1.149.0), where it was a fair share but did not
-               need either clock — the machines stood three units further up
-               and a ball through a door on the angle went off the east rail
-               to the pin under them, at any moment of either beat.
+            blurb: 'Two doors, a clock behind each — a quick bat on the right, a slow bell on the left. Through either on its beat and the dip behind the wall rolls you to the pin.',
+            /* Reworked v1.392.4 (the owner, v1.390.5, 2/10: "Werid hole with
+               no clear goal"). The pin was hidden behind the wall between
+               the doors and the ace was a bounce off a machine at the right
+               moment, which nobody could read from the tee.
 
-               So the clocks came down to the doors (v1.278.0). Each one turns
-               just behind its own door, and the ace is through the door and
-               *off the machine*: the bell on the right sends a ball that
-               meets it at the right moment back across to the pin, and the
-               same shot half a turn later is sent up the hole instead. Swept
-               at twelve moments of the beat, nearly every shot that aces does
-               so at one to four of them, where before fifteen aced at all
-               twelve. The line at the flag is still the wall. */
-            pads: [pad(0, 0, 8, 11.6)],
+               Now the goal is in sight and the clocks are the whole question:
+               the pin sits at the bottom of a broad dip behind the wall, in
+               plain view over it, and anything through either door at a
+               sensible weight is gathered towards it. Behind each door its
+               machine turns: the bat on the player's right fast, the bell on
+               the left slow (an easier beat to count).
+               Mistime it and the machine sends you back through or off to
+               the side. Short of the wall is the lay-up, and then each door
+               is a short putt on its beat. The line at the flag is the wall
+               between the doors. */
+            pads: [(function () {
+                var p = pad(0, 0, 8, 13.4);
+                p.bumps = [mesa(4, 10.4, 1.3, 1.4, -0.12)];   // the dip round the pin
+                return p;
+            })()],
             extra: [].concat(
-                aperture(-0.2, 7, 4.4, 0.4, { gap: 1.4, at: 2.2, h: 1.7, head: 1.15 }),
-                aperture(4.2, 7, 4.0, 0.4, { gap: 1.4, at: 2.0, h: 1.7, head: 1.15 }),
+                aperture(-0.2, 6.4, 4.4, 0.4, { gap: 1.4, at: 2.2, h: 1.7, head: 1.15 }),
+                aperture(4.2, 6.4, 4.0, 0.4, { gap: 1.4, at: 2.0, h: 1.7, head: 1.15 }),
                 [
-                    flipper(1.7, 8.9, 2.4, { rest: -0.45, arc: 0.95, speed: 2.4 }),
-                    spinner(6.6, 9.0, 2.8, 0.4, { spin: 1.5 })
+                    flipper(1.9, 7.6, 2.0, { rest: -0.45, arc: 0.95, speed: 2.4 }),
+                    spinner(6.2, 7.8, 2.2, 0.4, { spin: 1.0 })
                 ]
             ),
-            tee: { x: 4, z: 1.6 }, cup: { x: 3.8, z: 8.6 }
+            tee: { x: 4, z: 1.6 }, cup: { x: 4, z: 10.4 }
         }),
         build({
             /* Over the weir, which is the one place on a mill where the water
