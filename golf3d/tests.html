@@ -5557,8 +5557,13 @@
                         assert('every club down the bag carries and finishes shorter than the one above it',
                             bad.length === 0, bad.join('; '));
                         var w3f = flight(longF, club('wood3')), i5f = flight(longF, club('iron5'));
-                        assert('the 5 iron flies higher than the 3 wood',
-                            i5f.top > w3f.top + 1, i5f.top.toFixed(1) + ' m vs ' + w3f.top.toFixed(1) + ' m');
+                        /* It used to say the 5 iron flies higher. The owner
+                           found the 3 wood's 14 m too low and short (v1.392.6)
+                           and it climbs as high as a 5 iron now, as a real one
+                           does; what still tells them apart is that the iron
+                           comes down steeper, which is why it holds a green. */
+                        assert('the 5 iron comes down steeper than the 3 wood',
+                            i5f.fall > w3f.fall + 2, i5f.fall.toFixed(1) + '° vs ' + w3f.fall.toFixed(1) + '°');
                     })();
                     var tp = flight(longF, dr, true);
                     assert('a topped drive in the air is not lifted', tp.top < la.top * 0.5,
