@@ -209,7 +209,7 @@ later copy, and its new score moves it in the queue.
 | 65 | The Maelstrom (`world-maelstrom:0`) | 7 | too easy; moves with the camera | — | **too easy: reworked v1.386.0**. A full-power putt aimed 4° left died in the cup (the putter's pace is a governor) and the whole far half was railed, so firm was never flung off (bot with hands 1.90). The rail is open behind the flag and the cup back and left, past the putter: a judged mallet, 0.15% of the sweep, bot with hands 2.23. Still open: it moves with the camera (Slack Water's renderer issue, #19) |
 | 66 | Prism (`prism:4`) | 7 | the only fun one on its course | everything | **moved v1.354.0** to `curio:2` (Curio Hall, hall of light), unchanged |
 | 67 | Magna Save (`parlour:3`) | 7 | magnetic strip should be smooth; harder start | — | open |
-| 68 | The Drop (`quarry:1`) | 7 | remove the stone | the rest | **fixed v1.392.0**: the stone on top of the heap is gone |
+| 68 | The Drop (`quarry:1`) | 7 | remove the stone | the rest | **tried v1.392.0 and put back**: without the stone a full putt rides over the heap and drops (tests.html: a putt at the flag never drops), whatever the heap's shape or the cup's spot. Open: needs another way to shut the straight line |
 | 69 | Elbow Point (`whinstone:5`) | 7 | (no note) | — | — |
 | 70 | Aurora Drift (`world-fjord:0`) | 7 | a little wider and more inclined | — | open |
 | 71 | The Elbow (`parkland:2`) | 8 | "Great! All around" | everything | — |
@@ -392,8 +392,8 @@ Those were written before this file and hold the notes but not every score.
   World Tour (The Glass Birches `birches`, Sheer Ice `sheerice`); the recipe
   drops its mini lean; no batch 9 was forged (CLAUDE.md → "Rework, don't
   add"). The 34 released lines went into the queue (above): The Weir
-  reworked, The Backboard starts with the mallet, The Drop's stone gone,
-  The Spoil Tip hands you the putter on top. The rest are open, worst first.
+  reworked, The Backboard starts with the mallet, The Drop's stone tried
+  out and put back (the straight putt dropped without it), The Spoil Tip hands you the putter on top. The rest are open, worst first.
 
 - **v1.354.0**: Curio Hall replaces the three Freeform courses (above). The
   polish queue's Prism Pavilion rows are marked replaced.

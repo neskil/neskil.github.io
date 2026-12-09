@@ -5266,7 +5266,7 @@
                  the middle, right rides round to the flag, and too much rides
                  the rim and runs on past it.
                - **The spoil heap.** A grassed-over heap in the middle of the
-                 green (`mesa`) stands on the line from the
+                 green (`mesa`, a stone on top) stands on the line from the
                  tee to the pin, so the drop at the flag runs up its flank and
                  is turned away — the putt at the flag never drops — and a
                  drop that lands on it rolls off it.
@@ -5334,10 +5334,13 @@
                 arc(10.55, 0.83 + 50, 50, -Math.PI / 2 - 0.0115, -Math.PI / 2 + 0.0115,
                     { t: 0.34, base: -0.35, h: 1.25, drawn: 'rock', n: 1 }),
                 arc(13.67 - 50, 5.2, 50, -0.037, 0.037,
-                    { t: 0.34, base: -0.35, h: 1.25, drawn: 'rock', n: 2 })),
-            /* The stone that stood on top of the heap is gone (the owner,
-               v1.390.5, 7/10: "Remove the stone"): the grassed heap turns
-               the drop at the flag on its own. */
+                    { t: 0.34, base: -0.35, h: 1.25, drawn: 'rock', n: 2 }),
+                /* A stone on top of the heap. The owner (v1.390.5, 7/10):
+                   "Remove the stone" — tried in v1.392.0 and put back: without
+                   it a full putt rides over the heap and drops, at any heap
+                   shape tried (taller, wider, steeper) and with the cup moved.
+                   Taking it out needs another way to shut the straight line. */
+                [crag(DROP.heap.x + 0.1, DROP.heap.z - 0.1, { s: 0.8, h: 0.7 })]),
             tee: { x: 2.5, z: 1.5 }, cup: { x: 7.4, z: 13.9 },
             decor: [
                 waterfall(0.8, 4.0, 2.3, { w: 1.3 }),           // a spring out of the face under the tee
@@ -6976,7 +6979,7 @@
                the back rail and round, past the first bell on its turn, and
                the line at the flag meets the corner. The second bell is what
                a ball that comes round too fast runs on into. */
-            tee: { x: 2.5, z: 1.5 }, cup: { x: 6.1, z: 7.2 }
+            tee: { x: 2.5, z: 1.5 }, cup: { x: 7.4, z: 13.9 }
         }),
         build({
             /* Two doors in one wall, and a different clock behind each of
