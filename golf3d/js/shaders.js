@@ -230,8 +230,9 @@
 
     var WATER_FS = [
         'uniform vec3 deep, shallow, skyColour, skyTop, sunColour, fogColour, sunDir;',
-        'uniform float time, gloss, rain, fogNear, fogFar, alpha, chop;',
+        'uniform float time, gloss, rain, fogNear, fogFar, alpha, chop, envMix;',
         'uniform vec2 wind;',
+        'uniform samplerCube envMap;',
         // The cup's mouth (render.js → openCup): a sea or a pond under a
         // raised green reaches into the shaft of a cup cut deeper than the
         // deck it stands on, and showed as a puddle at the bottom of the hole.
@@ -281,19 +282,15 @@
         '  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);',
         '}',
 
-        /* A stand-in for the sky dome, cheap enough to call per fragment. It
-           is deliberately *not* the sky shader: the clouds are the expensive
-           half of that one and a cloud reflected in chop is a grey smear, but
-           the gradient, the sun and the horizon haze are the three things the
-           eye actually checks a reflection against. Sharing the dome uniforms
-           is what keeps the sea under the same weather as the sky above it. */
+        /* Fallback stand-in for the sky dome when no scene cubemap is active
+           (e.g. live World Tour portals). Kept strictly in linear space — it
+           never mixes into unconverted sRGB `fogColour`, which previously
+           washed grazing pond reflections out to bright milky white. */
         'vec3 skyAt(vec3 r){',
-        '  vec3 c = mix(skyColour, skyTop, smoothstep(0.0, 0.5, max(r.y, 0.0)));',
+        '  vec3 c = mix(skyColour * 0.85, skyTop, smoothstep(0.0, 0.48, max(r.y, 0.0)));',
         '  float sd = max(dot(r, sunDir), 0.0);',
-        '  c += sunColour * (pow(sd, 26.0) * 0.55 + pow(sd, 5.0) * 0.10) * gloss;',
-        // Reflections of the horizon are reflections of the fog, or the sea
-        // meets the sky in a hard line the sky itself does not have.
-        '  return mix(c, fogColour, smoothstep(0.16, -0.03, r.y));',
+        '  c += sunColour * (pow(sd, 26.0) * 0.50 + pow(sd, 5.0) * 0.09) * gloss;',
+        '  return c;',
         '}',
         '#endif',
 
@@ -337,19 +334,19 @@
            camera goes overhead — which is exactly what this replaced. */
         '  vec2 g = vec2(0.0);',
         '  float hgt = 0.0, hsum = 1e-4;',
-        '  train(g, hgt, hsum, w, 1.27, 0.046 * chop, 1.31, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(w + wp * 0.75), 2.11, 0.026 * chop, 1.77, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(w - wp * 1.35), 3.67, 0.014 * chop, 2.39, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(-w + wp * 0.45), 6.31, 0.0072 * chop, 3.07, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(w * 0.35 - wp), 9.87, 0.0036 * chop, 4.13, p, t, fp);',
+        '  train(g, hgt, hsum, w, 1.27, 0.052 * chop, 1.31, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(w + wp * 0.75), 2.11, 0.034 * chop, 1.77, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(w - wp * 1.35), 3.67, 0.020 * chop, 2.39, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(-w + wp * 0.45), 6.31, 0.0105 * chop, 3.07, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(w * 0.35 - wp), 9.87, 0.0052 * chop, 4.13, p, t, fp);',
         '#ifdef PRETTY',
         /* Three more, an octave apart and on bearings of their own. They are
            only ever visible within a few metres of the camera — the footprint
            test above deletes them well before the middle distance — which is
            exactly the range where the plain sea reads as smooth plastic. */
-        '  train(g, hgt, hsum, normalize(-w - wp * 0.62), 14.30, 0.0021 * chop, 5.21, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(w * 1.4 + wp * 0.28), 21.70, 0.0012 * chop, 6.47, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(wp * 0.9 - w * 0.2), 33.10, 0.0007 * chop, 8.03, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(-w - wp * 0.62), 14.30, 0.0028 * chop, 5.21, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(w * 1.4 + wp * 0.28), 21.70, 0.0016 * chop, 6.47, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(wp * 0.9 - w * 0.2), 33.10, 0.0009 * chop, 8.03, p, t, fp);',
         '#endif',
 
         /* A burn runs (long game only, FLOW). Two ripple trains whose crests
@@ -396,31 +393,51 @@
         '    vec2 q = p * 6.0 + w * t * 0.6;',
         '    float c0 = vnoise2(q);',
         '    g += vec2(c0 - vnoise2(q + vec2(0.11, 0.0)),',
-        '              c0 - vnoise2(q + vec2(0.0, 0.11))) * 0.9 * mk * chop;',
+        '              c0 - vnoise2(q + vec2(0.0, 0.11))) * 0.95 * mk * chop;',
         '  }',
         '#endif',
 
         '  vec3 n = normalize(vec3(-g.x, 1.0, -g.y));',
         '  float ndv = max(dot(n, v), 0.0);',
 
-        // Schlick, with water's 0.02 at normal incidence. This is the whole
-        // trick: a mirror at the horizon, a pond at your feet.
+        // Schlick Fresnel with water's 0.02 at normal incidence.
         '  float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);',
-        '  vec3 body = mix(deep, shallow, clamp(ndv * 1.25, 0.0, 1.0));',
-        /* What the surface is reflecting. Flat, in the cheap sea — one colour
-           for the whole sheet, which is right about the average and wrong
-           about everything else. In the pretty one the view ray is actually
-           bounced off the wave it landed on, so the reflection moves with the
-           water: the sun's streak, the bright half of the sky on the faces
-           tilted up towards it, the haze on the ones tilted towards the
-           horizon. Same Fresnel either way — only the thing on the far side
-           of it changes. */
-        '#ifdef PRETTY',
-        '  vec3 refl = skyAt(reflect(-v, n));',
-        '#else',
-        '  vec3 refl = skyColour;',
+        '  vec3 body = mix(deep * 0.65, shallow * 0.95, clamp(ndv * 1.15, 0.0, 1.0));',
+        '#ifdef SHORE',
+        '  {',
+        // Beer-Lambert depth absorption: deep centres darken cleanly while the
+        // shallow rim stays clear and lets the submerged bank read through.
+        '    float dep0 = max(vShore.y, 0.0);',
+        '    float depthT = 1.0 - exp(-dep0 * 1.75);',
+        '    body = mix(shallow * 0.82, deep * 0.52, depthT);',
+        '  }',
         '#endif',
-        '  vec3 col = mix(body, refl, clamp(fres, 0.0, 0.92));',
+
+        /* What the surface is reflecting: the hole's own baked environment
+           cubemap (real sky dome + clouds + surrounding trees, banks, hills
+           and clubhouse — zero per-frame render cost), with a linear sky
+           fallback when no cubemap is active. Soft-compressing high-luminance
+           horizon reflections keeps bright sky haze from washing a pond out
+           to milk while preserving full contrast on reflected trees, hills,
+           clubhouse and clouds. */
+        '  vec3 r = reflect(-v, n);',
+        '  vec3 rs = normalize(vec3(r.x, max(r.y, 0.01), r.z));',
+        '#ifdef PRETTY',
+        '  vec3 refl = skyAt(rs);',
+        '#else',
+        '  vec3 refl = mix(skyColour * 0.85, skyTop, smoothstep(0.0, 0.50, max(rs.y, 0.0)));',
+        '#endif',
+        '  if (envMix > 0.001) {',
+        '    vec3 envC = textureCube(envMap, rs).rgb;',
+        '    envC = envC / (vec3(1.0) + envC * 0.55);',
+        '    refl = mix(refl, envC, envMix);',
+        '  }',
+        '  refl *= mix(vec3(0.76, 0.84, 0.92), vec3(1.0), smoothstep(0.0, 0.35, rs.y));',
+        '#ifdef SHORE',
+        '  vec3 col = mix(body, refl, clamp(fres * 0.82, 0.0, 0.72));',
+        '#else',
+        '  vec3 col = mix(body, refl, clamp(fres * 0.90, 0.0, 0.84));',
+        '#endif',
 
         '#ifdef PRETTY',
         /* Light through the top of a wave. A crest is a few centimetres of
@@ -434,15 +451,15 @@
            gets rougher, which is also true of the real thing. */
         '  float hn = hgt / hsum;',
         '  float back = pow(max(dot(v, -normalize(vec3(sunDir.x, -sunDir.y * 0.35, sunDir.z))), 0.0), 3.0);',
-        '  col += mix(shallow, sunColour, 0.4) * smoothstep(0.10, 0.95, hn) * back * 0.55 * gloss;',
+        '  col += mix(shallow, sunColour, 0.4) * smoothstep(0.10, 0.95, hn) * back * 0.48 * gloss;',
         '#endif',
 
         // Sun glint. Two exponents: a broad sheen and the hard sparkle on the
         // crests, which is the part that makes it move.
         '  vec3 hv = normalize(sunDir + v);',
         '  float spec = max(dot(n, hv), 0.0);',
-        '  col += sunColour * pow(spec, 48.0) * 0.34 * gloss;',
-        '  col += sunColour * pow(spec, 320.0) * 1.10 * gloss;',
+        '  col += sunColour * pow(spec, 64.0) * 0.28 * gloss;',
+        '  col += sunColour * pow(spec, 360.0) * 1.25 * gloss;',
 
         '  float foam = 0.0;',
         '#ifdef PRETTY',
@@ -462,31 +479,39 @@
         /* ── where the water meets the bank (long game only, SHORE) ──
 
            The sheet is told, per vertex, how far it is to the waterline and
-           how deep it is (render.js → shoreSheet). Both paths get the cheap
-           half: shallows that lighten and clear towards the bank, and a soft
-           bright fringe right at it, which is what hides the hard line where
-           the ground cuts through the water plane. The pretty path breaks
-           that fringe into lace that laps in and out, draws a second, fainter
-           line further out, lets the sun's caustics play on the shallow bed,
-           and on a burn drifts flecks of foam downstream. */
+           how deep it is (render.js → shoreSheet). Calm inland ponds get a
+           clean, translucent shallow edge where the submerged bed shows
+           through with sun caustics (no heavy white surf ring unless the wind
+           is up); flowing burns (FLOW) keep whitewater lace and flecks
+           drifting downstream. */
         '  float shoreA = 1.0;',
         '#ifdef SHORE',
         '  {',
         '    float sd = vShore.x, dep = max(vShore.y, 0.0);',
-        '    float shal = 1.0 - smoothstep(0.05, 0.9, dep);',
-        '    float seen = 1.0 - clamp(fres, 0.0, 0.9);',
-        // Shallows: the water over a near bed is lighter and greener.
-        '    col = mix(col, mix(shallow, vec3(0.30, 0.34, 0.20), 0.35) * 1.3, shal * 0.45 * seen);',
+        '    float shal = 1.0 - smoothstep(0.04, 0.85, dep);',
+        '    float seen = 1.0 - clamp(fres, 0.0, 0.88);',
+        // Subtle warm-olive tint over a near bed, never over-brightened.
+        '    col = mix(col, mix(shallow, vec3(0.18, 0.24, 0.14), 0.35), shal * 0.28 * seen);',
         '    float near = clamp(1.0 - fp * 3.0, 0.0, 1.0);',
-        '    float fringe = 1.0 - smoothstep(0.0, 0.32, sd);',
-        '    float sf = fringe * 0.55;',
+        '    float fringe = 1.0 - smoothstep(0.0, 0.24, sd);',
+        '#ifdef FLOW',
+        '    float sf = fringe * 0.50;',
+        '#else',
+        '    float windLap = smoothstep(0.65, 1.45, chop);',
+        '    float sf = fringe * 0.16 * windLap;',
+        '#endif',
         '#ifdef PRETTY',
         '    float lap = 0.5 + 0.5 * sin(t * 1.15 + vnoise2(p * 0.45) * 6.283);',
         '    float lace = vnoise2(p * 4.2 + vec2(t * 0.17, -t * 0.11)) * 0.6 + vnoise2(p * 10.5 - t * 0.23) * 0.4;',
-        '    float band = 1.0 - smoothstep(0.0, 0.16 + 0.34 * lap, sd);',
-        '    float ring = 1.0 - smoothstep(0.0, 0.07, abs(sd - (0.42 + 0.38 * lap)));',
-        '    sf = max(fringe * 0.35, band * smoothstep(0.32, 0.62, lace + band * 0.3));',
-        '    sf = max(sf, ring * smoothstep(0.5, 0.75, lace) * 0.55 * (1.0 - lap * 0.6));',
+        '    float band = 1.0 - smoothstep(0.0, 0.14 + 0.28 * lap, sd);',
+        '    float ring = 1.0 - smoothstep(0.0, 0.06, abs(sd - (0.36 + 0.32 * lap)));',
+        '#ifdef FLOW',
+        '    sf = max(fringe * 0.32, band * smoothstep(0.34, 0.64, lace + band * 0.28));',
+        '    sf = max(sf, ring * smoothstep(0.5, 0.75, lace) * 0.50 * (1.0 - lap * 0.6));',
+        '#else',
+        '    sf = max(sf, band * smoothstep(0.45, 0.78, lace + band * 0.20) * 0.35 * windLap);',
+        '    sf = max(sf, ring * smoothstep(0.55, 0.80, lace) * 0.22 * windLap * (1.0 - lap * 0.6));',
+        '#endif',
         /* Caustics: the light a rippled surface focuses on the bed, as two
            ridged noises drifting against each other. Only where it is
            shallow enough to see the bed, only through the water rather than
@@ -508,11 +533,11 @@
         '#endif',
         '#endif',
         '    sf *= near * (1.0 - smoothstep(0.0, 0.05, -sd));',
-        '    col = mix(col, vec3(0.90, 0.94, 0.95), sf * 0.8);',
+        '    col = mix(col, vec3(0.90, 0.94, 0.95), sf * 0.72);',
         '    foam = max(foam, sf);',
-        // Clearer towards the bank, so the bank shows through the edge of
-        // the water rather than stopping at a ruled line.
-        '    shoreA = mix(0.55, 1.0, smoothstep(0.0, 0.6, dep));',
+        // Clear towards the bank so the submerged earth/grass shows through
+        // cleanly instead of stopping at a hard opaque line.
+        '    shoreA = mix(0.20, 1.0, smoothstep(0.0, 0.55, dep));',
         '  }',
         '#endif',
 
@@ -528,10 +553,10 @@
            left to give. */
         '  float a = alpha * shoreA;',
         '#ifdef PRETTY',
-        '  a = clamp(a + (1.0 - a) * (fres * 0.85 + foam), 0.0, 1.0);',
+        '  a = clamp(a + (1.0 - a) * (fres * 0.78 + foam), 0.0, 1.0);',
         '#endif',
         '#ifdef SHORE',
-        '  a = max(a, foam * 0.9);',
+        '  a = max(a, foam * 0.85);',
         '#endif',
         '  gl_FragColor = vec4(col, a);',
         '}'
