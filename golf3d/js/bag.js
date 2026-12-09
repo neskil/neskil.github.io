@@ -4540,7 +4540,7 @@
        The owner (v1.376.0): "add a inspect club … over the top cool
        animations for the club, similar to battlefield and call of duty have
        inspect weapon animations". So: with the row open, one club leaves it
-       and is shown off for about five seconds while the others sink out of
+       and is shown off for eight or nine seconds while the others sink out of
        the way — drawn with a spin, tossed end over end and caught, brought
        up to the lens with its face tilted into the light, twirled like a
        baton, and stood in a hero pose before it goes back in the row.
@@ -4559,12 +4559,13 @@
        back out to it, so starting or skipping one never jumps. */
     var INS = {
         id: null, t: 0, on: false,
-        beat: 0,           // the next of BEATS to fire
+        r: null,           // the routine playing (ROUTINES)
+        beat: 0,           // the next of its beats to fire
         flash: 0,          // the glint, 1 the moment it fires
         jolt: 0,           // the catch, in seconds since
         sparks: [], star: null, onBeat: null
     };
-    var INS_DUR = 5.6, INS_IN = 0.38, INS_OUT = 0.62;
+    var INS_IN = 0.5, INS_OUT = 0.7;
     var TAU = Math.PI * 2;
 
     /* Keys: [time, value, ease into it]. Ease 's' is smoothstep, 'o' eases
@@ -4586,49 +4587,138 @@
         return keys[keys.length - 1][1];
     }
 
-    var TR = {
-        // About the shaft: the draw's whip, a turn through the toss, and the
-        // head turning slowly in the hero pose.
-        spin: [[0, 0], [0.55, TAU, 'o'], [0.8, TAU], [1.62, TAU * 1.5, 's'], [3.0, TAU * 1.5],
-               [3.95, TAU * 2.5, 's'], [5.0, TAU * 2.5 + 0.7, 's']],
-        // End over end, about the rig's own across: the toss.
-        flip: [[0, 0], [0.78, 0], [1.62, -TAU, 's'], [1.9, -TAU + 0.12, 'o'], [2.2, -TAU + 0.32, 's'],
-               [2.95, -TAU + 0.32], [3.15, -TAU, 's']],
-        // In the plane of the screen: a lean, the close-up's diagonal, then
-        // two whole turns of the baton and the hero's tilt.
-        tilt: [[0, 0], [0.55, 0.42, 'o'], [0.8, 0.3, 's'], [1.62, 0.3], [2.05, 0.92, 's'],
-               [2.95, 0.78, 's'], [3.95, TAU * 2 + 0.38, 's'], [4.25, TAU * 2 + 0.3, 'b']],
-        // Round the vertical: the close-up sweeps from the face to the back.
-        yaw: [[0, 0], [1.75, 0], [2.15, -0.75, 's'], [2.95, 1.05, 's'], [3.15, 0, 's'],
-              [4.2, 0], [5.0, -0.35, 's']],
-        // Where on the shaft it turns about, as a share of the club's length.
-        pivot: [[0, 0.1], [0.62, 0.1], [0.82, 0.5, 's'], [1.62, 0.5], [1.85, 0.04, 's'], [2.95, 0.04],
-                [3.12, 0.5, 's'], [3.95, 0.5], [4.2, 0.12, 's']],
-        // The point it turns about, on the screen, in half-heights of the
-        // frame off its middle (so the show is the same size on any screen
-        // and with any number of clubs in the row)…
-        x: [[0, 0], [3.95, 0], [4.3, 0.12, 's']],
-        y: [[0, -0.12], [0.8, -0.12], [1.2, 0.4, 'o'], [1.62, -0.1, 'i'], [1.75, -0.14, 'o'],
-            [2.05, -0.08, 's'], [2.95, -0.1], [3.12, -0.04, 's'], [4.25, -0.18, 's'], [5.0, -0.14, 's']],
-        // …how much nearer the lens it comes, as a share of the way…
-        z: [[0, 0.04], [1.65, 0.04], [2.05, 0.52, 's'], [2.95, 0.46], [3.15, 0, 's'], [4.25, 0.14, 's']],
-        // …and how long it is drawn, in frame heights. Shorter for the baton,
-        // whose tips sweep a circle the length of the club.
-        scale: [[0, 0.8], [0.6, 0.9, 'o'], [3.0, 0.9], [3.2, 0.74, 's'], [3.95, 0.74], [4.3, 0.86, 'b']]
-    };
+    /* Four routines, one to each kind of club (the owner, v1.391.0:
+       "different animations for different clubs, and more slow close ups
+       as well. Not only spin and flips"). Each is mostly slow close-ups —
+       the head brought up to the lens and turned under the light — with one
+       flourish of its own between them:
 
-    /* The moments it does something besides move: a glint, a burst of
-       sparks, a sound. `name` is handed to `onBeat` (game.js plays it). */
-    var BEATS = [
-        { t: 0.05, name: 'draw' },
-        { t: 0.55, name: 'glint', flash: 1 },
-        { t: 0.82, name: 'toss' },
-        { t: 1.62, name: 'catch', sparks: 16, jolt: 1, flash: 1 },
-        { t: 2.3, name: 'glint', flash: 1.2 },
-        { t: 3.12, name: 'twirl' },
-        { t: 3.95, name: 'catch', sparks: 22, jolt: 1, flash: 1.3 },
-        { t: 4.35, name: 'hero' }
-    ];
+         woods   — the showroom: the face, the crown, the sole, one whip.
+         irons   — the blade check: sighted down its length like a barrel,
+                   the grooves raked by the light, the loft in profile, one
+                   toss, the back of the blade.
+         wedges  — the face laid open: rolled open until the bounce shows,
+                   one baton turn, a slow ride up the shaft to the head.
+         putters — reading the line: hung by the grip as a plumb bob and
+                   swung like a stroke, the top line from above, a slow
+                   turntable.
+
+       Spin offsets are added to OPEN_YAW: FACE squares the face to the lens,
+       PROF stands it side on (the loft in profile), BACK shows the back.
+       A positive flip tips the head toward the lens (the crown, or a top
+       line), a negative one away (the sole). Every routine starts and ends
+       anywhere it likes: it is blended in from the row and back out to it. */
+    var FACE = -Math.PI / 2 - OPEN_YAW, PROF = -OPEN_YAW, BACK = FACE + Math.PI;
+    var ROUTINES = {
+        woods: {
+            dur: 8.8,
+            tr: {
+                spin: [[0, 0], [0.8, FACE, 's'], [2.6, FACE + 0.15, 's'], [4.4, FACE + 0.9, 's'],
+                       [5.9, FACE - 0.3, 's'], [6.7, FACE - 0.3 + TAU, 'o'], [8.8, FACE - 0.1 + TAU, 's']],
+                flip: [[0, 0], [2.6, 0], [3.3, 1.05, 's'], [4.4, 0.95, 's'], [5.1, -0.95, 's'],
+                       [5.9, -0.85, 's'], [6.6, 0, 's']],
+                tilt: [[0, 0], [0.8, 0.18, 's'], [2.6, -0.12, 's'], [5.9, 0.1, 's'], [6.9, 0.36, 's'], [8.8, 0.3, 's']],
+                yaw: [[0, 0], [0.8, 0.4, 's'], [2.6, -0.4, 's'], [3.0, 0, 's'], [6.9, 0], [8.8, -0.25, 's']],
+                pivot: [[0, 0.1], [0.9, 0.05, 's'], [5.9, 0.05], [6.3, 0.3, 's'], [6.9, 0.12, 's']],
+                x: [[0, 0], [6.9, 0], [7.4, 0.1, 's']],
+                y: [[0, -0.1], [0.9, -0.05, 's'], [5.9, -0.08, 's'], [6.9, -0.18, 's'], [8.8, -0.12, 's']],
+                z: [[0, 0.04], [0.8, 0.12, 's'], [1.5, 0.56, 's'], [2.6, 0.5, 'l'], [3.3, 0.46, 's'],
+                    [5.9, 0.46], [6.5, 0.04, 's'], [7.2, 0.14, 's']],
+                scale: [[0, 0.8], [0.8, 0.86, 'o'], [5.9, 0.86], [6.9, 0.84, 's']]
+            },
+            beats: [[0.05, 'draw'], [1.7, 'glint', { flash: 1.1 }], [3.4, 'glint', { flash: 1 }],
+                    [5.2, 'glint', { flash: 0.9 }], [6.0, 'twirl'], [6.7, 'catch', { sparks: 20, jolt: 1, flash: 1.3 }],
+                    [7.2, 'hero']]
+        },
+        irons: {
+            dur: 9.2,
+            tr: {
+                spin: [[0, 0], [0.7, 0.4, 's'], [1.9, 0.6, 's'], [2.4, FACE, 's'], [3.9, FACE + 0.1, 's'],
+                       [4.5, PROF - 0.5, 's'], [5.4, PROF - 0.25, 's'], [6.3, PROF - 0.25 + TAU * 0.5, 's'],
+                       [6.8, BACK, 's'], [8.0, BACK + 0.35, 's'], [9.2, BACK + 0.35]],
+                flip: [[0, 0], [5.4, 0], [6.3, -TAU, 's'], [6.5, -TAU + 0.12, 'o'], [8.0, -TAU + 0.18, 's'], [8.4, -TAU, 's']],
+                // Laid flat across the screen to sight down it, then rocked
+                // under the light so it rakes the grooves.
+                tilt: [[0, 0], [0.7, Math.PI / 2, 's'], [1.9, Math.PI / 2 + 0.08, 'l'], [2.4, 0.2, 's'],
+                       [3.0, -0.18, 's'], [3.6, 0.22, 's'], [4.1, 0, 's'], [6.6, 0], [8.0, 0.1, 's'], [8.6, 0.34, 's']],
+                yaw: [[0, 0], [0.7, -0.5, 's'], [1.9, 0.25, 's'], [2.4, 0, 's'], [4.5, 0.2, 's'], [5.4, -0.2, 's'], [5.7, 0, 's'],
+                      [6.8, -0.4, 's'], [8.0, 0.35, 's'], [8.4, 0, 's']],
+                pivot: [[0, 0.1], [0.7, 0.45, 's'], [1.9, 0.45], [2.4, 0.04, 's'], [5.4, 0.04], [5.6, 0.5, 's'],
+                        [6.3, 0.5], [6.6, 0.05, 's'], [8.2, 0.05], [8.6, 0.12, 's']],
+                x: [[0, 0], [0.7, 0.3, 's'], [1.9, -0.25, 'l'], [2.4, 0, 's'], [8.4, 0], [8.7, 0.1, 's']],
+                y: [[0, -0.1], [0.7, 0.1, 's'], [1.9, 0.1], [2.4, -0.05, 's'], [3.9, -0.05], [4.5, -0.14, 's'],
+                    [5.4, -0.14], [5.6, -0.05, 's'], [6.0, 0.4, 'o'],
+                    [6.3, -0.06, 'i'], [8.4, -0.08], [8.8, -0.18, 's']],
+                z: [[0, 0.04], [0.7, 0.3, 's'], [1.9, 0.36, 'l'], [2.6, 0.6, 's'], [3.9, 0.54, 'l'], [4.5, 0.46, 's'],
+                    [5.4, 0.44], [5.7, 0.04, 's'], [6.3, 0.04], [6.9, 0.52, 's'], [8.2, 0.48], [8.7, 0.12, 's']],
+                scale: [[0, 0.8], [0.7, 0.84, 's'], [9.2, 0.84]]
+            },
+            beats: [[0.05, 'draw'], [1.2, 'glint', { flash: 0.8 }], [2.9, 'glint', { flash: 1.1 }],
+                    [4.6, 'glint', { flash: 0.9 }], [5.6, 'toss'], [6.3, 'catch', { sparks: 16, jolt: 1, flash: 1.1 }],
+                    [7.4, 'glint', { flash: 1 }], [8.6, 'hero']]
+        },
+        wedges: {
+            dur: 9.0,
+            tr: {
+                // Rolled open a little at a time until the sole is facing out.
+                spin: [[0, 0], [0.8, FACE, 's'], [2.8, FACE + 0.3, 's'], [4.6, FACE + 1.2, 's'], [5.2, FACE + 0.6, 's'],
+                       [6.2, FACE + 0.6], [8.0, FACE - 0.2, 's'], [9.0, FACE - 0.4, 's']],
+                flip: [[0, 0], [0.8, -0.28, 's'], [2.8, -0.42, 's'], [4.6, -1.0, 's'], [5.2, 0, 's'], [6.2, 0],
+                       [7.0, 0.3, 's'], [8.0, 0.2, 's'], [8.5, 0, 's']],
+                // One turn of the baton in the plane of the screen.
+                tilt: [[0, 0], [0.8, -0.1, 's'], [4.6, 0.1, 's'], [5.2, 0, 's'], [6.2, TAU, 's'], [8.0, TAU + 0.1, 's'],
+                       [8.5, TAU + 0.34, 's']],
+                yaw: [[0, 0], [0.8, -0.3, 's'], [2.8, 0.3, 's'], [4.6, -0.2, 's'], [5.2, 0, 's'], [8.0, 0.25, 's'], [9.0, 0, 's']],
+                // The ride up the shaft: the point it turns about slides from
+                // the ferrule to the head while it stays close to the lens.
+                pivot: [[0, 0.1], [0.8, 0.05, 's'], [4.6, 0.05], [5.2, 0.5, 's'], [6.2, 0.5], [6.6, 0.4, 's'],
+                        [8.0, 0.04, 's'], [8.5, 0.12, 's']],
+                x: [[0, 0], [6.2, 0], [6.7, 0.2, 's'], [8.0, 0.1, 's'], [8.5, 0.1, 's']],
+                y: [[0, -0.1], [0.8, -0.04, 's'], [4.6, -0.08, 's'], [5.2, 0, 's'], [6.2, 0], [6.7, -0.42, 's'],
+                    [8.0, -0.2, 's'], [8.6, -0.18, 's']],
+                z: [[0, 0.04], [0.8, 0.2, 's'], [1.6, 0.58, 's'], [4.6, 0.5, 'l'], [5.1, 0.02, 's'], [6.2, 0.02],
+                    [6.7, 0.5, 's'], [8.0, 0.56, 'l'], [8.6, 0.12, 's']],
+                scale: [[0, 0.8], [0.8, 0.86, 's'], [4.8, 0.86], [5.2, 0.72, 's'], [6.2, 0.72], [6.6, 0.86, 's']]
+            },
+            beats: [[0.05, 'draw'], [1.8, 'glint', { flash: 1 }], [3.6, 'glint', { flash: 0.9 }], [5.2, 'twirl'],
+                    [6.2, 'catch', { sparks: 18, jolt: 1, flash: 1.2 }], [7.6, 'glint', { flash: 1.1 }], [8.5, 'hero']]
+        },
+        putters: {
+            dur: 9.4,
+            tr: {
+                spin: [[0, 0], [0.9, FACE, 's'], [3.4, FACE], [4.2, FACE + 0.2, 's'], [5.8, FACE - 0.1, 's'],
+                       [8.0, FACE - 0.1 + TAU, 's'], [9.4, FACE + TAU, 's']],
+                flip: [[0, 0], [3.6, 0], [4.3, 1.15, 's'], [5.6, 1.05, 's'], [6.1, 0, 's']],
+                // Hung head down from the grip, and swung like a stroke.
+                tilt: [[0, 0], [0.9, Math.PI, 's'], [1.5, Math.PI + 0.16, 's'], [2.1, Math.PI - 0.16, 's'],
+                       [2.7, Math.PI + 0.14, 's'], [3.2, Math.PI, 's'], [3.9, TAU, 's'], [8.0, TAU], [8.6, TAU + 0.3, 's']],
+                yaw: [[0, 0], [3.9, 0], [4.3, -0.35, 's'], [5.6, 0.35, 's'], [6.0, 0, 's']],
+                pivot: [[0, 0.1], [0.9, 0.9, 's'], [3.2, 0.9], [3.9, 0.05, 's'], [8.0, 0.05], [8.5, 0.12, 's']],
+                x: [[0, 0], [8.0, 0], [8.5, 0.1, 's']],
+                y: [[0, -0.1], [0.9, 0.66, 's'], [3.2, 0.66], [3.9, -0.04, 's'], [8.0, -0.06], [8.6, -0.18, 's']],
+                z: [[0, 0.04], [0.9, 0.08, 's'], [3.2, 0.1], [3.9, 0.3, 's'], [4.5, 0.58, 's'], [5.6, 0.54, 'l'],
+                    [6.2, 0.48, 's'], [8.0, 0.44], [8.6, 0.12, 's']],
+                scale: [[0, 0.8], [0.9, 0.7, 's'], [3.2, 0.7], [3.9, 0.86, 's']]
+            },
+            beats: [[0.05, 'draw'], [1.5, 'tap'], [2.1, 'tap'], [2.7, 'tap'], [4.6, 'glint', { flash: 1.1 }],
+                    [6.4, 'glint', { flash: 0.9 }], [7.9, 'glint', { flash: 1 }], [8.6, 'hero', { sparks: 14 }]]
+        }
+    };
+    var FAMILY = {
+        driver: 'woods', wood3: 'woods',
+        iron5: 'irons', iron: 'irons', iron9: 'irons', checker: 'irons',
+        pitch: 'wedges', chipper: 'wedges', wedge: 'wedges', lob: 'wedges',
+        putter: 'putters', mallet: 'putters'
+    };
+    // Unknown ids (a club added later) get a routine by loft.
+    function routineFor(club) {
+        var f = FAMILY[club.id];
+        if (!f) {
+            var deg = (club.loft || 0) * 180 / Math.PI;
+            f = deg < 8 ? 'putters' : deg < 18 ? 'woods' : deg < 40 ? 'irons' : 'wedges';
+        }
+        return ROUTINES[f];
+    }
 
     function starTexture() {
         var cv = document.createElement('canvas');
@@ -4683,6 +4773,7 @@
         var c = B.clubs.filter(function (k) { return k.id === id && k.on; })[0];
         if (!c) return false;
         if (INS.on && INS.id !== id) syncStubs();
+        INS.r = routineFor(c.club);
         INS.id = id; INS.t = 0; INS.on = true; INS.beat = 0; INS.flash = 0; INS.jolt = 9;
         // A wrapped grid cuts every shaft to a stub (`syncStubs`); a club
         // being twirled needs the whole of it.
@@ -4695,9 +4786,9 @@
     // Cut it short: straight to the way back into the row.
     function stopInspect() {
         if (!INS.on) return;
-        if (INS.t < INS_DUR - INS_OUT) {
-            INS.t = INS_DUR - INS_OUT;
-            INS.beat = BEATS.length;
+        if (INS.t < INS.r.dur - INS_OUT) {
+            INS.t = INS.r.dur - INS_OUT;
+            INS.beat = INS.r.beats.length;
         }
     }
 
@@ -4706,7 +4797,7 @@
     // How far into the show the row is: 0 none, 1 fully.
     function inspectBlend() {
         if (!INS.on) return 0;
-        var a = Math.min(1, INS.t / INS_IN), b = Math.min(1, (INS_DUR - INS.t) / INS_OUT);
+        var a = Math.min(1, INS.t / INS_IN), b = Math.min(1, (INS.r.dur - INS.t) / INS_OUT);
         return easeK(Math.max(0, Math.min(a, b)), 's');
     }
 
@@ -4720,7 +4811,7 @@
        the camera's axis crosses it — the rig is placed `openY` up and scaled
        by `openScale`, so that is -openY / openScale. */
     function poseInspect(c, k) {
-        var t = INS.t;
+        var t = INS.t, TR = INS.r.tr;
         var mid = -B.openY / (B.openScale || 1);
         var H = B.insH || 0.4, D = B.insD || 0.8;
         // Every club drawn the same length on screen, whatever its own.
@@ -4737,7 +4828,11 @@
 
         // Where the pivot sits on the club, and where on the screen it goes.
         _ip.set(0, c.len * (1 - trk(TR.pivot, t)), 0).multiplyScalar(sc).applyQuaternion(_iq);
-        _iv.set(trk(TR.x, t) * H, mid + (trk(TR.y, t) + jolt) * H, trk(TR.z, t) * D).sub(_ip);
+        /* Nearness is eased so the close-ups really are close: a track's 0.55
+           is nearly three quarters of the way to the lens, while the small
+           values a routine passes through between them barely move. */
+        var near = INS.near = 1 - Math.pow(1 - Math.min(0.9, trk(TR.z, t)), 1.7);
+        _iv.set(trk(TR.x, t) * H, mid + (trk(TR.y, t) + jolt) * H, near * D).sub(_ip);
 
         c.group.position.lerp(_iv, k);
         _ie.copy(c.group.rotation);
@@ -4786,14 +4881,16 @@
         if (INS.on) {
             INS.t += dt;
             INS.jolt += dt;
-            while (INS.beat < BEATS.length && INS.t >= BEATS[INS.beat].t) {
-                var b = BEATS[INS.beat++];
+            var beats = INS.r.beats;
+            while (INS.beat < beats.length && INS.t >= beats[INS.beat][0]) {
+                var k = beats[INS.beat++], b = k[2] || {};
+                b.name = k[1];
                 if (b.flash) INS.flash = b.flash;
                 if (b.jolt) INS.jolt = 0;
                 if (b.sparks && c) burst(c, b.sparks);
                 if (INS.onBeat) { try { INS.onBeat(b.name, INS.id); } catch (e) { /* sound is a nicety */ } }
             }
-            if (INS.t >= INS_DUR) { INS.on = false; INS.id = null; B.settled = false; syncStubs(); }
+            if (INS.t >= INS.r.dur) { INS.on = false; INS.id = null; B.settled = false; syncStubs(); }
         }
         INS.flash = Math.max(0, INS.flash - dt * 2.6);
         if (INS.star) {
@@ -4801,7 +4898,7 @@
             INS.star.visible = !!on;
             if (on) {
                 headInRig(c, INS.star.position);
-                var s = (0.12 + 0.34 * Math.sin(Math.min(1, f) * Math.PI) * Math.min(f, 1.3)) * (B.insH || 0.4) / 0.4;
+                var s = (0.12 + 0.34 * Math.sin(Math.min(1, f) * Math.PI) * Math.min(f, 1.3)) * (B.insH || 0.4) / 0.4 * (1 - 0.65 * (INS.near || 0));
                 INS.star.scale.set(s, s, 1);
                 INS.star.material.opacity = Math.min(1, f * 1.4);
                 INS.star.material.rotation += dt * 2.2;
@@ -4957,8 +5054,16 @@
        that changes where a club is going, or how it is lit, has to come
        through one of these — which is what makes the early-out in update()
        safe to trust. */
-    function setExpanded(on) { B.expanded = !!on; B.settled = false; if (!B.expanded) endInspect(); syncStubs(); }
-    function toggle() { B.expanded = !B.expanded; B.settled = false; if (!B.expanded) endInspect(); syncStubs(); return B.expanded; }
+    /* Opening forgets the last hover. On a phone there is no pointer to
+       move off a club, so whatever was touched last stayed "under the
+       pointer" for good — and the panel and Inspect named that club, not
+       the one in hand (the owner, v1.391.0). A mouse hovers again on its
+       next move. */
+    function setExpanded(on) {
+        if (on && !B.expanded) B.hover = null;
+        B.expanded = !!on; B.settled = false; if (!B.expanded) endInspect(); syncStubs();
+    }
+    function toggle() { setExpanded(!B.expanded); return B.expanded; }
     // Shutting the bag ends a show where it stands; the clubs ease home with it.
     function endInspect() {
         INS.on = false; INS.id = null; INS.flash = 0;
