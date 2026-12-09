@@ -4147,6 +4147,11 @@ kbd {
 .lm-pic .upw { stroke: var(--lm-hot); stroke-width: 3.5; fill: none; stroke-linecap: round; }
 .lm-pic .press { fill: var(--lm-ink); }
 .lm-pic .stop { fill: var(--over); }
+/* The thumb that plays the drag (game.js dragPic). */
+.lm-pic .thumb { fill: #fff; opacity: 0; filter: drop-shadow(0 0 3px var(--lm-hot)); }
+@media (prefers-reduced-motion: reduce) {
+    .lm-pic .thumb { display: none; }
+}
 .lm-take, .lm-stop {
     width: 100%;
     font: inherit;

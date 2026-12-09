@@ -177,7 +177,7 @@
             drag: ['Pull down as usual.',
                    'On the way up, bow the swipe out to the RIGHT and back in — draw a “)” about a quarter as wide as it is long.',
                    'Too small a bow is a straight push; too big and it hooks.'],
-            meter: 'Pick Draw on the shape chips, then strike in the green.',
+            meter: 'Picking this shot sets Draw on the meter: strike in the green.',
             want: 'Launch dir right, spin axis left (negative), curve 3 m or more left.',
             check: function (m) {
                 var ok = m.axis < -2 && m.curve < -3;
@@ -193,7 +193,7 @@
             drag: ['Pull down as usual.',
                    'On the way up, bow the swipe out to the LEFT and back in — draw a “(”.',
                    'Keep it gentle: a fade is a small bow, a slice is a big loop.'],
-            meter: 'Pick Fade on the shape chips, then strike in the green.',
+            meter: 'Picking this shot sets Fade on the meter: strike in the green.',
             want: 'Launch dir left, spin axis right (positive), curve 3 m or more right.',
             check: function (m) {
                 var ok = m.axis > 2 && m.curve > 3;
@@ -209,7 +209,7 @@
             drag: ['Take a wedge.',
                    'Pull down, then swipe up but LET GO about three quarters of the way back up — short of the line at the top.',
                    'Let go too early and it is no swing; go all the way and you get no extra spin.'],
-            meter: 'Pick Backspin on the shape chips, then strike in the green.',
+            meter: 'Take a wedge; picking this shot sets Backspin on the meter: strike in the green.',
             want: 'Spin a quarter over the club’s normal (a wedge 12,000+ rpm), land angle 45°+, little roll.',
             check: function (m) {
                 var n = norms(m.club);
@@ -240,14 +240,14 @@
             id: 'low', name: 'Low punch', icon: '⎯',
             need: ['iron', 'iron5', 'driver', 'wood3', 'iron9', 'pitch'],
             what: 'Under the wind or a branch: low launch, little spin, lots of run.',
-            drag: ['Pick Topped on the shape chips by the ball — it hits the top half of the ball on purpose.',
+            drag: ['Picking this shot plays the ball back in your stance: the club catches the top half of it on purpose.',
                    'Then a normal, straight drag. It comes out low and runs.'],
-            meter: 'Pick Topped on the shape chips, then strike in the green.',
+            meter: 'Picking this shot plays the ball back: strike in the green.',
             want: 'Launch under 8°, spin under 2,000 rpm, roll longer than carry.',
             check: function (m) {
                 var ok = m.launch < 8 && m.spin < 2200;
                 return { ok: ok, says: ok ? 'Punched — ' + m.launch.toFixed(0) + '° launch, ran ' + (m.total - m.carry).toFixed(0) + ' m.'
-                    : 'That flew normally (' + m.launch.toFixed(0) + '°). Pick Topped on the shape chips first.' };
+                    : 'That flew normally (' + m.launch.toFixed(0) + '°). Keep Low punch picked — the ball has to be back in the stance.' };
             }
         },
         {
