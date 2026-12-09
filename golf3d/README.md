@@ -413,27 +413,42 @@ both edges of every miss and the bound on the envelope without a browser.
 ### Inspecting a club
 
 The owner asked for a weapon-inspect show like the ones in Battlefield and
-Call of Duty (v1.376.0). With the bag open, **Inspect** beside the club's name,
-the **I** key, or **holding a finger on a club** in the row (450 ms) starts it.
-The other clubs sink out of the way. The chosen club is drawn with a spin,
-tossed end over end and caught (sparks, a small jolt), brought up to the lens
-with its face tilted into the light (a glint), twirled twice like a baton,
-and stood in a hero pose before it goes back in the row. A name card slides in
-at the lower left. It lasts about 5.6 s, and a tap, Esc or Enter cuts to the way
-back.
+Call of Duty (v1.376.0), then for "different animations for different clubs,
+and more slow close ups … not only spin and flips" (v1.391.0). With the bag
+open, **Inspect** beside the club's name (or the **I** key) shows the club in
+hand, always. A phone has no pointer to move off a club, so a hover left over
+from an earlier touch used to pick a stale one, and opening the bag now forgets
+the last hover. **Holding a finger on any club** in the row (450 ms) shows that
+club instead. The others sink out of the way, a name card slides in at the top
+left, and a tap, Esc or Enter cuts to the way back.
 
-It all lives in `bag.js` → "inspect". The pose is a set of keyed tracks
-(`TR`) in the club rig's own frame, about a point that slides along the shaft
-between the head and the middle of the club. The tracks are measured in frame
-half-heights (`B.insH`, set in `place`), so the show is the same size on a
-phone and on a laptop, and with two clubs in the bag or nine. It is blended in
-from the club's row pose and back out to it, so starting or skipping one never
-jumps. It adds no light, only more strength on the spot (the light count must
-never change). The sparks and the glint are sprites made with the row,
-so nothing is compiled the first time a club is inspected. The beats
-(`BEATS`) call `onInspectBeat`, and game.js plays `audio.inspect(beat)` on
-each one. A headless driver can set `G3.bag.inspectState.t` to photograph
-any moment.
+Each kind of club has its own routine of eight or nine seconds (`bag.js` →
+`ROUTINES`, picked by `FAMILY`, or by loft for a club the table doesn't name).
+Each is mostly slow close-ups, the head brought up to the lens and turned
+under the light, with one flourish of its own:
+
+| Routine | Clubs | What it does |
+| --- | --- | --- |
+| woods | driver, 3 wood | the face square on, the crown from above, the sole, one whip on the shaft, a hero pose |
+| irons | irons, checker | sighted down its length like a barrel, the grooves raked by a rocking light, the loft in profile, one end-over-end toss, the back of the blade |
+| wedges | pitch, gap, sand, lob | the face laid open a little at a time until the bounce shows, one baton turn, a slow ride up the shaft to the head |
+| putters | putter, mallet | hung head down from the grip as a plumb bob and swung like a stroke (with ticks), the top line from above, a slow turntable |
+
+A routine is a set of keyed tracks in the club rig's own frame (`spin` on the
+shaft, `flip`, `tilt`, `yaw`, `pivot`, `x`, `y`, `z`, `scale`) and a list of
+beats (a glint, sparks, a jolt, a sound). The tracks turn the club about a point
+that slides along the shaft (`pivot`, a share of the length from the top of the
+head), so a close-up turns the head in place and a toss turns it about its
+middle. Positions are in frame half-heights (`B.insH`, set in `place`) and
+nearness is a share of the way to the lens, so the show is the same size on a
+phone and a laptop, with two clubs in the bag or nine. A routine is blended in
+from the club's row pose and back out to it, so it can start and end anywhere,
+and a skip never jumps. A wrapped grid cuts shafts to stubs, so the club being
+shown is given its whole shaft back. The show adds no light, only more strength
+on the spot (the light count must never change). The sparks and the glint are
+sprites made with the row, so nothing is compiled the first time. game.js plays
+`audio.inspect(beat)` on each beat. To photograph any moment, a headless driver
+sets `G3.bag.inspectState.t`.
 
 ### The club at the ball
 
