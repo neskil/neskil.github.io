@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.392.4';
+G3.VERSION = '1.392.5';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -471,12 +471,15 @@ G3.CONFIG = {
            on long lag putts (scaling from FRAC_FROM up to 100% power). Clean
            strokes still roll dead true; pulled/pushed or jabbed/lazy putts
            clearly miss, like real golf. */
-        LONG_PUTT: { TOL: 0.78, TEMPO_TOL: 0.75, WIDE_FREE: 0.18, MULT: 1.25, LONG_MULT: 0.65, FRAC_FROM: 0.30, JAB: 0.34 },
+        LONG_PUTT: { TOL: 0.66, TEMPO_TOL: 0.62, WIDE_FREE: 0.15, MULT: 1.3, LONG_MULT: 1.3, FRAC_FROM: 0.2, JAB: 0.46 },
         /* Chips on a long-game hole (wedges >= LOFT_DEG or partial lofted
            swings under FRAC_MAX): tighter line and path bands than a full
            swing (so a 5° pull or loop is a real miss, not "Perfect"), and
-           mishits are much clearer in line, curve and pace. */
-        CHIP: { LOFT_DEG: 40, FRAC_MAX: 0.75, TOL: 0.58, WIDE_FREE: 0.18, MULT: 1.55, LOSS_MULT: 1.35, JAB: 0.14 },
+           mishits are much clearer in line, curve and pace. v1.392.5 (the
+           owner: "the chipping is too easy to get straight", "putting is soo
+           easy for long game"): both bands narrowed again and a long lag
+           putt's miss now grows to more than double a short one's. */
+        CHIP: { LOFT_DEG: 40, FRAC_MAX: 0.75, TOL: 0.44, WIDE_FREE: 0.13, MULT: 2.0, LOSS_MULT: 1.6, JAB: 0.2 },
         /* Backspin by touch (swing.js `swipeSpin`): swipe up, and let go
            before you reach the start. Where you let go, as a share of the way
            back up, is the spin: all of it within FLAT of IDEAL, none by SPAN
@@ -868,6 +871,15 @@ G3.CONFIG = {
         rubber:  { grip: 0.95, bounce: 0.78 },
         fairway: { grip: 0.70, bounce: 0.24 },
         rough:   { grip: 0.55, bounce: 0.16 }
+    },
+    /* The long game's own landings, read before LANDING on a long hole
+       (physics.landingOf). A mini golf green is felt and keeps the default
+       hop; a long green is soft, watered turf that takes a pitch and holds
+       it (the owner, v1.392.5: "the greens are too bouncy"). It was the
+       default's 0.34 bounce and 0.86 grip, livelier than the fairway in
+       front of it, so an approach skipped through the back. */
+    LANDING_LONG: {
+        green:   { grip: 0.62, bounce: 0.12 }
     },
     LANDING_DEFAULT: null,   // filled in below, from LAND_GRIP and BOUNCE
     /* How hard a landing has to be to cost a surface its whole grip. A ball
@@ -1593,10 +1605,18 @@ G3.CONFIG.LONG_M = 5.5;
    keeps 60% of the width to aim at, where 0.45/0.45 kept 42% and started
    lipping out firm putts. Nothing else the cup does needed retuning.
 
+   v1.392.5 (the owner: "Ball is too big and the scale is a bit off …
+   Putting Is Soo easy for long game"): 0.36/0.5, a smaller ball and a cup a
+   fifth narrower, about 3.5 balls across.
+
    SEAT is how far the camera sits back on a long hole, as a share of the mini
    golf seat (render.js `seatLook`): one number, everywhere on the hole, so
    the ball takes the same share of the screen from the tee to the cup. */
-G3.CONFIG.LONG_BALL = { BALL: 0.45, CUP: 0.6, SEAT: 0.6 };
+G3.CONFIG.LONG_BALL = { BALL: 0.36, CUP: 0.5, SEAT: 0.6 };
+
+/* How much bigger every long green is laid than its course row says
+   (courses.js → inlay). v1.392.5, the owner: "greens are too small". */
+G3.CONFIG.GREEN_GROW = 1.25;
 
 /* The flagstick on a long hole is solid from LOW over the lip to its top
    (physics.js → pinContact; the owner, v1.391.3: "The flag in long game should be

@@ -8307,6 +8307,20 @@ same height under the ball at either size (physics `stepUp`: `STEP_UP` plus
 the radius the ball lost), so no long hole's terrain moved. `tests.html` →
 "The long game's ball and cup".
 
+**v1.392.5: a smaller ball, a softer, bigger green.** The owner: "the greens
+are too bouncy … Greens are too small. Ball is too big and the scale is a bit
+off. Putting Is Soo easy for long game." So `LONG_BALL` is 0.36/0.5 (the cup
+about 3.5 balls across, and a fifth narrower than it was); a long green lands
+on `LANDING_LONG.green` (physics `landingOf(kind, long)`: a mini golf green
+keeps its felt hop); chips and long putts have narrower clean bands and
+costlier misses (`SWIPE.CHIP`, `SWIPE.LONG_PUTT`); and `courses.js →
+growGreens` lays every inlaid long green up to `GREEN_GROW` (1.25) bigger
+round its own middle, as far as its ground allows — clear of other inlays,
+water, trees, props and the stakes by `GAP`, and flush with the ground to the
+same 0.002 `tests.html` holds every inlay to. It runs before the hummocks and
+the bunker lips, so both keep off the grown edge, and once per green on shared
+ground (`g.grown`).
+
 On a long hole the speed lens is off except under the driver's riding chase,
 which is the one seat there that moves with the ball.
 

@@ -7127,7 +7127,9 @@
             assert('a long forge map is played with the full bag', !h.mini && bag.length === C.CLUBS.length, bag.map(function (c) { return c.id; }).join(','));
             assert('…its pond carries the grid, to be drawn to its waterline', h.water.length === 1 && h.water[0].grid === m.grid && h.water[0].y === 0.7);
             function stopAt(x, z) {
-                var w = P.createWorld(h, { x: x, z: z, y: P.surfaceTop(h, x, z).y + C.BALL_R }, 0);
+                // The hole's own ball (G3.ballR): a long map's is smaller, and one
+                // left hovering a mini ball's height up never comes to the ground.
+                var w = P.createWorld(h, { x: x, z: z, y: P.surfaceTop(h, x, z).y + G3.ballR(h) }, 0);
                 P.settle(w); return w;
             }
             var wet = stopAt(5, 15), dry = stopAt(1.5, 11.5);
@@ -7188,7 +7190,7 @@
             mw.water = []; mw.outs = []; mw.wet = [(20 + 3) * nx + (6 + 10), (20 + 3) * nx + (7 + 10), (21 + 3) * nx + (6 + 10)];
             var hw = F.holeOf(mw);
             function landAt(H, x, z) {
-                var w = P.createWorld(H, { x: x, z: z, y: P.surfaceTop(H, x, z).y + C.BALL_R }, 0);
+                var w = P.createWorld(H, { x: x, z: z, y: P.surfaceTop(H, x, z).y + G3.ballR(H) }, 0);
                 P.settle(w); return w;
             }
             var drowned = landAt(hw, 6, 20), beside = landAt(hw, 3, 20);
