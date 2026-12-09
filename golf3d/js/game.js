@@ -3283,6 +3283,11 @@
             if (A.pop) A.pop(P.speedOf(b));
             if (R.boosted) R.boosted(ev.boost);
         }
+        // The flagstick on a long hole (physics.js → pinContact): a clink and a shake.
+        if (ev.pinHit) {
+            if (A.rim) A.rim(ev.pinHit * 2);
+            if (R.shakePin) R.shakePin(0.35 + ev.pinHit / 6);
+        }
         if (ev.bounce && now - lastBounceAt > 60) {
             lastBounceAt = now;
             A.bounce(P.groundSpeed(b));

@@ -10641,7 +10641,7 @@
         R.pin = pin;
         R.pinLean = 0;
 
-        var H = 2.25;
+        var H = C.PIN.TOP;             // physics.js → pinContact stands the same pole
         var pole = new THREE.Mesh(
             new THREE.CylinderGeometry(0.021, 0.030, H, 10),
             new THREE.MeshPhongMaterial({ color: 0xf4f6f4, shininess: 40, specular: 0x556066 })
@@ -17103,6 +17103,7 @@
         groundAt: groundAt,
         knockAt: knockAt,
         sinkAt: sinkAt,
+        shakePin: function (k) { R.pinShake = Math.max(R.pinShake || 0, Math.min(1, k)); },
         celebrate: celebrate,
         setCelebration: setCelebration,
         setTrail: setTrail,
