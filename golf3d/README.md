@@ -662,6 +662,14 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   them for good. How to play's "Show me a good swing" closes the page and
   plays the ghost swing as soon as the pad is up.
 
+  **The bag does the talking** (v1.392.0, game.js `bagSpeaks`, bag.js "the
+  googly eyes"). The coach and the swing tips are the bag speaking: the plate
+  is a speech bubble ("Your bag · 1 of 5", "Your bag · a tip") with a tail
+  leaning at the bag in the corner, and the lines are in its voice. Only while
+  it has something to say, the bag rises out of the corner, wiggles as it
+  starts a line, and wears two googly eyes whose loose pupils rattle and look
+  up at the bubble; when the bubble goes, the eyes come off and it sinks back.
+
   **Idle hints** (v1.273.0, game.js "idle hints"). Early in a visit, somebody
   who sits on a shot for six seconds without a press or a key (a mouse
   drifting over the page does not count) gets soft chalk hints for whatever
