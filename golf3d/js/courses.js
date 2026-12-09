@@ -5215,7 +5215,7 @@
                half, a weight for every line, with the lip over the top of
                each. No putt at the flag drops. It was 0.075% in three thin
                windows, the widest of them off the east rail. */
-            name: 'The Backboard', par: 3,
+            name: 'The Backboard', par: 3, teeClub: 'mallet',   // the owner, v1.390.5: "Great, but start with mallet"
             blurb: 'The front door is bricked up. Send it round the end of the wall and let the curved bank hand it back.',
             pads: [(function () {
                 var p = pad(0, 0, 9, 13);
@@ -5266,7 +5266,7 @@
                  the middle, right rides round to the flag, and too much rides
                  the rim and runs on past it.
                - **The spoil heap.** A grassed-over heap in the middle of the
-                 green (`mesa`, a stone on top) stands on the line from the
+                 green (`mesa`) stands on the line from the
                  tee to the pin, so the drop at the flag runs up its flank and
                  is turned away — the putt at the flag never drops — and a
                  drop that lands on it rolls off it.
@@ -5334,8 +5334,10 @@
                 arc(10.55, 0.83 + 50, 50, -Math.PI / 2 - 0.0115, -Math.PI / 2 + 0.0115,
                     { t: 0.34, base: -0.35, h: 1.25, drawn: 'rock', n: 1 }),
                 arc(13.67 - 50, 5.2, 50, -0.037, 0.037,
-                    { t: 0.34, base: -0.35, h: 1.25, drawn: 'rock', n: 2 }),
-                [crag(DROP.heap.x + 0.1, DROP.heap.z - 0.1, { s: 0.8, h: 0.7 })]),   // a stone on top of the heap
+                    { t: 0.34, base: -0.35, h: 1.25, drawn: 'rock', n: 2 })),
+            /* The stone that stood on top of the heap is gone (the owner,
+               v1.390.5, 7/10: "Remove the stone"): the grassed heap turns
+               the drop at the flag on its own. */
             tee: { x: 2.5, z: 1.5 }, cup: { x: 7.4, z: 13.9 },
             decor: [
                 waterfall(0.8, 4.0, 2.3, { w: 1.3 }),           // a spring out of the face under the tee
@@ -7021,32 +7023,47 @@
         }),
         build({
             /* Over the weir, which is the one place on a mill where the water
-               is doing the falling rather than the turning. The face is a
-               plank ramp: slick, and steeper than anything holds a ball on, so
-               whatever goes over the top arrives at the bottom with pace it
-               did not choose — and the tailrace is open down the whole east
-               side of the lower lane, with a bat standing at the foot of the
-               fall.
+               is doing the falling rather than the turning. */
+            /* Reworked v1.392.0 (the owner, v1.390.5, 1/10: "No fun"; it was
+               a par four played in two, a slide down the face into a bat
+               that decided the hole for you — the bot with hands 1.80).
+               Now a par three, and the mill race is the hazard: it runs
+               down the whole left of the tailrace and across the back, open,
+               with the pin on the left near the back.
 
-               The bat is what makes the drop a decision instead of a slide.
-               A ball that reaches it at rest is turned east, at the race; the
-               same ball half a beat later is turned west, on to the side of
-               the lane the pin is on. It is not stopped by the thing either
-               way — it is *sent*, and which of those two it is, is the hole.
-               Which is also the whole reason this course is built out of water
-               rather than rails: the price of reading it wrong is a stroke
-               rather than a walk. */
-            name: 'The Weir', par: 4,
-            blurb: 'Down the face and into the bat at the bottom. It will send you at the pin or at the race.',
+               - **The face** (the right half of the crest) is quick: a
+                 sluice gate slides across the top of it on a slow beat, and
+                 what gets past arrives at the bottom with the fall's pace,
+                 well right of the pin. Safe, and a putt across.
+               - **The steps** (the left half) point at the pin: three
+                 treads that take some of the pace off. Too firm and the ball runs
+                 on down the left into the race; a post short of the pin
+                 shuts the straight line, so the step line is a weight that
+                 stops beside it.
+
+               The hole lab: 0.003% aces (a fluke: the step line is a
+               birdie, not an ace), no putt at the flag drops. The bot with
+               hands 1.80 on the par four → 1.90 on the par three: it lays
+               the first beside the pin and two-putts. Still easy for it;
+               with the treads a little lower (0.28 each) it was 2.30 and wet
+               a round in twenty, but the audit reads steps under 0.3 as bare.
+               If the owner still finds it easy, the next lever is the pin
+               nearer the race. */
+            name: 'The Weir', par: 3,
+            blurb: 'Down the steps at the pin with just enough on it — too firm runs on into the race. Or time the sluice and take the quick face, well wide, and putt across.',
             pads: [
-                pad(0, 0, 6, 8, 1.1),
-                pad(0, 8, 6, 2.5, 1.1, 'wood', 0, -0.44),
-                pad(0, 10.5, 7, 10)
+                pad(0, 0, 7, 7.2, 1.1),
+                pad(0, 7.2, 3.6, 2.5, 1.1, 'wood', 0, -0.44),       // the face
+                pad(3.6, 7.2, 3.4, 0.85, 0.75, 'wood'),           // the steps
+                pad(3.6, 8.05, 3.4, 0.85, 0.4, 'wood'),
+                pad(3.6, 8.9, 3.4, 0.8, 0),
+                pad(0, 9.7, 7, 9.6)
             ],
-            water: [rect(7, 9, 5, 12, -0.7)],
-            gaps: [{ x: 6.6, z: 9, w: 0.8, d: 12 }],
-            extra: [flipper(3.2, 13.2, 3.0, { rest: -0.5, arc: 1.05, speed: 2.0 })],
-            tee: { x: 3, z: 1.8 }, cup: { x: 2.6, z: 18 }
+            water: [rect(7, 9, 5, 13, -0.7), rect(-2, 19.3, 11, 4, -0.7)],
+            gaps: [{ x: -0.4, z: 19.0, w: 7.8, d: 0.8 }, { x: 6.6, z: 10.8, w: 0.8, d: 8.6 }],
+            extra: [slider(0.9, 6.55, 1.8, 0.3, { axis: 'x', amp: 0.9, speed: 1.2, h: 0.6, base: 1.0 }), post(4.85, 15.9, 0.5),
+                wall(3.45, 7.2, 0.3, 2.5, 1.5, { base: -0.4 })],   // the rail between the face and the steps
+            tee: { x: 1.8, z: 1.8 }, cup: { x: 5.2, z: 17.6 }
         }),
         build({
             /* Upside down: the course's gravity hole (README → "Gravity
