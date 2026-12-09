@@ -1765,14 +1765,14 @@
        How fast a shot is watched against the clock, one number for the long
        game and one for mini golf. The shot itself is the same shot at any
        speed: only the clock it is shown on moves. The sliders apply while dev
-       mode is on; off, it is CONFIG's LONG_PLAYBACK and 1. Kept in storage so a
+       mode is on; off, it is CONFIG's LONG_PLAYBACK and MINI_PLAYBACK. Kept in storage so a
        speed being tried survives a reload. */
     var simSpeed = (function () {
         var v = null;
         try { v = JSON.parse(localStorage.getItem(C.SIM_SPEED_KEY) || 'null'); } catch (e) { v = null; }
         return v && typeof v === 'object' ? v : {};
     })();
-    function simSpeedDefault(kind) { return kind === 'long' ? C.LONG_PLAYBACK : 1; }
+    function simSpeedDefault(kind) { return kind === 'long' ? C.LONG_PLAYBACK : C.MINI_PLAYBACK; }
     function simSpeedOf(kind) {
         var v = +simSpeed[kind];
         return dev && v >= C.SIM_SPEED.MIN && v <= C.SIM_SPEED.MAX ? v : simSpeedDefault(kind);
@@ -10029,7 +10029,7 @@
                over frames are carried, so the ball still runs at real speed on
                a screen of any refresh rate. */
             var ev;
-            // Watched at the hole's playback speed (C.LONG_PLAYBACK, or the Dev
+            // Watched at the hole's playback speed (C.LONG_/MINI_PLAYBACK, or the Dev
             // menu's slider); the shot itself is the same shot at any speed.
             var rollDt = dt * playback(state.world.hole);
             if (sim) {

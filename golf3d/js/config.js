@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.391.3';
+G3.VERSION = '1.392.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -977,10 +977,12 @@ G3.CONFIG = {
     /* How fast a long hole's shot is shown, against the clock. The flight
        and roll are worked out exactly as before — same steps, same landing,
        same distance — and only watched slower: the owner found a drive "a
-       bit quick" (v1.301.0). Mini golf plays at 1. The Dev menu's
-       "Simulation speed" sliders override both while dev mode is on
-       (game.js → playback). */
-    LONG_PLAYBACK: 0.92,
+       bit quick" (v1.301.0), then asked for 90% (v1.392.0). Mini golf got
+       its own, also 90%, the same day: its rail bounces were "a bit too
+       quick" at full speed. The Dev menu's "Simulation speed" sliders
+       override both while dev mode is on (game.js → playback). */
+    LONG_PLAYBACK: 0.90,
+    MINI_PLAYBACK: 0.90,
     SIM_SPEED: { MIN: 0.4, MAX: 1.6, STEP: 0.01 },
     MAX_SUBSTEPS: 32,
     MAX_SHOT_SECONDS: 22,
