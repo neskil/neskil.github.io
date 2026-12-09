@@ -310,6 +310,10 @@
                 noise(0.06, 260, 1.2, 0.12, 'lowpass');
                 tone(150, 0.12, 'sine', 0.12, 70);
                 tone(2600, 0.16, 'triangle', 0.035, 2500);
+            } else if (beat === 'tap') {
+                // The putter swinging through, as a plumb bob: a soft tick.
+                tone(1250, 0.05, 'triangle', 0.03, 1100);
+                noise(0.12, 700, 1.4, 0.035, 'bandpass');
             } else if (beat === 'glint') {
                 tone(2900, 0.14, 'sine', 0.035, 3600);
                 tone(4350, 0.2, 'sine', 0.02, 5200);

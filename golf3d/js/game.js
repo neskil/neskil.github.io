@@ -5627,7 +5627,9 @@
         var btn = $('picker-inspect');
         if (btn) btn.addEventListener('click', function () {
             if (G3.bag && G3.bag.isInspecting()) { G3.bag.stopInspect(); return; }
-            inspectClub((G3.bag && G3.bag.state.hover) || state.club.id);
+            // The club in hand, always (the owner: "inspect the current one
+            // you have"); holding a club in the row is the way to show another.
+            inspectClub(state.club.id);
         });
         if (G3.bag && G3.bag.onInspectBeat && A.inspect) {
             G3.bag.onInspectBeat(function (beat) {
@@ -6549,7 +6551,7 @@
             if (G3.bag && G3.bag.isInspecting()) { G3.bag.stopInspect(); return; }
             if (!state || state.phase !== 'aim') return;
             if (G3.bag && !G3.bag.isExpanded()) { G3.bag.setExpanded(true); syncPicker(); }
-            inspectClub((G3.bag && G3.bag.state.hover) || state.club.id);
+            inspectClub(state.club.id);
             return;
         }
         if (G3.bag && G3.bag.isInspecting && G3.bag.isInspecting()) {
