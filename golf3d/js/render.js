@@ -13486,7 +13486,16 @@
     function nestBall(pos) {
         var n = R.nest.value;
         if (!R.hole || !G3.longHole(R.hole)) { n.w = 0; return; }
-        var br = G3.ballR(R.hole);
+        var br = G3.ballR(R.hole), cup = R.hole.cup;
+        /* Not once it has dropped. The nest takes every blade above the
+           ball's underside within NEST balls of it, and from the bottom of
+           the cup that is the whole lawn round the hole: a bald ring, the
+           ground under the grass showing, for as long as the ball lay in
+           there after a hole-out (the owner's screenshot, Coral Keys 3). */
+        if (cup && pos.y < cup.y - br * 0.5 &&
+            (pos.x - cup.x) * (pos.x - cup.x) + (pos.z - cup.z) * (pos.z - cup.z) < R.cupR * R.cupR * 1.2) {
+            n.w = 0; return;
+        }
         n.set(pos.x, pos.y - br, pos.z, br * NEST);
     }
 
