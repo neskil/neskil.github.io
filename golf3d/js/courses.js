@@ -6979,7 +6979,7 @@
                the back rail and round, past the first bell on its turn, and
                the line at the flag meets the corner. The second bell is what
                a ball that comes round too fast runs on into. */
-            tee: { x: 2.5, z: 1.5 }, cup: { x: 7.4, z: 13.9 }
+            tee: { x: 2.5, z: 1.5 }, cup: { x: 6.1, z: 7.2 }
         }),
         build({
             /* Two doors in one wall, and a different clock behind each of
