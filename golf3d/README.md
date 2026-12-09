@@ -6594,6 +6594,23 @@ before the next `--keep`. **Before batch 9, make the sampler faster** (the
 low rays over fewer cells, or only on the band). Otherwise a full batch takes
 an afternoon.
 
+**Batch 8's copy** (from build v1.390.5, shipped as v1.392.0). All four
+played: two keeps, two drops, no notes. The keeps were the two carried from
+batch 7 — **The Glass Birches** (b8-03, fun 4, look 4, difficulty right, an
+eagle) and **Sheer Ice** (b8-04, fun 3, look 3, right, a five) — both iced
+worlds, both forged on batch 7's recipe (`L` 85 and 77, rough on). They went
+into the World Tour as `birches` and `sheerice` (`forge-finish b8-0N --tour
+<id>`, portals.js → `forgedKeep`, all fairway; the bot with hands 3.75 and
+3.00). The drops: the new recipe's one map, **Monsoon over the Saguaros**
+(b8-01, fun 2, look 1 — a print-flat world at scale 0.54), and the forged
+mini hole (b8-02, fun 2, look 1), the sixth in a row rated 1–2 or dropped.
+So batch 8 says nothing yet about `L` 105; it does say a mini lean is not
+worth a slot. **Recipe for batch 9**: no mini lean (`LEAN`'s seventh is a
+long 1.25 now). **No batch 9 was forged**: CLAUDE.md's standing instruction
+of 2026-12-08 ("rather than create new ones, update existing for a while")
+holds until the owner lifts it, and batch 8's maps stay in `forge-maps.js`
+in the meantime. The sampler is still 7–10 minutes a world (above).
+
 **In the game.** The last chip in ☰ is **Dev mode**, the game's existing
 dev mode (it was five taps on About; it also gives the free Pro Shop
 unlocks). Off, a tap turns it on; on, it reads **Dev menu** with the build

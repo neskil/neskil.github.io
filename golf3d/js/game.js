@@ -3788,6 +3788,16 @@
        sand puts on them — bag() and the lie cards already say both. */
     function nextClub() {
         var hole = state.world.hole, b = state.world.ball;
+        /* A hole that has to be chipped from the tee (`needsLoft`) keeps the
+           loft it was handed until the ball is somewhere a putt reaches the
+           cup from: then the putter (the owner on The Spoil Tip, v1.390.5:
+           "Switch to putter on the top"). */
+        if (hole.mini && hole.needsLoft && state.club && !state.course.isRange) {
+            if (state.club.id === 'putter') return;
+            var rp = rollClub(hole, b);
+            if (rp && rp.id === 'putter') { pickClub(rp, true); cueSwap(); }
+            return;
+        }
         if (hole.mini && !hole.needsLoft && state.club && !state.course.isRange) {
             // Only between the two rolling clubs: a loft taken on purpose stays.
             if (state.club.id !== 'putter' && state.club.id !== 'mallet') return;

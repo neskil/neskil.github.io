@@ -209,10 +209,14 @@ const RECIPE = Object.assign({
    1 (or dropped it): "bad placement", "can't see flag", "grass shader is
    off". A 26-unit lane laid on a world is a lane in a field; the World Tour's
    drawn holes and Endless are where mini golf in a world is good. */
+/* Batch 9: no mini lean at all. Batch 8's one forged mini hole (Some
+   Assembly Required, carried from batch 7) came back drop, fun 2, look 1 —
+   the sixth forged mini hole in a row rated 1–2 or dropped (lesson 16).
+   Put a `{ mini: true }` back in this list to forge one (RECIPE.mini is kept). */
 const LEAN = [
     { L: 0.9, relief: 0.6 }, { L: 1, relief: 1 }, { L: 1.25, relief: 1.5 },
     { L: 0.9, relief: 1.5 }, { L: 1, relief: 0.6 }, { L: 1.25, relief: 1 },
-    { mini: true }, { L: 1, relief: 1.5 }, { L: 0.9, relief: 1 }, { L: 1.25, relief: 0.6 },
+    { L: 1.25, relief: 1 }, { L: 1, relief: 1.5 }, { L: 0.9, relief: 1 }, { L: 1.25, relief: 0.6 },
     { L: 1, relief: 1 }, { L: 1.25, relief: 1.5 }
 ];
 const leanL = (l) => l.mini ? RECIPE.mini.L : Math.round(RECIPE.L * l.L);

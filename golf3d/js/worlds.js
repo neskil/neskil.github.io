@@ -613,6 +613,8 @@
     SCENES.fjord = SCENES.abyss;
     // …and the three forge keeps of v1.356.0: a felted moor (clouds), a bamboo wood (the mushroom wood's), a painted gorge (the forge's).
     SCENES.moor = SCENES.clouds; SCENES.bamboo = SCENES.mushroom; SCENES.stampede = SCENES.forge;
+    // …and batch 8's two (v1.392.0): an iced birch wood and the snow under a wall of ice, so the frozen river's.
+    SCENES.birches = SCENES.carnival; SCENES.sheerice = SCENES.carnival;
 
     G3.worlds = { build: build, step: step, SCENES: SCENES, state: W };
 
