@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.392.5';
+G3.VERSION = '1.392.6';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -640,11 +640,13 @@ G3.CONFIG = {
             blurb: 'The reach club. Up and away, and it still runs.'
         },
         /* The fairway wood (v1.342.0): fills the ~79 m gap between the Driver
-           (228 m) and the 5 Iron (149 m). Sits halfway at ~186 m with a lower,
-           penetrating flight (~14 m apex vs the 5 Iron's ~16.5 m) and wider
+           (228 m) and the 5 Iron (149 m). Sits at ~202 m with a flatter,
+           penetrating flight than the driver (~19 m apex vs its ~24 m; it
+           was ~14 m and 186 m until the owner found it too low and short —
+           AIR.CLUBS) and wider
            straight-line forgiveness off clean fairway turf (`fairwayTol`), so
            off the fairway it is easier to keep straight than a 5 iron while
-           the 5 iron gives more height and plays stronger from bunkers. */
+           the 5 iron lands steeper and plays stronger from bunkers. */
         {
             id: 'wood3', name: '3 Wood', short: '3W', key: '3',
             loft: 15 * Math.PI / 180, power: 21.1, carry: 26.2, total: 34.4, sand: 0.80,
@@ -671,13 +673,13 @@ G3.CONFIG = {
         /* The irons either side of the 7 are the gaps the long game's own
            holes leave. A par 5 is seventy to ninety metres, so the second
            shot after a drive is twenty-five to forty-five — now answered by
-           the 3 Wood (~186 m) and 5 Iron (~149 m), with the 5 Iron climbing
-           higher than the 3 Wood. */
+           the 3 Wood (~202 m) and 5 Iron (~149 m), with the 5 Iron landing
+           steeper than the 3 Wood. */
         {
             id: 'iron5', name: '5 Iron', short: '5i', key: '4',
             loft: 17 * Math.PI / 180, power: 17.9, carry: 20.7, total: 27.0, sand: 0.90,
             shapes: ['draw', 'fade', 'backspin', 'topped'],
-            blurb: 'The long iron. Higher flight than the 3 Wood, holds the green.'
+            blurb: 'The long iron. Lands steeper than the 3 Wood, holds the green.'
         },
         {
             id: 'iron', name: '7 Iron', short: '7i', key: '5',
@@ -1772,8 +1774,8 @@ G3.CONFIG.GROUND_FX = { AMOUNT: 0.65, SIZE: 0.85, ALPHA: 0.8, THROW: 0.85 };
    swing") was distance: 127 and 105 m now (CLUBS), and lift that climbs
    with the loft for a top that climbs down the bag — 5 iron 16.5 m, 7 iron
    18, 9 iron 22 — landing at 33°, 37° and 45°. Since v1.342.0 a 3 Wood
-   sits between the driver and the 5 iron (186 m, penetrating 14 m apex so
-   the 5 iron gives more height), the Pitch sits cleanly between the 9 iron
+   sits between the driver and the 5 iron (202 m, a 19 m apex under the
+   drive's, landing flatter than the 5 iron), the Pitch sits cleanly between the 9 iron
    and the 52° Sand Wedge (83 m vs 62 m), and a 58° Lob Wedge finishes the
    short game at 43 m. */
 /* A merge on the batch-7 branch threw the v1.332.0 lift away and it was
@@ -1783,7 +1785,7 @@ G3.CONFIG.AIR = {
     G: 9.81, K: 0.0191, CD: 0.24, SPIN: 0.04, VREF: 22, PACE: 0,
     CLUBS: [
         { deg: 12, v: 0.43, cl: 0.26 },      // driver: ~207 m total (was 0.459 / 228 m until v1.361.3: a 130% thrash went too far too easily)
-        { deg: 15, v: 0.514, cl: 0.085 },    // 3 wood: 14 m up, 1.2 s, 26°, 151 m carry, 186 m total
+        { deg: 15, v: 0.514, cl: 0.135 },    // 3 wood: 19 m up, 1.5 s, 31°, 170 m carry, 202 m total (was cl 0.085 / 14 m up / 187 m until v1.392.6: the owner found it too low and short)
         { deg: 17, v: 0.405, cl: 0.36 },     // 5 iron: 16.5 m up, 1.5 s, 33°, 124 m carry, 149 m total
         { deg: 22, v: 0.373, cl: 0.48 },     // 7 iron: 18 m, 37°, 105 m carry, 127 m total
         { deg: 32, v: 0.358, cl: 0.569 },    // 9 iron: 22 m, 45°, 86 m carry, 104 m total
