@@ -3090,6 +3090,132 @@
     }
     function wrapPuff(mesh) { wrapUV(mesh.geometry); return mesh; }
 
+    /* ── the googly eyes ──
+
+       The bag is the one doing the talking in the tutorial and the swing tips
+       (game.js `syncTutor`), so it has a face: two stick-on googly eyes on the
+       band, the one part of the bag every screen shows. Like the real thing
+       each is a clear dome on a white back with a loose black pupil inside,
+       and the pupil is a weight on a spring: it sags to the bottom under
+       gravity, rattles when the bag speaks (`talk`) or is opened, and drifts
+       towards whatever the bag is looking at (`lookAt`, the speech bubble).
+
+       The pair hangs in a group of its own, turned about the bag's axis every
+       frame so that it faces the camera whichever corner the bag stands in;
+       the rig's own twist would otherwise put them round the side. */
+    var EYE = { y: 0.748, r: 0.046, gap: 0.8, travel: 0.4 };
+    function buildEyes() {
+        var g = new THREE.Group();
+        var white = new THREE.MeshBasicMaterial({ color: 0xf7f7f2 });
+        var black = new THREE.MeshBasicMaterial({ color: 0x0b0b0d });
+        var rim = new THREE.MeshBasicMaterial({ color: 0xb9bcc4 });
+        var dome = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false });
+        var shine = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false });
+        var eyes = [];
+        [-1, 1].forEach(function (s) {
+            var a = s * EYE.gap / 2;
+            var r = radiusAt(EYE.y) + 0.003;
+            var eye = new THREE.Group();
+            eye.position.set(r * Math.sin(a), EYE.y, r * Math.cos(a));
+            eye.rotation.y = a;
+            var back = new THREE.Mesh(new THREE.CircleGeometry(EYE.r, 28), white);
+            back.position.z = 0.002;
+            eye.add(back);
+            var ring = new THREE.Mesh(new THREE.TorusGeometry(EYE.r, 0.0035, 6, 28), rim);
+            ring.position.z = 0.004;
+            eye.add(ring);
+            var pupil = new THREE.Mesh(new THREE.CircleGeometry(EYE.r * 0.56, 22), black);
+            pupil.position.z = 0.006;
+            eye.add(pupil);
+            var cap = new THREE.Mesh(new THREE.SphereGeometry(EYE.r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), dome);
+            cap.rotation.x = Math.PI / 2;
+            cap.scale.set(1, 0.35, 1);
+            cap.position.z = 0.004;
+            eye.add(cap);
+            var glint = new THREE.Mesh(new THREE.CircleGeometry(EYE.r * 0.18, 12), shine);
+            glint.position.set(-EYE.r * 0.38, EYE.r * 0.42, 0.0125);
+            eye.add(glint);
+            g.add(eye);
+            // Pupil offset in the eye's plane, in units of the room it has.
+            eyes.push({ pupil: pupil, x: 0, y: -1, vx: 0, vy: 0 });
+        });
+        B.eyes = { group: g, eyes: eyes, look: null, talk: 0, t: 0, show: 0, pop: 0 };
+        g.visible = false;
+        return g;
+    }
+
+    function eyeTick(dt) {
+        var E = B.eyes;
+        if (!E) return;
+        dt = Math.max(0, Math.min(0.25, dt || 0));
+        E.t += dt;
+        // Face the camera from either corner, tipped a little towards the middle.
+        E.group.rotation.y = -TWIST * B.side - 0.18 * B.side;
+        var talking = E.talk > 0;
+        if (talking) E.talk = Math.max(0, E.talk - dt);
+        /* Only while it is saying something (a tutorial step or a swing tip):
+           the eyes pop on with a little overshoot, the bag rises out of the
+           corner to say it (`bagSpot` reads B.lift) and bobs while it talks;
+           when the bubble goes, the eyes come off and it sinks back. */
+        var on = !!E.look || talking;
+        E.show += ((on ? 1 : 0) - E.show) * (1 - Math.pow(on ? 0.0005 : 0.002, dt));
+        E.pop += ((talking ? 1 : 0) - E.pop) * (1 - Math.pow(0.02, dt));
+        var sc = E.show < 0.01 ? 0 : Math.min(1.12, E.show * 1.25) - Math.max(0, E.show - 0.9) * 1.2;
+        E.group.scale.setScalar(Math.max(0.001, sc));
+        E.group.visible = E.show > 0.01 && !B.expanded && B.open01 < 0.6;
+        B.lift = E.show;
+        B.bob = E.pop * Math.sin(E.t * 13) + 0.35 * E.show * Math.sin(E.t * 2.1);
+        if (!E.group.visible) return;
+        var room = EYE.r * EYE.travel;
+        // The spring in small steps, so a slow frame does not fling the pupils.
+        var n = Math.ceil(dt / 0.02), full = dt;
+        dt = full / Math.max(1, n);
+        for (var step = 0; step < n; step++) E.eyes.forEach(spring);
+        E.eyes.forEach(function (e) {
+            e.pupil.position.x = e.x * room;
+            e.pupil.position.y = e.y * room;
+        });
+        function spring(e) {
+            // Where it hangs: the bottom, or the way it is looking.
+            var tx = 0, ty = -1;
+            if (E.look) { tx = E.look.x; ty = E.look.y; }
+            var k = 90, damp = 6;
+            e.vx += ((tx - e.x) * k - e.vx * damp) * dt;
+            e.vy += ((ty - e.y) * k - e.vy * damp) * dt;
+            if (talking && Math.random() < dt * 9) {
+                e.vx += (Math.random() - 0.5) * 14;
+                e.vy += (Math.random() - 0.2) * 12;
+            }
+            e.x += e.vx * dt;
+            e.y += e.vy * dt;
+            // The rim: a loose pupil bounces off it rather than leaving the eye.
+            var d = Math.sqrt(e.x * e.x + e.y * e.y);
+            if (d > 1) {
+                var nx = e.x / d, ny = e.y / d, vn = e.vx * nx + e.vy * ny;
+                e.x = nx; e.y = ny;
+                if (vn > 0) { e.vx -= 1.6 * vn * nx; e.vy -= 1.6 * vn * ny; }
+            }
+        }
+    }
+
+    // Rattle the eyes for `secs`: the bag is saying something.
+    function talk(secs) {
+        if (!B.eyes) return;
+        B.eyes.talk = Math.max(B.eyes.talk, secs == null ? 0.9 : secs);
+        B.eyes.eyes.forEach(function (e) { e.vy += 9; e.vx += (Math.random() - 0.5) * 10; });
+    }
+
+    // Look towards a point on the screen (0..1 from the top left), or null to
+    // let the pupils fall.
+    function lookAt(sx, sy) {
+        if (!B.eyes) return;
+        if (sx == null) { B.eyes.look = null; return; }
+        var bx = B.side < 0 ? 0.1 : 0.9, by = 0.92;
+        var dx = sx - bx, dy = by - sy;
+        var d = Math.sqrt(dx * dx + dy * dy) || 1;
+        B.eyes.look = { x: dx / d * 0.8, y: dy / d * 0.8 };
+    }
+
     /* ── labels ────────────────────────────────────────────────────────── */
 
     /* One typeface (FACE and FIGS, at the top of this file), in two weights,
@@ -3886,6 +4012,7 @@
         paintBag(B.bagMats, _skin);
         var body = buildBody(M, B.bagMats);
         B.rig.add(body.group);
+        B.rig.add(buildEyes());
         B.pickables.push(body.hit);
         B.bodyHit = body.hit;
 
@@ -4174,7 +4301,8 @@
         // has to clear the meter, and the rest of the bag can go under it.
         var crest = Math.max(BAG_LOW, Math.min(BAG_HIGH,
             BAG_CLEAR - (1 - 2 * BAND.bottom)));
-        return { x: B.side * bagW * BAG_EDGE, y: bagH * crest - B.crest * BAG_SCALE, z: -BAG_DEPTH, w: bagW };
+        var lift = (B.lift || 0) * 0.16 * BAG_SCALE + (B.bob || 0) * 0.012 * BAG_SCALE;
+        return { x: B.side * bagW * BAG_EDGE, y: bagH * crest - B.crest * BAG_SCALE + lift, z: -BAG_DEPTH, w: bagW };
     }
 
     function place(camera, aspect) {
@@ -4184,6 +4312,8 @@
         var at = bagSpot(camera, aspect);
         var cx = at.x, cy = at.y, cz = at.z, bagW = at.w;
         put(B.rig, camera, cx, cy, cz, BAG_SCALE, TWIST * B.side, 0.1);
+        // The wiggle of a bag that is talking (eyeTick).
+        if (B.bob) B.rig.rotateZ(B.bob * 0.045 * B.side);
         follow(B.rigLights, B.rig);
 
 
@@ -4238,6 +4368,8 @@
             BAG_SCALE + (B.openScale - BAG_SCALE) * k,   // up to the lens
             TWIST * B.side * (1 - k),
             0.1 - 0.1 * k);
+        // The clubs wiggle with the bag they are standing in.
+        if (B.bob && k < 0.01) B.clubRig.rotateZ(B.bob * 0.045 * B.side);
         follow(B.clubLights, B.clubRig);
     }
 
@@ -4398,6 +4530,7 @@
     function update(dt, camera, aspect) {
         if (!B.ready) return;
         glowTick(dt);
+        eyeTick(dt);
         fineShells(B.expanded || B.open01 > 0.002);
         if (B.settled && !B.expanded) { place(camera, aspect); return; }
 
@@ -5428,6 +5561,8 @@
         inspectState: INS,      // the show's clock, for a headless driver
         setBand: setBand,
         screenBox: screenBox,
+        talk: talk,
+        lookAt: lookAt,
         setSide: setSide,
         isExpanded: isExpanded,
         setBackdrop: setBackdrop,

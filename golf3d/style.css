@@ -5651,6 +5651,14 @@ body.lane-swing .swipe-hint {
 .coach-show { background: none; color: var(--accent); border: 1px solid var(--accent); }
 .coach-show[hidden] { display: none; }
 .coach-row { flex-wrap: wrap; }
+/* The bag is the one talking (game.js `bagSpeaks`): with the bag on
+   screen the plate becomes its speech bubble — rounder, and a tail off the
+   bottom edge leaning towards the bag in the corner. */
+.coach.coach-says { border-radius: 14px; border-left-width: 1px; border-color: var(--accent); }
+.coach-tail { display: none; position: absolute; top: 100%; margin-top: -1px; overflow: visible; pointer-events: none; }
+.coach.coach-says .coach-tail { display: block; }
+.coach-tail path { fill: var(--ov-bg-open); stroke: none; }
+.coach-tail .coach-tail-line { fill: none; stroke: var(--accent); stroke-width: 1; }
 
 /* The ghost swing (game.js `playSwingDemo`): a chalk thumb-print with a
    brass ring, walked down and up the pad by the Web Animations API, and a

@@ -2608,7 +2608,7 @@
         'The card after each shot says what happened.';
 
     function tutorText() {
-        if (tutor === 0) return 'Swipe left or right on the course to aim — the white line is where the ball starts. ' +
+        if (tutor === 0) return 'Hi, I’m your bag! Swipe left or right on the course to aim — the white line is where the ball starts. ' +
             'Drag up or down to look higher or lower, and pinch to zoom.';
         if (tutor === TUTOR_SWING) {
             if (swipe && !swipe.needle && state.aim.power >= C.MIN_POWER) {
@@ -2618,8 +2618,8 @@
                 'Then swipe straight back up to hit.';
         }
         if (tutor === TUTOR_GOOD) return sides(GOOD_SWING);
-        if (tutor === TUTOR_BAG) return 'Tap the bag for another club, or swipe across it to step through them.';
-        return 'That is all. Swing in ☰ sets your hand, where the pad sits and how strict the swing is — and can show this again.';
+        if (tutor === TUTOR_BAG) return 'That’s me down here! Tap me for another club, or swipe across me to step through them.';
+        return 'That’s all from me. Swing in ☰ sets your hand, where the pad sits and how strict the swing is — and can show this again.';
     }
 
     /* ── swing tips ──
@@ -2669,7 +2669,7 @@
             line: 'Your swipe leans ' + (n.right >= n.left ? 'right' : 'left') + ', and the ball goes the way it leans. ' +
                 'Keep your thumb on the dashed line, straight up through the green.'
         }[best];
-        return { text: sides(say) };
+        return { text: 'Psst! ' + sides(say) };
     }
 
     function tipClose() {
@@ -2824,7 +2824,7 @@
     function syncTutor() {
         var coach = $('coach'), lane = $('swipe');
         var teaching = tutor !== 'done' || !!tip;
-        if (!demoAsked && !teaching) { if (!coach.hidden) coach.hidden = true; return; }
+        if (!demoAsked && !teaching) { if (!coach.hidden) bagQuiet(coach); return; }
         // "Show me a good swing" in How to play waits for the pad to be up.
         if (demoAsked && state && styleLive() === 'swipe' && styleOpen() && !swipe &&
             !lane.hidden && swipeBox().w > 0 && !document.querySelector('.modal.show')) {
@@ -2833,7 +2833,7 @@
         }
         var on = teaching && state && styleLive() === 'swipe' && styleOpen() &&
             !lane.hidden && swipeBox().w > 0 && !(tutor === TUTOR_SWING && swipe && swipe.through);
-        if (!on) { if (!coach.hidden) coach.hidden = true; return; }
+        if (!on) { if (!coach.hidden) bagQuiet(coach); return; }
         // The aim step moves on by itself once the line has turned.
         if (tutor === 0) {
             if (tutorYaw === null) tutorYaw = state.aim.yaw;
@@ -2844,11 +2844,13 @@
         var stage = $('stage').getBoundingClientRect(), lr = lane.getBoundingClientRect();
         var sc = $('swing-card'), cardUp = !sc.hidden && !sc.classList.contains('fading');
         var key = tutor + '|' + text + '|' + Math.round(lr.left) + '|' + Math.round(lr.top) + '|' + Math.round(stage.width) + '|' + cardUp;
+        var fresh = coach.hidden || text !== tutorWords;
+        tutorWords = text;
         coach.hidden = false;
         if (tutorDemoDue && tutor === TUTOR_SWING && !swipe) { tutorDemoDue = false; playSwingDemo(); }
         if (key === tutorSaid) return;
         tutorSaid = key;
-        $('coach-step').textContent = lesson ? 'Swing tip' : 'Tutorial · ' + (tutor + 1) + ' of ' + TUTOR_STEPS;
+        $('coach-step').textContent = lesson ? 'Your bag · a tip' : 'Your bag · ' + (tutor + 1) + ' of ' + TUTOR_STEPS;
         $('coach-text').textContent = text;
         $('coach-next').textContent = lesson ? 'Got it' : tutor === TUTOR_STEPS - 1 ? 'Play' : 'Got it';
         $('coach-show').hidden = !(lesson || tutor === TUTOR_SWING || tutor === TUTOR_GOOD);
@@ -2873,8 +2875,41 @@
         else if (!card.hidden && !card.classList.contains('fading')) {
             floor = Math.max(floor, card.getBoundingClientRect().bottom - stage.top + 8);
         }
-        coach.style.left = Math.round(Math.max(10, Math.min(stage.width - w - 10, left))) + 'px';
-        coach.style.top = Math.round(Math.max(floor, top)) + 'px';
+        left = Math.round(Math.max(10, Math.min(stage.width - w - 10, left)));
+        top = Math.round(Math.max(floor, top));
+        coach.style.left = left + 'px';
+        coach.style.top = top + 'px';
+        bagSpeaks(coach, stage, left, top, w, h, bag, fresh);
+    }
+
+    /* The bag is the one talking: the plate is its speech bubble, with a
+       tail off the bottom edge leaning towards the bag in the corner, and
+       the bag's googly eyes (bag.js "the googly eyes") rattle when it starts
+       a new line and look up at the bubble while it is up. */
+    var tutorWords = '';
+    function bagSpeaks(coach, stage, left, top, w, h, bag, fresh) {
+        var box = bag || (G3.bag && G3.bag.screenBox && R.state.camera
+            ? G3.bag.screenBox(R.state.camera, stage.width / Math.max(1, stage.height)) : null);
+        var tail = $('coach-tail');
+        if (!box) { coach.classList.remove('coach-says'); if (G3.bag && G3.bag.lookAt) G3.bag.lookAt(null); return; }
+        var bx = (box.left + box.right) / 2 * stage.width, by = box.top * stage.height;
+        // Where on the bottom edge the tail starts, and how far it leans.
+        var at = Math.max(22, Math.min(w - 22, bx - left));
+        var lean = Math.max(-26, Math.min(26, (bx - left - at) * 0.35));
+        coach.classList.add('coach-says');
+        tail.style.left = Math.round(at - 14) + 'px';
+        tail.querySelector('path').setAttribute('d',
+            'M0 0 L' + (14 + lean).toFixed(1) + ' 16 L28 0');
+        tail.querySelector('.coach-tail-line').setAttribute('d',
+            'M0 0.5 L' + (14 + lean).toFixed(1) + ' 16 L28 0.5');
+        if (G3.bag.lookAt) G3.bag.lookAt((left + w / 2) / stage.width, (top + h / 2) / stage.height);
+        if (fresh && G3.bag.talk) G3.bag.talk(0.4 + Math.min(1.6, $('coach-text').textContent.length / 90));
+    }
+    function bagQuiet(coach) {
+        coach.hidden = true;
+        tutorWords = '';
+        tutorSaid = '';
+        if (G3.bag && G3.bag.lookAt) G3.bag.lookAt(null);
     }
 
     /* ── the lane's scale ──
