@@ -95,6 +95,12 @@ piece of work.
    than a smaller one. The bot with hands two-putts nearly anything (its
    putting error is small), so read the green's shape in the game and the
    bot's card for the approach, not for the putting.
+   Said again, game-wide, on 2026-12-09 (v1.392.0): "I feel the greens are
+   too bouncy and that the chipping is too easy to get straight. Greens are
+   too small. Ball is too big and the scale is a bit off. Putting Is Soo easy
+   for long game." Answered with game-wide numbers rather than per hole
+   (README → "The long game is drawn at its own scale", "v1.392.0"); a hole
+   rework still owes its own short-game shape.
 3. **The intent has to be readable from the tee.** "What is the intent for
    the user to complete the hole? It just looks random" (The Bay), "I don't
    get this design at all" (Two Moons), "weird design" (Turnstile), "a
@@ -525,3 +531,12 @@ Those were written before this file and hold the notes but not every score.
   to a pool with nothing past it, the belts tinted as water (`pad.tint`
   keeps the planks' pace), and the clutter cut. The bot with hands did not
   get worse at it (2.0): its first putt stops near the cup every time.
+- **v1.392.0**: the long game's short game, game-wide (the owner's note
+  under meta point 2). A long green takes a pitch (`LANDING_LONG.green`:
+  bounce 0.34 → 0.12, grip 0.86 → 0.62), the ball and cup are smaller
+  (`LONG_BALL` 0.45/0.6 → 0.36/0.5), chips and long putts miss more
+  (`SWIPE.CHIP`, `SWIPE.LONG_PUTT`), and every long green is grown up to
+  25% round its middle where its ground allows (`courses.js → growGreens`;
+  half of them take the full 25%, alpine's sit on curved ground and keep
+  their size). The bot with hands does not feel the swipe bands, so its
+  card says only what the greens and cup did.

@@ -3593,6 +3593,98 @@
         return green;
     }
 
+    /* Bigger greens on the long game (the owner, v1.392.0: "greens are too
+       small"). Every inlaid green is grown round its own middle, so the cup
+       stays where the hole put it, by up to CONFIG.GREEN_GROW — but only as
+       far as its ground lets it: the grown edge has to stay clear of every
+       other inlay (a bunker, a tee), of water, trees and rocks, inside the
+       stakes, and flush with the ground it is laid into. A green hemmed in on
+       every side keeps its size; a green with room takes it. One rule rather
+       than ninety hand edits, and the rows in each hole still say where the
+       green is and how big it was drawn. */
+    function growGreens(h) {
+        var P = G3.physics, GROW = G3.CONFIG.GREEN_GROW || 1, STEP = 0.04, GAP = 0.35, FLUSH = 0.002, GRID = 0.3;
+        if (GROW <= 1) return;
+        var others = h.pads.filter(function (p) { return p.inlay && p.kind !== 'green'; });
+        var ground = h.pads.filter(function (p) { return !p.inlay; });
+        var things = (h.extra || []).filter(function (w) { return w.kind === 'tree' || w.kind === 'rock'; });
+        var props = (h.decor || []).filter(function (d) { return d.kind !== 'pin' && typeof d.x === 'number' && typeof d.z === 'number'; });
+        var b = h.bounds, seen;
+        function groundAt(x, z) {
+            var best = -Infinity, j;
+            for (j = 0; j < ground.length; j++) {
+                if (P.padContains(ground[j], x, z)) best = Math.max(best, P.padHeight(ground[j], x, z));
+            }
+            return best;
+        }
+        function scaled(g, o, s) {
+            var cx = o.x + o.w / 2, cz = o.z + o.d / 2;
+            g.w = o.w * s; g.d = o.d * s; g.x = cx - g.w / 2; g.z = cz - g.d / 2;
+            g.rx = o.rx * s; g.rz = o.rz * s; g.r = o.r * s; g.rIn = o.rIn * s;
+        }
+        function clear(g, o, s) {
+            var cx = o.x + o.w / 2, cz = o.z + o.d / 2, x, z, j, t;
+            // The rim first: it is where a grown green most often fails, and cheap.
+            for (j = 0; j < 48; j++) {
+                var ang = j / 48 * Math.PI * 2, rr = P.padRadius(g, ang);
+                for (t = 0.9; t <= 1.0001; t += 0.1) {
+                    x = cx + Math.cos(ang) * rr * t; z = cz + Math.sin(ang) * rr * t;
+                    var u = groundAt(x, z);
+                    if (u === -Infinity || Math.abs(P.padHeight(g, x, z) - u) > FLUSH) return false;
+                }
+            }
+            /* Then the band from the drawn green out to GAP past the grown
+               one: inside the drawn green the hole was already measured. */
+            var room = { x: 0, z: 0, w: 0, d: 0, r: 0, rx: 0, rz: 0, rIn: 0, wave: g.wave };
+            var core = { x: 0, z: 0, w: 0, d: 0, r: 0, rx: 0, rz: 0, rIn: 0, wave: g.wave };
+            scaled(room, o, s + GAP / o.r);
+            scaled(core, o, 0.97);
+            // On a lattice fixed to the world, so each try reuses the ground it has read.
+            for (x = Math.floor(room.x / GRID) * GRID; x <= room.x + room.w; x += GRID) {
+                for (z = Math.floor(room.z / GRID) * GRID; z <= room.z + room.d; z += GRID) {
+                    if (!P.padContains(room, x, z) || P.padContains(core, x, z)) continue;
+                    for (j = 0; j < others.length; j++) if (P.padContains(others[j], x, z)) return false;
+                    // A pond's box is not its water: its bed is ground, wet only under its level.
+                    t = P.waterAt(h, x, z);
+                    if (t && (!t.dip || typeof t.y !== 'number' || groundAt(x, z) < t.y + 0.15)) return false;
+                    for (j = 0; j < things.length; j++) {
+                        t = things[j];
+                        if (x >= t.x - 0.3 && x <= t.x + t.w + 0.3 && z >= t.z - 0.3 && z <= t.z + t.d + 0.3) return false;
+                    }
+                    for (j = 0; j < props.length; j++) {
+                        t = props[j];
+                        if ((x - t.x) * (x - t.x) + (z - t.z) * (z - t.z) < 0.36) return false;
+                    }
+                    if (b && (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ)) return false;
+                    if (!P.padContains(g, x, z)) continue;
+                    var key = Math.round(x / GRID) + ',' + Math.round(z / GRID);
+                    var under = seen[key] !== undefined ? seen[key] : (seen[key] = groundAt(x, z));
+                    if (under === -Infinity || Math.abs(P.padHeight(g, x, z) - under) > FLUSH) return false;
+                }
+            }
+            return true;
+        }
+        h.pads.forEach(function (g) {
+            // Shared ground (`estate`) hands the same green to six holes: grow it once.
+            if (g.kind !== 'green' || !g.inlay || !g.r || g.grown) return;
+            g.grown = true;
+            seen = {};
+            var o = { x: g.x, z: g.z, w: g.w, d: g.d, r: g.r, rx: g.rx || g.w / 2, rz: g.rz || g.d / 2, rIn: g.rIn };
+            /* The biggest size that fits, to a STEP: the full size first (most
+               greens with room take it), then halving between what fits and
+               what does not. */
+            scaled(g, o, GROW);
+            if (clear(g, o, GROW)) return;
+            var lo = 1, hi = GROW, mid;
+            while (hi - lo > STEP) {
+                mid = (lo + hi) / 2;
+                scaled(g, o, mid);
+                if (clear(g, o, mid)) lo = mid; else hi = mid;
+            }
+            scaled(g, o, lo);
+        });
+    }
+
     function build(h) {
         var P = G3.physics, i;
         h.water = h.water || [];
@@ -3647,6 +3739,8 @@
             });
         }
 
+        // Before the hummocks, which then keep off the grown edge.
+        if (h.open && h.shaped && !h.portal) growGreens(h);
         if (h.open && h.shaped && !h.calm) hummocks(h);
         // Shared ground has had its lips laid once already (`estate`).
         if (h.open && !h.portal && !h.estate && h.pads.some(function (p) { return p.kind === 'fairway'; })) lips(h);

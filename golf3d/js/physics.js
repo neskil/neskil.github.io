@@ -44,8 +44,8 @@
         return LN[kind] !== undefined ? LN[kind] : Math.log(C.FRICTION_DEFAULT);
     }
     // What a landing keeps, per surface. See CONFIG.LANDING.
-    function landingOf(kind) {
-        return C.LANDING[kind] || C.LANDING_DEFAULT;
+    function landingOf(kind, long) {
+        return (long && C.LANDING_LONG[kind]) || C.LANDING[kind] || C.LANDING_DEFAULT;
     }
     // What one landing keeps of the ground speed: the surface's whole grip
     // from a real fall, less of it from a hop. See CONFIG.LAND_FIRM.
@@ -3162,7 +3162,7 @@
                     b.vy = kick;
                     events.sprung = land.pad;
                 } else {
-                    var lands = landingOf(land.pad.kind);
+                    var lands = landingOf(land.pad.kind, G3.longHole(hole));
                     var grip = landGrip(lands.grip, Math.max(0, impact));
                     if (land.pad.kind === 'rubber') {
                         /* A rubber face throws the ball back off itself, not
