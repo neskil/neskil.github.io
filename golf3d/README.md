@@ -3272,7 +3272,7 @@ What is new to draw:
 | 1 | The Perch | 3 | Off a granite crag seven and a half units up, down on to a meadow green twenty-eight away, with the glacier stream across its front and sand behind it. The fall adds a third to every club; short is wet. |
 | 2 | High Pasture | 4 | Up a climbing meadow: a brook across the flat where a full drive finishes, so the drive is the club that stops short, then over the brook and up a bank to a shelf under a snow-capped cliff band. |
 | 3 | Two Fords | 5 | Down a valley from six units up, with the stream across it twice: carry the first ford off the tee and the second is in reach; lay up and it is three shots with a ford in front of two of them. A stand of firs splits the fairway between the fords and a chute of firs lines the second (v1.232.0). |
-| 4 | The Tarn | 4 | Off a granite knoll over a glacier tarn under a waterfall to the landing beyond, or round it on the fairway out east — and a pool off the green's west side for the short iron from over the lake. |
+| 4 | The Tarn | 4 | Off a granite knoll over a glacier tarn under a waterfall to the landing beyond, or round it on the fairway out east, into a valley between two ridges. The green stands on a table of ground a unit and a quarter up (v1.394.0, `mesa`): a short iron that lands on the face comes back down it, and a pool lies at its west foot. Bot with hands 3.04 → 3.21. |
 | 5 | Knife Edge | 4 | Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. |
 | 6 | Alpenglow | 4 | Off a crag, round a knoll of firs, over the stream to a green below the chalet, with the chairlift running up the mountain beside it. |
 
@@ -4393,9 +4393,20 @@ they used to occupy is fairway or rough. Three things make that work:
   the rim; sitting low is worse, because an inlay only wins a *tie* in
   `surfaceUnder` — the ball would be on fairway in the middle of a bunker.
 
-What this costs is the long game's bunker *dish*: an inlay is never scooped,
-for the reason in the paragraph above. They are a shape you can see rather than
-a step, which is the trade Whinstone made from the start.
+What this cost was the long game's bunker *dish*: an inlay is never scooped,
+for the reason in the paragraph above. **Since v1.394.0 they are dug instead**
+(`courses.pits`, the owner: "Could be cool if bunkers were deep as well not
+only a texture on the ground"): the same hollow goes into every ground pad
+*and* the bunker, so the fairway under the sand sinks with it and the inlay
+stays flush to the float. The hollow sits towards the back, away from the tee
+it is played from — a shallow run in, the floor, a short steep face at the
+back, which is the face you see from the fairway — up to `PIT.depth` (about
+four metres on the biggest), and is made shallower until the turf round it
+holds a ball and the sand face is no steeper than `PIT.face` (steeper than
+sand holds, on purpose: a ball on the face runs down to the floor). Its disc
+keeps off greens, tees, cups and water; a bunker squeezed too tight stays
+flush. The lips are laid after, on the pit's rim. `tests.html` holds the
+count, that every floor is sand that holds, and that every pit is dug.
 
 **Rails are generated, not authored.** `enclose()` walks the boundary of the pad
 union and puts a rail on every edge that has no neighbouring pad at roughly the

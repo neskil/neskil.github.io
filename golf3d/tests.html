@@ -2537,7 +2537,12 @@
                                 worstFloor = dip;
                                 worstFloorName = entry.course.id + '/' + entry.hole.name;
                             }
-                            g = P.slopeAt(p, x, z);
+                            /* A pit's face (courses.pits) is steeper than
+                               sand holds on purpose — a ball on it runs down
+                               to the floor, which is what a bunker face does —
+                               so it is held to PIT.face; its floor is checked
+                               below. Every other bunker holds where it lands. */
+                            g = P.slopeAt(p, x, z) * (p.pit ? C.HOLD.sand / A.PIT.face : 1);
                             if (g > worstSandGrad) {
                                 worstSandGrad = g;
                                 sandGradName = entry.course.id + '/' + entry.hole.name;
@@ -2555,6 +2560,33 @@
                each time it was a rebuilt hole that moved it; four is enough
                to say the scoop is being exercised. */
             assert('there are scooped bunkers to check', scooped >= 4, scooped + ' found');
+
+            /* The pits (courses.pits, v1.394.0): the long game's bunkers are
+               dug into the ground rather than laid on it. What has to hold:
+               there are plenty of them, each is really deep, and its floor —
+               the lowest point, where a ball on the face runs to — is in the
+               sand and holds a ball. */
+            var pitN = 0, pitBad = '', pitShallow = '';
+            ALL.forEach(function (entry) {
+                entry.hole.pads.forEach(function (p) {
+                    if (!p.pit) return;
+                    pitN++;
+                    var fx = p.pit.x, fz = p.pit.z, where = entry.course.id + '/' + entry.hole.name;
+                    if (!P.padContains(p, fx, fz) && !pitBad) pitBad = where + ': the floor is off the sand';
+                    else if (P.slopeAt(p, fx, fz) > C.HOLD.sand && !pitBad) pitBad = where + ': the floor sheds a ball';
+                    // How far the pit takes the floor down, read off the
+                    // finished pad with and without its hollows: on a
+                    // hillside the low rim is no measure of it.
+                    var dug = P.padHeight(p, fx, fz) - P.padHeight(Object.assign({}, p, {
+                        bumps: p.bumps.filter(function (q) { return !q.pit; })
+                    }), fx, fz);
+                    if (dug > -A.PIT.min + 1e-6 && !pitShallow)
+                        pitShallow = where + ' is dug ' + (-dug).toFixed(2);
+                });
+            });
+            assert('the long game\'s bunkers are dug into the ground', pitN >= 40, pitN + ' pits');
+            assert('and every pit\'s floor is sand that holds a ball', !pitBad, pitBad);
+            assert('and every pit is really dug', !pitShallow, pitShallow);
 
             /* An inlay lies *flush* with the ground it is laid into, everywhere
                inside its own outline — which is the rule "no inlay is scooped"
@@ -3229,6 +3261,13 @@
                         for (z = p.z; z <= p.z + p.d + 1e-9; z += 0.3) {
                             if (!P.padContains(p, x, z)) continue;
                             if (h.fence && P.outOfBounds(h, x, z)) continue;
+                            /* Ground under sand is not played on: the pit
+                               under a bunker (courses.pits) sinks the fairway
+                               beneath it with the sand, and the sand's own
+                               face is measured with the bunkers. */
+                            if (p.kind === 'fairway' && h.pads.some(function (q) {
+                                return q.inlay && q.kind === 'sand' && q.pit && P.padContains(q, x, z);
+                            })) continue;
                             g = P.slopeAt(p, x, z) / hold;
                             if (g > worstMown) {
                                 worstMown = g;
