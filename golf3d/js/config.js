@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.393.5';
+G3.VERSION = '1.393.6';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -884,9 +884,11 @@ G3.CONFIG = {
        hop; a long green is soft, watered turf that takes a pitch and holds
        it (the owner, v1.392.5: "the greens are too bouncy"). It was the
        default's 0.34 bounce and 0.86 grip, livelier than the fairway in
-       front of it, so an approach skipped through the back. */
+       front of it, so an approach skipped through the back. 0.12/0.62 at
+       first was too dead ("a bit too low bouncy … on the chipping"), so
+       halfway back: a chip still hops and releases, a pitch still holds. */
     LANDING_LONG: {
-        green:   { grip: 0.62, bounce: 0.12 }
+        green:   { grip: 0.70, bounce: 0.20 }
     },
     LANDING_DEFAULT: null,   // filled in below, from LAND_GRIP and BOUNCE
     /* How hard a landing has to be to cost a surface its whole grip. A ball
