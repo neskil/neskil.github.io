@@ -6500,11 +6500,19 @@
                shelf up a bank of rough most of two units high (v1.13x.0), so the approach is an uphill shot
                to a flat table and anything short runs back down the bank. */
             name: 'The Whins', par: 4, open: true,
-            blurb: 'Three pots split the landing ground: wide to the left of them, or tight down the stakes for the open line. The green is up on a shelf.',
+            blurb: 'Over a crest to three pots that split the landing ground: wide to the left of them, or tight down the stakes for the open line. The green is up on a shelf.',
             pads: moor({
-                tee: { x: 31, z: 12 }, seed: 4101, n: 60,
+                tee: { x: 31, z: 5 }, seed: 4101, n: 60,
                 area: { x: 3, z: 3, w: 56, d: 80 },
                 r: 5, rMax: 11, grad: 0.21,
+                /* v1.397.0 (RATINGS: "too short"): the tee seven units
+                   back (it was at z 12; drives finished at the shelf's
+                   foot), and a crest across the landing, leaning, short of
+                   the pots. A drive that comes
+                   down on its face stops there, blind, with a long second
+                   over it; one that carries it runs down the far side into
+                   the pots' ground. */
+                bumps: [trough(18, 37, 46, 33, 4.6, 0.8)],
                 strips: [
                     [28, [21, rgh], [20, fwy], [21, rgh]],
                     [24, [16, rgh], [28, fwy], [18, rgh]],
@@ -6524,7 +6532,7 @@
                 ]
             }),
             fence: widen({ x: 12, z: 4, w: 34, d: 76 }, 6, 6),   // wider since v1.234.0
-            tee: { x: 31, z: 12 }, cup: { x: 35, z: 67.5 }
+            tee: { x: 31, z: 5 }, cup: { x: 35, z: 67.5 }
         }),
         (function () {
           /* The burn runs from just past the neck to beyond the stakes, kept
@@ -9961,7 +9969,9 @@
                 name: 'The Avenue', par: 5,
                 blurb: 'A hundred units down an avenue of beeches. A hogback splits the landing, a burn crosses where two good ones finish, and the green sits in a bowl.',
                 pads: ground.concat([
-                    inlay(ground, 7.6, 104, 1.4, snd, 1.4),
+                    // Front left, off the amphitheatre's flank: on it, it
+                    // hung tilted across the bank and read pasted on.
+                    inlay(ground, 7.4, 101.8, 1.4, snd, 1.4),
                     inlay(ground, 18.4, 109.5, 1.3, snd, 1.4),
                     inlay(ground, 12.5, 107, 4.6, grn, 4.0)
                 ]),
@@ -10082,9 +10092,15 @@
                 [12,                   [11, rgh], [12, fwy], [5, rgh]],
                 [4,                    [28, rgh]]
             ], { w: 14 });
+            /* v1.397.0 (landform pass): the green lies in a dell, a flat
+               floor most of a unit below the fairway with banks round it —
+               the Tarn's table turned inside out. An approach that lands on
+               a bank is fed down to the green; one that runs through climbs
+               the back bank and comes back, and the green is hidden until
+               you stand over it. */
             var field = [].concat(
                 massif(38, 40, 10, 2.0, 5),
-                [hill(24, 16, 3.4, 0.35)]
+                [hill(24, 16, 3.4, 0.35), mesa(17.5, 66, 5.0, 6.4, -0.95)]
             );
             var ground = shape(scoop(park.pads, { seed: 89 }), field);
             var lobes = mere(8.5, 18, 8.2, 5.2, 2.6, 8501);
@@ -10092,7 +10108,7 @@
             var wet = clearOf(lobes);
             return ember({
                 name: 'Mill Pond', par: 4,
-                blurb: 'The pond lies across the left of the hole. Bite off as much of it as you dare, or go round by the right.',
+                blurb: 'The pond lies across the left of the hole. Bite off as much of it as you dare, or go round by the right — to a green down in a dell.',
                 pads: ground.concat([
                     inlay(ground, 12, 64.5, 1.5, snd, 1.3),
                     inlay(ground, 17.5, 66, 4.4, grn, 3.8)
@@ -10613,14 +10629,19 @@
                 [14,                   [5, rgh], [15, fwy], [6, rgh]],
                 [4,                    [26, rgh]]
             ]);
-            var field = [].concat(massif(-11, 30, 11, 2.4, 5), massif(37, 30, 11, 2.4, 5));
+            /* v1.397.0 (landform pass): the green stands on a table behind
+               the pond, its face running down to the water. Short of the
+               top is a ball rolling back down the face — and on into the
+               pond if it was short enough. */
+            var field = [].concat(massif(-11, 30, 11, 2.4, 5), massif(37, 30, 11, 2.4, 5),
+                [mesa(12, 64.5, 5.0, 6.2, 0.9)]);
             var ground = shape(scoop(park.pads, { seed: 97 }), field);
             var lobes = mere(12.5, 51, 14, 3.8, 4.6, 8731);
             var lake = pond(ground, lobes);
             var wet = clearOf(lobes);
             return bloom({
                 name: 'The Slide', par: 4, long: true, shaped: true, open: true,
-                blurb: 'Downhill all the way from a high tee, and a pond where a full drive runs out. Throttle it, then carry the pond.',
+                blurb: 'Downhill all the way from a high tee, and a pond where a full drive runs out. Throttle it, then carry the pond to a green up on a table.',
                 pads: ground.concat([
                     inlay(ground, 18.5, 63.5, 1.3, snd, 1.2),
                     inlay(ground, 12, 64, 4.2, grn, 3.6)
