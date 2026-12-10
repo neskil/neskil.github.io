@@ -61,28 +61,28 @@
     <canvas id="gl"></canvas>
 
     <script src="../vendor/three.min.js"></script>
-    <script src="js/config.js?v=1.396.2"></script>
-    <script src="js/balls.js?v=1.396.2"></script>
-    <script src="js/themes.js?v=1.396.2"></script>
-    <script src="js/physics.js?v=1.396.2"></script>
-    <script src="js/courses.js?v=1.396.2"></script>
-    <script src="js/tour-ground.js?v=1.396.2"></script>
-    <script src="js/portals.js?v=1.396.2"></script>
-    <script src="js/portal-worlds.js?v=1.396.2"></script>
-    <script src="js/endless.js?v=1.396.2"></script>
-    <script src="js/audit.js?v=1.396.2"></script>
-    <script src="js/textures.js?v=1.396.2"></script>
-    <script src="js/shaders.js?v=1.396.2"></script>
-    <script src="js/postfx.js?v=1.396.2"></script>
-    <script src="js/weather.js?v=1.396.2"></script>
-    <script src="js/flyover.js?v=1.396.2"></script>
-    <script src="js/models.js?v=1.396.2"></script>
-    <script src="js/life.js?v=1.396.2"></script>
-    <script src="js/worlds.js?v=1.396.2"></script>
-    <script src="js/sandfx.js?v=1.396.2"></script>
-    <script src="js/groundfx.js?v=1.396.2"></script>
-    <script src="js/flag.js?v=1.396.2"></script>
-    <script src="js/render.js?v=1.396.2"></script>
+    <script src="js/config.js?v=1.397.1"></script>
+    <script src="js/balls.js?v=1.397.1"></script>
+    <script src="js/themes.js?v=1.397.1"></script>
+    <script src="js/physics.js?v=1.397.1"></script>
+    <script src="js/courses.js?v=1.397.1"></script>
+    <script src="js/tour-ground.js?v=1.397.1"></script>
+    <script src="js/portals.js?v=1.397.1"></script>
+    <script src="js/portal-worlds.js?v=1.397.1"></script>
+    <script src="js/endless.js?v=1.397.1"></script>
+    <script src="js/audit.js?v=1.397.1"></script>
+    <script src="js/textures.js?v=1.397.1"></script>
+    <script src="js/shaders.js?v=1.397.1"></script>
+    <script src="js/postfx.js?v=1.397.1"></script>
+    <script src="js/weather.js?v=1.397.1"></script>
+    <script src="js/flyover.js?v=1.397.1"></script>
+    <script src="js/models.js?v=1.397.1"></script>
+    <script src="js/life.js?v=1.397.1"></script>
+    <script src="js/worlds.js?v=1.397.1"></script>
+    <script src="js/sandfx.js?v=1.397.1"></script>
+    <script src="js/groundfx.js?v=1.397.1"></script>
+    <script src="js/flag.js?v=1.397.1"></script>
+    <script src="js/render.js?v=1.397.1"></script>
 
     <script>
     (function () {
@@ -194,8 +194,12 @@
 
         function drawTile(job, key) {
             var view = VIEWS[key], hole = job.hole;
-            var world = P.createWorld(hole, { x: hole.tee.x, z: hole.tee.z });
+            /* `ball=x,z` lies the ball there instead of on the tee (a putt's
+               picture, with `eye`/`at` behind it). */
+            var bq = qs.get('ball') ? qs.get('ball').split(',').map(Number) : null;
+            var world = P.createWorld(hole, bq ? { x: bq[0], z: bq[1] } : { x: hole.tee.x, z: hole.tee.z });
             R.state.ball.position.set(world.ball.x, world.ball.y, world.ball.z);
+            R.state.ball.scale.setScalar(G3.ballR(hole) / G3.CONFIG.BALL_R);   // a long hole's own ball, as the game draws it
 
             if (view.seat) {
                 /* The opening seat, from the game rather than from here: the

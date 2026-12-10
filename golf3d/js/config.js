@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.396.2';
+G3.VERSION = '1.397.1';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1618,10 +1618,16 @@ G3.CONFIG.LONG_M = 5.5;
    Putting Is Soo easy for long game"): 0.36/0.5, a smaller ball and a cup a
    fifth narrower, about 3.5 balls across.
 
+   v1.397.0 (the owner, beside a screenshot of another game's green: "Other
+   games scale a bit different then us on greens … Could we reduce ball and
+   cup size a bit?"): 0.29/0.41, both about a fifth smaller again, still 3.5
+   balls across. The seat is not moved, so the ball takes less of the screen
+   and the green round it reads bigger.
+
    SEAT is how far the camera sits back on a long hole, as a share of the mini
    golf seat (render.js `seatLook`): one number, everywhere on the hole, so
    the ball takes the same share of the screen from the tee to the cup. */
-G3.CONFIG.LONG_BALL = { BALL: 0.36, CUP: 0.5, SEAT: 0.6 };
+G3.CONFIG.LONG_BALL = { BALL: 0.29, CUP: 0.41, SEAT: 0.6 };
 
 /* How much bigger every long green is laid than its course row says
    (courses.js → inlay). v1.392.5, the owner: "greens are too small". */
