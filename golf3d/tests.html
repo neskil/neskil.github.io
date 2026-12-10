@@ -4883,10 +4883,15 @@
                     tr(gesture(0.66, 0.2)).gain === 0 && tr(gesture(0.66, 0.2)).weight === 1);
                 var crooked130 = tr(gesture(0.66, 0.2, 0, 40), 1.3, { rawOver: 1, over: 1 });
                 assert('tempo: and only for a straight line', crooked130.gain === 0);
-                var b1 = SW.swipeTempoFlight({ back: 0.7, through: 0.2 }, { frac: 1, straight: 1 }),
-                    b0 = SW.swipeTempoFlight({ back: 0.7, through: 0.2 }, { frac: 1, straight: 0 });
+                var b1 = SW.swipeTempoFlight({ back: 0.5, through: 0.15 }, { frac: 1, straight: 1 }),
+                    b0 = SW.swipeTempoFlight({ back: 0.5, through: 0.15 }, { frac: 1, straight: 0 });
                 assert('tempo: a dead straight line can go quicker before it is thin',
                     b1.said === 'clean' && b0.said === 'rushed', b1.said + ' / ' + b0.said);
+                var slowPull = SW.swipeTempoFlight({ back: 1.5, through: 0.2 }, { frac: 1, straight: 0 });
+                assert('tempo: a really slow pull down and a normal swipe up is clean, not "over 5× quicker"',
+                    slowPull.said === 'clean' && slowPull.ratio < 3, slowPull.said + ' ' + slowPull.ratio.toFixed(2));
+                assert('tempo: but a slow pull and a slow swipe up is still too slow',
+                    SW.swipeTempoFlight({ back: 1.5, through: 0.6 }, { frac: 1 }).said === 'lazy');
                 assert('tempo: a flick down is not a slow backswing to be quicker than',
                     SW.swipeTempoFlight({ back: 0.02, through: 0.07 }, { frac: 1 }).said === 'clean');
                 assert('tempo: the band narrows past a full swing',
