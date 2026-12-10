@@ -261,6 +261,42 @@ future fixes and maps." What it did, in order, and what to copy:
    before shipping, and wrote the hole's new line into README's table,
    HANDOFF and RATINGS.
 
+### Landform moves (the owner, v1.394.0–v1.395.0)
+
+On The Tarn's raised green: "a great example and good improvement. This kind
+of dynamic maps i want more of more variety!" — and then "a very cost
+effective method to make a lot of the long games more interesting … apply it
+to many maps in an effective way without compromising quality". The queue is
+PLAN.md §0a item 4. The moves, all `field` bumps added with `shape` (or a
+`moor`'s `bumps`) on a long hole:
+
+| Move | Helper | What it asks |
+| --- | --- | --- |
+| Raised green | `mesa(cx, cz, R, r, a)` | an uphill approach to a hidden surface; short comes back down the face (The Tarn) |
+| Amphitheatre | `channel(cx, cz, R, r, a, a0, a1)` round the back of the green | long approaches feed back to the pin (The Avenue) |
+| Hogback | `trough(x0, z0, x1, z1, r, +a)` down the landing | pick a side; a ball on the crown kicks off (The Avenue) |
+| Swale | `trough(…, -a)` across the landing | a full drive runs into it and leaves a blind pitch; lay back to stay up (The Sandhill) |
+| Side ridges | `ridge(x0, z0, x1, z1, r, a, n)` in the rough | a valley landing, sidehill lies for the miss (The Tarn) |
+| Dug bunkers | automatic (`courses.pits`) | — |
+
+The loop that keeps it cheap and honest, per hole:
+
+1. `node golf3d/tools/human-check.mjs <course> --hole N --rounds 16 --landings`
+   says where the drive and the second finish. Put the landform **there**: the
+   Sandhill's first swale sat four units past every drive and moved nothing
+   (2.75 → 2.75); moved under them, 2.75 → 2.92.
+2. Size it to the turf: the steepest a cosine profile gets is `a·π/2r`, and on
+   a flat fairway row that has to stay under about 0.28 (HOLD.fairway 0.32,
+   less any `sz` the row already has). A mesa's top `R` must be at least the
+   green's long radius plus 0.5, because a green does not take the ground's
+   humps. Run `tests.html`; "a green — and a written fairway — holds a ball"
+   names the worst point if it does not.
+3. Both bots on the hole, against master; a number that does not move is paint.
+4. `node golf3d/tools/before-after.mjs <course> --hole N --shot eye@at` from
+   where the hole is played (the landing, short of the green). Send the owner
+   the pair, and write anything that looks off into PLAN.md §0a item 5 before
+   moving on — fixing it then or not.
+
 ### Classic mini golf (the owner, v1.283.0–v1.285.0)
 
 What the owner asked for when Seaside Green was rebuilt, and what building it
