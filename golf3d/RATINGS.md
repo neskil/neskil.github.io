@@ -187,7 +187,7 @@ later copy, and its new score moves it in the queue.
 | 37 | The Tarn (`alpine:3`) | 4 | too easy, straight, short; visual bugs | — | **reworked v1.394.0**: the green up on a table of ground a unit and a quarter over the landing (a false face that sends a short iron back down), ridges either side of the landing, the pool moved to the plateau's west foot. Bot with hands 3.04 → 3.21 (24 rounds). Length unchanged; visual bugs not reproduced. Not yet re-rated |
 | 38 | Upside Down (`clockwork:4`) | 4 | fun if the camera is fixed | the hole | open |
 | 39 | Long Ling (`dunmore:4`) | 4 | the green swallowed the ball (only half visible) | otherwise fine | open |
-| 40 | The Whins (`whinstone:0`) | 4 | too short | — | open |
+| 40 | The Whins (`whinstone:0`) | 4 | too short | — | **reworked v1.397.0**: the tee seven units back (drives now finish among the pots, z 40–44, not at the shelf's foot) and a leaning crest across the landing. Bot with hands 2.88 → 3.1. Not yet re-rated |
 | 41 | Loop and Rink (`world-carnival:0`) | 4 | doesn't make sense | — | open |
 | 42 | Wool on the Thorn (`world-moor:0`) | 4 | invisible hill outlines on the fairways | — | open |
 | 43 | The Bowl (`halfmoon:2`) | 5 | start with the mallet; higher incline | otherwise OK | **reworked v1.381.0**: the mallet off the tee was done in v1.356.0; now the bank climbs 1.5 to the kerb instead of 0.8, over the same run, so it stands up round the far half like the side of a bowl. Hole lab 0.48% → 0.37%; the bot with hands 1.65 → 1.80. Not yet re-rated |
