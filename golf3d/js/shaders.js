@@ -332,21 +332,29 @@
            the others. Harmonic frequencies on similar bearings beat against
            each other into a plaid that reads as a tiled texture the moment the
            camera goes overhead — which is exactly what this replaced. */
+        '  float cAmp = chop;',
+        '#ifdef SHORE',
+        '#ifndef FLOW',
+        // Sheltered inland ponds stay glassy in light air and roughen up once
+        // strong wind builds across the banks.
+        '  cAmp *= mix(0.58, 0.96, smoothstep(0.35, 1.5, chop));',
+        '#endif',
+        '#endif',
         '  vec2 g = vec2(0.0);',
         '  float hgt = 0.0, hsum = 1e-4;',
-        '  train(g, hgt, hsum, w, 1.27, 0.052 * chop, 1.31, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(w + wp * 0.75), 2.11, 0.034 * chop, 1.77, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(w - wp * 1.35), 3.67, 0.020 * chop, 2.39, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(-w + wp * 0.45), 6.31, 0.0105 * chop, 3.07, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(w * 0.35 - wp), 9.87, 0.0052 * chop, 4.13, p, t, fp);',
+        '  train(g, hgt, hsum, w, 1.27, 0.052 * cAmp, 0.95, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(w + wp * 0.75), 2.11, 0.034 * cAmp, 1.32, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(w - wp * 1.35), 3.67, 0.020 * cAmp, 1.82, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(-w + wp * 0.45), 6.31, 0.0105 * cAmp, 2.35, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(w * 0.35 - wp), 9.87, 0.0052 * cAmp, 3.15, p, t, fp);',
         '#ifdef PRETTY',
         /* Three more, an octave apart and on bearings of their own. They are
            only ever visible within a few metres of the camera — the footprint
            test above deletes them well before the middle distance — which is
            exactly the range where the plain sea reads as smooth plastic. */
-        '  train(g, hgt, hsum, normalize(-w - wp * 0.62), 14.30, 0.0028 * chop, 5.21, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(w * 1.4 + wp * 0.28), 21.70, 0.0016 * chop, 6.47, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(wp * 0.9 - w * 0.2), 33.10, 0.0009 * chop, 8.03, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(-w - wp * 0.62), 14.30, 0.0028 * cAmp, 3.95, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(w * 1.4 + wp * 0.28), 21.70, 0.0016 * cAmp, 4.95, p, t, fp);',
+        '  train(g, hgt, hsum, normalize(wp * 0.9 - w * 0.2), 33.10, 0.0009 * cAmp, 6.10, p, t, fp);',
         '#endif',
 
         /* A burn runs (long game only, FLOW). Two ripple trains whose crests
@@ -360,8 +368,8 @@
         '    vec2 fd = vFlow, fn = vec2(-fd.y, fd.x);',
         '    float k1 = clamp(6.2831 / (3.3 * fp * 8.0), 0.0, 1.0);',
         '    float k2 = clamp(6.2831 / (5.9 * fp * 8.0), 0.0, 1.0);',
-        '    float q1 = vShore.z * 3.3 + vShore.w * 0.9 - t * 4.2;',
-        '    float q2 = vShore.z * 5.9 - vShore.w * 1.7 - t * 6.1;',
+        '    float q1 = vShore.z * 3.3 + vShore.w * 0.9 - t * 3.8;',
+        '    float q2 = vShore.z * 5.9 - vShore.w * 1.7 - t * 5.4;',
         '    g += (fd * 3.3 + fn * 0.9) * cos(q1) * 0.016 * k1;',
         '    g += (fd * 5.9 - fn * 1.7) * cos(q2) * 0.008 * k2;',
         '    hgt += (sin(q1) * 0.016 * k1 + sin(q2) * 0.008 * k2);',
@@ -390,10 +398,10 @@
            worst place in the frame to have any. */
         '  float mk = clamp(1.0 - fp * 9.0, 0.0, 1.0);',
         '  if (mk > 0.001) {',
-        '    vec2 q = p * 6.0 + w * t * 0.6;',
+        '    vec2 q = p * 6.0 + w * t * 0.45;',
         '    float c0 = vnoise2(q);',
         '    g += vec2(c0 - vnoise2(q + vec2(0.11, 0.0)),',
-        '              c0 - vnoise2(q + vec2(0.0, 0.11))) * 0.95 * mk * chop;',
+        '              c0 - vnoise2(q + vec2(0.0, 0.11))) * 0.85 * mk * cAmp;',
         '  }',
         '#endif',
 
