@@ -282,6 +282,22 @@
         '  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);',
         '}',
 
+        /* Value noise + analytic derivative (xy = slope, z = height 0..1).
+           Non-periodic across the whole sea, so multi-octave water normals
+           never form a repeating waffle grid from overhead or zebra stripes
+           from a low beach view. */
+        'vec3 vnoise2D(vec2 p){',
+        '  vec2 i = floor(p), f = fract(p);',
+        '  vec2 u = f * f * (3.0 - 2.0 * f);',
+        '  vec2 du = 6.0 * f * (1.0 - f);',
+        '  float a = hash22(i).x, b = hash22(i + vec2(1.0, 0.0)).x;',
+        '  float c = hash22(i + vec2(0.0, 1.0)).x, d = hash22(i + vec2(1.0, 1.0)).x;',
+        '  float h = mix(mix(a, b, u.x), mix(c, d, u.x), u.y);',
+        '  vec2 dg = du * vec2((b - a) + (a - b - c + d) * u.y,',
+        '                      (c - a) + (a - b - c + d) * u.x);',
+        '  return vec3(dg, h);',
+        '}',
+
         /* Fallback stand-in for the sky dome when no scene cubemap is active
            (e.g. live World Tour portals). Kept strictly in linear space — it
            never mixes into unconverted sRGB `fogColour`, which previously
@@ -328,10 +344,10 @@
            boils. Dividing by the ray's steepness is that whole correction. */
         '  float fp = dist * 0.0022 / max(abs(v.y), 0.05);',
 
-        /* Five trains, and every number in here is chosen not to divide into
-           the others. Harmonic frequencies on similar bearings beat against
-           each other into a plaid that reads as a tiled texture the moment the
-           camera goes overhead — which is exactly what this replaced. */
+        /* Five directional trains over organically domain-warped coordinates,
+           plus multi-octave non-repeating noise swells in PRETTY. Warping `p`
+           curves every wave front so it never locks into a diagonal waffle
+           from overhead or ruler-straight zebra stripes from the beach. */
         '  float cAmp = chop;',
         '#ifdef SHORE',
         '#ifndef FLOW',
@@ -340,21 +356,51 @@
         '  cAmp *= mix(0.58, 0.96, smoothstep(0.35, 1.5, chop));',
         '#endif',
         '#endif',
+        // Large-scale organic warp so wave crests meander instead of tiling.
+        '  vec2 pw = p + vec2(',
+        '    sin(p.y * 0.17 + p.x * 0.09 + t * 0.18) * 1.35 + sin(p.y * 0.07 - p.x * 0.13 - t * 0.11) * 1.85,',
+        '    cos(p.x * 0.15 - p.y * 0.08 + t * 0.14) * 1.35 + cos(p.x * 0.06 + p.y * 0.11 + t * 0.09) * 1.85',
+        '  );',
+        // Calm wind-slicks vs rippled patches ("cat's paws") break up vast open water.
+        '  float patchK = 1.0;',
+        '#ifdef PRETTY',
+        '  patchK = 0.58 + 0.72 * vnoise2(p * 0.042 + w * t * 0.035);',
+        '#endif',
+        '  float aWave = cAmp * patchK;',
         '  vec2 g = vec2(0.0);',
         '  float hgt = 0.0, hsum = 1e-4;',
-        '  train(g, hgt, hsum, w, 1.27, 0.052 * cAmp, 0.95, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(w + wp * 0.75), 2.11, 0.034 * cAmp, 1.32, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(w - wp * 1.35), 3.67, 0.020 * cAmp, 1.82, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(-w + wp * 0.45), 6.31, 0.0105 * cAmp, 2.35, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(w * 0.35 - wp), 9.87, 0.0052 * cAmp, 3.15, p, t, fp);',
+        '  train(g, hgt, hsum, w, 1.27, 0.014 * aWave, 0.95, pw, t, fp);',
+        '  train(g, hgt, hsum, normalize(w + wp * 0.75), 2.11, 0.010 * aWave, 1.32, pw, t, fp);',
+        '  train(g, hgt, hsum, normalize(w - wp * 1.35), 3.67, 0.009 * aWave, 1.82, pw, t, fp);',
+        '  train(g, hgt, hsum, normalize(-w + wp * 0.45), 6.31, 0.0072 * aWave, 2.35, pw, t, fp);',
+        '  train(g, hgt, hsum, normalize(w * 0.35 - wp), 9.87, 0.0046 * aWave, 3.15, pw, t, fp);',
         '#ifdef PRETTY',
-        /* Three more, an octave apart and on bearings of their own. They are
-           only ever visible within a few metres of the camera — the footprint
-           test above deletes them well before the middle distance — which is
-           exactly the range where the plain sea reads as smooth plastic. */
-        '  train(g, hgt, hsum, normalize(-w - wp * 0.62), 14.30, 0.0028 * cAmp, 3.95, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(w * 1.4 + wp * 0.28), 21.70, 0.0016 * cAmp, 4.95, p, t, fp);',
-        '  train(g, hgt, hsum, normalize(wp * 0.9 - w * 0.2), 33.10, 0.0009 * cAmp, 6.10, p, t, fp);',
+        /* Three fine trains for close-up detail, plus three non-repeating
+           analytic noise octaves (broad swell, mid ripples, fine chop) on
+           mutually rotated frames so water stays 100% organic from both
+           high Overview and low shore angles. */
+        '  train(g, hgt, hsum, normalize(-w - wp * 0.62), 14.30, 0.0024 * aWave, 3.95, pw, t, fp);',
+        '  train(g, hgt, hsum, normalize(w * 1.4 + wp * 0.28), 21.70, 0.0014 * aWave, 4.95, pw, t, fp);',
+        '  train(g, hgt, hsum, normalize(wp * 0.9 - w * 0.2), 33.10, 0.0008 * aWave, 6.10, pw, t, fp);',
+        '  {',
+        '    mat2 r1 = mat2(0.80, -0.60, 0.60, 0.80);',
+        '    mat2 r1t = mat2(0.80, 0.60, -0.60, 0.80);',
+        '    mat2 r2 = mat2(-0.37, 0.93, -0.93, -0.37);',
+        '    mat2 r2t = mat2(-0.37, -0.93, 0.93, -0.37);',
+        '    float n1k = clamp(1.0 / (0.28 * fp * 4.5 + 0.6), 0.0, 1.0);',
+        '    float n2k = clamp(1.0 / (0.72 * fp * 5.0 + 0.5), 0.0, 1.0);',
+        '    float n3k = clamp(1.0 / (1.85 * fp * 6.0 + 0.4), 0.0, 1.0);',
+        '    vec3 d1 = vnoise2D(p * 0.26 + w * t * 0.22);',
+        '    vec3 d2 = vnoise2D(r1 * p * 0.68 + d1.xy * 0.45 - w * t * 0.34 + vec2(7.3, 2.9));',
+        '    vec3 d3 = vnoise2D(r2 * p * 1.75 + (w * 0.6 + wp * 0.8) * t * 0.52 + vec2(19.1, 11.4));',
+        '    vec2 ng = d1.xy * (0.056 * n1k)',
+        '            + (r1t * d2.xy) * (0.074 * n2k)',
+        '            + (r2t * d3.xy) * (0.060 * n3k);',
+        '    g += ng * aWave;',
+        '    float nh = ((d1.z - 0.5) * 0.036 * n1k + (d2.z - 0.5) * 0.026 * n2k + (d3.z - 0.5) * 0.015 * n3k) * aWave;',
+        '    hgt += nh;',
+        '    hsum += (0.036 * n1k + 0.026 * n2k + 0.015 * n3k) * max(aWave, 0.05);',
+        '  }',
         '#endif',
 
         /* A burn runs (long game only, FLOW). Two ripple trains whose crests
@@ -401,7 +447,7 @@
         '    vec2 q = p * 6.0 + w * t * 0.45;',
         '    float c0 = vnoise2(q);',
         '    g += vec2(c0 - vnoise2(q + vec2(0.11, 0.0)),',
-        '              c0 - vnoise2(q + vec2(0.0, 0.11))) * 0.85 * mk * cAmp;',
+        '              c0 - vnoise2(q + vec2(0.0, 0.11))) * 0.85 * mk * aWave;',
         '  }',
         '#endif',
 
@@ -410,7 +456,11 @@
 
         // Schlick Fresnel with water's 0.02 at normal incidence.
         '  float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);',
-        '  vec3 body = mix(deep * 0.65, shallow * 0.95, clamp(ndv * 1.15, 0.0, 1.0));',
+        '  vec3 body = mix(deep * 0.78, shallow * 0.96, clamp(ndv * 1.15, 0.0, 1.0));',
+        '#ifdef PRETTY',
+        // Subtle large-scale colour variation across open water (cloud/depth dapple).
+        '  body *= mix(0.93, 1.06, patchK * 0.75);',
+        '#endif',
         '#ifdef SHORE',
         '  {',
         // Beer-Lambert depth absorption: deep centres darken cleanly while the
@@ -440,11 +490,12 @@
         '    envC = envC / (vec3(1.0) + envC * 0.55);',
         '    refl = mix(refl, envC, envMix);',
         '  }',
-        '  refl *= mix(vec3(0.76, 0.84, 0.92), vec3(1.0), smoothstep(0.0, 0.35, rs.y));',
         '#ifdef SHORE',
+        '  refl *= mix(vec3(0.76, 0.84, 0.92), vec3(1.0), smoothstep(0.0, 0.35, rs.y));',
         '  vec3 col = mix(body, refl, clamp(fres * 0.82, 0.0, 0.72));',
         '#else',
-        '  vec3 col = mix(body, refl, clamp(fres * 0.90, 0.0, 0.84));',
+        '  refl *= mix(vec3(0.86, 0.91, 0.96), vec3(1.0), smoothstep(0.0, 0.30, rs.y));',
+        '  vec3 col = mix(body, refl, clamp(fres * 0.92, 0.0, 0.88));',
         '#endif',
 
         '#ifdef PRETTY',
