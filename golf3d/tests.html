@@ -4875,7 +4875,7 @@
                 var chip = tr(gesture(0.3, 0.25), 0.3);
                 assert('tempo: the same near-even stroke is right for a little chip', chip.tempo.said === 'clean' && chip.weight === 1);
                 // Past a full swing, quick and straight goes further.
-                var q130 = tr(gesture(0.66, 0.2), 1.3, { rawOver: 1, over: 1 }), m130 = tr(gesture(0.48, 0.2), 1.3, { rawOver: 1, over: 1 });
+                var q130 = tr(gesture(0.5, 0.14), 1.3, { rawOver: 1, over: 1 }), m130 = tr(gesture(0.48, 0.2), 1.3, { rawOver: 1, over: 1 });
                 assert('tempo: past 100%, quicker inside the band goes further',
                     q130.tempo.said === 'clean' && q130.gain > m130.gain && q130.weight > 1,
                     q130.gain.toFixed(3) + ' / ' + m130.gain.toFixed(3) + ' ' + q130.tempo.ratio.toFixed(2));
