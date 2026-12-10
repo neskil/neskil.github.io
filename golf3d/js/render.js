@@ -12292,6 +12292,7 @@
         // computed from can be assumed to mean the same thing.
         clearPathCache();
         R.clock = 0;
+        R.waterClock = 0;
         clearRipples();
         clearTrack();
         R.cam.kick = 0;
@@ -16459,10 +16460,17 @@
         stepMagnets(dt);
         if (G3.life) G3.life.update(dt, R.clock);
 
+        // Advance water animation at a pace driven by the wind: still air
+        // breathes lazily; a gale drives brisk chop. Accumulated incrementally
+        // so gusts speed the waves smoothly without phase-jumping.
+        var ws = Math.min(1.4, Math.max(0, wind.speed || 0));
+        var wRate = 0.22 + ws * 0.92;
+        R.waterClock = (R.waterClock || 0) + dt * wRate;
+        var chop = 0.16 + ws * 0.85 + ws * ws * 0.55;
         var i;
         for (i = 0; i < R.waterMats.length; i++) {
             var u = R.waterMats[i].uniforms;
-            u.time.value = R.clock;
+            u.time.value = R.waterClock;
             // The same fog the lit materials are under, lifted and all: the
             // sea going grey while the greens beside it stay clear is the one
             // seam the whole trick would show through.
@@ -16471,8 +16479,8 @@
                 u.fogFar.value = R.scene.fog.far;
             }
             u.wind.value.set(wind.x, wind.z);
-            // A rough day is a choppy sea, and the same number does both.
-            u.chop.value = 0.55 + Math.min(1.6, wind.speed * 1.5);
+            // Still air -> glassy; moderate breeze -> ripples; high wind -> steep chop.
+            u.chop.value = chop;
         }
         if (R.sky && G3.weather) R.sky.uniforms.drift.value.copy(G3.weather.cloudOffset);
         flapFlag(dt, wind);
