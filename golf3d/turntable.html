@@ -61,28 +61,28 @@
     <canvas id="gl"></canvas>
 
     <script src="../vendor/three.min.js"></script>
-    <script src="js/config.js?v=1.397.2"></script>
-    <script src="js/balls.js?v=1.397.2"></script>
-    <script src="js/themes.js?v=1.397.2"></script>
-    <script src="js/physics.js?v=1.397.2"></script>
-    <script src="js/courses.js?v=1.397.2"></script>
-    <script src="js/tour-ground.js?v=1.397.2"></script>
-    <script src="js/portals.js?v=1.397.2"></script>
-    <script src="js/portal-worlds.js?v=1.397.2"></script>
-    <script src="js/endless.js?v=1.397.2"></script>
-    <script src="js/audit.js?v=1.397.2"></script>
-    <script src="js/textures.js?v=1.397.2"></script>
-    <script src="js/shaders.js?v=1.397.2"></script>
-    <script src="js/postfx.js?v=1.397.2"></script>
-    <script src="js/weather.js?v=1.397.2"></script>
-    <script src="js/flyover.js?v=1.397.2"></script>
-    <script src="js/models.js?v=1.397.2"></script>
-    <script src="js/life.js?v=1.397.2"></script>
-    <script src="js/worlds.js?v=1.397.2"></script>
-    <script src="js/sandfx.js?v=1.397.2"></script>
-    <script src="js/groundfx.js?v=1.397.2"></script>
-    <script src="js/flag.js?v=1.397.2"></script>
-    <script src="js/render.js?v=1.397.2"></script>
+    <script src="js/config.js?v=1.398.0"></script>
+    <script src="js/balls.js?v=1.398.0"></script>
+    <script src="js/themes.js?v=1.398.0"></script>
+    <script src="js/physics.js?v=1.398.0"></script>
+    <script src="js/courses.js?v=1.398.0"></script>
+    <script src="js/tour-ground.js?v=1.398.0"></script>
+    <script src="js/portals.js?v=1.398.0"></script>
+    <script src="js/portal-worlds.js?v=1.398.0"></script>
+    <script src="js/endless.js?v=1.398.0"></script>
+    <script src="js/audit.js?v=1.398.0"></script>
+    <script src="js/textures.js?v=1.398.0"></script>
+    <script src="js/shaders.js?v=1.398.0"></script>
+    <script src="js/postfx.js?v=1.398.0"></script>
+    <script src="js/weather.js?v=1.398.0"></script>
+    <script src="js/flyover.js?v=1.398.0"></script>
+    <script src="js/models.js?v=1.398.0"></script>
+    <script src="js/life.js?v=1.398.0"></script>
+    <script src="js/worlds.js?v=1.398.0"></script>
+    <script src="js/sandfx.js?v=1.398.0"></script>
+    <script src="js/groundfx.js?v=1.398.0"></script>
+    <script src="js/flag.js?v=1.398.0"></script>
+    <script src="js/render.js?v=1.398.0"></script>
 
     <script>
     (function () {
@@ -108,7 +108,12 @@
             s:     { label: 'S 22°', bearing: 180, elev: 22 },
             w:     { label: 'W 22°', bearing: 270, elev: 22 },
             graze: { label: 'graze 5°', bearing: 135, elev: 5, fit: 0.72 },
-            hero:  { label: 'hero 40°', bearing: 205, elev: 40, fit: 0.92 }
+            hero:  { label: 'hero 40°', bearing: 205, elev: 40, fit: 0.92 },
+            /* Where the approach is played from: `near` units short of the
+               cup on the line back to the tee (?near=, default 20), a little
+               over two units above the ground there, looking at the flag. No
+               coordinates to guess, which is what before-after.mjs wants. */
+            approach: { label: 'approach', near: parseFloat(qs.get('near')) || 20 }
         };
         /* ?eye=x,y,z&at=x,y,z: one extra view, `eye`, from a point of your
            choosing — a close-up of a shore or a bush that no orbit frames. */
@@ -167,6 +172,14 @@
            above the ground, which is the angle that finds a rail hanging in
            mid-air. Everything else here is the renderer's. */
         function place(hole, view) {
+            if (view.near) {
+                var P0 = G3.physics, tx = hole.tee.x - hole.cup.x, tz = hole.tee.z - hole.cup.z;
+                var tl = Math.hypot(tx, tz) || 1, k = Math.min(view.near, tl * 0.8) / tl;
+                var ex = hole.cup.x + tx * k, ez = hole.cup.z + tz * k;
+                var gs = P0.surfaceUnder(hole, ex, ez, Infinity);
+                var gy = gs ? P0.padHeight(gs.pad, ex, ez) : (hole.cup.y || 0);
+                view = { eye: [ex, gy + 2.3, ez], at: [hole.cup.x, (hole.cup.y || 0) + 0.4, hole.cup.z] };
+            }
             if (view.eye) {
                 var c0 = R.state.camera;
                 c0.position.set(view.eye[0], view.eye[1], view.eye[2]);

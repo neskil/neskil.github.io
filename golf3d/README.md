@@ -3023,7 +3023,7 @@ green behind a pool, an island and a point between sand and water.
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | The Whins | 4 | Three pots in the middle of the landing ground, where a full drive comes down. Wide and safe to the left of them, or tight between them and the stakes on the right for the open line in. The green is on a shelf a unit up, and short runs back down the bank. | Since v1.397.0 the tee is seven units further back and a leaning crest crosses the landing short of the pots: a drive that comes down on its face stops there, blind (bot with hands 2.88 → 3.1).
-| 2 | The Punchbowl | 4 | A seven-unit burn across the hole where a full drive runs out: throttle the drive short of it, or thread the six-unit neck of dry ground between its end and the stakes on the left. The green is in a ring of humps that feeds the second back to the pin. |
+| 2 | The Punchbowl | 4 | A seven-unit burn across the hole where a full drive runs out: throttle the drive short of it, or thread the six-unit neck of dry ground between its end and the stakes on the left. The green is in a ring of humps that feeds the second back to the pin. | Since v1.398.0 a spur runs off the bowl's front rim into the landing from the left, where the drive finishes: a sidehill shoulder that kicks it right (bot with hands 3.19 → 3.25).
 | 3 | The Sandhill | 4 | A whinstone dune four units high down the right with the boundary along its foot, two pots on the left where the drive lands, and the longest, thinnest green on the course between two bunkers. A question of line more than length. | Since v1.395.0 a swale a unit deep lies diagonally across the hole where the drive finishes (further to run down the left): a full drive runs into it and leaves a blind pitch, a 3 wood stays on the lip (bot with hands 2.75 → 2.92).
 | 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a winding burn (a pool until v1.359.0). Go up the left and round, or carry the burn across the corner and land on the island of rough it bends round; it waits again short and right of the green. Sixty-nine units since v1.277.0, and the stakes stand back out of the picture. |
 | 5 | The Ait | 3 | An island green in a ring of water. Seven units of carry and no way to lay up. |
@@ -3303,7 +3303,7 @@ theme keeps the summer greens.
 
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
-| 1 | Kindling | 4 | The fairway splits round a spinney of oaks: the narrow left one by the pond is the straight line to a green set left, the wide right one leaves a carry over sand. |
+| 1 | Kindling | 4 | The fairway splits round a spinney of oaks: the narrow left one by the pond is the straight line to a green set left, the wide right one leaves a carry over sand. | Since v1.398.0 a knoll stands in the joined fairway where the drive finishes, so a full one ends on its shoulder (bot with hands 2.94 → 3.06).
 | 2 | The Avenue | 5 | A hundred units down a corridor of beeches, drifting left and back. A burn crosses where a drive and a full second finish: lay up short of it or carry it. Two bunkers either side of a raised green. | Since v1.395.0 a hogback runs down the landing (pick a side) and the green sits in an amphitheatre bank round its back (bot with hands 4.25 → 4.17: the drive is steered, not harder).
 | 3 | The Hollow | 3 | Tee and green on either side of a dell with a brook in the bottom; short rolls back down the bank into the water. |
 | 4 | Switchback | 5 | A double dogleg — up the east, across, up the west, back across — with a thick wood in each corner and a pond in the second. Either corner can be cut over the trees. |
@@ -3328,7 +3328,7 @@ Each hole is a shape no other long course had:
 | 2 | The Terraces | 5 | Four flat shelves a unit and a half apart, joined by banks (`sz: 0.5` rows), the fairway stepping across the hill from one to the next. Everything is played up; a ball on a bank comes back down it. |
 | 3 | The Peninsula | 3 | A green in a lake that wraps three sides of it (the island ring with a gap on the west), joined to the shore by a neck with a pot bunker in it. Carry it at an angle, or walk round and pitch. |
 | 4 | The Slide | 4 | Six units of fall over forty from the tee — a drive keeps running — and a pond the width of the hole where a full one runs out. | Since v1.397.0 the green stands on a table behind the pond, its face running down to the water (bot with hands 2.94 → 3.13).
-| 5 | Twin Lakes | 5 | Ninety-seven units zigzagging between a lake in from the left where the drive lands and one from the right where the second does. |
+| 5 | Twin Lakes | 5 | Ninety-seven units zigzagging between a lake in from the left where the drive lands and one from the right where the second does. | Since v1.398.0 a hogback runs down the middle where the second comes down between the lakes (bot with hands 4.06 → 4.13).
 | 6 | The Bowl | 4 | A round green in a ring of nine mounds (`ring`, which ringed The Dell until v1.366.0, at the end of a par four): fly it over the rim and the bowl feeds it in. |
 
 The perfect bot plays it in 13 against par 25 and every drive leaves a real
@@ -3400,7 +3400,7 @@ around diamond passes, crescents, switchbacks, L-doglegs and amphitheatres.
 
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
-| 1 | Twin Passes | 4 | Off a volcanic bluff into a valley split clean in two by a two-tiered basalt peak: thread the tighter west pass, or swing wide down the east meadow past the waterfall cove. |
+| 1 | Twin Passes | 4 | Off a volcanic bluff into a valley split clean in two by a two-tiered basalt peak: thread the tighter west pass, or swing wide down the east meadow past the waterfall cove. | Since v1.398.0 a swale lies across the front of the green, a valley of sin for the approach a club short (the bot's card did not move: its approaches are never short).
 | 2 | Caldera Crossing | 5 | A huge volcanic caldera lake fills the middle of the valley: follow the sweeping west-and-north crescent shore in three, or leap onto the volcanic island in the lake to cut across the water. |
 | 3 | Crimson Bridge | 3 | Elevated basalt plateaus over a roaring mountain river gorge: carry the whole canyon diagonally straight at the flag, or play out to the east bench and cross the sweeping curved hover bridge. |
 | 4 | Switchback Ridge | 5 | A climbing mountain road in sweeping terraces from southeast to northwest: follow the wide east switchback round a high mountain tarn, or thread the narrow west ridge shortcut to the summit. |

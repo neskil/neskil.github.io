@@ -47,19 +47,20 @@ burn". The work, in this order:
    (mesa green), The Sandhill (swale), The Avenue (hogback + amphitheatre),
    The Whins (crest + tee back), Mill Pond (dell green — the card did not
    move; a sunken green feeds approaches in, so pair it with a hazard next
-   time), The Slide (table green behind the pond).
+   time), The Slide (table green behind the pond), The Punchbowl (a spur
+   off the rim), Kindling (knoll), Twin Lakes (hogback), Twin Passes (swale
+   short of the green — card unchanged: its approaches are never short).
    Next, in this order (open polish-queue rows first, then the courses with
    the flattest contact sheets):
 
    | Hole | Note | Move to try |
    | --- | --- | --- |
-   | The Punchbowl (`whinstone:1`) | too short / driver too long | side ridges pinching the landing so the driver's run-out is a sidehill lie |
    | The Ait (`whinstone:4`) | too easy, short | a two-tier green on the island (`sculptGreen` + `terrace`), the pin on the small tier |
    | Crimson Bridge (`hakone:2`) | too easy, short | already all buttes — a false front on the mesa green instead |
    | Long Ling (`dunmore:4`) | green swallowed the ball | fix the visual first; then a turtleback (`crown`) green |
-   | Kindling, Mill Pond (`emberwood:0,4`) | — | a punchbowl ring round one, a shelf green on the other |
-   | Two Brooks, Twin Lakes, The Slide (`blossom`) | — | mesa green / swale / side ridges — one each |
-   | Twin Passes, Caldera Crossing (`hakone:0,1`) | — | hogback on the drive / amphitheatre green |
+   | Two Brooks (`blossom:0`) | — | a crest or a knoll where the drive finishes |
+   | Caldera Crossing (`hakone:1`) | — | amphitheatre green |
+   | Switchback, The Hollow (`emberwood:2,3`) | — | whatever the landings say; not a dell (Mill Pond has it) |
    | Coral Keys (`keys`, all six) | no bunkers at all | dunes and side ridges; it is the flattest long course |
 
 5. **Seen in screenshots, to fix** (the owner, v1.395.0: "take note of

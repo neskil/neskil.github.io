@@ -277,6 +277,8 @@ PLAN.md §0a item 4. The moves, all `field` bumps added with `shape` (or a
 | Hogback | `trough(x0, z0, x1, z1, r, +a)` down the landing | pick a side; a ball on the crown kicks off (The Avenue) |
 | Swale | `trough(…, -a)` across the landing | a full drive runs into it and leaves a blind pitch; lay back to stay up (The Sandhill) |
 | Side ridges | `ridge(x0, z0, x1, z1, r, a, n)` in the rough | a valley landing, sidehill lies for the miss (The Tarn) |
+| Sunken green | `mesa(…, -a)` | a green in a dell, hidden till you are over it — feeds approaches in, so it needs a hazard beside it to cost anything (Mill Pond) |
+| Knoll / spur | `hill` or a short `trough` where the drive finishes | the full drive ends on a sidehill shoulder; hold back or pick the flat side (Kindling, The Punchbowl) |
 | Dug bunkers | automatic (`courses.pits`) | — |
 
 The loop that keeps it cheap and honest, per hole:
@@ -292,8 +294,11 @@ The loop that keeps it cheap and honest, per hole:
    humps. Run `tests.html`; "a green — and a written fairway — holds a ball"
    names the worst point if it does not.
 3. Both bots on the hole, against master; a number that does not move is paint.
-4. `node golf3d/tools/before-after.mjs <course> --hole N --shot eye@at` from
-   where the hole is played (the landing, short of the green). Send the owner
+4. `node golf3d/tools/before-after.mjs <course> --hole N` — by default the
+   tee and `approach` views, which need no coordinates (`--near N` moves the
+   approach camera; on a dogleg its straight line runs through the trees, so
+   give a `--shot eye@at` there, and check a hand-placed eye is not inside a
+   rock or a tree). Send the owner
    the pair, and write anything that looks off into PLAN.md §0a item 5 before
    moving on — fixing it then or not.
 
