@@ -8312,7 +8312,8 @@ are too bouncy … Greens are too small. Ball is too big and the scale is a bit
 off. Putting Is Soo easy for long game." So `LONG_BALL` is 0.36/0.5 (the cup
 about 3.5 balls across, and a fifth narrower than it was); a long green lands
 on `LANDING_LONG.green` (physics `landingOf(kind, long)`: a mini golf green
-keeps its felt hop); chips and long putts have narrower clean bands and
+keeps its felt hop; 0.20 bounce / 0.70 grip since the owner found the first
+0.12/0.62 too dead on a chip); chips and long putts have narrower clean bands and
 costlier misses (`SWIPE.CHIP`, `SWIPE.LONG_PUTT`); and `courses.js →
 growGreens` lays every inlaid long green up to `GREEN_GROW` (1.25) bigger
 round its own middle, as far as its ground allows — clear of other inlays,

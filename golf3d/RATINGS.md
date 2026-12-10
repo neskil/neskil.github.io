@@ -639,3 +639,7 @@ Those were written before this file and hold the notes but not every score.
   half of them take the full 25%, alpine's sit on curved ground and keep
   their size). The bot with hands does not feel the swipe bands, so its
   card says only what the greens and cup did.
+- **v1.393.5**: greens given back some bounce (the owner: "back a little on
+  the bounce. It feels a bit too low bouncy currently now on the chipping"):
+  `LANDING_LONG.green` 0.12/0.62 → 0.20/0.70, about halfway to the old
+  0.34/0.86.
