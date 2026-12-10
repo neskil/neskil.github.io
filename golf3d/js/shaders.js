@@ -2114,11 +2114,13 @@
     ].join('\n');
 
     /* The long game's green read (render.js addGreenGrid picks it for a long
-       hole): no grid and no colour, only a sparse staggered lattice of small,
-       faint chevrons — one every three grid steps — each pointing the way the
-       ball falls (-aSlope) and gliding that way through its own cell, fading
-       in and out (alternate rows half a beat apart), tinted chalk to brass to
-       coral as it steepens, the way golf sims mark a break. Each arrow moves
+       hole): no grid, only a sparse staggered lattice of small,
+       faint streaks — one every three grid steps — each a thin line with a
+       long fading trail and a small narrow head (the owner: "thin arrows
+       with a long trail. Not the big /\"), pointing the way the ball falls
+       (-aSlope) and gliding that way through its own cell, fading in and
+       out (alternate rows half a beat apart), tinted white to a soft orange
+       as it steepens (the owner), the way golf sims mark a break. Each arrow moves
        inside its cell rather than the lattice sliding, which on a curving
        green would shear further every second. Shares GREEN_GRID_VS. */
     var GREEN_ARROW_FS = [
@@ -2150,10 +2152,15 @@
         '  vec2 cell = fract(aCoord + vec2(0.5 * row, 0.0)) - 0.5;',
         '  float phase = fract(uTime * 0.32 + row * 0.5);',
         '  vec2 q = vec2(dot(cell, dn), dot(cell, vec2(-dn.y, dn.x)));',
-        '  q.x -= (phase - 0.5) * 0.56;',
-        '  float hw = max(0.011, apx * 0.6);',
-        '  float d1 = ggChev(q, 0.06, 0.09, 0.10);',
-        '  float a1 = 1.0 - smoothstep(hw - apx * 0.6, hw + apx * 0.6, d1);',
+        '  float head = mix(0.18, 0.46, phase);',
+        '  float tail = head - 0.72;',
+        '  float hw = max(0.008, apx * 0.5);',
+        '  float dT = ggSeg(q, vec2(tail, 0.0), vec2(head, 0.0));',
+        '  float along = clamp((q.x - tail) / (head - tail), 0.0, 1.0);',
+        '  float trail = (1.0 - smoothstep(hw - apx * 0.6, hw + apx * 0.6, dT)) * (0.15 + 0.85 * along);',
+        '  float dH = ggChev(q, head + 0.008, 0.036, 0.018);',
+        '  float tipA = 1.0 - smoothstep(hw - apx * 0.6, hw + apx * 0.6, dH);',
+        '  float a1 = max(trail, tipA);',
         '  float show = smoothstep(0.012, 0.032, slopeMag);',
         '  float farFade = 1.0 - smoothstep(0.04, 0.08, apx);',
         '  float arrow = a1 * show * farFade * sin(phase * 3.14159);',
@@ -2164,8 +2171,7 @@
         '  float arrowA = arrow * mix(0.16, 0.30, smoothstep(0.03, 0.10, slopeMag));',
         '  float alpha = min(0.32, arrowA) * cupMask * edgeMask * distMask * uAlpha;',
         '  if (alpha < 0.004) discard;',
-        '  vec3 col = mix(vec3(0.94, 0.95, 0.90), vec3(0.95, 0.80, 0.40), smoothstep(0.015, 0.055, slopeMag));',
-        '  col = mix(col, vec3(0.98, 0.50, 0.34), smoothstep(0.055, 0.115, slopeMag));',
+        '  vec3 col = mix(vec3(0.96, 0.97, 0.94), vec3(1.0, 0.62, 0.30), smoothstep(0.03, 0.11, slopeMag));',
         '  gl_FragColor = vec4(col, alpha);',
         '}'
     ].join('\n');
