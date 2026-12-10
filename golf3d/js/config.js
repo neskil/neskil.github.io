@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.393.5';
+G3.VERSION = '1.393.6';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1698,11 +1698,20 @@ G3.CONFIG.SIGHT_EASE = 7;
    green instead of pinning itself to the centre. Once the ball stops it
    holds SHORT_WAIT seconds and glides to the next address over SHORT_OUT
    seconds while game.js `turnToCup` scales a 180° overshoot turnaround up
-   to TURN_MAX seconds instead of whipping round in 0.65 s. */
-G3.CONFIG.LONG_CAM = { RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, MAX: 13, ARRIVE: 1.5, SETTLE: 6, NEAR: 35, HOLD: 1, ABOVE: 1, ABOVE_T: 1.4,
+   to TURN_MAX seconds instead of whipping round in 0.65 s.
+
+   NEAR was 35 until v1.393.6, when the owner said a 40–60 m pitch "does a
+   weird zoom out … a bit jerky": the riding chase dropped back from 5 to 15
+   units behind a wedge and came all the way in again inside three seconds.
+   Now any shot inside 70 m is the short game. Past SHORT_FAR[0] metres the
+   eye starts walking forward after the ball sooner (fully so from
+   SHORT_FAR[1]), and the walk-up glide is never quicker than SHORT_PACE
+   units a second, so a long pitch neither shrinks to a speck nor ends in a
+   rush. Chips from inside SHORT_FAR[0] are exactly as before. */
+G3.CONFIG.LONG_CAM = { RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, MAX: 13, ARRIVE: 1.5, SETTLE: 6, NEAR: 70, HOLD: 1, ABOVE: 1, ABOVE_T: 1.4,
     IN: 0.3, GROW: 1.0, TURN: 0.05, OUT: 1.4, LOOK: 1.2, SPRING: 8, GAZE: 8, WINDUP: 0, DIST: 8, UP: 1.4, RISE: 0.8, DIVE: 0.3,
     FLOOR: 0.2, CLEAR: 0.6, RELEASE: 1.8, PUNCH: 1, FOV: 52, TRACK: 0, TRACK_MIN: 12, AIM_LOW: 0,
-    SHORT_GAZE: 2.4, SHORT_CUP: 0.48, SHORT_LEASH: 12, SHORT_WAIT: 0.12, SHORT_OUT: 0.75, SHORT_ARC: 1.8, TURN_MAX: 1.25, PUTT_FOLLOW: false };
+    SHORT_GAZE: 2.4, SHORT_CUP: 0.48, SHORT_LEASH: 12, SHORT_WAIT: 0.12, SHORT_OUT: 0.75, SHORT_ARC: 1.8, SHORT_FAR: [30, 60], SHORT_PACE: 7, TURN_MAX: 1.25, PUTT_FOLLOW: false };
 
 /* How much the lens opens and the seat eases back with the ball's speed
    (render.js → frame): 1 is as it always was, 0 is a lens that never moves.

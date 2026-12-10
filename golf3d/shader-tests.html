@@ -1052,6 +1052,26 @@
                     } finally {
                         G3.CONFIG.LONG_CAM.PUTT_FOLLOW = keepPuttFollow;
                     }
+
+                    // A 50 m pitch is the short game too (v1.393.6, the owner: "40-60m to
+                    // the flag it does a weird zoom out"): no riding chase that backs off
+                    // and comes in again; the eye only ever walks forward.
+                    var px0 = cup.x, pz0 = cup.z - 50 / scale, ps = P.surfaceTop(lh, px0, pz0);
+                    var wl = P.createWorld(lh, { x: px0, y: (ps ? ps.y : cup.y) + G3.ballR(lh), z: pz0 }, 0);
+                    R.state.shortCam = null; R.state.chase = null; R.state.smooth.started = false;
+                    for (var lf = 0; lf < 20; lf++) R.frame(1 / 30, wl, { show: true, yaw: yaw, power: 0, club: 'wedge' });
+                    var lp0 = R.state.camera.position.clone();
+                    P.launch(wl, yaw, 6.6, 52, 0.3, false);
+                    var longShort = true, longRide = false, backed = 0;
+                    for (var lg = 0; lg < 45 && wl.moving; lg++) {
+                        P.advance(wl, 1 / 30, {});
+                        R.frame(1 / 30, wl, { show: false, yaw: yaw, power: 0, club: 'wedge' });
+                        if (!R.state.shortCam) longShort = false;
+                        if (R.state.chase && R.state.chase.rides) longRide = true;
+                        backed = Math.max(backed, (lp0.z - R.state.camera.position.z) * Math.sign(cup.z - pz0));
+                    }
+                    assert('a 50 m pitch uses shortCam rather than the riding chase', longShort && !longRide);
+                    assert('a 50 m pitch never backs the eye off', backed < 0.15, backed.toFixed(2));
                 } finally {
                     if (ownDraw) rr.render = realDraw; else delete rr.render;
                     if (realFx) G3.postfx.render = realFx;
