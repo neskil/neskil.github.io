@@ -2113,6 +2113,63 @@
         '}'
     ].join('\n');
 
+    /* The long game's green read (render.js addGreenGrid picks it for a long
+       hole): no grid and no colour, only a sparse staggered lattice of small,
+       faint chevrons — one every three grid steps — each pointing the way the
+       ball falls (-aSlope) and gliding that way through its own cell, fading
+       in and out (alternate rows half a beat apart), tinted chalk to brass to
+       coral as it steepens, the way golf sims mark a break. Each arrow moves
+       inside its cell rather than the lattice sliding, which on a curving
+       green would shear further every second. Shares GREEN_GRID_VS. */
+    var GREEN_ARROW_FS = [
+        'uniform float uTime;',
+        'uniform float uStep;',
+        'uniform vec3 uCup;',
+        'uniform float uMaxDist;',
+        'uniform float uAlpha;',
+        'varying vec3 vWorldPos;',
+        'varying vec2 vSlope;',
+        'varying float vEdge;',
+        'float ggSeg(vec2 p, vec2 a, vec2 b) {',
+        '  vec2 pa = p - a, ba = b - a;',
+        '  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);',
+        '  return length(pa - ba * h);',
+        '}',
+        'float ggChev(vec2 q, float tip, float len, float wid) {',
+        '  vec2 t = vec2(tip, 0.0);',
+        '  return min(ggSeg(q, t, vec2(tip - len, wid)), ggSeg(q, t, vec2(tip - len, -wid)));',
+        '}',
+        'void main() {',
+        '  vec2 gCoord = vWorldPos.xz / uStep;',
+        '  float slopeMag = length(vSlope);',
+        '  vec2 dn = -vSlope / max(slopeMag, 1e-4);',
+        '  vec2 aCoord = gCoord / 3.0;',
+        '  vec2 aDeriv = max(fwidth(aCoord), vec2(1e-4));',
+        '  float apx = max(aDeriv.x, aDeriv.y);',
+        '  float row = step(0.5, fract(floor(aCoord.y) * 0.5));',
+        '  vec2 cell = fract(aCoord + vec2(0.5 * row, 0.0)) - 0.5;',
+        '  float phase = fract(uTime * 0.32 + row * 0.5);',
+        '  vec2 q = vec2(dot(cell, dn), dot(cell, vec2(-dn.y, dn.x)));',
+        '  q.x -= (phase - 0.5) * 0.56;',
+        '  float hw = max(0.011, apx * 0.6);',
+        '  float d1 = ggChev(q, 0.06, 0.09, 0.10);',
+        '  float a1 = 1.0 - smoothstep(hw - apx * 0.6, hw + apx * 0.6, d1);',
+        '  float show = smoothstep(0.012, 0.032, slopeMag);',
+        '  float farFade = 1.0 - smoothstep(0.04, 0.08, apx);',
+        '  float arrow = a1 * show * farFade * sin(phase * 3.14159);',
+        '  float cupMask = smoothstep(uCup.z * 1.2, uCup.z * 1.9, length(vWorldPos.xz - uCup.xy));',
+        '  float edgeMask = smoothstep(0.12, 0.95, vEdge);',
+        '  float camDist = distance(cameraPosition, vWorldPos);',
+        '  float distMask = 1.0 - smoothstep(uMaxDist * 0.48, uMaxDist, camDist);',
+        '  float arrowA = arrow * mix(0.16, 0.30, smoothstep(0.03, 0.10, slopeMag));',
+        '  float alpha = min(0.32, arrowA) * cupMask * edgeMask * distMask * uAlpha;',
+        '  if (alpha < 0.004) discard;',
+        '  vec3 col = mix(vec3(0.94, 0.95, 0.90), vec3(0.95, 0.80, 0.40), smoothstep(0.015, 0.055, slopeMag));',
+        '  col = mix(col, vec3(0.98, 0.50, 0.34), smoothstep(0.055, 0.115, slopeMag));',
+        '  gl_FragColor = vec4(col, alpha);',
+        '}'
+    ].join('\n');
+
     G3.shaders = {
         BLACKHOLE_VS: BLACKHOLE_VS,
         BLACKHOLE_FS: BLACKHOLE_FS,
@@ -2151,7 +2208,8 @@
         BALL_VOID_VS: BALL_VOID_VS,
         BALL_VOID_FS: BALL_VOID_FS,
         GREEN_GRID_VS: GREEN_GRID_VS,
-        GREEN_GRID_FS: GREEN_GRID_FS
+        GREEN_GRID_FS: GREEN_GRID_FS,
+        GREEN_ARROW_FS: GREEN_ARROW_FS
     };
 
 })(window.G3);

@@ -12018,7 +12018,7 @@
         var longH = G3.longHole(hole);
         var mat = new THREE.ShaderMaterial({
             vertexShader: G3.shaders.GREEN_GRID_VS,
-            fragmentShader: G3.shaders.GREEN_GRID_FS,
+            fragmentShader: (longH && G3.shaders.GREEN_ARROW_FS) || G3.shaders.GREEN_GRID_FS,
             uniforms: {
                 uTime: { value: R.clock || 0 },
                 uStep: { value: longH ? 1.15 : 0.95 },
