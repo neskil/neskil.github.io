@@ -6599,7 +6599,9 @@
                    down into it and leaves a pitch up a blind bank; a 3 wood
                    stops on the near lip with the green in view. The decision off the tee is now
                    the club, not just the line. */
-                bumps: massif(34, 36, 15, 3.8, 6).concat([trough(2, 47, 27, 47.5, 4.4, -0.95)]),
+                // Diagonal, not ruled across: the further left (+x) the drive
+                // goes, the further it can run before the swale takes it.
+                bumps: massif(34, 36, 15, 3.8, 6).concat([trough(3, 42, 27, 52, 4.4, -0.95)]),
                 strips: [
                     [36, [7, rgh], [19, fwy], [32, rgh]],
                     [20, [5, rgh], [19, fwy], [34, rgh]],

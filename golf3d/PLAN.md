@@ -74,8 +74,13 @@ burn". The work, in this order:
    - **Pits, far away**: from more than about ten units a pit reads only
      faintly (uniform sand lighting); the near-lip shadow in
      `render.addBunkerShade` could scale with `b.pit.depth`.
-   - **The Sandhill**: the swale reads as a pale band of stripes from the
-     landing more than as a dip — darker mow on its floor would help.
+   - **The Sandhill**: the swale's far bank catches the light as a pale
+     band from the landing — darker mow on its floor would read as a dip.
+     (Its first, ruled-straight version looked like a road across the
+     fairway; it is diagonal since v1.396.1.)
+   - **The Sandhill, from the tee**: the tee box in the foreground is a
+     pale, pock-marked disc that reads as a different material from the
+     turf round it.
 
 Ship each rework the way Burnside shipped: owner's note honoured, one
 feature asking two questions, both bots measured against master, screenshots
