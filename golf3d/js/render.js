@@ -15615,6 +15615,15 @@
         return Math.sqrt(dx * dx + dz * dz) * G3.distance.scale(hole) < LC.NEAR;
     }
 
+    /* How much of a long pitch a short-game shot is: 0 for a chip from
+       inside SHORT_FAR[0] metres of the flag, 1 from SHORT_FAR[1] and out. */
+    function shortReach(hole, p) {
+        var F = C.LONG_CAM.SHORT_FAR;
+        if (!F || !hole || !hole.cup || !p) return 0;
+        var m = Math.hypot(p.x - hole.cup.x, p.z - hole.cup.z) * G3.distance.scale(hole);
+        return smooth01((m - F[0]) / Math.max(1, F[1] - F[0]));
+    }
+
     function watchShort(world, dt, struck) {
         var LC = C.LONG_CAM, b = world.ball, sc = R.shortCam;
         var activeMode = R.cam.mode === 'follow' && !R.fly && !R.dive && !R.replay && !R.lap && !world.warping && !world.ride;
@@ -15635,7 +15644,8 @@
                 tvx: 0, tvy: 0, tvz: 0,
                 ax: st.x, ay: st.y, az: st.z,
                 d0: Math.hypot(cp.x - b.x, cp.z - b.z),
-                yaw0: R.cam.yaw, pitch0: R.cam.pitch, view0: R.cam.view
+                yaw0: R.cam.yaw, pitch0: R.cam.pitch, view0: R.cam.view,
+                far: shortReach(world.hole, world.origin)
             };
         }
         if (!sc) return;
@@ -15706,7 +15716,12 @@
             sc.w = 1;
             var ex = b.x - sc.px, ez = b.z - sc.pz;
             var D = Math.sqrt(ex * ex + ez * ez);
-            var stay = Math.max(LC.SHORT_LEASH || 12, sc.d0 + 5.5);
+            /* A chip stays planted out to SHORT_LEASH; a longer pitch (`far`)
+               lets the eye start walking after the ball much sooner, so a
+               50 m wedge does not end as a speck 70 m away followed by a
+               rush up to it. Forward only: it never backs off or climbs. */
+            var stay0 = Math.max(LC.SHORT_LEASH || 12, sc.d0 + 5.5);
+            var stay = stay0 + (sc.d0 + 2.5 - stay0) * (sc.far || 0);
             var gx = sc.px, gy = sc.py, gz = sc.pz;
             if (D > stay) {
                 var pull = (D - stay) / (D || 1);
@@ -15759,7 +15774,11 @@
                     var maxT = LC.TURN_MAX || 1.25;
                     turnDur = 0.65 + (maxT - 0.65) * Math.min(1, Math.abs(diff) / Math.PI);
                 }
-                sc.outDur = Math.max(baseOut, turnDur + 0.08);
+                /* The walk-up takes longer the further it has to go, so it
+                   is never quicker than SHORT_PACE units a second: a chip's
+                   few units keep SHORT_OUT, a long pitch's walk is not a rush. */
+                var walk = R.rawSeat ? Math.hypot(R.rawSeat.px - sc.px, R.rawSeat.py - sc.py, R.rawSeat.pz - sc.pz) : 0;
+                sc.outDur = Math.max(baseOut, turnDur + 0.08, walk / (LC.SHORT_PACE || 7));
             } else return;
         }
         // Unwrap the follow seat's bearing continuously around the ball so
