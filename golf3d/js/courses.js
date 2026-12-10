@@ -3133,7 +3133,8 @@
        The owner: "deeper bunkers". A long-game bunker is an inlay, and an
        inlay is flush with the ground it is laid into or it is wrong (see
        README → "Round greens and oval bunkers") — so the sand cannot go
-       down. The ground round it can come up instead, which is how a real
+       down on its own (`pits` takes it down with the ground under it). The
+       ground round it can come up as well, which is how a real
        bunker reads as deep from the tee anyway: a turf lip standing round
        the sand, highest at the back where the face is, so the bunker is a
        hollow in a bank rather than a beige patch on a lawn.
@@ -3145,6 +3146,142 @@
        that grass holds a ball on. The back of the ring (away from the tee)
        is half as tall again as the front. Real ground: the ball rolls up
        it and back into the sand, which is what a lip is for. */
+    /* The pit under a long-game bunker (v1.394.0, the owner: "Could be cool
+       if bunkers were deep as well not only a texture on the ground").
+
+       An inlay is flush or it is wrong (`scoop`), and that is still true:
+       what this sinks is not the sand alone but the *ground* — the same
+       hollow is added to every ground pad and to every bunker it reaches, so
+       the field is one function under the sand and round it, the two agree to
+       the float, and `render.cutUnder`'s ring of surviving fairway lies at the
+       sand's own height. The grass falls in over the last of the pit's radius
+       as a turf face and the sand carries on down to the floor.
+
+       An oval is a chain of hollows down its long axis, scaled so the floor
+       lies PIT.depth below the rim whatever the chain adds up to. Its disc
+       keeps off every other inlay (a green does not take the ground's humps
+       and would be left standing over a hole), the water, the tee and the
+       cup, and anything but rough and fairway; and it is made shallower until
+       neither the turf face nor the sand is steeper than each holds a ball
+       on. A bunker squeezed so tight none of that fits stays flush. The lips
+       are laid after, on the ground as the pits left it. */
+    var PIT = { depth: 0.85, base: 0.2, perR: 0.45, back: 0.3, face: 0.85,
+                margin: [0.6, 0.4, 0.2, 0], min: 0.12 };
+
+    function pits(h, ground, inlays, bunkers, flat) {
+        var P = G3.physics, C = G3.CONFIG;
+        var others = inlays.filter(function (p) { return p.kind !== 'sand'; });
+        function clear(x, z) {
+            var k, p, any = false;
+            for (k = 0; k < others.length; k++) if (P.padContains(others[k], x, z)) return false;
+            if (P.waterAt(h, x, z)) return false;
+            for (k = 0; k < ground.length; k++) {
+                p = ground[k];
+                if (!P.padContains(p, x, z)) continue;
+                if ((p.kind !== 'rough' && p.kind !== 'fairway') || p.stands || p.oob) return false;
+                any = true;
+            }
+            return any;
+        }
+        /* The hollow sits towards the back of the sand, away from the tee
+           it is played from: a shallow run in at the front, the floor, and a
+           short steep face at the back — the face a player looks at from the
+           fairway, which is what makes a bunker read as deep from there. */
+        function chain(b, m) {
+            var bx = b.x + b.w / 2, bz = b.z + b.d / 2;
+            var from = b.from || h.tee || { x: bx, z: bz - 1 };
+            var back = Math.atan2(bz - from.z, bx - from.x);
+            var along = b.rz > b.rx, minor = Math.min(b.rx, b.rz), major = Math.max(b.rx, b.rz);
+            var sh = minor * PIT.back, R = minor + m - sh;
+            var half = major - minor, n = half > 0.05 ? Math.max(2, Math.ceil(2 * half / (R * 0.6)) + 1) : 1;
+            var ox = Math.cos(back) * sh, oz = Math.sin(back) * sh;
+            var out = [];
+            for (var i = 0; i < n; i++) {
+                var o = n === 1 ? 0 : -half + 2 * half * i / (n - 1);
+                out.push(hill((along ? bx : bx + o) + ox, (along ? bz + o : bz) + oz, R, -1));
+            }
+            out.mid = { x: bx + ox, z: bz + oz };
+            return out;
+        }
+        function sum(hs, x, z) {
+            var f = 0;
+            for (var i = 0; i < hs.length; i++) {
+                var dx = x - hs[i].cx, dz = z - hs[i].cz, r = Math.sqrt(dx * dx + dz * dz);
+                if (r < hs[i].r) f += hs[i].a * 0.5 * (1 + Math.cos(Math.PI * r / hs[i].r));
+            }
+            return f;
+        }
+        function fits(hs) {
+            return hs.every(function (q) {
+                if (flat.some(function (k) { return Math.hypot(q.cx - k.x, q.cz - k.z) < q.r + k.r + 0.5; })) return false;
+                if (!clear(q.cx, q.cz)) return false;
+                for (var k = 0; k < 24; k++) {
+                    var t = k / 24 * Math.PI * 2;
+                    if (!clear(q.cx + Math.cos(t) * q.r, q.cz + Math.sin(t) * q.r)) return false;
+                    if (!clear(q.cx + Math.cos(t) * q.r * 0.6, q.cz + Math.sin(t) * q.r * 0.6)) return false;
+                }
+                return true;
+            });
+        }
+        function owners(hs) {
+            var x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+            hs.forEach(function (q) {
+                x0 = Math.min(x0, q.cx - q.r); x1 = Math.max(x1, q.cx + q.r);
+                z0 = Math.min(z0, q.cz - q.r); z1 = Math.max(z1, q.cz + q.r);
+            });
+            return ground.concat(bunkers).filter(function (p) {
+                if (p.stands || p.oob) return false;
+                var a = p.west ? p.west.lo : p.x, c = p.east ? p.east.hi : p.x + p.w;
+                return a < x1 && c > x0 && p.z < z1 && p.z + p.d > z0;
+            });
+        }
+        // Steepest point of the finished ground anywhere in the pit, as a
+        // share of what the surface there holds.
+        function steep(hs) {
+            var worst = 0;
+            hs.forEach(function (q) {
+                for (var k = 0; k < 32; k++) {
+                    for (var t = 0.1; t <= 1.001; t += 0.1) {
+                        var x = q.cx + Math.cos(k / 32 * Math.PI * 2) * q.r * t;
+                        var z = q.cz + Math.sin(k / 32 * Math.PI * 2) * q.r * t;
+                        var s = P.surfaceUnder(h, x, z, Infinity);
+                        if (!s) continue;
+                        // Turf a little under what it holds: a lip may yet
+                        // be laid on it, and the face is sampled, not walked.
+                        worst = Math.max(worst, P.slopeAt(s.pad, x, z) / (s.pad.kind === 'sand' ? PIT.face :
+                            0.88 * (C.HOLD[s.pad.kind] || C.HOLD_DEFAULT)));
+                    }
+                }
+            });
+            return worst;
+        }
+        var dug = 0;
+        bunkers.forEach(function (b) {
+            var bx = b.x + b.w / 2, bz = b.z + b.d / 2, hs = null, mi;
+            for (mi = 0; mi < PIT.margin.length && !hs; mi++) {
+                var c = chain(b, PIT.margin[mi]);
+                if (fits(c)) hs = c;
+            }
+            if (!hs) return;
+            var unit = -sum(hs, hs.mid.x, hs.mid.z);
+            if (!(unit > 0)) return;
+            var depth = Math.min(PIT.depth, PIT.base + PIT.perR * Math.min(b.rx, b.rz));
+            var mine = owners(hs);
+            for (var tries = 0; tries < 12 && depth >= PIT.min; tries++, depth *= 0.88) {
+                hs.forEach(function (q) { q.a = -depth / unit; q.pit = true; });
+                mine.forEach(function (p) { p.bumps = (p.bumps || []).concat(hs); });
+                if (steep(hs) <= 0.9) {
+                    dug++;
+                    b.pitM = Math.max(0, hs[0].r + Math.hypot(hs.mid.x - bx, hs.mid.z - bz) - Math.min(b.rx, b.rz));
+                    b.pit = { x: hs.mid.x, z: hs.mid.z, depth: depth };
+                    return;
+                }
+                mine.forEach(function (p) { p.bumps = p.bumps.filter(function (q) { return hs.indexOf(q) < 0; }); });
+            }
+        });
+        h.pits = dug;
+    }
+
     var LIP = { r: 1.4, rMax: 2.4, grad: 0.26, back: 1.6, gap: 0.12, n: 9 };
 
     function lips(h) {
@@ -3161,6 +3298,7 @@
         var flat = h.estate ? h.estate.keeps : (h.tee && h.cup ? [
             keep(h.tee.x, h.tee.z, TEE_FLAT), keep(h.cup.x, h.cup.z, CUP_FLAT)] : null);
         if (!bunkers.length || !flat) return;
+        pits(h, ground, inlays, bunkers, flat);
         var made = [];
 
         function ok(x, z, grad) {
@@ -3202,7 +3340,8 @@
                     if (rs < 0.6) break;
                     // The whole disc outside the sand on every bearing, an
                     // oval's waves included (discOk samples it).
-                    var rr = P.padRadius(b, t) + rs + LIP.gap;
+                    // Round a pit, on its rim rather than down its face.
+                    var rr = P.padRadius(b, t) + (b.pitM ? b.pitM + rs : rs) + LIP.gap;
                     var cx = bx + Math.cos(t) * rr, cz = bz + Math.sin(t) * rr;
                     if (flat.some(function (q) { return Math.hypot(cx - q.x, cz - q.z) < rs + q.r + 1; })) continue;
                     // Two neighbours overlapping add: allow for it in the slope.
@@ -9558,11 +9697,20 @@
                 [{ d: 12, sz: 0.06 }, [3, rgh], [13, fwy], [14, rgh]],
                 [4,   [30, rgh]]
             ], { m: 12 });
+            /* v1.394.0 (the owner: "a green that is on a height … hills on
+               the side"; RATINGS: "too easy, straight, short"): the green
+               stands on a table of ground a unit and a quarter over the
+               landing (`mesa`, flat on top so the cup is level), its face
+               falling to the fairway, and a ridge stands either side of the
+               landing so the drive over the tarn comes down in a valley. A
+               short iron that lands on the face comes back down it. */
             var field = massif(27, 63, 6, 1.4, 5).concat([hill(-6, 55, 4, 0.8), hill(34, 20, 5, 1.2), hill(16, 4, 2.6, 0.35),
-                hill(22.5, 24, 4, 0.35), hill(15, 42, 4.5, -0.3)]);
+                hill(22.5, 24, 4, 0.35), hill(15, 42, 4.5, -0.3),
+                mesa(8, 59, 5.2, 7.8, 1.25)],
+                ridge(31, 36, 33, 52, 4.2, 0.55, 4), ridge(-3.5, 37, -4, 47, 4, 0.5, 3));
             var g = shape(land.pads, field);
             var tarn = pond(g, mere(7, 24, 9, 7.5, 1.6, 9731));
-            var pool = pond(g, mere(0.1, 59, 2.8, 3.8, 1.0, 9739));
+            var pool = pond(g, mere(-4.6, 59, 2.6, 3.6, 0.9, 9739));
             var knoll = butte(8, 2, 3.6, 3.2, 2.4, { wild: 0.08, facets: true });
             return alp({
                 name: 'The Tarn', par: 4,
@@ -12833,7 +12981,7 @@
         barrel: barrel, crate: crate, palm: palm, pine: pine, sign: sign, windmill: windmill,
         skyline: skyline, cabinet: cabinet, marquee: marquee, lamp: lamp,
         jukebox: jukebox, claw: claw, fruit: fruit,
-        RAIL_T: RAIL_T, SCOOP: SCOOP,
+        RAIL_T: RAIL_T, SCOOP: SCOOP, PIT: PIT,
         CUP_FLAT: CUP_FLAT, TEE_FLAT: TEE_FLAT, CUP_PATCH: CUP_PATCH
     };
 
