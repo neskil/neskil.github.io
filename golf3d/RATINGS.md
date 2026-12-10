@@ -207,7 +207,7 @@ later copy, and its new score moves it in the queue.
 | 57 | The Slingshots (`parlour:1`) | 6 | ok but so easy | — | open |
 | 58 | The Flippers (`parlour:4`) | 6 | too easy or weird | — | open |
 | 59 | Jackpot (`parlour:5`) | 6 | hard to ace? | — | open |
-| 60 | The Punchbowl (`whinstone:1`) | 6 | too short or driver too long | — | open |
+| 60 | The Punchbowl (`whinstone:1`) | 6 | too short or driver too long | — | **reworked v1.398.0**: a spur off the bowl's front rim into the landing where the drive finishes (z 45–48), a sidehill shoulder that kicks it right; throttle it or take the right side. Bot with hands 3.19 → 3.25. Not yet re-rated |
 | 61 | Opening Drive (`parkland:0`) | 7 | very nice looking | everything | — |
 | 62 | The Hairpin (`seaside:2`) | 7 | (no note) | — | — |
 | 63 | The Line (`works:3`) | 7 | fun, a bit easy | — | **reworked v1.385.0**: the back rail 1.8 behind the pin sent every overhit ball straight back into the cup (an 18° fan of full-weight aces; the bot with hands 13 aces in 40, avg 1.70). The back is open between the round corners now: no back board, so the ace wants a judged weight (76–92%) and a blast that misses goes off the back. Bot with hands 2.20 (8 aces, 7 fours in 40) |

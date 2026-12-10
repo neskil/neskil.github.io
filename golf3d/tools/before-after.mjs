@@ -8,7 +8,9 @@
 //
 // `--shot eye@at` places a camera (turntable.html's `views=eye`), and may be
 // given more than once; `--views` takes turntable's named views instead
-// (tee, plan, n, e, s, w, graze, hero). Without either it shoots tee and hero.
+// (tee, plan, n, e, s, w, graze, hero, and `approach`: from 20 units short of
+// the cup on the line to the tee, `--near N` to change it). Without either it
+// shoots tee and approach — the two that need no coordinates.
 // `--base` is any git ref (default origin/master), checked out once into a
 // worktree under the system temp folder and reused while it is the same
 // commit. The pictures land outside the repo (`--out`, default
@@ -18,7 +20,7 @@
 // owner sees only the live site, so a before/after pair from where the hole is
 // played is the review.
 
-import { mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdir, writeFile, rm, copyFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -53,7 +55,7 @@ const shots = all('shot').map((s) => {
     return { name: 'eye ' + eye, q: `views=eye&eye=${eye}&at=${at}` };
 });
 if (!shots.length) {
-    (opt('views', 'tee,hero')).split(',').forEach((v) => shots.push({ name: v, q: `views=${v}` }));
+    (opt('views', 'tee,approach')).split(',').forEach((v) => shots.push({ name: v, q: `views=${v}` }));
 }
 
 async function git(...a) {
@@ -68,11 +70,17 @@ async function baseTree() {
         await git('worktree', 'prune');
         await git('worktree', 'add', '--detach', '--force', dir, sha);
     }
+    /* The camera is the working tree's: an older turntable.html may not
+       know a view (`approach`) this one asks for, and the page is only the
+       photographer — the hole and the renderer are still the base's own
+       js/, which is what is being compared. */
+    await copyFile(join(ROOT, 'golf3d', 'turntable.html'), join(dir, 'golf3d', 'turntable.html'));
     return { dir, sha };
 }
 
 async function shoot(chrome, origin, q, file) {
-    const url = `${origin}/golf3d/turntable.html?course=${course}&hole=${hole}&tile=${tile}&${q}`;
+    const url = `${origin}/golf3d/turntable.html?course=${course}&hole=${hole}&tile=${tile}&${q}` +
+        (opt('near') ? `&near=${opt('near')}` : '');
     await run(chrome, [
         '--headless=new', '--no-sandbox', '--disable-dev-shm-usage',
         '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader',

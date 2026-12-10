@@ -6567,7 +6567,12 @@
                    one rim and far enough out that none of their tails reaches
                    the green itself. The dune field is kept away from all of
                    it, so this is the only thing shaping the ground there. */
-                bumps: ring(28, 62, 12.5, 6.5, 1.3, 8),
+                /* v1.398.0 (landform pass; RATINGS: "driver too long"): a
+                   spur runs off the bowl's front rim into the landing from
+                   the left, where the drives finish (x 32–37, z 45–48), so
+                   the full drive ends on a sidehill shoulder, kicked right.
+                   Throttle it, or take the right side. */
+                bumps: ring(28, 62, 12.5, 6.5, 1.3, 8).concat([trough(45, 40, 35, 50, 4.0, 0.6)]),
                 inlays: [[28, 62, 5.4, grn], [38, 26, 2.2, snd, 1.6]]
             }),
             water: [pond(ground, lobes)],
@@ -9897,10 +9902,15 @@
                drive, where the wide way starts, and one standing in the
                narrow way's line to the green, so from the pond side the
                approach is a shot round it or over it. */
+            /* v1.398.0 (landform pass): a knoll in the joined fairway
+               right where the drives finish (human-check --landings: x 6–10,
+               z 40–44), so the full drive ends on its shoulder with the
+               ball above or below the feet, and a drive held back or
+               played down the wide side has the flat. */
             var field = [].concat(
                 massif(-10, 40, 13, 2.8, 5),
                 massif(36, 20, 8, 1.4, 4),
-                [hill(13, 34, 3.6, 0.5)]
+                [hill(13, 34, 3.6, 0.5), hill(8.5, 45, 4.4, 0.62)]
             );
             var ground = shape(scoop(park.pads, { seed: 81 }), field);
             var lobes = mere(-3.2, 34, 2.6, 5.5, 2.2, 8101);
@@ -10676,7 +10686,12 @@
                 [14,                   [8, rgh], [14, fwy], [8, rgh]],
                 [4,                    [30, rgh]]
             ]);
-            var field = [].concat(massif(-11, 48, 11, 2.3, 5), massif(41, 48, 11, 2.3, 5));
+            /* v1.398.0 (landform pass): a hogback down the middle where
+               the second comes down between the lakes (z 77–82): a ball on
+               its crown kicks to one side, and the third is played from
+               whichever side it chose. */
+            var field = [].concat(massif(-11, 48, 11, 2.3, 5), massif(41, 48, 11, 2.3, 5),
+                [trough(15, 73, 15.5, 83, 3.6, 0.6)]);
             var ground = shape(scoop(park.pads, { seed: 99 }), field);
             var west = mere(2.6, 37, 5, 4.8, 4.4, 8741), east = mere(27.4, 61, 5, 4.8, 4.4, 8743);
             var lakes = [pond(ground, west), pond(ground, east)];
@@ -11211,7 +11226,11 @@
             var field = talus(peak, 0.5, 9801).concat(
                 massif(-14, 36, 10, 2.6, 5),
                 massif(68, 34, 10, 2.6, 5),
-                [hill(26, 18, 3.2, 0.4), hill(26, 48, 3.2, 0.35)]
+                /* v1.398.0 (landform pass): a swale across the front of
+                   the green where the hump was — a valley of sin. An
+                   approach a club short rolls back into it and leaves a
+                   pitch up the bank to a green it cannot see. */
+                [hill(26, 18, 3.2, 0.4), trough(12, 50.5, 38, 49.5, 4.0, -0.6)]
             );
             var g = carve(scoop(land.pads, { seed: 9802 }), field);
             var cove = mere(31.8, 33, 3.4, 5.4, 4.8, 9803);
