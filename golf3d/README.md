@@ -8322,6 +8322,15 @@ same height under the ball at either size (physics `stepUp`: `STEP_UP` plus
 the radius the ball lost), so no long hole's terrain moved. `tests.html` →
 "The long game's ball and cup".
 
+**v1.397.0: smaller again.** The owner, beside a screenshot of another golf
+game's green: "Other games scale a bit different then us on greens … Could we
+reduce ball and cup size a bit?" `LONG_BALL` is 0.29/0.41 — both about a fifth
+smaller, the cup still 3.5 balls across — with the seat left where it was, so
+the ball takes less of the screen and the green reads bigger round it.
+`turntable.html` now draws a long hole's ball at that size too (it drew the
+mini golf ball before), and takes `ball=x,z` to lie it somewhere other than
+the tee, for a putt's picture with `eye`/`at` behind it.
+
 **v1.392.5: a smaller ball, a softer, bigger green.** The owner: "the greens
 are too bouncy … Greens are too small. Ball is too big and the scale is a bit
 off. Putting Is Soo easy for long game." So `LONG_BALL` is 0.36/0.5 (the cup

@@ -1742,7 +1742,12 @@
             '    return c * bed * streak;',
             '}', '');
         var key = 'strata:' + damp.toFixed(3) + ':' + JSON.stringify(stops);
+        /* …and it keeps the cup open like every other side (cupHoleShader):
+           a bench face under Redstone's fourth green slants through the
+           shaft, and once the long cup was cut shallower (v1.397.0) its rock
+           showed on the cup's floor. */
         mat.onBeforeCompile = function (sh) {
+            cupHoleShader.call(mat, sh);
             sh.vertexShader = 'varying vec3 vStrata;\n' + sh.vertexShader.replace('#include <project_vertex>',
                 '#include <project_vertex>\n    vStrata = (modelMatrix * vec4(transformed, 1.0)).xyz;');
             sh.fragmentShader = src.join('\n') + sh.fragmentShader.replace('#include <color_fragment>',
@@ -1815,7 +1820,7 @@
             color: new THREE.Color(theme.side).multiplyScalar(1 - wet * 0.20),
             side: THREE.DoubleSide
         });
-        if (theme.strata) strataOn(side, theme.strata, 1 - wet * 0.20);
+        if (theme.strata) strataOn(side, theme.strata, 1 - wet * 0.20);   // which keeps the cup open too
         // The underside of a deck, where a cup is cut deeper than the deck is
         // thick (a tour hole's island), is in the shaft too (cupHoleShader).
         else side.onBeforeCompile = cupHoleShader;
