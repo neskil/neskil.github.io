@@ -1816,7 +1816,7 @@
                 normal: 'You can lean about 6°. More goes off line.',
                 hard: 'You can lean less than 2°.' },
         timing: { off: 'Only the line counts.',
-                  tempo: 'Pull down slowly, swipe up about 2–3× quicker — quicker for a big shot. Too slow loses distance; too quick makes any lean or curve bigger. Past 100%, quick and straight goes furthest.',
+                  tempo: 'Pull down slowly (as slow as you like), swipe up about 2–3× quicker — quicker for a big shot. Too slow loses distance; too quick makes any lean or curve bigger. Past 100%, quick and straight goes furthest.',
                   rhythm: 'Swipe up at the speed you pulled down. Not too fast, not too slow.',
                   snap: 'Swipe up in about 0.2 seconds.' },
         shapes: { off: 'A curved swipe is a bad swipe.',

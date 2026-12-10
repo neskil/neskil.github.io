@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.393.4';
+G3.VERSION = '1.393.5';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -396,10 +396,15 @@ G3.CONFIG = {
                eased in over the first GAIN_OVER of the overdraw. BACK_MIN is
                the least a pull is timed at (a flick down is not a slow
                backswing to be quicker than) and FAST_OK a swipe up too quick
-               to have hung back on. */
+               to have hung back on. BACK_MAX is the most a pull is timed at
+               (the owner, v1.393.5: "isn't the ×5 quicker upwards a bit off
+               if you do a really slow down swing?"): a slow, deliberate
+               takeaway is fine, so a 1.5 s pull and a 0.2 s swipe up is a
+               good swing, not "over 5× quicker" — at 0.55 s, a full swing's
+               swipe up is clean at about 0.18–0.37 s whatever the pull. */
             tempo:  { RATIO_LOW: 1.3, RATIO_FULL: 2.2, RATIO_TOP: 2.8, TOL_LO: 0.55, TOL_HI: 0.45, STRAIGHT: 0.3,
                       SPAN_HI: 1.0, SPAN_LO: 1.2, SLOW_LOSS: 0.3,
-                      GAIN: 0.08, GAIN_OVER: 0.6, BACK_MIN: 0.15, FAST_OK: 0.1 },
+                      GAIN: 0.08, GAIN_OVER: 0.6, BACK_MIN: 0.15, BACK_MAX: 0.55, FAST_OK: 0.1 },
             /* How much of a timing miss goes on the line by itself: none (the
                owner, v1.336.0 — left and right are the swipe's shape). AMP is
                how much a fully rushed swing multiplies that shape's miss on

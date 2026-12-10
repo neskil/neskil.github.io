@@ -502,7 +502,7 @@
         var straight = Math.max(0, Math.min(1, o.straight === undefined ? 1 : o.straight));
         var over = Math.max(0, Math.min(1, o.over || 0));
         var band = tempoBand(o.frac, over, straight);
-        var back = Math.max(T.BACK_MIN, times.back || 0);
+        var back = Math.min(T.BACK_MAX || Infinity, Math.max(T.BACK_MIN, times.back || 0));
         var ratio = back / times.through;
         var l = Math.log(ratio / band.ideal) / Math.LN2;
         // The prize is past a full swing only, eased in over the overdraw.
@@ -906,6 +906,8 @@
             var b = t.band, aim = ' Aim ' + b.lo.toFixed(1) + '–' + b.hi.toFixed(1) + '×.';
             var made = t.ratio >= 5 ? 'Over 5× quicker up.' : t.ratio >= 1 ? t.ratio.toFixed(1) + '× quicker up.'
                 : (1 / t.ratio).toFixed(1) + '× slower up.';
+            // The two times themselves, so the player can see their own pace.
+            made += ' Down ' + tm.back.toFixed(2) + ' s, up ' + tm.through.toFixed(2) + ' s.';
             out.push({ what: 'Tempo', tier: tier, score: score(t.amount), says: made + (t.said === 'clean'
                 ? (read.gain > 0.01 ? ' Quick and straight!' : ' Good.')
                 : (t.said === 'rushed' ? ' Too quick: any miss ×' + (read.amp || 1).toFixed(1) + '.' : ' Too slow: lost distance.') + aim) });

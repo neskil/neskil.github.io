@@ -537,7 +537,11 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
     a span"). The swipe up should be quicker than the pull down by a ratio that
     climbs with the shot (`tempoIdeal`: 1.3× for a chip, 2.2× at a full swing,
     2.8× at the end of the overdraw), and there is a span round it that is
-    simply fine. **Speed never moves the ball sideways by itself**
+    simply fine. A pull is timed at no more than `BACK_MAX`
+    (0.55 s, v1.393.5): a slow takeaway is fine, so it never turns a normal
+    swipe up into "over 5× quicker" — a full swing's swipe up is clean at
+    about 0.18–0.37 s however slowly you pulled. The Tempo row prints both
+    times ("Down 0.62 s, up 0.21 s"). **Speed never moves the ball sideways by itself**
     (`TIMING.LINE` is 0, under every timing). Slower than the span loses up to
     `SLOW_LOSS` of the distance; quicker multiplies whatever the swipe's shape
     already did by up to 1 + `AMP` — a lean pushes further, a loop curves
