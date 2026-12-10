@@ -38,6 +38,45 @@ burn". The work, in this order:
    contact sheet (`turntable.mjs <course> --views plan`) and name each hole's
    challenge in one sentence; two the same means one changes.
 
+4. **The landform pass** (the owner, v1.394.0–v1.395.0: "This kind of
+   dynamic maps i want more of more variety!" and "think how you can apply it
+   to many maps in an effective way without compromising quality"). One
+   landform per hole, from CLAUDE.md → "Landform moves", put where the bot's
+   shots finish, a different move from the hole either side. Two or three
+   holes a round, each shipped with a before/after pair. Done: The Tarn
+   (mesa green), The Sandhill (swale), The Avenue (hogback + amphitheatre).
+   Next, in this order (open polish-queue rows first, then the courses with
+   the flattest contact sheets):
+
+   | Hole | Note | Move to try |
+   | --- | --- | --- |
+   | The Whins (`whinstone:0`) | too short | a crest across the landing: a blind drive, the long hitter runs down the far side towards the pots |
+   | The Punchbowl (`whinstone:1`) | too short / driver too long | side ridges pinching the landing so the driver's run-out is a sidehill lie |
+   | The Ait (`whinstone:4`) | too easy, short | a two-tier green on the island (`sculptGreen` + `terrace`), the pin on the small tier |
+   | Crimson Bridge (`hakone:2`) | too easy, short | already all buttes — a false front on the mesa green instead |
+   | Long Ling (`dunmore:4`) | green swallowed the ball | fix the visual first; then a turtleback (`crown`) green |
+   | Kindling, Mill Pond (`emberwood:0,4`) | — | a punchbowl ring round one, a shelf green on the other |
+   | Two Brooks, Twin Lakes, The Slide (`blossom`) | — | mesa green / swale / side ridges — one each |
+   | Twin Passes, Caldera Crossing (`hakone:0,1`) | — | hogback on the drive / amphitheatre green |
+   | Coral Keys (`keys`, all six) | no bunkers at all | dunes and side ridges; it is the flattest long course |
+
+5. **Seen in screenshots, to fix** (the owner, v1.395.0: "take note of
+   something looks off and add that to the todo"). Write each one here the
+   moment a before/after or turntable shot shows it:
+   - **The Avenue**: the dry-stone wall behind the green is half buried by
+     the amphitheatre bank — move it back to the bank's crest or seat it.
+   - **The Avenue**: the left greenside bunker (7.6, 104) hangs tilted on
+     the bank's flank and reads pasted on; move it to the bank's foot.
+   - **The Avenue**: a hard diagonal mowing edge runs across the bank to
+     the left of the green — the mow line should follow the contour there.
+   - **The Tarn**: the wall/rocks behind the green sank out of sight behind
+     the plateau — check them from the green, re-seat or drop them.
+   - **Pits, far away**: from more than about ten units a pit reads only
+     faintly (uniform sand lighting); the near-lip shadow in
+     `render.addBunkerShade` could scale with `b.pit.depth`.
+   - **The Sandhill**: the swale reads as a pale band of stripes from the
+     landing more than as a dip — darker mow on its floor would help.
+
 Ship each rework the way Burnside shipped: owner's note honoured, one
 feature asking two questions, both bots measured against master, screenshots
 from where it is played.

@@ -6588,12 +6588,18 @@
                course, threaded between a bunker either side: the approach
                is a question of line rather than of length. */
             name: 'The Sandhill', par: 4, open: true,
-            blurb: 'A whinstone dune down the right with the stakes along its foot, two pots on the left where the drive comes down, and a long thin green between two bunkers.',
+            blurb: 'A whinstone dune down the right, two pots on the left, and a swale across the hole a full drive runs into. Then a long thin green between two bunkers.',
             pads: moor({
                 tee: { x: 15, z: 8 }, seed: 7717, n: 46,
                 area: { x: 3, z: 3, w: 52, d: 78 },
                 r: 5, rMax: 10, grad: 0.21,
-                bumps: massif(34, 36, 15, 3.8, 6),
+                /* v1.395.0 (RATINGS: "driver is easy, just straight"): a
+                   swale a unit deep across the hole where the drives finish
+                   (human-check --landings: z 41–47). A full drive runs on
+                   down into it and leaves a pitch up a blind bank; a 3 wood
+                   stops on the near lip with the green in view. The decision off the tee is now
+                   the club, not just the line. */
+                bumps: massif(34, 36, 15, 3.8, 6).concat([trough(2, 47, 27, 47.5, 4.4, -0.95)]),
                 strips: [
                     [36, [7, rgh], [19, fwy], [32, rgh]],
                     [20, [5, rgh], [19, fwy], [34, rgh]],
@@ -9931,9 +9937,19 @@
                 [14,                   [6, rgh], [12, fwy], [4, rgh]],
                 [4,                    [22, rgh]]
             ]);
+            /* v1.395.0 (the owner, on The Tarn: "This kind of dynamic maps
+               i want more of more variety!"; RATINGS: "feels played many
+               times before"). A hogback runs down the middle of the landing
+               ground, so a drive is played down one side of it or the other
+               — a ball on its crown kicks off whichever way it leans — and
+               the green sits in an amphitheatre: a bank wrapped round its
+               back and sides that feeds a long approach back towards the
+               pin and leaves a short one with a putt up the slope. */
             var field = [].concat(
                 massif(-11, 56, 11, 2.3, 5),
-                massif(33, 56, 11, 2.3, 5)
+                massif(33, 56, 11, 2.3, 5),
+                [trough(11.2, 24, 10.6, 52, 3.9, 0.7),
+                 channel(12.5, 107, 9.6, 4.6, 0.8, 0.15, Math.PI - 0.15)]
             );
             var ground = shape(scoop(park.pads, { seed: 83 }), field);
             var lobes = burn([[-8.5, 66.4], [3, 65.6], [11, 66.8], [19, 65.8], [30.5, 66.4]], 2.0, 1.0, 8201);
@@ -9941,7 +9957,7 @@
             var wet = clearOf(lobes);
             return ember({
                 name: 'The Avenue', par: 5,
-                blurb: 'A hundred units down an avenue of beeches. A burn crosses where two good ones finish: lay up short, or carry it.',
+                blurb: 'A hundred units down an avenue of beeches. A hogback splits the landing, a burn crosses where two good ones finish, and the green sits in a bowl.',
                 pads: ground.concat([
                     inlay(ground, 7.6, 104, 1.4, snd, 1.4),
                     inlay(ground, 18.4, 109.5, 1.3, snd, 1.4),

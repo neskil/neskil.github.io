@@ -4,6 +4,7 @@
 //   node golf3d/tools/human-check.mjs keys                 # one course, 12 rounds
 //   node golf3d/tools/human-check.mjs keys --rounds 30     # more rounds, steadier numbers
 //   node golf3d/tools/human-check.mjs keys --hole 3        # one hole
+//   node golf3d/tools/human-check.mjs keys --hole 3 --landings   # and where each shot finishes
 //
 // par-check.mjs is the perfect player: it strikes every ball exactly where it
 // meant to, so its card reads a hole's *shape* — whether there is a second
@@ -40,6 +41,10 @@ const flag = (name, dflt) => {
 };
 const flagged = new Set(['--rounds', '--hole', '--seed']);
 const named = args.filter((a, i) => !a.startsWith('--') && !flagged.has(args[i - 1]));
+// Where the first and second shots finish, as x/z ranges: put a landform or a
+// hazard where these are, not where it looks good on the plan (CLAUDE.md →
+// "Landform moves").
+const landings = args.includes('--landings');
 const rounds = flag('rounds', 12), only = flag('hole', 0), seed0 = flag('seed', 1);
 // A World Tour hole by its course id too (world-fire, world-savanna), since v1.222.0.
 const courses = named.length ? named.map((id) => G3.COURSES.find((c) => c.id === id) || G3.courseById(id)).filter(Boolean) : G3.COURSES.filter((c) => c.id === 'keys');
@@ -63,11 +68,15 @@ for (const c of courses) {
         if (only && only !== k + 1) return;
         const cards = [], used = {};
         let wet = 0, lost = 0;
+        const rest = [[], []];
         for (let r = 0; r < rounds; r++) {
             const res = G3.bot.play(h, 12, G3.bagFor(h),
                 { hands: G3.CONFIG.BOT_HANDS, rng: rng(seed0 * 7919 + k * 104729 + r * 15485863) });
             if (!res.sunk) lost++;
             cards.push(res.strokes);
+            res.shots.slice(0, 2).forEach((s, i) => {
+                if (s.world.ball && !s.world.sunk) rest[i].push(s.world.ball);
+            });
             res.shots.forEach((s) => {
                 if (s.world.splash || s.world.out) wet++;
                 const id = s.club.short;
@@ -85,6 +94,12 @@ for (const c of courses) {
         console.log(`  ${(k + 1)}. ${h.name.padEnd(20)} par ${h.par}  avg ${avg.toFixed(2)} (${over >= 0 ? '+' : ''}${over.toFixed(2)})` +
             `  best ${sorted[0]}  splash/rd ${(wet / rounds).toFixed(2)}${lost ? `  UNFINISHED ${lost}` : ''}`);
         console.log(`       ${dist}   clubs/rd: ${clubs}`);
+        if (landings) rest.forEach((pts, i) => {
+            if (!pts.length) return;
+            const q = (a, f) => a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(f * a.length))].toFixed(1);
+            const xs = pts.map((p) => p.x), zs = pts.map((p) => p.z);
+            console.log(`       shot ${i + 1} finishes  x ${q(xs, 0.1)}…${q(xs, 0.5)}…${q(xs, 0.9)}  z ${q(zs, 0.1)}…${q(zs, 0.5)}…${q(zs, 0.9)}  (10th/50th/90th of ${pts.length})`);
+        });
         mean += avg; par += h.par;
     });
     console.log(`  total avg ${mean.toFixed(1)} against par ${par} (${mean - par >= 0 ? '+' : ''}${(mean - par).toFixed(1)})\n`);

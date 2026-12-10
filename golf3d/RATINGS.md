@@ -174,7 +174,7 @@ later copy, and its new score moves it in the queue.
 | 24 | Three Doors Down (`world-stairs:0`) | 3 | a lottery, too easy; alternative routes | — | **reworked v1.375.0**: two routes that are two different holes. The left door is the sure way (through a second door to the landing by the flag, then a putt); the right door is smaller and comes out at the top of the stair aimed down it — just enough weight to tip over the top is the ace, more is off the open far side for a stroke and distance. No door is aimed at the cup's middle any more (a 0.4 cup takes a ball rolled over its middle at any pace, which is what made it a lottery). The bot with hands 1.10 → 2.00, the sure way every time. The blurb had left and right swapped. Not yet re-rated |
 | 25 | Pendulum (`clockwork:0`) | 3 | white transparent ring round the hole is back; a real clock pendulum; a jump so you time it twice | — | open — the ring not reproduced headless on v1.391.3 (the cup's collar and the grass nest were fixed in v1.390.3–4; it may have been played before those). Ask for a screenshot if it comes back |
 | 26 | Three Against Two (`clockwork:1`) | 3 | weird, no clear goal or path | — | open |
-| 27 | The Avenue (`emberwood:1`) | 3 | feels played many times before | the looks | open |
+| 27 | The Avenue (`emberwood:1`) | 3 | feels played many times before | the looks | **reworked v1.395.0**: a hogback down the landing (the drive goes down one side; bot drives finish x 5–14 down the left) and an amphitheatre bank round the back of the green. Bot with hands 4.25 → 4.17 — the line changed, the score did not. Not yet re-rated |
 | 28 | Crimson Bridge (`hakone:2`) | 3 | too easy and short; visual bugs | potential | open |
 | 29 | The Backboard (`quarry:0`) | 3 | start with mallet | "great" | **fixed v1.392.0**: starts with the mallet (`teeClub`) |
 | 30 | The Ait (`whinstone:4`) | 3 | too easy and short | — | open |
@@ -198,7 +198,7 @@ later copy, and its new score moves it in the queue.
 | 48 | Midnight (`clockwork:5`) | 5 | fun; visuals could be better | the hole | open |
 | 49 | Rollover Lane (`parlour:0`) | 5 | ok | — | — |
 | 50 | Bumper City (`parlour:2`) | 5 | easy and ok | — | open |
-| 51 | The Sandhill (`whinstone:2`) | 5 | driver is easy, just straight | — | open |
+| 51 | The Sandhill (`whinstone:2`) | 5 | driver is easy, just straight | — | **reworked v1.395.0**: a swale a unit deep across the hole where the drives finish; a full drive runs into it and leaves a blind pitch, a 3 wood stays up. Bot with hands 2.75 → 2.92. Not yet re-rated |
 | 52 | Île Flottante (`world-custard:0`) | 5 | a bit hard, bad start; a chip is more fun; a miss goes down in the sand | — | open |
 | 53 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | **reworked v1.360.0**: a burn just past the sand belt where the driver used to land, so the drive is a real lay-up-or-carry (bot with hands 3.42 → 3.92, wet 0.17 a round); not yet re-rated |
 | 54 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | open — measured after v1.383.0 and left: the 45° kicker turns a ball 13° short of square (RESTITUTION, see v1.382.0), so the holing line is 1.5° right of straight up the bridge, which is the hard angle. Squaring the kicker made straight-up-the-bridge hole at any firm weight (lab 0.33% → 1.36%, the bot with hands 29 aces in 40). A fix needs the square kicker plus a reason for weight after it (water past the cup, cup off the exit line), checked with both bots |
