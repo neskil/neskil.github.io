@@ -1383,7 +1383,7 @@ say what it cost rather than how long it went on.
 
 ## The courses
 
-Twenty-two, six holes each, filed under three kinds (`course.group`:
+Twenty-three, six holes each but one (Home Turf, which grows a few real holes at a time), filed under three kinds (`course.group`:
 `mini` — shown as Classic — `adventure` and `long`) and shown
 under two tabs (`G3.COURSE_TABS`): Mini golf, which draws its two kinds as
 two shelves under a heading each, and Long game (see [The picker](#the-picker)).
@@ -1417,6 +1417,7 @@ being the three machine courses now first on the adventure shelf.
 | Lyngvik Links | long | `nordic` | Six holes on **one** piece of Scandinavian links, side by side up and down four strips: you see the other holes, their flags and the white clubhouse from every tee, and a wild drive finishes on a neighbouring fairway rather than out of bounds. Golden fescue on the mounds between the holes. |
 | Blossom Brook | long | `spring` | The park in April under cherry blossom: two brooks to stop short of and carry, a par five up four terraces, a green on a peninsula, a long downhill slide into a pond, a par five zigzagging between two lakes, and a green in a bowl of mounds. |
 | Hakone Peaks | long | `hakone` | Six oversized, non-straight Japanese volcanic highland holes across dark basalt cliffs, deep caldera lakes, cedar and crimson-maple forests, waterfalls and mountain shrines — every hole with multiple routes: twin passes round a central peak, a caldera crescent vs volcanic island, a canyon carry vs a curved bridge, a climbing switchback with a west ridge trail, an L-shaped dogleg over a basalt spur, and a three-way amphitheatre climbing to a sacred summit bowl. |
+| Home Turf | long | `nordic` | Real holes from real courses, approximated, added a few at a time — the one course that is not six holes (`course.real`). First in: Sveg 1 and 2 from Svegs GK at Byvallen, Härjedalen. [Home Turf](#home-turf-real-holes-v13990). |
 
 ### Fourteen courses, from eighteen (v1.122.0)
 
@@ -3425,6 +3426,60 @@ outcrops got the same fix). Keep a crown's rings nested under any jitter
 (the comment over `HAK_SHOULDER`) or it stops being a height field. A crag in
 the Crimson Bridge gorge passes the floor as `ground`, or its plinth is six
 units of bare drum.
+
+### Home Turf: real holes (v1.399.0)
+
+The owner (2026-12): "Could you figure out a way we could try to replicate
+some real golf courses? Or an approximate of them" — then "Start with Sveg
+hole 1 and 2", and "They can be on a course I will add more onto in the
+future". So Home Turf is one long course that collects real holes, named for
+the course and number they copy (`Sveg 1`), with `real: true` letting it hold
+anything from one to eighteen (tests.html → "Course data"). It is the one
+exception to the "rework, don't add" instruction, on the owner's word.
+
+**Where a real hole comes from.** In order of usefulness:
+
+1. **A satellite screenshot from the owner's golf app** with its GPS line
+   (tee, landing, flag, distances on the line). This gives the scale — the
+   metres printed on the line against their length in pixels — and every
+   tree, bunker and track in place. Hole 1 was traced from one.
+2. **The club's own banguide** (svegsgk.se → Banan → Banguide): a hand-drawn
+   plan of each hole, photos from each tee, at 150 m, before the green and of
+   the green, and one line on each ("vaktas av 3 bunkrar…"). This gives the
+   shape of the ground — which no data set does at this size — and is all
+   hole 2 was built from.
+3. **The scorecard** for par and length (GolfPass, Caddee).
+4. **OpenStreetMap** (api.openstreetmap.org `/api/0.6/map?bbox=…`; the
+   Overpass mirror resets connections from the cloud box). Many courses are
+   mapped hole by hole (`golf=hole`, `green`, `bunker`, `fairway`, `tee`),
+   but neither Sveg nor Tyresö is — only their outlines. Where a course is,
+   the trace can come straight from it (ODbL: credit "© OpenStreetMap
+   contributors" in the hole's comment).
+5. **Elevation** (api.opentopodata.org, `eudem25m`): 25 m cells, good for
+   which way a property falls (Byvallen drops thirty metres north from a
+   knoll in the south-west) and too coarse to place a crest on a hole.
+
+**Turning the trace into a hole.** Measure each feature off the picture as
+(u, v) metres — u along the tee-to-flag line, v to the right of it — then
+`z = tee.z + u / LONG_M` and `x = line − v / LONG_M` (+x is the player's
+left; `LONG_M` is 5.5). Write the ground as `commons` rows the way every
+long hole is, with the crests where the club says a ball disappears. Then
+hold it to the game's rules rather than the map's: at least 2.5 of relief
+(Sveg 2's corridor got its bank of pines on the right from the photos to
+pass it), greens shaped to `green-check.mjs`, and both bots run. A real
+hole's numbers come out easy for our short game: 290 m par 4 Sveg 1 averaged
+2.83 with flat greens; a tiered green with the pin by the bunkers took it to
+3.13, and Sveg 2 from 1.92 (three aces in twelve) to 2.21.
+
+| # | Hole | Real | What it asks |
+| --- | --- | --- | --- |
+| 1 | Sveg 1 | 290 m par 4, index 17 | Up a wide field to a blind crest, pines down the left on the line at the flag and the forest down the right on rising ground: drive out right, then a wedge up to a tier tucked beside two bunkers on the left. |
+| 2 | Sveg 2 | 115 m par 3 | Off the mat between the nets, up a corridor of pines (a bank down the right, stakes down the left) to a long green on a plateau, the pin on a back tier with two bunkers behind and one short-left. |
+
+**Next:** Sveg 3–9 when the owner sends their screenshots (the banguide has
+every hole: `hal-3/` … `hal-9/`), and Lyngvik's shared ground for the holes
+of one real course — Sveg 2's tee is right behind Sveg 1's green, which is
+exactly what Lyngvik draws (PLAN.md).
 
 ### Magnet strips
 
