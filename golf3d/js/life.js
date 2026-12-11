@@ -84,7 +84,7 @@ window.G3 = window.G3 || {};
         }
     };
     var STEM = 0x4d8a36, WOOD = 0x8a6440, DARK = 0x2e3236, WHITE = 0xf2f2ee;
-    var MARKER = [0xd9342b, 0xf2f2ee, 0x2f6fd1];
+    var MARKER = [0xd9342b, 0xf2f2ee, 0x2f6fd1, 0xf2c230];   // the last: yellow, Sveg's (Home Turf)
 
     // Grass is not paint — it has height, and anything meant to be seen
     // standing in it has to stand above it (render.js, SHELL_HEIGHT).
@@ -292,7 +292,7 @@ window.G3 = window.G3 || {};
         if (!g) return;
         var top = g.y + MAT.fairway + 0.07;
         b.add(T.post, DARK, it.x, g.y + (top - g.y) / 2, it.z, 0.025, top - g.y, 0.025);
-        b.add(T.ball, MARKER[it.variant % 3], it.x, top + 0.1, it.z, 0.13, 0.12, 0.13);
+        b.add(T.ball, MARKER[it.variant % MARKER.length], it.x, top + 0.1, it.z, 0.13, 0.12, 0.13);
     }
 
     function washer(b, hole, it) {
