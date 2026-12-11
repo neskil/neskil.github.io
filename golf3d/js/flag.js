@@ -86,6 +86,8 @@
                      lines: [['NESKIL', 0.30], ['EMBERWOOD', 0.14]], sub: 'Mind the leaves' },
         blossom:   { cloth: '#f7c4da', ink: '#7a1f4a', accent: '#ffffff', motif: 'pennant',
                      lines: [['NESKIL', 0.30], ['BLOSSOM', 0.17]], sub: 'Petals on the green are rub of the green' },
+        hometurf:  { cloth: '#2f5d3a', ink: '#f4f1e6', accent: '#e8c547', motif: 'peaks',
+                     lines: [['NESKIL', 0.30], ['HOME TURF', 0.15]], sub: 'Real holes' },
         hakone:    { cloth: '#b82e24', ink: '#f8f2e4', accent: '#f2c14e', motif: 'peaks',
                      lines: [['NESKIL', 0.30], ['HAKONE', 0.18]], sub: 'Two roads, one summit' },
         range:     { cloth: '#2a2f36', ink: '#ffffff', accent: '#f2c21b', motif: 'target',

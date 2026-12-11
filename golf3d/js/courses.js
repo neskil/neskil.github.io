@@ -10981,6 +10981,129 @@
         return h;
     }
 
+    /* ── Byvallen, Sveg: a real course, approximated ───────────────────
+
+       The first holes copied from a real course rather than invented (the
+       owner, 2026-12: "replicate some real golf courses? Or an approximate
+       of them" … "Start with Sveg hole 1 and 2"). Svegs GK plays a hilly
+       forest nine at Byvallen in Härjedalen. OpenStreetMap has only the
+       property's outline, so each hole is traced from what the owner and the
+       club publish: a satellite screenshot of the hole with its GPS line
+       (hole 1), the club's hand-drawn banguide and its photos from the tee,
+       the 150 m mark and the green (svegsgk.se → Banan → Banguide), and the
+       scorecard's lengths (yellow tees: 290 m par 4, 115 m par 3).
+
+       How a real hole is turned into one of ours, so the next one is quick:
+       measure each feature off the picture as (u, v) metres — u along the
+       line from tee to flag, v to the right of it — then z = tee + u/LONG_M
+       and x = line − v/LONG_M (+x is the player's left; LONG_M is 5.5 m to
+       the unit). The ground comes from the photos, not the elevation
+       model: EU-DEM's 25 m cells show the property falling thirty metres
+       north from a knoll in the south-west, which is too coarse to place a
+       crest on one hole, so the crests are drawn where the club says a ball
+       disappears. Heights are real metres over 5.5 with a little extra so a
+       blind crest is blind at our camera height. README → "Home Turf". */
+    var sveg = function () { return [svegOne(), svegTwo()]; };
+
+    /* Hole 1, 290 m par 4. Off a tee in a hollow, up a wide field of
+       fairway to a blind crest (the club: "dold sikt bakom krönet … vid ett
+       kort eller misslyckat utslag kan man hamna före kullen"), with a line
+       of pines down the left on the crest and the forest down the right.
+       The straight line at the flag runs through the pines, so the real
+       drive is played out to the right — the GPS line in the owner's
+       screenshot lands 204 m out and 26 m right — and the second comes back
+       in over a cart track to a green with two bunkers on its left. */
+    function svegOne() {
+        var park = commons(0, [
+            [{ d: 6, y: 0 },        [10, rgh], [8, fwy], [10, rgh]],   // the tee, in its hollow
+            [{ d: 4, sz: -0.10 },   [28, rgh]],
+            [{ d: 10, sz: 0.09 },   [7, rgh], [11, fwy], [10, rgh]],
+            [{ d: 10, sz: 0.13 },   [5, rgh], [11, fwy], [12, rgh]],   // the climb to the crest (z 30)
+            [{ d: 10, sz: -0.05 },  [4, rgh], [10, fwy], [14, rgh]],   // over it: the landing, out right
+            [{ d: 6, sz: 0.05 },    [5, rgh], [9, fwy], [14, rgh]],
+            [{ d: 3, sz: 0.06 },    [8, rgh], [8, fwy], [12, rgh]],
+            [2,                     [9, rgh], [7, fwy], [12, rgh]],
+            [9,                     [28, rgh]]
+        ]);
+        // The forest down the right stands on rising ground (the elevation
+        // model's knoll is that side), so the miss right is a sidehill lie
+        // among trunks that kicks back towards the fairway.
+        var ground = shape(scoop(park.pads, { seed: 4401 }), ridge(-0.5, 14, -0.5, 46, 4.0, 0.9, 8));
+        /* The green: the back-left of it a tier up, tucked in beside the two
+           bunkers, and the front-right of it the lower floor. The
+           pin is on the tier, so the wedge in has to carry to the top of it
+           with sand short and left — and a ball left on the lower half has
+           a putt up the step. */
+        var green = sculptGreen(ground, inlay(ground, 13.4, 53.0, 3.0, grn, 2.6), [
+            terrace(14.6, 54.0, 1.4, 2.8, 0.24)
+        ]);
+        return build({
+            name: 'Sveg 1', par: 4, long: true, shaped: true, open: true,
+            blurb: 'Up the field to a blind crest, pines down the left and the forest on the right. Drive out right to see the green; two bunkers wait on its left.',
+            pads: ground.concat([
+                green,
+                inlay(ground, 17.6, 51.8, 0.9, snd, 1.3),
+                inlay(ground, 18.6, 54.8, 0.95, snd)
+            ]),
+            fence: widen(park.fence, 6, 4),
+            extra: [].concat(
+                // The pines on the crest, down the left edge of the fairway.
+                [tree(16.7, 22.6), tree(16.3, 29.0), tree(17.0, 30.0), tree(16.2, 34.5),
+                 tree(15.4, 37.5), tree(16.1, 38.4), tree(14.8, 41.2), tree(15.6, 44.8)],
+                // Birches left of the tee, and the lone pine out on the right.
+                [tree(17.5, 14.5), tree(18.4, 15.2), tree(9.1, 18.3)],
+                // The forest down the right, and the trees behind the green.
+                forest(0.6, 35, 2.4, 11, 16, 4403, { gap: 1.8, fir: true }),
+                forest(-3.5, 19, 3, 9, 12, 4405, { gap: 1.8, fir: true }),
+                forest(13, 59, 8, 0.8, 9, 4407, { gap: 1.8, clear: [keep(13.4, 53, 4)] })
+            ),
+            tee: { x: 14, z: 3 }, cup: { x: 14.6, z: 54.0 }
+        });
+    }
+
+    /* Hole 2, 115 m par 3. The club's only tee that still has a mat, between
+       two nets, down a narrow corridor of pines to a long thin green stood up
+       on a plateau. A strip of rough first, then "liten fairway om man vill
+       chippa in", and the green "vaktas av 3 bunkrar, en före green och 2 st
+       bakom" — one front left and two behind. Out of bounds down the whole
+       left side: the stakes sit at the edge of the trees there. */
+    function svegTwo() {
+        var park = commons(0, [
+            [{ d: 5, y: 0 },        [5, rgh], [6, fwy], [5, rgh]],     // the mat
+            [{ d: 7, sz: 0.10 },    [16, rgh]],
+            [{ d: 3, sz: 0.10 },    [5, rgh], [6, fwy], [5, rgh]],     // the little fairway
+            [15,                    [16, rgh]]
+        ], { e: 4 });
+        // The plateau: a flat top wider than the green, and a bank round it
+        // the short shot comes back down, all of it inside the flat last row.
+        // And the bank the pines stand on down the right, which both of the
+        // club's photos show rising off the edge of the corridor.
+        var ground = shape(scoop(park.pads, { seed: 4411 }),
+            [mesa(8.2, 22.8, 3.6, 3.0, 0.8)].concat(ridge(0.2, 3, 0.2, 29, 4.2, 1.8, 7)));
+        // A back tier for the pin, the two back bunkers just over it: the
+        // tee shot has to be long enough to get up and no longer.
+        var green = sculptGreen(ground, inlay(ground, 8.2, 22.8, 1.9, grn, 3.1), [
+            terrace(8.3, 24.2, 1.35, 2.6, 0.22)
+        ]);
+        var clear = [keep(8.2, 22.8, 5.2), keep(8, 2.5, 3)];
+        return build({
+            name: 'Sveg 2', par: 3, long: true, shaped: true, open: true,
+            blurb: 'Off the mat between the nets, up a corridor of pines to a long green on a plateau. One bunker short and left, two behind, out of bounds all down the left.',
+            pads: ground.concat([
+                green,
+                inlay(ground, 10.9, 19.4, 0.9, snd, 1.1),
+                inlay(ground, 6.2, 27.0, 0.9, snd),
+                inlay(ground, 10.3, 26.9, 0.8, snd)
+            ]),
+            fence: widen(park.fence, 4, 0),
+            extra: [].concat(
+                forest(1.4, 14, 1.4, 12, 14, 4413, { gap: 1.7, fir: true, clear: clear }),
+                forest(14.6, 14, 1.2, 12, 13, 4417, { gap: 1.7, fir: true, clear: clear })
+            ),
+            tee: { x: 8, z: 2.5 }, cup: { x: 8.3, z: 24.2 }
+        });
+    }
+
     var lyngvik = function () { return [0, 1, 2, 3, 4, 5].map(lyngHole); };
 
     /* ── the long game, the tenth: Hakone Peaks ───────────────────────────
@@ -11918,7 +12041,20 @@
             name: 'Hakone Peaks',
             blurb: 'Six sweeping Japanese highland holes across volcanic ridges, basalt gorges and caldera lakes — with split fairways, island shortcuts and mountain shrines on every hole.',
             theme: 'hakone'
-        }, hakone)
+        }, hakone),
+        /* Real holes, approximated from real courses, added a few at a time
+           (the owner: "a course I will add more onto in the future"). `real`
+           lets it hold other than six (tests.html). Each hole is named for
+           the course and hole it copies; a new real course's holes join the
+           end of the list. README → "Home Turf". */
+        lazyCourse({
+            id: 'hometurf',
+            group: 'long',
+            name: 'Home Turf',
+            blurb: 'Real holes from real courses, traced from the ground and the club\'s own guide. First in: Sveg 1 and 2, hilly forest golf in Härjedalen. More to come.',
+            theme: 'nordic',
+            real: true
+        }, sveg)
     ];
 
     /* Which game a hole belongs to, on the hole itself — the showcase deals

@@ -1296,8 +1296,8 @@
 
         section('Course data');
         (function () {
-            assert('twenty-two courses', G3.COURSES.length === 22);
-            assert('a hundred and thirty-two holes in total', ALL.length === 132);
+            assert('twenty-three courses', G3.COURSES.length === 23);
+            assert('a hundred and thirty-four holes in total', ALL.length === 134);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -1329,7 +1329,11 @@
             })();
 
             G3.COURSES.forEach(function (course) {
-                assert(course.name + ': six holes', course.holes.length === 6);
+                /* A real course (Byvallen) is copied a hole at a time and may
+                   hold fewer while it grows — never more than a real eighteen. */
+                if (course.real) assert(course.name + ': one to eighteen real holes',
+                    course.holes.length >= 1 && course.holes.length <= 18);
+                else assert(course.name + ': six holes', course.holes.length === 6);
                 assert(course.name + ': has a theme and a blurb', !!course.theme && !!course.blurb);
                 /* A course with no group, or one nobody prints a heading for,
                    would simply not appear in the picker. */
@@ -3397,7 +3401,7 @@
                             });
                     }));
             });
-            assert('there are open holes to check', openHoles === 60, openHoles + ' found');
+            assert('there are open holes to check', openHoles >= 62, openHoles + ' found');
 
             /* Shared ground (Lyngvik Links): a ball at rest on another hole's
                green is on fairway, not on a green — the game hands the putter
