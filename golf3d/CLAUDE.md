@@ -17,7 +17,9 @@ asks for "map polish", take the top open row. Record every pasted
 `FORGE FEEDBACK` copy there before acting on it (FORGE-FEEDBACK.md says how).
 **[README.md](README.md)** owns the architecture, the file roles and
 load order, why each shader is written the way it is, the course-authoring
-vocabulary, and the controls. **[PLAN.md](PLAN.md)** owns the open work —
+vocabulary, and the controls. **[REAL-COURSES.md](REAL-COURSES.md)** owns how a
+real course is copied in (Home Turf): sources, tracing, the shared ground.
+**[PLAN.md](PLAN.md)** owns the open work —
 what is worth doing next, ordered by impact, with the constraints that stopped
 earlier attempts written down so they are not rediscovered. **[RATINGS.md](RATINGS.md)** is
 the permanent record of every score the owner has given, the meta analysis and
