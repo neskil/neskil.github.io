@@ -98,12 +98,9 @@ course (README → "Home Turf" has the recipe and sources). Open:
 
 1. **Sveg 3–9.** Ask the owner for the app screenshot of each hole (the
    banguide alone is enough for a short par 3, not for a long hole's line).
-2. **One piece of ground per real course**, Lyngvik-style (the owner: "Would
-   be cool … if they are on the same map like lyngvik map"). Sveg 2's tee is
-   just behind Sveg 1's green; once three or four Sveg holes exist, move them
-   onto one memoised estate with the other holes' flags in view. A course
-   that mixes real courses would need one estate per real course, so the
-   holes of one course stay in a run.
+2. **One piece of ground per real course** — done for Sveg (v1.400.0,
+   README → "Home Turf"). A course that mixes real courses needs one estate
+   per real course, so keep each course's holes in a run.
 3. **Tyresö**: which club the owner means is still open (Tyresö Golfklubb or
    Tyresö Golf); neither is mapped hole by hole in OpenStreetMap.
 

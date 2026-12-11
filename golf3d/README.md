@@ -3474,12 +3474,23 @@ hole's numbers come out easy for our short game: 290 m par 4 Sveg 1 averaged
 | # | Hole | Real | What it asks |
 | --- | --- | --- | --- |
 | 1 | Sveg 1 | 290 m par 4, index 17 | Up a wide field to a blind crest, pines down the left on the line at the flag and the forest down the right on rising ground: drive out right, then a wedge up to a tier tucked beside two bunkers on the left. |
-| 2 | Sveg 2 | 115 m par 3 (126 m to the pin on the GPS line) | Off the mat and down a chute through the pines fifteen to twenty metres wide (redrawn v1.399.1 from the owner's app screenshot): a bunker in the gap 30 m short, one front-left of a green up on a plateau, trees tight on its right, two bunkers behind, stakes down the left. 2.13 for the bot with hands. |
+| 2 | Sveg 2 | 115 m par 3 (126 m to the pin on the GPS line) | Off the mat and down a chute through the pines fifteen to twenty metres wide (redrawn v1.399.1 from the owner's app screenshot): a bunker in the gap 30 m short, one front-left of a green up on a plateau, trees tight on its right, two bunkers behind, stakes down the left. 2.44 for the bot with hands on the shared ground (2.13 alone). |
+
+**One piece of ground** (v1.400.0; the owner: "Do you think you can merge
+them?"). Sveg's holes share an estate the way Lyngvik's do (`svegGround`,
+memoised; `calm`, `estate`, `lips` once, each bunker's `from`, a `pin` at the
+other cup and the other tee's markers). The frame is hole 1's; hole 2's tee
+sits where the owner's screenshots put it, just past hole 1's green and a
+little left, and the hole heads 18° right of hole 1's line. Hole 2 is still
+written in the frame it was drawn in and `SVEG.at(lx, lz)` carries each point
+across — only points move, so its corridor's woods are strings of short ovals
+and its fence steps in down the left. Its tee had to sit 1.2 further on than
+the trace, off the flank of hole 1's tiered green ("every inlay lies flush").
+A new Sveg hole goes into `SVEG.holes` and `svegGround` the same way, in the
+frame of its own screenshot with its own `at`.
 
 **Next:** Sveg 3–9 when the owner sends their screenshots (the banguide has
-every hole: `hal-3/` … `hal-9/`), and Lyngvik's shared ground for the holes
-of one real course — Sveg 2's tee is right behind Sveg 1's green, which is
-exactly what Lyngvik draws (PLAN.md).
+every hole: `hal-3/` … `hal-9/`).
 
 ### Magnet strips
 
