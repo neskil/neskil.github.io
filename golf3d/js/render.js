@@ -2153,6 +2153,9 @@
             leafWarm: new THREE.MeshLambertMaterial({
                 color: new THREE.Color(theme.leaf ? theme.leaf[2] : 0x6aa43f).multiplyScalar(1 - wet * 0.22)
             }),
+            // A birch's white bark and light leaf (courses.tree `birch`, Home Turf).
+            birchBark: new THREE.MeshLambertMaterial({ color: new THREE.Color(0xe6e2d8).multiplyScalar(1 - wet * 0.2) }),
+            birchLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x4c7a34).multiplyScalar(1 - wet * 0.22) }),
             // A fir's needles, darker and bluer than any broadleaf (addTree).
             fir: new THREE.MeshLambertMaterial({
                 color: new THREE.Color(0x2c5638).multiplyScalar(1 - wet * 0.22)
@@ -6316,7 +6319,7 @@
         // than the collision box needs to be: the wall stops the ball, the
         // canopy stops the player thinking the hole is open there.
         var conChance = R.surf && R.surf.conifer !== undefined ? R.surf.conifer : 0.5;
-        var isCon = !wall.fir && a < conChance;
+        var isCon = !wall.fir && !wall.birch && a < conChance;
         var isBroad = !wall.fir && !isCon;
         var h = wall.h * (1.05 + a * 0.5) * (isBroad ? 0.78 : 1);
         var crown = Math.max(B.hw, B.hd) * (2.6 + b * 1.1);
@@ -6326,8 +6329,10 @@
         /* …and drawn at the foot exactly as thick as the ball meets it
            (physics.isTrunk): what you see is what you can play round. */
         if (P.isTrunk && P.isTrunk(wall)) trunkR = B.hw * P.TRUNK / 1.15;
-        stand(group, new THREE.CylinderGeometry(trunkR * 0.7, trunkR * 1.15, h, 7),
-            R.surf.walls.tree, B.cx, B.base + h / 2, B.cz);
+        /* A birch (courses.tree `birch`, Home Turf): a white stem and a
+           lighter, airier crown than the theme's broadleaf. */
+        stand(group, new THREE.CylinderGeometry(trunkR * (wall.birch ? 0.5 : 0.7), trunkR * (wall.birch ? 0.8 : 1.15), h, 7),
+            wall.birch ? R.surf.birchBark : R.surf.walls.tree, B.cx, B.base + h / 2, B.cz);
 
         var top = B.base + h;
         var i, mesh, geo;
@@ -6368,7 +6373,7 @@
                round trees' colour before the cards), so a stand still reads
                as several kinds and the autumn course keeps its third colour. */
             mesh = new THREE.Mesh(treeShape('broadleaf', Math.floor(a * 6) % 3, lo, true),
-                cardLeaf(b > 0.62 ? (R.surf.leafWarm || leaf) : leaf));
+                cardLeaf(wall.birch ? R.surf.birchLeaf : b > 0.62 ? (R.surf.leafWarm || leaf) : leaf));
             mesh.scale.setScalar(crown * 2.05);
             mesh.position.set(0, lift - crown * 0.25, 0);
             mesh.rotation.y = b * 6.283;
@@ -6576,6 +6581,50 @@
                 m.position.set(i * nw / 2, (nh + 0.15) / 2, 0);
                 m.castShadow = true;
                 dg.add(m);
+            }
+        } else if (kind === 'farmhouse') {
+            /* Home Turf's farms (courses.js → SVEG): a falu-red wooden house
+               with white corner boards and window frames under a dark
+               gabled roof — or, variant 1, a longer barn with a grey roof
+               and a white-framed door. Sunk a little so it sits on a slope. */
+            if (!M.falu) {
+                M.falu = new THREE.MeshLambertMaterial({ color: 0x8e2a1e });
+                M.slate = new THREE.MeshLambertMaterial({ color: 0x2f2f33 });
+                M.tin = new THREE.MeshLambertMaterial({ color: 0x45484b });
+            }
+            var barn = d.variant === 1;
+            var fw = barn ? 9 : 6.5, fd = barn ? 5 : 4.4, fh = barn ? 3.6 : 4.6, rh = barn ? 2.2 : 2.0;
+            box(fw, fh + 1, fd, M.falu, 0, (fh - 1) / 2, 0);
+            var gs = new THREE.Shape();
+            gs.moveTo(-fd / 2 - 0.35, 0); gs.lineTo(fd / 2 + 0.35, 0); gs.lineTo(0, rh); gs.lineTo(-fd / 2 - 0.35, 0);
+            var rg = new THREE.ExtrudeGeometry(gs, { depth: fw + 0.5, bevelEnabled: false });
+            rg.translate(0, 0, -(fw + 0.5) / 2);
+            rg.rotateY(Math.PI / 2);
+            m = new THREE.Mesh(rg, barn ? M.tin : M.slate);
+            m.position.set(0, fh, 0);
+            m.castShadow = true;
+            dg.add(m);
+            // The gable ends, red, under the roof's overhang.
+            var ge = new THREE.Shape();
+            ge.moveTo(-fd / 2, 0); ge.lineTo(fd / 2, 0); ge.lineTo(0, rh - 0.2); ge.lineTo(-fd / 2, 0);
+            var gg = new THREE.ExtrudeGeometry(ge, { depth: fw - 0.02, bevelEnabled: false });
+            gg.translate(0, 0, -(fw - 0.02) / 2);
+            gg.rotateY(Math.PI / 2);
+            m = new THREE.Mesh(gg, M.falu);
+            m.position.set(0, fh, 0);
+            dg.add(m);
+            for (i = -1; i <= 1; i += 2) for (k = -1; k <= 1; k += 2) {
+                box(0.22, fh + 1, 0.22, M.white, i * fw / 2, (fh - 1) / 2, k * fd / 2);   // corner boards
+            }
+            if (barn) {
+                box(2.4, 2.6, 0.08, M.white, 0, 1.3, fd / 2 + 0.02);
+                box(2.0, 2.3, 0.06, M.falu, 0, 1.2, fd / 2 + 0.07);
+            } else {
+                for (k = 0; k < 2; k++) for (i = -1; i <= 1; i++) {
+                    box(0.95, 1.05, 0.08, M.white, i * 2.0, 1.5 + k * 2.0, fd / 2 + 0.02);
+                    box(0.7, 0.8, 0.06, M.glass, i * 2.0, 1.5 + k * 2.0, fd / 2 + 0.07);
+                }
+                box(0.6, 1.2, 0.6, M.roof, fw * 0.25, fh + rh * 0.7, 0);                     // chimney
             }
         } else if (kind === 'hedge') {
             // …and a bush line, `w` long: low lumps of leaf in a row.
@@ -7008,7 +7057,7 @@
             addAlpineProp(dg, d, kind, hole, theme);
         } else if (kind === 'torii' || kind === 'toro' || kind === 'pagoda' || kind === 'shrine') {
             addGardenProp(dg, kind);
-        } else if (kind === 'manor' || kind === 'pin' || kind === 'net' || kind === 'hedge') {
+        } else if (kind === 'manor' || kind === 'pin' || kind === 'net' || kind === 'hedge' || kind === 'farmhouse') {
             addLyngProp(dg, d, kind);
         } else if (kind === 'blocks' || kind === 'cart') {
             addQuarryProp(dg, d, kind);

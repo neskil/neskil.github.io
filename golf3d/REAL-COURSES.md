@@ -46,8 +46,13 @@ the owner approves it.
 - Greens: `inlay` + `sculptGreen` + `terrace`. Put the pin on the tier by the
   bunkers, or real holes play far too easy (flat Sveg greens: 2.83 on a par 4,
   three aces in twelve on the par 3).
-- Real props so far: `net` (safety net) and `hedge` (bush line), drawn in
-  `render.addLyngProp`. A new kind must be added to `VALID_DECOR` in tests.html.
+- Real props so far: `net` (safety net), `hedge` (bush line) and `farmhouse`
+  (falu red with white corners, `variant: 1` a barn, scaled 0.38 by its helper
+  so it is house-sized at 5.5 m a unit), drawn in `render.addLyngProp`. A new
+  kind must be added to `VALID_DECOR` in tests.html.
+- **Look from the owner's photos:** `tree(x, z, { birch: true })` is a white
+  stem under a light crown. `estate.teeBox: 3` gives every tee yellow markers
+  (life.js `MARKER`); the club's own colour.
 - Farmland or a road behind: end the fence there (out of bounds), and dress it
   with a `hedge`.
 

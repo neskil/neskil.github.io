@@ -1478,6 +1478,7 @@
         if (o.y === undefined) w.seat = 0.4;      // how far its base sinks
         if (o.palm) w.palm = true;                // drawn as a palm (render.addTree)
         if (o.fir) w.fir = true;                  // …or as a mountain fir
+        if (o.birch) w.birch = true;              // …or as a birch, white-stemmed (Home Turf)
         if (o.still) w.still = true;              // a thicket's: drawn batched, no sway
         return w;
     }
@@ -1666,6 +1667,12 @@
     // Home Turf's: a safety net and a bush line, `w` long (render.addLyngProp).
     function net(x, z, y, opts) { return decor('net', x, z, y, opts); }
     function hedge(x, z, y, opts) { return decor('hedge', x, z, y, opts); }
+    // …and a falu-red farmhouse (variant 1: a barn), the farms behind Sveg.
+    function farmhouse(x, z, opts) {
+        // Drawn in metres-ish and scaled to the long game's 5.5 m a unit: a house about 13 m long.
+        var o = opts || {}; o.scale = o.scale || 0.38;
+        return decor('farmhouse', x, z, o);
+    }
     /* The garden's (Blossom Brook, render.addGardenProp): a torii gate, a
        stone lantern and a pagoda. */
     function torii(x, z, y, opts) { return decor('torii', x, z, y, opts); }
@@ -3470,6 +3477,8 @@
         /* The tee: a marker either side of it, a little forward, in one of
            the three colours a set of tees comes in. */
         var box = Math.floor(rnd() * 3);
+        // A real course's own colour (Home Turf: Sveg's tees are yellow, life.js MARKER[3]).
+        if (h.estate && h.estate.teeBox !== undefined) box = h.estate.teeBox;
         for (k = -1; k <= 1; k += 2) {
             x = tee.x + px * 1.5 * k + ux * 0.35;
             z = tee.z + pz * 1.5 * k + uz * 0.35;
@@ -11038,7 +11047,13 @@
                it, past the bunkers, and a bush line behind it with the
                farmland beyond. */
             decor: [net(20.8, 54.0, { w: 4, yaw: Math.PI / 2 }),
-                    hedge(23, 61.4, { w: 18 })],
+                    hedge(23, 61.4, { w: 18 }),
+                    /* …and the farms past it, red wooden houses with white
+                       corners (the owner's photos from the greens). */
+                    farmhouse(19, 68, { yaw: 0.15 }), farmhouse(22.5, 67.2, { yaw: 0.1, variant: 1 }),
+                    farmhouse(27, 70, { yaw: -0.3 }), farmhouse(30, 69, { yaw: -0.25, variant: 1 }),
+                    farmhouse(15, 74, { yaw: 0.4 }), farmhouse(34, 75, { yaw: 0.05 }),
+                    farmhouse(24, 77, { yaw: -0.2, variant: 1 })],
             holes: [
                 { name: 'Sveg 1', par: 4, tee: { x: 14, z: 3 }, cup: { x: 14.6, z: 54.0 },
                   green: [13.4, 53.0, 3.0, 2.6],
@@ -11145,7 +11160,11 @@
             // right, and the forest down the right.
             [tree(16.7, 22.6), tree(16.3, 29.0), tree(17.0, 30.0), tree(16.2, 34.5),
              tree(15.4, 37.5), tree(16.1, 38.4), tree(14.8, 41.2), tree(15.6, 44.8)],
-            [tree(17.5, 14.5), tree(18.4, 15.2), tree(9.1, 18.3)],
+            [tree(17.5, 14.5, { birch: true }), tree(18.4, 15.2, { birch: true }), tree(9.1, 18.3),
+             // Round the first tee as the owner's photo has it: birches on
+             // the left, a lone spruce on the right.
+             tree(19.6, 5.2, { birch: true }), tree(20.8, 7.4, { birch: true }), tree(19.9, 9.6, { birch: true }),
+             tree(7.6, 7.8, { h: 3.2 })],
             forest(0.6, 35, 2.4, 11, 16, 4403, { gap: 1.8, fir: true }),
             forest(-3.5, 19, 3, 9, 12, 4405, { gap: 1.8, fir: true }),
             // Hole 2's corridor walls: right from where hole 1's field ends,
@@ -11164,7 +11183,7 @@
         var G = svegGround(), S = SVEG, s = S.holes[i];
         var h = build({
             name: s.name, par: s.par, long: true, shaped: true, open: true,
-            calm: true, estate: { keeps: G.keeps, course: 'hometurf' },
+            calm: true, estate: { keeps: G.keeps, course: 'hometurf', teeBox: 3 },
             blurb: s.blurb,
             pads: G.pads, water: [], extra: G.trees,
             fence: G.fence,
@@ -11180,7 +11199,7 @@
             var ux = dx / n, uz = dz / n;
             return [-1, 1].map(function (k) {
                 return { kind: 'teemarker', x: q.tee.x + uz * 1.5 * k + ux * 0.35, z: q.tee.z - ux * 1.5 * k + uz * 0.35,
-                    yaw: 0, variant: j % 3, at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz } };
+                    yaw: 0, variant: 3, at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz } };
             });
         })));
         return h;
