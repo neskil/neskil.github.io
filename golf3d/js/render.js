@@ -6559,6 +6559,37 @@
             m.rotation.y = 0.5 + (d.variant || 0) * 0.37;
             m.castShadow = true;
             dg.add(m);
+        } else if (kind === 'net') {
+            /* Home Turf's (courses.js → svegGround): a safety net on two
+               posts, `w` long along the prop's own x, drawn see-through. */
+            if (!M.net) {
+                M.net = new THREE.MeshLambertMaterial({ color: 0x5f7a5a, transparent: true, opacity: 0.45,
+                    side: THREE.DoubleSide, depthWrite: false });
+                M.post = new THREE.MeshLambertMaterial({ color: 0x9aa0a4 });
+            }
+            var nw = d.w || 3, nh = 1.5;
+            m = new THREE.Mesh(new THREE.PlaneGeometry(nw, nh), M.net);
+            m.position.set(0, nh / 2 + 0.05, 0);
+            dg.add(m);
+            for (i = -1; i <= 1; i += 2) {
+                m = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, nh + 0.15, 6), M.post);
+                m.position.set(i * nw / 2, (nh + 0.15) / 2, 0);
+                m.castShadow = true;
+                dg.add(m);
+            }
+        } else if (kind === 'hedge') {
+            // …and a bush line, `w` long: low lumps of leaf in a row.
+            if (!M.hedge) M.hedge = new THREE.MeshLambertMaterial({ color: 0x3a5a34, flatShading: true });
+            var hw = d.w || 6, n = Math.max(2, Math.round(hw / 0.7)), hs = 1 + (d.variant || 0);
+            for (i = 0; i < n; i++) {
+                var fr = Math.sin((i + 1) * 12.9898 * hs) * 43758.5453; fr -= Math.floor(fr);
+                var r0 = 0.45 + fr * 0.25;
+                m = new THREE.Mesh(new THREE.IcosahedronGeometry(r0, 0), M.hedge);
+                m.position.set(-hw / 2 + (i + 0.5) * hw / n, r0 * 0.75, (fr - 0.5) * 0.3);
+                m.scale.set(1.2, 0.9 + fr * 0.4, 1);
+                m.castShadow = true;
+                dg.add(m);
+            }
         }
     }
 
@@ -6977,7 +7008,7 @@
             addAlpineProp(dg, d, kind, hole, theme);
         } else if (kind === 'torii' || kind === 'toro' || kind === 'pagoda' || kind === 'shrine') {
             addGardenProp(dg, kind);
-        } else if (kind === 'manor' || kind === 'pin') {
+        } else if (kind === 'manor' || kind === 'pin' || kind === 'net' || kind === 'hedge') {
             addLyngProp(dg, d, kind);
         } else if (kind === 'blocks' || kind === 'cart') {
             addQuarryProp(dg, d, kind);

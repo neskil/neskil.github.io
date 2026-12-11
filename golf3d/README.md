@@ -3437,57 +3437,18 @@ the course and number they copy (`Sveg 1`), with `real: true` letting it hold
 anything from one to eighteen (tests.html → "Course data"). It is the one
 exception to the "rework, don't add" instruction, on the owner's word.
 
-**Where a real hole comes from.** In order of usefulness:
-
-1. **A satellite screenshot from the owner's golf app** with its GPS line
-   (tee, landing, flag, distances on the line). This gives the scale — the
-   metres printed on the line against their length in pixels — and every
-   tree, bunker and track in place. Hole 1 was traced from one.
-2. **The club's own banguide** (svegsgk.se → Banan → Banguide): a hand-drawn
-   plan of each hole, photos from each tee, at 150 m, before the green and of
-   the green, and one line on each ("vaktas av 3 bunkrar…"). This gives the
-   shape of the ground — which no data set does at this size — and was all
-   hole 2 was built from until its screenshot came (v1.399.1).
-3. **The scorecard** for par and length (GolfPass, Caddee).
-4. **OpenStreetMap** (api.openstreetmap.org `/api/0.6/map?bbox=…`; the
-   Overpass mirror resets connections from the cloud box). Many courses are
-   mapped hole by hole (`golf=hole`, `green`, `bunker`, `fairway`, `tee`),
-   but neither Sveg nor Tyresö is — only their outlines. Where a course is,
-   the trace can come straight from it (ODbL: credit "© OpenStreetMap
-   contributors" in the hole's comment).
-5. **Elevation** (api.opentopodata.org, `eudem25m`): 25 m cells, good for
-   which way a property falls (Byvallen drops thirty metres north from a
-   knoll in the south-west) and too coarse to place a crest on a hole.
-
-**Turning the trace into a hole.** Measure each feature off the picture as
-(u, v) metres — u along the tee-to-flag line, v to the right of it — then
-`z = tee.z + u / LONG_M` and `x = line − v / LONG_M` (+x is the player's
-left; `LONG_M` is 5.5). Write the ground as `commons` rows the way every
-long hole is, with the crests where the club says a ball disappears. Then
-hold it to the game's rules rather than the map's: at least 2.5 of relief
-(Sveg 2's corridor got its bank of pines on the right from the photos to
-pass it), greens shaped to `green-check.mjs`, and both bots run. A real
-hole's numbers come out easy for our short game: 290 m par 4 Sveg 1 averaged
-2.83 with flat greens; a tiered green with the pin by the bunkers took it to
-3.13, and Sveg 2 from 1.92 (three aces in twelve) to 2.21.
+How a real hole is found, traced and built — sources, the coordinate recipe, the shared ground and the rules that bit — is **[REAL-COURSES.md](REAL-COURSES.md)**. This section keeps the holes.
 
 | # | Hole | Real | What it asks |
 | --- | --- | --- | --- |
-| 1 | Sveg 1 | 290 m par 4, index 17 | Up a wide field to a blind crest, pines down the left on the line at the flag and the forest down the right on rising ground: drive out right, then a wedge up to a tier tucked beside two bunkers on the left. |
-| 2 | Sveg 2 | 115 m par 3 (126 m to the pin on the GPS line) | Off the mat and down a chute through the pines fifteen to twenty metres wide (redrawn v1.399.1 from the owner's app screenshot): a bunker in the gap 30 m short, one front-left of a green up on a plateau, trees tight on its right, two bunkers behind, stakes down the left. 2.44 for the bot with hands on the shared ground (2.13 alone). |
+| 1 | Sveg 1 | 290 m par 4, index 17 | Up a big hill to a blind crest, then down to the green (v1.400.1, from the owner's memory of playing it): pines down the left on the line at the flag, a deep pit left of the landing, a safety net left of the green, a hedge and farmland (out of bounds) behind. Drive out right, then a wedge to a tier beside two bunkers on the left. 3.13 for the bot with hands. |
+| 2 | Sveg 2 | 115 m par 3 (126 m to the pin on the GPS line) | Off the mat and down a chute through the pines fifteen to twenty metres wide (redrawn v1.399.1 from the owner's app screenshot): a bunker in the gap 30 m short, one front-left of a green up on a plateau, trees tight on its right, two bunkers behind, stakes down the left. 2.69 for the bot with hands on the shared ground. |
 
 **One piece of ground** (v1.400.0; the owner: "Do you think you can merge
-them?"). Sveg's holes share an estate the way Lyngvik's do (`svegGround`,
-memoised; `calm`, `estate`, `lips` once, each bunker's `from`, a `pin` at the
-other cup and the other tee's markers). The frame is hole 1's; hole 2's tee
-sits where the owner's screenshots put it, just past hole 1's green and a
-little left, and the hole heads 18° right of hole 1's line. Hole 2 is still
-written in the frame it was drawn in and `SVEG.at(lx, lz)` carries each point
-across — only points move, so its corridor's woods are strings of short ovals
-and its fence steps in down the left. Its tee had to sit 1.2 further on than
-the trace, off the flank of hole 1's tiered green ("every inlay lies flush").
-A new Sveg hole goes into `SVEG.holes` and `svegGround` the same way, in the
-frame of its own screenshot with its own `at`.
+them?"). Sveg's holes share an estate the way Lyngvik's do (`svegGround`).
+Hole 2's tee sits just past hole 1's green, and the hole heads 57° right of
+hole 1's line (v1.400.1, from the owner's arrow on a map; it was 18° from
+screenshots). REAL-COURSES.md → 2 has the frame.
 
 **Next:** Sveg 3–9 when the owner sends their screenshots (the banguide has
 every hole: `hal-3/` … `hal-9/`).

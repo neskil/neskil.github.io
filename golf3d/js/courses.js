@@ -1663,6 +1663,9 @@
     // playing (render.addDecor).
     function manor(x, z, y, opts) { return decor('manor', x, z, y, opts); }
     function pin(x, z, y, opts) { return decor('pin', x, z, y, opts); }
+    // Home Turf's: a safety net and a bush line, `w` long (render.addLyngProp).
+    function net(x, z, y, opts) { return decor('net', x, z, y, opts); }
+    function hedge(x, z, y, opts) { return decor('hedge', x, z, y, opts); }
     /* The garden's (Blossom Brook, render.addGardenProp): a torii gate, a
        stone lantern and a pagoda. */
     function torii(x, z, y, opts) { return decor('torii', x, z, y, opts); }
@@ -3434,7 +3437,7 @@
             // bare rock) grows nothing and has nothing parked on it.
             return g ? (g.pad.oob ? 'oob' : g.pad.kind) : null;
         }
-        function standOn(qx, qz) { var k = kindAt(qx, qz); return !!k && k !== 'oob'; }
+        function standOn(qx, qz) { var k = kindAt(qx, qz); return !!k && k !== 'oob' && k !== 'green'; }  // a green: another hole's, on a shared estate (Home Turf)
         function nearWall(qx, qz, m) {
             for (var w = 0; w < h.walls.length; w++) {
                 var wl = h.walls[w];
@@ -11010,9 +11013,10 @@
        handed to every hole, so from either tee you see the other hole's flag
        and tee, and a shot that strays finishes on the other hole, as it does
        at Byvallen. The frame is hole 1's (its tee at the bottom, its line up
-       +z). Hole 2's tee is where the owner's two screenshots put it, about
-       25 m past hole 1's green and a little left of its line; from there the
-       hole heads 18° right of hole 1's line (right is -x).
+       +z). Hole 2's tee is just past hole 1's green and to its right, and
+       the hole heads 57° right of hole 1's line (right is -x) — off the
+       owner's own arrow drawn on the map from the green (v1.400.1; v1.400.0
+       had guessed 18° from a rotated screenshot).
 
        Hole 2 is written in its own frame, the one it was drawn in when it
        was a hole by itself (tee at (8, 2.5), playing up +z), and `svegAt`
@@ -11021,7 +11025,7 @@
        corridor is a string of short ovals along the line rather than one
        long one. */
     var SVEG = (function () {
-        var T2 = { x: 15, z: 60.2 }, th = 18 * Math.PI / 180;
+        var T2 = { x: 11.8, z: 59.2 }, th = 57 * Math.PI / 180;
         var dir = [-Math.sin(th), Math.cos(th)], right = [-Math.cos(th), -Math.sin(th)];
         function at(lx, lz) {
             var u = lz - 2.5, v = 8 - lx;
@@ -11030,6 +11034,11 @@
         var cup2 = at(7.8, 25.0);
         return {
             at: at,
+            /* What the owner remembers round hole 1's green: a net left of
+               it, past the bunkers, and a bush line behind it with the
+               farmland beyond. */
+            decor: [net(20.8, 54.0, { w: 4, yaw: Math.PI / 2 }),
+                    hedge(23, 61.4, { w: 18 })],
             holes: [
                 { name: 'Sveg 1', par: 4, tee: { x: 14, z: 3 }, cup: { x: 14.6, z: 54.0 },
                   green: [13.4, 53.0, 3.0, 2.6],
@@ -11038,11 +11047,12 @@
                   green: at(7.6, 24.6).concat([1.7, 2.2]),
                   blurb: 'Off the mat behind the first green and down a chute through the pines to a green on a plateau: a bunker in the gap short of it, one front-left, trees tight on the right, out of bounds all down the left.' }
             ],
-            /* Out of bounds is the property line: round hole 1's field, then
-               stepping in down the left of hole 2's corridor, which runs
-               away to the right. */
-            fence: [{ x: -6, z: 0, w: 38, d: 60 }, { x: -6, z: 60, w: 28.6, d: 8 },
-                    { x: -6, z: 68, w: 26, d: 8 }, { x: -6, z: 76, w: 23, d: 12 }]
+            /* Out of bounds is the property line: round hole 1's field
+               with the farmland behind its green, then stepping in down the
+               left of hole 2's corridor, which runs away to the right. */
+            fence: [{ x: -6, z: 0, w: 38, d: 60 }, { x: -22, z: 60, w: 38, d: 5 },
+                    { x: -22, z: 65, w: 35, d: 3 }, { x: -22, z: 68, w: 30, d: 3 },
+                    { x: -22, z: 71, w: 25, d: 4 }, { x: -22, z: 75, w: 19, d: 6 }]
         };
     })();
     var svegMemo = null;
@@ -11069,27 +11079,31 @@
     function svegGround() {
         if (svegMemo) return svegMemo;
         var S = SVEG, at = S.at, H = S.holes;
-        var fw2 = at(8, 13.5);                    // hole 2's little fairway
+        /* Hole 1 climbs a big hill off the tee and runs down off the top of
+           it to the green (the owner, who has played it: "there is a big
+           hill and then there is downward"): two and a half units up to the
+           crest, one and a half back down. Hole 2 is on the flat top beyond,
+           its plateau and its bank laid on as landforms. */
         var park = commons(0, [
             [{ d: 6, y: 0 },        [10, rgh], [8, fwy], [10, rgh]],   // hole 1's tee, in its hollow
             [{ d: 4, sz: -0.10 },   [28, rgh]],
-            [{ d: 10, sz: 0.09 },   [7, rgh], [11, fwy], [10, rgh]],
-            [{ d: 10, sz: 0.13 },   [5, rgh], [11, fwy], [12, rgh]],   // the climb to the crest (z 30)
-            [{ d: 10, sz: -0.05 },  [4, rgh], [10, fwy], [14, rgh]],   // over it: the landing, out right
-            [{ d: 6, sz: 0.05 },    [5, rgh], [9, fwy], [14, rgh]],
-            [{ d: 3, sz: 0.06 },    [8, rgh], [8, fwy], [12, rgh]],
+            [{ d: 10, sz: 0.12 },   [7, rgh], [11, fwy], [10, rgh]],
+            [{ d: 10, sz: 0.18 },   [5, rgh], [11, fwy], [12, rgh]],   // the climb to the crest (z 30)
+            [{ d: 10, sz: -0.10 },  [4, rgh], [10, fwy], [14, rgh]],   // over it and down: the landing, out right
+            [{ d: 6, sz: -0.06 },   [5, rgh], [9, fwy], [14, rgh]],
+            [{ d: 3, sz: -0.04 },   [8, rgh], [8, fwy], [12, rgh]],
             [2,                     [9, rgh], [7, fwy], [12, rgh]],
             [13,                    [28, rgh]],                        // hole 1's green, hole 2's mat
-            [{ d: 7, sz: 0.09 },    [28, rgh]],                        // up into the pines
-            [{ d: 3, sz: 0.09 },    [fw2[0] - 2, rgh], [4, fwy], [26 - fw2[0], rgh]],
-            [20,                    [28, rgh]]                         // hole 2's plateau
-        ], { multi: true });
+            [33,                    [28, rgh]]                         // hole 2, and the farmland
+        ], { multi: true, w: 22 });
         var g2 = H[1].green;
         var ground = shape(scoop(park.pads, { seed: 4401 }), [].concat(
             // Rising ground under the forest down hole 1's right (the
             // elevation model's knoll is that side): the miss right is a
             // sidehill lie among trunks that kicks back to the fairway.
             ridge(-0.5, 14, -0.5, 46, 4.0, 0.9, 8),
+            // The big pit in the rough left of hole 1 (the owner, again).
+            [hill(21.5, 37, 4.2, -1.3)],
             // Hole 2's plateau, and the bank its pines stand on down the right.
             [mesa(g2[0], g2[1], 3.2, 2.6, 0.8)],
             ridge.apply(null, at(0.2, 9).concat(at(0.2, 29), [4.2, 1.8, 6]))
@@ -11102,6 +11116,8 @@
         inlays.push(sculptGreen(ground, inlay(ground, H[0].green[0], H[0].green[1], 3.0, grn, 2.6), [
             terrace(14.6, 54.0, 1.4, 2.8, 0.24)
         ]));
+        var fw2 = at(8, 13.5);                    // hole 2's little fairway
+        inlays.push(inlay(ground, fw2[0], fw2[1], 1.8, fwy));
         inlays.push(sculptGreen(ground, inlay(ground, g2[0], g2[1], 1.7, grn, 2.2), [
             terrace(H[1].cup.x, H[1].cup.z, 1.35, 2.6, 0.22)
         ]));
@@ -11155,7 +11171,7 @@
             tee: { x: s.tee.x, z: s.tee.z }, cup: { x: s.cup.x, z: s.cup.z },
             decor: S.holes.filter(function (q, j) { return j !== i; }).map(function (q) {
                 return pin(q.cup.x, q.cup.z, { variant: S.holes.indexOf(q) });
-            })
+            }).concat(S.decor)
         });
         // The other hole's tee markers, so its tee reads as a tee.
         h.dressing = (h.dressing || []).concat([].concat.apply([], S.holes.map(function (q, j) {
