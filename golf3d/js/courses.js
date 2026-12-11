@@ -11061,46 +11061,56 @@
         });
     }
 
-    /* Hole 2, 115 m par 3. The club's only tee that still has a mat, between
-       two nets, down a narrow corridor of pines to a long thin green stood up
-       on a plateau. A strip of rough first, then "liten fairway om man vill
-       chippa in", and the green "vaktas av 3 bunkrar, en före green och 2 st
-       bakom" — one front left and two behind. Out of bounds down the whole
-       left side: the stakes sit at the edge of the trees there. */
+    /* Hole 2, 115 m par 3 — redrawn (v1.399.1) from the owner's app
+       screenshot: the tee to the green is 126 m on the GPS line (8.6 px to
+       the metre off its "PW 105m"), and the hole is a chute. The club's only
+       tee that still has a mat, between two nets, with hole 1's field open
+       on the right; then a corridor through the pines fifteen to twenty
+       metres wide; a bunker in the gap thirty metres short of the green
+       ("en före green"), another front-left of it, trees hard against its
+       right side, and the two behind it the banguide names ("2 st bakom").
+       The green stands up on a plateau (the club's photo from the front of
+       it), the pin at its back-left, 126 m out and on the line. Out of
+       bounds down the whole left side, beyond the trees. */
     function svegTwo() {
         var park = commons(0, [
             [{ d: 5, y: 0 },        [5, rgh], [6, fwy], [5, rgh]],     // the mat
             [{ d: 7, sz: 0.10 },    [16, rgh]],
-            [{ d: 3, sz: 0.10 },    [5, rgh], [6, fwy], [5, rgh]],     // the little fairway
-            [15,                    [16, rgh]]
+            [{ d: 3, sz: 0.10 },    [6, rgh], [4, fwy], [6, rgh]],     // the little fairway
+            [17,                    [16, rgh]]
         ], { e: 4 });
         // The plateau: a flat top wider than the green, and a bank round it
         // the short shot comes back down, all of it inside the flat last row.
         // And the bank the pines stand on down the right, which both of the
         // club's photos show rising off the edge of the corridor.
         var ground = shape(scoop(park.pads, { seed: 4411 }),
-            [mesa(8.2, 22.8, 3.6, 3.0, 0.8)].concat(ridge(0.2, 3, 0.2, 29, 4.2, 1.8, 7)));
-        // A back tier for the pin, the two back bunkers just over it: the
-        // tee shot has to be long enough to get up and no longer.
-        var green = sculptGreen(ground, inlay(ground, 8.2, 22.8, 1.9, grn, 3.1), [
-            terrace(8.3, 24.2, 1.35, 2.6, 0.22)
+            [mesa(7.6, 24.6, 3.2, 2.6, 0.8)].concat(ridge(0.2, 3, 0.2, 29, 4.2, 1.8, 7)));
+        // The pin's tier at the back-left of the green, the two back
+        // bunkers just over it: long enough to get up, and no longer.
+        var green = sculptGreen(ground, inlay(ground, 7.6, 24.6, 1.7, grn, 2.2), [
+            terrace(7.8, 25.0, 1.35, 2.6, 0.22)
         ]);
-        var clear = [keep(8.2, 22.8, 5.2), keep(8, 2.5, 3)];
+        var clear = [keep(7.6, 24.6, 2.9), keep(8, 2.5, 2.5)];
         return build({
             name: 'Sveg 2', par: 3, long: true, shaped: true, open: true,
-            blurb: 'Off the mat between the nets, up a corridor of pines to a long green on a plateau. One bunker short and left, two behind, out of bounds all down the left.',
+            blurb: 'Off the mat and down a chute through the pines to a green on a plateau: a bunker in the gap short of it, one front-left, trees tight on the right, out of bounds all down the left.',
             pads: ground.concat([
                 green,
-                inlay(ground, 10.9, 19.4, 0.9, snd, 1.1),
-                inlay(ground, 6.2, 27.0, 0.9, snd),
-                inlay(ground, 10.3, 26.9, 0.8, snd)
+                inlay(ground, 8.8, 19.6, 0.7, snd, 1.0),     // in the gap, 30 m short
+                inlay(ground, 9.9, 23.3, 0.7, snd, 1.0),     // front-left of the green
+                inlay(ground, 6.4, 27.8, 0.7, snd),          // and the two behind it
+                inlay(ground, 9.2, 28.0, 0.7, snd)
             ]),
             fence: widen(park.fence, 4, 0),
             extra: [].concat(
-                forest(1.4, 14, 1.4, 12, 14, 4413, { gap: 1.7, fir: true, clear: clear }),
-                forest(14.6, 14, 1.2, 12, 13, 4417, { gap: 1.7, fir: true, clear: clear })
+                // The corridor's walls: right from where hole 1's field ends,
+                // left from the tee, and the trees close round the green.
+                forest(4.4, 15, 1.4, 7, 14, 4413, { gap: 1.4, fir: true, clear: clear }),
+                forest(4.5, 25.5, 0.8, 3, 6, 4419, { gap: 1.4, fir: true, clear: clear }),
+                forest(11.8, 13, 1.4, 9, 15, 4417, { gap: 1.4, fir: true, clear: clear }),
+                forest(12.4, 25.5, 1.0, 3.5, 6, 4421, { gap: 1.4, fir: true, clear: clear })
             ),
-            tee: { x: 8, z: 2.5 }, cup: { x: 8.3, z: 24.2 }
+            tee: { x: 8, z: 2.5 }, cup: { x: 7.8, z: 25.0 }
         });
     }
 

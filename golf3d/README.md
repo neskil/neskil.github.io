@@ -3446,8 +3446,8 @@ exception to the "rework, don't add" instruction, on the owner's word.
 2. **The club's own banguide** (svegsgk.se → Banan → Banguide): a hand-drawn
    plan of each hole, photos from each tee, at 150 m, before the green and of
    the green, and one line on each ("vaktas av 3 bunkrar…"). This gives the
-   shape of the ground — which no data set does at this size — and is all
-   hole 2 was built from.
+   shape of the ground — which no data set does at this size — and was all
+   hole 2 was built from until its screenshot came (v1.399.1).
 3. **The scorecard** for par and length (GolfPass, Caddee).
 4. **OpenStreetMap** (api.openstreetmap.org `/api/0.6/map?bbox=…`; the
    Overpass mirror resets connections from the cloud box). Many courses are
@@ -3474,7 +3474,7 @@ hole's numbers come out easy for our short game: 290 m par 4 Sveg 1 averaged
 | # | Hole | Real | What it asks |
 | --- | --- | --- | --- |
 | 1 | Sveg 1 | 290 m par 4, index 17 | Up a wide field to a blind crest, pines down the left on the line at the flag and the forest down the right on rising ground: drive out right, then a wedge up to a tier tucked beside two bunkers on the left. |
-| 2 | Sveg 2 | 115 m par 3 | Off the mat between the nets, up a corridor of pines (a bank down the right, stakes down the left) to a long green on a plateau, the pin on a back tier with two bunkers behind and one short-left. |
+| 2 | Sveg 2 | 115 m par 3 (126 m to the pin on the GPS line) | Off the mat and down a chute through the pines fifteen to twenty metres wide (redrawn v1.399.1 from the owner's app screenshot): a bunker in the gap 30 m short, one front-left of a green up on a plateau, trees tight on its right, two bunkers behind, stakes down the left. 2.13 for the bot with hands. |
 
 **Next:** Sveg 3–9 when the owner sends their screenshots (the banguide has
 every hole: `hal-3/` … `hal-9/`), and Lyngvik's shared ground for the holes
