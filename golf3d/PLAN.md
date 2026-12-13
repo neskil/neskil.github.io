@@ -101,8 +101,10 @@ course (README → "Home Turf" has the recipe and sources). Open:
 2. **One piece of ground per real course** — done for Sveg (v1.400.0,
    README → "Home Turf"). A course that mixes real courses needs one estate
    per real course, so keep each course's holes in a run.
-3. **Tyresö**: which club the owner means is still open (Tyresö Golfklubb or
-   Tyresö Golf); neither is mapped hole by hole in OpenStreetMap.
+3. **Tyresö 2–18**: Tyresö Golf (Alec's Golf, 18-hole par 64; same course as
+   Tyresö GK). Whole-area estate (`tyresoGround`, OSM outline + Fnyskbäcken +
+   EU-DEM) and **Tyresö 1** are live on Home Turf; detail holes 2–18 one at a
+   time from Caddee's 18 hole maps + owner screenshots/memory.
 
 ## 0. Sculpted greens — Augusta-style (the owner's ask)
 

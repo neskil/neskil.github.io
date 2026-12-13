@@ -1417,7 +1417,7 @@ being the three machine courses now first on the adventure shelf.
 | Lyngvik Links | long | `nordic` | Six holes on **one** piece of Scandinavian links, side by side up and down four strips: you see the other holes, their flags and the white clubhouse from every tee, and a wild drive finishes on a neighbouring fairway rather than out of bounds. Golden fescue on the mounds between the holes. |
 | Blossom Brook | long | `spring` | The park in April under cherry blossom: two brooks to stop short of and carry, a par five up four terraces, a green on a peninsula, a long downhill slide into a pond, a par five zigzagging between two lakes, and a green in a bowl of mounds. |
 | Hakone Peaks | long | `hakone` | Six oversized, non-straight Japanese volcanic highland holes across dark basalt cliffs, deep caldera lakes, cedar and crimson-maple forests, waterfalls and mountain shrines — every hole with multiple routes: twin passes round a central peak, a caldera crescent vs volcanic island, a canyon carry vs a curved bridge, a climbing switchback with a west ridge trail, an L-shaped dogleg over a basalt spur, and a three-way amphitheatre climbing to a sacred summit bowl. |
-| Home Turf | long | `nordic` | Real holes from real courses, approximated, added a few at a time — the one course that is not six holes (`course.real`). First in: Sveg 1 and 2 from Svegs GK at Byvallen, Härjedalen. [Home Turf](#home-turf-real-holes-v13990). |
+| Home Turf | long | `nordic` | Real holes from real courses, approximated, added a few at a time — the one course that is not six holes (`course.real`). Sveg 1–2 from Svegs GK at Byvallen, Härjedalen, and Tyresö 1 from Tyresö Golf in Stockholm. [Home Turf](#home-turf-real-holes-v13990). |
 
 ### Fourteen courses, from eighteen (v1.122.0)
 
@@ -3443,15 +3443,19 @@ How a real hole is found, traced and built — sources, the coordinate recipe, t
 | --- | --- | --- | --- |
 | 1 | Sveg 1 | 290 m par 4, index 17 | Up a big hill to a blind crest, then down to the green (v1.400.1, from the owner's memory of playing it): pines down the left on the line at the flag, a deep pit left of the landing, a safety net left of the green, a hedge and farmland (out of bounds) behind. Drive out right, then a wedge to a tier beside two bunkers on the left. 3.13 for the bot with hands. |
 | 2 | Sveg 2 | 115 m par 3 (126 m to the pin on the GPS line) | Off the mat and down a chute through the pines fifteen to twenty metres wide (redrawn v1.399.1 from the owner's app screenshot): a bunker in the gap 30 m short, one front-left of a green up on a plateau, trees tight on its right, two bunkers behind, stakes down the left. 2.69 for the bot with hands on the shared ground. |
+| 3 | Tyresö 1 | 126 m par 3, index 14 | From the clubhouse west along the south bank of Fnyskbäcken: a pond (`dammen`) right of the tee, the stream all down the right with a footbridge halfway, parkland trees down the left, and a bunker guarding the front-right of a terraced green. 2.25 for the bot with hands (0 aces in 12). |
 
-**One piece of ground** (v1.400.0; the owner: "Do you think you can merge
-them?"). Sveg's holes share an estate the way Lyngvik's do (`svegGround`).
-Hole 2's tee sits just past hole 1's green, and the hole heads 57° right of
-hole 1's line (v1.400.1, from the owner's arrow on a map; it was 18° from
-screenshots). REAL-COURSES.md → 2 has the frame.
+**One piece of ground per course** (v1.400.0; the owner: "Do you think you can merge
+them?"). Sveg's holes share an estate (`svegGround`); hole 2's tee sits just past
+hole 1's green and heads 57° right of hole 1's line (v1.400.1, from the owner's
+arrow on a map; it was 18° from screenshots). Tyresö Golf has its own whole-area
+estate (`tyresoGround`, 1275 m × 409 m = 76 × 236 units, `+z` = West, `+x` = South)
+built from the OpenStreetMap property outline and Fnyskbäcken stream/ditches,
+EU-DEM 25 m valley rims, and Caddee's hole maps — detailed one hole at a time
+starting with Hole 1. REAL-COURSES.md has the frame and sources.
 
-**Next:** Sveg 3–9 when the owner sends their screenshots (the banguide has
-every hole: `hal-3/` … `hal-9/`).
+**Next:** Sveg 3–9 (`hal-3/` … `hal-9/`) and Tyresö 2–18 (detailed onto `tyresoGround`
+one hole at a time).
 
 ### Magnet strips
 

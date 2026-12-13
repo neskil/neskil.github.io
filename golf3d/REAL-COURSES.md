@@ -79,4 +79,4 @@ hole's row in README → "Home Turf".
 ## Open
 
 - **Sveg 3–9**: banguide pages `hal-3/` … `hal-9/`, plus the owner's screenshots and memory.
-- **Tyresö**: two clubs (Tyresö Golfklubb, 18 holes; Tyresö Golf, short par-64/65 with water). Ask which one. It becomes its own estate on Home Turf, or its own course.
+- **Tyresö 2–18**: confirmed as **Tyresö Golf** (Alec's Golf AB, Bäverbäcksvägen 14 — 18-hole par-64 parkland/woodland course along Fnyskbäcken; Tyresö GK plays the same course). The whole `1275 m × 409 m` (`76 × 236` units, `+z` = West, `+x` = South) estate (`tyresoGround`) is built on Home Turf from OpenStreetMap (`way 308114817` property outline, `Fnyskbäcken` stream & ditches), EU-DEM 25 m valley rim elevations, and Caddee (`caddee.se/klubb/tyreso-golf`, which hosts all 18 individual hole maps + yellow Tee-40 lengths). Hole 1 is detailed; add holes 2–18 one at a time onto `TYRESO` (and refine with owner screenshots/memory as needed). Note: keep `commons` z-cuts ~20–24 units apart on a long estate and split diagonal `burn()` reaches cleanly so `pond()` rims do not overlap (`water-spills`).

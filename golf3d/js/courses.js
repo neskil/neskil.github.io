@@ -11015,7 +11015,7 @@
        crest on one hole, so the crests are drawn where the club says a ball
        disappears. Heights are real metres over 5.5 with a little extra so a
        blind crest is blind at our camera height. README → "Home Turf". */
-    var sveg = function () { return [svegHole(0), svegHole(1)]; };
+    var sveg = function () { return [svegHole(0), svegHole(1), tyresoHole(0)]; };
 
     /* One piece of ground for Sveg's holes (v1.400.0; the owner: "Do you
        think you can merge them?"), the way Lyngvik is one: built once and
@@ -11194,6 +11194,170 @@
         });
         // The other hole's tee markers, so its tee reads as a tee.
         h.dressing = (h.dressing || []).concat([].concat.apply([], S.holes.map(function (q, j) {
+            if (j === i) return [];
+            var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz);
+            var ux = dx / n, uz = dz / n;
+            return [-1, 1].map(function (k) {
+                return { kind: 'teemarker', x: q.tee.x + uz * 1.5 * k + ux * 0.35, z: q.tee.z - ux * 1.5 * k + uz * 0.35,
+                    yaw: 0, variant: 3, at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz } };
+            });
+        })));
+        return h;
+    }
+
+    /* ── Tyresö Golf: whole-area estate, detailed a hole at a time ────────
+
+       Alec's Golf / Tyresö Golf (Bäverbäcksvägen 14, 500 m from Tyresö
+       Centrum): an 18-hole par-64 parkland and woodland course along the
+       Fnyskbäcken valley, with lots of water in play.
+
+       Built as one shared estate for the entire 1275 m × 409 m property
+       (232 × 74 golf3d units at LONG_M = 5.5), oriented with +z = West
+       (so Hole 1 plays straight up +z along the south bank of Fnyskbäcken)
+       and +x = South (+x is the player's left). Holes are detailed one at a
+       time on top of this shared ground.
+
+       Sources: property outline, Fnyskbäcken stream and ditches © OpenStreetMap
+       contributors (way 308114817, 292366056, 390595087–089, 1254855009);
+       valley rim elevation from EU-DEM 25 m (29 m valley floor rising to
+       40–42 m north/west rims and 35.5 m south clubhouse knoll); hole shapes
+       and yellow Tee-40 lengths from Caddee (caddee.se/klubb/tyreso-golf). */
+    var TYRESO = {
+        W: 76, D: 236,
+        holes: [
+            { name: 'Tyresö 1', par: 3, tee: { x: 40.5, z: 96.5 }, cup: { x: 39.9, z: 119.8 },
+              green: [40.6, 119.4, 2.5, 2.5],
+              blurb: '126 m par 3 from the clubhouse along Fnyskbäcken: a pond beside the tee, the stream all down the right with a footbridge halfway, parkland trees down the left, and a bunker guarding the front-right of a terraced green.' }
+        ],
+        /* Fairway strips [x0, x1, z0, z1] (Lyngvik-style). Hole 1's gentle
+           S-bend fairway plus the neighbouring north fairway across
+           Fnyskbäcken visible from the first tee. */
+        fairways: [
+            [23.5, 30.0, 98, 114],
+            [36.2, 41.2, 104, 111],
+            [37.2, 42.0, 111, 116],
+            [38.5, 42.5, 116, 121.5]
+        ],
+        /* [x, z, r, rz, hole] */
+        bunkers: [
+            [36.8, 117.0, 1.15, 0.85, 0]
+        ],
+        /* Property outline stepped to match OSM way 308114817: east wing,
+           north-east bulge, clubhouse waist (Hole 1 corridor), and west wing. */
+        fence: [
+            { x: 12, z: 0,   w: 62, d: 60 },
+            { x: 2,  z: 60,  w: 58, d: 40 },
+            { x: 2,  z: 100, w: 45, d: 36 },
+            { x: 2,  z: 136, w: 70, d: 98 }
+        ],
+        /* Clubhouse buildings south of Tee 1 (OSM 59.25028, 18.23475 → (53.1, 95.5)). */
+        decor: [
+            farmhouse(53.0, 95.5, { yaw: 0 }),
+            farmhouse(56.0, 98.5, { yaw: 0.05, variant: 1 })
+        ]
+    };
+    var tyresoMemo = null;
+
+    function tyresoGround() {
+        if (tyresoMemo) return tyresoMemo;
+        var T = TYRESO, i, k, cuts = [0, 24, 48, 72, 92, 128, 152, 176, 200, 220, T.D], rows = [], segs, x, za, zb;
+        T.fairways.forEach(function (f) { cuts.push(f[2], f[3]); });
+        cuts = cuts.filter(function (z, j) { return cuts.indexOf(z) === j; }).sort(function (a, b) { return a - b; });
+        for (i = 0; i + 1 < cuts.length; i++) {
+            za = cuts[i]; zb = cuts[i + 1];
+            segs = T.fairways.filter(function (f) { return f[2] <= za && f[3] >= zb; })
+                .sort(function (a, b) { return a[0] - b[0]; });
+            var row = [zb - za];
+            for (x = 0, k = 0; k < segs.length; k++) {
+                if (segs[k][0] > x) row.push([segs[k][0] - x, rgh]);
+                row.push([segs[k][1] - segs[k][0], fwy]);
+                x = segs[k][1];
+            }
+            if (T.W > x) row.push([T.W - x, rgh]);
+            rows.push(row);
+        }
+        var park = commons(0, rows, { multi: true, mow: 7201 });
+        /* Real EU-DEM topography: flat Fnyskbäcken valley floor through the
+           middle so streams and ponds share one clean level, framed by the
+           north woodland ridge (+2.8), south clubhouse knoll (+2.0), and
+           west ridge (+3.0). */
+        var field = [].concat(
+            ridge(3, 18, 3, 215, 7.5, 2.8, 12),
+            ridge(70, 20, 70, 95, 7.0, 2.0, 6),
+            [hill(64, 175, 7.0, 1.8)],
+            massif(26, 224, 14, 3.0, 5)
+        );
+        var ground = shape(park.pads, field);
+        /* Fnyskbäcken stream (OSM way 292366056) in clean reaches with the
+           real footbridge gap halfway up Hole 1 (z ≈ 108.5), the two north
+           tributary ditches, and the pond (dammen) right beside Tee 1. */
+        var lobes = [
+            mere(36.8, 97.8, 1.5, 2.6, 3.4, 7211),
+            burn([[33.5, 8], [33.0, 48], [32.5, 92], [32.2, 106.8]], 1.4, 3.2, 7213),
+            burn([[32.0, 110.5], [31.6, 124.0], [34.5, 144.0], [37.5, 160.0]], 1.4, 3.2, 7217),
+            burn([[40.5, 168.0], [45.0, 188.0], [54.0, 210.0]], 1.5, 3.2, 7219),
+            burn([[28.2, 93.0], [23.5, 87.5], [16.5, 83.5], [11.5, 84.5]], 1.2, 2.8, 7221),
+            burn([[31.5, 166.5], [25.5, 170.5], [18.0, 177.5], [11.0, 179.0]], 1.2, 2.8, 7223)
+        ];
+        var water = lobes.map(function (lb) { return pond(ground, lb); });
+        var keeps = [], inlays = [];
+        T.holes.forEach(function (h) {
+            keeps.push(keep(h.tee.x, h.tee.z, TEE_FLAT), keep(h.cup.x, h.cup.z, CUP_FLAT));
+            inlays.push(inlay(ground, h.tee.x, h.tee.z, 1.7, fwy));
+        });
+        /* Tyresö 1 green: organic outline, back-right tier tucked beside the
+           front-right bunker and stream. */
+        var g1 = T.holes[0].green;
+        inlays.push(sculptGreen(ground, coast(inlay(ground, g1[0], g1[1], g1[2], grn, g1[3]), 0.14, 7231, 3), [
+            terrace(T.holes[0].cup.x, T.holes[0].cup.z, 1.35, 2.5, 0.22)
+        ]));
+        T.bunkers.forEach(function (b) {
+            var sand = inlay(ground, b[0], b[1], b[2], snd, b[3]);
+            sand.from = T.holes[b[4]].tee;
+            inlays.push(sand);
+        });
+        var all = ground.concat(inlays);
+        var clear = [].concat.apply([], lobes.map(function (lb) { return clearOf(lb, 1.0); }))
+            .concat(T.holes.map(function (h) { return keep(h.green[0], h.green[1], h.green[2] + 2.4); }))
+            .concat(T.holes.map(function (h) { return keep(h.tee.x, h.tee.z, 3.0); }))
+            .concat(T.bunkers.map(function (b) { return keep(b[0], b[1], b[2] + 1.5); }));
+        var trees = [].concat(
+            /* Hole 1 (Caddee hole_00): parkland trees down the left edge,
+               along Fnyskbäcken on the right, and clustered behind the
+               front-right bunker. */
+            [tree(43.6, 103.5, { birch: true }), tree(44.4, 104.8), tree(43.2, 108.5),
+             tree(43.8, 110.2, { birch: true }), tree(43.5, 113.5), tree(44.2, 116.5, { birch: true }),
+             tree(43.8, 119.8), tree(42.5, 122.8)],
+            [tree(34.5, 100.5), tree(34.6, 104.8, { birch: true }), tree(34.4, 111.8),
+             tree(34.8, 115.4), tree(35.3, 119.5), tree(36.2, 120.8, { birch: true })],
+            /* Whole-estate woodland framing: north ridge, south-west woods,
+               and east parkland perimeter. */
+            forest(6, 40, 4, 28, 16, 7241, { gap: 2.8, clear: clear }),
+            forest(6, 115, 4, 34, 18, 7243, { gap: 2.8, clear: clear }),
+            forest(7, 190, 5, 32, 18, 7245, { gap: 2.8, clear: clear }),
+            forest(66, 36, 4, 24, 12, 7247, { gap: 2.8, clear: clear }),
+            forest(64, 175, 5, 30, 16, 7249, { gap: 2.8, clear: clear }),
+            forest(26, 224, 14, 5, 12, 7251, { gap: 2.8, clear: clear })
+        );
+        lips({ pads: all, water: water, estate: { keeps: keeps } });
+        tyresoMemo = { pads: all, water: water, trees: trees, keeps: keeps, fence: T.fence };
+        return tyresoMemo;
+    }
+
+    function tyresoHole(i) {
+        var G = tyresoGround(), T = TYRESO, s = T.holes[i];
+        var h = build({
+            name: s.name, par: s.par, long: true, shaped: true, open: true,
+            calm: true, estate: { keeps: G.keeps, course: 'hometurf', teeBox: 3 },
+            blurb: s.blurb,
+            pads: G.pads, water: G.water, extra: G.trees,
+            fence: G.fence,
+            tee: { x: s.tee.x, z: s.tee.z }, cup: { x: s.cup.x, z: s.cup.z },
+            decor: T.holes.filter(function (q, j) { return j !== i; }).map(function (q) {
+                return pin(q.cup.x, q.cup.z, { variant: T.holes.indexOf(q) });
+            }).concat(T.decor)
+        });
+        h.dressing = (h.dressing || []).concat([].concat.apply([], T.holes.map(function (q, j) {
             if (j === i) return [];
             var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz);
             var ux = dx / n, uz = dz / n;
@@ -12152,7 +12316,7 @@
             id: 'hometurf',
             group: 'long',
             name: 'Home Turf',
-            blurb: 'Real holes from real courses, traced from the ground and the club\'s own guide. First in: Sveg 1 and 2, hilly forest golf in Härjedalen. More to come.',
+            blurb: 'Real holes from real courses, traced from the ground and the clubs\' own guides. Sveg 1–2 in Härjedalen, and Tyresö 1 along the Fnyskbäcken valley in Stockholm. More to come.',
             theme: 'nordic',
             real: true
         }, sveg)
