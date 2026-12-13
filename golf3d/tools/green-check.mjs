@@ -21,9 +21,12 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '..', 'js');
-const ctx = { console, Math, performance: { now: () => Date.now() } };
+const ctx = { console, performance: { now: () => Date.now() } };
 ctx.window = ctx;
 vm.createContext(ctx);
+// Keep hot lookups inside the VM. Reading Math through the context proxy
+// for every collision and surface sample dominates a nine-hole simulation.
+vm.runInContext('const Math = globalThis.Math; const G3 = window.G3 = {};', ctx);
 for (const f of ['config.js', 'physics.js', 'courses.js']) {
     vm.runInContext(readFileSync(join(js, f), 'utf8'), ctx, { filename: f });
 }
@@ -47,8 +50,15 @@ for (const c of courses) {
     console.log(c.id);
     c.holes.forEach((h, n) => {
         if (only && n + 1 !== only) return;
-        for (const g of h.pads) {
-            if (!g.inlay || g.kind !== 'green') continue;
+        // A shared estate repeats every green on each hole. Measure each
+        // against its own pin, still failing a missing or ambiguous match.
+        const greens = h.pads.filter(g => g.inlay && g.kind === 'green');
+        const active = greens.filter(g => P.padContains(g, h.cup.x, h.cup.z));
+        if (h.estate && (active.length !== 1 || greens.length !== c.holes.length)) {
+            console.error(h.name, 'expected one green per hole and one under the active cup');
+            bad++;
+        }
+        for (const g of h.estate ? active : greens) {
             const cx = g.x + g.w / 2, cz = g.z + g.d / 2;
             let peak = 0, at = '', lo = Infinity, top = -Infinity, seam = 0, seamAt = '';
             for (let k = 0; k < 72; k++) {

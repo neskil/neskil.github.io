@@ -2479,7 +2479,8 @@
         var set = R.surf.shells[pad.kind];
         if (!set) return;
         var sx = pad.sx || 0, sz = pad.sz || 0;
-        var height = SHELL_HEIGHT[pad.kind];
+        // Keep the close-cut apron below the rubber edge of the tee mat.
+        var height = pad.mat ? 0.006 : SHELL_HEIGHT[pad.kind];
         var sway = SHELL_SWAY[pad.kind];
         // A phase per pad, off its own corner, so the ripple crosses the hole
         // rather than every green waving in unison.
@@ -6370,7 +6371,9 @@
             /* Scots pine crown: high, airy umbrella perched at the top of the
                bare red-barked upper trunk (Svegs GK tallhed pine forest). */
             mesh = new THREE.Mesh(treeShape('broadleaf', Math.floor(a * 6) % 3, lo, true), cardLeaf(R.surf.pineLeaf));
-            mesh.scale.set(crown * 1.85, crown * 1.18, crown * 1.85);
+            // Thin stems still carry a full crown.
+            var spread = Math.max(crown, 0.94 + b * 0.28);
+            mesh.scale.set(spread * 2.1, spread * 1.45, spread * 1.95);
             mesh.position.set(0, lift - crown * 0.12, 0);
             mesh.rotation.y = b * 6.283;
         } else if (wall.fir) {
@@ -6588,6 +6591,11 @@
             m.rotation.y = 0.5 + (d.variant || 0) * 0.37;
             m.castShadow = true;
             dg.add(m);
+        } else if (kind === 'footbridge') {
+            // Flush timber crossing on the dry strip between the two burns.
+            if (!M.plank) M.plank = new THREE.MeshLambertMaterial({ color: 0x805939 });
+            for (i = -7; i <= 7; i++) box(0.17, 0.075, 0.82, M.plank, i * 0.18, 0.11, 0);
+            for (i = -1; i <= 1; i += 2) box(2.7, 0.11, 0.065, M.roof, 0, 0.16, i * 0.42);
         } else if (kind === 'net') {
             /* Home Turf's (courses.js → svegGround): a safety net on two
                posts, `w` long along the prop's own x, drawn see-through. */
@@ -6595,14 +6603,36 @@
                 M.net = new THREE.MeshLambertMaterial({ color: 0x5f7a5a, transparent: true, opacity: 0.45,
                     side: THREE.DoubleSide, depthWrite: false });
                 M.post = new THREE.MeshLambertMaterial({ color: 0x9aa0a4 });
+                M.mesh = new THREE.LineBasicMaterial({ color: 0x243828, transparent: true, opacity: 0.42 });
             }
-            var nw = d.w || 3, nh = 1.5;
+            var timber = d.variant === 1, nw = d.w || 3, nh = timber ? 10 / G3.CONFIG.LONG_M : 1.5;
+            if (timber) {
+                if (!M.log) {
+                    M.log = new THREE.MeshLambertMaterial({ color: 0x754729, flatShading: true });
+                    M.endGrain = new THREE.MeshLambertMaterial({ color: 0xc79763 });
+                }
+                box(nw, 0.022, 0.022, M.roof, 0, nh + 0.04, 0);
+            }
             m = new THREE.Mesh(new THREE.PlaneGeometry(nw, nh), M.net);
+            var cords = [];
+            for (i = 1; i < 15; i++) {
+                var u = nw * (i / 15 - 0.5), v = nh * i / 15;
+                cords.push(u, 0, 0, u, nh, 0, -nw / 2, v, 0, nw / 2, v, 0);
+            }
+            var weave = new THREE.BufferGeometry();
+            weave.setAttribute('position', new THREE.Float32BufferAttribute(cords, 3));
+            dg.add(new THREE.LineSegments(weave, M.mesh));
             m.position.set(0, nh / 2 + 0.05, 0);
             dg.add(m);
             for (i = -1; i <= 1; i += 2) {
-                m = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, nh + 0.15, 6), M.post);
-                m.position.set(i * nw / 2, (nh + 0.15) / 2, 0);
+                m = new THREE.Mesh(new THREE.CylinderGeometry(timber ? 0.034 : 0.04, 0.05,
+                    nh + (timber ? 0.28 : 0.15), timber ? 9 : 6), timber ? M.log : M.post);
+                m.position.set(i * nw / 2, timber ? nh / 2 : (nh + 0.15) / 2, 0);
+                if (timber) {
+                    var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.008, 9), M.endGrain);
+                    cap.position.set(i * nw / 2, nh + 0.14, 0);
+                    dg.add(cap);
+                }
                 m.castShadow = true;
                 dg.add(m);
             }
@@ -7081,7 +7111,8 @@
             addAlpineProp(dg, d, kind, hole, theme);
         } else if (kind === 'torii' || kind === 'toro' || kind === 'pagoda' || kind === 'shrine') {
             addGardenProp(dg, kind);
-        } else if (kind === 'manor' || kind === 'pin' || kind === 'net' || kind === 'hedge' || kind === 'farmhouse') {
+        } else if (kind === 'manor' || kind === 'pin' || kind === 'net' || kind === 'hedge' ||
+                   kind === 'farmhouse' || kind === 'footbridge') {
             addLyngProp(dg, d, kind);
         } else if (kind === 'blocks' || kind === 'cart') {
             addQuarryProp(dg, d, kind);
@@ -10454,6 +10485,7 @@
        water a ribbon on top in the course's own water material. The woods
        ask R.creekAt and leave its line clear. */
     function addCreek(group, hole, theme, plan) {
+        if (hole.estate && hole.estate.noCreek) return;
         var spec = theme.creek;
         if (!spec || !hole.open || !hole.fence || hole.stakes === false || hole.portal) return;
         var b = hole.bounds, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
