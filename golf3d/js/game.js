@@ -1101,7 +1101,7 @@
            goes where the cone said it would. Past one it is the gate that
            decides — the same envelope the dice used to roll (physics.spray),
            handed to whoever was holding the club. */
-        var asked = { yaw: state.aim.yaw, power: P.deliver(state.aim.power, state.club.power) };
+        var asked = { yaw: state.aim.yaw, power: P.deliver(state.aim.power, state.club.power, extraGain(state.club)) };
         var shot = g ? SW.apply(asked, g) : { yaw: asked.yaw, power: asked.power, spin: 0 };
         // A touch swing that quit on it gives distance away (swing.js `swipeRead`).
         if (g && g.weight) shot.power *= g.weight;
@@ -4046,7 +4046,7 @@
         clubs.forEach(function (club) {
             var cap = kind ? P.lieCeiling(club, kind) : club.power;
             if (!club.total || !(cap < club.power || (air && club.loft > 0))) return;
-            var key = club.id + '|' + kind + '|' + air;
+            var key = club.id + '|' + cap + '|' + kind + '|' + air;
             if (!lieCardMemo[key]) {
                 var field = {
                     pads: [G3.authoring.pad(-60, -10, 120, 160, 0, 'fairway', 0, 0)],
@@ -5306,9 +5306,15 @@
         return kind && kind !== 'sand' && C.FRICTION[kind] !== undefined ? kind : 'green';
     }
 
+    function extraGain(club) {
+        var estate = state.world.hole.estate;
+        return club.loft && estate ? estate.overdrawGain : undefined;
+    }
+
     // `air`: measured in the long game's air (CONFIG.AIR, G3.longHole).
     function runTable(club, kind, shape, gravity, air) {
-        var key = club.id + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air;
+        var gain = extraGain(club);
+        var key = club.id + '|' + club.power + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air + '|' + gain;
         if (runTables[key]) return runTables[key];
         var field = {
             pads: [G3.authoring.pad(-150, -20, 300, 320, 0, kind)],
@@ -5320,7 +5326,7 @@
             p = top * i / RUN_STEPS;
             out.push(0);
             if (p < C.MIN_POWER) continue;
-            s = { yaw: 0, power: P.deliver(p, club.power), loft: club.loft, bite: club.bite || 0, spin: 0, topped: false };
+            s = { yaw: 0, power: P.deliver(p, club.power, gain), loft: club.loft, bite: club.bite || 0, spin: 0, topped: false };
             if (shape !== 'straight') s = SW.shape(s, shape, club.loft, club.bite, P.gravityOf(field), 0, field, p / club.power);
             w = P.createWorld(field, { x: 0, z: 0, y: G3.ballR(field) }, 0);
             if (!P.launch(w, s.yaw, s.power, s.loft, s.bite, s.topped)) continue;
@@ -10137,7 +10143,7 @@
         // What the club delivers, not what the meter reads: past a full swing
         // the two are different (physics.deliver) and the cone has to draw the
         // ball that is going to be played.
-        intent.power = P.deliver(state.aim.power, state.club.power);
+        intent.power = P.deliver(state.aim.power, state.club.power, extraGain(state.club));
         /* A shaped shot is previewed as it plays when it is struck clean: off
            on its start line and bending back, low, or biting. The aim
            (intent.yaw) stays the aim — the camera rides it and the arrow

@@ -120,16 +120,12 @@ for Swedish courses):
     **`SWEREF 99 TM`** (direct meters!), `WGS84`, and **`Höjd` (`m ö.h.`)**
     for accurate verticality.
 
+For a separate research session, use the [GPT-6.2 Sol fieldwork prompt](COURSE-FIELDWORK.md).
+It includes a worked second-hole survey and a text-only handoff.
+
 ### Open
 
-1. **Svegs GK (`sveg`, target: all 9 holes).** Sveg 1–3 are live on
-   `svegGround()` with Scots pines (`pine: true`), `tallhed` rough, Falu-red
-   clubhouse & barns, bear tee markers (`teeBox: 4`), and checkered flags.
-   Verify v1.402.0 first (tests + `green-check` + `human-check` + `turntable`),
-   then build **Sveg 4–9** using the three saved `C:\ai\Sveg\lantmateriet_*.png`
-   layers, `svegsgk.se/banguide/` specs in `REAL-COURSES.md`, and local photos
-   in `C:\ai\Sveg` (visual reference only; never commit photos).
-2. **Tyresö Golf (`tyreso`, target: separate 6-hole course).** Whole-area
+1. **Tyresö Golf (`tyreso`, target: separate 6-hole course).** Whole-area
    estate (`tyresoGround`, OSM outline + Fnyskbäcken + EU-DEM) and **Tyresö 1**
    are live. Expand **Tyresö 2–6** later using `caddee.se/klubb/tyreso-golf` +
    Lantmäteriet Min Karta (`6572400 684449`: `Flygbild`, `Terrängskuggning`,

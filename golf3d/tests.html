@@ -1297,7 +1297,7 @@
         section('Course data');
         (function () {
             assert('twenty-four courses', G3.COURSES.length === 24);
-            assert('a hundred and thirty-five holes in total', ALL.length === 135);
+            assert('a hundred and forty-two holes in total', ALL.length === 142);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -2782,7 +2782,7 @@
                It is regenerated from the hole every build, so it is also
                held to coming out the same twice. */
             // No bench since v1.333.0 ("distracting the view"): courses.dress no longer sets one behind the tee.
-            var KINDS = ['teemarker', 'washer', 'bin', 'cart', 'rake', 'flowers', 'shrub', 'tallhed', 'wall', 'shelter', 'fescue'];
+            var KINDS = ['teemat', 'teemarker', 'washer', 'bin', 'cart', 'rake', 'flowers', 'shrub', 'tallhed', 'wall', 'shelter', 'fescue'];
             // Kinds only some courses have: drawn, but not counted on as present.
             var SOME = ['fescue', 'tallhed'];
             var dressed = 0, items = 0, dressFault = '', perKind = {};
@@ -3182,7 +3182,7 @@
             var VALID_DECOR = ['buoy', 'piling', 'bench', 'boat', 'rowboat', 'sailboat', 'bin', 'barrel', 'crate', 'palm', 'pine', 'sign', 'windmill',
                                'skyline', 'cabinet', 'marquee', 'lamp', 'jukebox', 'claw', 'fruit',
                                'chalet', 'cairn', 'lift', 'waterfall', 'blocks', 'cart', 'torii', 'toro', 'pagoda', 'shrine',
-                               'manor', 'pin', 'net', 'hedge', 'farmhouse'];
+                               'manor', 'pin', 'net', 'hedge', 'farmhouse', 'footbridge'];
             ALL.forEach(function (entry) {
                 (entry.hole.decor || []).forEach(function (d) {
                     decorCount++;
@@ -3401,7 +3401,7 @@
                             });
                     }));
             });
-            assert('there are open holes to check', openHoles >= 62, openHoles + ' found');
+            assert('there are open holes to check', openHoles >= 68, openHoles + ' found');
 
             /* Shared ground (Lyngvik Links): a ball at rest on another hole's
                green is on fairway, not on a green — the game hands the putter
@@ -8341,6 +8341,51 @@
         })();
 
         section('SHARED GROUND (ESTATE)');
+        (function () {
+            var nine = G3.courseById('sveg').holes, first = nine[0], second = nine[1];
+            assert('Sveg plays nine holes on one par-36 estate', nine.length === 9 &&
+                nine.reduce(function (sum, h) { return sum + h.par; }, 0) === 36 &&
+                nine.every(function (h) {
+                    return h.pads === first.pads && h.water === first.water &&
+                        h.decor.filter(function (d) { return d.kind === 'pin'; }).length === 8 &&
+                        h.dressing.filter(function (d) { return d.kind === 'teemarker' && d.variant === 4; }).length === 18;
+                }));
+            var tee = second.tee, dx = second.cup.x - tee.x, dz = second.cup.z - tee.z;
+            assert('Sveg 2 has its raised mat and short property net on the left',
+                second.dressing.some(function (d) { return d.kind === 'teemat' && d.x === tee.x && d.z === tee.z; }) &&
+                tee.y > P.surfaceTop(second, tee.x + 1.7, tee.z + 3.2).y + 0.15 &&
+                second.decor.some(function (d) {
+                    var length = d.w * d.scale * C.LONG_M;
+                    return d.kind === 'net' && d.variant === 1 && length >= 5 && length <= 10 &&
+                        (d.x - tee.x) * dz > (d.z - tee.z) * dx;
+                }));
+            var rise = (second.cup.y - tee.y) * C.LONG_M;
+            assert('the short second climbs about two metres and has three traps',
+                rise > 1 && rise < 3 && Math.abs(Math.hypot(dx, dz) * C.LONG_M - 115) < 4 &&
+                second.pads.filter(function (p) {
+                    return p.kind === 'sand' && Math.hypot(p.x + p.w / 2 - second.cup.x, p.z + p.d / 2 - second.cup.z) < 7;
+                }).length === 3);
+            var club = G3.bagFor(first).filter(function (c) { return c.id === 'driver'; })[0];
+            var gain = first.estate.overdrawGain;
+            function drive(f) {
+                var w = P.createWorld(first, { x: first.tee.x, z: first.tee.z }, 0);
+                P.launch(w, Math.PI / 2 - 0.13, P.deliver(club.power * f, club.power, gain), club.loft, club.bite);
+                P.settle(w);
+                return { carry: (w.firstLand.x - first.tee.x) * C.LONG_M,
+                    total: Math.hypot(w.ball.x - first.tee.x, w.ball.z - first.tee.z) * C.LONG_M };
+            }
+            var full = drive(1), extra = drive(1 + C.OVERDRAW);
+            assert('Sveg 1 carries the crest and finishes near the recorded 204 m drive',
+                full.carry > 159 && full.carry < 180 && Math.abs(full.total - 204) < 12, JSON.stringify(full));
+            assert('Sveg still rewards an overdraw without reaching the first green',
+                extra.total > full.total && extra.total < 250, JSON.stringify(extra));
+            var fourth = nine[3];
+            assert('a lone pine divides the fourth at 150 m', fourth.walls.some(function (t) {
+                var x = t.x + t.w / 2 - fourth.tee.x, z = t.z + t.d / 2 - fourth.tee.z;
+                return t.pine && Math.abs(Math.hypot(x, z) * C.LONG_M - 150) < 2 &&
+                    Math.abs(x * (fourth.cup.z - fourth.tee.z) - z * (fourth.cup.x - fourth.tee.x)) < 12;
+            }));
+        })();
         (function () {
             var lyng = G3.COURSES.filter(function (c) { return c.id === 'lyngvik'; })[0];
             assert('Lyngvik Links is registered with six shared-ground holes', !!lyng && lyng.holes.length === 6);

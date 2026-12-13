@@ -287,6 +287,14 @@ window.G3 = window.G3 || {};
         }
     }
 
+    // A low rubber lip and inset turf on the flat top of the second tee.
+    function teeMat(b, hole, it) {
+        var g = groundAt(hole, it.x, it.z);
+        if (!g) return;
+        b.add(T.box, 0x222923, it.x, g.y + 0.008, it.z, 0.94, 0.022, 0.67, it.yaw);
+        b.add(T.box, 0x21563b, it.x, g.y + 0.021, it.z, 0.88, 0.006, 0.61, it.yaw);
+    }
+
     function teeMarker(b, hole, it) {
         var g = groundAt(hole, it.x, it.z);
         if (!g) return;
@@ -295,9 +303,12 @@ window.G3 = window.G3 || {};
             /* Svegs GK's signature yellow wooden bear tee markers (Härjedalen):
                a flat cutout silhouette facing across the tee line. */
             var col = MARKER[4];
-            var yaw = it.at ? Math.atan2(it.at.ux, it.at.uz) : (it.yaw || 0);
+            var tee = it.at || hole.tee;
+            var aim = it.at ? Math.atan2(tee.ux, tee.uz) : Math.atan2(hole.cup.x - tee.x, hole.cup.z - tee.z);
+            var side = (it.x - tee.x) * Math.cos(aim) - (it.z - tee.z) * Math.sin(aim);
+            var yaw = aim + (side > 0 ? -1 : 1) * Math.PI / 2;
             var s = Math.sin(yaw), c = Math.cos(yaw);
-            var y0 = g.y + MAT.fairway * 0.55;
+            var y0 = g.y + 0.035;
             function pt(along, yOff) { return [it.x + s * along, y0 + yOff, it.z + c * along]; }
             var p;
             // Front & rear legs
@@ -321,8 +332,7 @@ window.G3 = window.G3 || {};
        sandy glacial soil patches, purple-pink heather sprigs, and an occasional
        mossy granite boulder or cut pine stump under the Scots pines. */
     function tallhed(b, hole, it) {
-        var rnd = seeded(it.seed || 77), pl = patchPlane(hole, it.x, it.z);
-        if (!pl) return;
+        var rnd = seeded(it.seed || 77), surface;
         var BIL = [0x3b5b2a, 0x4b6a32, 0x334f24];
         var LIC = [0xc9c6b6, 0xbab7a5, 0xb9aa8c];
         var HTH = [0x9a5da4, 0xb479be, 0x844b8f];
@@ -332,36 +342,44 @@ window.G3 = window.G3 || {};
             a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;
-            gy = pl.y + ox * pl.dx + oz * pl.dz + MAT.rough * 0.55;
-            s = 0.24 + rnd() * 0.22;
-            b.add(T.ball, BIL[i % 3], x, gy + s * 0.22, z, s * 1.35, s * 0.42, s * 1.25, rnd() * 6.28);
+            surface = groundAt(hole, x, z);
+            if (!surface || surface.pad.kind !== 'rough') continue;
+            gy = surface.y + 0.045;
+            s = 0.13 + rnd() * 0.16;
+            b.add(T.blob, BIL[i % 3], x, gy + s * 0.22, z, s * 1.35, s * 0.42, s * 1.25, rnd() * 6.28);
         }
         // Pale reindeer lichen & sandy glacial patches
         for (i = 0; i < 4; i++) {
             a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;
-            gy = pl.y + ox * pl.dx + oz * pl.dz + MAT.rough * 0.52;
-            s = 0.22 + rnd() * 0.2;
-            b.add(T.ball, LIC[i % 3], x, gy + 0.04, z, s * 1.45, 0.09, s * 1.3, rnd() * 6.28);
+            surface = groundAt(hole, x, z);
+            if (!surface || surface.pad.kind !== 'rough') continue;
+            gy = surface.y + 0.045;
+            s = 0.11 + rnd() * 0.13;
+            b.add(T.blob, LIC[i % 3], x, gy + 0.02, z, s * 1.45, 0.045, s * 1.3, rnd() * 6.28);
         }
         // Purple-pink heather tufts
         for (i = 0; i < 5; i++) {
             a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;
-            gy = pl.y + ox * pl.dx + oz * pl.dz + MAT.rough * 0.65;
-            s = 0.09 + rnd() * 0.06;
-            b.add(T.ball, HTH[i % 3], x, gy + s * 0.7, z, s * 1.3, s * 0.9, s * 1.2, rnd() * 6.28);
+            surface = groundAt(hole, x, z);
+            if (!surface || surface.pad.kind !== 'rough') continue;
+            gy = surface.y + 0.045;
+            s = 0.04 + rnd() * 0.035;
+            b.add(T.blob, HTH[i % 3], x, gy + s * 0.7, z, s * 1.3, s * 0.9, s * 1.2, rnd() * 6.28);
         }
         // Occasional mossy granite boulder or weathered pine stump
         if (rnd() < 0.42) {
             a = rnd() * 6.283; rr = (0.3 + rnd() * 0.6) * r;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;
-            gy = pl.y + ox * pl.dx + oz * pl.dz + MAT.rough * 0.4;
+            surface = groundAt(hole, x, z);
+            if (!surface || surface.pad.kind !== 'rough') return;
+            gy = surface.y + 0.045;
             if (rnd() < 0.65) {
-                s = 0.24 + rnd() * 0.22;
+                s = 0.13 + rnd() * 0.16;
                 b.add(T.ball, 0x82847d, x, gy + s * 0.35, z, s * 1.35, s * 0.75, s * 1.15, rnd() * 6.28);
             } else {
                 b.add(T.post, 0x6f553c, x, gy + 0.14, z, 0.18, 0.28, 0.18, rnd() * 6.28);
@@ -568,7 +586,7 @@ window.G3 = window.G3 || {};
     }
 
     var BUILD = {
-        flowers: flowers, fescue: fescue, shrub: shrub, tallhed: tallhed, teemarker: teeMarker, washer: washer,
+        flowers: flowers, fescue: fescue, shrub: shrub, tallhed: tallhed, teemat: teeMat, teemarker: teeMarker, washer: washer,
         bin: bin, cart: cart, rake: rake, bench: bench, wall: wall, shelter: shelter
     };
 

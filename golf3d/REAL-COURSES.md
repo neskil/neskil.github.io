@@ -1,7 +1,7 @@
 # Real courses — how a real hole is copied into Rift Golf
 
 The method behind **Home Turf** (README → "Home Turf"), written down so the next
-course (Sveg 3–9, Tyresö, anything) starts from here. The owner (2026-12-11):
+course (Tyresö, for example) starts from here. The owner (2026-12-11):
 "Can you save the learnings how you did? I also want to expand the maps
 further and might want to add Tyresö."
 
@@ -15,26 +15,34 @@ further and might want to add Tyresö."
 | **The club's banguide** (`svegsgk.se/banan/banguide/hal-N/`) | Hand-drawn plan, tee/150 m/green photos, one line of text | Hole 1's page is `hal-1-2/`. Image file names are irregular; scrape the `<img>` tags. |
 | **Scorecard** (GolfPass, Caddee, 1Golf) | Par, length, index | Listings disagree; prefer the club's own. |
 | **Lantmäteriet Min Karta** (`minkarta.lantmateriet.se`) | Sub-meter aerial (`Flygbild`), **LiDAR bare-earth hillshade (`Terrängskuggning`)**, 5 m contours (`Karta`), plus exact **right-click `SWEREF 99 TM` (meters) & `Höjd` (`m ö.h.`)** | Free, no login, works for both Sveg (`6877100 472105`) and Tyresö (`6572400 684449`). Search by place name or SWEREF 99 TM (not POI names). Pixel-aligned Sveg layers are saved locally in `C:\ai\Sveg\lantmateriet_{karta,flygbild,terrangskuggning}.png` (never commit images to the repo). Beats 25 m EU-DEM and OSM for crests, pits, plateau greens, and bunkers. |
-| **OpenStreetMap** | Hole lines, greens, bunkers, water — where mapped | `https://api.openstreetmap.org/api/0.6/map?bbox=W,S,E,N` (≤ 0.25 deg²). The Overpass mirror resets connections from the cloud box. Sveg (Byvallen) and Tyresö have only an outline. Credit "© OpenStreetMap contributors" if used. |
+| **OpenStreetMap** | Hole lines, greens, bunkers, water — where mapped | `https://api.openstreetmap.org/api/0.6/map?bbox=W,S,E,N` (≤ 0.25 deg²). The Overpass mirror resets connections from the cloud box. Byvallen has a course outline and detailed forest edges. Credit "© OpenStreetMap contributors" if used. |
 | **Elevation** (`api.opentopodata.org/v1/eudem25m?locations=lat,lon|…`) | Which way the property falls | ≤ 100 points per request, 25 m cells: too coarse for a crest on a hole. |
-| **Owner's photos** | Look: tree kinds, mounds, buildings | Phone photos usually carry no GPS (of eight from Sveg only two did). Read EXIF with Python `-I` on a copy. |
+| **Owner's photos** | Look: tree kinds, mounds, buildings | Many of the Sveg originals have GPS. Read EXIF in place and keep all photos and screenshots outside the repository. |
 
 The cloud environment "neskil.github.io" allows the hosts above
 (overpass-api.de, api.opentopodata.org, api.openstreetmap.org, svegsgk.se,
 caddee.se). A new club's site needs adding there (`update_environment`), and
 the owner approves it.
 
+Use the [fieldwork prompt and measured example](COURSE-FIELDWORK.md) to
+hand off one survey at a time. Compare the 50 m aerial and bare-earth
+views at the same zoom. Record heights separately from plan distances.
+
 ## 2. Trace to coordinates
 
 - Long-game scale: `LONG_M = 5.5` m per unit. A hole plays up +z, and **+x is the player's left**.
 - Measure each feature off the picture as (u, v) metres: u along tee→flag, v to the right.
 - Then `z = tee.z + u / 5.5` and `x = line − v / 5.5`.
-- A second hole on the same ground keeps its own frame. Hole 2 is written in
-  local coordinates, and `SVEG.at(lx, lz)` turns them into hole 1's
-  frame: tee `T2`, heading `th`, with `dir = [−sin th, cos th]` and
-  `right = [−cos th, −sin th]`. Only points move this way, so woods along a
-  turned hole are strings of short ovals (`belt`), and the fence is stepped
-  rectangles.
+- For a shared estate, choose axes along the main fairways. At Sveg,
+  +z points ENE and +x points NNW, up the first meadow. Use the first
+  tee at (3, 0) as the local origin. For east and north displacements in
+  metres from there, x ≈ 3 + (0.94 N − 0.342 E) / 5.5 and
+  z ≈ (0.94 E + 0.342 N) / 5.5. Hole 2 turns about 60° right.
+- The nine Golf Pad screens rotate separately. Use shot endpoints and
+  intermediate landing marks to estimate the scale, then align each hole
+  with the gaps between the trees. Check the walk to the next tee against
+  photo locations. A reported shot distance can include a bend. A scorecard
+  length can differ from a straight shot to an offset pin.
 
 ## 3. Build it (courses.js, `svegGround` is the template)
 
@@ -58,7 +66,7 @@ the owner approves it.
   `tallhed` dressing (`life.js`) scatters bilberry scrub, pale reindeer lichen,
   purple heather, mossy granite boulders and cut stumps on the rough under pines.
   `estate.teeBox: 4` draws Svegs GK's yellow wooden bear-silhouette tee markers
-  (`teeBox: 3` is a plain yellow ball). `flag.js` `motif: 'check'` draws Sveg's
+  (`teeBox: 3` is a plain yellow ball). The second tee has a `teemat` on a raised flat top, with a short net protecting the neighbouring property on the left. `flag.js` `motif: 'check'` draws Sveg's
   yellow-and-black checkered pin flag.
 - Farmland or a road behind: end the fence there (out of bounds), and dress it
   with a `hedge`.
@@ -71,9 +79,11 @@ the owner approves it.
 - **No tree's box may overlap a green's or bunker's box.** Give each green a `keep` clear radius of about 3.6.
 - Tee furniture is placed automatically next to each tee, and never on a green
   (`standOn`). On a shared estate, another hole's green can be right behind the tee.
-- `green-check.mjs` prints "cup off / flat 9.999!" for the *other* hole's green on a shared estate. That's expected; Lyngvik does it too.
-- The tests hold the course count, the hole count and `openHoles` as numbers; a
-  new hole bumps them. Every course needs a flag in `flag.js`.
+- `green-check.mjs` checks the active green of each shared-ground hole
+  against its own pin. It also checks the number of greens and cup matches.
+- Leave the camera a clear strip behind each tee. Check the net, marker
+  orientation, mat and any other hole's furniture from the actual tee view.
+- Keep the course and hole counts and the `openHoles` floor in sync. Every course needs a flag in `flag.js`.
 - `courses.js` is one scope: prefix helpers (`svegHole`, `svegGround`).
 
 ## 5. Check and ship
@@ -83,21 +93,36 @@ the owner approves it.
 (`--views tee,plan,hero`). Then the ship loop in the root CLAUDE.md. Write each
 hole's row in README → "Home Turf".
 
+## Byvallen, Svegs GK (v1.403.0)
+
+All nine share `svegGround()`. See [the hole table](README.md#home-turf-real-holes-v13990).
+The routing uses the [Byvallen boundary](https://www.openstreetmap.org/way/181275873)
+and [forest edge](https://www.openstreetmap.org/way/574473136)
+([© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)),
+the club banguide, the owner's nine Golf Pad screens, geotagged views and
+playing notes. The cut widths, slopes, extended greens and bunker rims
+are approximations. No imagery is distributed.
+
+[Min Karta](https://minkarta.lantmateriet.se/) spot checks, in metres above
+sea level, put the first tee near 368, the dip at 366 and the crest at
+370. The second mat is about 368, its green 370 and the third tee 369.
+The third drops to about 353 and returns to 357. The fourth green reads
+358, the fifth 364 and the remaining greens about 358–359. Preserve these
+relationships when tuning the banks. The game rounds the slopes for
+playability and spreads neighbouring features to clear the larger greens.
+
+Hole 2 uses a 7.5 m run of net on timber poles. Its 10 m height is a visual
+estimate. The tee and green are about 107 m apart on the aerial, the card
+says 115 m and the in-game line to the offset cup is about 113 m.
+
+The first crest sits about 160 m from the tee. The regression in
+`tests.html` plays the line about 7.5° right, with a normal full drive
+finishing near the recorded 204 m. Keep `LONG_M` unchanged. Sveg uses
+a local driver at power 23.1 and
+`estate.overdrawGain` to retain a fifth of the extra power past full
+on lofted clubs. The swing, preview and distance estimates use the
+same calibration. Putts and other courses retain their usual power.
+
 ## Open
 
-- **Svegs GK (`sveg`, growing to all 9 holes)**: Sveg 1–3 are built on `svegGround()`
-  with the meadow-vs-pine-forest split, Falu-red clubhouse & barns, tall bare-trunk
-  Scots pines over `tallhed` rough, bear tee markers and checkered flags. OSM's
-  forest-clearing polygons (`Byvallen golfbana`, `62.0237° N, 14.4636° E`) show all
-  9 fairway corridors cleanly:
-  - **Sveg 1** (290 m, Par 4, HCP 17): Open meadow NNW over blind crest, 2 bunkers left. *(built)*
-  - **Sveg 2** (115 m, Par 3, HCP 15): Mat tee, pine chute NE, OB left, 3 bunkers (1 front, 2 back), plateau green. *(built)*
-  - **Sveg 3** (530 m, Par 5, HCP 3): Elevated NW bluff tee dropping over dip into S-curve double-dogleg (right then left) to far NE corner, 3 bunkers (1 left, 2 right). *(built)*
-  - **Sveg 4** (315 m, Par 4, HCP 9): Straight WSW pine corridor below Hole 3, lone pine in middle of fairway at 150 m, plateau green.
-  - **Sveg 5** (155 m, Par 3, HCP 13): Short ENE pine corridor below Hole 4, 1 bunker front-right.
-  - **Sveg 6** (425 m, Par 5, HCP 11): Elevated W tee playing ENE between Hole 5 (left) and Hole 7 (right), 1 bunker left + 1 right.
-  - **Sveg 7** (350 m, Par 4, HCP 1): Parallel to Hole 6 heading WSW, dogleg left into green with bridge + water ditch behind/left, no bunkers.
-  - **Sveg 8** (290 m, Par 4, HCP 7): Narrow pine tee opening ENE, 1 prominent right bunker.
-  - **Sveg 9** (345 m, Par 4, HCP 5): Finishing corridor SW back to the Falu-red clubhouse, 2 fairway bunkers left, lateral water hazard right at 100 m by birches.
-  *(Local reference photos live outside the repo; never commit photos.)*
 - **Tyresö Golf (`tyreso`, separate 6-hole course)**: confirmed as **Tyresö Golf** (Alec's Golf AB, Bäverbäcksvägen 14 — 18-hole par-64 parkland/woodland course along Fnyskbäcken; Tyresö GK plays the same course). The whole `1275 m × 409 m` (`76 × 236` units, `+z` = West, `+x` = South) estate (`tyresoGround`) is built on its own course from OpenStreetMap (`way 308114817` property outline, `Fnyskbäcken` stream & ditches), EU-DEM 25 m valley rim elevations, and Caddee (`caddee.se/klubb/tyreso-golf`, which hosts all 18 individual hole maps + yellow Tee-40 lengths). Hole 1 is detailed; add holes 2–6 one at a time onto `TYRESO` (and refine with owner screenshots/memory as needed). Note: keep `commons` z-cuts ~20–24 units apart on a long estate and split diagonal `burn()` reaches cleanly so `pond()` rims do not overlap (`water-spills`).

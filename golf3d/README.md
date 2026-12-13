@@ -1417,7 +1417,7 @@ being the three machine courses now first on the adventure shelf.
 | Lyngvik Links | long | `nordic` | Six holes on **one** piece of Scandinavian links, side by side up and down four strips: you see the other holes, their flags and the white clubhouse from every tee, and a wild drive finishes on a neighbouring fairway rather than out of bounds. Golden fescue on the mounds between the holes. |
 | Blossom Brook | long | `spring` | The park in April under cherry blossom: two brooks to stop short of and carry, a par five up four terraces, a green on a peninsula, a long downhill slide into a pond, a par five zigzagging between two lakes, and a green in a bowl of mounds. |
 | Hakone Peaks | long | `hakone` | Six oversized, non-straight Japanese volcanic highland holes across dark basalt cliffs, deep caldera lakes, cedar and crimson-maple forests, waterfalls and mountain shrines — every hole with multiple routes: twin passes round a central peak, a caldera crescent vs volcanic island, a canyon carry vs a curved bridge, a climbing switchback with a west ridge trail, an L-shaped dogleg over a basalt spur, and a three-way amphitheatre climbing to a sacred summit bowl. |
-| Home Turf | long | `nordic` | Real holes from real courses, approximated, added a few at a time — the one course that is not six holes (`course.real`). Sveg 1–2 from Svegs GK at Byvallen, Härjedalen, and Tyresö 1 from Tyresö Golf in Stockholm. [Home Turf](#home-turf-real-holes-v13990). |
+| Home Turf | long | `nordic` | Two separate courses with their own hole counts. [Svegs GK](#home-turf-real-holes-v13990) at Byvallen has nine holes, and Tyresö Golf in Stockholm has one. |
 
 ### Fourteen courses, from eighteen (v1.122.0)
 
@@ -3432,30 +3432,32 @@ units of bare drum.
 The owner (2026-12): "Could you figure out a way we could try to replicate
 some real golf courses? Or an approximate of them" — then "Start with Sveg
 hole 1 and 2", and "They can be on a course I will add more onto in the
-future". So Home Turf is one long course that collects real holes, named for
-the course and number they copy (`Sveg 1`), with `real: true` letting it hold
-anything from one to eighteen (tests.html → "Course data"). It is the one
-exception to the "rework, don't add" instruction, on the owner's word.
+future". Each real course now has its own ground and scorecard. A
+`real: true` course can hold one to eighteen holes. See
+[REAL-COURSES.md](REAL-COURSES.md) for tracing, elevation and scale.
 
-How a real hole is found, traced and built — sources, the coordinate recipe, the shared ground and the rules that bit — is **[REAL-COURSES.md](REAL-COURSES.md)**. This section keeps the holes.
+**Svegs GK** is a par-36 nine at Byvallen, Härjedalen (v1.403.0). The yellow
+tee distances below are from the club guide. The game measures directly to
+the pin. Larger greens and small terraces give the approach room to land.
+The first tee and the ninth green share the meadow by the red clubhouse.
+The forest corridors follow [OpenStreetMap](https://www.openstreetmap.org/way/574473136)
+([© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)).
 
 | # | Hole | Real | What it asks |
 | --- | --- | --- | --- |
-| 1 | Sveg 1 | 290 m par 4, index 17 | Up a big hill to a blind crest, then down to the green (v1.400.1, from the owner's memory of playing it): pines down the left on the line at the flag, a deep pit left of the landing, a safety net left of the green, a hedge and farmland (out of bounds) behind. Drive out right, then a wedge to a tier beside two bunkers on the left. 3.13 for the bot with hands. |
-| 2 | Sveg 2 | 115 m par 3 (126 m to the pin on the GPS line) | Off the mat and down a chute through the pines fifteen to twenty metres wide (redrawn v1.399.1 from the owner's app screenshot): a bunker in the gap 30 m short, one front-left of a green up on a plateau, trees tight on its right, two bunkers behind, stakes down the left. 2.69 for the bot with hands on the shared ground. |
-| 3 | Tyresö 1 | 126 m par 3, index 14 | From the clubhouse west along the south bank of Fnyskbäcken: a pond (`dammen`) right of the tee, the stream all down the right with a footbridge halfway, parkland trees down the left, and a bunker guarding the front-right of a terraced green. 2.25 for the bot with hands (0 aces in 12). |
+| 1 | Sveg 1 | 290 m par 4, index 17 | Carry the blind crest to the right of the pines. A hollow, two bunkers and a safety net line the left. |
+| 2 | Sveg 2 | 115 m par 3, index 15 | From the raised mat beside the tall timber-post net, find the gap in the pines. Carry the front trap to a green two metres up, with two traps behind. |
+| 3 | Sveg 3 | 530 m par 5, index 3 | Drive down from the bluff into the S through the woods. Three bunkers guard the far green. |
+| 4 | Sveg 4 | 315 m par 4, index 9 | Pick a side of the solitary pine 150 m out and carry the bank to the raised green. |
+| 5 | Sveg 5 | 155 m par 3, index 13 | A long iron back toward the meadow. Sand guards the front right. |
+| 6 | Sveg 6 | 425 m par 5, index 11 | From a high tee, stay on the shoulder above the hollow for a view between the greenside bunkers. |
+| 7 | Sveg 7 | 350 m par 4, index 1 | Turn left past the pines. A ditch with a timber crossing hugs the left and back of the green. |
+| 8 | Sveg 8 | 290 m par 4, index 7 | A narrow opening widens to a landing area between the pines. Play left of the long right bunker. |
+| 9 | Sveg 9 | 345 m par 4, index 5 | Pass the birches and water on the right, then avoid the two left fairway traps on the way home. |
+| 1 | Tyresö 1 | 126 m par 3, index 14 | From the clubhouse west along the south bank of Fnyskbäcken: a pond (`dammen`) right of the tee, the stream all down the right with a footbridge halfway, parkland trees down the left, and a bunker guarding the front-right of a terraced green. 2.25 for the bot with hands (0 aces in 12). |
 
-**One piece of ground per course** (v1.400.0; the owner: "Do you think you can merge
-them?"). Sveg's holes share an estate (`svegGround`); hole 2's tee sits just past
-hole 1's green and heads 57° right of hole 1's line (v1.400.1, from the owner's
-arrow on a map; it was 18° from screenshots). Tyresö Golf has its own whole-area
-estate (`tyresoGround`, 1275 m × 409 m = 76 × 236 units, `+z` = West, `+x` = South)
-built from the OpenStreetMap property outline and Fnyskbäcken stream/ditches,
-EU-DEM 25 m valley rims, and Caddee's hole maps — detailed one hole at a time
-starting with Hole 1. REAL-COURSES.md has the frame and sources.
-
-**Next:** Sveg 3–9 (`hal-3/` … `hal-9/`) and Tyresö 2–18 (detailed onto `tyresoGround`
-one hole at a time).
+Tyresö Golf has its own whole-area estate (`tyresoGround`). See
+[REAL-COURSES.md](REAL-COURSES.md) for the frame and sources.
 
 ### Magnet strips
 

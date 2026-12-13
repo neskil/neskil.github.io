@@ -988,6 +988,7 @@
 
     function surfaceUnder(hole, x, z, ceil) {
         var best = null, bestY = -Infinity, pads = hole.pads, i, h, buried = false;
+        if (hole.padRows) pads = hole.padRows[Math.floor(z / hole.padRows.step)] || pads;
         for (i = 0; i < pads.length; i++) {
             if (!padContains(pads[i], x, z)) continue;
             h = padHeight(pads[i], x, z);
@@ -2226,10 +2227,12 @@
 
        Both the shot and the preview of it go through here, or the cone would
        be drawing a shorter ball than the one that gets played. */
-    function deliver(power, ceiling) {
+    function deliver(power, ceiling, gain) {
         var t = overdraw(power, ceiling);
         if (!t) return power;
-        return power * (1 + C.OVER_GAIN * t * t);
+        var full = power * (1 + C.OVER_GAIN * t * t);
+        // Real-course calibration affects only the extra pull above 100%.
+        return gain === undefined ? full : ceiling + (full - ceiling) * gain;
     }
 
     /* What a club can deliver from where the ball lies: a bunker most of
@@ -2408,6 +2411,7 @@
 
     function collideWalls(world, dt, events) {
         var b = world.ball, walls = world.hole.walls, br = G3.ballR(world.hole), i, w, B, hit, vn, wv, wn, dx, dz, reach;
+        if (world.hole.treeRows) walls = world.hole.treeRows[Math.floor(b.z / world.hole.treeRows.step)] || walls;
         for (i = 0; i < walls.length; i++) {
             w = walls[i];
             // A ball flying over a rail, or rolling under a raised beam, does
