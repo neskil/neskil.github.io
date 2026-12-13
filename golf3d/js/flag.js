@@ -86,8 +86,10 @@
                      lines: [['NESKIL', 0.30], ['EMBERWOOD', 0.14]], sub: 'Mind the leaves' },
         blossom:   { cloth: '#f7c4da', ink: '#7a1f4a', accent: '#ffffff', motif: 'pennant',
                      lines: [['NESKIL', 0.30], ['BLOSSOM', 0.17]], sub: 'Petals on the green are rub of the green' },
-        hometurf:  { cloth: '#2f5d3a', ink: '#f4f1e6', accent: '#e8c547', motif: 'peaks',
-                     lines: [['NESKIL', 0.30], ['HOME TURF', 0.15]], sub: 'Real holes' },
+        sveg:      { cloth: '#f2c230', ink: '#1c1d20', accent: '#1c1d20', motif: 'check',
+                     lines: [['NESKIL', 0.30], ['SVEGS GK', 0.16]], sub: 'Byvallen · Härjedalen' },
+        tyreso:    { cloth: '#2f5d3a', ink: '#f4f1e6', accent: '#e8c547', motif: 'waves',
+                     lines: [['NESKIL', 0.30], ['TYRESÖ', 0.18]], sub: 'Mind the stream' },
         hakone:    { cloth: '#b82e24', ink: '#f8f2e4', accent: '#f2c14e', motif: 'peaks',
                      lines: [['NESKIL', 0.30], ['HAKONE', 0.18]], sub: 'Two roads, one summit' },
         range:     { cloth: '#2a2f36', ink: '#ffffff', accent: '#f2c21b', motif: 'target',
@@ -183,6 +185,18 @@
             g.globalAlpha = 0.9;
             g.fillRect(x0, H * 0.06, W, H * 0.06);
             g.fillRect(x0, H * 0.88, W, H * 0.06);
+            break;
+        case 'check':
+            // Yellow-and-black checkered border (Svegs GK's real pin flags).
+            g.globalAlpha = 0.88;
+            var cw = Math.round(H * 0.14);
+            for (var cx = x0; cx < W; cx += cw) {
+                for (var row = 0; row < 2; row++) {
+                    if (((Math.round((cx - x0) / cw) + row) & 1) === 0) {
+                        g.fillRect(cx, row ? H - cw : 0, cw, cw);
+                    }
+                }
+            }
             break;
         case 'waves':
             g.globalAlpha = 0.35;

@@ -1296,7 +1296,7 @@
 
         section('Course data');
         (function () {
-            assert('twenty-three courses', G3.COURSES.length === 23);
+            assert('twenty-four courses', G3.COURSES.length === 24);
             assert('a hundred and thirty-five holes in total', ALL.length === 135);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
@@ -2782,9 +2782,9 @@
                It is regenerated from the hole every build, so it is also
                held to coming out the same twice. */
             // No bench since v1.333.0 ("distracting the view"): courses.dress no longer sets one behind the tee.
-            var KINDS = ['teemarker', 'washer', 'bin', 'cart', 'rake', 'flowers', 'shrub', 'wall', 'shelter', 'fescue'];
+            var KINDS = ['teemarker', 'washer', 'bin', 'cart', 'rake', 'flowers', 'shrub', 'tallhed', 'wall', 'shelter', 'fescue'];
             // Kinds only some courses have: drawn, but not counted on as present.
-            var SOME = ['fescue'];
+            var SOME = ['fescue', 'tallhed'];
             var dressed = 0, items = 0, dressFault = '', perKind = {};
             ALL.forEach(function (e) {
                 var h = e.hole, tag = e.course.id + '/' + h.name;
@@ -2829,7 +2829,7 @@
                         }
                         return false;
                     })()) dressFault = where + ' runs in bounds';
-                    else if ((d.kind === 'flowers' || d.kind === 'fescue') && k !== 'rough') dressFault = where + ' grows on ' + k;
+                    else if ((d.kind === 'flowers' || d.kind === 'fescue' || d.kind === 'tallhed') && k !== 'rough') dressFault = where + ' grows on ' + k;
                     else if (d.kind === 'teemarker' && (Math.abs(along) > 1 || across < 1 || across > 2.2))
                         dressFault = where + ' is not beside the tee';
                     else if (d.kind === 'rake' && k !== 'rough' && k !== 'fairway') dressFault = where + ' lies on ' + k;

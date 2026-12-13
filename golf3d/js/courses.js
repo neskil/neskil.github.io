@@ -1479,6 +1479,7 @@
         if (o.palm) w.palm = true;                // drawn as a palm (render.addTree)
         if (o.fir) w.fir = true;                  // …or as a mountain fir
         if (o.birch) w.birch = true;              // …or as a birch, white-stemmed (Home Turf)
+        if (o.pine) w.pine = true;                // …or as a tall bare-trunk Scots pine (Svegs GK)
         if (o.still) w.still = true;              // a thicket's: drawn batched, no sway
         return w;
     }
@@ -1505,7 +1506,7 @@
             for (i = 0; i < clear.length && ok; i++) {
                 if (Math.hypot(clear[i].x - x, clear[i].z - z) < clear[i].r) ok = false;
             }
-            if (ok) out.push(tree(x, z, { t: 0.42 + rnd() * 0.3, h: 2.6 + rnd() * 1.4, fir: o.fir, still: o.still }));
+            if (ok) out.push(tree(x, z, { t: 0.42 + rnd() * 0.3, h: 2.6 + rnd() * 1.4, fir: o.fir, pine: o.pine, still: o.still }));
         }
         return out;
     }
@@ -1521,7 +1522,7 @@
                 return keep(t.x + t.w / 2, t.z + t.d / 2, gap);
             }));
             out = out.concat(forest(L[0], L[1], L[2], L[3], L[4], seed + i * 7,
-                { gap: gap, still: o.still, fir: o.fir, clear: clear }));
+                { gap: gap, still: o.still, fir: o.fir, pine: o.pine, clear: clear }));
         });
         return out;
     }
@@ -11015,7 +11016,8 @@
        crest on one hole, so the crests are drawn where the club says a ball
        disappears. Heights are real metres over 5.5 with a little extra so a
        blind crest is blind at our camera height. README → "Home Turf". */
-    var sveg = function () { return [svegHole(0), svegHole(1), tyresoHole(0)]; };
+    var sveg = function () { return [svegHole(0), svegHole(1), svegHole(2)]; };
+    var tyreso = function () { return [tyresoHole(0)]; };
 
     /* One piece of ground for Sveg's holes (v1.400.0; the owner: "Do you
        think you can merge them?"), the way Lyngvik is one: built once and
@@ -11048,26 +11050,37 @@
                farmland beyond. */
             decor: [net(20.8, 54.0, { w: 4, yaw: Math.PI / 2 }),
                     hedge(23, 61.4, { w: 18 }),
-                    /* …and the farms past it, red wooden houses with white
-                       corners (the owner's photos from the greens). */
+                    /* The Falu-red clubhouse and barn at the south meadow end
+                       behind Tee 1 / Green 9 (the owner's photos). */
+                    farmhouse(20.0, -5.2, { yaw: 0.12 }),
+                    farmhouse(24.5, -4.4, { yaw: 0.08, variant: 1 }),
+                    /* …and the farms past Hole 1's green, red wooden houses
+                       with white corners and dark weathered timber barns. */
                     farmhouse(19, 68, { yaw: 0.15 }), farmhouse(22.5, 67.2, { yaw: 0.1, variant: 1 }),
                     farmhouse(27, 70, { yaw: -0.3 }), farmhouse(30, 69, { yaw: -0.25, variant: 1 }),
                     farmhouse(15, 74, { yaw: 0.4 }), farmhouse(34, 75, { yaw: 0.05 }),
-                    farmhouse(24, 77, { yaw: -0.2, variant: 1 })],
+                    farmhouse(24, 77, { yaw: -0.2, variant: 1 }),
+                    /* Small Falu-red shelter/shed visible down Hole 3's far pine corridor. */
+                    farmhouse(-106.5, 89.5, { yaw: 1.55, variant: 1 })],
             holes: [
                 { name: 'Sveg 1', par: 4, tee: { x: 14, z: 3 }, cup: { x: 14.6, z: 54.0 },
                   green: [13.4, 53.0, 3.0, 2.6],
-                  blurb: 'Up the field to a blind crest, pines down the left and the forest on the right. Drive out right to see the green; two bunkers wait on its left.' },
+                  blurb: 'Up the open meadow to a blind crest, solitary birches by the tee and pines down the right. Drive out right to see the green; two bunkers wait on its left.' },
                 { name: 'Sveg 2', par: 3, tee: { x: T2.x, z: T2.z }, cup: { x: cup2[0], z: cup2[1] },
                   green: at(7.6, 24.6).concat([1.7, 2.2]),
-                  blurb: 'Off the mat behind the first green and down a chute through the pines to a green on a plateau: a bunker in the gap short of it, one front-left, trees tight on the right, out of bounds all down the left.' }
+                  blurb: 'Off the mat behind the first green and into the Scots pine forest: a narrow chute to a plateau green with a bunker short, one front-left, two behind, and out of bounds all down the left.' },
+                { name: 'Sveg 3', par: 5, tee: { x: -14.5, z: 76.5 }, cup: { x: -100.2, z: 85.2 },
+                  green: [-99.5, 86.0, 3.2, 2.8],
+                  blurb: 'From the high pine bluff looking steeply down across the dip into a 530 m double-dogleg S-corridor: carry into the right bend, stay clear of the ball-eating pines on the right, then swing left to a green guarded by one bunker left and two right.' }
             ],
-            /* Out of bounds is the property line: round hole 1's field
-               with the farmland behind its green, then stepping in down the
-               left of hole 2's corridor, which runs away to the right. */
+            /* Out of bounds is the property line: round hole 1's meadow
+               with the farmland behind its green, stepping down the left of
+               hole 2's chute, then wrapping hole 3's long pine corridor to
+               the northeast corner. */
             fence: [{ x: -6, z: 0, w: 38, d: 60 }, { x: -22, z: 60, w: 38, d: 5 },
                     { x: -22, z: 65, w: 35, d: 3 }, { x: -22, z: 68, w: 30, d: 3 },
-                    { x: -22, z: 71, w: 25, d: 4 }, { x: -22, z: 75, w: 19, d: 6 }]
+                    { x: -22, z: 71, w: 25, d: 4 }, { x: -22, z: 75, w: 19, d: 6 },
+                    { x: -112, z: 65, w: 92, d: 34 }]
         };
     })();
     var svegMemo = null;
@@ -11109,9 +11122,9 @@
             [{ d: 3, sz: -0.04 },   [8, rgh], [8, fwy], [12, rgh]],
             [2,                     [9, rgh], [7, fwy], [12, rgh]],
             [13,                    [28, rgh]],                        // hole 1's green, hole 2's mat
-            [33,                    [28, rgh]]                         // hole 2, and the farmland
-        ], { multi: true, w: 22 });
-        var g2 = H[1].green;
+            [38,                    [28, rgh]]                         // hole 2, hole 3's pine corridor, and the farmland
+        ], { multi: true, w: 118, f: 24 });
+        var g2 = H[1].green, g3 = H[2].green;
         var ground = shape(scoop(park.pads, { seed: 4401 }), [].concat(
             // Rising ground under the forest down hole 1's right (the
             // elevation model's knoll is that side): the miss right is a
@@ -11121,7 +11134,13 @@
             [hill(21.5, 37, 4.2, -1.3)],
             // Hole 2's plateau, and the bank its pines stand on down the right.
             [mesa(g2[0], g2[1], 3.2, 2.6, 0.8)],
-            ridge.apply(null, at(0.2, 9).concat(at(0.2, 29), [4.2, 1.8, 6]))
+            ridge.apply(null, at(0.2, 9).concat(at(0.2, 29), [4.2, 1.8, 6])),
+            // Hole 3's elevated NW bluff tee (406 m -> 384 m real-life drop
+            // down across the dip into the S-shaped pine corridor).
+            [mesa(H[2].tee.x, H[2].tee.z, 4.4, 4.4, 2.2),
+             hill(-29.5, 75.0, 6.2, -0.95),
+             hill(-52.0, 68.0, 5.5, 0.85),
+             hill(-78.0, 88.0, 5.5, 0.9)]
         ));
         var keeps = [], inlays = [];
         H.forEach(function (h) {
@@ -11136,7 +11155,21 @@
         inlays.push(sculptGreen(ground, inlay(ground, g2[0], g2[1], 1.7, grn, 2.2), [
             terrace(H[1].cup.x, H[1].cup.z, 1.35, 2.6, 0.22)
         ]));
-        [[17.6, 51.8, 0.9, 1.3, 0], [18.6, 54.8, 0.95, undefined, 0]]
+        // Hole 3's double-dogleg S-fairway (dogleg right toward -z, then left toward +z)
+        var fw3Pts = [
+            [-36.0, 74.5, 4.4, 3.6], [-44.5, 73.4, 4.6, 3.8], [-53.5, 74.2, 4.6, 3.8],
+            [-63.0, 77.2, 4.5, 3.8], [-72.5, 80.4, 4.4, 3.7], [-82.0, 82.8, 4.3, 3.6],
+            [-90.5, 84.6, 4.1, 3.5]
+        ];
+        fw3Pts.forEach(function (p) {
+            inlays.push(inlay(ground, p[0], p[1], p[2], fwy, p[3]));
+        });
+        inlays.push(sculptGreen(ground, inlay(ground, g3[0], g3[1], g3[2], grn, g3[3]), [
+            terrace(H[2].cup.x, H[2].cup.z, 1.5, 2.8, 0.24)
+        ]));
+        [[17.6, 51.8, 0.9, 1.3, 0], [18.6, 54.8, 0.95, undefined, 0],
+         // Hole 3's 3 green bunkers: 1 left (+z) and 2 right (-z)
+         [-98.5, 90.2, 1.0, 1.2, 2], [-94.8, 81.8, 1.0, 1.2, 2], [-101.4, 81.8, 0.95, 1.1, 2]]
             .concat([[8.8, 19.6, 0.7, 1.0], [9.9, 23.3, 0.7, 1.0], [6.4, 27.8, 0.7], [9.2, 28.0, 0.7]]
                 .map(function (b) { return at(b[0], b[1]).concat([b[2], b[3], 1]); }))
             .forEach(function (b) {
@@ -11146,33 +11179,48 @@
             });
         var all = ground.concat(inlays);
         var clear = [keep(g2[0], g2[1], 3.6), keep(H[1].tee.x, H[1].tee.z, 2.5),
-                     keep(H[0].green[0], H[0].green[1], 4)];
+                     keep(H[0].green[0], H[0].green[1], 4),
+                     keep(H[2].tee.x, H[2].tee.z, 4.2), keep(g3[0], g3[1], 5.6)]
+            .concat(fw3Pts.map(function (p) { return keep(p[0], p[1], Math.max(p[2], p[3]) + 2.2); }));
         // A wood down hole 2's corridor, as short ovals along its line.
         function belt(lx, zs, rx, rz, n, seed) {
             return [].concat.apply([], zs.map(function (lz, i) {
                 var c = at(lx, lz);
-                return forest(c[0], c[1], rx, rz, n, seed + i * 7, { gap: 1.4, fir: true, clear: clear });
+                return forest(c[0], c[1], rx, rz, n, seed + i * 7, { gap: 1.5, pine: true, clear: clear });
             }));
         }
         var trees = [].concat(
-            // Hole 1: the pines on the crest down the left edge of the
-            // fairway, the birches left of the tee and the lone pine out
-            // right, and the forest down the right.
-            [tree(16.7, 22.6), tree(16.3, 29.0), tree(17.0, 30.0), tree(16.2, 34.5),
-             tree(15.4, 37.5), tree(16.1, 38.4), tree(14.8, 41.2), tree(15.6, 44.8)],
-            [tree(17.5, 14.5, { birch: true }), tree(18.4, 15.2, { birch: true }), tree(9.1, 18.3),
-             // Round the first tee as the owner's photo has it: birches on
-             // the left, a lone spruce on the right.
+            // Hole 1: the Scots pines on the crest down the left edge of the
+            // fairway, the solitary birches in the open meadow, and the pine
+            // forest wall rising on the right.
+            [tree(16.7, 22.6, { pine: true }), tree(16.3, 29.0, { pine: true }), tree(17.0, 30.0, { pine: true }),
+             tree(16.2, 34.5, { pine: true }), tree(15.4, 37.5, { pine: true }), tree(16.1, 38.4, { pine: true }),
+             tree(14.8, 41.2, { pine: true }), tree(15.6, 44.8, { pine: true })],
+            [tree(17.5, 14.5, { birch: true }), tree(18.4, 15.2, { birch: true }), tree(9.1, 18.3, { pine: true }),
+             // Round the first tee as the owner's photo has it: weeping birches
+             // in the open meadow on the left, a lone spruce on the right.
              tree(19.6, 5.2, { birch: true }), tree(20.8, 7.4, { birch: true }), tree(19.9, 9.6, { birch: true }),
-             tree(7.6, 7.8, { h: 3.2 })],
-            forest(0.6, 35, 2.4, 11, 16, 4403, { gap: 1.8, fir: true }),
-            forest(-3.5, 19, 3, 9, 12, 4405, { gap: 1.8, fir: true }),
-            // Hole 2's corridor walls: right from where hole 1's field ends,
-            // left from the mat, and the trees close round its green.
+             tree(7.6, 7.8, { h: 3.2, fir: true })],
+            forest(0.6, 35, 2.4, 11, 16, 4403, { gap: 1.8, pine: true }),
+            forest(-3.5, 19, 3, 9, 12, 4405, { gap: 1.8, pine: true }),
+            // Hole 2's corridor walls: tall Scots pines so you can see through
+            // the trunks, and trees close round its plateau green.
             belt(4.4, [10, 15, 20], 1.4, 2.6, 5, 4413),
             belt(4.5, [24, 27], 0.8, 1.6, 3, 4419),
             belt(11.8, [6, 11, 16, 21], 1.4, 2.6, 4, 4417),
-            belt(12.4, [24, 27.5], 1.0, 1.8, 3, 4421)
+            belt(12.4, [24, 27.5], 1.0, 1.8, 3, 4421),
+            // Hole 3's tall Scots pine corridor: dense "ball-eating woods" on
+            // the right (-z), open-trunk pines along the north (+z) & behind green.
+            forest(-30, 67.5, 10, 3.0, 10, 4431, { gap: 1.9, pine: true, clear: clear }),
+            forest(-52, 66.8, 12, 3.2, 12, 4433, { gap: 1.9, pine: true, clear: clear }),
+            forest(-74, 71.5, 11, 3.4, 11, 4435, { gap: 1.9, pine: true, clear: clear }),
+            forest(-94, 75.5, 9, 3.0, 8, 4437, { gap: 2.0, pine: true, clear: clear }),
+            forest(-30, 84.5, 11, 3.2, 9, 4441, { gap: 2.0, pine: true, clear: clear }),
+            forest(-55, 86.5, 13, 3.4, 11, 4443, { gap: 2.0, pine: true, clear: clear }),
+            forest(-80, 92.5, 13, 3.4, 11, 4445, { gap: 2.0, pine: true, clear: clear }),
+            forest(-107, 86.5, 4.0, 7.0, 8, 4447, { gap: 2.0, pine: true, clear: clear }),
+            // Birch accents at the edge of the dip and along the north edge
+            [tree(-26, 80.5, { birch: true }), tree(-44, 81.2, { birch: true }), tree(-68, 86.2, { birch: true })]
         );
         lips({ pads: all, water: [], estate: { keeps: keeps } });
         svegMemo = { pads: all, trees: trees, keeps: keeps, fence: S.fence };
@@ -11183,7 +11231,7 @@
         var G = svegGround(), S = SVEG, s = S.holes[i];
         var h = build({
             name: s.name, par: s.par, long: true, shaped: true, open: true,
-            calm: true, estate: { keeps: G.keeps, course: 'hometurf', teeBox: 3 },
+            calm: true, estate: { keeps: G.keeps, course: 'sveg', teeBox: 4 },
             blurb: s.blurb,
             pads: G.pads, water: [], extra: G.trees,
             fence: G.fence,
@@ -11192,16 +11240,29 @@
                 return pin(q.cup.x, q.cup.z, { variant: S.holes.indexOf(q) });
             }).concat(S.decor)
         });
-        // The other hole's tee markers, so its tee reads as a tee.
+        // The other holes' bear tee markers, so every tee on the estate reads as a tee.
         h.dressing = (h.dressing || []).concat([].concat.apply([], S.holes.map(function (q, j) {
             if (j === i) return [];
             var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz);
             var ux = dx / n, uz = dz / n;
             return [-1, 1].map(function (k) {
                 return { kind: 'teemarker', x: q.tee.x + uz * 1.5 * k + ux * 0.35, z: q.tee.z - ux * 1.5 * k + uz * 0.35,
-                    yaw: 0, variant: 3, at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz } };
+                    yaw: 0, variant: 4, at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz } };
             });
         })));
+        // Tallhed forest floor (bilberry, reindeer lichen, heather, mossy boulders)
+        // under Sveg's Scots pines — only where the ground is rough.
+        var P = G3.physics;
+        var th = [];
+        G.trees.forEach(function (t, ti) {
+            if (!t.pine || (ti % 2)) return;
+            var tx = t.x + t.w / 2, tz = t.z + t.d / 2;
+            var g = P && P.surfaceTop ? P.surfaceTop(h, tx, tz) : null;
+            if (g && g.pad && g.pad.kind === 'rough') {
+                th.push({ kind: 'tallhed', x: tx, z: tz, r: 1.7, seed: 8801 + ti * 13 });
+            }
+        });
+        h.dressing = h.dressing.concat(th);
         return h;
     }
 
@@ -11348,7 +11409,7 @@
         var G = tyresoGround(), T = TYRESO, s = T.holes[i];
         var h = build({
             name: s.name, par: s.par, long: true, shaped: true, open: true,
-            calm: true, estate: { keeps: G.keeps, course: 'hometurf', teeBox: 3 },
+            calm: true, estate: { keeps: G.keeps, course: 'tyreso', teeBox: 3 },
             blurb: s.blurb,
             pads: G.pads, water: G.water, extra: G.trees,
             fence: G.fence,
@@ -12307,19 +12368,25 @@
             blurb: 'Six sweeping Japanese highland holes across volcanic ridges, basalt gorges and caldera lakes — with split fairways, island shortcuts and mountain shrines on every hole.',
             theme: 'hakone'
         }, hakone),
-        /* Real holes, approximated from real courses, added a few at a time
-           (the owner: "a course I will add more onto in the future"). `real`
-           lets it hold other than six (tests.html). Each hole is named for
-           the course and hole it copies; a new real course's holes join the
-           end of the list. README → "Home Turf". */
+        /* Real courses, traced from the ground and the clubs' own guides.
+           `real` lets each hold its own real hole count (Sveg growing to all
+           9 holes; Tyresö as its own 6-hole course). README → "Home Turf". */
         lazyCourse({
-            id: 'hometurf',
+            id: 'sveg',
             group: 'long',
-            name: 'Home Turf',
-            blurb: 'Real holes from real courses, traced from the ground and the clubs\' own guides. Sveg 1–2 in Härjedalen, and Tyresö 1 along the Fnyskbäcken valley in Stockholm. More to come.',
+            name: 'Svegs GK',
+            blurb: 'Byvallen in Härjedalen, Sweden: open Falu-red meadow and solitary birches giving way to tall bare-trunk Scots pines over boreal tallhed rough. Holes 1–3 now, growing to all 9.',
             theme: 'nordic',
             real: true
-        }, sveg)
+        }, sveg),
+        lazyCourse({
+            id: 'tyreso',
+            group: 'long',
+            name: 'Tyresö Golf',
+            blurb: 'Parkland and woodland along the Fnyskbäcken valley in Stockholm, traced from OpenStreetMap, EU-DEM and Caddee. Hole 1 now, growing to 6.',
+            theme: 'nordic',
+            real: true
+        }, tyreso)
     ];
 
     /* Which game a hole belongs to, on the hole itself — the showcase deals

@@ -2156,6 +2156,11 @@
             // A birch's white bark and light leaf (courses.tree `birch`, Home Turf).
             birchBark: new THREE.MeshLambertMaterial({ color: new THREE.Color(0xe6e2d8).multiplyScalar(1 - wet * 0.2) }),
             birchLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x4c7a34).multiplyScalar(1 - wet * 0.22) }),
+            // A Scots pine (courses.tree `pine`, Svegs GK): dark fissured lower
+            // bark transitioning to warm reddish-orange upper bark, airy crown.
+            pineLower: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x4b3f36).multiplyScalar(1 - wet * 0.2) }),
+            pineUpper: new THREE.MeshLambertMaterial({ color: new THREE.Color(0xa65c36).multiplyScalar(1 - wet * 0.2) }),
+            pineLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x3b6339).multiplyScalar(1 - wet * 0.22) }),
             // A fir's needles, darker and bluer than any broadleaf (addTree).
             fir: new THREE.MeshLambertMaterial({
                 color: new THREE.Color(0x2c5638).multiplyScalar(1 - wet * 0.22)
@@ -6319,9 +6324,9 @@
         // than the collision box needs to be: the wall stops the ball, the
         // canopy stops the player thinking the hole is open there.
         var conChance = R.surf && R.surf.conifer !== undefined ? R.surf.conifer : 0.5;
-        var isCon = !wall.fir && !wall.birch && a < conChance;
-        var isBroad = !wall.fir && !isCon;
-        var h = wall.h * (1.05 + a * 0.5) * (isBroad ? 0.78 : 1);
+        var isCon = !wall.fir && !wall.birch && !wall.pine && a < conChance;
+        var isBroad = !wall.fir && !wall.pine && !isCon;
+        var h = wall.h * (wall.pine ? (1.35 + a * 0.45) : (1.05 + a * 0.5)) * (isBroad ? 0.78 : 1);
         var crown = Math.max(B.hw, B.hd) * (2.6 + b * 1.1);
         var leaf = R.surf.leaf[a < 0.5 ? 0 : 1];
 
@@ -6329,10 +6334,22 @@
         /* …and drawn at the foot exactly as thick as the ball meets it
            (physics.isTrunk): what you see is what you can play round. */
         if (P.isTrunk && P.isTrunk(wall)) trunkR = B.hw * P.TRUNK / 1.15;
-        /* A birch (courses.tree `birch`, Home Turf): a white stem and a
-           lighter, airier crown than the theme's broadleaf. */
-        stand(group, new THREE.CylinderGeometry(trunkR * (wall.birch ? 0.5 : 0.7), trunkR * (wall.birch ? 0.8 : 1.15), h, 7),
-            wall.birch ? R.surf.birchBark : R.surf.walls.tree, B.cx, B.base + h / 2, B.cz);
+        /* A Scots pine (`pine`, Svegs GK): tall slender bare trunk — dark
+           fissured lower bark giving way to warm reddish-orange upper bark —
+           so neighbouring fairways remain visible between the trunks. */
+        if (wall.pine) {
+            var hLow = h * 0.55, hHi = h - hLow;
+            var rBot = trunkR * 0.9, rMid = trunkR * 0.68, rTop = trunkR * 0.46;
+            stand(group, new THREE.CylinderGeometry(rMid, rBot, hLow, 7),
+                R.surf.pineLower, B.cx, B.base + hLow / 2, B.cz);
+            stand(group, new THREE.CylinderGeometry(rTop, rMid, hHi, 7),
+                R.surf.pineUpper, B.cx, B.base + hLow + hHi / 2, B.cz);
+        } else {
+            /* A birch (courses.tree `birch`, Home Turf): a white stem and a
+               lighter, airier crown than the theme's broadleaf. */
+            stand(group, new THREE.CylinderGeometry(trunkR * (wall.birch ? 0.5 : 0.7), trunkR * (wall.birch ? 0.8 : 1.15), h, 7),
+                wall.birch ? R.surf.birchBark : R.surf.walls.tree, B.cx, B.base + h / 2, B.cz);
+        }
 
         var top = B.base + h;
         var i, mesh, geo;
@@ -6349,7 +6366,14 @@
            move only to the new tree model, it looks so much better"): the
            same models as the woods behind it, its crown hung on the pivot. */
         var lo = R.quality === 'low';
-        if (wall.fir) {
+        if (wall.pine) {
+            /* Scots pine crown: high, airy umbrella perched at the top of the
+               bare red-barked upper trunk (Svegs GK tallhed pine forest). */
+            mesh = new THREE.Mesh(treeShape('broadleaf', Math.floor(a * 6) % 3, lo, true), cardLeaf(R.surf.pineLeaf));
+            mesh.scale.set(crown * 1.85, crown * 1.18, crown * 1.85);
+            mesh.position.set(0, lift - crown * 0.12, 0);
+            mesh.rotation.y = b * 6.283;
+        } else if (wall.fir) {
             /* A mountain fir (courses.tree `fir`): a conifer of bough cards
                drawn narrow and dark, in the envelope the four-skirt spire it
                replaced had — its lowest whorl `spire` out from the trunk at

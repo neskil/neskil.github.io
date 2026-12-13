@@ -51,8 +51,14 @@ the owner approves it.
   so it is house-sized at 5.5 m a unit), drawn in `render.addLyngProp`. A new
   kind must be added to `VALID_DECOR` in tests.html.
 - **Look from the owner's photos:** `tree(x, z, { birch: true })` is a white
-  stem under a light crown. `estate.teeBox: 3` gives every tee yellow markers
-  (life.js `MARKER`); the club's own colour.
+  stem under a light crown. `tree(x, z, { pine: true })` (and `forest(..., { pine: true })`)
+  is a tall, bare-lower-trunk Scots pine (dark lower bark, warm reddish-orange upper
+  bark, high airy crown) so neighbouring fairways show through the trunks.
+  `tallhed` dressing (`life.js`) scatters bilberry scrub, pale reindeer lichen,
+  purple heather, mossy granite boulders and cut stumps on the rough under pines.
+  `estate.teeBox: 4` draws Svegs GK's yellow wooden bear-silhouette tee markers
+  (`teeBox: 3` is a plain yellow ball). `flag.js` `motif: 'check'` draws Sveg's
+  yellow-and-black checkered pin flag.
 - Farmland or a road behind: end the fence there (out of bounds), and dress it
   with a `hedge`.
 
@@ -71,12 +77,26 @@ the owner approves it.
 
 ## 5. Check and ship
 
-`tests.html` (via `tools/run-tests.mjs golf3d`), `green-check.mjs hometurf`,
-`human-check.mjs hometurf --rounds 16`, and the turntable
+`tests.html` (via `tools/run-tests.mjs golf3d`), `green-check.mjs sveg` / `tyreso`,
+`par-check.mjs sveg`, `human-check.mjs sveg --rounds 16`, and the turntable
 (`--views tee,plan,hero`). Then the ship loop in the root CLAUDE.md. Write each
 hole's row in README → "Home Turf".
 
 ## Open
 
-- **Sveg 3–9**: banguide pages `hal-3/` … `hal-9/`, plus the owner's screenshots and memory.
-- **Tyresö 2–18**: confirmed as **Tyresö Golf** (Alec's Golf AB, Bäverbäcksvägen 14 — 18-hole par-64 parkland/woodland course along Fnyskbäcken; Tyresö GK plays the same course). The whole `1275 m × 409 m` (`76 × 236` units, `+z` = West, `+x` = South) estate (`tyresoGround`) is built on Home Turf from OpenStreetMap (`way 308114817` property outline, `Fnyskbäcken` stream & ditches), EU-DEM 25 m valley rim elevations, and Caddee (`caddee.se/klubb/tyreso-golf`, which hosts all 18 individual hole maps + yellow Tee-40 lengths). Hole 1 is detailed; add holes 2–18 one at a time onto `TYRESO` (and refine with owner screenshots/memory as needed). Note: keep `commons` z-cuts ~20–24 units apart on a long estate and split diagonal `burn()` reaches cleanly so `pond()` rims do not overlap (`water-spills`).
+- **Svegs GK (`sveg`, growing to all 9 holes)**: Sveg 1–3 are built on `svegGround()`
+  with the meadow-vs-pine-forest split, Falu-red clubhouse & barns, tall bare-trunk
+  Scots pines over `tallhed` rough, bear tee markers and checkered flags. OSM's
+  forest-clearing polygons (`Byvallen golfbana`, `62.0237° N, 14.4636° E`) show all
+  9 fairway corridors cleanly:
+  - **Sveg 1** (290 m, Par 4, HCP 17): Open meadow NNW over blind crest, 2 bunkers left. *(built)*
+  - **Sveg 2** (115 m, Par 3, HCP 15): Mat tee, pine chute NE, OB left, 3 bunkers (1 front, 2 back), plateau green. *(built)*
+  - **Sveg 3** (530 m, Par 5, HCP 3): Elevated NW bluff tee dropping over dip into S-curve double-dogleg (right then left) to far NE corner, 3 bunkers (1 left, 2 right). *(built)*
+  - **Sveg 4** (315 m, Par 4, HCP 9): Straight WSW pine corridor below Hole 3, lone pine in middle of fairway at 150 m, plateau green.
+  - **Sveg 5** (155 m, Par 3, HCP 13): Short ENE pine corridor below Hole 4, 1 bunker front-right.
+  - **Sveg 6** (425 m, Par 5, HCP 11): Elevated W tee playing ENE between Hole 5 (left) and Hole 7 (right), 1 bunker left + 1 right.
+  - **Sveg 7** (350 m, Par 4, HCP 1): Parallel to Hole 6 heading WSW, dogleg left into green with bridge + water ditch behind/left, no bunkers.
+  - **Sveg 8** (290 m, Par 4, HCP 7): Narrow pine tee opening ENE, 1 prominent right bunker.
+  - **Sveg 9** (345 m, Par 4, HCP 5): Finishing corridor SW back to the Falu-red clubhouse, 2 fairway bunkers left, lateral water hazard right at 100 m by birches.
+  *(Local reference photos live outside the repo; never commit photos.)*
+- **Tyresö Golf (`tyreso`, separate 6-hole course)**: confirmed as **Tyresö Golf** (Alec's Golf AB, Bäverbäcksvägen 14 — 18-hole par-64 parkland/woodland course along Fnyskbäcken; Tyresö GK plays the same course). The whole `1275 m × 409 m` (`76 × 236` units, `+z` = West, `+x` = South) estate (`tyresoGround`) is built on its own course from OpenStreetMap (`way 308114817` property outline, `Fnyskbäcken` stream & ditches), EU-DEM 25 m valley rim elevations, and Caddee (`caddee.se/klubb/tyreso-golf`, which hosts all 18 individual hole maps + yellow Tee-40 lengths). Hole 1 is detailed; add holes 2–6 one at a time onto `TYRESO` (and refine with owner screenshots/memory as needed). Note: keep `commons` z-cuts ~20–24 units apart on a long estate and split diagonal `burn()` reaches cleanly so `pond()` rims do not overlap (`water-spills`).
