@@ -91,20 +91,49 @@ from where it is played.
 
 ---
 
-## 0b. Home Turf — real holes (the owner, 2026-12)
+## 0b. Real courses — Svegs GK & Tyresö Golf (the owner, 2026-12)
 
-The owner's own exception to 0a: real holes, approximated, collected on one
-course (README → "Home Turf" has the recipe and sources). Open:
+The owner's own exception to 0a: real Swedish courses, approximated on their own
+shared estates (`REAL-COURSES.md` has the recipe and sources). Split into two
+courses in v1.402.0 (`sveg` and `tyreso`).
 
-1. **Sveg 3–9.** Ask the owner for the app screenshot of each hole (the
-   banguide alone is enough for a short par 3, not for a long hole's line).
-2. **One piece of ground per real course** — done for Sveg (v1.400.0,
-   README → "Home Turf"). A course that mixes real courses needs one estate
-   per real course, so keep each course's holes in a run.
-3. **Tyresö 2–18**: Tyresö Golf (Alec's Golf, 18-hole par 64; same course as
-   Tyresö GK). Whole-area estate (`tyresoGround`, OSM outline + Fnyskbäcken +
-   EU-DEM) and **Tyresö 1** are live on Home Turf; detail holes 2–18 one at a
-   time from Caddee's 18 hole maps + owner screenshots/memory.
+### Primary map & elevation source: Lantmäteriet Min Karta (no login)
+
+Use **`https://minkarta.lantmateriet.se/`** (far better than OSM or 25 m EU-DEM
+for Swedish courses):
+- **Saved local reference maps for Svegs GK** (pixel-aligned full 9-hole views
+  at `100 m` scale, stored outside the repo — **never commit images to the
+  repo**):
+  - `C:\ai\Sveg\lantmateriet_flygbild.png` — sub-meter aerial orthophoto (all 9
+    fairways, greens, bunkers, cart paths, clubhouse `121`, Byvallen farms,
+    power-line cut).
+  - `C:\ai\Sveg\lantmateriet_terrangskuggning.png` — bare-earth **LiDAR
+    hillshade** stripping away tree canopy to show every crest, pit, NW bluff,
+    valley drop, plateau green pad, bunker bowl, and ridge between holes.
+  - `C:\ai\Sveg\lantmateriet_karta.png` — topographic map with 5 m contours,
+    forest clearings, buildings, and power lines.
+- **How to use Min Karta live (for Sveg detail or Tyresö 2–6)**:
+  - Search by place name (`Byvallen`) or **SWEREF 99 TM** (`Nord Öst`) — POI
+    names return 0 hits. Sveg: `6877100 472105`; Tyresö: `6572400 684449`.
+  - Toggle `Flygbild`, `Terrängskuggning`, and `Karta` in the layer switcher.
+  - **Right-click** any tee, crest, fairway landing, or green to read exact
+    **`SWEREF 99 TM`** (direct meters!), `WGS84`, and **`Höjd` (`m ö.h.`)**
+    for accurate verticality.
+
+### Open
+
+1. **Svegs GK (`sveg`, target: all 9 holes).** Sveg 1–3 are live on
+   `svegGround()` with Scots pines (`pine: true`), `tallhed` rough, Falu-red
+   clubhouse & barns, bear tee markers (`teeBox: 4`), and checkered flags.
+   Verify v1.402.0 first (tests + `green-check` + `human-check` + `turntable`),
+   then build **Sveg 4–9** using the three saved `C:\ai\Sveg\lantmateriet_*.png`
+   layers, `svegsgk.se/banguide/` specs in `REAL-COURSES.md`, and local photos
+   in `C:\ai\Sveg` (visual reference only; never commit photos).
+2. **Tyresö Golf (`tyreso`, target: separate 6-hole course).** Whole-area
+   estate (`tyresoGround`, OSM outline + Fnyskbäcken + EU-DEM) and **Tyresö 1**
+   are live. Expand **Tyresö 2–6** later using `caddee.se/klubb/tyreso-golf` +
+   Lantmäteriet Min Karta (`6572400 684449`: `Flygbild`, `Terrängskuggning`,
+   and right-click `Höjd`).
 
 ## 0. Sculpted greens — Augusta-style (the owner's ask)
 
