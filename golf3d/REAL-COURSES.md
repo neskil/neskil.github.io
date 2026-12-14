@@ -118,9 +118,17 @@ estimate. The 20 m view puts the green about 109 m from the yellow mat and
 pin. The forward red mat is scenery. The two tee openings on 2 and 8
 keep a little more clearance for play than the tightest mapped gaps.
 
-The first crest sits about 143 m from the tee. At 7.5° right the
-`tests.html` replay carries it by a few metres with a 90% swing.
-A full drive finishes near the recorded 204 m. Keep `LONG_M` unchanged. Sveg uses
+On 7 the yellow tee and green centre measured on Flygbild are near
+(44, 76.6) and (21.2, 17.6) in estate coordinates. The approach turns
+left past the cabin. The game keeps the tee about 11 m and the green
+about 16 m from those positions to fit the enlarged green, ditch and
+neighbouring holes. The tee to pin distance is about 349 m.
+
+The first crest was mapped at about 143 m. The owner's preferred
+contour puts it about 160 m out in the game. At 7.5° right the
+`tests.html` replay lands on the climb with a 90% swing. A full drive
+carries the crest and finishes near the recorded 204 m.
+Keep `LONG_M` unchanged. Sveg uses
 a local driver at power 23.1 and `estate.overdrawGain` to retain a fifth of the extra power past full
 on lofted clubs. The swing, preview and distance estimates use the
 same calibration. Putts and other courses retain their usual power.

@@ -8395,6 +8395,16 @@
             }
             assert('the third and eighth greens have four traps each',
                 traps(nine[2]).length === 4 && traps(nine[7]).length === 4);
+            var seventh = nine[6], seventhGreen = seventh.pads.find(function (p) {
+                return p.kind === 'green' && P.padContains(p, seventh.cup.x, seventh.cup.z);
+            });
+            // Min Karta yellow tee and green in the shared Byvallen frame.
+            // Leave room for the larger playing surface and the ditch.
+            assert('the seventh finishes at the south end of the dogleg, beyond the cabin',
+                seventhGreen && Math.hypot(seventh.tee.x - 44, seventh.tee.z - 76.6) < 3 &&
+                Math.hypot(seventhGreen.x + seventhGreen.w / 2 - 21.2,
+                    seventhGreen.z + seventhGreen.d / 2 - 17.6) < 3.5 &&
+                Math.abs(Math.hypot(seventh.cup.x - seventh.tee.x, seventh.cup.z - seventh.tee.z) * C.LONG_M - 350) < 5);
             var ninth = nine[8], landing = traps(ninth);
             assert('the ninth plays past the drive traps before the water by the home green',
                 landing.length === 2 && landing.every(function (p) {
