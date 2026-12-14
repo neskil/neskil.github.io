@@ -6598,10 +6598,14 @@
             m.castShadow = true;
             dg.add(m);
         } else if (kind === 'footbridge') {
-            // Flush timber crossing on the dry strip between the two burns.
+            // Timber crossings at Sveg. Bed the stringers in the banks so
+            // the planks clear the rough without floating above the ground.
             if (!M.plank) M.plank = new THREE.MeshLambertMaterial({ color: 0x805939 });
-            for (i = -7; i <= 7; i++) box(0.17, 0.075, 0.82, M.plank, i * 0.18, 0.11, 0);
-            for (i = -1; i <= 1; i += 2) box(2.7, 0.11, 0.065, M.roof, 0, 0.16, i * 0.42);
+            for (i = -7; i <= 7; i++) box(0.17, 0.075, 0.82, M.plank, i * 0.18, 0.17, 0);
+            for (i = -1; i <= 1; i += 2) {
+                box(2.65, 0.32, 0.12, M.plank, 0, -0.02, i * 0.32);
+                box(2.7, 0.11, 0.065, M.roof, 0, 0.22, i * 0.42);
+            }
         } else if (kind === 'net') {
             /* Home Turf's (courses.js → svegGround): a safety net on two
                posts, `w` long along the prop's own x, drawn see-through. */
