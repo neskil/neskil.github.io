@@ -944,7 +944,7 @@
                 <button type="button" class="shelf-head" aria-expanded="true" aria-controls="shelf-lab-body">
                     <span class="shelf-icon" aria-hidden="true">🧪</span>
                     <span class="shelf-text"><span class="shelf-title">Labs</span><span class="shelf-blurb">Things to poke at, with no score to keep.</span></span>
-                    <span class="shelf-count">6</span>
+                    <span class="shelf-count">7</span>
                     <svg class="shelf-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                 </button>
             </h2>
@@ -1003,6 +1003,56 @@
                                     <p class="peek-text">Ten interactive 3D visualizations behind one switcher: opens on a ray-traced black hole with gravity lensing and a light-path diagram, then world trade on a globe, this site drawn as a city, a particle morph field, a raymarched nebula, three flocks nobody steers, a Mandelbulb fractal, strange attractors, real water, and Rainmaker — an island worn down by rain.</p>
                                 </div>
                                 <a class="peek-launch" href="viz-poc/index.html?v=1.1.1">Open <svg viewBox="0 0 24 24">
+                                        <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2"
+                                            stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                                    </svg></a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card flip-card" id="card-laser-forest">
+                        <div class="card-flip-inner">
+                            <button type="button" class="card-face card-face-front flip-open" aria-expanded="false"
+                                aria-controls="card-laser-forest-panel">
+                                <div>
+                                    <div class="card-icon">
+                                        <svg viewBox="0 0 24 24">
+                                            <path d="M3 21h18"/>
+                                            <path d="M8 7.5l-4 7.5h8z" fill="currentColor" fill-opacity="0.12"/>
+                                            <path d="M8 15v6"/>
+                                            <path d="M16.5 10l-3.3 6h6.6z" fill="currentColor" fill-opacity="0.12"/>
+                                            <path d="M16.5 16v5"/>
+                                            <path d="M12 2.6L8 7.5M12 2.6l4.5 7.4M12 2.6V13" stroke-dasharray="1.3 1.7" opacity="0.75"/>
+                                            <circle cx="12" cy="2.6" r="1.3" fill="currentColor" stroke="none"/>
+                                        </svg>
+                                    </div>
+                                    <h3 class="card-title">Laser Forest</h3>
+                                    <p class="card-desc">Sweden's forests as a survey laser saw them, in 3D. Opens on a golf
+                                        course in Sveg: strip the trees away, or stream any place in the country.</p>
+                                    <div class="card-stat-chip">
+                                        <span class="stat-icon">🌲</span> 14,148 trees, nine holes
+                                    </div>
+                                </div>
+                            </button>
+                            <div class="card-face card-face-back peek-back" id="card-laser-forest-panel" role="dialog" aria-modal="true"
+                                aria-label="Laser Forest">
+                                <button type="button" class="card-close" data-flip-close aria-label="Close">
+                                    <svg viewBox="0 0 24 24">
+                                        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"
+                                            stroke-linecap="round" />
+                                    </svg>
+                                </button>
+                                <div class="peek-shot">
+                                    <img data-src="assets/preview/laser-forest.webp" alt="A golf course cut through pine forest, seen from above at an angle in 3D, its nine holes marked with numbered rings." width="800" height="420"
+                                        decoding="async">
+                                    <img data-src="assets/preview/laser-forest-2.webp" alt="The same course with the forest stripped away: pale fairway corridors cut into darker forest floor, with tee-to-green lines drawn on them." width="800" height="420"
+                                        decoding="async">
+                                </div>
+                                <div class="peek-body">
+                                    <div class="peek-title">Laser Forest</div>
+                                    <p class="peek-text">Lantmäteriet's 2022 laser scan of Svegs GK turned into a model: the bare ground under the pines, coloured by how strongly it returned the laser so the fairways shine, and 14,148 trees found in the canopy. Strip the forest away or colour it by height, then pick any place in Sweden on the map, stream its scan (millions of points, with a free Geotorget account) and replay the flight that made it.</p>
+                                </div>
+                                <a class="peek-launch" href="laser-forest/index.html?v=1.0.0">Open <svg viewBox="0 0 24 24">
                                         <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2"
                                             stroke-linecap="round" stroke-linejoin="round" fill="none" />
                                     </svg></a>
@@ -1566,7 +1616,7 @@
             <span style="white-space:nowrap">&ldquo;neskil&rdquo;</span> comes from. All rights reserved.</p>
     </footer>
 
-    <script src="js/home.js?v=8"></script>
+    <script src="js/home.js?v=9"></script>
 </body>
 
 </html>

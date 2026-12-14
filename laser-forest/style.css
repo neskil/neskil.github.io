@@ -1,0 +1,715 @@
+/* Laser Forest — the page's chrome.
+ *
+ * Carried over from the 3D Observatory (viz-poc/style.css): dark slate,
+ * glass panels, one accent. The canvas is the page; everything here folds
+ * away. What differs: one scene, so no row of scene chips at the bottom; a second, wider panel
+ * for the data source (with its map), and the laser data box's own styles.
+ */
+
+:root {
+    --bg-deep: #070b16;
+    /* Dark, but a step up from the near-black the first pass had. The panels
+       sit slightly above the background rather than dissolving into it, and
+       the secondary ink is bright enough to read at 0.7rem on a phone in
+       daylight. Still unmistakably dark mode — this is a lift, not a flip. */
+    --ink: #eaf0f8;
+    --ink-dim: #aab8ca;
+    --ink-faint: #7f8fa4;
+
+    /* Overwritten per scene by VizApp.setAccent(). */
+    --accent: #38bdf8;
+    --accent-rgb: 56, 189, 248;
+
+    --panel: rgba(26, 36, 58, 0.70);
+    --panel-line: rgba(160, 178, 200, 0.20);
+    --radius: 11px;
+    --shadow: 0 10px 30px rgba(2, 6, 23, 0.5);
+
+    --gap: 0.55rem;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; }
+
+/* The panels below set `display` on a class, and a class selector beats the
+   user-agent sheet's `[hidden] { display: none }` — so without this every
+   element the shell folds away with `.hidden = true` stays on screen. */
+[hidden] { display: none !important; }
+
+html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--ink);
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+}
+
+/* The canvas is the page. Everything else floats over it. */
+#stage {
+    position: fixed;
+    inset: 0;
+    display: block;
+    touch-action: none;
+}
+
+/* The renderer is called with updateStyle off, so the canvas element carries
+   no CSS size of its own and would lay out at its buffer's pixel dimensions.
+   That is wrong in both directions: on a retina screen the buffer is twice the
+   viewport and the canvas overflows it, and whenever a scene's quality ladder
+   drops the pixel ratio the buffer shrinks and the canvas stops covering the
+   page. Pinning it to the viewport lets the buffer be any size it likes and
+   the browser scale it to fit — which is the entire point of rendering at a
+   lower resolution. */
+#stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+
+.glass {
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: var(--radius);
+    backdrop-filter: blur(13px) saturate(1.15);
+    -webkit-backdrop-filter: blur(13px) saturate(1.15);
+    box-shadow: var(--shadow);
+}
+
+/* ---------- folding the whole interface away ---------- */
+
+#chrome {
+    transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+#chrome.hidden {
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+}
+
+.reveal {
+    position: fixed;
+    top: calc(0.5rem + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid var(--panel-line);
+    border-radius: 999px;
+    background: rgba(26, 36, 58, 0.66);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--ink-dim);
+    cursor: pointer;
+    transition: color 0.2s ease, background 0.2s ease;
+}
+
+.reveal:hover { color: var(--ink); background: rgba(34, 46, 72, 0.85); }
+.reveal svg { width: 17px; height: 17px; }
+
+/* ---------- icon buttons ---------- */
+
+.icon-btn {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 auto;
+    padding: 0;
+    border-radius: 9px;
+    color: var(--ink-dim);
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.18s ease, background 0.18s ease;
+}
+
+.icon-btn.flat {
+    background: transparent;
+    border: none;
+    font: inherit;
+}
+
+.icon-btn svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.icon-btn:hover { color: var(--ink); background: rgba(148, 163, 184, 0.12); }
+
+.icon-btn[aria-pressed="true"] {
+    color: #fff;
+    background: rgba(var(--accent-rgb), 0.20);
+}
+
+/* Two glyphs in one button; only the one matching the state is drawn. */
+#btn-full .ico-shrink { display: none; }
+#btn-full[aria-pressed="true"] .ico-expand { display: none; }
+#btn-full[aria-pressed="true"] .ico-shrink { display: block; }
+
+/* ---------- top bar ---------- */
+
+.topbar {
+    position: fixed;
+    top: calc(var(--gap) + env(safe-area-inset-top, 0px));
+    left: var(--gap);
+    right: var(--gap);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    pointer-events: none;
+}
+
+.topbar > * { pointer-events: auto; }
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 32px;
+    padding: 0 0.7rem;
+    min-width: 0;
+}
+
+.brand-name {
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 0.88rem;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+
+.tool-group {
+    display: flex;
+    align-items: center;
+    gap: 0.1rem;
+    margin-left: auto;
+    padding: 0 0.15rem;
+    height: 32px;
+}
+
+/* ---------- scene notes ---------- */
+
+.info-card {
+    position: fixed;
+    left: var(--gap);
+    bottom: calc(2.1rem + var(--safe-b));
+    z-index: 9;
+    width: min(21rem, calc(100vw - var(--gap) * 2));
+    padding: 0.7rem 0.8rem;
+}
+
+.info-title {
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 0 0 0.25rem;
+    color: #fff;
+}
+
+.info-text {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--ink-dim);
+}
+
+.info-hint {
+    margin: 0.45rem 0 0;
+    font-size: 0.72rem;
+    color: rgba(var(--accent-rgb), 0.92);
+}
+
+/* ---------- controls ---------- */
+
+.panel {
+    position: fixed;
+    top: calc(3.1rem + env(safe-area-inset-top, 0px));
+    right: var(--gap);
+    z-index: 11;
+    width: min(18rem, calc(100vw - var(--gap) * 2));
+    max-height: min(40rem, calc(100vh - 5.6rem));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.5rem 0.4rem 0.75rem;
+    border-bottom: 1px solid var(--panel-line);
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+}
+
+.panel-close {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-faint);
+    cursor: pointer;
+}
+
+.panel-close:hover { color: var(--ink); background: rgba(148, 163, 184, 0.12); }
+.panel-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+.panel-body {
+    padding: 0.6rem 0.75rem 0.75rem;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.ctl { margin-bottom: 0.75rem; }
+.ctl:last-child { margin-bottom: 0; }
+
+.ctl-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.28rem;
+}
+
+.ctl-label {
+    font-size: 0.75rem;
+    color: var(--ink-dim);
+}
+
+.ctl-value {
+    font-family: ui-monospace, 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+
+/* A range input styled to match rather than left as the platform's. The
+   track carries the accent so the panel retints with the scene. */
+.ctl input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right,
+        rgba(var(--accent-rgb), 0.85) 0 var(--fill, 50%),
+        rgba(148, 163, 184, 0.22) var(--fill, 50%) 100%);
+    outline: none;
+    cursor: pointer;
+}
+
+.ctl input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--accent);
+    cursor: pointer;
+}
+
+.ctl input[type="range"]::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--accent);
+    cursor: pointer;
+}
+
+.ctl-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.3rem 0;
+    border: none;
+    background: transparent;
+    color: var(--ink-dim);
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.ctl-switch {
+    position: relative;
+    width: 32px;
+    height: 18px;
+    flex: 0 0 auto;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.24);
+    transition: background 0.18s ease;
+}
+
+.ctl-switch::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.ctl-toggle[aria-pressed="true"] { color: var(--ink); }
+.ctl-toggle[aria-pressed="true"] .ctl-switch { background: rgba(var(--accent-rgb), 0.55); }
+.ctl-toggle[aria-pressed="true"] .ctl-switch::after { transform: translateX(14px); background: #fff; }
+
+.ctl-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.ctl-choice {
+    padding: 0.28rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: rgba(148, 163, 184, 0.10);
+    color: var(--ink-dim);
+    font: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.ctl-choice:hover { color: var(--ink); }
+
+.ctl-choice[aria-pressed="true"] {
+    color: #fff;
+    background: rgba(var(--accent-rgb), 0.18);
+    border-color: rgba(var(--accent-rgb), 0.45);
+}
+
+.ctl-action {
+    width: 100%;
+    padding: 0.4rem;
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
+    border-radius: 8px;
+    background: rgba(var(--accent-rgb), 0.12);
+    color: #fff;
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ctl-action:hover { background: rgba(var(--accent-rgb), 0.24); }
+
+.panel-empty {
+    font-size: 0.75rem;
+    color: var(--ink-faint);
+    line-height: 1.5;
+}
+
+/* ---------- readout ---------- */
+
+.readout {
+    position: fixed;
+    top: calc(3.1rem + env(safe-area-inset-top, 0px));
+    right: var(--gap);
+    z-index: 9;
+    width: min(13.5rem, calc(100vw - var(--gap) * 2));
+    padding: 0.6rem 0.7rem;
+    font-size: 0.74rem;
+    opacity: 0;
+    transform: translateY(-5px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.readout.show { opacity: 1; transform: none; }
+
+/* The panels and the readout want the same corner; a panel is what the
+   reader asked for, so the readout steps aside while one is open. */
+#chrome.panel-open .readout { display: none; }
+
+.readout-title {
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: #fff;
+    margin-bottom: 0.35rem;
+}
+
+.readout-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.7rem;
+    padding: 0.12rem 0;
+    color: var(--ink-dim);
+}
+
+.readout-row b {
+    color: var(--ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.readout-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.5rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 7px;
+    border: 1px solid rgba(var(--accent-rgb), 0.4);
+    background: rgba(var(--accent-rgb), 0.12);
+    color: #fff;
+    font-size: 0.73rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.readout-link:hover { background: rgba(var(--accent-rgb), 0.24); }
+
+/* ---------- legend ----------
+   One line, not a box. Colour alone never carries an encoding, so this is
+   not optional — but it does not need a panel to say four short words. */
+
+.legend {
+    position: fixed;
+    left: var(--gap);
+    right: var(--gap);
+    bottom: calc(var(--gap) + var(--safe-b));
+    z-index: 9;
+    display: flex;
+    gap: 0.75rem;
+    padding: 0 0.1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    font-size: 0.7rem;
+    color: var(--ink-dim);
+    text-shadow: 0 1px 6px rgba(3, 7, 18, 0.9);
+    pointer-events: none;
+}
+
+.legend::-webkit-scrollbar { display: none; }
+
+.legend-row {
+    display: flex;
+    align-items: center;
+    gap: 0.32rem;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+
+.legend-chip {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex: 0 0 auto;
+    box-shadow: 0 0 6px currentColor;
+}
+
+.legend-bar {
+    width: 5px;
+    height: 11px;
+    flex: 0 0 auto;
+    border-radius: 1px;
+    background: linear-gradient(to top, #1e3a5f, #7dd3fc);
+}
+
+.legend-plot {
+    width: 10px;
+    height: 8px;
+    flex: 0 0 auto;
+    border-radius: 2px;
+    border: 1px solid rgba(125, 211, 252, 0.7);
+    background: rgba(125, 211, 252, 0.16);
+}
+
+.legend-ramp {
+    width: 20px;
+    height: 7px;
+    flex: 0 0 auto;
+    border-radius: 2px;
+    background: linear-gradient(to right, #123049, #2f6f9e, #8ad4fb);
+}
+
+
+
+
+
+
+
+
+
+/* ---------- perf counter ---------- */
+
+#fps {
+    position: fixed;
+    right: var(--gap);
+    bottom: calc(var(--gap) + var(--safe-b));
+    z-index: 10;
+    padding: 0.16rem 0.4rem;
+    border-radius: 6px;
+    background: rgba(26, 36, 58, 0.5);
+    color: var(--ink-faint);
+    font-family: ui-monospace, 'JetBrains Mono', monospace;
+    font-size: 0.64rem;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+/* ---------- boot / failure ---------- */
+
+#boot {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    background: var(--bg-deep);
+    transition: opacity 0.45s ease;
+}
+
+#boot.gone { opacity: 0; pointer-events: none; }
+
+.boot-inner { text-align: center; max-width: 30rem; padding: 1.5rem; }
+
+.boot-title {
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 0.45rem;
+}
+
+.boot-text { color: var(--ink-dim); font-size: 0.85rem; line-height: 1.55; }
+.boot-text a { color: var(--accent); }
+
+.boot-spinner {
+    width: 28px;
+    height: 28px;
+    margin: 0 auto 0.9rem;
+    border: 2px solid rgba(148, 163, 184, 0.22);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: boot-spin 0.9s linear infinite;
+}
+
+@keyframes boot-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .boot-spinner { animation: none; }
+    #chrome, .readout { transition: none; }
+}
+
+/* ---------- phones ----------
+   Little changes, because the layout above was already written for a small
+   screen. The notes card is the one thing that must not become a wall. */
+
+@media (max-width: 680px) {
+    #fps { display: none; }
+    .info-card {
+        left: var(--gap);
+        right: var(--gap);
+        width: auto;
+        max-height: 40vh;
+        overflow-y: auto;
+    }
+    .panel { max-height: calc(100vh - 6.4rem); }
+}
+
+/* A landscape phone has almost no vertical room; the notes card is the first
+   thing to give it back. */
+@media (max-height: 460px) {
+    .info-card { max-height: 42vh; overflow-y: auto; }
+    .legend { bottom: calc(var(--gap) + var(--safe-b)); }
+}
+
+/* ---------- the Data panel ---------- */
+
+.panel-wide { width: min(23rem, calc(100vw - var(--gap) * 2)); }
+
+.ctl-action.primary {
+    background: rgba(var(--accent-rgb), 0.32);
+    border-color: rgba(var(--accent-rgb), 0.7);
+}
+
+.ctl-action:disabled { opacity: 0.45; cursor: default; }
+
+.laser-data { display: grid; gap: 0.45rem; font-size: 0.74rem; color: var(--ink-dim); line-height: 1.45; }
+.laser-data .laser-status { color: var(--ink); }
+.laser-data .laser-status.bad, .laser-data .laser-tile.bad { color: #fca5a5; }
+.laser-data .laser-tile { color: var(--ink); font-size: 0.72rem; min-height: 1.1em; }
+.laser-data .laser-note { color: var(--ink-faint); font-size: 0.68rem; }
+.laser-data .laser-note b { color: var(--ink-dim); font-weight: 600; }
+.laser-data a { color: var(--ink-dim); }
+.laser-data input[type="text"],
+.laser-data input[type="password"] {
+    width: 100%;
+    min-width: 0;
+    padding: 0.42rem 0.5rem;
+    border: 1px solid var(--panel-line);
+    border-radius: 7px;
+    background: rgba(7, 11, 22, 0.55);
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;   /* below 16px iOS zooms the page on focus */
+}
+.laser-data input:focus { outline: none; border-color: rgba(var(--accent-rgb), 0.6); }
+.laser-data form { margin: 0; }
+.laser-data .laser-pair, .laser-data .laser-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+.laser-data .ctl-action { margin: 0; }
+.laser-data input[type="file"] { display: none; }
+.laser-data .laser-bar { height: 3px; border-radius: 2px; background: rgba(148, 163, 184, 0.18); overflow: hidden; }
+.laser-data .laser-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.3s ease; }
+
+/* The place picker. Tiles are positioned by transform; the overlay SVG draws
+   the chosen tile's footprint, the pin and Svegs GK. */
+.laser-map { height: 15rem; border-radius: 8px; border: 1px solid var(--panel-line); }
+.tmap { position: relative; overflow: hidden; background: #1b2638; touch-action: none; cursor: crosshair; user-select: none; }
+.tmap-layer { position: absolute; inset: 0; filter: saturate(0.75) brightness(0.92); }
+.tmap-layer img { position: absolute; left: 0; top: 0; width: 256px; height: 256px; pointer-events: none; }
+.tmap-over { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.tmap-tile { fill: rgba(var(--accent-rgb), 0.16); stroke: var(--accent); stroke-width: 2; }
+.tmap-pin path { fill: #ef4444; stroke: #fff; stroke-width: 1.5; }
+.tmap-pin circle { fill: #fff; }
+.tmap-home circle { fill: #fbbf24; stroke: #1b2638; stroke-width: 2; }
+.tmap-home text { font: 600 11px 'Inter', system-ui, sans-serif; fill: #1b2638; paint-order: stroke; stroke: rgba(255, 255, 255, 0.85); stroke-width: 3px; }
+.tmap-zoom { position: absolute; right: 6px; top: 6px; display: grid; gap: 3px; }
+.tmap-zoom button {
+    width: 28px; height: 28px; padding: 0;
+    border: 1px solid rgba(0, 0, 0, 0.25); border-radius: 6px;
+    background: rgba(255, 255, 255, 0.9); color: #1b2638;
+    font: 600 16px/1 system-ui, sans-serif; cursor: pointer;
+}
+.tmap-credit {
+    position: absolute; right: 0; bottom: 0; padding: 1px 5px;
+    background: rgba(255, 255, 255, 0.78); color: #333; font-size: 10px;
+    border-top-left-radius: 5px;
+}
+.tmap-credit a { color: #1d4ed8; }
+
+@media (max-width: 680px) {
+    .laser-map { height: 13rem; }
+}
