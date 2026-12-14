@@ -19,7 +19,7 @@ import { dumpDom } from './chrome.mjs';
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'surprise', 'assets']);
 const CONCURRENCY = Number(process.env.TEST_CONCURRENCY) || 4;
 const NORMAL_TIMEOUT_MS = Number(process.env.TEST_TIMEOUT_MS) || 180000;
-const HEAVY_TIMEOUT_MS = Number(process.env.TEST_HEAVY_TIMEOUT_MS) || 600000;
+const HEAVY_TIMEOUT_MS = Number(process.env.TEST_HEAVY_TIMEOUT_MS);
 const HEAVY_SUITES = ['golf3d/tests.html', 'golf/tests.html', 'golf3d/shader-tests.html', 'golf/ui-tests.html'];
 
 async function findSuites(dir = ROOT, out = []) {
@@ -87,13 +87,13 @@ export function parseSummary(dom) {
 
 async function runSuite(origin, path) {
     const started = Date.now();
-    const heavy = HEAVY_SUITES.includes(path.replace(/\\/g, '/'));
-    const timeoutMs = heavy ? HEAVY_TIMEOUT_MS : NORMAL_TIMEOUT_MS;
+    const suite = path.replace(/\\/g, '/');
+    // The Sveg nine pushed a passing golf3d run to 609 s on a busy
+    // desktop. Give its logic and shader runs headroom when Chrome is
+    // competing for CPU. An explicit heavy-suite limit still wins.
+    const heavyLimit = HEAVY_TIMEOUT_MS || (suite.startsWith('golf3d/') ? 1200000 : 600000);
+    const timeoutMs = HEAVY_SUITES.includes(suite) ? heavyLimit : NORMAL_TIMEOUT_MS;
     try {
-        /* The heavy suites get extra wall clock (default 600s, override with
-           TEST_HEAVY_TIMEOUT_MS). golf3d/shader-tests.html reached 334s on CI
-           at v1.338.0 before orbital and lyngvik landed, and 353s on a loaded
-           desktop against the old 360s cap — a slow suite read as a hung one. */
         const dom = await dumpDom(`${origin}/${path}`, { timeoutMs });
         return { path, ...parseSummary(dom), ms: Date.now() - started };
     } catch (err) {
