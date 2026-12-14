@@ -287,12 +287,18 @@ window.G3 = window.G3 || {};
         }
     }
 
-    // A low rubber lip and inset turf on the flat top of the second tee.
+    // Timber-edged turf mats on the bank beside the short property net.
     function teeMat(b, hole, it) {
         var g = groundAt(hole, it.x, it.z);
         if (!g) return;
-        b.add(T.box, 0x222923, it.x, g.y + 0.008, it.z, 0.94, 0.022, 0.67, it.yaw);
-        b.add(T.box, 0x21563b, it.x, g.y + 0.021, it.z, 0.88, 0.006, 0.61, it.yaw);
+        b.add(T.box, 0x855b39, it.x, g.y - 0.01, it.z, 0.48, 0.06, 0.48, it.yaw);
+        b.add(T.box, 0x21563b, it.x, g.y + 0.021, it.z, 0.41, 0.006, 0.41, it.yaw);
+        if (it.variant === 1) {
+            for (var k = -1; k <= 1; k += 2) {
+                b.add(T.box, 0xb53925, it.x + k * 0.38 * Math.cos(it.yaw), g.y + 0.035,
+                    it.z - k * 0.38 * Math.sin(it.yaw), 0.09, 0.09, 0.12, it.yaw);
+            }
+        }
     }
 
     function teeMarker(b, hole, it) {

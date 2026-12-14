@@ -105,21 +105,22 @@ are approximations. No imagery is distributed.
 
 [Min Karta](https://minkarta.lantmateriet.se/) spot checks, in metres above
 sea level, put the first tee near 368, the dip at 366 and the crest at
-370. The second mat is about 368, its green 370 and the third tee 369.
+370. The second tee reads about 367, its green 370 and the third tee 369.
 The third drops to about 353 and returns to 357. The fourth green reads
 358, the fifth 364 and the remaining greens about 358–359. Preserve these
 relationships when tuning the banks. The game rounds the slopes for
 playability and spreads neighbouring features to clear the larger greens.
 
 Hole 2 uses a 7.5 m run of net on timber poles. Its 10 m height is a visual
-estimate. The tee and green are about 107 m apart on the aerial, the card
-says 115 m and the in-game line to the offset cup is about 113 m.
+estimate. The 20 m view puts the green about 109 m from the yellow mat and
+115 m from the rear of the tee bank. The game plays about 113 m to its
+pin. The forward red mat is scenery. The two tee openings on 2 and 8
+keep a little more clearance for play than the tightest mapped gaps.
 
-The first crest sits about 160 m from the tee. The regression in
-`tests.html` plays the line about 7.5° right, with a normal full drive
-finishing near the recorded 204 m. Keep `LONG_M` unchanged. Sveg uses
-a local driver at power 23.1 and
-`estate.overdrawGain` to retain a fifth of the extra power past full
+The first crest sits about 143 m from the tee. At 7.5° right the
+`tests.html` replay carries it by a few metres with a 90% swing.
+A full drive finishes near the recorded 204 m. Keep `LONG_M` unchanged. Sveg uses
+a local driver at power 23.1 and `estate.overdrawGain` to retain a fifth of the extra power past full
 on lofted clubs. The swing, preview and distance estimates use the
 same calibration. Putts and other courses retain their usual power.
 

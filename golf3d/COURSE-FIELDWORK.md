@@ -23,16 +23,17 @@ Sveg 2, yellow, par 3, 115 m. Read from zoomed Flygbild and Terrängskuggning. H
 
 | Feature | N | E | Height | Along | Left | Rise |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Back mat | 6877038 | 471747 | 368 | 0 | 0 | 0 |
-| Forward pad | 6877050 | 471758 | 368 | 16 | −1 | 0 |
-| Pine gap | 6877084 | 471784 | 369 | 59 | 1 | 1 |
-| Short trap | 6877111 | 471805 | 369 | 93 | 3 | 1 |
-| Green centre | 6877120 | 471816 | 370 | 107 | 0 | 2 |
-| Back left trap | 6877131 | 471815 | 369 | 115 | 8 | 1 |
-| Back right trap | 6877123 | 471830 | 368 | 118 | −9 | 0 |
-| Third tee | 6877149 | 471797 | 369 | 117 | 33 | 1 |
+| Back edge of bank | 6877033 | 471745 | 367 | −6 | 0 | 0 |
+| Yellow mat | 6877038 | 471749 | 367 | 0 | 0 | 0 |
+| Red mat | 6877049 | 471761 | 368 | 16 | −2 | 1 |
+| Pine gap | 6877082 | 471780 | 369 | 54 | 3 | 2 |
+| Short trap | 6877109 | 471806 | 369 | 91 | 0 | 2 |
+| Green centre | 6877123 | 471817 | 370 | 109 | 0 | 3 |
+| Back left trap | 6877133 | 471815 | ~370 | 115 | 8 | ~3 |
+| Back right trap | 6877126 | 471826 | 370 | 117 | −5 | 3 |
+| Third tee | 6877150 | 471797 | 369 | 117 | 32 | 2 |
 
-The picked line runs northeast, about 40° clockwise from grid north. It measures 107 m to the visible centre, 8 m shorter than the guide. Keep both readings. A slightly raised mat faces a narrow opening, with trees separating the right edge from the fifth green. The owner describes a 5–10 m run of protective net on log poles on the private-property side to the left. Net height is an estimate. The green and next tee sit on the same high shelf. The steep drop comes **after** turning onto three.
+The picked line runs northeast, about 39° clockwise from grid north. The 20 m aerial shows why the guide's 115 m differs from the 109 m line to the centre. The back edge of the tee bank is another 6 m behind the mat. A slightly raised mat faces a narrow opening, with trees separating the right edge from the fifth green. The owner describes a 5–10 m run of protective net on log poles on the private-property side to the left. Net height is an estimate. The green and next tee sit on the same high shelf. The steep drop comes **after** turning onto three.
 
 ## What the builder checks
 

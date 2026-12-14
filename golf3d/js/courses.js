@@ -11008,30 +11008,32 @@
                 cup: { x: green[0] + dx, z: green[1] + dz }, rise: rise, blurb: blurb };
         }
         return {
+            red: { x: 62.38, z: 1.05 },
             holes: [
                 hole(1, 4, 3, 0, [54.7, 0, 3.6, 3.8], 1, -1.1, 0.24,
-                    'Climb the blind meadow crest. Drive right of the pines to open up the approach past the hollow and the two left bunkers.'),
+                    'Climb the blind meadow crest. Drive right of the birches to open up the approach past the hollow and the two left bunkers.'),
                 hole(2, 3, 61.3, -1.7, [71, 15.1, 3.1, 3.2], 0.7, 0.9, 0.19,
                     'From the mat through a narrow pine chute to a raised green. One trap short, two behind and out of bounds on the left.'),
                 hole(3, 5, 78.4, 13.7, [77, 108.5, 3.5, 3.9], -1.1, 0.9, 0.24,
-                    'Down from the bluff into the hollow. Follow the S through the pines, then turn back left to a green ringed by three traps.'),
+                    'Down from the bluff into the hollow. Follow the S through the pines, then turn back left to a green flanked by two pairs of traps.'),
                 hole(4, 4, 66.5, 108, [70.5, 51.8, 3.6, 3.8], -1.1, -0.9, 0.23,
                     'Pick a side of the lone pine at 150 m. Take enough club to clear the face of the plateau.'),
                 hole(5, 3, 60.3, 52.8, [58.5, 25.5, 3.2, 3.5], 0.8, -0.8, 0.21,
                     'A long iron through a window in the pines. The front-right bunker guards the flag. There is room to miss left.'),
-                hole(6, 5, 49.5, 16.5, [46.5, 94, 3.5, 4.1], 1.1, 1, 0.24,
+                hole(6, 5, 47, 16.5, [46.5, 94, 3.5, 4.1], 1.1, 1, 0.24,
                     'From the high tee down the long clearing. Stay left of the hollow for a view round the bend between the two bunkers.'),
                 hole(7, 4, 43, 84, [32.2, 22.4, 3.7, 3.5], -1.1, -0.8, 0.22,
                     'Keep right to see round the left dogleg. The ditch curls behind the green and down its left side to the crossing.'),
                 hole(8, 4, 22, 29, [32.2, 79.8, 3.4, 3.8], -1.1, 1, 0.23,
-                    'Thread the tee shot through the narrow opening. The fairway widens beyond it, with sand tight against the right of the green.'),
+                    'Thread the tee shot through the narrow opening. The fairway widens beyond it, past three traps on the left and a fourth behind the green on the right.'),
                 hole(9, 4, 21.7, 75.5, [4.5, 15.8, 3.8, 3.6], -0.9, -0.8, 0.23,
-                    'Back to the red clubhouse. Watch the birches by the water on the right, then the pair of fairway bunkers on the left.')
+                    'Back to the red clubhouse. Pass the two left fairway traps, then keep the approach clear of the water and birches short right.')
             ],
             decor: [
                 net(54, -7, { w: 5 }), hedge(65.8, -10.5, { w: 13, yaw: Math.PI / 2 }),
                 farmhouse(-3, 4, { yaw: 1.45 }), farmhouse(-5, 0, { yaw: 1.52, variant: 1 }),
                 farmhouse(-4, 13, { yaw: 1.5, variant: 1 }),
+                farmhouse(32, -10.5, { yaw: 1.15 }), farmhouse(38, -13, { yaw: 1.25, variant: 1 }),
                 farmhouse(69, -7, { yaw: 1.4 }), farmhouse(67, -9, { yaw: 1.5, variant: 1 }),
                 farmhouse(70, -13, { yaw: 1.8 }), farmhouse(69, -17, { yaw: 1.9, variant: 1 }),
                 farmhouse(74, -1, { yaw: 1.1 }), farmhouse(75, -20, { yaw: 1.5 }),
@@ -11075,16 +11077,16 @@
             row(8,  [64, 68]),
             row(12, [65, 70]),
             row(16, [67, 73]),
-            row(27, [7, 12]),
-            row(34, [10, 15, 33, 39, 48, 53, 57, 62, 80, 88]),
-            row(40, [11, 17, 36, 42, 47, 54, 58, 62, 84, 91]),
-            row(46, [11, 17, 22, 27, 38, 44, 48, 54, 85, 92]),
-            row(54, [12, 18, 23, 29, 39, 45, 48, 55, 83, 90]),
-            row(61, [13, 18, 24, 30, 39, 45, 49, 56, 69, 75, 79, 86]),
-            row(69, [26, 32, 40, 45, 49, 55, 66, 72, 76, 82]),
-            row(76, [28, 35, 49, 54, 64, 70, 75, 81]),
-            row(84, [47, 53, 63, 70, 74, 81]),
-            row(90, [45, 51, 63, 69, 74, 81]),
+            row(27, [3, 9]),
+            row(34, [8, 15, 33, 38, 49, 54, 57, 62, 84, 91]),
+            row(40, [10, 17, 37, 42, 50, 56, 58, 62, 88, 95]),
+            row(46, [11, 18, 23, 28, 40, 45, 51, 57, 89, 96]),
+            row(54, [13, 18, 25, 31, 41, 47, 52, 58, 87, 94]),
+            row(61, [14, 19, 26, 32, 42, 47, 52, 58, 69, 74, 84, 91]),
+            row(69, [27, 33, 42, 47, 51, 56, 67, 71, 81, 88]),
+            row(76, [28, 34, 49, 54, 66, 70, 79, 86]),
+            row(84, [47, 52, 65, 70, 77, 84]),
+            row(90, [45, 50, 65, 69, 76, 83]),
             row(96, [64, 69, 74, 81]),
             row(104,[74, 80]),
             row(118,[])
@@ -11094,27 +11096,29 @@
         shape(ground, [
             // The meadow and NW shelf stand ~10 m above the return loop.
             mesa(20, -15, 23, 8.2, 1.68), mesa(75, -9, 28.9, 6.3, 1.68),
-            trough(32, -4, 32, 1, 11, 0.58), hill(39, -7.5, 4.7, -1.05),
-            hill(17, 0, 9, -0.4), hill(43, 4, 7.1, 0.68),
-            mesa(71, 15.1, 4.5, 5.6, 0.39),
-            // A little built-up pad for the only artificial mat on the course.
-            mesa(H[1].tee.x, H[1].tee.z, 1.8, 1.45, 0.24),
-            mesa(58.5, 25.5, 4.4, 5.9, 1.05),
+            // First meadow: dip at 90 m, top at 143 m, kettle by the left traps.
+            trough(29, -2, 29, 4, 9, 0.36), hill(52.6, -7.4, 3.1, -0.69),
+            hill(19, 0, 8, -0.48), hill(43, 4, 7.1, 0.68),
+            // Two mats on one low bank. The ground beyond climbs into the
+            // second green, with a separate shoulder under the right birch.
+            trough(61, -2.45, 62.9, 1.9, 1.32, 0.19),
+            mesa(71, 15.1, 4.6, 7.65, 0.54), hill(64.1, 11, 3.6, 0.33),
+            mesa(58.5, 25.5, 4.4, 8, 1.27),
             // Bluff, dip and shoulders at the two turns of the third.
-            mesa(78.4, 13.7, 2.2, 2, 0.24), hill(89, 46, 10, -0.87),
-            hill(94, 49, 6.2, 0.53), hill(78, 65, 6.2, -0.42),
-            mesa(70.5, 51.8, 4.6, 6.4, 0.55), hill(66, 72, 7, -0.63),
-            hill(62, 38, 5.6, 0.51), mesa(49.5, 16.5, 2.8, 5.4, 1.25),
-            hill(49, 55, 7.5, -0.82), hill(54, 71, 6.8, 0.64),
-            trough(39, 42, 43, 46, 6.2, 0.74), hill(29, 57, 6.6, 0.59),
-            hill(24, 67, 5.2, -0.55), hill(12, 35, 6.7, 0.42)
+            hill(92, 44, 13, -0.82), hill(83, 67, 9, -0.35),
+            mesa(70.5, 51.8, 4.6, 5.4, 0.43), hill(69, 62, 4.9, -0.35),
+            mesa(47, 16.5, 2.4, 9, 1.82),
+            hill(54, 49, 10, -0.29), hill(52, 73, 8, 0.15),
+            trough(39, 42, 43, 46, 6.2, 0.16), hill(29, 57, 6.6, 0.14),
+            hill(24, 67, 5.2, -0.13), hill(12, 35, 6.7, 0.1)
         ]);
         // A dry crossing between the two reaches beside 7. On 9 the
-        // lateral ditch ends among the birches about 100 m from the tee.
+        // water is beyond the drive bunkers, about 50 m short right.
         var water = [
             burn([[37, 16], [31, 16], [26.4, 18], [26.4, 21]], 1.15, 1.45, 4471),
             burn([[26.4, 24.6], [26, 27.2], [28, 29]], 1.12, 1.4, 4473),
-            burn([[21, 56], [20, 52], [20, 48]], 1.35, 1.6, 4491)
+            burn([[11.5, 23.8], [12.7, 23.1], [13.6, 23]], 1.21, 1.35, 4491),
+            burn([[17.5, 22.8], [19.2, 22.3]], 0.95, 1.25, 4493)
         ].map(function (reach) { return pond(ground, reach); });
 
         var keeps = [], inlays = [];
@@ -11131,15 +11135,21 @@
             inlays.push(pad);
         });
 
+        // The red mat sits 16 m forward and 2.5 m right of yellow.
+        var forward = inlay(ground, S.red.x, S.red.z, 0.75, fwy);
+        forward.mat = true;
+        inlays.push(forward);
+
         // Hole number, bunker centre, radii. Keep the ninth's pair well
         // short of the green, on the inside of the bend into the meadow.
         [[1, 53, -5.2, 1.55, 0.92], [1, 56.7, -5.4, 1.2, 0.95],
-         [2, 69.3, 10.6, 0.92, 0.85], [2, 70.2, 19.8, 0.95, 0.82], [2, 75.4, 16.3, 0.87, 1.23],
-         [3, 81.9, 107.5, 1, 1.45], [3, 73, 104.6, 1, 1.4], [3, 72.6, 110.4, 0.86, 1.13],
-         [5, 62, 29, 1.1, 1.35],
-         [6, 50.9, 93, 0.9, 1.5], [6, 42, 92, 1, 1.45],
-         [8, 27.6, 78.2, 1.01, 1.8],
-         [9, 7.7, 31.6, 0.94, 1.8], [9, 6.4, 26.3, 1.03, 1.45]]
+         [2, 69.2, 11, 0.82, 0.74], [2, 70.2, 19.8, 0.95, 0.82], [2, 75.4, 16.3, 0.87, 1.23],
+         [3, 81, 105.5, 0.94, 1.26], [3, 81.2, 110.2, 0.88, 1.05], [3, 73, 104.6, 1, 1.4], [3, 72.6, 110.4, 0.86, 1.13],
+         [5, 62.4, 28.1, 0.93, 1.08],
+         [6, 50.6, 96.6, 0.88, 1.36], [6, 42.7, 89.4, 0.96, 1.32],
+         [8, 33.6, 72.9, 0.95, 1.68], [8, 35.3, 75.6, 0.86, 1.06],
+         [8, 36.6, 78.6, 0.88, 1.12], [8, 27.9, 81.9, 0.88, 1.18],
+         [9, 9.9, 44.3, 0.94, 1.35], [9, 9.2, 41.1, 0.99, 1.32]]
             .forEach(function (b) {
                 var sand = inlay(ground, b[1], b[2], b[3], snd, b[4]);
                 sand.from = H[b[0] - 1].tee;
@@ -11152,12 +11162,12 @@
         var trees = [
             tree(7, -5, { birch: true }), tree(10, -6, { birch: true }),
             tree(15, -4, { birch: true }), tree(11, 7.5, { fir: true, h: 3.2 }),
-            tree(19, 5, { pine: true }), tree(24, -2, { pine: true }),
-            tree(31, -1, { pine: true }), tree(36, -1.5, { pine: true }),
-            tree(40, -0.3, { pine: true }), tree(44, -1.2, { pine: true }),
+            tree(26.5, -3.9, { birch: true }), tree(34, -2.35, { birch: true }),
+            tree(37.4, -2.5, { birch: true }), tree(43.7, -3.4, { birch: true }),
+            tree(66.9, 12.35, { birch: true }), tree(64.4, -2.5, { birch: true }),
             tree(67.9, 80.8, { pine: true, h: 4.4, t: 0.66 }),
-            tree(19.1, 55, { birch: true }), tree(18.4, 51, { birch: true }),
-            tree(19, 46, { birch: true }), tree(10, 19, { birch: true }),
+            tree(14.7, 25.9, { birch: true }), tree(10.6, 26.2, { birch: true }),
+            tree(13, 20.6, { birch: true }),
             tree(75, 29, { birch: true }), tree(83, 55, { birch: true })
         ];
         var rnd = seeded(4403);
@@ -11177,28 +11187,39 @@
                 }
             }
         }
-        wood([15, 10, 31, 9, 45, 10, 54, 15], 3, 2.2);
+        wood([15, 11, 31, 11, 45, 10, 54, 15], 3, 2.2);
         wood([65, -2, 68, 3, 74, 9], 2.3, 1.75);
-        wood([56, -1, 61, 7, 65, 15, 70, 24, 80, 47, 74, 60, 72, 80, 71, 115], 3.2, 1.7);
-        wood([77, 10, 81, 17, 95, 39, 95, 54, 86, 70, 84, 106, 83, 114, 62, 114], 4, 2.1);
-        wood([74, 24, 82, 46, 76, 58, 73, 75, 72, 100], 3, 2.6);
-        wood([64, 17, 66, 38, 63, 54, 59, 70, 57, 90, 60, 111], 4, 1.85);
-        wood([54, 16, 55, 36, 56, 48], 2, 2.1);
-        wood([44, 15, 44, 37, 46, 55, 46, 76, 42, 87, 39, 99], 2.1, 2.25);
-        wood([20, 20, 23, 26, 32, 39, 35, 54, 37, 80, 36, 93], 3, 1.95);
+        wood([56, -1, 61, 7, 65, 15, 78, 25, 86, 43, 81, 59, 75, 80, 71, 115], 3.2, 1.7);
+        wood([77, 10, 83, 17, 98, 39, 98, 54, 89, 70, 84, 106, 83, 114, 62, 114], 4, 2.1);
+        wood([75, 24, 84, 46, 79, 58, 73, 75, 72, 100], 3, 2.6);
+        wood([64, 17, 66, 38, 65, 54, 64, 70, 62, 90, 62, 111], 4, 1.85);
+        wood([54, 16, 57, 36, 60, 48], 2, 2.1);
+        wood([44, 15, 46, 37, 49, 55, 47, 76, 42, 87, 39, 99], 2.1, 2.25);
+        wood([20, 20, 25, 28, 32, 39, 36, 54, 39, 80, 36, 93], 3, 1.95);
         wood([18, 27, 19, 40, 23, 52, 23, 61, 27, 73, 27, 86], 2.7, 1.85);
         wood([1, 15, 5, 36, 8, 55, 19, 83], 3.6, 2.1);
         // Fill in the wider belts between the cut corridors.
         wood([30, 17, 46, 16, 64, 18, 73, 36, 79, 55], 4.6, 1.55);
-        wood([58, 28, 55.8, 43, 60, 56, 62, 74, 55, 94], 3.8, 1.7);
-        wood([24, 33, 30, 46, 33.5, 65, 38, 88], 3.4, 1.7);
-        wood([12, 20, 8, 34, 9, 50, 14, 62, 19, 75], 3.6, 1.6);
-        wood([66, -5, 69, 4, 75, 10, 83, 19, 93, 32, 98, 49, 87, 73, 87, 108], 4, 1.55);
+        wood([58, 28, 58.5, 43, 61, 56, 62, 74, 55, 94], 3.8, 1.7);
+        wood([25, 33, 31, 46, 36, 65, 38, 88], 3.4, 1.7);
+        wood([3, 24, 6, 34, 8, 50, 14, 62, 18, 75], 3.6, 1.6);
+        wood([66, -5, 69, 4, 75, 10, 83, 19, 96, 32, 99, 49, 87, 73, 87, 108], 4, 1.55);
         // The forest closes in after the two tee pads and opens again at the traps.
         wood([61, 3, 64.7, 10, 66, 16], 1.1, 1.3);
         wood([59, 5, 62, 12, 65, 17], 2.4, 1.35);
         wood([66, 0, 69, 5.5, 73, 11], 1.1, 1.35);
         wood([69, -1, 73, 6, 76, 11], 2, 1.35);
+        // Closing trunks at the two measured gaps. Their neighbours form
+        // the inside corner of 3 and the shoulders of 4, 6 and 7.
+        wood([62.9, 4.2, 67.2, 11.5], 0.42, 1.45);
+        wood([65.5, 2.7, 70.4, 10.6], 0.55, 1.4);
+        wood([64.5, -4, 67.2, 1.5], 1.3, 1.4);
+        wood([21.4, 33.3, 22.6, 40], 0.4, 1.45);
+        wood([24.1, 33, 25.4, 39], 0.4, 1.4);
+        wood([79, 32, 82, 42, 80, 54, 76, 63], 3, 1.35);
+        wood([72, 99, 71.5, 83, 72.8, 64], 0.85, 1.65);
+        wood([65, 62, 64, 74, 63.5, 93], 0.85, 1.75);
+        wood([34, 33, 36.5, 42, 40, 54], 1.4, 1.6);
         // The camera sits behind the ball. A trunk on the walk up to a
         // tee can hide the whole shot even when the tee itself is clear.
         trees = trees.filter(function (t) {
@@ -11206,8 +11227,9 @@
                 var dx = h.cup.x - h.tee.x, dz = h.cup.z - h.tee.z, n = Math.hypot(dx, dz);
                 var x = t.x + t.w / 2 - h.tee.x, z = t.z + t.d / 2 - h.tee.z;
                 var along = (x * dx + z * dz) / n, side = (x * dz - z * dx) / n;
-                var chute = h === H[7] || h === H[1];
-                return along > -7 && along < (chute ? 18 : 5) && Math.abs(side) < 2.4;
+                if (along < 4) return along > -7 && Math.abs(side) < 2.4;
+                if (h === H[1] || h === H[7]) return along < 16 && Math.abs(side) < 1.06;
+                return along < 5 && Math.abs(side) < 2.4;
             });
         });
         // Only retain landforms that can affect each pad. A drive on 1
@@ -11255,13 +11277,15 @@
         h.treeRows = G.treeRows;
         var mat = S.holes[1], tee = mat.tee;
         var aim = Math.atan2(mat.cup.x - tee.x, mat.cup.z - tee.z);
-        h.dressing.push({ kind: 'teemat', x: tee.x, z: tee.z, yaw: aim });
+        h.dressing.push({ kind: 'teemat', x: tee.x, z: tee.z, yaw: aim },
+                        { kind: 'teemat', x: S.red.x, z: S.red.z, yaw: aim, variant: 1 });
         // Short net along the private property to the player's left. Its
         // local x axis runs down the hole, just outside the yellow bear.
-        h.decor.push(net(tee.x + 1.95 * Math.cos(aim) + 1.3 * Math.sin(aim),
-                         tee.z - 1.95 * Math.sin(aim) + 1.3 * Math.cos(aim),
+        h.decor.push(net(tee.x + 1.95 * Math.cos(aim) + 0.9 * Math.sin(aim),
+                         tee.z - 1.95 * Math.sin(aim) + 0.9 * Math.cos(aim),
                          { yaw: aim - Math.PI / 2, variant: 1, w: 7.5 / G3.CONFIG.LONG_M }),
-                     decor('footbridge', 26.4, 22.8));
+                     decor('footbridge', 26.4, 22.8),
+                     decor('footbridge', 15.6, 22.9, { yaw: Math.PI / 2 }));
         // The other holes' bear tee markers, so every tee on the estate reads as a tee.
         h.dressing = (h.dressing || []).concat([].concat.apply([], S.holes.map(function (q, j) {
             if (j === i) return [];

@@ -8353,15 +8353,19 @@
             var tee = second.tee, dx = second.cup.x - tee.x, dz = second.cup.z - tee.z;
             assert('Sveg 2 has its raised mat and short property net on the left',
                 second.dressing.some(function (d) { return d.kind === 'teemat' && d.x === tee.x && d.z === tee.z; }) &&
-                tee.y > P.surfaceTop(second, tee.x + 1.7, tee.z + 3.2).y + 0.15 &&
+                second.dressing.some(function (d) {
+                    return d.kind === 'teemat' && d.variant === 1 &&
+                        Math.abs(Math.hypot(d.x - tee.x, d.z - tee.z) * C.LONG_M - 16) < 1;
+                }) &&
+                tee.y > P.surfaceTop(second, tee.x - 1.4, tee.z + 0.65).y + 0.15 &&
                 second.decor.some(function (d) {
                     var length = d.w * d.scale * C.LONG_M;
                     return d.kind === 'net' && d.variant === 1 && length >= 5 && length <= 10 &&
                         (d.x - tee.x) * dz > (d.z - tee.z) * dx;
                 }));
             var rise = (second.cup.y - tee.y) * C.LONG_M;
-            assert('the short second climbs about two metres and has three traps',
-                rise > 1 && rise < 3 && Math.abs(Math.hypot(dx, dz) * C.LONG_M - 115) < 4 &&
+            assert('the short second climbs about three metres and has three traps',
+                rise > 2.5 && rise < 3.5 && Math.abs(Math.hypot(dx, dz) * C.LONG_M - 115) < 4 &&
                 second.pads.filter(function (p) {
                     return p.kind === 'sand' && Math.hypot(p.x + p.w / 2 - second.cup.x, p.z + p.d / 2 - second.cup.z) < 7;
                 }).length === 3);
@@ -8374,11 +8378,28 @@
                 return { carry: (w.firstLand.x - first.tee.x) * C.LONG_M,
                     total: Math.hypot(w.ball.x - first.tee.x, w.ball.z - first.tee.z) * C.LONG_M };
             }
-            var full = drive(1), extra = drive(1 + C.OVERDRAW);
+            var stock = drive(0.90), full = drive(1), extra = drive(1 + C.OVERDRAW);
+            assert('a 90% swing just carries the surveyed 143 m crest',
+                stock.carry > 143 && stock.carry < 150, JSON.stringify(stock));
             assert('Sveg 1 carries the crest and finishes near the recorded 204 m drive',
                 full.carry > 159 && full.carry < 180 && Math.abs(full.total - 204) < 12, JSON.stringify(full));
             assert('Sveg still rewards an overdraw without reaching the first green',
                 extra.total > full.total && extra.total < 250, JSON.stringify(extra));
+            function traps(h) {
+                return h.pads.filter(function (p) {
+                    return p.kind === 'sand' && p.from && p.from.x === h.tee.x && p.from.z === h.tee.z;
+                });
+            }
+            assert('the third and eighth greens have four traps each',
+                traps(nine[2]).length === 4 && traps(nine[7]).length === 4);
+            var ninth = nine[8], landing = traps(ninth);
+            assert('the ninth plays past the drive traps before the water by the home green',
+                landing.length === 2 && landing.every(function (p) {
+                    var d = Math.hypot(p.x + p.w / 2 - ninth.tee.x, p.z + p.d / 2 - ninth.tee.z) * C.LONG_M;
+                    return d > 178 && d < 205;
+                }) && ninth.water.some(function (p) {
+                    return Math.hypot(p.x + p.w / 2 - ninth.cup.x, p.z + p.d / 2 - ninth.cup.z) * C.LONG_M < 70;
+                }));
             var fourth = nine[3];
             assert('a lone pine divides the fourth at 150 m', fourth.walls.some(function (t) {
                 var x = t.x + t.w / 2 - fourth.tee.x, z = t.z + t.d / 2 - fourth.tee.z;
