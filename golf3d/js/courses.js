@@ -3480,9 +3480,10 @@
         var box = Math.floor(rnd() * 3);
         // A real course's own colour (Home Turf: Sveg's tees are yellow, life.js MARKER[3]).
         if (h.estate && h.estate.teeBox !== undefined) box = h.estate.teeBox;
+        var teeSpan = (h.estate && h.estate.teeSpan) || 1.5;
         for (k = -1; k <= 1; k += 2) {
-            x = tee.x + px * 1.5 * k + ux * 0.35;
-            z = tee.z + pz * 1.5 * k + uz * 0.35;
+            x = tee.x + px * teeSpan * k + ux * 0.35;
+            z = tee.z + pz * teeSpan * k + uz * 0.35;
             if (standOn(x, z)) item('teemarker', x, z, { variant: box });
         }
         // …and a ball washer and a bin behind it, off to one side.
@@ -11031,31 +11032,65 @@
             ],
             decor: [
                 hedge(65.8, -10.5, { w: 13, yaw: Math.PI / 2 }),
-                // The clubhouse on the bank, straight through the ninth green.
-                farmhouse(1.5, 5.2, { yaw: 0.28, scale: 0.48 }), farmhouse(-5, 0, { yaw: 1.52, variant: 1 }),
-                farmhouse(-4, 13, { yaw: 1.5, variant: 1 }),
-                farmhouse(31.7, -17.7, { yaw: 1.15 }), farmhouse(35.4, -15.8, { yaw: 1.25 }),
-                farmhouse(39.2, -7.75, { yaw: 1.25, variant: 1 }),
-                farmhouse(69, -7, { yaw: 1.4 }), farmhouse(67, -9, { yaw: 1.5, variant: 1 }),
-                farmhouse(70, -13, { yaw: 1.8 }), farmhouse(69, -17, { yaw: 1.9, variant: 1 }),
-                farmhouse(74, -1, { yaw: 1.1 }), farmhouse(75, -20, { yaw: 1.5 }),
-                farmhouse(77, -10, { yaw: 1.8, variant: 1 }), farmhouse(79, 115, { variant: 1 }),
-                farmhouse(28.1, 33.1, { yaw: 0.7, variant: 1 }),
+                // Clubhouse 621 on the bank straight behind Green 9 (real 9.1 m ridge).
+                farmhouse(1.5, 5.2, { yaw: 0.28, variant: 2, scale: 0.28 }),
+                farmhouse(-5, 0, { yaw: 1.52, variant: 1, scale: 0.32 }),
+                farmhouse(-4, 13, { yaw: 1.5, variant: 1, scale: 0.32 }),
+                // Byvallen farmhouses & weathered timber log barn left of Hole 1.
+                farmhouse(31.7, -17.7, { yaw: 1.15, scale: 0.30 }),
+                farmhouse(35.4, -15.8, { yaw: 1.25, scale: 0.30 }),
+                farmhouse(39.2, -7.75, { yaw: 1.25, variant: 3, scale: 0.24 }),
+                farmhouse(69, -7, { yaw: 1.4, scale: 0.30 }), farmhouse(67, -9, { yaw: 1.5, variant: 1, scale: 0.30 }),
+                farmhouse(70, -13, { yaw: 1.8, scale: 0.30 }), farmhouse(69, -17, { yaw: 1.9, variant: 3, scale: 0.24 }),
+                farmhouse(74, -1, { yaw: 1.1, scale: 0.30 }), farmhouse(75, -20, { yaw: 1.5, scale: 0.30 }),
+                farmhouse(77, -10, { yaw: 1.8, variant: 1, scale: 0.30 }), farmhouse(79, 115, { variant: 1, scale: 0.30 }),
+                // Woodland maintenance barn between Holes 7 & 8 + red-roofed tee shelters.
+                farmhouse(28.1, 33.1, { yaw: 0.7, variant: 3, scale: 0.26 }),
+                farmhouse(2.4, -2.5, { yaw: 0.2, variant: 4, scale: 0.30 }),
+                farmhouse(75.5, 13.8, { yaw: 0.85, variant: 4, scale: 0.30 }),
+                farmhouse(63.2, 108.5, { yaw: 2.9, variant: 4, scale: 0.30 }),
+                farmhouse(49.8, 16.8, { yaw: 0.3, variant: 4, scale: 0.30 }),
+                // White silage bales in the Byvallen hayfield left of Hole 1.
+                decor('bale', 26.5, -12.5), decor('bale', 30.2, -14.8),
+                decor('bale', 42.0, -13.6), decor('bale', 47.4, -14.2),
+                // Hole 1 "SIGNAL KNAPP" bell post & Green 1 back-left timber sleeper lip.
+                decor('bellpost', 41.2, -4.2, { yaw: 0.4 }),
+                decor('sleeper', 56.9, -6.35, { yaw: 0.15, w: 1.45, tiers: 3 }),
+                // Double H-frame wooden power-line pylons & wires (real 15.4 m LiDAR height),
+                // running behind Green 2, across Hole 3's drop, and right of Hole 5.
+                decor('pylon', 76.2, 14.5, { yaw: 0, h: 2.85, to: [-4.5, 6.2] }),
+                decor('pylon', 71.7, 20.7, { yaw: 0, h: 2.85, to: [-4.9, 9.8] }),
+                decor('pylon', 66.8, 30.5, { yaw: 0, h: 2.75, to: [-1.6, 12.0] }),
+                decor('pylon', 65.2, 42.5, { yaw: 0, h: 2.75, to: [0.3, 13.0] }),
+                decor('pylon', 65.5, 55.5, { yaw: 0, h: 2.75, armYaw: 0.02 }),
+                // 100 m green/white & 150 m yellow/black distance posts + blue numbered tee signs.
+                decor('svegpost', 67.6, 6.8, { variant: 1 }),
+                decor('svegpost', 27.5, -2.6, { variant: 2 }),
+                decor('svegpost', 82.0, 81.2, { variant: 2 }),
+                decor('svegpost', 66.2, 79.0, { variant: 2 }),
+                decor('svegpost', 52.8, 66.8, { variant: 2 }),
+                decor('svegpost', 35.2, 49.5, { variant: 2 }),
+                decor('svegpost', 11.4, 43.0, { variant: 2 }),
+                decor('svegpost', 4.1,  1.4,  { yaw: 1.57, variant: 3 }),
+                decor('svegpost', 60.6, -0.2, { yaw: 0.52, variant: 3 }),
+                decor('svegpost', 76.9, 14.5, { yaw: 0.0,  variant: 3 }),
+                decor('svegpost', 65.1, 106.8, { yaw: 3.14, variant: 3 }),
+                decor('svegpost', 61.6, 51.4, { yaw: 3.14, variant: 3 }),
+                decor('svegpost', 45.6, 17.5, { yaw: 0.0,  variant: 3 }),
+                decor('svegpost', 45.3, 77.2, { yaw: 3.14, variant: 3 }),
+                decor('svegpost', 20.6, 29.8, { yaw: 0.2,  variant: 3 }),
+                decor('svegpost', 23.1, 74.2, { yaw: 3.3,  variant: 3 }),
                 // The bush line that ends the map left of the first green, with
                 // a gap for a birch (svegGround plants its trees).
                 hedge(57.92, -10.87, { w: 5.4, yaw: -1.013 }), hedge(54.48, -16.39, { w: 5.2, yaw: -1.013, variant: 1 })
             ],
-            // Farmland behind 1, then the stepped OB line on the left of 2.
-            // Left of the first green the boundary is that bush line, read off
-            // the Terrängskuggning (the owner's marked map, 2026-12-14). It
-            // runs parallel to the second hole, so the ground steps out to it
-            // and the hollow beyond the sand is in play.
-            fence: [{ x: -1, z: -8, w: 63, d: 14 }, { x: 50, z: -9.5, w: 8.3, d: 1.6 }, { x: 50, z: -12, w: 6.6, d: 2.5 },
+            // Invisible OB (estate.noStakes): farmland left of Hole 1, private
+            // property left of Hole 2, and the far outer perimeter of the estate
+            // — all woodland between holes 3–9 stays playable (owner, 2026-12-14).
+            fence: [{ x: -6, z: -8, w: 68, d: 14 }, { x: 50, z: -9.5, w: 8.3, d: 1.6 }, { x: 50, z: -12, w: 6.6, d: 2.5 },
                     { x: 62, z: -5, w: 4, d: 11 }, { x: 66, z: 1, w: 3, d: 5 },
-                    { x: 69, z: 5, w: 3, d: 1 }, { x: -1, z: 6, w: 79, d: 6 },
-                    { x: 0, z: 12, w: 83, d: 14 }, { x: 5, z: 26, w: 96, d: 27 },
-                    { x: 11, z: 53, w: 86, d: 20 }, { x: 15, z: 73, w: 70, d: 14 },
-                    { x: 38, z: 87, w: 46, d: 13 }, { x: 60, z: 100, w: 24, d: 14 }]
+                    { x: 69, z: 5, w: 3, d: 1 }, { x: -6, z: 6, w: 84, d: 6 },
+                    { x: -6, z: 12, w: 110, d: 110 }]
         };
     })();
     var svegMemo = null;
@@ -11105,6 +11140,15 @@
             row(104,[74, 80]),
             row(118,[])
         ], { multi: true, w: 13, e: 9, s: 10, f: 9 }).pads;
+        // The first fairway runs across the rows. Its rounded ends move
+        // sideways by up to 20 units in three. Sample all adjoining strips
+        // at the same close spacing so the mesh follows the green collar.
+        ground.forEach(function (p) {
+            if ((p.z === -3 || p.z === 2) && (p.west || p.east)) {
+                p.resZ = 0.06;
+                if (p.kind === rgh && p.west && p.east) p.res = 0.20;
+            }
+        });
         // The ninth is the only wet reach. Its bank runs across the
         // line of play, between the near birches and the timber crossing.
         var ditch = [[9.6, 23], [10.3, 22.85], [11.1, 22.75]];
@@ -11179,7 +11223,7 @@
             inlays.push(sculptGreen(ground, inlay(ground, g[0], g[1], g[2], grn, g[3]), tiers));
         });
         H.forEach(function (h, i) {
-            var pad = inlay(ground, h.tee.x, h.tee.z, i === 1 ? 1.7 : 2, fwy);
+            var pad = inlay(ground, h.tee.x, h.tee.z, i === 1 ? 1.25 : 1.45, fwy);
             if (i === 1) pad.mat = true;
             inlays.push(pad);
         });
@@ -11240,7 +11284,7 @@
                     })) continue;
                     if (water.some(function (p) { return x > p.x && x < p.x + p.w && z > p.z && z < p.z + p.d; })) continue;
                     if (trees.some(function (t) { return Math.hypot(t.x + t.w / 2 - x, t.z + t.d / 2 - z) < 1.25; })) continue;
-                    trees.push(tree(x, z, { pine: true, still: true, t: 0.36 + rnd() * 0.22, h: 2.9 + rnd() * 1.35 }));
+                    trees.push(tree(x, z, { pine: true, still: true, t: 0.30 + rnd() * 0.16, h: 3.0 + rnd() * 1.3 }));
                 }
             }
         }
@@ -11360,13 +11404,13 @@
         var G = svegGround(), S = SVEG, s = S.holes[i];
         var h = build({
             name: s.name, par: s.par, long: true, shaped: true, open: true,
-            calm: true, estate: { keeps: G.keeps, course: 'sveg', noRakes: true, teeBox: 4, overdrawGain: 0.2, noCreek: true },
+            calm: true, estate: { keeps: G.keeps, course: 'sveg', noRakes: true, noStakes: true, teeBox: 4, teeSpan: 1.05, overdrawGain: 0.2, noCreek: true },
             blurb: s.blurb,
             pads: G.pads, water: G.water, extra: G.trees,
             fence: G.fence,
             tee: { x: s.tee.x, z: s.tee.z }, cup: { x: s.cup.x, z: s.cup.z },
             decor: S.holes.filter(function (q, j) { return j !== i; }).map(function (q) {
-                return pin(q.cup.x, q.cup.z, { variant: S.holes.indexOf(q) });
+                return pin(q.cup.x, q.cup.z, { variant: S.holes.indexOf(q), long: true, check: true });
             }).concat(S.decor)
         });
         // build grows the estate's greens on the first hole only.
@@ -11395,7 +11439,7 @@
             var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz);
             var ux = dx / n, uz = dz / n;
             return [-1, 1].map(function (k) {
-                return { kind: 'teemarker', x: q.tee.x + uz * 1.5 * k + ux * 0.35, z: q.tee.z - ux * 1.5 * k + uz * 0.35,
+                return { kind: 'teemarker', x: q.tee.x + uz * 1.05 * k + ux * 0.35, z: q.tee.z - ux * 1.05 * k + uz * 0.35,
                     yaw: 0, variant: 4, at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz } };
             });
         })));
