@@ -144,12 +144,12 @@ It includes a worked second-hole survey and a text-only handoff.
    - **Wide, long, straight corridors under a summer sky** with big cumulus.
      Prefer the `fair` sky for this course.
 
-   **Done in v1.404–v1.405:** fuller, lower pine crowns; birches in the edge
-   rows; a denser forest floor of moss mats, bilberry, heather and lichen
-   under every pine. Hole 1 is back to its pre-survey dip, pit and pines
-   (the owner: "the previous version of the 1 hole was better"). The hills
-   are back to their pre-survey heights, plus a field of moraine rolls
-   (`svegRolls`).
+   The woods now have fuller pine crowns, birches along the edges and a
+   denser floor of moss, bilberry, heather and lichen. The nine-hole survey
+   pass kept the first green's marked hollow and hedge, moved the crest to
+   143 m and replaced the pines down the left with birches. See
+   [the Byvallen notes](REAL-COURSES.md#byvallen-svegs-gk) for the remaining
+   differences between the game and the survey.
 
    **The owner, after playing v1.404.0 (2026-12-14). This takes several passes:**
    - **"The height map is not enough, real life is way more ups and downs."**
@@ -160,7 +160,7 @@ It includes a worked second-hole survey and a text-only handoff.
      ridges are, and place them, not a jittered grid. Steeper ground than
      the hold limit belongs in the rough and the forest.
      **Started (the owner's marked Terrängskuggning of 1 and 2, 2026-12-14):**
-     the big hollow left of the first green, behind the net, and the bush
+     the big hollow left of the first green, beyond the sand, and the bush
      line with birches and pines that ends the map there. The line runs
      parallel to the second hole, so the in-bounds ground steps out to it.
      **The real fix is the real ground:** Lantmäteriet's 1 m Markhöjdmodell

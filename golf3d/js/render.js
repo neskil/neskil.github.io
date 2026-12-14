@@ -3112,7 +3112,7 @@
        would come out looking like a pile of shards. */
     function terrainGeometry(pad, res, cx, cy, cz, cut, cover, anyCut) {
         var xs = axis(-pad.w / 2, pad.w / 2, res, cut && [cut.x - cut.h, cut.x + cut.h]);
-        var zs = axis(-pad.d / 2, pad.d / 2, res, cut && [cut.z - cut.h, cut.z + cut.h]);
+        var zs = axis(-pad.d / 2, pad.d / 2, pad.resZ || res, cut && [cut.z - cut.h, cut.z + cut.h]);
         var nx = xs.length, nz = zs.length;
         var pos = new Float32Array(nx * nz * 3);
         var uv = new Float32Array(nx * nz * 2);
@@ -6587,21 +6587,43 @@
             for (i = -1; i <= 1; i += 2) box(0.62, 1.15, 0.06, M.glass, i * 8.6, 1.8, 2.22);
             for (i = -2; i <= 2; i++) box(0.62, 1.15, 0.06, M.glass, i * 1.1, 1.7 + 2.1, 3.22 + 0.001);
         } else if (kind === 'pin') {
-            m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.4, 6), M.pole);
-            m.position.set(0, 1.2, 0);
+            var ph = d.long ? 1.45 : 2.4;
+            m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.032, ph, 6), M.pole);
+            m.position.set(0, ph / 2, 0);
             dg.add(m);
-            var fg = new THREE.PlaneGeometry(0.9, 0.55);
-            fg.translate(0.45, 0, 0);
-            m = new THREE.Mesh(fg, M.cloth[(d.variant || 0) % M.cloth.length]);
-            m.position.set(0.035, 2.1, 0);
+            var fw = d.long ? 0.56 : 0.9, fh = d.long ? 0.34 : 0.55;
+            var fg = new THREE.PlaneGeometry(fw, fh);
+            fg.translate(fw / 2, 0, 0);
+            if (d.check) {
+                if (!M.svegFlag) {
+                    var fc = document.createElement('canvas');
+                    fc.width = 64; fc.height = 40;
+                    var fctx = fc.getContext('2d');
+                    for (var fy = 0; fy < 4; fy++) for (var fx = 0; fx < 6; fx++) {
+                        fctx.fillStyle = (fx + fy) % 2 ? '#1a1b1e' : '#f2c835';
+                        fctx.fillRect(fx * 11, fy * 10, 11, 10);
+                    }
+                    var ftex = new THREE.CanvasTexture(fc);
+                    ftex.minFilter = THREE.LinearFilter;
+                    M.svegFlag = new THREE.MeshLambertMaterial({ map: ftex, side: THREE.DoubleSide });
+                }
+                m = new THREE.Mesh(fg, M.svegFlag);
+            } else {
+                m = new THREE.Mesh(fg, M.cloth[(d.variant || 0) % M.cloth.length]);
+            }
+            m.position.set(0.03, ph - fh * 0.55, 0);
             m.rotation.y = 0.5 + (d.variant || 0) * 0.37;
             m.castShadow = true;
             dg.add(m);
         } else if (kind === 'footbridge') {
-            // Flush timber crossing on the dry strip between the two burns.
+            // Timber crossings at Sveg. Bed the stringers in the banks so
+            // the planks clear the rough without floating above the ground.
             if (!M.plank) M.plank = new THREE.MeshLambertMaterial({ color: 0x805939 });
-            for (i = -7; i <= 7; i++) box(0.17, 0.075, 0.82, M.plank, i * 0.18, 0.11, 0);
-            for (i = -1; i <= 1; i += 2) box(2.7, 0.11, 0.065, M.roof, 0, 0.16, i * 0.42);
+            for (i = -7; i <= 7; i++) box(0.17, 0.075, 0.82, M.plank, i * 0.18, 0.17, 0);
+            for (i = -1; i <= 1; i += 2) {
+                box(2.65, 0.32, 0.12, M.plank, 0, -0.02, i * 0.32);
+                box(2.7, 0.11, 0.065, M.roof, 0, 0.22, i * 0.42);
+            }
         } else if (kind === 'net') {
             /* Home Turf's (courses.js → svegGround): a safety net on two
                posts, `w` long along the prop's own x, drawn see-through. */
@@ -6643,48 +6665,206 @@
                 dg.add(m);
             }
         } else if (kind === 'farmhouse') {
-            /* Home Turf's farms (courses.js → SVEG): a falu-red wooden house
-               with white corner boards and window frames under a dark
-               gabled roof — or, variant 1, a longer barn with a grey roof
-               and a white-framed door. Sunk a little so it sits on a slope. */
+            /* Home Turf's farms (courses.js → SVEG):
+               variant 0 = falu-red 2-story Byvallen farmhouse
+               variant 1 = falu-red long barn
+               variant 2 = Svegs GK Clubhouse 621 (white-railed veranda & dormer)
+               variant 3 = weathered dark timber log barn (`timmerlada`, silver roof)
+               variant 4 = small red-roofed open-front tee starter shelter */
             if (!M.falu) {
                 M.falu = new THREE.MeshLambertMaterial({ color: 0x8e2a1e });
                 M.slate = new THREE.MeshLambertMaterial({ color: 0x2f2f33 });
                 M.tin = new THREE.MeshLambertMaterial({ color: 0x45484b });
             }
-            var barn = d.variant === 1;
-            var fw = barn ? 9 : 6.5, fd = barn ? 5 : 4.4, fh = barn ? 3.6 : 4.6, rh = barn ? 2.2 : 2.0;
-            box(fw, fh + 1, fd, M.falu, 0, (fh - 1) / 2, 0);
-            var gs = new THREE.Shape();
-            gs.moveTo(-fd / 2 - 0.35, 0); gs.lineTo(fd / 2 + 0.35, 0); gs.lineTo(0, rh); gs.lineTo(-fd / 2 - 0.35, 0);
-            var rg = new THREE.ExtrudeGeometry(gs, { depth: fw + 0.5, bevelEnabled: false });
-            rg.translate(0, 0, -(fw + 0.5) / 2);
-            rg.rotateY(Math.PI / 2);
-            m = new THREE.Mesh(rg, barn ? M.tin : M.slate);
-            m.position.set(0, fh, 0);
-            m.castShadow = true;
-            dg.add(m);
-            // The gable ends, red, under the roof's overhang.
-            var ge = new THREE.Shape();
-            ge.moveTo(-fd / 2, 0); ge.lineTo(fd / 2, 0); ge.lineTo(0, rh - 0.2); ge.lineTo(-fd / 2, 0);
-            var gg = new THREE.ExtrudeGeometry(ge, { depth: fw - 0.02, bevelEnabled: false });
-            gg.translate(0, 0, -(fw - 0.02) / 2);
-            gg.rotateY(Math.PI / 2);
-            m = new THREE.Mesh(gg, M.falu);
-            m.position.set(0, fh, 0);
-            dg.add(m);
-            for (i = -1; i <= 1; i += 2) for (k = -1; k <= 1; k += 2) {
-                box(0.22, fh + 1, 0.22, M.white, i * fw / 2, (fh - 1) / 2, k * fd / 2);   // corner boards
+            if (!M.svegTimber) {
+                M.svegTimber = new THREE.MeshLambertMaterial({ color: 0x5c4a3a });
+                M.svegSleeper = new THREE.MeshLambertMaterial({ color: 0x3b2c20 });
+                M.svegTinPale = new THREE.MeshLambertMaterial({ color: 0x8e9499 });
             }
-            if (barn) {
-                box(2.4, 2.6, 0.08, M.white, 0, 1.3, fd / 2 + 0.02);
-                box(2.0, 2.3, 0.06, M.falu, 0, 1.2, fd / 2 + 0.07);
-            } else {
-                for (k = 0; k < 2; k++) for (i = -1; i <= 1; i++) {
-                    box(0.95, 1.05, 0.08, M.white, i * 2.0, 1.5 + k * 2.0, fd / 2 + 0.02);
-                    box(0.7, 0.8, 0.06, M.glass, i * 2.0, 1.5 + k * 2.0, fd / 2 + 0.07);
+            var fv = d.variant || 0;
+            if (fv === 2) {
+                var cw = 9.2, cd = 5.4, ch = 5.0, crh = 2.4;
+                box(cw, ch + 1.0, cd, M.falu, 0, (ch - 1.0) / 2, 0);
+                var cgs = new THREE.Shape();
+                cgs.moveTo(-cd / 2 - 0.45, 0); cgs.lineTo(cd / 2 + 0.45, 0); cgs.lineTo(0, crh); cgs.lineTo(-cd / 2 - 0.45, 0);
+                var crg = new THREE.ExtrudeGeometry(cgs, { depth: cw + 0.7, bevelEnabled: false });
+                crg.translate(0, 0, -(cw + 0.7) / 2); crg.rotateY(Math.PI / 2);
+                m = new THREE.Mesh(crg, M.slate); m.position.set(0, ch, 0); m.castShadow = true; dg.add(m);
+                var cge = new THREE.Shape();
+                cge.moveTo(-cd / 2, 0); cge.lineTo(cd / 2, 0); cge.lineTo(0, crh - 0.18); cge.lineTo(-cd / 2, 0);
+                var cgg = new THREE.ExtrudeGeometry(cge, { depth: cw - 0.02, bevelEnabled: false });
+                cgg.translate(0, 0, -(cw - 0.02) / 2); cgg.rotateY(Math.PI / 2);
+                m = new THREE.Mesh(cgg, M.falu); m.position.set(0, ch, 0); dg.add(m);
+                for (i = -1; i <= 1; i += 2) for (k = -1; k <= 1; k += 2) {
+                    box(0.24, ch + 1.0, 0.24, M.white, i * cw / 2, (ch - 1.0) / 2, k * cd / 2);
                 }
-                box(0.6, 1.2, 0.6, M.roof, fw * 0.25, fh + rh * 0.7, 0);                     // chimney
+                box(cw * 0.84, 0.35, 2.2, M.svegTimber, 0, 0.18, cd / 2 + 1.1);
+                box(cw * 0.86, 0.14, 2.4, M.slate, 0, 2.75, cd / 2 + 1.15);
+                box(cw * 0.86, 0.12, 0.08, M.white, 0, 2.66, cd / 2 + 2.32);
+                for (i = -3; i <= 3; i++) box(0.14, 2.5, 0.14, M.white, i * 1.15, 1.5, cd / 2 + 2.05);
+                box(cw * 0.84, 0.10, 0.12, M.white, 0, 1.15, cd / 2 + 2.05);
+                box(cw * 0.84, 0.08, 0.08, M.white, 0, 0.65, cd / 2 + 2.05);
+                for (k = 0; k < 2; k++) for (i = -2; i <= 2; i++) {
+                    if (k === 0 && i === 0) {
+                        box(1.3, 2.1, 0.08, M.white, 0, 1.15, cd / 2 + 0.03);
+                        box(1.0, 1.9, 0.06, M.glass, 0, 1.15, cd / 2 + 0.07);
+                    } else {
+                        box(0.95, 1.1, 0.08, M.white, i * 1.75, 1.5 + k * 2.15, cd / 2 + 0.03);
+                        box(0.72, 0.84, 0.06, M.glass, i * 1.75, 1.5 + k * 2.15, cd / 2 + 0.07);
+                    }
+                }
+                // Gabled roof dormer + chimney
+                box(2.3, 1.45, 1.5, M.falu, 0, ch + 0.55, cd / 2 - 0.18);
+                var dgs = new THREE.Shape();
+                dgs.moveTo(-1.35, 0); dgs.lineTo(1.35, 0); dgs.lineTo(0, 0.72); dgs.lineTo(-1.35, 0);
+                var drg = new THREE.ExtrudeGeometry(dgs, { depth: 1.85, bevelEnabled: false });
+                drg.translate(0, 0, -0.92);
+                m = new THREE.Mesh(drg, M.slate); m.position.set(0, ch + 1.25, cd / 2 - 0.12); m.castShadow = true; dg.add(m);
+                box(0.95, 0.88, 0.08, M.white, 0, ch + 0.62, cd / 2 + 0.59);
+                box(0.72, 0.64, 0.06, M.glass, 0, ch + 0.62, cd / 2 + 0.63);
+                box(0.65, 1.4, 0.65, M.roof, cw * 0.26, ch + crh * 0.72, -0.3);
+            } else if (fv === 3) {
+                var lw = 8.4, ld = 4.8, lh = 3.2, lrh = 1.9;
+                box(lw, lh + 0.9, ld, M.svegTimber, 0, (lh - 0.9) / 2, 0);
+                var lgs = new THREE.Shape();
+                lgs.moveTo(-ld / 2 - 0.35, 0); lgs.lineTo(ld / 2 + 0.35, 0); lgs.lineTo(0, lrh); lgs.lineTo(-ld / 2 - 0.35, 0);
+                var lrg = new THREE.ExtrudeGeometry(lgs, { depth: lw + 0.5, bevelEnabled: false });
+                lrg.translate(0, 0, -(lw + 0.5) / 2); lrg.rotateY(Math.PI / 2);
+                m = new THREE.Mesh(lrg, M.svegTinPale); m.position.set(0, lh, 0); m.castShadow = true; dg.add(m);
+                var lge = new THREE.Shape();
+                lge.moveTo(-ld / 2, 0); lge.lineTo(ld / 2, 0); lge.lineTo(0, lrh - 0.16); lge.lineTo(-ld / 2, 0);
+                var lgg = new THREE.ExtrudeGeometry(lge, { depth: lw - 0.02, bevelEnabled: false });
+                lgg.translate(0, 0, -(lw - 0.02) / 2); lgg.rotateY(Math.PI / 2);
+                m = new THREE.Mesh(lgg, M.svegTimber); m.position.set(0, lh, 0); dg.add(m);
+                for (i = 0; i < 4; i++) box(lw + 0.04, 0.08, ld + 0.04, M.svegSleeper, 0, 0.55 + i * 0.72, 0);
+                for (i = -1; i <= 1; i += 2) for (k = -1; k <= 1; k += 2) {
+                    box(0.32, lh + 0.8, 0.32, M.svegSleeper, i * (lw / 2 + 0.06), (lh - 0.8) / 2, k * (ld / 2 + 0.06));
+                }
+                box(2.1, 2.3, 0.08, M.svegSleeper, 0, 1.15, ld / 2 + 0.05);
+            } else if (fv === 4) {
+                var sw = 2.6, sd = 1.8, sh = 2.2;
+                for (i = -1; i <= 1; i += 2) for (k = -1; k <= 1; k += 2) {
+                    box(0.14, sh + 0.4, 0.14, M.svegTimber, i * sw / 2, (sh - 0.4) / 2, k * sd / 2);
+                }
+                box(sw, sh * 0.78, 0.10, M.svegTimber, 0, sh * 0.42, -sd / 2);
+                box(sw * 0.75, 0.85, 0.06, M.white, 0, sh * 0.55, -sd / 2 + 0.08);
+                m = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.55, 0.14, sd + 0.65), M.falu);
+                m.position.set(0, sh + 0.12, 0); m.rotation.x = 0.22; m.castShadow = true; dg.add(m);
+            } else {
+                var barn = fv === 1;
+                var fw = barn ? 9 : 6.5, fd = barn ? 5 : 4.4, fh = barn ? 3.6 : 4.6, rh = barn ? 2.2 : 2.0;
+                box(fw, fh + 1, fd, M.falu, 0, (fh - 1) / 2, 0);
+                var gs = new THREE.Shape();
+                gs.moveTo(-fd / 2 - 0.35, 0); gs.lineTo(fd / 2 + 0.35, 0); gs.lineTo(0, rh); gs.lineTo(-fd / 2 - 0.35, 0);
+                var rg = new THREE.ExtrudeGeometry(gs, { depth: fw + 0.5, bevelEnabled: false });
+                rg.translate(0, 0, -(fw + 0.5) / 2);
+                rg.rotateY(Math.PI / 2);
+                m = new THREE.Mesh(rg, barn ? M.tin : M.slate);
+                m.position.set(0, fh, 0);
+                m.castShadow = true;
+                dg.add(m);
+                var ge = new THREE.Shape();
+                ge.moveTo(-fd / 2, 0); ge.lineTo(fd / 2, 0); ge.lineTo(0, rh - 0.2); ge.lineTo(-fd / 2, 0);
+                var gg = new THREE.ExtrudeGeometry(ge, { depth: fw - 0.02, bevelEnabled: false });
+                gg.translate(0, 0, -(fw - 0.02) / 2);
+                gg.rotateY(Math.PI / 2);
+                m = new THREE.Mesh(gg, M.falu);
+                m.position.set(0, fh, 0);
+                dg.add(m);
+                for (i = -1; i <= 1; i += 2) for (k = -1; k <= 1; k += 2) {
+                    box(0.22, fh + 1, 0.22, M.white, i * fw / 2, (fh - 1) / 2, k * fd / 2);
+                }
+                if (barn) {
+                    box(2.4, 2.6, 0.08, M.white, 0, 1.3, fd / 2 + 0.02);
+                    box(2.0, 2.3, 0.06, M.falu, 0, 1.2, fd / 2 + 0.07);
+                } else {
+                    for (k = 0; k < 2; k++) for (i = -1; i <= 1; i++) {
+                        box(0.95, 1.05, 0.08, M.white, i * 2.0, 1.5 + k * 2.0, fd / 2 + 0.02);
+                        box(0.7, 0.8, 0.06, M.glass, i * 2.0, 1.5 + k * 2.0, fd / 2 + 0.07);
+                    }
+                    box(0.6, 1.2, 0.6, M.roof, fw * 0.25, fh + rh * 0.7, 0);
+                }
+            }
+        } else if (kind === 'pylon') {
+            // Wooden H-frame overhead power-line poles & sagging catenary wires (Svegs GK).
+            if (!M.svegCreos) {
+                M.svegCreos = new THREE.MeshLambertMaterial({ color: 0x5e432c });
+                M.svegWire = new THREE.LineBasicMaterial({ color: 0x22262a, transparent: true, opacity: 0.55 });
+            }
+            var pyH = d.h || 2.8, sep = d.span || 0.72, armW = sep + 0.55;
+            var pGrp = new THREE.Group();
+            var pyAng = 0;
+            if (d.to && d.to.length >= 2) pyAng = Math.atan2(d.to[0], d.to[1]);
+            else if (d.armYaw) pyAng = d.armYaw;
+            pGrp.rotation.y = pyAng;
+            dg.add(pGrp);
+            for (i = -1; i <= 1; i += 2) {
+                m = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.052, pyH + 0.5, 7), M.svegCreos);
+                m.position.set(i * sep / 2, pyH / 2 - 0.2, 0); m.castShadow = true; pGrp.add(m);
+            }
+            m = new THREE.Mesh(new THREE.BoxGeometry(sep + 0.12, 0.035, 0.035), M.svegCreos);
+            m.position.set(0, pyH - 0.45, 0); pGrp.add(m);
+            m = new THREE.Mesh(new THREE.BoxGeometry(armW, 0.048, 0.048), M.svegCreos);
+            m.position.set(0, pyH - 0.14, 0); pGrp.add(m);
+            for (i = -1; i <= 1; i++) {
+                m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.03), M.white);
+                m.position.set(i * (armW * 0.42), pyH - 0.09, 0); pGrp.add(m);
+            }
+            if (d.to && d.to.length >= 2) {
+                var tx = d.to[0], tz = d.to[1], ty = d.dy || 0, spanLen = Math.sqrt(tx * tx + tz * tz);
+                var sag = Math.min(0.45, spanLen * 0.028), perpX = spanLen > 0.01 ? tz / spanLen : 1, perpZ = spanLen > 0.01 ? -tx / spanLen : 0;
+                var pts = [], j, t0, t1;
+                for (i = -1; i <= 1; i++) {
+                    var off = i * (armW * 0.42);
+                    for (j = 0; j < 8; j++) {
+                        t0 = j / 8; t1 = (j + 1) / 8;
+                        pts.push(
+                            tx * t0 + perpX * off, pyH - 0.07 + ty * t0 - 4 * sag * t0 * (1 - t0), tz * t0 + perpZ * off,
+                            tx * t1 + perpX * off, pyH - 0.07 + ty * t1 - 4 * sag * t1 * (1 - t1), tz * t1 + perpZ * off
+                        );
+                    }
+                }
+                var wg = new THREE.BufferGeometry();
+                wg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+                dg.add(new THREE.LineSegments(wg, M.svegWire));
+            }
+        } else if (kind === 'bale') {
+            if (!M.svegBale) M.svegBale = new THREE.MeshLambertMaterial({ color: 0xe9ece8 });
+            var br = d.r || 0.145, bh = d.h || 0.22;
+            m = new THREE.Mesh(new THREE.CylinderGeometry(br, br * 1.03, bh, 12), M.svegBale);
+            m.position.set(0, bh / 2 - 0.02, 0); m.castShadow = true; dg.add(m);
+        } else if (kind === 'bellpost') {
+            if (!M.svegTimber) M.svegTimber = new THREE.MeshLambertMaterial({ color: 0x5c4a3a });
+            if (!M.svegYellow) M.svegYellow = new THREE.MeshLambertMaterial({ color: 0xe8c43a });
+            box(0.07, 0.55, 0.07, M.svegTimber, 0, 0.24, 0);
+            box(0.16, 0.14, 0.03, M.white, 0, 0.44, 0.045);
+            m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.068, 0.08, 8), M.svegYellow);
+            m.position.set(0, 0.55, 0); m.castShadow = true; dg.add(m);
+        } else if (kind === 'sleeper') {
+            if (!M.svegSleeper) M.svegSleeper = new THREE.MeshLambertMaterial({ color: 0x3b2c20 });
+            var slW = d.w || 1.35, slT = d.tiers || 3, slSeg = 5;
+            for (k = 0; k < slT; k++) for (i = 0; i < slSeg; i++) {
+                var su = (i / (slSeg - 1)) - 0.5;
+                m = new THREE.Mesh(new THREE.BoxGeometry(slW / slSeg + 0.07, 0.058, 0.08), M.svegSleeper);
+                m.position.set(su * slW, k * 0.052 + 0.02, -su * su * 0.34);
+                m.rotation.y = -su * 0.62; m.castShadow = true; dg.add(m);
+            }
+        } else if (kind === 'svegpost') {
+            if (!M.svegGreen) {
+                M.svegGreen = new THREE.MeshLambertMaterial({ color: 0x26733b });
+                M.svegYellow = new THREE.MeshLambertMaterial({ color: 0xe8c43a });
+                M.svegBlue = new THREE.MeshLambertMaterial({ color: 0x1d4e89 });
+            }
+            var pv = d.variant || 1;
+            if (pv === 1 || pv === 2) {
+                m = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.38, 7), pv === 1 ? M.white : M.roof);
+                m.position.set(0, 0.18, 0); dg.add(m);
+                m = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.10, 7), pv === 1 ? M.svegGreen : M.svegYellow);
+                m.position.set(0, 0.28, 0); dg.add(m);
+            } else {
+                box(0.04, 0.32, 0.04, M.white, 0, 0.15, 0);
+                box(0.17, 0.13, 0.028, M.white, 0, 0.30, 0.018);
+                box(0.14, 0.10, 0.032, M.svegBlue, 0, 0.30, 0.02);
             }
         } else if (kind === 'hedge') {
             // …and a bush line, `w` long: low lumps of leaf in a row.
@@ -7118,7 +7298,8 @@
         } else if (kind === 'torii' || kind === 'toro' || kind === 'pagoda' || kind === 'shrine') {
             addGardenProp(dg, kind);
         } else if (kind === 'manor' || kind === 'pin' || kind === 'net' || kind === 'hedge' ||
-                   kind === 'farmhouse' || kind === 'footbridge') {
+                   kind === 'farmhouse' || kind === 'footbridge' || kind === 'pylon' ||
+                   kind === 'bale' || kind === 'bellpost' || kind === 'sleeper' || kind === 'svegpost') {
             addLyngProp(dg, d, kind);
         } else if (kind === 'blocks' || kind === 'cart') {
             addQuarryProp(dg, d, kind);
@@ -9217,7 +9398,7 @@
     function addStakes(group, hole, theme) {
         // A hole whose boundary is the edge of the world marks nothing
         // (Challenge mode: the glass runs out, and that is the line).
-        if (hole.stakes === false) return;
+        if (hole.stakes === false || (hole.estate && hole.estate.noStakes)) return;
         var rects = P.fenceRects(hole);
         if (!rects.length) return;
         var mat = new THREE.MeshPhongMaterial({
@@ -13619,10 +13800,7 @@
     /* How far back the seat is, as a share of the mini golf seat: SEAT on a
        long hole, everywhere on it, so the ball keeps one share of the screen. */
     function seatLook(hole) {
-        if (!G3.longHole(hole)) return 1;
-        // Sit lower and closer at Sveg so the fairways read at ground level.
-        var scale = hole.estate && hole.estate.course === 'sveg' ? 2 / 3 : 1;
-        return C.LONG_BALL.SEAT * scale;
+        return G3.longHole(hole) ? C.LONG_BALL.SEAT : 1;
     }
     /* How far the follow seat leads down the line (CONFIG.LONG_SEAT): 0 on
        anything but the long game and near the cup, 1 far from it. Drawn long
@@ -14621,9 +14799,11 @@
                horizon at its top edge). Eased in by the ball's distance from
                the cup, so a putt, and every mini hole, is the seat it was. */
             var lead = seatLead(hole, ball), LS = C.LONG_SEAT;
+            var svegCam = hole.estate && hole.estate.course === 'sveg';
             var greenLift = G3.longHole(hole) ? (LS.GREEN_LIFT || 0) * (1 - lead) : 0;
-            var pitch = Math.min(1.25, c.pitch * (1 - LS.DROP * lead) + greenLift);
-            var by = ball.y + 0.35 * look + Math.min(rise, C.AIM_RISE) * C.AIM_TILT;
+            var drop = svegCam ? Math.min(0.84, LS.DROP + 0.24) : LS.DROP;
+            var pitch = Math.min(1.25, c.pitch * (1 - drop * lead) + greenLift);
+            var by = ball.y + (svegCam ? 0.24 : 0.35) * look + Math.min(rise, C.AIM_RISE) * C.AIM_TILT;
             tx = ball.x + Math.sin(yaw) * LS.LEAD * look * lead;
             ty = by;
             tz = ball.z + Math.cos(yaw) * LS.LEAD * look * lead;
@@ -16519,6 +16699,7 @@
            lens tight while the camera walked up, so the ball overshot to
            bigger than it was struck at. */
         var baseFov = longH && C.LONG_CAM.FOV ? C.LONG_CAM.FOV : 52;
+        if (longH && world.hole.estate && world.hole.estate.course === 'sveg') baseFov = 41;
         if (R.cam.baseFov === undefined) { R.cam.baseFov = baseFov; R.cam.speedFov = 0; }
         R.cam.baseFov += (baseFov - R.cam.baseFov) * ease;
         R.cam.speedFov += (Math.min(7, speed * 0.4) * lens - R.cam.speedFov) * ease;

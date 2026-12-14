@@ -61,28 +61,28 @@
     <canvas id="gl"></canvas>
 
     <script src="../vendor/three.min.js"></script>
-    <script src="js/config.js?v=1.404.4"></script>
-    <script src="js/balls.js?v=1.404.4"></script>
-    <script src="js/themes.js?v=1.404.4"></script>
-    <script src="js/physics.js?v=1.404.4"></script>
-    <script src="js/courses.js?v=1.404.4"></script>
-    <script src="js/tour-ground.js?v=1.404.4"></script>
-    <script src="js/portals.js?v=1.404.4"></script>
-    <script src="js/portal-worlds.js?v=1.404.4"></script>
-    <script src="js/endless.js?v=1.404.4"></script>
-    <script src="js/audit.js?v=1.404.4"></script>
-    <script src="js/textures.js?v=1.404.4"></script>
-    <script src="js/shaders.js?v=1.404.4"></script>
-    <script src="js/postfx.js?v=1.404.4"></script>
-    <script src="js/weather.js?v=1.404.4"></script>
-    <script src="js/flyover.js?v=1.404.4"></script>
-    <script src="js/models.js?v=1.404.4"></script>
-    <script src="js/life.js?v=1.404.4"></script>
-    <script src="js/worlds.js?v=1.404.4"></script>
-    <script src="js/sandfx.js?v=1.404.4"></script>
-    <script src="js/groundfx.js?v=1.404.4"></script>
-    <script src="js/flag.js?v=1.404.4"></script>
-    <script src="js/render.js?v=1.404.4"></script>
+    <script src="js/config.js?v=1.405.0"></script>
+    <script src="js/balls.js?v=1.405.0"></script>
+    <script src="js/themes.js?v=1.405.0"></script>
+    <script src="js/physics.js?v=1.405.0"></script>
+    <script src="js/courses.js?v=1.405.0"></script>
+    <script src="js/tour-ground.js?v=1.405.0"></script>
+    <script src="js/portals.js?v=1.405.0"></script>
+    <script src="js/portal-worlds.js?v=1.405.0"></script>
+    <script src="js/endless.js?v=1.405.0"></script>
+    <script src="js/audit.js?v=1.405.0"></script>
+    <script src="js/textures.js?v=1.405.0"></script>
+    <script src="js/shaders.js?v=1.405.0"></script>
+    <script src="js/postfx.js?v=1.405.0"></script>
+    <script src="js/weather.js?v=1.405.0"></script>
+    <script src="js/flyover.js?v=1.405.0"></script>
+    <script src="js/models.js?v=1.405.0"></script>
+    <script src="js/life.js?v=1.405.0"></script>
+    <script src="js/worlds.js?v=1.405.0"></script>
+    <script src="js/sandfx.js?v=1.405.0"></script>
+    <script src="js/groundfx.js?v=1.405.0"></script>
+    <script src="js/flag.js?v=1.405.0"></script>
+    <script src="js/render.js?v=1.405.0"></script>
 
     <script>
     (function () {
@@ -221,9 +221,10 @@
                    shown when a hole loads is what lands in this tile. */
                 R.state.fly = null;
                 R.state.smooth.started = false;
+                var aimAt = hole.aim || hole.cup;
                 R.setCam({
                     mode: 'follow', view: 0, lock: false, kick: 0, speedPull: 0,
-                    yaw: Math.atan2(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z)
+                    yaw: Math.atan2(aimAt.x - hole.tee.x, aimAt.z - hole.tee.z)
                 });
                 R.frame(1 / 60, world, null);
             } else {

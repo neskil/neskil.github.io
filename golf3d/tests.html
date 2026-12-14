@@ -3182,7 +3182,8 @@
             var VALID_DECOR = ['buoy', 'piling', 'bench', 'boat', 'rowboat', 'sailboat', 'bin', 'barrel', 'crate', 'palm', 'pine', 'sign', 'windmill',
                                'skyline', 'cabinet', 'marquee', 'lamp', 'jukebox', 'claw', 'fruit',
                                'chalet', 'cairn', 'lift', 'waterfall', 'blocks', 'cart', 'torii', 'toro', 'pagoda', 'shrine',
-                               'manor', 'pin', 'net', 'hedge', 'farmhouse', 'footbridge'];
+                               'manor', 'pin', 'net', 'hedge', 'farmhouse', 'footbridge',
+                               'pylon', 'bale', 'bellpost', 'sleeper', 'svegpost'];
             ALL.forEach(function (entry) {
                 (entry.hole.decor || []).forEach(function (d) {
                     decorCount++;
@@ -8350,6 +8351,11 @@
                         h.decor.filter(function (d) { return d.kind === 'pin'; }).length === 8 &&
                         h.dressing.filter(function (d) { return d.kind === 'teemarker' && d.variant === 4; }).length === 18;
                 }));
+            assert('only the second tee has a net and the Sveg bunkers have no rakes',
+                nine.every(function (h) {
+                    return h.decor.filter(function (d) { return d.kind === 'net'; }).length === 1 &&
+                        !h.dressing.some(function (d) { return d.kind === 'rake'; });
+                }));
             var tee = second.tee, dx = second.cup.x - tee.x, dz = second.cup.z - tee.z;
             assert('Sveg 2 has its raised mat and short property net on the left',
                 second.dressing.some(function (d) { return d.kind === 'teemat' && d.x === tee.x && d.z === tee.z; }) &&
@@ -8379,9 +8385,11 @@
                     total: Math.hypot(w.ball.x - first.tee.x, w.ball.z - first.tee.z) * C.LONG_M };
             }
             var stock = drive(0.90), full = drive(1), extra = drive(1 + C.OVERDRAW);
-            /* The owner preferred the pre-survey first hole (2026-12-14), whose
-               deeper dip sits further out: a 90% swing comes down on the climb
-               out of it, short of the blind top, rather than just over it. */
+            // The 143 m crest stands a metre above the tee and four above the swale.
+            var crest = P.surfaceTop(first, 29, 0).y, swale = P.surfaceTop(first, 20, 0).y;
+            assert('the first drive climbs out of the swale to a blind crest',
+                Math.abs((crest - first.tee.y) * C.LONG_M - 1) < 0.5 &&
+                Math.abs((crest - swale) * C.LONG_M - 4) < 0.5);
             assert('a 90% swing comes down on the climb to the blind crest',
                 stock.carry > 130 && stock.carry < 150 && stock.carry < full.carry - 15, JSON.stringify(stock));
             assert('Sveg 1 carries the crest and finishes near the recorded 204 m drive',
@@ -8395,6 +8403,22 @@
             }
             assert('the third and eighth greens have four traps each',
                 traps(nine[2]).length === 4 && traps(nine[7]).length === 4);
+            // Measure along the tee-to-green axis. The pin sits off centre.
+            function relativeToGreenLine(h, p) {
+                var g = h.pads.find(function (q) { return q.kind === 'green' && P.padContains(q, h.cup.x, h.cup.z); });
+                var dx = g.x + g.w / 2 - h.tee.x, dz = g.z + g.d / 2 - h.tee.z;
+                var x = p.x + p.w / 2 - h.tee.x, z = p.z + p.d / 2 - h.tee.z, scale = C.LONG_M / Math.hypot(dx, dz);
+                return { along: (x * dx + z * dz) * scale, left: (x * dz - z * dx) * scale };
+            }
+            function sandAt(h, metres) {
+                var distances = traps(h).map(function (p) { return relativeToGreenLine(h, p).along; })
+                    .sort(function (a, b) { return a - b; });
+                return distances.length === metres.length && metres.every(function (m, i) { return Math.abs(distances[i] - m) < 2; });
+            }
+            assert('the second has a short carry over sand and the sixth has staggered traps',
+                sandAt(second, [89, 123, 125]) && sandAt(nine[5], [399, 431]));
+            assert('the eighth has three successive traps up to the green and one beyond',
+                sandAt(nine[7], [250, 261, 278, 292]));
             var seventh = nine[6], seventhGreen = seventh.pads.find(function (p) {
                 return p.kind === 'green' && P.padContains(p, seventh.cup.x, seventh.cup.z);
             });
@@ -8406,6 +8430,10 @@
                     seventhGreen.z + seventhGreen.d / 2 - 17.6) < 3.5 &&
                 Math.abs(Math.hypot(seventh.cup.x - seventh.tee.x, seventh.cup.z - seventh.tee.z) * C.LONG_M - 350) < 5);
             var ninth = nine[8], landing = traps(ninth);
+            var pond = ninth.water.length === 1 && relativeToGreenLine(ninth, ninth.water[0]);
+            assert('the crossing on seven is dry and the only water is short of nine',
+                seventh.decor.some(function (d) { return d.kind === 'footbridge' && Math.hypot(d.x - 16, d.z - 20) < 1; }) &&
+                pond && Math.abs(pond.along - 296) < 2 && pond.left < -10 && pond.left > -32);
             assert('the ninth plays past the drive traps before the water by the home green',
                 landing.length === 2 && landing.every(function (p) {
                     var d = Math.hypot(p.x + p.w / 2 - ninth.tee.x, p.z + p.d / 2 - ninth.tee.z) * C.LONG_M;
@@ -8414,6 +8442,8 @@
                     return Math.hypot(p.x + p.w / 2 - ninth.cup.x, p.z + p.d / 2 - ninth.cup.z) * C.LONG_M < 70;
                 }));
             var fourth = nine[3];
+            var fall = P.surfaceTop(fourth, 66.6, 51.8).y - P.surfaceTop(fourth, 74.6, 51.8).y;
+            assert('the fourth plateau falls from left to right', fall * C.LONG_M > 2 && fall * C.LONG_M < 3.2);
             assert('a lone pine divides the fourth at 150 m', fourth.walls.some(function (t) {
                 var x = t.x + t.w / 2 - fourth.tee.x, z = t.z + t.d / 2 - fourth.tee.z;
                 return t.pine && Math.abs(Math.hypot(x, z) * C.LONG_M - 150) < 2 &&

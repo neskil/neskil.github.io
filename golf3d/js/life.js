@@ -287,16 +287,22 @@ window.G3 = window.G3 || {};
         }
     }
 
-    // Timber-edged turf mats on the bank beside the short property net.
+    // Timber-edged wooden plank decks with peeled round log side rails (Svegs GK Hole 2).
     function teeMat(b, hole, it) {
         var g = groundAt(hole, it.x, it.z);
         if (!g) return;
-        b.add(T.box, 0x855b39, it.x, g.y - 0.01, it.z, 0.48, 0.06, 0.48, it.yaw);
-        b.add(T.box, 0x21563b, it.x, g.y + 0.021, it.z, 0.41, 0.006, 0.41, it.yaw);
+        var s = Math.sin(it.yaw), c = Math.cos(it.yaw), k;
+        b.add(T.box, 0x8a8378, it.x, g.y + 0.01, it.z, 0.56, 0.055, 0.58, it.yaw);
+        b.add(T.box, 0x202721, it.x, g.y + 0.039, it.z, 0.42, 0.008, 0.42, it.yaw);
+        b.add(T.box, 0x256841, it.x, g.y + 0.044, it.z, 0.38, 0.006, 0.38, it.yaw);
+        for (k = -1; k <= 1; k += 2) {
+            b.add(T.box, 0x7b5638, it.x + k * 0.31 * c, g.y + 0.03,
+                it.z - k * 0.31 * s, 0.075, 0.075, 0.62, it.yaw);
+        }
         if (it.variant === 1) {
-            for (var k = -1; k <= 1; k += 2) {
-                b.add(T.box, 0xb53925, it.x + k * 0.38 * Math.cos(it.yaw), g.y + 0.035,
-                    it.z - k * 0.38 * Math.sin(it.yaw), 0.09, 0.09, 0.12, it.yaw);
+            for (k = -1; k <= 1; k += 2) {
+                b.add(T.box, 0xb53925, it.x + k * 0.44 * c, g.y + 0.038,
+                    it.z - k * 0.44 * s, 0.045, 0.085, 0.11, it.yaw);
             }
         }
     }
@@ -307,26 +313,30 @@ window.G3 = window.G3 || {};
         var top = g.y + MAT.fairway + 0.07;
         if (it.variant === 4) {
             /* Svegs GK's signature yellow wooden bear tee markers (Härjedalen):
-               a flat cutout silhouette facing across the tee line. */
+               scaled cutout silhouette + yellow ball washer beside the right bear. */
             var col = MARKER[4];
             var tee = it.at || hole.tee;
             var aim = it.at ? Math.atan2(tee.ux, tee.uz) : Math.atan2(hole.cup.x - tee.x, hole.cup.z - tee.z);
             var side = (it.x - tee.x) * Math.cos(aim) - (it.z - tee.z) * Math.sin(aim);
             var yaw = aim + (side > 0 ? -1 : 1) * Math.PI / 2;
-            var s = Math.sin(yaw), c = Math.cos(yaw);
-            var y0 = g.y + 0.035;
-            function pt(along, yOff) { return [it.x + s * along, y0 + yOff, it.z + c * along]; }
+            var s = Math.sin(yaw), c = Math.cos(yaw), K = 0.58;
+            var y0 = g.y + 0.025;
+            function pt(along, yOff) { return [it.x + s * along * K, y0 + yOff * K, it.z + c * along * K]; }
             var p;
-            // Front & rear legs
-            p = pt(0.08, 0.07); b.add(T.box, col, p[0], p[1], p[2], 0.045, 0.14, 0.06, yaw);
-            p = pt(-0.08, 0.07); b.add(T.box, col, p[0], p[1], p[2], 0.045, 0.14, 0.065, yaw);
-            // Stout bear body & shoulder hump
-            p = pt(0, 0.17); b.add(T.box, col, p[0], p[1], p[2], 0.05, 0.13, 0.22, yaw);
-            p = pt(0.04, 0.24); b.add(T.ball, col, p[0], p[1], p[2], 0.032, 0.045, 0.065, yaw);
-            // Forward head, snout & tiny ear
-            p = pt(0.14, 0.20); b.add(T.box, col, p[0], p[1], p[2], 0.046, 0.085, 0.095, yaw, 0.22);
-            p = pt(0.19, 0.185); b.add(T.box, col, p[0], p[1], p[2], 0.036, 0.05, 0.055, yaw);
-            p = pt(0.115, 0.255); b.add(T.ball, col, p[0], p[1], p[2], 0.022, 0.024, 0.024, yaw);
+            p = pt(0.08, 0.07);  b.add(T.box, col, p[0], p[1], p[2], 0.045 * K, 0.14 * K, 0.06 * K, yaw);
+            p = pt(-0.08, 0.07); b.add(T.box, col, p[0], p[1], p[2], 0.045 * K, 0.14 * K, 0.065 * K, yaw);
+            p = pt(0, 0.17);     b.add(T.box, col, p[0], p[1], p[2], 0.05 * K, 0.13 * K, 0.22 * K, yaw);
+            p = pt(-0.09, 0.19); b.add(T.ball, col, p[0], p[1], p[2], 0.028 * K, 0.05 * K, 0.05 * K, yaw);
+            p = pt(0.04, 0.24);  b.add(T.ball, col, p[0], p[1], p[2], 0.032 * K, 0.045 * K, 0.065 * K, yaw);
+            p = pt(0.14, 0.20);  b.add(T.box, col, p[0], p[1], p[2], 0.046 * K, 0.085 * K, 0.095 * K, yaw, 0.22);
+            p = pt(0.19, 0.185); b.add(T.box, col, p[0], p[1], p[2], 0.036 * K, 0.05 * K, 0.055 * K, yaw);
+            p = pt(0.115, 0.255); b.add(T.ball, col, p[0], p[1], p[2], 0.022 * K, 0.024 * K, 0.024 * K, yaw);
+            if (side < 0) {
+                var wx = it.x + Math.sin(aim + Math.PI / 2) * 0.16;
+                var wz = it.z + Math.cos(aim + Math.PI / 2) * 0.16;
+                b.add(T.post, 0x3b3d3a, wx, g.y + 0.065, wz, 0.012, 0.13, 0.012);
+                b.add(T.ball, 0xe8c43a, wx, g.y + 0.13, wz, 0.026, 0.022, 0.026);
+            }
             return;
         }
         b.add(T.post, DARK, it.x, g.y + (top - g.y) / 2, it.z, 0.025, top - g.y, 0.025);
