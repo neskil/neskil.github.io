@@ -8379,8 +8379,11 @@
                     total: Math.hypot(w.ball.x - first.tee.x, w.ball.z - first.tee.z) * C.LONG_M };
             }
             var stock = drive(0.90), full = drive(1), extra = drive(1 + C.OVERDRAW);
-            assert('a 90% swing just carries the surveyed 143 m crest',
-                stock.carry > 143 && stock.carry < 150, JSON.stringify(stock));
+            /* The owner preferred the pre-survey first hole (2026-12-14), whose
+               deeper dip sits further out: a 90% swing comes down on the climb
+               out of it, short of the blind top, rather than just over it. */
+            assert('a 90% swing comes down on the climb to the blind crest',
+                stock.carry > 130 && stock.carry < 150 && stock.carry < full.carry - 15, JSON.stringify(stock));
             assert('Sveg 1 carries the crest and finishes near the recorded 204 m drive',
                 full.carry > 159 && full.carry < 180 && Math.abs(full.total - 204) < 12, JSON.stringify(full));
             assert('Sveg still rewards an overdraw without reaching the first green',
