@@ -176,12 +176,10 @@ It includes a worked second-hole survey and a text-only handoff.
      reads as mown lawn. Next: tint the ground itself under the forest, or
      use a rough kind of its own.
 
-   **Check hole 7's green on Min Karta.** An independent trace from Sentinel-2
-   (REAL-COURSES → 1) puts every Sveg tee and green within about 40 m of the
-   built course. The exception is the 7th green. The satellite's bright green
-   patch is at the south end of the curving corridor. The built green is about
-   70 m north-north-east of it, at the bend. The 10 m imagery is coarse, so
-   confirm the position on Flygbild before moving anything.
+   **Hole 7 checked in v1.404.2.** The Min Karta survey at 20 m and
+   50 m scale confirmed the south end of the corridor. The tee, green,
+   ditch and approach now follow the turn past the cabin. See REAL-COURSES
+   for the remaining clearance around the enlarged green.
 
 1. **Tyresö Golf (`tyreso`, target: separate 6-hole course).** Whole-area
    estate (`tyresoGround`, OSM outline + Fnyskbäcken + EU-DEM) and **Tyresö 1**
