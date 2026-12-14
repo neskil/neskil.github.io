@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Laser Forest — Headless Tests</title>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-9GP823TGLB"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-9GP823TGLB');
+    </script>
+    <style>
+        body { background: #070b16; color: #e2e8f0; font-family: ui-monospace, monospace; padding: 1rem; }
+        #summary { font-size: 1.2rem; margin-bottom: 0.75rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: #ffffff0d; }
+        .pass { color: #4ade80; }
+        .fail { color: #f87171; font-weight: bold; }
+        #scratch { position: absolute; left: -2000px; top: 0; width: 320px; height: 240px; }
+    </style>
+</head>
+<body>
+    <div id="summary">running…</div>
+    <div id="results"></div>
+    <div id="scratch"></div>
+
+    <!-- The page's own scripts, in its order, without LaserApp.start(): the
+         shell is exercised piece by piece and the scene against a mock. -->
+    <script src="../vendor/three.min.js"></script>
+    <script src="js/copc.js"></script>
+    <script src="js/laser.js"></script>
+    <script src="js/byvallen.js"></script>
+    <script src="js/places.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/scene.js"></script>
+
+    <script>
+    (function () {
+        'use strict';
+
+        var passed = 0, failed = 0;
+        var out = document.getElementById('results');
+
+        function assert(name, cond, detail) {
+            var div = document.createElement('div');
+            if (cond) {
+                passed++;
+                div.className = 'pass';
+                div.textContent = '✓ ' + name + (detail ? ' — ' + detail : '');
+            } else {
+                failed++;
+                div.className = 'fail';
+                div.textContent = 'FAIL: ' + name + (detail ? ' — ' + detail : '');
+            }
+            out.appendChild(div);
+        }
+        function near(a, b, tol) { return Math.abs(a - b) <= tol; }
+
+        var App = window.LaserApp, P = window.LaserPlaces;
+
+        // 1. Shell: helpers, version, orbit, fit distance.
+        assert('shell: clamp bounds below, within and above',
+            App.clamp(-5, 0, 10) === 0 && App.clamp(4, 0, 10) === 4 && App.clamp(99, 0, 10) === 10);
+        assert('shell: version is semver', /^\d+\.\d+\.\d+$/.test(App.VERSION), App.VERSION);
+        (function () {
+            var cam = new THREE.PerspectiveCamera(42, 0.5, 1, 1000);
+            var tall = App.fitDistance(cam, 100);
+            cam.aspect = 2;
+            var wide = App.fitDistance(cam, 100);
+            assert('shell: a portrait screen needs the camera further back', tall > wide * 1.5, tall.toFixed(0) + ' vs ' + wide.toFixed(0));
+
+            var dom = document.createElement('div');
+            var o = App.makeOrbit(cam, dom, { theta: 0, phi: 1, radius: 100, minRadius: 10, maxRadius: 500,
+                bounds: { minX: -50, maxX: 50, minZ: -50, maxZ: 50 } });
+            o.update(1);
+            var ok = near(cam.position.length(), 100, 1e-6);
+            o.tRadius = 1000; o.update(10);
+            assert('shell: orbit sits at its radius and eases toward a new one',
+                ok && near(cam.position.length(), 1000, 1), cam.position.length().toFixed(1));
+            o.dispose();
+        })();
+
+        // 2. Places: SWEREF 99 TM, the tile catalogue, web mercator, the map.
+        (function () {
+            // Three places, and the tile Lantmäteriet's catalogue answered for
+            // each: its name is the SW corner in hectometres, a 2.5 km square.
+            var spots = [[62.03, 14.36, '22e014-68775_4650_25'], [63.40, 13.08, '23f053-70300_4025_25'], [59.33, 18.07, '21c031-65800_6725_25']];
+            var inside = spots.every(function (s) {
+                var ne = P.toSweref(s[0], s[1]), m = /-(\d+)_(\d+)_25$/.exec(s[2]);
+                var n0 = +m[1] * 100, e0 = +m[2] * 100;
+                return ne[0] >= n0 && ne[0] < n0 + 2500 && ne[1] >= e0 && ne[1] < e0 + 2500;
+            });
+            assert('places: SWEREF 99 TM lands in the tile the catalogue named (Sveg, Åre, Stockholm)', inside);
+            var worst = 0;
+            [[55.4, 13.0], [62.03, 14.46], [68.4, 22.5], [58.0, 11.3]].forEach(function (p) {
+                var ne = P.toSweref(p[0], p[1]), back = P.toWgs(ne[0], ne[1]);
+                worst = Math.max(worst, Math.abs(back[0] - p[0]), Math.abs(back[1] - p[1]));
+            });
+            assert('places: SWEREF round trip is exact to 1e-9 degree from Skåne to Kiruna', worst < 1e-9, worst.toExponential(1));
+            var cm = P.toSweref(0, 15);
+            assert('places: the central meridian on the equator is E 500 000', near(cm[1], 500000, 1e-6) && near(cm[0], 0, 1e-6));
+
+            var body = P.searchBody(62.03, 14.36);
+            assert('places: the search asks the forest-scan collection for a lon, lat point',
+                body.collections[0] === 'dsm-skoglig-copc' && body.intersects.type === 'Point' &&
+                body.intersects.coordinates[0] === 14.36 && body.intersects.coordinates[1] === 62.03);
+            var reply = { features: [
+                { id: 'old', bbox: [1, 2, 3, 4], properties: { datetime: '2019-06-01T00:00:00Z' }, assets: { data: { href: 'https://x/old.copc.laz', 'file:size': 5 } } },
+                { id: 'not-a-tile', properties: {}, assets: { data: { href: 'https://x/readme.txt' } } },
+                { id: 'new', properties: { start_datetime: '2023-09-11' }, assets: { thing: { href: 'https://x/new.copc.laz' } } }
+            ] };
+            var tiles = P.parseSearch(reply);
+            assert('places: the reply becomes tiles, newest first, non-tiles dropped',
+                tiles.length === 2 && tiles[0].id === 'new' && tiles[0].date === '2023-09-11' &&
+                tiles[1].url === 'https://x/old.copc.laz' && tiles[1].size === 5 && tiles[1].bbox[3] === 4);
+            assert('places: an empty or broken reply is no tiles', P.parseSearch({}).length === 0 && P.parseSearch(null).length === 0);
+
+            var m = P.project(62.03, 14.46, 12), u = P.unproject(m[0], m[1], 12);
+            assert('places: mercator round trip', near(u[0], 62.03, 1e-9) && near(u[1], 14.46, 1e-9));
+
+            var box = document.getElementById('scratch'), picked = null;
+            var map = new P.TileMap(box, { lat: 62.03, lon: 14.46, zoom: 10, onPick: function (la, lo) { picked = [la, lo]; },
+                tileUrl: function () { return 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; } });
+            var c = map.toLatLon(160, 120);
+            assert('places: the map centre is the view it was given', near(c[0], 62.03, 1e-6) && near(c[1], 14.46, 1e-6));
+            var before = map.toLatLon(40, 30);
+            map.zoomAt(1, 40, 30);
+            var after = map.toLatLon(40, 30);
+            assert('places: zooming keeps the point under the cursor still', map.z === 11 && near(after[0], before[0], 1e-6) && near(after[1], before[1], 1e-6));
+            assert('places: the map shows tiles for its view', box.querySelectorAll('.tmap-layer img').length >= 2);
+            map.setFootprint([14.4, 62.0, 14.5, 62.05]);
+            map.setMarker(62.03, 14.46);
+            assert('places: footprint and pin are drawn', !!box.querySelector('.tmap-tile') && !!box.querySelector('.tmap-pin'));
+            var r = box.getBoundingClientRect(), want = map.toLatLon(100, 80);
+            function ev(type, x, y) {
+                box.dispatchEvent(new PointerEvent(type, { pointerId: 7, bubbles: true, clientX: r.left + x, clientY: r.top + y }));
+            }
+            ev('pointerdown', 100, 80); ev('pointerup', 100, 80);
+            assert('places: a tap picks the spot under it', picked && near(picked[0], want[0], 1e-6) && near(picked[1], want[1], 1e-6));
+            picked = null;
+            var c0 = map.toLatLon(160, 120);
+            ev('pointerdown', 100, 80); ev('pointermove', 160, 120); ev('pointerup', 160, 120);
+            var c1 = map.toLatLon(160, 120);
+            assert('places: a drag pans instead of picking', picked === null && c1[1] < c0[1] && c1[0] > c0[0]);
+            map.destroy();
+            assert('places: destroy empties the map', box.children.length === 0);
+        })();
+
+        // 3. The scene: contract and a full lifecycle against a mock renderer
+        //    (no WebGL: update() skips the render-target pass by design).
+        (function () {
+            var mod = App.scene();
+            assert('scene: registered with title, blurb, accent, init/update/dispose',
+                !!mod && typeof mod.title === 'string' && mod.blurb.length > 40 && /^#[0-9a-fA-F]{6}$/.test(mod.accent) &&
+                typeof mod.init === 'function' && typeof mod.update === 'function' && typeof mod.dispose === 'function' &&
+                typeof mod.renderData === 'function');
+            var specs = typeof mod.controls === 'function' ? mod.controls() : mod.controls;
+            var ids = specs.map(function (s) { return s.id; }).join(' ');
+            assert('scene: declares its controls', /show/.test(ids) && /colour/.test(ids) && /strip/.test(ids) && /replay/.test(ids), ids);
+            assert('scene: credits Lantmäteriet in the blurb', /Lantmäteriet/.test(mod.blurb) && /CC BY 4\.0/.test(mod.blurb));
+            var canvas = document.createElement('canvas');
+            var ctx = {
+                THREE: THREE, width: 800, height: 600, dpr: 1, canvas: canvas,
+                renderer: { domElement: canvas, getPixelRatio: function () { return 1; }, setPixelRatio: function () {}, setSize: function () {} },
+                readout: { show: function () {}, hide: function () {} },
+                reducedMotion: false, pointer: { x: 0, y: 0, px: 0, py: 0 }
+            };
+            var err = null, built = null;
+            try {
+                built = mod.init(ctx);
+                mod.resize(800, 600);
+                mod.update(0.016, 0.5);
+                mod.update(0.016, 0.52);
+                mod.dispose();
+            } catch (e) { err = e.message || String(e); }
+            assert('scene: init -> resize -> update -> dispose lifecycle succeeds',
+                err === null && built && built.scene instanceof THREE.Scene && built.camera instanceof THREE.Camera, err);
+        })();
+
+        // 4. Laser data: COPC reading, ground grid, flight replay, load
+        //    order, and the published Byvallen model. Some of it is async
+        //    (the model file, the decoder worker), so the summary waits.
+        var pending = [];
+        (function () {
+            var C = window.VizCopc, L = window.VizLaser, B = window.VizByvallen;
+
+            /* A tiny COPC file: header, the copc info VLR, a laszip VLR, and
+             * a root hierarchy page pointing at one child page. */
+            function makeCopc() {
+                var buf = new ArrayBuffer(1200), dv = new DataView(buf), u8 = new Uint8Array(buf);
+                function str(off, s) { for (var i = 0; i < s.length; i++) u8[off + i] = s.charCodeAt(i); }
+                function u64(off, v) { dv.setUint32(off, v % 4294967296, true); dv.setUint32(off + 4, Math.floor(v / 4294967296), true); }
+                str(0, 'LASF');
+                u8[24] = 1; u8[25] = 4;
+                dv.setUint16(94, 375, true);
+                dv.setUint32(96, 643, true);
+                dv.setUint32(100, 2, true);
+                u8[104] = 6 | 0x80;
+                dv.setUint16(105, 30, true);
+                [0.01, 0.01, 0.01].forEach(function (v, i) { dv.setFloat64(131 + i * 8, v, true); });
+                [0, 0, 0].forEach(function (v, i) { dv.setFloat64(155 + i * 8, v, true); });
+                dv.setFloat64(179, 164, true); dv.setFloat64(187, 36, true);
+                dv.setFloat64(195, 264, true); dv.setFloat64(203, 136, true);
+                dv.setFloat64(211, 80, true); dv.setFloat64(219, 20, true);
+                u64(247, 10);
+                // copc info VLR
+                str(375 + 2, 'copc'); dv.setUint16(375 + 18, 1, true); dv.setUint16(375 + 20, 160, true);
+                var p = 429;
+                dv.setFloat64(p, 100, true); dv.setFloat64(p + 8, 200, true); dv.setFloat64(p + 16, 50, true);
+                dv.setFloat64(p + 24, 64, true); dv.setFloat64(p + 32, 2, true);
+                u64(p + 40, 643); u64(p + 48, 96);
+                dv.setFloat64(p + 56, 1000, true); dv.setFloat64(p + 64, 2000, true);
+                // laszip VLR, empty payload
+                str(589 + 2, 'laszip encoded'); dv.setUint16(589 + 18, 22204, true);
+                function entry(off, key, offset, size, count) {
+                    key.forEach(function (k, i) { dv.setInt32(off + i * 4, k, true); });
+                    u64(off + 16, offset); dv.setInt32(off + 24, size, true); dv.setInt32(off + 28, count, true);
+                }
+                entry(643, [0, 0, 0, 0], 900, 40, 5);
+                entry(675, [1, 1, 0, 0], 940, 20, 3);
+                entry(707, [1, 0, 0, 0], 800, 64, -1);   // a child page
+                entry(800, [2, 0, 0, 0], 960, 10, 2);
+                entry(832, [2, 1, 1, 1], 0, 0, 0);
+                return buf;
+            }
+            function memSource(buf) {
+                return { size: buf.byteLength, read: function (o, l) { return Promise.resolve(buf.slice(o, o + l)); } };
+            }
+
+            var cbuf = makeCopc();
+            var hdr = C.parseHeader(cbuf);
+            assert('copc: header reads LAS 1.4, compressed format 6, counts and bounds',
+                hdr.version === '1.4' && hdr.pointFormat === 6 && hdr.compressed && hdr.pointLength === 30 &&
+                hdr.pointCount === 10 && hdr.vlrCount === 2 && hdr.min[0] === 36 && hdr.max[1] === 264 && hdr.min[2] === 20);
+            var vl = C.parseVlrs(cbuf, hdr);
+            assert('copc: VLRs are found in order with their payload offsets',
+                vl.length === 2 && vl[0].userId === 'copc' && vl[0].recordId === 1 && vl[0].dataOffset === 429 &&
+                vl[1].userId === 'laszip encoded' && vl[1].length === 0);
+            var bad = new ArrayBuffer(400);
+            var threw = false;
+            try { C.parseHeader(bad); } catch (e) { threw = /LAS/.test(e.message); }
+            assert('copc: a file that is not LAS is refused by name', threw);
+            var page = C.parsePage(cbuf.slice(643, 643 + 96));
+            assert('copc: a hierarchy page splits nodes from child pages',
+                page.nodes.length === 2 && page.pages.length === 1 && page.pages[0].offset === 800 && page.pages[0].byteSize === 64);
+            var info = C.parseInfo(new DataView(cbuf), 429);
+            var nb = C.nodeBounds(info, [1, 1, 0, 0]);
+            assert('copc: a level-1 node is half the cube, offset by its key',
+                nb.side === 64 && nb.min[0] === 100 && nb.min[1] === 136 && nb.max[2] === 50);
+            assert('copc: parent of a key halves it; the root has none',
+                C.parentId([3, 5, 2, 7]) === '2-2-1-3' && C.parentId([0, 0, 0, 0]) === null);
+            var when = Date.UTC(2022, 7, 7, 4, 0, 0);
+            var adj = (when - Date.UTC(1980, 0, 6)) / 1000 + 18 - 1e9;
+            assert('copc: adjusted GPS time converts to UTC (leap seconds out)',
+                C.gpsToDate(adj).toISOString() === '2022-08-07T04:00:00.000Z');
+            var auth = C.basicAuth('åsa', 'pw');
+            assert('copc: Basic login is UTF-8 encoded',
+                auth.indexOf('Basic ') === 0 && decodeURIComponent(escape(atob(auth.slice(6)))) === 'åsa:pw');
+
+            pending.push(C.open(memSource(cbuf)).then(function (f) {
+                var ids = f.nodes.map(function (n) { return n.id; }).sort().join(' ');
+                assert('copc: open() walks child pages and keys every node with its parent',
+                    ids === '0-0-0-0 1-1-0-0 2-0-0-0 2-1-1-1' &&
+                    f.nodes.filter(function (n) { return n.id === '2-0-0-0'; })[0].parent === '1-0-0-0' &&
+                    f.info.gpsMin === 1000 && f.nodes[0].key[0] === 0, ids);
+            }, function (e) { assert('copc: open() walks child pages', false, e.message); }));
+
+            // urlSource against a fake fetch: Range and login headers, 401, a server that ignores Range.
+            var seen = null;
+            var fake = function (url, opt) {
+                seen = opt.headers;
+                if (url === 'deny') return Promise.resolve({ status: 401, arrayBuffer: function () { return Promise.resolve(new ArrayBuffer(0)); } });
+                if (url === 'whole') return Promise.resolve({ status: 200, arrayBuffer: function () { return Promise.resolve(new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7]).buffer); } });
+                return Promise.resolve({ status: 206, arrayBuffer: function () { return Promise.resolve(new ArrayBuffer(4)); } });
+            };
+            pending.push(C.urlSource('part', 'Basic x', fake).read(10, 4).then(function (b) {
+                assert('copc: a URL source asks for the byte range with the login',
+                    b.byteLength === 4 && seen.Range === 'bytes=10-13' && seen.Authorization === 'Basic x');
+                return C.urlSource('whole', null, fake).read(2, 3);
+            }).then(function (b) {
+                var a = new Uint8Array(b);
+                assert('copc: a server that ignores Range still yields the asked bytes',
+                    a.length === 3 && a[0] === 2 && a[2] === 4 && !('Authorization' in seen));
+                return C.urlSource('deny', 'Basic x', fake).read(0, 4).then(function () {
+                    assert('copc: a refused login is reported as 401', false);
+                }, function (e) {
+                    assert('copc: a refused login is reported as 401', e.status === 401);
+                });
+            }));
+
+            // Ground grid: a tilted plane with a hole in the middle.
+            var gg = new L.GroundGrid(0, 0, 40, 2), pos = [], cls = [];
+            for (var y = 0; y < 40; y += 0.5) {
+                for (var x = 0; x < 40; x += 0.5) {
+                    var hole = Math.hypot(x - 20, y - 20) < 7;
+                    pos.push(x, y, 3 + 0.1 * x + 0.05 * y);
+                    cls.push(hole ? 1 : 2);     // under the "tree" there is no ground return
+                }
+            }
+            var added = gg.add(new Float32Array(pos), new Uint8Array(cls), cls.length);
+            gg.fill();
+            assert('laser: ground grid keeps only ground-class points',
+                added === cls.filter(function (c) { return c === 2; }).length && gg.known < gg.n * gg.n);
+            assert('laser: pull-push fills a hole close to the true surface',
+                near(gg.heightAt(20, 20), 3 + 2 + 1, 0.15) && near(gg.heightAt(5, 30), 3 + 0.5 + 1.5, 0.05),
+                gg.heightAt(20, 20).toFixed(3));
+            var enc = gg.encode(new Uint8Array(gg.n * gg.n * 4), 0, 20);
+            var k0 = 10 * gg.n + 10, back = (enc[k0 * 4] * 256 + enc[k0 * 4 + 1]) / 65535 * 20;
+            assert('laser: 16-bit packing round-trips to a millimetre and flags real cells',
+                near(back, gg.height[k0], 0.001) && enc[0 * 4 + 2] === 255 && enc[k0 * 4 + 2] === 0);
+
+            // Flight replay: two passes three hours apart play back to back.
+            var g1 = [], g2 = [];
+            for (var t = 0; t <= 10; t += 0.25) { g1.push(t); g2.push(10800 + t); }
+            var rp = L.buildReplay([new Float32Array(g1), new Float32Array(g2)]);
+            assert('laser: replay squeezes the gap between flight lines',
+                rp.strips.length === 2 && rp.total < 30 && rp.time(10800) - rp.time(10) <= 3 &&
+                rp.time(5) < rp.time(10) && rp.stripAt(rp.time(10803)) === 1 && rp.stripAt(rp.time(2)) === 0,
+                'total ' + rp.total);
+            assert('laser: replay clock maps back to the GPS second',
+                near(rp.gpsAt(rp.time(10804.5)), 10804.5, 0.01) && near(rp.gpsAt(rp.time(3.25)), 3.25, 0.01));
+
+            // Load order: parents first, inside the budget; evict the least wanted leaves.
+            var tree = [
+                { id: 'r', parent: null, pointCount: 10 },
+                { id: 'a', parent: 'r', pointCount: 20 },
+                { id: 'b', parent: 'r', pointCount: 30 },
+                { id: 'a1', parent: 'a', pointCount: 40 }
+            ];
+            var pr = { r: 1, a: 5, b: 9, a1: 100 };
+            var prio = function (n) { return pr[n.id]; };
+            var st = { loaded: {}, pending: {} };
+            var first = L.pickNext(tree, st, 1000, 0, prio);
+            st.loaded.r = true;
+            var second = L.pickNext(tree, st, 1000, 10, prio);
+            st.loaded.b = true;
+            var third = L.pickNext(tree, st, 1000, 40, prio);
+            var none = L.pickNext(tree, st, 45, 40, prio);
+            assert('laser: load order is root, then most wanted loadable, within budget',
+                first.id === 'r' && second.id === 'b' && third.id === 'a' && none === null);
+            st.loaded.a = true;
+            var drop = L.pickEvictions(tree, st, 25, 50, prio);
+            assert('laser: eviction drops the least wanted leaves, never the root',
+                drop.join() === 'a,b' || drop.join() === 'b', drop.join());
+
+            // The published model: a two-cell synthetic file round-trips.
+            var meta = { format: 'byvallen-1', east: 0, north: 0, size: 4, cell: 2, n: 2, zBase: 100, zRange: 10, trees: 1 };
+            var js = JSON.stringify(meta), jb = new TextEncoder().encode(js);
+            var off = 4 + jb.length; off += (4 - off % 4) % 4;
+            var mb = new ArrayBuffer(off + 8 + 4 + 8), mdv = new DataView(mb);
+            mdv.setUint32(0, jb.length, true);
+            new Uint8Array(mb, 4, jb.length).set(jb);
+            [0, 65535, 32768, 6554].forEach(function (q, i) { mdv.setUint16(off + i * 2, q, true); });
+            [0, 254, 255, 127].forEach(function (q, i) { mdv.setUint8(off + 8 + i, q); });
+            mdv.setUint16(off + 12, 15, true); mdv.setUint16(off + 14, 25, true);
+            mdv.setUint16(off + 16, 1834, true); mdv.setUint8(off + 18, 31); mdv.setUint8(off + 19, 200);
+            var md = B.parse(mb);
+            assert('byvallen: model file round-trips heights, water and a tree',
+                md.n === 2 && near(md.height[1], 10, 1e-6) && md.water[2] === 1 && near(md.strength[1], 1, 1e-6) &&
+                near(md.trees.x[0], 1.5, 1e-6) && near(md.trees.h[0], 18.34, 1e-6) && near(md.trees.crown[0], 3.1, 1e-6));
+            assert('byvallen: ground height interpolates between cell centres',
+                near(B.groundAt(md, 1, 1), 0, 1e-6) && near(B.groundAt(md, 2, 1), 5, 1e-6));
+            assert('byvallen: nine holes, each tee and green inside the published square',
+                B.HOLES.length === 9 && B.HOLES.every(function (h) {
+                    return [h.tee, h.green].every(function (p) {
+                        return p[0] > 6876550 && p[0] < 6877500 && p[1] > 471550 && p[1] < 472500;
+                    });
+                }));
+            assert('byvallen: the credit names product, owner, processing and licence',
+                /Laserdata Nedladdning, skog/.test(B.ATTRIBUTION) && /Lantmäteriet/.test(B.ATTRIBUTION) &&
+                /processed/.test(B.ATTRIBUTION) && /CC BY 4\.0/.test(B.ATTRIBUTION));
+
+            pending.push(fetch('data/byvallen.bin').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+                var m = B.parse(buf);
+                var hs = B.HOLES.map(function (h) {
+                    return B.groundAt(m, h.green[1] - m.meta.east, h.green[0] - m.meta.north) + m.meta.zBase;
+                });
+                assert('byvallen: the published model loads, credited, with thousands of trees',
+                    m.meta.license === 'CC BY 4.0' && m.meta.attribution === '© Lantmäteriet' &&
+                    m.n === 475 && m.trees.count > 10000 && m.trees.count < 30000, m.trees.count + ' trees');
+                assert('byvallen: every green sits on plausible ground (RH 2000, 340-390 m)',
+                    hs.every(function (z) { return z > 340 && z < 390; }), hs.map(function (z) { return z.toFixed(1); }).join(' '));
+                var tall = 0;
+                for (var i = 0; i < m.trees.count; i++) tall = Math.max(tall, m.trees.h[i]);
+                assert('byvallen: no tree taller than a Swedish pine gets (40 m)', tall > 15 && tall < 40, tall.toFixed(1));
+            }, function (e) { assert('byvallen: the published model loads', false, e.message); }));
+
+            // The decoder worker loads laz-perf's WebAssembly from vendor/.
+            pending.push(new Promise(function (resolve) {
+                var w;
+                try { w = new Worker('js/laser-worker.js'); } catch (e) {
+                    assert('laser: decoder worker starts', false, e.message); resolve(); return;
+                }
+                var t = setTimeout(function () { assert('laser: decoder worker loads laz-perf', false, 'timed out'); w.terminate(); resolve(); }, 15000);
+                w.onmessage = function (e) {
+                    clearTimeout(t);
+                    assert('laser: decoder worker loads laz-perf', e.data && e.data.ready === true, e.data && e.data.error);
+                    w.terminate();
+                    resolve();
+                };
+                w.onerror = function (e) {
+                    clearTimeout(t);
+                    assert('laser: decoder worker loads laz-perf', false, e.message);
+                    resolve();
+                };
+            }));
+        })();
+
+
+        var summary = document.getElementById('summary');
+        var finished = false;
+        function finish() {
+            if (finished) return;
+            finished = true;
+            summary.textContent = passed + ' passed, ' + failed + ' failed';
+        }
+        Promise.all(pending).then(finish, function (e) { assert('async tests settle', false, e && e.message); finish(); });
+        setTimeout(function () { if (!finished) { assert('async tests finish within 25 s', false); finish(); } }, 25000);
+    })();
+    </script>
+</body>
+</html>

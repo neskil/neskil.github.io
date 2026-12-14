@@ -108,6 +108,7 @@ function activateCardTheme(cardId) {
         'card-cargo-packer': 28,
         'card-3d-poc': 199,
         'card-viz': 200,
+        'card-laser-forest': 88,
         'card-golf-hub': 140,
         'card-spotlight': 148,
         'card-about': 345,

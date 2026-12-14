@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Laser Forest — Sweden's Forest Laser Scan in 3D | Niklas Billgren</title>
+    <meta name="description" content="Sweden's forests as Lantmäteriet's survey aircraft saw them, in 3D in the browser. It opens on Svegs GK, a golf course in Härjedalen: the bare ground under the trees, coloured by how strongly it returned the laser, and 14,000 trees found in the canopy. Strip the forest away, or pick any place in Sweden and stream its laser scan.">
+    <meta name="theme-color" content="#070b16">
+    <meta name="color-scheme" content="dark">
+    <meta name="author" content="Niklas Billgren">
+    <link rel="canonical" href="https://neskil.github.io/laser-forest/">
+    <meta property="og:site_name" content="Niklas Billgren">
+    <meta property="og:title" content="Laser Forest — Sweden's Forest Laser Scan in 3D">
+    <meta property="og:description" content="A golf course in Sveg from Lantmäteriet's 2022 laser scan: bare ground, 14,000 trees, the forest stripped away at the drag of a slider. Then any place in Sweden, streamed point by point.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://neskil.github.io/laser-forest/">
+    <meta property="og:image" content="https://neskil.github.io/assets/og/laser-forest.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A golf course cut through pine forest in 3D, with its nine holes numbered over the fairways, rebuilt from Lantmäteriet's laser scan.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="../favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-9GP823TGLB"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+
+        gtag('config', 'G-9GP823TGLB');
+    </script>
+    <link rel="stylesheet" href="style.css?v=1.0.0">
+<script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebApplication",
+                "url": "https://neskil.github.io/laser-forest/",
+                "description": "Sweden's forests as Lantmäteriet's survey aircraft saw them, in 3D in the browser. It opens on Svegs GK, a golf course in Härjedalen: the bare ground under the trees, coloured by how strongly it returned the laser, and 14,000 trees found in the canopy. Strip the forest away, or pick any place in Sweden and stream its laser scan.",
+                "image": "https://neskil.github.io/assets/og/laser-forest.png",
+                "name": "Laser Forest — Sweden's Forest Laser Scan in 3D",
+                "author": {
+                    "@id": "https://neskil.github.io/#niklas"
+                },
+                "isPartOf": {
+                    "@id": "https://neskil.github.io/#website"
+                },
+                "applicationCategory": "UtilitiesApplication",
+                "operatingSystem": "Any",
+                "browserRequirements": "Requires JavaScript and WebGL",
+                "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "USD"
+                }
+            }
+        ]
+    }
+    </script>
+</head>
+<body>
+    <div id="stage"></div>
+
+    <div id="chrome">
+        <div class="topbar">
+            <a class="icon-btn glass" href="../index.html" title="Back to home" aria-label="Back to home">
+                <svg viewBox="0 0 24 24"><path d="M19 12H5m7-7l-7 7 7 7"/></svg>
+            </a>
+            <div class="brand glass">
+                <span class="brand-name">Laser Forest</span>
+            </div>
+
+            <div class="tool-group glass">
+                <button type="button" class="icon-btn flat" id="btn-data"
+                    aria-pressed="false" title="Data: pick a place, stream a scan" aria-label="Data: pick a place, stream a scan">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 21s-6-5.4-6-10.2A6 6 0 0 1 18 10.8C18 15.6 12 21 12 21z"/><circle cx="12" cy="10.6" r="2.2"/>
+                    </svg>
+                </button>
+                <button type="button" class="icon-btn flat" id="btn-controls"
+                    aria-pressed="false" title="Controls" aria-label="Controls">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M4 7h9M17 7h3M4 17h3M11 17h9"/>
+                        <circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/>
+                    </svg>
+                </button>
+                <button type="button" class="icon-btn flat" id="btn-info"
+                    aria-pressed="false" title="About" aria-label="About">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.4"/><path d="M12 7.7v.1"/>
+                    </svg>
+                </button>
+                <button type="button" class="icon-btn flat" id="btn-full"
+                    aria-pressed="false" title="Fullscreen" aria-label="Fullscreen">
+                    <svg viewBox="0 0 24 24" class="ico-expand">
+                        <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+                    </svg>
+                    <svg viewBox="0 0 24 24" class="ico-shrink">
+                        <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>
+                    </svg>
+                </button>
+                <button type="button" class="icon-btn flat" id="btn-hide"
+                    title="Hide the interface" aria-label="Hide the interface">
+                    <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="info-card glass" id="info-card" hidden>
+            <h1 class="info-title" id="info-title">Laser Forest</h1>
+            <p class="info-text" id="info-text">&nbsp;</p>
+            <p class="info-hint" id="info-hint"></p>
+        </div>
+
+        <div class="panel panel-wide glass" id="data-panel" hidden>
+            <div class="panel-head">
+                <span>Data</span>
+                <button type="button" class="panel-close" id="data-close" aria-label="Close data">
+                    <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+            <div class="panel-body" id="data-body"></div>
+        </div>
+
+        <div class="panel glass" id="controls-panel" hidden>
+            <div class="panel-head">
+                <span>Controls</span>
+                <button type="button" class="panel-close" id="controls-close" aria-label="Close controls">
+                    <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+            <div class="panel-body" id="controls-body"></div>
+        </div>
+
+        <div class="readout glass" id="readout" aria-live="polite"></div>
+
+        <div class="legend" id="legend" hidden></div>
+
+        <div id="fps">—</div>
+    </div>
+
+    <button type="button" class="reveal" id="btn-reveal" title="Show the interface" aria-label="Show the interface" hidden>
+        <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
+    </button>
+
+    <div id="boot">
+        <div class="boot-inner">
+            <div class="boot-spinner" id="boot-spinner"></div>
+            <div class="boot-title" id="boot-title">Laser Forest</div>
+            <div class="boot-text" id="boot-text">Warming up the renderer…</div>
+        </div>
+    </div>
+
+    <script src="../vendor/three.min.js"></script>
+    <script src="js/copc.js?v=1.0.0"></script>
+    <script src="js/laser.js?v=1.0.0"></script>
+    <script src="js/byvallen.js?v=1.0.0"></script>
+    <script src="js/places.js?v=1.0.0"></script>
+    <script src="js/shell.js?v=1.0.0"></script>
+    <script src="js/scene.js?v=1.0.0"></script>
+    <script>LaserApp.start();</script>
+</body>
+</html>

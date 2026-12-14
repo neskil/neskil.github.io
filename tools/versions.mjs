@@ -27,6 +27,12 @@ export const VERSIONED = [
         re: /(G3\.VERSION\s*=\s*['"])([^'"]+)(['"])/,
         pages: ['golf3d/index.html', 'golf3d/level-editor.html', 'golf3d/turntable.html', 'golf3d/hole-lab.html'],
     },
+    {
+        dir: 'laser-forest',
+        src: 'laser-forest/js/shell.js',
+        re: /(LaserApp\.VERSION\s*=\s*['"])([^'"]+)(['"])/,
+        pages: ['laser-forest/index.html'],
+    },
 ];
 
 /** Local .js/.mjs/.css references carrying a ?v= string: [whole, path, version]. */
