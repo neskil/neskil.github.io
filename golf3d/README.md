@@ -3436,7 +3436,7 @@ future". Each real course now has its own ground and scorecard. A
 `real: true` course can hold one to eighteen holes. See
 [REAL-COURSES.md](REAL-COURSES.md) for tracing, elevation and scale.
 
-**Svegs GK** is a par-36 nine at Byvallen, Härjedalen (v1.403.0). The yellow
+**Svegs GK** is a par-36 nine at Byvallen, Härjedalen. The yellow
 tee distances below are from the club guide. The game measures directly to
 the pin. Larger greens and small terraces give the approach room to land.
 The first tee and the ninth green share the meadow by the red clubhouse.
@@ -3445,15 +3445,15 @@ The forest corridors use [Min Karta](https://minkarta.lantmateriet.se/) aerial a
 
 | # | Hole | Real | What it asks |
 | --- | --- | --- | --- |
-| 1 | Sveg 1 | 290 m par 4, index 17 | Carry the blind crest to the right of the pines. A hollow, two bunkers and a safety net line the left. |
-| 2 | Sveg 2 | 115 m par 3, index 15 | From the raised mat beside the tall timber-post net, find the gap in the pines. Carry the front trap to a green three metres up, with two traps behind. |
-| 3 | Sveg 3 | 530 m par 5, index 3 | Drive down from the bluff into the S through the woods. Two pairs of bunkers flank the far green. |
-| 4 | Sveg 4 | 315 m par 4, index 9 | Pick a side of the solitary pine 150 m out and carry the bank to the raised green. |
-| 5 | Sveg 5 | 155 m par 3, index 13 | A long iron back toward the meadow. Sand guards the front right. |
-| 6 | Sveg 6 | 425 m par 5, index 11 | From a high tee, stay on the shoulder above the hollow for a view between the greenside bunkers. |
-| 7 | Sveg 7 | 350 m par 4, index 1 | Stay right at the bend for a clear approach past the cabin. A ditch with a timber crossing wraps around the green. |
-| 8 | Sveg 8 | 290 m par 4, index 7 | Thread the gap between the pines. Three traps guard the front left and one sits back right. |
-| 9 | Sveg 9 | 345 m par 4, index 5 | Pass the two left fairway traps, then watch for birches and water short right on the approach. |
+| 1 | Sveg 1 | 290 m par 4, index 17 | Drive right of the birches over a blind crest at 143 m. Two traps and a deep hollow guard the left of the green. |
+| 2 | Sveg 2 | 115 m par 3, index 15 | From the raised mat beside the timber-post net, thread a 13 m gap in the pines. Carry the ridge and short bunker to a green three metres up, with two traps behind. |
+| 3 | Sveg 3 | 530 m par 5, index 3 | Drop 15 m into the first bend of the S, then turn back left through the woods. Two pairs of bunkers flank the far green. |
+| 4 | Sveg 4 | 315 m par 4, index 9 | Pick a side of the solitary pine at 150 m. Carry the dip to a plateau that slopes down to the right. |
+| 5 | Sveg 5 | 155 m par 3, index 13 | Allow for an eight-metre climb back toward the meadow. Sand guards the front right. |
+| 6 | Sveg 6 | 425 m par 5, index 11 | Drive downhill along the left curve. The approach runs between a short right bunker and a long left one. |
+| 7 | Sveg 7 | 350 m par 4, index 1 | Stay right at the bend, then turn left through the gap by the cabin. A timber crossing spans the dry ditch behind the green. |
+| 8 | Sveg 8 | 290 m par 4, index 7 | Follow the narrow opening left onto a flat fairway. Three traps guard the front left and one sits back right. |
+| 9 | Sveg 9 | 345 m par 4, index 5 | Pass the left traps at 183 and 200 m. Aim for the red clubhouse on the hill to avoid the birches and water 46 m short right. |
 | 1 | Tyresö 1 | 126 m par 3, index 14 | From the clubhouse west along the south bank of Fnyskbäcken: a pond (`dammen`) right of the tee, the stream all down the right with a footbridge halfway, parkland trees down the left, and a bunker guarding the front-right of a terraced green. 2.25 for the bot with hands (0 aces in 12). |
 
 Tyresö Golf has its own whole-area estate (`tyresoGround`). See

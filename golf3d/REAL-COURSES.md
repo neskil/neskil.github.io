@@ -9,7 +9,7 @@ further and might want to add Tyresö."
 
 | Source | Gives | Notes |
 | --- | --- | --- |
-| **The owner's memory of playing it** | The ground: crests, pits, what is behind the green | Beats every data set. Sveg 1's big hill-then-drop, the pit left, the net by the green, the hedge and farmland behind all came from "I remember playing this map". Ask for it. |
+| **The owner's memory of playing it** | Crests, hollows, what is behind a green | Check current details against playing notes. At Sveg the property net is beside the second tee. The first green has a hollow and a hedge. |
 | **Golf-app screenshot with the GPS line** | Scale and positions | Metres printed on the line ÷ its length in pixels = metres per pixel. Every bunker, tree line and track can then be measured. |
 | **Owner-drawn arrows on Google Maps** | How holes join | Trust the arrow over a rotated screenshot: hole 2's direction was 18° from screenshots and 57° from the owner's arrow, and the arrow was right. |
 | **The club's banguide** (`svegsgk.se/banan/banguide/hal-N/`) | Hand-drawn plan, tee/150 m/green photos, one line of text | Hole 1's page is `hal-1-2/`. Image file names are irregular; scrape the `<img>` tags. |
@@ -100,7 +100,7 @@ views at the same zoom. Record heights separately from plan distances.
 (`--views tee,plan,hero`). Then the ship loop in the root CLAUDE.md. Write each
 hole's row in README → "Home Turf".
 
-## Byvallen, Svegs GK (v1.403.0)
+## Byvallen, Svegs GK
 
 All nine share `svegGround()`. See [the hole table](README.md#home-turf-real-holes-v13990).
 The routing uses the [Byvallen boundary](https://www.openstreetmap.org/way/181275873)
@@ -110,34 +110,59 @@ the club banguide, the owner's nine Golf Pad screens, geotagged views and
 playing notes. The cut widths, slopes, extended greens and bunker rims
 are approximations. No imagery is distributed.
 
-[Min Karta](https://minkarta.lantmateriet.se/) spot checks, in metres above
-sea level, put the first tee near 368, the dip at 366 and the crest at
-370. The second tee reads about 367, its green 370 and the third tee 369.
-The third drops to about 353 and returns to 357. The fourth green reads
-358, the fifth 364 and the remaining greens about 358–359. Preserve these
-relationships when tuning the banks. The game rounds the slopes for
-playability and spreads neighbouring features to clear the larger greens.
+Earlier [Min Karta](https://minkarta.lantmateriet.se/) spot checks put
+the first tee near 368 m above sea level, the dip at 366 and the crest
+at 370. The second tee read about 367, its green 370 and the third tee
+369. The third dropped to 353 and returned to 357. The fourth green
+read 358, the fifth 364 and the remaining greens about 358–359. A metre
+of variation is common between picks on a tee bank or a sloping green.
 
-Hole 2 uses a 7.5 m run of net on timber poles. Its 10 m height is a visual
-estimate. The 20 m view puts the green about 109 m from the yellow mat and
-115 m from the rear of the tee bank. The game plays about 113 m to its
-pin. The forward red mat is scenery. The two tee openings on 2 and 8
-keep a little more clearance for play than the tightest mapped gaps.
+The survey measured the distance along the line from the yellow tee to
+the green centre. Offsets are positive on the player's left. Compare the
+centre of each sand inlay with its own hole's line (`sand.from` identifies
+the tee). A bunker on the left edge of a curving fairway can still be
+right of the straight line, as on 9. The elevations below are relative
+to each tee. These are hand-shaped contours, pending a bare-earth model.
 
-On 7 the yellow tee and green centre measured on Flygbild are near
-(44, 76.6) and (21.2, 17.6) in estate coordinates. The approach turns
-left past the cabin. The game keeps the tee about 11 m and the green
-about 16 m from those positions to fit the enlarged green, ditch and
-neighbouring holes. The tee to pin distance is about 349 m.
+- **1** drops 3 m in the swale at 85–105 m, climbs to +1 m at 143 m
+  and returns to −3 m at the green surround. The pin sits on a raised
+  tier. The birches and red farms line the left. Keep the owner's marked
+  hollow inside the bush line beyond the bunkers. The surveyed lateral
+  offset of 24 m would put the hollow in the enlarged bunker complex.
+  There is no net here.
+- **2** has the estate's only net, a 7.5 m run on two timber posts about
+  10 m high. Both mats sit on a bank roughly 29 m long. The red mat
+  16 m forward is scenery. The green centre is 109 m away, the pin about
+  115 m and 3 m uphill. The birch on the right knoll marks the shoulder
+  beyond the 13 m pine gap. The rear traps sit further back to clear the
+  enlarged green.
+- **3** drops about 11 m in the first 70 m and 15 m by the outer bend.
+  Keep both pairs of sand traps, including the small back-left oval in
+  the 2023 aerial. Its present-day condition is uncertain.
+- **4** keeps the solitary pine at 150 m. After the dip at 240–268 m
+  the plateau falls about 2.5 m from left to right. The gentler slope
+  keeps the green playable and the cup flat.
+- **5** climbs in stages after a shallow dip, reaching +8 m at the pin.
+- **6** drops about 10–11 m onto a fairway that bows 40 m left. The
+  diagonal traps are at 399 m and 432 m. Keep the centre open at 100 m
+  until the two lone pines on 4 and 6 can be checked in person.
+- **7** bends about 57 m right of the chord before turning left through
+  a 20 m opening by the cabin. The ditch is dry. Keep the plank crossing
+  in its existing position until its side can be confirmed. The tee and
+  enlarged green are about 11 and 16 m from the traced positions.
+- **8** opens through a narrow 60 m chute onto level ground. Follow the
+  left bow to three traps at 250, 261 and 279 m and one back right at 292 m.
+- **9** passes two left-side traps at 183 and 200 m. The estate's only
+  water, birches and plank crossing sit on the right about 46 m short
+  of the green. Look straight beyond the flag for the red clubhouse
+  about 8 m up the bank.
 
-The first crest was mapped at about 143 m. The owner's preferred
-contour puts it about 160 m out in the game. At 7.5° right the
-`tests.html` replay lands on the climb with a 90% swing. A full drive
-carries the crest and finishes near the recorded 204 m.
-Keep `LONG_M` unchanged. Sveg uses
-a local driver at power 23.1 and `estate.overdrawGain` to retain a fifth of the extra power past full
-on lofted clubs. The swing, preview and distance estimates use the
-same calibration. Putts and other courses retain their usual power.
+Keep `LONG_M` unchanged. Sveg uses driver power 22.3 and
+`estate.overdrawGain` retains a fifth of the extra power past full on
+lofted clubs. At 7.5° right the first-hole replay in `tests.html` lands
+about 5 m short of the crest at 90%. A full drive carries about 168 m
+and finishes near the recorded 204 m. Putts and other courses retain
+their usual power. `estate.noRakes` suppresses rakes throughout Sveg.
 
 ## Open
 
