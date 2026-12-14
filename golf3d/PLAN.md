@@ -125,6 +125,32 @@ It includes a worked second-hole survey and a text-only handoff.
 
 ### Open
 
+0. **Sveg: likeness pass from the owner's photos (2026-12-14), then hole 7's
+   green.** All nine are live (v1.403.0). What the owner's tee-shot photo of a
+   Sveg corridor shows that the tee views do not yet:
+   - **A wall, not a grid.** The trees stand dense along each fairway's edge
+     with full crowns from about half height up, so the corridor reads as two
+     green walls under the sky. In the game the rough between corridors is
+     planted evenly with bare trunks, and from the tee the view is a field of
+     poles with the crowns out of frame. Thicken the first one or two rows at
+     each cut edge, thin the middle of the forest strips, and check that the
+     tee camera sees the canopy.
+   - **Birches in the edge**, mixed into the pine wall (on the photo they line
+     the right side of the hole). Use `tree(…, { birch: true })` in the edge rows,
+     not only by the first tee.
+   - **A heather and bilberry fringe** a few metres wide between the mown
+     fairway and the trunks (`tallhed`). Check that it reads from the tee
+     rather than only from above.
+   - **Wide, long, straight corridors under a summer sky** with big cumulus.
+     Prefer the `fair` sky for this course.
+
+   **Check hole 7's green on Min Karta.** An independent trace from Sentinel-2
+   (REAL-COURSES → 1) puts every Sveg tee and green within about 40 m of the
+   built course. The exception is the 7th green. The satellite's bright green
+   patch is at the south end of the curving corridor. The built green is about
+   70 m north-north-east of it, at the bend. The 10 m imagery is coarse, so
+   confirm the position on Flygbild before moving anything.
+
 1. **Tyresö Golf (`tyreso`, target: separate 6-hole course).** Whole-area
    estate (`tyresoGround`, OSM outline + Fnyskbäcken + EU-DEM) and **Tyresö 1**
    are live. Expand **Tyresö 2–6** later using `caddee.se/klubb/tyreso-golf` +
