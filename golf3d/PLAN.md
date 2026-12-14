@@ -171,9 +171,8 @@ It includes a worked second-hole survey and a text-only handoff.
      download, so it waits for the file in `C:\ai\Sveg\`. Ask the owner how
      much to exaggerate it: the survey's true heights felt flat to them.
    - **"Everything still feels small when you play. Real life feels much
-     bigger."** Not yet tackled. Candidates, cheapest first:
-     - a lower, closer camera seat for real courses (`LONG_BALL.SEAT` 0.6 →
-       ~0.4 looked bigger in a headless check);
+     bigger."** Keep adjusting from play feedback:
+     - Sveg now uses a lower, closer seat (0.4 at default camera tuning);
      - aerial haze: `fogClear` keeps a whole estate in clear air, so trees
        300 m off are as crisp as ones at 50 m;
      - the course drawn bigger: a smaller `LONG_M` for Sveg, with every
