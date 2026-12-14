@@ -8296,6 +8296,8 @@
         strip.className = 'cc-holes' + (o.holes === 1 ? ' one' : '');
         var shape = 0;
         o.course.holes.forEach(function (hole) {
+            // The plan's own frame (minimap.extent), which on a shared estate is the hole, not the property.
+            if (G3.minimap && G3.minimap.aspect) { shape += G3.minimap.aspect(hole, 0.01, 100); return; }
             var b = hole.bounds;
             shape += (b.maxX - b.minX) / Math.max(0.001, b.maxZ - b.minZ);
         });
