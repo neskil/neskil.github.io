@@ -17,6 +17,7 @@ further and might want to add Tyresö."
 | **Lantmäteriet Min Karta** (`minkarta.lantmateriet.se`) | Sub-meter aerial (`Flygbild`), **LiDAR bare-earth hillshade (`Terrängskuggning`)**, 5 m contours (`Karta`), plus exact **right-click `SWEREF 99 TM` (meters) & `Höjd` (`m ö.h.`)** | Free, no login, works for both Sveg (`6877100 472105`) and Tyresö (`6572400 684449`). Search by place name or SWEREF 99 TM (not POI names). Pixel-aligned Sveg layers are saved locally in `C:\ai\Sveg\lantmateriet_{karta,flygbild,terrangskuggning}.png` (never commit images to the repo). Beats 25 m EU-DEM and OSM for crests, pits, plateau greens, and bunkers. |
 | **Sentinel-2 satellite** (`sentinel-cogs.s3.us-west-2.amazonaws.com`, public, reachable from the cloud box) | Routing check: fairway corridors, irrigated greens and the clubhouse, at 10 m | The one aerial source a cloud session can fetch for itself. Use it when Min Karta is out of reach. List scenes with `?list-type=2&prefix=sentinel-s2-l2a-cogs/<zone>/<band>/<square>/<yyyy>/<m>/` (Sveg is `33/V/VJ`). Pick a summer scene with low `eo:cloud_cover` in its JSON. Read a window of `TCI.tif` or `B08.tif` with `pip install rasterio`, `CURL_CA_BUNDLE=/root/.ccr/ca-bundle.crt` and `/vsicurl/`. A median of four scenes removes noise. In near-infrared (`B08`) the mown corridors are bright against pine. Irrigated greens show as bright green in the true-colour `TCI`. Too coarse for bunkers, crests or exact green outlines. Traced from it on 2026-12-14, Sveg's nine came within about 40 m of the Min Karta build, except the 7th green. Keep the imagery out of the repo. |
 | **OpenStreetMap** | Hole lines, greens, bunkers, water — where mapped | `https://api.openstreetmap.org/api/0.6/map?bbox=W,S,E,N` (≤ 0.25 deg²). The Overpass mirror resets connections from the cloud box. Byvallen has a course outline and detailed forest edges. Credit "© OpenStreetMap contributors" if used. |
+| **Lantmäteriet Markhöjdmodell** (1 m bare-earth grid, the data behind `Terrängskuggning`) | Real heights for every knoll, kettle and bank | CC BY 4.0, free, but the download needs a login. The STAC catalogue `api.lantmateriet.se/stac-hojd/v1` (collection `dtm-cog`) can be searched anonymously. The data assets on `dl1.lantmateriet.se` return 401 until "Markhöjdmodell Nedladdning" is ordered on Geotorget and access is granted. Then a private user signs in with the Geotorget username and password (Lantmäteriet's own download guide). Byvallen is all in tile `m687_47.tif` (`…/hojd/data/grid/mhm/68_4/`), a 10 × 10 km float32 COG in SWEREF 99 TM + RH 2000. The owner downloads it, and it is kept outside the repo. |
 | **Elevation** (`api.opentopodata.org/v1/eudem25m?locations=lat,lon|…`) | Which way the property falls | ≤ 100 points per request, 25 m cells: too coarse for a crest on a hole. |
 | **Owner's photos** | Look: tree kinds, mounds, buildings | Many of the Sveg originals have GPS. Read EXIF in place and keep all photos and screenshots outside the repository. |
 
@@ -39,6 +40,11 @@ views at the same zoom. Record heights separately from plan distances.
   tee at (3, 0) as the local origin. For east and north displacements in
   metres from there, x ≈ 3 + (0.94 N − 0.342 E) / 5.5 and
   z ≈ (0.94 E + 0.342 N) / 5.5. Hole 2 turns about 60° right.
+  Fitted to the surveyed second tee and green (COURSE-FIELDWORK.md), the
+  first tee is about N 6876740, E 471867. On that frame the second hole's
+  mats, net and green fit, but the built first green sits about 25 m east
+  of the one on the Terrängskuggning. Check anything placed beside that
+  green against both.
 - The nine Golf Pad screens rotate separately. Use shot endpoints and
   intermediate landing marks to estimate the scale, then align each hole
   with the gaps between the trees. Check the walk to the next tee against
