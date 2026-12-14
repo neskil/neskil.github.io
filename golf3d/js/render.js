@@ -13618,7 +13618,12 @@
     function lookFor(hole) { return G3.ballR(hole) / C.BALL_R; }
     /* How far back the seat is, as a share of the mini golf seat: SEAT on a
        long hole, everywhere on it, so the ball keeps one share of the screen. */
-    function seatLook(hole) { return G3.longHole(hole) ? C.LONG_BALL.SEAT : 1; }
+    function seatLook(hole) {
+        if (!G3.longHole(hole)) return 1;
+        // Sit lower and closer at Sveg so the fairways read at ground level.
+        var scale = hole.estate && hole.estate.course === 'sveg' ? 2 / 3 : 1;
+        return C.LONG_BALL.SEAT * scale;
+    }
     /* How far the follow seat leads down the line (CONFIG.LONG_SEAT): 0 on
        anything but the long game and near the cup, 1 far from it. Drawn long
        holes and the ones hung in a world alike: it is a question of how much
