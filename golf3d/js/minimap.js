@@ -154,6 +154,25 @@
     function extent(hole) {
         var b = hole.bounds;
         var out = { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ };
+        /* A hole on a shared estate (Lyngvik, Sveg, Tyresö) has the whole
+           property for its bounds, so every card in the picker was the same
+           map with a different dot on it (the owner: "the preview can be
+           more zoomed in per hole"). Frame its tee, its cup and its aim
+           point instead, with a margin that scales with the hole so a
+           dogleg's corner and the trees either side stay in, cut to the
+           property. The in-game map shares this through `transform`. */
+        if (hole.estate && hole.tee && hole.cup) {
+            var pts = [hole.tee, hole.cup].concat(hole.aim ? [hole.aim] : []);
+            var f = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+            pts.forEach(function (q) {
+                f.minX = Math.min(f.minX, q.x); f.maxX = Math.max(f.maxX, q.x);
+                f.minZ = Math.min(f.minZ, q.z); f.maxZ = Math.max(f.maxZ, q.z);
+            });
+            var L = Math.hypot(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z);
+            var m = Math.max(5, L * 0.22);
+            return { minX: Math.max(b.minX, f.minX - m), maxX: Math.min(b.maxX, f.maxX + m),
+                     minZ: Math.max(b.minZ, f.minZ - m), maxZ: Math.min(b.maxZ, f.maxZ + m) };
+        }
         if (hole.open) return out;
         function grow(x, z, w, d) {
             out.minX = Math.min(out.minX, x); out.maxX = Math.max(out.maxX, x + w);

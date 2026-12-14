@@ -11232,6 +11232,22 @@
                 return along < 5 && Math.abs(side) < 2.4;
             });
         });
+        /* Birches in the edge (the owner's photo down a Sveg fairway): a
+           quarter of the trunks in the first rows beside a cut fairway or
+           green are birches, white stems in the pine wall, shorter and
+           lighter. Chosen off the tree's own position, so a re-run plants
+           the same ones. */
+        var cut = inlays.filter(function (p) { return p.kind === 'fairway' || p.kind === 'green'; });
+        trees.forEach(function (t) {
+            if (!t.pine || !t.still) return;
+            var x = t.x + t.w / 2, z = t.z + t.d / 2;
+            var near = cut.some(function (p) {
+                var dx = Math.max(p.x - x, 0, x - (p.x + p.w)), dz = Math.max(p.z - z, 0, z - (p.z + p.d));
+                return dx * dx + dz * dz < 2.6 * 2.6;
+            });
+            var f = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; f -= Math.floor(f);
+            if (near && f < 0.27) { t.pine = false; t.birch = true; t.h *= 0.82; }
+        });
         // Only retain landforms that can affect each pad. A drive on 1
         // should not evaluate every ripple along 7's ditch on every step.
         all.forEach(function (p) {

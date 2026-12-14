@@ -6327,7 +6327,7 @@
         var conChance = R.surf && R.surf.conifer !== undefined ? R.surf.conifer : 0.5;
         var isCon = !wall.fir && !wall.birch && !wall.pine && a < conChance;
         var isBroad = !wall.fir && !wall.pine && !isCon;
-        var h = wall.h * (wall.pine ? (1.35 + a * 0.45) : (1.05 + a * 0.5)) * (isBroad ? 0.78 : 1);
+        var h = wall.h * (wall.pine ? (0.95 + a * 0.25) : (1.05 + a * 0.5)) * (isBroad ? 0.78 : 1);
         var crown = Math.max(B.hw, B.hd) * (2.6 + b * 1.1);
         var leaf = R.surf.leaf[a < 0.5 ? 0 : 1];
 
@@ -6373,8 +6373,14 @@
             mesh = new THREE.Mesh(treeShape('broadleaf', Math.floor(a * 6) % 3, lo, true), cardLeaf(R.surf.pineLeaf));
             // Thin stems still carry a full crown.
             var spread = Math.max(crown, 0.94 + b * 0.28);
-            mesh.scale.set(spread * 2.1, spread * 1.45, spread * 1.95);
-            mesh.position.set(0, lift - crown * 0.12, 0);
+            /* …and a long one: in a stand of them the canopy is a mass from
+               about half height up (the owner's photo down a Sveg fairway),
+               so the crown reaches down the upper trunk, not only sits on
+               its tip — from the tee the corridor reads as two green walls
+               under the sky rather than a field of poles. */
+            var tallC = Math.max(spread * 1.45, h * 0.55);
+            mesh.scale.set(spread * 2.15, tallC, spread * 2.0);
+            mesh.position.set(0, lift - crown * 0.12 - (tallC - spread * 1.45) * 0.42, 0);
             mesh.rotation.y = b * 6.283;
         } else if (wall.fir) {
             /* A mountain fir (courses.tree `fir`): a conifer of bough cards
