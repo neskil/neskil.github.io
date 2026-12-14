@@ -11011,7 +11011,7 @@
             red: { x: 62.38, z: 1.05 },
             holes: [
                 hole(1, 4, 3, 0, [54.7, 0, 3.6, 3.8], 1, -1.1, 0.24,
-                    'Climb the blind meadow crest. Drive right of the birches to open up the approach past the hollow and the two left bunkers.'),
+                    'Climb the blind meadow crest. Drive right of the pines to open up the approach past the hollow and the two left bunkers.'),
                 hole(2, 3, 61.3, -1.7, [71, 15.1, 3.1, 3.2], 0.7, 0.9, 0.19,
                     'From the mat through a narrow pine chute to a raised green. One trap short, two behind and out of bounds on the left.'),
                 hole(3, 5, 78.4, 13.7, [77, 108.5, 3.5, 3.9], -1.1, 0.9, 0.24,
@@ -11091,27 +11091,54 @@
             row(104,[74, 80]),
             row(118,[])
         ], { multi: true, w: 13, e: 9, s: 10, f: 9 }).pads;
+        /* Moraine rolls (the owner, having played it, 2026-12-14: "real life
+           is way more ups and downs"). A jittered grid of humps and hollows
+           over the whole estate, each kept clear of every green, tee and
+           reach of water, and none steeper than ~0.13 at its flank, so a row
+           of fairway it lands in still holds a ball. */
+        function svegRolls() {
+            var rr = seeded(5521), out = [];
+            var wet = [[37, 16], [31, 16], [26.4, 18], [26.4, 21], [26.4, 24.6], [26, 27.2], [28, 29],
+                       [11.5, 23.8], [13.6, 23], [17.5, 22.8], [19.2, 22.3]];
+            for (var gz = -6; gz < 116; gz += 8.5) {
+                for (var gx = 4; gx < 98; gx += 8.5) {
+                    var x = gx + (rr() - 0.5) * 5, z = gz + (rr() - 0.5) * 5;
+                    var r = 4.5 + rr() * 3, a = r * (0.05 + rr() * 0.03) * (rr() < 0.55 ? 1 : -1);
+                    var clear = H.every(function (h) {
+                        return Math.hypot(h.green[0] - x, h.green[1] - z) > r + 5.5 &&
+                            Math.hypot(h.tee.x - x, h.tee.z - z) > r + 3;
+                    }) && wet.every(function (q) { return Math.hypot(q[0] - x, q[1] - z) > r + 2; }) &&
+                        Math.hypot(S.red.x - x, S.red.z - z) > r + 2;
+                    if (clear) out.push(hill(x, z, r, a));
+                }
+            }
+            return out;
+        }
         // Local relief only. A row pitched up to the first crest would
         // also pitch the ninth green and the short walk from 1 to 2.
         shape(ground, [
             // The meadow and NW shelf stand ~10 m above the return loop.
             mesa(20, -15, 23, 8.2, 1.68), mesa(75, -9, 28.9, 6.3, 1.68),
             // First meadow: dip at 90 m, top at 143 m, kettle by the left traps.
-            trough(29, -2, 29, 4, 9, 0.36), hill(52.6, -7.4, 3.1, -0.69),
-            hill(19, 0, 8, -0.48), hill(43, 4, 7.1, 0.68),
+            // (The owner, 2026-12-14: "the previous version of the 1 hole was
+            // better", so this is the pre-survey dip, pit and pines again.)
+            trough(32, -4, 32, 1, 11, 0.58), hill(39, -7.5, 4.7, -1.05),
+            hill(17, 0, 9, -0.4), hill(43, 4, 7.1, 0.68),
             // Two mats on one low bank. The ground beyond climbs into the
             // second green, with a separate shoulder under the right birch.
             trough(61, -2.45, 62.9, 1.9, 1.32, 0.19),
             mesa(71, 15.1, 4.6, 7.65, 0.54), hill(64.1, 11, 3.6, 0.33),
             mesa(58.5, 25.5, 4.4, 8, 1.27),
             // Bluff, dip and shoulders at the two turns of the third.
-            hill(92, 44, 13, -0.82), hill(83, 67, 9, -0.35),
-            mesa(70.5, 51.8, 4.6, 5.4, 0.43), hill(69, 62, 4.9, -0.35),
+            // The survey's spot heights flattened these to a quarter; the
+            // owner, having played it: "real life is way more ups and downs".
+            hill(92, 44, 13, -0.95), hill(94, 49, 6.2, 0.53), hill(83, 67, 9, -0.6),
+            mesa(70.5, 51.8, 4.6, 5.4, 0.43), hill(69, 62, 4.9, -0.5),
             mesa(47, 16.5, 2.4, 9, 1.82),
-            hill(54, 49, 10, -0.29), hill(52, 73, 8, 0.15),
-            trough(39, 42, 43, 46, 6.2, 0.16), hill(29, 57, 6.6, 0.14),
-            hill(24, 67, 5.2, -0.13), hill(12, 35, 6.7, 0.1)
-        ]);
+            hill(54, 49, 10, -0.75), hill(52, 73, 8, 0.64),
+            trough(39, 42, 43, 46, 6.2, 0.6), hill(29, 57, 6.6, 0.59),
+            hill(24, 67, 5.2, -0.55), hill(12, 35, 6.7, 0.42)
+        ].concat(svegRolls()));
         // A dry crossing between the two reaches beside 7. On 9 the
         // water is beyond the drive bunkers, about 50 m short right.
         var water = [
@@ -11162,8 +11189,9 @@
         var trees = [
             tree(7, -5, { birch: true }), tree(10, -6, { birch: true }),
             tree(15, -4, { birch: true }), tree(11, 7.5, { fir: true, h: 3.2 }),
-            tree(26.5, -3.9, { birch: true }), tree(34, -2.35, { birch: true }),
-            tree(37.4, -2.5, { birch: true }), tree(43.7, -3.4, { birch: true }),
+            tree(19, 5, { pine: true }), tree(24, -2, { pine: true }),
+            tree(31, -1, { pine: true }), tree(36, -1.5, { pine: true }),
+            tree(40, -0.3, { pine: true }), tree(44, -1.2, { pine: true }),
             tree(66.9, 12.35, { birch: true }), tree(64.4, -2.5, { birch: true }),
             tree(67.9, 80.8, { pine: true, h: 4.4, t: 0.66 }),
             tree(14.7, 25.9, { birch: true }), tree(10.6, 26.2, { birch: true }),
@@ -11187,7 +11215,7 @@
                 }
             }
         }
-        wood([15, 11, 31, 11, 45, 10, 54, 15], 3, 2.2);
+        wood([15, 10, 31, 9, 45, 10, 54, 15], 3, 2.2);
         wood([65, -2, 68, 3, 74, 9], 2.3, 1.75);
         wood([56, -1, 61, 7, 65, 15, 78, 25, 86, 43, 81, 59, 75, 80, 71, 115], 3.2, 1.7);
         wood([77, 10, 83, 17, 98, 39, 98, 54, 89, 70, 84, 106, 83, 114, 62, 114], 4, 2.1);
@@ -11317,11 +11345,11 @@
         var P = G3.physics;
         var th = [];
         G.trees.forEach(function (t, ti) {
-            if (!t.pine || (ti % 2)) return;
+            if (!t.pine) return;
             var tx = t.x + t.w / 2, tz = t.z + t.d / 2;
             var g = P && P.surfaceTop ? P.surfaceTop(h, tx, tz) : null;
             if (g && g.pad && g.pad.kind === 'rough') {
-                th.push({ kind: 'tallhed', x: tx, z: tz, r: 1.7, seed: 8801 + ti * 13 });
+                th.push({ kind: 'tallhed', x: tx, z: tz, r: 2, seed: 8801 + ti * 13 });
             }
         });
         h.dressing = h.dressing.concat(th);

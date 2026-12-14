@@ -339,20 +339,33 @@ window.G3 = window.G3 || {};
        mossy granite boulder or cut pine stump under the Scots pines. */
     function tallhed(b, hole, it) {
         var rnd = seeded(it.seed || 77), surface;
-        var BIL = [0x3b5b2a, 0x4b6a32, 0x334f24];
+        var BIL = [0x24401a, 0x2f4d20, 0x1f3716];
         var LIC = [0xc9c6b6, 0xbab7a5, 0xb9aa8c];
         var HTH = [0x9a5da4, 0xb479be, 0x844b8f];
+        var MOS = [0x1b3014, 0x21381a, 0x283d1b, 0x33401d];
         var r = it.r || 1.6, i, a, rr, ox, oz, x, z, gy, s;
-        // Bilberry / lingonberry low scrub cushions
+        /* A carpet first (the owner, having played it: the rough "in the
+           tree with berries bushes and stuff should be improved"): broad,
+           low mats of moss and bilberry that hide the mown look of the
+           rough under the pines, darker than any grass. */
         for (i = 0; i < 6; i++) {
+            a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r * 0.9;
+            x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
+            surface = groundAt(hole, x, z);
+            if (!surface || surface.pad.kind !== 'rough') continue;
+            s = 0.6 + rnd() * 0.5;
+            b.add(T.blob, MOS[i % 4], x, surface.y + 0.02, z, s * 1.3, 0.07 + rnd() * 0.04, s, rnd() * 6.28);
+        }
+        // Bilberry / lingonberry low scrub cushions, knee-high and many
+        for (i = 0; i < 10; i++) {
             a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
             gy = surface.y + 0.045;
-            s = 0.13 + rnd() * 0.16;
-            b.add(T.blob, BIL[i % 3], x, gy + s * 0.22, z, s * 1.35, s * 0.42, s * 1.25, rnd() * 6.28);
+            s = 0.16 + rnd() * 0.2;
+            b.add(T.blob, BIL[i % 3], x, gy + s * 0.25, z, s * 1.35, s * 0.6, s * 1.25, rnd() * 6.28);
         }
         // Pale reindeer lichen & sandy glacial patches
         for (i = 0; i < 4; i++) {
@@ -366,7 +379,7 @@ window.G3 = window.G3 || {};
             b.add(T.blob, LIC[i % 3], x, gy + 0.02, z, s * 1.45, 0.045, s * 1.3, rnd() * 6.28);
         }
         // Purple-pink heather tufts
-        for (i = 0; i < 5; i++) {
+        for (i = 0; i < 7; i++) {
             a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;

@@ -144,6 +144,38 @@ It includes a worked second-hole survey and a text-only handoff.
    - **Wide, long, straight corridors under a summer sky** with big cumulus.
      Prefer the `fair` sky for this course.
 
+   **Done in v1.404–v1.405:** fuller, lower pine crowns; birches in the edge
+   rows; a denser forest floor of moss mats, bilberry, heather and lichen
+   under every pine. Hole 1 is back to its pre-survey dip, pit and pines
+   (the owner: "the previous version of the 1 hole was better"). The hills
+   are back to their pre-survey heights, plus a field of moraine rolls
+   (`svegRolls`).
+
+   **The owner, after playing v1.404.0 (2026-12-14). This takes several passes:**
+   - **"The height map is not enough, real life is way more ups and downs."**
+     The survey's spot heights (Min Karta, 2–4 m on 1 and 2) cut every
+     landform to a quarter. v1.405 put them back and added the rolls, held
+     to ~0.13 slope so the fairways still hold a ball. Next pass: read the
+     **Terrängskuggning** hillshade for where the real knolls, kettles and
+     ridges are, and place them, not a jittered grid. Steeper ground than
+     the hold limit belongs in the rough and the forest.
+   - **"Everything still feels small when you play. Real life feels much
+     bigger."** Not yet tackled. Candidates, cheapest first:
+     - a lower, closer camera seat for real courses (`LONG_BALL.SEAT` 0.6 →
+       ~0.4 looked bigger in a headless check);
+     - aerial haze: `fogClear` keeps a whole estate in clear air, so trees
+       300 m off are as crisp as ones at 50 m;
+     - the course drawn bigger: a smaller `LONG_M` for Sveg, with every
+       coordinate and the bag's power recalibrated. That is the real fix,
+       but it is a rebuild.
+
+     Ask the owner what reads small: the distances, the trees, the width of
+     the corridors, or the camera.
+   - **The forest floor** ("the rough in the tree with berries bushes and
+     stuff"): v1.405 is a first pass. Between the mats the rough still
+     reads as mown lawn. Next: tint the ground itself under the forest, or
+     use a rough kind of its own.
+
    **Check hole 7's green on Min Karta.** An independent trace from Sentinel-2
    (REAL-COURSES → 1) puts every Sveg tee and green within about 40 m of the
    built course. The exception is the 7th green. The satellite's bright green
