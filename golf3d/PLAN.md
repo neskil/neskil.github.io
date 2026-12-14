@@ -159,6 +159,17 @@ It includes a worked second-hole survey and a text-only handoff.
      **Terrängskuggning** hillshade for where the real knolls, kettles and
      ridges are, and place them, not a jittered grid. Steeper ground than
      the hold limit belongs in the rough and the forest.
+     **Started (the owner's marked Terrängskuggning of 1 and 2, 2026-12-14):**
+     the big hollow left of the first green, behind the net, and the bush
+     line with birches and pines that ends the map there. The line runs
+     parallel to the second hole, so the in-bounds ground steps out to it.
+     **The real fix is the real ground:** Lantmäteriet's 1 m Markhöjdmodell
+     (REAL-COURSES → sources; tile `m687_47`) baked into a `grid` field
+     term, which physics already reads (`fieldAt`, as the World Tour's
+     baked holes do), calm at every tee and green, and greens and fairways
+     held to the hold limit. It needs the owner's Geotorget login to
+     download, so it waits for the file in `C:\ai\Sveg\`. Ask the owner how
+     much to exaggerate it: the survey's true heights felt flat to them.
    - **"Everything still feels small when you play. Real life feels much
      bigger."** Not yet tackled. Candidates, cheapest first:
      - a lower, closer camera seat for real courses (`LONG_BALL.SEAT` 0.6 →

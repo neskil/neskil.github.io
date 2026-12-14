@@ -11037,10 +11037,18 @@
                 farmhouse(69, -7, { yaw: 1.4 }), farmhouse(67, -9, { yaw: 1.5, variant: 1 }),
                 farmhouse(70, -13, { yaw: 1.8 }), farmhouse(69, -17, { yaw: 1.9, variant: 1 }),
                 farmhouse(74, -1, { yaw: 1.1 }), farmhouse(75, -20, { yaw: 1.5 }),
-                farmhouse(77, -10, { yaw: 1.8, variant: 1 }), farmhouse(79, 115, { variant: 1 })
+                farmhouse(77, -10, { yaw: 1.8, variant: 1 }), farmhouse(79, 115, { variant: 1 }),
+                // The bush line that ends the map left of the first green, with
+                // a gap for a birch (svegGround plants its trees).
+                hedge(57.92, -10.87, { w: 5.4, yaw: -1.013 }), hedge(54.48, -16.39, { w: 5.2, yaw: -1.013, variant: 1 })
             ],
             // Farmland behind 1, then the stepped OB line on the left of 2.
-            fence: [{ x: -1, z: -8, w: 63, d: 14 }, { x: 62, z: -5, w: 4, d: 11 }, { x: 66, z: 1, w: 3, d: 5 },
+            // Left of the first green the boundary is that bush line, read off
+            // the Terrängskuggning (the owner's marked map, 2026-12-14). It
+            // runs parallel to the second hole, so the ground steps out to it
+            // and the hollow behind the net is in play.
+            fence: [{ x: -1, z: -8, w: 63, d: 14 }, { x: 50, z: -9.5, w: 8.3, d: 1.6 }, { x: 50, z: -12, w: 6.6, d: 2.5 },
+                    { x: 62, z: -5, w: 4, d: 11 }, { x: 66, z: 1, w: 3, d: 5 },
                     { x: 69, z: 5, w: 3, d: 1 }, { x: -1, z: 6, w: 79, d: 6 },
                     { x: 0, z: 12, w: 83, d: 14 }, { x: 5, z: 26, w: 92, d: 27 },
                     { x: 11, z: 53, w: 81, d: 20 }, { x: 15, z: 73, w: 70, d: 14 },
@@ -11124,6 +11132,10 @@
             // better", so this is the pre-survey dip, pit and pines again.)
             trough(32, -4, 32, 1, 11, 0.58), hill(39, -7.5, 4.7, -1.05),
             hill(17, 0, 9, -0.4), hill(43, 4, 7.1, 0.68),
+            // The big hole left of the first green, between the net and the
+            // bush line (the owner's marked Terrängskuggning): ~25 m across
+            // and ~5 m deep, rough all round, so it is a lie, not a hazard.
+            hill(54.3, -9.3, 2.3, -0.85),
             // Two mats on one low bank. The ground beyond climbs into the
             // second green, with a separate shoulder under the right birch.
             trough(61, -2.45, 62.9, 1.9, 1.32, 0.19),
@@ -11196,7 +11208,11 @@
             tree(67.9, 80.8, { pine: true, h: 4.4, t: 0.66 }),
             tree(14.7, 25.9, { birch: true }), tree(10.6, 26.2, { birch: true }),
             tree(13, 20.6, { birch: true }),
-            tree(75, 29, { birch: true }), tree(83, 55, { birch: true })
+            tree(75, 29, { birch: true }), tree(83, 55, { birch: true }),
+            // Birches and pines in and behind the bush line left of the first green.
+            tree(59.48, -9.71, { birch: true }), tree(58.65, -12.74, { pine: true }),
+            tree(56.6, -13.94, { birch: true }), tree(56.43, -16.67, { pine: true }),
+            tree(54.18, -18.21, { birch: true }), tree(52.69, -19.65, { pine: true })
         ];
         var rnd = seeded(4403);
         function wood(line, spread, step) {
