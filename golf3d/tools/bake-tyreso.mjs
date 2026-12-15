@@ -503,7 +503,10 @@ function plane(cx, cz, r, cap) {
 const flats = [];
 GAME_HOLES.forEach(g => {
     const [cx, cz, rx, rz] = g.green;
-    flats.push({ cx, cz, rx: rx + 1.4, rz: rz + 1.4, ease: 3.2, p: plane(cx, cz, Math.max(rx, rz) + 1.0, 0) });
+    // A narrower level apron on 5 leaves room for the bank to descend
+    // before the stream cut, without lifting its bed or moving the green.
+    const apronZ = g.n === 5 ? 0.6 : 1.4;
+    flats.push({ cx, cz, rx: rx + 1.4, rz: rz + apronZ, ease: 3.2, p: plane(cx, cz, Math.max(rx, rz) + 1.0, 0) });
     const [tx, tz] = g.tee;
     flats.unshift({ cx: tx, cz: tz, rx: 1.7, rz: 1.7, ease: 2.4, p: plane(tx, tz, 1.7, 0.01) });
 });
