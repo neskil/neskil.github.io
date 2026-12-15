@@ -243,6 +243,7 @@
            word on how a hole looks, not the only word. */
         R.fx = G3.postfx ? G3.postfx.init(R.renderer) : false;
         if (G3.postfx && G3.postfx.setQuality) G3.postfx.setQuality(R.quality);
+        syncLiveScale();
 
         R.scene = new THREE.Scene();
         R.scene.matrixAutoUpdate = false;
@@ -4645,8 +4646,13 @@
         // Tall weeping teardrop crown: central tall oval + 4–5 airy drooping sub-clusters.
         var crown = [0, 0.60, 0], crownR = 0.46;
         if (lo) {
-            foliageClump(G, rnd, [0, 0.68, 0], 0.24, 16, crown, crownR, ATLAS_CELL.leaf, 0);
-            foliageClump(G, rnd, [0, 0.46, 0], 0.26, 14, crown, crownR, ATLAS_CELL.leaf, 0);
+            foliageClump(G, rnd, [0, 0.78, 0], 0.20, 11, crown, crownR, ATLAS_CELL.leaf, 0);
+            foliageClump(G, rnd, [0, 0.56, 0], 0.24, 12, crown, crownR, ATLAS_CELL.leaf, 0);
+            for (i = 0; i < 3; i++) {
+                var la = i * 2.094 + rnd() * 0.45, lr = 0.14 + rnd() * 0.04;
+                foliageClump(G, rnd, [Math.cos(la) * lr, 0.44 + (i % 2) * 0.10, Math.sin(la) * lr],
+                    0.16, 6, crown, crownR, ATLAS_CELL.leaf, 0);
+            }
         } else {
             foliageClump(G, rnd, [0, 0.82, 0], 0.17, 16, crown, crownR, ATLAS_CELL.leaf, 0);
             foliageClump(G, rnd, [0, 0.62, 0], 0.23, 22, crown, crownR, ATLAS_CELL.leaf, 1);
@@ -7290,16 +7296,76 @@
         (R.canopies || (R.canopies = [])).push({ g: crownAt, k: a < 0.5 ? 0.035 : 0.055, ph: (a + b) * 9.7 });
     }
 
-    /* ── camera-distance LOD for static Scots pines and grass shells ──────
+    /* ── camera-distance LOD for static Scots pines, birches & grass shells ──
 
-       Two full-silhouette Scots pine tiers (no flat stretched billboards):
-         LOD 0 (< 50 u): 2 shape variants, full crossed 10×6 feathery crowns +
-           limbed trunks, casting shadows — covers the active hole & approach.
-         LOD 1 (>= 50 u): 6×5 full-volume crowns + smooth-gradient trunks,
-           non-shadowed — visually seamless at > 275 m while cutting shadow
-           overdraw and triangle load by ~10×.
-       Grass shell LOD only collapses layers past 44 u (well beyond TURF_LOD.far
-       where blades are already a solid mat), so there is zero visible seam. */
+       Two full-silhouette tree tiers with complementary GPU screen-door
+       cross-fade (Interleaved Gradient Noise) measured from a forward-looking
+       shot corridor [uLodA, uLodB] rather than a single camera point:
+         - Active fairway / driver flight corridor stays LOD 0 well ahead of
+           the camera (~78–96 u downrange), so trees lining the landing zone
+           are already detailed before the ball arrives.
+         - Beyond rIn (52 u from the corridor; 34 u on Low), LOD 0 dissolves
+           smoothly into LOD 1 across a 20 u (~110 m) band updated every frame
+           on the GPU — zero popping, zero alpha-sorting artifacts, zero shadow
+           pops (the sun shadow box sits well inside rIn).
+       Grass shell LOD collapses layers past 26 u (past TURF_LOD.far where
+       blades are already a solid mat), so there is zero visible seam. */
+    var LOD_U = {
+        a: { value: new THREE.Vector2(0, 0) },
+        b: { value: new THREE.Vector2(0, 0) },
+        band: { value: new THREE.Vector2(52, 72) },
+        over: { value: 0 }
+    };
+
+    function addLodFade(mat, tier) {
+        var prev = mat.onBeforeCompile;
+        mat.onBeforeCompile = function (sh) {
+            if (prev) prev(sh);
+            sh.uniforms.uLodA = LOD_U.a;
+            sh.uniforms.uLodB = LOD_U.b;
+            sh.uniforms.uLodBand = LOD_U.band;
+            sh.uniforms.uLodOver = LOD_U.over;
+            sh.vertexShader = sh.vertexShader
+                .replace('#include <common>', [
+                    '#include <common>',
+                    'uniform vec2 uLodA, uLodB, uLodBand;',
+                    'uniform float uLodOver;',
+                    'varying float vLodT;'
+                ].join('\n'))
+                .replace('#include <begin_vertex>', [
+                    '#include <begin_vertex>',
+                    '#ifdef USE_INSTANCING',
+                    'vec2 lOrig = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xz;',
+                    '#else',
+                    'vec2 lOrig = modelMatrix[3].xz;',
+                    '#endif',
+                    'vec2 lAB = uLodB - uLodA;',
+                    'float lL2 = dot(lAB, lAB);',
+                    'float lPr = lL2 > 1e-4 ? clamp(dot(lOrig - uLodA, lAB) / lL2, 0.0, 1.0) : 0.0;',
+                    'float lDist = length(lOrig - (uLodA + lAB * lPr));',
+                    'vLodT = uLodOver > 0.5 ? 1.0 : smoothstep(uLodBand.x, uLodBand.y, lDist);'
+                ].join('\n'));
+            var cut = tier === 0
+                ? 'if (vLodT > 0.001) { float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn < vLodT) discard; }'
+                : 'if (vLodT < 0.999) { float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn >= vLodT) discard; }';
+            sh.fragmentShader = sh.fragmentShader
+                .replace('#include <common>', '#include <common>\nvarying float vLodT;')
+                .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + cut);
+        };
+        var key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+        mat.customProgramCacheKey = function () { return key + '|lodfade' + tier; };
+        return mat;
+    }
+
+    function segDist2(px, pz, ax, az, bx, bz) {
+        var abx = bx - ax, abz = bz - az;
+        var l2 = abx * abx + abz * abz;
+        var t = l2 > 1e-4 ? ((px - ax) * abx + (pz - az) * abz) / l2 : 0;
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+        var dx = px - (ax + abx * t), dz = pz - (az + abz * t);
+        return dx * dx + dz * dz;
+    }
+
     function buildPineLOD(group) {
         var pool = R.pinePool;
         R.pinePool = null;
@@ -7321,26 +7387,30 @@
                 rC: Math.min(1, p.color.r * 1.35), gC: Math.min(1, p.color.g * 1.35), bC: Math.min(1, p.color.b * 1.35)
             };
         }
-        var crownMat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
-        function makeInst(geo, mat, shadow, depth) {
+        var bark0 = addLodFade(R.surf.pineBark.clone(), 0);
+        var bark1 = addLodFade(R.surf.pineBark.clone(), 1);
+        var crown0 = addLodFade(leafify(new THREE.MeshLambertMaterial({ color: 0xffffff })), 0);
+        var crown1 = addLodFade(leafify(new THREE.MeshLambertMaterial({ color: 0xffffff })), 1);
+        function makeInst(geo, mat, shadow, depth, hasCol) {
             var m = new THREE.InstancedMesh(geo, mat, n);
             m.count = 0;
             m.castShadow = shadow;
             m.receiveShadow = true;
             m.frustumCulled = false;
             if (depth) m.customDepthMaterial = leafDepth();
-            if (mat === crownMat) {
+            if (hasCol) {
                 m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
             }
             group.add(m);
             return m;
         }
-        var t0a = makeInst(scotsTrunkShape(0, 0), R.surf.pineBark, true, false);
-        var c0a = makeInst(treeShape('scots', 0, 0, true), crownMat, true, true);
-        var t0b = makeInst(scotsTrunkShape(1, 0), R.surf.pineBark, true, false);
-        var c0b = makeInst(treeShape('scots', 1, 0, true), crownMat, true, true);
-        var t1 = makeInst(scotsTrunkShape(0, 1), R.surf.pineBark, false, false);
-        var c1 = makeInst(treeShape('scots', 0, 1, true), crownMat, false, true);
+        var t0a = makeInst(scotsTrunkShape(0, 0), bark0, true, false, false);
+        var c0a = makeInst(treeShape('scots', 0, 0, true), crown0, true, true, true);
+        var t0b = makeInst(scotsTrunkShape(1, 0), bark0, true, false, false);
+        var c0b = makeInst(treeShape('scots', 1, 0, true), crown0, true, true, true);
+        var t1 = makeInst(scotsTrunkShape(0, 1), bark1, false, false, false);
+        t1.userData.noSSAO = true;
+        var c1 = makeInst(treeShape('scots', 0, 1, true), crown1, false, true, true);
         t0a.userData.standing = n;
         R.pineLOD = { items: items, t0a: t0a, c0a: c0a, t0b: t0b, c0b: c0b, t1: t1, c1: c1 };
     }
@@ -7365,7 +7435,11 @@
                 v: p.v || 0, mT: mT, mC: mC
             };
         }
-        var crownMat = cardLeaf(R.surf.birchLeaf);
+        var bark0 = addLodFade(R.surf.birchBarkVC.clone(), 0);
+        var bark1 = addLodFade(R.surf.birchBarkVC.clone(), 1);
+        var bCol = R.surf.birchLeaf.color.clone().multiplyScalar(1.35);
+        var crown0 = addLodFade(leafify(new THREE.MeshLambertMaterial({ color: bCol.clone() })), 0);
+        var crown1 = addLodFade(leafify(new THREE.MeshLambertMaterial({ color: bCol.clone() })), 1);
         function makeInst(geo, mat, shadow, depth) {
             var m = new THREE.InstancedMesh(geo, mat, n);
             m.count = 0;
@@ -7376,19 +7450,20 @@
             group.add(m);
             return m;
         }
-        var t0a = makeInst(birchTrunkShape(0, false), R.surf.birchBarkVC, true, false);
-        var c0a = makeInst(treeShape('birch', 0, false, true), crownMat, true, true);
-        var t0b = makeInst(birchTrunkShape(1, false), R.surf.birchBarkVC, true, false);
-        var c0b = makeInst(treeShape('birch', 1, false, true), crownMat, true, true);
-        var t1 = makeInst(birchTrunkShape(0, true), R.surf.birchBarkVC, false, false);
-        var c1 = makeInst(treeShape('birch', 0, true, true), crownMat, false, true);
+        var t0a = makeInst(birchTrunkShape(0, false), bark0, true, false);
+        var c0a = makeInst(treeShape('birch', 0, false, true), crown0, true, true);
+        var t0b = makeInst(birchTrunkShape(1, false), bark0, true, false);
+        var c0b = makeInst(treeShape('birch', 1, false, true), crown0, true, true);
+        var t1 = makeInst(birchTrunkShape(0, true), bark1, false, false);
+        t1.userData.noSSAO = true;
+        var c1 = makeInst(treeShape('birch', 0, true, true), crown1, false, true);
         t0a.userData.standing = n;
         R.birchLOD = { items: items, t0a: t0a, c0a: c0a, t0b: t0b, c0b: c0b, t1: t1, c1: c1 };
     }
 
-    function updateTreeLOD(L, cx, cz, r02, over, hasFrust, sb, colored) {
+    function updateTreeLOD(L, ax, az, bx, bz, rInPad2, rOutPad2, over, hasFrust, sb, colored) {
         if (!L) return;
-        var items = L.items, na = 0, nb = 0, n1 = 0, i, it, dx, dz, d2, inF, inSh;
+        var items = L.items, na = 0, nb = 0, n1 = 0, i, it, d2, inF, inSh, want0, want1;
         var t0aa = L.t0a.instanceMatrix.array, c0aa = L.c0a.instanceMatrix.array;
         var t0ba = L.t0b.instanceMatrix.array, c0ba = L.c0b.instanceMatrix.array;
         var t1a = L.t1.instanceMatrix.array, c1a = L.c1.instanceMatrix.array;
@@ -7397,20 +7472,23 @@
         var c1c = colored ? L.c1.instanceColor.array : null;
         for (i = 0; i < items.length; i++) {
             it = items[i];
-            dx = it.x - cx; dz = it.z - cz; d2 = dx * dx + dz * dz;
-            if (!over && d2 < r02) {
-                // Near shadowing trees: draw if in camera frustum OR inside the
-                // active sun shadow box so off-screen trees still cast shadows.
-                if (hasFrust) {
-                    _cullSph.center.set(it.x, it.y, it.z);
-                    _cullSph.radius = it.r + 5;
-                    inF = _cullFrust.intersectsSphere(_cullSph);
-                    if (!inF) {
-                        inSh = sb && it.x + it.r >= sb.x0 && it.x - it.r <= sb.x1 &&
-                                     it.z + it.r >= sb.z0 && it.z - it.r <= sb.z1;
-                        if (!inSh) continue;
-                    }
+            d2 = over ? Infinity : segDist2(it.x, it.z, ax, az, bx, bz);
+            want0 = !over && d2 < rOutPad2;
+            want1 = over || d2 > rInPad2;
+            if (hasFrust) {
+                _cullSph.center.set(it.x, it.y, it.z);
+                _cullSph.radius = it.r + (want0 ? 5 : 7);
+                inF = _cullFrust.intersectsSphere(_cullSph);
+                if (!inF) {
+                    if (!want0) continue;
+                    inSh = sb && it.x + it.r >= sb.x0 && it.x - it.r <= sb.x1 &&
+                                 it.z + it.r >= sb.z0 && it.z - it.r <= sb.z1;
+                    if (!inSh) continue;
+                    // Shadow-only off-screen tree only needs LOD 0 (LOD 1 never casts shadows).
+                    want1 = false;
                 }
+            }
+            if (want0) {
                 if (it.v === 0) {
                     t0aa.set(it.mT, na * 16); c0aa.set(it.mC, na * 16);
                     if (colored) { c0ac[na * 3] = it.rC; c0ac[na * 3 + 1] = it.gC; c0ac[na * 3 + 2] = it.bC; }
@@ -7420,14 +7498,8 @@
                     if (colored) { c0bc[nb * 3] = it.rC; c0bc[nb * 3 + 1] = it.gC; c0bc[nb * 3 + 2] = it.bC; }
                     nb++;
                 }
-            } else {
-                // Far non-shadowing trees: strictly frustum-culled (with margin
-                // so rapid yaw turns never pop at the screen edges).
-                if (hasFrust) {
-                    _cullSph.center.set(it.x, it.y, it.z);
-                    _cullSph.radius = it.r + 7;
-                    if (!_cullFrust.intersectsSphere(_cullSph)) continue;
-                }
+            }
+            if (want1) {
                 t1a.set(it.mT, n1 * 16); c1a.set(it.mC, n1 * 16);
                 if (colored) { c1c[n1 * 3] = it.rC; c1c[n1 * 3 + 1] = it.gC; c1c[n1 * 3 + 2] = it.bC; }
                 n1++;
@@ -7442,7 +7514,7 @@
         if (colored) L.c0a.instanceColor.needsUpdate = L.c0b.instanceColor.needsUpdate = L.c1.instanceColor.needsUpdate = true;
     }
 
-    function updateLOD(camPos, force, noFrust) {
+    function updateLOD(camPos, force, noFrust, ballPos) {
         if (!camPos) return;
         var cx = camPos.x, cz = camPos.z;
         var want = shellCountFor();
@@ -7455,12 +7527,42 @@
             cam.getWorldDirection(_cullFwd);
             fx = _cullFwd.x; fy = _cullFwd.y; fz = _cullFwd.z;
         }
+        // Compute forward shot/view corridor endpoint [a, b] every frame so the
+        // GPU cross-fade glides at 60 fps and trees ahead of a driver shot are
+        // already LOD 0 before the ball reaches them.
+        var hLen = Math.hypot(fx, fz);
+        var ahead = low ? 14 : 22;
+        var tbx = hLen > 0.05 ? cx + (fx / hLen) * ahead : cx;
+        var tbz = hLen > 0.05 ? cz + (fz / hLen) * ahead : cz;
+        if (ballPos && !over) {
+            var bdx = ballPos.x - cx, bdz = ballPos.z - cz;
+            var bDist = Math.hypot(bdx, bdz);
+            var maxAhead = low ? 24 : 38;
+            if (bDist > ahead) {
+                var sc = Math.min(bDist, maxAhead) / bDist;
+                tbx = cx + bdx * sc;
+                tbz = cz + bdz * sc;
+            }
+        }
+        if (force || !R.lodEnd) {
+            R.lodEnd = { x: tbx, z: tbz };
+        } else {
+            R.lodEnd.x += (tbx - R.lodEnd.x) * 0.18;
+            R.lodEnd.z += (tbz - R.lodEnd.z) * 0.18;
+        }
+        var rIn = low ? 26 : 36, rOut = low ? 38 : 52;
+        LOD_U.a.value.set(cx, cz);
+        LOD_U.b.value.set(R.lodEnd.x, R.lodEnd.z);
+        LOD_U.band.value.set(rIn, rOut);
+        LOD_U.over.value = over ? 1 : 0;
+
         if (!force && R.lodCam && R.lodCam.want === want && R.lodCam.over === over && R.lodCam.low === low && !R.lodCam.noFrust) {
             var mdx = cx - R.lodCam.x, mdz = cz - R.lodCam.z;
+            var edx = R.lodEnd.x - R.lodCam.bx, edz = R.lodEnd.z - R.lodCam.bz;
             var fdot = fx * R.lodCam.fx + fy * R.lodCam.fy + fz * R.lodCam.fz;
-            if (mdx * mdx + mdz * mdz < 9 && fdot > 0.995) return; // < 3 u move and < ~5.7 deg turn
+            if (mdx * mdx + mdz * mdz < 9 && edx * edx + edz * edz < 9 && fdot > 0.995) return; // < 3 u move and < ~5.7 deg turn
         }
-        R.lodCam = { x: cx, z: cz, fx: fx, fy: fy, fz: fz, want: want, over: over, low: low, noFrust: !!noFrust };
+        R.lodCam = { x: cx, z: cz, bx: R.lodEnd.x, bz: R.lodEnd.z, fx: fx, fy: fy, fz: fz, want: want, over: over, low: low, noFrust: !!noFrust };
 
         var hasFrust = !noFrust && !!(cam && cam.projectionMatrix && !R.fold.on);
         if (hasFrust) {
@@ -7469,11 +7571,13 @@
         }
         var sb = sunShadowBounds();
 
-        // 1. 2-tier camera-frustum-culled Scots pine & silver birch LOD.
-        var r0 = low ? 34 : 50;
-        var r02 = r0 * r0;
-        updateTreeLOD(R.pineLOD, cx, cz, r02, over, hasFrust, sb, true);
-        updateTreeLOD(R.birchLOD, cx, cz, r02, over, hasFrust, sb, false);
+        // 1. 2-tier camera-frustum-culled Scots pine & silver birch LOD with
+        //    ±5 u buffer padding around the GPU fade band (> 3 u repack step)
+        //    so instances never appear/vanish while their fade opacity is non-zero.
+        var rInPad = Math.max(0, rIn - 5), rOutPad = rOut + 5;
+        var rInPad2 = rInPad * rInPad, rOutPad2 = rOutPad * rOutPad;
+        updateTreeLOD(R.pineLOD, cx, cz, R.lodEnd.x, R.lodEnd.z, rInPad2, rOutPad2, over, hasFrust, sb, true);
+        updateTreeLOD(R.birchLOD, cx, cz, R.lodEnd.x, R.lodEnd.z, rInPad2, rOutPad2, over, hasFrust, sb, false);
 
         // 2. Single-draw instanced culling (woods, fringe, shrub-cards).
         updateInstCull(cx, cz, over, hasFrust, sb);
@@ -14474,6 +14578,7 @@
         if (T && R.quality !== 'auto') {
             R.liveK = R.liveKMax = T.liveK;
             R.liveMaxW = T.liveMaxW || 1600;
+            if (G3.postfx && G3.postfx.setSSAO) G3.postfx.setSSAO(T.ssao || 0);
             return;
         }
         if (R.autoStep === undefined) R.autoStep = R.liveCoarse ? 1 : 0;
@@ -14482,6 +14587,7 @@
         // A phone's world is narrower than a desktop's at the same rung.
         R.liveMaxW = Math.round(s.maxW * (R.liveCoarse ? 0.85 : 1));
         if (G3.backdrop && G3.backdrop.setAutoBloom) G3.backdrop.setAutoBloom(s.bloom !== false);
+        if (G3.postfx && G3.postfx.setSSAO) G3.postfx.setSSAO(s.ssao || 0);
     }
 
     function setAutoStep(n) {
@@ -18117,7 +18223,7 @@
             }
         }
         atmosphere(dt);
-        updateLOD(R.camera.position, false);
+        updateLOD(R.camera.position, false, false, world && world.ball);
         placeMarkers(world.hole, world.ball);
 
         // The weather runs off the camera, so it is stepped after the camera
@@ -18231,7 +18337,7 @@
         if (R.cullChunks && R.cullChunks.length && R.camera && !R.fold.on) updateCullChunks(R.camera);
         var rest = shadowRests(world);
         if (rest) R.renderer.shadowMap.autoUpdate = false;
-        var drawn = R.fx && G3.postfx.render(R.scene, R.camera, R.live ? null : sunOnScreen(), dt, front);
+        var drawn = R.fx && G3.postfx.render(R.scene, R.camera, R.live ? null : sunOnScreen(), dt, front, !!R.fold.on);
         if (!drawn) {
             R.renderer.setRenderTarget(null);
             R.renderer.render(R.scene, R.camera);

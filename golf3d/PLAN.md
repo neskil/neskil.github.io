@@ -424,10 +424,6 @@ After the alpine one, for the long game or a mini course: black-sand volcanic
 links, an autumn forest, a desert of dunes, or a course under floodlights at
 night. Not asked for — wants the owner's yes.
 
-## 3b. Looks & Performance Pass — remaining
-
-1. **Tier-gated half-res SSAO (High/Ultra only)** — Deferred optional post-FX pass to catch subtle crevices under bridges, buildings, bunkers, and tree bases (see §4 below; off on Low/Medium/Auto-low).
-
 ---
 
 ## 4. Smaller things and loose ends
@@ -446,17 +442,6 @@ Each is concrete and was left on purpose when the work around it shipped.
   triangles on Ashdown 2 and Blossom 5 are the heaviest (and Lyngvik Links
   reaches ~1.09–1.20M with six shared holes).
 
-- **Screen-space ambient occlusion as an Ultra (and maybe High) extra.**
-  The corners are darkened by baked overlays (`addRailShade` and friends),
-  which cost nothing a frame and are the right answer on a phone. A real
-  SAO/HBAO pass would also catch what nothing bakes — under decor, inside
-  a windmill's door, between props — but it needs the scene's depth as a
-  *texture* (postfx's buffer has a depth renderbuffer, not a texture) and a
-  half-resolution pass with a blur: two to four milliseconds on a mid
-  phone. So: tier-gated, off on Low/Medium and on Auto's lower rungs (a
-  `ssao` flag beside `shadow` in CONFIG.QUALITY_TIERS / QUALITY_AUTO), and
-  dropped first by the governor. Soft shadows already follow the tiers
-  (v1.330.0, `render.js → softShadowChunk`, `syncShadow`).
 - **What the ground overlays still leave out** (v1.321.0, v1.325.0:
   `render.js → addRailShade`, `addMoverShade`, `addWear`). Still walls,
   posts, curved rails, trunks and stones are in the baked shade; gates,
