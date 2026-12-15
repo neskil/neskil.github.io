@@ -61,51 +61,20 @@
         return lat >= 55.2 && lat <= 69.1 && lon >= 10.9 && lon <= 24.2;
     }
 
-    function line(pts) {
-        return pts.map(function (ll, i) {
-            var q = project(ll[0], ll[1]);
-            return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1);
-        }).join('');
-    }
-    function parallel(lat, lon0, lon1) {
-        var pts = [];
-        for (var lon = lon0; lon <= lon1 + 1e-9; lon += 0.5) pts.push([lat, lon]);
-        return line(pts);
-    }
-
-    /* The few words on the map: the two neighbours and the sea, faint, and
-       laid along the land where the land leans. */
-    var NAMES = [
-        { t: 'NORWAY', lat: 64.6, lon: 11.6, rot: -58, cls: 'rm-country' },
-        { t: 'FINLAND', lat: 63.6, lon: 25.6, rot: -62, cls: 'rm-country' },
-        { t: 'Baltic Sea', lat: 56.6, lon: 19.9, rot: -64, cls: 'rm-sea-name' }
-    ];
-    var ARCTIC = 66.5636;
-
     /* The map itself, as markup. Flat and matte like every other plate in
        the clubhouse (the owner: "close to rest of UI feel … a bit less
-       detailed and stylized"): the neighbours, Sweden, its big lakes, a
-       dashed Arctic Circle and three names. Every colour is the
-       stylesheet's (.rm-*), so the map is restyled there, not here.
-       `opts.names` false leaves the words off (the door's little eye). */
+       detailed and stylized"): the neighbours, Sweden and its big lakes,
+       and no words (the owner, v1.410.0, struck NORWAY, FINLAND, Baltic Sea
+       and the Arctic Circle off it). Every colour is the stylesheet's
+       (.rm-*), so the map is restyled there, not here. */
     function svg(opts) {
         opts = opts || {};
-        var W = GEO.w, H = GEO.h, words = opts.names !== false;
-        var names = !words ? '' : NAMES.map(function (n) {
-            var q = project(n.lat, n.lon), x = q[0].toFixed(0), y = q[1].toFixed(0);
-            return '<text class="' + n.cls + '" x="' + x + '" y="' + y + '" transform="rotate(' + n.rot + ' ' + x + ' ' + y + ')">' + n.t + '</text>';
-        }).join('');
-        if (words) {
-            var a = project(ARCTIC, 8.6);
-            names += '<text class="rm-arctic-name" x="' + a[0].toFixed(0) + '" y="' + (a[1] - 9).toFixed(0) + '">Arctic Circle</text>';
-        }
+        var W = GEO.w, H = GEO.h;
         return '<svg class="rm-svg' + (opts.cls ? ' ' + opts.cls : '') + '" viewBox="' + (opts.viewBox || ('0 0 ' + W + ' ' + H)) +
             '" preserveAspectRatio="xMidYMid meet" overflow="visible" aria-hidden="true" focusable="false">' +
             '<path class="rm-near" d="' + GEO.near + '"/>' +
             '<path class="rm-land" d="' + GEO.land + '"/>' +
             '<path class="rm-lakes" d="' + GEO.lakes + '"/>' +
-            (words ? '<path class="rm-arctic" d="' + parallel(ARCTIC, 4, 30) + '"/>' : '') +
-            names +
             '</svg>';
     }
 
@@ -114,7 +83,7 @@
         if (!host || !GEO) return;
         var W = GEO.w, H = GEO.h, S = H * 1.1;
         var vb = (W / 2 - S / 2).toFixed(0) + ' ' + (H / 2 - S / 2 + 10).toFixed(0) + ' ' + S.toFixed(0) + ' ' + S.toFixed(0);
-        var html = svg({ names: false, cls: 'rm-mini', viewBox: vb });
+        var html = svg({ cls: 'rm-mini', viewBox: vb });
         var dots = (clubs || []).map(function (c, i) {
             var q = project(c.lat, c.lon);
             return '<circle class="rm-mini-ring" style="animation-delay:' + (-1.1 * i).toFixed(1) + 's" cx="' + q[0].toFixed(0) + '" cy="' + q[1].toFixed(0) + '" r="60"/>' +
@@ -188,7 +157,7 @@
             tag.className = 'rm-tag';
             tag.setAttribute('data-club', c.id);
             tag.setAttribute('aria-pressed', 'false');
-            tag.innerHTML = '<b>' + c.name + '</b>' + (c.sub ? '<span>' + c.sub + '</span>' : '');
+            tag.innerHTML = '<b>' + c.name + '</b>' + (c.sub || c.badge ? '<span>' + (c.badge || '') + (c.sub || '') + '</span>' : '');
             tag.addEventListener('click', function () { if (opts.onSelect) opts.onSelect(c.id); });
             panel.appendChild(tag);
             var g = document.createElementNS(NS, 'g');

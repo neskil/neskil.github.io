@@ -123,7 +123,7 @@ from two pieces of data in `js/courses.js`:
      right-click; convert it with
      `node golf3d/tools/sweref-to-wgs84.mjs <N> <E>`.
 2. **The course**, in `G3.COURSES` as in section 3, with `real: true`,
-   `group: 'long'` and `club: '<id>'`. Give a second course at the same
+   `group: 'long'`, `club: '<id>'` and `quality` (section 7). Give a second course at the same
    club (a back nine, a second loop) the same `club`. It becomes another
    card under the same pin rather than a second pin.
 
@@ -158,6 +158,24 @@ the stylesheet's (`.rm-*` in `style.css`). Re-bake it only to change its
 detail or frame. The tool's header gives the two downloads. A club
 outside Sweden is a new map, not a new pin. The test keeps every pin
 inside this one.
+
+## 7. Quality: how far a course has been taken
+
+The owner (v1.410.0): "give quality numbers for the different maps, like we
+spent lot of time on sveg, so it can be 1 automated, 2 extra passes, 3 hand
+curated". Every real course sets `quality` beside `club`. The picker shows it
+as a numbered chip, and `tests.html` fails a real course without one. The
+words are `G3.REAL_QUALITY` in `courses.js`.
+
+| Quality | Name | What earns it | Today |
+| --- | --- | --- | --- |
+| 1 | Automated | The pipeline's own output (PLAN.md §0b → "Keep adding clubs"): holes, tees, greens, bunkers and water from the club's OpenStreetMap mapping, ground from the laser scan, trees from the canopy. Nothing moved by hand. It must still pass every long-game rule in `tests.html`. | — |
+| 2 | Extra passes | A person has gone over the automated course with the club's guide and the aerials. Tees and greens are where the card says, water sits at the right level, bunkers have their real shapes, trees are the right kind, and every hole's first two shots have been measured with `par-check.mjs` and `human-check.mjs`. | Tyresö Front 9 and Back 9 |
+| 3 | Hand-curated | Hole by hole against the guide, photos from the course and the real card, with the owner's notes from playing it taken in. | Svegs GK |
+
+Raise the number only when every hole of the course meets the row. A course
+at 2 that has one hole still straight off the pipeline is a 1. Say what moved
+it in the commit and in the club's section below.
 
 ## Byvallen, Svegs GK
 

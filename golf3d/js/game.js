@@ -8200,6 +8200,7 @@
                 var rec = S.courseRecord(save, c.id), got = S.courseStars(save, c);
                 var realShelf = c.real && G3.REAL_SHELF, club = c.real && G3.realClub ? G3.realClub(c.club) : null;
                 out.push({ key: c.id, group: g.id, real: !!c.real,
+                    quality: c.real && G3.realQuality ? G3.realQuality(c) : 0,
                     tint: realShelf ? realShelf.tint : g.tint,
                     tag: realShelf ? 'Real course' : g.name,
                     th: G3.THEMES[c.theme] || G3.THEMES.seaside, name: c.name, where: club ? club.place : '', blurb: c.blurb,
@@ -8308,7 +8309,7 @@
         el.innerHTML =
             '<span class="world-sky" style="background:linear-gradient(' + hexOf(o.th.sky[0]) + ',' + hexOf(o.th.sky[1]) + ')">' +
             '<canvas class="cc-map" data-course="' + o.key + '" data-hole="0"></canvas>' +
-            '<span class="world-tag">' + o.tag + '</span></span>' +
+            '<span class="world-tag">' + o.tag + '</span>' + (o.quality ? qualityChip(o.quality) : '') + '</span>' +
             '<span class="world-text"><span class="world-name">' + o.name + '</span>' +
             '<span class="world-meta">' + (o.holes === 1 ? 'Par ' + o.par : o.holes + ' holes') +
             starPips(o.got, o.max) + '</span></span>';
@@ -8334,17 +8335,18 @@
     function realClubs() {
         var byId = {}, out = [], loose = null;
         (G3.REAL_CLUBS || []).forEach(function (cl) {
-            byId[cl.id] = { club: cl, courses: [], holes: 0, got: 0, max: 0 };
+            byId[cl.id] = { club: cl, courses: [], holes: 0, got: 0, max: 0, quality: 0 };
             out.push(byId[cl.id]);
         });
         pickables().forEach(function (o) {
             if (!o.real) return;
             var e = byId[o.course.club];
             if (!e) {
-                if (!loose) loose = { club: { id: '', name: 'More real courses', place: '', region: '' }, courses: [], holes: 0, got: 0, max: 0 };
+                if (!loose) loose = { club: { id: '', name: 'More real courses', place: '', region: '' }, courses: [], holes: 0, got: 0, max: 0, quality: 0 };
                 e = loose;
             }
             e.courses.push(o);
+            e.quality = Math.max(e.quality, o.quality);
             e.holes += o.holes;
             e.got += o.got;
             e.max += o.max;
@@ -8353,6 +8355,15 @@
         out.sort(function (a, b) { return b.club.lat - a.club.lat; });
         if (loose) out.push(loose);
         return out;
+    }
+
+    /* A real course's quality as a little numbered chip: 1 automated, 2
+       extra passes, 3 hand-curated (G3.REAL_QUALITY). */
+    function qualityChip(q, long) {
+        var t = G3.REAL_QUALITY && G3.REAL_QUALITY[q];
+        if (!t) return '';
+        return '<i class="rq rq-' + q + '" title="Quality ' + q + ' of 3: ' + t.name + '">' + q + '</i>' +
+            (long ? '<span class="rq-name">' + t.name + '</span>' : '');
     }
 
     function andList(names) {
@@ -8441,7 +8452,8 @@
             '<p class="rm-lede">Real clubs, traced hole by hole from laser scans of the ground and the clubs\u2019 own guides. ' +
             'Pick a club on the map, then a course. More are on the way.</p>' +
             '<span class="rm-sum">' + pinned + (pinned === 1 ? ' club' : ' clubs') + ' \u00b7 ' + holes + ' holes \u00b7 ' +
-            '<b>\u2605 ' + got + '/' + max + '</b></span>';
+            '<b>\u2605 ' + got + '/' + max + '</b></span>' +
+            '<span class="rm-legend">' + [1, 2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
         host.appendChild(head);
 
         var body = document.createElement('div');
@@ -8463,7 +8475,8 @@
             if (cl.id) h.type = 'button';
             h.innerHTML = '<b>' + cl.name + '</b>' +
                 '<span>' + [cl.place, cl.region].filter(Boolean).join(' \u00b7 ') + '</span>' +
-                '<span class="rm-club-meta">' + e.holes + ' holes \u00b7 <i>\u2605 ' + e.got + '/' + e.max + '</i></span>';
+                '<span class="rm-club-meta">' + (e.quality ? qualityChip(e.quality, true) + ' \u00b7 ' : '') +
+                e.holes + ' holes \u00b7 <i>\u2605 ' + e.got + '/' + e.max + '</i></span>';
             if (cl.id) h.addEventListener('click', function () { selectReal(cl.id, 'list'); });
             sec.appendChild(h);
             var grid = document.createElement('div');
@@ -8481,6 +8494,7 @@
 
         realMapApi = G3.realMap ? G3.realMap.mount(panel, clubs.filter(function (e) { return e.club.id; }).map(function (e) {
             return { id: e.club.id, name: e.club.name, lat: e.club.lat, lon: e.club.lon,
+                badge: qualityChip(e.quality),
                 sub: (e.club.region || e.club.place) + ' \u00b7 ' + e.holes + ' holes' };
         }), { selected: realSel, onSelect: function (id) { selectReal(id, 'map'); } }) : null;
         selectReal(realSel);
@@ -8517,6 +8531,12 @@
         blurb.className = 'md-blurb';
         blurb.textContent = o.blurb;
         host.appendChild(blurb);
+        if (o.quality && G3.REAL_QUALITY[o.quality]) {
+            var qual = document.createElement('p');
+            qual.className = 'md-quality';
+            qual.innerHTML = qualityChip(o.quality, true) + '<span>' + G3.REAL_QUALITY[o.quality].blurb + '</span>';
+            host.appendChild(qual);
+        }
 
         var stats = document.createElement('div');
         stats.className = 'md-stats';
