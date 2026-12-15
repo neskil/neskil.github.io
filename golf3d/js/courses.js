@@ -3486,9 +3486,10 @@
         // A real course's own colour (Home Turf: Sveg's tees are yellow, life.js MARKER[3]).
         if (h.estate && h.estate.teeBox !== undefined) box = h.estate.teeBox;
         var teeSpan = (h.estate && h.estate.teeSpan) || 1.5;
+        var teeLead = Math.min(0.35, teeSpan / 3);
         for (k = -1; k <= 1; k += 2) {
-            x = tee.x + px * teeSpan * k + ux * 0.35;
-            z = tee.z + pz * teeSpan * k + uz * 0.35;
+            x = tee.x + px * teeSpan * k + ux * teeLead;
+            z = tee.z + pz * teeSpan * k + uz * teeLead;
             if (standOn(x, z)) item('teemarker', x, z, { variant: box });
         }
         // …and a ball washer and a bin behind it, off to one side.
@@ -11485,7 +11486,11 @@
             var tp = inlay(ground, tee.x, tee.z, teeR, fwy);
             tp.layer = 1;
             inlays.push(tp);
-            return { n: h.n, name: 'Tyresö ' + h.n, par: h.par, tee: tee, cup: cup, green: g, blurb: h.blurb };
+            // Leave room for the dome inside the innermost edge of the
+            // wavy cut. The offset is three parts sideways to one forward.
+            var teeSpan = (tp.rIn - 0.09) * 3 / Math.sqrt(10);
+            return { n: h.n, name: 'Tyresö ' + h.n, par: h.par, tee: tee, teeSpan: teeSpan,
+                cup: cup, green: g, blurb: h.blurb };
         });
 
         // All 25 surveyed bunkers at layer 1.
@@ -11585,7 +11590,7 @@
                 course: i < 9 ? 'tyreso' : 'tyreso-back',
                 noStakes: true,
                 noCreek: true,
-                teeBox: 0, teeSpan: 1.05
+                teeBox: 0, teeSpan: s.teeSpan
             },
             blurb: s.blurb,
             pads: G.pads, water: G.water, extra: G.trees, padRows: G.padRows,
@@ -11603,8 +11608,9 @@
             var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz) || 1;
             var ux = dx / n, uz = dz / n;
             return [-1, 1].map(function (k) {
-                return { kind: 'teemarker', x: q.tee.x + uz * 1.05 * k + ux * 0.35, z: q.tee.z - ux * 1.05 * k + uz * 0.35,
-                    yaw: 0, variant: 0, at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz } };
+                return { kind: 'teemarker', x: q.tee.x + (uz * k + ux / 3) * q.teeSpan,
+                    z: q.tee.z + (-ux * k + uz / 3) * q.teeSpan,
+                    yaw: 0, variant: 0, at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz, teeSpan: q.teeSpan } };
             });
         })));
         return h;
