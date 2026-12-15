@@ -48,7 +48,7 @@
 
         gtag('config', 'G-9GP823TGLB');
     </script>
-    <link rel="stylesheet" href="style.css?v=1.407.3">
+    <link rel="stylesheet" href="style.css?v=1.408.0">
     <!-- The live worlds' module (js/backdrop.mjs, at the foot of the page)
          imports Portals' engine and its three.js, which import more, four
          levels deep — and a browser only learns of each level by fetching and
@@ -276,6 +276,12 @@
                     </div>
                     <button type="button" class="chip tm-fold" data-fold="tm-settings" aria-expanded="false"><span><span class="tm-fico" aria-hidden="true"><svg class="ico"><use href="#i-gear"/></svg></span> Settings &amp; help</span> <span class="tm-caret" aria-hidden="true">▾</span></button>
                     <div class="tm-group" id="tm-settings" data-group>
+                        <div id="real-bag" role="group" aria-label="Real course club distances" hidden>
+                            <span>Real courses &nbsp;·&nbsp; Full drive on level turf</span>
+                            <button class="chip" id="bag-bogey" aria-pressed="true" type="button">Bogey <small>183 m</small></button>
+                            <button class="chip" id="bag-scratch" aria-pressed="false" type="button">Scratch <small>229 m</small></button>
+                            <a id="sveg-compare" target="_blank" rel="noopener" hidden></a>
+                        </div>
                         <button class="chip" id="btn-help" title="How to play (H)" aria-label="How to play"><svg class="ico"><use href="#i-help"/></svg><span class="chip-text"> How to play</span></button>
                         <button class="chip" id="btn-style" title="Touch swing settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="style-pad"><svg class="ico"><use href="#i-swing"/></svg><span class="chip-text"> Swing: <span id="style-now">Touch swing</span></span></button>
                         <button class="chip" id="btn-quality" title="Graphics and performance settings (Q)" aria-haspopup="dialog" aria-expanded="false" aria-controls="quality-pad"><svg class="ico"><use href="#i-sparkle"/></svg><span class="chip-text"> Graphics: <span id="quality-now">Auto</span></span></button>
@@ -1664,55 +1670,55 @@
 
     <!-- Load order is dependency order: config, then the pure logic, then the
          things that touch the screen. game.js boots itself on DOMContentLoaded. -->
-    <script src="js/config.js?v=1.407.3"></script>
-    <script src="js/camtune.js?v=1.407.3"></script>
-    <script src="js/balls.js?v=1.407.3"></script>
-    <script src="js/celebrate.js?v=1.407.3"></script>
-    <script src="js/trails.js?v=1.407.3"></script>
-    <script src="js/themes.js?v=1.407.3"></script>
-    <script src="js/physics.js?v=1.407.3"></script>
-    <script src="js/courses.js?v=1.407.3"></script>
-    <script src="js/tour-ground.js?v=1.407.3"></script>
-    <script src="js/sveg-ground.js?v=1.407.3"></script>
-    <script src="js/tyreso-ground.js?v=1.407.3"></script>
-    <script src="js/portals.js?v=1.407.3"></script>
-    <script src="js/portal-worlds.js?v=1.407.3"></script>
-    <script src="js/endless.js?v=1.407.3"></script>
-    <script src="js/forge-maps.js?v=1.407.3"></script>
-    <script src="js/forge.js?v=1.407.3"></script>
-    <script src="js/quest.js?v=1.407.3"></script>
-    <script src="js/audit.js?v=1.407.3"></script>
-    <script src="js/custom.js?v=1.407.3"></script>
-    <script src="js/scoring.js?v=1.407.3"></script>
-    <script src="js/swing.js?v=1.407.3"></script>
-    <script src="js/school.js?v=1.407.3"></script>
-    <script src="js/monitor.js?v=1.407.3"></script>
-    <script src="js/audio.js?v=1.407.3"></script>
-    <script src="js/music.js?v=1.407.3"></script>
-    <script src="js/bag.js?v=1.407.3"></script>
-    <script src="js/textures.js?v=1.407.3"></script>
-    <script src="js/shaders.js?v=1.407.3"></script>
-    <script src="js/postfx.js?v=1.407.3"></script>
-    <script src="js/weather.js?v=1.407.3"></script>
-    <script src="js/flyover.js?v=1.407.3"></script>
-    <script src="js/replay.js?v=1.407.3"></script>
-    <script src="js/bot.js?v=1.407.3"></script>
-    <script src="js/models.js?v=1.407.3"></script>
-    <script src="js/life.js?v=1.407.3"></script>
-    <script src="js/worlds.js?v=1.407.3"></script>
-    <script src="js/sandfx.js?v=1.407.3"></script>
-    <script src="js/groundfx.js?v=1.407.3"></script>
-    <script src="js/flag.js?v=1.407.3"></script>
-    <script src="js/render.js?v=1.407.3"></script>
-    <script src="js/minimap.js?v=1.407.3"></script>
-    <script src="js/debug.js?v=1.407.3"></script>
-    <script src="js/game.js?v=1.407.3"></script>
+    <script src="js/config.js?v=1.408.0"></script>
+    <script src="js/camtune.js?v=1.408.0"></script>
+    <script src="js/balls.js?v=1.408.0"></script>
+    <script src="js/celebrate.js?v=1.408.0"></script>
+    <script src="js/trails.js?v=1.408.0"></script>
+    <script src="js/themes.js?v=1.408.0"></script>
+    <script src="js/physics.js?v=1.408.0"></script>
+    <script src="js/courses.js?v=1.408.0"></script>
+    <script src="js/tour-ground.js?v=1.408.0"></script>
+    <script src="js/sveg-ground.js?v=1.408.0"></script>
+    <script src="js/tyreso-ground.js?v=1.408.0"></script>
+    <script src="js/portals.js?v=1.408.0"></script>
+    <script src="js/portal-worlds.js?v=1.408.0"></script>
+    <script src="js/endless.js?v=1.408.0"></script>
+    <script src="js/forge-maps.js?v=1.408.0"></script>
+    <script src="js/forge.js?v=1.408.0"></script>
+    <script src="js/quest.js?v=1.408.0"></script>
+    <script src="js/audit.js?v=1.408.0"></script>
+    <script src="js/custom.js?v=1.408.0"></script>
+    <script src="js/scoring.js?v=1.408.0"></script>
+    <script src="js/swing.js?v=1.408.0"></script>
+    <script src="js/school.js?v=1.408.0"></script>
+    <script src="js/monitor.js?v=1.408.0"></script>
+    <script src="js/audio.js?v=1.408.0"></script>
+    <script src="js/music.js?v=1.408.0"></script>
+    <script src="js/bag.js?v=1.408.0"></script>
+    <script src="js/textures.js?v=1.408.0"></script>
+    <script src="js/shaders.js?v=1.408.0"></script>
+    <script src="js/postfx.js?v=1.408.0"></script>
+    <script src="js/weather.js?v=1.408.0"></script>
+    <script src="js/flyover.js?v=1.408.0"></script>
+    <script src="js/replay.js?v=1.408.0"></script>
+    <script src="js/bot.js?v=1.408.0"></script>
+    <script src="js/models.js?v=1.408.0"></script>
+    <script src="js/life.js?v=1.408.0"></script>
+    <script src="js/worlds.js?v=1.408.0"></script>
+    <script src="js/sandfx.js?v=1.408.0"></script>
+    <script src="js/groundfx.js?v=1.408.0"></script>
+    <script src="js/flag.js?v=1.408.0"></script>
+    <script src="js/render.js?v=1.408.0"></script>
+    <script src="js/minimap.js?v=1.408.0"></script>
+    <script src="js/debug.js?v=1.408.0"></script>
+    <script src="js/game.js?v=1.408.0"></script>
 
     <!-- The live worlds behind the tour's holes: Portals' own engine and its
          own three.js (r170, a module), drawing into a canvas render.js uses as
          the background. Last, a module, and nothing waits for it. Its import
          map and the files it pulls in are named in the head, so they are on
          their way before this line is reached. -->
-    <script type="module" src="js/backdrop.mjs?v=1.407.3"></script>
+    <script type="module" src="js/backdrop.mjs?v=1.408.0"></script>
 </body>
 </html>

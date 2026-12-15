@@ -2366,6 +2366,8 @@
     var GRASS = {
         mini: { height: { green: 0.115, fairway: 0.165, rough: 0.26 },
                 sway: { green: 0.045, fairway: 0.065, rough: 0.10 } },
+        real: { height: { green: 0.008, fairway: 0.016, rough: 0.095 },
+                sway: { green: 0.003, fairway: 0.006, rough: 0.038 } },
         long: { height: { green: 0.022, fairway: 0.04, rough: 0.2 },
                 sway: { green: 0.008, fairway: 0.016, rough: 0.08 } }
     };
@@ -2378,7 +2380,7 @@
     // uniform per kind so a change of scale reaches every layer at once.
     var SHELL_H_U = { green: { value: 0.115 }, fairway: { value: 0.165 }, rough: { value: 0.26 } };
     function setGrass(hole) {
-        var g = GRASS[hole && G3.longHole(hole) ? 'long' : 'mini'], k;
+        var g = GRASS[G3.realHole(hole) ? 'real' : G3.longHole(hole) ? 'long' : 'mini'], k;
         for (k in g.height) {
             SHELL_HEIGHT[k] = g.height[k];
             SHELL_SWAY[k] = g.sway[k];
@@ -3713,7 +3715,7 @@
        `aLeaf` — 1 for foliage, which the instance colour tints, 0 for bark,
        which keeps its own brown — so a whole tree, trunk and all, is one
        instanced draw. Sizes are a tree one unit tall standing on y = 0. */
-    var ATLAS_CELL = { leaf: [0, 0.5, 0.25, 1], bough: [0.25, 0.5, 0.5, 1], solid: [0.5625, 0.5625, 0.5625, 0.5625] };
+    var ATLAS_CELL = { leaf: [0, 0.5, 0.25, 1], bough: [0.25, 0.5, 0.5, 1], scots: [0.75, 0.5, 1, 1], solid: [0.5625, 0.5625, 0.5625, 0.5625] };
     var _atlas = null;
     function leafAtlas() {
         if (_atlas) return _atlas;
@@ -3772,6 +3774,34 @@
             g.strokeStyle = shade(0.4);
             g.lineWidth = 3;
             g.beginPath(); g.moveTo(sx, -S * 0.03); g.lineTo(0, -S * 0.97); g.stroke();
+        }
+        g.restore();
+        // A Scots pine spray occupies the last atlas cell. Forks and groups
+        // of needles leave daylight between the tufts on a mature crown.
+        g.save();
+        g.translate(S * 3.5, S);
+        g.lineCap = 'round';
+        function twig(x0, y0, x1, y1, w, light) {
+            g.strokeStyle = shade(Math.min(1, light));
+            g.lineWidth = w;
+            g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+        }
+        twig(0, -2, 2, -S * 0.88, 3.5, 0.52);
+        for (k = 0; k < 17; k++) {
+            var f = k / 17, dir = k % 2 ? -1 : 1;
+            var rootY = -S * (0.07 + f * 0.7);
+            var endX = dir * (0.23 + rnd() * 0.14) * S * (1 - f * 0.62);
+            var endY = rootY - S * (0.07 + rnd() * 0.12);
+            twig(0, rootY, endX, endY, 1.8, 0.55);
+            for (i = 0; i < 6; i++) {
+                var u = 0.15 + 0.8 * rnd(), ox = endX * u, oy = rootY + (endY - rootY) * u;
+                var light = 0.59 + 0.16 * f + 0.25 * rnd();
+                for (var j = 0; j < 10; j++) {
+                    var angle = (rnd() - 0.5) * 2.6 + 0.42;
+                    var size = (0.045 + rnd() * 0.105) * S;
+                    twig(ox, oy, ox + dir * size * Math.sin(angle), Math.max(-S + 3, oy - size * Math.cos(angle)), 1.1 + rnd() * 1.8, light);
+                }
+            }
         }
         g.restore();
         // Solid white, for the bark and the core.
@@ -4030,7 +4060,7 @@
         var G = new TreeBuilder(), rnd = tseed(seed + 53), i, j;
         var y0 = crownOnly ? 0.0 : 0.48, y1 = 1.02, span = y1 - y0;
         if (!crownOnly) buildScotsTrunk(G, tseed(seed + 41), L >= 1 ? 1 : 0);
-        var cell = ATLAS_CELL.bough;
+        var cell = ATLAS_CELL.scots;
         // Two clean, full-silhouette Scots pine tiers — never flat stretched
         // billboards or sparse 4-spoke sticks:
         //   LOD 0 (near, < 50 u): 10×6 crossed feathery needle sprays (~210 tris)
@@ -4045,7 +4075,7 @@
                 if (L === 0 && t < 0.72 && rnd() < 0.12) continue;
                 var a = a0 + j / per * 6.283 + (rnd() - 0.5) * 0.54, dx = Math.cos(a), dz = Math.sin(a);
                 var L2 = lenB * (0.76 + rnd() * 0.44);
-                var pitch = (t < 0.20 ? -0.10 : 0.06 + t * 0.26) + (rnd() - 0.5) * 0.20;
+                var pitch = 0.06 + t * 0.42 + (rnd() - 0.5) * 0.36;
                 var yj = y + (rnd() - 0.5) * span * 0.085;
                 var base = [dx * 0.01, yj, dz * 0.01];
                 var tip = [dx * L2, yj + L2 * pitch, dz * L2];
@@ -6589,9 +6619,9 @@
         if (wall.pine) {
             var pVar = Math.floor(a * 6) % 3;
             var pScale = trunkR / 0.032;
-            var pineW = Math.max(2.15, h * (0.64 + b * 0.16));
-            var pineH = h * (0.54 + a * 0.07);
-            var crownY = B.base + h * (0.50 - b * 0.03);
+            var pineW = Math.max(1.65, h * (0.54 + b * 0.14));
+            var pineH = h * (0.41 + a * 0.09);
+            var crownY = B.base + h * (0.59 - a * 0.07);
             var pLeaf = R.surf.pineLeaves[Math.floor((a * 7 + b * 3) * 3) % 3] || R.surf.pineLeaf;
             // Static thicket Scots pines route into the 3-tier camera-distance
             // InstancedMesh LOD manager (buildPineLOD / updateLOD) so distant
@@ -9676,6 +9706,9 @@
        grass, as the fescue is. */
     function dressBurn(group, w, hole, theme) {
         var spec = theme.creek || {}, line = w.line, n = line.length, R0 = w.lineR || 1.5;
+        // A unit is 5.5 m on a scanned estate. Keep the reeds around
+        // knee to shoulder height and out of dry stretches of the creek.
+        var scanned = G3.realHole(hole);
         if (n < 2) return;
         var wet = R.weather ? (R.weather.wet || 0) : 0;
         var mud = new THREE.Color(spec.mud || 0x6a5a40).multiplyScalar(0.85 * (1 - wet * 0.25));
@@ -9725,7 +9758,9 @@
                         if (!bs) continue;
                         var hgt = (0.45 + 0.75 * treeHash(bx * 3.1, bz * 2.7)) * (0.7 + 0.5 * reedy);
                         _fe.set((treeHash(bx, q) - 0.5) * 0.5, ra, (treeHash(q, bz) - 0.5) * 0.5);
-                        _fm.makeRotationFromEuler(_fe); _fm.scale(_fs.set(1, hgt, 1));
+                        if (scanned && bs.y > w.y + 0.085) continue;
+                        var width = scanned ? 0.23 : 1;
+                        _fm.makeRotationFromEuler(_fe); _fm.scale(_fs.set(width, scanned ? hgt * 0.25 : hgt, width));
                         _fm.setPosition(bx, Math.max(bs.y, w.y) + 0.02, bz);
                         reeds.push(_fm.clone());
                     }
@@ -11478,12 +11513,15 @@
         pin.rotation.y = away;             // a real flagstick stands vertical
         // Long holes are drawn at 5.5 m/unit with a smaller cup & ball; scale
         // the flagstick and cloth to match so flags do not tower over greens.
-        if (G3.longHole(hole)) pin.scale.setScalar(0.48);
+        var real = G3.realHole(hole);
+        if (G3.longHole(hole)) pin.scale.setScalar(real ? 1 / C.LONG_M : 0.48);
         group.add(pin);
         R.pin = pin;
         R.pinLean = 0;
 
-        var H = C.PIN.TOP;             // physics.js → pinContact stands the same pole
+        // The pole starts down inside the cup. Measure height from the lip.
+        var H = real ? C.REAL_PIN_M + (CD - 0.01) * C.LONG_M : C.PIN.TOP;
+        pin.userData.top = H;
         var pole = new THREE.Mesh(
             new THREE.CylinderGeometry(0.021, 0.030, H, 10),
             new THREE.MeshPhongMaterial({ color: 0xf4f6f4, shininess: 40, specular: 0x556066 })
@@ -11507,7 +11545,7 @@
             new THREE.CylinderGeometry(0.033, 0.033, 0.16, 10),
             new THREE.MeshLambertMaterial({ color: 0x23262a })
         );
-        band.position.y = CD + 0.10;
+        band.position.y = (real ? (CD - 0.01) * C.LONG_M : CD) + 0.10;
         pin.add(band);
 
         /* The cloth turns about the pole rather than with the hole, because a
@@ -14264,6 +14302,17 @@
         R.lastBall.set(pos.x, pos.y, pos.z);
         R.ball.scale.setScalar(s);
         R.ball.position.set(pos.x, pos.y, pos.z);
+        // The grass overlays sit above the collision surface to stop z-fighting.
+        // On Home Turf that gap is a whole ball radius. Carry the *drawn* ball
+        // and the club up to the turf or deck and ease off as it leaves the lie.
+        if (G3.realHole(R.hole)) {
+            var lie = P.surfaceTop(R.hole, pos.x, pos.z);
+            if (lie && lie.pad.inlay) {
+                var lip = lie.pad.mat ? 0.047 : discLift(lie.pad);
+                var gap = pos.y - G3.ballR(R.hole) - lie.y;
+                R.ball.position.y += lip * Math.max(0, 1 - Math.abs(gap) / 0.12);
+            }
+        }
         nestBall(pos);
         trackBall(pos, d >= 1);
     }
@@ -17277,7 +17326,8 @@
             G3.bag.update(dt, R.camera, R.camera.aspect);
             // And the club in hand, behind the ball (bag.js `address`).
             G3.bag.addressUpdate(dt, !!(aim && aim.show && !world.moving && !world.sunk) && !R.fold.on &&
-                !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight', world.ball, aim ? aim.yaw : 0, R.camera, R.look);
+                !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight',
+                G3.realHole(world.hole) ? R.ball.position : world.ball, aim ? aim.yaw : 0, R.camera, R.look);
             var open01 = G3.bag.state.open01;
             if (R.fx && open01 > 0.002) front = { k: open01, dim: BACK_DIM, layer: G3.bag.LAYER, lights: passLights };
             /* And the course's own light goes down as the clubs come out.
@@ -17948,7 +17998,7 @@
         if (!R.pin || !R.camera || !R.renderer) return null;
         if (!_pinPt) _pinPt = new THREE.Vector3();
         var el = R.renderer.domElement, w = R.cssW || el.clientWidth, h = R.cssH || el.clientHeight;
-        _pinPt.set(0, 2.25, 0);
+        _pinPt.set(0, R.pin.userData.top, 0);
         R.pin.localToWorld(_pinPt);
         var dist = R.camera.position.distanceTo(_pinPt);
         _pinPt.project(R.camera);

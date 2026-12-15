@@ -763,6 +763,7 @@
            course does not keep resetting you to the driver. */
         var clubBefore = state.club ? state.club.id : null;
         state.bag = G3.bagFor(hole);
+        syncRealBag(hole);
         state.greenBag = null;
         gravityWarn(hole);
         state.lieBagFor = null;
@@ -3989,6 +3990,45 @@
        driver was in your hand it is swapped for the next club down the bag
        that will play, which is the 5 iron. Any hole but the range, whose tee
        mat is all there is to stand on. */
+    // Settings follow the hole, including a real hole in a mixed round.
+    var REAL_BAG_KEY = 'golf3d.realBag';
+    function syncRealBag(hole) {
+        var real = G3.realHole(hole);
+        $('real-bag').hidden = !real;
+        if (!real) return;
+        ['bogey', 'scratch'].forEach(function (name) {
+            var btn = $('bag-' + name), on = G3.realBag === name;
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            btn.classList.toggle('on', on);
+        });
+        var test = hole.estate.course === 'sveg' && G3.svegRelief;
+        $('sveg-compare').hidden = !test;
+        if (test) {
+            var other = 3 - G3.svegRelief;
+            $('sveg-compare').href = '?course=sveg&hole=' + (state.holeIndex + 1) + '&relief=' + other + '&fly=0&weather=clear';
+            $('sveg-compare').textContent = 'Play this hole at ' + other + '× in a new tab';
+        }
+    }
+
+    function chooseRealBag(name) {
+        var hole = state && state.world && state.world.hole;
+        if (!G3.realHole(hole) || name === G3.realBag) return;
+        if (state.phase !== 'aim' || state.world.moving || swipe || sim || demo) {
+            toast('Choose a bag between shots');
+            return;
+        }
+        G3.realBag = name;
+        try { localStorage.setItem(REAL_BAG_KEY, name); } catch (e) { /* session only */ }
+        // Refresh the selected club, the lie restrictions and distance cards
+        // together, preserving the current ball, aim and fraction of a swing.
+        var current = state.club.id;
+        state.bag = G3.bagFor(hole);
+        state.lieBagFor = 'refresh';
+        syncLie();
+        pickClub(clubById(current), true);
+        syncRealBag(hole);
+    }
+
     function syncLie() {
         var hole = state.world.hole, b = state.world.ball, putter = null, i;
         for (i = 0; i < state.bag.length; i++) if (state.bag[i].id === 'putter') putter = state.bag[i];
@@ -4042,16 +4082,16 @@
        shorter run. `kind` null is the fairway, uncapped. */
     var lieCardMemo = {};
     function lieCards(clubs, kind, hole) {
-        var out = null, air = G3.longHole(hole);
+        var out = null, air = G3.longHole(hole), real = G3.realHole(hole);
         clubs.forEach(function (club) {
             var cap = kind ? P.lieCeiling(club, kind) : club.power;
             if (!club.total || !(cap < club.power || (air && club.loft > 0))) return;
-            var key = club.id + '|' + cap + '|' + kind + '|' + air;
+            var key = club.id + '|' + cap + '|' + kind + '|' + air + '|' + real;
             if (!lieCardMemo[key]) {
                 var field = {
                     pads: [G3.authoring.pad(-60, -10, 120, 160, 0, 'fairway', 0, 0)],
                     water: [], walls: [], tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 140, y: 0 },
-                    longGame: air
+                    longGame: air, estate: real ? { real: true } : null
                 };
                 var w = P.createWorld(field, { x: 0, z: 0, y: G3.ballR(field) }, 0), i;
                 P.launch(w, 0, cap, club.loft, club.bite);
@@ -4511,6 +4551,7 @@
        course's, and that course is where you would go to play the rest. */
     function courseLabel() {
         var c = state.course;
+        if (c.id === 'sveg' && G3.svegRelief) return c.name + ' · ' + G3.svegRelief + '×';
         // Endless says which world the hole is riding through now.
         if (c.isEndless) {
             var hp = c.holes[state.holeIndex].place;
@@ -5313,12 +5354,12 @@
 
     // `air`: measured in the long game's air (CONFIG.AIR, G3.longHole).
     function runTable(club, kind, shape, gravity, air) {
-        var gain = extraGain(club);
-        var key = club.id + '|' + club.power + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air + '|' + gain;
+        var gain = extraGain(club), real = G3.realHole(state.world.hole);
+        var key = club.id + '|' + club.power + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air + '|' + gain + '|' + real;
         if (runTables[key]) return runTables[key];
         var field = {
             pads: [G3.authoring.pad(-150, -20, 300, 320, 0, kind)],
-            water: [], walls: [], gravity: gravity, longGame: !!air,
+            water: [], walls: [], gravity: gravity, longGame: !!air, estate: real ? { real: true } : null,
             tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 1000, y: 0 }
         };
         var top = maxPower(club), out = [], i, p, s, w;
@@ -11743,6 +11784,12 @@
     }
 
     function boot() {
+        var q = params();
+        if (q.course === 'sveg' && (q.relief === '1' || q.relief === '2')) G3.svegRelief = +q.relief;
+        try { if (localStorage.getItem(REAL_BAG_KEY) === 'scratch') G3.realBag = 'scratch'; } catch (e) { /* default */ }
+        ['bogey', 'scratch'].forEach(function (name) {
+            $('bag-' + name).addEventListener('click', function () { chooseRealBag(name); });
+        });
         canvas = $('board');
         if (!window.THREE) {
             $('fallback').className = 'fallback show';
@@ -12358,7 +12405,6 @@
 
         // Before the first buildHole, so the sea and turf shells are compiled
         // once, the way the player left them.
-        var q = params();
         if (R.setQuality) R.setQuality(q.quality && C.QUALITY_TIERS[q.quality] ? q.quality : qualityWanted());
         R.setWaterQuality(prettyWaterWanted());
 

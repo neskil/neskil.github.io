@@ -3435,6 +3435,13 @@ hole 1 and 2", and "They can be on a course I will add more onto in the
 future". Each real course now has its own ground and scorecard. A
 `real: true` course can hold one to eighteen holes. See
 [REAL-COURSES.md](REAL-COURSES.md) for tracing, elevation and scale.
+For a new club, start with the [laser and photo survey](LASER-COURSES.md)
+and its command-line tool.
+
+During a real hole, open **Settings & help** to choose the shared
+**Bogey** or **Scratch** bag. The [club distances](REAL-COURSES.md#equipment-on-real-courses)
+are measured on level ground. The Sveg comparison links in that guide
+let you play the same hole with the terrain at 1× or 2×.
 
 **Svegs GK** is a par-36 nine at Byvallen, Härjedalen. The yellow
 tee distances below are from the club guide. The game measures directly to

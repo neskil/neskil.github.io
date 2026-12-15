@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.407.3';
+G3.VERSION = '1.408.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1875,17 +1875,22 @@ G3.longHole = function (hole) {
    long hole's (CONFIG.LONG_BALL). Everything that asks how big the ball or
    the cup is asks these, never CONFIG.BALL_R and friends directly, unless it
    is only ever about a mini golf lane. */
+// Home Turf uses one smaller ball, club at address and cup everywhere.
+// A regulation ball would be subpixel at the regular follow distance.
+G3.realHole = function (hole) { return !!(hole && hole.estate && hole.estate.real); };
+G3.CONFIG.REAL_BALL = 0.5;
+G3.CONFIG.REAL_PIN_M = 2.15;
 G3.ballR = function (hole) {
     var C = G3.CONFIG;
-    return G3.longHole(hole) ? C.BALL_R * C.LONG_BALL.BALL : C.BALL_R;
+    return G3.longHole(hole) ? C.BALL_R * C.LONG_BALL.BALL * (G3.realHole(hole) ? C.REAL_BALL : 1) : C.BALL_R;
 };
 G3.holeR = function (hole) {
     var C = G3.CONFIG;
-    return G3.longHole(hole) ? C.HOLE_R * C.LONG_BALL.CUP : C.HOLE_R;
+    return G3.longHole(hole) ? C.HOLE_R * C.LONG_BALL.CUP * (G3.realHole(hole) ? C.REAL_BALL : 1) : C.HOLE_R;
 };
 G3.cupDepth = function (hole) {
     var C = G3.CONFIG;
-    return G3.longHole(hole) ? C.CUP_DEPTH * C.LONG_BALL.CUP : C.CUP_DEPTH;
+    return G3.longHole(hole) ? C.CUP_DEPTH * C.LONG_BALL.CUP * (G3.realHole(hole) ? C.REAL_BALL : 1) : C.CUP_DEPTH;
 };
 G3.CONFIG.BAND = 0.15;
 G3.CONFIG.NEAR = 20;
