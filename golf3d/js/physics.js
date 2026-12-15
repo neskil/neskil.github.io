@@ -524,7 +524,11 @@
         var b = pad.bumps;
         if (!b || b.length <= 12) return null;
         var c = _bumpGrids && _bumpGrids.get(pad);
-        if (c && c.n === b.length) return c.rows;
+        /* The same array, not only the same count: an estate's ground tile
+           can be handed a new bumps array of the same length after it was
+           first asked a height, and the old index then sums humps that are
+           no longer there (Båstad 1's rough stood 0.13 under its bunker). */
+        if (c && c.b === b && c.n === b.length) return c.rows;
         var rows = { step: BUMP_STEP }, i, m, x0, x1, z0, z1, ix, iz, ix0, ix1, iz0, iz1, row, cell;
         for (i = 0; i < b.length; i++) {
             m = b[i];
@@ -551,7 +555,7 @@
                 }
             }
         }
-        if (_bumpGrids) _bumpGrids.set(pad, { n: b.length, rows: rows });
+        if (_bumpGrids) _bumpGrids.set(pad, { b: b, n: b.length, rows: rows });
         return rows;
     }
 
