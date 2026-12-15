@@ -8421,6 +8421,13 @@
                 clubsOk && (G3.REAL_CLUBS || []).length >= 2, clubFails.join(', '));
             var stray = realCourses.filter(function (c) { return !clubIds[c.club]; }).map(function (c) { return c.id; });
             assert('every real course names its club in G3.REAL_CLUBS', stray.length === 0, stray.join(', '));
+            /* Quality (the owner, v1.410.0): 1 automated, 2 extra passes, 3
+               hand-curated, written on every real course and never guessed. */
+            var unrated = realCourses.filter(function (c) { return !G3.REAL_QUALITY[c.quality]; }).map(function (c) { return c.id; });
+            assert('every real course says how far it has been taken: quality 1, 2 or 3',
+                unrated.length === 0 && [1, 2, 3].every(function (q) { return !!G3.REAL_QUALITY[q].name && !!G3.REAL_QUALITY[q].blurb; }) &&
+                G3.courseById('sveg').quality === 3 && G3.courseById('tyreso').quality === 2 && G3.courseById('tyreso-back').quality === 2,
+                unrated.join(', '));
             (function () {
                 // Six tags wanting the same height (six clubs round Stockholm), and one far off (Sveg).
                 var col = [0, 1, 2, 3, 4, 5].map(function (i) { return { want: 300 + i * 2, h: 34 }; }).concat([{ want: 40, h: 34 }]);

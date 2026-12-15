@@ -3501,6 +3501,12 @@ out the clickable area while still being true on the location". And last:
   SWEREF 99 TM's own meridian. Each club is a pin on its true spot and a
   tag tied to it by a line. Tags are spread in a column to the east or
   west so that close clubs never share a press target.
+- **Quality** (v1.410.0): every real course carries `quality`, 1
+  automated, 2 extra passes or 3 hand-curated (`G3.REAL_QUALITY`). It is a
+  numbered chip on the course's card, its club's tag and heading, and a
+  line on its page, with a legend under the map's head. The map has no
+  words on it any more; the owner struck the country, sea and Arctic Circle
+  names off it.
 
 How a club gets on it, and how the tags behave when many clubs sit close
 together, is [REAL-COURSES.md](REAL-COURSES.md) → "6. Putting a club on the
