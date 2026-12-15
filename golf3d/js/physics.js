@@ -986,9 +986,14 @@
        not stand. */
     var INLAY_EPS = 1e-6;
 
+    var EMPTY_CELL = [];
+    function estateCell(rows, x, z) {
+        var row = rows[Math.floor(z / rows.step)];
+        return (row && row[Math.floor(x / rows.step)]) || EMPTY_CELL;
+    }
     function surfaceUnder(hole, x, z, ceil) {
         var best = null, bestY = -Infinity, pads = hole.pads, i, h, buried = false;
-        if (hole.padRows) pads = hole.padRows[Math.floor(z / hole.padRows.step)] || pads;
+        if (hole.padRows) pads = estateCell(hole.padRows, x, z);
         for (i = 0; i < pads.length; i++) {
             if (!padContains(pads[i], x, z)) continue;
             h = padHeight(pads[i], x, z);
@@ -2411,7 +2416,7 @@
 
     function collideWalls(world, dt, events) {
         var b = world.ball, walls = world.hole.walls, br = G3.ballR(world.hole), i, w, B, hit, vn, wv, wn, dx, dz, reach;
-        if (world.hole.treeRows) walls = world.hole.treeRows[Math.floor(b.z / world.hole.treeRows.step)] || walls;
+        if (world.hole.treeRows) walls = estateCell(world.hole.treeRows, b.x, b.z);
         for (i = 0; i < walls.length; i++) {
             w = walls[i];
             // A ball flying over a rail, or rolling under a raised beam, does

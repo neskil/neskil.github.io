@@ -39,7 +39,7 @@ if (!id || id.startsWith('--')) { console.error('usage: forge-finish.mjs <map id
 const ctx = { console, Math, performance: { now: () => Date.now() }, localStorage: null };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ['config.js', 'themes.js', 'physics.js', 'courses.js', 'tour-ground.js', 'portals.js', 'portal-worlds.js', 'endless.js', 'swing.js', 'bot.js', 'lab.js', 'forge-maps.js', 'forge.js']) {
+for (const f of ['config.js', 'themes.js', 'physics.js', 'courses.js', 'tour-ground.js', 'sveg-ground.js', 'tyreso-ground.js', 'portals.js', 'portal-worlds.js', 'endless.js', 'swing.js', 'bot.js', 'lab.js', 'forge-maps.js', 'forge.js']) {
     vm.runInContext(readFileSync(join(js, f), 'utf8'), ctx, { filename: f });
 }
 if (one('--from')) { vm.runInContext(readFileSync(one('--from'), 'utf8'), ctx, { filename: 'from.js' }); }

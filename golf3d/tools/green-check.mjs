@@ -27,7 +27,7 @@ vm.createContext(ctx);
 // Keep hot lookups inside the VM. Reading Math through the context proxy
 // for every collision and surface sample dominates a nine-hole simulation.
 vm.runInContext('const Math = globalThis.Math; const G3 = window.G3 = {};', ctx);
-for (const f of ['config.js', 'physics.js', 'courses.js']) {
+for (const f of ['config.js', 'physics.js', 'courses.js', 'sveg-ground.js', 'tyreso-ground.js']) {
     vm.runInContext(readFileSync(join(js, f), 'utf8'), ctx, { filename: f });
 }
 const G3 = ctx.G3, P = G3.physics;
@@ -54,7 +54,7 @@ for (const c of courses) {
         // against its own pin, still failing a missing or ambiguous match.
         const greens = h.pads.filter(g => g.inlay && g.kind === 'green');
         const active = greens.filter(g => P.padContains(g, h.cup.x, h.cup.z));
-        if (h.estate && (active.length !== 1 || greens.length !== c.holes.length)) {
+        if (h.estate && (active.length !== 1 || greens.length !== (h.estate.greenCount || c.holes.length))) {
             console.error(h.name, 'expected one green per hole and one under the active cup');
             bad++;
         }

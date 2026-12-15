@@ -32,7 +32,7 @@ vm.createContext(ctx);
 // Keep hot lookups inside the VM. Reading Math through the context proxy
 // for every collision and surface sample dominates a nine-hole simulation.
 vm.runInContext('const Math = globalThis.Math; const G3 = window.G3 = {};', ctx);
-for (const f of ['config.js', 'physics.js', 'courses.js', 'tour-ground.js', 'portals.js', 'swing.js', 'bot.js']) {
+for (const f of ['config.js', 'physics.js', 'courses.js', 'tour-ground.js', 'sveg-ground.js', 'tyreso-ground.js', 'portals.js', 'swing.js', 'bot.js']) {
     vm.runInContext(readFileSync(join(js, f), 'utf8'), ctx, { filename: f });
 }
 const G3 = ctx.G3;

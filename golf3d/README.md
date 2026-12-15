@@ -1383,7 +1383,7 @@ say what it cost rather than how long it went on.
 
 ## The courses
 
-Twenty-three, six holes each but one (Home Turf, which grows a few real holes at a time), filed under three kinds (`course.group`:
+Twenty-five courses and 159 holes, including three real nines, filed under three kinds (`course.group`:
 `mini` — shown as Classic — `adventure` and `long`) and shown
 under two tabs (`G3.COURSE_TABS`): Mini golf, which draws its two kinds as
 two shelves under a heading each, and Long game (see [The picker](#the-picker)).
@@ -1417,7 +1417,7 @@ being the three machine courses now first on the adventure shelf.
 | Lyngvik Links | long | `nordic` | Six holes on **one** piece of Scandinavian links, side by side up and down four strips: you see the other holes, their flags and the white clubhouse from every tee, and a wild drive finishes on a neighbouring fairway rather than out of bounds. Golden fescue on the mounds between the holes. |
 | Blossom Brook | long | `spring` | The park in April under cherry blossom: two brooks to stop short of and carry, a par five up four terraces, a green on a peninsula, a long downhill slide into a pond, a par five zigzagging between two lakes, and a green in a bowl of mounds. |
 | Hakone Peaks | long | `hakone` | Six oversized, non-straight Japanese volcanic highland holes across dark basalt cliffs, deep caldera lakes, cedar and crimson-maple forests, waterfalls and mountain shrines — every hole with multiple routes: twin passes round a central peak, a caldera crescent vs volcanic island, a canyon carry vs a curved bridge, a climbing switchback with a west ridge trail, an L-shaped dogleg over a basalt spur, and a three-way amphitheatre climbing to a sacred summit bowl. |
-| Home Turf | long | `nordic` | Two separate courses with their own hole counts. [Svegs GK](#home-turf-real-holes-v13990) at Byvallen has nine holes, and Tyresö Golf in Stockholm has one. |
+| Real courses | long | `sveg` and `nordic` | [Svegs GK and Tyresö Golf](#home-turf-real-holes-v13990) follow the Driving Range. Tyresö has a front nine and a back nine. |
 
 ### Fourteen courses, from eighteen (v1.122.0)
 
@@ -3440,24 +3440,36 @@ future". Each real course now has its own ground and scorecard. A
 tee distances below are from the club guide. The game measures directly to
 the pin. Larger greens and small terraces give the approach room to land.
 The first tee and the ninth green share the meadow by the red clubhouse.
-The forest corridors use [Min Karta](https://minkarta.lantmateriet.se/) aerial and hillshade surveys and [OpenStreetMap](https://www.openstreetmap.org/way/574473136)
+The ground and trees use processed Laserdata Nedladdning, skog © Lantmäteriet ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The surveys also used [Min Karta](https://minkarta.lantmateriet.se/) aerial and hillshade surveys and [OpenStreetMap](https://www.openstreetmap.org/way/574473136)
 ([© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)).
 
 | # | Hole | Real | What it asks |
 | --- | --- | --- | --- |
-| 1 | Sveg 1 | 290 m par 4, index 17 | Drive right of the birches over a blind crest at 143 m. Two traps and a deep hollow guard the left of the green. |
-| 2 | Sveg 2 | 115 m par 3, index 15 | From the raised mat beside the timber-post net, thread a 13 m gap in the pines. Carry the ridge and short bunker to a green three metres up, with two traps behind. |
-| 3 | Sveg 3 | 530 m par 5, index 3 | Drop 15 m into the first bend of the S, then turn back left through the woods. Two pairs of bunkers flank the far green. |
-| 4 | Sveg 4 | 315 m par 4, index 9 | Pick a side of the solitary pine at 150 m. Carry the dip to a plateau that slopes down to the right. |
-| 5 | Sveg 5 | 155 m par 3, index 13 | Allow for an eight-metre climb back toward the meadow. Sand guards the front right. |
+| 1 | Sveg 1 | 290 m par 4, index 17 | Drive right of the birches over the meadow crest. Two traps and a deep hollow guard the left of the green. |
+| 2 | Sveg 2 | 115 m par 3, index 15 | From the raised mat beside the timber-post net, thread the gap in the pines. Carry the ridge and short bunker to the uphill green, with two traps behind. |
+| 3 | Sveg 3 | 530 m par 5, index 3 | Drop into the first bend of the S, then turn back left through the woods. Two pairs of bunkers flank the far green. |
+| 4 | Sveg 4 | 315 m par 4, index 9 | Pick a side of the pines near 150 m. Carry the dip to a plateau that slopes down to the right. |
+| 5 | Sveg 5 | 155 m par 3, index 13 | Allow for the climb back toward the meadow. Sand guards the front right. |
 | 6 | Sveg 6 | 425 m par 5, index 11 | Drive downhill along the left curve. The approach runs between a short right bunker and a long left one. |
 | 7 | Sveg 7 | 350 m par 4, index 1 | Stay right at the bend, then turn left through the gap by the cabin. A timber crossing spans the dry ditch behind the green. |
 | 8 | Sveg 8 | 290 m par 4, index 7 | Follow the narrow opening left onto a flat fairway. Three traps guard the front left and one sits back right. |
-| 9 | Sveg 9 | 345 m par 4, index 5 | Pass the left traps at 183 and 200 m. Aim for the red clubhouse on the hill to avoid the birches and water 46 m short right. |
-| 1 | Tyresö 1 | 126 m par 3, index 14 | From the clubhouse west along the south bank of Fnyskbäcken: a pond (`dammen`) right of the tee, the stream all down the right with a footbridge halfway, parkland trees down the left, and a bunker guarding the front-right of a terraced green. 2.25 for the bot with hands (0 aces in 12). |
+| 9 | Sveg 9 | 345 m par 4, index 5 | Pass the two left fairway traps. Aim for the red clubhouse on the hill to avoid the birches and water short right. |
 
-Tyresö Golf has its own whole-area estate (`tyresoGround`). See
-[REAL-COURSES.md](REAL-COURSES.md) for the frame and sources.
+**Tyresö Golf** shares one scanned valley across two nine-hole cards.
+The distances below follow the Tee 40 survey. See [REAL-COURSES.md](REAL-COURSES.md)
+for how the stream, terraces and sand were fitted to the scan.
+
+| Front nine · par 32 | m | Par | Back nine · par 33 | m | Par |
+| --- | ---: | ---: | --- | ---: | ---: |
+| 1 · Clubhouse pond and creek on the right | 293 | 4 | 10 · Along the south bank | 414 | 5 |
+| 2 · Woods left and sand right | 320 | 4 | 11 · Left bend past the pond | 361 | 4 |
+| 3 · Over the footbridge | 140 | 3 | 12 · Return through the trees | 301 | 4 |
+| 4 · North along the forest edge | 254 | 4 | 13 · Uphill to the wooded ridge | 144 | 3 |
+| 5 · Across Fnyskdiket | 156 | 3 | 14 · Northern woodland | 334 | 4 |
+| 6 · Open green by the crossroads | 104 | 3 | 15 · Diagonal sand | 118 | 3 |
+| 7 · Creek on the left | 275 | 4 | 16 · East along Fnyskbäcken | 292 | 4 |
+| 8 · Two front traps | 95 | 3 | 17 · West past the range | 178 | 3 |
+| 9 · Short par 4 to the horseshoe | 210 | 4 | 18 · Peninsula green | 146 | 3 |
 
 ### Magnet strips
 

@@ -92,9 +92,9 @@ async function main() {
         const index = [];
         for (const id of ids) {
             const started = Date.now();
-            // Allow for the Byvallen nine and Challenge mode's library,
+            // Allow for all three real nines and Challenge mode's library,
             // every curated variant at once (turntable.html, ?course=challenge).
-            const file = await shoot(chrome, origin, id, hole ? 1 : id === 'challenge' ? 31 : id === 'sveg' ? 9 : 6);
+            const file = await shoot(chrome, origin, id, hole ? 1 : id === 'challenge' ? 31 : ['sveg', 'tyreso', 'tyreso-back'].includes(id) ? 9 : 6);
             index.push(id);
             console.log(`  ${id.padEnd(12)} → ${file}  (${((Date.now() - started) / 1000).toFixed(1)}s)`);
         }

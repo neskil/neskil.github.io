@@ -8145,7 +8145,10 @@
         G3.COURSE_GROUPS.forEach(function (g) {
             G3.coursesInGroup(g.id).forEach(function (c) {
                 var rec = S.courseRecord(save, c.id), got = S.courseStars(save, c);
-                out.push({ key: c.id, group: g.id, tint: g.tint, tag: g.name,
+                var realShelf = c.real && G3.REAL_SHELF;
+                out.push({ key: c.id, group: g.id, real: !!c.real,
+                    tint: realShelf ? realShelf.tint : g.tint,
+                    tag: realShelf ? 'Real course' : g.name,
                     th: G3.THEMES[c.theme] || G3.THEMES.seaside, name: c.name, where: '', blurb: c.blurb,
                     course: c, holes: c.holes.length, par: S.coursePar(c.holes),
                     best: rec.best, bestVsPar: rec.bestVsPar, played: rec.best !== null || got.got > 0,
@@ -8177,15 +8180,19 @@
     function drawGrid(filter) {
         var host = $('menu-worlds');
         host.innerHTML = '';
-        var all = pickables(), worlds = [], courses = [], list = [];
+        var all = pickables(), worlds = [], courses = [], reals = [], list = [];
         var tab = G3.COURSE_TABS.filter(function (t) { return t.id === filter; })[0] || null;
         all.forEach(function (o) {
             if (filter !== ALL_GROUP.id && (tab ? tab.kinds.indexOf(o.group) < 0 : o.group !== filter)) return;
-            (o.group === WORLDS_GROUP.id ? worlds : courses).push(o);
+            if (o.real) reals.push(o);
+            else (o.group === WORLDS_GROUP.id ? worlds : courses).push(o);
         });
-        /* A tab of more than one kind is drawn a shelf at a time, each under
-           its own heading — Mini golf's Classic, then its Adventure. */
-        var shelved = tab && tab.kinds.length > 1, shelf = null;
+        /* A tab of more than one kind is drawn a shelf at a time (Mini golf:
+           Classic then Adventure; Long game: Real courses first, then Long game).
+           On Everything, Real courses come right after the Driving Range card. */
+        var hasRealShelf = reals.length > 0 && filter === 'long' && !!G3.REAL_SHELF;
+        var shelved = (tab && tab.kinds.length > 1) || hasRealShelf, shelf = null;
+        reals.forEach(function (o) { list.push(o); });
         for (var i = 0; i < Math.max(worlds.length, courses.length); i++) {
             if (worlds[i]) list.push(worlds[i]);
             if (courses[i]) list.push(courses[i]);
@@ -8216,9 +8223,10 @@
             host.appendChild(range);
         }
         list.forEach(function (o) {
-            if (shelved && o.group !== shelf) {
-                shelf = o.group;
-                var kind = G3.groupById(shelf), head = document.createElement('div');
+            var sKey = (hasRealShelf && o.real) ? 'real' : o.group;
+            if (shelved && sKey !== shelf) {
+                shelf = sKey;
+                var kind = shelf === 'real' ? G3.REAL_SHELF : G3.groupById(shelf), head = document.createElement('div');
                 head.className = 'world-shelf';
                 head.setAttribute('role', 'presentation');
                 head.style.setProperty('--w-tint', kind.tint);

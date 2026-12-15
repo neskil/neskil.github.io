@@ -34,6 +34,9 @@
         cupR: G3.CONFIG.HOLE_R, cupD: G3.CONFIG.CUP_DEPTH,   // buildHole: G3.holeR / G3.cupDepth
         nest: { value: new THREE.Vector4(0, 0, 0, 0) },      // the turf's nest round the ball (nestBall)
         cupHole: { value: new THREE.Vector4(0, 0, 0, 0) },   // the cup's mouth, kept open in the turf and the ground (openCup)
+        // Baked laser canopy cover driving tallhed forest-floor shading (setCanopy).
+        canopyMap: { value: (function () { var t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })() },
+        canopyBox: { value: new THREE.Vector4(0, 0, 0, 0) },
         // The track the ball rolls into the grass (trackBall; shaders.js → the turf).
         track: { value: (function () { var a = [], i; for (i = 0; i < 16; i++) a.push(new THREE.Vector4(0, 0, 0, -1)); return a; })() },
         trackBox: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -1670,6 +1673,8 @@
         shader.uniforms.turfTrackW = R.trackW;
         shader.uniforms.shellH = this.userData.shellH;
         shader.uniforms.turfBiome = { value: this.userData.turfBiome || 0 };
+        shader.uniforms.canopyMap = R.canopyMap;
+        shader.uniforms.canopyBox = R.canopyBox;
         shader.uniforms.reliefK = { value: this.userData.relief || 1 };
         shader.vertexShader = SH.RELIEF_VS_HEAD + SH.TURF_VS_HEAD +
             shader.vertexShader.replace('#include <begin_vertex>', SH.TURF_VS_BODY)
@@ -1706,6 +1711,27 @@
         var c = hole && hole.cup;
         if (!c) { R.cupHole.value.set(0, 0, 0, 0); return; }
         R.cupHole.value.set(c.x, c.y, c.z, G3.holeR(hole));
+    }
+
+    // Laser canopy cover texture (G3.SVEG_GROUND.canopy) for tallhed shading.
+    var svegCanopyTex = null;
+    function syncCanopy(theme) {
+        var Cg = theme && theme.tallhed && G3.SVEG_GROUND && G3.SVEG_GROUND.canopy;
+        if (!Cg || !Cg.v) { R.canopyBox.value.set(0, 0, 0, 0); return; }
+        if (!svegCanopyTex) {
+            var n = Cg.nx * Cg.nz, rgba = new Uint8Array(n * 4), i;
+            for (i = 0; i < n; i++) {
+                var v = Cg.v[i];
+                rgba[i * 4] = v; rgba[i * 4 + 1] = v; rgba[i * 4 + 2] = v; rgba[i * 4 + 3] = 255;
+            }
+            svegCanopyTex = new THREE.DataTexture(rgba, Cg.nx, Cg.nz, THREE.RGBAFormat);
+            svegCanopyTex.minFilter = THREE.LinearFilter;
+            svegCanopyTex.magFilter = THREE.LinearFilter;
+            svegCanopyTex.wrapS = svegCanopyTex.wrapT = THREE.ClampToEdgeWrapping;
+            svegCanopyTex.needsUpdate = true;
+        }
+        R.canopyMap.value = svegCanopyTex;
+        R.canopyBox.value.set(Cg.x0 - Cg.d / 2, Cg.z0 - Cg.d / 2, 1 / (Cg.nx * Cg.d), 1 / (Cg.nz * Cg.d));
     }
 
     /* Strata: the cut earth banded by height, for a theme that names its beds
@@ -3521,16 +3547,12 @@
     var TERRAIN_MIN = 0.45, TERRAIN_FINE = 0.2;
 
     function terrainRes(pad) {
+        /* Explicit per-pad resolution first, so a coarse outer fade tile on a
+           baked grid stays light and a fine local pad keeps its detail. */
+        if (pad.res) return Math.max(TERRAIN_FINE, pad.res);
         // A function surface has no smallest hump to read a scale off, and its
         // waves are a few units long: a fixed fine grid, at the floor.
         if (pad.field) return TERRAIN_MIN;
-        /* Or the pad says. A bank three units across is drawn on a unit grid
-           by the rule below, and a curve that is the whole point of the hole
-           comes out in facets (The Backboard, `res: 0.45`). */
-        /* A pad may go finer than the floor if it says so: the mound or dish
-           a cup stands in (endless.js) is a ring a metre across, which the
-           floor's grid draws as an octagon. */
-        if (pad.res) return Math.max(TERRAIN_FINE, pad.res);
         var b = pad.bumps, i, least = Infinity;
         for (i = 0; i < (b || []).length; i++) least = Math.min(least, b[i].r);
         if (!isFinite(least)) return TERRAIN_RES;
@@ -4741,7 +4763,7 @@
            its rim z-fights with the ground it is exactly flush with. */
         // …and a hovering one (a portal world's island) is a slab, as in addPad.
         var base = pad.inlay ? -0.4 : pad.hover ? -0.9 : (theme.surroundY - 0.5) - cy;
-        var lift = pad.inlay ? INLAY_LIFT : 0;
+        var lift = pad.inlay ? (discLift(pad) || INLAY_LIFT) : 0;
         var mat = R.surf.pads[pad.kind]
             ? R.surf.pads[pad.kind].slab[0] : R.surf.pads.green.slab[0];
 
@@ -6930,11 +6952,12 @@
             for (i = -1; i <= 1; i += 2) box(0.62, 1.15, 0.06, M.glass, i * 8.6, 1.8, 2.22);
             for (i = -2; i <= 2; i++) box(0.62, 1.15, 0.06, M.glass, i * 1.1, 1.7 + 2.1, 3.22 + 0.001);
         } else if (kind === 'pin') {
-            var ph = d.long ? 1.45 : 2.4;
-            m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.032, ph, 6), M.pole);
+            var ph = d.long ? 1.08 : 2.4;
+            var pr = d.long ? 0.015 : 0.030;
+            m = new THREE.Mesh(new THREE.CylinderGeometry(pr * 0.9, pr, ph, 6), M.pole);
             m.position.set(0, ph / 2, 0);
             dg.add(m);
-            var fw = d.long ? 0.56 : 0.9, fh = d.long ? 0.34 : 0.55;
+            var fw = d.long ? 0.36 : 0.9, fh = d.long ? 0.21 : 0.55;
             var fg = new THREE.PlaneGeometry(fw, fh);
             fg.translate(fw / 2, 0, 0);
             if (d.check) {
@@ -6951,6 +6974,9 @@
                     M.svegFlag = new THREE.MeshLambertMaterial({ map: ftex, side: THREE.DoubleSide });
                 }
                 m = new THREE.Mesh(fg, M.svegFlag);
+            } else if (d.blue) {
+                if (!M.tyresoFlag) M.tyresoFlag = new THREE.MeshLambertMaterial({ color: 0x225ca8, side: THREE.DoubleSide });
+                m = new THREE.Mesh(fg, M.tyresoFlag);
             } else {
                 m = new THREE.Mesh(fg, M.cloth[(d.variant || 0) % M.cloth.length]);
             }
@@ -11425,6 +11451,9 @@
         var pin = new THREE.Group();
         pin.position.set(cup.x, cup.y - CD + 0.01, cup.z);
         pin.rotation.y = away;             // a real flagstick stands vertical
+        // Long holes are drawn at 5.5 m/unit with a smaller cup & ball; scale
+        // the flagstick and cloth to match so flags do not tower over greens.
+        if (G3.longHole(hole)) pin.scale.setScalar(0.48);
         group.add(pin);
         R.pin = pin;
         R.pinLean = 0;
@@ -12729,8 +12758,9 @@
         R.cupR = G3.holeR(hole);
         R.cupD = G3.cupDepth(hole);
         openCup(hole);
-        setGrass(hole);
         var theme = G3.themeFor(themeName);
+        syncCanopy(theme);
+        setGrass(hole);
         var W = G3.weather;
         if (typeof weatherKind === 'string' && W && W.KINDS && W.KINDS[weatherKind]) weatherKind = W.KINDS[weatherKind];
         var weather = weatherKind || (W ? W.now : null) || { cloud: 0.4, fog: 1.3, sun: 1, amb: 1, sunSharp: 1, cloudTop: '#ffffff', cloudBase: '#b9c6d4', grade: {} };
@@ -13018,6 +13048,7 @@
     function freezeStaticHole(g, lifeGroup, worldsGroup, weatherGroup) {
         var dyn = new Set(), i, j, k;
         if (R.pin) dyn.add(R.pin);
+        if (R.skyMesh) dyn.add(R.skyMesh);  // follows the eye, including the high estate orbit
         if (R.sun) { dyn.add(R.sun); if (R.sun.target) dyn.add(R.sun.target); }
         if (lifeGroup) dyn.add(lifeGroup);
         if (worldsGroup) dyn.add(worldsGroup);
@@ -15153,7 +15184,10 @@
             var greenLift = G3.longHole(hole) ? (LS.GREEN_LIFT || 0) * (1 - lead) : 0;
             var drop = svegCam ? Math.min(0.84, LS.DROP + 0.24) : LS.DROP;
             var pitch = Math.min(1.25, c.pitch * (1 - drop * lead) + greenLift);
-            var by = ball.y + (svegCam ? 0.24 : 0.35) * look + Math.min(rise, C.AIM_RISE) * C.AIM_TILT;
+            // The exaggerated bank on Sveg 5 can tilt the narrow follow lens
+            // past the ball. Keep it in the lower part of the frame uphill.
+            var aimRise = svegCam ? Math.min(C.AIM_RISE, dist * 0.155) : C.AIM_RISE;
+            var by = ball.y + (svegCam ? 0.24 : 0.35) * look + Math.min(rise, aimRise) * C.AIM_TILT;
             tx = ball.x + Math.sin(yaw) * LS.LEAD * look * lead;
             ty = by;
             tz = ball.z + Math.cos(yaw) * LS.LEAD * look * lead;
@@ -17186,6 +17220,10 @@
             u.chop.value = chop;
         }
         if (R.sky && G3.weather) R.sky.uniforms.drift.value.copy(G3.weather.cloudOffset);
+        if (R.skyMesh && R.camera) {
+            R.skyMesh.position.copy(R.camera.position);
+            R.skyMesh.updateMatrixWorld(true);
+        }
         flapFlag(dt, wind);
 
         /* The bag rides in front of the camera, so it is placed after the
@@ -17345,7 +17383,8 @@
         R.flagSwivel.getWorldPosition(_flagAt);
         var d = Math.max(0.05, R.camera.position.distanceTo(_flagAt));
         var hPx = R.cssH || R.renderer.domElement.clientHeight || R.renderer.domElement.height || 600;
-        return FLAG_H * hPx / (2 * d * Math.tan((R.camera.fov || 50) * Math.PI / 360));
+        var sc = R.pin ? R.pin.scale.y : 1;
+        return FLAG_H * sc * hPx / (2 * d * Math.tan((R.camera.fov || 50) * Math.PI / 360));
     }
 
     function flapFlag(dt, wind) {

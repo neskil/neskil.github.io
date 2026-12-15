@@ -200,7 +200,10 @@
                     if (typeof c.bestVsPar === 'number') e.bestVsPar = c.bestVsPar;
                     if (typeof c.rounds === 'number') e.rounds = c.rounds;
                     if (Array.isArray(c.bestCard)) e.bestCard = c.bestCard;
-                    s.courses[id] = e;
+                    // A one-hole Tyresö preview card cannot compete with a nine-hole
+                    // total. Retain the old round and every earned star in the save.
+                    var preview = id === 'tyreso' && e.bestCard && e.bestCard.length === 1;
+                    s.courses[preview ? 'tyreso-preview' : id] = e;
                 }
             }
             if (d.holes && typeof d.holes === 'object') {
