@@ -142,6 +142,9 @@ straight off the pipeline and climbs one pass at a time. It never waits for
 
 **The pipeline (quality 1)**, per club, everything from data:
 
+The pipeline is `tools/auto-course.mjs` (REAL-COURSES.md → "8. The course
+pipeline" has the how). In short:
+
 1. **Layout from OpenStreetMap.** `api.openstreetmap.org/api/0.6/map?bbox=`
    round the club's `leisure=golf_course` way (Overpass is refused from the
    cloud sessions). Many Swedish clubs are mapped hole by hole: Båstad has
@@ -160,7 +163,7 @@ straight off the pipeline and climbs one pass at a time. It never waits for
    the Default cannot. Tiles go in the scratchpad, never the repo.
    Decode with `vendor/laz-perf` as `tools/bake-byvallen.mjs` does: ground
    returns to a height grid, canopy returns to trees.
-3. **Bake** one `js/<club>-ground.js` in the format of
+3. **Bake** one `js/club-<id>.js` with the ground in the format of
    `tyreso-ground.js` (u16 height grid, holes, fairway discs, bunkers,
    water, trees), at a coarser grid than the hand-made two so the page does
    not grow by a megabyte a club. Frame: +z north, +x west (left when
@@ -179,14 +182,15 @@ Sveg stops being alone in the north and the south coast gets its links.
 
 | Club | Region | Why | OSM | Status |
 | --- | --- | --- | --- | --- |
-| Båstads GK (Gamla, Nya) | Skåne | Sweden's classic heathland by the Bjäre peninsula | both eighteens, hole by hole | next |
-| Falsterbo GK | Skåne | links on the tip of the peninsula, lighthouse and sea | check | |
-| Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | check | |
-| Ljunghusens GK | Skåne | heath links next door to Falsterbo | check | |
-| Visby GK | Gotland | cliff-top links on the Baltic | check | |
+| Båstads GK (Gamla, Nya) | Skåne | Sweden's classic heathland by the Bjäre peninsula | both eighteens, hole by hole | Gamla at 1 (v1.411.1); Nya later |
+| Falsterbo GK | Skåne | links on the tip of the peninsula, lighthouse and sea | 18, hole by hole, tee lengths in the names | 1 (v1.411.1) |
+| Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | both eighteens | Norra at 1 (v1.411.1); Södra later |
+| Flommens GK | Skåne | links beside Falsterbo, in the same download | 18, hole by hole | |
+| Ljunghusens GK | Skåne | heath links next door to Falsterbo | check (the box needs to be smaller: the API refuses over 50,000 nodes) | next |
+| Visby GK | Gotland | cliff-top links on the Baltic | 3 hole lines only: a hand trace, not a pipeline club | |
 | Göteborgs GK (Hovås) | Västra Götaland | the oldest club, rock and sea | check | |
 | Bro Hof Slott | Stockholm | the big modern parkland, Stadium course | check | |
-| Björkliden Arctic GC | Lappland | the northernmost, above the Arctic Circle | check | |
+| Björkliden Arctic GC | Lappland | the northernmost, above the Arctic Circle | outline only, no holes: a hand trace | |
 
 **Passes after that** (each one is a commit and a version):
 
@@ -195,6 +199,14 @@ Sveg stops being alone in the north and the south coast gets its links.
   first two shots of every hole measured with both bots.
 - *To 3:* hole by hole with photos and the owner's own rounds, the way
   Sveg was done.
+
+**Page weight.** Each pipeline club is one more script on every page load:
+Båstad is 68 KB gzipped, and Falsterbo and Halmstad are about the same,
+since the height grid's cell grows on a big site (`CELLS` in the tool). Past
+five or six clubs, load a club's ground only when one of its courses is
+opened. Today a course's `holes` are built synchronously, and the picker
+builds every real course to draw its card's plan, so that is a change to
+`lazyCourse` and to `pickables`, not just to the script tags.
 
 **Per round of this session**: take the top row with status "next", run
 the pipeline, ship it at 1, set the row to "1" and move "next" down. When

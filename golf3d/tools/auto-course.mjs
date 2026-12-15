@@ -1,0 +1,539 @@
+#!/usr/bin/env node
+// The course pipeline: a real club, automated from open data (quality 1 —
+// REAL-COURSES.md → "7. Quality" and "8. The course pipeline").
+//
+//   node golf3d/tools/auto-course.mjs <club> [--work DIR] [--report] [--dry]
+//   node golf3d/tools/auto-course.mjs --list <west> <south> <east> <north>
+//
+// <club> is a recipe in tools/auto-clubs.mjs. In order:
+//   1. OpenStreetMap: the bbox from api.openstreetmap.org (the hole lines,
+//      greens, tees, fairways, bunkers and water the club is mapped with).
+//   2. Lantmäteriet's laser scan (Laserdata Nedladdning, skog, COPC,
+//      © Lantmäteriet, CC BY 4.0): the tiles from the public index
+//      (github.com/johanapersson/nedladdaLaserdataV2), each file from
+//      dl1.lantmateriet.se. That host needs the owner's Geotorget login,
+//      which the cloud environment adds as a network secret: this tool
+//      never reads, asks for or stores one. Ground returns become the
+//      height grid; vegetation tops become trees.
+//   3. The bake: js/club-<club>.js, which registers the club and its
+//      courses (G3.addAutoClub in courses.js) with the ground in the
+//      format of tyreso-ground.js.
+//
+// Downloads are cached in --work (default $GOLF3D_WORK or
+// /tmp/golf3d-auto), never in the repository: raw tiles and point extracts
+// are not to be published (laser-forest/CLAUDE.md → "Data, licence").
+// --list prints the golf courses and hole lines in a bbox, to write a recipe.
+
+import { createRequire } from 'node:module';
+import { existsSync, mkdirSync, openSync, readSync, fstatSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { CLUBS } from './auto-clubs.mjs';
+
+const require = createRequire(import.meta.url);
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, '..', '..');
+const Copc = require(join(ROOT, 'laser-forest/js/copc.js'));
+const Laser = require(join(ROOT, 'laser-forest/js/laser.js'));
+const Places = require(join(ROOT, 'laser-forest/js/places.js'));
+const createLazPerf = require(join(ROOT, 'vendor/laz-perf/laz-perf-node.cjs'));
+
+const args = process.argv.slice(2);
+const flag = (n) => args.includes('--' + n);
+const opt = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args[i + 1]; };
+const WORK = opt('work', process.env.GOLF3D_WORK || '/tmp/golf3d-auto');
+const REPORT = flag('report'), DRY = flag('dry');
+
+const LONG_M = 5.5;        // metres to the unit (CONFIG.LONG_M)
+const CELLS = 45000;       // the height grid's budget: a unit (5.5 m) a cell, coarser on a big site
+const MARGIN = 26;         // units of country round the holes
+const FADE = 12;           // outermost units eased to the border's level
+const GROUND_CELL = 2;     // metres, ground returns binned
+const CHM_CELL = 1;        // metres, canopy height model
+const MIN_TREE = 4.5;      // metres; lower is bushes
+const MAX_TREES = 1800;
+const INDEX_URL = 'https://raw.githubusercontent.com/johanapersson/nedladdaLaserdataV2/main/docs/data/rutor.json';
+const DL_BASE = 'https://dl1.lantmateriet.se/hojd/data/pointcloud/sls/';
+
+mkdirSync(WORK, { recursive: true });
+
+function download(url, path, what) {
+    if (existsSync(path) && fstatSync(openSync(path, 'r')).size > 0) return path;
+    console.log(`downloading ${what} …`);
+    // curl goes through the session's proxy, which adds the login for
+    // dl1.lantmateriet.se. A 401 here means no login is set up for the host.
+    const code = execFileSync('curl', ['-sS', '--fail-with-body', '--max-time', '1800', '-o', path + '.part', '-w', '%{http_code}', url]).toString();
+    if (code !== '200') throw new Error(`${what}: HTTP ${code}`);
+    execFileSync('mv', [path + '.part', path]);
+    return path;
+}
+
+/* ── OpenStreetMap ─────────────────────────────────────────────────── */
+
+function readOsm(path) {
+    const xml = readFileSync(path, 'utf8');
+    const nodes = new Map(), ways = new Map(), rels = [];
+    const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    const tags = (body) => { const t = {}; for (const m of body.matchAll(/<tag k="([^"]*)" v="([^"]*)"\s*\/>/g)) t[unesc(m[1])] = unesc(m[2]); return t; };
+    for (const m of xml.matchAll(/<node id="(\d+)"[^>]*?lat="([-\d.]+)" lon="([-\d.]+)"[^>]*?(\/>|>([\s\S]*?)<\/node>)/g)) {
+        nodes.set(m[1], [+m[2], +m[3]]);
+    }
+    for (const m of xml.matchAll(/<way id="(\d+)"[^>]*>([\s\S]*?)<\/way>/g)) {
+        const refs = [...m[2].matchAll(/<nd ref="(\d+)"\s*\/>/g)].map((x) => x[1]);
+        ways.set(m[1], { id: +m[1], refs, ll: refs.map((r) => nodes.get(r)).filter(Boolean), tags: tags(m[2]) });
+    }
+    for (const m of xml.matchAll(/<relation id="(\d+)"[^>]*>([\s\S]*?)<\/relation>/g)) {
+        rels.push({ id: +m[1], members: [...m[2].matchAll(/<member type="(\w+)" ref="(\d+)" role="([^"]*)"\s*\/>/g)].map((x) => ({ type: x[1], ref: x[2], role: x[3] })), tags: tags(m[2]) });
+    }
+    return { ways, rels };
+}
+
+function osmPath(id, bbox) {
+    return download(`https://api.openstreetmap.org/api/0.6/map?bbox=${bbox.join(',')}`, join(WORK, `${id}.osm`), `OpenStreetMap ${bbox.join(',')}`);
+}
+
+if (flag('list')) {
+    const i = args.indexOf('--list'), bbox = args.slice(i + 1, i + 5).map(Number);
+    const o = readOsm(osmPath('list-' + bbox.join('_'), bbox));
+    for (const w of o.ways.values()) if (w.tags.leisure === 'golf_course') console.log('course', w.id, w.tags.name || '', w.tags.description || '');
+    const holes = [...o.ways.values()].filter((w) => w.tags.golf === 'hole');
+    for (const h of holes) console.log('hole', h.id, 'ref', h.tags.ref || '?', 'par', h.tags.par || '?', h.tags.name || '');
+    process.exit(0);
+}
+
+const clubId = args.find((a) => !a.startsWith('--') && CLUBS[a]);
+if (!clubId) { console.error('usage: auto-course.mjs <club> [--work DIR] [--report] [--dry]   clubs: ' + Object.keys(CLUBS).join(', ')); process.exit(2); }
+const R = CLUBS[clubId];
+const t0 = Date.now();
+const osm = readOsm(osmPath(clubId, R.bbox));
+
+/* ── The frame ─────────────────────────────────────────────────────── */
+
+const sw = (ll) => Places.toSweref(ll[0], ll[1]);   // [N, E]
+const holeWays = R.holes.map((id) => {
+    const w = osm.ways.get(String(id));
+    if (!w) throw new Error(`hole way ${id} is not in the OSM download`);
+    return w;
+});
+let nMin = Infinity, nMax = -Infinity, eMin = Infinity, eMax = -Infinity;
+holeWays.forEach((w) => w.ll.forEach((ll) => {
+    const [n, e] = sw(ll);
+    nMin = Math.min(nMin, n); nMax = Math.max(nMax, n); eMin = Math.min(eMin, e); eMax = Math.max(eMax, e);
+}));
+// The frame: +z north, +x west, so +x is the player's left facing +z.
+const E_REF = eMax + MARGIN * LONG_M, N_REF = nMin - MARGIN * LONG_M;
+const toGame = (n, e) => [(E_REF - e) / LONG_M, (n - N_REF) / LONG_M];
+const fromGame = (x, z) => [N_REF + z * LONG_M, E_REF - x * LONG_M];
+const gx = (ll) => { const [n, e] = sw(ll); return toGame(n, e); };
+const W = (eMax - eMin) / LONG_M + 2 * MARGIN, H = (nMax - nMin) / LONG_M + 2 * MARGIN;
+const STEP = Math.max(1, Math.ceil(Math.sqrt(W * H / CELLS) * 20) / 20);
+const nx = Math.ceil(W / STEP) + 1, nz = Math.ceil(H / STEP) + 1;
+const r2 = (v) => Math.round(v * 100) / 100;
+
+/* ── Geometry helpers (game units) ─────────────────────────────────── */
+
+function area(poly) { let a = 0; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) a += (poly[j][0] + poly[i][0]) * (poly[j][1] - poly[i][1]); return Math.abs(a / 2); }
+function centroid(poly) { let x = 0, z = 0; poly.forEach((p) => { x += p[0]; z += p[1]; }); return [x / poly.length, z / poly.length]; }
+function inPoly(x, z, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [xi, zi] = poly[i], [xj, zj] = poly[j];
+        if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
+    }
+    return inside;
+}
+function segDist(px, pz, a, b) {
+    const dx = b[0] - a[0], dz = b[1] - a[1], L = dx * dx + dz * dz;
+    const t = L ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / L)) : 0;
+    return Math.hypot(px - a[0] - t * dx, pz - a[1] - t * dz);
+}
+function edgeDist(x, z, poly) { let d = Infinity; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) d = Math.min(d, segDist(x, z, poly[j], poly[i])); return d; }
+function lineDist(x, z, line) { let d = Infinity; for (let i = 1; i < line.length; i++) d = Math.min(d, segDist(x, z, line[i - 1], line[i])); return d; }
+// An ellipse with the polygon's area and the proportions of its box.
+function ellipse(poly, lo, hi) {
+    const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]);
+    let rx = (Math.max(...xs) - Math.min(...xs)) / 2, rz = (Math.max(...zs) - Math.min(...zs)) / 2;
+    const k = Math.sqrt(area(poly) / (Math.PI * Math.max(1e-6, rx * rz)));
+    rx = Math.max(lo, Math.min(hi, rx * k)); rz = Math.max(lo, Math.min(hi, rz * k));
+    const c = centroid(poly);
+    return [r2(c[0]), r2(c[1]), r2(rx), r2(rz)];
+}
+// Discs packed into a polygon, biggest first: the fairway's paint and a
+// pond's lobes. `grow` widens each past the edge it touches.
+function pack(poly, opts) {
+    const o = Object.assign({ cell: 0.5, min: 0.8, max: 9, grow: 0, gap: 0.75 }, opts);
+    const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]);
+    const cand = [];
+    for (let z = Math.min(...zs); z <= Math.max(...zs); z += o.cell) {
+        for (let x = Math.min(...xs); x <= Math.max(...xs); x += o.cell) {
+            if (!inPoly(x, z, poly)) continue;
+            const d = edgeDist(x, z, poly);
+            if (d >= o.min * 0.6) cand.push([x, z, d]);
+        }
+    }
+    cand.sort((a, b) => b[2] - a[2]);
+    const out = [];
+    for (const c of cand) {
+        const r = Math.min(o.max, c[2] + o.grow);
+        if (r < o.min) break;
+        if (out.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < o.gap * Math.min(q[2], r))) continue;
+        out.push([r2(c[0]), r2(c[1]), r2(r)]);
+    }
+    return out;
+}
+const closed = (w) => w.ll.length > 3 && w.refs[0] === w.refs[w.refs.length - 1];
+const poly = (w) => w.ll.slice(0, -1).map(gx);
+const inGrid = (p) => p[0] > 2 && p[0] < W - 2 && p[1] > 2 && p[1] < H - 2;
+
+/* ── Holes, greens, tees, fairways, bunkers, water ─────────────────── */
+
+const of = (pred) => [...osm.ways.values()].filter((w) => pred(w.tags) && closed(w)).map((w) => ({ w, p: poly(w) })).filter((f) => f.p.every(inGrid) || f.p.some(inGrid));
+const greensOsm = of((t) => t.golf === 'green');
+const teesOsm = of((t) => t.golf === 'tee');
+const fairOsm = of((t) => t.golf === 'fairway');
+const sandOsm = of((t) => t.golf === 'bunker');
+const waterOsm = of((t) => t.golf === 'water_hazard' || t.golf === 'lateral_water_hazard' || t.natural === 'water' || t.landuse === 'reservoir' || t.landuse === 'basin');
+const streamsOsm = [...osm.ways.values()].filter((w) => /^(stream|ditch|drain|canal)$/.test(w.tags.waterway || '') && !closed(w)).map((w) => w.ll.map(gx)).filter((l) => l.some(inGrid));
+
+const COMPASS = ['north', 'north-west', 'west', 'south-west', 'south', 'south-east', 'east', 'north-east'];
+const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+const holes = holeWays.map((w, i) => {
+    const line = w.ll.map(gx);
+    const tee = line[0], end = line[line.length - 1];
+    let metres = 0;
+    for (let k = 1; k < line.length; k++) metres += Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]) * LONG_M;
+    const gp = greensOsm.find((g) => inPoly(end[0], end[1], g.p)) ||
+        greensOsm.map((g) => ({ g, d: Math.hypot(centroid(g.p)[0] - end[0], centroid(g.p)[1] - end[1]) })).sort((a, b) => a.d - b.d).filter((q) => q.d < 8).map((q) => q.g)[0];
+    const green = gp ? ellipse(gp.p, 1.7, 4.2) : [r2(end[0]), r2(end[1]), 2.3, 2.3];
+    const tp = teesOsm.find((t) => inPoly(tee[0], tee[1], t.p));
+    const teeR = tp ? Math.max(0.8, Math.min(1.3, Math.sqrt(area(tp.p) / Math.PI))) : 1.1;
+    const par = +w.tags.par || (metres < 230 ? 3 : metres < 440 ? 4 : 5);
+    return { n: i + 1, par, line, tee: [r2(tee[0]), r2(tee[1])], teeR: r2(teeR), green, metres: Math.round(metres), osm: w.id, matched: !!gp };
+});
+
+// Fairway paint: discs packed into each mapped fairway near the holes.
+const fairways = [];
+fairOsm.forEach((f) => {
+    const c = centroid(f.p);
+    if (!holes.some((h) => lineDist(c[0], c[1], h.line) < 14)) return;
+    pack(f.p, { cell: 0.6, min: 1.4, max: 7, grow: 0.45, gap: 1.2 }).forEach((d) => fairways.push(d));
+});
+// Bunkers by the hole they are nearest.
+const bunkers = [];
+sandOsm.forEach((s) => {
+    const e = ellipse(s.p, 0.45, 3.2);
+    let best = -1, bd = Infinity;
+    holes.forEach((h, i) => { const d = Math.min(lineDist(e[0], e[1], h.line), Math.hypot(e[0] - h.green[0], e[1] - h.green[1])); if (d < bd) { bd = d; best = i; } });
+    if (bd < 20) bunkers.push([best + 1].concat(e));
+});
+// Ponds as packed lobes [x, z, r]; streams as lines.
+const ponds = [];
+waterOsm.forEach((wt) => {
+    const lobes = pack(wt.p, { min: 0.5, max: 2.4, grow: 0.3, gap: 0.6 });
+    if (lobes.length) ponds.push(lobes);
+});
+const streams = streamsOsm.map((l) => ({ w: 0.7, pts: l.filter(inGrid).map((p) => [r2(p[0]), r2(p[1])]) })).filter((s) => s.pts.length > 1);
+// Fairway paint stops short of the water. A mapped fairway runs on over the
+// pond in it, and paint over the pond's bowl is a bank the ball will not sit
+// on (Falsterbo 1 held 367% of what fairway can).
+const WET_GAP = 1.8;
+for (let k = fairways.length - 1; k >= 0; k--) {
+    const d = fairways[k];
+    let room = d[2];
+    ponds.forEach((p) => p.forEach((l) => { room = Math.min(room, Math.hypot(d[0] - l[0], d[1] - l[1]) - l[2] - WET_GAP); }));
+    streams.forEach((st) => { room = Math.min(room, lineDist(d[0], d[1], st.pts) - 1.1 - WET_GAP); });
+    if (room < 1) fairways.splice(k, 1); else d[2] = r2(room);
+}
+
+/* ── Laser: ground and canopy ──────────────────────────────────────── */
+
+const pad = 10 * LONG_M;
+const E0 = E_REF - W * LONG_M - pad, N0 = N_REF - pad;
+const SIZE = Math.max(W, H) * LONG_M + 2 * pad;
+const index = JSON.parse(readFileSync(download(INDEX_URL, join(WORK, 'rutor.json'), 'the laser tile index'), 'utf8'));
+const tiles = [];
+for (let n = Math.floor(N0 / 2500) * 2500; n < N0 + SIZE; n += 2500) {
+    for (let e = Math.floor(E0 / 2500) * 2500; e < E0 + SIZE; e += 2500) {
+        const files = index.rutor[`${n / 100}_${e / 100}`];
+        if (!files || !files.length) { console.warn(`no laser tile at N ${n} E ${e}`); continue; }
+        const f = (R.tile && files.find((x) => x.o === R.tile)) || files[0];
+        tiles.push({ key: `${n / 100}_${e / 100}`, scan: f.o, date: f.d, url: f.h.startsWith('http') ? f.h : DL_BASE + f.h });
+    }
+}
+
+const lp = await createLazPerf();
+const ground = new Laser.GroundGrid(0, 0, SIZE, GROUND_CELL);
+const cn = Math.ceil(SIZE / CHM_CELL);
+const vegTop = new Float32Array(cn * cn).fill(-Infinity);
+const vegN = new Uint16Array(cn * cn);
+const water = new Uint32Array(ground.n * ground.n);
+const origin = [E0, N0, 0];
+
+function fileSource(path) {
+    const fd = openSync(path, 'r');
+    return { size: fstatSync(fd).size, read(offset, length) { const b = Buffer.alloc(length); readSync(fd, b, 0, length, offset); return Promise.resolve(b.buffer.slice(b.byteOffset, b.byteOffset + length)); } };
+}
+const opened = [];
+for (const t of tiles) {
+    const path = download(t.url, join(WORK, t.url.split('/').pop()), `laser tile ${t.key} (${t.scan}, ${t.date})`);
+    const src = fileSource(path), file = await Copc.open(src);
+    opened.push({ t, src, file });
+}
+async function eachNode(fn) {
+    for (const { src, file } of opened) {
+        for (const node of file.nodes) {
+            const b = node.bounds;
+            if (node.pointCount <= 0 || b.max[0] < E0 || b.min[0] > E0 + SIZE || b.max[1] < N0 || b.min[1] > N0 + SIZE) continue;
+            const chunk = new Uint8Array(await src.read(node.offset, node.byteSize));
+            fn(Copc.decodeNode(lp, file.header, chunk, node.pointCount, origin, file.info.gpsMin));
+        }
+    }
+}
+let points = 0;
+await eachNode((d) => {
+    points += d.count;
+    ground.add(d.position, d.classification, d.count);
+    for (let i = 0; i < d.count; i++) {
+        if (d.classification[i] !== Laser.WATER) continue;
+        const x = d.position[i * 3], y = d.position[i * 3 + 1];
+        if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
+        water[Math.floor(y / GROUND_CELL) * ground.n + Math.floor(x / GROUND_CELL)]++;
+    }
+});
+ground.fill();
+await eachNode((d) => {
+    for (let i = 0; i < d.count; i++) {
+        if (!Laser.isVegetation(d.classification[i])) continue;
+        const x = d.position[i * 3], y = d.position[i * 3 + 1];
+        if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
+        const k = Math.floor(y / CHM_CELL) * cn + Math.floor(x / CHM_CELL);
+        const z = d.position[i * 3 + 2];
+        if (z > vegTop[k]) vegTop[k] = z;
+        if (vegN[k] < 65535) vegN[k]++;
+    }
+});
+const groundAt = (n, e) => ground.heightAt(e - E0, n - N0);
+
+/* ── The height grid (units) ───────────────────────────────────────── */
+
+const EXAG = R.exag || 2;
+let h = new Float32Array(nx * nz);
+for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) {
+        // A 3×3 of samples across the cell: the grid is coarser than the scan.
+        let s = 0;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+            const [n, e] = fromGame(i * STEP + a * STEP / 3, j * STEP + b * STEP / 3);
+            s += groundAt(n, e);
+        }
+        h[j * nx + i] = s / 9 * EXAG / LONG_M;
+    }
+}
+// Level: the border's mean is zero, so the fade meets the surround halfway.
+let edge = 0, ne = 0;
+for (let i = 0; i < nx; i++) { edge += h[i] + h[(nz - 1) * nx + i]; ne += 2; }
+for (let j = 0; j < nz; j++) { edge += h[j * nx] + h[j * nx + nx - 1]; ne += 2; }
+edge /= ne;
+for (let k = 0; k < h.length; k++) h[k] -= edge;
+
+// Where play is: fairway paint, greens, tees (and their aprons).
+const mask = new Uint8Array(nx * nz), pin = new Uint8Array(nx * nz);
+for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = i * STEP, z = j * STEP, k = j * nx + i;
+    if (fairways.some((d) => Math.hypot(x - d[0], z - d[1]) < d[2] + 1)) mask[k] = 1;
+    holes.forEach((hl) => {
+        const g = hl.green;
+        if (Math.hypot((x - g[0]) / (g[2] + 2), (z - g[1]) / (g[3] + 2)) < 1) mask[k] = 1;
+        if (Math.hypot(x - hl.tee[0], z - hl.tee[1]) < hl.teeR + 1.5) mask[k] = 1;
+    });
+}
+function smooth(pass) {
+    for (let p = 0; p < pass; p++) {
+        const o = new Float32Array(h);
+        for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) {
+            const k = j * nx + i;
+            o[k] = (4 * h[k] + 2 * (h[k - 1] + h[k + 1] + h[k - nx] + h[k + nx]) + h[k - nx - 1] + h[k - nx + 1] + h[k + nx - 1] + h[k + nx + 1]) / 16;
+        }
+        h = o;
+    }
+}
+// Grades: mown ground no steeper than the ball will sit on (HOLD.fairway
+// 0.32, less room for the green's own shaping); the rough a bank at most.
+function clamp(iter) {
+    for (let it = 0; it < iter; it++) {
+        let moved = 0;
+        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+            const k = j * nx + i;
+            [[i + 1 < nx, k + 1], [j + 1 < nz, k + nx]].forEach(([ok, q]) => {
+                if (!ok) return;
+                const lim = (mask[k] || mask[q] ? 0.2 : 0.5) * STEP, d = h[q] - h[k];
+                if (Math.abs(d) <= lim) return;
+                const over = Math.abs(d) - lim, sgn = Math.sign(d);
+                if (pin[k] && pin[q]) return;
+                if (pin[k]) h[q] -= sgn * over;
+                else if (pin[q]) h[k] += sgn * over;
+                else { h[q] -= sgn * over / 2; h[k] += sgn * over / 2; }
+                moved++;
+            });
+        }
+        if (!moved) break;
+    }
+}
+const sstep = (t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+function level(cx, cz, rx, rz, ring) {
+    let s = 0, n = 0;
+    const cells = [];
+    for (let j = Math.max(0, Math.floor((cz - rz - ring) / STEP)); j <= Math.min(nz - 1, Math.ceil((cz + rz + ring) / STEP)); j++) {
+        for (let i = Math.max(0, Math.floor((cx - rx - ring) / STEP)); i <= Math.min(nx - 1, Math.ceil((cx + rx + ring) / STEP)); i++) {
+            const x = i * STEP, z = j * STEP, q = Math.hypot((x - cx) / rx, (z - cz) / rz);
+            const out = (q - 1) * Math.min(rx, rz);    // units outside the edge
+            cells.push([j * nx + i, out]);
+            if (out <= 0) { s += h[j * nx + i]; n++; }
+        }
+    }
+    if (!n) return;
+    const y = s / n;
+    // The ring eases into what is there, and never into ground another green
+    // or tee has already levelled: Båstad 10's pin rolled by 0.018 where the
+    // next hole's ring ran over it.
+    cells.forEach(([k, out]) => {
+        if (out <= 0) { h[k] = y; pin[k] = 1; } else if (out < ring && !pin[k]) h[k] = y + (h[k] - y) * sstep(out / ring);
+    });
+}
+smooth(1);
+clamp(60);
+holes.forEach((hl) => {
+    // Past the cup's clearing wherever the pin is cut (courses.js →
+    // autoGround offsets it up to 0.32; CUP_FLAT 1.25), by a cell and a half.
+    const flat = 0.35 + 1.25 + 1.5 * STEP + 0.2;
+    level(hl.green[0], hl.green[1], Math.max(flat, hl.green[2] + 0.6), Math.max(flat, hl.green[3] + 0.6), 2.5);
+    level(hl.tee[0], hl.tee[1], hl.teeR + 0.6, hl.teeR + 0.6, 2);
+});
+clamp(80);
+// The border eased to zero over FADE units.
+for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const d = Math.min(i, j, nx - 1 - i, nz - 1 - j) * STEP;
+    if (d < FADE) h[j * nx + i] *= sstep(d / FADE);
+}
+
+/* ── Trees from the canopy ─────────────────────────────────────────── */
+
+const chm = new Float32Array(cn * cn);
+for (let k = 0; k < cn * cn; k++) {
+    if (vegTop[k] === -Infinity) continue;
+    const x = (k % cn + 0.5) * CHM_CELL, y = (Math.floor(k / cn) + 0.5) * CHM_CELL;
+    chm[k] = Math.max(0, vegTop[k] - ground.heightAt(x, y));
+}
+const tops = [];
+for (let y = 2; y < cn - 2; y++) for (let x = 2; x < cn - 2; x++) {
+    const k = y * cn + x, v = chm[k];
+    if (v < MIN_TREE) continue;
+    let peak = true, n = 0;
+    for (let b = -2; b <= 2 && peak; b++) for (let a = -2; a <= 2; a++) {
+        const q = k + b * cn + a;
+        if (q !== k && chm[q] > v) { peak = false; break; }
+        if (Math.abs(a) <= 1 && Math.abs(b) <= 1) n += vegN[q];
+    }
+    // A wire is a peak with next to nothing under it.
+    if (peak && n >= 8) tops.push([x, y, v]);
+}
+tops.sort((a, b) => b[2] - a[2]);
+const clearOf = (x, z) => {
+    if (fairways.some((d) => Math.hypot(x - d[0], z - d[1]) < d[2] + 0.5)) return false;
+    if (bunkers.some((b) => Math.hypot((x - b[1]) / (b[3] + 0.6), (z - b[2]) / (b[4] + 0.6)) < 1)) return false;
+    if (ponds.some((p) => p.some((l) => Math.hypot(x - l[0], z - l[1]) < l[2] + 0.6))) return false;
+    return holes.every((hl) => Math.hypot((x - hl.green[0]) / (hl.green[2] + 2), (z - hl.green[1]) / (hl.green[3] + 2)) > 1 &&
+        Math.hypot(x - hl.tee[0], z - hl.tee[1]) > hl.teeR + 1.4);
+};
+let seed = 1;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const trees = [];
+for (const [cx, cy, v] of tops) {
+    if (trees.length >= MAX_TREES) break;
+    const [x, z] = toGame(N0 + (cy + 0.5) * CHM_CELL, E0 + (cx + 0.5) * CHM_CELL);
+    if (x < 3 || z < 3 || x > W - 3 || z > H - 3 || !clearOf(x, z)) continue;
+    if (trees.some((t) => Math.hypot(t[0] - x, t[1] - z) < 0.75)) continue;
+    const u = rnd();
+    // Species: 0 pine, 1 birch, 2 broadleaf (tyresoGround's codes).
+    const sp = R.south ? (u < 0.65 ? 2 : u < 0.85 ? 0 : 1) : (u < 0.55 ? 0 : u < 0.85 ? 1 : 2);
+    trees.push([r2(x), r2(z), r2(Math.min(30, v) / LONG_M), sp]);
+}
+
+/* ── Write ─────────────────────────────────────────────────────────── */
+
+const centre = (() => { const t = holes[0].tee, [n, e] = fromGame(t[0], t[1]); return Places.toWgs(n, e); })();
+const hU16 = new Uint16Array(h.length);
+let lo = Infinity;
+for (let k = 0; k < h.length; k++) lo = Math.min(lo, h[k]);
+for (let k = 0; k < h.length; k++) hU16[k] = Math.max(0, Math.min(65535, Math.round((h[k] - lo) * 100)));
+const dirOf = (hl) => { const g = hl.green, t = hl.tee; const a = Math.atan2(g[0] - t[0], g[1] - t[1]); return COMPASS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]; };
+function blurb(hl, i) {
+    const near = bunkers.filter((b) => b[0] === i + 1);
+    const byGreen = near.filter((b) => Math.hypot(b[1] - hl.green[0], b[2] - hl.green[1]) < hl.green[2] + b[3] + 4).length;
+    const wet = ponds.some((p) => p.some((l) => lineDist(l[0], l[1], hl.line) < l[2] + 3));
+    let s = `${hl.metres} m par ${hl.par}, ${dirOf(hl)}.`;
+    if (hl.line.length > 2) {
+        let turn = 0;
+        for (let k = 2; k < hl.line.length; k++) {
+            const a = hl.line[k - 1], b = hl.line[k - 2], c = hl.line[k];
+            turn += Math.atan2((a[0] - b[0]) * (c[1] - a[1]) - (a[1] - b[1]) * (c[0] - a[0]), (a[0] - b[0]) * (c[0] - a[0]) + (a[1] - b[1]) * (c[1] - a[1]));
+        }
+        if (Math.abs(turn) > 0.35) s += ` A dogleg ${turn < 0 ? 'left' : 'right'}.`;
+    }
+    if (byGreen) s += ` ${words[Math.min(8, byGreen)][0].toUpperCase() + words[Math.min(8, byGreen)].slice(1)} ${byGreen === 1 ? 'bunker' : 'bunkers'} by the green.`;
+    if (near.length > byGreen) s += ` ${near.length - byGreen === 1 ? 'A bunker' : words[Math.min(8, near.length - byGreen)][0].toUpperCase() + words[Math.min(8, near.length - byGreen)].slice(1) + ' bunkers'} along the way.`;
+    if (wet) s += ' Water in play.';
+    return s;
+}
+const payload = {
+    x0: 0, z0: 0, d: STEP, nx, nz, exag: EXAG, base: r2(lo),
+    frame: { e: Math.round(E_REF), n: Math.round(N_REF), m: LONG_M },
+    holes: holes.map((hl, i) => ({ n: hl.n, par: hl.par, m: hl.metres, tee: hl.tee, teeR: hl.teeR, green: hl.green, blurb: blurb(hl, i) })),
+    fairways, bunkers, ponds, streams, trees,
+    fence: [{ x: FADE / 2, z: FADE / 2, w: r2(W - FADE), d: r2(H - FADE) }],
+    hb64: Buffer.from(hU16.buffer).toString('base64')
+};
+const meta = {
+    club: { id: clubId, name: R.name, place: R.place, region: R.region, lat: +centre[0].toFixed(4), lon: +centre[1].toFixed(4) },
+    short: R.short || R.name, theme: R.theme || 'nordic', quality: 1,
+    // Each course flies the club's colours with its own name (flag.js).
+    courses: R.courses.map((c) => ({ id: c.id, name: c.name, blurb: c.blurb, holes: c.holes,
+        flag: Object.assign({ ink: '#ffffff', accent: '#ffffff', motif: 'pennant' }, R.flag || { cloth: '#1d5a32' }, {
+            lines: [[(R.short || R.name).toUpperCase(), 0.28], [c.holes[0] === 1 ? (c.holes[1] === 9 ? 'FRONT 9' : 'GOLF CLUB') : 'BACK 9', 0.16]],
+            sub: 'NESKIL · ' + R.region }) }))
+};
+const scans = tiles.map((t) => `${t.key} (${t.scan}, ${t.date})`).join(', ');
+const text = `/* ${R.name}, ${R.place}: built by the course pipeline (quality 1,
+   automated) from OpenStreetMap's mapping of the club (© OpenStreetMap
+   contributors, ODbL) and Lantmäteriet's laser scan (Laserdata
+   Nedladdning, skog © Lantmäteriet, processed, CC BY 4.0; tile ${scans}).
+   Heights ×${EXAG}, greens and tees levelled, mown ground graded, the
+   border eased level. Generated by golf3d/tools/auto-course.mjs ${clubId}:
+   do not edit by hand. REAL-COURSES.md → "8. The course pipeline". */
+(function (G3) {
+    'use strict';
+    function b64Bytes(b64) {
+        if (typeof atob === 'function') {
+            var bin = atob(b64), m = bin.length, a = new Uint8Array(m);
+            for (var j = 0; j < m; j++) a[j] = bin.charCodeAt(j);
+            return a;
+        }
+        return new Uint8Array(Buffer.from(b64, 'base64'));
+    }
+    var raw = ${JSON.stringify(payload)};
+    var b = b64Bytes(raw.hb64), h = new Float32Array(b.length >> 1);
+    for (var i = 0; i < h.length; i++) h[i] = (b[i * 2] | (b[i * 2 + 1] << 8)) * 0.01 + raw.base;
+    raw.h = h;
+    delete raw.hb64;
+    G3.addAutoClub(${JSON.stringify(meta)}, raw);
+})(window.G3);
+`;
+const outPath = join(ROOT, 'golf3d', 'js', `club-${clubId}.js`);
+console.log(`${R.name}: ${holes.length} holes (${holes.filter((x) => x.matched).length} greens matched), ${fairways.length} fairway discs, ${bunkers.length} bunkers, ${ponds.length} ponds, ${streams.length} streams, ${trees.length} trees; grid ${nx}×${nz}; ${points.toLocaleString()} points from ${scans}; pin ${meta.club.lat}, ${meta.club.lon}; ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+if (REPORT) {
+    payload.holes.forEach((hl) => console.log(`  ${hl.n}. ${hl.blurb}`));
+    let mn = Infinity, mx = -Infinity; for (const v of h) { mn = Math.min(mn, v); mx = Math.max(mx, v); }
+    console.log(`  relief ${r2(mn)} … ${r2(mx)} units (${r2((mx - mn) * LONG_M / EXAG)} m true)`);
+}
+if (!DRY) { writeFileSync(outPath, text); console.log(`wrote ${outPath} (${(text.length / 1024).toFixed(0)} KB)`); }

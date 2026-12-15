@@ -31,6 +31,9 @@
     <script src="js/tour-ground.js"></script>
     <script src="js/sveg-ground.js"></script>
     <script src="js/tyreso-ground.js"></script>
+    <script src="js/club-bastad.js"></script>
+    <script src="js/club-falsterbo.js"></script>
+    <script src="js/club-halmstad.js"></script>
     <script src="js/portals.js"></script>
     <script src="js/portal-worlds.js"></script>
     <script src="js/endless.js"></script>
@@ -1299,8 +1302,8 @@
 
         section('Course data');
         (function () {
-            assert('twenty-five courses', G3.COURSES.length === 25);
-            assert('159 holes in total', ALL.length === 159);
+            assert('thirty-one courses', G3.COURSES.length === 31);
+            assert('213 holes in total', ALL.length === 213);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -1706,8 +1709,14 @@
                     d = G3.demoDraw([], { rng: rng });
                     total = d.total;
                     // Long enough for every kind to wrap at least once: no
-                    // repeat inside a kind until that kind is spent.
-                    for (j = 0; j < 400; j++) {
+                    // repeat inside a kind until that kind is spent. Sized
+                    // off the biggest kind, which grows with every real club
+                    // (400 draws stopped reaching the end of the long game
+                    // at 174 long holes, v1.411.1).
+                    var biggest = 0;
+                    Object.keys(perKind).forEach(function (k) { biggest = Math.max(biggest, perKind[k]); });
+                    var turns = Math.max(400, 2 * Object.keys(perKind).length * biggest);
+                    for (j = 0; j < turns; j++) {
                         var key = G3.demoKey(d.id, d.hole), kd = kindOf[d.id];
                         if (kd === prevKind) sameKind = true;
                         shown[kd] = shown[kd] || {};
@@ -1968,7 +1977,12 @@
 
                 // All three stars everywhere: the plain draw, leaning on plays.
                 var done = { courses: {}, holes: {} };
-                longs.forEach(function (key) { done.holes[key] = { plays: 6, stars: 3 }; });
+                // Played often enough that one unplayed hole outweighs the
+                // rest however many long holes there are: at six plays the
+                // bar slipped below 80 once the real clubs took the long
+                // game to 174 holes (v1.411.1).
+                var often = Math.max(6, Math.ceil(Math.sqrt(longs.length)));
+                longs.forEach(function (key) { done.holes[key] = { plays: often, stars: 3 }; });
                 var rare = longs[7];
                 done.holes[rare] = { plays: 0, stars: 3 };
                 var got = 0;
