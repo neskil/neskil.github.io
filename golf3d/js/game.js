@@ -840,7 +840,8 @@
            the whole way from the ball to the flag rather than a band of sky. */
         if (!demo && G3.longHole(hole) && R.fitPitch) {
             var teePitch = R.fitPitch(hole, state.world.ball, state.aim.yaw,
-                                      C.AIM_PITCH_FIT.TEE || 0.46, C.AIM_PITCH_FIT.TEE_NDC);
+                                      G3.realHole(hole) ? R.cam.pitch : C.AIM_PITCH_FIT.TEE || 0.46,
+                                      C.AIM_PITCH_FIT.TEE_NDC);
             // A pitch that is not a number is a camera at NaN: a black screen.
             if (isFinite(teePitch)) R.cam.pitch = teePitch;
         }

@@ -15698,11 +15698,15 @@
     var SIGHT_CLEAR = 1.1;
     function sightLift(hole, ball, tx, ty, tz, px, py, pz) {
         var lift = 0, i, s, g, need;
+        // Scale the clearance to the short seat. A rise of a few centimetres
+        // behind the ball used to lift the eye several metres above the shot.
+        var real = G3.realHole(hole);
+        var clearance = real ? 0.12 : SIGHT_CLEAR;
         for (i = 1; i <= 8; i++) {
             s = i / 9;
             g = P.surfaceTop(hole, tx + (px - tx) * s, tz + (pz - tz) * s);
             if (!g || g.y <= ball.y) continue;
-            need = g.y + SIGHT_CLEAR - (ty + (py - ty) * s);
+            need = g.y + clearance - (ty + (py - ty) * s);
             if (need > 0) lift = Math.max(lift, need / s);
         }
         /* …and on a long hole, the top of the ball over a rise, grass and
@@ -15722,7 +15726,7 @@
                 s = i / 9;
                 g = P.surfaceTop(hole, ball.x + (px - ball.x) * s, ball.z + (pz - ball.z) * s);
                 if (!g) continue;
-                need = g.y + grassLift(g.pad.kind) + SIGHT_TOP - (bt + (py - bt) * s);
+                need = g.y + grassLift(g.pad.kind) + (real ? 0.008 : SIGHT_TOP) - (bt + (py - bt) * s);
                 if (need > 0) lift = Math.max(lift, need / s);
             }
         }
@@ -15788,6 +15792,10 @@
     function fitPitch(hole, ball, yaw, most, ndc) {
         var c = R.cam, F = C.AIM_PITCH_FIT;
         if (!hole || !hole.cup || !ball || c.mode !== 'follow' || c.lock) return most;
+        // Keep the chosen angle for reading a short putt. A flagstick this
+        // close can fill the frame even at the lowest pitch.
+        var real = G3.realHole(hole);
+        if (real && Math.hypot(ball.x - hole.cup.x, ball.z - hole.cup.z) * C.LONG_M < 12) return most;
         /* Everything seatFor reads that is not the seat itself is set aside
            and put back: the flinch, the speed pull, the chase and windup
            weights, and the bank lift's spring, which a seatFor outside
@@ -15803,7 +15811,8 @@
         _fitCam.fov = R.camera.fov; _fitCam.aspect = R.camera.aspect;
         _fitCam.near = R.camera.near; _fitCam.far = R.camera.far;
         _fitCam.updateProjectionMatrix();
-        var top = hole.cup.y + F.TOP, p = most, fits = false, best = most;
+        var top = hole.cup.y + (real ? C.REAL_PIN_M / C.LONG_M : F.TOP);
+        var p = most, fits = false, best = most;
         for (; p > F.MIN; p -= 0.02) {
             c.pitch = p;
             seatFor(hole, ball, _fitSeat);
@@ -15826,9 +15835,10 @@
         return fits ? p : best;
     }
     function fitClear(hole, s) {
+        var scale = G3.realHole(hole) ? 0.18 : 1;
         for (var i = 1; i <= 10; i++) {
             var k = i / 10, g = P.surfaceTop(hole, s.tx + (s.px - s.tx) * k, s.tz + (s.pz - s.tz) * k);
-            if (g && s.ty + (s.py - s.ty) * k < g.y + 0.25 + 0.35 * k) return false;
+            if (g && s.ty + (s.py - s.ty) * k < g.y + (0.25 + 0.35 * k) * scale) return false;
         }
         return true;
     }
