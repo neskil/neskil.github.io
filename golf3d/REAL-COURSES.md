@@ -167,11 +167,13 @@ module is sufficient for play. The origin is N 6572720, E 684990, with
 +x south and +z west. The horizontal scale matches Sveg, with 1.65× relief
 and a 4.125 m grid interval.
 
-There are 185 fairway discs and 25 sand inlays. Neighbouring tees and
+There are 312 fairway discs and 25 sand inlays. Neighbouring tees and
 greens are close at 7/13 and 15/16. Preserve the surveyed centres.
 Fit the pads and sand around them. The stream runs in level reaches
 between crossings. The bake smooths the narrow banks, then the course
 builder carves channels and checks each bank against its neighbours.
+Sample each pond centre against the rendered bed. Keep grass below the
+water and use 16-bit or wider inlay indices when cutting the rough.
 A few sections near elevated approaches and crossings run dry. The
 short par 4 on 9 is reachable from the tee.
 

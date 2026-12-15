@@ -334,7 +334,8 @@ for (const h of SURVEY_HOLES) {
         const [n0, e0, r0] = pts[i], [n1, e1, r1] = pts[i + 1];
         const dist = Math.hypot(n1 - n0, e1 - e0);
         const avgR = (r0 + r1) * 0.5;
-        const steps = Math.max(1, Math.ceil(dist / (avgR * 1.15)));
+        // Keep scalloping along a straight mown edge under 5% of its radius.
+        const steps = Math.max(1, Math.ceil(dist / (avgR * 0.62)));
         for (let s = 0; s <= steps; s++) {
             if (i > 0 && s === 0) continue;
             const t = s / steps;

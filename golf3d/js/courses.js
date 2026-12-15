@@ -11110,6 +11110,15 @@
     // tiles, so give every surface the same local relief, including any stream
     // carved across a tile edge. Keep each shared hump only once.
     function seatLaserTurf(ground, all) {
+        // Grass on a painted disc must stop underneath a tee mat, green or trap.
+        var details = all.filter(function (p) { return p.layer; });
+        all.forEach(function (p) {
+            if (!p.fairwayPaint) return;
+            var cuts = details.filter(function (d) {
+                return p.x < d.x + d.w && p.x + p.w > d.x && p.z < d.z + d.d && p.z + p.d > d.z;
+            });
+            if (cuts.length) p.cuts = cuts;
+        });
         var set = new Set();
         ground.forEach(function (p) { (p.bumps || []).forEach(function (m) { set.add(m); }); });
         var shapes = Array.from(set).map(function (m) { return { m: m, box: bumpBox(m) }; });
@@ -11144,6 +11153,22 @@
         sand.from = tee;
         sand.layer = 1;
         inlays.push(sand);
+    }
+
+    // A stream can be narrower than one grid triangle. Sample the bank
+    // locally and tell the grass which water surfaces can cover this pad.
+    function laserBanks(pads, water) {
+        pads.forEach(function (p) {
+            if (p.layer) return;
+            water.forEach(function (w) {
+                if (w.x > p.x + p.w || w.x + w.w < p.x || w.z > p.z + p.d || w.z + w.d < p.z) return;
+                (p.banks || (p.banks = [])).push(w);
+                if (p.r) p.res = Math.min(p.res, 0.32);
+                else (p.refine || (p.refine = [])).push({
+                    x0: w.x, x1: w.x + w.w, z0: w.z, z1: w.z + w.d, res: 0.32
+                });
+            });
+        });
     }
 
     function clearLaserGreens(trees, inlays) {
@@ -11277,6 +11302,7 @@
         }
         trees = clearLaserGreens(trees, inlays);
         seatLaserTurf(ground, all);
+        laserBanks(all, water);
         lips({ pads: all, water: water, estate: { keeps: keeps } });
         svegMemo = { pads: all, water: water, trees: trees, keeps: keeps, fence: S.fence,
             padRows: laserCells(all, 0.01), treeRows: laserCells(trees, 1) };
@@ -11394,7 +11420,10 @@
             TG.streams.forEach(function (s, si) {
                 // Each stream reach has its own level. Break up the long diagonal
                 // bounds so a dry crossing or a tee cannot inherit the water box.
-                var stream = burn(s.pts, Math.max(1.02, s.w), 0.081, 7211 + si * 7);
+                // Stop the short connecting reach at the bank of 18. Otherwise
+                // its lower water box masks the deeper return of the pond.
+                var pts = si === 9 ? [s.pts[0], [33.85, 99.1]] : s.pts;
+                var stream = burn(pts, Math.max(1.02, s.w), 0.081, 7211 + si * 7);
                 // Split the tight turn between tees 4 and 10 into shorter reaches.
                 var step = si === 5 ? 5 : 12;
                 for (var j = 0; j < stream.length; j += step) {
@@ -11406,7 +11435,9 @@
         }
         if (TG && TG.ponds) {
             TG.ponds.forEach(function (q, qi) {
-                lobes.push(mere(q[0], q[1], q[2], q[3], 0.105, 7283 + qi * 11));
+                // A pond needs a basin below the rough, deeper than the
+                // shallow drainage channels. Preserve the surveyed shoreline.
+                lobes.push(mere(q[0], q[1], q[2], q[3], qi === 0 ? 0.75 : 0.85, 7283 + qi * 11));
             });
         }
         var water = [];
@@ -11519,6 +11550,7 @@
 
         trees = clearLaserGreens(trees, inlays);
         seatLaserTurf(ground, all);
+        laserBanks(all, water);
         // A later bend can lower an earlier bank. Level each reach after
         // all neighbours have been cut, including the returns of the pond.
         water.forEach(function (w) {
