@@ -180,9 +180,9 @@
            greens. `leaf` turns the trees in play as well (render.js R.surf),
            which on every other course keep the summer's two greens. */
         autumn: {
-            air: 1.8,
-            sky: [0x5a86c4, 0xf0dcc0],
-            fog: 0xf0dcc0,
+            air: 2.25,
+            sky: [0x5a86c4, 0xe8d4b8],
+            fog: 0xe3cfb2,
             sun: 0xffd9a0, sunPos: [-12, 9, 9], ambient: 0xd8c0a0, ambientI: 0.55,
             grass: ['#7aa84e', '#6d9a45'],
             rail: 0x8a6a48,
