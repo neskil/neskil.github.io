@@ -203,13 +203,23 @@ node golf3d/tools/auto-course.mjs bastad --report                  # bake js/clu
   `github.com/johanapersson/nedladdaLaserdataV2` (`docs/data/rutor.json`):
   2.5 km tiles named by the SW corner in 100 m units, newest scan first.
   The files are on `dl1.lantmateriet.se`, which needs the owner's Geotorget
-  login. That login is a **network secret on the "neskil.github.io" cloud
-  environment**: the proxy adds it, and the tool never sees, asks for or
-  stores one. On another environment the tile download fails with a 401.
+  login, which never goes in the repo, a file in it, or the chat. In a
+  **cloud session** it is a network secret on the "neskil.github.io"
+  environment: the proxy adds it, and the tool never sees one. On the
+  **owner's own computer** (a local session) curl reads it from the home
+  folder's netrc file, `~/.netrc` on a Mac or Linux and
+  `%USERPROFILE%\_netrc` on Windows, readable only by the owner
+  (`chmod 600 ~/.netrc`):
+
+  ```
+  machine dl1.lantmateriet.se login <Geotorget user> password <Geotorget password>
+  ```
+
+  Without either, the tile download fails with a 401.
   Ground returns (class 2) are binned to 2 m. Vegetation tops on a 1 m
   canopy model become trees, and a top with next to nothing under it is a
   wire, not a tree.
-- **Downloads** are cached in `--work` (default `/tmp/golf3d-auto`). Raw
+- **Downloads** are cached in `--work` (default `golf3d-auto` in the system temp folder). Raw
   tiles and point extracts never go in the repo (laser-forest/CLAUDE.md →
   "Data, licence, logins").
 
@@ -244,6 +254,17 @@ six pages that load the grounds (`index.html`, `tests.html`,
 - Tree species are a regional guess: mostly broadleaf in Götaland, pine
   and birch further north.
 - There is no clubhouse, path or bridge.
+
+**Checking a new club**, before it ships (what v1.411.1 did):
+
+1. `tests.html` whole. With the real clubs it takes about 15 minutes
+   headless; every long-game rule holds on the automated holes.
+2. The map page at a phone width (390 px) and a computer width: no tag over
+   another tag or another club's pin.
+3. A hole from each nine in the game, from the tee
+   (`index.html?course=<id>&hole=1&weather=clear`), and the turntable's tee
+   view. A big estate can look fine in the tests and render all white
+   (below).
 
 **What the first three clubs tripped on** (v1.411.1). `tests.html` caught
 all but the last, and each fix is in the tool or `autoGround`, so the next

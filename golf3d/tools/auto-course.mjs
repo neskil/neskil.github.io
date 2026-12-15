@@ -25,9 +25,10 @@
 // --list prints the golf courses and hole lines in a bbox, to write a recipe.
 
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, openSync, readSync, fstatSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, readSync, fstatSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { CLUBS } from './auto-clubs.mjs';
 
@@ -42,7 +43,8 @@ const createLazPerf = require(join(ROOT, 'vendor/laz-perf/laz-perf-node.cjs'));
 const args = process.argv.slice(2);
 const flag = (n) => args.includes('--' + n);
 const opt = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args[i + 1]; };
-const WORK = opt('work', process.env.GOLF3D_WORK || '/tmp/golf3d-auto');
+// The download cache: the system's temp folder, so it runs on Windows too.
+const WORK = opt('work', process.env.GOLF3D_WORK || join(tmpdir(), 'golf3d-auto'));
 const REPORT = flag('report'), DRY = flag('dry');
 
 const LONG_M = 5.5;        // metres to the unit (CONFIG.LONG_M)
@@ -61,11 +63,12 @@ mkdirSync(WORK, { recursive: true });
 function download(url, path, what) {
     if (existsSync(path) && fstatSync(openSync(path, 'r')).size > 0) return path;
     console.log(`downloading ${what} …`);
-    // curl goes through the session's proxy, which adds the login for
-    // dl1.lantmateriet.se. A 401 here means no login is set up for the host.
-    const code = execFileSync('curl', ['-sS', '--fail-with-body', '--max-time', '1800', '-o', path + '.part', '-w', '%{http_code}', url]).toString();
+    // The login for dl1.lantmateriet.se comes from outside the repo: in a
+    // cloud session the proxy adds it, and on the owner's own computer curl
+    // reads it from ~/.netrc (REAL-COURSES.md §8). A 401 means neither has it.
+    const code = execFileSync('curl', ['-sS', '--netrc-optional', '--fail-with-body', '--max-time', '1800', '-o', path + '.part', '-w', '%{http_code}', url]).toString();
     if (code !== '200') throw new Error(`${what}: HTTP ${code}`);
-    execFileSync('mv', [path + '.part', path]);
+    renameSync(path + '.part', path);
     return path;
 }
 
