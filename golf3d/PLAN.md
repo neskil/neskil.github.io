@@ -182,12 +182,24 @@ Sveg stops being alone in the north and the south coast gets its links.
 mix of places"): after the club the owner names, take clubs from regions
 the map does not have yet before a second one from Skåne or Halland.
 
+**The owner's own courses come first** (v1.411.2, from their round
+history, most played first): Tyresö and Sveg (done), Omberg, Åda, Sand
+Valley, Vidbynäs South and Äppelgården. They know these holes, so their
+notes and photos can take a club to 2 or 3 sooner. **Sand Valley (Pasłęk,
+Poland)** is the one outside Sweden: Lantmäteriet's scan and the map of
+Sweden stop at the border, so it needs Poland's own open laser data (GUGiK)
+and somewhere on the map to stand. It is a project of its own, after the
+Swedish ones.
+
 | Club | Region | Why | OSM | Status |
 | --- | --- | --- | --- | --- |
 | Båstads GK (Gamla, Nya) | Skåne | Sweden's classic heathland by the Bjäre peninsula | both eighteens, hole by hole | Gamla at 1 (v1.411.2); Nya later |
 | Falsterbo GK | Skåne | links on the tip of the peninsula, lighthouse and sea | 18, hole by hole, tee lengths in the names | 1 (v1.411.2) |
 | Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | both eighteens | Norra at 1 (v1.411.2); Södra later |
-| Appelgårdens GK | Skåne | pay and play on the Bjäre peninsula by Båstad, the owner's ask (v1.411.2) | check | next |
+| Äppelgårdens GK | Skåne | pay and play on the Bjäre peninsula by Båstad, the owner's ask (v1.411.2) | check | next |
+| Omberg Golf Resort | Östergötland | the owner has played it (5 rounds), Ödeshög by Lake Vättern | check | next batch |
+| Åda Golf & Country Club | Södermanland | the owner has played it (4 rounds), Trosa | check | next batch |
+| Vidbynäs GK, South course | Stockholm (Nykvarn) | the owner has played it (4 rounds) | check | next batch |
 | Göteborgs GK (Hovås) | Västra Götaland | the oldest club, rock and sea | check | next batch |
 | Rättviks GK | Dalarna | by Lake Siljan, between Stockholm and Sveg | check | next batch |
 | Kalmar GK | Småland | the east coast, south of Stockholm | check | next batch |
