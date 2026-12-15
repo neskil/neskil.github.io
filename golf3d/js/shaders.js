@@ -414,12 +414,15 @@
         '    vec2 fd = vFlow, fn = vec2(-fd.y, fd.x);',
         '    float k1 = clamp(6.2831 / (3.3 * fp * 8.0), 0.0, 1.0);',
         '    float k2 = clamp(6.2831 / (5.9 * fp * 8.0), 0.0, 1.0);',
+        '    float k3 = clamp(6.2831 / (9.6 * fp * 8.0), 0.0, 1.0);',
         '    float q1 = vShore.z * 3.3 + vShore.w * 0.9 - t * 3.8;',
         '    float q2 = vShore.z * 5.9 - vShore.w * 1.7 - t * 5.4;',
-        '    g += (fd * 3.3 + fn * 0.9) * cos(q1) * 0.016 * k1;',
-        '    g += (fd * 5.9 - fn * 1.7) * cos(q2) * 0.008 * k2;',
-        '    hgt += (sin(q1) * 0.016 * k1 + sin(q2) * 0.008 * k2);',
-        '    hsum += 0.016 * k1 + 0.008 * k2;',
+        '    float q3 = vShore.z * 9.6 + vShore.w * 2.4 - t * 7.2;',
+        '    g += (fd * 3.3 + fn * 0.9) * cos(q1) * 0.018 * k1;',
+        '    g += (fd * 5.9 - fn * 1.7) * cos(q2) * 0.010 * k2;',
+        '    g += (fd * 9.6 + fn * 2.4) * cos(q3) * 0.005 * k3;',
+        '    hgt += (sin(q1) * 0.018 * k1 + sin(q2) * 0.010 * k2 + sin(q3) * 0.005 * k3);',
+        '    hsum += 0.018 * k1 + 0.010 * k2 + 0.005 * k3;',
         '  }',
         '#endif',
 
@@ -549,8 +552,11 @@
         '    float sd = vShore.x, dep = max(vShore.y, 0.0);',
         '    float shal = 1.0 - smoothstep(0.04, 0.85, dep);',
         '    float seen = 1.0 - clamp(fres, 0.0, 0.88);',
-        // Subtle warm-olive tint over a near bed, never over-brightened.
+        // Subtle warm-olive tint over a near bed plus wet-bank darkening right
+        // at the waterline so pond/stream edges read as genuinely wet ground.
         '    col = mix(col, mix(shallow, vec3(0.18, 0.24, 0.14), 0.35), shal * 0.28 * seen);',
+        '    float wetRim = 1.0 - smoothstep(0.0, 0.28, sd);',
+        '    col *= 1.0 - wetRim * 0.18 * seen;',
         '    float near = clamp(1.0 - fp * 3.0, 0.0, 1.0);',
         '    float fringe = 1.0 - smoothstep(0.0, 0.24, sd);',
         '#ifdef FLOW',
