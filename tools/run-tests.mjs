@@ -85,6 +85,17 @@ export function parseSummary(dom) {
     return { ok: false, reason: `could not read a verdict from #summary: "${text}"`, text };
 }
 
+function parseFailures(dom) {
+    const out = [];
+    const re = /<div[^>]*class="[^"]*\bfail\b[^"]*"[^>]*>([\s\S]*?)<\/div>/gi;
+    let m;
+    while ((m = re.exec(dom)) && out.length < 10) {
+        const t = m[1].replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+        if (t && !/^\d+\s+failed/i.test(t)) out.push(t);
+    }
+    return out;
+}
+
 async function runSuite(origin, path) {
     const started = Date.now();
     const suite = path.replace(/\\/g, '/');
@@ -96,7 +107,8 @@ async function runSuite(origin, path) {
     try {
         const readPage = suite === 'laser-forest/tests.html' ? workerDom : dumpDom;
         const dom = await readPage(`${origin}/${suite}`, { timeoutMs });
-        return { path, ...parseSummary(dom), ms: Date.now() - started };
+        const verdict = parseSummary(dom);
+        return { path, ...verdict, failures: verdict.ok ? [] : parseFailures(dom), ms: Date.now() - started };
     } catch (err) {
         const timedOut = err.killed || /ETIMEDOUT/.test(String(err.code));
         return {
@@ -138,10 +150,37 @@ async function main() {
     const { origin, close } = await startServer();
     console.log(`Running ${suites.length} suite${suites.length === 1 ? '' : 's'} against ${origin}\n`);
 
+    const active = new Map();
+    let done = 0;
+    const heartbeat = setInterval(() => {
+        if (!active.size) return;
+        const now = Date.now();
+        const items = [...active.entries()]
+            .map(([p, t0]) => `${p} (${Math.round((now - t0) / 1000)}s)`)
+            .join(', ');
+        console.log(`  ... ${done}/${suites.length} done; running: ${items}`);
+    }, 20000);
+    if (heartbeat.unref) heartbeat.unref();
+
     let results;
     try {
-        results = await pool(suites, CONCURRENCY, (path) => runSuite(origin, path));
+        results = await pool(suites, CONCURRENCY, async (path) => {
+            active.set(path, Date.now());
+            try {
+                const r = await runSuite(origin, path);
+                done++;
+                const detail = r.ok ? `${r.passed} passed` : r.reason || `${r.failed} failed, ${r.passed} passed`;
+                console.log(`[${String(done).padStart(2)}/${suites.length}] ${r.ok ? 'PASS' : 'FAIL'}  ${r.path.padEnd(34)} ${detail}  (${(r.ms / 1000).toFixed(1)}s)`);
+                if (!r.ok && r.failures && r.failures.length) {
+                    for (const f of r.failures) console.log(`         ${f}`);
+                }
+                return r;
+            } finally {
+                active.delete(path);
+            }
+        });
     } finally {
+        clearInterval(heartbeat);
         await close();
     }
 
@@ -150,8 +189,6 @@ async function main() {
     for (const r of results) {
         totalPassed += r.passed || 0;
         totalFailed += r.failed || 0;
-        const detail = r.ok ? `${r.passed} passed` : r.reason || `${r.failed} failed, ${r.passed} passed`;
-        console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.path.padEnd(34)} ${detail}  (${(r.ms / 1000).toFixed(1)}s)`);
     }
 
     const bad = results.filter((r) => !r.ok);
