@@ -242,7 +242,14 @@ dimensions. The ball is about 13 cm across and the club at address uses
 1.65× scale for visibility. The flagstick projects about 2.15 m above the
 playing surface. Course distances stay in surveyed metres. A rolling ball
 crossing the lip must enter free fall even when the cup is shallower than
-the ordinary step-down threshold.
+the ordinary step-down threshold. Test a 1.5 m putt with a 17% pull, then
+repeat it with 55% tempo loss. The weaker stroke should roll short.
+
+The default follow camera sits about 8.9 m from the ball on an open
+fairway and moves in to about 5.7 m for putts inside 2 m. It eases
+between those distances from 12 m in. The lens stays the same and the
+zoom control still reaches the wide view. Check a steep uphill tee and
+a short putt with the corner bag visible when adjusting this camera.
 
 ## Tyresö Golf
 
