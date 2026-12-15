@@ -3450,7 +3450,9 @@
             // bare rock) grows nothing and has nothing parked on it.
             return g ? (g.pad.oob ? 'oob' : g.pad.kind) : null;
         }
-        function standOn(qx, qz) { var k = kindAt(qx, qz); return !!k && k !== 'oob' && k !== 'green'; }  // a green: another hole's, on a shared estate (Home Turf)
+        // Not a green (another hole's, on a shared estate: Home Turf) and
+        // not sand: a mapped course packs bunkers round its tees (Båstad 14).
+        function standOn(qx, qz) { var k = kindAt(qx, qz); return !!k && k !== 'oob' && k !== 'green' && k !== 'sand'; }
         function nearWall(qx, qz, m) {
             for (var w = 0; w < h.walls.length; w++) {
                 var wl = h.walls[w];
@@ -11640,6 +11642,165 @@
         return h;
     }
 
+    /* ── Clubs from the course pipeline (quality 1) ──────────────────────
+
+       A club baked by tools/auto-course.mjs (REAL-COURSES.md → "8. The
+       course pipeline") is one data file, js/club-<id>.js, that calls
+       G3.addAutoClub with the club, its courses and its ground. The ground
+       is tyreso-ground.js's format, and this is tyresoGround with only what
+       the data says: a laser height field, mapped fairways, greens, tees,
+       bunkers and water, and the trees the scan found. Nothing in here is
+       one club's, so a new club is new data and no new code. */
+    var autoMemo = {};
+    function autoGround(id) {
+        if (autoMemo[id]) return autoMemo[id];
+        var TG = G3.AUTO_GROUNDS[id], H = TG.holes;
+        var x0 = TG.x0, z0 = TG.z0, x1 = x0 + (TG.nx - 1) * TG.d, z1 = z0 + (TG.nz - 1) * TG.d;
+        // Where the holes are, give or take a wild drive: finer ground there.
+        var px0 = Infinity, px1 = -Infinity, pz0 = Infinity, pz1 = -Infinity;
+        H.forEach(function (h) {
+            [h.tee, h.green].forEach(function (q) {
+                px0 = Math.min(px0, q[0]); px1 = Math.max(px1, q[0]);
+                pz0 = Math.min(pz0, q[1]); pz1 = Math.max(pz1, q[1]);
+            });
+        });
+        var ground = [], tw = (x1 - x0) / Math.ceil((x1 - x0) / 14), td = (z1 - z0) / Math.ceil((z1 - z0) / 14);
+        for (var tz = z0; tz < z1 - 1e-6; tz += td) {
+            var dh = Math.min(td, z1 - tz);
+            for (var tx = x0; tx < x1 - 1e-6; tx += tw) {
+                var dw = Math.min(tw, x1 - tx);
+                var p = pad(tx, tz, dw, dh, 0, rgh);
+                var inPlay = tx + dw > px0 - 8 && tx < px1 + 8 && tz + dh > pz0 - 8 && tz < pz1 + 8;
+                p.res = inPlay ? 1.25 : 2.4;
+                p.field = [{ grid: TG }];
+                ground.push(p);
+            }
+        }
+
+        // Water: streams as burns in short reaches (each finds its own
+        // level down a slope), ponds as the lobes packed into their outline.
+        var lobes = [];
+        (TG.streams || []).forEach(function (s, si) {
+            var stream = burn(s.pts, Math.max(1.02, s.w), 0.081, 7411 + si * 7);
+            for (var j = 0; j < stream.length; j += 12) {
+                var part = stream.slice(j, j + 11);
+                part.line = stream.line.slice(j, j + 11); part.r = stream.r;
+                lobes.push(part);
+            }
+        });
+        (TG.ponds || []).forEach(function (q) {
+            lobes.push(q.map(function (l) { return [l[0], l[1], l[2], 0.22]; }));
+        });
+        var water = [];
+        lobes.forEach(function (lb) {
+            var bank = lb.filter(function (l) {
+                return H.every(function (h) {
+                    return Math.hypot(l[0] - h.tee[0], l[1] - h.tee[1]) > l[2] + 1.45 &&
+                        Math.hypot(l[0] - h.green[0], l[1] - h.green[1]) > l[2] + Math.max(h.green[2], h.green[3]) + 0.6;
+                });
+            });
+            if (!bank.length) return;
+            if (lb.line) { bank.line = bank.map(function (l) { return l.slice(0, 2); }); bank.r = lb.r; }
+            water.push(pond(ground, bank, { freeboard: 0.021 }));
+        });
+
+        var fwyInlays = (TG.fairways || []).map(function (d) {
+            var fp = inlay(ground, d[0], d[1], d[2], fwy);
+            fp.res = 0.78;
+            fp.fairwayPaint = true;
+            return fp;
+        });
+        var keeps = [], inlays = fwyInlays.slice(), turfHost = ground.concat(fwyInlays);
+        var holes = H.map(function (h, i) {
+            var g = h.green;
+            var cup = { x: g[0] + (i % 3 === 0 ? 0.25 : i % 3 === 1 ? -0.25 : 0.1), z: g[1] + (i % 2 === 0 ? -0.2 : 0.2) };
+            var tee = { x: h.tee[0], z: h.tee[1] };
+            keeps.push(keep(tee.x, tee.z, TEE_FLAT), keep(cup.x, cup.z, CUP_FLAT));
+            // The pin's pocket, Tyresö's: its flat top is wider than CUP_FLAT.
+            var gp = sculptGreen(turfHost, inlay(ground, g[0], g[1], g[2], grn, g[3]), [
+                terrace(cup.x, cup.z, 1.4, 2.75, 0.15 + (i % 3) * 0.018)
+            ]);
+            gp.layer = 1;
+            gp.grown = true;
+            inlays.push(gp);
+            var tp = inlay(ground, tee.x, tee.z, h.teeR || 1.1, fwy);
+            tp.layer = 1;
+            inlays.push(tp);
+            return { n: h.n, name: TG.name + ' ' + h.n, par: h.par, tee: tee, teeSpan: (tp.rIn - 0.09) * 3 / Math.sqrt(10),
+                cup: cup, green: g, blurb: h.blurb };
+        });
+        (TG.bunkers || []).forEach(function (b) { laserSand(ground, inlays, b, holes[b[0] - 1].tee); });
+
+        var all = ground.concat(inlays);
+        ground.forEach(function (p) {
+            holes.forEach(function (h) {
+                var qx = h.tee.x, qz = h.tee.z, r = 2.2;
+                if (qx + r > p.x && qx - r < p.x + p.w && qz + r > p.z && qz - r < p.z + p.d) {
+                    (p.refine || (p.refine = [])).push({ x0: qx - r, x1: qx + r, z0: qz - r, z1: qz + r, res: 0.45 });
+                }
+            });
+        });
+        var trnd = seeded(7243);
+        var trees = (TG.trees || []).map(function (t) {
+            return tree(t[0], t[1], t[3] === 1 ? { birch: true, still: true, h: t[2], t: 0.28 + trnd() * 0.12 }
+                : t[3] === 0 ? { pine: true, still: true, h: t[2], t: 0.30 + trnd() * 0.14 }
+                : { still: true, h: t[2], t: 0.32 + trnd() * 0.12 });
+        });
+        trees = clearLaserGreens(trees, inlays);
+        seatLaserTurf(ground, all);
+        laserBanks(all, water);
+        water.forEach(function (w) {
+            function bank(x, z) {
+                var q = ground.find(function (g) { return G3.physics.padContains(g, x, z); });
+                if (q) w.y = Math.min(w.y, G3.physics.padHeight(q, x, z) - 0.008);
+            }
+            for (var k = 0; k <= 80; k++) {
+                var x = w.x + w.w * k / 80, z = w.z + w.d * k / 80;
+                bank(x, w.z); bank(x, w.z + w.d); bank(w.x, z); bank(w.x + w.w, z);
+            }
+        });
+        lips({ pads: all, water: water, estate: { keeps: keeps } });
+        autoMemo[id] = {
+            holes: holes, pads: all, water: water, trees: trees, keeps: keeps, fence: TG.fence,
+            padRows: laserCells(all, 0.01), treeRows: laserCells(trees, 1)
+        };
+        return autoMemo[id];
+    }
+
+    function autoHole(id, course, i) {
+        var G = autoGround(id), H = G.holes, s = H[i], P = G3.physics;
+        var h = build({
+            name: s.name, par: s.par, long: true, shaped: true, open: true, calm: true,
+            estate: {
+                keeps: G.keeps, greenCount: H.length, noRakes: true, course: course,
+                real: true, overdrawGain: 0.2, noStakes: true, noCreek: true,
+                teeBox: 0, teeSpan: s.teeSpan
+            },
+            blurb: s.blurb,
+            pads: G.pads, water: G.water, extra: G.trees, padRows: G.padRows, fence: G.fence,
+            tee: { x: s.tee.x, z: s.tee.z }, cup: { x: s.cup.x, z: s.cup.z },
+            decor: H.filter(function (q, j) { return j !== i; }).map(function (q) {
+                return pin(q.cup.x, q.cup.z, { variant: H.indexOf(q), long: true, blue: true, scale: C.REAL_PIN_M / (1.08 * C.LONG_M) });
+            })
+        });
+        h.treeRows = G.treeRows;
+        h.dressing = (h.dressing || []).concat([].concat.apply([], H.map(function (q, j) {
+            if (j === i) return [];
+            var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz) || 1, ux = dx / n, uz = dz / n;
+            return [-1, 1].map(function (k) {
+                return { kind: 'teemarker', x: q.tee.x + (uz * k + ux / 3) * q.teeSpan,
+                    z: q.tee.z + (-ux * k + uz / 3) * q.teeSpan,
+                    yaw: 0, variant: 0, at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz, teeSpan: q.teeSpan } };
+            });
+        })).filter(function (d) {
+            // A mapped tee can sit on a pond's bank (Falsterbo 1): no marker in it.
+            if (P.waterAt(h, d.x, d.z)) return false;
+            var g = P.surfaceTop(h, d.x, d.z);
+            return !!g && g.pad.kind !== 'green' && g.pad.kind !== 'sand';
+        }));
+        return h;
+    }
+
     var lyngvik = function () { return [0, 1, 2, 3, 4, 5].map(lyngHole); };
 
     /* ── the long game, the tenth: Hakone Peaks ───────────────────────────
@@ -12347,11 +12508,11 @@
     G3.REAL_CLUBS = [
         {
             id: 'sveg', name: 'Svegs GK', place: 'Byvallen, Sveg', region: 'Härjedalen',
-            lat: 62.0226, lon: 14.4623   // tee 1, SWEREF 99 TM N 6876750 E 471859
+            lat: 62.0220, lon: 14.4623   // tee 1, SWEREF 99 TM N 6876750 E 471859
         },
         {
             id: 'tyreso', name: 'Tyresö Golf', place: 'Alec\'s Golf, Tyresö', region: 'Stockholm',
-            lat: 59.2508, lon: 18.2348   // SWEREF 99 TM N 6572400 E 684449
+            lat: 59.2503, lon: 18.2348   // SWEREF 99 TM N 6572400 E 684449
         }
     ];
     /* How far a real course has been taken, as a number the picker shows
@@ -12366,6 +12527,29 @@
     G3.realQuality = function (course) {
         var q = course && course.quality;
         return G3.REAL_QUALITY[q] ? q : 1;
+    };
+    /* A club the course pipeline baked (js/club-<id>.js, written by
+       tools/auto-course.mjs) registers itself here: its pin, and a course
+       for each part of it (a front and a back nine), each built on first
+       use from the one shared ground (autoGround). Called after this file
+       has run, by the club's own script. */
+    G3.AUTO_GROUNDS = {};
+    G3.addAutoClub = function (meta, ground) {
+        var id = meta.club.id;
+        ground.name = meta.short || meta.club.name;
+        G3.AUTO_GROUNDS[id] = ground;
+        if (!G3.realClub(id)) G3.REAL_CLUBS.push(meta.club);
+        meta.courses.forEach(function (c) {
+            if (G3.COURSES.some(function (k) { return k.id === c.id; })) return;
+            G3.COURSES.push(lazyCourse({
+                id: c.id, group: 'long', name: c.name, blurb: c.blurb, theme: meta.theme,
+                real: true, club: id, quality: meta.quality || 1, flag: c.flag
+            }, function () {
+                var out = [];
+                for (var i = c.holes[0] - 1; i < c.holes[1]; i++) out.push(autoHole(id, c.id, i));
+                return out;
+            }));
+        });
     };
     G3.realClub = function (id) {
         for (var i = 0; i < G3.REAL_CLUBS.length; i++) if (G3.REAL_CLUBS[i].id === id) return G3.REAL_CLUBS[i];

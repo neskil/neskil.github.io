@@ -1,0 +1,86 @@
+// The clubs the course pipeline knows (tools/auto-course.mjs), one recipe
+// each. A recipe is only what the data cannot say for itself: which OSM
+// hole lines are the course (a club with two eighteens maps both), how to
+// split them into the game's courses, and the words for the picker.
+// PLAN.md §0b → "Keep adding clubs" is the queue; REAL-COURSES.md → "8. The
+// course pipeline" is how to add a recipe.
+//
+//   id       the club's id in G3.REAL_CLUBS, and the file js/club-<id>.js
+//   bbox     [west, south, east, north] in WGS 84 degrees, for the OSM
+//            download: the course with a little country round it
+//   holes    the `golf=hole` way ids, in playing order (1 to 18)
+//   short    the name a hole is called by ("Båstad 7")
+//   courses  the game's courses: id, name, which holes (1-based), blurb
+//   tile     optional: a laser scan to prefer (its `o`, e.g. '25a011');
+//            otherwise the newest scan of each tile
+//   exag     relief multiplier, as Tyresö's 2 and Sveg's 2.5
+//   south    true for a club in Götaland: more broadleaf than pine
+//   flag     the club's colours for flag.js: cloth, ink, accent and a motif
+export const CLUBS = {
+    bastad: {
+        name: 'Båstads GK',
+        short: 'Båstad',
+        place: 'Gamla banan, Boarp',
+        region: 'Skåne',
+        flag: { cloth: '#2d6a4f', ink: '#f6f1e1', accent: '#e9c46a', motif: 'pennant' },
+        theme: 'nordic',
+        south: true,
+        exag: 1.5,
+        bbox: [12.74, 56.39, 12.84, 56.44],
+        // Gamla banan (par 72): OSM's description of the club names it and
+        // Nya banan (par 71), and these are the eighteen that add to 72.
+        holes: [1155069172, 1155071842, 1568932524, 1568932525, 1568932526, 1568932527,
+            1568932528, 1568932529, 1568932530, 1568932531, 1568932532, 1568932533,
+            1568932534, 1568932535, 1568932536, 1568932537, 1568932538, 1568932539],
+        courses: [
+            { id: 'bastad', name: 'Båstad Gamla Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Gamla banan at Båstads GK, built by the course pipeline from the club\'s holes on OpenStreetMap and Lantmäteriet\'s laser scan of the ground.' },
+            { id: 'bastad-back', name: 'Båstad Gamla Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Gamla banan at Båstads GK, on the same scanned ground as the front nine. Built by the course pipeline; nothing moved by hand yet.' }
+        ]
+    },
+    falsterbo: {
+        name: 'Falsterbo GK',
+        short: 'Falsterbo',
+        place: 'Falsterbonäset',
+        region: 'Skåne',
+        flag: { cloth: '#c8102e', ink: '#ffffff', accent: '#ffffff', motif: 'waves' },
+        theme: 'nordic',
+        south: true,
+        exag: 2,
+        bbox: [12.79, 55.37, 12.86, 55.41],
+        // The 18 inside Falsterbo golfklubb's outline (par 71); Flommens GK
+        // shares the box and is a recipe of its own when it comes.
+        holes: [908095390, 908095391, 900016498, 908095392, 908095393, 908095394, 908095395,
+            908095396, 908095397, 908095398, 908095399, 908095400, 908095401, 908095402,
+            908095403, 900016497, 908095404, 908095405],
+        courses: [
+            { id: 'falsterbo', name: 'Falsterbo Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of the links at Falsterbo GK on the tip of the peninsula, built by the course pipeline from the club\'s holes on OpenStreetMap and Lantmäteriet\'s laser scan of the ground.' },
+            { id: 'falsterbo-back', name: 'Falsterbo Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 at Falsterbo GK, on the same scanned links as the front nine. Built by the course pipeline; nothing moved by hand yet.' }
+        ]
+    },
+    halmstad: {
+        name: 'Halmstad GK',
+        short: 'Halmstad',
+        place: 'Norra banan, Tylösand',
+        region: 'Halland',
+        flag: { cloth: '#0b3d2e', ink: '#f2e6c9', accent: '#d9a441', motif: 'stripes' },
+        theme: 'nordic',
+        south: true,
+        exag: 1.5,
+        bbox: [12.69, 56.62, 12.78, 56.67],
+        // Norra banan (par 72), the yellow-tee lines; Södra banan shares
+        // the box and is a recipe of its own when it comes.
+        holes: [1009313062, 1009326151, 1009339866, 1009339244, 1009362465, 1009362469,
+            1009362474, 1009368202, 1009370584, 1009380666, 1009678381, 1009690726,
+            1009719288, 1009719293, 1009722865, 1009727611, 1009728686, 1009731630],
+        courses: [
+            { id: 'halmstad', name: 'Halmstad Norra Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Norra banan at Halmstad GK, Tylösand, through the pines. Built by the course pipeline from the club\'s holes on OpenStreetMap and Lantmäteriet\'s laser scan of the ground.' },
+            { id: 'halmstad-back', name: 'Halmstad Norra Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Norra banan at Halmstad GK, on the same scanned ground as the front nine. Built by the course pipeline; nothing moved by hand yet.' }
+        ]
+    }
+};

@@ -13568,6 +13568,11 @@
         if (theme.air) {
             R.fogNear *= theme.air;
             R.fogFar = Math.min(R.fogFar * theme.air, 280);
+            /* The far end is capped and the near one was not, so on a
+               big estate (Halmstad's, Falsterbo's) the fade began past where
+               it ended, and a fog that runs backwards greys out the whole
+               hole. Every course before them starts its fade short of this. */
+            R.fogNear = Math.min(R.fogNear, R.fogFar * 0.75);
         }
         R.scene.fog = new THREE.Fog(skyTint(theme.fog, weather, false), R.fogNear, R.fogFar);
         /* Everything that is the place rather than the hole — sky, ground
