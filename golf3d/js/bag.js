@@ -4310,8 +4310,10 @@
         var k = B.open01;
 
         var at = bagSpot(camera, aspect);
-        var cx = at.x, cy = at.y, cz = at.z, bagW = at.w;
-        put(B.rig, camera, cx, cy, cz, BAG_SCALE, TWIST * B.side, 0.1);
+        var depth = B.cornerDepth || 1;
+        var cx = at.x * depth, cy = at.y * depth, cz = at.z * depth;
+        var shutScale = BAG_SCALE * depth;
+        put(B.rig, camera, cx, cy, cz, shutScale, TWIST * B.side, 0.1);
         // The wiggle of a bag that is talking (eyeTick).
         if (B.bob) B.rig.rotateZ(B.bob * 0.045 * B.side);
         follow(B.rigLights, B.rig);
@@ -4365,7 +4367,7 @@
             cx + (0 - cx) * k,
             cy + (B.openY - cy) * k,
             cz + (-OPEN_DEPTH - cz) * k,
-            BAG_SCALE + (B.openScale - BAG_SCALE) * k,   // up to the lens
+            shutScale + (B.openScale - shutScale) * k,   // up to the lens
             TWIST * B.side * (1 - k),
             0.1 - 0.1 * k);
         // The clubs wiggle with the bag they are standing in.
@@ -4527,8 +4529,11 @@
         lights.scale.copy(rig.scale);
     }
 
-    function update(dt, camera, aspect) {
+    function update(dt, camera, aspect, real) {
         if (!B.ready) return;
+        // At the closer real-course seat the terrain can hide the closed
+        // bag. Move its whole rig towards the eye at constant screen size.
+        B.cornerDepth = real ? 0.2 : 1;
         glowTick(dt);
         eyeTick(dt);
         fineShells(B.expanded || B.open01 > 0.002);

@@ -16041,6 +16041,16 @@
                the ball is struck, and it drifts back as the ball gets quick, so
                a hard shot feels quick rather than merely distant. */
             var look = seatLook(hole);
+            var real = G3.realHole(hole);
+            if (real) {
+                // Bring the smaller ball into view at address. Ease out from
+                // a tap-in over 2–12 m and keep the full manual zoom-out.
+                var metres = Math.hypot(ball.x - hole.cup.x, ball.z - hole.cup.z) * C.LONG_M;
+                var blend = Math.min(1, Math.max(0, (metres - 2) / 10));
+                var close = 0.115 + 0.065 * blend * blend * (3 - 2 * blend);
+                var zoom = Math.min(1, Math.max(0, (c.dist - 9) / 15));
+                look = close + (look - close) * zoom;
+            }
             dist = (c.dist + c.speedPull - c.kick * C.KICK * 4 * punchOf(hole)) * look;
             /* Lifted by the hill in front of it, if there is one. See
                CONFIG.AIM_LOOK for why: a seat that looks a little over the
@@ -16072,10 +16082,10 @@
             var greenLift = G3.longHole(hole) ? (LS.GREEN_LIFT || 0) * (1 - lead) : 0;
             var drop = svegCam ? Math.min(0.84, LS.DROP + 0.24) : LS.DROP;
             var pitch = Math.min(1.25, c.pitch * (1 - drop * lead) + greenLift);
-            // The exaggerated bank on Sveg 5 can tilt the narrow follow lens
-            // past the ball. Keep it in the lower part of the frame uphill.
-            var aimRise = svegCam ? Math.min(C.AIM_RISE, dist * 0.155) : C.AIM_RISE;
-            var by = ball.y + (svegCam ? 0.24 : 0.35) * look + Math.min(rise, aimRise) * C.AIM_TILT;
+            // Leave room down the line, but never aim past the ball on a
+            // steep bank (Sveg 5) or at the closest manual zoom.
+            var tilt = Math.min(rise, C.AIM_RISE) * C.AIM_TILT;
+            var by = ball.y + (real ? Math.min(dist * 0.18, dist * 0.105 + tilt) : 0.35 * look + tilt);
             tx = ball.x + Math.sin(yaw) * LS.LEAD * look * lead;
             ty = by;
             tz = ball.z + Math.cos(yaw) * LS.LEAD * look * lead;
@@ -18137,7 +18147,7 @@
             // (postfx.js `backdrop`) and the bag lit on its own layer, so the
             // course keeps its light and its water; without it, the scrim.
             G3.bag.setBackdrop(!!R.fx);
-            G3.bag.update(dt, R.camera, R.camera.aspect);
+            G3.bag.update(dt, R.camera, R.camera.aspect, G3.realHole(world.hole));
             // And the club in hand, behind the ball (bag.js `address`).
             G3.bag.addressUpdate(dt, !!(aim && aim.show && !world.moving && !world.sunk) && !R.fold.on &&
                 !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight',
