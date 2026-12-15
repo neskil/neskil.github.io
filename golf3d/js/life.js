@@ -122,6 +122,7 @@ window.G3 = window.G3 || {};
         T = {
             blob: new THREE.IcosahedronGeometry(1, 0),
             ball: new THREE.IcosahedronGeometry(1, 1),
+            tuft: new THREE.SphereGeometry(1, 5, 3).toNonIndexed(),
             box: new THREE.BoxGeometry(1, 1, 1).toNonIndexed(),
             post: new THREE.CylinderGeometry(1, 1, 1, 6).toNonIndexed(),
             stem: new THREE.CylinderGeometry(1, 1, 1, 3, 1, true).toNonIndexed(),
@@ -348,76 +349,54 @@ window.G3 = window.G3 || {};
         b.add(T.ball, MARKER[it.variant % MARKER.length], it.x, top + 0.1, it.z, 0.13, 0.12, 0.13);
     }
 
-    /* Swedish boreal pine-heath ground cover (tallhed, Svegs GK): low organic
-       tufts of bilberry/lingonberry scrub, flat pale silvery-cream reindeer
-       lichen (renlav) cushions, dusty-lavender heather sprigs, and occasional
-       low mossy granite boulders or weathered pine stumps under the pines. */
+    /* Swedish boreal pine-heath ground cover (tallhed, Svegs GK): lean accent
+       tufts of bilberry/lingonberry scrub, flat silvery-cream reindeer lichen
+       (renlav), dusty-lavender heather sprigs, and occasional granite stones
+       or pine stumps (the continuous moss/duff/lichen carpet is painted in the
+       world-space turf shader at zero geometry cost). */
     function tallhed(b, hole, it) {
         var rnd = seeded(it.seed || 77), surface;
         var BIL = [0x3b5723, 0x4a662a, 0x314a1e];
         var LIC = [0xc9cab7, 0xbabca8, 0xb6ab91];
         var HTH = [0x9c6e9c, 0xb084ae, 0x885c8a];
-        var MOS = [0x3a4723, 0x454e28, 0x4f492c, 0x344320];
-        var r = it.r || 1.6, i, a, rr, ox, oz, x, z, gy, s;
-        // Flat ground-hugging pine-duff & moss cushions (smooth T.ball, never
-        // coarse faceted T.blob polyhedrons that read as angular boulders).
-        for (i = 0; i < 5; i++) {
-            a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r * 0.88;
+        var r = it.r || 1.6, i, a, rr, x, z, gy, s;
+        // Two low smooth bilberry/lingonberry scrub tufts (20-tri T.tuft).
+        for (i = 0; i < 2; i++) {
+            a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
-            s = 0.38 + rnd() * 0.34;
-            b.add(T.ball, MOS[i % 4], x, surface.y + 0.008, z, s * 1.25, 0.022 + rnd() * 0.016, s, rnd() * 6.28);
+            gy = surface.y + 0.018;
+            s = 0.09 + rnd() * 0.08;
+            b.add(T.tuft, BIL[i % 3], x, gy + s * 0.24, z, s * 1.45, s * 0.48, s * 1.25, rnd() * 6.28);
         }
-        // Bilberry / lingonberry low organic scrub tufts (ankle-to-knee scale)
-        for (i = 0; i < 9; i++) {
-            a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r;
-            ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
-            x = it.x + ox; z = it.z + oz;
+        // One pale silvery-cream reindeer lichen (renlav) cushion.
+        a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
+        x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
+        surface = groundAt(hole, x, z);
+        if (surface && surface.pad.kind === 'rough') {
+            s = 0.16 + rnd() * 0.16;
+            b.add(T.tuft, LIC[Math.floor(rnd() * 3)], x, surface.y + 0.018, z, s * 1.45, 0.022, s * 1.2, rnd() * 6.28);
+        }
+        // Two tiny dusty-lavender heather sprigs (8-tri T.head).
+        for (i = 0; i < 2; i++) {
+            a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
+            x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
-            gy = surface.y + 0.02;
-            s = 0.075 + rnd() * 0.085;
-            b.add(T.ball, BIL[i % 3], x, gy + s * 0.28, z, s * 1.45, s * 0.52, s * 1.25, rnd() * 6.28);
-            if (rnd() < 0.6) {
-                var a2 = rnd() * 6.283, s2 = s * (0.65 + rnd() * 0.3);
-                b.add(T.ball, BIL[(i + 1) % 3], x + Math.cos(a2) * s * 0.75, gy + s2 * 0.26,
-                    z + Math.sin(a2) * s * 0.75, s2 * 1.35, s2 * 0.48, s2 * 1.2, rnd() * 6.28);
-            }
+            s = 0.036 + rnd() * 0.026;
+            b.add(T.head, HTH[i % 3], x, surface.y + 0.042 + s * 0.35, z, s * 1.4, s * 0.65, s * 1.2, rnd() * 6.28);
         }
-        // Pale silvery-cream reindeer lichen (renlav) flat ground mats
-        for (i = 0; i < 5; i++) {
-            a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r;
-            ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
-            x = it.x + ox; z = it.z + oz;
-            surface = groundAt(hole, x, z);
-            if (!surface || surface.pad.kind !== 'rough') continue;
-            gy = surface.y + 0.016;
-            s = 0.14 + rnd() * 0.16;
-            b.add(T.ball, LIC[i % 3], x, gy + 0.012, z, s * 1.45, 0.022, s * 1.2, rnd() * 6.28);
-        }
-        // Dusty-lavender heather sprigs (ljung)
-        for (i = 0; i < 6; i++) {
-            a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r;
-            ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
-            x = it.x + ox; z = it.z + oz;
-            surface = groundAt(hole, x, z);
-            if (!surface || surface.pad.kind !== 'rough') continue;
-            gy = surface.y + 0.035;
-            s = 0.032 + rnd() * 0.028;
-            b.add(T.ball, HTH[i % 3], x, gy + s * 0.45, z, s * 1.4, s * 0.65, s * 1.2, rnd() * 6.28);
-        }
-        // Occasional low mossy granite stone or weathered pine stump
-        if (rnd() < 0.34) {
+        // Occasional low mossy granite stone or weathered pine stump.
+        if (rnd() < 0.28) {
             a = rnd() * 6.283; rr = (0.35 + rnd() * 0.55) * r;
-            ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
-            x = it.x + ox; z = it.z + oz;
+            x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') return;
             gy = surface.y + 0.015;
             if (rnd() < 0.68) {
                 s = 0.09 + rnd() * 0.11;
-                b.add(T.ball, 0x7e817a, x, gy + s * 0.30, z, s * 1.4, s * 0.62, s * 1.15, rnd() * 6.28);
+                b.add(T.tuft, 0x7e817a, x, gy + s * 0.28, z, s * 1.4, s * 0.60, s * 1.15, rnd() * 6.28);
             } else {
                 b.add(T.post, 0x6b533d, x, gy + 0.09, z, 0.13, 0.18, 0.13, rnd() * 6.28);
             }
@@ -2976,14 +2955,17 @@ window.G3 = window.G3 || {};
             L.update(0, 0);
             return;
         }
-        var look = Object.assign({ name: themeName }, lookFor(themeName)), b = new Batch(), i, it;
+        var look = Object.assign({ name: themeName }, lookFor(themeName)), b = new Batch(), flat = new Batch(), i, it;
         b.bushes = [];
         for (i = 0; i < (hole.dressing || []).length; i++) {
             it = hole.dressing[i];
-            if (BUILD[it.kind]) BUILD[it.kind](b, hole, it, look);
+            if (it.kind === 'tallhed') tallhed(flat, hole, it, look);
+            else if (BUILD[it.kind]) BUILD[it.kind](b, hole, it, look);
         }
         var m = b.mesh();
         if (m) group.add(m);
+        var fm = flat.mesh();
+        if (fm) { fm.castShadow = false; group.add(fm); }
         if (b.bushes.length) G3.render.leafBushes(group, b.bushes);
         flock(group, hole, look);
         ducks(group, hole, sea);

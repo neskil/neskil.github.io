@@ -11141,12 +11141,12 @@
             row(118,[])
         ], { multi: true, w: 13, e: 9, s: 10, f: 9 }).pads;
         // The first fairway runs across the rows. Its rounded ends move
-        // sideways by up to 20 units in three. Sample all adjoining strips
-        // at the same close spacing so the mesh follows the green collar.
+        // sideways by up to 20 units in three. Sample adjoining strips smoothly
+        // without exploding vertex count across all 6 grass shells.
         ground.forEach(function (p) {
             if ((p.z === -3 || p.z === 2) && (p.west || p.east)) {
-                p.resZ = 0.06;
-                if (p.kind === rgh && p.west && p.east) p.res = 0.20;
+                p.resZ = 0.22;
+                if (p.kind === rgh && p.west && p.east) p.res = 0.45;
             }
         });
         // The ninth is the only wet reach. Its bank runs across the
@@ -11251,16 +11251,18 @@
                 inlays.push(sand);
             });
         var all = ground.concat(inlays);
-        // Refine host ground pads beneath tee boxes and bunkers so cutUnder /
-        // conform meets every circular inlay cleanly without coarse facets or
-        // underlying triangles poking through curved mesas/mounds (Tee 2, 6, 8, 9).
-        var teePts = H.map(function (h, hi) { return { x: h.tee.x, z: h.tee.z, r: 2.2, res: (hi === 1 || hi === 5) ? 0.28 : 0.42 }; });
-        teePts.push({ x: S.red.x, z: S.red.z, r: 1.5, res: 0.28 });
+        // Refine host ground pads ONLY locally around tee boxes (via pad.refine
+        // spans in render.js axis()) instead of subdividing entire 100-unit strips.
+        var teePts = H.map(function (h, hi) { return { x: h.tee.x, z: h.tee.z, r: 2.3, res: (hi === 1 || hi === 5) ? 0.30 : 0.44 }; });
+        teePts.push({ x: S.red.x, z: S.red.z, r: 1.5, res: 0.30 });
         ground.forEach(function (p) {
             teePts.forEach(function (q) {
                 if (q.x + q.r > p.x && q.x - q.r < p.x + p.w &&
                     q.z + q.r > p.z && q.z - q.r < p.z + p.d) {
-                    p.res = Math.min(p.res || 1, q.res);
+                    (p.refine || (p.refine = [])).push({
+                        x0: q.x - q.r, x1: q.x + q.r,
+                        z0: q.z - q.r, z1: q.z + q.r, res: q.res
+                    });
                 }
             });
         });
@@ -11461,14 +11463,19 @@
                     yaw: 0, variant: 4, at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz } };
             });
         })));
-        // Tallhed forest floor (bilberry, reindeer lichen, heather, mossy boulders)
-        // under Sveg's Scots pines — only where the ground is rough and clear of
-        // tee boxes & the immediate camera cone behind each tee.
+        // Tallhed forest floor accents around pines along the active hole's
+        // corridor (distant holes rely on the zero-cost world-space tallhed
+        // turf shader so mobile GPUs stay fast).
         var P = G3.physics;
-        var th = [];
+        var th = [], hx0 = s.tee.x, hz0 = s.tee.z, hdx = s.cup.x - hx0, hdz = s.cup.z - hz0;
+        var hLen2 = hdx * hdx + hdz * hdz || 1;
         G.trees.forEach(function (t, ti) {
             if (!t.pine) return;
             var tx = t.x + t.w / 2, tz = t.z + t.d / 2;
+            var u = Math.max(0, Math.min(1, ((tx - hx0) * hdx + (tz - hz0) * hdz) / hLen2));
+            var dist = Math.hypot(tx - (hx0 + hdx * u), tz - (hz0 + hdz * u));
+            if (dist > 28) return;
+            if (dist > 14 && (ti & 1)) return;
             var nearTee = S.holes.some(function (q) {
                 var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz) || 1;
                 var rx = tx - q.tee.x, rz = tz - q.tee.z;

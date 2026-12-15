@@ -2552,7 +2552,7 @@
             mesh.visible = i < shellCountFor();
             group.add(mesh);
             R.shells.push({
-                mesh: mesh, x: cx, z: cz, layer: i,
+                mesh: mesh, x: cx, z: cz, r: Math.hypot(pad.w, pad.d) * 0.5, layer: i,
                 // The lean is cubed in the layer: the roots barely move and
                 // the tips do all of it, which is how a blade actually bends.
                 k: sway * f * f * f,
@@ -3057,15 +3057,33 @@
        drop the grid lines between them, and the hole comes out exactly where
        it was asked for with the quads around it still meeting it corner to
        corner. */
-    function axis(a, b, res, cut) {
-        var n = Math.max(1, Math.round((b - a) / res)), i, t, v = [];
+    function axis(a, b, res, cut, spans) {
+        var n = Math.max(1, Math.round((b - a) / res)), i, k, t, v = [];
         for (i = 0; i <= n; i++) {
             t = a + (b - a) * i / n;
             if (cut && t > cut[0] - 1e-4 && t < cut[1] + 1e-4) continue;
             v.push(t);
         }
+        if (spans) {
+            for (k = 0; k < spans.length; k++) {
+                var s0 = Math.max(a, spans[k][0]), s1 = Math.min(b, spans[k][1]);
+                if (s1 - s0 < 1e-3) continue;
+                var sn = Math.max(1, Math.round((s1 - s0) / spans[k][2]));
+                for (i = 0; i <= sn; i++) {
+                    t = s0 + (s1 - s0) * i / sn;
+                    if (cut && t > cut[0] - 1e-4 && t < cut[1] + 1e-4) continue;
+                    v.push(t);
+                }
+            }
+        }
         if (cut) v.push(cut[0], cut[1]);
         v.sort(function (p, q) { return p - q; });
+        if (spans) {
+            var out = [v[0]];
+            for (i = 1; i < v.length; i++) if (v[i] - out[out.length - 1] > 1e-3) out.push(v[i]);
+            if (out[out.length - 1] < b - 1e-4) out.push(b);
+            return out;
+        }
         return v;
     }
 
@@ -3121,8 +3139,10 @@
        non-indexed grid every triangle would get its own normal and a dune
        would come out looking like a pile of shards. */
     function terrainGeometry(pad, res, cx, cy, cz, cut, cover, anyCut) {
-        var xs = axis(-pad.w / 2, pad.w / 2, res, cut && [cut.x - cut.h, cut.x + cut.h]);
-        var zs = axis(-pad.d / 2, pad.d / 2, pad.resZ || res, cut && [cut.z - cut.h, cut.z + cut.h]);
+        var xSpans = pad.refine ? pad.refine.map(function (r) { return [r.x0 - cx, r.x1 - cx, r.res]; }) : null;
+        var zSpans = pad.refine ? pad.refine.map(function (r) { return [r.z0 - cz, r.z1 - cz, r.res]; }) : null;
+        var xs = axis(-pad.w / 2, pad.w / 2, res, cut && [cut.x - cut.h, cut.x + cut.h], xSpans);
+        var zs = axis(-pad.d / 2, pad.d / 2, pad.resZ || res, cut && [cut.z - cut.h, cut.z + cut.h], zSpans);
         var nx = xs.length, nz = zs.length;
         var pos = new Float32Array(nx * nz * 3);
         var uv = new Float32Array(nx * nz * 2);
@@ -3920,99 +3940,107 @@
             (0.28 + (0.27 - 0.28) * m) * fiss
         ];
     }
-    function buildScotsTrunk(G, rnd, lo) {
+    function buildScotsTrunk(G, rnd, lod) {
+        var L = lod === true ? 1 : (lod || 0);
+        if (L >= 2) {
+            barkTube(G, [[0, 0, 0], [0, 0.50, 0], [0, 0.92, 0]], [0.032, 0.020, 0.008], 4, scotsBarkCol);
+            return;
+        }
         var leanX = (rnd() - 0.5) * 0.036, leanZ = (rnd() - 0.5) * 0.036;
         var midX = leanX * 0.45 + (rnd() - 0.5) * 0.016, midZ = leanZ * 0.45 + (rnd() - 0.5) * 0.016;
         function stemAt(y) {
             var q = y * y;
             return [midX * y + (leanX - midX) * q, y, midZ * y + (leanZ - midZ) * q];
         }
-        var ys = [0, 0.18, 0.38, 0.56, 0.72, 0.86, 0.96];
-        var rs = [0.032, 0.025, 0.021, 0.017, 0.013, 0.008, 0.004];
-        var pts = ys.map(stemAt);
-        barkTube(G, pts, rs, lo ? 5 : 7, scotsBarkCol);
-        // Short weathered lower deadwood stubs (self-pruned boreal pines).
-        var nStub = lo ? 2 : 3, i, a, yb, b0, dx, dz, len, tip;
+        var ys = L === 1 ? [0, 0.35, 0.68, 0.95] : [0, 0.22, 0.44, 0.66, 0.84, 0.96];
+        var rs = L === 1 ? [0.032, 0.022, 0.014, 0.005] : [0.032, 0.025, 0.020, 0.015, 0.010, 0.004];
+        barkTube(G, ys.map(stemAt), rs, L === 1 ? 5 : 6, scotsBarkCol);
+        if (L >= 1) return;
+        // Short weathered lower deadwood stubs + structural upper limbs (LOD 0 only).
+        var i, a, yb, b0, dx, dz, len, tip;
         var stubCol = function (u) { var s = 0.34 - 0.06 * u; return [s, s * 0.94, s * 0.85]; };
-        for (i = 0; i < nStub; i++) {
-            yb = 0.36 + i * 0.055 + rnd() * 0.03;
+        for (i = 0; i < 2; i++) {
+            yb = 0.37 + i * 0.07 + rnd() * 0.03;
             a = rnd() * 6.283; dx = Math.cos(a); dz = Math.sin(a);
             b0 = stemAt(yb); len = 0.04 + rnd() * 0.03;
             tip = [b0[0] + dx * len, yb - len * 0.18, b0[2] + dz * len];
-            barkTube(G, [b0, tip], [0.0045, 0.0018], 4, stubCol);
+            barkTube(G, [b0, tip], [0.0045, 0.0018], 3, stubCol);
         }
-        // Structural upper limbs reaching out into the needle tiers.
-        var nLimb = lo ? 3 : 6;
         var limbCol = function (u) { var m = 0.65 - 0.15 * u; return [m, m * 0.64, m * 0.40]; };
-        for (i = 0; i < nLimb; i++) {
-            yb = 0.54 + (i / nLimb) * 0.34 + (rnd() - 0.5) * 0.03;
+        for (i = 0; i < 4; i++) {
+            yb = 0.54 + (i / 4) * 0.32 + (rnd() - 0.5) * 0.03;
             a = i * 2.39996 + rnd() * 0.7; dx = Math.cos(a); dz = Math.sin(a);
             b0 = stemAt(yb); len = (0.12 - (yb - 0.54) * 0.16) * (0.85 + rnd() * 0.3);
-            var mid = [b0[0] + dx * len * 0.55, yb + len * 0.06, b0[2] + dz * len * 0.55];
-            tip = [b0[0] + dx * len, yb + len * (0.04 + rnd() * 0.14), b0[2] + dz * len];
-            barkTube(G, [b0, mid, tip], [0.0075, 0.0045, 0.002], 4, limbCol);
+            tip = [b0[0] + dx * len, yb + len * (0.06 + rnd() * 0.12), b0[2] + dz * len];
+            barkTube(G, [b0, tip], [0.007, 0.0022], 3, limbCol);
         }
     }
-    function scotsTrunkShape(variant, lo) {
-        var key = 'scotstrunk' + variant + (lo ? 'l' : 'h');
+    function scotsTrunkShape(variant, lod) {
+        var L = lod === true ? 1 : (lod || 0);
+        var key = 'scotstrunk' + variant + 'L' + L;
         if (_treeCache[key]) return _treeCache[key];
         var G = new TreeBuilder(), rnd = tseed(variant * 19 + 41);
-        buildScotsTrunk(G, rnd, lo);
+        buildScotsTrunk(G, rnd, L);
         return (_treeCache[key] = G.geometry());
     }
-    function scotsPineTree(seed, lo, crownOnly) {
+    function scotsPineTree(seed, lod, crownOnly) {
+        var L = lod === true ? 1 : (lod || 0);
         var G = new TreeBuilder(), rnd = tseed(seed + 53), i, j;
         var y0 = crownOnly ? 0.0 : 0.48, y1 = 1.02, span = y1 - y0;
-        if (!crownOnly) buildScotsTrunk(G, tseed(seed + 41), lo);
-        // Feathery organic Scots pine needle sprays (ATLAS_CELL.bough): no solid
-        // geometric core spheres, irregular vertical jitter so branches never
-        // stack like flat ladder rungs, and lush outer needle tufts matching
-        // Svegs GK's tall boreal tallhed pines.
-        var cell = ATLAS_CELL.bough, T = lo ? 8 : 13, per = lo ? 5 : 7;
+        if (!crownOnly) buildScotsTrunk(G, tseed(seed + 41), L);
+        var cell = ATLAS_CELL.bough;
+        // LOD 2 distant impostor: 3 crossed upright tiered silhouette cards
+        // (+ 4-sided trunk when !crownOnly = 28 triangles total!).
+        if (L >= 2) {
+            for (i = 0; i < 3; i++) {
+                var a2 = i * Math.PI / 3 + rnd() * 0.3, cx2 = Math.cos(a2), cz2 = Math.sin(a2);
+                var hw2 = 0.24;
+                boughCard(G, [0, y0, 0], [0, y1, 0], [cx2, 0, cz2], hw2, [cx2 * 0.4, 0.9, cz2 * 0.4],
+                    [0.64, 0.64, 0.64], [1.06, 1.06, 1.06], cell);
+                boughCard(G, [0, y0 + span * 0.18, 0], [0, y1 + 0.03, 0], [-cz2, 0, cx2], hw2 * 0.82,
+                    [-cz2 * 0.4, 0.9, cx2 * 0.4], [0.72, 0.72, 0.72], [1.10, 1.10, 1.10], cell);
+            }
+            return G.geometry();
+        }
+        // LOD 0 (near, ~165 tris) and LOD 1 (mid, ~44 tris): feathery layered
+        // Scots pine needle sprays with irregular vertical jitter.
+        var T = L === 1 ? 5 : 9, per = L === 1 ? 4 : 5;
         for (i = 0; i < T; i++) {
             var t = i / (T - 1);
             var y = y0 + span * (0.04 + 0.89 * t);
             var env = t < 0.24 ? (0.68 + t * 1.33) : (1.0 - Math.pow((t - 0.24) / 0.76, 1.45) * 0.56);
-            var L = 0.24 * env + 0.05, wd = L * 0.66, a0 = rnd() * 6.283;
+            var lenB = 0.24 * env + 0.05, wd = lenB * (L === 1 ? 0.82 : 0.68), a0 = rnd() * 6.283;
             for (j = 0; j < per; j++) {
-                if (t < 0.72 && per > 5 && rnd() < 0.14) continue;
-                var a = a0 + j / per * 6.283 + (rnd() - 0.5) * 0.58, dx = Math.cos(a), dz = Math.sin(a);
-                var L2 = L * (0.74 + rnd() * 0.46);
-                var pitch = (t < 0.20 ? -0.10 : 0.06 + t * 0.28) + (rnd() - 0.5) * 0.22;
+                if (L === 0 && t < 0.72 && rnd() < 0.12) continue;
+                var a = a0 + j / per * 6.283 + (rnd() - 0.5) * 0.55, dx = Math.cos(a), dz = Math.sin(a);
+                var L2 = lenB * (0.76 + rnd() * 0.44);
+                var pitch = (t < 0.20 ? -0.10 : 0.06 + t * 0.26) + (rnd() - 0.5) * 0.20;
                 var yj = y + (rnd() - 0.5) * span * 0.085;
                 var base = [dx * 0.01, yj, dz * 0.01];
                 var tip = [dx * L2, yj + L2 * pitch, dz * L2];
-                var roll = (j % 2 ? 1 : -1) * (0.38 + rnd() * 0.30);
+                var roll = (j % 2 ? 1 : -1) * (0.38 + rnd() * 0.28);
                 var side = [-dz * Math.cos(roll), Math.sin(roll), dx * Math.cos(roll)];
                 var hw = wd * 0.54;
                 var up = [dx * 0.35, 1, dz * 0.35];
-                var lit = (0.58 + 0.42 * t) * (0.85 + rnd() * 0.28);
+                var lit = (0.58 + 0.42 * t) * (0.86 + rnd() * 0.26);
                 var lo2 = [lit * 0.64, lit * 0.64, lit * 0.64], hi2 = [lit * 1.12, lit * 1.12, lit * 1.12];
                 boughCard(G, base, tip, side, hw, up, lo2, hi2, cell);
-                if (!lo) {
-                    // Crossed steep plane gives 3D volume from low and side angles.
-                    boughCard(G, base, tip, [-dz * Math.cos(-roll * 2.1), Math.sin(-roll * 2.1), dx * Math.cos(-roll * 2.1)], hw * 0.80, up, lo2, hi2, cell);
-                    // Upturned outer needle tuft on larger mid/upper boughs for
-                    // authentic Scots pine cloud-tuft silhouette.
-                    if (t > 0.25 && (j % 2 === 0)) {
-                        var midB = [dx * L2 * 0.48, yj + L2 * pitch * 0.45, dz * L2 * 0.48];
-                        var tipU = [dx * L2 * 1.06, tip[1] + L2 * 0.26, dz * L2 * 1.06];
-                        boughCard(G, midB, tipU, [-dz * 0.85, 0.35, dx * 0.85], hw * 0.62, [dx * 0.3, 1, dz * 0.3], lo2, hi2, cell);
-                    }
+                if (L === 0) {
+                    boughCard(G, base, tip, [-dz * Math.cos(-roll * 2.0), Math.sin(-roll * 2.0), dx * Math.cos(-roll * 2.0)], hw * 0.78, up, lo2, hi2, cell);
                 }
             }
         }
-        // Soft inner dark needle fill along the upper stem (crossed vertical sprays,
-        // never solid geometric spheres).
-        for (i = 0; i < (lo ? 3 : 5); i++) {
-            var iy = y0 + span * (0.18 + i * 0.16);
-            var ia = i * 1.257 + rnd() * 0.5, ix = Math.cos(ia), iz = Math.sin(ia);
-            boughCard(G, [-ix * 0.04, iy - span * 0.07, -iz * 0.04], [ix * 0.04, iy + span * 0.12, iz * 0.04],
-                [-iz, 0.1, ix], 0.11, [ix * 0.4, 0.9, iz * 0.4], [0.42, 0.42, 0.42], [0.62, 0.62, 0.62], cell);
+        if (L === 0) {
+            for (i = 0; i < 3; i++) {
+                var iy = y0 + span * (0.24 + i * 0.24);
+                var ia = i * 2.094 + rnd() * 0.5, ix = Math.cos(ia), iz = Math.sin(ia);
+                boughCard(G, [-ix * 0.04, iy - span * 0.08, -iz * 0.04], [ix * 0.04, iy + span * 0.14, iz * 0.04],
+                    [-iz, 0.1, ix], 0.11, [ix * 0.4, 0.9, iz * 0.4], [0.42, 0.42, 0.42], [0.62, 0.62, 0.62], cell);
+            }
         }
-        // Irregular tufted pine crown top (5 crossed angled needle sprays).
-        for (i = 0; i < 5; i++) {
-            var ta = i * 1.257 + rnd() * 0.45, tx = Math.cos(ta), tz = Math.sin(ta);
+        var nTop = L === 1 ? 2 : 4;
+        for (i = 0; i < nTop; i++) {
+            var ta = i * (6.283 / nTop) + rnd() * 0.45, tx = Math.cos(ta), tz = Math.sin(ta);
             var hTip = y1 + 0.02 + rnd() * 0.05;
             boughCard(G, [0, y1 - span * 0.18, 0], [tx * 0.09, hTip, tz * 0.09],
                 [-tz, 0.22, tx], 0.09, [tx * 0.4, 0.9, tz * 0.4], [0.76, 0.76, 0.76], [1.12, 1.12, 1.12], cell);
@@ -4072,7 +4100,8 @@
     }
     var _treeCache = {};
     function treeShape(kind, variant, lo, crownOnly) {
-        var key = kind + variant + (lo ? 'l' : 'h') + (crownOnly ? 'c' : '');
+        var lodTag = typeof lo === 'number' ? 'L' + lo : (lo ? 'l' : 'h');
+        var key = kind + variant + lodTag + (crownOnly ? 'c' : '');
         if (_treeCache[key]) return _treeCache[key];
         var g = kind === 'scots' ? scotsPineTree(variant * 11 + 5, lo, crownOnly)
             : kind === 'birch' ? birchTree(variant * 9 + 7, lo, crownOnly)
@@ -4552,8 +4581,8 @@
         // cheap one (`lo`: fewer whorls and clumps where nobody can count them).
         var lowQ = R.quality === 'low', shapes = {}, conKind = spec.pine ? 'scots' : 'conifer';
         for (var sv = 0; sv < 3; sv++) {
-            shapes['con' + sv] = treeShape(conKind, sv, lowQ);
-            shapes['conF' + sv] = treeShape(conKind, sv, true);
+            shapes['con' + sv] = treeShape(conKind, sv, spec.pine ? 1 : lowQ);
+            shapes['conF' + sv] = treeShape(conKind, sv, spec.pine ? 2 : true);
             shapes['bro' + sv] = treeShape('broadleaf', sv, lowQ);
             shapes['broF' + sv] = treeShape('broadleaf', sv, true);
         }
@@ -4580,7 +4609,10 @@
             }
             mesh.instanceMatrix.needsUpdate = true;
             mesh.instanceColor.needsUpdate = true;
-            mesh.castShadow = true;
+            // Far surround woods (> 14 u past the boundary) stay out of the
+            // shadow pass so mobile GPUs aren't burning alpha-tested depth
+            // draws on distant backdrop trees.
+            mesh.castShadow = !/F\d$/.test(key);
             mesh.receiveShadow = true;
             mesh.name = 'woods-' + key;
             group.add(mesh);
@@ -6522,7 +6554,22 @@
         if (wall.pine) {
             var pVar = Math.floor(a * 6) % 3;
             var pScale = trunkR / 0.032;
-            stand(group, scotsTrunkShape(pVar, lo), R.surf.pineBark,
+            var pineW = Math.max(2.15, h * (0.64 + b * 0.16));
+            var pineH = h * (0.54 + a * 0.07);
+            var crownY = B.base + h * (0.50 - b * 0.03);
+            var pLeaf = R.surf.pineLeaves[Math.floor((a * 7 + b * 3) * 3) % 3] || R.surf.pineLeaf;
+            // Static thicket Scots pines route into the 3-tier camera-distance
+            // InstancedMesh LOD manager (buildPineLOD / updateLOD) so distant
+            // pines drop to 44-tri mid and 28-tri non-shadow impostors.
+            if (wall.still && R.pinePool) {
+                R.pinePool.push({
+                    x: B.cx, y: B.base, z: B.cz, yaw: b * 6.283,
+                    h: h, pScale: pScale, pineW: pineW, pineH: pineH, crownY: crownY,
+                    color: pLeaf.color
+                });
+                return;
+            }
+            stand(group, scotsTrunkShape(pVar, lo ? 1 : 0), R.surf.pineBark,
                 B.cx, B.base, B.cz, 0, b * 6.283, 0, pScale, h, pScale);
         } else if (wall.birch) {
             /* Silver birch (Home Turf): dark fissured base, papery white stem
@@ -6621,6 +6668,125 @@
         // Conifers are stiffer than broadleaves, and every tree has a beat of
         // its own, off where it stands.
         (R.canopies || (R.canopies = [])).push({ g: crownAt, k: a < 0.5 ? 0.035 : 0.055, ph: (a + b) * 9.7 });
+    }
+
+    /* ── camera-distance LOD for static Scots pines and grass shells ──────
+
+       On a 9-hole estate like Svegs GK, 520+ Scots pines and 170+ pads sit in
+       the scene simultaneously. Pre-computing each pine's transform once and
+       routing it into 3 InstancedMesh LOD tiers (near high-detail, mid 44-tri,
+       far 28-tri non-shadow impostor) — and throttling distant grass shell
+       layers past TURF_LOD.far — cuts mobile triangle and shadow-map cost by
+       over an order of magnitude with zero visual loss up close. */
+    function buildPineLOD(group) {
+        var pool = R.pinePool;
+        R.pinePool = null;
+        R.pineLOD = null;
+        if (!pool || !pool.length) return;
+        var n = pool.length, i, p;
+        var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), pos = new THREE.Vector3(), eu = new THREE.Euler();
+        var items = new Array(n);
+        for (i = 0; i < n; i++) {
+            p = pool[i];
+            eu.set(0, p.yaw, 0);
+            q.setFromEuler(eu);
+            var mT = new Float32Array(16), mC = new Float32Array(16), mI = new Float32Array(16);
+            m4.compose(pos.set(p.x, p.y, p.z), q, s.set(p.pScale, p.h, p.pScale)).toArray(mT);
+            m4.compose(pos.set(p.x, p.crownY, p.z), q, s.set(p.pineW, p.pineH, p.pineW)).toArray(mC);
+            m4.compose(pos.set(p.x, p.y, p.z), q, s.set(p.pineW * 0.92, p.h, p.pineW * 0.92)).toArray(mI);
+            items[i] = {
+                x: p.x, z: p.z, mT: mT, mC: mC, mI: mI,
+                r: Math.min(1, p.color.r * 1.35), g: Math.min(1, p.color.g * 1.35), b: Math.min(1, p.color.b * 1.35)
+            };
+        }
+        var crownMat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
+        var impMat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
+        function makeInst(geo, mat, shadow, depth) {
+            var m = new THREE.InstancedMesh(geo, mat, n);
+            m.count = 0;
+            m.castShadow = shadow;
+            m.receiveShadow = true;
+            m.frustumCulled = false;
+            if (depth) m.customDepthMaterial = leafDepth();
+            if (mat === crownMat || mat === impMat) {
+                m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+            }
+            group.add(m);
+            return m;
+        }
+        var t0 = makeInst(scotsTrunkShape(0, 0), R.surf.pineBark, true, false);
+        var c0 = makeInst(treeShape('scots', 0, 0, true), crownMat, true, true);
+        var t1 = makeInst(scotsTrunkShape(0, 1), R.surf.pineBark, true, false);
+        var c1 = makeInst(treeShape('scots', 0, 1, true), crownMat, true, true);
+        var imp = makeInst(treeShape('scots', 0, 2, false), impMat, false, true);
+        t0.userData.standing = n;
+        R.pineLOD = { items: items, t0: t0, c0: c0, t1: t1, c1: c1, imp: imp };
+    }
+
+    function updateLOD(camPos, force) {
+        if (!camPos) return;
+        var cx = camPos.x, cz = camPos.z;
+        var want = shellCountFor();
+        var over = (R.lift || 0) > 0.3;
+        var low = R.quality === 'low';
+        if (!force && R.lodCam && R.lodCam.want === want && R.lodCam.over === over && R.lodCam.low === low) {
+            var mdx = cx - R.lodCam.x, mdz = cz - R.lodCam.z;
+            if (mdx * mdx + mdz * mdz < 12.25) return; // < 3.5 u move: skip
+        }
+        R.lodCam = { x: cx, z: cz, want: want, over: over, low: low };
+
+        // 1. 3-tier camera-distance Scots pine LOD (zero GC, direct array copy).
+        var L = R.pineLOD;
+        if (L) {
+            var r0 = low ? 16 : 26, r1 = low ? 40 : 56;
+            var r02 = r0 * r0, r12 = r1 * r1;
+            var items = L.items, n0 = 0, n1 = 0, n2 = 0, i, it, dx, dz, d2;
+            var t0a = L.t0.instanceMatrix.array, c0a = L.c0.instanceMatrix.array, c0c = L.c0.instanceColor.array;
+            var t1a = L.t1.instanceMatrix.array, c1a = L.c1.instanceMatrix.array, c1c = L.c1.instanceColor.array;
+            var i2a = L.imp.instanceMatrix.array, i2c = L.imp.instanceColor.array;
+            for (i = 0; i < items.length; i++) {
+                it = items[i];
+                dx = it.x - cx; dz = it.z - cz; d2 = dx * dx + dz * dz;
+                if (!over && d2 < r02) {
+                    t0a.set(it.mT, n0 * 16); c0a.set(it.mC, n0 * 16);
+                    c0c[n0 * 3] = it.r; c0c[n0 * 3 + 1] = it.g; c0c[n0 * 3 + 2] = it.b;
+                    n0++;
+                } else if (!over && d2 < r12) {
+                    t1a.set(it.mT, n1 * 16); c1a.set(it.mC, n1 * 16);
+                    c1c[n1 * 3] = it.r; c1c[n1 * 3 + 1] = it.g; c1c[n1 * 3 + 2] = it.b;
+                    n1++;
+                } else {
+                    i2a.set(it.mI, n2 * 16);
+                    i2c[n2 * 3] = it.r; i2c[n2 * 3 + 1] = it.g; i2c[n2 * 3 + 2] = it.b;
+                    n2++;
+                }
+            }
+            L.t0.count = L.c0.count = n0;
+            L.t1.count = L.c1.count = n1;
+            L.imp.count = n2;
+            L.t0.instanceMatrix.needsUpdate = L.c0.instanceMatrix.needsUpdate = true;
+            L.t1.instanceMatrix.needsUpdate = L.c1.instanceMatrix.needsUpdate = true;
+            L.imp.instanceMatrix.needsUpdate = true;
+            L.c0.instanceColor.needsUpdate = L.c1.instanceColor.needsUpdate = L.imp.instanceColor.needsUpdate = true;
+        }
+
+        // 2. Grass shell distance LOD on large multi-pad estates (> 60 shells):
+        // past TURF_LOD.far the top shell is already a solid mat, so drawing 5
+        // redundant hidden layers underneath distant pads wastes huge fillrate.
+        var sh = R.shells;
+        if (sh && sh.length > 60 && want > 0) {
+            var top = want - 1, sNear = low ? 16 : 24, sMid = low ? 32 : 46;
+            for (i = 0; i < sh.length; i++) {
+                var s = sh[i];
+                if (s.k === 0) { s.mesh.visible = want > 0; continue; } // edge fins
+                if (s.layer >= want) { s.mesh.visible = false; continue; }
+                if (over) { s.mesh.visible = s.layer === top; continue; }
+                var sd = Math.hypot(s.x - cx, s.z - cz) - (s.r || 0);
+                if (sd < sNear) s.mesh.visible = true;
+                else if (sd < sMid) s.mesh.visible = (s.layer === 0 || s.layer === top);
+                else s.mesh.visible = (s.layer === top);
+            }
+        }
     }
 
     /* The wind in the trees: each crown leans downwind by however hard it is
@@ -12716,6 +12882,9 @@
         // Rails, trunks and rocks that stand still are gathered as they are
         // built and left as one mesh a material (stand, standAll).
         R.standing = {};
+        R.pinePool = [];
+        R.pineLOD = null;
+        R.lodCam = null;
         var jl = railJoins(hole.walls);
         R.joins = { get: function (w) { var ix = hole.walls.indexOf(w); return ix < 0 ? null : jl[ix]; } };
         for (i = 0; i < hole.walls.length; i++) {
@@ -12727,6 +12896,7 @@
         }
         R.joins = null;
         standAll(g);
+        buildPineLOD(g);
         addRailShade(g, hole);
         addMoverShade(hole);
         addWear(g, hole);
@@ -12851,6 +13021,7 @@
         // updating every animated subtree (movers, flag, swaying foliage, etc.).
         R.scene.updateMatrixWorld(true);
         freezeStaticHole(g, lifeGroup, worldsGroup, weatherGroup);
+        updateLOD(hole.tee || { x: 0, z: 0 }, true);
         warmPrograms();
         R.waterEnvDirty = true;
     }
@@ -13387,6 +13558,7 @@
         R.autoStep = n;
         syncLiveScale();
         syncShellLayers();
+        if (R.camera) updateLOD(R.camera.position, true);
         syncShadow();
         if (R.ready && dprFor() !== dprWas) resize();
         gov.samples.length = 0;
@@ -13407,6 +13579,7 @@
         if (G3.backdrop && G3.backdrop.setQuality) G3.backdrop.setQuality(q);
         syncLiveScale();
         syncShellLayers();
+        if (R.camera) updateLOD(R.camera.position, true);
         syncShadow();
         if (R.ready) resize();
         return R.quality;
@@ -16980,6 +17153,7 @@
         // The camera has moved; what the air is doing about it, and the two
         // markers that only exist while it is up there.
         atmosphere(dt);
+        updateLOD(R.camera.position, false);
         placeMarkers(world.hole, world.ball);
 
         // The weather runs off the camera, so it is stepped after the camera
@@ -17828,6 +18002,7 @@
             return G3.bag ? G3.bag.pick(nx, ny, R.camera, R.scene) : null;
         },
         state: R,
+        updateLOD: updateLOD,
         overFog: overFog,
         THEMES: G3.THEMES,
         // What the HUD needs to name the sky it is standing under.
