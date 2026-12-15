@@ -3024,7 +3024,7 @@ window.G3 = window.G3 || {};
             L.update(0, 0);
             return;
         }
-        var cell = hole.estate ? 48 : 0;
+        var cell = hole.open && (hole.estate || (hole.dressing && hole.dressing.length > 60)) ? 48 : 0;
         var look = Object.assign({ name: themeName }, lookFor(themeName)), b = new Batch(cell), flat = new Batch(cell), i, it;
         b.bushes = [];
         for (i = 0; i < (hole.dressing || []).length; i++) {

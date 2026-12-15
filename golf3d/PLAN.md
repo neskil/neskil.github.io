@@ -71,16 +71,10 @@ burn". The work, in this order:
    - (Not a fault: a dry-stone wall that "sinks" behind a new bank or
      plateau is hidden by it, not buried — `life.wall` seats every stone on
      the ground. Check from behind before chasing it.)
-   - **Pits, far away**: from more than about ten units a pit reads only
-     faintly (uniform sand lighting); the near-lip shadow in
-     `render.addBunkerShade` could scale with `b.pit.depth`.
    - **The Sandhill**: the swale's far bank catches the light as a pale
      band from the landing — darker mow on its floor would read as a dip.
      (Its first, ruled-straight version looked like a road across the
      fairway; it is diagonal since v1.396.1.)
-   - **Mill Pond (and Emberwood generally?)**: a pale haze lies over the
-     whole fairway from the landing, before and after the rework alike —
-     the fairway reads washed out next to the other courses.
    - **The Sandhill, from the tee**: the tee box in the foreground is a
      pale, pock-marked disc that reads as a different material from the
      turf round it.
@@ -429,6 +423,12 @@ cannot do — split it into reaches, one `pond` each.
 After the alpine one, for the long game or a mini course: black-sand volcanic
 links, an autumn forest, a desert of dunes, or a course under floodlights at
 night. Not asked for — wants the owner's yes.
+
+## 3b. Looks & Performance Pass — remaining
+
+1. **Tier-gated half-res SSAO (High/Ultra only)** — Deferred optional post-FX pass to catch subtle crevices under bridges, buildings, bunkers, and tree bases (see §4 below; off on Low/Medium/Auto-low).
+
+---
 
 ## 4. Smaller things and loose ends
 
