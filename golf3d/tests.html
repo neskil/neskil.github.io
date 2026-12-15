@@ -2818,6 +2818,7 @@
                     var T = d.at || { x: h.tee.x, z: h.tee.z, ux: ux, uz: uz };
                     var along = (d.x - T.x) * T.ux + (d.z - T.z) * T.uz;
                     var across = Math.abs((d.x - T.x) * T.uz - (d.z - T.z) * T.ux);
+                    var span = d.at ? T.teeSpan : h.estate && h.estate.teeSpan;
                     var k = kindAt(d.x, d.z), oob = P.outOfBounds(h, d.x, d.z);
                     if (KINDS.indexOf(d.kind) < 0) dressFault = where + ' is not a kind anything draws';
                     else if (!isFinite(d.x) || !isFinite(d.z)) dressFault = where + ' is nowhere';
@@ -2837,7 +2838,8 @@
                         return false;
                     })()) dressFault = where + ' runs in bounds';
                     else if ((d.kind === 'flowers' || d.kind === 'fescue' || d.kind === 'tallhed') && k !== 'rough') dressFault = where + ' grows on ' + k;
-                    else if (d.kind === 'teemarker' && (Math.abs(along) > 1 || across < 1 || across > 2.2))
+                    else if (d.kind === 'teemarker' && (Math.abs(along) > 1 || across > 2.2 ||
+                             (span ? across < 0.35 || Math.abs(across - span) > 1e-5 : across < 1)))
                         dressFault = where + ' is not beside the tee';
                     else if (d.kind === 'rake' && k !== 'rough' && k !== 'fairway') dressFault = where + ' lies on ' + k;
                 });
@@ -8409,6 +8411,14 @@
                         h.tee.x === ref.tee[0] && h.tee.z === ref.tee[1] &&
                         Math.hypot(h.cup.x - ref.green[0], h.cup.z - ref.green[1]) < 0.4 &&
                         h.decor.filter(function (d) { return d.kind === 'pin' && d.long && d.blue; }).length === 17;
+                }));
+            assert('all 18 Tyresö tees keep both red domes on short grass in every view',
+                park.every(function (h) {
+                    var domes = h.dressing.filter(function (d) { return d.kind === 'teemarker'; });
+                    return domes.length === 36 && domes.every(function (d) {
+                        var turf = P.surfaceTop(h, d.x, d.z);
+                        return turf && turf.pad.kind === 'fairway';
+                    });
                 }));
             assert('both ends of the Tyresö valley have open water above the pond beds',
                 G3.TYRESO_GROUND.ponds.every(function (q) {

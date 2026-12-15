@@ -35,16 +35,12 @@ views at the same zoom. Record heights separately from plan distances.
 - Long-game scale: `LONG_M = 5.5` m per unit. A hole plays up +z, and **+x is the player's left**.
 - Measure each feature off the picture as (u, v) metres: u along tee→flag, v to the right.
 - Then `z = tee.z + u / 5.5` and `x = line − v / 5.5`.
-- For a shared estate, choose axes along the main fairways. At Sveg,
-  +z points ENE and +x points NNW, up the first meadow. Use the first
-  tee at (3, 0) as the local origin. For east and north displacements in
-  metres from there, x ≈ 3 + (0.94 N − 0.342 E) / 5.5 and
-  z ≈ (0.94 E + 0.342 N) / 5.5. Hole 2 turns about 60° right.
-  Fitted to the surveyed second tee and green (COURSE-FIELDWORK.md), the
-  first tee is about N 6876740, E 471867. On that frame the second hole's
-  mats, net and green fit, but the built first green sits about 25 m east
-  of the one on the Terrängskuggning. Check anything placed beside that
-  green against both.
+- For a shared estate, choose one frame for every hole. At Sveg,
+  +x runs from tee 1 to green 1, and +z points right looking up that hole.
+  For north and east offsets in metres from N 6876750, E 471859, use
+  x ≈ 3 + (0.9251 N − 0.3799 E) / 5.5 and z ≈ (0.3799 N + 0.9251 E) / 5.5.
+  Use the exact rotation in the baker for placement. The old hand-built
+  green's 25 m offset no longer applies.
 - The nine Golf Pad screens rotate separately. Use shot endpoints and
   intermediate landing marks to estimate the scale, then align each hole
   with the gaps between the trees. Check the walk to the next tee against
@@ -169,7 +165,8 @@ and a 4.125 m grid interval.
 
 There are 312 fairway discs and 25 sand inlays. Neighbouring tees and
 greens are close at 7/13 and 15/16. Preserve the surveyed centres.
-Fit the pads and sand around them. The stream runs in level reaches
+Fit the pads and sand around them. Keep the red domes inside each tee’s
+mown radius when viewed from any hole. The stream runs in level reaches
 between crossings. The bake smooths the narrow banks, then the course
 builder carves channels and checks each bank against its neighbours.
 Sample each pond centre against the rendered bed. Keep grass below the
