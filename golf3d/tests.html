@@ -8410,6 +8410,12 @@
                         Math.hypot(h.cup.x - ref.green[0], h.cup.z - ref.green[1]) < 0.4 &&
                         h.decor.filter(function (d) { return d.kind === 'pin' && d.long && d.blue; }).length === 17;
                 }));
+            assert('both ends of the Tyresö valley have open water above the pond beds',
+                G3.TYRESO_GROUND.ponds.every(function (q) {
+                    var w = P.waterAt(park[0], q[0], q[1]);
+                    var bed = P.surfaceTop(park[0], q[0], q[1]);
+                    return w && bed && w.y > bed.y + 0.15 && bed.pad.banks.indexOf(w) >= 0;
+                }));
             assert('the Byvallen survey resolves to 18 traps, invisible bounds and eight checked neighbour flags',
                 first.pads.filter(function (p) { return p.kind === 'sand'; }).length === 18 && first.estate.noStakes &&
                 first.decor.filter(function (d) { return d.kind === 'pin' && d.long && d.check; }).length === 8);

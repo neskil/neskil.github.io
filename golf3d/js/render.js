@@ -2517,6 +2517,24 @@
         var sx = pad.sx || 0, sz = pad.sz || 0;
         // Keep the close-cut apron below the rubber edge of the tee mat.
         var height = pad.mat ? 0.006 : SHELL_HEIGHT[pad.kind];
+        // Reuse the actual bed vertices for every shell. Cut blades at
+        // the waterline so a visibly dry lie cannot drown a ball.
+        var growth = null;
+        if (shape && (pad.banks || pad.cuts)) {
+            var bed = shape.attributes.position;
+            growth = new Float32Array(bed.count).fill(1);
+            for (var v = 0; v < bed.count; v++) {
+                var x = cx + bed.getX(v), z = cz + bed.getZ(v);
+                for (var cut = 0; pad.cuts && cut < pad.cuts.length; cut++) {
+                    if (P.padContains(pad.cuts[cut], x, z)) { growth[v] = 0; break; }
+                }
+                for (var k = 0; pad.banks && k < pad.banks.length; k++) {
+                    var w = pad.banks[k];
+                    if (x < w.x || x > w.x + w.w || z < w.z || z > w.z + w.d) continue;
+                    growth[v] = Math.min(growth[v], Math.max(0, (cy + bed.getY(v) - w.y) / 0.075));
+                }
+            }
+        }
         var sway = SHELL_SWAY[pad.kind];
         // A phase per pad, off its own corner, so the ripple crosses the hole
         // rather than every green waving in unison.
@@ -2531,7 +2549,7 @@
                 // TERRAIN_RES for why this is a clone and not a second sample.
                 geo = shape.clone();
                 var tp = geo.attributes.position, t;
-                for (t = 0; t < tp.count; t++) tp.setY(t, tp.getY(t) + height * f);
+                for (t = 0; t < tp.count; t++) tp.setY(t, tp.getY(t) + height * f * (growth ? growth[t] : 1));
                 tp.needsUpdate = true;
             } else if (holed) {
                 geo = shellShape(pad, cup, bare);
@@ -3018,7 +3036,9 @@
     function cutUnder(geo, cover, cx, cz, any, pad, cy) {
         var pos = geo.attributes.position, idx = geo.index;
         if (!idx || !cover.length) return geo;
-        var inside = new Uint8Array(pos.count), i, j;
+        // One-based inlay indices. A surveyed estate can exceed 255 discs.
+        // Wrapping them pulls bank vertices towards a different fairway.
+        var inside = new Uint16Array(pos.count), i, j;
         for (i = 0; i < pos.count; i++) {
             for (j = 0; j < cover.length; j++) {
                 if (P.padContains(cover[j], cx + pos.getX(i), cz + pos.getZ(i))) {
@@ -4749,7 +4769,12 @@
         // taken away rather than left growing grass through a bunker.
         var cover = [], q;
         for (q = 0; q < (pads || []).length; q++) {
-            if (pads[q].inlay && pads[q] !== pad) cover.push(pads[q]);
+            var other = pads[q];
+            if (!other.inlay || other === pad) continue;
+            if (pad.field && pad.field[0].grid && !pad.lane && !pad.west && !pad.east &&
+                (other.x > pad.x + pad.w || other.x + other.w < pad.x ||
+                 other.z > pad.z + pad.d || other.z + other.d < pad.z)) continue;
+            cover.push(other);
         }
         /* And the holes in it (pad.voids): each is cut the way an inlay is,
            and its rim conformed onto the circle, so a hole in the glass is a
