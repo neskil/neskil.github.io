@@ -112,7 +112,7 @@ for Swedish courses):
     valley drop, plateau green pad, bunker bowl, and ridge between holes.
   - `C:\ai\Sveg\lantmateriet_karta.png` — topographic map with 5 m contours,
     forest clearings, buildings, and power lines.
-- **How to use Min Karta live (for Sveg detail or Tyresö 2–6)**:
+- **How to use Min Karta live (for detail on either estate)**:
   - Search by place name (`Byvallen`) or **SWEREF 99 TM** (`Nord Öst`) — POI
     names return 0 hits. Sveg: `6877100 472105`; Tyresö: `6572400 684449`.
   - Toggle `Flygbild`, `Terrängskuggning`, and `Karta` in the layer switcher.
@@ -123,79 +123,18 @@ for Swedish courses):
 For a separate research session, use the [GPT-6.2 Sol fieldwork prompt](COURSE-FIELDWORK.md).
 It includes a worked second-hole survey and a text-only handoff.
 
-### Open
+### Laser rebuild (v1.407.0)
 
-0. **Sveg: likeness pass from the owner's photos (2026-12-14), then hole 7's
-   green.** All nine are live (v1.403.0). What the owner's tee-shot photo of a
-   Sveg corridor shows that the tee views do not yet:
-   - **A wall, not a grid.** The trees stand dense along each fairway's edge
-     with full crowns from about half height up, so the corridor reads as two
-     green walls under the sky. In the game the rough between corridors is
-     planted evenly with bare trunks, and from the tee the view is a field of
-     poles with the crowns out of frame. Thicken the first one or two rows at
-     each cut edge, thin the middle of the forest strips, and check that the
-     tee camera sees the canopy.
-   - **Birches in the edge**, mixed into the pine wall (on the photo they line
-     the right side of the hole). Use `tree(…, { birch: true })` in the edge rows,
-     not only by the first tee.
-   - **A heather and bilberry fringe** a few metres wide between the mown
-     fairway and the trunks (`tallhed`). Check that it reads from the tee
-     rather than only from above.
-   - **Wide, long, straight corridors under a summer sky** with big cumulus.
-     Prefer the `fair` sky for this course.
+Sveg and both Tyresö nines now use processed Lantmäteriet laser terrain.
+Keep horizontal survey positions fixed. The owner chose 2.5× relief at
+Sveg. Its first drive finishes close to the recorded 204 m. The tree list
+excludes overhead wires, and canopy density drives the forest floor.
+The old hand-built Sveg map is tagged golf3d-sveg-handbuilt.
 
-   The woods now have fuller pine crowns, birches along the edges and a
-   denser floor of moss, bilberry, heather and lichen. The nine-hole survey
-   pass kept the first green's marked hollow and hedge, moved the crest to
-   143 m and replaced the pines down the left with birches. See
-   [the Byvallen notes](REAL-COURSES.md#byvallen-svegs-gk) for the remaining
-   differences between the game and the survey.
-
-   **The owner, after playing v1.404.0 (2026-12-14). This takes several passes:**
-   - **"The height map is not enough, real life is way more ups and downs."**
-     The survey's spot heights (Min Karta, 2–4 m on 1 and 2) cut every
-     landform to a quarter. v1.405 put them back and added the rolls, held
-     to ~0.13 slope so the fairways still hold a ball. Next pass: read the
-     **Terrängskuggning** hillshade for where the real knolls, kettles and
-     ridges are, and place them, not a jittered grid. Steeper ground than
-     the hold limit belongs in the rough and the forest.
-     **Started (the owner's marked Terrängskuggning of 1 and 2, 2026-12-14):**
-     the big hollow left of the first green, beyond the sand, and the bush
-     line with birches and pines that ends the map there. The line runs
-     parallel to the second hole, so the in-bounds ground steps out to it.
-     **The real fix is the real ground:** Lantmäteriet's 1 m Markhöjdmodell
-     (REAL-COURSES → sources; tile `m687_47`) baked into a `grid` field
-     term, which physics already reads (`fieldAt`, as the World Tour's
-     baked holes do), calm at every tee and green, and greens and fairways
-     held to the hold limit. It needs the owner's Geotorget login to
-     download, so it waits for the file in `C:\ai\Sveg\`. Ask the owner how
-     much to exaggerate it: the survey's true heights felt flat to them.
-   - **"Everything still feels small when you play. Real life feels much
-     bigger."** Keep adjusting from play feedback:
-     - Sveg now uses a lower, closer seat (0.4 at default camera tuning);
-     - aerial haze: `fogClear` keeps a whole estate in clear air, so trees
-       300 m off are as crisp as ones at 50 m;
-     - the course drawn bigger: a smaller `LONG_M` for Sveg, with every
-       coordinate and the bag's power recalibrated. That is the real fix,
-       but it is a rebuild.
-
-     Ask the owner what reads small: the distances, the trees, the width of
-     the corridors, or the camera.
-   - **The forest floor** ("the rough in the tree with berries bushes and
-     stuff"): v1.405 is a first pass. Between the mats the rough still
-     reads as mown lawn. Next: tint the ground itself under the forest, or
-     use a rough kind of its own.
-
-   **Hole 7 checked in v1.404.2.** The Min Karta survey at 20 m and
-   50 m scale confirmed the south end of the corridor. The tee, green,
-   ditch and approach now follow the turn past the cabin. See REAL-COURSES
-   for the remaining clearance around the enlarged green.
-
-1. **Tyresö Golf (`tyreso`, target: separate 6-hole course).** Whole-area
-   estate (`tyresoGround`, OSM outline + Fnyskbäcken + EU-DEM) and **Tyresö 1**
-   are live. Expand **Tyresö 2–6** later using `caddee.se/klubb/tyreso-golf` +
-   Lantmäteriet Min Karta (`6572400 684449`: `Flygbild`, `Terrängskuggning`,
-   and right-click `Höjd`).
+See [the bake notes](REAL-COURSES.md#byvallen-svegs-gk) for the workflow.
+For a field visit, verify the fourth trap at Sveg 3, trees around 150 m
+on 4, the dry crossing on 7, and the creek beside Tyresö tees 4 and 10.
+Check Tyresö 9 with the owner before changing its short par-4 challenge.
 
 ## 0. Sculpted greens — Augusta-style (the owner's ask)
 

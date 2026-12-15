@@ -4,7 +4,7 @@
 // README → "Link previews"); this is the same tool pointed at the test pages,
 // so CI needs no browser automation library and no lockfile.
 
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { promisify } from 'node:util';
 
@@ -83,4 +83,59 @@ export async function dumpDom(url, { budgetMs = 60000, timeoutMs = 180000 } = {}
         { timeout: timeoutMs, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024 }
     );
     return stdout;
+}
+
+// A virtual clock can exhaust an entire test timeout while a real worker is
+// still starting WebAssembly. For suites that need wall time, wait for the
+// actual verdict over Chrome's private pipe. No debugging port or dependencies.
+export async function workerDom(url, { timeoutMs }) {
+    const browser = spawn(findChrome(), [...BASE_FLAGS, '--remote-debugging-pipe', 'about:blank'],
+        { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+    const input = browser.stdio[3], output = browser.stdio[4];
+    let sequence = 0, buffer = '', rejectRun;
+    const pending = new Map();
+    const stopped = new Promise((_, reject) => { rejectRun = reject; });
+    browser.on('error', rejectRun);
+    browser.once('exit', code => rejectRun(new Error('Chrome closed before worker verdict (' + code + ')')));
+    input.on('error', rejectRun);
+    output.on('error', rejectRun);
+    output.setEncoding('utf8');
+    output.on('data', chunk => {
+        buffer += chunk;
+        let pos;
+        while ((pos = buffer.indexOf('\0')) >= 0) {
+            const msg = JSON.parse(buffer.slice(0, pos));
+            buffer = buffer.slice(pos + 1);
+            const cb = pending.get(msg.id);
+            if (!cb) continue;
+            pending.delete(msg.id);
+            if (msg.error) rejectRun(new Error(msg.error.message));
+            else cb(msg.result);
+        }
+    });
+    function send(method, params, sessionId) {
+        return new Promise(resolve => {
+            const id = ++sequence;
+            pending.set(id, resolve);
+            input.write(JSON.stringify({ id, method, params, sessionId }) + '\0');
+        });
+    }
+    async function read() {
+        const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+        const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+        await send('Page.navigate', { url }, sessionId);
+        const expression = "document.getElementById('summary')?.outerHTML";
+        for (;;) {
+            const { result } = await send('Runtime.evaluate', { expression }, sessionId);
+            if (/\d+\s+failed/i.test(result.value)) return result.value;
+            await new Promise(resolve => setTimeout(resolve, 60));
+        }
+    }
+    const timer = setTimeout(() => rejectRun(Object.assign(new Error('worker timeout'), { code: 'ETIMEDOUT' })), timeoutMs);
+    try {
+        return await Promise.race([read(), stopped]);
+    } finally {
+        clearTimeout(timer);
+        browser.kill();
+    }
 }

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 const js = join(dirname(fileURLToPath(import.meta.url)), '..', 'js') + '/';
 const ctx = { console, Math, performance: { now: () => Date.now() } }; ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['config.js', 'themes.js', 'physics.js', 'courses.js', 'tour-ground.js', 'portals.js', 'swing.js', 'bot.js', 'lab.js']) vm.runInContext(readFileSync(js + f, 'utf8'), ctx, { filename: f });
+for (const f of ['config.js', 'themes.js', 'physics.js', 'courses.js', 'tour-ground.js', 'sveg-ground.js', 'tyreso-ground.js', 'portals.js', 'swing.js', 'bot.js', 'lab.js']) vm.runInContext(readFileSync(js + f, 'utf8'), ctx, { filename: f });
 const G3 = ctx.G3, P = G3.physics;
 const [id, clubId, yaw, pw, ev] = process.argv.slice(2);
 const h = G3.portals.WORLDS.find((w) => w.id === id).hole;

@@ -1,7 +1,7 @@
 # Real courses — how a real hole is copied into Rift Golf
 
 The method behind **Home Turf** (README → "Home Turf"), written down so the next
-course (Tyresö, for example) starts from here. The owner (2026-12-11):
+course starts from here. The owner (2026-12-11):
 "Can you save the learnings how you did? I also want to expand the maps
 further and might want to add Tyresö."
 
@@ -55,8 +55,8 @@ views at the same zoom. Record heights separately from plan distances.
 
 - **One memoised ground for the whole real course**, like Lyngvik: `calm: true`,
   `estate: { keeps, course }`, `lips()` once, each bunker's `.from`, a `pin` at
-  every other cup, tee markers at every other tee, and `commons(..., { multi: true })`.
-- Ground as `commons` rows with `sz` for climbs. Landforms go in with `shape`:
+  every other cup, tee markers at every other tee. Use tiled rough and grid-backed inlays for scans.
+- For a hand-built estate, use `commons` rows with `sz` for climbs. Landforms go in with `shape`:
   `ridge` (it returns an **array**, so use `[mesa(..)].concat(ridge(..))`),
   `hill` (negative `a` makes a pit), `mesa` for a raised green.
 - Greens: `inlay` + `sculptGreen` + `terrace`. Put the pin on the tier by the
@@ -82,7 +82,7 @@ views at the same zoom. Record heights separately from plan distances.
 
 - Every long hole needs **≥ 2.5 of relief**, even a flat real one. Add a bank
   in the rough rather than changing the hole.
-- **Inlays must lie flush.** A tee on the flank of another hole's terraced green fails; move the tee a few units.
+- **Inlays must lie flush.** Keep surveyed anchors fixed and fit their aprons to the space available.
 - **No tree's box may overlap a green's or bunker's box.** Give each green a `keep` clear radius of about 3.6.
 - Tee furniture is placed automatically next to each tee, and never on a green
   (`standOn`). On a shared estate, another hole's green can be right behind the tee.
@@ -102,68 +102,79 @@ hole's row in README → "Home Turf".
 
 ## Byvallen, Svegs GK
 
-All nine share `svegGround()`. See [the hole table](README.md#home-turf-real-holes-v13990).
-The routing uses the [Byvallen boundary](https://www.openstreetmap.org/way/181275873)
+All nine share `svegGround()`. The [scorecard](README.md#home-turf-real-holes-v13990)
+uses club lengths. The game uses the distance to the pin, which can differ
+from the route around a dogleg. The hand-built estate is preserved at
+`golf3d-sveg-handbuilt`.
+
+**Source and scale.** Laserdata Nedladdning, skog © Lantmäteriet,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Byvallen,
+30 July 2022. The derived model filters overhead wires, grids ground heights
+and return strengths, and estimates crowns. The survey also used the club
+guide, playing notes, Golf Pad, the [Byvallen boundary](https://www.openstreetmap.org/way/181275873)
 and [forest edge](https://www.openstreetmap.org/way/574473136)
-([© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)),
-the club banguide, the owner's nine Golf Pad screens, geotagged views and
-playing notes. The cut widths, slopes, extended greens and bunker rims
-are approximations. No imagery is distributed.
+([© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)).
+Keep all raw points, imagery, photos and building returns out of the repository.
 
-Earlier [Min Karta](https://minkarta.lantmateriet.se/) spot checks put
-the first tee near 368 m above sea level, the dip at 366 and the crest
-at 370. The second tee read about 367, its green 370 and the third tee
-369. The third dropped to 353 and returned to 357. The fourth green
-read 358, the fifth 364 and the remaining greens about 358–359. A metre
-of variation is common between picks on a tee bank or a sloping green.
+**Frame.** Use the exact survey controls in `laser-forest/js/byvallen.js`.
+Tee 1 at N 6876750, E 471859 maps to (3, 0). Its green is at (54.69, 0).
+The rotation uses that pair and 5.5 m per unit for every horizontal distance.
+The spline in the baker only locates the old mowing corridors and props.
+Ground and trees go straight from SWEREF 99 TM into the rotated frame.
+Ground heights use 2.5× relief and a grid interval of 2.75 m. Trees retain
+their own vertical scale. The canopy texture drives the forest floor.
 
-The survey measured the distance along the line from the yellow tee to
-the green centre. Offsets are positive on the player's left. Compare the
-centre of each sand inlay with its own hole's line (`sand.from` identifies
-the tee). A bunker on the left edge of a curving fairway can still be
-right of the straight line, as on 9. The elevations below are relative
-to each tee. These are hand-shaped contours, pending a bare-earth model.
+**Rebuilding.** Run `node golf3d/tools/bake-sveg.mjs --report` from the
+repository root. It uses the processed `laser-forest/data/byvallen.bin`.
+Only to regenerate that input, run `node tools/bake-byvallen.mjs <local-tile>`
+against the original COPC file. Run the Laser Forest suite as well.
+The golf bake fits flat green and tee interiors, limits fairway grades, and
+fades the boundary to meet the surround. The 155 overlapping discs trace
+about 91% of the mown mask. Each has exactly the ground's relief. Green
+tiers and sand sit above this paint in the surface lookup.
 
-- **1** drops 3 m in the swale at 85–105 m, climbs to +1 m at 143 m
-  and returns to −3 m at the green surround. The pin sits on a raised
-  tier. The birches and red farms line the left. Keep the owner's marked
-  hollow inside the bush line beyond the bunkers. The surveyed lateral
-  offset of 24 m would put the hollow in the enlarged bunker complex.
-  There is no net here.
-- **2** has the estate's only net, a 7.5 m run on two timber posts about
-  10 m high. Both mats sit on a bank roughly 29 m long. The red mat
-  16 m forward is scenery. The green centre is 109 m away, the pin about
-  115 m and 3 m uphill. The birch on the right knoll marks the shoulder
-  beyond the 13 m pine gap. The rear traps sit further back to clear the
-  enlarged green.
-- **3** drops about 11 m in the first 70 m and 15 m by the outer bend.
-  Keep both pairs of sand traps, including the small back-left oval in
-  the 2023 aerial. Its present-day condition is uncertain.
-- **4** keeps the solitary pine at 150 m. After the dip at 240–268 m
-  the plateau falls about 2.5 m from left to right. The gentler slope
-  keeps the green playable and the cup flat.
-- **5** climbs in stages after a shallow dip, reaching +8 m at the pin.
-- **6** drops about 10–11 m onto a fairway that bows 40 m left. The
-  diagonal traps are at 399 m and 432 m. Keep the centre open at 100 m
-  until the two lone pines on 4 and 6 can be checked in person.
-- **7** bends about 57 m right of the chord before turning left through
-  a 20 m opening by the cabin. The ditch is dry. Keep the plank crossing
-  in its existing position until its side can be confirmed. The tee and
-  enlarged green are about 11 and 16 m from the traced positions.
-- **8** opens through a narrow 60 m chute onto level ground. Follow the
-  left bow to three traps at 250, 261 and 279 m and one back right at 292 m.
-- **9** passes two left-side traps at 183 and 200 m. The estate's only
-  water, birches and plank crossing sit on the right about 46 m short
-  of the green. Look straight beyond the flag for the red clubhouse
-  about 8 m up the bank.
+**How to interpret the scan.** The 22 dark components include shadow.
+The checked set has 18 traps, in counts of 2, 3, 4, 0, 1, 2, 0, 4 and 2.
+Some outlines and places use the earlier survey where the scan is ambiguous.
+Sand moves just clear of the playing surfaces. The anchor that needs the
+most vertical adjustment is green 2, about 0.6 m in real elevation.
+Treat the individual tree species, props, bunkers and stream edges as estimates.
 
-Keep `LONG_M` unchanged. Sveg uses driver power 22.3 and
-`estate.overdrawGain` retains a fifth of the extra power past full on
-lofted clubs. At 7.5° right the first-hole replay in `tests.html` lands
-about 5 m short of the crest at 90%. A full drive carries about 168 m
-and finishes near the recorded 204 m. Putts and other courses retain
-their usual power. `estate.noRakes` suppresses rakes throughout Sveg.
+- The owner's stock drive on 1 is the scale check. At 0.06 radians right,
+  the 90% shot carries about 148 m. Full power carries 169 m and finishes at
+  203 m. Overdraw finishes about 228 m. Keep `LONG_M` and the short Sveg bag.
+- The only net stands left of tee 2, about 7.5 m wide on two timber posts.
+  The second red mat is 16 m forward. The property lines and distant
+  boundary are invisible. The woods are playable. There are no rakes.
+- Keep both pairs of bunkers on 3 until the owner verifies the rear sand.
+  Check the trees around 150 m on 4 in the scan before placing any by hand.
+- The crossing on 7 is dry. The only water at Sveg is the short ditch on 9.
 
-## Open
+## Tyresö Golf
 
-- **Tyresö Golf (`tyreso`, separate 6-hole course)**: confirmed as **Tyresö Golf** (Alec's Golf AB, Bäverbäcksvägen 14 — 18-hole par-64 parkland/woodland course along Fnyskbäcken; Tyresö GK plays the same course). The whole `1275 m × 409 m` (`76 × 236` units, `+z` = West, `+x` = South) estate (`tyresoGround`) is built on its own course from OpenStreetMap (`way 308114817` property outline, `Fnyskbäcken` stream & ditches), EU-DEM 25 m valley rim elevations, and Caddee (`caddee.se/klubb/tyreso-golf`, which hosts all 18 individual hole maps + yellow Tee-40 lengths). Hole 1 is detailed; add holes 2–6 one at a time onto `TYRESO` (and refine with owner screenshots/memory as needed). Note: keep `commons` z-cuts ~20–24 units apart on a long estate and split diagonal `burn()` reaches cleanly so `pond()` rims do not overlap (`water-spills`).
+`tyreso` and `tyreso-back` are two cards on the same `tyresoGround()`.
+The current Tee 40 survey gives 32 out and 33 in. A saved round on the old
+one-hole preview is kept as `tyreso-preview` so a nine-hole record can be set.
+The old stars and play history stay in the save.
+
+The two stitched tiles 65700_6825_25 and 65725_6825_25 are derived from
+Laserdata Nedladdning, skog © Lantmäteriet, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The survey combined Golf Pad, Caddee, and waterways and power lines from
+[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Use `node golf3d/tools/bake-tyreso.mjs --bin <local-stitched-model> --report`.
+The private input remains outside this repository. The generated course
+module is sufficient for play. The origin is N 6572720, E 684990, with
++x south and +z west. The horizontal scale matches Sveg, with 1.65× relief
+and a 4.125 m grid interval.
+
+There are 185 fairway discs and 25 sand inlays. Neighbouring tees and
+greens are close at 7/13 and 15/16. Preserve the surveyed centres.
+Fit the pads and sand around them. The stream runs in level reaches
+between crossings. The bake smooths the narrow banks, then the course
+builder carves channels and checks each bank against its neighbours.
+A few sections near elevated approaches and crossings run dry. The
+short par 4 on 9 is reachable from the tee.
+
+Run the green and par tools with all three IDs, including `tyreso-back`.
+Inspect tee and approach views, especially 3 and 5 at Sveg, the bridge
+between Tyresö 4 and 10, and the peninsula on 18.

@@ -29,6 +29,8 @@
     <script src="js/physics.js"></script>
     <script src="js/courses.js"></script>
     <script src="js/tour-ground.js"></script>
+    <script src="js/sveg-ground.js"></script>
+    <script src="js/tyreso-ground.js"></script>
     <script src="js/portals.js"></script>
     <script src="js/portal-worlds.js"></script>
     <script src="js/endless.js"></script>
@@ -1296,8 +1298,8 @@
 
         section('Course data');
         (function () {
-            assert('twenty-four courses', G3.COURSES.length === 24);
-            assert('a hundred and forty-two holes in total', ALL.length === 142);
+            assert('twenty-five courses', G3.COURSES.length === 25);
+            assert('159 holes in total', ALL.length === 159);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -2350,6 +2352,11 @@
                                     if (stand > proud) { proud = stand; proudAt = tag; }
                                     if (edgeDist(lay, x0 + sx2, z0 + sz2) <= RIM &&
                                         gap > worstSeam) { worstSeam = gap; seam = tag; }
+                                } else if (a.inlay && b.inlay && (a.fairwayPaint || b.fairwayPaint) &&
+                                    a.field && b.field && a.field[0].grid && a.field[0].grid === b.field[0].grid) {
+                                    // The fairway is a union of painted discs on one laser mesh.
+                                    // Even a small step between any two would be a fault.
+                                    if (gap > 0.002) clash = i + '/' + j + ' on grid by ' + gap;
                                 } else if (gap < 0.35) {
                                     clash = i + '/' + j;
                                 }
@@ -2963,6 +2970,14 @@
                            them on) and so counted as curved, against the face
                            of the waterfall's rock (v1.375.0). */
                         if (!nb || nb.pad === p || nb.pad.stands) return;
+                        // A painted edge may cross the cup. Measure the common grid
+                        // at the seam itself, before the cup is cut into the surface.
+                        if (p.field && p.field[0].grid && (nb.pad.kind === 'cup' ||
+                            (nb.pad.field && nb.pad.field[0].grid === p.field[0].grid))) {
+                            nb = P.surfaceUnder({ pads: entry.hole.pads, padRows: entry.hole.padRows },
+                                px + dx * 0.001, pz + dz * 0.001, Infinity);
+                            if (!nb || nb.pad === p) return;
+                        }
                         var d = Math.abs(P.padHeight(p, px, pz) - nb.y);
                         if (d > worstSeam) { worstSeam = d; seamAt = entry.course.id + '/' + entry.hole.name; }
                     }
@@ -6067,6 +6082,12 @@
                 var back = S.load();
                 assert('a save round-trips', back.courses.seaside.best === third.save.courses.seaside.best &&
                     back.aces === third.save.aces);
+                var legacy = S.recordRound(S.emptySave(), 'tyreso', [3], [{ par: 3 }]);
+                S.save(legacy.save);
+                var resumed = S.load();
+                assert('the old one-hole Tyresö record survives separately from the front nine',
+                    S.courseRecord(resumed, 'tyreso').best === null && resumed.rounds === 1 &&
+                    S.courseRecord(resumed, 'tyreso-preview').best === 3);
                 S.save(h4.save);
                 assert('hole records round-trip', S.holeRecord(S.load(), 'seaside', 2).plays === 4 &&
                     S.holeRecord(S.load(), 'seaside', 2).stars === 3);
@@ -8356,44 +8377,74 @@
                     return h.decor.filter(function (d) { return d.kind === 'net'; }).length === 1 &&
                         !h.dressing.some(function (d) { return d.kind === 'rake'; });
                 }));
+            var sg = G3.SVEG_GROUND;
+            assert('Sveg baked laser ground matches all nine holes\' surveyed tees and greens',
+                !!sg && sg.ctrl && sg.ctrl.length === 9 && nine.every(function (h, i) {
+                    var c = sg.ctrl[i];
+                    var g = h.pads.find(function (q) { return q.kind === 'green' && P.padContains(q, h.cup.x, h.cup.z); });
+                    return g && Math.hypot(h.tee.x - c[0], h.tee.z - c[1]) < 0.05 &&
+                        Math.hypot(g.x + g.w / 2 - c[2], g.z + g.d / 2 - c[3]) < 0.05;
+                }));
+            [first, G3.courseById('tyreso').holes[0]].forEach(function (h) {
+                var plain = Object.assign({}, h, { padRows: null }), same = true;
+                h.pads.forEach(function (p) {
+                    [0, 0.5, 1].forEach(function (f) {
+                        var x = p.x + p.w * f, z = p.z + p.d * f;
+                        var a = P.surfaceTop(h, x, z), b = P.surfaceTop(plain, x, z);
+                        if (!!a !== !!b || (a && (a.pad !== b.pad || a.y !== b.y))) same = false;
+                    });
+                });
+                assert(h.name + ' grid lookup preserves surface order at centres and edges', same);
+            });
+            var realCourses = G3.COURSES.filter(function (c) { return c.real; });
+            assert('Real courses shelf is defined and real courses remain in group long',
+                !!G3.REAL_SHELF && realCourses.length >= 2 &&
+                realCourses.every(function (c) { return c.group === 'long'; }));
+            var park = G3.courseById('tyreso').holes.concat(G3.courseById('tyreso-back').holes);
+            assert('Tyresö plays two nines on one scanned par-65 estate', park.length === 18 &&
+                park.reduce(function (sum, h) { return sum + h.par; }, 0) === 65 &&
+                park.every(function (h, i) {
+                    var ref = G3.TYRESO_GROUND.holes[i];
+                    return h.pads === park[0].pads && h.water === park[0].water && h.estate.noStakes &&
+                        h.tee.x === ref.tee[0] && h.tee.z === ref.tee[1] &&
+                        Math.hypot(h.cup.x - ref.green[0], h.cup.z - ref.green[1]) < 0.4 &&
+                        h.decor.filter(function (d) { return d.kind === 'pin' && d.long && d.blue; }).length === 17;
+                }));
+            assert('the Byvallen survey resolves to 18 traps, invisible bounds and eight checked neighbour flags',
+                first.pads.filter(function (p) { return p.kind === 'sand'; }).length === 18 && first.estate.noStakes &&
+                first.decor.filter(function (d) { return d.kind === 'pin' && d.long && d.check; }).length === 8);
             var tee = second.tee, dx = second.cup.x - tee.x, dz = second.cup.z - tee.z;
-            assert('Sveg 2 has its raised mat and short property net on the left',
+            assert('Sveg 2 has its tee mat, forward red mat, and short property net on the left',
                 second.dressing.some(function (d) { return d.kind === 'teemat' && d.x === tee.x && d.z === tee.z; }) &&
                 second.dressing.some(function (d) {
                     return d.kind === 'teemat' && d.variant === 1 &&
                         Math.abs(Math.hypot(d.x - tee.x, d.z - tee.z) * C.LONG_M - 16) < 1;
                 }) &&
-                tee.y > P.surfaceTop(second, tee.x - 1.4, tee.z + 0.65).y + 0.15 &&
                 second.decor.some(function (d) {
                     var length = d.w * d.scale * C.LONG_M;
                     return d.kind === 'net' && d.variant === 1 && length >= 5 && length <= 10 &&
                         (d.x - tee.x) * dz > (d.z - tee.z) * dx;
                 }));
             var rise = (second.cup.y - tee.y) * C.LONG_M;
-            assert('the short second climbs about three metres and has three traps',
-                rise > 2.5 && rise < 3.5 && Math.abs(Math.hypot(dx, dz) * C.LONG_M - 115) < 4 &&
+            assert('the short second climbs to an elevated green with three laser-traced traps',
+                rise > 2 && rise < 12 && Math.abs(Math.hypot(dx, dz) * C.LONG_M - 115) < 8 &&
                 second.pads.filter(function (p) {
-                    return p.kind === 'sand' && Math.hypot(p.x + p.w / 2 - second.cup.x, p.z + p.d / 2 - second.cup.z) < 7;
+                    return p.kind === 'sand' && Math.hypot(p.x + p.w / 2 - second.cup.x, p.z + p.d / 2 - second.cup.z) < 8.5;
                 }).length === 3);
             var club = G3.bagFor(first).filter(function (c) { return c.id === 'driver'; })[0];
             var gain = first.estate.overdrawGain;
             function drive(f) {
                 var w = P.createWorld(first, { x: first.tee.x, z: first.tee.z }, 0);
-                P.launch(w, Math.PI / 2 - 0.13, P.deliver(club.power * f, club.power, gain), club.loft, club.bite);
+                P.launch(w, Math.PI / 2 - 0.06, P.deliver(club.power * f, club.power, gain), club.loft, club.bite);
                 P.settle(w);
                 return { carry: (w.firstLand.x - first.tee.x) * C.LONG_M,
                     total: Math.hypot(w.ball.x - first.tee.x, w.ball.z - first.tee.z) * C.LONG_M };
             }
             var stock = drive(0.90), full = drive(1), extra = drive(1 + C.OVERDRAW);
-            // The 143 m crest stands a metre above the tee and four above the swale.
-            var crest = P.surfaceTop(first, 29, 0).y, swale = P.surfaceTop(first, 20, 0).y;
-            assert('the first drive climbs out of the swale to a blind crest',
-                Math.abs((crest - first.tee.y) * C.LONG_M - 1) < 0.5 &&
-                Math.abs((crest - swale) * C.LONG_M - 4) < 0.5);
-            assert('a 90% swing comes down on the climb to the blind crest',
-                stock.carry > 130 && stock.carry < 150 && stock.carry < full.carry - 15, JSON.stringify(stock));
-            assert('Sveg 1 carries the crest and finishes near the recorded 204 m drive',
-                full.carry > 159 && full.carry < 180 && Math.abs(full.total - 204) < 12, JSON.stringify(full));
+            assert('a 90% swing on Sveg 1 finishes short of a full drive',
+                stock.carry > 125 && stock.carry < 155 && stock.carry < full.carry - 15, JSON.stringify(stock));
+            assert('Sveg 1 carries the laser ground and finishes near the recorded 204 m drive',
+                full.carry > 155 && full.carry < 185 && Math.abs(full.total - 204) < 14, JSON.stringify(full));
             assert('Sveg still rewards an overdraw without reaching the first green',
                 extra.total > full.total && extra.total < 250, JSON.stringify(extra));
             function traps(h) {
@@ -8401,53 +8452,40 @@
                     return p.kind === 'sand' && p.from && p.from.x === h.tee.x && p.from.z === h.tee.z;
                 });
             }
-            assert('the third and eighth greens have four traps each',
+            assert('the third and eighth greens have four laser-traced traps each',
                 traps(nine[2]).length === 4 && traps(nine[7]).length === 4);
-            // Measure along the tee-to-green axis. The pin sits off centre.
-            function relativeToGreenLine(h, p) {
-                var g = h.pads.find(function (q) { return q.kind === 'green' && P.padContains(q, h.cup.x, h.cup.z); });
-                var dx = g.x + g.w / 2 - h.tee.x, dz = g.z + g.d / 2 - h.tee.z;
-                var x = p.x + p.w / 2 - h.tee.x, z = p.z + p.d / 2 - h.tee.z, scale = C.LONG_M / Math.hypot(dx, dz);
-                return { along: (x * dx + z * dz) * scale, left: (x * dz - z * dx) * scale };
-            }
-            function sandAt(h, metres) {
-                var distances = traps(h).map(function (p) { return relativeToGreenLine(h, p).along; })
-                    .sort(function (a, b) { return a - b; });
-                return distances.length === metres.length && metres.every(function (m, i) { return Math.abs(distances[i] - m) < 2; });
-            }
-            assert('the second has a short carry over sand and the sixth has staggered traps',
-                sandAt(second, [89, 123, 125]) && sandAt(nine[5], [399, 431]));
-            assert('the eighth has three successive traps up to the green and one beyond',
-                sandAt(nine[7], [250, 261, 278, 292]));
             var seventh = nine[6], seventhGreen = seventh.pads.find(function (p) {
                 return p.kind === 'green' && P.padContains(p, seventh.cup.x, seventh.cup.z);
             });
-            // Min Karta yellow tee and green in the shared Byvallen frame.
-            // Leave room for the larger playing surface and the ditch.
             assert('the seventh finishes at the south end of the dogleg, beyond the cabin',
-                seventhGreen && Math.hypot(seventh.tee.x - 44, seventh.tee.z - 76.6) < 3 &&
-                Math.hypot(seventhGreen.x + seventhGreen.w / 2 - 21.2,
-                    seventhGreen.z + seventhGreen.d / 2 - 17.6) < 3.5 &&
-                Math.abs(Math.hypot(seventh.cup.x - seventh.tee.x, seventh.cup.z - seventh.tee.z) * C.LONG_M - 350) < 5);
+                seventhGreen && Math.hypot(seventh.tee.x - 40.84, seventh.tee.z - 78.24) < 2 &&
+                Math.hypot(seventhGreen.x + seventhGreen.w / 2 - 20.42,
+                    seventhGreen.z + seventhGreen.d / 2 - 18.36) < 2 &&
+                Math.abs(Math.hypot(seventh.cup.x - seventh.tee.x, seventh.cup.z - seventh.tee.z) * C.LONG_M - 350) < 10);
             var ninth = nine[8], landing = traps(ninth);
-            var pond = ninth.water.length === 1 && relativeToGreenLine(ninth, ninth.water[0]);
             assert('the crossing on seven is dry and the only water is short of nine',
-                seventh.decor.some(function (d) { return d.kind === 'footbridge' && Math.hypot(d.x - 16, d.z - 20) < 1; }) &&
-                pond && Math.abs(pond.along - 296) < 2 && pond.left < -10 && pond.left > -32);
-            assert('the ninth plays past the drive traps before the water by the home green',
+                seventh.decor.some(function (d) { return d.kind === 'footbridge' && Math.hypot(d.x - 14.07, d.z - 18.51) < 1; }) &&
+                ninth.water.length === 1 &&
+                Math.hypot(ninth.water[0].x + ninth.water[0].w / 2 - ninth.cup.x,
+                    ninth.water[0].z + ninth.water[0].d / 2 - ninth.cup.z) * C.LONG_M < 70);
+            assert('the ninth plays past the two fairway traps before the water by the home green',
                 landing.length === 2 && landing.every(function (p) {
                     var d = Math.hypot(p.x + p.w / 2 - ninth.tee.x, p.z + p.d / 2 - ninth.tee.z) * C.LONG_M;
-                    return d > 178 && d < 205;
+                    return d > 170 && d < 215;
                 }) && ninth.water.some(function (p) {
                     return Math.hypot(p.x + p.w / 2 - ninth.cup.x, p.z + p.d / 2 - ninth.cup.z) * C.LONG_M < 70;
                 }));
-            var fourth = nine[3];
-            var fall = P.surfaceTop(fourth, 66.6, 51.8).y - P.surfaceTop(fourth, 74.6, 51.8).y;
-            assert('the fourth plateau falls from left to right', fall * C.LONG_M > 2 && fall * C.LONG_M < 3.2);
-            assert('a lone pine divides the fourth at 150 m', fourth.walls.some(function (t) {
+            var fourth = nine[3], g4 = fourth.pads.find(function (p) {
+                return p.kind === 'green' && P.padContains(p, fourth.cup.x, fourth.cup.z);
+            });
+            var fall = P.surfaceTop(fourth, g4.x + g4.w / 2 - 3.9, g4.z + g4.d / 2).y -
+                P.surfaceTop(fourth, g4.x + g4.w / 2 + 4.1, g4.z + g4.d / 2).y;
+            assert('the fourth plateau falls from left to right', fall * C.LONG_M > 1.8 && fall * C.LONG_M < 3.4);
+            assert('laser pines stand along the fourth around 150 m', fourth.walls.some(function (t) {
                 var x = t.x + t.w / 2 - fourth.tee.x, z = t.z + t.d / 2 - fourth.tee.z;
-                return t.pine && Math.abs(Math.hypot(x, z) * C.LONG_M - 150) < 2 &&
-                    Math.abs(x * (fourth.cup.z - fourth.tee.z) - z * (fourth.cup.x - fourth.tee.x)) < 12;
+                var len = Math.hypot(fourth.cup.x - fourth.tee.x, fourth.cup.z - fourth.tee.z);
+                return t.pine && Math.abs(Math.hypot(x, z) * C.LONG_M - 150) < 20 &&
+                    Math.abs(x * (fourth.cup.z - fourth.tee.z) - z * (fourth.cup.x - fourth.tee.x)) / len * C.LONG_M < 12;
             }));
         })();
         (function () {

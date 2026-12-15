@@ -77,19 +77,23 @@ const gInt = new Float64Array(gn * gn);
 const water = new Uint32Array(gn * gn);
 const building = new Uint32Array(gn * gn);
 const cn = Math.ceil(SIZE / CHM_CELL);
-const vegTop = new Float32Array(cn * cn).fill(-Infinity);
-const vegInt = new Float32Array(cn * cn);
 
+async function eachNode(fn) {
+    for (const node of file.nodes) {
+        const b = node.bounds;
+        if (node.pointCount <= 0 || b.max[0] < E0 || b.min[0] > E0 + SIZE || b.max[1] < N0 || b.min[1] > N0 + SIZE) continue;
+        const chunk = new Uint8Array(await src.read(node.offset, node.byteSize));
+        fn(Copc.decodeNode(lp, header, chunk, node.pointCount, origin, info.gpsMin));
+    }
+}
+
+// Pass A: bare ground, ground laser strength, water and buildings, then fill.
 let read = 0, kept = 0;
-for (const node of file.nodes) {
-    const b = node.bounds;
-    if (node.pointCount <= 0 || b.max[0] < E0 || b.min[0] > E0 + SIZE || b.max[1] < N0 || b.min[1] > N0 + SIZE) continue;
-    const chunk = new Uint8Array(await src.read(node.offset, node.byteSize));
-    const d = Copc.decodeNode(lp, header, chunk, node.pointCount, origin, info.gpsMin);
+await eachNode(d => {
     read += d.count;
     ground.add(d.position, d.classification, d.count);
     for (let i = 0; i < d.count; i++) {
-        const x = d.position[i * 3], y = d.position[i * 3 + 1], z = d.position[i * 3 + 2];
+        const x = d.position[i * 3], y = d.position[i * 3 + 1];
         if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
         kept++;
         const c = d.classification[i];
@@ -97,14 +101,68 @@ for (const node of file.nodes) {
         if (c === Laser.GROUND) gInt[gk] += d.intensity[i];
         else if (c === Laser.WATER) water[gk]++;
         else if (c === Laser.BUILDING) building[gk]++;
-        else if (Laser.isVegetation(c)) {
-            const ck = Math.floor(y / CHM_CELL) * cn + Math.floor(x / CHM_CELL);
-            if (z > vegTop[ck]) { vegTop[ck] = z; vegInt[ck] = d.intensity[i]; }
-        }
     }
-}
+});
 ground.fill();
 console.log(`read ${read.toLocaleString()} points, ${kept.toLocaleString()} in the square; ground cells with points ${(ground.known / (gn * gn) * 100).toFixed(1)}%`);
+
+// Pass B: per 1 m cell vegetation height statistics (2–6 m and > 6 m with
+// min/max) so power-line wires can be separated from trees before building
+// the canopy height model. Also record the canopy top for all points and for
+// points ≤ 6 m, which is equivalent to a Pass C that skips wire returns (> 6 m)
+// in wire cells.
+const vegTop = new Float32Array(cn * cn).fill(-Infinity);
+const vegInt = new Float32Array(cn * cn);
+const vegLowTop = new Float32Array(cn * cn).fill(-Infinity);
+const vegLowInt = new Float32Array(cn * cn);
+const mid = new Uint32Array(cn * cn);
+const high = new Uint32Array(cn * cn);
+const hiMin = new Float32Array(cn * cn).fill(Infinity);
+const hiMax = new Float32Array(cn * cn).fill(-Infinity);
+
+await eachNode(d => {
+    for (let i = 0; i < d.count; i++) {
+        const x = d.position[i * 3], y = d.position[i * 3 + 1], z = d.position[i * 3 + 2];
+        if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
+        if (!Laser.isVegetation(d.classification[i])) continue;
+        const ck = Math.floor(y / CHM_CELL) * cn + Math.floor(x / CHM_CELL);
+        const h = z - ground.heightAt(x, y);
+        if (h > 2 && h <= 6) mid[ck]++;
+        else if (h > 6) {
+            high[ck]++;
+            if (h < hiMin[ck]) hiMin[ck] = h;
+            if (h > hiMax[ck]) hiMax[ck] = h;
+        }
+        if (z > vegTop[ck]) { vegTop[ck] = z; vegInt[ck] = d.intensity[i]; }
+        if (h <= 6 && z > vegLowTop[ck]) { vegLowTop[ck] = z; vegLowInt[ck] = d.intensity[i]; }
+    }
+});
+
+// Wire rule (per 1 m cell): returns > 6 m above ground, at most 4 of them,
+// vertical spread < 1.2 m, no returns at 2–6 m in the cell or its 3×3
+// neighbourhood (so single crown-top cells in the forest are kept).
+let wireCells = 0;
+for (let y = 0; y < cn; y++) {
+    for (let x = 0; x < cn; x++) {
+        const k = y * cn + x;
+        if (!(high[k] > 0 && high[k] <= 4 && (hiMax[k] - hiMin[k]) < 1.2 && mid[k] === 0)) continue;
+        let nearMid = false;
+        for (let dy = -1; dy <= 1 && !nearMid; dy++) {
+            const yy = y + dy;
+            if (yy < 0 || yy >= cn) continue;
+            for (let dx = -1; dx <= 1; dx++) {
+                const xx = x + dx;
+                if (xx < 0 || xx >= cn) continue;
+                if (mid[yy * cn + xx] > 0) { nearMid = true; break; }
+            }
+        }
+        if (nearMid) continue;
+        wireCells++;
+        vegTop[k] = vegLowTop[k];
+        vegInt[k] = vegLowInt[k];
+    }
+}
+console.log(`wire filter cleared ${wireCells.toLocaleString()} canopy cells`);
 
 // Heights.
 let zMax = -Infinity, zMin = Infinity;
@@ -206,7 +264,7 @@ const meta = {
     source: 'Laserdata Nedladdning, skog',
     attribution: '© Lantmäteriet',
     license: 'CC BY 4.0',
-    processed: 'Ground grid, ground laser strength, water mask and tree tops derived from the laser points; buildings removed.',
+    processed: 'Ground grid, ground laser strength, water mask and tree tops derived from the laser points; buildings and power-line wires removed.',
     tile: TILE.split(/[\\/]/).pop(),
     scanned: [Copc.gpsToDate(info.gpsMin).toISOString().slice(0, 10), Copc.gpsToDate(info.gpsMax).toISOString().slice(0, 10)],
     crs: 'EPSG:3006 (SWEREF 99 TM) + RH 2000 heights',

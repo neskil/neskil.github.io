@@ -317,6 +317,14 @@ window.G3 = window.G3 || {};
         var g = groundAt(hole, it.x, it.z);
         if (!g) return;
         var top = g.y + MAT.fairway + 0.07;
+        if (hole.estate && (hole.estate.course === 'tyreso' || hole.estate.course === 'tyreso-back')) {
+            // Tyresö has low ribbed red domes. A full-size marker on a post
+            // makes the neighbouring tees look like a second row of pins.
+            b.add(T.post, 0x81201c, it.x, g.y + 0.035, it.z, 0.077, 0.068, 0.077);
+            b.add(T.ball, 0xe03226, it.x, g.y + 0.069, it.z, 0.078, 0.057, 0.078);
+            b.add(T.post, 0xb6241b, it.x, g.y + 0.078, it.z, 0.080, 0.009, 0.080);
+            return;
+        }
         if (it.variant === 4) {
             /* Svegs GK's signature yellow wooden bear tee markers (Härjedalen):
                scaled cutout silhouette + yellow ball washer beside the right bear. */
