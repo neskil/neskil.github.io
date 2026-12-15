@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.409.1';
+G3.VERSION = '1.409.2';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1878,7 +1878,7 @@ G3.longHole = function (hole) {
 // Home Turf uses one smaller ball, club at address and cup everywhere.
 // A regulation ball would be subpixel at the regular follow distance.
 G3.realHole = function (hole) { return !!(hole && hole.estate && hole.estate.real); };
-G3.CONFIG.REAL_BALL = 0.5;
+G3.CONFIG.REAL_BALL = 0.25;
 G3.CONFIG.REAL_PIN_M = 2.15;
 G3.ballR = function (hole) {
     var C = G3.CONFIG;

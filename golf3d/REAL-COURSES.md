@@ -237,9 +237,12 @@ same rules for both profiles.
 | Bogey | 155 | 183 | 155 | 135 | 118 | 101 | 82 | 64 | 45 |
 | Scratch | 201 | 229 | 201 | 170 | 149 | 120 | 103 | 81 | 57 |
 
-Real estates halve the long-game ball and cup dimensions. The club at address
-follows the ball. These remain enlarged for visibility and playability.
-The flagstick projects about 2.15 m above the playing surface.
+On real courses the ball and cup use a quarter of the standard long-game
+dimensions. The ball is about 13 cm across and the club at address uses
+1.65× scale for visibility. The flagstick projects about 2.15 m above the
+playing surface. Course distances stay in surveyed metres. A rolling ball
+crossing the lip must enter free fall even when the cup is shallower than
+the ordinary step-down threshold.
 
 ## Tyresö Golf
 
