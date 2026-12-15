@@ -11101,11 +11101,34 @@
         };
     })();
     var svegMemo = null;
-    // Keep a normal swing just over the crest. The bag is shared by the
-    // player, the club selector, previews and both bots on this estate.
-    var svegBag = C.CLUBS.map(function (club) {
-        return club.id === 'driver' ? Object.assign({}, club, { power: 22.3, carry: 26.9, total: 35.9 }) : club;
+    // Home Turf only. Flat, still-air totals in metres, following the USGA
+    // course-rating driver benchmarks. Intermediate clubs are game gapping.
+    // [launch power, measured carry, measured total] for the two profiles.
+    var realClubs = {
+        driver: [[21.28, 154.57, 183.02], [25.31, 201.27, 228.86]],
+        wood3:  [[17.44, 126.81, 155.06], [21.07, 173.69, 201.04]],
+        iron5:  [[16.60, 113.08, 135.06], [20.10, 146.95, 170.07]],
+        iron:   [[15.59, 98.11, 118.09], [19.68, 126.47, 149.19]],
+        iron9:  [[15.05, 82.99, 101.08], [18.00, 98.74, 119.62]],
+        pitch:  [[14.12, 66.06, 82.03], [16.71, 85.12, 103.14]],
+        wedge:  [[13.63, 51.12, 64.00], [16.09, 66.22, 81.08]],
+        lob:    [[12.07, 35.82, 45.01], [14.09, 45.92, 57.04]]
+    };
+    var realBags = [0, 1].map(function (index) {
+        return C.CLUBS.map(function (club) {
+            if (!realClubs[club.id]) return club;
+            var row = realClubs[club.id][index];
+            return Object.assign({}, club, { power: row[0], carry: row[1] / C.LONG_M, total: row[2] / C.LONG_M });
+        });
     });
+    G3.realBag = 'bogey';
+
+    // A/B links scale just the graded laser field, before making the inlays,
+    // channels, cups or tree bases. The shared bake and all x/z stay intact.
+    G3.svegTrial = function (grid, relief) {
+        if (!grid || (relief !== 1 && relief !== 2)) return grid;
+        return Object.assign({}, grid, { exag: relief, h: grid.h.map(function (y) { return y * relief / grid.exag; }) });
+    };
 
     // Fairways are a union of paint discs. A disc can straddle several grid
     // tiles, so give every surface the same local relief, including any stream
@@ -11199,9 +11222,9 @@
 
     function svegGround() {
         if (svegMemo) return svegMemo;
-        var S = SVEG, H = S.holes, SG = G3.SVEG_GROUND;
+        var S = SVEG, H = S.holes, SG = G3.svegTrial(G3.SVEG_GROUND, G3.svegRelief);
         /* Host ground: tiled rough panels over the baked laser height field
-           (tools/bake-sveg.mjs → sveg-ground.js). Heights are ×2.5 true
+           (tools/bake-sveg.mjs → sveg-ground.js). Default heights are ×2.5 true
            proportion, greens & tees levelled, outer 25 units faded smoothly
            to y = 0 to meet the surround. Tiles outside play use a coarse mesh. */
         var x0 = SG ? SG.x0 : -32, z0 = SG ? SG.z0 : -44;
@@ -11314,13 +11337,13 @@
         var G = svegGround(), S = SVEG, s = S.holes[i];
         var h = build({
             name: s.name, par: s.par, long: true, shaped: true, open: true,
-            calm: true, estate: { keeps: G.keeps, course: 'sveg', noRakes: true, noStakes: true, teeBox: 4, teeSpan: 1.05, overdrawGain: 0.2, noCreek: true },
+            calm: true, estate: { keeps: G.keeps, real: true, course: 'sveg', noRakes: true, noStakes: true, teeBox: 4, teeSpan: 1.05, overdrawGain: 0.2, noCreek: true },
             blurb: s.blurb,
             pads: G.pads, water: G.water, extra: G.trees, padRows: G.padRows,
             fence: G.fence,
             tee: { x: s.tee.x, z: s.tee.z }, cup: { x: s.cup.x, z: s.cup.z },
             decor: S.holes.filter(function (q, j) { return j !== i; }).map(function (q) {
-                return pin(q.cup.x, q.cup.z, { variant: S.holes.indexOf(q), long: true, check: true });
+                return pin(q.cup.x, q.cup.z, { variant: S.holes.indexOf(q), long: true, check: true, scale: C.REAL_PIN_M / (1.08 * C.LONG_M) });
             }).concat(S.decor)
         });
         // Start each dogleg facing the landing area through the pines.
@@ -11588,6 +11611,7 @@
                 greenCount: H.length,
                 noRakes: true,
                 course: i < 9 ? 'tyreso' : 'tyreso-back',
+                real: true, overdrawGain: 0.2,
                 noStakes: true,
                 noCreek: true,
                 teeBox: 0, teeSpan: s.teeSpan
@@ -11597,7 +11621,7 @@
             fence: G.fence,
             tee: { x: s.tee.x, z: s.tee.z }, cup: { x: s.cup.x, z: s.cup.z },
             decor: H.filter(function (q, j) { return j !== i; }).map(function (q) {
-                return pin(q.cup.x, q.cup.z, { variant: H.indexOf(q), long: true, blue: true });
+                return pin(q.cup.x, q.cup.z, { variant: H.indexOf(q), long: true, blue: true, scale: C.REAL_PIN_M / (1.08 * C.LONG_M) });
             }).concat(G.decor)
         });
         // Dogleg aim lines: Hole 11 aims cleanly down fairway past C-shaped pond.
@@ -13584,7 +13608,7 @@
        not exist should come up short, not come up wrong. */
     G3.bagFor = function (hole) {
         if (!hole) return C.CLUBS;
-        if (hole.estate && hole.estate.course === 'sveg') return svegBag;
+        if (G3.realHole(hole)) return realBags[G3.realBag === 'scratch' ? 1 : 0];
         var ids = hole.bag ||
             (hole.mini ? (hole.needsLoft ? C.MINI_LOFT_BAG : C.MINI_BAG) : null);
         if (!ids) return C.CLUBS;

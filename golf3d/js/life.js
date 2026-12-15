@@ -365,7 +365,7 @@ window.G3 = window.G3 || {};
     function tallhed(b, hole, it) {
         var rnd = seeded(it.seed || 77), surface;
         var BIL = [0x3b5723, 0x4a662a, 0x314a1e];
-        var LIC = [0xc9cab7, 0xbabca8, 0xb6ab91];
+        var LIC = [0x9eaa85, 0x939c7f, 0xaaa381];
         var HTH = [0x9c6e9c, 0xb084ae, 0x885c8a];
         var r = it.r || 1.6, i, a, rr, x, z, gy, s;
         // Three low smooth bilberry/lingonberry scrub tufts (20-tri T.tuft).
@@ -384,7 +384,7 @@ window.G3 = window.G3 || {};
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
-            s = 0.16 + rnd() * 0.16;
+            s = 0.055 + rnd() * 0.075;
             b.add(T.tuft, LIC[Math.floor(rnd() * 3)], x, surface.y + 0.018, z, s * 1.45, 0.022, s * 1.2, rnd() * 6.28);
         }
         // Three tiny dusty-lavender heather sprigs (8-tri T.head).

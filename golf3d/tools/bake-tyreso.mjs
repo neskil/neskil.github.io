@@ -669,11 +669,28 @@ for (const t of sortedTrees) {
         species = (hash < 0.28) ? 1 : (hash < 0.76 ? 0 : 2);
     }
 
+    // The isolated crown to the right of the finishing shot and the
+    // stream row read as deciduous in the summer aerial and course guide.
+    if (t.z > 72 && t.z < 101 && t.x > 30 && t.x < 38.5) species = 1;
     const entry = { x: r2(t.x), z: r2(t.z), h: r2(Math.max(1.3, Math.min(4.6, t.h))), s: species };
     bakedTrees.push(entry);
     const k = hKey(cx, cz);
     if (!gridHash.has(k)) gridHash.set(k, []);
     gridHash.get(k).push(entry);
+}
+
+// The first and last holes share a row of broadleaf trees beside
+// Fnyskbäcken. A crown over water can still belong to a dry bank.
+// Use nearby scan peaks for the station and height. Seat each trunk
+// on the landward side of the channel and avoid existing trunks.
+for (const [bankX, station] of [
+    [35.02, 74.6], [35.25, 77.4], [35.30, 80.6], [35.38, 82.3],
+    [38.42, 84.3], [35.46, 87.2], [35.57, 89.5], [35.63, 95.2]
+]) {
+    const peak = sortedTrees.find(t => Math.abs(t.x - bankX) < 1.8 && Math.abs(t.z - station) < 0.35);
+    if (!peak || nearWater(bankX, station, 0.32)) continue;
+    if (bakedTrees.some(t => Math.hypot(t.x - bankX, t.z - station) < 1.35)) continue;
+    bakedTrees.push({ x: bankX, z: station, h: r2(peak.h), s: 1 });
 }
 
 if (REPORT) {

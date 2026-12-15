@@ -2529,10 +2529,13 @@
        all, which keeps every putt as it was. */
     function pinContact(world, events) {
         var b = world.ball, hole = world.hole, cup = hole.cup, P = C.PIN;
-        var R = G3.ballR(hole), reach = R + P.R;
+        var real = G3.realHole(hole);
+        var R = G3.ballR(hole), reach = R + (real ? P.R / C.LONG_M : P.R);
         var dx = b.x - cup.x, dz = b.z - cup.z;
         if (dx > reach || dx < -reach || dz > reach || dz < -reach) return false;
-        if (b.y < cup.y + P.LOW || b.y > cup.y - G3.cupDepth(hole) + P.TOP + R) return false;
+        var top = real ? C.REAL_PIN_M / C.LONG_M : P.TOP - G3.cupDepth(hole);
+        var low = real ? Math.max(R * 2, P.LOW / C.LONG_M) : P.LOW;
+        if (b.y < cup.y + low || b.y > cup.y + top + R) return false;
         var d2 = dx * dx + dz * dz;
         if (d2 >= reach * reach) return false;
         var d = Math.sqrt(d2), nx, nz;

@@ -844,13 +844,19 @@ const bunkerList = [];
 function sand(n, x, z, rx, rz) { bunkerList.push([n, x, z, rx, rz]); }
 for (const b of detectedBunkers) {
     if (b.hole === 4 || (b.hole === 5 && b.x < 60) || (b.hole === 6 && b.z < 91)) continue;
-    if (b.hole === 2 && b.z > 14 && b.z < 17) sand(2, 66.9, 22.45, 0.78, 0.65);
-    else if (b.hole === 3 && b.z < 104) sand(3, 74.7, 110.1, 0.72, 0.69);
+    if (b.hole === 2) continue;
+    if (b.hole === 3 && b.z < 104) sand(3, 74.7, 110.1, 0.72, 0.69);
     else if (b.hole === 3 && b.x < 68) sand(3, 66.78, 112.02, b.rx, b.rz);
     else if (b.hole === 6 && b.x < 40) sand(6, 48.75, 98.1, 0.82, 1.1);
     else if (b.hole === 8 && b.x < 25) sand(8, 24.04, 85.23, b.rx, b.rz);
     else sand(b.hole, b.x, b.z, b.rx, b.rz);
 }
+// On 2 the low returns include the shaded left tree line. The club
+// foregreen view and aerial agree on one short-left trap and two behind.
+// Retain those bearings with room for the enlarged putting surface.
+sand(2, ...fromSecondTee(87, 3.2), 0.60, 0.55);
+sand(2, ...fromSecondTee(123.5, 16.6), 0.70, 0.54);
+sand(2, ...fromSecondTee(125, -14.2), 0.58, 0.57);
 if (bunkerList.length !== 18) throw new Error('Check new sand candidates against the 9 hole surveys.');
 const mappedOldBunkers = OLD_BUNKERS.map(b => {
     const [nx0, nz0] = mapPt(b[1], b[2]);

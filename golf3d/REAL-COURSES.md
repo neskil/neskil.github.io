@@ -5,6 +5,10 @@ course starts from here. The owner (2026-12-11):
 "Can you save the learnings how you did? I also want to expand the maps
 further and might want to add Tyresö."
 
+For a scanned estate, use [LASER-COURSES.md](LASER-COURSES.md) to
+combine ground returns, aerials, photographs and hole guides. It includes
+a worked survey and a read-only tool for new holes.
+
 ## 1. What to collect, best first
 
 | Source | Gives | Notes |
@@ -137,19 +141,46 @@ Sand moves just clear of the playing surfaces. The anchor that needs the
 most vertical adjustment is green 2, about 0.6 m in real elevation.
 Treat the individual tree species, props, bunkers and stream edges as estimates.
 
-- The owner's stock drive on 1 is the scale check. At 0.06 radians right,
-  the 90% shot carries about 148 m. Full power carries 169 m and finishes at
-  203 m. Overdraw finishes about 228 m. Keep `LONG_M` and the short Sveg bag.
+- Compare [1×](https://neskil.se/golf3d/?course=sveg&relief=1&fly=0&weather=clear)
+  and [2×](https://neskil.se/golf3d/?course=sveg&relief=2&fly=0&weather=clear)
+  with the same camera. The query scales the graded ground before the course
+  builds its cups, ditch and trees. Local putting contours remain unchanged.
+  The setting lasts for this page only. Ordinary Sveg links retain 2.5×.
+- The stock Bogey drive on 1 at 0.06 radians right carries about 159 m
+  and finishes around 193 m on the regular ground. Compare a recorded
+  finish with total distance. Keep the horizontal scale fixed.
 - The only net stands left of tee 2, about 7.5 m wide on two timber posts.
   Both mats share a 29 m bank. The red one sits 16 m forward and a surveyed
   metre higher. The hand-built pairs of pines at 54 and 70 m frame 12–14 m
   openings. The baker adds estimated neighbours to the thinned scan and
   removes the false mowing on the right meadow. Keep the 41° lens.
-  The property lines and distant
-  boundary are invisible. The woods are playable. There are no rakes.
+  The short bunker sits 87 m out, 3.2 m left of the line. The two rear
+  traps frame opposite shoulders at 123.5 and 125 m. These centres give
+  the larger game green clearance. Keep the measured locations in the survey.
+  The property lines and distant boundary are invisible. The woods are playable. There are no rakes.
 - Keep both pairs of bunkers on 3 until the owner verifies the rear sand.
   Check the trees around 150 m on 4 in the scan before placing any by hand.
 - The crossing on 7 is dry. The only water at Sveg is the short ditch on 9.
+
+## Equipment on real courses
+
+During a real hole, choose Bogey (default) or Scratch under Settings & help.
+The device remembers one bag for the two clubs. The range, fictional courses
+and mini golf keep their own gear. The two driver and three-wood totals
+use the men's tee shot and two-shot benchmarks from the
+[USGA Handicap Manual](https://www.usga.org/etc/designs/usga/content/rule-book/handicap-manual-2016/rule-14370.html)
+as design targets. A handicap alone cannot predict an individual's distances.
+The iron and wedge distances are game choices. Putting and accuracy use the
+same rules for both profiles.
+
+| Full shot on level fairway, m | Driver carry | Driver total | 3W | 5i | 7i | 9i | PW | SW | LW |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bogey | 155 | 183 | 155 | 135 | 118 | 101 | 82 | 64 | 45 |
+| Scratch | 201 | 229 | 201 | 170 | 149 | 120 | 103 | 81 | 57 |
+
+Real estates halve the long-game ball and cup dimensions. The club at address
+follows the ball. These remain enlarged for visibility and playability.
+The flagstick projects about 2.15 m above the playing surface.
 
 ## Tyresö Golf
 
@@ -178,7 +209,9 @@ builder carves channels and checks each bank against its neighbours.
 Sample each pond centre against the rendered bed. Keep grass below the
 water and use 16-bit or wider inlay indices when cutting the rough.
 A few sections near elevated approaches and crossings run dry. The
-short par 4 on 9 is reachable from the tee.
+short par 4 on 9 is reachable from the tee. The opening and closing holes
+share the row of deciduous trees along Fnyskbäcken. The baker uses nearby
+crown heights and offsets the trunks onto the bank.
 
 Run the green and par tools with all three IDs, including `tyreso-back`.
 Inspect tee and approach views, especially 3 and 5 at Sveg, the bridge
