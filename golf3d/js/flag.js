@@ -146,13 +146,16 @@
             else if (themeName === 'lagoon') id = hole.longGame ? 'keys' : 'tidewater';
             else id = THEME_DESIGN[themeName];
         }
-        var d = DESIGNS[id] || DESIGNS.house, out = {}, k;
+        /* A course from the course pipeline brings its own (courses.js →
+           G3.addAutoClub): a new club is data, and so is its flag. */
+        var own = !DESIGNS[id] && id && G3.COURSES ? G3.COURSES.filter(function (c) { return c.id === id && c.flag; })[0] : null;
+        var d = own ? own.flag : DESIGNS[id] || DESIGNS.house, out = {}, k;
         for (k in d) out[k] = d[k];
         if ((id === 'tour' || id === 'forge') && hole && hole.place) {
             sub = worldName(hole.place.world);
             out.sub = sub || (id === 'tour' ? 'Golf Inc.' : 'Made by hand');
         }
-        out.id = DESIGNS[id] ? id : 'house';
+        out.id = DESIGNS[id] || own ? id : 'house';
         out.key = out.id + '|' + (out.sub || '');
         return out;
     }

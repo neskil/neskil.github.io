@@ -112,7 +112,7 @@ from two pieces of data in `js/courses.js`:
 
    ```js
    { id: 'tyreso', name: 'Tyresö Golf', place: 'Alec\'s Golf, Tyresö', region: 'Stockholm',
-     lat: 59.2508, lon: 18.2348 }
+     lat: 59.2503, lon: 18.2348 }
    ```
 
    - `id` is short and new. `name` is the club's own name, which goes on
@@ -169,13 +169,118 @@ words are `G3.REAL_QUALITY` in `courses.js`.
 
 | Quality | Name | What earns it | Today |
 | --- | --- | --- | --- |
-| 1 | Automated | The pipeline's own output (PLAN.md §0b → "Keep adding clubs"): holes, tees, greens, bunkers and water from the club's OpenStreetMap mapping, ground from the laser scan, trees from the canopy. Nothing moved by hand. It must still pass every long-game rule in `tests.html`. | — |
+| 1 | Automated | The pipeline's own output (PLAN.md §0b → "Keep adding clubs"): holes, tees, greens, bunkers and water from the club's OpenStreetMap mapping, ground from the laser scan, trees from the canopy. Nothing moved by hand. It must still pass every long-game rule in `tests.html`. | Båstad Gamla, Falsterbo and Halmstad Norra, each as a front and a back nine |
 | 2 | Extra passes | A person has gone over the automated course with the club's guide and the aerials. Tees and greens are where the card says, water sits at the right level, bunkers have their real shapes, trees are the right kind, and every hole's first two shots have been measured with `par-check.mjs` and `human-check.mjs`. | Tyresö Front 9 and Back 9 |
 | 3 | Hand-curated | Hole by hole against the guide, photos from the course and the real card, with the owner's notes from playing it taken in. | Svegs GK |
 
 Raise the number only when every hole of the course meets the row. A course
 at 2 that has one hole still straight off the pipeline is a 1. Say what moved
 it in the commit and in the club's section below.
+
+## 8. The course pipeline (quality 1)
+
+`tools/auto-course.mjs` makes a whole club from open data in one run, and
+`tools/auto-clubs.mjs` holds one short recipe per club. PLAN.md §0b → "Keep
+adding clubs" is the queue and the reason. Run from the repository root:
+
+```sh
+node golf3d/tools/auto-course.mjs --list 12.74 56.39 12.84 56.44   # what OSM has in a box
+node golf3d/tools/auto-course.mjs bastad --report                  # bake js/club-bastad.js
+```
+
+**What it reads.**
+
+- **The layout** is the club's OpenStreetMap mapping, from
+  `api.openstreetmap.org/api/0.6/map?bbox=`. Overpass is refused from the
+  cloud sessions. The hole lines (`golf=hole`, with `ref` and `par`) give the
+  tees, the order and the dogleg. The greens, tees, fairways, bunkers,
+  water hazards, `natural=water` and `waterway` lines give the rest. A club
+  that maps both of its eighteens (Båstad's Gamla and Nya) needs the recipe
+  to name which hole lines are the course. `--list` prints them, and the
+  club's own description often says which par is which.
+- **The ground** is Lantmäteriet's laser scan, Laserdata Nedladdning, skog
+  (COPC, © Lantmäteriet, CC BY 4.0). The tile list is the public index at
+  `github.com/johanapersson/nedladdaLaserdataV2` (`docs/data/rutor.json`):
+  2.5 km tiles named by the SW corner in 100 m units, newest scan first.
+  The files are on `dl1.lantmateriet.se`, which needs the owner's Geotorget
+  login, which never goes in the repo, a file in it, or the chat. In a
+  **cloud session** it is a network secret on the "neskil.github.io"
+  environment: the proxy adds it, and the tool never sees one. On the
+  **owner's own computer** (a local session) curl reads it from the home
+  folder's netrc file, `~/.netrc` on a Mac or Linux and
+  `%USERPROFILE%\_netrc` on Windows, readable only by the owner
+  (`chmod 600 ~/.netrc`):
+
+  ```
+  machine dl1.lantmateriet.se login <Geotorget user> password <Geotorget password>
+  ```
+
+  Without either, the tile download fails with a 401.
+  Ground returns (class 2) are binned to 2 m. Vegetation tops on a 1 m
+  canopy model become trees, and a top with next to nothing under it is a
+  wire, not a tree.
+- **Downloads** are cached in `--work` (default `golf3d-auto` in the system temp folder). Raw
+  tiles and point extracts never go in the repo (laser-forest/CLAUDE.md →
+  "Data, licence, logins").
+
+**What it writes.** `js/club-<id>.js` calls `G3.addAutoClub(meta, ground)`.
+`meta` is the club's pin (at tee 1), its courses (a front and a back nine
+for an eighteen), the theme and `quality: 1`. `ground` is in
+`tyreso-ground.js`'s format:
+
+- a height grid of at most 45,000 cells (1 unit, 5.5 m, apart on a small
+  property, wider on a big one), with the relief scaled by the recipe's
+  `exag`, greens and tees levelled, and mown ground graded to at most 0.2;
+- fairway discs packed into the mapped fairways, kept 1.8 units off the
+  water;
+- ellipses for the greens and bunkers, the same area as the mapped shapes;
+- pond lobes packed into the water outlines, and stream lines;
+- up to 1,800 trees;
+- the fence.
+
+`courses.js → autoGround` builds it the way `tyresoGround` builds Tyresö,
+with nothing club-specific, so **a new club is a recipe and a data file,
+never new code**. Add the file's `<script>` after `club-bastad.js` in the
+six pages that load the grounds (`index.html`, `tests.html`,
+`shader-tests.html`, `turntable.html`, `hole-lab.html`,
+`level-editor.html`), and raise the course and hole counts in `tests.html`.
+
+**What it cannot know**, and what a pass to quality 2 fixes (section 7):
+
+- OSM's tee is wherever the mapper started the hole line, often the back
+  tee, sometimes a forward one. Båstad 2 comes out 194 m.
+- Greens and bunkers are ellipses, not their real outlines.
+- Water levels come from the ground and not from a survey.
+- Tree species are a regional guess: mostly broadleaf in Götaland, pine
+  and birch further north.
+- There is no clubhouse, path or bridge.
+
+**Checking a new club**, before it ships (what v1.411.2 did):
+
+1. `tests.html` whole. With the real clubs it takes about 15 minutes
+   headless; every long-game rule holds on the automated holes.
+2. The map page at a phone width (390 px) and a computer width: no tag over
+   another tag or another club's pin.
+3. A hole from each nine in the game, from the tee
+   (`index.html?course=<id>&hole=1&weather=clear`), and the turntable's tee
+   view. A big estate can look fine in the tests and render all white
+   (below).
+
+**What the first three clubs tripped on** (v1.411.2). `tests.html` caught
+all but the last, and each fix is in the tool or `autoGround`, so the next
+club gets it free:
+
+- A green levelled after its neighbour eased its ring over the
+  neighbour's flat ground (Båstad 10's pin rolled). `level()` now leaves
+  levelled cells alone.
+- A mapped fairway runs on over the pond inside it. Paint over the pond's
+  bowl is a bank too steep for fairway (Falsterbo 1).
+- A mapped tee can sit on a pond's bank, so the other holes' tee markers
+  are only placed on dry turf.
+- A big property under a theme with thin air (`air`, Nordic) put the fog's
+  start past its end, and the whole hole went white (Halmstad). The
+  renderer now keeps the start short of the end. Only the screenshots
+  showed this one.
 
 ## Byvallen, Svegs GK
 

@@ -142,6 +142,9 @@ straight off the pipeline and climbs one pass at a time. It never waits for
 
 **The pipeline (quality 1)**, per club, everything from data:
 
+The pipeline is `tools/auto-course.mjs` (REAL-COURSES.md → "8. The course
+pipeline" has the how). In short:
+
 1. **Layout from OpenStreetMap.** `api.openstreetmap.org/api/0.6/map?bbox=`
    round the club's `leisure=golf_course` way (Overpass is refused from the
    cloud sessions). Many Swedish clubs are mapped hole by hole: Båstad has
@@ -153,14 +156,13 @@ straight off the pipeline and climbs one pass at a time. It never waits for
    COPC, CC BY 4.0). The tile list is the public index the owner pointed
    at (`github.com/johanapersson/nedladdaLaserdataV2`, `docs/data/rutor.json`,
    2.5 km tiles named by their SW corner in 100 m units). The files are on
-   `dl1.lantmateriet.se`, which needs the owner's Geotorget login. **That
-   login is a network secret on the "neskil.github.io" cloud environment**,
-   added by the proxy and never seen by Claude. It is never in a file, an
-   env var or the repo. A session on that environment can download; one on
-   the Default cannot. Tiles go in the scratchpad, never the repo.
+   `dl1.lantmateriet.se`, which needs the owner's Geotorget login: a
+   network secret on the "neskil.github.io" cloud environment, or a netrc
+   entry on the owner's own computer, never in the repo (REAL-COURSES.md
+   §8 has both). Tiles go in the scratchpad or `/tmp`, never the repo.
    Decode with `vendor/laz-perf` as `tools/bake-byvallen.mjs` does: ground
    returns to a height grid, canopy returns to trees.
-3. **Bake** one `js/<club>-ground.js` in the format of
+3. **Bake** one `js/club-<id>.js` with the ground in the format of
    `tyreso-ground.js` (u16 height grid, holes, fairway discs, bunkers,
    water, trees), at a coarser grid than the hand-made two so the page does
    not grow by a megabyte a club. Frame: +z north, +x west (left when
@@ -176,17 +178,26 @@ straight off the pipeline and climbs one pass at a time. It never waits for
 
 **The queue**, first in line at the top. Spread over the map on purpose, so
 Sveg stops being alone in the north and the south coast gets its links.
+**A batch is a mix of places** (the owner, v1.411.2: "would be good with a
+mix of places"): after the club the owner names, take clubs from regions
+the map does not have yet before a second one from Skåne or Halland.
 
 | Club | Region | Why | OSM | Status |
 | --- | --- | --- | --- | --- |
-| Båstads GK (Gamla, Nya) | Skåne | Sweden's classic heathland by the Bjäre peninsula | both eighteens, hole by hole | next |
-| Falsterbo GK | Skåne | links on the tip of the peninsula, lighthouse and sea | check | |
-| Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | check | |
-| Ljunghusens GK | Skåne | heath links next door to Falsterbo | check | |
-| Visby GK | Gotland | cliff-top links on the Baltic | check | |
-| Göteborgs GK (Hovås) | Västra Götaland | the oldest club, rock and sea | check | |
+| Båstads GK (Gamla, Nya) | Skåne | Sweden's classic heathland by the Bjäre peninsula | both eighteens, hole by hole | Gamla at 1 (v1.411.2); Nya later |
+| Falsterbo GK | Skåne | links on the tip of the peninsula, lighthouse and sea | 18, hole by hole, tee lengths in the names | 1 (v1.411.2) |
+| Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | both eighteens | Norra at 1 (v1.411.2); Södra later |
+| Appelgårdens GK | Skåne | pay and play on the Bjäre peninsula by Båstad, the owner's ask (v1.411.2) | check | next |
+| Göteborgs GK (Hovås) | Västra Götaland | the oldest club, rock and sea | check | next batch |
+| Rättviks GK | Dalarna | by Lake Siljan, between Stockholm and Sveg | check | next batch |
+| Kalmar GK | Småland | the east coast, south of Stockholm | check | next batch |
 | Bro Hof Slott | Stockholm | the big modern parkland, Stadium course | check | |
-| Björkliden Arctic GC | Lappland | the northernmost, above the Arctic Circle | check | |
+| Östersund-Frösö GK | Jämtland | on Frösön in Storsjön, Sveg's neighbour to the north | check | |
+| Umeå GK | Västerbotten | the north coast, so the top half has more than Sveg | check | |
+| Flommens GK | Skåne | links beside Falsterbo, in the same download | 18, hole by hole | |
+| Ljunghusens GK | Skåne | heath links next door to Falsterbo | check (the box needs to be smaller: the API refuses over 50,000 nodes) | |
+| Visby GK | Gotland | cliff-top links on the Baltic | 3 hole lines only: a hand trace, not a pipeline club | |
+| Björkliden Arctic GC | Lappland | the northernmost, above the Arctic Circle | outline only, no holes: a hand trace | |
 
 **Passes after that** (each one is a commit and a version):
 
@@ -196,9 +207,25 @@ Sveg stops being alone in the north and the south coast gets its links.
 - *To 3:* hole by hole with photos and the owner's own rounds, the way
   Sveg was done.
 
-**Per round of this session**: take the top row with status "next", run
-the pipeline, ship it at 1, set the row to "1" and move "next" down. When
-the owner names a club, it goes to the top.
+A pass to 2 or 3 needs the club's own pages: its course guide, scorecard,
+hole photos and aerials. The cloud sessions' network refuses most of
+those sites, which is why the owner moved this work to a local session on
+their own computer after v1.411.2. A local session reaches them, and
+REAL-COURSES.md §8 says how it gets the laser login.
+
+**Page weight.** Each pipeline club is one more script on every page load:
+Båstad is 68 KB gzipped, and Falsterbo and Halmstad are about the same,
+since the height grid's cell grows on a big site (`CELLS` in the tool). Past
+five or six clubs, load a club's ground only when one of its courses is
+opened. Today a course's `holes` are built synchronously, and the picker
+builds every real course to draw its card's plan, so that is a change to
+`lazyCourse` and to `pickables`, not just to the script tags.
+
+**Per round of this session**: take the rows marked "next" and "next
+batch", run the pipeline on each, ship them at 1 together, set each row to
+"1" and mark the next few, keeping the mix. A club whose OSM mapping has
+no hole lines drops to a hand trace and the next row moves up. When the
+owner names a club, it goes to the top.
 
 ## 0. Sculpted greens — Augusta-style (the owner's ask)
 

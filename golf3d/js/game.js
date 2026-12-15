@@ -8380,8 +8380,8 @@
         }
         var names = pinned.map(function (e) { return e.club.name; });
         if (names.length > 3) names = names.slice(0, 2).concat([(names.length - 2) + ' more']);
-        $('menu-real-sub').textContent = (names.length ? andList(names) + ', traced' : 'Real clubs, traced') +
-            ' hole by hole from laser scans of the real ground. Pick one on the map of Sweden.';
+        $('menu-real-sub').textContent = (names.length ? andList(names) + ', on' : 'Real clubs on') +
+            ' their real ground from laser scans. Pick one on the map of Sweden.';
         var holes = 0, got = 0, max = 0, courses = 0;
         clubs.forEach(function (e) { holes += e.holes; got += e.got; max += e.max; courses += e.courses.length; });
         $('menu-real-meta').textContent = pinned.length + (pinned.length === 1 ? ' club' : ' clubs') + ' \u00b7 ' +
@@ -8444,8 +8444,8 @@
         head.className = 'rm-head';
         head.innerHTML = '<span class="rm-kicker">Real courses \u00b7 Sweden</span>' +
             '<b class="rm-title">Play the real thing</b>' +
-            '<p class="rm-lede">Real clubs, traced hole by hole from laser scans of the ground and the clubs\u2019 own guides. ' +
-            'Pick a club on the map, then a course. More are on the way.</p>' +
+            '<p class="rm-lede">Real clubs on their real ground, from laser scans. The number on each says how far it has been ' +
+            'taken, from built automatically to curated by hand. Pick a club on the map, then a course. More are on the way.</p>' +
             '<span class="rm-sum">' + pinned + (pinned === 1 ? ' club' : ' clubs') + ' \u00b7 ' + holes + ' holes \u00b7 ' +
             '<b>\u2605 ' + got + '/' + max + '</b></span>' +
             '<span class="rm-legend">' + [1, 2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
