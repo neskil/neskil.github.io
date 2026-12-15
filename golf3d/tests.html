@@ -8403,7 +8403,7 @@
                 !!G3.REAL_SHELF && realCourses.length >= 2 &&
                 realCourses.every(function (c) { return c.group === 'long'; }));
             var park = G3.courseById('tyreso').holes.concat(G3.courseById('tyreso-back').holes);
-            assert('Tyresö plays two nines on one scanned par-65 estate', park.length === 18 &&
+            assert('Tyresö plays two nines on one scanned par-65 estate at twice the relief', G3.TYRESO_GROUND.exag === 2 && park.length === 18 &&
                 park.reduce(function (sum, h) { return sum + h.par; }, 0) === 65 &&
                 park.every(function (h, i) {
                     var ref = G3.TYRESO_GROUND.holes[i];
