@@ -136,6 +136,76 @@ For a field visit, verify the fourth trap at Sveg 3, trees around 150 m
 on 4, the dry crossing on 7, and the creek beside Tyresö tees 4 and 10.
 Check Tyresö 9 with the owner before changing its short par-4 challenge.
 
+### Keep adding clubs — the standing session (the owner, v1.410.0)
+
+The owner: "this can be our perpetual session where we just keep adding
+maps, we should do a plan for that as well". So real courses are added as a
+steady stream, cheapest first, and improved in place later. The number on a
+course says how far it has been taken (REAL-COURSES.md → "7. Quality"):
+**1** automated, **2** extra passes, **3** hand-curated. A club lands at 1
+straight off the pipeline and climbs one pass at a time. It never waits for
+3 to be seen.
+
+**The pipeline (quality 1)**, per club, everything from data:
+
+1. **Layout from OpenStreetMap.** `api.openstreetmap.org/api/0.6/map?bbox=`
+   round the club's `leisure=golf_course` way (Overpass is refused from the
+   cloud sessions). Many Swedish clubs are mapped hole by hole: Båstad has
+   two eighteens with every `golf=hole` line (`ref`, `par`, `handicap`), 36
+   greens, 76 tees, 148 bunkers, 41 fairways and seven water hazards. Take
+   holes, tees, greens, fairways, bunkers, water and woods. A club with no
+   `golf=hole` lines is not a pipeline club; it waits for a hand trace.
+2. **Ground from Lantmäteriet's laser scan** (Laserdata Nedladdning, skog,
+   COPC, CC BY 4.0). The tile list is the public index the owner pointed
+   at (`github.com/johanapersson/nedladdaLaserdataV2`, `docs/data/rutor.json`,
+   2.5 km tiles named by their SW corner in 100 m units). The files are on
+   `dl1.lantmateriet.se`, which needs the owner's Geotorget login. **That
+   login is a network secret on the "neskil.github.io" cloud environment**,
+   added by the proxy and never seen by Claude. It is never in a file, an
+   env var or the repo. A session on that environment can download; one on
+   the Default cannot. Tiles go in the scratchpad, never the repo.
+   Decode with `vendor/laz-perf` as `tools/bake-byvallen.mjs` does: ground
+   returns to a height grid, canopy returns to trees.
+3. **Bake** one `js/<club>-ground.js` in the format of
+   `tyreso-ground.js` (u16 height grid, holes, fairway discs, bunkers,
+   water, trees), at a coarser grid than the hand-made two so the page does
+   not grow by a megabyte a club. Frame: +z north, +x west (left when
+   facing +z), SWEREF 99 TM metres ÷ `CONFIG.LONG_M`.
+4. **Build** through one shared estate builder in `courses.js`, modelled on
+   `tyresoGround` (memoised ground, `estate.real`, pins and tee markers at
+   every other hole). A club is a data file and a `G3.REAL_CLUBS` entry,
+   not new code.
+5. **Check**: `tests.html` (every long-game rule holds on the automated
+   holes; a hole that breaks one is dropped from the course, not bent by
+   hand, and the drop is listed in the club's notes),
+   `par-check.mjs`, a contact sheet, then ship with `quality: 1`.
+
+**The queue**, first in line at the top. Spread over the map on purpose, so
+Sveg stops being alone in the north and the south coast gets its links.
+
+| Club | Region | Why | OSM | Status |
+| --- | --- | --- | --- | --- |
+| Båstads GK (Gamla, Nya) | Skåne | Sweden's classic heathland by the Bjäre peninsula | both eighteens, hole by hole | next |
+| Falsterbo GK | Skåne | links on the tip of the peninsula, lighthouse and sea | check | |
+| Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | check | |
+| Ljunghusens GK | Skåne | heath links next door to Falsterbo | check | |
+| Visby GK | Gotland | cliff-top links on the Baltic | check | |
+| Göteborgs GK (Hovås) | Västra Götaland | the oldest club, rock and sea | check | |
+| Bro Hof Slott | Stockholm | the big modern parkland, Stadium course | check | |
+| Björkliden Arctic GC | Lappland | the northernmost, above the Arctic Circle | check | |
+
+**Passes after that** (each one is a commit and a version):
+
+- *To 2:* tees and greens against the club's guide and card lengths,
+  water levels and banks, bunker shapes from the aerial, tree kinds, the
+  first two shots of every hole measured with both bots.
+- *To 3:* hole by hole with photos and the owner's own rounds, the way
+  Sveg was done.
+
+**Per round of this session**: take the top row with status "next", run
+the pipeline, ship it at 1, set the row to "1" and move "next" down. When
+the owner names a club, it goes to the top.
+
 ## 0. Sculpted greens — Augusta-style (the owner's ask)
 
 The owner: *"The widen green is like cheating. I want sculpted greens. Think Augusta style! Don't just do blanket circle enlargement. I want character and uniqueness. Start with one green, a short hole where the green matters, so you create an example for future work."*
