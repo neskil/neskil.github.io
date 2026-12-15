@@ -3452,8 +3452,9 @@
         }
         function standOn(qx, qz) { var k = kindAt(qx, qz); return !!k && k !== 'oob' && k !== 'green'; }  // a green: another hole's, on a shared estate (Home Turf)
         function nearWall(qx, qz, m) {
-            for (var w = 0; w < h.walls.length; w++) {
-                var wl = h.walls[w];
+            var walls = P.holeWallsNear ? P.holeWallsNear(h, qx, qz, m + 1) : h.walls;
+            for (var w = 0; w < walls.length; w++) {
+                var wl = walls[w];
                 if (qx > wl.x - m && qx < wl.x + wl.w + m && qz > wl.z - m && qz < wl.z + wl.d + m) return true;
             }
             return false;
@@ -3921,7 +3922,7 @@
            is retilted. tests.html measures the result rather than trusting it. */
         for (i = 0; i < h.walls.length; i++) {
             var wl = h.walls[i];
-            if (!wl.seat) continue;
+            if (!wl.seat || wl._seatedOn === h.pads) continue;
             var seat = P.surfaceTop(h, wl.x + wl.w / 2, wl.z + wl.d / 2);
             if (!seat) continue;
             wl.base = seat.y - wl.seat;
@@ -3953,6 +3954,7 @@
                 }
             }
             if (wl.base + wl.h < hi + PROUD) wl.h = hi + PROUD - wl.base;
+            wl._seatedOn = h.pads;
         }
 
         /* Is this the long game? A hole made of fairway and rough is one you

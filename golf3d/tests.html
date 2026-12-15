@@ -2300,6 +2300,13 @@
                         (pd.y + (pd.sx || 0) * (x - pd.x) + (pd.sz || 0) * (z - pd.z)) > 0.35;
                 }
                 var RIM = 0.4;      // how wide the band around an inlay's edge is
+                var padCache = (window._padClashCache || (window._padClashCache = new Map()));
+                var cachedPads = padCache.get(h.pads);
+                if (cachedPads) {
+                    clash = cachedPads.clash;
+                    worstSeam = cachedPads.worstSeam; seam = cachedPads.seam;
+                    proud = cachedPads.proud; proudAt = cachedPads.proudAt;
+                } else {
                 for (var i = 0; i < h.pads.length && !clash; i++) {
                     for (var j = i + 1; j < h.pads.length && !clash; j++) {
                         var a = h.pads[i], b = h.pads[j];
@@ -2342,7 +2349,8 @@
                                        laid into; the ground at a point is the
                                        highest pad there, as the flush check
                                        further down reads it too. */
-                                    if (h.pads.some(function (o) {
+                                    var nearBed = P.holePadsAt ? P.holePadsAt(h, x0 + sx2, z0 + sz2) : h.pads;
+                                    if (nearBed.some(function (o) {
                                         return o !== bed && !o.inlay &&
                                             P.padContains(o, x0 + sx2, z0 + sz2) &&
                                             P.padHeight(o, x0 + sx2, z0 + sz2) >
@@ -2370,6 +2378,8 @@
                             clash = i + '/' + j;
                         }
                     }
+                }
+                padCache.set(h.pads, { clash: clash, worstSeam: worstSeam, seam: seam, proud: proud, proudAt: proudAt });
                 }
                 assert(tag + ': no two pads fight for the same ground', !clash, 'pads ' + clash);
                 assert(tag + ': anything inlaid meets the ground at its own rim',
@@ -2616,12 +2626,14 @@
                A bunker on a hillside passes because it carries the same field
                as the hill; a green passes because it is put where the field is
                flat. The tolerance is a sixth of the renderer's INLAY_LIFT. */
-            var worstInlay = 0, inlayAt = '', inlays = 0;
+            var worstInlay = 0, inlayAt = '', inlays = 0, seenInlayPads = new Set();
             ALL.forEach(function (e) {
+                if (seenInlayPads.has(e.hole.pads)) return;
+                seenInlayPads.add(e.hole.pads);
                 e.hole.pads.forEach(function (d) {
                     if (!d.inlay) return;
                     inlays++;
-                    var cx = d.x + d.w / 2, cz = d.z + d.d / 2, k, t, ang, rr, x, z, hy, q, gap;
+                    var cx = d.x + d.w / 2, cz = d.z + d.d / 2, k, t, ang, rr, x, z, hy, q, gap, cand;
                     for (k = 0; k < 48; k++) {
                         ang = k / 48 * Math.PI * 2;
                         rr = d.r ? P.padRadius(d, ang) : 0;
@@ -2631,8 +2643,9 @@
                             z = d.r ? cz + Math.sin(ang) * rr * t / 8
                                     : d.z + d.d * t / 8;
                             hy = -Infinity;
-                            for (q = 0; q < e.hole.pads.length; q++) {
-                                var o = e.hole.pads[q];
+                            cand = P.holePadsAt ? P.holePadsAt(e.hole, x, z) : e.hole.pads;
+                            for (q = 0; q < cand.length; q++) {
+                                var o = cand[q];
                                 if (o.inlay || !P.padContains(o, x, z)) continue;
                                 hy = Math.max(hy, P.padHeight(o, x, z));
                             }
@@ -2659,8 +2672,10 @@
                both say they own, which would put surfaceUnder back to deciding
                by array order. Measured against the straight cells the hole was
                written in, since those are what x and w still say. */
-            var mown = 0, swing = 0, seamFault = '';
+            var mown = 0, swing = 0, seamFault = '', seenMownPads = new Set();
             ALL.forEach(function (e) {
+                if (seenMownPads.has(e.hole.pads)) return;
+                seenMownPads.add(e.hole.pads);
                 var ground = e.hole.pads.filter(function (p) { return !p.inlay && !p.r; });
                 ground.forEach(function (p) {
                     if (!p.west && !p.east) return;
@@ -2894,11 +2909,12 @@
             // An edge with a neighbour is an interior seam; one without is the
             // boundary of the hole.
             function outerEdge(hole, p, x, z, dx, dz) {
-                var i, q;
-                for (i = 0; i < hole.pads.length; i++) {
-                    q = hole.pads[i];
+                var qx = x + dx * 0.12, qz = z + dz * 0.12;
+                var pads = P.holePadsAt ? P.holePadsAt(hole, qx, qz) : hole.pads, i, q;
+                for (i = 0; i < pads.length; i++) {
+                    q = pads[i];
                     if (q === p) continue;
-                    if (P.padContains(q, x + dx * 0.12, z + dz * 0.12)) return false;
+                    if (P.padContains(q, qx, qz)) return false;
                 }
                 return true;
             }
@@ -2959,8 +2975,10 @@
                the bug a curve makes easiest to write. The outer boundary may
                move — the rail is built off the ground there (edgeRails), so it
                rises with the rim. */
-            var curvedPads = 0, worstSeam = 0, seamAt = '';
+            var curvedPads = 0, worstSeam = 0, seamAt = '', seenCurvedPads = new Set();
             ALL.forEach(function (entry) {
+                if (seenCurvedPads.has(entry.hole.pads)) return;
+                seenCurvedPads.add(entry.hole.pads);
                 entry.hole.pads.forEach(function (p) {
                     if (!p.bumps || !p.bumps.length || hasRelief(p)) return;
                     curvedPads++;
@@ -3270,9 +3288,11 @@
 
                Both are measured inside the boundary, because ground outside
                the stakes is country rather than golf course. */
-            var worstMown = 0, mownAt = '', mownKinds = 0;
+            var worstMown = 0, mownAt = '', mownKinds = 0, seenMownSlopes = new Set();
             ALL.forEach(function (entry) {
                 var h = entry.hole;
+                if (h.estate && seenMownSlopes.has(h.pads)) return;
+                if (h.estate) seenMownSlopes.add(h.pads);
                 h.pads.forEach(function (p) {
                     if (!hasRelief(p)) return;
                     var mown = p.kind === 'green' ||
@@ -3288,7 +3308,8 @@
                                under a bunker (courses.pits) sinks the fairway
                                beneath it with the sand, and the sand's own
                                face is measured with the bunkers. */
-                            if (p.kind === 'fairway' && h.pads.some(function (q) {
+                            var nearSand = P.holePadsAt ? P.holePadsAt(h, x, z) : h.pads;
+                            if (p.kind === 'fairway' && nearSand.some(function (q) {
                                 return q.inlay && q.kind === 'sand' && q.pit && P.padContains(q, x, z);
                             })) continue;
                             g = P.slopeAt(p, x, z) / hold;
@@ -3324,22 +3345,28 @@
                climbs were written, which is exactly the state this exists to
                keep it out of. Measured inside the boundary, because a mountain
                out in the country is scenery rather than golf. */
-            var relief = {}, thinnest = Infinity, thinnestAt = '';
+            var relief = {}, thinnest = Infinity, thinnestAt = '', reliefCache = new Map();
             ALL.forEach(function (entry) {
                 var h = entry.hole;
                 if (!h.long && entry.course.group !== 'long') return;
-                var lo = Infinity, hi = -Infinity, x, z, sf;
-                var b = h.bounds;
-                for (x = b.minX; x <= b.maxX; x += 0.7) {
-                    for (z = b.minZ; z <= b.maxZ; z += 0.7) {
-                        if (P.outOfBounds(h, x, z)) continue;
-                        sf = P.surfaceUnder(h, x, z, Infinity);
-                        if (!sf) continue;
-                        if (sf.y < lo) lo = sf.y;
-                        if (sf.y > hi) hi = sf.y;
+                var range;
+                if (h.estate && reliefCache.has(h.pads)) {
+                    range = reliefCache.get(h.pads);
+                } else {
+                    var lo = Infinity, hi = -Infinity, x, z, sf;
+                    var b = h.bounds;
+                    for (x = b.minX; x <= b.maxX; x += 0.7) {
+                        for (z = b.minZ; z <= b.maxZ; z += 0.7) {
+                            if (P.outOfBounds(h, x, z)) continue;
+                            sf = P.surfaceUnder(h, x, z, Infinity);
+                            if (!sf) continue;
+                            if (sf.y < lo) lo = sf.y;
+                            if (sf.y > hi) hi = sf.y;
+                        }
                     }
+                    range = hi - lo;
+                    if (h.estate) reliefCache.set(h.pads, range);
                 }
-                var range = hi - lo;
                 relief[entry.course.id] = (relief[entry.course.id] || 0) + range / 6;
                 if (range < thinnest) {
                     thinnest = range;
@@ -3523,11 +3550,14 @@
                        The Mill's sails at 0.9 rad/s (v1.374.0): every look fell
                        between two sails, so the line read as empty while a sail
                        crosses it four times a turn. A still wall needs one look. */
-                    for (k = 0; k < hole.walls.length && !found.wall; k++) {
-                        w = hole.walls[k];
+                    var nearWalls = P.holeWallsAt ? P.holeWallsAt(hole, x, z) : hole.walls;
+                    var sltBox = {};
+                    for (k = 0; k < nearWalls.length && !found.wall; k++) {
+                        w = nearWalls[k];
+                        if (!w.sails && (surf.y >= (w.base || 0) + w.h || surf.y + C.BALL_R * 2 <= (w.base || 0))) continue;
                         var looks = (w.move || w.spin || w.swing || w.sails || w.orbit) ? 36 : 1;
                         for (phase = 0; phase < looks; phase++) {
-                            B = P.wallBox(w, phase * 0.2);
+                            B = P.wallBox(w, phase * 0.2, sltBox);
                             if (surf.y + C.BALL_R - C.BALL_R >= B.top || surf.y + C.BALL_R + C.BALL_R <= B.base) continue;
                             if (P.circleBox(x, z, C.BALL_R, B)) { found.wall = true; break; }
                         }
