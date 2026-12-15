@@ -258,6 +258,14 @@
     ].join('\n');
 
     var EDL_FS = [
+        // Samplers in a fragment shader default to lowp, and three r128 only
+        // raises float and int. Desktop GPUs ignore that; phones return the
+        // depth at half precision, which bands it (near 1 an fp16 step is
+        // hundreds of metres out here) and the shading draws a dark line
+        // across the ground at every band.
+        '#ifdef GL_FRAGMENT_PRECISION_HIGH',
+        'precision highp sampler2D;',
+        '#endif',
         'uniform sampler2D tColor, tDepth;',
         'uniform vec2 uRes;',
         'uniform float uNear, uFar, uEdl, uRadius;',

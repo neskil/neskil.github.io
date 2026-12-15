@@ -70,6 +70,11 @@ Read `.agents/AGENTS.md` first for the workspace-wide rules.
   there, so anything drawn on top (hole labels) must write depth, and **WebGL
   skips depth writes when the depth test is off**: labels use
   `depthFunc: AlwaysDepth`, not `depthTest: false`.
+- **Read depth at `highp`.** Fragment-shader samplers default to `lowp` and
+  three r128 only raises `float` and `int`. Desktop GPUs ignore it, so it looks
+  fine on a PC; a phone returns the depth texture at half precision and the
+  eye-dome shading draws stripes across the ground (fixed in v1.0.1). Any
+  shader that samples `tDepth` declares `precision highp sampler2D`.
 - `gl_PointSize` is in buffer pixels; `uPx` is derived from the render
   target's height, which already includes the pixel ratio.
 - The tests' mock renderer has no `setRenderTarget`; `update` checks for it.

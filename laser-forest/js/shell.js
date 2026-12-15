@@ -606,5 +606,5 @@
     };
     // Cache-busting version: tools/bump-version.mjs laser-forest writes it,
     // tools/check-site.mjs holds every ?v= in index.html to it.
-    window.LaserApp.VERSION = '1.0.0';
+    window.LaserApp.VERSION = '1.0.1';
 })();
