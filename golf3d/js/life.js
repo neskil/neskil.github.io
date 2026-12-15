@@ -360,8 +360,8 @@ window.G3 = window.G3 || {};
         var LIC = [0xc9cab7, 0xbabca8, 0xb6ab91];
         var HTH = [0x9c6e9c, 0xb084ae, 0x885c8a];
         var r = it.r || 1.6, i, a, rr, x, z, gy, s;
-        // Two low smooth bilberry/lingonberry scrub tufts (20-tri T.tuft).
-        for (i = 0; i < 2; i++) {
+        // Three low smooth bilberry/lingonberry scrub tufts (20-tri T.tuft).
+        for (i = 0; i < 3; i++) {
             a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
@@ -370,16 +370,17 @@ window.G3 = window.G3 || {};
             s = 0.09 + rnd() * 0.08;
             b.add(T.tuft, BIL[i % 3], x, gy + s * 0.24, z, s * 1.45, s * 0.48, s * 1.25, rnd() * 6.28);
         }
-        // One pale silvery-cream reindeer lichen (renlav) cushion.
-        a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
-        x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
-        surface = groundAt(hole, x, z);
-        if (surface && surface.pad.kind === 'rough') {
+        // Two pale silvery-cream reindeer lichen (renlav) cushions.
+        for (i = 0; i < 2; i++) {
+            a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
+            x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
+            surface = groundAt(hole, x, z);
+            if (!surface || surface.pad.kind !== 'rough') continue;
             s = 0.16 + rnd() * 0.16;
             b.add(T.tuft, LIC[Math.floor(rnd() * 3)], x, surface.y + 0.018, z, s * 1.45, 0.022, s * 1.2, rnd() * 6.28);
         }
-        // Two tiny dusty-lavender heather sprigs (8-tri T.head).
-        for (i = 0; i < 2; i++) {
+        // Three tiny dusty-lavender heather sprigs (8-tri T.head).
+        for (i = 0; i < 3; i++) {
             a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
@@ -388,7 +389,7 @@ window.G3 = window.G3 || {};
             b.add(T.head, HTH[i % 3], x, surface.y + 0.042 + s * 0.35, z, s * 1.4, s * 0.65, s * 1.2, rnd() * 6.28);
         }
         // Occasional low mossy granite stone or weathered pine stump.
-        if (rnd() < 0.28) {
+        if (rnd() < 0.34) {
             a = rnd() * 6.283; rr = (0.35 + rnd() * 0.55) * r;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);

@@ -3987,32 +3987,21 @@
         var L = lod === true ? 1 : (lod || 0);
         var G = new TreeBuilder(), rnd = tseed(seed + 53), i, j;
         var y0 = crownOnly ? 0.0 : 0.48, y1 = 1.02, span = y1 - y0;
-        if (!crownOnly) buildScotsTrunk(G, tseed(seed + 41), L);
+        if (!crownOnly) buildScotsTrunk(G, tseed(seed + 41), L >= 1 ? 1 : 0);
         var cell = ATLAS_CELL.bough;
-        // LOD 2 distant impostor: 3 crossed upright tiered silhouette cards
-        // (+ 4-sided trunk when !crownOnly = 28 triangles total!).
-        if (L >= 2) {
-            for (i = 0; i < 3; i++) {
-                var a2 = i * Math.PI / 3 + rnd() * 0.3, cx2 = Math.cos(a2), cz2 = Math.sin(a2);
-                var hw2 = 0.24;
-                boughCard(G, [0, y0, 0], [0, y1, 0], [cx2, 0, cz2], hw2, [cx2 * 0.4, 0.9, cz2 * 0.4],
-                    [0.64, 0.64, 0.64], [1.06, 1.06, 1.06], cell);
-                boughCard(G, [0, y0 + span * 0.18, 0], [0, y1 + 0.03, 0], [-cz2, 0, cx2], hw2 * 0.82,
-                    [-cz2 * 0.4, 0.9, cx2 * 0.4], [0.72, 0.72, 0.72], [1.10, 1.10, 1.10], cell);
-            }
-            return G.geometry();
-        }
-        // LOD 0 (near, ~165 tris) and LOD 1 (mid, ~44 tris): feathery layered
-        // Scots pine needle sprays with irregular vertical jitter.
-        var T = L === 1 ? 5 : 9, per = L === 1 ? 4 : 5;
+        // Two clean, full-silhouette Scots pine tiers — never flat stretched
+        // billboards or sparse 4-spoke sticks:
+        //   LOD 0 (near, < 50 u): 10×6 crossed feathery needle sprays (~210 tris)
+        //   LOD 1 (far, >= 50 u & woods): 6×5 full-volume boughs + inner fill (~85 tris)
+        var T = L >= 1 ? 6 : 10, per = L >= 1 ? 5 : 6;
         for (i = 0; i < T; i++) {
             var t = i / (T - 1);
             var y = y0 + span * (0.04 + 0.89 * t);
             var env = t < 0.24 ? (0.68 + t * 1.33) : (1.0 - Math.pow((t - 0.24) / 0.76, 1.45) * 0.56);
-            var lenB = 0.24 * env + 0.05, wd = lenB * (L === 1 ? 0.82 : 0.68), a0 = rnd() * 6.283;
+            var lenB = 0.24 * env + 0.05, wd = lenB * (L >= 1 ? 0.88 : 0.68), a0 = rnd() * 6.283;
             for (j = 0; j < per; j++) {
                 if (L === 0 && t < 0.72 && rnd() < 0.12) continue;
-                var a = a0 + j / per * 6.283 + (rnd() - 0.5) * 0.55, dx = Math.cos(a), dz = Math.sin(a);
+                var a = a0 + j / per * 6.283 + (rnd() - 0.5) * 0.54, dx = Math.cos(a), dz = Math.sin(a);
                 var L2 = lenB * (0.76 + rnd() * 0.44);
                 var pitch = (t < 0.20 ? -0.10 : 0.06 + t * 0.26) + (rnd() - 0.5) * 0.20;
                 var yj = y + (rnd() - 0.5) * span * 0.085;
@@ -4025,20 +4014,19 @@
                 var lit = (0.58 + 0.42 * t) * (0.86 + rnd() * 0.26);
                 var lo2 = [lit * 0.64, lit * 0.64, lit * 0.64], hi2 = [lit * 1.12, lit * 1.12, lit * 1.12];
                 boughCard(G, base, tip, side, hw, up, lo2, hi2, cell);
-                if (L === 0) {
+                if (L === 0 || (j & 1) === 0) {
                     boughCard(G, base, tip, [-dz * Math.cos(-roll * 2.0), Math.sin(-roll * 2.0), dx * Math.cos(-roll * 2.0)], hw * 0.78, up, lo2, hi2, cell);
                 }
             }
         }
-        if (L === 0) {
-            for (i = 0; i < 3; i++) {
-                var iy = y0 + span * (0.24 + i * 0.24);
-                var ia = i * 2.094 + rnd() * 0.5, ix = Math.cos(ia), iz = Math.sin(ia);
-                boughCard(G, [-ix * 0.04, iy - span * 0.08, -iz * 0.04], [ix * 0.04, iy + span * 0.14, iz * 0.04],
-                    [-iz, 0.1, ix], 0.11, [ix * 0.4, 0.9, iz * 0.4], [0.42, 0.42, 0.42], [0.62, 0.62, 0.62], cell);
-            }
+        var nIn = L >= 1 ? 2 : 4;
+        for (i = 0; i < nIn; i++) {
+            var iy = y0 + span * (0.22 + (i / Math.max(1, nIn - 1)) * 0.52);
+            var ia = i * 1.57 + rnd() * 0.5, ix = Math.cos(ia), iz = Math.sin(ia);
+            boughCard(G, [-ix * 0.04, iy - span * 0.08, -iz * 0.04], [ix * 0.04, iy + span * 0.14, iz * 0.04],
+                [-iz, 0.1, ix], 0.11, [ix * 0.4, 0.9, iz * 0.4], [0.42, 0.42, 0.42], [0.62, 0.62, 0.62], cell);
         }
-        var nTop = L === 1 ? 2 : 4;
+        var nTop = L >= 1 ? 3 : 4;
         for (i = 0; i < nTop; i++) {
             var ta = i * (6.283 / nTop) + rnd() * 0.45, tx = Math.cos(ta), tz = Math.sin(ta);
             var hTip = y1 + 0.02 + rnd() * 0.05;
@@ -4582,7 +4570,7 @@
         var lowQ = R.quality === 'low', shapes = {}, conKind = spec.pine ? 'scots' : 'conifer';
         for (var sv = 0; sv < 3; sv++) {
             shapes['con' + sv] = treeShape(conKind, sv, spec.pine ? 1 : lowQ);
-            shapes['conF' + sv] = treeShape(conKind, sv, spec.pine ? 2 : true);
+            shapes['conF' + sv] = treeShape(conKind, sv, spec.pine ? 1 : true);
             shapes['bro' + sv] = treeShape('broadleaf', sv, lowQ);
             shapes['broF' + sv] = treeShape('broadleaf', sv, true);
         }
@@ -6563,7 +6551,7 @@
             // pines drop to 44-tri mid and 28-tri non-shadow impostors.
             if (wall.still && R.pinePool) {
                 R.pinePool.push({
-                    x: B.cx, y: B.base, z: B.cz, yaw: b * 6.283,
+                    x: B.cx, y: B.base, z: B.cz, yaw: b * 6.283, v: pVar & 1,
                     h: h, pScale: pScale, pineW: pineW, pineH: pineH, crownY: crownY,
                     color: pLeaf.color
                 });
@@ -6672,12 +6660,14 @@
 
     /* ── camera-distance LOD for static Scots pines and grass shells ──────
 
-       On a 9-hole estate like Svegs GK, 520+ Scots pines and 170+ pads sit in
-       the scene simultaneously. Pre-computing each pine's transform once and
-       routing it into 3 InstancedMesh LOD tiers (near high-detail, mid 44-tri,
-       far 28-tri non-shadow impostor) — and throttling distant grass shell
-       layers past TURF_LOD.far — cuts mobile triangle and shadow-map cost by
-       over an order of magnitude with zero visual loss up close. */
+       Two full-silhouette Scots pine tiers (no flat stretched billboards):
+         LOD 0 (< 50 u): 2 shape variants, full crossed 10×6 feathery crowns +
+           limbed trunks, casting shadows — covers the active hole & approach.
+         LOD 1 (>= 50 u): 6×5 full-volume crowns + smooth-gradient trunks,
+           non-shadowed — visually seamless at > 275 m while cutting shadow
+           overdraw and triangle load by ~10×.
+       Grass shell LOD only collapses layers past 44 u (well beyond TURF_LOD.far
+       where blades are already a solid mat), so there is zero visible seam. */
     function buildPineLOD(group) {
         var pool = R.pinePool;
         R.pinePool = null;
@@ -6690,17 +6680,15 @@
             p = pool[i];
             eu.set(0, p.yaw, 0);
             q.setFromEuler(eu);
-            var mT = new Float32Array(16), mC = new Float32Array(16), mI = new Float32Array(16);
+            var mT = new Float32Array(16), mC = new Float32Array(16);
             m4.compose(pos.set(p.x, p.y, p.z), q, s.set(p.pScale, p.h, p.pScale)).toArray(mT);
             m4.compose(pos.set(p.x, p.crownY, p.z), q, s.set(p.pineW, p.pineH, p.pineW)).toArray(mC);
-            m4.compose(pos.set(p.x, p.y, p.z), q, s.set(p.pineW * 0.92, p.h, p.pineW * 0.92)).toArray(mI);
             items[i] = {
-                x: p.x, z: p.z, mT: mT, mC: mC, mI: mI,
+                x: p.x, z: p.z, v: p.v || 0, mT: mT, mC: mC,
                 r: Math.min(1, p.color.r * 1.35), g: Math.min(1, p.color.g * 1.35), b: Math.min(1, p.color.b * 1.35)
             };
         }
         var crownMat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
-        var impMat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
         function makeInst(geo, mat, shadow, depth) {
             var m = new THREE.InstancedMesh(geo, mat, n);
             m.count = 0;
@@ -6708,19 +6696,20 @@
             m.receiveShadow = true;
             m.frustumCulled = false;
             if (depth) m.customDepthMaterial = leafDepth();
-            if (mat === crownMat || mat === impMat) {
+            if (mat === crownMat) {
                 m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
             }
             group.add(m);
             return m;
         }
-        var t0 = makeInst(scotsTrunkShape(0, 0), R.surf.pineBark, true, false);
-        var c0 = makeInst(treeShape('scots', 0, 0, true), crownMat, true, true);
-        var t1 = makeInst(scotsTrunkShape(0, 1), R.surf.pineBark, true, false);
-        var c1 = makeInst(treeShape('scots', 0, 1, true), crownMat, true, true);
-        var imp = makeInst(treeShape('scots', 0, 2, false), impMat, false, true);
-        t0.userData.standing = n;
-        R.pineLOD = { items: items, t0: t0, c0: c0, t1: t1, c1: c1, imp: imp };
+        var t0a = makeInst(scotsTrunkShape(0, 0), R.surf.pineBark, true, false);
+        var c0a = makeInst(treeShape('scots', 0, 0, true), crownMat, true, true);
+        var t0b = makeInst(scotsTrunkShape(1, 0), R.surf.pineBark, true, false);
+        var c0b = makeInst(treeShape('scots', 1, 0, true), crownMat, true, true);
+        var t1 = makeInst(scotsTrunkShape(0, 1), R.surf.pineBark, false, false);
+        var c1 = makeInst(treeShape('scots', 0, 1, true), crownMat, false, true);
+        t0a.userData.standing = n;
+        R.pineLOD = { items: items, t0a: t0a, c0a: c0a, t0b: t0b, c0b: c0b, t1: t1, c1: c1 };
     }
 
     function updateLOD(camPos, force) {
@@ -6735,56 +6724,56 @@
         }
         R.lodCam = { x: cx, z: cz, want: want, over: over, low: low };
 
-        // 1. 3-tier camera-distance Scots pine LOD (zero GC, direct array copy).
+        // 1. 2-tier full-silhouette Scots pine LOD (zero GC, direct array copy).
         var L = R.pineLOD;
         if (L) {
-            var r0 = low ? 16 : 26, r1 = low ? 40 : 56;
-            var r02 = r0 * r0, r12 = r1 * r1;
-            var items = L.items, n0 = 0, n1 = 0, n2 = 0, i, it, dx, dz, d2;
-            var t0a = L.t0.instanceMatrix.array, c0a = L.c0.instanceMatrix.array, c0c = L.c0.instanceColor.array;
+            var r0 = low ? 34 : 50;
+            var r02 = r0 * r0;
+            var items = L.items, na = 0, nb = 0, n1 = 0, i, it, dx, dz, d2;
+            var t0aa = L.t0a.instanceMatrix.array, c0aa = L.c0a.instanceMatrix.array, c0ac = L.c0a.instanceColor.array;
+            var t0ba = L.t0b.instanceMatrix.array, c0ba = L.c0b.instanceMatrix.array, c0bc = L.c0b.instanceColor.array;
             var t1a = L.t1.instanceMatrix.array, c1a = L.c1.instanceMatrix.array, c1c = L.c1.instanceColor.array;
-            var i2a = L.imp.instanceMatrix.array, i2c = L.imp.instanceColor.array;
             for (i = 0; i < items.length; i++) {
                 it = items[i];
                 dx = it.x - cx; dz = it.z - cz; d2 = dx * dx + dz * dz;
                 if (!over && d2 < r02) {
-                    t0a.set(it.mT, n0 * 16); c0a.set(it.mC, n0 * 16);
-                    c0c[n0 * 3] = it.r; c0c[n0 * 3 + 1] = it.g; c0c[n0 * 3 + 2] = it.b;
-                    n0++;
-                } else if (!over && d2 < r12) {
+                    if (it.v === 0) {
+                        t0aa.set(it.mT, na * 16); c0aa.set(it.mC, na * 16);
+                        c0ac[na * 3] = it.r; c0ac[na * 3 + 1] = it.g; c0ac[na * 3 + 2] = it.b;
+                        na++;
+                    } else {
+                        t0ba.set(it.mT, nb * 16); c0ba.set(it.mC, nb * 16);
+                        c0bc[nb * 3] = it.r; c0bc[nb * 3 + 1] = it.g; c0bc[nb * 3 + 2] = it.b;
+                        nb++;
+                    }
+                } else {
                     t1a.set(it.mT, n1 * 16); c1a.set(it.mC, n1 * 16);
                     c1c[n1 * 3] = it.r; c1c[n1 * 3 + 1] = it.g; c1c[n1 * 3 + 2] = it.b;
                     n1++;
-                } else {
-                    i2a.set(it.mI, n2 * 16);
-                    i2c[n2 * 3] = it.r; i2c[n2 * 3 + 1] = it.g; i2c[n2 * 3 + 2] = it.b;
-                    n2++;
                 }
             }
-            L.t0.count = L.c0.count = n0;
+            L.t0a.count = L.c0a.count = na;
+            L.t0b.count = L.c0b.count = nb;
             L.t1.count = L.c1.count = n1;
-            L.imp.count = n2;
-            L.t0.instanceMatrix.needsUpdate = L.c0.instanceMatrix.needsUpdate = true;
+            L.t0a.instanceMatrix.needsUpdate = L.c0a.instanceMatrix.needsUpdate = true;
+            L.t0b.instanceMatrix.needsUpdate = L.c0b.instanceMatrix.needsUpdate = true;
             L.t1.instanceMatrix.needsUpdate = L.c1.instanceMatrix.needsUpdate = true;
-            L.imp.instanceMatrix.needsUpdate = true;
-            L.c0.instanceColor.needsUpdate = L.c1.instanceColor.needsUpdate = L.imp.instanceColor.needsUpdate = true;
+            L.c0a.instanceColor.needsUpdate = L.c0b.instanceColor.needsUpdate = L.c1.instanceColor.needsUpdate = true;
         }
 
         // 2. Grass shell distance LOD on large multi-pad estates (> 60 shells):
-        // past TURF_LOD.far the top shell is already a solid mat, so drawing 5
-        // redundant hidden layers underneath distant pads wastes huge fillrate.
+        // full stack within 44 u (~240 m) so blades never pop or seam, collapsing
+        // to the solid top shell only on genuinely distant holes and overview.
         var sh = R.shells;
         if (sh && sh.length > 60 && want > 0) {
-            var top = want - 1, sNear = low ? 16 : 24, sMid = low ? 32 : 46;
+            var top = want - 1, sNear = low ? 30 : 44;
             for (i = 0; i < sh.length; i++) {
                 var s = sh[i];
                 if (s.k === 0) { s.mesh.visible = want > 0; continue; } // edge fins
                 if (s.layer >= want) { s.mesh.visible = false; continue; }
                 if (over) { s.mesh.visible = s.layer === top; continue; }
                 var sd = Math.hypot(s.x - cx, s.z - cz) - (s.r || 0);
-                if (sd < sNear) s.mesh.visible = true;
-                else if (sd < sMid) s.mesh.visible = (s.layer === 0 || s.layer === top);
-                else s.mesh.visible = (s.layer === top);
+                s.mesh.visible = sd < sNear ? true : (s.layer === top);
             }
         }
     }

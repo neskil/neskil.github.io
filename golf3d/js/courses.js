@@ -11474,8 +11474,8 @@
             var tx = t.x + t.w / 2, tz = t.z + t.d / 2;
             var u = Math.max(0, Math.min(1, ((tx - hx0) * hdx + (tz - hz0) * hdz) / hLen2));
             var dist = Math.hypot(tx - (hx0 + hdx * u), tz - (hz0 + hdz * u));
-            if (dist > 28) return;
-            if (dist > 14 && (ti & 1)) return;
+            if (dist > 34) return;
+            if (dist > 18 && (ti & 1)) return;
             var nearTee = S.holes.some(function (q) {
                 var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz) || 1;
                 var rx = tx - q.tee.x, rz = tz - q.tee.z;
