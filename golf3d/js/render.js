@@ -1492,6 +1492,448 @@
        Only what is still. A gate, a blade or a flipper is placed every
        frame (R.movers) and a tree's crown leans in the wind (R.canopies);
        those stay meshes of their own. */
+    /* ── spatial chunking & camera-frustum culling for large estates ─────
+
+       Three.js r128 does not frustum-cull InstancedMesh against instance
+       bounds, and merging an entire 1.3 km estate into a single geometry
+       prevents frustum culling in both the main camera and shadow passes.
+       Grouping static instances/meshes into ~32–48 u spatial cells and
+       testing each cell's bounding sphere against the active camera frustum
+       (with a shadow-reach margin inside the sun's shadow box) skips
+       off-screen woods, bushes, distant props, pads and shells cleanly. */
+    var _cullFrust = new THREE.Frustum(), _cullProj = new THREE.Matrix4();
+    var _cullSph = new THREE.Sphere(), _cullV = new THREE.Vector3();
+    var _cullFwd = new THREE.Vector3(), _cullMat4 = new THREE.Matrix4();
+
+    function registerCull(obj, cx, cy, cz, r, opts) {
+        if (!R.cullChunks) R.cullChunks = [];
+        var o = opts || {};
+        R.cullChunks.push({
+            mesh: obj, cx: cx, cy: cy, cz: cz, r: r,
+            shadow: o.shadow !== undefined ? !!o.shadow : !!obj.castShadow,
+            maxDist: o.maxDist || 0
+        });
+    }
+
+    function sunShadowBounds() {
+        var sun = R.sun;
+        if (!sun || !sun.castShadow || !sun.shadow || !sun.shadow.camera || !sun.target) return null;
+        var span = (sun.shadow.camera.right || 40) + 14;
+        var tx = sun.target.position.x, tz = sun.target.position.z;
+        return { x0: tx - span, x1: tx + span, z0: tz - span, z1: tz + span };
+    }
+
+    function updateCullChunks(cam) {
+        var list = R.cullChunks;
+        if (!list || !list.length || !cam) return;
+        cam.updateMatrixWorld();
+        _cullProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+        _cullFrust.setFromProjectionMatrix(_cullProj);
+        var cx = cam.position.x, cz = cam.position.z;
+        var over = (R.lift || 0) > 0.3;
+        var sb = sunShadowBounds();
+        var i, c, pad, vis, dx, dz;
+        for (i = 0; i < list.length; i++) {
+            c = list[i];
+            if (!c.mesh) continue;
+            if (!over && c.maxDist > 0) {
+                dx = c.cx - cx; dz = c.cz - cz;
+                if (dx * dx + dz * dz > c.maxDist * c.maxDist) {
+                    c.mesh.visible = false;
+                    continue;
+                }
+            }
+            // Shadow casters inside the active sun shadow box keep a wider
+            // margin so an off-screen tree just beside the camera still casts
+            // its shadow into the view.
+            pad = (c.shadow && sb && c.cx + c.r >= sb.x0 && c.cx - c.r <= sb.x1 &&
+                c.cz + c.r >= sb.z0 && c.cz - c.r <= sb.z1) ? 16 : 3.5;
+            _cullSph.center.set(c.cx, c.cy, c.cz);
+            _cullSph.radius = c.r + pad;
+            vis = _cullFrust.intersectsSphere(_cullSph);
+            c.mesh.visible = vis;
+        }
+    }
+
+    // Build ONE InstancedMesh per lot (preserving exact mesh names & full
+    // counts on buildHole for tests). On large estates (> 64 u span, >= 24
+    // instances), register compact typed arrays in R.instCull so updateLOD
+    // packs only in-frustum / in-range instances each time the camera moves —
+    // 1 draw call per lot instead of splitting into hundreds of chunk draws.
+    function buildInstancedChunks(group, geo, mat, entries, name, opts) {
+        var n = entries.length, i, o = opts || {};
+        if (!n) return;
+        var minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        var hasColor = false;
+        for (i = 0; i < n; i++) {
+            var ex = entries[i].x, ez = entries[i].z;
+            if (ex < minX) minX = ex; if (ex > maxX) maxX = ex;
+            if (ez < minZ) minZ = ez; if (ez > maxZ) maxZ = ez;
+            if (entries[i].c) hasColor = true;
+        }
+        var mesh = new THREE.InstancedMesh(geo, mat, n);
+        for (i = 0; i < n; i++) {
+            mesh.setMatrixAt(i, entries[i].m);
+            if (hasColor && entries[i].c) mesh.setColorAt(i, entries[i].c);
+        }
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        if (o.depth) mesh.customDepthMaterial = o.depth;
+        mesh.castShadow = !!o.castShadow;
+        mesh.receiveShadow = o.receiveShadow !== false;
+        mesh.frustumCulled = false;
+        if (name) mesh.name = name;
+        group.add(mesh);
+
+        if (n >= 24 && Math.max(maxX - minX, maxZ - minZ) > 64) {
+            var m16 = new Float32Array(n * 16);
+            var xs = new Float32Array(n), ys = new Float32Array(n), zs = new Float32Array(n);
+            var c3 = hasColor ? new Float32Array(n * 3) : null;
+            for (i = 0; i < n; i++) {
+                var it = entries[i];
+                it.m.toArray(m16, i * 16);
+                xs[i] = it.x; ys[i] = it.y; zs[i] = it.z;
+                if (c3 && it.c) {
+                    c3[i * 3] = it.c.r; c3[i * 3 + 1] = it.c.g; c3[i * 3 + 2] = it.c.b;
+                }
+            }
+            if (!R.instCull) R.instCull = [];
+            R.instCull.push({
+                mesh: mesh, n: n, m16: m16, c3: c3, xs: xs, ys: ys, zs: zs,
+                yOff: o.yOff || 2, r: (o.yRad || 4) + (o.padR || 3),
+                shadow: !!o.castShadow, maxDist: o.maxDist || 0
+            });
+        }
+    }
+
+    function updateInstCull(cx, cz, over, hasFrust, sb) {
+        var list = R.instCull;
+        if (!list || !list.length) return;
+        var fogLim = (R.fogFar || 180) + 18;
+        var k, L, mesh, n, m16, c3, xs, ys, zs, outM, outC, out, i, r, yOff, sh, maxD, maxD2, dx, dz, inF, inSh, x, z;
+        for (k = 0; k < list.length; k++) {
+            L = list[k];
+            mesh = L.mesh;
+            if (!mesh) continue;
+            n = L.n; m16 = L.m16; c3 = L.c3;
+            outM = mesh.instanceMatrix.array;
+            outC = c3 && mesh.instanceColor ? mesh.instanceColor.array : null;
+            if (!hasFrust) {
+                if (mesh.count !== n || !mesh.visible) {
+                    outM.set(m16);
+                    if (outC) outC.set(c3);
+                    mesh.count = n;
+                    mesh.visible = true;
+                    mesh.instanceMatrix.needsUpdate = true;
+                    if (outC) mesh.instanceColor.needsUpdate = true;
+                }
+                continue;
+            }
+            xs = L.xs; ys = L.ys; zs = L.zs;
+            r = L.r; yOff = L.yOff; sh = L.shadow && !over && !!sb;
+            maxD = over ? 0 : (L.maxDist > 0 ? Math.min(L.maxDist, fogLim) : fogLim);
+            maxD2 = maxD * maxD;
+            out = 0;
+            for (i = 0; i < n; i++) {
+                x = xs[i]; z = zs[i];
+                if (maxD > 0) {
+                    dx = x - cx; dz = z - cz;
+                    if (dx * dx + dz * dz > maxD2) continue;
+                }
+                _cullSph.center.set(x, ys[i] + yOff, z);
+                _cullSph.radius = r + 5;
+                inF = _cullFrust.intersectsSphere(_cullSph);
+                if (!inF) {
+                    if (!sh) continue;
+                    inSh = x + r >= sb.x0 && x - r <= sb.x1 && z + r >= sb.z0 && z - r <= sb.z1;
+                    if (!inSh) continue;
+                }
+                outM.set(m16.subarray(i * 16, i * 16 + 16), out * 16);
+                if (outC) {
+                    outC[out * 3] = c3[i * 3];
+                    outC[out * 3 + 1] = c3[i * 3 + 1];
+                    outC[out * 3 + 2] = c3[i * 3 + 2];
+                }
+                out++;
+            }
+            mesh.count = out;
+            mesh.visible = out > 0;
+            mesh.instanceMatrix.needsUpdate = true;
+            if (outC) mesh.instanceColor.needsUpdate = true;
+        }
+    }
+
+    // Merge world-space shoreSheet BufferGeometries (position, shore, optional flow).
+    function mergeWaterSheets(parts) {
+        var verts = 0, idx = 0, i, k, g, pos, sh, fl, ix, hasFlow = false;
+        for (i = 0; i < parts.length; i++) {
+            g = parts[i];
+            pos = g.attributes.position;
+            verts += pos.count;
+            idx += g.index ? g.index.count : pos.count;
+            if (g.attributes.flow) hasFlow = true;
+        }
+        var P3 = new Float32Array(verts * 3), S4 = new Float32Array(verts * 4);
+        var F2 = hasFlow ? new Float32Array(verts * 2) : null;
+        var I = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
+        var at = 0, ia = 0;
+        for (i = 0; i < parts.length; i++) {
+            g = parts[i];
+            pos = g.attributes.position; sh = g.attributes.shore; fl = g.attributes.flow; ix = g.index;
+            P3.set(pos.array, at * 3);
+            if (sh) S4.set(sh.array, at * 4);
+            if (F2 && fl) F2.set(fl.array, at * 2);
+            if (ix) for (k = 0; k < ix.count; k++) I[ia++] = ix.getX(k) + at;
+            else for (k = 0; k < pos.count; k++) I[ia++] = at + k;
+            at += pos.count;
+            g.dispose();
+        }
+        var out = new THREE.BufferGeometry();
+        out.setAttribute('position', new THREE.BufferAttribute(P3, 3));
+        out.setAttribute('shore', new THREE.BufferAttribute(S4, 4));
+        if (F2) out.setAttribute('flow', new THREE.BufferAttribute(F2, 2));
+        out.setIndex(new THREE.BufferAttribute(I, 1));
+        out.computeBoundingSphere();
+        return out;
+    }
+
+    // Open-top box geometry (5 faces, no +y lid) so water murk sides draw in
+    // 1 single-material draw call instead of 5 multi-material box groups.
+    function openTopBoxGeo(w, h, d) {
+        var g = new THREE.BoxGeometry(w, h, d);
+        var ix = g.index, arr = ix.array, out = new Uint16Array(30), o = 0, i;
+        // BoxGeometry groups: 0:+x (0..5), 1:-x (6..11), 2:+y (12..17), 3:-y (18..23), 4:+z (24..29), 5:-z (30..35)
+        for (i = 0; i < 36; i++) {
+            if (i >= 12 && i < 18) continue;
+            out[o++] = arr[i];
+        }
+        g.setIndex(new THREE.BufferAttribute(out, 1));
+        g.clearGroups();
+        return g;
+    }
+
+    function flushWaterBatch(group) {
+        var wb = R.waterBatch, wsb = R.waterSheetBatch, bs = R.burnShores, br = R.burnReeds;
+        var key, lot, geo, mesh, k, i, o, verts, idx, P3, C4, N3, I, at, ia;
+        R.waterBatch = null;
+        R.waterSheetBatch = null;
+        R.burnShores = null;
+        R.burnReeds = null;
+        for (key in wb || {}) {
+            lot = wb[key];
+            if (!lot.parts.length) continue;
+            geo = mergePlacedGeos(lot.parts, 0, 0, 0);
+            mesh = new THREE.Mesh(geo, lot.mat);
+            mesh.receiveShadow = !!lot.receiveShadow;
+            mesh.castShadow = false;
+            mesh.frustumCulled = true;
+            group.add(mesh);
+        }
+        for (key in wsb || {}) {
+            lot = wsb[key];
+            if (!lot.parts.length) continue;
+            geo = mergeWaterSheets(lot.parts);
+            mesh = new THREE.Mesh(geo, lot.mat);
+            mesh.name = 'pond-water';
+            mesh.frustumCulled = true;
+            group.add(mesh);
+        }
+        if (bs) {
+            var shoreMat = new THREE.MeshLambertMaterial({
+                vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+                polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+            });
+            for (key in bs) {
+                lot = bs[key];
+                if (!lot.length) continue;
+                verts = 0; idx = 0;
+                for (i = 0; i < lot.length; i++) { verts += lot[i].pos.length / 3; idx += lot[i].idx.length; }
+                P3 = new Float32Array(verts * 3); C4 = new Float32Array(verts * 4); N3 = new Float32Array(verts * 3);
+                I = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
+                at = 0; ia = 0;
+                for (i = 0; i < lot.length; i++) {
+                    o = lot[i];
+                    P3.set(o.pos, at * 3);
+                    C4.set(o.col, at * 4);
+                    for (k = 0; k < o.idx.length; k++) I[ia++] = o.idx[k] + at;
+                    at += o.pos.length / 3;
+                }
+                for (k = 1; k < N3.length; k += 3) N3[k] = 1;
+                geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(P3, 3));
+                geo.setAttribute('color', new THREE.BufferAttribute(C4, 4));
+                geo.setAttribute('normal', new THREE.BufferAttribute(N3, 3));
+                geo.setIndex(new THREE.BufferAttribute(I, 1));
+                geo.computeBoundingSphere();
+                mesh = new THREE.Mesh(geo, shoreMat);
+                mesh.receiveShadow = true;
+                mesh.renderOrder = 1;
+                mesh.name = 'burn-shore';
+                mesh.frustumCulled = true;
+                group.add(mesh);
+            }
+        }
+        if (br && br.length) {
+            var reedGeo = new THREE.ConeGeometry(0.06, 1, 3, 1);
+            reedGeo.translate(0, 0.5, 0);
+            buildInstancedChunks(group, reedGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), br, 'burn-reeds', {
+                castShadow: true, receiveShadow: true, yOff: 0.4, yRad: 1, padR: 2, maxDist: 85
+            });
+        }
+    }
+
+    // Merge static same-material direct Mesh children inside an estate decor
+    // group (farmhouse, clubhouse, pylon, bale, sleeper, etc.) in local space
+    // so a 44-box clubhouse draws in 4 calls instead of 44 (x2 with shadows).
+    function mergeStaticGroup(dg) {
+        var lots = {}, ch = dg.children.slice(), i, c, g, k, mat, key;
+        for (i = 0; i < ch.length; i++) {
+            c = ch[i];
+            if (!c.isMesh || c.isInstancedMesh || !c.geometry || !c.material || Array.isArray(c.material)) continue;
+            mat = c.material;
+            if (mat.type !== 'MeshLambertMaterial' || mat.transparent || mat.vertexColors || c.customDepthMaterial) continue;
+            g = c.geometry;
+            if (!g.attributes.position || !g.attributes.normal || g.attributes.color) continue;
+            key = mat.uuid + '|' + (c.castShadow ? 1 : 0) + '|' + (c.receiveShadow ? 1 : 0);
+            (lots[key] || (lots[key] = { mat: mat, cs: c.castShadow, rs: c.receiveShadow, list: [] })).list.push(c);
+        }
+        for (key in lots) {
+            var lot = lots[key], list = lot.list;
+            if (list.length < 2) continue;
+            var verts = 0, idx = 0, hasUv = true;
+            for (i = 0; i < list.length; i++) {
+                g = list[i].geometry;
+                verts += g.attributes.position.count;
+                idx += g.index ? g.index.count : g.attributes.position.count;
+                if (!g.attributes.uv) hasUv = false;
+            }
+            var P3 = new Float32Array(verts * 3), N3 = new Float32Array(verts * 3);
+            var U2 = hasUv ? new Float32Array(verts * 2) : null;
+            var I = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
+            var at = 0, ia = 0;
+            for (i = 0; i < list.length; i++) {
+                c = list[i]; g = c.geometry;
+                c.updateMatrix();
+                _sn.getNormalMatrix(c.matrix);
+                var pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, ix = g.index;
+                for (k = 0; k < pos.count; k++) {
+                    _sv.fromBufferAttribute(pos, k).applyMatrix4(c.matrix);
+                    P3[(at + k) * 3] = _sv.x; P3[(at + k) * 3 + 1] = _sv.y; P3[(at + k) * 3 + 2] = _sv.z;
+                    _sv.fromBufferAttribute(nor, k).applyMatrix3(_sn).normalize();
+                    N3[(at + k) * 3] = _sv.x; N3[(at + k) * 3 + 1] = _sv.y; N3[(at + k) * 3 + 2] = _sv.z;
+                    if (U2 && uv) { U2[(at + k) * 2] = uv.getX(k); U2[(at + k) * 2 + 1] = uv.getY(k); }
+                }
+                if (ix) for (k = 0; k < ix.count; k++) I[ia++] = ix.getX(k) + at;
+                else for (k = 0; k < pos.count; k++) I[ia++] = at + k;
+                at += pos.count;
+                dg.remove(c);
+                g.dispose();
+            }
+            var out = new THREE.BufferGeometry();
+            out.setAttribute('position', new THREE.BufferAttribute(P3, 3));
+            out.setAttribute('normal', new THREE.BufferAttribute(N3, 3));
+            if (U2) out.setAttribute('uv', new THREE.BufferAttribute(U2, 2));
+            out.setIndex(new THREE.BufferAttribute(I, 1));
+            out.computeBoundingSphere();
+            var m = new THREE.Mesh(out, lot.mat);
+            m.castShadow = lot.cs;
+            m.receiveShadow = lot.rs;
+            dg.add(m);
+        }
+    }
+
+    // Merge a list of BufferGeometry pieces translated by (ox, oy, oz) into one
+    // indexed BufferGeometry (all pieces share the same material).
+    function mergePlacedGeos(parts, shiftX, shiftY, shiftZ) {
+        var verts = 0, idx = 0, i, k, p, g, pos, nor, uv, ix;
+        for (i = 0; i < parts.length; i++) {
+            g = parts[i].geo;
+            pos = g.attributes.position;
+            verts += pos.count;
+            idx += g.index ? g.index.count : pos.count;
+        }
+        var P3 = new Float32Array(verts * 3), N3 = new Float32Array(verts * 3), U2 = new Float32Array(verts * 2);
+        var I = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
+        var at = 0, ia = 0, sx = shiftX || 0, sy = shiftY || 0, sz = shiftZ || 0;
+        for (i = 0; i < parts.length; i++) {
+            p = parts[i]; g = p.geo;
+            pos = g.attributes.position; nor = g.attributes.normal; uv = g.attributes.uv; ix = g.index;
+            var dx = p.x - sx, dy = p.y - sy, dz = p.z - sz;
+            for (k = 0; k < pos.count; k++) {
+                P3[(at + k) * 3] = pos.getX(k) + dx;
+                P3[(at + k) * 3 + 1] = pos.getY(k) + dy;
+                P3[(at + k) * 3 + 2] = pos.getZ(k) + dz;
+                if (nor) {
+                    N3[(at + k) * 3] = nor.getX(k);
+                    N3[(at + k) * 3 + 1] = nor.getY(k);
+                    N3[(at + k) * 3 + 2] = nor.getZ(k);
+                }
+                if (uv) {
+                    U2[(at + k) * 2] = uv.getX(k);
+                    U2[(at + k) * 2 + 1] = uv.getY(k);
+                }
+            }
+            if (ix) for (k = 0; k < ix.count; k++) I[ia++] = ix.getX(k) + at;
+            else for (k = 0; k < pos.count; k++) I[ia++] = at + k;
+            at += pos.count;
+            g.dispose();
+        }
+        var out = new THREE.BufferGeometry();
+        out.setAttribute('position', new THREE.BufferAttribute(P3, 3));
+        out.setAttribute('normal', new THREE.BufferAttribute(N3, 3));
+        out.setAttribute('uv', new THREE.BufferAttribute(U2, 2));
+        out.setIndex(new THREE.BufferAttribute(I, 1));
+        out.computeBoundingSphere();
+        return out;
+    }
+
+    function flushPadBatch(group) {
+        var batch = R.padBatch, key, lot, mesh, geo;
+        R.padBatch = null;
+        for (key in batch || {}) {
+            lot = batch[key];
+            if (!lot.parts.length) continue;
+            geo = mergePlacedGeos(lot.parts, 0, 0, 0);
+            mesh = new THREE.Mesh(geo, lot.mat);
+            mesh.receiveShadow = true;
+            mesh.castShadow = false;
+            mesh.frustumCulled = true;
+            group.add(mesh);
+        }
+    }
+
+    function flushShellBatch(group) {
+        var batch = R.shellBatch, key, lot, i, sx, sz, n, p, geo, mesh, maxR;
+        R.shellBatch = null;
+        for (key in batch || {}) {
+            lot = batch[key];
+            n = lot.parts.length;
+            if (!n) continue;
+            sx = 0; sz = 0;
+            for (i = 0; i < n; i++) { sx += lot.parts[i].x; sz += lot.parts[i].z; }
+            sx /= n; sz /= n;
+            maxR = 0;
+            for (i = 0; i < n; i++) {
+                p = lot.parts[i];
+                maxR = Math.max(maxR, Math.hypot(p.x - sx, p.z - sz) + (p.r || 0));
+            }
+            geo = mergePlacedGeos(lot.parts, sx, 0, sz);
+            mesh = new THREE.Mesh(geo, lot.mat);
+            mesh.position.set(sx, 0, sz);
+            mesh.receiveShadow = true;
+            mesh.renderOrder = 1;
+            mesh.visible = lot.layer < shellCountFor();
+            mesh.frustumCulled = true;
+            mesh.matrixAutoUpdate = false;
+            mesh.updateMatrix();
+            group.add(mesh);
+            R.shells.push({
+                mesh: mesh, x: sx, z: sz, r: maxR, layer: lot.layer, batched: true,
+                k: lot.k, phase: (sx * 0.7 + sz * 1.3) % 6.283 + lot.f * 1.4
+            });
+        }
+    }
+
     var _standAt = new THREE.Object3D();
     function stand(group, geo, mat, x, y, z, rx, ry, rz, sx, sy, sz) {
         if (!R.standing) {
@@ -1511,7 +1953,7 @@
         _standAt.updateMatrix();
         var lot = R.standing[mat.uuid] || (R.standing[mat.uuid] = { mat: mat, parts: [], verts: 0, idx: 0 });
         var n = geo.attributes.position.count;
-        lot.parts.push({ geo: geo, m: _standAt.matrix.clone() });
+        lot.parts.push({ geo: geo, m: _standAt.matrix.clone(), x: x, z: z });
         lot.verts += n;
         lot.idx += geo.index ? geo.index.count : n;
     }
@@ -1522,55 +1964,83 @@
         R.standing = null;
         for (key in lots || {}) {
             lot = lots[key];
-            var P3 = new Float32Array(lot.verts * 3), N3 = new Float32Array(lot.verts * 3);
-            var U2 = new Float32Array(lot.verts * 2);
-            /* A leaf-card crown (addTree, a thicket's) carries its shade in
-               its vertex colours and which part is leaf in `aLeaf`; a
-               material that reads colours gets them merged too. */
-            var C3 = lot.mat.vertexColors ? new Float32Array(lot.verts * 3) : null;
-            var L1 = C3 ? new Float32Array(lot.verts) : null, col, lf;
-            var I = lot.verts > 65535 ? new Uint32Array(lot.idx) : new Uint16Array(lot.idx);
-            at = 0; ia = 0;
+            // On large estates (> 56 u span, >= 24 pieces), split into 36×36 u
+            // spatial cells so Three.js frustum-culls each chunk in both the
+            // main camera pass and the sun's shadow pass.
+            var minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
             for (i = 0; i < lot.parts.length; i++) {
                 part = lot.parts[i];
-                pos = part.geo.attributes.position; nor = part.geo.attributes.normal;
-                uv = part.geo.attributes.uv; ix = part.geo.index;
-                col = part.geo.attributes.color; lf = part.geo.attributes.aLeaf;
-                _sn.getNormalMatrix(part.m);
-                for (k = 0; k < pos.count; k++) {
-                    _sv.fromBufferAttribute(pos, k).applyMatrix4(part.m);
-                    P3[(at + k) * 3] = _sv.x; P3[(at + k) * 3 + 1] = _sv.y; P3[(at + k) * 3 + 2] = _sv.z;
-                    if (nor) {
-                        _sv.fromBufferAttribute(nor, k).applyMatrix3(_sn).normalize();
-                        N3[(at + k) * 3] = _sv.x; N3[(at + k) * 3 + 1] = _sv.y; N3[(at + k) * 3 + 2] = _sv.z;
-                    }
-                    if (uv) { U2[(at + k) * 2] = uv.getX(k); U2[(at + k) * 2 + 1] = uv.getY(k); }
-                    if (C3) {
-                        C3[(at + k) * 3] = col ? col.getX(k) : 1; C3[(at + k) * 3 + 1] = col ? col.getY(k) : 1;
-                        C3[(at + k) * 3 + 2] = col ? col.getZ(k) : 1;
-                        L1[at + k] = lf ? lf.getX(k) : 1;
-                    }
+                if (part.x < minX) minX = part.x; if (part.x > maxX) maxX = part.x;
+                if (part.z < minZ) minZ = part.z; if (part.z > maxZ) maxZ = part.z;
+            }
+            var cells = {};
+            if (lot.parts.length >= 24 && Math.max(maxX - minX, maxZ - minZ) > 56) {
+                for (i = 0; i < lot.parts.length; i++) {
+                    part = lot.parts[i];
+                    var ck = Math.floor(part.x / 36) + ',' + Math.floor(part.z / 36);
+                    var cl = cells[ck] || (cells[ck] = { parts: [], verts: 0, idx: 0 });
+                    var pn = part.geo.attributes.position.count;
+                    cl.parts.push(part);
+                    cl.verts += pn;
+                    cl.idx += part.geo.index ? part.geo.index.count : pn;
                 }
-                if (ix) for (k = 0; k < ix.count; k++) I[ia++] = ix.getX(k) + at;
-                else for (k = 0; k < pos.count; k++) I[ia++] = at + k;
-                at += pos.count;
-                part.geo.dispose();
+            } else {
+                cells['0'] = lot;
             }
-            geo = new THREE.BufferGeometry();
-            geo.setAttribute('position', new THREE.BufferAttribute(P3, 3));
-            geo.setAttribute('normal', new THREE.BufferAttribute(N3, 3));
-            geo.setAttribute('uv', new THREE.BufferAttribute(U2, 2));
-            if (C3) {
-                geo.setAttribute('color', new THREE.BufferAttribute(C3, 3));
-                geo.setAttribute('aLeaf', new THREE.BufferAttribute(L1, 1));
+            for (var cKey in cells) {
+                var sub = cells[cKey];
+                var P3 = new Float32Array(sub.verts * 3), N3 = new Float32Array(sub.verts * 3);
+                var U2 = new Float32Array(sub.verts * 2);
+                /* A leaf-card crown (addTree, a thicket's) carries its shade in
+                   its vertex colours and which part is leaf in `aLeaf`; a
+                   material that reads colours gets them merged too. */
+                var C3 = lot.mat.vertexColors ? new Float32Array(sub.verts * 3) : null;
+                var L1 = C3 ? new Float32Array(sub.verts) : null, col, lf;
+                var I = sub.verts > 65535 ? new Uint32Array(sub.idx) : new Uint16Array(sub.idx);
+                at = 0; ia = 0;
+                for (i = 0; i < sub.parts.length; i++) {
+                    part = sub.parts[i];
+                    pos = part.geo.attributes.position; nor = part.geo.attributes.normal;
+                    uv = part.geo.attributes.uv; ix = part.geo.index;
+                    col = part.geo.attributes.color; lf = part.geo.attributes.aLeaf;
+                    _sn.getNormalMatrix(part.m);
+                    for (k = 0; k < pos.count; k++) {
+                        _sv.fromBufferAttribute(pos, k).applyMatrix4(part.m);
+                        P3[(at + k) * 3] = _sv.x; P3[(at + k) * 3 + 1] = _sv.y; P3[(at + k) * 3 + 2] = _sv.z;
+                        if (nor) {
+                            _sv.fromBufferAttribute(nor, k).applyMatrix3(_sn).normalize();
+                            N3[(at + k) * 3] = _sv.x; N3[(at + k) * 3 + 1] = _sv.y; N3[(at + k) * 3 + 2] = _sv.z;
+                        }
+                        if (uv) { U2[(at + k) * 2] = uv.getX(k); U2[(at + k) * 2 + 1] = uv.getY(k); }
+                        if (C3) {
+                            C3[(at + k) * 3] = col ? col.getX(k) : 1; C3[(at + k) * 3 + 1] = col ? col.getY(k) : 1;
+                            C3[(at + k) * 3 + 2] = col ? col.getZ(k) : 1;
+                            L1[at + k] = lf ? lf.getX(k) : 1;
+                        }
+                    }
+                    if (ix) for (k = 0; k < ix.count; k++) I[ia++] = ix.getX(k) + at;
+                    else for (k = 0; k < pos.count; k++) I[ia++] = at + k;
+                    at += pos.count;
+                    part.geo.dispose();
+                }
+                geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(P3, 3));
+                geo.setAttribute('normal', new THREE.BufferAttribute(N3, 3));
+                geo.setAttribute('uv', new THREE.BufferAttribute(U2, 2));
+                if (C3) {
+                    geo.setAttribute('color', new THREE.BufferAttribute(C3, 3));
+                    geo.setAttribute('aLeaf', new THREE.BufferAttribute(L1, 1));
+                }
+                geo.setIndex(new THREE.BufferAttribute(I, 1));
+                geo.computeBoundingSphere();
+                mesh = new THREE.Mesh(geo, lot.mat);
+                mesh.castShadow = mesh.receiveShadow = true;
+                mesh.frustumCulled = true;
+                if (lot.mat.alphaTest && lot.mat.map) mesh.customDepthMaterial = leafDepth();
+                // How many things this mesh is, for the inspector and the tests.
+                mesh.userData.standing = sub.parts.length;
+                group.add(mesh);
             }
-            geo.setIndex(new THREE.BufferAttribute(I, 1));
-            mesh = new THREE.Mesh(geo, lot.mat);
-            mesh.castShadow = mesh.receiveShadow = true;
-            if (lot.mat.alphaTest && lot.mat.map) mesh.customDepthMaterial = leafDepth();
-            // How many things this one mesh is, for the inspector and the tests.
-            mesh.userData.standing = lot.parts.length;
-            group.add(mesh);
         }
     }
 
@@ -2586,9 +3056,18 @@
                 geo.applyMatrix4(m);
                 geo.computeVertexNormals();
             }
+            var meshY = cy + (shape || pad.bumps || pad.field ? 0 : height * f) + discLift(pad);
+            if (R.shellBatch && !holed && pad.field && !pad.hover && !pad.ghost) {
+                var sbCell = (i === set.length - 1) ? 32 : 16;
+                var sbKey = pad.kind + '|' + i + '|' + Math.floor(cx / sbCell) + ',' + Math.floor(cz / sbCell);
+                var sbLot = R.shellBatch[sbKey] || (R.shellBatch[sbKey] = {
+                    mat: set[i], layer: i, k: sway * f * f * f, f: f, parts: []
+                });
+                sbLot.parts.push({ geo: geo, x: cx, y: meshY, z: cz, r: Math.hypot(pad.w, pad.d) * 0.5 });
+                continue;
+            }
             var mesh = new THREE.Mesh(geo, set[i]);
-            mesh.position.set(cx, cy + (shape || pad.bumps || pad.field ? 0 : height * f) +
-                discLift(pad), cz);
+            mesh.position.set(cx, meshY, cz);
             // Lit by the sun and darkened by anything standing on the pad, but
             // casting nothing itself: a cut-out shadow needs a depth material
             // of its own, and six of those per pad would cost more than the
@@ -2745,15 +3224,29 @@
        moves at all. Nothing here is simulated; it is the flag's wind read
        twice. */
     function swayShells(wind) {
-        var i, sh, ripple;
+        var i, sh, ripple, cam = R.camera ? R.camera.position : null;
+        var hasCam = !!cam, cx = hasCam ? cam.x : 0, cz = hasCam ? cam.z : 0;
+        var over = (R.lift || 0) > 0.3;
         for (i = 0; i < R.shells.length; i++) {
             sh = R.shells[i];
+            if (!sh.mesh || !sh.mesh.visible || !sh.k) continue;
+            // Beyond ~48 u (~260 m), a 3 cm blade sway is sub-pixel invisible;
+            // skipping distant chunks avoids hundreds of matrix rebuilds.
+            if (hasCam && !over) {
+                var maxR = 48 + (sh.r || 0);
+                var dx = sh.x - cx, dz = sh.z - cz;
+                if (dx * dx + dz * dz > maxR * maxR) continue;
+            }
             // The wave travels along the wind, so its phase has to depend on
             // where the pad is *down* the wind rather than on the clock alone.
             ripple = 0.62 + 0.38 * Math.sin(R.clock * (1.4 + wind.speed * 1.8) +
                 sh.phase - (sh.x * wind.x + sh.z * wind.z) * 0.55);
             sh.mesh.position.x = sh.x + wind.x * sh.k * ripple;
             sh.mesh.position.z = sh.z + wind.z * sh.k * ripple;
+            if (!sh.mesh.matrixAutoUpdate) {
+                sh.mesh.updateMatrix();
+                sh.mesh.updateMatrixWorld(true);
+            }
         }
     }
 
@@ -4233,28 +4726,27 @@
        `list` of { x, y, z, s, yaw, hex }, s the bush's half-width, its
        foot at y. One instanced draw per variant, coloured per bush. */
     R.leafBushes = function (group, list) {
-        var by = [[], [], []], v, i, it, mesh, c = new THREE.Color();
+        var by = [[], [], []], v, i, it, c = new THREE.Color();
         for (i = 0; i < list.length; i++) by[Math.floor(treeHash(list[i].x * 0.7, list[i].z * 1.3) * 3) % 3].push(list[i]);
         for (v = 0; v < 3; v++) {
             if (!by[v].length) continue;
             var mat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
             mat.color.multiplyScalar(1.3);
             addSway(mat, 0.03, 0.1);
-            mesh = new THREE.InstancedMesh(bushShape(v, R.quality === 'low'), mat, by[v].length);
+            var entries = [];
             for (i = 0; i < by[v].length; i++) {
                 it = by[v][i];
                 _fm.makeRotationY(it.yaw || 0);
                 _fm.scale(_fs.set(it.s, it.s * 1.15, it.s));
                 _fm.setPosition(it.x, it.y, it.z);
-                mesh.setMatrixAt(i, _fm);
-                mesh.setColorAt(i, c.setHex(it.hex).multiplyScalar(0.9 + 0.2 * treeHash(it.z, it.x)));
+                entries.push({
+                    m: _fm.clone(), x: it.x, y: it.y, z: it.z,
+                    c: c.setHex(it.hex).multiplyScalar(0.9 + 0.2 * treeHash(it.z, it.x)).clone()
+                });
             }
-            mesh.instanceMatrix.needsUpdate = true;
-            mesh.instanceColor.needsUpdate = true;
-            mesh.customDepthMaterial = leafDepth();
-            mesh.castShadow = mesh.receiveShadow = true;
-            mesh.name = 'shrub-cards';
-            group.add(mesh);
+            buildInstancedChunks(group, bushShape(v, R.quality === 'low'), mat, entries, 'shrub-cards', {
+                castShadow: true, receiveShadow: true, depth: leafDepth(), yOff: 0.6, yRad: 1.5, padR: 2, maxDist: 95
+            });
         }
     };
 
@@ -4394,22 +4886,20 @@
                     vertexColors: !!shapes[lot.shape].attributes.color
                 });
             }
-            mesh = new THREE.InstancedMesh(shapes[lot.shape], mat, lot.m.length);
-            for (i = 0; i < lot.m.length; i++) mesh.setMatrixAt(i, lot.m[i]);
-            if (ftree) {
-                var fc = new THREE.Color();
-                for (i = 0; i < lot.m.length; i++) {
-                    fc.setHex(lot.colour).multiplyScalar((0.88 + treeHash(i * 0.71, i * 1.37) * 0.22) * (1 - wet * 0.22));
-                    mesh.setColorAt(i, fc);
+            var entries = [], fc = new THREE.Color(), _fp = new THREE.Vector3();
+            for (i = 0; i < lot.m.length; i++) {
+                _fp.setFromMatrixPosition(lot.m[i]);
+                var colObj = null;
+                if (ftree) {
+                    colObj = fc.setHex(lot.colour).multiplyScalar((0.88 + treeHash(i * 0.71, i * 1.37) * 0.22) * (1 - wet * 0.22)).clone();
                 }
-                mesh.instanceColor.needsUpdate = true;
-                mesh.customDepthMaterial = leafDepth();
+                entries.push({ m: lot.m[i], x: _fp.x, y: _fp.y, z: _fp.z, c: colObj });
             }
-            mesh.instanceMatrix.needsUpdate = true;
-            mesh.castShadow = lot.shape !== 'bloom';
-            mesh.receiveShadow = true;
-            mesh.name = 'fringe-' + lot.shape;
-            group.add(mesh);
+            buildInstancedChunks(group, shapes[lot.shape], mat, entries, 'fringe-' + lot.shape, {
+                castShadow: lot.shape !== 'bloom', receiveShadow: true,
+                depth: ftree ? leafDepth() : null, yOff: card ? 0.6 : 2, yRad: card ? 1.5 : 4, padR: 3,
+                maxDist: (card || !ftree) ? 95 : 0
+            });
         }
         R.fringe = count;
     }
@@ -4655,27 +5145,24 @@
             // Conifers are stiffer than broadleaves, as swayTrees has it.
             if (card) addSway(mat, /^con/.test(key) ? 0.025 : 0.04, 0.25);
             else if (leafy) addSway(mat, /^cone/.test(key) ? 0.012 : 0.02);
-            mesh = new THREE.InstancedMesh(shapes[key], mat, lot.length);
-            if (card) mesh.customDepthMaterial = leafDepth();
+            var entries = [], _wp = new THREE.Vector3();
             for (i = 0; i < lot.length; i++) {
-                mesh.setMatrixAt(i, lot[i].m);
+                _wp.setFromMatrixPosition(lot[i].m);
                 // Each tree a shade of its own, so a stand is not one colour.
                 /* …and a hue too: some a touch yellower, some bluer, the
                    way a real stand has young growth and old beside it. */
                 hv = treeHash(i * 1.91 + 0.3, i * 0.53);
                 col.setHex(lot[i].c).offsetHSL((hv - 0.5) * 0.05, (hv - 0.5) * 0.12, 0)
                     .multiplyScalar((0.86 + treeHash(i * 0.37, i * 1.13) * 0.24) * (1 - wet * 0.22));
-                mesh.setColorAt(i, col);
+                entries.push({ m: lot[i].m, x: _wp.x, y: _wp.y, z: _wp.z, c: col.clone() });
             }
-            mesh.instanceMatrix.needsUpdate = true;
-            mesh.instanceColor.needsUpdate = true;
             // Far surround woods (> 14 u past the boundary) stay out of the
             // shadow pass so mobile GPUs aren't burning alpha-tested depth
             // draws on distant backdrop trees.
-            mesh.castShadow = !/F\d$/.test(key);
-            mesh.receiveShadow = true;
-            mesh.name = 'woods-' + key;
-            group.add(mesh);
+            buildInstancedChunks(group, shapes[key], mat, entries, 'woods-' + key, {
+                castShadow: !/F\d$/.test(key), receiveShadow: true,
+                depth: card ? leafDepth() : null, cell: 52, yOff: 2.5, yRad: 5, padR: 4
+            });
         }
         R.woods = count;
     }
@@ -4879,27 +5366,44 @@
             ? splitCountry(geo, R.country, cx, cz) : null;
         if (wild) {
             worldUv(wild, SUR_TILE, cx, cz);
-            var land = new THREE.Mesh(wild, groundMaterial(theme));
-            land.position.set(cx, cy + lift, cz);
-            land.receiveShadow = true;
-            group.add(land);
+            var landMat = groundMaterial(theme);
+            if (R.padBatch && !holed && pad.field && !pad.hover && !pad.ghost &&
+                wild.attributes.position && wild.attributes.normal && wild.attributes.uv && !wild.attributes.color) {
+                var wbKey = landMat.uuid + '|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
+                var wbLot = R.padBatch[wbKey] || (R.padBatch[wbKey] = { mat: landMat, parts: [] });
+                wbLot.parts.push({ geo: wild, x: cx, y: cy + lift, z: cz });
+            } else {
+                var land = new THREE.Mesh(wild, landMat);
+                land.position.set(cx, cy + lift, cz);
+                land.receiveShadow = true;
+                group.add(land);
+            }
         }
-        var mesh = new THREE.Mesh(geo, mat);
-        mesh.position.set(cx, cy + lift, cz);
-        mesh.receiveShadow = true;
-        /* A world's baked ground (`field`, a tour hole's or a forged map's)
-           and the strips draped a hair over it cast nothing. Each would shade
-           the other at a depth the shadow map cannot tell apart, and on a
-           phone that is acne: the Glowwood's tee shot came back as black
-           sawtooth across the whole fairway (v1.345.3; Apogee's was the same
-           fault on a pad's sides — see lights()). The world's relief is too
-           gentle for its own shadow to be missed; the ball, flag and set
-           pieces still cast on it. */
-        mesh.castShadow = !pad.field && !pad.inlay;
-        group.add(mesh);
+        var batchBase = R.padBatch && !holed && pad.field && !pad.hover && !pad.ghost &&
+            pad.tint === undefined && !pad.hue && !pad.push && !pad.spring && !pad.turn && !pad.boost &&
+            geo.attributes.position && geo.attributes.normal && geo.attributes.uv && !geo.attributes.color;
+        if (batchBase) {
+            var pbKey = mat.uuid + '|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
+            var pbLot = R.padBatch[pbKey] || (R.padBatch[pbKey] = { mat: mat, parts: [] });
+            pbLot.parts.push({ geo: geo, x: cx, y: cy + lift, z: cz });
+        } else {
+            var mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(cx, cy + lift, cz);
+            mesh.receiveShadow = true;
+            /* A world's baked ground (`field`, a tour hole's or a forged map's)
+               and the strips draped a hair over it cast nothing. Each would shade
+               the other at a depth the shadow map cannot tell apart, and on a
+               phone that is acne: the Glowwood's tee shot came back as black
+               sawtooth across the whole fairway (v1.345.3; Apogee's was the same
+               fault on a pad's sides — see lights()). The world's relief is too
+               gentle for its own shadow to be missed; the ball, flag and set
+               pieces still cast on it. */
+            mesh.castShadow = !pad.field && !pad.inlay;
+            group.add(mesh);
+        }
         if (rockGeo) {
             var rock = new THREE.Mesh(rockGeo, R.surf.side);
-            rock.position.copy(mesh.position);
+            rock.position.set(cx, cy + lift, cz);
             rock.receiveShadow = true;
             rock.castShadow = !pad.field;
             group.add(rock);
@@ -4908,8 +5412,12 @@
         /* …except a strip mown into ground that rolls (a tour hole's fairway
            on a baked field): it has no edge of its own to wall, and a skirt
            hung off its middle height stood up as a box wherever the ground
-           beside it was lower. */
-        if (!(pad.inlay && pad.field)) {
+           beside it was lower. Similarly, tiled estate host pads whose grid
+           fades flush into the surround need no invisible underground skirts
+           around every interior seam. */
+        var skipSkirt = (pad.inlay && pad.field) ||
+            (R.padBatch && pad.field && pad.field[0] && pad.field[0].grid && !pad.hover && !pad.stands);
+        if (!skipSkirt) {
             var skirt = new THREE.Mesh(skirtGeometry(pad, base, cx, cy, cz),
                 R.surf.side);
             skirt.position.set(cx, cy + lift, cz);
@@ -4935,6 +5443,7 @@
             if (wild) splitCountry(grassOn, R.country, cx, cz);
         }
         if (!bareOob) addShells(group, pad, cup, false, cx, cy, cz, grassOn);
+        if (grassOn !== geo) grassOn.dispose();
 
         // …and the cup's patch, which is a second flat surface stitched into
         // the hole left in the grid, with its own mat of grass over it.
@@ -6641,6 +7150,15 @@
                and ascending forked limbs. */
             var bVar = Math.floor(a * 6) % 3;
             var bScale = Math.max(trunkR * 0.85 / 0.038, h * 0.78);
+            if (wall.still && R.birchPool) {
+                var bW0 = Math.max(crown * 1.45, h * 0.56);
+                var bH0 = Math.max(crown * 1.85, h * 0.62);
+                R.birchPool.push({
+                    x: B.cx, y: B.base, z: B.cz, yaw: b * 6.283, v: bVar & 1,
+                    h: h, bScale: bScale, bW: bW0, bH: bH0, crownY: B.base + h * 0.66
+                });
+                return;
+            }
             stand(group, birchTrunkShape(bVar, lo), R.surf.birchBarkVC,
                 B.cx, B.base, B.cz, 0, b * 6.283, 0, bScale, h, bScale);
         } else {
@@ -6761,8 +7279,9 @@
             m4.compose(pos.set(p.x, p.y, p.z), q, s.set(p.pScale, p.h, p.pScale)).toArray(mT);
             m4.compose(pos.set(p.x, p.crownY, p.z), q, s.set(p.pineW, p.pineH, p.pineW)).toArray(mC);
             items[i] = {
-                x: p.x, z: p.z, v: p.v || 0, mT: mT, mC: mC,
-                r: Math.min(1, p.color.r * 1.35), g: Math.min(1, p.color.g * 1.35), b: Math.min(1, p.color.b * 1.35)
+                x: p.x, y: p.y + p.h * 0.5, z: p.z, r: Math.max(p.pineW, p.h) * 0.65 + 2.5, v: p.v || 0,
+                mT: mT, mC: mC,
+                rC: Math.min(1, p.color.r * 1.35), gC: Math.min(1, p.color.g * 1.35), bC: Math.min(1, p.color.b * 1.35)
             };
         }
         var crownMat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
@@ -6789,61 +7308,145 @@
         R.pineLOD = { items: items, t0a: t0a, c0a: c0a, t0b: t0b, c0b: c0b, t1: t1, c1: c1 };
     }
 
-    function updateLOD(camPos, force) {
+    function buildBirchLOD(group) {
+        var pool = R.birchPool;
+        R.birchPool = null;
+        R.birchLOD = null;
+        if (!pool || !pool.length) return;
+        var n = pool.length, i, p;
+        var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), pos = new THREE.Vector3(), eu = new THREE.Euler();
+        var items = new Array(n);
+        for (i = 0; i < n; i++) {
+            p = pool[i];
+            eu.set(0, p.yaw, 0);
+            q.setFromEuler(eu);
+            var mT = new Float32Array(16), mC = new Float32Array(16);
+            m4.compose(pos.set(p.x, p.y, p.z), q, s.set(p.bScale, p.h, p.bScale)).toArray(mT);
+            m4.compose(pos.set(p.x, p.crownY, p.z), q, s.set(p.bW, p.bH, p.bW)).toArray(mC);
+            items[i] = {
+                x: p.x, y: p.y + p.h * 0.5, z: p.z, r: Math.max(p.bW, p.h) * 0.65 + 2.5,
+                v: p.v || 0, mT: mT, mC: mC
+            };
+        }
+        var crownMat = cardLeaf(R.surf.birchLeaf);
+        function makeInst(geo, mat, shadow, depth) {
+            var m = new THREE.InstancedMesh(geo, mat, n);
+            m.count = 0;
+            m.castShadow = shadow;
+            m.receiveShadow = true;
+            m.frustumCulled = false;
+            if (depth) m.customDepthMaterial = leafDepth();
+            group.add(m);
+            return m;
+        }
+        var t0a = makeInst(birchTrunkShape(0, false), R.surf.birchBarkVC, true, false);
+        var c0a = makeInst(treeShape('birch', 0, false, true), crownMat, true, true);
+        var t0b = makeInst(birchTrunkShape(1, false), R.surf.birchBarkVC, true, false);
+        var c0b = makeInst(treeShape('birch', 1, false, true), crownMat, true, true);
+        var t1 = makeInst(birchTrunkShape(0, true), R.surf.birchBarkVC, false, false);
+        var c1 = makeInst(treeShape('birch', 0, true, true), crownMat, false, true);
+        t0a.userData.standing = n;
+        R.birchLOD = { items: items, t0a: t0a, c0a: c0a, t0b: t0b, c0b: c0b, t1: t1, c1: c1 };
+    }
+
+    function updateTreeLOD(L, cx, cz, r02, over, hasFrust, sb, colored) {
+        if (!L) return;
+        var items = L.items, na = 0, nb = 0, n1 = 0, i, it, dx, dz, d2, inF, inSh;
+        var t0aa = L.t0a.instanceMatrix.array, c0aa = L.c0a.instanceMatrix.array;
+        var t0ba = L.t0b.instanceMatrix.array, c0ba = L.c0b.instanceMatrix.array;
+        var t1a = L.t1.instanceMatrix.array, c1a = L.c1.instanceMatrix.array;
+        var c0ac = colored ? L.c0a.instanceColor.array : null;
+        var c0bc = colored ? L.c0b.instanceColor.array : null;
+        var c1c = colored ? L.c1.instanceColor.array : null;
+        for (i = 0; i < items.length; i++) {
+            it = items[i];
+            dx = it.x - cx; dz = it.z - cz; d2 = dx * dx + dz * dz;
+            if (!over && d2 < r02) {
+                // Near shadowing trees: draw if in camera frustum OR inside the
+                // active sun shadow box so off-screen trees still cast shadows.
+                if (hasFrust) {
+                    _cullSph.center.set(it.x, it.y, it.z);
+                    _cullSph.radius = it.r + 5;
+                    inF = _cullFrust.intersectsSphere(_cullSph);
+                    if (!inF) {
+                        inSh = sb && it.x + it.r >= sb.x0 && it.x - it.r <= sb.x1 &&
+                                     it.z + it.r >= sb.z0 && it.z - it.r <= sb.z1;
+                        if (!inSh) continue;
+                    }
+                }
+                if (it.v === 0) {
+                    t0aa.set(it.mT, na * 16); c0aa.set(it.mC, na * 16);
+                    if (colored) { c0ac[na * 3] = it.rC; c0ac[na * 3 + 1] = it.gC; c0ac[na * 3 + 2] = it.bC; }
+                    na++;
+                } else {
+                    t0ba.set(it.mT, nb * 16); c0ba.set(it.mC, nb * 16);
+                    if (colored) { c0bc[nb * 3] = it.rC; c0bc[nb * 3 + 1] = it.gC; c0bc[nb * 3 + 2] = it.bC; }
+                    nb++;
+                }
+            } else {
+                // Far non-shadowing trees: strictly frustum-culled (with margin
+                // so rapid yaw turns never pop at the screen edges).
+                if (hasFrust) {
+                    _cullSph.center.set(it.x, it.y, it.z);
+                    _cullSph.radius = it.r + 7;
+                    if (!_cullFrust.intersectsSphere(_cullSph)) continue;
+                }
+                t1a.set(it.mT, n1 * 16); c1a.set(it.mC, n1 * 16);
+                if (colored) { c1c[n1 * 3] = it.rC; c1c[n1 * 3 + 1] = it.gC; c1c[n1 * 3 + 2] = it.bC; }
+                n1++;
+            }
+        }
+        L.t0a.count = L.c0a.count = na;
+        L.t0b.count = L.c0b.count = nb;
+        L.t1.count = L.c1.count = n1;
+        L.t0a.instanceMatrix.needsUpdate = L.c0a.instanceMatrix.needsUpdate = true;
+        L.t0b.instanceMatrix.needsUpdate = L.c0b.instanceMatrix.needsUpdate = true;
+        L.t1.instanceMatrix.needsUpdate = L.c1.instanceMatrix.needsUpdate = true;
+        if (colored) L.c0a.instanceColor.needsUpdate = L.c0b.instanceColor.needsUpdate = L.c1.instanceColor.needsUpdate = true;
+    }
+
+    function updateLOD(camPos, force, noFrust) {
         if (!camPos) return;
         var cx = camPos.x, cz = camPos.z;
         var want = shellCountFor();
         var over = (R.lift || 0) > 0.3;
         var low = R.quality === 'low';
-        if (!force && R.lodCam && R.lodCam.want === want && R.lodCam.over === over && R.lodCam.low === low) {
+        var cam = R.camera;
+        var fx = 0, fy = 0, fz = 1;
+        if (cam) {
+            cam.updateMatrixWorld();
+            cam.getWorldDirection(_cullFwd);
+            fx = _cullFwd.x; fy = _cullFwd.y; fz = _cullFwd.z;
+        }
+        if (!force && R.lodCam && R.lodCam.want === want && R.lodCam.over === over && R.lodCam.low === low && !R.lodCam.noFrust) {
             var mdx = cx - R.lodCam.x, mdz = cz - R.lodCam.z;
-            if (mdx * mdx + mdz * mdz < 12.25) return; // < 3.5 u move: skip
+            var fdot = fx * R.lodCam.fx + fy * R.lodCam.fy + fz * R.lodCam.fz;
+            if (mdx * mdx + mdz * mdz < 9 && fdot > 0.995) return; // < 3 u move and < ~5.7 deg turn
         }
-        R.lodCam = { x: cx, z: cz, want: want, over: over, low: low };
+        R.lodCam = { x: cx, z: cz, fx: fx, fy: fy, fz: fz, want: want, over: over, low: low, noFrust: !!noFrust };
 
-        // 1. 2-tier full-silhouette Scots pine LOD (zero GC, direct array copy).
-        var L = R.pineLOD;
-        if (L) {
-            var r0 = low ? 34 : 50;
-            var r02 = r0 * r0;
-            var items = L.items, na = 0, nb = 0, n1 = 0, i, it, dx, dz, d2;
-            var t0aa = L.t0a.instanceMatrix.array, c0aa = L.c0a.instanceMatrix.array, c0ac = L.c0a.instanceColor.array;
-            var t0ba = L.t0b.instanceMatrix.array, c0ba = L.c0b.instanceMatrix.array, c0bc = L.c0b.instanceColor.array;
-            var t1a = L.t1.instanceMatrix.array, c1a = L.c1.instanceMatrix.array, c1c = L.c1.instanceColor.array;
-            for (i = 0; i < items.length; i++) {
-                it = items[i];
-                dx = it.x - cx; dz = it.z - cz; d2 = dx * dx + dz * dz;
-                if (!over && d2 < r02) {
-                    if (it.v === 0) {
-                        t0aa.set(it.mT, na * 16); c0aa.set(it.mC, na * 16);
-                        c0ac[na * 3] = it.r; c0ac[na * 3 + 1] = it.g; c0ac[na * 3 + 2] = it.b;
-                        na++;
-                    } else {
-                        t0ba.set(it.mT, nb * 16); c0ba.set(it.mC, nb * 16);
-                        c0bc[nb * 3] = it.r; c0bc[nb * 3 + 1] = it.g; c0bc[nb * 3 + 2] = it.b;
-                        nb++;
-                    }
-                } else {
-                    t1a.set(it.mT, n1 * 16); c1a.set(it.mC, n1 * 16);
-                    c1c[n1 * 3] = it.r; c1c[n1 * 3 + 1] = it.g; c1c[n1 * 3 + 2] = it.b;
-                    n1++;
-                }
-            }
-            L.t0a.count = L.c0a.count = na;
-            L.t0b.count = L.c0b.count = nb;
-            L.t1.count = L.c1.count = n1;
-            L.t0a.instanceMatrix.needsUpdate = L.c0a.instanceMatrix.needsUpdate = true;
-            L.t0b.instanceMatrix.needsUpdate = L.c0b.instanceMatrix.needsUpdate = true;
-            L.t1.instanceMatrix.needsUpdate = L.c1.instanceMatrix.needsUpdate = true;
-            L.c0a.instanceColor.needsUpdate = L.c0b.instanceColor.needsUpdate = L.c1.instanceColor.needsUpdate = true;
+        var hasFrust = !noFrust && !!(cam && cam.projectionMatrix && !R.fold.on);
+        if (hasFrust) {
+            _cullProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+            _cullFrust.setFromProjectionMatrix(_cullProj);
         }
+        var sb = sunShadowBounds();
 
-        // 2. Grass shell distance LOD on large multi-pad estates (> 60 shells):
-        // full stack within 44 u (~240 m) so blades never pop or seam, collapsing
-        // to the solid top shell only on genuinely distant holes and overview.
-        var sh = R.shells;
-        if (sh && sh.length > 60 && want > 0) {
-            var top = want - 1, sNear = low ? 30 : 44;
+        // 1. 2-tier camera-frustum-culled Scots pine & silver birch LOD.
+        var r0 = low ? 34 : 50;
+        var r02 = r0 * r0;
+        updateTreeLOD(R.pineLOD, cx, cz, r02, over, hasFrust, sb, true);
+        updateTreeLOD(R.birchLOD, cx, cz, r02, over, hasFrust, sb, false);
+
+        // 2. Single-draw instanced culling (woods, fringe, shrub-cards).
+        updateInstCull(cx, cz, over, hasFrust, sb);
+
+        // 3. Grass shell distance LOD on large multi-pad estates: full stack
+        // within 26 u (~145 m, past TURF_LOD.far where blades are solid),
+        // collapsing to the solid top shell beyond.
+        var sh = R.shells, i;
+        if (sh && sh.length > 48 && want > 0) {
+            var top = want - 1, sNear = low ? 18 : 26;
             for (i = 0; i < sh.length; i++) {
                 var s = sh[i];
                 if (s.k === 0) { s.mesh.visible = want > 0; continue; } // edge fins
@@ -6853,6 +7456,9 @@
                 s.mesh.visible = sd < sNear ? true : (s.layer === top);
             }
         }
+
+        // 4. Spatial chunk frustum culling (estate decor).
+        if (hasFrust) updateCullChunks(cam);
     }
 
     /* The wind in the trees: each crown leans downwind by however hard it is
@@ -7040,14 +7646,21 @@
             m.castShadow = true;
             dg.add(m);
         } else if (kind === 'footbridge') {
-            // Timber crossings at Sveg. Bed the stringers in the banks so
-            // the planks clear the rough without floating above the ground.
+            // Timber crossings at Sveg and Tyresö. Merge the 17 planks/stringers
+            // and 2 rails into 2 meshes per bridge instead of 19 separate draws.
             if (!M.plank) M.plank = new THREE.MeshLambertMaterial({ color: 0x805939 });
-            for (i = -7; i <= 7; i++) box(0.17, 0.075, 0.82, M.plank, i * 0.18, 0.17, 0);
+            var pParts = [], rParts = [];
+            for (i = -7; i <= 7; i++) pParts.push({ geo: new THREE.BoxGeometry(0.17, 0.075, 0.82), x: i * 0.18, y: 0.17, z: 0 });
             for (i = -1; i <= 1; i += 2) {
-                box(2.65, 0.32, 0.12, M.plank, 0, -0.02, i * 0.32);
-                box(2.7, 0.11, 0.065, M.roof, 0, 0.22, i * 0.42);
+                pParts.push({ geo: new THREE.BoxGeometry(2.65, 0.32, 0.12), x: 0, y: -0.02, z: i * 0.32 });
+                rParts.push({ geo: new THREE.BoxGeometry(2.7, 0.11, 0.065), x: 0, y: 0.22, z: i * 0.42 });
             }
+            var pm = new THREE.Mesh(mergePlacedGeos(pParts, 0, 0, 0), M.plank);
+            pm.castShadow = pm.receiveShadow = true;
+            dg.add(pm);
+            var rm = new THREE.Mesh(mergePlacedGeos(rParts, 0, 0, 0), M.roof);
+            rm.castShadow = rm.receiveShadow = true;
+            dg.add(rm);
         } else if (kind === 'net') {
             /* Home Turf's (courses.js → svegGround): a safety net on two
                posts, `w` long along the prop's own x, drawn see-through. */
@@ -7725,6 +8338,7 @@
                    kind === 'farmhouse' || kind === 'footbridge' || kind === 'pylon' ||
                    kind === 'bale' || kind === 'bellpost' || kind === 'sleeper' || kind === 'svegpost') {
             addLyngProp(dg, d, kind);
+            if (hole && hole.estate && dg.children.length >= 4) mergeStaticGroup(dg);
         } else if (kind === 'blocks' || kind === 'cart') {
             addQuarryProp(dg, d, kind);
         } else if (PROP_SCALE[kind]) {
@@ -9123,13 +9737,17 @@
     }
 
     function waterMaterial(theme, opts) {
+        var alpha = opts && opts.alpha !== undefined ? opts.alpha : 1;
+        var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow);
+        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + '|' + (R.prettyWater ? 1 : 0);
+        if (R.waterMatCache && R.waterMatCache[wKey]) return R.waterMatCache[wKey];
         var deep = lin(theme.water);
         var shallow = deep.clone().lerp(lin(0xffffff), 0.18);
         var defs = R.prettyWater ? { PRETTY: '' } : {};
         // Long-game water (shoreSheet, addCreek) carries per-vertex shore
         // data; mini golf water never does and compiles without it.
-        if (opts && opts.shore) defs.SHORE = '';
-        if (opts && opts.flow) defs.FLOW = '';
+        if (shore) defs.SHORE = '';
+        if (flow) defs.FLOW = '';
         var envRT = waterEnvTarget();
         var mat = new THREE.ShaderMaterial({
             defines: defs,
@@ -9149,7 +9767,7 @@
                 rain: { value: 0 },
                 fogNear: { value: 24 },
                 fogFar: { value: 95 },
-                alpha: { value: opts && opts.alpha !== undefined ? opts.alpha : 1 },
+                alpha: { value: alpha },
                 wind: { value: new THREE.Vector2(0.4, 0.9) },
                 envMap: { value: envRT ? envRT.texture : null },
                 envMix: { value: 0 },
@@ -9157,9 +9775,10 @@
             },
             vertexShader: SH.WATER_VS,
             fragmentShader: SH.WATER_FS,
-            transparent: !!(opts && opts.alpha !== undefined && opts.alpha < 1)
+            transparent: alpha < 1
         });
         R.waterMats.push(mat);
+        if (R.waterMatCache) R.waterMatCache[wKey] = mat;
         return mat;
     }
 
@@ -9227,6 +9846,15 @@
             var sc = R.scene.children[i];
             if (sc !== R.holeGroup && !sc.isLight) hide(sc);
         }
+        // Restore any frustum-culled estate chunks and instanced woods so the
+        // 360° water cubemap reflects trees and hills behind the camera as well.
+        var shownCull = [];
+        for (i = 0; i < (R.cullChunks || []).length; i++) {
+            var cm = R.cullChunks[i].mesh;
+            if (cm && !cm.visible) { cm.visible = true; shownCull.push(cm); }
+        }
+        var hadInstCull = !!(R.instCull && R.instCull.length);
+        if (hadInstCull) updateInstCull(0, 0, true, false, null);
         // Turf shells are stacked alpha-tested grass layers; the solid grass
         // pad underneath is the same green, so skipping them cuts bake fill
         // rate sharply on phones and SwiftShader with no visible difference.
@@ -9258,6 +9886,11 @@
                 skyMesh.updateMatrixWorld(true);
             }
             for (i = 0; i < hidden.length; i++) hidden[i].visible = true;
+            for (i = 0; i < shownCull.length; i++) shownCull[i].visible = false;
+            if (hadInstCull && R.camera) {
+                if (R.lodCam) R.lodCam.noFrust = true;
+                updateLOD(R.camera.position, true);
+            }
         }
     }
 
@@ -9641,29 +10274,53 @@
            what has to be visible is the part in the middle. */
         var depth = Math.max(0.6, w.y - theme.surroundY + 0.2);
         var tint = new THREE.Color(theme.water);
-        var murk = new THREE.MeshLambertMaterial({
+        var murk = R.waterMurkMat || (R.waterMurkMat = new THREE.MeshLambertMaterial({
             color: tint.clone().multiplyScalar(0.45)
-        });
+        }));
+        var bx = w.x + w.w / 2, bz = w.z + w.d / 2;
         /* The long game's ponds and burns get a top that knows its shore
            (shoreSheet); mini golf keeps the box's own face, as it was. */
         var depthOpen = Math.min(depth * 0.7, 0.8);
         var sheet = hole && hole.open && theme.surround !== 'water' ? shoreSheet(w, hole, depthOpen) : null;
-        var top = sheet ? new THREE.MeshBasicMaterial({ visible: false }) : waterMaterial(theme, { alpha: 0.86 });
         if (sheet) {
-            var sm = new THREE.Mesh(sheet, waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow }));
-            sm.name = 'pond-water';
-            group.add(sm);
+            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow });
+            if (R.waterSheetBatch && !w.ghost) {
+                var wsKey = (sheet.attributes.flow ? 'f|' : 's|') + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
+                var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });
+                wsLot.parts.push(sheet);
+            } else {
+                var sm = new THREE.Mesh(sheet, sMat);
+                sm.name = 'pond-water';
+                group.add(sm);
+            }
         }
         /* On a course whose whole surround is sea, the box's dark sides stood
            a few centimetres proud of the sea plane and drew a black line
            ruled across the ocean where the rectangle stopped. The sea needs
            no sides; it gets the top alone. */
-        var sides = theme.surround === 'water' ? new THREE.MeshBasicMaterial({ visible: false }) : murk;
-        // Box material order: +x, -x, +y, -y, +z, -z.
-        var mesh = new THREE.Mesh(new THREE.BoxGeometry(w.w, depth, w.d),
-            [sides, sides, top, sides, sides, sides]);
-        mesh.position.set(w.x + w.w / 2, w.y - depth / 2, w.z + w.d / 2);
-        group.add(mesh);
+        if (sheet) {
+            // Top face is drawn by shoreSheet; emit a single-material open-top
+            // box (1 draw call instead of 5 multi-material box groups), batched
+            // spatially on large estates.
+            var murkGeo = openTopBoxGeo(w.w, depth, w.d);
+            if (R.waterBatch && !w.ghost) {
+                var mkKey = 'murk|' + Math.floor(bx / 36) + ',' + Math.floor(bz / 36);
+                var mkLot = R.waterBatch[mkKey] || (R.waterBatch[mkKey] = { mat: murk, receiveShadow: false, parts: [] });
+                mkLot.parts.push({ geo: murkGeo, x: bx, y: w.y - depth / 2, z: bz });
+            } else {
+                var mesh = new THREE.Mesh(murkGeo, murk);
+                mesh.position.set(bx, w.y - depth / 2, bz);
+                group.add(mesh);
+            }
+        } else {
+            var top = waterMaterial(theme, { alpha: 0.86 });
+            var sides = theme.surround === 'water' ? new THREE.MeshBasicMaterial({ visible: false }) : murk;
+            // Box material order: +x, -x, +y, -y, +z, -z.
+            var mesh2 = new THREE.Mesh(new THREE.BoxGeometry(w.w, depth, w.d),
+                [sides, sides, top, sides, sides, sides]);
+            mesh2.position.set(bx, w.y - depth / 2, bz);
+            group.add(mesh2);
+        }
 
         /* …but only where the pond is a hole in the ground. On a course whose
            whole surround is water the rectangle is a piece of the sea rather
@@ -9675,11 +10332,10 @@
 
         addBank(group, w, theme, depth);
 
-        var bx = w.x + w.w / 2, bz = w.z + w.d / 2;
         var bedGeo = new THREE.PlaneGeometry(w.w, w.d);
         bedGeo.rotateX(-Math.PI / 2);
         worldUv(bedGeo, TX.SCALE.sand, bx, bz);
-        var bed = new THREE.Mesh(bedGeo, new THREE.MeshLambertMaterial({
+        var bedMat = R.waterBedMat || (R.waterBedMat = new THREE.MeshLambertMaterial({
             // Drowned: the sand keeps its grain and gives its colour up to the
             // water standing on it, which is what silt under a pond looks like.
             map: TX.surfaces(theme).sand,
@@ -9689,9 +10345,16 @@
                seeing it at all. */
             color: tint.clone().lerp(new THREE.Color(0xa89974), 0.45).multiplyScalar(0.5)
         }));
-        bed.position.set(bx, w.y - Math.min(depth * 0.7, 0.8), bz);
-        bed.receiveShadow = true;
-        group.add(bed);
+        if (R.waterBatch && !w.ghost) {
+            var bdKey = 'bed|' + Math.floor(bx / 36) + ',' + Math.floor(bz / 36);
+            var bdLot = R.waterBatch[bdKey] || (R.waterBatch[bdKey] = { mat: bedMat, receiveShadow: true, parts: [] });
+            bdLot.parts.push({ geo: bedGeo, x: bx, y: w.y - depthOpen, z: bz });
+        } else {
+            var bed = new THREE.Mesh(bedGeo, bedMat);
+            bed.position.set(bx, w.y - depthOpen, bz);
+            bed.receiveShadow = true;
+            group.add(bed);
+        }
     }
 
     /* A burn in play dressed as the scenery creek is (v1.359.0, the owner on
@@ -9773,38 +10436,53 @@
             }
         }
         if (idx.length) {
-            var geo = new THREE.BufferGeometry();
-            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-            geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
-            var nrm = new Float32Array(pos.length);
-            for (k = 1; k < nrm.length; k += 3) nrm[k] = 1;
-            geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-            geo.setIndex(idx);
-            var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
-                vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-                polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
-            }));
-            mesh.receiveShadow = true;
-            mesh.renderOrder = 1;
-            mesh.name = 'burn-shore';
-            group.add(mesh);
+            if (R.burnShores) {
+                var bsKey = Math.floor((w.x + w.w * 0.5) / 48) + ',' + Math.floor((w.z + w.d * 0.5) / 48);
+                (R.burnShores[bsKey] || (R.burnShores[bsKey] = [])).push({ pos: pos, col: col, idx: idx });
+            } else {
+                var geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+                geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+                var nrm = new Float32Array(pos.length);
+                for (k = 1; k < nrm.length; k += 3) nrm[k] = 1;
+                geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+                geo.setIndex(idx);
+                var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
+                    vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+                    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+                }));
+                mesh.receiveShadow = true;
+                mesh.renderOrder = 1;
+                mesh.name = 'burn-shore';
+                group.add(mesh);
+            }
         }
         if (reeds.length) {
-            var reedGeo = new THREE.ConeGeometry(0.06, 1, 3, 1);
-            reedGeo.translate(0, 0.5, 0);
-            var rm = new THREE.InstancedMesh(reedGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), reeds.length);
             var straw = new THREE.Color(spec.reeds || 0x8a8a4a), green = straw.clone().lerp(new THREE.Color(0x4f7a32), 0.6), rc = new THREE.Color();
-            for (k = 0; k < reeds.length; k++) {
-                rm.setMatrixAt(k, reeds[k]);
-                var hv = treeHash(k * 0.37, k * 1.91);
-                rc.copy(green).lerp(straw, hv < 0.15 ? 0.8 : 0).multiplyScalar((0.8 + 0.35 * treeHash(k * 1.3, k * 0.7)) * (1 - wet * 0.2));
-                rm.setColorAt(k, rc);
+            if (R.burnReeds) {
+                var _rp = new THREE.Vector3();
+                for (k = 0; k < reeds.length; k++) {
+                    _rp.setFromMatrixPosition(reeds[k]);
+                    var hv2 = treeHash(k * 0.37, k * 1.91);
+                    rc.copy(green).lerp(straw, hv2 < 0.15 ? 0.8 : 0).multiplyScalar((0.8 + 0.35 * treeHash(k * 1.3, k * 0.7)) * (1 - wet * 0.2));
+                    R.burnReeds.push({ m: reeds[k], x: _rp.x, y: _rp.y, z: _rp.z, c: rc.clone() });
+                }
+            } else {
+                var reedGeo = new THREE.ConeGeometry(0.06, 1, 3, 1);
+                reedGeo.translate(0, 0.5, 0);
+                var rm = new THREE.InstancedMesh(reedGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), reeds.length);
+                for (k = 0; k < reeds.length; k++) {
+                    rm.setMatrixAt(k, reeds[k]);
+                    var hv = treeHash(k * 0.37, k * 1.91);
+                    rc.copy(green).lerp(straw, hv < 0.15 ? 0.8 : 0).multiplyScalar((0.8 + 0.35 * treeHash(k * 1.3, k * 0.7)) * (1 - wet * 0.2));
+                    rm.setColorAt(k, rc);
+                }
+                rm.instanceMatrix.needsUpdate = true;
+                rm.instanceColor.needsUpdate = true;
+                rm.castShadow = true; rm.receiveShadow = true;
+                rm.name = 'burn-reeds';
+                group.add(rm);
             }
-            rm.instanceMatrix.needsUpdate = true;
-            rm.instanceColor.needsUpdate = true;
-            rm.castShadow = true; rm.receiveShadow = true;
-            rm.name = 'burn-reeds';
-            group.add(rm);
         }
     }
 
@@ -12836,6 +13514,9 @@
         if (R.holeGroup) disposeGroup(R.holeGroup);
         R.movers = [];
         R.waterMats = [];
+        R.waterMatCache = {};
+        R.waterMurkMat = null;
+        R.waterBedMat = null;
         R.skyMesh = null;
         R.lavaMats = [];
         R.crusts = [];
@@ -12848,6 +13529,8 @@
         R.warpCam = null;
         R.waterHidden = false;
         R.shells = [];
+        R.cullChunks = [];
+        R.instCull = [];
         R.canopies = [];
         R.bobbers = [];
         R.belts = [];
@@ -12924,6 +13607,13 @@
         R.ghosts = [];
         R.veils = [];
         var n0, sculpted = hole.pads.some(function (p) { return p.ghost; });
+        // Large shared estates (Sveg, Tyresö) have hundreds of static ground
+        // tiles and fairway discs; spatially batch their base meshes and grass
+        // shells into ~24–32 u chunks for automatic frustum culling and a
+        // ~10× draw-call drop.
+        var batchEstate = !!(hole.estate && !sculpted && hole.pads.length > 60);
+        R.padBatch = batchEstate ? {} : null;
+        R.shellBatch = batchEstate ? {} : null;
         for (i = 0; i < hole.pads.length; i++) {
             n0 = g.children.length;
             addPad(g, hole.pads[i], theme, hole.cup, hole.pads);
@@ -12931,6 +13621,10 @@
             else if (sculpted && hole.pads[i].inlay) {
                 while (n0 < g.children.length) R.veils.push(g.children[n0++]);
             }
+        }
+        if (batchEstate) {
+            flushPadBatch(g);
+            flushShellBatch(g);
         }
         addFins(g, hole);
         addBunkerShade(g, hole, theme);
@@ -12966,6 +13660,8 @@
         R.standing = {};
         R.pinePool = [];
         R.pineLOD = null;
+        R.birchPool = [];
+        R.birchLOD = null;
         R.lodCam = null;
         var jl = railJoins(hole.walls);
         R.joins = { get: function (w) { var ix = hole.walls.indexOf(w); return ix < 0 ? null : jl[ix]; } };
@@ -12979,15 +13675,22 @@
         R.joins = null;
         standAll(g);
         buildPineLOD(g);
+        buildBirchLOD(g);
         addRailShade(g, hole);
         addMoverShade(hole);
         addWear(g, hole);
+        var batchWater = !!(hole.estate && !sculpted && hole.water.length > 4);
+        R.waterBatch = batchWater ? {} : null;
+        R.waterSheetBatch = batchWater ? {} : null;
+        R.burnShores = batchWater ? {} : null;
+        R.burnReeds = batchWater ? [] : null;
         for (i = 0; i < hole.water.length; i++) {
             n0 = g.children.length;
             addWater(g, hole.water[i], theme, hole);
             if (hole.water[i].line && !hole.water[i].ghost) dressBurn(g, hole.water[i], hole, theme);
             if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(g.children[n0++]);
         }
+        if (batchWater) flushWaterBatch(g);
         if (sculpted && hole.wetGrid) {
             n0 = g.children.length;
             addWetOnGrid(g, hole, theme);
@@ -12999,7 +13702,23 @@
         // address and said where the ball was while the ball said so itself
         // (the owner, v1.74.0).
         addStakes(g, hole, theme);
-        for (i = 0; i < (hole.decor || []).length; i++) addDecor(g, hole.decor[i], theme, hole);
+        for (i = 0; i < (hole.decor || []).length; i++) {
+            n0 = g.children.length;
+            var decItem = hole.decor[i];
+            addDecor(g, decItem, theme, hole);
+            if (hole.estate && decItem && typeof decItem.x === 'number' && typeof decItem.z === 'number') {
+                var tinyProp = decItem.kind === 'svegpost' || decItem.kind === 'bale' ||
+                    decItem.kind === 'bellpost' || decItem.kind === 'sleeper';
+                var decR = decItem.kind === 'pylon' ? 18 : decItem.kind === 'farmhouse' ? 10 :
+                    decItem.kind === 'footbridge' ? 6 : decItem.kind === 'hedge' ? (decItem.w || 6) : 3.5;
+                var decY = decItem.y !== undefined ? decItem.y : 1;
+                for (var di = n0; di < g.children.length; di++) {
+                    registerCull(g.children[di], decItem.x, decY + 1.5, decItem.z, decR, {
+                        shadow: true, maxDist: tinyProp ? 95 : 0
+                    });
+                }
+            }
+        }
         // The long game's dressing, and what lives on it (life.js).
         var lifeGroup = null;
         if (G3.life) {
@@ -13103,7 +13822,7 @@
         // updating every animated subtree (movers, flag, swaying foliage, etc.).
         R.scene.updateMatrixWorld(true);
         freezeStaticHole(g, lifeGroup, worldsGroup, weatherGroup);
-        updateLOD(hole.tee || { x: 0, z: 0 }, true);
+        updateLOD(hole.tee || { x: 0, z: 0 }, true, true);
         warmPrograms();
         R.waterEnvDirty = true;
     }
@@ -13120,7 +13839,9 @@
             if (R.movers[i].mesh) dyn.add(R.movers[i].mesh);
             if (R.movers[i].rotor) dyn.add(R.movers[i].rotor);
         }
-        for (i = 0; i < (R.shells || []).length; i++) if (R.shells[i].mesh) dyn.add(R.shells[i].mesh);
+        // Unbatched shells stay live; batched estate shell chunks stay frozen
+        // and swayShells updates matrices only for the nearby chunks that sway.
+        for (i = 0; i < (R.shells || []).length; i++) if (R.shells[i].mesh && !R.shells[i].batched) dyn.add(R.shells[i].mesh);
         for (i = 0; i < (R.canopies || []).length; i++) if (R.canopies[i].g) dyn.add(R.canopies[i].g);
         for (i = 0; i < (R.bobbers || []).length; i++) if (R.bobbers[i].g) dyn.add(R.bobbers[i].g);
         for (i = 0; i < (R.turntables || []).length; i++) if (R.turntables[i].pivot) dyn.add(R.turntables[i].pivot);
@@ -17361,6 +18082,7 @@
             R.waterEnvDirty = false;
             bakeWaterEnv(R.hole, R.theme);
         }
+        if (R.cullChunks && R.cullChunks.length && R.camera && !R.fold.on) updateCullChunks(R.camera);
         var rest = shadowRests(world);
         if (rest) R.renderer.shadowMap.autoUpdate = false;
         var drawn = R.fx && G3.postfx.render(R.scene, R.camera, R.live ? null : sunOnScreen(), dt, front);
