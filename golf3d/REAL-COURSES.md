@@ -126,7 +126,8 @@ Only to regenerate that input, run `node tools/bake-byvallen.mjs <local-tile>`
 against the original COPC file. Run the Laser Forest suite as well.
 The golf bake fits flat green and tee interiors, limits fairway grades, and
 fades the boundary to meet the surround. The 155 overlapping discs trace
-about 91% of the mown mask. Each has exactly the ground's relief. Green
+about 91% of the mown mask. The correction for 2 replaces four discs with
+ten, giving 161 on the same ground. Green
 tiers and sand sit above this paint in the surface lookup.
 
 **How to interpret the scan.** The 22 dark components include shadow.
@@ -140,7 +141,11 @@ Treat the individual tree species, props, bunkers and stream edges as estimates.
   the 90% shot carries about 148 m. Full power carries 169 m and finishes at
   203 m. Overdraw finishes about 228 m. Keep `LONG_M` and the short Sveg bag.
 - The only net stands left of tee 2, about 7.5 m wide on two timber posts.
-  The second red mat is 16 m forward. The property lines and distant
+  Both mats share a 29 m bank. The red one sits 16 m forward and a surveyed
+  metre higher. The hand-built pairs of pines at 54 and 70 m frame 12–14 m
+  openings. The baker adds estimated neighbours to the thinned scan and
+  removes the false mowing on the right meadow. Keep the 41° lens.
+  The property lines and distant
   boundary are invisible. The woods are playable. There are no rakes.
 - Keep both pairs of bunkers on 3 until the owner verifies the rear sand.
   Check the trees around 150 m on 4 in the scan before placing any by hand.
@@ -167,7 +172,8 @@ There are 312 fairway discs and 25 sand inlays. Neighbouring tees and
 greens are close at 7/13 and 15/16. Preserve the surveyed centres.
 Fit the pads and sand around them. Keep the red domes inside each tee’s
 mown radius when viewed from any hole. The stream runs in level reaches
-between crossings. The bake smooths the narrow banks, then the course
+between crossings. The narrower level apron on 5 leaves room to grade
+the fairway into the creek. The bake smooths the narrow banks, then the course
 builder carves channels and checks each bank against its neighbours.
 Sample each pond centre against the rendered bed. Keep grass below the
 water and use 16-bit or wider inlay indices when cutting the rough.
