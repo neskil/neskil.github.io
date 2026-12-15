@@ -1218,6 +1218,22 @@
                         <span class="door-sub" id="menu-endless-sub">Made-up mini golf riding through all 471 Portals worlds, for ever.</span>
                     </span>
                 </button>
+                <!-- Real courses: real Swedish clubs, promoted the full width
+                     under the two doors (the owner: "promote the new real life
+                     golf courses on the main screen with a special picker").
+                     It opens a page of its own in this dialog — a map of
+                     Sweden with a pin on each club (realmap.js; game.js →
+                     drawRealMap). The eye is the same map, small; the line
+                     under the title is written from G3.REAL_CLUBS. -->
+                <button type="button" class="door real-door" id="menu-real-door">
+                    <span class="door-eye real-eye" id="menu-real-eye" aria-hidden="true"></span>
+                    <span class="door-text">
+                        <b>Real courses <span class="real-new">New</span></b>
+                        <span class="door-sub" id="menu-real-sub">Real Swedish clubs, traced from laser scans of the ground. Pick one on the map of Sweden.</span>
+                        <span class="real-meta" id="menu-real-meta"></span>
+                    </span>
+                    <span class="door-go" aria-hidden="true">›</span>
+                </button>
                 <!-- The draw: a course picked for you, straight away, right under
                      the two doors (the owner: "move this up and have it under
                      the two options for worlds and endless").
@@ -1367,6 +1383,11 @@
             <!-- One card's page: what it is, how you have done, its holes
                  and the button that plays it. game.js → drawDetail. -->
             <div class="menu-detail" id="menu-detail" hidden></div>
+            <!-- The Real courses page: the map of Sweden, a pin and a tag for
+                 every club, and the clubs' courses beside it. game.js →
+                 drawRealMap; a card opens #menu-detail, whose Back comes
+                 back here. -->
+            <div class="menu-real" id="menu-real" hidden></div>
             <div id="menu-list" class="course-list" role="tabpanel" hidden></div>
             <!-- Shuffle: the other way through fifteen courses, for when the
                  list has stopped being a choice and started being a menu you
@@ -1705,6 +1726,7 @@
     <script src="js/flag.js?v=1.407.3"></script>
     <script src="js/render.js?v=1.407.3"></script>
     <script src="js/minimap.js?v=1.407.3"></script>
+    <script src="js/realmap.js?v=1.407.3"></script>
     <script src="js/debug.js?v=1.407.3"></script>
     <script src="js/game.js?v=1.407.3"></script>
 
