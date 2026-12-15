@@ -5367,7 +5367,7 @@
     /* Called by the renderer every frame. `show` is "a shot is being aimed";
        the club also stays for the moment after a strike, where it stood, to
        finish its swing. */
-    function addressUpdate(dt, show, ball, yaw, camera, look) {
+    function addressUpdate(dt, show, ball, yaw, camera, look, real) {
         if (!AD.root) return;
         if (AD.mode === 'through') {
             AD.t += dt;
@@ -5387,11 +5387,14 @@
         var made = addressTake(B.selected);
         if (!made) { AD.root.visible = false; return; }
         if (AD.mode !== 'through') {
-            // At the ball's own drawn size (render.js `lookFor`), which is
-            // smaller than the physics' out on a long hole.
-            var k = C.BALL_R / BALL_M * (look || 1);
+            // The ball on a real course is enlarged for readability. Keep a
+            // shorter club and move the face back by the difference in radii.
+            var radius = C.BALL_R * (look || 1);
+            var k = real ? 1.65 / C.LONG_M : radius / BALL_M;
+            var gap = real ? radius - k * BALL_M : 0;
             AD.root.scale.set(k, k, lefty ? k : -k);
-            AD.root.position.set(ball.x, ball.y - C.BALL_R * (look || 1), ball.z);
+            AD.root.position.set(ball.x - Math.sin(yaw) * gap, ball.y - radius,
+                ball.z - Math.cos(yaw) * gap);
             AD.root.rotation.y = yaw - Math.PI / 2;
             AD.back = backMax(camera);
         }

@@ -8500,6 +8500,22 @@
                 second.pads.filter(function (p) {
                     return p.kind === 'sand' && Math.hypot(p.x + p.w / 2 - second.cup.x, p.z + p.d / 2 - second.cup.z) < 8.5;
                 }).length === 3);
+            // A shallow real-course cup must open under a rolling ball, even
+            // when its depth is less than the step down a ball can follow.
+            function rollsIn(h, metres, power, offset) {
+                var w = P.createWorld(h, { x: h.cup.x + (offset || 0), z: h.cup.z - metres / C.LONG_M }, 0);
+                P.launch(w, 0, power, 0, 0);
+                P.settle(w);
+                return w.sunk;
+            }
+            assert('short and medium putts drop on all 27 real greens',
+                nine.concat(park).every(function (h) {
+                    return rollsIn(h, 1.4, 1.4) && rollsIn(h, 5, 2.15);
+                }));
+            assert('the cup still rejects short, fast and off-line putts',
+                nine.concat(park).every(function (h) {
+                    return !rollsIn(h, 1.4, 0.91) && !rollsIn(h, 1.4, 5.5) && !rollsIn(h, 1.4, 1.4, 0.12);
+                }));
             assert('only surveyed estates use the smaller equipment and their own bag',
                 G3.realBag === 'bogey' && G3.ballR(first) === G3.ballR(park[0]) &&
                 G3.ballR(first) < G3.ballR(G3.RANGE_COURSE.holes[0]) &&

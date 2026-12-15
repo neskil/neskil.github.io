@@ -152,6 +152,12 @@ Use `estate.real` for the real-course equipment and `real: true` on the
 catalogue entry. Compare the same weather, camera, tee, aim and bag. Test
 both a good shot and a common miss. Check flag visibility, mat height,
 crest sight lines, trunk clearance, runout, sand and the adjacent hole.
+Inspect the fairway from the rough where mowing discs overlap. A useful
+reference on Sveg 1 is the lie at `x=30.5, z=6.5`, facing the pin with
+about 140 m left. Check the grass in motion too. When adjacent tiles
+sample a stream or tee at different intervals, include the extra samples
+on both sides of the join. Keep the rough and its grass on the same mesh
+and taper the blades under the fairway.
 Finish with the [repository checks](../CLAUDE.md).
 
 ## Handoff for the next survey
