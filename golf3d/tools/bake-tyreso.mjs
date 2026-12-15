@@ -4,7 +4,7 @@
 // Laserdata Nedladdning, skog © Lantmäteriet, processed, CC BY 4.0) directly
 // into the game's true surveyed frame — zero warp, zero stretching.
 //
-//   node golf3d/tools/bake-tyreso.mjs [--bin path] [--exag 1.65] [--step 0.75]
+//   node golf3d/tools/bake-tyreso.mjs [--bin path] [--exag 2] [--step 0.75]
 //                                     [--talus 0.48] [--report] [--dry]
 //                                     [--viz path.png]
 //
@@ -32,7 +32,7 @@ const args = process.argv.slice(2);
 function opt(name, def) { const i = args.indexOf('--' + name); return i < 0 ? def : Number(args[i + 1]); }
 function strOpt(name, def = null) { const i = args.indexOf('--' + name); return i < 0 ? def : args[i + 1]; }
 const BIN_PATH = strOpt('bin', 'C:/ai/course-notes/tyreso_lidar/tyreso_stitched.bin');
-const EXAG = opt('exag', 1.65);
+const EXAG = opt('exag', 2);
 const STEP = opt('step', 0.75);
 const TALUS = opt('talus', 0.48);
 const LONG_M = 5.5;

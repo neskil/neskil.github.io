@@ -160,7 +160,7 @@ The survey combined Golf Pad, Caddee, and waterways and power lines from
 Use `node golf3d/tools/bake-tyreso.mjs --bin <local-stitched-model> --report`.
 The private input remains outside this repository. The generated course
 module is sufficient for play. The origin is N 6572720, E 684990, with
-+x south and +z west. The horizontal scale matches Sveg, with 1.65× relief
++x south and +z west. The horizontal scale matches Sveg, with 2× relief
 and a 4.125 m grid interval.
 
 There are 312 fairway discs and 25 sand inlays. Neighbouring tees and
