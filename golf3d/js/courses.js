@@ -11118,8 +11118,8 @@
         }
         var ground = commons(-12, [
             row(-3, []),
-            row(2,  [10, 51, 60, 63]),
-            row(5,  [13, 40, 62, 66]),
+            row(2,  [10, 51]),
+            row(5,  [13, 40, 62.6, 66]),
             row(8,  [64, 68]),
             row(12, [65, 70]),
             row(16, [67, 73]),
@@ -11251,6 +11251,19 @@
                 inlays.push(sand);
             });
         var all = ground.concat(inlays);
+        // Refine host ground pads beneath tee boxes and bunkers so cutUnder /
+        // conform meets every circular inlay cleanly without coarse facets or
+        // underlying triangles poking through curved mesas/mounds (Tee 2, 6, 8, 9).
+        var teePts = H.map(function (h, hi) { return { x: h.tee.x, z: h.tee.z, r: 2.2, res: (hi === 1 || hi === 5) ? 0.28 : 0.42 }; });
+        teePts.push({ x: S.red.x, z: S.red.z, r: 1.5, res: 0.28 });
+        ground.forEach(function (p) {
+            teePts.forEach(function (q) {
+                if (q.x + q.r > p.x && q.x - q.r < p.x + p.w &&
+                    q.z + q.r > p.z && q.z - q.r < p.z + p.d) {
+                    p.res = Math.min(p.res || 1, q.res);
+                }
+            });
+        });
         // Retain the open farmland to the west. Each line follows the
         // centre of a wooded strip, with staggered trunks and gaps to see
         // the next fairway. Keep the fourth's solitary tree out of the mix.
@@ -11342,17 +11355,22 @@
                 return Math.hypot(x - g[0], z - g[1]) < 1.15 || Math.hypot(x - g[2], z - g[3]) < 1.15;
             });
         }
-        // The camera sits behind the ball. A trunk on the walk up to a
-        // tee can hide the whole shot even when the tee itself is clear.
+        // The camera sits behind the ball along the opening aim line (which on
+        // doglegs 3, 6, 7, 8 points to the landing zone rather than the cup).
+        var svegAim = { 2: { x: 95.5, z: 41 }, 5: { x: 54, z: 53 }, 6: { x: 44, z: 50 }, 7: { x: 29.2, z: 46.4 } };
         trees = trees.filter(function (t) {
             if (insideCut(t, t.x + t.w / 2, t.z + t.d / 2)) return false;
-            return !H.some(function (h) {
-                var dx = h.cup.x - h.tee.x, dz = h.cup.z - h.tee.z, n = Math.hypot(dx, dz);
-                var x = t.x + t.w / 2 - h.tee.x, z = t.z + t.d / 2 - h.tee.z;
-                var along = (x * dx + z * dz) / n, side = (x * dz - z * dx) / n;
-                if (along < 4) return along > -7 && Math.abs(side) < 2.4;
-                if (h === H[1] || h === H[7]) return along < 16 && Math.abs(side) < 1.06;
-                return along < 5 && Math.abs(side) < 2.4;
+            return !H.some(function (h, hi) {
+                var targets = [h.cup];
+                if (svegAim[hi]) targets.push(svegAim[hi]);
+                return targets.some(function (tgt) {
+                    var dx = tgt.x - h.tee.x, dz = tgt.z - h.tee.z, n = Math.hypot(dx, dz) || 1;
+                    var x = t.x + t.w / 2 - h.tee.x, z = t.z + t.d / 2 - h.tee.z;
+                    var along = (x * dx + z * dz) / n, side = (x * dz - z * dx) / n;
+                    if (along < 4) return along > -8.5 && Math.abs(side) < 2.8;
+                    if (h === H[1] || h === H[7]) return along < 16 && Math.abs(side) < 1.06;
+                    return along < 5 && Math.abs(side) < 2.4;
+                });
             });
         });
         gates.forEach(function (g) {
@@ -11444,12 +11462,21 @@
             });
         })));
         // Tallhed forest floor (bilberry, reindeer lichen, heather, mossy boulders)
-        // under Sveg's Scots pines — only where the ground is rough.
+        // under Sveg's Scots pines — only where the ground is rough and clear of
+        // tee boxes & the immediate camera cone behind each tee.
         var P = G3.physics;
         var th = [];
         G.trees.forEach(function (t, ti) {
             if (!t.pine) return;
             var tx = t.x + t.w / 2, tz = t.z + t.d / 2;
+            var nearTee = S.holes.some(function (q) {
+                var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz) || 1;
+                var rx = tx - q.tee.x, rz = tz - q.tee.z;
+                if (rx * rx + rz * rz < 3.0 * 3.0) return true;
+                var along = (rx * dx + rz * dz) / n, side = Math.abs(rx * dz - rz * dx) / n;
+                return along > -6.0 && along < 2.2 && side < 2.4;
+            });
+            if (nearTee) return;
             var g = P && P.surfaceTop ? P.surfaceTop(h, tx, tz) : null;
             if (g && g.pad && g.pad.kind === 'rough') {
                 th.push({ kind: 'tallhed', x: tx, z: tz, r: 2, seed: 8801 + ti * 13 });
@@ -12568,7 +12595,7 @@
             group: 'long',
             name: 'Svegs GK',
             blurb: 'Nine holes at Byvallen in Härjedalen. Over a blind meadow crest, through the Scots pines and home to the red clubhouse.',
-            theme: 'nordic',
+            theme: 'sveg',
             real: true
         }, sveg),
         lazyCourse({

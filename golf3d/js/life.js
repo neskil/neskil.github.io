@@ -67,6 +67,11 @@ window.G3 = window.G3 || {};
             scrub: [0x3f5a3a, 0x4a643f, 0x55703f], bird: 0xf1f1ee, gull: true, stone: 0x9a978c,
             fescue: [0xc9b46e, 0xa9a058, 0xd8c98a]
         },
+        sveg: {
+            flowers: [[0xf4f2e8, 0xe8c84a], [0xa876aa, 0xc29ac4], [0xf4f2e8, 0xdca0b8]],
+            scrub: [0x3b5426, 0x4b622e, 0x324820], bird: 0x26282e, gull: false, stone: 0x868881,
+            fescue: [0xb4a464, 0x9b9050, 0xc5b77a]
+        },
         heath: {
             flowers: [[0x9a5bb3, 0xc49bd6], [0xf1c40f, 0xe0ac12], [0xc49bd6, 0xf1c40f]],
             scrub: [0x4b5f2f, 0x5b6c31, 0x405429], bird: 0x2a2a30, gull: false, gorse: true, stone: 0x7e7884,
@@ -343,75 +348,78 @@ window.G3 = window.G3 || {};
         b.add(T.ball, MARKER[it.variant % MARKER.length], it.x, top + 0.1, it.z, 0.13, 0.12, 0.13);
     }
 
-    /* Swedish boreal pine-heath ground cover (tallhed, Svegs GK): low cushions
-       of bilberry/lingonberry scrub, pale grey-white reindeer lichen (renlav),
-       sandy glacial soil patches, purple-pink heather sprigs, and an occasional
-       mossy granite boulder or cut pine stump under the Scots pines. */
+    /* Swedish boreal pine-heath ground cover (tallhed, Svegs GK): low organic
+       tufts of bilberry/lingonberry scrub, flat pale silvery-cream reindeer
+       lichen (renlav) cushions, dusty-lavender heather sprigs, and occasional
+       low mossy granite boulders or weathered pine stumps under the pines. */
     function tallhed(b, hole, it) {
         var rnd = seeded(it.seed || 77), surface;
-        var BIL = [0x24401a, 0x2f4d20, 0x1f3716];
-        var LIC = [0xc9c6b6, 0xbab7a5, 0xb9aa8c];
-        var HTH = [0x9a5da4, 0xb479be, 0x844b8f];
-        var MOS = [0x1b3014, 0x21381a, 0x283d1b, 0x33401d];
+        var BIL = [0x3b5723, 0x4a662a, 0x314a1e];
+        var LIC = [0xc9cab7, 0xbabca8, 0xb6ab91];
+        var HTH = [0x9c6e9c, 0xb084ae, 0x885c8a];
+        var MOS = [0x3a4723, 0x454e28, 0x4f492c, 0x344320];
         var r = it.r || 1.6, i, a, rr, ox, oz, x, z, gy, s;
-        /* A carpet first (the owner, having played it: the rough "in the
-           tree with berries bushes and stuff should be improved"): broad,
-           low mats of moss and bilberry that hide the mown look of the
-           rough under the pines, darker than any grass. */
-        for (i = 0; i < 6; i++) {
-            a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r * 0.9;
+        // Flat ground-hugging pine-duff & moss cushions (smooth T.ball, never
+        // coarse faceted T.blob polyhedrons that read as angular boulders).
+        for (i = 0; i < 5; i++) {
+            a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r * 0.88;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
-            s = 0.6 + rnd() * 0.5;
-            b.add(T.blob, MOS[i % 4], x, surface.y + 0.02, z, s * 1.3, 0.07 + rnd() * 0.04, s, rnd() * 6.28);
+            s = 0.38 + rnd() * 0.34;
+            b.add(T.ball, MOS[i % 4], x, surface.y + 0.008, z, s * 1.25, 0.022 + rnd() * 0.016, s, rnd() * 6.28);
         }
-        // Bilberry / lingonberry low scrub cushions, knee-high and many
-        for (i = 0; i < 10; i++) {
+        // Bilberry / lingonberry low organic scrub tufts (ankle-to-knee scale)
+        for (i = 0; i < 9; i++) {
             a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
-            gy = surface.y + 0.045;
-            s = 0.16 + rnd() * 0.2;
-            b.add(T.blob, BIL[i % 3], x, gy + s * 0.25, z, s * 1.35, s * 0.6, s * 1.25, rnd() * 6.28);
+            gy = surface.y + 0.02;
+            s = 0.075 + rnd() * 0.085;
+            b.add(T.ball, BIL[i % 3], x, gy + s * 0.28, z, s * 1.45, s * 0.52, s * 1.25, rnd() * 6.28);
+            if (rnd() < 0.6) {
+                var a2 = rnd() * 6.283, s2 = s * (0.65 + rnd() * 0.3);
+                b.add(T.ball, BIL[(i + 1) % 3], x + Math.cos(a2) * s * 0.75, gy + s2 * 0.26,
+                    z + Math.sin(a2) * s * 0.75, s2 * 1.35, s2 * 0.48, s2 * 1.2, rnd() * 6.28);
+            }
         }
-        // Pale reindeer lichen & sandy glacial patches
-        for (i = 0; i < 4; i++) {
+        // Pale silvery-cream reindeer lichen (renlav) flat ground mats
+        for (i = 0; i < 5; i++) {
             a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
-            gy = surface.y + 0.045;
-            s = 0.11 + rnd() * 0.13;
-            b.add(T.blob, LIC[i % 3], x, gy + 0.02, z, s * 1.45, 0.045, s * 1.3, rnd() * 6.28);
+            gy = surface.y + 0.016;
+            s = 0.14 + rnd() * 0.16;
+            b.add(T.ball, LIC[i % 3], x, gy + 0.012, z, s * 1.45, 0.022, s * 1.2, rnd() * 6.28);
         }
-        // Purple-pink heather tufts
-        for (i = 0; i < 7; i++) {
+        // Dusty-lavender heather sprigs (ljung)
+        for (i = 0; i < 6; i++) {
             a = rnd() * 6.283; rr = Math.sqrt(rnd()) * r;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
-            gy = surface.y + 0.045;
-            s = 0.04 + rnd() * 0.035;
-            b.add(T.blob, HTH[i % 3], x, gy + s * 0.7, z, s * 1.3, s * 0.9, s * 1.2, rnd() * 6.28);
+            gy = surface.y + 0.035;
+            s = 0.032 + rnd() * 0.028;
+            b.add(T.ball, HTH[i % 3], x, gy + s * 0.45, z, s * 1.4, s * 0.65, s * 1.2, rnd() * 6.28);
         }
-        // Occasional mossy granite boulder or weathered pine stump
-        if (rnd() < 0.42) {
-            a = rnd() * 6.283; rr = (0.3 + rnd() * 0.6) * r;
+        // Occasional low mossy granite stone or weathered pine stump
+        if (rnd() < 0.34) {
+            a = rnd() * 6.283; rr = (0.35 + rnd() * 0.55) * r;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') return;
-            gy = surface.y + 0.045;
-            if (rnd() < 0.65) {
-                s = 0.13 + rnd() * 0.16;
-                b.add(T.ball, 0x82847d, x, gy + s * 0.35, z, s * 1.35, s * 0.75, s * 1.15, rnd() * 6.28);
+            gy = surface.y + 0.015;
+            if (rnd() < 0.68) {
+                s = 0.09 + rnd() * 0.11;
+                b.add(T.ball, 0x7e817a, x, gy + s * 0.30, z, s * 1.4, s * 0.62, s * 1.15, rnd() * 6.28);
             } else {
-                b.add(T.post, 0x6f553c, x, gy + 0.14, z, 0.18, 0.28, 0.18, rnd() * 6.28);
+                b.add(T.post, 0x6b533d, x, gy + 0.09, z, 0.13, 0.18, 0.13, rnd() * 6.28);
             }
         }
     }

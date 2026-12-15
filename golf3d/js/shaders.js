@@ -796,6 +796,7 @@
         'uniform vec4 turfTrackBox;',
         'uniform vec2 turfTrackW;',
         'uniform float shellH;',
+        'uniform float turfBiome;',
         'const float LOD_NEAR = ' + TURF_LOD.near.toFixed(4) + ';',
         'const float LOD_FAR = ' + TURF_LOD.far.toFixed(4) + ';',
         'float turfHash(vec2 p){',
@@ -849,6 +850,28 @@
         // paint when the camera comes down to the ground.
         '  diffuseColor.a *= mix(0.96, 1.04, mow);',
         '  diffuseColor.rgb *= mix(0.90, 1.10, mow) * (0.96 + 0.08 * turf);',
+        // Organic boreal biome mottling (Svegs GK, turfBiome > 0): subtle dry-crest
+        // warm-olive vs lush meadow variation on fairways (1.0), and a real meadow-to-
+        // tallhed pine-heath floor transition on rough (2.0) with pine-needle brown
+        // duff, bilberry olive, and pale silvery reindeer lichen (renlav) carpets.
+        '  if (turfBiome > 0.5) {',
+        '    float bMacro = turfNoise(vTurf.xz * 0.075);',
+        '    float bPatch = turfNoise(vTurf.xz * 0.21 + vec2(17.3, 9.1));',
+        '    float bFine  = turfNoise(vTurf.xz * 0.72 - vec2(4.2, 13.7));',
+        '    if (turfBiome < 1.5) {',
+        '      vec3 dryTint = mix(vec3(0.93, 0.99, 0.94), vec3(1.07, 1.02, 0.88), smoothstep(0.25, 0.78, bMacro * 0.65 + bPatch * 0.35));',
+        '      diffuseColor.rgb *= dryTint * (0.95 + 0.10 * bFine);',
+        '    } else {',
+        '      float pineZ = clamp(smoothstep(5.0, 14.0, vTurf.z) + smoothstep(54.0, 62.0, vTurf.x), 0.0, 1.0);',
+        '      vec3 meadow = diffuseColor.rgb * mix(vec3(0.95, 1.01, 0.90), vec3(1.06, 1.02, 0.88), bMacro * 0.6 + bPatch * 0.4);',
+        '      float duff = smoothstep(0.54, 0.84, bMacro * 0.62 + bFine * 0.38);',
+        '      vec3 pineFloor = diffuseColor.rgb * mix(vec3(0.93, 1.01, 0.88), vec3(0.96, 0.79, 0.62), duff);',
+        '      float lich = smoothstep(0.62, 0.84, bPatch * 0.72 + (1.0 - bMacro) * 0.28);',
+        '      pineFloor = mix(pineFloor, vec3(0.57, 0.59, 0.53), lich * 0.30);',
+        '      pineFloor *= 0.86 + 0.24 * bFine;',
+        '      diffuseColor.rgb = mix(meadow, pineFloor, pineZ);',
+        '    }',
+        '  }',
         '  float aFw = fwidth(diffuseColor.a);',
         '  float solid = smoothstep(LOD_NEAR, LOD_FAR, px);',
         '  diffuseColor.a = mix(diffuseColor.a, 1.0, solid);',

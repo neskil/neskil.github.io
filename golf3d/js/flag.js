@@ -110,7 +110,7 @@
     var THEME_DESIGN = {
         seaside: 'seaside', quarry: 'quarry', park: 'halfmoon', works: 'works', arcade: 'parlour',
         clockwork: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee', station: 'orbital', dream: 'fractal', prism: 'prism', stage: 'encore',
-        parkland: 'parkland', links: 'whinstone', nordic: 'lyngvik', heath: 'dunmore', canyon: 'redstone',
+        parkland: 'parkland', links: 'whinstone', nordic: 'lyngvik', sveg: 'sveg', heath: 'dunmore', canyon: 'redstone',
         alpine: 'alpine', autumn: 'emberwood', spring: 'blossom', hakone: 'hakone', neon: 'neon'
     };
 

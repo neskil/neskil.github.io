@@ -479,9 +479,33 @@
         });
     }
 
-    function roughTexture() {
+    function roughTexture(theme) {
+        if (theme && theme.tallhed) {
+            // Boreal tallhed base: mossy bilberry-olive ground mottled with warm
+            // pine-needle duff, sandy glacial soil flecks, and pale renlav lichen.
+            return canvasTex(256, function (g, s) {
+                var n, x, y, r;
+                g.fillStyle = theme.rough || '#566434';
+                g.fillRect(0, 0, s, s);
+                for (n = 0; n < 45; n++) {
+                    x = Math.random() * s; y = Math.random() * s; r = 10 + Math.random() * 28;
+                    g.fillStyle = n % 3 === 0 ? 'rgba(116,92,60,0.22)'
+                        : n % 3 === 1 ? 'rgba(182,184,162,0.16)'
+                        : 'rgba(46,66,28,0.24)';
+                    g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+                }
+                for (n = 0; n < 4200; n++) {
+                    var k = Math.random();
+                    g.fillStyle = k < 0.36 ? 'rgba(54,76,30,0.42)'
+                        : k < 0.66 ? 'rgba(128,104,68,0.34)'
+                        : k < 0.86 ? 'rgba(190,192,172,0.28)'
+                        : 'rgba(98,118,54,0.32)';
+                    g.fillRect(Math.random() * s, Math.random() * s, 2 + (Math.random() * 2 | 0), 2 + (Math.random() * 2 | 0));
+                }
+            });
+        }
         return canvasTex(128, function (g, s) {
-            g.fillStyle = '#3c6b34';
+            g.fillStyle = (theme && theme.rough) || '#3c6b34';
             g.fillRect(0, 0, s, s);
             for (var n = 0; n < 2200; n++) {
                 g.fillStyle = Math.random() < 0.5 ? 'rgba(40,90,35,0.5)' : 'rgba(120,150,80,0.25)';
@@ -813,7 +837,7 @@
             sandBump: dress(sandBump()),
             wood: dress(woodTexture()),
             ice: dress(iceTexture()),
-            rough: dress(roughTexture())
+            rough: dress(roughTexture(theme))
         };
         return shared;
     }

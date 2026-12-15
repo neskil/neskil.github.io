@@ -1669,6 +1669,7 @@
         shader.uniforms.turfTrackBox = R.trackBox;
         shader.uniforms.turfTrackW = R.trackW;
         shader.uniforms.shellH = this.userData.shellH;
+        shader.uniforms.turfBiome = { value: this.userData.turfBiome || 0 };
         shader.uniforms.reliefK = { value: this.userData.relief || 1 };
         shader.vertexShader = SH.RELIEF_VS_HEAD + SH.TURF_VS_HEAD +
             shader.vertexShader.replace('#include <begin_vertex>', SH.TURF_VS_BODY)
@@ -1977,7 +1978,7 @@
            a scale no tile has, and the mower's stripes in the light rather
            than only in the lie of the blades. */
         function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
-        function shells(kind, tex, base, layers, mow, calm) {
+        function shells(kind, tex, base, layers, mow, calm, biome) {
             var out = [], i, f, mat, tint;
             var warm = new THREE.Color('#dff0ae');
             /* One layer's colour: darker at the roots, and the last of it
@@ -2062,6 +2063,7 @@
                 // asking for no stripe. Hence the explicit test.
                 mat.userData.mowK = mow === 0 ? 0 : Math.PI / (mow || TX.MOW);
                 mat.userData.shellH = SHELL_H_U[kind] || { value: 0.1 };
+                mat.userData.turfBiome = biome || 0;
                 mat.userData.relief = RELIEF[kind] || 1;
                 /* The splice asks how much ground a pixel covers, which is a
                    derivative — core in WebGL 2 and an extension in WebGL 1,
@@ -2090,19 +2092,20 @@
                 // fairway's cut, and a green that carries them is a green
                 // wearing a fairway's coat (textures.js, SCALE).
                 green: shells('green', TX.shellFor('green'), theme.grass[1],
-                    SHELL_LAYERS, 0),
+                    SHELL_LAYERS, 0, 0, theme.tallhed ? 1 : 0),
                 // The same blades, darker, and striped at the width the
                 // fairway's own map is banded at so the two patterns agree.
                 fairway: shells('fairway', TX.shellFor('fairway'),
                     new THREE.Color(theme.grass[1]).multiplyScalar(0.84).getStyle(),
-                    SHELL_LAYERS, TX.MOW_WIDE),
+                    SHELL_LAYERS, TX.MOW_WIDE, 0, theme.tallhed ? 1 : 0),
                 /* And none on the rough. It was mown in the same stripes as
                    the fairway until v1.134.1, which on the long game striped
                    every rectangle of property from stake to stake, so the one
                    shape a hole is played on — the fairway's mown edge,
                    wandering through the rough (courses `mow`) — was the one
                    shape you could not see from anywhere. */
-                rough: shells('rough', TX.shellFor('rough'), '#3c6b34', SHELL_LAYERS, 0, 0.6)
+                rough: shells('rough', TX.shellFor('rough'), theme.rough || '#3c6b34',
+                    SHELL_LAYERS, 0, 0.6, theme.tallhed ? 2 : 0)
             },
             fins: {},
             walls: {
@@ -2155,12 +2158,19 @@
             }),
             // A birch's white bark and light leaf (courses.tree `birch`, Home Turf).
             birchBark: new THREE.MeshLambertMaterial({ color: new THREE.Color(0xe6e2d8).multiplyScalar(1 - wet * 0.2) }),
-            birchLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x4c7a34).multiplyScalar(1 - wet * 0.22) }),
-            // A Scots pine (courses.tree `pine`, Svegs GK): dark fissured lower
-            // bark transitioning to warm reddish-orange upper bark, airy crown.
+            birchBarkVC: new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0xffffff).multiplyScalar(1 - wet * 0.18) }),
+            birchLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x5a8238).multiplyScalar(1 - wet * 0.22) }),
+            // A Scots pine (courses.tree `pine`, Svegs GK): smooth vertex-coloured
+            // charcoal-grey lower bark to dusty cinnamon upper bark, tiered needle boughs.
             pineLower: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x4b3f36).multiplyScalar(1 - wet * 0.2) }),
-            pineUpper: new THREE.MeshLambertMaterial({ color: new THREE.Color(0xa65c36).multiplyScalar(1 - wet * 0.2) }),
-            pineLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x3b6339).multiplyScalar(1 - wet * 0.22) }),
+            pineUpper: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x98603c).multiplyScalar(1 - wet * 0.2) }),
+            pineBark: new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0xffffff).multiplyScalar(1 - wet * 0.2) }),
+            pineLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x3a5b33).multiplyScalar(1 - wet * 0.22) }),
+            pineLeaves: [
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2e4d2d).multiplyScalar(1 - wet * 0.22) }),
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x3a5b33).multiplyScalar(1 - wet * 0.22) }),
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x476839).multiplyScalar(1 - wet * 0.22) })
+            ],
             // A fir's needles, darker and bluer than any broadleaf (addTree).
             fir: new THREE.MeshLambertMaterial({
                 color: new THREE.Color(0x2c5638).multiplyScalar(1 - wet * 0.22)
@@ -3169,7 +3179,8 @@
        edge, and the middle is subdivided finely enough to hold the dish. */
     function discTerrainGeometry(pad, res, cx, cy, cz) {
         var r = pad.r;
-        var rings = Math.max(3, Math.round(r / Math.min(res, 0.5)));
+        var bumped = pad.bumps && pad.bumps.length > 0;
+        var rings = Math.max(bumped ? 5 : 3, Math.round(r / Math.min(res, bumped ? 0.35 : 0.5)));
         // A waved rim needs sectors of its own: the tightest harmonic on one
         // is a fifth of a turn, and a rim sampled coarser than that reads as a
         // polygon rather than as a shape.
@@ -3736,8 +3747,8 @@
             t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     }
     var BARK = [0.34, 0.25, 0.17], SOLID = [ATLAS_CELL.solid[0], ATLAS_CELL.solid[1]];
-    // A tapering tube of bark through pts, `sides` round.
-    function barkTube(G, pts, rad, sides) {
+    // A tapering tube of bark through pts, `sides` round (optional per-ring colour fn).
+    function barkTube(G, pts, rad, sides, colFn) {
         var rings = [], i, k;
         for (i = 0; i < pts.length; i++) {
             var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
@@ -3747,13 +3758,14 @@
             var n1 = [up[1] * t[2] - up[2] * t[1], up[2] * t[0] - up[0] * t[2], up[0] * t[1] - up[1] * t[0]];
             var nl = Math.hypot(n1[0], n1[1], n1[2]); n1 = [n1[0] / nl, n1[1] / nl, n1[2] / nl];
             var n2 = [t[1] * n1[2] - t[2] * n1[1], t[2] * n1[0] - t[0] * n1[2], t[0] * n1[1] - t[1] * n1[0]];
-            var ring = [];
+            var ring = [], u = i / (pts.length - 1 || 1);
             for (k = 0; k < sides; k++) {
                 var an = k / sides * Math.PI * 2, ca = Math.cos(an), sa = Math.sin(an);
                 var d = [n1[0] * ca + n2[0] * sa, n1[1] * ca + n2[1] * sa, n1[2] * ca + n2[2] * sa];
-                var dk = 0.8 + 0.2 * (i / (pts.length - 1 || 1));
+                var dk = 0.8 + 0.2 * u;
+                var bc = colFn ? colFn(u, k) : [BARK[0] * dk, BARK[1] * dk, BARK[2] * dk];
                 ring.push(G.v([pts[i][0] + d[0] * rad[i], pts[i][1] + d[1] * rad[i], pts[i][2] + d[2] * rad[i]], d,
-                    [BARK[0] * dk, BARK[1] * dk, BARK[2] * dk], SOLID, 0));
+                    bc, SOLID, 0));
             }
             if (i) for (k = 0; k < sides; k++) G.quad(rings[i - 1][k], rings[i - 1][(k + 1) % sides], ring[(k + 1) % sides], ring[k]);
             rings.push(ring);
@@ -3894,11 +3906,178 @@
         G.quad(lt, lt + 1, lt + 2, lt + 3);
         return G.geometry();
     }
+    /* Boreal Scots pine (Pinus sylvestris, Svegs GK): slender slightly crooked
+       trunk bare on its lower ~45% with a smooth charcoal-grey-to-terracotta
+       bark transition, lower deadwood stubs, woody upper boughs, and tall
+       irregular tiered needle bough sprays (never a round oak balloon). */
+    function scotsBarkCol(u, k) {
+        var fiss = 0.90 + 0.14 * Math.sin(k * 2.7 + u * 5.4);
+        var m = Math.max(0, Math.min(1, (u - 0.34) / 0.34));
+        m = m * m * (3 - 2 * m);
+        return [
+            (0.35 + (0.72 - 0.35) * m) * fiss,
+            (0.32 + (0.45 - 0.32) * m) * fiss,
+            (0.28 + (0.27 - 0.28) * m) * fiss
+        ];
+    }
+    function buildScotsTrunk(G, rnd, lo) {
+        var leanX = (rnd() - 0.5) * 0.036, leanZ = (rnd() - 0.5) * 0.036;
+        var midX = leanX * 0.45 + (rnd() - 0.5) * 0.016, midZ = leanZ * 0.45 + (rnd() - 0.5) * 0.016;
+        function stemAt(y) {
+            var q = y * y;
+            return [midX * y + (leanX - midX) * q, y, midZ * y + (leanZ - midZ) * q];
+        }
+        var ys = [0, 0.18, 0.38, 0.56, 0.72, 0.86, 0.96];
+        var rs = [0.032, 0.025, 0.021, 0.017, 0.013, 0.008, 0.004];
+        var pts = ys.map(stemAt);
+        barkTube(G, pts, rs, lo ? 5 : 7, scotsBarkCol);
+        // Short weathered lower deadwood stubs (self-pruned boreal pines).
+        var nStub = lo ? 2 : 3, i, a, yb, b0, dx, dz, len, tip;
+        var stubCol = function (u) { var s = 0.34 - 0.06 * u; return [s, s * 0.94, s * 0.85]; };
+        for (i = 0; i < nStub; i++) {
+            yb = 0.36 + i * 0.055 + rnd() * 0.03;
+            a = rnd() * 6.283; dx = Math.cos(a); dz = Math.sin(a);
+            b0 = stemAt(yb); len = 0.04 + rnd() * 0.03;
+            tip = [b0[0] + dx * len, yb - len * 0.18, b0[2] + dz * len];
+            barkTube(G, [b0, tip], [0.0045, 0.0018], 4, stubCol);
+        }
+        // Structural upper limbs reaching out into the needle tiers.
+        var nLimb = lo ? 3 : 6;
+        var limbCol = function (u) { var m = 0.65 - 0.15 * u; return [m, m * 0.64, m * 0.40]; };
+        for (i = 0; i < nLimb; i++) {
+            yb = 0.54 + (i / nLimb) * 0.34 + (rnd() - 0.5) * 0.03;
+            a = i * 2.39996 + rnd() * 0.7; dx = Math.cos(a); dz = Math.sin(a);
+            b0 = stemAt(yb); len = (0.12 - (yb - 0.54) * 0.16) * (0.85 + rnd() * 0.3);
+            var mid = [b0[0] + dx * len * 0.55, yb + len * 0.06, b0[2] + dz * len * 0.55];
+            tip = [b0[0] + dx * len, yb + len * (0.04 + rnd() * 0.14), b0[2] + dz * len];
+            barkTube(G, [b0, mid, tip], [0.0075, 0.0045, 0.002], 4, limbCol);
+        }
+    }
+    function scotsTrunkShape(variant, lo) {
+        var key = 'scotstrunk' + variant + (lo ? 'l' : 'h');
+        if (_treeCache[key]) return _treeCache[key];
+        var G = new TreeBuilder(), rnd = tseed(variant * 19 + 41);
+        buildScotsTrunk(G, rnd, lo);
+        return (_treeCache[key] = G.geometry());
+    }
+    function scotsPineTree(seed, lo, crownOnly) {
+        var G = new TreeBuilder(), rnd = tseed(seed + 53), i, j;
+        var y0 = crownOnly ? 0.0 : 0.48, y1 = 1.02, span = y1 - y0;
+        if (!crownOnly) buildScotsTrunk(G, tseed(seed + 41), lo);
+        // Feathery organic Scots pine needle sprays (ATLAS_CELL.bough): no solid
+        // geometric core spheres, irregular vertical jitter so branches never
+        // stack like flat ladder rungs, and lush outer needle tufts matching
+        // Svegs GK's tall boreal tallhed pines.
+        var cell = ATLAS_CELL.bough, T = lo ? 8 : 13, per = lo ? 5 : 7;
+        for (i = 0; i < T; i++) {
+            var t = i / (T - 1);
+            var y = y0 + span * (0.04 + 0.89 * t);
+            var env = t < 0.24 ? (0.68 + t * 1.33) : (1.0 - Math.pow((t - 0.24) / 0.76, 1.45) * 0.56);
+            var L = 0.24 * env + 0.05, wd = L * 0.66, a0 = rnd() * 6.283;
+            for (j = 0; j < per; j++) {
+                if (t < 0.72 && per > 5 && rnd() < 0.14) continue;
+                var a = a0 + j / per * 6.283 + (rnd() - 0.5) * 0.58, dx = Math.cos(a), dz = Math.sin(a);
+                var L2 = L * (0.74 + rnd() * 0.46);
+                var pitch = (t < 0.20 ? -0.10 : 0.06 + t * 0.28) + (rnd() - 0.5) * 0.22;
+                var yj = y + (rnd() - 0.5) * span * 0.085;
+                var base = [dx * 0.01, yj, dz * 0.01];
+                var tip = [dx * L2, yj + L2 * pitch, dz * L2];
+                var roll = (j % 2 ? 1 : -1) * (0.38 + rnd() * 0.30);
+                var side = [-dz * Math.cos(roll), Math.sin(roll), dx * Math.cos(roll)];
+                var hw = wd * 0.54;
+                var up = [dx * 0.35, 1, dz * 0.35];
+                var lit = (0.58 + 0.42 * t) * (0.85 + rnd() * 0.28);
+                var lo2 = [lit * 0.64, lit * 0.64, lit * 0.64], hi2 = [lit * 1.12, lit * 1.12, lit * 1.12];
+                boughCard(G, base, tip, side, hw, up, lo2, hi2, cell);
+                if (!lo) {
+                    // Crossed steep plane gives 3D volume from low and side angles.
+                    boughCard(G, base, tip, [-dz * Math.cos(-roll * 2.1), Math.sin(-roll * 2.1), dx * Math.cos(-roll * 2.1)], hw * 0.80, up, lo2, hi2, cell);
+                    // Upturned outer needle tuft on larger mid/upper boughs for
+                    // authentic Scots pine cloud-tuft silhouette.
+                    if (t > 0.25 && (j % 2 === 0)) {
+                        var midB = [dx * L2 * 0.48, yj + L2 * pitch * 0.45, dz * L2 * 0.48];
+                        var tipU = [dx * L2 * 1.06, tip[1] + L2 * 0.26, dz * L2 * 1.06];
+                        boughCard(G, midB, tipU, [-dz * 0.85, 0.35, dx * 0.85], hw * 0.62, [dx * 0.3, 1, dz * 0.3], lo2, hi2, cell);
+                    }
+                }
+            }
+        }
+        // Soft inner dark needle fill along the upper stem (crossed vertical sprays,
+        // never solid geometric spheres).
+        for (i = 0; i < (lo ? 3 : 5); i++) {
+            var iy = y0 + span * (0.18 + i * 0.16);
+            var ia = i * 1.257 + rnd() * 0.5, ix = Math.cos(ia), iz = Math.sin(ia);
+            boughCard(G, [-ix * 0.04, iy - span * 0.07, -iz * 0.04], [ix * 0.04, iy + span * 0.12, iz * 0.04],
+                [-iz, 0.1, ix], 0.11, [ix * 0.4, 0.9, iz * 0.4], [0.42, 0.42, 0.42], [0.62, 0.62, 0.62], cell);
+        }
+        // Irregular tufted pine crown top (5 crossed angled needle sprays).
+        for (i = 0; i < 5; i++) {
+            var ta = i * 1.257 + rnd() * 0.45, tx = Math.cos(ta), tz = Math.sin(ta);
+            var hTip = y1 + 0.02 + rnd() * 0.05;
+            boughCard(G, [0, y1 - span * 0.18, 0], [tx * 0.09, hTip, tz * 0.09],
+                [-tz, 0.22, tx], 0.09, [tx * 0.4, 0.9, tz * 0.4], [0.76, 0.76, 0.76], [1.12, 1.12, 1.12], cell);
+        }
+        return G.geometry();
+    }
+    /* Silver birch (Betula pendula, Svegs GK): slender papery-white trunk
+       with dark fissured charcoal base and lenticel bands, graceful upright
+       forked limbs, and a tall weeping teardrop crown of airy fine leaves. */
+    function birchBarkCol(u, k) {
+        if (u < 0.17) {
+            var d = 0.23 + 0.08 * Math.sin(k * 3.1 + u * 18);
+            return [d, d * 0.96, d * 0.90];
+        }
+        var band = Math.sin(u * 34.0 + k * 0.7) > 0.86 ? 0.46 : 1.0;
+        var v = (0.88 + 0.06 * Math.sin(k * 2.3)) * band;
+        return [v, v * 0.99, v * 0.94];
+    }
+    function birchTrunkShape(variant, lo) {
+        var key = 'birchtrunk' + variant + (lo ? 'l' : 'h');
+        if (_treeCache[key]) return _treeCache[key];
+        var G = new TreeBuilder(), rnd = tseed(variant * 17 + 67);
+        var leanX = (rnd() - 0.5) * 0.05, leanZ = (rnd() - 0.5) * 0.05;
+        function stemAt(y) { return [leanX * y * (0.6 + 0.4 * y), y, leanZ * y * (0.6 + 0.4 * y)]; }
+        var ys = [0, 0.12, 0.24, 0.40, 0.56, 0.72, 0.86];
+        var rs = [0.042, 0.035, 0.030, 0.024, 0.017, 0.010, 0.004];
+        barkTube(G, ys.map(stemAt), rs, lo ? 5 : 7, birchBarkCol);
+        var nf = lo ? 2 : 4, i;
+        for (i = 0; i < nf; i++) {
+            var yb = 0.36 + i * 0.09 + rnd() * 0.04, a = i * 2.39996 + rnd() * 0.6;
+            var b0 = stemAt(yb), out = 0.12 + rnd() * 0.06;
+            var mid = [b0[0] + Math.cos(a) * out * 0.55, yb + 0.16, b0[2] + Math.sin(a) * out * 0.55];
+            var tip = [b0[0] + Math.cos(a) * out, Math.min(0.90, yb + 0.28 + rnd() * 0.08), b0[2] + Math.sin(a) * out];
+            barkTube(G, [b0, mid, tip], [0.012, 0.007, 0.003], 4, birchBarkCol);
+        }
+        return (_treeCache[key] = G.geometry());
+    }
+    function birchTree(seed, lo, crownOnly) {
+        var G = new TreeBuilder(), rnd = tseed(seed + 71), i;
+        // Tall weeping teardrop crown: central tall oval + 4–5 airy drooping sub-clusters.
+        var crown = [0, 0.60, 0], crownR = 0.46;
+        if (lo) {
+            foliageClump(G, rnd, [0, 0.68, 0], 0.24, 16, crown, crownR, ATLAS_CELL.leaf, 0);
+            foliageClump(G, rnd, [0, 0.46, 0], 0.26, 14, crown, crownR, ATLAS_CELL.leaf, 0);
+        } else {
+            foliageClump(G, rnd, [0, 0.82, 0], 0.17, 16, crown, crownR, ATLAS_CELL.leaf, 0);
+            foliageClump(G, rnd, [0, 0.62, 0], 0.23, 22, crown, crownR, ATLAS_CELL.leaf, 1);
+            for (i = 0; i < 4; i++) {
+                var a = i * 1.57 + rnd() * 0.55, r = 0.13 + rnd() * 0.05;
+                foliageClump(G, rnd, [Math.cos(a) * r, 0.44 + (i % 2) * 0.14 + rnd() * 0.05, Math.sin(a) * r],
+                    0.15 + rnd() * 0.04, 14, crown, crownR, ATLAS_CELL.leaf, 0);
+            }
+        }
+        var g = G.geometry();
+        if (crownOnly) { g.translate(0, -0.58, 0); g.scale(1.38, 1.85, 1.38); }
+        return g;
+    }
     var _treeCache = {};
     function treeShape(kind, variant, lo, crownOnly) {
         var key = kind + variant + (lo ? 'l' : 'h') + (crownOnly ? 'c' : '');
         if (_treeCache[key]) return _treeCache[key];
-        var g = kind === 'conifer' ? coniferTree(variant * 7 + 3, lo, crownOnly) : broadleafTree(variant * 5 + 1, lo, crownOnly);
+        var g = kind === 'scots' ? scotsPineTree(variant * 11 + 5, lo, crownOnly)
+            : kind === 'birch' ? birchTree(variant * 9 + 7, lo, crownOnly)
+            : kind === 'conifer' ? coniferTree(variant * 7 + 3, lo, crownOnly)
+            : broadleafTree(variant * 5 + 1, lo, crownOnly);
         // Shared across holes: disposeGroup's dispose only frees the GPU copy,
         // which three uploads again the next time a hole draws it.
         return (_treeCache[key] = g);
@@ -4358,7 +4537,8 @@
                    of three shapes of each kind so a stand is not one tree
                    repeated; the far wood in the cheaper cut. */
                 var vr = Math.floor(treeHash(x * 2.3 + 0.1, z * 1.9 - 0.4) * 3) % 3;
-                if (con) put((far ? 'conF' : 'con') + vr, leaf, x, y - 0.05, z, cr * 3.1, th * 1.15, cr * 3.1, h2 * 6.28);
+                if (con && spec.pine) put((far ? 'conF' : 'con') + vr, leaf, x, y - 0.05, z, th * 0.92, th * 1.18, th * 0.92, h2 * 6.28);
+                else if (con) put((far ? 'conF' : 'con') + vr, leaf, x, y - 0.05, z, cr * 3.1, th * 1.15, cr * 3.1, h2 * 6.28);
                 else put((far ? 'broF' : 'bro') + vr, leaf, x, y - 0.05, z, cr * 2.35, th * 0.92, cr * 2.35, h2 * 6.28);
             }
         }
@@ -4370,10 +4550,10 @@
         if (!count) return;
         // The near wood in the full cut, the far wood (past `far`) in the
         // cheap one (`lo`: fewer whorls and clumps where nobody can count them).
-        var lowQ = R.quality === 'low', shapes = {};
+        var lowQ = R.quality === 'low', shapes = {}, conKind = spec.pine ? 'scots' : 'conifer';
         for (var sv = 0; sv < 3; sv++) {
-            shapes['con' + sv] = treeShape('conifer', sv, lowQ);
-            shapes['conF' + sv] = treeShape('conifer', sv, true);
+            shapes['con' + sv] = treeShape(conKind, sv, lowQ);
+            shapes['conF' + sv] = treeShape(conKind, sv, true);
             shapes['bro' + sv] = treeShape('broadleaf', sv, lowQ);
             shapes['broF' + sv] = treeShape('broadleaf', sv, true);
         }
@@ -4618,7 +4798,7 @@
            fault on a pad's sides — see lights()). The world's relief is too
            gentle for its own shadow to be missed; the ball, flag and set
            pieces still cast on it. */
-        mesh.castShadow = !pad.field && !(pad.inlay && pad.kind === 'green');
+        mesh.castShadow = !pad.field && !pad.inlay;
         group.add(mesh);
         if (rockGeo) {
             var rock = new THREE.Mesh(rockGeo, R.surf.side);
@@ -6335,21 +6515,25 @@
         /* …and drawn at the foot exactly as thick as the ball meets it
            (physics.isTrunk): what you see is what you can play round. */
         if (P.isTrunk && P.isTrunk(wall)) trunkR = B.hw * P.TRUNK / 1.15;
-        /* A Scots pine (`pine`, Svegs GK): tall slender bare trunk — dark
-           fissured lower bark giving way to warm reddish-orange upper bark —
+        var lo = R.quality === 'low';
+        /* A Scots pine (`pine`, Svegs GK): tall slender bare trunk with smooth
+           charcoal-to-cinnamon bark transition, deadwood stubs and upper limbs,
            so neighbouring fairways remain visible between the trunks. */
         if (wall.pine) {
-            var hLow = h * 0.55, hHi = h - hLow;
-            var rBot = trunkR * 0.9, rMid = trunkR * 0.68, rTop = trunkR * 0.46;
-            stand(group, new THREE.CylinderGeometry(rMid, rBot, hLow, 7),
-                R.surf.pineLower, B.cx, B.base + hLow / 2, B.cz);
-            stand(group, new THREE.CylinderGeometry(rTop, rMid, hHi, 7),
-                R.surf.pineUpper, B.cx, B.base + hLow + hHi / 2, B.cz);
+            var pVar = Math.floor(a * 6) % 3;
+            var pScale = trunkR / 0.032;
+            stand(group, scotsTrunkShape(pVar, lo), R.surf.pineBark,
+                B.cx, B.base, B.cz, 0, b * 6.283, 0, pScale, h, pScale);
+        } else if (wall.birch) {
+            /* Silver birch (Home Turf): dark fissured base, papery white stem
+               and ascending forked limbs. */
+            var bVar = Math.floor(a * 6) % 3;
+            var bScale = Math.max(trunkR * 0.85 / 0.038, h * 0.78);
+            stand(group, birchTrunkShape(bVar, lo), R.surf.birchBarkVC,
+                B.cx, B.base, B.cz, 0, b * 6.283, 0, bScale, h, bScale);
         } else {
-            /* A birch (courses.tree `birch`, Home Turf): a white stem and a
-               lighter, airier crown than the theme's broadleaf. */
-            stand(group, new THREE.CylinderGeometry(trunkR * (wall.birch ? 0.5 : 0.7), trunkR * (wall.birch ? 0.8 : 1.15), h, 7),
-                wall.birch ? R.surf.birchBark : R.surf.walls.tree, B.cx, B.base + h / 2, B.cz);
+            stand(group, new THREE.CylinderGeometry(trunkR * 0.7, trunkR * 1.15, h, 7),
+                R.surf.walls.tree, B.cx, B.base + h / 2, B.cz);
         }
 
         var top = B.base + h;
@@ -6366,21 +6550,25 @@
         /* Every crown is a leaf-card tree (v1.337.0, the owner: "I think we
            move only to the new tree model, it looks so much better"): the
            same models as the woods behind it, its crown hung on the pivot. */
-        var lo = R.quality === 'low';
         if (wall.pine) {
-            /* Scots pine crown: high, airy umbrella perched at the top of the
-               bare red-barked upper trunk (Svegs GK tallhed pine forest). */
-            mesh = new THREE.Mesh(treeShape('broadleaf', Math.floor(a * 6) % 3, lo, true), cardLeaf(R.surf.pineLeaf));
-            // Thin stems still carry a full crown.
-            var spread = Math.max(crown, 0.94 + b * 0.28);
-            /* …and a long one: in a stand of them the canopy is a mass from
-               about half height up (the owner's photo down a Sveg fairway),
-               so the crown reaches down the upper trunk, not only sits on
-               its tip — from the tee the corridor reads as two green walls
-               under the sky rather than a field of poles. */
-            var tallC = Math.max(spread * 1.45, h * 0.55);
-            mesh.scale.set(spread * 2.15, tallC, spread * 2.0);
-            mesh.position.set(0, lift - crown * 0.12 - (tallC - spread * 1.45) * 0.42, 0);
+            /* Boreal Scots pine crown: tall, slender tiered needle sprays
+               starting ~50% up the bare trunk and tapering to a tufted top,
+               varied across three pine greens so stands read with depth. */
+            var pLeaf = R.surf.pineLeaves[Math.floor((a * 7 + b * 3) * 3) % 3] || R.surf.pineLeaf;
+            mesh = new THREE.Mesh(treeShape('scots', Math.floor(a * 6) % 3, lo, true), cardLeaf(pLeaf));
+            var pineW = Math.max(2.15, h * (0.64 + b * 0.16));
+            var pineH = h * (0.54 + a * 0.07);
+            mesh.scale.set(pineW, pineH, pineW);
+            mesh.position.set(0, (B.base + h * (0.50 - b * 0.03)) - crownAt.position.y, 0);
+            mesh.rotation.y = b * 6.283;
+        } else if (wall.birch) {
+            /* Weeping silver birch crown: tall airy teardrop silhouette of
+               dappled light-olive foliage above the white forked stems. */
+            mesh = new THREE.Mesh(treeShape('birch', Math.floor(a * 6) % 3, lo, true), cardLeaf(R.surf.birchLeaf));
+            var bW = Math.max(crown * 1.45, h * 0.56);
+            var bH = Math.max(crown * 1.85, h * 0.62);
+            mesh.scale.set(bW, bH, bW);
+            mesh.position.set(0, (B.base + h * 0.66) - crownAt.position.y, 0);
             mesh.rotation.y = b * 6.283;
         } else if (wall.fir) {
             /* A mountain fir (courses.tree `fir`): a conifer of bough cards
