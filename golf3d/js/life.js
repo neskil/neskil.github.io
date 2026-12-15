@@ -159,7 +159,11 @@ window.G3 = window.G3 || {};
     var _e = new THREE.Euler(), _s = new THREE.Vector3(), _v = new THREE.Vector3();
     var _c = new THREE.Color();
 
-    function Batch() { this.p = []; this.n = []; this.c = []; }
+    function Batch(cellSize) {
+        this.cell = cellSize || 0;
+        this.buckets = this.cell ? {} : null;
+        this.p = []; this.n = []; this.c = [];
+    }
     /* One shape into the batch: moved, turned (yaw about y, then pitch and
        roll in its own frame) and scaled, and painted one colour. */
     Batch.prototype.add = function (geo, hex, x, y, z, sx, sy, sz, yaw, pitch, roll) {
@@ -168,13 +172,18 @@ window.G3 = window.G3 || {};
         _m.compose(_v.set(x, y, z), _q, _s.set(sx, sy, sz));
         _n.getNormalMatrix(_m);
         _c.set(hex);
+        var dst = this;
+        if (this.buckets) {
+            var ck = Math.floor(x / this.cell) + ',' + Math.floor(z / this.cell);
+            dst = this.buckets[ck] || (this.buckets[ck] = { p: [], n: [], c: [] });
+        }
         var pa = geo.attributes.position, na = geo.attributes.normal, i;
         for (i = 0; i < pa.count; i++) {
             _v.fromBufferAttribute(pa, i).applyMatrix4(_m);
-            this.p.push(_v.x, _v.y, _v.z);
+            dst.p.push(_v.x, _v.y, _v.z);
             _v.fromBufferAttribute(na, i).applyMatrix3(_n).normalize();
-            this.n.push(_v.x, _v.y, _v.z);
-            this.c.push(_c.r, _c.g, _c.b);
+            dst.n.push(_v.x, _v.y, _v.z);
+            dst.c.push(_c.r, _c.g, _c.b);
         }
     };
     /* `glow` makes it unlit — lava, neon, a lamp — which is a material that
@@ -192,6 +201,39 @@ window.G3 = window.G3 || {};
         m.castShadow = !glow;
         m.receiveShadow = !glow;
         return m;
+    };
+    Batch.prototype.addTo = function (group, glow, shadow) {
+        var mat = glow
+            ? new THREE.MeshBasicMaterial({ vertexColors: true })
+            : new THREE.MeshLambertMaterial({ vertexColors: true });
+        var cs = shadow !== undefined ? shadow : !glow;
+        if (!this.buckets) {
+            if (!this.p.length) return;
+            var g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+            g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+            g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+            var m = new THREE.Mesh(g, mat);
+            m.castShadow = cs;
+            m.receiveShadow = !glow;
+            group.add(m);
+            return;
+        }
+        var ck, sub, sg, sm;
+        for (ck in this.buckets) {
+            sub = this.buckets[ck];
+            if (!sub.p.length) continue;
+            sg = new THREE.BufferGeometry();
+            sg.setAttribute('position', new THREE.Float32BufferAttribute(sub.p, 3));
+            sg.setAttribute('normal', new THREE.Float32BufferAttribute(sub.n, 3));
+            sg.setAttribute('color', new THREE.Float32BufferAttribute(sub.c, 3));
+            sg.computeBoundingSphere();
+            sm = new THREE.Mesh(sg, mat);
+            sm.castShadow = cs;
+            sm.receiveShadow = !glow;
+            sm.frustumCulled = true;
+            group.add(sm);
+        }
     };
     Batch.prototype.count = function () { return this.p.length / 9; };
 
@@ -689,47 +731,65 @@ window.G3 = window.G3 || {};
     }
 
     /* Ducks, on any water that is not the sea. A pair to a pond, paddling a
-       slow figure of eight inside its banks and turning the way they swim. */
+       slow figure of eight inside its banks and turning the way they swim.
+       Merged into 1 vertex-colored mesh per duck (1 draw instead of 4) and
+       capped to the 6 ponds nearest the active hole on large multi-stream
+       estates so distant ditches do not spawn dozens of off-screen ducks. */
+    function duckGeo(drake) {
+        var b = new Batch();
+        var plum = drake ? 0x9a9a92 : 0x8a6a48;
+        var head = drake ? 0x1f6b3a : 0x7a5a3c;
+        var bill = 0xe8a53a;
+        b.add(T.ball, plum, 0, 0.06, 0, 0.17 * 0.8, 0.17 * 0.55, 0.17 * 1.25);
+        b.add(T.ball, head, 0, 0.2, 0.17, 0.075, 0.075, 0.075);
+        b.add(T.box, bill, 0, 0.19, 0.26, 0.05, 0.025, 0.08);
+        var tail = new THREE.ConeGeometry(0.05, 0.12, 4).toNonIndexed();
+        b.add(tail, plum, 0, 0.12, -0.22, 1, 1, 1, 0, -2.2, 0);
+        tail.dispose();
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
+        g.computeBoundingSphere();
+        return g;
+    }
+
     function ducks(group, hole, sea) {
         if (sea) return;
-        var w = hole.water || [], i, k;
+        var w = hole.water || [], ponds = [], i, k;
         for (i = 0; i < w.length; i++) {
             var p = w[i];
-            if (p.w < 3 || p.d < 3) continue;
-            // A pond on a world's ground is the shape of its hollow, not of
-            // its rectangle, and a figure of eight round the rectangle's
-            // middle paddles over dry land (render.js → addPondOnGrid).
-            if (p.grid) continue;
+            if (p.w < 3 || p.d < 3 || p.grid) continue;
+            ponds.push({ p: p, idx: i });
+        }
+        if (!ponds.length) return;
+        if (ponds.length > 6) {
+            var refX = hole.tee && hole.cup ? (hole.tee.x + hole.cup.x) * 0.5 : (hole.tee ? hole.tee.x : 0);
+            var refZ = hole.tee && hole.cup ? (hole.tee.z + hole.cup.z) * 0.5 : (hole.tee ? hole.tee.z : 0);
+            ponds.sort(function (a, b) {
+                var da = Math.hypot(a.p.x + a.p.w / 2 - refX, a.p.z + a.p.d / 2 - refZ);
+                var db = Math.hypot(b.p.x + b.p.w / 2 - refX, b.p.z + b.p.d / 2 - refZ);
+                return da - db;
+            });
+            ponds = ponds.slice(0, 6);
+        }
+        var duckMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+        var drakeTpl = duckGeo(true), henTpl = duckGeo(false);
+        for (i = 0; i < ponds.length; i++) {
+            var p = ponds[i].p, pi = ponds[i].idx;
             for (k = 0; k < 2; k++) {
-                var d = new THREE.Group();
-                var drake = k === 0;
-                var plumage = new THREE.MeshLambertMaterial({ color: drake ? 0x9a9a92 : 0x8a6a48 });
-                var headM = new THREE.MeshLambertMaterial({ color: drake ? 0x1f6b3a : 0x7a5a3c });
-                var bill = new THREE.MeshLambertMaterial({ color: 0xe8a53a });
-                var bodyG = new THREE.IcosahedronGeometry(0.17, 1);
-                bodyG.scale(0.8, 0.55, 1.25);
-                var bodyM = new THREE.Mesh(bodyG, plumage);
-                bodyM.position.y = 0.06;
-                d.add(bodyM);
-                var head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.075, 1), headM);
-                head.position.set(0, 0.2, 0.17);
-                d.add(head);
-                var beak = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.025, 0.08), bill);
-                beak.position.set(0, 0.19, 0.26);
-                d.add(beak);
-                var tail = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 4), plumage);
-                tail.rotation.x = -2.2;
-                tail.position.set(0, 0.12, -0.22);
-                d.add(tail);
-                d.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+                var d = new THREE.Mesh((k === 0 ? drakeTpl : henTpl).clone(), duckMat);
+                d.castShadow = true;
                 group.add(d);
                 live.ducks.push({
                     g: d, cx: p.x + p.w / 2, cz: p.z + p.d / 2, y: p.y,
                     ax: Math.max(0.4, p.w / 2 - 0.9), az: Math.max(0.4, p.d / 2 - 0.9),
-                    w: 0.09 + k * 0.012, ph: k * 0.9 + i, lx: 0, lz: 0
+                    w: 0.09 + k * 0.012, ph: k * 0.9 + pi, lx: 0, lz: 0
                 });
             }
         }
+        drakeTpl.dispose();
+        henTpl.dispose();
     }
 
     function stepDuck(d, t) {
@@ -2964,17 +3024,16 @@ window.G3 = window.G3 || {};
             L.update(0, 0);
             return;
         }
-        var look = Object.assign({ name: themeName }, lookFor(themeName)), b = new Batch(), flat = new Batch(), i, it;
+        var cell = hole.estate ? 48 : 0;
+        var look = Object.assign({ name: themeName }, lookFor(themeName)), b = new Batch(cell), flat = new Batch(cell), i, it;
         b.bushes = [];
         for (i = 0; i < (hole.dressing || []).length; i++) {
             it = hole.dressing[i];
             if (it.kind === 'tallhed') tallhed(flat, hole, it, look);
             else if (BUILD[it.kind]) BUILD[it.kind](b, hole, it, look);
         }
-        var m = b.mesh();
-        if (m) group.add(m);
-        var fm = flat.mesh();
-        if (fm) { fm.castShadow = false; group.add(fm); }
+        b.addTo(group, false, true);
+        flat.addTo(group, false, false);
         if (b.bushes.length) G3.render.leafBushes(group, b.bushes);
         flock(group, hole, look);
         ducks(group, hole, sea);
