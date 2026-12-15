@@ -8311,3 +8311,187 @@ body.flight-mode .controls { display: none; }
 
 /* The compact topbar rides over the top of the stage (see `.picker` above). */
 body.compact-ui .inspect-hud { top: 60px; }
+
+/* ── Real courses: the card under the doors, and the map page ──────────
+   The owner (v1.409.0): promote the real courses "with a special picker
+   (with a stylized map of sweden)", "close to rest of UI feel", and "a bit
+   less detailed and stylized". So the map is a matte plate like every other
+   one here — no glow, no gradients — in the real courses' own tint, and its
+   tags are the door's plate in small. realmap.js draws it; game.js →
+   drawRealDoor and drawRealMap fill it in. */
+.menu-featured .real-door { grid-column: 1 / -1; }
+.real-door[hidden] { display: none; }
+.real-door { --cg-tint: #a3e635; }
+.real-door .door-go { flex: none; }
+.real-eye {
+    position: relative;
+    overflow: hidden;
+    background: #171a12;
+    transition: transform 0.25s ease-out;
+}
+.door:hover .real-eye { transform: scale(1.06); }
+.real-eye .rm-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.real-new {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0.1rem 0.38rem;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    vertical-align: 0.3em;
+    color: #151a0b;
+    background: var(--cg-tint);
+    border-radius: 3px;
+}
+.real-meta { font-size: 0.74rem; color: color-mix(in srgb, var(--cg-tint) 80%, var(--ink)); font-variant-numeric: tabular-nums; }
+.real-meta:empty { display: none; }
+@media (max-width: 30rem) {
+    .menu-featured .real-door .door-go { display: none; }
+    .menu-featured .real-meta { grid-column: 1 / -1; font-size: 0.7rem; }
+}
+
+/* The map's own colours: sea the darkest plate in the dialog, the
+   neighbours one step up, Sweden in the real courses' tint over olive with
+   a coast drawn in it. Strokes keep their width whatever size the map is. */
+.rm-svg path { vector-effect: non-scaling-stroke; }
+.rm-near { fill: #252a1e; stroke: rgba(222, 211, 176, 0.08); stroke-width: 1; }
+.rm-land {
+    fill: color-mix(in srgb, var(--cg-tint) 20%, #2c3320);
+    stroke: color-mix(in srgb, var(--cg-tint) 60%, transparent);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+}
+.rm-lakes { fill: #171a12; stroke: color-mix(in srgb, var(--cg-tint) 30%, transparent); stroke-width: 0.8; }
+.rm-arctic { fill: none; stroke: rgba(232, 225, 203, 0.22); stroke-width: 1; stroke-dasharray: 3 4; }
+.rm-svg text { font-family: inherit; }
+.rm-country { font-size: 26px; font-weight: 700; letter-spacing: 0.3em; fill: rgba(232, 225, 203, 0.2); text-anchor: middle; }
+.rm-sea-name { font-size: 22px; font-style: italic; letter-spacing: 0.08em; fill: rgba(164, 157, 133, 0.38); text-anchor: middle; }
+.rm-arctic-name { font-size: 17px; font-style: italic; fill: rgba(232, 225, 203, 0.32); }
+/* The door's eye: the same map in a disc, a light on each club. */
+.rm-mini .rm-near { stroke: none; }
+.rm-mini .rm-land { fill: color-mix(in srgb, var(--cg-tint) 42%, #2c3320); stroke: none; }
+.rm-mini .rm-lakes { stroke: none; }
+.rm-mini-dot { fill: var(--gold); }
+.rm-mini-ring {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 16;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rm-ping 2.2s ease-out infinite;
+}
+@keyframes rm-ping {
+    0%   { transform: scale(0.45); opacity: 0.9; }
+    100% { transform: scale(2.2); opacity: 0; }
+}
+
+.menu-real { display: grid; gap: 0.7rem; }
+.menu-real[hidden] { display: none; }
+.rm-head {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.1rem 0 0.1rem 0.75rem;
+    border-left: 3px solid var(--cg-tint);
+}
+.rm-kicker { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--cg-tint); }
+.rm-title { font-size: 1.5rem; line-height: 1.15; }
+.rm-lede { margin: 0; font-size: 0.9rem; line-height: 1.45; color: var(--ink-dim); }
+.rm-sum { font-size: 0.8rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.rm-sum b { color: var(--gold); font-weight: 600; }
+
+.rm-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 0.7rem;
+    align-items: start;
+}
+/* The map is centred in a plate wider than it, and its SVG overflows into
+   that margin: the neighbours carry on to the plate's edge, and the tags
+   have room beside the country. */
+.rm-panel {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    padding: 0.6rem 0;
+    background: #171a12;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+}
+.rm-map { position: relative; flex: none; height: min(31rem, 66vh); }
+.rm-map .rm-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rm-over { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+/* A pin is where the club is and nothing else: a dot and a little flag.
+   The line runs from it to the tag, which is what is pressed. */
+.rm-lead { fill: none; stroke: rgba(232, 225, 203, 0.42); stroke-width: 1.2; stroke-linejoin: round; }
+.rm-dot { fill: var(--gold); stroke: #171a12; stroke-width: 1.5; }
+.rm-flag { fill: var(--gold); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+.rm-ring { fill: none; stroke: var(--gold); stroke-width: 1.5; opacity: 0; }
+.rm-pin.on .rm-lead { stroke: var(--gold); stroke-width: 1.7; }
+.rm-pin.on .rm-ring { transform-box: fill-box; transform-origin: center; animation: rm-ping 1.8s ease-out infinite; }
+.rm-tag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    gap: 0.02rem;
+    max-width: 9.5rem;
+    padding: 0.3rem 0.55rem;
+    font: inherit;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--ink);
+    background: #23201a;
+    border: 1px solid color-mix(in srgb, var(--cg-tint) 50%, transparent);
+    border-radius: 5px;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: background 0.18s, border-color 0.18s;
+}
+.rm-tag.west { text-align: right; }
+.rm-tag b { font-size: 0.84rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.rm-tag span { font-size: 0.68rem; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; }
+.rm-tag:hover { background: #2c281f; border-color: var(--cg-tint); }
+.rm-tag:focus-visible { outline: 2px solid var(--cg-tint); outline-offset: 2px; }
+.rm-tag.on { background: #2c281f; border-color: var(--gold); }
+.rm-tag.on b { color: var(--gold); }
+
+.rm-list { display: grid; gap: 0.55rem; }
+.rm-club {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.55rem;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    transition: border-color 0.18s;
+    scroll-margin: 0.5rem;
+}
+.rm-club.on { border-color: var(--gold); }
+.rm-club-head {
+    display: grid;
+    gap: 0.06rem;
+    padding: 0;
+    font: inherit;
+    text-align: left;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-offset: 3px; border-radius: 3px; }
+.rm-club-head b { font-size: 1.02rem; }
+.rm-club.on .rm-club-head b { color: var(--gold); }
+.rm-club-head span { font-size: 0.76rem; color: var(--ink-dim); }
+.rm-club-head .rm-club-meta i { font-style: normal; color: var(--gold); }
+.rm-list .rm-courses { grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr)); gap: 0.45rem; }
+@media (max-width: 40rem) {
+    .rm-body { grid-template-columns: 1fr; }
+    .rm-map { height: min(25rem, 60vh); }
+}
+@media (max-width: 520px) { .rm-list .rm-courses { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+    .rm-mini-ring, .rm-pin.on .rm-ring { animation: none; }
+    .rm-pin.on .rm-ring { opacity: 0.8; }
+}

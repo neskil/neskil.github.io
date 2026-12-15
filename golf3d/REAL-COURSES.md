@@ -100,6 +100,65 @@ views at the same zoom. Record heights separately from plan distances.
 (`--views tee,plan,hero`). Then the ship loop in the root CLAUDE.md. Write each
 hole's row in README → "Home Turf".
 
+## 6. Putting a club on the map
+
+Real courses are promoted on the main menu: a **Real courses** card under the
+Multiverse and Endless doors opens a page with a stylized map of Sweden, one
+pin per club, and the club's courses beside it (README → "The map of
+Sweden"). Nothing on that page is drawn by hand. A new course appears on it
+from two pieces of data in `js/courses.js`:
+
+1. **The club**, once, in `G3.REAL_CLUBS` (beside `G3.REAL_SHELF`):
+
+   ```js
+   { id: 'tyreso', name: 'Tyresö Golf', place: 'Alec\'s Golf, Tyresö', region: 'Stockholm',
+     lat: 59.2508, lon: 18.2348 }
+   ```
+
+   - `id` is short and new. `name` is the club's own name, which goes on
+     its map tag. `place` is the course and town, and `region` is what a
+     player calls the area. The tag reads "region · N holes".
+   - `lat`/`lon` are WGS 84 degrees for the clubhouse or tee 1, which are
+     one point at this scale. Min Karta gives SWEREF 99 TM on a
+     right-click; convert it with
+     `node golf3d/tools/sweref-to-wgs84.mjs <N> <E>`.
+2. **The course**, in `G3.COURSES` as in section 3, with `real: true`,
+   `group: 'long'` and `club: '<id>'`. Give a second course at the same
+   club (a back nine, a second loop) the same `club`. It becomes another
+   card under the same pin rather than a second pin.
+
+Then run `tests.html`. In the Home Turf section, "every real club has a
+name, a region and a pin inside the map of Sweden, and a course" and
+"every real course names its club in G3.REAL_CLUBS" fail on a missing
+field, a typo in `club`, a pin outside Sweden, or a club with no course.
+
+**Clubs close together are expected.** A pin is only a mark on the true
+spot. What the player presses is the club's **tag**, which is tied to its
+pin by a line. Tags go in a column on either side of the map. East of
+the middle they go right, into the Baltic, and west of it they go left,
+over Norway. `realmap.js → spread` stacks them without overlap and centres
+each stack on its pins. Five clubs round Stockholm are five pins on one
+spot and five tags in a stack in the Baltic, each with its own line. Sveg
+keeps its own tag up north. A tag too wide for its side moves to the
+other side. The clubs are listed north to south, as the map reads.
+
+**Look at it before shipping.** Open
+`index.html?demo=0&live=0&fly=0` headless (golf3d/CLAUDE.md →
+"Verification"), press `#menu-real-door` and screenshot `#menu-real` at
+desktop size (about 1100 × 1000) and phone size (390 × 844). Check that
+no tag leaves the panel, that each line ends at its own pin, and that the
+card's line names the clubs. It names up to three and then counts the rest.
+
+**The map itself** is Natural Earth (public domain). It was baked once by
+`tools/bake-sweden-map.mjs` into the `@baked` block of `js/realmap.js`:
+Sweden, the neighbours as far as the panel shows them, the five big
+lakes, and only Gotland and Öland as islands. It is kept coarse on purpose:
+the owner asked for "a bit less detailed and stylized". Its colours are
+the stylesheet's (`.rm-*` in `style.css`). Re-bake it only to change its
+detail or frame. The tool's header gives the two downloads. A club
+outside Sweden is a new map, not a new pin. The test keeps every pin
+inside this one.
+
 ## Byvallen, Svegs GK
 
 All nine share `svegGround()`. The [scorecard](README.md#home-turf-real-holes-v13990)

@@ -18,7 +18,8 @@ asks for "map polish", take the top open row. Record every pasted
 **[README.md](README.md)** owns the architecture, the file roles and
 load order, why each shader is written the way it is, the course-authoring
 vocabulary, and the controls. **[REAL-COURSES.md](REAL-COURSES.md)** owns how a
-real course is copied in (Home Turf): sources, tracing, the shared ground.
+real course is copied in (Home Turf): sources, tracing, the shared ground,
+and how a club is put on the Real courses map of Sweden.
 **[PLAN.md](PLAN.md)** owns the open work —
 what is worth doing next, ordered by impact, with the constraints that stopped
 earlier attempts written down so they are not rediscovered. **[RATINGS.md](RATINGS.md)** is

@@ -12337,6 +12337,28 @@
         blurb: 'Real Swedish courses traced from laser scans and survey maps, played on one shared piece of ground.'
     };
 
+    /* The clubs the real courses belong to, one pin each on the Real courses
+       map (realmap.js; game.js → drawRealMap). A course names its club with
+       `club`; a club with several courses (Tyresö's two nines) is one pin
+       with a card for each. `lat`/`lon` are WGS 84 degrees — the clubhouse or
+       the first tee, which at this scale are the same place — and `region`
+       is what a player would call the area. REAL-COURSES.md → "Putting a
+       club on the map" is the checklist for a new one. */
+    G3.REAL_CLUBS = [
+        {
+            id: 'sveg', name: 'Svegs GK', place: 'Byvallen, Sveg', region: 'Härjedalen',
+            lat: 62.0226, lon: 14.4623   // tee 1, SWEREF 99 TM N 6876750 E 471859
+        },
+        {
+            id: 'tyreso', name: 'Tyresö Golf', place: 'Alec\'s Golf, Tyresö', region: 'Stockholm',
+            lat: 59.2508, lon: 18.2348   // SWEREF 99 TM N 6572400 E 684449
+        }
+    ];
+    G3.realClub = function (id) {
+        for (var i = 0; i < G3.REAL_CLUBS.length; i++) if (G3.REAL_CLUBS[i].id === id) return G3.REAL_CLUBS[i];
+        return null;
+    };
+
     /* The picker's shelves of courses, one tab each. `kinds` are the
        COURSE_GROUPS ids a tab shows, in that order. */
     G3.COURSE_TABS = [
@@ -12594,7 +12616,8 @@
             name: 'Svegs GK',
             blurb: 'Nine holes at Byvallen in Härjedalen. Over a blind meadow crest, through the Scots pines and home to the red clubhouse.',
             theme: 'sveg',
-            real: true
+            real: true,
+            club: 'sveg'
         }, sveg),
         lazyCourse({
             id: 'tyreso',
@@ -12602,7 +12625,8 @@
             name: 'Tyresö Front 9',
             blurb: 'Holes 1–9 (par 32) at Alec\'s Golf / Tyresö Golf, baked from Lantmäteriet\'s laser scan. From the clubhouse pond down Fnyskbäcken, over the ditches and home to the horseshoe bunker.',
             theme: 'nordic',
-            real: true
+            real: true,
+            club: 'tyreso'
         }, tyreso),
         lazyCourse({
             id: 'tyreso-back',
@@ -12610,7 +12634,8 @@
             name: 'Tyresö Back 9',
             blurb: 'Holes 10–18 (par 33) on the shared Tyresö Golf estate: a 414 m par 5 up Fnyskbäcken, tight northern woodland corridors, and the signature peninsula 18th across the C-shaped pond.',
             theme: 'nordic',
-            real: true
+            real: true,
+            club: 'tyreso'
         }, tyresoBack)
     ];
 

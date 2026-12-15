@@ -3478,6 +3478,34 @@ for how the stream, terraces and sand were fitted to the scan.
 | 8 · Two front traps | 95 | 3 | 17 · West past the range | 178 | 3 |
 | 9 · Short par 4 to the horseshoe | 210 | 4 | 18 · Peninsula green | 146 | 3 |
 
+### The map of Sweden (v1.409.0)
+
+The owner: "promote the new real life golf courses on the main screen with
+a special picker (with a stylized map of sweden) I will add more in the
+future". Then: "a line and a pin on the actual location so you can spread
+out the clickable area while still being true on the location". And last:
+"close to rest of UI feel … a bit less detailed and stylized".
+
+- **The card**: `#menu-real-door` is a full-width door under Multiverse and
+  Endless, in the real courses' tint, with a **New** badge. Its eye is the
+  map in a disc with a light on each club. Its lines come from
+  `G3.REAL_CLUBS`: the clubs' names, then a count of clubs, courses, holes
+  and stars (`game.js → drawRealDoor`).
+- **The page**: `#menu-real` takes over the dialog the way a course's page
+  does (`menuReal`; `game.js → drawRealMap`). It has a head, the map, and
+  each club with its courses as the grid's own cards (`pickCard`). A
+  card opens the course's page, whose Back returns to the map.
+- **The map** (`js/realmap.js`): a flat SVG in the clubhouse's matte
+  colours, from a Natural Earth outline baked by
+  `tools/bake-sweden-map.mjs`. It uses a transverse Mercator on 15°E,
+  SWEREF 99 TM's own meridian. Each club is a pin on its true spot and a
+  tag tied to it by a line. Tags are spread in a column to the east or
+  west so that close clubs never share a press target.
+
+How a club gets on it, and how the tags behave when many clubs sit close
+together, is [REAL-COURSES.md](REAL-COURSES.md) → "6. Putting a club on the
+map".
+
 ### Magnet strips
 
 v1.290.0, from PLAN's list of one-field surfaces ("a well stretched into a
