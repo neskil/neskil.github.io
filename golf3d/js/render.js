@@ -2497,6 +2497,7 @@
                few pixels apart on a phone: salt-and-pepper rather than grass
                (the owner's screenshot of Dunmore's Waste, v1.298.2, a hole
                that is all rough from shelf to green). */
+            if (grassStyle.contrast) calm = grassStyle.contrast[kind];
             if (calm) {
                 var mid = root + (tip - root) * 0.43;
                 root = mid + (root - mid) * calm;
@@ -2836,8 +2837,12 @@
     var GRASS = {
         mini: { height: { green: 0.115, fairway: 0.165, rough: 0.26 },
                 sway: { green: 0.045, fairway: 0.065, rough: 0.10 } },
-        real: { height: { green: 0.008, fairway: 0.016, rough: 0.095 },
-                sway: { green: 0.003, fairway: 0.006, rough: 0.038 } },
+        // The closer Home Turf camera resolves individual blades. Keep
+        // the mower bands in world space and shrink only the blade sheet.
+        real: { height: { green: 0.003, fairway: 0.008, rough: 0.032 },
+                sway: { green: 0.0008, fairway: 0.002, rough: 0.008 },
+                tile: { green: 0.19, fairway: 0.19, rough: 0.26 },
+                contrast: { green: 0.46, fairway: 0.52, rough: 0.52 } },
         long: { height: { green: 0.022, fairway: 0.04, rough: 0.2 },
                 sway: { green: 0.008, fairway: 0.016, rough: 0.08 } }
     };
@@ -2849,8 +2854,10 @@
     // The heights the turf's track presses against (shaders.js), one shared
     // uniform per kind so a change of scale reaches every layer at once.
     var SHELL_H_U = { green: { value: 0.115 }, fairway: { value: 0.165 }, rough: { value: 0.26 } };
+    var grassStyle = GRASS.mini;
     function setGrass(hole) {
         var g = GRASS[G3.realHole(hole) ? 'real' : G3.longHole(hole) ? 'long' : 'mini'], k;
+        grassStyle = g;
         for (k in g.height) {
             SHELL_HEIGHT[k] = g.height[k];
             SHELL_SWAY[k] = g.sway[k];
@@ -3013,6 +3020,7 @@
                 }
             }
         }
+        var tile = TX.SHELL_SCALE[pad.kind] * (grassStyle.tile ? grassStyle.tile[pad.kind] : 1);
         var sway = SHELL_SWAY[pad.kind];
         // A phase per pad, off its own corner, so the ripple crosses the hole
         // rather than every green waving in unison.
@@ -3040,7 +3048,7 @@
             // The same world anchoring the pad under it got, at the finer
             // scale the blades tile at — which is what carries the mow bands
             // unbroken from one pad to the next.
-            worldUv(geo, TX.SHELL_SCALE[pad.kind], cx, cz);
+            worldUv(geo, tile, cx, cz);
             /* Tilt, and only on the flat outlines above.
 
                A `shape` is the ground's own surface, sampled from
