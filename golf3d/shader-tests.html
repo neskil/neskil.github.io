@@ -1872,6 +1872,54 @@
             assert('world plate compiles and draws cleanly in shared and fallback modes',
                 plateOk.ok && drainErrors().length === 0 && unlinkedPrograms().length === 0,
                 plateOk.err ? plateOk.err.message : '');
+
+            // Tier-gated half-res SSAO: off on Low/Medium and Auto rungs >= 1,
+            // active on High/Ultra and Auto rung 0, with zero shader/GL errors.
+            if (R.state.fx && G3.postfx && G3.postfx.state) {
+                var prevQ = R.state.quality || 'auto';
+                var wSSAO = P.createWorld(hPerf, hPerf.tee, 0);
+                drainErrors();
+                R.setQuality('low');
+                R.frame(0.016, wSSAO, null);
+                var sLow = !G3.postfx.state.ssaoActive && G3.postfx.state.ssaoWant === 0;
+                R.setQuality('medium');
+                R.frame(0.016, wSSAO, null);
+                var sMed = !G3.postfx.state.ssaoActive && G3.postfx.state.ssaoWant === 0;
+                R.setQuality('high');
+                R.frame(0.016, wSSAO, null);
+                var sHi = G3.postfx.state.ssaoWant > 0 && (!G3.postfx.state.hasDepthTex || G3.postfx.state.ssaoActive);
+                R.setQuality('ultra');
+                R.frame(0.016, wSSAO, null);
+                var sUlt = G3.postfx.state.ssaoWant > G3.CONFIG.QUALITY_TIERS.high.ssao &&
+                    (!G3.postfx.state.hasDepthTex || G3.postfx.state.ssaoActive);
+                R.setQuality('auto');
+                R.setAutoStep(0);
+                var sAuto0 = G3.postfx.state.ssaoWant === 0;
+                R.setQuality(prevQ);
+                var ssaoErrs = drainErrors();
+                assert('half-res SSAO is tier-gated (off Low/Medium/Auto, on High/Ultra) and compiles cleanly',
+                    sLow && sMed && sHi && sUlt && sAuto0 && ssaoErrs.length === 0 && unlinkedPrograms().length === 0,
+                    'low=' + sLow + ' med=' + sMed + ' hi=' + sHi + ' ult=' + sUlt + ' auto=' + sAuto0 +
+                    (ssaoErrs.length ? ' errs=' + ssaoErrs.join(' | ').slice(0, 200) : ''));
+            }
+
+            // Smooth GPU-dithered tree LOD cross-fade on a real-estate course (Sveg H1).
+            var svegC = G3.courseById('sveg');
+            if (svegC && svegC.holes && svegC.holes.length) {
+                drainErrors();
+                var sh0 = svegC.holes[0];
+                R.buildHole(sh0, G3.themeOf(svegC, 0), G3.weather.KINDS.clear);
+                var wSveg = P.createWorld(sh0, sh0.tee, 0);
+                R.frame(0.016, wSveg, null);
+                var pL = R.state.pineLOD, bL = R.state.birchLOD;
+                var lodErrs = drainErrors();
+                assert('tree LOD cross-fade shaders compile cleanly and populate near/far bands on Sveg',
+                    !!(pL && bL && (pL.t0a.count + pL.t0b.count) > 0 && pL.t1.count > 0 &&
+                       (bL.t0a.count + bL.t0b.count) > 0) &&
+                    lodErrs.length === 0 && unlinkedPrograms().length === 0,
+                    (pL ? 'p0=' + (pL.t0a.count + pL.t0b.count) + ' p1=' + pL.t1.count : 'no pineLOD') +
+                    (lodErrs.length ? ' errs=' + lodErrs.join(' | ').slice(0, 200) : ''));
+            }
         }
 
         } catch (e) {
