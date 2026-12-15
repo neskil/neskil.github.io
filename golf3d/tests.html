@@ -8430,6 +8430,24 @@
                 first.pads.filter(function (p) { return p.kind === 'sand'; }).length === 18 && first.estate.noStakes &&
                 first.decor.filter(function (d) { return d.kind === 'pin' && d.long && d.check; }).length === 8);
             var tee = second.tee, dx = second.cup.x - tee.x, dz = second.cup.z - tee.z;
+            // Measure the opening towards the surveyed centre, independent of pin position.
+            var axis = sg.ctrl[1], ax = axis[2] - tee.x, az = axis[3] - tee.z;
+            var alongScale = C.LONG_M / Math.hypot(ax, az);
+            assert('Sveg 2 has a 12–14 m pine opening at both surveyed stations',
+                [54, 70].every(function (metres) {
+                    var left = Infinity, right = Infinity;
+                    sg.trees.forEach(function (t) {
+                        var rx = t[0] - tee.x, rz = t[1] - tee.z;
+                        if (Math.abs((rx * ax + rz * az) * alongScale - metres) > 1) return;
+                        var side = (rx * az - rz * ax) * alongScale;
+                        if (side > 0) left = Math.min(left, side);
+                        else right = Math.min(right, -side);
+                    });
+                    return left >= 5.5 && right >= 5.5 && left + right >= 12 && left + right <= 14;
+                }));
+            var forwardMat = second.dressing.find(function (d) { return d.kind === 'teemat' && d.variant === 1; });
+            var rise = forwardMat && P.surfaceTop(second, forwardMat.x, forwardMat.z).y - P.surfaceTop(second, tee.x, tee.z).y;
+            assert('Sveg 2 rises about a surveyed metre between the mats', Math.abs(rise * C.LONG_M / sg.exag - 1) < 0.15);
             assert('Sveg 2 has its tee mat, forward red mat, and short property net on the left',
                 second.dressing.some(function (d) { return d.kind === 'teemat' && d.x === tee.x && d.z === tee.z; }) &&
                 second.dressing.some(function (d) {

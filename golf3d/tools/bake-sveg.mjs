@@ -204,6 +204,20 @@ const RED_MAT = (() => {
     return [round2(t[0] + ux * fwd - uz * right), round2(t[1] + uz * fwd + ux * right)];
 })();
 
+// Second hole controls are metres down the shot and left of it. Use the
+// surveyed centre of the green, independently of the day's pin position.
+const [tx2, tz2] = NEW_HOLES[1].tee, [gx2, gz2] = NEW_HOLES[1].green;
+const length2 = Math.hypot(gx2 - tx2, gz2 - tz2);
+const ux2 = (gx2 - tx2) / length2, uz2 = (gz2 - tz2) / length2;
+function fromSecondTee(along, left) {
+    return [round2(tx2 + (ux2 * along + uz2 * left) / LONG_M),
+        round2(tz2 + (uz2 * along - ux2 * left) / LONG_M)];
+}
+function secondLine(x, z) {
+    return [LONG_M * ((x - tx2) * ux2 + (z - tz2) * uz2),
+        LONG_M * ((x - tx2) * uz2 - (z - tz2) * ux2)];
+}
+
 // ---- Load laser model (byvallen.bin) ---------------------------------------
 const buf = readFileSync(join(root, 'laser-forest', 'data', 'byvallen.bin'));
 const model = B.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
@@ -657,6 +671,18 @@ for (let y = 6; y < bn - 6; y++) for (let x = 6; x < bn - 6; x++) {
 }
 
 const seen2m = new Uint8Array(bn * bn);
+// The meadow beside tee 2 is as bright as mown grass. Replace only the
+// discs centred on that opening with the narrow cut between the tree lines.
+const maskDiscs = fairwayDiscs.length;
+for (let i = fairwayDiscs.length - 1; i >= 0; i--) {
+    const [along, left] = secondLine(...fairwayDiscs[i]);
+    if (along > -7 && along < 92 && left > -22 && left < 10) fairwayDiscs.splice(i, 1);
+}
+for (const [along, left, radius] of [
+    [28, -1, 6.1], [33, -1, 6.5], [39, -0.5, 6.7], [47, 1, 6.5], [54, 1, 6],
+    [61, 1.5, 6.5], [69, 2, 6.5], [77, 2, 6.5], [84, 2, 7], [92, 1, 8]
+]) fairwayDiscs.push([...fromSecondTee(along, left), round2(radius / LONG_M)]);
+
 limits = fairwayLimits(fairwayDiscs, BOX, nx, nz, STEP, TALUS * STEP);
 // Leave room for the shallow ditches carved in courses.js.
 for (let i = 0; i < limits.length; i++) {
@@ -665,6 +691,26 @@ for (let i = 0; i < limits.length; i++) {
     if (x > 11 && x < 30 && z > 10 && z < 25) limits[i] = STEP * 0.128;
 }
 passes += ease(h, pin);
+finishGrades(h, nx, limits, pin);
+
+// Tee 2 is one 29 x 6.4 m bank. Build its shoulders from the graded
+// scan, after green 1 has constrained the walk up to the back mat.
+const red = flats[NEW_HOLES.length];
+const deckY = atGrid(h, tx2, tz2) + 0.12;
+const deckRise = EXAG / LONG_M; // surveyed one metre between the two mats
+for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
+    const x = BOX.x0 + i * STEP, z = BOX.z0 + k * STEP, o = k * nx + i;
+    if (Math.hypot(x - tx2, z - tz2) > 6 || pin[o] > NEW_HOLES.length + 2) continue;
+    const [along, left] = secondLine(x, z);
+    const t = smoothstep((along - 4) / 8);
+    const edge = Math.max(-6.4 - along, along - 22.5, Math.abs(left + 2.5 * t) - 3.2);
+    if (edge >= 4.5) continue;
+    h[o] += (deckY + t * deckRise - h[o]) * (1 - smoothstep(edge / 4.5));
+    if (Math.hypot(x - red.cx, z - red.cz) < 0.91) {
+        h[o] = deckY + deckRise;
+        pin[o] = NEW_HOLES.length + 2;
+    }
+}
 finishGrades(h, nx, limits, pin);
 
 const detectedBunkers = [];
@@ -869,6 +915,28 @@ for (const t of sortedTrees) {
     gridHash.get(k).push(entry);
 }
 
+// Restore the two pairs of trunks from the hand-built hole at 54 and
+// 70 m. Fill the thinned shoulders with surveyed crowns and estimated
+// neighbours. Last two fields are tree height in metres and optional birch.
+const secondTrees = [
+    [5, 14, 12.2, 1], [11.3, 12.6, 17], [16.6, 8.8, 18.6], [23.2, 13, 17.5],
+    [21, 17.8, 16.9], [22, 9, 14.3], [26.5, 8, 19.2], [31, 10, 17.9],
+    [31.3, 19.3, 16.4], [37.7, 19.3, 16.6], [43, 12.3, 19.5], [45.8, 15.5, 19.2],
+    [50.4, 11.5, 17], [55.8, 9.4, 19], [66, 14.8, 19.3], [77, 13.5, 18.5],
+    [82, 12, 17.4], [87, 18, 18], [23, -14.5, 14, 1], [30, -12, 17],
+    [33, -8, 15], [39, -9, 15], [50, -7, 17.4], [28, -21, 16.6],
+    [56, -19, 19], [77, -17.4, 18], [44.3, -5.8, 13], [48, -15.5, 17],
+    [54, 7, 19], [54, -6, 16], [70, 6.8, 19], [70, -6.9, 16],
+    [78, -9, 14, 1], [81, -6.9, 15.5, 1], [86, -8, 15, 1], [79, 8.4, 17],
+    [62, -8.5, 18], [39, -18, 15], [32, -23, 16], [38, -26, 17],
+    [41, -14, 14], [48, -21, 17], [54, -23, 14]
+];
+for (const [along, left, height, species = 0] of secondTrees) {
+    const [x, z] = fromSecondTee(along, left);
+    if (bakedTrees.some(t => Math.hypot(t.x - x, t.z - z) < 0.55)) continue;
+    bakedTrees.push({ x, z, h: round2(height / LONG_M), s: species, c: 0.6 });
+}
+
 // ---- Report ----------------------------------------------------------------
 if (REPORT) {
     let lo = Infinity, hi = -Infinity;
@@ -880,7 +948,7 @@ if (REPORT) {
         const [tx, tz] = g.tee, [gx, gz] = g.green;
         console.log(`H${i + 1}: tee (${tx},${tz}) y=${atGrid(h, tx, tz).toFixed(2)}  green (${gx},${gz}) y=${atGrid(h, gx, gz).toFixed(2)}  len=${(Math.hypot(gx - tx, gz - tz) * LONG_M).toFixed(0)}m`);
     });
-    console.log(`fairway mask: ${fwyPixels} cells, covered ${(coveredCount / fwyPixels * 100).toFixed(1)}% by ${fairwayDiscs.length} discs`);
+    console.log(`fairway mask: ${fwyPixels} cells, covered ${(coveredCount / fwyPixels * 100).toFixed(1)}% by ${maskDiscs} discs, ${fairwayDiscs.length} after the hole 2 correction`);
     const birches = bakedTrees.filter(t => t.s === 1).length;
     console.log(`trees: ${bakedTrees.length} total (${bakedTrees.length - birches} pine, ${birches} birch = ${(birches / bakedTrees.length * 100).toFixed(1)}%)`);
     // Check hole 4's lone pine!
