@@ -42,7 +42,7 @@ crown is placed at `crownY` and scaled `pineW × pineH × pineW`. pineW is
 about 1.3× pineH, which the new code's `AY` undoes. The woods use
 `treeShape('scots', sv, 1)` as a whole tree at uniform scale (`RX`).
 
-## Done on this branch (uncommitted render check still owed)
+## Done on this branch
 
 1. `leafAtlas()`: two new cells in the atlas's empty bottom row:
    `ATLAS_CELL.pad` (a needle clump from the side, 256×128) and `rosette`
@@ -55,7 +55,20 @@ about 1.3× pineH, which the new code's `AY` undoes. The woods use
 3. Removed `buildScotsTrunk`'s four upper limbs, because the crown now has
    its own branches. The lower deadwood stubs stay.
 
-`node --check` passes. Nothing has been rendered yet.
+`node --check` passes. The audit is clean.
+
+## First render (hole 2 tee and hero): NOT good enough yet
+
+- **Tee view**: the crowns now read as thin, flat horizontal tiers, like
+  pagoda layers or flat plates. They are not rounded puffs. Clumps are too
+  flat: the pad cards are only half as tall as they are wide, and the
+  rosette sits level on top. Next, make the clumps taller and rounder
+  (aspect nearer 1:1, or use more cards). Add more clumps per crown. Draw
+  the texture's tufts fuller so each one reads as a ball.
+- **Hero view**: the far trees (LOD 1) are sparse, dark speckles. The whole
+  forest looks thinned out and nearly black. Give LOD 1 more and bigger
+  clumps, or keep a filled core, and brighten it. The old model's far view
+  was denser and greener: compare it with the same command on origin/master.
 
 ## Next steps
 
