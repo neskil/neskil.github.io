@@ -8755,7 +8755,9 @@
             var fall = P.surfaceTop(fourth, g4.x + g4.w / 2 - 3.9, g4.z + g4.d / 2).y -
                 P.surfaceTop(fourth, g4.x + g4.w / 2 + 4.1, g4.z + g4.d / 2).y;
             // Unlevelled laser-scan green (61e8b25) falls ~3.84 m across the 4th plateau.
-            assert('the fourth plateau falls from left to right', fall * C.LONG_M > 1.8 && fall * C.LONG_M < 4.5);
+            // …at the bake's 2.5x; scaled to the height it is built at (G3.realRelief).
+            var asBuilt = fall * C.LONG_M * G3.SVEG_GROUND.exag / G3.reliefGrid(G3.SVEG_GROUND).exag;
+            assert('the fourth plateau falls from left to right', asBuilt > 1.8 && asBuilt < 4.5);
             assert('laser pines stand along the fourth around 150 m', fourth.walls.some(function (t) {
                 var x = t.x + t.w / 2 - fourth.tee.x, z = t.z + t.d / 2 - fourth.tee.z;
                 var len = Math.hypot(fourth.cup.x - fourth.tee.x, fourth.cup.z - fourth.tee.z);
