@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.416.2';
+G3.VERSION = '1.416.3';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1889,10 +1889,6 @@ G3.longHole = function (hole) {
 // A regulation ball would be subpixel at the regular follow distance.
 G3.realHole = function (hole) { return !!(hole && hole.estate && hole.estate.real); };
 G3.CONFIG.REAL_PIN_M = 2.15;
-/* How much bigger than life a long hole's flag cloth is drawn (render.js →
-   addPin): the pole keeps its real height, the cloth grows so it reads from
-   the fairway. */
-G3.CONFIG.LONG_FLAG_GROW = 2;
 /* Home Turf is life size, play pieces included (the owner, v1.415.0: "fix
    flag and hole for real courses to match real life and the scale of the
    course", "Club real size as well", and, asked whether the ball goes too,

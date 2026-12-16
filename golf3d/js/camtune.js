@@ -92,12 +92,53 @@
           says: 'The long game\'s cup, as a share of the mini golf cup. The green is cut for it when the next hole loads.' }
     ];
 
+    /* Style-specific defaults for the Default camera preset (owner, 2026-12-16:
+       "the default should mean different camera settings as well for the
+       different styles"):
+       - Real courses (Home Turf, G3.realHole): smooth follow from the close
+         address framing, and follows putts.
+       - Other long-game courses (Parkland, Links, Coral Keys, Ashdown,
+         Whinstone, Lyngvik, World Tour fairways, Forged): wide Chase, pulled
+         back above the ball, planted around the green. */
+    var LONG_DEFAULT = {
+        'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
+        'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
+        'LONG_CAM.STEADY': false, 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': false
+    };
+    var REAL_DEFAULT = {
+        'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
+        'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
+        'LONG_CAM.STEADY': true, 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': true
+    };
+
     /* Whole camera feels to try one after another (v1.249.0, the owner: "can
        you prepare 5 different presets for me to test"). Every one keeps the
        lens still under a shot: no speed zoom and no strike flinch, the two
        zooms nobody asked for. A preset names only what it changes; the
        rest is put back to the shipped value, so they never mix. */
     var PRESETS = [
+        /* Default adapts to the course style (LONG_DEFAULT vs REAL_DEFAULT).
+           Chase and Follow expose each style's camera explicitly so the player
+           can force either one on any course. */
+        { id: 'default', menu: 'Default', name: 'Default',
+          says: 'Adapts to the course style: smooth follow on real courses, wide Chase on other long courses.',
+          set: LONG_DEFAULT },
+        /* After a recording of another golf game's camera (v1.252.0, the
+           owner: "I really like that camera … give me a preset for that"):
+           it flies behind every shot from the strike; it turns lazily so a
+           draw is seen to draw, and hands back quickly once the ball is down.
+           It trailed under the ball, looking down the hole, until v1.254.0
+           (the owner: "Don't like that the ball is 'above' the camera. Rather
+           pull back and be 'above' the ball at all times"): now it sits DIST
+           14 back and climbs the whole of the ball's height (RISE 1) UP 2.5
+           over it, and holds a little of the fall (DIVE) on the way down, so
+           the eye is over the ball from the strike to the landing. */
+        { id: 'chase', menu: 'Chase', name: 'Chase',
+          says: 'Flies behind long shots, well back and always above the ball, and stays calm and planted around the green.',
+          set: LONG_DEFAULT },
+        { id: 'follow', menu: 'Follow', name: 'Follow',
+          says: 'Keeps your starting zoom, follows the ball smoothly through landing and follows putts.',
+          set: REAL_DEFAULT },
         { id: 'steady', menu: 'Steady', name: 'Steady', says: 'Waits a moment, then follows close and quick, so the ball barely shrinks. No zooms.',
           set: { 'LONG_CAM.LEASH': 3, 'LONG_CAM.FOLLOW': 2.4, 'LONG_CAM.MAX': 20, 'LONG_CAM.GAZE': 6, 'LONG_CAM.HOLD': 0.8,
                  'LONG_CAM.ABOVE': 0.5, 'LONG_CAM.ABOVE_T': 1.6, 'LONG_CAM.TRACK': 0.3, 'LONG_CAM.PUNCH': 0,
@@ -115,30 +156,12 @@
           set: { 'LONG_CAM.LEASH': 10, 'LONG_CAM.FOLLOW': 1.1, 'LONG_CAM.MAX': 9, 'LONG_CAM.GAZE': 3.5, 'LONG_CAM.HOLD': 1.2,
                  'LONG_CAM.DIST': 10, 'LONG_CAM.ABOVE': 1.5, 'LONG_CAM.ABOVE_T': 2.2, 'LONG_CAM.FOV': 48,
                  'LONG_CAM.TRACK': 0.5, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0 } },
-        /* After a recording of another golf game's camera (v1.252.0, the
-           owner: "I really like that camera … give me a preset for that"):
-           it flies behind every shot from the strike; it turns lazily so a
-           draw is seen to draw, and hands back quickly once the ball is down.
-           It trailed under the ball, looking down the hole, until v1.254.0
-           (the owner: "Don't like that the ball is 'above' the camera. Rather
-           pull back and be 'above' the ball at all times"): now it sits DIST
-           14 back and climbs the whole of the ball's height (RISE 1) UP 2.5
-           over it, and holds a little of the fall (DIVE) on the way down, so
-           the eye is over the ball from the strike to the landing. */
-        { id: 'default', menu: 'Default', name: 'Default', says: 'Keeps your starting zoom, follows the ball smoothly through landing and follows putts.',
-          set: { 'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
-                 'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
-                 'LONG_CAM.STEADY': true, 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': true } },
-        { id: 'chase', menu: 'Chase', name: 'Chase', says: 'Flies behind long shots, well back and always above the ball, and stays calm and planted around the green.',
-          set: { 'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
-                 'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
-                 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0 } },
         // CONFIG's own values: the camera every preset is written against.
         { id: 'now', menu: 'Classic', name: 'Classic', says: 'The camera before Chase: the driver rides, the rest are held then followed, zooms and all.', set: {} }
     ];
-    // Default and Chase first, so the chip goes round from the recommended default.
-    PRESETS.unshift.apply(PRESETS, PRESETS.splice(PRESETS.length - 3, 2));
     var DEFAULT = 'default';
+    var holeStyle = 'long';   // 'real' on Home Turf, 'long' everywhere else
+    var picked = null;        // explicitly selected preset id, or null when custom
 
     function get(path) {
         var o = C, k = path.split('.'), i;
@@ -151,6 +174,9 @@
         o[k[k.length - 1]] = v;
     }
     function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+    function presetSet(pr) {
+        return pr.id === DEFAULT ? (holeStyle === 'real' ? REAL_DEFAULT : LONG_DEFAULT) : pr.set;
+    }
 
     // CONFIG's values, read before anything is put on: what presets are written against.
     var SHIPPED = {};
@@ -175,9 +201,11 @@
     function putOn(id) {
         PRESETS.forEach(function (pr) {
             if (pr.id !== id) return;
+            picked = id;
+            var s = presetSet(pr);
             ROWS.forEach(function (r) {
                 if (!r.path) return;
-                var v = pr.set[r.path] !== undefined ? pr.set[r.path] : SHIPPED[r.path];
+                var v = s[r.path] !== undefined ? s[r.path] : SHIPPED[r.path];
                 set(r.path, JSON.parse(JSON.stringify(v)));
             });
         });
@@ -193,6 +221,7 @@
         try { ['loftLinks.camTune', 'loftLinks.camPreset', 'loftLinks.camera', 'loftLinks.camera.v2'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* no storage */ }
         if (kept && kept.preset && PRESETS.some(function (p) { return p.id === kept.preset; })) { putOn(kept.preset); return; }
         if (!kept || !kept.knobs || typeof kept.knobs !== 'object') { putOn(DEFAULT); return; }
+        picked = null;
         ROWS.forEach(function (r) { if (r.path && kept.knobs[r.path] !== undefined) set(r.path, kept.knobs[r.path]); });
     })();
 
@@ -265,6 +294,7 @@
                     input.appendChild(op);
                 });
                 input.addEventListener('change', function () {
+                    picked = null;
                     var pv = r.pick[+input.value][1];
                     set(r.path, Array.isArray(pv) ? pv.slice() : pv);
                     show(r);
@@ -278,6 +308,7 @@
                 input.value = get(r.path);
                 val.textContent = fmt(r, get(r.path));
                 input.addEventListener('input', function () {
+                    picked = null;
                     set(r.path, parseFloat(input.value));
                     val.textContent = fmt(r, input.value);
                     save();
@@ -349,16 +380,24 @@
         markPreset();
         showChip();
     }
+    function matches(pr) {
+        var s = presetSet(pr), ok = true;
+        ROWS.forEach(function (r) {
+            if (!r.path) return;
+            var want = s[r.path] !== undefined ? s[r.path] : SHIPPED[r.path];
+            if (!same(get(r.path), want)) ok = false;
+        });
+        return ok;
+    }
     // The preset the knobs are on now, if they are on one.
     function current() {
+        if (picked) {
+            for (var k = 0; k < PRESETS.length; k++) {
+                if (PRESETS[k].id === picked && matches(PRESETS[k])) return PRESETS[k];
+            }
+        }
         for (var i = 0; i < PRESETS.length; i++) {
-            var pr = PRESETS[i], ok = true;
-            ROWS.forEach(function (r) {
-                if (!r.path) return;
-                var want = pr.set[r.path] !== undefined ? pr.set[r.path] : SHIPPED[r.path];
-                if (!same(get(r.path), want)) ok = false;
-            });
-            if (ok) return pr;
+            if (matches(PRESETS[i])) return PRESETS[i];
         }
         return null;
     }
@@ -378,6 +417,17 @@
         save();
         refresh();
         return true;
+    }
+    /* Switch the active style when a hole loads: if the user is on Default,
+       re-apply that style's default knobs without touching localStorage. */
+    function forHole(hole) {
+        var next = G3.realHole && G3.realHole(hole) ? 'real' : 'long';
+        if (next === holeStyle) return;
+        holeStyle = next;
+        if (picked === DEFAULT) {
+            putOn(DEFAULT);
+            refresh();
+        }
     }
 
     function values() {
@@ -419,6 +469,6 @@
     function close() { if (panel) panel.hidden = true; }
 
     showChip();
-    G3.camTune = { open: open, close: close, values: values, rows: ROWS, presets: PRESETS, apply: apply, next: nextCamera,
+    G3.camTune = { open: open, close: close, values: values, rows: ROWS, presets: PRESETS, apply: apply, next: nextCamera, forHole: forHole,
                    get preset() { var p = current(); return p ? p.id : null; } };
 })(window.G3);

@@ -12907,10 +12907,10 @@
         var pin = new THREE.Group();
         pin.position.set(cup.x, cup.y - CD + 0.01, cup.z);
         pin.rotation.y = away;             // a real flagstick stands vertical
-        // Long holes are drawn at 5.5 m/unit with a smaller cup & ball; scale
-        // the flagstick and cloth to match so flags do not tower over greens.
+        // Real courses (Home Turf) are drawn at life size (LONG_M m/unit);
+        // other long-game holes keep the original unscaled flagstick and cloth.
         var real = G3.realHole(hole);
-        if (G3.longHole(hole)) pin.scale.setScalar(real ? 1 / C.LONG_M : 0.48);
+        if (real) pin.scale.setScalar(1 / C.LONG_M);
         group.add(pin);
         R.pin = pin;
         R.pinLean = 0;
@@ -12950,12 +12950,8 @@
            round the stick instead of round its own middle. */
         var swivel = new THREE.Group();
         swivel.position.y = H - 0.10;
-        /* On a long hole the cloth is drawn bigger than life, or from the
-           fairway it is a speck (the owner: "the flag is way to small").
-           Only the cloth: the pole stays the height physics plays. */
-        // Home Turf is life size instead: a real cloth, 0.53 x 0.30 m.
+        // Home Turf is life size: a real cloth, 0.53 x 0.30 m.
         if (real) swivel.scale.setScalar(C.REAL_M.FLAG);
-        else if (G3.longHole(hole)) swivel.scale.setScalar(C.LONG_FLAG_GROW);
         pin.add(swivel);
         R.flagSwivel = swivel;
 

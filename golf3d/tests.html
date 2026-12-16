@@ -8424,17 +8424,29 @@
             assert('every camera-tuning knob exists in G3.CONFIG', missing.length === 0, missing.join(', '));
             var keepPreset = CT.preset;
             var loftedCount = C.CLUBS.filter(function (c) { return c.loft > 0; }).length;
-            assert('Chase retains the wider camera', CT.apply('chase') && !C.LONG_CAM.STEADY && C.LONG_CAM.DIST === 14);
-            assert('Default holds the starting zoom across the bag and follows putts',
-                CT.apply('default') && CT.preset === 'default' && C.LONG_CAM.STEADY && !C.SPEED_LENS && !C.LONG_CAM.TRACK &&
+            var realH = G3.courseById('sveg').holes[0];
+            var longH = G3.courseById('parkland').holes[0];
+            assert('Chase retains the wider camera', CT.apply('chase') && CT.preset === 'chase' && !C.LONG_CAM.STEADY && C.LONG_CAM.DIST === 14 && !C.LONG_CAM.PUTT_FOLLOW);
+            assert('Follow exposes smooth follow explicitly on any course', CT.apply('follow') && CT.preset === 'follow' && C.LONG_CAM.STEADY && C.LONG_CAM.PUTT_FOLLOW);
+            CT.forHole(longH);
+            assert('explicit Follow stays active when switching to a non-real long hole', CT.preset === 'follow' && C.LONG_CAM.STEADY && C.LONG_CAM.PUTT_FOLLOW);
+            assert('Default uses wide Chase on non-real long-game holes',
+                CT.apply('default') && CT.preset === 'default' && !C.LONG_CAM.STEADY && !C.SPEED_LENS && !C.LONG_CAM.TRACK &&
+                C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === false);
+            CT.forHole(realH);
+            assert('Default switches to smooth follow on real courses (Home Turf)',
+                CT.preset === 'default' && C.LONG_CAM.STEADY && !C.SPEED_LENS && !C.LONG_CAM.TRACK &&
                 C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === true);
+            CT.forHole(longH);
+            assert('Default switches back to wide Chase when leaving a real course',
+                CT.preset === 'default' && !C.LONG_CAM.STEADY && C.LONG_CAM.PUTT_FOLLOW === false);
             var seen = [CT.preset];
             for (var i = 0; i < CT.presets.length; i++) {
                 CT.next();
                 seen.push(CT.preset);
             }
-            assert('next() cycles through every preset (including Chase) and returns to Default',
-                seen[0] === 'default' && seen.indexOf('chase') > 0 && seen[seen.length - 1] === 'default',
+            assert('next() cycles through every preset (including Chase and Follow) and returns to Default',
+                seen[0] === 'default' && seen.indexOf('chase') > 0 && seen.indexOf('follow') > 0 && seen[seen.length - 1] === 'default',
                 seen.join(' -> '));
             if (keepPreset) CT.apply(keepPreset);
             try { localStorage.removeItem(C.CAM_KEY); } catch (e) { /* no storage */ }
