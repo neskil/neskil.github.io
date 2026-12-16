@@ -8403,8 +8403,10 @@
             assert('every camera-tuning knob exists in G3.CONFIG', missing.length === 0, missing.join(', '));
             var keepPreset = CT.preset;
             var loftedCount = C.CLUBS.filter(function (c) { return c.loft > 0; }).length;
-            assert('Default is the default camera preset with riding chase and putter follow',
-                CT.apply('default') && CT.preset === 'default' && C.LONG_CAM.DIST === 14 && C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === true);
+            assert('Chase retains the wider camera', CT.apply('chase') && !C.LONG_CAM.STEADY && C.LONG_CAM.DIST === 14);
+            assert('Default holds the starting zoom across the bag and follows putts',
+                CT.apply('default') && CT.preset === 'default' && C.LONG_CAM.STEADY && !C.SPEED_LENS && !C.LONG_CAM.TRACK &&
+                C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === true);
             var seen = [CT.preset];
             for (var i = 0; i < CT.presets.length; i++) {
                 CT.next();
