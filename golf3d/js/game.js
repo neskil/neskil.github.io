@@ -840,7 +840,8 @@
            the whole way from the ball to the flag rather than a band of sky. */
         if (!demo && G3.longHole(hole) && R.fitPitch) {
             var teePitch = R.fitPitch(hole, state.world.ball, state.aim.yaw,
-                                      C.AIM_PITCH_FIT.TEE || 0.46, C.AIM_PITCH_FIT.TEE_NDC);
+                                      G3.realHole(hole) ? R.cam.pitch : C.AIM_PITCH_FIT.TEE || 0.46,
+                                      C.AIM_PITCH_FIT.TEE_NDC);
             // A pitch that is not a number is a camera at NaN: a black screen.
             if (isFinite(teePitch)) R.cam.pitch = teePitch;
         }
@@ -1146,6 +1147,11 @@
         shot.power = P.fromLie(shot.power, state.club, lie && P.lieOf(lie.pad, state.world.hole));
         // …and sand between the face and the ball takes most of the backspin.
         shot.bite = (shot.bite || 0) * P.lieSpin(lie && P.lieOf(lie.pad, state.world.hole));
+        // A valid short putt can lose enough to tempo that launch would
+        // silently reject it. Keep a weak roll after accepting the pull.
+        if (G3.realHole(state.world.hole) && state.club.id === 'putter' && state.aim.power >= C.MIN_POWER) {
+            shot.power = Math.max(C.MIN_POWER, shot.power);
+        }
         if (!P.launch(state.world, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return;
         if (ask) state.world.ball.bite = shot.bite;
         // The range asks of every shot whether it went past the line (see

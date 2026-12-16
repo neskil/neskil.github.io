@@ -3255,7 +3255,9 @@
                     world.grounded = false;
                     world.ranOff = true;    // off a sculpted hole's ground, it stops there (below)
                     b.vy = climb > 0 ? climb : 0;
-                } else if (next.y + G3.ballR(hole) < b.y - C.DROP) {
+                } else if (next.pad === CUP_PAD || next.y + G3.ballR(hole) < b.y - C.DROP) {
+                    // A rolling ball must cross the lip before it can settle
+                    // on the floor. Even a shallow cup is an open drop.
                     world.grounded = false;
                     b.vy = climb > 0 ? climb : 0;
                 } else {

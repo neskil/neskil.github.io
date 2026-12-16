@@ -4310,8 +4310,10 @@
         var k = B.open01;
 
         var at = bagSpot(camera, aspect);
-        var cx = at.x, cy = at.y, cz = at.z, bagW = at.w;
-        put(B.rig, camera, cx, cy, cz, BAG_SCALE, TWIST * B.side, 0.1);
+        var depth = B.cornerDepth || 1;
+        var cx = at.x * depth, cy = at.y * depth, cz = at.z * depth;
+        var shutScale = BAG_SCALE * depth;
+        put(B.rig, camera, cx, cy, cz, shutScale, TWIST * B.side, 0.1);
         // The wiggle of a bag that is talking (eyeTick).
         if (B.bob) B.rig.rotateZ(B.bob * 0.045 * B.side);
         follow(B.rigLights, B.rig);
@@ -4365,7 +4367,7 @@
             cx + (0 - cx) * k,
             cy + (B.openY - cy) * k,
             cz + (-OPEN_DEPTH - cz) * k,
-            BAG_SCALE + (B.openScale - BAG_SCALE) * k,   // up to the lens
+            shutScale + (B.openScale - shutScale) * k,   // up to the lens
             TWIST * B.side * (1 - k),
             0.1 - 0.1 * k);
         // The clubs wiggle with the bag they are standing in.
@@ -4527,8 +4529,11 @@
         lights.scale.copy(rig.scale);
     }
 
-    function update(dt, camera, aspect) {
+    function update(dt, camera, aspect, real) {
         if (!B.ready) return;
+        // At the closer real-course seat the terrain can hide the closed
+        // bag. Move its whole rig towards the eye at constant screen size.
+        B.cornerDepth = real ? 0.2 : 1;
         glowTick(dt);
         eyeTick(dt);
         fineShells(B.expanded || B.open01 > 0.002);
@@ -5367,7 +5372,7 @@
     /* Called by the renderer every frame. `show` is "a shot is being aimed";
        the club also stays for the moment after a strike, where it stood, to
        finish its swing. */
-    function addressUpdate(dt, show, ball, yaw, camera, look) {
+    function addressUpdate(dt, show, ball, yaw, camera, look, real) {
         if (!AD.root) return;
         if (AD.mode === 'through') {
             AD.t += dt;
@@ -5387,11 +5392,14 @@
         var made = addressTake(B.selected);
         if (!made) { AD.root.visible = false; return; }
         if (AD.mode !== 'through') {
-            // At the ball's own drawn size (render.js `lookFor`), which is
-            // smaller than the physics' out on a long hole.
-            var k = C.BALL_R / BALL_M * (look || 1);
+            // The ball on a real course is enlarged for readability. Keep a
+            // shorter club and move the face back by the difference in radii.
+            var radius = C.BALL_R * (look || 1);
+            var k = real ? 1.65 / C.LONG_M : radius / BALL_M;
+            var gap = real ? radius - k * BALL_M : 0;
             AD.root.scale.set(k, k, lefty ? k : -k);
-            AD.root.position.set(ball.x, ball.y - C.BALL_R * (look || 1), ball.z);
+            AD.root.position.set(ball.x - Math.sin(yaw) * gap, ball.y - radius,
+                ball.z - Math.cos(yaw) * gap);
             AD.root.rotation.y = yaw - Math.PI / 2;
             AD.back = backMax(camera);
         }
