@@ -3586,9 +3586,22 @@
         if (world.sunk || world.splash || world.out) return events;
         world.age = (world.age || 0) + dt;
 
+        var hole = world.hole, b = world.ball, sp = speedOf(b), br = G3.ballR(hole);
+        var stepSize = br * 0.5;
+        /* Away from the cup and flagstick on a long/real hole, substepping at
+           half of a 0.0116-unit ball radius hits MAX_SUBSTEPS on every frame
+           of a 200 m drive. The smallest solid outside the cup is a tree trunk
+           (r >= 0.25), so a coarser step in open flight/roll keeps identical
+           cup physics while cutting long-shot substeps by ~6x. */
+        if (G3.longHole(hole) && hole.cup) {
+            var reach = G3.holeR(hole) + br + sp * dt + 0.35;
+            if (Math.abs(b.x - hole.cup.x) > reach || Math.abs(b.z - hole.cup.z) > reach) {
+                if (G3.realHole(hole)) stepSize = world.inAir ? 0.0232 : 0.045;
+            }
+        }
         var steps = Math.min(
             C.MAX_SUBSTEPS,
-            Math.max(1, Math.ceil(speedOf(world.ball) * dt / (G3.ballR(world.hole) * 0.5)))
+            Math.max(1, Math.ceil(sp * dt / stepSize))
         );
         var h = dt / steps, i;
         for (i = 0; i < steps; i++) {

@@ -216,10 +216,24 @@
                 self.queue.push({ yaw: c.yaw, club: c.club, power: c.power, wait: 0, world: c.world });
             });
         } else {
+            // On open long holes, skip obviously irrelevant clubs/backwards
+            // directions unless jammed against an obstacle: no putter from
+            // 25+ m out, no lofted full-bag sweep when already putting on the
+            // green, and no shooting backwards away from the flag.
+            var openLong = !!(hole.long && hole.open && !hole.wells && !hole.warps && !hole.loops && !opts.score);
+            var blocked = openLong && blockedLie(hole, from, cup, time);
+            var onGreen = openLong && self.lie === 'green' && self.here < 6;
+            var hasPutter = onGreen && this.bag.some(function (c) { return c.loft === 0; });
+            var hasLoft = openLong && self.here > 4 && this.bag.some(function (c) { return c.loft > 0; });
             this.bag.forEach(function (club) {
+                if (hasPutter && club.loft > 0) return;
+                if (hasLoft && club.loft === 0) return;
                 for (i = 0; i < fan; i++) {
+                    var delta = (i / fan) * Math.PI * 2;
+                    if (delta > Math.PI) delta -= Math.PI * 2;
+                    if (openLong && !blocked && Math.abs(delta) > (onGreen ? 1.1 : 1.75)) continue;
                     [0.35, 0.7, 1].forEach(function (f) {
-                        self.queue.push({ yaw: base + (i / fan) * Math.PI * 2, club: club,
+                        self.queue.push({ yaw: base + delta, club: club,
                                           power: self.top(club) * f, wait: 0 });
                     });
                 }
