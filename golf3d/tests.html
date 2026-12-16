@@ -2602,8 +2602,10 @@
                there are plenty of them, each is really deep, and its floor —
                the lowest point, where a ball on the face runs to — is in the
                sand and holds a ball. */
-            var pitN = 0, pitBad = '', pitShallow = '';
+            var pitN = 0, pitBad = '', pitShallow = '', seenPitPads = new Set();
             ALL.forEach(function (entry) {
+                if (seenPitPads.has(entry.hole.pads)) return;
+                seenPitPads.add(entry.hole.pads);
                 entry.hole.pads.forEach(function (p) {
                     if (!p.pit) return;
                     pitN++;
@@ -2733,9 +2735,10 @@
                ball will not stop on: whatever a hummock adds to the row it is
                standing in, the rough under it still holds a ball. And they are
                rough's alone — the line of play is the shape it was written. */
-            var humped = 0, worstHump = 0, humpAt = '', humpOff = '';
+            var humped = 0, worstHump = 0, humpAt = '', humpOff = '', seenHumpPads = new Set();
             ALL.forEach(function (e) {
-                if (!e.hole.hummocks) return;
+                if (!e.hole.hummocks || seenHumpPads.has(e.hole.pads)) return;
+                seenHumpPads.add(e.hole.pads);
                 humped += e.hole.hummocks;
                 e.hole.pads.forEach(function (p) {
                     if (p.inlay || !p.bumps) return;
@@ -2993,6 +2996,7 @@
             ALL.forEach(function (entry) {
                 if (seenCurvedPads.has(entry.hole.pads)) return;
                 seenCurvedPads.add(entry.hole.pads);
+                var noCupHole = { pads: entry.hole.pads, padRows: entry.hole.padRows };
                 entry.hole.pads.forEach(function (p) {
                     if (!p.bumps || !p.bumps.length || hasRelief(p)) return;
                     curvedPads++;
@@ -3009,7 +3013,7 @@
                         // at the seam itself, before the cup is cut into the surface.
                         if (p.field && p.field[0].grid && (nb.pad.kind === 'cup' ||
                             (nb.pad.field && nb.pad.field[0].grid === p.field[0].grid))) {
-                            nb = P.surfaceUnder({ pads: entry.hole.pads, padRows: entry.hole.padRows },
+                            nb = P.surfaceUnder(noCupHole,
                                 px + dx * 0.001, pz + dz * 0.001, Infinity);
                             if (!nb || nb.pad === p) return;
                         }
@@ -5982,12 +5986,16 @@
                 var h = e.hole;
                 if (!(h.water && h.water.length) && !h.fence) return;
                 var bag = G3.bagFor(h), n = 0, yi, ci;
-                for (yi = 0; yi < 16 && n < 2; yi++) for (ci = 0; ci < bag.length && n < 2; ci++) {
-                    var club = bag[ci], w = P.createWorld(h, { x: h.tee.x, z: h.tee.z }, 0);
+                // Longest club first so holes with distant water or fences find
+                // a hazard in a few shots instead of sweeping every wedge/putter.
+                var clubs = bag.slice().sort(function (a, b) { return b.power - a.power; });
+                if (G3.realHole(h) && clubs.length > 3) clubs = [clubs[0], clubs[Math.floor(clubs.length / 2)], clubs[clubs.length - 1]];
+                for (ci = 0; ci < clubs.length && n < 2; ci++) for (yi = 0; yi < 16 && n < 2; yi++) {
+                    var club = clubs[ci], w = P.createWorld(h, { x: h.tee.x, z: h.tee.z }, 0);
                     if (!P.launch(w, yi * Math.PI / 8, club.power, club.loft, club.bite)) continue;
                     var tr = [{ x: w.ball.x, y: w.ball.y, z: w.ball.z }], i = 0;
-                    while (i++ < 22 * 60 && !P.done(w)) {
-                        P.advance(w, 1 / 60);
+                    while (i++ < 22 * 30 && !P.done(w)) {
+                        P.advance(w, 1 / 30);
                         var l = tr[tr.length - 1];
                         if ((w.ball.x - l.x) * (w.ball.x - l.x) + (w.ball.z - l.z) * (w.ball.z - l.z) > 0.0225) tr.push({ x: w.ball.x, y: w.ball.y, z: w.ball.z });
                     }
