@@ -14,7 +14,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer, ROOT } from './serve.mjs';
-import { dumpDom, workerDom } from './chrome.mjs';
+import { suiteDom } from './chrome.mjs';
 
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'surprise', 'assets']);
 const CONCURRENCY = Number(process.env.TEST_CONCURRENCY) || 4;
@@ -105,11 +105,7 @@ async function runSuite(origin, path) {
     const heavyLimit = HEAVY_TIMEOUT_MS || (suite.startsWith('golf3d/') ? 1200000 : 600000);
     const timeoutMs = HEAVY_SUITES.includes(suite) ? heavyLimit : NORMAL_TIMEOUT_MS;
     try {
-        // Chromium can stall on the UI harness's iframe after the last assertion.
-        // Read its explicit completion flag and keep the DOM for failure details.
-        const waitForDone = suite === 'golf3d/ui-tests.html';
-        const readPage = waitForDone || suite === 'laser-forest/tests.html' ? workerDom : dumpDom;
-        const dom = await readPage(`${origin}/${suite}`, { timeoutMs, waitForDone });
+        const dom = await suiteDom(`${origin}/${suite}`, { timeoutMs, parseSummary });
         const verdict = parseSummary(dom);
         return { path, ...verdict, failures: verdict.ok ? [] : parseFailures(dom), ms: Date.now() - started };
     } catch (err) {
