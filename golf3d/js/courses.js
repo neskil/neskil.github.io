@@ -11159,11 +11159,25 @@
     });
     G3.realBag = 'bogey';
 
-    // A/B links scale just the graded laser field, before making the inlays,
-    // channels, cups or tree bases. The shared bake and all x/z stay intact.
-    G3.svegTrial = function (grid, relief) {
-        if (!grid || (relief !== 1 && relief !== 2)) return grid;
-        return Object.assign({}, grid, { exag: relief, h: grid.h.map(function (y) { return y * relief / grid.exag; }) });
+    /* Home Turf's height. Every real course's laser field was baked with its
+       heights exaggerated (`exag`: Sveg 2.5, Tyresö and Falsterbo 2, the rest
+       1.5), which read right when the ball and camera were drawn big. With
+       everything life size the hills looked huge (the owner, v1.417.0: "the
+       world looks huge … Perhaps try 1x?"), so real courses are now played at
+       true height, G3.realRelief = 1, and 'built' keeps each bake's own
+       exaggeration as the way back (game.js → the real-course panel's link,
+       `?relief=built`, remembered). Only the graded field is scaled, before
+       the inlays, channels, cups and tree bases are made from it, so greens,
+       water and trees seat themselves on the new ground. */
+    G3.realRelief = 1;
+    var reliefMemo = [];
+    G3.reliefGrid = function (grid) {
+        var want = G3.realRelief === 'built' ? null : +G3.realRelief;
+        if (!grid || !want || !grid.exag || want === grid.exag) return grid;
+        for (var i = 0; i < reliefMemo.length; i++) if (reliefMemo[i][0] === grid && reliefMemo[i][1] === want) return reliefMemo[i][2];
+        var out = Object.assign({}, grid, { exag: want, h: grid.h.map(function (y) { return y * want / grid.exag; }) });
+        reliefMemo.push([grid, want, out]);
+        return out;
     };
 
     // Fairways are a union of paint discs. A disc can straddle several grid
@@ -11293,7 +11307,7 @@
 
     function svegGround() {
         if (svegMemo) return svegMemo;
-        var S = SVEG, H = S.holes, SG = G3.svegTrial(G3.SVEG_GROUND, G3.svegRelief);
+        var S = SVEG, H = S.holes, SG = G3.reliefGrid(G3.SVEG_GROUND);
         /* Host ground: tiled rough panels over the baked laser height field
            (tools/bake-sveg.mjs → sveg-ground.js). Default heights are ×2.5 true
            proportion, greens & tees levelled, outer 25 units faded smoothly
@@ -11493,7 +11507,7 @@
 
     function tyresoGround() {
         if (tyresoMemo) return tyresoMemo;
-        var TG = G3.TYRESO_GROUND;
+        var TG = G3.reliefGrid(G3.TYRESO_GROUND);
         var H = TG ? TG.holes : [];
         var x0 = TG ? TG.x0 : -20, z0 = TG ? TG.z0 : -20;
         var x1 = TG ? TG.x0 + (TG.nx - 1) * TG.d : 108;
@@ -11729,7 +11743,7 @@
     var autoMemo = {};
     function autoGround(id) {
         if (autoMemo[id]) return autoMemo[id];
-        var TG = G3.AUTO_GROUNDS[id], H = TG.holes;
+        var TG = G3.reliefGrid(G3.AUTO_GROUNDS[id]), H = TG.holes;
         var x0 = TG.x0, z0 = TG.z0, x1 = x0 + (TG.nx - 1) * TG.d, z1 = z0 + (TG.nz - 1) * TG.d;
         // Where the holes are, give or take a wild drive: finer ground there.
         var px0 = Infinity, px1 = -Infinity, pz0 = Infinity, pz1 = -Infinity;
