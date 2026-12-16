@@ -17734,6 +17734,9 @@
         }
         R.camera.position.copy(R.smooth.pos);
         R.camera.lookAt(R.smooth.target);
+        // The flight camera's bank (flightCam), only while a chase is on.
+        if (!R.chase || !R.chase.fly || R.cam.mode !== 'follow') R.cam.roll = 0;
+        if (R.cam.roll) R.camera.rotateZ(-R.cam.roll);
         R.camera.updateMatrixWorld();
         /* How far the eye still has to travel to the seat, as a share of the
            seat's own reach — so the same reading means "arrived" on a putting
@@ -18080,6 +18083,7 @@
                 px: cp.x, py: cp.y, pz: cp.z,
                 lx: st.x - start.x, ly: st.y - start.y, lz: st.z - start.z, lk: 1,
                 ox: cp.x - start.x, oy: cp.y - start.y, oz: cp.z - start.z };
+            if (LC.STEADY && rides) startFlight(world, ch, start);
         }
         if (!ch) return;
         ch.t += dt;
@@ -18186,6 +18190,7 @@
        landing, on to the follow seat. */
     function rideChase(world, ch, dt) {
         var LC = C.LONG_CAM, b = world.ball, steady = LC.STEADY;
+        if (ch.fly) { flightCam(world, ch, dt); return; }
         var outFrac = ch.out >= 0 ? Math.max(0, Math.min(1, ch.out / LC.OUT)) : 0;
         var outEase = outFrac * outFrac * outFrac * (outFrac * (outFrac * 6 - 15) + 10);
         ch.w = smooth01(ch.t / LC.IN) * (ch.out >= 0 ? 1 - outEase : 1);
@@ -18236,6 +18241,141 @@
         // the ball high in the picture while it climbs, and level with it again
         // as it comes down.
         ch.drop = (LC.AIM_LOW || 0) * h;
+    }
+
+    /* The Default flight camera (LONG_CAM.STEADY, LONG_CAM.FLY; v1.415.0,
+       the owner: "the follow is too strict and we don't have that nice lag
+       and smooth acceleration (and zoom out and some fov spline when flying
+       after the ball, also that it's a bit different on driver vs. lob
+       wedge) … the tilt during the flight would be good and perhaps that it
+       slows down before impact"). v1.413.4 bolted the eye to the ball at the
+       address offset, so the picture never moved relative to the ball.
+
+       Now the eye is a mass on a critically damped spring towards a seat
+       behind the ball, told only a share (`ff`) of how fast that seat moves:
+       at the strike it starts from rest and the ball runs away from it (the
+       lag, then the acceleration), mid-flight it nearly keeps up, and in the
+       last BRAKE_T seconds before the ball comes down it is told less again,
+       so the camera brakes and the ball drops in ahead of it. The seat pulls
+       back PULL on a spline over the flight, climbs UP over the ball (never
+       under it) and holds DIVE of the fall, so the view tilts down on to the
+       landing. The lens widens on the launch (FOV_UP) and closes past the base
+       on the descent (FOV_IN), and the horizon banks a few degrees into the
+       ball's sideways drift (ROLL). Every number is a [driver, lob] pair,
+       read by the launch angle, so a drive is a low, long, wide chase and a
+       lob a high, close look down on the arc. */
+    function flyLerp(pair, k) { return pair[0] + (pair[1] - pair[0]) * k; }
+    function startFlight(world, ch, start) {
+        var F = C.LONG_CAM.FLY, b = world.ball, cp = R.camera.position;
+        var hs = Math.hypot(b.vx, b.vz), ang = Math.atan2(b.vy, Math.max(0.01, hs));
+        var k = Math.max(0, Math.min(1, (ang - F.ANGLE[0]) / (F.ANGLE[1] - F.ANGLE[0])));
+        /* The scene's size, read off how far back the address stood: a real
+           course's seat is two or three units off a small ball, a drawn
+           course's six, and the pull, climb and lag go with it. */
+        var sc = Math.max(0.35, Math.min(1.2, Math.hypot(cp.x - start.x, cp.z - start.z) / 6));
+        ch.fly = { k: k, sc: sc, ex: cp.x, ey: cp.y, ez: cp.z, vx: 0, vy: 0, vz: 0, wx: NaN, wy: 0, wz: 0,
+            g: P.gravityOf(world.hole), vyWas: b.vy, near: 0, land: 0, fov: 0, roll: 0 };
+        ch.w = 1;
+    }
+    function flightCam(world, ch, dt) {
+        var LC = C.LONG_CAM, F = LC.FLY, f = ch.fly, b = world.ball, k = f.k, rh = G3.realHole(world.hole);
+        var outFrac = ch.out >= 0 ? Math.max(0, Math.min(1, ch.out / LC.OUT)) : 0;
+        var outEase = outFrac * outFrac * outFrac * (outFrac * (outFrac * 6 - 15) + 10);
+        ch.w = ch.out >= 0 ? 1 - outEase : 1;
+        if (ch.out >= LC.OUT) { R.chase = null; R.cam.flyFov = 0; return; }
+        if (!(dt > 0)) return;
+        var hs = Math.sqrt(b.vx * b.vx + b.vz * b.vz), yawWas = ch.yaw;
+        if (ch.out < 0 && hs > 1) {
+            var turn = Math.atan2(b.vx, b.vz) - ch.yaw;
+            turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+            var limit = Math.PI / 3 * dt;
+            ch.yaw += Math.max(-limit, Math.min(limit, turn * (1 - Math.pow(LC.TURN, dt))));
+        }
+        var yawRate = (ch.yaw - yawWas) / dt;
+        var g = P.surfaceTop(world.hole, b.x, b.z);
+        if (g && ch.out < 0) ch.floor += (g.y + G3.ballR(world.hole) - ch.floor) * (1 - Math.pow(LC.FLOOR, dt));
+        var floor = Math.min(ch.floor, b.y), h = b.y - floor;
+        if (ch.out < 0 && h > ch.peak) ch.peak = h;
+        /* How long until it comes down: the fall under the gravity the ball
+           is actually showing (drag included), to the ground under it. */
+        if (ch.out < 0) {
+            var gNow = (f.vyWas - b.vy) / dt;
+            if (gNow > 1 && gNow < 200) f.g += (gNow - f.g) * (1 - Math.pow(0.02, dt));
+        }
+        f.vyWas = b.vy;
+        var hG = g ? Math.max(0, b.y - g.y - G3.ballR(world.hole)) : h;
+        var tLand = ch.out >= 0 ? 0 : (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 2 * f.g * hG))) / Math.max(1, f.g);
+        var bt = flyLerp(F.BRAKE_T, k);
+        var nearW = b.vy < 0 || ch.out >= 0 ? 1 - smooth01(tLand / bt) : 0;
+        f.near += (nearW - f.near) * (1 - Math.pow(0.001, dt));
+        f.land = ch.out >= 0 ? smooth01(ch.out / 0.7) : 0;
+        var launch = smooth01(ch.t / flyLerp(F.ACCEL, k));
+        /* The seat: behind the ball along its heading, PULL further back on
+           the launch and some of it given back as it comes down; RISE of the
+           ball's height over the address height, holding DIVE of the fall. */
+        var sc = f.sc, pull = flyLerp(F.PULL, k) * sc * launch * (1 - 0.45 * f.near) * (1 - f.land);
+        var d = ch.d0 + pull;
+        var rise = flyLerp(F.UP, k) * sc * launch + flyLerp(F.DIVE, k) * Math.max(0, ch.peak - h);
+        var wx = b.x - Math.sin(ch.yaw) * d, wz = b.z - Math.cos(ch.yaw) * d;
+        var wy = b.y + Math.max(ch.y0, F.ABOVE * sc) + rise * (1 - f.land);
+        // How fast that seat moves, told to the spring only by a share.
+        var svx = 0, svy = 0, svz = 0;
+        if (f.wx === f.wx) {
+            svx = (wx - f.wx) / dt; svy = (wy - f.wy) / dt; svz = (wz - f.wz) / dt;
+            var sv = Math.sqrt(svx * svx + svy * svy + svz * svz);
+            if (sv > 80) { svx = svy = svz = 0; }
+        }
+        f.wx = wx; f.wy = wy; f.wz = wz;
+        var ff = (F.FF[0] + (F.FF[1] - F.FF[0]) * launch) * (1 - flyLerp(F.BRAKE, k) * f.near * (1 - f.land));
+        ff += (1 - ff) * f.land;
+        var w = flyLerp(F.W, k) / sc * (1 + f.land);
+        var n = Math.max(1, Math.ceil(dt / (1 / 120))), st = dt / n, i;
+        for (i = 0; i < n; i++) {
+            f.vx += (w * w * (wx - f.ex) + 2 * w * (ff * svx - f.vx)) * st;
+            f.vy += (w * w * (wy - f.ey) + 2 * w * (svy - f.vy)) * st;
+            f.vz += (w * w * (wz - f.ez) + 2 * w * (ff * svz - f.vz)) * st;
+            f.ex += f.vx * st; f.ey += f.vy * st; f.ez += f.vz * st;
+        }
+        /* Never let the lag lose the ball, and never let the eye get past
+           it: held between MIN_BACK and the seat's reach plus MAX_LAG. */
+        var ex = f.ex - b.x, ez = f.ez - b.z, fx = Math.sin(ch.yaw), fz = Math.cos(ch.yaw);
+        var back = -(ex * fx + ez * fz), far = d + F.MAX_LAG * sc;
+        if (back > far) {
+            f.ex += fx * (back - far); f.ez += fz * (back - far);
+            // …and it keeps up from there rather than winding up behind.
+            var vAlong = f.vx * fx + f.vz * fz, bAlong = b.vx * fx + b.vz * fz;
+            if (vAlong < bAlong) { f.vx += fx * (bAlong - vAlong); f.vz += fz * (bAlong - vAlong); }
+        }
+        else if (back < F.MIN_BACK) { f.ex -= fx * (F.MIN_BACK - back); f.ez -= fz * (F.MIN_BACK - back); }
+        // Over the ball, always (the owner, v1.254.0: "be 'above' the ball at all times").
+        if (ch.out < 0 && f.ey < b.y + F.ABOVE * sc * 0.5) { f.ey = b.y + F.ABOVE * sc * 0.5; if (f.vy < b.vy) f.vy = b.vy; }
+        var under = P.surfaceTop(world.hole, f.ex, f.ez), clear = rh ? 0.18 : LC.CLEAR;
+        if (under && f.ey < under.y + clear) { f.ey = under.y + clear; if (f.vy < 0) f.vy = 0; }
+        ch.px = f.ex; ch.py = f.ey; ch.pz = f.ez;
+        if (ch.out >= 0) {
+            ch.orbA = Math.atan2(ch.px - b.x, ch.pz - b.z);
+            if (R.rawSeat) {
+                var a1 = Math.atan2(R.rawSeat.px - b.x, R.rawSeat.pz - b.z);
+                if (ch.seatA === undefined) ch.seatA = ch.orbA + Math.atan2(Math.sin(a1 - ch.orbA), Math.cos(a1 - ch.orbA));
+                else ch.seatA += Math.atan2(Math.sin(a1 - ch.seatA), Math.cos(a1 - ch.seatA));
+            }
+        }
+        // The address's look over the ball, turned with it and given back over LOOK.
+        var lead = Math.hypot(ch.lx, ch.lz);
+        ch.lx = fx * lead; ch.lz = fz * lead;
+        ch.lk = 1 - smooth01(ch.t / LC.LOOK) * 0.6;
+        ch.drop = 0;
+        /* The lens: open on the launch, closed past the base as it comes
+           down, and back to nothing over the hand-off (frame() eases it). */
+        f.fov = (flyLerp(F.FOV_UP, k) * launch * (1 - f.near) - flyLerp(F.FOV_IN, k) * f.near) * (1 - f.land);
+        R.cam.flyFov = f.fov;
+        /* The bank: into the ball's drift across the picture and the turn. */
+        var cfx = b.x - f.ex, cfz = b.z - f.ez, cl = Math.hypot(cfx, cfz) || 1;
+        var lat = (b.vx * -cfz / cl + b.vz * cfx / cl) / Math.max(4, Math.hypot(b.vx, b.vy, b.vz));
+        var rollMax = flyLerp(F.ROLL, k);
+        var want = ch.out >= 0 ? 0 : Math.max(-rollMax, Math.min(rollMax, (lat * 5 - yawRate * 1.6) * rollMax * 2.5)) * launch;
+        f.roll += (want - f.roll) * (1 - Math.pow(0.08, dt));
+        R.cam.roll = f.roll * (1 - f.land);
     }
 
     /* The chase's eye after `g…`: a critically damped spring of FOLLOW per
@@ -18634,7 +18774,8 @@
         if (R.cam.baseFov === undefined) { R.cam.baseFov = baseFov; R.cam.speedFov = 0; }
         R.cam.baseFov += (baseFov - R.cam.baseFov) * ease;
         R.cam.speedFov += (Math.min(7, speed * 0.4) * lens - R.cam.speedFov) * ease;
-        var wantFov = trackFov(world, R.cam.baseFov) + R.cam.speedFov;
+        if (!R.chase || !R.chase.fly) R.cam.flyFov = 0;
+        var wantFov = trackFov(world, R.cam.baseFov) + R.cam.speedFov + (R.cam.flyFov || 0);
         if (Math.abs(R.camera.fov - wantFov) > 0.01) {
             R.camera.fov = wantFov;
             R.camera.updateProjectionMatrix();
@@ -19599,7 +19740,14 @@
         overFog: overFog,
         THEMES: G3.THEMES,
         // What the HUD needs to name the sky it is standing under.
-        get weather() { return R.weather; }
+        get weather() { return R.weather; },
+        /* The live camera as a driver sees it (the flight camera's trace and
+           its test): where the eye is, the lens, the bank, and the chase. */
+        get camLook() {
+            var c = R.camera, ch = R.chase;
+            return c ? { x: c.position.x, y: c.position.y, z: c.position.z, fov: c.fov, roll: R.cam.roll || 0,
+                chase: ch ? { fly: !!ch.fly, k: ch.fly ? ch.fly.k : null, w: ch.w, out: ch.out, near: ch.fly ? ch.fly.near : 0 } : null } : null;
+        }
     };
 
 })(window.G3);

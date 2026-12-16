@@ -51,8 +51,8 @@
         { path: 'LONG_CAM.PUTT_FOLLOW', label: 'Putter camera', pick: [['Planted', false], ['Follow', true]],
           says: 'Whether putts on a long hole stay planted near the cup or follow the ball.' },
         { head: 'Riding' },
-        { path: 'LONG_CAM.STEADY', label: 'Follow distance', pick: [['Keep starting view', true], ['Pull back', false]],
-          says: 'Keep the starting distance and pitch through flight, or use the chase distance and height below.' },
+        { path: 'LONG_CAM.STEADY', label: 'Flight camera', pick: [['Lag and pull back', true], ['Chase', false]],
+          says: 'Default: trails the strike, pulls back with a wider lens, banks with the drift and brakes before the landing, shaped per club. Chase: the distance and height below.' },
         { path: 'LONG_CAM.RIDE', label: 'Rides with the ball', pick: [['Driver', ['driver']], ['Every club', EVERY], ['None', []]],
           says: 'Which clubs the camera flies behind. The rest are held, then followed.' },
         { path: 'LONG_CAM.DIST', label: 'Distance behind the ball', min: 3, max: 16, step: 0.5, unit: ' u',
@@ -125,7 +125,7 @@
            14 back and climbs the whole of the ball's height (RISE 1) UP 2.5
            over it, and holds a little of the fall (DIVE) on the way down, so
            the eye is over the ball from the strike to the landing. */
-        { id: 'default', menu: 'Default', name: 'Default', says: 'Keeps your starting zoom, follows the ball smoothly through landing and follows putts.',
+        { id: 'default', menu: 'Default', name: 'Default', says: 'Trails the ball off the strike, pulls back on a drive and climbs over a wedge, brakes before the landing and follows putts.',
           set: { 'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
                  'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
                  'LONG_CAM.STEADY': true, 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': true } },

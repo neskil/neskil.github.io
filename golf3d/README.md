@@ -8687,6 +8687,24 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   Default follows putts. Choose **Chase** for the wide pullback or **Classic**
   for the original lens behaviour. A saved preset keeps its name across
   updates. The dev panel exposes `LONG_CAM.STEADY` under Follow distance.
+- **Default flies after the ball again** (v1.415.0, render.js `flightCam`,
+  `LONG_CAM.FLY`; the owner: "the follow is too strict and we don't have that
+  nice lag and smooth acceleration (and zoom out and some fov spline …) a bit
+  different on driver vs. lob wedge … the tilt during the flight … slows down
+  before impact"). The eye is a mass on a critically damped spring towards a
+  seat behind the ball and is told only a share (`FF`) of that seat's speed:
+  it starts from rest at the strike (the lag), nearly keeps up mid-flight,
+  and is told less again in the last `BRAKE_T` seconds, so it brakes and the
+  ball drops in ahead of it. The seat pulls back `PULL`, climbs `UP` over the
+  ball (never under it) and holds `DIVE` of the fall, so the view tilts down
+  on to the landing; the lens opens `FOV_UP` on the launch and closes `FOV_IN`
+  past the base on the descent; the horizon banks up to `ROLL` into a
+  curving or off-line ball. Every knob is a [driver, lob] pair read off the
+  launch angle, and the pull, climb and lag scale with the address distance
+  (real courses sit closer). Measured on Parkland 2: a drive goes 6 → 12
+  units back and 50° → 57° then 48.5° at landing; a lob stays 5 → 7 back
+  and ends 5.7 over the ball looking down; Sveg 1's drive 2.3 → 4.1 back.
+  `G3.render.camLook` reads the live eye, lens, bank and chase for a driver.
 - **How camera settings were first saved** (v1.253.0, the owner:
   "make the new chase camera you developed default. But make the camera
   settings sticky per local storage"). `CONFIG.LONG_CAM` is still the old
