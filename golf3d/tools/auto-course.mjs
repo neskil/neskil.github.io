@@ -110,11 +110,31 @@ if (!clubId) { console.error('usage: auto-course.mjs <club> [--work DIR] [--repo
 const R = CLUBS[clubId];
 const t0 = Date.now();
 const osm = readOsm(osmPath(clubId, R.bbox));
+// A club OSM has not mapped hole by hole brings a trace (tools/traces/
+// <id>.json, REAL-COURSES.md §8 → "A club OSM has not mapped"): the same
+// features in WGS 84, added to the download as ways with negative ids, so
+// nothing below knows where a feature came from.
+const holeIds = R.trace ? addTrace(osm, JSON.parse(readFileSync(join(HERE, 'traces', R.trace + '.json'), 'utf8'))) : R.holes;
+function addTrace(o, T) {
+    let nid = 0, wid = 0;
+    const way = (ll, tags, ring) => {
+        const pts = ring ? ll.slice(0, -1) : ll;           // a ring's last point repeats its first
+        const refs = pts.map(() => String(--nid));
+        if (ring) refs.push(refs[0]);
+        const w = { id: --wid, refs, ll: ring ? pts.concat([pts[0]]) : pts.slice(), tags };
+        o.ways.set(String(w.id), w);
+        return w.id;
+    };
+    const ids = T.holes.map((h) => way(h.line, { golf: 'hole', ref: String(h.ref), par: String(h.par) }, false));
+    for (const kind of ['green', 'tee', 'fairway', 'bunker', 'water_hazard']) (T[kind] || []).forEach((p) => way(p, { golf: kind }, true));
+    (T.stream || []).forEach((l) => way(l, { waterway: 'stream' }, false));
+    return ids;
+}
 
 /* ── The frame ─────────────────────────────────────────────────────── */
 
 const sw = (ll) => Places.toSweref(ll[0], ll[1]);   // [N, E]
-const holeWays = R.holes.map((id) => {
+const holeWays = holeIds.map((id) => {
     const w = osm.ways.get(String(id));
     if (!w) throw new Error(`hole way ${id} is not in the OSM download`);
     return w;
