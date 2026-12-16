@@ -197,7 +197,7 @@ Swedish ones.
 | Falsterbo GK | Skåne | links on the tip of the peninsula, lighthouse and sea | 18, hole by hole, tee lengths in the names | 1 (v1.411.2) |
 | Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | both eighteens | Norra at 1 (v1.411.2); Södra later |
 | Äppelgårdens GK | Skåne | pay and play on the Bjäre peninsula by Båstad, the owner's ask (v1.411.2); a former course, disc golf since 2025 | outline and 3 ponds, no holes: traced from the 2019 course guide | 1, traced, shipped v1.414.0 (`tools/traces/appelgarden.json`; REAL-COURSES.md §8 → "A club OSM has not mapped") |
-| Sönnerstorp | Skåne | the owner's ask: the next club after Äppelgården | check | next after Äppelgården |
+| Sönnertorps GK (the owner wrote Sönnerstorp) | Skåne | the owner's ask: the next club after Äppelgården. 12 holes, par 72, Tommy Nordström 2001, plus a 6-hole pitch and putt; Karpa Gädan 198, Båstad, on the Bjäre peninsula west of the town by the hamlet of Sönnertorp (OSM node 7489161480, 56.4249, 12.7349) | nothing: no course outline, holes, greens or bunkers (checked 2026-12-16 over 56.36–56.47 N, 12.60–12.90 E) | next: trace it (REAL-COURSES.md §8 → "A club OSM has not mapped"). Needs the club's course map or hole pages, which a cloud session cannot reach: from a local session, or the owner's screenshots |
 | Omberg Golf Resort | Östergötland | the owner has played it (5 rounds), Ödeshög by Lake Vättern | check | next batch |
 | Åda Golf & Country Club | Södermanland | the owner has played it (4 rounds), Trosa | check | next batch |
 | Vidbynäs GK, South course | Stockholm (Nykvarn) | the owner has played it (4 rounds) | check | next batch |
