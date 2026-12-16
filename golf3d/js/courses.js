@@ -11193,12 +11193,27 @@
        into it. SAND_SINK is world units (about 0.6 m at LONG_M). */
     var SAND_SINK = 0.11;
     function sinkLaserSand(ground, inlays) {
-        var hollows = inlays.filter(function (p) { return p.kind === snd; }).map(function (p) {
+        var P = G3.physics, hold = C.HOLD.sand * 0.9, hollows = [];
+        inlays.forEach(function (p) {
+            if (p.kind !== snd) return;
             var cx = p.x + p.w / 2, cz = p.z + p.d / 2, rx = p.w / 2, rz = p.d / 2;
-            var minor = Math.min(rx, rz), run = Math.max(rx, rz) - minor;
-            return rx >= rz
-                ? trough(cx - run, cz, cx + run, cz, minor * 1.3, -SAND_SINK)
-                : trough(cx, cz - run, cx, cz + run, minor * 1.3, -SAND_SINK);
+            var minor = Math.min(rx, rz), run = Math.max(rx, rz) - minor, r = minor * 1.3;
+            /* Sand has to hold a ball (tests: C.HOLD.sand). The scan's own
+               slope under the trap and the hollow's add at worst, and a
+               raised cosine is steepest at a·π/(2r), so the hollow gets only
+               the slope the hillside leaves. A trap already on a slope sand
+               barely holds stays flush, as it was. */
+            var steep = 0, x, z;
+            for (x = p.x + 0.1; x < p.x + p.w; x += 0.2) {
+                for (z = p.z + 0.1; z < p.z + p.d; z += 0.2) {
+                    if (P.padContains(p, x, z)) steep = Math.max(steep, P.slopeAt(p, x, z));
+                }
+            }
+            var sink = Math.min(SAND_SINK, Math.max(0, hold - steep) * 2 * r / Math.PI);
+            if (sink < 0.02) return;
+            hollows.push(rx >= rz
+                ? trough(cx - run, cz, cx + run, cz, r, -sink)
+                : trough(cx, cz - run, cx, cz + run, r, -sink));
         });
         if (hollows.length) shape(ground, hollows);
     }
