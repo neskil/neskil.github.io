@@ -94,7 +94,7 @@ export const CLUBS = {
         flag: { cloth: '#b5212e', ink: '#ffffff', accent: '#7cb342', motif: 'pennant' },
         theme: 'nordic',
         south: true,
-        exag: 2,
+        exag: 1.5,               // Båstad's, on the same ridge
         // OSM has the outline and three ponds but no holes: the trace is
         // the 2019 course guide's holes on the 2025 laser scan.
         bbox: [12.905, 56.417, 12.937, 56.433],

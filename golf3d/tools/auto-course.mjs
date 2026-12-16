@@ -371,6 +371,16 @@ for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         if (Math.hypot(x - hl.tee[0], z - hl.tee[1]) < hl.teeR + 1.5) mask[k] = 1;
     });
 }
+// A ball below CONFIG.OOB_Y (-6) has fallen off the world. A course lower
+// than the country round it sinks there when the border's mean is zero:
+// Äppelgården, under Hallandsåsen, had its greens at -10 and every tee shot
+// was out before it moved. Such a course is lifted until its lowest mown
+// ground is at FLOOR; the fade still eases the border to the surround. A
+// course already above FLOOR is left where it was.
+const FLOOR = -4;            // two units above OOB_Y; Båstad, the lowest of the first three, is at -3.6
+let playLo = Infinity;
+for (let k = 0; k < h.length; k++) if (mask[k]) playLo = Math.min(playLo, h[k]);
+if (playLo < FLOOR) for (let k = 0; k < h.length; k++) h[k] += FLOOR - playLo;
 function smooth(pass) {
     for (let p = 0; p < pass; p++) {
         const o = new Float32Array(h);
