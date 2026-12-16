@@ -8428,6 +8428,10 @@
             assert('Default holds the starting zoom across the bag and follows putts',
                 CT.apply('default') && CT.preset === 'default' && C.LONG_CAM.STEADY && !C.SPEED_LENS && !C.LONG_CAM.TRACK &&
                 C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === true);
+            var FL = C.LONG_CAM.FLY;
+            assert('the flight camera lags, brakes and is shaped per club (driver pulls back and widens, lob climbs and closes in)',
+                FL && FL.FF[0] < FL.FF[1] && FL.FF[1] < 1 && FL.BRAKE[0] > 0 && FL.PULL[0] > FL.PULL[1] &&
+                FL.UP[1] > FL.UP[0] && FL.FOV_UP[0] > FL.FOV_UP[1] && FL.FOV_IN[1] > FL.FOV_IN[0] && FL.ROLL[0] > 0 && FL.ROLL[0] < 0.1);
             var seen = [CT.preset];
             for (var i = 0; i < CT.presets.length; i++) {
                 CT.next();

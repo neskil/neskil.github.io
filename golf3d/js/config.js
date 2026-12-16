@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.416.2';
+G3.VERSION = '1.417.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1730,6 +1730,19 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
     IN: 0.3, GROW: 1.0, TURN: 0.05, OUT: 1.4, LOOK: 1.2, SPRING: 8, GAZE: 8, WINDUP: 0, DIST: 8, UP: 1.4, RISE: 0.8, DIVE: 0.3,
     FLOOR: 0.2, CLEAR: 0.6, RELEASE: 1.8, PUNCH: 1, FOV: 52, TRACK: 0, TRACK_MIN: 12, AIM_LOW: 0,
     SHORT_GAZE: 2.4, SHORT_CUP: 0.48, SHORT_LEASH: 12, SHORT_WAIT: 0.12, SHORT_OUT: 0.75, SHORT_ARC: 1.8, SHORT_FAR: [30, 60], SHORT_PACE: 7, TURN_MAX: 1.25, PUTT_FOLLOW: false };
+/* The Default flight camera (render.js → flightCam). Pairs are [driver, lob
+   wedge], read off the launch angle between ANGLE[0] and ANGLE[1] radians.
+   W the eye's spring; FF how much of the seat's speed it is told, from the
+   strike to mid-flight (under 1 is the lag); ACCEL seconds to get going;
+   BRAKE the share taken off in the last BRAKE_T seconds before landing; PULL
+   units of pull-back; UP units the eye climbs over its address height above
+   the ball (never less than ABOVE) and DIVE of the fall it holds; FOV_UP
+   degrees the lens opens on the launch and FOV_IN it closes past the base on
+   the way down; ROLL radians of bank; the eye stays MIN_BACK…seat+MAX_LAG
+   behind the ball. */
+G3.CONFIG.LONG_CAM.FLY = { ANGLE: [0.2, 0.95], W: [3.2, 4.2], FF: [0.25, 0.88], ACCEL: [0.9, 0.6],
+    BRAKE: [0.6, 0.45], BRAKE_T: [0.9, 0.7], PULL: [4.5, 1.6], UP: [0.5, 1.6], DIVE: [0.3, 0.6], ABOVE: 0.8,
+    FOV_UP: [7, 3], FOV_IN: [2, 4], ROLL: [0.06, 0.035], MIN_BACK: 1.2, MAX_LAG: 7 };
 
 /* How much the lens opens and the seat eases back with the ball's speed
    (render.js → frame): 1 is as it always was, 0 is a lens that never moves.
