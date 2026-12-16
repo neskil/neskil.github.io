@@ -23,6 +23,14 @@ PAR = [4, 4, 5, 3, 4, 3, 4, 4, 4, 3, 4, 5, 3, 4, 3, 5, 3, 5]
 # Green depth along the line and breadth, metres (the 2019 guide's D and B).
 DB = [(15, 20), (21, 17), (19, 21), (20, 21), (19, 11), (18, 13), (20, 14), (15, 14), (26, 11),
       (18, 14), (23, 15), (21, 16), (18, 17), (13, 16), (20, 14), (21, 13), (20, 18), (22, 25)]
+# The game's green: at least 23 m across. A green's edge waves in to 0.85 of
+# its radius and the pin is cut up to 0.32 units off centre with a 1.25-unit
+# flat round it, so the game's smallest green (1.7 units) let Äppelgården
+# 16's clearing out onto the rough. 23 m (2.04 units as baked) keeps its wave
+# outside the clearing; the owner asked for bigger greens anyway.
+GREEN_MIN = 23
+def gsize(i):
+    d, b = DB[i]; return max(d, GREEN_MIN), max(b, GREEN_MIN)
 def unit(a, b):
     dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy); return (dx / L, dy / L)
 def ellipse(c, along, side, u, k=12):
@@ -52,7 +60,7 @@ out = {'holes': [], 'green': [], 'fairway': [], 'bunker': [], 'water_hazard': []
 for i in range(18):
     line = H[str(i + 1)]; g = line[-1]; u = unit(line[-2], g)
     out['holes'].append({'ref': i + 1, 'par': PAR[i], 'line': [ll(p) for p in line]})
-    d, b = DB[i]; out['green'].append(ellipse(g, d, b, u))
+    d, b = gsize(i); out['green'].append(ellipse(g, d, b, u))
     L = sum(math.dist(a, c) for a, c in zip(line, line[1:]))
     if PAR[i] > 3:
         poly, _ = corridor(line, 30 if PAR[i] == 5 else 28, L * (0.25 if PAR[i] == 5 else 0.32), L - 22)
@@ -79,13 +87,11 @@ for hn, al, sd, ln, wd in SIDE:
     u = unit(line[max(0, k - 1)], line[k]) if k > 0 else unit(line[0], line[1])
     if al > 0: p = (g[0] + u[0]*al, g[1] + u[1]*al)
     c = (p[0] + (-u[1])*sd, p[1] + u[0]*sd)
-    # The game's green is never under 1.7 units (9.35 m) across its short
-    # radius, bigger than most of the guide's, and a bunker's grass lip cut
-    # into hole 16's cup clearing where one sat at the guide's distance. So a
-    # bunker by the green is pushed out to clear the game's green.
+    # The game's green is bigger than most of the guide's (gsize), so a
+    # bunker by the green is pushed out to clear it, lip and all.
     if abs(al) < 30:
-        d, b = DB[hn - 1]
-        clear = max(9.35, max(d, b) / 2) + wd / 2 + 3.5
+        d, b = gsize(hn - 1)
+        clear = max(d, b) / 2 + wd / 2 + 3.5
         off = math.dist(c, g)
         if off < clear: c = (g[0] + (c[0] - g[0]) * clear / off, g[1] + (c[1] - g[1]) * clear / off)
     out['bunker'].append(ellipse(c, ln, wd, u, 10))
