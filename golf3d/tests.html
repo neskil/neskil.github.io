@@ -8420,6 +8420,50 @@
         section('SHARED GROUND (ESTATE)');
         (function () {
             var nine = G3.courseById('sveg').holes, first = nine[0], second = nine[1];
+            // Fire through the same pine from both sides. The ball may find
+            // a gap, catch a branch, drop or just slow, once per crown.
+            function pinePass(off, alt, arcade) {
+                var x = first.cup.x + 1, z = first.cup.z;
+                var tree = { x: x - 0.2, z: z - 0.2, w: 0.4, d: 0.4, h: 4, base: first.cup.y - 0.4, kind: 'tree', pine: true };
+                var h = Object.assign({}, first, { walls: [tree], treeRows: null });
+                if (arcade) h.estate = Object.assign({}, first.estate, { real: false });
+                var w = P.createWorld(h, { x: x + off, z: z - 1.04, y: first.cup.y + alt }, 0);
+                P.launch(w, 0, 15, 0, 0);
+                w.inAir = true;
+                w.grounded = false;
+                for (var f = 0; f < 24 && w.ball.vz > 0 && !w.brushed; f++) P.advance(w, 1 / 240, {});
+                return w;
+            }
+            var trunk = pinePass(0, 0.5), wood = trunk.ball.vz, post = pinePass(0, 0.5, true).ball.vz;
+            assert('trunks absorb a direct strike on real ground and keep the arcade rebound elsewhere',
+                wood < -4 && wood > -6 && post < -8 && post > -10);
+            assert('clear below the branches or above the crown',
+                !pinePass(0.4, 0.5).brushed && !pinePass(0.4, 5).brushed);
+            var gap = false, slow = false, snag = false, deflected = false, touch = null;
+            for (var side = -18; side <= 18; side++) {
+                var pass = pinePass(side / 20, 2.65);
+                if (!pass.brushed) continue;
+                var speed = Math.hypot(pass.ball.vx, pass.ball.vz);
+                if (speed > 14) gap = true;
+                else if (speed < 3) snag = true;
+                else if (Math.abs(pass.ball.vx) > 2) deflected = true;
+                else { slow = true; touch = pass; }
+            }
+            assert('the same pine has gaps, leaves and branches', gap && slow && snag && deflected);
+            if (touch) {
+                var copy = P.cloneWorld(touch);
+                for (var tick = 0; tick < 15; tick++) {
+                    P.advance(touch, 1 / 240, {});
+                    P.advance(copy, 1 / 240, {});
+                }
+                assert('a crown does not drain the shot every tick and the preview agrees',
+                    copy.brushed !== touch.brushed && copy.brushed.length === 1 &&
+                    touch.ball.vz > 7 && copy.ball.vz === touch.ball.vz && copy.ball.x === touch.ball.x);
+            }
+            // Sveg 4 left the bot between the long-game and putting filters.
+            var longPutt = P.createWorld(nine[3], { x: 68.773, z: 60.498 }, 0);
+            var pick = G3.bot.bestShot(nine[3], longPutt.ball, 0, G3.bagFor(nine[3]), { fan: 3 });
+            assert('a long putt on Sveg 4 still has a playable club', pick && pick.club && isFinite(pick.power));
             assert('Sveg plays nine holes on one par-36 estate', nine.length === 9 &&
                 nine.reduce(function (sum, h) { return sum + h.par; }, 0) === 36 &&
                 nine.every(function (h) {
