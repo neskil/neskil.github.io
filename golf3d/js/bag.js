@@ -5397,11 +5397,10 @@
         var made = addressTake(B.selected);
         if (!made) { AD.root.visible = false; return; }
         if (AD.mode !== 'through') {
-            // The ball on a real course is enlarged for readability. Keep a
-            // shorter club and move the face back by the difference in radii.
+            // Drawn at the ball's own enlargement, on a real course too
+            // (config.js → REAL_M), so the head is the right size beside it.
             var radius = C.BALL_R * (look || 1);
-            var k = real ? 1.65 / C.LONG_M : radius / BALL_M;
-            var gap = real ? radius - k * BALL_M : 0;
+            var k = radius / BALL_M, gap = 0;
             AD.root.scale.set(k, k, lefty ? k : -k);
             AD.root.position.set(ball.x - Math.sin(yaw) * gap, ball.y - radius,
                 ball.z - Math.cos(yaw) * gap);

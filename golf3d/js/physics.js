@@ -2814,7 +2814,7 @@
     function pinContact(world, events) {
         var b = world.ball, hole = world.hole, cup = hole.cup, P = C.PIN;
         var real = G3.realHole(hole);
-        var R = G3.ballR(hole), reach = R + (real ? P.R / C.LONG_M : P.R);
+        var R = G3.ballR(hole), reach = R + (real ? C.REAL_M.POLE / C.LONG_M : P.R);
         var dx = b.x - cup.x, dz = b.z - cup.z;
         if (dx > reach || dx < -reach || dz > reach || dz < -reach) return false;
         var top = real ? C.REAL_PIN_M / C.LONG_M : P.TOP - G3.cupDepth(hole);

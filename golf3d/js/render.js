@@ -12607,6 +12607,9 @@
        the flag is a reading, not a decoration. */
     function addCup(group, hole, themeName) {
         var cup = hole.cup, HR = G3.holeR(hole), CD = G3.cupDepth(hole);
+        // Insets inside the rim, at most a few per cent of it: a life-size
+        // cup on a real course is 5.4 cm, and 6 mm of collar hid half of it.
+        var IN4 = Math.min(0.004, HR * 0.025), IN6 = Math.min(0.006, HR * 0.037);
 
         /* Everything below is placed off the *rendered* height of the green
            the cup is cut into, which is not always its real one: an inlaid
@@ -12628,7 +12631,7 @@
         // lip as drawn: lifted by `lift` and no taller, a cup on a raised disc
         // green had a band of daylight between its wall and its floor.
         var liner = new THREE.Mesh(
-            new THREE.CylinderGeometry(HR - 0.004, HR - 0.004, CD + lift, 28, 1, true),
+            new THREE.CylinderGeometry(HR - IN4, HR - IN4, CD + lift, 28, 1, true),
             new THREE.MeshLambertMaterial({ color: 0x14170f, side: THREE.BackSide })
         );
         liner.position.set(cup.x, cup.y + (lift - CD) / 2, cup.z);
@@ -12642,7 +12645,7 @@
            plainest on the victory lap after a hole-out (the owner's
            screenshot). Where a cap does fill it, the cap is above this and
            wins, so it changes nothing there. */
-        var collarG = new THREE.RingGeometry(HR - 0.006, HR * 1.16, 32, 1);
+        var collarG = new THREE.RingGeometry(HR - IN6, HR * 1.16, 32, 1);
         collarG.rotateX(-Math.PI / 2);
         var collar = new THREE.Mesh(collarG, new THREE.MeshLambertMaterial({ color: 0x14170f }));
         collar.position.set(cup.x, cup.y + lift - 0.004, cup.z);
@@ -12661,7 +12664,7 @@
         // Wide, because from a low seat the shaft stands up out of the
         // ground: seen five degrees over the turf a floor 0.42 down shows
         // nearly five units short of the lip.
-        var ringG = new THREE.RingGeometry(HR - 0.004, HR + 6, 40, 14);
+        var ringG = new THREE.RingGeometry(HR - IN4, HR + 6, 40, 14);
         ringG.rotateX(-Math.PI / 2);
         /* Laid on the ground the ball rolls on (which is what the world was
            pressed to), a hair under it, so a green with a fall to it does
@@ -12669,7 +12672,7 @@
         var rp = ringG.attributes.position, rx, rz, rr, top;
         for (i = 0; i < rp.count; i++) {
             rx = rp.getX(i); rz = rp.getZ(i); rr = Math.sqrt(rx * rx + rz * rz) || 1;
-            var out = Math.max(rr, HR + 0.02) / rr;
+            var out = Math.max(rr, HR + Math.min(0.02, HR)) / rr;
             top = P.surfaceTop(hole, cup.x + rx * out, cup.z + rz * out);
             rp.setY(i, (top ? top.y : cup.y - 1) - cup.y - 0.01);
         }
@@ -12715,7 +12718,7 @@
         var H = real ? C.REAL_PIN_M + (CD - 0.01) * C.LONG_M : C.PIN.TOP;
         pin.userData.top = H;
         var pole = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.021, 0.030, H, 10),
+            new THREE.CylinderGeometry(real ? C.REAL_M.POLE * 0.85 : 0.021, real ? C.REAL_M.POLE : 0.030, H, 10),
             new THREE.MeshPhongMaterial({ color: 0xf4f6f4, shininess: 40, specular: 0x556066 })
         );
         pole.position.y = H / 2;
@@ -12727,14 +12730,14 @@
         // band at the lip: both are what a real flagstick has, and between
         // them they stop the pole reading as a wire pushed into the grass.
         var foot = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.055, 0.075, 0.07, 12),
+            new THREE.CylinderGeometry(real ? 0.02 : 0.055, real ? 0.025 : 0.075, 0.07, 12),
             new THREE.MeshLambertMaterial({ color: 0x23262a })
         );
         foot.position.y = 0.035;
         pin.add(foot);
 
         var band = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.033, 0.033, 0.16, 10),
+            new THREE.CylinderGeometry(real ? C.REAL_M.POLE * 1.3 : 0.033, real ? C.REAL_M.POLE * 1.3 : 0.033, 0.16, 10),
             new THREE.MeshLambertMaterial({ color: 0x23262a })
         );
         band.position.y = (real ? (CD - 0.01) * C.LONG_M : CD) + 0.10;
@@ -12746,6 +12749,7 @@
            round the stick instead of round its own middle. */
         var swivel = new THREE.Group();
         swivel.position.y = H - 0.10;
+        if (real) swivel.scale.setScalar(C.REAL_M.FLAG);   // a real cloth, 0.53 x 0.30 m
         pin.add(swivel);
         R.flagSwivel = swivel;
 
@@ -16494,7 +16498,7 @@
                 // a tap-in over 2–12 m and keep the full manual zoom-out.
                 var metres = Math.hypot(ball.x - hole.cup.x, ball.z - hole.cup.z) * C.LONG_M;
                 var blend = Math.min(1, Math.max(0, (metres - 2) / 10));
-                var close = 0.115 + 0.065 * blend * blend * (3 - 2 * blend);
+                var close = (0.115 + 0.065 * blend * blend * (3 - 2 * blend)) * C.REAL_M.SEAT;
                 var zoom = Math.min(1, Math.max(0, (c.dist - 9) / 15));
                 look = close + (look - close) * zoom;
             }
