@@ -4218,7 +4218,8 @@
        `aLeaf` — 1 for foliage, which the instance colour tints, 0 for bark,
        which keeps its own brown — so a whole tree, trunk and all, is one
        instanced draw. Sizes are a tree one unit tall standing on y = 0. */
-    var ATLAS_CELL = { leaf: [0, 0.5, 0.25, 1], bough: [0.25, 0.5, 0.5, 1], scots: [0.75, 0.5, 1, 1], solid: [0.5625, 0.5625, 0.5625, 0.5625] };
+    var ATLAS_CELL = { leaf: [0, 0.5, 0.25, 1], bough: [0.25, 0.5, 0.5, 1], scots: [0.75, 0.5, 1, 1], solid: [0.5625, 0.5625, 0.5625, 0.5625],
+        pad: [0, 0, 0.5, 0.5], rosette: [0.5, 0, 0.75, 0.5] };
     var _atlas = null;
     function leafAtlas() {
         if (_atlas) return _atlas;
@@ -4306,6 +4307,63 @@
                 }
             }
         }
+        g.restore();
+        /* Scots pine needle masses (v1.413, from the owner's Sveg photos): a
+           mature pine's foliage is not a frond but a rounded clump of brushy
+           shoots at the end of each branch, dense and nearly opaque in the
+           middle, ragged with needles at the edge, lit on top and dark
+           underneath, with sky between one clump and the next. Two cells in
+           the empty bottom row: `pad`, a clump seen from the side (twice as
+           wide as tall, a mound on its twig), and `rosette`, the same clump
+           seen from above. Chunky shapes rather than hair-thin strokes, so
+           the cut-out survives the mipmaps at a distance instead of
+           dissolving into sparkle. */
+        function brush(cx, cy, rr, n, lo, hi, squash) {
+            // A shoot tip: a dark core, then needles radiating from it,
+            // the up-facing ones lighter and drawn last so they sit on top.
+            g.fillStyle = shade(lo * 0.82);
+            g.beginPath(); g.ellipse(cx, cy, rr * 0.62, rr * 0.62 * squash, 0, 0, Math.PI * 2); g.fill();
+            var nd = [];
+            for (var q = 0; q < n; q++) {
+                var th = rnd() * Math.PI * 2, uy = -Math.sin(th);
+                var ln = rr * (0.55 + rnd() * 0.5) * (uy > 0 ? 1 : 0.7);
+                var r0 = rr * 0.2 * rnd();
+                nd.push({ x0: cx + Math.cos(th) * r0, y0: cy + Math.sin(th) * r0 * squash,
+                    x1: cx + Math.cos(th) * (r0 + ln), y1: cy + Math.sin(th) * (r0 + ln) * squash,
+                    v: lo + (hi - lo) * (0.5 + 0.5 * uy) + (rnd() - 0.5) * 0.12, w: 1.6 + rnd() * 1.4 });
+            }
+            nd.sort(function (p1, p2) { return p1.v - p2.v; });
+            nd.forEach(function (p) { twig(p.x0, p.y0, p.x1, p.y1, p.w, p.v); });
+        }
+        g.save();
+        g.beginPath(); g.rect(3, S + 3, S * 2 - 6, S - 6); g.clip();
+        g.translate(0, S * 2);
+        g.lineCap = 'round';
+        // The twig, rising a little from the trunk end (left) to the tip.
+        twig(4, -26, S * 2 - 20, -40, 3.2, 0.3);
+        var tufts = [];
+        for (k = 0; k < 11; k++) {
+            var u2 = 0.06 + 0.88 * k / 10 + (rnd() - 0.5) * 0.05;
+            var env2 = Math.sin(Math.PI * (0.1 + 0.8 * u2));
+            var rr2 = S * (0.13 + 0.11 * env2) * (0.85 + rnd() * 0.3);
+            tufts.push({ x: 6 + u2 * (S * 2 - 22), y: -(28 + u2 * 12) - env2 * S * 0.2 - rnd() * S * 0.06, r: rr2 });
+        }
+        // Small and low first, so the big crowning tufts overlap them.
+        tufts.sort(function (p1, p2) { return p1.r - p2.r; });
+        tufts.forEach(function (t2) {
+            brush(t2.x, Math.min(t2.y, -t2.r * 0.62 - 4), t2.r, 64, 0.38, 1.0, 0.78);
+        });
+        g.restore();
+        // The rosette: the same clump from above, shoots fanned round a centre.
+        g.save();
+        g.beginPath(); g.rect(S * 2 + 3, S + 3, S - 6, S - 6); g.clip();
+        g.translate(S * 2.5, S * 1.5);
+        g.lineCap = 'round';
+        for (k = 0; k < 8; k++) {
+            var ra = k / 8 * Math.PI * 2 + rnd() * 0.5, rd = S * (0.2 + rnd() * 0.07);
+            brush(Math.cos(ra) * rd, Math.sin(ra) * rd, S * (0.17 + rnd() * 0.05), 46, 0.45, 1.0, 1);
+        }
+        brush(0, 0, S * 0.22, 56, 0.5, 1.0, 1);
         g.restore();
         // Solid white, for the bark and the core.
         g.fillStyle = '#ffffff';
@@ -4531,7 +4589,8 @@
         var rs = L === 1 ? [0.032, 0.022, 0.014, 0.005] : [0.032, 0.025, 0.020, 0.015, 0.010, 0.004];
         barkTube(G, ys.map(stemAt), rs, L === 1 ? 5 : 6, scotsBarkCol);
         if (L >= 1) return;
-        // Short weathered lower deadwood stubs + structural upper limbs (LOD 0 only).
+        // Short weathered lower deadwood stubs (LOD 0 only); the crown
+        // carries its own branches (scotsPineTree).
         var i, a, yb, b0, dx, dz, len, tip;
         var stubCol = function (u) { var s = 0.34 - 0.06 * u; return [s, s * 0.94, s * 0.85]; };
         for (i = 0; i < 2; i++) {
@@ -4540,14 +4599,6 @@
             b0 = stemAt(yb); len = 0.04 + rnd() * 0.03;
             tip = [b0[0] + dx * len, yb - len * 0.18, b0[2] + dz * len];
             barkTube(G, [b0, tip], [0.0045, 0.0018], 3, stubCol);
-        }
-        var limbCol = function (u) { var m = 0.65 - 0.15 * u; return [m, m * 0.64, m * 0.40]; };
-        for (i = 0; i < 4; i++) {
-            yb = 0.54 + (i / 4) * 0.32 + (rnd() - 0.5) * 0.03;
-            a = i * 2.39996 + rnd() * 0.7; dx = Math.cos(a); dz = Math.sin(a);
-            b0 = stemAt(yb); len = (0.12 - (yb - 0.54) * 0.16) * (0.85 + rnd() * 0.3);
-            tip = [b0[0] + dx * len, yb + len * (0.06 + rnd() * 0.12), b0[2] + dz * len];
-            barkTube(G, [b0, tip], [0.007, 0.0022], 3, limbCol);
         }
     }
     function scotsTrunkShape(variant, lod) {
@@ -4558,56 +4609,96 @@
         buildScotsTrunk(G, rnd, L);
         return (_treeCache[key] = G.geometry());
     }
+    /* The crown (v1.413, rebuilt from the owner's Sveg photos). What a mature
+       Scots pine at Byvallen actually is, above its long bare stem: a narrow,
+       round-topped column of separate clumps of needles, one at the end of
+       each branch and a smaller one part way along the long lower ones, the
+       branches standing out nearly level and turning up at the tips, the
+       clumps lit on top and dark beneath, and daylight between them — not
+       a stack of flat feathery fronds. So: whorls of branches round the
+       stem, a needle clump (ATLAS_CELL.pad / rosette) on each, a few dark
+       clumps close in so the middle never reads as empty, and a rounded
+       dome of them at the top.
+
+       A clump is two crossed upright cards (a mound on its twig seen from
+       the side) and a level one (the clump from above), so it has body from
+       the tee and from the overview; LOD 1 keeps the outward-facing upright
+       card and the level one. With `crownOnly` (the instanced and wall
+       pines) the crown is drawn from y = 0 to 1 and the caller stretches it
+       about 1.3 times wider than tall, which AY undoes for the clumps' own
+       proportions; the whole tree (the woods) is drawn to scale. */
     function scotsPineTree(seed, lod, crownOnly) {
         var L = lod === true ? 1 : (lod || 0);
-        var G = new TreeBuilder(), rnd = tseed(seed + 53), i, j;
-        var y0 = crownOnly ? 0.0 : 0.48, y1 = 1.02, span = y1 - y0;
+        var G = new TreeBuilder(), rnd = tseed(seed + 53), i, k;
+        var y0 = crownOnly ? 0.0 : 0.5, span = crownOnly ? 1.0 : 0.5;
         if (!crownOnly) buildScotsTrunk(G, tseed(seed + 41), L >= 1 ? 1 : 0);
-        var cell = ATLAS_CELL.scots;
-        // Two clean, full-silhouette Scots pine tiers — never flat stretched
-        // billboards or sparse 4-spoke sticks:
-        //   LOD 0 (near, < 50 u): 10×6 crossed feathery needle sprays (~210 tris)
-        //   LOD 1 (far, >= 50 u & woods): 6×5 full-volume boughs + inner fill (~85 tris)
-        var T = L >= 1 ? 6 : 10, per = L >= 1 ? 5 : 6;
-        for (i = 0; i < T; i++) {
-            var t = i / (T - 1);
-            var y = y0 + span * (0.04 + 0.89 * t);
-            var env = t < 0.24 ? (0.68 + t * 1.33) : (1.0 - Math.pow((t - 0.24) / 0.76, 1.45) * 0.56);
-            var lenB = 0.24 * env + 0.05, wd = lenB * (L >= 1 ? 0.88 : 0.68), a0 = rnd() * 6.283;
-            for (j = 0; j < per; j++) {
-                if (L === 0 && t < 0.72 && rnd() < 0.12) continue;
-                var a = a0 + j / per * 6.283 + (rnd() - 0.5) * 0.54, dx = Math.cos(a), dz = Math.sin(a);
-                var L2 = lenB * (0.76 + rnd() * 0.44);
-                var pitch = 0.06 + t * 0.42 + (rnd() - 0.5) * 0.36;
-                var yj = y + (rnd() - 0.5) * span * 0.085;
-                var base = [dx * 0.01, yj, dz * 0.01];
-                var tip = [dx * L2, yj + L2 * pitch, dz * L2];
-                var roll = (j % 2 ? 1 : -1) * (0.38 + rnd() * 0.28);
-                var side = [-dz * Math.cos(roll), Math.sin(roll), dx * Math.cos(roll)];
-                var hw = wd * 0.54;
-                var up = [dx * 0.35, 1, dz * 0.35];
-                var lit = (0.58 + 0.42 * t) * (0.86 + rnd() * 0.26);
-                var lo2 = [lit * 0.64, lit * 0.64, lit * 0.64], hi2 = [lit * 1.12, lit * 1.12, lit * 1.12];
-                boughCard(G, base, tip, side, hw, up, lo2, hi2, cell);
-                if (L === 0 || (j & 1) === 0) {
-                    boughCard(G, base, tip, [-dz * Math.cos(-roll * 2.0), Math.sin(-roll * 2.0), dx * Math.cos(-roll * 2.0)], hw * 0.78, up, lo2, hi2, cell);
+        var RX = crownOnly ? 1 : 0.6, AY = crownOnly ? 1.3 : 1.0;
+        var PAD = ATLAS_CELL.pad, ROS = ATLAS_CELL.rosette;
+        // The crown leans off the stem a little, differently in every variant.
+        var lx = (rnd() - 0.5) * 0.06 * RX, lz = (rnd() - 0.5) * 0.06 * RX;
+        function env(t) { return (0.27 * Math.pow(Math.max(0, Math.sin(Math.PI * (0.14 + 0.86 * t))), 0.7) + 0.03) * RX; }
+        function grey(v) { return [v, v, v]; }
+        function card(c, U, V, n, lo, hi, cell, flip) {
+            var u0 = flip ? cell[2] : cell[0], u1 = flip ? cell[0] : cell[2];
+            var a0 = G.v([c[0] - U[0] - V[0], c[1] - U[1] - V[1], c[2] - U[2] - V[2]], n, lo, [u0, cell[1]], 1);
+            var a1 = G.v([c[0] + U[0] - V[0], c[1] + U[1] - V[1], c[2] + U[2] - V[2]], n, lo, [u1, cell[1]], 1);
+            var a2 = G.v([c[0] + U[0] + V[0], c[1] + U[1] + V[1], c[2] + U[2] + V[2]], n, hi, [u1, cell[3]], 1);
+            var a3 = G.v([c[0] - U[0] + V[0], c[1] - U[1] + V[1], c[2] - U[2] + V[2]], n, hi, [u0, cell[3]], 1);
+            G.quad(a0, a1, a2, a3);
+        }
+        // One clump of needles centred at p, `s` its half-width across, facing
+        // out along (dx, dz); `lit` its brightness.
+        function clump(p, s, dx, dz, lit) {
+            var tx = -dz, tz = dx, h = s * AY * 0.5;
+            var lo = grey(lit * 0.5), hi = grey(lit * 1.08);
+            var up = [dx * s * 0.14, h, dz * s * 0.14];
+            card([p[0], p[1] + h * 0.15, p[2]], [tx * s, 0, tz * s], up, [dx * 0.75, 0.55, dz * 0.75], lo, hi, PAD, rnd() < 0.5);
+            if (L === 0) card([p[0], p[1] + h * 0.1, p[2]], [dx * s * 0.85, 0, dz * s * 0.85], up,
+                [dx * 0.6 + tx * 0.25, 0.6, dz * 0.6 + tz * 0.25], lo, hi, PAD, rnd() < 0.5);
+            var tl = grey(lit * 1.12), tlo = grey(lit * 0.92), r = s * 0.8;
+            card([p[0], p[1] + h * 0.55, p[2]], [dx * r, -h * 0.12, dz * r], [tx * r, 0, tz * r],
+                [dx * 0.3, 0.95, dz * 0.3], tlo, tl, ROS, false);
+        }
+        function shadeAt(t, out) { return Math.min(1.15, (0.6 + 0.4 * t) * (0.72 + 0.4 * out) * (0.9 + rnd() * 0.2)); }
+        var limbCol = function (u) { var m = 0.42 - 0.08 * u; return [m, m * 0.72, m * 0.52]; };
+        // Whorls of branches, the lower ones longer, each ending in a clump.
+        var nW = L === 0 ? 8 : 5, nb = 3;
+        for (i = 0; i < nW; i++) {
+            var t = 0.05 + 0.78 * i / (nW - 1) + (rnd() - 0.5) * 0.04;
+            var e = env(t), a0 = i * 2.39996 + rnd() * 0.6;
+            var cy = y0 + span * t, sx = lx * t, sz = lz * t;
+            for (k = 0; k < nb; k++) {
+                // Gaps: a pine's lower crown is thinned by its neighbours.
+                if (t < 0.5 && rnd() < 0.18) continue;
+                var a = a0 + k * 2.094 + (rnd() - 0.5) * 0.9, dx = Math.cos(a), dz = Math.sin(a);
+                var Lb = e * (0.72 + rnd() * 0.38);
+                var rise = Lb * AY * (0.06 + 0.22 * rnd());
+                var tip = [sx + dx * Lb, cy + rise, sz + dz * Lb];
+                var s = (0.035 + 0.27 * e) * (0.85 + rnd() * 0.3);
+                if (L === 0) barkTube(G, [[sx, cy - 0.01 * span, sz], [sx + dx * Lb * 0.55, cy + rise * 0.3, sz + dz * Lb * 0.55],
+                    [sx + dx * Lb * 0.85, cy + rise * 0.8, sz + dz * Lb * 0.85]], [0.011 * RX, 0.007 * RX, 0.004 * RX], 3, limbCol);
+                clump(tip, s, dx, dz, shadeAt(t, 1));
+                // A long lower branch carries a second, smaller clump part way out.
+                if (L === 0 && Lb > 0.16 * RX) {
+                    clump([sx + dx * Lb * 0.5, cy + rise * 0.35, sz + dz * Lb * 0.5], s * 0.72, dx, dz, shadeAt(t, 0.5));
                 }
             }
         }
-        var nIn = L >= 1 ? 2 : 4;
+        // Dark clumps round the stem, so the middle of the crown is never empty.
+        var nIn = L === 0 ? 4 : 2;
         for (i = 0; i < nIn; i++) {
-            var iy = y0 + span * (0.22 + (i / Math.max(1, nIn - 1)) * 0.52);
-            var ia = i * 1.57 + rnd() * 0.5, ix = Math.cos(ia), iz = Math.sin(ia);
-            boughCard(G, [-ix * 0.04, iy - span * 0.08, -iz * 0.04], [ix * 0.04, iy + span * 0.14, iz * 0.04],
-                [-iz, 0.1, ix], 0.11, [ix * 0.4, 0.9, iz * 0.4], [0.42, 0.42, 0.42], [0.62, 0.62, 0.62], cell);
+            var ti = 0.2 + 0.55 * i / Math.max(1, nIn - 1), ai = i * 2.2 + rnd();
+            clump([lx * ti + Math.cos(ai) * 0.03 * RX, y0 + span * ti, lz * ti + Math.sin(ai) * 0.03 * RX],
+                0.11 * RX, Math.cos(ai), Math.sin(ai), 0.5);
         }
-        var nTop = L >= 1 ? 3 : 4;
+        // The rounded top: a ring of clumps and one over the leader.
+        var nTop = L === 0 ? 4 : 3, at = rnd() * 6.283;
         for (i = 0; i < nTop; i++) {
-            var ta = i * (6.283 / nTop) + rnd() * 0.45, tx = Math.cos(ta), tz = Math.sin(ta);
-            var hTip = y1 + 0.02 + rnd() * 0.05;
-            boughCard(G, [0, y1 - span * 0.18, 0], [tx * 0.09, hTip, tz * 0.09],
-                [-tz, 0.22, tx], 0.09, [tx * 0.4, 0.9, tz * 0.4], [0.76, 0.76, 0.76], [1.12, 1.12, 1.12], cell);
+            var ta = at + i * 6.283 / nTop + (rnd() - 0.5) * 0.5;
+            clump([lx * 0.9 + Math.cos(ta) * 0.07 * RX, y0 + span * (0.86 + rnd() * 0.04), lz * 0.9 + Math.sin(ta) * 0.07 * RX],
+                0.085 * RX, Math.cos(ta), Math.sin(ta), shadeAt(0.95, 0.9));
         }
+        clump([lx, y0 + span * 0.94, lz], 0.07 * RX, Math.cos(at), Math.sin(at), shadeAt(1, 1));
         return G.geometry();
     }
     /* Silver birch (Betula pendula, Svegs GK): slender papery-white trunk
