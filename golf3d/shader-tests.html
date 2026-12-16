@@ -385,12 +385,32 @@
 
         var initOK = attempt('the renderer comes up', function () {
             canvas.width = 80; canvas.height = 50;
+            // Exercise every shadow pass and quality switch at test resolution.
+            // The suite measures draw cadence and linking, not shadow detail.
+            G3.CONFIG.QUALITY_AUTO.forEach(function (step) { step.shadow = 128; });
+            Object.keys(G3.CONFIG.QUALITY_TIERS).forEach(function (key) {
+                G3.CONFIG.QUALITY_TIERS[key].shadow = 128;
+            });
             R.init(canvas);
         }).ok;
         if (!initOK) return;
         assert('the renderer comes up', !!R.state.renderer && R.state.ready);
 
         renderer = R.state.renderer;
+
+        // These synchronous loops can queue hundreds of frames before the
+        // software GPU catches up. A one-pixel readback waits for the pending
+        // draws without dropping frames or changing the simulation clock.
+        var gl = renderer.getContext(), pixel = new Uint8Array(4);
+        function waitForDraws() {
+            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        }
+        var drawFrame = R.frame, frameCount = 0;
+        R.frame = function () {
+            var result = drawFrame.apply(R, arguments);
+            if (++frameCount % 16 === 0) waitForDraws();
+            return result;
+        };
 
         /* The parallel warm-up's pass two (render.js → compileTogether, v1.339.1):
            must run before any other buildHole compiles Whinstone's programs, so
@@ -1095,7 +1115,6 @@
             // inheriting the last camera test's view. Keep only one large draw
             // in flight on software GL. Link checks alone do not wait for it.
             var themeCam = new THREE.PerspectiveCamera(55, 1, 0.02, 1000);
-            var themeGL = renderer.getContext(), pixel = new Uint8Array(4);
             var themeSize = renderer.getSize(new THREE.Vector2());
             var themeShadows = renderer.shadowMap.autoUpdate;
             try {
@@ -1110,7 +1129,7 @@
                         themeCam.position.set(h.tee.x, h.tee.y + 1, h.tee.z);
                         themeCam.lookAt(h.cup.x, h.cup.y, h.cup.z);
                         renderer.render(R.state.scene, themeCam);
-                        if (h.estate) themeGL.readPixels(0, 0, 1, 1, themeGL.RGBA, themeGL.UNSIGNED_BYTE, pixel);
+                        waitForDraws();
                     } catch (e) { ok = false; why = e.message; }
                     var errs = drainErrors();
                     var bad = unlinkedPrograms();
@@ -1998,6 +2017,7 @@
             assert('the suite runs to the end', false,
                 e.message + ' @' + ((e.stack || '').split('\n')[1] || '').trim());
         } finally {
+            if (drawFrame) R.frame = drawFrame;
             console.error = realError;
             finish();
         }

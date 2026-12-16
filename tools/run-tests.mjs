@@ -11,16 +11,19 @@
 // the moment someone is in a hurry).
 
 import { readdir, readFile } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer, ROOT } from './serve.mjs';
 import { suiteDom } from './chrome.mjs';
 
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'surprise', 'assets']);
-const CONCURRENCY = Number(process.env.TEST_CONCURRENCY) || 4;
+const cpus = availableParallelism();
+const CONCURRENCY = Number(process.env.TEST_CONCURRENCY) || Math.min(cpus, 4);
+const SHADER_SUITE = 'golf3d/shader-tests.html';
 const NORMAL_TIMEOUT_MS = Number(process.env.TEST_TIMEOUT_MS) || 180000;
 const HEAVY_TIMEOUT_MS = Number(process.env.TEST_HEAVY_TIMEOUT_MS);
-const HEAVY_SUITES = ['golf3d/tests.html', 'golf/tests.html', 'golf3d/shader-tests.html', 'golf/ui-tests.html'];
+const HEAVY_SUITES = ['golf3d/tests.html', 'golf/tests.html', SHADER_SUITE, 'golf/ui-tests.html'];
 
 async function findSuites(dir = ROOT, out = []) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -163,7 +166,7 @@ async function main() {
 
     let results;
     try {
-        results = await pool(suites, CONCURRENCY, async (path) => {
+        const run = async (path) => {
             active.set(path, Date.now());
             try {
                 const r = await runSuite(origin, path);
@@ -177,7 +180,16 @@ async function main() {
             } finally {
                 active.delete(path);
             }
-        });
+        };
+        // SwiftShader uses multiple CPU threads even for one browser. On
+        // small runners let it finish before starting the simulation suites.
+        const shader = suites.find(path => path.replace(/\\/g, '/') === SHADER_SUITE);
+        if (shader && cpus <= 2 && !process.env.TEST_CONCURRENCY) {
+            const first = await run(shader);
+            results = [first, ...await pool(suites.filter(path => path !== shader), CONCURRENCY, run)];
+        } else {
+            results = await pool(suites, CONCURRENCY, run);
+        }
     } finally {
         clearInterval(heartbeat);
         await close();

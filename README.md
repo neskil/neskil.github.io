@@ -228,6 +228,9 @@ modules, so `file://` gives CORS errors) and loads each suite in headless
 Chrome. It polls each harness's `<div id="summary">` over Chrome's private
 pipe and closes the browser as soon as a verdict is available. Workers and
 page timers run in real time. Failures and timeouts produce a non-zero exit.
+On machines with one or two available CPUs, the Golf3D shader suite runs
+alone before the remaining suites. Set `TEST_CONCURRENCY` to override the
+default scheduling and choose the number of concurrent browsers.
 
 Two things about it are deliberate:
 
