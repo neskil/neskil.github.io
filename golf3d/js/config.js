@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.414.6';
+G3.VERSION = '1.416.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1881,23 +1881,35 @@ G3.longHole = function (hole) {
 // Home Turf uses one smaller ball, club at address and cup everywhere.
 // A regulation ball would be subpixel at the regular follow distance.
 G3.realHole = function (hole) { return !!(hole && hole.estate && hole.estate.real); };
-G3.CONFIG.REAL_BALL = 0.25;
 G3.CONFIG.REAL_PIN_M = 2.15;
 /* How much bigger than life a long hole's flag cloth is drawn (render.js →
    addPin): the pole keeps its real height, the cloth grows so it reads from
    the fairway. */
 G3.CONFIG.LONG_FLAG_GROW = 2;
+/* Home Turf is life size, play pieces included (the owner, v1.415.0: "fix
+   flag and hole for real courses to match real life and the scale of the
+   course", "Club real size as well", and, asked whether the ball goes too,
+   "All life size, ball too"). The ball, the cup, its depth, the flagstick
+   and its cloth are the real ones in metres, read at LONG_M metres to the
+   unit; the club at address is drawn at the ball's scale (bag.js), so it is
+   life size too. SEAT pulls the address camera in by the ball's shrink
+   (it was drawn about 3x), so the ball keeps its share of the screen
+   (render.js, the real seat's `close`). REAL_BALL is no longer read. */
+G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.054, DEPTH: 0.1016, POLE: 0.0095, FLAG: 0.7, SEAT: 0.34 };
 G3.ballR = function (hole) {
     var C = G3.CONFIG;
-    return G3.longHole(hole) ? C.BALL_R * C.LONG_BALL.BALL * (G3.realHole(hole) ? C.REAL_BALL : 1) : C.BALL_R;
+    if (G3.realHole(hole)) return C.REAL_M.BALL / C.LONG_M;
+    return G3.longHole(hole) ? C.BALL_R * C.LONG_BALL.BALL : C.BALL_R;
 };
 G3.holeR = function (hole) {
     var C = G3.CONFIG;
-    return G3.longHole(hole) ? C.HOLE_R * C.LONG_BALL.CUP * (G3.realHole(hole) ? C.REAL_BALL : 1) : C.HOLE_R;
+    if (G3.realHole(hole)) return C.REAL_M.CUP / C.LONG_M;
+    return G3.longHole(hole) ? C.HOLE_R * C.LONG_BALL.CUP : C.HOLE_R;
 };
 G3.cupDepth = function (hole) {
     var C = G3.CONFIG;
-    return G3.longHole(hole) ? C.CUP_DEPTH * C.LONG_BALL.CUP * (G3.realHole(hole) ? C.REAL_BALL : 1) : C.CUP_DEPTH;
+    if (G3.realHole(hole)) return C.REAL_M.DEPTH / C.LONG_M;
+    return G3.longHole(hole) ? C.CUP_DEPTH * C.LONG_BALL.CUP : C.CUP_DEPTH;
 };
 G3.CONFIG.BAND = 0.15;
 G3.CONFIG.NEAR = 20;
