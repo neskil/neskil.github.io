@@ -282,6 +282,68 @@ club gets it free:
   renderer now keeps the start short of the end. Only the screenshots
   showed this one.
 
+### A club OSM has not mapped: trace it from the club's course guide
+
+Äppelgårdens GK (started v1.411.3, not baked yet) is the first. OSM has its
+outline and three ponds but no hole lines, so the holes come from the
+club's own course guide, georeferenced onto the laser scan. The kit is
+`tools/trace-kit/` (Python 3 with numpy and Pillow; each script's first
+lines say how to call it), and Äppelgården's working data is in
+`tools/trace-kit/appelgarden/`. **The guide's pictures are the club's:
+keep them in the work folder as reference, never in the repository.** Only
+coordinates you read off them, and the trace made from those, are
+committed.
+
+1. **The ground grid.** `laser-grid.mjs S W N E <work> <out>` writes a 1 m
+   ground-height and intensity grid (`<out>.json` holds E0, N0, n and the
+   tiles; row 0 is the south edge). `hill.py` draws it as a hillshade with
+   OSM on top (1 px = 1 m, north up: image y = n − (N − N0)), and
+   `relief.py` as local relief: height minus a 12 m blur, red raised, blue
+   sunk. **The relief view is the one to trace on.** Greens and tees are
+   red pads, bunkers and ponds blue hollows, and hole 18's island green
+   showed as a red disc in a blue ring. The plain hillshade hid most of it.
+2. **Georeference the guide's overview map.** Pick 6+ features you can see
+   on both: ponds are best, then the property's corners. List them as
+   map px → laser px in `cps.json` and run `warp.py`. It fits an affine
+   (laser = A·map + t), prints each point's residual, writes
+   `cps-fit.json` and an overlay to check by eye. A drawn guide map is an
+   illustration: Äppelgården's residuals ran 3–16 m, so the fit places a
+   hole, and the laser places the green.
+3. **Read every hole off the map**, tee and bends to green, in map px
+   (`map-holes.json`). Then check them drawn back on the map
+   (`drawholes.py holes.json map.png out.png`). Use the hole pages for which
+   green is which: the side the water is on, out of bounds, "D 15 B 20"
+   (green depth and breadth, metres) and the tee lengths. Two greens close
+   together were told apart only that way (holes 3 and 18, 12 and 16).
+   `gridcrop.py` crops any image with a labelled grid in its own pixel
+   units. Read coordinates off the grid labels, not off the crop's pixels;
+   mixing the two cost a pass.
+4. **Snap on the laser.** Project the lines with the fit
+   (`drawholes.py … cps-fit.json`) over the relief and move each green and
+   tee onto the pad it is next to (`snap.json`, laser px; null keeps the
+   projection). `laser-holes.json` is the result. Compare each hole's
+   length with the card: within about 10% is right, and short tees moved
+   back along the line.
+5. **The trace**: `appelgarden/make-trace.py tools/traces/<club>.json` writes
+   what OSM would have had, in WGS 84. It holds hole lines with ref and par,
+   greens as ellipses from D and B, fairways as 28–30 m corridors from a
+   third of the way out to 22 m short of the green (an 18 m apron on a
+   par 3), and greenside bunkers by hole (along, side, length, width, from
+   the hole pages). It adds the fairway bunkers seen in the laser and the
+   water OSM lacks: a pond polygon, the moat as a horseshoe open toward the
+   tee, the burn as a stream line. Running it again from the committed
+   files gives the same file byte for byte.
+6. **Still to do — the pipeline reads the trace.** A recipe gets
+   `trace: '<club>'` and no `holes`. After `readOsm`, `auto-course.mjs` adds
+   each trace feature to `osm.ways` as a way with negative ids: holes with
+   `golf=hole` + ref + par, polygons closed (first ref repeated) with
+   `golf=green|fairway|bunker|water_hazard`, streams open with
+   `waterway=stream`. The recipe's hole ids are then the trace's. Nothing
+   after that needs to know. Watch three things in the bake: green 12 sits
+   close inside the burn's bend; the moat round 18 must not be levelled
+   flat by the green's ring (`level` reaches about 3.3 + 2.5 units); and
+   the lens pond on hole 1 must not take the fairway paint.
+
 ## Byvallen, Svegs GK
 
 All nine share `svegGround()`. The [scorecard](README.md#home-turf-real-holes-v13990)
@@ -398,3 +460,39 @@ crown heights and offsets the trunks onto the bank.
 Run the green and par tools with all three IDs, including `tyreso-back`.
 Inspect tee and approach views, especially 3 and 5 at Sveg, the bridge
 between Tyresö 4 and 10, and the peninsula on 18.
+
+## Äppelgårdens GK (in progress, quality 1 when baked)
+
+Hallandsvägen 400, Båstad, east of the town toward Hemmeslöv; about
+0.7 × 0.8 km (OSM way 1070276612, bbox S 56.42205 N 56.42823 W 12.91476
+E 12.92792). The club's site says it is a former golf course: a disc golf
+park since 2025. The game rebuilds it as it was in the 2019 course guide
+(`banguide_print-maj-2019.pdf` on appelgarden.se, which the cloud
+environment's network allows), on Lantmäteriet's 2025-03-22 scan (25a011,
+tiles 62525_3700 and 62550_3700), where the greens, bunkers and ponds still
+show. 18 holes, par 70 (35/35), architect S. Mårtensson. Yellow tees
+CR 67.1 / slope 126, red 65.6 / 121.
+
+| Hole | Par | Hcp | Yellow | Red | Green D×B | Plays |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 4 | 7 | 332 | 314 | 15×20 | north; long pond left of the approach |
+| 2 | 4 | 11 | 281 | 272 | 21×17 | north |
+| 3 | 5 | 5 | 437 | 412 | 19×21 | south; pond left of the green (18's moat) |
+| 4 | 3 | 13 | 105 | 100 | 20×21 | south-west |
+| 5 | 4 | 17 | 229 | 201 | 19×11 | east, then right (south) to the green; out of bounds beyond |
+| 6 | 3 | 9 | 134 | 115 | 18×13 | north-west; out of bounds left |
+| 7 | 4 | 3 | 288 | 271 | 20×14 | west along the south boundary |
+| 8 | 4 | 15 | 297 | 253 | 15×14 | east |
+| 9 | 4 | 1 | 342 | 327 | 26×11 | west; the kidney pond right |
+| 10 | 3 | 14 | 139 | 123 | 18×14 | north; out of bounds left |
+| 11 | 4 | 8 | 298 | 282 | 23×15 | east; the kidney pond right |
+| 12 | 5 | 12 | 405 | 390 | 21×16 | north; a burn round the green's left and back |
+| 13 | 3 | 2 | 163 | 146 | 18×17 | west-south-west; pond right |
+| 14 | 4 | 4 | 328 | 298 | 13×16 | west-south-west; the hook pond off the tee |
+| 15 | 3 | 6 | 157 | 126 | 20×14 | west; out of bounds beyond |
+| 16 | 5 | 16 | 435 | 416 | 21×13 | east-north-east along the north boundary; big fairway bunkers |
+| 17 | 3 | 18 | 105 | 105 | 20×18 | south |
+| 18 | 5 | 10 | 389 | 354 | 22×25 | south-south-west to an island green in a ring moat by the clubhouse |
+
+The tracing, step by step, and what is left: §8 → "A club OSM has not
+mapped".
