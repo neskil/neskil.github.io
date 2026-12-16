@@ -6278,13 +6278,13 @@
         else if (e.key === 'Enter' || e.key === ' ') { shoot(); e.preventDefault(); }
     }
 
-    /* With the putter on a long hole the zoom goes much closer (the owner,
+    /* With the putter on a real course (Home Turf) the zoom goes much closer (the owner,
        v1.414.2: "you should be able to zoom in more on green with putter"), so
        a putt can be read from over the ball. Any other club puts it back. */
     var ZOOM_NEAR = 4, ZOOM_FAR = 24, ZOOM_NEAR_PUTT = 2;
     function zoomNear() {
         var h = state && state.world && state.world.hole;
-        return state && state.club && state.club.id === 'putter' && h && G3.longHole(h) ? ZOOM_NEAR_PUTT : ZOOM_NEAR;
+        return state && state.club && state.club.id === 'putter' && h && G3.realHole(h) ? ZOOM_NEAR_PUTT : ZOOM_NEAR;
     }
     function zoom(delta) {
         hintDid('zoom');
