@@ -13,7 +13,9 @@
    leader line. The tags are spread along their column so that none overlaps
    another, however close the pins are: five clubs round Stockholm are five
    pins on top of one another and five tags in a neat stack in the Baltic,
-   each with its own line back to its own pin.
+   each with its own line back to its own pin. On a plate too narrow for a
+   column each side (a phone), a tag never lies over another club's pin:
+   layout() slides the country left and stacks every tag on its right.
 
    What is drawn, and where it comes from:
 
@@ -183,6 +185,24 @@
         function layout() {
             var P = panel.clientWidth, PH = panel.clientHeight;
             if (!P || !PH) return;
+            map.style.marginLeft = map.style.marginRight = '';
+            if (!place(P, PH, false)) return;
+            /* A tag lies over another club's pin: on a narrow plate, with
+               no room for a column each side, a west-coast club's tag went
+               east and an east-coast club's went west (Halmstad over
+               Tyresö, on a phone). Then slide the country left and put every
+               tag in one column on its right, if that fits. */
+            var mW = map.offsetWidth, reach = 18, pad = 6, wR = 0, far = 0.74;
+            items.forEach(function (it) { wR = Math.max(wR, it.tag.offsetWidth); far = Math.max(far, it.fx / GEO.w + reach / mW); });
+            var s = (P - far * mW - wR) / 2;
+            if (s < pad) { place(P, PH, false); return; }
+            map.style.marginLeft = s.toFixed(1) + 'px';
+            map.style.marginRight = 'auto';
+            place(P, PH, true);
+        }
+
+        // Lay the tags out; true if one ends up over a pin that is not its own.
+        function place(P, PH, east) {
             var mW = map.offsetWidth, mH = map.offsetHeight, mL = map.offsetLeft, mT = map.offsetTop;
             over.setAttribute('viewBox', '0 0 ' + P + ' ' + PH);
             over.setAttribute('width', P);
@@ -197,9 +217,9 @@
                 it.want = it.py;
                 /* West of the middle the tag goes out to the left, east of
                    it to the right — unless there is no room that way. */
-                var west = it.fx < GEO.w * 0.5;
+                var west = !east && it.fx < GEO.w * 0.5;
                 if (west && it.px - reach - it.w < pad) west = false;
-                if (!west && it.px + reach + it.w > P - pad && it.px - reach - it.w >= pad) west = true;
+                if (!east && !west && it.px + reach + it.w > P - pad && it.px - reach - it.w >= pad) west = true;
                 (west ? left : right).push(it);
                 it.west = west;
             });
@@ -213,6 +233,7 @@
             edgeR = Math.min(edgeR, P - pad - wR);
             spread(left, pad, PH - pad, 6);
             spread(right, pad, PH - pad, 6);
+            var clash = false;
             items.forEach(function (it) {
                 var x = it.west ? edgeL - it.w : edgeR;
                 it.tag.style.left = x.toFixed(1) + 'px';
@@ -222,7 +243,11 @@
                 it.g.setAttribute('transform', 'translate(' + it.px.toFixed(1) + ' ' + it.py.toFixed(1) + ')');
                 it.g.firstChild.setAttribute('d', 'M0 0L' + (kx - it.px).toFixed(1) + ' ' + (ty - it.py).toFixed(1) +
                     'L' + (ex - it.px).toFixed(1) + ' ' + (ty - it.py).toFixed(1));
+                items.forEach(function (o) {
+                    if (o !== it && o.px > x - 14 && o.px < x + it.w + 14 && o.py > it.top - 8 && o.py < it.top + it.h + 8) clash = true;
+                });
             });
+            return clash;
         }
 
         select(selected);

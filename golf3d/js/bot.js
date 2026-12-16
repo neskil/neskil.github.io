@@ -43,17 +43,22 @@
 
     /* Is there a wall right in front of the ball, between it and the cup? Only
        in front counts; one behind or beside costs nothing to play from. */
+    var _blockBox = {};
     function blockedLie(hole, ball, cup, time) {
         var dx = cup.x - ball.x, dz = cup.z - ball.z;
         var len = Math.hypot(dx, dz);
         if (len < 1e-6) return false;
-        var px = ball.x + dx / len * (G3.ballR(hole) + 0.2);
-        var pz = ball.z + dz / len * (G3.ballR(hole) + 0.2);
-        var i, B;
-        for (i = 0; i < hole.walls.length; i++) {
-            B = P.wallBox(hole.walls[i], time);
-            if (ball.y - G3.ballR(hole) >= B.top || ball.y + G3.ballR(hole) <= B.base) continue;
-            if (P.circleBox(px, pz, G3.ballR(hole), B)) return true;
+        var br = G3.ballR(hole);
+        var px = ball.x + dx / len * (br + 0.2);
+        var pz = ball.z + dz / len * (br + 0.2);
+        var walls = P.holeWallsAt ? P.holeWallsAt(hole, px, pz) : hole.walls;
+        var i, w, B;
+        for (i = 0; i < walls.length; i++) {
+            w = walls[i];
+            if (!w.sails && (ball.y - br >= (w.base || 0) + w.h || ball.y + br <= (w.base || 0))) continue;
+            B = P.wallBox(w, time, _blockBox);
+            if (ball.y - br >= B.top || ball.y + br <= B.base) continue;
+            if (P.circleBox(px, pz, br, B)) return true;
         }
         return false;
     }
@@ -211,10 +216,24 @@
                 self.queue.push({ yaw: c.yaw, club: c.club, power: c.power, wait: 0, world: c.world });
             });
         } else {
+            // On open long holes, skip obviously irrelevant clubs/backwards
+            // directions unless jammed against an obstacle: no putter from
+            // 25+ m out, no lofted full-bag sweep when already putting on the
+            // green, and no shooting backwards away from the flag.
+            var openLong = !!(hole.long && hole.open && !hole.wells && !hole.warps && !hole.loops && !opts.score);
+            var blocked = openLong && blockedLie(hole, from, cup, time);
+            var onGreen = openLong && self.lie === 'green' && self.here < 6;
+            var hasPutter = onGreen && this.bag.some(function (c) { return c.loft === 0; });
+            var hasLoft = openLong && self.here > 4 && this.bag.some(function (c) { return c.loft > 0; });
             this.bag.forEach(function (club) {
+                if (hasPutter && club.loft > 0) return;
+                if (hasLoft && club.loft === 0) return;
                 for (i = 0; i < fan; i++) {
+                    var delta = (i / fan) * Math.PI * 2;
+                    if (delta > Math.PI) delta -= Math.PI * 2;
+                    if (openLong && !blocked && Math.abs(delta) > (onGreen ? 1.1 : 1.75)) continue;
                     [0.35, 0.7, 1].forEach(function (f) {
-                        self.queue.push({ yaw: base + (i / fan) * Math.PI * 2, club: club,
+                        self.queue.push({ yaw: base + delta, club: club,
                                           power: self.top(club) * f, wait: 0 });
                     });
                 }
@@ -263,9 +282,8 @@
         this.queue = []; this.qi = 0;
         if (this.stage === 0) {
             if (!b) return this.finish(null);
-            // A holed shot cannot be beaten, so the planner stops at one; the
-            // greedy search refines on regardless, as it always has.
-            if (this.score && !this.pool && b.s === -1000) return this.finish(b);
+            // A holed shot (-1000) cannot be beaten by any further refinement.
+            if (!this.pool && b.s === -1000) return this.finish(b);
             this.stage = 1;
             [-2, -1, 0, 1, 2].forEach(function (k) {
                 self.bag.forEach(function (club) {

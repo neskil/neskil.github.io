@@ -210,24 +210,47 @@
        pebble at its foot is left alone. */
     function stones(hole, out) {
         var list = hole.walls.filter(function (w) { return w.kind === 'rock' || w.kind === 'tree'; });
+        var n = list.length;
+        if (n < 2) return;
+        function checkPair(a, b) {
+            var ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+            var oz = Math.min(a.z + a.d, b.z + b.d) - Math.max(a.z, b.z);
+            if (ox <= 0 || oz <= 0) return;
+            if (Math.min(a.base + a.h, b.base + b.h) - Math.max(a.base, b.base) <= 0) return;
+            var small = Math.min(a.w, a.d, b.w, b.d);
+            var share = Math.min(ox, oz) / small;
+            if (share < 0.62) return;
+            out.push({
+                code: 'stone-on-stone', sev: 'warn',
+                x: (a.x + a.w / 2), z: (a.z + a.d / 2),
+                msg: 'two ' + (a.kind === b.kind ? a.kind + 's' : a.kind + ' and ' + b.kind) +
+                    ' ' + at(a.x + a.w / 2, a.z + a.d / 2) + ' share ' +
+                    Math.round(share * 100) + '% of the smaller one'
+            });
+        }
         var i, j;
-        for (i = 0; i < list.length; i++) {
-            for (j = i + 1; j < list.length; j++) {
-                var a = list[i], b = list[j];
-                var ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-                var oz = Math.min(a.z + a.d, b.z + b.d) - Math.max(a.z, b.z);
-                if (ox <= 0 || oz <= 0) continue;
-                if (Math.min(a.base + a.h, b.base + b.h) - Math.max(a.base, b.base) <= 0) continue;
-                var small = Math.min(a.w, a.d, b.w, b.d);
-                var share = Math.min(ox, oz) / small;
-                if (share < 0.62) continue;
-                out.push({
-                    code: 'stone-on-stone', sev: 'warn',
-                    x: (a.x + a.w / 2), z: (a.z + a.d / 2),
-                    msg: 'two ' + (a.kind === b.kind ? a.kind + 's' : a.kind + ' and ' + b.kind) +
-                        ' ' + at(a.x + a.w / 2, a.z + a.d / 2) + ' share ' +
-                        Math.round(share * 100) + '% of the smaller one'
-                });
+        if (n <= 64) {
+            for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) checkPair(list[i], list[j]);
+            return;
+        }
+        var step = 6, cells = {}, checked = {}, a, ix0, ix1, iz0, iz1, ix, iz, ck, bucket, k, b, pk;
+        for (i = 0; i < n; i++) {
+            a = list[i];
+            ix0 = Math.floor(a.x / step); ix1 = Math.floor((a.x + a.w) / step);
+            iz0 = Math.floor(a.z / step); iz1 = Math.floor((a.z + a.d) / step);
+            for (iz = iz0; iz <= iz1; iz++) {
+                for (ix = ix0; ix <= ix1; ix++) {
+                    ck = ix + ',' + iz;
+                    bucket = cells[ck] || (cells[ck] = []);
+                    for (k = 0; k < bucket.length; k++) {
+                        j = bucket[k];
+                        pk = j * n + i;
+                        if (checked[pk]) continue;
+                        checked[pk] = 1;
+                        checkPair(list[j], a);
+                    }
+                    bucket.push(i);
+                }
             }
         }
     }
@@ -335,13 +358,22 @@
     }
 
     function all() {
-        var out = [];
+        var out = [], seen = [];
         G3.COURSES.forEach(function (course) {
             course.holes.forEach(function (h) {
-                hole(h).forEach(function (f) {
-                    f.course = course.id;
-                    f.hole = h.name;
-                    out.push(f);
+                var cached = null;
+                if (h.estate) {
+                    for (var s = 0; s < seen.length; s++) {
+                        if (seen[s].pads === h.pads && seen[s].walls === h.walls && seen[s].water === h.water) {
+                            cached = seen[s].findings;
+                            break;
+                        }
+                    }
+                }
+                var findings = cached || hole(h);
+                if (h.estate && !cached) seen.push({ pads: h.pads, walls: h.walls, water: h.water, findings: findings });
+                findings.forEach(function (f) {
+                    out.push(Object.assign({}, f, { course: course.id, hole: h.name }));
                 });
             });
         });

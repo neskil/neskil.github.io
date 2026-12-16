@@ -518,6 +518,46 @@
         return c.tris.concat(c.fan);
     }
     var _cg = { x: 0, z: 0 };
+    var _bumpGrids = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+    var BUMP_STEP = 6;
+    function bumpGrid(pad) {
+        var b = pad.bumps;
+        if (!b || b.length <= 12) return null;
+        var c = _bumpGrids && _bumpGrids.get(pad);
+        /* The same array, not only the same count: an estate's ground tile
+           can be handed a new bumps array of the same length after it was
+           first asked a height, and the old index then sums humps that are
+           no longer there (Båstad 1's rough stood 0.13 under its bunker). */
+        if (c && c.b === b && c.n === b.length) return c.rows;
+        var rows = { step: BUMP_STEP }, i, m, x0, x1, z0, z1, ix, iz, ix0, ix1, iz0, iz1, row, cell;
+        for (i = 0; i < b.length; i++) {
+            m = b[i];
+            m._r2 = m.r * m.r;
+            if (m.line) {
+                var L = m.line;
+                x0 = Math.min(L[0], L[2]) - m.r; x1 = Math.max(L[0], L[2]) + m.r;
+                z0 = Math.min(L[1], L[3]) - m.r; z1 = Math.max(L[1], L[3]) + m.r;
+            } else if (m.ring) {
+                var rr = m.ring.R + m.r;
+                x0 = m.ring.cx - rr; x1 = m.ring.cx + rr;
+                z0 = m.ring.cz - rr; z1 = m.ring.cz + rr;
+            } else {
+                x0 = m.cx - m.r; x1 = m.cx + m.r;
+                z0 = m.cz - m.r; z1 = m.cz + m.r;
+            }
+            ix0 = Math.floor(x0 / BUMP_STEP); ix1 = Math.floor(x1 / BUMP_STEP);
+            iz0 = Math.floor(z0 / BUMP_STEP); iz1 = Math.floor(z1 / BUMP_STEP);
+            for (iz = iz0; iz <= iz1; iz++) {
+                row = rows[iz] || (rows[iz] = {});
+                for (ix = ix0; ix <= ix1; ix++) {
+                    cell = row[ix] || (row[ix] = []);
+                    cell.push(m);
+                }
+            }
+        }
+        if (_bumpGrids) _bumpGrids.set(pad, { b: b, n: b.length, rows: rows });
+        return rows;
+    }
 
     function padHeight(pad, x, z) {
         var h = pad.y + (pad.sx || 0) * (x - pad.x) + (pad.sz || 0) * (z - pad.z);
@@ -525,6 +565,10 @@
         if (pad.field) h += calmAt(pad.calm, x, z, _mg) * fieldAt(pad.field, x, z, _fg);
         var b = pad.bumps, i, m, dx, dz, q;
         if (b) {
+            if (b.length > 12) {
+                var bg = bumpGrid(pad);
+                if (bg) b = estateCell(bg, x, z);
+            }
             for (i = 0; i < b.length; i++) {
                 m = b[i];
                 if (m.line || m.ring) {
@@ -535,7 +579,7 @@
                 }
                 // The cheap reject first: on a course-sized dune field most
                 // humps are nowhere near the point and never cost a sqrt.
-                if (q >= m.r * m.r) continue;
+                if (q >= (m._r2 || m.r * m.r)) continue;
                 h += m.a * 0.5 * (Math.cos(Math.PI * Math.sqrt(q) / m.r) + 1);
             }
         }
@@ -564,6 +608,10 @@
         }
         var b = pad.bumps, i, m, dx, dz, q, d, k;
         if (b) {
+            if (b.length > 12) {
+                var bg = bumpGrid(pad);
+                if (bg) b = estateCell(bg, x, z);
+            }
             for (i = 0; i < b.length; i++) {
                 m = b[i];
                 if (m.line || m.ring) {
@@ -573,7 +621,7 @@
                     dx = x - m.cx; dz = z - m.cz;
                     q = dx * dx + dz * dz;
                 }
-                if (q >= m.r * m.r) continue;
+                if (q >= (m._r2 || m.r * m.r)) continue;
                 d = Math.sqrt(q);
                 if (d < 1e-6) continue;          // the summit is flat
                 k = -m.a * 0.5 * Math.PI / m.r * Math.sin(Math.PI * d / m.r) / d;
@@ -991,9 +1039,168 @@
         var row = rows[Math.floor(z / rows.step)];
         return (row && row[Math.floor(x / rows.step)]) || EMPTY_CELL;
     }
+
+    var _padCaches = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+    var _wallCaches = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+    function gridBounds(G) {
+        if (G._maxH !== undefined) return;
+        var h = G.h, hi = -Infinity, lo = Infinity, i;
+        for (i = 0; i < h.length; i++) {
+            if (h[i] > hi) hi = h[i];
+            if (h[i] < lo) lo = h[i];
+        }
+        G._maxH = hi;
+        G._minH = lo;
+    }
+    function padCache(hole) {
+        var pads = hole.pads || EMPTY_CELL, waters = hole.water || EMPTY_CELL;
+        var hasWet = !!hole.wetGrid;
+        var c = _padCaches && _padCaches.get(hole);
+        if (c && c.nPads === pads.length && c.nWater === waters.length && c.hasWet === hasWet) return c;
+        var i, k, p, padRows = hole.padRows || null;
+        var maxPadY = -Infinity, maxWaterY = -Infinity;
+        var STEP = 8, ix, iz, ix0, ix1, iz0, iz1, row, cell;
+
+        if (!padRows && pads.length > 12) {
+            padRows = { step: STEP };
+            for (i = 0; i < pads.length; i++) {
+                p = pads[i];
+                var px0 = p.west ? Math.min(p.x, p.west.lo) : p.x;
+                var px1 = p.east ? Math.max(p.x + p.w, p.east.hi) : p.x + p.w;
+                ix0 = Math.floor(px0 / STEP); ix1 = Math.floor(px1 / STEP);
+                iz0 = Math.floor(p.z / STEP); iz1 = Math.floor((p.z + p.d) / STEP);
+                for (iz = iz0; iz <= iz1; iz++) {
+                    row = padRows[iz] || (padRows[iz] = {});
+                    for (ix = ix0; ix <= ix1; ix++) {
+                        cell = row[ix] || (row[ix] = []);
+                        cell.push(p);
+                    }
+                }
+            }
+        }
+        for (i = 0; i < pads.length; i++) {
+            p = pads[i];
+            var bx0 = p.west ? Math.min(p.x, p.west.lo) : p.x;
+            var bx1 = p.east ? Math.max(p.x + p.w, p.east.hi) : p.x + p.w;
+            var sx = p.sx || 0, sz = p.sz || 0;
+            var py = p.y + Math.max(sx * (bx0 - p.x), sx * (bx1 - p.x)) + Math.max(0, sz * p.d);
+            if (p.crown) {
+                var co = p.crown === true ? CROWN_PLAIN : p.crown;
+                py += Math.min(p.rx || p.r, p.rz || p.r) * (co.h || CROWN_PLAIN.h) * 1.5;
+            }
+            if (p.bumps) {
+                for (k = 0; k < p.bumps.length; k++) if (p.bumps[k].a > 0) py += p.bumps[k].a;
+            }
+            if (p.field) {
+                for (k = 0; k < p.field.length; k++) {
+                    var ft = p.field[k];
+                    if (ft.grid) {
+                        gridBounds(ft.grid);
+                        var fa = ft.a === undefined ? 1 : ft.a;
+                        py += Math.max(0, fa * ft.grid._maxH, fa * ft.grid._minH);
+                    } else {
+                        py = Infinity;
+                        break;
+                    }
+                }
+            }
+            if (py > maxPadY) maxPadY = py;
+        }
+        if (isFinite(maxPadY)) maxPadY += 0.25;
+        if (hasWet) maxWaterY = Infinity;
+        else for (i = 0; i < waters.length; i++) {
+            if (waters[i].y > maxWaterY) maxWaterY = waters[i].y;
+        }
+        c = { nPads: pads.length, nWater: waters.length, hasWet: hasWet, padRows: padRows, maxPadY: maxPadY, maxWaterY: maxWaterY };
+        if (_padCaches) _padCaches.set(hole, c);
+        return c;
+    }
+
+    function wallCache(hole) {
+        var walls = hole.walls || EMPTY_CELL;
+        var c = _wallCaches && _wallCaches.get(hole);
+        if (c && c.nWalls === walls.length) return c;
+        var i, w, wallRows = hole.treeRows || null, dynWalls = [];
+        var maxWallTop = -Infinity, hasSweep = false, hasOrbit = false, unseated = false;
+        var STEP = 8, ix, iz, ix0, ix1, iz0, iz1, row, cell;
+        var buildWallRows = !wallRows && walls.length > 20;
+        if (buildWallRows) wallRows = { step: STEP };
+        for (i = 0; i < walls.length; i++) {
+            w = walls[i];
+            if (w.seat && w.base === undefined) unseated = true;
+            if (w.sails) maxWallTop = Infinity;
+            else {
+                var wt = (w.base || 0) + w.h;
+                if (wt > maxWallTop) maxWallTop = wt;
+            }
+            if (w.swing && w.swing.snap && w.swing.hinge) hasSweep = true;
+            if (w.orbit) hasOrbit = true;
+            var isDyn = !!(w.move || w.spin || w.swing || w.sails || w.orbit);
+            if (isDyn) {
+                if (buildWallRows || hole.treeRows) dynWalls.push(w);
+            } else if (buildWallRows) {
+                var reach = (w.w + w.d) / 2 + 0.5;
+                var wcx = w.x + w.w / 2, wcz = w.z + w.d / 2;
+                ix0 = Math.floor((wcx - reach) / STEP); ix1 = Math.floor((wcx + reach) / STEP);
+                iz0 = Math.floor((wcz - reach) / STEP); iz1 = Math.floor((wcz + reach) / STEP);
+                for (iz = iz0; iz <= iz1; iz++) {
+                    row = wallRows[iz] || (wallRows[iz] = {});
+                    for (ix = ix0; ix <= ix1; ix++) {
+                        cell = row[ix] || (row[ix] = []);
+                        cell.push(w);
+                    }
+                }
+            }
+        }
+        if (unseated) maxWallTop = Infinity;
+        c = {
+            nWalls: walls.length, wallRows: wallRows, dynWalls: dynWalls,
+            maxWallTop: maxWallTop, hasSweep: hasSweep, hasOrbit: hasOrbit
+        };
+        // Only freeze into WeakMap once courses.build() has seated every wall.
+        if (_wallCaches && !unseated) _wallCaches.set(hole, c);
+        return c;
+    }
+
+    function holePadsAt(hole, x, z) {
+        var hc = padCache(hole);
+        return hc.padRows ? estateCell(hc.padRows, x, z) : hole.pads;
+    }
+
+    function holeWallsAt(hole, x, z) {
+        var hc = wallCache(hole);
+        if (!hc.wallRows) return hole.walls;
+        var cell = estateCell(hc.wallRows, x, z);
+        return hc.dynWalls.length ? cell.concat(hc.dynWalls) : cell;
+    }
+
+    function holeWallsNear(hole, x, z, r) {
+        var hc = wallCache(hole);
+        if (!hc.wallRows) return hole.walls;
+        var rows = hc.wallRows, step = rows.step;
+        var ix0 = Math.floor((x - r) / step), ix1 = Math.floor((x + r) / step);
+        var iz0 = Math.floor((z - r) / step), iz1 = Math.floor((z + r) / step);
+        if (ix0 === ix1 && iz0 === iz1) {
+            var c0 = estateCell(rows, x, z);
+            return hc.dynWalls.length ? c0.concat(hc.dynWalls) : c0;
+        }
+        var out = hc.dynWalls.length ? hc.dynWalls.slice() : [], ix, iz, row, cell, k;
+        for (iz = iz0; iz <= iz1; iz++) {
+            row = rows[iz];
+            if (!row) continue;
+            for (ix = ix0; ix <= ix1; ix++) {
+                cell = row[ix];
+                if (!cell) continue;
+                for (k = 0; k < cell.length; k++) out.push(cell[k]);
+            }
+        }
+        return out;
+    }
+
     function surfaceUnder(hole, x, z, ceil) {
         var best = null, bestY = -Infinity, pads = hole.pads, i, h, buried = false;
-        if (hole.padRows) pads = estateCell(hole.padRows, x, z);
+        var hc = padCache(hole);
+        if (hc.padRows) pads = estateCell(hc.padRows, x, z);
         for (i = 0; i < pads.length; i++) {
             if (!padContains(pads[i], x, z)) continue;
             h = padHeight(pads[i], x, z);
@@ -1818,6 +2025,7 @@
        inside the ball's own width. */
     var SWEEP = { cx: 0, cz: 0, hw: 0, hd: 0, yaw: 0 };
     function inSweep(hole, x, z) {
+        if (!wallCache(hole).hasSweep) return false;
         var walls = hole.walls, i, k, w, sw, yaw;
         for (i = 0; i < walls.length; i++) {
             w = walls[i]; sw = w.swing;
@@ -1839,6 +2047,7 @@
        doorway is in the way of the wall coming round behind the door: it is
        not at rest until the wall has pushed it into the room either side. */
     function inOrbit(hole, x, z) {
+        if (!wallCache(hole).hasOrbit) return false;
         var walls = hole.walls, i, w, o, dx, dz, br = G3.ballR(hole);
         for (i = 0; i < walls.length; i++) {
             w = walls[i]; o = w.orbit;
@@ -2415,10 +2624,14 @@
     }
 
     function collideWalls(world, dt, events) {
-        var b = world.ball, walls = world.hole.walls, br = G3.ballR(world.hole), i, w, B, hit, vn, wv, wn, dx, dz, reach;
-        if (world.hole.treeRows) walls = estateCell(world.hole.treeRows, b.x, b.z);
-        for (i = 0; i < walls.length; i++) {
-            w = walls[i];
+        var b = world.ball, hole = world.hole, br = G3.ballR(hole);
+        var hc = wallCache(hole);
+        if (b.y - br >= hc.maxWallTop) return;
+        var walls = hc.wallRows ? estateCell(hc.wallRows, b.x, b.z) : hole.walls;
+        var dyn = hc.wallRows ? hc.dynWalls : EMPTY_CELL;
+        var total = walls.length + dyn.length, i, w, B, hit, vn, wv, wn, dx, dz, reach;
+        for (i = 0; i < total; i++) {
+            w = i < walls.length ? walls[i] : dyn[i - walls.length];
             // A ball flying over a rail, or rolling under a raised beam, does
             // not touch it. Vertical overlap first: it is the cheapest test,
             // and it needs none of the trigonometry.
@@ -3107,7 +3320,9 @@
             b.y += b.vy * dt;
             if (world.fall && catchOnLoop(world, events)) return;
 
-            var land = surfaceUnder(hole, b.x, b.z, b.y);
+            var brAir = G3.ballR(hole), hcAir = padCache(hole);
+            var land = (b.y - brAir > hcAir.maxPadY && py > hcAir.maxPadY)
+                ? null : surfaceUnder(hole, b.x, b.z, b.y);
 
             /* A cliff met in mid-air. Pads are surfaces, not solids, so
                nothing in the model stops a ball flying into the *side* of
@@ -3131,7 +3346,7 @@
                than left to sink. It costs a lookup, and only over a void or a
                riser, which is the only place the ball can be inside
                anything. */
-            if (!land) {
+            if (!land && !(b.y - brAir > hcAir.maxPadY && py > hcAir.maxPadY)) {
                 var col = surfaceUnder(hole, b.x, b.z, Infinity);
                 if (col && py >= col.y) {
                     land = col;             // came down on top of it
@@ -3246,7 +3461,7 @@
 
         if (hole.cup && G3.longHole(hole)) pinContact(world, events);
         if (cupContact(world, events)) return;
-        if (drown(world, events)) return;
+        if (b.y - G3.ballR(hole) <= padCache(hole).maxWaterY && drown(world, events)) return;
         if (swallowed(world, events)) return;
 
         if (b.y < C.OOB_Y) {
@@ -3371,9 +3586,22 @@
         if (world.sunk || world.splash || world.out) return events;
         world.age = (world.age || 0) + dt;
 
+        var hole = world.hole, b = world.ball, sp = speedOf(b), br = G3.ballR(hole);
+        var stepSize = br * 0.5;
+        /* Away from the cup and flagstick on a long/real hole, substepping at
+           half of a 0.0116-unit ball radius hits MAX_SUBSTEPS on every frame
+           of a 200 m drive. The smallest solid outside the cup is a tree trunk
+           (r >= 0.25), so a coarser step in open flight/roll keeps identical
+           cup physics while cutting long-shot substeps by ~6x. */
+        if (G3.longHole(hole) && hole.cup) {
+            var reach = G3.holeR(hole) + br + sp * dt + 0.35;
+            if (Math.abs(b.x - hole.cup.x) > reach || Math.abs(b.z - hole.cup.z) > reach) {
+                if (G3.realHole(hole)) stepSize = world.inAir ? 0.0232 : 0.045;
+            }
+        }
         var steps = Math.min(
             C.MAX_SUBSTEPS,
-            Math.max(1, Math.ceil(speedOf(world.ball) * dt / (G3.ballR(world.hole) * 0.5)))
+            Math.max(1, Math.ceil(sp * dt / stepSize))
         );
         var h = dt / steps, i;
         for (i = 0; i < steps; i++) {
@@ -3730,7 +3958,10 @@
         loopFrame: loopFrame,
         loopPoint: loopPoint,
         loopBase: loopBase,
-        springKick: springKick
+        springKick: springKick,
+        holePadsAt: holePadsAt,
+        holeWallsAt: holeWallsAt,
+        holeWallsNear: holeWallsNear
     };
 
 })(window.G3);

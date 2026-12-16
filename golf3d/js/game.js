@@ -8358,12 +8358,18 @@
         return out;
     }
 
-    /* A real course's quality as a little numbered chip: 1 automated, 2
-       extra passes, 3 hand-curated (G3.REAL_QUALITY). */
+    /* A real course's quality as an icon chip: 1 Raw scan (warning), 2
+       Refined (4-point diamond), 3 Hand-tuned (star) (G3.REAL_QUALITY). */
+    var QUALITY_ICONS = {
+        1: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L14.8 13.5H1.2L8 1.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.8" r="0.9" fill="currentColor"/></svg>',
+        2: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L10.3 5.7L14.5 8L10.3 10.3L8 14.5L5.7 10.3L1.5 8L5.7 5.7Z" fill="currentColor"/></svg>',
+        3: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.4l2.05 4.25 4.65.65-3.38 3.25.82 4.65L8 11.95 3.86 14.2l.82-4.65L1.3 6.3l4.65-.65z" fill="currentColor"/></svg>'
+    };
     function qualityChip(q, long) {
         var t = G3.REAL_QUALITY && G3.REAL_QUALITY[q];
         if (!t) return '';
-        return '<i class="rq rq-' + q + '" title="Quality ' + q + ' of 3: ' + t.name + '">' + q + '</i>' +
+        var icon = QUALITY_ICONS[q] || q;
+        return '<i class="rq rq-' + q + '" title="' + t.name + ' (' + q + '/3)">' + icon + '</i>' +
             (long ? '<span class="rq-name">' + t.name + '</span>' : '');
     }
 
@@ -8386,8 +8392,8 @@
         }
         var names = pinned.map(function (e) { return e.club.name; });
         if (names.length > 3) names = names.slice(0, 2).concat([(names.length - 2) + ' more']);
-        $('menu-real-sub').textContent = (names.length ? andList(names) + ', traced' : 'Real clubs, traced') +
-            ' hole by hole from laser scans of the real ground. Pick one on the map of Sweden.';
+        $('menu-real-sub').textContent = (names.length ? andList(names) + ', on' : 'Real clubs on') +
+            ' their real ground from laser scans. Pick one on the map of Sweden.';
         var holes = 0, got = 0, max = 0, courses = 0;
         clubs.forEach(function (e) { holes += e.holes; got += e.got; max += e.max; courses += e.courses.length; });
         $('menu-real-meta').textContent = pinned.length + (pinned.length === 1 ? ' club' : ' clubs') + ' \u00b7 ' +
@@ -8450,8 +8456,8 @@
         head.className = 'rm-head';
         head.innerHTML = '<span class="rm-kicker">Real courses \u00b7 Sweden</span>' +
             '<b class="rm-title">Play the real thing</b>' +
-            '<p class="rm-lede">Real clubs, traced hole by hole from laser scans of the ground and the clubs\u2019 own guides. ' +
-            'Pick a club on the map, then a course. More are on the way.</p>' +
+            '<p class="rm-lede">Real clubs on their real ground, from laser scans. The icon on each says how far it has been ' +
+            'taken, from untested raw scans to hand-tuned courses. Pick a club on the map, then a course. More are on the way.</p>' +
             '<span class="rm-sum">' + pinned + (pinned === 1 ? ' club' : ' clubs') + ' \u00b7 ' + holes + ' holes \u00b7 ' +
             '<b>\u2605 ' + got + '/' + max + '</b></span>' +
             '<span class="rm-legend">' + [1, 2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';

@@ -76,13 +76,113 @@
         'varying vec2 vUv;' +
         'void main(){ gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb * dim, k); }';
 
+    /* Half-resolution screen-space ambient occlusion (High / Ultra and Auto's
+       top rung only). Reads a solid-opaque half-res depth buffer so sky,
+       water, grass shells and leaf cards never cast dark halos, reconstructs
+       edge-safe view normals from minimum-delta neighbors, and evaluates an
+       8-tap golden-angle hemisphere rotated per pixel with interleaved
+       gradient noise. */
+    var SSAO_FS = [
+        'uniform sampler2D tDepth;',
+        'uniform vec2 invSize, projScale;',
+        'uniform float camNear, camFar, radius, bias, fadeDist;',
+        'varying vec2 vUv;',
+        'float linZ(float d){',
+        '  float ndc = d * 2.0 - 1.0;',
+        '  return (2.0 * camNear * camFar) / max(camFar + camNear - ndc * (camFar - camNear), 1e-4);',
+        '}',
+        'vec3 viewPos(vec2 uv, float z){',
+        '  return vec3((uv * 2.0 - 1.0) * projScale * z, -z);',
+        '}',
+        'void main(){',
+        '  float d0 = texture2D(tDepth, vUv).r;',
+        '  if (d0 >= 0.9999) { gl_FragColor = vec4(1.0); return; }',
+        '  float z0 = linZ(d0);',
+        '  if (z0 >= fadeDist) { gl_FragColor = vec4(1.0); return; }',
+        '  vec3 p0 = viewPos(vUv, z0);',
+        '  vec2 uR = vUv + vec2(invSize.x, 0.0), uL = vUv - vec2(invSize.x, 0.0);',
+        '  vec2 uU = vUv + vec2(0.0, invSize.y), uD = vUv - vec2(0.0, invSize.y);',
+        '  float zR = linZ(texture2D(tDepth, uR).r), zL = linZ(texture2D(tDepth, uL).r);',
+        '  float zU = linZ(texture2D(tDepth, uU).r), zD = linZ(texture2D(tDepth, uD).r);',
+        '  vec3 dpx = abs(zR - z0) < abs(zL - z0) ? (viewPos(uR, zR) - p0) : (p0 - viewPos(uL, zL));',
+        '  vec3 dpy = abs(zU - z0) < abs(zD - z0) ? (viewPos(uU, zU) - p0) : (p0 - viewPos(uD, zD));',
+        '  vec3 cr = cross(dpx, dpy);',
+        '  float cl = length(cr);',
+        '  if (cl < 1e-6) { gl_FragColor = vec4(1.0); return; }',
+        '  vec3 N = cr / cl;',
+        '  float ign = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));',
+        '  float ang0 = ign * 6.2831853;',
+        '  float rad = clamp(radius * (0.45 + 0.022 * z0), 0.24, 1.35);',
+        '  float srY = clamp(0.5 * rad / max(z0 * projScale.y, 1e-4), invSize.y * 2.0, 0.065);',
+        '  vec2 sr = vec2(srY * (projScale.y / max(projScale.x, 1e-4)), srY);',
+        '  float occ = 0.0;',
+        '  for (int i = 0; i < 6; i++) {',
+        '    float fi = (float(i) + 0.5) / 6.0;',
+        '    float a = ang0 + float(i) * 2.3999632;',
+        '    vec2 suv = vUv + vec2(cos(a), sin(a)) * (sr * sqrt(fi));',
+        '    if (suv.x < 0.001 || suv.x > 0.999 || suv.y < 0.001 || suv.y > 0.999) continue;',
+        '    float sd = texture2D(tDepth, suv).r;',
+        '    if (sd >= 0.9999) continue;',
+        '    float sz = linZ(sd);',
+        '    vec3 v = viewPos(suv, sz) - p0;',
+        '    float dl = sqrt(dot(v, v) + 1e-5);',
+        '    float cA = (dot(v, N) - z0 * bias) / dl;',
+        '    float rng = smoothstep(rad * 1.45, rad * 0.22, dl);',
+        '    occ += max(cA - 0.14, 0.0) * rng;',
+        '  }',
+        '  float fade = 1.0 - smoothstep(fadeDist * 0.55, fadeDist, z0);',
+        '  float ao = clamp(1.0 - (occ * (2.15 / 6.0)) * fade, 0.26, 1.0);',
+        '  gl_FragColor = vec4(ao, ao, ao, 1.0);',
+        '}'
+    ].join('\n');
+
+    /* Separable 5-tap depth-aware bilateral blur for SSAO: melts per-pixel
+       noise into smooth crevice grounding while staying sharp across edges. */
+    var SSAO_BLUR_FS = [
+        'uniform sampler2D tAO, tDepth;',
+        'uniform vec2 dir;',
+        'uniform float camNear, camFar;',
+        'varying vec2 vUv;',
+        'float linZ(float d){',
+        '  float ndc = d * 2.0 - 1.0;',
+        '  return (2.0 * camNear * camFar) / max(camFar + camNear - ndc * (camFar - camNear), 1e-4);',
+        '}',
+        'void main(){',
+        '  float d0 = texture2D(tDepth, vUv).r;',
+        '  if (d0 >= 0.9999) { gl_FragColor = vec4(1.0); return; }',
+        '  float z0 = linZ(d0);',
+        '  float invEdge = 1.0 / max(z0 * 0.035, 0.06);',
+        '  float sum = texture2D(tAO, vUv).r * 0.34;',
+        '  float wSum = 0.34;',
+        '  for (int i = 1; i <= 2; i++) {',
+        '    float fi = i == 1 ? 1.0 : 2.25;',
+        '    float gw = i == 1 ? 0.24 : 0.09;',
+        '    vec2 off = dir * fi;',
+        '    float dp = texture2D(tDepth, vUv + off).r;',
+        '    if (dp < 0.9999) {',
+        '      float wp = gw * exp(-abs(linZ(dp) - z0) * invEdge);',
+        '      sum += texture2D(tAO, vUv + off).r * wp;',
+        '      wSum += wp;',
+        '    }',
+        '    float dm = texture2D(tDepth, vUv - off).r;',
+        '    if (dm < 0.9999) {',
+        '      float wm = gw * exp(-abs(linZ(dm) - z0) * invEdge);',
+        '      sum += texture2D(tAO, vUv - off).r * wm;',
+        '      wSum += wm;',
+        '    }',
+        '  }',
+        '  float ao = sum / max(wSum, 1e-4);',
+        '  gl_FragColor = vec4(ao, ao, ao, 1.0);',
+        '}'
+    ].join('\n');
+
     /* The composite. Everything the eye is told about the weather happens in
        here, which is why the grade is a handful of uniforms rather than a
        handful of materials: a hole can go from noon to a rain squall without
        rebuilding anything. */
     var COMP_FS = [
-        'uniform sampler2D tScene, tBloomA, tBloomB;',
-        'uniform float bloom, rays, exposure, contrast, saturation, vignette, grain, aberration, time;',
+        'uniform sampler2D tScene, tBloomA, tBloomB, tSSAO;',
+        'uniform float bloom, rays, ssao, exposure, contrast, saturation, vignette, grain, aberration, time;',
         'uniform vec2 sunUv;',
         'uniform vec3 tint, lift;',
         'uniform vec4 lens[' + 4 + '];',
@@ -378,6 +478,11 @@
         '    }',
         '  }',
 
+        '  if (ssao > 0.001 && portalK < 0.001) {',
+        '    float ao = texture2D(tSSAO, uv).r;',
+        '    c *= mix(1.0, ao, ssao);',
+        '  }',
+
         '  if (bloom > 0.0005) {',
         '    vec3 b = texture2D(tBloomA, vUv).rgb * 0.62 + texture2D(tBloomB, vUv).rgb * 0.38;',
         '    c += b * bloom;',
@@ -437,7 +542,11 @@
         acc: 0, accN: 0,           // rolling frame-time average, for the tiers
         last: 0,                   // …measured on our own clock, see tierFor()
         settle: 2,                 // seconds of grace before judging anything
-        blurWant: 0                // motion blur asked for this frame; see motion()
+        blurWant: 0,               // motion blur asked for this frame; see motion()
+        hasDepthTex: false,        // depth-texture support for half-res SSAO
+        ssaoWant: 0,               // requested SSAO strength from quality tier / Auto rung
+        ssaoActive: false,         // true on frames where SSAO ran
+        _hidden: []                // scratch list for selective opaque depth pass
     };
 
     function target(w, h, multisample) {
@@ -500,6 +609,7 @@
                would come back jagged — a strictly worse picture in exchange for
                a nicer one, which is not a trade. */
             FX.multisample = !!caps.isWebGL2 && !!THREE.WebGLMultisampleRenderTarget;
+            FX.hasDepthTex = !!(caps.isWebGL2 || renderer.extensions.get('WEBGL_depth_texture')) && !!THREE.DepthTexture;
 
             FX.quadGeo = new THREE.PlaneGeometry(2, 2);
             FX.scene = new THREE.Scene();
@@ -514,9 +624,26 @@
                 knee: { value: 0.45 }
             };
             FX.uBlur = { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } };
+            FX.uSSAO = {
+                tDepth: { value: null },
+                invSize: { value: new THREE.Vector2(1 / 256, 1 / 256) },
+                projScale: { value: new THREE.Vector2(1, 1) },
+                camNear: { value: 0.1 },
+                camFar: { value: 400 },
+                radius: { value: 0.75 },
+                bias: { value: 0.0035 },
+                fadeDist: { value: 78 }
+            };
+            FX.uSSAOBlur = {
+                tAO: { value: null },
+                tDepth: { value: null },
+                dir: { value: new THREE.Vector2() },
+                camNear: { value: 0.1 },
+                camFar: { value: 400 }
+            };
             FX.uComp = {
-                tScene: { value: null }, tBloomA: { value: null }, tBloomB: { value: null },
-                bloom: { value: 0.55 }, rays: { value: 0.0 },
+                tScene: { value: null }, tBloomA: { value: null }, tBloomB: { value: null }, tSSAO: { value: null },
+                bloom: { value: 0.55 }, rays: { value: 0.0 }, ssao: { value: 0.0 },
                 exposure: { value: 1.0 }, contrast: { value: 1.04 }, saturation: { value: 1.06 },
                 vignette: { value: 0.34 }, grain: { value: 0.018 }, aberration: { value: 0.9 },
                 time: { value: 0 },
@@ -542,6 +669,10 @@
 
             FX.mBright = material(BRIGHT_FS, FX.uBright);
             FX.mBlur = material(BLUR_FS, FX.uBlur);
+            FX.mSSAO = material(SSAO_FS, FX.uSSAO);
+            FX.mSSAOBlur = material(SSAO_BLUR_FS, FX.uSSAOBlur);
+            FX.mDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.BasicDepthPacking, side: THREE.FrontSide });
+            FX.mDepth.colorWrite = false;
             FX.mComp = material(COMP_FS, FX.uComp);
             FX.uBack = { tDiffuse: { value: null }, dim: { value: 0.5 }, k: { value: 0 } };
             FX.mBack = material(BACK_FS, FX.uBack);
@@ -570,6 +701,9 @@
         FX.w = w; FX.h = h;
 
         dispose(FX.rt); dispose(FX.a1); dispose(FX.a2); dispose(FX.b1); dispose(FX.b2);
+        if (FX.dRt && FX.dRt.depthTexture) FX.dRt.depthTexture.dispose();
+        dispose(FX.dRt); dispose(FX.s1); dispose(FX.s2);
+        FX.dRt = FX.s1 = FX.s2 = null;
         FX.rt = target(w, h, true);
         var hw = Math.max(2, w >> 1), hh = Math.max(2, h >> 1);
         var qw = Math.max(2, w >> 2), qh = Math.max(2, h >> 2);
@@ -643,9 +777,118 @@
         };
     }
 
+    function ensureSSAO() {
+        if (FX.dRt && FX.s1 && FX.s2) return true;
+        if (!FX.hasDepthTex || !FX.renderer) return false;
+        var hw = Math.max(2, FX.w >> 1), hh = Math.max(2, FX.h >> 1);
+        var dt = new THREE.DepthTexture(hw, hh);
+        dt.format = THREE.DepthFormat;
+        dt.type = FX.renderer.capabilities.isWebGL2 ? THREE.UnsignedIntType : THREE.UnsignedShortType;
+        dt.minFilter = THREE.NearestFilter;
+        dt.magFilter = THREE.NearestFilter;
+        FX.dRt = new THREE.WebGLRenderTarget(hw, hh, {
+            minFilter: THREE.NearestFilter,
+            magFilter: THREE.NearestFilter,
+            format: THREE.RGBAFormat,
+            type: THREE.UnsignedByteType,
+            depthBuffer: true,
+            stencilBuffer: false,
+            depthTexture: dt
+        });
+        var aoOpts = {
+            minFilter: THREE.LinearFilter,
+            magFilter: THREE.LinearFilter,
+            format: THREE.RGBAFormat,
+            type: THREE.UnsignedByteType,
+            depthBuffer: false,
+            stencilBuffer: false
+        };
+        FX.s1 = new THREE.WebGLRenderTarget(hw, hh, aoOpts);
+        FX.s2 = new THREE.WebGLRenderTarget(hw, hh, aoOpts);
+        return true;
+    }
+
+    function skipForDepth(o) {
+        if (o.isPoints || o.isLine || o.isSprite) return true;
+        if (o.userData && o.userData.noSSAO) return true;
+        if (!o.isMesh) return false;
+        var m = o.material;
+        if (!m) return true;
+        if (Array.isArray(m)) {
+            for (var i = 0; i < m.length; i++) {
+                var mi = m[i];
+                if (!mi || mi.transparent || mi.depthWrite === false || mi.alphaTest > 0 || mi.isShaderMaterial || mi.wireframe) return true;
+            }
+            return false;
+        }
+        return !!(m.transparent || m.depthWrite === false || m.alphaTest > 0 || m.isShaderMaterial || m.wireframe);
+    }
+
+    function runSSAO(scene, camera) {
+        if (!camera || !camera.isPerspectiveCamera || !ensureSSAO()) return false;
+        var r = FX.renderer, hidden = FX._hidden;
+        hidden.length = 0;
+        scene.traverseVisible(function (o) {
+            if (skipForDepth(o)) {
+                o.visible = false;
+                hidden.push(o);
+            }
+        });
+        var prevOverride = scene.overrideMaterial;
+        var prevBg = scene.background;
+        var prevShadow = r.shadowMap.autoUpdate;
+        var prevClear = r.autoClear;
+        var prevMask = camera.layers.mask;
+        try {
+            scene.overrideMaterial = FX.mDepth;
+            scene.background = null;
+            r.shadowMap.autoUpdate = false;
+            r.autoClear = true;
+            camera.layers.set(0);
+            r.setRenderTarget(FX.dRt);
+            r.clear(false, true, false);
+            r.render(scene, camera);
+        } finally {
+            scene.overrideMaterial = prevOverride;
+            scene.background = prevBg;
+            r.shadowMap.autoUpdate = prevShadow;
+            r.autoClear = prevClear;
+            camera.layers.mask = prevMask;
+            for (var i = 0; i < hidden.length; i++) hidden[i].visible = true;
+            hidden.length = 0;
+        }
+
+        var hw = FX.s1.width, hh = FX.s1.height;
+        var tanH = Math.tan(THREE.MathUtils.degToRad((camera.fov || 50) * 0.5));
+        var asp = camera.aspect || (hw / Math.max(1, hh));
+        var dt = FX.dRt.depthTexture;
+        FX.uSSAO.tDepth.value = dt;
+        FX.uSSAO.invSize.value.set(1 / hw, 1 / hh);
+        FX.uSSAO.projScale.value.set(tanH * asp, tanH);
+        FX.uSSAO.camNear.value = camera.near || 0.1;
+        FX.uSSAO.camFar.value = camera.far || 400;
+        draw(FX.mSSAO, FX.s1);
+
+        FX.uSSAOBlur.tDepth.value = dt;
+        FX.uSSAOBlur.camNear.value = camera.near || 0.1;
+        FX.uSSAOBlur.camFar.value = camera.far || 400;
+        FX.uSSAOBlur.tAO.value = FX.s1.texture;
+        FX.uSSAOBlur.dir.value.set(1 / hw, 0);
+        draw(FX.mSSAOBlur, FX.s2);
+        FX.uSSAOBlur.tAO.value = FX.s2.texture;
+        FX.uSSAOBlur.dir.value.set(0, 1 / hh);
+        draw(FX.mSSAOBlur, FX.s1);
+        return true;
+    }
+
+    function setSSAO(strength) {
+        FX.ssaoWant = Math.max(0, Math.min(1, +strength || 0));
+    }
+
     function setQuality(q) {
         var T = G3.CONFIG && G3.CONFIG.QUALITY_TIERS && G3.CONFIG.QUALITY_TIERS[q];
         FX.forcedTier = T && T.fxTier !== undefined ? T.fxTier : null;
+        FX.ssaoWant = T && T.ssao ? +T.ssao : 0;
         FX.acc = 0; FX.accN = 0; FX.settle = 1.5;
         if (FX.forcedTier !== null) FX.tier = Math.min(FX.want, FX.forcedTier);
         else FX.tier = FX.want;
@@ -699,7 +942,7 @@
        drawn sharp on top — lit by its own lights alone, since a light is only
        counted on a layer the camera is looking at. That is what makes the row
        read the same under every sky. */
-    function render(scene, camera, sun, dt, front) {
+    function render(scene, camera, sun, dt, front, noSSAO) {
         if (!FX.ok) return false;
         var u = FX.uComp;
         var tier = tierFor();
@@ -717,8 +960,10 @@
         if (u.portalK.value >= 0.999 && u.portalOpen.value < 0.5) {
             u.bloom.value = 0;
             u.rays.value = 0;
+            u.ssao.value = 0;
             u.aberration.value = 0;
             u.grain.value = tier >= 1 ? base.grain : 0;
+            FX.ssaoActive = false;
             draw(FX.mComp, null);
             return true;
         }
@@ -730,6 +975,11 @@
             FX.renderer.clear();
             renderToRT(scene, camera);
         }
+
+        var wantSSAO = (!noSSAO && FX.hasDepthTex && tier >= 2 && FX.ssaoWant > 0.001 &&
+            !(front && front.k > 0.002) && u.portalK.value < 0.001) ? FX.ssaoWant : 0;
+        FX.ssaoActive = wantSSAO > 0.001 && runSSAO(scene, camera);
+        if (!FX.ssaoActive) wantSSAO = 0;
 
         var wantBloom = tier >= 1 ? base.bloom : 0;
         var wantRays = tier >= 2 ? base.rays * vis : 0;
@@ -749,8 +999,10 @@
         u.tScene.value = FX.rt.texture;
         u.tBloomA.value = FX.a1.texture;
         u.tBloomB.value = (tier >= 2 ? FX.b1 : FX.a1).texture;
+        u.tSSAO.value = FX.ssaoActive ? FX.s1.texture : FX.a1.texture;
         u.bloom.value = wantBloom;
         u.rays.value = wantRays;
+        u.ssao.value = wantSSAO;
         u.aberration.value = tier >= 2 ? base.aberration : 0;
         u.grain.value = tier >= 1 ? base.grain : 0;
         // Eight more reads of the full-size scene a pixel: not on the tier a
@@ -858,7 +1110,7 @@
        submit them in the same parallel warm-up batch as the hole's scene. */
     function compile(disposeFirst) {
         if (!FX.ok || !FX.renderer || !FX.renderer.compile || !FX.quad) return;
-        var mats = [FX.mBright, FX.mBlur, FX.mComp, FX.mBack];
+        var mats = [FX.mBright, FX.mBlur, FX.mSSAO, FX.mSSAOBlur, FX.mDepth, FX.mComp, FX.mBack];
         var prev = FX.quad.material;
         for (var i = 0; i < mats.length; i++) {
             if (!mats[i]) continue;
@@ -867,6 +1119,17 @@
             FX.renderer.compile(FX.scene, FX.camera);
         }
         FX.quad.material = prev;
+        // Also warm the USE_INSTANCING depth variant so instanced meshes
+        // appearing mid-hole (e.g. celebrations, LOD trees) never compile at runtime.
+        if (FX.mDepth && THREE.InstancedMesh) {
+            if (!FX.depthInst) {
+                FX.depthInst = new THREE.InstancedMesh(FX.quadGeo, FX.mDepth, 1);
+                FX.depthInst.frustumCulled = false;
+                FX.depthInstScene = new THREE.Scene();
+                FX.depthInstScene.add(FX.depthInst);
+            }
+            FX.renderer.compile(FX.depthInstScene, FX.camera);
+        }
     }
 
     G3.postfx = {
@@ -876,6 +1139,7 @@
         compile: compile,
         setGrade: setGrade,
         setQuality: setQuality,
+        setSSAO: setSSAO,
         lens: lens,
         setPortal: setPortal,
         PORTAL_STYLES: PORTAL_STYLES,

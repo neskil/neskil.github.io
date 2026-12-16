@@ -243,6 +243,7 @@
            word on how a hole looks, not the only word. */
         R.fx = G3.postfx ? G3.postfx.init(R.renderer) : false;
         if (G3.postfx && G3.postfx.setQuality) G3.postfx.setQuality(R.quality);
+        syncLiveScale();
 
         R.scene = new THREE.Scene();
         R.scene.matrixAutoUpdate = false;
@@ -2663,11 +2664,11 @@
             pineLower: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x4b3f36).multiplyScalar(1 - wet * 0.2) }),
             pineUpper: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x98603c).multiplyScalar(1 - wet * 0.2) }),
             pineBark: new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0xffffff).multiplyScalar(1 - wet * 0.2) }),
-            pineLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x3a5b33).multiplyScalar(1 - wet * 0.22) }),
+            pineLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x43673d).multiplyScalar(1 - wet * 0.22) }),
             pineLeaves: [
-                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2e4d2d).multiplyScalar(1 - wet * 0.22) }),
-                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x3a5b33).multiplyScalar(1 - wet * 0.22) }),
-                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x476839).multiplyScalar(1 - wet * 0.22) })
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x365b36).multiplyScalar(1 - wet * 0.22) }),
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x44683e).multiplyScalar(1 - wet * 0.22) }),
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x527646).multiplyScalar(1 - wet * 0.22) })
             ],
             // A fir's needles, darker and bluer than any broadleaf (addTree).
             fir: new THREE.MeshLambertMaterial({
@@ -4312,7 +4313,8 @@
        `aLeaf` — 1 for foliage, which the instance colour tints, 0 for bark,
        which keeps its own brown — so a whole tree, trunk and all, is one
        instanced draw. Sizes are a tree one unit tall standing on y = 0. */
-    var ATLAS_CELL = { leaf: [0, 0.5, 0.25, 1], bough: [0.25, 0.5, 0.5, 1], scots: [0.75, 0.5, 1, 1], solid: [0.5625, 0.5625, 0.5625, 0.5625] };
+    var ATLAS_CELL = { leaf: [0, 0.5, 0.25, 1], bough: [0.25, 0.5, 0.5, 1], scots: [0.75, 0.5, 1, 1], solid: [0.5625, 0.5625, 0.5625, 0.5625],
+        pad: [0, 0, 0.25, 0.5], rosette: [0.25, 0, 0.5, 0.5] };
     var _atlas = null;
     function leafAtlas() {
         if (_atlas) return _atlas;
@@ -4401,6 +4403,52 @@
             }
         }
         g.restore();
+        /* Scots pine needle clusters (v1.413, from the owner's Sveg photos):
+           two rounded 128×128 needle-tuft clouds in the bottom row (`pad` and
+           `rosette`). Each is a dense, bushy mass of chunky radiating pine
+           shoots — opaque in the middle so mipmaps never turn to dark dust at
+           distance, ragged with spiky needle tufts around the rim, lit warm on
+           top and shaded underneath without crushing to black. */
+        function brush(cx, cy, rr, n, lo, hi) {
+            g.fillStyle = shade(lo + 0.05);
+            g.beginPath(); g.arc(cx, cy, rr * 0.48, 0, Math.PI * 2); g.fill();
+            var nd = [];
+            for (var q = 0; q < n; q++) {
+                var th = rnd() * Math.PI * 2, uy = -Math.sin(th);
+                var ln = rr * (0.68 + rnd() * 0.56) * (uy > 0 ? 1.08 : 0.85);
+                var r0 = rr * 0.14 * rnd();
+                nd.push({
+                    x0: cx + Math.cos(th) * r0, y0: cy + Math.sin(th) * r0,
+                    x1: cx + Math.cos(th) * (r0 + ln), y1: cy + Math.sin(th) * (r0 + ln),
+                    v: lo + (hi - lo) * (0.5 + 0.5 * uy) + (rnd() - 0.5) * 0.14,
+                    w: 1.7 + rnd() * 1.4
+                });
+            }
+            nd.sort(function (p1, p2) { return p1.v - p2.v; });
+            nd.forEach(function (p) { twig(p.x0, p.y0, p.x1, p.y1, p.w, p.v); });
+        }
+        function drawPineCluster(ox) {
+            g.save();
+            g.beginPath(); g.rect(ox + 2, S + 2, S - 4, S - 4); g.clip();
+            g.translate(ox + S * 0.5, S * 1.5);
+            g.lineCap = 'round';
+            var tufts = [];
+            for (k = 0; k < 7; k++) {
+                var ra = k / 7 * Math.PI * 2 + (rnd() - 0.5) * 0.55;
+                var rd = S * (0.20 + rnd() * 0.09);
+                tufts.push({ x: Math.cos(ra) * rd, y: Math.sin(ra) * rd * 0.86, r: S * (0.16 + rnd() * 0.055) });
+            }
+            tufts.push({ x: (rnd() - 0.5) * S * 0.08, y: -S * 0.03, r: S * 0.21 });
+            // Lower tufts first so upper sunlit shoots sit cleanly in front.
+            tufts.sort(function (p1, p2) { return p2.y - p1.y; });
+            tufts.forEach(function (t2) {
+                var lift = 0.5 - t2.y / S;
+                brush(t2.x, t2.y, t2.r, 48, 0.44 + 0.12 * lift, 0.86 + 0.15 * lift);
+            });
+            g.restore();
+        }
+        drawPineCluster(0);
+        drawPineCluster(S);
         // Solid white, for the bark and the core.
         g.fillStyle = '#ffffff';
         g.fillRect(S * 2, 0, S, S);
@@ -4625,7 +4673,8 @@
         var rs = L === 1 ? [0.032, 0.022, 0.014, 0.005] : [0.032, 0.025, 0.020, 0.015, 0.010, 0.004];
         barkTube(G, ys.map(stemAt), rs, L === 1 ? 5 : 6, scotsBarkCol);
         if (L >= 1) return;
-        // Short weathered lower deadwood stubs + structural upper limbs (LOD 0 only).
+        // Short weathered lower deadwood stubs (LOD 0 only); the crown
+        // carries its own branches (scotsPineTree).
         var i, a, yb, b0, dx, dz, len, tip;
         var stubCol = function (u) { var s = 0.34 - 0.06 * u; return [s, s * 0.94, s * 0.85]; };
         for (i = 0; i < 2; i++) {
@@ -4634,14 +4683,6 @@
             b0 = stemAt(yb); len = 0.04 + rnd() * 0.03;
             tip = [b0[0] + dx * len, yb - len * 0.18, b0[2] + dz * len];
             barkTube(G, [b0, tip], [0.0045, 0.0018], 3, stubCol);
-        }
-        var limbCol = function (u) { var m = 0.65 - 0.15 * u; return [m, m * 0.64, m * 0.40]; };
-        for (i = 0; i < 4; i++) {
-            yb = 0.54 + (i / 4) * 0.32 + (rnd() - 0.5) * 0.03;
-            a = i * 2.39996 + rnd() * 0.7; dx = Math.cos(a); dz = Math.sin(a);
-            b0 = stemAt(yb); len = (0.12 - (yb - 0.54) * 0.16) * (0.85 + rnd() * 0.3);
-            tip = [b0[0] + dx * len, yb + len * (0.06 + rnd() * 0.12), b0[2] + dz * len];
-            barkTube(G, [b0, tip], [0.007, 0.0022], 3, limbCol);
         }
     }
     function scotsTrunkShape(variant, lod) {
@@ -4652,56 +4693,138 @@
         buildScotsTrunk(G, rnd, L);
         return (_treeCache[key] = G.geometry());
     }
+    /* The crown (v1.413, rebuilt from the owner's Sveg photos). A mature
+       Härjedalen Scots pine above its bare grey-to-terracotta stem is a tall,
+       narrow, irregularly lobed column of rounded needle puffs with a soft
+       domed top — not flat horizontal plates or pixelated fern fronds. Each
+       lobe has a lumpy shaded 3D inner core (blocking trunk show-through and
+       keeping distant LOD 1 / hero forests lush and speckle-free) shingled
+       over with ragged chunky pine-needle cluster cards whose normals point
+       smoothly out from the whole crown so sunlight models the entire tree as
+       one cohesive boreal volume. */
     function scotsPineTree(seed, lod, crownOnly) {
         var L = lod === true ? 1 : (lod || 0);
-        var G = new TreeBuilder(), rnd = tseed(seed + 53), i, j;
-        var y0 = crownOnly ? 0.0 : 0.48, y1 = 1.02, span = y1 - y0;
+        var G = new TreeBuilder(), rnd = tseed(seed + 53), i;
+        var y0 = crownOnly ? 0.0 : 0.46, span = crownOnly ? 1.0 : 0.54;
         if (!crownOnly) buildScotsTrunk(G, tseed(seed + 41), L >= 1 ? 1 : 0);
-        var cell = ATLAS_CELL.scots;
-        // Two clean, full-silhouette Scots pine tiers — never flat stretched
-        // billboards or sparse 4-spoke sticks:
-        //   LOD 0 (near, < 50 u): 10×6 crossed feathery needle sprays (~210 tris)
-        //   LOD 1 (far, >= 50 u & woods): 6×5 full-volume boughs + inner fill (~85 tris)
-        var T = L >= 1 ? 6 : 10, per = L >= 1 ? 5 : 6;
-        for (i = 0; i < T; i++) {
-            var t = i / (T - 1);
-            var y = y0 + span * (0.04 + 0.89 * t);
-            var env = t < 0.24 ? (0.68 + t * 1.33) : (1.0 - Math.pow((t - 0.24) / 0.76, 1.45) * 0.56);
-            var lenB = 0.24 * env + 0.05, wd = lenB * (L >= 1 ? 0.88 : 0.68), a0 = rnd() * 6.283;
-            for (j = 0; j < per; j++) {
-                if (L === 0 && t < 0.72 && rnd() < 0.12) continue;
-                var a = a0 + j / per * 6.283 + (rnd() - 0.5) * 0.54, dx = Math.cos(a), dz = Math.sin(a);
-                var L2 = lenB * (0.76 + rnd() * 0.44);
-                var pitch = 0.06 + t * 0.42 + (rnd() - 0.5) * 0.36;
-                var yj = y + (rnd() - 0.5) * span * 0.085;
-                var base = [dx * 0.01, yj, dz * 0.01];
-                var tip = [dx * L2, yj + L2 * pitch, dz * L2];
-                var roll = (j % 2 ? 1 : -1) * (0.38 + rnd() * 0.28);
-                var side = [-dz * Math.cos(roll), Math.sin(roll), dx * Math.cos(roll)];
-                var hw = wd * 0.54;
-                var up = [dx * 0.35, 1, dz * 0.35];
-                var lit = (0.58 + 0.42 * t) * (0.86 + rnd() * 0.26);
-                var lo2 = [lit * 0.64, lit * 0.64, lit * 0.64], hi2 = [lit * 1.12, lit * 1.12, lit * 1.12];
-                boughCard(G, base, tip, side, hw, up, lo2, hi2, cell);
-                if (L === 0 || (j & 1) === 0) {
-                    boughCard(G, base, tip, [-dz * Math.cos(-roll * 2.0), Math.sin(-roll * 2.0), dx * Math.cos(-roll * 2.0)], hw * 0.78, up, lo2, hi2, cell);
-                }
+        var RX = crownOnly ? 1.0 : 0.60;
+        var PAD = ATLAS_CELL.pad, ROS = ATLAS_CELL.rosette;
+        var lx = (rnd() - 0.5) * 0.05 * RX, lz = (rnd() - 0.5) * 0.05 * RX;
+        var crown = [lx * 0.5, y0 + span * 0.50, lz * 0.5];
+        var crownR = 0.52 * span;
+
+        // One 3D needle-puff lobe: lumpy shaded inner core + golden-angle
+        // shingled shaggy pine-cluster cards oriented smoothly around the crown.
+        function pinePuff(c, rH, rV, cards) {
+            var w = [], k, d, j;
+            for (k = 0; k < 3; k++) w.push([(rnd() - 0.5) * 6, (rnd() - 0.5) * 6, (rnd() - 0.5) * 6, rnd() * 6.28]);
+            function lump(dir) {
+                var s = 0;
+                for (var q = 0; q < 3; q++) s += Math.sin(dir[0] * w[q][0] + dir[1] * w[q][1] + dir[2] * w[q][2] + w[q][3]);
+                return 1 + 0.18 * s / 3;
+            }
+            var dirs = icoDirs(0), base = G.count;
+            var coreScale = L >= 1 ? 0.72 : 0.58;
+            for (k = 0; k < dirs.length; k++) {
+                d = dirs[k];
+                var s = lump(d) * coreScale;
+                var p = [c[0] + d[0] * rH * s, c[1] + d[1] * rV * s * (d[1] < 0 ? 0.78 : 1.0), c[2] + d[2] * rH * s];
+                var qv = [p[0] - crown[0], p[1] - crown[1], p[2] - crown[2]], ql = Math.hypot(qv[0], qv[1], qv[2]) || 1;
+                var topK = Math.max(0, Math.min(1, (p[1] - y0) / span));
+                var f = (0.44 + 0.22 * (d[1] * 0.5 + 0.5)) * (0.76 + 0.24 * topK) * (0.76 + 0.24 * Math.min(1, ql / crownR));
+                G.v(p, [d[0] * 0.45 + qv[0] / ql * 0.55, d[1] * 0.45 + qv[1] / ql * 0.55 + 0.12, d[2] * 0.45 + qv[2] / ql * 0.55],
+                    [f, f, f], SOLID, 1);
+            }
+            for (k = 0; k < dirs.length; k += 3) G.i.push(base + k, base + k + 1, base + k + 2);
+
+            var off = rnd() * 6.283;
+            for (j = 0; j < cards; j++) {
+                var yy = 1 - (j + 0.5) / cards * 1.66;
+                var rr = Math.sqrt(Math.max(0, 1 - yy * yy));
+                var th = off + j * 2.39996;
+                d = [Math.cos(th) * rr + (rnd() - 0.5) * 0.30, yy + (rnd() - 0.5) * 0.24, Math.sin(th) * rr + (rnd() - 0.5) * 0.30];
+                var dl = Math.hypot(d[0], d[1], d[2]) || 1;
+                d = [d[0] / dl, d[1] / dl, d[2] / dl];
+                var out = 0.68 + rnd() * 0.28;
+                var p2 = [c[0] + d[0] * rH * out, c[1] + d[1] * rV * out, c[2] + d[2] * rH * out];
+                var rv = [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5];
+                var tg = [d[1] * rv[2] - d[2] * rv[1], d[2] * rv[0] - d[0] * rv[2], d[0] * rv[1] - d[1] * rv[0]];
+                var tl = Math.hypot(tg[0], tg[1], tg[2]) || 1;
+                tg = [tg[0] / tl, tg[1] / tl, tg[2] / tl];
+                var sz = 0.78 + rnd() * 0.30;
+                var U = [d[0] * 0.42 + tg[0] * 0.88, d[1] * 0.42 + tg[1] * 0.88, d[2] * 0.42 + tg[2] * 0.88];
+                var ul = Math.hypot(U[0], U[1], U[2]) || 1;
+                U = [U[0] / ul * rH * sz, U[1] / ul * rV * sz, U[2] / ul * rH * sz];
+                var V = [U[1] * d[2] - U[2] * d[1], U[2] * d[0] - U[0] * d[2], U[0] * d[1] - U[1] * d[0]];
+                var vl = Math.hypot(V[0], V[1], V[2]) || 1;
+                V = [V[0] / vl * rH * sz, V[1] / vl * rV * sz, V[2] / vl * rH * sz];
+                var q2 = [p2[0] - crown[0], p2[1] - crown[1], p2[2] - crown[2]], q2l = Math.hypot(q2[0], q2[1], q2[2]) || 1;
+                var nr = [d[0] * 0.35 + q2[0] / q2l * 0.65, d[1] * 0.35 + q2[1] / q2l * 0.65 + 0.16, d[2] * 0.35 + q2[2] / q2l * 0.65];
+                var topK2 = Math.max(0, Math.min(1, (p2[1] - y0) / span));
+                var lit = (0.70 + 0.32 * topK2) * (0.78 + 0.26 * Math.min(1, q2l / crownR)) * (0.88 + rnd() * 0.24);
+                var lo = [lit * 0.74, lit * 0.74, lit * 0.74], hi = [lit * 1.08, lit * 1.08, lit * 1.08];
+                var cell = (j & 1) ? ROS : PAD;
+                var fx = rnd() < 0.5, u0 = fx ? cell[2] : cell[0], u1 = fx ? cell[0] : cell[2];
+                var i0 = G.v([p2[0] - U[0] - V[0], p2[1] - U[1] - V[1], p2[2] - U[2] - V[2]], nr, lo, [u0, cell[1]], 1);
+                var i1 = G.v([p2[0] - U[0] + V[0], p2[1] - U[1] + V[1], p2[2] - U[2] + V[2]], nr, lo, [u1, cell[1]], 1);
+                var i2 = G.v([p2[0] + U[0] + V[0], p2[1] + U[1] + V[1], p2[2] + U[2] + V[2]], nr, hi, [u1, cell[3]], 1);
+                var i3 = G.v([p2[0] + U[0] - V[0], p2[1] + U[1] - V[1], p2[2] + U[2] - V[2]], nr, hi, [u0, cell[3]], 1);
+                G.quad(i0, i1, i2, i3);
             }
         }
-        var nIn = L >= 1 ? 2 : 4;
-        for (i = 0; i < nIn; i++) {
-            var iy = y0 + span * (0.22 + (i / Math.max(1, nIn - 1)) * 0.52);
-            var ia = i * 1.57 + rnd() * 0.5, ix = Math.cos(ia), iz = Math.sin(ia);
-            boughCard(G, [-ix * 0.04, iy - span * 0.08, -iz * 0.04], [ix * 0.04, iy + span * 0.14, iz * 0.04],
-                [-iz, 0.1, ix], 0.11, [ix * 0.4, 0.9, iz * 0.4], [0.42, 0.42, 0.42], [0.62, 0.62, 0.62], cell);
+
+        if (L >= 1) {
+            // LOD 1 (~124 tris): 4 overlapping 3D puffs matching LOD 0's exact
+            // tall narrow Scots pine silhouette & brightness for seamless cross-fade.
+            var aBase = rnd() * 6.283;
+            var tiers = [
+                { t: 0.19, out: 0.09, rH: 0.26, rV: 0.17, cards: 6 },
+                { t: 0.44, out: 0.08, rH: 0.25, rV: 0.19, cards: 6 },
+                { t: 0.68, out: 0.06, rH: 0.21, rV: 0.17, cards: 6 },
+                { t: 0.89, out: 0.02, rH: 0.15, rV: 0.14, cards: 5 }
+            ];
+            for (i = 0; i < tiers.length; i++) {
+                var tr = tiers[i], ang = aBase + i * 2.39996;
+                pinePuff([
+                    lx * tr.t + Math.cos(ang) * tr.out * RX,
+                    y0 + span * tr.t,
+                    lz * tr.t + Math.sin(ang) * tr.out * RX
+                ], tr.rH * RX, tr.rV * span, tr.cards);
+            }
+            return G.geometry();
         }
-        var nTop = L >= 1 ? 3 : 4;
-        for (i = 0; i < nTop; i++) {
-            var ta = i * (6.283 / nTop) + rnd() * 0.45, tx = Math.cos(ta), tz = Math.sin(ta);
-            var hTip = y1 + 0.02 + rnd() * 0.05;
-            boughCard(G, [0, y1 - span * 0.18, 0], [tx * 0.09, hTip, tz * 0.09],
-                [-tz, 0.22, tx], 0.09, [tx * 0.4, 0.9, tz * 0.4], [0.76, 0.76, 0.76], [1.12, 1.12, 1.12], cell);
+
+        // LOD 0 (~340 tris): irregular spreading lower bough puffs on short bark
+        // limbs + staggered mid-crown column lobes + narrower rounded dome apex.
+        var limbCol = function (u) { var m = 0.44 - 0.08 * u; return [m, m * 0.72, m * 0.52]; };
+        var a0 = rnd() * 6.283;
+        // 3 spreading lower boughs with visible warm-bark limbs & airy gaps.
+        for (i = 0; i < 3; i++) {
+            var tl = 0.12 + i * 0.11 + (rnd() - 0.5) * 0.04;
+            var al = a0 + i * 2.18 + (rnd() - 0.5) * 0.5;
+            var dx = Math.cos(al), dz = Math.sin(al);
+            var outL = (0.18 + rnd() * 0.08) * RX;
+            var cy = y0 + span * tl, sx = lx * tl, sz = lz * tl;
+            var tip = [sx + dx * outL, cy + span * (0.04 + rnd() * 0.04), sz + dz * outL];
+            barkTube(G, [[sx, cy - 0.02 * span, sz], [sx + dx * outL * 0.55, cy + 0.01 * span, sz + dz * outL * 0.55], tip],
+                [0.011 * RX, 0.007 * RX, 0.004 * RX], 3, limbCol);
+            pinePuff(tip, (0.17 + rnd() * 0.04) * RX, (0.115 + rnd() * 0.025) * span, 9);
         }
+        // Central lower-mid body puff so the stem never cuts cleanly through.
+        pinePuff([lx * 0.36, y0 + span * 0.35, lz * 0.36], 0.17 * RX, 0.15 * span, 7);
+        // 3 staggered mid-to-upper column puffs tapering naturally up the crown.
+        for (i = 0; i < 3; i++) {
+            var tm = 0.46 + i * 0.15 + (rnd() - 0.5) * 0.04;
+            var am = a0 + 1.05 + i * 2.25 + (rnd() - 0.5) * 0.48;
+            var outM = (0.13 - i * 0.025 + rnd() * 0.05) * RX;
+            var px = lx * tm + Math.cos(am) * outM, pz = lz * tm + Math.sin(am) * outM;
+            pinePuff([px, y0 + span * tm, pz], (0.175 - i * 0.022 + rnd() * 0.03) * RX, (0.135 + rnd() * 0.025) * span, 9);
+        }
+        // Rounded dome crown cap: asymmetric shoulder puff + narrower apex tuft.
+        var at = a0 + 2.4 + rnd() * 0.8;
+        pinePuff([lx * 0.84 + Math.cos(at) * 0.055 * RX, y0 + span * 0.83, lz * 0.84 + Math.sin(at) * 0.055 * RX],
+            0.14 * RX, 0.115 * span, 8);
+        pinePuff([lx, y0 + span * 0.93, lz], 0.125 * RX, 0.115 * span, 8);
         return G.geometry();
     }
     /* Silver birch (Betula pendula, Svegs GK): slender papery-white trunk
@@ -4740,8 +4863,13 @@
         // Tall weeping teardrop crown: central tall oval + 4–5 airy drooping sub-clusters.
         var crown = [0, 0.60, 0], crownR = 0.46;
         if (lo) {
-            foliageClump(G, rnd, [0, 0.68, 0], 0.24, 16, crown, crownR, ATLAS_CELL.leaf, 0);
-            foliageClump(G, rnd, [0, 0.46, 0], 0.26, 14, crown, crownR, ATLAS_CELL.leaf, 0);
+            foliageClump(G, rnd, [0, 0.78, 0], 0.20, 11, crown, crownR, ATLAS_CELL.leaf, 0);
+            foliageClump(G, rnd, [0, 0.56, 0], 0.24, 12, crown, crownR, ATLAS_CELL.leaf, 0);
+            for (i = 0; i < 3; i++) {
+                var la = i * 2.094 + rnd() * 0.45, lr = 0.14 + rnd() * 0.04;
+                foliageClump(G, rnd, [Math.cos(la) * lr, 0.44 + (i % 2) * 0.10, Math.sin(la) * lr],
+                    0.16, 6, crown, crownR, ATLAS_CELL.leaf, 0);
+            }
         } else {
             foliageClump(G, rnd, [0, 0.82, 0], 0.17, 16, crown, crownR, ATLAS_CELL.leaf, 0);
             foliageClump(G, rnd, [0, 0.62, 0], 0.23, 22, crown, crownR, ATLAS_CELL.leaf, 1);
@@ -7265,8 +7393,8 @@
             var pVar = Math.floor(a * 6) % 3;
             var pScale = trunkR / 0.032;
             var pineW = Math.max(1.65, h * (0.54 + b * 0.14));
-            var pineH = h * (0.41 + a * 0.09);
-            var crownY = B.base + h * (0.59 - a * 0.07);
+            var pineH = h * (0.48 + a * 0.09);
+            var crownY = B.base + h * (0.52 - a * 0.06);
             var pLeaf = R.surf.pineLeaves[Math.floor((a * 7 + b * 3) * 3) % 3] || R.surf.pineLeaf;
             // Static thicket Scots pines route into the 3-tier camera-distance
             // InstancedMesh LOD manager (buildPineLOD / updateLOD) so distant
@@ -7389,16 +7517,76 @@
         (R.canopies || (R.canopies = [])).push({ g: crownAt, k: a < 0.5 ? 0.035 : 0.055, ph: (a + b) * 9.7 });
     }
 
-    /* ── camera-distance LOD for static Scots pines and grass shells ──────
+    /* ── camera-distance LOD for static Scots pines, birches & grass shells ──
 
-       Two full-silhouette Scots pine tiers (no flat stretched billboards):
-         LOD 0 (< 50 u): 2 shape variants, full crossed 10×6 feathery crowns +
-           limbed trunks, casting shadows — covers the active hole & approach.
-         LOD 1 (>= 50 u): 6×5 full-volume crowns + smooth-gradient trunks,
-           non-shadowed — visually seamless at > 275 m while cutting shadow
-           overdraw and triangle load by ~10×.
-       Grass shell LOD only collapses layers past 44 u (well beyond TURF_LOD.far
-       where blades are already a solid mat), so there is zero visible seam. */
+       Two full-silhouette tree tiers with complementary GPU screen-door
+       cross-fade (Interleaved Gradient Noise) measured from a forward-looking
+       shot corridor [uLodA, uLodB] rather than a single camera point:
+         - Active fairway / driver flight corridor stays LOD 0 well ahead of
+           the camera (~78–96 u downrange), so trees lining the landing zone
+           are already detailed before the ball arrives.
+         - Beyond rIn (52 u from the corridor; 34 u on Low), LOD 0 dissolves
+           smoothly into LOD 1 across a 20 u (~110 m) band updated every frame
+           on the GPU — zero popping, zero alpha-sorting artifacts, zero shadow
+           pops (the sun shadow box sits well inside rIn).
+       Grass shell LOD collapses layers past 26 u (past TURF_LOD.far where
+       blades are already a solid mat), so there is zero visible seam. */
+    var LOD_U = {
+        a: { value: new THREE.Vector2(0, 0) },
+        b: { value: new THREE.Vector2(0, 0) },
+        band: { value: new THREE.Vector2(52, 72) },
+        over: { value: 0 }
+    };
+
+    function addLodFade(mat, tier) {
+        var prev = mat.onBeforeCompile;
+        mat.onBeforeCompile = function (sh) {
+            if (prev) prev(sh);
+            sh.uniforms.uLodA = LOD_U.a;
+            sh.uniforms.uLodB = LOD_U.b;
+            sh.uniforms.uLodBand = LOD_U.band;
+            sh.uniforms.uLodOver = LOD_U.over;
+            sh.vertexShader = sh.vertexShader
+                .replace('#include <common>', [
+                    '#include <common>',
+                    'uniform vec2 uLodA, uLodB, uLodBand;',
+                    'uniform float uLodOver;',
+                    'varying float vLodT;'
+                ].join('\n'))
+                .replace('#include <begin_vertex>', [
+                    '#include <begin_vertex>',
+                    '#ifdef USE_INSTANCING',
+                    'vec2 lOrig = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xz;',
+                    '#else',
+                    'vec2 lOrig = modelMatrix[3].xz;',
+                    '#endif',
+                    'vec2 lAB = uLodB - uLodA;',
+                    'float lL2 = dot(lAB, lAB);',
+                    'float lPr = lL2 > 1e-4 ? clamp(dot(lOrig - uLodA, lAB) / lL2, 0.0, 1.0) : 0.0;',
+                    'float lDist = length(lOrig - (uLodA + lAB * lPr));',
+                    'vLodT = uLodOver > 0.5 ? 1.0 : smoothstep(uLodBand.x, uLodBand.y, lDist);'
+                ].join('\n'));
+            var cut = tier === 0
+                ? 'if (vLodT > 0.001) { float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn < vLodT) discard; }'
+                : 'if (vLodT < 0.999) { float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn >= vLodT) discard; }';
+            sh.fragmentShader = sh.fragmentShader
+                .replace('#include <common>', '#include <common>\nvarying float vLodT;')
+                .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + cut);
+        };
+        var key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+        mat.customProgramCacheKey = function () { return key + '|lodfade' + tier; };
+        return mat;
+    }
+
+    function segDist2(px, pz, ax, az, bx, bz) {
+        var abx = bx - ax, abz = bz - az;
+        var l2 = abx * abx + abz * abz;
+        var t = l2 > 1e-4 ? ((px - ax) * abx + (pz - az) * abz) / l2 : 0;
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+        var dx = px - (ax + abx * t), dz = pz - (az + abz * t);
+        return dx * dx + dz * dz;
+    }
+
     function buildPineLOD(group) {
         var pool = R.pinePool;
         R.pinePool = null;
@@ -7420,26 +7608,30 @@
                 rC: Math.min(1, p.color.r * 1.35), gC: Math.min(1, p.color.g * 1.35), bC: Math.min(1, p.color.b * 1.35)
             };
         }
-        var crownMat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
-        function makeInst(geo, mat, shadow, depth) {
+        var bark0 = addLodFade(R.surf.pineBark.clone(), 0);
+        var bark1 = addLodFade(R.surf.pineBark.clone(), 1);
+        var crown0 = addLodFade(leafify(new THREE.MeshLambertMaterial({ color: 0xffffff })), 0);
+        var crown1 = addLodFade(leafify(new THREE.MeshLambertMaterial({ color: 0xffffff })), 1);
+        function makeInst(geo, mat, shadow, depth, hasCol) {
             var m = new THREE.InstancedMesh(geo, mat, n);
             m.count = 0;
             m.castShadow = shadow;
             m.receiveShadow = true;
             m.frustumCulled = false;
             if (depth) m.customDepthMaterial = leafDepth();
-            if (mat === crownMat) {
+            if (hasCol) {
                 m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
             }
             group.add(m);
             return m;
         }
-        var t0a = makeInst(scotsTrunkShape(0, 0), R.surf.pineBark, true, false);
-        var c0a = makeInst(treeShape('scots', 0, 0, true), crownMat, true, true);
-        var t0b = makeInst(scotsTrunkShape(1, 0), R.surf.pineBark, true, false);
-        var c0b = makeInst(treeShape('scots', 1, 0, true), crownMat, true, true);
-        var t1 = makeInst(scotsTrunkShape(0, 1), R.surf.pineBark, false, false);
-        var c1 = makeInst(treeShape('scots', 0, 1, true), crownMat, false, true);
+        var t0a = makeInst(scotsTrunkShape(0, 0), bark0, true, false, false);
+        var c0a = makeInst(treeShape('scots', 0, 0, true), crown0, true, true, true);
+        var t0b = makeInst(scotsTrunkShape(1, 0), bark0, true, false, false);
+        var c0b = makeInst(treeShape('scots', 1, 0, true), crown0, true, true, true);
+        var t1 = makeInst(scotsTrunkShape(0, 1), bark1, false, false, false);
+        t1.userData.noSSAO = true;
+        var c1 = makeInst(treeShape('scots', 0, 1, true), crown1, false, true, true);
         t0a.userData.standing = n;
         R.pineLOD = { items: items, t0a: t0a, c0a: c0a, t0b: t0b, c0b: c0b, t1: t1, c1: c1 };
     }
@@ -7464,7 +7656,11 @@
                 v: p.v || 0, mT: mT, mC: mC
             };
         }
-        var crownMat = cardLeaf(R.surf.birchLeaf);
+        var bark0 = addLodFade(R.surf.birchBarkVC.clone(), 0);
+        var bark1 = addLodFade(R.surf.birchBarkVC.clone(), 1);
+        var bCol = R.surf.birchLeaf.color.clone().multiplyScalar(1.35);
+        var crown0 = addLodFade(leafify(new THREE.MeshLambertMaterial({ color: bCol.clone() })), 0);
+        var crown1 = addLodFade(leafify(new THREE.MeshLambertMaterial({ color: bCol.clone() })), 1);
         function makeInst(geo, mat, shadow, depth) {
             var m = new THREE.InstancedMesh(geo, mat, n);
             m.count = 0;
@@ -7475,19 +7671,20 @@
             group.add(m);
             return m;
         }
-        var t0a = makeInst(birchTrunkShape(0, false), R.surf.birchBarkVC, true, false);
-        var c0a = makeInst(treeShape('birch', 0, false, true), crownMat, true, true);
-        var t0b = makeInst(birchTrunkShape(1, false), R.surf.birchBarkVC, true, false);
-        var c0b = makeInst(treeShape('birch', 1, false, true), crownMat, true, true);
-        var t1 = makeInst(birchTrunkShape(0, true), R.surf.birchBarkVC, false, false);
-        var c1 = makeInst(treeShape('birch', 0, true, true), crownMat, false, true);
+        var t0a = makeInst(birchTrunkShape(0, false), bark0, true, false);
+        var c0a = makeInst(treeShape('birch', 0, false, true), crown0, true, true);
+        var t0b = makeInst(birchTrunkShape(1, false), bark0, true, false);
+        var c0b = makeInst(treeShape('birch', 1, false, true), crown0, true, true);
+        var t1 = makeInst(birchTrunkShape(0, true), bark1, false, false);
+        t1.userData.noSSAO = true;
+        var c1 = makeInst(treeShape('birch', 0, true, true), crown1, false, true);
         t0a.userData.standing = n;
         R.birchLOD = { items: items, t0a: t0a, c0a: c0a, t0b: t0b, c0b: c0b, t1: t1, c1: c1 };
     }
 
-    function updateTreeLOD(L, cx, cz, r02, over, hasFrust, sb, colored) {
+    function updateTreeLOD(L, ax, az, bx, bz, rInPad2, rOutPad2, over, hasFrust, sb, colored) {
         if (!L) return;
-        var items = L.items, na = 0, nb = 0, n1 = 0, i, it, dx, dz, d2, inF, inSh;
+        var items = L.items, na = 0, nb = 0, n1 = 0, i, it, d2, inF, inSh, want0, want1;
         var t0aa = L.t0a.instanceMatrix.array, c0aa = L.c0a.instanceMatrix.array;
         var t0ba = L.t0b.instanceMatrix.array, c0ba = L.c0b.instanceMatrix.array;
         var t1a = L.t1.instanceMatrix.array, c1a = L.c1.instanceMatrix.array;
@@ -7496,20 +7693,23 @@
         var c1c = colored ? L.c1.instanceColor.array : null;
         for (i = 0; i < items.length; i++) {
             it = items[i];
-            dx = it.x - cx; dz = it.z - cz; d2 = dx * dx + dz * dz;
-            if (!over && d2 < r02) {
-                // Near shadowing trees: draw if in camera frustum OR inside the
-                // active sun shadow box so off-screen trees still cast shadows.
-                if (hasFrust) {
-                    _cullSph.center.set(it.x, it.y, it.z);
-                    _cullSph.radius = it.r + 5;
-                    inF = _cullFrust.intersectsSphere(_cullSph);
-                    if (!inF) {
-                        inSh = sb && it.x + it.r >= sb.x0 && it.x - it.r <= sb.x1 &&
-                                     it.z + it.r >= sb.z0 && it.z - it.r <= sb.z1;
-                        if (!inSh) continue;
-                    }
+            d2 = over ? Infinity : segDist2(it.x, it.z, ax, az, bx, bz);
+            want0 = !over && d2 < rOutPad2;
+            want1 = over || d2 > rInPad2;
+            if (hasFrust) {
+                _cullSph.center.set(it.x, it.y, it.z);
+                _cullSph.radius = it.r + (want0 ? 5 : 7);
+                inF = _cullFrust.intersectsSphere(_cullSph);
+                if (!inF) {
+                    if (!want0) continue;
+                    inSh = sb && it.x + it.r >= sb.x0 && it.x - it.r <= sb.x1 &&
+                                 it.z + it.r >= sb.z0 && it.z - it.r <= sb.z1;
+                    if (!inSh) continue;
+                    // Shadow-only off-screen tree only needs LOD 0 (LOD 1 never casts shadows).
+                    want1 = false;
                 }
+            }
+            if (want0) {
                 if (it.v === 0) {
                     t0aa.set(it.mT, na * 16); c0aa.set(it.mC, na * 16);
                     if (colored) { c0ac[na * 3] = it.rC; c0ac[na * 3 + 1] = it.gC; c0ac[na * 3 + 2] = it.bC; }
@@ -7519,14 +7719,8 @@
                     if (colored) { c0bc[nb * 3] = it.rC; c0bc[nb * 3 + 1] = it.gC; c0bc[nb * 3 + 2] = it.bC; }
                     nb++;
                 }
-            } else {
-                // Far non-shadowing trees: strictly frustum-culled (with margin
-                // so rapid yaw turns never pop at the screen edges).
-                if (hasFrust) {
-                    _cullSph.center.set(it.x, it.y, it.z);
-                    _cullSph.radius = it.r + 7;
-                    if (!_cullFrust.intersectsSphere(_cullSph)) continue;
-                }
+            }
+            if (want1) {
                 t1a.set(it.mT, n1 * 16); c1a.set(it.mC, n1 * 16);
                 if (colored) { c1c[n1 * 3] = it.rC; c1c[n1 * 3 + 1] = it.gC; c1c[n1 * 3 + 2] = it.bC; }
                 n1++;
@@ -7541,7 +7735,7 @@
         if (colored) L.c0a.instanceColor.needsUpdate = L.c0b.instanceColor.needsUpdate = L.c1.instanceColor.needsUpdate = true;
     }
 
-    function updateLOD(camPos, force, noFrust) {
+    function updateLOD(camPos, force, noFrust, ballPos) {
         if (!camPos) return;
         var cx = camPos.x, cz = camPos.z;
         var want = shellCountFor();
@@ -7554,12 +7748,42 @@
             cam.getWorldDirection(_cullFwd);
             fx = _cullFwd.x; fy = _cullFwd.y; fz = _cullFwd.z;
         }
+        // Compute forward shot/view corridor endpoint [a, b] every frame so the
+        // GPU cross-fade glides at 60 fps and trees ahead of a driver shot are
+        // already LOD 0 before the ball reaches them.
+        var hLen = Math.hypot(fx, fz);
+        var ahead = low ? 14 : 22;
+        var tbx = hLen > 0.05 ? cx + (fx / hLen) * ahead : cx;
+        var tbz = hLen > 0.05 ? cz + (fz / hLen) * ahead : cz;
+        if (ballPos && !over) {
+            var bdx = ballPos.x - cx, bdz = ballPos.z - cz;
+            var bDist = Math.hypot(bdx, bdz);
+            var maxAhead = low ? 24 : 38;
+            if (bDist > ahead) {
+                var sc = Math.min(bDist, maxAhead) / bDist;
+                tbx = cx + bdx * sc;
+                tbz = cz + bdz * sc;
+            }
+        }
+        if (force || !R.lodEnd) {
+            R.lodEnd = { x: tbx, z: tbz };
+        } else {
+            R.lodEnd.x += (tbx - R.lodEnd.x) * 0.18;
+            R.lodEnd.z += (tbz - R.lodEnd.z) * 0.18;
+        }
+        var rIn = low ? 26 : 36, rOut = low ? 38 : 52;
+        LOD_U.a.value.set(cx, cz);
+        LOD_U.b.value.set(R.lodEnd.x, R.lodEnd.z);
+        LOD_U.band.value.set(rIn, rOut);
+        LOD_U.over.value = over ? 1 : 0;
+
         if (!force && R.lodCam && R.lodCam.want === want && R.lodCam.over === over && R.lodCam.low === low && !R.lodCam.noFrust) {
             var mdx = cx - R.lodCam.x, mdz = cz - R.lodCam.z;
+            var edx = R.lodEnd.x - R.lodCam.bx, edz = R.lodEnd.z - R.lodCam.bz;
             var fdot = fx * R.lodCam.fx + fy * R.lodCam.fy + fz * R.lodCam.fz;
-            if (mdx * mdx + mdz * mdz < 9 && fdot > 0.995) return; // < 3 u move and < ~5.7 deg turn
+            if (mdx * mdx + mdz * mdz < 9 && edx * edx + edz * edz < 9 && fdot > 0.995) return; // < 3 u move and < ~5.7 deg turn
         }
-        R.lodCam = { x: cx, z: cz, fx: fx, fy: fy, fz: fz, want: want, over: over, low: low, noFrust: !!noFrust };
+        R.lodCam = { x: cx, z: cz, bx: R.lodEnd.x, bz: R.lodEnd.z, fx: fx, fy: fy, fz: fz, want: want, over: over, low: low, noFrust: !!noFrust };
 
         var hasFrust = !noFrust && !!(cam && cam.projectionMatrix && !R.fold.on);
         if (hasFrust) {
@@ -7568,11 +7792,13 @@
         }
         var sb = sunShadowBounds();
 
-        // 1. 2-tier camera-frustum-culled Scots pine & silver birch LOD.
-        var r0 = low ? 34 : 50;
-        var r02 = r0 * r0;
-        updateTreeLOD(R.pineLOD, cx, cz, r02, over, hasFrust, sb, true);
-        updateTreeLOD(R.birchLOD, cx, cz, r02, over, hasFrust, sb, false);
+        // 1. 2-tier camera-frustum-culled Scots pine & silver birch LOD with
+        //    ±5 u buffer padding around the GPU fade band (> 3 u repack step)
+        //    so instances never appear/vanish while their fade opacity is non-zero.
+        var rInPad = Math.max(0, rIn - 5), rOutPad = rOut + 5;
+        var rInPad2 = rInPad * rInPad, rOutPad2 = rOutPad * rOutPad;
+        updateTreeLOD(R.pineLOD, cx, cz, R.lodEnd.x, R.lodEnd.z, rInPad2, rOutPad2, over, hasFrust, sb, true);
+        updateTreeLOD(R.birchLOD, cx, cz, R.lodEnd.x, R.lodEnd.z, rInPad2, rOutPad2, over, hasFrust, sb, false);
 
         // 2. Single-draw instanced culling (woods, fringe, shrub-cards).
         updateInstCull(cx, cz, over, hasFrust, sb);
@@ -13797,6 +14023,11 @@
         if (theme.air) {
             R.fogNear *= theme.air;
             R.fogFar = Math.min(R.fogFar * theme.air, 280);
+            /* The far end is capped and the near one was not, so on a
+               big estate (Halmstad's, Falsterbo's) the fade began past where
+               it ended, and a fog that runs backwards greys out the whole
+               hole. Every course before them starts its fade short of this. */
+            R.fogNear = Math.min(R.fogNear, R.fogFar * 0.75);
         }
         R.scene.fog = new THREE.Fog(skyTint(theme.fog, weather, false), R.fogNear, R.fogFar);
         /* Everything that is the place rather than the hole — sky, ground
@@ -13840,6 +14071,7 @@
         // frustum-culled cells on all multi-pad long courses (Sveg, Tyresö,
         // Lyngvik, and the 6-hole long courses) for a major draw-call drop.
         var batchLong = !!(hole.open && !sculpted && !R.fold.on && hole.pads.length > 18);
+        // Real estates stitch adjacent ground tiles along shared edges.
         R.estateEdges = G3.realHole(hole) ? estateEdges(hole.pads) : null;
         R.padBatch = batchLong ? {} : null;
         R.shellBatch = batchLong ? {} : null;
@@ -14575,6 +14807,7 @@
         if (T && R.quality !== 'auto') {
             R.liveK = R.liveKMax = T.liveK;
             R.liveMaxW = T.liveMaxW || 1600;
+            if (G3.postfx && G3.postfx.setSSAO) G3.postfx.setSSAO(T.ssao || 0);
             return;
         }
         if (R.autoStep === undefined) R.autoStep = R.liveCoarse ? 1 : 0;
@@ -14583,6 +14816,7 @@
         // A phone's world is narrower than a desktop's at the same rung.
         R.liveMaxW = Math.round(s.maxW * (R.liveCoarse ? 0.85 : 1));
         if (G3.backdrop && G3.backdrop.setAutoBloom) G3.backdrop.setAutoBloom(s.bloom !== false);
+        if (G3.postfx && G3.postfx.setSSAO) G3.postfx.setSSAO(s.ssao || 0);
     }
 
     function setAutoStep(n) {
@@ -18238,7 +18472,7 @@
             }
         }
         atmosphere(dt);
-        updateLOD(R.camera.position, false);
+        updateLOD(R.camera.position, false, false, world && world.ball);
         placeMarkers(world.hole, world.ball);
 
         // The weather runs off the camera, so it is stepped after the camera
@@ -18352,7 +18586,7 @@
         if (R.cullChunks && R.cullChunks.length && R.camera && !R.fold.on) updateCullChunks(R.camera);
         var rest = shadowRests(world);
         if (rest) R.renderer.shadowMap.autoUpdate = false;
-        var drawn = R.fx && G3.postfx.render(R.scene, R.camera, R.live ? null : sunOnScreen(), dt, front);
+        var drawn = R.fx && G3.postfx.render(R.scene, R.camera, R.live ? null : sunOnScreen(), dt, front, !!R.fold.on);
         if (!drawn) {
             R.renderer.setRenderTarget(null);
             R.renderer.render(R.scene, R.camera);
