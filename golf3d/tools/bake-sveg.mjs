@@ -45,10 +45,10 @@ const STEP = opt('step', 0.5);
 const TALUS = opt('talus', 0.5);
 const LONG_M = 5.5;
 // Greens are levelled only out to their grown circle and a short collar, then
-// eased back into the scan over GREEN_EASE. Within GREEN_BANK of that circle
-// the mown ground may fall at BANK_GRADE (owner, 2026-12-15: a perched green
-// like 2 read as a wide flat table next to the Laser Forest model).
-const GREEN_PAD = 0.3, GREEN_EASE = 1.6, GREEN_BANK = 3, BANK_GRADE = 0.3;
+// eased back into the scan over GREEN_EASE, so a perched green keeps its bank
+// (owner, 2026-12-15: green 2 read as a wide flat table next to the Laser
+// Forest model). Mown banks still keep the fairway grade, which holds a ball.
+const GREEN_PAD = 0.3, GREEN_EASE = 1.6;
 const REPORT = args.includes('--report');
 const DRY = args.includes('--dry');
 const DUMP_ASSETS = args.includes('--dump-assets');
@@ -696,15 +696,6 @@ for (let i = 0; i < limits.length; i++) {
     if (x > 3 && x < 10 && z > 21 && z < 27) limits[i] = STEP * 0.09;
     if (x > 11 && x < 30 && z > 10 && z < 25) limits[i] = STEP * 0.128;
 }
-// The bank round each green keeps its fall.
-NEW_HOLES.forEach(g => {
-    const [cx, cz, rx, rz] = g.green, R = Math.max(rx, rz) + GREEN_PAD;
-    for (let i = 0; i < limits.length; i++) {
-        const x = BOX.x0 + (i % nx) * STEP, z = BOX.z0 + Math.floor(i / nx) * STEP;
-        const d = Math.hypot(x - cx, z - cz) - R;
-        if (d > 0 && d < GREEN_BANK) limits[i] = Math.max(limits[i], STEP * BANK_GRADE);
-    }
-});
 passes += ease(h, pin);
 finishGrades(h, nx, limits, pin);
 
