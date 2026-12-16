@@ -752,6 +752,7 @@
             state.course.holes[i].place.next = state.course.holes[i + 1].place.world;
         }
         var hole = state.course.holes[i];
+        if (G3.camTune && G3.camTune.forHole) G3.camTune.forHole(hole);
         state.holeIndex = i;
         state.strokes = 0;
         // Only x/z: createWorld puts the ball on top of the pad, and the tee's
