@@ -487,7 +487,7 @@ size, ball too"): a 42.7 mm ball, the club at address, and a 2.15 m flagstick
 with a 0.53 x 0.30 m cloth over the playing surface. The cup is cheated up from
 108 mm to 150 mm (3.5 balls across, 4 inches deep; owner, 2026-12-16) so firm
 putts drop fairly on a phone screen, the putter tops out at 22 m on a flat
-green instead of 45 m, and shot playback runs at 60% (`CONFIG.REAL_PLAYBACK`).
+green instead of 45 m, and shot playback runs at 48% (`CONFIG.REAL_PLAYBACK`).
 `CONFIG.REAL_M` holds the dimensions in metres. Course distances stay in
 surveyed metres. A rolling ball crossing the lip must enter free fall even when
 the cup is shallower than the ordinary step-down threshold. Test a 1.5 m putt
