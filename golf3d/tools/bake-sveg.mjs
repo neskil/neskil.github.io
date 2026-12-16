@@ -44,6 +44,11 @@ const EXAG = opt('exag', 2.5);
 const STEP = opt('step', 0.5);
 const TALUS = opt('talus', 0.5);
 const LONG_M = 5.5;
+// Greens are levelled only out to their grown circle and a short collar, then
+// eased back into the scan over GREEN_EASE. Within GREEN_BANK of that circle
+// the mown ground may fall at BANK_GRADE (owner, 2026-12-15: a perched green
+// like 2 read as a wide flat table next to the Laser Forest model).
+const GREEN_PAD = 0.3, GREEN_EASE = 1.6, GREEN_BANK = 3, BANK_GRADE = 0.3;
 const REPORT = args.includes('--report');
 const DRY = args.includes('--dry');
 const DUMP_ASSETS = args.includes('--dump-assets');
@@ -388,9 +393,10 @@ NEW_HOLES.forEach((g, i) => {
 flats.push({ cx: RED_MAT[0], cz: RED_MAT[1], rx: 1.2, rz: 1.2, ease: 2.0, p: plane(RED_MAT[0], RED_MAT[1], 1.2, 0.012), what: 'red mat' });
 NEW_HOLES.forEach((g, i) => {
     const [cx, cz, rx, rz] = g.green;
-    const p = plane(cx, cz, Math.max(rx, rz) + 1.2, 0);
+    const R = Math.max(rx, rz) + GREEN_PAD; // growGreens makes them round
+    const p = plane(cx, cz, R, 0);
     p.c = Math.round(p.c * 100) / 100; // exact Uint16 step so CUP_FLAT has 0 quantization jitter
-    flats.push({ cx, cz, rx: rx + 1.5, rz: rz + 1.5, ease: 4.0, p, what: 'green ' + (i + 1) });
+    flats.push({ cx, cz, rx: R, rz: R, ease: GREEN_EASE, p, what: 'green ' + (i + 1) });
 });
 
 const pin = new Uint8Array(nx * nz);
@@ -409,7 +415,7 @@ for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
         // Only hold the actual playing surfaces fixed. Let the apron
         // between the second mat and green one relax to a walkable grade.
         if (f.what.startsWith('green')) {
-            if (d <= -0.77) pin[k * nx + i] = 2 + flats.indexOf(f);
+            if (d <= 0) pin[k * nx + i] = 2 + flats.indexOf(f);
             else if (pin[k * nx + i] >= 2 + NEW_HOLES.length + 1) v = previous;
         } else if (d <= (f.what === 'tee 3' || f.what === 'tee 6' ? -0.08 : -0.77)) pin[k * nx + i] = 2 + flats.indexOf(f);
     }
@@ -690,6 +696,15 @@ for (let i = 0; i < limits.length; i++) {
     if (x > 3 && x < 10 && z > 21 && z < 27) limits[i] = STEP * 0.09;
     if (x > 11 && x < 30 && z > 10 && z < 25) limits[i] = STEP * 0.128;
 }
+// The bank round each green keeps its fall.
+NEW_HOLES.forEach(g => {
+    const [cx, cz, rx, rz] = g.green, R = Math.max(rx, rz) + GREEN_PAD;
+    for (let i = 0; i < limits.length; i++) {
+        const x = BOX.x0 + (i % nx) * STEP, z = BOX.z0 + Math.floor(i / nx) * STEP;
+        const d = Math.hypot(x - cx, z - cz) - R;
+        if (d > 0 && d < GREEN_BANK) limits[i] = Math.max(limits[i], STEP * BANK_GRADE);
+    }
+});
 passes += ease(h, pin);
 finishGrades(h, nx, limits, pin);
 
