@@ -4017,13 +4017,13 @@
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
             btn.classList.toggle('on', on);
         });
-        var test = hole.estate.course === 'sveg' && G3.svegRelief;
-        $('sveg-compare').hidden = !test;
-        if (test) {
-            var other = 3 - G3.svegRelief;
-            $('sveg-compare').href = '?course=sveg&hole=' + (state.holeIndex + 1) + '&relief=' + other + '&fly=0&weather=clear';
-            $('sveg-compare').textContent = 'Play this hole at ' + other + '× in a new tab';
-        }
+        // The way back to each bake's exaggerated hills (courses.js → G3.realRelief).
+        var built = G3.realRelief === 'built';
+        $('sveg-compare').hidden = false;
+        $('sveg-compare').removeAttribute('target');
+        $('sveg-compare').href = '?course=' + state.course.id + '&hole=' + (state.holeIndex + 1) +
+            '&relief=' + (built ? '1' : 'built') + '&fly=0';
+        $('sveg-compare').textContent = built ? 'Hills: as built \u00b7 switch to true height' : 'Hills: true height \u00b7 switch to as built';
     }
 
     function chooseRealBag(name) {
@@ -4567,7 +4567,6 @@
        course's, and that course is where you would go to play the rest. */
     function courseLabel() {
         var c = state.course;
-        if (c.id === 'sveg' && G3.svegRelief) return c.name + ' · ' + G3.svegRelief + '×';
         // Endless says which world the hole is riding through now.
         if (c.isEndless) {
             var hp = c.holes[state.holeIndex].place;
@@ -12047,7 +12046,11 @@
 
     function boot() {
         var q = params();
-        if (q.course === 'sveg' && (q.relief === '1' || q.relief === '2')) G3.svegRelief = +q.relief;
+        // Real-course hill height: ?relief=1|built switches it and is remembered.
+        try {
+            if (q.relief === '1' || q.relief === 'built') localStorage.setItem('g3-real-relief', q.relief);
+            if (localStorage.getItem('g3-real-relief') === 'built') G3.realRelief = 'built';
+        } catch (e) { if (q.relief === 'built') G3.realRelief = 'built'; }
         try { if (localStorage.getItem(REAL_BAG_KEY) === 'scratch') G3.realBag = 'scratch'; } catch (e) { /* default */ }
         ['bogey', 'scratch'].forEach(function (name) {
             $('bag-' + name).addEventListener('click', function () { chooseRealBag(name); });
