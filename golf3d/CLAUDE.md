@@ -435,6 +435,11 @@ looks like one hole on a big lawn.
   smooth follow (`STEADY: true`, `PUTT_FOLLOW: true`) on `G3.realHole(hole)`,
   wide `Chase` (`STEADY: false`, `PUTT_FOLLOW: false`) on other long-game
   courses; explicit presets (`Chase`, `Follow`, etc.) stay fixed across styles.
+  `STEADY: true` is the v1.417.0 flight camera (render.js `flightCam`: lag,
+  pull-back, lens spline, bank, brake, per club), so it is real courses' Default
+  and the `Follow` preset. The owner, 2026-12-16, offered it for the other long
+  courses too: "Keep the original long game for now" — leave their Default on
+  the wide Chase until asked.
 - **An endless hole moves; a tour hole does not.** A place with `drift`
   (endless.js) is re-anchored every frame along its world's flight and can
   change world mid-hole (`g3-world-cross`), so anything that caches a hole's
