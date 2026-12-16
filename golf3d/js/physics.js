@@ -61,7 +61,8 @@
         return C.SIT[kind] !== undefined ? C.SIT[kind] : C.SIT_DEFAULT;
     }
     // The steepest lie this surface will hold a stopped ball on. See CONFIG.HOLD.
-    function holdOf(kind) {
+    function holdOf(kind, hole) {
+        if (hole && C.REAL_HOLD && C.REAL_HOLD[kind] !== undefined && G3.realHole(hole)) return C.REAL_HOLD[kind];
         return C.HOLD[kind] !== undefined ? C.HOLD[kind] : C.HOLD_DEFAULT;
     }
 
@@ -3138,9 +3139,9 @@
        surface has nothing to add to the pure drag. */
     var _seg = { v: 0, cover: 0, t: 0 };
     var _run = { v: 0, cover: 0 };
-    function runOut(kind, grav, s0, dt, turf, out) {
+    function runOut(kind, grav, s0, dt, turf, out, hole) {
         var a = -lnFrictionOf(kind), c = rollOf(kind), sit = turf ? sitOf(kind) : 0;
-        var h = sit > 0 ? grav * holdOf(kind) : 0;
+        var h = sit > 0 ? grav * holdOf(kind, hole) : 0;
         var vx = h > c ? sit * (1 - c / h) : 0;       // where sitting down takes over
         if (c <= 0 && vx <= 0) return false;
         var v = s0, left = dt, cover = 0;
@@ -3272,7 +3273,7 @@
                    travel are rewritten as the factors of v0 that this step
                    keeps and covers, so nothing below has to know. */
                 var s0 = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
-                if (s0 > 1e-9 && runOut(pad.kind, grav, s0, dt, !!hole.long, _run)) {
+                if (s0 > 1e-9 && runOut(pad.kind, grav, s0, dt, !!hole.long, _run, hole)) {
                     travel = _run.cover / s0;
                     decay = _run.v / s0;
                 }
@@ -3621,7 +3622,7 @@
                     wellSlope += Math.sqrt(mr.x * mr.x + mr.z * mr.z) / grav;
                 }
                 settled = (lie && !lie.pad.push && !lie.pad.turn &&
-                        slopeAt(lie.pad, b.x, b.z) + wellSlope <= holdOf(lie.pad.kind)) ||
+                        slopeAt(lie.pad, b.x, b.z) + wellSlope <= holdOf(lie.pad.kind, hole)) ||
                     world.slowFor > C.STUCK;
             } else {
                 settled = world.slowFor > C.SLOPE_SETTLE;

@@ -142,6 +142,11 @@ G3.CONFIG = {
         cup: 4         // and the bottom of the hole holds anything at all
     },
     HOLD_DEFAULT: 0.22,
+    /* Home Turf grips harder (owner, 2026-12-16: "raise the grip"). Its
+       greens keep the fall of the laser scan rather than being levelled,
+       so they run slower and hold on that fall. A ball can still roll off a
+       green and down its bank. physics.holdOf(kind, hole) reads this. */
+    REAL_HOLD: { green: 0.3, fairway: 0.42, rough: 0.55, sand: 0.85 },
 
     /* Turf sitting a slow ball down: the speed, per surface, under which the
        ground starts to take hold of a ball. Below it the rolling resistance

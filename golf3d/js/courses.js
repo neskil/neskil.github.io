@@ -11338,12 +11338,13 @@
         H.forEach(function (h) {
             var g = h.green;
             keeps.push(keep(h.tee.x, h.tee.z, TEE_FLAT), keep(h.cup.x, h.cup.z, CUP_FLAT));
-            // A broad high left tier on 4 drains to the low right collar.
-            var tiers = h === H[3] ? [
-                terrace(g[0] - 1.55, h.cup.z, 1.85, 5.1, h.rise),
-                hill(g[0] - 4.95, g[1], 2.62, 0.21), hill(g[0] + 4.95, g[1], 2.5, -0.075)
-            ] : [terrace(h.cup.x, h.cup.z, 1.4, 2.85, h.rise)];
-            var gp = sculptGreen(turfHost, inlay(ground, g[0], g[1], g[2], grn, g[3]), tiers);
+            /* The scan is the green's shape (owner, 2026-12-16): the bake
+               levels only a pocket round the pin and keeps the rest of the
+               fall, under CONFIG.REAL_HOLD.green, so no tiers are drawn on
+               top of it. */
+            var gp = inlay(ground, g[0], g[1], g[2], grn, g[3]);
+            gp.res = 0.32;
+            gp.sculpted = true;
             gp.layer = 1;
             gp.grown = true; // Sized for its levelled footprint in the scan.
             inlays.push(gp);

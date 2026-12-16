@@ -2222,8 +2222,8 @@
                             h.cup.z + Math.sin(ang3) * A.CUP_PATCH));
                     }
                     assert(tag + ': the ground beside the cup will hold a ball',
-                        worstLie <= P.holdOf(own.kind),
-                        'slope ' + worstLie.toFixed(3) + ' against ' + P.holdOf(own.kind));
+                        worstLie <= P.holdOf(own.kind, h),
+                        'slope ' + worstLie.toFixed(3) + ' against ' + P.holdOf(own.kind, h));
                 }
 
                 // Neither end may be inside a wall — a cup buried in a rail
@@ -2579,7 +2579,10 @@
                                to the floor, which is what a bunker face does —
                                so it is held to PIT.face; its floor is checked
                                below. Every other bunker holds where it lands. */
-                            g = P.slopeAt(p, x, z) * (p.pit ? C.HOLD.sand / A.PIT.face : 1);
+                            /* Home Turf's sand grips harder (CONFIG.REAL_HOLD):
+                               measured against what it holds, in HOLD.sand. */
+                            g = P.slopeAt(p, x, z) * (p.pit ? C.HOLD.sand / A.PIT.face : 1) *
+                                C.HOLD.sand / P.holdOf('sand', entry.hole);
                             if (g > worstSandGrad) {
                                 worstSandGrad = g;
                                 sandGradName = entry.course.id + '/' + entry.hole.name;
@@ -2956,7 +2959,7 @@
                     for (x = p.x; x <= p.x + p.w + 1e-9; x += step) {
                         for (z = p.z; z <= p.z + p.d + 1e-9; z += step) {
                             if (!P.padContains(p, x, z)) continue;
-                            g = P.slopeAt(p, x, z) / P.holdOf(p.kind);
+                            g = P.slopeAt(p, x, z) / P.holdOf(p.kind, entry.hole);
                             if (g > worstRoll) {
                                 worstRoll = g;
                                 rollName = entry.course.id + '/' + entry.hole.name + ' (' + p.kind + ')';
@@ -3307,18 +3310,25 @@
 
                Both are measured inside the boundary, because ground outside
                the stakes is country rather than golf course. */
+            /* Home Turf's greens are the laser scan's own (bake-sveg.mjs), so
+               they keep its fall: each has to hold a ball on at least
+               REAL_GREEN_HELD of its surface rather than everywhere (owner,
+               2026-12-16), at the grip CONFIG.REAL_HOLD gives it. */
+            var REAL_GREEN_HELD = 0.7, leastHeld = 1, leastHeldAt = '';
             var worstMown = 0, mownAt = '', mownKinds = 0, seenMownSlopes = new Set();
             ALL.forEach(function (entry) {
                 var h = entry.hole;
                 if (h.estate && seenMownSlopes.has(h.pads)) return;
                 if (h.estate) seenMownSlopes.add(h.pads);
+                var real = G3.realHole(h);
                 h.pads.forEach(function (p) {
-                    if (!hasRelief(p)) return;
+                    var realGreen = real && p.kind === 'green' && p.inlay;
+                    if (!hasRelief(p) && !realGreen) return;
                     var mown = p.kind === 'green' ||
                         (p.kind === 'fairway' && h.shaped);
                     if (!mown) return;
                     mownKinds++;
-                    var hold = P.holdOf(p.kind), x, z, g;
+                    var hold = P.holdOf(p.kind, h), x, z, g, cells = 0, held = 0;
                     for (x = p.x; x <= p.x + p.w + 1e-9; x += 0.3) {
                         for (z = p.z; z <= p.z + p.d + 1e-9; z += 0.3) {
                             if (!P.padContains(p, x, z)) continue;
@@ -3332,12 +3342,20 @@
                                 return q.inlay && q.kind === 'sand' && q.pit && P.padContains(q, x, z);
                             })) continue;
                             g = P.slopeAt(p, x, z) / hold;
+                            cells++;
+                            if (g <= 1) held++;
+                            if (realGreen) continue;
                             if (g > worstMown) {
                                 worstMown = g;
                                 mownAt = entry.course.id + '/' + h.name +
                                     ' (' + p.kind + ' at ' + x.toFixed(1) + ', ' + z.toFixed(1) + ')';
                             }
                         }
+                    }
+                    if (realGreen && cells && held / cells < leastHeld) {
+                        leastHeld = held / cells;
+                        leastHeldAt = entry.course.id + '/' + h.name + ' (green at ' +
+                            (p.x + p.w / 2).toFixed(1) + ', ' + (p.z + p.d / 2).toFixed(1) + ')';
                     }
                 });
             });
@@ -3346,6 +3364,8 @@
             assert('a green — and a written fairway — holds a ball everywhere on it',
                 worstMown <= 1, mownAt + ' is at ' +
                 (worstMown * 100).toFixed(0) + '% of what its surface can hold');
+            assert('and a Home Turf green holds a ball on at least 70% of it',
+                leastHeld >= REAL_GREEN_HELD, leastHeldAt + ' holds on ' + (leastHeld * 100).toFixed(0) + '%');
 
             /* ── and the long game has ground on it ──────────────────────
 
@@ -3488,7 +3508,7 @@
                 var h = entry.hole;
                 var lie = P.surfaceUnder(h, h.cup.x + C.HOLE_R + 0.1, h.cup.z, Infinity);
                 if (!lie) return;
-                var g2 = P.slopeAt(lie.pad, h.cup.x + C.HOLE_R + 0.1, h.cup.z) / P.holdOf(lie.pad.kind);
+                var g2 = P.slopeAt(lie.pad, h.cup.x + C.HOLE_R + 0.1, h.cup.z) / P.holdOf(lie.pad.kind, h);
                 if (g2 > worstLie) {
                     worstLie = g2;
                     worstLieName = entry.course.id + '/' + entry.hole.name + ' (' + lie.pad.kind + ')';
