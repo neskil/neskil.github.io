@@ -11572,9 +11572,11 @@
             var cup = { x: g[0] + cupDx, z: g[1] + cupDz };
             var tee = { x: h.tee[0], z: h.tee[1] };
             keeps.push(keep(tee.x, tee.z, TEE_FLAT), keep(cup.x, cup.z, CUP_FLAT));
-            var gp = sculptGreen(turfHost, inlay(ground, g[0], g[1], g[2], grn, i === 14 ? 1.83 : g[3]), [
-                terrace(cup.x, cup.z, 1.4, 2.75, 0.15 + (i % 3) * 0.018)
-            ]);
+            /* The scan is the green's shape (owner, 2026-12-16): bake-tyreso
+               levels only a pocket round this pin, so no tier on top. */
+            var gp = inlay(ground, g[0], g[1], g[2], grn, i === 14 ? 1.83 : g[3]);
+            gp.res = 0.32;
+            gp.sculpted = true;
             gp.layer = 1;
             gp.grown = true; // Sized for its levelled footprint in the scan.
             inlays.push(gp);
