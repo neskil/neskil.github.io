@@ -3189,8 +3189,21 @@
         var others = inlays.filter(function (p) { return p.kind !== 'sand'; });
         function clear(x, z) {
             var k, p, any = false;
-            for (k = 0; k < others.length; k++) if (P.padContains(others[k], x, z)) return false;
             if (P.waterAt(h, x, z)) return false;
+            if (h.padRows && P.holePadsAt) {
+                var near = P.holePadsAt(h, x, z);
+                for (k = 0; k < near.length; k++) {
+                    p = near[k];
+                    if (p.inlay) {
+                        if (p.kind !== 'sand' && P.padContains(p, x, z)) return false;
+                    } else if (P.padContains(p, x, z)) {
+                        if ((p.kind !== 'rough' && p.kind !== 'fairway') || p.stands || p.oob) return false;
+                        any = true;
+                    }
+                }
+                return any;
+            }
+            for (k = 0; k < others.length; k++) if (P.padContains(others[k], x, z)) return false;
             for (k = 0; k < ground.length; k++) {
                 p = ground[k];
                 if (!P.padContains(p, x, z)) continue;
@@ -3319,8 +3332,22 @@
 
         function ok(x, z, grad) {
             var k, p, any = false;
-            for (k = 0; k < inlays.length; k++) if (P.padContains(inlays[k], x, z)) return false;
             if (P.waterAt(h, x, z)) return false;
+            if (h.padRows && P.holePadsAt) {
+                var near = P.holePadsAt(h, x, z);
+                for (k = 0; k < near.length; k++) {
+                    p = near[k];
+                    if (p.inlay) {
+                        if (P.padContains(p, x, z)) return false;
+                    } else if (P.padContains(p, x, z)) {
+                        if ((p.kind !== 'rough' && p.kind !== 'fairway') || p.stands || p.oob) return false;
+                        if (P.slopeAt(p, x, z) + grad > (C.HOLD[p.kind] || C.HOLD_DEFAULT) * 0.9) return false;
+                        any = true;
+                    }
+                }
+                return any;
+            }
+            for (k = 0; k < inlays.length; k++) if (P.padContains(inlays[k], x, z)) return false;
             for (k = 0; k < ground.length; k++) {
                 p = ground[k];
                 if (!P.padContains(p, x, z)) continue;
@@ -3384,13 +3411,15 @@
            finished ground and take out any lip that leaves grass steeper
            than it holds a ball on, until none does. */
         function tooSteep(m) {
+            var useGrid = !!(h.padRows && P.holePadsAt);
             for (var k = 0; k < 24; k++) {
                 for (var t = 0; t <= 1.001; t += 0.25) {
                     var x = m.cx + Math.cos(k / 24 * Math.PI * 2) * m.r * t;
                     var z = m.cz + Math.sin(k / 24 * Math.PI * 2) * m.r * t;
-                    for (var j = 0; j < ground.length; j++) {
-                        var g = ground[j];
-                        if (g.stands || g.oob || !P.padContains(g, x, z)) continue;
+                    var list = useGrid ? P.holePadsAt(h, x, z) : ground;
+                    for (var j = 0; j < list.length; j++) {
+                        var g = list[j];
+                        if (g.inlay || g.stands || g.oob || !P.padContains(g, x, z)) continue;
                         if (P.slopeAt(g, x, z) > (C.HOLD[g.kind] || C.HOLD_DEFAULT) * 0.96) return true;
                     }
                 }
@@ -11367,9 +11396,10 @@
         trees = clearLaserGreens(trees, inlays);
         seatLaserTurf(ground, all);
         laserBanks(all, water);
-        lips({ pads: all, water: water, estate: { keeps: keeps } });
+        var padRows = laserCells(all, 0.01);
+        lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps } });
         svegMemo = { pads: all, water: water, trees: trees, keeps: keeps, fence: S.fence,
-            padRows: laserCells(all, 0.01), treeRows: laserCells(trees, 1) };
+            padRows: padRows, treeRows: laserCells(trees, 1) };
         return svegMemo;
     }
 
@@ -11631,12 +11661,13 @@
                 bank(x, w.z); bank(x, w.z + w.d); bank(w.x, z); bank(w.x + w.w, z);
             }
         });
-        lips({ pads: all, water: water, estate: { keeps: keeps } });
+        var padRows = laserCells(all, 0.01);
+        lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps } });
 
         tyresoMemo = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps,
             fence: TG ? TG.fence : [], decor: estateDecor,
-            padRows: laserCells(all, 0.01), treeRows: laserCells(trees, 1)
+            padRows: padRows, treeRows: laserCells(trees, 1)
         };
         return tyresoMemo;
     }
@@ -11797,10 +11828,11 @@
                 bank(x, w.z); bank(x, w.z + w.d); bank(w.x, z); bank(w.x + w.w, z);
             }
         });
-        lips({ pads: all, water: water, estate: { keeps: keeps } });
+        var padRows = laserCells(all, 0.01);
+        lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps } });
         autoMemo[id] = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps, fence: TG.fence,
-            padRows: laserCells(all, 0.01), treeRows: laserCells(trees, 1)
+            padRows: padRows, treeRows: laserCells(trees, 1)
         };
         return autoMemo[id];
     }
@@ -12553,14 +12585,14 @@
             lat: 59.2503, lon: 18.2348   // SWEREF 99 TM N 6572400 E 684449
         }
     ];
-    /* How far a real course has been taken, as a number the picker shows
-       (the owner, v1.410.0: "1 automated, 2 extra passes, 3 hand curated").
-       Every real course carries `quality`; the club's pin shows its best.
-       REAL-COURSES.md → "Quality" says what earns each number. */
+    /* How far a real course has been taken, as an icon chip the picker shows
+       (1 Raw scan, 2 Refined, 3 Hand-tuned). Every real course carries
+       `quality`; the club's pin shows its best. REAL-COURSES.md → "Quality"
+       says what earns each tier. */
     G3.REAL_QUALITY = {
-        1: { name: 'Automated', blurb: 'Built by the course pipeline from Lantmäteriet\'s laser scan and the club\'s holes as mapped on OpenStreetMap. No hand passes yet.' },
-        2: { name: 'Extra passes', blurb: 'Built from the laser scan, then reworked by hand: water, bunkers, trees and greens checked against the club\'s guide and the aerials.' },
-        3: { name: 'Hand-curated', blurb: 'Curated hole by hole from the laser scan, the club\'s guide and photos from the course, and checked against the real card.' }
+        1: { name: 'Raw scan', blurb: 'Untested automated import from Lantmäteriet\'s laser scan and OpenStreetMap — tees, greens, bunkers and hazards have not been checked yet.' },
+        2: { name: 'Refined', blurb: 'Built from the laser scan, then refined against aerials and the club\'s guide: water, bunkers, trees and greens checked, not yet playtested.' },
+        3: { name: 'Hand-tuned', blurb: 'Tuned hole by hole from the laser scan, the club\'s guide and photos, with owner layout input and playtest notes.' }
     };
     G3.realQuality = function (course) {
         var q = course && course.quality;

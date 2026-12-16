@@ -8491,41 +8491,39 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
     .rm-pin.on .rm-ring { opacity: 0.8; }
 }
 
-/* A real course's quality (v1.410.0): a numbered chip, 1 automated, 2
-   extra passes, 3 hand-curated (G3.REAL_QUALITY). Gold only for the top
-   rung, the way stars are; the lower two are the shelf's own tint, the
-   first of them only outlined. */
+/* A real course's quality: an icon chip, 1 Raw scan (amber warning),
+   2 Refined (lime), 3 Hand-tuned (gold) (G3.REAL_QUALITY). */
 .rq {
     display: inline-grid;
     place-items: center;
     flex: none;
-    min-width: 1.15em;
-    height: 1.15em;
+    width: 1.3em;
+    height: 1.3em;
     margin-right: 0.35em;
-    padding: 0 0.15em;
-    font-size: 0.72rem;
+    padding: 0.12em;
+    font-size: 0.78rem;
     font-style: normal;
-    font-weight: 800;
     line-height: 1;
-    font-variant-numeric: tabular-nums;
-    vertical-align: 0.05em;
+    vertical-align: -0.14em;
     border-radius: 3px;
     color: var(--cg-tint, #a3e635);
     border: 1px solid color-mix(in srgb, var(--cg-tint, #a3e635) 70%, transparent);
 }
+.rq svg { display: block; width: 100%; height: 100%; }
 /* Doubled classes: the chip sits inside rules that colour every <i> (the
    club head's star count is one). */
-.rq.rq-1 { color: var(--cg-tint, #a3e635); }
+.rq.rq-1 { color: #f59e0b; border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.12); }
 .rq.rq-2 { color: #1a1712; background: var(--cg-tint, #a3e635); border-color: transparent; }
 .rq.rq-3 { color: #1a1712; background: var(--gold); border-color: transparent; }
 .rq-name { font-size: 0.74rem; color: var(--ink-dim); }
 /* On a card it sits beside the shelf's tag, over the plan. */
-.world-sky .rq { position: absolute; right: 0.3rem; top: 0.3rem; z-index: 1; margin: 0; --cg-tint: var(--w-tint); background-color: rgba(18, 16, 12, 0.72); }
+.world-sky .rq { position: absolute; right: 0.3rem; top: 0.3rem; z-index: 1; margin: 0; --cg-tint: var(--w-tint); background-color: rgba(18, 16, 12, 0.78); }
+.world-sky .rq-1 { color: #f59e0b; border-color: rgba(245, 158, 11, 0.65); }
 .world-sky .rq-2 { background: var(--w-tint, #a3e635); }
 .world-sky .rq-3 { background: var(--gold); }
 .rm-legend { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-top: 0.15rem; }
 .rm-legend > span { display: inline-flex; align-items: center; }
-.rm-tag .rq { font-size: 0.62rem; margin-right: 0.3em; }
+.rm-tag .rq { font-size: 0.68rem; margin-right: 0.3em; vertical-align: -0.15em; }
 .rm-club-meta .rq-name { color: inherit; font-size: inherit; }
 .md-quality { display: flex; align-items: baseline; gap: 0.1rem; margin: -0.2rem 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--ink-dim); }
 .md-quality .rq-name { color: var(--ink); font-weight: 600; margin-right: 0.45em; white-space: nowrap; }

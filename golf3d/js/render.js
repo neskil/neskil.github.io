@@ -2550,6 +2550,7 @@
                     alphaToCoverage: true
                 });
                 mat.defines = { TURF_A2C: '' };
+                if (kind === 'rough' && grassStyle === GRASS.real) mat.defines.REAL_ROUGH = '';
                 /* What that layer has to be multiplied by to arrive at the
                    stack's far colour, which is the only way a per-layer
                    material can converge on a colour that is not its own. */
@@ -2664,11 +2665,11 @@
             pineLower: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x4b3f36).multiplyScalar(1 - wet * 0.2) }),
             pineUpper: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x98603c).multiplyScalar(1 - wet * 0.2) }),
             pineBark: new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0xffffff).multiplyScalar(1 - wet * 0.2) }),
-            pineLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x3a5b33).multiplyScalar(1 - wet * 0.22) }),
+            pineLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x43673d).multiplyScalar(1 - wet * 0.22) }),
             pineLeaves: [
-                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2e4d2d).multiplyScalar(1 - wet * 0.22) }),
-                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x3a5b33).multiplyScalar(1 - wet * 0.22) }),
-                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x476839).multiplyScalar(1 - wet * 0.22) })
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x365b36).multiplyScalar(1 - wet * 0.22) }),
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x44683e).multiplyScalar(1 - wet * 0.22) }),
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x527646).multiplyScalar(1 - wet * 0.22) })
             ],
             // A fir's needles, darker and bluer than any broadleaf (addTree).
             fir: new THREE.MeshLambertMaterial({
@@ -2841,9 +2842,9 @@
                 sway: { green: 0.045, fairway: 0.065, rough: 0.10 } },
         // The closer Home Turf camera resolves individual blades. Keep
         // the mower bands in world space and shrink only the blade sheet.
-        real: { height: { green: 0.003, fairway: 0.008, rough: 0.032 },
+        real: { height: { green: 0.003, fairway: 0.008, rough: 0.042 },
                 sway: { green: 0.0008, fairway: 0.002, rough: 0.008 },
-                tile: { green: 0.19, fairway: 0.19, rough: 0.26 },
+                tile: { green: 0.19, fairway: 0.19, rough: 0.31 },
                 contrast: { green: 0.46, fairway: 0.52, rough: 0.52 } },
         long: { height: { green: 0.022, fairway: 0.04, rough: 0.2 },
                 sway: { green: 0.008, fairway: 0.016, rough: 0.08 } }
@@ -4358,7 +4359,8 @@
        `aLeaf` — 1 for foliage, which the instance colour tints, 0 for bark,
        which keeps its own brown — so a whole tree, trunk and all, is one
        instanced draw. Sizes are a tree one unit tall standing on y = 0. */
-    var ATLAS_CELL = { leaf: [0, 0.5, 0.25, 1], bough: [0.25, 0.5, 0.5, 1], scots: [0.75, 0.5, 1, 1], solid: [0.5625, 0.5625, 0.5625, 0.5625] };
+    var ATLAS_CELL = { leaf: [0, 0.5, 0.25, 1], bough: [0.25, 0.5, 0.5, 1], scots: [0.75, 0.5, 1, 1], solid: [0.5625, 0.5625, 0.5625, 0.5625],
+        pad: [0, 0, 0.25, 0.5], rosette: [0.25, 0, 0.5, 0.5] };
     var _atlas = null;
     function leafAtlas() {
         if (_atlas) return _atlas;
@@ -4447,6 +4449,52 @@
             }
         }
         g.restore();
+        /* Scots pine needle clusters (v1.413, from the owner's Sveg photos):
+           two rounded 128×128 needle-tuft clouds in the bottom row (`pad` and
+           `rosette`). Each is a dense, bushy mass of chunky radiating pine
+           shoots — opaque in the middle so mipmaps never turn to dark dust at
+           distance, ragged with spiky needle tufts around the rim, lit warm on
+           top and shaded underneath without crushing to black. */
+        function brush(cx, cy, rr, n, lo, hi) {
+            g.fillStyle = shade(lo + 0.05);
+            g.beginPath(); g.arc(cx, cy, rr * 0.48, 0, Math.PI * 2); g.fill();
+            var nd = [];
+            for (var q = 0; q < n; q++) {
+                var th = rnd() * Math.PI * 2, uy = -Math.sin(th);
+                var ln = rr * (0.68 + rnd() * 0.56) * (uy > 0 ? 1.08 : 0.85);
+                var r0 = rr * 0.14 * rnd();
+                nd.push({
+                    x0: cx + Math.cos(th) * r0, y0: cy + Math.sin(th) * r0,
+                    x1: cx + Math.cos(th) * (r0 + ln), y1: cy + Math.sin(th) * (r0 + ln),
+                    v: lo + (hi - lo) * (0.5 + 0.5 * uy) + (rnd() - 0.5) * 0.14,
+                    w: 1.7 + rnd() * 1.4
+                });
+            }
+            nd.sort(function (p1, p2) { return p1.v - p2.v; });
+            nd.forEach(function (p) { twig(p.x0, p.y0, p.x1, p.y1, p.w, p.v); });
+        }
+        function drawPineCluster(ox) {
+            g.save();
+            g.beginPath(); g.rect(ox + 2, S + 2, S - 4, S - 4); g.clip();
+            g.translate(ox + S * 0.5, S * 1.5);
+            g.lineCap = 'round';
+            var tufts = [];
+            for (k = 0; k < 7; k++) {
+                var ra = k / 7 * Math.PI * 2 + (rnd() - 0.5) * 0.55;
+                var rd = S * (0.20 + rnd() * 0.09);
+                tufts.push({ x: Math.cos(ra) * rd, y: Math.sin(ra) * rd * 0.86, r: S * (0.16 + rnd() * 0.055) });
+            }
+            tufts.push({ x: (rnd() - 0.5) * S * 0.08, y: -S * 0.03, r: S * 0.21 });
+            // Lower tufts first so upper sunlit shoots sit cleanly in front.
+            tufts.sort(function (p1, p2) { return p2.y - p1.y; });
+            tufts.forEach(function (t2) {
+                var lift = 0.5 - t2.y / S;
+                brush(t2.x, t2.y, t2.r, 48, 0.44 + 0.12 * lift, 0.86 + 0.15 * lift);
+            });
+            g.restore();
+        }
+        drawPineCluster(0);
+        drawPineCluster(S);
         // Solid white, for the bark and the core.
         g.fillStyle = '#ffffff';
         g.fillRect(S * 2, 0, S, S);
@@ -4671,7 +4719,8 @@
         var rs = L === 1 ? [0.032, 0.022, 0.014, 0.005] : [0.032, 0.025, 0.020, 0.015, 0.010, 0.004];
         barkTube(G, ys.map(stemAt), rs, L === 1 ? 5 : 6, scotsBarkCol);
         if (L >= 1) return;
-        // Short weathered lower deadwood stubs + structural upper limbs (LOD 0 only).
+        // Short weathered lower deadwood stubs (LOD 0 only); the crown
+        // carries its own branches (scotsPineTree).
         var i, a, yb, b0, dx, dz, len, tip;
         var stubCol = function (u) { var s = 0.34 - 0.06 * u; return [s, s * 0.94, s * 0.85]; };
         for (i = 0; i < 2; i++) {
@@ -4680,14 +4729,6 @@
             b0 = stemAt(yb); len = 0.04 + rnd() * 0.03;
             tip = [b0[0] + dx * len, yb - len * 0.18, b0[2] + dz * len];
             barkTube(G, [b0, tip], [0.0045, 0.0018], 3, stubCol);
-        }
-        var limbCol = function (u) { var m = 0.65 - 0.15 * u; return [m, m * 0.64, m * 0.40]; };
-        for (i = 0; i < 4; i++) {
-            yb = 0.54 + (i / 4) * 0.32 + (rnd() - 0.5) * 0.03;
-            a = i * 2.39996 + rnd() * 0.7; dx = Math.cos(a); dz = Math.sin(a);
-            b0 = stemAt(yb); len = (0.12 - (yb - 0.54) * 0.16) * (0.85 + rnd() * 0.3);
-            tip = [b0[0] + dx * len, yb + len * (0.06 + rnd() * 0.12), b0[2] + dz * len];
-            barkTube(G, [b0, tip], [0.007, 0.0022], 3, limbCol);
         }
     }
     function scotsTrunkShape(variant, lod) {
@@ -4698,56 +4739,138 @@
         buildScotsTrunk(G, rnd, L);
         return (_treeCache[key] = G.geometry());
     }
+    /* The crown (v1.413, rebuilt from the owner's Sveg photos). A mature
+       Härjedalen Scots pine above its bare grey-to-terracotta stem is a tall,
+       narrow, irregularly lobed column of rounded needle puffs with a soft
+       domed top — not flat horizontal plates or pixelated fern fronds. Each
+       lobe has a lumpy shaded 3D inner core (blocking trunk show-through and
+       keeping distant LOD 1 / hero forests lush and speckle-free) shingled
+       over with ragged chunky pine-needle cluster cards whose normals point
+       smoothly out from the whole crown so sunlight models the entire tree as
+       one cohesive boreal volume. */
     function scotsPineTree(seed, lod, crownOnly) {
         var L = lod === true ? 1 : (lod || 0);
-        var G = new TreeBuilder(), rnd = tseed(seed + 53), i, j;
-        var y0 = crownOnly ? 0.0 : 0.48, y1 = 1.02, span = y1 - y0;
+        var G = new TreeBuilder(), rnd = tseed(seed + 53), i;
+        var y0 = crownOnly ? 0.0 : 0.46, span = crownOnly ? 1.0 : 0.54;
         if (!crownOnly) buildScotsTrunk(G, tseed(seed + 41), L >= 1 ? 1 : 0);
-        var cell = ATLAS_CELL.scots;
-        // Two clean, full-silhouette Scots pine tiers — never flat stretched
-        // billboards or sparse 4-spoke sticks:
-        //   LOD 0 (near, < 50 u): 10×6 crossed feathery needle sprays (~210 tris)
-        //   LOD 1 (far, >= 50 u & woods): 6×5 full-volume boughs + inner fill (~85 tris)
-        var T = L >= 1 ? 6 : 10, per = L >= 1 ? 5 : 6;
-        for (i = 0; i < T; i++) {
-            var t = i / (T - 1);
-            var y = y0 + span * (0.04 + 0.89 * t);
-            var env = t < 0.24 ? (0.68 + t * 1.33) : (1.0 - Math.pow((t - 0.24) / 0.76, 1.45) * 0.56);
-            var lenB = 0.24 * env + 0.05, wd = lenB * (L >= 1 ? 0.88 : 0.68), a0 = rnd() * 6.283;
-            for (j = 0; j < per; j++) {
-                if (L === 0 && t < 0.72 && rnd() < 0.12) continue;
-                var a = a0 + j / per * 6.283 + (rnd() - 0.5) * 0.54, dx = Math.cos(a), dz = Math.sin(a);
-                var L2 = lenB * (0.76 + rnd() * 0.44);
-                var pitch = 0.06 + t * 0.42 + (rnd() - 0.5) * 0.36;
-                var yj = y + (rnd() - 0.5) * span * 0.085;
-                var base = [dx * 0.01, yj, dz * 0.01];
-                var tip = [dx * L2, yj + L2 * pitch, dz * L2];
-                var roll = (j % 2 ? 1 : -1) * (0.38 + rnd() * 0.28);
-                var side = [-dz * Math.cos(roll), Math.sin(roll), dx * Math.cos(roll)];
-                var hw = wd * 0.54;
-                var up = [dx * 0.35, 1, dz * 0.35];
-                var lit = (0.58 + 0.42 * t) * (0.86 + rnd() * 0.26);
-                var lo2 = [lit * 0.64, lit * 0.64, lit * 0.64], hi2 = [lit * 1.12, lit * 1.12, lit * 1.12];
-                boughCard(G, base, tip, side, hw, up, lo2, hi2, cell);
-                if (L === 0 || (j & 1) === 0) {
-                    boughCard(G, base, tip, [-dz * Math.cos(-roll * 2.0), Math.sin(-roll * 2.0), dx * Math.cos(-roll * 2.0)], hw * 0.78, up, lo2, hi2, cell);
-                }
+        var RX = crownOnly ? 1.0 : 0.60;
+        var PAD = ATLAS_CELL.pad, ROS = ATLAS_CELL.rosette;
+        var lx = (rnd() - 0.5) * 0.05 * RX, lz = (rnd() - 0.5) * 0.05 * RX;
+        var crown = [lx * 0.5, y0 + span * 0.50, lz * 0.5];
+        var crownR = 0.52 * span;
+
+        // One 3D needle-puff lobe: lumpy shaded inner core + golden-angle
+        // shingled shaggy pine-cluster cards oriented smoothly around the crown.
+        function pinePuff(c, rH, rV, cards) {
+            var w = [], k, d, j;
+            for (k = 0; k < 3; k++) w.push([(rnd() - 0.5) * 6, (rnd() - 0.5) * 6, (rnd() - 0.5) * 6, rnd() * 6.28]);
+            function lump(dir) {
+                var s = 0;
+                for (var q = 0; q < 3; q++) s += Math.sin(dir[0] * w[q][0] + dir[1] * w[q][1] + dir[2] * w[q][2] + w[q][3]);
+                return 1 + 0.18 * s / 3;
+            }
+            var dirs = icoDirs(0), base = G.count;
+            var coreScale = L >= 1 ? 0.72 : 0.58;
+            for (k = 0; k < dirs.length; k++) {
+                d = dirs[k];
+                var s = lump(d) * coreScale;
+                var p = [c[0] + d[0] * rH * s, c[1] + d[1] * rV * s * (d[1] < 0 ? 0.78 : 1.0), c[2] + d[2] * rH * s];
+                var qv = [p[0] - crown[0], p[1] - crown[1], p[2] - crown[2]], ql = Math.hypot(qv[0], qv[1], qv[2]) || 1;
+                var topK = Math.max(0, Math.min(1, (p[1] - y0) / span));
+                var f = (0.44 + 0.22 * (d[1] * 0.5 + 0.5)) * (0.76 + 0.24 * topK) * (0.76 + 0.24 * Math.min(1, ql / crownR));
+                G.v(p, [d[0] * 0.45 + qv[0] / ql * 0.55, d[1] * 0.45 + qv[1] / ql * 0.55 + 0.12, d[2] * 0.45 + qv[2] / ql * 0.55],
+                    [f, f, f], SOLID, 1);
+            }
+            for (k = 0; k < dirs.length; k += 3) G.i.push(base + k, base + k + 1, base + k + 2);
+
+            var off = rnd() * 6.283;
+            for (j = 0; j < cards; j++) {
+                var yy = 1 - (j + 0.5) / cards * 1.66;
+                var rr = Math.sqrt(Math.max(0, 1 - yy * yy));
+                var th = off + j * 2.39996;
+                d = [Math.cos(th) * rr + (rnd() - 0.5) * 0.30, yy + (rnd() - 0.5) * 0.24, Math.sin(th) * rr + (rnd() - 0.5) * 0.30];
+                var dl = Math.hypot(d[0], d[1], d[2]) || 1;
+                d = [d[0] / dl, d[1] / dl, d[2] / dl];
+                var out = 0.68 + rnd() * 0.28;
+                var p2 = [c[0] + d[0] * rH * out, c[1] + d[1] * rV * out, c[2] + d[2] * rH * out];
+                var rv = [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5];
+                var tg = [d[1] * rv[2] - d[2] * rv[1], d[2] * rv[0] - d[0] * rv[2], d[0] * rv[1] - d[1] * rv[0]];
+                var tl = Math.hypot(tg[0], tg[1], tg[2]) || 1;
+                tg = [tg[0] / tl, tg[1] / tl, tg[2] / tl];
+                var sz = 0.78 + rnd() * 0.30;
+                var U = [d[0] * 0.42 + tg[0] * 0.88, d[1] * 0.42 + tg[1] * 0.88, d[2] * 0.42 + tg[2] * 0.88];
+                var ul = Math.hypot(U[0], U[1], U[2]) || 1;
+                U = [U[0] / ul * rH * sz, U[1] / ul * rV * sz, U[2] / ul * rH * sz];
+                var V = [U[1] * d[2] - U[2] * d[1], U[2] * d[0] - U[0] * d[2], U[0] * d[1] - U[1] * d[0]];
+                var vl = Math.hypot(V[0], V[1], V[2]) || 1;
+                V = [V[0] / vl * rH * sz, V[1] / vl * rV * sz, V[2] / vl * rH * sz];
+                var q2 = [p2[0] - crown[0], p2[1] - crown[1], p2[2] - crown[2]], q2l = Math.hypot(q2[0], q2[1], q2[2]) || 1;
+                var nr = [d[0] * 0.35 + q2[0] / q2l * 0.65, d[1] * 0.35 + q2[1] / q2l * 0.65 + 0.16, d[2] * 0.35 + q2[2] / q2l * 0.65];
+                var topK2 = Math.max(0, Math.min(1, (p2[1] - y0) / span));
+                var lit = (0.70 + 0.32 * topK2) * (0.78 + 0.26 * Math.min(1, q2l / crownR)) * (0.88 + rnd() * 0.24);
+                var lo = [lit * 0.74, lit * 0.74, lit * 0.74], hi = [lit * 1.08, lit * 1.08, lit * 1.08];
+                var cell = (j & 1) ? ROS : PAD;
+                var fx = rnd() < 0.5, u0 = fx ? cell[2] : cell[0], u1 = fx ? cell[0] : cell[2];
+                var i0 = G.v([p2[0] - U[0] - V[0], p2[1] - U[1] - V[1], p2[2] - U[2] - V[2]], nr, lo, [u0, cell[1]], 1);
+                var i1 = G.v([p2[0] - U[0] + V[0], p2[1] - U[1] + V[1], p2[2] - U[2] + V[2]], nr, lo, [u1, cell[1]], 1);
+                var i2 = G.v([p2[0] + U[0] + V[0], p2[1] + U[1] + V[1], p2[2] + U[2] + V[2]], nr, hi, [u1, cell[3]], 1);
+                var i3 = G.v([p2[0] + U[0] - V[0], p2[1] + U[1] - V[1], p2[2] + U[2] - V[2]], nr, hi, [u0, cell[3]], 1);
+                G.quad(i0, i1, i2, i3);
             }
         }
-        var nIn = L >= 1 ? 2 : 4;
-        for (i = 0; i < nIn; i++) {
-            var iy = y0 + span * (0.22 + (i / Math.max(1, nIn - 1)) * 0.52);
-            var ia = i * 1.57 + rnd() * 0.5, ix = Math.cos(ia), iz = Math.sin(ia);
-            boughCard(G, [-ix * 0.04, iy - span * 0.08, -iz * 0.04], [ix * 0.04, iy + span * 0.14, iz * 0.04],
-                [-iz, 0.1, ix], 0.11, [ix * 0.4, 0.9, iz * 0.4], [0.42, 0.42, 0.42], [0.62, 0.62, 0.62], cell);
+
+        if (L >= 1) {
+            // LOD 1 (~124 tris): 4 overlapping 3D puffs matching LOD 0's exact
+            // tall narrow Scots pine silhouette & brightness for seamless cross-fade.
+            var aBase = rnd() * 6.283;
+            var tiers = [
+                { t: 0.19, out: 0.09, rH: 0.26, rV: 0.17, cards: 6 },
+                { t: 0.44, out: 0.08, rH: 0.25, rV: 0.19, cards: 6 },
+                { t: 0.68, out: 0.06, rH: 0.21, rV: 0.17, cards: 6 },
+                { t: 0.89, out: 0.02, rH: 0.15, rV: 0.14, cards: 5 }
+            ];
+            for (i = 0; i < tiers.length; i++) {
+                var tr = tiers[i], ang = aBase + i * 2.39996;
+                pinePuff([
+                    lx * tr.t + Math.cos(ang) * tr.out * RX,
+                    y0 + span * tr.t,
+                    lz * tr.t + Math.sin(ang) * tr.out * RX
+                ], tr.rH * RX, tr.rV * span, tr.cards);
+            }
+            return G.geometry();
         }
-        var nTop = L >= 1 ? 3 : 4;
-        for (i = 0; i < nTop; i++) {
-            var ta = i * (6.283 / nTop) + rnd() * 0.45, tx = Math.cos(ta), tz = Math.sin(ta);
-            var hTip = y1 + 0.02 + rnd() * 0.05;
-            boughCard(G, [0, y1 - span * 0.18, 0], [tx * 0.09, hTip, tz * 0.09],
-                [-tz, 0.22, tx], 0.09, [tx * 0.4, 0.9, tz * 0.4], [0.76, 0.76, 0.76], [1.12, 1.12, 1.12], cell);
+
+        // LOD 0 (~340 tris): irregular spreading lower bough puffs on short bark
+        // limbs + staggered mid-crown column lobes + narrower rounded dome apex.
+        var limbCol = function (u) { var m = 0.44 - 0.08 * u; return [m, m * 0.72, m * 0.52]; };
+        var a0 = rnd() * 6.283;
+        // 3 spreading lower boughs with visible warm-bark limbs & airy gaps.
+        for (i = 0; i < 3; i++) {
+            var tl = 0.12 + i * 0.11 + (rnd() - 0.5) * 0.04;
+            var al = a0 + i * 2.18 + (rnd() - 0.5) * 0.5;
+            var dx = Math.cos(al), dz = Math.sin(al);
+            var outL = (0.18 + rnd() * 0.08) * RX;
+            var cy = y0 + span * tl, sx = lx * tl, sz = lz * tl;
+            var tip = [sx + dx * outL, cy + span * (0.04 + rnd() * 0.04), sz + dz * outL];
+            barkTube(G, [[sx, cy - 0.02 * span, sz], [sx + dx * outL * 0.55, cy + 0.01 * span, sz + dz * outL * 0.55], tip],
+                [0.011 * RX, 0.007 * RX, 0.004 * RX], 3, limbCol);
+            pinePuff(tip, (0.17 + rnd() * 0.04) * RX, (0.115 + rnd() * 0.025) * span, 9);
         }
+        // Central lower-mid body puff so the stem never cuts cleanly through.
+        pinePuff([lx * 0.36, y0 + span * 0.35, lz * 0.36], 0.17 * RX, 0.15 * span, 7);
+        // 3 staggered mid-to-upper column puffs tapering naturally up the crown.
+        for (i = 0; i < 3; i++) {
+            var tm = 0.46 + i * 0.15 + (rnd() - 0.5) * 0.04;
+            var am = a0 + 1.05 + i * 2.25 + (rnd() - 0.5) * 0.48;
+            var outM = (0.13 - i * 0.025 + rnd() * 0.05) * RX;
+            var px = lx * tm + Math.cos(am) * outM, pz = lz * tm + Math.sin(am) * outM;
+            pinePuff([px, y0 + span * tm, pz], (0.175 - i * 0.022 + rnd() * 0.03) * RX, (0.135 + rnd() * 0.025) * span, 9);
+        }
+        // Rounded dome crown cap: asymmetric shoulder puff + narrower apex tuft.
+        var at = a0 + 2.4 + rnd() * 0.8;
+        pinePuff([lx * 0.84 + Math.cos(at) * 0.055 * RX, y0 + span * 0.83, lz * 0.84 + Math.sin(at) * 0.055 * RX],
+            0.14 * RX, 0.115 * span, 8);
+        pinePuff([lx, y0 + span * 0.93, lz], 0.125 * RX, 0.115 * span, 8);
         return G.geometry();
     }
     /* Silver birch (Betula pendula, Svegs GK): slender papery-white trunk
@@ -7316,8 +7439,8 @@
             var pVar = Math.floor(a * 6) % 3;
             var pScale = trunkR / 0.032;
             var pineW = Math.max(1.65, h * (0.54 + b * 0.14));
-            var pineH = h * (0.41 + a * 0.09);
-            var crownY = B.base + h * (0.59 - a * 0.07);
+            var pineH = h * (0.48 + a * 0.09);
+            var crownY = B.base + h * (0.52 - a * 0.06);
             var pLeaf = R.surf.pineLeaves[Math.floor((a * 7 + b * 3) * 3) % 3] || R.surf.pineLeaf;
             // Static thicket Scots pines route into the 3-tier camera-distance
             // InstancedMesh LOD manager (buildPineLOD / updateLOD) so distant
