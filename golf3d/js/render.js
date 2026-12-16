@@ -192,12 +192,23 @@
         sun.shadow.radius = (R.sunSoft || 2) * f.soft * f.size / 2048;
     }
 
+    /* A mesh the live world stands in for (R.ghosts, R.veils): marked when
+       it is listed, so nothing that shows and hides shells by distance or
+       quality turns it back on while the world is drawn. */
+    function liveHidden(o) {
+        if (o) o.userData.liveHidden = true;
+        return o;
+    }
+    function keptOff(o) {
+        return !!(R.live && o && o.userData.liveHidden);
+    }
+
     function syncShellLayers() {
         var want = shellCountFor(), i, sh;
         for (i = 0; i < R.shells.length; i++) {
             sh = R.shells[i];
             if (sh && sh.mesh && sh.layer !== undefined) {
-                sh.mesh.visible = sh.layer < want;
+                sh.mesh.visible = sh.layer < want && !keptOff(sh.mesh);
             }
         }
     }
@@ -7812,6 +7823,12 @@
             var top = want - 1, sNear = low ? 18 : 26;
             for (i = 0; i < sh.length; i++) {
                 var s = sh[i];
+                // A tour hole's strips and ghosts are put away while its live
+                // world is drawn (syncLive). This LOD used to run only on the
+                // estates; since it reached every hole with more than 24
+                // shells it switched those back on whenever the camera moved,
+                // and they flickered in over the world (v1.413.4).
+                if (keptOff(s.mesh)) { s.mesh.visible = false; continue; }
                 if (s.k === 0) { s.mesh.visible = want > 0; continue; } // edge fins
                 if (s.layer >= want) { s.mesh.visible = false; continue; }
                 if (over) { s.mesh.visible = s.layer === top; continue; }
@@ -14079,9 +14096,9 @@
         for (i = 0; i < hole.pads.length; i++) {
             n0 = g.children.length;
             addPad(g, hole.pads[i], theme, hole.cup, hole.pads);
-            if (hole.pads[i].ghost) while (n0 < g.children.length) R.ghosts.push(g.children[n0++]);
+            if (hole.pads[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
             else if (sculpted && hole.pads[i].inlay) {
-                while (n0 < g.children.length) R.veils.push(g.children[n0++]);
+                while (n0 < g.children.length) R.veils.push(liveHidden(g.children[n0++]));
             }
         }
         R.estateEdges = null;
@@ -14151,13 +14168,13 @@
             n0 = g.children.length;
             addWater(g, hole.water[i], theme, hole);
             if (hole.water[i].line && !hole.water[i].ghost) dressBurn(g, hole.water[i], hole, theme);
-            if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(g.children[n0++]);
+            if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
         }
         if (batchWater) flushWaterBatch(g);
         if (sculpted && hole.wetGrid) {
             n0 = g.children.length;
             addWetOnGrid(g, hole, theme);
-            while (n0 < g.children.length) R.ghosts.push(g.children[n0++]);
+            while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
         }
         for (i = 0; i < (hole.crusts || []).length; i++) addCrust(g, hole.crusts[i], hole, theme);
         addCup(g, hole, themeName);
