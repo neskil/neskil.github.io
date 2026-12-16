@@ -3931,7 +3931,8 @@
         }
 
         // Before the hummocks, which then keep off the grown edge.
-        if (h.open && h.shaped && !h.portal) growGreens(h);
+        // Not on Home Turf: a real course is life size, its greens as surveyed.
+        if (h.open && h.shaped && !h.portal && !(h.estate && h.estate.real)) growGreens(h);
         if (h.open && h.shaped && !h.calm) hummocks(h);
         // Shared ground has had its lips laid once already (`estate`).
         if (h.open && !h.portal && !h.estate && h.pads.some(function (p) { return p.kind === 'fairway'; })) lips(h);
