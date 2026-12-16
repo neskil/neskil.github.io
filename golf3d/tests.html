@@ -5892,8 +5892,8 @@
             assert('monitor: spin climbs with loft', drv.spin < seven.spin && seven.spin < lob.spin, drv.spin + ' / ' + seven.spin + ' / ' + lob.spin);
             assert('monitor: the lob is high and soft', M.shotById('high').check(lob).ok, lob.launch.toFixed(0) + '° up, ' + lob.desc.toFixed(0) + '° down');
             // Curl: + is left (a draw), and a draw's axis tilts left.
-            var draw = M.measure({ club: C.CLUBS[1], v: 30, vy: 5, vh: 30, curl: C.SHAPE.SPIN_MAX, curve: -2, scale: C.LONG_M, hang: 1 });
-            var fade = M.measure({ club: C.CLUBS[1], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 2, scale: C.LONG_M, hang: 1 });
+            var draw = M.measure({ club: C.CLUBS.filter(function (c) { return c.id === 'driver'; })[0], v: 30, vy: 5, vh: 30, curl: C.SHAPE.SPIN_MAX, curve: -2, scale: C.LONG_M, hang: 1 });
+            var fade = M.measure({ club: C.CLUBS.filter(function (c) { return c.id === 'driver'; })[0], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 2, scale: C.LONG_M, hang: 1 });
             assert('monitor: a draw\'s spin axis tilts left and a fade\'s right', draw.axis < -5 && fade.axis > 5, draw.axis.toFixed(1) + ' / ' + fade.axis.toFixed(1));
             assert('monitor: the draw and fade checks tell them apart',
                 M.shotById('draw').check(draw).ok && !M.shotById('draw').check(fade).ok &&
@@ -5915,12 +5915,12 @@
                 });
             });
             // The coach talks about the drag when there was one.
-            var leanR = M.coach(M.measure({ club: C.CLUBS[5], v: 20, vy: 7, vh: 19, dir: 0.08, scale: C.LONG_M, hang: 1, carry: 20, total: 25 }),
+            var leanR = M.coach(M.measure({ club: C.CLUBS.filter(function (c) { return c.id === 'iron9'; })[0], v: 20, vy: 7, vh: 19, dir: 0.08, scale: C.LONG_M, hang: 1, carry: 20, total: 25 }),
                 { read: { angle: 0.12, tempo: { amount: 0 }, curve: 0 } });
             assert('coach: a swipe that leaned right is told so', /leaned \d+° to the right/.test(leanR[0].text), leanR[0].text);
             var junk = M.coach(seven, { read: { junk: { kind: 'duff' } } });
             assert('coach: a scribble gets one line and it says swing', junk.length === 1 && /pull down/i.test(junk[0].text));
-            var slice = M.coach(M.measure({ club: C.CLUBS[1], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 4, scale: C.LONG_M, hang: 1 }),
+            var slice = M.coach(M.measure({ club: C.CLUBS.filter(function (c) { return c.id === 'driver'; })[0], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 4, scale: C.LONG_M, hang: 1 }),
                 { read: { angle: 0, curve: 0.8, tempo: { amount: 0 } } });
             assert('coach: a big curve right is a slice, blamed on the loop', /slice/.test(slice[0].text) && /left side/.test(slice[0].text), slice[0].text);
             assert('coach: never more than three lines', M.coach(fly('iron', { topped: true, frac: 0.6 }), { read: { angle: 0.3, tempo: { amount: -0.5 }, curve: 0.9 } }).length <= 3);
