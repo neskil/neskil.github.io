@@ -2499,6 +2499,7 @@
                few pixels apart on a phone: salt-and-pepper rather than grass
                (the owner's screenshot of Dunmore's Waste, v1.298.2, a hole
                that is all rough from shelf to green). */
+            if (grassStyle.contrast) calm = grassStyle.contrast[kind];
             if (calm) {
                 var mid = root + (tip - root) * 0.43;
                 root = mid + (root - mid) * calm;
@@ -2838,8 +2839,12 @@
     var GRASS = {
         mini: { height: { green: 0.115, fairway: 0.165, rough: 0.26 },
                 sway: { green: 0.045, fairway: 0.065, rough: 0.10 } },
-        real: { height: { green: 0.008, fairway: 0.016, rough: 0.095 },
-                sway: { green: 0.003, fairway: 0.006, rough: 0.038 } },
+        // The closer Home Turf camera resolves individual blades. Keep
+        // the mower bands in world space and shrink only the blade sheet.
+        real: { height: { green: 0.003, fairway: 0.008, rough: 0.032 },
+                sway: { green: 0.0008, fairway: 0.002, rough: 0.008 },
+                tile: { green: 0.19, fairway: 0.19, rough: 0.26 },
+                contrast: { green: 0.46, fairway: 0.52, rough: 0.52 } },
         long: { height: { green: 0.022, fairway: 0.04, rough: 0.2 },
                 sway: { green: 0.008, fairway: 0.016, rough: 0.08 } }
     };
@@ -2851,8 +2856,10 @@
     // The heights the turf's track presses against (shaders.js), one shared
     // uniform per kind so a change of scale reaches every layer at once.
     var SHELL_H_U = { green: { value: 0.115 }, fairway: { value: 0.165 }, rough: { value: 0.26 } };
+    var grassStyle = GRASS.mini;
     function setGrass(hole) {
         var g = GRASS[G3.realHole(hole) ? 'real' : G3.longHole(hole) ? 'long' : 'mini'], k;
+        grassStyle = g;
         for (k in g.height) {
             SHELL_HEIGHT[k] = g.height[k];
             SHELL_SWAY[k] = g.sway[k];
@@ -2985,7 +2992,7 @@
 
        Every shell is registered with R.shells, because the wind moves them
        (see `swayShells`) and a mat that does not move is a carpet. */
-    function addShells(group, pad, cup, holed, cx, cy, cz, shape, bare) {
+    function addShells(group, pad, cup, holed, cx, cy, cz, shape, bare, estateCover) {
         var set = R.surf.shells[pad.kind];
         if (!set) return;
         var sx = pad.sx || 0, sz = pad.sz || 0;
@@ -2994,13 +3001,19 @@
         // Reuse the actual bed vertices for every shell. Cut blades at
         // the waterline so a visibly dry lie cannot drown a ball.
         var growth = null;
-        if (shape && (pad.banks || pad.cuts)) {
+        var cuts = estateCover || pad.cuts;
+        if (shape && (pad.banks || cuts)) {
             var bed = shape.attributes.position;
             growth = new Float32Array(bed.count).fill(1);
             for (var v = 0; v < bed.count; v++) {
                 var x = cx + bed.getX(v), z = cz + bed.getZ(v);
-                for (var cut = 0; pad.cuts && cut < pad.cuts.length; cut++) {
-                    if (P.padContains(pad.cuts[cut], x, z)) { growth[v] = 0; break; }
+                for (var cut = 0; cuts && cut < cuts.length; cut++) {
+                    if (P.padContains(cuts[cut], x, z)) {
+                        // Keep a short undercoat between overlapping mowing
+                        // discs. Bare triangles show through as the turf sways.
+                        growth[v] = estateCover && cuts[cut].kind === 'fairway' ? 0.15 : 0;
+                        break;
+                    }
                 }
                 for (var k = 0; pad.banks && k < pad.banks.length; k++) {
                     var w = pad.banks[k];
@@ -3009,6 +3022,7 @@
                 }
             }
         }
+        var tile = TX.SHELL_SCALE[pad.kind] * (grassStyle.tile ? grassStyle.tile[pad.kind] : 1);
         var sway = SHELL_SWAY[pad.kind];
         // A phase per pad, off its own corner, so the ripple crosses the hole
         // rather than every green waving in unison.
@@ -3036,7 +3050,7 @@
             // The same world anchoring the pad under it got, at the finer
             // scale the blades tile at — which is what carries the mow bands
             // unbroken from one pad to the next.
-            worldUv(geo, TX.SHELL_SCALE[pad.kind], cx, cz);
+            worldUv(geo, tile, cx, cz);
             /* Tilt, and only on the flat outlines above.
 
                A `shape` is the ground's own surface, sampled from
@@ -3548,7 +3562,10 @@
         for (i = 0; i < idx.count; i += 3) {
             a = idx.getX(i); b = idx.getX(i + 1); c = idx.getX(i + 2);
             n = !!inside[a] + !!inside[b] + !!inside[c];
-            if (n === 3) continue;              // wholly under an inlay: gone
+            // Three corners inside different mowing discs can still span
+            // uncovered rough between them. Keep the solid ground underneath.
+            if (n === 3 && (any || !R.estateEdges ||
+                (inside[a] === inside[b] && inside[b] === inside[c]))) continue;
             keep.push(a, b, c);
             stays[a] = stays[b] = stays[c] = 1;
         }
@@ -3681,16 +3698,86 @@
        on a shared vertex averages the faces that meet there, and on a
        non-indexed grid every triangle would get its own normal and a dune
        would come out looking like a pile of shards. */
-    function terrainGeometry(pad, res, cx, cy, cz, cut, cover, anyCut) {
+    // Grid tiles meet at full edges. Tee and stream refinements subdivide
+    // just one side of an edge, leaving open cracks if the coarser neighbour
+    // spans that elevation change with a single straight triangle.
+    function tileAxes(pad, res, cx, cz, cut) {
         var xSpans = pad.refine ? pad.refine.map(function (r) { return [r.x0 - cx, r.x1 - cx, r.res]; }) : null;
         var zSpans = pad.refine ? pad.refine.map(function (r) { return [r.z0 - cz, r.z1 - cz, r.res]; }) : null;
-        var xs = axis(-pad.w / 2, pad.w / 2, res, cut && [cut.x - cut.h, cut.x + cut.h], xSpans);
-        var zs = axis(-pad.d / 2, pad.d / 2, pad.resZ || res, cut && [cut.z - cut.h, cut.z + cut.h], zSpans);
+        return {
+            xs: axis(-pad.w / 2, pad.w / 2, res, cut && [cut.x - cut.h, cut.x + cut.h], xSpans),
+            zs: axis(-pad.d / 2, pad.d / 2, pad.resZ || res, cut && [cut.z - cut.h, cut.z + cut.h], zSpans)
+        };
+    }
+    function estateEdges(pads) {
+        var data = new Map(), at = new Map();
+        function key(x, z) { return x.toFixed(5) + ',' + z.toFixed(5); }
+        pads.forEach(function (p) {
+            if (p.r || p.inlay || !p.field || !p.field[0] || !p.field[0].grid) return;
+            var grid = tileAxes(p, terrainRes(p), p.x + p.w / 2, p.z + p.d / 2, null);
+            data.set(p, grid);
+            at.set(key(p.x, p.z), grid);
+        });
+        // Split only boundary triangles. Propagating every stream sample
+        // across the whole row and column multiplies Tyresö's vertices by 11.
+        function missing(local, other) {
+            var extra = [], j = 0;
+            for (var i = 0; i + 1 < local.length; i++) {
+                while (j < other.length && other[j] < local[i + 1] - 1e-6) {
+                    if (other[j] > local[i] + 1e-6) (extra[i] || (extra[i] = [])).push(other[j]);
+                    j++;
+                }
+            }
+            return extra;
+        }
+        data.forEach(function (g, p) {
+            var east = at.get(key(p.x + p.w, p.z)), north = at.get(key(p.x, p.z + p.d));
+            if (east) {
+                g.east = missing(g.zs, east.zs);
+                east.west = missing(east.zs, g.zs);
+            }
+            if (north) {
+                g.north = missing(g.xs, north.xs);
+                north.south = missing(north.xs, g.xs);
+            }
+        });
+        return data;
+    }
+
+    function terrainGeometry(pad, res, cx, cy, cz, cut, cover, anyCut) {
+        var edges = !cut && R.estateEdges && R.estateEdges.get(pad);
+        var grid = edges || tileAxes(pad, res, cx, cz, cut);
+        var xs = grid.xs, zs = grid.zs;
         var nx = xs.length, nz = zs.length;
         var pos = new Float32Array(nx * nz * 3);
         var uv = new Float32Array(nx * nz * 2);
         var idx = [], i, j, k, x, fit = mownFit(pad, xs, zs, cx, cz, cut);
 
+        var extra = [];
+        function vertex(x, z) {
+            var index = nx * nz + extra.length / 3;
+            extra.push(x, P.padHeight(pad, cx + x, cz + z) - cy, z);
+            return index;
+        }
+        function splitEdgeCell() {
+            var west = i === 0 && edges.west && edges.west[j];
+            var north = j === nz - 2 && edges.north && edges.north[i];
+            var east = i === nx - 2 && edges.east && edges.east[j];
+            var south = j === 0 && edges.south && edges.south[i];
+            if (!west && !north && !east && !south) return false;
+            var mid = vertex((xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2);
+            var last = a, t;
+            function to(next) { idx.push(last, next, mid); last = next; }
+            if (west) for (t = 0; t < west.length; t++) to(vertex(xs[i], west[t]));
+            to(b);
+            if (north) for (t = 0; t < north.length; t++) to(vertex(north[t], zs[j + 1]));
+            to(c);
+            if (east) for (t = east.length - 1; t >= 0; t--) to(vertex(xs[i + 1], east[t]));
+            to(d);
+            if (south) for (t = south.length - 1; t >= 0; t--) to(vertex(south[t], zs[j]));
+            to(a);
+            return true;
+        }
         var rp = [0, 0], zz;
         for (i = 0; i < nx; i++) {
             for (j = 0; j < nz; j++) {
@@ -3714,6 +3801,7 @@
                     zs[j] >= cut.z - cut.h - 1e-4 && zs[j + 1] <= cut.z + cut.h + 1e-4) continue;
                 var a = i * nz + j, b = i * nz + j + 1;
                 var c = (i + 1) * nz + j + 1, d = (i + 1) * nz + j;
+                if (edges && splitEdgeCell()) continue;
                 // Wound so the face looks up: see the note on the plane's own
                 // rotation above — a triangle going round this way in x/z has
                 // its normal along +y.
@@ -3721,6 +3809,13 @@
             }
         }
 
+        if (extra.length) {
+            var joined = new Float32Array(pos.length + extra.length);
+            joined.set(pos);
+            joined.set(extra, pos.length);
+            pos = joined;
+            uv = new Float32Array(pos.length / 3 * 2);
+        }
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -5599,15 +5694,19 @@
            things cut out of it is for a rectangle. (It used to be handed the
            grid with the disc itself as the thing to cut — which is how a
            domed fairway on Coral Keys came out as a square mat.) */
+        // Sliding a rough vertex to one fairway rim can fold the grass
+        // away from another where two mowing discs overlap (Sveg 1).
+        // Keep the stitched bed and taper the blades under the inlays.
+        var estateCover = R.estateEdges && R.estateEdges.has(pad) && cover.length ? cover : null;
         var grassOn = geo;
         if (cover.length && pad.lane) {
             grassOn = laneTerrainGeometry(pad, res, cx, cy, cz, cover, true);
-        } else if (cover.length && !pad.r) {
+        } else if (cover.length && !pad.r && !estateCover) {
             grassOn = terrainGeometry(pad, res, cx, cy, cz, cut, cover, true);
             if (rockGeo) splitSteep(grassOn);
             if (wild) splitCountry(grassOn, R.country, cx, cz);
         }
-        if (!bareOob) addShells(group, pad, cup, false, cx, cy, cz, grassOn);
+        if (!bareOob) addShells(group, pad, cup, false, cx, cy, cz, grassOn, null, estateCover);
         if (grassOn !== geo) grassOn.dispose();
 
         // …and the cup's patch, which is a second flat surface stitched into
@@ -13972,6 +14071,8 @@
         // frustum-culled cells on all multi-pad long courses (Sveg, Tyresö,
         // Lyngvik, and the 6-hole long courses) for a major draw-call drop.
         var batchLong = !!(hole.open && !sculpted && !R.fold.on && hole.pads.length > 18);
+        // Real estates stitch adjacent ground tiles along shared edges.
+        R.estateEdges = G3.realHole(hole) ? estateEdges(hole.pads) : null;
         R.padBatch = batchLong ? {} : null;
         R.shellBatch = batchLong ? {} : null;
         for (i = 0; i < hole.pads.length; i++) {
@@ -13982,6 +14083,7 @@
                 while (n0 < g.children.length) R.veils.push(g.children[n0++]);
             }
         }
+        R.estateEdges = null;
         if (batchLong) {
             flushPadBatch(g);
             flushShellBatch(g);
@@ -15968,11 +16070,15 @@
     var SIGHT_CLEAR = 1.1;
     function sightLift(hole, ball, tx, ty, tz, px, py, pz) {
         var lift = 0, i, s, g, need;
+        // Scale the clearance to the short seat. A rise of a few centimetres
+        // behind the ball used to lift the eye several metres above the shot.
+        var real = G3.realHole(hole);
+        var clearance = real ? 0.12 : SIGHT_CLEAR;
         for (i = 1; i <= 8; i++) {
             s = i / 9;
             g = P.surfaceTop(hole, tx + (px - tx) * s, tz + (pz - tz) * s);
             if (!g || g.y <= ball.y) continue;
-            need = g.y + SIGHT_CLEAR - (ty + (py - ty) * s);
+            need = g.y + clearance - (ty + (py - ty) * s);
             if (need > 0) lift = Math.max(lift, need / s);
         }
         /* …and on a long hole, the top of the ball over a rise, grass and
@@ -15992,7 +16098,7 @@
                 s = i / 9;
                 g = P.surfaceTop(hole, ball.x + (px - ball.x) * s, ball.z + (pz - ball.z) * s);
                 if (!g) continue;
-                need = g.y + grassLift(g.pad.kind) + SIGHT_TOP - (bt + (py - bt) * s);
+                need = g.y + grassLift(g.pad.kind) + (real ? 0.008 : SIGHT_TOP) - (bt + (py - bt) * s);
                 if (need > 0) lift = Math.max(lift, need / s);
             }
         }
@@ -16058,6 +16164,10 @@
     function fitPitch(hole, ball, yaw, most, ndc) {
         var c = R.cam, F = C.AIM_PITCH_FIT;
         if (!hole || !hole.cup || !ball || c.mode !== 'follow' || c.lock) return most;
+        // Keep the chosen angle for reading a short putt. A flagstick this
+        // close can fill the frame even at the lowest pitch.
+        var real = G3.realHole(hole);
+        if (real && Math.hypot(ball.x - hole.cup.x, ball.z - hole.cup.z) * C.LONG_M < 12) return most;
         /* Everything seatFor reads that is not the seat itself is set aside
            and put back: the flinch, the speed pull, the chase and windup
            weights, and the bank lift's spring, which a seatFor outside
@@ -16073,7 +16183,8 @@
         _fitCam.fov = R.camera.fov; _fitCam.aspect = R.camera.aspect;
         _fitCam.near = R.camera.near; _fitCam.far = R.camera.far;
         _fitCam.updateProjectionMatrix();
-        var top = hole.cup.y + F.TOP, p = most, fits = false, best = most;
+        var top = hole.cup.y + (real ? C.REAL_PIN_M / C.LONG_M : F.TOP);
+        var p = most, fits = false, best = most;
         for (; p > F.MIN; p -= 0.02) {
             c.pitch = p;
             seatFor(hole, ball, _fitSeat);
@@ -16096,9 +16207,10 @@
         return fits ? p : best;
     }
     function fitClear(hole, s) {
+        var scale = G3.realHole(hole) ? 0.18 : 1;
         for (var i = 1; i <= 10; i++) {
             var k = i / 10, g = P.surfaceTop(hole, s.tx + (s.px - s.tx) * k, s.tz + (s.pz - s.tz) * k);
-            if (g && s.ty + (s.py - s.ty) * k < g.y + 0.25 + 0.35 * k) return false;
+            if (g && s.ty + (s.py - s.ty) * k < g.y + (0.25 + 0.35 * k) * scale) return false;
         }
         return true;
     }
@@ -16311,6 +16423,16 @@
                the ball is struck, and it drifts back as the ball gets quick, so
                a hard shot feels quick rather than merely distant. */
             var look = seatLook(hole);
+            var real = G3.realHole(hole);
+            if (real) {
+                // Bring the smaller ball into view at address. Ease out from
+                // a tap-in over 2–12 m and keep the full manual zoom-out.
+                var metres = Math.hypot(ball.x - hole.cup.x, ball.z - hole.cup.z) * C.LONG_M;
+                var blend = Math.min(1, Math.max(0, (metres - 2) / 10));
+                var close = 0.115 + 0.065 * blend * blend * (3 - 2 * blend);
+                var zoom = Math.min(1, Math.max(0, (c.dist - 9) / 15));
+                look = close + (look - close) * zoom;
+            }
             dist = (c.dist + c.speedPull - c.kick * C.KICK * 4 * punchOf(hole)) * look;
             /* Lifted by the hill in front of it, if there is one. See
                CONFIG.AIM_LOOK for why: a seat that looks a little over the
@@ -16342,10 +16464,10 @@
             var greenLift = G3.longHole(hole) ? (LS.GREEN_LIFT || 0) * (1 - lead) : 0;
             var drop = svegCam ? Math.min(0.84, LS.DROP + 0.24) : LS.DROP;
             var pitch = Math.min(1.25, c.pitch * (1 - drop * lead) + greenLift);
-            // The exaggerated bank on Sveg 5 can tilt the narrow follow lens
-            // past the ball. Keep it in the lower part of the frame uphill.
-            var aimRise = svegCam ? Math.min(C.AIM_RISE, dist * 0.155) : C.AIM_RISE;
-            var by = ball.y + (svegCam ? 0.24 : 0.35) * look + Math.min(rise, aimRise) * C.AIM_TILT;
+            // Leave room down the line, but never aim past the ball on a
+            // steep bank (Sveg 5) or at the closest manual zoom.
+            var tilt = Math.min(rise, C.AIM_RISE) * C.AIM_TILT;
+            var by = ball.y + (real ? Math.min(dist * 0.18, dist * 0.105 + tilt) : 0.35 * look + tilt);
             tx = ball.x + Math.sin(yaw) * LS.LEAD * look * lead;
             ty = by;
             tz = ball.z + Math.cos(yaw) * LS.LEAD * look * lead;
@@ -18423,11 +18545,11 @@
             // (postfx.js `backdrop`) and the bag lit on its own layer, so the
             // course keeps its light and its water; without it, the scrim.
             G3.bag.setBackdrop(!!R.fx);
-            G3.bag.update(dt, R.camera, R.camera.aspect);
+            G3.bag.update(dt, R.camera, R.camera.aspect, G3.realHole(world.hole));
             // And the club in hand, behind the ball (bag.js `address`).
             G3.bag.addressUpdate(dt, !!(aim && aim.show && !world.moving && !world.sunk) && !R.fold.on &&
                 !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight',
-                G3.realHole(world.hole) ? R.ball.position : world.ball, aim ? aim.yaw : 0, R.camera, R.look);
+                G3.realHole(world.hole) ? R.ball.position : world.ball, aim ? aim.yaw : 0, R.camera, R.look, G3.realHole(world.hole));
             var open01 = G3.bag.state.open01;
             if (R.fx && open01 > 0.002) front = { k: open01, dim: BACK_DIM, layer: G3.bag.LAYER, lights: passLights };
             /* And the course's own light goes down as the clubs come out.
