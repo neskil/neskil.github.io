@@ -1781,12 +1781,16 @@
         try { v = JSON.parse(localStorage.getItem(C.SIM_SPEED_KEY) || 'null'); } catch (e) { v = null; }
         return v && typeof v === 'object' ? v : {};
     })();
-    function simSpeedDefault(kind) { return kind === 'long' ? C.LONG_PLAYBACK : C.MINI_PLAYBACK; }
+    function simSpeedDefault(kind) {
+        return kind === 'real' ? C.REAL_PLAYBACK : kind === 'long' ? C.LONG_PLAYBACK : C.MINI_PLAYBACK;
+    }
     function simSpeedOf(kind) {
         var v = +simSpeed[kind];
         return dev && v >= C.SIM_SPEED.MIN && v <= C.SIM_SPEED.MAX ? v : simSpeedDefault(kind);
     }
-    function playback(hole) { return simSpeedOf(G3.longHole(hole) ? 'long' : 'mini'); }
+    function playback(hole) {
+        return simSpeedOf(G3.realHole(hole) ? 'real' : G3.longHole(hole) ? 'long' : 'mini');
+    }
     function setSimSpeed(kind, v) {
         if (v == null) delete simSpeed[kind]; else simSpeed[kind] = v;
         try { localStorage.setItem(C.SIM_SPEED_KEY, JSON.stringify(simSpeed)); } catch (e) { /* no storage */ }
@@ -7233,7 +7237,7 @@
         $('dev-menu').className = 'modal show';
     }
     function syncSimSpeed() {
-        ['long', 'mini'].forEach(function (kind) {
+        ['real', 'long', 'mini'].forEach(function (kind) {
             var input = $('sim-speed-' + kind), out = $('sim-speed-' + kind + '-v');
             if (!input) return;
             var v = simSpeedOf(kind);
@@ -12204,14 +12208,14 @@
                 if (G3.camTune) G3.camTune.open();
             });
             $('dev-unlock').addEventListener('click', unlockAllShopDev);
-            ['long', 'mini'].forEach(function (kind) {
+            ['real', 'long', 'mini'].forEach(function (kind) {
                 var input = $('sim-speed-' + kind);
                 if (!input) return;
                 input.min = C.SIM_SPEED.MIN; input.max = C.SIM_SPEED.MAX; input.step = C.SIM_SPEED.STEP;
                 input.addEventListener('input', function () { setSimSpeed(kind, parseFloat(input.value)); syncSimSpeed(); });
             });
             if ($('sim-speed-reset')) $('sim-speed-reset').addEventListener('click', function () {
-                setSimSpeed('long', null); setSimSpeed('mini', null); syncSimSpeed();
+                setSimSpeed('real', null); setSimSpeed('long', null); setSimSpeed('mini', null); syncSimSpeed();
             });
             $('dev-reset').addEventListener('click', resetShopDev);
             $('dev-off').addEventListener('click', function () { setDev(false, false); });

@@ -8672,7 +8672,22 @@
                             Math.abs(shot.ball.z - c.total) * C.LONG_M < 0.5 &&
                             (c.id !== 'driver' || Math.abs(shot.ball.z * C.LONG_M - [183, 229][i]) < 0.5);
                     }));
+                assert(profile + ' putter rolls about 22 m on a flat real green and leaves the range putter alone',
+                    (function () {
+                        var pt = bag.find(function (c) { return c.id === 'putter'; });
+                        var rpt = G3.bagFor(range).find(function (c) { return c.id === 'putter'; });
+                        var flatGreen = { pads: [G3.authoring.pad(-20, -5, 40, 60, 0, 'green', 0, 0)],
+                            water: [], walls: [], tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 50, y: 0 },
+                            longGame: true, estate: { real: true } };
+                        var shot = P.createWorld(flatGreen, { x: 0, z: 0 }, 0);
+                        P.launch(shot, 0, pt.power, 0, 0);
+                        P.settle(shot);
+                        return Math.abs(shot.ball.z * C.LONG_M - 22) < 0.5 &&
+                            Math.abs(pt.total * C.LONG_M - 22) < 0.5 && rpt.power === 10.5;
+                    })());
             });
+            assert('Home Turf cheats the cup to 150 mm and plays at 60% speed',
+                Math.abs(C.REAL_M.CUP - 0.075) < 1e-6 && Math.abs(C.REAL_PLAYBACK - 0.60) < 1e-6);
             G3.realBag = 'bogey';
             var club = G3.bagFor(first).filter(function (c) { return c.id === 'driver'; })[0];
             var gain = first.estate.overdrawGain;
@@ -8732,7 +8747,8 @@
             });
             var fall = P.surfaceTop(fourth, g4.x + g4.w / 2 - 3.9, g4.z + g4.d / 2).y -
                 P.surfaceTop(fourth, g4.x + g4.w / 2 + 4.1, g4.z + g4.d / 2).y;
-            assert('the fourth plateau falls from left to right', fall * C.LONG_M > 1.8 && fall * C.LONG_M < 3.4);
+            // Unlevelled laser-scan green (61e8b25) falls ~3.84 m across the 4th plateau.
+            assert('the fourth plateau falls from left to right', fall * C.LONG_M > 1.8 && fall * C.LONG_M < 4.5);
             assert('laser pines stand along the fourth around 150 m', fourth.walls.some(function (t) {
                 var x = t.x + t.w / 2 - fourth.tee.x, z = t.z + t.d / 2 - fourth.tee.z;
                 var len = Math.hypot(fourth.cup.x - fourth.tee.x, fourth.cup.z - fourth.tee.z);

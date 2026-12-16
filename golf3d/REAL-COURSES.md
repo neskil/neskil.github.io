@@ -476,18 +476,22 @@ as design targets. A handicap alone cannot predict an individual's distances.
 The iron and wedge distances are game choices. Putting and accuracy use the
 same rules for both profiles.
 
-| Full shot on level fairway, m | Driver carry | Driver total | 3W | 5i | 7i | 9i | PW | SW | LW |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Bogey | 155 | 183 | 155 | 135 | 118 | 101 | 82 | 64 | 45 |
-| Scratch | 201 | 229 | 201 | 170 | 149 | 120 | 103 | 81 | 57 |
+| Full shot on level fairway, m | Driver carry | Driver total | 3W | 5i | 7i | 9i | PW | SW | LW | PT (green) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bogey | 155 | 183 | 155 | 135 | 118 | 101 | 82 | 64 | 45 | 22 |
+| Scratch | 201 | 229 | 201 | 170 | 149 | 120 | 103 | 81 | 57 | 22 |
 
 On real courses everything is life size (the owner, v1.415.0: "All life
-size, ball too"): a 42.7 mm ball, a 108 mm cup 4 inches deep, the club at
-address, and a 2.15 m flagstick with a 0.53 x 0.30 m cloth over the
-playing surface. `CONFIG.REAL_M` holds them in metres. Course distances stay in surveyed metres. A rolling ball
-crossing the lip must enter free fall even when the cup is shallower than
-the ordinary step-down threshold. Test a 1.5 m putt with a 17% pull, then
-repeat it with 55% tempo loss. The weaker stroke should roll short.
+size, ball too"): a 42.7 mm ball, the club at address, and a 2.15 m flagstick
+with a 0.53 x 0.30 m cloth over the playing surface. The cup is cheated up from
+108 mm to 150 mm (3.5 balls across, 4 inches deep; owner, 2026-12-16) so firm
+putts drop fairly on a phone screen, the putter tops out at 22 m on a flat
+green instead of 45 m, and shot playback runs at 60% (`CONFIG.REAL_PLAYBACK`).
+`CONFIG.REAL_M` holds the dimensions in metres. Course distances stay in
+surveyed metres. A rolling ball crossing the lip must enter free fall even when
+the cup is shallower than the ordinary step-down threshold. Test a 1.5 m putt
+with a 17% pull, then repeat it with 55% tempo loss. The weaker stroke should
+roll short.
 
 The default follow camera sits about 3 m from the ball on an open
 fairway and moves in to about 1.9 m for putts inside 2 m (`REAL_M.SEAT`,
