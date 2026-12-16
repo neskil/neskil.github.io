@@ -12517,14 +12517,14 @@
             lat: 59.2503, lon: 18.2348   // SWEREF 99 TM N 6572400 E 684449
         }
     ];
-    /* How far a real course has been taken, as a number the picker shows
-       (the owner, v1.410.0: "1 automated, 2 extra passes, 3 hand curated").
-       Every real course carries `quality`; the club's pin shows its best.
-       REAL-COURSES.md → "Quality" says what earns each number. */
+    /* How far a real course has been taken, as an icon chip the picker shows
+       (1 Raw scan, 2 Refined, 3 Hand-tuned). Every real course carries
+       `quality`; the club's pin shows its best. REAL-COURSES.md → "Quality"
+       says what earns each tier. */
     G3.REAL_QUALITY = {
-        1: { name: 'Automated', blurb: 'Built by the course pipeline from Lantmäteriet\'s laser scan and the club\'s holes as mapped on OpenStreetMap. No hand passes yet.' },
-        2: { name: 'Extra passes', blurb: 'Built from the laser scan, then reworked by hand: water, bunkers, trees and greens checked against the club\'s guide and the aerials.' },
-        3: { name: 'Hand-curated', blurb: 'Curated hole by hole from the laser scan, the club\'s guide and photos from the course, and checked against the real card.' }
+        1: { name: 'Raw scan', blurb: 'Untested automated import from Lantmäteriet\'s laser scan and OpenStreetMap — tees, greens, bunkers and hazards have not been checked yet.' },
+        2: { name: 'Refined', blurb: 'Built from the laser scan, then refined against aerials and the club\'s guide: water, bunkers, trees and greens checked, not yet playtested.' },
+        3: { name: 'Hand-tuned', blurb: 'Tuned hole by hole from the laser scan, the club\'s guide and photos, with owner layout input and playtest notes.' }
     };
     G3.realQuality = function (course) {
         var q = course && course.quality;

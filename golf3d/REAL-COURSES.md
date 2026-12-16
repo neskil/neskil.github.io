@@ -169,9 +169,9 @@ words are `G3.REAL_QUALITY` in `courses.js`.
 
 | Quality | Name | What earns it | Today |
 | --- | --- | --- | --- |
-| 1 | Automated | The pipeline's own output (PLAN.md §0b → "Keep adding clubs"): holes, tees, greens, bunkers and water from the club's OpenStreetMap mapping, ground from the laser scan, trees from the canopy. Nothing moved by hand. It must still pass every long-game rule in `tests.html`. | Båstad Gamla, Falsterbo and Halmstad Norra, each as a front and a back nine |
-| 2 | Extra passes | A person has gone over the automated course with the club's guide and the aerials. Tees and greens are where the card says, water sits at the right level, bunkers have their real shapes, trees are the right kind, and every hole's first two shots have been measured with `par-check.mjs` and `human-check.mjs`. | Tyresö Front 9 and Back 9 |
-| 3 | Hand-curated | Hole by hole against the guide, photos from the course and the real card, with the owner's notes from playing it taken in. | Svegs GK |
+| 1 | Raw scan | The pipeline's own output (PLAN.md §0b → "Keep adding clubs"): holes, tees, greens, bunkers and water from the club's OpenStreetMap mapping, ground from the laser scan, trees from the canopy. Untested and nothing moved by hand yet. It must still pass every long-game rule in `tests.html`. | Båstad Gamla, Falsterbo and Halmstad Norra, each as a front and a back nine |
+| 2 | Refined | Built from the laser scan, then refined against the club's guide and the aerials. Tees and greens are where the card says, water sits at the right level, bunkers have their real shapes, trees are the right kind, and every hole's first two shots have been measured with `par-check.mjs` and `human-check.mjs` (not yet playtested by the owner). | Tyresö Front 9 and Back 9 |
+| 3 | Hand-tuned | Tuned hole by hole against the guide, photos from the course and the real card, with the owner's layout input and notes from playing it taken in. | Svegs GK |
 
 Raise the number only when every hole of the course meets the row. A course
 at 2 that has one hole still straight off the pipeline is a 1. Say what moved
