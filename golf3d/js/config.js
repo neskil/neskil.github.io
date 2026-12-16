@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.416.1';
+G3.VERSION = '1.416.2';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1008,10 +1008,12 @@ G3.CONFIG = {
        same distance — and only watched slower: the owner found a drive "a
        bit quick" (v1.301.0), then asked for 90% (v1.392.0). Mini golf got
        its own, also 90%, the same day: its rail bounces were "a bit too
-       quick" at full speed. The Dev menu's "Simulation speed" sliders
-       override both while dev mode is on (game.js → playback). */
+       quick" at full speed. Real courses (Home Turf) run at 60% (the owner,
+       2026-12-16). The Dev menu's "Simulation speed" sliders override all
+       three while dev mode is on (game.js → playback). */
     LONG_PLAYBACK: 0.90,
     MINI_PLAYBACK: 0.90,
+    REAL_PLAYBACK: 0.60,
     SIM_SPEED: { MIN: 0.4, MAX: 1.6, STEP: 0.01 },
     MAX_SUBSTEPS: 32,
     MAX_SHOT_SECONDS: 22,
@@ -1894,13 +1896,16 @@ G3.CONFIG.LONG_FLAG_GROW = 2;
 /* Home Turf is life size, play pieces included (the owner, v1.415.0: "fix
    flag and hole for real courses to match real life and the scale of the
    course", "Club real size as well", and, asked whether the ball goes too,
-   "All life size, ball too"). The ball, the cup, its depth, the flagstick
-   and its cloth are the real ones in metres, read at LONG_M metres to the
-   unit; the club at address is drawn at the ball's scale (bag.js), so it is
-   life size too. SEAT pulls the address camera in by the ball's shrink
-   (it was drawn about 3x), so the ball keeps its share of the screen
+   "All life size, ball too"). The ball, the cup depth, the flagstick and its
+   cloth are the real ones in metres, read at LONG_M metres to the unit; the
+   club at address is drawn at the ball's scale (bag.js), so it is life size
+   too. CUP is cheated up from regulation 0.054 m (108 mm) to 0.075 m (150 mm,
+   3.5 balls across — matching LONG_BALL's ratio; owner, 2026-12-16: "the cup
+   size should be right on those courses but its a bit too hard. Can we cheat
+   and make it a bit bigger"). SEAT pulls the address camera in by the ball's
+   shrink (it was drawn about 3x), so the ball keeps its share of the screen
    (render.js, the real seat's `close`). REAL_BALL is no longer read. */
-G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.054, DEPTH: 0.1016, POLE: 0.0095, FLAG: 0.7, SEAT: 0.34 };
+G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.075, DEPTH: 0.1016, POLE: 0.0095, FLAG: 0.7, SEAT: 0.34 };
 G3.ballR = function (hole) {
     var C = G3.CONFIG;
     if (G3.realHole(hole)) return C.REAL_M.BALL / C.LONG_M;
