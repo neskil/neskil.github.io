@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.418.3';
+G3.VERSION = '1.418.4';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1008,12 +1008,12 @@ G3.CONFIG = {
        same distance — and only watched slower: the owner found a drive "a
        bit quick" (v1.301.0), then asked for 90% (v1.392.0). Mini golf got
        its own, also 90%, the same day: its rail bounces were "a bit too
-       quick" at full speed. Real courses (Home Turf) run at 60% (the owner,
-       2026-12-16). The Dev menu's "Simulation speed" sliders override all
+       quick" at full speed. Real courses (Home Turf) ran at 60% (the owner,
+       2026-12-16), then 20% slower again, 48%, the same day. The Dev menu's "Simulation speed" sliders override all
        three while dev mode is on (game.js → playback). */
     LONG_PLAYBACK: 0.90,
     MINI_PLAYBACK: 0.90,
-    REAL_PLAYBACK: 0.60,
+    REAL_PLAYBACK: 0.48,
     SIM_SPEED: { MIN: 0.4, MAX: 1.6, STEP: 0.01 },
     MAX_SUBSTEPS: 32,
     MAX_SHOT_SECONDS: 22,
@@ -1739,10 +1739,12 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    the ball (never less than ABOVE) and DIVE of the fall it holds; FOV_UP
    degrees the lens opens on the launch and FOV_IN it closes past the base on
    the way down; ROLL radians of bank; the eye stays MIN_BACK…seat+MAX_LAG
-   behind the ball. */
+   behind the ball. The driver's PULL and FOV_UP were 4.5 and 7 until the
+   owner, 2026-12-16: "the flight camera zooms out a bit too much for driver
+   flight, reduce slightly". */
 G3.CONFIG.LONG_CAM.FLY = { ANGLE: [0.2, 0.95], W: [3.2, 4.2], FF: [0.25, 0.88], ACCEL: [0.9, 0.6],
-    BRAKE: [0.6, 0.45], BRAKE_T: [0.9, 0.7], PULL: [4.5, 1.6], UP: [0.5, 1.6], DIVE: [0.3, 0.6], ABOVE: 0.8,
-    FOV_UP: [7, 3], FOV_IN: [2, 4], ROLL: [0.06, 0.035], MIN_BACK: 1.2, MAX_LAG: 7 };
+    BRAKE: [0.6, 0.45], BRAKE_T: [0.9, 0.7], PULL: [3.6, 1.6], UP: [0.5, 1.6], DIVE: [0.3, 0.6], ABOVE: 0.8,
+    FOV_UP: [5.5, 3], FOV_IN: [2, 4], ROLL: [0.06, 0.035], MIN_BACK: 1.2, MAX_LAG: 7 };
 
 /* How much the lens opens and the seat eases back with the ball's speed
    (render.js → frame): 1 is as it always was, 0 is a lens that never moves.

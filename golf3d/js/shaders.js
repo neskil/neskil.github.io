@@ -798,6 +798,7 @@
         'uniform float mowK;',
         'uniform vec3 shellFar;',
         'uniform vec4 turfNest;',
+        'uniform vec4 turfSight;',
         'uniform vec4 turfTrack[16];',
         'uniform vec4 turfTrackBox;',
         'uniform vec2 turfTrackW;',
@@ -942,6 +943,20 @@
         '  if (turfNest.w > 0.0) {',
         '    float nd = length(vTurf.xz - turfNest.xz) / turfNest.w;',
         '    if (nd < 1.0 && vTurf.y > turfNest.y + turfNest.w * mix(0.1, 0.85, smoothstep(0.3, 1.0, nd))) discard;',
+        '  }',
+        /* The sight line (render.js → sightBall), Home Turf only: the blades
+           standing in the line from the eye to the ball are see-through, so
+           it is the ground, not the grass, that sets how low the seat may go
+           (the owner, 2026-12-16, on a ball in Sveg's rough: "It should make
+           geometry see thru instead of limiting. And make the actual ground
+           the limit"). A strip `w` wide either side of that line, eye to
+           ball, takes every blade above the line from the eye to the ball's
+           underside — so nothing between them is cut but what hid it. */
+        '  if (turfSight.w > 0.0 && turfNest.w > 0.0) {',
+        '    vec2 sab = turfSight.xz - turfNest.xz;',
+        '    float st = clamp(dot(vTurf.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-8), 0.0, 1.0);',
+        '    float sd = length(vTurf.xz - turfNest.xz - sab * st);',
+        '    if (sd < turfSight.w && vTurf.y > mix(turfNest.y, turfSight.y, st) - 0.002) discard;',
         '  }',
         /* The ball's track (render.js → trackBall): the blades along the
            line it rolled are pressed down — to a third of their height under

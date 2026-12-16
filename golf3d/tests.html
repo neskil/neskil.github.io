@@ -8709,8 +8709,8 @@
                             Math.abs(pt.total * C.LONG_M - 22) < 0.5 && rpt.power === 10.5;
                     })());
             });
-            assert('Home Turf cheats the cup to 150 mm and plays at 60% speed',
-                Math.abs(C.REAL_M.CUP - 0.075) < 1e-6 && Math.abs(C.REAL_PLAYBACK - 0.60) < 1e-6);
+            assert('Home Turf cheats the cup to 150 mm and plays at 48% speed',
+                Math.abs(C.REAL_M.CUP - 0.075) < 1e-6 && Math.abs(C.REAL_PLAYBACK - 0.48) < 1e-6);
             G3.realBag = 'bogey';
             var club = G3.bagFor(first).filter(function (c) { return c.id === 'driver'; })[0];
             var gain = first.estate.overdrawGain;

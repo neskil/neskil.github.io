@@ -33,6 +33,7 @@
         ready: false,
         cupR: G3.CONFIG.HOLE_R, cupD: G3.CONFIG.CUP_DEPTH,   // buildHole: G3.holeR / G3.cupDepth
         nest: { value: new THREE.Vector4(0, 0, 0, 0) },      // the turf's nest round the ball (nestBall)
+        sight: { value: new THREE.Vector4(0, 0, 0, 0) },     // the see-through line from the eye to the ball (sightBall)
         cupHole: { value: new THREE.Vector4(0, 0, 0, 0) },   // the cup's mouth, kept open in the turf and the ground (openCup)
         // Baked laser canopy cover driving tallhed forest-floor shading (setCanopy).
         canopyMap: { value: (function () { var t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })() },
@@ -2151,6 +2152,7 @@
         // …and the nest round the ball, one object every layer shares, so
         // the frame moves it once for all of them (nestBall).
         shader.uniforms.turfNest = R.nest;
+        shader.uniforms.turfSight = R.sight;
         shader.uniforms.cupHole = R.cupHole;
         // …and the ball's track, likewise shared; how tall this grass is
         // rides on the material, as mowK does.
@@ -2348,14 +2350,21 @@
            of the ball and the club head laid behind it (the owner, v1.272.0:
            "can't see the club on fairway"). */
         shader.uniforms.turfNest = R.nest;
+        shader.uniforms.turfSight = R.sight;
         shader.vertexShader = 'varying vec3 vFin;\n' +
             shader.vertexShader.replace('#include <begin_vertex>',
                 '#include <begin_vertex>\n\tvFin = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-        shader.fragmentShader = 'varying vec3 vFin;\nuniform vec4 turfNest;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', [
+        shader.fragmentShader = 'varying vec3 vFin;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', [
             '  float aFw = fwidth(diffuseColor.a);',
             '  if (turfNest.w > 0.0) {',
             '    float nd = length(vFin.xz - turfNest.xz) / turfNest.w;',
             '    if (nd < 1.0 && vFin.y > turfNest.y + turfNest.w * mix(0.1, 0.85, smoothstep(0.3, 1.0, nd))) discard;',
+            '  }',
+            // …and see-through along the eye's line to it (sightBall).
+            '  if (turfSight.w > 0.0 && turfNest.w > 0.0) {',
+            '    vec2 sab = turfSight.xz - turfNest.xz;',
+            '    float st = clamp(dot(vFin.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-8), 0.0, 1.0);',
+            '    if (length(vFin.xz - turfNest.xz - sab * st) < turfSight.w && vFin.y > mix(turfNest.y, turfSight.y, st) - 0.002) discard;',
             '  }',
             '#ifdef ALPHATEST',
             '  float cover = (diffuseColor.a - ALPHATEST) / max(aFw, 0.02) + 0.5;',
@@ -2938,7 +2947,10 @@
         real: { height: { green: 0.003, fairway: 0.008, rough: 0.042 },
                 sway: { green: 0.0008, fairway: 0.002, rough: 0.008 },
                 tile: { green: 0.19, fairway: 0.19, rough: 0.31 },
-                contrast: { green: 0.46, fairway: 0.52, rough: 0.52 } },
+                // The rough calmer still: at 0.52 its pale tips over dark
+                // roots read as white flecks all over Sveg's rough (the
+                // owner, 2026-12-16: "Weird marks in the grass").
+                contrast: { green: 0.46, fairway: 0.52, rough: 0.3 } },
         long: { height: { green: 0.022, fairway: 0.04, rough: 0.2 },
                 sway: { green: 0.008, fairway: 0.016, rough: 0.08 } }
     };
@@ -15862,6 +15874,21 @@
         n.set(pos.x, pos.y - br, pos.z, br * NEST);
     }
 
+    /* The line from the eye to the ball, cut see-through in the grass
+       (shaders.js → the turf's sight line), on Home Turf only: there the
+       ball is life size and the rough stands several balls tall, so the
+       seat no longer climbs over the blades (sightLift) and the blades in
+       the way give instead. SIGHT_W balls either side of the line, which
+       takes the club head laid behind the ball too. Read after the camera
+       has moved, so the cut is this frame's. */
+    var SIGHT_W = 3;
+    function sightBall() {
+        var v = R.sight.value, n = R.nest.value;
+        if (!R.hole || !G3.realHole(R.hole) || !(n.w > 0) || !R.camera) { v.w = 0; return; }
+        var e = R.camera.position;
+        v.set(e.x, e.y, e.z, n.w / NEST * SIGHT_W);
+    }
+
     /* The aiming furniture: a wedge on the ground pointing where the ball will
        set off, and the first stretch of the predicted path as dots. The path
        comes from the physics module rather than a formula of its own, which is
@@ -16370,7 +16397,14 @@
                 s = i / 9;
                 g = P.surfaceTop(hole, ball.x + (px - ball.x) * s, ball.z + (pz - ball.z) * s);
                 if (!g) continue;
-                need = g.y + grassLift(g.pad.kind) + (real ? 0.008 : SIGHT_TOP) - (bt + (py - bt) * s);
+                /* On Home Turf the grass in the way is cut see-through
+                   instead (sightBall), so only the ground lifts the eye: the
+                   rough's blades, stood over a ball a few centimetres across,
+                   had the seat looking straight down at Sveg's rough with no
+                   hole in the picture and no dragging it flatter (the owner,
+                   2026-12-16: "camera angle too steep on rest so you can't
+                   see hole … I can't raise it further"). */
+                need = g.y + (real ? 0.008 : grassLift(g.pad.kind) + SIGHT_TOP) - (bt + (py - bt) * s);
                 if (need > 0) lift = Math.max(lift, need / s);
             }
         }
@@ -18901,6 +18935,7 @@
             watchChase(world, dt);
             updateCamera(world.hole, world.ball, dt);
         }
+        sightBall();
         motionBlur(dt, world, speed);
         if (R.fx && G3.postfx.lens) G3.postfx.lens(lensList());
 
