@@ -173,6 +173,11 @@ words are `G3.REAL_QUALITY` in `courses.js`.
 | 2 | Refined | Built from the laser scan, then refined against the club's guide and the aerials. Tees and greens are where the card says, water sits at the right level, bunkers have their real shapes, trees are the right kind, and every hole's first two shots have been measured with `par-check.mjs` and `human-check.mjs` (not yet playtested by the owner). | Tyresö Front 9 and Back 9 |
 | 3 | Hand-tuned | Tuned hole by hole against the guide, photos from the course and the real card, with the owner's layout input and notes from playing it taken in. | Svegs GK |
 
+**Only quality 2 and 3 are on the picker** (the owner, v1.413.7: "The auto
+generated ones are too bad"). A quality-1 course is listed only in dev mode
+(`game.js → hiddenRaw`); `?course=<id>` still opens it. Raising a course to 2
+is what releases it.
+
 Raise the number only when every hole of the course meets the row. A course
 at 2 that has one hole still straight off the pipeline is a 1. Say what moved
 it in the commit and in the club's section below.

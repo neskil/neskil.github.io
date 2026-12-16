@@ -3292,6 +3292,7 @@
         if (!auto && tutor === TUTOR_BAG && !$('coach').hidden) tutorSet(TUTOR_BAG + 1);
         syncClubs();
         syncPower();
+        if (R.cam && R.cam.dist !== undefined) setZoom(R.cam.dist);   // the putter's nearer zoom ends with it
         if (state.phase === 'aim' && offDeck()) toast('Driver off the fairway: harder to strike (+15% miss penalty)');
     }
 
@@ -6273,13 +6274,20 @@
         else if (e.key === 'Enter' || e.key === ' ') { shoot(); e.preventDefault(); }
     }
 
-    var ZOOM_NEAR = 4, ZOOM_FAR = 24;
+    /* With the putter on a long hole the zoom goes much closer (the owner,
+       v1.413.7: "you should be able to zoom in more on green with putter"), so
+       a putt can be read from over the ball. Any other club puts it back. */
+    var ZOOM_NEAR = 4, ZOOM_FAR = 24, ZOOM_NEAR_PUTT = 2;
+    function zoomNear() {
+        var h = state && state.world && state.world.hole;
+        return state && state.club && state.club.id === 'putter' && h && G3.longHole(h) ? ZOOM_NEAR_PUTT : ZOOM_NEAR;
+    }
     function zoom(delta) {
         hintDid('zoom');
         setZoom(R.cam.dist + delta);
     }
     function setZoom(d) {
-        R.cam.dist = Math.max(ZOOM_NEAR, Math.min(ZOOM_FAR, d));
+        R.cam.dist = Math.max(zoomNear(), Math.min(ZOOM_FAR, d));
         syncZoom();
     }
     /* The zoom slider (under the view dial) is the pinch on a track: right is
@@ -6289,7 +6297,7 @@
     function syncZoom() {
         var k = $('zoom-knob');
         if (!k) return;
-        var f = (ZOOM_FAR - R.cam.dist) / (ZOOM_FAR - ZOOM_NEAR);
+        var f = (ZOOM_FAR - R.cam.dist) / (ZOOM_FAR - zoomNear());
         k.style.left = (f * 100) + '%';
         $('zoom-track').setAttribute('aria-valuenow', String(Math.round(f * 100)));
     }
@@ -6298,7 +6306,7 @@
         var r = $('zoom-track').getBoundingClientRect();
         if (!r.width) return;
         var f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-        setZoom(ZOOM_FAR - f * (ZOOM_FAR - ZOOM_NEAR));
+        setZoom(ZOOM_FAR - f * (ZOOM_FAR - zoomNear()));
     }
     function onZoomDown(e) {
         zoomDrag = e.pointerId;
@@ -8191,6 +8199,13 @@
     /* Everything that can be picked, as one list of the same shape of
        thing: a tour hole and a six-hole course differ in what they are, not
        in how they are shown or chosen. */
+    /* Only real courses taken past the pipeline (quality 2 Refined and 3
+       Hand-tuned) are on the picker; a quality-1 raw scan (Falsterbo,
+       Båstad, Halmstad) shows only in dev mode (the owner: "The auto
+       generated ones are too bad"). ?course=<id> still opens one. */
+    function hiddenRaw(c) {
+        return !!(c.real && !dev && (G3.realQuality ? G3.realQuality(c) : c.quality || 1) < 2);
+    }
     function pickables() {
         var save = state && state.save ? state.save : S.load(), out = [];
         G3.portals.WORLDS.forEach(function (w) {
@@ -8203,6 +8218,7 @@
         });
         G3.COURSE_GROUPS.forEach(function (g) {
             G3.coursesInGroup(g.id).forEach(function (c) {
+                if (hiddenRaw(c)) return;
                 var rec = S.courseRecord(save, c.id), got = S.courseStars(save, c);
                 var realShelf = c.real && G3.REAL_SHELF, club = c.real && G3.realClub ? G3.realClub(c.club) : null;
                 out.push({ key: c.id, group: g.id, real: !!c.real,

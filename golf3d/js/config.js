@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.413.6';
+G3.VERSION = '1.413.7';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1883,6 +1883,10 @@ G3.longHole = function (hole) {
 G3.realHole = function (hole) { return !!(hole && hole.estate && hole.estate.real); };
 G3.CONFIG.REAL_BALL = 0.25;
 G3.CONFIG.REAL_PIN_M = 2.15;
+/* How much bigger than life a long hole's flag cloth is drawn (render.js →
+   addPin): the pole keeps its real height, the cloth grows so it reads from
+   the fairway. */
+G3.CONFIG.LONG_FLAG_GROW = 2;
 G3.ballR = function (hole) {
     var C = G3.CONFIG;
     return G3.longHole(hole) ? C.BALL_R * C.LONG_BALL.BALL * (G3.realHole(hole) ? C.REAL_BALL : 1) : C.BALL_R;

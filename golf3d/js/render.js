@@ -12684,6 +12684,10 @@
            round the stick instead of round its own middle. */
         var swivel = new THREE.Group();
         swivel.position.y = H - 0.10;
+        /* On a long hole the cloth is drawn bigger than life, or from the
+           fairway it is a speck (the owner: "the flag is way to small").
+           Only the cloth: the pole stays the height physics plays. */
+        if (G3.longHole(hole)) swivel.scale.setScalar(C.LONG_FLAG_GROW);
         pin.add(swivel);
         R.flagSwivel = swivel;
 
@@ -18725,7 +18729,7 @@
         R.flagSwivel.getWorldPosition(_flagAt);
         var d = Math.max(0.05, R.camera.position.distanceTo(_flagAt));
         var hPx = R.cssH || R.renderer.domElement.clientHeight || R.renderer.domElement.height || 600;
-        var sc = R.pin ? R.pin.scale.y : 1;
+        var sc = (R.pin ? R.pin.scale.y : 1) * R.flagSwivel.scale.y;
         return FLAG_H * sc * hPx / (2 * d * Math.tan((R.camera.fov || 50) * Math.PI / 360));
     }
 
