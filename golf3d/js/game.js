@@ -7228,6 +7228,7 @@
         $('maps-export').hidden = true;
         $('dev-ver').textContent = 'v' + (G3.VERSION || '?') + (G3.forge.maps().length ? ' \u00B7 batch ' + G3.forge.DATA.batch : '');
         drawMaps();
+        drawTester();
         syncDevSwing();
         syncSimSpeed();
         $('dev-menu').className = 'modal show';
@@ -7242,6 +7243,25 @@
         });
     }
     function closeDev() { if ($('dev-menu')) $('dev-menu').className = 'modal'; }
+    /* The map tester: one button per untested (quality-1) real course, the
+       only way into one from the game (hiddenRaw keeps them off the picker). */
+    function drawTester() {
+        var host = $('dev-tester-list'), list = untestedCourses();
+        if (!host) return;
+        $('dev-tester').hidden = !list.length;
+        host.innerHTML = '';
+        list.forEach(function (c) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = c.name;
+            b.addEventListener('click', function () {
+                closeDev();
+                maybeAutoFullscreen();
+                newRound(c.id);
+            });
+            host.appendChild(b);
+        });
+    }
     function syncDevSwing() {
         var host = $('dev-styles'), wh = $('dev-where');
         if (!host.children.length) {
@@ -8200,11 +8220,19 @@
        thing: a tour hole and a six-hole course differ in what they are, not
        in how they are shown or chosen. */
     /* Only real courses taken past the pipeline (quality 2 Refined and 3
-       Hand-tuned) are on the picker; a quality-1 raw scan (Falsterbo,
-       Båstad, Halmstad) shows only in dev mode (the owner: "The auto
-       generated ones are too bad"). ?course=<id> still opens one. */
+       Hand-tuned) are on the picker, dev mode or not; a quality-1 raw scan
+       is launched only from the Dev menu's map tester (drawTester; the
+       owner: "The auto generated ones are too bad" and "Only launch
+       untested maps from within the new map tester"). */
     function hiddenRaw(c) {
-        return !!(c.real && !dev && (G3.realQuality ? G3.realQuality(c) : c.quality || 1) < 2);
+        return !!(c.real && (G3.realQuality ? G3.realQuality(c) : c.quality || 1) < 2);
+    }
+    function untestedCourses() {
+        var out = [];
+        G3.COURSE_GROUPS.forEach(function (g) {
+            G3.coursesInGroup(g.id).forEach(function (c) { if (hiddenRaw(c)) out.push(c); });
+        });
+        return out;
     }
     function pickables() {
         var save = state && state.save ? state.save : S.load(), out = [];
@@ -8478,10 +8506,10 @@
         head.innerHTML = '<span class="rm-kicker">Real courses \u00b7 Sweden</span>' +
             '<b class="rm-title">Play the real thing</b>' +
             '<p class="rm-lede">Real clubs on their real ground, from laser scans. The icon on each says how far it has been ' +
-            'taken, from untested raw scans to hand-tuned courses. Pick a club on the map, then a course. More are on the way.</p>' +
+            'taken, from refined to hand-tuned. Pick a club on the map, then a course. More are on the way.</p>' +
             '<span class="rm-sum">' + pinned + (pinned === 1 ? ' club' : ' clubs') + ' \u00b7 ' + holes + ' holes \u00b7 ' +
             '<b>\u2605 ' + got + '/' + max + '</b></span>' +
-            '<span class="rm-legend">' + [1, 2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
+            '<span class="rm-legend">' + [2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
         host.appendChild(head);
 
         var body = document.createElement('div');

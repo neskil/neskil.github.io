@@ -174,9 +174,10 @@ words are `G3.REAL_QUALITY` in `courses.js`.
 | 3 | Hand-tuned | Tuned hole by hole against the guide, photos from the course and the real card, with the owner's layout input and notes from playing it taken in. | Svegs GK |
 
 **Only quality 2 and 3 are on the picker** (the owner, v1.414.2: "The auto
-generated ones are too bad"). A quality-1 course is listed only in dev mode
-(`game.js → hiddenRaw`); `?course=<id>` still opens it. Raising a course to 2
-is what releases it.
+generated ones are too bad"), dev mode or not. A quality-1 course is played
+only from the Dev menu's **Map tester** (the owner: "Only launch untested maps
+from within the new map tester"; `game.js → hiddenRaw`, `drawTester`), or by
+`?course=<id>`. Raising a course to 2 is what releases it.
 
 Raise the number only when every hole of the course meets the row. A course
 at 2 that has one hole still straight off the pipeline is a 1. Say what moved
