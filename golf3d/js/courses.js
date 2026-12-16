@@ -11105,8 +11105,8 @@
                 decor('pylon', 66.29, 31.57, { yaw: 0, h: 2.75, to: [-1.81, 13.15] }),
                 decor('pylon', 64.48, 44.72, { yaw: 0, h: 2.75, to: [-0.45, 13.70] }),
                 decor('pylon', 64.03, 58.42, { yaw: 0, h: 2.75, armYaw: 0.02 }),
-                // 100 m green/white & 150 m yellow/black distance posts + blue numbered tee signs.
-                decor('svegpost', 64.58, 10.61, { variant: 1 }),
+                // 150 m yellow/black distance posts + blue numbered tee signs. The
+                // 100 m post in the middle of 2's fairway is gone (owner, 2026-12-15).
                 decor('svegpost', 29.13, -5.46, { variant: 2 }),
                 decor('svegpost', 77.55, 83.36, { variant: 2 }),
                 decor('svegpost', 63.37, 80.19, { variant: 2 }),

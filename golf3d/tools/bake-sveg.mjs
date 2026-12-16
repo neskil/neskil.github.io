@@ -1019,7 +1019,6 @@ if (DUMP_ASSETS) {
         ['bale', 42.0, -13.6, {}], ['bale', 47.4, -14.2, {}],
         ['bellpost', 41.2, -4.2, { yaw: 0.4 }],
         ['sleeper', 56.9, -6.35, { yaw: 0.15, w: 1.45, tiers: 3 }],
-        ['svegpost', 67.6, 6.8, { variant: 1 }],
         ['svegpost', 27.5, -2.6, { variant: 2 }],
         ['svegpost', 82.0, 81.2, { variant: 2 }],
         ['svegpost', 66.2, 79.0, { variant: 2 }],
