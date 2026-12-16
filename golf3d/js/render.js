@@ -11042,6 +11042,65 @@
         return geo;
     }
 
+    /* A surveyed estate (Home Turf) is the land as the laser found it, levelled
+       so its border sits at nought, and inside the border the land is free to
+       fall lower than the country's floor: Båstad's lowest fairway is five
+       units under it, and over half of Äppelgården is. The floor is a flat
+       disc drawn under the whole hole, so wherever the course dipped below
+       it the floor was drawn *over* the course — a pale plain with the greens
+       and their water underneath it, on every estate past the first two.
+
+       So on an estate the floor is tucked under the ground it lies beneath:
+       each vertex goes down to below the lowest ground anywhere in the
+       triangles round it. A triangle is flat, so it is then under the ground
+       at every point of it, not only at its corners. Out past the estate's
+       edge nothing is found and the floor stays where it was, so the country
+       still meets the border a hand's breadth below it. */
+    var TUCK_GAP = 0.6;
+    function tuckSurround(geo, hole, theme, cx, cz) {
+        var pads = hole.pads, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, q, p;
+        for (q = 0; q < pads.length; q++) {
+            p = pads[q];
+            x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + p.w);
+            z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z + p.d);
+        }
+        if (!(x1 > x0 && z1 > z0)) return;
+        // The lowest ground in each two-unit cell, from a one-unit sweep.
+        var C = 2, nx = Math.ceil((x1 - x0) / C) + 1, nz = Math.ceil((z1 - z0) / C) + 1;
+        var lo = new Float32Array(nx * nz), i, j, x, z, s, k, any = false;
+        for (k = 0; k < lo.length; k++) lo[k] = Infinity;
+        for (x = x0; x <= x1; x += 1) {
+            for (z = z0; z <= z1; z += 1) {
+                s = P.surfaceUnder(hole, x, z, Infinity);
+                if (!s) continue;
+                k = Math.floor((z - z0) / C) * nx + Math.floor((x - x0) / C);
+                if (s.y < lo[k]) lo[k] = s.y;
+            }
+        }
+        for (k = 0; k < lo.length; k++) if (lo[k] - TUCK_GAP < theme.surroundY) { any = true; break; }
+        if (!any) return;       // the course stands clear of the floor everywhere
+
+        var pos = geo.attributes.position, n = pos.count, v, ring, rr, ra, rb, rho, m, a0, a1, b0, b1, ci, cj, y;
+        function ringR(ix) { return ix <= 0 ? 0 : SUR_R * Math.pow(Math.min(ix, SUR_RINGS) / SUR_RINGS, 2.2); }
+        for (v = 0; v < n; v++) {
+            ring = v === 0 ? 0 : 1 + Math.floor((v - 1) / SUR_SECT);
+            rr = ringR(ring); ra = ringR(ring - 1); rb = ringR(ring + 1);
+            // Far enough to reach every corner of every triangle at this vertex.
+            rho = Math.hypot(rb - ra, Math.PI * 2 * rb / SUR_SECT) + C;
+            x = cx + pos.getX(v); z = cz + pos.getZ(v);
+            if (x + rho < x0 || x - rho > x1 || z + rho < z0 || z - rho > z1) continue;
+            a0 = Math.max(0, Math.floor((x - rho - x0) / C)); a1 = Math.min(nx - 1, Math.floor((x + rho - x0) / C));
+            b0 = Math.max(0, Math.floor((z - rho - z0) / C)); b1 = Math.min(nz - 1, Math.floor((z + rho - z0) / C));
+            m = Infinity;
+            for (cj = b0; cj <= b1; cj++) for (ci = a0; ci <= a1; ci++) if (lo[cj * nx + ci] < m) m = lo[cj * nx + ci];
+            if (m === Infinity) continue;
+            y = m - TUCK_GAP - theme.surroundY;     // the mesh stands at surroundY
+            if (y < pos.getY(v)) pos.setY(v, y);
+        }
+        pos.needsUpdate = true;
+        geo.computeVertexNormals();
+    }
+
     /* The splice that de-tiles it, as one function every surround points at —
        the same plumbing as `turfShader`, and for the same reason: three keys
        its program cache on this function's source, so every course in a round
@@ -11292,9 +11351,12 @@
         R.groundAt = function (x, z) {
             return theme.surroundY + (amp ? surRelief(x, z, Math.hypot(x - cx, z - cz), amp, flatR) : 0);
         };
-        var mesh = new THREE.Mesh(surroundGeometry(amp, flatR, cx, cz), mat);
+        var geo = surroundGeometry(amp, flatR, cx, cz);
+        if (G3.realHole && G3.realHole(hole)) tuckSurround(geo, hole, theme, cx, cz);
+        var mesh = new THREE.Mesh(geo, mat);
         mesh.position.set(cx, theme.surroundY, cz);
         mesh.receiveShadow = true;
+        mesh.userData.surround = true;      // shader-tests: the floor stays under an estate
         group.add(mesh);
         /* …and the same ground for anything life.js lays into it (the moon's
            craters): this material with a vertex colour to darken or lighten
@@ -12684,6 +12746,10 @@
            round the stick instead of round its own middle. */
         var swivel = new THREE.Group();
         swivel.position.y = H - 0.10;
+        /* On a long hole the cloth is drawn bigger than life, or from the
+           fairway it is a speck (the owner: "the flag is way to small").
+           Only the cloth: the pole stays the height physics plays. */
+        if (G3.longHole(hole)) swivel.scale.setScalar(C.LONG_FLAG_GROW);
         pin.add(swivel);
         R.flagSwivel = swivel;
 
@@ -16562,7 +16628,7 @@
                     px = ball.x + Math.sin(a) * r;
                     pz = ball.z + Math.cos(a) * r;
                     var turnShare = Math.min(1, Math.abs(sc.orbA - sc.seatA) / Math.PI);
-                    var arcPeak = (C.LONG_CAM.SHORT_ARC || 0) * (0.5 + 0.5 * turnShare);
+                    var arcPeak = C.LONG_CAM.STEADY ? 0 : (C.LONG_CAM.SHORT_ARC || 0) * (0.5 + 0.5 * turnShare);
                     var arcLift = Math.sin(sc.w * Math.PI) * arcPeak;
                     py += (sc.py - py) * sc.w + arcLift;
                 } else {
@@ -17463,10 +17529,20 @@
                The eye is on the same spring, or it rose and ran on with the
                ball a beat before the look did, which is the same dip. */
             if (chased) {
-                if (!R.lookSpring) R.lookSpring = { t: springOf(_camTarget.set(tx, ty, tz)), p: springOf(_camPos.set(px, py, pz)) };
-                var tw = R.shortCam && !R.chase ? C.LONG_CAM.SPRING : C.LONG_CAM.GAZE;
-                chaseSpring(R.lookSpring.t, R.smooth.target, _camTarget.set(tx, ty, tz), dt, tw);
-                chaseSpring(R.lookSpring.p, R.smooth.pos, _camPos.set(px, py, pz), dt, C.LONG_CAM.SPRING);
+                var ride = R.chase && R.chase.rides && C.LONG_CAM.STEADY;
+                _camTarget.set(tx, ty, tz); _camPos.set(px, py, pz);
+                if (!R.lookSpring) R.lookSpring = {
+                    t: springOf(ride ? R.smooth.target : _camTarget),
+                    p: springOf(ride ? R.smooth.pos : _camPos)
+                };
+                if (ride) {
+                    rideSpring(R.lookSpring.t, R.smooth.target, _camTarget, dt);
+                    rideSpring(R.lookSpring.p, R.smooth.pos, _camPos, dt);
+                } else {
+                    var tw = R.shortCam && !R.chase ? C.LONG_CAM.SPRING : C.LONG_CAM.GAZE;
+                    chaseSpring(R.lookSpring.t, R.smooth.target, _camTarget, dt, tw);
+                    chaseSpring(R.lookSpring.p, R.smooth.pos, _camPos, dt, C.LONG_CAM.SPRING);
+                }
             } else {
                 R.lookSpring = null;
                 /* A long way to go (V to another seat, a new address across
@@ -17492,7 +17568,7 @@
                tenths of a unit at once on the Pop-Up Book's slope. It may
                not go nearer the ground than a sixth of the clearance. */
             if (lag > 0 || chased) {
-                var under = P.surfaceTop(hole, R.smooth.pos.x, R.smooth.pos.z), CL = C.LAUNCH_CAM.CLEAR;
+                var under = P.surfaceTop(hole, R.smooth.pos.x, R.smooth.pos.z), CL = G3.realHole(hole) ? 0.18 : C.LAUNCH_CAM.CLEAR;
                 if (under && R.smooth.pos.y < under.y + CL) {
                     R.smooth.pos.y += (under.y + CL - R.smooth.pos.y) * (1 - Math.pow(0.002, dt));
                     if (R.smooth.pos.y < under.y + CL / 6) R.smooth.pos.y = under.y + CL / 6;
@@ -17515,7 +17591,22 @@
 
     var _lookWas = new THREE.Vector3();
     function springOf(at) { return { v: new THREE.Vector3(), was: new THREE.Vector3().copy(at) }; }
-    // A critically damped spring on `t`, towards `want`, told how fast `want` moves.
+    // Follow the line the desired camera travelled over this frame.
+    function rideSpring(S, t, want, dt) {
+        if (dt <= 0) return;
+        // Solve the damped spring relative to the moving seat. This keeps a
+        // close camera from falling a full seat-length behind at the strike
+        // or overtaking the ball between frames on a slower phone.
+        var step = _lookWas.copy(want).sub(S.was);
+        S.was.copy(want);
+        if (step.lengthSq() > 80 * 80 * dt * dt) step.setScalar(0);
+        t.add(step);
+        step.multiplyScalar(1 / dt);
+        S.v.sub(step);
+        seatSpring(t, S.v, want, 22, dt);
+        S.v.add(step);
+    }
+
     function chaseSpring(S, t, want, dt, w) {
         if (dt <= 0) return;
         // How fast the look the seat asks for is going — not past what a
@@ -17728,15 +17819,16 @@
                 gz = sc.pz + ez * pull;
                 var gb = P.surfaceTop(world.hole, b.x, b.z);
                 gy = Math.max(sc.py, (gb ? gb.y : b.y) + 2.2);
-            } else if (D < 2.2 && D > 1e-4) {
+            } else if (D < 2.2 && D > 1e-4 && !G3.realHole(world.hole)) {
                 var push = (2.2 - D) / D;
                 gx = sc.px - ex * push;
                 gz = sc.pz - ez * push;
             }
             follow(sc, gx, gy, gz, dt);
             var under = P.surfaceTop(world.hole, sc.px, sc.pz);
-            if (under && sc.py < under.y + LC.CLEAR) {
-                sc.py = under.y + LC.CLEAR;
+            var floorGap = G3.realHole(world.hole) ? 0.18 : LC.CLEAR;
+            if (under && sc.py < under.y + floorGap) {
+                sc.py = under.y + floorGap;
                 if (sc.vy < 0) sc.vy = 0;
             }
             return;
@@ -17820,14 +17912,17 @@
                "within 20m of flag should perhaps almost be static. Perhaps
                around 1 s then move the camera"). */
             var fromCup = cup ? Math.hypot(o.x - cup.x, o.z - cup.z) * G3.distance.scale(world.hole) : Infinity;
+            // The first physical step has already advanced the ball. The
+            // Default camera takes its offset from the actual address.
+            var start = LC.STEADY && rides ? o : b;
             if (LC.ABOVE > 0) R.above = { rest: 0, lift: 0, up: 0 };
             ch = R.chase = { hold: fromCup < LC.NEAR ? LC.HOLD : 0, t: 0, out: -1, w: rides ? 0 : 1, peak: 0, floor: world.origin.y, rides: rides,
                 on: false, vx: 0, vy: 0, vz: 0,
-                yaw: Math.atan2(b.vx, b.vz), d0: Math.hypot(cp.x - b.x, cp.z - b.z), y0: cp.y - b.y,
+                yaw: Math.atan2(b.vx, b.vz), d0: Math.hypot(cp.x - start.x, cp.z - start.z), y0: cp.y - start.y,
                 d3: Math.hypot(cp.x - b.x, cp.y - b.y, cp.z - b.z),
                 px: cp.x, py: cp.y, pz: cp.z,
-                lx: st.x - b.x, ly: st.y - b.y, lz: st.z - b.z, lk: 1,
-                ox: cp.x - b.x, oy: cp.y - b.y, oz: cp.z - b.z };
+                lx: st.x - start.x, ly: st.y - start.y, lz: st.z - start.z, lk: 1,
+                ox: cp.x - start.x, oy: cp.y - start.y, oz: cp.z - start.z };
         }
         if (!ch) return;
         ch.t += dt;
@@ -17885,8 +17980,9 @@
         if (ch.t < ch.hold) { gx = ch.px; gy = ch.py; gz = ch.pz; }
         follow(ch, gx, gy, gz, dt);
         var under = P.surfaceTop(world.hole, ch.px, ch.pz);
-        if (under && ch.py < under.y + LC.CLEAR) {
-            ch.py = under.y + LC.CLEAR;
+        var clearance = G3.realHole(world.hole) ? 0.18 : LC.CLEAR;
+        if (under && ch.py < under.y + clearance) {
+            ch.py = under.y + clearance;
             if (ch.vy < 0) ch.vy = 0;
         }
         /* Handed back once the eye is at the seat: its weight goes as the
@@ -17924,7 +18020,7 @@
         return C.LONG_CAM.RIDE.indexOf(R.aimClub) >= 0;
     }
 
-    /* The riding chase, unchanged from v1.237.0: from where the camera stood
+    /* Default holds the address framing. In Chase, from where the camera stood
        at the strike it drops back to DIST behind the ball over GROW and rides
        there, turned along the ball's course on TURN; its eye climbs RISE of
        the ball's height over UP, and on the way down comes down slower than
@@ -17932,7 +18028,7 @@
        Blended in over IN at the strike and out over OUT from the first
        landing, on to the follow seat. */
     function rideChase(world, ch, dt) {
-        var LC = C.LONG_CAM, b = world.ball;
+        var LC = C.LONG_CAM, b = world.ball, steady = LC.STEADY;
         var outFrac = ch.out >= 0 ? Math.max(0, Math.min(1, ch.out / LC.OUT)) : 0;
         var outEase = outFrac * outFrac * outFrac * (outFrac * (outFrac * 6 - 15) + 10);
         ch.w = smooth01(ch.t / LC.IN) * (ch.out >= 0 ? 1 - outEase : 1);
@@ -17941,21 +18037,25 @@
         if (ch.out < 0 && hs > 1) {
             var turn = Math.atan2(b.vx, b.vz) - ch.yaw;
             turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-            ch.yaw += turn * (1 - Math.pow(LC.TURN, dt));
+            var step = turn * (1 - Math.pow(LC.TURN, dt));
+            // A trunk hit can reverse the ball in one frame. Let the camera
+            // round the bend at most 60 degrees/s, still easing as it arrives.
+            var limit = Math.PI / 3 * dt;
+            ch.yaw += steady ? Math.max(-limit, Math.min(limit, step)) : step;
         }
         var g = P.surfaceTop(world.hole, b.x, b.z);
         if (g && ch.out < 0) ch.floor += (g.y + G3.ballR(world.hole) - ch.floor) * (1 - Math.pow(LC.FLOOR, dt));
         var floor = Math.min(ch.floor, b.y);
         var h = b.y - floor;
         if (ch.out < 0 && h > ch.peak) ch.peak = h;
-        var grow = smooth01(ch.t / LC.GROW);
+        var grow = steady ? 0 : smooth01(ch.t / LC.GROW);
         var d = ch.d0 + (LC.DIST - ch.d0) * grow;
         var up = ch.y0 + (LC.UP - ch.y0) * grow;
         ch.px = b.x - Math.sin(ch.yaw) * d;
         ch.pz = b.z - Math.cos(ch.yaw) * d;
-        ch.py = floor + up + h * LC.RISE + LC.DIVE * Math.max(0, ch.peak - h);
+        ch.py = steady ? b.y + up : floor + up + h * LC.RISE + LC.DIVE * Math.max(0, ch.peak - h);
         var under = P.surfaceTop(world.hole, ch.px, ch.pz);
-        if (under && ch.py < under.y + LC.CLEAR) ch.py = under.y + LC.CLEAR;
+        if (under) ch.py = Math.max(ch.py, under.y + (G3.realHole(world.hole) ? 0.18 : LC.CLEAR));
         if (ch.out >= 0) {
             ch.orbA = Math.atan2(ch.px - b.x, ch.pz - b.z);
             if (R.rawSeat) {
@@ -17967,7 +18067,14 @@
                 }
             }
         }
-        ch.lk = 1 - smooth01(ch.t / LC.LOOK);
+        // Hold the same pitch over the ball while its heading changes. The
+        // eye and aim still go through chaseSpring together, including rollout.
+        if (steady) {
+            var lead = Math.hypot(ch.lx, ch.lz);
+            ch.lx = Math.sin(ch.yaw) * lead;
+            ch.lz = Math.cos(ch.yaw) * lead;
+        }
+        ch.lk = steady ? 1 : 1 - smooth01(ch.t / LC.LOOK);
         // Looking AIM_LOW of the ball's height under it: down the hole, with
         // the ball high in the picture while it climbs, and level with it again
         // as it comes down.
@@ -18684,7 +18791,7 @@
         R.flagSwivel.getWorldPosition(_flagAt);
         var d = Math.max(0.05, R.camera.position.distanceTo(_flagAt));
         var hPx = R.cssH || R.renderer.domElement.clientHeight || R.renderer.domElement.height || 600;
-        var sc = R.pin ? R.pin.scale.y : 1;
+        var sc = (R.pin ? R.pin.scale.y : 1) * R.flagSwivel.scale.y;
         return FLAG_H * sc * hPx / (2 * d * Math.tan((R.camera.fov || 50) * Math.PI / 360));
     }
 

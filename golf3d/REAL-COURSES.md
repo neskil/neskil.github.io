@@ -169,9 +169,14 @@ words are `G3.REAL_QUALITY` in `courses.js`.
 
 | Quality | Name | What earns it | Today |
 | --- | --- | --- | --- |
-| 1 | Raw scan | The pipeline's own output (PLAN.md §0b → "Keep adding clubs"): holes, tees, greens, bunkers and water from the club's OpenStreetMap mapping, ground from the laser scan, trees from the canopy. Untested and nothing moved by hand yet. It must still pass every long-game rule in `tests.html`. | Båstad Gamla, Falsterbo and Halmstad Norra, each as a front and a back nine |
+| 1 | Raw scan | The pipeline's own output (PLAN.md §0b → "Keep adding clubs"): holes, tees, greens, bunkers and water from the club's OpenStreetMap mapping, ground from the laser scan, trees from the canopy. Untested and nothing moved by hand yet. It must still pass every long-game rule in `tests.html`. | Båstad Gamla, Falsterbo, Halmstad Norra and Äppelgården (traced, §8), each as a front and a back nine |
 | 2 | Refined | Built from the laser scan, then refined against the club's guide and the aerials. Tees and greens are where the card says, water sits at the right level, bunkers have their real shapes, trees are the right kind, and every hole's first two shots have been measured with `par-check.mjs` and `human-check.mjs` (not yet playtested by the owner). | Tyresö Front 9 and Back 9 |
 | 3 | Hand-tuned | Tuned hole by hole against the guide, photos from the course and the real card, with the owner's layout input and notes from playing it taken in. | Svegs GK |
+
+**Only quality 2 and 3 are on the picker** (the owner, v1.414.2: "The auto
+generated ones are too bad"). A quality-1 course is listed only in dev mode
+(`game.js → hiddenRaw`); `?course=<id>` still opens it. Raising a course to 2
+is what releases it.
 
 Raise the number only when every hole of the course meets the row. A course
 at 2 that has one hole still straight off the pipeline is a 1. Say what moved
@@ -326,23 +331,77 @@ committed.
    back along the line.
 5. **The trace**: `appelgarden/make-trace.py tools/traces/<club>.json` writes
    what OSM would have had, in WGS 84. It holds hole lines with ref and par,
-   greens as ellipses from D and B, fairways as 28–30 m corridors from a
+   greens as ellipses from D and B (at least 23 m, and at least 34 m apart;
+   below), fairways as 28–30 m corridors from a
    third of the way out to 22 m short of the green (an 18 m apron on a
    par 3), and greenside bunkers by hole (along, side, length, width, from
    the hole pages). It adds the fairway bunkers seen in the laser and the
    water OSM lacks: a pond polygon, the moat as a horseshoe open toward the
    tee, the burn as a stream line. Running it again from the committed
    files gives the same file byte for byte.
-6. **Still to do — the pipeline reads the trace.** A recipe gets
-   `trace: '<club>'` and no `holes`. After `readOsm`, `auto-course.mjs` adds
-   each trace feature to `osm.ways` as a way with negative ids: holes with
-   `golf=hole` + ref + par, polygons closed (first ref repeated) with
-   `golf=green|fairway|bunker|water_hazard`, streams open with
-   `waterway=stream`. The recipe's hole ids are then the trace's. Nothing
-   after that needs to know. Watch three things in the bake: green 12 sits
-   close inside the burn's bend; the moat round 18 must not be levelled
-   flat by the green's ring (`level` reaches about 3.3 + 2.5 units); and
-   the lens pond on hole 1 must not take the fairway paint.
+6. **The bake.** A recipe gets `trace: '<club>'` in place of `holes`, and
+   `auto-course.mjs` adds the trace to the OSM download as ways with
+   negative ids (holes with `golf=hole`, ref and par; closed polygons with
+   `golf=green|tee|fairway|bunker|water_hazard`; open `waterway=stream`
+   lines). Nothing after that knows where a feature came from.
+7. **Look at the plan before the tests.** `node clubdump.js
+   js/club-<id>.js raw.json` and `plotclub.py raw.json plan.png` draw the
+   baked club from above: greens, fairway discs, bunkers, ponds, streams,
+   trees and each hole's tee-to-green line. Use it to check that no line
+   runs through a tree row and that water sits where the guide has it. The
+   turntable's plan and hero views wash a whole estate out in haze, on
+   every club, so they are no help here.
+
+**What Äppelgården tripped on.** Every tee shot on six holes was out before
+it moved. A ball below `CONFIG.OOB_Y` (−6) has fallen off the world, and
+levelling on the border's mean had put the greens near −10, because the
+course lies under Hallandsåsen and the ridge lifted the mean. The tool now
+lifts any course whose lowest mown ground is under −4 (`FLOOR`). Båstad,
+the lowest of the first three at −3.6, bakes the same as before. A club by
+a ridge also takes Båstad's `exag` of 1.5, not 2.
+
+Two more came from tracing small greens. The game's smallest green is 1.7
+units (9.35 m) across its radius. Its edge waves in to 0.85 of that, while
+the cup is cut up to 0.32 units off centre with a flat 1.25 units round it.
+On a minimum-size green that flat ring reaches the rough, and
+`tests.html`'s "the ground a cup stands on is flat" fails (Äppelgården 16).
+So `make-trace.py` makes every green at least 23 m across. It also pushes
+greenside bunkers out until they and their grass lip clear that green.
+
+The bigger greens brought out two more faults, and their fixes hold for every
+club to come:
+
+- **Greens at least 34 m apart, centre to centre** (`GREEN_SEP` in
+  `make-trace.py`). Each pin stands on a terrace whose flank reaches 4.15
+  units (23 m) from the cup, and a green laid later copies the ground's
+  terraces. Green 12, 22 m from green 2, sat on 2's flank and its cup's flat
+  rolled by 0.05. The two are pushed apart evenly, 6 m each.
+- **A bunker on a bank its sand cannot hold slides off it** (`SAND_MAX` in
+  `auto-course.mjs`). Wherever two levelled pads stand at different heights
+  with too few cells between them, the graded ground is a bank: green 4 and
+  the tee of 5 behind it are 0.86 apart over a cell or two, and no grading
+  settles that. The game then adds a pin's terrace, a lip and the scoop.
+  Hole 9's greenside bunker, on the bank below its green, reached 0.59
+  against `HOLD.sand` 0.55 (the test names hole 1, because every hole shares
+  the estate). So a bunker whose ground is steeper than 0.42 anywhere under it
+  moves to the nearest spot that isn't, within 4 units and clear of greens,
+  tees and ponds. Failing that it is left out, and the bake's log says which
+  hole lost it. Two of Äppelgården's moved; the first three clubs bake as
+  before.
+
+**The country's floor covered the low ground** of every automated club, and
+none of the suites could see it. The Nordic theme's surround is a flat disc
+at y −0.55 under the whole hole. The border is levelled to nought, and
+inside it the scanned land falls lower: 30% of Båstad, 19% of Halmstad, 2%
+of Falsterbo and 55% of Äppelgården lay under the floor. There it was drawn
+as a pale plain over the greens and water, which is why the plan and hero
+views of every estate looked washed out. `render.js → tuckSurround` now
+lowers each floor vertex on a real hole under the lowest ground in the
+triangles round it. `shader-tests.html` → "the floor under an estate"
+checks every corner, side and middle of the floor's triangles. Tyresö and
+Sveg stand clear of the floor, so they never showed it. To look for it on a
+new club, render an eye view over its lowest green
+(`turntable.html?…&views=eye&eye=x,y,z&at=x,y,z`).
 
 ## Byvallen, Svegs GK
 
@@ -471,7 +530,7 @@ Run the green and par tools with all three IDs, including `tyreso-back`.
 Inspect tee and approach views, especially 3 and 5 at Sveg, the bridge
 between Tyresö 4 and 10, and the peninsula on 18.
 
-## Äppelgårdens GK (in progress, quality 1 when baked)
+## Äppelgårdens GK (quality 1, traced)
 
 Hallandsvägen 400, Båstad, east of the town toward Hemmeslöv; about
 0.7 × 0.8 km (OSM way 1070276612, bbox S 56.42205 N 56.42823 W 12.91476

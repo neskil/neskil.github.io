@@ -1176,8 +1176,10 @@
         hideHoleCard();
         state.strokes++;
         state.phase = 'rolling';
+        simAcc = 0;
         // The ball's path through this shot, for the drop (penalty card).
         var tb = state.world.ball;
+        prevBall.x = tb.x; prevBall.y = tb.y; prevBall.z = tb.z; prevBall.on = true;
         state.track = [{ x: tb.x, y: tb.y, z: tb.z }];
         // The gate goes before the button is asked what it says, or Swing
         // spends the whole roll still offering to Strike.
@@ -3290,6 +3292,7 @@
         if (!auto && tutor === TUTOR_BAG && !$('coach').hidden) tutorSet(TUTOR_BAG + 1);
         syncClubs();
         syncPower();
+        if (R.cam && R.cam.dist !== undefined) setZoom(R.cam.dist);   // the putter's nearer zoom ends with it
         if (state.phase === 'aim' && offDeck()) toast('Driver off the fairway: harder to strike (+15% miss penalty)');
     }
 
@@ -6271,13 +6274,20 @@
         else if (e.key === 'Enter' || e.key === ' ') { shoot(); e.preventDefault(); }
     }
 
-    var ZOOM_NEAR = 4, ZOOM_FAR = 24;
+    /* With the putter on a long hole the zoom goes much closer (the owner,
+       v1.414.2: "you should be able to zoom in more on green with putter"), so
+       a putt can be read from over the ball. Any other club puts it back. */
+    var ZOOM_NEAR = 4, ZOOM_FAR = 24, ZOOM_NEAR_PUTT = 2;
+    function zoomNear() {
+        var h = state && state.world && state.world.hole;
+        return state && state.club && state.club.id === 'putter' && h && G3.longHole(h) ? ZOOM_NEAR_PUTT : ZOOM_NEAR;
+    }
     function zoom(delta) {
         hintDid('zoom');
         setZoom(R.cam.dist + delta);
     }
     function setZoom(d) {
-        R.cam.dist = Math.max(ZOOM_NEAR, Math.min(ZOOM_FAR, d));
+        R.cam.dist = Math.max(zoomNear(), Math.min(ZOOM_FAR, d));
         syncZoom();
     }
     /* The zoom slider (under the view dial) is the pinch on a track: right is
@@ -6287,7 +6297,7 @@
     function syncZoom() {
         var k = $('zoom-knob');
         if (!k) return;
-        var f = (ZOOM_FAR - R.cam.dist) / (ZOOM_FAR - ZOOM_NEAR);
+        var f = (ZOOM_FAR - R.cam.dist) / (ZOOM_FAR - zoomNear());
         k.style.left = (f * 100) + '%';
         $('zoom-track').setAttribute('aria-valuenow', String(Math.round(f * 100)));
     }
@@ -6296,7 +6306,7 @@
         var r = $('zoom-track').getBoundingClientRect();
         if (!r.width) return;
         var f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-        setZoom(ZOOM_FAR - f * (ZOOM_FAR - ZOOM_NEAR));
+        setZoom(ZOOM_FAR - f * (ZOOM_FAR - zoomNear()));
     }
     function onZoomDown(e) {
         zoomDrag = e.pointerId;
@@ -8189,6 +8199,13 @@
     /* Everything that can be picked, as one list of the same shape of
        thing: a tour hole and a six-hole course differ in what they are, not
        in how they are shown or chosen. */
+    /* Only real courses taken past the pipeline (quality 2 Refined and 3
+       Hand-tuned) are on the picker; a quality-1 raw scan (Falsterbo,
+       Båstad, Halmstad) shows only in dev mode (the owner: "The auto
+       generated ones are too bad"). ?course=<id> still opens one. */
+    function hiddenRaw(c) {
+        return !!(c.real && !dev && (G3.realQuality ? G3.realQuality(c) : c.quality || 1) < 2);
+    }
     function pickables() {
         var save = state && state.save ? state.save : S.load(), out = [];
         G3.portals.WORLDS.forEach(function (w) {
@@ -8201,6 +8218,7 @@
         });
         G3.COURSE_GROUPS.forEach(function (g) {
             G3.coursesInGroup(g.id).forEach(function (c) {
+                if (hiddenRaw(c)) return;
                 var rec = S.courseRecord(save, c.id), got = S.courseStars(save, c);
                 var realShelf = c.real && G3.REAL_SHELF, club = c.real && G3.realClub ? G3.realClub(c.club) : null;
                 out.push({ key: c.id, group: g.id, real: !!c.real,
@@ -10294,9 +10312,13 @@
 
     var intent = { show: false, yaw: 0, power: 0, loft: 0, bite: 0, over: 0, bend: 0, spin: 0, topped: false };
 
-    // The bot's fixed roll, and the frame time left over from it.
+    // Fixed physics clock decoupled from the display refresh rate: every shot
+    // (human and bot) advances in identical SIM_STEP ticks, and rendering
+    // interpolates the ball between the last two physics poses so 120/144/240 Hz
+    // displays stay smooth without changing how the ball rolls or bounces.
     var SIM_STEP = 1 / 60;
     var simAcc = 0;
+    var prevBall = { x: 0, y: 0, z: 0, on: false };
 
     function loop(now) {
         raf = requestAnimationFrame(loop);
@@ -10308,7 +10330,7 @@
             capNext = (!capNext || now - capNext > minMs) ? now + minMs : capNext + minMs;
         }
         var raw = (now - last) / 1000;
-        var dt = Math.min(0.05, raw);
+        var dt = Math.max(0, Math.min(0.05, raw));
         last = now;
         /* Counted off the raw delta, not the clamped one, and before the
            early-out. The clamp is the physics' business — it is what stops a
@@ -10347,39 +10369,33 @@
         if (pen) tickPenalty(Math.min(0.25, raw));
 
         if (state.phase === 'rolling') {
-            /* Under the bot, the same step it planned on. Its shot was chosen
-               by settling a copy of this world at 1/60, and physics.advance
-               sub-steps by speed rather than to a fixed clock, so a frame of
-               any other length is a slightly different roll — enough, over a
-               long putt, to turn the shot it holed into one it did not. Left
-               over frames are carried, so the ball still runs at real speed on
-               a screen of any refresh rate. */
-            var ev;
+            /* Fixed-timestep accumulator for all play (human and bot): every
+               frame feeds rollDt into simAcc and drains it in SIM_STEP (1/60 s)
+               ticks, matching what the bot and hole lab settle on. Physics is
+               therefore identical at 30, 60, 120, 144, or 240 Hz, and the
+               ball's rendered position is linearly interpolated over the
+               leftover fraction below. */
+            var ev, rb;
             // Watched at the hole's playback speed (C.LONG_/MINI_PLAYBACK, or the Dev
             // menu's slider); the shot itself is the same shot at any speed.
             var rollDt = dt * playback(state.world.hole);
-            if (sim) {
-                simAcc = Math.min(simAcc + rollDt, 0.25);
-                while (simAcc >= SIM_STEP && state.phase === 'rolling') {
-                    simAcc -= SIM_STEP;
-                    ev = P.advance(state.world, SIM_STEP, {});
-                    if (tape) G3.replay.record(tape, state.world, ev);
-                    handleEvents(ev);
-                    trackBall();
-                    if (P.done(state.world)) { endShot(); break; }
-                }
-                syncDistance();
-            } else {
-                ev = P.advance(state.world, rollDt, {});
-                if (lm.rec) lmTrack(rollDt);
+            simAcc = Math.min(simAcc + rollDt, 0.25);
+            while (simAcc >= SIM_STEP && state.phase === 'rolling') {
+                rb = state.world.ball;
+                prevBall.x = rb.x; prevBall.y = rb.y; prevBall.z = rb.z; prevBall.on = true;
+                simAcc -= SIM_STEP;
+                ev = P.advance(state.world, SIM_STEP, {});
+                if (!sim && lm.rec) lmTrack(SIM_STEP);
                 if (tape) G3.replay.record(tape, state.world, ev);
                 handleEvents(ev);
                 trackBall();
-                syncDistance();
-                if (P.done(state.world)) endShot();
-                else tickOvershootTurn(dt);
+                if (P.done(state.world)) { endShot(); break; }
             }
+            syncDistance();
+            if (state.phase === 'rolling' && !sim) tickOvershootTurn(dt);
         } else {
+            simAcc = 0;
+            prevBall.on = false;
             tickGate(dt);
             tickArc(dt);
             tickNeedle(dt);
@@ -10450,7 +10466,25 @@
            arc running — is the camera's cue to get into place for the shot
            (render.js → setWindup). A press with nothing loaded is not. */
         if (R.setWindup) R.setWindup(state.phase === 'aim' && !!(swipe || needle || arc) && state.aim.power >= C.MIN_POWER);
-        R.frame(dt, state.world, intent);
+        var interp = state.phase === 'rolling' && prevBall.on && simAcc > 1e-6 &&
+            !state.world.warping && !state.world.ride;
+        var ib = state.world.ball, ix = ib.x, iy = ib.y, iz = ib.z;
+        if (interp) {
+            var idx = ix - prevBall.x, idy = iy - prevBall.y, idz = iz - prevBall.z;
+            if (idx * idx + idy * idy + idz * idz < 1) {
+                var alpha = Math.max(0, Math.min(1, simAcc / SIM_STEP));
+                ib.x = prevBall.x + idx * alpha;
+                ib.y = prevBall.y + idy * alpha;
+                ib.z = prevBall.z + idz * alpha;
+            } else {
+                interp = false;
+            }
+        }
+        try {
+            R.frame(dt, state.world, intent);
+        } finally {
+            if (interp) { ib.x = ix; ib.y = iy; ib.z = iz; }
+        }
         syncPinTag();
         syncShotTag();
         if (!loaderGone) {
