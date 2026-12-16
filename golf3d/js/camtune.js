@@ -137,7 +137,7 @@
           says: 'Flies behind long shots, well back and always above the ball, and stays calm and planted around the green.',
           set: LONG_DEFAULT },
         { id: 'follow', menu: 'Follow', name: 'Follow',
-          says: 'Keeps your starting zoom, follows the ball smoothly through landing and follows putts.',
+          says: 'Trails the ball off the strike, pulls back on a drive and climbs over a wedge, brakes before the landing and follows putts.',
           set: REAL_DEFAULT },
         { id: 'steady', menu: 'Steady', name: 'Steady', says: 'Waits a moment, then follows close and quick, so the ball barely shrinks. No zooms.',
           set: { 'LONG_CAM.LEASH': 3, 'LONG_CAM.FOLLOW': 2.4, 'LONG_CAM.MAX': 20, 'LONG_CAM.GAZE': 6, 'LONG_CAM.HOLD': 0.8,
