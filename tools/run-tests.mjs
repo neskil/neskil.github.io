@@ -105,8 +105,11 @@ async function runSuite(origin, path) {
     const heavyLimit = HEAVY_TIMEOUT_MS || (suite.startsWith('golf3d/') ? 1200000 : 600000);
     const timeoutMs = HEAVY_SUITES.includes(suite) ? heavyLimit : NORMAL_TIMEOUT_MS;
     try {
-        const readPage = suite === 'laser-forest/tests.html' ? workerDom : dumpDom;
-        const dom = await readPage(`${origin}/${suite}`, { timeoutMs });
+        // Chromium can stall on the UI harness's iframe after the last assertion.
+        // Read its explicit completion flag and keep the DOM for failure details.
+        const waitForDone = suite === 'golf3d/ui-tests.html';
+        const readPage = waitForDone || suite === 'laser-forest/tests.html' ? workerDom : dumpDom;
+        const dom = await readPage(`${origin}/${suite}`, { timeoutMs, waitForDone });
         const verdict = parseSummary(dom);
         return { path, ...verdict, failures: verdict.ok ? [] : parseFailures(dom), ms: Date.now() - started };
     } catch (err) {

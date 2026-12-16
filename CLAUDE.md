@@ -39,8 +39,9 @@ merged to `master`, pushed, and the page has refreshed. So:
 
 Run from the repo root. `<project>` is `golf3d` unless the work is elsewhere.
 
-1. **Work on the session branch**; iterate with the project's own suites
-   (`node tools/run-tests.mjs golf3d` runs only those) and screenshots.
+1. **Work on the session branch**; iterate with the project's focused checks
+   and screenshots. For Rift Golf, follow [Verification](golf3d/CLAUDE.md#verification)
+   to test changed holes and sample affected styles.
 2. **Bump the cache-busting version** on any user-visible change, or phones
    keep the old JS: `node tools/bump-version.mjs <project>` (patch) or
    `… <project> minor` for a feature. It writes every place the version lives,
