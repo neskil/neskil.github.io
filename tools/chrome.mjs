@@ -88,7 +88,7 @@ export async function dumpDom(url, { budgetMs = 60000, timeoutMs = 180000 } = {}
 // A virtual clock can exhaust an entire test timeout while a real worker is
 // still starting WebAssembly. For suites that need wall time, wait for the
 // actual verdict over Chrome's private pipe. No debugging port or dependencies.
-export async function workerDom(url, { timeoutMs }) {
+export async function workerDom(url, { timeoutMs, waitForDone = false }) {
     const browser = spawn(findChrome(), [...BASE_FLAGS, '--remote-debugging-pipe', 'about:blank'],
         { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
     const input = browser.stdio[3], output = browser.stdio[4];
@@ -124,10 +124,12 @@ export async function workerDom(url, { timeoutMs }) {
         const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
         const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
         await send('Page.navigate', { url }, sessionId);
-        const expression = "document.getElementById('summary')?.outerHTML";
+        const expression = waitForDone
+            ? "window.DONE === true && document.body.outerHTML"
+            : "document.getElementById('summary')?.outerHTML";
         for (;;) {
             const { result } = await send('Runtime.evaluate', { expression }, sessionId);
-            if (/\d+\s+failed/i.test(result.value)) return result.value;
+            if (waitForDone ? result.value : /\d+\s+failed/i.test(result.value)) return result.value;
             await new Promise(resolve => setTimeout(resolve, 60));
         }
     }
