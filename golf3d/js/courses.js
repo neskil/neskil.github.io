@@ -3189,8 +3189,21 @@
         var others = inlays.filter(function (p) { return p.kind !== 'sand'; });
         function clear(x, z) {
             var k, p, any = false;
-            for (k = 0; k < others.length; k++) if (P.padContains(others[k], x, z)) return false;
             if (P.waterAt(h, x, z)) return false;
+            if (h.padRows && P.holePadsAt) {
+                var near = P.holePadsAt(h, x, z);
+                for (k = 0; k < near.length; k++) {
+                    p = near[k];
+                    if (p.inlay) {
+                        if (p.kind !== 'sand' && P.padContains(p, x, z)) return false;
+                    } else if (P.padContains(p, x, z)) {
+                        if ((p.kind !== 'rough' && p.kind !== 'fairway') || p.stands || p.oob) return false;
+                        any = true;
+                    }
+                }
+                return any;
+            }
+            for (k = 0; k < others.length; k++) if (P.padContains(others[k], x, z)) return false;
             for (k = 0; k < ground.length; k++) {
                 p = ground[k];
                 if (!P.padContains(p, x, z)) continue;
@@ -3319,8 +3332,22 @@
 
         function ok(x, z, grad) {
             var k, p, any = false;
-            for (k = 0; k < inlays.length; k++) if (P.padContains(inlays[k], x, z)) return false;
             if (P.waterAt(h, x, z)) return false;
+            if (h.padRows && P.holePadsAt) {
+                var near = P.holePadsAt(h, x, z);
+                for (k = 0; k < near.length; k++) {
+                    p = near[k];
+                    if (p.inlay) {
+                        if (P.padContains(p, x, z)) return false;
+                    } else if (P.padContains(p, x, z)) {
+                        if ((p.kind !== 'rough' && p.kind !== 'fairway') || p.stands || p.oob) return false;
+                        if (P.slopeAt(p, x, z) + grad > (C.HOLD[p.kind] || C.HOLD_DEFAULT) * 0.9) return false;
+                        any = true;
+                    }
+                }
+                return any;
+            }
+            for (k = 0; k < inlays.length; k++) if (P.padContains(inlays[k], x, z)) return false;
             for (k = 0; k < ground.length; k++) {
                 p = ground[k];
                 if (!P.padContains(p, x, z)) continue;
@@ -3384,13 +3411,15 @@
            finished ground and take out any lip that leaves grass steeper
            than it holds a ball on, until none does. */
         function tooSteep(m) {
+            var useGrid = !!(h.padRows && P.holePadsAt);
             for (var k = 0; k < 24; k++) {
                 for (var t = 0; t <= 1.001; t += 0.25) {
                     var x = m.cx + Math.cos(k / 24 * Math.PI * 2) * m.r * t;
                     var z = m.cz + Math.sin(k / 24 * Math.PI * 2) * m.r * t;
-                    for (var j = 0; j < ground.length; j++) {
-                        var g = ground[j];
-                        if (g.stands || g.oob || !P.padContains(g, x, z)) continue;
+                    var list = useGrid ? P.holePadsAt(h, x, z) : ground;
+                    for (var j = 0; j < list.length; j++) {
+                        var g = list[j];
+                        if (g.inlay || g.stands || g.oob || !P.padContains(g, x, z)) continue;
                         if (P.slopeAt(g, x, z) > (C.HOLD[g.kind] || C.HOLD_DEFAULT) * 0.96) return true;
                     }
                 }
@@ -11331,9 +11360,10 @@
         trees = clearLaserGreens(trees, inlays);
         seatLaserTurf(ground, all);
         laserBanks(all, water);
-        lips({ pads: all, water: water, estate: { keeps: keeps } });
+        var padRows = laserCells(all, 0.01);
+        lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps } });
         svegMemo = { pads: all, water: water, trees: trees, keeps: keeps, fence: S.fence,
-            padRows: laserCells(all, 0.01), treeRows: laserCells(trees, 1) };
+            padRows: padRows, treeRows: laserCells(trees, 1) };
         return svegMemo;
     }
 
@@ -11595,12 +11625,13 @@
                 bank(x, w.z); bank(x, w.z + w.d); bank(w.x, z); bank(w.x + w.w, z);
             }
         });
-        lips({ pads: all, water: water, estate: { keeps: keeps } });
+        var padRows = laserCells(all, 0.01);
+        lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps } });
 
         tyresoMemo = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps,
             fence: TG ? TG.fence : [], decor: estateDecor,
-            padRows: laserCells(all, 0.01), treeRows: laserCells(trees, 1)
+            padRows: padRows, treeRows: laserCells(trees, 1)
         };
         return tyresoMemo;
     }
@@ -11761,10 +11792,11 @@
                 bank(x, w.z); bank(x, w.z + w.d); bank(w.x, z); bank(w.x + w.w, z);
             }
         });
-        lips({ pads: all, water: water, estate: { keeps: keeps } });
+        var padRows = laserCells(all, 0.01);
+        lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps } });
         autoMemo[id] = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps, fence: TG.fence,
-            padRows: laserCells(all, 0.01), treeRows: laserCells(trees, 1)
+            padRows: padRows, treeRows: laserCells(trees, 1)
         };
         return autoMemo[id];
     }
