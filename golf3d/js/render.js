@@ -12954,8 +12954,10 @@
     // How much of the course's light is taken away with the bag fully open.
     var COURSE_DIM = 0.7;
     /* How dark the blurred course behind the open picker is: see-through,
-       but quiet enough that a card reads against any sky. */
-    var BACK_DIM = 0.3;
+       but quiet enough that a card reads against any sky. It was 0.3, which
+       left the course a black hole behind the cards (the owner, v1.413.4:
+       "dark and weird"); the cards are all but opaque, so half is enough. */
+    var BACK_DIM = 0.5;
 
     function lights(group, hole, theme, weather) {
         var cx = (hole.bounds.minX + hole.bounds.maxX) / 2;
@@ -16700,7 +16702,7 @@
                     px = ball.x + Math.sin(a) * r;
                     pz = ball.z + Math.cos(a) * r;
                     var turnShare = Math.min(1, Math.abs(sc.orbA - sc.seatA) / Math.PI);
-                    var arcPeak = (C.LONG_CAM.SHORT_ARC || 0) * (0.5 + 0.5 * turnShare);
+                    var arcPeak = C.LONG_CAM.STEADY ? 0 : (C.LONG_CAM.SHORT_ARC || 0) * (0.5 + 0.5 * turnShare);
                     var arcLift = Math.sin(sc.w * Math.PI) * arcPeak;
                     py += (sc.py - py) * sc.w + arcLift;
                 } else {
@@ -17601,10 +17603,20 @@
                The eye is on the same spring, or it rose and ran on with the
                ball a beat before the look did, which is the same dip. */
             if (chased) {
-                if (!R.lookSpring) R.lookSpring = { t: springOf(_camTarget.set(tx, ty, tz)), p: springOf(_camPos.set(px, py, pz)) };
-                var tw = R.shortCam && !R.chase ? C.LONG_CAM.SPRING : C.LONG_CAM.GAZE;
-                chaseSpring(R.lookSpring.t, R.smooth.target, _camTarget.set(tx, ty, tz), dt, tw);
-                chaseSpring(R.lookSpring.p, R.smooth.pos, _camPos.set(px, py, pz), dt, C.LONG_CAM.SPRING);
+                var ride = R.chase && R.chase.rides && C.LONG_CAM.STEADY;
+                _camTarget.set(tx, ty, tz); _camPos.set(px, py, pz);
+                if (!R.lookSpring) R.lookSpring = {
+                    t: springOf(ride ? R.smooth.target : _camTarget),
+                    p: springOf(ride ? R.smooth.pos : _camPos)
+                };
+                if (ride) {
+                    rideSpring(R.lookSpring.t, R.smooth.target, _camTarget, dt);
+                    rideSpring(R.lookSpring.p, R.smooth.pos, _camPos, dt);
+                } else {
+                    var tw = R.shortCam && !R.chase ? C.LONG_CAM.SPRING : C.LONG_CAM.GAZE;
+                    chaseSpring(R.lookSpring.t, R.smooth.target, _camTarget, dt, tw);
+                    chaseSpring(R.lookSpring.p, R.smooth.pos, _camPos, dt, C.LONG_CAM.SPRING);
+                }
             } else {
                 R.lookSpring = null;
                 /* A long way to go (V to another seat, a new address across
@@ -17630,7 +17642,7 @@
                tenths of a unit at once on the Pop-Up Book's slope. It may
                not go nearer the ground than a sixth of the clearance. */
             if (lag > 0 || chased) {
-                var under = P.surfaceTop(hole, R.smooth.pos.x, R.smooth.pos.z), CL = C.LAUNCH_CAM.CLEAR;
+                var under = P.surfaceTop(hole, R.smooth.pos.x, R.smooth.pos.z), CL = G3.realHole(hole) ? 0.18 : C.LAUNCH_CAM.CLEAR;
                 if (under && R.smooth.pos.y < under.y + CL) {
                     R.smooth.pos.y += (under.y + CL - R.smooth.pos.y) * (1 - Math.pow(0.002, dt));
                     if (R.smooth.pos.y < under.y + CL / 6) R.smooth.pos.y = under.y + CL / 6;
@@ -17653,7 +17665,22 @@
 
     var _lookWas = new THREE.Vector3();
     function springOf(at) { return { v: new THREE.Vector3(), was: new THREE.Vector3().copy(at) }; }
-    // A critically damped spring on `t`, towards `want`, told how fast `want` moves.
+    // Follow the line the desired camera travelled over this frame.
+    function rideSpring(S, t, want, dt) {
+        if (dt <= 0) return;
+        // Solve the damped spring relative to the moving seat. This keeps a
+        // close camera from falling a full seat-length behind at the strike
+        // or overtaking the ball between frames on a slower phone.
+        var step = _lookWas.copy(want).sub(S.was);
+        S.was.copy(want);
+        if (step.lengthSq() > 80 * 80 * dt * dt) step.setScalar(0);
+        t.add(step);
+        step.multiplyScalar(1 / dt);
+        S.v.sub(step);
+        seatSpring(t, S.v, want, 22, dt);
+        S.v.add(step);
+    }
+
     function chaseSpring(S, t, want, dt, w) {
         if (dt <= 0) return;
         // How fast the look the seat asks for is going — not past what a
@@ -17866,15 +17893,16 @@
                 gz = sc.pz + ez * pull;
                 var gb = P.surfaceTop(world.hole, b.x, b.z);
                 gy = Math.max(sc.py, (gb ? gb.y : b.y) + 2.2);
-            } else if (D < 2.2 && D > 1e-4) {
+            } else if (D < 2.2 && D > 1e-4 && !G3.realHole(world.hole)) {
                 var push = (2.2 - D) / D;
                 gx = sc.px - ex * push;
                 gz = sc.pz - ez * push;
             }
             follow(sc, gx, gy, gz, dt);
             var under = P.surfaceTop(world.hole, sc.px, sc.pz);
-            if (under && sc.py < under.y + LC.CLEAR) {
-                sc.py = under.y + LC.CLEAR;
+            var floorGap = G3.realHole(world.hole) ? 0.18 : LC.CLEAR;
+            if (under && sc.py < under.y + floorGap) {
+                sc.py = under.y + floorGap;
                 if (sc.vy < 0) sc.vy = 0;
             }
             return;
@@ -17958,14 +17986,17 @@
                "within 20m of flag should perhaps almost be static. Perhaps
                around 1 s then move the camera"). */
             var fromCup = cup ? Math.hypot(o.x - cup.x, o.z - cup.z) * G3.distance.scale(world.hole) : Infinity;
+            // The first physical step has already advanced the ball. The
+            // Default camera takes its offset from the actual address.
+            var start = LC.STEADY && rides ? o : b;
             if (LC.ABOVE > 0) R.above = { rest: 0, lift: 0, up: 0 };
             ch = R.chase = { hold: fromCup < LC.NEAR ? LC.HOLD : 0, t: 0, out: -1, w: rides ? 0 : 1, peak: 0, floor: world.origin.y, rides: rides,
                 on: false, vx: 0, vy: 0, vz: 0,
-                yaw: Math.atan2(b.vx, b.vz), d0: Math.hypot(cp.x - b.x, cp.z - b.z), y0: cp.y - b.y,
+                yaw: Math.atan2(b.vx, b.vz), d0: Math.hypot(cp.x - start.x, cp.z - start.z), y0: cp.y - start.y,
                 d3: Math.hypot(cp.x - b.x, cp.y - b.y, cp.z - b.z),
                 px: cp.x, py: cp.y, pz: cp.z,
-                lx: st.x - b.x, ly: st.y - b.y, lz: st.z - b.z, lk: 1,
-                ox: cp.x - b.x, oy: cp.y - b.y, oz: cp.z - b.z };
+                lx: st.x - start.x, ly: st.y - start.y, lz: st.z - start.z, lk: 1,
+                ox: cp.x - start.x, oy: cp.y - start.y, oz: cp.z - start.z };
         }
         if (!ch) return;
         ch.t += dt;
@@ -18023,8 +18054,9 @@
         if (ch.t < ch.hold) { gx = ch.px; gy = ch.py; gz = ch.pz; }
         follow(ch, gx, gy, gz, dt);
         var under = P.surfaceTop(world.hole, ch.px, ch.pz);
-        if (under && ch.py < under.y + LC.CLEAR) {
-            ch.py = under.y + LC.CLEAR;
+        var clearance = G3.realHole(world.hole) ? 0.18 : LC.CLEAR;
+        if (under && ch.py < under.y + clearance) {
+            ch.py = under.y + clearance;
             if (ch.vy < 0) ch.vy = 0;
         }
         /* Handed back once the eye is at the seat: its weight goes as the
@@ -18062,7 +18094,7 @@
         return C.LONG_CAM.RIDE.indexOf(R.aimClub) >= 0;
     }
 
-    /* The riding chase, unchanged from v1.237.0: from where the camera stood
+    /* Default holds the address framing. In Chase, from where the camera stood
        at the strike it drops back to DIST behind the ball over GROW and rides
        there, turned along the ball's course on TURN; its eye climbs RISE of
        the ball's height over UP, and on the way down comes down slower than
@@ -18070,7 +18102,7 @@
        Blended in over IN at the strike and out over OUT from the first
        landing, on to the follow seat. */
     function rideChase(world, ch, dt) {
-        var LC = C.LONG_CAM, b = world.ball;
+        var LC = C.LONG_CAM, b = world.ball, steady = LC.STEADY;
         var outFrac = ch.out >= 0 ? Math.max(0, Math.min(1, ch.out / LC.OUT)) : 0;
         var outEase = outFrac * outFrac * outFrac * (outFrac * (outFrac * 6 - 15) + 10);
         ch.w = smooth01(ch.t / LC.IN) * (ch.out >= 0 ? 1 - outEase : 1);
@@ -18079,21 +18111,25 @@
         if (ch.out < 0 && hs > 1) {
             var turn = Math.atan2(b.vx, b.vz) - ch.yaw;
             turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-            ch.yaw += turn * (1 - Math.pow(LC.TURN, dt));
+            var step = turn * (1 - Math.pow(LC.TURN, dt));
+            // A trunk hit can reverse the ball in one frame. Let the camera
+            // round the bend at most 60 degrees/s, still easing as it arrives.
+            var limit = Math.PI / 3 * dt;
+            ch.yaw += steady ? Math.max(-limit, Math.min(limit, step)) : step;
         }
         var g = P.surfaceTop(world.hole, b.x, b.z);
         if (g && ch.out < 0) ch.floor += (g.y + G3.ballR(world.hole) - ch.floor) * (1 - Math.pow(LC.FLOOR, dt));
         var floor = Math.min(ch.floor, b.y);
         var h = b.y - floor;
         if (ch.out < 0 && h > ch.peak) ch.peak = h;
-        var grow = smooth01(ch.t / LC.GROW);
+        var grow = steady ? 0 : smooth01(ch.t / LC.GROW);
         var d = ch.d0 + (LC.DIST - ch.d0) * grow;
         var up = ch.y0 + (LC.UP - ch.y0) * grow;
         ch.px = b.x - Math.sin(ch.yaw) * d;
         ch.pz = b.z - Math.cos(ch.yaw) * d;
-        ch.py = floor + up + h * LC.RISE + LC.DIVE * Math.max(0, ch.peak - h);
+        ch.py = steady ? b.y + up : floor + up + h * LC.RISE + LC.DIVE * Math.max(0, ch.peak - h);
         var under = P.surfaceTop(world.hole, ch.px, ch.pz);
-        if (under && ch.py < under.y + LC.CLEAR) ch.py = under.y + LC.CLEAR;
+        if (under) ch.py = Math.max(ch.py, under.y + (G3.realHole(world.hole) ? 0.18 : LC.CLEAR));
         if (ch.out >= 0) {
             ch.orbA = Math.atan2(ch.px - b.x, ch.pz - b.z);
             if (R.rawSeat) {
@@ -18105,7 +18141,14 @@
                 }
             }
         }
-        ch.lk = 1 - smooth01(ch.t / LC.LOOK);
+        // Hold the same pitch over the ball while its heading changes. The
+        // eye and aim still go through chaseSpring together, including rollout.
+        if (steady) {
+            var lead = Math.hypot(ch.lx, ch.lz);
+            ch.lx = Math.sin(ch.yaw) * lead;
+            ch.lz = Math.cos(ch.yaw) * lead;
+        }
+        ch.lk = steady ? 1 : 1 - smooth01(ch.t / LC.LOOK);
         // Looking AIM_LOW of the ball's height under it: down the hole, with
         // the ball high in the picture while it climbs, and level with it again
         // as it comes down.

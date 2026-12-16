@@ -224,7 +224,8 @@
             var blocked = openLong && blockedLie(hole, from, cup, time);
             var onGreen = openLong && self.lie === 'green' && self.here < 6;
             var hasPutter = onGreen && this.bag.some(function (c) { return c.loft === 0; });
-            var hasLoft = openLong && self.here > 4 && this.bag.some(function (c) { return c.loft > 0; });
+            // A long putt (4–6 units) must not filter out both kinds of club.
+            var hasLoft = openLong && !hasPutter && self.here > 4 && this.bag.some(function (c) { return c.loft > 0; });
             this.bag.forEach(function (club) {
                 if (hasPutter && club.loft > 0) return;
                 if (hasLoft && club.loft === 0) return;
