@@ -169,7 +169,7 @@ words are `G3.REAL_QUALITY` in `courses.js`.
 
 | Quality | Name | What earns it | Today |
 | --- | --- | --- | --- |
-| 1 | Raw scan | The pipeline's own output (PLAN.md §0b → "Keep adding clubs"): holes, tees, greens, bunkers and water from the club's OpenStreetMap mapping, ground from the laser scan, trees from the canopy. Untested and nothing moved by hand yet. It must still pass every long-game rule in `tests.html`. | Båstad Gamla, Falsterbo and Halmstad Norra, each as a front and a back nine |
+| 1 | Raw scan | The pipeline's own output (PLAN.md §0b → "Keep adding clubs"): holes, tees, greens, bunkers and water from the club's OpenStreetMap mapping, ground from the laser scan, trees from the canopy. Untested and nothing moved by hand yet. It must still pass every long-game rule in `tests.html`. | Båstad Gamla, Falsterbo, Halmstad Norra and Äppelgården (traced, §8), each as a front and a back nine |
 | 2 | Refined | Built from the laser scan, then refined against the club's guide and the aerials. Tees and greens are where the card says, water sits at the right level, bunkers have their real shapes, trees are the right kind, and every hole's first two shots have been measured with `par-check.mjs` and `human-check.mjs` (not yet playtested by the owner). | Tyresö Front 9 and Back 9 |
 | 3 | Hand-tuned | Tuned hole by hole against the guide, photos from the course and the real card, with the owner's layout input and notes from playing it taken in. | Svegs GK |
 
@@ -333,16 +333,26 @@ committed.
    water OSM lacks: a pond polygon, the moat as a horseshoe open toward the
    tee, the burn as a stream line. Running it again from the committed
    files gives the same file byte for byte.
-6. **Still to do — the pipeline reads the trace.** A recipe gets
-   `trace: '<club>'` and no `holes`. After `readOsm`, `auto-course.mjs` adds
-   each trace feature to `osm.ways` as a way with negative ids: holes with
-   `golf=hole` + ref + par, polygons closed (first ref repeated) with
-   `golf=green|fairway|bunker|water_hazard`, streams open with
-   `waterway=stream`. The recipe's hole ids are then the trace's. Nothing
-   after that needs to know. Watch three things in the bake: green 12 sits
-   close inside the burn's bend; the moat round 18 must not be levelled
-   flat by the green's ring (`level` reaches about 3.3 + 2.5 units); and
-   the lens pond on hole 1 must not take the fairway paint.
+6. **The bake.** A recipe gets `trace: '<club>'` in place of `holes`, and
+   `auto-course.mjs` adds the trace to the OSM download as ways with
+   negative ids (holes with `golf=hole`, ref and par; closed polygons with
+   `golf=green|tee|fairway|bunker|water_hazard`; open `waterway=stream`
+   lines). Nothing after that knows where a feature came from.
+7. **Look at the plan before the tests.** `node clubdump.js
+   js/club-<id>.js raw.json` and `plotclub.py raw.json plan.png` draw the
+   baked club from above: greens, fairway discs, bunkers, ponds, streams,
+   trees and each hole's tee-to-green line. Use it to check that no line
+   runs through a tree row and that water sits where the guide has it. The
+   turntable's plan and hero views wash a whole estate out in haze, on
+   every club, so they are no help here.
+
+**What Äppelgården tripped on.** Every tee shot on six holes was out before
+it moved. A ball below `CONFIG.OOB_Y` (−6) has fallen off the world, and
+levelling on the border's mean had put the greens near −10, because the
+course lies under Hallandsåsen and the ridge lifted the mean. The tool now
+lifts any course whose lowest mown ground is under −4 (`FLOOR`). Båstad,
+the lowest of the first three at −3.6, bakes the same as before. A club by
+a ridge also takes Båstad's `exag` of 1.5, not 2.
 
 ## Byvallen, Svegs GK
 
@@ -471,7 +481,7 @@ Run the green and par tools with all three IDs, including `tyreso-back`.
 Inspect tee and approach views, especially 3 and 5 at Sveg, the bridge
 between Tyresö 4 and 10, and the peninsula on 18.
 
-## Äppelgårdens GK (in progress, quality 1 when baked)
+## Äppelgårdens GK (quality 1, traced)
 
 Hallandsvägen 400, Båstad, east of the town toward Hemmeslöv; about
 0.7 × 0.8 km (OSM way 1070276612, bbox S 56.42205 N 56.42823 W 12.91476

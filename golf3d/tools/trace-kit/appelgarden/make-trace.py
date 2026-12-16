@@ -79,6 +79,15 @@ for hn, al, sd, ln, wd in SIDE:
     u = unit(line[max(0, k - 1)], line[k]) if k > 0 else unit(line[0], line[1])
     if al > 0: p = (g[0] + u[0]*al, g[1] + u[1]*al)
     c = (p[0] + (-u[1])*sd, p[1] + u[0]*sd)
+    # The game's green is never under 1.7 units (9.35 m) across its short
+    # radius, bigger than most of the guide's, and a bunker's grass lip cut
+    # into hole 16's cup clearing where one sat at the guide's distance. So a
+    # bunker by the green is pushed out to clear the game's green.
+    if abs(al) < 30:
+        d, b = DB[hn - 1]
+        clear = max(9.35, max(d, b) / 2) + wd / 2 + 3.5
+        off = math.dist(c, g)
+        if off < clear: c = (g[0] + (c[0] - g[0]) * clear / off, g[1] + (c[1] - g[1]) * clear / off)
     out['bunker'].append(ellipse(c, ln, wd, u, 10))
 # Fairway bunkers seen in the laser (laser px): centre, length, width, angle (deg, from east, y down)
 for cx, cy, ln, wd, ang in [(462, 420, 50, 16, -34), (625, 352, 44, 14, -18), (645, 382, 48, 13, -20)]:
