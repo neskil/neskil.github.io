@@ -12815,8 +12815,10 @@
     // How much of the course's light is taken away with the bag fully open.
     var COURSE_DIM = 0.7;
     /* How dark the blurred course behind the open picker is: see-through,
-       but quiet enough that a card reads against any sky. */
-    var BACK_DIM = 0.3;
+       but quiet enough that a card reads against any sky. It was 0.3, which
+       left the course a black hole behind the cards (the owner, v1.413.4:
+       "dark and weird"); the cards are all but opaque, so half is enough. */
+    var BACK_DIM = 0.5;
 
     function lights(group, hole, theme, weather) {
         var cx = (hole.bounds.minX + hole.bounds.maxX) / 2;

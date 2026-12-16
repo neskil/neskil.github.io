@@ -2863,10 +2863,13 @@
         $('coach-show').hidden = !(lesson || tutor === TUTOR_SWING || tutor === TUTOR_GOOD);
         $('coach-skip').textContent = lesson ? 'No more tips' : 'Skip tutorial';
         coach.classList.toggle('coach-tip', !!lesson);
-        // Stood by what it is about: over the bag for the bag, otherwise
-        // just over the swing pad, kept inside the stage.
+        /* Stood by what it is about: over the bag for the bag, otherwise
+           just over the swing pad, kept inside the stage. A swing tip is the
+           bag talking unprompted, so it stands over the bag too: over the
+           pad, its tail could only lean a little way towards a bag across
+           the screen, and it read as the pad talking (the owner, v1.413.4). */
         var w = coach.offsetWidth, h = coach.offsetHeight, left, top;
-        var bag = !lesson && tutor === TUTOR_BAG && G3.bag && G3.bag.screenBox && R.state.camera
+        var bag = (lesson || tutor === TUTOR_BAG) && G3.bag && G3.bag.screenBox && R.state.camera
             ? G3.bag.screenBox(R.state.camera, stage.width / Math.max(1, stage.height)) : null;
         if (bag) {
             left = bag.left > 0.5 ? stage.width - w - 10 : 10;   // whichever corner it is in
