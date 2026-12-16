@@ -11,8 +11,8 @@
    The camera is sticky (v1.253.0, the owner: "make the camera settings
    sticky per local storage"): whatever it is set to — a preset from the
    chip, or the panel's knobs — is kept in this browser (CONFIG.CAM_KEY) and
-   put back on every visit, dev mode or not. With nothing kept it is DEFAULT,
-   Chase ("make the new chase camera you developed default"). "Copy" puts the
+   put back on every visit, dev mode or not. With nothing kept it follows from
+   the address distance. "Copy" puts the
    values on the clipboard to paste into a message, and "Reset" goes back to
    the default. */
 (function (G3) {
@@ -51,6 +51,8 @@
         { path: 'LONG_CAM.PUTT_FOLLOW', label: 'Putter camera', pick: [['Planted', false], ['Follow', true]],
           says: 'Whether putts on a long hole stay planted near the cup or follow the ball.' },
         { head: 'Riding' },
+        { path: 'LONG_CAM.STEADY', label: 'Follow distance', pick: [['Keep starting view', true], ['Pull back', false]],
+          says: 'Keep the starting distance and pitch through flight, or use the chase distance and height below.' },
         { path: 'LONG_CAM.RIDE', label: 'Rides with the ball', pick: [['Driver', ['driver']], ['Every club', EVERY], ['None', []]],
           says: 'Which clubs the camera flies behind. The rest are held, then followed.' },
         { path: 'LONG_CAM.DIST', label: 'Distance behind the ball', min: 3, max: 16, step: 0.5, unit: ' u',
@@ -123,10 +125,10 @@
            14 back and climbs the whole of the ball's height (RISE 1) UP 2.5
            over it, and holds a little of the fall (DIVE) on the way down, so
            the eye is over the ball from the strike to the landing. */
-        { id: 'default', menu: 'Default', name: 'Default', says: 'Recommended: flies behind long shots, glides smoothly into the next shot on landing, stays calm on chips around the green, and follows putts.',
+        { id: 'default', menu: 'Default', name: 'Default', says: 'Keeps your starting zoom, follows the ball smoothly through landing and follows putts.',
           set: { 'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
                  'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
-                 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': true } },
+                 'LONG_CAM.STEADY': true, 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': true } },
         { id: 'chase', menu: 'Chase', name: 'Chase', says: 'Flies behind long shots, well back and always above the ball, and stays calm and planted around the green.',
           set: { 'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
                  'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,

@@ -5893,8 +5893,8 @@
             assert('monitor: spin climbs with loft', drv.spin < seven.spin && seven.spin < lob.spin, drv.spin + ' / ' + seven.spin + ' / ' + lob.spin);
             assert('monitor: the lob is high and soft', M.shotById('high').check(lob).ok, lob.launch.toFixed(0) + '° up, ' + lob.desc.toFixed(0) + '° down');
             // Curl: + is left (a draw), and a draw's axis tilts left.
-            var draw = M.measure({ club: C.CLUBS[1], v: 30, vy: 5, vh: 30, curl: C.SHAPE.SPIN_MAX, curve: -2, scale: C.LONG_M, hang: 1 });
-            var fade = M.measure({ club: C.CLUBS[1], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 2, scale: C.LONG_M, hang: 1 });
+            var draw = M.measure({ club: C.CLUBS.filter(function (c) { return c.id === 'driver'; })[0], v: 30, vy: 5, vh: 30, curl: C.SHAPE.SPIN_MAX, curve: -2, scale: C.LONG_M, hang: 1 });
+            var fade = M.measure({ club: C.CLUBS.filter(function (c) { return c.id === 'driver'; })[0], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 2, scale: C.LONG_M, hang: 1 });
             assert('monitor: a draw\'s spin axis tilts left and a fade\'s right', draw.axis < -5 && fade.axis > 5, draw.axis.toFixed(1) + ' / ' + fade.axis.toFixed(1));
             assert('monitor: the draw and fade checks tell them apart',
                 M.shotById('draw').check(draw).ok && !M.shotById('draw').check(fade).ok &&
@@ -5916,12 +5916,12 @@
                 });
             });
             // The coach talks about the drag when there was one.
-            var leanR = M.coach(M.measure({ club: C.CLUBS[5], v: 20, vy: 7, vh: 19, dir: 0.08, scale: C.LONG_M, hang: 1, carry: 20, total: 25 }),
+            var leanR = M.coach(M.measure({ club: C.CLUBS.filter(function (c) { return c.id === 'iron9'; })[0], v: 20, vy: 7, vh: 19, dir: 0.08, scale: C.LONG_M, hang: 1, carry: 20, total: 25 }),
                 { read: { angle: 0.12, tempo: { amount: 0 }, curve: 0 } });
             assert('coach: a swipe that leaned right is told so', /leaned \d+° to the right/.test(leanR[0].text), leanR[0].text);
             var junk = M.coach(seven, { read: { junk: { kind: 'duff' } } });
             assert('coach: a scribble gets one line and it says swing', junk.length === 1 && /pull down/i.test(junk[0].text));
-            var slice = M.coach(M.measure({ club: C.CLUBS[1], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 4, scale: C.LONG_M, hang: 1 }),
+            var slice = M.coach(M.measure({ club: C.CLUBS.filter(function (c) { return c.id === 'driver'; })[0], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 4, scale: C.LONG_M, hang: 1 }),
                 { read: { angle: 0, curve: 0.8, tempo: { amount: 0 } } });
             assert('coach: a big curve right is a slice, blamed on the loop', /slice/.test(slice[0].text) && /left side/.test(slice[0].text), slice[0].text);
             assert('coach: never more than three lines', M.coach(fly('iron', { topped: true, frac: 0.6 }), { read: { angle: 0.3, tempo: { amount: -0.5 }, curve: 0.9 } }).length <= 3);
@@ -8404,8 +8404,10 @@
             assert('every camera-tuning knob exists in G3.CONFIG', missing.length === 0, missing.join(', '));
             var keepPreset = CT.preset;
             var loftedCount = C.CLUBS.filter(function (c) { return c.loft > 0; }).length;
-            assert('Default is the default camera preset with riding chase and putter follow',
-                CT.apply('default') && CT.preset === 'default' && C.LONG_CAM.DIST === 14 && C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === true);
+            assert('Chase retains the wider camera', CT.apply('chase') && !C.LONG_CAM.STEADY && C.LONG_CAM.DIST === 14);
+            assert('Default holds the starting zoom across the bag and follows putts',
+                CT.apply('default') && CT.preset === 'default' && C.LONG_CAM.STEADY && !C.SPEED_LENS && !C.LONG_CAM.TRACK &&
+                C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === true);
             var seen = [CT.preset];
             for (var i = 0; i < CT.presets.length; i++) {
                 CT.next();
@@ -8421,6 +8423,50 @@
         section('SHARED GROUND (ESTATE)');
         (function () {
             var nine = G3.courseById('sveg').holes, first = nine[0], second = nine[1];
+            // Fire through the same pine from both sides. The ball may find
+            // a gap, catch a branch, drop or just slow, once per crown.
+            function pinePass(off, alt, arcade) {
+                var x = first.cup.x + 1, z = first.cup.z;
+                var tree = { x: x - 0.2, z: z - 0.2, w: 0.4, d: 0.4, h: 4, base: first.cup.y - 0.4, kind: 'tree', pine: true };
+                var h = Object.assign({}, first, { walls: [tree], treeRows: null });
+                if (arcade) h.estate = Object.assign({}, first.estate, { real: false });
+                var w = P.createWorld(h, { x: x + off, z: z - 1.04, y: first.cup.y + alt }, 0);
+                P.launch(w, 0, 15, 0, 0);
+                w.inAir = true;
+                w.grounded = false;
+                for (var f = 0; f < 24 && w.ball.vz > 0 && !w.brushed; f++) P.advance(w, 1 / 240, {});
+                return w;
+            }
+            var trunk = pinePass(0, 0.5), wood = trunk.ball.vz, post = pinePass(0, 0.5, true).ball.vz;
+            assert('trunks absorb a direct strike on real ground and keep the arcade rebound elsewhere',
+                wood < -4 && wood > -6 && post < -8 && post > -10);
+            assert('clear below the branches or above the crown',
+                !pinePass(0.4, 0.5).brushed && !pinePass(0.4, 5).brushed);
+            var gap = false, slow = false, snag = false, deflected = false, touch = null;
+            for (var side = -18; side <= 18; side++) {
+                var pass = pinePass(side / 20, 2.65);
+                if (!pass.brushed) continue;
+                var speed = Math.hypot(pass.ball.vx, pass.ball.vz);
+                if (speed > 14) gap = true;
+                else if (speed < 3) snag = true;
+                else if (Math.abs(pass.ball.vx) > 2) deflected = true;
+                else { slow = true; touch = pass; }
+            }
+            assert('the same pine has gaps, leaves and branches', gap && slow && snag && deflected);
+            if (touch) {
+                var copy = P.cloneWorld(touch);
+                for (var tick = 0; tick < 15; tick++) {
+                    P.advance(touch, 1 / 240, {});
+                    P.advance(copy, 1 / 240, {});
+                }
+                assert('a crown does not drain the shot every tick and the preview agrees',
+                    copy.brushed !== touch.brushed && copy.brushed.length === 1 &&
+                    touch.ball.vz > 7 && copy.ball.vz === touch.ball.vz && copy.ball.x === touch.ball.x);
+            }
+            // Sveg 4 left the bot between the long-game and putting filters.
+            var longPutt = P.createWorld(nine[3], { x: 68.773, z: 60.498 }, 0);
+            var pick = G3.bot.bestShot(nine[3], longPutt.ball, 0, G3.bagFor(nine[3]), { fan: 3 });
+            assert('a long putt on Sveg 4 still has a playable club', pick && pick.club && isFinite(pick.power));
             assert('Sveg plays nine holes on one par-36 estate', nine.length === 9 &&
                 nine.reduce(function (sum, h) { return sum + h.par; }, 0) === 36 &&
                 nine.every(function (h) {
