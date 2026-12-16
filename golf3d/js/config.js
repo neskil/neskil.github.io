@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.413.3';
+G3.VERSION = '1.413.4';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -602,8 +602,8 @@ G3.CONFIG = {
        bounce off, and the putter's ceiling is low enough that full power is
        still a tap.
 
-       Order matters: it is the order they appear in the bag and the order the
-       number keys select.
+       Order matters: it is the order they appear in the bag, driver first and
+       putter last. The number keys go by each club's own `key`, not its place.
 
        `sand` is what the club keeps out of a bunker: its ceiling there, as a
        fraction of its own. An iron cannot be swung at full length out of
@@ -619,11 +619,6 @@ G3.CONFIG = {
        — those are the clubs built to come out of one, and they lose nothing
        (physics.fromLie). */
     CLUBS: [
-        {
-            id: 'putter', name: 'Putter', short: 'PT', key: '1',
-            loft: 0, power: 10.5, carry: 0, total: 8.0,
-            blurb: 'Rolls flat and true. Nothing else stops where you tell it.'
-        },
         /* The long game's clubs fly on their own numbers. At 10° the driver
            peaked under a unit off the ground — two and a half balls — and
            was down in six tenths of a second, which is a skim, not a drive.
@@ -725,6 +720,14 @@ G3.CONFIG = {
             loft: 58 * Math.PI / 180, power: 11.8, carry: 6.2, total: 7.9,
             shapes: ['backspin'],
             blurb: 'The lob. Straight up over water, sand and trees, and stops dead.'
+        },
+        /* The putter comes last, as it does in the range's bag: a long hole
+           starts with the driver, so that is the first card in the row (the
+           owner, v1.413.4). It keeps key 1. */
+        {
+            id: 'putter', name: 'Putter', short: 'PT', key: '1',
+            loft: 0, power: 10.5, carry: 0, total: 8.0,
+            blurb: 'Rolls flat and true. Nothing else stops where you tell it.'
         }
     ],
 
