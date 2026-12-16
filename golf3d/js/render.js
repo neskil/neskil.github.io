@@ -2550,6 +2550,7 @@
                     alphaToCoverage: true
                 });
                 mat.defines = { TURF_A2C: '' };
+                if (kind === 'rough' && grassStyle === GRASS.real) mat.defines.REAL_ROUGH = '';
                 /* What that layer has to be multiplied by to arrive at the
                    stack's far colour, which is the only way a per-layer
                    material can converge on a colour that is not its own. */
@@ -2841,9 +2842,9 @@
                 sway: { green: 0.045, fairway: 0.065, rough: 0.10 } },
         // The closer Home Turf camera resolves individual blades. Keep
         // the mower bands in world space and shrink only the blade sheet.
-        real: { height: { green: 0.003, fairway: 0.008, rough: 0.032 },
+        real: { height: { green: 0.003, fairway: 0.008, rough: 0.042 },
                 sway: { green: 0.0008, fairway: 0.002, rough: 0.008 },
-                tile: { green: 0.19, fairway: 0.19, rough: 0.26 },
+                tile: { green: 0.19, fairway: 0.19, rough: 0.31 },
                 contrast: { green: 0.46, fairway: 0.52, rough: 0.52 } },
         long: { height: { green: 0.022, fairway: 0.04, rough: 0.2 },
                 sway: { green: 0.008, fairway: 0.016, rough: 0.08 } }
