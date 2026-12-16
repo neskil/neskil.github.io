@@ -1120,7 +1120,7 @@
         var walls = hole.walls || EMPTY_CELL;
         var c = _wallCaches && _wallCaches.get(hole);
         if (c && c.nWalls === walls.length) return c;
-        var i, w, wallRows = hole.treeRows || null, dynWalls = [];
+        var i, w, wallRows = hole.treeRows || null, dynWalls = [], real = G3.realHole(hole);
         var maxWallTop = -Infinity, hasSweep = false, hasOrbit = false, unseated = false;
         var STEP = 8, ix, iz, ix0, ix1, iz0, iz1, row, cell;
         var buildWallRows = !wallRows && walls.length > 20;
@@ -1130,7 +1130,7 @@
             if (w.seat && w.base === undefined) unseated = true;
             if (w.sails) maxWallTop = Infinity;
             else {
-                var wt = (w.base || 0) + w.h;
+                var wt = (w.base || 0) + (real && isTrunk(w) ? foliage(w).top : w.h);
                 if (wt > maxWallTop) maxWallTop = wt;
             }
             if (w.swing && w.swing.snap && w.swing.hinge) hasSweep = true;
@@ -1140,6 +1140,7 @@
                 if (buildWallRows || hole.treeRows) dynWalls.push(w);
             } else if (buildWallRows) {
                 var reach = (w.w + w.d) / 2 + 0.5;
+                if (real && w._foliage) reach = Math.max(reach, w._foliage.radius);
                 var wcx = w.x + w.w / 2, wcz = w.z + w.d / 2;
                 ix0 = Math.floor((wcx - reach) / STEP); ix1 = Math.floor((wcx + reach) / STEP);
                 iz0 = Math.floor((wcz - reach) / STEP); iz1 = Math.floor((wcz + reach) / STEP);
@@ -1154,7 +1155,7 @@
         }
         if (unseated) maxWallTop = Infinity;
         c = {
-            nWalls: walls.length, wallRows: wallRows, dynWalls: dynWalls,
+            nWalls: walls.length, wallRows: wallRows, dynWalls: dynWalls, real: real,
             maxWallTop: maxWallTop, hasSweep: hasSweep, hasOrbit: hasOrbit
         };
         // Only freeze into WeakMap once courses.build() has seated every wall.
@@ -2201,6 +2202,7 @@
             loopFor: w.loopFor || 0,
             fall: w.fall,
             age: w.age || 0,
+            brushed: w.brushed ? w.brushed.slice() : null,
             overCup: w.overCup
         };
     }
@@ -2402,6 +2404,7 @@
         world.out = false;
         world.fell = false;
         world.overCup = false;
+        world.brushed = null;
         world.sprung = 0;
         world.boosted = 0;      // speed tiles fired this shot
         world.boostOn = null;
@@ -2598,13 +2601,61 @@
        tight so you can play around the trees"). Now a square, still tree is
        a circle TRUNK of its half-width, the radius render.addTree draws the
        foot of the trunk at, and it gives back what a rail does: a post
-       without the rubber. The canopy is still not solid. */
+       without the rubber. Real courses also model branches and softer wood. */
     var TRUNK = 0.62;
     function isTrunk(w) {
         return w.kind === 'tree' && w.w === w.d && !w.yaw && !w.move && !w.spin && !w.swing;
     }
 
-    function popBumper(b, w, dx, dz, events, br, radius) {
+    // A porous crown above a bare stem. Use the same position hash and
+    // proportions as addTree. The laser grid indexes a one-unit margin.
+    function foliage(w) {
+        if (w._foliage) return w._foliage;
+        var x = w.x + w.w / 2, z = w.z + w.d / 2;
+        var a = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+        a -= Math.floor(a);
+        var h = w.h * (w.pine ? 0.95 + a * 0.25 : (1.05 + a * 0.5) * 0.78);
+        var foot = h * (w.pine ? 0.52 - a * 0.06 : w.birch ? 0.66 : 0.7);
+        var half = h * (w.pine ? 0.24 + a * 0.045 : 0.31);
+        var radius = Math.min(1, Math.max(0.36, h * (w.pine ? 0.24 : 0.28)));
+        var shape = { radius: radius, mid: foot + half, half: half,
+            top: foot + 2 * half, stem: h * 0.86, seed: a };
+        Object.defineProperty(w, '_foliage', { value: shape, configurable: true });
+        return shape;
+    }
+
+    // Sample once per tree per shot. The closest point on the incoming
+    // line selects the gap, spray of leaves or branch so replay and the
+    // aiming preview agree. A thin edge is much more likely to let it by.
+    function brushCrown(world, w, c, dx, dy, dz, events) {
+        var x = dx / c.radius, z = dz / c.radius, y = dy / c.half;
+        if (x * x + y * y + z * z >= 1) return;
+        var seen = world.brushed;
+        if (seen && seen.indexOf(w) >= 0) return;
+        if (!seen) seen = world.brushed = [];
+        seen.push(w);
+        var b = world.ball, u = b.vx / c.radius, v = b.vy / c.half, s = b.vz / c.radius;
+        var t = Math.max(0, -(x * u + y * v + z * s) / (u * u + v * v + s * s || 1));
+        x += t * u; y += t * v; z += t * s;
+        var depth = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z));
+        var pick = Math.sin(c.seed * 91 + Math.floor(x * 5) * 17 + Math.floor(y * 5) * 37 + Math.floor(z * 5) * 13) * 43758.5453;
+        pick -= Math.floor(pick);
+        if (pick > 0.85 * depth) return;
+        var snag = pick < 0.18 * depth * depth;
+        var branch = !snag && pick < 0.39 * depth * depth;
+        var keep = snag ? 0.13 : branch ? 0.38 : 0.88 - 0.32 * depth;
+        var turn = (c.seed < 0.5 ? -1 : 1) * (branch ? 0.55 + depth * 0.42 : depth * 0.1);
+        var cos = Math.cos(turn), sin = Math.sin(turn), oldX = b.vx;
+        b.vx = keep * (oldX * cos - b.vz * sin);
+        b.vz = keep * (oldX * sin + b.vz * cos);
+        b.vy = snag ? Math.min(0, b.vy * keep) : b.vy * keep;
+        b.bite *= keep;
+        world.spin *= keep;
+        world.air *= keep;
+        if (branch) events.bounce = true;
+    }
+
+    function popBumper(b, w, dx, dz, events, br, radius, wood) {
         var rr = (radius === undefined ? w.w / 2 : radius) + br, q = dx * dx + dz * dz, d, nx, nz, vn, out;
         if (q >= rr * rr) return;
         d = Math.sqrt(q);
@@ -2617,6 +2668,13 @@
                 Math.max(-vn * C.BUMPER.give, C.BUMPER.kick);
             b.vx += (out - vn) * nx;
             b.vz += (out - vn) * nz;
+            if (wood) {
+                // Bark takes energy out of both the rebound and a glancing skim.
+                b.vx *= 0.55; b.vz *= 0.55; b.vy *= 0.65;
+                b.bite *= 0.45;
+                wood.spin *= 0.45;
+                wood.air *= 0.55;
+            }
             events.bounce = true;
             if (w.kind === 'bumper') events.bumped = w;
             if (w.note && -vn > 0.3) events.chimed = w;
@@ -2635,7 +2693,20 @@
             // A ball flying over a rail, or rolling under a raised beam, does
             // not touch it. Vertical overlap first: it is the cheapest test,
             // and it needs none of the trigonometry.
-            if (b.y - br >= (w.base || 0) + w.h || b.y + br <= (w.base || 0)) continue;
+            var crown = hc.real && w._foliage;
+            var height = b.y - (w.base || 0);
+            if (height - br >= (crown ? crown.top : w.h) || height + br <= 0) continue;
+            if (crown) {
+                dx = b.x - (w.x + w.w / 2); dz = b.z - (w.z + w.d / 2);
+                if (Math.abs(dx) > crown.radius || Math.abs(dz) > crown.radius) continue;
+                var stem = w.w / 2 * TRUNK;
+                if (height < crown.stem && dx * dx + dz * dz < (stem + br) * (stem + br)) {
+                    popBumper(b, w, dx, dz, events, br, stem, world);
+                } else if (!world.grounded && Math.abs(height - crown.mid) < crown.half) {
+                    brushCrown(world, w, crown, dx, height - crown.mid, dz, events);
+                }
+                continue;
+            }
 
             /* Then the bounding-circle reject, which is what keeps a hole with
                twenty rails from costing twenty box transforms per substep —

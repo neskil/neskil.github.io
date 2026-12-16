@@ -8680,15 +8680,22 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   the one on now and a press goes on to the next (each preset's `menu` is its
   short name — "Camera: Broadcast" did not fit on a phone); the choice is kept
   in this browser and put on at every visit.
-- **Chase is the default, and the camera is sticky** (v1.253.0, the owner:
+- **Default keeps the starting view** (v1.413.4). On long holes the camera
+  follows a full shot from the distance and pitch you chose at address.
+  The eye and aim ride matching damped springs through the strike and
+  landing. A ricochet turns the camera at up to 60 degrees per second.
+  Default follows putts. Choose **Chase** for the wide pullback or **Classic**
+  for the original lens behaviour. A saved preset keeps its name across
+  updates. The dev panel exposes `LONG_CAM.STEADY` under Follow distance.
+- **How camera settings were first saved** (v1.253.0, the owner:
   "make the new chase camera you developed default. But make the camera
   settings sticky per local storage"). `CONFIG.LONG_CAM` is still the old
   camera — now the preset **Classic**, last on the chip — because every
-  preset is written as changes to it; camtune.js puts `DEFAULT` (Chase) on
+  preset is written as changes to it. camtune.js puts `DEFAULT` on
   at load when this browser has kept nothing. What it keeps
   (`CONFIG.CAM_KEY`) is every knob that differs from CONFIG, whether a
   preset from the chip or the dev panel's sliders, and it is put back for
-  everyone, not only in dev mode; Reset goes back to Chase and forgets it.
+  everyone, not only in dev mode; Reset goes back to Default and forgets it.
   The two keys before it (the panel's and the chip's) are dropped at load
   rather than read, so a camera tried out before Chase was the default does
   not come back.

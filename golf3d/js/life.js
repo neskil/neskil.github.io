@@ -375,7 +375,7 @@ window.G3 = window.G3 || {};
             var aim = it.at ? Math.atan2(tee.ux, tee.uz) : Math.atan2(hole.cup.x - tee.x, hole.cup.z - tee.z);
             var side = (it.x - tee.x) * Math.cos(aim) - (it.z - tee.z) * Math.sin(aim);
             var yaw = aim + (side > 0 ? -1 : 1) * Math.PI / 2;
-            var s = Math.sin(yaw), c = Math.cos(yaw), K = 0.58;
+            var s = Math.sin(yaw), c = Math.cos(yaw), K = 0.29;   // about knee-high beside the club at address (0.58 stood as tall as the club)
             var y0 = g.y + 0.025;
             function pt(along, yOff) { return [it.x + s * along * K, y0 + yOff * K, it.z + c * along * K]; }
             var p;
@@ -388,8 +388,8 @@ window.G3 = window.G3 || {};
             p = pt(0.19, 0.185); b.add(T.box, col, p[0], p[1], p[2], 0.036 * K, 0.05 * K, 0.055 * K, yaw);
             p = pt(0.115, 0.255); b.add(T.ball, col, p[0], p[1], p[2], 0.022 * K, 0.024 * K, 0.024 * K, yaw);
             if (side < 0) {
-                var wx = it.x + Math.sin(aim + Math.PI / 2) * 0.16;
-                var wz = it.z + Math.cos(aim + Math.PI / 2) * 0.16;
+                var wx = it.x + Math.sin(aim + Math.PI / 2) * 0.11;
+                var wz = it.z + Math.cos(aim + Math.PI / 2) * 0.11;
                 b.add(T.post, 0x3b3d3a, wx, g.y + 0.065, wz, 0.012, 0.13, 0.012);
                 b.add(T.ball, 0xe8c43a, wx, g.y + 0.13, wz, 0.026, 0.022, 0.026);
             }

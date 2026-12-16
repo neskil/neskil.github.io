@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.413.4';
+G3.VERSION = '1.414.3';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -602,8 +602,8 @@ G3.CONFIG = {
        bounce off, and the putter's ceiling is low enough that full power is
        still a tap.
 
-       Order matters: it is the order they appear in the bag and the order the
-       number keys select.
+       Order matters: it is the order they appear in the bag, driver first and
+       putter last. The number keys go by each club's own `key`, not its place.
 
        `sand` is what the club keeps out of a bunker: its ceiling there, as a
        fraction of its own. An iron cannot be swung at full length out of
@@ -619,11 +619,6 @@ G3.CONFIG = {
        — those are the clubs built to come out of one, and they lose nothing
        (physics.fromLie). */
     CLUBS: [
-        {
-            id: 'putter', name: 'Putter', short: 'PT', key: '1',
-            loft: 0, power: 10.5, carry: 0, total: 8.0,
-            blurb: 'Rolls flat and true. Nothing else stops where you tell it.'
-        },
         /* The long game's clubs fly on their own numbers. At 10° the driver
            peaked under a unit off the ground — two and a half balls — and
            was down in six tenths of a second, which is a skim, not a drive.
@@ -725,6 +720,14 @@ G3.CONFIG = {
             loft: 58 * Math.PI / 180, power: 11.8, carry: 6.2, total: 7.9,
             shapes: ['backspin'],
             blurb: 'The lob. Straight up over water, sand and trees, and stops dead.'
+        },
+        /* The putter comes last, as it does in the range's bag: a long hole
+           starts with the driver, so that is the first card in the row (the
+           owner, v1.413.4). It keeps key 1. */
+        {
+            id: 'putter', name: 'Putter', short: 'PT', key: '1',
+            loft: 0, power: 10.5, carry: 0, total: 8.0,
+            blurb: 'Rolls flat and true. Nothing else stops where you tell it.'
         }
     ],
 
@@ -1716,7 +1719,7 @@ G3.CONFIG.SIGHT_EASE = 7;
    SHORT_FAR[1]), and the walk-up glide is never quicker than SHORT_PACE
    units a second, so a long pitch neither shrinks to a speck nor ends in a
    rush. Chips from inside SHORT_FAR[0] are exactly as before. */
-G3.CONFIG.LONG_CAM = { RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, MAX: 13, ARRIVE: 1.5, SETTLE: 6, NEAR: 70, HOLD: 1, ABOVE: 1, ABOVE_T: 1.4,
+G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, MAX: 13, ARRIVE: 1.5, SETTLE: 6, NEAR: 70, HOLD: 1, ABOVE: 1, ABOVE_T: 1.4,
     IN: 0.3, GROW: 1.0, TURN: 0.05, OUT: 1.4, LOOK: 1.2, SPRING: 8, GAZE: 8, WINDUP: 0, DIST: 8, UP: 1.4, RISE: 0.8, DIVE: 0.3,
     FLOOR: 0.2, CLEAR: 0.6, RELEASE: 1.8, PUNCH: 1, FOV: 52, TRACK: 0, TRACK_MIN: 12, AIM_LOW: 0,
     SHORT_GAZE: 2.4, SHORT_CUP: 0.48, SHORT_LEASH: 12, SHORT_WAIT: 0.12, SHORT_OUT: 0.75, SHORT_ARC: 1.8, SHORT_FAR: [30, 60], SHORT_PACE: 7, TURN_MAX: 1.25, PUTT_FOLLOW: false };
@@ -1880,6 +1883,10 @@ G3.longHole = function (hole) {
 G3.realHole = function (hole) { return !!(hole && hole.estate && hole.estate.real); };
 G3.CONFIG.REAL_BALL = 0.25;
 G3.CONFIG.REAL_PIN_M = 2.15;
+/* How much bigger than life a long hole's flag cloth is drawn (render.js →
+   addPin): the pole keeps its real height, the cloth grows so it reads from
+   the fairway. */
+G3.CONFIG.LONG_FLAG_GROW = 2;
 G3.ballR = function (hole) {
     var C = G3.CONFIG;
     return G3.longHole(hole) ? C.BALL_R * C.LONG_BALL.BALL * (G3.realHole(hole) ? C.REAL_BALL : 1) : C.BALL_R;

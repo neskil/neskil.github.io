@@ -110,11 +110,31 @@ if (!clubId) { console.error('usage: auto-course.mjs <club> [--work DIR] [--repo
 const R = CLUBS[clubId];
 const t0 = Date.now();
 const osm = readOsm(osmPath(clubId, R.bbox));
+// A club OSM has not mapped hole by hole brings a trace (tools/traces/
+// <id>.json, REAL-COURSES.md §8 → "A club OSM has not mapped"): the same
+// features in WGS 84, added to the download as ways with negative ids, so
+// nothing below knows where a feature came from.
+const holeIds = R.trace ? addTrace(osm, JSON.parse(readFileSync(join(HERE, 'traces', R.trace + '.json'), 'utf8'))) : R.holes;
+function addTrace(o, T) {
+    let nid = 0, wid = 0;
+    const way = (ll, tags, ring) => {
+        const pts = ring ? ll.slice(0, -1) : ll;           // a ring's last point repeats its first
+        const refs = pts.map(() => String(--nid));
+        if (ring) refs.push(refs[0]);
+        const w = { id: --wid, refs, ll: ring ? pts.concat([pts[0]]) : pts.slice(), tags };
+        o.ways.set(String(w.id), w);
+        return w.id;
+    };
+    const ids = T.holes.map((h) => way(h.line, { golf: 'hole', ref: String(h.ref), par: String(h.par) }, false));
+    for (const kind of ['green', 'tee', 'fairway', 'bunker', 'water_hazard']) (T[kind] || []).forEach((p) => way(p, { golf: kind }, true));
+    (T.stream || []).forEach((l) => way(l, { waterway: 'stream' }, false));
+    return ids;
+}
 
 /* ── The frame ─────────────────────────────────────────────────────── */
 
 const sw = (ll) => Places.toSweref(ll[0], ll[1]);   // [N, E]
-const holeWays = R.holes.map((id) => {
+const holeWays = holeIds.map((id) => {
     const w = osm.ways.get(String(id));
     if (!w) throw new Error(`hole way ${id} is not in the OSM download`);
     return w;
@@ -351,6 +371,16 @@ for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         if (Math.hypot(x - hl.tee[0], z - hl.tee[1]) < hl.teeR + 1.5) mask[k] = 1;
     });
 }
+// A ball below CONFIG.OOB_Y (-6) has fallen off the world. A course lower
+// than the country round it sinks there when the border's mean is zero:
+// Äppelgården, under Hallandsåsen, had its greens at -10 and every tee shot
+// was out before it moved. Such a course is lifted until its lowest mown
+// ground is at FLOOR; the fade still eases the border to the surround. A
+// course already above FLOOR is left where it was.
+const FLOOR = -4;            // two units above OOB_Y; Båstad, the lowest of the first three, is at -3.6
+let playLo = Infinity;
+for (let k = 0; k < h.length; k++) if (mask[k]) playLo = Math.min(playLo, h[k]);
+if (playLo < FLOOR) for (let k = 0; k < h.length; k++) h[k] += FLOOR - playLo;
 function smooth(pass) {
     for (let p = 0; p < pass; p++) {
         const o = new Float32Array(h);
@@ -419,6 +449,53 @@ for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const d = Math.min(i, j, nx - 1 - i, nz - 1 - j) * STEP;
     if (d < FADE) h[j * nx + i] *= sstep(d / FADE);
 }
+
+/* A bunker on a bank its sand cannot hold slides off it. The graded ground
+   is a bank wherever two levelled pads stand at different heights with too
+   few cells between them, and the game adds a pin's terrace, a lip and the
+   scoop on top: Äppelgården 9's greenside bunker, on the bank below its
+   green, reached 0.59 against HOLD.sand 0.55. So a bunker whose ground is
+   steeper than SAND_MAX anywhere under it moves to the nearest spot that is
+   not (a spiral out to 4 units), clear of greens, tees and ponds; failing
+   that it is left out, and the log says so. */
+const gradAt = (x, z) => {
+    const fx = Math.min(nx - 1.001, Math.max(0, x / STEP)), fz = Math.min(nz - 1.001, Math.max(0, z / STEP));
+    const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j, k = j * nx + i;
+    const gx = ((h[k + 1] - h[k]) * (1 - tz) + (h[k + nx + 1] - h[k + nx]) * tz) / STEP;
+    const gz = ((h[k + nx] - h[k]) * (1 - tx) + (h[k + nx + 1] - h[k + 1]) * tx) / STEP;
+    return Math.hypot(gx, gz);
+};
+const bunkerGrad = (x, z, rx, rz) => {
+    let g = 0;
+    for (let a = -1; a <= 1.001; a += 0.125) for (let b = -1; b <= 1.001; b += 0.125) {
+        if (a * a + b * b > 1) continue;
+        g = Math.max(g, gradAt(x + a * rx, z + b * rz));
+    }
+    return g;
+};
+const bunkerFree = (x, z, rx, rz) =>
+    holes.every((hl) => Math.hypot((x - hl.green[0]) / (hl.green[2] + rx + 0.4), (z - hl.green[1]) / (hl.green[3] + rz + 0.4)) > 1 &&
+        Math.hypot(x - hl.tee[0], z - hl.tee[1]) > hl.teeR + Math.max(rx, rz) + 0.4) &&
+    ponds.every((p) => p.every((l) => Math.hypot(x - l[0], z - l[1]) > l[2] + Math.max(rx, rz) + 0.3));
+const SAND_MAX = 0.42;
+let slid = 0;
+const dropped = [];
+for (let n = bunkers.length - 1; n >= 0; n--) {
+    const b = bunkers[n];
+    if (bunkerGrad(b[1], b[2], b[3], b[4]) <= SAND_MAX) continue;
+    let best = null;
+    for (let r = 0.25; r <= 4 && !best; r += 0.25) {
+        for (let k = 0; k < 24; k++) {
+            const x = b[1] + Math.cos(k / 24 * Math.PI * 2) * r, z = b[2] + Math.sin(k / 24 * Math.PI * 2) * r;
+            if (!bunkerFree(x, z, b[3], b[4])) continue;
+            const g = bunkerGrad(x, z, b[3], b[4]);
+            if (g <= SAND_MAX && (!best || g < best[2])) best = [x, z, g];
+        }
+    }
+    if (best) { b[1] = r2(best[0]); b[2] = r2(best[1]); slid++; }
+    else { dropped.push(b[0]); bunkers.splice(n, 1); }
+}
+if (slid || dropped.length) console.log(`bunkers: ${slid} slid off a bank${dropped.length ? `, ${dropped.length} left out (holes ${dropped.join(', ')})` : ''}`);
 
 /* ── Trees from the canopy ─────────────────────────────────────────── */
 
