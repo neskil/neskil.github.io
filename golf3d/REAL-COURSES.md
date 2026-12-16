@@ -354,6 +354,14 @@ lifts any course whose lowest mown ground is under −4 (`FLOOR`). Båstad,
 the lowest of the first three at −3.6, bakes the same as before. A club by
 a ridge also takes Båstad's `exag` of 1.5, not 2.
 
+Two more came from tracing small greens. The game's smallest green is 1.7
+units (9.35 m) across its radius. Its edge waves in to 0.85 of that, while
+the cup is cut up to 0.32 units off centre with a flat 1.25 units round it.
+On a minimum-size green that flat ring reaches the rough, and
+`tests.html`'s "the ground a cup stands on is flat" fails (Äppelgården 16).
+So `make-trace.py` makes every green at least 23 m across. It also pushes
+greenside bunkers out until they and their grass lip clear that green.
+
 ## Byvallen, Svegs GK
 
 All nine share `svegGround()`. The [scorecard](README.md#home-turf-real-holes-v13990)
