@@ -196,7 +196,7 @@ Swedish ones.
 | Båstads GK (Gamla, Nya) | Skåne | Sweden's classic heathland by the Bjäre peninsula | both eighteens, hole by hole | Gamla at 1 (v1.411.2); Nya later |
 | Falsterbo GK | Skåne | links on the tip of the peninsula, lighthouse and sea | 18, hole by hole, tee lengths in the names | 1 (v1.411.2) |
 | Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | both eighteens | Norra at 1 (v1.411.2); Södra later |
-| Äppelgårdens GK | Skåne | pay and play on the Bjäre peninsula by Båstad, the owner's ask (v1.411.2); a former course, disc golf since 2025 | outline and 3 ponds, no holes: traced from the 2019 course guide | **in progress**: trace done (`tools/traces/appelgarden.json`), next the pipeline reads it and the bake (REAL-COURSES.md §8 → "A club OSM has not mapped", step 6) |
+| Äppelgårdens GK | Skåne | pay and play on the Bjäre peninsula by Båstad, the owner's ask (v1.411.2); a former course, disc golf since 2025 | outline and 3 ponds, no holes: traced from the 2019 course guide | 1, traced, shipped v1.414.0 (`tools/traces/appelgarden.json`; REAL-COURSES.md §8 → "A club OSM has not mapped") |
 | Sönnerstorp | Skåne | the owner's ask: the next club after Äppelgården | check | next after Äppelgården |
 | Omberg Golf Resort | Östergötland | the owner has played it (5 rounds), Ödeshög by Lake Vättern | check | next batch |
 | Åda Golf & Country Club | Södermanland | the owner has played it (4 rounds), Trosa | check | next batch |

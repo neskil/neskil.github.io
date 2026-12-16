@@ -11181,6 +11181,65 @@
         return geo;
     }
 
+    /* A surveyed estate (Home Turf) is the land as the laser found it, levelled
+       so its border sits at nought, and inside the border the land is free to
+       fall lower than the country's floor: Båstad's lowest fairway is five
+       units under it, and over half of Äppelgården is. The floor is a flat
+       disc drawn under the whole hole, so wherever the course dipped below
+       it the floor was drawn *over* the course — a pale plain with the greens
+       and their water underneath it, on every estate past the first two.
+
+       So on an estate the floor is tucked under the ground it lies beneath:
+       each vertex goes down to below the lowest ground anywhere in the
+       triangles round it. A triangle is flat, so it is then under the ground
+       at every point of it, not only at its corners. Out past the estate's
+       edge nothing is found and the floor stays where it was, so the country
+       still meets the border a hand's breadth below it. */
+    var TUCK_GAP = 0.6;
+    function tuckSurround(geo, hole, theme, cx, cz) {
+        var pads = hole.pads, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, q, p;
+        for (q = 0; q < pads.length; q++) {
+            p = pads[q];
+            x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + p.w);
+            z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z + p.d);
+        }
+        if (!(x1 > x0 && z1 > z0)) return;
+        // The lowest ground in each two-unit cell, from a one-unit sweep.
+        var C = 2, nx = Math.ceil((x1 - x0) / C) + 1, nz = Math.ceil((z1 - z0) / C) + 1;
+        var lo = new Float32Array(nx * nz), i, j, x, z, s, k, any = false;
+        for (k = 0; k < lo.length; k++) lo[k] = Infinity;
+        for (x = x0; x <= x1; x += 1) {
+            for (z = z0; z <= z1; z += 1) {
+                s = P.surfaceUnder(hole, x, z, Infinity);
+                if (!s) continue;
+                k = Math.floor((z - z0) / C) * nx + Math.floor((x - x0) / C);
+                if (s.y < lo[k]) lo[k] = s.y;
+            }
+        }
+        for (k = 0; k < lo.length; k++) if (lo[k] - TUCK_GAP < theme.surroundY) { any = true; break; }
+        if (!any) return;       // the course stands clear of the floor everywhere
+
+        var pos = geo.attributes.position, n = pos.count, v, ring, rr, ra, rb, rho, m, a0, a1, b0, b1, ci, cj, y;
+        function ringR(ix) { return ix <= 0 ? 0 : SUR_R * Math.pow(Math.min(ix, SUR_RINGS) / SUR_RINGS, 2.2); }
+        for (v = 0; v < n; v++) {
+            ring = v === 0 ? 0 : 1 + Math.floor((v - 1) / SUR_SECT);
+            rr = ringR(ring); ra = ringR(ring - 1); rb = ringR(ring + 1);
+            // Far enough to reach every corner of every triangle at this vertex.
+            rho = Math.hypot(rb - ra, Math.PI * 2 * rb / SUR_SECT) + C;
+            x = cx + pos.getX(v); z = cz + pos.getZ(v);
+            if (x + rho < x0 || x - rho > x1 || z + rho < z0 || z - rho > z1) continue;
+            a0 = Math.max(0, Math.floor((x - rho - x0) / C)); a1 = Math.min(nx - 1, Math.floor((x + rho - x0) / C));
+            b0 = Math.max(0, Math.floor((z - rho - z0) / C)); b1 = Math.min(nz - 1, Math.floor((z + rho - z0) / C));
+            m = Infinity;
+            for (cj = b0; cj <= b1; cj++) for (ci = a0; ci <= a1; ci++) if (lo[cj * nx + ci] < m) m = lo[cj * nx + ci];
+            if (m === Infinity) continue;
+            y = m - TUCK_GAP - theme.surroundY;     // the mesh stands at surroundY
+            if (y < pos.getY(v)) pos.setY(v, y);
+        }
+        pos.needsUpdate = true;
+        geo.computeVertexNormals();
+    }
+
     /* The splice that de-tiles it, as one function every surround points at —
        the same plumbing as `turfShader`, and for the same reason: three keys
        its program cache on this function's source, so every course in a round
@@ -11431,9 +11490,12 @@
         R.groundAt = function (x, z) {
             return theme.surroundY + (amp ? surRelief(x, z, Math.hypot(x - cx, z - cz), amp, flatR) : 0);
         };
-        var mesh = new THREE.Mesh(surroundGeometry(amp, flatR, cx, cz), mat);
+        var geo = surroundGeometry(amp, flatR, cx, cz);
+        if (G3.realHole && G3.realHole(hole)) tuckSurround(geo, hole, theme, cx, cz);
+        var mesh = new THREE.Mesh(geo, mat);
         mesh.position.set(cx, theme.surroundY, cz);
         mesh.receiveShadow = true;
+        mesh.userData.surround = true;      // shader-tests: the floor stays under an estate
         group.add(mesh);
         /* …and the same ground for anything life.js lays into it (the moon's
            craters): this material with a vertex colour to darken or lighten
