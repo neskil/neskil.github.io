@@ -37,6 +37,9 @@
         // Baked laser canopy cover driving tallhed forest-floor shading (setCanopy).
         canopyMap: { value: (function () { var t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })() },
         canopyBox: { value: new THREE.Vector4(0, 0, 0, 0) },
+        // The soft edge of a traced fairway, feathered into the rough (syncFairwayEdge).
+        fwyMap: { value: (function () { var t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })() },
+        fwyBox: { value: new THREE.Vector4(0, 0, 0, 0) },
         // The track the ball rolls into the grass (trackBall; shaders.js → the turf).
         track: { value: (function () { var a = [], i; for (i = 0; i < 16; i++) a.push(new THREE.Vector4(0, 0, 0, -1)); return a; })() },
         trackBox: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -2158,6 +2161,9 @@
         shader.uniforms.turfBiome = { value: this.userData.turfBiome || 0 };
         shader.uniforms.canopyMap = R.canopyMap;
         shader.uniforms.canopyBox = R.canopyBox;
+        shader.uniforms.fwyMap = R.fwyMap;
+        shader.uniforms.fwyBox = R.fwyBox;
+        shader.uniforms.fwyTint = { value: this.userData.fwyTint || new THREE.Vector3(1, 1, 1) };
         shader.uniforms.reliefK = { value: this.userData.relief || 1 };
         shader.vertexShader = SH.RELIEF_VS_HEAD + SH.TURF_VS_HEAD +
             shader.vertexShader.replace('#include <begin_vertex>', SH.TURF_VS_BODY)
@@ -2215,6 +2221,69 @@
         }
         R.canopyMap.value = svegCanopyTex;
         R.canopyBox.value.set(Cg.x0 - Cg.d / 2, Cg.z0 - Cg.d / 2, 1 / (Cg.nx * Cg.d), 1 / (Cg.nz * Cg.d));
+    }
+
+    /* The soft edge of a traced fairway. A Home Turf fairway is a union of
+       discs laid from the laser scan (courses.js → `fairwayPaint`), and where
+       two discs overlap the rough between them comes to a point: a wedge of
+       pale, taller grass stabbing into the mown turf, ruled by two straight-
+       looking arcs (the owner's screenshot, Sveg 1: "can we fudge these
+       lines a bit? smooth them"). Physics keeps the discs; this is paint.
+
+       The discs' distance field is merged with a smooth minimum, which
+       fills each notch with a fillet, and the rough out to FWY_FEATHER past
+       that rounded outline is mown down to a first cut: the fairway's colour,
+       thinner blades, no forest floor (shaders.js → the turf). One texture
+       per set of discs, shared by every hole on the estate. */
+    var FWY_CELL = 0.2, FWY_FILLET = 1.6, FWY_FEATHER = 0.9;
+    var fwyEdge = { key: null, tex: null, box: null };
+    function syncFairwayEdge(hole) {
+        var discs = ((hole && hole.pads) || []).filter(function (p) { return p.fairwayPaint && p.r; });
+        if (!discs.length) { R.fwyBox.value.set(0, 0, 0, 0); return; }
+        var key = discs.length + ':' + discs[0].x + ',' + discs[0].z + ':' + discs[discs.length - 1].x;
+        if (fwyEdge.key !== key) {
+            var pad = FWY_FILLET + FWY_FEATHER + FWY_CELL, x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+            discs.forEach(function (p) {
+                x0 = Math.min(x0, p.x - pad); z0 = Math.min(z0, p.z - pad);
+                x1 = Math.max(x1, p.x + p.w + pad); z1 = Math.max(z1, p.z + p.d + pad);
+            });
+            var nx = Math.min(2048, Math.ceil((x1 - x0) / FWY_CELL) + 1);
+            var nz = Math.min(2048, Math.ceil((z1 - z0) / FWY_CELL) + 1);
+            var cx = (x1 - x0) / (nx - 1), cz = (z1 - z0) / (nz - 1);
+            var far = 1e3, d = new Float32Array(nx * nz).fill(far), k = FWY_FILLET;
+            discs.forEach(function (p) {
+                var rx = p.w / 2, rz = p.d / 2, ox = p.x + rx, oz = p.z + rz, rm = Math.min(rx, rz);
+                var i0 = Math.max(0, Math.floor((p.x - pad - x0) / cx)), i1 = Math.min(nx - 1, Math.ceil((p.x + p.w + pad - x0) / cx));
+                var j0 = Math.max(0, Math.floor((p.z - pad - z0) / cz)), j1 = Math.min(nz - 1, Math.ceil((p.z + p.d + pad - z0) / cz));
+                for (var j = j0; j <= j1; j++) {
+                    var qz = (z0 + j * cz - oz) / rz;
+                    for (var i = i0; i <= i1; i++) {
+                        var qx = (x0 + i * cx - ox) / rx;
+                        var b = (Math.sqrt(qx * qx + qz * qz) - 1) * rm, at = j * nx + i, a = d[at];
+                        // Polynomial smooth minimum (Quilez): min(a, b) less a
+                        // bulge where the two are close — the fillet.
+                        var h = Math.max(k - Math.abs(a - b), 0) / k;
+                        d[at] = Math.min(a, b) - h * h * k * 0.25;
+                    }
+                }
+            });
+            var rgba = new Uint8Array(nx * nz * 4);
+            for (var n = 0; n < nx * nz; n++) {
+                // 1 on the fairway and in its fillets, easing to 0 a feather out.
+                var t = Math.min(1, Math.max(0, d[n] / FWY_FEATHER)), v = 1 - t * t * (3 - 2 * t);
+                rgba[n * 4] = Math.round(v * 255); rgba[n * 4 + 3] = 255;
+            }
+            if (fwyEdge.tex) fwyEdge.tex.dispose();
+            var tex = new THREE.DataTexture(rgba, nx, nz, THREE.RGBAFormat);
+            tex.minFilter = THREE.LinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+            tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+            tex.needsUpdate = true;
+            // Texel centres sit on the grid points, hence the half cell.
+            fwyEdge = { key: key, tex: tex, box: [x0 - cx / 2, z0 - cz / 2, 1 / (nx * cx), 1 / (nz * cz)] };
+        }
+        R.fwyMap.value = fwyEdge.tex;
+        R.fwyBox.value.set(fwyEdge.box[0], fwyEdge.box[1], fwyEdge.box[2], fwyEdge.box[3]);
     }
 
     /* Strata: the cut earth banded by height, for a theme that names its beds
@@ -2562,6 +2631,8 @@
                 });
                 mat.defines = { TURF_A2C: '' };
                 if (kind === 'rough' && grassStyle === GRASS.real) mat.defines.REAL_ROUGH = '';
+                // Off (fwyBox 0) on any hole without traced fairway discs.
+                if (kind === 'rough') mat.defines.FWY_EDGE = '';
                 /* What that layer has to be multiplied by to arrive at the
                    stack's far colour, which is the only way a per-layer
                    material can converge on a colour that is not its own. */
@@ -2734,6 +2805,17 @@
         };
         ['green', 'fairway', 'rough'].forEach(function (k) {
             R.surf.fins[k] = finMaterial(R.surf.shells[k]);
+        });
+        // What the rough's blades are multiplied by where they become the
+        // fairway's first cut (syncFairwayEdge): layer by layer, so the
+        // feathered rough lands on the fairway's own colour, not near it.
+        var fw = R.surf.shells.fairway, rg = R.surf.shells.rough;
+        rg.forEach(function (m, i) {
+            var a = rg[i].color, b = (fw[i] || fw[fw.length - 1]).color;
+            m.userData.fwyTint = new THREE.Vector3(
+                Math.min(2.5, b.r / Math.max(a.r, 1e-3)),
+                Math.min(2.5, b.g / Math.max(a.g, 1e-3)),
+                Math.min(2.5, b.b / Math.max(a.b, 1e-3)));
         });
     }
 
@@ -4264,15 +4346,72 @@
         if (d < 0.5) return false;
         return d > countryLine(x, z);
     }
+    /* It used to hand out whole triangles by where their middles fell, and
+       on a course whose ground is a coarse grid (Sveg's is a unit a cell,
+       five and a half metres) that was a saw blade: the pale country meeting
+       the rough in straight steps with a corner every few metres (the
+       owner's screenshot: "can we fudge these lines a bit? smooth them").
+       So a triangle the line runs through is now cut along it: the line is
+       found on each edge it crosses, by where the distance past it changes
+       sign, and both halves share the new vertices, so the rough, its grass
+       (cut by the same call on its own bed) and the country meet without a
+       gap. Every attribute the bed carries is carried to the cut. */
     function splitCountry(geo, hole, cx, cz) {
         var fences = P.fenceRects(hole);
-        var idx = geo.index.array, pos = geo.attributes.position, keep = [], out = [], t, x, z;
+        var idx = geo.index.array, pos = geo.attributes.position, n0 = pos.count, keep = [], out = [];
+        var s = new Float32Array(n0), any = false, v, t, x, z;
+        for (v = 0; v < n0; v++) {
+            x = cx + pos.getX(v); z = cz + pos.getZ(v);
+            // Past the line is > 0. Within half a unit of the stakes it is
+            // never country, which countryLine's own floor already gives.
+            s[v] = fenceDist(fences, x, z) - countryLine(x, z);
+            if (s[v] > 0) any = true;
+        }
+        if (!any) return null;
+        // Copy every attribute out to growable arrays, for the cut vertices.
+        var names = Object.keys(geo.attributes), attrs = names.map(function (k) {
+            var a = geo.attributes[k];
+            return { name: k, size: a.itemSize, src: a, data: Array.prototype.slice.call(a.array, 0, a.count * a.itemSize), norm: a.normalized };
+        });
+        var made = {}, count = n0;
+        function cut(a, b) {
+            var key = a < b ? a + '_' + b : b + '_' + a;
+            if (made[key] !== undefined) return made[key];
+            var f = s[a] / (s[a] - s[b]), k, i;
+            for (k = 0; k < attrs.length; k++) {
+                var A = attrs[k], sz = A.size;
+                for (i = 0; i < sz; i++) A.data.push(A.data[a * sz + i] + (A.data[b * sz + i] - A.data[a * sz + i]) * f);
+            }
+            made[key] = count;
+            return count++;
+        }
+        // Sutherland–Hodgman on one triangle, keeping the side `past` wants,
+        // fanned back into triangles.
+        function clip(tri, past, into) {
+            var poly = [], i, a, b, ia, ib;
+            for (i = 0; i < 3; i++) {
+                a = tri[i]; b = tri[(i + 1) % 3];
+                ia = (s[a] > 0) === past; ib = (s[b] > 0) === past;
+                if (ia) poly.push(a);
+                if (ia !== ib) poly.push(cut(a, b));
+            }
+            for (i = 1; i + 1 < poly.length; i++) into.push(poly[0], poly[i], poly[i + 1]);
+        }
         for (t = 0; t < idx.length; t += 3) {
-            x = cx + (pos.getX(idx[t]) + pos.getX(idx[t + 1]) + pos.getX(idx[t + 2])) / 3;
-            z = cz + (pos.getZ(idx[t]) + pos.getZ(idx[t + 1]) + pos.getZ(idx[t + 2])) / 3;
-            (countryAt(fences, x, z) ? out : keep).push(idx[t], idx[t + 1], idx[t + 2]);
+            var tri = [idx[t], idx[t + 1], idx[t + 2]];
+            var p0 = s[tri[0]] > 0, p1 = s[tri[1]] > 0, p2 = s[tri[2]] > 0;
+            if (p0 && p1 && p2) out.push(tri[0], tri[1], tri[2]);
+            else if (!p0 && !p1 && !p2) keep.push(tri[0], tri[1], tri[2]);
+            else { clip(tri, false, keep); clip(tri, true, out); }
         }
         if (!out.length) return null;
+        if (count > n0) {
+            attrs.forEach(function (A) {
+                var Ctor = A.src.array.constructor, arr = new Ctor(A.data);
+                geo.setAttribute(A.name, new THREE.BufferAttribute(arr, A.size, A.norm));
+            });
+            pos = geo.attributes.position;
+        }
         geo.setIndex(keep);
         var g = new THREE.BufferGeometry();
         g.setAttribute('position', pos);
@@ -14042,6 +14181,7 @@
         openCup(hole);
         var theme = G3.themeFor(themeName);
         syncCanopy(theme);
+        syncFairwayEdge(hole);
         setGrass(hole);
         var W = G3.weather;
         if (typeof weatherKind === 'string' && W && W.KINDS && W.KINDS[weatherKind]) weatherKind = W.KINDS[weatherKind];
