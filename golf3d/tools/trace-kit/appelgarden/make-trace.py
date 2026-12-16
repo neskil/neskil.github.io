@@ -19,6 +19,21 @@ H['10'][0] = [304, 718]
 H['12'][-1] = [784, 324]
 H['15'][0] = [455, 507]
 H['17'][-1] = [888, 372]
+# Greens at least GREEN_SEP apart, centre to centre, pushed apart evenly.
+# Each pin stands on a terrace whose flank reaches 4.15 units (23 m) from
+# the cup, and a green laid later copies the ground's terraces, so a pin
+# closer than that plus its own 1.25-unit flat sits on the neighbour's flank:
+# Äppelgården 12's, 22 m from 2's, rolled by 0.05. Greens 2 and 12 move 6 m.
+GREEN_SEP = 34
+for _ in range(4):
+    for a in range(1, 19):
+        for b in range(a + 1, 19):
+            ga, gb = H[str(a)][-1], H[str(b)][-1]
+            d = math.dist(ga, gb)
+            if d >= GREEN_SEP: continue
+            ux, uy = (gb[0] - ga[0]) / d, (gb[1] - ga[1]) / d; s = (GREEN_SEP - d) / 2 + 0.5
+            H[str(a)][-1] = [round(ga[0] - ux * s), round(ga[1] - uy * s)]
+            H[str(b)][-1] = [round(gb[0] + ux * s), round(gb[1] + uy * s)]
 PAR = [4, 4, 5, 3, 4, 3, 4, 4, 4, 3, 4, 5, 3, 4, 3, 5, 3, 5]
 # Green depth along the line and breadth, metres (the 2019 guide's D and B).
 DB = [(15, 20), (21, 17), (19, 21), (20, 21), (19, 11), (18, 13), (20, 14), (15, 14), (26, 11),

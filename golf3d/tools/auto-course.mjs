@@ -50,6 +50,7 @@ const REPORT = flag('report'), DRY = flag('dry');
 const LONG_M = 5.5;        // metres to the unit (CONFIG.LONG_M)
 const CELLS = 45000;       // the height grid's budget: a unit (5.5 m) a cell, coarser on a big site
 const MARGIN = 26;         // units of country round the holes
+const SAND_GRADE = 0.3;     // under a bunker: a diagonal √2 of it plus the scoop stays inside HOLD.sand 0.55
 const FADE = 12;           // outermost units eased to the border's level
 const GROUND_CELL = 2;     // metres, ground returns binned
 const CHM_CELL = 1;        // metres, canopy height model
@@ -371,6 +372,19 @@ for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         if (Math.hypot(x - hl.tee[0], z - hl.tee[1]) < hl.teeR + 1.5) mask[k] = 1;
     });
 }
+// Under a bunker: no steeper than its floor still holds a ball once the
+// scoop is dug in (HOLD.sand 0.55, SCOOP 0.15). The rough is graded to 0.5
+// and a bunker laid on it takes its slope: Äppelgården 1's, pushed clear of
+// a bigger green onto the bank behind, reached 0.56. A unit of margin, since
+// courses.js → laserSand nudges a bunker off any green or tee it touches.
+const sandCell = new Uint8Array(nx * nz);
+bunkers.forEach((b) => {
+    for (let j = Math.max(0, Math.floor((b[2] - b[4] - 1) / STEP)); j <= Math.min(nz - 1, Math.ceil((b[2] + b[4] + 1) / STEP)); j++) {
+        for (let i = Math.max(0, Math.floor((b[1] - b[3] - 1) / STEP)); i <= Math.min(nx - 1, Math.ceil((b[1] + b[3] + 1) / STEP)); i++) {
+            if (Math.hypot((i * STEP - b[1]) / (b[3] + 1), (j * STEP - b[2]) / (b[4] + 1)) < 1) sandCell[j * nx + i] = 1;
+        }
+    }
+});
 // A ball below CONFIG.OOB_Y (-6) has fallen off the world. A course lower
 // than the country round it sinks there when the border's mean is zero:
 // Äppelgården, under Hallandsåsen, had its greens at -10 and every tee shot
@@ -400,7 +414,7 @@ function clamp(iter) {
             const k = j * nx + i;
             [[i + 1 < nx, k + 1], [j + 1 < nz, k + nx]].forEach(([ok, q]) => {
                 if (!ok) return;
-                const lim = (mask[k] || mask[q] ? 0.2 : 0.5) * STEP, d = h[q] - h[k];
+                const lim = (mask[k] || mask[q] ? 0.2 : sandCell[k] || sandCell[q] ? SAND_GRADE : 0.5) * STEP, d = h[q] - h[k];
                 if (Math.abs(d) <= lim) return;
                 const over = Math.abs(d) - lim, sgn = Math.sign(d);
                 if (pin[k] && pin[q]) return;
