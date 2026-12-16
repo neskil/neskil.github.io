@@ -326,7 +326,8 @@ committed.
    back along the line.
 5. **The trace**: `appelgarden/make-trace.py tools/traces/<club>.json` writes
    what OSM would have had, in WGS 84. It holds hole lines with ref and par,
-   greens as ellipses from D and B, fairways as 28–30 m corridors from a
+   greens as ellipses from D and B (at least 23 m, and at least 34 m apart;
+   below), fairways as 28–30 m corridors from a
    third of the way out to 22 m short of the green (an 18 m apron on a
    par 3), and greenside bunkers by hole (along, side, length, width, from
    the hole pages). It adds the fairway bunkers seen in the laser and the
@@ -361,6 +362,41 @@ On a minimum-size green that flat ring reaches the rough, and
 `tests.html`'s "the ground a cup stands on is flat" fails (Äppelgården 16).
 So `make-trace.py` makes every green at least 23 m across. It also pushes
 greenside bunkers out until they and their grass lip clear that green.
+
+The bigger greens brought out two more faults, and their fixes hold for every
+club to come:
+
+- **Greens at least 34 m apart, centre to centre** (`GREEN_SEP` in
+  `make-trace.py`). Each pin stands on a terrace whose flank reaches 4.15
+  units (23 m) from the cup, and a green laid later copies the ground's
+  terraces. Green 12, 22 m from green 2, sat on 2's flank and its cup's flat
+  rolled by 0.05. The two are pushed apart evenly, 6 m each.
+- **A bunker on a bank its sand cannot hold slides off it** (`SAND_MAX` in
+  `auto-course.mjs`). Wherever two levelled pads stand at different heights
+  with too few cells between them, the graded ground is a bank: green 4 and
+  the tee of 5 behind it are 0.86 apart over a cell or two, and no grading
+  settles that. The game then adds a pin's terrace, a lip and the scoop.
+  Hole 9's greenside bunker, on the bank below its green, reached 0.59
+  against `HOLD.sand` 0.55 (the test names hole 1, because every hole shares
+  the estate). So a bunker whose ground is steeper than 0.42 anywhere under it
+  moves to the nearest spot that isn't, within 4 units and clear of greens,
+  tees and ponds. Failing that it is left out, and the bake's log says which
+  hole lost it. Two of Äppelgården's moved; the first three clubs bake as
+  before.
+
+**The country's floor covered the low ground** of every automated club, and
+none of the suites could see it. The Nordic theme's surround is a flat disc
+at y −0.55 under the whole hole. The border is levelled to nought, and
+inside it the scanned land falls lower: 30% of Båstad, 19% of Halmstad, 2%
+of Falsterbo and 55% of Äppelgården lay under the floor. There it was drawn
+as a pale plain over the greens and water, which is why the plan and hero
+views of every estate looked washed out. `render.js → tuckSurround` now
+lowers each floor vertex on a real hole under the lowest ground in the
+triangles round it. `shader-tests.html` → "the floor under an estate"
+checks every corner, side and middle of the floor's triangles. Tyresö and
+Sveg stand clear of the floor, so they never showed it. To look for it on a
+new club, render an eye view over its lowest green
+(`turntable.html?…&views=eye&eye=x,y,z&at=x,y,z`).
 
 ## Byvallen, Svegs GK
 

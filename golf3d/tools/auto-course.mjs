@@ -50,7 +50,6 @@ const REPORT = flag('report'), DRY = flag('dry');
 const LONG_M = 5.5;        // metres to the unit (CONFIG.LONG_M)
 const CELLS = 45000;       // the height grid's budget: a unit (5.5 m) a cell, coarser on a big site
 const MARGIN = 26;         // units of country round the holes
-const SAND_GRADE = 0.3;     // under a bunker: a diagonal √2 of it plus the scoop stays inside HOLD.sand 0.55
 const FADE = 12;           // outermost units eased to the border's level
 const GROUND_CELL = 2;     // metres, ground returns binned
 const CHM_CELL = 1;        // metres, canopy height model
@@ -372,19 +371,6 @@ for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         if (Math.hypot(x - hl.tee[0], z - hl.tee[1]) < hl.teeR + 1.5) mask[k] = 1;
     });
 }
-// Under a bunker: no steeper than its floor still holds a ball once the
-// scoop is dug in (HOLD.sand 0.55, SCOOP 0.15). The rough is graded to 0.5
-// and a bunker laid on it takes its slope: Äppelgården 1's, pushed clear of
-// a bigger green onto the bank behind, reached 0.56. A unit of margin, since
-// courses.js → laserSand nudges a bunker off any green or tee it touches.
-const sandCell = new Uint8Array(nx * nz);
-bunkers.forEach((b) => {
-    for (let j = Math.max(0, Math.floor((b[2] - b[4] - 1) / STEP)); j <= Math.min(nz - 1, Math.ceil((b[2] + b[4] + 1) / STEP)); j++) {
-        for (let i = Math.max(0, Math.floor((b[1] - b[3] - 1) / STEP)); i <= Math.min(nx - 1, Math.ceil((b[1] + b[3] + 1) / STEP)); i++) {
-            if (Math.hypot((i * STEP - b[1]) / (b[3] + 1), (j * STEP - b[2]) / (b[4] + 1)) < 1) sandCell[j * nx + i] = 1;
-        }
-    }
-});
 // A ball below CONFIG.OOB_Y (-6) has fallen off the world. A course lower
 // than the country round it sinks there when the border's mean is zero:
 // Äppelgården, under Hallandsåsen, had its greens at -10 and every tee shot
@@ -414,7 +400,7 @@ function clamp(iter) {
             const k = j * nx + i;
             [[i + 1 < nx, k + 1], [j + 1 < nz, k + nx]].forEach(([ok, q]) => {
                 if (!ok) return;
-                const lim = (mask[k] || mask[q] ? 0.2 : sandCell[k] || sandCell[q] ? SAND_GRADE : 0.5) * STEP, d = h[q] - h[k];
+                const lim = (mask[k] || mask[q] ? 0.2 : 0.5) * STEP, d = h[q] - h[k];
                 if (Math.abs(d) <= lim) return;
                 const over = Math.abs(d) - lim, sgn = Math.sign(d);
                 if (pin[k] && pin[q]) return;
@@ -463,6 +449,53 @@ for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const d = Math.min(i, j, nx - 1 - i, nz - 1 - j) * STEP;
     if (d < FADE) h[j * nx + i] *= sstep(d / FADE);
 }
+
+/* A bunker on a bank its sand cannot hold slides off it. The graded ground
+   is a bank wherever two levelled pads stand at different heights with too
+   few cells between them, and the game adds a pin's terrace, a lip and the
+   scoop on top: Äppelgården 9's greenside bunker, on the bank below its
+   green, reached 0.59 against HOLD.sand 0.55. So a bunker whose ground is
+   steeper than SAND_MAX anywhere under it moves to the nearest spot that is
+   not (a spiral out to 4 units), clear of greens, tees and ponds; failing
+   that it is left out, and the log says so. */
+const gradAt = (x, z) => {
+    const fx = Math.min(nx - 1.001, Math.max(0, x / STEP)), fz = Math.min(nz - 1.001, Math.max(0, z / STEP));
+    const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j, k = j * nx + i;
+    const gx = ((h[k + 1] - h[k]) * (1 - tz) + (h[k + nx + 1] - h[k + nx]) * tz) / STEP;
+    const gz = ((h[k + nx] - h[k]) * (1 - tx) + (h[k + nx + 1] - h[k + 1]) * tx) / STEP;
+    return Math.hypot(gx, gz);
+};
+const bunkerGrad = (x, z, rx, rz) => {
+    let g = 0;
+    for (let a = -1; a <= 1.001; a += 0.125) for (let b = -1; b <= 1.001; b += 0.125) {
+        if (a * a + b * b > 1) continue;
+        g = Math.max(g, gradAt(x + a * rx, z + b * rz));
+    }
+    return g;
+};
+const bunkerFree = (x, z, rx, rz) =>
+    holes.every((hl) => Math.hypot((x - hl.green[0]) / (hl.green[2] + rx + 0.4), (z - hl.green[1]) / (hl.green[3] + rz + 0.4)) > 1 &&
+        Math.hypot(x - hl.tee[0], z - hl.tee[1]) > hl.teeR + Math.max(rx, rz) + 0.4) &&
+    ponds.every((p) => p.every((l) => Math.hypot(x - l[0], z - l[1]) > l[2] + Math.max(rx, rz) + 0.3));
+const SAND_MAX = 0.42;
+let slid = 0;
+const dropped = [];
+for (let n = bunkers.length - 1; n >= 0; n--) {
+    const b = bunkers[n];
+    if (bunkerGrad(b[1], b[2], b[3], b[4]) <= SAND_MAX) continue;
+    let best = null;
+    for (let r = 0.25; r <= 4 && !best; r += 0.25) {
+        for (let k = 0; k < 24; k++) {
+            const x = b[1] + Math.cos(k / 24 * Math.PI * 2) * r, z = b[2] + Math.sin(k / 24 * Math.PI * 2) * r;
+            if (!bunkerFree(x, z, b[3], b[4])) continue;
+            const g = bunkerGrad(x, z, b[3], b[4]);
+            if (g <= SAND_MAX && (!best || g < best[2])) best = [x, z, g];
+        }
+    }
+    if (best) { b[1] = r2(best[0]); b[2] = r2(best[1]); slid++; }
+    else { dropped.push(b[0]); bunkers.splice(n, 1); }
+}
+if (slid || dropped.length) console.log(`bunkers: ${slid} slid off a bank${dropped.length ? `, ${dropped.length} left out (holes ${dropped.join(', ')})` : ''}`);
 
 /* ── Trees from the canopy ─────────────────────────────────────────── */
 
