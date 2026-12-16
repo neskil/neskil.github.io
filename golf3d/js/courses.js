@@ -11183,6 +11183,26 @@
         inlays.push(sand);
     }
 
+    /* The traced bunkers lie flush on the scan, and the owner found them
+       "a bit too flat" (2026-12-15). Dishing the sand alone would leave the
+       turf round it at the old height (see `scoop` on inlays), so the hollow
+       goes into the ground as a shared bump instead: seatLaserTurf hands it
+       to every surface over it, the ground, the fairway discs and the sand
+       alike, and the rim stays one continuous surface. A trough along the
+       oval's long axis, reaching a little past the sand so the lip falls
+       into it. SAND_SINK is world units (about 0.6 m at LONG_M). */
+    var SAND_SINK = 0.11;
+    function sinkLaserSand(ground, inlays) {
+        var hollows = inlays.filter(function (p) { return p.kind === snd; }).map(function (p) {
+            var cx = p.x + p.w / 2, cz = p.z + p.d / 2, rx = p.w / 2, rz = p.d / 2;
+            var minor = Math.min(rx, rz), run = Math.max(rx, rz) - minor;
+            return rx >= rz
+                ? trough(cx - run, cz, cx + run, cz, minor * 1.3, -SAND_SINK)
+                : trough(cx, cz - run, cx, cz + run, minor * 1.3, -SAND_SINK);
+        });
+        if (hollows.length) shape(ground, hollows);
+    }
+
     // A stream can be narrower than one grid triangle. Sample the bank
     // locally and tell the grass which water surfaces can cover this pad.
     function laserBanks(pads, water) {
@@ -11300,6 +11320,7 @@
         (SG && SG.bunkers ? SG.bunkers : []).forEach(function (b) {
             laserSand(ground, inlays, b, H[b[0] - 1].tee);
         });
+        sinkLaserSand(ground, inlays);
         var all = ground.concat(inlays);
         // Refine host ground pads locally around tee boxes.
         var teePts = H.map(function (h, hi) { return { x: h.tee.x, z: h.tee.z, r: 2.3, res: (hi === 1 || hi === 5) ? 0.30 : 0.44 }; });

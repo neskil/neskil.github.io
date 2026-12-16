@@ -3559,13 +3559,29 @@
             }
         }
         var keep = [], stays = new Uint8Array(pos.count), a, b, c, n;
+        function inCover(x, z) {
+            for (var k = 0; k < cover.length; k++) if (P.padContains(cover[k], cx + x, cz + z)) return true;
+            return false;
+        }
+        // The middle and the three edge midpoints all under some disc.
+        function covered(a, b, c) {
+            var ax = pos.getX(a), az = pos.getZ(a), bx = pos.getX(b), bz = pos.getZ(b);
+            var qx = pos.getX(c), qz = pos.getZ(c);
+            return inCover((ax + bx + qx) / 3, (az + bz + qz) / 3) &&
+                inCover((ax + bx) / 2, (az + bz) / 2) && inCover((bx + qx) / 2, (bz + qz) / 2) &&
+                inCover((qx + ax) / 2, (qz + az) / 2);
+        }
         for (i = 0; i < idx.count; i += 3) {
             a = idx.getX(i); b = idx.getX(i + 1); c = idx.getX(i + 2);
             n = !!inside[a] + !!inside[b] + !!inside[c];
             // Three corners inside different mowing discs can still span
-            // uncovered rough between them. Keep the solid ground underneath.
+            // uncovered rough between them. Keep the solid ground underneath
+            // only where the triangle really reaches past the discs. Kept
+            // under an overlap, its long flat face poked through the turf as
+            // a dark patch (Sveg 5's approach).
             if (n === 3 && (any || !R.estateEdges ||
-                (inside[a] === inside[b] && inside[b] === inside[c]))) continue;
+                (inside[a] === inside[b] && inside[b] === inside[c]) ||
+                covered(a, b, c))) continue;
             keep.push(a, b, c);
             stays[a] = stays[b] = stays[c] = 1;
         }
@@ -3825,7 +3841,35 @@
         // built above, and this is the same idea applied to the inlays.
         if (cover) cutUnder(geo, cover, cx, cz, anyCut, pad, cy);
         geo.computeVertexNormals();
+        fieldNormals(geo, pad, cx, cz);
         return geo;
+    }
+
+    /* Light a real estate's laser ground by the ground, not by the mesh.
+
+       The scan is a grid of samples a few metres apart, read back bilinearly,
+       and the mesh drawn over it is coarser still in play. Normals averaged
+       from those triangles keep every crease, and each tile averages only its
+       own faces, so the edges between tiles showed as seams: on Sveg the
+       ground read as polygons (the owner, 2026-12-15). Here each vertex takes
+       the slope of the height field itself across one sample either side.
+       That is continuous from tile to tile and smooths the facets, while the
+       surface the ball rolls on stays exactly where it was. */
+    function fieldNormals(geo, pad, cx, cz) {
+        if (!R.estateEdges) return;
+        var grid = pad.field && pad.field[0] && pad.field[0].grid;
+        if (!grid && !pad.fairwayPaint) return;
+        var e = grid ? grid.d : 0.5;
+        var pos = geo.attributes.position, nor = geo.attributes.normal, i, x, z, gx, gz, l;
+        for (i = 0; i < pos.count; i++) {
+            x = cx + pos.getX(i); z = cz + pos.getZ(i);
+            gx = (P.padHeight(pad, x + e, z) - P.padHeight(pad, x - e, z)) / (2 * e);
+            gz = (P.padHeight(pad, x, z + e) - P.padHeight(pad, x, z - e)) / (2 * e);
+            if (!isFinite(gx) || !isFinite(gz)) continue;
+            l = Math.sqrt(gx * gx + 1 + gz * gz);
+            nor.setXYZ(i, -gx / l, 1 / l, -gz / l);
+        }
+        nor.needsUpdate = true;
     }
 
     /* The top of a disc of ground, as rings and sectors rather than as a grid.
@@ -3879,6 +3923,7 @@
         geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
         geo.setIndex(idx);
         geo.computeVertexNormals();
+        if (pad.fairwayPaint) fieldNormals(geo, pad, cx, cz);
         return geo;
     }
 
