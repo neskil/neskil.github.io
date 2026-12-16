@@ -19,10 +19,33 @@ H['10'][0] = [304, 718]
 H['12'][-1] = [784, 324]
 H['15'][0] = [455, 507]
 H['17'][-1] = [888, 372]
+# Greens at least GREEN_SEP apart, centre to centre, pushed apart evenly.
+# Each pin stands on a terrace whose flank reaches 4.15 units (23 m) from
+# the cup, and a green laid later copies the ground's terraces, so a pin
+# closer than that plus its own 1.25-unit flat sits on the neighbour's flank:
+# Äppelgården 12's, 22 m from 2's, rolled by 0.05. Greens 2 and 12 move 6 m.
+GREEN_SEP = 34
+for _ in range(4):
+    for a in range(1, 19):
+        for b in range(a + 1, 19):
+            ga, gb = H[str(a)][-1], H[str(b)][-1]
+            d = math.dist(ga, gb)
+            if d >= GREEN_SEP: continue
+            ux, uy = (gb[0] - ga[0]) / d, (gb[1] - ga[1]) / d; s = (GREEN_SEP - d) / 2 + 0.5
+            H[str(a)][-1] = [round(ga[0] - ux * s), round(ga[1] - uy * s)]
+            H[str(b)][-1] = [round(gb[0] + ux * s), round(gb[1] + uy * s)]
 PAR = [4, 4, 5, 3, 4, 3, 4, 4, 4, 3, 4, 5, 3, 4, 3, 5, 3, 5]
 # Green depth along the line and breadth, metres (the 2019 guide's D and B).
 DB = [(15, 20), (21, 17), (19, 21), (20, 21), (19, 11), (18, 13), (20, 14), (15, 14), (26, 11),
       (18, 14), (23, 15), (21, 16), (18, 17), (13, 16), (20, 14), (21, 13), (20, 18), (22, 25)]
+# The game's green: at least 23 m across. A green's edge waves in to 0.85 of
+# its radius and the pin is cut up to 0.32 units off centre with a 1.25-unit
+# flat round it, so the game's smallest green (1.7 units) let Äppelgården
+# 16's clearing out onto the rough. 23 m (2.04 units as baked) keeps its wave
+# outside the clearing; the owner asked for bigger greens anyway.
+GREEN_MIN = 23
+def gsize(i):
+    d, b = DB[i]; return max(d, GREEN_MIN), max(b, GREEN_MIN)
 def unit(a, b):
     dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy); return (dx / L, dy / L)
 def ellipse(c, along, side, u, k=12):
@@ -52,7 +75,7 @@ out = {'holes': [], 'green': [], 'fairway': [], 'bunker': [], 'water_hazard': []
 for i in range(18):
     line = H[str(i + 1)]; g = line[-1]; u = unit(line[-2], g)
     out['holes'].append({'ref': i + 1, 'par': PAR[i], 'line': [ll(p) for p in line]})
-    d, b = DB[i]; out['green'].append(ellipse(g, d, b, u))
+    d, b = gsize(i); out['green'].append(ellipse(g, d, b, u))
     L = sum(math.dist(a, c) for a, c in zip(line, line[1:]))
     if PAR[i] > 3:
         poly, _ = corridor(line, 30 if PAR[i] == 5 else 28, L * (0.25 if PAR[i] == 5 else 0.32), L - 22)
@@ -79,6 +102,13 @@ for hn, al, sd, ln, wd in SIDE:
     u = unit(line[max(0, k - 1)], line[k]) if k > 0 else unit(line[0], line[1])
     if al > 0: p = (g[0] + u[0]*al, g[1] + u[1]*al)
     c = (p[0] + (-u[1])*sd, p[1] + u[0]*sd)
+    # The game's green is bigger than most of the guide's (gsize), so a
+    # bunker by the green is pushed out to clear it, lip and all.
+    if abs(al) < 30:
+        d, b = gsize(hn - 1)
+        clear = max(d, b) / 2 + wd / 2 + 3.5
+        off = math.dist(c, g)
+        if off < clear: c = (g[0] + (c[0] - g[0]) * clear / off, g[1] + (c[1] - g[1]) * clear / off)
     out['bunker'].append(ellipse(c, ln, wd, u, 10))
 # Fairway bunkers seen in the laser (laser px): centre, length, width, angle (deg, from east, y down)
 for cx, cy, ln, wd, ang in [(462, 420, 50, 16, -34), (625, 352, 44, 14, -18), (645, 382, 48, 13, -20)]:
