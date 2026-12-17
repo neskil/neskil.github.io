@@ -1652,9 +1652,38 @@
             var cupMag = new THREE.MeshBasicMaterial({ color: 0xff00ff, side: THREE.DoubleSide });
             var cupSize = renderer.getSize(new THREE.Vector2()), cupRatio = renderer.getPixelRatio();
             var cupGl = renderer.getContext(), cupPx = new Uint8Array(32 * 32 * 4);
-            var cupHidden = [], cupChecked = 0;
+            var cupHidden = [], cupChecked = 0, cupHalo = [];
+            /* No translucent wash may lie over the lip. A pale ring that stood
+               off the hole (the wear patch, seated at grass height while the
+               lip is at the felt) was reported three times and never showed in
+               a headless picture of the tee. Any ordinary-blended see-through
+               triangle with a corner within three cup radii of the cup, from
+               the floor of the shaft to half a unit over the lip, is it: the
+               cup's own black-hole glow is additive and the rail shade keeps
+               clear of the cup, so neither is. */
+            function cupHaloCheck(label, hole) {
+                var c = hole.cup, HR = G3.holeR(hole), v = new THREE.Vector3(), hit = {};
+                R.state.holeGroup.updateMatrixWorld(true);
+                R.state.holeGroup.traverse(function (o) {
+                    var m = o.material, pos = o.geometry && o.geometry.attributes.position, i;
+                    if (!o.isMesh || !o.visible || !pos || !m || Array.isArray(m) || o.name === 'rail-shade' || o.name === 'mover-shade') return;
+                    if (!m.transparent || m.blending !== THREE.NormalBlending || m.colorWrite === false) return;
+                    // Painted marks are coloured on purpose (Cinder's chevrons, a bumper's
+                    // ring); the fault is a pale or shader-drawn wash.
+                    var col = m.color, pale = col && Math.min(col.r, col.g, col.b) > 0.6 &&
+                        Math.max(col.r, col.g, col.b) - Math.min(col.r, col.g, col.b) < 0.35;
+                    if (!m.isShaderMaterial && !pale) return;
+                    for (i = 0; i < pos.count; i++) {
+                        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+                        if ((v.x - c.x) * (v.x - c.x) + (v.z - c.z) * (v.z - c.z) < 9 * HR * HR &&
+                            v.y > c.y - 0.02 && v.y < c.y + 0.5) { hit[o.name || o.geometry.type] = 1; return; }
+                    }
+                });
+                Object.keys(hit).forEach(function (k) { cupHalo.push(label + ' ' + k); });
+            }
             function cupShows(label, hole, theme) {
                 R.buildHole(hole, theme, null);
+                cupHaloCheck(label, hole);
                 var c = hole.cup, HR = G3.holeR(hole), at = new THREE.Vector3();
                 R.state.scene.traverse(function (o) {
                     if (!o.isMesh) return;
@@ -1696,6 +1725,8 @@
             assert('looking straight down into the cup, ' + cupChecked + ' holes show the cup and not the turf over it',
                 cupRan.ok && cupHidden.length === 0 && cupChecked >= 100,
                 (cupRan.err ? cupRan.err.message + ' · ' : '') + cupHidden.join(', '));
+            assert('and no translucent patch hangs over any of them',
+                cupRan.ok && cupHalo.length === 0, cupHalo.slice(0, 12).join(', '));
         }
 
         /* The country's floor under a surveyed estate (render.js →
