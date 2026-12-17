@@ -16021,12 +16021,14 @@
 
     /* The peg (the owner, v1.427.0: "We're missing a peg on the tee?"). On a
        long hole the ball is teed up: a wooden tee stands in the tee box, the
-       drawn ball sits PEG_LIFT balls up on its cup, and the peg stays stuck
+       drawn ball sits PEG_LIFT radii up on its cup — PEG_DRIVER with the
+       driver in hand, teed high the way a driver is (the owner, v1.428.0:
+       "make the peg higher for the driver") — and the peg stays stuck
        in the turf for the rest of the hole once the ball has gone. Drawn
        only — the physics ball lies on the turf as it always did (the driver
        off the deck is what CONFIG.DECK charges for), and the lift eases off
        over the first PEG_EASE units the ball travels, so nothing jumps. */
-    var PEG_LIFT = 0.85, PEG_EASE = 0.5;
+    var PEG_LIFT = 0.85, PEG_DRIVER = 1.9, PEG_EASE = 0.5;
     function buildPeg() {
         var wood = new THREE.MeshLambertMaterial({ color: 0xf2e6cc });
         var g = new THREE.Group();
@@ -16035,8 +16037,8 @@
         head.position.y = -0.11;
         var rim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.035, 6, 20), wood);
         rim.rotation.x = Math.PI / 2;
-        var shank = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.05, 2.2, 10), wood);
-        shank.position.y = -0.22 - 1.1;
+        var shank = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.05, 3, 10), wood);
+        shank.position.y = -0.22 - 1.5;
         head.material.side = THREE.DoubleSide;
         [head, rim, shank].forEach(function (m) { m.castShadow = true; g.add(m); });
         g.visible = false;
@@ -16054,13 +16056,15 @@
             // At rest on the tee: plant the peg where the ball's underside is.
             var top = P.surfaceUnder(hole, pos.x, pos.z, pos.y);
             if (top && pos.y - br - top.y < br * 0.3) {
-                R.peg.position.set(pos.x, R.ball.position.y - br + br * PEG_LIFT, pos.z);
+                // The club in hand sets the height; frozen once the ball goes.
+                R.pegLift = R.aimClub === 'driver' ? PEG_DRIVER : PEG_LIFT;
+                R.peg.position.set(pos.x, R.ball.position.y - br + br * R.pegLift, pos.z);
                 R.peg.scale.setScalar(br);
                 R.peg.visible = R.pegSet = true;
             }
         }
         if (R.pegSet && away < PEG_EASE) {
-            R.ball.position.y += br * PEG_LIFT * (1 - away / PEG_EASE);
+            R.ball.position.y += br * R.pegLift * (1 - away / PEG_EASE);
         }
     }
 
