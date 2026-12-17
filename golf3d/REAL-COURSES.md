@@ -479,8 +479,27 @@ same rules for both profiles.
 
 | Full shot on level fairway, m | Driver carry | Driver total | 3W | 5i | 7i | 9i | PW | SW | LW | PT (green) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Bogey | 155 | 183 | 155 | 135 | 118 | 101 | 82 | 64 | 45 | 22 |
-| Scratch | 201 | 229 | 201 | 170 | 149 | 120 | 103 | 81 | 57 | 22 |
+| Bogey | 160 | 183 | 155 | 135 | 118 | 101 | 82 | 64 | 45 | 22 |
+| Scratch | 206 | 229 | 201 | 170 | 149 | 120 | 103 | 81 | 57 | 22 |
+
+The flight is a real club's too (the owner, v1.419.0: "fix the ball path for
+all clubs for the different ranges for realistic golf"). Each club leaves the
+face at a real launch angle, not its loft, carries its own drag, and comes
+down at a TrackMan-style apex and landing angle, then checks with its own
+bite (`CONFIG.AIR.REAL`, `realClubs`' 4th number). Carry / apex / landing:
+
+| Bogey | Driver | 3W | 5i | 7i | 9i | PW | SW | LW |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Launch | 12.5° | 11.5° | 13.5° | 17.5° | 22° | 26° | 30° | 33° |
+| Carry, m | 160 | 140 | 125 | 110 | 94 | 78 | 61 | 43 |
+| Apex, m | 22 | 20 | 21 | 21 | 21 | 19 | 15 | 11 |
+| Landing | 35° | 38° | 42° | 45° | 47° | 49° | 50° | 50° |
+
+Scratch carries 206 / 182 / 160 / 140 / 113 / 98 / 77 / 54 m, apexes of
+25–30 m (lob 14 m), landing 39–54°. Its lift falls off as the swing gets
+quicker (`AIR.REAL_LIFT`), so faster does not balloon. To re-fit: change the
+targets, fit `cl`/`cd`/power and bite per club on a flat real fairway, and
+the card test in tests.html checks the carries and totals still hold.
 
 On real courses everything is life size (the owner, v1.415.0: "All life
 size, ball too"): a 42.7 mm ball, the club at address, and a 2.15 m flagstick

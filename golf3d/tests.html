@@ -8725,7 +8725,10 @@
             assert('a 90% swing on Sveg 1 finishes short of a full drive',
                 stock.carry > 125 && stock.carry < 155 && stock.carry < full.carry - 15, JSON.stringify(stock));
             assert('the Bogey driver clears the crest at Sveg 1 and rolls down the bank',
-                full.carry > 150 && full.carry < 170 && Math.abs(full.total - 193) < 7, JSON.stringify(full));
+                // Rolls down the bank = finishes past the driver's flat total. Was
+                // "193 ± 7 m" until v1.419.0's real flight, whose 35° landing runs
+                // out less than the old 58°-launch arc's did.
+                full.carry > 150 && full.carry < 170 && full.total > club.total * C.LONG_M && full.total < 200, JSON.stringify(full));
             assert('Sveg still rewards an overdraw without reaching the first green',
                 extra.total > full.total && extra.total < 250, JSON.stringify(extra));
             function traps(h) {
