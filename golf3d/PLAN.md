@@ -276,10 +276,12 @@ on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
    whether that is what they meant, or the flag itself.
 8. ~~The flag distance tag comes up too early~~ — v1.422.0 waits for the
    camera to settle on a real course (render.js `camSettled`).
-9. **Weird rotation near the flag** — v1.422.0 caps the view's angular
-   acceleration (`FLY.TURN_ACC`); check with the owner whether it is gone.
-   Suspect: the follow seat behind a rolling ball faces the cup, and swings
-   fast as the ball passes close to it.
+9. ~~**Weird rotation near the flag**~~ — v1.423.3. On Sveg 1 a 1.9 m
+   miss spun at 207°/s and a 2.7 m miss lost the ball for 3.2 s. The follow
+   seat now shares the view's turn limits from rollout through aim. At the
+   defaults both putts stayed in frame at 30, 60 and 120 Hz, peaking at
+   40°/s. A drag takes over from the current angle. Keep checking chips
+   on narrow screens where part of the flight can still leave the frame.
 10. **Black screen after a while** (v1.418.4, a lob from the rough; bunker lip,
     decor and the flag still drawn). Not reproduced headlessly: no leak, no
     context loss seen. Ask whether it follows switching apps or locking.
