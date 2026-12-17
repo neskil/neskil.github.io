@@ -8259,12 +8259,15 @@
             if (pv === 1 || pv === 2) {
                 m = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.38, 7), pv === 1 ? M.white : M.roof);
                 m.position.set(0, 0.18, 0); dg.add(m);
-                m = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.10, 7), pv === 1 ? M.svegGreen : M.svegYellow);
+                m = new THREE.Mesh(new THREE.CylinderGeometry(0.0255, 0.0255, 0.10, 7), pv === 1 ? M.svegGreen : M.svegYellow);
                 m.position.set(0, 0.28, 0); dg.add(m);
             } else {
+                // Keep the blue face proud of the white board's front only; a
+                // coplanar back face at z = 0.004 z-fought in diagonal stripes
+                // whenever a tee sign was seen from behind.
                 box(0.04, 0.32, 0.04, M.white, 0, 0.15, 0);
-                box(0.17, 0.13, 0.028, M.white, 0, 0.30, 0.018);
-                box(0.14, 0.10, 0.032, M.svegBlue, 0, 0.30, 0.02);
+                box(0.17, 0.13, 0.020, M.white, 0, 0.30, 0.024);
+                box(0.14, 0.10, 0.006, M.svegBlue, 0, 0.30, 0.036);
             }
         } else if (kind === 'hedge') {
             // …and a bush line, `w` long: low lumps of leaf in a row.

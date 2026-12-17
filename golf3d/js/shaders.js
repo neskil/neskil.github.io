@@ -916,9 +916,15 @@
            ball's underside, so a ball in the air cuts nothing under it; w 0
            (mini golf, and no ball) cuts nothing at all. Before the cut-out,
            and outside its #ifdef: it is a discard of its own. */
-        '  if (turfNest.w > 0.0) {',
-        '    float nd = length(vTurf.xz - turfNest.xz) / turfNest.w;',
-        '    if (nd < 1.0 && vTurf.y > turfNest.y + turfNest.w * mix(0.1, 0.85, smoothstep(0.3, 1.0, nd))) discard;',
+        // Only part tall turf that actually rises past the ball's radius
+        // (shellH > ~1.1 * br = 0.22 * turfNest.w): on short tee/fairway/green
+        // grass the blades never hide the ball, and cutting them away left a
+        // sharp pale bald disc around the ball and clubhead.
+        '  if (turfNest.w > 0.0 && shellH > turfNest.w * 0.22) {',
+        '    vec2 nOff = vTurf.xz - turfNest.xz;',
+        '    float nAng = atan(nOff.y, nOff.x);',
+        '    float nd = length(nOff) / (turfNest.w * (0.94 + 0.06 * sin(nAng * 5.0) * cos(nAng * 3.0)));',
+        '    if (nd < 1.0 && vTurf.y > turfNest.y + turfNest.w * mix(0.14, 0.85, smoothstep(0.25, 1.0, nd))) discard;',
         '  }',
         /* The ball's track (render.js → trackBall): the blades along the
            line it rolled are pressed down — to a third of their height under
