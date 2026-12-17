@@ -200,7 +200,7 @@ Swedish ones.
 | Falsterbo GK | Skåne | links on the tip of the peninsula, lighthouse and sea | 18, hole by hole, tee lengths in the names | 1 (v1.411.2) |
 | Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | both eighteens | Norra at 1 (v1.411.2); Södra later |
 | Äppelgårdens GK | Skåne | pay and play on the Bjäre peninsula by Båstad, the owner's ask (v1.411.2); a former course, disc golf since 2025 | outline and 3 ponds, no holes: traced from the 2019 course guide | 1, traced, shipped v1.414.0 (`tools/traces/appelgarden.json`; REAL-COURSES.md §8 → "A club OSM has not mapped") |
-| Sönnertorps GK (the owner wrote Sönnerstorp) | Skåne | the owner's ask, after Äppelgården. 12 holes, par 72, Tommy Nordström 2001; Karpa Gada 198, Båstad (56.4225, 12.7728) | nothing in OSM; the club's course map and scorecard from sonnertorpgolf.se | **1, traced, shipped** as Sönnertorp 1–6 and 7–12 (REAL-COURSES.md → "Sönnertorps GK"). To raise to 2: play it in the Map tester and check each green against a photo or the club's hole pages; Lantmäteriet's 2026 aerial photo, once the owner has Ortofoto Nedladdning on Geotorget, is that photo. Its two wind turbines are in since v1.425.0. Other landmarks OSM maps the same way (a church spire, a water tower, a lighthouse) would go through the same door: a node in the club's ground, a prop in render.js |
+| Sönnertorps GK (the owner wrote Sönnerstorp) | Skåne | the owner's ask, after Äppelgården. 12 holes, par 72, Tommy Nordström 2001; Karpa Gada 198, Båstad (56.4225, 12.7728) | nothing in OSM; the club's course map and scorecard from sonnertorpgolf.se | **1, traced, shipped** as Sönnertorp 1–6 and 7–12 (REAL-COURSES.md → "Sönnertorps GK"). Aerial photo pass done (v1.427.0): greens, bunkers, ponds and fairways off the 2026 flight. To raise to 2: `par-check.mjs` and `human-check.mjs` on every hole, then play it in the Map tester. The photo's extra green at the top corner waits for a newer card. Its two wind turbines are in since v1.425.0; other OSM landmarks (a church spire, a water tower, a lighthouse) would go through the same door |
 | Omberg Golf Resort | Östergötland | the owner has played it (5 rounds), Ödeshög by Lake Vättern | check | next batch |
 | Åda Golf & Country Club | Södermanland | the owner has played it (4 rounds), Trosa | check | next batch |
 | Vidbynäs GK, South course | Stockholm (Nykvarn) | the owner has played it (4 rounds) | check | next batch |
@@ -214,6 +214,25 @@ Swedish ones.
 | Ljunghusens GK | Skåne | heath links next door to Falsterbo | check (the box needs to be smaller: the API refuses over 50,000 nodes) | |
 | Visby GK | Gotland | cliff-top links on the Baltic | 3 hole lines only: a hand trace, not a pipeline club | |
 | Björkliden Arctic GC | Lappland | the northernmost, above the Arctic Circle | outline only, no holes: a hand trace | |
+
+**The aerial photo pass on every real course** (the owner, 2026-12-17,
+once Ortofoto Nedladdning was on their account: "use this and do a pass on
+existing real courses … as next step"). REAL-COURSES.md §8 → "Reading
+Lantmäteriet's aerial photo" is the recipe; Sönnertorp was the first
+(v1.427.0). One club per commit and version, in this order, biggest gain
+first:
+
+| Course | Today | What the photo should settle |
+| --- | --- | --- |
+| Äppelgårdens GK | 1, traced from the 2019 guide | greens, bunkers and fairways as they were before the disc golf (take the newest flight from before 2025 if the 2026 one shows the course grown over) |
+| Båstad Gamla | 1, OSM | OSM's greens and bunkers against the photo; fairway edges |
+| Falsterbo | 1, OSM | the same, and the links' sand and water edges |
+| Halmstad Norra | 1, OSM | the same |
+| Tyresö Front and Back 9 | 2 | a check: greens, bunkers and ponds that moved since the trace |
+| Svegs GK | 3 | a check only: it was hand-tuned with the owner |
+
+A pass that moves nothing still says so in the club's section, with the
+flight it was checked against.
 
 **Passes after that** (each one is a commit and a version):
 
