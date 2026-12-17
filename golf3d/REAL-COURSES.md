@@ -193,7 +193,7 @@ words are `G3.REAL_QUALITY` in `courses.js`.
 generated ones are too bad"), dev mode or not. A quality-1 course is played
 only from the Dev menu's **Map tester** (the owner: "Only launch untested maps
 from within the new map tester"; `game.js → hiddenRaw`, `drawTester`), or by
-`?course=<id>`. Raising a course to 2 is what releases it.
+`?course=<id>`. Raising a course to 2 is what releases it — and the title screen's caddie demo skips them too (`G3.inDemo`; the owner, 2026-12-17: "remove the level 1 non finished real courses from the demo").
 
 Raise the number only when every hole of the course meets the row. A course
 at 2 that has one hole still straight off the pipeline is a 1. Say what moved
