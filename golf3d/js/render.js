@@ -2363,8 +2363,8 @@
             // …and see-through along the eye's line to it (sightBall).
             '  if (turfSight.w > 0.0 && turfNest.w > 0.0) {',
             '    vec2 sab = turfSight.xz - turfNest.xz;',
-            '    float st = clamp(dot(vFin.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-8), 0.0, 1.0);',
-            '    if (length(vFin.xz - turfNest.xz - sab * st) < turfSight.w && vFin.y > mix(turfNest.y, turfSight.y, st) - 0.002) discard;',
+            '    float st = clamp(dot(vFin.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-4), 0.0, 1.0);',
+            '    if (length(vFin.xz - turfNest.xz - sab * st) < turfSight.w && vFin.y > mix(turfNest.y + turfNest.w * 0.2, turfSight.y, st)) discard;',
             '  }',
             '#ifdef ALPHATEST',
             '  float cover = (diffuseColor.a - ALPHATEST) / max(aFw, 0.02) + 0.5;',
@@ -17817,6 +17817,7 @@
         // The flight camera's bank (flightCam), only while a chase is on.
         if (!R.chase || !R.chase.fly || R.cam.mode !== 'follow') R.cam.roll = 0;
         if (R.cam.roll) R.camera.rotateZ(-R.cam.roll);
+        capTurn(hole, dt);
         R.camera.updateMatrixWorld();
         /* How far the eye still has to travel to the seat, as a share of the
            seat's own reach — so the same reading means "arrived" on a putting
@@ -17827,6 +17828,31 @@
             R.camGap = (R.smooth.pos.distanceTo(_camPos.set(px, py, pz)) +
                 R.smooth.target.distanceTo(_camTarget.set(tx, ty, tz))) / reach;
         }
+    }
+
+    /* How fast the eye may turn, on Home Turf (CONFIG.LONG_CAM.FLY.TURN_MAX
+       radians a second, eased in over TURN_EASE per second): while the ball
+       is moving, and until the eye has caught up with where it is looking
+       after it stops. The owner, 2026-12-16, on the flight camera: "I still
+       think it moves too much, I rather miss part of the journey. Set some
+       max angular velocity on the camera movement and always do smoothing".
+       So a lob that climbs out of the top of the frame stays out of it for a
+       moment rather than the view whipping up after it. Only the turn is
+       held back; where the eye stands is the seat's own. Off at address,
+       where the aim drag must answer the thumb at once. */
+    var _turnQ = new THREE.Quaternion();
+    function capTurn(hole, dt) {
+        var F = C.LONG_CAM.FLY, cam = R.camera;
+        var on = hole && G3.realHole(hole) && R.cam.mode === 'follow' && F.TURN_MAX > 0 && dt > 0 && !R.wipe;
+        if (!on || !R.turnQ) { R.turnQ = on ? cam.quaternion.clone() : null; R.turning = false; return; }
+        if (R.ballMoving) R.turning = true;
+        var ang = R.turnQ.angleTo(cam.quaternion);
+        if (!R.turning || ang > 2.6) { R.turnQ.copy(cam.quaternion); R.turning = R.turning && ang <= 2.6; return; }
+        if (!R.ballMoving && ang < 0.002) { R.turning = false; R.turnQ.copy(cam.quaternion); return; }
+        var step = Math.min(ang * (1 - Math.exp(-F.TURN_EASE * dt)), F.TURN_MAX * dt);
+        _turnQ.copy(cam.quaternion);
+        R.turnQ.rotateTowards(_turnQ, step);
+        cam.quaternion.copy(R.turnQ);
     }
 
     var _lookWas = new THREE.Vector3();
@@ -18359,10 +18385,10 @@
     }
     function flightCam(world, ch, dt) {
         var LC = C.LONG_CAM, F = LC.FLY, f = ch.fly, b = world.ball, k = f.k, rh = G3.realHole(world.hole);
-        var outFrac = ch.out >= 0 ? Math.max(0, Math.min(1, ch.out / LC.OUT)) : 0;
+        var outFrac = ch.out >= 0 ? Math.max(0, Math.min(1, ch.out / F.OUT)) : 0;
         var outEase = outFrac * outFrac * outFrac * (outFrac * (outFrac * 6 - 15) + 10);
         ch.w = ch.out >= 0 ? 1 - outEase : 1;
-        if (ch.out >= LC.OUT) { R.chase = null; R.cam.flyFov = 0; return; }
+        if (ch.out >= F.OUT) { R.chase = null; R.cam.flyFov = 0; return; }
         if (!(dt > 0)) return;
         var hs = Math.sqrt(b.vx * b.vx + b.vz * b.vz), yawWas = ch.yaw;
         if (ch.out < 0 && hs > 1) {
@@ -18388,12 +18414,12 @@
         var bt = flyLerp(F.BRAKE_T, k);
         var nearW = b.vy < 0 || ch.out >= 0 ? 1 - smooth01(tLand / bt) : 0;
         f.near += (nearW - f.near) * (1 - Math.pow(0.001, dt));
-        f.land = ch.out >= 0 ? smooth01(ch.out / 0.7) : 0;
+        f.land = ch.out >= 0 ? smooth01(ch.out / F.LAND) : 0;
         var launch = smooth01(ch.t / flyLerp(F.ACCEL, k));
         /* The seat: behind the ball along its heading, PULL further back on
            the launch and some of it given back as it comes down; RISE of the
            ball's height over the address height, holding DIVE of the fall. */
-        var sc = f.sc, pull = flyLerp(F.PULL, k) * sc * launch * (1 - 0.45 * f.near) * (1 - f.land);
+        var sc = f.sc, pull = flyLerp(F.PULL, k) * sc * launch * (1 - F.GIVE * f.near) * (1 - f.land);
         var d = ch.d0 + pull;
         var rise = flyLerp(F.UP, k) * sc * launch + flyLerp(F.DIVE, k) * Math.max(0, ch.peak - h);
         var wx = b.x - Math.sin(ch.yaw) * d, wz = b.z - Math.cos(ch.yaw) * d;
@@ -18408,7 +18434,7 @@
         f.wx = wx; f.wy = wy; f.wz = wz;
         var ff = (F.FF[0] + (F.FF[1] - F.FF[0]) * launch) * (1 - flyLerp(F.BRAKE, k) * f.near * (1 - f.land));
         ff += (1 - ff) * f.land;
-        var w = flyLerp(F.W, k) / sc * (1 + f.land);
+        var w = flyLerp(F.W, k) / sc * (1 + F.LAND_W * f.land);
         var n = Math.max(1, Math.ceil(dt / (1 / 120))), st = dt / n, i;
         for (i = 0; i < n; i++) {
             f.vx += (w * w * (wx - f.ex) + 2 * w * (ff * svx - f.vx)) * st;
@@ -18931,6 +18957,7 @@
             R.chase = null; R.shortCam = null; R.above = null;
             updateCamera(world.hole, R.bayAnchor, dt);
         } else {
+            R.ballMoving = !!world.moving;
             watchShort(world, dt, struck);
             watchChase(world, dt);
             updateCamera(world.hole, world.ball, dt);
