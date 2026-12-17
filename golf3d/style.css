@@ -207,6 +207,21 @@ body.compact-ui button.chip, body.compact-ui a.chip {
 
 body.compact-ui button.chip:hover, body.compact-ui a.chip:hover { background: var(--ov-hot); }
 
+/* On a phone the chrome over the course is see-through (the owner,
+   2026-12-17: "reduce the size of the UI elements a bit on mobile as it's
+   covering a large part of the screen … transparent buttons"): the bar's
+   chips, the camera pills and the figures. A lit chip keeps its accent. */
+@media (max-width: 640px), (pointer: coarse) {
+    body.compact-ui { --ov-bg: rgba(24, 27, 19, 0.42); --ov-border: rgba(222, 211, 176, 0.1); --ov-shadow: none; }
+    body.compact-ui .pill, body.compact-ui button.chip, body.compact-ui a.chip, body.compact-ui .stage-hud {
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    }
+    /* The map is in ☰ too; on a phone its pill is the one the row can lose. */
+    body.compact-ui #btn-map-quick { display: none; }
+    body.compact-ui .pill-sm { padding: 0.26rem 0.5rem; }
+}
+
+
 /* ── scoreboard ─────────────────────────────────────────────────────────── */
 
 .scoreboard {
@@ -1972,6 +1987,9 @@ body.demo .stage .replay-tag { display: none; }
     transform: rotate(var(--pin-turn, 0deg));
     transform-origin: 50% -9px;
 }
+/* See-through, so the flag and the green behind it still read (the owner,
+   2026-12-17: "the flag guide be transparent as well"). */
+.pin-tag { background: rgba(24, 27, 19, 0.42); border-color: rgba(214, 168, 66, 0.7); box-shadow: none; }
 .pin-tag-flag { font-size: 0.85rem; }
 .pin-tag-dist { color: var(--ink); }
 /* Home Turf reads like a rangefinder (game.js → syncPinTag): the metres
@@ -5005,9 +5023,11 @@ body.compact-ui .picker { padding-top: 52px; }
     /* A light grey panel, so the place to swipe is somewhere you can see
        rather than somewhere you have to remember — but faint (the owner,
        v1.168.3: "a bit more subtle", and again v1.176.2), so the hole still
-       reads through it. Five points more solid since v1.357.1 (the owner). */
-    background: rgba(18, 20, 14, 0.11);
-    border: 1px dashed rgba(232, 225, 203, 0.16);
+       reads through it. Five points more solid in v1.357.1 (the owner), and
+       fainter again in v1.430.2, when the owner asked for less chrome over
+       the course on a phone. */
+    background: rgba(18, 20, 14, 0.06);
+    border: 1px dashed rgba(232, 225, 203, 0.12);
     border-radius: 6px;
     box-shadow: none;
     touch-action: none;
@@ -8658,3 +8678,12 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
     .menu-featured .surprise-go { padding: 0.45rem 0.7rem; }
 }
 
+/* The phone bar's scrim goes lighter with the see-through chips (the owner,
+   2026-12-17; the chips' own rule is beside body.compact-ui button.chip).
+   Here at the end because it has to beat the compact .topbar rule. */
+@media (max-width: 640px), (pointer: coarse) {
+    body.compact-ui .topbar {
+        background: linear-gradient(to bottom,
+            rgba(18, 20, 14, 0.3) 0%, rgba(18, 20, 14, 0.1) 62%, rgba(18, 20, 14, 0) 100%);
+    }
+}
