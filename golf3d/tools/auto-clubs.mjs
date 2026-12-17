@@ -105,5 +105,25 @@ export const CLUBS = {
             { id: 'appelgarden-back', name: 'Äppelgården Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 of Äppelgårdens GK, ending at the island green by the clubhouse. Traced from the 2019 guide onto the laser-scanned ground; nothing moved by hand yet.' }
         ]
+    },
+    sonnertorp: {
+        name: 'Sönnertorps GK',
+        short: 'Sönnertorp',
+        place: 'Karpa, Båstad',
+        region: 'Skåne',
+        flag: { cloth: '#1f4e3d', ink: '#ffffff', accent: '#d4a017', motif: 'pennant' },
+        theme: 'nordic',
+        south: true,
+        exag: 1.5,               // Båstad's, on the same peninsula
+        // Twelve holes, not in OSM at all: the trace is the club's course
+        // map fitted to the 2025 laser scan (tools/trace-kit/sonnertorp).
+        bbox: [12.758, 56.421, 12.780, 56.432],
+        trace: 'sonnertorp',
+        courses: [
+            { id: 'sonnertorp', name: 'Sönnertorp 1–6', holes: [1, 6],
+              blurb: 'Holes 1–6 of Sönnertorps GK, Tommy Nordström\'s twelve-hole course on the Bjäre peninsula: out from the clubhouse between the old stone walls and up to the long par 5 at 3. Traced from the club\'s course map onto Lantmäteriet\'s laser scan.' },
+            { id: 'sonnertorp-back', name: 'Sönnertorp 7–12', holes: [7, 12],
+              blurb: 'Holes 7–12 of Sönnertorps GK: the arc round the ditch at 7, the 457 m par 5 from the top corner, and the two ponds on the way home. Traced from the club\'s course map onto the laser-scanned ground.' }
+        ]
     }
 };
