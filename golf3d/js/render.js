@@ -1546,7 +1546,7 @@
         _cullProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
         _cullFrust.setFromProjectionMatrix(_cullProj);
         var cx = cam.position.x, cz = cam.position.z;
-        var over = (R.lift || 0) > 0.3;
+        var over = !!R.fly || (R.lift || 0) > 0.3;
         var sb = sunShadowBounds();
         var i, c, pad, vis, dx, dz;
         for (i = 0; i < list.length; i++) {
@@ -3348,13 +3348,13 @@
     function swayShells(wind) {
         var i, sh, ripple, cam = R.camera ? R.camera.position : null;
         var hasCam = !!cam, cx = hasCam ? cam.x : 0, cz = hasCam ? cam.z : 0;
-        var over = (R.lift || 0) > 0.3;
         for (i = 0; i < R.shells.length; i++) {
             sh = R.shells[i];
             if (!sh.mesh || !sh.mesh.visible || !sh.k) continue;
             // Beyond ~48 u (~260 m), a 3 cm blade sway is sub-pixel invisible;
-            // skipping distant chunks avoids hundreds of matrix rebuilds.
-            if (hasCam && !over) {
+            // skipping distant chunks avoids hundreds of matrix rebuilds
+            // (including during flyover and overhead views).
+            if (hasCam) {
                 var maxR = 48 + (sh.r || 0);
                 var dx = sh.x - cx, dz = sh.z - cz;
                 if (dx * dx + dz * dz > maxR * maxR) continue;
@@ -7943,12 +7943,54 @@
         if (colored) L.c0a.instanceColor.needsUpdate = L.c0b.instanceColor.needsUpdate = L.c1.instanceColor.needsUpdate = true;
     }
 
+    function lodProfile() {
+        var flying = !!R.fly;
+        var q = R.quality;
+        var step = (q === 'auto' && R.autoStep !== undefined) ? R.autoStep : (R.liveCoarse ? 1 : 0);
+        var liftOver = (R.lift || 0) > 0.3;
+        // At top quality tiers (Ultra, High, Auto rung 0) — and during the
+        // intro flyover whenever the user hasn't picked Low — keep full grass
+        // shell stacks and long LOD 0 tree reach so flyover sweeps and normal
+        // play on fast hardware never show mid-field tile seams or tree-LOD
+        // snaps. Only step LOD distances down when graphics quality drops.
+        if (q === 'ultra' || q === 'high' || (q === 'auto' && step === 0) || (flying && q !== 'low')) {
+            var ultraOrFly = q === 'ultra' || flying;
+            return {
+                tier: 2, flying: flying,
+                over: !flying && liftOver && q !== 'ultra' && q !== 'high',
+                rIn: ultraOrFly ? 105 : 82,
+                rOut: ultraOrFly ? 135 : 110,
+                ahead: 32, maxAhead: 52,
+                sNear: 1e6
+            };
+        }
+        if (q === 'medium' || (q === 'auto' && step <= 2)) {
+            return {
+                tier: 1, flying: flying,
+                over: !flying && liftOver,
+                rIn: 46, rOut: 66,
+                ahead: 24, maxAhead: 40,
+                sNear: 64
+            };
+        }
+        return {
+            tier: 0, flying: flying,
+            over: !flying && liftOver,
+            rIn: flying ? 44 : 26,
+            rOut: flying ? 62 : 38,
+            ahead: 14, maxAhead: 24,
+            sNear: flying ? 54 : 38
+        };
+    }
+
     function updateLOD(camPos, force, noFrust, ballPos) {
         if (!camPos) return;
         var cx = camPos.x, cz = camPos.z;
         var want = shellCountFor();
-        var over = (R.lift || 0) > 0.3;
-        var low = R.quality === 'low';
+        var prof = lodProfile();
+        var over = prof.over;
+        var tier = prof.tier;
+        var flying = prof.flying;
         var cam = R.camera;
         var fx = 0, fy = 0, fz = 1;
         if (cam) {
@@ -7960,13 +8002,13 @@
         // GPU cross-fade glides at 60 fps and trees ahead of a driver shot are
         // already LOD 0 before the ball reaches them.
         var hLen = Math.hypot(fx, fz);
-        var ahead = low ? 14 : 22;
+        var ahead = prof.ahead;
         var tbx = hLen > 0.05 ? cx + (fx / hLen) * ahead : cx;
         var tbz = hLen > 0.05 ? cz + (fz / hLen) * ahead : cz;
         if (ballPos && !over) {
             var bdx = ballPos.x - cx, bdz = ballPos.z - cz;
             var bDist = Math.hypot(bdx, bdz);
-            var maxAhead = low ? 24 : 38;
+            var maxAhead = prof.maxAhead;
             if (bDist > ahead) {
                 var sc = Math.min(bDist, maxAhead) / bDist;
                 tbx = cx + bdx * sc;
@@ -7979,19 +8021,20 @@
             R.lodEnd.x += (tbx - R.lodEnd.x) * 0.18;
             R.lodEnd.z += (tbz - R.lodEnd.z) * 0.18;
         }
-        var rIn = low ? 26 : 36, rOut = low ? 38 : 52;
+        var rIn = prof.rIn, rOut = prof.rOut;
         LOD_U.a.value.set(cx, cz);
         LOD_U.b.value.set(R.lodEnd.x, R.lodEnd.z);
         LOD_U.band.value.set(rIn, rOut);
         LOD_U.over.value = over ? 1 : 0;
 
-        if (!force && R.lodCam && R.lodCam.want === want && R.lodCam.over === over && R.lodCam.low === low && !R.lodCam.noFrust) {
+        if (!force && R.lodCam && R.lodCam.want === want && R.lodCam.over === over &&
+            R.lodCam.tier === tier && R.lodCam.flying === flying && !R.lodCam.noFrust) {
             var mdx = cx - R.lodCam.x, mdz = cz - R.lodCam.z;
             var edx = R.lodEnd.x - R.lodCam.bx, edz = R.lodEnd.z - R.lodCam.bz;
             var fdot = fx * R.lodCam.fx + fy * R.lodCam.fy + fz * R.lodCam.fz;
             if (mdx * mdx + mdz * mdz < 9 && edx * edx + edz * edz < 9 && fdot > 0.995) return; // < 3 u move and < ~5.7 deg turn
         }
-        R.lodCam = { x: cx, z: cz, bx: R.lodEnd.x, bz: R.lodEnd.z, fx: fx, fy: fy, fz: fz, want: want, over: over, low: low, noFrust: !!noFrust };
+        R.lodCam = { x: cx, z: cz, bx: R.lodEnd.x, bz: R.lodEnd.z, fx: fx, fy: fy, fz: fz, want: want, over: over, tier: tier, flying: flying, noFrust: !!noFrust };
 
         var hasFrust = !noFrust && !!(cam && cam.projectionMatrix && !R.fold.on);
         if (hasFrust) {
@@ -8011,12 +8054,13 @@
         // 2. Single-draw instanced culling (woods, fringe, shrub-cards).
         updateInstCull(cx, cz, over, hasFrust, sb);
 
-        // 3. Grass shell distance LOD on multi-pad long courses: full stack
-        // within 26 u (~145 m, past TURF_LOD.far where blades are solid),
-        // collapsing to the solid top shell beyond.
+        // 3. Grass shell distance LOD on multi-pad long courses: disabled at
+        //    top performance tiers and during non-Low flyovers (sNear = 1e6),
+        //    stepping down only on Medium/Low well past TURF_LOD.far so cell
+        //    boundaries never show as pale rectangular seams.
         var sh = R.shells, i;
         if (sh && sh.length > 24 && want > 0) {
-            var top = want - 1, sNear = low ? 18 : 26;
+            var top = want - 1, sNear = prof.sNear;
             for (i = 0; i < sh.length; i++) {
                 var s = sh[i];
                 // A tour hole's strips and ghosts are put away while its live
@@ -8028,6 +8072,7 @@
                 if (s.k === 0) { s.mesh.visible = want > 0; continue; } // edge fins
                 if (s.layer >= want) { s.mesh.visible = false; continue; }
                 if (over) { s.mesh.visible = s.layer === top; continue; }
+                if (sNear >= 1e5) { s.mesh.visible = true; continue; }
                 var sd = Math.hypot(s.x - cx, s.z - cz) - (s.r || 0);
                 s.mesh.visible = sd < sNear ? true : (s.layer === top);
             }
@@ -15159,8 +15204,10 @@
         var rawDt = gov.lastNow ? (now - gov.lastNow) / 1000 : 0;
         gov.lastNow = now;
         if (R.quality !== 'auto' || (live && R.liveOverride)) return false;
-        // Never judge steady-state frame rate while a next world is compiling in the background.
-        if (B && B.building) {
+        // Never judge steady-state frame rate while a next world is compiling
+        // in the background, or during the intro flyover (which intentionally
+        // runs max LOD for a clean hole preview and accepts lower FPS).
+        if ((B && B.building) || R.fly) {
             gov.samples.length = 0;
             gov.settle = Math.max(gov.settle, 1);
             return false;
