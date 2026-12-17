@@ -76,11 +76,12 @@ function download(url, path, what) {
 
 function readOsm(path) {
     const xml = readFileSync(path, 'utf8');
-    const nodes = new Map(), ways = new Map(), rels = [];
+    const nodes = new Map(), ways = new Map(), rels = [], points = [];
     const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     const tags = (body) => { const t = {}; for (const m of body.matchAll(/<tag k="([^"]*)" v="([^"]*)"\s*\/>/g)) t[unesc(m[1])] = unesc(m[2]); return t; };
     for (const m of xml.matchAll(/<node id="(\d+)"[^>]*?lat="([-\d.]+)" lon="([-\d.]+)"[^>]*?(\/>|>([\s\S]*?)<\/node>)/g)) {
         nodes.set(m[1], [+m[2], +m[3]]);
+        if (m[5] && m[5].includes('<tag')) points.push({ id: +m[1], ll: [+m[2], +m[3]], tags: tags(m[5]) });
     }
     for (const m of xml.matchAll(/<way id="(\d+)"[^>]*>([\s\S]*?)<\/way>/g)) {
         const refs = [...m[2].matchAll(/<nd ref="(\d+)"\s*\/>/g)].map((x) => x[1]);
@@ -89,7 +90,7 @@ function readOsm(path) {
     for (const m of xml.matchAll(/<relation id="(\d+)"[^>]*>([\s\S]*?)<\/relation>/g)) {
         rels.push({ id: +m[1], members: [...m[2].matchAll(/<member type="(\w+)" ref="(\d+)" role="([^"]*)"\s*\/>/g)].map((x) => ({ type: x[1], ref: x[2], role: x[3] })), tags: tags(m[2]) });
     }
-    return { ways, rels };
+    return { ways, rels, points };
 }
 
 function osmPath(id, bbox) {
@@ -566,11 +567,24 @@ function blurb(hl, i) {
     if (wet) s += ' Water in play.';
     return s;
 }
+// Wind turbines, the landmark a course is known by from the road (the owner
+// on Sönnertorp's two). OSM's `height` is to the blade tip; `height:hub` and
+// `rotor:diameter` when mapped. Units, like everything else here; never
+// exaggerated with the ground.
+const num = (v) => { const x = parseFloat(String(v || '').replace(',', '.')); return isFinite(x) && x > 0 ? x : 0; };
+const turbines = osm.points.filter((p) => p.tags['generator:source'] === 'wind' || (p.tags.power === 'generator' && p.tags['generator:method'] === 'wind_turbine'))
+    .map((p) => {
+        const tip = num(p.tags.height), d = num(p.tags['rotor:diameter']) || (tip ? tip * 0.65 : 40);
+        const hub = num(p.tags['height:hub']) || (tip ? Math.max(d * 0.6, tip - d / 2) : d * 1.1);
+        const [x, z] = gx(p.ll);
+        return [r2(x), r2(z), r2(hub / LONG_M), r2(d / 2 / LONG_M), p.id];
+    }).filter((t) => inGrid(t));
+if (turbines.length) console.log(`  ${turbines.length} wind turbine${turbines.length > 1 ? 's' : ''}: ${turbines.map((t) => 'node ' + t[4]).join(', ')}`);
 const payload = {
     x0: 0, z0: 0, d: STEP, nx, nz, exag: EXAG, base: r2(lo),
     frame: { e: Math.round(E_REF), n: Math.round(N_REF), m: LONG_M },
     holes: holes.map((hl, i) => ({ n: hl.n, par: hl.par, m: hl.metres, tee: hl.tee, teeR: hl.teeR, green: hl.green, blurb: blurb(hl, i) })),
-    fairways, bunkers, ponds, streams, trees,
+    fairways, bunkers, ponds, streams, trees, turbines: turbines.map((t) => t.slice(0, 4)),
     fence: [{ x: FADE / 2, z: FADE / 2, w: r2(W - FADE), d: r2(H - FADE) }],
     hb64: Buffer.from(hU16.buffer).toString('base64')
 };

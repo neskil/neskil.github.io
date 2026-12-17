@@ -9049,6 +9049,8 @@
             if (hole && hole.estate && dg.children.length >= 4) mergeStaticGroup(dg);
         } else if (kind === 'blocks' || kind === 'cart') {
             addQuarryProp(dg, d, kind);
+        } else if (kind === 'turbine') {
+            addTurbine(dg, d);
         } else if (PROP_SCALE[kind]) {
             // Land props from the CC0 kits: barrel, crate, palm, pine, sign, windmill.
             var pMesh = G3.getModelMesh ? G3.getModelMesh(kind, surf.model) : null;
@@ -9303,6 +9305,52 @@
         }
     }
 
+    /* A wind turbine (courses.autoGround, from OSM's `generator:source=wind`
+       nodes): a tapered white tower `d.h` units to the hub, a nacelle, and a
+       three-bladed rotor `d.w` units in radius that turns (R.rotors,
+       bobDecor). Drawn at life size, so a 40 m hub stands over the trees the
+       way it does from the real tee: the landmark a course is known by. The
+       rotor faces the group's -z, so `yaw` is the way the wind comes from. */
+    var _turbineGeo = null;
+    function addTurbine(dg, d) {
+        var h = d.h || 7.5, r = d.w || 3.5;
+        if (!_turbineGeo) {
+            // One blade along +y from the hub: wide at the root, a thin tip,
+            // and a little twist so it catches the light as it turns.
+            var sh = new THREE.Shape();
+            sh.moveTo(-0.5, 0); sh.lineTo(0.5, 0); sh.lineTo(0.35, 0.22); sh.lineTo(0.08, 1); sh.lineTo(-0.04, 1);
+            sh.lineTo(-0.3, 0.25); sh.lineTo(-0.5, 0);
+            var bg = new THREE.ShapeGeometry(sh);
+            bg.rotateY(0.18);
+            _turbineGeo = { blade: bg, white: new THREE.MeshLambertMaterial({ color: 0xe8ebec, side: THREE.DoubleSide }),
+                grey: new THREE.MeshLambertMaterial({ color: 0xb9bfc3 }) };
+        }
+        var tower = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.05, r * 0.085, h, 14), _turbineGeo.white);
+        tower.position.y = h / 2;
+        tower.castShadow = true;
+        dg.add(tower);
+        var nac = new THREE.Mesh(new THREE.BoxGeometry(r * 0.16, r * 0.15, r * 0.42), _turbineGeo.white);
+        nac.position.set(0, h + r * 0.02, r * 0.1);
+        nac.castShadow = true;
+        dg.add(nac);
+        var rotor = new THREE.Group();
+        rotor.position.set(0, h + r * 0.02, -r * 0.14);
+        var hub = new THREE.Mesh(new THREE.ConeGeometry(r * 0.075, r * 0.16, 12), _turbineGeo.grey);
+        hub.rotation.x = -Math.PI / 2;
+        rotor.add(hub);
+        for (var k = 0; k < 3; k++) {
+            var b = new THREE.Mesh(_turbineGeo.blade, _turbineGeo.white);
+            b.scale.set(r * 0.13, r, 1);
+            b.rotation.z = k * Math.PI * 2 / 3;
+            b.castShadow = true;
+            rotor.add(b);
+        }
+        rotor.rotation.z = ((d.x * 7.3 + d.z * 3.1) % 6.283);
+        dg.add(rotor);
+        // About 30 turns a minute for a 40 m rotor; slower for a bigger one.
+        (R.rotors || (R.rotors = [])).push({ g: rotor, w: Math.min(3.4, 11 / Math.max(2, r)) });
+    }
+
     // The floating decor, on the same clock as the waves and a little rougher
     // when the wind is up.
     function bobDecor(wind) {
@@ -9312,6 +9360,10 @@
             b.g.position.y = b.y + Math.sin(t * 1.3 + b.ph) * 0.05 * sea;
             b.g.rotation.x = b.rx + Math.sin(t * 1.1 + b.ph * 1.3) * 0.05 * b.k * sea;
             b.g.rotation.z = b.rz + Math.cos(t * 0.9 + b.ph) * 0.06 * b.k * sea;
+        }
+        for (i = 0; i < (R.rotors || []).length; i++) {
+            b = R.rotors[i];
+            b.g.rotation.z = (b.w * t) % 6.283;
         }
     }
 
@@ -14404,6 +14456,7 @@
         R.instCull = [];
         R.canopies = [];
         R.bobbers = [];
+        R.rotors = [];
         R.belts = [];
         R.turntables = [];
         R.posts = [];
@@ -14587,7 +14640,8 @@
             if (hole.estate && decItem && typeof decItem.x === 'number' && typeof decItem.z === 'number') {
                 var tinyProp = decItem.kind === 'svegpost' || decItem.kind === 'bale' ||
                     decItem.kind === 'bellpost' || decItem.kind === 'sleeper';
-                var decR = decItem.kind === 'pylon' ? 18 : decItem.kind === 'farmhouse' ? 10 :
+                var decR = decItem.kind === 'turbine' ? (decItem.h || 8) + (decItem.w || 4) :
+                    decItem.kind === 'pylon' ? 18 : decItem.kind === 'farmhouse' ? 10 :
                     decItem.kind === 'footbridge' ? 6 : decItem.kind === 'hedge' ? (decItem.w || 6) : 3.5;
                 var decY = decItem.y !== undefined ? decItem.y : 1;
                 for (var di = n0; di < g.children.length; di++) {
@@ -14723,6 +14777,7 @@
         for (i = 0; i < (R.shells || []).length; i++) if (R.shells[i].mesh && !R.shells[i].batched) dyn.add(R.shells[i].mesh);
         for (i = 0; i < (R.canopies || []).length; i++) if (R.canopies[i].g) dyn.add(R.canopies[i].g);
         for (i = 0; i < (R.bobbers || []).length; i++) if (R.bobbers[i].g) dyn.add(R.bobbers[i].g);
+        for (i = 0; i < (R.rotors || []).length; i++) if (R.rotors[i].g) dyn.add(R.rotors[i].g);
         for (i = 0; i < (R.turntables || []).length; i++) if (R.turntables[i].pivot) dyn.add(R.turntables[i].pivot);
         for (i = 0; i < (R.springs || []).length; i++) {
             if (R.springs[i].g) dyn.add(R.springs[i].g);

@@ -11862,6 +11862,14 @@
                 : { still: true, h: t[2], t: 0.32 + trnd() * 0.12 });
         });
         trees = clearLaserGreens(trees, inlays);
+        // A wind turbine (the pipeline's, from OSM): the laser's canopy has a
+        // "tree" where its mast is, so clear round the foot.
+        var turbines = (TG.turbines || []).map(function (t) {
+            return decor('turbine', t[0], t[1], { h: t[2], w: t[3], yaw: 4.2 });
+        });
+        trees = trees.filter(function (t) {
+            return !turbines.some(function (q) { return Math.hypot(t.x - q.x, t.z - q.z) < 2.2; });
+        });
         seatLaserTurf(ground, all);
         laserBanks(all, water);
         water.forEach(function (w) {
@@ -11878,7 +11886,7 @@
         lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
         autoMemo[id] = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps, fence: TG.fence,
-            padRows: padRows, treeRows: laserCells(trees, 1)
+            padRows: padRows, treeRows: laserCells(trees, 1), turbines: turbines
         };
         return autoMemo[id];
     }
@@ -11897,7 +11905,7 @@
             tee: { x: s.tee.x, z: s.tee.z }, cup: { x: s.cup.x, z: s.cup.z },
             decor: H.filter(function (q, j) { return j !== i; }).map(function (q) {
                 return pin(q.cup.x, q.cup.z, { variant: H.indexOf(q), long: true, blue: true, scale: C.REAL_PIN_M / (1.08 * C.LONG_M) });
-            })
+            }).concat(G.turbines)
         });
         h.treeRows = G.treeRows;
         h.dressing = (h.dressing || []).concat([].concat.apply([], H.map(function (q, j) {

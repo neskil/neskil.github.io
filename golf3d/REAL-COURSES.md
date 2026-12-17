@@ -677,7 +677,14 @@ What was new about it, for the next club:
   GeoTIFFs needs `tifffile` and `imagecodecs` from PyPI.
 - **Two wind turbines stand on the south-west edge** (OSM nodes 2819396196
   and 2819397050: Vestas V39, 60 m to the hub, 39 m rotor), about 60 m
-  from 1's green and by 4's tee. The game has no turbine prop yet: PLAN.md §0b.
+  from 1's green and by 4's tee. Since v1.425.0 the pipeline reads every
+  OSM `generator:source=wind` node inside a club's ground into the club
+  file (`turbines`: x, z, hub and rotor radius in units; OSM's `height` is
+  to the blade tip, so the hub is that less half the rotor unless
+  `height:hub` is mapped). `autoGround` makes each a `turbine` decor, clears
+  the laser's "tree" at its foot, and `render.addTurbine` draws it life size
+  with the rotor turning (`R.rotors`). Båstad has two in OSM, but outside
+  its ground.
 - The map draws no bunkers. Each green has one game bunker, front left or
   right by turns, until a hole-by-hole source turns up.
 

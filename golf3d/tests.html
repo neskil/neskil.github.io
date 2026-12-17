@@ -3249,7 +3249,7 @@
                                'skyline', 'cabinet', 'marquee', 'lamp', 'jukebox', 'claw', 'fruit',
                                'chalet', 'cairn', 'lift', 'waterfall', 'blocks', 'cart', 'torii', 'toro', 'pagoda', 'shrine',
                                'manor', 'pin', 'net', 'hedge', 'farmhouse', 'footbridge',
-                               'pylon', 'bale', 'bellpost', 'sleeper', 'svegpost'];
+                               'pylon', 'bale', 'bellpost', 'sleeper', 'svegpost', 'turbine'];
             ALL.forEach(function (entry) {
                 (entry.hole.decor || []).forEach(function (d) {
                     decorCount++;
@@ -3271,6 +3271,21 @@
             });
             assert('decor props have valid kinds, finite coordinates, and clear the tee and cup', !badDecor, badDecor);
             assert('there is decor to check', decorCount > 0, decorCount + ' decor props');
+            // The pipeline's wind turbines (OSM generator:source=wind): Sönnertorp
+            // has two Vestas V39s by its south-west edge, 40 m to the hub, and
+            // every one of its holes shows them, standing on the ground.
+            (function () {
+                var son = G3.courseById('sonnertorp'), hs = son && son.id === 'sonnertorp' ? son.holes : [];
+                var tb = hs.length ? (hs[0].decor || []).filter(function (d) { return d.kind === 'turbine'; }) : [];
+                var bad = tb.filter(function (d) {
+                    var g = G3.physics.surfaceTop(hs[0], d.x, d.z);
+                    return !(d.h > 6.5 && d.h < 8 && d.w > 3 && d.w < 4) || !g;
+                });
+                assert('Sönnertorp has its two wind turbines, life size, on the ground', tb.length === 2 && !bad.length,
+                    tb.length + ' turbines; ' + bad.map(function (d) { return d.h + '/' + d.w; }).join(', '));
+                var every = hs.every(function (h) { return (h.decor || []).filter(function (d) { return d.kind === 'turbine'; }).length === 2; });
+                assert('every Sönnertorp hole shows both turbines', hs.length === 6 && every);
+            })();
 
             // Authoring decor helpers & flexible argument handling
             var helperKinds = ['buoy', 'piling', 'bench', 'boat', 'sailboat', 'bin', 'barrel', 'crate', 'palm', 'pine', 'sign', 'windmill',
