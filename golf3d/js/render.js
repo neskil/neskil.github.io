@@ -18072,14 +18072,27 @@
         }
     }
 
+    /* The turn limits: the flight's (FLY.TURN_MAX / TURN_ACC), or, for the
+       turn back to the cup after a putt, PUTT_TURN_MAX / PUTT_TURN_ACC (the
+       owner, 2026-12-17: "I missed the flag on a put and have to do 180 turn
+       … with the angle velocity max speed. It's way to slow"). The long
+       shots keep theirs: "I now really like the long game shots". */
+    var _lim = { max: 0, acc: 0 };
+    function turnLimits(putt) {
+        var F = C.LONG_CAM.FLY;
+        _lim.max = putt && F.PUTT_TURN_MAX > 0 ? F.PUTT_TURN_MAX : F.TURN_MAX;
+        _lim.acc = putt && F.PUTT_TURN_MAX > 0 ? F.PUTT_TURN_ACC : F.TURN_ACC;
+        return _lim;
+    }
+
     // For an automatic orbit the seat must turn no faster than the eye.
     // Brake over n frames: at a loss of dv each frame, the remaining
     // angle is dt * (n * speed - dv * n * (n - 1) / 2).
-    function cupTurnRate(diff, prev, dt) {
+    function cupTurnRate(diff, prev, dt, putt) {
         if (!(dt > 0) || !diff) return 0;
-        var F = C.LONG_CAM.FLY, dir = Math.sign(diff);
-        var left = Math.abs(diff) / dt, speed = Math.min(left, F.TURN_MAX);
-        var dv = F.TURN_ACC * dt;
+        var F = turnLimits(putt), dir = Math.sign(diff);
+        var left = Math.abs(diff) / dt, speed = Math.min(left, F.max);
+        var dv = F.acc * dt;
         if (dv > 0) {
             var n = Math.max(1, Math.ceil(Math.sqrt(0.25 + 2 * left / dv) - 0.5));
             var brake = left / n + (n - 1) * dv / 2;
@@ -18118,8 +18131,9 @@
         // the ball at the edge of a portrait screen throughout the turn.
         var orbit = R.cam.cupOrbit && !R.chase;
         var ease = orbit ? 1 : 1 - Math.exp(-F.TURN_EASE * dt);
-        var want = Math.min(ang * ease / dt, F.TURN_MAX);
-        var acc = F.TURN_ACC || 0;
+        var L = turnLimits(orbit && R.cam.puttTurn);
+        var want = Math.min(ang * ease / dt, L.max);
+        var acc = L.acc || 0;
         if (acc > 0) {
             if (!orbit) want = Math.min(want, Math.sqrt(2 * acc * ang));
             var w0 = R.turnW || 0;
@@ -20188,6 +20202,7 @@
         screenAt: screenAt,
         camSettled: camSettled,
         cupTurnRate: cupTurnRate,
+        turnLimits: turnLimits,
         setBallColour: setBallColour,
         setBallStyle: setBallStyle,
         createBallPreview: createBallPreview,

@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.426.1';
+G3.VERSION = '1.426.2';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1740,7 +1740,10 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    degrees the lens opens on the launch and FOV_IN it closes past the base on
    the way down; ROLL radians of bank; the eye stays MIN_BACK…seat+MAX_LAG
    behind the ball. TURN_MAX caps how fast the eye turns on Home Turf, in
-   radians a second, with TURN_EASE its smoothing (render.js → capTurn); the
+   radians a second, with TURN_EASE its smoothing (render.js → capTurn);
+   PUTT_TURN_MAX and PUTT_TURN_ACC replace TURN_MAX and TURN_ACC for the turn
+   back to the cup after a putt (a missed putt's 180° took about five seconds
+   on the flight's caps, about 1.5 on these); the
    lob's UP was 1.6 until the owner, the same day: "The lob weight goes way
    high now". The way back in after the landing is gentle (the owner, the
    same day: "the intense zoom in yoyo is too much"): GIVE of the pull is
@@ -1769,7 +1772,7 @@ G3.CONFIG.LONG_CAM.PLAN = { ON: 1, MODE: 1, SMOOTH: 0.35, LEAD: 0.15, FRAME: 0.1
 G3.CONFIG.LONG_CAM.FLY = { ANGLE: [0.2, 0.95], W: [3.2, 4.2], FF: [0.25, 0.88], ACCEL: [0.9, 0.6],
     BRAKE: [0.6, 0.45], BRAKE_T: [0.9, 0.7], PULL: [2.8, 1.3], UP: [0.4, 0.75], DIVE: [0.2, 0.4], ABOVE: 0.8,
     FOV_UP: [4.5, 2.5], FOV_IN: [0.5, 1], ROLL: [0.045, 0.025], MIN_BACK: 1.2, MAX_LAG: 7,
-    TURN_MAX: 0.7, TURN_ACC: 1.2, TURN_EASE: 5, GIVE: 0.15, LAND: 1.4, LAND_W: 0.3, OUT: 2.4 };
+    TURN_MAX: 0.7, TURN_ACC: 1.2, PUTT_TURN_MAX: 3, PUTT_TURN_ACC: 6, TURN_EASE: 5, GIVE: 0.15, LAND: 1.4, LAND_W: 0.3, OUT: 2.4 };
 
 /* How much the lens opens and the seat eases back with the ball's speed
    (render.js → frame): 1 is as it always was, 0 is a lens that never moves.
