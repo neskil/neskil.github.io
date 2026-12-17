@@ -116,18 +116,15 @@
         alpine: 'alpine', autumn: 'emberwood', spring: 'blossom', hakone: 'hakone', neon: 'neon'
     };
 
-    var owner = null;          // hole → course id, built on first ask
+    // Only a course already built can own this hole. Looking through
+    // every .holes getter here built every laser survey for the first flag.
     function courseOf(hole) {
-        if (!owner && G3.COURSES) {
-            owner = typeof WeakMap === 'function' ? new WeakMap() : null;
-            if (owner) {
-                G3.COURSES.forEach(function (c) {
-                    c.holes.forEach(function (h) { owner.set(h, c.id); });
-                });
-                if (G3.RANGE_COURSE) G3.RANGE_COURSE.holes.forEach(function (h) { owner.set(h, 'range'); });
-            }
+        var courses = G3.COURSES || [];
+        for (var i = 0; i < courses.length; i++) {
+            var d = Object.getOwnPropertyDescriptor(courses[i], 'holes');
+            if (d && d.value && d.value.indexOf(hole) >= 0) return courses[i].id;
         }
-        return owner ? owner.get(hole) : undefined;
+        if (G3.RANGE_COURSE && G3.RANGE_COURSE.holes.indexOf(hole) >= 0) return 'range';
     }
 
     function worldName(id) {

@@ -118,6 +118,17 @@
 
         function approx(a, b, eps) { return Math.abs(a - b) <= (eps === undefined ? 0.001 : eps); }
 
+        section('Starting the demo');
+        var coldCourses = G3.COURSES.filter(function (c) {
+            return Object.getOwnPropertyDescriptor(c, 'holes').get;
+        });
+        G3.demoDraw([], { rng: function () { return 0; } });
+        S.totalStars({}, G3.COURSES);
+        assert('drawing a demo hole and counting stars leave unopened terrain alone',
+            coldCourses.length > 0 && coldCourses.every(function (c) {
+                return Object.getOwnPropertyDescriptor(c, 'holes').get;
+            }));
+
         var ALL = [];
         G3.COURSES.forEach(function (course) {
             course.holes.forEach(function (h) { ALL.push({ course: course, hole: h }); });
@@ -1702,6 +1713,8 @@
                         total = 0, j, kindOf = {}, perKind = {}, shown = {};
                     G3.COURSES.forEach(function (c) {
                         if (c.playtest) return;
+                        assert('the demo count matches the built scorecard for ' + c.id,
+                            G3.holeCount(c) === c.holes.length);
                         kindOf[c.id] = c.group;
                         perKind[c.group] = (perKind[c.group] || 0) + c.holes.length;
                     });

@@ -14362,7 +14362,7 @@
         }
     }
 
-    function buildHole(hole, themeName, weatherKind) {
+    function buildHole(hole, themeName, weatherKind, deferWarm) {
         setFold(hole);          // first: addPad reads it for the depth of a slab
         stopCelebration();
         // The cup this hole's greens are cut for (G3.holeR: a long hole's is smaller).
@@ -14702,7 +14702,7 @@
         R.scene.updateMatrixWorld(true);
         freezeStaticHole(g, lifeGroup, worldsGroup, weatherGroup);
         updateLOD(hole.tee || { x: 0, z: 0 }, true, true);
-        warmPrograms();
+        if (!deferWarm) warmPrograms();
         R.waterEnvDirty = true;
     }
 
@@ -14762,16 +14762,21 @@
        It only works because the list of lights no longer changes (bag.js
        `lightRig`, `passLights` above): a material's program is compiled for
        a count of lights, and this compiles for the one count there is. */
-    function warmPrograms() {
+    function warmPrograms(progress) {
         if (!R.renderer || !R.renderer.compile || !R.scene || !R.camera) return;
         claimGL('golf', R.renderer);
-        var t0 = window.performance && performance.now ? performance.now() : 0;
+        var t0 = performance.now();
+        function finish() {
+            keepPrograms();
+            R.warmMs = performance.now() - t0;
+        }
         try {
             R.scene.updateMatrixWorld();
-            if (!compileTogether()) R.renderer.compile(R.scene, R.camera);
-            keepPrograms();
+            var batch = compileTogether(progress);
+            if (!batch) R.renderer.compile(R.scene, R.camera);
+            if (batch && batch.then) return batch.then(finish, finish);
+            finish();
         } catch (e) { /* the first frame compiles whatever this did not */ }
-        R.warmMs = (window.performance && performance.now ? performance.now() : 0) - t0;
     }
 
     /* …all at once, rather than one after another.
@@ -14842,7 +14847,7 @@
         lateReg.push(e);
         return e;
     }
-    function compileTogether() {
+    function compileTogether(progress) {
         var r = R.renderer, gl = r.getContext();
         if (!parallelCompile()) return false;
         var useLate = parallelExt();
@@ -14912,6 +14917,7 @@
            took whatever the last one on its program left behind, and the
            ground went black and the leaf cards white squares (the owner,
            v1.339.1, on desktop Chrome, which has the extension). */
+        var pending = [];
         if (fresh.length) {
             var Uniforms = fresh[0].getUniforms().constructor, none = fresh[0].getUniforms();
             fresh.forEach(function (p) {
@@ -14922,24 +14928,60 @@
                 p.getUniforms = function () {
                     return stubbing ? none : list || (list = new Uniforms(gl, p.program));
                 };
-                if (late.indexOf(p) < 0) linkCheck(gl, p);
+                if (late.indexOf(p) >= 0) return;
+                if (progress) pending.push(p);
+                else linkCheck(gl, p);
             });
         }
 
-        held = r.info.programs.slice();
-        held.forEach(function (p) { p.usedTimes++; });
-        R.scene.traverse(function (o) {
-            var m = o.material, k;
-            if (!m) return;
-            m = Array.isArray(m) ? m : [m];
-            for (k = 0; k < m.length; k++) {
-                if (seen.indexOf(m[k]) < 0) { seen.push(m[k]); m[k].dispose(); }
-            }
-        });
-        r.compile(R.scene, R.camera);
-        if (warmFx) { G3.postfx.compile(true); fxWarmed = true; }
-        held.forEach(function (p) { p.usedTimes--; });
+        function passTwo() {
+            claimGL('golf', r);
+            held = r.info.programs.slice();
+            held.forEach(function (p) { p.usedTimes++; });
+            R.scene.traverse(function (o) {
+                var m = o.material, k;
+                if (!m) return;
+                m = Array.isArray(m) ? m : [m];
+                for (k = 0; k < m.length; k++) {
+                    if (seen.indexOf(m[k]) < 0) { seen.push(m[k]); m[k].dispose(); }
+                }
+            });
+            r.compile(R.scene, R.camera);
+            if (warmFx) { G3.postfx.compile(true); fxWarmed = true; }
+            held.forEach(function (p) { p.usedTimes--; });
+        }
+        if (pending.length) return waitForLinks(gl, pending, progress).then(passTwo);
+        passTwo();
         return true;
+    }
+
+    /* Only the opening hole yields between passes. The GL hooks have
+       already been restored and the game loop hasn't started. With KHR,
+       poll without blocking. Otherwise check links in short batches (one
+       driver call can still run long). A driver stuck reporting "pending"
+       falls back to those same link checks. Never wait for cosmetic coats. */
+    function waitForLinks(gl, pending, progress) {
+        var total = pending.length, until = performance.now() + 15000;
+        var polling = parallelExt();
+        return new Promise(function (resolve) {
+            function check() {
+                var start = performance.now();
+                if (start >= until || gl.isContextLost()) polling = false;
+                var before = pending.length;
+                for (var i = pending.length - 1; i >= 0; i--) {
+                    var p = pending[i];
+                    if (polling && !gl.getProgramParameter(p.program, COMPLETION_STATUS)) continue;
+                    linkCheck(gl, p);
+                    pending.splice(i, 1);
+                    if (performance.now() - start >= 8) break;
+                }
+                if (pending.length !== before) progress(total - pending.length, total);
+                if (pending.length) requestAnimationFrame(check);
+                else resolve();
+            }
+            progress(0, total);
+            requestAnimationFrame(check);
+        });
     }
 
     // What three.js would have said, had it been let ask.
@@ -20098,6 +20140,7 @@
         claimGL: claimGL,
         resize: resize,
         buildHole: buildHole,
+        warmPrograms: warmPrograms,
         // The gravity fold, for the suite: whether the hole is folded, and where a net point is drawn.
         get fold() { return R.fold; },
         foldPoint: foldPoint,

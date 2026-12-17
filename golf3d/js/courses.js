@@ -12659,7 +12659,8 @@
             if (G3.COURSES.some(function (k) { return k.id === c.id; })) return;
             G3.COURSES.push(lazyCourse({
                 id: c.id, group: 'long', name: c.name, blurb: c.blurb, theme: meta.theme,
-                real: true, club: id, quality: meta.quality || 1, flag: c.flag
+                real: true, club: id, quality: meta.quality || 1, flag: c.flag,
+                holeCount: c.holes[1] - c.holes[0] + 1
             }, function () {
                 var out = [];
                 for (var i = c.holes[0] - 1; i < c.holes[1]; i++) out.push(autoHole(id, c.id, i));
@@ -12717,6 +12718,9 @@
        until their `holes` array is first read, so script evaluation at boot
        doesn't pay ~700 ms for courses the player hasn't opened yet. */
     function lazyCourse(c, buildHoles) {
+        // Reading .holes.length also built the entire terrain. The demo,
+        // score totals and draws only need the size of each scorecard.
+        c.holeCount = c.holeCount || 6;
         var isMini = C.MINI_GROUPS.indexOf(c.group) >= 0;
         Object.defineProperty(c, 'holes', {
             get: function () {
@@ -12732,6 +12736,10 @@
         });
         return c;
     }
+
+    G3.holeCount = function (course) {
+        return course.holeCount || course.holes.length;
+    };
 
     G3.COURSES = [
         {
@@ -12930,7 +12938,7 @@
             blurb: 'Nine holes at Byvallen in Härjedalen. Over a blind meadow crest, through the Scots pines and home to the red clubhouse.',
             theme: 'sveg',
             real: true,
-            club: 'sveg',
+            club: 'sveg', holeCount: SVEG.holes.length,
             quality: 3
         }, sveg),
         lazyCourse({
@@ -12940,7 +12948,7 @@
             blurb: 'Holes 1–9 (par 32) at Alec\'s Golf / Tyresö Golf, baked from Lantmäteriet\'s laser scan. From the clubhouse pond down Fnyskbäcken, over the ditches and home to the horseshoe bunker.',
             theme: 'nordic',
             real: true,
-            club: 'tyreso',
+            club: 'tyreso', holeCount: 9,
             quality: 2
         }, tyreso),
         lazyCourse({
@@ -12950,7 +12958,7 @@
             blurb: 'Holes 10–18 (par 33) on the shared Tyresö Golf estate: a 414 m par 5 up Fnyskbäcken, tight northern woodland corridors, and the signature peninsula 18th across the C-shaped pond.',
             theme: 'nordic',
             real: true,
-            club: 'tyreso',
+            club: 'tyreso', holeCount: 9,
             quality: 2
         }, tyresoBack)
     ];
@@ -13176,11 +13184,11 @@
 
     // …and whether every star on it is won: three on every hole.
     function allStars(save, c) {
-        for (var i = 0; i < c.holes.length; i++) {
+        for (var i = 0, count = G3.holeCount(c); i < count; i++) {
             var h = save && save.holes ? save.holes[c.id + ':' + i] : null;
             if (!h || !(h.stars >= 3)) return false;
         }
-        return c.holes.length > 0;
+        return count > 0;
     }
     G3.drawPlays = playsOf;
 
@@ -13326,11 +13334,11 @@
     G3.holeWeight = function (save, id, index) { return weightOf(holePlays(save, id, index)); };
 
     G3.courseWeight = function (save, course) {
-        var rounds = roundsOn(save, course.id), sum = 0, i;
-        for (i = 0; i < course.holes.length; i++) {
+        var rounds = roundsOn(save, course.id), sum = 0, i, count = G3.holeCount(course);
+        for (i = 0; i < count; i++) {
             sum += weightOf(Math.max(rounds, holePlays(save, course.id, i)));
         }
-        return course.holes.length ? sum / course.holes.length : 1;
+        return count ? sum / count : 1;
     };
 
     /* One index out of a list of weights. `n` is clamped rather than trusted,
@@ -13407,7 +13415,7 @@
         G3.COURSES.forEach(function (c) {
             if (c.playtest) return;
             if (kinds.indexOf(c.group) < 0) kinds.push(c.group);
-            for (var h = 0; h < c.holes.length; h++) all.push({ id: c.id, hole: h, kind: c.group });
+            for (var h = 0, count = G3.holeCount(c); h < count; h++) all.push({ id: c.id, hole: h, kind: c.group });
         });
         var lastKind = null;
         all.forEach(function (p) { if (G3.demoKey(p.id, p.hole) === last) lastKind = p.kind; });
@@ -13521,7 +13529,7 @@
     function dealHoles(courses, n, rnd, save, recent) {
         var all = [];
         courses.forEach(function (c) {
-            for (var j = 0; j < c.holes.length; j++) {
+            for (var j = 0, count = G3.holeCount(c); j < count; j++) {
                 /* A hole dealt in the last few showcases sits under every
                    tier (the owner, v1.291.0: "does the showcase always start
                    here?"). Stars alone could not move the deal on: autoplay
