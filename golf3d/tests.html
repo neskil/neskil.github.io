@@ -8717,7 +8717,9 @@
                     (stroke.yaw - ordinary.yaw) * 22 / (C.HOLE_R * C.LONG_BALL.CUP * C.LONG_M)) < 0.01);
             assert('the cup still rejects short, fast and off-line putts',
                 nine.concat(park).every(function (h) {
-                    return !rollsIn(h, 1.4, 0.91) && !rollsIn(h, 1.4, 5.5) && !rollsIn(h, 1.4, 1.4, 0.12);
+                    // Short: the weakest putt from 3.5 m. It was 1.4 m until v1.427.0
+                    // let a real ball roll on below 1.3 m/s (REAL_STOP_SPEED).
+                    return !rollsIn(h, 3.5, 0.91) && !rollsIn(h, 1.4, 5.5) && !rollsIn(h, 1.4, 1.4, 0.12);
                 }));
             assert('only surveyed estates use the smaller equipment and their own bag',
                 G3.realBag === 'bogey' && G3.ballR(first) === G3.ballR(park[0]) &&

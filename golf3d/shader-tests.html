@@ -1955,21 +1955,29 @@
 
             // After a near miss the eye and the seat both have to turn
             // through almost a half circle. Check the orbit on both sides.
+            // After a putt it turns on its own, faster limits, and must be
+            // round in about two seconds rather than the flight's five.
             [30, 60, 120].forEach(function (hz) {
                 var dt = 1 / hz, F = G3.CONFIG.LONG_CAM.FLY;
-                var ok = R.cupTurnRate(1, 0, 0) === 0;
-                [-1, 1].forEach(function (dir) {
-                    var left = dir * Math.PI, rate = 0;
-                    for (var i = 0; i < 6 * hz; i++) {
-                        var next = R.cupTurnRate(left, rate, dt);
-                        ok = ok && next * dir >= -1e-9 && Math.abs(next) <= F.TURN_MAX + 1e-9 &&
-                            Math.abs(next - rate) <= F.TURN_ACC * dt + 1e-9;
-                        left -= next * dt;
-                        rate = next;
-                    }
-                    ok = ok && Math.abs(left) < 1e-8 && Math.abs(rate) < 1e-8;
+                var ok = R.cupTurnRate(1, 0, 0) === 0, puttT = 0;
+                [false, true].forEach(function (putt) {
+                    var MAX = putt ? F.PUTT_TURN_MAX : F.TURN_MAX, ACC = putt ? F.PUTT_TURN_ACC : F.TURN_ACC;
+                    [-1, 1].forEach(function (dir) {
+                        var left = dir * Math.PI, rate = 0, i;
+                        for (i = 0; i < 6 * hz; i++) {
+                            var next = R.cupTurnRate(left, rate, dt, putt);
+                            ok = ok && next * dir >= -1e-9 && Math.abs(next) <= MAX + 1e-9 &&
+                                Math.abs(next - rate) <= ACC * dt + 1e-9;
+                            left -= next * dt;
+                            rate = next;
+                            if (putt && Math.abs(left) < 1e-8 && !puttT) puttT = (i + 1) * dt;
+                        }
+                        ok = ok && Math.abs(left) < 1e-8 && Math.abs(rate) < 1e-8;
+                    });
                 });
-                assert('cup orbit accelerates and brakes within the follow limits at ' + hz + ' Hz', ok);
+                ok = ok && puttT > 0 && puttT < 2.2 && F.PUTT_TURN_MAX > F.TURN_MAX;
+                assert('cup orbit accelerates and brakes within the follow (and putt) limits at ' + hz + ' Hz',
+                    ok, 'putt 180° in ' + puttT.toFixed(2) + ' s');
             });
 
             // Smooth GPU-dithered tree LOD cross-fade on a real-estate course (Sveg H1).

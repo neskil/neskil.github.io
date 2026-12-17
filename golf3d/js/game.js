@@ -1189,6 +1189,8 @@
         state.phase = 'rolling';
         aimTurn = null;
         state.rollTurnRate = 0;
+        // A putt that misses turns round on PUTT_TURN_MAX, not the flight cap.
+        state.puttTurn = state.club && state.club.id === 'putter';
         simAcc = 0;
         // The ball's path through this shot, for the drop (penalty card).
         var tb = state.world.ball;
@@ -4013,7 +4015,7 @@
         var step = Math.min(Math.abs(diff) * ease, (landed ? 1.85 : 2.1) * dt);
         if (cupOrbit(h)) {
             if (dt <= 0 || (look && look.live)) return;
-            var want = R.cupTurnRate(diff, rate, dt);
+            var want = R.cupTurnRate(diff, rate, dt, state.puttTurn);
             state.rollTurnRate = Math.sign(want) * Math.min(Math.abs(want), step / dt);
             state.aim.yaw += state.rollTurnRate * dt;
             return;
@@ -4032,10 +4034,10 @@
         // briefly so the player sees where the ball finished.
         // Leave small adjustments (including almost pure tilt) on the
         // usual smoothstep if its peak speed and acceleration already fit.
-        var angle = Math.abs(to - state.aim.yaw), F = C.LONG_CAM.FLY;
+        var angle = Math.abs(to - state.aim.yaw), F = R.turnLimits(state.puttTurn);
         var orbit = cupOrbit(state.world.hole) && angle > 1e-5 &&
-            (!!state.rollTurnRate || 1.5 * angle > F.TURN_MAX * tm.dur ||
-             (F.TURN_ACC > 0 && 6 * angle > F.TURN_ACC * tm.dur * tm.dur));
+            (!!state.rollTurnRate || 1.5 * angle > F.max * tm.dur ||
+             (F.acc > 0 && 6 * angle > F.acc * tm.dur * tm.dur));
         var rate = orbit ? state.rollTurnRate || 0 : 0;
         state.rollTurnRate = 0;
         aimTurn = { from: state.aim.yaw, to: to, t: 0, dur: tm.dur, delay: rate ? 0 : tm.delay, set: state.aim.yaw,
@@ -4059,7 +4061,7 @@
         if (aimTurn.orbit) {
             if (look && look.live) { aimTurn = null; return; }
             var left = aimTurn.to - state.aim.yaw;
-            aimTurn.rate = R.cupTurnRate(left, aimTurn.rate, dt);
+            aimTurn.rate = R.cupTurnRate(left, aimTurn.rate, dt, state.puttTurn);
             var remaining = left - aimTurn.rate * dt;
             e = Math.abs(remaining) < 1e-8 ? 1 : 1 - remaining / span;
             // A tiny amount of yaw left at rest must not snap the pitch.
@@ -10607,6 +10609,7 @@
         // (R.cam.view), and the renderer puts the two together.
         R.cam.yaw = state.aim.yaw;
         R.cam.cupOrbit = !!(state.rollTurnRate || (aimTurn && aimTurn.orbit));
+        R.cam.puttTurn = R.cam.cupOrbit && !!state.puttTurn;
         // One object, refilled: the renderer reads it within the call and the
         // preview compares its fields against the last frame's, so handing it a
         // fresh literal every frame was sixty allocations a second for nothing.

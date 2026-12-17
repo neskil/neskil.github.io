@@ -14316,15 +14316,23 @@
         }
         if (!greens.length) return;
         var pos = [], slp = [], edg = [], idx = [], vCount = 0, maxSlope = 0;
-        var eps = 0.15, fDist = 0.85;
+        /* Home Turf's greens are life size, a few units across, and its seat
+           is a dozen times closer to the ball: the long game's lattice (an
+           arrow every 3.45 units) left one arrow on a real green or none,
+           and the 0.85-unit edge fade ate most of the rest (the owner,
+           2026-12-17: "missing the effect to show how the green is rising
+           and falling"). GREEN_READ_REAL scales the lattice, the mesh and the
+           fade together. */
+        var gk = G3.realHole(hole) ? C.GREEN_READ_REAL : 1;
+        var eps = 0.15 * gk, fDist = 0.85 * gk;
         for (i = 0; i < greens.length; i++) {
             p = greens[i];
             var span = Math.max(p.w, p.d);
-            var ds = p.bumps ? 0.36 : (span < 8 ? 0.45 : span > 22 ? 0.65 : 0.50);
-            var nx = Math.max(2, Math.min(54, Math.ceil(p.w / ds)));
-            var nz = Math.max(2, Math.min(54, Math.ceil(p.d / ds)));
+            var ds = (p.bumps ? 0.36 : (span < 8 ? 0.45 : span > 22 ? 0.65 : 0.50)) * gk;
+            var nx = Math.max(2, Math.min(gk < 1 ? 96 : 54, Math.ceil(p.w / ds)));
+            var nz = Math.max(2, Math.min(gk < 1 ? 96 : 54, Math.ceil(p.d / ds)));
             var dx = p.w / nx, dz = p.d / nz;
-            var lift = (p.inlay ? (discLift(p) || INLAY_LIFT) : 0) + 0.016;
+            var lift = (p.inlay ? (discLift(p) || INLAY_LIFT) : 0) + 0.016 * Math.max(gk, 0.25);
             var cols = nx + 1;
             var inside = new Uint8Array(cols * (nz + 1));
             var vmap = new Int32Array(cols * (nz + 1));
@@ -14384,7 +14392,7 @@
             fragmentShader: (longH && G3.shaders.GREEN_ARROW_FS) || G3.shaders.GREEN_GRID_FS,
             uniforms: {
                 uTime: { value: R.clock || 0 },
-                uStep: { value: longH ? 1.15 : 0.95 },
+                uStep: { value: (longH ? 1.15 : 0.95) * gk },
                 uCup: { value: new THREE.Vector3(hole.cup.x, hole.cup.z, R.cupR || G3.holeR(hole)) },
                 uMaxDist: { value: longH ? 58.0 : 28.0 },
                 uAlpha: { value: 0 }
@@ -18072,14 +18080,27 @@
         }
     }
 
+    /* The turn limits: the flight's (FLY.TURN_MAX / TURN_ACC), or, for the
+       turn back to the cup after a putt, PUTT_TURN_MAX / PUTT_TURN_ACC (the
+       owner, 2026-12-17: "I missed the flag on a put and have to do 180 turn
+       … with the angle velocity max speed. It's way to slow"). The long
+       shots keep theirs: "I now really like the long game shots". */
+    var _lim = { max: 0, acc: 0 };
+    function turnLimits(putt) {
+        var F = C.LONG_CAM.FLY;
+        _lim.max = putt && F.PUTT_TURN_MAX > 0 ? F.PUTT_TURN_MAX : F.TURN_MAX;
+        _lim.acc = putt && F.PUTT_TURN_MAX > 0 ? F.PUTT_TURN_ACC : F.TURN_ACC;
+        return _lim;
+    }
+
     // For an automatic orbit the seat must turn no faster than the eye.
     // Brake over n frames: at a loss of dv each frame, the remaining
     // angle is dt * (n * speed - dv * n * (n - 1) / 2).
-    function cupTurnRate(diff, prev, dt) {
+    function cupTurnRate(diff, prev, dt, putt) {
         if (!(dt > 0) || !diff) return 0;
-        var F = C.LONG_CAM.FLY, dir = Math.sign(diff);
-        var left = Math.abs(diff) / dt, speed = Math.min(left, F.TURN_MAX);
-        var dv = F.TURN_ACC * dt;
+        var F = turnLimits(putt), dir = Math.sign(diff);
+        var left = Math.abs(diff) / dt, speed = Math.min(left, F.max);
+        var dv = F.acc * dt;
         if (dv > 0) {
             var n = Math.max(1, Math.ceil(Math.sqrt(0.25 + 2 * left / dv) - 0.5));
             var brake = left / n + (n - 1) * dv / 2;
@@ -18118,8 +18139,9 @@
         // the ball at the edge of a portrait screen throughout the turn.
         var orbit = R.cam.cupOrbit && !R.chase;
         var ease = orbit ? 1 : 1 - Math.exp(-F.TURN_EASE * dt);
-        var want = Math.min(ang * ease / dt, F.TURN_MAX);
-        var acc = F.TURN_ACC || 0;
+        var L = turnLimits(orbit && R.cam.puttTurn);
+        var want = Math.min(ang * ease / dt, L.max);
+        var acc = L.acc || 0;
         if (acc > 0) {
             if (!orbit) want = Math.min(want, Math.sqrt(2 * acc * ang));
             var w0 = R.turnW || 0;
@@ -18129,6 +18151,16 @@
         _turnQ.copy(cam.quaternion);
         R.turnQ.rotateTowards(_turnQ, step);
         cam.quaternion.copy(R.turnQ);
+    }
+
+    // The ground under the shut bag (bag.js → groundSafe), one closure a hole.
+    var _bagHole = null, _bagGround = null;
+    function bagGround(hole) {
+        if (hole !== _bagHole) {
+            _bagHole = hole;
+            _bagGround = hole ? function (x, z) { var t = P.surfaceTop(hole, x, z); return t ? t.y : null; } : null;
+        }
+        return _bagGround;
     }
 
     var _lookWas = new THREE.Vector3();
@@ -19477,7 +19509,7 @@
             // (postfx.js `backdrop`) and the bag lit on its own layer, so the
             // course keeps its light and its water; without it, the scrim.
             G3.bag.setBackdrop(!!R.fx);
-            G3.bag.update(dt, R.camera, R.camera.aspect, G3.realHole(world.hole));
+            G3.bag.update(dt, R.camera, R.camera.aspect, G3.realHole(world.hole), bagGround(world.hole));
             // And the club in hand, behind the ball (bag.js `address`).
             G3.bag.addressUpdate(dt, !!(aim && aim.show && !world.moving && !world.sunk) && !R.fold.on &&
                 !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight',
@@ -20188,6 +20220,7 @@
         screenAt: screenAt,
         camSettled: camSettled,
         cupTurnRate: cupTurnRate,
+        turnLimits: turnLimits,
         setBallColour: setBallColour,
         setBallStyle: setBallStyle,
         createBallPreview: createBallPreview,

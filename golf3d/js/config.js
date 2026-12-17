@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.427.1';
+G3.VERSION = '1.427.2';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -909,6 +909,13 @@ G3.CONFIG = {
        it landed with. */
     LAND_FIRM: 2.5,
     STOP_SPEED: 0.24,     // below this on a lie that will hold it, the ball is at rest
+    /* Home Turf's: STOP_SPEED is 1.3 m/s at life size, so a putt or a
+       chip's run-out stopped dead while still visibly rolling (the owner,
+       2026-12-17: "Short shots stop way to quick"). Here it rolls on, under
+       the same braking, until it is down to a crawl; lengths barely move
+       (+3 cm on a 1.2 m putt). Softening SIT.green as well was tried and
+       made the weakest putt roll 2.5 m, so short putts became impossible. */
+    REAL_STOP_SPEED: 0.04,
 
     /* Strokes over par at which a hole is picked up: a shot that ends there
        without the ball in the cup ends the hole, scored at par + PICKUP. */
@@ -1740,7 +1747,10 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    degrees the lens opens on the launch and FOV_IN it closes past the base on
    the way down; ROLL radians of bank; the eye stays MIN_BACK…seat+MAX_LAG
    behind the ball. TURN_MAX caps how fast the eye turns on Home Turf, in
-   radians a second, with TURN_EASE its smoothing (render.js → capTurn); the
+   radians a second, with TURN_EASE its smoothing (render.js → capTurn);
+   PUTT_TURN_MAX and PUTT_TURN_ACC replace TURN_MAX and TURN_ACC for the turn
+   back to the cup after a putt (a missed putt's 180° took about five seconds
+   on the flight's caps, about 1.5 on these); the
    lob's UP was 1.6 until the owner, the same day: "The lob weight goes way
    high now". The way back in after the landing is gentle (the owner, the
    same day: "the intense zoom in yoyo is too much"): GIVE of the pull is
@@ -1769,7 +1779,7 @@ G3.CONFIG.LONG_CAM.PLAN = { ON: 1, MODE: 1, SMOOTH: 0.35, LEAD: 0.15, FRAME: 0.1
 G3.CONFIG.LONG_CAM.FLY = { ANGLE: [0.2, 0.95], W: [3.2, 4.2], FF: [0.25, 0.88], ACCEL: [0.9, 0.6],
     BRAKE: [0.6, 0.45], BRAKE_T: [0.9, 0.7], PULL: [2.8, 1.3], UP: [0.4, 0.75], DIVE: [0.2, 0.4], ABOVE: 0.8,
     FOV_UP: [4.5, 2.5], FOV_IN: [0.5, 1], ROLL: [0.045, 0.025], MIN_BACK: 1.2, MAX_LAG: 7,
-    TURN_MAX: 0.7, TURN_ACC: 1.2, TURN_EASE: 5, GIVE: 0.15, LAND: 1.4, LAND_W: 0.3, OUT: 2.4 };
+    TURN_MAX: 0.7, TURN_ACC: 1.2, PUTT_TURN_MAX: 3, PUTT_TURN_ACC: 6, TURN_EASE: 5, GIVE: 0.15, LAND: 1.4, LAND_W: 0.3, OUT: 2.4 };
 
 /* How much the lens opens and the seat eases back with the ball's speed
    (render.js → frame): 1 is as it always was, 0 is a lens that never moves.
@@ -1976,6 +1986,9 @@ G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.075, DEPTH: 0.1016, POLE: 0.0095, FLA
    Drop speed scales as sqrt(gravity * cup radius). Inside the mouth,
    12 * (5.59 / 10.5)^2 gives a firm putt the same time to fall in
    ball diameters as the Long Game stroke. */
+// The green read's lattice and mesh on Home Turf, as a share of the long
+// game's (render.js → addGreenGrid): an arrow about every 6 m, not 38 m.
+G3.CONFIG.GREEN_READ_REAL = 0.16;
 G3.CONFIG.REAL_PUTT = { LINE: 1 / 6, DROP: 3.4 };
 // How far back Home Turf's zoom goes, in metres: a camera tower behind the
 // player, not a view of the course from the air (render.js, the follow seat).
