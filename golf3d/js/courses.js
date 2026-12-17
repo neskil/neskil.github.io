@@ -11777,9 +11777,17 @@
        bunkers and water, and the trees the scan found. Nothing in here is
        one club's, so a new club is new data and no new code. */
     var autoMemo = {};
+    // Is any of a tile's ground carried by the detail grid?
+    function autoDetailIn(DG, x, z, w, d) {
+        var i0 = Math.max(0, Math.floor((x - DG.x0) / DG.d)), i1 = Math.min(DG.nx - 1, Math.ceil((x + w - DG.x0) / DG.d));
+        var k0 = Math.max(0, Math.floor((z - DG.z0) / DG.d)), k1 = Math.min(DG.nz - 1, Math.ceil((z + d - DG.z0) / DG.d));
+        for (var k = k0; k <= k1; k++) for (var i = i0; i <= i1; i++) if (DG.h[k * DG.nx + i]) return true;
+        return false;
+    }
     function autoGround(id) {
         if (autoMemo[id]) return autoMemo[id];
         var TG = G3.reliefGrid(G3.AUTO_GROUNDS[id]), H = TG.holes;
+        var DG = TG.detail ? G3.reliefGrid(TG.detail) : null;
         var x0 = TG.x0, z0 = TG.z0, x1 = x0 + (TG.nx - 1) * TG.d, z1 = z0 + (TG.nz - 1) * TG.d;
         // Where the holes are, give or take a wild drive: finer ground there.
         var px0 = Infinity, px1 = -Infinity, pz0 = Infinity, pz1 = -Infinity;
@@ -11796,8 +11804,11 @@
                 var dw = Math.min(tw, x1 - tx);
                 var p = pad(tx, tz, dw, dh, 0, rgh);
                 var inPlay = tx + dw > px0 - 8 && tx < px1 + 8 && tz + dh > pz0 - 8 && tz < pz1 + 8;
-                p.res = inPlay ? 1.25 : 2.4;
-                p.field = [{ grid: TG }];
+                // Where the bake left detail (near fairways, greens and tees,
+                // auto-course.mjs, v1.430.0) the tile is drawn at its spacing.
+                var fine = DG && autoDetailIn(DG, tx, tz, dw, dh);
+                p.res = fine ? DG.d : inPlay ? 1.25 : 2.4;
+                p.field = DG ? [{ grid: TG }, { grid: DG }] : [{ grid: TG }];
                 ground.push(p);
             }
         }
@@ -11831,7 +11842,7 @@
 
         var fwyInlays = (TG.fairways || []).map(function (d) {
             var fp = inlay(ground, d[0], d[1], d[2], fwy);
-            fp.res = 0.78;
+            fp.res = DG ? DG.d : 0.78;
             fp.fairwayPaint = true;
             return fp;
         });
