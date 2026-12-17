@@ -191,7 +191,7 @@
         closeMenu();
         closeCard();
         loadHole(at);
-        maybeShowFsPrompt();
+        if (booted) maybeShowFsPrompt();
     }
 
     /* Where a hole of this round comes from, and which world it is drawn in.
@@ -824,7 +824,7 @@
         state.weather = G3.weather
             ? G3.weather.pick(ref.id, hole.estate ? 0 : ref.index, themeAt(i))
             : null;
-        R.buildHole(hole, themeAt(i), state.weather);
+        R.buildHole(hole, themeAt(i), state.weather, !booted);
         A.ambience(state.weather);
         /* A new hole is a new look at it: back to the seat behind the ball,
            and the dial straightened, whatever angle the last one was left at.
@@ -854,8 +854,13 @@
         syncSchool();
         syncMonitor();
         state.flyPending = !again;
+        // Start the introduction and its timers only once the shaders are ready.
+        if (booted) introduceHole();
+    }
+
+    function introduceHole() {
         showHoleCard();
-        holdForWorld(hole, i);
+        holdForWorld(state.world.hole, state.holeIndex);
         prepareAhead();
         maybeFly();
     }
@@ -8401,7 +8406,7 @@
                     tint: realShelf ? realShelf.tint : g.tint,
                     tag: realShelf ? 'Real course' : g.name,
                     th: G3.THEMES[c.theme] || G3.THEMES.seaside, name: c.name, where: club ? club.place : '', blurb: c.blurb,
-                    course: c, holes: c.holes.length, par: S.coursePar(c.holes),
+                    course: c, holes: G3.holeCount(c), get par() { return S.coursePar(c.holes); },
                     best: rec.best, bestVsPar: rec.bestVsPar, played: rec.best !== null || got.got > 0,
                     got: got.got, max: got.max });
             });
@@ -10372,7 +10377,7 @@
         document.body.classList.add('demo');
         $('demo').hidden = false;
         demoRound();
-        warmTour();
+        if (booted) warmTour();
     }
 
     /* One hole at a time, out of any course, a different kind of golf from
@@ -10674,6 +10679,7 @@
             if (R.liveWanted && G3.backdrop && G3.backdrop.warm) {
                 try { G3.backdrop.warm(); } catch (e) { /* the world's own build will say */ }
             }
+            G3.loadStage(5, 'Tee time!');
             hideLoader();
         }
 
@@ -10699,21 +10705,26 @@
        the first thing anybody sees the game, whichever screen boot() chose. */
     var loaderGone = false;
 
-    /* The curtain's own way out. It lifts off the first frame drawn, so a
-       first frame that throws — or a machine so slow to compile that it never
-       comes — left the plate up for good, with the one thing that would say
-       why (the console) behind it and nothing on the page to say anything was
-       wrong. Twenty seconds is past any honest cold start; after it the page
-       is shown as it stands, and a game that is merely slow carries on
-       underneath. */
-    setTimeout(function () {
-        if (loaderGone) return;
-        if (window.console && console.warn) console.warn('Rift Golf: no first frame after 20 s, lifting the loading screen anyway');
-        hideLoader();
-    }, 20000);
+    // A task after the frame gives the browser a chance to paint the new
+    // label before the next synchronous stretch of setup.
+    function loadingStep(step, text) {
+        G3.loadStage(step, text);
+        return new Promise(function (resolve) {
+            requestAnimationFrame(function () { setTimeout(resolve, 0); });
+        });
+    }
+
+    // No shot or demo exit can replace the scene between shader passes.
+    function blockDuringBoot(event) {
+        event.stopImmediatePropagation();
+    }
+    var bootEvents = ['pointerdown', 'keydown', 'wheel'];
+    var loaderTimer;
 
     function hideLoader() {
         loaderGone = true;
+        clearTimeout(loaderTimer);
+        bootEvents.forEach(function (type) { window.removeEventListener(type, blockDuringBoot, true); });
         var el = $('loader');
         if (!el) return;
         el.classList.add('gone');
@@ -12220,7 +12231,8 @@
         }
     }
 
-    function boot() {
+    async function boot() {
+        bootEvents.forEach(function (type) { window.addEventListener(type, blockDuringBoot, true); });
         var q = params();
         // Real-course hill height: ?relief=1|built switches it and is remembered.
         try {
@@ -12237,6 +12249,7 @@
             hideLoader();
             return;
         }
+        await loadingStep(1, 'Warming up the range');
         try {
             R.init(canvas);
         } catch (e) {
@@ -12252,6 +12265,7 @@
             return;
         }
 
+        await loadingStep(2, 'Laying the fairway');
         canvas.addEventListener('pointerdown', onDown);
         canvas.addEventListener('pointermove', onMove);
         canvas.addEventListener('pointerup', onUp);
@@ -12904,8 +12918,17 @@
                well be the round the menu is offering first: a showcase, the
                same one leaving the demo deals. */
             newJourney();
-            openMenuArriving();
         }
+
+        await loadingStep(3, 'Lighting the green');
+        await R.warmPrograms(function (done, total) {
+            G3.loadStage(3, 'Lighting the green', done, total);
+        });
+        await loadingStep(4, 'Drawing the first hole');
+        introduceHole();
+        maybeShowFsPrompt();
+        if (demo) warmTour();
+        else if (!q.course) openMenuArriving();
 
         // The course inspector (debug.js), which installs its own key and
         // pointer handling and draws nothing until it is switched on.
@@ -12931,11 +12954,23 @@
         // The idle clock starts at the door, not at zero: a page that has just
         // loaded has been sitting there for no time at all.
         noteActivity();
+        // Preserve the escape hatch for a first frame that throws. A
+        // slow shader compile alone must never expose a half-built hole.
+        loaderTimer = setTimeout(function () {
+            console.warn('Rift Golf: no first frame after 20 s');
+            hideLoader();
+        }, 20000);
         raf = requestAnimationFrame(loop);
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-    else boot();
+    // The optional world module follows the classic deferred scripts.
+    // Wait for it even though readyState is already "interactive".
+    document.addEventListener('DOMContentLoaded', function () {
+        boot().catch(function (error) {
+            console.error('Rift Golf: startup failed', error);
+            hideLoader();
+        });
+    });
 
     G3.game = {
         shotAgain: shotAgain,

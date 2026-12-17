@@ -116,9 +116,9 @@
 
     // Stars held on a course, out of three a hole.
     function courseStars(saveData, course) {
-        var got = 0, i;
-        for (i = 0; i < course.holes.length; i++) got += holeRecord(saveData, course.id, i).stars;
-        return { got: got, max: course.holes.length * 3 };
+        var got = 0, i, count = G3.holeCount(course);
+        for (i = 0; i < count; i++) got += holeRecord(saveData, course.id, i).stars;
+        return { got: got, max: count * 3 };
     }
 
     function totalStars(saveData, courses) {
@@ -366,7 +366,7 @@
         // Holes aced, each counted once however often (balls.js LOCKS.ace).
         if (key === 'ace') {
             for (i = 0; i < cs.length; i++) {
-                for (j = 0; j < cs[i].holes.length; j++) if (holeRecord(sv, cs[i].id, j).best === 1) n++;
+                for (j = 0; j < G3.holeCount(cs[i]); j++) if (holeRecord(sv, cs[i].id, j).best === 1) n++;
             }
             var aw = worlds || (G3.portals && G3.portals.WORLDS) || [];
             for (i = 0; i < aw.length; i++) if (holeRecord(sv, 'world-' + aw[i].id, 0).best === 1) n++;
@@ -396,7 +396,7 @@
         if (key === 'perfect') {
             for (i = 0; i < cs.length; i++) {
                 var three = 0;
-                for (j = 0; j < cs[i].holes.length; j++) if (holeRecord(sv, cs[i].id, j).stars >= 3) three++;
+                for (j = 0; j < G3.holeCount(cs[i]); j++) if (holeRecord(sv, cs[i].id, j).stars >= 3) three++;
                 n = Math.max(n, three);
             }
             return n;

@@ -109,7 +109,7 @@
                     s.key = 'course:' + x.id;
                     s.course = x.id;
                     s.name = x.name;
-                    s.short = x.holes.length + ' holes';
+                    s.short = G3.holeCount(x) + ' holes';
                 }
                 out.push(s);
             });
@@ -207,12 +207,12 @@
         road().forEach(function (s) {
             if (s.course) {
                 var c = G3.courseById(s.course), got = 0, plays = 0;
-                c.holes.forEach(function (h, i) {
+                for (var i = 0, count = G3.holeCount(c); i < count; i++) {
                     var r = save && save.holes ? save.holes[c.id + ':' + i] : null;
                     got += r ? r.stars || 0 : 0;
                     plays += r ? r.plays || 0 : 0;
-                });
-                out.push({ stage: s, got: got, max: c.holes.length * 3, plays: plays });
+                }
+                out.push({ stage: s, got: got, max: count * 3, plays: plays });
             } else if (s.worlds) {
                 var st = legStars(save, s.worlds);
                 out.push({ stage: s, got: st.got, max: st.max, plays: st.plays });

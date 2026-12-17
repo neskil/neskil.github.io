@@ -296,7 +296,7 @@ on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
     The flat 5 m centre-line window grew from 23% to 47% of putter power
     (Long Game 54%). Keep the 22 m range, short rolls, hard lip-outs and
     off-line misses. Recheck at both 60 and 120 Hz when tuning the cup.
-    First published with Sönnertorps GK in v1.425.1.
+    First published with Sönnertorps GK in v1.426.1.
     The v1.424.1 merge passed 1,554 putt checks over all 111 Home Turf holes.
 
 ## 0. Sculpted greens — Augusta-style (the owner's ask)
