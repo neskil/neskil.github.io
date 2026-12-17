@@ -1712,7 +1712,7 @@
                     var list = [], keys = {}, d, last = null, repeat = false, sameKind = false,
                         total = 0, j, kindOf = {}, perKind = {}, shown = {};
                     G3.COURSES.forEach(function (c) {
-                        if (c.playtest) return;
+                        if (!G3.inDemo(c)) return;
                         assert('the demo count matches the built scorecard for ' + c.id,
                             G3.holeCount(c) === c.holes.length);
                         kindOf[c.id] = c.group;
@@ -1767,9 +1767,15 @@
                     assert('a stored list from another build cannot jam the draw',
                         !!G3.courseById(junk.id) &&
                         junk.hole >= 0 && junk.hole < G3.courseById(junk.id).holes.length);
+                    assert('no quality-1 real course is in the demo',
+                        G3.COURSES.some(function (c) { return c.real && G3.realQuality(c) === 1; }) &&
+                        Object.keys(keys).every(function (k) {
+                            var c = G3.courseById(k.split(':')[0]);
+                            return c && !(c.real && G3.realQuality(c) < 2);
+                        }));
                     assert('the playtest draft is never in the demo',
                         G3.COURSES.every(function (c) { return !c.playtest; }) ||
-                        total === G3.COURSES.filter(function (c) { return !c.playtest; })
+                        total === G3.COURSES.filter(G3.inDemo)
                             .reduce(function (s, c) { return s + c.holes.length; }, 0));
                 })();
             })();
@@ -8711,7 +8717,9 @@
                     (stroke.yaw - ordinary.yaw) * 22 / (C.HOLE_R * C.LONG_BALL.CUP * C.LONG_M)) < 0.01);
             assert('the cup still rejects short, fast and off-line putts',
                 nine.concat(park).every(function (h) {
-                    return !rollsIn(h, 1.4, 0.91) && !rollsIn(h, 1.4, 5.5) && !rollsIn(h, 1.4, 1.4, 0.12);
+                    // Short: the weakest putt from 3.5 m. It was 1.4 m until v1.427.0
+                    // let a real ball roll on below 1.3 m/s (REAL_STOP_SPEED).
+                    return !rollsIn(h, 3.5, 0.91) && !rollsIn(h, 1.4, 5.5) && !rollsIn(h, 1.4, 1.4, 0.12);
                 }));
             assert('only surveyed estates use the smaller equipment and their own bag',
                 G3.realBag === 'bogey' && G3.ballR(first) === G3.ballR(park[0]) &&

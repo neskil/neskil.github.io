@@ -11169,7 +11169,7 @@
         wedge:  [[14.12, 61.00, 63.99, 0.650], [17.84, 77.06, 81.07, 0.575]],
         lob:    [[11.79, 43.00, 44.99, 0.688], [14.59, 53.95, 56.94, 0.591]],
         // Putter: 22 m full swing on a flat green (owner, 2026-12-16: 45 m was unrealistic).
-        putter: [[5.59, 0, 22.02], [5.59, 0, 22.02]]
+        putter: [[5.51, 0, 22.02], [5.51, 0, 22.02]]
     };
     var realBags = [0, 1].map(function (index) {
         return C.CLUBS.map(function (club) {
@@ -11339,25 +11339,35 @@
         var x1 = SG ? SG.x0 + (SG.nx - 1) * SG.d : 124;
         var z1 = SG ? SG.z0 + (SG.nz - 1) * SG.d : 146;
         var ground = [], tw = 12, td = 10;
+        /* Ground the ball is played over is drawn at the grid's own 0.5 (2.75 m),
+           so a crease or a bank in the scan is drawn as it was baked; the rest
+           of the estate at 1.0 and out of play at 2.0 (the owner, v1.428.0:
+           "fairways, adjacent to fairway and greens should be high res"). */
+        var near = (SG && SG.fairways ? SG.fairways.map(function (d) { return [d[0], d[1], d[2] + 4]; }) : [])
+            .concat(H.map(function (h) { return [h.green[0], h.green[1], Math.max(h.green[2], h.green[3]) + 5]; }))
+            .concat(H.map(function (h) { return [h.tee.x, h.tee.z, 5]; }));
+        function nearPlay(x, z, w, d) {
+            return near.some(function (c) {
+                var dx = Math.max(x - c[0], 0, c[0] - x - w), dz = Math.max(z - c[1], 0, c[1] - z - d);
+                return dx * dx + dz * dz < c[2] * c[2];
+            });
+        }
         for (var tz = z0; tz < z1 - 1e-6; tz += td) {
             var dh = Math.min(td, z1 - tz);
             for (var tx = x0; tx < x1 - 1e-6; tx += tw) {
                 var dw = Math.min(tw, x1 - tx);
                 var p = pad(tx, tz, dw, dh, 0, rgh);
                 var inPlay = tx + dw > -10 && tx < 100 && tz + dh > -20 && tz < 122;
-                p.res = inPlay ? 1.0 : 2.0;
+                p.res = !inPlay ? 2.0 : nearPlay(tx, tz, dw, dh) ? 0.5 : 1.0;
                 if (SG) p.field = [{ grid: SG }];
                 ground.push(p);
             }
         }
-        // The ninth's drainage ditch and seventh's dry swale, mapped into the
-        // true surveyed frame.
+        // The ninth's drainage ditch, mapped into the true surveyed frame.
+        // The seventh's dry swale was three hand-drawn troughs on ground the
+        // bake held flat for them; since v1.428.0 the scan's own crease right
+        // of hole 1 is kept instead (bake-sveg.mjs).
         var ditch = [[5.89, 24.15], [6.73, 23.81], [7.67, 23.51]];
-        shape(ground, [
-            trough(26.61, 12.84, 16.49, 12.53, 1.3, -0.075),
-            trough(16.49, 12.53, 14.5, 15.97, 1.3, -0.075),
-            trough(13.56, 21.28, 13.44, 23.13, 1.2, -0.075)
-        ]);
         var water = [pond(ground, burn(ditch, 1.04, 0.062, 4491), { freeboard: 0.03 })];
 
         // Fairway discs traced from the laser ground-strength scan. They sit at
@@ -11366,7 +11376,7 @@
         if (SG && SG.fairways) {
             SG.fairways.forEach(function (d) {
                 var fp = inlay(ground, d[0], d[1], d[2], fwy);
-                fp.res = 0.65;
+                fp.res = 0.5;
                 fp.fairwayPaint = true;
                 fwyInlays.push(fp);
             });
@@ -11767,9 +11777,17 @@
        bunkers and water, and the trees the scan found. Nothing in here is
        one club's, so a new club is new data and no new code. */
     var autoMemo = {};
+    // Is any of a tile's ground carried by the detail grid?
+    function autoDetailIn(DG, x, z, w, d) {
+        var i0 = Math.max(0, Math.floor((x - DG.x0) / DG.d)), i1 = Math.min(DG.nx - 1, Math.ceil((x + w - DG.x0) / DG.d));
+        var k0 = Math.max(0, Math.floor((z - DG.z0) / DG.d)), k1 = Math.min(DG.nz - 1, Math.ceil((z + d - DG.z0) / DG.d));
+        for (var k = k0; k <= k1; k++) for (var i = i0; i <= i1; i++) if (DG.h[k * DG.nx + i]) return true;
+        return false;
+    }
     function autoGround(id) {
         if (autoMemo[id]) return autoMemo[id];
         var TG = G3.reliefGrid(G3.AUTO_GROUNDS[id]), H = TG.holes;
+        var DG = TG.detail ? G3.reliefGrid(TG.detail) : null;
         var x0 = TG.x0, z0 = TG.z0, x1 = x0 + (TG.nx - 1) * TG.d, z1 = z0 + (TG.nz - 1) * TG.d;
         // Where the holes are, give or take a wild drive: finer ground there.
         var px0 = Infinity, px1 = -Infinity, pz0 = Infinity, pz1 = -Infinity;
@@ -11786,8 +11804,11 @@
                 var dw = Math.min(tw, x1 - tx);
                 var p = pad(tx, tz, dw, dh, 0, rgh);
                 var inPlay = tx + dw > px0 - 8 && tx < px1 + 8 && tz + dh > pz0 - 8 && tz < pz1 + 8;
-                p.res = inPlay ? 1.25 : 2.4;
-                p.field = [{ grid: TG }];
+                // Where the bake left detail (near fairways, greens and tees,
+                // auto-course.mjs, v1.430.0) the tile is drawn at its spacing.
+                var fine = DG && autoDetailIn(DG, tx, tz, dw, dh);
+                p.res = fine ? DG.d : inPlay ? 1.25 : 2.4;
+                p.field = DG ? [{ grid: TG }, { grid: DG }] : [{ grid: TG }];
                 ground.push(p);
             }
         }
@@ -11821,7 +11842,7 @@
 
         var fwyInlays = (TG.fairways || []).map(function (d) {
             var fp = inlay(ground, d[0], d[1], d[2], fwy);
-            fp.res = 0.78;
+            fp.res = DG ? DG.d : 0.78;
             fp.fairwayPaint = true;
             return fp;
         });
@@ -13415,13 +13436,21 @@
        build cannot jam the draw. */
     G3.demoKey = function (id, hole) { return id + ':' + hole; };
 
+    /* Which courses the demo may deal. Not the playtest draft, and not a
+       real course still at quality 1 (a raw, unchecked pipeline import:
+       the owner, 2026-12-17, "remove the level 1 non finished real courses
+       from the demo"). They stay playable from the picker. */
+    G3.inDemo = function (c) {
+        return !!c && !c.playtest && !(c.real && G3.realQuality(c) < 2);
+    };
+
     G3.demoDraw = function (seen, opts) {
         var rng = (opts && opts.rng) || Math.random;
         var kept = Array.isArray(seen) ? seen.filter(function (k) { return typeof k === 'string'; }) : [];
         var last = opts && opts.last || kept[kept.length - 1] || null;
         var all = [], kinds = [];
         G3.COURSES.forEach(function (c) {
-            if (c.playtest) return;
+            if (!G3.inDemo(c)) return;
             if (kinds.indexOf(c.group) < 0) kinds.push(c.group);
             for (var h = 0, count = G3.holeCount(c); h < count; h++) all.push({ id: c.id, hole: h, kind: c.group });
         });

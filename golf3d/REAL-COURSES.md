@@ -97,7 +97,10 @@ views at the same zoom. Record heights separately from plan distances.
   (life.js → `LIFE_SIZE`, set nearer the tee by `near` in `courses.dress`),
   every particle (groundfx.js / sandfx.js, `GROUND_FX.REAL`), the tracer's
   near fade (`TRACER.REAL_NEAR`) and the zoom (`REAL_ZOOM_M`, 30 m back at
-  most). A new prop or effect on a real hole needs the same.
+  most), the green read's arrows (`GREEN_READ_REAL`, one every ~6 m, was
+  ~38 m: none showed on a real green) and how a rolling ball stops
+  (`REAL_STOP_SPEED`: the long game's stopped a putt dead at 1.3 m/s;
+  v1.427.0). A new prop or effect on a real hole needs the same.
 - **Bunkers**: the stand-in hole a real course's `lips()` is called with
   carries `estate.real`, so `pits()` measures slopes against
   `CONFIG.REAL_HOLD` and may dig as shallow as `PIT.realMin` (35 cm); a traced
@@ -193,7 +196,7 @@ words are `G3.REAL_QUALITY` in `courses.js`.
 generated ones are too bad"), dev mode or not. A quality-1 course is played
 only from the Dev menu's **Map tester** (the owner: "Only launch untested maps
 from within the new map tester"; `game.js → hiddenRaw`, `drawTester`), or by
-`?course=<id>`. Raising a course to 2 is what releases it.
+`?course=<id>`. Raising a course to 2 is what releases it — and the title screen's caddie demo skips them too (`G3.inDemo`; the owner, 2026-12-17: "remove the level 1 non finished real courses from the demo").
 
 Raise the number only when every hole of the course meets the row. A course
 at 2 that has one hole still straight off the pipeline is a 1. Say what moved
@@ -303,6 +306,20 @@ club gets it free:
   start past its end, and the whole hole went white (Halmstad). The
   renderer now keeps the start short of the end. Only the screenshots
   showed this one.
+
+### The detail grid (v1.430.0)
+
+The owner: "I want finer quality, but we can have smoother geometry where it
+doesn't matter … fairways, adjacent to fairway and greens should be high
+res". A club's height grid is one cell a unit (5.5 m) to keep the page
+light, so `auto-course.mjs` also bakes `detail`: a grid at half the cell
+holding only the scan's relief the coarse grid lost (the scan at the fine
+spacing less the coarse scan read back), full within 5 units of mown
+ground, a green or a tee, eased out over 3 more, and zero on levelled
+greens and tees and in the border fade. int8 at 0.004 units. `autoGround`
+adds it to the coarse field and draws tiles that carry any of it at its
+spacing. It recovers 0.05–0.09 m rms near play on the first five clubs and
+costs 16–31 KB gzipped a club (mostly zeros).
 
 ### A club OSM has not mapped: trace it from the club's course guide
 
@@ -420,6 +437,55 @@ Sveg stand clear of the floor, so they never showed it. To look for it on a
 new club, render an eye view over its lowest green
 (`turntable.html?…&views=eye&eye=x,y,z&at=x,y,z`).
 
+### Reading Lantmäteriet's aerial photo
+
+Every club in Sweden is on it, so this is the pass that takes a traced or
+OSM course closer to the ground as it is (first done on Sönnertorp,
+v1.427.0). Ortofoto is 0.16 m, CC BY 4.0 (EU High Value Data), flown every
+few years; the owner's Geotorget account has **Ortofoto Nedladdning** since
+2026-12-17, so the same login as the laser works (the cloud proxy adds it
+for dl1.lantmateriet.se; locally `~/.netrc`). **It shows people, cars and
+homes**: its terms are the ones for products with personal data. Keep every
+PNG in scratch and commit only coordinates read off it.
+
+1. **Find the flight**: `https://api.lantmateriet.se/stac-bild/v1/search?bbox=W,S,E,N`
+   (WGS 84) lists items per 2.5 km sheet and year; take the newest
+   `orto-*` flown in leaf-off spring if there is a choice (April: the hay
+   rough is bleached and the mown grass stands out). Each item's `data`
+   asset is a 640 MB cloud-optimised GeoTIFF.
+2. **Read only the course**: `python3 -I tools/trace-kit/cogwin.py <tif url> E0 N0 E1 N1 1 out.png`
+   (SWEREF 99 TM, level 1 = 0.32 m) fetches just those tiles over range
+   requests and writes the origin beside it. A course spanning two sheets
+   is two calls, pasted side by side. Needs `tifffile`, `imagecodecs`,
+   `scipy` and `scikit-image` from PyPI.
+3. **Read greens, tees and bunkers by eye**, in laser px, off gridded
+   close-ups. Colour does not tell sand from April hay (both about L 160),
+   so a sand detector finds rough; eyes find every trap in minutes. Write
+   them into the club's `photo.json` with the photo's origin and ponds.
+4. **Fairways from the mown grass**: `tools/trace-kit/photo-fairways.py`
+   keeps what is greener than hay, smooth and lighter than wood
+   (G−R > 11, local spread < 9, lightness < 116), drops ponds (they pass
+   as fairway on colour; the laser grid had returns over them too), gives
+   each pixel to the nearest hole line within 30 m, and keeps the patches
+   that touch it. Re-run the club's `make-trace.py` after it. In April the
+   mown band is fairway and first cut together, so the fairways come out
+   generous; par 3s keep their apron (`skip=`).
+5. Check it over the photo before baking, the way the trace was checked
+   over the map: a hole line that misses its fairway band is a hole drawn
+   wrong. Sönnertorp's routing held; only 10's tee was moved.
+
+**The ground model is the laser ground, already made** (checked
+2026-12-17, the owner asked whether it is a better floor). Lantmäteriet's
+Markhöjdmodell (`stac-hojd/v1`, collection `dtm-cog`, 1 m, one GeoTIFF per
+25 km² sheet; `cogwin.py` reads it as heights to an `.npy`) against the
+ground the pipeline grids from the 2025 laser points at Sönnertorp: mean
+difference 0.00 m, spread 0.03 m, 98% within 0.1 m, worst 0.58 m, though
+the model is dated 2020. So it is no more exact. It would save
+downloading and decoding the point cloud for the ground (the laser would
+still be needed for trees), and it fills under buildings and water. What
+the floor in the game shows is set by the game's own grid (one height per
+5.5 m), not by the source.
+
 ## Byvallen, Svegs GK
 
 All nine share `svegGround()`. The [scorecard](README.md#home-turf-real-holes-v13990)
@@ -449,7 +515,30 @@ repository root. It uses the processed `laser-forest/data/byvallen.bin`.
 Only to regenerate that input, run `node tools/bake-byvallen.mjs <local-tile>`
 against the original COPC file. Run the Laser Forest suite as well.
 The golf bake fits flat green and tee interiors, limits fairway grades, and
-fades the boundary to meet the surround. The 155 overlapping discs trace
+fades the boundary to meet the surround.
+
+**Keeping the scan's shape (v1.428.0).** The owner: "I want finer quality,
+but we can have smoother geometry where it doesn't matter … there is a
+crease / lower ground left to the hole on map 1 … that is now mostly flat",
+and "I want the geometry". Three things in the bake had planed it, all
+left from when the course was played at 2.5× height:
+
+- a full 3×3 blur over every height (now a third of it: `--smooth 0.35`);
+- a slope limit on all ground of 0.5 baked, a true 0.2, which shaved every
+  bank and crease steeper than that (now `--talus 1.125`, a true 0.45,
+  under `REAL_HOLD.rough`), and fairways held to a true 0.096 (now
+  `--mown 0.45`, a true 0.18, under `REAL_HOLD.fairway`);
+- a box, x 11–30 and z 10–25, held nearly flat for three hand-drawn swale
+  troughs on 7, right on the real crease beside 1. Box and troughs are gone;
+  the ditch on 9 keeps its box.
+
+Measured against the scan (local relief: height less a 22 m blur, inside
+the stakes), the ground was 0.35 m rms off and is 0.14 m now; the worst
+10 × 10 block went from 1.12 m to 0.58 m, and what remains is the levelled
+greens and tees. At 2.5× (`?relief=built`) a few fairway cells are now
+steeper than they hold. The renderer draws ground within four units of a
+fairway, five of a green or tee, at the grid's 0.5 (2.75 m) and the rest of
+the estate at 1.0. Bot with hands, 8 rounds: 41.0 before, 40.5 after. The 155 overlapping discs trace
 about 91% of the mown mask. The correction for 2 replaces four discs with
 ten, giving 161 on the same ground. Green
 tiers and sand sit above this paint in the surface lookup.
@@ -540,7 +629,9 @@ acceleration until its centre is below the rim (`REAL_PUTT`). That matches
 the drop speed relative to putter power without changing the run to the
 hole. The ball must still cross the lip and stay down. Check firm putts
 at 60 Hz (play) and 120 Hz (simulation), including a near miss on each
-side. The flag, cup geometry and green friction stay the same.
+side. The flag, cup geometry and green friction stay the same; only the
+speed a ball is called at rest is real-course (`REAL_STOP_SPEED`), which
+adds about 0.3 m of roll-out, so the putter's power is 5.51 for 22 m.
 
 The default follow camera sits about 3 m from the ball on an open
 fairway and moves in to about 1.9 m for putts inside 2 m (`REAL_M.SEAT`,
@@ -634,20 +725,20 @@ scorecard (`Scorekort.pdf`) gives par and the 54/42 tee lengths; the local
 rules give out of bounds on the left walls of 1 and 7 and the right of 11,
 and a power line over 6 and 7.
 
-| Hole | Par | 54 tee | Traced | Plays |
+| Hole | Par | 54 tee | Traced (v1.427.0) | Plays |
 | --- | --- | --- | --- | --- |
-| 1 | 4 | 325 | 331 | north-west from the car park, over the road, out of bounds left |
+| 1 | 4 | 325 | 334 | north-west from the car park, over the road, out of bounds left |
 | 2 | 4 | 368 | 345 | north-north-east up the walled strips |
-| 3 | 5 | 438 | 466 | south-south-west from the top corner |
-| 4 | 3 | 167 | 181 | north-north-east |
-| 5 | 4 | 235 | 221 | north-east |
-| 6 | 4 | 281 | 305 | south-west round the inside of the arc, past the ditch |
-| 7 | 4 | 334 | 325 | north then east round the outside of the arc, out of bounds left |
-| 8 | 5 | 457 | 457 | south from the top corner |
-| 9 | 3 | 103 | 88 | west |
-| 10 | 3 | 135 | 116 | south over the pond |
-| 11 | 4 | 280 | 281 | north-east past the second pond, out of bounds right |
-| 12 | 4 | 287 | 297 | south, home to the clubhouse |
+| 3 | 5 | 438 | 459 | south-south-west from the top corner |
+| 4 | 3 | 167 | 161 | north-north-east |
+| 5 | 4 | 235 | 219 | north-east |
+| 6 | 4 | 281 | 299 | south-west round the inside of the arc, past the ditch |
+| 7 | 4 | 334 | 329 | north then east round the outside of the arc, out of bounds left |
+| 8 | 5 | 457 | 445 | south from the top corner |
+| 9 | 3 | 103 | 110 | west |
+| 10 | 3 | 135 | 128 | south over the pond |
+| 11 | 4 | 280 | 269 | north-east past the second pond, out of bounds right |
+| 12 | 4 | 287 | 295 | south, home to the clubhouse |
 
 What was new about it, for the next club:
 
@@ -665,16 +756,16 @@ What was new about it, for the next club:
   (`trace-kit/sonnertorp/snap.json`), with `trace-kit/pads.py`.
 - **The intensity and relief images are row-0-south.** Draw them through
   `np.flipud` (relief.py does). An unflipped render cost a pass here.
-- **Lantmäteriet's aerial photos** (ortofoto, 0.16 m, CC BY 4.0 as EU High
-  Value Data) are listed at `https://api.lantmateriet.se/stac-bild/v1/search?bbox=W,S,E,N`
-  (allowed in the cloud environment since 2026-12-17): Sönnertorp has
-  flights of 2022, 2024 and 2026-04-23, as cloud-optimised GeoTIFFs on
-  dl1.lantmateriet.se. The owner's Geotorget login gets 403 on them: it
-  needs the product **Ortofoto Nedladdning** applied for on Geotorget too
-  (free). The `pub/…_thumbnail.jpg` previews need no login but are 256 px
-  for 2.5 km, too coarse to trace on. The same catalogue has a surface
-  model from the photos (`orto-dsm-cog`, "Sant ortofoto"). Reading the
-  GeoTIFFs needs `tifffile` and `imagecodecs` from PyPI.
+- **The aerial photo pass (v1.427.0)** — §8 → "Reading Lantmäteriet's
+  aerial photo" has the recipe. Off the 2026-04-23 flight: all twelve greens
+  moved to where they are (3, 4, 8 and 9 by 10–20 m), 16 real bunkers in
+  place of the twelve made-up ones (two on 8's fairway, one on 3's, both of
+  10's), ten fairways traced from the mown grass (9 and 10 are par 3s and
+  keep an apron), and 10's tee put on the round tee north-west of the pond,
+  which makes it 128 m over the water's corner (card 135; the map's tee gave
+  116). The photo also shows a green with a bunker at the top corner (laser
+  px 730, 169) that the 2019 map does not have; it is left out until a
+  newer card says which hole it serves.
 - **Two wind turbines stand on the south-west edge** (OSM nodes 2819396196
   and 2819397050: Vestas V39, 60 m to the hub, 39 m rotor), about 60 m
   from 1's green and by 4's tee. Since v1.425.0 the pipeline reads every
@@ -685,8 +776,9 @@ What was new about it, for the next club:
   the laser's "tree" at its foot, and `render.addTurbine` draws it life size
   with the rotor turning (`R.rotors`). Båstad has two in OSM, but outside
   its ground.
-- The map draws no bunkers. Each green has one game bunker, front left or
-  right by turns, until a hole-by-hole source turns up.
 
-`tools/trace-kit/sonnertorp/` has the fit, the hole lines and
-`make-trace.py` (`python3 -I make-trace.py ../../traces/sonnertorp.json`).
+`tools/trace-kit/sonnertorp/` has the fit, the hole lines, what was read
+off the photo (`photo.json`, `photo-fairways.json`) and `make-trace.py`
+(`python3 -I make-trace.py ../../traces/sonnertorp.json`). Still quality 1:
+the photo pass is half of quality 2; the other half is `par-check.mjs` and
+`human-check.mjs` on every hole.

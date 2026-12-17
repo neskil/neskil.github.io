@@ -1189,6 +1189,8 @@
         state.phase = 'rolling';
         aimTurn = null;
         state.rollTurnRate = 0;
+        // A putt that misses turns round on PUTT_TURN_MAX, not the flight cap.
+        state.puttTurn = state.club && state.club.id === 'putter';
         simAcc = 0;
         // The ball's path through this shot, for the drop (penalty card).
         var tb = state.world.ball;
@@ -4013,7 +4015,7 @@
         var step = Math.min(Math.abs(diff) * ease, (landed ? 1.85 : 2.1) * dt);
         if (cupOrbit(h)) {
             if (dt <= 0 || (look && look.live)) return;
-            var want = R.cupTurnRate(diff, rate, dt);
+            var want = R.cupTurnRate(diff, rate, dt, state.puttTurn);
             state.rollTurnRate = Math.sign(want) * Math.min(Math.abs(want), step / dt);
             state.aim.yaw += state.rollTurnRate * dt;
             return;
@@ -4032,10 +4034,10 @@
         // briefly so the player sees where the ball finished.
         // Leave small adjustments (including almost pure tilt) on the
         // usual smoothstep if its peak speed and acceleration already fit.
-        var angle = Math.abs(to - state.aim.yaw), F = C.LONG_CAM.FLY;
+        var angle = Math.abs(to - state.aim.yaw), F = R.turnLimits(state.puttTurn);
         var orbit = cupOrbit(state.world.hole) && angle > 1e-5 &&
-            (!!state.rollTurnRate || 1.5 * angle > F.TURN_MAX * tm.dur ||
-             (F.TURN_ACC > 0 && 6 * angle > F.TURN_ACC * tm.dur * tm.dur));
+            (!!state.rollTurnRate || 1.5 * angle > F.max * tm.dur ||
+             (F.acc > 0 && 6 * angle > F.acc * tm.dur * tm.dur));
         var rate = orbit ? state.rollTurnRate || 0 : 0;
         state.rollTurnRate = 0;
         aimTurn = { from: state.aim.yaw, to: to, t: 0, dur: tm.dur, delay: rate ? 0 : tm.delay, set: state.aim.yaw,
@@ -4059,7 +4061,7 @@
         if (aimTurn.orbit) {
             if (look && look.live) { aimTurn = null; return; }
             var left = aimTurn.to - state.aim.yaw;
-            aimTurn.rate = R.cupTurnRate(left, aimTurn.rate, dt);
+            aimTurn.rate = R.cupTurnRate(left, aimTurn.rate, dt, state.puttTurn);
             var remaining = left - aimTurn.rate * dt;
             e = Math.abs(remaining) < 1e-8 ? 1 : 1 - remaining / span;
             // A tiny amount of yaw left at rest must not snap the pitch.
@@ -4290,7 +4292,7 @@
            Autoplay included, since the replay holds the frame and the walk
            waits on it, but not the demo, which has nobody watching it. After
            that, as often as anybody asks. */
-        var taped = t.kind === 'ace' && G3.replay && G3.replay.playable(G3.replay.finish(tape), hole);
+        var taped = replayWorth(hole, t.kind) && G3.replay.playable(G3.replay.finish(tape), hole);
         $('banner-replay').hidden = !taped;
         if (taped && !demo) {
             var at = state.holeIndex, course = state.course;
@@ -4324,14 +4326,21 @@
         if (!state || !state.course) return false;
         if (state.course.isRange) return true;
         var hole = state.course.holes[state.holeIndex];
-        return S.term(state.strokes, hole.par).kind === 'ace';
+        var kind = S.term(state.strokes, hole.par).kind;
+        // On a real course an ace is rare enough that an eagle or better
+        // goes off too (the owner, 2026-12-17).
+        return kind === 'ace' || (kind === 'great' && G3.realHole(hole));
     }
 
     // Will the ball that just dropped be replayed? (holeComplete's own test, asked early.)
     function aceReplayAhead() {
         if (demo || !state || state.course.isRange || !G3.replay) return false;
         var hole = state.course.holes[state.holeIndex];
-        return S.term(state.strokes, hole.par).kind === 'ace' && G3.replay.playable(tape, hole);
+        return celebrates() && replayWorth(hole, S.term(state.strokes, hole.par).kind) && G3.replay.playable(tape, hole);
+    }
+    // Will it be shown again at all (an ace, or on a real course a birdie or a long one)?
+    function replayWorth(hole, kind) {
+        return !!(G3.replay && G3.replay.worth(tape, hole, kind));
     }
 
     // The replay did not get as far as the drop: the celebration goes off now, over the real cup.
@@ -4362,7 +4371,10 @@
             struck: false,
             banner: typeof banner === 'string' ? banner : $('banner').className,
             ball: ball,
-            world: { hole: hole, ball: ball, time: ball.time, moving: false, sunk: false }
+            // `origin` for the tracer (render.js stepTracer), which reads it on
+            // a long hole: a real course's birdie putt was the first such replay.
+            world: { hole: hole, ball: ball, time: ball.time, moving: false, sunk: false,
+                     origin: { x: ball.x, y: ball.y, z: ball.z } }
         };
         R.state.lastBall.set(ball.x, ball.y, ball.z);
         $('banner').className = 'banner';
@@ -5342,7 +5354,9 @@
         }
         var tw = pinTag.w, th = pinTag.h, m = 10;
         // The tag sits over the point, its arrow on it; clamped inside the screen.
-        var tx = p.x - tw / 2, ty = p.y - th - 8;
+        // Clear of the top of the stick and the cloth beside it (the owner,
+        // 2026-12-17: "a bit above the actual flag"); it was 8 px.
+        var tx = p.x - tw / 2, ty = p.y - th - 20;
         var cx = Math.max(m, Math.min(p.w - tw - m, tx)), cy = Math.max(m + 84, Math.min(p.h - th - m - 120, ty));
         if (!p.ahead) cy = p.h - th - m - 120;
         var dx = p.x - (cx + tw / 2), dy = p.y - (cy + th), turn = 0;
@@ -10607,6 +10621,7 @@
         // (R.cam.view), and the renderer puts the two together.
         R.cam.yaw = state.aim.yaw;
         R.cam.cupOrbit = !!(state.rollTurnRate || (aimTurn && aimTurn.orbit));
+        R.cam.puttTurn = R.cam.cupOrbit && !!state.puttTurn;
         // One object, refilled: the renderer reads it within the call and the
         // preview compares its fields against the last frame's, so handing it a
         // fresh literal every frame was sixty allocations a second for nothing.

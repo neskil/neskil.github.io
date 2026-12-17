@@ -4311,7 +4311,7 @@
         var k = B.open01;
 
         var at = bagSpot(camera, aspect);
-        var depth = B.cornerDepth || 1;
+        var depth = groundSafe(camera, at, B.cornerDepth || 1);
         var cx = at.x * depth, cy = at.y * depth, cz = at.z * depth;
         var shutScale = BAG_SCALE * depth;
         put(B.rig, camera, cx, cy, cz, shutScale, TWIST * B.side, 0.1);
@@ -4445,6 +4445,26 @@
         return { left: c((x0 + 1) / 2), right: c((x1 + 1) / 2), top: c((1 - y1) / 2), bottom: c((1 - y0) / 2) };
     }
 
+    /* The shut bag stands in the world in front of the eye, so with the
+       camera low over a rise its foot went into the ground (the owner,
+       2026-12-17: "the bag keeps clipping into the ground"). Pulled along
+       its own ray towards the eye, at the same size on screen, until its
+       foot clears the ground under it by a share of its height. */
+    var _gs = new THREE.Vector3();
+    function groundSafe(camera, at, depth) {
+        if (!B.groundAt || B.open01 > 0.002) return depth;
+        _gs.set(at.x, at.y, at.z).applyQuaternion(camera.quaternion);
+        var m = BAG_SCALE * 0.25, d = depth, i, g;
+        for (i = 0; i < 3; i++) {
+            g = B.groundAt(camera.position.x + _gs.x * d, camera.position.z + _gs.z * d);
+            if (g == null || !(m - _gs.y > 0)) break;
+            var fit = (camera.position.y - g) / (m - _gs.y);
+            if (!(fit < d)) break;
+            d = Math.max(0.1, fit);
+        }
+        return d;
+    }
+
     function put(rig, camera, x, y, z, scale, twistY, twistX) {
         _off.set(x, y, z);
         _off.applyQuaternion(camera.quaternion);
@@ -4530,11 +4550,12 @@
         lights.scale.copy(rig.scale);
     }
 
-    function update(dt, camera, aspect, real) {
+    function update(dt, camera, aspect, real, groundAt) {
         if (!B.ready) return;
         // At the closer real-course seat the terrain can hide the closed
         // bag. Move its whole rig towards the eye at constant screen size.
         B.cornerDepth = real ? 0.2 : 1;
+        B.groundAt = groundAt || null;
         glowTick(dt);
         eyeTick(dt);
         fineShells(B.expanded || B.open01 > 0.002);
