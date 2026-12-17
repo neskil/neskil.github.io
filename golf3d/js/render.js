@@ -1863,6 +1863,7 @@
     // indexed BufferGeometry (all pieces share the same material).
     function mergePlacedGeos(parts, shiftX, shiftY, shiftZ) {
         var verts = 0, idx = 0, i, k, p, g, pos, nor, uv, ix;
+        var rim;
         for (i = 0; i < parts.length; i++) {
             g = parts[i].geo;
             pos = g.attributes.position;
@@ -1875,6 +1876,10 @@
         for (i = 0; i < parts.length; i++) {
             p = parts[i]; g = p.geo;
             pos = g.attributes.position; nor = g.attributes.normal; uv = g.attributes.uv; ix = g.index;
+            if (g.attributes.fwyRim) {
+                if (!rim) rim = new Uint8Array(verts);
+                rim.set(g.attributes.fwyRim.array, at);
+            }
             var dx = p.x - sx, dy = p.y - sy, dz = p.z - sz;
             for (k = 0; k < pos.count; k++) {
                 P3[(at + k) * 3] = pos.getX(k) + dx;
@@ -1899,6 +1904,7 @@
         out.setAttribute('position', new THREE.BufferAttribute(P3, 3));
         out.setAttribute('normal', new THREE.BufferAttribute(N3, 3));
         out.setAttribute('uv', new THREE.BufferAttribute(U2, 2));
+        if (rim) out.setAttribute('fwyRim', new THREE.BufferAttribute(rim, 1, true));
         out.setIndex(new THREE.BufferAttribute(I, 1));
         out.computeBoundingSphere();
         return out;
@@ -2194,6 +2200,9 @@
         shader.fragmentShader = SH.CUP_FS_HEAD +
             shader.fragmentShader.replace('#include <clipping_planes_fragment>',
                 '#include <clipping_planes_fragment>\n' + SH.CUP_FS_BODY);
+        if (this.defines && this.defines.FWY_RIM !== undefined) {
+            shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', SH.RIM_TINT);
+        }
     }
 
     /* Where the cup's mouth is, for both splices. Off (w 0) until a hole with
@@ -2233,11 +2242,11 @@
        lines a bit? smooth them"). Physics keeps the discs; this is paint.
 
        The discs' distance field is merged with a smooth minimum, which
-       fills each notch with a fillet, and the rough out to FWY_FEATHER past
-       that rounded outline is mown down to a first cut: the fairway's colour,
-       thinner blades, no forest floor (shaders.js → the turf). One texture
-       per set of discs, shared by every hole on the estate. */
-    var FWY_CELL = 0.2, FWY_FILLET = 1.6, FWY_FEATHER = 0.9;
+       fills each notch with a fillet. A single ramp runs from FWY_INNER
+       inside that outline to FWY_FEATHER into the rough, fading the mower
+       bands, colour and blade coverage together. The discs and the rough
+       share one texture across the estate. */
+    var FWY_CELL = 0.2, FWY_FILLET = 1.6, FWY_FEATHER = 1.7, FWY_INNER = 0.85;
     var fwyEdge = { key: null, tex: null, box: null };
     function syncFairwayEdge(hole) {
         var discs = ((hole && hole.pads) || []).filter(function (p) { return p.fairwayPaint && p.r; });
@@ -2271,8 +2280,9 @@
             });
             var rgba = new Uint8Array(nx * nz * 4);
             for (var n = 0; n < nx * nz; n++) {
-                // 1 on the fairway and in its fillets, easing to 0 a feather out.
-                var t = Math.min(1, Math.max(0, d[n] / FWY_FEATHER)), v = 1 - t * t * (3 - 2 * t);
+                // Keep the inside of the ramp too. The shader eases it once,
+                // after adding the same grass noise on both sides of the cut.
+                var v = Math.min(1, Math.max(0, (FWY_FEATHER - d[n]) / (FWY_FEATHER + FWY_INNER)));
                 rgba[n * 4] = Math.round(v * 255); rgba[n * 4 + 3] = 255;
             }
             if (fwyEdge.tex) fwyEdge.tex.dispose();
@@ -2286,6 +2296,22 @@
         }
         R.fwyMap.value = fwyEdge.tex;
         R.fwyBox.value.set(fwyEdge.box[0], fwyEdge.box[1], fwyEdge.box[2], fwyEdge.box[3]);
+    }
+
+    // Bake the inner ramp once on the bed. Its shell clones inherit a byte
+    // per vertex instead of sampling the map per pixel on every layer.
+    // Tees share fairway batches but keep zero rim weight.
+    function fairwayRim(geo, pad, cx, cz) {
+        var pos = geo.attributes.position, rim = new Uint8Array(pos.count);
+        if (pad.fairwayPaint) {
+            var map = fwyEdge.tex.image, box = R.fwyBox.value;
+            for (var i = 0; i < pos.count; i++) {
+                var x = Math.floor((pos.getX(i) + cx - box.x) * box.z * map.width);
+                var z = Math.floor((pos.getZ(i) + cz - box.y) * box.w * map.height);
+                rim[i] = 255 - map.data[4 * (z * map.width + x)];
+            }
+        }
+        geo.setAttribute('fwyRim', new THREE.BufferAttribute(rim, 1, true));
     }
 
     /* Strata: the cut earth banded by height, for a theme that names its beds
@@ -2386,6 +2412,7 @@
     }
 
     function buildSurfaces(theme) {
+        var traced = grassStyle === GRASS.real && R.fwyBox.value.z > 0;
         var wet = R.weather ? (R.weather.wet || 0) : 0;
         var tex = TX.surfaces(theme);
         // Wet ground is darker ground, whatever it is made of.
@@ -2496,6 +2523,7 @@
         };
 
         top.green.userData.relief = RELIEF.green;
+        if (traced) fairway.defines = { FWY_RIM: '' };
 
         // Every top keeps the cup open (cupHoleShader) — except the grid's
         // glass, which has a splice of its own and is never cut for a cup.
@@ -2640,8 +2668,8 @@
                 });
                 mat.defines = { TURF_A2C: '' };
                 if (kind === 'rough' && grassStyle === GRASS.real) mat.defines.REAL_ROUGH = '';
-                // Off (fwyBox 0) on any hole without traced fairway discs.
-                if (kind === 'rough') mat.defines.FWY_EDGE = '';
+                if (traced && kind === 'rough') mat.defines.FWY_EDGE = '';
+                if (traced && kind === 'fairway') mat.defines.FWY_RIM = '';
                 /* What that layer has to be multiplied by to arrive at the
                    stack's far colour, which is the only way a per-layer
                    material can converge on a colour that is not its own. */
@@ -2670,10 +2698,12 @@
             // lying flat, so its roots are taken from higher in the stack.)
             out.root = shade(0.45);
             out.tip = shade(0.95);
+            out.mean = mean;
             return out;
         }
 
         R.surf = {
+            traced: traced,
             pads: pads,
             // The cut earth under a pad, shared by every pad on the hole — and
             // by the skirt under a piece of terrain, which is the same stuff.
@@ -2689,14 +2719,15 @@
                 fairway: shells('fairway', TX.shellFor('fairway'),
                     new THREE.Color(theme.grass[1]).multiplyScalar(0.84).getStyle(),
                     SHELL_LAYERS, TX.MOW_WIDE, 0, theme.tallhed ? 1 : 0),
-                /* And none on the rough. It was mown in the same stripes as
+                /* Only the feathered first cut takes any stripe on the rough.
+                   It was mown in the same stripes as
                    the fairway until v1.134.1, which on the long game striped
                    every rectangle of property from stake to stake, so the one
                    shape a hole is played on — the fairway's mown edge,
                    wandering through the rough (courses `mow`) — was the one
                    shape you could not see from anywhere. */
                 rough: shells('rough', TX.shellFor('rough'), theme.rough || '#3c6b34',
-                    SHELL_LAYERS, 0, 0.6, theme.tallhed ? 2 : 0)
+                    SHELL_LAYERS, traced ? TX.MOW_WIDE : 0, 0.6, theme.tallhed ? 2 : 0)
             },
             fins: {},
             walls: {
@@ -2815,17 +2846,17 @@
         ['green', 'fairway', 'rough'].forEach(function (k) {
             R.surf.fins[k] = finMaterial(R.surf.shells[k]);
         });
-        // What the rough's blades are multiplied by where they become the
-        // fairway's first cut (syncFairwayEdge): layer by layer, so the
-        // feathered rough lands on the fairway's own colour, not near it.
-        var fw = R.surf.shells.fairway, rg = R.surf.shells.rough;
-        rg.forEach(function (m, i) {
-            var a = rg[i].color, b = (fw[i] || fw[fw.length - 1]).color;
-            m.userData.fwyTint = new THREE.Vector3(
-                Math.min(2.5, b.r / Math.max(a.r, 1e-3)),
-                Math.min(2.5, b.g / Math.max(a.g, 1e-3)),
-                Math.min(2.5, b.b / Math.max(a.b, 1e-3)));
-        });
+        // Match the two stacks at their mean shades. Tinting by the ratio
+        // of individual layers makes Low's second layer and High's sixth
+        // disagree once shellFar has resolved each to its own distant colour.
+        if (traced) {
+            var fw = R.surf.shells.fairway, rg = R.surf.shells.rough;
+            var a = rg.mean, b = fw.mean;
+            var ratio = new THREE.Vector3(b.r / a.r, b.g / a.g, b.b / a.b).clampScalar(0.4, 2.5);
+            var inverse = new THREE.Vector3(1, 1, 1).divide(ratio);
+            rg.forEach(function (m) { m.userData.fwyTint = ratio; });
+            fw.forEach(function (m) { m.userData.fwyTint = inverse; });
+        }
     }
 
     /* A box, as two things to draw rather than six.
@@ -4030,6 +4061,7 @@
         geo.setIndex(idx);
         geo.computeVertexNormals();
         if (pad.fairwayPaint) fieldNormals(geo, pad, cx, cz);
+        if (pad.kind === 'fairway' && R.surf.traced) fairwayRim(geo, pad, cx, cz);
         return geo;
     }
 
@@ -7737,8 +7769,7 @@
            smoothly into LOD 1 across a 20 u (~110 m) band updated every frame
            on the GPU — zero popping, zero alpha-sorting artifacts, zero shadow
            pops (the sun shadow box sits well inside rIn).
-       Grass shell LOD collapses layers past 26 u (past TURF_LOD.far where
-       blades are already a solid mat), so there is zero visible seam. */
+       Grass shells use the separate distance and quality limits in lodProfile. */
     var LOD_U = {
         a: { value: new THREE.Vector2(0, 0) },
         b: { value: new THREE.Vector2(0, 0) },
