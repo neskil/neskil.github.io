@@ -307,6 +307,20 @@ club gets it free:
   renderer now keeps the start short of the end. Only the screenshots
   showed this one.
 
+### The detail grid (v1.430.0)
+
+The owner: "I want finer quality, but we can have smoother geometry where it
+doesn't matter … fairways, adjacent to fairway and greens should be high
+res". A club's height grid is one cell a unit (5.5 m) to keep the page
+light, so `auto-course.mjs` also bakes `detail`: a grid at half the cell
+holding only the scan's relief the coarse grid lost (the scan at the fine
+spacing less the coarse scan read back), full within 5 units of mown
+ground, a green or a tee, eased out over 3 more, and zero on levelled
+greens and tees and in the border fade. int8 at 0.004 units. `autoGround`
+adds it to the coarse field and draws tiles that carry any of it at its
+spacing. It recovers 0.05–0.09 m rms near play on the first five clubs and
+costs 16–31 KB gzipped a club (mostly zeros).
+
 ### A club OSM has not mapped: trace it from the club's course guide
 
 Äppelgårdens GK (started v1.411.3, not baked yet) is the first. OSM has its
