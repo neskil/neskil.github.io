@@ -240,6 +240,48 @@ batch", run the pipeline on each, ship them at 1 together, set each row to
 no hole lines drops to a hand trace and the next row moves up. When the
 owner names a club, it goes to the top.
 
+### Home Turf feedback queue (the owner, v1.418–v1.422) — open items
+
+The owner: "Remember all my feedback." Everything they have raised about
+playing the real courses and not yet fixed, newest at the bottom. Strike an
+item through with the version that fixed it; don't delete it. Gate every fix
+on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
+
+1. **Effects are not scaled for life size.** "The particle effects are not
+   scaled for the real courses and a lot of other effects": divots, sand
+   spray, splashes, landing puffs, the tracer's width and anything else sized
+   for the old ball. Size each off `G3.ballR(hole)` on a real hole.
+2. **The flyover draws shadows wrong** on a real course (the intro orbit,
+   flyover.js / render.js shadow camera fit).
+3. **The camera that lines up over the tee shot is bad** — the address
+   framing / aim-line camera on the tee (owner: "the camera to align over
+   the tee shot was bad").
+4. **Bunkers: grass grows over them and they have no proper depth yet.**
+   The turf shells are drawn over sand, and the dug pit (`courses.pits`) is
+   too shallow at life size.
+5. **Sveg's tee boxes are too big and the props too small**: "the scale still
+   feels off, tee box too big and the props too small there." Life-size tee
+   pads and tee markers (and other props: benches, signs, ball washers).
+6. **Zoom and pinch to zoom look unrealistic**: "The zoom is a bit weird.
+   Makes everything look unrealistic sometimes for the pinch to zoom." The
+   lens and the pinch range on a real course should stay at a real camera's
+   focal length; move the camera instead of zooming the lens.
+7. **The flag marker should be better** (the ≈ m pin tag and the flag itself).
+8. ~~The flag distance tag comes up too early~~ — v1.422.0 waits for the
+   camera to settle on a real course (render.js `camSettled`).
+9. **Weird rotation near the flag** — v1.422.0 caps the view's angular
+   acceleration (`FLY.TURN_ACC`); check with the owner whether it is gone.
+   Suspect: the follow seat behind a rolling ball faces the cup, and swings
+   fast as the ball passes close to it.
+10. **Black screen after a while** (v1.418.4, a lob from the rough; bunker lip,
+    decor and the flag still drawn). Not reproduced headlessly: no leak, no
+    context loss seen. Ask whether it follows switching apps or locking.
+11. **Camera (in progress, the owner tunes it)**: the planned flight camera
+    and the camera panel's Real courses section (README → "The dev camera
+    panel"). The owner's sketch (v1.422.0) is what Ride the path implements:
+    behind the ball along the path, facing down it, turning into a curve
+    early, lens open in flight and closing at the landing.
+
 ## 0. Sculpted greens — Augusta-style (the owner's ask)
 
 The owner: *"The widen green is like cheating. I want sculpted greens. Think Augusta style! Don't just do blanket circle enlargement. I want character and uniqueness. Start with one green, a short hole where the green matters, so you create an example for future work."*
