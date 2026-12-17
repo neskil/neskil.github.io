@@ -1712,7 +1712,7 @@
                     var list = [], keys = {}, d, last = null, repeat = false, sameKind = false,
                         total = 0, j, kindOf = {}, perKind = {}, shown = {};
                     G3.COURSES.forEach(function (c) {
-                        if (c.playtest) return;
+                        if (!G3.inDemo(c)) return;
                         assert('the demo count matches the built scorecard for ' + c.id,
                             G3.holeCount(c) === c.holes.length);
                         kindOf[c.id] = c.group;
@@ -1767,9 +1767,15 @@
                     assert('a stored list from another build cannot jam the draw',
                         !!G3.courseById(junk.id) &&
                         junk.hole >= 0 && junk.hole < G3.courseById(junk.id).holes.length);
+                    assert('no quality-1 real course is in the demo',
+                        G3.COURSES.some(function (c) { return c.real && G3.realQuality(c) === 1; }) &&
+                        Object.keys(keys).every(function (k) {
+                            var c = G3.courseById(k.split(':')[0]);
+                            return c && !(c.real && G3.realQuality(c) < 2);
+                        }));
                     assert('the playtest draft is never in the demo',
                         G3.COURSES.every(function (c) { return !c.playtest; }) ||
-                        total === G3.COURSES.filter(function (c) { return !c.playtest; })
+                        total === G3.COURSES.filter(G3.inDemo)
                             .reduce(function (s, c) { return s + c.holes.length; }, 0));
                 })();
             })();
