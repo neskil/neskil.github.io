@@ -457,6 +457,18 @@ PNG in scratch and commit only coordinates read off it.
    over the map: a hole line that misses its fairway band is a hole drawn
    wrong. Sönnertorp's routing held; only 10's tee was moved.
 
+**The ground model is the laser ground, already made** (checked
+2026-12-17, the owner asked whether it is a better floor). Lantmäteriet's
+Markhöjdmodell (`stac-hojd/v1`, collection `dtm-cog`, 1 m, one GeoTIFF per
+25 km² sheet; `cogwin.py` reads it as heights to an `.npy`) against the
+ground the pipeline grids from the 2025 laser points at Sönnertorp: mean
+difference 0.00 m, spread 0.03 m, 98% within 0.1 m, worst 0.58 m, though
+the model is dated 2020. So it is no more exact. It would save
+downloading and decoding the point cloud for the ground (the laser would
+still be needed for trees), and it fills under buildings and water. What
+the floor in the game shows is set by the game's own grid (one height per
+5.5 m), not by the source.
+
 ## Byvallen, Svegs GK
 
 All nine share `svegGround()`. The [scorecard](README.md#home-turf-real-holes-v13990)

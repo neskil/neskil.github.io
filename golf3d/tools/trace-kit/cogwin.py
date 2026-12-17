@@ -2,7 +2,8 @@
 # Lantmäteriet's aerial photos (and height models) without the 640 MB file.
 # usage: python3 -I cogwin.py url E0 N0 E1 N1 level out.png   (SWEREF 99 TM metres)
 #   level 0 is full resolution (0.16 m for the 2026 photos), 1 is 0.32 m, ...
-#   Writes out.png (north up) and out.png.json ({E0, N1, res, w, h}).
+#   Writes out.png (north up) and out.png.json ({E0, N1, res, w, h}); a
+#   height model (one float band) is written as out.npy (metres, north up).
 # The login: in a cloud session the proxy adds it for dl1.lantmateriet.se;
 # on your own computer it is read from ~/.netrc (REAL-COURSES.md §8).
 # The photo is CC BY 4.0 but shows people and their homes: keep the PNGs out
@@ -57,17 +58,25 @@ k = p0.imagewidth / pg.imagewidth; res = px * k
 c0 = max(0, int((E0 - ox) / res)); c1 = min(pg.imagewidth, int(math.ceil((E1 - ox) / res)))
 r0 = max(0, int((oy - N1) / res)); r1 = min(pg.imagelength, int(math.ceil((oy - N0) / res)))
 tw, th = pg.tilewidth, pg.tilelength; ntx = math.ceil(pg.imagewidth / tw)
-img = np.zeros((r1 - r0, c1 - c0, 3), np.uint8)
+band = pg.samplesperpixel == 1
+img = np.full((r1 - r0, c1 - c0), np.nan, np.float32) if band else np.zeros((r1 - r0, c1 - c0, 3), np.uint8)
 for ty in range(r0 // th, (r1 - 1) // th + 1):
     for tx in range(c0 // tw, (c1 - 1) // tw + 1):
         i = ty * ntx + tx; off, cnt = pg.dataoffsets[i], pg.databytecounts[i]
         if not cnt: continue
         data = get(off, off + cnt - 1)
         a, _, _ = pg.decode(data, i, jpegtables=pg.jpegtables)
-        a = np.asarray(a).reshape(th, tw, -1)[..., :3]
+        a = np.asarray(a).reshape(th, tw, -1)
+        a = a[..., 0] if band else a[..., :3]
         y0, x0 = ty * th, tx * tw
         ys, xs = max(y0, r0), max(x0, c0); ye, xe = min(y0 + th, r1), min(x0 + tw, c1)
         img[ys - r0:ye - r0, xs - c0:xe - c0] = a[ys - y0:ye - y0, xs - x0:xe - x0]
-Image.fromarray(img).save(out)
+if band:
+    nd = getattr(pg, 'nodata', None)
+    if nd is not None: img[img == nd] = np.nan
+    img[img < -1000] = np.nan
+    out = out.rsplit('.', 1)[0] + '.npy'; np.save(out, img)
+else:
+    Image.fromarray(img).save(out)
 json.dump({'E0': ox + c0 * res, 'N1': oy - r0 * res, 'res': res, 'w': c1 - c0, 'h': r1 - r0}, open(out + '.json', 'w'))
 print(out, img.shape, 'res', res, 'origin E', ox + c0 * res, 'N', oy - r0 * res)
