@@ -2622,7 +2622,10 @@
                     var dug = P.padHeight(p, fx, fz) - P.padHeight(Object.assign({}, p, {
                         bumps: p.bumps.filter(function (q) { return !q.pit; })
                     }), fx, fz);
-                    if (dug > -A.PIT.min + 1e-6 && !pitShallow)
+                    // Home Turf is life size, where a hillside bunker is a
+                    // shallower scoop (courses.pits, PIT.realMin).
+                    var least = G3.realHole(entry.hole) ? A.PIT.realMin : A.PIT.min;
+                    if (dug > -least + 1e-6 && !pitShallow)
                         pitShallow = where + ' is dug ' + (-dug).toFixed(2);
                 });
             });
@@ -2857,12 +2860,16 @@
                     var across = Math.abs((d.x - T.x) * T.uz - (d.z - T.z) * T.ux);
                     var span = d.at ? T.teeSpan : h.estate && h.estate.teeSpan;
                     var k = kindAt(d.x, d.z), oob = P.outOfBounds(h, d.x, d.z);
+                    /* Behind the tee by 1.2 units, or by the share of that a
+                       life-size course sets its life-size furniture nearer
+                       by (courses.dress, `near`). */
+                    var behind = G3.realHole(h) ? 1.2 * 0.35 : 1.2;
                     if (KINDS.indexOf(d.kind) < 0) dressFault = where + ' is not a kind anything draws';
                     else if (!isFinite(d.x) || !isFinite(d.z)) dressFault = where + ' is nowhere';
                     else if (!k || k === 'water') dressFault = where + ' is ' + (k ? 'in the water' : 'off the ground');
                     else if (k === 'green' || k === 'sand') dressFault = where + ' stands on the ' + k;
                     else if ((d.kind === 'cart' || d.kind === 'washer' || d.kind === 'bin') &&
-                             along > -1.2 && !oob) dressFault = where + ' is in play: neither behind the tee nor out of bounds';
+                             along > -behind && !oob) dressFault = where + ' is in play: neither behind the tee nor out of bounds';
                     else if (d.kind === 'shrub' && !oob) dressFault = where + ' is in bounds';
                     else if ((d.kind === 'bench' || d.kind === 'shelter') && along > -1.2 && !oob)
                         dressFault = where + ' is in play: neither behind the tee nor out of bounds';

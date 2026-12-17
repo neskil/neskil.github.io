@@ -793,12 +793,31 @@
         RIM_SET,
         '\tvCupW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;'
     ].join('\n');
-    var CUP_FS_HEAD = 'varying vec3 vCupW;\nuniform vec4 cupHole;\n#define CUP_GROW 1.08   // not 0.99: a pale ring of bare ground showed between the cut and the liner\n';
-    var CUP_FS_BODY = CUP_TEST('vCupW');
     var RIM_TINT = [
         '#include <color_fragment>',
         '  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.78, 0.84, 0.90), smoothstep(0.0, 0.5, vRim));'
     ].join('\n');
+    /* Nothing grows over a Home Turf bunker: G of the fairway-edge texture
+       is the sand's distance field, under 0.5 inside the sand (render.js →
+       syncFairwayEdge). A ground triangle across a bunker's rim is not cut on
+       an estate (cutUnder keeps it), and a dug pit's floor curves away under
+       its flat face: its rough stood up through the sand as tufts, and the
+       slab itself showed green through the floor. So the grass layers and
+       the rough and fairway slabs (SAND_CUT) drop whatever is over the sand,
+       which is drawn whole under them. */
+    var SAND_TEST = function (pos) {
+        return [
+            '#ifdef SAND_CUT',
+            '  if (fwyBox.z > 0.0) {',
+            '    vec2 sq = (' + pos + '.xz - fwyBox.xy) * fwyBox.zw;',
+            '    if (sq.x > 0.0 && sq.x < 1.0 && sq.y > 0.0 && sq.y < 1.0 && texture2D(fwyMap, sq).g < 0.5) discard;',
+            '  }',
+            '#endif'
+        ].join('\n');
+    };
+    var CUP_FS_HEAD = 'varying vec3 vCupW;\nuniform vec4 cupHole;\n#define CUP_GROW 1.08   // not 0.99: a pale ring of bare ground showed between the cut and the liner\n' +
+        '#ifdef SAND_CUT\nuniform sampler2D fwyMap;\nuniform vec4 fwyBox;\n#endif\n';
+    var CUP_FS_BODY = CUP_TEST('vCupW') + '\n' + SAND_TEST('vCupW');
 
     // How long a rolled line stays in the grass (render.js → trackBall).
     var TRACK_LIFE = 4.5;
@@ -987,6 +1006,8 @@
         '    float sd = length(vTurf.xz - turfNest.xz - sab * st);',
         '    if (sd < turfSight.w && vTurf.y > mix(turfNest.y + turfNest.w * 0.2, turfSight.y, st)) discard;',
         '  }',
+        // No blade over a Home Turf bunker (SAND_TEST).
+        SAND_TEST('vTurf'),
         /* The ball's track (render.js → trackBall): the blades along the
            line it rolled are pressed down — to a third of their height under
            its middle, back to full at the edge of a band a little wider than

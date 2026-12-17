@@ -731,7 +731,7 @@ body.bag-right .controls { padding-left: 0; padding-right: min(26%, 220px); }
 .picker:not(.show) .picker-inspect { pointer-events: none; }
 
 /* The flag's distance tag is about the hole, which the open bag covers. */
-body.picker-open .pin-tag { visibility: hidden; }
+body.picker-open .pin-tag, body.picker-open .pin-lead { visibility: hidden; }
 
 /* The faded view controls' children turn pointer events back on for
    themselves, so the invisible pill caught the press meant for Inspect on
@@ -1974,6 +1974,37 @@ body.demo .stage .replay-tag { display: none; }
 }
 .pin-tag-flag { font-size: 0.85rem; }
 .pin-tag-dist { color: var(--ink); }
+/* Home Turf reads like a rangefinder (game.js → syncPinTag): the metres
+   exact and a size up, then the climb or drop to the green. */
+.pin-tag.real { font-size: 0.8rem; padding: 0.2rem 0.5rem 0.2rem 0.4rem; }
+.pin-tag.real .pin-tag-dist { font-variant-numeric: tabular-nums; }
+.pin-tag-rise { color: var(--ink); opacity: 0.75; font-size: 0.66rem; font-weight: 500; }
+.pin-tag-rise[hidden] { display: none; }
+/* …and, once the green is near enough for the line to be longer than the
+   tag's point, a thread from the tag down to the hole with a ring on it. */
+.pin-lead {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 4;
+    width: 1px;
+    height: 0;
+    pointer-events: none;
+    background: var(--accent);
+    opacity: 0.75;
+}
+.pin-lead[hidden] { display: none; }
+.pin-lead::after {
+    content: '';
+    position: absolute;
+    left: -4px;
+    bottom: -4px;
+    width: 9px;
+    height: 9px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+}
 /* The shot tag (game.js → syncShotTag): the same plate over the ball, carry
    and total, from touchdown until a while after it stops. */
 .shot-tag { gap: 0.3rem; }

@@ -92,6 +92,22 @@ views at the same zoom. Record heights separately from plan distances.
   orientation, mat and any other hole's furniture from the actual tee view.
 - Keep the course and hole counts and the `openHoles` floor in sync. Every course needs a flag in `flag.js`.
 - `courses.js` is one scope: prefix helpers (`svegHole`, `svegGround`).
+- **Everything is life size, so anything drawn for the long game is 5–10×
+  too big here** (v1.423.0): the tee's cart, washer and bin
+  (life.js → `LIFE_SIZE`, set nearer the tee by `near` in `courses.dress`),
+  every particle (groundfx.js / sandfx.js, `GROUND_FX.REAL`), the tracer's
+  near fade (`TRACER.REAL_NEAR`) and the zoom (`REAL_ZOOM_M`, 30 m back at
+  most). A new prop or effect on a real hole needs the same.
+- **Bunkers**: the stand-in hole a real course's `lips()` is called with
+  carries `estate.real`, so `pits()` measures slopes against
+  `CONFIG.REAL_HOLD` and may dig as shallow as `PIT.realMin` (35 cm); a traced
+  fairway disc (`fairwayPaint`) takes the hollow with the ground. The grass and
+  ground slabs over the sand are cut in the shader (`SAND_TEST`, the G channel
+  of `syncFairwayEdge`'s texture), and the sand is drawn flush (`SAND_LIFT`).
+- **Tees**: `bake-sveg.mjs` levels a teeing ground `TEE_FLAT` (1.0, 11 m
+  across), and the tee inlay (0.85) and `teeSpan` (0.55, markers 6 m apart)
+  are sized to it. The bake is reproducible: run it unchanged and
+  `sveg-ground.js` comes out byte for byte the same.
 
 ## 5. Check and ship
 

@@ -250,26 +250,30 @@ playing the real courses and not yet fixed, newest at the bottom. Strike an
 item through with the version that fixed it; don't delete it. Gate every fix
 on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
 
-1. **Effects are not scaled for life size.** "The particle effects are not
-   scaled for the real courses and a lot of other effects": divots, sand
-   spray, splashes, landing puffs, the tracer's width and anything else sized
-   for the old ball. Size each off `G3.ballR(hole)` on a real hole.
+1. ~~**Effects are not scaled for life size.**~~ — v1.423.0: groundfx and
+   sandfx draw at `GROUND_FX.REAL` (0.1) about the point on a real hole, the
+   tracer fades in at `TRACER.REAL_NEAR`. Still at the old scale: the
+   celebration (`celebrate.js`), left at 1.5 for now.
 2. **The flyover draws shadows wrong** on a real course (the intro orbit,
    flyover.js / render.js shadow camera fit).
 3. **The camera that lines up over the tee shot is bad** — the address
    framing / aim-line camera on the tee (owner: "the camera to align over
    the tee shot was bad").
-4. **Bunkers: grass grows over them and they have no proper depth yet.**
-   The turf shells are drawn over sand, and the dug pit (`courses.pits`) is
-   too shallow at life size.
-5. **Sveg's tee boxes are too big and the props too small**: "the scale still
-   feels off, tee box too big and the props too small there." Life-size tee
-   pads and tee markers (and other props: benches, signs, ball washers).
-6. **Zoom and pinch to zoom look unrealistic**: "The zoom is a bit weird.
-   Makes everything look unrealistic sometimes for the pinch to zoom." The
-   lens and the pinch range on a real course should stay at a real camera's
-   focal length; move the camera instead of zooming the lens.
-7. **The flag marker should be better** (the ≈ m pin tag and the flag itself).
+4. ~~**Bunkers: grass grows over them and they have no proper depth yet.**~~
+   — v1.423.0: 13 of Sveg's 18 dug (was 4), no grass or ground slab drawn
+   over sand, sand drawn flush (REAL-COURSES.md → "The rules that bit").
+5. ~~**Sveg's tee boxes are too big and the props too small**~~ — v1.423.0:
+   11 m levelled tee (was 21 m), 9 m tee inlay, markers 6 m apart, bears
+   0.7 m (were 0.41), cart/washer/bin life size (the cart was 9 m tall).
+   Benches and signs (`svegpost`, the shelters) not yet measured.
+6. ~~**Zoom and pinch to zoom look unrealistic**~~ — v1.423.0: the zoom walks
+   the seat back at an even rate, 1 m to `REAL_ZOOM_M` (30 m); it used to
+   jump to 80 m back and 35 m up. The lens was never zoomed. Check with the
+   owner.
+7. **The flag marker should be better** (the ≈ m pin tag and the flag
+   itself). v1.423.0: on a real course the tag is a rangefinder (exact metres,
+   ↑/↓ to the green) with a thread down to the hole when near. Ask the owner
+   whether that is what they meant, or the flag itself.
 8. ~~The flag distance tag comes up too early~~ — v1.422.0 waits for the
    camera to settle on a real course (render.js `camSettled`).
 9. **Weird rotation near the flag** — v1.422.0 caps the view's angular
