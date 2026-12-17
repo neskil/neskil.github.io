@@ -12614,7 +12614,13 @@
         }
         var teeAt = P.surfaceUnder(hole, hole.tee.x, hole.tee.z, 1e4);
         if (teeAt) patch(hole.tee.x, hole.tee.z, teeAt.y, 0.0001, 1.25, 0);
-        if (hole.cup.y !== undefined) patch(hole.cup.x, hole.cup.z, hole.cup.y, G3.holeR(hole) + 0.03, 1.35, 1);
+        /* Never round the cup. It was a second patch there ("where everyone
+           walks up to fish the ball out") and it read, three times running
+           (v1.325.1, the owner's Pendulum score, and Apogee Yard's holes), as a
+           pale ring hovering over the hole: it is seated at the top of the
+           grass and the lip is at the felt, so from a low seat it stands off
+           the cup like a lid. The tee's patch is far from anything it can be
+           mistaken for. A test in shader-tests.html holds every hole to it. */
         if (!idx.length) return;
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
