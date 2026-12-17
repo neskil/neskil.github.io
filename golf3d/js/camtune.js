@@ -30,19 +30,31 @@
        leaves them alone, and they are kept in this browser on their own. */
     var ROWS = [
         { head: 'Real courses: how it works', real: true,
-          note: 'Three parts. At rest: the camera sits behind the ball; drag to look flatter or steeper. In flight: Planned knows the whole path the moment you hit (the game flies the shot ahead), so it can move smoothly without chasing. It holds, then glides down the line while it looks at a smoothed point a little ahead of the ball. After landing: it hands back to the seat behind the ball over "Hands back". Tap Again (top) to replay your last shot with the same club, aim and power, and watch a change on the same shot.' },
+          note: 'Three parts. At rest: the camera sits behind the ball; drag to look flatter or steeper. In flight: Planned knows the whole path the moment you hit (the game flies the shot ahead), so it can move smoothly without chasing. Ride the path (default) rides behind the ball along that path, facing where it goes next and turning into a curve early; the lens opens in flight and closes at the landing. Glide instead holds, then glides once down a straight line. Both look at a smoothed point a little ahead of the ball. After landing: it hands back to the seat behind the ball over "Hands back". Tap Again (top) to replay your last shot with the same club, aim and power, and watch a change on the same shot.' },
         { path: 'LONG_CAM.PLAN.ON', label: 'Flight camera', real: true, pick: [['Planned', 1], ['Lag and pull back', 0]],
           says: 'Planned: knows the path, no lag. Lag and pull back: the old spring camera (its knobs are under Old flight camera).' },
         { path: 'REAL_M.SEAT', label: 'Camera distance at rest', real: true, min: 0.15, max: 1, step: 0.01, unit: '×',
           says: 'How far behind the ball the camera sits on a real course. Higher is further back.' },
         { head: 'Real courses: planned flight', real: true },
+        { path: 'LONG_CAM.PLAN.MODE', label: 'Planned style', real: true, pick: [['Ride the path', 1], ['Glide down the line', 0]],
+          says: 'Ride the path: rides behind the ball along its path, facing where it goes next, turning into a curve before the ball does. Glide: holds, then glides once down a straight line.' },
+        { path: 'LONG_CAM.PLAN.LAG', label: 'Ride: how far behind', real: true, min: 0, max: 1.5, step: 0.05, unit: ' s',
+          says: 'How far behind the ball it rides, in seconds of flight. More is further back and calmer; 0 sits right behind it.' },
+        { path: 'LONG_CAM.PLAN.RIDE_UP', label: 'Ride: climb with the ball', real: true, min: 0, max: 1.2, step: 0.05, unit: '×',
+          says: 'How much of the ball\'s height the riding camera climbs. Near 1 stays over the ball; lower stays low and the ball climbs out of the top.' },
+        { path: 'LONG_CAM.PLAN.RIDE_TILT', label: 'Ride: tilt with the ball', real: true, min: 0, max: 1, step: 0.05, unit: '×',
+          says: 'How much the riding view tilts up after the ball. 1 holds the ball in the middle; lower lets it climb towards the top.' },
+        { path: 'LONG_CAM.PLAN.WIDE', label: 'Ride: lens opens in flight', real: true, min: 0, max: 12, step: 0.5, unit: '°',
+          says: 'How much wider the lens goes early in the flight (+FOV).' },
+        { path: 'LONG_CAM.PLAN.TIGHT', label: 'Ride: lens closes at landing', real: true, min: 0, max: 12, step: 0.5, unit: '°',
+          says: 'How much the lens closes in as the ball comes down (−FOV).' },
         { path: 'LONG_CAM.PLAN.WAIT', label: 'Hold before moving', real: true, min: 0, max: 2, step: 0.05, unit: ' s',
-          says: 'How long the camera stays where you hit from before it starts gliding. Seconds of the ball\'s flight.' },
+          says: 'How long the camera stays where you hit from before it starts moving (Ride: how gently it leaves the address seat). Seconds of the ball\'s flight.' },
         { path: 'LONG_CAM.PLAN.GO', label: 'Travel during flight', real: true, min: 0, max: 1, step: 0.05, unit: '×',
-          says: 'How far down the line it glides by the time the ball lands. 0 stays put (tripod), 1 arrives behind the landing.' },
+          says: 'Glide only: how far down the line it glides by the time the ball lands. 0 stays put (tripod), 1 arrives behind the landing.' },
         { path: 'LONG_CAM.PLAN.RISE', label: 'Climb with the ball', real: true, min: 0, max: 1, step: 0.05, unit: '×',
-          says: 'How much of the ball\'s height the camera climbs. 0 stays low and tilts up to watch.' },
-        { path: 'LONG_CAM.PLAN.TILT', label: 'Tilt with the ball', real: true, min: 0, max: 1, step: 0.05, unit: '×',
+          says: 'Glide only: how much of the ball\'s height the camera climbs. 0 stays low and tilts up to watch.' },
+        { path: 'LONG_CAM.PLAN.TILT', label: 'Glide: tilt with the ball', real: true, min: 0, max: 1, step: 0.05, unit: '×',
           says: 'How much the view tilts up after the ball. 1 keeps the ball in the picture, up into the sky; lower keeps the hole in view and lets a high ball climb out of the top.' },
         { path: 'LONG_CAM.PLAN.SMOOTH', label: 'Look smoothing', real: true, min: 0, max: 1.5, step: 0.05, unit: ' s',
           says: 'How much the look is smoothed, in seconds either side. Higher is calmer: the ball drifts in the picture instead of being held in the middle.' },
@@ -52,6 +64,8 @@
           says: 'How much the look leans towards where the ball will land. 1 stares at the landing spot the whole flight.' },
         { path: 'LONG_CAM.FLY.TURN_MAX', label: 'Max turn speed', real: true, min: 0.1, max: 3, step: 0.05, unit: ' rad/s',
           says: 'The fastest the view may turn or tilt. 0.7 is about 40° a second. Lower misses more of the flight but never whips.' },
+        { path: 'LONG_CAM.FLY.TURN_ACC', label: 'Max turn acceleration', real: true, min: 0, max: 6, step: 0.1, unit: ' rad/s²',
+          says: 'How quickly a turn may speed up or slow down. Lower is smoother: turns gather pace and ease to a stop. 0 is off (speed cap only).' },
         { path: 'LONG_CAM.FLY.TURN_EASE', label: 'Turn smoothing', real: true, min: 0.5, max: 15, step: 0.5,
           says: 'How softly the view eases into a turn. Lower is softer.' },
         { path: 'LONG_CAM.FLY.OUT', label: 'Hands back after landing', real: true, min: 0.5, max: 5, step: 0.1, unit: ' s',
@@ -291,6 +305,7 @@
         head.className = 'ct-head';
         head.innerHTML = '<b>Camera</b><span class="ct-ver">v' + G3.VERSION + '</span>' +
             '<button type="button" data-a="again" title="Hit your last shot again, same club, aim and power">↺ Again</button>' +
+            '<button type="button" data-a="compare" title="Replay your last shot once in each flight camera">Compare</button>' +
             '<button type="button" data-a="copy">Copy</button>' +
             '<button type="button" data-a="reset">Reset</button>' +
             '<button type="button" data-a="fold" aria-label="Fold">–</button>' +
@@ -395,6 +410,7 @@
                 var bt = e.target;
                 if (!ok) { bt.textContent = 'Hit first'; setTimeout(function () { bt.textContent = '↺ Again'; }, 1400); }
             }
+            else if (a === 'compare') compare(e.target);
             else if (a === 'copy') copy(e.target);
             else if (a === 'reset') reset();
             else if (a === 'fold') panel.classList.toggle('folded');
@@ -490,6 +506,76 @@
             putOn(DEFAULT);
             refresh();
         }
+    }
+
+    /* Compare (v1.422.0, the owner: "I also want to see what you built …
+       so I can compare side by side"): the last shot replayed once in each
+       real-course flight camera, one after another, its name on the screen,
+       and the camera put back as it was at the end. The panel folds out of
+       the way while it runs; a press while it runs stops it. */
+    var CAMS = [
+        { name: 'Ride the path', set: { 'LONG_CAM.PLAN.ON': 1, 'LONG_CAM.PLAN.MODE': 1 } },
+        { name: 'Glide down the line', set: { 'LONG_CAM.PLAN.ON': 1, 'LONG_CAM.PLAN.MODE': 0 } },
+        { name: 'Old: lag and pull back', set: { 'LONG_CAM.PLAN.ON': 0 } }
+    ];
+    var comparing = null;
+    function compareTag(text) {
+        var t = document.getElementById('cam-compare-tag');
+        if (!t) {
+            t = document.createElement('div');
+            t.id = 'cam-compare-tag';
+            t.style.cssText = 'position:fixed;left:50%;top:104px;transform:translateX(-50%);z-index:60;padding:6px 14px;' +
+                'border-radius:999px;background:rgba(10,20,30,0.82);color:#fff;font:600 15px/1.2 Outfit,system-ui,sans-serif;' +
+                'pointer-events:none;white-space:nowrap';
+            document.body.appendChild(t);
+        }
+        t.textContent = text;
+        t.hidden = !text;
+    }
+    function compare(btn) {
+        var Gm = G3.game;
+        if (comparing) { comparing.stop(); return; }
+        if (!Gm || !Gm.shotAgain || !Gm.state || Gm.state.phase !== 'aim') { flash(btn, 'Hit first'); return; }
+        var keep = {};
+        CAMS.forEach(function (c) { Object.keys(c.set).forEach(function (k) { keep[k] = get(k); }); });
+        var at = -1, timer = null, run = { stop: done };
+        comparing = run;
+        btn.textContent = 'Stop';
+        panel.classList.add('folded');
+        function done() {
+            clearTimeout(timer);
+            Object.keys(keep).forEach(function (k) { set(k, keep[k]); });
+            comparing = null;
+            btn.textContent = 'Compare';
+            compareTag('');
+            refresh();
+        }
+        function next() {
+            if (comparing !== run) return;
+            at++;
+            if (at >= CAMS.length) { done(); return; }
+            var c = CAMS[at];
+            Object.keys(keep).forEach(function (k) { set(k, keep[k]); });
+            Object.keys(c.set).forEach(function (k) { set(k, c.set[k]); });
+            compareTag((at + 1) + '/' + CAMS.length + ' · ' + c.name);
+            if (!Gm.shotAgain()) { done(); return; }
+            var struck = false, waited = 0;
+            (function watch() {
+                if (comparing !== run) return;
+                var ph = Gm.state.phase;
+                if (ph !== 'aim') struck = true;
+                waited += 250;
+                if (waited > 45000 || ph === 'finished') { done(); return; }
+                if (struck && ph === 'aim') { timer = setTimeout(next, 900); return; }
+                timer = setTimeout(watch, 250);
+            })();
+        }
+        next();
+    }
+    function flash(btn, text) {
+        var was = btn.textContent;
+        btn.textContent = text;
+        setTimeout(function () { btn.textContent = was; }, 1400);
     }
 
     function values() {

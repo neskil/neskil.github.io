@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.421.0';
+G3.VERSION = '1.422.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1760,11 +1760,16 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    SMOOTH and LEAD are seconds of the ball's own time; FRAME, GO and RISE
    shares. All of it is on the camera panel (camtune.js), under Real
    courses. */
-G3.CONFIG.LONG_CAM.PLAN = { ON: 1, SMOOTH: 0.35, LEAD: 0.15, FRAME: 0.2, TILT: 0.45, WAIT: 0.3, GO: 0.55, RISE: 0.3 };
+/* MODE 1 rides the path (the owner's sketch, v1.422.0): the eye on the
+   smoothed path LAG seconds behind the ball, facing down it, the lens WIDE
+   degrees open early in the flight and TIGHT closed at the landing. MODE 0
+   is the v1.421.0 glide down a straight line (WAIT, GO). */
+G3.CONFIG.LONG_CAM.PLAN = { ON: 1, MODE: 1, SMOOTH: 0.35, LEAD: 0.15, FRAME: 0.1, TILT: 0.45, WAIT: 0.3, GO: 0.55, RISE: 0.3,
+    LAG: 0.35, RIDE_UP: 0.9, RIDE_TILT: 0.85, WIDE: 4, TIGHT: 3 };
 G3.CONFIG.LONG_CAM.FLY = { ANGLE: [0.2, 0.95], W: [3.2, 4.2], FF: [0.25, 0.88], ACCEL: [0.9, 0.6],
     BRAKE: [0.6, 0.45], BRAKE_T: [0.9, 0.7], PULL: [2.8, 1.3], UP: [0.4, 0.75], DIVE: [0.2, 0.4], ABOVE: 0.8,
     FOV_UP: [4.5, 2.5], FOV_IN: [0.5, 1], ROLL: [0.045, 0.025], MIN_BACK: 1.2, MAX_LAG: 7,
-    TURN_MAX: 0.7, TURN_EASE: 5, GIVE: 0.15, LAND: 1.4, LAND_W: 0.3, OUT: 2.4 };
+    TURN_MAX: 0.7, TURN_ACC: 1.2, TURN_EASE: 5, GIVE: 0.15, LAND: 1.4, LAND_W: 0.3, OUT: 2.4 };
 
 /* How much the lens opens and the seat eases back with the ball's speed
    (render.js → frame): 1 is as it always was, 0 is a lens that never moves.

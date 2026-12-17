@@ -17844,12 +17844,25 @@
     function capTurn(hole, dt) {
         var F = C.LONG_CAM.FLY, cam = R.camera;
         var on = hole && G3.realHole(hole) && R.cam.mode === 'follow' && F.TURN_MAX > 0 && dt > 0 && !R.wipe;
-        if (!on || !R.turnQ) { R.turnQ = on ? cam.quaternion.clone() : null; R.turning = false; return; }
+        if (!on || !R.turnQ) { R.turnQ = on ? cam.quaternion.clone() : null; R.turning = false; R.turnW = 0; return; }
         if (R.ballMoving) R.turning = true;
         var ang = R.turnQ.angleTo(cam.quaternion);
-        if (!R.turning || ang > 2.6) { R.turnQ.copy(cam.quaternion); R.turning = R.turning && ang <= 2.6; return; }
-        if (!R.ballMoving && ang < 0.002) { R.turning = false; R.turnQ.copy(cam.quaternion); return; }
-        var step = Math.min(ang * (1 - Math.exp(-F.TURN_EASE * dt)), F.TURN_MAX * dt);
+        if (!R.turning || ang > 2.6) { R.turnQ.copy(cam.quaternion); R.turning = R.turning && ang <= 2.6; R.turnW = 0; return; }
+        if (!R.ballMoving && ang < 0.002) { R.turning = false; R.turnQ.copy(cam.quaternion); R.turnW = 0; return; }
+        /* The turn's speed is a state of its own, and its change is capped at
+           TURN_ACC rad/s² (the owner, v1.422.0: "Perhaps is the max angle
+           acceleration that is the thing so we get smooth motions"): a turn
+           gathers pace, cruises at most TURN_MAX, and brakes in time to stop
+           on the view (no faster than sqrt(2·ACC·angle) left). A cap on speed
+           alone started and stopped every turn in a frame. */
+        var want = Math.min(ang * (1 - Math.exp(-F.TURN_EASE * dt)) / dt, F.TURN_MAX);
+        var acc = F.TURN_ACC || 0;
+        if (acc > 0) {
+            want = Math.min(want, Math.sqrt(2 * acc * ang));
+            var w0 = R.turnW || 0;
+            R.turnW = w0 + Math.max(-acc * dt, Math.min(acc * dt, want - w0));
+        } else R.turnW = want;
+        var step = Math.min(ang, R.turnW * dt);
         _turnQ.copy(cam.quaternion);
         R.turnQ.rotateTowards(_turnQ, step);
         cam.quaternion.copy(R.turnQ);
@@ -17893,7 +17906,15 @@
     /* Has the camera come to rest on the seat? game.js's pin tag waits for it
        (the owner, v1.217.1: "should spawn after you settle on the tee … remove
        after you fire and in transitions"). */
-    function camSettled() { return R.camGap < 0.04; }
+    /* The gap is a share of the seat's reach. On a real course 4% of it was
+       still a camera visibly gliding in, and the flag tag came up while it
+       moved (the owner, v1.422.0: "the show flag distance comes up too
+       early"). There it waits for 1.5%, the flight camera to have let go and
+       the view to have stopped turning. */
+    function camSettled() {
+        if (R.hole && G3.realHole(R.hole)) return R.camGap < 0.015 && !R.chase && !R.turning;
+        return R.camGap < 0.04;
+    }
 
     /* The launch (CONFIG.LAUNCH_CAM). A strike is noticed as the ball
        starting to move from rest — frame() does that, so game.js has nothing
@@ -18422,15 +18443,20 @@
         ch.plan = { p: p, sx: sx, sy: sy, sz: sz, pi: 0, e0x: cp.x, e0y: cp.y, e0z: cp.z,
             hx: dx / dl, hz: dz / dl, dl: dl, lx: p.x[l], ly: p.y[l], lz: p.z[l] };
     }
-    // The path's mean over samples a..b (inclusive), into `out`.
+    /* The path's mean over samples a..b (inclusive), into `out`. The window
+       is centred and shrinks evenly at either end of the path, so the mean
+       starts at the strike itself and ends at rest with no jump (a window
+       clipped on one side only jumped the riding eye at the strike). */
     function planMean(pl, a, b, out) {
-        var n = pl.p.n;
-        a = Math.max(0, Math.min(n - 1, a)); b = Math.max(a, Math.min(n - 1, b));
+        var n = pl.p.n, c = Math.round((a + b) / 2), h = Math.round((b - a) / 2);
+        c = Math.max(0, Math.min(n - 1, c));
+        h = Math.max(0, Math.min(h, c, n - 1 - c));
+        a = c - h; b = c + h;
         var c = b - a + 1;
         out.x = (pl.sx[b + 1] - pl.sx[a]) / c; out.y = (pl.sy[b + 1] - pl.sy[a]) / c; out.z = (pl.sz[b + 1] - pl.sz[a]) / c;
         return out;
     }
-    var _planA = { x: 0, y: 0, z: 0 }, _planH = { x: 0, y: 0, z: 0 };
+    var _planA = { x: 0, y: 0, z: 0 }, _planH = { x: 0, y: 0, z: 0 }, _planE = { x: 0, y: 0, z: 0 };
     function planCam(world, ch, dt) {
         var LC = C.LONG_CAM, F = LC.FLY, PL = LC.PLAN, pl = ch.plan, p = pl.p, b = world.ball;
         var outFrac = ch.out >= 0 ? Math.max(0, Math.min(1, ch.out / F.OUT)) : 0;
@@ -18454,7 +18480,7 @@
            the sky after it. */
         var along = Math.max(0, Math.min(1, ((lx - p.x[0]) * pl.hx + (lz - p.z[0]) * pl.hz) / Math.max(1e-3, pl.dl)));
         var lineY = p.y[0] + (pl.ly - p.y[0]) * along;
-        ly = lineY + (ly - lineY) * PL.TILT;
+        ly = lineY + (ly - lineY) * (PL.MODE === 1 ? PL.RIDE_TILT : PL.TILT);
         ch.lx = lx - b.x; ch.ly = ly - b.y; ch.lz = lz - b.z; ch.lk = 1; ch.drop = 0;
         // The eye: one smooth glide down the line, from WAIT to the landing.
         var tLand = p.land * p.dt;
@@ -18465,6 +18491,36 @@
         var base = p.y[0] + (pl.ly - p.y[0]) * Math.min(1, T / Math.max(0.1, tLand));
         var px = pl.e0x + (ex - pl.e0x) * s, pz = pl.e0z + (ez - pl.e0z) * s;
         var py = pl.e0y + (ey - pl.e0y) * s + PL.RISE * Math.max(0, H.y - base);
+        if (PL.MODE === 1) {
+            /* Ride the path (the owner's sketch, v1.422.0: a curving shot from
+               above, the camera at each point along it facing down the path,
+               turning with the curve a little before the ball does, the lens
+               opening early in the flight and closing at the landing). The
+               eye sits on the smoothed path LAG seconds behind the ball, the
+               address seat's distance back along the line to the look point
+               and its height over it; that line is the chord to a point
+               ahead, so the view swings into a bend before the ball reaches
+               it. At the strike that is the address seat itself. */
+            var tb = T - PL.LAG, ib = Math.round(tb / p.dt);
+            var E = planMean(pl, ib - sm, ib + sm, _planE);
+            var cx = lx - E.x, cz = lz - E.z, cd = Math.hypot(cx, cz);
+            var kc = Math.min(1, cd / Math.max(1e-3, ch.d0));
+            var dx = (cd > 1e-4 ? cx / cd : pl.hx) * kc + pl.hx * (1 - kc);
+            var dz = (cd > 1e-4 ? cz / cd : pl.hz) * kc + pl.hz * (1 - kc), dn = Math.hypot(dx, dz) || 1;
+            dx /= dn; dz /= dn;
+            var eAlong = Math.max(0, Math.min(1, ((E.x - p.x[0]) * pl.hx + (E.z - p.z[0]) * pl.hz) / Math.max(1e-3, pl.dl)));
+            var eLine = p.y[0] + (pl.ly - p.y[0]) * eAlong;
+            var rx = E.x - dx * ch.d0, rz = E.z - dz * ch.d0;
+            // Climbs RIDE_UP of the ball's height, so it stays over the ball
+            // (the owner, v1.254.0: "be 'above' the ball at all times").
+            var ry = eLine + ch.y0 + PL.RIDE_UP * Math.max(0, E.y - eLine);
+            // Out of the address seat over the first moment, not cut to the path.
+            var k0 = smooth01(T / Math.max(0.05, PL.WAIT));
+            px = pl.e0x + (rx - pl.e0x) * k0; py = pl.e0y + (ry - pl.e0y) * k0; pz = pl.e0z + (rz - pl.e0z) * k0;
+            // The lens: open early in the flight, closed by the landing.
+            var uf = Math.min(1, T / Math.max(0.1, tLand));
+            pl.fov = PL.WIDE * smooth01(uf / 0.3) * (1 - smooth01((uf - 0.4) / 0.35)) - PL.TIGHT * smooth01((uf - 0.55) / 0.45);
+        }
         var under = P.surfaceTop(world.hole, px, pz);
         if (under && py < under.y + 0.18) py = under.y + 0.18;
         ch.px = px; ch.py = py; ch.pz = pz;
@@ -18476,7 +18532,7 @@
                 else ch.seatA += Math.atan2(Math.sin(a1 - ch.seatA), Math.cos(a1 - ch.seatA));
             }
         }
-        R.cam.flyFov = 0;
+        R.cam.flyFov = PL.MODE === 1 ? (pl.fov || 0) * ch.w : 0;
         R.cam.roll = 0;
     }
     function flightCam(world, ch, dt) {

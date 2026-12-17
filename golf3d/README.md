@@ -8667,7 +8667,18 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   glides GO of the way down the line on one smooth curve that ends at the
   landing. The live ball is matched to the path by nearest point, not by
   clock, so playback speed and frame rate do not matter. `PLAN.ON` 0 is the
-  v1.417.0 spring camera (`flightCam`).
+  v1.417.0 spring camera (`flightCam`). v1.422.0 made **Ride the path**
+  (`PLAN.MODE` 1, from the owner's sketch) the default: the eye sits on the
+  smoothed path `LAG` seconds behind the ball, climbing `RIDE_UP` of its
+  height, facing the chord to the look point ahead (so it turns into a bend
+  early), with the lens `WIDE`° open early in the flight and `TIGHT`° closed
+  at the landing; the glide is `MODE` 0. The smoothing window shrinks evenly
+  at the ends of the path (`planMean`), or the eye jumped at the strike. The
+  view's turn is capped in speed (`FLY.TURN_MAX`) and in acceleration
+  (`FLY.TURN_ACC`, render.js `capTurn`), so turns ease in and out. Seen from
+  straight behind, the tracer is end-on and hard to see; the old camera,
+  looking down from above, shows it best. The panel's **Compare** replays the
+  last shot once in each of the three flight cameras with its name on screen.
 - **The lens, and the presets** (v1.249.0, the owner: "the feeling for the
   camera chase is still strange … is there a weird zoom effect?"). There were
   three, measured on Ashdown Park 1: a drive's speed lens went 52° → 58.5° and
