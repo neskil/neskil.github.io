@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.418.5';
+G3.VERSION = '1.419.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1857,6 +1857,31 @@ G3.CONFIG.AIR = {
         { deg: 45, v: 0.362, cl: 0.22 },     // pitch: 21 m, 1.4 s, 52°, 67 m carry, 83 m total
         { deg: 52, v: 0.336, cl: 0.14 },     // sand wedge: 18 m, 1.2 s, 57°, 49 m carry, 62 m total
         { deg: 58, v: 0.326, cl: 0.18 }      // lob wedge: 16 m, 1.2 s, 61°, 34 m carry, 43 m total
+    ],
+    /* Home Turf's air (physics.js `airOf`, `launchOf`, `liftOf`): a real
+       club's flight, asked for by the owner ("fix the ball path for all clubs
+       for the different ranges for realistic golf", v1.419.0). Until then a
+       real course flew the arcade table above with the ball leaving at the
+       club's loft, so a lob went off at 58° and a 7 iron carried 98 of its
+       118 m. Here each club leaves at a real launch angle (`launch`, degrees:
+       about half a wedge's loft, a touch over a driver's), carries its own
+       drag (`cd`), and lands at the TrackMan-style carry, apex and landing
+       angle in the comment, then runs out to the card's total (courses.js
+       `realClubs`, whose 4th number is the check a full shot lands with).
+       `cl` is the lift at a strike of `p0`, and goes as (p0 / power) to the
+       REAL_LIFT: the scratch bag swings faster but does not balloon. Fitted
+       on a flat fairway with the scratchpad fitter; tests.html checks the
+       carries and totals still match the card. */
+    REAL_LIFT: 1.5,
+    REAL: [
+        { deg: 12, launch: 12.5, v: 0.4, cl: 0.424, cd: 0.204, p0: 19.679 }, // driver: bogey 160/183 m, 22 m up, 35° down; scratch 206/229 m, 30 m, 38°
+        { deg: 15, launch: 11.5, v: 0.4, cl: 0.449, cd: 0.3, p0: 20.488 }, // 3 wood: 140/155 m, 20 m, 38°; 182/201 m, 28 m, 42°
+        { deg: 17, launch: 13.5, v: 0.4, cl: 0.503, cd: 0.362, p0: 19.908 }, // 5 iron: 125/135 m, 21 m, 42°; 160/170 m, 29 m, 46°
+        { deg: 22, launch: 17.5, v: 0.4, cl: 0.5, cd: 0.423, p0: 19.245 }, // 7 iron: 110/118 m, 21 m, 45°; 140/149 m, 30 m, 49°
+        { deg: 32, launch: 22, v: 0.4, cl: 0.55, cd: 0.456, p0: 17.312 }, // 9 iron: 94/101 m, 21 m, 47°; 113/120 m, 29 m, 50°
+        { deg: 45, launch: 26, v: 0.4, cl: 0.55, cd: 0.542, p0: 16.036 }, // pitch: 78/82 m, 19 m, 49°; 98/103 m, 27 m, 51°
+        { deg: 52, launch: 30, v: 0.4, cl: 0.55, cd: 0.645, p0: 14.121 }, // sand wedge: 61/64 m, 17 m, 50°; 77/81 m, 24 m, 52°
+        { deg: 58, launch: 33, v: 0.4, cl: 0.55, cd: 0.84, p0: 11.792 } // lob wedge: 43/45 m, 14 m, 50°; 54/57 m, 19 m, 52°
     ]
 };
 

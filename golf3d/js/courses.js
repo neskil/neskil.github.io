@@ -11137,16 +11137,18 @@
     var svegMemo = null;
     // Home Turf only. Flat, still-air totals in metres, following the USGA
     // course-rating driver benchmarks. Intermediate clubs are game gapping.
-    // [launch power, measured carry, measured total] for the two profiles.
+    // [launch power, measured carry, measured total, landing check] for the
+    // two profiles. The check is the bite a full shot lands with (launch's
+    // `bite`): a wedge stops in a few metres, a driver runs (CONFIG.AIR.REAL).
     var realClubs = {
-        driver: [[21.28, 154.57, 183.02], [25.31, 201.27, 228.86]],
-        wood3:  [[17.44, 126.81, 155.06], [21.07, 173.69, 201.04]],
-        iron5:  [[16.60, 113.08, 135.06], [20.10, 146.95, 170.07]],
-        iron:   [[15.59, 98.11, 118.09], [19.68, 126.47, 149.19]],
-        iron9:  [[15.05, 82.99, 101.08], [18.00, 98.74, 119.62]],
-        pitch:  [[14.12, 66.06, 82.03], [16.71, 85.12, 103.14]],
-        wedge:  [[13.63, 51.12, 64.00], [16.09, 66.22, 81.08]],
-        lob:    [[12.07, 35.82, 45.01], [14.09, 45.92, 57.04]],
+        driver: [[19.68, 160.07, 183.11, 0.103], [25.05, 206.00, 229.01, 0.185]],
+        wood3:  [[20.49, 140.08, 155.00, 0.268], [27.61, 182.00, 201.01, 0.180]],
+        iron5:  [[19.91, 125.03, 135.07, 0.404], [26.59, 159.95, 169.99, 0.457]],
+        iron:   [[19.25, 110.03, 118.08, 0.452], [25.48, 139.99, 149.00, 0.446]],
+        iron9:  [[17.31, 93.99, 100.93, 0.474], [21.04, 113.00, 120.00, 0.508]],
+        pitch:  [[16.04, 78.02, 82.01, 0.617], [20.41, 97.96, 102.99, 0.556]],
+        wedge:  [[14.12, 61.00, 63.99, 0.650], [17.84, 77.06, 81.07, 0.575]],
+        lob:    [[11.79, 43.00, 44.99, 0.688], [14.59, 53.95, 56.94, 0.591]],
         // Putter: 22 m full swing on a flat green (owner, 2026-12-16: 45 m was unrealistic).
         putter: [[5.59, 0, 22.02], [5.59, 0, 22.02]]
     };
@@ -11154,7 +11156,9 @@
         return C.CLUBS.map(function (club) {
             if (!realClubs[club.id]) return club;
             var row = realClubs[club.id][index];
-            return Object.assign({}, club, { power: row[0], carry: row[1] / C.LONG_M, total: row[2] / C.LONG_M });
+            var real = { power: row[0], carry: row[1] / C.LONG_M, total: row[2] / C.LONG_M };
+            if (row[3] !== undefined) real.bite = row[3];
+            return Object.assign({}, club, real);
         });
     });
     G3.realBag = 'bogey';
