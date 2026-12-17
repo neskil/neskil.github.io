@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.430.2';
+G3.VERSION = '1.430.3';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1999,10 +1999,11 @@ G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.075, DEPTH: 0.1016, POLE: 0.0095, FLA
    Drop speed scales as sqrt(gravity * cup radius). Inside the mouth,
    12 * (5.59 / 10.5)^2 gives a firm putt the same time to fall in
    ball diameters as the Long Game stroke. */
+// The usual 0.9 minimum rolls nearly a metre. Allow taps on real greens.
+G3.CONFIG.REAL_PUTT = { LINE: 1 / 6, DROP: 3.4, MIN_POWER: 0.4 };
 // The green read's lattice and mesh on Home Turf, as a share of the long
 // game's (render.js → addGreenGrid): an arrow about every 6 m, not 38 m.
 G3.CONFIG.GREEN_READ_REAL = 0.16;
-G3.CONFIG.REAL_PUTT = { LINE: 1 / 6, DROP: 3.4 };
 // How far back Home Turf's zoom goes, in metres: a camera tower behind the
 // player, not a view of the course from the air (render.js, the follow seat).
 G3.CONFIG.REAL_ZOOM_M = 30;

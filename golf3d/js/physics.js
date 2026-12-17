@@ -2411,7 +2411,7 @@
            on the one club big enough to reach it. */
         var top = C.MAX_POWER * (1 + C.OVERDRAW) * (1 + C.OVER_GAIN);
         var p = Math.max(0, Math.min(top, power));
-        if (p < C.MIN_POWER) return false;
+        if (p < C.MIN_POWER && (p < C.REAL_PUTT.MIN_POWER || loft > 0 || !G3.realHole(world.hole))) return false;
         var l = Math.max(0, Math.min(C.MAX_LOFT, loft || 0));
         // On a long hole a lofted ball is struck into real air (CONFIG.AIR).
         var air = airy(world.hole, l) ? airOf(world.hole, l) : null;
