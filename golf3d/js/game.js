@@ -752,6 +752,7 @@
             state.course.holes[i].place.next = state.course.holes[i + 1].place.world;
         }
         var hole = state.course.holes[i];
+        if (G3.camTune && G3.camTune.forHole) G3.camTune.forHole(hole);
         state.holeIndex = i;
         state.strokes = 0;
         // Only x/z: createWorld puts the ball on top of the pad, and the tee's
@@ -1096,6 +1097,9 @@
     function strike(g) {
         if (!demo && !sim) { hintDid('swing'); hints.strokes++; }
         var b = state.world.ball;
+        // What "Again" (shotAgain) needs to strike this shot once more.
+        var snap = { x: b.x, y: b.y, z: b.z, strokes: state.strokes, club: state.club.id,
+                     yaw: state.aim.yaw, power: state.aim.power, hole: state.holeIndex, time: state.world.time };
         var frac = state.aim.power / state.club.power;
         var lie = P.surfaceUnder(state.world.hole, b.x, b.z, b.y + P.stepUp(state.world.hole));
         /* The one place a shot stops being the shot on the meter. Inside a
@@ -1154,6 +1158,7 @@
         }
         if (!P.launch(state.world, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return;
         if (ask) state.world.ball.bite = shot.bite;
+        if (!sim && !demo) again = snap;
         // The range asks of every shot whether it went past the line (see
         // judgeRangeShot), and the gate is gone by the time it lands.
         state.shotOver = state.aim.power > state.club.power + 1e-9;
@@ -1164,6 +1169,7 @@
         if (g && state.course.isRange && !g.shape && !g.swipe && !g.arc && !g.needle) markGateLesson(g);
         // launch() clears the spin, so the bend goes on after it.
         state.world.spin = shot.spin || 0;
+        if (!sim && !demo && R.shotPath && G3.realHole(state.world.hole)) R.shotPath(pathOf(shot));
         if (state.course.isRange && !sim && !demo) lmLaunch(shot, g, lie);
         if (g) { sayStrike(g); showGrade(g); }
         // A shape is for one shot. Kept, it would bend the next one too — the
@@ -1199,6 +1205,56 @@
         A.putt(feel);
         state.aim.power = 0;
         syncHud();
+    }
+
+    /* The shot's whole path, flown ahead of time on a copy of the world
+       (the owner, v1.420.0: "I also assume you could pre calculate the path
+       to better know how to move the camera"). The physics is the same
+       physics with the same numbers, so the copy is the shot; render.js's
+       planned flight camera (planCam) reads it to move without lag. A
+       sample every PLAN_DT seconds of the ball's own time. */
+    var PLAN_DT = 1 / 120;
+    function pathOf(shot) {
+        var w = state.world, o = w.origin;
+        var c = P.createWorld(w.hole, { x: o.x, y: o.y, z: o.z }, w.time);
+        if (!P.launch(c, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return null;
+        c.ball.bite = w.ball.bite;
+        c.spin = w.spin;
+        var xs = [o.x], ys = [o.y], zs = [o.z], land = -1, i;
+        for (i = 0; i < 20 / PLAN_DT && !P.done(c); i++) {
+            P.advance(c, PLAN_DT, {});
+            xs.push(c.ball.x); ys.push(c.ball.y); zs.push(c.ball.z);
+            if (land < 0 && c.firstLand) land = xs.length - 1;
+        }
+        return { dt: PLAN_DT, x: xs, y: ys, z: zs, n: xs.length, land: land < 0 ? xs.length - 1 : land };
+    }
+
+    /* The camera panel's "Again": the last shot struck once more, from where
+       it was struck, with the same club, line and weight, and the stroke given
+       back, so a camera change can be watched on the same shot. The round is
+       not recorded once it has been used (devSwing). */
+    var again = null;
+    function shotAgain() {
+        if (!again || again.hole !== state.holeIndex || state.phase !== 'aim' || demo || sim) return false;
+        var w = state.world;
+        closeGate();
+        state.world = P.createWorld(w.hole, { x: again.x, y: again.y, z: again.z }, w.time);
+        R.state.lastBall.set(again.x, again.y, again.z);
+        if (R.dropTo) R.dropTo();
+        state.strokes = again.strokes;
+        state.devSwing = true;
+        var club = bag().find(function (c) { return c.id === again.club; });
+        if (club && club !== state.club) pickClub(club);
+        state.aim.yaw = again.yaw;
+        syncHud();
+        var a = again;
+        setTimeout(function () {
+            if (state.phase !== 'aim' || again !== a) return;
+            state.aim.yaw = a.yaw;
+            state.aim.power = a.power;
+            strike(null);
+        }, 900);
+        return true;
     }
 
     // What a flush adds to the pace: nothing unless the strike was judged
@@ -1781,12 +1837,16 @@
         try { v = JSON.parse(localStorage.getItem(C.SIM_SPEED_KEY) || 'null'); } catch (e) { v = null; }
         return v && typeof v === 'object' ? v : {};
     })();
-    function simSpeedDefault(kind) { return kind === 'long' ? C.LONG_PLAYBACK : C.MINI_PLAYBACK; }
+    function simSpeedDefault(kind) {
+        return kind === 'real' ? C.REAL_PLAYBACK : kind === 'long' ? C.LONG_PLAYBACK : C.MINI_PLAYBACK;
+    }
     function simSpeedOf(kind) {
         var v = +simSpeed[kind];
         return dev && v >= C.SIM_SPEED.MIN && v <= C.SIM_SPEED.MAX ? v : simSpeedDefault(kind);
     }
-    function playback(hole) { return simSpeedOf(G3.longHole(hole) ? 'long' : 'mini'); }
+    function playback(hole) {
+        return simSpeedOf(G3.realHole(hole) ? 'real' : G3.longHole(hole) ? 'long' : 'mini');
+    }
     function setSimSpeed(kind, v) {
         if (v == null) delete simSpeed[kind]; else simSpeed[kind] = v;
         try { localStorage.setItem(C.SIM_SPEED_KEY, JSON.stringify(simSpeed)); } catch (e) { /* no storage */ }
@@ -2865,10 +2925,13 @@
         $('coach-show').hidden = !(lesson || tutor === TUTOR_SWING || tutor === TUTOR_GOOD);
         $('coach-skip').textContent = lesson ? 'No more tips' : 'Skip tutorial';
         coach.classList.toggle('coach-tip', !!lesson);
-        // Stood by what it is about: over the bag for the bag, otherwise
-        // just over the swing pad, kept inside the stage.
+        /* Stood by what it is about: over the bag for the bag, otherwise
+           just over the swing pad, kept inside the stage. A swing tip is the
+           bag talking unprompted, so it stands over the bag too: over the
+           pad, its tail could only lean a little way towards a bag across
+           the screen, and it read as the pad talking (the owner, v1.413.4). */
         var w = coach.offsetWidth, h = coach.offsetHeight, left, top;
-        var bag = !lesson && tutor === TUTOR_BAG && G3.bag && G3.bag.screenBox && R.state.camera
+        var bag = (lesson || tutor === TUTOR_BAG) && G3.bag && G3.bag.screenBox && R.state.camera
             ? G3.bag.screenBox(R.state.camera, stage.width / Math.max(1, stage.height)) : null;
         if (bag) {
             left = bag.left > 0.5 ? stage.width - w - 10 : 10;   // whichever corner it is in
@@ -3289,6 +3352,7 @@
         if (!auto && tutor === TUTOR_BAG && !$('coach').hidden) tutorSet(TUTOR_BAG + 1);
         syncClubs();
         syncPower();
+        if (R.cam && R.cam.dist !== undefined) setZoom(R.cam.dist);   // the putter's nearer zoom ends with it
         if (state.phase === 'aim' && offDeck()) toast('Driver off the fairway: harder to strike (+15% miss penalty)');
     }
 
@@ -4009,13 +4073,13 @@
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
             btn.classList.toggle('on', on);
         });
-        var test = hole.estate.course === 'sveg' && G3.svegRelief;
-        $('sveg-compare').hidden = !test;
-        if (test) {
-            var other = 3 - G3.svegRelief;
-            $('sveg-compare').href = '?course=sveg&hole=' + (state.holeIndex + 1) + '&relief=' + other + '&fly=0&weather=clear';
-            $('sveg-compare').textContent = 'Play this hole at ' + other + '× in a new tab';
-        }
+        // The way back to each bake's exaggerated hills (courses.js → G3.realRelief).
+        var built = G3.realRelief === 'built';
+        $('sveg-compare').hidden = false;
+        $('sveg-compare').removeAttribute('target');
+        $('sveg-compare').href = '?course=' + state.course.id + '&hole=' + (state.holeIndex + 1) +
+            '&relief=' + (built ? '1' : 'built') + '&fly=0';
+        $('sveg-compare').textContent = built ? 'Hills: as built \u00b7 switch to true height' : 'Hills: true height \u00b7 switch to as built';
     }
 
     function chooseRealBag(name) {
@@ -4559,7 +4623,6 @@
        course's, and that course is where you would go to play the rest. */
     function courseLabel() {
         var c = state.course;
-        if (c.id === 'sveg' && G3.svegRelief) return c.name + ' · ' + G3.svegRelief + '×';
         // Endless says which world the hole is riding through now.
         if (c.isEndless) {
             var hp = c.holes[state.holeIndex].place;
@@ -6270,13 +6333,20 @@
         else if (e.key === 'Enter' || e.key === ' ') { shoot(); e.preventDefault(); }
     }
 
-    var ZOOM_NEAR = 4, ZOOM_FAR = 24;
+    /* With the putter on a real course (Home Turf) the zoom goes much closer (the owner,
+       v1.414.2: "you should be able to zoom in more on green with putter"), so
+       a putt can be read from over the ball. Any other club puts it back. */
+    var ZOOM_NEAR = 4, ZOOM_FAR = 24, ZOOM_NEAR_PUTT = 2;
+    function zoomNear() {
+        var h = state && state.world && state.world.hole;
+        return state && state.club && state.club.id === 'putter' && h && G3.realHole(h) ? ZOOM_NEAR_PUTT : ZOOM_NEAR;
+    }
     function zoom(delta) {
         hintDid('zoom');
         setZoom(R.cam.dist + delta);
     }
     function setZoom(d) {
-        R.cam.dist = Math.max(ZOOM_NEAR, Math.min(ZOOM_FAR, d));
+        R.cam.dist = Math.max(zoomNear(), Math.min(ZOOM_FAR, d));
         syncZoom();
     }
     /* The zoom slider (under the view dial) is the pinch on a track: right is
@@ -6286,7 +6356,7 @@
     function syncZoom() {
         var k = $('zoom-knob');
         if (!k) return;
-        var f = (ZOOM_FAR - R.cam.dist) / (ZOOM_FAR - ZOOM_NEAR);
+        var f = (ZOOM_FAR - R.cam.dist) / (ZOOM_FAR - zoomNear());
         k.style.left = (f * 100) + '%';
         $('zoom-track').setAttribute('aria-valuenow', String(Math.round(f * 100)));
     }
@@ -6295,7 +6365,7 @@
         var r = $('zoom-track').getBoundingClientRect();
         if (!r.width) return;
         var f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-        setZoom(ZOOM_FAR - f * (ZOOM_FAR - ZOOM_NEAR));
+        setZoom(ZOOM_FAR - f * (ZOOM_FAR - zoomNear()));
     }
     function onZoomDown(e) {
         zoomDrag = e.pointerId;
@@ -7217,12 +7287,13 @@
         $('maps-export').hidden = true;
         $('dev-ver').textContent = 'v' + (G3.VERSION || '?') + (G3.forge.maps().length ? ' \u00B7 batch ' + G3.forge.DATA.batch : '');
         drawMaps();
+        drawTester();
         syncDevSwing();
         syncSimSpeed();
         $('dev-menu').className = 'modal show';
     }
     function syncSimSpeed() {
-        ['long', 'mini'].forEach(function (kind) {
+        ['real', 'long', 'mini'].forEach(function (kind) {
             var input = $('sim-speed-' + kind), out = $('sim-speed-' + kind + '-v');
             if (!input) return;
             var v = simSpeedOf(kind);
@@ -7231,6 +7302,25 @@
         });
     }
     function closeDev() { if ($('dev-menu')) $('dev-menu').className = 'modal'; }
+    /* The map tester: one button per untested (quality-1) real course, the
+       only way into one from the game (hiddenRaw keeps them off the picker). */
+    function drawTester() {
+        var host = $('dev-tester-list'), list = untestedCourses();
+        if (!host) return;
+        $('dev-tester').hidden = !list.length;
+        host.innerHTML = '';
+        list.forEach(function (c) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = c.name;
+            b.addEventListener('click', function () {
+                closeDev();
+                maybeAutoFullscreen();
+                newRound(c.id);
+            });
+            host.appendChild(b);
+        });
+    }
     function syncDevSwing() {
         var host = $('dev-styles'), wh = $('dev-where');
         if (!host.children.length) {
@@ -7992,7 +8082,11 @@
        play stats at the top of the course hub. */
     function drawMenuDash(save, avail) {
         if (!$('menu-dash')) return;
-        var styles = [WORLDS_GROUP].concat(G3.COURSE_GROUPS).map(function (g) {
+        /* Real courses are filed under the long game (quests, swing, stars),
+           but count as a completion category of their own here (the owner:
+           "I also want real golf as new completion category"). */
+        var realCat = G3.REAL_SHELF ? [G3.REAL_SHELF] : [];
+        var styles = [WORLDS_GROUP].concat(G3.COURSE_GROUPS, realCat).map(function (g) {
             return {
                 id: g.id, name: g.name, icon: g.icon, tint: g.tint,
                 isWorlds: g.id === WORLDS_GROUP.id,
@@ -8005,7 +8099,7 @@
 
         var totalGot = 0, totalMax = 0, mapsPlayed = 0, mapsTotal = 0, holesPlayed = 0, holesTotal = 0;
         pickables().forEach(function (o) {
-            var st = byId[o.group];
+            var st = byId[o.real && realCat.length ? realCat[0].id : o.group];
             var hp = 0, i;
             for (i = 0; i < o.holes; i++) {
                 if (S.holeRecord(save, o.key, i).plays > 0) hp++;
@@ -8046,7 +8140,7 @@
         }
         if (legHost) {
             legHost.innerHTML = styles.map(function (st) {
-                var shortName = st.id === 'long' ? 'Long' : st.name;
+                var shortName = st.id === 'long' ? 'Long' : realCat.length && st.id === realCat[0].id ? 'Real' : st.name;
                 return '<span class="mp-leg" style="--seg-tint:' + st.tint + '">' +
                     '<i class="mp-dot" aria-hidden="true"></i>' +
                     '<span class="mp-leg-name">' + shortName + '</span>' +
@@ -8188,6 +8282,21 @@
     /* Everything that can be picked, as one list of the same shape of
        thing: a tour hole and a six-hole course differ in what they are, not
        in how they are shown or chosen. */
+    /* Only real courses taken past the pipeline (quality 2 Refined and 3
+       Hand-tuned) are on the picker, dev mode or not; a quality-1 raw scan
+       is launched only from the Dev menu's map tester (drawTester; the
+       owner: "The auto generated ones are too bad" and "Only launch
+       untested maps from within the new map tester"). */
+    function hiddenRaw(c) {
+        return !!(c.real && (G3.realQuality ? G3.realQuality(c) : c.quality || 1) < 2);
+    }
+    function untestedCourses() {
+        var out = [];
+        G3.COURSE_GROUPS.forEach(function (g) {
+            G3.coursesInGroup(g.id).forEach(function (c) { if (hiddenRaw(c)) out.push(c); });
+        });
+        return out;
+    }
     function pickables() {
         var save = state && state.save ? state.save : S.load(), out = [];
         G3.portals.WORLDS.forEach(function (w) {
@@ -8200,6 +8309,7 @@
         });
         G3.COURSE_GROUPS.forEach(function (g) {
             G3.coursesInGroup(g.id).forEach(function (c) {
+                if (hiddenRaw(c)) return;
                 var rec = S.courseRecord(save, c.id), got = S.courseStars(save, c);
                 var realShelf = c.real && G3.REAL_SHELF, club = c.real && G3.realClub ? G3.realClub(c.club) : null;
                 out.push({ key: c.id, group: g.id, real: !!c.real,
@@ -8459,10 +8569,10 @@
         head.innerHTML = '<span class="rm-kicker">Real courses \u00b7 Sweden</span>' +
             '<b class="rm-title">Play the real thing</b>' +
             '<p class="rm-lede">Real clubs on their real ground, from laser scans. The icon on each says how far it has been ' +
-            'taken, from untested raw scans to hand-tuned courses. Pick a club on the map, then a course. More are on the way.</p>' +
+            'taken, from refined to hand-tuned. Pick a club on the map, then a course. More are on the way.</p>' +
             '<span class="rm-sum">' + pinned + (pinned === 1 ? ' club' : ' clubs') + ' \u00b7 ' + holes + ' holes \u00b7 ' +
             '<b>\u2605 ' + got + '/' + max + '</b></span>' +
-            '<span class="rm-legend">' + [1, 2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
+            '<span class="rm-legend">' + [2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
         host.appendChild(head);
 
         var body = document.createElement('div');
@@ -12024,7 +12134,11 @@
 
     function boot() {
         var q = params();
-        if (q.course === 'sveg' && (q.relief === '1' || q.relief === '2')) G3.svegRelief = +q.relief;
+        // Real-course hill height: ?relief=1|built switches it and is remembered.
+        try {
+            if (q.relief === '1' || q.relief === 'built') localStorage.setItem('g3-real-relief', q.relief);
+            if (localStorage.getItem('g3-real-relief') === 'built') G3.realRelief = 'built';
+        } catch (e) { if (q.relief === 'built') G3.realRelief = 'built'; }
         try { if (localStorage.getItem(REAL_BAG_KEY) === 'scratch') G3.realBag = 'scratch'; } catch (e) { /* default */ }
         ['bogey', 'scratch'].forEach(function (name) {
             $('bag-' + name).addEventListener('click', function () { chooseRealBag(name); });
@@ -12185,14 +12299,14 @@
                 if (G3.camTune) G3.camTune.open();
             });
             $('dev-unlock').addEventListener('click', unlockAllShopDev);
-            ['long', 'mini'].forEach(function (kind) {
+            ['real', 'long', 'mini'].forEach(function (kind) {
                 var input = $('sim-speed-' + kind);
                 if (!input) return;
                 input.min = C.SIM_SPEED.MIN; input.max = C.SIM_SPEED.MAX; input.step = C.SIM_SPEED.STEP;
                 input.addEventListener('input', function () { setSimSpeed(kind, parseFloat(input.value)); syncSimSpeed(); });
             });
             if ($('sim-speed-reset')) $('sim-speed-reset').addEventListener('click', function () {
-                setSimSpeed('long', null); setSimSpeed('mini', null); syncSimSpeed();
+                setSimSpeed('real', null); setSimSpeed('long', null); setSimSpeed('mini', null); syncSimSpeed();
             });
             $('dev-reset').addEventListener('click', resetShopDev);
             $('dev-off').addEventListener('click', function () { setDev(false, false); });
@@ -12736,6 +12850,7 @@
     else boot();
 
     G3.game = {
+        shotAgain: shotAgain,
         newRound: newRound,
         restartHole: restartHole,
         pickClub: pickClub,

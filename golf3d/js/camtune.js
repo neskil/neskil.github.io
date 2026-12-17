@@ -11,8 +11,8 @@
    The camera is sticky (v1.253.0, the owner: "make the camera settings
    sticky per local storage"): whatever it is set to — a preset from the
    chip, or the panel's knobs — is kept in this browser (CONFIG.CAM_KEY) and
-   put back on every visit, dev mode or not. With nothing kept it is DEFAULT,
-   Chase ("make the new chase camera you developed default"). "Copy" puts the
+   put back on every visit, dev mode or not. With nothing kept it follows from
+   the address distance. "Copy" puts the
    values on the clipboard to paste into a message, and "Reset" goes back to
    the default. */
 (function (G3) {
@@ -23,8 +23,65 @@
 
     /* One row per knob. `path` is under G3.CONFIG. A row with `pick` is a
        choice of `[label, value]`s. */
+    /* Real courses (Home Turf) have their own camera, and its knobs are
+       `real` rows (v1.420.0, the owner: "What levers do I have? … A camera
+       studio perhaps where I can tweak myself?"). They sit on top of
+       whichever preset is on rather than being part of it: picking a preset
+       leaves them alone, and they are kept in this browser on their own. */
     var ROWS = [
-        { head: 'Irons, wedges, pitches' },
+        { head: 'Real courses: how it works', real: true,
+          note: 'Three parts. At rest: the camera sits behind the ball; drag to look flatter or steeper. In flight: Planned knows the whole path the moment you hit (the game flies the shot ahead), so it can move smoothly without chasing. Ride the path (default) rides behind the ball along that path, facing where it goes next and turning into a curve early; the lens opens in flight and closes at the landing. Glide instead holds, then glides once down a straight line. Both look at a smoothed point a little ahead of the ball. After landing: it hands back to the seat behind the ball over "Hands back". Tap Again (top) to replay your last shot with the same club, aim and power, and watch a change on the same shot.' },
+        { path: 'LONG_CAM.PLAN.ON', label: 'Flight camera', real: true, pick: [['Planned', 1], ['Lag and pull back', 0]],
+          says: 'Planned: knows the path, no lag. Lag and pull back: the old spring camera (its knobs are under Old flight camera).' },
+        { path: 'REAL_M.SEAT', label: 'Camera distance at rest', real: true, min: 0.15, max: 1, step: 0.01, unit: '×',
+          says: 'How far behind the ball the camera sits on a real course. Higher is further back.' },
+        { head: 'Real courses: planned flight', real: true },
+        { path: 'LONG_CAM.PLAN.MODE', label: 'Planned style', real: true, pick: [['Ride the path', 1], ['Glide down the line', 0]],
+          says: 'Ride the path: rides behind the ball along its path, facing where it goes next, turning into a curve before the ball does. Glide: holds, then glides once down a straight line.' },
+        { path: 'LONG_CAM.PLAN.LAG', label: 'Ride: how far behind', real: true, min: 0, max: 1.5, step: 0.05, unit: ' s',
+          says: 'How far behind the ball it rides, in seconds of flight. More is further back and calmer; 0 sits right behind it.' },
+        { path: 'LONG_CAM.PLAN.RIDE_UP', label: 'Ride: climb with the ball', real: true, min: 0, max: 1.2, step: 0.05, unit: '×',
+          says: 'How much of the ball\'s height the riding camera climbs. Near 1 stays over the ball; lower stays low and the ball climbs out of the top.' },
+        { path: 'LONG_CAM.PLAN.RIDE_TILT', label: 'Ride: tilt with the ball', real: true, min: 0, max: 1, step: 0.05, unit: '×',
+          says: 'How much the riding view tilts up after the ball. 1 holds the ball in the middle; lower lets it climb towards the top.' },
+        { path: 'LONG_CAM.PLAN.WIDE', label: 'Ride: lens opens in flight', real: true, min: 0, max: 12, step: 0.5, unit: '°',
+          says: 'How much wider the lens goes early in the flight (+FOV).' },
+        { path: 'LONG_CAM.PLAN.TIGHT', label: 'Ride: lens closes at landing', real: true, min: 0, max: 12, step: 0.5, unit: '°',
+          says: 'How much the lens closes in as the ball comes down (−FOV).' },
+        { path: 'LONG_CAM.PLAN.WAIT', label: 'Hold before moving', real: true, min: 0, max: 2, step: 0.05, unit: ' s',
+          says: 'How long the camera stays where you hit from before it starts moving (Ride: how gently it leaves the address seat). Seconds of the ball\'s flight.' },
+        { path: 'LONG_CAM.PLAN.GO', label: 'Travel during flight', real: true, min: 0, max: 1, step: 0.05, unit: '×',
+          says: 'Glide only: how far down the line it glides by the time the ball lands. 0 stays put (tripod), 1 arrives behind the landing.' },
+        { path: 'LONG_CAM.PLAN.RISE', label: 'Climb with the ball', real: true, min: 0, max: 1, step: 0.05, unit: '×',
+          says: 'Glide only: how much of the ball\'s height the camera climbs. 0 stays low and tilts up to watch.' },
+        { path: 'LONG_CAM.PLAN.TILT', label: 'Glide: tilt with the ball', real: true, min: 0, max: 1, step: 0.05, unit: '×',
+          says: 'How much the view tilts up after the ball. 1 keeps the ball in the picture, up into the sky; lower keeps the hole in view and lets a high ball climb out of the top.' },
+        { path: 'LONG_CAM.PLAN.SMOOTH', label: 'Look smoothing', real: true, min: 0, max: 1.5, step: 0.05, unit: ' s',
+          says: 'How much the look is smoothed, in seconds either side. Higher is calmer: the ball drifts in the picture instead of being held in the middle.' },
+        { path: 'LONG_CAM.PLAN.LEAD', label: 'Look ahead', real: true, min: 0, max: 1, step: 0.05, unit: ' s',
+          says: 'How far ahead of the ball it looks, in seconds of flight.' },
+        { path: 'LONG_CAM.PLAN.FRAME', label: 'Frame the landing', real: true, min: 0, max: 1, step: 0.05, unit: '×',
+          says: 'How much the look leans towards where the ball will land. 1 stares at the landing spot the whole flight.' },
+        { path: 'LONG_CAM.FLY.TURN_MAX', label: 'Max turn speed', real: true, min: 0.1, max: 3, step: 0.05, unit: ' rad/s',
+          says: 'The fastest the view may turn or tilt. 0.7 is about 40° a second. Lower misses more of the flight but never whips.' },
+        { path: 'LONG_CAM.FLY.TURN_ACC', label: 'Max turn acceleration', real: true, min: 0, max: 6, step: 0.1, unit: ' rad/s²',
+          says: 'How quickly a turn may speed up or slow down. Lower is smoother: turns gather pace and ease to a stop. 0 is off (speed cap only).' },
+        { path: 'LONG_CAM.FLY.TURN_EASE', label: 'Turn smoothing', real: true, min: 0.5, max: 15, step: 0.5,
+          says: 'How softly the view eases into a turn. Lower is softer.' },
+        { path: 'LONG_CAM.FLY.OUT', label: 'Hands back after landing', real: true, min: 0.5, max: 5, step: 0.1, unit: ' s',
+          says: 'How long from the landing to the seat behind the ball.' },
+        { head: 'Real courses: old flight camera (Lag and pull back)', real: true },
+        { path: 'LONG_CAM.FLY.W.0', label: 'Follow stiffness, driver', real: true, min: 1, max: 10, step: 0.1,
+          says: 'How tightly the eye follows. Lower lags further behind.' },
+        { path: 'LONG_CAM.FLY.W.1', label: 'Follow stiffness, lob', real: true, min: 1, max: 10, step: 0.1, says: '' },
+        { path: 'LONG_CAM.FLY.PULL.0', label: 'Pull back, driver', real: true, min: 0, max: 6, step: 0.1, unit: ' u', says: 'How far it falls back as the ball leaves.' },
+        { path: 'LONG_CAM.FLY.PULL.1', label: 'Pull back, lob', real: true, min: 0, max: 6, step: 0.1, unit: ' u', says: '' },
+        { path: 'LONG_CAM.FLY.UP.0', label: 'Climb, driver', real: true, min: 0, max: 2, step: 0.05, unit: ' u', says: 'How high it climbs as the ball leaves.' },
+        { path: 'LONG_CAM.FLY.UP.1', label: 'Climb, lob', real: true, min: 0, max: 2, step: 0.05, unit: ' u', says: '' },
+        { path: 'LONG_CAM.FLY.FOV_UP.0', label: 'Lens widens, driver', real: true, min: 0, max: 10, step: 0.5, unit: '°', says: 'How much wider the lens opens on the launch.' },
+        { path: 'LONG_CAM.FLY.FOV_UP.1', label: 'Lens widens, lob', real: true, min: 0, max: 10, step: 0.5, unit: '°', says: '' },
+        { path: 'LONG_CAM.FLY.ROLL.0', label: 'Bank, driver', real: true, min: 0, max: 0.15, step: 0.005, unit: ' rad', says: 'How much it leans into a curving shot.' },
+        { head: 'Other long courses: irons, wedges, pitches' },
         { path: 'LONG_CAM.LEASH', label: 'Wait before following', min: 0, max: 50, step: 0.5, unit: ' u',
           says: 'How far the ball gets from the camera before it starts to follow. 50 stays put until the ball is down.' },
         { path: 'LONG_CAM.FOLLOW', label: 'Follow pace', min: 0.5, max: 5, step: 0.1,
@@ -51,6 +108,8 @@
         { path: 'LONG_CAM.PUTT_FOLLOW', label: 'Putter camera', pick: [['Planted', false], ['Follow', true]],
           says: 'Whether putts on a long hole stay planted near the cup or follow the ball.' },
         { head: 'Riding' },
+        { path: 'LONG_CAM.STEADY', label: 'Flight camera', pick: [['Lag and pull back', true], ['Chase', false]],
+          says: 'Default: trails the strike, pulls back with a wider lens, banks with the drift and brakes before the landing, shaped per club. Chase: the distance and height below.' },
         { path: 'LONG_CAM.RIDE', label: 'Rides with the ball', pick: [['Driver', ['driver']], ['Every club', EVERY], ['None', []]],
           says: 'Which clubs the camera flies behind. The rest are held, then followed.' },
         { path: 'LONG_CAM.DIST', label: 'Distance behind the ball', min: 3, max: 16, step: 0.5, unit: ' u',
@@ -90,12 +149,53 @@
           says: 'The long game\'s cup, as a share of the mini golf cup. The green is cut for it when the next hole loads.' }
     ];
 
+    /* Style-specific defaults for the Default camera preset (owner, 2026-12-16:
+       "the default should mean different camera settings as well for the
+       different styles"):
+       - Real courses (Home Turf, G3.realHole): smooth follow from the close
+         address framing, and follows putts.
+       - Other long-game courses (Parkland, Links, Coral Keys, Ashdown,
+         Whinstone, Lyngvik, World Tour fairways, Forged): wide Chase, pulled
+         back above the ball, planted around the green. */
+    var LONG_DEFAULT = {
+        'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
+        'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
+        'LONG_CAM.STEADY': false, 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': false
+    };
+    var REAL_DEFAULT = {
+        'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
+        'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
+        'LONG_CAM.STEADY': true, 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': true
+    };
+
     /* Whole camera feels to try one after another (v1.249.0, the owner: "can
        you prepare 5 different presets for me to test"). Every one keeps the
        lens still under a shot: no speed zoom and no strike flinch, the two
        zooms nobody asked for. A preset names only what it changes; the
        rest is put back to the shipped value, so they never mix. */
     var PRESETS = [
+        /* Default adapts to the course style (LONG_DEFAULT vs REAL_DEFAULT).
+           Chase and Follow expose each style's camera explicitly so the player
+           can force either one on any course. */
+        { id: 'default', menu: 'Default', name: 'Default',
+          says: 'Adapts to the course style: smooth follow on real courses, wide Chase on other long courses.',
+          set: LONG_DEFAULT },
+        /* After a recording of another golf game's camera (v1.252.0, the
+           owner: "I really like that camera … give me a preset for that"):
+           it flies behind every shot from the strike; it turns lazily so a
+           draw is seen to draw, and hands back quickly once the ball is down.
+           It trailed under the ball, looking down the hole, until v1.254.0
+           (the owner: "Don't like that the ball is 'above' the camera. Rather
+           pull back and be 'above' the ball at all times"): now it sits DIST
+           14 back and climbs the whole of the ball's height (RISE 1) UP 2.5
+           over it, and holds a little of the fall (DIVE) on the way down, so
+           the eye is over the ball from the strike to the landing. */
+        { id: 'chase', menu: 'Chase', name: 'Chase',
+          says: 'Flies behind long shots, well back and always above the ball, and stays calm and planted around the green.',
+          set: LONG_DEFAULT },
+        { id: 'follow', menu: 'Follow', name: 'Follow',
+          says: 'Trails the ball off the strike, pulls back on a drive and climbs over a wedge, brakes before the landing and follows putts.',
+          set: REAL_DEFAULT },
         { id: 'steady', menu: 'Steady', name: 'Steady', says: 'Waits a moment, then follows close and quick, so the ball barely shrinks. No zooms.',
           set: { 'LONG_CAM.LEASH': 3, 'LONG_CAM.FOLLOW': 2.4, 'LONG_CAM.MAX': 20, 'LONG_CAM.GAZE': 6, 'LONG_CAM.HOLD': 0.8,
                  'LONG_CAM.ABOVE': 0.5, 'LONG_CAM.ABOVE_T': 1.6, 'LONG_CAM.TRACK': 0.3, 'LONG_CAM.PUNCH': 0,
@@ -113,30 +213,12 @@
           set: { 'LONG_CAM.LEASH': 10, 'LONG_CAM.FOLLOW': 1.1, 'LONG_CAM.MAX': 9, 'LONG_CAM.GAZE': 3.5, 'LONG_CAM.HOLD': 1.2,
                  'LONG_CAM.DIST': 10, 'LONG_CAM.ABOVE': 1.5, 'LONG_CAM.ABOVE_T': 2.2, 'LONG_CAM.FOV': 48,
                  'LONG_CAM.TRACK': 0.5, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0 } },
-        /* After a recording of another golf game's camera (v1.252.0, the
-           owner: "I really like that camera … give me a preset for that"):
-           it flies behind every shot from the strike; it turns lazily so a
-           draw is seen to draw, and hands back quickly once the ball is down.
-           It trailed under the ball, looking down the hole, until v1.254.0
-           (the owner: "Don't like that the ball is 'above' the camera. Rather
-           pull back and be 'above' the ball at all times"): now it sits DIST
-           14 back and climbs the whole of the ball's height (RISE 1) UP 2.5
-           over it, and holds a little of the fall (DIVE) on the way down, so
-           the eye is over the ball from the strike to the landing. */
-        { id: 'default', menu: 'Default', name: 'Default', says: 'Recommended: flies behind long shots, glides smoothly into the next shot on landing, stays calm on chips around the green, and follows putts.',
-          set: { 'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
-                 'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
-                 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': true } },
-        { id: 'chase', menu: 'Chase', name: 'Chase', says: 'Flies behind long shots, well back and always above the ball, and stays calm and planted around the green.',
-          set: { 'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
-                 'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
-                 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0 } },
         // CONFIG's own values: the camera every preset is written against.
         { id: 'now', menu: 'Classic', name: 'Classic', says: 'The camera before Chase: the driver rides, the rest are held then followed, zooms and all.', set: {} }
     ];
-    // Default and Chase first, so the chip goes round from the recommended default.
-    PRESETS.unshift.apply(PRESETS, PRESETS.splice(PRESETS.length - 3, 2));
     var DEFAULT = 'default';
+    var holeStyle = 'long';   // 'real' on Home Turf, 'long' everywhere else
+    var picked = null;        // explicitly selected preset id, or null when custom
 
     function get(path) {
         var o = C, k = path.split('.'), i;
@@ -149,6 +231,9 @@
         o[k[k.length - 1]] = v;
     }
     function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+    function presetSet(pr) {
+        return pr.id === DEFAULT ? (holeStyle === 'real' ? REAL_DEFAULT : LONG_DEFAULT) : pr.set;
+    }
 
     // CONFIG's values, read before anything is put on: what presets are written against.
     var SHIPPED = {};
@@ -158,14 +243,18 @@
        retuned in a later release reaches the browsers that picked it; as the
        knobs that differ from CONFIG once the panel has made it a mix. */
     function save() {
-        var pr = current(), out = {};
+        var pr = current(), out = {}, real = {};
         if (pr) out.preset = pr.id;
         else {
             out.knobs = {};
             ROWS.forEach(function (r) {
-                if (r.path && JSON.stringify(get(r.path)) !== JSON.stringify(SHIPPED[r.path])) out.knobs[r.path] = get(r.path);
+                if (r.path && !r.real && JSON.stringify(get(r.path)) !== JSON.stringify(SHIPPED[r.path])) out.knobs[r.path] = get(r.path);
             });
         }
+        ROWS.forEach(function (r) {
+            if (r.path && r.real && JSON.stringify(get(r.path)) !== JSON.stringify(SHIPPED[r.path])) real[r.path] = get(r.path);
+        });
+        if (Object.keys(real).length) out.real = real;
         try { localStorage.setItem(C.CAM_KEY, JSON.stringify(out)); } catch (e) { /* no storage */ }
     }
     // Short enough for the chip: "Camera: Broadcast" did not fit on a phone.
@@ -173,9 +262,11 @@
     function putOn(id) {
         PRESETS.forEach(function (pr) {
             if (pr.id !== id) return;
+            picked = id;
+            var s = presetSet(pr);
             ROWS.forEach(function (r) {
-                if (!r.path) return;
-                var v = pr.set[r.path] !== undefined ? pr.set[r.path] : SHIPPED[r.path];
+                if (!r.path || r.real) return;
+                var v = s[r.path] !== undefined ? s[r.path] : SHIPPED[r.path];
                 set(r.path, JSON.parse(JSON.stringify(v)));
             });
         });
@@ -189,9 +280,13 @@
         var kept = null;
         try { kept = JSON.parse(localStorage.getItem(C.CAM_KEY) || 'null'); } catch (e) { kept = null; }
         try { ['loftLinks.camTune', 'loftLinks.camPreset', 'loftLinks.camera', 'loftLinks.camera.v2'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* no storage */ }
+        if (kept && kept.real && typeof kept.real === 'object') {
+            ROWS.forEach(function (r) { if (r.path && r.real && kept.real[r.path] !== undefined) set(r.path, kept.real[r.path]); });
+        }
         if (kept && kept.preset && PRESETS.some(function (p) { return p.id === kept.preset; })) { putOn(kept.preset); return; }
         if (!kept || !kept.knobs || typeof kept.knobs !== 'object') { putOn(DEFAULT); return; }
-        ROWS.forEach(function (r) { if (r.path && kept.knobs[r.path] !== undefined) set(r.path, kept.knobs[r.path]); });
+        picked = null;
+        ROWS.forEach(function (r) { if (r.path && !r.real && kept.knobs[r.path] !== undefined) set(r.path, kept.knobs[r.path]); });
     })();
 
     function fmt(row, v) {
@@ -209,6 +304,8 @@
         var head = document.createElement('div');
         head.className = 'ct-head';
         head.innerHTML = '<b>Camera</b><span class="ct-ver">v' + G3.VERSION + '</span>' +
+            '<button type="button" data-a="again" title="Hit your last shot again, same club, aim and power">↺ Again</button>' +
+            '<button type="button" data-a="compare" title="Replay your last shot once in each flight camera">Compare</button>' +
             '<button type="button" data-a="copy">Copy</button>' +
             '<button type="button" data-a="reset">Reset</button>' +
             '<button type="button" data-a="fold" aria-label="Fold">–</button>' +
@@ -241,6 +338,12 @@
                 h.className = 'ct-sec';
                 h.textContent = r.head;
                 body.appendChild(h);
+                if (r.note) {
+                    var hn = document.createElement('p');
+                    hn.className = 'ct-says';
+                    hn.textContent = r.note;
+                    body.appendChild(hn);
+                }
                 return;
             }
             var row = document.createElement('label');
@@ -263,6 +366,7 @@
                     input.appendChild(op);
                 });
                 input.addEventListener('change', function () {
+                    if (!r.real) picked = null;
                     var pv = r.pick[+input.value][1];
                     set(r.path, Array.isArray(pv) ? pv.slice() : pv);
                     show(r);
@@ -276,6 +380,7 @@
                 input.value = get(r.path);
                 val.textContent = fmt(r, get(r.path));
                 input.addEventListener('input', function () {
+                    if (!r.real) picked = null;
                     set(r.path, parseFloat(input.value));
                     val.textContent = fmt(r, input.value);
                     save();
@@ -300,7 +405,13 @@
 
         head.addEventListener('click', function (e) {
             var a = e.target && e.target.getAttribute('data-a');
-            if (a === 'copy') copy(e.target);
+            if (a === 'again') {
+                var ok = G3.game && G3.game.shotAgain && G3.game.shotAgain();
+                var bt = e.target;
+                if (!ok) { bt.textContent = 'Hit first'; setTimeout(function () { bt.textContent = '↺ Again'; }, 1400); }
+            }
+            else if (a === 'compare') compare(e.target);
+            else if (a === 'copy') copy(e.target);
             else if (a === 'reset') reset();
             else if (a === 'fold') panel.classList.toggle('folded');
             else if (a === 'close') close();
@@ -347,16 +458,24 @@
         markPreset();
         showChip();
     }
+    function matches(pr) {
+        var s = presetSet(pr), ok = true;
+        ROWS.forEach(function (r) {
+            if (!r.path || r.real) return;
+            var want = s[r.path] !== undefined ? s[r.path] : SHIPPED[r.path];
+            if (!same(get(r.path), want)) ok = false;
+        });
+        return ok;
+    }
     // The preset the knobs are on now, if they are on one.
     function current() {
+        if (picked) {
+            for (var k = 0; k < PRESETS.length; k++) {
+                if (PRESETS[k].id === picked && matches(PRESETS[k])) return PRESETS[k];
+            }
+        }
         for (var i = 0; i < PRESETS.length; i++) {
-            var pr = PRESETS[i], ok = true;
-            ROWS.forEach(function (r) {
-                if (!r.path) return;
-                var want = pr.set[r.path] !== undefined ? pr.set[r.path] : SHIPPED[r.path];
-                if (!same(get(r.path), want)) ok = false;
-            });
-            if (ok) return pr;
+            if (matches(PRESETS[i])) return PRESETS[i];
         }
         return null;
     }
@@ -376,6 +495,87 @@
         save();
         refresh();
         return true;
+    }
+    /* Switch the active style when a hole loads: if the user is on Default,
+       re-apply that style's default knobs without touching localStorage. */
+    function forHole(hole) {
+        var next = G3.realHole && G3.realHole(hole) ? 'real' : 'long';
+        if (next === holeStyle) return;
+        holeStyle = next;
+        if (picked === DEFAULT) {
+            putOn(DEFAULT);
+            refresh();
+        }
+    }
+
+    /* Compare (v1.422.0, the owner: "I also want to see what you built …
+       so I can compare side by side"): the last shot replayed once in each
+       real-course flight camera, one after another, its name on the screen,
+       and the camera put back as it was at the end. The panel folds out of
+       the way while it runs; a press while it runs stops it. */
+    var CAMS = [
+        { name: 'Ride the path', set: { 'LONG_CAM.PLAN.ON': 1, 'LONG_CAM.PLAN.MODE': 1 } },
+        { name: 'Glide down the line', set: { 'LONG_CAM.PLAN.ON': 1, 'LONG_CAM.PLAN.MODE': 0 } },
+        { name: 'Old: lag and pull back', set: { 'LONG_CAM.PLAN.ON': 0 } }
+    ];
+    var comparing = null;
+    function compareTag(text) {
+        var t = document.getElementById('cam-compare-tag');
+        if (!t) {
+            t = document.createElement('div');
+            t.id = 'cam-compare-tag';
+            t.style.cssText = 'position:fixed;left:50%;top:104px;transform:translateX(-50%);z-index:60;padding:6px 14px;' +
+                'border-radius:999px;background:rgba(10,20,30,0.82);color:#fff;font:600 15px/1.2 Outfit,system-ui,sans-serif;' +
+                'pointer-events:none;white-space:nowrap';
+            document.body.appendChild(t);
+        }
+        t.textContent = text;
+        t.hidden = !text;
+    }
+    function compare(btn) {
+        var Gm = G3.game;
+        if (comparing) { comparing.stop(); return; }
+        if (!Gm || !Gm.shotAgain || !Gm.state || Gm.state.phase !== 'aim') { flash(btn, 'Hit first'); return; }
+        var keep = {};
+        CAMS.forEach(function (c) { Object.keys(c.set).forEach(function (k) { keep[k] = get(k); }); });
+        var at = -1, timer = null, run = { stop: done };
+        comparing = run;
+        btn.textContent = 'Stop';
+        panel.classList.add('folded');
+        function done() {
+            clearTimeout(timer);
+            Object.keys(keep).forEach(function (k) { set(k, keep[k]); });
+            comparing = null;
+            btn.textContent = 'Compare';
+            compareTag('');
+            refresh();
+        }
+        function next() {
+            if (comparing !== run) return;
+            at++;
+            if (at >= CAMS.length) { done(); return; }
+            var c = CAMS[at];
+            Object.keys(keep).forEach(function (k) { set(k, keep[k]); });
+            Object.keys(c.set).forEach(function (k) { set(k, c.set[k]); });
+            compareTag((at + 1) + '/' + CAMS.length + ' · ' + c.name);
+            if (!Gm.shotAgain()) { done(); return; }
+            var struck = false, waited = 0;
+            (function watch() {
+                if (comparing !== run) return;
+                var ph = Gm.state.phase;
+                if (ph !== 'aim') struck = true;
+                waited += 250;
+                if (waited > 45000 || ph === 'finished') { done(); return; }
+                if (struck && ph === 'aim') { timer = setTimeout(next, 900); return; }
+                timer = setTimeout(watch, 250);
+            })();
+        }
+        next();
+    }
+    function flash(btn, text) {
+        var was = btn.textContent;
+        btn.textContent = text;
+        setTimeout(function () { btn.textContent = was; }, 1400);
     }
 
     function values() {
@@ -404,6 +604,7 @@
     }
     // Back to the default camera, and nothing kept, so a later default is had too.
     function reset() {
+        ROWS.forEach(function (r) { if (r.path && r.real) set(r.path, JSON.parse(JSON.stringify(SHIPPED[r.path]))); });
         putOn(DEFAULT);
         try { localStorage.removeItem(C.CAM_KEY); } catch (e) { /* no storage */ }
         refresh();
@@ -417,6 +618,6 @@
     function close() { if (panel) panel.hidden = true; }
 
     showChip();
-    G3.camTune = { open: open, close: close, values: values, rows: ROWS, presets: PRESETS, apply: apply, next: nextCamera,
+    G3.camTune = { open: open, close: close, values: values, rows: ROWS, presets: PRESETS, apply: apply, next: nextCamera, forHole: forHole,
                    get preset() { var p = current(); return p ? p.id : null; } };
 })(window.G3);

@@ -6,7 +6,7 @@
 //   node golf3d/tools/green-check.mjs                    # every long course
 //
 // For each green inlay it prints the peak slope anywhere on the putting
-// surface (rule: <= 0.14), the slope at the cup (<= 0.075), whether the cup
+// surface (rule: <= 0.14, Home Turf: <= REAL_HOLD.green), the slope at the cup (<= 0.075), whether the cup
 // stands on ground with no relief for 1.25 round it (tests.html's CUP_FLAT
 // rule — "flat yes", or how much it rolls by), the rise from the
 // lowest to the highest point of the green (how much character it has — a
@@ -94,7 +94,9 @@ for (const c of courses) {
                 flat = Math.max(flat, Math.abs(relief(h.cup.x + Math.cos(a2) * 1.25 * f, h.cup.z + Math.sin(a2) * 1.25 * f) -
                     relief(h.cup.x, h.cup.z)));
             }
-            const faults = peak > 0.14 || !(cup <= 0.075) || seam > 0.002 || flat > 1e-9;
+            // Home Turf greens keep the scan's fall and grip harder (CONFIG.REAL_HOLD).
+            const peakRule = G3.realHole(h) ? G3.CONFIG.REAL_HOLD.green : 0.14;
+            const faults = peak > peakRule || !(cup <= 0.075) || seam > 0.002 || flat > 1e-9;
             if (faults) bad++;
             console.log(`  ${String(n + 1).padStart(2)} ${h.name.padEnd(20)} ` +
                 `peak ${peak.toFixed(3)} @${at.padEnd(10)} cup ${onCup ? cup.toFixed(3) : ' off '}  ` +

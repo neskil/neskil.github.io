@@ -3730,7 +3730,8 @@
     var SCRIM_DEPTH = 1.62;
     var SCRIM = 0.86;          // …and how dark it gets, fully open
     var LAYER = 1;             // the bag's own camera layer (see build)
-    var AMB = 0.55;            // its ambient, fully open, on that layer alone
+    var AMB = 1.0;             // its ambient, fully open, on that layer alone (0.55 left
+                               // the row's heads near black: the owner, v1.413.4)
     var CORNER = 0.42;         // the lamp that stays with the bag in its corner
     var SPOT = 2.2;            // the spotlight, fully open…
     var SPOT_REACH = 2.6;      // …and how far it carries, in front of the lens
@@ -4491,7 +4492,7 @@
         var k = B.open01, pass = B.pass === 0 ? 0 : 1;
         var on = (B.rig && !B.rig.visible ? 0 : 1) * pass;
         if (B.corner) B.corner.intensity = CORNER * on;
-        if (B.lamp) B.lamp.intensity = (0.30 + 0.95 * k) * on;
+        if (B.lamp) B.lamp.intensity = (0.30 + 1.35 * k) * on;
         if (B.fill) B.fill.intensity = (0.12 + 0.38 * k) * on;
         if (B.rim) B.rim.intensity = (0.14 + 0.45 * k) * on;
         if (B.spot) B.spot.intensity = SPOT * k * pass * (1 + 0.45 * inspectBlend() + 0.5 * Math.min(1, INS.flash));
@@ -4633,7 +4634,11 @@
                the ball rather than in the bag (`inHand`); and lit in the
                bag it was a lamp on the one club with nothing behind it,
                which bloom turned into a white blob with a coloured ring. */
-            var e = 0.10 * c.now.glow * B.open01 + (shown ? 0.16 * Math.min(1, INS.flash) * ik : 0);
+            /* Every head in the open row carries a little of it, so the
+               row reads as lit clubs rather than one lit club and eight
+               silhouettes (the owner, v1.413.4: "the clubs should be lit up
+               as well"). */
+            var e = (0.05 + 0.08 * c.now.glow) * B.open01 + (shown ? 0.16 * Math.min(1, INS.flash) * ik : 0);
             c.group.traverse(function (o) {
                 if (o.material && o.material.emissive) o.material.emissive.setRGB(e * 0.45, e * 0.7, e);
             });
@@ -4741,18 +4746,18 @@
                    swung like a stroke, the top line from above, a slow
                    turntable.
 
-       Spin offsets are added to OPEN_YAW: FACE squares the face to the lens,
+       Spin offsets are added to OPEN_YAW: SQUARE squares the face to the lens,
        PROF stands it side on (the loft in profile), BACK shows the back.
        A positive flip tips the head toward the lens (the crown, or a top
        line), a negative one away (the sole). Every routine starts and ends
        anywhere it likes: it is blended in from the row and back out to it. */
-    var FACE = -Math.PI / 2 - OPEN_YAW, PROF = -OPEN_YAW, BACK = FACE + Math.PI;
+    var SQUARE = -Math.PI / 2 - OPEN_YAW, PROF = -OPEN_YAW, BACK = SQUARE + Math.PI;
     var ROUTINES = {
         woods: {
             dur: 8.8,
             tr: {
-                spin: [[0, 0], [0.8, FACE, 's'], [2.6, FACE + 0.15, 's'], [4.4, FACE + 0.9, 's'],
-                       [5.9, FACE - 0.3, 's'], [6.7, FACE - 0.3 + TAU, 'o'], [8.8, FACE - 0.1 + TAU, 's']],
+                spin: [[0, 0], [0.8, SQUARE, 's'], [2.6, SQUARE + 0.15, 's'], [4.4, SQUARE + 0.9, 's'],
+                       [5.9, SQUARE - 0.3, 's'], [6.7, SQUARE - 0.3 + TAU, 'o'], [8.8, SQUARE - 0.1 + TAU, 's']],
                 flip: [[0, 0], [2.6, 0], [3.3, 1.05, 's'], [4.4, 0.95, 's'], [5.1, -0.95, 's'],
                        [5.9, -0.85, 's'], [6.6, 0, 's']],
                 tilt: [[0, 0], [0.8, 0.18, 's'], [2.6, -0.12, 's'], [5.9, 0.1, 's'], [6.9, 0.36, 's'], [8.8, 0.3, 's']],
@@ -4771,7 +4776,7 @@
         irons: {
             dur: 9.2,
             tr: {
-                spin: [[0, 0], [0.7, 0.4, 's'], [1.9, 0.6, 's'], [2.4, FACE, 's'], [3.9, FACE + 0.1, 's'],
+                spin: [[0, 0], [0.7, 0.4, 's'], [1.9, 0.6, 's'], [2.4, SQUARE, 's'], [3.9, SQUARE + 0.1, 's'],
                        [4.5, PROF - 0.5, 's'], [5.4, PROF - 0.25, 's'], [6.3, PROF - 0.25 + TAU * 0.5, 's'],
                        [6.8, BACK, 's'], [8.0, BACK + 0.35, 's'], [9.2, BACK + 0.35]],
                 flip: [[0, 0], [5.4, 0], [6.3, -TAU, 's'], [6.5, -TAU + 0.12, 'o'], [8.0, -TAU + 0.18, 's'], [8.4, -TAU, 's']],
@@ -4799,8 +4804,8 @@
             dur: 9.0,
             tr: {
                 // Rolled open a little at a time until the sole is facing out.
-                spin: [[0, 0], [0.8, FACE, 's'], [2.8, FACE + 0.3, 's'], [4.6, FACE + 1.2, 's'], [5.2, FACE + 0.6, 's'],
-                       [6.2, FACE + 0.6], [8.0, FACE - 0.2, 's'], [9.0, FACE - 0.4, 's']],
+                spin: [[0, 0], [0.8, SQUARE, 's'], [2.8, SQUARE + 0.3, 's'], [4.6, SQUARE + 1.2, 's'], [5.2, SQUARE + 0.6, 's'],
+                       [6.2, SQUARE + 0.6], [8.0, SQUARE - 0.2, 's'], [9.0, SQUARE - 0.4, 's']],
                 flip: [[0, 0], [0.8, -0.28, 's'], [2.8, -0.42, 's'], [4.6, -1.0, 's'], [5.2, 0, 's'], [6.2, 0],
                        [7.0, 0.3, 's'], [8.0, 0.2, 's'], [8.5, 0, 's']],
                 // One turn of the baton in the plane of the screen.
@@ -4824,8 +4829,8 @@
         putters: {
             dur: 9.4,
             tr: {
-                spin: [[0, 0], [0.9, FACE, 's'], [3.4, FACE], [4.2, FACE + 0.2, 's'], [5.8, FACE - 0.1, 's'],
-                       [8.0, FACE - 0.1 + TAU, 's'], [9.4, FACE + TAU, 's']],
+                spin: [[0, 0], [0.9, SQUARE, 's'], [3.4, SQUARE], [4.2, SQUARE + 0.2, 's'], [5.8, SQUARE - 0.1, 's'],
+                       [8.0, SQUARE - 0.1 + TAU, 's'], [9.4, SQUARE + TAU, 's']],
                 flip: [[0, 0], [3.6, 0], [4.3, 1.15, 's'], [5.6, 1.05, 's'], [6.1, 0, 's']],
                 // Hung head down from the grip, and swung like a stroke.
                 tilt: [[0, 0], [0.9, Math.PI, 's'], [1.5, Math.PI + 0.16, 's'], [2.1, Math.PI - 0.16, 's'],
@@ -5392,11 +5397,10 @@
         var made = addressTake(B.selected);
         if (!made) { AD.root.visible = false; return; }
         if (AD.mode !== 'through') {
-            // The ball on a real course is enlarged for readability. Keep a
-            // shorter club and move the face back by the difference in radii.
+            // Drawn at the ball's own enlargement, on a real course too
+            // (config.js → REAL_M), so the head is the right size beside it.
             var radius = C.BALL_R * (look || 1);
-            var k = real ? 1.65 / C.LONG_M : radius / BALL_M;
-            var gap = real ? radius - k * BALL_M : 0;
+            var k = radius / BALL_M, gap = 0;
             AD.root.scale.set(k, k, lefty ? k : -k);
             AD.root.position.set(ball.x - Math.sin(yaw) * gap, ball.y - radius,
                 ball.z - Math.cos(yaw) * gap);

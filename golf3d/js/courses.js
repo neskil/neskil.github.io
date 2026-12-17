@@ -3931,7 +3931,8 @@
         }
 
         // Before the hummocks, which then keep off the grown edge.
-        if (h.open && h.shaped && !h.portal) growGreens(h);
+        // Not on Home Turf: a real course is life size, its greens as surveyed.
+        if (h.open && h.shaped && !h.portal && !(h.estate && h.estate.real)) growGreens(h);
         if (h.open && h.shaped && !h.calm) hummocks(h);
         // Shared ground has had its lips laid once already (`estate`).
         if (h.open && !h.portal && !h.estate && h.pads.some(function (p) { return p.kind === 'fairway'; })) lips(h);
@@ -11105,8 +11106,8 @@
                 decor('pylon', 66.29, 31.57, { yaw: 0, h: 2.75, to: [-1.81, 13.15] }),
                 decor('pylon', 64.48, 44.72, { yaw: 0, h: 2.75, to: [-0.45, 13.70] }),
                 decor('pylon', 64.03, 58.42, { yaw: 0, h: 2.75, armYaw: 0.02 }),
-                // 100 m green/white & 150 m yellow/black distance posts + blue numbered tee signs.
-                decor('svegpost', 64.58, 10.61, { variant: 1 }),
+                // 150 m yellow/black distance posts + blue numbered tee signs. The
+                // 100 m post in the middle of 2's fairway is gone (owner, 2026-12-15).
                 decor('svegpost', 29.13, -5.46, { variant: 2 }),
                 decor('svegpost', 77.55, 83.36, { variant: 2 }),
                 decor('svegpost', 63.37, 80.19, { variant: 2 }),
@@ -11136,31 +11137,51 @@
     var svegMemo = null;
     // Home Turf only. Flat, still-air totals in metres, following the USGA
     // course-rating driver benchmarks. Intermediate clubs are game gapping.
-    // [launch power, measured carry, measured total] for the two profiles.
+    // [launch power, measured carry, measured total, landing check] for the
+    // two profiles. The check is the bite a full shot lands with (launch's
+    // `bite`): a wedge stops in a few metres, a driver runs (CONFIG.AIR.REAL).
     var realClubs = {
-        driver: [[21.28, 154.57, 183.02], [25.31, 201.27, 228.86]],
-        wood3:  [[17.44, 126.81, 155.06], [21.07, 173.69, 201.04]],
-        iron5:  [[16.60, 113.08, 135.06], [20.10, 146.95, 170.07]],
-        iron:   [[15.59, 98.11, 118.09], [19.68, 126.47, 149.19]],
-        iron9:  [[15.05, 82.99, 101.08], [18.00, 98.74, 119.62]],
-        pitch:  [[14.12, 66.06, 82.03], [16.71, 85.12, 103.14]],
-        wedge:  [[13.63, 51.12, 64.00], [16.09, 66.22, 81.08]],
-        lob:    [[12.07, 35.82, 45.01], [14.09, 45.92, 57.04]]
+        driver: [[19.68, 160.07, 183.11, 0.103], [25.05, 206.00, 229.01, 0.185]],
+        wood3:  [[20.49, 140.08, 155.00, 0.268], [27.61, 182.00, 201.01, 0.180]],
+        iron5:  [[19.91, 125.03, 135.07, 0.404], [26.59, 159.95, 169.99, 0.457]],
+        iron:   [[19.25, 110.03, 118.08, 0.452], [25.48, 139.99, 149.00, 0.446]],
+        iron9:  [[17.31, 93.99, 100.93, 0.474], [21.04, 113.00, 120.00, 0.508]],
+        pitch:  [[16.04, 78.02, 82.01, 0.617], [20.41, 97.96, 102.99, 0.556]],
+        wedge:  [[14.12, 61.00, 63.99, 0.650], [17.84, 77.06, 81.07, 0.575]],
+        lob:    [[11.79, 43.00, 44.99, 0.688], [14.59, 53.95, 56.94, 0.591]],
+        // Putter: 22 m full swing on a flat green (owner, 2026-12-16: 45 m was unrealistic).
+        putter: [[5.59, 0, 22.02], [5.59, 0, 22.02]]
     };
     var realBags = [0, 1].map(function (index) {
         return C.CLUBS.map(function (club) {
             if (!realClubs[club.id]) return club;
             var row = realClubs[club.id][index];
-            return Object.assign({}, club, { power: row[0], carry: row[1] / C.LONG_M, total: row[2] / C.LONG_M });
+            var real = { power: row[0], carry: row[1] / C.LONG_M, total: row[2] / C.LONG_M };
+            if (row[3] !== undefined) real.bite = row[3];
+            return Object.assign({}, club, real);
         });
     });
     G3.realBag = 'bogey';
 
-    // A/B links scale just the graded laser field, before making the inlays,
-    // channels, cups or tree bases. The shared bake and all x/z stay intact.
-    G3.svegTrial = function (grid, relief) {
-        if (!grid || (relief !== 1 && relief !== 2)) return grid;
-        return Object.assign({}, grid, { exag: relief, h: grid.h.map(function (y) { return y * relief / grid.exag; }) });
+    /* Home Turf's height. Every real course's laser field was baked with its
+       heights exaggerated (`exag`: Sveg 2.5, Tyresö and Falsterbo 2, the rest
+       1.5), which read right when the ball and camera were drawn big. With
+       everything life size the hills looked huge (the owner, v1.417.0: "the
+       world looks huge … Perhaps try 1x?"), so real courses are now played at
+       true height, G3.realRelief = 1, and 'built' keeps each bake's own
+       exaggeration as the way back (game.js → the real-course panel's link,
+       `?relief=built`, remembered). Only the graded field is scaled, before
+       the inlays, channels, cups and tree bases are made from it, so greens,
+       water and trees seat themselves on the new ground. */
+    G3.realRelief = 1;
+    var reliefMemo = [];
+    G3.reliefGrid = function (grid) {
+        var want = G3.realRelief === 'built' ? null : +G3.realRelief;
+        if (!grid || !want || !grid.exag || want === grid.exag) return grid;
+        for (var i = 0; i < reliefMemo.length; i++) if (reliefMemo[i][0] === grid && reliefMemo[i][1] === want) return reliefMemo[i][2];
+        var out = Object.assign({}, grid, { exag: want, h: grid.h.map(function (y) { return y * want / grid.exag; }) });
+        reliefMemo.push([grid, want, out]);
+        return out;
     };
 
     // Fairways are a union of paint discs. A disc can straddle several grid
@@ -11212,6 +11233,41 @@
         inlays.push(sand);
     }
 
+    /* The traced bunkers lie flush on the scan, and the owner found them
+       "a bit too flat" (2026-12-15). Dishing the sand alone would leave the
+       turf round it at the old height (see `scoop` on inlays), so the hollow
+       goes into the ground as a shared bump instead: seatLaserTurf hands it
+       to every surface over it, the ground, the fairway discs and the sand
+       alike, and the rim stays one continuous surface. A trough along the
+       oval's long axis, reaching a little past the sand so the lip falls
+       into it. SAND_SINK is world units (about 0.6 m at LONG_M). */
+    var SAND_SINK = 0.11;
+    function sinkLaserSand(ground, inlays) {
+        var P = G3.physics, hold = C.HOLD.sand * 0.9, hollows = [];
+        inlays.forEach(function (p) {
+            if (p.kind !== snd) return;
+            var cx = p.x + p.w / 2, cz = p.z + p.d / 2, rx = p.w / 2, rz = p.d / 2;
+            var minor = Math.min(rx, rz), run = Math.max(rx, rz) - minor, r = minor * 1.3;
+            /* Sand has to hold a ball (tests: C.HOLD.sand). The scan's own
+               slope under the trap and the hollow's add at worst, and a
+               raised cosine is steepest at a·π/(2r), so the hollow gets only
+               the slope the hillside leaves. A trap already on a slope sand
+               barely holds stays flush, as it was. */
+            var steep = 0, x, z;
+            for (x = p.x + 0.1; x < p.x + p.w; x += 0.2) {
+                for (z = p.z + 0.1; z < p.z + p.d; z += 0.2) {
+                    if (P.padContains(p, x, z)) steep = Math.max(steep, P.slopeAt(p, x, z));
+                }
+            }
+            var sink = Math.min(SAND_SINK, Math.max(0, hold - steep) * 2 * r / Math.PI);
+            if (sink < 0.02) return;
+            hollows.push(rx >= rz
+                ? trough(cx - run, cz, cx + run, cz, r, -sink)
+                : trough(cx, cz - run, cx, cz + run, r, -sink));
+        });
+        if (hollows.length) shape(ground, hollows);
+    }
+
     // A stream can be narrower than one grid triangle. Sample the bank
     // locally and tell the grass which water surfaces can cover this pad.
     function laserBanks(pads, water) {
@@ -11255,7 +11311,7 @@
 
     function svegGround() {
         if (svegMemo) return svegMemo;
-        var S = SVEG, H = S.holes, SG = G3.svegTrial(G3.SVEG_GROUND, G3.svegRelief);
+        var S = SVEG, H = S.holes, SG = G3.reliefGrid(G3.SVEG_GROUND);
         /* Host ground: tiled rough panels over the baked laser height field
            (tools/bake-sveg.mjs → sveg-ground.js). Default heights are ×2.5 true
            proportion, greens & tees levelled, outer 25 units faded smoothly
@@ -11302,12 +11358,13 @@
         H.forEach(function (h) {
             var g = h.green;
             keeps.push(keep(h.tee.x, h.tee.z, TEE_FLAT), keep(h.cup.x, h.cup.z, CUP_FLAT));
-            // A broad high left tier on 4 drains to the low right collar.
-            var tiers = h === H[3] ? [
-                terrace(g[0] - 1.55, h.cup.z, 1.85, 5.1, h.rise),
-                hill(g[0] - 4.95, g[1], 2.62, 0.21), hill(g[0] + 4.95, g[1], 2.5, -0.075)
-            ] : [terrace(h.cup.x, h.cup.z, 1.4, 2.85, h.rise)];
-            var gp = sculptGreen(turfHost, inlay(ground, g[0], g[1], g[2], grn, g[3]), tiers);
+            /* The scan is the green's shape (owner, 2026-12-16): the bake
+               levels only a pocket round the pin and keeps the rest of the
+               fall, under CONFIG.REAL_HOLD.green, so no tiers are drawn on
+               top of it. */
+            var gp = inlay(ground, g[0], g[1], g[2], grn, g[3]);
+            gp.res = 0.32;
+            gp.sculpted = true;
             gp.layer = 1;
             gp.grown = true; // Sized for its levelled footprint in the scan.
             inlays.push(gp);
@@ -11329,6 +11386,7 @@
         (SG && SG.bunkers ? SG.bunkers : []).forEach(function (b) {
             laserSand(ground, inlays, b, H[b[0] - 1].tee);
         });
+        sinkLaserSand(ground, inlays);
         var all = ground.concat(inlays);
         // Refine host ground pads locally around tee boxes.
         var teePts = H.map(function (h, hi) { return { x: h.tee.x, z: h.tee.z, r: 2.3, res: (hi === 1 || hi === 5) ? 0.30 : 0.44 }; });
@@ -11453,7 +11511,7 @@
 
     function tyresoGround() {
         if (tyresoMemo) return tyresoMemo;
-        var TG = G3.TYRESO_GROUND;
+        var TG = G3.reliefGrid(G3.TYRESO_GROUND);
         var H = TG ? TG.holes : [];
         var x0 = TG ? TG.x0 : -20, z0 = TG ? TG.z0 : -20;
         var x1 = TG ? TG.x0 + (TG.nx - 1) * TG.d : 108;
@@ -11532,9 +11590,11 @@
             var cup = { x: g[0] + cupDx, z: g[1] + cupDz };
             var tee = { x: h.tee[0], z: h.tee[1] };
             keeps.push(keep(tee.x, tee.z, TEE_FLAT), keep(cup.x, cup.z, CUP_FLAT));
-            var gp = sculptGreen(turfHost, inlay(ground, g[0], g[1], g[2], grn, i === 14 ? 1.83 : g[3]), [
-                terrace(cup.x, cup.z, 1.4, 2.75, 0.15 + (i % 3) * 0.018)
-            ]);
+            /* The scan is the green's shape (owner, 2026-12-16): bake-tyreso
+               levels only a pocket round this pin, so no tier on top. */
+            var gp = inlay(ground, g[0], g[1], g[2], grn, i === 14 ? 1.83 : g[3]);
+            gp.res = 0.32;
+            gp.sculpted = true;
             gp.layer = 1;
             gp.grown = true; // Sized for its levelled footprint in the scan.
             inlays.push(gp);
@@ -11687,7 +11747,7 @@
     var autoMemo = {};
     function autoGround(id) {
         if (autoMemo[id]) return autoMemo[id];
-        var TG = G3.AUTO_GROUNDS[id], H = TG.holes;
+        var TG = G3.reliefGrid(G3.AUTO_GROUNDS[id]), H = TG.holes;
         var x0 = TG.x0, z0 = TG.z0, x1 = x0 + (TG.nx - 1) * TG.d, z1 = z0 + (TG.nz - 1) * TG.d;
         // Where the holes are, give or take a wild drive: finer ground there.
         var px0 = Infinity, px1 = -Infinity, pz0 = Infinity, pz1 = -Infinity;

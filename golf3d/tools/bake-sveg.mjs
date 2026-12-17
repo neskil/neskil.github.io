@@ -44,6 +44,14 @@ const EXAG = opt('exag', 2.5);
 const STEP = opt('step', 0.5);
 const TALUS = opt('talus', 0.5);
 const LONG_M = 5.5;
+// Greens follow the scan (owner, 2026-12-16). A pocket POCKET units round each
+// pin is levelled, flat past CUP_FLAT, and eased back over POCKET_EASE; the rest
+// of the putting surface keeps its fall, held to GREEN_GRADE, and the bank
+// round it is the scan's. Mown ground is held to MOWN_GRADE. Both stay under
+// CONFIG.REAL_HOLD (green 0.3, fairway 0.42) with the diagonal and the
+// interpolation. CUP_OFF is each pin's offset from its green, as courses.js.
+const CUP_OFF = [[1, -1.1], [0.7, 0.9], [-1.1, 0.9], [-1.1, -0.9], [0.8, -0.8], [1.1, 1], [-1.1, -0.8], [-1.1, 1], [-0.9, -0.8]];
+const POCKET = 1.9, POCKET_EASE = 1.2, GREEN_GRADE = 0.2, MOWN_GRADE = 0.24;
 const REPORT = args.includes('--report');
 const DRY = args.includes('--dry');
 const DUMP_ASSETS = args.includes('--dump-assets');
@@ -387,10 +395,10 @@ NEW_HOLES.forEach((g, i) => {
 });
 flats.push({ cx: RED_MAT[0], cz: RED_MAT[1], rx: 1.2, rz: 1.2, ease: 2.0, p: plane(RED_MAT[0], RED_MAT[1], 1.2, 0.012), what: 'red mat' });
 NEW_HOLES.forEach((g, i) => {
-    const [cx, cz, rx, rz] = g.green;
-    const p = plane(cx, cz, Math.max(rx, rz) + 1.2, 0);
+    const cx = g.green[0] + CUP_OFF[i][0], cz = g.green[1] + CUP_OFF[i][1];
+    const p = plane(cx, cz, POCKET, 0);
     p.c = Math.round(p.c * 100) / 100; // exact Uint16 step so CUP_FLAT has 0 quantization jitter
-    flats.push({ cx, cz, rx: rx + 1.5, rz: rz + 1.5, ease: 4.0, p, what: 'green ' + (i + 1) });
+    flats.push({ cx, cz, rx: POCKET, rz: POCKET, ease: POCKET_EASE, p, what: 'green ' + (i + 1) });
 });
 
 const pin = new Uint8Array(nx * nz);
@@ -409,7 +417,7 @@ for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
         // Only hold the actual playing surfaces fixed. Let the apron
         // between the second mat and green one relax to a walkable grade.
         if (f.what.startsWith('green')) {
-            if (d <= -0.77) pin[k * nx + i] = 2 + flats.indexOf(f);
+            if (d <= 0) pin[k * nx + i] = 2 + flats.indexOf(f);
             else if (pin[k * nx + i] >= 2 + NEW_HOLES.length + 1) v = previous;
         } else if (d <= (f.what === 'tee 3' || f.what === 'tee 6' ? -0.08 : -0.77)) pin[k * nx + i] = 2 + flats.indexOf(f);
     }
@@ -684,6 +692,14 @@ for (const [along, left, radius] of [
 ]) fairwayDiscs.push([...fromSecondTee(along, left), round2(radius / LONG_M)]);
 
 limits = fairwayLimits(fairwayDiscs, BOX, nx, nz, STEP, TALUS * STEP);
+for (let i = 0; i < limits.length; i++) if (limits[i] < TALUS * STEP) limits[i] = STEP * MOWN_GRADE;
+NEW_HOLES.forEach(g => {
+    const [cx, cz, rx, rz] = g.green, R = Math.max(rx, rz) + 0.3;
+    for (let i = 0; i < limits.length; i++) {
+        const x = BOX.x0 + (i % nx) * STEP, z = BOX.z0 + Math.floor(i / nx) * STEP;
+        if (Math.hypot(x - cx, z - cz) <= R) limits[i] = Math.min(limits[i], STEP * GREEN_GRADE);
+    }
+});
 // Leave room for the shallow ditches carved in courses.js.
 for (let i = 0; i < limits.length; i++) {
     const x = BOX.x0 + (i % nx) * STEP, z = BOX.z0 + Math.floor(i / nx) * STEP;
@@ -696,7 +712,9 @@ finishGrades(h, nx, limits, pin);
 // Tee 2 is one 29 x 6.4 m bank. Build its shoulders from the graded
 // scan, after green 1 has constrained the walk up to the back mat.
 const red = flats[NEW_HOLES.length];
-const deckY = atGrid(h, tx2, tz2) + 0.12;
+// Green 1's pin pocket below holds the tee where the scan has it, so the
+// deck is not lifted above it: the forward mat then sits its surveyed metre up.
+const deckY = atGrid(h, tx2, tz2);
 const deckRise = EXAG / LONG_M; // surveyed one metre between the two mats
 for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
     const x = BOX.x0 + i * STEP, z = BOX.z0 + k * STEP, o = k * nx + i;
@@ -1013,7 +1031,6 @@ if (DUMP_ASSETS) {
         ['bale', 42.0, -13.6, {}], ['bale', 47.4, -14.2, {}],
         ['bellpost', 41.2, -4.2, { yaw: 0.4 }],
         ['sleeper', 56.9, -6.35, { yaw: 0.15, w: 1.45, tiers: 3 }],
-        ['svegpost', 67.6, 6.8, { variant: 1 }],
         ['svegpost', 27.5, -2.6, { variant: 2 }],
         ['svegpost', 82.0, 81.2, { variant: 2 }],
         ['svegpost', 66.2, 79.0, { variant: 2 }],

@@ -34,6 +34,7 @@
     <script src="js/club-bastad.js"></script>
     <script src="js/club-falsterbo.js"></script>
     <script src="js/club-halmstad.js"></script>
+    <script src="js/club-appelgarden.js"></script>
     <script src="js/portals.js"></script>
     <script src="js/portal-worlds.js"></script>
     <script src="js/endless.js"></script>
@@ -1302,8 +1303,8 @@
 
         section('Course data');
         (function () {
-            assert('thirty-one courses', G3.COURSES.length === 31);
-            assert('213 holes in total', ALL.length === 213);
+            assert('thirty-three courses', G3.COURSES.length === 33);
+            assert('231 holes in total', ALL.length === 231);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -2221,8 +2222,8 @@
                             h.cup.z + Math.sin(ang3) * A.CUP_PATCH));
                     }
                     assert(tag + ': the ground beside the cup will hold a ball',
-                        worstLie <= P.holdOf(own.kind),
-                        'slope ' + worstLie.toFixed(3) + ' against ' + P.holdOf(own.kind));
+                        worstLie <= P.holdOf(own.kind, h),
+                        'slope ' + worstLie.toFixed(3) + ' against ' + P.holdOf(own.kind, h));
                 }
 
                 // Neither end may be inside a wall — a cup buried in a rail
@@ -2578,7 +2579,10 @@
                                to the floor, which is what a bunker face does —
                                so it is held to PIT.face; its floor is checked
                                below. Every other bunker holds where it lands. */
-                            g = P.slopeAt(p, x, z) * (p.pit ? C.HOLD.sand / A.PIT.face : 1);
+                            /* Home Turf's sand grips harder (CONFIG.REAL_HOLD):
+                               measured against what it holds, in HOLD.sand. */
+                            g = P.slopeAt(p, x, z) * (p.pit ? C.HOLD.sand / A.PIT.face : 1) *
+                                C.HOLD.sand / P.holdOf('sand', entry.hole);
                             if (g > worstSandGrad) {
                                 worstSandGrad = g;
                                 sandGradName = entry.course.id + '/' + entry.hole.name;
@@ -2955,7 +2959,7 @@
                     for (x = p.x; x <= p.x + p.w + 1e-9; x += step) {
                         for (z = p.z; z <= p.z + p.d + 1e-9; z += step) {
                             if (!P.padContains(p, x, z)) continue;
-                            g = P.slopeAt(p, x, z) / P.holdOf(p.kind);
+                            g = P.slopeAt(p, x, z) / P.holdOf(p.kind, entry.hole);
                             if (g > worstRoll) {
                                 worstRoll = g;
                                 rollName = entry.course.id + '/' + entry.hole.name + ' (' + p.kind + ')';
@@ -3306,18 +3310,25 @@
 
                Both are measured inside the boundary, because ground outside
                the stakes is country rather than golf course. */
+            /* Home Turf's greens are the laser scan's own (bake-sveg.mjs), so
+               they keep its fall: each has to hold a ball on at least
+               REAL_GREEN_HELD of its surface rather than everywhere (owner,
+               2026-12-16), at the grip CONFIG.REAL_HOLD gives it. */
+            var REAL_GREEN_HELD = 0.7, leastHeld = 1, leastHeldAt = '';
             var worstMown = 0, mownAt = '', mownKinds = 0, seenMownSlopes = new Set();
             ALL.forEach(function (entry) {
                 var h = entry.hole;
                 if (h.estate && seenMownSlopes.has(h.pads)) return;
                 if (h.estate) seenMownSlopes.add(h.pads);
+                var real = G3.realHole(h);
                 h.pads.forEach(function (p) {
-                    if (!hasRelief(p)) return;
+                    var realGreen = real && p.kind === 'green' && p.inlay;
+                    if (!hasRelief(p) && !realGreen) return;
                     var mown = p.kind === 'green' ||
                         (p.kind === 'fairway' && h.shaped);
                     if (!mown) return;
                     mownKinds++;
-                    var hold = P.holdOf(p.kind), x, z, g;
+                    var hold = P.holdOf(p.kind, h), x, z, g, cells = 0, held = 0;
                     for (x = p.x; x <= p.x + p.w + 1e-9; x += 0.3) {
                         for (z = p.z; z <= p.z + p.d + 1e-9; z += 0.3) {
                             if (!P.padContains(p, x, z)) continue;
@@ -3331,12 +3342,20 @@
                                 return q.inlay && q.kind === 'sand' && q.pit && P.padContains(q, x, z);
                             })) continue;
                             g = P.slopeAt(p, x, z) / hold;
+                            cells++;
+                            if (g <= 1) held++;
+                            if (realGreen) continue;
                             if (g > worstMown) {
                                 worstMown = g;
                                 mownAt = entry.course.id + '/' + h.name +
                                     ' (' + p.kind + ' at ' + x.toFixed(1) + ', ' + z.toFixed(1) + ')';
                             }
                         }
+                    }
+                    if (realGreen && cells && held / cells < leastHeld) {
+                        leastHeld = held / cells;
+                        leastHeldAt = entry.course.id + '/' + h.name + ' (green at ' +
+                            (p.x + p.w / 2).toFixed(1) + ', ' + (p.z + p.d / 2).toFixed(1) + ')';
                     }
                 });
             });
@@ -3345,6 +3364,8 @@
             assert('a green — and a written fairway — holds a ball everywhere on it',
                 worstMown <= 1, mownAt + ' is at ' +
                 (worstMown * 100).toFixed(0) + '% of what its surface can hold');
+            assert('and a Home Turf green holds a ball on at least 70% of it',
+                leastHeld >= REAL_GREEN_HELD, leastHeldAt + ' holds on ' + (leastHeld * 100).toFixed(0) + '%');
 
             /* ── and the long game has ground on it ──────────────────────
 
@@ -3367,6 +3388,9 @@
             ALL.forEach(function (entry) {
                 var h = entry.hole;
                 if (!h.long && entry.course.group !== 'long') return;
+                // A real course has the height its survey gives it, at true
+                // scale since v1.417.0 (G3.realRelief): a flat links is right.
+                if (G3.realHole(h)) return;
                 var range;
                 if (h.estate && reliefCache.has(h.pads)) {
                     range = reliefCache.get(h.pads);
@@ -3487,7 +3511,7 @@
                 var h = entry.hole;
                 var lie = P.surfaceUnder(h, h.cup.x + C.HOLE_R + 0.1, h.cup.z, Infinity);
                 if (!lie) return;
-                var g2 = P.slopeAt(lie.pad, h.cup.x + C.HOLE_R + 0.1, h.cup.z) / P.holdOf(lie.pad.kind);
+                var g2 = P.slopeAt(lie.pad, h.cup.x + C.HOLE_R + 0.1, h.cup.z) / P.holdOf(lie.pad.kind, h);
                 if (g2 > worstLie) {
                     worstLie = g2;
                     worstLieName = entry.course.id + '/' + entry.hole.name + ' (' + lie.pad.kind + ')';
@@ -5892,8 +5916,8 @@
             assert('monitor: spin climbs with loft', drv.spin < seven.spin && seven.spin < lob.spin, drv.spin + ' / ' + seven.spin + ' / ' + lob.spin);
             assert('monitor: the lob is high and soft', M.shotById('high').check(lob).ok, lob.launch.toFixed(0) + '° up, ' + lob.desc.toFixed(0) + '° down');
             // Curl: + is left (a draw), and a draw's axis tilts left.
-            var draw = M.measure({ club: C.CLUBS[1], v: 30, vy: 5, vh: 30, curl: C.SHAPE.SPIN_MAX, curve: -2, scale: C.LONG_M, hang: 1 });
-            var fade = M.measure({ club: C.CLUBS[1], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 2, scale: C.LONG_M, hang: 1 });
+            var draw = M.measure({ club: C.CLUBS.filter(function (c) { return c.id === 'driver'; })[0], v: 30, vy: 5, vh: 30, curl: C.SHAPE.SPIN_MAX, curve: -2, scale: C.LONG_M, hang: 1 });
+            var fade = M.measure({ club: C.CLUBS.filter(function (c) { return c.id === 'driver'; })[0], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 2, scale: C.LONG_M, hang: 1 });
             assert('monitor: a draw\'s spin axis tilts left and a fade\'s right', draw.axis < -5 && fade.axis > 5, draw.axis.toFixed(1) + ' / ' + fade.axis.toFixed(1));
             assert('monitor: the draw and fade checks tell them apart',
                 M.shotById('draw').check(draw).ok && !M.shotById('draw').check(fade).ok &&
@@ -5915,12 +5939,12 @@
                 });
             });
             // The coach talks about the drag when there was one.
-            var leanR = M.coach(M.measure({ club: C.CLUBS[5], v: 20, vy: 7, vh: 19, dir: 0.08, scale: C.LONG_M, hang: 1, carry: 20, total: 25 }),
+            var leanR = M.coach(M.measure({ club: C.CLUBS.filter(function (c) { return c.id === 'iron9'; })[0], v: 20, vy: 7, vh: 19, dir: 0.08, scale: C.LONG_M, hang: 1, carry: 20, total: 25 }),
                 { read: { angle: 0.12, tempo: { amount: 0 }, curve: 0 } });
             assert('coach: a swipe that leaned right is told so', /leaned \d+° to the right/.test(leanR[0].text), leanR[0].text);
             var junk = M.coach(seven, { read: { junk: { kind: 'duff' } } });
             assert('coach: a scribble gets one line and it says swing', junk.length === 1 && /pull down/i.test(junk[0].text));
-            var slice = M.coach(M.measure({ club: C.CLUBS[1], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 4, scale: C.LONG_M, hang: 1 }),
+            var slice = M.coach(M.measure({ club: C.CLUBS.filter(function (c) { return c.id === 'driver'; })[0], v: 30, vy: 5, vh: 30, curl: -C.SHAPE.SPIN_MAX, curve: 4, scale: C.LONG_M, hang: 1 }),
                 { read: { angle: 0, curve: 0.8, tempo: { amount: 0 } } });
             assert('coach: a big curve right is a slice, blamed on the loop', /slice/.test(slice[0].text) && /left side/.test(slice[0].text), slice[0].text);
             assert('coach: never more than three lines', M.coach(fly('iron', { topped: true, frac: 0.6 }), { read: { angle: 0.3, tempo: { amount: -0.5 }, curve: 0.9 } }).length <= 3);
@@ -8403,15 +8427,33 @@
             assert('every camera-tuning knob exists in G3.CONFIG', missing.length === 0, missing.join(', '));
             var keepPreset = CT.preset;
             var loftedCount = C.CLUBS.filter(function (c) { return c.loft > 0; }).length;
-            assert('Default is the default camera preset with riding chase and putter follow',
-                CT.apply('default') && CT.preset === 'default' && C.LONG_CAM.DIST === 14 && C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === true);
+            var realH = G3.courseById('sveg').holes[0];
+            var longH = G3.courseById('parkland').holes[0];
+            assert('Chase retains the wider camera', CT.apply('chase') && CT.preset === 'chase' && !C.LONG_CAM.STEADY && C.LONG_CAM.DIST === 14 && !C.LONG_CAM.PUTT_FOLLOW);
+            assert('Follow exposes smooth follow explicitly on any course', CT.apply('follow') && CT.preset === 'follow' && C.LONG_CAM.STEADY && C.LONG_CAM.PUTT_FOLLOW);
+            CT.forHole(longH);
+            assert('explicit Follow stays active when switching to a non-real long hole', CT.preset === 'follow' && C.LONG_CAM.STEADY && C.LONG_CAM.PUTT_FOLLOW);
+            assert('Default uses wide Chase on non-real long-game holes',
+                CT.apply('default') && CT.preset === 'default' && !C.LONG_CAM.STEADY && !C.SPEED_LENS && !C.LONG_CAM.TRACK &&
+                C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === false);
+            CT.forHole(realH);
+            assert('Default switches to smooth follow on real courses (Home Turf)',
+                CT.preset === 'default' && C.LONG_CAM.STEADY && !C.SPEED_LENS && !C.LONG_CAM.TRACK &&
+                C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === true);
+            var FL = C.LONG_CAM.FLY;
+            assert('the flight camera lags, brakes and is shaped per club (driver pulls back and widens, lob climbs and closes in)',
+                FL && FL.FF[0] < FL.FF[1] && FL.FF[1] < 1 && FL.BRAKE[0] > 0 && FL.PULL[0] > FL.PULL[1] &&
+                FL.UP[1] > FL.UP[0] && FL.FOV_UP[0] > FL.FOV_UP[1] && FL.FOV_IN[1] > FL.FOV_IN[0] && FL.ROLL[0] > 0 && FL.ROLL[0] < 0.1);
+            CT.forHole(longH);
+            assert('Default switches back to wide Chase when leaving a real course',
+                CT.preset === 'default' && !C.LONG_CAM.STEADY && C.LONG_CAM.PUTT_FOLLOW === false);
             var seen = [CT.preset];
             for (var i = 0; i < CT.presets.length; i++) {
                 CT.next();
                 seen.push(CT.preset);
             }
-            assert('next() cycles through every preset (including Chase) and returns to Default',
-                seen[0] === 'default' && seen.indexOf('chase') > 0 && seen[seen.length - 1] === 'default',
+            assert('next() cycles through every preset (including Chase and Follow) and returns to Default',
+                seen[0] === 'default' && seen.indexOf('chase') > 0 && seen.indexOf('follow') > 0 && seen[seen.length - 1] === 'default',
                 seen.join(' -> '));
             if (keepPreset) CT.apply(keepPreset);
             try { localStorage.removeItem(C.CAM_KEY); } catch (e) { /* no storage */ }
@@ -8420,6 +8462,50 @@
         section('SHARED GROUND (ESTATE)');
         (function () {
             var nine = G3.courseById('sveg').holes, first = nine[0], second = nine[1];
+            // Fire through the same pine from both sides. The ball may find
+            // a gap, catch a branch, drop or just slow, once per crown.
+            function pinePass(off, alt, arcade) {
+                var x = first.cup.x + 1, z = first.cup.z;
+                var tree = { x: x - 0.2, z: z - 0.2, w: 0.4, d: 0.4, h: 4, base: first.cup.y - 0.4, kind: 'tree', pine: true };
+                var h = Object.assign({}, first, { walls: [tree], treeRows: null });
+                if (arcade) h.estate = Object.assign({}, first.estate, { real: false });
+                var w = P.createWorld(h, { x: x + off, z: z - 1.04, y: first.cup.y + alt }, 0);
+                P.launch(w, 0, 15, 0, 0);
+                w.inAir = true;
+                w.grounded = false;
+                for (var f = 0; f < 24 && w.ball.vz > 0 && !w.brushed; f++) P.advance(w, 1 / 240, {});
+                return w;
+            }
+            var trunk = pinePass(0, 0.5), wood = trunk.ball.vz, post = pinePass(0, 0.5, true).ball.vz;
+            assert('trunks absorb a direct strike on real ground and keep the arcade rebound elsewhere',
+                wood < -4 && wood > -6 && post < -8 && post > -10);
+            assert('clear below the branches or above the crown',
+                !pinePass(0.4, 0.5).brushed && !pinePass(0.4, 5).brushed);
+            var gap = false, slow = false, snag = false, deflected = false, touch = null;
+            for (var side = -18; side <= 18; side++) {
+                var pass = pinePass(side / 20, 2.65);
+                if (!pass.brushed) continue;
+                var speed = Math.hypot(pass.ball.vx, pass.ball.vz);
+                if (speed > 14) gap = true;
+                else if (speed < 3) snag = true;
+                else if (Math.abs(pass.ball.vx) > 2) deflected = true;
+                else { slow = true; touch = pass; }
+            }
+            assert('the same pine has gaps, leaves and branches', gap && slow && snag && deflected);
+            if (touch) {
+                var copy = P.cloneWorld(touch);
+                for (var tick = 0; tick < 15; tick++) {
+                    P.advance(touch, 1 / 240, {});
+                    P.advance(copy, 1 / 240, {});
+                }
+                assert('a crown does not drain the shot every tick and the preview agrees',
+                    copy.brushed !== touch.brushed && copy.brushed.length === 1 &&
+                    touch.ball.vz > 7 && copy.ball.vz === touch.ball.vz && copy.ball.x === touch.ball.x);
+            }
+            // Sveg 4 left the bot between the long-game and putting filters.
+            var longPutt = P.createWorld(nine[3], { x: 68.773, z: 60.498 }, 0);
+            var pick = G3.bot.bestShot(nine[3], longPutt.ball, 0, G3.bagFor(nine[3]), { fan: 3 });
+            assert('a long putt on Sveg 4 still has a playable club', pick && pick.club && isFinite(pick.power));
             assert('Sveg plays nine holes on one par-36 estate', nine.length === 9 &&
                 nine.reduce(function (sum, h) { return sum + h.par; }, 0) === 36 &&
                 nine.every(function (h) {
@@ -8541,7 +8627,7 @@
                 }));
             var forwardMat = second.dressing.find(function (d) { return d.kind === 'teemat' && d.variant === 1; });
             var rise = forwardMat && P.surfaceTop(second, forwardMat.x, forwardMat.z).y - P.surfaceTop(second, tee.x, tee.z).y;
-            assert('Sveg 2 rises about a surveyed metre between the mats', Math.abs(rise * C.LONG_M / sg.exag - 1) < 0.15);
+            assert('Sveg 2 rises about a surveyed metre between the mats', Math.abs(rise * C.LONG_M / G3.reliefGrid(sg).exag - 1) < 0.15);   // the height it is built at (G3.realRelief)
             assert('Sveg 2 has its tee mat, forward red mat, and short property net on the left',
                 second.dressing.some(function (d) { return d.kind === 'teemat' && d.x === tee.x && d.z === tee.z; }) &&
                 second.dressing.some(function (d) {
@@ -8581,10 +8667,14 @@
                 first.decor.filter(function (d) { return d.kind === 'pin'; }).every(function (d) {
                     return Math.abs(d.scale * 1.08 * C.LONG_M - C.REAL_PIN_M) < 0.001;
                 }));
-            var original = sg.h[100], preview1 = G3.svegTrial(sg, 1), preview2 = G3.svegTrial(sg, 2);
-            assert('Sveg trials share the same routing and trees and scale just the terrain',
+            var original = sg.h[100], keepRelief = G3.realRelief, preview1, preview2, built;
+            G3.realRelief = 1; preview1 = G3.reliefGrid(sg);
+            G3.realRelief = 2; preview2 = G3.reliefGrid(sg);
+            G3.realRelief = 'built'; built = G3.reliefGrid(sg);
+            G3.realRelief = keepRelief;
+            assert('real-course height scales just the terrain, and "built" keeps the bake',
                 preview1.ctrl === sg.ctrl && preview2.trees === sg.trees && sg.h[100] === original &&
-                G3.svegTrial(sg, 9) === sg && preview1.h !== sg.h &&
+                built === sg && preview1.h !== sg.h && preview1.exag === 1 &&
                 preview1.h.every(function (y, k) { return Math.abs(y * 2 - preview2.h[k]) < 0.0001; }));
             var range = G3.RANGE_COURSE.holes[0], rangePower = G3.bagFor(range).find(function (c) { return c.id === 'driver'; }).power;
             var field = { pads: [G3.authoring.pad(-60, -10, 120, 160, 0, 'fairway', 0, 0)],
@@ -8605,7 +8695,22 @@
                             Math.abs(shot.ball.z - c.total) * C.LONG_M < 0.5 &&
                             (c.id !== 'driver' || Math.abs(shot.ball.z * C.LONG_M - [183, 229][i]) < 0.5);
                     }));
+                assert(profile + ' putter rolls about 22 m on a flat real green and leaves the range putter alone',
+                    (function () {
+                        var pt = bag.find(function (c) { return c.id === 'putter'; });
+                        var rpt = G3.bagFor(range).find(function (c) { return c.id === 'putter'; });
+                        var flatGreen = { pads: [G3.authoring.pad(-20, -5, 40, 60, 0, 'green', 0, 0)],
+                            water: [], walls: [], tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 50, y: 0 },
+                            longGame: true, estate: { real: true } };
+                        var shot = P.createWorld(flatGreen, { x: 0, z: 0 }, 0);
+                        P.launch(shot, 0, pt.power, 0, 0);
+                        P.settle(shot);
+                        return Math.abs(shot.ball.z * C.LONG_M - 22) < 0.5 &&
+                            Math.abs(pt.total * C.LONG_M - 22) < 0.5 && rpt.power === 10.5;
+                    })());
             });
+            assert('Home Turf cheats the cup to 150 mm and plays at 48% speed',
+                Math.abs(C.REAL_M.CUP - 0.075) < 1e-6 && Math.abs(C.REAL_PLAYBACK - 0.48) < 1e-6);
             G3.realBag = 'bogey';
             var club = G3.bagFor(first).filter(function (c) { return c.id === 'driver'; })[0];
             var gain = first.estate.overdrawGain;
@@ -8620,7 +8725,10 @@
             assert('a 90% swing on Sveg 1 finishes short of a full drive',
                 stock.carry > 125 && stock.carry < 155 && stock.carry < full.carry - 15, JSON.stringify(stock));
             assert('the Bogey driver clears the crest at Sveg 1 and rolls down the bank',
-                full.carry > 150 && full.carry < 170 && Math.abs(full.total - 193) < 7, JSON.stringify(full));
+                // Rolls down the bank = finishes past the driver's flat total. Was
+                // "193 ± 7 m" until v1.419.0's real flight, whose 35° landing runs
+                // out less than the old 58°-launch arc's did.
+                full.carry > 150 && full.carry < 170 && full.total > club.total * C.LONG_M && full.total < 200, JSON.stringify(full));
             assert('Sveg still rewards an overdraw without reaching the first green',
                 extra.total > full.total && extra.total < 250, JSON.stringify(extra));
             function traps(h) {
@@ -8665,7 +8773,10 @@
             });
             var fall = P.surfaceTop(fourth, g4.x + g4.w / 2 - 3.9, g4.z + g4.d / 2).y -
                 P.surfaceTop(fourth, g4.x + g4.w / 2 + 4.1, g4.z + g4.d / 2).y;
-            assert('the fourth plateau falls from left to right', fall * C.LONG_M > 1.8 && fall * C.LONG_M < 3.4);
+            // Unlevelled laser-scan green (61e8b25) falls ~3.84 m across the 4th plateau.
+            // …at the bake's 2.5x; scaled to the height it is built at (G3.realRelief).
+            var asBuilt = fall * C.LONG_M * G3.SVEG_GROUND.exag / G3.reliefGrid(G3.SVEG_GROUND).exag;
+            assert('the fourth plateau falls from left to right', asBuilt > 1.8 && asBuilt < 4.5);
             assert('laser pines stand along the fourth around 150 m', fourth.walls.some(function (t) {
                 var x = t.x + t.w / 2 - fourth.tee.x, z = t.z + t.d / 2 - fourth.tee.z;
                 var len = Math.hypot(fourth.cup.x - fourth.tee.x, fourth.cup.z - fourth.tee.z);

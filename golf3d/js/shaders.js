@@ -798,6 +798,7 @@
         'uniform float mowK;',
         'uniform vec3 shellFar;',
         'uniform vec4 turfNest;',
+        'uniform vec4 turfSight;',
         'uniform vec4 turfTrack[16];',
         'uniform vec4 turfTrackBox;',
         'uniform vec2 turfTrackW;',
@@ -805,6 +806,9 @@
         'uniform float turfBiome;',
         'uniform sampler2D canopyMap;',
         'uniform vec4 canopyBox;',
+        'uniform sampler2D fwyMap;',
+        'uniform vec4 fwyBox;',
+        'uniform vec3 fwyTint;',
         'const float LOD_NEAR = ' + TURF_LOD.near.toFixed(4) + ';',
         'const float LOD_FAR = ' + TURF_LOD.far.toFixed(4) + ';',
         'float turfHash(vec2 p){',
@@ -858,6 +862,20 @@
         // paint when the camera comes down to the ground.
         '  diffuseColor.a *= mix(0.96, 1.04, mow);',
         '  diffuseColor.rgb *= mix(0.90, 1.10, mow) * (0.96 + 0.08 * turf);',
+        // The rough's first cut round a traced fairway (render.js →
+        // syncFairwayEdge): 1 on the mown discs and in the fillets between
+        // them, easing to 0 a few metres out. Sampled once, used below.
+        '  float fwy = 0.0;',
+        '#ifdef FWY_EDGE',
+        '  if (fwyBox.z > 0.0) {',
+        '    vec2 fq = (vTurf.xz - fwyBox.xy) * fwyBox.zw;',
+        '    if (fq.x > 0.0 && fq.x < 1.0 && fq.y > 0.0 && fq.y < 1.0) {',
+        // Wobbled by the turf's own noise so the feather does not trace a
+        // second clean curve of its own.
+        '      fwy = smoothstep(0.08, 0.92, texture2D(fwyMap, fq).r + (turf - 0.5) * 0.22);',
+        '    }',
+        '  }',
+        '#endif',
         // Organic boreal biome mottling (Svegs GK, turfBiome > 0): subtle dry-crest
         // warm-olive vs lush meadow variation on fairways (1.0), and a real meadow-to-
         // tallhed pine-heath floor transition on rough (2.0) with pine-needle brown
@@ -879,7 +897,7 @@
         '      float lich = smoothstep(0.62, 0.84, bPatch * 0.72 + (1.0 - bMacro) * 0.28);',
         '      pineFloor = mix(pineFloor, vec3(0.57, 0.59, 0.53), lich * 0.30);',
         '      pineFloor *= 0.86 + 0.24 * bFine;',
-        '      diffuseColor.rgb = mix(meadow, pineFloor, pineZ);',
+        '      diffuseColor.rgb = mix(meadow, pineFloor, pineZ * (1.0 - fwy));',
         '    }',
         '  }',
         // Real-course rough varies in clumps across tile boundaries. The
@@ -892,8 +910,14 @@
         '  float straw = smoothstep(0.62, 0.79, 0.60 * (1.0 - clump) + 0.4 * tuft);',
         '  float nearGrass = 1.0 - smoothstep(0.009, 0.042, px);',
         '  diffuseColor.a *= 1.0 + (0.38 * fresh - 0.16 * straw) * nearGrass;',
-        '  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.75, 0.81, 0.74), nearGrass * fresh);',
+        '  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.75, 0.81, 0.74), nearGrass * fresh * (1.0 - fwy));',
         '  diffuseColor.rgb *= mix(vec3(1.0), vec3(1.14, 1.015, 0.86), nearGrass * straw);',
+        '#endif',
+        '#ifdef FWY_EDGE',
+        // …and the first cut itself: the fairway's colour, blades thinned
+        // towards the fairway's height, so the mown edge melts out.
+        '  diffuseColor.rgb *= mix(vec3(1.0), fwyTint, fwy);',
+        '  diffuseColor.a *= 1.0 - 0.42 * fwy;',
         '#endif',
         '  float aFw = fwidth(diffuseColor.a);',
         '  float solid = smoothstep(LOD_NEAR, LOD_FAR, px);',
@@ -925,6 +949,25 @@
         '    float nAng = atan(nOff.y, nOff.x);',
         '    float nd = length(nOff) / (turfNest.w * (0.94 + 0.06 * sin(nAng * 5.0) * cos(nAng * 3.0)));',
         '    if (nd < 1.0 && vTurf.y > turfNest.y + turfNest.w * mix(0.14, 0.85, smoothstep(0.25, 1.0, nd))) discard;',
+        '  }',
+        /* The sight line (render.js → sightBall), Home Turf only: the blades
+           standing in the line from the eye to the ball are see-through, so
+           it is the ground, not the grass, that sets how low the seat may go
+           (the owner, 2026-12-16, on a ball in Sveg's rough: "It should make
+           geometry see thru instead of limiting. And make the actual ground
+           the limit"). A strip `w` wide either side of that line, eye to
+           ball, takes every blade above the line from the eye to the ball's
+           middle (the nest's y plus a fifth of its w: one ball radius) — so
+           nothing between them is cut but what hid it. And only grass over
+           one and a half balls tall (shellH against the nest's w), which on
+           Home Turf is the rough: Home Turf's fairway stands two ball radii
+           tall and its drawn layers sit a hair over the ground the ball
+           rests on, so a cut there bared a pale strip behind every tee shot. */
+        '  if (turfSight.w > 0.0 && turfNest.w > 0.0 && shellH > turfNest.w * 0.6) {',
+        '    vec2 sab = turfSight.xz - turfNest.xz;',
+        '    float st = clamp(dot(vTurf.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-4), 0.0, 1.0);',
+        '    float sd = length(vTurf.xz - turfNest.xz - sab * st);',
+        '    if (sd < turfSight.w && vTurf.y > mix(turfNest.y + turfNest.w * 0.2, turfSight.y, st)) discard;',
         '  }',
         /* The ball's track (render.js → trackBall): the blades along the
            line it rolled are pressed down — to a third of their height under

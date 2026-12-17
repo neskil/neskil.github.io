@@ -500,13 +500,19 @@ function plane(cx, cz, r, cap) {
     return { c, gx, gz };
 }
 
+// Greens follow the scan (owner, 2026-12-16), as bake-sveg.mjs does: a pocket
+// POCKET units round each pin is levelled, flat past CUP_FLAT, and eased back
+// over POCKET_EASE; the rest of the putting surface keeps its fall, held to
+// GREEN_GRADE, and mown ground to MOWN_GRADE, under CONFIG.REAL_HOLD. The pin
+// sits off the green's centre as courses.js tyresoGround puts it.
+const POCKET = 2.4, POCKET_EASE = 1.2, GREEN_GRADE = 0.18, MOWN_GRADE = 0.24;
+const pinOf = (g, i) => [g.green[0] + (i % 3 === 0 ? 0.25 : i % 3 === 1 ? -0.25 : 0.1), g.green[1] + (i % 2 === 0 ? -0.2 : 0.2)];
 const flats = [];
-GAME_HOLES.forEach(g => {
-    const [cx, cz, rx, rz] = g.green;
-    // A narrower level apron on 5 leaves room for the bank to descend
-    // before the stream cut, without lifting its bed or moving the green.
-    const apronZ = g.n === 5 ? 0.6 : 1.4;
-    flats.push({ cx, cz, rx: rx + 1.4, rz: rz + apronZ, ease: 3.2, p: plane(cx, cz, Math.max(rx, rz) + 1.0, 0) });
+GAME_HOLES.forEach((g, i) => {
+    const [cx, cz] = pinOf(g, i);
+    const pocket = plane(cx, cz, POCKET, 0);
+    pocket.c = Math.round(pocket.c * 100) / 100; // a whole Uint16 step: no jitter in the flat
+    flats.push({ cx, cz, rx: POCKET, rz: POCKET, ease: POCKET_EASE, p: pocket, pocket: true });
     const [tx, tz] = g.tee;
     flats.unshift({ cx: tx, cz: tz, rx: 1.7, rz: 1.7, ease: 2.4, p: plane(tx, tz, 1.7, 0.01) });
 });
@@ -523,11 +529,19 @@ for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
         const w = 1 - smoothstep(d / f.ease);
         const target = f.p.c + f.p.gx * dx + f.p.gz * dz;
         v = v * (1 - w) + target * w;
-        if (d <= 0.35) pin[k * nx + i] = 1;
+        if (d <= (f.pocket ? 0 : 0.35)) pin[k * nx + i] = 1;
     }
     h[k * nx + i] = v;
 }
 limits = fairwayLimits(FAIRWAY_DISCS, BOX, nx, nz, STEP, lim);
+for (let i = 0; i < limits.length; i++) if (limits[i] < lim) limits[i] = Math.min(lim, STEP * MOWN_GRADE);
+GAME_HOLES.forEach(g => {
+    const [cx, cz, rx, rz] = g.green, R = Math.max(rx, rz) + 0.3;
+    for (let i = 0; i < limits.length; i++) {
+        const x = BOX.x0 + (i % nx) * STEP, z = BOX.z0 + Math.floor(i / nx) * STEP;
+        if (Math.hypot(x - cx, z - cz) <= R) limits[i] = Math.min(limits[i], STEP * GREEN_GRADE);
+    }
+});
 passes += ease(h, pin);
 
 // A level of water needs level banks. The grid sample spacing is close to

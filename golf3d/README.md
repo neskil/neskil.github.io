@@ -8648,6 +8648,37 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   `CUP` (the cup is cut when the next hole loads), and `CONFIG.SPEED_LENS`, written straight into `G3.CONFIG` so the next shot
   shows them; kept per browser in dev mode (`CAM_TUNE_KEY`), with Copy to send
   the values back. Index.html only: nothing else needs it.
+  Since v1.420.0 (the owner: "What levers do I have? … A camera studio
+  perhaps where I can tweak myself?") it opens with **Real courses**: a
+  plain-words note on how the real-course camera works, then its own knobs
+  (`real` rows: the planned flight camera's `LONG_CAM.PLAN`, the turn cap,
+  the hand-back, the rest seat `REAL_M.SEAT`, and the old spring camera's
+  driver/lob pairs). Real rows sit on top of whichever preset is on and are
+  kept on their own (`out.real` in the stored camera). **↺ Again** in the
+  header strikes the last shot once more from the same spot, with the same
+  club, line and weight and the stroke given back (game.js `shotAgain`; the
+  round is then a dev round), so a change can be watched on the same shot.
+- **The planned flight camera** (real courses, `LONG_CAM.PLAN`, render.js
+  `planCam`; v1.420.0, the owner: "pre calculate the path to better know how
+  to move the camera"). At the strike game.js `pathOf` flies the shot to rest
+  on a copy of the world, and the camera reads that path: it looks at the
+  path smoothed both ways in time (no lag), a little ahead, leaning to the
+  landing and tilting TILT of the ball's height; the eye holds WAIT, then
+  glides GO of the way down the line on one smooth curve that ends at the
+  landing. The live ball is matched to the path by nearest point, not by
+  clock, so playback speed and frame rate do not matter. `PLAN.ON` 0 is the
+  v1.417.0 spring camera (`flightCam`). v1.422.0 made **Ride the path**
+  (`PLAN.MODE` 1, from the owner's sketch) the default: the eye sits on the
+  smoothed path `LAG` seconds behind the ball, climbing `RIDE_UP` of its
+  height, facing the chord to the look point ahead (so it turns into a bend
+  early), with the lens `WIDE`° open early in the flight and `TIGHT`° closed
+  at the landing; the glide is `MODE` 0. The smoothing window shrinks evenly
+  at the ends of the path (`planMean`), or the eye jumped at the strike. The
+  view's turn is capped in speed (`FLY.TURN_MAX`) and in acceleration
+  (`FLY.TURN_ACC`, render.js `capTurn`), so turns ease in and out. Seen from
+  straight behind, the tracer is end-on and hard to see; the old camera,
+  looking down from above, shows it best. The panel's **Compare** replays the
+  last shot once in each of the three flight cameras with its name on screen.
 - **The lens, and the presets** (v1.249.0, the owner: "the feeling for the
   camera chase is still strange … is there a weird zoom effect?"). There were
   three, measured on Ashdown Park 1: a drive's speed lens went 52° → 58.5° and
@@ -8680,15 +8711,40 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   the one on now and a press goes on to the next (each preset's `menu` is its
   short name — "Camera: Broadcast" did not fit on a phone); the choice is kept
   in this browser and put on at every visit.
-- **Chase is the default, and the camera is sticky** (v1.253.0, the owner:
+- **Default keeps the starting view** (v1.413.4). On long holes the camera
+  follows a full shot from the distance and pitch you chose at address.
+  The eye and aim ride matching damped springs through the strike and
+  landing. A ricochet turns the camera at up to 60 degrees per second.
+  Default follows putts. Choose **Chase** for the wide pullback or **Classic**
+  for the original lens behaviour. A saved preset keeps its name across
+  updates. The dev panel exposes `LONG_CAM.STEADY` under Follow distance.
+- **Default flies after the ball again** (v1.415.0, render.js `flightCam`,
+  `LONG_CAM.FLY`; the owner: "the follow is too strict and we don't have that
+  nice lag and smooth acceleration (and zoom out and some fov spline …) a bit
+  different on driver vs. lob wedge … the tilt during the flight … slows down
+  before impact"). The eye is a mass on a critically damped spring towards a
+  seat behind the ball and is told only a share (`FF`) of that seat's speed:
+  it starts from rest at the strike (the lag), nearly keeps up mid-flight,
+  and is told less again in the last `BRAKE_T` seconds, so it brakes and the
+  ball drops in ahead of it. The seat pulls back `PULL`, climbs `UP` over the
+  ball (never under it) and holds `DIVE` of the fall, so the view tilts down
+  on to the landing; the lens opens `FOV_UP` on the launch and closes `FOV_IN`
+  past the base on the descent; the horizon banks up to `ROLL` into a
+  curving or off-line ball. Every knob is a [driver, lob] pair read off the
+  launch angle, and the pull, climb and lag scale with the address distance
+  (real courses sit closer). Measured on Parkland 2: a drive goes 6 → 12
+  units back and 50° → 57° then 48.5° at landing; a lob stays 5 → 7 back
+  and ends 5.7 over the ball looking down; Sveg 1's drive 2.3 → 4.1 back.
+  `G3.render.camLook` reads the live eye, lens, bank and chase for a driver.
+- **How camera settings were first saved** (v1.253.0, the owner:
   "make the new chase camera you developed default. But make the camera
   settings sticky per local storage"). `CONFIG.LONG_CAM` is still the old
   camera — now the preset **Classic**, last on the chip — because every
-  preset is written as changes to it; camtune.js puts `DEFAULT` (Chase) on
+  preset is written as changes to it. camtune.js puts `DEFAULT` on
   at load when this browser has kept nothing. What it keeps
   (`CONFIG.CAM_KEY`) is every knob that differs from CONFIG, whether a
   preset from the chip or the dev panel's sliders, and it is put back for
-  everyone, not only in dev mode; Reset goes back to Chase and forgets it.
+  everyone, not only in dev mode; Reset goes back to Default and forgets it.
   The two keys before it (the panel's and the chip's) are dropped at load
   rather than read, so a camera tried out before Chase was the default does
   not come back.

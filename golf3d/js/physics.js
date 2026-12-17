@@ -61,7 +61,8 @@
         return C.SIT[kind] !== undefined ? C.SIT[kind] : C.SIT_DEFAULT;
     }
     // The steepest lie this surface will hold a stopped ball on. See CONFIG.HOLD.
-    function holdOf(kind) {
+    function holdOf(kind, hole) {
+        if (hole && C.REAL_HOLD && C.REAL_HOLD[kind] !== undefined && G3.realHole(hole)) return C.REAL_HOLD[kind];
         return C.HOLD[kind] !== undefined ? C.HOLD[kind] : C.HOLD_DEFAULT;
     }
 
@@ -1120,7 +1121,7 @@
         var walls = hole.walls || EMPTY_CELL;
         var c = _wallCaches && _wallCaches.get(hole);
         if (c && c.nWalls === walls.length) return c;
-        var i, w, wallRows = hole.treeRows || null, dynWalls = [];
+        var i, w, wallRows = hole.treeRows || null, dynWalls = [], real = G3.realHole(hole);
         var maxWallTop = -Infinity, hasSweep = false, hasOrbit = false, unseated = false;
         var STEP = 8, ix, iz, ix0, ix1, iz0, iz1, row, cell;
         var buildWallRows = !wallRows && walls.length > 20;
@@ -1130,7 +1131,7 @@
             if (w.seat && w.base === undefined) unseated = true;
             if (w.sails) maxWallTop = Infinity;
             else {
-                var wt = (w.base || 0) + w.h;
+                var wt = (w.base || 0) + (real && isTrunk(w) ? foliage(w).top : w.h);
                 if (wt > maxWallTop) maxWallTop = wt;
             }
             if (w.swing && w.swing.snap && w.swing.hinge) hasSweep = true;
@@ -1140,6 +1141,7 @@
                 if (buildWallRows || hole.treeRows) dynWalls.push(w);
             } else if (buildWallRows) {
                 var reach = (w.w + w.d) / 2 + 0.5;
+                if (real && w._foliage) reach = Math.max(reach, w._foliage.radius);
                 var wcx = w.x + w.w / 2, wcz = w.z + w.d / 2;
                 ix0 = Math.floor((wcx - reach) / STEP); ix1 = Math.floor((wcx + reach) / STEP);
                 iz0 = Math.floor((wcz - reach) / STEP); iz1 = Math.floor((wcz + reach) / STEP);
@@ -1154,7 +1156,7 @@
         }
         if (unseated) maxWallTop = Infinity;
         c = {
-            nWalls: walls.length, wallRows: wallRows, dynWalls: dynWalls,
+            nWalls: walls.length, wallRows: wallRows, dynWalls: dynWalls, real: real,
             maxWallTop: maxWallTop, hasSweep: hasSweep, hasOrbit: hasOrbit
         };
         // Only freeze into WeakMap once courses.build() has seated every wall.
@@ -2201,6 +2203,7 @@
             loopFor: w.loopFor || 0,
             fall: w.fall,
             age: w.age || 0,
+            brushed: w.brushed ? w.brushed.slice() : null,
             overCup: w.overCup
         };
     }
@@ -2255,16 +2258,39 @@
        spin, is slowed by the air through the top, and falls steeper and much
        slower than it rose — the flight the long game never had. */
     function airOf(hole, loft) {
-        var t = C.AIR.CLUBS, deg = loft * 180 / Math.PI, i, a, b, u;
+        var real = G3.realHole && G3.realHole(hole) && C.AIR.REAL;
+        var t = real ? C.AIR.REAL : C.AIR.CLUBS, deg = loft * 180 / Math.PI, i, a, b, u;
         if (deg <= t[0].deg) return t[0];
         for (i = 1; i < t.length; i++) {
             a = t[i - 1]; b = t[i];
             if (deg <= b.deg) {
                 u = (deg - a.deg) / (b.deg - a.deg);
-                return { deg: deg, v: a.v + (b.v - a.v) * u, cl: a.cl + (b.cl - a.cl) * u };
+                return { deg: deg, v: a.v + (b.v - a.v) * u, cl: a.cl + (b.cl - a.cl) * u,
+                         launch: a.launch === undefined ? undefined : a.launch + (b.launch - a.launch) * u,
+                         cd: a.cd === undefined ? undefined : a.cd + (b.cd - a.cd) * u,
+                         p0: a.p0 === undefined ? undefined : a.p0 + (b.p0 - a.p0) * u };
             }
         }
         return t[t.length - 1];
+    }
+    /* The angle the ball leaves the face at. Everywhere but Home Turf it is
+       the club's loft, as it always was. On a real course it is the launch a
+       real swing gets out of that loft (AIR.REAL: about half a wedge's loft,
+       a little over a driver's), so the flight is a real club's flight and
+       the loft is only what the bag says on the label. */
+    function launchOf(hole, loft) {
+        if (!airy(hole, loft)) return loft;
+        var a = airOf(hole, loft);
+        return a.launch === undefined ? loft : a.launch * Math.PI / 180;
+    }
+    /* The lift a strike of this power carries. A real course's lift falls off
+       as the swing gets quicker (AIR.REAL_LIFT: the club's `cl` is for a
+       strike of its `p0`, and goes as (p0 / power) to that power): a faster
+       swing spins the ball less for its speed, so the scratch bag climbs
+       higher than the bogey one but does not balloon. Everywhere else, `cl`. */
+    function liftOf(a, power) {
+        if (!a.p0 || !(power > 0)) return a.cl;
+        return a.cl * Math.pow(a.p0 / power, C.AIR.REAL_LIFT || 0);
     }
     // Does a shot of this loft fly the long game's air on this hole?
     function airy(hole, loft) {
@@ -2289,7 +2315,7 @@
         var v = Math.sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz);
         if (v < 1e-6) return;
         var h = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
-        var dr = k * A.CD * v * dt, lf = k * world.air * v * dt;
+        var dr = k * (world.cd || A.CD) * v * dt, lf = k * world.air * v * dt;
         var vx = b.vx, vy = b.vy, vz = b.vz;
         b.vx -= dr * vx; b.vy -= dr * vy; b.vz -= dr * vz;
         // Lift: square to the velocity in its own upright plane, (−vy·ĥ, |h|).
@@ -2308,9 +2334,10 @@
        is what keeps a draw's start line the line it lands back on. */
     function bendTime(hole, power, loft, topped) {
         if (!airy(hole, loft)) return hangTime(hole, power, loft, topped);
-        var ab = { vx: 0, vy: 0, vz: 0 }, aw = { air: topped ? 0 : airOf(hole, loft).cl };
+        var ab = { vx: 0, vy: 0, vz: 0 }, aw = { air: topped ? 0 : liftOf(airOf(hole, loft), power), cd: airOf(hole, loft).cd };
         var sp = power * airOf(hole, loft).v * airPace(), ag = airGrav(hole), ay = 0, d = 0, at = 0, adt = C.SIM_DT / 2;
-        ab.vz = Math.cos(loft) * sp; ab.vy = Math.sin(loft) * sp;
+        var la = launchOf(hole, loft);
+        ab.vz = Math.cos(la) * sp; ab.vy = Math.sin(la) * sp;
         while (at < 30) {
             airStep(ab, aw, adt);
             ab.vy -= ag * adt;
@@ -2343,9 +2370,10 @@
        plain arc has a formula; a lifted one is flown, on the same step. */
     function hangTime(hole, power, loft, topped) {
         if (airy(hole, loft)) {
-            var ab = { vx: 0, vy: 0, vz: 0 }, aw = { air: topped ? 0 : airOf(hole, loft).cl };
+            var ab = { vx: 0, vy: 0, vz: 0 }, aw = { air: topped ? 0 : liftOf(airOf(hole, loft), power), cd: airOf(hole, loft).cd };
             var sp = power * airOf(hole, loft).v * airPace(), ag = airGrav(hole), ay = 0, at = 0, adt = C.SIM_DT / 2;
-            ab.vz = Math.cos(loft) * sp; ab.vy = Math.sin(loft) * sp;
+            var la = launchOf(hole, loft);
+            ab.vz = Math.cos(la) * sp; ab.vy = Math.sin(la) * sp;
             while (at < 30) {
                 airStep(ab, aw, adt);
                 ab.vy -= ag * adt;
@@ -2387,13 +2415,15 @@
         var l = Math.max(0, Math.min(C.MAX_LOFT, loft || 0));
         // On a long hole a lofted ball is struck into real air (CONFIG.AIR).
         var air = airy(world.hole, l) ? airOf(world.hole, l) : null;
+        var cl = air ? liftOf(air, p) : 0;
         if (air) p *= air.v * airPace();
-        var flat = Math.cos(l) * p;
+        var la = air ? launchOf(world.hole, l) : l;
+        var flat = Math.cos(la) * p;
         var b = world.ball;
         world.origin.x = b.x; world.origin.y = b.y; world.origin.z = b.z;
         b.vx = Math.sin(yaw) * flat;
         b.vz = Math.cos(yaw) * flat;
-        b.vy = Math.sin(l) * p;
+        b.vy = Math.sin(la) * p;
         b.bite = Math.max(0, Math.min(0.95, bite || 0));
         world.moving = true;
         world.spin = 0;
@@ -2402,6 +2432,7 @@
         world.out = false;
         world.fell = false;
         world.overCup = false;
+        world.brushed = null;
         world.sprung = 0;
         world.boosted = 0;      // speed tiles fired this shot
         world.boostOn = null;
@@ -2415,7 +2446,9 @@
         world.hopLand = null;
         world.carry = 0;
         world.lift = air || topped ? 0 : liftFor(world.hole, l);
-        world.air = air ? (topped ? 0 : air.cl) : 0;
+        world.air = air ? (topped ? 0 : cl) : 0;
+        // A real course's clubs carry their own drag too (AIR.REAL); 0 is CD.
+        world.cd = air && air.cd !== undefined ? air.cd : 0;
         world.inAir = !!air;
         world.ranOff = false;
         if (b.vy > 0.01) world.grounded = false;
@@ -2598,13 +2631,61 @@
        tight so you can play around the trees"). Now a square, still tree is
        a circle TRUNK of its half-width, the radius render.addTree draws the
        foot of the trunk at, and it gives back what a rail does: a post
-       without the rubber. The canopy is still not solid. */
+       without the rubber. Real courses also model branches and softer wood. */
     var TRUNK = 0.62;
     function isTrunk(w) {
         return w.kind === 'tree' && w.w === w.d && !w.yaw && !w.move && !w.spin && !w.swing;
     }
 
-    function popBumper(b, w, dx, dz, events, br, radius) {
+    // A porous crown above a bare stem. Use the same position hash and
+    // proportions as addTree. The laser grid indexes a one-unit margin.
+    function foliage(w) {
+        if (w._foliage) return w._foliage;
+        var x = w.x + w.w / 2, z = w.z + w.d / 2;
+        var a = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+        a -= Math.floor(a);
+        var h = w.h * (w.pine ? 0.95 + a * 0.25 : (1.05 + a * 0.5) * 0.78);
+        var foot = h * (w.pine ? 0.52 - a * 0.06 : w.birch ? 0.66 : 0.7);
+        var half = h * (w.pine ? 0.24 + a * 0.045 : 0.31);
+        var radius = Math.min(1, Math.max(0.36, h * (w.pine ? 0.24 : 0.28)));
+        var shape = { radius: radius, mid: foot + half, half: half,
+            top: foot + 2 * half, stem: h * 0.86, seed: a };
+        Object.defineProperty(w, '_foliage', { value: shape, configurable: true });
+        return shape;
+    }
+
+    // Sample once per tree per shot. The closest point on the incoming
+    // line selects the gap, spray of leaves or branch so replay and the
+    // aiming preview agree. A thin edge is much more likely to let it by.
+    function brushCrown(world, w, c, dx, dy, dz, events) {
+        var x = dx / c.radius, z = dz / c.radius, y = dy / c.half;
+        if (x * x + y * y + z * z >= 1) return;
+        var seen = world.brushed;
+        if (seen && seen.indexOf(w) >= 0) return;
+        if (!seen) seen = world.brushed = [];
+        seen.push(w);
+        var b = world.ball, u = b.vx / c.radius, v = b.vy / c.half, s = b.vz / c.radius;
+        var t = Math.max(0, -(x * u + y * v + z * s) / (u * u + v * v + s * s || 1));
+        x += t * u; y += t * v; z += t * s;
+        var depth = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z));
+        var pick = Math.sin(c.seed * 91 + Math.floor(x * 5) * 17 + Math.floor(y * 5) * 37 + Math.floor(z * 5) * 13) * 43758.5453;
+        pick -= Math.floor(pick);
+        if (pick > 0.85 * depth) return;
+        var snag = pick < 0.18 * depth * depth;
+        var branch = !snag && pick < 0.39 * depth * depth;
+        var keep = snag ? 0.13 : branch ? 0.38 : 0.88 - 0.32 * depth;
+        var turn = (c.seed < 0.5 ? -1 : 1) * (branch ? 0.55 + depth * 0.42 : depth * 0.1);
+        var cos = Math.cos(turn), sin = Math.sin(turn), oldX = b.vx;
+        b.vx = keep * (oldX * cos - b.vz * sin);
+        b.vz = keep * (oldX * sin + b.vz * cos);
+        b.vy = snag ? Math.min(0, b.vy * keep) : b.vy * keep;
+        b.bite *= keep;
+        world.spin *= keep;
+        world.air *= keep;
+        if (branch) events.bounce = true;
+    }
+
+    function popBumper(b, w, dx, dz, events, br, radius, wood) {
         var rr = (radius === undefined ? w.w / 2 : radius) + br, q = dx * dx + dz * dz, d, nx, nz, vn, out;
         if (q >= rr * rr) return;
         d = Math.sqrt(q);
@@ -2617,6 +2698,13 @@
                 Math.max(-vn * C.BUMPER.give, C.BUMPER.kick);
             b.vx += (out - vn) * nx;
             b.vz += (out - vn) * nz;
+            if (wood) {
+                // Bark takes energy out of both the rebound and a glancing skim.
+                b.vx *= 0.55; b.vz *= 0.55; b.vy *= 0.65;
+                b.bite *= 0.45;
+                wood.spin *= 0.45;
+                wood.air *= 0.55;
+            }
             events.bounce = true;
             if (w.kind === 'bumper') events.bumped = w;
             if (w.note && -vn > 0.3) events.chimed = w;
@@ -2635,7 +2723,20 @@
             // A ball flying over a rail, or rolling under a raised beam, does
             // not touch it. Vertical overlap first: it is the cheapest test,
             // and it needs none of the trigonometry.
-            if (b.y - br >= (w.base || 0) + w.h || b.y + br <= (w.base || 0)) continue;
+            var crown = hc.real && w._foliage;
+            var height = b.y - (w.base || 0);
+            if (height - br >= (crown ? crown.top : w.h) || height + br <= 0) continue;
+            if (crown) {
+                dx = b.x - (w.x + w.w / 2); dz = b.z - (w.z + w.d / 2);
+                if (Math.abs(dx) > crown.radius || Math.abs(dz) > crown.radius) continue;
+                var stem = w.w / 2 * TRUNK;
+                if (height < crown.stem && dx * dx + dz * dz < (stem + br) * (stem + br)) {
+                    popBumper(b, w, dx, dz, events, br, stem, world);
+                } else if (!world.grounded && Math.abs(height - crown.mid) < crown.half) {
+                    brushCrown(world, w, crown, dx, height - crown.mid, dz, events);
+                }
+                continue;
+            }
 
             /* Then the bounding-circle reject, which is what keeps a hole with
                twenty rails from costing twenty box transforms per substep —
@@ -2743,7 +2844,7 @@
     function pinContact(world, events) {
         var b = world.ball, hole = world.hole, cup = hole.cup, P = C.PIN;
         var real = G3.realHole(hole);
-        var R = G3.ballR(hole), reach = R + (real ? P.R / C.LONG_M : P.R);
+        var R = G3.ballR(hole), reach = R + (real ? C.REAL_M.POLE / C.LONG_M : P.R);
         var dx = b.x - cup.x, dz = b.z - cup.z;
         if (dx > reach || dx < -reach || dz > reach || dz < -reach) return false;
         var top = real ? C.REAL_PIN_M / C.LONG_M : P.TOP - G3.cupDepth(hole);
@@ -3067,9 +3168,9 @@
        surface has nothing to add to the pure drag. */
     var _seg = { v: 0, cover: 0, t: 0 };
     var _run = { v: 0, cover: 0 };
-    function runOut(kind, grav, s0, dt, turf, out) {
+    function runOut(kind, grav, s0, dt, turf, out, hole) {
         var a = -lnFrictionOf(kind), c = rollOf(kind), sit = turf ? sitOf(kind) : 0;
-        var h = sit > 0 ? grav * holdOf(kind) : 0;
+        var h = sit > 0 ? grav * holdOf(kind, hole) : 0;
         var vx = h > c ? sit * (1 - c / h) : 0;       // where sitting down takes over
         if (c <= 0 && vx <= 0) return false;
         var v = s0, left = dt, cover = 0;
@@ -3201,7 +3302,7 @@
                    travel are rewritten as the factors of v0 that this step
                    keeps and covers, so nothing below has to know. */
                 var s0 = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
-                if (s0 > 1e-9 && runOut(pad.kind, grav, s0, dt, !!hole.long, _run)) {
+                if (s0 > 1e-9 && runOut(pad.kind, grav, s0, dt, !!hole.long, _run, hole)) {
                     travel = _run.cover / s0;
                     decay = _run.v / s0;
                 }
@@ -3550,7 +3651,7 @@
                     wellSlope += Math.sqrt(mr.x * mr.x + mr.z * mr.z) / grav;
                 }
                 settled = (lie && !lie.pad.push && !lie.pad.turn &&
-                        slopeAt(lie.pad, b.x, b.z) + wellSlope <= holdOf(lie.pad.kind)) ||
+                        slopeAt(lie.pad, b.x, b.z) + wellSlope <= holdOf(lie.pad.kind, hole)) ||
                     world.slowFor > C.STUCK;
             } else {
                 settled = world.slowFor > C.SLOPE_SETTLE;

@@ -202,8 +202,8 @@ Swedish ones.
 | Båstads GK (Gamla, Nya) | Skåne | Sweden's classic heathland by the Bjäre peninsula | both eighteens, hole by hole | Gamla at 1 (v1.411.2); Nya later |
 | Falsterbo GK | Skåne | links on the tip of the peninsula, lighthouse and sea | 18, hole by hole, tee lengths in the names | 1 (v1.411.2) |
 | Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | both eighteens | Norra at 1 (v1.411.2); Södra later |
-| Äppelgårdens GK | Skåne | pay and play on the Bjäre peninsula by Båstad, the owner's ask (v1.411.2); a former course, disc golf since 2025 | outline and 3 ponds, no holes: traced from the 2019 course guide | **in progress**: trace done (`tools/traces/appelgarden.json`), next the pipeline reads it and the bake (REAL-COURSES.md §8 → "A club OSM has not mapped", step 6) |
-| Sönnerstorp | Skåne | the owner's ask: the next club after Äppelgården | check | next after Äppelgården |
+| Äppelgårdens GK | Skåne | pay and play on the Bjäre peninsula by Båstad, the owner's ask (v1.411.2); a former course, disc golf since 2025 | outline and 3 ponds, no holes: traced from the 2019 course guide | 1, traced, shipped v1.414.0 (`tools/traces/appelgarden.json`; REAL-COURSES.md §8 → "A club OSM has not mapped") |
+| Sönnertorps GK (the owner wrote Sönnerstorp) | Skåne | the owner's ask: the next club after Äppelgården. 12 holes, par 72, Tommy Nordström 2001, plus a 6-hole pitch and putt; Karpa Gädan 198, Båstad, on the Bjäre peninsula west of the town by the hamlet of Sönnertorp (OSM node 7489161480, 56.4249, 12.7349) | nothing: no course outline, holes, greens or bunkers (checked 2026-12-16 over 56.36–56.47 N, 12.60–12.90 E) | next: trace it (REAL-COURSES.md §8 → "A club OSM has not mapped"). Needs the club's course map or hole pages, which a cloud session cannot reach: from a local session, or the owner's screenshots |
 | Omberg Golf Resort | Östergötland | the owner has played it (5 rounds), Ödeshög by Lake Vättern | check | next batch |
 | Åda Golf & Country Club | Södermanland | the owner has played it (4 rounds), Trosa | check | next batch |
 | Vidbynäs GK, South course | Stockholm (Nykvarn) | the owner has played it (4 rounds) | check | next batch |
@@ -245,6 +245,48 @@ batch", run the pipeline on each, ship them at 1 together, set each row to
 "1" and mark the next few, keeping the mix. A club whose OSM mapping has
 no hole lines drops to a hand trace and the next row moves up. When the
 owner names a club, it goes to the top.
+
+### Home Turf feedback queue (the owner, v1.418–v1.422) — open items
+
+The owner: "Remember all my feedback." Everything they have raised about
+playing the real courses and not yet fixed, newest at the bottom. Strike an
+item through with the version that fixed it; don't delete it. Gate every fix
+on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
+
+1. **Effects are not scaled for life size.** "The particle effects are not
+   scaled for the real courses and a lot of other effects": divots, sand
+   spray, splashes, landing puffs, the tracer's width and anything else sized
+   for the old ball. Size each off `G3.ballR(hole)` on a real hole.
+2. **The flyover draws shadows wrong** on a real course (the intro orbit,
+   flyover.js / render.js shadow camera fit).
+3. **The camera that lines up over the tee shot is bad** — the address
+   framing / aim-line camera on the tee (owner: "the camera to align over
+   the tee shot was bad").
+4. **Bunkers: grass grows over them and they have no proper depth yet.**
+   The turf shells are drawn over sand, and the dug pit (`courses.pits`) is
+   too shallow at life size.
+5. **Sveg's tee boxes are too big and the props too small**: "the scale still
+   feels off, tee box too big and the props too small there." Life-size tee
+   pads and tee markers (and other props: benches, signs, ball washers).
+6. **Zoom and pinch to zoom look unrealistic**: "The zoom is a bit weird.
+   Makes everything look unrealistic sometimes for the pinch to zoom." The
+   lens and the pinch range on a real course should stay at a real camera's
+   focal length; move the camera instead of zooming the lens.
+7. **The flag marker should be better** (the ≈ m pin tag and the flag itself).
+8. ~~The flag distance tag comes up too early~~ — v1.422.0 waits for the
+   camera to settle on a real course (render.js `camSettled`).
+9. **Weird rotation near the flag** — v1.422.0 caps the view's angular
+   acceleration (`FLY.TURN_ACC`); check with the owner whether it is gone.
+   Suspect: the follow seat behind a rolling ball faces the cup, and swings
+   fast as the ball passes close to it.
+10. **Black screen after a while** (v1.418.4, a lob from the rough; bunker lip,
+    decor and the flag still drawn). Not reproduced headlessly: no leak, no
+    context loss seen. Ask whether it follows switching apps or locking.
+11. **Camera (in progress, the owner tunes it)**: the planned flight camera
+    and the camera panel's Real courses section (README → "The dev camera
+    panel"). The owner's sketch (v1.422.0) is what Ride the path implements:
+    behind the ball along the path, facing down it, turning into a curve
+    early, lens open in flight and closing at the landing.
 
 ## 0. Sculpted greens — Augusta-style (the owner's ask)
 

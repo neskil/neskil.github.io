@@ -9,6 +9,9 @@
 //   bbox     [west, south, east, north] in WGS 84 degrees, for the OSM
 //            download: the course with a little country round it
 //   holes    the `golf=hole` way ids, in playing order (1 to 18)
+//   trace    instead of holes, for a club OSM has not mapped hole by hole:
+//            tools/traces/<trace>.json (REAL-COURSES.md §8 → "A club OSM
+//            has not mapped"), whose holes are in playing order
 //   short    the name a hole is called by ("Båstad 7")
 //   courses  the game's courses: id, name, which holes (1-based), blurb
 //   tile     optional: a laser scan to prefer (its `o`, e.g. '25a011');
@@ -81,6 +84,26 @@ export const CLUBS = {
               blurb: 'Holes 1–9 of Norra banan at Halmstad GK, Tylösand, through the pines. Built by the course pipeline from the club\'s holes on OpenStreetMap and Lantmäteriet\'s laser scan of the ground.' },
             { id: 'halmstad-back', name: 'Halmstad Norra Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 of Norra banan at Halmstad GK, on the same scanned ground as the front nine. Built by the course pipeline; nothing moved by hand yet.' }
+        ]
+    },
+    appelgarden: {
+        name: 'Äppelgårdens GK',
+        short: 'Äppelgården',
+        place: 'Hemmeslöv, Båstad',
+        region: 'Skåne',
+        flag: { cloth: '#b5212e', ink: '#ffffff', accent: '#7cb342', motif: 'pennant' },
+        theme: 'nordic',
+        south: true,
+        exag: 1.5,               // Båstad's, on the same ridge
+        // OSM has the outline and three ponds but no holes: the trace is
+        // the 2019 course guide's holes on the 2025 laser scan.
+        bbox: [12.905, 56.417, 12.937, 56.433],
+        trace: 'appelgarden',
+        courses: [
+            { id: 'appelgarden', name: 'Äppelgården Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Äppelgårdens GK, the pay-and-play course by Båstad as it was in its 2019 guide, before it became a disc golf park. Traced from the guide onto Lantmäteriet\'s laser scan, where the greens and ponds still show.' },
+            { id: 'appelgarden-back', name: 'Äppelgården Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Äppelgårdens GK, ending at the island green by the clubhouse. Traced from the 2019 guide onto the laser-scanned ground; nothing moved by hand yet.' }
         ]
     }
 };

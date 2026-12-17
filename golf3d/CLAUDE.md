@@ -421,6 +421,29 @@ looks like one hole on a big lawn.
   they are; `CONFIG.BALL_R`, `HOLE_R`, `CUP_DEPTH` and `STEP_UP` are the mini
   golf numbers, right only for something that is only ever on a lane. README →
   "The long game is drawn at its own scale".
+- **Real-course (Home Turf) changes must be gated on `G3.realHole(hole)`, never
+  `G3.longHole(hole)`** (the owner, 2026-12-16: "I only wanted the changes for
+  real maps … default should mean different camera settings as well for the
+  different styles"). Home Turf runs at life size (real ball/cup/flagstick/cloth,
+  48% playback, closer address seat, smooth steady follow) while non-real
+  long-game courses (Parkland, Links, Coral Keys, Ashdown Park, Whinstone,
+  Lyngvik, World Tour fairways, Forged) keep their own scale — original unscaled
+  flagstick and cloth (`pin.scale = 1`, `swivel.scale = 1`), `LONG_BALL`
+  ball/cup, 90% playback, and wide `Chase` as their default camera. Never let a
+  real-course tweak bleed into `G3.longHole(hole)`. Camera **`Default`** is
+  style-aware (`camtune.js → forHole(hole)`, called from `game.js → loadHole`):
+  smooth follow (`STEADY: true`, `PUTT_FOLLOW: true`) on `G3.realHole(hole)`,
+  wide `Chase` (`STEADY: false`, `PUTT_FOLLOW: false`) on other long-game
+  courses; explicit presets (`Chase`, `Follow`, etc.) stay fixed across styles.
+  `STEADY: true` is the v1.417.0 flight camera (render.js `flightCam`: lag,
+  pull-back, lens spline, bank, brake, per club), so it is real courses' Default
+  and the `Follow` preset. On real courses, though, `LONG_CAM.PLAN.ON` swaps it
+  for the planned camera (`planCam`, v1.420.0), which reads the shot's path
+  flown ahead at the strike; the owner tunes it in the camera panel's Real
+  courses section, with ↺ Again to replay a shot (README → "The dev camera
+  panel"). The owner, 2026-12-16, offered it for the other long
+  courses too: "Keep the original long game for now" — leave their Default on
+  the wide Chase until asked.
 - **An endless hole moves; a tour hole does not.** A place with `drift`
   (endless.js) is re-anchored every frame along its world's flight and can
   change world mid-hole (`g3-world-cross`), so anything that caches a hole's
