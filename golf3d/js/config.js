@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.429.1';
+G3.VERSION = '1.430.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1295,7 +1295,20 @@ G3.CONFIG = {
         CELE_DIST_MIN: 4,   // never closer than this…
         CELE_DIST_MAX: 11,  // …or further than this
         CELE_EASE: 1.2,     // seconds to get there, at most (a short burst is quicker)
-        MAX_FRAMES: 6000    // a tape longer than this stops recording
+        MAX_FRAMES: 6000,   // a tape longer than this stops recording
+        CLEAR: 0.5,         // a seat's view may be blocked this close to what it looks at (the pin, the cup)
+        LIFT: 1,            // the chase camera never under this over the ground
+        LOOK_UP: 0.1,       // and looks this far over the ball
+        TURN_V: 0.6,        // turning with a ball faster than this
+        /* Home Turf (replay.js → tune): the ball is life size, so every
+           distance above that is about the ball is about a sixth (the cup seat
+           was 16 m off and 6 m up, looking at a 4 cm ball). And a hole in one
+           almost never happens there, so a real course also replays a
+           birdie or better and anything holed from LONG_M metres or more
+           (the owner, 2026-12-17: "replay for very long puts or like birdie
+           or eagle"). */
+        REAL: { SEAT_DIST: 0.45, SEAT_UP: 0.09, BACK: 0.45, UP: 0.12, SLOW_FROM: 0.36, SLOW_AT: 0.09,
+                CUT_MIN: 0.6, CUT_MAX: 1.5, CLEAR: 0.04, LIFT: 0.06, LOOK_UP: 0.01, TURN_V: 0.06, LONG_M: 8 }
     },
 
     /* The end of a hole: how long the score is shown before the game goes

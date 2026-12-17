@@ -30,6 +30,32 @@
 
     function flat(dx, dz) { return Math.sqrt(dx * dx + dz * dz); }
 
+    /* CONFIG.REPLAY for this hole: Home Turf's life-size numbers over the
+       rest (REPLAY.REAL). Kept per table, so asking every frame is free. */
+    var realTune = null;
+    function tune(hole) {
+        var R = C.REPLAY;
+        if (!(hole && G3.realHole(hole) && R.REAL)) return R;
+        if (!realTune || realTune.base !== R || realTune.real !== R.REAL) {
+            var t = {}, k;
+            for (k in R) t[k] = R[k];
+            for (k in R.REAL) t[k] = R.REAL[k];
+            realTune = { base: R, real: R.REAL, t: t };
+        }
+        return realTune.t;
+    }
+
+    /* Whether a holed shot is shown again. An ace everywhere; on a real
+       course also a birdie or better, or a ball holed from REAL.LONG_M
+       metres (`kind` is scoring.js term's). */
+    function worth(tape, hole, kind) {
+        if (kind === 'ace') return true;
+        if (!hole || !G3.realHole(hole) || !tape || !tape.frames.length) return false;
+        if (kind === 'good' || kind === 'great') return true;
+        var f = tape.frames[0];
+        return flat(f.x - hole.cup.x, f.z - hole.cup.z) * C.LONG_M >= tune(hole).LONG_M;
+    }
+
     /* A new tape, at the moment of the strike: the world has just been
        launched, so the ball is still on the tee and already has its speed.
        `shot` is what the replay needs to strike it again — the line it left on
@@ -96,7 +122,7 @@
        watching the wrong thing — and never so late that there is less than
        CUT_LEAD of the shot left to watch from there. */
     function cutTime(tape) {
-        var R = C.REPLAY, f = tape.frames, cup = tape.hole.cup;
+        var R = tune(tape.hole), f = tape.frames, cup = tape.hole.cup;
         var tee = tape.hole.tee;
         var span = flat(cup.x - tee.x, cup.z - tee.z);
         var radius = Math.max(R.CUT_MIN, Math.min(R.CUT_MAX, span * R.CUT_SHARE));
@@ -159,7 +185,7 @@
        ball's distance rather than the clock, so a long putt and a dropped wedge
        both slow down for the same part of the picture. */
     function rate(tape, t, ball) {
-        var R = C.REPLAY;
+        var R = tune(tape.hole);
         if (t < tape.cutT) return 1;
         var cup = tape.hole.cup;
         var d = flat(ball.x - cup.x, ball.z - cup.z);
@@ -178,7 +204,7 @@
     var ANGLES = [0.55, -0.55, 0.95, -0.95, 0.3, -0.3, 1.4, -1.4, 2.0, -2.0, 0, Math.PI];
 
     function seats(hole, from) {
-        var R = C.REPLAY, cup = hole.cup;
+        var R = tune(hole), cup = hole.cup;
         var dx = cup.x - from.x, dz = cup.z - from.z, d = flat(dx, dz);
         // A ball dropped straight in from above has no line in; the hole's own
         // line is the next best thing.
@@ -205,6 +231,8 @@
         rate: rate,
         seats: seats,
         cutTime: cutTime,
+        tune: tune,
+        worth: worth,
         BOUNCE: BOUNCE, LAND: LAND, RIM: RIM, SUNK: SUNK, WARP: WARP, OPEN: OPEN, OUT: OUT
     };
 

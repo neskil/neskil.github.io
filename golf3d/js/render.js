@@ -1027,8 +1027,17 @@
         R.scene.add(R.particles);
     }
 
+    /* The shared bursts (the cup's pop, the strike, a hard bounce) and the
+       camera's kick were the long game's size on Home Turf: the pop off a
+       holed putt spread about 12 m round a 4 cm ball. On a real hole they
+       take the ground effects' scale (GROUND_FX.REAL), sped, sized and
+       pulled down by it together so the burst keeps its shape and time. */
+    function fxScale() { return R.hole && G3.realHole(R.hole) ? (C.GROUND_FX.REAL || 1) : 1; }
     function burst(x, y, z, color, count, speed) {
-        var pts = R.particles.userData.v, i, p, n = 0;
+        var pts = R.particles.userData.v, i, p, n = 0, k = fxScale();
+        speed *= k;
+        R.pK = k;
+        R.particles.material.size = 0.13 * k;
         R.particles.material.color = new THREE.Color(color);
         for (i = 0; i < pts.length && n < count; i++) {
             p = pts[i];
@@ -1054,7 +1063,7 @@
             p = pts[i];
             if (p.life <= 0) { arr[i * 3 + 1] = -999; continue; }
             p.life -= dt;
-            p.y -= 14 * dt;
+            p.y -= 14 * (R.pK || 1) * dt;
             p.px += p.x * dt; p.py += p.y * dt; p.pz += p.z * dt;
             arr[i * 3] = p.px; arr[i * 3 + 1] = p.py; arr[i * 3 + 2] = p.pz;
             alive++;
@@ -16344,8 +16353,12 @@
            direction of travel, swaps the two edges over and the strip ties
            itself into a bow across the rail. */
         var baseW = longH ? C.CONE_WIDTH * R.look : C.CONE_WIDTH;
-        var lineHalf = longH ? lp.LINE_HALF : LINE_HALF;
-        var lineGrow = longH ? lp.LINE_GROW : LINE_GROW;
+        /* LINE_HALF is for the long game's ball; Home Turf's is a twelfth
+           of it, and the line was a 16 cm band under a 4 cm ball (the owner,
+           2026-12-17: "The aim arrow is to wide"). So it goes with the ball. */
+        var lineK = longH ? R.look / C.LONG_BALL.BALL : 1;
+        var lineHalf = longH ? lp.LINE_HALF * lineK : LINE_HALF;
+        var lineGrow = longH ? lp.LINE_GROW * lineK : LINE_GROW;
         var lineAlpha = longH ? lp.LINE_ALPHA : LINE_ALPHA;
         var conePeak = CONE_ALPHA * (longH ? lp.BAND_ALPHA * bandK : 1);
         var sideX = 0, sideZ = 0;
@@ -17723,6 +17736,7 @@
         return false;
     }
 
+    var clearSlack = 0.5;
     function clearTo(p, x, y, z, pinOk) {
         _rayFrom.set(p.x, p.y, p.z);
         _rayDir.set(x - p.x, y - p.y, z - p.z);
@@ -17739,7 +17753,7 @@
                as a wall — and which seat the camera got depended on where the
                sparks happened to be. */
             if (o.isPoints || o.isSprite || o.isLine) continue;
-            if (hits[i].distance < len - 0.5 && o.visible && !(pinOk && onPin(o))) return false;
+            if (hits[i].distance < len - clearSlack && o.visible && !(pinOk && onPin(o))) return false;
         }
         return true;
     }
@@ -17747,10 +17761,11 @@
     function cutReplay(hole, ball) {
         if (!R.replay || !G3.replay) return;
         var seats = G3.replay.seats(hole, ball), i, s;
+        clearSlack = G3.replay.tune(hole).CLEAR;
         R.replay.seat = seats[0];
         for (i = 0; i < seats.length; i++) {
             s = seats[i];
-            if (clearTo(s, hole.cup.x, hole.cup.y + 0.15, hole.cup.z) &&
+            if (clearTo(s, hole.cup.x, hole.cup.y + 0.3 * clearSlack, hole.cup.z) &&
                 clearTo(s, ball.x, ball.y, ball.z)) { R.replay.seat = s; break; }
         }
         R.replay.fresh = true;
@@ -17824,7 +17839,7 @@
     function replaying() { return !!R.replay; }
 
     function replayCamera(hole, ball, dt) {
-        var r = R.replay, RP = C.REPLAY;
+        var r = R.replay, RP = G3.replay.tune(hole);
         var px, py, pz;
         // A pipe on the way to an ace: the same cut to the sky portal the
         // shot had, until the cup seat takes over.
@@ -17861,7 +17876,7 @@
             // Turn with the ball while it is going somewhere; a ball crawling
             // up to the lip has no heading worth following.
             var v = Math.hypot(ball.vx, ball.vz);
-            if (v > 0.6) {
+            if (v > RP.TURN_V) {
                 var want = Math.atan2(ball.vx, ball.vz);
                 var d = want - r.head;
                 d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -17871,14 +17886,14 @@
             pz = ball.z - Math.cos(r.head) * RP.BACK;
             py = ball.y + RP.UP;
             var top = P.surfaceTop(hole, px, pz);
-            if (top && py < top.y + 1) py = top.y + 1;
+            if (top && py < top.y + RP.LIFT) py = top.y + RP.LIFT;
         }
         // At the cup the ball is the subject but the cup is the story, so the
         // camera looks between them, and settles on the cup as the ball arrives.
-        var tx = ball.x, ty = ball.y + 0.1, tz = ball.z;
+        var tx = ball.x, ty = ball.y + RP.LOOK_UP, tz = ball.z;
         if (r.seat) {
             tx = (ball.x + hole.cup.x) / 2;
-            ty = (ball.y + hole.cup.y) / 2 + 0.1;
+            ty = (ball.y + hole.cup.y) / 2 + RP.LOOK_UP;
             tz = (ball.z + hole.cup.z) / 2;
             if (w > 0) {
                 tx += (r.look.x - tx) * w;
@@ -19842,7 +19857,7 @@
     function hitAt(x, y, z, speed) {
         if (!R.glow) return;
         if (speed > 1.5) ripple(x, y, z, 0.2 + speed * 0.08);
-        if (speed > 4) burst(x, y + 0.05, z, 0x27f0ff, Math.min(8, Math.round(speed)), 0.8 + Math.min(1, speed * 0.1));
+        if (speed > 4) burst(x, y + 0.05 * fxScale(), z, 0x27f0ff, Math.min(8, Math.round(speed)), 0.8 + Math.min(1, speed * 0.1));
     }
     /* A landing in a bunker. sandfx.js reads how the ball came down — how
        fast, how flat, after how long in the air — and throws the crown, the
@@ -19861,7 +19876,7 @@
         // The equipped celebration, from the lip of the cup (the ball is at the bottom of it).
         var top = R.cupTop !== undefined && R.hole && Math.abs(R.hole.cup.x - x) < 1 && Math.abs(R.hole.cup.z - z) < 1
             ? R.cupTop : y;
-        if (quiet || !celebrate(x, top, z)) burst(x, y + 0.1, z, 0xffe98a, 26, 2.2);
+        if (quiet || !celebrate(x, top, z)) burst(x, y + 0.1 * fxScale(), z, 0xffe98a, 26, 2.2);
         R.pinShake = 1;
     }
 
@@ -19876,7 +19891,7 @@
         }
         var colour = kind === 'sand' ? 0xe8d8a8 : (kind === 'wood' ? 0xc79a63 : 0x6fbf5a);
         var n = 5 + Math.round(frac * 13);
-        burst(x - Math.sin(yaw) * 0.1, y + 0.03, z - Math.cos(yaw) * 0.1,
+        burst(x - Math.sin(yaw) * 0.1 * fxScale(), y + 0.03 * fxScale(), z - Math.cos(yaw) * 0.1 * fxScale(),
             colour, n, 0.8 + frac * 2.2);
     }
 

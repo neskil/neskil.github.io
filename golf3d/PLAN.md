@@ -317,6 +317,53 @@ on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
     off-line misses. Recheck at both 60 and 120 Hz when tuning the cup.
     First published with Sönnertorps GK in v1.426.1.
     The v1.424.1 merge passed 1,554 putt checks over all 111 Home Turf holes.
+13. ~~**The turn back to a missed putt is far too slow**~~ — v1.426.2:
+    putts turn on `LONG_CAM.FLY.PUTT_TURN_MAX/ACC` (3 rad/s, 6 rad/s²;
+    a 180° in about 1.5 s, was 5 s), long shots keep the flight's caps.
+14. ~~**No green read on real greens**~~ — v1.427.0: `GREEN_READ_REAL`
+    scales the arrow lattice (one per ~6 m, was ~38 m). ~~**Short shots
+    stop dead**~~ — `REAL_STOP_SPEED` (0.22 m/s, was 1.3 m/s).
+    ~~**The bag clips into the ground**~~ — bag.js `groundSafe`.
+15. ~~**Aim line too wide**~~ — v1.430.0: the putt/chip preview line is
+    drawn at the ball's scale (was a 16 cm band under a 4 cm ball). The
+    shared particle bursts (the cup's pop spread ~12 m, the strike puff,
+    hard-bounce sparks) take `GROUND_FX.REAL`.
+16. ~~**Replays almost never happen on a real course**~~ — v1.430.0: a real
+    course replays a birdie or better and anything holed from 8 m
+    (`REPLAY.REAL.LONG_M`), with a life-size cup seat and chase
+    (`REPLAY.REAL`), and an eagle or better gets the celebration.
+17. ~~**Too much chrome over the course on a phone**~~ — v1.430.0: see-through
+    chips, pills, figures and flag tag, a lighter bar scrim and swipe lane,
+    the tag 20 px over the stick (was 8), the Map pill only in ☰.
+
+**Next: the rest of the real-course audit (2026-12-17).** Everything near
+the ball that was sized for the long game's 12× ball has to be checked at
+life size, gated on `G3.realHole`. Still at the long game's scale, worst
+first:
+
+- **Slow motion and a TV close-up at the cup, live** (the owner: "If you are
+  close to the hole should it switch to a bit slowed down? If you sink it a TV
+  camera close up. If you miss … see how it bounces around the hole or on the
+  flag"). `REPLAY.REAL`'s cup seat and `replay.rate` are the parts to reuse
+  for a live putt inside a few metres that can still drop.
+- **The celebration** (`celebrate.js`): fireworks four or five units high are
+  25 m over a real cup, and `replayDrop` frames them at `CELE_DIST_MIN` 4
+  units (22 m). Scale both for a real hole.
+- **Ball trails** (trails.js, the Pro Shop's): widths and lengths in long-game
+  units; a trail is wider than the ball by far.
+- **The preview's reach** (`LONG_PATH.RANGE` 1 unit ≈ 5.5 m, `SECONDS`): fine
+  for a chip, short for a real putt's read. Ask the owner.
+- **The ball's own marks**: the wake/rolling crumbs (`WAKE_STEP` 0.25 units =
+  1.4 m), divot and pitch marks if any, the hit-ground ripple.
+- **The shot tag and the pin lead** (game.js `syncPinTag`): the tag is clamped
+  under the bar when the 2.15 m stick runs off the top of a close putt view;
+  anchor it to the cloth or the cup there instead.
+- **The swipe lane's distance scale**: the 22 m putter range on a 1.5 m putt
+  leaves the flag mark in the top centimetre of the lane. A putter scale that
+  zooms to the putt (say, to twice the distance to the hole) would make short
+  putts readable.
+- **The second row on a phone** is now see-through; if it still covers too
+  much, fold Follow and the view pill behind one toggle (the club pill stays).
 
 ## 0. Sculpted greens — Augusta-style (the owner's ask)
 
