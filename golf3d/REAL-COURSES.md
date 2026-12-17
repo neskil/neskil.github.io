@@ -420,6 +420,43 @@ Sveg stand clear of the floor, so they never showed it. To look for it on a
 new club, render an eye view over its lowest green
 (`turntable.html?…&views=eye&eye=x,y,z&at=x,y,z`).
 
+### Reading Lantmäteriet's aerial photo
+
+Every club in Sweden is on it, so this is the pass that takes a traced or
+OSM course closer to the ground as it is (first done on Sönnertorp,
+v1.427.0). Ortofoto is 0.16 m, CC BY 4.0 (EU High Value Data), flown every
+few years; the owner's Geotorget account has **Ortofoto Nedladdning** since
+2026-12-17, so the same login as the laser works (the cloud proxy adds it
+for dl1.lantmateriet.se; locally `~/.netrc`). **It shows people, cars and
+homes**: its terms are the ones for products with personal data. Keep every
+PNG in scratch and commit only coordinates read off it.
+
+1. **Find the flight**: `https://api.lantmateriet.se/stac-bild/v1/search?bbox=W,S,E,N`
+   (WGS 84) lists items per 2.5 km sheet and year; take the newest
+   `orto-*` flown in leaf-off spring if there is a choice (April: the hay
+   rough is bleached and the mown grass stands out). Each item's `data`
+   asset is a 640 MB cloud-optimised GeoTIFF.
+2. **Read only the course**: `python3 -I tools/trace-kit/cogwin.py <tif url> E0 N0 E1 N1 1 out.png`
+   (SWEREF 99 TM, level 1 = 0.32 m) fetches just those tiles over range
+   requests and writes the origin beside it. A course spanning two sheets
+   is two calls, pasted side by side. Needs `tifffile`, `imagecodecs`,
+   `scipy` and `scikit-image` from PyPI.
+3. **Read greens, tees and bunkers by eye**, in laser px, off gridded
+   close-ups. Colour does not tell sand from April hay (both about L 160),
+   so a sand detector finds rough; eyes find every trap in minutes. Write
+   them into the club's `photo.json` with the photo's origin and ponds.
+4. **Fairways from the mown grass**: `tools/trace-kit/photo-fairways.py`
+   keeps what is greener than hay, smooth and lighter than wood
+   (G−R > 11, local spread < 9, lightness < 116), drops ponds (they pass
+   as fairway on colour; the laser grid had returns over them too), gives
+   each pixel to the nearest hole line within 30 m, and keeps the patches
+   that touch it. Re-run the club's `make-trace.py` after it. In April the
+   mown band is fairway and first cut together, so the fairways come out
+   generous; par 3s keep their apron (`skip=`).
+5. Check it over the photo before baking, the way the trace was checked
+   over the map: a hole line that misses its fairway band is a hole drawn
+   wrong. Sönnertorp's routing held; only 10's tee was moved.
+
 ## Byvallen, Svegs GK
 
 All nine share `svegGround()`. The [scorecard](README.md#home-turf-real-holes-v13990)
@@ -634,20 +671,20 @@ scorecard (`Scorekort.pdf`) gives par and the 54/42 tee lengths; the local
 rules give out of bounds on the left walls of 1 and 7 and the right of 11,
 and a power line over 6 and 7.
 
-| Hole | Par | 54 tee | Traced | Plays |
+| Hole | Par | 54 tee | Traced (v1.427.0) | Plays |
 | --- | --- | --- | --- | --- |
-| 1 | 4 | 325 | 331 | north-west from the car park, over the road, out of bounds left |
+| 1 | 4 | 325 | 334 | north-west from the car park, over the road, out of bounds left |
 | 2 | 4 | 368 | 345 | north-north-east up the walled strips |
-| 3 | 5 | 438 | 466 | south-south-west from the top corner |
-| 4 | 3 | 167 | 181 | north-north-east |
-| 5 | 4 | 235 | 221 | north-east |
-| 6 | 4 | 281 | 305 | south-west round the inside of the arc, past the ditch |
-| 7 | 4 | 334 | 325 | north then east round the outside of the arc, out of bounds left |
-| 8 | 5 | 457 | 457 | south from the top corner |
-| 9 | 3 | 103 | 88 | west |
-| 10 | 3 | 135 | 116 | south over the pond |
-| 11 | 4 | 280 | 281 | north-east past the second pond, out of bounds right |
-| 12 | 4 | 287 | 297 | south, home to the clubhouse |
+| 3 | 5 | 438 | 459 | south-south-west from the top corner |
+| 4 | 3 | 167 | 161 | north-north-east |
+| 5 | 4 | 235 | 219 | north-east |
+| 6 | 4 | 281 | 299 | south-west round the inside of the arc, past the ditch |
+| 7 | 4 | 334 | 329 | north then east round the outside of the arc, out of bounds left |
+| 8 | 5 | 457 | 445 | south from the top corner |
+| 9 | 3 | 103 | 110 | west |
+| 10 | 3 | 135 | 128 | south over the pond |
+| 11 | 4 | 280 | 269 | north-east past the second pond, out of bounds right |
+| 12 | 4 | 287 | 295 | south, home to the clubhouse |
 
 What was new about it, for the next club:
 
@@ -665,16 +702,16 @@ What was new about it, for the next club:
   (`trace-kit/sonnertorp/snap.json`), with `trace-kit/pads.py`.
 - **The intensity and relief images are row-0-south.** Draw them through
   `np.flipud` (relief.py does). An unflipped render cost a pass here.
-- **Lantmäteriet's aerial photos** (ortofoto, 0.16 m, CC BY 4.0 as EU High
-  Value Data) are listed at `https://api.lantmateriet.se/stac-bild/v1/search?bbox=W,S,E,N`
-  (allowed in the cloud environment since 2026-12-17): Sönnertorp has
-  flights of 2022, 2024 and 2026-04-23, as cloud-optimised GeoTIFFs on
-  dl1.lantmateriet.se. The owner's Geotorget login gets 403 on them: it
-  needs the product **Ortofoto Nedladdning** applied for on Geotorget too
-  (free). The `pub/…_thumbnail.jpg` previews need no login but are 256 px
-  for 2.5 km, too coarse to trace on. The same catalogue has a surface
-  model from the photos (`orto-dsm-cog`, "Sant ortofoto"). Reading the
-  GeoTIFFs needs `tifffile` and `imagecodecs` from PyPI.
+- **The aerial photo pass (v1.427.0)** — §8 → "Reading Lantmäteriet's
+  aerial photo" has the recipe. Off the 2026-04-23 flight: all twelve greens
+  moved to where they are (3, 4, 8 and 9 by 10–20 m), 16 real bunkers in
+  place of the twelve made-up ones (two on 8's fairway, one on 3's, both of
+  10's), ten fairways traced from the mown grass (9 and 10 are par 3s and
+  keep an apron), and 10's tee put on the round tee north-west of the pond,
+  which makes it 128 m over the water's corner (card 135; the map's tee gave
+  116). The photo also shows a green with a bunker at the top corner (laser
+  px 730, 169) that the 2019 map does not have; it is left out until a
+  newer card says which hole it serves.
 - **Two wind turbines stand on the south-west edge** (OSM nodes 2819396196
   and 2819397050: Vestas V39, 60 m to the hub, 39 m rotor), about 60 m
   from 1's green and by 4's tee. Since v1.425.0 the pipeline reads every
@@ -685,8 +722,9 @@ What was new about it, for the next club:
   the laser's "tree" at its foot, and `render.addTurbine` draws it life size
   with the rotor turning (`R.rotors`). Båstad has two in OSM, but outside
   its ground.
-- The map draws no bunkers. Each green has one game bunker, front left or
-  right by turns, until a hole-by-hole source turns up.
 
-`tools/trace-kit/sonnertorp/` has the fit, the hole lines and
-`make-trace.py` (`python3 -I make-trace.py ../../traces/sonnertorp.json`).
+`tools/trace-kit/sonnertorp/` has the fit, the hole lines, what was read
+off the photo (`photo.json`, `photo-fairways.json`) and `make-trace.py`
+(`python3 -I make-trace.py ../../traces/sonnertorp.json`). Still quality 1:
+the photo pass is half of quality 2; the other half is `par-check.mjs` and
+`human-check.mjs` on every hole.

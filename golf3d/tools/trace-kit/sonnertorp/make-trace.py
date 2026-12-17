@@ -2,7 +2,11 @@
 # moved onto Lantmäteriet's laser grid by the affine fit in cps-fit.json,
 # with greens and tees snapped to the pads the laser shows (snap.json, laser
 # px, 1 m cells, north up), out to tools/traces/sonnertorp.json in WGS 84.
+# Since v1.427.0 greens, bunkers, ponds and fairways come off Lantmäteriet's
+# 2026 aerial photo where it shows them: photo.json (read by eye) and
+# photo-fairways.json (../photo-fairways.py, which reads laser-holes.json).
 # usage: python3 -I make-trace.py ../../traces/sonnertorp.json
+#   (re-run after photo-fairways.py whenever a hole line moves)
 import json, math, os, sys
 K = os.path.dirname(os.path.abspath(__file__)) + '/'
 sys.path.insert(0, K + '..')
@@ -22,6 +26,9 @@ for k, line in M.items():
     if 't' + k in S: L[0] = S['t' + k]
     H[k] = [[round(v, 1) for v in p] for p in L]
 NH = len(H)
+PH = json.load(open(K + 'photo.json'))
+for k, g in PH['greens'].items(): H[k][-1] = g
+FW = json.load(open(K + 'photo-fairways.json')) if os.path.exists(K + 'photo-fairways.json') else {}
 # Greens at least GREEN_SEP apart (REAL-COURSES.md §8, Äppelgården).
 GREEN_SEP = 34
 for _ in range(4):
@@ -75,21 +82,26 @@ for i in range(NH):
     out['holes'].append({'ref': i + 1, 'par': PAR[i], 'line': [ll(p) for p in line]})
     out['green'].append(ellipse(g, GREEN[0], GREEN[1], u))
     L = sum(math.dist(a, c) for a, c in zip(line, line[1:]))
-    if PAR[i] > 3:
+    if FW.get(str(i + 1)):
+        out['fairway'] += [[ll(q) for q in poly] for poly in FW[str(i + 1)]]
+    elif PAR[i] > 3:
         poly, _ = corridor(line, 32 if PAR[i] == 5 else 30, L * (0.25 if PAR[i] == 5 else 0.32), L - 22)
     else:
         poly, _ = corridor(line, 18, max(8, L - 40), L - 16)   # a short apron
-    out['fairway'].append(poly)
-# A bunker by each green, front left or right by turns: the course map draws
-# none, so these are the game's, sized like Äppelgården's greenside traps.
-for i in range(NH):
-    line = H[str(i + 1)]; g = line[-1]; u = unit(line[-2], g)
-    sd = (1 if i % 2 else -1) * (GREEN[1] / 2 + 8)
-    c = (g[0] - u[0]*6 + (-u[1])*sd, g[1] - u[1]*6 + u[0]*sd)
-    out['bunker'].append(ellipse(c, 11, 6, u, 10))
-# The two ponds by 10 and 11/12: where the laser has no returns (laser px).
-out['water_hazard'].append(capsule((1045, 666), (982, 738), 24))
-out['water_hazard'].append(capsule((944, 742), (880, 801), 22))
+    if not FW.get(str(i + 1)): out['fairway'].append(poly)
+# Bunkers where the photo shows sand, laid along the nearest hole's line.
+def nearest_dir(c):
+    best = None
+    for line in H.values():
+        for a, b in zip(line, line[1:]):
+            dx, dy = b[0] - a[0], b[1] - a[1]; t = max(0, min(1, ((c[0]-a[0])*dx + (c[1]-a[1])*dy) / (dx*dx + dy*dy)))
+            d = math.dist(c, (a[0] + t*dx, a[1] + t*dy))
+            if best is None or d < best[0]: best = (d, unit(a, b))
+    return best[1]
+for c in PH['bunkers']:
+    out['bunker'].append(ellipse(c, 10, 7, nearest_dir(c), 10))
+for a, b, w in PH['water']:
+    out['water_hazard'].append(capsule(a, b, w))
 # The ditches the map draws past 6/7 and 11 (map px).
 for s in ([(128, 118), (120, 132), (105, 146), (90, 157), (75, 167), (62, 176)],
           [(398, 240), (412, 228), (428, 220), (445, 214), (460, 212)]):
@@ -98,7 +110,7 @@ for k in ('green', 'fairway', 'bunker', 'water_hazard'):
     out[k] = [p + [p[0]] for p in out[k]]
 doc = {
     'club': 'sonnertorp',
-    'source': 'Traced by hand for the course pipeline: hole lines read off Sönnertorps GK\'s course map (sonnertorp_bana_karta, used as reference, not copied in), fitted to Lantmäteriet\'s 2025 laser scan on its ponds, walls and roads, with greens and tees snapped to the pads the laser shows. Pars from the club\'s scorecard. Fairways are 30–32 m corridors along the lines; greenside bunkers are the game\'s. REAL-COURSES.md §8 → "A club OSM has not mapped".',
+    'source': 'Traced by hand for the course pipeline: hole lines read off Sönnertorps GK\'s course map (sonnertorp_bana_karta, used as reference, not copied in), fitted to Lantmäteriet\'s 2025 laser scan on its ponds, walls and roads, with greens and tees snapped to the pads the laser shows. Pars from the club\'s scorecard. Greens, bunkers, ponds and fairways (the mown grass) read off Lantmäteriet\'s 2026 aerial photo (CC BY 4.0); par-3 aprons are the game\'s. REAL-COURSES.md §8 → "A club OSM has not mapped".',
     **out}
 open(sys.argv[1], 'w').write(json.dumps(doc, separators=(',', ':')).replace('],[[', '],\n[[').replace('{"ref"', '\n{"ref"'))
 json.dump(H, open(K + 'laser-holes.json', 'w'), indent=0)
