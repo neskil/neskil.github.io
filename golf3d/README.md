@@ -8675,7 +8675,11 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   at the landing; the glide is `MODE` 0. The smoothing window shrinks evenly
   at the ends of the path (`planMean`), or the eye jumped at the strike. The
   view's turn is capped in speed (`FLY.TURN_MAX`) and in acceleration
-  (`FLY.TURN_ACC`, render.js `capTurn`), so turns ease in and out. Seen from
+  (`FLY.TURN_ACC`, render.js `capTurn`), so turns ease in and out. On Home
+  Turf the automatic turn back to the cup also limits how fast the camera
+  moves around the ball (`cupTurnRate`). It carries its speed from rollout
+  into aim. A full half-turn takes about five seconds at the defaults.
+  Drag to take over at any point. Seen from
   straight behind, the tracer is end-on and hard to see; the old camera,
   looking down from above, shows it best. The panel's **Compare** replays the
   last shot once in each of the three flight cameras with its name on screen.

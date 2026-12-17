@@ -17975,6 +17975,22 @@
         }
     }
 
+    // For an automatic orbit the seat must turn no faster than the eye.
+    // Brake over n frames: at a loss of dv each frame, the remaining
+    // angle is dt * (n * speed - dv * n * (n - 1) / 2).
+    function cupTurnRate(diff, prev, dt) {
+        if (!(dt > 0) || !diff) return 0;
+        var F = C.LONG_CAM.FLY, dir = Math.sign(diff);
+        var left = Math.abs(diff) / dt, speed = Math.min(left, F.TURN_MAX);
+        var dv = F.TURN_ACC * dt;
+        if (dv > 0) {
+            var n = Math.max(1, Math.ceil(Math.sqrt(0.25 + 2 * left / dv) - 0.5));
+            var brake = left / n + (n - 1) * dv / 2;
+            speed = Math.min(speed, brake, Math.max(0, dir * prev) + dv);
+        }
+        return dir * speed;
+    }
+
     /* How fast the eye may turn, on Home Turf (CONFIG.LONG_CAM.FLY.TURN_MAX
        radians a second, eased in over TURN_EASE per second): while the ball
        is moving, and until the eye has caught up with where it is looking
@@ -18000,10 +18016,15 @@
            gathers pace, cruises at most TURN_MAX, and brakes in time to stop
            on the view (no faster than sqrt(2·ACC·angle) left). A cap on speed
            alone started and stopped every turn in a frame. */
-        var want = Math.min(ang * (1 - Math.exp(-F.TURN_EASE * dt)) / dt, F.TURN_MAX);
+        // cupTurnRate already eases the orbit and brakes at the cup. Here
+        // ang is just the lag behind that moving seat. Easing again puts
+        // the ball at the edge of a portrait screen throughout the turn.
+        var orbit = R.cam.cupOrbit && !R.chase;
+        var ease = orbit ? 1 : 1 - Math.exp(-F.TURN_EASE * dt);
+        var want = Math.min(ang * ease / dt, F.TURN_MAX);
         var acc = F.TURN_ACC || 0;
         if (acc > 0) {
-            want = Math.min(want, Math.sqrt(2 * acc * ang));
+            if (!orbit) want = Math.min(want, Math.sqrt(2 * acc * ang));
             var w0 = R.turnW || 0;
             R.turnW = w0 + Math.max(-acc * dt, Math.min(acc * dt, want - w0));
         } else R.turnW = want;
@@ -20069,6 +20090,7 @@
         pinScreen: pinScreen,
         screenAt: screenAt,
         camSettled: camSettled,
+        cupTurnRate: cupTurnRate,
         setBallColour: setBallColour,
         setBallStyle: setBallStyle,
         createBallPreview: createBallPreview,

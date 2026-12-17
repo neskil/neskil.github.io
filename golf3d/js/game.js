@@ -1182,6 +1182,8 @@
         hideHoleCard();
         state.strokes++;
         state.phase = 'rolling';
+        aimTurn = null;
+        state.rollTurnRate = 0;
         simAcc = 0;
         // The ball's path through this shot, for the drop (penalty card).
         var tb = state.world.ball;
@@ -3970,6 +3972,10 @@
         return { dur: AIM_TURN_SECONDS + (maxDur - AIM_TURN_SECONDS) * k, delay: delay };
     }
 
+    function cupOrbit(h) {
+        return G3.realHole(h) && R.cam.mode === 'follow' && !R.cam.lock && C.LONG_CAM.FLY.TURN_MAX > 0;
+    }
+
     /* On a long hole, begin turning state.aim.yaw smoothly toward the cup
        while the ball is still rolling out:
        - as soon as a lofted shot lands (w.firstLand), so closing the distance
@@ -3978,6 +3984,8 @@
        - on a rolling putt near the green, as soon as it passes the flag and is
          still rolling away (overshooting). */
     function tickOvershootTurn(dt) {
+        var rate = state.rollTurnRate || 0;
+        state.rollTurnRate = 0;
         if (sim || demo || state.course.isRange || R.cam.lock) return;
         var w = state.world, h = w && w.hole;
         if (!h || !h.cup || !G3.longHole(h) || w.sunk || w.splash || w.out) return;
@@ -3998,6 +4006,13 @@
         var diff = Math.atan2(Math.sin(toCup - state.aim.yaw), Math.cos(toCup - state.aim.yaw));
         var ease = landed ? (1 - Math.pow(0.14, dt)) : 1;
         var step = Math.min(Math.abs(diff) * ease, (landed ? 1.85 : 2.1) * dt);
+        if (cupOrbit(h)) {
+            if (dt <= 0 || (look && look.live)) return;
+            var want = R.cupTurnRate(diff, rate, dt);
+            state.rollTurnRate = Math.sign(want) * Math.min(Math.abs(want), step / dt);
+            state.aim.yaw += state.rollTurnRate * dt;
+            return;
+        }
         if (step > 1e-5) state.aim.yaw += (diff >= 0 ? step : -step);
     }
 
@@ -4008,7 +4023,18 @@
         if (pitchSet === null || R.cam.pitch !== pitchSet) pitchWant = R.cam.pitch;
         var tilt = R.fitPitch ? R.fitPitch(state.world.hole, b, to, pitchWant) : R.cam.pitch;
         var tm = aimTurnTiming(to - state.aim.yaw, state.world.hole);
-        aimTurn = { from: state.aim.yaw, to: to, t: 0, dur: tm.dur, delay: tm.delay, set: state.aim.yaw,
+        // Carry a rolling turn through the stop. A fresh turn can still pause
+        // briefly so the player sees where the ball finished.
+        // Leave small adjustments (including almost pure tilt) on the
+        // usual smoothstep if its peak speed and acceleration already fit.
+        var angle = Math.abs(to - state.aim.yaw), F = C.LONG_CAM.FLY;
+        var orbit = cupOrbit(state.world.hole) && angle > 1e-5 &&
+            (!!state.rollTurnRate || 1.5 * angle > F.TURN_MAX * tm.dur ||
+             (F.TURN_ACC > 0 && 6 * angle > F.TURN_ACC * tm.dur * tm.dur));
+        var rate = orbit ? state.rollTurnRate || 0 : 0;
+        state.rollTurnRate = 0;
+        aimTurn = { from: state.aim.yaw, to: to, t: 0, dur: tm.dur, delay: rate ? 0 : tm.delay, set: state.aim.yaw,
+                    orbit: orbit, rate: rate,
                     pFrom: R.cam.pitch, pTo: tilt, pSet: R.cam.pitch };
     }
 
@@ -4021,14 +4047,25 @@
             dt = -aimTurn.delay;
             aimTurn.delay = 0;
         }
+        if (dt <= 0) return;
         aimTurn.t = Math.min(1, aimTurn.t + dt / (aimTurn.dur || AIM_TURN_SECONDS));
-        var e = aimTurn.t * aimTurn.t * (3 - 2 * aimTurn.t);
-        state.aim.yaw = aimTurn.set = aimTurn.from + (aimTurn.to - aimTurn.from) * e;
+        var tilt = aimTurn.t * aimTurn.t * (3 - 2 * aimTurn.t);
+        var span = aimTurn.to - aimTurn.from, e = tilt;
+        if (aimTurn.orbit) {
+            if (look && look.live) { aimTurn = null; return; }
+            var left = aimTurn.to - state.aim.yaw;
+            aimTurn.rate = R.cupTurnRate(left, aimTurn.rate, dt);
+            var remaining = left - aimTurn.rate * dt;
+            e = Math.abs(remaining) < 1e-8 ? 1 : 1 - remaining / span;
+            // A tiny amount of yaw left at rest must not snap the pitch.
+            tilt = Math.min(tilt, e);
+        }
+        state.aim.yaw = aimTurn.set = aimTurn.from + span * e;
         // The tilt gives way on its own terms: a drag up or down has hold of it.
         if (aimTurn.pSet !== null && R.cam.pitch === aimTurn.pSet) {
-            R.cam.pitch = aimTurn.pSet = pitchSet = aimTurn.pFrom + (aimTurn.pTo - aimTurn.pFrom) * e;
+            R.cam.pitch = aimTurn.pSet = pitchSet = aimTurn.pFrom + (aimTurn.pTo - aimTurn.pFrom) * tilt;
         } else aimTurn.pSet = null;
-        if (aimTurn.t >= 1) aimTurn = null;
+        if (e >= 1 && (tilt >= 1 || aimTurn.pSet === null || aimTurn.pFrom === aimTurn.pTo)) aimTurn = null;
     }
 
     /* On the green, the putter and nothing else.
@@ -5257,7 +5294,7 @@
         var calm = state.phase === 'aim' && !state.world.moving && !R.flying() && !R.diving() &&
             !R.wipe() && !(R.replaying && R.replaying()) && !document.body.classList.contains('portal-shut');
         if (!calm) pinTagReady = false;
-        else if (!pinTagReady && R.camSettled && R.camSettled()) pinTagReady = true;
+        else if (!pinTagReady && !(aimTurn && aimTurn.orbit) && R.camSettled && R.camSettled()) pinTagReady = true;
         return pinTagReady;
     }
     function sculptedHole(h) {
@@ -6133,6 +6170,13 @@
                 if (Math.abs(e.clientX - look.x) < look.slop &&
                     Math.abs(e.clientY - look.y) < look.slop) return;
                 look.live = true;
+                // The automatic orbit can move between touch-down and the
+                // first real drag. Take over at the angle now on screen.
+                if (cupOrbit(state.world.hole)) {
+                    look.yaw = state.aim.yaw;
+                    look.pitch = R.cam.pitch;
+                    aimTurn = null;
+                }
                 // Aiming the next one: the last one's card has had its turn.
                 if (state.phase === 'aim') fadeSwingCard();
                 look.x = e.clientX;
@@ -10552,6 +10596,7 @@
         // round the ball it stands from there is the view dial's business
         // (R.cam.view), and the renderer puts the two together.
         R.cam.yaw = state.aim.yaw;
+        R.cam.cupOrbit = !!(state.rollTurnRate || (aimTurn && aimTurn.orbit));
         // One object, refilled: the renderer reads it within the call and the
         // preview compares its fields against the last frame's, so handing it a
         // fresh literal every frame was sixty allocations a second for nothing.
