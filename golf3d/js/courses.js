@@ -11339,25 +11339,35 @@
         var x1 = SG ? SG.x0 + (SG.nx - 1) * SG.d : 124;
         var z1 = SG ? SG.z0 + (SG.nz - 1) * SG.d : 146;
         var ground = [], tw = 12, td = 10;
+        /* Ground the ball is played over is drawn at the grid's own 0.5 (2.75 m),
+           so a crease or a bank in the scan is drawn as it was baked; the rest
+           of the estate at 1.0 and out of play at 2.0 (the owner, v1.428.0:
+           "fairways, adjacent to fairway and greens should be high res"). */
+        var near = (SG && SG.fairways ? SG.fairways.map(function (d) { return [d[0], d[1], d[2] + 4]; }) : [])
+            .concat(H.map(function (h) { return [h.green[0], h.green[1], Math.max(h.green[2], h.green[3]) + 5]; }))
+            .concat(H.map(function (h) { return [h.tee.x, h.tee.z, 5]; }));
+        function nearPlay(x, z, w, d) {
+            return near.some(function (c) {
+                var dx = Math.max(x - c[0], 0, c[0] - x - w), dz = Math.max(z - c[1], 0, c[1] - z - d);
+                return dx * dx + dz * dz < c[2] * c[2];
+            });
+        }
         for (var tz = z0; tz < z1 - 1e-6; tz += td) {
             var dh = Math.min(td, z1 - tz);
             for (var tx = x0; tx < x1 - 1e-6; tx += tw) {
                 var dw = Math.min(tw, x1 - tx);
                 var p = pad(tx, tz, dw, dh, 0, rgh);
                 var inPlay = tx + dw > -10 && tx < 100 && tz + dh > -20 && tz < 122;
-                p.res = inPlay ? 1.0 : 2.0;
+                p.res = !inPlay ? 2.0 : nearPlay(tx, tz, dw, dh) ? 0.5 : 1.0;
                 if (SG) p.field = [{ grid: SG }];
                 ground.push(p);
             }
         }
-        // The ninth's drainage ditch and seventh's dry swale, mapped into the
-        // true surveyed frame.
+        // The ninth's drainage ditch, mapped into the true surveyed frame.
+        // The seventh's dry swale was three hand-drawn troughs on ground the
+        // bake held flat for them; since v1.428.0 the scan's own crease right
+        // of hole 1 is kept instead (bake-sveg.mjs).
         var ditch = [[5.89, 24.15], [6.73, 23.81], [7.67, 23.51]];
-        shape(ground, [
-            trough(26.61, 12.84, 16.49, 12.53, 1.3, -0.075),
-            trough(16.49, 12.53, 14.5, 15.97, 1.3, -0.075),
-            trough(13.56, 21.28, 13.44, 23.13, 1.2, -0.075)
-        ]);
         var water = [pond(ground, burn(ditch, 1.04, 0.062, 4491), { freeboard: 0.03 })];
 
         // Fairway discs traced from the laser ground-strength scan. They sit at
@@ -11366,7 +11376,7 @@
         if (SG && SG.fairways) {
             SG.fairways.forEach(function (d) {
                 var fp = inlay(ground, d[0], d[1], d[2], fwy);
-                fp.res = 0.65;
+                fp.res = 0.5;
                 fp.fairwayPaint = true;
                 fwyInlays.push(fp);
             });

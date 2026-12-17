@@ -498,7 +498,30 @@ repository root. It uses the processed `laser-forest/data/byvallen.bin`.
 Only to regenerate that input, run `node tools/bake-byvallen.mjs <local-tile>`
 against the original COPC file. Run the Laser Forest suite as well.
 The golf bake fits flat green and tee interiors, limits fairway grades, and
-fades the boundary to meet the surround. The 155 overlapping discs trace
+fades the boundary to meet the surround.
+
+**Keeping the scan's shape (v1.428.0).** The owner: "I want finer quality,
+but we can have smoother geometry where it doesn't matter … there is a
+crease / lower ground left to the hole on map 1 … that is now mostly flat",
+and "I want the geometry". Three things in the bake had planed it, all
+left from when the course was played at 2.5× height:
+
+- a full 3×3 blur over every height (now a third of it: `--smooth 0.35`);
+- a slope limit on all ground of 0.5 baked, a true 0.2, which shaved every
+  bank and crease steeper than that (now `--talus 1.125`, a true 0.45,
+  under `REAL_HOLD.rough`), and fairways held to a true 0.096 (now
+  `--mown 0.45`, a true 0.18, under `REAL_HOLD.fairway`);
+- a box, x 11–30 and z 10–25, held nearly flat for three hand-drawn swale
+  troughs on 7, right on the real crease beside 1. Box and troughs are gone;
+  the ditch on 9 keeps its box.
+
+Measured against the scan (local relief: height less a 22 m blur, inside
+the stakes), the ground was 0.35 m rms off and is 0.14 m now; the worst
+10 × 10 block went from 1.12 m to 0.58 m, and what remains is the levelled
+greens and tees. At 2.5× (`?relief=built`) a few fairway cells are now
+steeper than they hold. The renderer draws ground within four units of a
+fairway, five of a green or tee, at the grid's 0.5 (2.75 m) and the rest of
+the estate at 1.0. Bot with hands, 8 rounds: 41.0 before, 40.5 after. The 155 overlapping discs trace
 about 91% of the mown mask. The correction for 2 replaces four discs with
 ten, giving 161 on the same ground. Green
 tiers and sand sit above this paint in the surface lookup.
