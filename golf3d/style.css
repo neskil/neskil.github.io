@@ -6740,7 +6740,6 @@ body.lane-swing .swipe-hint {
     .menu-sec span { font-size: 0.74rem; }
     .menu-new { font-size: 0.8rem; margin-bottom: 0.55rem; }
 }
-}
 
 /* The tabs are one row of named chips; on a phone the row scrolls sideways
    rather than shrinking its names away or stacking four deep over the grid. */
@@ -8527,3 +8526,59 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
 .rm-club-meta .rq-name { color: inherit; font-size: inherit; }
 .md-quality { display: flex; align-items: baseline; gap: 0.1rem; margin: -0.2rem 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--ink-dim); }
 .md-quality .rq-name { color: var(--ink); font-weight: 600; margin-right: 0.45em; white-space: nowrap; }
+
+/* ── The menu on a phone, compacted ─────────────────────────────────────
+   The owner: "compact this a bit so you can see more of the start buttons
+   without scrolling. Hide things not needed under submenus and have a bit
+   less margin/padding." So on a phone: a thinner frame round the dialog;
+   career stats as one line of stars beside the bar, over the shop row (the
+   legend and maps played are already in Stats, per kind); the quest card's
+   kicker, tally and All stages on one row (its "Stage 22 of 47" is what the
+   button under it says); the doors without their blurbs; no "Start playing"
+   heading over the one thing there is to start. Last in the sheet so it
+   wins over the phone rules above. */
+@media (max-width: 30rem) {
+    #menu { padding: 0.35rem; }
+    #menu .modal-inner { padding: 0.75rem 0.8rem; max-height: calc(100vh - 0.7rem); max-height: calc(100dvh - 0.7rem); }
+    #menu .modal-actions { bottom: -0.75rem; margin: 0.75rem -0.8rem -0.75rem; padding: 0.45rem 0.8rem; }
+    #menu-close { min-height: 40px; padding-top: 0.4rem; padding-bottom: 0.4rem; }
+    #menu-title { font-size: 1.32rem; }
+    .menu-head-actions { gap: 0.3rem; }
+    .menu-head-actions .chip { min-height: 32px; padding: 0.28rem 0.5rem; font-size: 0.8rem; }
+
+    .menu-dash {
+        margin: 0.5rem 0 0.6rem; padding: 0.5rem 0.55rem;
+        grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.45rem 0.6rem;
+    }
+    .menu-dash > :not(.md-top):not(.mp-track) { grid-column: 1 / -1; }
+    .md-kicker, .md-maps-pill, .mp-legend { display: none; }
+    .md-stars-total b { font-size: 0.98rem; }
+    .mp-track { height: 11px; }
+    .md-bar-foot { padding-top: 0.45rem; }
+
+    .menu-featured > .menu-sec:first-child { display: none; }
+    .quest-card {
+        grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+        gap: 0.45rem 0.5rem; padding: 0.55rem 0.6rem 0.6rem;
+    }
+    .quest-card > * { grid-column: 1 / -1; }
+    .quest-card > .qc-head, .quest-card > .qc-subrow { display: contents; }
+    .qc-chapter { display: none; }
+    .qc-tally { font-size: 0.76rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .qc-expand { min-height: 28px; padding: 0.18rem 0.5rem; font-size: 0.72rem; }
+    .quest-card.open .qc-zoom-wrap, .qc-drawer { margin-top: -0.45rem; }
+    .quest-card.open .qc-drawer { margin-top: 0; }
+    .qc-go { gap: 0.65rem; padding: 0.55rem 0.7rem; }
+    .qc-go::before { background: radial-gradient(circle at 1.85rem 50%, color-mix(in srgb, var(--k) 24%, transparent) 0, transparent 8rem); }
+    .qc-go-icon { width: 2.4rem; height: 2.4rem; }
+    .qc-go-icon .ico { width: 1.25rem; height: 1.25rem; }
+    .qc-go-text { gap: 0.08rem; }
+    .qc-go-text b { font-size: 1.05rem; }
+    .qc-go-text small { font-size: 0.78rem; }
+
+    .menu-featured .door { padding: 0.5rem 0.6rem; gap: 0.3rem 0.5rem; }
+    .menu-featured .door-eye { width: 2.1rem; height: 2.1rem; }
+    .menu-featured .door-sub { display: none; }
+    .menu-featured .surprise-go { padding: 0.45rem 0.7rem; }
+}
+
