@@ -8027,7 +8027,11 @@
        play stats at the top of the course hub. */
     function drawMenuDash(save, avail) {
         if (!$('menu-dash')) return;
-        var styles = [WORLDS_GROUP].concat(G3.COURSE_GROUPS).map(function (g) {
+        /* Real courses are filed under the long game (quests, swing, stars),
+           but count as a completion category of their own here (the owner:
+           "I also want real golf as new completion category"). */
+        var realCat = G3.REAL_SHELF ? [G3.REAL_SHELF] : [];
+        var styles = [WORLDS_GROUP].concat(G3.COURSE_GROUPS, realCat).map(function (g) {
             return {
                 id: g.id, name: g.name, icon: g.icon, tint: g.tint,
                 isWorlds: g.id === WORLDS_GROUP.id,
@@ -8040,7 +8044,7 @@
 
         var totalGot = 0, totalMax = 0, mapsPlayed = 0, mapsTotal = 0, holesPlayed = 0, holesTotal = 0;
         pickables().forEach(function (o) {
-            var st = byId[o.group];
+            var st = byId[o.real && realCat.length ? realCat[0].id : o.group];
             var hp = 0, i;
             for (i = 0; i < o.holes; i++) {
                 if (S.holeRecord(save, o.key, i).plays > 0) hp++;
@@ -8081,7 +8085,7 @@
         }
         if (legHost) {
             legHost.innerHTML = styles.map(function (st) {
-                var shortName = st.id === 'long' ? 'Long' : st.name;
+                var shortName = st.id === 'long' ? 'Long' : realCat.length && st.id === realCat[0].id ? 'Real' : st.name;
                 return '<span class="mp-leg" style="--seg-tint:' + st.tint + '">' +
                     '<i class="mp-dot" aria-hidden="true"></i>' +
                     '<span class="mp-leg-name">' + shortName + '</span>' +
