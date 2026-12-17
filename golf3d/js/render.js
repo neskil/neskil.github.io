@@ -978,6 +978,10 @@
         var pos = R.tracer.geometry.attributes.position.array;
         var al = R.tracer.geometry.attributes.alpha.array;
         var perPx = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, R.cssH || R.renderer.domElement.clientHeight || 600);
+        /* On a real course the camera rides a few units behind a life-size
+           ball, and 2.5–5 units of fade (14–28 m) hid the whole line from it
+           (v1.423.0); there it fades inside REAL_NEAR. */
+        var near = R.hole && G3.realHole(R.hole) ? T.REAL_NEAR : T.NEAR;
         function at(m, out) {
             if (m >= pts.length / 3) return out.copy(head);
             return out.set(pts[m * 3], pts[m * 3 + 1], pts[m * 3 + 2]);
@@ -1003,7 +1007,7 @@
             /* And it goes out near the lens: a flight that has passed over the
                eye, or a line from the ball the camera is standing over, is a
                beam across the picture rather than a line in it. */
-            al[k] = al[k + 1] = T.ALPHA * Math.min(1, 0.35 + s * 2.2) * smooth01((dist - T.NEAR) / T.NEAR);
+            al[k] = al[k + 1] = T.ALPHA * Math.min(1, 0.35 + s * 2.2) * smooth01((dist - near) / near);
         }
         R.tracer.geometry.attributes.position.needsUpdate = true;
         R.tracer.geometry.attributes.alpha.needsUpdate = true;
@@ -2187,6 +2191,8 @@
        one cache key and no program per surface. */
     function cupHoleShader(shader) {
         shader.uniforms.cupHole = R.cupHole;
+        shader.uniforms.fwyMap = R.fwyMap;
+        shader.uniforms.fwyBox = R.fwyBox;
         shader.uniforms.reliefK = { value: this.userData.relief || 1 };
         shader.vertexShader = SH.RELIEF_VS_HEAD + SH.CUP_VS_HEAD +
             shader.vertexShader.replace('#include <begin_vertex>', SH.CUP_VS_BODY)
@@ -2236,16 +2242,28 @@
        fills each notch with a fillet, and the rough out to FWY_FEATHER past
        that rounded outline is mown down to a first cut: the fairway's colour,
        thinner blades, no forest floor (shaders.js → the turf). One texture
-       per set of discs, shared by every hole on the estate. */
-    var FWY_CELL = 0.2, FWY_FILLET = 1.6, FWY_FEATHER = 0.9;
+       per set of discs, shared by every hole on the estate.
+
+       Its G channel is the sand's (Home Turf only): 0.5 on a bunker's edge,
+       under it inside, over it outside, so linear filtering keeps the edge
+       sharp at any cell. The grass layers drop every blade over the sand
+       (shaders.js, SAND_CUT): a ground triangle straddling a bunker's rim is
+       not cut on an estate, and the 23 cm rough it carried stood up through
+       the sand as green tufts in the bunker (the owner, v1.423.0: "There is
+       also grass over he bunkers"). */
+    var FWY_CELL = 0.2, FWY_FILLET = 1.6, FWY_FEATHER = 0.9, SAND_RANGE = 0.5;
     var fwyEdge = { key: null, tex: null, box: null };
     function syncFairwayEdge(hole) {
-        var discs = ((hole && hole.pads) || []).filter(function (p) { return p.fairwayPaint && p.r; });
-        if (!discs.length) { R.fwyBox.value.set(0, 0, 0, 0); return; }
-        var key = discs.length + ':' + discs[0].x + ',' + discs[0].z + ':' + discs[discs.length - 1].x;
+        var pads = (hole && hole.pads) || [];
+        var discs = pads.filter(function (p) { return p.fairwayPaint && p.r; });
+        var sands = G3.realHole(hole) ? pads.filter(function (p) { return p.kind === 'sand' && p.r && p.inlay; }) : [];
+        R.sandFlush = sands.length > 0;
+        if (!discs.length && !sands.length) { R.fwyBox.value.set(0, 0, 0, 0); return; }
+        var ends = discs.length ? discs : sands;
+        var key = discs.length + ':' + sands.length + ':' + ends[0].x + ',' + ends[0].z + ':' + ends[ends.length - 1].x;
         if (fwyEdge.key !== key) {
             var pad = FWY_FILLET + FWY_FEATHER + FWY_CELL, x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-            discs.forEach(function (p) {
+            discs.concat(sands).forEach(function (p) {
                 x0 = Math.min(x0, p.x - pad); z0 = Math.min(z0, p.z - pad);
                 x1 = Math.max(x1, p.x + p.w + pad); z1 = Math.max(z1, p.z + p.d + pad);
             });
@@ -2269,11 +2287,27 @@
                     }
                 }
             });
+            var sd = new Float32Array(nx * nz).fill(SAND_RANGE), P = G3.physics;
+            sands.forEach(function (p) {
+                var ox = p.x + p.w / 2, oz = p.z + p.d / 2, m = SAND_RANGE + FWY_CELL;
+                var i0 = Math.max(0, Math.floor((ox - p.r - m - x0) / cx)), i1 = Math.min(nx - 1, Math.ceil((ox + p.r + m - x0) / cx));
+                var j0 = Math.max(0, Math.floor((oz - p.r - m - z0) / cz)), j1 = Math.min(nz - 1, Math.ceil((oz + p.r + m - z0) / cz));
+                for (var j = j0; j <= j1; j++) {
+                    var dz = z0 + j * cz - oz;
+                    for (var i = i0; i <= i1; i++) {
+                        var dx = x0 + i * cx - ox, at = j * nx + i;
+                        var s = Math.sqrt(dx * dx + dz * dz) - P.padRadius(p, Math.atan2(dz, dx));
+                        if (s < sd[at]) sd[at] = s;
+                    }
+                }
+            });
             var rgba = new Uint8Array(nx * nz * 4);
             for (var n = 0; n < nx * nz; n++) {
                 // 1 on the fairway and in its fillets, easing to 0 a feather out.
-                var t = Math.min(1, Math.max(0, d[n] / FWY_FEATHER)), v = 1 - t * t * (3 - 2 * t);
-                rgba[n * 4] = Math.round(v * 255); rgba[n * 4 + 3] = 255;
+                var t = discs.length ? Math.min(1, Math.max(0, d[n] / FWY_FEATHER)) : 1, v = 1 - t * t * (3 - 2 * t);
+                rgba[n * 4] = Math.round(v * 255);
+                rgba[n * 4 + 1] = Math.round(255 * Math.min(1, Math.max(0, 0.5 + sd[n] / (2 * SAND_RANGE))));
+                rgba[n * 4 + 3] = 255;
             }
             if (fwyEdge.tex) fwyEdge.tex.dispose();
             var tex = new THREE.DataTexture(rgba, nx, nz, THREE.RGBAFormat);
@@ -2506,6 +2540,11 @@
                 top[tk].onBeforeCompile = cupHoleShader;
             }
         }
+        // The ground a Home Turf bunker is laid into stops at its edge
+        // (shaders.js → SAND_TEST; off wherever syncFairwayEdge wrote no sand).
+        ['rough', 'fairway'].forEach(function (k) {
+            if (top[k]) top[k].defines = Object.assign({}, top[k].defines, { SAND_CUT: '' });
+        });
 
         /* Box material order is +x, -x, +y, -y, +z, -z; an extruded slab has
            just two groups, caps then walls. Both arrays point at the same two
@@ -2642,6 +2681,8 @@
                 if (kind === 'rough' && grassStyle === GRASS.real) mat.defines.REAL_ROUGH = '';
                 // Off (fwyBox 0) on any hole without traced fairway discs.
                 if (kind === 'rough') mat.defines.FWY_EDGE = '';
+                // …and no blade over a Home Turf bunker (syncFairwayEdge).
+                mat.defines.SAND_CUT = '';
                 /* What that layer has to be multiplied by to arrive at the
                    stack's far colour, which is the only way a per-layer
                    material can converge on a colour that is not its own. */
@@ -3452,8 +3493,15 @@
        a green hexagon) says which `layer` it is, and gets a hair more for
        each, or the two coplanar tops flicker against each other. */
     function discLift(pad) {
+        /* A Home Turf bunker is drawn flush (a hair, so `|| INLAY_LIFT` keeps
+           it): the ground under it is cut away in the shader (SAND_TEST), so
+           there is nothing to fight, and at life size the hair is 6.6 cm —
+           the sand stood up off the turf as a raised plate where a bunker's
+           grass should stand over the sand at its edge. */
+        if (pad.kind === 'sand' && R.sandFlush) return SAND_LIFT;
         return pad.r ? INLAY_LIFT * (1 + (pad.layer || 0)) : 0;
     }
+    var SAND_LIFT = 0.0004;
 
     // The outline of a pad, as world-space points, going round once. Used for
     // the skirt below and nowhere else — everything that needs the *inside*
@@ -16793,8 +16841,16 @@
                 var metres = Math.hypot(ball.x - hole.cup.x, ball.z - hole.cup.z) * C.LONG_M;
                 var blend = Math.min(1, Math.max(0, (metres - 2) / 10));
                 var close = (0.115 + 0.065 * blend * blend * (3 - 2 * blend)) * C.REAL_M.SEAT;
-                var zoom = Math.min(1, Math.max(0, (c.dist - 9) / 15));
-                look = close + (look - close) * zoom;
+                /* The zoom walks the seat back at an even rate, a pinch the
+                   same share of the distance wherever it is, from the seat at
+                   rest (the dial's 9) out to a camera tower REAL_ZOOM_M back.
+                   It used to blend to the long game's seat over the last
+                   stretch: a pinch that did nothing much and then threw the
+                   camera 80 m back and 35 m up, over a course that looked a
+                   model of itself (the owner, v1.422.0: "Makes everything look
+                   unrealistic sometimes for the pinch to zoom"). */
+                var rest = close * 9, span = Math.log(Math.max(1.01, C.REAL_ZOOM_M / C.LONG_M / rest)) / 15;
+                look = rest * Math.exp(span * (c.dist - 9)) / Math.max(c.dist, 0.5);
             }
             dist = (c.dist + c.speedPull - c.kick * C.KICK * 4 * punchOf(hole)) * look;
             /* Lifted by the hill in front of it, if there is one. See

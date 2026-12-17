@@ -5265,17 +5265,35 @@
         return h._sculpted;
     }
     function syncPinTag() {
-        if (!pinTag) pinTag = { el: $('pin-tag'), dist: $('pin-tag-dist'), text: null, w: 0, h: 0, tx: null, ty: null, turn: null };
+        if (!pinTag) pinTag = { el: $('pin-tag'), dist: $('pin-tag-dist'), rise: $('pin-tag-rise'), lead: $('pin-lead'),
+            text: null, riseText: null, real: null, w: 0, h: 0, tx: null, ty: null, turn: null, lx: null, ly: null, lh: null, leadOn: false };
         if (!pinTag.el) return;
         var hole = state && state.course && !state.course.isRange && state.course.holes[state.holeIndex];
         var p = hole && (sculptedHole(hole) || G3.longHole(hole)) && !state.world.sunk && pinTagSettled() && R.pinScreen ? R.pinScreen() : null;
-        var show = !!p && !(p.ahead && p.dist < 14 && p.x > 0 && p.x < p.w && p.y > 0 && p.y < p.h);
+        var real = !!hole && G3.realHole(hole);
+        // Close to it, on a real course, the flag is big enough to read and
+        // the tag hangs over it with its thread; elsewhere it gets out of the way.
+        var show = !!p && !(!real && p.ahead && p.dist < 14 && p.x > 0 && p.x < p.w && p.y > 0 && p.y < p.h);
         var justShown = show && !pinTagOn;
         if (show !== pinTagOn) { pinTagOn = show; pinTag.el.hidden = !show; }
-        if (!show) return;
-        var b = state.world.ball, text = G3.distance.toFlag(Math.hypot(hole.cup.x - b.x, hole.cup.z - b.z), hole);
-        var textChanged = text !== pinTag.text;
-        if (textChanged) { pinTag.text = text; pinTag.dist.textContent = text; }
+        if (!show) { pinLead(false); return; }
+        if (real !== pinTag.real) { pinTag.real = real; pinTag.el.classList.toggle('real', real); }
+        var b = state.world.ball, run = Math.hypot(hole.cup.x - b.x, hole.cup.z - b.z), text, riseText = '';
+        if (real) {
+            /* Home Turf reads like a rangefinder (the owner, v1.422.0: "The
+               flag marker which we should make better"): the metres exact,
+               and the climb or drop to the green at true height (it is
+               not shown over a bake's exaggerated hills). */
+            var m = run * C.LONG_M, up = (hole.cup.y - b.y) * C.LONG_M;
+            text = m < 10 ? m.toFixed(1) + ' m' : Math.round(m) + ' m';
+            if (G3.realRelief !== 'built' && Math.abs(up) >= 1) riseText = (up > 0 ? '\u2191' : '\u2193') + Math.round(Math.abs(up)) + ' m';
+        } else text = G3.distance.toFlag(run, hole);
+        var textChanged = text !== pinTag.text || riseText !== pinTag.riseText;
+        if (textChanged) {
+            pinTag.text = text; pinTag.dist.textContent = text;
+            if (pinTag.rise && riseText !== pinTag.riseText) { pinTag.rise.textContent = riseText; pinTag.rise.hidden = !riseText; }
+            pinTag.riseText = riseText;
+        }
         if (justShown || textChanged || !pinTag.w) {
             pinTag.w = pinTag.el.offsetWidth || 60;
             pinTag.h = pinTag.el.offsetHeight || 20;
@@ -5296,6 +5314,23 @@
             pinTag.turn = rt;
             pinTag.el.style.setProperty('--pin-turn', rt + 'deg');
         }
+        // The thread, on a real course, when the tag sits over the flag and
+        // the hole is far enough below the tag's point to be worth one.
+        var foot = real && p.ahead && turn === 0 && R.screenAt ? R.screenAt(hole.cup.x, hole.cup.y, hole.cup.z) : null;
+        var top = ry + th + 7;
+        if (foot && foot.ahead && foot.y - top > 14 && foot.y < p.h - 120) {
+            pinLead(true, Math.round(foot.x), top, Math.round(foot.y - top));
+        } else pinLead(false);
+    }
+    function pinLead(on, x, y, h) {
+        if (!pinTag || !pinTag.lead) return;
+        if (on !== pinTag.leadOn) { pinTag.leadOn = on; pinTag.lead.hidden = !on; }
+        if (!on) return;
+        if (x !== pinTag.lx || y !== pinTag.ly) {
+            pinTag.lx = x; pinTag.ly = y;
+            pinTag.lead.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+        }
+        if (h !== pinTag.lh) { pinTag.lh = h; pinTag.lead.style.height = h + 'px'; }
     }
 
     /* The shot tag: how far that one went, carry and total, on a plate like

@@ -514,15 +514,32 @@
         S.grass = [a || [0.31, 0.68, 0.33], b || a || [0.26, 0.63, 0.29]];
     }
 
+    /* ── life size ──────────────────────────────────────────────────────── */
+
+    /* On a real course (Home Turf) the ball is life size, twelve times
+       smaller than the long game's, and every effect here was sized for that
+       ball: a clipping 25 cm long, a dust puff a metre across (the owner,
+       v1.423.0: "the particle effects are not scaled for the real courses").
+       So each effect is drawn as a scaled copy of itself about the spot it
+       happens at: offsets, speeds, sizes, gravity, rings and sheets by
+       GROUND_FX.REAL, the same timing. Every way in (land, splash, strike,
+       the rolling ball …) sets the spot first with `at`; marks and soil were
+       already measured in balls. */
+    var FX = { k: 1, x: 0, y: 0, z: 0 };
+    function fxK(hole) { return hole && G3.realHole && G3.realHole(hole) ? (C.GROUND_FX.REAL || 1) : 1; }
+    function at(k, x, y, z) { FX.k = k; FX.x = x; FX.y = y; FX.z = z; }
+    function fx(v, o) { return FX.k === 1 ? v : o + (v - o) * FX.k; }
+
     /* ── particles ──────────────────────────────────────────────────────── */
 
     /* o: { type, size, life, col: [r,g,b], tone (± variation), drag (what is
        left of the speed after a second), grav, floor, a0, glow, ripple } */
     function spawn(x, y, z, vx, vy, vz, o) {
-        var i, p, k, F = C.GROUND_FX;
+        var i, p, k, F = C.GROUND_FX, sk = FX.k;
         // Toned down as a whole rather than burst by burst (CONFIG.GROUND_FX).
         if (Math.random() > F.AMOUNT) return null;
-        vx *= F.THROW; vy *= F.THROW; vz *= F.THROW;
+        vx *= F.THROW * sk; vy *= F.THROW * sk; vz *= F.THROW * sk;
+        x = fx(x, FX.x); y = fx(y, FX.y); z = fx(z, FX.z);
         for (k = 0; k < N; k++) {
             i = (S.next + k) % N;
             if (S.v[i].life <= 0) break;
@@ -532,11 +549,12 @@
         p.x = x; p.y = y; p.z = z;
         p.vx = vx; p.vy = vy; p.vz = vz;
         p.life = p.max = o.life;
-        p.size = o.size * F.SIZE;
+        p.size = o.size * F.SIZE * sk;
+        p.k = sk;
         p.type = o.type;
-        p.floor = o.floor !== undefined ? o.floor : y - 0.02;
+        p.floor = o.floor !== undefined ? fx(o.floor, FX.y) : y - 0.02 * sk;
         p.drag = o.drag !== undefined ? o.drag : 0.6;
-        p.grav = o.grav !== undefined ? o.grav : 15;
+        p.grav = (o.grav !== undefined ? o.grav : 15) * sk;
         p.a0 = (o.a0 !== undefined ? o.a0 : 1) * F.ALPHA;
         p.ripple = !!o.ripple;
         p.settled = false;
@@ -582,8 +600,8 @@
                     // A clipping is all drag: it falls at its own slow pace
                     // and flutters on the way down.
                     p.vy = p.vy * Math.pow(0.35, dt) - p.grav * dt;
-                    p.x += Math.sin(S.t * 9 + p.phase) * 0.25 * dt;
-                    p.z += Math.cos(S.t * 7 + p.phase) * 0.25 * dt;
+                    p.x += Math.sin(S.t * 9 + p.phase) * 0.25 * p.k * dt;
+                    p.z += Math.cos(S.t * 7 + p.phase) * 0.25 * p.k * dt;
                 } else {
                     p.vy -= p.grav * dt;
                     if (p.type === GLINT || p.type === EMBER) p.vy *= Math.pow(p.drag, dt);
@@ -591,11 +609,12 @@
                 p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
                 if (p.y < p.floor && p.vy < 0) {
                     if (p.type === BLADE) {
-                        p.y = p.floor + 0.01; p.vx = p.vy = p.vz = 0; p.settled = true;
+                        p.y = p.floor + 0.01 * p.k; p.vx = p.vy = p.vz = 0; p.settled = true;
                         p.life = Math.min(p.life, rnd(0.3, 0.7)); p.max = Math.max(p.life, 0.01);
                     } else {
                         // A big drop falling back into the water rings it.
-                        if (p.ripple && p.size > 0.04 && Math.random() < 0.18) {
+                        if (p.ripple && p.size > 0.04 * p.k && Math.random() < 0.18) {
+                            at(p.k, p.x, p.floor, p.z);
                             ring(p.x, p.floor + 0.03, p.z, 0.03, rnd(0.18, 0.32), rnd(0.5, 0.8), 0.28, [0.92, 0.97, 1]);
                         }
                         p.life = 0;
@@ -640,6 +659,7 @@
     function ring(x, y, z, r0, r1, dur, a0, col, delay) {
         var r = S.rings[S.ringAt];
         S.ringAt = (S.ringAt + 1) % RING_N;
+        x = fx(x, FX.x); y = fx(y, FX.y); z = fx(z, FX.z); r0 *= FX.k; r1 *= FX.k;
         r.mesh.position.set(x, y, z);
         r.mesh.material.color.setRGB(col[0], col[1], col[2]);
         r.mesh.material.opacity = 0;
@@ -677,6 +697,7 @@
             if (c.jet === jet) { r = c; S.sheetAt = (S.sheetAt + k + 1) % SHEET_N; break; }
         }
         if (!r) return;
+        x = fx(x, FX.x); y = fx(y, FX.y); z = fx(z, FX.z); r0 *= FX.k; r1 *= FX.k; h *= FX.k;
         r.mesh.position.set(x, y, z);
         r.mesh.material.color.setRGB(FOAM[0], FOAM[1], FOAM[2]);
         r.mesh.material.opacity = 0;
@@ -741,6 +762,7 @@
 
     function mark(hole, x, z, r, dx, dz, stretch, deep) {
         var m = S.marks[S.markAt];
+        x = fx(x, FX.x); z = fx(z, FX.z);
         if (!lay(m, hole, x, z, dx, dz, 0.006)) return;
         S.markAt = (S.markAt + 1) % MARK_N;
         m.geometry = deep ? S.markDeep : S.markGeo;
@@ -752,6 +774,7 @@
     // at random so the same patch does not read twice.
     function soil(hole, x, z, r, dx, dz, stretch) {
         var m = S.soils[S.soilAt];
+        x = fx(x, FX.x); z = fx(z, FX.z);
         var tw = rnd(-0.5, 0.5), c = Math.cos(tw), sn = Math.sin(tw);
         if (!lay(m, hole, x, z, dx * c - dz * sn, dz * c + dx * sn, 0.005)) return;
         S.soilAt = (S.soilAt + 1) % SOIL_N;
@@ -794,6 +817,7 @@
     /* The ball has come down on something that is not sand or water. Returns
        how hard it arrived, 0..1, for the camera. */
     function land(hole, x, y, z, kind) {
+        at(fxK(hole), x, y, z);
         var A = arrival(), i;
         S.air = 0;
         if (A.drop < 1.0 && A.air < 0.15) return 0;     // a bobble, not a landing
@@ -900,6 +924,7 @@
     /* Into the water. `surf` is the water's surface — the ball is stopped on
        it, which is where game.js hands us the ball. */
     function splash(x, surf, z) {
+        at(S.k || 1, x, surf, z);
         var A = arrival(), i;
         S.air = 0;
         var sp = Math.sqrt(S.vx * S.vx + S.vy * S.vy + S.vz * S.vz);
@@ -965,6 +990,7 @@
     }
 
     function lava(x, surf, z) {
+        at(S.k || 1, x, surf, z);
         var A = arrival(), i;
         S.air = 0;
         var sp = Math.sqrt(S.vx * S.vx + S.vy * S.vy + S.vz * S.vz);
@@ -992,6 +1018,7 @@
        the line of the shot, low; a full swing takes a clod and leaves a scar. */
     function strike(hole, x, y, z, yaw, frac, kind) {
         if (kind === 'green') return false;
+        at(fxK(hole), x, y, z);
         var dx = Math.sin(yaw), dz = Math.cos(yaw), sx = dz, sz = -dx, i;
         if (kind === 'fairway' || kind === 'rough') {
             var n = Math.round(4 + frac * frac * 50);
@@ -1041,6 +1068,7 @@
     /* A ball into a rail hard enough to hear: a knock of dust off the paint. */
     function knock(x, y, z, speed) {
         if (speed < 4) return;
+        at(S.k || 1, x, y, z);
         var k = Math.min(1, (speed - 4) / 10);
         for (var i = 0; i < Math.round(3 + k * 9); i++) {
             var a = Math.random() * Math.PI * 2, o = rnd(0.3, 1.2) * (0.5 + k);
@@ -1050,13 +1078,18 @@
         puffs(x, y - 0.05, z, 1 + Math.round(k * 2), k * 0.6, DUST, 0.18);
     }
 
-    function later(dt, fn) { S.queue.push({ at: S.t + dt, fn: fn }); }
+    // Later, at the same spot and scale as now.
+    function later(dt, fn) {
+        var k = FX.k, x = FX.x, y = FX.y, z = FX.z;
+        S.queue.push({ at: S.t + dt, fn: function () { at(k, x, y, z); fn(); } });
+    }
 
     /* ── the rolling ball ───────────────────────────────────────────────── */
 
     function roll(world, b, speed, dt) {
         var s = P.surfaceUnder(world.hole, b.x, b.z, b.y + P.stepUp(world.hole));
         if (!s) { S.carry.blade = S.carry.drop = S.carry.glint = 0; breakTrack(); return; }
+        at(fxK(world.hole), b.x, s.y, b.z);
         var kind = s.pad.kind, y = s.y + 0.02;
         var dx = b.vx / speed, dz = b.vz / speed, sx = dz, sz = -dx, n, i, side;
         var grass = kind === 'rough' || kind === 'fairway' || kind === 'green';
@@ -1102,6 +1135,7 @@
     function step(dt, world) {
         if (!S.ready) return;
         S.br = G3.ballR(world && world.hole);
+        S.k = fxK(world && world.hole);
         S.t += dt;
         if (S.queue.length) {
             for (var q = S.queue.length - 1; q >= 0; q--) {

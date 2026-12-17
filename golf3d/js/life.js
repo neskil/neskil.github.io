@@ -375,7 +375,9 @@ window.G3 = window.G3 || {};
             var aim = it.at ? Math.atan2(tee.ux, tee.uz) : Math.atan2(hole.cup.x - tee.x, hole.cup.z - tee.z);
             var side = (it.x - tee.x) * Math.cos(aim) - (it.z - tee.z) * Math.sin(aim);
             var yaw = aim + (side > 0 ? -1 : 1) * Math.PI / 2;
-            var s = Math.sin(yaw), c = Math.cos(yaw), K = 0.29;   // about knee-high beside the club at address (0.58 stood as tall as the club)
+            // 0.7 m (the owner, v1.423.0: "the props too small there"; 0.29,
+            // knee-high, was 41 cm; 0.58 stood as tall as the club).
+            var s = Math.sin(yaw), c = Math.cos(yaw), K = 0.45;
             var y0 = g.y + 0.025;
             function pt(along, yOff) { return [it.x + s * along * K, y0 + yOff * K, it.z + c * along * K]; }
             var p;
@@ -650,6 +652,21 @@ window.G3 = window.G3 || {};
         }
         p = local(it, 0, -0.55);
         b.add(T.box, WOOD, p[0], y + 0.45, p[1], 1.9, 0.07, 0.36, yaw);              // seat
+    }
+
+    /* Home Turf is life size (1 unit = CONFIG.LONG_M, 5.5 m), and the tee's
+       furniture is drawn at the long game's own scale: a cart 9 m tall
+       and a ball washer of 7 m. Each is drawn shrunk about its foot to the
+       size of the real thing (cart 1.8 m, washer 1.2 m, bin 0.85 m). */
+    var LIFE_SIZE = { cart: 0.2, washer: 0.17, bin: 0.25 };
+    function lifeSize(b, k, ox, oy, oz) {
+        return {
+            bushes: b.bushes,
+            add: function (geo, hex, x, y, z, sx, sy, sz, yaw, pitch, roll) {
+                b.add(geo, hex, ox + (x - ox) * k, oy + (y - oy) * k, oz + (z - oz) * k,
+                    sx * k, sy * k, sz * k, yaw, pitch, roll);
+            }
+        };
     }
 
     var BUILD = {
@@ -3027,10 +3044,13 @@ window.G3 = window.G3 || {};
         var cell = hole.open && (hole.estate || (hole.dressing && hole.dressing.length > 60)) ? 48 : 0;
         var look = Object.assign({ name: themeName }, lookFor(themeName)), b = new Batch(cell), flat = new Batch(cell), i, it;
         b.bushes = [];
+        var real = G3.realHole && G3.realHole(hole), g0;
         for (i = 0; i < (hole.dressing || []).length; i++) {
             it = hole.dressing[i];
             if (it.kind === 'tallhed') tallhed(flat, hole, it, look);
-            else if (BUILD[it.kind]) BUILD[it.kind](b, hole, it, look);
+            else if (real && LIFE_SIZE[it.kind]) {
+                if ((g0 = groundAt(hole, it.x, it.z))) BUILD[it.kind](lifeSize(b, LIFE_SIZE[it.kind], it.x, g0.y, it.z), hole, it, look);
+            } else if (BUILD[it.kind]) BUILD[it.kind](b, hole, it, look);
         }
         b.addTo(group, false, true);
         flat.addTo(group, false, false);
