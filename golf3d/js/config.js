@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.423.3';
+G3.VERSION = '1.423.4';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1970,6 +1970,13 @@ G3.CONFIG.REAL_PIN_M = 2.15;
    shrink (it was drawn about 3x), so the ball keeps its share of the screen
    (render.js, the real seat's `close`). REAL_BALL is no longer read. */
 G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.075, DEPTH: 0.1016, POLE: 0.0095, FLAG: 0.7, SEAT: 0.34 };
+/* Home Turf's 15 cm mouth is 1/12 of Long Game's. At the same share
+   of a full putt (22 m vs 44 m), a given angle misses by six times as
+   many cups. Scale fine aim and the stroke's lateral error together.
+   Drop speed scales as sqrt(gravity * cup radius). Inside the mouth,
+   12 * (5.59 / 10.5)^2 gives a firm putt the same time to fall in
+   ball diameters as the Long Game stroke. */
+G3.CONFIG.REAL_PUTT = { LINE: 1 / 6, DROP: 3.4 };
 // How far back Home Turf's zoom goes, in metres: a camera tower behind the
 // player, not a view of the course from the air (render.js, the follow seat).
 G3.CONFIG.REAL_ZOOM_M = 30;

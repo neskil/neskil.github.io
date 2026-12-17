@@ -80,7 +80,7 @@ burn". The work, in this order:
      turf round it.
 
 6. **Graphics & visual polish queue (from owner's Sveg screenshots, 2026-12-15)** — ship incrementally, one or two items per commit + merge to `master`, deleting each item as it lands:
-   - **Sveg 1 green at Low quality.** Small pale flecks show inside the putting surface in the elevated approach from (38, −3), 4.5 units up, looking toward (45, −3). They were present before the fairway feather and are much harder to see on High. Compare the two-layer green against the underlying inlays before changing any grass heights. Keep the physics surface and the cup opening intact.
+   - **Sveg 1 green at Low quality.** The widespread pale streaks in the elevated approach came from using the close-up camera's 0.012 near plane. At the game's 0.1, only scattered flecks remain by the pin, also present before the feather. Keep the normal near plane for checks from (38, −3), 4.5 units up, looking toward (45, −3). Check the base material under the green shells if the remaining flecks are distracting in play.
 
 Ship each rework the way Burnside shipped: owner's note honoured, one
 feature asking two questions, both bots measured against master, screenshots
@@ -290,6 +290,12 @@ on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
     panel"). The owner's sketch (v1.422.0) is what Ride the path implements:
     behind the ball along the path, facing down it, turning into a curve
     early, lens open in flight and closing at the landing.
+12. ~~**Putting feels finicky and firm hits fail to register compared with
+    Long Game.**~~ v1.423.4 scales the drop over the actual 150 mm opening
+    and gives the putter finer aim taps, short drags and lateral swipe error.
+    The flat 5 m centre-line window grew from 23% to 47% of putter power
+    (Long Game 54%). Keep the 22 m range, short rolls, hard lip-outs and
+    off-line misses. Recheck at both 60 and 120 Hz when tuning the cup.
 
 ## 0. Sculpted greens — Augusta-style (the owner's ask)
 

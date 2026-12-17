@@ -160,12 +160,13 @@
 
        `g.mult` scales all three — the touch swing's overdraw and putting
        multipliers (`swipeRead`) — and Easy strike takes a share off. */
-    function apply(shot, g) {
+    function apply(shot, g, realPutt) {
         var s = G3.physics.spray(g ? g.over : 0);
         var off = g ? g.off : 0;
         if (!off) return { yaw: shot.yaw, power: shot.power, spin: 0 };
         var k = (g.mult || 1) * (assist ? C.ASSIST.COST : 1);
         off *= k;
+        var miss = off * s.yaw * (realPutt ? C.REAL_PUTT.LINE : 1);
         /* +yaw is left on screen, and so is +spin (physics bends a ball
            toward rising yaw). Early is left — a pull that draws — so the sign
            is flipped: `off` is negative for early. It ran the other way until
@@ -173,9 +174,9 @@
            side: every word the game said about a miss was right, and every
            ball went the opposite way. */
         return {
-            yaw: shot.yaw - off * s.yaw,
+            yaw: shot.yaw - miss,
             power: shot.power * Math.max(0.3, 1 - Math.abs(off) * s.power),
-            spin: -off * s.yaw * C.SWING.SPIN
+            spin: -miss * C.SWING.SPIN
         };
     }
 

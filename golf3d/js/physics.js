@@ -3409,7 +3409,13 @@
                 b.vy -= airGrav(hole) * dt;
             } else {
                 if (world.lift) carryFlight(world, dt);
-                b.vy -= grav * dt;
+                // Only a ball rolling into the actual opening gets the
+                // scaled fall. Keep the run to the lip, flight and rim
+                // collision unchanged. A hard putt can still skip out.
+                var dropping = world.overCup && G3.realHole(hole) && b.vy <= 0 &&
+                    b.y >= hole.cup.y && b.y <= hole.cup.y + G3.ballR(hole) + 1e-6 &&
+                    Math.hypot(b.x - hole.cup.x, b.z - hole.cup.z) < G3.holeR(hole);
+                b.vy -= grav * dt * (dropping ? C.REAL_PUTT.DROP : 1);
             }
             if (hole.wells) {
                 var wa = world.age > C.SWIRL_WAIT ? wellPull(hole, b.x, b.z, b.vx, b.vz) : wellPull(hole, b.x, b.z);
@@ -3688,20 +3694,26 @@
         world.age = (world.age || 0) + dt;
 
         var hole = world.hole, b = world.ball, sp = speedOf(b), br = G3.ballR(hole);
-        var stepSize = br * 0.5;
+        var stepSize = br * 0.5, maxSteps = C.MAX_SUBSTEPS;
         /* Away from the cup and flagstick on a long/real hole, substepping at
            half of a 0.0116-unit ball radius hits MAX_SUBSTEPS on every frame
            of a 200 m drive. The smallest solid outside the cup is a tree trunk
            (r >= 0.25), so a coarser step in open flight/roll keeps identical
            cup physics while cutting long-shot substeps by ~6x. */
         if (G3.longHole(hole) && hole.cup) {
-            var reach = G3.holeR(hole) + br + sp * dt + 0.35;
+            var lip = G3.holeR(hole) + br + sp * dt, reach = lip + 0.35;
             if (Math.abs(b.x - hole.cup.x) > reach || Math.abs(b.z - hole.cup.z) > reach) {
                 if (G3.realHole(hole)) stepSize = world.inAir ? 0.0232 : 0.045;
+            } else if (G3.realHole(hole) && !world.inAir &&
+                       Math.hypot(b.x - hole.cup.x, b.z - hole.cup.z) <= lip) {
+                // Resolve the short crossing in fifths of a ball radius.
+                // Only spend the extra steps on frames that can touch the lip.
+                stepSize = br / 5;
+                maxSteps *= 3;
             }
         }
         var steps = Math.min(
-            C.MAX_SUBSTEPS,
+            maxSteps,
             Math.max(1, Math.ceil(sp * dt / stepSize))
         );
         var h = dt / steps, i;
