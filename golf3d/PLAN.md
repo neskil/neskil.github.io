@@ -80,8 +80,6 @@ burn". The work, in this order:
      turf round it.
 
 6. **Graphics & visual polish queue (from owner's Sveg screenshots, 2026-12-15)** — ship incrementally, one or two items per commit + merge to `master`, deleting each item as it lands:
-   - **Sveg skybox too flat/grey ("Boring skybox on Sveg map")**: in `render.js → addSky` + `shaders.js → SKY_FS` + `themes.js → sveg` + `weather.js → BY_THEME.sveg`, `hazeTop` (`0.10..0.34`) washes out the low-horizon sky band (`h = 0.04..0.24`) into flat `fogColour` and suppresses clouds below `hazeTop + 0.24`. Lower the horizon haze band and let sky gradient and crisp sculpted summer clouds show right down near the treeline on Sveg (and long courses), and enrich Sveg's zenith-to-horizon sky colour so it reads as a bright Nordic summer sky rather than flat grey.
-   - **Ridge tree stipple / halo ("Wierd effect here")**: inspect Sveg ridge trees (IGN screen-door LOD cross-fade in `render.js → addLodFade` across `rIn..rOut`, plus top-of-screen vignette/SSAO on pine crowns) and clean up the noisy stipple/rim along the horizon treeline.
    - **Hard fairway-to-rough border on real courses ("don't like this border.")**: Sveg/real-course fairways are `fairwayPaint` circular inlays (`discTerrainGeometry`, `courses.js → svegGround`) with a crisp polygon edge sitting `0.014` above the rough. Soften the fairway-to-rough transition (e.g. feathered edge blend in the turf shader or semi-cut collar/transition rim so the scalloped disc boundary looks natural rather than stamped).
 
 Ship each rework the way Burnside shipped: owner's note honoured, one

@@ -98,7 +98,7 @@
         'void main(){',
         '  vec3 d = normalize(vDir);',
         '  float h = d.y;',
-        '  vec3 sky = mix(bottom, top, smoothstep(-0.12, 0.62, h));',
+        '  vec3 sky = mix(bottom, top, smoothstep(-0.08, 0.46, h));',
         '  if (starI > 0.001) sky += vec3(0.85, 0.90, 1.0) * stars(d) * starI * smoothstep(0.0, 0.28, h);',
 
         '  float sd = max(dot(d, sunDir), 0.0);',
@@ -106,32 +106,35 @@
         // is what every photograph of a sun looks like anyway — plus two
         // widths of halo so the air round it reads as air.
         '  float disc = smoothstep(0.9986, 0.9997, sd) * 3.2;',
-        '  float glow = pow(sd, 22.0) * 0.42 + pow(sd, 4.0) * 0.09;',
+        '  float glow = pow(sd, 22.0) * 0.42 + pow(sd, 4.0) * 0.11;',
         '  sky += sunColour * (disc * sharp + glow * (0.3 + 0.7 * sharp)) * sunI;',
 
         '  if (h > 0.0) {',
         // The ray is dropped onto a flat sheet overhead: divide the direction
         // by its own height and you have where it crosses. max() keeps the
         // last few degrees above the horizon from dividing by nothing.
-        '    float hh = max(h, 0.07);',
-        '    vec2 uv = d.xz / hh * 1.6 + drift;',
-        '    float lod = smoothstep(0.04, 0.34, hh);',
+        // Keep clouds visible right down near the treeline so low tee views
+        // see real summer cumulus rather than a flat washed-out band.
+        '    float hh = max(h, 0.065);',
+        '    vec2 uv = d.xz / hh * 1.45 + drift;',
+        '    float lod = smoothstep(0.03, 0.30, hh);',
         '    float f = fbm(uv, lod);',
-        '    float lit = fbm(uv + normalize(sunDir.xz + vec2(1e-3)) * 0.5, lod);',
-        '    float edge = mix(0.58, 0.06, cover);',
-        '    float a = smoothstep(edge, edge + 0.26, f) * smoothstep(hazeTop * 0.3, hazeTop + 0.24, h);',
-        '    vec3 cc = mix(cloudBase, cloudTop, clamp((f - lit) * 2.4 + 0.62, 0.0, 1.0));',
-        '    cc += sunColour * pow(sd, 10.0) * 0.55 * sunI;',
+        '    float wisp = fbm(uv * 2.15 + vec2(f * 0.85, -f * 0.55), lod);',
+        '    float shape = mix(f, wisp, 0.34);',
+        '    float lit = fbm(uv + normalize(sunDir.xz + vec2(1e-3)) * 0.45, lod);',
+        '    float edge = mix(0.54, 0.14, cover);',
+        '    float a = smoothstep(edge, edge + 0.24, shape) * smoothstep(0.015, hazeTop * 0.65 + 0.09, h);',
+        '    float shade = clamp((shape - lit) * 2.8 + 0.56, 0.0, 1.0);',
+        '    vec3 cc = mix(cloudBase, cloudTop, shade);',
+        '    cc += sunColour * (pow(sd, 10.0) * 0.58 + pow(sd, 3.0) * 0.10) * sunI;',
         '    sky = mix(sky, cc, a * 0.96);',
         '  }',
 
         /* Meet the fog at the horizon, so the ground plane and the sky end in
-           the same colour and the join is a haze rather than a seam. How far
-           up that haze reaches is the weather's business: a clear day gives it
-           the last few degrees, a sea fog gives it a third of the sky, and
-           without that the fog would swallow the water and then stop dead at a
-           horizon with a hard-edged cloud deck sitting on it. */
-        '  sky = mix(sky, fogColour, smoothstep(hazeTop, -0.04, h));',
+           the same colour and the join is a haze rather than a seam — kept
+           tight to the horizon so tee-level cameras still see blue sky and
+           clouds directly above the treeline. */
+        '  sky = mix(sky, fogColour, smoothstep(hazeTop * 0.65, -0.03, h));',
 
         '  gl_FragColor = vec4(sky, 1.0);',
         '}'
