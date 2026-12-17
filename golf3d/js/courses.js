@@ -3182,11 +3182,18 @@
        on. A bunker squeezed so tight none of that fits stays flush. The lips
        are laid after, on the ground as the pits left it. */
     var PIT = { depth: 0.85, base: 0.2, perR: 0.45, back: 0.3, face: 0.85,
-                margin: [0.6, 0.4, 0.2, 0], min: 0.12 };
+                margin: [0.6, 0.4, 0.2, 0], min: 0.12, realMin: 0.06 };
 
     function pits(h, ground, inlays, bunkers, flat) {
         var P = G3.physics, C = G3.CONFIG;
-        var others = inlays.filter(function (p) { return p.kind !== 'sand'; });
+        /* A real course's traced fairway is a carpet of discs laid flush on
+           the ground (`fairwayPaint`), and nearly every bunker touches one,
+           so only four of Sveg's twenty-two were dug (the owner, v1.423.0:
+           "they don't have the proper depth yet"). Those discs are paint over
+           the same ground, so they take the hollow with it, as a ground pad
+           does. */
+        var paint = inlays.filter(function (p) { return p.fairwayPaint; });
+        var others = inlays.filter(function (p) { return p.kind !== 'sand' && !p.fairwayPaint; });
         function clear(x, z) {
             var k, p, any = false;
             if (P.waterAt(h, x, z)) return false;
@@ -3195,7 +3202,7 @@
                 for (k = 0; k < near.length; k++) {
                     p = near[k];
                     if (p.inlay) {
-                        if (p.kind !== 'sand' && P.padContains(p, x, z)) return false;
+                        if (p.kind !== 'sand' && !p.fairwayPaint && P.padContains(p, x, z)) return false;
                     } else if (P.padContains(p, x, z)) {
                         if ((p.kind !== 'rough' && p.kind !== 'fairway') || p.stands || p.oob) return false;
                         any = true;
@@ -3258,7 +3265,7 @@
                 x0 = Math.min(x0, q.cx - q.r); x1 = Math.max(x1, q.cx + q.r);
                 z0 = Math.min(z0, q.cz - q.r); z1 = Math.max(z1, q.cz + q.r);
             });
-            return ground.concat(bunkers).filter(function (p) {
+            return ground.concat(bunkers, paint).filter(function (p) {
                 if (p.stands || p.oob) return false;
                 var a = p.west ? p.west.lo : p.x, c = p.east ? p.east.hi : p.x + p.w;
                 return a < x1 && c > x0 && p.z < z1 && p.z + p.d > z0;
@@ -3277,8 +3284,14 @@
                         if (!s) continue;
                         // Turf a little under what it holds: a lip may yet
                         // be laid on it, and the face is sampled, not walked.
-                        worst = Math.max(worst, P.slopeAt(s.pad, x, z) / (s.pad.kind === 'sand' ? PIT.face :
-                            0.88 * (C.HOLD[s.pad.kind] || C.HOLD_DEFAULT)));
+                        // A real course grips harder (CONFIG.REAL_HOLD), so its
+                        // turf is measured against that: against the toy
+                        // course's grip, Sveg's laser-scanned ground was
+                        // already too steep to dig fourteen bunkers of
+                        // eighteen into (the owner, v1.423.0: "they don't have
+                        // the proper depth yet").
+                        worst = Math.max(worst, P.slopeAt(s.pad, x, z) / (s.pad.kind === 'sand' ? PIT.face *
+                            P.holdOf('sand', h) / C.HOLD.sand : 0.88 * P.holdOf(s.pad.kind, h)));
                     }
                 }
             });
@@ -3296,7 +3309,11 @@
             if (!(unit > 0)) return;
             var depth = Math.min(PIT.depth, PIT.base + PIT.perR * Math.min(b.rx, b.rz));
             var mine = owners(hs);
-            for (var tries = 0; tries < 12 && depth >= PIT.min; tries++, depth *= 0.88) {
+            /* Home Turf is life size, where a bunker on a hillside is a
+               35 cm scoop: down to that rather than left flush, as thirteen
+               of Sveg's were at the long game's 66 cm floor. */
+            var least = h.estate && h.estate.real ? PIT.realMin : PIT.min;
+            for (var tries = 0; tries < 16 && depth >= least; tries++, depth *= 0.88) {
                 hs.forEach(function (q) { q.a = -depth / unit; q.pit = true; });
                 mine.forEach(function (p) { p.bumps = (p.bumps || []).concat(hs); });
                 if (steep(hs) <= 0.9) {
@@ -3524,22 +3541,24 @@
             z = tee.z + pz * teeSpan * k + uz * teeLead;
             if (standOn(x, z)) item('teemarker', x, z, { variant: box });
         }
-        // …and a ball washer and a bin behind it, off to one side.
-        var side = rnd() < 0.5 ? -1 : 1;
-        x = tee.x - ux * 1.9 + px * 2.7 * side;
-        z = tee.z - uz * 1.9 + pz * 2.7 * side;
-        if (standOn(x, z) && clearOfDecor(x, z, 1.8) && !nearWall(x, z, 0.4)) {
+        // …and a ball washer and a bin behind it, off to one side. Home Turf
+        // draws them life size (life.js → LIFE_SIZE), so it sets them that
+        // much nearer the tee as well.
+        var side = rnd() < 0.5 ? -1 : 1, near = h.estate && h.estate.real ? 0.35 : 1;
+        x = tee.x - ux * 1.9 * near + px * 2.7 * side * near;
+        z = tee.z - uz * 1.9 * near + pz * 2.7 * side * near;
+        if (standOn(x, z) && clearOfDecor(x, z, 1.8 * near) && !nearWall(x, z, 0.4 * near)) {
             item('washer', x, z, { yaw: Math.atan2(ux, uz) });
-            x += px * 0.75 * side - ux * 0.3;
-            z += pz * 0.75 * side - uz * 0.3;
+            x += (px * 0.75 * side - ux * 0.3) * near;
+            z += (pz * 0.75 * side - uz * 0.3) * near;
             if (standOn(x, z)) item('bin', x, z);
         }
 
         // …and a cart parked further back on the other side, facing up the
         // hole, wherever there is level ground and nothing growing there.
-        x = tee.x - ux * 4.6 - px * 3.2 * side;
-        z = tee.z - uz * 4.6 - pz * 3.2 * side;
-        if (standOn(x, z) && clearOfDecor(x, z, 2.6) && !nearWall(x, z, 1.4)) {
+        x = tee.x - ux * 4.6 * near - px * 3.2 * side * near;
+        z = tee.z - uz * 4.6 * near - pz * 3.2 * side * near;
+        if (standOn(x, z) && clearOfDecor(x, z, 2.6 * near) && !nearWall(x, z, 1.4 * near)) {
             var cg = P.surfaceTop(h, x, z);
             if (cg && P.slopeAt(cg.pad, x, z) < 0.12) {
                 item('cart', x, z, { yaw: Math.atan2(ux, uz) + (rnd() - 0.5) * 0.6, variant: Math.floor(rnd() * 2) });
@@ -11369,8 +11388,11 @@
             gp.grown = true; // Sized for its levelled footprint in the scan.
             inlays.push(gp);
         });
+        // A teeing ground about nine metres across, on the bake's ten-metre
+        // level (bake-sveg.mjs, TEE_FLAT): 1.16 was a 13 m disc on a 21 m
+        // plateau (the owner, v1.423.0: "tee box too big").
         H.forEach(function (h, i) {
-            var tp = inlay(ground, h.tee.x, h.tee.z, i === 1 ? 0.86 : 1.16, fwy);
+            var tp = inlay(ground, h.tee.x, h.tee.z, i === 1 ? 0.86 : 0.85, fwy);
             if (i === 1) tp.mat = true;
             tp.layer = 1;
             inlays.push(tp);
@@ -11419,7 +11441,7 @@
         seatLaserTurf(ground, all);
         laserBanks(all, water);
         var padRows = laserCells(all, 0.01);
-        lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps } });
+        lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
         svegMemo = { pads: all, water: water, trees: trees, keeps: keeps, fence: S.fence,
             padRows: padRows, treeRows: laserCells(trees, 1) };
         return svegMemo;
@@ -11429,7 +11451,7 @@
         var G = svegGround(), S = SVEG, s = S.holes[i];
         var h = build({
             name: s.name, par: s.par, long: true, shaped: true, open: true,
-            calm: true, estate: { keeps: G.keeps, real: true, course: 'sveg', noRakes: true, noStakes: true, teeBox: 4, teeSpan: 1.05, overdrawGain: 0.2, noCreek: true },
+            calm: true, estate: { keeps: G.keeps, real: true, course: 'sveg', noRakes: true, noStakes: true, teeBox: 4, teeSpan: 0.55, overdrawGain: 0.2, noCreek: true },
             blurb: s.blurb,
             pads: G.pads, water: G.water, extra: G.trees, padRows: G.padRows,
             fence: G.fence,
@@ -11686,7 +11708,7 @@
             }
         });
         var padRows = laserCells(all, 0.01);
-        lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps } });
+        lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
 
         tyresoMemo = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps,
@@ -11853,7 +11875,7 @@
             }
         });
         var padRows = laserCells(all, 0.01);
-        lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps } });
+        lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
         autoMemo[id] = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps, fence: TG.fence,
             padRows: padRows, treeRows: laserCells(trees, 1)

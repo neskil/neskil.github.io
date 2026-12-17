@@ -388,10 +388,14 @@ function plane(cx, cz, r, cap) {
 // Level tees first (smaller ease) and greens second (nearly flat base so
 // sculptGreen's terraces stay inside HOLD.green and CUP_FLAT, and an adjacent
 // tee's ease skirt like tee 2 beside green 1 can never tilt a green).
+// A tee is a teeing ground about ten metres across (TEE_FLAT, 5.5 m), eased
+// back over TEE_EASE: at 1.9 and 2.2 each was a 21 m plateau with a 12 m
+// skirt (the owner, v1.423.0: "tee box too big").
+const TEE_FLAT = 1.0, TEE_EASE = 1.4;
 const flats = [];
 NEW_HOLES.forEach((g, i) => {
     const [tx, tz] = g.tee;
-    flats.push({ cx: tx, cz: tz, rx: 1.9, rz: 1.9, ease: 2.2, p: plane(tx, tz, 1.9, 0.012), what: 'tee ' + (i + 1) });
+    flats.push({ cx: tx, cz: tz, rx: TEE_FLAT, rz: TEE_FLAT, ease: TEE_EASE, p: plane(tx, tz, TEE_FLAT, 0.012), what: 'tee ' + (i + 1) });
 });
 flats.push({ cx: RED_MAT[0], cz: RED_MAT[1], rx: 1.2, rz: 1.2, ease: 2.0, p: plane(RED_MAT[0], RED_MAT[1], 1.2, 0.012), what: 'red mat' });
 NEW_HOLES.forEach((g, i) => {
@@ -419,7 +423,7 @@ for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
         if (f.what.startsWith('green')) {
             if (d <= 0) pin[k * nx + i] = 2 + flats.indexOf(f);
             else if (pin[k * nx + i] >= 2 + NEW_HOLES.length + 1) v = previous;
-        } else if (d <= (f.what === 'tee 3' || f.what === 'tee 6' ? -0.08 : -0.77)) pin[k * nx + i] = 2 + flats.indexOf(f);
+        } else if (d <= (f.what === 'red mat' ? -0.77 : -0.08)) pin[k * nx + i] = 2 + flats.indexOf(f);
     }
     h[k * nx + i] = v;
 }

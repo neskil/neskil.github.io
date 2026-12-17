@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.422.0';
+G3.VERSION = '1.423.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1789,7 +1789,10 @@ G3.CONFIG.CAM_KEY = 'loftLinks.camera.v3';
    opacity, thrown at THROW of the speed; the rings out to SIZE of their reach
    at ALPHA. The owner on v1.227.0: "great but a smidge too much, make them
    little more subtle". 1 everywhere is the burst as written. */
-G3.CONFIG.GROUND_FX = { AMOUNT: 0.65, SIZE: 0.85, ALPHA: 0.8, THROW: 0.85 };
+// REAL: the scale every ground effect is drawn at on a real course, about the
+// spot it happens (groundfx.js "life size"): the life-size ball is 0.084 of
+// the long game's, and a touch over that reads on a phone (v1.423.0).
+G3.CONFIG.GROUND_FX = { AMOUNT: 0.65, SIZE: 0.85, ALPHA: 0.8, THROW: 0.85, REAL: 0.1 };
 
 /* The long game's air (physics.airFlight), since v1.224.0. The long game
    was the mini golf flight — eighteen units a second squared of gravity, no
@@ -1920,7 +1923,7 @@ G3.CONFIG.LONG_SEAT = { LEAD: 0, DROP: 0, NEAR: 10, FAR: 24, GREEN_LIFT: 0.16 };
    as wide as PX pixels on the screen or W units, whichever is wider, and
    never past MAX_W; faded out inside NEAR units of the camera; held HOLD
    seconds after the ball stops, then gone over FADE. */
-G3.CONFIG.TRACER = { MAX: 480, STEP: 0.12, PX: 0.9, W: 0.0025, MAX_W: 0.22, NEAR: 2.5, ALPHA: 0.9,
+G3.CONFIG.TRACER = { MAX: 480, STEP: 0.12, PX: 0.9, W: 0.0025, MAX_W: 0.22, NEAR: 2.5, REAL_NEAR: 0.6, ALPHA: 0.9,
     HOLD: 0.8, FADE: 1.2, COLOR: 0xfff1d0 };
 
 /* The turn to the cup after a stroke (game.js `turnToCup`) tilts the follow
@@ -1967,6 +1970,9 @@ G3.CONFIG.REAL_PIN_M = 2.15;
    shrink (it was drawn about 3x), so the ball keeps its share of the screen
    (render.js, the real seat's `close`). REAL_BALL is no longer read. */
 G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.075, DEPTH: 0.1016, POLE: 0.0095, FLAG: 0.7, SEAT: 0.34 };
+// How far back Home Turf's zoom goes, in metres: a camera tower behind the
+// player, not a view of the course from the air (render.js, the follow seat).
+G3.CONFIG.REAL_ZOOM_M = 30;
 G3.ballR = function (hole) {
     var C = G3.CONFIG;
     if (G3.realHole(hole)) return C.REAL_M.BALL / C.LONG_M;
