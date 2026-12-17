@@ -1960,6 +1960,10 @@
                 R.buildHole(sh0, G3.themeOf(svegC, 0), G3.weather.KINDS.clear);
                 var wSveg = P.createWorld(sh0, sh0.tee, 0);
                 R.frame(0.016, wSveg, null);
+                var drawnY = R.state.ball.position.y;
+                assert('Sveg tee grass parts at the raised ball, above the collision surface',
+                    drawnY > wSveg.ball.y && R.state.nest.value.w > 0 &&
+                    Math.abs(R.state.nest.value.y + G3.ballR(sh0) - drawnY) < 1e-6);
                 var pL = R.state.pineLOD, bL = R.state.birchLOD;
                 var lodErrs = drainErrors();
                 assert('tree LOD cross-fade shaders compile cleanly and populate near/far bands on Sveg',
