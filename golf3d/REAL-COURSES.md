@@ -97,7 +97,10 @@ views at the same zoom. Record heights separately from plan distances.
   (life.js → `LIFE_SIZE`, set nearer the tee by `near` in `courses.dress`),
   every particle (groundfx.js / sandfx.js, `GROUND_FX.REAL`), the tracer's
   near fade (`TRACER.REAL_NEAR`) and the zoom (`REAL_ZOOM_M`, 30 m back at
-  most). A new prop or effect on a real hole needs the same.
+  most), the green read's arrows (`GREEN_READ_REAL`, one every ~6 m, was
+  ~38 m: none showed on a real green) and how a rolling ball stops
+  (`REAL_STOP_SPEED`: the long game's stopped a putt dead at 1.3 m/s;
+  v1.427.0). A new prop or effect on a real hole needs the same.
 - **Bunkers**: the stand-in hole a real course's `lips()` is called with
   carries `estate.real`, so `pits()` measures slopes against
   `CONFIG.REAL_HOLD` and may dig as shallow as `PIT.realMin` (35 cm); a traced
@@ -540,7 +543,9 @@ acceleration until its centre is below the rim (`REAL_PUTT`). That matches
 the drop speed relative to putter power without changing the run to the
 hole. The ball must still cross the lip and stay down. Check firm putts
 at 60 Hz (play) and 120 Hz (simulation), including a near miss on each
-side. The flag, cup geometry and green friction stay the same.
+side. The flag, cup geometry and green friction stay the same; only the
+speed a ball is called at rest is real-course (`REAL_STOP_SPEED`), which
+adds about 0.3 m of roll-out, so the putter's power is 5.51 for 22 m.
 
 The default follow camera sits about 3 m from the ball on an open
 fairway and moves in to about 1.9 m for putts inside 2 m (`REAL_M.SEAT`,

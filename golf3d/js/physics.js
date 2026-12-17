@@ -3629,7 +3629,7 @@
            under walking pace for STUCK seconds is not on a hillside at all,
            it is jammed against something; without that backstop a ball wedged
            against a rail on a bank would run out the shot clock. */
-        var slow = speedOf(b) < C.STOP_SPEED;
+        var slow = speedOf(b) < (G3.realHole(hole) ? C.REAL_STOP_SPEED : C.STOP_SPEED);
         if (!slow) {
             world.slowFor = 0;
         } else {

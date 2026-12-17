@@ -11169,7 +11169,7 @@
         wedge:  [[14.12, 61.00, 63.99, 0.650], [17.84, 77.06, 81.07, 0.575]],
         lob:    [[11.79, 43.00, 44.99, 0.688], [14.59, 53.95, 56.94, 0.591]],
         // Putter: 22 m full swing on a flat green (owner, 2026-12-16: 45 m was unrealistic).
-        putter: [[5.59, 0, 22.02], [5.59, 0, 22.02]]
+        putter: [[5.51, 0, 22.02], [5.51, 0, 22.02]]
     };
     var realBags = [0, 1].map(function (index) {
         return C.CLUBS.map(function (club) {

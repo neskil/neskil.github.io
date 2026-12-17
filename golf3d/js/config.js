@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.426.2';
+G3.VERSION = '1.427.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -909,6 +909,13 @@ G3.CONFIG = {
        it landed with. */
     LAND_FIRM: 2.5,
     STOP_SPEED: 0.24,     // below this on a lie that will hold it, the ball is at rest
+    /* Home Turf's: STOP_SPEED is 1.3 m/s at life size, so a putt or a
+       chip's run-out stopped dead while still visibly rolling (the owner,
+       2026-12-17: "Short shots stop way to quick"). Here it rolls on, under
+       the same braking, until it is down to a crawl; lengths barely move
+       (+3 cm on a 1.2 m putt). Softening SIT.green as well was tried and
+       made the weakest putt roll 2.5 m, so short putts became impossible. */
+    REAL_STOP_SPEED: 0.04,
 
     /* Strokes over par at which a hole is picked up: a shot that ends there
        without the ball in the cup ends the hole, scored at par + PICKUP. */
@@ -1979,6 +1986,9 @@ G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.075, DEPTH: 0.1016, POLE: 0.0095, FLA
    Drop speed scales as sqrt(gravity * cup radius). Inside the mouth,
    12 * (5.59 / 10.5)^2 gives a firm putt the same time to fall in
    ball diameters as the Long Game stroke. */
+// The green read's lattice and mesh on Home Turf, as a share of the long
+// game's (render.js → addGreenGrid): an arrow about every 6 m, not 38 m.
+G3.CONFIG.GREEN_READ_REAL = 0.16;
 G3.CONFIG.REAL_PUTT = { LINE: 1 / 6, DROP: 3.4 };
 // How far back Home Turf's zoom goes, in metres: a camera tower behind the
 // player, not a view of the course from the air (render.js, the follow seat).
