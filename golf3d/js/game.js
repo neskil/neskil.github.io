@@ -1097,6 +1097,9 @@
     function strike(g) {
         if (!demo && !sim) { hintDid('swing'); hints.strokes++; }
         var b = state.world.ball;
+        // What "Again" (shotAgain) needs to strike this shot once more.
+        var snap = { x: b.x, y: b.y, z: b.z, strokes: state.strokes, club: state.club.id,
+                     yaw: state.aim.yaw, power: state.aim.power, hole: state.holeIndex, time: state.world.time };
         var frac = state.aim.power / state.club.power;
         var lie = P.surfaceUnder(state.world.hole, b.x, b.z, b.y + P.stepUp(state.world.hole));
         /* The one place a shot stops being the shot on the meter. Inside a
@@ -1155,6 +1158,7 @@
         }
         if (!P.launch(state.world, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return;
         if (ask) state.world.ball.bite = shot.bite;
+        if (!sim && !demo) again = snap;
         // The range asks of every shot whether it went past the line (see
         // judgeRangeShot), and the gate is gone by the time it lands.
         state.shotOver = state.aim.power > state.club.power + 1e-9;
@@ -1165,6 +1169,7 @@
         if (g && state.course.isRange && !g.shape && !g.swipe && !g.arc && !g.needle) markGateLesson(g);
         // launch() clears the spin, so the bend goes on after it.
         state.world.spin = shot.spin || 0;
+        if (!sim && !demo && R.shotPath && G3.realHole(state.world.hole)) R.shotPath(pathOf(shot));
         if (state.course.isRange && !sim && !demo) lmLaunch(shot, g, lie);
         if (g) { sayStrike(g); showGrade(g); }
         // A shape is for one shot. Kept, it would bend the next one too — the
@@ -1200,6 +1205,56 @@
         A.putt(feel);
         state.aim.power = 0;
         syncHud();
+    }
+
+    /* The shot's whole path, flown ahead of time on a copy of the world
+       (the owner, v1.420.0: "I also assume you could pre calculate the path
+       to better know how to move the camera"). The physics is the same
+       physics with the same numbers, so the copy is the shot; render.js's
+       planned flight camera (planCam) reads it to move without lag. A
+       sample every PLAN_DT seconds of the ball's own time. */
+    var PLAN_DT = 1 / 120;
+    function pathOf(shot) {
+        var w = state.world, o = w.origin;
+        var c = P.createWorld(w.hole, { x: o.x, y: o.y, z: o.z }, w.time);
+        if (!P.launch(c, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return null;
+        c.ball.bite = w.ball.bite;
+        c.spin = w.spin;
+        var xs = [o.x], ys = [o.y], zs = [o.z], land = -1, i;
+        for (i = 0; i < 20 / PLAN_DT && !P.done(c); i++) {
+            P.advance(c, PLAN_DT, {});
+            xs.push(c.ball.x); ys.push(c.ball.y); zs.push(c.ball.z);
+            if (land < 0 && c.firstLand) land = xs.length - 1;
+        }
+        return { dt: PLAN_DT, x: xs, y: ys, z: zs, n: xs.length, land: land < 0 ? xs.length - 1 : land };
+    }
+
+    /* The camera panel's "Again": the last shot struck once more, from where
+       it was struck, with the same club, line and weight, and the stroke given
+       back, so a camera change can be watched on the same shot. The round is
+       not recorded once it has been used (devSwing). */
+    var again = null;
+    function shotAgain() {
+        if (!again || again.hole !== state.holeIndex || state.phase !== 'aim' || demo || sim) return false;
+        var w = state.world;
+        closeGate();
+        state.world = P.createWorld(w.hole, { x: again.x, y: again.y, z: again.z }, w.time);
+        R.state.lastBall.set(again.x, again.y, again.z);
+        if (R.dropTo) R.dropTo();
+        state.strokes = again.strokes;
+        state.devSwing = true;
+        var club = bag().find(function (c) { return c.id === again.club; });
+        if (club && club !== state.club) pickClub(club);
+        state.aim.yaw = again.yaw;
+        syncHud();
+        var a = again;
+        setTimeout(function () {
+            if (state.phase !== 'aim' || again !== a) return;
+            state.aim.yaw = a.yaw;
+            state.aim.power = a.power;
+            strike(null);
+        }, 900);
+        return true;
     }
 
     // What a flush adds to the pace: nothing unless the strike was judged
@@ -12795,6 +12850,7 @@
     else boot();
 
     G3.game = {
+        shotAgain: shotAgain,
         newRound: newRound,
         restartHole: restartHole,
         pickClub: pickClub,

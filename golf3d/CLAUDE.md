@@ -437,7 +437,11 @@ looks like one hole on a big lawn.
   courses; explicit presets (`Chase`, `Follow`, etc.) stay fixed across styles.
   `STEADY: true` is the v1.417.0 flight camera (render.js `flightCam`: lag,
   pull-back, lens spline, bank, brake, per club), so it is real courses' Default
-  and the `Follow` preset. The owner, 2026-12-16, offered it for the other long
+  and the `Follow` preset. On real courses, though, `LONG_CAM.PLAN.ON` swaps it
+  for the planned camera (`planCam`, v1.420.0), which reads the shot's path
+  flown ahead at the strike; the owner tunes it in the camera panel's Real
+  courses section, with ↺ Again to replay a shot (README → "The dev camera
+  panel"). The owner, 2026-12-16, offered it for the other long
   courses too: "Keep the original long game for now" — leave their Default on
   the wide Chase until asked.
 - **An endless hole moves; a tour hole does not.** A place with `drift`

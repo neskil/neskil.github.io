@@ -8648,6 +8648,26 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   `CUP` (the cup is cut when the next hole loads), and `CONFIG.SPEED_LENS`, written straight into `G3.CONFIG` so the next shot
   shows them; kept per browser in dev mode (`CAM_TUNE_KEY`), with Copy to send
   the values back. Index.html only: nothing else needs it.
+  Since v1.420.0 (the owner: "What levers do I have? … A camera studio
+  perhaps where I can tweak myself?") it opens with **Real courses**: a
+  plain-words note on how the real-course camera works, then its own knobs
+  (`real` rows: the planned flight camera's `LONG_CAM.PLAN`, the turn cap,
+  the hand-back, the rest seat `REAL_M.SEAT`, and the old spring camera's
+  driver/lob pairs). Real rows sit on top of whichever preset is on and are
+  kept on their own (`out.real` in the stored camera). **↺ Again** in the
+  header strikes the last shot once more from the same spot, with the same
+  club, line and weight and the stroke given back (game.js `shotAgain`; the
+  round is then a dev round), so a change can be watched on the same shot.
+- **The planned flight camera** (real courses, `LONG_CAM.PLAN`, render.js
+  `planCam`; v1.420.0, the owner: "pre calculate the path to better know how
+  to move the camera"). At the strike game.js `pathOf` flies the shot to rest
+  on a copy of the world, and the camera reads that path: it looks at the
+  path smoothed both ways in time (no lag), a little ahead, leaning to the
+  landing and tilting TILT of the ball's height; the eye holds WAIT, then
+  glides GO of the way down the line on one smooth curve that ends at the
+  landing. The live ball is matched to the path by nearest point, not by
+  clock, so playback speed and frame rate do not matter. `PLAN.ON` 0 is the
+  v1.417.0 spring camera (`flightCam`).
 - **The lens, and the presets** (v1.249.0, the owner: "the feeling for the
   camera chase is still strange … is there a weird zoom effect?"). There were
   three, measured on Ashdown Park 1: a drive's speed lens went 52° → 58.5° and

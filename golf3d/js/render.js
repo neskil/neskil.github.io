@@ -18190,6 +18190,9 @@
                 lx: st.x - start.x, ly: st.y - start.y, lz: st.z - start.z, lk: 1,
                 ox: cp.x - start.x, oy: cp.y - start.y, oz: cp.z - start.z };
             if (LC.STEADY && rides) startFlight(world, ch, start);
+            // The shot's path, flown ahead at the strike (game.js pathOf).
+            if (ch.fly && R.plan && LC.PLAN && LC.PLAN.ON && G3.realHole(world.hole)) startPlan(world, ch);
+            R.plan = null;
         }
         if (!ch) return;
         ch.t += dt;
@@ -18383,7 +18386,101 @@
             g: P.gravityOf(world.hole), vyWas: b.vy, near: 0, land: 0, fov: 0, roll: 0 };
         ch.w = 1;
     }
+    /* The planned flight camera (LONG_CAM.PLAN; v1.420.0, the owner: "Like
+       a PID function for the follow. And tilt. I also assume you could pre
+       calculate the path to better know how to move the camera").
+
+       game.js flies the shot ahead on a copy of the world at the strike, so
+       the whole path is known before the ball has left the club. A camera
+       that follows a ball it cannot see ahead of has to lag it (the spring
+       in flightCam is a PD controller: it can only answer where the ball has
+       been). One that knows the path does not:
+
+       - It looks at the path smoothed both ways in time (SMOOTH seconds
+         either side, so no lag), a little ahead of the ball (LEAD), and
+         leans the look towards where the ball will land (FRAME). The tilt
+         follows TILT of the ball's height: up as it climbs, down to the
+         landing, never all the way up into the sky.
+       - The eye waits WAIT seconds, then glides down the line, on one
+         smooth curve that starts and stops at rest, GO of the way to a seat
+         behind the landing by the time the ball comes down. It climbs RISE
+         of the smoothed ball height, so the picture is not looked up into.
+       - No lens zoom and no bank. render.js capTurn still caps how fast the
+         view can turn (FLY.TURN_MAX).
+
+       Followed by where the ball is, not by the clock: the live flight runs
+       at the playback speed and the frame rate, so each frame finds the
+       nearest point of the path to the real ball (`pi`, only ever forward)
+       and reads the plan at that point's time. If the live ball parts from
+       the copy, the look keeps the difference, so it never loses the ball. */
+    function startPlan(world, ch) {
+        var p = R.plan, n = p.n, i, sx = [0], sy = [0], sz = [0];
+        for (i = 0; i < n; i++) { sx.push(sx[i] + p.x[i]); sy.push(sy[i] + p.y[i]); sz.push(sz[i] + p.z[i]); }
+        var cp = R.camera.position, o = world.origin, l = p.land;
+        var dx = p.x[l] - o.x, dz = p.z[l] - o.z, dl = Math.hypot(dx, dz);
+        if (dl < 1e-3) { dx = Math.sin(ch.yaw); dz = Math.cos(ch.yaw); dl = 1; }
+        ch.plan = { p: p, sx: sx, sy: sy, sz: sz, pi: 0, e0x: cp.x, e0y: cp.y, e0z: cp.z,
+            hx: dx / dl, hz: dz / dl, dl: dl, lx: p.x[l], ly: p.y[l], lz: p.z[l] };
+    }
+    // The path's mean over samples a..b (inclusive), into `out`.
+    function planMean(pl, a, b, out) {
+        var n = pl.p.n;
+        a = Math.max(0, Math.min(n - 1, a)); b = Math.max(a, Math.min(n - 1, b));
+        var c = b - a + 1;
+        out.x = (pl.sx[b + 1] - pl.sx[a]) / c; out.y = (pl.sy[b + 1] - pl.sy[a]) / c; out.z = (pl.sz[b + 1] - pl.sz[a]) / c;
+        return out;
+    }
+    var _planA = { x: 0, y: 0, z: 0 }, _planH = { x: 0, y: 0, z: 0 };
+    function planCam(world, ch, dt) {
+        var LC = C.LONG_CAM, F = LC.FLY, PL = LC.PLAN, pl = ch.plan, p = pl.p, b = world.ball;
+        var outFrac = ch.out >= 0 ? Math.max(0, Math.min(1, ch.out / F.OUT)) : 0;
+        var outEase = outFrac * outFrac * outFrac * (outFrac * (outFrac * 6 - 15) + 10);
+        ch.w = ch.out >= 0 ? 1 - outEase : 1;
+        if (ch.out >= F.OUT) { R.chase = null; R.cam.flyFov = 0; R.cam.roll = 0; return; }
+        if (!(dt > 0)) return;
+        // Where on the path the real ball is now.
+        var i = pl.pi, n = p.n;
+        function d2(j) { var x = p.x[j] - b.x, y = p.y[j] - b.y, z = p.z[j] - b.z; return x * x + y * y + z * z; }
+        while (i + 1 < n && d2(i + 1) <= d2(i)) i++;
+        pl.pi = i;
+        var T = i * p.dt, sm = Math.max(0, Math.round(PL.SMOOTH / p.dt)), at = i + Math.round(PL.LEAD / p.dt);
+        // The look: the smoothed path ahead, plus however far the real ball is off the copy.
+        var A = planMean(pl, at - sm, at + sm, _planA);
+        var lx = A.x + (b.x - p.x[i]), ly = A.y + (b.y - p.y[i]), lz = A.z + (b.z - p.z[i]);
+        lx += (pl.lx - lx) * PL.FRAME; ly += (pl.ly - ly) * PL.FRAME; lz += (pl.lz - lz) * PL.FRAME;
+        /* The tilt: TILT of the look's height over the line from the strike
+           to the landing. Under 1 the view stays on the hole and lets a high
+           ball climb out of the top of the picture rather than tip up into
+           the sky after it. */
+        var along = Math.max(0, Math.min(1, ((lx - p.x[0]) * pl.hx + (lz - p.z[0]) * pl.hz) / Math.max(1e-3, pl.dl)));
+        var lineY = p.y[0] + (pl.ly - p.y[0]) * along;
+        ly = lineY + (ly - lineY) * PL.TILT;
+        ch.lx = lx - b.x; ch.ly = ly - b.y; ch.lz = lz - b.z; ch.lk = 1; ch.drop = 0;
+        // The eye: one smooth glide down the line, from WAIT to the landing.
+        var tLand = p.land * p.dt;
+        var u = Math.max(0, Math.min(1, (T - PL.WAIT) / Math.max(0.1, tLand - PL.WAIT)));
+        var s = u * u * u * (u * (u * 6 - 15) + 10) * PL.GO;
+        var ex = pl.lx - pl.hx * ch.d0, ez = pl.lz - pl.hz * ch.d0, ey = pl.ly + ch.y0;
+        var H = planMean(pl, i - sm, i + sm, _planH);
+        var base = p.y[0] + (pl.ly - p.y[0]) * Math.min(1, T / Math.max(0.1, tLand));
+        var px = pl.e0x + (ex - pl.e0x) * s, pz = pl.e0z + (ez - pl.e0z) * s;
+        var py = pl.e0y + (ey - pl.e0y) * s + PL.RISE * Math.max(0, H.y - base);
+        var under = P.surfaceTop(world.hole, px, pz);
+        if (under && py < under.y + 0.18) py = under.y + 0.18;
+        ch.px = px; ch.py = py; ch.pz = pz;
+        if (ch.out >= 0) {
+            ch.orbA = Math.atan2(ch.px - b.x, ch.pz - b.z);
+            if (R.rawSeat) {
+                var a1 = Math.atan2(R.rawSeat.px - b.x, R.rawSeat.pz - b.z);
+                if (ch.seatA === undefined) ch.seatA = ch.orbA + Math.atan2(Math.sin(a1 - ch.orbA), Math.cos(a1 - ch.orbA));
+                else ch.seatA += Math.atan2(Math.sin(a1 - ch.seatA), Math.cos(a1 - ch.seatA));
+            }
+        }
+        R.cam.flyFov = 0;
+        R.cam.roll = 0;
+    }
     function flightCam(world, ch, dt) {
+        if (ch.plan) { planCam(world, ch, dt); return; }
         var LC = C.LONG_CAM, F = LC.FLY, f = ch.fly, b = world.ball, k = f.k, rh = G3.realHole(world.hole);
         var outFrac = ch.out >= 0 ? Math.max(0, Math.min(1, ch.out / F.OUT)) : 0;
         var outEase = outFrac * outFrac * outFrac * (outFrac * (outFrac * 6 - 15) + 10);
@@ -19801,6 +19898,8 @@
         setCam: setCam,
         startDive: startDive,
         dropTo: dropTo,
+        // The next shot's whole path (game.js pathOf), for planCam.
+        shotPath: function (p) { R.plan = p && p.n > 2 ? p : null; },
         markDrop: markDrop,
         lineCam: lineCam,
         setWindup: setWindup,

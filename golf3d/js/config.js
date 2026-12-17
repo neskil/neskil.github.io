@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.420.0';
+G3.VERSION = '1.421.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1753,6 +1753,14 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    out can be a bit less" and "Minimize movement but have the same kind of
    feeling": every move of the flight (PULL, UP, DIVE, FOV_UP, ROLL) is now
    about a third smaller than v1.417.0's, in the same shape. */
+/* The planned flight camera on real courses (render.js planCam): the shot's
+   path is flown ahead at the strike, and the camera moves on it without lag
+   (the owner, v1.420.0: "pre calculate the path to better know how to move
+   the camera"). ON 0 goes back to the lag-and-pull-back camera (FLY).
+   SMOOTH and LEAD are seconds of the ball's own time; FRAME, GO and RISE
+   shares. All of it is on the camera panel (camtune.js), under Real
+   courses. */
+G3.CONFIG.LONG_CAM.PLAN = { ON: 1, SMOOTH: 0.35, LEAD: 0.15, FRAME: 0.2, TILT: 0.45, WAIT: 0.3, GO: 0.55, RISE: 0.3 };
 G3.CONFIG.LONG_CAM.FLY = { ANGLE: [0.2, 0.95], W: [3.2, 4.2], FF: [0.25, 0.88], ACCEL: [0.9, 0.6],
     BRAKE: [0.6, 0.45], BRAKE_T: [0.9, 0.7], PULL: [2.8, 1.3], UP: [0.4, 0.75], DIVE: [0.2, 0.4], ABOVE: 0.8,
     FOV_UP: [4.5, 2.5], FOV_IN: [0.5, 1], ROLL: [0.045, 0.025], MIN_BACK: 1.2, MAX_LAG: 7,

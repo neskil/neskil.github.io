@@ -23,8 +23,51 @@
 
     /* One row per knob. `path` is under G3.CONFIG. A row with `pick` is a
        choice of `[label, value]`s. */
+    /* Real courses (Home Turf) have their own camera, and its knobs are
+       `real` rows (v1.420.0, the owner: "What levers do I have? … A camera
+       studio perhaps where I can tweak myself?"). They sit on top of
+       whichever preset is on rather than being part of it: picking a preset
+       leaves them alone, and they are kept in this browser on their own. */
     var ROWS = [
-        { head: 'Irons, wedges, pitches' },
+        { head: 'Real courses: how it works', real: true,
+          note: 'Three parts. At rest: the camera sits behind the ball; drag to look flatter or steeper. In flight: Planned knows the whole path the moment you hit (the game flies the shot ahead), so it can move smoothly without chasing. It holds, then glides down the line while it looks at a smoothed point a little ahead of the ball. After landing: it hands back to the seat behind the ball over "Hands back". Tap Again (top) to replay your last shot with the same club, aim and power, and watch a change on the same shot.' },
+        { path: 'LONG_CAM.PLAN.ON', label: 'Flight camera', real: true, pick: [['Planned', 1], ['Lag and pull back', 0]],
+          says: 'Planned: knows the path, no lag. Lag and pull back: the old spring camera (its knobs are under Old flight camera).' },
+        { path: 'REAL_M.SEAT', label: 'Camera distance at rest', real: true, min: 0.15, max: 1, step: 0.01, unit: '×',
+          says: 'How far behind the ball the camera sits on a real course. Higher is further back.' },
+        { head: 'Real courses: planned flight', real: true },
+        { path: 'LONG_CAM.PLAN.WAIT', label: 'Hold before moving', real: true, min: 0, max: 2, step: 0.05, unit: ' s',
+          says: 'How long the camera stays where you hit from before it starts gliding. Seconds of the ball\'s flight.' },
+        { path: 'LONG_CAM.PLAN.GO', label: 'Travel during flight', real: true, min: 0, max: 1, step: 0.05, unit: '×',
+          says: 'How far down the line it glides by the time the ball lands. 0 stays put (tripod), 1 arrives behind the landing.' },
+        { path: 'LONG_CAM.PLAN.RISE', label: 'Climb with the ball', real: true, min: 0, max: 1, step: 0.05, unit: '×',
+          says: 'How much of the ball\'s height the camera climbs. 0 stays low and tilts up to watch.' },
+        { path: 'LONG_CAM.PLAN.TILT', label: 'Tilt with the ball', real: true, min: 0, max: 1, step: 0.05, unit: '×',
+          says: 'How much the view tilts up after the ball. 1 keeps the ball in the picture, up into the sky; lower keeps the hole in view and lets a high ball climb out of the top.' },
+        { path: 'LONG_CAM.PLAN.SMOOTH', label: 'Look smoothing', real: true, min: 0, max: 1.5, step: 0.05, unit: ' s',
+          says: 'How much the look is smoothed, in seconds either side. Higher is calmer: the ball drifts in the picture instead of being held in the middle.' },
+        { path: 'LONG_CAM.PLAN.LEAD', label: 'Look ahead', real: true, min: 0, max: 1, step: 0.05, unit: ' s',
+          says: 'How far ahead of the ball it looks, in seconds of flight.' },
+        { path: 'LONG_CAM.PLAN.FRAME', label: 'Frame the landing', real: true, min: 0, max: 1, step: 0.05, unit: '×',
+          says: 'How much the look leans towards where the ball will land. 1 stares at the landing spot the whole flight.' },
+        { path: 'LONG_CAM.FLY.TURN_MAX', label: 'Max turn speed', real: true, min: 0.1, max: 3, step: 0.05, unit: ' rad/s',
+          says: 'The fastest the view may turn or tilt. 0.7 is about 40° a second. Lower misses more of the flight but never whips.' },
+        { path: 'LONG_CAM.FLY.TURN_EASE', label: 'Turn smoothing', real: true, min: 0.5, max: 15, step: 0.5,
+          says: 'How softly the view eases into a turn. Lower is softer.' },
+        { path: 'LONG_CAM.FLY.OUT', label: 'Hands back after landing', real: true, min: 0.5, max: 5, step: 0.1, unit: ' s',
+          says: 'How long from the landing to the seat behind the ball.' },
+        { head: 'Real courses: old flight camera (Lag and pull back)', real: true },
+        { path: 'LONG_CAM.FLY.W.0', label: 'Follow stiffness, driver', real: true, min: 1, max: 10, step: 0.1,
+          says: 'How tightly the eye follows. Lower lags further behind.' },
+        { path: 'LONG_CAM.FLY.W.1', label: 'Follow stiffness, lob', real: true, min: 1, max: 10, step: 0.1, says: '' },
+        { path: 'LONG_CAM.FLY.PULL.0', label: 'Pull back, driver', real: true, min: 0, max: 6, step: 0.1, unit: ' u', says: 'How far it falls back as the ball leaves.' },
+        { path: 'LONG_CAM.FLY.PULL.1', label: 'Pull back, lob', real: true, min: 0, max: 6, step: 0.1, unit: ' u', says: '' },
+        { path: 'LONG_CAM.FLY.UP.0', label: 'Climb, driver', real: true, min: 0, max: 2, step: 0.05, unit: ' u', says: 'How high it climbs as the ball leaves.' },
+        { path: 'LONG_CAM.FLY.UP.1', label: 'Climb, lob', real: true, min: 0, max: 2, step: 0.05, unit: ' u', says: '' },
+        { path: 'LONG_CAM.FLY.FOV_UP.0', label: 'Lens widens, driver', real: true, min: 0, max: 10, step: 0.5, unit: '°', says: 'How much wider the lens opens on the launch.' },
+        { path: 'LONG_CAM.FLY.FOV_UP.1', label: 'Lens widens, lob', real: true, min: 0, max: 10, step: 0.5, unit: '°', says: '' },
+        { path: 'LONG_CAM.FLY.ROLL.0', label: 'Bank, driver', real: true, min: 0, max: 0.15, step: 0.005, unit: ' rad', says: 'How much it leans into a curving shot.' },
+        { head: 'Other long courses: irons, wedges, pitches' },
         { path: 'LONG_CAM.LEASH', label: 'Wait before following', min: 0, max: 50, step: 0.5, unit: ' u',
           says: 'How far the ball gets from the camera before it starts to follow. 50 stays put until the ball is down.' },
         { path: 'LONG_CAM.FOLLOW', label: 'Follow pace', min: 0.5, max: 5, step: 0.1,
@@ -186,14 +229,18 @@
        retuned in a later release reaches the browsers that picked it; as the
        knobs that differ from CONFIG once the panel has made it a mix. */
     function save() {
-        var pr = current(), out = {};
+        var pr = current(), out = {}, real = {};
         if (pr) out.preset = pr.id;
         else {
             out.knobs = {};
             ROWS.forEach(function (r) {
-                if (r.path && JSON.stringify(get(r.path)) !== JSON.stringify(SHIPPED[r.path])) out.knobs[r.path] = get(r.path);
+                if (r.path && !r.real && JSON.stringify(get(r.path)) !== JSON.stringify(SHIPPED[r.path])) out.knobs[r.path] = get(r.path);
             });
         }
+        ROWS.forEach(function (r) {
+            if (r.path && r.real && JSON.stringify(get(r.path)) !== JSON.stringify(SHIPPED[r.path])) real[r.path] = get(r.path);
+        });
+        if (Object.keys(real).length) out.real = real;
         try { localStorage.setItem(C.CAM_KEY, JSON.stringify(out)); } catch (e) { /* no storage */ }
     }
     // Short enough for the chip: "Camera: Broadcast" did not fit on a phone.
@@ -204,7 +251,7 @@
             picked = id;
             var s = presetSet(pr);
             ROWS.forEach(function (r) {
-                if (!r.path) return;
+                if (!r.path || r.real) return;
                 var v = s[r.path] !== undefined ? s[r.path] : SHIPPED[r.path];
                 set(r.path, JSON.parse(JSON.stringify(v)));
             });
@@ -219,10 +266,13 @@
         var kept = null;
         try { kept = JSON.parse(localStorage.getItem(C.CAM_KEY) || 'null'); } catch (e) { kept = null; }
         try { ['loftLinks.camTune', 'loftLinks.camPreset', 'loftLinks.camera', 'loftLinks.camera.v2'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* no storage */ }
+        if (kept && kept.real && typeof kept.real === 'object') {
+            ROWS.forEach(function (r) { if (r.path && r.real && kept.real[r.path] !== undefined) set(r.path, kept.real[r.path]); });
+        }
         if (kept && kept.preset && PRESETS.some(function (p) { return p.id === kept.preset; })) { putOn(kept.preset); return; }
         if (!kept || !kept.knobs || typeof kept.knobs !== 'object') { putOn(DEFAULT); return; }
         picked = null;
-        ROWS.forEach(function (r) { if (r.path && kept.knobs[r.path] !== undefined) set(r.path, kept.knobs[r.path]); });
+        ROWS.forEach(function (r) { if (r.path && !r.real && kept.knobs[r.path] !== undefined) set(r.path, kept.knobs[r.path]); });
     })();
 
     function fmt(row, v) {
@@ -240,6 +290,7 @@
         var head = document.createElement('div');
         head.className = 'ct-head';
         head.innerHTML = '<b>Camera</b><span class="ct-ver">v' + G3.VERSION + '</span>' +
+            '<button type="button" data-a="again" title="Hit your last shot again, same club, aim and power">↺ Again</button>' +
             '<button type="button" data-a="copy">Copy</button>' +
             '<button type="button" data-a="reset">Reset</button>' +
             '<button type="button" data-a="fold" aria-label="Fold">–</button>' +
@@ -272,6 +323,12 @@
                 h.className = 'ct-sec';
                 h.textContent = r.head;
                 body.appendChild(h);
+                if (r.note) {
+                    var hn = document.createElement('p');
+                    hn.className = 'ct-says';
+                    hn.textContent = r.note;
+                    body.appendChild(hn);
+                }
                 return;
             }
             var row = document.createElement('label');
@@ -294,7 +351,7 @@
                     input.appendChild(op);
                 });
                 input.addEventListener('change', function () {
-                    picked = null;
+                    if (!r.real) picked = null;
                     var pv = r.pick[+input.value][1];
                     set(r.path, Array.isArray(pv) ? pv.slice() : pv);
                     show(r);
@@ -308,7 +365,7 @@
                 input.value = get(r.path);
                 val.textContent = fmt(r, get(r.path));
                 input.addEventListener('input', function () {
-                    picked = null;
+                    if (!r.real) picked = null;
                     set(r.path, parseFloat(input.value));
                     val.textContent = fmt(r, input.value);
                     save();
@@ -333,7 +390,12 @@
 
         head.addEventListener('click', function (e) {
             var a = e.target && e.target.getAttribute('data-a');
-            if (a === 'copy') copy(e.target);
+            if (a === 'again') {
+                var ok = G3.game && G3.game.shotAgain && G3.game.shotAgain();
+                var bt = e.target;
+                if (!ok) { bt.textContent = 'Hit first'; setTimeout(function () { bt.textContent = '↺ Again'; }, 1400); }
+            }
+            else if (a === 'copy') copy(e.target);
             else if (a === 'reset') reset();
             else if (a === 'fold') panel.classList.toggle('folded');
             else if (a === 'close') close();
@@ -383,7 +445,7 @@
     function matches(pr) {
         var s = presetSet(pr), ok = true;
         ROWS.forEach(function (r) {
-            if (!r.path) return;
+            if (!r.path || r.real) return;
             var want = s[r.path] !== undefined ? s[r.path] : SHIPPED[r.path];
             if (!same(get(r.path), want)) ok = false;
         });
@@ -456,6 +518,7 @@
     }
     // Back to the default camera, and nothing kept, so a later default is had too.
     function reset() {
+        ROWS.forEach(function (r) { if (r.path && r.real) set(r.path, JSON.parse(JSON.stringify(SHIPPED[r.path]))); });
         putOn(DEFAULT);
         try { localStorage.removeItem(C.CAM_KEY); } catch (e) { /* no storage */ }
         refresh();
