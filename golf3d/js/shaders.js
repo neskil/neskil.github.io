@@ -943,11 +943,10 @@
            ball's underside, so a ball in the air cuts nothing under it; w 0
            (mini golf, and no ball) cuts nothing at all. Before the cut-out,
            and outside its #ifdef: it is a discard of its own. */
-        // Only part tall turf that actually rises past the ball's radius
-        // (shellH > ~1.1 * br = 0.22 * turfNest.w): on short tee/fairway/green
-        // grass the blades never hide the ball, and cutting them away left a
-        // sharp pale bald disc around the ball and clubhead.
-        '  if (turfNest.w > 0.0 && shellH > turfNest.w * 0.22) {',
+        // Real fairways stand two ball radii high. Leave the roots in
+        // place and part only the tips above the drawn ball's underside.
+        '  if (turfNest.w > 0.0 && shellH > turfNest.w * 0.22 &&',
+        '      all(lessThan(abs(vTurf.xz - turfNest.xz), vec2(turfNest.w)))) {',
         '    vec2 nOff = vTurf.xz - turfNest.xz;',
         '    float nAng = atan(nOff.y, nOff.x);',
         '    float nd = length(nOff) / (turfNest.w * (0.94 + 0.06 * sin(nAng * 5.0) * cos(nAng * 3.0)));',

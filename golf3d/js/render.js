@@ -15925,7 +15925,10 @@
             (pos.x - cup.x) * (pos.x - cup.x) + (pos.z - cup.z) * (pos.z - cup.z) < R.cupR * R.cupR * 1.2) {
             n.w = 0; return;
         }
-        n.set(pos.x, pos.y - br, pos.z, br * NEST);
+        // Test the drop against physics above, but part the grass at the
+        // drawn ball. On Home Turf a lifted inlay can stand several ball
+        // radii above the collision surface.
+        n.set(pos.x, R.ball.position.y - br, pos.z, br * NEST);
     }
 
     /* The line from the eye to the ball, cut see-through in the grass
