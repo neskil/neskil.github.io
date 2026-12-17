@@ -13415,13 +13415,21 @@
        build cannot jam the draw. */
     G3.demoKey = function (id, hole) { return id + ':' + hole; };
 
+    /* Which courses the demo may deal. Not the playtest draft, and not a
+       real course still at quality 1 (a raw, unchecked pipeline import:
+       the owner, 2026-12-17, "remove the level 1 non finished real courses
+       from the demo"). They stay playable from the picker. */
+    G3.inDemo = function (c) {
+        return !!c && !c.playtest && !(c.real && G3.realQuality(c) < 2);
+    };
+
     G3.demoDraw = function (seen, opts) {
         var rng = (opts && opts.rng) || Math.random;
         var kept = Array.isArray(seen) ? seen.filter(function (k) { return typeof k === 'string'; }) : [];
         var last = opts && opts.last || kept[kept.length - 1] || null;
         var all = [], kinds = [];
         G3.COURSES.forEach(function (c) {
-            if (c.playtest) return;
+            if (!G3.inDemo(c)) return;
             if (kinds.indexOf(c.group) < 0) kinds.push(c.group);
             for (var h = 0, count = G3.holeCount(c); h < count; h++) all.push({ id: c.id, hole: h, kind: c.group });
         });
