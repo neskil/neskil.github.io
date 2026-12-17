@@ -529,6 +529,19 @@ the cup is shallower than the ordinary step-down threshold. Test a 1.5 m putt
 with a 17% pull, then repeat it with 55% tempo loss. The weaker stroke should
 roll short.
 
+For putting feel, compare each putter at the same share of its range.
+Home Turf's opening is about one twelfth of Long Game's, and a full putt
+travels half as far. Aim taps, the first 32 pixels of a drag and the
+sideways error from a stroke therefore use one sixth of the angle. The
+rest of a drag pans at normal speed. Timing still sets pace.
+
+Over the opening, a descending ball gets 3.4 times the usual downward
+acceleration until its centre is below the rim (`REAL_PUTT`). That matches
+the drop speed relative to putter power without changing the run to the
+hole. The ball must still cross the lip and stay down. Check firm putts
+at 60 Hz (play) and 120 Hz (simulation), including a near miss on each
+side. The flag, cup geometry and green friction stay the same.
+
 The default follow camera sits about 3 m from the ball on an open
 fairway and moves in to about 1.9 m for putts inside 2 m (`REAL_M.SEAT`,
 a third of the old seat, because the ball is a third of its old size). It eases

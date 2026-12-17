@@ -1108,7 +1108,7 @@
            decides — the same envelope the dice used to roll (physics.spray),
            handed to whoever was holding the club. */
         var asked = { yaw: state.aim.yaw, power: P.deliver(state.aim.power, state.club.power, extraGain(state.club)) };
-        var shot = g ? SW.apply(asked, g) : { yaw: asked.yaw, power: asked.power, spin: 0 };
+        var shot = g ? SW.apply(asked, g, realPutt()) : { yaw: asked.yaw, power: asked.power, spin: 0 };
         // A touch swing that quit on it gives distance away (swing.js `swipeRead`).
         if (g && g.weight) shot.power *= g.weight;
         // A perfect full swing with a lofted club is flushed (CONFIG.FLUSH).
@@ -1153,7 +1153,7 @@
         shot.bite = (shot.bite || 0) * P.lieSpin(lie && P.lieOf(lie.pad, state.world.hole));
         // A valid short putt can lose enough to tempo that launch would
         // silently reject it. Keep a weak roll after accepting the pull.
-        if (G3.realHole(state.world.hole) && state.club.id === 'putter' && state.aim.power >= C.MIN_POWER) {
+        if (realPutt() && state.aim.power >= C.MIN_POWER) {
             shot.power = Math.max(C.MIN_POWER, shot.power);
         }
         if (!P.launch(state.world, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return;
@@ -6181,6 +6181,7 @@
                 if (state.phase === 'aim') fadeSwingCard();
                 look.x = e.clientX;
                 look.y = e.clientY;
+                look.fine = state.phase === 'aim' && realPutt();
             }
             if (R.cam.mode === 'flight') {
                 R.cam.flight.yaw = look.yaw - (e.clientX - look.x) * 0.006;
@@ -6188,7 +6189,11 @@
             } else {
                 // Screen-right spins the view to the right, and dragging down
                 // lifts the camera, the way pushing the ground away would.
-                state.aim.yaw = look.yaw - (e.clientX - look.x) * 0.008;
+                // A short drag lines up a putt. Beyond the first 32 px
+                // a long drag still pans at the ordinary speed.
+                var dx = e.clientX - look.x;
+                if (look.fine) dx -= Math.max(-32, Math.min(32, dx)) * (1 - C.REAL_PUTT.LINE);
+                state.aim.yaw = look.yaw - dx * 0.008;
                 if (Math.abs(e.clientX - look.x) > 12) hintDid('aim');
                 // …unless the camera is locked, in which case the sideways half of
                 // that goes into the shot and nowhere near the view. Say so.
@@ -6342,7 +6347,7 @@
     function nudgeAim(by) {
         if (!state || state.phase !== 'aim' || gate) return;
         fadeSwingCard();
-        state.aim.yaw += by;
+        state.aim.yaw += by * (realPutt() ? C.REAL_PUTT.LINE : 1);
         hintDid('aim');
     }
 
@@ -6416,10 +6421,10 @@
        v1.414.2: "you should be able to zoom in more on green with putter"), so
        a putt can be read from over the ball. Any other club puts it back. */
     var ZOOM_NEAR = 4, ZOOM_FAR = 24, ZOOM_NEAR_PUTT = 2;
-    function zoomNear() {
-        var h = state && state.world && state.world.hole;
-        return state && state.club && state.club.id === 'putter' && h && G3.realHole(h) ? ZOOM_NEAR_PUTT : ZOOM_NEAR;
+    function realPutt() {
+        return !!(state && state.club && state.club.id === 'putter' && state.world && G3.realHole(state.world.hole));
     }
+    function zoomNear() { return realPutt() ? ZOOM_NEAR_PUTT : ZOOM_NEAR; }
     function zoom(delta) {
         hintDid('zoom');
         setZoom(R.cam.dist + delta);
