@@ -1090,7 +1090,7 @@
         if (!sim && styleLive() === 'arc') { pressArc(); return; }
         if (needle) { pressNeedle(); return; }
         if (state.phase !== 'aim') return;
-        if (state.aim.power < C.MIN_POWER) { askForPower(); return; }
+        if (state.aim.power < minPower()) { askForPower(); return; }
         var over = deckHard(P.overdraw(state.aim.power, state.club.power));
         // A shape — or driver off the deck — has to be struck, whatever the meter says (swing.js).
         if (SW.armsShape(shapeNow(), over)) { openGate(over); return; }
@@ -1126,7 +1126,7 @@
            never under what the physics will launch, so the stroke still counts. */
         if (g && g.junk) {
             shot = { yaw: asked.yaw + g.junk.yaw, spin: 0,
-                     power: Math.max(C.MIN_POWER * 1.05, asked.power * g.junk.power) };
+                     power: Math.max(minPower() * 1.05, asked.power * g.junk.power) };
         }
         // Then the shape that was asked for on purpose, as much of it as the
         // strike delivered (swing.js `shape`) — picked on the ball, or drawn
@@ -1158,8 +1158,8 @@
         shot.bite = (shot.bite || 0) * P.lieSpin(lie && P.lieOf(lie.pad, state.world.hole));
         // A valid short putt can lose enough to tempo that launch would
         // silently reject it. Keep a weak roll after accepting the pull.
-        if (realPutt() && state.aim.power >= C.MIN_POWER) {
-            shot.power = Math.max(C.MIN_POWER, shot.power);
+        if (realPutt() && state.aim.power >= C.REAL_PUTT.MIN_POWER) {
+            shot.power = Math.max(C.REAL_PUTT.MIN_POWER, shot.power);
         }
         if (!P.launch(state.world, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return;
         if (ask) state.world.ball.bite = shot.bite;
@@ -2336,7 +2336,7 @@
     }
 
     function loadFromPull(y) {
-        setPower(SW.swipeLoad(y - swipe.base, swipe.len) * maxPower());
+        setPower(meterPower(SW.swipeLoad(y - swipe.base, swipe.len)));
         if (tutor === TUTOR_SWING) syncTutor();
         var full = state.aim.power >= state.club.power;
         if (full !== swipe.full) { swipe.full = full; A.tick(full ? 0.9 : 0.4); }
@@ -2344,7 +2344,7 @@
 
     function onSwipeUp(e) {
         if (!swipe || e.pointerId !== swipe.id) return;
-        var pulled = state.aim.power >= C.MIN_POWER, wasNeedle = swipe.needle;
+        var pulled = state.aim.power >= minPower(), wasNeedle = swipe.needle;
         if (wasNeedle && pulled && e.type === 'pointerup') {
             endSwipe();
             startNeedle();
@@ -2407,7 +2407,7 @@
     // `upTo` is set for a backspin strike: how far back up the thumb let go.
     function swipeStrike(cross, upTo) {
         var sw = swipe;
-        if (state.aim.power < C.MIN_POWER) {
+        if (state.aim.power < minPower()) {
             endSwipe();
             askForPower();
             return;
@@ -2689,7 +2689,7 @@
         if (tutor === 0) return 'Hi, I’m your bag! Swipe left or right on the course to aim — the white line is where the ball starts. ' +
             'Drag up or down to look higher or lower, and pinch to zoom.';
         if (tutor === TUTOR_SWING) {
-            if (swipe && !swipe.needle && state.aim.power >= C.MIN_POWER) {
+            if (swipe && !swipe.needle && state.aim.power >= minPower()) {
                 return 'Now swipe straight back up through the line at the top — quicker than you pulled down.';
             }
             return 'Put your thumb in the swing pad and pull straight down to set the power — the ticks say how far. ' +
@@ -3049,10 +3049,11 @@
         var club = state.club, hole = state.world.hole;
         var t = runTable(club, runKind(), shapeNow(), hole.gravity || 1, G3.longHole(hole));
         var top = maxPower(club), cap = P.lieCeiling(club, lieKind());
-        for (var i = 1; i <= RUN_STEPS; i++) {
+        var steps = t.length - 1;
+        for (var i = 1; i <= steps; i++) {
             if (t[i] >= d) {
                 var f = t[i] > t[i - 1] ? (d - t[i - 1]) / (t[i] - t[i - 1]) : 1;
-                var p = top * (i - 1 + Math.max(0, Math.min(1, f))) / RUN_STEPS;
+                var p = top * (i - 1 + Math.max(0, Math.min(1, f))) / steps;
                 return p <= cap + 1e-6 ? p : -1;
             }
         }
@@ -3075,7 +3076,7 @@
         var labelX = Math.max(34, x0 - 10);
         SCALE_AT.concat([1 + C.OVERDRAW]).forEach(function (f, i) {
             var y = sy + len * (f * club.power / top);
-            var run = laneRun(f * club.power);
+            var run = laneRun(meterPower(f * club.power / top));
             var on = y <= floor && run > 0;
             var cls = f > 1 ? ' over' : f === 1 ? ' full' : '';
             var w = f === 1 ? 9 : 6;
@@ -3095,7 +3096,7 @@
         // The flag, where the pin's distance falls on the scale.
         var b = state.world.ball, cup = hole.cup;
         var pin = powerFor(Math.sqrt((cup.x - b.x) * (cup.x - b.x) + (cup.z - b.z) * (cup.z - b.z)));
-        var flagY = pin > 0 ? sy + len * (pin / top) : -1;
+        var flagY = pin > 0 ? sy + len * meterPosition(pin) : -1;
         var flagOn = pin > 0 && flagY <= floor && !state.course.isRange;
         $('sw-flag').setAttribute('visibility', flagOn ? 'visible' : 'hidden');
         if (flagOn) {
@@ -3175,7 +3176,7 @@
     }
 
     function arcSetPower() {
-        setPower(arc.power * maxPower());
+        setPower(meterPower(arc.power));
         A.tick(0.75);
         drawArc();
         syncSwing();
@@ -3185,7 +3186,7 @@
         if (!arc) return;
         var was = arc.phase;
         SW.arcTick(arc, dt);
-        if (arc.phase === 'up') setPower(arc.pos * maxPower());
+        if (arc.phase === 'up') setPower(meterPower(arc.pos));
         if (arc.done) { finishArc(); return; }
         if (was === 'up' && arc.phase === 'down') { arcSetPower(); return; }
         drawArc();
@@ -3194,7 +3195,7 @@
     function finishArc() {
         var a = arc;
         arc = null;
-        if (state.aim.power < C.MIN_POWER) {
+        if (state.aim.power < minPower()) {
             // Set before it had climbed far enough to hit anything.
             setPower(0);
             syncStyle();
@@ -5413,7 +5414,7 @@
         var w = state && state.world;
         if (!w) return;
         // The next swing begun: the needle or the arc running, or a swipe pulled back.
-        var winding = !!(needle || arc) || (!!swipe && state.aim.power >= C.MIN_POWER);
+        var winding = !!(needle || arc) || (!!swipe && state.aim.power >= minPower());
         var want = !demo && !sim && !auto && !state.course.isRange && G3.longHole(w.hole) && !!w.firstLand &&
             !w.sunk && !w.splash && !w.out && !winding;
         // A new stroke, a drop or a new hole has no touchdown yet: it starts over.
@@ -5517,18 +5518,21 @@
     // `air`: measured in the long game's air (CONFIG.AIR, G3.longHole).
     function runTable(club, kind, shape, gravity, air) {
         var gain = extraGain(club), real = G3.realHole(state.world.hole);
+        // Home Turf's slow rolls sit down in the grass (physics.runOut).
+        // Include that drag in the flag marker and sample short putts more finely.
+        var putt = real && club.id === 'putter', steps = putt ? 2 * RUN_STEPS : RUN_STEPS;
         var key = club.id + '|' + club.power + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air + '|' + gain + '|' + real;
         if (runTables[key]) return runTables[key];
         var field = {
             pads: [G3.authoring.pad(-150, -20, 300, 320, 0, kind)],
-            water: [], walls: [], gravity: gravity, longGame: !!air, estate: real ? { real: true } : null,
+            water: [], walls: [], gravity: gravity, longGame: !!air, long: putt, estate: real ? { real: true } : null,
             tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 1000, y: 0 }
         };
         var top = maxPower(club), out = [], i, p, s, w;
-        for (i = 0; i <= RUN_STEPS; i++) {
-            p = top * i / RUN_STEPS;
+        for (i = 0; i <= steps; i++) {
+            p = top * i / steps;
             out.push(0);
-            if (p < C.MIN_POWER) continue;
+            if (p < (putt ? C.REAL_PUTT.MIN_POWER : C.MIN_POWER)) continue;
             s = { yaw: 0, power: P.deliver(p, club.power, gain), loft: club.loft, bite: club.bite || 0, spin: 0, topped: false };
             if (shape !== 'straight') s = SW.shape(s, shape, club.loft, club.bite, P.gravityOf(field), 0, field, p / club.power);
             w = P.createWorld(field, { x: 0, z: 0, y: G3.ballR(field) }, 0);
@@ -5542,8 +5546,9 @@
 
     // The run at a power, off the table.
     function runAt(t, power, club) {
-        var f = Math.max(0, Math.min(RUN_STEPS, power / maxPower(club) * RUN_STEPS));
-        var i = Math.min(RUN_STEPS - 1, Math.floor(f));
+        var steps = t.length - 1;
+        var f = Math.max(0, Math.min(steps, power / maxPower(club) * steps));
+        var i = Math.min(steps - 1, Math.floor(f));
         return t[i] + (t[i + 1] - t[i]) * (f - i);
     }
 
@@ -5595,7 +5600,7 @@
        hard red, and the track pulses. */
     function syncPower() {
         var club = state.club;
-        var frac = Math.max(0, state.aim.power / maxPower(club));   // of the track
+        var frac = meterPosition(state.aim.power);   // of the track
         var swing = Math.max(0, state.aim.power / club.power);      // of a full swing
         var over = swing > 1;
         var hot = swing > C.OVERSWING;
@@ -5677,7 +5682,7 @@
         var btn = $('btn-swing');
         if (!btn) return;
         var aiming = state.phase === 'aim';
-        var ready = aiming && (gate || state.aim.power >= C.MIN_POWER);
+        var ready = aiming && (gate || state.aim.power >= minPower());
         btn.textContent = gate ? 'Strike' : 'Swing';
         btn.classList.toggle('striking', !!gate);
         /* Disabled only while the stroke is somebody else's — the ball is
@@ -6304,6 +6309,22 @@
         return (club || state.club).power * (1 + C.OVERDRAW);
     }
 
+    function minPower() {
+        return realPutt() ? C.REAL_PUTT.MIN_POWER : C.MIN_POWER;
+    }
+
+    // Keep simulation, preview and shot percentages in actual club power.
+    // The longer pull only belongs to the controls.
+    function meterPower(pos) {
+        if (!realPutt()) return pos * maxPower();
+        return SW.puttPower(pos / SW.markAt()) * state.club.power;
+    }
+
+    function meterPosition(power) {
+        if (!realPutt()) return power / maxPower();
+        return SW.puttPull(power / state.club.power) * SW.markAt();
+    }
+
     function setPower(v) {
         if (!state) return;
         // The club is already moving: what is loaded is what is going to be
@@ -6315,7 +6336,7 @@
     }
 
     function nudgePower(by) {
-        setPower(state.aim.power + by);
+        setPower(state.aim.power + (realPutt() ? by / 10 : by));
         // A tick on the way up, the way the drawn bow used to sound.
         if (by > 0) A.tick(Math.max(0.1, state.aim.power / state.club.power));
     }
@@ -6374,7 +6395,7 @@
         var track = $('power-track');
         var r = track.getBoundingClientRect();
         if (!r.width) return;
-        setPower(((e.clientX - r.left) / r.width) * maxPower());
+        setPower(meterPower((e.clientX - r.left) / r.width));
     }
 
     var powerDrag = 0;       // pointerId owning the meter, 0 when nobody is
@@ -10664,7 +10685,7 @@
         /* The club on its way back — the swipe pulled, or the needle or the
            arc running — is the camera's cue to get into place for the shot
            (render.js → setWindup). A press with nothing loaded is not. */
-        if (R.setWindup) R.setWindup(state.phase === 'aim' && !!(swipe || needle || arc) && state.aim.power >= C.MIN_POWER);
+        if (R.setWindup) R.setWindup(state.phase === 'aim' && !!(swipe || needle || arc) && state.aim.power >= minPower());
         var interp = state.phase === 'rolling' && prevBall.on && simAcc > 1e-6 &&
             !state.world.warping && !state.world.ride;
         var ib = state.world.ball, ix = ib.x, iy = ib.y, iz = ib.z;

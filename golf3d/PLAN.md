@@ -335,6 +335,12 @@ on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
 17. ~~**Too much chrome over the course on a phone**~~ — v1.430.2: see-through
     chips, pills, figures and flag tag, a lighter bar scrim and swipe lane,
     the tag 20 px over the stick (was 8), the Map pill only in ☰.
+18. ~~**Short putts use too little of the swing.**~~ v1.430.3 gives the
+    Home Turf putter a fixed curve across all holes. On a level green the
+    flag sits at 25%, 36% and 60% of the full backswing for 1, 2 and 5 m.
+    The distance ticks include the extra drag at low speed. Tap-ins can
+    roll under half a metre. Full power and the other clubs are unchanged.
+    Chromium swipes on Sveg 1 dropped from 30 cm, 1 m, 2 m and 5 m.
 
 **Next: the rest of the real-course audit (2026-12-17).** Everything near
 the ball that was sized for the long game's 12× ball has to be checked at
@@ -358,10 +364,6 @@ first:
 - **The shot tag and the pin lead** (game.js `syncPinTag`): the tag is clamped
   under the bar when the 2.15 m stick runs off the top of a close putt view;
   anchor it to the cloth or the cup there instead.
-- **The swipe lane's distance scale**: the 22 m putter range on a 1.5 m putt
-  leaves the flag mark in the top centimetre of the lane. A putter scale that
-  zooms to the putt (say, to twice the distance to the hole) would make short
-  putts readable.
 - **The second row on a phone** is now see-through; if it still covers too
   much, fold Follow and the view pill behind one toggle (the club pill stays).
 

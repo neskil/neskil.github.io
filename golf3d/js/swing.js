@@ -353,6 +353,25 @@
         return Math.max(0, Math.min(1, (pulled || 0) / lane));
     }
 
+    // Fractions of a full backswing. Give the first few metres room on
+    // the Home Turf putter while keeping full power and overdraw in place.
+    function puttPower(x) {
+        if (x <= 0 || x >= 1) return x;
+        return x * (1 - 1.7 * x * (1 - x));
+    }
+
+    // Invert the same monotone curve for the pin marker and meter grip.
+    function puttPull(power) {
+        if (power <= 0 || power >= 1) return power;
+        var lo = 0, hi = 1;
+        for (var i = 0; i < 18; i++) {
+            var mid = (lo + hi) / 2;
+            if (puttPower(mid) < power) lo = mid;
+            else hi = mid;
+        }
+        return (lo + hi) / 2;
+    }
+
     /* The through-swing, as an angle off straight up: 0 dead straight,
        positive drifting right on screen. `turn` is the bottom of the
        backswing and `cross` where the thumb came back over the start. */
@@ -1206,6 +1225,8 @@
         deckOver: deckOver,
         shape: shape,
         swipeLoad: swipeLoad,
+        puttPower: puttPower,
+        puttPull: puttPull,
         swipeAngle: swipeAngle,
         swipeTol: swipeTol,
         swipeOff: swipeOff,

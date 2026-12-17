@@ -8771,6 +8771,35 @@
             });
             assert('Home Turf cheats the cup to 150 mm and plays at 48% speed',
                 Math.abs(C.REAL_M.CUP - 0.075) < 1e-6 && Math.abs(C.REAL_PLAYBACK - 0.48) < 1e-6);
+            // Home Turf's short putts use more of the lane. The tick, pin
+            // and grip must map back to the very same pull.
+            (function () {
+                var SW = G3.swing, last = -1, ok = true;
+                for (var i = 0; i <= 130; i++) {
+                    var x = i / 100, power = SW.puttPower(x);
+                    ok = ok && power > last && Math.abs(SW.puttPull(power) - x) < 0.00001 &&
+                        (x < 1 || power === x);
+                    last = power;
+                }
+                assert('putter pull is monotone and reversible, with full power and overdraw unchanged', ok);
+                var turf = { pads: [G3.authoring.pad(-10, -5, 20, 60, 0, 'green', 0, 0)],
+                    water: [], walls: [], tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 40, y: 0 },
+                    longGame: true, long: true, estate: { real: true } };
+                var pt = G3.bagFor(first).find(function (c) { return c.id === 'putter'; });
+                function run(pull) {
+                    var w = P.createWorld(turf, turf.tee);
+                    if (!P.launch(w, 0, pt.power * SW.puttPower(pull), 0, 0)) return 0;
+                    P.settle(w);
+                    return w.ball.z * C.LONG_M;
+                }
+                assert('quarter, half and three-fifths putter pulls roll about 1, 3.5 and 5 m on Home Turf',
+                    Math.abs(run(0.25) - 1) < 0.08 && Math.abs(run(0.5) - 3.5) < 0.1 &&
+                    Math.abs(run(0.6) - 5) < 0.2 && Math.abs(run(1) - 20.3) < 0.2);
+                assert('a short stroke can roll under half a metre while taps and underpowered chips stay rejected',
+                    run(0.05) === 0 && run(0.15) > 0.2 && run(0.15) < 0.45 &&
+                    !P.launch(P.createWorld(turf, turf.tee), 0, 0.6, 0.3, 0) &&
+                    !P.launch(P.createWorld(range, range.tee), 0, 0.6, 0, 0));
+            })();
             G3.realBag = 'bogey';
             var club = G3.bagFor(first).filter(function (c) { return c.id === 'driver'; })[0];
             var gain = first.estate.overdrawGain;

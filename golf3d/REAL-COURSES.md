@@ -610,13 +610,21 @@ On real courses everything is life size (the owner, v1.415.0: "All life
 size, ball too"): a 42.7 mm ball, the club at address, and a 2.15 m flagstick
 with a 0.53 x 0.30 m cloth over the playing surface. The cup is cheated up from
 108 mm to 150 mm (3.5 balls across, 4 inches deep; owner, 2026-12-16) so firm
-putts drop fairly on a phone screen, the putter tops out at 22 m on a flat
-green instead of 45 m, and shot playback runs at 48% (`CONFIG.REAL_PLAYBACK`).
+putts drop fairly on a phone screen. The putter is calibrated for 22 m
+before the extra drag on slow rolls. Shot playback runs at 48% (`CONFIG.REAL_PLAYBACK`).
 `CONFIG.REAL_M` holds the dimensions in metres. Course distances stay in
 surveyed metres. A rolling ball crossing the lip must enter free fall even when
 the cup is shallower than the ordinary step-down threshold. Test a 1.5 m putt
-with a 17% pull, then repeat it with 55% tempo loss. The weaker stroke should
+with a 32% pull, then repeat it with 55% tempo loss. The weaker stroke should
 roll short.
+
+Measure the pull to the full-power mark. On a level Home Turf green,
+1 m takes about 25% of that travel, 2 m takes 36% and 5 m takes 60%.
+The same pull gives the same power at every distance. This leaves less
+travel for long putts. The power readout still shows club power.
+`swing.puttPower` converts the pull to power and `puttPull` places the
+flag and grip. The distance table uses `long` to include drag as the ball
+slows down. Read the slope separately.
 
 For putting feel, compare each putter at the same share of its range.
 Home Turf's opening is about one twelfth of Long Game's, and a full putt
