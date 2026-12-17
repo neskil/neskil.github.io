@@ -8412,7 +8412,8 @@
     /* One card of the grid (and of the Real courses page): the plan of its
        first hole over its own sky, a tag in its kind's colour, its name and
        three pips. Pressing it opens its page. */
-    function pickCard(o) {
+    // `onPick`, when given, replaces opening the card's page (the Real courses map plays at once).
+    function pickCard(o, onPick) {
         var el = document.createElement('button');
         el.type = 'button';
         el.className = 'world' + (o.played ? '' : ' unfound') + (o.key === menuSuggest ? ' up-next' : '');
@@ -8426,7 +8427,7 @@
             '<span class="world-text"><span class="world-name">' + o.name + '</span>' +
             '<span class="world-meta">' + (o.holes === 1 ? 'Par ' + o.par : o.holes + ' holes') +
             starPips(o.got, o.max) + '</span></span>';
-        el.addEventListener('click', function () {
+        el.addEventListener('click', onPick || function () {
             menuPick = o.key;
             drawCourses();
             drawPlans();
@@ -8569,7 +8570,7 @@
         head.innerHTML = '<span class="rm-kicker">Real courses \u00b7 Sweden</span>' +
             '<b class="rm-title">Play the real thing</b>' +
             '<p class="rm-lede">Real clubs on their real ground, from laser scans. The icon on each says how far it has been ' +
-            'taken, from refined to hand-tuned. Pick a club on the map, then a course. More are on the way.</p>' +
+            'taken, from refined to hand-tuned. Pick a club on the map, then tap a course to play it. More are on the way.</p>' +
             '<span class="rm-sum">' + pinned + (pinned === 1 ? ' club' : ' clubs') + ' \u00b7 ' + holes + ' holes \u00b7 ' +
             '<b>\u2605 ' + got + '/' + max + '</b></span>' +
             '<span class="rm-legend">' + [2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
@@ -8602,10 +8603,12 @@
             grid.className = 'world-grid rm-courses';
             grid.setAttribute('role', 'list');
             e.courses.forEach(function (o) {
-                var card = pickCard(o);
-                // The course's page opens at the top of the dialog.
-                card.addEventListener('click', menuTop);
-                grid.appendChild(card);
+                /* A course here starts at once, on its first tee: the map
+                   already says what the course's page would (the owner,
+                   v1.422.1: "many clicks to go into a real course map, perhaps
+                   skip one klick"). The Long game shelf still opens the page,
+                   for starting on a later hole. */
+                grid.appendChild(pickCard(o, function () { takeCourse(o.key, 0); }));
             });
             sec.appendChild(grid);
             list.appendChild(sec);
