@@ -951,12 +951,17 @@
            geometry see thru instead of limiting. And make the actual ground
            the limit"). A strip `w` wide either side of that line, eye to
            ball, takes every blade above the line from the eye to the ball's
-           underside — so nothing between them is cut but what hid it. */
-        '  if (turfSight.w > 0.0 && turfNest.w > 0.0) {',
+           middle (the nest's y plus a fifth of its w: one ball radius) — so
+           nothing between them is cut but what hid it. And only grass over
+           one and a half balls tall (shellH against the nest's w), which on
+           Home Turf is the rough: Home Turf's fairway stands two ball radii
+           tall and its drawn layers sit a hair over the ground the ball
+           rests on, so a cut there bared a pale strip behind every tee shot. */
+        '  if (turfSight.w > 0.0 && turfNest.w > 0.0 && shellH > turfNest.w * 0.6) {',
         '    vec2 sab = turfSight.xz - turfNest.xz;',
-        '    float st = clamp(dot(vTurf.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-8), 0.0, 1.0);',
+        '    float st = clamp(dot(vTurf.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-4), 0.0, 1.0);',
         '    float sd = length(vTurf.xz - turfNest.xz - sab * st);',
-        '    if (sd < turfSight.w && vTurf.y > mix(turfNest.y, turfSight.y, st) - 0.002) discard;',
+        '    if (sd < turfSight.w && vTurf.y > mix(turfNest.y + turfNest.w * 0.2, turfSight.y, st)) discard;',
         '  }',
         /* The ball's track (render.js → trackBall): the blades along the
            line it rolled are pressed down — to a third of their height under

@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.418.4';
+G3.VERSION = '1.418.5';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1739,12 +1739,24 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    the ball (never less than ABOVE) and DIVE of the fall it holds; FOV_UP
    degrees the lens opens on the launch and FOV_IN it closes past the base on
    the way down; ROLL radians of bank; the eye stays MIN_BACK…seat+MAX_LAG
-   behind the ball. The driver's PULL and FOV_UP were 4.5 and 7 until the
-   owner, 2026-12-16: "the flight camera zooms out a bit too much for driver
-   flight, reduce slightly". */
+   behind the ball. TURN_MAX caps how fast the eye turns on Home Turf, in
+   radians a second, with TURN_EASE its smoothing (render.js → capTurn); the
+   lob's UP was 1.6 until the owner, the same day: "The lob weight goes way
+   high now". The way back in after the landing is gentle (the owner, the
+   same day: "the intense zoom in yoyo is too much"): GIVE of the pull is
+   given back on the descent (was 0.45), the lens closes FOV_IN past the base
+   (was [2, 4]), the seat comes home over LAND seconds (was 0.7) on a spring
+   LAND_W stiffer (was 1, doubling it), and the chase hands back over OUT
+   seconds (was LONG_CAM.OUT, 1.4). The driver's PULL and FOV_UP were 4.5 and
+   7 until the owner, 2026-12-16: "the flight camera zooms out a bit too much
+   for driver flight, reduce slightly", then 3.6 and 5.5 until "Driver zoom
+   out can be a bit less" and "Minimize movement but have the same kind of
+   feeling": every move of the flight (PULL, UP, DIVE, FOV_UP, ROLL) is now
+   about a third smaller than v1.417.0's, in the same shape. */
 G3.CONFIG.LONG_CAM.FLY = { ANGLE: [0.2, 0.95], W: [3.2, 4.2], FF: [0.25, 0.88], ACCEL: [0.9, 0.6],
-    BRAKE: [0.6, 0.45], BRAKE_T: [0.9, 0.7], PULL: [3.6, 1.6], UP: [0.5, 1.6], DIVE: [0.3, 0.6], ABOVE: 0.8,
-    FOV_UP: [5.5, 3], FOV_IN: [2, 4], ROLL: [0.06, 0.035], MIN_BACK: 1.2, MAX_LAG: 7 };
+    BRAKE: [0.6, 0.45], BRAKE_T: [0.9, 0.7], PULL: [2.8, 1.3], UP: [0.4, 0.75], DIVE: [0.2, 0.4], ABOVE: 0.8,
+    FOV_UP: [4.5, 2.5], FOV_IN: [0.5, 1], ROLL: [0.045, 0.025], MIN_BACK: 1.2, MAX_LAG: 7,
+    TURN_MAX: 0.7, TURN_EASE: 5, GIVE: 0.15, LAND: 1.4, LAND_W: 0.3, OUT: 2.4 };
 
 /* How much the lens opens and the seat eases back with the ball's speed
    (render.js → frame): 1 is as it always was, 0 is a lens that never moves.
