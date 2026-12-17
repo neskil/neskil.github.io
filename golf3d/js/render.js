@@ -7774,9 +7774,13 @@
                     'float lDist = length(lOrig - (uLodA + lAB * lPr));',
                     'vLodT = uLodOver > 0.5 ? 1.0 : smoothstep(uLodBand.x, uLodBand.y, lDist);'
                 ].join('\n'));
+            // Overlapping IGN cross-fade: LOD 1 fades in across [0.0, 0.60]
+            // while LOD 0 stays solid until 0.40 and fades out across [0.40, 1.0].
+            // Eliminates the see-through speckled sky holes that complementary
+            // 50/50 dither leaves when LOD 0 and LOD 1 silhouettes differ slightly.
             var cut = tier === 0
-                ? 'if (vLodT > 0.001) { float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn < vLodT) discard; }'
-                : 'if (vLodT < 0.999) { float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn >= vLodT) discard; }';
+                ? 'if (vLodT > 0.40) { float lOut = (vLodT - 0.40) * 1.6667; float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn < lOut) discard; }'
+                : 'if (vLodT < 0.60) { float lIn = vLodT * 1.6667; float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn >= lIn) discard; }';
             sh.fragmentShader = sh.fragmentShader
                 .replace('#include <common>', '#include <common>\nvarying float vLodT;')
                 .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + cut);

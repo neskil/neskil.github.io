@@ -370,9 +370,9 @@
            reindeer lichen, coarse Nordic granite sand, and deep pine woods
            and blue-green Härjedalen ridges on the horizon. */
         sveg: {
-            air: 1.5,
-            sky: [0x588cc4, 0xd8e6f0],
-            fog: 0xd8e6f0,
+            air: 1.75,
+            sky: [0x2b6ec4, 0xb6daf2],
+            fog: 0xc8e0ef,
             sun: 0xfff2da, sunPos: [-13, 11.5, 10], ambient: 0xb8ccdc, ambientI: 0.56,
             grass: ['#6c8e40', '#5f8037'],
             rough: '#495b33',
@@ -381,7 +381,7 @@
             leaf: [0x2e4b2e, 0x3b5c34, 0x4b6e39],
             rail: 0xeef0ea,
             surroundY: -0.55, surround: 'floor', floor: '#425334',
-            ridge: { colour: '#465d52', cap: '#7d928c', peak: 9, rough: 0.42 },
+            ridge: { colour: '#445e53', cap: '#7a948e', peak: 11, rough: 0.44 },
             relief: 2.8,
             water: 0x2a5f78,
             side: '#786c4d',
