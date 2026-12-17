@@ -590,3 +590,68 @@ CR 67.1 / slope 126, red 65.6 / 121.
 
 The tracing, step by step, and what is left: §8 → "A club OSM has not
 mapped".
+
+## Sönnertorps GK (quality 1, traced)
+
+Karpa Gada 198, Båstad, on the Bjäre peninsula west of the town (about
+56.4225, 12.7728; the hamlet of Sönnertorp at 56.4249, 12.7349 is a
+different place). Twelve holes, par 72 over 18 (13–18 replay 1–5 and one
+more), Tommy Nordström 2001, on old farmland cut up by stone walls. OSM has
+nothing of it. The club's site (sonnertorpgolf.se, added to the cloud
+environment's allowed hosts) links no course map, but its WordPress media
+list (`/wp-json/wp/v2/media?per_page=100`) holds one:
+`wp-content/uploads/2024/03/sonnertorp_bana_karta.jpg`, 627 × 449. The
+scorecard (`Scorekort.pdf`) gives par and the 54/42 tee lengths; the local
+rules give out of bounds on the left walls of 1 and 7 and the right of 11,
+and a power line over 6 and 7.
+
+| Hole | Par | 54 tee | Traced | Plays |
+| --- | --- | --- | --- | --- |
+| 1 | 4 | 325 | 331 | north-west from the car park, over the road, out of bounds left |
+| 2 | 4 | 368 | 345 | north-north-east up the walled strips |
+| 3 | 5 | 438 | 466 | south-south-west from the top corner |
+| 4 | 3 | 167 | 181 | north-north-east |
+| 5 | 4 | 235 | 221 | north-east |
+| 6 | 4 | 281 | 305 | south-west round the inside of the arc, past the ditch |
+| 7 | 4 | 334 | 325 | north then east round the outside of the arc, out of bounds left |
+| 8 | 5 | 457 | 457 | south from the top corner |
+| 9 | 3 | 103 | 88 | west |
+| 10 | 3 | 135 | 116 | south over the pond |
+| 11 | 4 | 280 | 281 | north-east past the second pond, out of bounds right |
+| 12 | 4 | 287 | 297 | south, home to the clubhouse |
+
+What was new about it, for the next club:
+
+- **The map's red lines are not all routes.** Each label has a pointer, and
+  some pointers run along a hole and some only point. The thin brown
+  centre-lines inside the fairways (visible at 4× zoom) are the routes:
+  follow one through the gaps in the walls from green to green, and check
+  its length against the scorecard (all twelve came within ~10%).
+- **Where the laser has no return is water.** The intensity grid is NaN on
+  open water, which outlined both ponds without guessing.
+- **Find the pads automatically.** Local relief (height minus a 15 m blur)
+  above 0.22 m, flat inside, 40–2500 m², gives the tees and the raised
+  greens; plotted back on the club map through the fit, they say which
+  green is which. Five greens and three tees were snapped this way
+  (`trace-kit/sonnertorp/snap.json`), with `trace-kit/pads.py`.
+- **The intensity and relief images are row-0-south.** Draw them through
+  `np.flipud` (relief.py does). An unflipped render cost a pass here.
+- **Lantmäteriet's aerial photos** (ortofoto, 0.16 m, CC BY 4.0 as EU High
+  Value Data) are listed at `https://api.lantmateriet.se/stac-bild/v1/search?bbox=W,S,E,N`
+  (allowed in the cloud environment since 2026-12-17): Sönnertorp has
+  flights of 2022, 2024 and 2026-04-23, as cloud-optimised GeoTIFFs on
+  dl1.lantmateriet.se. The owner's Geotorget login gets 403 on them: it
+  needs the product **Ortofoto Nedladdning** applied for on Geotorget too
+  (free). The `pub/…_thumbnail.jpg` previews need no login but are 256 px
+  for 2.5 km, too coarse to trace on. The same catalogue has a surface
+  model from the photos (`orto-dsm-cog`, "Sant ortofoto"). Reading the
+  GeoTIFFs needs `tifffile` and `imagecodecs` from PyPI.
+- **Two wind turbines stand on the south-west edge** (OSM nodes 2819396196
+  and 2819397050: Vestas V39, 60 m to the hub, 39 m rotor), about 60 m
+  from 1's green and by 4's tee. The game has no turbine prop yet: PLAN.md §0b.
+- The map draws no bunkers. Each green has one game bunker, front left or
+  right by turns, until a hole-by-hole source turns up.
+
+`tools/trace-kit/sonnertorp/` has the fit, the hole lines and
+`make-trace.py` (`python3 -I make-trace.py ../../traces/sonnertorp.json`).
+
