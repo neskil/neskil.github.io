@@ -217,6 +217,9 @@ body.compact-ui button.chip:hover, body.compact-ui a.chip:hover { background: va
         text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
     }
     body.compact-ui .pill-sm { padding: 0.26rem 0.5rem; }
+    /* The shadow is for chips over the course; the ☰ panel is solid and its
+       big labels read as smudged with it (the owner, v1.430.7). */
+    body.compact-ui .topbar-menu button.chip, body.compact-ui .topbar-menu a.chip { text-shadow: none; }
 }
 
 
