@@ -429,28 +429,26 @@ window.G3 = window.G3 || {};
         var LIC = [0x9eaa85, 0x939c7f, 0xaaa381];
         var HTH = [0x9c6e9c, 0xb084ae, 0x885c8a];
         var r = it.r || 1.6, i, a, rr, x, z, gy, s;
-        // Three low smooth bilberry/lingonberry scrub tufts (20-tri T.tuft).
-        for (i = 0; i < 3; i++) {
-            a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
-            x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
-            surface = groundAt(hole, x, z);
-            if (!surface || surface.pad.kind !== 'rough') continue;
-            gy = surface.y + 0.018;
-            s = 0.09 + rnd() * 0.08;
-            b.add(T.tuft, BIL[i % 3], x, gy + s * 0.24, z, s * 1.45, s * 0.48, s * 1.25, rnd() * 6.28);
+        // Group low bilberry leaves at the trunk, clear of the open rough.
+        a = rnd() * 6.283; rr = (0.13 + rnd() * 0.21) * r;
+        x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
+        surface = groundAt(hole, x, z);
+        if (surface && surface.pad.kind === 'rough' && b.bushes) {
+            b.bushes.push({ x: x, y: surface.y, z: z, s: 0.08 + rnd() * 0.10,
+                yaw: rnd() * 6.28, hex: BIL[(it.seed || 77) % 3] });
         }
         // Two pale silvery-cream reindeer lichen (renlav) cushions.
         for (i = 0; i < 2; i++) {
-            a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
+            a = rnd() * 6.283; rr = (0.13 + rnd() * 0.21) * r;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
-            s = 0.055 + rnd() * 0.075;
-            b.add(T.tuft, LIC[Math.floor(rnd() * 3)], x, surface.y + 0.018, z, s * 1.45, 0.022, s * 1.2, rnd() * 6.28);
+            s = 0.028 + rnd() * 0.032;
+            b.add(T.tuft, LIC[Math.floor(rnd() * 3)], x, surface.y + 0.01, z, s * 1.45, 0.012, s * 1.2, rnd() * 6.28);
         }
         // Small heather bells on a leafy stem, rooted in the rough.
         for (i = 0; i < 3; i++) {
-            a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
+            a = rnd() * 6.283; rr = (0.13 + rnd() * 0.21) * r;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
@@ -3069,7 +3067,7 @@ window.G3 = window.G3 || {};
         }
         var cell = hole.open && (hole.estate || (hole.dressing && hole.dressing.length > 60)) ? 48 : 0;
         var look = Object.assign({ name: themeName }, lookFor(themeName)), b = new Batch(cell), flat = new Batch(cell), i, it;
-        b.bushes = [];
+        b.bushes = flat.bushes = [];
         var real = G3.realHole && G3.realHole(hole), g0;
         for (i = 0; i < (hole.dressing || []).length; i++) {
             it = hole.dressing[i];
