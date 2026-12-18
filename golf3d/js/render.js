@@ -5586,6 +5586,7 @@
         if (!spec || !hole.open || !hole.fence || hole.stakes === false || hole.portal) return;
         var fences = P.fenceRects(hole), b = hole.bounds, reach = spec.reach || 30;
         var tee = hole.tee || { x: (b.minX + b.maxX) / 2, z: b.minZ };
+        var buildings = (hole.decor || []).filter(function (d) { return d.kind === 'farmhouse'; });
         var mix = woodsMix(hole);
         var density = (spec.density || 0.6) * mix.amount;
         var conifer = Math.max(0, Math.min(1, (spec.conifer === undefined ? 0.5 : spec.conifer) + mix.conifer));
@@ -5629,6 +5630,11 @@
                 want = density * Math.min(1, Math.max(0, (n - 0.3) * 3.2));
                 h3 = treeHash(x * 3.11 + 1.7, z * 2.29 - 7.3);
                 if (h3 >= want) continue;
+                // Keep the added woodland clear of roofs and their yards.
+                for (var bi = 0; bi < buildings.length; bi++) {
+                    if (Math.hypot(x - buildings[bi].x, z - buildings[bi].z) < 3.5) break;
+                }
+                if (bi < buildings.length) continue;
                 // On the ground wherever it is: the rough past the stakes,
                 // the bank, or the plain.
                 s = P.surfaceTop(hole, x, z);
