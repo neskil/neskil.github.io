@@ -290,7 +290,12 @@
             var step = s / opts.cells;
             var gx, gy, k, x, y, h, len, wide, ang;
 
-            thatch(g, s, opts.cover, opts.thatch);
+            if (opts.dense) {
+                // Continuous dark roots keep the bright soil out of the gaps.
+                // Only the tapered strokes reach the higher layers.
+                g.fillStyle = 'rgba(164,181,127,0.19)';
+                g.fillRect(0, 0, s, s);
+            } else thatch(g, s, opts.cover, opts.thatch);
 
             for (gy = 0; gy < opts.cells; gy++) {
                 for (gx = 0; gx < opts.cells; gx++) {
@@ -881,7 +886,14 @@
         get fin() { return extras.fin; },
         // Which blade sheet a surface wears. Two kinds grow; everything else
         // gets nothing back and grows nothing.
-        shellFor: function (kind) {
+        shellFor: function (kind, real) {
+            if (real && kind === 'rough') {
+                if (!extras.realRough) extras.realRough = dress(shellTexture(512, {
+                    cells: 75, per: 2, bias: 0.56, len: 18, grow: 28, wide: 0.105,
+                    comb: false, spread: Math.PI, dense: true
+                }));
+                return extras.realRough;
+            }
             return kind === 'rough' ? extras.roughShell : extras.greenShell;
         }
     };

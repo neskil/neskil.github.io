@@ -11093,25 +11093,24 @@
                     'Back to the red clubhouse. Pass the two left fairway traps, then keep the approach clear of the water and birches short right.')
             ],
             decor: [
-                hedge(62.46, -6.87, { w: 13, yaw: 1.31 }),
-                // Clubhouse 621 on the bank straight behind Green 9.
-                farmhouse(0.36, 5.79, { yaw: 0.11, variant: 2, scale: 0.28 }),
-                farmhouse(-5.71, 1.39, { yaw: 1.66, variant: 1, scale: 0.32 }),
-                farmhouse(-7.2, 15.33, { yaw: 1.65, variant: 1, scale: 0.32 }),
-                // Byvallen farmhouses & weathered timber log barn left of Hole 1.
-                farmhouse(33.95, -20.18, { yaw: 1.12, scale: 0.30 }),
-                farmhouse(37.43, -18.2, { yaw: 1.19, scale: 0.30 }),
-                farmhouse(40.82, -9.97, { yaw: 1.15, variant: 3, scale: 0.24 }),
-                farmhouse(64.87, -2.58, { yaw: 1.2, scale: 0.30 }), farmhouse(63.34, -5.01, { yaw: 1.25, variant: 1, scale: 0.30 }),
-                farmhouse(65.78, -8.84, { yaw: 1.71, scale: 0.30 }), farmhouse(65.12, -13.27, { yaw: 1.82, variant: 3, scale: 0.24 }),
-                farmhouse(69.01, 3.82, { yaw: 1.01, scale: 0.30 }), farmhouse(70, -15.66, { yaw: 1.35, scale: 0.30 }),
-                farmhouse(71.35, -5.02, { yaw: 1.79, variant: 1, scale: 0.30 }), farmhouse(71.67, 115.01, { variant: 1, scale: 0.30 }),
-                // Woodland maintenance barn between Holes 7 & 8 + red-roofed tee shelters.
-                farmhouse(23.81, 36.74, { yaw: 0.65, variant: 3, scale: 0.26 }),
-                farmhouse(2.74, -2.51, { yaw: 0.07, variant: 4, scale: 0.30 }),
-                farmhouse(70.2, 16.5, { yaw: 0.82, variant: 4, scale: 0.30 }),
-                farmhouse(59.31, 112.62, { yaw: 2.88, variant: 4, scale: 0.30 }),
-                farmhouse(47.87, 20.58, { yaw: 0.33, variant: 4, scale: 0.30 }),
+                // Approximate roof centres from the Byvallen laser returns,
+                // matched to the aerial and property map in the tee 1 frame.
+                // The old spline estimates in bake-sveg predate these fixes.
+                farmhouse(-0.18, 6.07, { yaw: 0.55, variant: 2, scale: 0.31 }),
+                // Farm west of the first fairway and its outbuildings.
+                farmhouse(35.51, -15.74, { yaw: 0.67, scale: 0.27 }),
+                farmhouse(36.48, -19.07, { yaw: -0.97, variant: 1, scale: 0.29 }),
+                farmhouse(33.83, -22.91, { yaw: 0.64, variant: 1, scale: 0.32 }),
+                farmhouse(32.37, -17.42, { yaw: -0.94, variant: 3, scale: 0.18 }),
+                farmhouse(39.28, -7.7, { yaw: -0.98, variant: 3, scale: 0.24 }),
+                // The northern farm lies beyond the power lines.
+                farmhouse(86.05, 8.85, { yaw: -0.18, scale: 0.30 }),
+                farmhouse(82.46, 8.26, { yaw: -0.18, variant: 1, scale: 0.24 }),
+                farmhouse(82.66, 13.26, { yaw: -0.16, variant: 3, scale: 0.16 }),
+                farmhouse(69.88, 8.5, { yaw: 0.35, scale: 0.20 }),
+                // Maintenance buildings at the end of the access track.
+                farmhouse(23.61, 31.17, { yaw: 1.1, variant: 3, scale: 0.32 }),
+                farmhouse(26.77, 33.54, { yaw: 0.48, variant: 3, scale: 0.15 }),
                 // White silage bales in the Byvallen hayfield left of Hole 1.
                 decor('bale', 28.77, -15.25), decor('bale', 32.46, -17.44),
                 decor('bale', 43.5, -15.53), decor('bale', 48.24, -15.35),
@@ -11141,9 +11140,7 @@
                 decor('svegpost', 43.33, 21.63, { yaw: -0.05, variant: 3 }),
                 decor('svegpost', 42.15, 76.54, { yaw: -3.1, variant: 3 }),
                 decor('svegpost', 16.25, 33.12, { yaw: -0.02, variant: 3 }),
-                decor('svegpost', 17.62, 75.81, { yaw: -2.92, variant: 3 }),
-                // The bush line left of the first green.
-                hedge(56.65, -9.47, { w: 5.4, yaw: -1.17 }), hedge(53.95, -15.94, { w: 5.2, yaw: -1.13, variant: 1 })
+                decor('svegpost', 17.62, 75.81, { yaw: -2.92, variant: 3 })
             ],
             // Invisible OB (estate.noStakes): farmland left of Hole 1, private
             // property left of Hole 2, and the far outer perimeter of the estate
