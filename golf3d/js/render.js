@@ -2777,7 +2777,7 @@
                    shape a hole is played on — the fairway's mown edge,
                    wandering through the rough (courses `mow`) — was the one
                    shape you could not see from anywhere. */
-                rough: shells('rough', TX.shellFor('rough'), theme.rough || '#3c6b34',
+                rough: shells('rough', TX.shellFor('rough', grassStyle === GRASS.real), theme.rough || '#3c6b34',
                     SHELL_LAYERS, traced ? TX.MOW_WIDE : 0, 0.6, theme.tallhed ? 2 : 0)
             },
             fins: {},
@@ -8204,7 +8204,16 @@
         var s = Math.max(B.hw, B.hd), i, mesh, geo, f;
         for (i = 0; i < 3; i++) {
             f = 1 - i * 0.32;
-            geo = new THREE.IcosahedronGeometry(s * f * (0.9 + a * 0.5), 0);
+            geo = new THREE.IcosahedronGeometry(s * f * (0.9 + a * 0.5), i ? 0 : 1);
+            // Chip the edges and shear the crown. Coincident vertices on
+            // adjacent faces must move together to keep the stone closed.
+            var p = geo.attributes.position;
+            for (var j = 0; j < p.count; j++) {
+                var x = p.getX(j), y = p.getY(j), z = p.getZ(j);
+                var r = 0.94 + 0.10 * Math.sin(x * 7 + y * 3 + a * 11) * Math.cos(z * 6 + b * 9);
+                p.setXYZ(j, x * r + y * 0.13, y * r, z * r);
+            }
+            geo.computeVertexNormals();
             geo.scale(1, 0.72 + b * 0.45, 1);
             stand(group, geo, R.surf.walls.rock,
                 B.cx + (i ? s * (a - 0.42) * (i === 1 ? 1.3 : -1.2) : 0),
@@ -15958,13 +15967,11 @@
     var _seat = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0 };
     var _wind = { x: 0.4, z: 0.9, speed: 0.5 };
 
-    /* How big the ball, the club at it and the trail behind it are drawn, as
-       a share of the mesh's size (which is the mini golf ball): the hole's own
-       ball (G3.ballR), so on a long hole a smaller one — the same size from
-       the tee to the cup, because it is the same size in the physics
-       (CONFIG.LONG_BALL). Nothing eases and nothing waits for the ball to
-       stop: there is no other size for it to go to. */
-    function lookFor(hole) { return G3.ballR(hole) / C.BALL_R; }
+    // Give the ball and address club the same visual enlargement on Home Turf.
+    // Physics, including cup entry, keeps the regulation ball radius.
+    function lookFor(hole) {
+        return G3.ballR(hole) / C.BALL_R * (G3.realHole(hole) ? 1.4 : 1);
+    }
     /* How far back the seat is, as a share of the mini golf seat: SEAT on a
        long hole, everywhere on it, so the ball keeps one share of the screen. */
     function seatLook(hole) {
@@ -16030,6 +16037,7 @@
         // On Home Turf that gap is a whole ball radius. Carry the *drawn* ball
         // and the club up to the turf or deck and ease off as it leaves the lie.
         if (G3.realHole(R.hole)) {
+            R.ball.position.y += C.BALL_R * s - G3.ballR(R.hole);
             var lie = P.surfaceTop(R.hole, pos.x, pos.z);
             if (lie && lie.pad.inlay) {
                 var lip = lie.pad.mat ? 0.047 : discLift(lie.pad);
@@ -16081,7 +16089,7 @@
             if (top && pos.y - br - top.y < br * 0.3) {
                 // The club in hand sets the height; frozen once the ball goes.
                 R.pegLift = R.aimClub === 'driver' ? PEG_DRIVER : PEG_LIFT;
-                R.peg.position.set(pos.x, R.ball.position.y - br + br * R.pegLift, pos.z);
+                R.peg.position.set(pos.x, R.ball.position.y - C.BALL_R * R.look + br * R.pegLift, pos.z);
                 R.peg.scale.setScalar(br);
                 R.peg.visible = R.pegSet = true;
             }
@@ -16178,7 +16186,8 @@
         // Test the drop against physics above, but part the grass at the
         // drawn ball. On Home Turf a lifted inlay can stand several ball
         // radii above the collision surface.
-        n.set(pos.x, R.ball.position.y - br, pos.z, br * NEST);
+        var drawn = C.BALL_R * R.look;
+        n.set(pos.x, R.ball.position.y - drawn, pos.z, drawn * NEST);
     }
 
     /* The line from the eye to the ball, cut see-through in the grass

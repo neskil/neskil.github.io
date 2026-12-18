@@ -431,14 +431,20 @@ window.G3 = window.G3 || {};
             s = 0.055 + rnd() * 0.075;
             b.add(T.tuft, LIC[Math.floor(rnd() * 3)], x, surface.y + 0.018, z, s * 1.45, 0.022, s * 1.2, rnd() * 6.28);
         }
-        // Three tiny dusty-lavender heather sprigs (8-tri T.head).
+        // Small heather bells on a leafy stem, rooted in the rough.
         for (i = 0; i < 3; i++) {
             a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
             s = 0.036 + rnd() * 0.026;
-            b.add(T.head, HTH[i % 3], x, surface.y + 0.042 + s * 0.35, z, s * 1.4, s * 0.65, s * 1.2, rnd() * 6.28);
+            var yaw = rnd() * 6.28;
+            b.add(T.tuft, BIL[i], x, surface.y + s * 0.62, z, s * 0.56, s * 0.8, s * 0.48, yaw);
+            for (var j = 0; j < 3; j++) {
+                var angle = yaw + j * 2.4;
+                b.add(T.blob, HTH[j], x + Math.cos(angle) * s * 0.19, surface.y + s * (1.18 + j * 0.23),
+                    z + Math.sin(angle) * s * 0.19, s * 0.19, s * 0.26, s * 0.18, angle);
+            }
         }
         // Occasional low mossy granite stone or weathered pine stump.
         if (rnd() < 0.34) {
@@ -449,7 +455,10 @@ window.G3 = window.G3 || {};
             gy = surface.y + 0.015;
             if (rnd() < 0.68) {
                 s = 0.09 + rnd() * 0.11;
-                b.add(T.tuft, 0x7e817a, x, gy + s * 0.28, z, s * 1.4, s * 0.60, s * 1.15, rnd() * 6.28);
+                var turn = rnd() * 6.28, stones = T.stones;
+                b.add(stones[(it.seed || 77) % stones.length], 0x73766e, x, gy + s * 0.15, z, s, s * 0.72, s * 0.82, turn);
+                b.add(stones[((it.seed || 77) + 2) % stones.length], 0x565e45, x + s * 0.76, gy, z + s * 0.32,
+                    s * 0.56, s * 0.46, s * 0.52, turn + 1.2);
             } else {
                 b.add(T.post, 0x6b533d, x, gy + 0.09, z, 0.13, 0.18, 0.13, rnd() * 6.28);
             }
