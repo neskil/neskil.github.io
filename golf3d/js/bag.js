@@ -4312,6 +4312,7 @@
 
         var at = bagSpot(camera, aspect);
         var depth = groundSafe(camera, at, B.cornerDepth || 1);
+        applyVisible();
         var cx = at.x * depth, cy = at.y * depth, cz = at.z * depth;
         var shutScale = BAG_SCALE * depth;
         put(B.rig, camera, cx, cy, cz, shutScale, TWIST * B.side, 0.1);
@@ -4451,7 +4452,14 @@
        its own ray towards the eye, at the same size on screen, until its
        foot clears the ground under it by a share of its height. */
     var _gs = new THREE.Vector3();
+    /* With the camera low and nearly level (a view dragged flat on Home
+       Turf) there is no depth at which the corner of the picture is clear of
+       the ground: pulled in to the floor it was still under the turf, clubs
+       standing in the grass with no bag (the owner, 2026-12-18). Then the
+       shut bag steps out of the picture (B.buried, applyVisible) and comes
+       back as the view tilts down; the club pill still names the club. */
     function groundSafe(camera, at, depth) {
+        B.buried = false;
         if (!B.groundAt || B.open01 > 0.002) return depth;
         _gs.set(at.x, at.y, at.z).applyQuaternion(camera.quaternion);
         var m = BAG_SCALE * 0.25, d = depth, i, g;
@@ -4460,7 +4468,8 @@
             if (g == null || !(m - _gs.y > 0)) break;
             var fit = (camera.position.y - g) / (m - _gs.y);
             if (!(fit < d)) break;
-            d = Math.max(0.1, fit);
+            if (fit < 0.12) { B.buried = true; break; }
+            d = fit;
         }
         return d;
     }
@@ -4491,7 +4500,12 @@
        that is meant to look like nobody is holding anything. */
     function setVisible(on) {
         if (!B.ready) return;
-        on = !!on;
+        B.want = !!on;
+        applyVisible();
+    }
+    // What the renderer asked for, less a shut bag with no room above the ground (groundSafe).
+    function applyVisible() {
+        var on = B.want !== false && !(B.buried && B.open01 <= 0.002 && !B.expanded);
         if (B.rig && B.rig.visible === on) return;
         if (B.rig) B.rig.visible = on;
         if (B.clubRig) B.clubRig.visible = on;
