@@ -368,17 +368,13 @@ window.G3 = window.G3 || {};
             return;
         }
         if (it.variant === 4) {
-            /* Svegs GK's signature yellow wooden bear tee markers (Härjedalen):
-               scaled cutout silhouette + yellow ball washer beside the right bear. */
-            var col = MARKER[4];
-            var tee = it.at || hole.tee;
-            var aim = it.at ? Math.atan2(tee.ux, tee.uz) : Math.atan2(hole.cup.x - tee.x, hole.cup.z - tee.z);
-            var side = (it.x - tee.x) * Math.cos(aim) - (it.z - tee.z) * Math.sin(aim);
-            var yaw = aim + (side > 0 ? -1 : 1) * Math.PI / 2;
-            // 0.7 m (the owner, v1.423.0: "the props too small there"; 0.29,
-            // knee-high, was 41 cm; 0.58 stood as tall as the club).
-            var s = Math.sin(yaw), c = Math.cos(yaw), K = 0.45;
-            var y0 = g.y + 0.025;
+            // Both wooden cutouts face down the hole. The highest point
+            // is the shoulder sphere at 0.24 + 0.045 in model coordinates.
+            var col = MARKER[4], tee = it.at || hole.tee;
+            var target = hole.aim || hole.cup;
+            var yaw = it.at ? it.yaw : Math.atan2(target.x - tee.x, target.z - tee.z);
+            var s = Math.sin(yaw), c = Math.cos(yaw), K = 0.20 / 0.285;
+            var y0 = g.y;
             function pt(along, yOff) { return [it.x + s * along * K, y0 + yOff * K, it.z + c * along * K]; }
             var p;
             p = pt(0.08, 0.07);  b.add(T.box, col, p[0], p[1], p[2], 0.045 * K, 0.14 * K, 0.06 * K, yaw);
@@ -389,12 +385,6 @@ window.G3 = window.G3 || {};
             p = pt(0.14, 0.20);  b.add(T.box, col, p[0], p[1], p[2], 0.046 * K, 0.085 * K, 0.095 * K, yaw, 0.22);
             p = pt(0.19, 0.185); b.add(T.box, col, p[0], p[1], p[2], 0.036 * K, 0.05 * K, 0.055 * K, yaw);
             p = pt(0.115, 0.255); b.add(T.ball, col, p[0], p[1], p[2], 0.022 * K, 0.024 * K, 0.024 * K, yaw);
-            if (side < 0) {
-                var wx = it.x + Math.sin(aim + Math.PI / 2) * 0.11;
-                var wz = it.z + Math.cos(aim + Math.PI / 2) * 0.11;
-                b.add(T.post, 0x3b3d3a, wx, g.y + 0.065, wz, 0.012, 0.13, 0.012);
-                b.add(T.ball, 0xe8c43a, wx, g.y + 0.13, wz, 0.026, 0.022, 0.026);
-            }
             return;
         }
         b.add(T.post, DARK, it.x, g.y + (top - g.y) / 2, it.z, 0.025, top - g.y, 0.025);
@@ -654,16 +644,14 @@ window.G3 = window.G3 || {};
         b.add(T.box, WOOD, p[0], y + 0.45, p[1], 1.9, 0.07, 0.36, yaw);              // seat
     }
 
-    /* Home Turf is life size (1 unit = CONFIG.LONG_M, 5.5 m), and the tee's
-       furniture is drawn at the long game's own scale: a cart 9 m tall
-       and a ball washer of 7 m. Each is drawn shrunk about its foot to the
-       size of the real thing (cart 1.8 m, washer 1.2 m, bin 0.85 m). */
-    var LIFE_SIZE = { cart: 0.2, washer: 0.17, bin: 0.25 };
-    function lifeSize(b, k, ox, oy, oz) {
+    // Local dimensions in metres. Convert around each prop's foot so
+    // surveyed positions and spacing stay in course coordinates.
+    var LIFE_SIZE = { cart: 1.1, washer: 1, bin: 1.3, bench: 1, shelter: 1, rake: 1, teemarker: 1 };
+    function lifeSize(b, k, ox, oy, oz, lift) {
         return {
             bushes: b.bushes,
             add: function (geo, hex, x, y, z, sx, sy, sz, yaw, pitch, roll) {
-                b.add(geo, hex, ox + (x - ox) * k, oy + (y - oy) * k, oz + (z - oz) * k,
+                b.add(geo, hex, ox + (x - ox) * k, oy + lift + (y - oy) * k, oz + (z - oz) * k,
                     sx * k, sy * k, sz * k, yaw, pitch, roll);
             }
         };
@@ -3049,7 +3037,11 @@ window.G3 = window.G3 || {};
             it = hole.dressing[i];
             if (it.kind === 'tallhed') tallhed(flat, hole, it, look);
             else if (real && LIFE_SIZE[it.kind]) {
-                if ((g0 = groundAt(hole, it.x, it.z))) BUILD[it.kind](lifeSize(b, LIFE_SIZE[it.kind], it.x, g0.y, it.z), hole, it, look);
+                g0 = groundAt(hole, it.x, it.z);
+                if (!g0) continue;
+                var lift = g0.pad.inlay ? G3.render.discLift(g0.pad) : 0;
+                var scale = LIFE_SIZE[it.kind] / G3.CONFIG.LONG_M;
+                BUILD[it.kind](lifeSize(b, scale, it.x, g0.y, it.z, lift), hole, it, look);
             } else if (BUILD[it.kind]) BUILD[it.kind](b, hole, it, look);
         }
         b.addTo(group, false, true);

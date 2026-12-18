@@ -11108,10 +11108,10 @@
                 farmhouse(71.35, -5.02, { yaw: 1.79, variant: 1, scale: 0.30 }), farmhouse(71.67, 115.01, { variant: 1, scale: 0.30 }),
                 // Woodland maintenance barn between Holes 7 & 8 + red-roofed tee shelters.
                 farmhouse(23.81, 36.74, { yaw: 0.65, variant: 3, scale: 0.26 }),
-                farmhouse(2.74, -2.51, { yaw: 0.07, variant: 4, scale: 0.30 }),
-                farmhouse(70.2, 16.5, { yaw: 0.82, variant: 4, scale: 0.30 }),
-                farmhouse(59.31, 112.62, { yaw: 2.88, variant: 4, scale: 0.30 }),
-                farmhouse(47.87, 20.58, { yaw: 0.33, variant: 4, scale: 0.30 }),
+                farmhouse(2.74, -2.51, { yaw: 0.07, variant: 4, scale: 1 / C.LONG_M }),
+                farmhouse(70.2, 16.5, { yaw: 0.82, variant: 4, scale: 1 / C.LONG_M }),
+                farmhouse(59.31, 112.62, { yaw: 2.88, variant: 4, scale: 1 / C.LONG_M }),
+                farmhouse(47.87, 20.58, { yaw: 0.33, variant: 4, scale: 1 / C.LONG_M }),
                 // White silage bales in the Byvallen hayfield left of Hole 1.
                 decor('bale', 28.77, -15.25), decor('bale', 32.46, -17.44),
                 decor('bale', 43.5, -15.53), decor('bale', 48.24, -15.35),
@@ -11470,11 +11470,11 @@
                 return pin(q.cup.x, q.cup.z, { variant: S.holes.indexOf(q), long: true, check: true, scale: C.REAL_PIN_M / (1.08 * C.LONG_M) });
             }).concat(S.decor)
         });
-        // Start each dogleg facing the landing area through the pines.
-        if (i === 2) h.aim = { x: 90.76, z: 47.07 };
-        if (i === 5) h.aim = { x: 51.73, z: 52.83 };
-        if (i === 6) h.aim = { x: 40.69, z: 50.4 };
-        if (i === 7) h.aim = { x: 23.98, z: 49.36 };
+        // Use the same landing line for the camera and the tee cutouts,
+        // including the tees seen from neighbouring holes.
+        var targets = { 2: { x: 90.76, z: 47.07 }, 5: { x: 51.73, z: 52.83 },
+            6: { x: 40.69, z: 50.4 }, 7: { x: 23.98, z: 49.36 } };
+        if (targets[i]) h.aim = targets[i];
         h.treeRows = G.treeRows;
         var mat = S.holes[1], tee = mat.tee;
         var aim = Math.atan2(mat.cup.x - tee.x, mat.cup.z - tee.z);
@@ -11490,10 +11490,13 @@
         h.dressing = (h.dressing || []).concat([].concat.apply([], S.holes.map(function (q, j) {
             if (j === i) return [];
             var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz);
-            var ux = dx / n, uz = dz / n;
+            var ux = dx / n, uz = dz / n, span = h.estate.teeSpan;
+            var target = targets[j] || q.cup;
             return [-1, 1].map(function (k) {
-                return { kind: 'teemarker', x: q.tee.x + uz * 1.05 * k + ux * 0.35, z: q.tee.z - ux * 1.05 * k + uz * 0.35,
-                    yaw: 0, variant: 4, at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz } };
+                return { kind: 'teemarker', x: q.tee.x + (uz * k + ux / 3) * span,
+                    z: q.tee.z + (-ux * k + uz / 3) * span,
+                    yaw: Math.atan2(target.x - q.tee.x, target.z - q.tee.z), variant: 4,
+                    at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz, teeSpan: span } };
             });
         })));
         // Tallhed forest floor accents around pines along the active hole's

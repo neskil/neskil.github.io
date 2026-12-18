@@ -20286,6 +20286,7 @@
         leafBushes: function (group, list) { return R.leafBushes(group, list); },
         grassLift: grassLift,
         // How tall a kind of grass stands on the hole being played (setGrass).
+        discLift: discLift,
         grassHeight: function (kind) { return SHELL_HEIGHT[kind] || 0; },
         pinScreen: pinScreen,
         screenAt: screenAt,
