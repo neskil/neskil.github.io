@@ -2256,7 +2256,8 @@
        out (alternate rows half a beat apart), tinted white to a soft orange
        as it steepens (the owner), the way golf sims mark a break. Each arrow moves
        inside its cell rather than the lattice sliding, which on a curving
-       green would shear further every second. Shares GREEN_GRID_VS. */
+       green would shear further every second. Home Turf uses shorter arrows
+       on a faint metre grid, including lines across flat areas. Shares GREEN_GRID_VS. */
     var GREEN_ARROW_FS = [
         'uniform float uTime;',
         'uniform float uStep;',
@@ -2279,6 +2280,27 @@
         '  vec2 gCoord = vWorldPos.xz / uStep;',
         '  float slopeMag = length(vSlope);',
         '  vec2 dn = -vSlope / max(slopeMag, 1e-4);',
+        '#ifdef REAL_GREEN',
+        '  vec2 aCoord = (vWorldPos.xz - uCup.xy) / uStep;',
+        '  vec2 aDeriv = max(fwidth(aCoord), vec2(1e-4));',
+        '  vec2 cell = fract(aCoord) - 0.5;',
+        '  vec2 gridPx = (0.5 - abs(cell)) / aDeriv;',
+        '  vec2 lines = (1.0 - smoothstep(vec2(0.0), vec2(1.1), gridPx))',
+        '             * (1.0 - smoothstep(vec2(0.06), vec2(0.18), aDeriv));',
+        '  float grid = 0.11 * max(lines.x, lines.y);',
+        '  float apx = max(aDeriv.x, aDeriv.y);',
+        '  float phase = fract(uTime * 0.48 + floor(aCoord.y) * 0.5);',
+        '  vec2 q = vec2(dot(cell, dn), dot(cell, vec2(-dn.y, dn.x)));',
+        '  float head = mix(0.10, 0.34, phase);',
+        '  float tail = head - 0.44;',
+        '  float hw = max(0.008, 0.58 * dot(abs(dn.yx), aDeriv));',
+        '  float dT = ggSeg(q, vec2(tail, 0.0), vec2(head, 0.0));',
+        '  float trail = (1.0 - smoothstep(0.0, 2.0 * hw, dT)) * smoothstep(tail, head, q.x);',
+        '  float tip = 1.0 - smoothstep(0.0, 2.2 * hw, ggChev(q, head, 0.09, 0.055));',
+        '  float show = smoothstep(0.002, 0.009, slopeMag) * (1.0 - smoothstep(0.06, 0.14, apx));',
+        '  float arrow = max(trail, tip) * show * (0.45 + 0.55 * sin(phase * 3.14159));',
+        '  float arrowA = max(grid, arrow * mix(0.42, 0.62, smoothstep(0.01, 0.05, slopeMag)));',
+        '#else',
         '  vec2 aCoord = gCoord / 3.0;',
         '  vec2 aDeriv = max(fwidth(aCoord), vec2(1e-4));',
         '  float apx = max(aDeriv.x, aDeriv.y);',
@@ -2298,12 +2320,13 @@
         '  float show = smoothstep(0.012, 0.032, slopeMag);',
         '  float farFade = 1.0 - smoothstep(0.04, 0.08, apx);',
         '  float arrow = a1 * show * farFade * sin(phase * 3.14159);',
+        '  float arrowA = min(0.32, arrow * mix(0.16, 0.30, smoothstep(0.03, 0.10, slopeMag)));',
+        '#endif',
         '  float cupMask = smoothstep(uCup.z * 1.2, uCup.z * 1.9, length(vWorldPos.xz - uCup.xy));',
         '  float edgeMask = smoothstep(0.12, 0.95, vEdge);',
         '  float camDist = distance(cameraPosition, vWorldPos);',
         '  float distMask = 1.0 - smoothstep(uMaxDist * 0.48, uMaxDist, camDist);',
-        '  float arrowA = arrow * mix(0.16, 0.30, smoothstep(0.03, 0.10, slopeMag));',
-        '  float alpha = min(0.32, arrowA) * cupMask * edgeMask * distMask * uAlpha;',
+        '  float alpha = arrowA * cupMask * edgeMask * distMask * uAlpha;',
         '  if (alpha < 0.004) discard;',
         '  vec3 col = mix(vec3(0.96, 0.97, 0.94), vec3(1.0, 0.62, 0.30), smoothstep(0.03, 0.11, slopeMag));',
         '  gl_FragColor = vec4(col, alpha);',

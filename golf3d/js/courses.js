@@ -11077,7 +11077,7 @@
         return {
             red: { x: 60.05, z: 4.15 },
             holes: [
-                hole(1, 4, 3, 0, [54.69, 0, 3.6, 3.8], 1, -1.1, 0.22,
+                hole(1, 4, 3, 0, [54.69, 0, 3.2, 3.4], 1, -1.1, 0.22,
                     'Climb the blind meadow crest. Drive right of the birches to open up the approach past the hollow and the two left bunkers.'),
                 hole(2, 3, 59.04, 1.39, [68.64, 18.7, 3.1, 3.2], 0.7, 0.9, 0.10,
                     'From the mat, thread the pines and carry the shoulder hiding the green. One trap short, two behind and out of bounds on the left.'),
