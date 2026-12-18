@@ -318,8 +318,9 @@ on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
     First published with Sönnertorps GK in v1.426.1.
     The v1.424.1 merge passed 1,554 putt checks over all 111 Home Turf holes.
 13. ~~**The turn back to a missed putt is far too slow**~~ — v1.426.2:
-    putts turn on `LONG_CAM.FLY.PUTT_TURN_MAX/ACC` (3 rad/s, 6 rad/s²;
-    a 180° in about 1.5 s, was 5 s), long shots keep the flight's caps.
+    putts turn on `LONG_CAM.FLY.PUTT_TURN_MAX/ACC` (3 rad/s, 6 rad/s² in v1.426.2, 4.5 and 10 from v1.430.8 — and
+    any Home Turf shot struck within `LONG_CAM.NEAR` of the cup, a chip
+    included, turns back on them; a 180° took about 1.5 s, was 5 s), long shots keep the flight's caps.
 14. ~~**No green read on real greens**~~ — v1.427.0: `GREEN_READ_REAL`
     scales the arrow lattice (one per ~6 m, was ~38 m). ~~**Short shots
     stop dead**~~ — `REAL_STOP_SPEED` (0.22 m/s, was 1.3 m/s).

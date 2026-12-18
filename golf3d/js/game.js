@@ -1190,7 +1190,14 @@
         aimTurn = null;
         state.rollTurnRate = 0;
         // A putt that misses turns round on PUTT_TURN_MAX, not the flight cap.
-        state.puttTurn = state.club && state.club.id === 'putter';
+        /* …and so does any shot struck close to the hole on Home Turf (the
+           owner, 2026-12-18: faster rotation for the default camera close to
+           the hole when it pivots): a chip from the apron turns back to the
+           flag at the putt's pace too. */
+        var sb = state.world.ball, sh = state.world.hole;
+        state.puttTurn = !!(state.club && state.club.id === 'putter') ||
+            !!(sh && sh.cup && G3.realHole(sh) &&
+               Math.hypot(sb.x - sh.cup.x, sb.z - sh.cup.z) * G3.distance.scale(sh) < ((C.LONG_CAM || {}).NEAR || 35));
         simAcc = 0;
         // The ball's path through this shot, for the drop (penalty card).
         var tb = state.world.ball;
