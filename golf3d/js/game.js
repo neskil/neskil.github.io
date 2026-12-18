@@ -2494,42 +2494,25 @@
         placeSwingCard();
     }
 
-    /* At the top of the course, under the topbar and the View row — whichever
-       of them reaches lower, since either can float over the stage or stand
-       above it depending on the layout. It used to sit just over the
-       controls, where on a phone it covered the bag and the foot of the
-       lane; up here it is out of the thumb's way and over sky and far
-       fairway, which is what the eye is on while the ball is in the air. */
+    /* On the swipe pad (style.css `.swing-card`): it is a child of the lane, so
+       it goes where the lane goes and there is nothing to measure. It used to
+       hang at the top of the course under the topbar, where on a phone it
+       covered the aim marker and the line the player was about to read — the
+       owner (v1.431.0): "it looks so busy and you don't see where you aiming".
+       The lane wears `carded` while it is up, which puts the pad's scale and cue
+       away; a touch on the pad is `onSwipeDown`, which puts the card away and
+       draws the scale back. */
     function placeSwingCard() {
         var card = $('swing-card');
         if (card.hidden) return;
-        var stage = $('stage').getBoundingClientRect();
-        var low = stage.top;
-        // The hole's own panel too, when it is open: it hangs off the topbar
-        // over the course, and the card used to come up underneath it.
-        ['.topbar', '#viewctl', '#hud-detail', '#lm'].forEach(function (sel) {
-            var el = document.querySelector(sel);
-            if (!el || el.hidden || !el.offsetParent) return;
-            var r = el.getBoundingClientRect();
-            if (r.height && r.bottom > low && r.bottom < stage.top + stage.height * 0.4) low = r.bottom;
-        });
-        card.style.top = Math.round(low - stage.top + 10) + 'px';
-        /* A message said while the card is up — "Water — one-stroke
-           penalty", say — goes under the card rather than across it. The
-           toast's own place is a fixed height that, on a phone, is the
-           middle of the card's rows. */
-        // Off the layout, not the screen: the card slides in from 8px up
-        // (`cardIn`), and measured mid-slide it ends short of where it lands.
-        var bottom = card.offsetTop + card.offsetHeight;
-        $('stage').style.setProperty('--card-bottom', Math.round(bottom + 8) + 'px');
-        $('stage').classList.add('card-up');
+        $('swipe').classList.add('carded');
     }
 
     function hideSwingCard() {
         clearTimeout(cardFade);
         $('swing-card').hidden = true;
         $('swing-card').classList.remove('fading');
-        $('stage').classList.remove('card-up');
+        $('swipe').classList.remove('carded');
     }
 
     /* The same, eased out rather than cut. The toast's place under the card
@@ -2540,7 +2523,6 @@
         var card = $('swing-card');
         if (card.hidden || card.classList.contains('fading')) return;
         card.classList.add('fading');
-        $('stage').classList.remove('card-up');
         cardFade = setTimeout(hideSwingCard, 400);
     }
 
@@ -2949,13 +2931,10 @@
             left = lr.left - stage.left + lr.width / 2 - w / 2;
             top = lr.top - stage.top - h - 14;
         }
-        /* Never over the stroke card: a tip is that card's summary, so it
-           takes its place; a tutorial step waits under it instead. */
-        var card = $('swing-card'), floor = 70;
+        /* The stroke card is on the pad, which is where this stands over: a
+           tip is that card's summary, so it takes its place. */
+        var floor = 70;
         if (lesson) fadeSwingCard();
-        else if (!card.hidden && !card.classList.contains('fading')) {
-            floor = Math.max(floor, card.getBoundingClientRect().bottom - stage.top + 8);
-        }
         left = Math.round(Math.max(10, Math.min(stage.width - w - 10, left)));
         top = Math.round(Math.max(floor, top));
         coach.style.left = left + 'px';
@@ -5371,13 +5350,11 @@
             pinTag.turn = rt;
             pinTag.el.style.setProperty('--pin-turn', rt + 'deg');
         }
-        // The thread, on a real course, when the tag sits over the flag and
-        // the hole is far enough below the tag's point to be worth one.
-        var foot = real && p.ahead && turn === 0 && R.screenAt ? R.screenAt(hole.cup.x, hole.cup.y, hole.cup.z) : null;
-        var top = ry + th + 7;
-        if (foot && foot.ahead && foot.y - top > 14 && foot.y < p.h - 120) {
-            pinLead(true, Math.round(foot.x), top, Math.round(foot.y - top));
-        } else pinLead(false);
+        /* No thread down to the hole any more (the owner, v1.431.0: "I don't
+           like the line down to the hole covering the real flag render"): the
+           tag is a small compass-style marker and the flag is left bare.
+           `pinLead` stays for the next person who wants one. */
+        pinLead(false);
     }
     function pinLead(on, x, y, h) {
         if (!pinTag || !pinTag.lead) return;
@@ -6201,8 +6178,8 @@
                     look.pitch = R.cam.pitch;
                     aimTurn = null;
                 }
-                // Aiming the next one: the last one's card has had its turn.
-                if (state.phase === 'aim') fadeSwingCard();
+                // The card is on the pad now, out of the aim's way: it stays
+                // until the pad is touched (`onSwipeDown`).
                 look.x = e.clientX;
                 look.y = e.clientY;
                 look.fine = state.phase === 'aim' && realPutt();
@@ -6386,7 +6363,6 @@
 
     function nudgeAim(by) {
         if (!state || state.phase !== 'aim' || gate) return;
-        fadeSwingCard();
         state.aim.yaw += by * (realPutt() ? C.REAL_PUTT.LINE : 1);
         hintDid('aim');
     }
@@ -12531,13 +12507,6 @@
         $('btn-pad').addEventListener('click', function () { movePad(); });
         syncPadNow();
         $('swipe').addEventListener('pointerdown', onSwipeDown);
-        // The swing card is read, then tapped away (showSwingCard). Taken here
-        // so the tap does not also land on the course and turn the aim.
-        $('swing-card').addEventListener('pointerdown', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            hideSwingCard();
-        });
         $('swipe').addEventListener('pointermove', onSwipeMove);
         $('swipe').addEventListener('pointerup', onSwipeUp);
         $('swipe').addEventListener('pointercancel', onSwipeUp);
