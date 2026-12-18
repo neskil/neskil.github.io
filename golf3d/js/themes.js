@@ -385,15 +385,6 @@
             relief: 2.8,
             water: 0x2a5f78,
             side: '#786c4d',
-            fringe: {
-                shrubs: [
-                    { shape: 'bush', colour: 0x3a522a, size: 0.50 },
-                    { shape: 'heather', colour: 0x8f6690, size: 0.45 },
-                    { shape: 'tussock', colour: 0xb6a976, size: 0.42 },
-                    { shape: 'bush', colour: 0x4a5e32, size: 0.45 }
-                ],
-                trees: 0.18, conifer: 1, leaf: [0x2f4d2f, 0x3e5e36], density: 0.65
-            },
             woods: { density: 0.56, conifer: 1, pine: true, h: [3.2, 5.2], reach: 58,
                 leaf: [0x2d4a2d, 0x385733, 0x446438, 0x26422a] },
             range: { peak: 18, depth: 115, gap: 22, rise: 32, soft: true, scale: 1.4, snowline: 99, treeline: 0.58,

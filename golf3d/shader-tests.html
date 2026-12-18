@@ -2020,9 +2020,11 @@
                 var wSveg = P.createWorld(sh0, sh0.tee, 0);
                 R.frame(0.016, wSveg, null);
                 var drawnY = R.state.ball.position.y;
+                var drawnRadius = G3.CONFIG.BALL_R * R.state.ball.scale.x;
+                assert('Home Turf enlarges the visible ball within the cup', drawnRadius > G3.ballR(sh0) && drawnRadius < R.state.cupR);
                 assert('Sveg tee grass parts at the raised ball, above the collision surface',
                     drawnY > wSveg.ball.y && R.state.nest.value.w > 0 &&
-                    Math.abs(R.state.nest.value.y + G3.ballR(sh0) - drawnY) < 1e-6);
+                    Math.abs(R.state.nest.value.y + drawnRadius - drawnY) < 1e-6);
                 var rimLayers = new Set();
                 R.state.shells.forEach(function (s) {
                     var attr = s.mesh.geometry.attributes.fwyRim;
