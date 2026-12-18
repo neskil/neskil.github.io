@@ -16084,7 +16084,17 @@
         R.scene.add(g);
         return g;
     }
+    /* Where the club is addressed on Home Turf: the drawn ball, less the
+       peg. A teed ball stands PEG_DRIVER radii off the turf, and a club
+       soled at the ball's underside hovered there, level with the ball and
+       hiding it from the seat behind (the owner's screenshot, v1.430.7).
+       The sole goes on the turf and the ball sits up over the crown. */
+    var _addr = new THREE.Vector3();
+    function addressAt() {
+        return _addr.copy(R.ball.position).setY(R.ball.position.y - (R.pegNow || 0));
+    }
     function teePeg(pos) {
+        R.pegNow = 0;
         var hole = R.hole, tee = hole && hole.tee;
         if (!R.peg) R.peg = buildPeg();
         if (R.pegFor !== hole) { R.pegFor = hole; R.pegSet = false; R.peg.visible = false; }
@@ -16103,7 +16113,8 @@
             }
         }
         if (R.pegSet && away < PEG_EASE) {
-            R.ball.position.y += br * R.pegLift * (1 - away / PEG_EASE);
+            R.pegNow = br * R.pegLift * (1 - away / PEG_EASE);
+            R.ball.position.y += R.pegNow;
         }
     }
 
@@ -19612,7 +19623,7 @@
             // And the club in hand, behind the ball (bag.js `address`).
             G3.bag.addressUpdate(dt, !!(aim && aim.show && !world.moving && !world.sunk) && !R.fold.on &&
                 !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight',
-                G3.realHole(world.hole) ? R.ball.position : world.ball, aim ? aim.yaw : 0, R.camera, R.look, G3.realHole(world.hole));
+                G3.realHole(world.hole) ? addressAt() : world.ball, aim ? aim.yaw : 0, R.camera, R.look, G3.realHole(world.hole));
             var open01 = G3.bag.state.open01;
             if (R.fx && open01 > 0.002) front = { k: open01, dim: BACK_DIM, layer: G3.bag.LAYER, lights: passLights };
             /* And the course's own light goes down as the clubs come out.
