@@ -3655,6 +3655,10 @@
             }
         }
 
+        // Sveg already has mapped buildings and pine scrub. Leave its open
+        // fields clear of generated shrubs, boundary walls and shelters.
+        if (h.estate && h.estate.course === 'sveg') return out;
+
         /* Scrub, out in the country past the stakes: the one thing in here
            with any height to it, so the one thing kept entirely out of
            bounds. */
