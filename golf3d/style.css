@@ -216,8 +216,6 @@ body.compact-ui button.chip:hover, body.compact-ui a.chip:hover { background: va
     body.compact-ui .pill, body.compact-ui button.chip, body.compact-ui a.chip, body.compact-ui .stage-hud {
         text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
     }
-    /* The map is in ☰ too; on a phone its pill is the one the row can lose. */
-    body.compact-ui #btn-map-quick { display: none; }
     body.compact-ui .pill-sm { padding: 0.26rem 0.5rem; }
 }
 

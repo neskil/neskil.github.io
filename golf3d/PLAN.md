@@ -334,7 +334,9 @@ on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
     (`REPLAY.REAL`), and an eagle or better gets the celebration.
 17. ~~**Too much chrome over the course on a phone**~~ — v1.430.2: see-through
     chips, pills, figures and flag tag, a lighter bar scrim and swipe lane,
-    the tag 20 px over the stick (was 8), the Map pill only in ☰.
+    the tag 20 px over the stick (was 8). (Hiding the Map pill was tried and
+    undone in v1.430.7: the phone row is a five-column grid, and Slope
+    stretched into Map's slot.)
 18. ~~**Short putts use too little of the swing.**~~ v1.430.3 gives the
     Home Turf putter a fixed curve across all holes. On a level green the
     flag sits at 25%, 36% and 60% of the full backswing for 1, 2 and 5 m.

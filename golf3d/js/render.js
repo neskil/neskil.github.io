@@ -16700,7 +16700,12 @@
         // Scale the clearance to the short seat. A rise of a few centimetres
         // behind the ball used to lift the eye several metres above the shot.
         var real = G3.realHole(hole);
-        var clearance = real ? 0.12 : SIGHT_CLEAR;
+        /* 0.12 (66 cm) until v1.430.7: on a sidehill in Sveg's rough that
+           held the eye a metre up, 4 m back, so the view could not be dragged
+           flatter than 15° down (the owner, 2026-12-18: "Can't tilt the camera
+           more than this. Something is blocking me"). 0.02 is 11 cm; the
+           ball itself is kept in sight by the second pass below. */
+        var clearance = real ? 0.02 : SIGHT_CLEAR;
         for (i = 1; i <= 8; i++) {
             s = i / 9;
             g = P.surfaceTop(hole, tx + (px - tx) * s, tz + (pz - tz) * s);
@@ -17104,6 +17109,12 @@
             var lead = seatLead(hole, ball), LS = C.LONG_SEAT;
             var svegCam = hole.estate && hole.estate.course === 'sveg';
             var greenLift = G3.longHole(hole) ? (LS.GREEN_LIFT || 0) * (1 - lead) : 0;
+            /* On Home Turf the green's extra tilt gives way to a drag: added
+               whole at the default pitch (0.46) and fading out as the player
+               flattens the view, so the seat no longer stops 12° down near
+               the green (the owner, 2026-12-18: "Can't tilt the camera more
+               than this. Something is blocking me"). */
+            if (real) greenLift *= Math.max(0, Math.min(1, c.pitch / 0.46));
             var drop = svegCam ? Math.min(0.84, LS.DROP + 0.24) : LS.DROP;
             var pitch = Math.min(1.25, c.pitch * (1 - drop * lead) + greenLift);
             // Leave room down the line, but never aim past the ball on a
