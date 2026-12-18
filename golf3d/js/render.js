@@ -14336,9 +14336,10 @@
            arrow every 3.45 units) left one arrow on a real green or none,
            and the 0.85-unit edge fade ate most of the rest (the owner,
            2026-12-17: "missing the effect to show how the green is rising
-           and falling"). GREEN_READ_REAL scales the lattice, the mesh and the
-           fade together. */
-        var gk = G3.realHole(hole) ? C.GREEN_READ_REAL : 1;
+           and falling"). Scale mesh sampling and edge fade independently
+           of the metre grid so spacing never changes the sampled slope. */
+        var real = G3.realHole(hole);
+        var gk = real ? C.GREEN_READ_REAL : 1;
         var eps = 0.15 * gk, fDist = 0.85 * gk;
         for (i = 0; i < greens.length; i++) {
             p = greens[i];
@@ -14395,7 +14396,7 @@
                 }
             }
         }
-        if (!idx.length || maxSlope < 0.008) return;
+        if (!idx.length || (!real && maxSlope < 0.008)) return;
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.setAttribute('aSlope', new THREE.Float32BufferAttribute(slp, 2));
@@ -14403,11 +14404,12 @@
         geo.setIndex(idx);
         var longH = G3.longHole(hole);
         var mat = new THREE.ShaderMaterial({
+            defines: real ? { REAL_GREEN: 1 } : {},
             vertexShader: G3.shaders.GREEN_GRID_VS,
             fragmentShader: (longH && G3.shaders.GREEN_ARROW_FS) || G3.shaders.GREEN_GRID_FS,
             uniforms: {
                 uTime: { value: R.clock || 0 },
-                uStep: { value: (longH ? 1.15 : 0.95) * gk },
+                uStep: { value: real ? 1 / C.LONG_M : longH ? 1.15 : 0.95 },
                 uCup: { value: new THREE.Vector3(hole.cup.x, hole.cup.z, R.cupR || G3.holeR(hole)) },
                 uMaxDist: { value: longH ? 58.0 : 28.0 },
                 uAlpha: { value: 0 }
