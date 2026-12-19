@@ -7286,7 +7286,7 @@
         if ($('about-dev-pill')) $('about-dev-pill').hidden = !dev;
         if ($('about-dev-box')) $('about-dev-box').hidden = !dev;
         if ($('btn-about')) $('btn-about').classList.toggle('on', dev);
-        if ($('btn-dev')) $('btn-dev').classList.toggle('on', dev);
+        // Not lit when on: it is a quiet row now, not a gold plate.
         if (!dev) closeDev();
         syncForgeChip();
     }
@@ -7355,6 +7355,8 @@
         }
         $('dev-sub').textContent = sub;
         $('dev-sub').hidden = !sub;
+        // Out of sight until it is on: five taps on About's version (onDevTap).
+        $('btn-dev').hidden = !dev;
     }
     function playForge(i) {
         closeDev();
