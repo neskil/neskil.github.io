@@ -280,19 +280,32 @@ window.G3 = window.G3 || {};
         var rnd = seeded(it.seed), pal = look.flowers[it.variant % look.flowers.length];
         var pl = patchPlane(hole, it.x, it.z);
         if (!pl) return;
+        var real = G3.realHole && G3.realHole(hole);
+        var k = real ? 1 / G3.CONFIG.LONG_M : 1;
+        var spread = real ? it.r * 0.32 : it.r;
+        var roughH = real
+            ? ((G3.render && G3.render.grassHeight && G3.render.grassHeight('rough')) || 0.042)
+            : MAT.rough;
         var n = Math.round(it.r * it.r * 18), i, a, rr, ox, oz, x, z, gy, h, top;
         for (i = 0; i < n; i++) {
             a = rnd() * Math.PI * 2;
-            rr = Math.sqrt(rnd()) * it.r;
+            rr = Math.sqrt(rnd()) * spread;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;
             gy = pl.y + ox * pl.dx + oz * pl.dz;
             // Taller in the middle of a clump than at its edge, and every one
             // standing clear of the rough it grows in.
-            h = MAT.rough + 0.06 + 0.16 * (1 - rr / it.r) * rnd() + 0.05 * rnd();
-            b.add(T.stem, STEM, x, gy + h / 2 - 0.02, z, 0.011, h, 0.011, 0, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3);
-            top = gy + h;
-            b.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.06, 0.03, 0.06, rnd() * 6.28);
+            if (real) {
+                h = roughH + (0.04 + 0.14 * (1 - rr / spread) * rnd() + 0.04 * rnd()) * k;
+                b.add(T.stem, STEM, x, gy + h / 2 - 0.005, z, 0.0014, h, 0.0014, 0, (rnd() - 0.5) * 0.35, (rnd() - 0.5) * 0.35);
+                top = gy + h;
+                b.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.0065, 0.0045, 0.0065, rnd() * 6.28);
+            } else {
+                h = roughH + 0.06 + 0.16 * (1 - rr / it.r) * rnd() + 0.05 * rnd();
+                b.add(T.stem, STEM, x, gy + h / 2 - 0.02, z, 0.011, h, 0.011, 0, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3);
+                top = gy + h;
+                b.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.06, 0.03, 0.06, rnd() * 6.28);
+            }
         }
     }
 
