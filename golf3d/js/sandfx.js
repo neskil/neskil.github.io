@@ -41,7 +41,7 @@
 
     // The sand texture's base (textures.js), and either side of it: grains in
     // the sun come up lighter than the floor they left, grains in shadow darker.
-    var SAND = [0xb9 / 255, 0x9b / 255, 0x68 / 255];
+    var SAND = [0xc4 / 255, 0xc0 / 255, 0xb7 / 255];
 
     var S = {
         ready: false,

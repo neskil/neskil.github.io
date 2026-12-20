@@ -326,90 +326,112 @@
         });
     }
 
-    /* Sand, raked.
+    /* Sand, fine silica bunker sand.
 
-       The first version of this was a flat wash of #d8c391 with white grit
-       thrown at it, and on the screen it was not sand — it was paper. Two
-       things were missing and both of them are about light rather than colour.
-
-       A bunker is *raked*, and the furrows are the only thing at a scale the
-       eye can measure: without them there is nothing in the picture to say how
-       big the sand is or which way it faces, and a dished floor and a flat one
-       look identical. They are drawn as a wave rather than as straight lines,
-       because a rake follows the shape of the bunker and a ruled grating reads
-       as corduroy.
-
-       And it was too *pale*. The palette here is written in sRGB and handed to
-       three.js as if it were linear (render.js says why), so a light sand
-       arrives on screen lighter still and clips to white — which is what threw
-       away the shading on every slope cut into it. The base is a couple of
-       stops down from where it was and the grit does the rest; the sand ends
-       up the same brightness it always looked and now has somewhere to go when
-       the light falls off it. */
+       Clean pale ivory-quartz sand with delicate fine-raked grooming and dense
+       micro-grain — high enough in value to read as bright white-cream golf
+       bunker sand while keeping ~16% headroom below white so concave bowl
+       shading, lip contact shadow, and sunlight across the dish still read
+       clearly. Soft wrapped tonal patches break up tiling on big bunkers. */
     function sandTexture() {
-        return canvasTex(128, function (g, s) {
-            var n, i, x, y;
-            g.fillStyle = '#b99b68';
+        return canvasTex(256, function (g, s) {
+            var n, i, x, y, dx, dy, r, px, py, grd;
+            g.fillStyle = '#c4c0b7';
             g.fillRect(0, 0, s, s);
-            // The furrows: eight per tile, which at SCALE.sand is a pass of the
-            // rake every twenty-five centimetres.
-            for (i = 0; i < 8; i++) {
-                y = (i + 0.5) * s / 8;
+            // Soft broad tonal patches (wrapped seamlessly) so big basins never
+            // read as flat paper or a repeating grid.
+            for (n = 0; n < 18; n++) {
+                px = Math.random() * s; py = Math.random() * s;
+                r = 26 + Math.random() * 42;
+                var light = n % 2 === 0;
+                for (dx = -s; dx <= s; dx += s) {
+                    for (dy = -s; dy <= s; dy += s) {
+                        if (px + dx + r < 0 || px + dx - r > s || py + dy + r < 0 || py + dy - r > s) continue;
+                        grd = g.createRadialGradient(px + dx, py + dy, 0, px + dx, py + dy, r);
+                        grd.addColorStop(0, light ? 'rgba(255,253,248,0.10)' : 'rgba(142,136,125,0.10)');
+                        grd.addColorStop(1, light ? 'rgba(255,253,248,0)' : 'rgba(142,136,125,0)');
+                        g.fillStyle = grd;
+                        g.beginPath();
+                        g.arc(px + dx, py + dy, r, 0, Math.PI * 2);
+                        g.fill();
+                    }
+                }
+            }
+            // Delicate, subtle groomed rake ripples: fine enough to read as
+            // freshly brushed sand rather than coarse mud furrows.
+            for (i = 0; i < 12; i++) {
+                y = (i + 0.5) * s / 12;
                 g.beginPath();
                 for (x = 0; x <= s; x += 4) {
-                    var wob = Math.sin(x / s * Math.PI * 2 + i) * 2.2 +
-                              Math.sin(x / s * Math.PI * 6 + i * 2.3) * 1.1;
+                    var wob = Math.sin(x / s * Math.PI * 2 + i * 0.9) * 2.4 +
+                              Math.sin(x / s * Math.PI * 4 + i * 2.1) * 1.0;
                     if (x === 0) g.moveTo(x, y + wob); else g.lineTo(x, y + wob);
                 }
-                g.strokeStyle = 'rgba(96,74,42,0.30)';
-                g.lineWidth = 3;
+                g.strokeStyle = 'rgba(136,130,118,0.09)';
+                g.lineWidth = 2.2;
                 g.stroke();
-                g.strokeStyle = 'rgba(255,238,200,0.30)';
-                g.lineWidth = 2;
-                g.translate(0, 3);
+                g.strokeStyle = 'rgba(255,253,248,0.11)';
+                g.lineWidth = 1.6;
+                g.translate(0, 2.2);
                 g.stroke();
                 g.setTransform(1, 0, 0, 1, 0, 0);
             }
-            for (n = 0; n < 5200; n++) {
-                g.fillStyle = Math.random() < 0.5
-                    ? 'rgba(255,246,222,0.30)' : 'rgba(120,92,48,0.26)';
-                g.fillRect(Math.random() * s, Math.random() * s, 1.5, 1.5);
+            // Fine quartz mineral grain written directly to ImageData (orders of
+            // magnitude faster than thousands of fillRect calls on theme switches).
+            var img = g.getImageData(0, 0, s, s), d = img.data, k, j, u;
+            for (k = 0; k < d.length; k += 4) {
+                u = Math.random();
+                if (u < 0.24) {
+                    j = 12 + (Math.random() * 14 | 0);
+                    d[k] = Math.min(255, d[k] + j);
+                    d[k + 1] = Math.min(255, d[k + 1] + j);
+                    d[k + 2] = Math.min(255, d[k + 2] + j - 1);
+                } else if (u < 0.48) {
+                    j = 10 + (Math.random() * 14 | 0);
+                    d[k] = Math.max(0, d[k] - j);
+                    d[k + 1] = Math.max(0, d[k + 1] - j);
+                    d[k + 2] = Math.max(0, d[k + 2] - j - 2);
+                } else if (u < 0.56) {
+                    d[k] = Math.max(0, d[k] - 6);
+                    d[k + 1] = Math.max(0, d[k + 1] - 9);
+                    d[k + 2] = Math.max(0, d[k + 2] - 14);
+                }
             }
+            g.putImageData(img, 0, 0);
         });
     }
 
-    /* And the same furrows as a height field, so the sun rakes across them
-       instead of lying on a picture of them. Grey is flat; the light side of
-       each furrow is the ridge and the dark side the trough. Grain goes in
-       too, finer and weaker, which is what stops a bunker looking like a
-       moulded plastic tray under a low sun. */
+    /* Matching fine sand height field: soft groomed micro-waves and crisp fine
+       mineral grain so sunlight catches the curved basin with a velvety
+       sheen instead of harsh dark corduroy grooves. */
     function sandBump() {
-        return canvasTex(128, function (g, s) {
-            var i, x, y, n;
+        return canvasTex(256, function (g, s) {
+            var i, x, y;
             g.fillStyle = '#808080';
             g.fillRect(0, 0, s, s);
-            for (i = 0; i < 8; i++) {
-                y = (i + 0.5) * s / 8;
+            for (i = 0; i < 12; i++) {
+                y = (i + 0.5) * s / 12;
                 g.beginPath();
                 for (x = 0; x <= s; x += 4) {
-                    var wob = Math.sin(x / s * Math.PI * 2 + i) * 2.2 +
-                              Math.sin(x / s * Math.PI * 6 + i * 2.3) * 1.1;
+                    var wob = Math.sin(x / s * Math.PI * 2 + i * 0.9) * 2.4 +
+                              Math.sin(x / s * Math.PI * 4 + i * 2.1) * 1.0;
                     if (x === 0) g.moveTo(x, y + wob); else g.lineTo(x, y + wob);
                 }
-                g.strokeStyle = '#3a3a3a';
-                g.lineWidth = 3.5;
+                g.strokeStyle = '#6c6c6c';
+                g.lineWidth = 2.4;
                 g.stroke();
-                g.strokeStyle = '#d2d2d2';
-                g.lineWidth = 3;
-                g.translate(0, 3.5);
+                g.strokeStyle = '#969696';
+                g.lineWidth = 2.0;
+                g.translate(0, 2.4);
                 g.stroke();
                 g.setTransform(1, 0, 0, 1, 0, 0);
             }
-            for (n = 0; n < 3000; n++) {
-                g.fillStyle = Math.random() < 0.5
-                    ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.22)';
-                g.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+            var img = g.getImageData(0, 0, s, s), d = img.data, k, v;
+            for (k = 0; k < d.length; k += 4) {
+                v = Math.max(0, Math.min(255, d[k] + ((Math.random() - 0.5) * 34 | 0)));
+                d[k] = d[k + 1] = d[k + 2] = v;
             }
+            g.putImageData(img, 0, 0);
         });
     }
 
