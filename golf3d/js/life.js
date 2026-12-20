@@ -429,7 +429,7 @@ window.G3 = window.G3 || {};
     function tallhed(b, hole, it) {
         var rnd = seeded(it.seed || 77), surface;
         var BIL = [0x3b5723, 0x4a662a, 0x314a1e];
-        var LIC = [0x9eaa85, 0x939c7f, 0xaaa381];
+        var LIC = [0xd6d9c6, 0xdfe2d2, 0xc8ccb8];
         var HTH = [0x9c6e9c, 0xb084ae, 0x885c8a];
         var r = it.r || 1.6, i, a, rr, x, z, gy, s;
         // Group low bilberry leaves at the trunk, clear of the open rough.
@@ -440,14 +440,14 @@ window.G3 = window.G3 || {};
             b.bushes.push({ x: x, y: surface.y, z: z, s: 0.08 + rnd() * 0.10,
                 yaw: rnd() * 6.28, hex: BIL[(it.seed || 77) % 3] });
         }
-        // Two pale silvery-cream reindeer lichen (renlav) cushions.
+        // Two pale creamy-white reindeer lichen (renlav) cushions.
         for (i = 0; i < 2; i++) {
-            a = rnd() * 6.283; rr = (0.13 + rnd() * 0.21) * r;
+            a = rnd() * 6.283; rr = (0.13 + rnd() * 0.24) * r;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
-            s = 0.028 + rnd() * 0.032;
-            b.add(T.tuft, LIC[Math.floor(rnd() * 3)], x, surface.y + 0.01, z, s * 1.45, 0.012, s * 1.2, rnd() * 6.28);
+            s = 0.042 + rnd() * 0.048;
+            b.add(T.tuft, LIC[Math.floor(rnd() * 3)], x, surface.y + 0.012, z, s * 1.55, 0.016, s * 1.3, rnd() * 6.28);
         }
         // Small heather bells on a leafy stem, rooted in the rough.
         for (i = 0; i < 3; i++) {
