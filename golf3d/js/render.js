@@ -2838,11 +2838,11 @@
             pineLower: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x4b3f36).multiplyScalar(1 - wet * 0.2) }),
             pineUpper: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x98603c).multiplyScalar(1 - wet * 0.2) }),
             pineBark: new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0xffffff).multiplyScalar(1 - wet * 0.2) }),
-            pineLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x43673d).multiplyScalar(1 - wet * 0.22) }),
+            pineLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2c4a2d).multiplyScalar(1 - wet * 0.22) }),
             pineLeaves: [
-                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x365b36).multiplyScalar(1 - wet * 0.22) }),
-                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x44683e).multiplyScalar(1 - wet * 0.22) }),
-                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x527646).multiplyScalar(1 - wet * 0.22) })
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x223d26).multiplyScalar(1 - wet * 0.22) }),
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2c4a2d).multiplyScalar(1 - wet * 0.22) }),
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x375835).multiplyScalar(1 - wet * 0.22) })
             ],
             // A fir's needles, darker and bluer than any broadleaf (addTree).
             fir: new THREE.MeshLambertMaterial({
@@ -4946,13 +4946,13 @@
        bark transition, lower deadwood stubs, woody upper boughs, and tall
        irregular tiered needle bough sprays (never a round oak balloon). */
     function scotsBarkCol(u, k) {
-        var fiss = 0.90 + 0.14 * Math.sin(k * 2.7 + u * 5.4);
-        var m = Math.max(0, Math.min(1, (u - 0.34) / 0.34));
+        var fiss = 0.88 + 0.16 * Math.sin(k * 2.7 + u * 5.4);
+        var m = Math.max(0, Math.min(1, (u - 0.36) / 0.34));
         m = m * m * (3 - 2 * m);
         return [
-            (0.35 + (0.72 - 0.35) * m) * fiss,
-            (0.32 + (0.45 - 0.32) * m) * fiss,
-            (0.28 + (0.27 - 0.28) * m) * fiss
+            (0.22 + (0.60 - 0.22) * m) * fiss,
+            (0.18 + (0.34 - 0.18) * m) * fiss,
+            (0.15 + (0.20 - 0.15) * m) * fiss
         ];
     }
     function buildScotsTrunk(G, rnd, lod) {
@@ -7695,10 +7695,10 @@
            so neighbouring fairways remain visible between the trunks. */
         if (wall.pine) {
             var pVar = Math.floor(a * 6) % 3;
-            var pScale = trunkR / 0.032;
-            var pineW = Math.max(1.65, h * (0.54 + b * 0.14));
-            var pineH = h * (0.48 + a * 0.09);
-            var crownY = B.base + h * (0.52 - a * 0.06);
+            var pScale = (trunkR * 0.48) / 0.032;
+            var pineW = Math.max(1.35, h * (0.44 + b * 0.12));
+            var pineH = h * (0.56 + a * 0.10);
+            var crownY = B.base + h * (0.44 - a * 0.06);
             var pLeaf = R.surf.pineLeaves[Math.floor((a * 7 + b * 3) * 3) % 3] || R.surf.pineLeaf;
             // Static thicket Scots pines route into the 3-tier camera-distance
             // InstancedMesh LOD manager (buildPineLOD / updateLOD) so distant
@@ -7717,13 +7717,13 @@
             /* Silver birch (Home Turf): dark fissured base, papery white stem
                and ascending forked limbs. */
             var bVar = Math.floor(a * 6) % 3;
-            var bScale = Math.max(trunkR * 0.85 / 0.038, h * 0.78);
+            var bScale = Math.min(trunkR * 0.42 / 0.042, h * 0.36);
             if (wall.still && R.birchPool) {
-                var bW0 = Math.max(crown * 1.45, h * 0.56);
-                var bH0 = Math.max(crown * 1.85, h * 0.62);
+                var bW0 = Math.max(crown * 1.45, h * 0.52);
+                var bH0 = Math.max(crown * 1.85, h * 0.64);
                 R.birchPool.push({
                     x: B.cx, y: B.base, z: B.cz, yaw: b * 6.283, v: bVar & 1,
-                    h: h, bScale: bScale, bW: bW0, bH: bH0, crownY: B.base + h * 0.66
+                    h: h, bScale: bScale, bW: bW0, bH: bH0, crownY: B.base + h * 0.62
                 });
                 return;
             }
