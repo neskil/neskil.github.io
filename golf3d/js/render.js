@@ -2514,13 +2514,13 @@
                leaving it a beige patch of the wrong shape. Wet sand is darker,
                flatter and shinier: rain fills the furrows in. */
             sand: (function () {
-                var m = tops(tex.sand, 4 + wet * 60, 0x000000, 0x9aa4ac);
+                var m = tops(tex.sand, 6 + wet * 55, 0x22201c, 0x9aa4ac);
                 // A theme may tint it (Île Flottante's custard: until v1.226.2
                 // its `sand` was never read, and its meringue islands were
                 // white on beige with no edge to see).
                 if (theme.sand) m.color.multiply(new THREE.Color(theme.sand));
                 m.bumpMap = tex.sandBump;
-                m.bumpScale = 0.09 * (1 - wet * 0.6);
+                m.bumpScale = 0.028 * (1 - wet * 0.55);
                 return m;
             })(),
             wood: tops(tex.wood, 8 + wet * 80, 0x151515, 0xb0bcc4),
@@ -3028,7 +3028,7 @@
         // the mower bands in world space and shrink only the blade sheet.
         real: { height: { green: 0.003, fairway: 0.008, rough: 0.042 },
                 sway: { green: 0.0008, fairway: 0.002, rough: 0.008 },
-                tile: { green: 0.19, fairway: 0.19, rough: 0.31 },
+                tile: { green: 0.19, fairway: 0.19, rough: 0.31, sand: 0.45 },
                 // The rough calmer still: at 0.52 its pale tips over dark
                 // roots read as white flecks all over Sveg's rough (the
                 // owner, 2026-12-16: "Weird marks in the grass").
@@ -4083,6 +4083,9 @@
             // honor it directly instead of clamping to bunker-lip density.
             rings = Math.max(3, Math.round(r / res));
             sect = Math.max(24, Math.round(2 * Math.PI * r / Math.max(res, 0.72)));
+        } else if (pad.kind === 'sand') {
+            rings = Math.max(bumped ? 8 : 4, Math.round(r / Math.min(res, bumped ? 0.22 : 0.4)));
+            sect = Math.min(96, Math.max(56, Math.round(2 * Math.PI * r / Math.min(res, 0.14))));
         } else {
             rings = Math.max(bumped ? 5 : 3, Math.round(r / Math.min(res, bumped ? 0.35 : 0.5)));
             // A waved rim needs sectors of its own: the tightest harmonic on one
@@ -4118,7 +4121,7 @@
         geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
         geo.setIndex(idx);
         geo.computeVertexNormals();
-        if (pad.fairwayPaint) fieldNormals(geo, pad, cx, cz);
+        if (pad.fairwayPaint || (pad.kind === 'sand' && (pad.bumps || pad.field))) fieldNormals(geo, pad, cx, cz);
         if (pad.kind === 'fairway' && R.surf.traced) fairwayRim(geo, pad, cx, cz);
         return geo;
     }
@@ -5914,7 +5917,8 @@
         /* …except a `lawn` (endless.js → gardens): out of play, but a lawn
            to look at, so it is drawn as the grass it is. */
         var bareOob = pad.oob && !pad.lawn;
-        worldUv(geo, bareOob ? SUR_TILE : (TX.SCALE[pad.kind] || TX.SCALE.green), cx, cz);
+        var padTile = (pad.kind === 'sand' && grassStyle.tile && grassStyle.tile.sand) || TX.SCALE[pad.kind] || TX.SCALE.green;
+        worldUv(geo, bareOob ? SUR_TILE : padTile, cx, cz);
         if (bareOob) mat = groundMaterial(theme);
         if (holes.length) addVoidRims(group, pad);
         if (pad.hue) { tintRainbow(geo, pad, cx, cy, cz, RAINBOW_GLASS); mat = rainbowGlass(); }
@@ -6567,7 +6571,8 @@
         // The tiling rides on the pad rather than on the texture, which is
         // what lets every pad of a kind share one material (buildSurfaces).
         var bareOob = pad.oob && !pad.lawn;
-        worldUv(geo, bareOob ? SUR_TILE : (TX.SCALE[pad.kind] || TX.SCALE.green), cx, cz);
+        var padTile = (pad.kind === 'sand' && grassStyle.tile && grassStyle.tile.sand) || TX.SCALE[pad.kind] || TX.SCALE.green;
+        worldUv(geo, bareOob ? SUR_TILE : padTile, cx, cz);
         // A box is a cap and its sides as well, since capAndSides.
         var look = padMaterial(pad.kind, pad.inlay && !pad.stands ? 'inlay' : 'slab');
         /* A pad with a `tint` (Prism Pavilion's spectrum) is its kind's own
@@ -12112,68 +12117,203 @@
 
 
 
-    /* ── the shade in a bunker (v1.310.0) ────────────────────────────────
+    /* ── bunker lip, undercut edge, bowl AO & overhanging grass fringe ─────
 
-       The owner: "deeper bunkers". The long game's sand is an inlay and
-       lies flush (courses.lips raises a turf lip round it instead), and a
-       flat disc of one colour reads flat however deep the ground round it
-       is. What says "hollow" to the eye is light: the face under the near
-       lip in shadow, the far face — tilted towards you and the sun — lit,
-       and a dark line where the turf breaks over the edge. So that is
-       painted on the sand, as one ring per bunker lying a hair over it:
-       dark at the rim on the near side fading in towards the middle, a
-       warm highlight on the far side, by vertex colour and alpha.
+       Two batched meshes for the whole hole:
+       1. `bunker-shade`: hugs the sand perimeter tightly (no inset gap, no
+          floating lift) with a crisp dark-brown cut-turf soil/root bevel right
+          at the grass edge dropping into a soft, neutral ambient-occlusion
+          shadow gradient across the concave sand rim.
+       2. `bunker-fringe`: two staggered ribbons of lit alpha-to-coverage grass
+          blades (`R.surf.fins.rough`, zero extra shaders) rooted along the
+          turf edge and leaning naturally inward over the sand — shorter and
+          neater on manicured fairway/green sides, lusher and more overhanging
+          on rough banks.
 
-       Paint only: it lies on the sand's own plane (padHeight), so the ball
-       rolls on what it rolled on before and nothing stands up out of it. */
+       Visual only: the ball still rolls on `padHeight` and `finShader` parts
+       blades around the ball (`turfNest`) and sightline (`turfSight`). */
     function addBunkerShade(group, hole, theme) {
         if (!hole.open || hole.portal || !hole.tee) return;
         var bunkers = hole.pads.filter(function (p) { return p.kind === 'sand' && p.r && p.inlay; });
         if (!bunkers.length) return;
-        var pos = [], col = [], idx = [], base = 0;
-        var SEG = 48, BAND = 4;
-        bunkers.forEach(function (b) {
-            var bx = b.x + b.w / 2, bz = b.z + b.d / 2;
-            // "Near" is towards the tee: that lip is the one you look over.
-            var toTee = Math.atan2(hole.tee.z - bz, hole.tee.x - bx);
-            // Deeper pits cast a wider, darker near-lip shadow so they read clearly from afar.
-            var pitK = b.pit && b.pit.depth ? Math.max(0.85, Math.min(1.55, b.pit.depth / 0.5)) : 1.0;
-            var lift = discLift(b) + 0.035, width = Math.min(1.55, b.r * 0.58 * (0.85 + 0.15 * pitK)), i, k, a, rr, t, x, z, near, dark, lite;
-            for (i = 0; i < SEG; i++) {
-                a = i / SEG * Math.PI * 2;
-                rr = P.padRadius(b, a);
-                near = 0.5 + 0.5 * Math.cos(a - toTee);          // 1 under the near lip
-                for (k = 0; k <= BAND; k++) {
-                    t = k / BAND;                                 // 0 at the rim, 1 inside
-                    var r2 = Math.max(0.05, rr - 0.02 - width * t * (0.6 + 0.6 * near));
-                    x = bx + Math.cos(a) * r2; z = bz + Math.sin(a) * r2;
-                    pos.push(x, P.padHeight(b, x, z) + lift, z);
-                    dark = (1 - t) * (1 - t);
-                    // The near face: shadow. The far face: a lit, warmer band
-                    // a little in from the rim, with a dark crease at the edge.
-                    var edge = k === 0 ? 0.55 * (0.88 + 0.18 * pitK) : 0;
-                    lite = Math.max(0, 1 - near * 1.6) * Math.sin(Math.min(1, t * 1.4) * Math.PI) * 0.52;
-                    var alpha = Math.min(0.90, edge + dark * (0.2 + 0.65 * near) * (0.88 + 0.18 * pitK) + lite * 0.72);
-                    var shade = lite > dark * near ? 1.24 : 0.30;
-                    col.push(shade, shade * 0.94, shade * 0.8, alpha);
+        var real = G3.realHole(hole);
+        var wet = R.weather ? (R.weather.wet || 0) : 0;
+        var sunPos = theme.sunPos || [-12, 16, 10];
+        var sunLen = Math.hypot(sunPos[0], sunPos[2]) || 1;
+        var sunX = sunPos[0] / sunLen, sunZ = sunPos[2] / sunLen;
+        // Scale unlit lip/shadow brightness with theme ambient+sun and wetness
+        // so dusk/night/rainy courses never show glowing edges.
+        var sunCol = new THREE.Color(theme.sun || 0xffffff);
+        var ambCol = new THREE.Color(theme.ambient || 0xb0c0d0);
+        var litScale = Math.max(0.32, Math.min(1.12,
+            (0.2126 * sunCol.r + 0.7152 * sunCol.g + 0.0722 * sunCol.b) * 0.62 +
+            (0.2126 * ambCol.r + 0.7152 * ambCol.g + 0.0722 * ambCol.b) * (theme.ambientI || 0.5) * 0.75
+        )) * (1 - wet * 0.22);
+
+        // Fairway blend sampler so bunker fringes match manicured fairway vs rough.
+        var traced = !!(R.surf && R.surf.traced && fwyEdge && fwyEdge.tex && R.fwyBox && R.fwyBox.value.z > 0);
+        var fwyImg = traced ? fwyEdge.tex.image : null;
+        var fwyBox = traced ? R.fwyBox.value : null;
+        function fwyAt(wx, wz) {
+            if (fwyImg) {
+                var ix = Math.floor((wx - fwyBox.x) * fwyBox.z * fwyImg.width);
+                var iz = Math.floor((wz - fwyBox.y) * fwyBox.w * fwyImg.height);
+                if (ix >= 0 && ix < fwyImg.width && iz >= 0 && iz < fwyImg.height) {
+                    return fwyImg.data[4 * (iz * fwyImg.width + ix)] / 255;
                 }
             }
-            for (i = 0; i < SEG; i++) {
-                var j = (i + 1) % SEG;
+            var s = P.surfaceTop(hole, wx, wz);
+            return s && s.pad && (s.pad.kind === 'fairway' || s.pad.kind === 'green') ? 0.85 : 0;
+        }
+
+        var pos = [], col = [], idx = [], base = 0;
+        var BAND = 4; // 5 rings: tucked dark soil cut-edge → undercut foot → 3 soft AO rings
+
+        var useFringe = !!(R.surf && R.surf.fins && R.surf.fins.rough && R.surf.shells && R.surf.shells.rough);
+        var fPos = [], fNor = [], fUv = [], fCol = [], fIdx = [], fBase = 0;
+        var roughS = useFringe ? R.surf.shells.rough : null;
+        var fwyS = useFringe ? (R.surf.shells.fairway || roughS) : null;
+        var hRough = SHELL_HEIGHT.rough || (real ? 0.042 : 0.20);
+        var fringeTile = real ? 0.14 : 0.42;
+
+        bunkers.forEach(function (b, bIdx) {
+            var bx = b.x + b.w / 2, bz = b.z + b.d / 2;
+            var seg = Math.min(96, Math.max(56, Math.round(2 * Math.PI * b.r / (real ? 0.06 : 0.16))));
+            var seed = (bx * 1.37 + bz * 2.13 + bIdx * 3.7);
+            var pitK = b.pit && b.pit.depth
+                ? Math.max(0.85, Math.min(1.5, b.pit.depth / (real ? 0.14 : 0.45)))
+                : 0.9;
+            var sandLift = discLift(b) + (real ? 0.0012 : 0.0038);
+            var probe = real ? 0.08 : 0.25;
+            var cutW = Math.min(b.r * 0.13, real ? 0.022 : 0.068);
+            var lipHBase = real ? 0.004 : 0.012;
+            var aoBase = Math.min(b.r * 0.44, (real ? 0.24 : 0.70) * (0.85 + 0.15 * pitK));
+
+            var rimData = [];
+            var i, k, a, cs, sn, rr, hOut, hIn, rise, sunBlock, shadeK, wob, lipH, aoW, fwyW;
+            for (i = 0; i < seg; i++) {
+                a = i / seg * Math.PI * 2;
+                cs = Math.cos(a); sn = Math.sin(a);
+                rr = P.padRadius(b, a);
+                hOut = P.padHeight(b, bx + cs * (rr + probe), bz + sn * (rr + probe));
+                hIn = P.padHeight(b, bx + cs * Math.max(0.05, rr - probe), bz + sn * Math.max(0.05, rr - probe));
+                rise = Math.max(0, (hOut - hIn) / (2 * probe));
+                // Rim on the sun-ward side casts a slightly stronger lip shadow into the sand.
+                sunBlock = 0.5 + 0.5 * (cs * sunX + sn * sunZ);
+                shadeK = Math.min(1.35, 0.35 + 0.55 * sunBlock + Math.min(0.45, rise * 1.4));
+                wob = 0.85 + 0.15 * Math.sin(a * 5 + seed) + 0.10 * Math.sin(a * 11 - seed * 1.7);
+                lipH = lipHBase * (0.8 + 0.4 * Math.min(1, rise * 2.0 + (pitK - 0.85) * 0.5)) * wob;
+                aoW = aoBase * (0.65 + 0.55 * shadeK);
+                fwyW = useFringe ? fwyAt(bx + cs * (rr + probe * 0.7), bz + sn * (rr + probe * 0.7)) : 0;
+                rimData.push({ a: a, cs: cs, sn: sn, rr: rr, lipH: lipH, shadeK: shadeK, wob: wob, fwyW: fwyW });
+
+                // 5 rings tucked strictly inside the grass edge:
+                // crisp dark earthy turf-cut edge → tight shadow crease → smooth sand AO
+                for (k = 0; k <= BAND; k++) {
+                    var r2, y2, cr, cg, cb, al;
+                    if (k === 0) {
+                        // Tucked right under the overhanging grass rim — never a mud berm outside
+                        r2 = rr + (real ? 0.002 : 0.006);
+                        y2 = P.padHeight(b, bx + cs * r2, bz + sn * r2) + sandLift + lipH;
+                        cr = 0.22; cg = 0.17; cb = 0.12; al = 0.92;
+                    } else if (k === 1) {
+                        // Foot of the undercut lip on the sand — crisp earthy shadow line
+                        r2 = Math.max(0.04, rr - cutW * (0.85 + 0.3 * wob));
+                        y2 = P.padHeight(b, bx + cs * r2, bz + sn * r2) + sandLift;
+                        cr = 0.29; cg = 0.25; cb = 0.20;
+                        al = Math.min(0.78, 0.48 + 0.24 * shadeK);
+                    } else {
+                        // Soft cool-neutral ambient-occlusion falloff across the sand bowl
+                        var t = (k - 1) / (BAND - 1); // 0.333, 0.667, 1.0
+                        r2 = Math.max(0.04, rr - cutW - aoW * t);
+                        y2 = P.padHeight(b, bx + cs * r2, bz + sn * r2) + sandLift;
+                        var fall = Math.pow(1 - t, 2.2);
+                        cr = 0.48; cg = 0.47; cb = 0.45;
+                        al = Math.min(0.44, (0.22 + 0.18 * shadeK) * fall);
+                    }
+                    pos.push(bx + cs * r2, y2, bz + sn * r2);
+                    col.push(cr, cg, cb, al);
+                }
+            }
+            for (i = 0; i < seg; i++) {
+                var j = (i + 1) % seg;
                 for (k = 0; k < BAND; k++) {
                     var a0 = base + i * (BAND + 1) + k, b0 = base + j * (BAND + 1) + k;
                     idx.push(a0, a0 + 1, b0 + 1, a0, b0 + 1, b0);
                 }
             }
-            base += SEG * (BAND + 1);
+            base += seg * (BAND + 1);
+
+            // Overhanging 3D grass blade fringe along the bunker rim (2 staggered ribbons).
+            // Roots stay tightly grounded inside the adjacent turf (zero floating gap)
+            // and tips drape gently inward & flush over the sand lip (y1 <= y0), wound
+            // sky-facing (+Y FrontFace) with v mapped 0.18..1.0 for pure feathery blades.
+            if (useFringe) {
+                var ribbons = [
+                    // Primary feathery grass overhang draping organically onto the white sand
+                    { rOff: real ? 0.008 : 0.024, leanIn: real ? 0.048 : 0.150, y0Lift: real ? 0.004 : 0.005, y1Lift: real ? 0.002 : 0.002, v0: 0.20, fwyTrim: 0.56, uShift: 0.0 },
+                    // Secondary staggered blade layer for fuller clumpy texture on rough banks
+                    { rOff: real ? 0.013 : 0.038, leanIn: real ? 0.028 : 0.090, y0Lift: real ? 0.007 : 0.008, y1Lift: real ? 0.004 : 0.004, v0: real ? 0.28 : 0.04, fwyTrim: 0.62, uShift: 0.43 }
+                ];
+                ribbons.forEach(function (rb) {
+                    var run = 0, px0 = 0, pz0 = 0;
+                    for (i = 0; i <= seg; i++) {
+                        var d = rimData[i % seg];
+                        var r0 = d.rr + rb.rOff;
+                        var x0 = bx + d.cs * r0, z0 = bz + d.sn * r0;
+                        if (i > 0) run += Math.hypot(x0 - px0, z0 - pz0);
+                        px0 = x0; pz0 = z0;
+                        var fw = d.fwyW;
+                        // Organic clumping so tufts overhang unevenly and reveal the crisp
+                        // dark soil cut-edge between blades.
+                        var clump = 0.62 + 0.34 * Math.sin(d.a * 9 + seed + rb.uShift * 12) +
+                            0.24 * Math.sin(d.a * 19 - seed * 0.8);
+                        clump = Math.max(0.32, Math.min(1.28, clump));
+                        var overhang = Math.min(b.r * 0.16, rb.leanIn * (1 - rb.fwyTrim * fw) * clump);
+                        var r1 = Math.max(0.05, d.rr - overhang);
+                        var x1 = bx + d.cs * r1, z1 = bz + d.sn * r1;
+                        var yGround0 = P.padHeight(b, x0, z0) + sandLift;
+                        var yGround1 = P.padHeight(b, x1, z1) + sandLift;
+                        // Tightly grounded to terrain so the fringe never floats above the turf
+                        // and always slopes gently skyward & inward (y1 <= y0).
+                        var y0 = yGround0 + rb.y0Lift;
+                        var y1 = Math.min(y0 - (real ? 0.0008 : 0.002), yGround1 + d.lipH + rb.y1Lift);
+                        var u = run / fringeTile + rb.uShift;
+
+                        // Smooth sky-facing normal so blades match surrounding sunlit turf
+                        var nl = Math.hypot(-d.cs * 0.12, 0.99, -d.sn * 0.12);
+                        var nx = -d.cs * 0.12 / nl, ny = 0.99 / nl, nz = -d.sn * 0.12 / nl;
+
+                        // Match surrounding turf mean-to-tip sunlit palette cleanly
+                        var rr0 = (roughS.mean.r + (fwyS.mean.r - roughS.mean.r) * fw) * 0.86;
+                        var rg0 = (roughS.mean.g + (fwyS.mean.g - roughS.mean.g) * fw) * 0.86;
+                        var rb0 = (roughS.mean.b + (fwyS.mean.b - roughS.mean.b) * fw) * 0.86;
+                        var tr0 = (roughS.tip.r + (fwyS.tip.r - roughS.tip.r) * fw) * 0.95;
+                        var tg0 = (roughS.tip.g + (fwyS.tip.g - roughS.tip.g) * fw) * 0.95;
+                        var tb0 = (roughS.tip.b + (fwyS.tip.b - roughS.tip.b) * fw) * 0.95;
+
+                        fPos.push(x0, y0, z0, x1, y1, z1);
+                        fNor.push(nx, ny, nz, nx, ny, nz);
+                        fUv.push(u, rb.v0, u, 1);
+                        fCol.push(rr0, rg0, rb0, tr0, tg0, tb0);
+                    }
+                    for (i = 0; i < seg; i++) {
+                        var v0 = fBase + i * 2;
+                        // Front face upward (+Y) & inward along clockwise XZ perimeter
+                        fIdx.push(v0, v0 + 3, v0 + 2, v0, v0 + 1, v0 + 3);
+                    }
+                    fBase += (seg + 1) * 2;
+                });
+            }
         });
+
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
         geo.setIndex(idx);
-        var sand = new THREE.Color(theme.sand || 0xd9c48f);
+        var tintCol = new THREE.Color(litScale, litScale, litScale);
         var mat = new THREE.ShaderMaterial({
-            uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tint: { value: sand } }]),
+            uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tint: { value: tintCol } }]),
             vertexShader: [
                 'attribute vec4 color;',
                 'varying vec4 vCol;',
@@ -12203,6 +12343,21 @@
         mesh.name = 'bunker-shade';
         mesh.renderOrder = 1;
         group.add(mesh);
+
+        if (useFringe && fIdx.length) {
+            var fGeo = new THREE.BufferGeometry();
+            fGeo.setAttribute('position', new THREE.Float32BufferAttribute(fPos, 3));
+            fGeo.setAttribute('normal', new THREE.Float32BufferAttribute(fNor, 3));
+            fGeo.setAttribute('uv', new THREE.Float32BufferAttribute(fUv, 2));
+            fGeo.setAttribute('color', new THREE.Float32BufferAttribute(fCol, 3));
+            fGeo.setIndex(fIdx);
+            var fMesh = new THREE.Mesh(fGeo, R.surf.fins.rough);
+            fMesh.name = 'bunker-fringe';
+            fMesh.receiveShadow = true;
+            fMesh.visible = shellCountFor() > 0;
+            group.add(fMesh);
+            R.shells.push({ mesh: fMesh, x: 0, z: 0, layer: 0, k: 0, phase: 0 });
+        }
     }
 
     /* Soft baked ground-contact shadow pools under long-game buildings,
@@ -19902,7 +20057,7 @@
        fast, how flat, after how long in the air — and throws the crown, the
        dust and the crater to match; a big arrival also flinches the camera. */
     function sandAt(x, y, z) {
-        if (!G3.sandfx || !R.holeGroup) { burst(x, y, z, 0xe8d8a8, 14, 1.5); return; }
+        if (!G3.sandfx || !R.holeGroup) { burst(x, y, z, 0xe8e4db, 14, 1.5); return; }
         var hard = G3.sandfx.land(R.hole, x, y, z);
         if (hard > 0.45) R.cam.kick = Math.max(R.cam.kick, (hard - 0.45) * 0.5);
     }
@@ -19928,7 +20083,7 @@
             if (kind === 'green') return;
             if (G3.groundfx.strike(R.hole, x, y, z, yaw, frac, kind)) return;
         }
-        var colour = kind === 'sand' ? 0xe8d8a8 : (kind === 'wood' ? 0xc79a63 : 0x6fbf5a);
+        var colour = kind === 'sand' ? 0xe8e4db : (kind === 'wood' ? 0xc79a63 : 0x6fbf5a);
         var n = 5 + Math.round(frac * 13);
         burst(x - Math.sin(yaw) * 0.1 * fxScale(), y + 0.03 * fxScale(), z - Math.cos(yaw) * 0.1 * fxScale(),
             colour, n, 0.8 + frac * 2.2);
