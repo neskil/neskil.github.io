@@ -64,6 +64,7 @@
     <script src="js/swing.js"></script>
     <script src="js/bag.js"></script>
     <script src="js/flag.js"></script>
+    <script src="js/director.js"></script>
     <script src="js/render.js"></script>
 
     <script>
@@ -859,6 +860,26 @@
                 var range = gl.getParameter(gl.DEPTH_RANGE);
                 assert('…and the depth range is put back after it', range[0] === 0 && range[1] === 1, range.join());
                 R.state.scene.remove(card);
+
+                /* The talking face (bag.js buildEyes, eyeTick): the mouth
+                   takes the name's place, moves while the bag talks, and the
+                   box a speech bubble stands on is the risen bag's. */
+                var BG = G3.bag.state, lipsAt = function () {
+                    return Array.prototype.slice.call(BG.eyes.mouth[1].mesh.geometry.attributes.position.array).join();
+                };
+                var steps = function (n) { for (var i = 0; i < n; i++) R.frame(0.05, wWorld, wAim); };
+                var nameBefore = BG.mono.visible, early = G3.bag.screenBox(cam, cam.aspect, true).top;
+                G3.bag.lookAt(0.3, 0.4); G3.bag.talk(5);
+                steps(30);
+                var lips1 = lipsAt(); steps(2);
+                var lips2 = lipsAt(), late = G3.bag.screenBox(cam, cam.aspect).top;
+                assert('the talking bag has a face where its name was, and the mouth moves',
+                    nameBefore && !BG.mono.visible && BG.eyes.group.visible && lips1 !== lips2);
+                assert('the speech bubble is told where the bag will stand', Math.abs(early - late) < 0.02,
+                    early.toFixed(3) + ' then ' + late.toFixed(3));
+                BG.eyes.talk = 0; G3.bag.lookAt(null);
+                steps(60);
+                assert('…and the name comes back when it stops', BG.mono.visible && !BG.eyes.group.visible);
                 card.geometry.dispose(); card.material.dispose();
 
                 /* The shadow map rests on alternate frames while nothing in
