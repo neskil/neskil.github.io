@@ -2482,6 +2482,11 @@
         var gr = SW.grade(SW.swipeGate(read));
         $('sc2-grade').textContent = sides(gr.word);
         $('sc2-grade').className = 'sc2-grade ' + gr.tier;
+        /* The club, and — once the ball has come down (`syncShotTag`) — how
+           far it carried and how far it went (the owner, v1.434.0). */
+        $('sc2-club').textContent = state.club.name;
+        $('sc2-run').hidden = true;
+        cardRun = null;
         drawCardSwipe(drawn, sw, cross, read);
         clearTimeout(cardFade);
         card.hidden = false;
@@ -2509,10 +2514,34 @@
        The lane wears `carded` while it is up, which puts the pad's scale and cue
        away; a touch on the pad is `onSwipeDown`, which puts the card away and
        draws the scale back. */
+    /* On a phone the pad is narrow, so the card breaks out of it: the full
+       width of the stage less a margin, standing at the foot of the screen
+       (the owner, v1.434.0: "widen it on mobile so it's the full screen …
+       bottom of screen is better"). Measured off the lane, whose child it
+       is; a lane put away (the ball in flight) measures nothing, so the
+       ResizeObserver on the lane calls this again when it comes back. */
     function placeSwingCard() {
-        var card = $('swing-card');
+        var card = $('swing-card'), lane = $('swipe');
         if (card.hidden) return;
-        $('swipe').classList.add('carded');
+        lane.classList.add('carded');
+        var lr = lane.getBoundingClientRect();
+        if (!lr.width) return;
+        if (!laneSmall()) { card.style.left = card.style.right = card.style.bottom = ''; return; }
+        var st = $('stage').getBoundingClientRect(), M = 10;
+        card.style.left = Math.round(st.left + M - lr.left) + 'px';
+        card.style.right = Math.round(lr.right - (st.right - M)) + 'px';
+        card.style.bottom = Math.round(lr.bottom - (st.bottom - M)) + 'px';
+    }
+
+    // Carry and total on the card, written once each time they change.
+    var cardRun = null;
+    function cardShot(carry, total) {
+        var text = carry + '|' + total;
+        if (text === cardRun) return;
+        cardRun = text;
+        $('sc2-carry').textContent = carry;
+        $('sc2-total').textContent = total;
+        $('sc2-run').hidden = false;
     }
 
     function hideSwingCard() {
@@ -5401,6 +5430,15 @@
         var winding = !!(needle || arc) || (!!swipe && state.aim.power >= minPower());
         var want = !demo && !sim && !auto && !state.course.isRange && G3.longHole(w.hole) && !!w.firstLand &&
             !w.sunk && !w.splash && !w.out && !winding;
+        /* The stroke card says it too, once the ball has come down; while the
+           card is on screen (the pad is open, so the ball is at rest) the tag
+           over the ball would only repeat it, across the card's top. */
+        var cardUp = !$('swing-card').hidden;
+        if (cardUp && w.firstLand && w.origin) {
+            cardShot(G3.distance.said(Math.hypot(w.firstLand.x - w.origin.x, w.firstLand.z - w.origin.z), w.hole),
+                G3.distance.said(Math.hypot(w.ball.x - w.origin.x, w.ball.z - w.origin.z), w.hole));
+        }
+        if (cardUp && state.phase === 'aim') want = false;
         // A new stroke, a drop or a new hole has no touchdown yet: it starts over.
         if (!w.firstLand || w.moving) t.restAt = 0;
         if (want && !w.moving) {
@@ -7338,8 +7376,7 @@
         }
         $('dev-sub').textContent = sub;
         $('dev-sub').hidden = !sub;
-        // Out of sight until it is on: five taps on About's version (onDevTap).
-        $('btn-dev').hidden = !dev;
+        // Always in ☰ → Extras (the owner could not find it in ☰ → bottom); five taps on About's version still work too.
     }
     function playForge(i) {
         closeDev();
@@ -12526,7 +12563,7 @@
            owner, v1.357.1: "doesn't start in a good place"), and nothing drew it
            again when the lane came back. So redraw on every change of size. */
         if (window.ResizeObserver) {
-            new ResizeObserver(function () { if (!swipe) drawSwipe(); }).observe($('swipe'));
+            new ResizeObserver(function () { if (!swipe) drawSwipe(); placeSwingCard(); }).observe($('swipe'));
         }
         document.addEventListener('pointerdown', function (e) {
             if (!$('style-pad').hidden) {
