@@ -7376,8 +7376,7 @@
         }
         $('dev-sub').textContent = sub;
         $('dev-sub').hidden = !sub;
-        // Out of sight until it is on: five taps on About's version (onDevTap).
-        $('btn-dev').hidden = !dev;
+        // Always in ☰ → Extras (the owner could not find it in ☰ → bottom); five taps on About's version still work too.
     }
     function playForge(i) {
         closeDev();
