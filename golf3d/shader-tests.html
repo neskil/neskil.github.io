@@ -2058,6 +2058,28 @@
                     swayErrs.length === 0 && unlinkedPrograms().length === 0,
                     'lodSway=' + swayKeys + ' flora=' + worldSwayMeshes + ' bgFlags=' + (R.state.bgFlags ? R.state.bgFlags.length : 0) +
                     (swayErrs.length ? ' errs=' + swayErrs.join(' | ').slice(0, 200) : ''));
+
+                // Sveg 1, 16.5 m out. The rough used to lift both pitches
+                // to the same overhead view even when the player dragged.
+                var lie, bearing, lx, lz;
+                for (var deg = 0; deg < 360; deg++) {
+                    bearing = deg * Math.PI / 180;
+                    lx = sh0.cup.x - 3 * Math.sin(bearing);
+                    lz = sh0.cup.z - 3 * Math.cos(bearing);
+                    lie = P.surfaceTop(sh0, lx, lz);
+                    if (lie && lie.pad.kind === 'rough') break;
+                }
+                assert('Sveg 1 has rough near the green', deg < 360);
+                var approach = P.createWorld(sh0, { x: lx, z: lz }, 0);
+                R.setCam({ mode: 'follow', lock: false, yaw: bearing, view: 0, dist: 9, pitch: 0.06 });
+                R.state.smooth.started = false;
+                R.frame(0.016, approach, null);
+                var lowEye = R.state.camera.position.y;
+                R.cam.pitch = 0.62;
+                R.state.smooth.started = false;
+                R.frame(0.016, approach, null);
+                assert('manual tilt can lower the follow camera in Sveg rough',
+                    R.state.camera.position.y - lowEye > 0.15);
             }
         }
 
