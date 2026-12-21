@@ -8663,7 +8663,7 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   a banked rise keeps the eye off the ground. There is no turn cap.
   Measured at 60 Hz, before → after: that 9 iron, turn acceleration 1345 →
   127°/s², settled 4.5 → 1.7 s after the ball; a hooked drive on Sveg 3, eye
-  acceleration 584 → 26 u/s². Parkland 2's drive, 858 → 6°/s².
+  acceleration 584 → 26 u/s². Parkland 2's drive, 858 → 24°/s².
   Things to know: the plan is flown in `SIM_STEP` ticks because the physics'
   substeps depend on the tick, so it is the shot exactly; it is read on the
   ball's own clock (`R.cam.shotT`), which must advance by what was fed to the
