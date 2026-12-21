@@ -487,7 +487,8 @@ human for real golf course type"). `bag.js` asks `G3.realHole(hole)`
 
 - **Sized to the phone, not to the ball**: `MAN` (bag.js), 0.58 of the ball's
   metres, which is what fits between the ball and the edge of an upright phone
-  with the cap under the HUD. The shaft is cut to them (`ballShaft`).
+  with the cap under the HUD, and 0.42 with a putter (`MAN_PUTT`), because the
+  camera comes in on a putt. The shaft is cut to them (`ballShaft`).
 - **One function poses the lot** (`pose`), from the same turn of -1 to +1
   swing.js answers in. The arms swing about the shoulders, the wrists hinge
   late, the limbs are two-bone reaches, and the *club goes where the hands

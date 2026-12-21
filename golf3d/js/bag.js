@@ -5308,8 +5308,12 @@
     var SWING_BACK = 1.35, SWING_FINISH = 1.75;      // a whole turn each way, radians
     /* How tall the golfer is, in metres at the ball's own enlargement: what
        fits beside the ball on a phone held upright, with the cap under the
-       controls. Any taller and they stand off the side of the screen. */
-    var MAN = 0.58;
+       controls. Any taller and they stand off the side of the screen. The
+       camera comes in on the ball for a putt (render.js → seatFor, `close`),
+       so with a putter in hand they are smaller by as much, and the cup and
+       the line stay clear of their cap. */
+    var MAN = 0.58, MAN_PUTT = 0.42;
+    function manOf(id) { return isPutter(id) ? MAN_PUTT : MAN; }
     /* Their shaft is cut to them, and the clubs keep under half of the
        difference between their real lengths, so a driver is still the long
        one and every one of them reaches the same pair of hands. */
@@ -5318,7 +5322,8 @@
     function ballShaft(id, manned) {
         var real = LENGTHS[id] || 0.95;
         if (!manned) return real * BALL_SHAFT;
-        return ((MAN * G3.golfer.HANDS_Y - HOSEL_UP) / 0.91 + MAN * GRIP_AT) * (0.6 + 0.4 * real / 0.95);
+        var S = manOf(id);
+        return ((S * G3.golfer.HANDS_Y - HOSEL_UP) / 0.91 + S * GRIP_AT) * (0.6 + 0.4 * real / 0.95);
     }
     var AD = {
         root: null, sh: null, slot: null, man: null,
@@ -5371,7 +5376,7 @@
         var d = shaftDir(c.at.lie);
         var made = {
             holder: holder,
-            pivot: c.at.top.clone().add(holder.position).addScaledVector(d, manned ? c.len - MAN * GRIP_AT : HANDS),
+            pivot: c.at.top.clone().add(holder.position).addScaledVector(d, manned ? c.len - manOf(id) * GRIP_AT : HANDS),
             up: d.clone(),
             // aim × shaft: turning about it by a positive angle carries the
             // head toward the target.
@@ -5440,7 +5445,7 @@
        level instead. `ground(x, z)` is the course's (render.js). */
     var _foot = new THREE.Vector3();
     function footing(made, ground) {
-        var S = MAN, y0 = AD.root.position.y, k = Math.abs(AD.root.scale.x) * S, dy = [null, null];
+        var S = manOf(AD.id), y0 = AD.root.position.y, k = Math.abs(AD.root.scale.x) * S, dy = [null, null];
         /* Rise and fall from the course's own ground under the ball, not from
            where the ball is drawn: a range mat lifts the picture of it. */
         var under = ground ? ground(AD.root.position.x, AD.root.position.z, y0) : null;
@@ -5488,7 +5493,7 @@
             // The golfer goes when the camera reaches them, or is about to: from closer than this they are a cap and a
             // clubhead sliding off the edge of the picture.
             if ((AD.t > 0.7 && (show || !stage || !AD.manned)) ||
-                (AD.manned && AD.t > 0.3 && _cam.x > -1.35 * MAN)) {
+                (AD.manned && AD.t > 0.3 && _cam.x > -1.35 * manOf(AD.id))) {
                 AD.mode = 'rest'; AD.away = 1; AD.want = 0;
             }
         } else {
@@ -5522,7 +5527,7 @@
             return;
         }
         // The golfer is posed in their own height, and hands the club back.
-        var S = MAN;
+        var S = manOf(AD.id);
         AD.man.root.scale.setScalar(S);
         _stance.turn = AD.now;
         _stance.putt = isPutter(AD.id);
