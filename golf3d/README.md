@@ -92,6 +92,7 @@ them.
 | `js/render.js` | The course, in three.js: geometry, lights, camera and the frame. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, the one on the hole card, and the live map you measure on (its ink layer is game.js "the live map"). |
 | `js/bag.js` | The club picker: a modelled bag that rides in front of the camera, holding whichever clubs this hole hands out. |
+| `js/golfer.js` | The golfer holding the club at the ball on the real courses: the model and its one pose function. Loaded before `bag.js`, which places it. |
 | `js/debug.js` | The course inspector — `?debug=1`, or <kbd>G</kbd>. The tool for building a hole. |
 | `js/game.js` | Loop, input, and what a shot means. |
 | `js/custom.js` | The hole the editor is playtesting, read out of `localStorage` and filed as a one-hole course. Does nothing unless the URL asks for `?course=custom`. |
@@ -477,6 +478,31 @@ never comes more than 0.3 of the way to it.
 The models are a left-hander's from behind the ball (hosel toward +z), so the
 rig is mirrored in z: the shaft leans left, toward the bag, and clear of the
 club chip.
+
+### The golfer on the real courses
+
+On Home Turf somebody holds the club (`js/golfer.js`, v1.435.3; the owner: "can
+you add a human so the golf club isn't that lonely", then "only enable the
+human for real golf course type"). `bag.js` asks `G3.realHole(hole)`
+(`AD.manned`); every other course keeps the club alone and the swing above.
+
+- **Sized to the phone, not to the ball**: `MAN` (bag.js), 0.58 of the ball's
+  metres, which is what fits between the ball and the edge of an upright phone
+  with the cap under the HUD, and 0.42 with a putter (`MAN_PUTT`), because the
+  camera comes in on a putt. The shaft is cut to them (`ballShaft`).
+- **One function poses the lot** (`pose`), from the same turn of -1 to +1
+  swing.js answers in. The arms swing about the shoulders, the wrists hinge
+  late, the limbs are two-bone reaches, and the *club goes where the hands
+  are*. At a turn of nought it is the club at address exactly.
+- **The swing plane stands up as it goes** (`UPRIGHT`). A true plane lays the
+  club off behind the golfer, which on a phone is off the side of the screen.
+- **The feet find the ground** (`footing`), measured from the ground under the
+  ball because a range mat lifts the picture of it. Where there is none they
+  stand on a board.
+- After the strike they hold the finish and watch the ball until the camera
+  reaches them, then are away until the next shot is aimed.
+
+The whole person is sixteen draws under one vertex-coloured Lambert.
 
 ### Swing styles (the touch swing, and three in dev mode)
 

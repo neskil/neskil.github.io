@@ -822,7 +822,7 @@
                player rather than behind a loading screen — the clubs were
                a third of the stall between two demo rounds. A club the
                player takes is still built on first use (bag.js addressTake). */
-            if (G3.bag.addressWarm && !demo) G3.bag.addressWarm(state.bag);
+            if (G3.bag.addressWarm && !demo) G3.bag.addressWarm(state.bag, hole);
         }
         state.phase = 'aim';
         state.aim.power = 0;
