@@ -2925,6 +2925,11 @@
                 })
             }
         };
+        if (grassStyle === GRASS.real) {
+            var tee = shells('green', TX.shellFor('green'), theme.grass[1], SHELL_LAYERS, 1 / C.LONG_M, 0.45, 0);
+            tee.forEach(function (m) { m.defines.TEE_GRASS = ''; });
+            R.surf.shells.tee = tee;
+        }
         ['green', 'fairway', 'rough'].forEach(function (k) {
             R.surf.fins[k] = finMaterial(R.surf.shells[k], k);
         });
@@ -3213,11 +3218,14 @@
        Every shell is registered with R.shells, because the wind moves them
        (see `swayShells`) and a mat that does not move is a carpet. */
     function addShells(group, pad, cup, holed, cx, cy, cz, shape, bare, estateCover) {
-        var set = R.surf.shells[pad.kind];
+        // Tee inlays still play as fairway. Batch their shorter cut separately.
+        var cutKind = pad.teeGrass ? 'green' : pad.kind;
+        var shellKind = pad.teeGrass ? 'tee' : pad.kind;
+        var set = R.surf.shells[shellKind];
         if (!set) return;
         var sx = pad.sx || 0, sz = pad.sz || 0;
         // Keep the close-cut apron below the rubber edge of the tee mat.
-        var height = pad.mat ? 0.006 : SHELL_HEIGHT[pad.kind];
+        var height = pad.mat ? 0.006 : SHELL_HEIGHT[cutKind];
         // Reuse the actual bed vertices for every shell. Cut blades at
         // the waterline so a visibly dry lie cannot drown a ball.
         var growth = null;
@@ -3242,8 +3250,8 @@
                 }
             }
         }
-        var tile = TX.SHELL_SCALE[pad.kind] * (grassStyle.tile ? grassStyle.tile[pad.kind] : 1);
-        var sway = SHELL_SWAY[pad.kind];
+        var tile = TX.SHELL_SCALE[cutKind] * (grassStyle.tile ? grassStyle.tile[cutKind] : 1);
+        var sway = SHELL_SWAY[cutKind];
         // A phase per pad, off its own corner, so the ripple crosses the hole
         // rather than every green waving in unison.
         var phase = (pad.x * 0.7 + pad.z * 1.3) % 6.283;
@@ -3295,7 +3303,7 @@
             var meshY = cy + (shape || pad.bumps || pad.field ? 0 : height * f) + discLift(pad);
             if (R.shellBatch && !holed && (pad.field || pad.bumps) && !pad.hover && !pad.ghost) {
                 var sbCell = (i === set.length - 1) ? 32 : 16;
-                var sbKey = pad.kind + '|' + i + '|' + Math.floor(cx / sbCell) + ',' + Math.floor(cz / sbCell);
+                var sbKey = shellKind + '|' + i + '|' + Math.floor(cx / sbCell) + ',' + Math.floor(cz / sbCell);
                 var sbLot = R.shellBatch[sbKey] || (R.shellBatch[sbKey] = {
                     mat: set[i], layer: i, k: sway * f * f * f, f: f, parts: []
                 });

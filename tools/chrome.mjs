@@ -85,10 +85,9 @@ export async function dumpDom(url, { budgetMs = 60000, timeoutMs = 180000 } = {}
     return stdout;
 }
 
-// A virtual clock can exhaust an entire test timeout while a real worker is
-// still starting WebAssembly. For suites that need wall time, wait for the
-// actual verdict over Chrome's private pipe. No debugging port or dependencies.
-export async function workerDom(url, { timeoutMs }) {
+// Wait for the suite's verdict over Chrome's private pipe. A virtual clock
+// can outrun a worker or stall after a page has already finished its checks.
+export async function suiteDom(url, { timeoutMs, parseSummary }) {
     const browser = spawn(findChrome(), [...BASE_FLAGS, '--remote-debugging-pipe', 'about:blank'],
         { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
     const input = browser.stdio[3], output = browser.stdio[4];
@@ -96,7 +95,7 @@ export async function workerDom(url, { timeoutMs }) {
     const pending = new Map();
     const stopped = new Promise((_, reject) => { rejectRun = reject; });
     browser.on('error', rejectRun);
-    browser.once('exit', code => rejectRun(new Error('Chrome closed before worker verdict (' + code + ')')));
+    browser.once('exit', code => rejectRun(new Error('Chrome closed before suite verdict (' + code + ')')));
     input.on('error', rejectRun);
     output.on('error', rejectRun);
     output.setEncoding('utf8');
@@ -127,11 +126,20 @@ export async function workerDom(url, { timeoutMs }) {
         const expression = "document.getElementById('summary')?.outerHTML";
         for (;;) {
             const { result } = await send('Runtime.evaluate', { expression }, sessionId);
-            if (/\d+\s+failed/i.test(result.value)) return result.value;
+            if (result.value) {
+                const verdict = parseSummary(result.value);
+                if (verdict.ok) return result.value;
+                // Only a final count is a failure. The initial placeholder
+                // has no count. Keep the failure rows for the runner's report.
+                if (verdict.failed > 0) {
+                    const body = await send('Runtime.evaluate', { expression: 'document.body.outerHTML' }, sessionId);
+                    return body.result.value;
+                }
+            }
             await new Promise(resolve => setTimeout(resolve, 60));
         }
     }
-    const timer = setTimeout(() => rejectRun(Object.assign(new Error('worker timeout'), { code: 'ETIMEDOUT' })), timeoutMs);
+    const timer = setTimeout(() => rejectRun(Object.assign(new Error('suite timeout'), { code: 'ETIMEDOUT' })), timeoutMs);
     try {
         return await Promise.race([read(), stopped]);
     } finally {

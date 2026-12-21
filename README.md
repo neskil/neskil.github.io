@@ -225,10 +225,12 @@ in [.agents/AGENTS.md](.agents/AGENTS.md) → "Merging master".
 
 **`run-tests.mjs`** serves the repo over HTTP (the harnesses fetch their
 modules, so `file://` gives CORS errors) and loads each suite in headless
-Chrome — the same `--virtual-time-budget` trick as the screenshot recipe above,
-so eighteen seconds of page timers return in about one. It reads the verdict
-out of each harness's `<div id="summary">` and exits non-zero if any suite is
-red. Several minutes on a cloud box, most of it golf3d's suites.
+Chrome. It polls each harness's `<div id="summary">` over Chrome's private
+pipe and closes the browser as soon as a verdict is available. Workers and
+page timers run in real time. Failures and timeouts produce a non-zero exit.
+On machines with one or two available CPUs, the Golf3D shader suite runs
+alone before the remaining suites. Set `TEST_CONCURRENCY` to override the
+default scheduling and choose the number of concurrent browsers.
 
 Two things about it are deliberate:
 

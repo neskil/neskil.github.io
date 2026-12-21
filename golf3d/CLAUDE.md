@@ -57,11 +57,9 @@ point at them.
   the owner asks, or landing it needs a call that isn't yours — a conflict
   where both sides changed the same behaviour, or a change reaching outside
   `golf3d/`.
-- **Verify before committing at all**: `tests.html`, `shader-tests.html` and
-  `ui-tests.html` must stay fully green, and anything visual still needs to be
-  looked at in a real browser (recipe below) rather than reasoned about. A
-  shader that compiles is not a shader that looks right — the suites can prove
-  the first and never the second.
+- **Before committing**, run the relevant checks in [Verification](#verification)
+  and inspect visual changes in a real browser. Run the complete suite on
+  the merged result before pushing, as described in the root ship loop.
 - **Bump the version on every commit that ships a user-visible change** —
   patch for fixes, minor for features: `node tools/bump-version.mjs golf3d`
   (or `… golf3d minor`) from the repo root. Skip only for docs/comment-only or
@@ -88,11 +86,39 @@ point at them.
 
 ## Verification
 
-**Three suites, and all three must be green.** `node tools/run-tests.mjs golf3d`
-runs all three headless (golf3d's are the slowest in the repo). Driving one by
-hand, each needs a local server — the
-modules are separate `<script>` tags, and the third one *fetches* index.html, so
-`file://` will not do:
+### During development
+
+Always check the holes you changed. Skip unrelated styles for local edits.
+For example, changing Parkland 2 alone needs no Mini run. Run these examples from the repo root.
+
+```sh
+node golf3d/tools/check-holes.mjs parkland:2              # one Long hole
+node golf3d/tools/check-holes.mjs sveg:2 tyreso-back:1    # Real, local numbering within each nine
+node golf3d/tools/check-holes.mjs world:fire seaside:1    # World and Mini
+node golf3d/tools/check-holes.mjs parkland:2 long real    # exact hole plus one sample per style
+HOLE_SEED=42 node golf3d/tools/check-holes.mjs mini long real worlds
+```
+
+Each style argument samples one course and hole or one World. Reuse the printed
+`HOLE_SEED` to replay a selection. Keep any failing target by ID. The command
+checks ground, course geometry or portal bounds, and bot play within par + 2.
+It does not render or cover every rule. Always include known edge cases.
+
+| Change | What to check while iterating |
+| --- | --- |
+| One hole or course | Name the changed holes. Include neighbours on shared terrain. Use the targeted visual and design tools below. |
+| Style rules | Sample the affected styles. Mini includes Classic and Adventure. Real courses also use Long logic, so check both `long real` for shared Long changes. `worlds` covers authored portals. Check generated Endless or Forge content separately when affected. |
+| Shared bot, physics, course builders or uncertain scope | Sample all four styles, then run `node tools/run-tests.mjs golf3d/tests.html` for full logic coverage. |
+| Renderer, shaders or visuals | Inspect the affected views. For shared rendering changes run `node tools/run-tests.mjs golf3d/shader-tests.html`. |
+| Page markup or CSS | Run `node tools/run-tests.mjs golf3d/ui-tests.html` and inspect the affected controls at phone width. |
+
+### Full verification
+
+`node tools/run-tests.mjs golf3d` runs all three suites. Keep the full
+pre-push checks in the root ship loop and CI. A sample only proves the
+listed cases. Report any failures, skips or timeouts explicitly.
+
+For manual checks start a local server. The UI suite fetches `index.html` over HTTP.
 
 ```sh
 node tools/serve.mjs 8899            # from the repo root, not from golf3d/
@@ -104,24 +130,24 @@ for a headless driver to read.
 
 | Page | Covers | Needs |
 | --- | --- | --- |
-| `tests.html` | Physics, pads and surfaces, walls and gates, scoring, course geometry. ~2,460 assertions, no three.js and **no WebGL** — that purity is the point, it is what keeps it fast and portable. It can tell you a hole is built wrong and can never tell you a shader is wrong. | nothing |
+| `tests.html` | Physics, pads and surfaces, walls and gates, scoring, course geometry. Includes a bot round on every course hole. No three.js or WebGL. It can tell you a hole is built wrong and can never tell you a shader is wrong. | nothing |
 | `shader-tests.html` | The half the above structurally cannot do: compiles every shader for real through the real `render.js`, both water paths, the runtime quality switch, the uniform boundary, one `frame()`, and every theme. | a GL context |
 | `ui-tests.html` | The page rather than the game: index.html's own markup under the real stylesheet, with the scripts stripped out. Sweeps every `var(--x)` in `style.css` for one that is undefined where the rule lands, and lights every chip to check a switched-on control still reads. See README → "The chrome, which neither suite could see either". | nothing |
 
-And one tool that is not a suite. `turntable.html` draws all hundred and thirty-two holes
+And one tool that is not a suite. `turntable.html` draws the selected holes
 from eight fixed angles — tee, plan, four compass bearings, a five-degree graze
 and a hero shot — as one contact sheet per course, with `js/audit.js`'s findings
 printed under each row:
 
 ```sh
-node golf3d/tools/turntable.mjs                        # all twenty-two, ~7 min
+node golf3d/tools/turntable.mjs                        # all courses
 node golf3d/tools/turntable.mjs quarry --hole 4 --tile 640 --views graze,hero
 ```
 
 It is the screenshot pass, done in one go rather than a hole at a time, and it
 is how the geometry faults the suites structurally cannot see were found — see
-README → "The pictures, which neither suite can see". Run it after anything that
-touches `courses.js` or the way the renderer builds a hole. The sheets land
+README → "The pictures, which neither suite can see". Use the course and `--hole` filters for local changes. Broaden the views
+when a shared builder changes. The sheets land
 outside the repo and are not committed.
 
 And the hole lab, which measures what the turntable photographs — ace windows
@@ -376,7 +402,7 @@ have the vocabulary behind each one.
    (is it fair for a person), then the turntable for what it looks like.
 5. **Write it down**: a row in README → "The courses" and a section under the
    other long courses with the hole table and the two bots' scores.
-6. Bump the version (above) and run the three suites.
+6. Bump the version and follow Verification above.
 
 **One piece of ground for all six holes** (Lyngvik Links, README → "Lyngvik
 Links"): build the ground, water, trees and bunkers once in a memoised

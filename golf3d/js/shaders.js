@@ -895,7 +895,16 @@
         '#elif defined(FWY_RIM)',
         '  fwy = 1.0 - vRim;',
         '#endif',
+        '#ifdef TEE_GRASS',
+        // Cross-cut in metre-wide passes. Fade before the checks alias.
+        '  vec2 pass = vTurf.xz * mowK;',
+        '  vec2 band = smoothstep(vec2(-0.38), vec2(0.38), sin(pass));',
+        '  vec2 fade = 1.0 - smoothstep(vec2(0.6), vec2(2.6), fwidth(pass));',
+        '  float mow = 0.5 + dot(band - 0.5, fade) * 0.5;',
+        '  diffuseColor.rgb *= vec3(0.91, 1.05, 1.12);',
+        '#else',
         '  float mow = smoothstep(-0.45, 0.45, sin(vTurf.z * mowK));',
+        '#endif',
         '#if defined(FWY_EDGE) || defined(FWY_RIM)',
         // Wobble the boundary most at half coverage, never in the interior.
         '  float wobble = 4.0 * fwy * (1.0 - fwy);',

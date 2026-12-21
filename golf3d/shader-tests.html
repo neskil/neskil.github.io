@@ -14,7 +14,7 @@
         #summary.ok { color: #4ade80; }
         #summary.bad { color: #f87171; }
         .note { color: #9fb6c9; font-size: 0.8rem; }
-        canvas { position: fixed; left: -9999px; width: 320px; height: 200px; }
+        canvas { position: fixed; left: -9999px; width: 80px; height: 50px; }
     </style>
 </head>
 <body>
@@ -385,13 +385,33 @@
         try {
 
         var initOK = attempt('the renderer comes up', function () {
-            canvas.width = 320; canvas.height = 200;
+            canvas.width = 80; canvas.height = 50;
+            // Exercise every shadow pass and quality switch at test resolution.
+            // The suite measures draw cadence and linking, not shadow detail.
+            G3.CONFIG.QUALITY_AUTO.forEach(function (step) { step.shadow = 128; });
+            Object.keys(G3.CONFIG.QUALITY_TIERS).forEach(function (key) {
+                G3.CONFIG.QUALITY_TIERS[key].shadow = 128;
+            });
             R.init(canvas);
         }).ok;
         if (!initOK) return;
         assert('the renderer comes up', !!R.state.renderer && R.state.ready);
 
         renderer = R.state.renderer;
+
+        // These synchronous loops can queue hundreds of frames before the
+        // software GPU catches up. A one-pixel readback waits for the pending
+        // draws without dropping frames or changing the simulation clock.
+        var gl = renderer.getContext(), pixel = new Uint8Array(4);
+        function waitForDraws() {
+            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        }
+        var drawFrame = R.frame, frameCount = 0;
+        R.frame = function () {
+            var result = drawFrame.apply(R, arguments);
+            if (++frameCount % 16 === 0) waitForDraws();
+            return result;
+        };
 
         /* The parallel warm-up's pass two (render.js → compileTogether, v1.339.1):
            must run before any other buildHole compiles Whinstone's programs, so
@@ -1092,19 +1112,36 @@
                from it and a theme is a plain object anyone can add one to. A
                bad one is a program that will not link on exactly one course. */
             section('EVERY THEME COMPILES');
-            G3.COURSES.forEach(function (course) {
-                drainErrors();
-                var ok = true, why = '';
-                try {
-                    R.buildHole(course.holes[0], course.theme, null);
-                    renderOnce();
-                } catch (e) { ok = false; why = e.message; }
-                var errs = drainErrors();
-                var bad = unlinkedPrograms();
-                assert(course.id + ': builds and draws clean',
-                    ok && errs.length === 0 && bad.length === 0,
-                    why || errs.concat(bad).join(' | ').slice(0, 300));
-            });
+            // Each course has its own coordinate system. Use its tee instead of
+            // inheriting the last camera test's view. Keep only one large draw
+            // in flight on software GL. Link checks alone do not wait for it.
+            var themeCam = new THREE.PerspectiveCamera(55, 1, 0.02, 1000);
+            var themeSize = renderer.getSize(new THREE.Vector2());
+            var themeShadows = renderer.shadowMap.autoUpdate;
+            try {
+                renderer.setSize(32, 32, false);
+                renderer.shadowMap.autoUpdate = false;
+                G3.COURSES.forEach(function (course) {
+                    drainErrors();
+                    var ok = true, why = '';
+                    try {
+                        var h = course.holes[0];
+                        R.buildHole(h, course.theme, null);
+                        themeCam.position.set(h.tee.x, h.tee.y + 1, h.tee.z);
+                        themeCam.lookAt(h.cup.x, h.cup.y, h.cup.z);
+                        renderer.render(R.state.scene, themeCam);
+                        waitForDraws();
+                    } catch (e) { ok = false; why = e.message; }
+                    var errs = drainErrors();
+                    var bad = unlinkedPrograms();
+                    assert(course.id + ': builds and draws clean',
+                        ok && errs.length === 0 && bad.length === 0,
+                        why || errs.concat(bad).join(' | ').slice(0, 300));
+                });
+            } finally {
+                renderer.shadowMap.autoUpdate = themeShadows;
+                renderer.setSize(themeSize.x, themeSize.y, false);
+            }
 
             /* Gravity tiles (render.js → "gravity tiles"): the net is folded
                in the vertex stage, behind G3_FOLD, by two of three.js's own
@@ -1712,7 +1749,11 @@
                 cupChecked++;
                 if (bad > tot * 0.02) cupHidden.push(label + ' ' + Math.round(100 * bad / tot) + '%');
             }
+            // The magenta mask tests visibility only. Rebuilding a full-course
+            // shadow map for every 32px readback adds no information here.
+            var cupShadows = renderer.shadowMap.autoUpdate;
             var cupRan = attempt('every cup is drawn', function () {
+                renderer.shadowMap.autoUpdate = false;
                 renderer.setPixelRatio(1);
                 renderer.setSize(32, 32, false);
                 G3.COURSES.forEach(function (c) {
@@ -1720,6 +1761,7 @@
                 });
                 if (G3.portals) G3.portals.WORLDS.forEach(function (w) { cupShows('tour ' + w.id, w.hole, w.theme); });
             });
+            renderer.shadowMap.autoUpdate = cupShadows;
             renderer.setPixelRatio(cupRatio);
             renderer.setSize(cupSize.x, cupSize.y, false);
             assert('looking straight down into the cup, ' + cupChecked + ' holes show the cup and not the turf over it',
@@ -2087,6 +2129,7 @@
             assert('the suite runs to the end', false,
                 e.message + ' @' + ((e.stack || '').split('\n')[1] || '').trim());
         } finally {
+            if (drawFrame) R.frame = drawFrame;
             console.error = realError;
             finish();
         }

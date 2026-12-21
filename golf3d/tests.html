@@ -8634,6 +8634,12 @@
                         Math.hypot(h.cup.x - ref.green[0], h.cup.z - ref.green[1]) < 0.4 &&
                         h.decor.filter(function (d) { return d.kind === 'pin' && d.long && d.blue; }).length === 17;
                 }));
+            assert('natural tees have a separate close cut while Sveg 2 keeps its mat',
+                nine.concat(park).every(function (h) {
+                    var lie = P.surfaceTop(h, h.tee.x, h.tee.z);
+                    return lie && lie.pad.kind === 'fairway' &&
+                        (h === second ? lie.pad.mat && !lie.pad.teeGrass : lie.pad.teeGrass);
+                }));
             assert('all 18 Tyresö tees keep both red domes on short grass in every view',
                 park.every(function (h) {
                     var domes = h.dressing.filter(function (d) { return d.kind === 'teemarker'; });
