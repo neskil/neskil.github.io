@@ -1129,11 +1129,13 @@
                         var sa = at.aSlope.getX(a), sb = at.aSlope.getX(b);
                         across = Math.max(across, Math.abs(at.aFlow.getX(a) - at.aFlow.getX(u)));
                         if (sa * sb <= 0 || Math.abs(sa) < 0.005) return;
-                        var speed = Math.min(D.x + Math.abs(sa + sb) / 2 * D.y, D.z) * (sa > 0 ? -1 : 1);
-                        worst = Math.max(worst, Math.abs((at.aFlow.getX(b) - at.aFlow.getX(a)) * speed * D.w * 3 - 1));
+                        // Between the shader's own times for its two ends: the slope can break sharply inside a step.
+                        var pa = Math.min(D.x + Math.abs(sa) * D.y, D.z), pb = Math.min(D.x + Math.abs(sb) * D.y, D.z);
+                        var took = (at.aFlow.getX(b) - at.aFlow.getX(a)) * (sa > 0 ? -1 : 1) * D.w * 3;
+                        worst = Math.max(worst, took * Math.min(pa, pb) - 1, 1 - took * Math.max(pa, pb));
                         checked++;
                     });
-                    assert('slope dots run downhill at the speed the shader draws them at', checked > 200 && worst < 0.1,
+                    assert('slope dots run downhill at the speed the shader draws them at', checked > 200 && worst < 0.01,
                         checked + ' steps, worst off by ' + worst.toFixed(3));
                     assert('a slope line keeps one time across its width', across < 1e-6, 'varies by ' + across.toFixed(4));
                 } finally {
