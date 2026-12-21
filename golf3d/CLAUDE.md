@@ -476,9 +476,14 @@ looks like one hole on a big lawn.
   for the planned camera (`planCam`, v1.420.0), which reads the shot's path
   flown ahead at the strike; the owner tunes it in the camera panel's Real
   courses section, with ↺ Again to replay a shot (README → "The dev camera
-  panel"). The owner, 2026-12-16, offered it for the other long
-  courses too: "Keep the original long game for now" — leave their Default on
-  the wide Chase until asked.
+  panel"). **Default is now the camera director on both styles**
+  (`LONG_CAM.DIRECT`, js/director.js, README → "The camera director"): close
+  on real courses, the wide Chase distance (`DIRECTOR.FAR`) on the other long
+  ones. The owner had kept the long courses off the flight camera
+  (2026-12-16: "Keep the original long game for now") and on 2026-12-21 asked
+  for the smoothing there too ("perhaps also for the long game courses"). All
+  of the above is what plays when the director is off or let go of. Tune the
+  director's wish or its smoothing; do not add a speed cap on top of it.
 - **An endless hole moves; a tour hole does not.** A place with `drift`
   (endless.js) is re-anchored every frame along its world's flight and can
   change world mid-hole (`g3-world-cross`), so anything that caches a hole's

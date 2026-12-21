@@ -56,6 +56,7 @@
     <script src="js/bot.js"></script>
     <script src="js/lab.js"></script>
     <script src="js/flag.js"></script>
+    <script src="js/director.js"></script>
     <script src="js/camtune.js"></script>
 
     <script>
@@ -8456,6 +8457,63 @@
                 C.QUALITY_TIERS.high.cloth !== false);
         })();
 
+        section('CAMERA DIRECTOR');
+        (function () {
+            /* director.js plans the camera's whole move at the strike. Real
+               shots on a real course and a long one, planned and then walked
+               at 60 frames a second: it starts on the camera it was given and
+               ends on the next address, never jolts, and keeps the ball in a
+               phone's picture. */
+            var DR = G3.director, wrap = DR.wrap;
+            function shotOf(hole, from, yaw, club, share, spin) {
+                var w = P.createWorld(hole, from, 0), c = C.CLUBS.filter(function (k) { return k.id === club; })[0];
+                c = G3.bagFor(hole).filter(function (k) { return k.id === club; })[0] || c;
+                P.launch(w, yaw, c.power * share, c.loft, c.bite);
+                w.spin = spin;
+                var o = { dt: 1 / 60, x: [w.ball.x], y: [w.ball.y], z: [w.ball.z], land: -1 };
+                for (var i = 0; i < 2400 && !P.done(w); i++) {
+                    P.advance(w, 1 / 60, {});
+                    o.x.push(w.ball.x); o.y.push(w.ball.y); o.z.push(w.ball.z);
+                    if (o.land < 0 && w.firstLand) o.land = o.x.length - 1;
+                }
+                o.n = o.x.length; if (o.land < 0) o.land = o.n - 1;
+                return o;
+            }
+            function seat(b, yaw, back, up) {
+                return { ex: b.x - Math.sin(yaw) * back, ey: b.y + up, ez: b.z - Math.cos(yaw) * back, lx: b.x, ly: b.y + up * 0.3, lz: b.z };
+            }
+            [['sveg', 2, 'driver', 1, 0, null, 2, 0.5, 0], ['sveg', 2, 'driver', 1, 1.2, null, 2, 0.5, 0], ['sveg', 0, 'iron9', 1, 0, 75, 1.2, 0.4, 0],
+             ['sveg', 0, 'putter', 0.6, 0, 6, 0.55, 0.25, 0.06], ['parkland', 1, 'driver', 1, 0, null, 9, 3, 0]].forEach(function (t) {
+                var hole = G3.courseById(t[0]).holes[t[1]], cup = hole.cup, real = G3.realHole(hole), a = Math.atan2(cup.x - hole.tee.x, cup.z - hole.tee.z);
+                var d = t[5] ? t[5] / G3.distance.scale(hole) : 0, x = d ? cup.x - Math.sin(a) * d : hole.tee.x, z = d ? cup.z - Math.cos(a) * d : hole.tee.z;
+                var from = { x: x, y: P.surfaceTop(hole, x, z).y + G3.ballR(hole), z: z }, p = shotOf(hole, from, a + t[8], t[2], t[3], t[4]);
+                var e = p.n - 1, b1 = { x: p.x[e], y: p.y[e], z: p.z[e] }, to = Math.atan2(cup.x - b1.x, cup.z - b1.z);
+                var A = seat(from, a + t[8], t[6], t[7]), B = seat(b1, to, t[6] * 0.6, t[7] * 0.6), rate = real ? 0.48 : 0.9, fov = real ? 41 : 50;
+                var tr = DR.plan({ path: p, end: 'rest', putt: t[2] === 'putter', near: 0, cup: cup, rate: rate, from: A, to: B,
+                    wide: real ? 0 : C.LONG_CAM.DIRECTOR.FAR, fov: fov, aspect: 0.5, clear: real ? 0.18 : 0.6,
+                    ground: function (gx, gz) { var g = P.surfaceTop(hole, gx, gz); return g ? g.y : null; } });
+                var say = t[0] + ' ' + (t[1] + 1) + ' ' + t[2] + (t[4] ? ' drawn' : ''), o = {}, w0 = null, q0 = null, acc = 0, lost = 0, T = tr.watched;
+                function off(o, s) { return Math.max(Math.abs(o.ex - s.ex), Math.abs(o.ey - s.ey), Math.abs(o.ez - s.ez), Math.abs(o.lx - s.lx), Math.abs(o.ly - s.ly), Math.abs(o.lz - s.lz)); }
+                var o0 = off(DR.sample(tr, 0, {}), A), o1 = off(DR.sample(tr, T * rate + 1, {}), B);
+                assert(say + ': the move starts on the camera as it stood and ends on the next address', o0 < 0.01 && o1 < 0.01, o0.toFixed(4) + ' / ' + o1.toFixed(4));
+                for (var i = 0; i * 1 / 60 < T; i++) {
+                    DR.sample(tr, i / 60 * rate, o);
+                    var fx = o.lx - o.ex, fy = o.ly - o.ey, fz = o.lz - o.ez, h = Math.hypot(fx, fz), q = [Math.atan2(fx, fz), Math.atan2(fy, h)];
+                    if (q0) {
+                        var w = [wrap(q[0] - q0[0]) * 60, (q[1] - q0[1]) * 60];
+                        if (w0) acc = Math.max(acc, Math.hypot(w[0] - w0[0], w[1] - w0[1]) * 60);
+                        w0 = w;
+                    }
+                    q0 = q;
+                    var j = Math.min(e, Math.round(i / 60 * rate * 60)), bx = p.x[j] - o.ex, by = p.y[j] - o.ey, bz = p.z[j] - o.ez;
+                    var yo = wrap(Math.atan2(bx, bz) - q[0]), po = Math.atan2(by, Math.hypot(bx, bz)) - q[1], tv = Math.tan(fov * Math.PI / 360);
+                    if (Math.abs(Math.tan(yo)) > tv * 0.5 || Math.abs(Math.tan(po)) > tv) lost += 1 / 60;
+                }
+                assert(say + ': the view never jolts (its turn changes pace by under 260 degrees a second, a second)', acc * 180 / Math.PI < 260, (acc * 180 / Math.PI).toFixed(0));
+                assert(say + ': the ball stays in a phone\'s picture, but for a moment off the club', lost < 0.35, lost.toFixed(2) + ' s');
+            });
+        })();
+
         section('CAMERA PRESETS');
         (function () {
             var CT = G3.camTune;
@@ -8473,12 +8531,12 @@
             var loftedCount = C.CLUBS.filter(function (c) { return c.loft > 0; }).length;
             var realH = G3.courseById('sveg').holes[0];
             var longH = G3.courseById('parkland').holes[0];
-            assert('Chase retains the wider camera', CT.apply('chase') && CT.preset === 'chase' && !C.LONG_CAM.STEADY && C.LONG_CAM.DIST === 14 && !C.LONG_CAM.PUTT_FOLLOW);
+            assert('Chase retains the wider camera', CT.apply('chase') && CT.preset === 'chase' && !C.LONG_CAM.DIRECT && !C.LONG_CAM.STEADY && C.LONG_CAM.DIST === 14 && !C.LONG_CAM.PUTT_FOLLOW);
             assert('Follow exposes smooth follow explicitly on any course', CT.apply('follow') && CT.preset === 'follow' && C.LONG_CAM.STEADY && C.LONG_CAM.PUTT_FOLLOW);
             CT.forHole(longH);
             assert('explicit Follow stays active when switching to a non-real long hole', CT.preset === 'follow' && C.LONG_CAM.STEADY && C.LONG_CAM.PUTT_FOLLOW);
             assert('Default uses wide Chase on non-real long-game holes',
-                CT.apply('default') && CT.preset === 'default' && !C.LONG_CAM.STEADY && !C.SPEED_LENS && !C.LONG_CAM.TRACK &&
+                CT.apply('default') && CT.preset === 'default' && C.LONG_CAM.DIRECT && !C.LONG_CAM.STEADY && !C.SPEED_LENS && !C.LONG_CAM.TRACK &&
                 C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === false);
             CT.forHole(realH);
             assert('Default switches to smooth follow on real courses (Home Turf)',

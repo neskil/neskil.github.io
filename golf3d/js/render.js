@@ -15187,6 +15187,7 @@
         R.turnQ = null;
         R.turning = false;
         R.turnW = 0;
+        R.dirMove = null;
         // Whatever was being flown over is no longer the course. game.js starts
         // the next one, if the player wants one at all.
         R.fly = null;
@@ -18526,6 +18527,8 @@
         if (R.bayHold) { _seat.px = R.bayHold.x; _seat.py = R.bayHold.y; _seat.pz = R.bayHold.z; }
         stepWipe(dt);
         R.camGap = Infinity;   // camSettled(): set below, only on the plain seat
+        if (R.drop || R.dive || R.fly || R.replay || R.lap || R.loopCam || R.warpCam || R.cam.mode !== 'follow') R.dirMove = null;
+        if (R.dirMove && trackCamera(hole, ball)) return;
         if (R.drop && dropCamera(dt)) return;
         if (R.dive && diveCamera(hole, dt)) return;
         if (R.fly && flyCamera(hole, ball, dt)) return;
@@ -18652,6 +18655,95 @@
             R.camGap = (R.smooth.pos.distanceTo(_camPos.set(px, py, pz)) +
                 R.smooth.target.distanceTo(_camTarget.set(tx, ty, tz))) / reach;
         }
+    }
+
+    /* The camera director (director.js): the whole move of a shot, planned at
+       the strike. game.js hands over the path flown ahead, how it ends, and
+       which way the next shot will face; the next address is asked of
+       seatFor, the way fitPitch asks it. Null, and the older cameras play,
+       when it is off or the shot is not one it knows how to watch. */
+    var _toSeat = {};
+    function nextSeat(hole, ball, yaw, pitch) {
+        var c = R.cam, keep = { yaw: c.yaw, pitch: c.pitch, view: c.view, kick: c.kick, pull: c.speedPull, chase: R.chase,
+            short: R.shortCam, above: R.above, wind: R.windup, lift: R.liftS ? { y: R.liftS.y, v: R.liftS.v } : null, dt: R.seatDt };
+        c.yaw = yaw; c.pitch = pitch; c.kick = 0; c.speedPull = 0;
+        R.chase = R.shortCam = R.above = R.windup = null; R.seatDt = 0;
+        try { seatFor(hole, ball, _toSeat); } finally {
+            c.yaw = keep.yaw; c.pitch = keep.pitch; c.view = keep.view; c.kick = keep.kick; c.speedPull = keep.pull;
+            R.chase = keep.chase; R.shortCam = keep.short; R.above = keep.above; R.windup = keep.wind; R.seatDt = keep.dt;
+            if (keep.lift && R.liftS) { R.liftS.y = keep.lift.y; R.liftS.v = keep.lift.v; }
+        }
+        return { ex: _toSeat.px, ey: _toSeat.py, ez: _toSeat.pz, lx: _toSeat.tx, ly: _toSeat.ty, lz: _toSeat.tz };
+    }
+    function direct(q) {
+        var LC = C.LONG_CAM, hole = q.hole, real = G3.realHole(hole), c = R.cam;
+        R.dirMove = null;
+        if (!G3.director || !LC.DIRECT || !G3.longHole(hole) || !R.smooth.started || c.mode !== 'follow' || c.lock || R.bay || R.place ||
+            R.fly || R.dive || R.replay || R.lap || R.drop || (hole.loops && hole.loops.length) || (hole.warps && hole.warps.length)) return false;
+        var e = R.smooth.pos, l = R.smooth.target, p = q.path, o = { x: p.x[0], y: p.y[0], z: p.z[0] }, last = p.n - 1;
+        // A chip stands still and watches, as watchShort has it; a longer pitch lets go of that by degrees.
+        var m = hole.cup ? Math.hypot(o.x - hole.cup.x, o.z - hole.cup.z) * G3.distance.scale(hole) : Infinity;
+        var putt = q.putt && LC.PUTT_FOLLOW, near = putt ? 0 : q.putt ? 1 : m < LC.NEAR ? 1 - shortReach(hole, o) : 0;
+        var tr = G3.director.plan({ path: p, end: q.end, putt: putt, near: near, cup: hole.cup, rate: q.rate,
+            from: { ex: e.x, ey: e.y, ez: e.z, lx: l.x, ly: l.y, lz: l.z },
+            // Lost, it is walked up to on the line it was hit, until the drop; holed, it is left where it is for the lap.
+            to: q.end === 'sunk' || q.end === 'moving' ? null :
+                nextSeat(hole, { x: p.x[last], y: p.y[last], z: p.z[last] }, q.end === 'rest' ? q.yaw : c.yaw, q.end === 'rest' ? q.pitch : c.pitch),
+            wide: real ? 0 : LC.DIRECTOR.FAR, fov: R.camera.fov, aspect: R.camera.aspect, clear: real ? 0.18 : LC.CLEAR,
+            ground: function (x, z) { var t = P.surfaceTop(hole, x, z); return t ? t.y : null; } });
+        if (!tr) return false;
+        R.dirMove = { tr: tr, hole: hole, world: q.world, path: p, yaw: q.yaw, out: {}, fix: null, rest: false,
+            seen: { yaw: c.yaw, pitch: c.pitch, view: c.view, dist: c.dist } };
+        R.chase = R.shortCam = R.above = null;
+        return true;
+    }
+    /* The ball is down and the next shot faces `yaw` at `pitch`. Where that
+       address differs at all from the planned one, the rest of the move
+       takes the difference up. False if there is nothing to turn along. */
+    function trackRest(ball, yaw, pitch) {
+        var T = R.dirMove;
+        if (!T || !T.tr.to) { R.dirMove = null; return false; }
+        var D = G3.director, s = nextSeat(T.hole, ball, yaw, pitch), to = T.tr.to;
+        var B = D.pose(s.ex, s.ey, s.ez, s.lx, s.ly, s.lz), f = (R.cam.shotT || 0) / T.tr.dt;
+        T.fix = { at: Math.min(f, T.tr.n - 4), x: B.x - to.x, y: B.y - to.y, z: B.z - to.z, yaw: D.wrap(B.yaw - to.yaw), tilt: B.tilt - to.tilt, far: B.far - to.far };
+        T.yaw = yaw; T.yawEnd = to.yaw + T.fix.yaw; T.rest = true;
+        T.seen = { yaw: trackYaw(), pitch: pitch, view: R.cam.view, dist: R.cam.dist };
+        return true;
+    }
+    // The aim that goes with where the camera has got round to, or null once it is there or let go of.
+    function trackYaw() {
+        var T = R.dirMove;
+        if (!T || !T.rest) return null;
+        G3.director.sample(T.tr, R.cam.shotT || 0, T.out, T.fix);
+        return T.yaw + T.out.yaw - T.yawEnd;
+    }
+    function trackCamera(hole, ball) {
+        var T = R.dirMove, c = R.cam, t = c.shotT || 0, s = T.seen;
+        if (T.hole !== hole || !G3.director) { R.dirMove = null; return false; }
+        /* A hand on the camera has it back at once, from where it is: a drag,
+           a pinch, or the club going back. While the ball is in the air
+           there is nothing to turn, as before. */
+        var moved = Math.abs(c.view - s.view) > 1e-4 || Math.abs(c.pitch - s.pitch) > 1e-4 || Math.abs(c.dist - s.dist) > 1e-3 ||
+            Math.abs(c.yaw - (T.rest ? trackYaw() : s.yaw)) > 1e-4;
+        if (moved && !T.rest && t < T.tr.land * T.tr.dt) {
+            s.view = c.view; s.pitch = c.pitch; s.dist = c.dist; s.yaw = c.yaw; moved = false;
+        }
+        if (moved || (T.rest && R.windup && R.windup.on)) { R.dirMove = null; return false; }
+        if (!T.rest) {
+            // The live ball is the planned one, tick for tick. If it ever is not, let the older camera find it.
+            var p = T.path, i = Math.min(p.n - 1, Math.round(t / p.dt)), dx = ball.x - p.x[i], dy = ball.y - p.y[i], dz = ball.z - p.z[i];
+            if (dx * dx + dy * dy + dz * dz > 4) { R.dirMove = null; return false; }
+        }
+        var o = G3.director.sample(T.tr, t, T.out, T.fix);
+        R.smooth.pos.set(o.ex, o.ey, o.ez);
+        R.smooth.target.set(o.lx, o.ly, o.lz);
+        R.camera.position.copy(R.smooth.pos);
+        R.camera.lookAt(R.smooth.target);
+        R.camera.updateMatrixWorld();
+        c.flyFov = o.fov; c.roll = 0;
+        R.lookSpring = null; R.turnQ = null; R.turning = false; R.turnW = 0;
+        if (T.rest && o.done) R.dirMove = null;
+        return true;
     }
 
     /* The turn limits: the flight's (FLY.TURN_MAX / TURN_ACC), or, for the
@@ -19901,7 +19993,7 @@
         if (R.cam.baseFov === undefined) { R.cam.baseFov = baseFov; R.cam.speedFov = 0; }
         R.cam.baseFov += (baseFov - R.cam.baseFov) * ease;
         R.cam.speedFov += (Math.min(7, speed * 0.4) * lens - R.cam.speedFov) * ease;
-        if (!R.chase || !R.chase.fly) R.cam.flyFov = 0;
+        if (!R.dirMove && (!R.chase || !R.chase.fly)) R.cam.flyFov = 0;
         var wantFov = trackFov(world, R.cam.baseFov) + R.cam.speedFov + (R.cam.flyFov || 0);
         if (Math.abs(R.camera.fov - wantFov) > 0.01) {
             R.camera.fov = wantFov;
@@ -19979,8 +20071,11 @@
             updateCamera(world.hole, R.bayAnchor, dt);
         } else {
             R.ballMoving = !!world.moving;
-            watchShort(world, dt, struck);
-            watchChase(world, dt);
+            if (R.dirMove && R.dirMove.world !== world) R.dirMove = null;
+            if (!R.dirMove) {
+                watchShort(world, dt, struck);
+                watchChase(world, dt);
+            }
             updateCamera(world.hole, world.ball, dt);
         }
         sightBall();
@@ -20832,6 +20927,11 @@
         dropTo: dropTo,
         // The next shot's whole path (game.js pathOf), for planCam.
         shotPath: function (p) { R.plan = p && p.n > 2 ? p : null; },
+        // The camera director's shot (director.js): start one, settle it on the next address, and its heading as an aim.
+        direct: direct,
+        trackRest: trackRest,
+        trackYaw: trackYaw,
+        get tracking() { return !!R.dirMove; },
         markDrop: markDrop,
         lineCam: lineCam,
         setWindup: setWindup,
