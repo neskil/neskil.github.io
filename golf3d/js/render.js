@@ -18861,6 +18861,21 @@
         cam.quaternion.copy(R.turnQ);
     }
 
+    /* The ground beside the ball, for the golfer's feet (bag.js → footing):
+       nothing above their knees, and water is not ground. */
+    var _footHole = null, _footGround = null;
+    function footGround(hole) {
+        if (hole !== _footHole) {
+            _footHole = hole;
+            _footGround = hole ? function (x, z, y) {
+                var t = P.surfaceUnder(hole, x, z, y + 1.2 * R.look);
+                var w = t && P.waterAt(hole, x, z);
+                return t && !(w && w.y > t.y) ? t.y : null;
+            } : null;
+        }
+        return _footGround;
+    }
+
     var _lookWas = new THREE.Vector3();
     function springOf(at) { return { v: new THREE.Vector3(), was: new THREE.Vector3().copy(at) }; }
     // Follow the line the desired camera travelled over this frame.
@@ -20221,9 +20236,10 @@
             G3.bag.setBackdrop(!!R.fx);
             G3.bag.update(dt, R.camera, R.camera.aspect, G3.realHole(world.hole));
             // And the club in hand, behind the ball (bag.js `address`).
-            G3.bag.addressUpdate(dt, !!(aim && aim.show && !world.moving && !world.sunk) && !R.fold.on &&
-                !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight',
-                G3.realHole(world.hole) ? addressAt() : world.ball, aim ? aim.yaw : 0, R.camera, R.look, G3.realHole(world.hole));
+            var stage = !R.fold.on && !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight';
+            G3.bag.addressUpdate(dt, stage && !!(aim && aim.show && !world.moving && !world.sunk),
+                G3.realHole(world.hole) ? addressAt() : world.ball, aim ? aim.yaw : 0, R.camera, R.look, stage,
+                footGround(world.hole), world.hole);
             var open01 = G3.bag.state.open01;
             if (R.fx && open01 > 0.002) front = { k: open01, dim: BACK_DIM, layer: G3.bag.LAYER, lights: passLights };
             /* And the course's own light goes down as the clubs come out.
