@@ -1109,6 +1109,39 @@
             });
             if (!ranShort.ok) assert('long-game short-game camera stays planted and does not centre-lock the ball', false, ranShort.err);
 
+            /* Home Turf's slope dots: aFlow (render.js greenFlow) is a travel
+               time the shader turns back into metres with its own copy of the
+               speed. If they disagree, or a line's time varies across its
+               width, the dots smear into streaks and nothing else notices. */
+            var ranDots = attempt('the slope dots keep their shape on a real green', function () {
+                var rc = G3.courseById('sveg'), rh = rc.holes[0], L = G3.CONFIG.LONG_M;
+                try {
+                    R.buildHole(rh, rc.theme, null);
+                    var at = R.state.greenGrid.geometry.attributes, D = R.state.greenGridMat.uniforms.uDots.value;
+                    var rows = {}, i, checked = 0, worst = 0, across = 0;
+                    for (i = 0; i < at.position.count; i++) {
+                        var mx = Math.round((at.position.getX(i) - rh.cup.x) * L * 3), mz = Math.round((at.position.getZ(i) - rh.cup.z) * L * 3);
+                        rows[mx + ',' + mz] = i;
+                    }
+                    Object.keys(rows).forEach(function (k) {
+                        var c = k.split(','), x = +c[0], z = +c[1], a = rows[k], b = rows[(x + 1) + ',' + z], u = rows[x + ',' + (z + 1)];
+                        if (z % 3 || b === undefined || u === undefined) return;
+                        var sa = at.aSlope.getX(a), sb = at.aSlope.getX(b);
+                        across = Math.max(across, Math.abs(at.aFlow.getX(a) - at.aFlow.getX(u)));
+                        if (sa * sb <= 0 || Math.abs(sa) < 0.005) return;
+                        var speed = Math.min(D.x + Math.abs(sa + sb) / 2 * D.y, D.z) * (sa > 0 ? -1 : 1);
+                        worst = Math.max(worst, Math.abs((at.aFlow.getX(b) - at.aFlow.getX(a)) * speed * D.w * 3 - 1));
+                        checked++;
+                    });
+                    assert('slope dots run downhill at the speed the shader draws them at', checked > 200 && worst < 0.1,
+                        checked + ' steps, worst off by ' + worst.toFixed(3));
+                    assert('a slope line keeps one time across its width', across < 1e-6, 'varies by ' + across.toFixed(4));
+                } finally {
+                    R.buildHole(found.hole, found.course.theme, null);
+                }
+            });
+            if (!ranDots.ok) assert('the slope dots keep their shape on a real green', false, ranDots.err);
+
             /* Every theme, because the sky and the water take their colours
                from it and a theme is a plain object anyone can add one to. A
                bad one is a program that will not link on exactly one course. */

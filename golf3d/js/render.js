@@ -14711,6 +14711,44 @@
         F.saved = null;
     }
 
+    /* When a dot running downhill along each metre line of a real green passes
+       each vertex, in PERIODs: dt = ds / speed, summed along the line and
+       counting down where the ground falls the other way. `m` is the mesh,
+       GREEN_SUB steps to the metre and laid on the lines, so the vertices
+       either side of a line can carry the line's own time: a time that varied
+       across the line drew its dots as slanted streaks. The speed is
+       GREEN_ARROW_FS's own (uDots); the two have to agree. */
+    var GREEN_SUB = 3;
+    function greenFlow(flow, m, slopeAt) {
+        var D = C.GREEN_DOTS;
+        function line(axis, at, count, ds, vertex, slope) {
+            var t = 0, prev = 0;
+            for (var i = 0; i < count; i++) {
+                var s = slope(i, at);
+                var rate = (s > 0 ? -1 : 1) / (Math.min(D.MIN + Math.abs(s) * D.GAIN, D.MAX) * D.PERIOD);
+                if (i) t += (prev + rate) / 2 * ds * C.LONG_M;
+                prev = rate;
+                for (var side = -1; side <= 1; side++) {
+                    var v = vertex(i, at + side);
+                    if (v >= 0) flow[v * 2 + axis] = t;
+                }
+            }
+        }
+        function vert(ix, iz) {
+            return ix < 0 || iz < 0 || ix >= m.cols || iz >= m.rows ? -1 : m.vmap[iz * m.cols + ix];
+        }
+        // From one line outside the mesh to one past it: its first and last rows may belong to those.
+        for (var iz = -1; iz <= m.rows; iz++) {
+            if ((m.kz + iz) % GREEN_SUB) continue;
+            line(0, iz, m.cols, m.dx, vert, function (i, at) { return slopeAt(m.x + i * m.dx, m.z + at * m.dz, 0); });
+        }
+        for (var ix = -1; ix <= m.cols; ix++) {
+            if ((m.kx + ix) % GREEN_SUB) continue;
+            line(1, ix, m.rows, m.dz, function (i, at) { return vert(at, i); },
+                function (i, at) { return slopeAt(m.x + at * m.dx, m.z + i * m.dz, 1); });
+        }
+    }
+
     /* Subtle green-reading slope grid: one draped BufferGeometry over every
        green pad on the hole, with per-vertex terrain slope (aSlope) and
        fringe feathering (aEdge). Toggled live with setGreenGrid(on). */
@@ -14722,33 +14760,46 @@
             if (p.kind === 'green' && !p.ghost) greens.push(p);
         }
         if (!greens.length) return;
-        var pos = [], slp = [], edg = [], idx = [], vCount = 0, maxSlope = 0;
+        var pos = [], slp = [], edg = [], flow = [], idx = [], vCount = 0, maxSlope = 0;
         /* Home Turf's greens are life size, a few units across, and its seat
            is a dozen times closer to the ball: the long game's lattice (an
            arrow every 3.45 units) left one arrow on a real green or none,
            and the 0.85-unit edge fade ate most of the rest (the owner,
            2026-12-17: "missing the effect to show how the green is rising
-           and falling"). Scale mesh sampling and edge fade independently
-           of the metre grid so spacing never changes the sampled slope. */
+           and falling"). Scale the slope sampling and edge fade to it; its mesh
+           lies on the metre grid, for greenFlow. */
         var real = G3.realHole(hole);
         var gk = real ? C.GREEN_READ_REAL : 1;
         var eps = 0.15 * gk, fDist = 0.85 * gk;
+        function slopeAt(x, z, axis) {      // of green p, along x (0) or z (1)
+            return (axis ? P.padHeight(p, x, z + eps) - P.padHeight(p, x, z - eps)
+                : P.padHeight(p, x + eps, z) - P.padHeight(p, x - eps, z)) / (2 * eps);
+        }
         for (i = 0; i < greens.length; i++) {
             p = greens[i];
             var span = Math.max(p.w, p.d);
             var ds = (p.bumps ? 0.36 : (span < 8 ? 0.45 : span > 22 ? 0.65 : 0.50)) * gk;
-            var nx = Math.max(2, Math.min(gk < 1 ? 96 : 54, Math.ceil(p.w / ds)));
-            var nz = Math.max(2, Math.min(gk < 1 ? 96 : 54, Math.ceil(p.d / ds)));
-            var dx = p.w / nx, dz = p.d / nz;
+            var nx = Math.max(2, Math.min(54, Math.ceil(p.w / ds)));
+            var nz = Math.max(2, Math.min(54, Math.ceil(p.d / ds)));
+            var dx = p.w / nx, dz = p.d / nz, ox = p.x, oz = p.z, kx = 0, kz = 0;
+            if (real) {
+                dx = dz = 1 / (C.LONG_M * GREEN_SUB);
+                kx = Math.floor((p.x - hole.cup.x) / dx);
+                kz = Math.floor((p.z - hole.cup.z) / dz);
+                ox = hole.cup.x + kx * dx;
+                oz = hole.cup.z + kz * dz;
+                nx = Math.ceil((p.x + p.w - ox) / dx);
+                nz = Math.ceil((p.z + p.d - oz) / dz);
+            }
             var lift = (p.inlay ? (discLift(p) || INLAY_LIFT) : 0) + 0.016 * Math.max(gk, 0.25);
             var cols = nx + 1;
             var inside = new Uint8Array(cols * (nz + 1));
             var vmap = new Int32Array(cols * (nz + 1));
             var ix, iz, x, z, k;
             for (iz = 0; iz <= nz; iz++) {
-                z = p.z + iz * dz;
+                z = oz + iz * dz;
                 for (ix = 0; ix <= nx; ix++) {
-                    x = p.x + ix * dx;
+                    x = ox + ix * dx;
                     k = iz * cols + ix;
                     inside[k] = P.padContains(p, x, z) ? 1 : 0;
                     vmap[k] = -1;
@@ -14765,11 +14816,11 @@
                     for (var c = 0; c < 4; c++) {
                         var ck = ks[c];
                         if (vmap[ck] !== -1) continue;
-                        var cx = p.x + (ck % cols) * dx;
-                        var cz = p.z + Math.floor(ck / cols) * dz;
+                        var cx = ox + (ck % cols) * dx;
+                        var cz = oz + Math.floor(ck / cols) * dz;
                         var cy = P.padHeight(p, cx, cz) + lift;
-                        var sx = (P.padHeight(p, cx + eps, cz) - P.padHeight(p, cx - eps, cz)) / (2 * eps);
-                        var sz = (P.padHeight(p, cx, cz + eps) - P.padHeight(p, cx, cz - eps)) / (2 * eps);
+                        var sx = slopeAt(cx, cz, 0);
+                        var sz = slopeAt(cx, cz, 1);
                         var sm = Math.sqrt(sx * sx + sz * sz);
                         if (sm > maxSlope) maxSlope = sm;
                         var ef = 0;
@@ -14787,14 +14838,17 @@
                     idx.push(vmap[k00], vmap[k01], vmap[k10], vmap[k10], vmap[k01], vmap[k11]);
                 }
             }
+            if (real) greenFlow(flow, { vmap: vmap, cols: cols, rows: nz + 1, x: ox, z: oz, dx: dx, dz: dz, kx: kx, kz: kz }, slopeAt);
         }
         if (!idx.length || (!real && maxSlope < 0.008)) return;
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.setAttribute('aSlope', new THREE.Float32BufferAttribute(slp, 2));
         geo.setAttribute('aEdge', new THREE.Float32BufferAttribute(edg, 1));
+        if (real) geo.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 2));
         geo.setIndex(idx);
         var longH = G3.longHole(hole);
+        var GD = C.GREEN_DOTS;
         var mat = new THREE.ShaderMaterial({
             defines: real ? { REAL_GREEN: 1 } : {},
             vertexShader: G3.shaders.GREEN_GRID_VS,
@@ -14804,6 +14858,7 @@
                 uStep: { value: real ? 1 / C.LONG_M : longH ? 1.15 : 0.95 },
                 uCup: { value: new THREE.Vector3(hole.cup.x, hole.cup.z, R.cupR || G3.holeR(hole)) },
                 uMaxDist: { value: longH ? 58.0 : 28.0 },
+                uDots: { value: new THREE.Vector4(GD.MIN, GD.GAIN, GD.MAX, GD.PERIOD) },
                 uAlpha: { value: 0 }
             },
             transparent: true,

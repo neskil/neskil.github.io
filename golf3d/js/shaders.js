@@ -2191,8 +2191,15 @@
         'varying vec3 vWorldPos;',
         'varying vec2 vSlope;',
         'varying float vEdge;',
+        '#ifdef REAL_GREEN',
+        'attribute vec2 aFlow;',
+        'varying vec2 vFlow;',
+        '#endif',
         'void main() {',
         '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+        '#ifdef REAL_GREEN',
+        '  vFlow = aFlow;',
+        '#endif',
         '  vWorldPos = wp.xyz;',
         '  vSlope = aSlope;',
         '  vEdge = aEdge;',
@@ -2265,8 +2272,16 @@
        out (alternate rows half a beat apart), tinted white to a soft orange
        as it steepens (the owner), the way golf sims mark a break. Each arrow moves
        inside its cell rather than the lattice sliding, which on a curving
-       green would shear further every second. Home Turf uses shorter arrows
-       on a faint metre grid, including lines across flat areas. Shares GREEN_GRID_VS. */
+       green would shear further every second.
+
+       Home Turf (REAL_GREEN) draws no arrows: small dots with a short faint
+       tail glide downhill along a faint metre grid, which is drawn across flat
+       areas too (the owner: the arrows "jerk alot", "dots that move along the
+       grid instead for a more subtle view"). Each line shows its own share of
+       the fall, so dots fade out on lines that run level. Their speed follows
+       the slope without the shear above because aFlow is the travel time along
+       the line, summed on the CPU (render.js), and the shader only subtracts
+       the clock from it. Speed times uTime would tear the dots apart. */
     var GREEN_ARROW_FS = [
         'uniform float uTime;',
         'uniform float uStep;',
@@ -2285,30 +2300,38 @@
         '  vec2 t = vec2(tip, 0.0);',
         '  return min(ggSeg(q, t, vec2(tip - len, wid)), ggSeg(q, t, vec2(tip - len, -wid)));',
         '}',
+        '#ifdef REAL_GREEN',
+        'uniform vec4 uDots;',
+        'varying vec2 vFlow;',
+        // One dot: metres ahead of it along the line, metres off the line, and its radius each way.
+        'float ggDot(float ahead, float off, float ra, float ro) {',
+        '  float head = 1.0 - smoothstep(0.6, 1.1, length(vec2(ahead / ra, off / ro)));',
+        '  float tail = step(ahead, 0.0) * max(0.0, 1.0 + ahead / 0.32) * (1.0 - smoothstep(0.2, 0.8, off / ro));',
+        '  return max(head, 0.38 * tail);',
+        '}',
+        '#endif',
         'void main() {',
-        '  vec2 gCoord = vWorldPos.xz / uStep;',
         '  float slopeMag = length(vSlope);',
+        '#ifndef REAL_GREEN',
+        '  vec2 gCoord = vWorldPos.xz / uStep;',
         '  vec2 dn = -vSlope / max(slopeMag, 1e-4);',
+        '#endif',
         '#ifdef REAL_GREEN',
         '  vec2 aCoord = (vWorldPos.xz - uCup.xy) / uStep;',
         '  vec2 aDeriv = max(fwidth(aCoord), vec2(1e-4));',
-        '  vec2 cell = fract(aCoord) - 0.5;',
-        '  vec2 gridPx = (0.5 - abs(cell)) / aDeriv;',
-        '  vec2 lines = (1.0 - smoothstep(vec2(0.0), vec2(1.1), gridPx))',
+        '  vec2 lineId = floor(aCoord + 0.5);',
+        '  vec2 off = abs(aCoord - lineId);',
+        '  vec2 lines = (1.0 - smoothstep(vec2(0.0), vec2(1.1), off / aDeriv))',
         '             * (1.0 - smoothstep(vec2(0.06), vec2(0.18), aDeriv));',
         '  float grid = 0.11 * max(lines.x, lines.y);',
-        '  float apx = max(aDeriv.x, aDeriv.y);',
-        '  float phase = fract(uTime * 0.48 + floor(aCoord.y) * 0.5);',
-        '  vec2 q = vec2(dot(cell, dn), dot(cell, vec2(-dn.y, dn.x)));',
-        '  float head = mix(0.10, 0.34, phase);',
-        '  float tail = head - 0.44;',
-        '  float hw = max(0.008, 0.58 * dot(abs(dn.yx), aDeriv));',
-        '  float dT = ggSeg(q, vec2(tail, 0.0), vec2(head, 0.0));',
-        '  float trail = (1.0 - smoothstep(0.0, 2.0 * hw, dT)) * smoothstep(tail, head, q.x);',
-        '  float tip = 1.0 - smoothstep(0.0, 2.2 * hw, ggChev(q, head, 0.09, 0.055));',
-        '  float show = smoothstep(0.002, 0.009, slopeMag) * (1.0 - smoothstep(0.06, 0.14, apx));',
-        '  float arrow = max(trail, tip) * show * (0.45 + 0.55 * sin(phase * 3.14159));',
-        '  float arrowA = max(grid, arrow * mix(0.42, 0.62, smoothstep(0.01, 0.05, slopeMag)));',
+        '  vec2 fall = abs(vSlope);',
+        '  vec2 gap = min(uDots.x + fall * uDots.y, vec2(uDots.z)) * uDots.w;',
+        '  vec2 ahead = (fract(vFlow + lineId.yx * 0.618034 - uTime / uDots.w) - 0.5) * gap;',
+        '  vec2 rad = max(vec2(0.034), 1.25 * aDeriv);',
+        '  vec2 dots = vec2(ggDot(ahead.x, off.y, rad.x, rad.y), ggDot(ahead.y, off.x, rad.y, rad.x));',
+        '  dots *= smoothstep(vec2(0.003), vec2(0.010), fall);',
+        '  float dotA = max(dots.x, dots.y) * (1.0 - smoothstep(0.08, 0.20, max(aDeriv.x, aDeriv.y)));',
+        '  float arrowA = max(grid, dotA * mix(0.50, 0.72, smoothstep(0.01, 0.05, slopeMag)));',
         '#else',
         '  vec2 aCoord = gCoord / 3.0;',
         '  vec2 aDeriv = max(fwidth(aCoord), vec2(1e-4));',

@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.434.6';
+G3.VERSION = '1.435.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -2003,9 +2003,12 @@ G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.075, DEPTH: 0.1016, POLE: 0.0095, FLA
    ball diameters as the Long Game stroke. */
 // The usual 0.9 minimum rolls nearly a metre. Allow taps on real greens.
 G3.CONFIG.REAL_PUTT = { LINE: 1 / 6, DROP: 3.4, MIN_POWER: 0.4 };
-// Home Turf mesh sampling and edge fade relative to the long game.
+// Home Turf slope sampling and edge fade relative to the long game.
 // The overlay itself uses one metre per cell (render.js → addGreenGrid).
 G3.CONFIG.GREEN_READ_REAL = 0.16;
+/* The dots that run downhill along that grid: speed in m/s is MIN + GAIN x
+   the slope along the line, up to MAX, and one passes a point every PERIOD s. */
+G3.CONFIG.GREEN_DOTS = { MIN: 0.2, GAIN: 5, MAX: 0.5, PERIOD: 4 };
 // How far back Home Turf's zoom goes, in metres: a camera tower behind the
 // player, not a view of the course from the air (render.js, the follow seat).
 G3.CONFIG.REAL_ZOOM_M = 30;
