@@ -1175,8 +1175,8 @@
 
        Both of these answer in *turns*: nought is the club at address, -1 the
        top of the biggest backswing there is and +1 the fullest finish. How
-       many degrees a turn is belongs to whoever draws it, because that
-       depends on where the camera is standing (bag.js `backMax`).
+       many degrees a turn is belongs to whoever draws it (bag.js
+       `backMax`, and golfer.js `pose` where there is a golfer).
 
        `load` is the swing as a fraction of a full one (power / club power)
        and `up` how far back up to the line the thumb has come, 0..1. A

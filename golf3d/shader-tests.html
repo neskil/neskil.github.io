@@ -62,6 +62,7 @@
     <script src="js/sandfx.js"></script>
     <script src="js/groundfx.js"></script>
     <script src="js/swing.js"></script>
+    <script src="js/golfer.js"></script>
     <script src="js/bag.js"></script>
     <script src="js/flag.js"></script>
     <script src="js/render.js"></script>
@@ -824,6 +825,58 @@
                 wFrames(24);
                 assert('the club in hand is out of the shut bag, and back in the row when it opens',
                     !heldShut && heldOpen && !held(), [heldShut, heldOpen, held()].join(', '));
+
+                /* On a real course somebody holds it (golfer.js), and nowhere
+                   else. The club is wherever the hands are, so what has to
+                   hold is that at no turn the club is at address, and that no
+                   turn takes a hand off the grip or the head into the ground,
+                   for either hand. */
+                var AD = G3.bag.address.state, gFar = 0, gLow = 9, gSeen = 0, gHome = 0, gNaN = 0;
+                var gv = new THREE.Vector3(), gw = new THREE.Vector3(), gBox = new THREE.Box3();
+                wFrames(1);
+                assert('the club at the ball is alone off the real courses',
+                    AD.root.visible && !AD.man.root.visible, AD.root.visible + ', ' + AD.man.root.visible);
+                var gHole = { estate: { real: true } };
+                var gFrame = function () {
+                    G3.bag.addressUpdate(0.016, true, wWorld.ball, 0, R.state.camera, 1, true, null, gHole);
+                };
+                G3.bag.addressWarm(G3.CONFIG.ALL_CLUBS, gHole);
+                [false, true].forEach(function (left) {
+                    G3.bag.address.setHand(left);
+                    ['driver', 'iron', 'wedge', 'putter'].forEach(function (id) {
+                        G3.bag.setSelected(id);
+                        AD.mode = 'rest'; AD.away = 0; AD.want = AD.now = 0;
+                        gFrame();
+                        var made = AD.built[id + ':man'], putt = id === 'putter';
+                        gHome = Math.max(gHome, AD.sh.position.distanceTo(made.pivot),
+                            Math.abs(1 - Math.abs(AD.sh.quaternion.w)));
+                        for (var tn = -10; tn <= 10; tn++) {
+                            AD.want = AD.now = tn / 10 * (putt ? 0.5 : 1);
+                            gFrame();
+                            if (AD.root.visible && AD.man.root.visible) gSeen++;
+                            AD.root.updateMatrixWorld(true);
+                            var J = AD.man.J, S = AD.man.root.scale.x;
+                            ['lead', 'trail'].forEach(function (n) {
+                                gv.set(0, 0, 0).applyMatrix4(J[n + 'Hand'].matrix).multiplyScalar(S);
+                                gw.copy(made.up).applyQuaternion(AD.sh.quaternion);
+                                gv.sub(AD.sh.position);
+                                gFar = Math.max(gFar, gv.addScaledVector(gw, -gv.dot(gw)).length() / S);
+                                // …and the forearm ends at the hand.
+                                gv.set(0, -0.15, 0).applyMatrix4(J[n + 'Fore'].matrix);
+                                gFar = Math.max(gFar, gv.distanceTo(J[n + 'Hand'].position) - 0.024);
+                            });
+                            AD.man.root.traverse(function (o) { if (!(Math.abs(o.matrixWorld.determinant()) > 0)) gNaN++; });
+                            gBox.setFromObject(AD.slot);
+                            gLow = Math.min(gLow, (gBox.min.y - AD.root.position.y) / Math.abs(AD.root.scale.x));
+                        }
+                    });
+                });
+                AD.want = AD.now = 0;
+                G3.bag.address.setHand(false);
+                assert('the golfer stands at the ball and starts from the club at address',
+                    gSeen === 168 && gHome < 1e-6 && !gNaN, [gSeen, gHome, gNaN].join(', '));
+                assert('both hands stay on the grip all the way round, and the club never digs into the ground',
+                    gFar < 0.002 && gLow > -0.012, gFar.toFixed(4) + ' off the grip, lowest ' + gLow.toFixed(4));
                 G3.bag.setSelected(wasHeld);
                 G3.bag.setBag(G3.CONFIG.CLUBS);
 
