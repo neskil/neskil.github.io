@@ -95,13 +95,41 @@
             if (ev.bounce) bits |= BOUNCE;
             if (ev.land) bits |= LAND;
             if (ev.rim) bits |= RIM;
-            if (ev.sunk) bits |= SUNK;
+            if (ev.holed) bits |= SUNK;      // the knock on the floor of the cup; it settles after
             if (ev.warp) bits |= WARP;
             if (ev.warpOpen) bits |= OPEN;
             if (ev.warpOut) bits |= OUT;
         }
-        tape.frames.push(frame(world.time - tape.t0, world.ball, bits, world.warping));
-        if (world.sunk) tape.sunk = true;
+        var now = world.time - tape.t0, path = ev && ev.path, n = path ? path.length / 4 : 0;
+        if (n > 1) {
+            // At the cup the step's own path goes on the tape, eight points of
+            // it at most: the slow motion there would show the corners cut.
+            var t0 = tape.frames[tape.frames.length - 1].t, span = (now - t0) / path[path.length - 4];
+            var skip = Math.ceil(n / 8), i;
+            for (i = skip - 1; i < n - 1; i += skip) {
+                tape.frames.push(frame(t0 + span * path[i * 4],
+                    { x: path[i * 4 + 1], y: path[i * 4 + 2], z: path[i * 4 + 3],
+                      vx: world.ball.vx, vy: world.ball.vy, vz: world.ball.vz }, 0));
+            }
+        }
+        tape.frames.push(frame(now, world.ball, bits, world.warping));
+        if (world.holed || world.sunk) tape.sunk = true;
+    }
+
+    /* Where the ball is a share `u` of the way through one step, off the path
+       the step left at the cup (physics.advance → events.path: share, x, y, z
+       over and over), from where it began. Null away from the cup. */
+    var _along = { x: 0, y: 0, z: 0 };
+    function along(from, path, u) {
+        if (!path || !path.length) return null;
+        var i = 0, end = path.length - 4;
+        while (i < end && path[i] < u) i += 4;
+        var a = i ? path[i - 4] : 0, k = Math.max(0, Math.min(1, (u - a) / (path[i] - a)));
+        var x = i ? path[i - 3] : from.x, y = i ? path[i - 2] : from.y, z = i ? path[i - 1] : from.z;
+        _along.x = x + (path[i + 1] - x) * k;
+        _along.y = y + (path[i + 2] - y) * k;
+        _along.z = z + (path[i + 3] - z) * k;
+        return _along;
     }
 
     // Seconds of tape, strike to stop.
@@ -228,6 +256,7 @@
         playable: playable,
         length: length,
         sample: sample,
+        along: along,
         rate: rate,
         seats: seats,
         cutTime: cutTime,
