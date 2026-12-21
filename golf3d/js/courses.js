@@ -11405,6 +11405,7 @@
         H.forEach(function (h, i) {
             var tp = inlay(ground, h.tee.x, h.tee.z, i === 1 ? 0.86 : 0.85, fwy);
             if (i === 1) tp.mat = true;
+            else tp.teeGrass = true;
             tp.layer = 1;
             inlays.push(tp);
         });
@@ -11637,6 +11638,7 @@
             // Tees 7 and 13 share a bank. Tee 16 borders the back of green 15.
             var teeR = i === 15 ? 0.64 : (i === 6 || i === 12 ? 0.82 : 1.22);
             var tp = inlay(ground, tee.x, tee.z, teeR, fwy);
+            tp.teeGrass = true;
             tp.layer = 1;
             inlays.push(tp);
             // Leave room for the dome inside the innermost edge of the
@@ -11864,6 +11866,7 @@
             gp.grown = true;
             inlays.push(gp);
             var tp = inlay(ground, tee.x, tee.z, h.teeR || 1.1, fwy);
+            tp.teeGrass = true;
             tp.layer = 1;
             inlays.push(tp);
             return { n: h.n, name: TG.name + ' ' + h.n, par: h.par, tee: tee, teeSpan: (tp.rIn - 0.09) * 3 / Math.sqrt(10),
