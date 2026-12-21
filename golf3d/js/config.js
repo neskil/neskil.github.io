@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.435.2';
+G3.VERSION = '1.435.3';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1751,7 +1751,27 @@ G3.CONFIG.SIGHT_EASE = 7;
 G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, MAX: 13, ARRIVE: 1.5, SETTLE: 6, NEAR: 70, HOLD: 1, ABOVE: 1, ABOVE_T: 1.4,
     IN: 0.3, GROW: 1.0, TURN: 0.05, OUT: 1.4, LOOK: 1.2, SPRING: 8, GAZE: 8, WINDUP: 0, DIST: 8, UP: 1.4, RISE: 0.8, DIVE: 0.3,
     FLOOR: 0.2, CLEAR: 0.6, RELEASE: 1.8, PUNCH: 1, FOV: 52, TRACK: 0, TRACK_MIN: 12, AIM_LOW: 0,
-    SHORT_GAZE: 2.4, SHORT_CUP: 0.48, SHORT_LEASH: 12, SHORT_WAIT: 0.12, SHORT_OUT: 0.75, SHORT_ARC: 1.8, SHORT_FAR: [30, 60], SHORT_PACE: 7, TURN_MAX: 1.25, PUTT_FOLLOW: false };
+    SHORT_GAZE: 2.4, SHORT_CUP: 0.48, SHORT_LEASH: 12, SHORT_WAIT: 0.12, SHORT_OUT: 0.75, SHORT_ARC: 1.8, SHORT_FAR: [30, 60], SHORT_PACE: 7, TURN_MAX: 1.25, PUTT_FOLLOW: false, DIRECT: false };
+/* The camera director (director.js), the Default camera on the real courses
+   and the long ones: DIRECT turns it on, and these shape it. Seconds are as
+   watched. CALM scales all the smoothing at once. MOVE and VIEW are how much
+   of the look's travel, and of the turn, tilt and distance, is smoothed
+   away, PUTT_MOVE the first of those for a putt. BACK is how far behind a
+   real course's shot flies the camera (seconds of the ball's speed on top of
+   the address's own distance; PUTT_BACK a putt), FAR the long courses' distance in units.
+   TILT is degrees-in-radians down at the strike and at the landing; BEND how
+   much of a curving shot's turn the view makes, off chords CHORD either
+   side; LEAD looks ahead of the ball; LOOK gives back the address's look
+   over the ball. TURN and PUTT_TURN are how long the way round to the next
+   shot takes for none at all and for a half turn, WALK the least for coming
+   in after a flight, SETTLE the least after the ball has stopped, PASS
+   the beat before turning from a ball that has gone by the cup. CUP is how
+   far a chip's look leans to the cup, FRAME how near the edge of the
+   picture (1) the ball may get before the camera makes room, WIDE the lens
+   opening in degrees, RISE how gently it climbs over a bank. */
+G3.CONFIG.LONG_CAM.DIRECTOR = { CALM: 1, MOVE: 0.3, VIEW: 0.42, PUTT_MOVE: 0.12, BACK: 0.5, PUTT_BACK: 0.25, FAR: 14, TILT: [0.14, 0.28], BEND: 0.7,
+    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [1.1, 2.8], PUTT_TURN: [0.7, 1.7], WALK: 2.2, SETTLE: 0.5, PASS: 0.2, CUP: 0.45, FRAME: 0.7,
+    PASSES: 8, WIDE: 4, RISE: 0.6 };
 /* The Default flight camera (render.js → flightCam). Pairs are [driver, lob
    wedge], read off the launch angle between ANGLE[0] and ANGLE[1] radians.
    W the eye's spring; FF how much of the seat's speed it is told, from the

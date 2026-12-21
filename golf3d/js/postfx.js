@@ -436,7 +436,12 @@
         // The constant puts a nominal aberration of 1.0 at about two pixels in
         // the corners of a 1080p frame, which is the most you can get away with
         // before it stops reading as a lens and starts reading as a fault.
-        '  vec2 ab = off * (aberration * 0.0055 * dot(off, off));',
+        // Not on the club bag, which stands in the very corner where it is
+        // worst (`blurKeep`, its box on the screen, from `keepSharp`): its face
+        // and its name came out with coloured edges.
+        '  vec2 kq = max(blurKeep.xy - vUv, vUv - blurKeep.zw);',
+        '  float offBag = smoothstep(0.0, 0.05, length(max(kq, vec2(0.0)) * vec2(lensAspect, 1.0)));',
+        '  vec2 ab = off * (aberration * 0.0055 * dot(off, off) * offBag);',
         '  vec3 c;',
         '  c.r = texture2D(tScene, uv + ab).r;',
         '  c.g = texture2D(tScene, uv).g;',
@@ -463,11 +468,8 @@
         '      float ml = length(mv * vec2(lensAspect, 1.0));',
         '      if (ml > blurMax) mv *= blurMax / ml;',
         '      float keep = smoothstep(blurBall.z, blurBall.z * 2.5, length((vUv - blurBall.xy) * vec2(lensAspect, 1.0)));',
-        // …and off the club bag, which rides with the camera (`blurKeep`
-        // is its box on the screen, from bag.js `screenBox`).
-        '      vec2 q = max(blurKeep.xy - vUv, vUv - blurKeep.zw);',
-        '      keep *= smoothstep(0.0, 0.05, length(max(q, vec2(0.0)) * vec2(lensAspect, 1.0)));',
-        '      mv *= blur * keep;',
+        // …and off the club bag, which rides with the camera.
+        '      mv *= blur * keep * offBag;',
         '      if (dot(mv, mv) > 1e-9) {',
         '        vec3 acc = c;',
         '        for (int i = 0; i < 8; i++) {',
@@ -485,7 +487,9 @@
 
         '  if (bloom > 0.0005) {',
         '    vec3 b = texture2D(tBloomA, vUv).rgb * 0.62 + texture2D(tBloomB, vUv).rgb * 0.38;',
-        '    c += b * bloom;',
+        // Mostly not on the bag: its white band glowed over the black of the
+        // name and the face and turned them grey.
+        '    c += b * bloom * mix(0.15, 1.0, offBag);',
         '  }',
 
         /* Light shafts. Marching the *blurred* bright pass towards the sun is
@@ -1013,9 +1017,8 @@
     }
 
     /* Motion blur for this frame, from render.js `motionBlur`: { k, vp, rot,
-       eye, tanH, aspect, ground, scale, max, ball: [u, v], sharp, keep },
-       or nothing for none. `keep` is a box to leave sharp, as bag.js
-       `screenBox` gives it (fractions from the top left), or nothing. */
+       eye, tanH, aspect, ground, scale, max, ball: [u, v], sharp },
+       or nothing for none. */
     function motion(m) {
         if (!FX.ok) return;
         var u = FX.uComp;
@@ -1027,8 +1030,15 @@
         u.blurLens.value.set(m.tanH, m.aspect, m.ground, m.scale);
         u.blurMax.value = m.max;
         u.blurBall.value.set(m.ball[0], m.ball[1], m.sharp);
-        if (m.keep) u.blurKeep.value.set(m.keep.left, 1 - m.keep.bottom, m.keep.right, 1 - m.keep.top);
-        else u.blurKeep.value.set(-9, -9, -9, -9);
+    }
+
+    /* A box the lens leaves alone (no blur, no colour split, little bloom), as bag.js
+       `screenBox` gives it (fractions from the top left), or nothing. */
+    function keepSharp(box) {
+        if (!FX.ok) return;
+        var v = FX.uComp.blurKeep.value;
+        if (box) v.set(box.left, 1 - box.bottom, box.right, 1 - box.top);
+        else v.set(-9, -9, -9, -9);
     }
 
     function backdrop(scene, camera, front) {
@@ -1143,6 +1153,7 @@
         lens: lens,
         setPortal: setPortal,
         PORTAL_STYLES: PORTAL_STYLES,
+        keepSharp: keepSharp,
         motion: motion,
         get ok() { return FX.ok; },
         get tier() { return FX.tier; },
