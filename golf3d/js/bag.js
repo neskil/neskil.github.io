@@ -4256,6 +4256,8 @@
         [B.rig, B.clubRig, B.spot, B.spot.target, B.scrim, B.amb].forEach(function (root) {
             root.traverse(function (o) { o.layers.set(LAYER); });
         });
+        inFront(B.rig);
+        inFront(B.clubRig);
         /* …drawn on its own layer. The lights are on both. A light on one
            layer is not counted in a pass that looks only at the other, and a
            count that changes is every lit program compiled again: the first
@@ -4311,8 +4313,7 @@
         var k = B.open01;
 
         var at = bagSpot(camera, aspect);
-        var depth = groundSafe(camera, at, B.cornerDepth || 1);
-        applyVisible();
+        var depth = B.cornerDepth || 1;
         var cx = at.x * depth, cy = at.y * depth, cz = at.z * depth;
         var shutScale = BAG_SCALE * depth;
         put(B.rig, camera, cx, cy, cz, shutScale, TWIST * B.side, 0.1);
@@ -4446,32 +4447,26 @@
         return { left: c((x0 + 1) / 2), right: c((x1 + 1) / 2), top: c((1 - y1) / 2), bottom: c((1 - y0) / 2) };
     }
 
-    /* The shut bag stands in the world in front of the eye, so with the
-       camera low over a rise its foot went into the ground (the owner,
-       2026-12-17: "the bag keeps clipping into the ground"). Pulled along
-       its own ray towards the eye, at the same size on screen, until its
-       foot clears the ground under it by a share of its height. */
-    var _gs = new THREE.Vector3();
-    /* With the camera low and nearly level (a view dragged flat on Home
-       Turf) there is no depth at which the corner of the picture is clear of
-       the ground: pulled in to the floor it was still under the turf, clubs
-       standing in the grass with no bag (the owner, 2026-12-18). Then the
-       shut bag steps out of the picture (B.buried, applyVisible) and comes
-       back as the view tilts down; the club pill still names the club. */
-    function groundSafe(camera, at, depth) {
-        B.buried = false;
-        if (!B.groundAt || B.open01 > 0.002) return depth;
-        _gs.set(at.x, at.y, at.z).applyQuaternion(camera.quaternion);
-        var m = BAG_SCALE * 0.25, d = depth, i, g;
-        for (i = 0; i < 3; i++) {
-            g = B.groundAt(camera.position.x + _gs.x * d, camera.position.z + _gs.z * d);
-            if (g == null || !(m - _gs.y > 0)) break;
-            var fit = (camera.position.y - g) / (m - _gs.y);
-            if (!(fit < d)) break;
-            if (fit < 0.12) { B.buried = true; break; }
-            d = fit;
-        }
-        return d;
+    /* The bag is furniture on the glass, so nothing on the course may cover
+       it. It hangs in the scene in front of the eye, though, and with the
+       camera low and nearly level (a chip on Home Turf) that spot is under
+       the turf at any distance: it was first pulled towards the eye, then
+       hidden, and the coach's bubble pointed at bare grass (the owner,
+       2026-12-21: "The bag is not showing"). So everything on the two rigs is
+       drawn into the front hundredth of the depth range, ahead of all the
+       ground the near plane does not cut away, and still sorts against
+       itself. A tenth was not enough: a flat view brings the turf right up to
+       the near plane, and a strip of it lay across the clubs (`cornerDepth`
+       narrows it again on Home Turf, where the eye is lowest). The shading
+       pass (postfx.js SSAO, an override material) reads depths as distances,
+       so it keeps the real ones. */
+    var FRONT = 0.01;
+    function frontOn(renderer, scene) {
+        if (!scene || !scene.overrideMaterial) renderer.getContext().depthRange(0, FRONT * (B.cornerDepth || 1));
+    }
+    function frontOff(renderer) { renderer.getContext().depthRange(0, 1); }
+    function inFront(root) {
+        root.traverse(function (o) { o.onBeforeRender = frontOn; o.onAfterRender = frontOff; });
     }
 
     function put(rig, camera, x, y, z, scale, twistY, twistX) {
@@ -4500,12 +4495,7 @@
        that is meant to look like nobody is holding anything. */
     function setVisible(on) {
         if (!B.ready) return;
-        B.want = !!on;
-        applyVisible();
-    }
-    // What the renderer asked for, less a shut bag with no room above the ground (groundSafe).
-    function applyVisible() {
-        var on = B.want !== false && !(B.buried && B.open01 <= 0.002 && !B.expanded);
+        on = !!on;
         if (B.rig && B.rig.visible === on) return;
         if (B.rig) B.rig.visible = on;
         if (B.clubRig) B.clubRig.visible = on;
@@ -4564,12 +4554,11 @@
         lights.scale.copy(rig.scale);
     }
 
-    function update(dt, camera, aspect, real, groundAt) {
+    function update(dt, camera, aspect, real) {
         if (!B.ready) return;
-        // At the closer real-course seat the terrain can hide the closed
-        // bag. Move its whole rig towards the eye at constant screen size.
+        // The real-course seat is closer to everything, so the shut bag and
+        // its lamps come in with it, at the same size on screen.
         B.cornerDepth = real ? 0.2 : 1;
-        B.groundAt = groundAt || null;
         glowTick(dt);
         eyeTick(dt);
         fineShells(B.expanded || B.open01 > 0.002);
