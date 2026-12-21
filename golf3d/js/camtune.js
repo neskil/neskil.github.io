@@ -29,8 +29,24 @@
        whichever preset is on rather than being part of it: picking a preset
        leaves them alone, and they are kept in this browser on their own. */
     var ROWS = [
-        { head: 'Real courses: how it works', real: true,
-          note: 'Three parts. At rest: the camera sits behind the ball; drag to look flatter or steeper. In flight: Planned knows the whole path the moment you hit (the game flies the shot ahead), so it can move smoothly without chasing. Ride the path (default) rides behind the ball along that path, facing where it goes next and turning into a curve early; the lens opens in flight and closes at the landing. Glide instead holds, then glides once down a straight line. Both look at a smoothed point a little ahead of the ball. After landing: it hands back to the seat behind the ball over "Hands back". Tap Again (top) to replay your last shot with the same club, aim and power, and watch a change on the same shot.' },
+        { head: 'Camera director (Default)',
+          note: 'The moment you hit, the game knows where the ball will stop, so the whole move is planned at once: after the ball, and round to your next shot, starting and ending still. Real and long courses.' },
+        { path: 'LONG_CAM.DIRECT', label: 'Camera director', pick: [['On', true], ['Off', false]],
+          says: 'Off goes back to the older cameras below.' },
+        { path: 'LONG_CAM.DIRECTOR.CALM', label: 'Calmness', real: true, min: 0.4, max: 2, step: 0.05, unit: '×',
+          says: 'How much everything is smoothed. Higher is softer and lets the ball move about more in the picture.' },
+        { path: 'LONG_CAM.DIRECTOR.TURN.1', label: 'Time for a half turn', real: true, min: 1, max: 6, step: 0.1, unit: ' s',
+          says: 'How long the camera takes to come all the way round when you hit past the flag. Smaller turns are quicker.' },
+        { path: 'LONG_CAM.DIRECTOR.PUTT_TURN.1', label: 'Putt: time for a half turn', real: true, min: 0.8, max: 4, step: 0.1, unit: ' s',
+          says: 'The same after a putt that runs past.' },
+        { path: 'LONG_CAM.DIRECTOR.BACK', label: 'Real courses: how far behind', real: true, min: 0, max: 0.8, step: 0.02, unit: ' s',
+          says: 'How far behind a flying ball it stays, in seconds of its speed.' },
+        { path: 'LONG_CAM.DIRECTOR.FAR', label: 'Long courses: how far behind', real: true, min: 6, max: 22, step: 0.5, unit: ' u',
+          says: 'How far behind a flying ball it stays on the other long courses.' },
+        { path: 'LONG_CAM.DIRECTOR.BEND', label: 'Turns with the curve', real: true, min: 0, max: 1, step: 0.05, unit: '×',
+          says: 'How much the view turns with a draw or a fade. 0 looks straight down the line.' },
+        { head: 'Real courses: the older cameras (director off)', real: true,
+          note: 'Three parts. At rest: the camera sits behind the ball; drag to look flatter or steeper. In flight: Planned knows the whole path the moment you hit (the game flies the shot ahead), so it can move smoothly without chasing. Ride the path rides behind the ball along that path, facing where it goes next and turning into a curve early; the lens opens in flight and closes at the landing. Glide instead holds, then glides once down a straight line. Both look at a smoothed point a little ahead of the ball. After landing: it hands back to the seat behind the ball over "Hands back". Tap Again (top) to replay your last shot with the same club, aim and power, and watch a change on the same shot.' },
         { path: 'LONG_CAM.PLAN.ON', label: 'Flight camera', real: true, pick: [['Planned', 1], ['Lag and pull back', 0]],
           says: 'Planned: knows the path, no lag. Lag and pull back: the old spring camera (its knobs are under Old flight camera).' },
         { path: 'REAL_M.SEAT', label: 'Camera distance at rest', real: true, min: 0.15, max: 1, step: 0.01, unit: '×',
@@ -164,13 +180,20 @@
     var LONG_DEFAULT = {
         'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
         'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
-        'LONG_CAM.STEADY': false, 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': false
+        'LONG_CAM.STEADY': false, 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': false, 'LONG_CAM.DIRECT': true
     };
     var REAL_DEFAULT = {
         'LONG_CAM.RIDE': EVERY, 'LONG_CAM.DIST': 14, 'LONG_CAM.UP': 2.5, 'LONG_CAM.RISE': 1, 'LONG_CAM.DIVE': 0.3,
         'LONG_CAM.AIM_LOW': 0, 'LONG_CAM.TURN': 0.35, 'LONG_CAM.OUT': 1.85, 'LONG_CAM.FOV': 50,
-        'LONG_CAM.STEADY': true, 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': true
+        'LONG_CAM.STEADY': true, 'LONG_CAM.ABOVE': 0, 'LONG_CAM.PUNCH': 0, 'SPEED_LENS': 0, 'LONG_CAM.PUTT_FOLLOW': true, 'LONG_CAM.DIRECT': true
     };
+    // The same knobs without the director: the cameras Chase and Follow name.
+    function undirected(set) {
+        var o = {};
+        Object.keys(set).forEach(function (k) { o[k] = set[k]; });
+        o['LONG_CAM.DIRECT'] = false;
+        return o;
+    }
 
     /* Whole camera feels to try one after another (v1.249.0, the owner: "can
        you prepare 5 different presets for me to test"). Every one keeps the
@@ -182,7 +205,7 @@
            Chase and Follow expose each style's camera explicitly so the player
            can force either one on any course. */
         { id: 'default', menu: 'Default', name: 'Default',
-          says: 'Adapts to the course style: smooth follow on real courses, wide Chase on other long courses.',
+          says: 'One smooth move, planned the moment you hit: behind the ball, then round to the next shot. Close on real courses, wide on the other long ones.',
           set: LONG_DEFAULT },
         /* After a recording of another golf game's camera (v1.252.0, the
            owner: "I really like that camera … give me a preset for that"):
@@ -196,10 +219,10 @@
            the eye is over the ball from the strike to the landing. */
         { id: 'chase', menu: 'Chase', name: 'Chase',
           says: 'Flies behind long shots, well back and always above the ball, and stays calm and planted around the green.',
-          set: LONG_DEFAULT },
+          set: undirected(LONG_DEFAULT) },
         { id: 'follow', menu: 'Follow', name: 'Follow',
           says: 'Trails the ball off the strike, pulls back on a drive and climbs over a wedge, brakes before the landing and follows putts.',
-          set: REAL_DEFAULT },
+          set: undirected(REAL_DEFAULT) },
         { id: 'steady', menu: 'Steady', name: 'Steady', says: 'Waits a moment, then follows close and quick, so the ball barely shrinks. No zooms.',
           set: { 'LONG_CAM.LEASH': 3, 'LONG_CAM.FOLLOW': 2.4, 'LONG_CAM.MAX': 20, 'LONG_CAM.GAZE': 6, 'LONG_CAM.HOLD': 0.8,
                  'LONG_CAM.ABOVE': 0.5, 'LONG_CAM.ABOVE_T': 1.6, 'LONG_CAM.TRACK': 0.3, 'LONG_CAM.PUNCH': 0,
@@ -518,9 +541,10 @@
        and the camera put back as it was at the end. The panel folds out of
        the way while it runs; a press while it runs stops it. */
     var CAMS = [
-        { name: 'Ride the path', set: { 'LONG_CAM.PLAN.ON': 1, 'LONG_CAM.PLAN.MODE': 1 } },
-        { name: 'Glide down the line', set: { 'LONG_CAM.PLAN.ON': 1, 'LONG_CAM.PLAN.MODE': 0 } },
-        { name: 'Old: lag and pull back', set: { 'LONG_CAM.PLAN.ON': 0 } }
+        { name: 'Director', set: { 'LONG_CAM.DIRECT': true } },
+        { name: 'Ride the path', set: { 'LONG_CAM.DIRECT': false, 'LONG_CAM.PLAN.ON': 1, 'LONG_CAM.PLAN.MODE': 1 } },
+        { name: 'Glide down the line', set: { 'LONG_CAM.DIRECT': false, 'LONG_CAM.PLAN.ON': 1, 'LONG_CAM.PLAN.MODE': 0 } },
+        { name: 'Old: lag and pull back', set: { 'LONG_CAM.DIRECT': false, 'LONG_CAM.PLAN.ON': 0 } }
     ];
     var comparing = null;
     function compareTag(text) {

@@ -97,7 +97,7 @@ views at the same zoom. Record heights separately from plan distances.
   (life.js → `LIFE_SIZE`, set nearer the tee by `near` in `courses.dress`),
   every particle (groundfx.js / sandfx.js, `GROUND_FX.REAL`), the tracer's
   near fade (`TRACER.REAL_NEAR`) and the zoom (`REAL_ZOOM_M`, 30 m back at
-  most), the green read (`GREEN_READ_REAL`; since v1.435.3 dots gliding
+  most), the green read (`GREEN_READ_REAL`; since v1.435.4 dots gliding
   down a metre grid, `GREEN_DOTS`, in place of arrows that jerked) and how a rolling ball stops
   (`REAL_STOP_SPEED`: the long game's stopped a putt dead at 1.3 m/s;
   v1.427.0). A new prop or effect on a real hole needs the same.

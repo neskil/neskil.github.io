@@ -1174,7 +1174,9 @@
         if (g && state.course.isRange && !g.shape && !g.swipe && !g.arc && !g.needle) markGateLesson(g);
         // launch() clears the spin, so the bend goes on after it.
         state.world.spin = shot.spin || 0;
-        if (!sim && !demo && R.shotPath && G3.realHole(state.world.hole)) R.shotPath(pathOf(shot));
+        // The ball is drawn between its last two ticks, so a tick behind its clock.
+        R.cam.shotT = -SIM_STEP;
+        planCamera(shot);
         if (state.course.isRange && !sim && !demo) lmLaunch(shot, g, lie);
         if (g) { sayStrike(g); showGrade(g); }
         // A shape is for one shot. Kept, it would bend the next one too — the
@@ -1223,13 +1225,45 @@
         syncHud();
     }
 
+    /* The camera for this shot, planned now that it is known where it goes
+       (director.js, through render.js → direct): the path, how it ends, and
+       the aim and tilt turnToCup will want when it does. The flight camera
+       the director took over from still reads the path when it is off. */
+    function planCamera(shot) {
+        if (R.shotPath) R.shotPath(null);
+        var h = state.world.hole;
+        if (sim || demo || !R.shotPath || !G3.longHole(h)) return;
+        var real = G3.realHole(h), on = C.LONG_CAM.DIRECT && R.cam.mode === 'follow' && !h.place;
+        if (!on && !real) return;
+        var p = pathOf(shot);
+        if (!p) return;
+        if (on && h.cup && !state.course.isRange) {
+            var i = p.n - 1, b = { x: p.x[i], y: p.y[i], z: p.z[i] };
+            var to = Math.atan2(h.cup.x - b.x, h.cup.z - b.z);
+            var want = pitchSet === null || R.cam.pitch !== pitchSet ? R.cam.pitch : pitchWant;
+            if (R.direct({ world: state.world, hole: h, path: p, end: p.end, putt: state.club.id === 'putter', rate: playback(h),
+                yaw: to, pitch: p.end === 'rest' && R.fitPitch ? R.fitPitch(h, b, to, want) : want })) return;
+        }
+        if (real) R.shotPath(halves(p));
+    }
+    // planCam finds its place on the path by the nearest sample, so it is given twice as many.
+    function halves(p) {
+        var o = { dt: p.dt / 2, x: [], y: [], z: [], n: p.n * 2 - 1, land: p.land * 2 };
+        ['x', 'y', 'z'].forEach(function (k) {
+            for (var i = 0; i < p.n; i++) {
+                if (i) o[k].push((p[k][i - 1] + p[k][i]) / 2);
+                o[k].push(p[k][i]);
+            }
+        });
+        return o;
+    }
+
     /* The shot's whole path, flown ahead of time on a copy of the world
        (the owner, v1.420.0: "I also assume you could pre calculate the path
        to better know how to move the camera"). The physics is the same
-       physics with the same numbers, so the copy is the shot; render.js's
-       planned flight camera (planCam) reads it to move without lag. A
-       sample every PLAN_DT seconds of the ball's own time. */
-    var PLAN_DT = 1 / 120;
+       physics with the same numbers, in the same ticks (SIM_STEP: its
+       substeps depend on it), so the copy is the shot. The camera director
+       (planCamera) and render.js's planCam read it. */
     function pathOf(shot) {
         var w = state.world, o = w.origin;
         var c = P.createWorld(w.hole, { x: o.x, y: o.y, z: o.z }, w.time);
@@ -1237,12 +1271,13 @@
         c.ball.bite = w.ball.bite;
         c.spin = w.spin;
         var xs = [o.x], ys = [o.y], zs = [o.z], land = -1, i;
-        for (i = 0; i < 20 / PLAN_DT && !P.done(c); i++) {
-            P.advance(c, PLAN_DT, {});
+        for (i = 0; i < 40 / SIM_STEP && !P.done(c); i++) {
+            P.advance(c, SIM_STEP, {});
             xs.push(c.ball.x); ys.push(c.ball.y); zs.push(c.ball.z);
             if (land < 0 && c.firstLand) land = xs.length - 1;
         }
-        return { dt: PLAN_DT, x: xs, y: ys, z: zs, n: xs.length, land: land < 0 ? xs.length - 1 : land };
+        return { dt: SIM_STEP, x: xs, y: ys, z: zs, n: xs.length, land: land < 0 ? xs.length - 1 : land,
+            end: c.sunk ? 'sunk' : c.splash ? 'splash' : c.out ? 'out' : c.moving ? 'moving' : 'rest' };
     }
 
     /* The camera panel's "Again": the last shot struck once more, from where
@@ -4019,7 +4054,7 @@
     function tickOvershootTurn(dt) {
         var rate = state.rollTurnRate || 0;
         state.rollTurnRate = 0;
-        if (sim || demo || state.course.isRange || R.cam.lock) return;
+        if (sim || demo || state.course.isRange || R.cam.lock || R.tracking) return;
         var w = state.world, h = w && w.hole;
         if (!h || !h.cup || !G3.longHole(h) || w.sunk || w.splash || w.out) return;
         var b = w.ball, cup = h.cup, o = w.origin;
@@ -4055,6 +4090,19 @@
         var to = turnTowards(state.aim.yaw, Math.atan2(cup.x - b.x, cup.z - b.z), 1);
         if (pitchSet === null || R.cam.pitch !== pitchSet) pitchWant = R.cam.pitch;
         var tilt = R.fitPitch ? R.fitPitch(state.world.hole, b, to, pitchWant) : R.cam.pitch;
+        /* Under the camera director the way round is already planned, and most
+           of it done by now: the aim goes along with the camera. */
+        if (R.tracking) {
+            var was = R.cam.pitch;
+            if (state.phase === 'aim' && !R.cam.lock && R.trackRest(b, to, tilt)) {
+                R.cam.pitch = pitchSet = tilt;
+                state.rollTurnRate = 0;
+                state.aim.yaw = R.trackYaw();
+                aimTurn = { track: true, to: to, set: state.aim.yaw };
+                return;
+            }
+            R.cam.pitch = was;
+        }
         var tm = aimTurnTiming(to - state.aim.yaw, state.world.hole);
         // Carry a rolling turn through the stop. A fresh turn can still pause
         // briefly so the player sees where the ball finished.
@@ -4074,6 +4122,23 @@
     function tickAimTurn(dt) {
         if (!aimTurn) return;
         if (sim || demo || state.phase !== 'aim' || state.aim.yaw !== aimTurn.set) { aimTurn = null; return; }
+        if (aimTurn.track) {
+            var on = R.trackYaw();
+            if (on !== null) {
+                if (dt > 0) aimTurn.pace = (on - state.aim.yaw) / dt;
+                state.aim.yaw = aimTurn.set = on;
+                return;
+            }
+            /* The camera is there, or was let go of on the way (a pinch, the
+               club going back): what is left of the turn is an ordinary one. */
+            if (look && look.live) { aimTurn = null; return; }
+            if (Math.abs(aimTurn.to - state.aim.yaw) < 0.002) { state.aim.yaw = aimTurn.to; aimTurn = null; return; }
+            // …at the pace it had, on the quicker of the two limits.
+            state.rollTurnRate = aimTurn.pace || 0;
+            state.puttTurn = true;
+            turnToCup();
+            if (!aimTurn || aimTurn.track) return;
+        }
         if (aimTurn.delay > 0) {
             aimTurn.delay -= dt;
             if (aimTurn.delay > 0) return;
@@ -10644,7 +10709,11 @@
                 var radii = Math.hypot(w.ball.x - cup.x, w.ball.z - cup.z) / G3.holeR(w.hole);
                 if (radii < 4) rollDt *= 0.25 + 0.25 * Math.max(0, radii - 1);
             }
+            var fed = simAcc;
             simAcc = Math.min(simAcc + rollDt, 0.25);
+            // The ball's own clock, for the camera director. It runs on past
+            // the last tick at the same pace, so the camera never feels it.
+            R.cam.shotT += simAcc - fed;
             while (simAcc >= SIM_STEP && state.phase === 'rolling') {
                 rb = state.world.ball;
                 prevBall.x = rb.x; prevBall.y = rb.y; prevBall.z = rb.z; prevBall.on = true;
@@ -10664,6 +10733,7 @@
             tickGate(dt);
             tickArc(dt);
             tickNeedle(dt);
+            R.cam.shotT = (R.cam.shotT || 0) + dt * playback(state.world.hole);
             tickAimTurn(dt);
             syncRun();
             syncLaneScale();
