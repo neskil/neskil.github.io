@@ -18715,16 +18715,6 @@
         cam.quaternion.copy(R.turnQ);
     }
 
-    // The ground under the shut bag (bag.js → groundSafe), one closure a hole.
-    var _bagHole = null, _bagGround = null;
-    function bagGround(hole) {
-        if (hole !== _bagHole) {
-            _bagHole = hole;
-            _bagGround = hole ? function (x, z) { var t = P.surfaceTop(hole, x, z); return t ? t.y : null; } : null;
-        }
-        return _bagGround;
-    }
-
     var _lookWas = new THREE.Vector3();
     function springOf(at) { return { v: new THREE.Vector3(), was: new THREE.Vector3().copy(at) }; }
     // Follow the line the desired camera travelled over this frame.
@@ -20073,7 +20063,7 @@
             // (postfx.js `backdrop`) and the bag lit on its own layer, so the
             // course keeps its light and its water; without it, the scrim.
             G3.bag.setBackdrop(!!R.fx);
-            G3.bag.update(dt, R.camera, R.camera.aspect, G3.realHole(world.hole), bagGround(world.hole));
+            G3.bag.update(dt, R.camera, R.camera.aspect, G3.realHole(world.hole));
             // And the club in hand, behind the ball (bag.js `address`).
             G3.bag.addressUpdate(dt, !!(aim && aim.show && !world.moving && !world.sunk) && !R.fold.on &&
                 !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight',
