@@ -20,7 +20,7 @@ export function fairwayLimits(discs, box, nx, nz, step, limit) {
 // Sweep from the pinned cells to get the highest and lowest attainable grades,
 // then project the relaxed surface into that interval. Each edge is visited
 // in both directions, so a corrective slope stops at a flat tee or green.
-export function finishGrades(h, nx, limits, pinned) {
+export function finishGrades(h, nx, limits, pinned, keepTilt) {
     const lo = new Float64Array(h.length).fill(-Infinity);
     const hi = new Float64Array(h.length).fill(Infinity);
     // Grouped anchors are applied from the last green back to tee one.
@@ -53,12 +53,16 @@ export function finishGrades(h, nx, limits, pinned) {
     for (const id of Array.from(groups.keys()).sort((a, b) => b - a)) {
         const cells = groups.get(id);
         const y = cells.reduce((sum, i) => sum + h[i], 0) / cells.length;
-        const minHeight = Math.max(...cells.map(i => lo[i]));
-        const maxHeight = Math.min(...cells.map(i => hi[i]));
+        // Shift a graded green as a whole if the adjacent bank constrains it.
+        // Tees and legacy bakes still use one height across the group.
+        const tilted = keepTilt && keepTilt(id);
+        const offset = i => tilted ? h[i] - y : 0;
+        const minHeight = Math.max(...cells.map(i => lo[i] - offset(i)));
+        const maxHeight = Math.min(...cells.map(i => hi[i] - offset(i)));
         if (minHeight > maxHeight + 1e-5) throw new Error('Conflicting anchors at ' + id);
         const level = Math.max(minHeight, Math.min(maxHeight, y));
         if (Math.abs(level - y) > 0.02) console.log('Apron adjustment', id, (level - y).toFixed(3));
-        for (const i of cells) lo[i] = hi[i] = level;
+        for (const i of cells) lo[i] = hi[i] = level + offset(i);
         spread();
     }
     for (let i = 0; i < h.length; i++) {

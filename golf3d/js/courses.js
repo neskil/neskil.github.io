@@ -1951,7 +1951,7 @@
             d.bumps = host.bumps.slice();
         }
         // A baked ground (a real course's grid, Sveg) is the ground under
-        // everything laid into it, greens included: the bake levels them.
+        // everything laid into it, greens included.
         if (host.field && host.field.some(function (t) { return t.grid; })) d.field = host.field;
         // Level it last: whatever the plane and the humps add at the middle
         // with the disc standing at zero is exactly what it has to be lowered
@@ -2987,6 +2987,9 @@
        promise that the patch it needs is genuinely flat. TEE_FLAT is smaller
        because a tee only has to be somewhere you can read the shot from. */
     var CUP_FLAT = 1.25;
+    // Home Turf cuts its life-size cup through a disc in the shader. Only
+    // the last 1.32 m needs to be level, well inside a laser grid cell.
+    var REAL_CUP_FLAT = 0.24;
     var TEE_FLAT = 1.1;
     /* And how much of that clearing the renderer's patch actually takes: the
        half-width of the flat square it cuts the cup out of and stitches into
@@ -11207,7 +11210,7 @@
     // Fairways are a union of paint discs. A disc can straddle several grid
     // tiles, so give every surface the same local relief, including any stream
     // carved across a tile edge. Keep each shared hump only once.
-    function seatLaserTurf(ground, all) {
+    function seatLaserTurf(ground, all, holes) {
         // Grass on a painted disc must stop underneath a tee mat, green or trap.
         var details = all.filter(function (p) { return p.layer; });
         all.forEach(function (p) {
@@ -11228,6 +11231,19 @@
                 return b[0] <= p.x + p.w + margin && b[2] >= p.x - margin &&
                        b[1] <= p.z + p.d + margin && b[3] >= p.z - margin;
             }).map(function (s) { return s.m; });
+        });
+        // Level the interpolated field around the pin, including the host
+        // and every overlapping inlay so none can poke through the green.
+        (holes || []).forEach(function (h) {
+            var c = h.cup, r = 0.75;
+            var green = all.find(function (p) { return p.kind === grn && G3.physics.padContains(p, c.x, c.z); });
+            if (!green || !green.field) return;
+            var mask = { x: c.x, z: c.z, r0: REAL_CUP_FLAT, r1: r,
+                level: G3.physics.padHeight(green, c.x, c.z) };
+            all.forEach(function (p) {
+                if (p.x > c.x + r || p.x + p.w < c.x - r || p.z > c.z + r || p.z + p.d < c.z - r) return;
+                (p.calm || (p.calm = [])).push(mask);
+            });
         });
     }
 
@@ -11334,7 +11350,7 @@
         var S = SVEG, H = S.holes, SG = G3.reliefGrid(G3.SVEG_GROUND);
         /* Host ground: tiled rough panels over the baked laser height field
            (tools/bake-sveg.mjs → sveg-ground.js). Default heights are ×2.5 true
-           proportion, greens & tees levelled, outer 25 units faded smoothly
+           proportion, tees levelled, outer 25 units faded smoothly
            to y = 0 to meet the surround. Tiles outside play use a coarse mesh. */
         var x0 = SG ? SG.x0 : -32, z0 = SG ? SG.z0 : -44;
         var x1 = SG ? SG.x0 + (SG.nx - 1) * SG.d : 124;
@@ -11388,15 +11404,11 @@
         H.forEach(function (h) {
             var g = h.green;
             keeps.push(keep(h.tee.x, h.tee.z, TEE_FLAT), keep(h.cup.x, h.cup.z, CUP_FLAT));
-            /* The scan is the green's shape (owner, 2026-12-16): the bake
-               levels only a pocket round the pin and keeps the rest of the
-               fall, under CONFIG.REAL_HOLD.green, so no tiers are drawn on
-               top of it. */
             var gp = inlay(ground, g[0], g[1], g[2], grn, g[3]);
-            gp.res = 0.32;
+            gp.res = 0.15;
             gp.sculpted = true;
             gp.layer = 1;
-            gp.grown = true; // Sized for its levelled footprint in the scan.
+            gp.grown = true;
             inlays.push(gp);
         });
         // A teeing ground about nine metres across, on the bake's ten-metre
@@ -11450,7 +11462,7 @@
             });
         }
         trees = clearLaserGreens(trees, inlays);
-        seatLaserTurf(ground, all);
+        seatLaserTurf(ground, all, H);
         laserBanks(all, water);
         var padRows = laserCells(all, 0.01);
         lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
@@ -11549,6 +11561,10 @@
     function tyresoGround() {
         if (tyresoMemo) return tyresoMemo;
         var TG = G3.reliefGrid(G3.TYRESO_GROUND);
+        // Tyresö's private scan was already levelled for 2.4 units around
+        // each pin. Interpolate that missing interior from its surveyed
+        // perimeter, leaving the source grid and the rest of the club alone.
+        if (TG) TG = Object.assign({}, TG, { h: TG.h.slice() });
         var H = TG ? TG.holes : [];
         var x0 = TG ? TG.x0 : -20, z0 = TG ? TG.z0 : -20;
         var x1 = TG ? TG.x0 + (TG.nx - 1) * TG.d : 108;
@@ -11625,15 +11641,22 @@
             var cupDx = i % 3 === 0 ? 0.25 : i % 3 === 1 ? -0.25 : 0.1;
             var cupDz = i % 2 === 0 ? -0.2 : 0.2;
             var cup = { x: g[0] + cupDx, z: g[1] + cupDz };
+            var cells = [], stride = TG.nx;
+            for (var z = Math.ceil((cup.z - 2.4 - TG.z0) / TG.d); z <= (cup.z + 2.4 - TG.z0) / TG.d; z++) {
+                for (var x = Math.ceil((cup.x - 2.4 - TG.x0) / TG.d); x <= (cup.x + 2.4 - TG.x0) / TG.d; x++) {
+                    if (Math.hypot(TG.x0 + x * TG.d - cup.x, TG.z0 + z * TG.d - cup.z) <= 2.4) cells.push(z * stride + x);
+                }
+            }
+            for (var pass = 0; pass < 16; pass++) cells.forEach(function (k) {
+                TG.h[k] = (TG.h[k - 1] + TG.h[k + 1] + TG.h[k - stride] + TG.h[k + stride]) / 4;
+            });
             var tee = { x: h.tee[0], z: h.tee[1] };
             keeps.push(keep(tee.x, tee.z, TEE_FLAT), keep(cup.x, cup.z, CUP_FLAT));
-            /* The scan is the green's shape (owner, 2026-12-16): bake-tyreso
-               levels only a pocket round this pin, so no tier on top. */
             var gp = inlay(ground, g[0], g[1], g[2], grn, i === 14 ? 1.83 : g[3]);
-            gp.res = 0.32;
+            gp.res = 0.15;
             gp.sculpted = true;
             gp.layer = 1;
-            gp.grown = true; // Sized for its levelled footprint in the scan.
+            gp.grown = true;
             inlays.push(gp);
             // Tees 7 and 13 share a bank. Tee 16 borders the back of green 15.
             var teeR = i === 15 ? 0.64 : (i === 6 || i === 12 ? 0.82 : 1.22);
@@ -11709,7 +11732,7 @@
         }
 
         trees = clearLaserGreens(trees, inlays);
-        seatLaserTurf(ground, all);
+        seatLaserTurf(ground, all, holes);
         laserBanks(all, water);
         // A later bend can lower an earlier bank. Level each reach after
         // all neighbours have been cut, including the returns of the pond.
@@ -11858,9 +11881,9 @@
             var cup = { x: g[0] + (i % 3 === 0 ? 0.25 : i % 3 === 1 ? -0.25 : 0.1), z: g[1] + (i % 2 === 0 ? -0.2 : 0.2) };
             var tee = { x: h.tee[0], z: h.tee[1] };
             keeps.push(keep(tee.x, tee.z, TEE_FLAT), keep(cup.x, cup.z, CUP_FLAT));
-            // The pin's pocket, Tyresö's: its flat top is wider than CUP_FLAT.
+            // The imported courses have a sculpted crown over a level grid.
             var gp = sculptGreen(turfHost, inlay(ground, g[0], g[1], g[2], grn, g[3]), [
-                terrace(cup.x, cup.z, 1.4, 2.75, 0.15 + (i % 3) * 0.018)
+                terrace(cup.x, cup.z, REAL_CUP_FLAT, 2.75, 0.15 + (i % 3) * 0.018)
             ]);
             gp.layer = 1;
             gp.grown = true;
@@ -14127,7 +14150,7 @@
         skyline: skyline, cabinet: cabinet, marquee: marquee, lamp: lamp,
         jukebox: jukebox, claw: claw, fruit: fruit,
         RAIL_T: RAIL_T, SCOOP: SCOOP, PIT: PIT,
-        CUP_FLAT: CUP_FLAT, TEE_FLAT: TEE_FLAT, CUP_PATCH: CUP_PATCH
+        CUP_FLAT: CUP_FLAT, REAL_CUP_FLAT: REAL_CUP_FLAT, TEE_FLAT: TEE_FLAT, CUP_PATCH: CUP_PATCH
     };
 
 })(window.G3);

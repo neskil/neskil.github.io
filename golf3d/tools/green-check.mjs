@@ -7,7 +7,7 @@
 //
 // For each green inlay it prints the peak slope anywhere on the putting
 // surface (rule: <= 0.14, Home Turf: <= REAL_HOLD.green), the slope at the cup (<= 0.075), whether the cup
-// stands on ground with no relief for 1.25 round it (tests.html's CUP_FLAT
+// stands on ground with no relief inside its cup clearing (tests.html's CUP_FLAT
 // rule — "flat yes", or how much it rolls by), the rise from the
 // lowest to the highest point of the green (how much character it has — a
 // flat table reads 0.00), and the worst gap between the green and the ground
@@ -79,19 +79,20 @@ for (const c of courses) {
             const onCup = P.padContains(g, h.cup.x, h.cup.z);
             const cup = onCup ? slopeAt(g, h.cup.x, h.cup.z) : NaN;
             /* tests.html: the cup stands on ground with no relief for
-               CUP_FLAT (1.25) round it — the renderer cuts the hole out of
+               the cup clearing around it — the renderer cuts the hole out of
                a flat patch. A plane is fine; a contour is not, so put the
                pin in a flat pocket (a `terrace` top, sunk or raised). */
             const relief = (x, z) => P.padHeight(g, x, z) -
                 (g.y + (g.sx || 0) * (x - g.x) + (g.sz || 0) * (z - g.z));
+            const radius = G3.realHole(h) ? G3.authoring.REAL_CUP_FLAT : G3.authoring.CUP_FLAT;
             let flat = 0;
             for (let k = 0; k < 24; k++) for (const f of [0.45, 0.8, 1]) {
                 const a2 = k / 24 * Math.PI * 2;
-                const fx = h.cup.x + Math.cos(a2) * 1.25 * f, fz = h.cup.z + Math.sin(a2) * 1.25 * f;
+                const fx = h.cup.x + Math.cos(a2) * radius * f, fz = h.cup.z + Math.sin(a2) * radius * f;
                 // Off the green inside the clearing is the collar, which the
-                // test holds to no relief at all: keep the cup 1.25 inside.
+                // test holds to no relief at all: keep the whole clearing inside.
                 if (!P.padContains(g, fx, fz)) { flat = Math.max(flat, 9.999); continue; }
-                flat = Math.max(flat, Math.abs(relief(h.cup.x + Math.cos(a2) * 1.25 * f, h.cup.z + Math.sin(a2) * 1.25 * f) -
+                flat = Math.max(flat, Math.abs(relief(fx, fz) -
                     relief(h.cup.x, h.cup.z)));
             }
             // Home Turf greens keep the scan's fall and grip harder (CONFIG.REAL_HOLD).

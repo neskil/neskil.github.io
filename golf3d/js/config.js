@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.434.5';
+G3.VERSION = '1.434.6';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1315,6 +1315,8 @@ G3.CONFIG = {
        on by itself (game.js `tickHoleEnd`). There is no Next button — the
        owner: "why wait?" — but a tap on the score or Enter skips it. */
     HOLE_END: {
+        DROP: 0.18,         // play the last step down to the floor, then sound the cup
+        HOLD: 0.38,         // stay on the cup before the score and victory lap
         SHOW: 3.4,          // the score, then on — long enough for some of the lap (LAP, below)
         LAST: 0.8           // a little longer before the card opens
     },

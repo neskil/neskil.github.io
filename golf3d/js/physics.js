@@ -391,12 +391,16 @@
     function calmAt(calm, x, z, g) {
         var m = 1, i, c, dx, dz, d, u, s, ds, k;
         g.x = 0; g.z = 0;
+        // A surveyed pin levels the field at its own height. These pockets
+        // never overlap. The original Challenge masks still fade to zero.
+        g.level = 0;
         if (!calm) return 1;
         for (i = 0; i < calm.length; i++) {
             c = calm[i];
             dx = x - c.x; dz = z - c.z;
             d = Math.sqrt(dx * dx + dz * dz);
             if (d >= c.r1) continue;
+            g.level = c.level || 0;
             if (d <= c.r0) { g.x = 0; g.z = 0; return 0; }
             u = (d - c.r0) / (c.r1 - c.r0);
             s = u * u * (3 - 2 * u);
@@ -563,7 +567,10 @@
     function padHeight(pad, x, z) {
         var h = pad.y + (pad.sx || 0) * (x - pad.x) + (pad.sz || 0) * (z - pad.z);
         if (pad.crown) h += crownAt(pad, x, z);
-        if (pad.field) h += calmAt(pad.calm, x, z, _mg) * fieldAt(pad.field, x, z, _fg);
+        if (pad.field) {
+            var fm = calmAt(pad.calm, x, z, _mg);
+            h += _mg.level + fm * (fieldAt(pad.field, x, z, _fg) - _mg.level);
+        }
         var b = pad.bumps, i, m, dx, dz, q;
         if (b) {
             if (b.length > 12) {
@@ -598,7 +605,7 @@
         out.x = pad.sx || 0;
         out.z = pad.sz || 0;
         if (pad.field) {
-            var fm = calmAt(pad.calm, x, z, _mg), ff = fieldAt(pad.field, x, z, _fg);
+            var fm = calmAt(pad.calm, x, z, _mg), ff = fieldAt(pad.field, x, z, _fg) - _mg.level;
             out.x += fm * _fg.x + ff * _mg.x;
             out.z += fm * _fg.z + ff * _mg.z;
         }

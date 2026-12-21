@@ -3144,11 +3144,12 @@
             var worstNearCup = 0, nearCupName = '';
             ALL.forEach(function (entry) {
                 var h = entry.hole, k, a2, x, z, s;
+                var radius = G3.realHole(h) ? A.REAL_CUP_FLAT : A.CUP_FLAT;
                 for (k = 0; k < 24; k++) {
                     a2 = k / 24 * Math.PI * 2;
                     [0.45, 0.8, 1].forEach(function (f) {
-                        x = h.cup.x + Math.cos(a2) * A.CUP_FLAT * f;
-                        z = h.cup.z + Math.sin(a2) * A.CUP_FLAT * f;
+                        x = h.cup.x + Math.cos(a2) * radius * f;
+                        z = h.cup.z + Math.sin(a2) * radius * f;
                         s = P.surfaceUnder(h, x, z, Infinity);
                         if (!s || !s.pad.bumps) return;
                         /* Flat, not low: what the renderer needs is a
@@ -3170,7 +3171,7 @@
                     });
                 }
             });
-            assert('the ground a cup stands on is flat for CUP_FLAT around it',
+            assert('the ground is level throughout each cup clearing',
                 worstNearCup < 1e-9,
                 nearCupName + ' rolls by ' + worstNearCup.toFixed(4) + ' inside the cup\'s clearing');
             /* A tree stands in the rough or on the edge of a fairway — never
@@ -8695,25 +8696,50 @@
                 }).length === 3);
             // A shallow real-course cup must open under a rolling ball, even
             // when its depth is less than the step down a ball can follow.
-            function rollsIn(h, metres, power, offset, dt) {
+            function rollsIn(h, metres, power, offset, dt, yaw) {
                 var w = P.createWorld(h, { x: h.cup.x + (offset || 0), z: h.cup.z - metres / C.LONG_M }, 0);
-                P.launch(w, 0, power, 0, 0);
+                P.launch(w, yaw || 0, power, 0, 0);
                 P.settle(w, undefined, dt);
                 return w.sunk;
             }
+            // Five metres is outside the level pocket. Read the break by
+            // trying lines up to three degrees either side at the same pace.
+            function fiveMetreLine(h, power, dt) {
+                if (rollsIn(h, 5, power, 0, dt)) return true;
+                for (var i = 1; i <= 10; i++) {
+                    if (rollsIn(h, 5, power, 0, dt, i * 0.005) ||
+                        rollsIn(h, 5, power, 0, dt, -i * 0.005)) return true;
+                }
+                return false;
+            }
+            assert('Home Turf keeps only the final 1–1.4 metres level',
+                A.REAL_CUP_FLAT * C.LONG_M >= 1 && A.REAL_CUP_FLAT * C.LONG_M <= 1.4 &&
+                nine.concat(park).every(function (h) {
+                    var c = h.cup, d = 3.4 / C.LONG_M;
+                    return [[d, 0], [0, d], [-d, 0], [0, -d]].some(function (v) {
+                        var s = P.surfaceTop(h, c.x + v[0], c.z + v[1]);
+                        return s && s.pad.kind === 'green' && Math.abs(s.y - c.y) > 1e-5;
+                    });
+                }));
+            assert('a straight five-metre putt breaks away from the pin on Sveg 1',
+                !rollsIn(first, 5, 2.15));
             assert('short and medium putts drop on all 27 real greens',
                 nine.concat(park).every(function (h) {
-                    return rollsIn(h, 1.4, 1.4) && rollsIn(h, 5, 2.15);
+                    return rollsIn(h, 1.4, 1.4) && fiveMetreLine(h, 2.15);
                 }));
+            // Isolate lateral tolerance from break on a level Home Turf lie.
+            var level = lab({ pads: [A.pad(0, 0, 10, 20, 0, 'green')] });
+            level.longGame = true;
+            level.estate = { real: true };
             [60, 120].forEach(function (hz) {
                 var dt = 1 / hz;
                 assert('firm putts drop through the real opening at ' + hz + ' Hz',
                     nine.concat(park).every(function (h) {
-                        return rollsIn(h, 1.4, 2.8, 0, dt) && rollsIn(h, 5, 3.5, 0, dt);
+                        return rollsIn(h, 1.4, 2.8, 0, dt) && fiveMetreLine(h, 3.5, dt);
                     }));
                 assert('a 5 m putt can drop either side of centre but misses outside the lip at ' + hz + ' Hz',
-                    rollsIn(first, 5, 3, 0.025 / C.LONG_M, dt) && rollsIn(first, 5, 3, -0.025 / C.LONG_M, dt) &&
-                    !rollsIn(first, 5, 2.5, 0.1 / C.LONG_M, dt) && !rollsIn(first, 1.4, 5.5, 0, dt));
+                    rollsIn(level, 5, 3, 0.025 / C.LONG_M, dt) && rollsIn(level, 5, 3, -0.025 / C.LONG_M, dt) &&
+                    !rollsIn(level, 5, 2.5, 0.1 / C.LONG_M, dt) && !rollsIn(level, 1.4, 5.5, 0, dt));
             });
             var stroke = { yaw: 0.3, power: 3 }, pushed = G3.swing.swiped(0, 0.25, 'normal');
             var ordinary = G3.swing.apply(stroke, pushed), real = G3.swing.apply(stroke, pushed, true);
