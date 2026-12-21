@@ -3779,6 +3779,7 @@
        triangle that shares it and the mat cannot tear. What comes out is grass
        that stops exactly where the green starts, on the same curve the disc is
        drawn from and with no ground showing between the two. */
+    var COVER_STEPS = 8, COVER_INSET = 0.04;
     function cutUnder(geo, cover, cx, cz, any, pad, cy) {
         var pos = geo.attributes.position, idx = geo.index;
         if (!idx || !cover.length) return geo;
@@ -3794,17 +3795,42 @@
             }
         }
         var keep = [], stays = new Uint8Array(pos.count), a, b, c, n;
+        // Under a disc and clear of its rim: the disc is drawn as a polygon,
+        // whose sides fall a little inside the curve physics uses.
         function inCover(x, z) {
-            for (var k = 0; k < cover.length; k++) if (P.padContains(cover[k], cx + x, cz + z)) return true;
+            for (var k = 0; k < cover.length; k++) {
+                var d = cover[k], wx = cx + x, wz = cz + z;
+                if (d.r) {
+                    var dx = wx - d.x - d.w / 2, dz = wz - d.z - d.d / 2, l = Math.sqrt(dx * dx + dz * dz) || 1;
+                    wx += dx / l * COVER_INSET; wz += dz / l * COVER_INSET;
+                }
+                if (P.padContains(d, wx, wz)) return true;
+            }
             return false;
         }
-        // The middle and the three edge midpoints all under some disc.
+        // Every point of a fine lattice over the triangle under some disc.
+        // The middle and the edge midpoints alone missed the notch where two
+        // discs meet, which left slits of open sky beside fairways.
         function covered(a, b, c) {
             var ax = pos.getX(a), az = pos.getZ(a), bx = pos.getX(b), bz = pos.getZ(b);
-            var qx = pos.getX(c), qz = pos.getZ(c);
-            return inCover((ax + bx + qx) / 3, (az + bz + qz) / 3) &&
-                inCover((ax + bx) / 2, (az + bz) / 2) && inCover((bx + qx) / 2, (bz + qz) / 2) &&
-                inCover((qx + ax) / 2, (qz + az) / 2);
+            var qx = pos.getX(c), qz = pos.getZ(c), n = COVER_STEPS, u, v, w;
+            for (u = 0; u <= n; u++) {
+                for (v = 0; v <= n - u; v++) {
+                    w = n - u - v;
+                    if (!inCover((ax * u + bx * v + qx * w) / n, (az * u + bz * v + qz * w) / n)) return false;
+                }
+            }
+            return true;
+        }
+        // All of it inside one disc's inner circle: no lattice needed.
+        function deep(a, b, c) {
+            var d = cover[inside[a] - 1];
+            if (!d.r || inside[a] !== inside[b] || inside[b] !== inside[c]) return false;
+            var r = Math.min(d.rIn || 0, d.r) - COVER_INSET, ox = d.x + d.w / 2 - cx, oz = d.z + d.d / 2 - cz;
+            return [a, b, c].every(function (i) {
+                var dx = pos.getX(i) - ox, dz = pos.getZ(i) - oz;
+                return r > 0 && dx * dx + dz * dz <= r * r;
+            });
         }
         for (i = 0; i < idx.count; i += 3) {
             a = idx.getX(i); b = idx.getX(i + 1); c = idx.getX(i + 2);
@@ -3814,9 +3840,9 @@
             // only where the triangle really reaches past the discs. Kept
             // under an overlap, its long flat face poked through the turf as
             // a dark patch (Sveg 5's approach).
-            if (n === 3 && (any || !R.estateEdges ||
-                (inside[a] === inside[b] && inside[b] === inside[c]) ||
-                covered(a, b, c))) continue;
+            // One disc's waved rim is not convex either, so the same goes for
+            // three corners in the same disc.
+            if (n === 3 && (any || !R.estateEdges || deep(a, b, c) || covered(a, b, c))) continue;
             keep.push(a, b, c);
             stays[a] = stays[b] = stays[c] = 1;
         }
@@ -4090,10 +4116,10 @@
        the slope of the height field itself across one sample either side.
        That is continuous from tile to tile and smooths the facets, while the
        surface the ball rolls on stays exactly where it was. */
-    function fieldNormals(geo, pad, cx, cz) {
+    function fieldNormals(geo, pad, cx, cz, any) {
         if (!R.estateEdges) return;
         var grid = pad.field && pad.field[0] && pad.field[0].grid;
-        if (!grid && !pad.fairwayPaint) return;
+        if (!grid && !pad.fairwayPaint && !any) return;
         var e = grid ? grid.d : 0.5;
         var pos = geo.attributes.position, nor = geo.attributes.normal, i, x, z, gx, gz, l;
         for (i = 0; i < pos.count; i++) {
@@ -4106,6 +4132,10 @@
         }
         nor.needsUpdate = true;
     }
+
+    // How far a disc's lip reaches out and under (discTerrainGeometry). The
+    // sink also covers ground drawn coarser than the disc beside it.
+    var LIP_OUT = 0.12, LIP_SINK = 0.06;
 
     /* The top of a disc of ground, as rings and sectors rather than as a grid.
 
@@ -4148,10 +4178,32 @@
                 pos.push(px, P.padHeight(pad, cx + px, cz + pz) - cy, pz);
             }
         }
+        /* The lip of a lifted disc on a real course: one ring more, turned
+           down into the ground. The disc is drawn a hair over the turf
+           (discLift: 13 cm on a green at life size) and the ground under it
+           is cut away, so from a ball lying below a green the camera looked
+           in under the rim and out at the trees (the owner's screenshot,
+           Sveg 1). Part of the disc rather than a wall of its own, so the
+           grass grows down it: a bare wall read as a white kerb. */
+        var lip = !!R.estateEdges && pad.inlay && pad.kind !== 'sand';
+        // …and not where the rim runs under a green: nothing shows there, and
+        // Sveg 4's fairway hung its lip in the cup.
+        var roofs = (pad.cuts || []).filter(function (p) { return p.kind === 'green'; }), under = [];
+        if (lip) {
+            for (j = 0; j < sect; j++) {
+                a = j / sect * Math.PI * 2;
+                rr = P.padRadius(pad, a) + LIP_OUT;
+                px = Math.cos(a) * rr; pz = Math.sin(a) * rr;
+                pos.push(px, P.padHeight(pad, cx + px, cz + pz) - cy - discLift(pad) - LIP_SINK, pz);
+                under.push(roofs.some(function (g) { return P.padContains(g, cx + px, cz + pz); }));
+            }
+            rings++;
+        }
         function at(ring, j) { return ring === 0 ? 0 : 1 + (ring - 1) * sect + (j % sect); }
         for (j = 0; j < sect; j++) idx.push(at(0, 0), at(1, j + 1), at(1, j));
         for (i = 1; i < rings; i++) {
             for (j = 0; j < sect; j++) {
+                if (lip && i === rings - 1 && under[j] && under[(j + 1) % sect]) continue;
                 idx.push(at(i, j), at(i, j + 1), at(i + 1, j + 1));
                 idx.push(at(i, j), at(i + 1, j + 1), at(i + 1, j));
             }
@@ -4161,7 +4213,9 @@
         geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
         geo.setIndex(idx);
         geo.computeVertexNormals();
-        if (pad.fairwayPaint || (pad.kind === 'sand' && (pad.bumps || pad.field))) fieldNormals(geo, pad, cx, cz);
+        // Lit as the level turf it continues, or the lip shows as a dark ring.
+        // Off the triangles' own slope, the rim itself would lean outward too.
+        if (lip || pad.fairwayPaint || (pad.kind === 'sand' && (pad.bumps || pad.field))) fieldNormals(geo, pad, cx, cz, lip);
         if (pad.kind === 'fairway' && R.surf.traced) fairwayRim(geo, pad, cx, cz);
         return geo;
     }

@@ -1854,6 +1854,76 @@
                 (tuckRan.err ? tuckRan.err.message + ' · ' : '') + tuckBad.join(', '));
         }
 
+        /* No daylight round a disc on a surveyed estate (render.js →
+           cutUnder, discTerrainGeometry's lip). Two faults did it: ground cut
+           away past a disc's rim, and a green lifted off the cut ground with
+           nothing under its edge, which showed the trees through it from
+           below (the owner's screenshot, Sveg 1). So just outside every rim
+           there is ground, and every green's own turf ends below it. */
+        if (glOK) {
+            section('NO GAP UNDER A GREEN');
+            var gapBad = [], gapChecked = 0, lipChecked = 0;
+            var gapRan = attempt('the ground meets every disc on a real course', function () {
+                ['sveg', 'tyreso'].forEach(function (id) {
+                    var c = G3.courseById(id), h = c.holes[0], S = 0.5, cells = {};
+                    R.buildHole(h, G3.themeOf(c, 0), null);
+                    var slabs = R.state.surf.pads, kinds = {};
+                    Object.keys(slabs).forEach(function (k) { kinds[slabs[k].slab[0].uuid] = k; });
+                    R.state.scene.updateMatrixWorld(true);
+                    R.state.scene.traverse(function (o) {
+                        if (!o.isMesh || !o.geometry.index || !kinds[o.material.uuid]) return;
+                        var a = o.geometry.attributes.position, ix = o.geometry.index.array, e = o.matrixWorld.elements;
+                        for (var t = 0; t < ix.length; t += 3) {
+                            var T = [];
+                            for (var k = 0; k < 3; k++) T.push(a.getX(ix[t + k]) + e[12], a.getY(ix[t + k]) + e[13], a.getZ(ix[t + k]) + e[14]);
+                            T.push(kinds[o.material.uuid]);
+                            var x1 = Math.floor(Math.max(T[0], T[3], T[6]) / S), z1 = Math.floor(Math.max(T[2], T[5], T[8]) / S);
+                            for (var i = Math.floor(Math.min(T[0], T[3], T[6]) / S); i <= x1; i++) {
+                                for (var j = Math.floor(Math.min(T[2], T[5], T[8]) / S); j <= z1; j++) {
+                                    (cells[i + ',' + j] || (cells[i + ',' + j] = [])).push(T);
+                                }
+                            }
+                        }
+                    });
+                    // The lowest and highest drawn turf at a point, of a green or of anything else.
+                    function drawn(x, z, green) {
+                        var lo = Infinity, hi = -Infinity;
+                        (cells[Math.floor(x / S) + ',' + Math.floor(z / S)] || []).forEach(function (T) {
+                            if ((T[9] === 'green') !== green) return;
+                            var d = (T[5] - T[8]) * (T[0] - T[6]) + (T[6] - T[3]) * (T[2] - T[8]);
+                            if (Math.abs(d) < 1e-12) return;
+                            var u = ((T[5] - T[8]) * (x - T[6]) + (T[6] - T[3]) * (z - T[8])) / d;
+                            var v = ((T[8] - T[2]) * (x - T[6]) + (T[0] - T[6]) * (z - T[8])) / d;
+                            if (u < -1e-4 || v < -1e-4 || u + v > 1.0001) return;
+                            var y = u * T[1] + v * T[4] + (1 - u - v) * T[7];
+                            lo = Math.min(lo, y); hi = Math.max(hi, y);
+                        });
+                        return { lo: lo, hi: hi };
+                    }
+                    h.pads.forEach(function (p) {
+                        if (!p.inlay || !p.r) return;
+                        var cx = p.x + p.w / 2, cz = p.z + p.d / 2;
+                        for (var deg = 0; deg < 360; deg += 2) {
+                            var t = deg * Math.PI / 180, rim = P.padRadius(p, t);
+                            [0.005, 0.02, 0.05, 0.1, 0.15].forEach(function (o) {
+                                var x = cx + Math.cos(t) * (rim + o), z = cz + Math.sin(t) * (rim + o);
+                                gapChecked++;
+                                // A fairway's rim may run on under a green, which is ground enough there.
+                                if (!isFinite(drawn(x, z, false).hi) && (p.kind === 'green' || !isFinite(drawn(x, z, true).hi))) gapBad.push(id + ' no ground by a ' + p.kind + ' at ' + x.toFixed(2) + ',' + z.toFixed(2));
+                            });
+                            if (p.kind !== 'green') continue;
+                            var ex = cx + Math.cos(t) * (rim + 0.11), ez = cz + Math.sin(t) * (rim + 0.11);
+                            lipChecked++;
+                            if (!(drawn(ex, ez, true).lo < drawn(ex, ez, false).hi)) gapBad.push(id + ' green open underneath at ' + ex.toFixed(2) + ',' + ez.toFixed(2));
+                        }
+                    });
+                });
+            });
+            assert('ground meets every disc at ' + gapChecked + ' points, and every green ends under it at ' + lipChecked,
+                gapRan.ok && gapBad.length === 0 && gapChecked > 50000 && lipChecked > 3000,
+                (gapRan.err ? gapRan.err.message + ' · ' : '') + gapBad.length + ': ' + gapBad.slice(0, 8).join(', '));
+        }
+
         /* The fins (render.js → addFins): blades seen side-on along a lawn's
            open edge. They belong where the grass ends at a drop — a tour
            island over its sea — and nowhere else: not along a railed mini
