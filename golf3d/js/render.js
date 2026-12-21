@@ -1373,12 +1373,8 @@
         hole.visible = false;
         grp.add(hole);
         R.scene.add(grp);
-        /* The scripts are written in units that read from the putting seat;
-           the victory lap backs out to ten or eighteen, so it is all drawn half
-           as big again. */
         R.cele = { group: grp, light: light, matter: matter, ducks: ducks, rings: rings, beams: beams, hole: hole,
-            fx: null, at: new THREE.Vector3(), scale: 1.5 };
-        grp.scale.setScalar(R.cele.scale);
+            fx: null, at: new THREE.Vector3(), scale: 1 };
         R.celeId = R.celeId || 'cele-classic';
     }
 
@@ -1394,6 +1390,10 @@
         if (!R.cele || !G3.celebrate) return false;
         if (!id && Math.random() < DUCK_CHANCE) id = 'cele-ducks';
         R.cele.fx = G3.celebrate.start(id || R.celeId);
+        // Keep the victory lap's 1.5× boost at the course's particle scale.
+        // The group moves the sparks, while the point shader needs their size separately.
+        R.cele.scale = 1.5 * fxScale();
+        R.cele.group.scale.setScalar(R.cele.scale);
         R.cele.at.set(x, y, z);
         R.cele.group.position.set(x, y, z);
         R.cele.group.visible = true;
@@ -15123,6 +15123,11 @@
         R.scene.add(g);
         R.holeGroup = g;
         R.smooth.started = false;
+        // The lap and flyover bypass capTurn. Otherwise the first frame back
+        // at the tee can resume the last putt's turn from its old heading.
+        R.turnQ = null;
+        R.turning = false;
+        R.turnW = 0;
         // Whatever was being flown over is no longer the course. game.js starts
         // the next one, if the player wants one at all.
         R.fly = null;
@@ -18236,9 +18241,12 @@
         var hhalf = Math.atan(Math.tan(vhalf) * R.camera.aspect);
         // The burst from the lip to its top, centred, and its width.
         var want = Math.max(reach.up * M / 2 / Math.tan(vhalf), reach.side * RP.CELE_SIDE * M / Math.tan(hhalf));
-        want = Math.min(RP.CELE_DIST_MAX, Math.max(RP.CELE_DIST_MIN, want));
-        var lift = Math.max(2.4, reach.up * 0.6);
-        var look = { x: cup.x, y: top + reach.up * 0.45, z: cup.z }, k, j, a, dist, g, p = null;
+        // reachOf caches script units. Frame the smaller burst on Home Turf
+        // without changing the wide shot on the other courses.
+        var scale = G3.realHole(hole) ? R.cele.scale : 1;
+        want = Math.min(RP.CELE_DIST_MAX, Math.max(RP.CELE_DIST_MIN, want)) * scale;
+        var lift = Math.max(2.4, reach.up * 0.6) * scale;
+        var look = { x: cup.x, y: top + reach.up * 0.45 * scale, z: cup.z }, k, j, a, dist, g, p = null;
         for (k = 0; k < 4 && !p; k++) {
             dist = Math.max(d, want * (1 - k * 0.15));
             for (j = 0; j < DROP_TURNS.length; j++) {

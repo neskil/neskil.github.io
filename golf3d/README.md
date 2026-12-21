@@ -9328,18 +9328,19 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`; `slotOf`).
   canvas.
 - **Star Collector** (the `collector` lock): 200 stars earned. Quicksilver.
 - **Hole-in celebrations** (v1.200.0, the owner: "similar to how they work for
-  Rocket League"). The equipped one goes off over the cup on a hole in one
-  only (v1.204.0, the owner: "wasn't celebration animation only in hole in
-  one" — `game.js → celebrates`; a ball holed on the range counts), through
-  `render.sinkAt`; every other drop gets the plain pop. `balls.js → CELEBRATIONS` is the catalog and `save.cele`
+  Rocket League"). The equipped one goes off over the cup on an ace
+  (including the range) and on an eagle or better on Home Turf
+  (`game.js → celebrates`). Replays also play it at the drop, including
+  birdies on Home Turf. `balls.js → CELEBRATIONS` is the catalog and `save.cele`
   the slot; `js/celebrate.js` is how each one moves, a DOM-free particle
   script that both `render.js` (two point clouds — light added, paper drawn
   over — four flat rings and two beams, all built once in `buildCelebration`)
   and the shop (`game.js → drawCeleFrame`, a flat picture of the same
   simulation: the looping preview and every card, the cards from a fixed seed
-  at each effect's `peek`) draw from. They are drawn half as big again as the
-  scripts are written (`R.cele.scale`), because the victory lap backs out to
-  ten or eighteen units. Nothing is made when one goes off, so no program
+  at each effect's `peek`) draw from. The victory lap uses 1.5 times the
+  script size. Home Turf applies the same reduction as the other ground
+  effects (`GROUND_FX.REAL`) and frames the replay pullback, height and
+  target using the resulting `R.cele.scale`. Nothing is made when one goes off, so no program
   compiles and no light is added mid-hole — `shader-tests.html` plays every
   one over a cup and counts both.
 - **An ace's celebration goes off once, in the replay** (v1.201.0, the owner:
