@@ -2959,7 +2959,12 @@
         var text = lesson ? lesson.text : tutorText();
         var stage = $('stage').getBoundingClientRect(), lr = lane.getBoundingClientRect();
         var sc = $('swing-card'), cardUp = !sc.hidden && !sc.classList.contains('fading');
-        var key = tutor + '|' + text + '|' + Math.round(lr.left) + '|' + Math.round(lr.top) + '|' + Math.round(stage.width) + '|' + cardUp;
+        // Where the bag will stand is part of the key: the hole's lens and the
+        // clubs in the bag both settle after the bubble first shows.
+        var bag = (lesson || tutor === TUTOR_BAG) && G3.bag && G3.bag.screenBox && R.state.camera
+            ? G3.bag.screenBox(R.state.camera, stage.width / Math.max(1, stage.height), true) : null;
+        var key = tutor + '|' + text + '|' + Math.round(lr.left) + '|' + Math.round(lr.top) + '|' + Math.round(stage.width) + '|' + cardUp +
+            '|' + (bag ? Math.round(bag.top * stage.height / 4) : '');
         var fresh = coach.hidden || text !== tutorWords;
         tutorWords = text;
         coach.hidden = false;
@@ -2978,11 +2983,9 @@
            pad, its tail could only lean a little way towards a bag across
            the screen, and it read as the pad talking (the owner, v1.413.4). */
         var w = coach.offsetWidth, h = coach.offsetHeight, left, top;
-        var bag = (lesson || tutor === TUTOR_BAG) && G3.bag && G3.bag.screenBox && R.state.camera
-            ? G3.bag.screenBox(R.state.camera, stage.width / Math.max(1, stage.height)) : null;
         if (bag) {
             left = bag.left > 0.5 ? stage.width - w - 10 : 10;   // whichever corner it is in
-            top = bag.top * stage.height - h - 12;
+            top = bag.top * stage.height - h - 20;   // the tail, and room to wiggle
         } else {
             left = lr.left - stage.left + lr.width / 2 - w / 2;
             top = lr.top - stage.top - h - 14;
@@ -3005,7 +3008,7 @@
     var tutorWords = '';
     function bagSpeaks(coach, stage, left, top, w, h, bag, fresh) {
         var box = bag || (G3.bag && G3.bag.screenBox && R.state.camera
-            ? G3.bag.screenBox(R.state.camera, stage.width / Math.max(1, stage.height)) : null);
+            ? G3.bag.screenBox(R.state.camera, stage.width / Math.max(1, stage.height), true) : null);
         var tail = $('coach-tail');
         if (!box) { coach.classList.remove('coach-says'); if (G3.bag && G3.bag.lookAt) G3.bag.lookAt(null); return; }
         var bx = (box.left + box.right) / 2 * stage.width, by = box.top * stage.height;

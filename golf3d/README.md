@@ -672,8 +672,11 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   is a speech bubble ("Your bag · 1 of 5", "Your bag · a tip") with a tail
   leaning at the bag in the corner, and the lines are in its voice. Only while
   it has something to say, the bag rises out of the corner, wiggles as it
-  starts a line, and wears two googly eyes whose loose pupils rattle and look
-  up at the bubble; when the bubble goes, the eyes come off and it sinks back.
+  starts a line, and wears a face: two googly eyes on the cuff whose loose
+  pupils rattle and look up at the bubble, and a mouth on the band that flaps
+  while it talks and rests as a smile. The name on the band steps aside for the
+  mouth; when the bubble goes, the face comes off and it sinks back. The lens's
+  colour split and bloom leave the bag's box alone (postfx.js `keepSharp`).
 
   **Idle hints** (v1.273.0, game.js "idle hints"). Early in a visit, somebody
   who sits on a shot for six seconds without a press or a key (a mouse

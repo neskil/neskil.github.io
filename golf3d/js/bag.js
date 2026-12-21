@@ -3026,7 +3026,8 @@
            object with sides, and a mark centred on local +z spent half of
            itself round the side. FACING is that turn. */
         if (!_show) _monoMat = BM.mono;
-        g.add(wrap(0.605, 0.745, 0.0022, BM.mono, FACING - 0.7, 1.4));
+        var mono = wrap(0.605, 0.745, 0.0022, BM.mono, FACING - 0.7, 1.4);
+        g.add(mono);
 
         /* The carry handle over the mouth. It is the one part of a bag nobody
            mistakes for anything else, and at this crop it is right in the
@@ -3086,62 +3087,114 @@
         hit.userData.bag = true;
         g.add(hit);
 
-        return { group: g, hit: hit };
+        return { group: g, hit: hit, mono: mono };
     }
     function wrapPuff(mesh) { wrapUV(mesh.geometry); return mesh; }
 
-    /* ── the googly eyes ──
+    /* ── the googly eyes, and the mouth ──
 
        The bag is the one doing the talking in the tutorial and the swing tips
-       (game.js `syncTutor`), so it has a face: two stick-on googly eyes on the
-       band, the one part of the bag every screen shows. Like the real thing
-       each is a clear dome on a white back with a loose black pupil inside,
-       and the pupil is a weight on a spring: it sags to the bottom under
-       gravity, rattles when the bag speaks (`talk`) or is opened, and drifts
-       towards whatever the bag is looking at (`lookAt`, the speech bubble).
+       (game.js `syncTutor`), so it has a face: two stick-on googly eyes on
+       the cuff and a mouth on the band under them, the parts of the bag every
+       screen shows. Like the real thing each eye is a white back with a loose
+       black pupil inside, and the pupil is a weight on a spring: it sags to
+       the bottom under gravity, rattles when the bag speaks (`talk`) or is
+       opened, and drifts towards whatever the bag is looking at (`lookAt`,
+       the speech bubble).
 
-       The pair hangs in a group of its own, turned about the bag's axis every
+       It has to read at forty pixels across (the owner, 2026-12-21: "can this
+       guy read a bit more clear?"). So the eyes sit on the dark cuff with a
+       black rim, not white on the white band, and have no clear dome: a
+       see-through white shell turned the pupils grey. The mouth stands where
+       the name is, and the name steps aside while the face is on rather than
+       showing in pieces behind it.
+
+       The face hangs in a group of its own, turned about the bag's axis every
        frame so that it faces the camera whichever corner the bag stands in;
-       the rig's own twist would otherwise put them round the side. */
-    var EYE = { y: 0.748, r: 0.046, gap: 0.8, travel: 0.4 };
+       the rig's own twist would otherwise put it round the side. */
+    var EYE = { y: 0.806, r: 0.054, out: 0.014, gap: 0.92, travel: 0.38 };
+    /* The mouth, in metres up the bag and radians round it: `lip` is how far
+       the corners turn up, `shut` and `open` how tall it is closed (a smile
+       drawn as one thick line) and wide open. */
+    var MOUTH = { y: 0.684, half: 0.54, lip: 0.030, shut: 0.017, open: 0.068, n: 24 };
     function buildEyes() {
         var g = new THREE.Group();
-        var white = new THREE.MeshBasicMaterial({ color: 0xf7f7f2 });
-        var black = new THREE.MeshBasicMaterial({ color: 0x0b0b0d });
-        var rim = new THREE.MeshBasicMaterial({ color: 0xb9bcc4 });
-        var dome = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false });
-        var shine = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false });
+        function flat(hex, more) {
+            var m = new THREE.MeshBasicMaterial({ color: ink(hex), fog: false });
+            if (more) m.setValues(more);
+            return m;
+        }
+        var white = flat(0xffffff), black = flat(0x08080a), red = flat(0xe0484f, { side: THREE.DoubleSide });
+        var paper = flat(0xffffff, { side: THREE.DoubleSide }), dark = flat(0x1c0a10, { side: THREE.DoubleSide });
         var eyes = [];
         [-1, 1].forEach(function (s) {
             var a = s * EYE.gap / 2;
-            var r = radiusAt(EYE.y) + 0.003;
+            var r = radiusAt(EYE.y) + EYE.out;
             var eye = new THREE.Group();
             eye.position.set(r * Math.sin(a), EYE.y, r * Math.cos(a));
             eye.rotation.y = a;
-            var back = new THREE.Mesh(new THREE.CircleGeometry(EYE.r, 28), white);
-            back.position.z = 0.002;
-            eye.add(back);
-            var ring = new THREE.Mesh(new THREE.TorusGeometry(EYE.r, 0.0035, 6, 28), rim);
-            ring.position.z = 0.004;
-            eye.add(ring);
-            var pupil = new THREE.Mesh(new THREE.CircleGeometry(EYE.r * 0.56, 22), black);
-            pupil.position.z = 0.006;
+            eye.add(new THREE.Mesh(new THREE.CircleGeometry(EYE.r, 32), white));
+            eye.add(new THREE.Mesh(new THREE.TorusGeometry(EYE.r, 0.0055, 8, 32), black));
+            // The glint rides on the pupil, so it never washes over it.
+            var pupil = new THREE.Group();
+            pupil.add(new THREE.Mesh(new THREE.CircleGeometry(EYE.r * 0.56, 24), black));
+            var glint = new THREE.Mesh(new THREE.CircleGeometry(EYE.r * 0.17, 14), white);
+            glint.position.set(-EYE.r * 0.2, EYE.r * 0.22, 0.003);
+            pupil.add(glint);
+            pupil.position.z = 0.004;
             eye.add(pupil);
-            var cap = new THREE.Mesh(new THREE.SphereGeometry(EYE.r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), dome);
-            cap.rotation.x = Math.PI / 2;
-            cap.scale.set(1, 0.35, 1);
-            cap.position.z = 0.004;
-            eye.add(cap);
-            var glint = new THREE.Mesh(new THREE.CircleGeometry(EYE.r * 0.18, 12), shine);
-            glint.position.set(-EYE.r * 0.38, EYE.r * 0.42, 0.0125);
-            eye.add(glint);
             g.add(eye);
             // Pupil offset in the eye's plane, in units of the room it has.
-            eyes.push({ pupil: pupil, x: 0, y: -1, vx: 0, vy: 0 });
+            eyes.push({ group: eye, pupil: pupil, x: 0, y: -1, vx: 0, vy: 0 });
         });
-        B.eyes = { group: g, eyes: eyes, look: null, talk: 0, t: 0, show: 0, pop: 0 };
+        /* A paper sticker behind, so the mouth shows on a black or a printed
+           band too; the dark of it; and the tongue. */
+        var mouth = [
+            { mesh: lipMesh(paper), out: 0.0036, pad: 0.008 },
+            { mesh: lipMesh(dark), out: 0.0052, pad: 0 },
+            { mesh: lipMesh(red), out: 0.0068, pad: 0, tongue: true }
+        ];
+        mouth.forEach(function (m) { shapeLip(m, 1, 1); m.mesh.geometry.computeBoundingBox(); g.add(m.mesh); });
+        B.eyes = { group: g, eyes: eyes, mouth: mouth, gape: 0, look: null, talk: 0, t: 0, show: 0, pop: 0 };
         g.visible = false;
         return g;
+    }
+
+    // A strip two points deep, bent round the bag by `shapeLip`.
+    function lipMesh(mat) {
+        var geo = new THREE.BufferGeometry(), idx = [], n = MOUTH.n;
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 1) * 6), 3));
+        for (var i = 0; i < n; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+        geo.setIndex(idx);
+        var m = new THREE.Mesh(geo, mat);
+        m.frustumCulled = false;
+        return m;
+    }
+
+    // One layer of the mouth, `gape` open (0 a smile, 1 wide), at `size`.
+    function shapeLip(m, gape, size) {
+        var pos = m.mesh.geometry.attributes.position, n = MOUTH.n;
+        var tall = MOUTH.shut + (MOUTH.open - MOUTH.shut) * gape;
+        // Open, it is a little narrower, as a mouth is.
+        var half = MOUTH.half * (1 - 0.16 * gape), r0 = radiusAt(MOUTH.y);
+        for (var i = 0; i <= n; i++) {
+            // Bunched towards the corners, where the outline turns fastest.
+            var u = -Math.cos(Math.PI * i / n), round = Math.sqrt(Math.max(0, 1 - u * u));
+            var a = u * (half + m.pad / r0), lip = MOUTH.lip * (1 - 0.5 * gape) * u * u;
+            var top = lip + (MOUTH.shut / 2 + tall * 0.12 * gape + m.pad) * round;
+            var low = lip - (tall - MOUTH.shut / 2 + m.pad) * round;
+            if (m.tongue) {
+                a *= 0.62;
+                low = MOUTH.lip * (1 - 0.5 * gape) * 0.38 * u * u - (tall - MOUTH.shut / 2 - 0.006) * (0.72 + 0.28 * round);
+                top = low + tall * 0.42 * gape * round;
+            }
+            for (var k = 0; k < 2; k++) {
+                var y = MOUTH.y + 0.012 + (k ? low : top) * size, r = radiusAt(y) + m.out;
+                pos.setXYZ(i * 2 + k, r * Math.sin(a * size), y, r * Math.cos(a * size));
+            }
+        }
+        pos.needsUpdate = true;
+        if (m.tongue) m.mesh.visible = gape > 0.12;
     }
 
     function eyeTick(dt) {
@@ -3161,11 +3214,22 @@
         E.show += ((on ? 1 : 0) - E.show) * (1 - Math.pow(on ? 0.0005 : 0.002, dt));
         E.pop += ((talking ? 1 : 0) - E.pop) * (1 - Math.pow(0.02, dt));
         var sc = E.show < 0.01 ? 0 : Math.min(1.12, E.show * 1.25) - Math.max(0, E.show - 0.9) * 1.2;
-        E.group.scale.setScalar(Math.max(0.001, sc));
         E.group.visible = E.show > 0.01 && !B.expanded && B.open01 < 0.6;
+        if (B.mono) B.mono.visible = !E.group.visible;
         B.lift = E.show;
         B.bob = E.pop * Math.sin(E.t * 13) + 0.35 * E.show * Math.sin(E.t * 2.1);
         if (!E.group.visible) return;
+        /* The mouth flaps while the bag talks, two beats out of step so it
+           is not a metronome, and rests as a smile while the bubble is up. */
+        var gape = talking ? 0.12 + 0.88 * Math.abs(Math.sin(E.t * 10) * Math.cos(E.t * 3.7)) : 0;
+        E.gape += (gape - E.gape) * (1 - Math.pow(1e-9, dt));
+        if (E.gape < 0.002) E.gape = 0;
+        var size = Math.max(0.001, sc);
+        if (E.gape !== E.drawnGape || size !== E.drawnSize) {
+            E.mouth.forEach(function (m) { shapeLip(m, E.gape, size); });
+            E.eyes.forEach(function (e) { e.group.scale.setScalar(size); });
+            E.drawnGape = E.gape; E.drawnSize = size;
+        }
         var room = EYE.r * EYE.travel;
         // The spring in small steps, so a slow frame does not fling the pupils.
         var n = Math.ceil(dt / 0.02), full = dt;
@@ -4016,6 +4080,7 @@
         B.rig.add(buildEyes());
         B.pickables.push(body.hit);
         B.bodyHit = body.hit;
+        B.mono = body.mono;
 
         /* The clubs live in a rig of their own so that opening the bag can
            carry *them* into the middle of the view while the bag itself stays
@@ -4296,7 +4361,7 @@
        and clean off the side of a narrow one. */
     // Where the shut bag stands, in camera space. `place` puts it there and
     // `screenBox` measures it there, so the two cannot disagree.
-    function bagSpot(camera, aspect) {
+    function bagSpot(camera, aspect, risen) {
         var bagH = Math.tan((camera.fov || 52) * Math.PI / 360) * BAG_DEPTH;
         var bagW = bagH * aspect;
         // Cresting just above the controls, wherever they have ended up: the
@@ -4304,7 +4369,7 @@
         // has to clear the meter, and the rest of the bag can go under it.
         var crest = Math.max(BAG_LOW, Math.min(BAG_HIGH,
             BAG_CLEAR - (1 - 2 * BAND.bottom)));
-        var lift = (B.lift || 0) * 0.16 * BAG_SCALE + (B.bob || 0) * 0.012 * BAG_SCALE;
+        var lift = (risen ? 1 : B.lift || 0) * 0.16 * BAG_SCALE + (risen ? 0 : B.bob || 0) * 0.012 * BAG_SCALE;
         return { x: B.side * bagW * BAG_EDGE, y: bagH * crest - B.crest * BAG_SCALE + lift, z: -BAG_DEPTH, w: bagW };
     }
 
@@ -4394,10 +4459,11 @@
        — and the rig is not moved until the next frame. The bag and its clubs
        are measured in their own space and posed here exactly as `put` poses
        them. Measured on every call, not kept: which clubs stand in the bag
-       changes from hole to hole, and the call comes only when the lane is
-       placed. */
+       changes from hole to hole. `risen` asks for the box of the bag once it
+       has come up to speak (`eyeTick`): the speech bubble is placed before the
+       bag starts to rise, and stood on the driver when it arrived. */
     var _corner = null, _pose = null, _inv = null, _m = null;
-    function screenBox(camera, aspect) {
+    function screenBox(camera, aspect, risen) {
         if (!B.ready || B.expanded || B.open01 > 0.01) return null;
         if (!_pose) {
             _corner = new THREE.Vector3();
@@ -4405,7 +4471,7 @@
             _inv = new THREE.Matrix4();
             _m = new THREE.Matrix4();
         }
-        var at = bagSpot(camera, aspect);
+        var at = bagSpot(camera, aspect, risen);
         _pose.position.set(at.x, at.y, at.z);
         _pose.quaternion.set(0, 0, 0, 1);
         _pose.rotateY(TWIST * B.side);
