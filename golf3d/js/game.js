@@ -831,7 +831,7 @@
            Under the demo it is the demo's seat instead — decided here rather
            than at the door, because every hole comes through this line and a
            camera set once would be reset by the next one. */
-        R.setCam({ yaw: state.aim.yaw, dist: 9, pitch: 0.46, view: 0,
+        R.setCam({ yaw: state.aim.yaw, dist: 9, pitch: defaultPitch(hole), view: 0,
                    mode: demo ? 'demo' : 'follow', lock: false });
         /* …and on a long hole, tilted down until the flag sits just under the
            bar along the top (the owner, v1.331.0: "place the flag so you can
@@ -6603,14 +6603,18 @@
 
     function nudgeView(by) { setView(R.cam.view + by); }
 
+    function defaultPitch(hole) {
+        return G3.realHole(hole) && hole.estate.course === 'sveg' ? 0.39 : 0.46;
+    }
+
     /* Straight: back behind the ball, and level with where a hole starts. The
        zoom is left alone — it is its own control, and someone who has pinched
        in on a green rarely wants that undone as well. The lock comes off with
        it: straight means straight behind the ball, and a locked camera is
        standing wherever the shot has since turned away from. */
     function straightenView() {
-        R.cam.pitch = 0.46;
-        if (look) look.pitch = 0.46;
+        R.cam.pitch = defaultPitch(state.world && state.world.hole);
+        if (look) look.pitch = R.cam.pitch;
         R.setLock(false);
         setView(0);
         A.tick(0.5);
