@@ -248,13 +248,9 @@ those sites, which is why the owner moved this work to a local session on
 their own computer after v1.411.2. A local session reaches them, and
 REAL-COURSES.md §8 says how it gets the laser login.
 
-**Page weight.** Each pipeline club is one more script on every page load:
-Båstad is 68 KB gzipped, and Falsterbo and Halmstad are about the same,
-since the height grid's cell grows on a big site (`CELLS` in the tool). Past
-five or six clubs, load a club's ground only when one of its courses is
-opened. Today a course's `holes` are built synchronously, and the picker
-builds every real course to draw its card's plan, so that is a change to
-`lazyCourse` and to `pickables`, not just to the script tags.
+**Page weight.** A club's ground is fetched when it is first played or its
+plan is on screen (v1.435.0), so another club costs the page a few hundred
+bytes in `js/clubs.js`. Run `node golf3d/tools/club-index.mjs` after a bake.
 
 **Per round of this session**: take the rows marked "next" and "next
 batch", run the pipeline on each, ship them at 1 together, set each row to

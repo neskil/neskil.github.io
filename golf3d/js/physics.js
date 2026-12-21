@@ -2196,6 +2196,9 @@
             lift: w.lift || 0,
             air: w.air || 0,
             inAir: !!w.inAir,
+            cd: w.cd || 0,
+            windX: w.windX || 0,
+            windZ: w.windZ || 0,
             slowFor: w.slowFor,
             moving: w.moving,
             sunk: w.sunk,
@@ -2319,12 +2322,17 @@
        as it was, then the spin wears off. Gravity is the caller's. */
     function airStep(b, world, dt) {
         var A = C.AIR, k = A.K * C.LONG_M;
-        var v = Math.sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz);
-        if (v < 1e-6) return;
-        var h = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
-        var dr = k * (world.cd || A.CD) * v * dt, lf = k * world.air * v * dt;
+        /* The air may be moving (Home Turf's wind, set at the strike): drag
+           acts on how fast the ball goes through it. Lift stays with the
+           speed over the ground: read through the wind as well, a tailwind
+           took so much of a driver's lift that it carried shorter. */
         var vx = b.vx, vy = b.vy, vz = b.vz;
-        b.vx -= dr * vx; b.vy -= dr * vy; b.vz -= dr * vz;
+        var v = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        if (v < 1e-6) return;
+        var h = Math.sqrt(vx * vx + vz * vz), lf = k * world.air * v * dt;
+        var ax = vx - (world.windX || 0), az = vz - (world.windZ || 0);
+        var dr = k * (world.cd || A.CD) * (ax === vx && az === vz ? v : Math.sqrt(ax * ax + vy * vy + az * az)) * dt;
+        b.vx -= dr * ax; b.vy -= dr * vy; b.vz -= dr * az;
         // Lift: square to the velocity in its own upright plane, (−vy·ĥ, |h|).
         if (h > 1e-6) {
             b.vy += lf * h;
@@ -2408,6 +2416,33 @@
         return t;
     }
 
+    /* What a sloping lie does to a lofted shot on a long hole
+       (CONFIG.SLOPE_LIE): `turn` on the yaw, downhill, and `up` on the
+       launch. A level lie, a tee and a mat are nothing. Every shot comes
+       through launch, so the aim line, the bot and the ball agree. */
+    var _lie = { turn: 0, up: 0 };
+    function lieTilt(hole, x, z, yaw, launchAngle) {
+        var S = C.SLOPE_LIE, under = surfaceTop(hole, x, z);
+        _lie.turn = 0; _lie.up = 0;
+        if (!under || !S || S.SHARE <= 0) return _lie;
+        var g = padGrad(under.pad, x, z, _slope), gx = g.x, gz = g.z;
+        var steep = Math.sqrt(gx * gx + gz * gz);
+        if (steep <= S.FROM) return _lie;
+        // Eased in past FROM, so a green or a mown tee's fall changes nothing.
+        var k = S.SHARE * (steep - S.FROM) / steep;
+        var ahead = (gx * Math.sin(yaw) + gz * Math.cos(yaw)) * k;     // climbing along the aim
+        var side = (gx * Math.cos(yaw) - gz * Math.sin(yaw)) * k;      // climbing towards larger yaw
+        _lie.turn = Math.max(-S.MOST, Math.min(S.MOST, -side * Math.tan(launchAngle)));
+        _lie.up = Math.max(-launchAngle * 0.35, Math.min(S.MOST, Math.atan(ahead)));
+        return _lie;
+    }
+
+    // The turn a club of this loft would get from the ball's lie, for the HUD.
+    function lieTurn(world, yaw, loft) {
+        if (!airy(world.hole, loft)) return 0;
+        return lieTilt(world.hole, world.ball.x, world.ball.z, yaw, launchOf(world.hole, loft)).turn;
+    }
+
     // `topped` is a shot struck without backspin: no lift.
     function launch(world, yaw, power, loft, bite, topped) {
         /* The ceiling is the longest club's ceiling, plus its overdraw, plus
@@ -2425,8 +2460,17 @@
         var cl = air ? liftOf(air, p) : 0;
         if (air) p *= air.v * airPace();
         var la = air ? launchOf(world.hole, l) : l;
-        var flat = Math.cos(la) * p;
         var b = world.ball;
+        if (air) {
+            var tilt = lieTilt(world.hole, b.x, b.z, yaw, la);
+            yaw += tilt.turn;
+            la += tilt.up;
+        }
+        var flat = Math.cos(la) * p;
+        var blow = air && G3.windOf(world.hole);
+        // Metres a second into the air's own units, on its faster clock.
+        world.windX = blow ? blow.x * blow.ms * C.REAL_WIND.FELT / C.LONG_M * airPace() : 0;
+        world.windZ = blow ? blow.z * blow.ms * C.REAL_WIND.FELT / C.LONG_M * airPace() : 0;
         world.origin.x = b.x; world.origin.y = b.y; world.origin.z = b.z;
         b.vx = Math.sin(yaw) * flat;
         b.vz = Math.cos(yaw) * flat;
@@ -2850,12 +2894,10 @@
        all, which keeps every putt as it was. */
     function pinContact(world, events) {
         var b = world.ball, hole = world.hole, cup = hole.cup, P = C.PIN;
-        var real = G3.realHole(hole);
-        var R = G3.ballR(hole), reach = R + (real ? C.REAL_M.POLE / C.LONG_M : P.R);
+        var S = G3.sizes(hole), R = S.ballR, reach = R + S.pinReach;
         var dx = b.x - cup.x, dz = b.z - cup.z;
         if (dx > reach || dx < -reach || dz > reach || dz < -reach) return false;
-        var top = real ? C.REAL_PIN_M / C.LONG_M : P.TOP - G3.cupDepth(hole);
-        var low = real ? Math.max(R * 2, P.LOW / C.LONG_M) : P.LOW;
+        var top = S.pinTop, low = S.pinLow;
         if (b.y < cup.y + low || b.y > cup.y + top + R) return false;
         var d2 = dx * dx + dz * dz;
         if (d2 >= reach * reach) return false;
@@ -3636,7 +3678,7 @@
            under walking pace for STUCK seconds is not on a hillside at all,
            it is jammed against something; without that backstop a ball wedged
            against a rail on a bank would run out the shot clock. */
-        var slow = speedOf(b) < (G3.realHole(hole) ? C.REAL_STOP_SPEED : C.STOP_SPEED);
+        var slow = speedOf(b) < (G3.sizes(hole).stop);
         if (!slow) {
             world.slowFor = 0;
         } else {
@@ -4013,6 +4055,8 @@
         padRadius: padRadius,
         crownTris: crownTris,
         surfaceUnder: surfaceUnder,
+        lieTilt: lieTilt,
+        lieTurn: lieTurn,
         magnetPull: magnetPull,
         surfaceTop: surfaceTop,
         waterAt: waterAt,

@@ -2004,6 +2004,12 @@ body.demo .stage .replay-tag { display: none; }
 .pin-tag.real .pin-tag-dist { font-variant-numeric: tabular-nums; }
 .pin-tag-rise { color: var(--ink); opacity: 0.7; font-size: 0.58rem; font-weight: 500; }
 .pin-tag-rise[hidden] { display: none; }
+/* Home Turf's wind: an arrow the way it blows on the screen, and metres a second. */
+.pin-tag-wind { display: inline-flex; align-items: center; gap: 0.12rem; padding-left: 0.28rem;
+    border-left: 1px solid rgba(214, 168, 66, 0.35); color: var(--ink); font-size: 0.62rem; font-weight: 500; }
+.pin-tag-wind[hidden] { display: none; }
+.pin-tag-wind i { font-style: normal; color: var(--accent); transform: rotate(var(--wind-turn, 0deg)); }
+.pin-tag-wind b { font-weight: 500; font-variant-numeric: tabular-nums; }
 /* …and, once the green is near enough for the line to be longer than the
    tag's point, a thread from the tag down to the hole with a ring on it. */
 .pin-lead {

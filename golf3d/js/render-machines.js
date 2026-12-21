@@ -1,0 +1,1474 @@
+/* What moves or glows: belts, turntables, magnets, black holes, loops, and
+   the grid world's floor, ripples and wake. */
+(function (G3) {
+    'use strict';
+
+    var C = G3.CONFIG;
+    var P = G3.physics;
+    var TX = G3.textures;
+    var SH = G3.shaders;
+    var DW = G3.draw;
+    var R = DW.R;
+
+    // Used by the other drawing files.
+    DW.addGrid = addGrid;
+    DW.stepRipples = stepRipples;
+    DW.ripple = ripple;
+    DW.clearRipples = clearRipples;
+    DW.stepWake = stepWake;
+    DW.gridGlass = gridGlass;
+    DW.addVoidRims = addVoidRims;
+    DW.addWells = addWells;
+    DW.addNeonBackdrop = addNeonBackdrop;
+    DW.tintRainbow = tintRainbow;
+    DW.rainbowGlass = rainbowGlass;
+    DW.markMat = markMat;
+    DW.chevronShape = chevronShape;
+    DW.addBelt = addBelt;
+    DW.stepBelts = stepBelts;
+    DW.addTurntable = addTurntable;
+    DW.addMoonLine = addMoonLine;
+    DW.addSpring = addSpring;
+    DW.stepSprings = stepSprings;
+    DW.addRollover = addRollover;
+    DW.addMagnets = addMagnets;
+    DW.stepMagnets = stepMagnets;
+    DW.stepRollovers = stepRollovers;
+    DW.blackHole = blackHole;
+    DW.addMouth = addMouth;
+    DW.smooth01 = smooth01;
+    DW.swallowAt = swallowAt;
+    DW.stepBlackHoles = stepBlackHoles;
+    DW.lensList = lensList;
+    DW.addLoop = addLoop;
+
+    /* The grid off the course, for a theme that asks for one (Challenge
+       mode's `neon`): a square of lines on the floor round the hole, out to
+       the fog, unlit, so the bloom in postfx is what makes them glow. On the
+       course the grid is in the glass itself (gridGlass). */
+    var _hsl = new THREE.Color();
+    // How bright the glass is in its own colour: dark, so the lines stay the
+    // brightest thing on it — 0.13 read as painted plastic.
+    var RAINBOW_GLASS = DW.RAINBOW_GLASS = 0.055;
+    function addGrid(group, hole, theme) {
+        var G = theme.grid, b = hole.bounds, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+        var R0 = 140, s = G.floorEvery || 3, fl = [], y = theme.surroundY + 0.02, v;
+        for (v = -R0; v <= R0; v += s) {
+            fl.push(cx + v, y, cz - R0, cx + v, y, cz + R0);
+            fl.push(cx - R0, y, cz + v, cx + R0, y, cz + v);
+        }
+        var fgeo = new THREE.BufferGeometry();
+        fgeo.setAttribute('position', new THREE.Float32BufferAttribute(fl, 3));
+        group.add(new THREE.LineSegments(fgeo, new THREE.LineBasicMaterial({ color: G.floor || G.colour, fog: true })));
+    }
+
+    /* The grid, drawn by the glass itself. It used to be LineSegments laid
+       over the ground, sampled off the true height field and lifted clear of
+       it — and the ground is drawn as flat triangles a half unit across, so on
+       every curve the lines and the floor parted company and the grid hovered
+       (the owner's screenshot). Computing the lines in the fragment shader
+       from the world position puts them exactly on the surface at any
+       curvature: one line a unit, a pixel or so wide whatever the distance
+       (fwidth), in the theme's colour or — on a rainbow pad — in the pad's
+       own colour, brightened. */
+    /* Ripples in the glass (the owner: "I'd rather have ripples as the ball
+       rolls on the surface"). They used to be flat rings of light laid over
+       the floor with the depth test off, which on a wave is a flat disc
+       hanging over the hills — a second floor that ignored the grid. Now the
+       glass draws them itself, off the same world position as the grid:
+       each source is a ring running outwards that pushes the lines aside as
+       it passes and lights them a little, so a ripple is exactly on the
+       surface at any curvature. The sources are a small ring buffer that
+       frame() ages and the ball feeds (stepRipples); the uniforms are one
+       shared object, so both glass materials see the same ripples. */
+    var RIPPLES = 8, RIPPLE_LIFE = 2.4;
+    var RIPPLE_U = {
+        pos: { value: [] },     // x, y, z, strength (0 = idle)
+        age: { value: [] }      // seconds since it was dropped
+    };
+    (function () {
+        for (var i = 0; i < RIPPLES; i++) {
+            RIPPLE_U.pos.value.push(new THREE.Vector4(0, 0, 0, 0));
+            RIPPLE_U.age.value.push(0);
+        }
+    })();
+    var RIPPLE_GLSL = [
+        'vec2 gwarp = vec2(0.0);',
+        'float glit = 0.0, wglow = 0.0;',
+        'for (int i = 0; i < ' + RIPPLES + '; i++) {',
+        '  vec4 rp = ripPos[i];',
+        '  if (rp.w <= 0.0) continue;',
+        '  vec2 rd = vGridPos.xz - rp.xz;',
+        '  float rr = length(rd) + 1e-4;',
+        '  float ra = ripAge[i];',
+        // The front runs out at 1.6 units a second; behind it a short train
+        // of crests, fading with age, with distance, and on another level.
+        '  float rx = rr - ra * 1.6;',
+        '  float env = exp(-rx * rx * 3.0) * (1.0 - smoothstep(0.0, ' + RIPPLE_LIFE.toFixed(1) + ', ra));',
+        '  env *= rp.w / (1.0 + rr * 0.6) * (1.0 - smoothstep(0.6, 1.4, abs(vGridPos.y - rp.y)));',
+        '  float rw = sin(rx * 9.0) * env;',
+        '  gwarp += rd / rr * rw * 0.09;',
+        '  glit += max(rw, 0.0) * 0.35;',
+        '}'
+    ].join('\n');
+
+    function stepRipples(dt) {
+        var p = RIPPLE_U.pos.value, a = RIPPLE_U.age.value;
+        for (var i = 0; i < RIPPLES; i++) {
+            if (p[i].w <= 0) continue;
+            a[i] += dt;
+            if (a[i] > RIPPLE_LIFE) p[i].w = 0;
+        }
+    }
+    var _ripAt = 0;
+    function ripple(x, y, z, strength) {
+        _ripAt = (_ripAt + 1) % RIPPLES;
+        RIPPLE_U.pos.value[_ripAt].set(x, y, z, Math.min(1, strength));
+        RIPPLE_U.age.value[_ripAt] = 0;
+    }
+    function clearRipples() {
+        for (var i = 0; i < RIPPLES; i++) RIPPLE_U.pos.value[i].w = 0;
+        clearWake();
+    }
+
+    /* The wake (the owner: "more like the wake from a boat when you roll").
+       A rolling ball drops a breadcrumb every quarter unit; the glass finds
+       the nearest stretch of that trail and draws the two arms of a V off
+       it, opening at the Kelvin angle (about 19.5 degrees, so each arm sits
+       0.354 of the distance behind the ball out to the side) and broken into
+       little feathered crests, with a few transverse ripples between them.
+       Like the rings, it pushes the grid lines rather than painting over
+       them, so it lies on the surface. Each crumb is x, y, z and how far
+       behind the ball it is now; wakeInfo is its age and its strength, so a
+       ball that stops leaves a V that settles rather than vanishing, and a
+       ball that leaves the ground breaks the trail (strength 0). Crumb 0 is
+       the ball itself. */
+    var WAKE = 20, WAKE_STEP = 0.25, WAKE_LIFE = 2.6;
+    var WAKE_U = { pos: { value: [] }, info: { value: [] }, on: { value: 0 } };
+    var _wake = [];      // the crumbs: x, y, z, at (distance rolled), born, strength
+    (function () {
+        for (var i = 0; i < WAKE; i++) {
+            WAKE_U.pos.value.push(new THREE.Vector4(0, 0, 0, 0));
+            WAKE_U.info.value.push(new THREE.Vector2(0, 0));
+            _wake.push({ x: 0, y: 0, z: 0, at: 0, born: 0, k: 0 });
+        }
+    })();
+    var WAKE_GLSL = [
+        'if (wakeOn > 0.5) {',
+        '  float wd = 1e9, ws = 0.0, wa = 0.0, wk = 0.0; vec2 wn = vec2(0.0), wt = vec2(0.0);',
+        '  for (int i = 0; i < ' + (WAKE - 1) + '; i++) {',
+        '    vec2 k0 = wakeInfo[i], k1 = wakeInfo[i + 1];',
+        '    if (k0.y <= 0.0 || k1.y <= 0.0) continue;',
+        '    vec4 p0 = wakePos[i], p1 = wakePos[i + 1];',
+        '    if (abs(vGridPos.y - p0.y) > 1.2) continue;',
+        '    vec2 sg = p1.xz - p0.xz, rel = vGridPos.xz - p0.xz;',
+        '    float t = clamp(dot(rel, sg) / max(dot(sg, sg), 1e-5), 0.0, 1.0);',
+        '    vec2 off = rel - sg * t;',
+        '    float d = length(off);',
+        '    if (d < wd) { wd = d; wn = off / max(d, 1e-4); wt = sg / max(length(sg), 1e-4); ws = mix(p0.w, p1.w, t);',
+        '      wa = mix(k0.x, k1.x, t); wk = mix(k0.y, k1.y, t); }',
+        '  }',
+        '  if (wd < 1e8) {',
+        '    float arm = 0.12 + ws * 0.354;',
+        '    float wide = 0.09 + ws * 0.05;',
+        '    float ax = (wd - arm) / wide;',
+        '    float fade = wk * (1.0 - smoothstep(0.0, ' + WAKE_LIFE.toFixed(1) + ', wa))',
+        '      * smoothstep(0.0, 0.35, ws) * (1.0 - smoothstep(' + ((WAKE - 3) * WAKE_STEP * 0.6).toFixed(2) + ', ' + ((WAKE - 2) * WAKE_STEP).toFixed(2) + ', ws));',
+        // The arms: crests a few across, feathered along their length.
+        '    float armW = exp(-ax * ax * 0.5) * sin(ax * 2.4) * (0.65 + 0.35 * sin(ws * 11.0 - wd * 6.0));',
+        // Between them, faint transverse crests square to the track.
+        '    float inside = (1.0 - smoothstep(arm * 0.7, arm, wd)) * sin(ws * 9.0) * 0.35;',
+        // The arms push the lines outwards, the transverse crests along the
+        // track: pushing those sideways too zig-zags the line down the middle.
+        '    float wv = (armW + inside) * fade;',
+        '    gwarp += (wn * armW + wt * inside) * fade * 0.14;',
+        '    glit += max(wv, 0.0) * 0.6;',
+        // And the crests shine a little on their own, so the V reads between
+        // the lines as well as in them.
+        '    wglow += max(wv, 0.0) * 0.22 + max(-wv, 0.0) * 0.04;',
+        '  }',
+        '}'
+    ].join('\n');
+
+    function clearWake() {
+        for (var i = 0; i < WAKE; i++) { _wake[i].k = 0; WAKE_U.info.value[i].y = 0; }
+        WAKE_U.on.value = 0;
+        R.wakeRolled = 0;
+        R.wakeLast = null;
+    }
+    /* Called every frame: lays a crumb when the ball has rolled far enough on
+       glass, breaks the trail when it is in the air, keeps crumb 0 on the
+       ball, and writes the distances and ages the shader reads. */
+    function stepWake(world, speed) {
+        var b = world.ball, i, c, live = false, head = _wake[0];
+        if (world.moving) {
+            var last = R.wakeLast;
+            if (last) R.wakeRolled += Math.sqrt((b.x - last.x) * (b.x - last.x) + (b.z - last.z) * (b.z - last.z));
+            R.wakeLast = { x: b.x, z: b.z };
+        }
+        function lay(k) {           // a new crumb at 1, the oldest recycled
+            c = _wake.pop();
+            _wake.splice(1, 0, c);
+            c.x = b.x; c.y = b.y - G3.ballR(R.hole); c.z = b.z;
+            c.at = R.wakeRolled; c.born = R.clock; c.k = k;
+        }
+        if (world.moving && world.grounded && speed > 0.2) {
+            var k = Math.min(1, 0.3 + speed * 0.12);
+            if (_wake[1].k <= 0 || R.wakeRolled - _wake[1].at >= WAKE_STEP) lay(k);
+            head.x = b.x; head.y = b.y - G3.ballR(R.hole); head.z = b.z;
+            head.at = R.wakeRolled; head.born = R.clock; head.k = k;
+        } else if (world.moving && !world.grounded) {
+            // In the air: what was drawn stays and settles, and a break goes
+            // in so the next stretch on the ground starts a trail of its own.
+            head.k = 0;
+            if (_wake[1].k > 0) lay(0);
+        }
+        for (i = 0; i < WAKE; i++) {
+            c = _wake[i];
+            var age = R.clock - c.born, on = c.k > 0 && age < WAKE_LIFE;
+            WAKE_U.pos.value[i].set(c.x, c.y, c.z, R.wakeRolled - c.at);
+            WAKE_U.info.value[i].set(age, on ? c.k : 0);
+            if (on) live = true;
+        }
+        WAKE_U.on.value = live ? 1 : 0;
+    }
+
+    function gridGlass(mat, theme) {
+        if (!theme.grid) return mat;
+        var col = new THREE.Color(theme.grid.colour), every = theme.grid.every || 1;
+        mat.extensions = { derivatives: true };
+        mat.onBeforeCompile = function (sh) {
+            sh.uniforms.gridCol = { value: col };
+            sh.uniforms.gridEvery = { value: every };
+            sh.uniforms.ripPos = RIPPLE_U.pos;
+            sh.uniforms.ripAge = RIPPLE_U.age;
+            sh.uniforms.wakePos = WAKE_U.pos;
+            sh.uniforms.wakeInfo = WAKE_U.info;
+            sh.uniforms.wakeOn = WAKE_U.on;
+            sh.vertexShader = 'varying vec3 vGridPos;\n' + sh.vertexShader.replace(
+                '#include <project_vertex>',
+                '#include <project_vertex>\n vGridPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+            sh.fragmentShader = 'varying vec3 vGridPos;\nuniform vec3 gridCol;\nuniform float gridEvery;\n' +
+                'uniform vec4 ripPos[' + RIPPLES + '];\nuniform float ripAge[' + RIPPLES + '];\n' +
+                'uniform vec4 wakePos[' + WAKE + '];\nuniform vec2 wakeInfo[' + WAKE + '];\nuniform float wakeOn;\n' +
+                sh.fragmentShader.replace('#include <fog_fragment>', [
+                    RIPPLE_GLSL,
+                    WAKE_GLSL,
+                    'vec2 gq = (vGridPos.xz - gwarp) / gridEvery;',
+                    'vec2 gf = max(fwidth(gq), vec2(1e-4));',
+                    'vec2 gw = abs(fract(gq - 0.5) - 0.5) / gf;',
+                    'float gl = 1.0 - min(min(gw.x, gw.y), 1.0);',
+                    // Where a unit of grid is down to a few pixels — far
+                    // off, or a slope seen edge on — the lines would merge
+                    // into a solid bright band and the bloom would spread it,
+                    // so they fade out instead of crowding.
+                    'gl *= 1.0 - smoothstep(0.22, 0.5, max(gf.x, gf.y));',
+                    '#ifdef USE_COLOR',
+                    'vec3 gc = min(vColor * 11.0, vec3(1.0));',
+                    '#else',
+                    'vec3 gc = gridCol;',
+                    '#endif',
+                    'gl_FragColor.rgb += gc * gl * (1.0 + glit) + gc * glit * 0.08 + gc * wglow;',
+                    '#include <fog_fragment>'
+                ].join('\n'));
+        };
+        mat.customProgramCacheKey = function () { return 'gridglass'; };
+        return mat;
+    }
+
+    // A lit lip round each hole in the glass, on the ground's own height, so
+    // a void reads from the tee as a mouth rather than a missing patch.
+    function addVoidRims(group, pad) {
+        var pts = [], i, k, v, a0, a1, n = 40;
+        for (i = 0; i < pad.voids.length; i++) {
+            v = pad.voids[i];
+            for (k = 0; k < n; k++) {
+                a0 = k / n * Math.PI * 2; a1 = (k + 1) / n * Math.PI * 2;
+                pts.push(v.x + Math.cos(a0) * v.r, P.padHeight(pad, v.x + Math.cos(a0) * v.r, v.z + Math.sin(a0) * v.r) + 0.03, v.z + Math.sin(a0) * v.r,
+                         v.x + Math.cos(a1) * v.r, P.padHeight(pad, v.x + Math.cos(a1) * v.r, v.z + Math.sin(a1) * v.r) + 0.03, v.z + Math.sin(a1) * v.r);
+            }
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        group.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x27f0ff })));
+    }
+
+    /* A gravity well, drawn as the black hole it is (v1.129.0; the owner on
+       the sphere and two flat rings it used to be: "very ugly"). Three parts,
+       from the shader every black hole in the game shares (see "the black
+       hole", below):
+
+         · **the disc on the ground**, which is the reading that matters to a
+           player: it reaches out to where the pull falls to a tenth of the
+           hole's gravity (`wellReach`), so the ground it darkens and the rings
+           feeding in across it are the ground the ball will be bent on. Its
+           horizon is the core exactly — inside that the ball is gone.
+         · **a black sphere** standing in the middle, which is the one solid
+           -looking thing: it is drawn opaque and writes depth, so the near
+           half of the disc passes in front of it and the far half behind,
+           the way a disc round a black hole does.
+         · **the glow round the sphere**, turned to the camera: a photon ring
+           on its silhouette and a short bright halo — and postfx bends the
+           picture round it (`lensList`), which is what lifts the far side of
+           the disc up over the top. */
+    function wellReach(hole, w) {
+        if (w.reach) return w.reach;     // a whirlpool says where its water goes slack
+        var g = P.gravityOf(hole);
+        var d = Math.sqrt(Math.max(0, w.pull / (0.1 * g) - w.core * w.core));
+        return Math.max(w.core * 3, Math.min(w.core * 6, d));
+    }
+
+    // A theme can paint the wells' discs in its own world's inks
+    // (`wellHot`, `wellCool`); the default is gold into violet.
+    function addWells(group, hole, theme) {
+        var hot = theme && theme.wellHot, cool = theme && theme.wellCool;
+        hole.wells.forEach(function (w) {
+            var top = P.surfaceTop(hole, w.x, w.z), y = top ? markY(top.pad, w.x, w.z) : MARK_LIFT;
+            var reach = wellReach(hole, w);
+            var disc = blackHole({ size: reach, hor: w.core / reach,
+                ring: Math.min(0.7, w.core * 1.9 / reach), feed: 2.4, shade: 0.95, beam: 0.35, gain: 1.3, rim: 0.9,
+                hot: hot, cool: cool });
+            disc.rotation.x = -Math.PI / 2;
+            disc.position.set(w.x, y, w.z);
+            group.add(disc);
+            var rs = w.core * 0.66;
+            var cy = y + rs * 0.42;
+            var core = new THREE.Mesh(new THREE.SphereGeometry(rs, 32, 20),
+                new THREE.MeshBasicMaterial({ color: 0x000000 }));
+            core.position.set(w.x, cy, w.z);
+            group.add(core);
+            var glow = blackHole({ facing: true, size: rs * 2.6, hor: 1 / 2.6, ring: 1.25 / 2.6,
+                feed: 0, shade: 0, beam: 0.55, order: 1, hot: hot, cool: cool });
+            glow.position.set(w.x, cy, w.z);
+            group.add(glow);
+            R.wells.push({ w: w, disc: disc, glow: glow, core: core, cx: w.x, cy: cy, cz: w.z, rs: rs, gulp: 0 });
+        });
+    }
+
+    /* The grid world's horizon: a striped sunset sun standing behind the
+       flag, and a ring of wireframe mountains round the whole world — the
+       two things every picture of the genre has, and the reason the sky is
+       violet rather than black. Both are unfogged (they are two hundred units
+       out, where the fog has long since closed) and unlit. */
+    var NEON_SUN_VS = [
+        'varying vec2 vUv;',
+        'void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
+    ].join('\n');
+    var NEON_SUN_FS = [
+        'varying vec2 vUv;',
+        'void main() {',
+        '  vec2 p = vUv * 2.0 - 1.0;',
+        '  float r = length(p);',
+        '  if (r > 1.0) discard;',
+        '  vec3 top = vec3(1.0, 0.86, 0.32), bot = vec3(1.0, 0.16, 0.56);',
+        '  vec3 c = mix(bot, top, smoothstep(-0.9, 0.85, p.y));',
+        // Bands cut across the lower half, widening towards the bottom.
+        '  if (p.y < 0.05) {',
+        '    float t = (0.05 - p.y) / 1.05;',
+        '    float band = fract((0.05 - p.y) * 7.0);',
+        '    if (band < 0.18 + t * 0.55) discard;',
+        '  }',
+        // edge0 < edge1, always: smoothstep with them reversed is undefined in
+        // GLSL, and this GPU's answer to it was zero — an invisible sun.
+        '  float rim = 1.0 - smoothstep(0.92, 1.0, r);',
+        '  gl_FragColor = vec4(c * 1.15, rim);',
+        '}'
+    ].join('\n');
+    function addNeonBackdrop(group, hole, theme) {
+        var b = hole.bounds, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+        var dir = Math.atan2(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z), D = 230;
+        var sun = new THREE.Mesh(new THREE.PlaneGeometry(76, 76), new THREE.ShaderMaterial({
+            vertexShader: NEON_SUN_VS, fragmentShader: NEON_SUN_FS,
+            transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide
+        }));
+        /* Setting, not risen: the play camera looks down at the ball and
+           sees barely a degree above the horizon, so a sun up in the sky is a
+           sun nobody sees. Its middle sits on the horizon and the floor hides
+           the lower half, which is how the picture always goes. */
+        sun.position.set(cx + Math.sin(dir) * D, theme.surroundY + 6, cz + Math.cos(dir) * D);
+        sun.lookAt(cx, theme.surroundY + 6, cz);
+        sun.renderOrder = -1;
+        group.add(sun);
+
+        // The mountains: a ridge round a circle, every vertex tied down to
+        // the floor and to its neighbour's foot, which is what a wireframe
+        // range looks like. Cyan at the foot, magenta at the peaks.
+        var n = 180, R0 = 200, y0 = theme.surroundY, pts = [], cols = [], i, a, h, x, z, nx, nz, nh, an;
+        var foot = new THREE.Color(0x27f0ff), peak = new THREE.Color(0xff3df2);
+        function height(t) {
+            return Math.max(0, 9 * Math.sin(t * 3) + 6 * Math.sin(t * 7 + 1.3) + 4 * Math.sin(t * 13 + 0.4) + 5) *
+                (0.6 + 0.4 * Math.abs(Math.sin(t * 2.0 + 0.7)));
+        }
+        function push(ax, ay, az, ca, bx, by, bz, cb) {
+            pts.push(ax, ay, az, bx, by, bz);
+            cols.push(ca.r, ca.g, ca.b, cb.r, cb.g, cb.b);
+        }
+        for (i = 0; i < n; i++) {
+            a = i / n * Math.PI * 2; an = (i + 1) / n * Math.PI * 2;
+            h = height(a); nh = height(an);
+            x = cx + Math.cos(a) * R0; z = cz + Math.sin(a) * R0;
+            nx = cx + Math.cos(an) * R0; nz = cz + Math.sin(an) * R0;
+            push(x, y0 + h, z, peak, nx, y0 + nh, nz, peak);        // the ridge
+            if (h > 0.5) push(x, y0, z, foot, x, y0 + h, z, peak);  // a rib
+            push(x, y0 + h, z, peak, nx, y0, nz, foot);             // a facet
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+        group.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, fog: false })));
+    }
+
+    /* Rainbow road, in glass: a pad with a `hue` ([start, spread], turns of
+       the colour wheel) is coloured per vertex, drifting across the ground in
+       long diagonal bands and climbing a little with height, so the shape of
+       a surface shows in its colour as well as in the grid on it. Each
+       Challenge hole carries its own range. `light` is how bright (RAINBOW_GLASS). */
+    function rainbowAt(pad, x, y, z, light) {
+        var t = 0.5 + 0.5 * Math.sin(x * 0.19 + z * 0.13) * Math.cos(z * 0.07 - x * 0.05);
+        var h = pad.hue[0] + pad.hue[1] * t + y * 0.05;
+        return _hsl.setHSL(h - Math.floor(h), 0.9, light);
+    }
+    function tintRainbow(geo, pad, ox, oy, oz, light) {
+        var p = geo.attributes.position, n = p.count, col = new Float32Array(n * 3), i, c;
+        for (i = 0; i < n; i++) {
+            c = rainbowAt(pad, p.getX(i) + ox, p.getY(i) + oy, p.getZ(i) + oz, light);
+            col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        }
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    // The glass, taking its colour from the vertices rather than from itself.
+    function rainbowGlass() {
+        if (!R.surf.rainbow) {
+            var g = R.surf.pads.glass.slab[0];
+            R.surf.rainbow = gridGlass(new THREE.MeshPhongMaterial({
+                color: 0xffffff, vertexColors: true, emissive: g.emissive.clone().multiplyScalar(0.6),
+                shininess: g.shininess, specular: new THREE.Color(0x000000)
+            }), R.theme);
+        }
+        return R.surf.rainbow;
+    }
+
+    /* ── the machinery ──────────────────────────────────────────────────
+
+       A belt, a launch pad and a pipe mouth are all the same problem: the
+       ground does something, and the ground looks exactly like ground. There
+       is nothing for the ball to hit, so there is no wall to see, and a player
+       who cannot tell a travelator from a plank until the ball is on it is
+       being asked to learn the hole by losing a stroke on it.
+
+       So each of the three gets one mark, and the marks obey one rule: **flat
+       and above the surface, never proud of it.** Anything with height on it
+       reads as something the ball would bounce off, and none of these are —
+       a belt is a floor, a launch pad is a floor, a mouth is a hole in one.
+       Chevrons, a ring and a throat, all a centimetre up so they do not fight
+       the pad they are drawn on, and all unlit `MeshBasicMaterial` so they
+       stay legible in the works after dark and on the ice at noon alike.
+
+       They are drawn from the same data the physics reads — `pad.push`,
+       `pad.spring`, `hole.warps` — rather than from a second list of scenery,
+       so a mark cannot end up pointing the wrong way or drawn where nothing
+       happens. That is not tidiness: the first version of the belt had its
+       arrows authored separately and the very first hole written with one had
+       them backwards. */
+
+    /* How far a mark floats above the ground it is painted on, and the two
+       things it has to clear before it is visible at all.
+
+       **INLAY_LIFT**, and not merely equal it: a launch pad is an inlay, an
+       inlay is already lifted by that much to stop it z-fighting with the pad
+       it is laid into, and a ring drawn at the same height as the disc it sits
+       on comes out as a band of speckle. Which is exactly what the first one
+       did.
+
+       **The grass.** A green wears a stack of shells a little over a tenth of
+       a unit tall (SHELL_HEIGHT), so a decal five centimetres up is a decal
+       inside a lawn: from a low camera the near rim of it shows and the far
+       rim is behind the blades, which is not a subtle bug to look at — a pipe
+       mouth came out as a black hole with a pink smile under it. */
+    var MARK_LIFT = 0.022;
+
+    function markY(pad, x, z) {
+        return P.padHeight(pad, x, z) +
+            (pad.inlay ? DW.discLift(pad) || DW.INLAY_LIFT : 0) +
+            (DW.SHELL_HEIGHT[pad.kind] || 0) + MARK_LIFT;
+    }
+
+    function markMat(colour, opacity) {
+        return new THREE.MeshBasicMaterial({
+            color: colour, transparent: opacity < 1, opacity: opacity,
+            depthWrite: false, side: THREE.DoubleSide
+        });
+    }
+
+    /* A chevron lying flat and pointing along +z, so that `rotation.y = yaw`
+       turns it to face wherever the belt pushes.
+
+       The sign of it is the one thing here that is easy to get wrong and
+       impossible to notice in a still: a `ShapeGeometry` is built in the xy
+       plane, and laying it down with rotateX(-90°) sends shape **+y to world
+       -z**. So a chevron drawn pointing up the page comes out pointing back
+       down the hole, and the arrows on the first belt ever written were
+       exactly backwards. The apex is at -y here for that reason and no
+       other. */
+    function chevronShape(w, d, t) {
+        var sh = new THREE.Shape();
+        sh.moveTo(-w, d);
+        sh.lineTo(0, 0);
+        sh.lineTo(w, d);
+        sh.lineTo(w, d - t);
+        sh.lineTo(0, -t);
+        sh.lineTo(-w, d - t);
+        sh.closePath();
+        return sh;
+    }
+
+    /* A travelator: a belt that runs. Seams across it and chevrons along
+       it, all sliding the way the belt carries the ball and wrapping round at
+       the far end, so it reads as a conveyor from the tee before a ball has
+       touched it (the owner, v1.186.0: "some animation of moving line like a
+       conveyor belt"). Still pictures carry the number too: the chevrons are
+       spaced by how hard it pushes, so a fast belt is a dense one.
+
+       The pace on screen is not the ball's. A belt's terminal speed is
+       |push| / -ln(friction) — thirty units a second on The Springboard's —
+       and seams going by at that rate strobe into nothing on a 30fps phone.
+       BELT_PACE gives a slow belt a slow crawl and a hard one a run, in the
+       same order, and never so fast that a seam jumps a gap in one frame.
+
+       Each piece is shrunk to nothing over the last stretch of the run, so
+       nothing pops into being at the near end and nothing hangs over a
+       rounded corner at the far one. Pieces share a material per kind, so
+       fading is done by scale, not opacity. stepBelts moves them. */
+    var BELT_SEAM = 0.55;      // gap between seams, units
+    var BELT_FADE = 0.7;       // the stretch at each end a piece shrinks over
+    function beltPace(mag) { return Math.min(5.5, 1.1 + Math.sqrt(mag) * 0.95); }
+
+    function addBelt(group, pad, theme) {
+        var ax = pad.push.x, az = pad.push.z;
+        var mag = Math.hypot(ax, az);
+        if (!mag) return;
+        var yaw = Math.atan2(ax, az);
+        var run = Math.abs(Math.cos(yaw)) * pad.d + Math.abs(Math.sin(yaw)) * pad.w;
+        var across = Math.abs(Math.cos(yaw)) * pad.w + Math.abs(Math.sin(yaw)) * pad.d;
+        var wide = Math.min(0.62, across * 0.34);
+        var step = Math.max(0.8, 2.4 - mag * 0.1);
+        var n = Math.max(1, Math.floor(run / step));
+        step = run / n;                       // whole chevrons round the loop
+        var seams = Math.max(2, Math.round(run / BELT_SEAM));
+        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
+        var belt = {
+            pad: pad, cx: cx, cz: cz, run: run, sx: Math.sin(yaw), sz: Math.cos(yaw),
+            pace: beltPace(mag), lanes: []
+        };
+        /* A belt drawn as a picture (courses.form, then a `push`) is not a
+           strip, so it has no seams across it: its chevrons run in rows side
+           by side over its whole box, and a chevron shows only where all of
+           it is on the belt (placeBelt). Smaller and closer than a strip's,
+           since only the ones wholly on the shape show: the prism's first
+           draft showed four, and nobody could read a belt from four. */
+        var rows = pad.mask ? Math.max(1, Math.round(across / 0.8)) : 1;
+        if (pad.mask) {
+            wide = Math.min(0.3, across / rows * 0.36);
+            n = Math.max(1, Math.floor(run / 1.1));
+            step = run / n;
+        }
+
+        var seamGeo = new THREE.PlaneGeometry(across * 0.9, 0.07);
+        seamGeo.rotateX(-Math.PI / 2);
+        var seamMat = markMat(0x120e18, 0.5);
+        var chevGeo = new THREE.ShapeGeometry(chevronShape(wide, wide * 0.85, wide * 0.42));
+        chevGeo.rotateX(-Math.PI / 2);
+        // `pad.mark` where the machine colour would vanish into the pad.
+        var chevMat = markMat(pad.mark || theme.machine || 0xffd34d, 0.95);
+
+        var kinds = [[seamGeo, seamMat, seams, run / seams, 0, 1, 0],
+            [chevGeo, chevMat, n, step, 0.006, 2, 0]];
+        if (pad.mask) {
+            kinds = [];
+            for (var row = 0; row < rows; row++) {
+                kinds.push([chevGeo, chevMat, n, step, 0.006, 2, (row + 0.5 - rows / 2) * across / rows]);
+            }
+        }
+        kinds.forEach(function (l) {
+            var lane = { gap: l[3], lift: l[4], side: l[6], half: wide, meshes: [] };
+            for (var i = 0; i < l[2]; i++) {
+                var m = new THREE.Mesh(l[0], l[1]);
+                m.rotation.y = yaw;
+                m.renderOrder = l[5];
+                lane.meshes.push(m);
+                group.add(m);
+            }
+            belt.lanes.push(lane);
+        });
+        placeBelt(belt, 0);
+        (R.belts || (R.belts = [])).push(belt);
+    }
+
+    // A chevron `half` wide at (x, z) is all on a drawn belt: its tip, its
+    // two wings and its notch.
+    function onMask(pad, x, z, half, sx, sz) {
+        var m = pad.mask;
+        return P.maskHas(m, x + sx * half, z + sz * half) &&
+            P.maskHas(m, x - sx * half + sz * half, z - sz * half - sx * half) &&
+            P.maskHas(m, x - sx * half - sz * half, z - sz * half + sx * half);
+    }
+
+    /* Where every piece of a belt is `t` seconds into its run. */
+    function placeBelt(b, t) {
+        var half = b.run / 2, k, i, lane, off, f, s, x, z, m;
+        for (k = 0; k < b.lanes.length; k++) {
+            lane = b.lanes[k];
+            off = (t * b.pace) % lane.gap;
+            for (i = 0; i < lane.meshes.length; i++) {
+                f = (i + 0.5) * lane.gap + off;
+                if (f > b.run) f -= b.run;
+                s = Math.min(1, f / BELT_FADE, (b.run - f) / BELT_FADE);
+                s = s * s * (3 - 2 * s);
+                m = lane.meshes[i];
+                f -= half;
+                x = b.cx + b.sx * f + b.sz * lane.side;
+                z = b.cz + b.sz * f - b.sx * lane.side;
+                m.visible = s > 0.02 && (!b.pad.mask || onMask(b.pad, x, z, lane.half, b.sx, b.sz));
+                m.scale.set(s, 1, s);
+                m.position.set(x, markY(b.pad, x, z) + lane.lift, z);
+            }
+        }
+    }
+
+    function stepBelts() {
+        for (var i = 0; i < (R.belts || []).length; i++) placeBelt(R.belts[i], R.clock);
+        for (i = 0; i < (R.turntables || []).length; i++) {
+            R.turntables[i].pivot.rotation.y = R.turntables[i].w * R.clock;
+        }
+    }
+
+    /* A turntable (`pad.turn`): the deck of a railway turntable, set in the
+       floor and turning. Flat marks, the belt's rule — planks across the deck
+       and chevrons round the rim pointing the way it carries the ball — all
+       on one pivot that stepBelts turns by the same ω·t the physics uses
+       (physics.substep, "a turntable"), so a mark cannot run the other way
+       from the floor. The real ω is slow enough to draw as it is. */
+    function addTurntable(group, pad, theme) {
+        var t = pad.turn, r = pad.r || Math.min(pad.w, pad.d) / 2;
+        var pivot = new THREE.Object3D();
+        pivot.position.set(t.cx, markY(pad, t.cx, t.cz), t.cz);
+        if (pad.record) { addRecord(group, pad, pivot, r, t); return; }
+        var seamMat = markMat(0x120e18, 0.45);
+        var i, m, n = Math.max(6, Math.round(2 * r / 0.6));
+        for (i = 1; i < n; i++) {
+            var off = -r + 2 * r * i / n, half = Math.sqrt(Math.max(0, r * r - off * off)) * 0.94;
+            if (half < 0.15) continue;
+            var g = new THREE.PlaneGeometry(2 * half, 0.06);
+            g.rotateX(-Math.PI / 2);
+            m = new THREE.Mesh(g, seamMat);
+            m.position.z = off;
+            m.renderOrder = 1;
+            pivot.add(m);
+        }
+        var wide = Math.min(0.42, r * 0.14);
+        var chevGeo = new THREE.ShapeGeometry(chevronShape(wide, wide * 0.85, wide * 0.42));
+        chevGeo.rotateX(-Math.PI / 2);
+        var chevMat = markMat(theme.machine || 0xffd34d, 0.95);
+        var k = Math.max(6, Math.round(2 * Math.PI * r / 1.6)), ring = r - wide * 1.6;
+        for (i = 0; i < k; i++) {
+            var a = 2 * Math.PI * i / k;
+            m = new THREE.Mesh(chevGeo, chevMat);
+            m.position.set(Math.cos(a) * ring, 0.006, Math.sin(a) * ring);
+            /* The deck at angle a moves along ω × r: for ω > 0 that is
+               (sin a, −cos a)·ω in (x, z) — pointing a chevron (+z at
+               yaw 0) along (vx, vz) is yaw atan2(vx, vz). */
+            var vx = Math.sin(a) * t.w, vz = -Math.cos(a) * t.w;
+            m.rotation.y = Math.atan2(vx, vz);
+            m.renderOrder = 2;
+            pivot.add(m);
+        }
+        group.add(pivot);
+        (R.turntables || (R.turntables = [])).push({ pivot: pivot, w: t.w });
+    }
+
+    /* A record on its deck (Encore Hall, courses `record`): the turntable's
+       rule drawn as vinyl — grooves in rings, a label with a stripe across it
+       so the turning reads, and a hole left in the label for the cup at the
+       spindle. The pad under it is tinted black; this is only the markings. */
+    function addRecord(group, pad, pivot, r, t) {
+        var i, m, groove = markMat(0x3a3640, 0.55), hole = C.HOLE_R * 1.25;
+        for (i = 0; i < 9; i++) {
+            var rr = r * (0.42 + 0.55 * i / 8);
+            var g = new THREE.RingGeometry(rr - 0.025, rr, 72);
+            g.rotateX(-Math.PI / 2);
+            m = new THREE.Mesh(g, groove);
+            m.renderOrder = 1;
+            pivot.add(m);
+        }
+        var label = new THREE.RingGeometry(hole, r * 0.33, 48);
+        label.rotateX(-Math.PI / 2);
+        m = new THREE.Mesh(label, markMat(pad.label || 0xc8283c, 1));
+        m.position.y = 0.004;
+        m.renderOrder = 2;
+        pivot.add(m);
+        var stripe = new THREE.PlaneGeometry(r * 0.33 - hole - 0.06, 0.12);
+        stripe.rotateX(-Math.PI / 2);
+        stripe.translate(hole + (r * 0.33 - hole) / 2, 0, 0);
+        m = new THREE.Mesh(stripe, markMat(0xf4ecd8, 1));
+        m.position.y = 0.008;
+        m.renderOrder = 3;
+        pivot.add(m);
+        group.add(pivot);
+        (R.turntables || (R.turntables = [])).push({ pivot: pivot, w: t.w });
+    }
+
+    /* A launch pad: a sprung face with a rim round it, drawn the same way the
+       pipe mouth is and for the same reason — a decal on the floor is only a
+       decal from the one angle the light happens to be at, and this is a thing
+       the player has to be able to pick out from the tee and then aim a ball
+       at from six units away. The face is flat (the pad under it is flat, and
+       anything domed would be geometry the ball visibly passes through), so
+       the reading comes from the rim and from the two rings inside it. */
+    /* A launch pad is drawn round its own middle in a group of its own, so
+       it can answer a firing (R.sprung, off physics' events.sprung): the
+       face dips and wobbles back, the rim flashes, and a ring of its colour
+       runs out across the floor (the owner on The Springboard, v1.277.0:
+       "the bounce pad could be more fun"). The kick itself is the same kick. */
+    /* The foot of a half moon (courses.moon): a painted line across the
+       felt where the ramp starts, so the slope is a thing you can see from
+       the tee and not only a thing the ball finds — the one slope on a
+       classic course, and the owner's rule there is that what turns the ball
+       is visible. Read from `pad.moon`, the way the ramp climbs. */
+    function addMoonLine(group, pad) {
+        var dir = pad.moon, alongX = dir === 'n' || dir === 's';
+        var fx = dir === 'e' ? pad.x : dir === 'w' ? pad.x + pad.w : pad.x + pad.w / 2;
+        var fz = dir === 'n' ? pad.z : dir === 's' ? pad.z + pad.d : pad.z + pad.d / 2;
+        var len = (alongX ? pad.w : pad.d) - 0.16;
+        // A shade inside the foot, so the line sits on the ramp's own felt
+        // and is not half on the flat pad it meets.
+        var inX = dir === 'e' ? 0.09 : dir === 'w' ? -0.09 : 0;
+        var inZ = dir === 'n' ? 0.09 : dir === 's' ? -0.09 : 0;
+        var line = new THREE.Mesh(new THREE.PlaneGeometry(alongX ? len : 0.1, alongX ? 0.1 : len), markMat(0xf6f3ea, 0.9));
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(fx + inX, markY(pad, fx + inX, fz + inZ), fz + inZ);
+        line.renderOrder = 1;
+        group.add(line);
+    }
+
+    function addSpring(group, pad, theme) {
+        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
+        var r = pad.r || Math.min(pad.w, pad.d) / 2;
+        var y = markY(pad, cx, cz);
+        var col = theme.machine || 0xffd34d;
+        var g = new THREE.Group();
+        g.position.set(cx, y, cz);
+        // A shade wider than the pad it is drawn on, so no sliver of the
+        // board underneath shows between the rim and the grass.
+        var faceMat = markMat(col, 0.95);
+        var face = new THREE.Mesh(new THREE.CircleGeometry(r * 1.0, 34), faceMat);
+        face.rotation.x = -Math.PI / 2;
+        g.add(face);
+        // Two darker rings on the face, which is what a sprung membrane looks
+        // like and, more usefully, what makes the middle of one findable.
+        // (There was only ever one, at a third opacity, which under the grass
+        // that used to cover the face nobody could tell.)
+        var ringMat = markMat(0x1a1420, 0.5);
+        [[0.3, 0.38], [0.64, 0.72]].forEach(function (b) {
+            var ring = new THREE.Mesh(new THREE.RingGeometry(r * b[0], r * b[1], 32), ringMat);
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = 0.004;
+            g.add(ring);
+        });
+        var rimMat = new THREE.MeshLambertMaterial({ color: col, emissive: new THREE.Color(col), emissiveIntensity: 0 });
+        var rim = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, 0.055, 8, 32), rimMat);
+        rim.rotation.x = -Math.PI / 2;
+        rim.position.y = 0.04;
+        rim.castShadow = true;
+        g.add(rim);
+        group.add(g);
+        // The ring that runs out when it fires: hidden until then.
+        var wave = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40), new THREE.MeshBasicMaterial({
+            color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+            depthWrite: false, side: THREE.DoubleSide
+        }));
+        wave.rotation.x = -Math.PI / 2;
+        // Over the blades of the grass round the pad, which stand taller than
+        // a ring laid on the ground and hid it.
+        wave.position.set(cx, y + 0.09, cz);
+        // Drawn all along at nothing, not hidden: a mesh first shown mid-hole
+        // is a program compiled mid-hole (README → "Nothing compiles mid-hole").
+        group.add(wave);
+        (R.springs || (R.springs = [])).push({ pad: pad, g: g, y: y, r: r, rim: rimMat, face: faceMat, wave: wave,
+            col: col, base: new THREE.Color(col), t: -1 });
+    }
+
+    R.sprung = function (pad) {
+        var i, s;
+        for (i = 0; i < (R.springs || []).length; i++) {
+            s = R.springs[i];
+            if (s.pad !== pad) continue;
+            s.t = 0;
+            DW.burst(s.g.position.x, s.y + 0.1, s.g.position.z, s.col, 12, 2.2);
+            return;
+        }
+    };
+
+    var SPRING_T = 0.7, _white = new THREE.Color(0xffffff);
+    function stepSprings(dt) {
+        var i, s, t, e;
+        for (i = 0; i < (R.springs || []).length; i++) {
+            s = R.springs[i];
+            if (s.t < 0) continue;
+            s.t += dt;
+            t = s.t;
+            if (t > SPRING_T) {
+                s.t = -1;
+                s.g.position.y = s.y; s.g.scale.set(1, 1, 1);
+                s.rim.emissiveIntensity = 0; s.wave.material.opacity = 0;
+                s.face.color.copy(s.base);
+                continue;
+            }
+            e = Math.exp(-7 * t);
+            /* Up off the board and back, wobbling wider and narrower as it
+               settles: a membrane, not a plate. Never down — the face is laid
+               a hair over the board, and below it the board is what shows. */
+            s.g.position.y = s.y + 0.05 * e * Math.abs(Math.sin(20 * t));
+            var k = 1 + 0.16 * e * Math.sin(20 * t);
+            s.g.scale.set(k, 1, k);
+            s.rim.emissiveIntensity = 0.9 * e;
+            s.face.color.copy(s.base).lerp(_white, 0.6 * e);
+            var q = t / SPRING_T;
+            s.wave.scale.setScalar(s.r * (1.1 + 2.6 * q));
+            s.wave.material.opacity = 0.7 * (1 - q) * (1 - q);
+        }
+    }
+
+    /* A speed tile (`pad.boost`): a pinball rollover. Its kick runs along
+       whatever heading the ball already has, so its mark has no direction
+       in it — a lamp in the floor, a dark face with a four-point star lit in
+       the machine colour and a rim round it — and it answers a firing the way
+       a launch pad does (R.boosted, off physics' events.boost): the star
+       flashes white, the rim lights and a burst of its colour goes up. */
+    function starShape(R0, r0, n) {
+        var sh = new THREE.Shape(), i, a, rr;
+        for (i = 0; i < 2 * n; i++) {
+            a = Math.PI * i / n;
+            rr = i % 2 ? r0 : R0;
+            if (i === 0) sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+            else sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        sh.closePath();
+        return sh;
+    }
+    function addRollover(group, pad, theme) {
+        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
+        var r = pad.r || Math.min(pad.w, pad.d) / 2;
+        var y = markY(pad, cx, cz);
+        var col = theme.machine || 0xffd34d;
+        var g = new THREE.Group();
+        g.position.set(cx, y, cz);
+        var face = new THREE.Mesh(new THREE.CircleGeometry(r, 32), markMat(0x16121c, 0.92));
+        face.rotation.x = -Math.PI / 2;
+        g.add(face);
+        var starMat = markMat(col, 0.95);
+        var star = new THREE.Mesh(new THREE.ShapeGeometry(starShape(r * 0.78, r * 0.22, 4)), starMat);
+        star.rotation.x = -Math.PI / 2;
+        star.position.y = 0.004;
+        star.renderOrder = 2;
+        g.add(star);
+        var rimMat = new THREE.MeshLambertMaterial({ color: col, emissive: new THREE.Color(col), emissiveIntensity: 0.25 });
+        var rim = new THREE.Mesh(new THREE.TorusGeometry(r * 1.0, 0.045, 8, 32), rimMat);
+        rim.rotation.x = -Math.PI / 2;
+        rim.position.y = 0.03;
+        g.add(rim);
+        group.add(g);
+        (R.rollovers || (R.rollovers = [])).push({ pad: pad, g: g, y: y, rim: rimMat, star: starMat,
+            col: col, base: new THREE.Color(col), t: -1 });
+    }
+
+    /* ── magnet strips ── (physics → magnet strips)
+
+       A steel strip let into the floor along the magnet's segment: a dark
+       rounded plate with the red and silver bands of a horseshoe magnet laid
+       in it, a red north pole at one end and a blue south pole at the other,
+       and a glowing core down the middle. Either side, a wash as wide as its
+       reach that fades out from the strip and is crossed by faint field
+       lines, so the pull can be read from the tee. Electric arcs crackle
+       along it now and then; while the ball is inside the wash the wash
+       brightens, the crackle quickens and some of the arcs jump to the ball
+       (stepMagnets). The arcs are camera-facing ribbons rather than lines,
+       since a WebGL line is one pixel wide on every phone. */
+    var _magWashTex = null;
+    function magnetWashTex() {
+        if (_magWashTex) return _magWashTex;
+        var c = document.createElement('canvas');
+        c.width = 128; c.height = 64;
+        var x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 128, 0);
+        gr.addColorStop(0, 'rgba(255,255,255,0)');
+        gr.addColorStop(0.22, 'rgba(255,255,255,0.18)');
+        gr.addColorStop(0.42, 'rgba(255,255,255,0.6)');
+        gr.addColorStop(0.5, 'rgba(255,255,255,1)');
+        gr.addColorStop(0.58, 'rgba(255,255,255,0.6)');
+        gr.addColorStop(0.78, 'rgba(255,255,255,0.18)');
+        gr.addColorStop(1, 'rgba(255,255,255,0)');
+        x.fillStyle = gr;
+        x.fillRect(0, 0, 128, 64);
+        // Field lines across the strip, like iron filings.
+        x.globalCompositeOperation = 'destination-out';
+        x.fillStyle = 'rgba(0,0,0,0.55)';
+        for (var k = 0; k < 4; k++) x.fillRect(0, k * 16 + 10, 128, 6);
+        _magWashTex = new THREE.CanvasTexture(c);
+        _magWashTex.wrapS = THREE.ClampToEdgeWrapping;
+        _magWashTex.wrapT = THREE.RepeatWrapping;
+        return _magWashTex;
+    }
+    function stadiumShape(w, len) {
+        var r = w / 2, h = len / 2, s = new THREE.Shape();
+        s.moveTo(-r, -h);
+        s.lineTo(-r, h);
+        s.absarc(0, h, r, Math.PI, 0, true);
+        s.lineTo(r, -h);
+        s.absarc(0, -h, r, 0, -Math.PI, true);
+        return s;
+    }
+    var MAG_ARCS = 5, MAG_PTS = 10;
+    function addMagnets(group, hole, theme) {
+        (hole.magnets || []).forEach(function (m) {
+            var ax = m.x1 - m.x0, az = m.z1 - m.z0, L = Math.sqrt(ax * ax + az * az);
+            if (L < 1e-6) return;
+            var reach = m.reach || 0.7;
+            var mx = (m.x0 + m.x1) / 2, mz = (m.z0 + m.z1) / 2;
+            var top = P.surfaceTop(hole, mx, mz);
+            var y = top ? markY(top.pad, mx, mz) : MARK_LIFT;
+            var g = new THREE.Group();
+            g.position.set(mx, y, mz);
+            g.rotation.y = Math.atan2(ax, az);      // local +z runs along the strip
+            function flat(geo, mat, yy, order) {
+                var me = new THREE.Mesh(geo, mat);
+                me.rotation.x = -Math.PI / 2;
+                me.position.y = yy;
+                /* Drawn after the grass's shells: on a pad the terrain path
+                   draws (one with holes in it), they are drawn after an
+                   ordinary mark and paint over it. */
+                me.renderOrder = order;
+                g.add(me);
+                return me;
+            }
+            var tex = magnetWashTex().clone();
+            tex.needsUpdate = true;
+            tex.repeat.set(1, Math.max(1, L / 0.5));
+            var washMat = markMat(theme.magnet || 0xff3a4a, 0.22);
+            washMat.map = tex;
+            flat(new THREE.PlaneGeometry(2 * reach, L + 0.3), washMat, 0, 4);
+
+            // The plate, a rim of lighter steel round it, then the bands.
+            flat(new THREE.ShapeGeometry(stadiumShape(0.42, L), 10), markMat(0x8d97a3, 0.98), 0.002, 5);
+            flat(new THREE.ShapeGeometry(stadiumShape(0.36, L), 10), markMat(0x262b33, 0.98), 0.003, 5);
+            var bands = Math.max(2, Math.round(L / 0.42)), bl = L / bands, k;
+            var red = markMat(0xe0303f, 0.98), steel = markMat(0xd9e0e8, 0.98);
+            var shine = markMat(0xffffff, 0.35), shade = markMat(0x000000, 0.18);
+            for (k = 0; k < bands; k++) {
+                var zc = -L / 2 + bl * (k + 0.5);
+                flat(new THREE.PlaneGeometry(0.26, bl * 0.86), k % 2 ? steel : red, 0.004, 6).position.z = zc;
+                flat(new THREE.PlaneGeometry(0.035, bl * 0.86), shine, 0.005, 7).position.set(-0.095, 0.005, zc);
+                flat(new THREE.PlaneGeometry(0.035, bl * 0.86), shade, 0.005, 7).position.set(0.095, 0.005, zc);
+            }
+            // The poles: north red, south blue, at the ends of the plate.
+            [[-1, 0xff3344], [1, 0x3f8cff]].forEach(function (p) {
+                flat(new THREE.CircleGeometry(0.1, 20), markMat(p[1], 0.98), 0.006, 7).position.z = p[0] * (L / 2 + 0.06);
+                flat(new THREE.RingGeometry(0.1, 0.125, 20), markMat(0xffffff, 0.55), 0.006, 7).position.z = p[0] * (L / 2 + 0.06);
+            });
+            // The core: a soft blue-white line of light down the middle.
+            var coreMat = new THREE.MeshBasicMaterial({
+                color: 0x8fd4ff, map: tex, transparent: true, opacity: 0.5, depthWrite: false,
+                side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+            });
+            flat(new THREE.PlaneGeometry(0.16, L), coreMat, 0.007, 8);
+            group.add(g);
+
+            // The arcs: MAG_ARCS slots, each a glow ribbon and a core ribbon.
+            var nR = MAG_ARCS * 2, nV = nR * MAG_PTS * 2, idx = [], r, i;
+            var uv = new Float32Array(nV * 2);
+            for (i = 0; i < nV / 2; i++) { uv[i * 4] = 0.5; uv[i * 4 + 1] = 0; uv[i * 4 + 2] = 0.5; uv[i * 4 + 3] = 1; }
+            for (r = 0; r < nR; r++) {
+                for (i = 0; i < MAG_PTS - 1; i++) {
+                    var v = (r * MAG_PTS + i) * 2;
+                    idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+                }
+            }
+            var ag = new THREE.BufferGeometry();
+            ag.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(nV * 3).fill(-9999), 3));
+            ag.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(nV * 3), 3));
+            ag.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+            ag.setIndex(idx);
+            var arcMesh = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({
+                map: TX.dot, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending, vertexColors: true
+            }));
+            arcMesh.frustumCulled = false;
+            arcMesh.renderOrder = 9;
+            group.add(arcMesh);
+            var arcs = [];
+            for (i = 0; i < MAG_ARCS; i++) arcs.push({ life: 0, max: 0, a: [0, 0, 0], b: [0, 0, 0], h: 0, flick: 0, pts: new Float32Array(MAG_PTS * 3) });
+            R.magnets.push({ m: m, wash: washMat, core: coreMat, reach: reach, glow: 0, y: y, L: L,
+                arcs: arcs, mesh: arcMesh, next: Math.random() * 0.6, ph: Math.random() * 6 });
+        });
+    }
+
+    // Lays out one arc's jagged points between a and b, bowed upward.
+    function jagArc(s, c) {
+        var i, t, env, dx = c.b[0] - c.a[0], dz = c.b[2] - c.a[2];
+        var len = Math.sqrt(dx * dx + dz * dz) || 1, px = -dz / len, pz = dx / len;
+        var j = Math.min(0.09, 0.05 + len * 0.08);
+        for (i = 0; i < MAG_PTS; i++) {
+            t = i / (MAG_PTS - 1);
+            env = Math.sin(Math.PI * t);
+            var off = (Math.random() * 2 - 1) * j * env, up = (Math.random() * 2 - 1) * j * 0.6 * env;
+            c.pts[i * 3] = c.a[0] + dx * t + px * off;
+            c.pts[i * 3 + 1] = c.a[1] + (c.b[1] - c.a[1]) * t + c.h * env + up;
+            c.pts[i * 3 + 2] = c.a[2] + dz * t + pz * off;
+        }
+    }
+
+    function spawnArc(s, ballT, ballOn) {
+        var c = null, i, m = s.m;
+        for (i = 0; i < s.arcs.length; i++) if (s.arcs[i].life <= 0) { c = s.arcs[i]; break; }
+        if (!c) return;
+        var ax = m.x1 - m.x0, az = m.z1 - m.z0, y = s.y + 0.012, b = R.ball && R.ball.position;
+        var t0, t1;
+        if (ballOn && b && Math.random() < 0.6) {
+            // From the strip, near where the ball is, up to the ball.
+            t0 = Math.max(0, Math.min(1, ballT + (Math.random() - 0.5) * 0.25 / s.L));
+            c.a[0] = m.x0 + ax * t0; c.a[1] = y; c.a[2] = m.z0 + az * t0;
+            c.b[0] = b.x; c.b[1] = b.y; c.b[2] = b.z;
+            c.h = 0.04 + Math.random() * 0.05;
+            if (Math.random() < 0.35) DW.burst(b.x, b.y, b.z, 0xbfe6ff, 3, 1.1);
+        } else {
+            // A hop along the strip itself.
+            t0 = Math.random();
+            var hop = (0.12 + Math.random() * 0.3) / s.L * (Math.random() < 0.5 ? -1 : 1);
+            t1 = Math.max(0, Math.min(1, t0 + hop));
+            if (Math.abs(t1 - t0) * s.L < 0.06) t1 = Math.max(0, Math.min(1, t0 - hop));
+            c.a[0] = m.x0 + ax * t0; c.a[1] = y; c.a[2] = m.z0 + az * t0;
+            c.b[0] = m.x0 + ax * t1; c.b[1] = y; c.b[2] = m.z0 + az * t1;
+            c.h = 0.03 + Math.random() * 0.09;
+        }
+        c.max = c.life = 0.07 + Math.random() * 0.13;
+        c.flick = 0;
+        jagArc(s, c);
+    }
+
+    function drawArcs(s) {
+        var pos = s.mesh.geometry.attributes.position.array, col = s.mesh.geometry.attributes.color.array;
+        var cam = R.camera.position, ci, i, k, o;
+        var widths = [0.11, 0.032], tints = [[0.25, 0.55, 1.0], [0.85, 0.95, 1.0]];
+        for (ci = 0; ci < s.arcs.length; ci++) {
+            var c = s.arcs[ci];
+            for (k = 0; k < 2; k++) {
+                var base = ((ci * 2 + k) * MAG_PTS) * 2;
+                if (c.life <= 0) {
+                    for (i = 0; i < MAG_PTS * 2; i++) pos[(base + i) * 3 + 1] = -9999;
+                    continue;
+                }
+                var f = (c.life / c.max) * (0.6 + Math.random() * 0.4), w = widths[k] / 2;
+                for (i = 0; i < MAG_PTS; i++) {
+                    var p = i * 3, i0 = Math.max(0, i - 1) * 3, i1 = Math.min(MAG_PTS - 1, i + 1) * 3;
+                    var tx = c.pts[i1] - c.pts[i0], ty = c.pts[i1 + 1] - c.pts[i0 + 1], tz = c.pts[i1 + 2] - c.pts[i0 + 2];
+                    var vx = cam.x - c.pts[p], vy = cam.y - c.pts[p + 1], vz = cam.z - c.pts[p + 2];
+                    var sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx;
+                    var sl = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1;
+                    sx *= w / sl; sy *= w / sl; sz *= w / sl;
+                    o = (base + i * 2) * 3;
+                    pos[o] = c.pts[p] - sx; pos[o + 1] = c.pts[p + 1] - sy; pos[o + 2] = c.pts[p + 2] - sz;
+                    pos[o + 3] = c.pts[p] + sx; pos[o + 4] = c.pts[p + 1] + sy; pos[o + 5] = c.pts[p + 2] + sz;
+                    var tc = tints[k];
+                    col[o] = col[o + 3] = tc[0] * f;
+                    col[o + 1] = col[o + 4] = tc[1] * f;
+                    col[o + 2] = col[o + 5] = tc[2] * f;
+                }
+            }
+        }
+        s.mesh.geometry.attributes.position.needsUpdate = true;
+        s.mesh.geometry.attributes.color.needsUpdate = true;
+    }
+
+    function stepMagnets(dt) {
+        if (!R.magnets || !R.magnets.length || !R.ball) return;
+        var b = R.ball.position, i, j, s, m, ax, az, L2, t, d, on;
+        for (i = 0; i < R.magnets.length; i++) {
+            s = R.magnets[i]; m = s.m;
+            ax = m.x1 - m.x0; az = m.z1 - m.z0; L2 = ax * ax + az * az;
+            t = ((b.x - m.x0) * ax + (b.z - m.z0) * az) / L2;
+            d = Math.abs((b.x - m.x0) * az - (b.z - m.z0) * ax) / Math.sqrt(L2);
+            on = t >= 0 && t <= 1 && d < s.reach && b.y < s.y + 0.4;
+            s.glow += ((on ? 1 : 0) - s.glow) * Math.min(1, dt * 8);
+            s.ph += dt;
+            s.wash.opacity = 0.22 + 0.33 * s.glow;
+            s.core.opacity = 0.4 + 0.15 * Math.sin(s.ph * 3.1) + 0.45 * s.glow;
+            // The crackle: one now and then, a storm with the ball in it.
+            s.next -= dt;
+            if (s.next <= 0) {
+                spawnArc(s, t, on);
+                s.next = on ? 0.03 + Math.random() * 0.08 : 0.15 + Math.random() * (Math.random() < 0.3 ? 0.1 : 1.0);
+            }
+            for (j = 0; j < s.arcs.length; j++) {
+                var c = s.arcs[j];
+                if (c.life <= 0) continue;
+                c.life -= dt;
+                c.flick += dt;
+                if (c.flick > 0.035) { c.flick = 0; jagArc(s, c); }
+            }
+            drawArcs(s);
+        }
+    }
+
+    R.boosted = function (pad) {
+        for (var i = 0; i < (R.rollovers || []).length; i++) {
+            var s = R.rollovers[i];
+            if (s.pad !== pad) continue;
+            s.t = 0;
+            DW.burst(s.g.position.x, s.y + 0.1, s.g.position.z, s.col, 10, 2.6);
+            return;
+        }
+    };
+
+    var ROLL_T = 0.55;
+    function stepRollovers(dt) {
+        for (var i = 0; i < (R.rollovers || []).length; i++) {
+            var s = R.rollovers[i], e;
+            if (s.t < 0) continue;
+            s.t += dt;
+            if (s.t > ROLL_T) {
+                s.t = -1;
+                s.rim.emissiveIntensity = 0.25;
+                s.star.color.copy(s.base);
+                s.g.rotation.y = 0;
+                continue;
+            }
+            e = Math.exp(-6 * s.t);
+            s.rim.emissiveIntensity = 0.25 + 1.2 * e;
+            s.star.color.copy(s.base).lerp(_white, 0.8 * e);
+            s.g.rotation.y = 1.2 * (1 - e);
+        }
+    }
+
+    /* ── the black hole ─────────────────────────────────────────────────
+
+       Everything in the game that eats a ball is drawn with one shader
+       (shaders.js, BLACKHOLE_*, v1.129.0): a pipe's mouth, the hole that
+       opens in the sky over its exit, and a gravity well. The owner's
+       brief was Cargo Lander's black hole, and the parts of it that matter
+       are an event horizon that is properly black, a disc of light turning
+       round it, rings feeding in, and the picture behind it bending — the
+       last of which is postfx.js's (`lens`), fed from `stepBlackHoles`.
+
+       Each is a quad of side two made the size it should be by the shader's
+       own `size` uniform, so its mesh is never scaled, and the raycasts that
+       pick camera seats never see one: they are effects, not things, and
+       nothing on the course is solid unless it is in `walls`. Every material
+       is in R.holeMats so the frame can wind their clocks together. */
+    var BH_HOT = 0xffb25a, BH_COOL = 0x7d3cff;
+    // How far round the mouth the disc spreads, in mouth radii. The rim of
+    // the mouth itself — where the ball goes in — is the bright band.
+    var MOUTH_REACH = 1.75;
+    var PORTAL_R = 1.0;
+
+    function blackHoleMaterial(o) {
+        var mat = new THREE.ShaderMaterial({
+            defines: o.facing ? { FACING: '' } : {},
+            uniforms: {
+                time: { value: 0 },
+                size: { value: o.size },
+                open: { value: o.open === undefined ? 1 : o.open },
+                hor: { value: o.hor },
+                ring: { value: o.ring },
+                feed: { value: o.feed === undefined ? 1 : o.feed },
+                shade: { value: o.shade === undefined ? 0.6 : o.shade },
+                gulp: { value: 0 },
+                spin: { value: o.spin || 1 },
+                beam: { value: o.beam || 0 },
+                rim: { value: o.rim || 0 },
+                hot: { value: DW.lin(o.hot || BH_HOT).multiplyScalar(o.gain || 1) },
+                cool: { value: DW.lin(o.cool || BH_COOL).multiplyScalar(o.gain || 1) }
+            },
+            vertexShader: SH.BLACKHOLE_VS,
+            fragmentShader: SH.BLACKHOLE_FS,
+            transparent: true,
+            depthWrite: false,
+            premultipliedAlpha: true,
+            side: THREE.DoubleSide
+        });
+        R.holeMats.push(mat);
+        return mat;
+    }
+
+    function blackHole(o) {
+        var m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blackHoleMaterial(o));
+        m.frustumCulled = false;
+        m.raycast = function () {};
+        m.renderOrder = o.order || 0;
+        return m;
+    }
+
+    /* A pipe mouth: a black hole lying in the floor. The horizon is a little
+       over half the mouth, the bright band is the mouth's own rim — where a
+       ball rolling past is taken — and the disc and the rings feeding in
+       spread three quarters of a radius beyond it, darkening the ground as
+       they go, so the hole reads as the floor falling away into it rather
+       than as a decal on top. It flares and spins up while it swallows
+       (`gulp`, stepBlackHoles).
+
+       It used to be a black disc, a throat, and a torus in the machine
+       colour. The torus was there because a flat ring under the grass could
+       only be seen from one side (see the note on MARK_LIFT); a lit disc
+       lifted clear of the shells has no far side to lose.
+
+       And with it, shut, the portal that will open in the sky over the exit
+       while a ball is in the pipe — a black hole of its own, turned to face
+       the camera, at the place the ride says (physics.js, "the wormhole"). */
+    function addMouth(group, hole, w, theme) {
+        var s = P.surfaceTop(hole, w.x, w.z);
+        var y = s ? markY(s.pad, w.x, w.z) : MARK_LIFT;
+        var disc = blackHole({ size: w.r * MOUTH_REACH, hor: 0.55 / MOUTH_REACH,
+            ring: 0.92 / MOUTH_REACH, feed: 1.1, shade: 0.8, beam: 0.3 });
+        disc.rotation.x = -Math.PI / 2;
+        disc.position.set(w.x, y, w.z);
+        group.add(disc);
+        var portal = blackHole({ facing: true, size: PORTAL_R, hor: 0.3, ring: 0.44,
+            feed: 1.2, shade: 0.2, beam: 0.35, gain: 2.2, open: 0, order: 2 });
+        portal.visible = false;
+        group.add(portal);
+        R.mouths.push({ w: w, disc: disc, portal: portal, gulp: 0, open: 0, after: 9, at: null });
+    }
+
+    /* How the ball is shown on the ride: shrinking into the mouth over the
+       back half of the swallow, gone in the dark, and grown back to full as
+       it leaves the portal. Drawing only — the ball is the same size to the
+       physics throughout, and nothing is colliding with it anyway. */
+    function warpScale(wr) {
+        if (!wr) return 1;
+        var ph = P.warpPhase(wr);
+        if (ph.phase === 'swallow') return 1 - smooth01((ph.s - 0.45) / 0.55);
+        if (ph.phase === 'dark') return 0;
+        return smooth01(ph.s / 0.22);
+    }
+    function smooth01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+    function nearestWell(x, z) {
+        var best = null, bd = Infinity, i, m, d;
+        for (i = 0; i < R.wells.length; i++) {
+            m = R.wells[i];
+            d = (m.cx - x) * (m.cx - x) + (m.cz - z) * (m.cz - z);
+            if (d < bd) { bd = d; best = m; }
+        }
+        return best;
+    }
+    /* The moment a well takes the ball: a violet spit off the horizon and a
+       flinch of the camera. The flare and the spiral run on from there. */
+    function swallowAt(x, y, z) {
+        var m = nearestWell(x, z);
+        if (m) { x = m.cx; y = m.cy; z = m.cz; }
+        DW.burst(x, y, z, 0xb68cff, 30, 1.9);
+        R.cam.kick = Math.max(R.cam.kick, 0.3);
+    }
+
+    /* The frame's work for every black hole on the hole: the shared clock,
+       the mouth's gulp, the sky portal opening and closing, the ball's size,
+       and the list of lenses for postfx. The portal runs off the ride's own
+       clock while there is a ride, so a replay — which carries the ride on
+       its tape — opens it at exactly the moment the shot did; after the
+       landing it closes on the renderer's clock, because by then there is no
+       ride to ask. */
+    var _lensPt = new THREE.Vector3();
+    var _lenses = [];
+    function stepBlackHoles(dt, world) {
+        var i, m, wr = world.warping || null, ph = null;
+        for (i = 0; i < R.holeMats.length; i++) R.holeMats[i].uniforms.time.value = R.clock;
+        if (wr) ph = P.warpPhase(wr);
+        for (i = 0; i < R.mouths.length; i++) {
+            m = R.mouths[i];
+            var mine = !!wr && wr.w === m.w;
+            var eat = mine && ph.phase === 'swallow' ? 1 : 0;
+            m.gulp += (eat - m.gulp) * (1 - Math.pow(eat ? 0.002 : 0.08, dt));
+            m.disc.material.uniforms.gulp.value = m.gulp;
+            var pu = m.portal.material.uniforms;
+            if (mine) {
+                m.at = { x: wr.px, y: wr.py, z: wr.pz };
+                m.after = 0;
+                if (ph.phase === 'swallow') m.open = 0;
+                else if (ph.phase === 'dark') m.open = smooth01(ph.s) * 0.9;
+                else m.open = 0.9 + 0.1 * smooth01(ph.s * 3);
+                // It spits the ball out: a flare as the drop starts.
+                pu.gulp.value = ph.phase === 'drop' ? Math.max(0, 1 - ph.s * 2.5) : (ph.phase === 'dark' ? ph.s * 0.6 : 0);
+            } else if (m.at) {
+                m.after += dt;
+                m.open = 1 - smooth01((m.after - 0.15) / 0.55);
+                pu.gulp.value = 0;
+                if (m.open <= 0) m.at = null;
+            }
+            m.portal.visible = !!m.at && m.open > 0.002;
+            if (m.portal.visible) {
+                m.portal.position.set(m.at.x, m.at.y, m.at.z);
+                pu.open.value = m.open;
+            }
+        }
+        /* A well that has the ball (physics.js `swallowed`, The Three-Body
+           Problem) flares and spins up for as long as it holds it, and its
+           lens swells (lensList), while game.js's holdBall spirals the ball
+           down into the core — the owner, v1.388.0: "should be some effect
+           when ball is swallowed". The penalty's fresh world lets it settle. */
+        var sw = world.swallowed ? nearestWell(world.ball.x, world.ball.z) : null;
+        for (i = 0; i < R.wells.length; i++) {
+            m = R.wells[i];
+            var full = m === sw ? 1 : 0;
+            m.gulp += (full - m.gulp) * (1 - Math.pow(full ? 0.004 : 0.15, dt));
+            m.disc.material.uniforms.gulp.value = m.gulp;
+            m.glow.material.uniforms.gulp.value = m.gulp;
+        }
+        var k = warpScale(wr);
+        R.ball.scale.setScalar(Math.max(1e-3, k) * R.look);   // and its drawn size (`lookFor`)
+        R.ball.visible = k > 0.01;
+    }
+
+    /* Where the lenses are on the screen this frame, for postfx: a centre in
+       uv, a horizon radius in units of the screen's height, and a strength
+       (the square of the Einstein radius over the horizon's, so 1 bends the
+       light right round at the horizon). Only the portal and the wells' cores,
+       because they are round on the screen. A mouth is a disc on the floor
+       seen at a slant, and a round lens over an ellipse was tried and looked
+       like a fault: it dragged the grass in over the horizon and the black
+       came out brown. Called after the camera has moved, which is the only
+       camera it can be right for. */
+    function lensList() {
+        _lenses.length = 0;
+        var cam = R.camera, i, m;
+        cam.updateMatrixWorld();
+        var t = Math.tan(cam.fov * Math.PI / 360);
+        function add(x, y, z, r, k) {
+            if (_lenses.length >= 4 || k <= 0) return;
+            _lensPt.set(x, y, z);
+            var d = _lensPt.distanceTo(cam.position);
+            _lensPt.project(cam);
+            if (_lensPt.z > 1 || _lensPt.z < -1 || d < 0.3) return;
+            var u = _lensPt.x * 0.5 + 0.5, v = _lensPt.y * 0.5 + 0.5;
+            if (u < -0.5 || u > 1.5 || v < -0.5 || v > 1.5) return;
+            _lenses.push({ x: u, y: v, r: r / (2 * d * t), k: k });
+        }
+        for (i = 0; i < R.mouths.length; i++) {
+            m = R.mouths[i];
+            if (m.portal.visible) add(m.at.x, m.at.y, m.at.z, PORTAL_R * 0.3 * m.open, 0.9 * m.open);
+        }
+        for (i = 0; i < R.wells.length; i++) {
+            m = R.wells[i];
+            add(m.cx, m.cy, m.cz, m.rs * (1 + 0.7 * m.gulp), 0.8 + 0.15 * m.gulp);
+        }
+        DW.celeLenses(add);
+        if (R.dive && R.diveBH && R.diveBH.visible) {
+            var bhOpen = R.diveBH.material.uniforms.open.value;
+            add(R.diveBH.position.x, R.diveBH.position.y, R.diveBH.position.z, G3.holeR(R.hole) * 1.15 * bhOpen, 0.95 * bhOpen);
+        }
+        return _lenses;
+    }
+
+    /* A loop-the-loop: the track the ball rides round (physics.js, "the
+       loop"), drawn from the same loop the physics reads — its foot, its
+       radius, its corkscrew — so the rails are exactly where the ball is.
+
+       Open track, not a solid chute, and that is the whole of the design. A
+       loop seen from the tee is seen edge-on, and a solid deck edge-on is a
+       wall: the first version was a pink band you watched the ball vanish
+       into and come out of. Two running rails the ball sits between, a guard
+       rail outside each, and a tie across the back every few degrees is what
+       a fairground loop is made of, and the ball shows through it from every
+       seat. Not solid either way: the ball is carried round, never collided.
+
+       The rails are swept by hand rather than as a TubeGeometry along a Curve
+       because a Curve has to be subclassed and the vendored three.js is an
+       ES6 build. Everything is built in the loop's own frame — forward along
+       +z, the corkscrew stepping along +x — inside a group turned to its yaw,
+       which is exactly physics.loopFrame's axes.
+
+       Then a post either side of the foot, up to an axle through the middle
+       of the circle, because a loop with nothing holding it up is a ribbon
+       hanging in the air. */
+    var LOOP_SEGS = 120;
+
+    function addLoop(group, hole, L, theme) {
+        var F = P.loopFrame(L);
+        var floor = P.loopBase(hole, L) - C.BALL_R;
+        var deck = L.R + C.BALL_R;             // where the ball touches
+        var cy = L.R + C.BALL_R;               // the middle of the circle, over the floor
+        var col = theme.machine || 0xffd34d;
+        var steel = new THREE.MeshLambertMaterial({ color: new THREE.Color(col).multiplyScalar(0.55) });
+        var paint = new THREE.MeshLambertMaterial({ color: col });
+        var g = new THREE.Group();
+        g.position.set(L.x, floor, L.z);
+        g.rotation.y = L.yaw;
+        group.add(g);
+
+        function at(th, side, rad) {
+            return [F.k * th + side, cy - rad * Math.cos(th), rad * Math.sin(th)];
+        }
+        // A square bar of half-width `w` swept round the loop with its middle
+        // at (side, rad), each face its own strip so the edges stay sharp.
+        function bar(side, rad, w, mat) {
+            var sq = [[-w, -w], [w, -w], [w, w], [-w, w]];
+            var pos = [], idx = [], j, i, a, b, base, k, th;
+            for (j = 0; j < 4; j++) {
+                a = sq[j]; b = sq[(j + 1) % 4];
+                base = pos.length / 3;
+                for (i = 0; i <= LOOP_SEGS; i++) {
+                    th = i / LOOP_SEGS * Math.PI * 2;
+                    Array.prototype.push.apply(pos, at(th, side + a[0], rad + a[1]));
+                    Array.prototype.push.apply(pos, at(th, side + b[0], rad + b[1]));
+                    if (i < LOOP_SEGS) {
+                        k = base + i * 2;
+                        idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+                    }
+                }
+            }
+            var geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setIndex(idx);
+            geo.computeVertexNormals();
+            var m = new THREE.Mesh(geo, mat);
+            m.castShadow = true;
+            g.add(m);
+        }
+        var run = 0.11, rw = 0.035;            // the running rails: either side of the ball's line
+        var guard = 0.3;                        // and the guards, up at the ball's middle
+        bar(-run, deck + rw, rw, paint);
+        bar(run, deck + rw, rw, paint);
+        bar(-guard, deck - C.BALL_R, rw, paint);
+        bar(guard, deck - C.BALL_R, rw, paint);
+
+        // A tie across the back every fifteen degrees, holding the four
+        // together: a flat bar behind the running rails, turned to the radius.
+        var n = 24, i, th, tie, p;
+        for (i = 0; i < n; i++) {
+            th = (i + 0.5) / n * Math.PI * 2;
+            p = at(th, 0, deck + 2 * rw + 0.02);
+            tie = new THREE.Mesh(new THREE.BoxGeometry(2 * guard + 2 * rw, 0.04, 0.06), steel);
+            tie.position.set(p[0], p[1], p[2]);
+            tie.rotation.x = Math.PI - th;
+            g.add(tie);
+            // and a strut out from the tie to each guard
+            var sa = new THREE.Mesh(new THREE.BoxGeometry(0.04, C.BALL_R + 2 * rw + 0.02, 0.04), steel);
+            var q = at(th, -guard, deck + rw - C.BALL_R / 2 + 0.01);
+            sa.position.set(q[0], q[1], q[2]);
+            sa.rotation.x = Math.PI - th;
+            g.add(sa);
+            var sb = sa.clone();
+            q = at(th, guard, deck + rw - C.BALL_R / 2 + 0.01);
+            sb.position.set(q[0], q[1], q[2]);
+            g.add(sb);
+        }
+
+        var sides = [-guard - 0.3, L.shift + guard + 0.3], k2;
+        for (k2 = 0; k2 < 2; k2++) {
+            var post = new THREE.Mesh(new THREE.BoxGeometry(0.16, cy + 0.3, 0.16), steel);
+            post.position.set(sides[k2], (cy + 0.3) / 2 - 0.3, 0);
+            post.castShadow = true;
+            g.add(post);
+        }
+        var axle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, sides[1] - sides[0], 10), steel);
+        axle.rotation.z = Math.PI / 2;
+        axle.position.set((sides[0] + sides[1]) / 2, cy, 0);
+        axle.castShadow = true;
+        g.add(axle);
+    }
+})(window.G3);

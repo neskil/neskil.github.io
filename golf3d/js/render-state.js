@@ -1,0 +1,119 @@
+/* What the drawing files share: `R`, the module state (scene, camera, the
+   hole's meshes, the quality tier), and `G3.draw`, the table they reach each
+   other through. The renderer is render.js with its larger subjects in files
+   of their own: render-grass, -ground, -trees, -props, -machines, -land and
+   -bunkers. A name one file defines and another uses goes on `G3.draw` (`DW`)
+   at the top of the file that owns it, and is read as `DW.name` when it is
+   needed. This file loads first and render.js last, so nothing may call
+   another drawing file while it is loading. */
+(function (G3) {
+    'use strict';
+
+    var C = G3.CONFIG;
+    var DW = G3.draw = {};
+
+    // Used by the other drawing files.
+    DW.dprFor = dprFor;
+    DW.shellCountFor = shellCountFor;
+    DW.grassLift = grassLift;
+
+    /* ── module state ───────────────────────────────────────────────────── */
+
+    var R = {
+        ready: false,
+        cupR: G3.CONFIG.HOLE_R, cupD: G3.CONFIG.CUP_DEPTH,   // buildHole: G3.holeR / G3.cupDepth
+        nest: { value: new THREE.Vector4(0, 0, 0, 0) },      // the turf's nest round the ball (nestBall)
+        sight: { value: new THREE.Vector4(0, 0, 0, 0) },     // the see-through line from the eye to the ball (sightBall)
+        cupHole: { value: new THREE.Vector4(0, 0, 0, 0) },   // the cup's mouth, kept open in the turf and the ground (openCup)
+        // Baked laser canopy cover driving tallhed forest-floor shading (setCanopy).
+        canopyMap: { value: (function () { var t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })() },
+        canopyBox: { value: new THREE.Vector4(0, 0, 0, 0) },
+        // The soft edge of a traced fairway, feathered into the rough (syncFairwayEdge).
+        fwyMap: { value: (function () { var t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })() },
+        fwyBox: { value: new THREE.Vector4(0, 0, 0, 0) },
+        // The track the ball rolls into the grass (trackBall; shaders.js → the turf).
+        track: { value: (function () { var a = [], i; for (i = 0; i < 16; i++) a.push(new THREE.Vector4(0, 0, 0, -1)); return a; })() },
+        trackBox: { value: new THREE.Vector4(0, 0, 0, 0) },
+        trackW: { value: new THREE.Vector2(0, 0) },
+        scene: null, camera: null, renderer: null,
+        holeGroup: null, ball: null, aimGroup: null, pathCone: null, pathHead: null, arrow: null,
+        flagCloth: null, flagPole: null, cupMesh: null,
+        pin: null, flagSwivel: null, flagRest: null, pinShake: 0,
+        movers: [],            // { mesh, wall } — updated from physics each frame
+        shells: [],            // { mesh, x, z, k, phase } — the grass, leaned by the wind
+        waterMats: [],         // water shaders whose clock and wind we advance
+        sky: null,             // the sky shader's material, for the same reason
+        sun: null,             // the directional light, and where it is pointing
+        sunDir: new THREE.Vector3(0, 1, 0),
+        sunUv: new THREE.Vector2(0.5, 1.2),
+        surf: null,            // the hole's shared surface materials
+        pathBuilds: 0,         // preview recomputes, for the inspector
+        theme: null, weather: null,
+        cam: {
+            yaw: 0, pitch: 0.46, dist: 9, target: new THREE.Vector3(),
+            mode: 'follow',   // …or 'side' or 'over'; see updateCamera
+            sideSign: 1,      // which side of the shot the side view stands on
+            /* Where the player has walked round to, measured off the aim line
+               rather than off the world: the shot still turns the camera with
+               it, and this is the angle it is watched from. Zero is straight
+               behind the ball, and a new hole puts it back there. It is an
+               offset on whichever seat `mode` has chosen, so the dial still
+               walks you round a hole you are looking at side on or from above. */
+            view: 0,
+            /* …unless the camera is locked, in which case it is measured off
+               `bearing` — a fixed direction in the world — and the aim is free
+               to turn underneath it without dragging the picture round. */
+            lock: false, bearing: 0,
+            kick: 0,          // impact flinch, decays
+            speedPull: 0,     // extra distance while the ball is quick
+            demoT: 0,         // how long the demo's orbit has been turning
+            flight: { x: 0, y: 8, z: 0, yaw: 0, pitch: -0.25 },
+            preFlightMode: 'follow'
+        },
+        smooth: { pos: new THREE.Vector3(), target: new THREE.Vector3(), started: false },
+        particles: null, pAlive: 0,
+        marks: null,           // the overview's ball ring and the two at the cup
+        lift: 0,               // 0 on the course, 1 overhead; see atmosphere()
+        fly: null,             // the intro sweep while one is running; see flyCamera()
+        wipe: null,            // the wipe that covers its cut; see stepWipe()
+        snapWanted: false,     // the frame to take the outgoing picture of (game.js)
+        snapReady: false,
+        replay: null,          // the ace replay's camera while one plays; see replayCamera()
+        launch: null,          // the seat letting go at the strike; see launchLag()
+        shortCam: null,        // calm cup-framed camera near the hole on long holes; see watchShort()
+        wasMoving: false,      // …which is how a strike is noticed
+        blurK: 0, blurPrev: null,   // motion blur's strength and last frame's camera; see motionBlur()
+        overDist: 0, overRadius: 0,
+        lastBall: new THREE.Vector3(),
+        clock: 0,
+        quality: 'auto'
+    };
+
+    function dprFor() {
+        var T = C.QUALITY_TIERS && C.QUALITY_TIERS[R.quality];
+        var cap = T && T.dprCap ? T.dprCap : 2;
+        if (R.quality === 'auto' && R.autoStep !== undefined && C.QUALITY_AUTO) cap = DW.autoRung().dpr || cap;
+        return Math.min(window.devicePixelRatio || 1, cap);
+    }
+
+    function shellCountFor() {
+        var T = C.QUALITY_TIERS && C.QUALITY_TIERS[R.quality];
+        if (T && R.quality !== 'auto' && T.shells) return T.shells;
+        if (R.quality === 'auto' && R.autoStep !== undefined && C.QUALITY_AUTO) return Math.min(DW.SHELL_LAYERS, DW.autoRung().shells || DW.SHELL_LAYERS);
+        return DW.SHELL_LAYERS;
+    }
+
+    /* How high the grass on a kind of ground stands as drawn: the top shell
+       still showing at this quality (each layer stands at (i + 0.3) / layers
+       of SHELL_HEIGHT, and the lowest `want` are shown). groundfx.js lays its
+       dents, track and bare earth among the blades by it — a mark on the
+       ground itself is under the lawn and cannot be seen. */
+    function grassLift(kind) {
+        var h = DW.SHELL_HEIGHT[kind];
+        if (!h) return 0;
+        var want = Math.min(DW.SHELL_LAYERS, shellCountFor());
+        return want > 0 ? h * (want - 0.7) / DW.SHELL_LAYERS : 0;
+    }
+
+    DW.R = R;
+})(window.G3);
