@@ -8643,6 +8643,37 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   u/s at most (17 before), no reversal; the pitch: none, nine units of travel.
   After any long shot the seat stands `ABOVE` higher and comes down over
   `ABOVE_T` once the ball is at rest (render.js `stepAbove`).
+- **The camera director** (js/director.js, `LONG_CAM.DIRECT`; the Default
+  camera on the real courses and the other long ones. The owner, 2026-12-21:
+  "I want to have smooth camera and for the camera director to predict the
+  golf path so it can have as smooth movement as possible. I tried to
+  implement 'max angular motion' but that was too much"). What was wrong was
+  not the cap's number. The older cameras are a chase, a hand-back and a turn
+  to the cup, one after the other, each reacting to the last; the cap then
+  held the *view* behind while the *eye* went on to the next seat, so after a
+  9 iron over the flag on Sveg 1 the ball was off the side of a phone for
+  over three seconds. Now game.js `planCamera` flies the shot ahead at the
+  strike, works out the next address (`render.js → nextSeat`), and
+  `director.plan` draws one move from this address to that one: a rough wish
+  for every moment, then the least-jerk curve near it, solved forwards and
+  backwards in time, so it starts turning before the turn is needed and has
+  no lag. What is smoothed is the look point, heading, tilt and log distance,
+  not the eye's position, so the turn is smooth whatever the eye does. The
+  ball is projected and the look pulled over where it would leave the frame;
+  a banked rise keeps the eye off the ground. There is no turn cap.
+  Measured at 60 Hz, before → after: that 9 iron, turn acceleration 1345 →
+  127°/s², settled 4.5 → 1.7 s after the ball; a hooked drive on Sveg 3, eye
+  acceleration 584 → 26 u/s². Parkland 2's drive, 858 → 6°/s².
+  Things to know: the plan is flown in `SIM_STEP` ticks because the physics'
+  substeps depend on the tick, so it is the shot exactly; it is read on the
+  ball's own clock (`R.cam.shotT`), which must advance by what was fed to the
+  simulation, never be rebuilt from tick counts (a one-tick stall at rest was
+  a visible jolt). The aim goes round with the camera (`R.trackYaw`). A drag,
+  a pinch or the club going back lets go of it (`trackCamera`), and what is
+  left of the turn is the older one. Chase, Follow and the other presets, the
+  range, tour and endless holes, and the bot's rounds use the older cameras.
+  `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
+  limit and to the ball staying in a phone's picture.
 - **The dev camera panel** (js/camtune.js, ☰ → Dev → Camera tuning). Sliders
   over the knobs above, the driver's `DIST`, `LONG_BALL.SEAT`, `BALL` and
   `CUP` (the cup is cut when the next hole loads), and `CONFIG.SPEED_LENS`, written straight into `G3.CONFIG` so the next shot
@@ -8658,7 +8689,7 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   header strikes the last shot once more from the same spot, with the same
   club, line and weight and the stroke given back (game.js `shotAgain`; the
   round is then a dev round), so a change can be watched on the same shot.
-- **The planned flight camera** (real courses, `LONG_CAM.PLAN`, render.js
+- **The planned flight camera** (real courses with the director off, `LONG_CAM.PLAN`, render.js
   `planCam`; v1.420.0, the owner: "pre calculate the path to better know how
   to move the camera"). At the strike game.js `pathOf` flies the shot to rest
   on a copy of the world, and the camera reads that path: it looks at the
