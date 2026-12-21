@@ -447,6 +447,12 @@ looks like one hole on a big lawn.
   they are; `CONFIG.BALL_R`, `HOLE_R`, `CUP_DEPTH` and `STEP_UP` are the mini
   golf numbers, right only for something that is only ever on a lane. README →
   "The long game is drawn at its own scale".
+- **The renderer is several files** (v1.437.0): `render.js` and the
+  `render-*.js` beside it (README → the file table). Docs and comments that
+  say "render.js → addTree" may mean one of them; grep `js/render*.js`. A merge
+  that conflicts on a block missing from `render.js` means that block moved:
+  carry the change to the file that has it now. Use another file's name as
+  `DW.name`, and never while loading.
 - **A size goes in the size table, not at the site** (v1.435.0). Mini golf,
   the long game and Home Turf share all their code at three scales, and most
   Home Turf faults were one number sized for the long game. `config.js →
