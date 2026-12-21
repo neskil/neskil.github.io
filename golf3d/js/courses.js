@@ -12711,8 +12711,12 @@
     G3.AUTO_GROUNDS = {};
     G3.addAutoClub = function (meta, ground) {
         var id = meta.club.id;
-        ground.name = meta.short || meta.club.name;
-        G3.AUTO_GROUNDS[id] = ground;
+        // clubs.js registers a club without its ground; the club's own file
+        // brings that when it is fetched (loadClub).
+        if (ground) {
+            ground.name = meta.short || meta.club.name;
+            G3.AUTO_GROUNDS[id] = ground;
+        }
         if (!G3.realClub(id)) G3.REAL_CLUBS.push(meta.club);
         meta.courses.forEach(function (c) {
             if (G3.COURSES.some(function (k) { return k.id === c.id; })) return;
@@ -12795,6 +12799,44 @@
         });
         return c;
     }
+
+    /* ── a real course's ground, fetched when it is first wanted ──
+
+       The game's page carries clubs.js (written by tools/club-index.mjs): the
+       pins, names and pars. The ground itself is 70 to 160 KB a club, and is
+       fetched by loadClub the first time the club is played or its plan is on
+       screen. Pages that load the ground files outright (the tests, the
+       turntable, the tools) have it already, and clubReady says so. Reading
+       `course.holes` before then would build the course on no ground, so
+       anything that may meet a real course asks clubReady first. */
+    function groundOf(club) {
+        return club === 'sveg' ? G3.SVEG_GROUND : club === 'tyreso' ? G3.TYRESO_GROUND : G3.AUTO_GROUNDS[club];
+    }
+    G3.clubReady = function (course) {
+        return !(course && course.real) || !!groundOf(course.club);
+    };
+    var clubLoads = {};
+    G3.loadClub = function (course, done) {
+        if (G3.clubReady(course)) { done(true); return; }
+        var id = course.club, file = G3.CLUB_FILES && G3.CLUB_FILES[id];
+        if (!file || typeof document === 'undefined') { done(false); return; }
+        if (clubLoads[id]) { clubLoads[id].push(done); return; }
+        var waiting = clubLoads[id] = [done], el = document.createElement('script');
+        function end() {
+            delete clubLoads[id];
+            var ok = G3.clubReady(course);
+            if (!ok) el.remove();               // a dropped download may be asked for again
+            waiting.forEach(function (fn) { fn(ok); });
+        }
+        el.onload = el.onerror = end;
+        el.src = 'js/' + file + '?v=' + G3.VERSION;
+        document.head.appendChild(el);
+    };
+    // A course's par, which for a real one must not need its ground.
+    G3.coursePar = function (course) {
+        var pars = G3.REAL_PARS && G3.REAL_PARS[course.id] || course.holes.map(function (h) { return h.par; });
+        return pars.reduce(function (a, p) { return a + p; }, 0);
+    };
 
     G3.holeCount = function (course) {
         return course.holeCount || course.holes.length;
@@ -13674,7 +13716,7 @@
             return !kind.groups || kind.groups.indexOf(g.id) >= 0;
         });
         function playable(g) {
-            return G3.coursesInGroup(g.id).filter(function (c) { return !c.playtest; });
+            return G3.coursesInGroup(g.id).filter(function (c) { return !c.playtest && G3.clubReady(c); });
         }
         var picks = [];
         /* Never two holes from one course, so a kind with a single course

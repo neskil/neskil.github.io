@@ -272,9 +272,11 @@ for an eighteen), the theme and `quality: 1`. `ground` is in
 `courses.js → autoGround` builds it the way `tyresoGround` builds Tyresö,
 with nothing club-specific, so **a new club is a recipe and a data file,
 never new code**. Add the file's `<script>` after `club-bastad.js` in the
-six pages that load the grounds (`index.html`, `tests.html`,
-`shader-tests.html`, `turntable.html`, `hole-lab.html`,
-`level-editor.html`), and raise the course and hole counts in `tests.html`.
+five pages that load the grounds (`tests.html`, `shader-tests.html`,
+`turntable.html`, `hole-lab.html`, `level-editor.html`), raise the course and
+hole counts in `tests.html`, and run `node golf3d/tools/club-index.mjs`. The
+game's own page (`index.html`) carries only that tool's `js/clubs.js` and
+fetches the ground when the club is opened.
 
 **What it cannot know**, and what a pass to quality 2 fixes (section 7):
 

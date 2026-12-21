@@ -447,6 +447,12 @@ looks like one hole on a big lawn.
   they are; `CONFIG.BALL_R`, `HOLE_R`, `CUP_DEPTH` and `STEP_UP` are the mini
   golf numbers, right only for something that is only ever on a lane. README →
   "The long game is drawn at its own scale".
+- **A size goes in the size table, not at the site** (v1.435.0). Mini golf,
+  the long game and Home Turf share all their code at three scales, and most
+  Home Turf faults were one number sized for the long game. `config.js →
+  G3.SIZES` has a row for each; read `G3.sizes(hole).<field>`, and give a new
+  field a value on all three (tests.html checks). `G3.realHole` is for
+  behaviour, not for `real ? 0.02 : 0.25`.
 - **Real-course (Home Turf) changes must be gated on `G3.realHole(hole)`, never
   `G3.longHole(hole)`** (the owner, 2026-12-16: "I only wanted the changes for
   real maps … default should mean different camera settings as well for the

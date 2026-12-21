@@ -2850,12 +2850,10 @@
        all, which keeps every putt as it was. */
     function pinContact(world, events) {
         var b = world.ball, hole = world.hole, cup = hole.cup, P = C.PIN;
-        var real = G3.realHole(hole);
-        var R = G3.ballR(hole), reach = R + (real ? C.REAL_M.POLE / C.LONG_M : P.R);
+        var S = G3.sizes(hole), R = S.ballR, reach = R + S.pinReach;
         var dx = b.x - cup.x, dz = b.z - cup.z;
         if (dx > reach || dx < -reach || dz > reach || dz < -reach) return false;
-        var top = real ? C.REAL_PIN_M / C.LONG_M : P.TOP - G3.cupDepth(hole);
-        var low = real ? Math.max(R * 2, P.LOW / C.LONG_M) : P.LOW;
+        var top = S.pinTop, low = S.pinLow;
         if (b.y < cup.y + low || b.y > cup.y + top + R) return false;
         var d2 = dx * dx + dz * dz;
         if (d2 >= reach * reach) return false;
@@ -3636,7 +3634,7 @@
            under walking pace for STUCK seconds is not on a hillside at all,
            it is jammed against something; without that backstop a ball wedged
            against a rail on a bank would run out the shot clock. */
-        var slow = speedOf(b) < (G3.realHole(hole) ? C.REAL_STOP_SPEED : C.STOP_SPEED);
+        var slow = speedOf(b) < (G3.sizes(hole).stop);
         if (!slow) {
             world.slowFor = 0;
         } else {

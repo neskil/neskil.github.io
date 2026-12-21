@@ -29,6 +29,7 @@
     <script src="js/physics.js"></script>
     <script src="js/courses.js"></script>
     <script src="js/tour-ground.js"></script>
+    <script src="js/clubs.js"></script>
     <script src="js/sveg-ground.js"></script>
     <script src="js/tyreso-ground.js"></script>
     <script src="js/club-bastad.js"></script>
@@ -8801,6 +8802,35 @@
                             Math.abs(pt.total * C.LONG_M - 22) < 0.5 && rpt.power === 10.5;
                     })());
             });
+            /* clubs.js is what the game knows of a real course before its
+               ground is fetched (tools/club-index.mjs writes it). */
+            (function () {
+                var stale = [];
+                G3.COURSES.forEach(function (c) {
+                    if (!c.real) return;
+                    var pars = G3.REAL_PARS[c.id] || [];
+                    if (pars.join() !== c.holes.map(function (h) { return h.par; }).join()) stale.push(c.id + ' pars');
+                    if (!document.querySelector('script[src="js/' + G3.CLUB_FILES[c.club] + '"]')) stale.push(c.id + ' file');
+                });
+                assert('clubs.js matches the real courses (else run tools/club-index.mjs)', stale.length === 0, stale.join(', '));
+                assert('a course without its ground is not ready, and every other is',
+                    !G3.clubReady({ real: true, club: 'nowhere' }) && G3.COURSES.every(G3.clubReady));
+            })();
+            // One size table, three rows (config.js, G3.SIZES).
+            (function () {
+                var Z = G3.SIZES, bad = [];
+                ['mini', 'long', 'real'].forEach(function (k) {
+                    Object.keys(Z.real).concat(Object.keys(Z.mini)).forEach(function (f) {
+                        var v = Z[k][f];
+                        if (v === undefined || typeof v === 'number' && !isFinite(v)) bad.push(k + '.' + f);
+                    });
+                    Object.keys(Z.mini.sand).forEach(function (f) { if (!(Z[k].sand[f] > 0)) bad.push(k + '.sand.' + f); });
+                });
+                assert('every size is given for mini, long and real', bad.length === 0, bad.join(', '));
+                assert('a hole reads its own row',
+                    G3.sizes({}).kind === 'mini' && G3.sizes({ longGame: true }).kind === 'long' &&
+                    G3.sizes({ longGame: true, estate: { real: true } }).kind === 'real' && G3.sizes(null).kind === 'mini');
+            })();
             assert('Home Turf cheats the cup to 150 mm and plays at 48% speed',
                 Math.abs(C.REAL_M.CUP - 0.075) < 1e-6 && Math.abs(C.REAL_PLAYBACK - 0.48) < 1e-6);
             // Home Turf's short putts use more of the lane. The tick, pin

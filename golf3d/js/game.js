@@ -160,8 +160,28 @@
        you walk in halfway through. It is there so the picker can drop you on
        the hole you came back for. */
     var pendingQuest = null;
+    /* A real course whose ground is not here yet (courses.js → loadClub): what
+       is on screen stays until it is, then the round starts. A round asked for
+       meanwhile wins, and whoever is walking (autoplay, the demo) stands still:
+       loadHole sets it going again. */
+    var roundAsk = 0;
+    function fetchClub(course, courseId, startAt, ask) {
+        toast('Fetching ' + course.name + '\u2026', '', 30000);
+        if (auto) auto.wait = 1e9;
+        if (demo) demo.wait = 1e9;
+        G3.loadClub(course, function (ok) {
+            if (ask !== roundAsk) return;
+            if (ok) { toast(course.name); newRound(courseId, startAt); return; }
+            pendingQuest = null;
+            menuTaking = false;
+            if (auto) auto.wait = C.DEMO_HOLD;
+            if (demo) demo.wait = C.DEMO_HOLD;
+            toast('Could not fetch ' + course.name + '. Check the connection and try again.');
+        });
+    }
     function newRound(courseId, startAt) {
-        var course = G3.courseById(courseId);
+        var course = G3.courseById(courseId), ask = ++roundAsk;
+        if (!G3.clubReady(course)) { fetchClub(course, courseId, startAt, ask); return; }
         var at = Math.max(0, Math.min(course.holes.length - 1, startAt || 0));
         var defaultClubId = course.isRange ? 'driver' : (state && state.club ? state.club.id : C.DEFAULT_CLUB);
         state = {
@@ -1854,14 +1874,14 @@
         return v && typeof v === 'object' ? v : {};
     })();
     function simSpeedDefault(kind) {
-        return kind === 'real' ? C.REAL_PLAYBACK : kind === 'long' ? C.LONG_PLAYBACK : C.MINI_PLAYBACK;
+        return G3.SIZES[kind].playback;
     }
     function simSpeedOf(kind) {
         var v = +simSpeed[kind];
         return dev && v >= C.SIM_SPEED.MIN && v <= C.SIM_SPEED.MAX ? v : simSpeedDefault(kind);
     }
     function playback(hole) {
-        return simSpeedOf(G3.realHole(hole) ? 'real' : G3.longHole(hole) ? 'long' : 'mini');
+        return simSpeedOf(G3.sizes(hole).kind);
     }
     function setSimSpeed(kind, v) {
         if (v == null) delete simSpeed[kind]; else simSpeed[kind] = v;
@@ -8472,7 +8492,7 @@
                     tint: realShelf ? realShelf.tint : g.tint,
                     tag: realShelf ? 'Real course' : g.name,
                     th: G3.THEMES[c.theme] || G3.THEMES.seaside, name: c.name, where: club ? club.place : '', blurb: c.blurb,
-                    course: c, holes: G3.holeCount(c), get par() { return S.coursePar(c.holes); },
+                    course: c, holes: G3.holeCount(c), get par() { return G3.coursePar(c); },
                     best: rec.best, bestVsPar: rec.bestVsPar, played: rec.best !== null || got.got > 0,
                     got: got.got, max: got.max });
             });
@@ -8824,6 +8844,25 @@
             '<span><b class="md-gold">★ ' + o.got + '/' + o.max + '</b>stars</span>';
         host.appendChild(stats);
 
+        // Its holes are drawn from the ground, so the page comes back for them.
+        if (!G3.clubReady(o.course)) {
+            var wait = document.createElement('p');
+            wait.className = 'sh-label';
+            wait.textContent = 'Fetching the holes\u2026';
+            host.appendChild(wait);
+            G3.loadClub(o.course, function (ok) {
+                if (menuPick !== key) return;
+                if (ok) { drawDetail(key); drawPlans(); } else wait.textContent = 'Could not fetch the holes. Check the connection.';
+            });
+            var play = document.createElement('button');
+            play.type = 'button';
+            play.className = 'md-play';
+            play.innerHTML = '<b>Play</b><span>from hole 1</span>';
+            play.addEventListener('click', function () { takeCourse(o.key); });
+            host.insertBefore(play, wait);
+            return play;
+        }
+
         var strip = document.createElement('div');
         strip.className = 'cc-holes' + (o.holes === 1 ? ' one' : '');
         var shape = 0;
@@ -9024,6 +9063,26 @@
        rather than after a screen of plans has been rasterised. Only what is
        on screen has canvases at all: the grid or one card's page. */
     var drawPlansGen = 0;
+    /* A real course's card fetches the club's ground to draw its plan, but only
+       once the card is on screen: the shelf has more of them than fit. */
+    var planEyes = null;
+    function drawFetched(c) {
+        var id = c.getAttribute('data-course');
+        G3.loadClub(G3.courseById(id), function (ok) {
+            if (ok && c.isConnected && c.clientWidth) G3.minimap.into(c, id, parseInt(c.getAttribute('data-hole'), 10));
+        });
+    }
+    function planWhenSeen(c) {
+        if (!window.IntersectionObserver) { drawFetched(c); return; }
+        if (!planEyes) planEyes = new IntersectionObserver(function (seen) {
+            seen.forEach(function (e) {
+                if (!e.isIntersecting) return;
+                planEyes.unobserve(e.target);
+                drawFetched(e.target);
+            });
+        });
+        planEyes.observe(c);
+    }
     function drawPlans() {
         if (!G3.minimap) return;
         var gen = ++drawPlansGen;
@@ -9036,6 +9095,7 @@
                 while (k < cells.length) {
                     var c = cells[k++];
                     if (!c.clientWidth) continue;
+                    if (!G3.clubReady(G3.courseById(c.getAttribute('data-course')))) { planWhenSeen(c); continue; }
                     G3.minimap.into(c, c.getAttribute('data-course'),
                         parseInt(c.getAttribute('data-hole'), 10));
                     if (performance.now() - t0 > 8) {
@@ -10481,7 +10541,15 @@
             newRound(d.id, d.hole);
             syncDemo();
         };
-        var course = wipe && !portalBusy && G3.courseById(d.id);
+        var home = G3.courseById(d.id);
+        if (!G3.clubReady(home)) {
+            // Nothing on screen yet to wait behind: show another hole, and
+            // have this club ready for the next time it is drawn.
+            G3.loadClub(home, function () {});
+            demoRound(wipe);
+            return;
+        }
+        var course = wipe && !portalBusy && home;
         if (!course) { go(); return; }
         // Held, not walked, while the screen is shut: the walk would see the
         // last hole still holed and start its hold over again.
@@ -12976,6 +13044,8 @@
         if (q.course === 'endless' && G3.endless) G3.ENDLESS = G3.endless.course(q.seed ? parseInt(q.seed, 10) : undefined, q.from || null);
         if (q.course) {
             var course = G3.courseById(q.course);
+            if (!G3.clubReady(course)) await new Promise(function (go) { G3.loadClub(course, go); });
+            if (!G3.clubReady(course)) { q.course = 'parkland'; course = G3.courseById(q.course); }
             var at = q.hole
                 ? Math.max(1, Math.min(course.holes.length, parseInt(q.hole, 10) || 1)) - 1
                 : 0;

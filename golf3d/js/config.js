@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.434.6';
+G3.VERSION = '1.435.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -2009,21 +2009,90 @@ G3.CONFIG.GREEN_READ_REAL = 0.16;
 // How far back Home Turf's zoom goes, in metres: a camera tower behind the
 // player, not a view of the course from the air (render.js, the follow seat).
 G3.CONFIG.REAL_ZOOM_M = 30;
-G3.ballR = function (hole) {
-    var C = G3.CONFIG;
-    if (G3.realHole(hole)) return C.REAL_M.BALL / C.LONG_M;
-    return G3.longHole(hole) ? C.BALL_R * C.LONG_BALL.BALL : C.BALL_R;
+/* ── One size table for the three kinds of golf ──
+
+   Mini golf, the long game and Home Turf share every line of physics,
+   camera and drawing, and are built at three scales. This is the one place
+   that says how big things are on each: `G3.sizes(hole)` answers 'mini',
+   'long' or 'real', and code that needs a size reads a field of it instead
+   of asking `realHole` and writing two numbers at the site. That was the
+   usual Home Turf fault (PLAN.md §0b, the feedback queue): something new
+   was sized for the long game, and nothing said a real course needed its own.
+
+   So: anything new with a size in it gets a field here, on all three rows.
+   Everything is in world units unless it ends in M (metres). The fields that
+   read CONFIG are getters, so the camera panel and the tests can still move
+   the number underneath. `realHole` is for behaviour (which bag, which
+   camera, whether a birdie is replayed), not for sizes. */
+G3.SIZES = (function (C) {
+    function row(kind, fields) {
+        var o = { kind: kind }, k;
+        for (k in fields) {
+            if (typeof fields[k] === 'function') Object.defineProperty(o, k, { get: fields[k], enumerable: true });
+            else o[k] = fields[k];
+        }
+        return o;
+    }
+    // What mini golf and the long game have in common.
+    function drawn(kind, own) {
+        var f = {
+            fx: 1,                                    // bursts, ground and sand effects, the celebration
+            ballLook: 1,                              // the ball drawn over its physics size
+            stop: function () { return C.STOP_SPEED; },
+            tracerNear: function () { return C.TRACER.NEAR; },
+            pinTop: function () { return C.PIN.TOP - this.cupDepth; },   // flagstick over the lip
+            pinReach: function () { return C.PIN.R; },                   // its radius to a ball
+            pinLow: function () { return C.PIN.LOW; },                   // under this it is not there
+            greenRead: 1,                             // slope lattice sampling and edge fade
+            camClear: function () { return C.LONG_CAM.CLEAR; },          // the chase over the ground
+            fitClear: 1,                              // share of the pin-fit's ground clearance
+            // Bunkers (render.addBunkerShade): the fringe, the cut and the lip.
+            sand: { fringe: 0.20, tile: 0.42, seg: 0.16, pit: 0.45, lift: 0.0038, probe: 0.25, cut: 0.068,
+                    lip: 0.012, ao: 0.70, rim: 0.006, sink: 0.002 }
+        };
+        for (var k in own) f[k] = own[k];
+        return row(kind, f);
+    }
+    return {
+        mini: drawn('mini', {
+            ballR: function () { return C.BALL_R; },
+            holeR: function () { return C.HOLE_R; },
+            cupDepth: function () { return C.CUP_DEPTH; },
+            playback: function () { return C.MINI_PLAYBACK; }
+        }),
+        long: drawn('long', {
+            ballR: function () { return C.BALL_R * C.LONG_BALL.BALL; },
+            holeR: function () { return C.HOLE_R * C.LONG_BALL.CUP; },
+            cupDepth: function () { return C.CUP_DEPTH * C.LONG_BALL.CUP; },
+            playback: function () { return C.LONG_PLAYBACK; }
+        }),
+        // Home Turf: life size, LONG_M metres to the unit.
+        real: row('real', {
+            ballR: function () { return C.REAL_M.BALL / C.LONG_M; },
+            holeR: function () { return C.REAL_M.CUP / C.LONG_M; },
+            cupDepth: function () { return C.REAL_M.DEPTH / C.LONG_M; },
+            playback: function () { return C.REAL_PLAYBACK; },
+            fx: function () { return C.GROUND_FX.REAL || 1; },
+            ballLook: 1.4,
+            stop: function () { return C.REAL_STOP_SPEED; },
+            tracerNear: function () { return C.TRACER.REAL_NEAR; },
+            pinTop: function () { return C.REAL_PIN_M / C.LONG_M; },
+            pinReach: function () { return C.REAL_M.POLE / C.LONG_M; },
+            pinLow: function () { return Math.max(this.ballR * 2, C.PIN.LOW / C.LONG_M); },
+            greenRead: function () { return C.GREEN_READ_REAL; },
+            camClear: 0.18,
+            fitClear: 0.18,
+            sand: { fringe: 0.042, tile: 0.14, seg: 0.06, pit: 0.14, lift: 0.0012, probe: 0.08, cut: 0.022,
+                    lip: 0.004, ao: 0.24, rim: 0.002, sink: 0.0008 }
+        })
+    };
+})(G3.CONFIG);
+G3.sizes = function (hole) {
+    return G3.realHole(hole) ? G3.SIZES.real : G3.longHole(hole) ? G3.SIZES.long : G3.SIZES.mini;
 };
-G3.holeR = function (hole) {
-    var C = G3.CONFIG;
-    if (G3.realHole(hole)) return C.REAL_M.CUP / C.LONG_M;
-    return G3.longHole(hole) ? C.HOLE_R * C.LONG_BALL.CUP : C.HOLE_R;
-};
-G3.cupDepth = function (hole) {
-    var C = G3.CONFIG;
-    if (G3.realHole(hole)) return C.REAL_M.DEPTH / C.LONG_M;
-    return G3.longHole(hole) ? C.CUP_DEPTH * C.LONG_BALL.CUP : C.CUP_DEPTH;
-};
+G3.ballR = function (hole) { return G3.sizes(hole).ballR; };
+G3.holeR = function (hole) { return G3.sizes(hole).holeR; };
+G3.cupDepth = function (hole) { return G3.sizes(hole).cupDepth; };
 G3.CONFIG.BAND = 0.15;
 G3.CONFIG.NEAR = 20;
 
