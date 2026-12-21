@@ -827,6 +827,40 @@
                 G3.bag.setSelected(wasHeld);
                 G3.bag.setBag(G3.CONFIG.CLUBS);
 
+                /* Nothing on the course covers the bag (bag.js inFront). On a
+                   flat view of Home Turf the ground is nearer the eye than
+                   the bag is; a magenta card across the whole lens stands in
+                   for it. Read straight off the canvas, in the bag's own box
+                   and in the opposite top corner, where the card must show. */
+                var card = new THREE.Mesh(new THREE.PlaneGeometry(4, 4),
+                    new THREE.MeshBasicMaterial({ color: 0xff00ff, fog: false, side: THREE.DoubleSide }));
+                var cam = R.state.camera, gl = renderer.getContext();
+                card.frustumCulled = false;
+                R.state.scene.add(card);
+                var cardShare = function (x0, x1, y0, y1) {
+                    var W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+                    var x = Math.floor(x0 * W), w = Math.max(1, Math.floor((x1 - x0) * W));
+                    var y = Math.floor((1 - y1) * H), h = Math.max(1, Math.floor((y1 - y0) * H));
+                    var px = new Uint8Array(w * h * 4), n = 0, k;
+                    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                    gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+                    for (k = 0; k < px.length; k += 4) if (px[k] > 120 && px[k + 2] > 120 && px[k + 1] < 90) n++;
+                    return n / (w * h);
+                };
+                for (var ci = 0; ci < 3; ci++) {
+                    card.quaternion.copy(cam.quaternion);
+                    card.position.set(0, 0, -0.2).applyQuaternion(cam.quaternion).add(cam.position);
+                    R.frame(0.001, wWorld, wAim);
+                }
+                var bb = G3.bag.screenBox(cam, cam.aspect);
+                var onBag = cardShare(bb.left, bb.right, bb.top, bb.bottom), offBag = cardShare(0.8, 0.95, 0.05, 0.2);
+                assert('nothing on the course covers the shut bag', offBag > 0.9 && onBag < 0.8,
+                    'card over ' + onBag.toFixed(2) + ' of the bag, ' + offBag.toFixed(2) + ' of the corner opposite');
+                var range = gl.getParameter(gl.DEPTH_RANGE);
+                assert('…and the depth range is put back after it', range[0] === 0 && range[1] === 1, range.join());
+                R.state.scene.remove(card);
+                card.geometry.dispose(); card.material.dispose();
+
                 /* The shadow map rests on alternate frames while nothing in
                    play moves (render.js shadowRests), and never while a ball
                    is rolling. Counted off the driver: a frame that draws the
