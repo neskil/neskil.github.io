@@ -1971,7 +1971,7 @@
     }
 
     var _standAt = new THREE.Object3D();
-    function stand(group, geo, mat, x, y, z, rx, ry, rz, sx, sy, sz) {
+    function stand(group, geo, mat, x, y, z, rx, ry, rz, sx, sy, sz, swayY) {
         if (!R.standing) {
             // Not inside a build (nothing calls it so): a mesh, as it was.
             var one = new THREE.Mesh(geo, mat);
@@ -1989,7 +1989,7 @@
         _standAt.updateMatrix();
         var lot = R.standing[mat.uuid] || (R.standing[mat.uuid] = { mat: mat, parts: [], verts: 0, idx: 0 });
         var n = geo.attributes.position.count;
-        lot.parts.push({ geo: geo, m: _standAt.matrix.clone(), x: x, z: z });
+        lot.parts.push({ geo: geo, m: _standAt.matrix.clone(), x: x, z: z, swayY: swayY });
         lot.verts += n;
         lot.idx += geo.index ? geo.index.count : n;
     }
@@ -2023,6 +2023,7 @@
             } else {
                 cells['0'] = lot;
             }
+            var hasSway = !!(lot.mat.userData && lot.mat.userData.worldSway);
             for (var cKey in cells) {
                 var sub = cells[cKey];
                 var P3 = new Float32Array(sub.verts * 3), N3 = new Float32Array(sub.verts * 3);
@@ -2032,6 +2033,7 @@
                    material that reads colours gets them merged too. */
                 var C3 = lot.mat.vertexColors ? new Float32Array(sub.verts * 3) : null;
                 var L1 = C3 ? new Float32Array(sub.verts) : null, col, lf;
+                var SW3 = hasSway ? new Float32Array(sub.verts * 3) : null;
                 var I = sub.verts > 65535 ? new Uint32Array(sub.idx) : new Uint16Array(sub.idx);
                 at = 0; ia = 0;
                 for (i = 0; i < sub.parts.length; i++) {
@@ -2040,9 +2042,15 @@
                     uv = part.geo.attributes.uv; ix = part.geo.index;
                     col = part.geo.attributes.color; lf = part.geo.attributes.aLeaf;
                     _sn.getNormalMatrix(part.m);
+                    var swBase = part.swayY !== undefined ? part.swayY : 0;
                     for (k = 0; k < pos.count; k++) {
                         _sv.fromBufferAttribute(pos, k).applyMatrix4(part.m);
                         P3[(at + k) * 3] = _sv.x; P3[(at + k) * 3 + 1] = _sv.y; P3[(at + k) * 3 + 2] = _sv.z;
+                        if (SW3) {
+                            SW3[(at + k) * 3] = part.x;
+                            SW3[(at + k) * 3 + 1] = part.z;
+                            SW3[(at + k) * 3 + 2] = part.swayY !== undefined ? Math.max(0, _sv.y - swBase) : 0;
+                        }
                         if (nor) {
                             _sv.fromBufferAttribute(nor, k).applyMatrix3(_sn).normalize();
                             N3[(at + k) * 3] = _sv.x; N3[(at + k) * 3 + 1] = _sv.y; N3[(at + k) * 3 + 2] = _sv.z;
@@ -2067,6 +2075,7 @@
                     geo.setAttribute('color', new THREE.BufferAttribute(C3, 3));
                     geo.setAttribute('aLeaf', new THREE.BufferAttribute(L1, 1));
                 }
+                if (SW3) geo.setAttribute('aSway', new THREE.BufferAttribute(SW3, 3));
                 geo.setIndex(new THREE.BufferAttribute(I, 1));
                 geo.computeBoundingSphere();
                 mesh = new THREE.Mesh(geo, lot.mat);
@@ -2413,42 +2422,64 @@
        from either side, and cut out the way the shells are — alpha to
        coverage on a pixel-wide ramp (shaders.js, TURF_A2C) — so a blade's
        outline is as smooth as the top of the turf's. */
-    function finShader(shader) {
-        /* …and it parts round the ball as the shells do (the turf's nest,
-           nestBall): a fin along a step beside a long-game lie stood in front
-           of the ball and the club head laid behind it (the owner, v1.272.0:
-           "can't see the club on fairway"). */
-        shader.uniforms.turfNest = R.nest;
-        shader.uniforms.turfSight = R.sight;
-        shader.vertexShader = 'varying vec3 vFin;\n' +
-            shader.vertexShader.replace('#include <begin_vertex>',
-                '#include <begin_vertex>\n\tvFin = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-        shader.fragmentShader = 'varying vec3 vFin;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', [
-            '  float aFw = fwidth(diffuseColor.a);',
-            '  if (turfNest.w > 0.0) {',
-            '    float nd = length(vFin.xz - turfNest.xz) / turfNest.w;',
-            '    if (nd < 1.0 && vFin.y > turfNest.y + turfNest.w * mix(0.1, 0.85, smoothstep(0.3, 1.0, nd))) discard;',
-            '  }',
-            // …and see-through along the eye's line to it (sightBall).
-            '  if (turfSight.w > 0.0 && turfNest.w > 0.0) {',
-            '    vec2 sab = turfSight.xz - turfNest.xz;',
-            '    float st = clamp(dot(vFin.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-4), 0.0, 1.0);',
-            '    if (length(vFin.xz - turfNest.xz - sab * st) < turfSight.w && vFin.y > mix(turfNest.y + turfNest.w * 0.2, turfSight.y, st)) discard;',
-            '  }',
-            '#ifdef ALPHATEST',
-            '  float cover = (diffuseColor.a - ALPHATEST) / max(aFw, 0.02) + 0.5;',
-            '  if ( cover <= 0.0 ) discard;',
-            '  diffuseColor.a = clamp(cover, 0.0, 1.0);',
-            '#endif'
-        ].join('\n'));
+    var SWAY_U = { uSwayT: { value: 0 }, uSwayW: { value: new THREE.Vector3(0, 0, 0) } };
+    var FIN_SWAY_U = { green: { value: 0.015 }, fairway: { value: 0.025 }, rough: { value: 0.04 } };
+
+    function finShader(kind) {
+        var ampU = FIN_SWAY_U[kind] || FIN_SWAY_U.rough;
+        return function (shader) {
+            /* …and it parts round the ball as the shells do (the turf's nest,
+               nestBall): a fin along a step beside a long-game lie stood in front
+               of the ball and the club head laid behind it (the owner, v1.272.0:
+               "can't see the club on fairway"). */
+            shader.uniforms.turfNest = R.nest;
+            shader.uniforms.turfSight = R.sight;
+            shader.uniforms.uSwayT = SWAY_U.uSwayT;
+            shader.uniforms.uSwayW = SWAY_U.uSwayW;
+            shader.uniforms.uFinSway = ampU;
+            shader.vertexShader = 'varying vec3 vFin;\nuniform float uSwayT;\nuniform vec3 uSwayW;\nuniform float uFinSway;\n' +
+                shader.vertexShader.replace('#include <begin_vertex>', [
+                    '#include <begin_vertex>',
+                    '\tvFin = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
+                    '\t#ifdef USE_MAP',
+                    '\tfloat finTip = smoothstep(0.28, 1.0, uv.y);',
+                    '\tif (finTip > 0.0 && uFinSway > 0.0) {',
+                    '\t\tfloat fPh = dot(vFin.xz, vec2(0.45, 0.71)) - dot(vFin.xz, uSwayW.xy) * 0.25;',
+                    '\t\tfloat fRip = 0.58 + 0.42 * sin(uSwayT * 1.45 + fPh);',
+                    '\t\tfloat fFl = sin(uSwayT * 2.6 + fPh * 2.3) * (0.14 + uSwayW.z * 0.25);',
+                    '\t\ttransformed.xz += (uSwayW.xy * fRip + vec2(fFl, fFl * 0.6)) * finTip * uFinSway;',
+                    '\t\tvFin = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
+                    '\t}',
+                    '\t#endif'
+                ].join('\n'));
+            shader.fragmentShader = 'varying vec3 vFin;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', [
+                '  float aFw = fwidth(diffuseColor.a);',
+                '  if (turfNest.w > 0.0) {',
+                '    float nd = length(vFin.xz - turfNest.xz) / turfNest.w;',
+                '    if (nd < 1.0 && vFin.y > turfNest.y + turfNest.w * mix(0.1, 0.85, smoothstep(0.3, 1.0, nd))) discard;',
+                '  }',
+                // …and see-through along the eye's line to it (sightBall).
+                '  if (turfSight.w > 0.0 && turfNest.w > 0.0) {',
+                '    vec2 sab = turfSight.xz - turfNest.xz;',
+                '    float st = clamp(dot(vFin.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-4), 0.0, 1.0);',
+                '    if (length(vFin.xz - turfNest.xz - sab * st) < turfSight.w && vFin.y > mix(turfNest.y + turfNest.w * 0.2, turfSight.y, st)) discard;',
+                '  }',
+                '#ifdef ALPHATEST',
+                '  float cover = (diffuseColor.a - ALPHATEST) / max(aFw, 0.02) + 0.5;',
+                '  if ( cover <= 0.0 ) discard;',
+                '  diffuseColor.a = clamp(cover, 0.0, 1.0);',
+                '#endif'
+            ].join('\n'));
+        };
     }
-    function finMaterial(set) {
+    function finMaterial(set, kind) {
         var mat = new THREE.MeshLambertMaterial({
             map: TX.fin, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true,
             side: THREE.DoubleSide
         });
         mat.extensions = { derivatives: true };
-        mat.onBeforeCompile = finShader;
+        mat.onBeforeCompile = finShader(kind);
+        mat.customProgramCacheKey = function () { return 'fin-sway'; };
         mat.userData.root = set.root;
         mat.userData.tip = set.tip;
         return mat;
@@ -2895,7 +2926,7 @@
             }
         };
         ['green', 'fairway', 'rough'].forEach(function (k) {
-            R.surf.fins[k] = finMaterial(R.surf.shells[k]);
+            R.surf.fins[k] = finMaterial(R.surf.shells[k], k);
         });
         // Match the two stacks at their mean shades. Tinting by the ratio
         // of individual layers makes Low's second layer and High's sixth
@@ -3027,7 +3058,7 @@
         // The closer Home Turf camera resolves individual blades. Keep
         // the mower bands in world space and shrink only the blade sheet.
         real: { height: { green: 0.003, fairway: 0.008, rough: 0.042 },
-                sway: { green: 0.0008, fairway: 0.002, rough: 0.008 },
+                sway: { green: 0.001, fairway: 0.0028, rough: 0.013 },
                 tile: { green: 0.19, fairway: 0.19, rough: 0.31, sand: 0.45 },
                 // The rough calmer still: at 0.52 its pale tips over dark
                 // roots read as white flecks all over Sveg's rough (the
@@ -3052,6 +3083,7 @@
             SHELL_HEIGHT[k] = g.height[k];
             SHELL_SWAY[k] = g.sway[k];
             SHELL_H_U[k].value = g.height[k];
+            if (FIN_SWAY_U[k]) FIN_SWAY_U[k].value = g.sway[k] * 0.45;
         }
     }
 
@@ -3443,7 +3475,7 @@
             }
             // The wave travels along the wind, so its phase has to depend on
             // where the pad is *down* the wind rather than on the clock alone.
-            ripple = 0.62 + 0.38 * Math.sin(R.clock * (1.4 + wind.speed * 1.8) +
+            ripple = 0.62 + 0.38 * Math.sin((R.swayPhase || R.clock) * 1.35 +
                 sh.phase - (sh.x * wind.x + sh.z * wind.z) * 0.55);
             sh.mesh.position.x = sh.x + wind.x * sh.k * ripple;
             sh.mesh.position.z = sh.z + wind.z * sh.k * ripple;
@@ -5248,6 +5280,18 @@
         }
         return u.card;
     }
+    // Swaying variant of cardLeaf for static merged thicket crowns (`standAll`).
+    function cardLeafSway(plain, amp) {
+        var u = plain.userData, key = 'cardSway_' + amp;
+        if (!u[key]) {
+            var mat = leafify(new THREE.MeshLambertMaterial({ color: plain.color.clone() }));
+            if (mat.color) mat.color.multiplyScalar(1.35);
+            addWorldSway(mat, amp, 0.75);
+            u[key] = mat;
+            plain.addEventListener('dispose', function () { if (u[key]) { u[key].dispose(); u[key] = null; } });
+        }
+        return u[key];
+    }
     var _leafDepth = null;
     function leafDepth() {
         return _leafDepth || (_leafDepth = new THREE.MeshDepthMaterial({
@@ -5433,12 +5477,14 @@
                 // darkens them, and the theme's colour was for a lit solid.
                 mat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
                 if (card) mat.color.multiplyScalar(1.3);
-                addSway(mat, /^ftreeC/.test(lot.shape) ? 0.025 : card ? 0.03 : 0.04, card ? 0.1 : 0.25);
+                addSway(mat, /^ftreeC/.test(lot.shape) ? 0.028 : card ? 0.036 : 0.044, card ? 0.1 : 0.25, card ? 0.85 : 0.75);
             } else {
                 mat = new THREE.MeshLambertMaterial({
                     color: new THREE.Color(lot.colour).multiplyScalar(1 - wet * 0.22),
                     vertexColors: !!shapes[lot.shape].attributes.color
                 });
+                if (lot.shape === 'tussock') addSway(mat, 0.07, 0.05, 0.85);
+                else if (lot.shape === 'bloom') addSway(mat, 0.036, -0.45, 0.7);
             }
             var entries = [], fc = new THREE.Color(), _fp = new THREE.Vector3();
             for (i = 0; i < lot.m.length; i++) {
@@ -5515,12 +5561,94 @@
        the same rhythm swayTrees gives the hole's own trees, plus a faster
        flutter that runs up the crown. It is a handful of ALU per vertex and
        no extra draw; the shadow does not move with it, which at a few
-       centimetres nobody sees. One set of uniforms is shared by every
-       swaying material and stepped once a frame (swayTrees). */
-    var SWAY_U = { uSwayT: { value: 0 }, uSwayW: { value: new THREE.Vector3(0, 0, 0) } };
-    function addSway(m, amp, root) {
+       centimetres nobody sees. One set of uniforms (SWAY_U) is shared by every
+       swaying material and stepped once a frame (swayTrees) on a continuously
+       integrated phase so gusts never phase-jump. */
+    function addSway(m, amp, root, flAmp) {
         // `root`: how far up the shape (in its own units) the sway starts.
+        // `flAmp`: bough/leaf flutter weight (0 on solid trunks, ~0.6–0.9 on crowns/reeds).
         var bias = root === undefined ? 0.9 : -root;
+        var fl = flAmp === undefined ? 0.75 : flAmp;
+        var prev = m.onBeforeCompile;
+        m.onBeforeCompile = function (sh) {
+            if (prev) prev(sh);
+            sh.uniforms.uSwayT = SWAY_U.uSwayT;
+            sh.uniforms.uSwayW = SWAY_U.uSwayW;
+            var lines = [
+                'vec4 mvPosition = vec4(transformed, 1.0);',
+                '#ifdef USE_INSTANCING',
+                'mvPosition = instanceMatrix * mvPosition;',
+                'vec3 swRoot = instanceMatrix[3].xyz;',
+                'float swH = max(0.0, transformed.y + ' + bias.toFixed(2) + ') * length(instanceMatrix[1].xyz);',
+                'float swPh = dot(swRoot.xz, vec2(0.37, 0.61));',
+                'float swGust = dot(swRoot.xz, uSwayW.xy) * -0.08;',
+                'float swRock = 0.60 + 0.40 * sin(uSwayT * 1.05 + swPh + swGust);',
+                'vec2 swAir = uSwayW.xy * swRock + vec2(sin(uSwayT * 0.78 + swPh), cos(uSwayT * 0.64 + swPh * 1.3)) * (0.12 + uSwayW.z * 0.16);'
+            ];
+            if (fl > 0) {
+                lines.push(
+                    'float swFl = sin(uSwayT * 2.15 + swPh * 3.1 + mvPosition.y * 1.4);',
+                    'swAir += vec2(swFl, swFl * 0.6) * (0.16 + uSwayW.z * 0.36) * ' + fl.toFixed(2) + ';'
+                );
+            }
+            lines.push(
+                'mvPosition.xz += swAir * swH * ' + amp.toFixed(3) + ';',
+                '#endif',
+                'mvPosition = modelViewMatrix * mvPosition;',
+                'gl_Position = projectionMatrix * mvPosition;'
+            );
+            sh.vertexShader = sh.vertexShader
+                .replace('#include <common>', '#include <common>\nuniform float uSwayT;\nuniform vec3 uSwayW;')
+                .replace('#include <project_vertex>', lines.join('\n'));
+        };
+        var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+        m.customProgramCacheKey = function () { return key + '|sway' + amp + '|' + bias + '|' + fl; };
+        return m;
+    }
+
+    /* World-space vertex sway for merged non-instanced foliage (`standAll`
+       static thicket crowns and `life.js` wildflowers / fescue / heather):
+       each vertex carries `attribute vec3 aSway` = (rootX, rootZ, heightAboveRoot)
+       so every piece sways cohesively around its own root with zero extra draws. */
+    function addWorldSway(m, amp, flAmp) {
+        var fl = flAmp === undefined ? 0.85 : flAmp;
+        var prev = m.onBeforeCompile;
+        m.userData.worldSway = true;
+        m.onBeforeCompile = function (sh) {
+            if (prev) prev(sh);
+            sh.uniforms.uSwayT = SWAY_U.uSwayT;
+            sh.uniforms.uSwayW = SWAY_U.uSwayW;
+            sh.vertexShader = sh.vertexShader
+                .replace('#include <common>', '#include <common>\nattribute vec3 aSway;\nuniform float uSwayT;\nuniform vec3 uSwayW;')
+                .replace('#include <project_vertex>', [
+                    'vec4 mvPosition = vec4(transformed, 1.0);',
+                    '#ifdef USE_INSTANCING',
+                    'mvPosition = instanceMatrix * mvPosition;',
+                    '#endif',
+                    'float swH = aSway.z;',
+                    'if (swH > 0.0) {',
+                    '\tfloat swPh = dot(aSway.xy, vec2(0.37, 0.61));',
+                    '\tfloat swGust = dot(aSway.xy, uSwayW.xy) * -0.08;',
+                    '\tfloat swRock = 0.60 + 0.40 * sin(uSwayT * 1.05 + swPh + swGust);',
+                    '\tvec2 swAir = uSwayW.xy * swRock + vec2(sin(uSwayT * 0.78 + swPh), cos(uSwayT * 0.64 + swPh * 1.3)) * (0.12 + uSwayW.z * 0.16);',
+                    '\tfloat swFl = sin(uSwayT * 2.15 + swPh * 3.1 + mvPosition.y * 1.4);',
+                    '\tswAir += vec2(swFl, swFl * 0.6) * (0.16 + uSwayW.z * 0.36) * ' + fl.toFixed(2) + ';',
+                    '\tmvPosition.xz += swAir * swH * ' + amp.toFixed(3) + ';',
+                    '}',
+                    'mvPosition = modelViewMatrix * mvPosition;',
+                    'gl_Position = projectionMatrix * mvPosition;'
+                ].join('\n'));
+        };
+        var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+        m.customProgramCacheKey = function () { return key + '|wsway' + amp + '|' + fl; };
+        return m;
+    }
+
+    /* Local-space subtle foliage sway for non-instanced props whose base is at
+       local y = 0 (hedges), applying the wind displacement in world XZ so
+       rotated props still lean downwind. */
+    function addLocalSway(m, amp, root) {
+        var r0 = root === undefined ? 0.15 : root;
         var prev = m.onBeforeCompile;
         m.onBeforeCompile = function (sh) {
             if (prev) prev(sh);
@@ -5529,22 +5657,49 @@
             sh.vertexShader = sh.vertexShader
                 .replace('#include <common>', '#include <common>\nuniform float uSwayT;\nuniform vec3 uSwayW;')
                 .replace('#include <project_vertex>', [
-                    'vec4 mvPosition = vec4(transformed, 1.0);',
-                    '#ifdef USE_INSTANCING',
-                    'mvPosition = instanceMatrix * mvPosition;',
-                    'vec3 swRoot = instanceMatrix[3].xyz;',
-                    'float swH = max(0.0, transformed.y + ' + bias.toFixed(2) + ') * length(instanceMatrix[1].xyz);',
-                    'float swPh = dot(swRoot.xz, vec2(0.37, 0.61));',
-                    'float swRock = 0.65 + 0.35 * sin(uSwayT * (1.1 + uSwayW.z * 1.4) + swPh);',
-                    'float swFl = sin(uSwayT * (2.2 + uSwayW.z) + swPh * 3.1 + mvPosition.y * 1.3);',
-                    'mvPosition.xz += (uSwayW.xy * swRock + vec2(swFl, swFl * 0.6) * (0.25 + uSwayW.z * 0.5)) * swH * ' + amp.toFixed(3) + ';',
-                    '#endif',
-                    'mvPosition = modelViewMatrix * mvPosition;',
+                    'vec4 swWorld = modelMatrix * vec4(transformed, 1.0);',
+                    'float swH = max(0.0, transformed.y - ' + r0.toFixed(2) + ');',
+                    'if (swH > 0.0) {',
+                    '\tfloat swPh = dot(swWorld.xz, vec2(0.41, 0.67));',
+                    '\tfloat swRock = 0.60 + 0.40 * sin(uSwayT * 1.15 + swPh);',
+                    '\tfloat swFl = sin(uSwayT * 2.4 + swPh * 2.7 + swWorld.y * 1.6);',
+                    '\tswWorld.xz += (uSwayW.xy * swRock + vec2(swFl, swFl * 0.6) * (0.15 + uSwayW.z * 0.30)) * swH * ' + amp.toFixed(3) + ';',
+                    '}',
+                    'vec4 mvPosition = viewMatrix * swWorld;',
                     'gl_Position = projectionMatrix * mvPosition;'
                 ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|sway' + amp + '|' + bias; };
+        m.customProgramCacheKey = function () { return key + '|lsway' + amp + '|' + r0; };
+        return m;
+    }
+
+    /* Lightweight vertex ripple for neighbouring-hole estate flags (`pin`
+       decor): built on a unit [0..1] plane scaled to (fw, fh, 1) so the hoist
+       at x = 0 stays pinned to the pole while the fly ripples in the wind and
+       droops slightly when the air drops, with no UV/map dependency. */
+    function addFlagSway(m) {
+        var prev = m.onBeforeCompile;
+        m.onBeforeCompile = function (sh) {
+            if (prev) prev(sh);
+            sh.uniforms.uSwayT = SWAY_U.uSwayT;
+            sh.uniforms.uSwayW = SWAY_U.uSwayW;
+            sh.vertexShader = sh.vertexShader
+                .replace('#include <common>', '#include <common>\nuniform float uSwayT;\nuniform vec3 uSwayW;')
+                .replace('#include <begin_vertex>', [
+                    '#include <begin_vertex>',
+                    'float flF = clamp(transformed.x, 0.0, 1.0);',
+                    'vec3 flOrig = modelMatrix[3].xyz;',
+                    'float flPh = dot(flOrig.xz, vec2(0.53, 0.89));',
+                    'float flGust = min(1.0, uSwayW.z / 0.95);',
+                    'float flSpan = length(modelMatrix[0].xyz);',
+                    'float flRip = sin(uSwayT * 4.4 - flF * 5.2 + flPh) * (0.035 + flGust * 0.13) * flF;',
+                    'transformed.z += flRip * flSpan;',
+                    'transformed.y -= (1.0 - flGust) * 0.34 * flF * flF + abs(flRip) * 0.35;'
+                ].join('\n'));
+        };
+        var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+        m.customProgramCacheKey = function () { return key + '|flagsway'; };
         return m;
     }
 
@@ -7674,7 +7829,7 @@
                 pm.scale.setScalar(wall.h * (1.05 + ph * 0.3) / 4.25);
                 pivot.add(pm);
                 group.add(pivot);
-                (R.canopies || (R.canopies = [])).push({ g: pivot, k: 0.025, ph: ph * 9.7 });
+                (R.canopies || (R.canopies = [])).push({ g: pivot, k: 0.042, ph: ph * 9.7, x: B.cx, z: B.cz });
                 return;
             }
         }
@@ -7740,7 +7895,7 @@
         }
 
         var top = B.base + h;
-        var i, mesh, geo;
+        var i, mesh, geo, plainLeaf;
         /* The crown hangs off a pivot at the top of the trunk rather than
            being placed in the world, so the wind can lean it (swayTrees) and
            it bends where a tree bends — not about its own middle, which is a
@@ -7757,8 +7912,8 @@
             /* Boreal Scots pine crown: tall, slender tiered needle sprays
                starting ~50% up the bare trunk and tapering to a tufted top,
                varied across three pine greens so stands read with depth. */
-            var pLeaf = R.surf.pineLeaves[Math.floor((a * 7 + b * 3) * 3) % 3] || R.surf.pineLeaf;
-            mesh = new THREE.Mesh(treeShape('scots', Math.floor(a * 6) % 3, lo, true), cardLeaf(pLeaf));
+            plainLeaf = R.surf.pineLeaves[Math.floor((a * 7 + b * 3) * 3) % 3] || R.surf.pineLeaf;
+            mesh = new THREE.Mesh(treeShape('scots', Math.floor(a * 6) % 3, lo, true), cardLeaf(plainLeaf));
             var pineW = Math.max(2.15, h * (0.64 + b * 0.16));
             var pineH = h * (0.54 + a * 0.07);
             mesh.scale.set(pineW, pineH, pineW);
@@ -7767,7 +7922,8 @@
         } else if (wall.birch) {
             /* Weeping silver birch crown: tall airy teardrop silhouette of
                dappled light-olive foliage above the white forked stems. */
-            mesh = new THREE.Mesh(treeShape('birch', Math.floor(a * 6) % 3, lo, true), cardLeaf(R.surf.birchLeaf));
+            plainLeaf = R.surf.birchLeaf;
+            mesh = new THREE.Mesh(treeShape('birch', Math.floor(a * 6) % 3, lo, true), cardLeaf(plainLeaf));
             var bW = Math.max(crown * 1.45, h * 0.56);
             var bH = Math.max(crown * 1.85, h * 0.62);
             mesh.scale.set(bW, bH, bW);
@@ -7782,13 +7938,15 @@
                The model's whorls hang to 0.09 under its foot and reach 0.38
                out; its point is 1.04 up. */
             var spire = crown * 0.82, foot = lift - h * 0.42 - spire * 0.75, tall = spire * 3.66 / 1.13;
-            mesh = new THREE.Mesh(treeShape('conifer', Math.floor(b * 3), lo, true), cardLeaf(R.surf.fir));
+            plainLeaf = R.surf.fir;
+            mesh = new THREE.Mesh(treeShape('conifer', Math.floor(b * 3), lo, true), cardLeaf(plainLeaf));
             mesh.scale.set(spire / 0.38, tall, spire / 0.38);
             mesh.position.set(0, foot + 0.09 * tall, 0);
             mesh.rotation.y = a * 6.283;
         } else if (isCon) {
             // A conifer, from 1.4 crowns under the top of the trunk to 1.4 over it.
-            mesh = new THREE.Mesh(treeShape('conifer', Math.floor(b * 3), lo, true), cardLeaf(leaf));
+            plainLeaf = leaf;
+            mesh = new THREE.Mesh(treeShape('conifer', Math.floor(b * 3), lo, true), cardLeaf(plainLeaf));
             mesh.scale.set(crown * 2.9, crown * 2.8, crown * 2.9);
             mesh.position.set(0, lift - crown * 1.4, 0);
             mesh.rotation.y = a * 6.283;
@@ -7796,8 +7954,8 @@
             /* A broadleaf. A third of them in the theme's warm green (the
                round trees' colour before the cards), so a stand still reads
                as several kinds and the autumn course keeps its third colour. */
-            mesh = new THREE.Mesh(treeShape('broadleaf', Math.floor(a * 6) % 3, lo, true),
-                cardLeaf(wall.birch ? R.surf.birchLeaf : b > 0.62 ? (R.surf.leafWarm || leaf) : leaf));
+            plainLeaf = wall.birch ? R.surf.birchLeaf : b > 0.62 ? (R.surf.leafWarm || leaf) : leaf;
+            mesh = new THREE.Mesh(treeShape('broadleaf', Math.floor(a * 6) % 3, lo, true), cardLeaf(plainLeaf));
             mesh.scale.setScalar(crown * 2.05);
             mesh.position.set(0, lift - crown * 0.25, 0);
             mesh.rotation.y = b * 6.283;
@@ -7805,25 +7963,27 @@
         mesh.castShadow = true;
         mesh.customDepthMaterial = leafDepth();
         crownAt.add(mesh);
-        /* A tree in a thicket (courses.forest `still`) is one of a hundred,
-           and a hundred crowns each swaying on a pivot are three hundred draw
-           calls. So its crown stands still and is drawn with every other
-           thing that stands still (stand): in a wood that dense nobody is
-           watching one tree move. standAll keeps the cards' baked shade
-           and cuts their shadow out, as the pivot's mesh would have. */
+        /* A tree in a thicket (courses.forest `still`) is batched by standAll
+           for draw-call efficiency and sways in the vertex shader (`cardLeafSway`,
+           `aSway`) so whole stands move gently with the wind at zero CPU cost. */
         if (wall.still && R.standing) {
+            var stillMat = cardLeafSway(plainLeaf, (isCon || wall.fir || wall.pine) ? 0.028 : 0.042);
+            var swayBase = B.base + h * 0.15;
             crownAt.children.slice().forEach(function (m) {
-                stand(group, m.geometry, m.material,
+                stand(group, m.geometry, stillMat,
                     crownAt.position.x + m.position.x, crownAt.position.y + m.position.y,
                     crownAt.position.z + m.position.z, m.rotation.x, m.rotation.y, m.rotation.z,
-                    m.scale.x, m.scale.y, m.scale.z);
+                    m.scale.x, m.scale.y, m.scale.z, swayBase);
             });
             group.remove(crownAt);
             return;
         }
         // Conifers are stiffer than broadleaves, and every tree has a beat of
         // its own, off where it stands.
-        (R.canopies || (R.canopies = [])).push({ g: crownAt, k: a < 0.5 ? 0.035 : 0.055, ph: (a + b) * 9.7 });
+        (R.canopies || (R.canopies = [])).push({
+            g: crownAt, k: (isCon || wall.fir || wall.pine) ? 0.045 : 0.068,
+            ph: (a + b) * 9.7, x: B.cx, z: B.cz
+        });
     }
 
     /* ── camera-distance LOD for static Scots pines, birches & grass shells ──
@@ -7920,10 +8080,14 @@
                 rC: Math.min(1, p.color.r * 1.35), gC: Math.min(1, p.color.g * 1.35), bC: Math.min(1, p.color.b * 1.35)
             };
         }
-        var bark0 = addLodFade(R.surf.pineBark.clone(), 0);
-        var bark1 = addLodFade(R.surf.pineBark.clone(), 1);
-        var crown0 = addLodFade(leafify(new THREE.MeshLambertMaterial({ color: 0xffffff })), 0);
-        var crown1 = addLodFade(leafify(new THREE.MeshLambertMaterial({ color: 0xffffff })), 1);
+        // Trunk and crown share the same root XZ and wind sway amplitude: the
+        // trunk bows gently above y = 0.15 with zero flutter, and the crown
+        // (seated at ~0.44h with height ~0.60h) picks up the exact same lean
+        // at its base (0.48 * 0.60h ≈ 0.29h) plus subtle needle-tuft flutter.
+        var bark0 = addSway(addLodFade(R.surf.pineBark.clone(), 0), 0.030, 0.15, 0);
+        var bark1 = addSway(addLodFade(R.surf.pineBark.clone(), 1), 0.030, 0.15, 0);
+        var crown0 = addSway(addLodFade(leafify(new THREE.MeshLambertMaterial({ color: 0xffffff })), 0), 0.030, -0.48, 0.55);
+        var crown1 = addSway(addLodFade(leafify(new THREE.MeshLambertMaterial({ color: 0xffffff })), 1), 0.030, -0.48, 0.45);
         function makeInst(geo, mat, shadow, depth, hasCol) {
             var m = new THREE.InstancedMesh(geo, mat, n);
             m.count = 0;
@@ -7968,11 +8132,14 @@
                 v: p.v || 0, mT: mT, mC: mC
             };
         }
-        var bark0 = addLodFade(R.surf.birchBarkVC.clone(), 0);
-        var bark1 = addLodFade(R.surf.birchBarkVC.clone(), 1);
+        // Birches are more supple than Scots pines: crown center sits at 0.62h
+        // with height ~0.64h, matching trunk lean (0.47h ≈ 0.74 * 0.64h) plus
+        // graceful weeping-foliage flutter.
+        var bark0 = addSway(addLodFade(R.surf.birchBarkVC.clone(), 0), 0.044, 0.15, 0);
+        var bark1 = addSway(addLodFade(R.surf.birchBarkVC.clone(), 1), 0.044, 0.15, 0);
         var bCol = R.surf.birchLeaf.color.clone().multiplyScalar(1.35);
-        var crown0 = addLodFade(leafify(new THREE.MeshLambertMaterial({ color: bCol.clone() })), 0);
-        var crown1 = addLodFade(leafify(new THREE.MeshLambertMaterial({ color: bCol.clone() })), 1);
+        var crown0 = addSway(addLodFade(leafify(new THREE.MeshLambertMaterial({ color: bCol.clone() })), 0), 0.044, -0.74, 0.85);
+        var crown1 = addSway(addLodFade(leafify(new THREE.MeshLambertMaterial({ color: bCol.clone() })), 1), 0.044, -0.74, 0.65);
         function makeInst(geo, mat, shadow, depth) {
             var m = new THREE.InstancedMesh(geo, mat, n);
             m.count = 0;
@@ -8190,15 +8357,27 @@
        blowing, and rocks on top of that at a rate the gusts set — the same
        wind vector the grass and the flag read, so the three agree about which
        way it is going. A still day is a breath of movement and no more. */
-    function swayTrees(wind) {
-        var i, c, rock, t = R.clock;
-        SWAY_U.uSwayT.value = t % 3600;
-        SWAY_U.uSwayW.value.set(wind.x, wind.z, wind.speed || 0);
+    function swayTrees(dt, wind) {
+        var i, c, rock, ws = Math.min(1.4, Math.max(0, wind.speed || 0));
+        R.swayPhase = (R.swayPhase || 0) + (dt || 0) * (0.95 + ws * 1.15);
+        var phT = R.swayPhase % 36000;
+        SWAY_U.uSwayT.value = phT;
+        SWAY_U.uSwayW.value.set(wind.x, wind.z, ws);
         for (i = 0; i < R.canopies.length; i++) {
             c = R.canopies[i];
-            rock = 0.65 + 0.35 * Math.sin(t * (1.1 + wind.speed * 1.4) + c.ph);
-            c.g.rotation.x = wind.z * c.k * rock + Math.sin(t * 0.8 + c.ph) * 0.006;
-            c.g.rotation.z = -wind.x * c.k * rock + Math.cos(t * 0.7 + c.ph) * 0.006;
+            var gust = ((c.x || 0) * wind.x + (c.z || 0) * wind.z) * -0.08;
+            rock = 0.60 + 0.40 * Math.sin(phT * 1.05 + c.ph + gust);
+            c.g.rotation.x = (c.rx || 0) + wind.z * c.k * rock + Math.sin(phT * 0.78 + c.ph) * 0.010;
+            c.g.rotation.z = (c.rz || 0) - wind.x * c.k * rock + Math.cos(phT * 0.64 + c.ph * 1.3) * 0.010;
+        }
+        var bg = R.bgFlags;
+        if (bg && bg.length) {
+            var windYaw = Math.atan2(-wind.z, wind.x);
+            var gAmt = Math.min(1, ws / 0.95);
+            for (i = 0; i < bg.length; i++) {
+                var bf = bg[i];
+                bf.m.rotation.y = windYaw - bf.parentYaw + Math.sin(phT * 0.95 + bf.ph) * (0.04 + 0.08 * gAmt);
+            }
         }
     }
 
@@ -8292,7 +8471,7 @@
             glass: new THREE.MeshLambertMaterial({ color: 0x2b3442 }),
             stone: new THREE.MeshLambertMaterial({ color: 0xb9b4a6 }),
             pole: new THREE.MeshLambertMaterial({ color: 0xf4f4f0 }),
-            cloth: PIN_CLOTH.map(function (c) { return new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }); })
+            cloth: PIN_CLOTH.map(function (c) { return addFlagSway(new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide })); })
         };
         var M = LYNG, i, k, m;
         function box(w, h, dd, mat, x, y, z) {
@@ -8353,8 +8532,8 @@
             m.position.set(0, ph / 2, 0);
             dg.add(m);
             var fw = d.long ? 0.36 : 0.9, fh = d.long ? 0.21 : 0.55;
-            var fg = new THREE.PlaneGeometry(fw, fh);
-            fg.translate(fw / 2, 0, 0);
+            var fg = new THREE.PlaneGeometry(1, 1, 5, 1);
+            fg.translate(0.5, 0, 0);
             if (d.check) {
                 if (!M.svegFlag) {
                     var fc = document.createElement('canvas');
@@ -8366,19 +8545,24 @@
                     }
                     var ftex = new THREE.CanvasTexture(fc);
                     ftex.minFilter = THREE.LinearFilter;
-                    M.svegFlag = new THREE.MeshLambertMaterial({ map: ftex, side: THREE.DoubleSide });
+                    M.svegFlag = addFlagSway(new THREE.MeshLambertMaterial({ map: ftex, side: THREE.DoubleSide }));
                 }
                 m = new THREE.Mesh(fg, M.svegFlag);
             } else if (d.blue) {
-                if (!M.tyresoFlag) M.tyresoFlag = new THREE.MeshLambertMaterial({ color: 0x225ca8, side: THREE.DoubleSide });
+                if (!M.tyresoFlag) M.tyresoFlag = addFlagSway(new THREE.MeshLambertMaterial({ color: 0x225ca8, side: THREE.DoubleSide }));
                 m = new THREE.Mesh(fg, M.tyresoFlag);
             } else {
                 m = new THREE.Mesh(fg, M.cloth[(d.variant || 0) % M.cloth.length]);
             }
-            m.position.set(0.03, ph - fh * 0.55, 0);
+            m.scale.set(fw, fh, 1);
+            m.position.set(0, ph - fh * 0.55, 0);
             m.rotation.y = 0.5 + (d.variant || 0) * 0.37;
             m.castShadow = true;
             dg.add(m);
+            (R.bgFlags || (R.bgFlags = [])).push({
+                m: m, parentYaw: dg.rotation.y || 0,
+                ph: ((d.x || 0) * 0.73 + (d.z || 0) * 1.19 + (d.variant || 0)) % 6.283
+            });
         } else if (kind === 'footbridge') {
             // Timber crossings at Sveg and Tyresö. Merge the 17 planks/stringers
             // and 2 rails into 2 meshes per bridge instead of 19 separate draws.
@@ -8642,7 +8826,7 @@
             }
         } else if (kind === 'hedge') {
             // …and a bush line, `w` long: low lumps of leaf in a row.
-            if (!M.hedge) M.hedge = new THREE.MeshLambertMaterial({ color: 0x3a5a34, flatShading: true });
+            if (!M.hedge) M.hedge = addLocalSway(new THREE.MeshLambertMaterial({ color: 0x3a5a34, flatShading: true }), 0.025, 0.15);
             var hw = d.w || 6, n = Math.max(2, Math.round(hw / 0.7)), hs = 1 + (d.variant || 0);
             for (i = 0; i < n; i++) {
                 var fr = Math.sin((i + 1) * 12.9898 * hs) * 43758.5453; fr -= Math.floor(fr);
@@ -8819,9 +9003,17 @@
                     dg.add(cab);
                     for (var t = 0.25; t < 1; t += 0.5) {
                         var cz = a.z + (b.z - a.z) * t, cyy = a.y + (b.y - a.y) * t - 0.15;
-                        box(0.03, 1.0, 0.03, surf.metalDark, k * 0.9, cyy - 0.5, cz);
-                        box(0.7, 0.08, 0.5, k < 0 ? surf.buoyRed : surf.boatHull, k * 0.9, cyy - 1.0, cz);
-                        box(0.7, 0.45, 0.06, k < 0 ? surf.buoyRed : surf.boatHull, k * 0.9, cyy - 0.8, cz - 0.24);
+                        var chair = new THREE.Group();
+                        chair.position.set(k * 0.9, cyy, cz);
+                        var seatMat = k < 0 ? surf.buoyRed : surf.boatHull;
+                        var hanger = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.0, 0.03), surf.metalDark);
+                        hanger.position.set(0, -0.5, 0); hanger.castShadow = true; chair.add(hanger);
+                        var seat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.5), seatMat);
+                        seat.position.set(0, -1.0, 0); seat.castShadow = true; chair.add(seat);
+                        var back = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.06), seatMat);
+                        back.position.set(0, -0.8, -0.24); back.castShadow = true; chair.add(back);
+                        dg.add(chair);
+                        (R.swings || (R.swings = [])).push({ g: chair, ph: i * 1.9 + t * 4.3 + k * 0.7 });
                     }
                 }
             }
@@ -9111,6 +9303,12 @@
                 g: dg, y: dg.position.y, rx: dg.rotation.x, rz: dg.rotation.z,
                 ph: (x * 1.7 + z * 2.3) % 6.283, k: kind === 'buoy' ? 1.6 : 1
             });
+        } else if (kind === 'palm' || kind === 'pine') {
+            (R.canopies || (R.canopies = [])).push({
+                g: dg, k: kind === 'palm' ? 0.04 : 0.028,
+                ph: (x * 1.3 + z * 2.1) % 6.283, x: x, z: z,
+                rx: dg.rotation.x, rz: dg.rotation.z
+            });
         }
     }
 
@@ -9381,18 +9579,32 @@
     }
 
     // The floating decor, on the same clock as the waves and a little rougher
-    // when the wind is up.
-    function bobDecor(wind) {
-        var i, b, t = R.clock, sea = 1 + Math.min(1.5, wind.speed);
+    // when the wind is up; wind turbines spin faster in stronger gusts, and
+    // hanging alpine lift chairs swing gently on their cables.
+    function bobDecor(dt, wind) {
+        var i, b, t = R.clock, ws = Math.min(1.4, Math.max(0, wind.speed || 0)), sea = 1 + Math.min(1.5, ws);
         for (i = 0; i < (R.bobbers || []).length; i++) {
             b = R.bobbers[i];
             b.g.position.y = b.y + Math.sin(t * 1.3 + b.ph) * 0.05 * sea;
             b.g.rotation.x = b.rx + Math.sin(t * 1.1 + b.ph * 1.3) * 0.05 * b.k * sea;
             b.g.rotation.z = b.rz + Math.cos(t * 0.9 + b.ph) * 0.06 * b.k * sea;
         }
+        var spinK = 0.45 + ws * 0.85;
         for (i = 0; i < (R.rotors || []).length; i++) {
             b = R.rotors[i];
-            b.g.rotation.z = (b.w * t) % 6.283;
+            if (b.ang === undefined) b.ang = b.g.rotation.z;
+            b.ang = (b.ang + (dt || 0) * b.w * spinK) % 6.283;
+            b.g.rotation.z = b.ang;
+        }
+        var sw = R.swings;
+        if (sw && sw.length) {
+            var phT = R.swayPhase || t;
+            var swAmt = 0.025 + ws * 0.075;
+            for (i = 0; i < sw.length; i++) {
+                b = sw[i];
+                b.g.rotation.z = Math.sin(phT * 1.35 + b.ph) * swAmt + wind.x * 0.04;
+                b.g.rotation.x = Math.cos(phT * 1.05 + b.ph * 1.4) * swAmt * 0.55 + wind.z * 0.025;
+            }
         }
     }
 
@@ -13131,7 +13343,9 @@
         [[rock, stones, spec.stone || 0x8a857c, 'creek-stones'], [reed, reeds, spec.reeds, 'creek-reeds']].forEach(function (L) {
             if (!L[1].length) return;
             var isReed = L[3] === 'creek-reeds';
-            var m = new THREE.InstancedMesh(L[0], new THREE.MeshLambertMaterial({ color: isReed ? 0xffffff : L[2] }), L[1].length);
+            var mat = new THREE.MeshLambertMaterial({ color: isReed ? 0xffffff : L[2] });
+            if (isReed) addSway(mat, 0.075, 0.05, 0.85);
+            var m = new THREE.InstancedMesh(L[0], mat, L[1].length);
             for (var j = 0; j < L[1].length; j++) m.setMatrixAt(j, L[1][j]);
             if (isReed) {
                 var rc = new THREE.Color();
@@ -14652,6 +14866,8 @@
         R.canopies = [];
         R.bobbers = [];
         R.rotors = [];
+        R.bgFlags = [];
+        R.swings = [];
         R.belts = [];
         R.turntables = [];
         R.posts = [];
@@ -14908,6 +15124,7 @@
         clearPathCache();
         R.clock = 0;
         R.waterClock = 0;
+        R.swayPhase = 0;
         clearRipples();
         clearTrack();
         R.cam.kick = 0;
@@ -14973,6 +15190,8 @@
         for (i = 0; i < (R.canopies || []).length; i++) if (R.canopies[i].g) dyn.add(R.canopies[i].g);
         for (i = 0; i < (R.bobbers || []).length; i++) if (R.bobbers[i].g) dyn.add(R.bobbers[i].g);
         for (i = 0; i < (R.rotors || []).length; i++) if (R.rotors[i].g) dyn.add(R.rotors[i].g);
+        for (i = 0; i < (R.bgFlags || []).length; i++) if (R.bgFlags[i].m) dyn.add(R.bgFlags[i].m);
+        for (i = 0; i < (R.swings || []).length; i++) if (R.swings[i].g) dyn.add(R.swings[i].g);
         for (i = 0; i < (R.turntables || []).length; i++) if (R.turntables[i].pivot) dyn.add(R.turntables[i].pivot);
         for (i = 0; i < (R.springs || []).length; i++) {
             if (R.springs[i].g) dyn.add(R.springs[i].g);
@@ -19713,9 +19932,9 @@
             wind = G3.weather.wind;
         }
 
+        swayTrees(dt, wind);
         swayShells(wind);
-        swayTrees(wind);
-        bobDecor(wind);
+        bobDecor(dt, wind);
         glowPosts(dt);
         stepSprings(dt);
         stepRollovers(dt);
@@ -20476,8 +20695,10 @@
         // bumpers never flashed when struck, until v1.277.0.
         bumped: R.bumped,
         sprung: R.sprung,
-        // Leaf-card bushes for life.js's shrubs (v1.358.0).
+        // Leaf-card bushes for life.js's shrubs (v1.358.0) and shared GPU sway
+        // for life.js's wildflowers, fescue and heather.
         leafBushes: function (group, list) { return R.leafBushes(group, list); },
+        addWorldSway: addWorldSway,
         grassLift: grassLift,
         // How tall a kind of grass stands on the hole being played (setGrass).
         discLift: discLift,

@@ -2042,6 +2042,22 @@
                     lodErrs.length === 0 && unlinkedPrograms().length === 0,
                     (pL ? 'p0=' + (pL.t0a.count + pL.t0b.count) + ' p1=' + pL.t1.count : 'no pineLOD') +
                     (lodErrs.length ? ' errs=' + lodErrs.join(' | ').slice(0, 200) : ''));
+                var swayKeys = [pL.t0a.material, pL.c0a.material, bL.t0a.material, bL.c0a.material].every(function (m) {
+                    return m && m.customProgramCacheKey && /\|sway/.test(m.customProgramCacheKey());
+                });
+                var worldSwayMeshes = 0;
+                R.state.holeGroup.traverse(function (o) {
+                    if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.aSway) worldSwayMeshes++;
+                });
+                var bg0 = R.state.bgFlags && R.state.bgFlags.length ? R.state.bgFlags[0].m.rotation.y : null;
+                for (var sfi = 0; sfi < 12; sfi++) R.frame(0.05, wSveg, { yaw: 0, power: 0 });
+                var bg1 = R.state.bgFlags && R.state.bgFlags.length ? R.state.bgFlags[0].m.rotation.y : null;
+                var swayErrs = drainErrors();
+                assert('LOD pines, birches, swaying flora and estate flags all sway cleanly in the wind',
+                    swayKeys && worldSwayMeshes > 0 && bg0 !== null && Math.abs(bg1 - bg0) > 1e-4 &&
+                    swayErrs.length === 0 && unlinkedPrograms().length === 0,
+                    'lodSway=' + swayKeys + ' flora=' + worldSwayMeshes + ' bgFlags=' + (R.state.bgFlags ? R.state.bgFlags.length : 0) +
+                    (swayErrs.length ? ' errs=' + swayErrs.join(' | ').slice(0, 200) : ''));
             }
         }
 
