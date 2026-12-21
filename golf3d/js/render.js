@@ -4186,12 +4186,16 @@
            Sveg 1). Part of the disc rather than a wall of its own, so the
            grass grows down it: a bare wall read as a white kerb. */
         var lip = !!R.estateEdges && pad.inlay && pad.kind !== 'sand';
+        // …and not where the rim runs under a green: nothing shows there, and
+        // Sveg 4's fairway hung its lip in the cup.
+        var roofs = (pad.cuts || []).filter(function (p) { return p.kind === 'green'; }), under = [];
         if (lip) {
             for (j = 0; j < sect; j++) {
                 a = j / sect * Math.PI * 2;
                 rr = P.padRadius(pad, a) + LIP_OUT;
                 px = Math.cos(a) * rr; pz = Math.sin(a) * rr;
                 pos.push(px, P.padHeight(pad, cx + px, cz + pz) - cy - discLift(pad) - LIP_SINK, pz);
+                under.push(roofs.some(function (g) { return P.padContains(g, cx + px, cz + pz); }));
             }
             rings++;
         }
@@ -4199,6 +4203,7 @@
         for (j = 0; j < sect; j++) idx.push(at(0, 0), at(1, j + 1), at(1, j));
         for (i = 1; i < rings; i++) {
             for (j = 0; j < sect; j++) {
+                if (lip && i === rings - 1 && under[j] && under[(j + 1) % sect]) continue;
                 idx.push(at(i, j), at(i, j + 1), at(i + 1, j + 1));
                 idx.push(at(i, j), at(i + 1, j + 1), at(i + 1, j));
             }
