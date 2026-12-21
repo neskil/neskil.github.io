@@ -11813,6 +11813,22 @@
         for (var k = k0; k <= k1; k++) for (var i = i0; i <= i1; i++) if (DG.h[k * DG.nx + i]) return true;
         return false;
     }
+    /* What grows at each imported club: the share of pine and of birch, the
+       rest broadleaf. The laser knows where a tree is and how tall, never what
+       it is, so the bake's own guess (t[3]) was the same dice for every club.
+       Falsterbo is an open links, Halmstad Norra stands in tall pines, Båstad
+       Gamla is parkland and Sönnertorp open farmland. */
+    var CLUB_TREES = {
+        falsterbo: [0.04, 0.10], halmstad: [0.82, 0.12], bastad: [0.05, 0.17],
+        appelgarden: [0.06, 0.22], sonnertorp: [0.12, 0.42]
+    };
+    function clubTree(id, t) {
+        var mix = CLUB_TREES[id];
+        if (!mix) return t[3];
+        var u = Math.sin(t[0] * 12.9898 + t[1] * 78.233) * 43758.5453;
+        u -= Math.floor(u);
+        return u < mix[0] ? 0 : u < mix[0] + mix[1] ? 1 : 2;
+    }
     function autoGround(id) {
         if (autoMemo[id]) return autoMemo[id];
         var TG = G3.reliefGrid(G3.AUTO_GROUNDS[id]), H = TG.holes;
@@ -11908,8 +11924,9 @@
         });
         var trnd = seeded(7243);
         var trees = (TG.trees || []).map(function (t) {
-            return tree(t[0], t[1], t[3] === 1 ? { birch: true, still: true, h: t[2], t: 0.28 + trnd() * 0.12 }
-                : t[3] === 0 ? { pine: true, still: true, h: t[2], t: 0.30 + trnd() * 0.14 }
+            var kind = clubTree(id, t);
+            return tree(t[0], t[1], kind === 1 ? { birch: true, still: true, h: t[2], t: 0.28 + trnd() * 0.12 }
+                : kind === 0 ? { pine: true, still: true, h: t[2], t: 0.30 + trnd() * 0.14 }
                 : { still: true, h: t[2], t: 0.32 + trnd() * 0.12 });
         });
         trees = clearLaserGreens(trees, inlays);

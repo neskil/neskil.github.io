@@ -5294,7 +5294,7 @@
         if (!W || !state.weather) return;
         var kph = W.windSpeedKph();
         // Indoors, in the range's simulator bay: there is no wind to read.
-        var text = state.course.isRange ? '· indoors' : '· ' + (kph < 4 ? 'still' : kph + ' km/h');
+        var text = state.course.isRange ? '· indoors' : '· ' + (kph < 4 ? 'still' : W.state.real ? W.state.real.ms + ' m/s' : kph + ' km/h');
         if (text === lastWind) return;
         lastWind = text;
         $('sky-wind').textContent = text;
@@ -5360,7 +5360,7 @@
         return h._sculpted;
     }
     function syncPinTag() {
-        if (!pinTag) pinTag = { el: $('pin-tag'), dist: $('pin-tag-dist'), rise: $('pin-tag-rise'), lead: $('pin-lead'),
+        if (!pinTag) pinTag = { el: $('pin-tag'), dist: $('pin-tag-dist'), rise: $('pin-tag-rise'), wind: $('pin-tag-wind'), windText: '', windTurn: null, lead: $('pin-lead'),
             text: null, riseText: null, real: null, w: 0, h: 0, tx: null, ty: null, turn: null, lx: null, ly: null, lh: null, leadOn: false };
         if (!pinTag.el) return;
         var hole = state && state.course && !state.course.isRange && state.course.holes[state.holeIndex];
@@ -5383,7 +5383,19 @@
             text = m < 10 ? m.toFixed(1) + ' m' : Math.round(m) + ' m';
             if (G3.realRelief !== 'built' && Math.abs(up) >= 1) riseText = (up > 0 ? '\u2191' : '\u2193') + Math.round(Math.abs(up)) + ' m';
         } else text = G3.distance.toFlag(run, hole);
-        var textChanged = text !== pinTag.text || riseText !== pinTag.riseText;
+        // The wind the ball will feel, as it blows across this view.
+        var blow = real && G3.windOf(hole), windText = blow && blow.ms >= 0.5 ? blow.ms + ' m/s' : '';
+        if (pinTag.wind && windText) {
+            var wt = Math.round((R.viewYaw() - Math.atan2(blow.x, blow.z)) * 180 / Math.PI / 5) * 5;
+            if (wt !== pinTag.windTurn) { pinTag.windTurn = wt; pinTag.wind.style.setProperty('--wind-turn', wt + 'deg'); }
+        }
+        var windChanged = windText !== pinTag.windText;
+        if (windChanged && pinTag.wind) {
+            pinTag.windText = windText;
+            pinTag.wind.lastElementChild.textContent = windText;
+            pinTag.wind.hidden = !windText;
+        }
+        var textChanged = text !== pinTag.text || riseText !== pinTag.riseText || windChanged;
         if (textChanged) {
             pinTag.text = text; pinTag.dist.textContent = text;
             if (pinTag.rise && riseText !== pinTag.riseText) { pinTag.rise.textContent = riseText; pinTag.rise.hidden = !riseText; }
@@ -5625,15 +5637,23 @@
     function syncLieChip() {
         var club = state.club, kind = state.phase === 'aim' && club && !state.course.isRange ? lieKind() : null;
         var spin = P.lieSpin(kind), cap = club ? P.lieCeiling(club, kind) : Infinity;
-        var on = !!club && club.id !== 'putter' && (kind === 'sand' || (state.world.hole.longGame && (spin < 1 || cap < club.power)));
-        var power = on ? Math.round(Math.min(1, cap / club.power) * 100) : 100;
-        var key = on ? club.id + '|' + kind + '|' + power + '|' + spin : '';
+        var cut = !!club && club.id !== 'putter' && (kind === 'sand' || (state.world.hole.longGame && (spin < 1 || cap < club.power)));
+        // …and a sloping lie, which starts the shot off its line (physics.lieTilt).
+        var turn = kind && club.loft > 0 && state.world.hole.longGame
+            ? Math.round(P.lieTurn(state.world, state.aim.yaw, club.loft) * 180 / Math.PI) : 0;
+        var on = cut || turn !== 0;
+        var power = cut ? Math.round(Math.min(1, cap / club.power) * 100) : 100;
+        var key = on ? club.id + '|' + kind + '|' + power + '|' + spin + '|' + turn : '';
         if (key === lastLieChip) return;
         lastLieChip = key;
         var chip = $('lie-chip');
         chip.hidden = !on;
         if (!on) return;
-        $('lie-name').textContent = kind === 'sand' ? 'Bunker' : kind === 'beach' ? 'Beach' : 'Rough';
+        $('lie-name').textContent = !cut ? 'Slope' : kind === 'sand' ? 'Bunker' : kind === 'beach' ? 'Beach' : 'Rough';
+        $('lie-power').parentNode.hidden = $('lie-spin').parentNode.hidden = !cut;
+        // A larger yaw is the player's left.
+        $('lie-turn').parentNode.hidden = !turn;
+        $('lie-turn').textContent = (turn > 0 ? '\u2190 ' : '\u2192 ') + Math.abs(turn) + '\u00b0';
         $('lie-power').textContent = power + '%';
         $('lie-spin').textContent = Math.round(spin * 100) + '%';
         chip.classList.toggle('cut', power < 100);

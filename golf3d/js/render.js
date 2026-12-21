@@ -3069,8 +3069,13 @@
                 // roots read as white flecks all over Sveg's rough (the
                 // owner, 2026-12-16: "Weird marks in the grass").
                 contrast: { green: 0.46, fairway: 0.52, rough: 0.3 } },
+        // The blade sheet was drawn against the mini golf ball. At that
+        // size the grass under a long hole's low camera broke into flakes as
+        // wide as the ball, so it shrinks with the ball (CONFIG.LONG_BALL).
         long: { height: { green: 0.022, fairway: 0.04, rough: 0.2 },
-                sway: { green: 0.008, fairway: 0.016, rough: 0.08 } }
+                sway: { green: 0.008, fairway: 0.016, rough: 0.08 },
+                tile: { green: 0.45, fairway: 0.42, rough: 0.55 },
+                contrast: { green: 0.7, fairway: 0.68, rough: 0.55 } }
     };
     /* How far the tips lean, per unit of wind. Each is about 40% of that kind's
        height, so a full gale bends the mat over by half its own height and no
@@ -17510,7 +17515,7 @@
                look into the ground?" — at nine back and four up, looking at
                the ball, a fifty-unit hole was a frame of turf with the
                horizon at its top edge). Eased in by the ball's distance from
-               the cup, so a putt, and every mini hole, is the seat it was. */
+               the cup, so a putt is the seat it was. */
             var lead = seatLead(hole, ball), LS = C.LONG_SEAT;
             var svegCam = hole.estate && hole.estate.course === 'sveg';
             var greenLift = G3.longHole(hole) ? (LS.GREEN_LIFT || 0) * (1 - lead) : 0;
@@ -17526,9 +17531,17 @@
             // steep bank (Sveg 5) or at the closest manual zoom.
             var tilt = Math.min(rise, C.AIM_RISE) * C.AIM_TILT;
             var by = ball.y + (real ? Math.min(dist * 0.18, dist * 0.105 + tilt) : 0.35 * look + tilt);
-            tx = ball.x + Math.sin(yaw) * LS.LEAD * look * lead;
+            /* A mini hole looks a little down the line too (CONFIG.MINI_LEAD).
+               Looking straight at the ball put it mid-frame, and on a phone
+               the half below it was the outside of the tee's own wall. */
+            var down = LS.LEAD * look * lead;
+            if (!hole.longGame && hole.cup) {
+                down = Math.min(C.MINI_LEAD.MOST, C.MINI_LEAD.SHARE *
+                    Math.hypot(hole.cup.x - ball.x, hole.cup.z - ball.z));
+            }
+            tx = ball.x + Math.sin(yaw) * down;
             ty = by;
-            tz = ball.z + Math.cos(yaw) * LS.LEAD * look * lead;
+            tz = ball.z + Math.cos(yaw) * down;
             // Never a point under the hill it is looking at: sightLift would
             // stand the seat on its head to see over it.
             var there = lead > 0 ? P.surfaceTop(hole, tx, tz) : null;
@@ -20729,6 +20742,8 @@
         discLift: discLift,
         grassHeight: function (kind) { return SHELL_HEIGHT[kind] || 0; },
         pinScreen: pinScreen,
+        // Which way the lens looks over the ground, as an aim yaw.
+        viewYaw: function () { var e = R.camera.matrixWorld.elements; return Math.atan2(-e[8], -e[10]); },
         screenAt: screenAt,
         camSettled: camSettled,
         cupTurnRate: cupTurnRate,

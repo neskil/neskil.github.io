@@ -657,6 +657,27 @@ between those distances from 12 m in. The lens stays the same and the
 zoom control still reaches the wide view. Check a steep uphill tee and
 a short putt with the corner bag visible when adjusting this camera.
 
+## Wind, lies and the look of a club (v1.436.0)
+
+- **Wind moves the ball on real courses and nowhere else.** `G3.windOf(hole)`
+  gives the metres a second and the bearing, from `CONFIG.REAL_WIND`: one
+  prevailing wind per club, varied a little by hole number. It is the same every
+  time a hole is opened, so a record is always set in the same wind. A new club
+  needs a row in `REAL_WIND.CLUBS`, or it gets `OTHER`. Only the drag reads the
+  wind; the lift stays with the speed over the ground, because a tailwind that
+  thinned the lift made drives *shorter*. `FELT` 0.6 scales it: at 6 m/s a
+  160 m drive goes 143 into it and 179 with it, 8 m sideways.
+- **The winds are estimates**, set from where each club lies (Falsterbo out on
+  its spit the strongest, Sveg inland the weakest), not from measurements.
+- **A side slope turns the shot downhill, a facing slope lifts it**
+  (`CONFIG.SLOPE_LIE`, `physics.lieTilt`), on the long game and real courses, for
+  shots that fly. A wedge turns about five times as much as a driver. The lie
+  chip says so before the shot ("Pulls ← 2°").
+- **A traced club names its own theme** (`tools/auto-clubs.mjs` → `theme`):
+  `falsterbo` links, `tylosand` pines, `skane` parkland, `bjare` open farmland.
+  The tree species come from `CLUB_TREES` (courses.js), picked by position. The
+  shares are a reading of how each club is described, not a survey.
+
 ## Tyresö Golf
 
 `tyreso` and `tyreso-back` are two cards on the same `tyresoGround()`.

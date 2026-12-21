@@ -923,6 +923,99 @@
         }
     };
 
+    /* The imported clubs, each in its own country (v1.436.0). They all wore
+       `nordic`, whose woods are spruce, so a links on the Falsterbo flats and
+       a pine wood at Tylösand looked alike, and every tree the scan could not
+       name was drawn a spruce. Only what differs from `nordic` is written; the
+       trees in play are courses.js → CLUB_TREES. */
+    function from(base, own) {
+        var o = {}, k;
+        for (k in G3.THEMES[base]) o[k] = G3.THEMES[base][k];
+        for (k in own) o[k] = own[k];
+        return o;
+    }
+    // Falsterbo: a flat links between two seas. Straw fescue, sandy ground,
+    // reeds, thorn bushes, next to no trees, and a lot of pale sky.
+    G3.THEMES.falsterbo = from('nordic', {
+        air: 1.6,
+        sky: [0x5f9bd0, 0xe3edf0], fog: 0xe3edf0,
+        sun: 0xfff2d6, sunPos: [-13, 8.5, 11],
+        grass: ['#8ba85a', '#7f9c50'], rough: '#93925a',
+        leaf: [0x55693a, 0x647845, 0x74854e],
+        floor: '#8d8a58', side: '#b5a67a',
+        ridge: { colour: '#8a8c5c', cap: '#b3ab78', peak: 4, rough: 0.35 }, relief: 1.4,
+        water: 0x2f7a9c,
+        fringe: {
+            shrubs: [
+                { shape: 'tussock', colour: 0xcdbb7e, size: 0.55 },
+                { shape: 'tussock', colour: 0xb9a86a, size: 0.5 },
+                { shape: 'tussock', colour: 0xd9cb92, size: 0.42 },
+                { shape: 'bush', colour: 0x5a6b3c, size: 0.5 }
+            ],
+            trees: 0.02, conifer: 0, leaf: [0x55693a, 0x647845], density: 0.9
+        },
+        woods: { density: 0.05, conifer: 0, h: [1.4, 2.4], reach: 50, leaf: [0x55693a, 0x647845, 0x74854e] },
+        range: { peak: 5, depth: 110, gap: 26, rise: 40, soft: true, scale: 1.6, snowline: 99, treeline: 0.1,
+            rock: '#9a9868', snow: '#ffffff', forest: '#7c8458' },
+        creek: { w: 1.4, mud: 0x9a8a62, stone: 0xa8a48f, reeds: 0xc7b67c }
+    });
+    // Halmstad Norra: fairways cut through tall pines on the sand at Tylösand.
+    G3.THEMES.tylosand = from('nordic', {
+        sky: [0x5688be, 0xd3e2ea], fog: 0xd3e2ea,
+        sun: 0xffeccb, sunPos: [-12, 9.5, 12], ambient: 0xaabfcc, ambientI: 0.5,
+        grass: ['#6a9c4a', '#5d8d40'], rough: '#5c6b3b',
+        leaf: [0x29452d, 0x355434, 0x42633a],
+        floor: '#58603a', side: '#a08c5e',
+        fringe: {
+            shrubs: [
+                { shape: 'bush', colour: 0x3f5530, size: 0.5 },
+                { shape: 'bush', colour: 0x6d4a63, size: 0.36, bloom: 0xa8709a },
+                { shape: 'tussock', colour: 0xb3a468, size: 0.42 }
+            ],
+            trees: 0.16, conifer: 1, leaf: [0x29452d, 0x355434], density: 0.7
+        },
+        woods: { density: 0.62, conifer: 0.94, pine: true, h: [3.4, 5.4], reach: 58, leaf: [0x29452d, 0x355434, 0x42633a] }
+    });
+    // Båstad Gamla and Äppelgården: old Skåne parkland, oak and beech, green
+    // to the hedges, with the Hallandsås ridge behind.
+    G3.THEMES.skane = from('nordic', {
+        sky: [0x6aa2d6, 0xe2ecee], fog: 0xe2ecee,
+        grass: ['#73b04f', '#65a144'], rough: '#5f8a3e',
+        leaf: [0x3f6b31, 0x51803a, 0x679146],
+        floor: '#5f8a40', side: '#7d6a48',
+        ridge: { colour: '#4c7040', cap: '#7f9c62', peak: 13, rough: 0.35 },
+        fringe: {
+            shrubs: [
+                { shape: 'bush', colour: 0x47702f, size: 0.6 },
+                { shape: 'bush', colour: 0x5a8038, size: 0.52, bloom: 0xf5efe4 },
+                { shape: 'tussock', colour: 0xb7b16c, size: 0.4 }
+            ],
+            trees: 0.16, conifer: 0.04, leaf: [0x3f6b31, 0x51803a], density: 0.7
+        },
+        woods: { density: 0.34, conifer: 0.06, h: [2.8, 4.6], reach: 54, leaf: [0x3f6b31, 0x51803a, 0x679146] },
+        range: { peak: 20, depth: 110, gap: 22, rise: 30, soft: true, scale: 1.4, snowline: 99, treeline: 0.6,
+            rock: '#6f9050', snow: '#ffffff', forest: '#47703c' }
+    });
+    // Sönnertorp: open farmland on the Bjäre peninsula, birch and thorn along
+    // the stone walls, purple heather in the rough.
+    G3.THEMES.bjare = from('nordic', {
+        air: 1.5,
+        sky: [0x6797c6, 0xe6e9e4], fog: 0xe6e9e4,
+        grass: ['#86ab57', '#799e4c'], rough: '#7d8248',
+        leaf: [0x4f7038, 0x648344, 0x7b9450],
+        floor: '#7c8648', side: '#8a7a55',
+        ridge: { colour: '#6d7f4a', cap: '#a09c68', peak: 7, rough: 0.4 },
+        fringe: {
+            shrubs: [
+                { shape: 'bush', colour: 0x6a4d68, size: 0.4, bloom: 0xb07aa6 },
+                { shape: 'bush', colour: 0x566b3a, size: 0.5 },
+                { shape: 'tussock', colour: 0xc2b272, size: 0.46 }
+            ],
+            trees: 0.06, conifer: 0.1, leaf: [0x4f7038, 0x648344], density: 0.75
+        },
+        woods: { density: 0.14, conifer: 0.12, h: [2.2, 3.8], reach: 54, leaf: [0x4f7038, 0x648344, 0x7b9450] }
+    });
+
     G3.themeFor = function (name) {
         return G3.THEMES[name] || G3.THEMES.seaside;
     };

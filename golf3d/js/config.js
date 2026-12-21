@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.435.0';
+G3.VERSION = '1.436.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1095,6 +1095,12 @@ G3.CONFIG = {
     AIM_TILT: 1,          // how much of that rise the target takes
     AIM_RISE: 4.5,        // and the ceiling on it
 
+    /* How far past the ball the follow seat looks on a mini hole: a share of
+       the way to the cup, and no further than MOST. It puts the ball in the
+       lower third of a phone, with the hole above it. A putt from beside the
+       cup looks at the ball, as it always has. */
+    MINI_LEAD: { SHARE: 0.4, MOST: 3.4 },
+
     /* The aiming cone — the shape drawn out in front of the ball. It is a cone
        and not a line because a shot is a direction and a weight and neither is
        promised beyond a full swing: its half-angle is whatever spray the
@@ -2093,6 +2099,43 @@ G3.sizes = function (hole) {
 G3.ballR = function (hole) { return G3.sizes(hole).ballR; };
 G3.holeR = function (hole) { return G3.sizes(hole).holeR; };
 G3.cupDepth = function (hole) { return G3.sizes(hole).cupDepth; };
+
+/* The wind on Home Turf, which pushes the ball there and nowhere else (the
+   owner, 2026-12-21). It is part of the course, not of the sky: each club has
+   its prevailing wind, `MS` metres a second out of the compass bearing `FROM`,
+   and each hole keeps its own share of it every round (within VARY of the
+   speed and TURN degrees), so a best score still means the same thing. The
+   flag, the trees and the rain follow it (weather.js), and the pin tag reads
+   it out. Exposed links blow hardest, the inland woods least. */
+G3.CONFIG.REAL_WIND = {
+    VARY: 0.25, TURN: 20,
+    FELT: 0.6,      // share of it the ball flies through: 6 m/s in the face costs a drive about 16 m of 160, behind it gives 18
+    CLUBS: {
+        falsterbo: { MS: 6.5, FROM: 250 }, bastad: { MS: 4.5, FROM: 270 }, halmstad: { MS: 4.5, FROM: 235 },
+        appelgarden: { MS: 4, FROM: 260 }, sonnertorp: { MS: 4, FROM: 245 },
+        tyreso: { MS: 2.5, FROM: 215 }, sveg: { MS: 2.5, FROM: 200 }
+    },
+    OTHER: { MS: 3.5, FROM: 230 }
+};
+/* { ms, x, z }: the speed, and the way it blows as a unit vector on the
+   ground (+z is north and +x is west on every real course), or null. */
+G3.windOf = function (hole) {
+    var e = G3.realHole(hole) && hole.estate;
+    if (!e || !e.course) return null;
+    if (e.wind) return e.wind;
+    var W = G3.CONFIG.REAL_WIND, w = W.CLUBS[e.course.replace(/-back$/, '')] || W.OTHER;
+    var s = String(hole.name), h = 2166136261, i;
+    for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+    var ms = Math.round(w.MS * (1 + W.VARY * ((h % 1000) / 500 - 1)) * 2) / 2;
+    var to = (w.FROM + 180 + W.TURN * (((h >>> 10) % 1000) / 500 - 1)) * Math.PI / 180;
+    e.wind = { ms: ms, x: -Math.sin(to), z: Math.cos(to) };
+    return e.wind;
+};
+/* A sloping lie turns the shot the way it turns a real one: a club laid on a
+   side slope points downhill of where it is aimed, the more so the more loft
+   it has, and an uphill lie adds to the launch. SHARE is how much of the true
+   angle the game asks for, MOST the most it turns a shot (radians). */
+G3.CONFIG.SLOPE_LIE = { SHARE: 0.6, MOST: 0.14, FROM: 0.03 };
 G3.CONFIG.BAND = 0.15;
 G3.CONFIG.NEAR = 20;
 

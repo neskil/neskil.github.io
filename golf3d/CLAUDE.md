@@ -453,6 +453,9 @@ looks like one hole on a big lawn.
   G3.SIZES` has a row for each; read `G3.sizes(hole).<field>`, and give a new
   field a value on all three (tests.html checks). `G3.realHole` is for
   behaviour, not for `real ? 0.02 : 0.25`.
+  The same goes for the blade sheet: `render.js → GRASS` has a `tile` for the
+  long game and for real courses, because grass drawn for the mini golf ball
+  breaks into ball-wide flakes under a smaller ball's camera (v1.436.0).
 - **Real-course (Home Turf) changes must be gated on `G3.realHole(hole)`, never
   `G3.longHole(hole)`** (the owner, 2026-12-16: "I only wanted the changes for
   real maps … default should mean different camera settings as well for the

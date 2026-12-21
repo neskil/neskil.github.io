@@ -8802,6 +8802,34 @@
                             Math.abs(pt.total * C.LONG_M - 22) < 0.5 && rpt.power === 10.5;
                     })());
             });
+            // The wind and the slope a ball is struck in (config.js REAL_WIND, SLOPE_LIE).
+            (function () {
+                function fly(wind, sx, sz) {
+                    var h = { name: 'flat', pads: [{ x: -80, z: -80, w: 160, d: 160, y: 0, kind: 'fairway', sx: sx || 0, sz: sz || 0 }],
+                        water: [], walls: [], tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 70, y: 0 },
+                        longGame: true, estate: { real: true, course: 'x', wind: wind } };
+                    var c = G3.bagFor(h)[0], w = P.createWorld(h, { x: 0, z: 0 }, 0);
+                    P.launch(w, 0, c.power, c.loft, c.bite);
+                    P.settle(w);
+                    return { z: w.carry * C.LONG_M, x: w.ball.x * C.LONG_M };
+                }
+                var calm = fly({ ms: 0, x: 0, z: 0 }), head = fly({ ms: 6, x: 0, z: -1 }), tail = fly({ ms: 6, x: 0, z: 1 }), side = fly({ ms: 6, x: 1, z: 0 });
+                assert('a headwind costs a drive, a tailwind pays it, and a crosswind moves it',
+                    calm.z - head.z > 8 && calm.z - head.z < 30 && tail.z - calm.z > 8 && tail.z - calm.z < 30 && side.x > 4 && side.x < 20 && Math.abs(calm.x) < 0.1,
+                    [calm.z, head.z, tail.z, side.x].map(Math.round).join(' '));
+                var real = [], other = [];
+                G3.COURSES.forEach(function (c) { c.holes.forEach(function (h) { (G3.realHole(h) ? real : other).push(G3.windOf(h)); }); });
+                assert('every real hole has its wind and no other hole has any',
+                    real.every(function (w) { return w && w.ms > 0 && w.ms < 10 && Math.abs(Math.hypot(w.x, w.z) - 1) < 1e-9; }) &&
+                    other.every(function (w) { return w === null; }));
+                var tilt = { longGame: true, pads: [{ x: -9, z: -9, w: 18, d: 18, y: 0, kind: 'fairway', sx: 0.15, sz: 0 }], water: [], walls: [] };
+                var low = P.lieTilt(tilt, 0, 0, 0, 0.2).turn, high = P.lieTilt(tilt, 0, 0, 0, 0.8).turn;
+                assert('a side slope turns a shot downhill, a wedge more than a driver', high < low && low < 0 && high > -0.15, low + ' ' + high);
+                tilt.pads[0].sx = 0; tilt.pads[0].sz = 0.15;
+                assert('an uphill lie sends it up, and a level one leaves it alone',
+                    P.lieTilt(tilt, 0, 0, 0, 0.3).up > 0.02 && Math.abs(P.lieTilt(tilt, 0, 0, 0, 0.3).turn) < 1e-9 &&
+                    P.lieTilt(tilt, 0, 0, Math.PI, 0.3).up < 0 && P.lieTilt({ longGame: true, pads: [{ x: -9, z: -9, w: 18, d: 18, y: 0, kind: 'tee' }], water: [], walls: [] }, 0, 0, 0, 0.3).up === 0);
+            })();
             /* clubs.js is what the game knows of a real course before its
                ground is fetched (tools/club-index.mjs writes it). */
             (function () {
