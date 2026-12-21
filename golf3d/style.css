@@ -5567,6 +5567,12 @@ body.lane-swing .swipe-hint {
     text-transform: uppercase;
 }
 .sc2-grade.perfect { color: #f0d98f; }
+/* The club, the carry and the total, under the grade. */
+.sc2-shot { display: block; margin-top: 0.1rem; font-size: 0.78rem; font-weight: 600; color: #f3ecd6; }
+.sc2-shot-run[hidden] { display: none; }
+.sc2-shot i { font-style: normal; font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
+.sc2-shot b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sc2-sep { opacity: 0.5; margin: 0 0.35rem; }
 .sc2-grade.great { color: #bfdc94; }
 .sc2-grade.good { color: #ecdcab; }
 .sc2-grade.off { color: #f0b27c; }
@@ -5834,21 +5840,19 @@ body.lane-swing .swipe-hint {
 
 /* ── a phone after the swing ────────────────────────────────────────────── */
 
-/* On a phone the card was most of the top half of the course: a 64×106 swipe,
-   a 1.45rem grade and three 0.86rem rows on a screen 360 pixels wide. The
-   same card a size down still reads at arm's length and gives the flag back. The swipe
-   is the exception: at 38×64 the owner could not see which way a 2° pull
-   went (v1.390.6), so it stays at the old desktop size. */
+/* The stroke card on a phone (see `.swing-card`). */
 @media (pointer: coarse) and (max-width: 600px) {
-    body.compact-ui .swing-card { gap: 0.4rem; padding: 0.3rem 0.35rem 0.25rem; }
-    body.compact-ui .sc2-svg { width: 40px; height: 66px; }
-    body.compact-ui .sc2-grade { font-size: 1rem; }
-    body.compact-ui .sc2-rows { gap: 0.2rem; margin-top: 0.15rem; }
+    /* Full width at the foot of the screen (game.js `placeSwingCard` sets
+       the offsets), so it can breathe: the rows have the width to sit on one
+       line or two rather than three. */
+    body.compact-ui .swing-card { gap: 0.7rem; padding: 0.6rem 0.8rem 0.5rem; border-radius: 10px; }
+    body.compact-ui .sc2-svg { width: 44px; height: 72px; }
+    body.compact-ui .sc2-grade { font-size: 1.2rem; }
+    body.compact-ui .sc2-rows { gap: 0.35rem; margin-top: 0.4rem; }
     body.compact-ui .sc2-rows li,
-    body.compact-ui .sc2-rows b { font-size: 0.74rem; }
-    body.compact-ui .sc2-rows span { font-size: 0.7rem; }
+    body.compact-ui .sc2-rows b { font-size: 0.78rem; }
+    body.compact-ui .sc2-rows span { font-size: 0.74rem; }
     body.compact-ui .sc2-bar { height: 6px; }
-}
 }
 
 /* The View row, opened on a phone, was a 44px-tall band of five controls
