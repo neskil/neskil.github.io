@@ -601,6 +601,13 @@ looks like one hole on a big lawn.
   edge of the world), and `addSurround` is handed the plan so its flat apron
   reaches past the bank. Widening one without the other puts the surround's
   noise through the hillside. See README → "The skirt".
+- **A disc on a real course floats, and there is no ground under it.** A green
+  is drawn 13 cm (`discLift`) over turf that `cutUnder` has taken away, so its
+  rim needs the lip `discTerrainGeometry` turns down into the grass, or a ball
+  lying below the green sees the trees through the gap (Sveg 1, v1.434.8).
+  And `cutUnder` may only drop a triangle that is under the discs all over,
+  not just at its corners. `shader-tests.html` → "No gap under a green" holds
+  both; look from a ball's height, below the green, as the tee view hides it.
 - **A hole full of water has to be held up by something.** A water rectangle on
   a course whose surround is not the sea has its surface wherever the hole says,
   which on a quarry hole is most of two units above the quarry floor. Without a
