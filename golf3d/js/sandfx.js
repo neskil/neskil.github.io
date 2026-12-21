@@ -187,7 +187,7 @@
        itself about where it happens (CONFIG.GROUND_FX.REAL; groundfx.js
        "life size" says why). `at` sets the spot and the scale. */
     var FX = { k: 1, x: 0, y: 0, z: 0 };
-    function fxK(hole) { return hole && G3.realHole && G3.realHole(hole) ? (C.GROUND_FX.REAL || 1) : 1; }
+    function fxK(hole) { return G3.sizes(hole).fx; }
     function at(k, x, y, z) { FX.k = k; FX.x = x; FX.y = y; FX.z = z; }
     function fx(v, o) { return FX.k === 1 ? v : o + (v - o) * FX.k; }
 

@@ -6,8 +6,11 @@
    sea, the motes of pollen going past the camera — so that two rounds on the
    same six holes do not look like the same afternoon twice.
 
-   **None of it is in the simulation.** Wind does not push the ball, rain does
-   not slow it, and a hole in the mist plays exactly as it does in the sun.
+   **None of it is in the simulation**, with one exception. Rain does not slow
+   the ball and a hole in the mist plays exactly as it does in the sun. The
+   exception is Home Turf, where the wind pushes the ball (G3.windOf in
+   config.js): that wind belongs to the hole and is the same under every sky,
+   and this file only shows it. Nowhere else does wind move anything in play.
    That is deliberate: the weather is meant to change what a hole *feels* like
    without ever changing what it *costs*, so a personal best still means the
    same thing whatever the sky was doing. `physics.js` has never heard of this
@@ -163,6 +166,11 @@
         links: ['fair', 'overcast', 'drizzle', 'clear', 'rain', 'golden'],
         // A northern summer: long clear days and the low evening sun.
         nordic: ['clear', 'fair', 'golden', 'overcast', 'drizzle', 'mist'],
+        // The imported clubs (themes.js): the first is the sky a club keeps.
+        falsterbo: ['fair', 'clear', 'overcast', 'golden', 'drizzle', 'mist'],
+        tylosand: ['golden', 'clear', 'fair', 'overcast', 'mist', 'drizzle'],
+        skane: ['clear', 'fair', 'golden', 'overcast', 'drizzle', 'mist'],
+        bjare: ['fair', 'golden', 'clear', 'overcast', 'drizzle', 'mist'],
         // Härjedalen pine forest and summer meadow (Svegs GK).
         sveg: ['clear', 'fair', 'golden', 'overcast', 'drizzle', 'mist'],
         /* And the one course with no air on it, which is a shorter list than
@@ -238,6 +246,7 @@
         // it. The renderer pulls this down when the camera goes overhead.
         atmos: 1,
         dirBase: 0.8,            // the hole's prevailing bearing; build() sets it
+        real: null,              // Home Turf's own wind, which the ball feels too
         group: null,
         rain: null, motes: null, mist: [], birds: [],
         tex: [],                 // textures this hole made, to hand back
@@ -257,6 +266,13 @@
         w.gust = 0.5 + 0.5 * (Math.sin(t * 0.37) * 0.5 + Math.sin(t * 0.13 + 1.7) * 0.3 +
             Math.sin(t * 0.71 + 4.1) * 0.2);
         w.speed = base * (0.55 + w.gust * 0.75);
+        /* On Home Turf the wind pushes the ball (config.js, G3.windOf), so
+           the flag has to tell the truth: that bearing and that speed, with
+           only a little life in either. */
+        if (W.real) {
+            w.dir = Math.atan2(W.real.x, W.real.z) + Math.sin(t * 0.37) * 0.08 + Math.sin(t * 0.13) * 0.06;
+            w.speed = W.real.ms * 3.6 / KPH * (0.85 + w.gust * 0.3);
+        }
         w.x = Math.sin(w.dir) * w.speed;
         w.z = Math.cos(w.dir) * w.speed;
         return w;
@@ -264,7 +280,8 @@
 
     // What the HUD says. The scale is invented but consistent: a full gust in a
     // rain squall reads about 40km/h, a clear morning about 8.
-    function windSpeedKph() { return Math.round(W.wind.speed * 34); }
+    var KPH = 34;
+    function windSpeedKph() { return Math.round(W.real ? W.real.ms * 3.6 : W.wind.speed * KPH); }
 
     /* ── choosing ───────────────────────────────────────────────────────── */
 
@@ -607,6 +624,7 @@
         W.tex = [];
         W.rain = null; W.motes = null; W.mist = []; W.birds = [];
         W.clock = 0;
+        W.real = G3.windOf ? G3.windOf(hole) : null;
         W.dirBase = (hash((hole.estate && hole.estate.course) || hole.name || 'hole') % 628) / 100;
 
         var g = new THREE.Group();

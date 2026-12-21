@@ -279,9 +279,11 @@ for an eighteen), the theme and `quality: 1`. `ground` is in
 `courses.js → autoGround` builds it the way `tyresoGround` builds Tyresö,
 with nothing club-specific, so **a new club is a recipe and a data file,
 never new code**. Add the file's `<script>` after `club-bastad.js` in the
-six pages that load the grounds (`index.html`, `tests.html`,
-`shader-tests.html`, `turntable.html`, `hole-lab.html`,
-`level-editor.html`), and raise the course and hole counts in `tests.html`.
+five pages that load the grounds (`tests.html`, `shader-tests.html`,
+`turntable.html`, `hole-lab.html`, `level-editor.html`), raise the course and
+hole counts in `tests.html`, and run `node golf3d/tools/club-index.mjs`. The
+game's own page (`index.html`) carries only that tool's `js/clubs.js` and
+fetches the ground when the club is opened.
 
 **What it cannot know**, and what a pass to quality 2 fixes (section 7):
 
@@ -661,6 +663,27 @@ a third of the old seat, because the ball is a third of its old size). It eases
 between those distances from 12 m in. The lens stays the same and the
 zoom control still reaches the wide view. Check a steep uphill tee and
 a short putt with the corner bag visible when adjusting this camera.
+
+## Wind, lies and the look of a club (v1.436.2)
+
+- **Wind moves the ball on real courses and nowhere else.** `G3.windOf(hole)`
+  gives the metres a second and the bearing, from `CONFIG.REAL_WIND`: one
+  prevailing wind per club, varied a little by hole number. It is the same every
+  time a hole is opened, so a record is always set in the same wind. A new club
+  needs a row in `REAL_WIND.CLUBS`, or it gets `OTHER`. Only the drag reads the
+  wind; the lift stays with the speed over the ground, because a tailwind that
+  thinned the lift made drives *shorter*. `FELT` 0.6 scales it: at 6 m/s a
+  160 m drive goes 143 into it and 179 with it, 8 m sideways.
+- **The winds are estimates**, set from where each club lies (Falsterbo out on
+  its spit the strongest, Sveg inland the weakest), not from measurements.
+- **A side slope turns the shot downhill, a facing slope lifts it**
+  (`CONFIG.SLOPE_LIE`, `physics.lieTilt`), on the long game and real courses, for
+  shots that fly. A wedge turns about five times as much as a driver. The lie
+  chip says so before the shot ("Pulls ← 2°").
+- **A traced club names its own theme** (`tools/auto-clubs.mjs` → `theme`):
+  `falsterbo` links, `tylosand` pines, `skane` parkland, `bjare` open farmland.
+  The tree species come from `CLUB_TREES` (courses.js), picked by position. The
+  shares are a reading of how each club is described, not a survey.
 
 ## Tyresö Golf
 
