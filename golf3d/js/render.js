@@ -19493,11 +19493,18 @@
                 scale: MB.SHUTTER * (1 / 60) / Math.max(dt, 1 / 240),
                 max: MB.MAX,
                 ball: _blurBall.z < 1 ? [_blurBall.x * 0.5 + 0.5, _blurBall.y * 0.5 + 0.5] : [-9, -9],
-                sharp: MB.SHARP,
-                keep: G3.bag && G3.bag.screenBox && !R.replay ? G3.bag.screenBox(cam, cam.aspect) : null
+                sharp: MB.SHARP
             });
         } else {
             G3.postfx.motion(null);
+        }
+        /* The bag's box, left sharp by the blur and the lens's colour split.
+           Every frame while the picture blurs, now and then otherwise. */
+        R.keepIn = (R.keepIn || 0) - 1;
+        if (R.blurK > 0.01 || R.keepIn <= 0) {
+            R.keepIn = 6;
+            G3.postfx.keepSharp(G3.bag && G3.bag.screenBox && !R.replay && G3.bag.state.rig.visible
+                ? G3.bag.screenBox(cam, cam.aspect) : null);
         }
         prev.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
         prev.pos.copy(cam.position);
