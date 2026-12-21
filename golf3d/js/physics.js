@@ -3030,7 +3030,10 @@
         }
         if (d >= H) return false;
 
-        // Under the rim: the wall of the liner…
+        // Under the rim: out of the wind and the flight's air, at plain gravity…
+        world.inAir = false;
+        world.spin = world.lift = 0;
+        // …between the wall of the liner…
         if (d > H - R) {
             b.x = cup.x + ux * (H - R);
             b.z = cup.z + uz * (H - R);

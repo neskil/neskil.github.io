@@ -2076,7 +2076,6 @@ G3.SIZES = (function (C) {
             tracerNear: function () { return C.TRACER.NEAR; },
             pinTop: function () { return C.PIN.TOP - this.cupDepth; },   // flagstick over the lip
             pinReach: function () { return C.PIN.R; },                   // its radius to a ball
-            pinLow: function () { return C.PIN.LOW; },                   // under this it is not there
             greenRead: 1,                             // slope lattice sampling and edge fade
             camClear: function () { return C.LONG_CAM.CLEAR; },          // the chase over the ground
             fitClear: 1,                              // share of the pin-fit's ground clearance
@@ -2112,7 +2111,6 @@ G3.SIZES = (function (C) {
             tracerNear: function () { return C.TRACER.REAL_NEAR; },
             pinTop: function () { return C.REAL_PIN_M / C.LONG_M; },
             pinReach: function () { return C.REAL_M.POLE / C.LONG_M; },
-            pinLow: function () { return Math.max(this.ballR * 2, C.PIN.LOW / C.LONG_M); },
             greenRead: function () { return C.GREEN_READ_REAL; },
             camClear: 0.18,
             fitClear: 0.18,
