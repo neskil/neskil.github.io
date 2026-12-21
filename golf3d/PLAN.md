@@ -304,7 +304,9 @@ on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
 10. **Black screen after a while** (v1.418.4, a lob from the rough; bunker lip,
     decor and the flag still drawn). Not reproduced headlessly: no leak, no
     context loss seen. Ask whether it follows switching apps or locking.
-11. **Camera (in progress, the owner tunes it)**: the planned flight camera
+11. **Camera (in progress, the owner tunes it)**: since the director (README →
+    "The camera director") one planned move per shot, no turn cap. Ask how it
+    feels on a phone. Before it: the planned flight camera
     and the camera panel's Real courses section (README → "The dev camera
     panel"). The owner's sketch (v1.422.0) is what Ride the path implements:
     behind the ball along the path, facing down it, turning into a curve
