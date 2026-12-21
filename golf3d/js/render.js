@@ -13548,7 +13548,7 @@
             new THREE.CylinderGeometry(real ? C.REAL_M.POLE * 1.3 : 0.033, real ? C.REAL_M.POLE * 1.3 : 0.033, 0.16, 10),
             new THREE.MeshLambertMaterial({ color: 0x23262a })
         );
-        band.position.y = (real ? (CD - 0.01) * C.LONG_M : CD) + 0.10;
+        band.position.y = real ? (CD - 0.01) * C.LONG_M - 0.04 : CD + 0.10;   // life size, it only just clears the grass
         pin.add(band);
 
         /* The cloth turns about the pole rather than with the hole, because a
