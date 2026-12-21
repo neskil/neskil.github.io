@@ -17,6 +17,7 @@
 //   tile     optional: a laser scan to prefer (its `o`, e.g. '25a011');
 //            otherwise the newest scan of each tile
 //   exag     relief multiplier, as Tyresö's 2 and Sveg's 2.5
+//   theme    its look in js/themes.js; what grows there is courses.js → CLUB_TREES
 //   south    true for a club in Götaland: more broadleaf than pine
 //   flag     the club's colours for flag.js: cloth, ink, accent and a motif
 export const CLUBS = {
@@ -26,7 +27,7 @@ export const CLUBS = {
         place: 'Gamla banan, Boarp',
         region: 'Skåne',
         flag: { cloth: '#2d6a4f', ink: '#f6f1e1', accent: '#e9c46a', motif: 'pennant' },
-        theme: 'nordic',
+        theme: 'skane',
         south: true,
         exag: 1.5,
         bbox: [12.74, 56.39, 12.84, 56.44],
@@ -48,7 +49,7 @@ export const CLUBS = {
         place: 'Falsterbonäset',
         region: 'Skåne',
         flag: { cloth: '#c8102e', ink: '#ffffff', accent: '#ffffff', motif: 'waves' },
-        theme: 'nordic',
+        theme: 'falsterbo',
         south: true,
         exag: 2,
         bbox: [12.79, 55.37, 12.86, 55.41],
@@ -70,7 +71,7 @@ export const CLUBS = {
         place: 'Norra banan, Tylösand',
         region: 'Halland',
         flag: { cloth: '#0b3d2e', ink: '#f2e6c9', accent: '#d9a441', motif: 'stripes' },
-        theme: 'nordic',
+        theme: 'tylosand',
         south: true,
         exag: 1.5,
         bbox: [12.69, 56.62, 12.78, 56.67],
@@ -92,7 +93,7 @@ export const CLUBS = {
         place: 'Hemmeslöv, Båstad',
         region: 'Skåne',
         flag: { cloth: '#b5212e', ink: '#ffffff', accent: '#7cb342', motif: 'pennant' },
-        theme: 'nordic',
+        theme: 'skane',
         south: true,
         exag: 1.5,               // Båstad's, on the same ridge
         // OSM has the outline and three ponds but no holes: the trace is
@@ -112,7 +113,7 @@ export const CLUBS = {
         place: 'Karpa, Båstad',
         region: 'Skåne',
         flag: { cloth: '#1f4e3d', ink: '#ffffff', accent: '#d4a017', motif: 'pennant' },
-        theme: 'nordic',
+        theme: 'bjare',
         south: true,
         exag: 1.5,               // Båstad's, on the same peninsula
         // Twelve holes, not in OSM at all: the trace is the club's course

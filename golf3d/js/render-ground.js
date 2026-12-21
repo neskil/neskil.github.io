@@ -1,0 +1,1634 @@
+/* The ground itself: pads cut to shape, sculpted terrain, the fins along a
+   lawn's open edge and the shallows round an island. */
+(function (G3) {
+    'use strict';
+
+    var P = G3.physics;
+    var TX = G3.textures;
+    var DW = G3.draw;
+    var R = DW.R;
+
+    // Used by the other drawing files.
+    DW.discLift = discLift;
+    DW.estateEdges = estateEdges;
+    DW.fenceDist = fenceDist;
+    DW.countryLine = countryLine;
+    DW.addFins = addFins;
+    DW.addPad = addPad;
+
+    /* ── shaped pads ────────────────────────────────────────────────────
+
+       Two pad shapes the older courses never needed, both of them for
+       Whinstone Links, and both drawn from the same two questions the solver
+       asks the ground: how high is it here, and what shape is its footprint.
+       Nothing below re-derives a height — every vertex is `padHeight`, so the
+       picture and the simulation cannot drift apart on a hillside any more
+       than they can on a ramp.
+
+         a disc     an outline that is a circle rather than a rectangle. Built
+                    as an extruded shape, which is the same code the cup's own
+                    pad has always used, so a round green punches its hole
+                    exactly as a square one does.
+         terrain    a rectangle whose top is subdivided and pushed up and down
+                    by `padHeight`, with a skirt round its outline. This is the
+                    rolling ground.
+
+       The grass over a piece of terrain is the *same geometry* as the terrain,
+       cloned and lifted, rather than a second surface sampled from the same
+       height field. That is not a saving, it is a correctness rule. Sampled
+       independently at a coarser step the mat cuts the corner off every hump
+       it crosses — sinking into the ground on the convex half and floating off
+       it on the concave half — and a hillside comes out streaked with bright
+       crescents where the two surfaces cross. Cloned, they cannot disagree,
+       because there is only one surface.
+
+       Which makes TERRAIN_RES the one judgement call: it is paid seven times
+       over on every pad, so it is a metre and a bit rather than the half metre
+       the ground alone would like. A dune is five to eleven units across, so
+       that is still ten segments and more over the interesting part of one,
+       and nothing on the course shows a facet. */
+    var TERRAIN_RES = 1.0;
+    // A disc green is laid *into* the ground at the same height, so its top
+    // face and the terrain's are coplanar. A hair of lift is what stops the
+    // two z-fighting over the whole green; it is a third of a millimetre at
+    // the scale of the ball and no ball has ever noticed it.
+    var INLAY_LIFT = DW.INLAY_LIFT = 0.012;
+    /* What a round pad is drawn lifted by. Every disc gets the hair; one
+       laid into another round one (a rug on the ice of a hexagonal rink, on
+       a green hexagon) says which `layer` it is, and gets a hair more for
+       each, or the two coplanar tops flicker against each other. */
+    function discLift(pad) {
+        /* A Home Turf bunker is drawn flush (a hair, so `|| INLAY_LIFT` keeps
+           it): the ground under it is cut away in the shader (SAND_TEST), so
+           there is nothing to fight, and at life size the hair is 6.6 cm —
+           the sand stood up off the turf as a raised plate where a bunker's
+           grass should stand over the sand at its edge. */
+        if (pad.kind === 'sand' && R.sandFlush) return SAND_LIFT;
+        return pad.r ? INLAY_LIFT * (1 + (pad.layer || 0)) : 0;
+    }
+    var SAND_LIFT = 0.0004;
+
+    // The outline of a pad, as world-space points, going round once. Used for
+    // the skirt below and nowhere else — everything that needs the *inside*
+    // of a pad asks physics.
+    function padOutline(pad, step) {
+        var pts = [], i, n, a;
+        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
+        if (pad.lane) return P.laneOutline(pad.lane, Math.min(step, 0.25));
+        if (pad.mask) return pad.rings[0];
+        if (pad.r) {
+            n = Math.max(24, Math.ceil(2 * Math.PI * pad.r / step));
+            for (i = 0; i < n; i++) {
+                a = i / n * Math.PI * 2;
+                var rr = P.padRadius(pad, a);
+                pts.push([cx + Math.cos(a) * rr, cz + Math.sin(a) * rr]);
+            }
+            return pts;
+        }
+        /* A mown pad is walked the same way round as a rectangle — along its
+           near end, up its east side, back along its far end, down its west —
+           with the two sides sampled finely enough that the earth wall under
+           them follows the curve rather than cutting its corners. */
+        if (pad.west || pad.east) {
+            n = Math.max(2, Math.ceil(pad.d / Math.min(step, 0.5)));
+            var wv = [], ev = [], z, ed, q;
+            for (i = 0; i <= n; i++) {
+                z = pad.z + pad.d * i / n;
+                ed = edgesAt(pad, z);
+                wv.push([ed[0], z]);
+                ev.push([ed[1], z]);
+            }
+            var across = function (p0, p1) {
+                var m = Math.max(1, Math.round(Math.abs(p1[0] - p0[0]) / step));
+                for (q = 0; q < m; q++) pts.push([p0[0] + (p1[0] - p0[0]) * q / m, p0[1]]);
+            };
+            across(wv[0], ev[0]);
+            for (i = 0; i < n; i++) pts.push(ev[i]);
+            across(ev[n], wv[n]);
+            for (i = n; i > 0; i--) pts.push(wv[i]);
+            return pts;
+        }
+        var sides = [
+            [pad.x, pad.z, pad.x + pad.w, pad.z],
+            [pad.x + pad.w, pad.z, pad.x + pad.w, pad.z + pad.d],
+            [pad.x + pad.w, pad.z + pad.d, pad.x, pad.z + pad.d],
+            [pad.x, pad.z + pad.d, pad.x, pad.z]
+        ];
+        if (pad.round) return roundedOutline(pad, step);
+        for (i = 0; i < sides.length; i++) {
+            var s0 = sides[i];
+            var len = Math.hypot(s0[2] - s0[0], s0[3] - s0[1]);
+            n = Math.max(1, Math.round(len / step));
+            for (var k = 0; k < n; k++) {
+                var t = k / n;
+                pts.push([s0[0] + (s0[2] - s0[0]) * t, s0[1] + (s0[3] - s0[1]) * t]);
+            }
+        }
+        return pts;
+    }
+
+    /* A rounded rectangle (courses.roundCorners), walked the way padOutline
+       walks a square one — near end, east side, far end, west side — with
+       each rounded corner as an arc of its own rather than as the corner
+       points squashed on to it. */
+    function roundedOutline(pad, step) {
+        var c = pad.round, pts = [], i, k, n, r, t;
+        var x0 = pad.x, z0 = pad.z, x1 = pad.x + pad.w, z1 = pad.z + pad.d;
+        // Each corner in walking order: where it is, its radius, and the
+        // bearing its arc starts at (atan2 of z, x about its centre).
+        var corners = [[x0, z0, c.sw || 0, Math.PI], [x1, z0, c.se || 0, Math.PI * 1.5],
+                       [x1, z1, c.ne || 0, 0], [x0, z1, c.nw || 0, Math.PI / 2]];
+        var ch = pad.cham || {}, cham = [ch.sw, ch.se, ch.ne, ch.nw];
+        for (i = 0; i < 4; i++) {
+            var cn = corners[i], nx = corners[(i + 1) % 4];
+            r = cn[2];
+            if (r && cham[i]) {
+                // Cut at forty-five degrees (pad.cham): the chord between the
+                // arc's two ends, walked at the outline's own step.
+                var sxn = cn[0] === x0 ? 1 : -1, szn = cn[1] === z0 ? 1 : -1;
+                // From the point on the side arriving to the point on the side leaving.
+                var p0 = i % 2 === 0 ? [cn[0], cn[1] + szn * r] : [cn[0] + sxn * r, cn[1]];
+                var p1 = i % 2 === 0 ? [cn[0] + sxn * r, cn[1]] : [cn[0], cn[1] + szn * r];
+                n = Math.max(1, Math.ceil(r * Math.SQRT2 / Math.min(step, 0.3)));
+                for (k = 0; k < n; k++) pts.push([p0[0] + (p1[0] - p0[0]) * k / n, p0[1] + (p1[1] - p0[1]) * k / n]);
+            } else if (r) {
+                var ox = cn[0] + (cn[0] === x0 ? r : -r), oz = cn[1] + (cn[1] === z0 ? r : -r);
+                n = Math.max(4, Math.ceil(r * Math.PI / 2 / Math.min(step, 0.15)));
+                for (k = 0; k < n; k++) {
+                    t = cn[3] + Math.PI / 2 * k / n;
+                    pts.push([ox + Math.cos(t) * r, oz + Math.sin(t) * r]);
+                }
+            } else {
+                pts.push([cn[0], cn[1]]);
+            }
+            // …then the straight between this corner's curve and the next's.
+            var ax = cn[0], az = cn[1], bx = nx[0], bz = nx[1];
+            var len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
+            var from = r, to = len - nx[2];
+            n = Math.max(1, Math.round((to - from) / step));
+            for (k = 0; k < n; k++) {
+                t = from + (to - from) * k / n;
+                pts.push([ax + ux * t, az + uz * t]);
+            }
+        }
+        return pts;
+    }
+
+    /* Where a point in a pad's rectangle is pulled to by its rounded
+       corners: unchanged if it is on the ground, and radially on to the arc
+       if it is in the corner the curve gave up. The terrain grid goes through
+       this so a contoured pad's edge is the curve and not a staircase. */
+    function ontoRound(pad, x, z, out) {
+        var c = pad.round, west = x < pad.x + pad.w / 2, south = z < pad.z + pad.d / 2;
+        var r = south ? (west ? c.sw : c.se) : (west ? c.nw : c.ne);
+        out[0] = x; out[1] = z;
+        if (!r) return out;
+        var ox = west ? pad.x + r : pad.x + pad.w - r, oz = south ? pad.z + r : pad.z + pad.d - r;
+        var dx = x - ox, dz = z - oz;
+        if ((west ? dx > 0 : dx < 0) || (south ? dz > 0 : dz < 0)) return out;
+        if (pad.cham && pad.cham[(south ? 's' : 'n') + (west ? 'w' : 'e')]) {
+            // A chamfer: slid square on to the cut, the way the arc pulls radially.
+            var ux = Math.abs(dx), uz = Math.abs(dz), over = (ux + uz - r) / 2;
+            if (over <= 0) return out;
+            out[0] = ox + Math.sign(dx) * (ux - over); out[1] = oz + Math.sign(dz) * (uz - over);
+            return out;
+        }
+        var l = Math.hypot(dx, dz);
+        if (l <= r) return out;
+        out[0] = ox + dx / l * r; out[1] = oz + dz / l * r;
+        return out;
+    }
+
+    /* The wall of earth under a piece of terrain: one quad per outline segment,
+       from the ground down to `base`. A box would not do — the top of a box is
+       flat and the whole point of this pad is that its top is not. */
+    function skirtGeometry(pad, base, cx, cy, cz) {
+        var pts = padOutline(pad, TERRAIN_RES * 2);
+        var n = pts.length;
+        var pos = new Float32Array(n * 6 * 3);
+        var i, j = 0, a, b, ay, by;
+        for (i = 0; i < n; i++) {
+            a = pts[i]; b = pts[(i + 1) % n];
+            ay = P.padHeight(pad, a[0], a[1]) - cy;
+            by = P.padHeight(pad, b[0], b[1]) - cy;
+            var ax = a[0] - cx, az = a[1] - cz, bx = b[0] - cx, bz = b[1] - cz;
+            // Two triangles, wound so the outside faces out.
+            pos[j++] = ax; pos[j++] = ay; pos[j++] = az;
+            pos[j++] = bx; pos[j++] = base; pos[j++] = bz;
+            pos[j++] = bx; pos[j++] = by; pos[j++] = bz;
+            pos[j++] = ax; pos[j++] = ay; pos[j++] = az;
+            pos[j++] = ax; pos[j++] = base; pos[j++] = az;
+            pos[j++] = bx; pos[j++] = base; pos[j++] = bz;
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.computeVertexNormals();
+        return geo;
+    }
+
+    /* Cut the ground away under anything laid into it.
+
+       An inlay — a round green, a bunker — sits a hair above the terrain and
+       is opaque, so at first glance the ground beneath it cannot matter. It
+       does, twice. The terrain grows grass, and a stack of blades a sixth of a
+       unit tall goes straight up through a bunker that is only twelve
+       millimetres above it: sand with a lawn on it. And the cup is a hole
+       punched through the green, so the ground behind that hole is what you
+       see when you look into it — an unbroken sheet of turf where the hole
+       should be, which is a green with no hole in it at all.
+
+       The ground and the grass on it want opposite rules, and get them.
+
+       The *ground* loses only triangles that are entirely under an inlay,
+       because it must not leave a gap: cut it any harder and there is a ragged
+       hole of open sky a grid cell wide around every green on the course. What
+       survives inside the rim is hidden under the disc, so it costs nothing.
+
+       The *grass* may not keep a single blade inside one, because it is a
+       sixth of a unit tall and the disc is twelve millimetres up: one
+       surviving triangle is a tuft standing in the sand. It used to lose every
+       triangle with so much as a corner under an inlay, and that left a grid
+       cell of bare ground all the way round every green and every bunker on
+       the course — a pale, stair-stepped ring, cut to the terrain grid rather
+       than to the thing it was supposed to be a collar for. It read as a
+       mistake because it was one: the shape of it came from the mesh and not
+       from the hole.
+
+       So the grass is *conformed* to the outline instead. A triangle wholly
+       inside an inlay goes, as before; a triangle that straddles the rim keeps
+       its place and has each corner that fell inside pulled out onto the
+       outline itself — radially, and back onto the ground's own height field
+       at its new spot, so the mat still lies on the ground it grew from. The
+       mesh is indexed, so a corner moved for one triangle moves for every
+       triangle that shares it and the mat cannot tear. What comes out is grass
+       that stops exactly where the green starts, on the same curve the disc is
+       drawn from and with no ground showing between the two. */
+    var COVER_STEPS = 8, COVER_INSET = 0.04;
+    function cutUnder(geo, cover, cx, cz, any, pad, cy) {
+        var pos = geo.attributes.position, idx = geo.index;
+        if (!idx || !cover.length) return geo;
+        // One-based inlay indices. A surveyed estate can exceed 255 discs.
+        // Wrapping them pulls bank vertices towards a different fairway.
+        var inside = new Uint16Array(pos.count), i, j;
+        for (i = 0; i < pos.count; i++) {
+            for (j = 0; j < cover.length; j++) {
+                if (P.padContains(cover[j], cx + pos.getX(i), cz + pos.getZ(i))) {
+                    inside[i] = j + 1;
+                    break;
+                }
+            }
+        }
+        var keep = [], stays = new Uint8Array(pos.count), a, b, c, n;
+        // Under a disc and clear of its rim: the disc is drawn as a polygon,
+        // whose sides fall a little inside the curve physics uses.
+        function inCover(x, z) {
+            for (var k = 0; k < cover.length; k++) {
+                var d = cover[k], wx = cx + x, wz = cz + z;
+                if (d.r) {
+                    var dx = wx - d.x - d.w / 2, dz = wz - d.z - d.d / 2, l = Math.sqrt(dx * dx + dz * dz) || 1;
+                    wx += dx / l * COVER_INSET; wz += dz / l * COVER_INSET;
+                }
+                if (P.padContains(d, wx, wz)) return true;
+            }
+            return false;
+        }
+        // Every point of a fine lattice over the triangle under some disc.
+        // The middle and the edge midpoints alone missed the notch where two
+        // discs meet, which left slits of open sky beside fairways.
+        function covered(a, b, c) {
+            var ax = pos.getX(a), az = pos.getZ(a), bx = pos.getX(b), bz = pos.getZ(b);
+            var qx = pos.getX(c), qz = pos.getZ(c), n = COVER_STEPS, u, v, w;
+            for (u = 0; u <= n; u++) {
+                for (v = 0; v <= n - u; v++) {
+                    w = n - u - v;
+                    if (!inCover((ax * u + bx * v + qx * w) / n, (az * u + bz * v + qz * w) / n)) return false;
+                }
+            }
+            return true;
+        }
+        // All of it inside one disc's inner circle: no lattice needed.
+        function deep(a, b, c) {
+            var d = cover[inside[a] - 1];
+            if (!d.r || inside[a] !== inside[b] || inside[b] !== inside[c]) return false;
+            var r = Math.min(d.rIn || 0, d.r) - COVER_INSET, ox = d.x + d.w / 2 - cx, oz = d.z + d.d / 2 - cz;
+            return [a, b, c].every(function (i) {
+                var dx = pos.getX(i) - ox, dz = pos.getZ(i) - oz;
+                return r > 0 && dx * dx + dz * dz <= r * r;
+            });
+        }
+        for (i = 0; i < idx.count; i += 3) {
+            a = idx.getX(i); b = idx.getX(i + 1); c = idx.getX(i + 2);
+            n = !!inside[a] + !!inside[b] + !!inside[c];
+            // Three corners inside different mowing discs can still span
+            // uncovered rough between them. Keep the solid ground underneath
+            // only where the triangle really reaches past the discs. Kept
+            // under an overlap, its long flat face poked through the turf as
+            // a dark patch (Sveg 5's approach).
+            // One disc's waved rim is not convex either, so the same goes for
+            // three corners in the same disc.
+            if (n === 3 && (any || !R.estateEdges || deep(a, b, c) || covered(a, b, c))) continue;
+            keep.push(a, b, c);
+            stays[a] = stays[b] = stays[c] = 1;
+        }
+        geo.setIndex(keep);
+        /* And then the corners that stayed while standing inside something —
+           in a second pass, so that a vertex is moved once whichever of its
+           triangles is walked first, and so that the walk above sees every
+           triangle in the shape it was built with. */
+        if (any) {
+            for (i = 0; i < pos.count; i++) {
+                if (inside[i] && stays[i]) {
+                    conform(pos, i, cover[inside[i] - 1], cx, cz, pad, cy);
+                }
+            }
+            pos.needsUpdate = true;
+        }
+        return geo;
+    }
+
+    /* One vertex of the grass mat, pushed out of an inlay and onto its edge.
+
+       Straight out from the inlay's middle, which is not quite the nearest
+       point on a waved outline but is within a millimetre of it at the depth
+       of wave a green carries — and unlike the nearest point it cannot fold
+       two neighbouring vertices onto the same place. The height comes back
+       off the pad the mat belongs to, because the vertex has moved across
+       ground that rolls. */
+    function conform(pos, i, inlay, cx, cz, pad, cy) {
+        // A square strip laid in (a tour fairway) has no radius to be pulled
+        // on to — padRadius of one is NaN — so its edge is left ragged by half
+        // a cell, under the strip.
+        if (!inlay.r) return;
+        var qx = inlay.x + inlay.w / 2, qz = inlay.z + inlay.d / 2;
+        var dx = cx + pos.getX(i) - qx, dz = cz + pos.getZ(i) - qz;
+        var d = Math.hypot(dx, dz);
+        var ang = d > 1e-6 ? Math.atan2(dz, dx) : 0;
+        var rr = P.padRadius(inlay, ang);
+        var wx = qx + Math.cos(ang) * rr, wz = qz + Math.sin(ang) * rr;
+        pos.setX(i, wx - cx);
+        pos.setZ(i, wz - cz);
+        if (pad) pos.setY(i, P.padHeight(pad, wx, wz) - cy);
+    }
+
+    /* One axis of the terrain grid, as a list of coordinates rather than a
+       segment count — which is the whole reason this is not PlaneGeometry any
+       more. A pad that holds the cup needs a square hole in it for the cup's
+       own patch, and a hole cut at the nearest grid line is a hole in the
+       wrong place. Insert the cut's two edges into the coordinate list and
+       drop the grid lines between them, and the hole comes out exactly where
+       it was asked for with the quads around it still meeting it corner to
+       corner. */
+    function axis(a, b, res, cut, spans) {
+        var n = Math.max(1, Math.round((b - a) / res)), i, k, t, v = [];
+        for (i = 0; i <= n; i++) {
+            t = a + (b - a) * i / n;
+            if (cut && t > cut[0] - 1e-4 && t < cut[1] + 1e-4) continue;
+            v.push(t);
+        }
+        if (spans) {
+            for (k = 0; k < spans.length; k++) {
+                var s0 = Math.max(a, spans[k][0]), s1 = Math.min(b, spans[k][1]);
+                if (s1 - s0 < 1e-3) continue;
+                var sn = Math.max(1, Math.round((s1 - s0) / spans[k][2]));
+                for (i = 0; i <= sn; i++) {
+                    t = s0 + (s1 - s0) * i / sn;
+                    if (cut && t > cut[0] - 1e-4 && t < cut[1] + 1e-4) continue;
+                    v.push(t);
+                }
+            }
+        }
+        if (cut) v.push(cut[0], cut[1]);
+        v.sort(function (p, q) { return p - q; });
+        if (spans) {
+            var out = [v[0]];
+            for (i = 1; i < v.length; i++) if (v[i] - out[out.length - 1] > 1e-3) out.push(v[i]);
+            if (out[out.length - 1] < b - 1e-4) out.push(b);
+            return out;
+        }
+        return v;
+    }
+
+    /* Where a pad's sides are at a given z: its own cell, unless one side is
+       a mown line (courses.mow), in which case physics says where — the one
+       function the ball asks as well, so the grass stops where the fairway
+       does. */
+    function edgesAt(pad, z) {
+        return [pad.west ? P.mowEdge(pad.west, z) : pad.x,
+                pad.east ? P.mowEdge(pad.east, z) : pad.x + pad.w];
+    }
+
+    /* The grid of a mown pad, row by row, stretched between its two edges.
+
+       The columns are still the cell's own — what is moved is each row of
+       vertices, squeezed or spread so its first and last land exactly on the
+       edges at that z. That keeps the grid a grid (no triangle collapses to a
+       line, so the normals are the ground's) and makes the edge exact at
+       every row, which is also the row the pad on the other side samples, so
+       the two meet vertex for vertex.
+
+       The cup's square is the one thing that may not move: the grid has a
+       hole cut for it at fixed columns and a patch stitched into that hole.
+       So the squeeze is done either side of it and the columns through it are
+       left where they are. A mown line never comes within a patch of a pin —
+       there is a green over every cup on a mown hole — and if one did, the
+       edge gives way rather than the hole, a few centimetres under a green
+       where nothing is drawn on top of the ground but grass. */
+    function mownFit(pad, xs, zs, cx, cz, cut) {
+        if (!pad.west && !pad.east) return null;
+        var nx = xs.length, x0 = xs[0], x1 = xs[nx - 1], lo = [], hi = [], j, e;
+        var ca = cut ? cut.x - cut.h : 0, cb = cut ? cut.x + cut.h : 0;
+        for (j = 0; j < zs.length; j++) {
+            e = edgesAt(pad, cz + zs[j]);
+            lo.push(cut ? Math.min(e[0] - cx, ca - 0.05) : e[0] - cx);
+            hi.push(cut ? Math.max(e[1] - cx, cb + 0.05) : e[1] - cx);
+        }
+        return function (i, j) {
+            var x = xs[i];
+            if (!cut) return lo[j] + (x - x0) / (x1 - x0) * (hi[j] - lo[j]);
+            if (x <= ca) return ca - x0 < 1e-6 ? lo[j] : lo[j] + (x - x0) / (ca - x0) * (ca - lo[j]);
+            if (x >= cb) return x1 - cb < 1e-6 ? hi[j] : cb + (x - cb) / (x1 - cb) * (hi[j] - cb);
+            return x;
+        };
+    }
+
+    /* A rectangle of ground, subdivided and pushed into shape by the same
+       function the ball stands on — with a square missing from it where the
+       cup goes, if this is the pad the cup is cut into.
+
+       Indexed, because the ground is meant to be smooth: `computeVertexNormals`
+       on a shared vertex averages the faces that meet there, and on a
+       non-indexed grid every triangle would get its own normal and a dune
+       would come out looking like a pile of shards. */
+    // Grid tiles meet at full edges. Tee and stream refinements subdivide
+    // just one side of an edge, leaving open cracks if the coarser neighbour
+    // spans that elevation change with a single straight triangle.
+    function tileAxes(pad, res, cx, cz, cut) {
+        var xSpans = pad.refine ? pad.refine.map(function (r) { return [r.x0 - cx, r.x1 - cx, r.res]; }) : null;
+        var zSpans = pad.refine ? pad.refine.map(function (r) { return [r.z0 - cz, r.z1 - cz, r.res]; }) : null;
+        return {
+            xs: axis(-pad.w / 2, pad.w / 2, res, cut && [cut.x - cut.h, cut.x + cut.h], xSpans),
+            zs: axis(-pad.d / 2, pad.d / 2, pad.resZ || res, cut && [cut.z - cut.h, cut.z + cut.h], zSpans)
+        };
+    }
+    function estateEdges(pads) {
+        var data = new Map(), at = new Map();
+        function key(x, z) { return x.toFixed(5) + ',' + z.toFixed(5); }
+        pads.forEach(function (p) {
+            if (p.r || p.inlay || !p.field || !p.field[0] || !p.field[0].grid) return;
+            var grid = tileAxes(p, terrainRes(p), p.x + p.w / 2, p.z + p.d / 2, null);
+            data.set(p, grid);
+            at.set(key(p.x, p.z), grid);
+        });
+        // Split only boundary triangles. Propagating every stream sample
+        // across the whole row and column multiplies Tyresö's vertices by 11.
+        function missing(local, other) {
+            var extra = [], j = 0;
+            for (var i = 0; i + 1 < local.length; i++) {
+                while (j < other.length && other[j] < local[i + 1] - 1e-6) {
+                    if (other[j] > local[i] + 1e-6) (extra[i] || (extra[i] = [])).push(other[j]);
+                    j++;
+                }
+            }
+            return extra;
+        }
+        data.forEach(function (g, p) {
+            var east = at.get(key(p.x + p.w, p.z)), north = at.get(key(p.x, p.z + p.d));
+            if (east) {
+                g.east = missing(g.zs, east.zs);
+                east.west = missing(east.zs, g.zs);
+            }
+            if (north) {
+                g.north = missing(g.xs, north.xs);
+                north.south = missing(north.xs, g.xs);
+            }
+        });
+        return data;
+    }
+
+    function terrainGeometry(pad, res, cx, cy, cz, cut, cover, anyCut) {
+        var edges = !cut && R.estateEdges && R.estateEdges.get(pad);
+        var grid = edges || tileAxes(pad, res, cx, cz, cut);
+        var xs = grid.xs, zs = grid.zs;
+        var nx = xs.length, nz = zs.length;
+        var pos = new Float32Array(nx * nz * 3);
+        var uv = new Float32Array(nx * nz * 2);
+        var idx = [], i, j, k, x, fit = mownFit(pad, xs, zs, cx, cz, cut);
+
+        var extra = [];
+        function vertex(x, z) {
+            var index = nx * nz + extra.length / 3;
+            extra.push(x, P.padHeight(pad, cx + x, cz + z) - cy, z);
+            return index;
+        }
+        function splitEdgeCell() {
+            var west = i === 0 && edges.west && edges.west[j];
+            var north = j === nz - 2 && edges.north && edges.north[i];
+            var east = i === nx - 2 && edges.east && edges.east[j];
+            var south = j === 0 && edges.south && edges.south[i];
+            if (!west && !north && !east && !south) return false;
+            var mid = vertex((xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2);
+            var last = a, t;
+            function to(next) { idx.push(last, next, mid); last = next; }
+            if (west) for (t = 0; t < west.length; t++) to(vertex(xs[i], west[t]));
+            to(b);
+            if (north) for (t = 0; t < north.length; t++) to(vertex(north[t], zs[j + 1]));
+            to(c);
+            if (east) for (t = east.length - 1; t >= 0; t--) to(vertex(xs[i + 1], east[t]));
+            to(d);
+            if (south) for (t = south.length - 1; t >= 0; t--) to(vertex(south[t], zs[j]));
+            to(a);
+            return true;
+        }
+        var rp = [0, 0], zz;
+        for (i = 0; i < nx; i++) {
+            for (j = 0; j < nz; j++) {
+                k = i * nz + j;
+                x = fit ? fit(i, j) : xs[i];
+                zz = zs[j];
+                // A rounded corner bends the grid on to its curve.
+                if (pad.round) {
+                    ontoRound(pad, cx + x, cz + zz, rp);
+                    x = rp[0] - cx; zz = rp[1] - cz;
+                }
+                pos[k * 3] = x;
+                pos[k * 3 + 1] = P.padHeight(pad, cx + x, cz + zz) - cy;
+                pos[k * 3 + 2] = zz;
+            }
+        }
+        for (i = 0; i < nx - 1; i++) {
+            for (j = 0; j < nz - 1; j++) {
+                if (cut &&
+                    xs[i] >= cut.x - cut.h - 1e-4 && xs[i + 1] <= cut.x + cut.h + 1e-4 &&
+                    zs[j] >= cut.z - cut.h - 1e-4 && zs[j + 1] <= cut.z + cut.h + 1e-4) continue;
+                var a = i * nz + j, b = i * nz + j + 1;
+                var c = (i + 1) * nz + j + 1, d = (i + 1) * nz + j;
+                if (edges && splitEdgeCell()) continue;
+                // Wound so the face looks up: see the note on the plane's own
+                // rotation above — a triangle going round this way in x/z has
+                // its normal along +y.
+                idx.push(a, b, c, a, c, d);
+            }
+        }
+
+        if (extra.length) {
+            var joined = new Float32Array(pos.length + extra.length);
+            joined.set(pos);
+            joined.set(extra, pos.length);
+            pos = joined;
+            uv = new Float32Array(pos.length / 3 * 2);
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        geo.setIndex(idx);
+        // …and then take out whatever is laid into this pad. Two cuts on one
+        // grid: the square for the cup's own patch is a hole in the *index*
+        // built above, and this is the same idea applied to the inlays.
+        if (cover) cutUnder(geo, cover, cx, cz, anyCut, pad, cy);
+        geo.computeVertexNormals();
+        fieldNormals(geo, pad, cx, cz);
+        return geo;
+    }
+
+    /* Light a real estate's laser ground by the ground, not by the mesh.
+
+       The scan is a grid of samples a few metres apart, read back bilinearly,
+       and the mesh drawn over it is coarser still in play. Normals averaged
+       from those triangles keep every crease, and each tile averages only its
+       own faces, so the edges between tiles showed as seams: on Sveg the
+       ground read as polygons (the owner, 2026-12-15). Here each vertex takes
+       the slope of the height field itself across one sample either side.
+       That is continuous from tile to tile and smooths the facets, while the
+       surface the ball rolls on stays exactly where it was. */
+    function fieldNormals(geo, pad, cx, cz, any) {
+        if (!R.estateEdges) return;
+        var grid = pad.field && pad.field[0] && pad.field[0].grid;
+        if (!grid && !pad.fairwayPaint && !any) return;
+        var e = grid ? grid.d : 0.5;
+        var pos = geo.attributes.position, nor = geo.attributes.normal, i, x, z, gx, gz, l;
+        for (i = 0; i < pos.count; i++) {
+            x = cx + pos.getX(i); z = cz + pos.getZ(i);
+            gx = (P.padHeight(pad, x + e, z) - P.padHeight(pad, x - e, z)) / (2 * e);
+            gz = (P.padHeight(pad, x, z + e) - P.padHeight(pad, x, z - e)) / (2 * e);
+            if (!isFinite(gx) || !isFinite(gz)) continue;
+            l = Math.sqrt(gx * gx + 1 + gz * gz);
+            nor.setXYZ(i, -gx / l, 1 / l, -gz / l);
+        }
+        nor.needsUpdate = true;
+    }
+
+    // How far a disc's lip reaches out and under (discTerrainGeometry). The
+    // sink also covers ground drawn coarser than the disc beside it.
+    var LIP_OUT = 0.12, LIP_SINK = 0.06;
+
+    /* The top of a disc of ground, as rings and sectors rather than as a grid.
+
+       A dished bunker on Whinstone is a disc pad with humps in it, and a grid
+       clipped to a circle would give it a staircase for a rim — which on the
+       one pad whose whole outline the player can see would be the first thing
+       the eye found. Rings go round the outline instead, so the edge is the
+       edge, and the middle is subdivided finely enough to hold the dish. */
+    function discTerrainGeometry(pad, res, cx, cy, cz) {
+        var r = pad.r;
+        var bumped = pad.bumps && pad.bumps.length > 0;
+        var rings, sect;
+        if (pad.fairwayPaint && pad.res) {
+            // Laser-traced fairway patches carry an explicit grid-matched res;
+            // honor it directly instead of clamping to bunker-lip density.
+            rings = Math.max(3, Math.round(r / res));
+            sect = Math.max(24, Math.round(2 * Math.PI * r / Math.max(res, 0.72)));
+        } else if (pad.kind === 'sand') {
+            rings = Math.max(bumped ? 8 : 4, Math.round(r / Math.min(res, bumped ? 0.22 : 0.4)));
+            sect = Math.min(96, Math.max(56, Math.round(2 * Math.PI * r / Math.min(res, 0.14))));
+        } else {
+            rings = Math.max(bumped ? 5 : 3, Math.round(r / Math.min(res, bumped ? 0.35 : 0.5)));
+            // A waved rim needs sectors of its own: the tightest harmonic on one
+            // is a fifth of a turn, and a rim sampled coarser than that reads as a
+            // polygon rather than as a shape.
+            sect = Math.max(28, Math.round(2 * Math.PI * r /
+                Math.min(res, pad.wave ? 0.3 : 0.6)));
+        }
+        var pos = [], idx = [], i, j, rr, a, px, pz;
+
+        pos.push(0, P.padHeight(pad, cx, cz) - cy, 0);          // the middle
+        for (i = 1; i <= rings; i++) {
+            for (j = 0; j < sect; j++) {
+                a = j / sect * Math.PI * 2;
+                // Every ring is the outline scaled down, so the rim is the
+                // outline itself and the wave on it reaches all the way in
+                // rather than being a ripple on the last ring alone.
+                rr = P.padRadius(pad, a) * i / rings;
+                px = Math.cos(a) * rr; pz = Math.sin(a) * rr;
+                pos.push(px, P.padHeight(pad, cx + px, cz + pz) - cy, pz);
+            }
+        }
+        /* The lip of a lifted disc on a real course: one ring more, turned
+           down into the ground. The disc is drawn a hair over the turf
+           (discLift: 13 cm on a green at life size) and the ground under it
+           is cut away, so from a ball lying below a green the camera looked
+           in under the rim and out at the trees (the owner's screenshot,
+           Sveg 1). Part of the disc rather than a wall of its own, so the
+           grass grows down it: a bare wall read as a white kerb. */
+        var lip = !!R.estateEdges && pad.inlay && pad.kind !== 'sand';
+        // …and not where the rim runs under a green: nothing shows there, and
+        // Sveg 4's fairway hung its lip in the cup.
+        var roofs = (pad.cuts || []).filter(function (p) { return p.kind === 'green'; }), under = [];
+        if (lip) {
+            for (j = 0; j < sect; j++) {
+                a = j / sect * Math.PI * 2;
+                rr = P.padRadius(pad, a) + LIP_OUT;
+                px = Math.cos(a) * rr; pz = Math.sin(a) * rr;
+                pos.push(px, P.padHeight(pad, cx + px, cz + pz) - cy - discLift(pad) - LIP_SINK, pz);
+                under.push(roofs.some(function (g) { return P.padContains(g, cx + px, cz + pz); }));
+            }
+            rings++;
+        }
+        function at(ring, j) { return ring === 0 ? 0 : 1 + (ring - 1) * sect + (j % sect); }
+        for (j = 0; j < sect; j++) idx.push(at(0, 0), at(1, j + 1), at(1, j));
+        for (i = 1; i < rings; i++) {
+            for (j = 0; j < sect; j++) {
+                if (lip && i === rings - 1 && under[j] && under[(j + 1) % sect]) continue;
+                idx.push(at(i, j), at(i, j + 1), at(i + 1, j + 1));
+                idx.push(at(i, j), at(i + 1, j + 1), at(i + 1, j));
+            }
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        // Lit as the level turf it continues, or the lip shows as a dark ring.
+        // Off the triangles' own slope, the rim itself would lean outward too.
+        if (lip || pad.fairwayPaint || (pad.kind === 'sand' && (pad.bumps || pad.field))) fieldNormals(geo, pad, cx, cz, lip);
+        if (pad.kind === 'fairway' && R.surf.traced) DW.fairwayRim(geo, pad, cx, cz);
+        return geo;
+    }
+
+    /* The top of a shaped road (courses.road with a `bank`, or any bumps),
+       as a ribbon rather than a grid: rows square across the road at every
+       step along it, so the edge is the outline physics walks and a banked
+       turn is drawn along the curve it is banked round. Every vertex is
+       padHeight, as everywhere else. A round end is a fan off the middle of
+       the last row, and the stretch of road under an inlay is cut and the
+       grass conformed to it as a grid's is (cutUnder). */
+    function laneTerrainGeometry(pad, res, cx, cy, cz, cover, anyCut) {
+        var L = pad.lane, step = Math.min(res, 0.3), cuts = [], i, j, k, g, n;
+        for (i = 0; i < L.segs.length; i++) {
+            g = L.segs[i];
+            n = Math.max(1, Math.ceil(g.len / step));
+            for (k = 0; k < n; k++) cuts.push(g.s0 + g.len * k / n);
+        }
+        cuts.push(L.length);
+        var m = Math.max(4, 2 * Math.ceil(L.hw / 0.3)), pos = [], idx = [], at = [0, 0, 0, 0], u;
+        function vert(px, pz) {
+            pos.push(px - cx, P.padHeight(pad, px, pz) - cy, pz - cz);
+            return pos.length / 3 - 1;
+        }
+        for (i = 0; i < cuts.length; i++) {
+            P.lanePoint(L, cuts[i], at);
+            for (j = 0; j <= m; j++) {
+                u = L.hw * (2 * j / m - 1);
+                vert(at[0] + at[2] * u, at[1] + at[3] * u);
+            }
+        }
+        // Row i along the road, column j across it towards the + side
+        // (lanePoint's normal), wound so every face looks up.
+        for (i = 0; i < cuts.length - 1; i++) {
+            for (j = 0; j < m; j++) {
+                var a = i * (m + 1) + j, b = a + 1, c = a + m + 2, d = a + m + 1;
+                idx.push(a, c, b, a, d, c);
+            }
+        }
+        if (L.cap0 || L.cap1) {
+            // Far end from the + side round to the - side, near end the other
+            // way, each bulging away from the road (as laneOutline walks them).
+            var q = Math.max(4, Math.ceil(Math.PI * L.hw / step));
+            [[0, -1], [cuts.length - 1, 1]].forEach(function (e) {
+                if (!(e[1] > 0 ? L.cap1 : L.cap0)) return;
+                P.lanePoint(L, cuts[e[0]], at);
+                var f = e[1], row = e[0] * (m + 1), mid = row + m / 2, prev = f > 0 ? row + m : row, t, cur;
+                var nx = at[2] * f, nz = at[3] * f, dx = -at[3] * f, dz = at[2] * f;
+                for (k = 1; k <= q; k++) {
+                    t = Math.PI * k / q;
+                    cur = k === q ? (f > 0 ? row : row + m)
+                        : vert(at[0] + (nx * Math.cos(t) + dx * Math.sin(t)) * L.hw,
+                               at[1] + (nz * Math.cos(t) + dz * Math.sin(t)) * L.hw);
+                    idx.push(mid, cur, prev);
+                    prev = cur;
+                }
+            });
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+        geo.setIndex(idx);
+        if (cover && cover.length) cutUnder(geo, cover, cx, cz, anyCut, pad, cy);
+        geo.computeVertexNormals();
+        return geo;
+    }
+
+    /* The flat square the cup is cut out of, which is what the hole in the
+       grid above is a hole for. It is flat because courses.js promises it is:
+       nothing rolls within CUP_FLAT of a cup, and this patch is well inside
+       that. `bore` is the radius of the hole in it — the cup's own for the
+       ground, a shade wider for the grass, so no blade hangs over the rim. */
+    function cupPatch(cut, y, bore) {
+        var shape = new THREE.Shape();
+        shape.moveTo(cut.x - cut.h, -(cut.z - cut.h));
+        shape.lineTo(cut.x + cut.h, -(cut.z - cut.h));
+        shape.lineTo(cut.x + cut.h, -(cut.z + cut.h));
+        shape.lineTo(cut.x - cut.h, -(cut.z + cut.h));
+        shape.lineTo(cut.x - cut.h, -(cut.z - cut.h));
+        var hole = new THREE.Path();
+        hole.absarc(cut.x, -cut.z, bore, 0, Math.PI * 2, true);
+        shape.holes.push(hole);
+        var geo = new THREE.ShapeGeometry(shape, 36);
+        geo.rotateX(-Math.PI / 2);
+        geo.translate(0, y, 0);
+        return geo;
+    }
+
+    /* The top of a disc pad, as an extruded shape — with the cup punched out
+       of it if this is the pad the cup is cut into. Same construction as
+       punchedSlab above; the only difference is that the outline is an arc. */
+    function discGeometry(pad, thick, cup, holed) {
+        var shape = DW.discShape(pad);
+        if (holed) {
+            var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
+            var hole = new THREE.Path();
+            hole.absarc(cup.x - cx, -(cup.z - cz), R.cupR, 0, Math.PI * 2, true);
+            shape.holes.push(hole);
+        }
+        var geo = new THREE.ExtrudeGeometry(shape, {
+            depth: thick, bevelEnabled: false, curveSegments: 44,
+            // A weathered wall is cut into, so it needs rings to cut.
+            steps: pad.weathered ? Math.min(12, Math.max(1, Math.ceil(thick / 1.1))) : 1
+        });
+        geo.rotateX(-Math.PI / 2);      // lay it flat: extrusion now runs +y
+        geo.translate(0, -thick / 2, 0);// centred on its middle, like the box
+        // (A disc that stands — a green on a pillar, laid over the end of a
+        // road — has a real wall, and keeps the wall's own light.)
+        if (pad.inlay && !pad.stands) levelRim(geo);
+        return geo;
+    }
+
+    /* A canyon wall, weathered (courses.butte marks the pads that want it).
+
+       An extruded disc's wall is a drum: one perfect vertical face all the
+       way round, lit the same from top to bottom, and a butte drawn that way
+       read as a stack of tins however its beds were coloured. A real wall is
+       buttresses and the gullies between them, cut back further where the
+       rock is softer. So the wall is drawn in rings and every ring is pulled
+       *in* from the outline by a recess that is a function of where it is —
+       round the wall and up it — with a narrow deep gully where two waves
+       agree and a shallow one elsewhere. Only ever in, and never at the rim:
+       the outline at the top is the one the ball plays off, and a face that
+       bulged past it would be rock a ball flies through. The recess fades in
+       over the first unit below the rim, so the cap and the wall still meet
+       on the edge they share. Flat-shaded afterwards, which is what puts a lit
+       side and a shadowed side on every buttress. */
+    var WEATHER_DEEP = 0.45;     // the deepest a gully cuts back into a wall
+
+    /* A granite crag's face (courses `facets`, the alpine crags): not a
+       drum with grooves in it but a handful of big planes. A few knots are
+       set round the crag, each cut in from the outline by its own depth (up
+       to a third of the radius), and the face between two knots is the
+       straight chord joining them — a true plane, which the flat shading
+       lights as one. The depths change from one band of height to the next
+       and the face is blended between bands, so the planes lean and the
+       crag steps back where a bed is softer. Never outside the outline (a
+       chord of a convex outline lies inside it, and the result is clamped
+       to it anyway), and never at the rim. */
+    /* `memo` is the wall's: a knot's angle and the outline's radius there,
+       by knot, which every vertex of the face asked for again — four
+       outline walks a vertex, and most of a crag hole's build on a phone.
+       Same numbers, worked out once a knot. */
+    function facetRadius(pad, a, wy, seed, rOut, memo) {
+        var n = 6 + Math.floor(DW.treeHash(seed, 3.1) * 3), step = Math.PI * 2 / n;
+        var u = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / step, i = Math.floor(u);
+        memo = memo || {};
+        function knot(k) {
+            var m = memo[k];
+            if (!m) {
+                var ka = (k + (DW.treeHash(seed + k * 1.7, 9.1) - 0.5) * 0.5) * step;
+                m = memo[k] = { a: ka, r: P.padRadius(pad, ka) };
+            }
+            return m;
+        }
+        function chord(band) {
+            var k0 = knot(i), k1 = knot(i + 1);
+            // the jitter can move a knot past `a`; step back or on one knot.
+            if (a < k0.a - 1e-9 && u - i < 0.5) { k1 = k0; k0 = knot(i - 1); }
+            else if (a > k1.a) { k0 = k1; k1 = knot(i + 2); }
+            var a0 = k0.a, a1 = k1.a;
+            var c0 = 0.03 + 0.3 * DW.treeHash(seed + (((i % n) + n) % n) * 7.3, band * 3.7 + 1.3);
+            var c1 = 0.03 + 0.3 * DW.treeHash(seed + ((((i + 1) % n) + n) % n) * 7.3, band * 3.7 + 1.3);
+            var r0 = k0.r * (1 - c0), r1 = k1.r * (1 - c1);
+            var ax = Math.cos(a0) * r0, az = Math.sin(a0) * r0, bx = Math.cos(a1) * r1, bz = Math.sin(a1) * r1;
+            var ex = bx - ax, ez = bz - az, dx = Math.cos(a), dz = Math.sin(a);
+            var den = dx * ez - dz * ex;
+            if (Math.abs(den) < 1e-9) return rOut;
+            return Math.min(rOut, (ax * ez - az * ex) / den);
+        }
+        var b = wy / 2.2, j = Math.floor(b), v = b - j;
+        v = v * v * (3 - 2 * v);
+        return chord(j) * (1 - v) + chord(j + 1) * v;
+    }
+
+    function weatherWall(geo, pad, thick, cy) {
+        var pos = geo.attributes.position, gs = geo.groups, k, i, end;
+        var seed = pad.x * 0.37 + pad.z * 0.61, memo = {};
+        for (k = 0; k < gs.length; k++) {
+            if (gs[k].materialIndex !== 1) continue;
+            for (i = gs[k].start, end = gs[k].start + gs[k].count; i < end; i++) {
+                var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+                var r = Math.sqrt(x * x + z * z), below = thick / 2 - y;
+                if (r < 1e-6 || below < 1e-4) continue;
+                var a = Math.atan2(z, x), wy = cy - thick / 2 + y, cut;
+                if (pad.facets) {
+                    // Under a crown the flare to the rim is kept short: 0.7 of
+                    // it faced down and drew a dark seam right round the crag.
+                    cut = (r - facetRadius(pad, a, wy, seed, r, memo)) * Math.min(1, below / (pad.crown ? 0.12 : 0.7));
+                } else {
+                    var m1 = Math.max(3, Math.round(r * 1.6)), m2 = Math.max(5, Math.round(r * 3.1));
+                    var f = 0.5 + 0.32 * Math.sin(a * m1 + seed + wy * 0.35) +
+                        0.18 * Math.sin(a * m2 - seed * 1.7 + wy * 0.9 + Math.sin(a * m1 * 2 + seed) * 1.2);
+                    var gully = f < 0.55 ? 0 : f > 0.95 ? 1 : (f - 0.55) / 0.4;
+                    gully = gully * gully * (3 - 2 * gully);
+                    cut = Math.min(WEATHER_DEEP, r * 0.06) * (0.25 * f + 0.75 * gully) * Math.min(1, below / 0.9);
+                }
+                var q = (r - cut) / r;
+                pos.setX(i, x * q);
+                pos.setZ(i, z * q);
+            }
+        }
+        pos.needsUpdate = true;
+        geo.computeVertexNormals();
+    }
+
+    /* A granite top for a crag nobody plays (courses `crown`): the cut
+       face's outline at the rim, then rings drawn in and up, jittered, to a
+       point — so a crag reads as an outcrop rather than a drum with a lid on
+       it. The triangles are physics.crownTris, the same ones the ball meets:
+       since v1.352 the crown is ground, not scenery (physics → "a crag's
+       crown"). Drawn in the cut-earth material, so a theme's strata (and its
+       snowline) run on up it. */
+    function addCrown(group, pad, cy) {
+        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2, tris = P.crownTris(pad), pos = [], i, T;
+        for (i = 0; i < tris.length; i++) {
+            T = tris[i];
+            pos.push(T[0][0], T[0][1], T[0][2], T[1][0], T[1][1], T[1][2], T[2][0], T[2][1], T[2][2]);
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.computeVertexNormals();
+        var mesh = new THREE.Mesh(geo, R.surf.side);
+        mesh.position.set(cx, cy, cz);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+    }
+
+    /* Point an inlay's rim wall at the sky.
+
+       An inlay is flush with the ground it is laid into and is lifted twelve
+       millimetres only so the two do not z-fight, so the band of wall that
+       lift exposes is a rendering artefact rather than a step — and shaded as
+       a wall, with the sun raking across it, twelve millimetres is enough to
+       draw a lit hairline right round every green on the links. The wall is
+       already painted in the surface's own turf (buildSurfaces); giving it the
+       turf's *normal* as well is the other half of the same argument, and it
+       is what makes the seam read as nothing rather than as an edge.
+
+       Nothing is lost by it: a wall this tall carries no shape worth lighting,
+       and the geometry is untouched — a ball still rolls off the rim exactly
+       where it did. */
+    function levelRim(geo) {
+        var groups = geo.groups, nrm = geo.attributes.normal, g, i, end;
+        for (g = 0; g < groups.length; g++) {
+            if (groups[g].materialIndex !== 1) continue;   // the walls, not the cap
+            end = groups[g].start + groups[g].count;
+            for (i = groups[g].start; i < end; i++) nrm.setXYZ(i, 0, 1, 0);
+        }
+        nrm.needsUpdate = true;
+    }
+
+    /* A piece of rolling ground: the subdivided top, and the wall of earth
+       under it. Drawn as two meshes rather than one because the top has to be
+       a grid to follow the humps and the sides have to be a strip to follow
+       the outline, and a box is neither. */
+    /* How much room the cup's flat patch takes, either side of the pin. Kept
+       in step with courses.CUP_PATCH, which is the number tests.html asserts
+       every cup has clear of its own pad edge. */
+    var CUP_PATCH = 0.8;
+
+    // Whether the ground all round a square of half-side h about (x, z) is at y.
+    function levelSquare(pad, x, z, h, y) {
+        var n = 8, i, t;
+        for (i = 0; i <= n; i++) {
+            t = -h + 2 * h * i / n;
+            if (Math.abs(P.padHeight(pad, x + t, z - h) - y) > 0.004 ||
+                Math.abs(P.padHeight(pad, x + t, z + h) - y) > 0.004 ||
+                Math.abs(P.padHeight(pad, x - h, z + t) - y) > 0.004 ||
+                Math.abs(P.padHeight(pad, x + h, z + t) - y) > 0.004) return false;
+        }
+        return true;
+    }
+
+    /* How finely to subdivide a piece of ground — asked of the ground rather
+       than fixed, because the two things that are made of it are three
+       different sizes now.
+
+       TERRAIN_RES was picked for Whinstone, where a dune is five to eleven
+       units across and a metre of grid is ten segments over the interesting
+       part of one. A mini golf lane's contour is a metre across, and the same
+       grid would give it two — a hump drawn as a tent. So the step comes off
+       the smallest hump actually on the pad, three segments to its radius,
+       and it is paid for by every shell over the pad as well as by the ground
+       itself, which is why it is floored rather than left to shrink. */
+    var TERRAIN_MIN = 0.45, TERRAIN_FINE = 0.2;
+
+    function terrainRes(pad) {
+        /* Explicit per-pad resolution first, so a coarse outer fade tile on a
+           baked grid stays light and a fine local pad keeps its detail. */
+        if (pad.res) return Math.max(TERRAIN_FINE, pad.res);
+        // A function surface has no smallest hump to read a scale off, and its
+        // waves are a few units long: a fixed fine grid, at the floor.
+        if (pad.field) return TERRAIN_MIN;
+        var b = pad.bumps, i, least = Infinity;
+        for (i = 0; i < (b || []).length; i++) least = Math.min(least, b[i].r);
+        if (!isFinite(least)) return TERRAIN_RES;
+        return Math.max(TERRAIN_MIN, Math.min(TERRAIN_RES, least / 3));
+    }
+
+    /* Bare rock where carved ground stands too steep to grow anything.
+
+       A cut canyon (`ravine`) has red walls because its walls are skirts —
+       the earth under a pad, drawn in the theme's `side` colour. A carved one
+       (courses.gully) has no skirts in it: its walls are the ground itself,
+       and drawn as ground they are turf on a sixty-degree slope, which reads
+       as a grassy dip rather than as a canyon. So on a pad marked `rock` the
+       terrain is split by how steep each triangle is: past ROCK_NY the
+       triangle leaves the turf mesh for a mesh of its own in the skirt's
+       colour, and leaves the grass shells too. A partition rather than an
+       overlay, so there is nothing coplanar to fight. Scenery only — the
+       ball still plays the pad's own surface on it. */
+    var ROCK_NY = 0.72;          // a face's normal.y below this is rock (~44°)
+
+    function splitSteep(geo) {
+        var idx = geo.index.array, pos = geo.attributes.position, keep = [], steep = [];
+        var a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+        for (var t = 0; t < idx.length; t += 3) {
+            a.fromBufferAttribute(pos, idx[t]);
+            b.fromBufferAttribute(pos, idx[t + 1]);
+            c.fromBufferAttribute(pos, idx[t + 2]);
+            n.subVectors(c, b).cross(a.clone().sub(b)).normalize();
+            (Math.abs(n.y) < ROCK_NY ? steep : keep).push(idx[t], idx[t + 1], idx[t + 2]);
+        }
+        if (!steep.length) return null;
+        geo.setIndex(keep);
+        var out = new THREE.BufferGeometry();
+        out.setAttribute('position', pos);
+        out.setAttribute('normal', geo.attributes.normal);
+        out.setIndex(steep);
+        return out;
+    }
+
+    /* The country past the stakes, drawn as country.
+
+       Every long hole is a rectangle of ground: the rows a hole is written
+       in, grown a dozen units of rough on every side so a ball that crosses
+       the line lands on something. Drawn as rough to the edge, that is a
+       green mat on the heather with a bank round it — the stakes in the
+       middle of a lawn and the lawn stopping in a straight line. So the
+       rough beyond the stakes is drawn in the surround's own ground, the
+       same stuff the bank and the country beyond it are made of, with no
+       grass on it: the slab's edge stops reading because there is nothing
+       different on either side of it, and the change is where the stakes
+       are. Not on the line itself — the rough runs on past the stakes in
+       tongues and comes back in bays, by a noise of where you are, between
+       half a unit and seven and a half out, so the edge of the hole is the
+       shape of the country and not of the fence. Scenery only: the ground is
+       rough either way, and out of bounds is the stakes' business. A
+       partition of the triangles rather than an overlay, like splitSteep,
+       and the grass is cut to the same line. Returns the country's share, or
+       null when there is none. */
+    // How far outside the stakes a point is (0 inside them).
+    function fenceDist(fences, x, z) {
+        var d = Infinity, i, f, dx, dz;
+        for (i = 0; i < fences.length; i++) {
+            f = fences[i];
+            dx = Math.max(f.x - x, 0, x - (f.x + f.w));
+            dz = Math.max(f.z - z, 0, z - (f.z + f.d));
+            d = Math.min(d, Math.sqrt(dx * dx + dz * dz));
+        }
+        return d;
+    }
+    // …and how far out the rough runs before the country takes over there.
+    function countryLine(x, z) {
+        var j = (DW.surNoise(x * 0.09, z * 0.09) - 0.5) * 7 + (DW.surNoise(x * 0.27 + 7, z * 0.27 - 3) - 0.5) * 2.2;
+        return Math.max(0.5, 3.5 + j);
+    }
+    function countryAt(fences, x, z) {
+        var d = fenceDist(fences, x, z);
+        if (d < 0.5) return false;
+        return d > countryLine(x, z);
+    }
+    /* It used to hand out whole triangles by where their middles fell, and
+       on a course whose ground is a coarse grid (Sveg's is a unit a cell,
+       five and a half metres) that was a saw blade: the pale country meeting
+       the rough in straight steps with a corner every few metres (the
+       owner's screenshot: "can we fudge these lines a bit? smooth them").
+       So a triangle the line runs through is now cut along it: the line is
+       found on each edge it crosses, by where the distance past it changes
+       sign, and both halves share the new vertices, so the rough, its grass
+       (cut by the same call on its own bed) and the country meet without a
+       gap. Every attribute the bed carries is carried to the cut. */
+    function splitCountry(geo, hole, cx, cz) {
+        var fences = P.fenceRects(hole);
+        var idx = geo.index.array, pos = geo.attributes.position, n0 = pos.count, keep = [], out = [];
+        var s = new Float32Array(n0), any = false, v, t, x, z;
+        for (v = 0; v < n0; v++) {
+            x = cx + pos.getX(v); z = cz + pos.getZ(v);
+            // Past the line is > 0. Within half a unit of the stakes it is
+            // never country, which countryLine's own floor already gives.
+            s[v] = fenceDist(fences, x, z) - countryLine(x, z);
+            if (s[v] > 0) any = true;
+        }
+        if (!any) return null;
+        // Copy every attribute out to growable arrays, for the cut vertices.
+        var names = Object.keys(geo.attributes), attrs = names.map(function (k) {
+            var a = geo.attributes[k];
+            return { name: k, size: a.itemSize, src: a, data: Array.prototype.slice.call(a.array, 0, a.count * a.itemSize), norm: a.normalized };
+        });
+        var made = {}, count = n0;
+        function cut(a, b) {
+            var key = a < b ? a + '_' + b : b + '_' + a;
+            if (made[key] !== undefined) return made[key];
+            var f = s[a] / (s[a] - s[b]), k, i;
+            for (k = 0; k < attrs.length; k++) {
+                var A = attrs[k], sz = A.size;
+                for (i = 0; i < sz; i++) A.data.push(A.data[a * sz + i] + (A.data[b * sz + i] - A.data[a * sz + i]) * f);
+            }
+            made[key] = count;
+            return count++;
+        }
+        // Sutherland–Hodgman on one triangle, keeping the side `past` wants,
+        // fanned back into triangles.
+        function clip(tri, past, into) {
+            var poly = [], i, a, b, ia, ib;
+            for (i = 0; i < 3; i++) {
+                a = tri[i]; b = tri[(i + 1) % 3];
+                ia = (s[a] > 0) === past; ib = (s[b] > 0) === past;
+                if (ia) poly.push(a);
+                if (ia !== ib) poly.push(cut(a, b));
+            }
+            for (i = 1; i + 1 < poly.length; i++) into.push(poly[0], poly[i], poly[i + 1]);
+        }
+        for (t = 0; t < idx.length; t += 3) {
+            var tri = [idx[t], idx[t + 1], idx[t + 2]];
+            var p0 = s[tri[0]] > 0, p1 = s[tri[1]] > 0, p2 = s[tri[2]] > 0;
+            if (p0 && p1 && p2) out.push(tri[0], tri[1], tri[2]);
+            else if (!p0 && !p1 && !p2) keep.push(tri[0], tri[1], tri[2]);
+            else { clip(tri, false, keep); clip(tri, true, out); }
+        }
+        if (!out.length) return null;
+        if (count > n0) {
+            attrs.forEach(function (A) {
+                var Ctor = A.src.array.constructor, arr = new Ctor(A.data);
+                geo.setAttribute(A.name, new THREE.BufferAttribute(arr, A.size, A.norm));
+            });
+            pos = geo.attributes.position;
+        }
+        geo.setIndex(keep);
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', pos);
+        if (geo.attributes.normal) g.setAttribute('normal', geo.attributes.normal);
+        if (geo.attributes.uv) g.setAttribute('uv', geo.attributes.uv.clone());
+        g.setIndex(out);
+        return g;
+    }
+
+    /* The fins along a lawn's open edges.
+
+       A pad's grass is a stack of flat shells, which from above is turf and
+       from the side is what it is: a row of parallel sheets, ending in a
+       hard line one over the other at the edge of a raised green or a tour
+       island. So wherever an edge of grass is *open* — nothing beside it at
+       its own height, no rail standing on it — a strip of blades seen
+       side-on (textures.js, finTexture) stands along it, the height of the
+       grass, and the edge reads as the edge of a lawn.
+
+       Open is asked of the hole, not of the pad: a probe a hand's breadth
+       outside each stretch of the outline, and the surface the ball would
+       find there (physics.surfaceTop). Ground at the same height means the
+       lawn carries on into the next pad — a seam, which a fin would draw as
+       a hedge across the course — and so does a step lower than the grass is
+       tall (a tee box a few centimetres proud of the fairway grew one, the
+       first time); ground above means the edge is under somebody else's
+       skirt. A rail on the edge hides it. What is left is a
+       drop: the side of an island, a tier, a green over water. One mesh per
+       kind of grass for the whole hole, so it costs three draws at most. */
+    var FIN_STEP = 0.2, FIN_TILE = 0.9, FIN_PROBE = 0.12, FIN_DROP = 0.15, FIN_LONG_DROP = 0.5;
+    function walledAt(hole, x, z) {
+        var ws = hole.walls || [], i, w, cx, cz, c, sn, rx, rz;
+        for (i = 0; i < ws.length; i++) {
+            w = ws[i];
+            if (w.move || w.spin || w.swing || w.sails || w.orbit) continue;
+            cx = w.x + w.w / 2; cz = w.z + w.d / 2;
+            c = Math.cos(w.yaw || 0); sn = Math.sin(w.yaw || 0);
+            rx = x - cx; rz = z - cz;
+            // The inverse of THREE's Y rotation, as physics.circleBox has it.
+            if (Math.abs(rx * c - rz * sn) <= w.w / 2 + 0.1 &&
+                Math.abs(rx * sn + rz * c) <= w.d / 2 + 0.1) return true;
+        }
+        return false;
+    }
+    function addFins(group, hole) {
+        var long = G3.longHole(hole);
+        var acc = {}, i, k, pad, pts, n, a, b, L, tx, tz, nx, nz, mx, mz, ya, yb, ym, top, H, lift, run, o, kind, mat;
+        for (i = 0; i < hole.pads.length; i++) {
+            pad = hole.pads[i];
+            kind = pad.kind;
+            if (!R.surf.fins[kind] || !DW.SHELL_HEIGHT[kind] || pad.oob || pad.ghost ||
+                (pad.inlay && !pad.stands)) continue;
+            H = DW.SHELL_HEIGHT[kind] * 0.92;
+            lift = discLift(pad);
+            pts = padOutline(pad, FIN_STEP);
+            n = pts.length;
+            if (n < 3) continue;
+            o = acc[kind] || (acc[kind] = { pos: [], uv: [], col: [], idx: [], run: 0 });
+            for (k = 0; k < n; k++) {
+                a = pts[k]; b = pts[(k + 1) % n];
+                tx = b[0] - a[0]; tz = b[1] - a[1];
+                L = Math.sqrt(tx * tx + tz * tz);
+                if (L < 1e-4) continue;
+                tx /= L; tz /= L;
+                mx = (a[0] + b[0]) / 2; mz = (a[1] + b[1]) / 2;
+                // Outward is whichever side of the stretch the pad is not on.
+                nx = tz; nz = -tx;
+                if (P.padContains(pad, mx + nx * 0.05, mz + nz * 0.05)) { nx = -nx; nz = -nz; }
+                if (P.padContains(pad, mx + nx * 0.05, mz + nz * 0.05)) continue;
+                ym = P.padHeight(pad, mx, mz) + lift;
+                top = P.surfaceTop(hole, mx + nx * FIN_PROBE, mz + nz * FIN_PROBE);
+                // A step lower than the grass is tall is hidden by the grass
+                // below it: only a real drop shows the stack.
+                if (top && top.y > ym - Math.max(FIN_DROP, H)) continue;
+                /* On a long hole a step inside the course is a bank between
+                   rows (the skirt draws it), not a cliff, and a fin along one
+                   is a hedge across the line of play. There they stand at the
+                   course's own edge and over a real drop — a canyon's lip. */
+                if (long && top && top.y > ym - FIN_LONG_DROP) continue;
+                if (walledAt(hole, mx, mz)) continue;
+                ya = P.padHeight(pad, a[0], a[1]) + lift;
+                yb = P.padHeight(pad, b[0], b[1]) + lift;
+                run = o.pos.length / 3;
+                // A few millimetres out, so it stands in front of the skirt.
+                o.pos.push(a[0] + nx * 0.004, ya - 0.012, a[1] + nz * 0.004,
+                           b[0] + nx * 0.004, yb - 0.012, b[1] + nz * 0.004,
+                           b[0] + nx * 0.004, yb + H, b[1] + nz * 0.004,
+                           a[0] + nx * 0.004, ya + H, a[1] + nz * 0.004);
+                o.uv.push(o.run / FIN_TILE, 0, (o.run + L) / FIN_TILE, 0,
+                          (o.run + L) / FIN_TILE, 1, o.run / FIN_TILE, 1);
+                o.run += L;
+                o.idx.push(run, run + 1, run + 2, run, run + 2, run + 3);
+            }
+        }
+        for (kind in acc) {
+            o = acc[kind];
+            if (!o.idx.length) continue;
+            mat = R.surf.fins[kind];
+            var root = mat.userData.root, tip = mat.userData.tip, q;
+            for (q = 0; q < o.pos.length / 12; q++) {
+                o.col.push(root.r, root.g, root.b, root.r, root.g, root.b,
+                           tip.r, tip.g, tip.b, tip.r, tip.g, tip.b);
+            }
+            var geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv, 2));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(o.col, 3));
+            geo.setIndex(o.idx);
+            geo.computeVertexNormals();
+            var mesh = new THREE.Mesh(geo, mat);
+            mesh.name = 'fins-' + kind;
+            mesh.receiveShadow = true;
+            mesh.renderOrder = 1;
+            mesh.visible = DW.shellCountFor() > 0;
+            group.add(mesh);
+            // With the shells, so the quality switch shows and hides it with
+            // them; it has no lean of its own (k 0).
+            R.shells.push({ mesh: mesh, x: 0, z: 0, layer: 0, k: 0, phase: 0 });
+        }
+    }
+
+    function addTerrain(group, pad, theme, cup, pads) {
+        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
+        var cy = P.padHeight(pad, cx, cz);
+        // Whatever is laid into this pad, so the ground under it can be
+        // taken away rather than left growing grass through a bunker.
+        var cover = [], q;
+        for (q = 0; q < (pads || []).length; q++) {
+            var other = pads[q];
+            if (!other.inlay || other === pad) continue;
+            if (pad.field && pad.field[0].grid && !pad.lane && !pad.west && !pad.east &&
+                (other.x > pad.x + pad.w || other.x + other.w < pad.x ||
+                 other.z > pad.z + pad.d || other.z + other.d < pad.z)) continue;
+            cover.push(other);
+        }
+        /* And the holes in it (pad.voids): each is cut the way an inlay is,
+           and its rim conformed onto the circle, so a hole in the glass is a
+           clean round mouth with the grid floor showing far below. */
+        var holes = (pad.voids || []).map(function (v) {
+            return { x: v.x - v.r, z: v.z - v.r, w: 2 * v.r, d: 2 * v.r, r: v.r, inlay: true };
+        });
+        /* An inlay is laid *into* the ground rather than standing on it, so
+           its earth wall is a hand's breadth of cut sand and not a column down
+           to the surround — and it is lifted the same hair a flat inlay is, or
+           its rim z-fights with the ground it is exactly flush with. */
+        // …and a hovering one (a portal world's island) is a slab, as in addPad.
+        var base = pad.inlay ? -0.4 : pad.hover ? -0.9 : (theme.surroundY - 0.5) - cy;
+        var lift = pad.inlay ? (discLift(pad) || INLAY_LIFT) : 0;
+        var mat = R.surf.pads[pad.kind]
+            ? R.surf.pads[pad.kind].slab[0] : R.surf.pads.green.slab[0];
+
+        /* Is the cup cut into this pad? Same question addPad asks, and the
+           same answer: it has to be inside the footprint and the pad has to be
+           the surface the cup's own mouth is at. */
+        /* …and never a road: the cup's patch is a square cut out of the
+           rectangular grid, and a road's ground is a ribbon. A cup goes on a
+           level road (a slab, punched like any other) or on a green laid at
+           the end of it. */
+        var holed = cup && P.padContains(pad, cup.x, cup.z) &&
+            Math.abs(P.padHeight(pad, cup.x, cup.z) - cup.y) < 0.06 && !pad.r && !pad.lane &&
+            /* …and not when something is laid over it there. A green inlaid
+               flush into rough (Dunmore's punchbowl) is level with the cup
+               too, and the rough took the cup for its own: a square of rough
+               and its grass stitched into the middle of the round green (the
+               owner's screenshot, v1.298.2). The inlay is the surface the cup
+               is in; the ground under it is cut away. */
+            !cover.some(function (c) { return P.padContains(c, cup.x, cup.z); });
+        var cut = null;
+        if (holed) {
+            // Clamped to what the pad can actually spare, though courses.js
+            // asserts there is always more than enough.
+            var room = Math.min(cup.x - pad.x, pad.x + pad.w - cup.x,
+                                cup.z - pad.z, pad.z + pad.d - cup.z) - 0.05;
+            cut = { x: cup.x - cx, z: cup.z - cz, h: Math.min(CUP_PATCH, room) };
+            /* …and to the ground that is level with the cup. The patch is
+               flat, so where the ground round the cup is not — a cup on a
+               mound or in a dish whose level part is narrower than the
+               patch (endless.js) — its edge would stand proud of the slope
+               or sink below it as a square step. Shrink it until all of its
+               edge is on the level, and the grid carries the slope. */
+            var cyc = P.padHeight(pad, cup.x, cup.z);
+            while (cut.h > R.cupR + 0.1 && !levelSquare(pad, cup.x, cup.z, cut.h, cyc)) cut.h -= 0.05;
+            if (cut.h < R.cupR + 0.1) { cut = null; holed = false; }
+        }
+
+        var res = terrainRes(pad);
+        var geo = pad.r
+            ? discTerrainGeometry(pad, res, cx, cy, cz)
+            : pad.lane
+                ? laneTerrainGeometry(pad, res, cx, cy, cz, cover, false)
+                : terrainGeometry(pad, res, cx, cy, cz, cut, cover.concat(holes), holes.length > 0);
+        /* Ground that is out of play wherever it is (courses `oob`, the floor
+           of Redstone's canyon) is the country rather than the course: the
+           surround's own rock, tiled the way the surround is, with nothing
+           growing on it — so the floor between the buttes carries straight
+           on into the plain past the stakes instead of reading as a lawn. */
+        /* …except a `lawn` (endless.js → gardens): out of play, but a lawn
+           to look at, so it is drawn as the grass it is. */
+        var bareOob = pad.oob && !pad.lawn;
+        var padTile = (pad.kind === 'sand' && DW.grassStyle.tile && DW.grassStyle.tile.sand) || TX.SCALE[pad.kind] || TX.SCALE.green;
+        DW.worldUv(geo, bareOob ? DW.SUR_TILE : padTile, cx, cz);
+        if (bareOob) mat = DW.groundMaterial(theme);
+        if (holes.length) DW.addVoidRims(group, pad);
+        if (pad.hue) { DW.tintRainbow(geo, pad, cx, cy, cz, DW.RAINBOW_GLASS); mat = DW.rainbowGlass(); }
+        var rockGeo = pad.rock && !pad.r ? splitSteep(geo) : null;
+        var wild = R.country && pad.kind === 'rough' && !pad.oob && !pad.inlay && !pad.r && !pad.lane
+            ? splitCountry(geo, R.country, cx, cz) : null;
+        if (wild) {
+            DW.worldUv(wild, DW.SUR_TILE, cx, cz);
+            var landMat = DW.groundMaterial(theme);
+            if (R.padBatch && !holed && (pad.field || pad.bumps) && !pad.hover && !pad.ghost &&
+                wild.attributes.position && wild.attributes.normal && wild.attributes.uv && !wild.attributes.color) {
+                var wbKey = landMat.uuid + '|0|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
+                var wbLot = R.padBatch[wbKey] || (R.padBatch[wbKey] = { mat: landMat, castShadow: false, parts: [] });
+                wbLot.parts.push({ geo: wild, x: cx, y: cy + lift, z: cz });
+            } else {
+                var land = new THREE.Mesh(wild, landMat);
+                land.position.set(cx, cy + lift, cz);
+                land.receiveShadow = true;
+                group.add(land);
+            }
+        }
+        var batchBase = R.padBatch && !holed && (pad.field || pad.bumps) && !pad.hover && !pad.ghost &&
+            pad.tint === undefined && !pad.hue && !pad.push && !pad.spring && !pad.turn && !pad.boost &&
+            geo.attributes.position && geo.attributes.normal && geo.attributes.uv && !geo.attributes.color;
+        if (batchBase) {
+            var baseCS = !pad.field && !pad.inlay;
+            var pbKey = mat.uuid + '|' + (baseCS ? '1' : '0') + '|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
+            var pbLot = R.padBatch[pbKey] || (R.padBatch[pbKey] = { mat: mat, castShadow: baseCS, parts: [] });
+            pbLot.parts.push({ geo: geo, x: cx, y: cy + lift, z: cz });
+        } else {
+            var mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(cx, cy + lift, cz);
+            mesh.receiveShadow = true;
+            /* A world's baked ground (`field`, a tour hole's or a forged map's)
+               and the strips draped a hair over it cast nothing. Each would shade
+               the other at a depth the shadow map cannot tell apart, and on a
+               phone that is acne: the Glowwood's tee shot came back as black
+               sawtooth across the whole fairway (v1.345.3; Apogee's was the same
+               fault on a pad's sides — see lights()). The world's relief is too
+               gentle for its own shadow to be missed; the ball, flag and set
+               pieces still cast on it. */
+            mesh.castShadow = !pad.field && !pad.inlay;
+            group.add(mesh);
+        }
+        if (rockGeo) {
+            var rock = new THREE.Mesh(rockGeo, R.surf.side);
+            rock.position.set(cx, cy + lift, cz);
+            rock.receiveShadow = true;
+            rock.castShadow = !pad.field;
+            group.add(rock);
+        }
+
+        /* …except a strip mown into ground that rolls (a tour hole's fairway
+           on a baked field): it has no edge of its own to wall, and a skirt
+           hung off its middle height stood up as a box wherever the ground
+           beside it was lower. Similarly, tiled estate host pads whose grid
+           fades flush into the surround need no invisible underground skirts
+           around every interior seam. */
+        var skipSkirt = (pad.inlay && pad.field) ||
+            (R.padBatch && pad.field && pad.field[0] && pad.field[0].grid && !pad.hover && !pad.stands);
+        if (!skipSkirt) {
+            var skirtGeo = skirtGeometry(pad, base, cx, cy, cz);
+            if (R.padBatch && !pad.hover && !pad.ghost && skirtGeo.attributes.position && skirtGeo.attributes.normal) {
+                var skKey = R.surf.side.uuid + '|0|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
+                var skLot = R.padBatch[skKey] || (R.padBatch[skKey] = { mat: R.surf.side, castShadow: false, parts: [] });
+                skLot.parts.push({ geo: skirtGeo, x: cx, y: cy + lift, z: cz });
+            } else {
+                var skirt = new THREE.Mesh(skirtGeo, R.surf.side);
+                skirt.position.set(cx, cy + lift, cz);
+                skirt.receiveShadow = true;
+                group.add(skirt);
+            }
+        }
+
+        /* The grass gets the ground's own surface to stand on, and where
+           anything is laid into the pad it gets its *own* copy cut harder —
+           see cutUnder. Its UVs are rewritten at the blades' own scale inside
+           addShells, so building it already tiled for the ground costs
+           nothing. */
+        /* A disc's grass is the disc's own ground: the square grid with
+           things cut out of it is for a rectangle. (It used to be handed the
+           grid with the disc itself as the thing to cut — which is how a
+           domed fairway on Coral Keys came out as a square mat.) */
+        // Sliding a rough vertex to one fairway rim can fold the grass
+        // away from another where two mowing discs overlap (Sveg 1).
+        // Keep the stitched bed and taper the blades under the inlays.
+        var estateCover = R.estateEdges && R.estateEdges.has(pad) && cover.length ? cover : null;
+        var grassOn = geo;
+        if (cover.length && pad.lane) {
+            grassOn = laneTerrainGeometry(pad, res, cx, cy, cz, cover, true);
+        } else if (cover.length && !pad.r && !estateCover) {
+            grassOn = terrainGeometry(pad, res, cx, cy, cz, cut, cover, true);
+            if (rockGeo) splitSteep(grassOn);
+            if (wild) splitCountry(grassOn, R.country, cx, cz);
+        }
+        if (!bareOob) DW.addShells(group, pad, cup, false, cx, cy, cz, grassOn, null, estateCover);
+        if (grassOn !== geo) grassOn.dispose();
+
+        // …and the cup's patch, which is a second flat surface stitched into
+        // the hole left in the grid, with its own mat of grass over it.
+        if (cut) {
+            var py = P.padHeight(pad, cup.x, cup.z) - cy;
+            var patch = cupPatch(cut, py, R.cupR);
+            DW.worldUv(patch, TX.SCALE[pad.kind] || TX.SCALE.green, cx, cz);
+            // A rainbow pad's patch is coloured with it, or it is a black tile.
+            if (pad.hue) DW.tintRainbow(patch, pad, cx, cy, cz, DW.RAINBOW_GLASS);
+            var pm = new THREE.Mesh(patch, mat);
+            pm.position.set(cx, cy + lift, cz);
+            pm.receiveShadow = true;
+            group.add(pm);
+            DW.addShells(group, pad, cup, false, cx, cy, cz,
+                cupPatch(cut, py, R.cupR * 1.08));
+        }
+    }
+
+    /* The shallows round an island (courses.island's `shelf`): a band on the
+       water's surface from the shore outwards, pale turquoise at the beach
+       and fading to nothing over `out` units — the colour a lagoon goes
+       where the sand is a hand under it. The water is all but opaque (it
+       has to be, to read as a sea), so a sandbank drawn under it does not
+       show; this is the same thing said on the surface instead. One
+       gradient texture, shared, laid across the band by its own uv. */
+    var _shallowTex = null;
+    function addShelf(group, pad) {
+        var sh = pad.shelf, pts = padOutline(pad, 0.35), n = pts.length;
+        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
+        var pos = new Float32Array(n * 6 * 3), uv = new Float32Array(n * 6 * 2);
+        var i, j = 0, k = 0, a, b, oa, ob;
+        function out(p) {
+            var dx = p[0] - cx, dz = p[1] - cz, l = Math.hypot(dx, dz) || 1;
+            return [p[0] + dx / l * sh.out, p[1] + dz / l * sh.out];
+        }
+        for (i = 0; i < n; i++) {
+            a = pts[i]; b = pts[(i + 1) % n];
+            oa = out(a); ob = out(b);
+            // Wound so the face looks up (the outline runs anticlockwise).
+            pos.set([a[0], sh.y, a[1], ob[0], sh.y, ob[1], oa[0], sh.y, oa[1]], j); j += 9;
+            pos.set([a[0], sh.y, a[1], b[0], sh.y, b[1], ob[0], sh.y, ob[1]], j); j += 9;
+            uv.set([0.5, 0, 0.5, 1, 0.5, 1, 0.5, 0, 0.5, 0, 0.5, 1], k); k += 12;
+        }
+        if (!_shallowTex) {
+            var cv = document.createElement('canvas');
+            cv.width = 4; cv.height = 64;
+            var g2 = cv.getContext('2d'), gr = g2.createLinearGradient(0, 0, 0, 64);
+            gr.addColorStop(0, 'rgba(255,255,255,0.75)');
+            gr.addColorStop(0.35, 'rgba(255,255,255,0.4)');
+            gr.addColorStop(1, 'rgba(255,255,255,0)');
+            g2.fillStyle = gr; g2.fillRect(0, 0, 4, 64);
+            _shallowTex = new THREE.CanvasTexture(cv);
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        var mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+            map: _shallowTex, color: sh.colour || 0x8fe6da,
+            transparent: true, depthWrite: false
+        }));
+        mesh.renderOrder = 2;
+        group.add(mesh);
+    }
+
+    function addPad(group, pad, theme, cup, pads) {
+        // The ground under a crust is the lava's to draw (addLava, addCrust).
+        if (pad.kind === 'crust') return;
+        if (pad.shelf) addShelf(group, pad);
+        // …and a pad with holes in it (pad.voids), which only the terrain path cuts.
+        if (pad.bumps || pad.field || pad.voids) { addTerrain(group, pad, theme, cup, pads); return; }
+        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
+        var sx = pad.sx || 0, sz = pad.sz || 0;
+        // The slab's own top: a crag's crown stands on it and is not part of it.
+        var cy = pad.crown ? pad.y + sx * (cx - pad.x) + sz * (cz - pad.z) : P.padHeight(pad, cx, cz);
+        var rise = (Math.abs(sx) * pad.w + Math.abs(sz) * pad.d) / 2;
+        var holed = cup && P.padContains(pad, cup.x, cup.z) &&
+            Math.abs(P.padHeight(pad, cup.x, cup.z) - cup.y) < 0.06;
+        // A slab standing on another pad stops just inside it; one standing on
+        // nothing reaches the surrounding ground as it always did. Either way
+        // it is deep enough for the shaft, because a cup that comes out of the
+        // bottom of its own green is worse than any seam.
+        // A sea cliff (courses.cliff, `sheer`) stands partly on its island and
+        // partly over the water, and has to go all the way down on both: cut
+        // off at the island's top, its seaward face would stop a hand's
+        // breadth over the waves with daylight under it.
+        var floor = pad.sheer ? null : DW.supportUnder(pads, pad, cy);
+        var least = holed ? R.cupD + 0.25 : 0.2;
+        /* Every slab reaches down to something — the pad below it, or the
+           ground the whole course is standing on. There used to be one
+           exception: a `wood` pad was drawn three tenths of a unit thick
+           whatever it was doing, because the first wooden thing in the file
+           was a bridge and a bridge is a plank.
+
+           It was wrong the moment anything else was made of wood. A ramp cut
+           into a lane, a chute down the side of a pinball table, a travelator
+           set into a floor — each of those is a piece of *ground*, with solid
+           ground either side of it going down two and a half units to the
+           surround, and each was drawn as a wafer floating over a hole in the
+           world. From the tee you could not tell. Turn the view a quarter and
+           Plunger Lane's chute was a plank with daylight under it.
+
+           There is no exception now. A boardwalk over the sea comes out as a
+           timber causeway rather than as a floating sheet, which is both what
+           a jetty is and the only version of it that has an underneath. */
+        var thick = floor !== null
+            ? Math.max(least, cy - floor + 0.06 + rise)
+            : Math.max(0.6, cy - (theme.surroundY - 0.4) + rise);
+        // A disc green is laid into the ground it sits in rather than standing
+        // on it, so it needs no more depth than the cup does. A disc marked
+        // `stands` is the other thing — ground of its own with sides, a mesa
+        // or an island (courses.js) — and goes down like any other slab;
+        // drawn three tenths thick, Redstone's mesa was a plate of scrub
+        // floating three units over the fairway.
+        if (pad.r && !pad.stands) thick = holed ? R.cupD + 0.25 : 0.3;
+        // And a hovering platform is a slab with daylight under it, which is
+        // the whole of what it is (Challenge mode's raised tee).
+        // …unless it says how far down it goes (`deck`: a tour hole stood on
+        // a bank of its world, portals.js → world, `plinth`).
+        if (pad.hover) thick = Math.max(least, pad.deck || 0.4);
+        /* On a gravity hole every slab is a deck, not a plinth: the fold
+           (R.fold) bends what stands above its floor height and leaves the
+           country below alone, so a slab that went down to the surround would
+           be half folded and half not. */
+        if (R.fold.on) thick = holed ? R.cupD + 0.25 : 0.45;
+        var boxed = !pad.r && !(holed || pad.round || pad.lane || pad.mask);
+        var geo = pad.r
+            ? discGeometry(pad, thick, cup, holed)
+            : !boxed
+                ? DW.punchedSlab(pad, thick, holed ? cup : null)
+                : DW.capAndSides(new THREE.BoxGeometry(pad.w, thick, pad.d));
+        if ((holed || pad.round || pad.lane || pad.mask) && !pad.r) {
+            // The box is centred on its own middle; the extruded slab is built
+            // that way too, so both share the placement below.
+            geo.translate(0, thick / 2, 0);
+        }
+        if (pad.r && pad.weathered) weatherWall(geo, pad, thick, cy);
+        if (sx || sz) {
+            // Shear about the pad's own centre: y' = y + sx·x + sz·z. Vertical
+            // edges stay vertical, so a tilted pad still meets its neighbours.
+            var m = new THREE.Matrix4();
+            m.set(1, 0, 0, 0,
+                  sx, 1, sz, 0,
+                  0, 0, 1, 0,
+                  0, 0, 0, 1);
+            geo.applyMatrix4(m);
+            geo.computeVertexNormals();
+        }
+        // The tiling rides on the pad rather than on the texture, which is
+        // what lets every pad of a kind share one material (buildSurfaces).
+        var bareOob = pad.oob && !pad.lawn;
+        var padTile = (pad.kind === 'sand' && DW.grassStyle.tile && DW.grassStyle.tile.sand) || TX.SCALE[pad.kind] || TX.SCALE.green;
+        DW.worldUv(geo, bareOob ? DW.SUR_TILE : padTile, cx, cz);
+        // A box is a cap and its sides as well, since capAndSides.
+        var look = DW.padMaterial(pad.kind, pad.inlay && !pad.stands ? 'inlay' : 'slab');
+        /* A pad with a `tint` (Prism Pavilion's spectrum) is its kind's own
+           top in that colour, with its weave and not its grass, and bare:
+           the colour is the point, and blades over it would be the theme's
+           grass again. One material per tint. */
+        if (pad.tint !== undefined) {
+            var tints = R.surf.tints || (R.surf.tints = {});
+            look = look.map(function (m) {
+                if (m === R.surf.side) return m;
+                var key = pad.kind + ':' + pad.tint + ':' + m.uuid;
+                if (!tints[key]) {
+                    tints[key] = m.clone();
+                    tints[key].color = new THREE.Color(pad.tint);
+                    // The colour is the felt's own, not a wash over the theme's grass.
+                    tints[key].map = null;
+                    tints[key].onBeforeCompile = m.onBeforeCompile;
+                    if (m.customProgramCacheKey) tints[key].customProgramCacheKey = m.customProgramCacheKey;
+                }
+                return tints[key];
+            });
+        }
+        // Out of play is bare rock, as it is in addTerrain: a ledge under a
+        // rim or the top of a butte nobody can reach wears no grass.
+        if (bareOob) {
+            var bare = DW.groundMaterial(theme);
+            look = look.map(function (m) { return m === R.surf.side ? m : bare; });
+        }
+        var mesh = new THREE.Mesh(geo, look);
+        mesh.position.set(cx, cy - thick / 2 + discLift(pad), cz);
+        mesh.receiveShadow = true;
+        mesh.castShadow = true;
+        group.add(mesh);
+        if (pad.crown) addCrown(group, pad, cy);
+        if (bareOob) return;
+
+        // …and the grass standing on it, if it is the sort of pad that grows.
+        if (pad.tint !== undefined) return;
+        DW.addShells(group, pad, cup, holed, cx, cy, cz, null,
+            DW.bareInlays(pads, pad, holed ? cup : null));
+    }
+})(window.G3);
