@@ -981,7 +981,7 @@
         /* On a real course the camera rides a few units behind a life-size
            ball, and 2.5–5 units of fade (14–28 m) hid the whole line from it
            (v1.423.0); there it fades inside REAL_NEAR. */
-        var near = R.hole && G3.realHole(R.hole) ? T.REAL_NEAR : T.NEAR;
+        var near = G3.sizes(R.hole).tracerNear;
         function at(m, out) {
             if (m >= pts.length / 3) return out.copy(head);
             return out.set(pts[m * 3], pts[m * 3 + 1], pts[m * 3 + 2]);
@@ -1032,7 +1032,7 @@
        holed putt spread about 12 m round a 4 cm ball. On a real hole they
        take the ground effects' scale (GROUND_FX.REAL), sped, sized and
        pulled down by it together so the burst keeps its shape and time. */
-    function fxScale() { return R.hole && G3.realHole(R.hole) ? (C.GROUND_FX.REAL || 1) : 1; }
+    function fxScale() { return G3.sizes(R.hole).fx; }
     function burst(x, y, z, color, count, speed) {
         var pts = R.particles.userData.v, i, p, n = 0, k = fxScale();
         speed *= k;
@@ -3069,8 +3069,13 @@
                 // roots read as white flecks all over Sveg's rough (the
                 // owner, 2026-12-16: "Weird marks in the grass").
                 contrast: { green: 0.46, fairway: 0.52, rough: 0.3 } },
+        // The blade sheet was drawn against the mini golf ball. At that
+        // size the grass under a long hole's low camera broke into flakes as
+        // wide as the ball, so it shrinks with the ball (CONFIG.LONG_BALL).
         long: { height: { green: 0.022, fairway: 0.04, rough: 0.2 },
-                sway: { green: 0.008, fairway: 0.016, rough: 0.08 } }
+                sway: { green: 0.008, fairway: 0.016, rough: 0.08 },
+                tile: { green: 0.45, fairway: 0.42, rough: 0.55 },
+                contrast: { green: 0.7, fairway: 0.68, rough: 0.55 } }
     };
     /* How far the tips lean, per unit of wind. Each is about 40% of that kind's
        height, so a full gale bends the mat over by half its own height and no
@@ -3082,7 +3087,7 @@
     var SHELL_H_U = { green: { value: 0.115 }, fairway: { value: 0.165 }, rough: { value: 0.26 } };
     var grassStyle = GRASS.mini;
     function setGrass(hole) {
-        var g = GRASS[G3.realHole(hole) ? 'real' : G3.longHole(hole) ? 'long' : 'mini'], k;
+        var g = GRASS[G3.sizes(hole).kind], k;
         grassStyle = g;
         for (k in g.height) {
             SHELL_HEIGHT[k] = g.height[k];
@@ -12410,7 +12415,7 @@
         if (!hole.open || hole.portal || !hole.tee) return;
         var bunkers = hole.pads.filter(function (p) { return p.kind === 'sand' && p.r && p.inlay; });
         if (!bunkers.length) return;
-        var real = G3.realHole(hole);
+        var SZ = G3.sizes(hole).sand, real = G3.realHole(hole);
         var wet = R.weather ? (R.weather.wet || 0) : 0;
         var sunPos = theme.sunPos || [-12, 16, 10];
         var sunLen = Math.hypot(sunPos[0], sunPos[2]) || 1;
@@ -12447,21 +12452,21 @@
         var fPos = [], fNor = [], fUv = [], fCol = [], fIdx = [], fBase = 0;
         var roughS = useFringe ? R.surf.shells.rough : null;
         var fwyS = useFringe ? (R.surf.shells.fairway || roughS) : null;
-        var hRough = SHELL_HEIGHT.rough || (real ? 0.042 : 0.20);
-        var fringeTile = real ? 0.14 : 0.42;
+        var hRough = SHELL_HEIGHT.rough || SZ.fringe;
+        var fringeTile = SZ.tile;
 
         bunkers.forEach(function (b, bIdx) {
             var bx = b.x + b.w / 2, bz = b.z + b.d / 2;
-            var seg = Math.min(96, Math.max(56, Math.round(2 * Math.PI * b.r / (real ? 0.06 : 0.16))));
+            var seg = Math.min(96, Math.max(56, Math.round(2 * Math.PI * b.r / SZ.seg)));
             var seed = (bx * 1.37 + bz * 2.13 + bIdx * 3.7);
             var pitK = b.pit && b.pit.depth
-                ? Math.max(0.85, Math.min(1.5, b.pit.depth / (real ? 0.14 : 0.45)))
+                ? Math.max(0.85, Math.min(1.5, b.pit.depth / SZ.pit))
                 : 0.9;
-            var sandLift = discLift(b) + (real ? 0.0012 : 0.0038);
-            var probe = real ? 0.08 : 0.25;
-            var cutW = Math.min(b.r * 0.13, real ? 0.022 : 0.068);
-            var lipHBase = real ? 0.004 : 0.012;
-            var aoBase = Math.min(b.r * 0.44, (real ? 0.24 : 0.70) * (0.85 + 0.15 * pitK));
+            var sandLift = discLift(b) + SZ.lift;
+            var probe = SZ.probe;
+            var cutW = Math.min(b.r * 0.13, SZ.cut);
+            var lipHBase = SZ.lip;
+            var aoBase = Math.min(b.r * 0.44, SZ.ao * (0.85 + 0.15 * pitK));
 
             var rimData = [];
             var i, k, a, cs, sn, rr, hOut, hIn, rise, sunBlock, shadeK, wob, lipH, aoW, fwyW;
@@ -12487,7 +12492,7 @@
                     var r2, y2, cr, cg, cb, al;
                     if (k === 0) {
                         // Tucked right under the overhanging grass rim — never a mud berm outside
-                        r2 = rr + (real ? 0.002 : 0.006);
+                        r2 = rr + SZ.rim;
                         y2 = P.padHeight(b, bx + cs * r2, bz + sn * r2) + sandLift + lipH;
                         cr = 0.22; cg = 0.17; cb = 0.12; al = 0.92;
                     } else if (k === 1) {
@@ -12551,7 +12556,7 @@
                         // Tightly grounded to terrain so the fringe never floats above the turf
                         // and always slopes gently skyward & inward (y1 <= y0).
                         var y0 = yGround0 + rb.y0Lift;
-                        var y1 = Math.min(y0 - (real ? 0.0008 : 0.002), yGround1 + d.lipH + rb.y1Lift);
+                        var y1 = Math.min(y0 - SZ.sink, yGround1 + d.lipH + rb.y1Lift);
                         var u = run / fringeTile + rb.uShift;
 
                         // Smooth sky-facing normal so blades match surrounding sunlit turf
@@ -14785,7 +14790,7 @@
            and falling"). Scale mesh sampling and edge fade independently
            of the metre grid so spacing never changes the sampled slope. */
         var real = G3.realHole(hole);
-        var gk = real ? C.GREEN_READ_REAL : 1;
+        var gk = G3.sizes(hole).greenRead;
         var eps = 0.15 * gk, fDist = 0.85 * gk;
         for (i = 0; i < greens.length; i++) {
             p = greens[i];
@@ -16419,7 +16424,7 @@
     // Give the ball and address club the same visual enlargement on Home Turf.
     // Physics, including cup entry, keeps the regulation ball radius.
     function lookFor(hole) {
-        return G3.ballR(hole) / C.BALL_R * (G3.realHole(hole) ? 1.4 : 1);
+        return G3.ballR(hole) / C.BALL_R * G3.sizes(hole).ballLook;
     }
     /* How far back the seat is, as a share of the mini golf seat: SEAT on a
        long hole, everywhere on it, so the ball keeps one share of the screen. */
@@ -17305,7 +17310,7 @@
         return fits ? p : best;
     }
     function fitClear(hole, s) {
-        var scale = G3.realHole(hole) ? 0.18 : 1;
+        var scale = G3.sizes(hole).fitClear;
         for (var i = 1; i <= 10; i++) {
             var k = i / 10, g = P.surfaceTop(hole, s.tx + (s.px - s.tx) * k, s.tz + (s.pz - s.tz) * k);
             if (g && s.ty + (s.py - s.ty) * k < g.y + (0.25 + 0.35 * k) * scale) return false;
@@ -17564,7 +17569,7 @@
                look into the ground?" — at nine back and four up, looking at
                the ball, a fifty-unit hole was a frame of turf with the
                horizon at its top edge). Eased in by the ball's distance from
-               the cup, so a putt, and every mini hole, is the seat it was. */
+               the cup, so a putt is the seat it was. */
             var lead = seatLead(hole, ball), LS = C.LONG_SEAT;
             var svegCam = hole.estate && hole.estate.course === 'sveg';
             var greenLift = G3.longHole(hole) ? (LS.GREEN_LIFT || 0) * (1 - lead) : 0;
@@ -17580,9 +17585,17 @@
             // steep bank (Sveg 5) or at the closest manual zoom.
             var tilt = Math.min(rise, C.AIM_RISE) * C.AIM_TILT;
             var by = ball.y + (real ? Math.min(dist * 0.18, dist * 0.105 + tilt) : 0.35 * look + tilt);
-            tx = ball.x + Math.sin(yaw) * LS.LEAD * look * lead;
+            /* A mini hole looks a little down the line too (CONFIG.MINI_LEAD).
+               Looking straight at the ball put it mid-frame, and on a phone
+               the half below it was the outside of the tee's own wall. */
+            var down = LS.LEAD * look * lead;
+            if (!hole.longGame && hole.cup) {
+                down = Math.min(C.MINI_LEAD.MOST, C.MINI_LEAD.SHARE *
+                    Math.hypot(hole.cup.x - ball.x, hole.cup.z - ball.z));
+            }
+            tx = ball.x + Math.sin(yaw) * down;
             ty = by;
-            tz = ball.z + Math.cos(yaw) * LS.LEAD * look * lead;
+            tz = ball.z + Math.cos(yaw) * down;
             // Never a point under the hill it is looking at: sightLift would
             // stand the seat on its head to see over it.
             var there = lead > 0 ? P.surfaceTop(hole, tx, tz) : null;
@@ -18961,7 +18974,7 @@
             }
             follow(sc, gx, gy, gz, dt);
             var under = P.surfaceTop(world.hole, sc.px, sc.pz);
-            var floorGap = G3.realHole(world.hole) ? 0.18 : LC.CLEAR;
+            var floorGap = G3.sizes(world.hole).camClear;
             if (under && sc.py < under.y + floorGap) {
                 sc.py = under.y + floorGap;
                 if (sc.vy < 0) sc.vy = 0;
@@ -19119,7 +19132,7 @@
         if (ch.t < ch.hold) { gx = ch.px; gy = ch.py; gz = ch.pz; }
         follow(ch, gx, gy, gz, dt);
         var under = P.surfaceTop(world.hole, ch.px, ch.pz);
-        var clearance = G3.realHole(world.hole) ? 0.18 : LC.CLEAR;
+        var clearance = G3.sizes(world.hole).camClear;
         if (under && ch.py < under.y + clearance) {
             ch.py = under.y + clearance;
             if (ch.vy < 0) ch.vy = 0;
@@ -19195,7 +19208,7 @@
         ch.pz = b.z - Math.cos(ch.yaw) * d;
         ch.py = steady ? b.y + up : floor + up + h * LC.RISE + LC.DIVE * Math.max(0, ch.peak - h);
         var under = P.surfaceTop(world.hole, ch.px, ch.pz);
-        if (under) ch.py = Math.max(ch.py, under.y + (G3.realHole(world.hole) ? 0.18 : LC.CLEAR));
+        if (under) ch.py = Math.max(ch.py, under.y + G3.sizes(world.hole).camClear);
         if (ch.out >= 0) {
             ch.orbA = Math.atan2(ch.px - b.x, ch.pz - b.z);
             if (R.rawSeat) {
@@ -20773,6 +20786,8 @@
         discLift: discLift,
         grassHeight: function (kind) { return SHELL_HEIGHT[kind] || 0; },
         pinScreen: pinScreen,
+        // Which way the lens looks over the ground, as an aim yaw.
+        viewYaw: function () { var e = R.camera.matrixWorld.elements; return Math.atan2(-e[8], -e[10]); },
         screenAt: screenAt,
         camSettled: camSettled,
         cupTurnRate: cupTurnRate,
