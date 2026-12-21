@@ -41,6 +41,7 @@
     <script src="js/trails.js"></script>
     <script src="js/themes.js"></script>
     <script src="js/physics.js"></script>
+    <script src="js/replay.js"></script>
     <script src="js/courses.js"></script>
     <script src="js/tour-ground.js"></script>
     <script src="js/sveg-ground.js"></script>
@@ -2122,6 +2123,35 @@
                 R.frame(0.016, approach, null);
                 assert('manual tilt can lower the follow camera in Sveg rough',
                     R.state.camera.position.y - lowEye > 0.15);
+
+                // A putt can drop mid-turn. The lap and intro both bypass the
+                // turn limiter, so the first address must stand on its own.
+                R.setCam({ mode: 'follow', yaw: 1.5, view: 0, lock: false, pitch: 0.46, dist: 9 });
+                R.state.smooth.started = false;
+                R.frame(1 / 60, wSveg, null);
+                wSveg.moving = true;
+                R.frame(1 / 60, wSveg, null);
+                var wasTurning = R.state.turning;
+                var sh1 = svegC.holes[1], cup2 = sh1.cup;
+                R.buildHole(sh1, G3.themeOf(svegC, 1), G3.weather.KINDS.clear);
+                var nextTee = P.createWorld(sh1, sh1.tee, 0);
+                R.cam.yaw = Math.atan2(cup2.x - sh1.tee.x, cup2.z - sh1.tee.z);
+                R.frame(1 / 60, nextTee, null);
+                var teeBall = new THREE.Vector3().copy(nextTee.ball).project(R.state.camera);
+                assert('Sveg 2 opens with the ball centred even after a turn on the first green',
+                    wasTurning && !R.state.turning && Math.abs(teeBall.x) < 0.001, 'x = ' + teeBall.x);
+
+                R.startReplay(sh1, nextTee.ball);
+                R.cutReplay(sh1, cup2);
+                R.celebrate(cup2.x, R.state.cupTop, cup2.z, 'cele-classic');
+                R.replayDrop(sh1);
+                var burst2 = R.state.cele, wide2 = R.state.replay.wide;
+                assert('Home Turf scales the celebration and keeps its replay near the green',
+                    burst2.group.scale.x === burst2.scale && burst2.scale === 1.5 * G3.CONFIG.GROUND_FX.REAL &&
+                    wide2 && Math.hypot(wide2.x - cup2.x, wide2.z - cup2.z) < 2 &&
+                    R.state.replay.look.y - R.state.cupTop < 0.5);
+                R.stopReplay();
+                R.stopCelebration();
             }
         }
 
