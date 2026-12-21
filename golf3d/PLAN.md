@@ -324,7 +324,8 @@ on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
 14. ~~**No green read on real greens**~~ — v1.427.0: `GREEN_READ_REAL`
     scales the arrow lattice (one per ~6 m, was ~38 m). ~~**Short shots
     stop dead**~~ — `REAL_STOP_SPEED` (0.22 m/s, was 1.3 m/s).
-    ~~**The bag clips into the ground**~~ — bag.js `groundSafe`.
+    ~~**The bag clips into the ground**~~ — bag.js `inFront`:
+    drawn ahead of the ground since v1.434.7 (it was hidden on a flat view).
 15. ~~**Aim line too wide**~~ — v1.430.2: the putt/chip preview line is
     drawn at the ball's scale (was a 16 cm band under a 4 cm ball). The
     shared particle bursts (the cup's pop spread ~12 m, the strike puff,
