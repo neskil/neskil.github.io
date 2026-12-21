@@ -3446,14 +3446,6 @@
         }
         if (ev.out) A.out();
         if (ev.swallowed && R.swallowAt) R.swallowAt(b.x, b.y, b.z);
-        if (ev.sunk) {
-            /* An ace is about to be shown again (holeComplete → the replay), so
-               the drop gets a pop and the celebration waits for the replay's
-               drop, where the cup camera is watching it in slow motion —
-               rather than going off now and then again half a second later. */
-            celeOwed = aceReplayAhead();
-            R.sinkAt(b.x, b.y + G3.cupDepth(state.world.hole), b.z, celeOwed || !celebrates());
-        }
         // A pipe (physics.js, "the wormhole"): swallowed, the sky opening,
         // and the landing on the far side, which is a landing like any other.
         if (ev.warp && A.warpIn) A.warpIn();
@@ -3479,9 +3471,24 @@
         syncHud();
     }
 
+    // The physics verdict is final only once the ball cannot climb back
+    // out. Play that last step before the sound, then hold the view before
+    // the score. The demo keeps its own clock. No timers survive a restart.
+    function sinkFeedback() {
+        var w = state.world, b = w.ball;
+        celeOwed = aceReplayAhead();
+        R.sinkAt(b.x, b.y + G3.cupDepth(w.hole), b.z, celeOwed || !celebrates());
+        if (state.course.isRange || state.strokes === 1) A.ace();
+        else A.sink();
+    }
+
     function endShot() {
         var w = state.world;
-        if (w.sunk) { holeComplete(); return; }
+        if (w.sunk) {
+            if (demo) { sinkFeedback(); holeComplete(); }
+            else { state.phase = 'dropping'; state.dropTime = 0; }
+            return;
+        }
 
         if (w.splash || w.out) {
             state.strokes += w.splash ? C.WATER_PENALTY : C.OOB_PENALTY;
@@ -4248,7 +4255,6 @@
                that phase the frame loop asks again every frame until the reset
                — which used to play the ace, and say so, a hundred times. */
             state.phase = 'holed';
-            A.ace();
             var d = Math.hypot(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z);
             toast('In the cup from ' + G3.distance.said(d, hole) + '!', 'good');
             // Holed is on a green by any reading — it counts for the line lesson.
@@ -4273,7 +4279,6 @@
 
         var t = S.term(state.strokes, hole.par);
         if (pickedUp) A.out();
-        else if (t.kind === 'ace') A.ace(); else A.sink();
 
         var last = state.holeIndex === state.course.holes.length - 1;
         if (pickedUp) {
@@ -10608,7 +10613,12 @@
         if (stuckJob) tickStuckCheck();
         if (pen) tickPenalty(Math.min(0.25, raw));
 
-        if (state.phase === 'rolling') {
+        if (state.phase === 'dropping') {
+            var before = state.dropTime;
+            state.dropTime += dt;
+            if (before < C.HOLE_END.DROP && state.dropTime >= C.HOLE_END.DROP) sinkFeedback();
+            if (state.dropTime >= C.HOLE_END.DROP + C.HOLE_END.HOLD) holeComplete();
+        } else if (state.phase === 'rolling') {
             /* Fixed-timestep accumulator for all play (human and bot): every
                frame feeds rollDt into simAcc and drains it in SIM_STEP (1/60 s)
                ticks, matching what the bot and hole lab settle on. Physics is
@@ -10619,6 +10629,14 @@
             // Watched at the hole's playback speed (C.LONG_/MINI_PLAYBACK, or the Dev
             // menu's slider); the shot itself is the same shot at any speed.
             var rollDt = dt * playback(state.world.hole);
+            // A life-size cup can pass under the ball in just one tick.
+            // Slow the view over the last few inches, including lip-outs.
+            // Keep the physics step and the replay tape at their usual rate.
+            var w = state.world, cup = w.hole.cup;
+            if (!demo && G3.realHole(w.hole) && cup && !w.inAir) {
+                var radii = Math.hypot(w.ball.x - cup.x, w.ball.z - cup.z) / G3.holeR(w.hole);
+                if (radii < 4) rollDt *= 0.25 + 0.25 * Math.max(0, radii - 1);
+            }
             simAcc = Math.min(simAcc + rollDt, 0.25);
             while (simAcc >= SIM_STEP && state.phase === 'rolling') {
                 rb = state.world.ball;
@@ -10708,15 +10726,16 @@
            arc running — is the camera's cue to get into place for the shot
            (render.js → setWindup). A press with nothing loaded is not. */
         if (R.setWindup) R.setWindup(state.phase === 'aim' && !!(swipe || needle || arc) && state.aim.power >= minPower());
-        var interp = state.phase === 'rolling' && prevBall.on && simAcc > 1e-6 &&
+        var falling = state.phase === 'dropping' && state.dropTime < C.HOLE_END.DROP;
+        var interp = (falling || (state.phase === 'rolling' && simAcc > 1e-6)) && prevBall.on &&
             !state.world.warping && !state.world.ride;
         var ib = state.world.ball, ix = ib.x, iy = ib.y, iz = ib.z;
         if (interp) {
             var idx = ix - prevBall.x, idy = iy - prevBall.y, idz = iz - prevBall.z;
             if (idx * idx + idy * idy + idz * idz < 1) {
-                var alpha = Math.max(0, Math.min(1, simAcc / SIM_STEP));
+                var alpha = falling ? state.dropTime / C.HOLE_END.DROP : Math.max(0, Math.min(1, simAcc / SIM_STEP));
                 ib.x = prevBall.x + idx * alpha;
-                ib.y = prevBall.y + idy * alpha;
+                ib.y = prevBall.y + idy * (falling ? alpha * alpha : alpha);
                 ib.z = prevBall.z + idz * alpha;
             } else {
                 interp = false;

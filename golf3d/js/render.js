@@ -16421,7 +16421,14 @@
         if (G3.realHole(R.hole)) {
             R.ball.position.y += C.BALL_R * s - G3.ballR(R.hole);
             var lie = P.surfaceTop(R.hole, pos.x, pos.z);
-            if (lie && lie.pad.inlay) {
+            if (lie && lie.pad.kind === 'cup') {
+                // The surface lookup changes to the floor at the lip. Keep
+                // the green's lift there and lose it down the shaft, or the
+                // ball jumps through the grass even when it lips out.
+                var above = pos.y - G3.ballR(R.hole) - R.hole.cup.y;
+                var lift = R.cupTop - R.hole.cup.y;
+                R.ball.position.y += lift * Math.max(0, 1 + above / (above < 0 ? R.cupD : -0.12));
+            } else if (lie && lie.pad.inlay) {
                 var lip = lie.pad.mat ? 0.047 : discLift(lie.pad);
                 var gap = pos.y - G3.ballR(R.hole) - lie.y;
                 R.ball.position.y += lip * Math.max(0, 1 - Math.abs(gap) / 0.12);
@@ -18783,6 +18790,8 @@
     function watchShort(world, dt, struck) {
         var LC = C.LONG_CAM, b = world.ball, sc = R.shortCam;
         var activeMode = R.cam.mode === 'follow' && !R.fly && !R.dive && !R.replay && !R.lap && !world.warping && !world.ride;
+        // Keep the putting view still through the drop until startLap.
+        if (activeMode && world.sunk && sc) return;
         if (!activeMode || !G3.longHole(world.hole) || !(LC.NEAR > 0) || world.sunk) {
             R.shortCam = null;
             return;

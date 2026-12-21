@@ -107,6 +107,12 @@ views at the same zoom. Record heights separately from plan distances.
   fairway disc (`fairwayPaint`) takes the hollow with the ground. The grass and
   ground slabs over the sand are cut in the shader (`SAND_TEST`, the G channel
   of `syncFairwayEdge`'s texture), and the sand is drawn flush (`SAND_LIFT`).
+- **Putting surfaces** use a level radius of 1.32 m (`REAL_CUP_FLAT`).
+  This is smaller than one survey cell. On Sveg and Tyresö,
+  `seatLaserTurf` blends the interpolated ground into the pin height on
+  every overlapping surface. The slope arrows and ball use the same
+  gradient. Other imported clubs use this radius for the top of the
+  sculpted crown. At five metres the player may need to aim uphill.
 - **Tees**: `bake-sveg.mjs` levels a teeing ground `TEE_FLAT` (1.0, 11 m
   across), and the tee inlay (0.85) and `teeSpan` (0.55, markers 6 m apart)
   are sized to it. The bake is reproducible: run it unchanged and
@@ -514,8 +520,9 @@ their own vertical scale. The canopy texture drives the forest floor.
 repository root. It uses the processed `laser-forest/data/byvallen.bin`.
 Only to regenerate that input, run `node tools/bake-byvallen.mjs <local-tile>`
 against the original COPC file. Run the Laser Forest suite as well.
-The golf bake fits flat green and tee interiors, limits fairway grades, and
-fades the boundary to meet the surround.
+The golf bake levels tees, limits fairway grades and fades the boundary
+to meet the surround. Close to the pin it fits the scan with a plane
+of up to 1.6% grade before the game levels the last 1.32 m.
 
 **Keeping the scan's shape (v1.428.0).** The owner: "I want finer quality,
 but we can have smoother geometry where it doesn't matter … there is a
@@ -663,7 +670,10 @@ Use `node golf3d/tools/bake-tyreso.mjs --bin <local-stitched-model> --report`.
 The private input remains outside this repository. The generated course
 module is sufficient for play. The origin is N 6572720, E 684990, with
 +x south and +z west. The horizontal scale matches Sveg, with 2× relief
-and a 4.125 m grid interval.
+and a 4.125 m grid interval. The baked grid has a level patch of radius
+2.4 units around each pin. Until the source is rebaked, `tyresoGround`
+estimates the interior from the surrounding heights. Remove that
+interpolation when a future bake preserves those samples.
 
 There are 312 fairway discs and 25 sand inlays. Neighbouring tees and
 greens are close at 7/13 and 15/16. Preserve the surveyed centres.
