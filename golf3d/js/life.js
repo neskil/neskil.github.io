@@ -175,14 +175,16 @@ window.G3 = window.G3 || {};
     var _e = new THREE.Euler(), _s = new THREE.Vector3(), _v = new THREE.Vector3();
     var _c = new THREE.Color();
 
-    function Batch(cellSize) {
+    function Batch(cellSize, sway) {
         this.cell = cellSize || 0;
+        this.sway = !!sway;
         this.buckets = this.cell ? {} : null;
         this.p = []; this.n = []; this.c = [];
+        if (this.sway) this.s = [];
     }
     /* One shape into the batch: moved, turned (yaw about y, then pitch and
        roll in its own frame) and scaled, and painted one colour. */
-    Batch.prototype.add = function (geo, hex, x, y, z, sx, sy, sz, yaw, pitch, roll) {
+    Batch.prototype.add = function (geo, hex, x, y, z, sx, sy, sz, yaw, pitch, roll, sway) {
         _e.set(pitch || 0, yaw || 0, roll || 0, 'YXZ');
         _q.setFromEuler(_e);
         _m.compose(_v.set(x, y, z), _q, _s.set(sx, sy, sz));
@@ -191,12 +193,15 @@ window.G3 = window.G3 || {};
         var dst = this;
         if (this.buckets) {
             var ck = Math.floor(x / this.cell) + ',' + Math.floor(z / this.cell);
-            dst = this.buckets[ck] || (this.buckets[ck] = { p: [], n: [], c: [] });
+            dst = this.buckets[ck] || (this.buckets[ck] = this.sway ? { p: [], n: [], c: [], s: [] } : { p: [], n: [], c: [] });
         }
         var pa = geo.attributes.position, na = geo.attributes.normal, ca = geo.attributes.color, i;
+        var swX = sway ? sway.x : x, swZ = sway ? sway.z : z, swY0 = sway ? sway.y0 : y;
+        var swK = sway && sway.k !== undefined ? sway.k : 1;
         for (i = 0; i < pa.count; i++) {
             _v.fromBufferAttribute(pa, i).applyMatrix4(_m);
             dst.p.push(_v.x, _v.y, _v.z);
+            if (this.sway) dst.s.push(swX, swZ, Math.max(0, _v.y - swY0) * swK);
             _v.fromBufferAttribute(na, i).applyMatrix3(_n).normalize();
             dst.n.push(_v.x, _v.y, _v.z);
             if (ca) dst.c.push(_c.r * ca.getX(i), _c.g * ca.getY(i), _c.b * ca.getZ(i));
@@ -219,10 +224,13 @@ window.G3 = window.G3 || {};
         m.receiveShadow = !glow;
         return m;
     };
-    Batch.prototype.addTo = function (group, glow, shadow) {
+    Batch.prototype.addTo = function (group, glow, shadow, swayAmp) {
         var mat = glow
             ? new THREE.MeshBasicMaterial({ vertexColors: true })
             : new THREE.MeshLambertMaterial({ vertexColors: true });
+        if (this.sway && swayAmp && G3.render && G3.render.addWorldSway) {
+            G3.render.addWorldSway(mat, swayAmp, 0.95);
+        }
         var cs = shadow !== undefined ? shadow : !glow;
         if (!this.buckets) {
             if (!this.p.length) return;
@@ -230,6 +238,7 @@ window.G3 = window.G3 || {};
             g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
             g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
             g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+            if (this.sway) g.setAttribute('aSway', new THREE.Float32BufferAttribute(this.s, 3));
             var m = new THREE.Mesh(g, mat);
             m.castShadow = cs;
             m.receiveShadow = !glow;
@@ -244,6 +253,7 @@ window.G3 = window.G3 || {};
             sg.setAttribute('position', new THREE.Float32BufferAttribute(sub.p, 3));
             sg.setAttribute('normal', new THREE.Float32BufferAttribute(sub.n, 3));
             sg.setAttribute('color', new THREE.Float32BufferAttribute(sub.c, 3));
+            if (this.sway) sg.setAttribute('aSway', new THREE.Float32BufferAttribute(sub.s, 3));
             sg.computeBoundingSphere();
             sm = new THREE.Mesh(sg, mat);
             sm.castShadow = cs;
@@ -286,25 +296,27 @@ window.G3 = window.G3 || {};
         var roughH = real
             ? ((G3.render && G3.render.grassHeight && G3.render.grassHeight('rough')) || 0.042)
             : MAT.rough;
-        var n = Math.round(it.r * it.r * 18), i, a, rr, ox, oz, x, z, gy, h, top;
+        var dst = b.flora || b;
+        var n = Math.round(it.r * it.r * 18), i, a, rr, ox, oz, x, z, gy, h, top, sw;
         for (i = 0; i < n; i++) {
             a = rnd() * Math.PI * 2;
             rr = Math.sqrt(rnd()) * spread;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;
             gy = pl.y + ox * pl.dx + oz * pl.dz;
+            sw = { x: x, z: z, y0: gy, k: real ? 1.35 : 1.0 };
             // Taller in the middle of a clump than at its edge, and every one
             // standing clear of the rough it grows in.
             if (real) {
                 h = roughH + (0.04 + 0.14 * (1 - rr / spread) * rnd() + 0.04 * rnd()) * k;
-                b.add(T.stem, STEM, x, gy + h / 2 - 0.005, z, 0.0014, h, 0.0014, 0, (rnd() - 0.5) * 0.35, (rnd() - 0.5) * 0.35);
+                dst.add(T.stem, STEM, x, gy + h / 2 - 0.005, z, 0.0014, h, 0.0014, 0, (rnd() - 0.5) * 0.35, (rnd() - 0.5) * 0.35, sw);
                 top = gy + h;
-                b.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.0065, 0.0045, 0.0065, rnd() * 6.28);
+                dst.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.0065, 0.0045, 0.0065, rnd() * 6.28, 0, 0, sw);
             } else {
                 h = roughH + 0.06 + 0.16 * (1 - rr / it.r) * rnd() + 0.05 * rnd();
-                b.add(T.stem, STEM, x, gy + h / 2 - 0.02, z, 0.011, h, 0.011, 0, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3);
+                dst.add(T.stem, STEM, x, gy + h / 2 - 0.02, z, 0.011, h, 0.011, 0, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3, sw);
                 top = gy + h;
-                b.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.06, 0.03, 0.06, rnd() * 6.28);
+                dst.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.06, 0.03, 0.06, rnd() * 6.28, 0, 0, sw);
             }
         }
     }
@@ -318,6 +330,7 @@ window.G3 = window.G3 || {};
         var rnd = seeded(it.seed), pal = look.fescue || FESCUE;
         var pl = patchPlane(hole, it.x, it.z);
         if (!pl) return;
+        var dst = b.flora || b;
         var n = Math.round(it.r * it.r * 22), i, a, rr, ox, oz, x, z, gy, h, lean;
         for (i = 0; i < n; i++) {
             a = rnd() * Math.PI * 2;
@@ -327,8 +340,8 @@ window.G3 = window.G3 || {};
             gy = pl.y + ox * pl.dx + oz * pl.dz;
             h = MAT.rough + 0.2 + 0.42 * (1 - 0.6 * rr / it.r) * (0.6 + 0.4 * rnd());
             lean = 0.15 + rnd() * 0.35;
-            b.add(T.stem, pal[(it.variant + (rnd() < 0.3 ? 1 : 0)) % pal.length], x, gy + h / 2 - 0.03, z,
-                0.032, h, 0.032, rnd() * 6.28, lean, (rnd() - 0.5) * 0.3);
+            dst.add(T.stem, pal[(it.variant + (rnd() < 0.3 ? 1 : 0)) % pal.length], x, gy + h / 2 - 0.03, z,
+                0.032, h, 0.032, rnd() * 6.28, lean, (rnd() - 0.5) * 0.3, { x: x, z: z, y0: gy, k: 0.85 });
         }
     }
 
@@ -356,11 +369,13 @@ window.G3 = window.G3 || {};
         // Gorse flowers the whole year round, which is the one thing everybody
         // knows about it.
         if (look.gorse) {
+            var dst = b.flora || b;
+            var sw = { x: it.x, z: it.z, y0: g.y, k: 0.22 };
             for (i = 0; i < 10; i++) {
                 a = rnd() * Math.PI * 2;
-                b.add(T.head, 0xf3c623, it.x + Math.cos(a) * it.r * 0.7 * rnd(),
+                dst.add(T.head, 0xf3c623, it.x + Math.cos(a) * it.r * 0.7 * rnd(),
                     g.y + it.r * (0.75 + 0.35 * rnd()), it.z + Math.sin(a) * it.r * 0.7 * rnd(),
-                    0.05, 0.04, 0.05);
+                    0.05, 0.04, 0.05, 0, 0, 0, sw);
             }
         }
     }
@@ -450,6 +465,7 @@ window.G3 = window.G3 || {};
             b.add(T.tuft, LIC[Math.floor(rnd() * 3)], x, surface.y + 0.012, z, s * 1.55, 0.016, s * 1.3, rnd() * 6.28);
         }
         // Small heather bells on a leafy stem, rooted in the rough.
+        var dst = b.flora || b;
         for (i = 0; i < 3; i++) {
             a = rnd() * 6.283; rr = (0.13 + rnd() * 0.21) * r;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
@@ -457,11 +473,12 @@ window.G3 = window.G3 || {};
             if (!surface || surface.pad.kind !== 'rough') continue;
             s = 0.036 + rnd() * 0.026;
             var yaw = rnd() * 6.28;
-            b.add(T.tuft, BIL[i], x, surface.y + s * 0.62, z, s * 0.56, s * 0.8, s * 0.48, yaw);
+            var sw = { x: x, z: z, y0: surface.y, k: 1.15 };
+            dst.add(T.tuft, BIL[i], x, surface.y + s * 0.62, z, s * 0.56, s * 0.8, s * 0.48, yaw, 0, 0, sw);
             for (var j = 0; j < 3; j++) {
                 var angle = yaw + j * 2.4;
-                b.add(T.blob, HTH[j], x + Math.cos(angle) * s * 0.19, surface.y + s * (1.18 + j * 0.23),
-                    z + Math.sin(angle) * s * 0.19, s * 0.19, s * 0.26, s * 0.18, angle);
+                dst.add(T.blob, HTH[j], x + Math.cos(angle) * s * 0.19, surface.y + s * (1.18 + j * 0.23),
+                    z + Math.sin(angle) * s * 0.19, s * 0.19, s * 0.26, s * 0.18, angle, 0, 0, sw);
             }
         }
         // Occasional low mossy granite stone or weathered pine stump.
@@ -3067,8 +3084,9 @@ window.G3 = window.G3 || {};
             return;
         }
         var cell = hole.open && (hole.estate || (hole.dressing && hole.dressing.length > 60)) ? 48 : 0;
-        var look = Object.assign({ name: themeName }, lookFor(themeName)), b = new Batch(cell), flat = new Batch(cell), i, it;
+        var look = Object.assign({ name: themeName }, lookFor(themeName)), b = new Batch(cell), flat = new Batch(cell), flora = new Batch(cell, true), i, it;
         b.bushes = flat.bushes = [];
+        b.flora = flat.flora = flora;
         var real = G3.realHole && G3.realHole(hole), g0;
         for (i = 0; i < (hole.dressing || []).length; i++) {
             it = hole.dressing[i];
@@ -3083,6 +3101,7 @@ window.G3 = window.G3 || {};
         }
         b.addTo(group, false, true);
         flat.addTo(group, false, false);
+        flora.addTo(group, false, false, 0.17);
         if (b.bushes.length) G3.render.leafBushes(group, b.bushes);
         flock(group, hole, look);
         ducks(group, hole, sea);
