@@ -1111,6 +1111,19 @@
         return geo;
     }
 
+    // The triangles of a bed with any grass standing on them; with `wet`,
+    // the ones under water as well.
+    var WET_ROOT = 0.008;
+    function grownCells(index, growth, wet) {
+        var out = [], i, a, b, c;
+        function on(v) { return growth[v] > 0 || (wet && growth[v] < 0); }
+        for (i = 0; i < index.count; i += 3) {
+            a = index.getX(i); b = index.getX(i + 1); c = index.getX(i + 2);
+            if (on(a) || on(b) || on(c)) out.push(a, b, c);
+        }
+        return out;
+    }
+
     /* The mat over one pad. Each shell is the pad's own outline lifted a
        little further off it, wearing the blade sheet from textures.js — so a
        green ends up with six flat planes stacked inside twelve centimetres,
@@ -1151,10 +1164,18 @@
                 for (var k = 0; pad.banks && k < pad.banks.length; k++) {
                     var w = pad.banks[k];
                     if (x < w.x || x > w.x + w.w || z < w.z || z > w.z + w.d) continue;
-                    growth[v] = Math.min(growth[v], Math.max(0, (cy + bed.getY(v) - w.y) / 0.075));
+                    /* Under the water the blades run on down through the bed,
+                       not flat on it: at zero every layer shares the bed's own
+                       height, and the pond floor flickers as the wind sways
+                       them. The root layer alone stays, a little clear of the
+                       bed (WET_ROOT), as the pond's dark floor. */
+                    growth[v] = Math.min(growth[v], Math.max(-1, (cy + bed.getY(v) - w.y) / 0.075));
                 }
             }
         }
+        // Ground wholly under water (or under another pad's cut) grows nothing.
+        var grown = growth && shape.index ? grownCells(shape.index, growth, false) : null;
+        var rooted = grown ? grownCells(shape.index, growth, true) : null;
         var tile = TX.SHELL_SCALE[cutKind] * (DW.grassStyle.tile ? DW.grassStyle.tile[cutKind] : 1);
         var sway = SHELL_SWAY[cutKind];
         // A phase per pad, off its own corner, so the ripple crosses the hole
@@ -1164,13 +1185,18 @@
 
         for (i = 0; i < set.length; i++) {
             var f = (i + 0.3) / set.length;
-            var geo;
+            var geo, cells = i ? grown : rooted;
+            if (cells && !cells.length) continue;
             if (shape) {
                 // The ground's own surface, lifted — see the note on
                 // TERRAIN_RES for why this is a clone and not a second sample.
                 geo = shape.clone();
-                var tp = geo.attributes.position, t;
-                for (t = 0; t < tp.count; t++) tp.setY(t, tp.getY(t) + height * f * (growth ? growth[t] : 1));
+                if (cells) geo.setIndex(cells);
+                var tp = geo.attributes.position, t, gr;
+                for (t = 0; t < tp.count; t++) {
+                    gr = growth ? growth[t] : 1;
+                    tp.setY(t, tp.getY(t) + (gr < 0 && !i ? -gr * WET_ROOT : height * f * gr));
+                }
                 tp.needsUpdate = true;
             } else if (holed) {
                 geo = shellShape(pad, cup, bare);
