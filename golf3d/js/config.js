@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.416.2';
+G3.VERSION = '1.433.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -909,6 +909,13 @@ G3.CONFIG = {
        it landed with. */
     LAND_FIRM: 2.5,
     STOP_SPEED: 0.24,     // below this on a lie that will hold it, the ball is at rest
+    /* Home Turf's: STOP_SPEED is 1.3 m/s at life size, so a putt or a
+       chip's run-out stopped dead while still visibly rolling (the owner,
+       2026-12-17: "Short shots stop way to quick"). Here it rolls on, under
+       the same braking, until it is down to a crawl; lengths barely move
+       (+3 cm on a 1.2 m putt). Softening SIT.green as well was tried and
+       made the weakest putt roll 2.5 m, so short putts became impossible. */
+    REAL_STOP_SPEED: 0.04,
 
     /* Strokes over par at which a hole is picked up: a shot that ends there
        without the ball in the cup ends the hole, scored at par + PICKUP. */
@@ -1008,12 +1015,12 @@ G3.CONFIG = {
        same distance — and only watched slower: the owner found a drive "a
        bit quick" (v1.301.0), then asked for 90% (v1.392.0). Mini golf got
        its own, also 90%, the same day: its rail bounces were "a bit too
-       quick" at full speed. Real courses (Home Turf) run at 60% (the owner,
-       2026-12-16). The Dev menu's "Simulation speed" sliders override all
+       quick" at full speed. Real courses (Home Turf) ran at 60% (the owner,
+       2026-12-16), then 20% slower again, 48%, the same day. The Dev menu's "Simulation speed" sliders override all
        three while dev mode is on (game.js → playback). */
     LONG_PLAYBACK: 0.90,
     MINI_PLAYBACK: 0.90,
-    REAL_PLAYBACK: 0.60,
+    REAL_PLAYBACK: 0.48,
     SIM_SPEED: { MIN: 0.4, MAX: 1.6, STEP: 0.01 },
     MAX_SUBSTEPS: 32,
     MAX_SHOT_SECONDS: 22,
@@ -1288,7 +1295,20 @@ G3.CONFIG = {
         CELE_DIST_MIN: 4,   // never closer than this…
         CELE_DIST_MAX: 11,  // …or further than this
         CELE_EASE: 1.2,     // seconds to get there, at most (a short burst is quicker)
-        MAX_FRAMES: 6000    // a tape longer than this stops recording
+        MAX_FRAMES: 6000,   // a tape longer than this stops recording
+        CLEAR: 0.5,         // a seat's view may be blocked this close to what it looks at (the pin, the cup)
+        LIFT: 1,            // the chase camera never under this over the ground
+        LOOK_UP: 0.1,       // and looks this far over the ball
+        TURN_V: 0.6,        // turning with a ball faster than this
+        /* Home Turf (replay.js → tune): the ball is life size, so every
+           distance above that is about the ball is about a sixth (the cup seat
+           was 16 m off and 6 m up, looking at a 4 cm ball). And a hole in one
+           almost never happens there, so a real course also replays a
+           birdie or better and anything holed from LONG_M metres or more
+           (the owner, 2026-12-17: "replay for very long puts or like birdie
+           or eagle"). */
+        REAL: { SEAT_DIST: 0.45, SEAT_UP: 0.09, BACK: 0.45, UP: 0.12, SLOW_FROM: 0.36, SLOW_AT: 0.09,
+                CUT_MIN: 0.6, CUT_MAX: 1.5, CLEAR: 0.04, LIFT: 0.06, LOOK_UP: 0.01, TURN_V: 0.06, LONG_M: 8 }
     },
 
     /* The end of a hole: how long the score is shown before the game goes
@@ -1730,6 +1750,49 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
     IN: 0.3, GROW: 1.0, TURN: 0.05, OUT: 1.4, LOOK: 1.2, SPRING: 8, GAZE: 8, WINDUP: 0, DIST: 8, UP: 1.4, RISE: 0.8, DIVE: 0.3,
     FLOOR: 0.2, CLEAR: 0.6, RELEASE: 1.8, PUNCH: 1, FOV: 52, TRACK: 0, TRACK_MIN: 12, AIM_LOW: 0,
     SHORT_GAZE: 2.4, SHORT_CUP: 0.48, SHORT_LEASH: 12, SHORT_WAIT: 0.12, SHORT_OUT: 0.75, SHORT_ARC: 1.8, SHORT_FAR: [30, 60], SHORT_PACE: 7, TURN_MAX: 1.25, PUTT_FOLLOW: false };
+/* The Default flight camera (render.js → flightCam). Pairs are [driver, lob
+   wedge], read off the launch angle between ANGLE[0] and ANGLE[1] radians.
+   W the eye's spring; FF how much of the seat's speed it is told, from the
+   strike to mid-flight (under 1 is the lag); ACCEL seconds to get going;
+   BRAKE the share taken off in the last BRAKE_T seconds before landing; PULL
+   units of pull-back; UP units the eye climbs over its address height above
+   the ball (never less than ABOVE) and DIVE of the fall it holds; FOV_UP
+   degrees the lens opens on the launch and FOV_IN it closes past the base on
+   the way down; ROLL radians of bank; the eye stays MIN_BACK…seat+MAX_LAG
+   behind the ball. TURN_MAX caps how fast the eye turns on Home Turf, in
+   radians a second, with TURN_EASE its smoothing (render.js → capTurn);
+   PUTT_TURN_MAX and PUTT_TURN_ACC replace TURN_MAX and TURN_ACC for the turn
+   back to the cup after a putt (a missed putt's 180° took about five seconds
+   on the flight's caps, about 1.5 on these); the
+   lob's UP was 1.6 until the owner, the same day: "The lob weight goes way
+   high now". The way back in after the landing is gentle (the owner, the
+   same day: "the intense zoom in yoyo is too much"): GIVE of the pull is
+   given back on the descent (was 0.45), the lens closes FOV_IN past the base
+   (was [2, 4]), the seat comes home over LAND seconds (was 0.7) on a spring
+   LAND_W stiffer (was 1, doubling it), and the chase hands back over OUT
+   seconds (was LONG_CAM.OUT, 1.4). The driver's PULL and FOV_UP were 4.5 and
+   7 until the owner, 2026-12-16: "the flight camera zooms out a bit too much
+   for driver flight, reduce slightly", then 3.6 and 5.5 until "Driver zoom
+   out can be a bit less" and "Minimize movement but have the same kind of
+   feeling": every move of the flight (PULL, UP, DIVE, FOV_UP, ROLL) is now
+   about a third smaller than v1.417.0's, in the same shape. */
+/* The planned flight camera on real courses (render.js planCam): the shot's
+   path is flown ahead at the strike, and the camera moves on it without lag
+   (the owner, v1.420.0: "pre calculate the path to better know how to move
+   the camera"). ON 0 goes back to the lag-and-pull-back camera (FLY).
+   SMOOTH and LEAD are seconds of the ball's own time; FRAME, GO and RISE
+   shares. All of it is on the camera panel (camtune.js), under Real
+   courses. */
+/* MODE 1 rides the path (the owner's sketch, v1.422.0): the eye on the
+   smoothed path LAG seconds behind the ball, facing down it, the lens WIDE
+   degrees open early in the flight and TIGHT closed at the landing. MODE 0
+   is the v1.421.0 glide down a straight line (WAIT, GO). */
+G3.CONFIG.LONG_CAM.PLAN = { ON: 1, MODE: 1, SMOOTH: 0.35, LEAD: 0.15, FRAME: 0.1, TILT: 0.45, WAIT: 0.3, GO: 0.55, RISE: 0.3,
+    LAG: 0.35, RIDE_UP: 0.9, RIDE_TILT: 0.85, WIDE: 4, TIGHT: 3 };
+G3.CONFIG.LONG_CAM.FLY = { ANGLE: [0.2, 0.95], W: [3.2, 4.2], FF: [0.25, 0.88], ACCEL: [0.9, 0.6],
+    BRAKE: [0.6, 0.45], BRAKE_T: [0.9, 0.7], PULL: [2.8, 1.3], UP: [0.4, 0.75], DIVE: [0.2, 0.4], ABOVE: 0.8,
+    FOV_UP: [4.5, 2.5], FOV_IN: [0.5, 1], ROLL: [0.045, 0.025], MIN_BACK: 1.2, MAX_LAG: 7,
+    TURN_MAX: 0.7, TURN_ACC: 1.2, PUTT_TURN_MAX: 4.5, PUTT_TURN_ACC: 10, TURN_EASE: 5, GIVE: 0.15, LAND: 1.4, LAND_W: 0.3, OUT: 2.4 };
 
 /* How much the lens opens and the seat eases back with the ball's speed
    (render.js → frame): 1 is as it always was, 0 is a lens that never moves.
@@ -1749,7 +1812,10 @@ G3.CONFIG.CAM_KEY = 'loftLinks.camera.v3';
    opacity, thrown at THROW of the speed; the rings out to SIZE of their reach
    at ALPHA. The owner on v1.227.0: "great but a smidge too much, make them
    little more subtle". 1 everywhere is the burst as written. */
-G3.CONFIG.GROUND_FX = { AMOUNT: 0.65, SIZE: 0.85, ALPHA: 0.8, THROW: 0.85 };
+// REAL: the scale every ground effect is drawn at on a real course, about the
+// spot it happens (groundfx.js "life size"): the life-size ball is 0.084 of
+// the long game's, and a touch over that reads on a phone (v1.423.0).
+G3.CONFIG.GROUND_FX = { AMOUNT: 0.65, SIZE: 0.85, ALPHA: 0.8, THROW: 0.85, REAL: 0.1 };
 
 /* The long game's air (physics.airFlight), since v1.224.0. The long game
    was the mini golf flight — eighteen units a second squared of gravity, no
@@ -1830,6 +1896,31 @@ G3.CONFIG.AIR = {
         { deg: 45, v: 0.362, cl: 0.22 },     // pitch: 21 m, 1.4 s, 52°, 67 m carry, 83 m total
         { deg: 52, v: 0.336, cl: 0.14 },     // sand wedge: 18 m, 1.2 s, 57°, 49 m carry, 62 m total
         { deg: 58, v: 0.326, cl: 0.18 }      // lob wedge: 16 m, 1.2 s, 61°, 34 m carry, 43 m total
+    ],
+    /* Home Turf's air (physics.js `airOf`, `launchOf`, `liftOf`): a real
+       club's flight, asked for by the owner ("fix the ball path for all clubs
+       for the different ranges for realistic golf", v1.419.0). Until then a
+       real course flew the arcade table above with the ball leaving at the
+       club's loft, so a lob went off at 58° and a 7 iron carried 98 of its
+       118 m. Here each club leaves at a real launch angle (`launch`, degrees:
+       about half a wedge's loft, a touch over a driver's), carries its own
+       drag (`cd`), and lands at the TrackMan-style carry, apex and landing
+       angle in the comment, then runs out to the card's total (courses.js
+       `realClubs`, whose 4th number is the check a full shot lands with).
+       `cl` is the lift at a strike of `p0`, and goes as (p0 / power) to the
+       REAL_LIFT: the scratch bag swings faster but does not balloon. Fitted
+       on a flat fairway with the scratchpad fitter; tests.html checks the
+       carries and totals still match the card. */
+    REAL_LIFT: 1.5,
+    REAL: [
+        { deg: 12, launch: 12.5, v: 0.4, cl: 0.424, cd: 0.204, p0: 19.679 }, // driver: bogey 160/183 m, 22 m up, 35° down; scratch 206/229 m, 30 m, 38°
+        { deg: 15, launch: 11.5, v: 0.4, cl: 0.449, cd: 0.3, p0: 20.488 }, // 3 wood: 140/155 m, 20 m, 38°; 182/201 m, 28 m, 42°
+        { deg: 17, launch: 13.5, v: 0.4, cl: 0.503, cd: 0.362, p0: 19.908 }, // 5 iron: 125/135 m, 21 m, 42°; 160/170 m, 29 m, 46°
+        { deg: 22, launch: 17.5, v: 0.4, cl: 0.5, cd: 0.423, p0: 19.245 }, // 7 iron: 110/118 m, 21 m, 45°; 140/149 m, 30 m, 49°
+        { deg: 32, launch: 22, v: 0.4, cl: 0.55, cd: 0.456, p0: 17.312 }, // 9 iron: 94/101 m, 21 m, 47°; 113/120 m, 29 m, 50°
+        { deg: 45, launch: 26, v: 0.4, cl: 0.55, cd: 0.542, p0: 16.036 }, // pitch: 78/82 m, 19 m, 49°; 98/103 m, 27 m, 51°
+        { deg: 52, launch: 30, v: 0.4, cl: 0.55, cd: 0.645, p0: 14.121 }, // sand wedge: 61/64 m, 17 m, 50°; 77/81 m, 24 m, 52°
+        { deg: 58, launch: 33, v: 0.4, cl: 0.55, cd: 0.84, p0: 11.792 } // lob wedge: 43/45 m, 14 m, 50°; 54/57 m, 19 m, 52°
     ]
 };
 
@@ -1855,7 +1946,7 @@ G3.CONFIG.LONG_SEAT = { LEAD: 0, DROP: 0, NEAR: 10, FAR: 24, GREEN_LIFT: 0.16 };
    as wide as PX pixels on the screen or W units, whichever is wider, and
    never past MAX_W; faded out inside NEAR units of the camera; held HOLD
    seconds after the ball stops, then gone over FADE. */
-G3.CONFIG.TRACER = { MAX: 480, STEP: 0.12, PX: 0.9, W: 0.0025, MAX_W: 0.22, NEAR: 2.5, ALPHA: 0.9,
+G3.CONFIG.TRACER = { MAX: 480, STEP: 0.12, PX: 0.9, W: 0.0025, MAX_W: 0.22, NEAR: 2.5, REAL_NEAR: 0.6, ALPHA: 0.9,
     HOLD: 0.8, FADE: 1.2, COLOR: 0xfff1d0 };
 
 /* The turn to the cup after a stroke (game.js `turnToCup`) tilts the follow
@@ -1889,10 +1980,6 @@ G3.longHole = function (hole) {
 // A regulation ball would be subpixel at the regular follow distance.
 G3.realHole = function (hole) { return !!(hole && hole.estate && hole.estate.real); };
 G3.CONFIG.REAL_PIN_M = 2.15;
-/* How much bigger than life a long hole's flag cloth is drawn (render.js →
-   addPin): the pole keeps its real height, the cloth grows so it reads from
-   the fairway. */
-G3.CONFIG.LONG_FLAG_GROW = 2;
 /* Home Turf is life size, play pieces included (the owner, v1.415.0: "fix
    flag and hole for real courses to match real life and the scale of the
    course", "Club real size as well", and, asked whether the ball goes too,
@@ -1906,6 +1993,20 @@ G3.CONFIG.LONG_FLAG_GROW = 2;
    shrink (it was drawn about 3x), so the ball keeps its share of the screen
    (render.js, the real seat's `close`). REAL_BALL is no longer read. */
 G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.075, DEPTH: 0.1016, POLE: 0.0095, FLAG: 0.7, SEAT: 0.34 };
+/* Home Turf's 15 cm mouth is 1/12 of Long Game's. At the same share
+   of a full putt (22 m vs 44 m), a given angle misses by six times as
+   many cups. Scale fine aim and the stroke's lateral error together.
+   Drop speed scales as sqrt(gravity * cup radius). Inside the mouth,
+   12 * (5.59 / 10.5)^2 gives a firm putt the same time to fall in
+   ball diameters as the Long Game stroke. */
+// The usual 0.9 minimum rolls nearly a metre. Allow taps on real greens.
+G3.CONFIG.REAL_PUTT = { LINE: 1 / 6, DROP: 3.4, MIN_POWER: 0.4 };
+// Home Turf mesh sampling and edge fade relative to the long game.
+// The overlay itself uses one metre per cell (render.js → addGreenGrid).
+G3.CONFIG.GREEN_READ_REAL = 0.16;
+// How far back Home Turf's zoom goes, in metres: a camera tower behind the
+// player, not a view of the course from the air (render.js, the follow seat).
+G3.CONFIG.REAL_ZOOM_M = 30;
 G3.ballR = function (hole) {
     var C = G3.CONFIG;
     if (G3.realHole(hole)) return C.REAL_M.BALL / C.LONG_M;

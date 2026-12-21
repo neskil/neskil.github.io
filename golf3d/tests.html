@@ -35,6 +35,7 @@
     <script src="js/club-falsterbo.js"></script>
     <script src="js/club-halmstad.js"></script>
     <script src="js/club-appelgarden.js"></script>
+    <script src="js/club-sonnertorp.js"></script>
     <script src="js/portals.js"></script>
     <script src="js/portal-worlds.js"></script>
     <script src="js/endless.js"></script>
@@ -116,6 +117,17 @@
         }
 
         function approx(a, b, eps) { return Math.abs(a - b) <= (eps === undefined ? 0.001 : eps); }
+
+        section('Starting the demo');
+        var coldCourses = G3.COURSES.filter(function (c) {
+            return Object.getOwnPropertyDescriptor(c, 'holes').get;
+        });
+        G3.demoDraw([], { rng: function () { return 0; } });
+        S.totalStars({}, G3.COURSES);
+        assert('drawing a demo hole and counting stars leave unopened terrain alone',
+            coldCourses.length > 0 && coldCourses.every(function (c) {
+                return Object.getOwnPropertyDescriptor(c, 'holes').get;
+            }));
 
         var ALL = [];
         G3.COURSES.forEach(function (course) {
@@ -1303,8 +1315,8 @@
 
         section('Course data');
         (function () {
-            assert('thirty-three courses', G3.COURSES.length === 33);
-            assert('231 holes in total', ALL.length === 231);
+            assert('thirty-five courses', G3.COURSES.length === 35);
+            assert('243 holes in total', ALL.length === 243);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -1700,7 +1712,9 @@
                     var list = [], keys = {}, d, last = null, repeat = false, sameKind = false,
                         total = 0, j, kindOf = {}, perKind = {}, shown = {};
                     G3.COURSES.forEach(function (c) {
-                        if (c.playtest) return;
+                        if (!G3.inDemo(c)) return;
+                        assert('the demo count matches the built scorecard for ' + c.id,
+                            G3.holeCount(c) === c.holes.length);
                         kindOf[c.id] = c.group;
                         perKind[c.group] = (perKind[c.group] || 0) + c.holes.length;
                     });
@@ -1753,9 +1767,15 @@
                     assert('a stored list from another build cannot jam the draw',
                         !!G3.courseById(junk.id) &&
                         junk.hole >= 0 && junk.hole < G3.courseById(junk.id).holes.length);
+                    assert('no quality-1 real course is in the demo',
+                        G3.COURSES.some(function (c) { return c.real && G3.realQuality(c) === 1; }) &&
+                        Object.keys(keys).every(function (k) {
+                            var c = G3.courseById(k.split(':')[0]);
+                            return c && !(c.real && G3.realQuality(c) < 2);
+                        }));
                     assert('the playtest draft is never in the demo',
                         G3.COURSES.every(function (c) { return !c.playtest; }) ||
-                        total === G3.COURSES.filter(function (c) { return !c.playtest; })
+                        total === G3.COURSES.filter(G3.inDemo)
                             .reduce(function (s, c) { return s + c.holes.length; }, 0));
                 })();
             })();
@@ -2622,7 +2642,10 @@
                     var dug = P.padHeight(p, fx, fz) - P.padHeight(Object.assign({}, p, {
                         bumps: p.bumps.filter(function (q) { return !q.pit; })
                     }), fx, fz);
-                    if (dug > -A.PIT.min + 1e-6 && !pitShallow)
+                    // Home Turf is life size, where a hillside bunker is a
+                    // shallower scoop (courses.pits, PIT.realMin).
+                    var least = G3.realHole(entry.hole) ? A.PIT.realMin : A.PIT.min;
+                    if (dug > -least + 1e-6 && !pitShallow)
                         pitShallow = where + ' is dug ' + (-dug).toFixed(2);
                 });
             });
@@ -2857,12 +2880,16 @@
                     var across = Math.abs((d.x - T.x) * T.uz - (d.z - T.z) * T.ux);
                     var span = d.at ? T.teeSpan : h.estate && h.estate.teeSpan;
                     var k = kindAt(d.x, d.z), oob = P.outOfBounds(h, d.x, d.z);
+                    /* Behind the tee by 1.2 units, or by the share of that a
+                       life-size course sets its life-size furniture nearer
+                       by (courses.dress, `near`). */
+                    var behind = G3.realHole(h) ? 1.2 * 0.35 : 1.2;
                     if (KINDS.indexOf(d.kind) < 0) dressFault = where + ' is not a kind anything draws';
                     else if (!isFinite(d.x) || !isFinite(d.z)) dressFault = where + ' is nowhere';
                     else if (!k || k === 'water') dressFault = where + ' is ' + (k ? 'in the water' : 'off the ground');
                     else if (k === 'green' || k === 'sand') dressFault = where + ' stands on the ' + k;
                     else if ((d.kind === 'cart' || d.kind === 'washer' || d.kind === 'bin') &&
-                             along > -1.2 && !oob) dressFault = where + ' is in play: neither behind the tee nor out of bounds';
+                             along > -behind && !oob) dressFault = where + ' is in play: neither behind the tee nor out of bounds';
                     else if (d.kind === 'shrub' && !oob) dressFault = where + ' is in bounds';
                     else if ((d.kind === 'bench' || d.kind === 'shelter') && along > -1.2 && !oob)
                         dressFault = where + ' is in play: neither behind the tee nor out of bounds';
@@ -3241,7 +3268,7 @@
                                'skyline', 'cabinet', 'marquee', 'lamp', 'jukebox', 'claw', 'fruit',
                                'chalet', 'cairn', 'lift', 'waterfall', 'blocks', 'cart', 'torii', 'toro', 'pagoda', 'shrine',
                                'manor', 'pin', 'net', 'hedge', 'farmhouse', 'footbridge',
-                               'pylon', 'bale', 'bellpost', 'sleeper', 'svegpost'];
+                               'pylon', 'bale', 'bellpost', 'sleeper', 'svegpost', 'turbine'];
             ALL.forEach(function (entry) {
                 (entry.hole.decor || []).forEach(function (d) {
                     decorCount++;
@@ -3263,6 +3290,21 @@
             });
             assert('decor props have valid kinds, finite coordinates, and clear the tee and cup', !badDecor, badDecor);
             assert('there is decor to check', decorCount > 0, decorCount + ' decor props');
+            // The pipeline's wind turbines (OSM generator:source=wind): Sönnertorp
+            // has two Vestas V39s by its south-west edge, 40 m to the hub, and
+            // every one of its holes shows them, standing on the ground.
+            (function () {
+                var son = G3.courseById('sonnertorp'), hs = son && son.id === 'sonnertorp' ? son.holes : [];
+                var tb = hs.length ? (hs[0].decor || []).filter(function (d) { return d.kind === 'turbine'; }) : [];
+                var bad = tb.filter(function (d) {
+                    var g = G3.physics.surfaceTop(hs[0], d.x, d.z);
+                    return !(d.h > 6.5 && d.h < 8 && d.w > 3 && d.w < 4) || !g;
+                });
+                assert('Sönnertorp has its two wind turbines, life size, on the ground', tb.length === 2 && !bad.length,
+                    tb.length + ' turbines; ' + bad.map(function (d) { return d.h + '/' + d.w; }).join(', '));
+                var every = hs.every(function (h) { return (h.decor || []).filter(function (d) { return d.kind === 'turbine'; }).length === 2; });
+                assert('every Sönnertorp hole shows both turbines', hs.length === 6 && every);
+            })();
 
             // Authoring decor helpers & flexible argument handling
             var helperKinds = ['buoy', 'piling', 'bench', 'boat', 'sailboat', 'bin', 'barrel', 'crate', 'palm', 'pine', 'sign', 'windmill',
@@ -3388,6 +3430,9 @@
             ALL.forEach(function (entry) {
                 var h = entry.hole;
                 if (!h.long && entry.course.group !== 'long') return;
+                // A real course has the height its survey gives it, at true
+                // scale since v1.417.0 (G3.realRelief): a flat links is right.
+                if (G3.realHole(h)) return;
                 var range;
                 if (h.estate && reliefCache.has(h.pads)) {
                     range = reliefCache.get(h.pads);
@@ -8424,17 +8469,33 @@
             assert('every camera-tuning knob exists in G3.CONFIG', missing.length === 0, missing.join(', '));
             var keepPreset = CT.preset;
             var loftedCount = C.CLUBS.filter(function (c) { return c.loft > 0; }).length;
-            assert('Chase retains the wider camera', CT.apply('chase') && !C.LONG_CAM.STEADY && C.LONG_CAM.DIST === 14);
-            assert('Default holds the starting zoom across the bag and follows putts',
-                CT.apply('default') && CT.preset === 'default' && C.LONG_CAM.STEADY && !C.SPEED_LENS && !C.LONG_CAM.TRACK &&
+            var realH = G3.courseById('sveg').holes[0];
+            var longH = G3.courseById('parkland').holes[0];
+            assert('Chase retains the wider camera', CT.apply('chase') && CT.preset === 'chase' && !C.LONG_CAM.STEADY && C.LONG_CAM.DIST === 14 && !C.LONG_CAM.PUTT_FOLLOW);
+            assert('Follow exposes smooth follow explicitly on any course', CT.apply('follow') && CT.preset === 'follow' && C.LONG_CAM.STEADY && C.LONG_CAM.PUTT_FOLLOW);
+            CT.forHole(longH);
+            assert('explicit Follow stays active when switching to a non-real long hole', CT.preset === 'follow' && C.LONG_CAM.STEADY && C.LONG_CAM.PUTT_FOLLOW);
+            assert('Default uses wide Chase on non-real long-game holes',
+                CT.apply('default') && CT.preset === 'default' && !C.LONG_CAM.STEADY && !C.SPEED_LENS && !C.LONG_CAM.TRACK &&
+                C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === false);
+            CT.forHole(realH);
+            assert('Default switches to smooth follow on real courses (Home Turf)',
+                CT.preset === 'default' && C.LONG_CAM.STEADY && !C.SPEED_LENS && !C.LONG_CAM.TRACK &&
                 C.LONG_CAM.RIDE.length === loftedCount && C.LONG_CAM.PUTT_FOLLOW === true);
+            var FL = C.LONG_CAM.FLY;
+            assert('the flight camera lags, brakes and is shaped per club (driver pulls back and widens, lob climbs and closes in)',
+                FL && FL.FF[0] < FL.FF[1] && FL.FF[1] < 1 && FL.BRAKE[0] > 0 && FL.PULL[0] > FL.PULL[1] &&
+                FL.UP[1] > FL.UP[0] && FL.FOV_UP[0] > FL.FOV_UP[1] && FL.FOV_IN[1] > FL.FOV_IN[0] && FL.ROLL[0] > 0 && FL.ROLL[0] < 0.1);
+            CT.forHole(longH);
+            assert('Default switches back to wide Chase when leaving a real course',
+                CT.preset === 'default' && !C.LONG_CAM.STEADY && C.LONG_CAM.PUTT_FOLLOW === false);
             var seen = [CT.preset];
             for (var i = 0; i < CT.presets.length; i++) {
                 CT.next();
                 seen.push(CT.preset);
             }
-            assert('next() cycles through every preset (including Chase) and returns to Default',
-                seen[0] === 'default' && seen.indexOf('chase') > 0 && seen[seen.length - 1] === 'default',
+            assert('next() cycles through every preset (including Chase and Follow) and returns to Default',
+                seen[0] === 'default' && seen.indexOf('chase') > 0 && seen.indexOf('follow') > 0 && seen[seen.length - 1] === 'default',
                 seen.join(' -> '));
             if (keepPreset) CT.apply(keepPreset);
             try { localStorage.removeItem(C.CAM_KEY); } catch (e) { /* no storage */ }
@@ -8608,7 +8669,7 @@
                 }));
             var forwardMat = second.dressing.find(function (d) { return d.kind === 'teemat' && d.variant === 1; });
             var rise = forwardMat && P.surfaceTop(second, forwardMat.x, forwardMat.z).y - P.surfaceTop(second, tee.x, tee.z).y;
-            assert('Sveg 2 rises about a surveyed metre between the mats', Math.abs(rise * C.LONG_M / sg.exag - 1) < 0.15);
+            assert('Sveg 2 rises about a surveyed metre between the mats', Math.abs(rise * C.LONG_M / G3.reliefGrid(sg).exag - 1) < 0.15);   // the height it is built at (G3.realRelief)
             assert('Sveg 2 has its tee mat, forward red mat, and short property net on the left',
                 second.dressing.some(function (d) { return d.kind === 'teemat' && d.x === tee.x && d.z === tee.z; }) &&
                 second.dressing.some(function (d) {
@@ -8628,19 +8689,37 @@
                 }).length === 3);
             // A shallow real-course cup must open under a rolling ball, even
             // when its depth is less than the step down a ball can follow.
-            function rollsIn(h, metres, power, offset) {
+            function rollsIn(h, metres, power, offset, dt) {
                 var w = P.createWorld(h, { x: h.cup.x + (offset || 0), z: h.cup.z - metres / C.LONG_M }, 0);
                 P.launch(w, 0, power, 0, 0);
-                P.settle(w);
+                P.settle(w, undefined, dt);
                 return w.sunk;
             }
             assert('short and medium putts drop on all 27 real greens',
                 nine.concat(park).every(function (h) {
                     return rollsIn(h, 1.4, 1.4) && rollsIn(h, 5, 2.15);
                 }));
+            [60, 120].forEach(function (hz) {
+                var dt = 1 / hz;
+                assert('firm putts drop through the real opening at ' + hz + ' Hz',
+                    nine.concat(park).every(function (h) {
+                        return rollsIn(h, 1.4, 2.8, 0, dt) && rollsIn(h, 5, 3.5, 0, dt);
+                    }));
+                assert('a 5 m putt can drop either side of centre but misses outside the lip at ' + hz + ' Hz',
+                    rollsIn(first, 5, 3, 0.025 / C.LONG_M, dt) && rollsIn(first, 5, 3, -0.025 / C.LONG_M, dt) &&
+                    !rollsIn(first, 5, 2.5, 0.1 / C.LONG_M, dt) && !rollsIn(first, 1.4, 5.5, 0, dt));
+            });
+            var stroke = { yaw: 0.3, power: 3 }, pushed = G3.swing.swiped(0, 0.25, 'normal');
+            var ordinary = G3.swing.apply(stroke, pushed), real = G3.swing.apply(stroke, pushed, true);
+            assert('a Home Turf push costs the same pace and a comparable number of cup widths at half range',
+                real.yaw < stroke.yaw && real.power === ordinary.power &&
+                Math.abs((stroke.yaw - real.yaw) * 11 / C.REAL_M.CUP -
+                    (stroke.yaw - ordinary.yaw) * 22 / (C.HOLE_R * C.LONG_BALL.CUP * C.LONG_M)) < 0.01);
             assert('the cup still rejects short, fast and off-line putts',
                 nine.concat(park).every(function (h) {
-                    return !rollsIn(h, 1.4, 0.91) && !rollsIn(h, 1.4, 5.5) && !rollsIn(h, 1.4, 1.4, 0.12);
+                    // Short: the weakest putt from 3.5 m. It was 1.4 m until v1.427.0
+                    // let a real ball roll on below 1.3 m/s (REAL_STOP_SPEED).
+                    return !rollsIn(h, 3.5, 0.91) && !rollsIn(h, 1.4, 5.5) && !rollsIn(h, 1.4, 1.4, 0.12);
                 }));
             assert('only surveyed estates use the smaller equipment and their own bag',
                 G3.realBag === 'bogey' && G3.ballR(first) === G3.ballR(park[0]) &&
@@ -8648,10 +8727,14 @@
                 first.decor.filter(function (d) { return d.kind === 'pin'; }).every(function (d) {
                     return Math.abs(d.scale * 1.08 * C.LONG_M - C.REAL_PIN_M) < 0.001;
                 }));
-            var original = sg.h[100], preview1 = G3.svegTrial(sg, 1), preview2 = G3.svegTrial(sg, 2);
-            assert('Sveg trials share the same routing and trees and scale just the terrain',
+            var original = sg.h[100], keepRelief = G3.realRelief, preview1, preview2, built;
+            G3.realRelief = 1; preview1 = G3.reliefGrid(sg);
+            G3.realRelief = 2; preview2 = G3.reliefGrid(sg);
+            G3.realRelief = 'built'; built = G3.reliefGrid(sg);
+            G3.realRelief = keepRelief;
+            assert('real-course height scales just the terrain, and "built" keeps the bake',
                 preview1.ctrl === sg.ctrl && preview2.trees === sg.trees && sg.h[100] === original &&
-                G3.svegTrial(sg, 9) === sg && preview1.h !== sg.h &&
+                built === sg && preview1.h !== sg.h && preview1.exag === 1 &&
                 preview1.h.every(function (y, k) { return Math.abs(y * 2 - preview2.h[k]) < 0.0001; }));
             var range = G3.RANGE_COURSE.holes[0], rangePower = G3.bagFor(range).find(function (c) { return c.id === 'driver'; }).power;
             var field = { pads: [G3.authoring.pad(-60, -10, 120, 160, 0, 'fairway', 0, 0)],
@@ -8686,8 +8769,37 @@
                             Math.abs(pt.total * C.LONG_M - 22) < 0.5 && rpt.power === 10.5;
                     })());
             });
-            assert('Home Turf cheats the cup to 150 mm and plays at 60% speed',
-                Math.abs(C.REAL_M.CUP - 0.075) < 1e-6 && Math.abs(C.REAL_PLAYBACK - 0.60) < 1e-6);
+            assert('Home Turf cheats the cup to 150 mm and plays at 48% speed',
+                Math.abs(C.REAL_M.CUP - 0.075) < 1e-6 && Math.abs(C.REAL_PLAYBACK - 0.48) < 1e-6);
+            // Home Turf's short putts use more of the lane. The tick, pin
+            // and grip must map back to the very same pull.
+            (function () {
+                var SW = G3.swing, last = -1, ok = true;
+                for (var i = 0; i <= 130; i++) {
+                    var x = i / 100, power = SW.puttPower(x);
+                    ok = ok && power > last && Math.abs(SW.puttPull(power) - x) < 0.00001 &&
+                        (x < 1 || power === x);
+                    last = power;
+                }
+                assert('putter pull is monotone and reversible, with full power and overdraw unchanged', ok);
+                var turf = { pads: [G3.authoring.pad(-10, -5, 20, 60, 0, 'green', 0, 0)],
+                    water: [], walls: [], tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 40, y: 0 },
+                    longGame: true, long: true, estate: { real: true } };
+                var pt = G3.bagFor(first).find(function (c) { return c.id === 'putter'; });
+                function run(pull) {
+                    var w = P.createWorld(turf, turf.tee);
+                    if (!P.launch(w, 0, pt.power * SW.puttPower(pull), 0, 0)) return 0;
+                    P.settle(w);
+                    return w.ball.z * C.LONG_M;
+                }
+                assert('quarter, half and three-fifths putter pulls roll about 1, 3.5 and 5 m on Home Turf',
+                    Math.abs(run(0.25) - 1) < 0.08 && Math.abs(run(0.5) - 3.5) < 0.1 &&
+                    Math.abs(run(0.6) - 5) < 0.2 && Math.abs(run(1) - 20.3) < 0.2);
+                assert('a short stroke can roll under half a metre while taps and underpowered chips stay rejected',
+                    run(0.05) === 0 && run(0.15) > 0.2 && run(0.15) < 0.45 &&
+                    !P.launch(P.createWorld(turf, turf.tee), 0, 0.6, 0.3, 0) &&
+                    !P.launch(P.createWorld(range, range.tee), 0, 0.6, 0, 0));
+            })();
             G3.realBag = 'bogey';
             var club = G3.bagFor(first).filter(function (c) { return c.id === 'driver'; })[0];
             var gain = first.estate.overdrawGain;
@@ -8702,7 +8814,10 @@
             assert('a 90% swing on Sveg 1 finishes short of a full drive',
                 stock.carry > 125 && stock.carry < 155 && stock.carry < full.carry - 15, JSON.stringify(stock));
             assert('the Bogey driver clears the crest at Sveg 1 and rolls down the bank',
-                full.carry > 150 && full.carry < 170 && Math.abs(full.total - 193) < 7, JSON.stringify(full));
+                // Rolls down the bank = finishes past the driver's flat total. Was
+                // "193 ± 7 m" until v1.419.0's real flight, whose 35° landing runs
+                // out less than the old 58°-launch arc's did.
+                full.carry > 150 && full.carry < 170 && full.total > club.total * C.LONG_M && full.total < 200, JSON.stringify(full));
             assert('Sveg still rewards an overdraw without reaching the first green',
                 extra.total > full.total && extra.total < 250, JSON.stringify(extra));
             function traps(h) {
@@ -8748,7 +8863,9 @@
             var fall = P.surfaceTop(fourth, g4.x + g4.w / 2 - 3.9, g4.z + g4.d / 2).y -
                 P.surfaceTop(fourth, g4.x + g4.w / 2 + 4.1, g4.z + g4.d / 2).y;
             // Unlevelled laser-scan green (61e8b25) falls ~3.84 m across the 4th plateau.
-            assert('the fourth plateau falls from left to right', fall * C.LONG_M > 1.8 && fall * C.LONG_M < 4.5);
+            // …at the bake's 2.5x; scaled to the height it is built at (G3.realRelief).
+            var asBuilt = fall * C.LONG_M * G3.SVEG_GROUND.exag / G3.reliefGrid(G3.SVEG_GROUND).exag;
+            assert('the fourth plateau falls from left to right', asBuilt > 1.8 && asBuilt < 4.5);
             assert('laser pines stand along the fourth around 150 m', fourth.walls.some(function (t) {
                 var x = t.x + t.w / 2 - fourth.tee.x, z = t.z + t.d / 2 - fourth.tee.z;
                 var len = Math.hypot(fourth.cup.x - fourth.tee.x, fourth.cup.z - fourth.tee.z);

@@ -48,7 +48,7 @@
 
         gtag('config', 'G-9GP823TGLB');
     </script>
-    <link rel="stylesheet" href="style.css?v=1.416.2">
+    <link rel="stylesheet" href="style.css?v=1.433.0">
     <!-- The live worlds' module (js/backdrop.mjs, at the foot of the page)
          imports Portals' engine and its three.js, which import more, four
          levels deep — and a browser only learns of each level by fetching and
@@ -172,22 +172,68 @@
         <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol>
     </svg>
 
-    <!-- Up until the first frame of the course is drawn (game.js → hideLoader),
-         so nobody sees the chrome before the game it belongs to. Plain markup
-         and style.css only: it has to paint before a line of script has run. -->
-    <div class="loader" id="loader" role="status" aria-label="Loading Rift Golf">
-        <svg class="ld-scene" viewBox="0 0 200 84" aria-hidden="true">
-            <rect class="ld-cup" x="143" y="64" width="14" height="8"/>
-            <g class="ld-ball-x">
-                <ellipse class="ld-shadow" cx="24" cy="64" rx="4.5" ry="1.1"/>
-                <g class="ld-ball-y"><circle class="ld-ball" cx="24" cy="60" r="4"/></g>
-            </g>
-            <path class="ld-ground" d="M0 64 H143 V71 H157 V64 H200 V84 H0 Z"/>
-            <line class="ld-pole" x1="152" y1="68" x2="152" y2="20"/>
-            <path class="ld-flag" d="M152.6 20 L176 26.5 L152.6 33 Z"/>
-        </svg>
+    <!-- The moving pieces are separate HTML layers so the compositor can
+         carry the shot through JS parsing and synchronous WebGL calls. -->
+    <div class="loader" id="loader">
+        <div class="ld-scene" aria-hidden="true">
+            <svg viewBox="0 0 320 170">
+                <defs>
+                    <path id="ld-pine" d="M0 0l-6 15 3-1-6 12 4-1-7 12h10v6h4v-6h10L5 25l4 1-6-12 3 1Z"/>
+                    <path id="ld-star" d="M0-5Q0 0 4 0 0 0 0 5 0 0-4 0 0 0 0-5"/>
+                </defs>
+                <!-- A ringed planet behind the ridge. -->
+                <g fill="currentColor">
+                    <use href="#ld-star" x="68" y="47"/><use href="#ld-star" x="173" y="14"/>
+                    <use href="#ld-star" x="275" y="28"/>
+                    <circle cx="39" cy="63" r="1"/><circle cx="98" cy="15" r="1"/>
+                    <circle cx="143" cy="54" r="1.4"/><circle cx="246" cy="11" r="1"/>
+                    <circle cx="289" cy="50" r="1"/><circle cx="80" cy="73" r="1"/>
+                </g>
+                <g transform="translate(218 53) rotate(-22)">
+                    <circle r="30" fill="#bf9449"/>
+                    <path fill="#d9b765" d="M-30 0a30 30 0 0 1 60 0Z"/>
+                    <path d="M-28-6C-72-1-42 8 0 8S72-1 28-6" fill="none" stroke="#f2d695" stroke-width="3"/>
+                </g>
+                <path fill="#50553a" d="M14 118l58-23 46-34 34 25 15-8 32 17 29-15 77 39Z"/>
+                <path fill="#848059" d="M66 100l52-39-12 21-6-1Zm86-14 15-8-5 11Z"/>
+                <path fill="#313e2f" d="M2 126l82-44 80 27 70-25 78 37v10H2Z"/>
+                <g fill="#243127">
+                    <use href="#ld-pine" transform="translate(35 73) scale(1.2)"/>
+                    <use href="#ld-pine" x="52" y="81"/><use href="#ld-pine" x="70" y="89"/>
+                    <use href="#ld-pine" x="217" y="80"/><use href="#ld-pine" x="230" y="88"/>
+                    <use href="#ld-pine" transform="translate(295 63) scale(1.5)"/>
+                    <use href="#ld-pine" x="277" y="85"/>
+                </g>
+                <path fill="#53663b" d="M3 127Q59 91 126 109T235 106Q279 96 317 129L159 155Z"/>
+                <path fill="#344839" d="M7 134Q67 126 104 119T290 134Q149 196 7 134"/>
+                <path stroke="#788664" stroke-linecap="round" d="M99 130h19m14 0h12m-31 7h24m19 2h21m-58 7h9m5 0h18m-6 8h18"/>
+                <path fill="#778c47" d="M4 126Q35 112 81 123T68 149Q22 147 4 135Q-1 131 4 126"/>
+                <path fill="#93a859" d="M145 131Q165 115 243 114T318 133Q302 157 211 154T145 131"/>
+                <path fill="#647b3f" d="M145 131Q175 152 266 144T318 130Q310 154 220 155T145 131"/>
+                <path fill="#cbb785" d="M175 142q-19-3-11-8t20 1q5 4 20 5t4 5q-10 3-33-3"/>
+                <path fill="#495e36" d="M2 128Q29 145 94 139Q90 154 39 146T2 128"/>
+                <ellipse fill="#172217" cx="264" cy="130" rx="10" ry="3"/>
+                <path stroke="currentColor" stroke-width="2" d="M265 130V61"/>
+                <path d="M40 123Q119.5-61 199 123Q217.5 81 236 123Q243 110 250 123"
+                      fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 7" opacity=".52"/>
+            </svg>
+            <i class="ld-flag"></i>
+            <div class="ld-shot"><i class="ld-ball"></i></div>
+            <svg class="ld-burst" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M8 26l7 2m-3-13 7 6m2-13 3 8m14-8-3 8m13-1-7 6m11 5-7 2"/>
+            </svg>
+        </div>
         <p class="ld-title">Rift <span>Golf</span></p>
-        <p class="ld-note">Raking the bunkers<span class="ld-dots"><i>.</i><i>.</i><i>.</i></span></p>
+        <div class="ld-meter">
+            <div class="ld-track" role="progressbar" aria-label="Loading Rift Golf" aria-valuenow="0">
+                <div id="ld-fill"></div>
+            </div>
+            <div class="ld-note">
+                <span id="ld-label" role="status">Packing the bag</span>
+                <span id="ld-count"></span>
+                <b id="ld-percent">0%</b>
+            </div>
+        </div>
     </div>
     <div class="wrap">
       <!-- Topbar, scoreboard and stage together: on a phone this block is the
@@ -200,11 +246,9 @@
              above it, because a slab of chrome is a slab of course you cannot
              see. -->
         <div class="topbar">
-            <!-- The arrow goes back to the game's own menu (Where to?), not off the
-                 site: on a phone it sits where a thumb lands, and one stray tap
-                 used to end the round (the owner, v1.301.0). Leaving is in ☰ →
-                 Extras. The href is the fallback for a page whose script never ran. -->
-            <a class="home-link" id="home-link" href="../index.html" title="Main menu" aria-label="Main menu"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></a>
+            <!-- No back arrow (the owner, v1.430.9: ☰ → Main menu says the same,
+                 and the top row needed the room). Leaving the site is the row
+                 at the foot of ☰. -->
             <div class="brand">
                 <h1 class="title">Rift <span>Golf</span></h1>
                 <p class="tagline">A Multiverse of thirty-two holes, beside mini golf, the long game and two real Swedish courses.</p>
@@ -299,10 +343,13 @@
                         <button class="chip" id="btn-demo-title" title="Watch the caddie play on the title demo screen"><svg class="ico"><use href="#i-camera"/></svg><span class="chip-text"> Watch demo</span></button>
                         <button class="chip" id="btn-flight" title="Free-fly camera around the course (`)" aria-pressed="false" hidden><svg class="ico"><use href="#i-fly"/></svg><span class="chip-text"> Flight</span></button>
                         <a class="chip" id="chip-editor" href="level-editor.html" title="Build a hole of your own"><svg class="ico"><use href="#i-pencil"/></svg><span class="chip-text"> Editor</span></a>
-                        <a class="chip" id="chip-leave" href="../index.html" title="Leave Rift Golf for the rest of the site"><svg class="ico"><use href="#i-leave"/></svg><span class="chip-text"> Leave the game</span></a>
                     </div>
-                    <!-- The last thing in the menu: the game's dev mode. Off, it
-                         switches it on; on, it opens the Dev menu, where
+                    <!-- Off the site, on a row of its own above Dev (the owner, v1.430.9). -->
+                    <a class="chip tm-leave" id="chip-leave" href="../index.html" title="Leave Rift Golf for the rest of the site"><span class="tm-fico" aria-hidden="true"><svg class="ico"><use href="#i-leave"/></svg></span> Leave to homepage</a>
+                    <!-- The last thing in the menu: the game's dev mode. Hidden until
+                         it is on (five taps on the version in About turn it on,
+                         the owner, v1.430.9: "hide dev menu a bit better"); on, it
+                         opens the Dev menu, where
                          everything dev lives (the forge's maps, played maps
                          and feedback, swing styles, unlocks, turning it off). -->
                     <button class="chip tm-dev" id="btn-dev" title="Dev mode: new maps, feedback, play stats, swing styles, free unlocks"><span class="tm-fico" aria-hidden="true"><svg class="ico"><use href="#i-code"/></svg></span> <span id="dev-label">Dev mode</span> <span class="tm-dev-sub" id="dev-sub"></span></button>
@@ -658,6 +705,26 @@
                     <text class="sw-spin-label" id="sw-spin-label">spin</text>
                 </svg>
                 <span class="swipe-cue" id="swipe-cue">Pull down, swipe up</span>
+
+                <!-- After a touch swing: why the ball went where it did (game.js
+                         `showSwingCard`) — the swipe drawn small, and a line for each
+                         thing swing.js read off it. It lives on the swipe pad, the
+                         one place that is not the course, and gives way when the
+                         pad is touched for the next swing. -->
+                <div class="swing-card" id="swing-card" hidden aria-live="polite">
+                    <svg class="sc2-svg" id="sc2-svg" viewBox="0 0 60 100" aria-hidden="true">
+                        <polygon class="sc2-cone" id="sc2-cone"/>
+                        <line class="sc2-ideal" id="sc2-ideal"/>
+                        <polyline class="sc2-case" id="sc2-case"/>
+                        <polyline class="sc2-trail" id="sc2-trail"/>
+                        <circle class="sc2-end" id="sc2-end" r="4.5"/>
+                    </svg>
+                    <div class="sc2-body">
+                        <span class="sc2-grade" id="sc2-grade"></span>
+                        <ul class="sc2-rows" id="sc2-rows"></ul>
+                        <span class="sc2-close" aria-hidden="true">Touch to swing again</span>
+                    </div>
+                </div>
                 <!-- The ghost swing (game.js `playSwingDemo`): a thumb that
                      shows a good swing in the pad itself. Takes no presses. -->
                 <!-- The swing pad's idle hint: an arrow down, then up. -->
@@ -700,24 +767,6 @@
                         <circle class="nd-hub" r="7"/>
                     </svg>
                     <span class="needle-say">Tap when it is in the green</span>
-                </div>
-            </div>
-
-            <!-- After a touch swing: why the ball went where it did (game.js
-                 `showSwingCard`) — the swipe drawn small, and a line for each
-                 thing swing.js read off it. Up until it is tapped away. -->
-            <div class="swing-card" id="swing-card" hidden aria-live="polite">
-                <svg class="sc2-svg" id="sc2-svg" viewBox="0 0 60 100" aria-hidden="true">
-                    <polygon class="sc2-cone" id="sc2-cone"/>
-                    <line class="sc2-ideal" id="sc2-ideal"/>
-                    <polyline class="sc2-case" id="sc2-case"/>
-                    <polyline class="sc2-trail" id="sc2-trail"/>
-                    <circle class="sc2-end" id="sc2-end" r="4.5"/>
-                </svg>
-                <div class="sc2-body">
-                    <span class="sc2-grade" id="sc2-grade"></span>
-                    <span class="sc2-close" aria-hidden="true">tap to close ✕</span>
-                    <ul class="sc2-rows" id="sc2-rows"></ul>
                 </div>
             </div>
 
@@ -893,7 +942,8 @@
             </div>
             <!-- Where the flag is, on a hole laid on a world's own ground
                  (game.js → syncPinTag): over the pin, or at the edge pointing. -->
-            <div class="pin-tag" id="pin-tag" aria-hidden="true" hidden><span class="pin-tag-flag">⚑</span><span class="pin-tag-dist" id="pin-tag-dist"></span></div>
+            <div class="pin-tag" id="pin-tag" aria-hidden="true" hidden><span class="pin-tag-flag">⚑</span><span class="pin-tag-dist" id="pin-tag-dist"></span><span class="pin-tag-rise" id="pin-tag-rise" hidden></span></div>
+            <div class="pin-lead" id="pin-lead" aria-hidden="true" hidden></div>
             <div class="pin-tag shot-tag" id="shot-tag" aria-hidden="true" hidden><span class="shot-tag-k">Carry</span><span class="pin-tag-dist" id="shot-tag-carry"></span><span class="shot-tag-sep">·</span><span class="shot-tag-k">Total</span><span class="pin-tag-dist" id="shot-tag-total"></span></div>
             <div class="grav-warn" id="grav-warn" aria-live="polite" hidden></div>
 
@@ -1493,6 +1543,10 @@
                 <span><b>Rate released maps too</b><span class="forge-all-sub">Score 1–10 and a comment after every Multiverse and course hole · <span id="forge-all-n">none rated yet</span></span></span>
                 <span class="forge-all-pip" aria-hidden="true"></span>
             </button>
+            <div class="dev-sec" id="dev-tester">
+                <div class="ff-label">Map tester <i>untested raw scans · played only from here</i></div>
+                <div class="dev-tools" id="dev-tester-list"></div>
+            </div>
             <div class="dev-sec">
                 <div class="ff-label">Swing style <i>dev only · not recorded</i></div>
                 <div class="ff-row dev-styles" id="dev-styles"></div>
@@ -1689,64 +1743,108 @@
 
     <!-- three.js is vendored, r128, no build step and no CDN — same arrangement
          as Yard Master next door. -->
-    <script src="../vendor/three.min.js"></script>
+    <script defer src="../vendor/three.min.js"></script>
 
     <!-- Load order is dependency order: config, then the pure logic, then the
          things that touch the screen. game.js boots itself on DOMContentLoaded. -->
-    <script src="js/config.js?v=1.416.2"></script>
-    <script src="js/camtune.js?v=1.416.2"></script>
-    <script src="js/balls.js?v=1.416.2"></script>
-    <script src="js/celebrate.js?v=1.416.2"></script>
-    <script src="js/trails.js?v=1.416.2"></script>
-    <script src="js/themes.js?v=1.416.2"></script>
-    <script src="js/physics.js?v=1.416.2"></script>
-    <script src="js/courses.js?v=1.416.2"></script>
-    <script src="js/tour-ground.js?v=1.416.2"></script>
-    <script src="js/sveg-ground.js?v=1.416.2"></script>
-    <script src="js/tyreso-ground.js?v=1.416.2"></script>
-    <script src="js/club-bastad.js?v=1.416.2"></script>
-    <script src="js/club-falsterbo.js?v=1.416.2"></script>
-    <script src="js/club-halmstad.js?v=1.416.2"></script>
-    <script src="js/club-appelgarden.js?v=1.416.2"></script>
-    <script src="js/portals.js?v=1.416.2"></script>
-    <script src="js/portal-worlds.js?v=1.416.2"></script>
-    <script src="js/endless.js?v=1.416.2"></script>
-    <script src="js/forge-maps.js?v=1.416.2"></script>
-    <script src="js/forge.js?v=1.416.2"></script>
-    <script src="js/quest.js?v=1.416.2"></script>
-    <script src="js/audit.js?v=1.416.2"></script>
-    <script src="js/custom.js?v=1.416.2"></script>
-    <script src="js/scoring.js?v=1.416.2"></script>
-    <script src="js/swing.js?v=1.416.2"></script>
-    <script src="js/school.js?v=1.416.2"></script>
-    <script src="js/monitor.js?v=1.416.2"></script>
-    <script src="js/audio.js?v=1.416.2"></script>
-    <script src="js/music.js?v=1.416.2"></script>
-    <script src="js/bag.js?v=1.416.2"></script>
-    <script src="js/textures.js?v=1.416.2"></script>
-    <script src="js/shaders.js?v=1.416.2"></script>
-    <script src="js/postfx.js?v=1.416.2"></script>
-    <script src="js/weather.js?v=1.416.2"></script>
-    <script src="js/flyover.js?v=1.416.2"></script>
-    <script src="js/replay.js?v=1.416.2"></script>
-    <script src="js/bot.js?v=1.416.2"></script>
-    <script src="js/models.js?v=1.416.2"></script>
-    <script src="js/life.js?v=1.416.2"></script>
-    <script src="js/worlds.js?v=1.416.2"></script>
-    <script src="js/sandfx.js?v=1.416.2"></script>
-    <script src="js/groundfx.js?v=1.416.2"></script>
-    <script src="js/flag.js?v=1.416.2"></script>
-    <script src="js/render.js?v=1.416.2"></script>
-    <script src="js/minimap.js?v=1.416.2"></script>
-    <script src="js/realmap.js?v=1.416.2"></script>
-    <script src="js/debug.js?v=1.416.2"></script>
-    <script src="js/game.js?v=1.416.2"></script>
+    <script defer src="js/config.js?v=1.433.0"></script>
+    <script defer src="js/camtune.js?v=1.433.0"></script>
+    <script defer src="js/balls.js?v=1.433.0"></script>
+    <script defer src="js/celebrate.js?v=1.433.0"></script>
+    <script defer src="js/trails.js?v=1.433.0"></script>
+    <script defer src="js/themes.js?v=1.433.0"></script>
+    <script defer src="js/physics.js?v=1.433.0"></script>
+    <script defer src="js/courses.js?v=1.433.0"></script>
+    <script defer src="js/tour-ground.js?v=1.433.0"></script>
+    <script defer src="js/sveg-ground.js?v=1.433.0"></script>
+    <script defer src="js/tyreso-ground.js?v=1.433.0"></script>
+    <script defer src="js/club-bastad.js?v=1.433.0"></script>
+    <script defer src="js/club-falsterbo.js?v=1.433.0"></script>
+    <script defer src="js/club-halmstad.js?v=1.433.0"></script>
+    <script defer src="js/club-appelgarden.js?v=1.433.0"></script>
+    <script defer src="js/club-sonnertorp.js?v=1.433.0"></script>
+    <script defer src="js/portals.js?v=1.433.0"></script>
+    <script defer src="js/portal-worlds.js?v=1.433.0"></script>
+    <script defer src="js/endless.js?v=1.433.0"></script>
+    <script defer src="js/forge-maps.js?v=1.433.0"></script>
+    <script defer src="js/forge.js?v=1.433.0"></script>
+    <script defer src="js/quest.js?v=1.433.0"></script>
+    <script defer src="js/audit.js?v=1.433.0"></script>
+    <script defer src="js/custom.js?v=1.433.0"></script>
+    <script defer src="js/scoring.js?v=1.433.0"></script>
+    <script defer src="js/swing.js?v=1.433.0"></script>
+    <script defer src="js/school.js?v=1.433.0"></script>
+    <script defer src="js/monitor.js?v=1.433.0"></script>
+    <script defer src="js/audio.js?v=1.433.0"></script>
+    <script defer src="js/music.js?v=1.433.0"></script>
+    <script defer src="js/bag.js?v=1.433.0"></script>
+    <script defer src="js/textures.js?v=1.433.0"></script>
+    <script defer src="js/shaders.js?v=1.433.0"></script>
+    <script defer src="js/postfx.js?v=1.433.0"></script>
+    <script defer src="js/weather.js?v=1.433.0"></script>
+    <script defer src="js/flyover.js?v=1.433.0"></script>
+    <script defer src="js/replay.js?v=1.433.0"></script>
+    <script defer src="js/bot.js?v=1.433.0"></script>
+    <script defer src="js/models.js?v=1.433.0"></script>
+    <script defer src="js/life.js?v=1.433.0"></script>
+    <script defer src="js/worlds.js?v=1.433.0"></script>
+    <script defer src="js/sandfx.js?v=1.433.0"></script>
+    <script defer src="js/groundfx.js?v=1.433.0"></script>
+    <script defer src="js/flag.js?v=1.433.0"></script>
+    <script defer src="js/render.js?v=1.433.0"></script>
+    <script defer src="js/minimap.js?v=1.433.0"></script>
+    <script defer src="js/realmap.js?v=1.433.0"></script>
+    <script defer src="js/debug.js?v=1.433.0"></script>
+    <script defer src="js/game.js?v=1.433.0"></script>
 
     <!-- The live worlds behind the tour's holes: Portals' own engine and its
          own three.js (r170, a module), drawing into a canvas render.js uses as
-         the background. Last, a module, and nothing waits for it. Its import
+         the background. Last in the deferred queue. Its import
          map and the files it pulls in are named in the head, so they are on
          their way before this line is reached. -->
-    <script type="module" src="js/backdrop.mjs?v=1.416.2"></script>
+    <script type="module" src="js/backdrop.mjs?v=1.433.0"></script>
+    <script>
+    /* Deferred scripts run in order after this list is complete. Count them
+       from the markup, including the optional world module that holds up
+       DOMContentLoaded. Each fifth of the track is one startup task. */
+    (function () {
+        var files = document.querySelectorAll('script[defer], script[type="module"][src]');
+        var loaded = 0;
+        var label = document.getElementById('ld-label');
+        var count = document.getElementById('ld-count');
+        var percent = document.getElementById('ld-percent');
+        var fill = document.getElementById('ld-fill');
+
+        window.G3 = window.G3 || {};
+        G3.loadStage = function (step, text, done, total) {
+            var value = Math.floor(20 * (step + (total ? done / total : 0)));
+            if (label.textContent !== text) label.textContent = text;
+            count.textContent = total ? done + '/' + total + (step === 0 ? ' files' : ' shaders') : '';
+            percent.textContent = value + '%';
+            fill.parentNode.setAttribute('aria-valuenow', value);
+            fill.style.transform = 'scaleX(' + value / 100 + ')';
+        };
+        function received() {
+            G3.loadStage(0, 'Packing the bag', ++loaded, files.length);
+        }
+        // game.js normally takes over on DOMContentLoaded. A failed
+        // download must not leave the shot looping forever.
+        document.addEventListener('DOMContentLoaded', function () {
+            if (G3.game) return;
+            label.textContent = 'Game failed to load';
+            count.textContent = '';
+            percent.textContent = '';
+            var retry = document.createElement('a');
+            retry.href = location.href;
+            retry.textContent = 'Retry';
+            percent.appendChild(retry);
+        }, { once: true });
+        G3.loadStage(0, 'Packing the bag', 0, files.length);
+        files.forEach(function (file) {
+            file.addEventListener('load', received, { once: true });
+            file.addEventListener('error', received, { once: true });
+        });
+    })();
+    </script>
 </body>
 </html>

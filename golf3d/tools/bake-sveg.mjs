@@ -2,7 +2,7 @@
 // Bake Svegs GK from Lantmäteriet's laser scan (laser-forest/data/byvallen.bin)
 // directly into the game's true surveyed frame — no warp, no stretching.
 //
-//   node golf3d/tools/bake-sveg.mjs [--exag 2.5] [--talus 0.5] [--step 0.5]
+//   node golf3d/tools/bake-sveg.mjs [--exag 2.5] [--talus 1.125] [--smooth 0.35] [--step 0.5]
 //                                   [--report] [--dry] [--viz path.png]
 //
 // Reads ONLY laser-forest/data/byvallen.bin (already power-line-free from
@@ -42,7 +42,16 @@ function opt(name, def) { const i = args.indexOf('--' + name); return i < 0 ? de
 function strOpt(name) { const i = args.indexOf('--' + name); return i < 0 ? null : args[i + 1]; }
 const EXAG = opt('exag', 2.5);
 const STEP = opt('step', 0.5);
-const TALUS = opt('talus', 0.5);
+/* The steepest rough, in baked (EXAG) units per unit, and how much of the
+   3×3 smoothing pass is kept. Both were set when the course was played at
+   2.5× height: TALUS 0.5 is a true grade of 0.2, which planed every bank and
+   crease steeper than that, and the full pass blurred what was left. Played
+   at true height (G3.realRelief, v1.417.0) the rough holds to 0.55
+   (CONFIG.REAL_HOLD), so since v1.428.0 the rough may reach a true 0.45 and
+   only a third of the blur is kept. Fairway, green and tee limits below are
+   unchanged. */
+const TALUS = opt('talus', 1.125);
+const SMOOTH = opt('smooth', 0.35);
 const LONG_M = 5.5;
 // Greens follow the scan (owner, 2026-12-16). A pocket POCKET units round each
 // pin is levelled, flat past CUP_FLAT, and eased back over POCKET_EASE; the rest
@@ -51,7 +60,10 @@ const LONG_M = 5.5;
 // CONFIG.REAL_HOLD (green 0.3, fairway 0.42) with the diagonal and the
 // interpolation. CUP_OFF is each pin's offset from its green, as courses.js.
 const CUP_OFF = [[1, -1.1], [0.7, 0.9], [-1.1, 0.9], [-1.1, -0.9], [0.8, -0.8], [1.1, 1], [-1.1, -0.8], [-1.1, 1], [-0.9, -0.8]];
-const POCKET = 1.9, POCKET_EASE = 1.2, GREEN_GRADE = 0.2, MOWN_GRADE = 0.24;
+// Grades in baked (EXAG) units: divide by EXAG for the true grade. MOWN_GRADE
+// was 0.24 (a true 0.096) while the course was played at 2.5× height; at true
+// height (v1.428.0) a fairway may fall a true 0.18, under REAL_HOLD.fairway.
+const POCKET = 1.9, POCKET_EASE = 1.2, GREEN_GRADE = 0.2, MOWN_GRADE = opt('mown', 0.45);
 const REPORT = args.includes('--report');
 const DRY = args.includes('--dry');
 const DUMP_ASSETS = args.includes('--dump-assets');
@@ -301,8 +313,8 @@ function smooth3x3(a, w, hh) {
 }
 function smoothstep(t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }
 
-// One pass of 3×3 binomial smooth.
-h = smooth3x3(h, nx, nz);
+// One pass of 3×3 binomial smooth, blended in at SMOOTH.
+{ const sm = smooth3x3(h, nx, nz); for (let i = 0; i < h.length; i++) h[i] += (sm[i] - h[i]) * SMOOTH; }
 
 // Fade outer ~25 units smoothly down to 0 so the course blends into surroundY
 // without a cliff block at the rim.
@@ -388,10 +400,14 @@ function plane(cx, cz, r, cap) {
 // Level tees first (smaller ease) and greens second (nearly flat base so
 // sculptGreen's terraces stay inside HOLD.green and CUP_FLAT, and an adjacent
 // tee's ease skirt like tee 2 beside green 1 can never tilt a green).
+// A tee is a teeing ground about ten metres across (TEE_FLAT, 5.5 m), eased
+// back over TEE_EASE: at 1.9 and 2.2 each was a 21 m plateau with a 12 m
+// skirt (the owner, v1.423.0: "tee box too big").
+const TEE_FLAT = 1.0, TEE_EASE = 1.4;
 const flats = [];
 NEW_HOLES.forEach((g, i) => {
     const [tx, tz] = g.tee;
-    flats.push({ cx: tx, cz: tz, rx: 1.9, rz: 1.9, ease: 2.2, p: plane(tx, tz, 1.9, 0.012), what: 'tee ' + (i + 1) });
+    flats.push({ cx: tx, cz: tz, rx: TEE_FLAT, rz: TEE_FLAT, ease: TEE_EASE, p: plane(tx, tz, TEE_FLAT, 0.012), what: 'tee ' + (i + 1) });
 });
 flats.push({ cx: RED_MAT[0], cz: RED_MAT[1], rx: 1.2, rz: 1.2, ease: 2.0, p: plane(RED_MAT[0], RED_MAT[1], 1.2, 0.012), what: 'red mat' });
 NEW_HOLES.forEach((g, i) => {
@@ -419,7 +435,7 @@ for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
         if (f.what.startsWith('green')) {
             if (d <= 0) pin[k * nx + i] = 2 + flats.indexOf(f);
             else if (pin[k * nx + i] >= 2 + NEW_HOLES.length + 1) v = previous;
-        } else if (d <= (f.what === 'tee 3' || f.what === 'tee 6' ? -0.08 : -0.77)) pin[k * nx + i] = 2 + flats.indexOf(f);
+        } else if (d <= (f.what === 'red mat' ? -0.77 : -0.08)) pin[k * nx + i] = 2 + flats.indexOf(f);
     }
     h[k * nx + i] = v;
 }
@@ -700,11 +716,13 @@ NEW_HOLES.forEach(g => {
         if (Math.hypot(x - cx, z - cz) <= R) limits[i] = Math.min(limits[i], STEP * GREEN_GRADE);
     }
 });
-// Leave room for the shallow ditches carved in courses.js.
+// Leave room for the ninth's drainage ditch carved in courses.js. (Until
+// v1.428.0 a second box, x 11..30 and z 10..25, was held nearly flat for a
+// hand-drawn swale; it sat on the real crease right of hole 1 and wiped it
+// out, so the scan's own crease is kept instead.)
 for (let i = 0; i < limits.length; i++) {
     const x = BOX.x0 + (i % nx) * STEP, z = BOX.z0 + Math.floor(i / nx) * STEP;
     if (x > 3 && x < 10 && z > 21 && z < 27) limits[i] = STEP * 0.09;
-    if (x > 11 && x < 30 && z > 10 && z < 25) limits[i] = STEP * 0.128;
 }
 passes += ease(h, pin);
 finishGrades(h, nx, limits, pin);

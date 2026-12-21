@@ -160,12 +160,13 @@
 
        `g.mult` scales all three — the touch swing's overdraw and putting
        multipliers (`swipeRead`) — and Easy strike takes a share off. */
-    function apply(shot, g) {
+    function apply(shot, g, realPutt) {
         var s = G3.physics.spray(g ? g.over : 0);
         var off = g ? g.off : 0;
         if (!off) return { yaw: shot.yaw, power: shot.power, spin: 0 };
         var k = (g.mult || 1) * (assist ? C.ASSIST.COST : 1);
         off *= k;
+        var miss = off * s.yaw * (realPutt ? C.REAL_PUTT.LINE : 1);
         /* +yaw is left on screen, and so is +spin (physics bends a ball
            toward rising yaw). Early is left — a pull that draws — so the sign
            is flipped: `off` is negative for early. It ran the other way until
@@ -173,9 +174,9 @@
            side: every word the game said about a miss was right, and every
            ball went the opposite way. */
         return {
-            yaw: shot.yaw - off * s.yaw,
+            yaw: shot.yaw - miss,
             power: shot.power * Math.max(0.3, 1 - Math.abs(off) * s.power),
-            spin: -off * s.yaw * C.SWING.SPIN
+            spin: -miss * C.SWING.SPIN
         };
     }
 
@@ -350,6 +351,25 @@
     function swipeLoad(pulled, lane) {
         if (!(lane > 0)) return 0;
         return Math.max(0, Math.min(1, (pulled || 0) / lane));
+    }
+
+    // Fractions of a full backswing. Give the first few metres room on
+    // the Home Turf putter while keeping full power and overdraw in place.
+    function puttPower(x) {
+        if (x <= 0 || x >= 1) return x;
+        return x * (1 - 1.7 * x * (1 - x));
+    }
+
+    // Invert the same monotone curve for the pin marker and meter grip.
+    function puttPull(power) {
+        if (power <= 0 || power >= 1) return power;
+        var lo = 0, hi = 1;
+        for (var i = 0; i < 18; i++) {
+            var mid = (lo + hi) / 2;
+            if (puttPower(mid) < power) lo = mid;
+            else hi = mid;
+        }
+        return (lo + hi) / 2;
     }
 
     /* The through-swing, as an angle off straight up: 0 dead straight,
@@ -1205,6 +1225,8 @@
         deckOver: deckOver,
         shape: shape,
         swipeLoad: swipeLoad,
+        puttPower: puttPower,
+        puttPull: puttPull,
         swipeAngle: swipeAngle,
         swipeTol: swipeTol,
         swipeOff: swipeOff,

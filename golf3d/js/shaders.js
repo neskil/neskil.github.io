@@ -98,7 +98,7 @@
         'void main(){',
         '  vec3 d = normalize(vDir);',
         '  float h = d.y;',
-        '  vec3 sky = mix(bottom, top, smoothstep(-0.12, 0.62, h));',
+        '  vec3 sky = mix(bottom, top, smoothstep(-0.08, 0.46, h));',
         '  if (starI > 0.001) sky += vec3(0.85, 0.90, 1.0) * stars(d) * starI * smoothstep(0.0, 0.28, h);',
 
         '  float sd = max(dot(d, sunDir), 0.0);',
@@ -106,32 +106,35 @@
         // is what every photograph of a sun looks like anyway — plus two
         // widths of halo so the air round it reads as air.
         '  float disc = smoothstep(0.9986, 0.9997, sd) * 3.2;',
-        '  float glow = pow(sd, 22.0) * 0.42 + pow(sd, 4.0) * 0.09;',
+        '  float glow = pow(sd, 22.0) * 0.42 + pow(sd, 4.0) * 0.11;',
         '  sky += sunColour * (disc * sharp + glow * (0.3 + 0.7 * sharp)) * sunI;',
 
         '  if (h > 0.0) {',
         // The ray is dropped onto a flat sheet overhead: divide the direction
         // by its own height and you have where it crosses. max() keeps the
         // last few degrees above the horizon from dividing by nothing.
-        '    float hh = max(h, 0.07);',
-        '    vec2 uv = d.xz / hh * 1.6 + drift;',
-        '    float lod = smoothstep(0.04, 0.34, hh);',
+        // Keep clouds visible right down near the treeline so low tee views
+        // see real summer cumulus rather than a flat washed-out band.
+        '    float hh = max(h, 0.065);',
+        '    vec2 uv = d.xz / hh * 1.45 + drift;',
+        '    float lod = smoothstep(0.03, 0.30, hh);',
         '    float f = fbm(uv, lod);',
-        '    float lit = fbm(uv + normalize(sunDir.xz + vec2(1e-3)) * 0.5, lod);',
-        '    float edge = mix(0.58, 0.06, cover);',
-        '    float a = smoothstep(edge, edge + 0.26, f) * smoothstep(hazeTop * 0.3, hazeTop + 0.24, h);',
-        '    vec3 cc = mix(cloudBase, cloudTop, clamp((f - lit) * 2.4 + 0.62, 0.0, 1.0));',
-        '    cc += sunColour * pow(sd, 10.0) * 0.55 * sunI;',
+        '    float wisp = fbm(uv * 2.15 + vec2(f * 0.85, -f * 0.55), lod);',
+        '    float shape = mix(f, wisp, 0.34);',
+        '    float lit = fbm(uv + normalize(sunDir.xz + vec2(1e-3)) * 0.45, lod);',
+        '    float edge = mix(0.54, 0.14, cover);',
+        '    float a = smoothstep(edge, edge + 0.24, shape) * smoothstep(0.015, hazeTop * 0.65 + 0.09, h);',
+        '    float shade = clamp((shape - lit) * 2.8 + 0.56, 0.0, 1.0);',
+        '    vec3 cc = mix(cloudBase, cloudTop, shade);',
+        '    cc += sunColour * (pow(sd, 10.0) * 0.58 + pow(sd, 3.0) * 0.10) * sunI;',
         '    sky = mix(sky, cc, a * 0.96);',
         '  }',
 
         /* Meet the fog at the horizon, so the ground plane and the sky end in
-           the same colour and the join is a haze rather than a seam. How far
-           up that haze reaches is the weather's business: a clear day gives it
-           the last few degrees, a sea fog gives it a third of the sky, and
-           without that the fog would swallow the water and then stop dead at a
-           horizon with a hard-edged cloud deck sitting on it. */
-        '  sky = mix(sky, fogColour, smoothstep(hazeTop, -0.04, h));',
+           the same colour and the join is a haze rather than a seam — kept
+           tight to the horizon so tee-level cameras still see blue sky and
+           clouds directly above the treeline. */
+        '  sky = mix(sky, fogColour, smoothstep(hazeTop * 0.65, -0.03, h));',
 
         '  gl_FragColor = vec4(sky, 1.0);',
         '}'
@@ -747,9 +750,13 @@
         '\t}'
     ].join('\n');
 
-    var TURF_VS_HEAD = 'varying vec3 vTurf;\n';
+    var RIM_VS = '#ifdef FWY_RIM\nattribute float fwyRim;\nvarying float vRim;\n#endif\n';
+    var RIM_FS = '#ifdef FWY_RIM\nvarying float vRim;\n#endif\n';
+    var RIM_SET = '#ifdef FWY_RIM\nvRim = fwyRim;\n#endif';
+    var TURF_VS_HEAD = RIM_VS + 'varying vec3 vTurf;\n';
     var TURF_VS_BODY = [
         '#include <begin_vertex>',
+        RIM_SET,
         '\tvTurf = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;'
     ].join('\n');
 
@@ -780,24 +787,50 @@
             '      length(' + pos + '.xz - cupHole.xz) < cupHole.w * CUP_GROW) discard;'
         ].join('\n');
     };
-    var CUP_VS_HEAD = 'varying vec3 vCupW;\n';
+    var CUP_VS_HEAD = RIM_VS + 'varying vec3 vCupW;\n';
     var CUP_VS_BODY = [
         '#include <begin_vertex>',
+        RIM_SET,
         '\tvCupW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;'
     ].join('\n');
-    var CUP_FS_HEAD = 'varying vec3 vCupW;\nuniform vec4 cupHole;\n#define CUP_GROW 1.08   // not 0.99: a pale ring of bare ground showed between the cut and the liner\n';
-    var CUP_FS_BODY = CUP_TEST('vCupW');
+    var RIM_TINT = [
+        '#include <color_fragment>',
+        '  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.78, 0.84, 0.90), smoothstep(0.0, 0.5, vRim));'
+    ].join('\n');
+    /* Nothing grows over a Home Turf bunker: G of the fairway-edge texture
+       is the sand's distance field, under 0.5 inside the sand (render.js →
+       syncFairwayEdge). A ground triangle across a bunker's rim is not cut on
+       an estate (cutUnder keeps it), and a dug pit's floor curves away under
+       its flat face: its rough stood up through the sand as tufts, and the
+       slab itself showed green through the floor. So the grass layers and
+       the rough and fairway slabs (SAND_CUT) drop whatever is over the sand,
+       which is drawn whole under them. */
+    var SAND_TEST = function (pos) {
+        return [
+            '#ifdef SAND_CUT',
+            '  if (fwyBox.z > 0.0) {',
+            '    vec2 sq = (' + pos + '.xz - fwyBox.xy) * fwyBox.zw;',
+            '    if (sq.x > 0.0 && sq.x < 1.0 && sq.y > 0.0 && sq.y < 1.0 && texture2D(fwyMap, sq).g < 0.5) discard;',
+            '  }',
+            '#endif'
+        ].join('\n');
+    };
+    var CUP_FS_HEAD = 'varying vec3 vCupW;\nuniform vec4 cupHole;\n#define CUP_GROW 1.08   // not 0.99: a pale ring of bare ground showed between the cut and the liner\n' +
+        '#ifdef SAND_CUT\nuniform sampler2D fwyMap;\nuniform vec4 fwyBox;\n#endif\n';
+    var CUP_FS_BODY = CUP_TEST('vCupW') + '\n' + SAND_TEST('vCupW');
 
     // How long a rolled line stays in the grass (render.js → trackBall).
     var TRACK_LIFE = 4.5;
 
     var TURF_FS_HEAD = [
+        RIM_FS,
         'varying vec3 vTurf;',
         'uniform vec4 cupHole;',
         '#define CUP_GROW 1.08   // not 0.99: a pale ring of bare ground showed between the cut and the liner',
         'uniform float mowK;',
         'uniform vec3 shellFar;',
         'uniform vec4 turfNest;',
+        'uniform vec4 turfSight;',
         'uniform vec4 turfTrack[16];',
         'uniform vec4 turfTrackBox;',
         'uniform vec2 turfTrackW;',
@@ -854,27 +887,26 @@
         // Thick and thin. Below one, blades lose height and the top shells
         // drop them; above, the mat stands up and the stack fills in.
         '  diffuseColor.a *= 0.84 + 0.30 * turf;',
-        // The stripe, softened at its edges: a mower leaves a seam, not a wall.
+        // Fade the mower bands across the same contour as the grass colour.
+        '  float fwy = 0.0;',
+        '#ifdef FWY_EDGE',
+        '  vec2 fq = (vTurf.xz - fwyBox.xy) * fwyBox.zw;',
+        '  fwy = texture2D(fwyMap, fq).r;',
+        '#elif defined(FWY_RIM)',
+        '  fwy = 1.0 - vRim;',
+        '#endif',
         '  float mow = smoothstep(-0.45, 0.45, sin(vTurf.z * mowK));',
+        '#if defined(FWY_EDGE) || defined(FWY_RIM)',
+        // Wobble the boundary most at half coverage, never in the interior.
+        '  float wobble = 4.0 * fwy * (1.0 - fwy);',
+        '  fwy = smoothstep(0.04, 0.96, fwy + (turf - 0.5) * 0.32 * wobble);',
+        '  mow = mix(0.5, mow, fwy);',
+        '#endif',
         // The blades in a stripe stand a shade differently as well as catching
         // the light differently, which is what keeps the band from reading as
         // paint when the camera comes down to the ground.
         '  diffuseColor.a *= mix(0.96, 1.04, mow);',
         '  diffuseColor.rgb *= mix(0.90, 1.10, mow) * (0.96 + 0.08 * turf);',
-        // The rough's first cut round a traced fairway (render.js →
-        // syncFairwayEdge): 1 on the mown discs and in the fillets between
-        // them, easing to 0 a few metres out. Sampled once, used below.
-        '  float fwy = 0.0;',
-        '#ifdef FWY_EDGE',
-        '  if (fwyBox.z > 0.0) {',
-        '    vec2 fq = (vTurf.xz - fwyBox.xy) * fwyBox.zw;',
-        '    if (fq.x > 0.0 && fq.x < 1.0 && fq.y > 0.0 && fq.y < 1.0) {',
-        // Wobbled by the turf's own noise so the feather does not trace a
-        // second clean curve of its own.
-        '      fwy = smoothstep(0.08, 0.92, texture2D(fwyMap, fq).r + (turf - 0.5) * 0.22);',
-        '    }',
-        '  }',
-        '#endif',
         // Organic boreal biome mottling (Svegs GK, turfBiome > 0): subtle dry-crest
         // warm-olive vs lush meadow variation on fairways (1.0), and a real meadow-to-
         // tallhed pine-heath floor transition on rough (2.0) with pine-needle brown
@@ -883,40 +915,47 @@
         '    float bMacro = turfNoise(vTurf.xz * 0.075);',
         '    float bPatch = turfNoise(vTurf.xz * 0.21 + vec2(17.3, 9.1));',
         '    float bFine  = turfNoise(vTurf.xz * 0.72 - vec2(4.2, 13.7));',
+        '    vec3 dryTint = mix(vec3(0.92, 1.00, 0.92), vec3(1.10, 1.03, 0.85), smoothstep(0.25, 0.78, bMacro * 0.65 + bPatch * 0.35));',
+        '    dryTint *= 0.95 + 0.10 * bFine;',
         '    if (turfBiome < 1.5) {',
-        '      vec3 dryTint = mix(vec3(0.93, 0.99, 0.94), vec3(1.07, 1.02, 0.88), smoothstep(0.25, 0.78, bMacro * 0.65 + bPatch * 0.35));',
-        '      diffuseColor.rgb *= dryTint * (0.95 + 0.10 * bFine);',
+        '      diffuseColor.rgb *= dryTint;',
         '    } else {',
         '      float pineZ = canopyBox.z > 0.0',
         '        ? texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r',
         '        : clamp(smoothstep(5.0, 14.0, vTurf.z) + smoothstep(54.0, 62.0, vTurf.x), 0.0, 1.0);',
-        '      vec3 meadow = diffuseColor.rgb * mix(vec3(0.95, 1.01, 0.90), vec3(1.06, 1.02, 0.88), bMacro * 0.6 + bPatch * 0.4);',
-        '      float duff = smoothstep(0.54, 0.84, bMacro * 0.62 + bFine * 0.38);',
-        '      vec3 pineFloor = diffuseColor.rgb * mix(vec3(0.93, 1.01, 0.88), vec3(0.96, 0.79, 0.62), duff);',
-        '      float lich = smoothstep(0.62, 0.84, bPatch * 0.72 + (1.0 - bMacro) * 0.28);',
-        '      pineFloor = mix(pineFloor, vec3(0.57, 0.59, 0.53), lich * 0.30);',
+        '      vec3 meadow = diffuseColor.rgb * mix(vec3(0.94, 1.02, 0.88), vec3(1.08, 1.02, 0.85), bMacro * 0.6 + bPatch * 0.4);',
+        '      float duff = smoothstep(0.46, 0.80, bMacro * 0.62 + bFine * 0.38);',
+        '      vec3 pineFloor = diffuseColor.rgb * mix(vec3(0.84, 0.88, 0.72), vec3(0.82, 0.64, 0.46), duff);',
+        '      float lich = smoothstep(0.58, 0.78, bPatch * 0.50 + bFine * 0.34 + (1.0 - bMacro) * 0.16);',
+        '      pineFloor = mix(pineFloor, vec3(0.78, 0.80, 0.70), lich * 0.50);',
         '      pineFloor *= 0.86 + 0.24 * bFine;',
-        '      diffuseColor.rgb = mix(meadow, pineFloor, pineZ * (1.0 - fwy));',
+        '      diffuseColor.rgb = mix(mix(meadow, pineFloor, pineZ), diffuseColor.rgb * dryTint, fwy);',
         '    }',
         '  }',
         // Real-course rough varies in clumps across tile boundaries. The
         // taller tufts darken, and finer dry patches thin out near the ball.
         '#ifdef REAL_ROUGH',
-        '  vec2 lawn = vTurf.xz + vec2(3.43, 9.21);',
-        '  float clump = turfNoise(lawn * 2.65 + turf * 1.6);',
-        '  float tuft = turfNoise(lawn * 11.7 + clump);',
-        '  float fresh = smoothstep(0.47, 0.81, clump * 0.58 + tuft * 0.42);',
-        '  float straw = smoothstep(0.62, 0.79, 0.60 * (1.0 - clump) + 0.4 * tuft);',
         '  float nearGrass = 1.0 - smoothstep(0.009, 0.042, px);',
-        '  diffuseColor.a *= 1.0 + (0.38 * fresh - 0.16 * straw) * nearGrass;',
-        '  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.75, 0.81, 0.74), nearGrass * fresh * (1.0 - fwy));',
-        '  diffuseColor.rgb *= mix(vec3(1.0), vec3(1.14, 1.015, 0.86), nearGrass * straw);',
+        // Skip both detail noise samples where their contribution is zero.
+        '  if (nearGrass > 0.0) {',
+        '    vec2 lawn = vTurf.xz + vec2(3.43, 9.21);',
+        '    float clump = turfNoise(lawn * 2.65 + turf * 1.6);',
+        '    float tuft = turfNoise(lawn * 11.7 + clump);',
+        '    float fresh = smoothstep(0.47, 0.81, clump * 0.58 + tuft * 0.42);',
+        '    float straw = smoothstep(0.62, 0.79, 0.60 * (1.0 - clump) + 0.4 * tuft);',
+        '    diffuseColor.a *= 1.0 + (0.38 * fresh - 0.16 * straw) * nearGrass;',
+        '    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.75, 0.81, 0.74), nearGrass * fresh * (1.0 - fwy));',
+        '    diffuseColor.rgb *= mix(vec3(1.0), vec3(1.14, 1.015, 0.86), nearGrass * straw);',
+        '  }',
         '#endif',
         '#ifdef FWY_EDGE',
         // …and the first cut itself: the fairway's colour, blades thinned
         // towards the fairway's height, so the mown edge melts out.
         '  diffuseColor.rgb *= mix(vec3(1.0), fwyTint, fwy);',
         '  diffuseColor.a *= 1.0 - 0.42 * fwy;',
+        '#elif defined(FWY_RIM)',
+        '  diffuseColor.rgb *= mix(fwyTint, vec3(1.0), fwy);',
+        '  diffuseColor.a *= mix(0.58, 1.0, fwy);',
         '#endif',
         '  float aFw = fwidth(diffuseColor.a);',
         '  float solid = smoothstep(LOD_NEAR, LOD_FAR, px);',
@@ -939,10 +978,36 @@
            ball's underside, so a ball in the air cuts nothing under it; w 0
            (mini golf, and no ball) cuts nothing at all. Before the cut-out,
            and outside its #ifdef: it is a discard of its own. */
-        '  if (turfNest.w > 0.0) {',
-        '    float nd = length(vTurf.xz - turfNest.xz) / turfNest.w;',
-        '    if (nd < 1.0 && vTurf.y > turfNest.y + turfNest.w * mix(0.1, 0.85, smoothstep(0.3, 1.0, nd))) discard;',
+        // Real fairways stand two ball radii high. Leave the roots in
+        // place and part only the tips above the drawn ball's underside.
+        '  if (turfNest.w > 0.0 && shellH > turfNest.w * 0.22 &&',
+        '      all(lessThan(abs(vTurf.xz - turfNest.xz), vec2(turfNest.w)))) {',
+        '    vec2 nOff = vTurf.xz - turfNest.xz;',
+        '    float nAng = atan(nOff.y, nOff.x);',
+        '    float nd = length(nOff) / (turfNest.w * (0.94 + 0.06 * sin(nAng * 5.0) * cos(nAng * 3.0)));',
+        '    if (nd < 1.0 && vTurf.y > turfNest.y + turfNest.w * mix(0.14, 0.85, smoothstep(0.25, 1.0, nd))) discard;',
         '  }',
+        /* The sight line (render.js → sightBall), Home Turf only: the blades
+           standing in the line from the eye to the ball are see-through, so
+           it is the ground, not the grass, that sets how low the seat may go
+           (the owner, 2026-12-16, on a ball in Sveg's rough: "It should make
+           geometry see thru instead of limiting. And make the actual ground
+           the limit"). A strip `w` wide either side of that line, eye to
+           ball, takes every blade above the line from the eye to the ball's
+           middle (the nest's y plus a fifth of its w: one ball radius) — so
+           nothing between them is cut but what hid it. And only grass over
+           one and a half balls tall (shellH against the nest's w), which on
+           Home Turf is the rough: Home Turf's fairway stands two ball radii
+           tall and its drawn layers sit a hair over the ground the ball
+           rests on, so a cut there bared a pale strip behind every tee shot. */
+        '  if (turfSight.w > 0.0 && turfNest.w > 0.0 && shellH > turfNest.w * 0.6) {',
+        '    vec2 sab = turfSight.xz - turfNest.xz;',
+        '    float st = clamp(dot(vTurf.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-4), 0.0, 1.0);',
+        '    float sd = length(vTurf.xz - turfNest.xz - sab * st);',
+        '    if (sd < turfSight.w && vTurf.y > mix(turfNest.y + turfNest.w * 0.2, turfSight.y, st)) discard;',
+        '  }',
+        // No blade over a Home Turf bunker (SAND_TEST).
+        SAND_TEST('vTurf'),
         /* The ball's track (render.js → trackBall): the blades along the
            line it rolled are pressed down — to a third of their height under
            its middle, back to full at the edge of a band a little wider than
@@ -2191,7 +2256,8 @@
        out (alternate rows half a beat apart), tinted white to a soft orange
        as it steepens (the owner), the way golf sims mark a break. Each arrow moves
        inside its cell rather than the lattice sliding, which on a curving
-       green would shear further every second. Shares GREEN_GRID_VS. */
+       green would shear further every second. Home Turf uses shorter arrows
+       on a faint metre grid, including lines across flat areas. Shares GREEN_GRID_VS. */
     var GREEN_ARROW_FS = [
         'uniform float uTime;',
         'uniform float uStep;',
@@ -2214,6 +2280,27 @@
         '  vec2 gCoord = vWorldPos.xz / uStep;',
         '  float slopeMag = length(vSlope);',
         '  vec2 dn = -vSlope / max(slopeMag, 1e-4);',
+        '#ifdef REAL_GREEN',
+        '  vec2 aCoord = (vWorldPos.xz - uCup.xy) / uStep;',
+        '  vec2 aDeriv = max(fwidth(aCoord), vec2(1e-4));',
+        '  vec2 cell = fract(aCoord) - 0.5;',
+        '  vec2 gridPx = (0.5 - abs(cell)) / aDeriv;',
+        '  vec2 lines = (1.0 - smoothstep(vec2(0.0), vec2(1.1), gridPx))',
+        '             * (1.0 - smoothstep(vec2(0.06), vec2(0.18), aDeriv));',
+        '  float grid = 0.11 * max(lines.x, lines.y);',
+        '  float apx = max(aDeriv.x, aDeriv.y);',
+        '  float phase = fract(uTime * 0.48 + floor(aCoord.y) * 0.5);',
+        '  vec2 q = vec2(dot(cell, dn), dot(cell, vec2(-dn.y, dn.x)));',
+        '  float head = mix(0.10, 0.34, phase);',
+        '  float tail = head - 0.44;',
+        '  float hw = max(0.008, 0.58 * dot(abs(dn.yx), aDeriv));',
+        '  float dT = ggSeg(q, vec2(tail, 0.0), vec2(head, 0.0));',
+        '  float trail = (1.0 - smoothstep(0.0, 2.0 * hw, dT)) * smoothstep(tail, head, q.x);',
+        '  float tip = 1.0 - smoothstep(0.0, 2.2 * hw, ggChev(q, head, 0.09, 0.055));',
+        '  float show = smoothstep(0.002, 0.009, slopeMag) * (1.0 - smoothstep(0.06, 0.14, apx));',
+        '  float arrow = max(trail, tip) * show * (0.45 + 0.55 * sin(phase * 3.14159));',
+        '  float arrowA = max(grid, arrow * mix(0.42, 0.62, smoothstep(0.01, 0.05, slopeMag)));',
+        '#else',
         '  vec2 aCoord = gCoord / 3.0;',
         '  vec2 aDeriv = max(fwidth(aCoord), vec2(1e-4));',
         '  float apx = max(aDeriv.x, aDeriv.y);',
@@ -2233,12 +2320,13 @@
         '  float show = smoothstep(0.012, 0.032, slopeMag);',
         '  float farFade = 1.0 - smoothstep(0.04, 0.08, apx);',
         '  float arrow = a1 * show * farFade * sin(phase * 3.14159);',
+        '  float arrowA = min(0.32, arrow * mix(0.16, 0.30, smoothstep(0.03, 0.10, slopeMag)));',
+        '#endif',
         '  float cupMask = smoothstep(uCup.z * 1.2, uCup.z * 1.9, length(vWorldPos.xz - uCup.xy));',
         '  float edgeMask = smoothstep(0.12, 0.95, vEdge);',
         '  float camDist = distance(cameraPosition, vWorldPos);',
         '  float distMask = 1.0 - smoothstep(uMaxDist * 0.48, uMaxDist, camDist);',
-        '  float arrowA = arrow * mix(0.16, 0.30, smoothstep(0.03, 0.10, slopeMag));',
-        '  float alpha = min(0.32, arrowA) * cupMask * edgeMask * distMask * uAlpha;',
+        '  float alpha = arrowA * cupMask * edgeMask * distMask * uAlpha;',
         '  if (alpha < 0.004) discard;',
         '  vec3 col = mix(vec3(0.96, 0.97, 0.94), vec3(1.0, 0.62, 0.30), smoothstep(0.03, 0.11, slopeMag));',
         '  gl_FragColor = vec4(col, alpha);',
@@ -2262,7 +2350,8 @@
         TRACK_LIFE: TRACK_LIFE,
         CUP_VS_HEAD: CUP_VS_HEAD,
         CUP_VS_BODY: CUP_VS_BODY,
-        CUP_FS_HEAD: CUP_FS_HEAD,
+        CUP_FS_HEAD: RIM_FS + CUP_FS_HEAD,
+        RIM_TINT: RIM_TINT,
         CUP_FS_BODY: CUP_FS_BODY,
         cupTest: CUP_TEST,
         SUR_VS_HEAD: SUR_VS_HEAD,

@@ -129,7 +129,8 @@ window.G3 = window.G3 || {};
             head: new THREE.OctahedronGeometry(1, 0),
             wheel: new THREE.CylinderGeometry(1, 1, 1, 10).toNonIndexed()
         };
-        T.stones = [11, 23, 37, 51, 67].map(stoneGeo);
+        T.stones = [11, 23, 37, 51, 67].map(function (seed) { return stoneGeo(seed); });
+        T.granite = [13, 29, 43, 53, 71].map(function (seed) { return stoneGeo(seed, true); });
         return T;
     }
 
@@ -137,8 +138,8 @@ window.G3 = window.G3 || {};
        it has faces and corners rather than being a ball), its top flattened
        and its vertices shaken — the same shake for every vertex at the same
        place, so no seam opens. Flat-shaded, a dozen facets a side. */
-    function stoneGeo(seed) {
-        var g = new THREE.IcosahedronGeometry(1, 1), pa = g.attributes.position;
+    function stoneGeo(seed, granite) {
+        var g = new THREE.IcosahedronGeometry(1, granite ? 2 : 1), pa = g.attributes.position;
         var rnd = seeded(seed), shake = {}, i, x, y, z, l, key, r;
         function sq(v) { return (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), 0.7); }
         for (i = 0; i < pa.count; i++) {
@@ -152,6 +153,21 @@ window.G3 = window.G3 || {};
             pa.setXYZ(i, x, y, z);
         }
         g.computeVertexNormals();
+        if (granite) {
+            // Soften the chipped edges and bake mineral flecks and moss into
+            // the batch. Repeated face corners share the same local colour.
+            var normal = g.attributes.normal, tint = [], up = new THREE.Vector3(), face = new THREE.Vector3();
+            for (i = 0; i < pa.count; i++) {
+                up.fromBufferAttribute(pa, i);
+                var grain = Math.sin(up.x * 31 + up.z * 19 + seed) * Math.cos(up.y * 27 - up.x * 15);
+                var moss = Math.max(0, Math.min(1, 0.45 - up.y + grain * 0.42));
+                var light = 0.86 + grain * 0.22 - moss * 0.32;
+                tint.push(light, light + moss * 0.08, light - moss * 0.13);
+                face.fromBufferAttribute(normal, i).lerp(up.normalize(), 0.52).normalize();
+                normal.setXYZ(i, face.x, face.y, face.z);
+            }
+            g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+        }
         return g;
     }
 
@@ -177,13 +193,14 @@ window.G3 = window.G3 || {};
             var ck = Math.floor(x / this.cell) + ',' + Math.floor(z / this.cell);
             dst = this.buckets[ck] || (this.buckets[ck] = { p: [], n: [], c: [] });
         }
-        var pa = geo.attributes.position, na = geo.attributes.normal, i;
+        var pa = geo.attributes.position, na = geo.attributes.normal, ca = geo.attributes.color, i;
         for (i = 0; i < pa.count; i++) {
             _v.fromBufferAttribute(pa, i).applyMatrix4(_m);
             dst.p.push(_v.x, _v.y, _v.z);
             _v.fromBufferAttribute(na, i).applyMatrix3(_n).normalize();
             dst.n.push(_v.x, _v.y, _v.z);
-            dst.c.push(_c.r, _c.g, _c.b);
+            if (ca) dst.c.push(_c.r * ca.getX(i), _c.g * ca.getY(i), _c.b * ca.getZ(i));
+            else dst.c.push(_c.r, _c.g, _c.b);
         }
     };
     /* `glow` makes it unlit — lava, neon, a lamp — which is a material that
@@ -263,19 +280,32 @@ window.G3 = window.G3 || {};
         var rnd = seeded(it.seed), pal = look.flowers[it.variant % look.flowers.length];
         var pl = patchPlane(hole, it.x, it.z);
         if (!pl) return;
+        var real = G3.realHole && G3.realHole(hole);
+        var k = real ? 1 / G3.CONFIG.LONG_M : 1;
+        var spread = real ? it.r * 0.32 : it.r;
+        var roughH = real
+            ? ((G3.render && G3.render.grassHeight && G3.render.grassHeight('rough')) || 0.042)
+            : MAT.rough;
         var n = Math.round(it.r * it.r * 18), i, a, rr, ox, oz, x, z, gy, h, top;
         for (i = 0; i < n; i++) {
             a = rnd() * Math.PI * 2;
-            rr = Math.sqrt(rnd()) * it.r;
+            rr = Math.sqrt(rnd()) * spread;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;
             gy = pl.y + ox * pl.dx + oz * pl.dz;
             // Taller in the middle of a clump than at its edge, and every one
             // standing clear of the rough it grows in.
-            h = MAT.rough + 0.06 + 0.16 * (1 - rr / it.r) * rnd() + 0.05 * rnd();
-            b.add(T.stem, STEM, x, gy + h / 2 - 0.02, z, 0.011, h, 0.011, 0, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3);
-            top = gy + h;
-            b.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.06, 0.03, 0.06, rnd() * 6.28);
+            if (real) {
+                h = roughH + (0.04 + 0.14 * (1 - rr / spread) * rnd() + 0.04 * rnd()) * k;
+                b.add(T.stem, STEM, x, gy + h / 2 - 0.005, z, 0.0014, h, 0.0014, 0, (rnd() - 0.5) * 0.35, (rnd() - 0.5) * 0.35);
+                top = gy + h;
+                b.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.0065, 0.0045, 0.0065, rnd() * 6.28);
+            } else {
+                h = roughH + 0.06 + 0.16 * (1 - rr / it.r) * rnd() + 0.05 * rnd();
+                b.add(T.stem, STEM, x, gy + h / 2 - 0.02, z, 0.011, h, 0.011, 0, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3);
+                top = gy + h;
+                b.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.06, 0.03, 0.06, rnd() * 6.28);
+            }
         }
     }
 
@@ -368,15 +398,13 @@ window.G3 = window.G3 || {};
             return;
         }
         if (it.variant === 4) {
-            /* Svegs GK's signature yellow wooden bear tee markers (Härjedalen):
-               scaled cutout silhouette + yellow ball washer beside the right bear. */
-            var col = MARKER[4];
-            var tee = it.at || hole.tee;
-            var aim = it.at ? Math.atan2(tee.ux, tee.uz) : Math.atan2(hole.cup.x - tee.x, hole.cup.z - tee.z);
-            var side = (it.x - tee.x) * Math.cos(aim) - (it.z - tee.z) * Math.sin(aim);
-            var yaw = aim + (side > 0 ? -1 : 1) * Math.PI / 2;
-            var s = Math.sin(yaw), c = Math.cos(yaw), K = 0.29;   // about knee-high beside the club at address (0.58 stood as tall as the club)
-            var y0 = g.y + 0.025;
+            // Both wooden cutouts face down the hole. The highest point
+            // is the shoulder sphere at 0.24 + 0.045 in model coordinates.
+            var col = MARKER[4], tee = it.at || hole.tee;
+            var target = hole.aim || hole.cup;
+            var yaw = it.at ? it.yaw : Math.atan2(target.x - tee.x, target.z - tee.z);
+            var s = Math.sin(yaw), c = Math.cos(yaw), K = 0.20 / 0.285;
+            var y0 = g.y;
             function pt(along, yOff) { return [it.x + s * along * K, y0 + yOff * K, it.z + c * along * K]; }
             var p;
             p = pt(0.08, 0.07);  b.add(T.box, col, p[0], p[1], p[2], 0.045 * K, 0.14 * K, 0.06 * K, yaw);
@@ -387,12 +415,6 @@ window.G3 = window.G3 || {};
             p = pt(0.14, 0.20);  b.add(T.box, col, p[0], p[1], p[2], 0.046 * K, 0.085 * K, 0.095 * K, yaw, 0.22);
             p = pt(0.19, 0.185); b.add(T.box, col, p[0], p[1], p[2], 0.036 * K, 0.05 * K, 0.055 * K, yaw);
             p = pt(0.115, 0.255); b.add(T.ball, col, p[0], p[1], p[2], 0.022 * K, 0.024 * K, 0.024 * K, yaw);
-            if (side < 0) {
-                var wx = it.x + Math.sin(aim + Math.PI / 2) * 0.11;
-                var wz = it.z + Math.cos(aim + Math.PI / 2) * 0.11;
-                b.add(T.post, 0x3b3d3a, wx, g.y + 0.065, wz, 0.012, 0.13, 0.012);
-                b.add(T.ball, 0xe8c43a, wx, g.y + 0.13, wz, 0.026, 0.022, 0.026);
-            }
             return;
         }
         b.add(T.post, DARK, it.x, g.y + (top - g.y) / 2, it.z, 0.025, top - g.y, 0.025);
@@ -407,36 +429,40 @@ window.G3 = window.G3 || {};
     function tallhed(b, hole, it) {
         var rnd = seeded(it.seed || 77), surface;
         var BIL = [0x3b5723, 0x4a662a, 0x314a1e];
-        var LIC = [0x9eaa85, 0x939c7f, 0xaaa381];
+        var LIC = [0xd6d9c6, 0xdfe2d2, 0xc8ccb8];
         var HTH = [0x9c6e9c, 0xb084ae, 0x885c8a];
         var r = it.r || 1.6, i, a, rr, x, z, gy, s;
-        // Three low smooth bilberry/lingonberry scrub tufts (20-tri T.tuft).
-        for (i = 0; i < 3; i++) {
-            a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
-            x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
-            surface = groundAt(hole, x, z);
-            if (!surface || surface.pad.kind !== 'rough') continue;
-            gy = surface.y + 0.018;
-            s = 0.09 + rnd() * 0.08;
-            b.add(T.tuft, BIL[i % 3], x, gy + s * 0.24, z, s * 1.45, s * 0.48, s * 1.25, rnd() * 6.28);
+        // Group low bilberry leaves at the trunk, clear of the open rough.
+        a = rnd() * 6.283; rr = (0.13 + rnd() * 0.21) * r;
+        x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
+        surface = groundAt(hole, x, z);
+        if (surface && surface.pad.kind === 'rough' && b.bushes) {
+            b.bushes.push({ x: x, y: surface.y, z: z, s: 0.08 + rnd() * 0.10,
+                yaw: rnd() * 6.28, hex: BIL[(it.seed || 77) % 3] });
         }
-        // Two pale silvery-cream reindeer lichen (renlav) cushions.
+        // Two pale creamy-white reindeer lichen (renlav) cushions.
         for (i = 0; i < 2; i++) {
-            a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
+            a = rnd() * 6.283; rr = (0.13 + rnd() * 0.24) * r;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
-            s = 0.055 + rnd() * 0.075;
-            b.add(T.tuft, LIC[Math.floor(rnd() * 3)], x, surface.y + 0.018, z, s * 1.45, 0.022, s * 1.2, rnd() * 6.28);
+            s = 0.042 + rnd() * 0.048;
+            b.add(T.tuft, LIC[Math.floor(rnd() * 3)], x, surface.y + 0.012, z, s * 1.55, 0.016, s * 1.3, rnd() * 6.28);
         }
-        // Three tiny dusty-lavender heather sprigs (8-tri T.head).
+        // Small heather bells on a leafy stem, rooted in the rough.
         for (i = 0; i < 3; i++) {
-            a = rnd() * 6.283; rr = (0.25 + rnd() * 0.72) * r;
+            a = rnd() * 6.283; rr = (0.13 + rnd() * 0.21) * r;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
             s = 0.036 + rnd() * 0.026;
-            b.add(T.head, HTH[i % 3], x, surface.y + 0.042 + s * 0.35, z, s * 1.4, s * 0.65, s * 1.2, rnd() * 6.28);
+            var yaw = rnd() * 6.28;
+            b.add(T.tuft, BIL[i], x, surface.y + s * 0.62, z, s * 0.56, s * 0.8, s * 0.48, yaw);
+            for (var j = 0; j < 3; j++) {
+                var angle = yaw + j * 2.4;
+                b.add(T.blob, HTH[j], x + Math.cos(angle) * s * 0.19, surface.y + s * (1.18 + j * 0.23),
+                    z + Math.sin(angle) * s * 0.19, s * 0.19, s * 0.26, s * 0.18, angle);
+            }
         }
         // Occasional low mossy granite stone or weathered pine stump.
         if (rnd() < 0.34) {
@@ -447,7 +473,10 @@ window.G3 = window.G3 || {};
             gy = surface.y + 0.015;
             if (rnd() < 0.68) {
                 s = 0.09 + rnd() * 0.11;
-                b.add(T.tuft, 0x7e817a, x, gy + s * 0.28, z, s * 1.4, s * 0.60, s * 1.15, rnd() * 6.28);
+                var turn = rnd() * 6.28, stones = T.granite;
+                b.add(stones[(it.seed || 77) % stones.length], 0x73766e, x, gy + s * 0.15, z, s, s * 0.72, s * 0.82, turn);
+                b.add(stones[((it.seed || 77) + 2) % stones.length], 0x565e45, x + s * 0.76, gy, z + s * 0.32,
+                    s * 0.56, s * 0.46, s * 0.52, turn + 1.2);
             } else {
                 b.add(T.post, 0x6b533d, x, gy + 0.09, z, 0.13, 0.18, 0.13, rnd() * 6.28);
             }
@@ -650,6 +679,19 @@ window.G3 = window.G3 || {};
         }
         p = local(it, 0, -0.55);
         b.add(T.box, WOOD, p[0], y + 0.45, p[1], 1.9, 0.07, 0.36, yaw);              // seat
+    }
+
+    // Local dimensions in metres. Convert around each prop's foot so
+    // surveyed positions and spacing stay in course coordinates.
+    var LIFE_SIZE = { cart: 1.1, washer: 1, bin: 1.3, bench: 1, shelter: 1, rake: 1, teemarker: 1 };
+    function lifeSize(b, k, ox, oy, oz, lift) {
+        return {
+            bushes: b.bushes,
+            add: function (geo, hex, x, y, z, sx, sy, sz, yaw, pitch, roll) {
+                b.add(geo, hex, ox + (x - ox) * k, oy + lift + (y - oy) * k, oz + (z - oz) * k,
+                    sx * k, sy * k, sz * k, yaw, pitch, roll);
+            }
+        };
     }
 
     var BUILD = {
@@ -3026,11 +3068,18 @@ window.G3 = window.G3 || {};
         }
         var cell = hole.open && (hole.estate || (hole.dressing && hole.dressing.length > 60)) ? 48 : 0;
         var look = Object.assign({ name: themeName }, lookFor(themeName)), b = new Batch(cell), flat = new Batch(cell), i, it;
-        b.bushes = [];
+        b.bushes = flat.bushes = [];
+        var real = G3.realHole && G3.realHole(hole), g0;
         for (i = 0; i < (hole.dressing || []).length; i++) {
             it = hole.dressing[i];
             if (it.kind === 'tallhed') tallhed(flat, hole, it, look);
-            else if (BUILD[it.kind]) BUILD[it.kind](b, hole, it, look);
+            else if (real && LIFE_SIZE[it.kind]) {
+                g0 = groundAt(hole, it.x, it.z);
+                if (!g0) continue;
+                var lift = g0.pad.inlay ? G3.render.discLift(g0.pad) : 0;
+                var scale = LIFE_SIZE[it.kind] / G3.CONFIG.LONG_M;
+                BUILD[it.kind](lifeSize(b, scale, it.x, g0.y, it.z, lift), hole, it, look);
+            } else if (BUILD[it.kind]) BUILD[it.kind](b, hole, it, look);
         }
         b.addTo(group, false, true);
         flat.addTo(group, false, false);

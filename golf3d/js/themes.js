@@ -370,34 +370,25 @@
            reindeer lichen, coarse Nordic granite sand, and deep pine woods
            and blue-green Härjedalen ridges on the horizon. */
         sveg: {
-            air: 1.5,
-            sky: [0x588cc4, 0xd8e6f0],
-            fog: 0xd8e6f0,
-            sun: 0xfff2da, sunPos: [-13, 11.5, 10], ambient: 0xb8ccdc, ambientI: 0.56,
-            grass: ['#6c8e40', '#5f8037'],
-            rough: '#495b33',
-            sand: '#c9bea7',
+            air: 1.75,
+            sky: [0x1c5ec2, 0x9ecbf0],
+            fog: 0xbdd9ee,
+            sun: 0xfff4dd, sunPos: [-13, 11.5, 10], ambient: 0xaec6da, ambientI: 0.48,
+            grass: ['#76a03d', '#628a32'],
+            rough: '#4b5e30',
+            sand: '#f7f5f0',
             tallhed: true,
-            leaf: [0x2e4b2e, 0x3b5c34, 0x4b6e39],
+            leaf: [0x223d26, 0x2c4a2d, 0x3b5c34],
             rail: 0xeef0ea,
-            surroundY: -0.55, surround: 'floor', floor: '#425334',
-            ridge: { colour: '#465d52', cap: '#7d928c', peak: 9, rough: 0.42 },
+            surroundY: -0.55, surround: 'floor', floor: '#3d4f2e',
+            ridge: { colour: '#3a5a64', cap: '#5a7d8a', peak: 11, rough: 0.44 },
             relief: 2.8,
             water: 0x2a5f78,
             side: '#786c4d',
-            fringe: {
-                shrubs: [
-                    { shape: 'bush', colour: 0x3a522a, size: 0.50 },
-                    { shape: 'heather', colour: 0x8f6690, size: 0.45 },
-                    { shape: 'tussock', colour: 0xb6a976, size: 0.42 },
-                    { shape: 'bush', colour: 0x4a5e32, size: 0.45 }
-                ],
-                trees: 0.18, conifer: 1, leaf: [0x2f4d2f, 0x3e5e36], density: 0.65
-            },
             woods: { density: 0.56, conifer: 1, pine: true, h: [3.2, 5.2], reach: 58,
-                leaf: [0x2d4a2d, 0x385733, 0x446438, 0x26422a] },
+                leaf: [0x223d26, 0x2c4a2d, 0x375835, 0x1d3522] },
             range: { peak: 18, depth: 115, gap: 22, rise: 32, soft: true, scale: 1.4, snowline: 99, treeline: 0.58,
-                rock: '#4b6446', snow: '#ffffff', forest: '#2d4731' },
+                rock: '#405d5c', snow: '#ffffff', forest: '#2b4a46' },
             creek: { w: 1.4, mud: 0x6b6046, stone: 0x8e8d84, reeds: 0x9b955a }
         },
         /* The arcade. A basement at night with the lights left on: a black

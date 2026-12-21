@@ -33,6 +33,7 @@
         ready: false,
         cupR: G3.CONFIG.HOLE_R, cupD: G3.CONFIG.CUP_DEPTH,   // buildHole: G3.holeR / G3.cupDepth
         nest: { value: new THREE.Vector4(0, 0, 0, 0) },      // the turf's nest round the ball (nestBall)
+        sight: { value: new THREE.Vector4(0, 0, 0, 0) },     // the see-through line from the eye to the ball (sightBall)
         cupHole: { value: new THREE.Vector4(0, 0, 0, 0) },   // the cup's mouth, kept open in the turf and the ground (openCup)
         // Baked laser canopy cover driving tallhed forest-floor shading (setCanopy).
         canopyMap: { value: (function () { var t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })() },
@@ -977,6 +978,10 @@
         var pos = R.tracer.geometry.attributes.position.array;
         var al = R.tracer.geometry.attributes.alpha.array;
         var perPx = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, R.cssH || R.renderer.domElement.clientHeight || 600);
+        /* On a real course the camera rides a few units behind a life-size
+           ball, and 2.5–5 units of fade (14–28 m) hid the whole line from it
+           (v1.423.0); there it fades inside REAL_NEAR. */
+        var near = R.hole && G3.realHole(R.hole) ? T.REAL_NEAR : T.NEAR;
         function at(m, out) {
             if (m >= pts.length / 3) return out.copy(head);
             return out.set(pts[m * 3], pts[m * 3 + 1], pts[m * 3 + 2]);
@@ -1002,7 +1007,7 @@
             /* And it goes out near the lens: a flight that has passed over the
                eye, or a line from the ball the camera is standing over, is a
                beam across the picture rather than a line in it. */
-            al[k] = al[k + 1] = T.ALPHA * Math.min(1, 0.35 + s * 2.2) * smooth01((dist - T.NEAR) / T.NEAR);
+            al[k] = al[k + 1] = T.ALPHA * Math.min(1, 0.35 + s * 2.2) * smooth01((dist - near) / near);
         }
         R.tracer.geometry.attributes.position.needsUpdate = true;
         R.tracer.geometry.attributes.alpha.needsUpdate = true;
@@ -1022,8 +1027,17 @@
         R.scene.add(R.particles);
     }
 
+    /* The shared bursts (the cup's pop, the strike, a hard bounce) and the
+       camera's kick were the long game's size on Home Turf: the pop off a
+       holed putt spread about 12 m round a 4 cm ball. On a real hole they
+       take the ground effects' scale (GROUND_FX.REAL), sped, sized and
+       pulled down by it together so the burst keeps its shape and time. */
+    function fxScale() { return R.hole && G3.realHole(R.hole) ? (C.GROUND_FX.REAL || 1) : 1; }
     function burst(x, y, z, color, count, speed) {
-        var pts = R.particles.userData.v, i, p, n = 0;
+        var pts = R.particles.userData.v, i, p, n = 0, k = fxScale();
+        speed *= k;
+        R.pK = k;
+        R.particles.material.size = 0.13 * k;
         R.particles.material.color = new THREE.Color(color);
         for (i = 0; i < pts.length && n < count; i++) {
             p = pts[i];
@@ -1049,7 +1063,7 @@
             p = pts[i];
             if (p.life <= 0) { arr[i * 3 + 1] = -999; continue; }
             p.life -= dt;
-            p.y -= 14 * dt;
+            p.y -= 14 * (R.pK || 1) * dt;
             p.px += p.x * dt; p.py += p.y * dt; p.pz += p.z * dt;
             arr[i * 3] = p.px; arr[i * 3 + 1] = p.py; arr[i * 3 + 2] = p.pz;
             alive++;
@@ -1545,7 +1559,7 @@
         _cullProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
         _cullFrust.setFromProjectionMatrix(_cullProj);
         var cx = cam.position.x, cz = cam.position.z;
-        var over = (R.lift || 0) > 0.3;
+        var over = !!R.fly || (R.lift || 0) > 0.3;
         var sb = sunShadowBounds();
         var i, c, pad, vis, dx, dz;
         for (i = 0; i < list.length; i++) {
@@ -1862,6 +1876,7 @@
     // indexed BufferGeometry (all pieces share the same material).
     function mergePlacedGeos(parts, shiftX, shiftY, shiftZ) {
         var verts = 0, idx = 0, i, k, p, g, pos, nor, uv, ix;
+        var rim;
         for (i = 0; i < parts.length; i++) {
             g = parts[i].geo;
             pos = g.attributes.position;
@@ -1874,6 +1889,10 @@
         for (i = 0; i < parts.length; i++) {
             p = parts[i]; g = p.geo;
             pos = g.attributes.position; nor = g.attributes.normal; uv = g.attributes.uv; ix = g.index;
+            if (g.attributes.fwyRim) {
+                if (!rim) rim = new Uint8Array(verts);
+                rim.set(g.attributes.fwyRim.array, at);
+            }
             var dx = p.x - sx, dy = p.y - sy, dz = p.z - sz;
             for (k = 0; k < pos.count; k++) {
                 P3[(at + k) * 3] = pos.getX(k) + dx;
@@ -1898,6 +1917,7 @@
         out.setAttribute('position', new THREE.BufferAttribute(P3, 3));
         out.setAttribute('normal', new THREE.BufferAttribute(N3, 3));
         out.setAttribute('uv', new THREE.BufferAttribute(U2, 2));
+        if (rim) out.setAttribute('fwyRim', new THREE.BufferAttribute(rim, 1, true));
         out.setIndex(new THREE.BufferAttribute(I, 1));
         out.computeBoundingSphere();
         return out;
@@ -2151,6 +2171,7 @@
         // …and the nest round the ball, one object every layer shares, so
         // the frame moves it once for all of them (nestBall).
         shader.uniforms.turfNest = R.nest;
+        shader.uniforms.turfSight = R.sight;
         shader.uniforms.cupHole = R.cupHole;
         // …and the ball's track, likewise shared; how tall this grass is
         // rides on the material, as mowK does.
@@ -2185,6 +2206,8 @@
        one cache key and no program per surface. */
     function cupHoleShader(shader) {
         shader.uniforms.cupHole = R.cupHole;
+        shader.uniforms.fwyMap = R.fwyMap;
+        shader.uniforms.fwyBox = R.fwyBox;
         shader.uniforms.reliefK = { value: this.userData.relief || 1 };
         shader.vertexShader = SH.RELIEF_VS_HEAD + SH.CUP_VS_HEAD +
             shader.vertexShader.replace('#include <begin_vertex>', SH.CUP_VS_BODY)
@@ -2192,6 +2215,9 @@
         shader.fragmentShader = SH.CUP_FS_HEAD +
             shader.fragmentShader.replace('#include <clipping_planes_fragment>',
                 '#include <clipping_planes_fragment>\n' + SH.CUP_FS_BODY);
+        if (this.defines && this.defines.FWY_RIM !== undefined) {
+            shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', SH.RIM_TINT);
+        }
     }
 
     /* Where the cup's mouth is, for both splices. Off (w 0) until a hole with
@@ -2231,19 +2257,31 @@
        lines a bit? smooth them"). Physics keeps the discs; this is paint.
 
        The discs' distance field is merged with a smooth minimum, which
-       fills each notch with a fillet, and the rough out to FWY_FEATHER past
-       that rounded outline is mown down to a first cut: the fairway's colour,
-       thinner blades, no forest floor (shaders.js → the turf). One texture
-       per set of discs, shared by every hole on the estate. */
-    var FWY_CELL = 0.2, FWY_FILLET = 1.6, FWY_FEATHER = 0.9;
+       fills each notch with a fillet. A single ramp runs from FWY_INNER
+       inside that outline to FWY_FEATHER into the rough, fading the mower
+       bands, colour and blade coverage together. The discs and the rough
+       share one texture across the estate.
+
+       Its G channel is the sand's (Home Turf only): 0.5 on a bunker's edge,
+       under it inside, over it outside, so linear filtering keeps the edge
+       sharp at any cell. The grass layers drop every blade over the sand
+       (shaders.js, SAND_CUT): a ground triangle straddling a bunker's rim is
+       not cut on an estate, and the 23 cm rough it carried stood up through
+       the sand as green tufts in the bunker (the owner, v1.423.0: "There is
+       also grass over he bunkers"). */
+    var FWY_CELL = 0.2, FWY_FILLET = 1.6, FWY_FEATHER = 1.7, FWY_INNER = 0.85, SAND_RANGE = 0.5;
     var fwyEdge = { key: null, tex: null, box: null };
     function syncFairwayEdge(hole) {
-        var discs = ((hole && hole.pads) || []).filter(function (p) { return p.fairwayPaint && p.r; });
-        if (!discs.length) { R.fwyBox.value.set(0, 0, 0, 0); return; }
-        var key = discs.length + ':' + discs[0].x + ',' + discs[0].z + ':' + discs[discs.length - 1].x;
+        var pads = (hole && hole.pads) || [];
+        var discs = pads.filter(function (p) { return p.fairwayPaint && p.r; });
+        var sands = G3.realHole(hole) ? pads.filter(function (p) { return p.kind === 'sand' && p.r && p.inlay; }) : [];
+        R.sandFlush = sands.length > 0;
+        if (!discs.length && !sands.length) { R.fwyBox.value.set(0, 0, 0, 0); return; }
+        var ends = discs.length ? discs : sands;
+        var key = discs.length + ':' + sands.length + ':' + ends[0].x + ',' + ends[0].z + ':' + ends[ends.length - 1].x;
         if (fwyEdge.key !== key) {
             var pad = FWY_FILLET + FWY_FEATHER + FWY_CELL, x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-            discs.forEach(function (p) {
+            discs.concat(sands).forEach(function (p) {
                 x0 = Math.min(x0, p.x - pad); z0 = Math.min(z0, p.z - pad);
                 x1 = Math.max(x1, p.x + p.w + pad); z1 = Math.max(z1, p.z + p.d + pad);
             });
@@ -2267,11 +2305,28 @@
                     }
                 }
             });
+            var sd = new Float32Array(nx * nz).fill(SAND_RANGE), P = G3.physics;
+            sands.forEach(function (p) {
+                var ox = p.x + p.w / 2, oz = p.z + p.d / 2, m = SAND_RANGE + FWY_CELL;
+                var i0 = Math.max(0, Math.floor((ox - p.r - m - x0) / cx)), i1 = Math.min(nx - 1, Math.ceil((ox + p.r + m - x0) / cx));
+                var j0 = Math.max(0, Math.floor((oz - p.r - m - z0) / cz)), j1 = Math.min(nz - 1, Math.ceil((oz + p.r + m - z0) / cz));
+                for (var j = j0; j <= j1; j++) {
+                    var dz = z0 + j * cz - oz;
+                    for (var i = i0; i <= i1; i++) {
+                        var dx = x0 + i * cx - ox, at = j * nx + i;
+                        var s = Math.sqrt(dx * dx + dz * dz) - P.padRadius(p, Math.atan2(dz, dx));
+                        if (s < sd[at]) sd[at] = s;
+                    }
+                }
+            });
             var rgba = new Uint8Array(nx * nz * 4);
             for (var n = 0; n < nx * nz; n++) {
-                // 1 on the fairway and in its fillets, easing to 0 a feather out.
-                var t = Math.min(1, Math.max(0, d[n] / FWY_FEATHER)), v = 1 - t * t * (3 - 2 * t);
-                rgba[n * 4] = Math.round(v * 255); rgba[n * 4 + 3] = 255;
+                // Keep the inside of the ramp too. The shader eases it once,
+                // after adding the same grass noise on both sides of the cut.
+                var v = discs.length ? Math.min(1, Math.max(0, (FWY_FEATHER - d[n]) / (FWY_FEATHER + FWY_INNER))) : 0;
+                rgba[n * 4] = Math.round(v * 255);
+                rgba[n * 4 + 1] = Math.round(255 * Math.min(1, Math.max(0, 0.5 + sd[n] / (2 * SAND_RANGE))));
+                rgba[n * 4 + 3] = 255;
             }
             if (fwyEdge.tex) fwyEdge.tex.dispose();
             var tex = new THREE.DataTexture(rgba, nx, nz, THREE.RGBAFormat);
@@ -2284,6 +2339,22 @@
         }
         R.fwyMap.value = fwyEdge.tex;
         R.fwyBox.value.set(fwyEdge.box[0], fwyEdge.box[1], fwyEdge.box[2], fwyEdge.box[3]);
+    }
+
+    // Bake the inner ramp once on the bed. Its shell clones inherit a byte
+    // per vertex instead of sampling the map per pixel on every layer.
+    // Tees share fairway batches but keep zero rim weight.
+    function fairwayRim(geo, pad, cx, cz) {
+        var pos = geo.attributes.position, rim = new Uint8Array(pos.count);
+        if (pad.fairwayPaint) {
+            var map = fwyEdge.tex.image, box = R.fwyBox.value;
+            for (var i = 0; i < pos.count; i++) {
+                var x = Math.floor((pos.getX(i) + cx - box.x) * box.z * map.width);
+                var z = Math.floor((pos.getZ(i) + cz - box.y) * box.w * map.height);
+                rim[i] = 255 - map.data[4 * (z * map.width + x)];
+            }
+        }
+        geo.setAttribute('fwyRim', new THREE.BufferAttribute(rim, 1, true));
     }
 
     /* Strata: the cut earth banded by height, for a theme that names its beds
@@ -2348,14 +2419,21 @@
            of the ball and the club head laid behind it (the owner, v1.272.0:
            "can't see the club on fairway"). */
         shader.uniforms.turfNest = R.nest;
+        shader.uniforms.turfSight = R.sight;
         shader.vertexShader = 'varying vec3 vFin;\n' +
             shader.vertexShader.replace('#include <begin_vertex>',
                 '#include <begin_vertex>\n\tvFin = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-        shader.fragmentShader = 'varying vec3 vFin;\nuniform vec4 turfNest;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', [
+        shader.fragmentShader = 'varying vec3 vFin;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', [
             '  float aFw = fwidth(diffuseColor.a);',
             '  if (turfNest.w > 0.0) {',
             '    float nd = length(vFin.xz - turfNest.xz) / turfNest.w;',
             '    if (nd < 1.0 && vFin.y > turfNest.y + turfNest.w * mix(0.1, 0.85, smoothstep(0.3, 1.0, nd))) discard;',
+            '  }',
+            // …and see-through along the eye's line to it (sightBall).
+            '  if (turfSight.w > 0.0 && turfNest.w > 0.0) {',
+            '    vec2 sab = turfSight.xz - turfNest.xz;',
+            '    float st = clamp(dot(vFin.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-4), 0.0, 1.0);',
+            '    if (length(vFin.xz - turfNest.xz - sab * st) < turfSight.w && vFin.y > mix(turfNest.y + turfNest.w * 0.2, turfSight.y, st)) discard;',
             '  }',
             '#ifdef ALPHATEST',
             '  float cover = (diffuseColor.a - ALPHATEST) / max(aFw, 0.02) + 0.5;',
@@ -2377,6 +2455,7 @@
     }
 
     function buildSurfaces(theme) {
+        var traced = grassStyle === GRASS.real && R.fwyBox.value.z > 0;
         var wet = R.weather ? (R.weather.wet || 0) : 0;
         var tex = TX.surfaces(theme);
         // Wet ground is darker ground, whatever it is made of.
@@ -2435,13 +2514,13 @@
                leaving it a beige patch of the wrong shape. Wet sand is darker,
                flatter and shinier: rain fills the furrows in. */
             sand: (function () {
-                var m = tops(tex.sand, 4 + wet * 60, 0x000000, 0x9aa4ac);
+                var m = tops(tex.sand, 6 + wet * 55, 0x22201c, 0x9aa4ac);
                 // A theme may tint it (Île Flottante's custard: until v1.226.2
                 // its `sand` was never read, and its meringue islands were
                 // white on beige with no edge to see).
                 if (theme.sand) m.color.multiply(new THREE.Color(theme.sand));
                 m.bumpMap = tex.sandBump;
-                m.bumpScale = 0.09 * (1 - wet * 0.6);
+                m.bumpScale = 0.028 * (1 - wet * 0.55);
                 return m;
             })(),
             wood: tops(tex.wood, 8 + wet * 80, 0x151515, 0xb0bcc4),
@@ -2487,6 +2566,7 @@
         };
 
         top.green.userData.relief = RELIEF.green;
+        if (traced) fairway.defines = { FWY_RIM: '' };
 
         // Every top keeps the cup open (cupHoleShader) — except the grid's
         // glass, which has a splice of its own and is never cut for a cup.
@@ -2497,6 +2577,12 @@
                 top[tk].onBeforeCompile = cupHoleShader;
             }
         }
+        // The ground a Home Turf bunker is laid into stops at its edge
+        // (shaders.js → SAND_TEST; off wherever syncFairwayEdge wrote no sand).
+        ['rough', 'fairway'].forEach(function (k) {
+            if (!R.sandFlush) return;
+            if (top[k]) top[k].defines = Object.assign({}, top[k].defines, { SAND_CUT: '' });
+        });
 
         /* Box material order is +x, -x, +y, -y, +z, -z; an extruded slab has
            just two groups, caps then walls. Both arrays point at the same two
@@ -2631,8 +2717,10 @@
                 });
                 mat.defines = { TURF_A2C: '' };
                 if (kind === 'rough' && grassStyle === GRASS.real) mat.defines.REAL_ROUGH = '';
-                // Off (fwyBox 0) on any hole without traced fairway discs.
-                if (kind === 'rough') mat.defines.FWY_EDGE = '';
+                if (traced && kind === 'rough') mat.defines.FWY_EDGE = '';
+                if (traced && kind === 'fairway') mat.defines.FWY_RIM = '';
+                // …and no blade over a Home Turf bunker (syncFairwayEdge).
+                if (R.sandFlush) mat.defines.SAND_CUT = '';
                 /* What that layer has to be multiplied by to arrive at the
                    stack's far colour, which is the only way a per-layer
                    material can converge on a colour that is not its own. */
@@ -2661,10 +2749,12 @@
             // lying flat, so its roots are taken from higher in the stack.)
             out.root = shade(0.45);
             out.tip = shade(0.95);
+            out.mean = mean;
             return out;
         }
 
         R.surf = {
+            traced: traced,
             pads: pads,
             // The cut earth under a pad, shared by every pad on the hole — and
             // by the skirt under a piece of terrain, which is the same stuff.
@@ -2680,14 +2770,15 @@
                 fairway: shells('fairway', TX.shellFor('fairway'),
                     new THREE.Color(theme.grass[1]).multiplyScalar(0.84).getStyle(),
                     SHELL_LAYERS, TX.MOW_WIDE, 0, theme.tallhed ? 1 : 0),
-                /* And none on the rough. It was mown in the same stripes as
+                /* Only the feathered first cut takes any stripe on the rough.
+                   It was mown in the same stripes as
                    the fairway until v1.134.1, which on the long game striped
                    every rectangle of property from stake to stake, so the one
                    shape a hole is played on — the fairway's mown edge,
                    wandering through the rough (courses `mow`) — was the one
                    shape you could not see from anywhere. */
-                rough: shells('rough', TX.shellFor('rough'), theme.rough || '#3c6b34',
-                    SHELL_LAYERS, 0, 0.6, theme.tallhed ? 2 : 0)
+                rough: shells('rough', TX.shellFor('rough', grassStyle === GRASS.real), theme.rough || '#3c6b34',
+                    SHELL_LAYERS, traced ? TX.MOW_WIDE : 0, 0.6, theme.tallhed ? 2 : 0)
             },
             fins: {},
             walls: {
@@ -2747,11 +2838,11 @@
             pineLower: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x4b3f36).multiplyScalar(1 - wet * 0.2) }),
             pineUpper: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x98603c).multiplyScalar(1 - wet * 0.2) }),
             pineBark: new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0xffffff).multiplyScalar(1 - wet * 0.2) }),
-            pineLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x43673d).multiplyScalar(1 - wet * 0.22) }),
+            pineLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2c4a2d).multiplyScalar(1 - wet * 0.22) }),
             pineLeaves: [
-                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x365b36).multiplyScalar(1 - wet * 0.22) }),
-                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x44683e).multiplyScalar(1 - wet * 0.22) }),
-                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x527646).multiplyScalar(1 - wet * 0.22) })
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x223d26).multiplyScalar(1 - wet * 0.22) }),
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2c4a2d).multiplyScalar(1 - wet * 0.22) }),
+                new THREE.MeshLambertMaterial({ color: new THREE.Color(0x375835).multiplyScalar(1 - wet * 0.22) })
             ],
             // A fir's needles, darker and bluer than any broadleaf (addTree).
             fir: new THREE.MeshLambertMaterial({
@@ -2806,17 +2897,17 @@
         ['green', 'fairway', 'rough'].forEach(function (k) {
             R.surf.fins[k] = finMaterial(R.surf.shells[k]);
         });
-        // What the rough's blades are multiplied by where they become the
-        // fairway's first cut (syncFairwayEdge): layer by layer, so the
-        // feathered rough lands on the fairway's own colour, not near it.
-        var fw = R.surf.shells.fairway, rg = R.surf.shells.rough;
-        rg.forEach(function (m, i) {
-            var a = rg[i].color, b = (fw[i] || fw[fw.length - 1]).color;
-            m.userData.fwyTint = new THREE.Vector3(
-                Math.min(2.5, b.r / Math.max(a.r, 1e-3)),
-                Math.min(2.5, b.g / Math.max(a.g, 1e-3)),
-                Math.min(2.5, b.b / Math.max(a.b, 1e-3)));
-        });
+        // Match the two stacks at their mean shades. Tinting by the ratio
+        // of individual layers makes Low's second layer and High's sixth
+        // disagree once shellFar has resolved each to its own distant colour.
+        if (traced) {
+            var fw = R.surf.shells.fairway, rg = R.surf.shells.rough;
+            var a = rg.mean, b = fw.mean;
+            var ratio = new THREE.Vector3(b.r / a.r, b.g / a.g, b.b / a.b).clampScalar(0.4, 2.5);
+            var inverse = new THREE.Vector3(1, 1, 1).divide(ratio);
+            rg.forEach(function (m) { m.userData.fwyTint = ratio; });
+            fw.forEach(function (m) { m.userData.fwyTint = inverse; });
+        }
     }
 
     /* A box, as two things to draw rather than six.
@@ -2937,8 +3028,11 @@
         // the mower bands in world space and shrink only the blade sheet.
         real: { height: { green: 0.003, fairway: 0.008, rough: 0.042 },
                 sway: { green: 0.0008, fairway: 0.002, rough: 0.008 },
-                tile: { green: 0.19, fairway: 0.19, rough: 0.31 },
-                contrast: { green: 0.46, fairway: 0.52, rough: 0.52 } },
+                tile: { green: 0.19, fairway: 0.19, rough: 0.31, sand: 0.45 },
+                // The rough calmer still: at 0.52 its pale tips over dark
+                // roots read as white flecks all over Sveg's rough (the
+                // owner, 2026-12-16: "Weird marks in the grass").
+                contrast: { green: 0.46, fairway: 0.52, rough: 0.3 } },
         long: { height: { green: 0.022, fairway: 0.04, rough: 0.2 },
                 sway: { green: 0.008, fairway: 0.016, rough: 0.08 } }
     };
@@ -3336,13 +3430,13 @@
     function swayShells(wind) {
         var i, sh, ripple, cam = R.camera ? R.camera.position : null;
         var hasCam = !!cam, cx = hasCam ? cam.x : 0, cz = hasCam ? cam.z : 0;
-        var over = (R.lift || 0) > 0.3;
         for (i = 0; i < R.shells.length; i++) {
             sh = R.shells[i];
             if (!sh.mesh || !sh.mesh.visible || !sh.k) continue;
             // Beyond ~48 u (~260 m), a 3 cm blade sway is sub-pixel invisible;
-            // skipping distant chunks avoids hundreds of matrix rebuilds.
-            if (hasCam && !over) {
+            // skipping distant chunks avoids hundreds of matrix rebuilds
+            // (including during flyover and overhead views).
+            if (hasCam) {
                 var maxR = 48 + (sh.r || 0);
                 var dx = sh.x - cx, dz = sh.z - cz;
                 if (dx * dx + dz * dz > maxR * maxR) continue;
@@ -3440,8 +3534,15 @@
        a green hexagon) says which `layer` it is, and gets a hair more for
        each, or the two coplanar tops flicker against each other. */
     function discLift(pad) {
+        /* A Home Turf bunker is drawn flush (a hair, so `|| INLAY_LIFT` keeps
+           it): the ground under it is cut away in the shader (SAND_TEST), so
+           there is nothing to fight, and at life size the hair is 6.6 cm —
+           the sand stood up off the turf as a raised plate where a bunker's
+           grass should stand over the sand at its edge. */
+        if (pad.kind === 'sand' && R.sandFlush) return SAND_LIFT;
         return pad.r ? INLAY_LIFT * (1 + (pad.layer || 0)) : 0;
     }
+    var SAND_LIFT = 0.0004;
 
     // The outline of a pad, as world-space points, going round once. Used for
     // the skirt below and nowhere else — everything that needs the *inside*
@@ -3982,6 +4083,9 @@
             // honor it directly instead of clamping to bunker-lip density.
             rings = Math.max(3, Math.round(r / res));
             sect = Math.max(24, Math.round(2 * Math.PI * r / Math.max(res, 0.72)));
+        } else if (pad.kind === 'sand') {
+            rings = Math.max(bumped ? 8 : 4, Math.round(r / Math.min(res, bumped ? 0.22 : 0.4)));
+            sect = Math.min(96, Math.max(56, Math.round(2 * Math.PI * r / Math.min(res, 0.14))));
         } else {
             rings = Math.max(bumped ? 5 : 3, Math.round(r / Math.min(res, bumped ? 0.35 : 0.5)));
             // A waved rim needs sectors of its own: the tightest harmonic on one
@@ -4017,7 +4121,8 @@
         geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
         geo.setIndex(idx);
         geo.computeVertexNormals();
-        if (pad.fairwayPaint) fieldNormals(geo, pad, cx, cz);
+        if (pad.fairwayPaint || (pad.kind === 'sand' && (pad.bumps || pad.field))) fieldNormals(geo, pad, cx, cz);
+        if (pad.kind === 'fairway' && R.surf.traced) fairwayRim(geo, pad, cx, cz);
         return geo;
     }
 
@@ -4844,13 +4949,13 @@
        bark transition, lower deadwood stubs, woody upper boughs, and tall
        irregular tiered needle bough sprays (never a round oak balloon). */
     function scotsBarkCol(u, k) {
-        var fiss = 0.90 + 0.14 * Math.sin(k * 2.7 + u * 5.4);
-        var m = Math.max(0, Math.min(1, (u - 0.34) / 0.34));
+        var fiss = 0.88 + 0.16 * Math.sin(k * 2.7 + u * 5.4);
+        var m = Math.max(0, Math.min(1, (u - 0.36) / 0.34));
         m = m * m * (3 - 2 * m);
         return [
-            (0.35 + (0.72 - 0.35) * m) * fiss,
-            (0.32 + (0.45 - 0.32) * m) * fiss,
-            (0.28 + (0.27 - 0.28) * m) * fiss
+            (0.22 + (0.60 - 0.22) * m) * fiss,
+            (0.18 + (0.34 - 0.18) * m) * fiss,
+            (0.15 + (0.20 - 0.15) * m) * fiss
         ];
     }
     function buildScotsTrunk(G, rnd, lod) {
@@ -5484,6 +5589,7 @@
         if (!spec || !hole.open || !hole.fence || hole.stakes === false || hole.portal) return;
         var fences = P.fenceRects(hole), b = hole.bounds, reach = spec.reach || 30;
         var tee = hole.tee || { x: (b.minX + b.maxX) / 2, z: b.minZ };
+        var buildings = (hole.decor || []).filter(function (d) { return d.kind === 'farmhouse'; });
         var mix = woodsMix(hole);
         var density = (spec.density || 0.6) * mix.amount;
         var conifer = Math.max(0, Math.min(1, (spec.conifer === undefined ? 0.5 : spec.conifer) + mix.conifer));
@@ -5527,6 +5633,11 @@
                 want = density * Math.min(1, Math.max(0, (n - 0.3) * 3.2));
                 h3 = treeHash(x * 3.11 + 1.7, z * 2.29 - 7.3);
                 if (h3 >= want) continue;
+                // Keep the added woodland clear of roofs and their yards.
+                for (var bi = 0; bi < buildings.length; bi++) {
+                    if (Math.hypot(x - buildings[bi].x, z - buildings[bi].z) < 3.5) break;
+                }
+                if (bi < buildings.length) continue;
                 // On the ground wherever it is: the rough past the stakes,
                 // the bank, or the plain.
                 s = P.surfaceTop(hole, x, z);
@@ -5806,7 +5917,8 @@
         /* …except a `lawn` (endless.js → gardens): out of play, but a lawn
            to look at, so it is drawn as the grass it is. */
         var bareOob = pad.oob && !pad.lawn;
-        worldUv(geo, bareOob ? SUR_TILE : (TX.SCALE[pad.kind] || TX.SCALE.green), cx, cz);
+        var padTile = (pad.kind === 'sand' && grassStyle.tile && grassStyle.tile.sand) || TX.SCALE[pad.kind] || TX.SCALE.green;
+        worldUv(geo, bareOob ? SUR_TILE : padTile, cx, cz);
         if (bareOob) mat = groundMaterial(theme);
         if (holes.length) addVoidRims(group, pad);
         if (pad.hue) { tintRainbow(geo, pad, cx, cy, cz, RAINBOW_GLASS); mat = rainbowGlass(); }
@@ -6459,7 +6571,8 @@
         // The tiling rides on the pad rather than on the texture, which is
         // what lets every pad of a kind share one material (buildSurfaces).
         var bareOob = pad.oob && !pad.lawn;
-        worldUv(geo, bareOob ? SUR_TILE : (TX.SCALE[pad.kind] || TX.SCALE.green), cx, cz);
+        var padTile = (pad.kind === 'sand' && grassStyle.tile && grassStyle.tile.sand) || TX.SCALE[pad.kind] || TX.SCALE.green;
+        worldUv(geo, bareOob ? SUR_TILE : padTile, cx, cz);
         // A box is a cap and its sides as well, since capAndSides.
         var look = padMaterial(pad.kind, pad.inlay && !pad.stands ? 'inlay' : 'slab');
         /* A pad with a `tint` (Prism Pavilion's spectrum) is its kind's own
@@ -7587,10 +7700,10 @@
            so neighbouring fairways remain visible between the trunks. */
         if (wall.pine) {
             var pVar = Math.floor(a * 6) % 3;
-            var pScale = trunkR / 0.032;
-            var pineW = Math.max(1.65, h * (0.54 + b * 0.14));
-            var pineH = h * (0.48 + a * 0.09);
-            var crownY = B.base + h * (0.52 - a * 0.06);
+            var pScale = (trunkR * 0.48) / 0.032;
+            var pineW = Math.max(1.35, h * (0.44 + b * 0.12));
+            var pineH = h * (0.56 + a * 0.10);
+            var crownY = B.base + h * (0.44 - a * 0.06);
             var pLeaf = R.surf.pineLeaves[Math.floor((a * 7 + b * 3) * 3) % 3] || R.surf.pineLeaf;
             // Static thicket Scots pines route into the 3-tier camera-distance
             // InstancedMesh LOD manager (buildPineLOD / updateLOD) so distant
@@ -7609,13 +7722,13 @@
             /* Silver birch (Home Turf): dark fissured base, papery white stem
                and ascending forked limbs. */
             var bVar = Math.floor(a * 6) % 3;
-            var bScale = Math.max(trunkR * 0.85 / 0.038, h * 0.78);
+            var bScale = Math.min(trunkR * 0.42 / 0.042, h * 0.36);
             if (wall.still && R.birchPool) {
-                var bW0 = Math.max(crown * 1.45, h * 0.56);
-                var bH0 = Math.max(crown * 1.85, h * 0.62);
+                var bW0 = Math.max(crown * 1.45, h * 0.52);
+                var bH0 = Math.max(crown * 1.85, h * 0.64);
                 R.birchPool.push({
                     x: B.cx, y: B.base, z: B.cz, yaw: b * 6.283, v: bVar & 1,
-                    h: h, bScale: bScale, bW: bW0, bH: bH0, crownY: B.base + h * 0.66
+                    h: h, bScale: bScale, bW: bW0, bH: bH0, crownY: B.base + h * 0.62
                 });
                 return;
             }
@@ -7725,8 +7838,7 @@
            smoothly into LOD 1 across a 20 u (~110 m) band updated every frame
            on the GPU — zero popping, zero alpha-sorting artifacts, zero shadow
            pops (the sun shadow box sits well inside rIn).
-       Grass shell LOD collapses layers past 26 u (past TURF_LOD.far where
-       blades are already a solid mat), so there is zero visible seam. */
+       Grass shells use the separate distance and quality limits in lodProfile. */
     var LOD_U = {
         a: { value: new THREE.Vector2(0, 0) },
         b: { value: new THREE.Vector2(0, 0) },
@@ -7762,9 +7874,13 @@
                     'float lDist = length(lOrig - (uLodA + lAB * lPr));',
                     'vLodT = uLodOver > 0.5 ? 1.0 : smoothstep(uLodBand.x, uLodBand.y, lDist);'
                 ].join('\n'));
+            // Overlapping IGN cross-fade: LOD 1 fades in across [0.0, 0.60]
+            // while LOD 0 stays solid until 0.40 and fades out across [0.40, 1.0].
+            // Eliminates the see-through speckled sky holes that complementary
+            // 50/50 dither leaves when LOD 0 and LOD 1 silhouettes differ slightly.
             var cut = tier === 0
-                ? 'if (vLodT > 0.001) { float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn < vLodT) discard; }'
-                : 'if (vLodT < 0.999) { float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn >= vLodT) discard; }';
+                ? 'if (vLodT > 0.40) { float lOut = (vLodT - 0.40) * 1.6667; float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn < lOut) discard; }'
+                : 'if (vLodT < 0.60) { float lIn = vLodT * 1.6667; float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn >= lIn) discard; }';
             sh.fragmentShader = sh.fragmentShader
                 .replace('#include <common>', '#include <common>\nvarying float vLodT;')
                 .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + cut);
@@ -7931,12 +8047,54 @@
         if (colored) L.c0a.instanceColor.needsUpdate = L.c0b.instanceColor.needsUpdate = L.c1.instanceColor.needsUpdate = true;
     }
 
+    function lodProfile() {
+        var flying = !!R.fly;
+        var q = R.quality;
+        var step = (q === 'auto' && R.autoStep !== undefined) ? R.autoStep : (R.liveCoarse ? 1 : 0);
+        var liftOver = (R.lift || 0) > 0.3;
+        // At top quality tiers (Ultra, High, Auto rung 0) — and during the
+        // intro flyover whenever the user hasn't picked Low — keep full grass
+        // shell stacks and long LOD 0 tree reach so flyover sweeps and normal
+        // play on fast hardware never show mid-field tile seams or tree-LOD
+        // snaps. Only step LOD distances down when graphics quality drops.
+        if (q === 'ultra' || q === 'high' || (q === 'auto' && step === 0) || (flying && q !== 'low')) {
+            var ultraOrFly = q === 'ultra' || flying;
+            return {
+                tier: 2, flying: flying,
+                over: !flying && liftOver && q !== 'ultra' && q !== 'high',
+                rIn: ultraOrFly ? 105 : 82,
+                rOut: ultraOrFly ? 135 : 110,
+                ahead: 32, maxAhead: 52,
+                sNear: 1e6
+            };
+        }
+        if (q === 'medium' || (q === 'auto' && step <= 2)) {
+            return {
+                tier: 1, flying: flying,
+                over: !flying && liftOver,
+                rIn: 46, rOut: 66,
+                ahead: 24, maxAhead: 40,
+                sNear: 64
+            };
+        }
+        return {
+            tier: 0, flying: flying,
+            over: !flying && liftOver,
+            rIn: flying ? 44 : 26,
+            rOut: flying ? 62 : 38,
+            ahead: 14, maxAhead: 24,
+            sNear: flying ? 54 : 38
+        };
+    }
+
     function updateLOD(camPos, force, noFrust, ballPos) {
         if (!camPos) return;
         var cx = camPos.x, cz = camPos.z;
         var want = shellCountFor();
-        var over = (R.lift || 0) > 0.3;
-        var low = R.quality === 'low';
+        var prof = lodProfile();
+        var over = prof.over;
+        var tier = prof.tier;
+        var flying = prof.flying;
         var cam = R.camera;
         var fx = 0, fy = 0, fz = 1;
         if (cam) {
@@ -7948,13 +8106,13 @@
         // GPU cross-fade glides at 60 fps and trees ahead of a driver shot are
         // already LOD 0 before the ball reaches them.
         var hLen = Math.hypot(fx, fz);
-        var ahead = low ? 14 : 22;
+        var ahead = prof.ahead;
         var tbx = hLen > 0.05 ? cx + (fx / hLen) * ahead : cx;
         var tbz = hLen > 0.05 ? cz + (fz / hLen) * ahead : cz;
         if (ballPos && !over) {
             var bdx = ballPos.x - cx, bdz = ballPos.z - cz;
             var bDist = Math.hypot(bdx, bdz);
-            var maxAhead = low ? 24 : 38;
+            var maxAhead = prof.maxAhead;
             if (bDist > ahead) {
                 var sc = Math.min(bDist, maxAhead) / bDist;
                 tbx = cx + bdx * sc;
@@ -7967,19 +8125,20 @@
             R.lodEnd.x += (tbx - R.lodEnd.x) * 0.18;
             R.lodEnd.z += (tbz - R.lodEnd.z) * 0.18;
         }
-        var rIn = low ? 26 : 36, rOut = low ? 38 : 52;
+        var rIn = prof.rIn, rOut = prof.rOut;
         LOD_U.a.value.set(cx, cz);
         LOD_U.b.value.set(R.lodEnd.x, R.lodEnd.z);
         LOD_U.band.value.set(rIn, rOut);
         LOD_U.over.value = over ? 1 : 0;
 
-        if (!force && R.lodCam && R.lodCam.want === want && R.lodCam.over === over && R.lodCam.low === low && !R.lodCam.noFrust) {
+        if (!force && R.lodCam && R.lodCam.want === want && R.lodCam.over === over &&
+            R.lodCam.tier === tier && R.lodCam.flying === flying && !R.lodCam.noFrust) {
             var mdx = cx - R.lodCam.x, mdz = cz - R.lodCam.z;
             var edx = R.lodEnd.x - R.lodCam.bx, edz = R.lodEnd.z - R.lodCam.bz;
             var fdot = fx * R.lodCam.fx + fy * R.lodCam.fy + fz * R.lodCam.fz;
             if (mdx * mdx + mdz * mdz < 9 && edx * edx + edz * edz < 9 && fdot > 0.995) return; // < 3 u move and < ~5.7 deg turn
         }
-        R.lodCam = { x: cx, z: cz, bx: R.lodEnd.x, bz: R.lodEnd.z, fx: fx, fy: fy, fz: fz, want: want, over: over, low: low, noFrust: !!noFrust };
+        R.lodCam = { x: cx, z: cz, bx: R.lodEnd.x, bz: R.lodEnd.z, fx: fx, fy: fy, fz: fz, want: want, over: over, tier: tier, flying: flying, noFrust: !!noFrust };
 
         var hasFrust = !noFrust && !!(cam && cam.projectionMatrix && !R.fold.on);
         if (hasFrust) {
@@ -7999,12 +8158,13 @@
         // 2. Single-draw instanced culling (woods, fringe, shrub-cards).
         updateInstCull(cx, cz, over, hasFrust, sb);
 
-        // 3. Grass shell distance LOD on multi-pad long courses: full stack
-        // within 26 u (~145 m, past TURF_LOD.far where blades are solid),
-        // collapsing to the solid top shell beyond.
+        // 3. Grass shell distance LOD on multi-pad long courses: disabled at
+        //    top performance tiers and during non-Low flyovers (sNear = 1e6),
+        //    stepping down only on Medium/Low well past TURF_LOD.far so cell
+        //    boundaries never show as pale rectangular seams.
         var sh = R.shells, i;
         if (sh && sh.length > 24 && want > 0) {
-            var top = want - 1, sNear = low ? 18 : 26;
+            var top = want - 1, sNear = prof.sNear;
             for (i = 0; i < sh.length; i++) {
                 var s = sh[i];
                 // A tour hole's strips and ghosts are put away while its live
@@ -8016,6 +8176,7 @@
                 if (s.k === 0) { s.mesh.visible = want > 0; continue; } // edge fins
                 if (s.layer >= want) { s.mesh.visible = false; continue; }
                 if (over) { s.mesh.visible = s.layer === top; continue; }
+                if (sNear >= 1e5) { s.mesh.visible = true; continue; }
                 var sd = Math.hypot(s.x - cx, s.z - cz) - (s.r || 0);
                 s.mesh.visible = sd < sNear ? true : (s.layer === top);
             }
@@ -8054,7 +8215,16 @@
         var s = Math.max(B.hw, B.hd), i, mesh, geo, f;
         for (i = 0; i < 3; i++) {
             f = 1 - i * 0.32;
-            geo = new THREE.IcosahedronGeometry(s * f * (0.9 + a * 0.5), 0);
+            geo = new THREE.IcosahedronGeometry(s * f * (0.9 + a * 0.5), i ? 0 : 1);
+            // Chip the edges and shear the crown. Coincident vertices on
+            // adjacent faces must move together to keep the stone closed.
+            var p = geo.attributes.position;
+            for (var j = 0; j < p.count; j++) {
+                var x = p.getX(j), y = p.getY(j), z = p.getZ(j);
+                var r = 0.94 + 0.10 * Math.sin(x * 7 + y * 3 + a * 11) * Math.cos(z * 6 + b * 9);
+                p.setXYZ(j, x * r + y * 0.13, y * r, z * r);
+            }
+            geo.computeVertexNormals();
             geo.scale(1, 0.72 + b * 0.45, 1);
             stand(group, geo, R.surf.walls.rock,
                 B.cx + (i ? s * (a - 0.42) * (i === 1 ? 1.3 : -1.2) : 0),
@@ -8460,12 +8630,15 @@
             if (pv === 1 || pv === 2) {
                 m = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.38, 7), pv === 1 ? M.white : M.roof);
                 m.position.set(0, 0.18, 0); dg.add(m);
-                m = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.10, 7), pv === 1 ? M.svegGreen : M.svegYellow);
+                m = new THREE.Mesh(new THREE.CylinderGeometry(0.0255, 0.0255, 0.10, 7), pv === 1 ? M.svegGreen : M.svegYellow);
                 m.position.set(0, 0.28, 0); dg.add(m);
             } else {
+                // Keep the blue face proud of the white board's front only; a
+                // coplanar back face at z = 0.004 z-fought in diagonal stripes
+                // whenever a tee sign was seen from behind.
                 box(0.04, 0.32, 0.04, M.white, 0, 0.15, 0);
-                box(0.17, 0.13, 0.028, M.white, 0, 0.30, 0.018);
-                box(0.14, 0.10, 0.032, M.svegBlue, 0, 0.30, 0.02);
+                box(0.17, 0.13, 0.020, M.white, 0, 0.30, 0.024);
+                box(0.14, 0.10, 0.006, M.svegBlue, 0, 0.30, 0.036);
             }
         } else if (kind === 'hedge') {
             // …and a bush line, `w` long: low lumps of leaf in a row.
@@ -8905,6 +9078,8 @@
             if (hole && hole.estate && dg.children.length >= 4) mergeStaticGroup(dg);
         } else if (kind === 'blocks' || kind === 'cart') {
             addQuarryProp(dg, d, kind);
+        } else if (kind === 'turbine') {
+            addTurbine(dg, d);
         } else if (PROP_SCALE[kind]) {
             // Land props from the CC0 kits: barrel, crate, palm, pine, sign, windmill.
             var pMesh = G3.getModelMesh ? G3.getModelMesh(kind, surf.model) : null;
@@ -9159,6 +9334,52 @@
         }
     }
 
+    /* A wind turbine (courses.autoGround, from OSM's `generator:source=wind`
+       nodes): a tapered white tower `d.h` units to the hub, a nacelle, and a
+       three-bladed rotor `d.w` units in radius that turns (R.rotors,
+       bobDecor). Drawn at life size, so a 40 m hub stands over the trees the
+       way it does from the real tee: the landmark a course is known by. The
+       rotor faces the group's -z, so `yaw` is the way the wind comes from. */
+    var _turbineGeo = null;
+    function addTurbine(dg, d) {
+        var h = d.h || 7.5, r = d.w || 3.5;
+        if (!_turbineGeo) {
+            // One blade along +y from the hub: wide at the root, a thin tip,
+            // and a little twist so it catches the light as it turns.
+            var sh = new THREE.Shape();
+            sh.moveTo(-0.5, 0); sh.lineTo(0.5, 0); sh.lineTo(0.35, 0.22); sh.lineTo(0.08, 1); sh.lineTo(-0.04, 1);
+            sh.lineTo(-0.3, 0.25); sh.lineTo(-0.5, 0);
+            var bg = new THREE.ShapeGeometry(sh);
+            bg.rotateY(0.18);
+            _turbineGeo = { blade: bg, white: new THREE.MeshLambertMaterial({ color: 0xe8ebec, side: THREE.DoubleSide }),
+                grey: new THREE.MeshLambertMaterial({ color: 0xb9bfc3 }) };
+        }
+        var tower = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.05, r * 0.085, h, 14), _turbineGeo.white);
+        tower.position.y = h / 2;
+        tower.castShadow = true;
+        dg.add(tower);
+        var nac = new THREE.Mesh(new THREE.BoxGeometry(r * 0.16, r * 0.15, r * 0.42), _turbineGeo.white);
+        nac.position.set(0, h + r * 0.02, r * 0.1);
+        nac.castShadow = true;
+        dg.add(nac);
+        var rotor = new THREE.Group();
+        rotor.position.set(0, h + r * 0.02, -r * 0.14);
+        var hub = new THREE.Mesh(new THREE.ConeGeometry(r * 0.075, r * 0.16, 12), _turbineGeo.grey);
+        hub.rotation.x = -Math.PI / 2;
+        rotor.add(hub);
+        for (var k = 0; k < 3; k++) {
+            var b = new THREE.Mesh(_turbineGeo.blade, _turbineGeo.white);
+            b.scale.set(r * 0.13, r, 1);
+            b.rotation.z = k * Math.PI * 2 / 3;
+            b.castShadow = true;
+            rotor.add(b);
+        }
+        rotor.rotation.z = ((d.x * 7.3 + d.z * 3.1) % 6.283);
+        dg.add(rotor);
+        // About 30 turns a minute for a 40 m rotor; slower for a bigger one.
+        (R.rotors || (R.rotors = [])).push({ g: rotor, w: Math.min(3.4, 11 / Math.max(2, r)) });
+    }
+
     // The floating decor, on the same clock as the waves and a little rougher
     // when the wind is up.
     function bobDecor(wind) {
@@ -9168,6 +9389,10 @@
             b.g.position.y = b.y + Math.sin(t * 1.3 + b.ph) * 0.05 * sea;
             b.g.rotation.x = b.rx + Math.sin(t * 1.1 + b.ph * 1.3) * 0.05 * b.k * sea;
             b.g.rotation.z = b.rz + Math.cos(t * 0.9 + b.ph) * 0.06 * b.k * sea;
+        }
+        for (i = 0; i < (R.rotors || []).length; i++) {
+            b = R.rotors[i];
+            b.g.rotation.z = (b.w * t) % 6.283;
         }
     }
 
@@ -11892,68 +12117,203 @@
 
 
 
-    /* ── the shade in a bunker (v1.310.0) ────────────────────────────────
+    /* ── bunker lip, undercut edge, bowl AO & overhanging grass fringe ─────
 
-       The owner: "deeper bunkers". The long game's sand is an inlay and
-       lies flush (courses.lips raises a turf lip round it instead), and a
-       flat disc of one colour reads flat however deep the ground round it
-       is. What says "hollow" to the eye is light: the face under the near
-       lip in shadow, the far face — tilted towards you and the sun — lit,
-       and a dark line where the turf breaks over the edge. So that is
-       painted on the sand, as one ring per bunker lying a hair over it:
-       dark at the rim on the near side fading in towards the middle, a
-       warm highlight on the far side, by vertex colour and alpha.
+       Two batched meshes for the whole hole:
+       1. `bunker-shade`: hugs the sand perimeter tightly (no inset gap, no
+          floating lift) with a crisp dark-brown cut-turf soil/root bevel right
+          at the grass edge dropping into a soft, neutral ambient-occlusion
+          shadow gradient across the concave sand rim.
+       2. `bunker-fringe`: two staggered ribbons of lit alpha-to-coverage grass
+          blades (`R.surf.fins.rough`, zero extra shaders) rooted along the
+          turf edge and leaning naturally inward over the sand — shorter and
+          neater on manicured fairway/green sides, lusher and more overhanging
+          on rough banks.
 
-       Paint only: it lies on the sand's own plane (padHeight), so the ball
-       rolls on what it rolled on before and nothing stands up out of it. */
+       Visual only: the ball still rolls on `padHeight` and `finShader` parts
+       blades around the ball (`turfNest`) and sightline (`turfSight`). */
     function addBunkerShade(group, hole, theme) {
         if (!hole.open || hole.portal || !hole.tee) return;
         var bunkers = hole.pads.filter(function (p) { return p.kind === 'sand' && p.r && p.inlay; });
         if (!bunkers.length) return;
-        var pos = [], col = [], idx = [], base = 0;
-        var SEG = 48, BAND = 4;
-        bunkers.forEach(function (b) {
-            var bx = b.x + b.w / 2, bz = b.z + b.d / 2;
-            // "Near" is towards the tee: that lip is the one you look over.
-            var toTee = Math.atan2(hole.tee.z - bz, hole.tee.x - bx);
-            // Deeper pits cast a wider, darker near-lip shadow so they read clearly from afar.
-            var pitK = b.pit && b.pit.depth ? Math.max(0.85, Math.min(1.55, b.pit.depth / 0.5)) : 1.0;
-            var lift = discLift(b) + 0.035, width = Math.min(1.55, b.r * 0.58 * (0.85 + 0.15 * pitK)), i, k, a, rr, t, x, z, near, dark, lite;
-            for (i = 0; i < SEG; i++) {
-                a = i / SEG * Math.PI * 2;
-                rr = P.padRadius(b, a);
-                near = 0.5 + 0.5 * Math.cos(a - toTee);          // 1 under the near lip
-                for (k = 0; k <= BAND; k++) {
-                    t = k / BAND;                                 // 0 at the rim, 1 inside
-                    var r2 = Math.max(0.05, rr - 0.02 - width * t * (0.6 + 0.6 * near));
-                    x = bx + Math.cos(a) * r2; z = bz + Math.sin(a) * r2;
-                    pos.push(x, P.padHeight(b, x, z) + lift, z);
-                    dark = (1 - t) * (1 - t);
-                    // The near face: shadow. The far face: a lit, warmer band
-                    // a little in from the rim, with a dark crease at the edge.
-                    var edge = k === 0 ? 0.55 * (0.88 + 0.18 * pitK) : 0;
-                    lite = Math.max(0, 1 - near * 1.6) * Math.sin(Math.min(1, t * 1.4) * Math.PI) * 0.52;
-                    var alpha = Math.min(0.90, edge + dark * (0.2 + 0.65 * near) * (0.88 + 0.18 * pitK) + lite * 0.72);
-                    var shade = lite > dark * near ? 1.24 : 0.30;
-                    col.push(shade, shade * 0.94, shade * 0.8, alpha);
+        var real = G3.realHole(hole);
+        var wet = R.weather ? (R.weather.wet || 0) : 0;
+        var sunPos = theme.sunPos || [-12, 16, 10];
+        var sunLen = Math.hypot(sunPos[0], sunPos[2]) || 1;
+        var sunX = sunPos[0] / sunLen, sunZ = sunPos[2] / sunLen;
+        // Scale unlit lip/shadow brightness with theme ambient+sun and wetness
+        // so dusk/night/rainy courses never show glowing edges.
+        var sunCol = new THREE.Color(theme.sun || 0xffffff);
+        var ambCol = new THREE.Color(theme.ambient || 0xb0c0d0);
+        var litScale = Math.max(0.32, Math.min(1.12,
+            (0.2126 * sunCol.r + 0.7152 * sunCol.g + 0.0722 * sunCol.b) * 0.62 +
+            (0.2126 * ambCol.r + 0.7152 * ambCol.g + 0.0722 * ambCol.b) * (theme.ambientI || 0.5) * 0.75
+        )) * (1 - wet * 0.22);
+
+        // Fairway blend sampler so bunker fringes match manicured fairway vs rough.
+        var traced = !!(R.surf && R.surf.traced && fwyEdge && fwyEdge.tex && R.fwyBox && R.fwyBox.value.z > 0);
+        var fwyImg = traced ? fwyEdge.tex.image : null;
+        var fwyBox = traced ? R.fwyBox.value : null;
+        function fwyAt(wx, wz) {
+            if (fwyImg) {
+                var ix = Math.floor((wx - fwyBox.x) * fwyBox.z * fwyImg.width);
+                var iz = Math.floor((wz - fwyBox.y) * fwyBox.w * fwyImg.height);
+                if (ix >= 0 && ix < fwyImg.width && iz >= 0 && iz < fwyImg.height) {
+                    return fwyImg.data[4 * (iz * fwyImg.width + ix)] / 255;
                 }
             }
-            for (i = 0; i < SEG; i++) {
-                var j = (i + 1) % SEG;
+            var s = P.surfaceTop(hole, wx, wz);
+            return s && s.pad && (s.pad.kind === 'fairway' || s.pad.kind === 'green') ? 0.85 : 0;
+        }
+
+        var pos = [], col = [], idx = [], base = 0;
+        var BAND = 4; // 5 rings: tucked dark soil cut-edge → undercut foot → 3 soft AO rings
+
+        var useFringe = !!(R.surf && R.surf.fins && R.surf.fins.rough && R.surf.shells && R.surf.shells.rough);
+        var fPos = [], fNor = [], fUv = [], fCol = [], fIdx = [], fBase = 0;
+        var roughS = useFringe ? R.surf.shells.rough : null;
+        var fwyS = useFringe ? (R.surf.shells.fairway || roughS) : null;
+        var hRough = SHELL_HEIGHT.rough || (real ? 0.042 : 0.20);
+        var fringeTile = real ? 0.14 : 0.42;
+
+        bunkers.forEach(function (b, bIdx) {
+            var bx = b.x + b.w / 2, bz = b.z + b.d / 2;
+            var seg = Math.min(96, Math.max(56, Math.round(2 * Math.PI * b.r / (real ? 0.06 : 0.16))));
+            var seed = (bx * 1.37 + bz * 2.13 + bIdx * 3.7);
+            var pitK = b.pit && b.pit.depth
+                ? Math.max(0.85, Math.min(1.5, b.pit.depth / (real ? 0.14 : 0.45)))
+                : 0.9;
+            var sandLift = discLift(b) + (real ? 0.0012 : 0.0038);
+            var probe = real ? 0.08 : 0.25;
+            var cutW = Math.min(b.r * 0.13, real ? 0.022 : 0.068);
+            var lipHBase = real ? 0.004 : 0.012;
+            var aoBase = Math.min(b.r * 0.44, (real ? 0.24 : 0.70) * (0.85 + 0.15 * pitK));
+
+            var rimData = [];
+            var i, k, a, cs, sn, rr, hOut, hIn, rise, sunBlock, shadeK, wob, lipH, aoW, fwyW;
+            for (i = 0; i < seg; i++) {
+                a = i / seg * Math.PI * 2;
+                cs = Math.cos(a); sn = Math.sin(a);
+                rr = P.padRadius(b, a);
+                hOut = P.padHeight(b, bx + cs * (rr + probe), bz + sn * (rr + probe));
+                hIn = P.padHeight(b, bx + cs * Math.max(0.05, rr - probe), bz + sn * Math.max(0.05, rr - probe));
+                rise = Math.max(0, (hOut - hIn) / (2 * probe));
+                // Rim on the sun-ward side casts a slightly stronger lip shadow into the sand.
+                sunBlock = 0.5 + 0.5 * (cs * sunX + sn * sunZ);
+                shadeK = Math.min(1.35, 0.35 + 0.55 * sunBlock + Math.min(0.45, rise * 1.4));
+                wob = 0.85 + 0.15 * Math.sin(a * 5 + seed) + 0.10 * Math.sin(a * 11 - seed * 1.7);
+                lipH = lipHBase * (0.8 + 0.4 * Math.min(1, rise * 2.0 + (pitK - 0.85) * 0.5)) * wob;
+                aoW = aoBase * (0.65 + 0.55 * shadeK);
+                fwyW = useFringe ? fwyAt(bx + cs * (rr + probe * 0.7), bz + sn * (rr + probe * 0.7)) : 0;
+                rimData.push({ a: a, cs: cs, sn: sn, rr: rr, lipH: lipH, shadeK: shadeK, wob: wob, fwyW: fwyW });
+
+                // 5 rings tucked strictly inside the grass edge:
+                // crisp dark earthy turf-cut edge → tight shadow crease → smooth sand AO
+                for (k = 0; k <= BAND; k++) {
+                    var r2, y2, cr, cg, cb, al;
+                    if (k === 0) {
+                        // Tucked right under the overhanging grass rim — never a mud berm outside
+                        r2 = rr + (real ? 0.002 : 0.006);
+                        y2 = P.padHeight(b, bx + cs * r2, bz + sn * r2) + sandLift + lipH;
+                        cr = 0.22; cg = 0.17; cb = 0.12; al = 0.92;
+                    } else if (k === 1) {
+                        // Foot of the undercut lip on the sand — crisp earthy shadow line
+                        r2 = Math.max(0.04, rr - cutW * (0.85 + 0.3 * wob));
+                        y2 = P.padHeight(b, bx + cs * r2, bz + sn * r2) + sandLift;
+                        cr = 0.29; cg = 0.25; cb = 0.20;
+                        al = Math.min(0.78, 0.48 + 0.24 * shadeK);
+                    } else {
+                        // Soft cool-neutral ambient-occlusion falloff across the sand bowl
+                        var t = (k - 1) / (BAND - 1); // 0.333, 0.667, 1.0
+                        r2 = Math.max(0.04, rr - cutW - aoW * t);
+                        y2 = P.padHeight(b, bx + cs * r2, bz + sn * r2) + sandLift;
+                        var fall = Math.pow(1 - t, 2.2);
+                        cr = 0.48; cg = 0.47; cb = 0.45;
+                        al = Math.min(0.44, (0.22 + 0.18 * shadeK) * fall);
+                    }
+                    pos.push(bx + cs * r2, y2, bz + sn * r2);
+                    col.push(cr, cg, cb, al);
+                }
+            }
+            for (i = 0; i < seg; i++) {
+                var j = (i + 1) % seg;
                 for (k = 0; k < BAND; k++) {
                     var a0 = base + i * (BAND + 1) + k, b0 = base + j * (BAND + 1) + k;
                     idx.push(a0, a0 + 1, b0 + 1, a0, b0 + 1, b0);
                 }
             }
-            base += SEG * (BAND + 1);
+            base += seg * (BAND + 1);
+
+            // Overhanging 3D grass blade fringe along the bunker rim (2 staggered ribbons).
+            // Roots stay tightly grounded inside the adjacent turf (zero floating gap)
+            // and tips drape gently inward & flush over the sand lip (y1 <= y0), wound
+            // sky-facing (+Y FrontFace) with v mapped 0.18..1.0 for pure feathery blades.
+            if (useFringe) {
+                var ribbons = [
+                    // Primary feathery grass overhang draping organically onto the white sand
+                    { rOff: real ? 0.008 : 0.024, leanIn: real ? 0.048 : 0.150, y0Lift: real ? 0.004 : 0.005, y1Lift: real ? 0.002 : 0.002, v0: 0.20, fwyTrim: 0.56, uShift: 0.0 },
+                    // Secondary staggered blade layer for fuller clumpy texture on rough banks
+                    { rOff: real ? 0.013 : 0.038, leanIn: real ? 0.028 : 0.090, y0Lift: real ? 0.007 : 0.008, y1Lift: real ? 0.004 : 0.004, v0: real ? 0.28 : 0.04, fwyTrim: 0.62, uShift: 0.43 }
+                ];
+                ribbons.forEach(function (rb) {
+                    var run = 0, px0 = 0, pz0 = 0;
+                    for (i = 0; i <= seg; i++) {
+                        var d = rimData[i % seg];
+                        var r0 = d.rr + rb.rOff;
+                        var x0 = bx + d.cs * r0, z0 = bz + d.sn * r0;
+                        if (i > 0) run += Math.hypot(x0 - px0, z0 - pz0);
+                        px0 = x0; pz0 = z0;
+                        var fw = d.fwyW;
+                        // Organic clumping so tufts overhang unevenly and reveal the crisp
+                        // dark soil cut-edge between blades.
+                        var clump = 0.62 + 0.34 * Math.sin(d.a * 9 + seed + rb.uShift * 12) +
+                            0.24 * Math.sin(d.a * 19 - seed * 0.8);
+                        clump = Math.max(0.32, Math.min(1.28, clump));
+                        var overhang = Math.min(b.r * 0.16, rb.leanIn * (1 - rb.fwyTrim * fw) * clump);
+                        var r1 = Math.max(0.05, d.rr - overhang);
+                        var x1 = bx + d.cs * r1, z1 = bz + d.sn * r1;
+                        var yGround0 = P.padHeight(b, x0, z0) + sandLift;
+                        var yGround1 = P.padHeight(b, x1, z1) + sandLift;
+                        // Tightly grounded to terrain so the fringe never floats above the turf
+                        // and always slopes gently skyward & inward (y1 <= y0).
+                        var y0 = yGround0 + rb.y0Lift;
+                        var y1 = Math.min(y0 - (real ? 0.0008 : 0.002), yGround1 + d.lipH + rb.y1Lift);
+                        var u = run / fringeTile + rb.uShift;
+
+                        // Smooth sky-facing normal so blades match surrounding sunlit turf
+                        var nl = Math.hypot(-d.cs * 0.12, 0.99, -d.sn * 0.12);
+                        var nx = -d.cs * 0.12 / nl, ny = 0.99 / nl, nz = -d.sn * 0.12 / nl;
+
+                        // Match surrounding turf mean-to-tip sunlit palette cleanly
+                        var rr0 = (roughS.mean.r + (fwyS.mean.r - roughS.mean.r) * fw) * 0.86;
+                        var rg0 = (roughS.mean.g + (fwyS.mean.g - roughS.mean.g) * fw) * 0.86;
+                        var rb0 = (roughS.mean.b + (fwyS.mean.b - roughS.mean.b) * fw) * 0.86;
+                        var tr0 = (roughS.tip.r + (fwyS.tip.r - roughS.tip.r) * fw) * 0.95;
+                        var tg0 = (roughS.tip.g + (fwyS.tip.g - roughS.tip.g) * fw) * 0.95;
+                        var tb0 = (roughS.tip.b + (fwyS.tip.b - roughS.tip.b) * fw) * 0.95;
+
+                        fPos.push(x0, y0, z0, x1, y1, z1);
+                        fNor.push(nx, ny, nz, nx, ny, nz);
+                        fUv.push(u, rb.v0, u, 1);
+                        fCol.push(rr0, rg0, rb0, tr0, tg0, tb0);
+                    }
+                    for (i = 0; i < seg; i++) {
+                        var v0 = fBase + i * 2;
+                        // Front face upward (+Y) & inward along clockwise XZ perimeter
+                        fIdx.push(v0, v0 + 3, v0 + 2, v0, v0 + 1, v0 + 3);
+                    }
+                    fBase += (seg + 1) * 2;
+                });
+            }
         });
+
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
         geo.setIndex(idx);
-        var sand = new THREE.Color(theme.sand || 0xd9c48f);
+        var tintCol = new THREE.Color(litScale, litScale, litScale);
         var mat = new THREE.ShaderMaterial({
-            uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tint: { value: sand } }]),
+            uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tint: { value: tintCol } }]),
             vertexShader: [
                 'attribute vec4 color;',
                 'varying vec4 vCol;',
@@ -11983,6 +12343,21 @@
         mesh.name = 'bunker-shade';
         mesh.renderOrder = 1;
         group.add(mesh);
+
+        if (useFringe && fIdx.length) {
+            var fGeo = new THREE.BufferGeometry();
+            fGeo.setAttribute('position', new THREE.Float32BufferAttribute(fPos, 3));
+            fGeo.setAttribute('normal', new THREE.Float32BufferAttribute(fNor, 3));
+            fGeo.setAttribute('uv', new THREE.Float32BufferAttribute(fUv, 2));
+            fGeo.setAttribute('color', new THREE.Float32BufferAttribute(fCol, 3));
+            fGeo.setIndex(fIdx);
+            var fMesh = new THREE.Mesh(fGeo, R.surf.fins.rough);
+            fMesh.name = 'bunker-fringe';
+            fMesh.receiveShadow = true;
+            fMesh.visible = shellCountFor() > 0;
+            group.add(fMesh);
+            R.shells.push({ mesh: fMesh, x: 0, z: 0, layer: 0, k: 0, phase: 0 });
+        }
     }
 
     /* Soft baked ground-contact shadow pools under long-game buildings,
@@ -12418,7 +12793,13 @@
         }
         var teeAt = P.surfaceUnder(hole, hole.tee.x, hole.tee.z, 1e4);
         if (teeAt) patch(hole.tee.x, hole.tee.z, teeAt.y, 0.0001, 1.25, 0);
-        if (hole.cup.y !== undefined) patch(hole.cup.x, hole.cup.z, hole.cup.y, G3.holeR(hole) + 0.03, 1.35, 1);
+        /* Never round the cup. It was a second patch there ("where everyone
+           walks up to fish the ball out") and it read, three times running
+           (v1.325.1, the owner's Pendulum score, and Apogee Yard's holes), as a
+           pale ring hovering over the hole: it is seated at the top of the
+           grass and the lip is at the felt, so from a low seat it stands off
+           the cup like a lid. The tee's patch is far from anything it can be
+           mistaken for. A test in shader-tests.html holds every hole to it. */
         if (!idx.length) return;
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -12907,10 +13288,10 @@
         var pin = new THREE.Group();
         pin.position.set(cup.x, cup.y - CD + 0.01, cup.z);
         pin.rotation.y = away;             // a real flagstick stands vertical
-        // Long holes are drawn at 5.5 m/unit with a smaller cup & ball; scale
-        // the flagstick and cloth to match so flags do not tower over greens.
+        // Real courses (Home Turf) are drawn at life size (LONG_M m/unit);
+        // other long-game holes keep the original unscaled flagstick and cloth.
         var real = G3.realHole(hole);
-        if (G3.longHole(hole)) pin.scale.setScalar(real ? 1 / C.LONG_M : 0.48);
+        if (real) pin.scale.setScalar(1 / C.LONG_M);
         group.add(pin);
         R.pin = pin;
         R.pinLean = 0;
@@ -12950,12 +13331,8 @@
            round the stick instead of round its own middle. */
         var swivel = new THREE.Group();
         swivel.position.y = H - 0.10;
-        /* On a long hole the cloth is drawn bigger than life, or from the
-           fairway it is a speck (the owner: "the flag is way to small").
-           Only the cloth: the pole stays the height physics plays. */
-        // Home Turf is life size instead: a real cloth, 0.53 x 0.30 m.
+        // Home Turf is life size: a real cloth, 0.53 x 0.30 m.
         if (real) swivel.scale.setScalar(C.REAL_M.FLAG);
-        else if (G3.longHole(hole)) swivel.scale.setScalar(C.LONG_FLAG_GROW);
         pin.add(swivel);
         R.flagSwivel = swivel;
 
@@ -14124,15 +14501,24 @@
         }
         if (!greens.length) return;
         var pos = [], slp = [], edg = [], idx = [], vCount = 0, maxSlope = 0;
-        var eps = 0.15, fDist = 0.85;
+        /* Home Turf's greens are life size, a few units across, and its seat
+           is a dozen times closer to the ball: the long game's lattice (an
+           arrow every 3.45 units) left one arrow on a real green or none,
+           and the 0.85-unit edge fade ate most of the rest (the owner,
+           2026-12-17: "missing the effect to show how the green is rising
+           and falling"). Scale mesh sampling and edge fade independently
+           of the metre grid so spacing never changes the sampled slope. */
+        var real = G3.realHole(hole);
+        var gk = real ? C.GREEN_READ_REAL : 1;
+        var eps = 0.15 * gk, fDist = 0.85 * gk;
         for (i = 0; i < greens.length; i++) {
             p = greens[i];
             var span = Math.max(p.w, p.d);
-            var ds = p.bumps ? 0.36 : (span < 8 ? 0.45 : span > 22 ? 0.65 : 0.50);
-            var nx = Math.max(2, Math.min(54, Math.ceil(p.w / ds)));
-            var nz = Math.max(2, Math.min(54, Math.ceil(p.d / ds)));
+            var ds = (p.bumps ? 0.36 : (span < 8 ? 0.45 : span > 22 ? 0.65 : 0.50)) * gk;
+            var nx = Math.max(2, Math.min(gk < 1 ? 96 : 54, Math.ceil(p.w / ds)));
+            var nz = Math.max(2, Math.min(gk < 1 ? 96 : 54, Math.ceil(p.d / ds)));
             var dx = p.w / nx, dz = p.d / nz;
-            var lift = (p.inlay ? (discLift(p) || INLAY_LIFT) : 0) + 0.016;
+            var lift = (p.inlay ? (discLift(p) || INLAY_LIFT) : 0) + 0.016 * Math.max(gk, 0.25);
             var cols = nx + 1;
             var inside = new Uint8Array(cols * (nz + 1));
             var vmap = new Int32Array(cols * (nz + 1));
@@ -14180,7 +14566,7 @@
                 }
             }
         }
-        if (!idx.length || maxSlope < 0.008) return;
+        if (!idx.length || (!real && maxSlope < 0.008)) return;
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.setAttribute('aSlope', new THREE.Float32BufferAttribute(slp, 2));
@@ -14188,11 +14574,12 @@
         geo.setIndex(idx);
         var longH = G3.longHole(hole);
         var mat = new THREE.ShaderMaterial({
+            defines: real ? { REAL_GREEN: 1 } : {},
             vertexShader: G3.shaders.GREEN_GRID_VS,
             fragmentShader: (longH && G3.shaders.GREEN_ARROW_FS) || G3.shaders.GREEN_GRID_FS,
             uniforms: {
                 uTime: { value: R.clock || 0 },
-                uStep: { value: longH ? 1.15 : 0.95 },
+                uStep: { value: real ? 1 / C.LONG_M : longH ? 1.15 : 0.95 },
                 uCup: { value: new THREE.Vector3(hole.cup.x, hole.cup.z, R.cupR || G3.holeR(hole)) },
                 uMaxDist: { value: longH ? 58.0 : 28.0 },
                 uAlpha: { value: 0 }
@@ -14222,7 +14609,7 @@
         }
     }
 
-    function buildHole(hole, themeName, weatherKind) {
+    function buildHole(hole, themeName, weatherKind, deferWarm) {
         setFold(hole);          // first: addPad reads it for the depth of a slab
         stopCelebration();
         // The cup this hole's greens are cut for (G3.holeR: a long hole's is smaller).
@@ -14264,6 +14651,7 @@
         R.instCull = [];
         R.canopies = [];
         R.bobbers = [];
+        R.rotors = [];
         R.belts = [];
         R.turntables = [];
         R.posts = [];
@@ -14447,7 +14835,8 @@
             if (hole.estate && decItem && typeof decItem.x === 'number' && typeof decItem.z === 'number') {
                 var tinyProp = decItem.kind === 'svegpost' || decItem.kind === 'bale' ||
                     decItem.kind === 'bellpost' || decItem.kind === 'sleeper';
-                var decR = decItem.kind === 'pylon' ? 18 : decItem.kind === 'farmhouse' ? 10 :
+                var decR = decItem.kind === 'turbine' ? (decItem.h || 8) + (decItem.w || 4) :
+                    decItem.kind === 'pylon' ? 18 : decItem.kind === 'farmhouse' ? 10 :
                     decItem.kind === 'footbridge' ? 6 : decItem.kind === 'hedge' ? (decItem.w || 6) : 3.5;
                 var decY = decItem.y !== undefined ? decItem.y : 1;
                 for (var di = n0; di < g.children.length; di++) {
@@ -14562,7 +14951,7 @@
         R.scene.updateMatrixWorld(true);
         freezeStaticHole(g, lifeGroup, worldsGroup, weatherGroup);
         updateLOD(hole.tee || { x: 0, z: 0 }, true, true);
-        warmPrograms();
+        if (!deferWarm) warmPrograms();
         R.waterEnvDirty = true;
     }
 
@@ -14583,6 +14972,7 @@
         for (i = 0; i < (R.shells || []).length; i++) if (R.shells[i].mesh && !R.shells[i].batched) dyn.add(R.shells[i].mesh);
         for (i = 0; i < (R.canopies || []).length; i++) if (R.canopies[i].g) dyn.add(R.canopies[i].g);
         for (i = 0; i < (R.bobbers || []).length; i++) if (R.bobbers[i].g) dyn.add(R.bobbers[i].g);
+        for (i = 0; i < (R.rotors || []).length; i++) if (R.rotors[i].g) dyn.add(R.rotors[i].g);
         for (i = 0; i < (R.turntables || []).length; i++) if (R.turntables[i].pivot) dyn.add(R.turntables[i].pivot);
         for (i = 0; i < (R.springs || []).length; i++) {
             if (R.springs[i].g) dyn.add(R.springs[i].g);
@@ -14622,16 +15012,21 @@
        It only works because the list of lights no longer changes (bag.js
        `lightRig`, `passLights` above): a material's program is compiled for
        a count of lights, and this compiles for the one count there is. */
-    function warmPrograms() {
+    function warmPrograms(progress) {
         if (!R.renderer || !R.renderer.compile || !R.scene || !R.camera) return;
         claimGL('golf', R.renderer);
-        var t0 = window.performance && performance.now ? performance.now() : 0;
+        var t0 = performance.now();
+        function finish() {
+            keepPrograms();
+            R.warmMs = performance.now() - t0;
+        }
         try {
             R.scene.updateMatrixWorld();
-            if (!compileTogether()) R.renderer.compile(R.scene, R.camera);
-            keepPrograms();
+            var batch = compileTogether(progress);
+            if (!batch) R.renderer.compile(R.scene, R.camera);
+            if (batch && batch.then) return batch.then(finish, finish);
+            finish();
         } catch (e) { /* the first frame compiles whatever this did not */ }
-        R.warmMs = (window.performance && performance.now ? performance.now() : 0) - t0;
     }
 
     /* …all at once, rather than one after another.
@@ -14702,7 +15097,7 @@
         lateReg.push(e);
         return e;
     }
-    function compileTogether() {
+    function compileTogether(progress) {
         var r = R.renderer, gl = r.getContext();
         if (!parallelCompile()) return false;
         var useLate = parallelExt();
@@ -14772,6 +15167,7 @@
            took whatever the last one on its program left behind, and the
            ground went black and the leaf cards white squares (the owner,
            v1.339.1, on desktop Chrome, which has the extension). */
+        var pending = [];
         if (fresh.length) {
             var Uniforms = fresh[0].getUniforms().constructor, none = fresh[0].getUniforms();
             fresh.forEach(function (p) {
@@ -14782,24 +15178,60 @@
                 p.getUniforms = function () {
                     return stubbing ? none : list || (list = new Uniforms(gl, p.program));
                 };
-                if (late.indexOf(p) < 0) linkCheck(gl, p);
+                if (late.indexOf(p) >= 0) return;
+                if (progress) pending.push(p);
+                else linkCheck(gl, p);
             });
         }
 
-        held = r.info.programs.slice();
-        held.forEach(function (p) { p.usedTimes++; });
-        R.scene.traverse(function (o) {
-            var m = o.material, k;
-            if (!m) return;
-            m = Array.isArray(m) ? m : [m];
-            for (k = 0; k < m.length; k++) {
-                if (seen.indexOf(m[k]) < 0) { seen.push(m[k]); m[k].dispose(); }
-            }
-        });
-        r.compile(R.scene, R.camera);
-        if (warmFx) { G3.postfx.compile(true); fxWarmed = true; }
-        held.forEach(function (p) { p.usedTimes--; });
+        function passTwo() {
+            claimGL('golf', r);
+            held = r.info.programs.slice();
+            held.forEach(function (p) { p.usedTimes++; });
+            R.scene.traverse(function (o) {
+                var m = o.material, k;
+                if (!m) return;
+                m = Array.isArray(m) ? m : [m];
+                for (k = 0; k < m.length; k++) {
+                    if (seen.indexOf(m[k]) < 0) { seen.push(m[k]); m[k].dispose(); }
+                }
+            });
+            r.compile(R.scene, R.camera);
+            if (warmFx) { G3.postfx.compile(true); fxWarmed = true; }
+            held.forEach(function (p) { p.usedTimes--; });
+        }
+        if (pending.length) return waitForLinks(gl, pending, progress).then(passTwo);
+        passTwo();
         return true;
+    }
+
+    /* Only the opening hole yields between passes. The GL hooks have
+       already been restored and the game loop hasn't started. With KHR,
+       poll without blocking. Otherwise check links in short batches (one
+       driver call can still run long). A driver stuck reporting "pending"
+       falls back to those same link checks. Never wait for cosmetic coats. */
+    function waitForLinks(gl, pending, progress) {
+        var total = pending.length, until = performance.now() + 15000;
+        var polling = parallelExt();
+        return new Promise(function (resolve) {
+            function check() {
+                var start = performance.now();
+                if (start >= until || gl.isContextLost()) polling = false;
+                var before = pending.length;
+                for (var i = pending.length - 1; i >= 0; i--) {
+                    var p = pending[i];
+                    if (polling && !gl.getProgramParameter(p.program, COMPLETION_STATUS)) continue;
+                    linkCheck(gl, p);
+                    pending.splice(i, 1);
+                    if (performance.now() - start >= 8) break;
+                }
+                if (pending.length !== before) progress(total - pending.length, total);
+                if (pending.length) requestAnimationFrame(check);
+                else resolve();
+            }
+            progress(0, total);
+            requestAnimationFrame(check);
+        });
     }
 
     // What three.js would have said, had it been let ask.
@@ -15148,8 +15580,10 @@
         var rawDt = gov.lastNow ? (now - gov.lastNow) / 1000 : 0;
         gov.lastNow = now;
         if (R.quality !== 'auto' || (live && R.liveOverride)) return false;
-        // Never judge steady-state frame rate while a next world is compiling in the background.
-        if (B && B.building) {
+        // Never judge steady-state frame rate while a next world is compiling
+        // in the background, or during the intro flyover (which intentionally
+        // runs max LOD for a clean hole preview and accepts lower FPS).
+        if ((B && B.building) || R.fly) {
             gov.samples.length = 0;
             gov.settle = Math.max(gov.settle, 1);
             return false;
@@ -15696,13 +16130,11 @@
     var _seat = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0 };
     var _wind = { x: 0.4, z: 0.9, speed: 0.5 };
 
-    /* How big the ball, the club at it and the trail behind it are drawn, as
-       a share of the mesh's size (which is the mini golf ball): the hole's own
-       ball (G3.ballR), so on a long hole a smaller one — the same size from
-       the tee to the cup, because it is the same size in the physics
-       (CONFIG.LONG_BALL). Nothing eases and nothing waits for the ball to
-       stop: there is no other size for it to go to. */
-    function lookFor(hole) { return G3.ballR(hole) / C.BALL_R; }
+    // Give the ball and address club the same visual enlargement on Home Turf.
+    // Physics, including cup entry, keeps the regulation ball radius.
+    function lookFor(hole) {
+        return G3.ballR(hole) / C.BALL_R * (G3.realHole(hole) ? 1.4 : 1);
+    }
     /* How far back the seat is, as a share of the mini golf seat: SEAT on a
        long hole, everywhere on it, so the ball keeps one share of the screen. */
     function seatLook(hole) {
@@ -15768,6 +16200,7 @@
         // On Home Turf that gap is a whole ball radius. Carry the *drawn* ball
         // and the club up to the turf or deck and ease off as it leaves the lie.
         if (G3.realHole(R.hole)) {
+            R.ball.position.y += C.BALL_R * s - G3.ballR(R.hole);
             var lie = P.surfaceTop(R.hole, pos.x, pos.z);
             if (lie && lie.pad.inlay) {
                 var lip = lie.pad.mat ? 0.047 : discLift(lie.pad);
@@ -15775,8 +16208,69 @@
                 R.ball.position.y += lip * Math.max(0, 1 - Math.abs(gap) / 0.12);
             }
         }
+        teePeg(pos);
         nestBall(pos);
         trackBall(pos, d >= 1);
+    }
+
+    /* The peg (the owner, v1.427.0: "We're missing a peg on the tee?"). On a
+       long hole the ball is teed up: a wooden tee stands in the tee box, the
+       drawn ball sits PEG_LIFT radii up on its cup — PEG_DRIVER with the
+       driver in hand, teed high the way a driver is (the owner, v1.428.0:
+       "make the peg higher for the driver") — and the peg stays stuck
+       in the turf for the rest of the hole once the ball has gone. Drawn
+       only — the physics ball lies on the turf as it always did (the driver
+       off the deck is what CONFIG.DECK charges for), and the lift eases off
+       over the first PEG_EASE units the ball travels, so nothing jumps. */
+    var PEG_LIFT = 0.85, PEG_DRIVER = 1.9, PEG_EASE = 0.5;
+    function buildPeg() {
+        var wood = new THREE.MeshLambertMaterial({ color: 0xf2e6cc });
+        var g = new THREE.Group();
+        // In ball radii: a cup the ball sits in, a shank down into the turf.
+        var head = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.14, 0.22, 16, 1, true), wood);
+        head.position.y = -0.11;
+        var rim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.035, 6, 20), wood);
+        rim.rotation.x = Math.PI / 2;
+        var shank = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.05, 3, 10), wood);
+        shank.position.y = -0.22 - 1.5;
+        head.material.side = THREE.DoubleSide;
+        [head, rim, shank].forEach(function (m) { m.castShadow = true; g.add(m); });
+        g.visible = false;
+        R.scene.add(g);
+        return g;
+    }
+    /* Where the club is addressed on Home Turf: the drawn ball, less the
+       peg. A teed ball stands PEG_DRIVER radii off the turf, and a club
+       soled at the ball's underside hovered there, level with the ball and
+       hiding it from the seat behind (the owner's screenshot, v1.430.7).
+       The sole goes on the turf and the ball sits up over the crown. */
+    var _addr = new THREE.Vector3();
+    function addressAt() {
+        return _addr.copy(R.ball.position).setY(R.ball.position.y - (R.pegNow || 0));
+    }
+    function teePeg(pos) {
+        R.pegNow = 0;
+        var hole = R.hole, tee = hole && hole.tee;
+        if (!R.peg) R.peg = buildPeg();
+        if (R.pegFor !== hole) { R.pegFor = hole; R.pegSet = false; R.peg.visible = false; }
+        if (!tee || !G3.longHole(hole)) return;
+        var br = G3.ballR(hole);
+        var away = Math.sqrt((pos.x - tee.x) * (pos.x - tee.x) + (pos.z - tee.z) * (pos.z - tee.z));
+        if (away < 0.02) {
+            // At rest on the tee: plant the peg where the ball's underside is.
+            var top = P.surfaceUnder(hole, pos.x, pos.z, pos.y);
+            if (top && pos.y - br - top.y < br * 0.3) {
+                // The club in hand sets the height; frozen once the ball goes.
+                R.pegLift = R.aimClub === 'driver' ? PEG_DRIVER : PEG_LIFT;
+                R.peg.position.set(pos.x, R.ball.position.y - C.BALL_R * R.look + br * R.pegLift, pos.z);
+                R.peg.scale.setScalar(br);
+                R.peg.visible = R.pegSet = true;
+            }
+        }
+        if (R.pegSet && away < PEG_EASE) {
+            R.pegNow = br * R.pegLift * (1 - away / PEG_EASE);
+            R.ball.position.y += R.pegNow;
+        }
     }
 
     /* The track a rolling ball leaves in the grass (the owner, v1.272.0: a
@@ -15863,7 +16357,26 @@
             (pos.x - cup.x) * (pos.x - cup.x) + (pos.z - cup.z) * (pos.z - cup.z) < R.cupR * R.cupR * 1.2) {
             n.w = 0; return;
         }
-        n.set(pos.x, pos.y - br, pos.z, br * NEST);
+        // Test the drop against physics above, but part the grass at the
+        // drawn ball. On Home Turf a lifted inlay can stand several ball
+        // radii above the collision surface.
+        var drawn = C.BALL_R * R.look;
+        n.set(pos.x, R.ball.position.y - drawn, pos.z, drawn * NEST);
+    }
+
+    /* The line from the eye to the ball, cut see-through in the grass
+       (shaders.js → the turf's sight line), on Home Turf only: there the
+       ball is life size and the rough stands several balls tall, so the
+       seat no longer climbs over the blades (sightLift) and the blades in
+       the way give instead. SIGHT_W balls either side of the line, which
+       takes the club head laid behind the ball too. Read after the camera
+       has moved, so the cut is this frame's. */
+    var SIGHT_W = 3;
+    function sightBall() {
+        var v = R.sight.value, n = R.nest.value;
+        if (!R.hole || !G3.realHole(R.hole) || !(n.w > 0) || !R.camera) { v.w = 0; return; }
+        var e = R.camera.position;
+        v.set(e.x, e.y, e.z, n.w / NEST * SIGHT_W);
     }
 
     /* The aiming furniture: a wedge on the ground pointing where the ball will
@@ -16023,8 +16536,12 @@
            direction of travel, swaps the two edges over and the strip ties
            itself into a bow across the rail. */
         var baseW = longH ? C.CONE_WIDTH * R.look : C.CONE_WIDTH;
-        var lineHalf = longH ? lp.LINE_HALF : LINE_HALF;
-        var lineGrow = longH ? lp.LINE_GROW : LINE_GROW;
+        /* LINE_HALF is for the long game's ball; Home Turf's is a twelfth
+           of it, and the line was a 16 cm band under a 4 cm ball (the owner,
+           2026-12-17: "The aim arrow is to wide"). So it goes with the ball. */
+        var lineK = longH ? R.look / C.LONG_BALL.BALL : 1;
+        var lineHalf = longH ? lp.LINE_HALF * lineK : LINE_HALF;
+        var lineGrow = longH ? lp.LINE_GROW * lineK : LINE_GROW;
         var lineAlpha = longH ? lp.LINE_ALPHA : LINE_ALPHA;
         var conePeak = CONE_ALPHA * (longH ? lp.BAND_ALPHA * bandK : 1);
         var sideX = 0, sideZ = 0;
@@ -16349,7 +16866,12 @@
         // Scale the clearance to the short seat. A rise of a few centimetres
         // behind the ball used to lift the eye several metres above the shot.
         var real = G3.realHole(hole);
-        var clearance = real ? 0.12 : SIGHT_CLEAR;
+        /* 0.12 (66 cm) until v1.430.7: on a sidehill in Sveg's rough that
+           held the eye a metre up, 4 m back, so the view could not be dragged
+           flatter than 15° down (the owner, 2026-12-18: "Can't tilt the camera
+           more than this. Something is blocking me"). 0.02 is 11 cm; the
+           ball itself is kept in sight by the second pass below. */
+        var clearance = real ? 0.02 : SIGHT_CLEAR;
         for (i = 1; i <= 8; i++) {
             s = i / 9;
             g = P.surfaceTop(hole, tx + (px - tx) * s, tz + (pz - tz) * s);
@@ -16374,7 +16896,14 @@
                 s = i / 9;
                 g = P.surfaceTop(hole, ball.x + (px - ball.x) * s, ball.z + (pz - ball.z) * s);
                 if (!g) continue;
-                need = g.y + grassLift(g.pad.kind) + (real ? 0.008 : SIGHT_TOP) - (bt + (py - bt) * s);
+                /* On Home Turf the grass in the way is cut see-through
+                   instead (sightBall), so only the ground lifts the eye: the
+                   rough's blades, stood over a ball a few centimetres across,
+                   had the seat looking straight down at Sveg's rough with no
+                   hole in the picture and no dragging it flatter (the owner,
+                   2026-12-16: "camera angle too steep on rest so you can't
+                   see hole … I can't raise it further"). */
+                need = g.y + (real ? 0.008 : grassLift(g.pad.kind) + SIGHT_TOP) - (bt + (py - bt) * s);
                 if (need > 0) lift = Math.max(lift, need / s);
             }
         }
@@ -16706,8 +17235,16 @@
                 var metres = Math.hypot(ball.x - hole.cup.x, ball.z - hole.cup.z) * C.LONG_M;
                 var blend = Math.min(1, Math.max(0, (metres - 2) / 10));
                 var close = (0.115 + 0.065 * blend * blend * (3 - 2 * blend)) * C.REAL_M.SEAT;
-                var zoom = Math.min(1, Math.max(0, (c.dist - 9) / 15));
-                look = close + (look - close) * zoom;
+                /* The zoom walks the seat back at an even rate, a pinch the
+                   same share of the distance wherever it is, from the seat at
+                   rest (the dial's 9) out to a camera tower REAL_ZOOM_M back.
+                   It used to blend to the long game's seat over the last
+                   stretch: a pinch that did nothing much and then threw the
+                   camera 80 m back and 35 m up, over a course that looked a
+                   model of itself (the owner, v1.422.0: "Makes everything look
+                   unrealistic sometimes for the pinch to zoom"). */
+                var rest = close * 9, span = Math.log(Math.max(1.01, C.REAL_ZOOM_M / C.LONG_M / rest)) / 15;
+                look = rest * Math.exp(span * (c.dist - 9)) / Math.max(c.dist, 0.5);
             }
             dist = (c.dist + c.speedPull - c.kick * C.KICK * 4 * punchOf(hole)) * look;
             /* Lifted by the hill in front of it, if there is one. See
@@ -16738,6 +17275,12 @@
             var lead = seatLead(hole, ball), LS = C.LONG_SEAT;
             var svegCam = hole.estate && hole.estate.course === 'sveg';
             var greenLift = G3.longHole(hole) ? (LS.GREEN_LIFT || 0) * (1 - lead) : 0;
+            /* On Home Turf the green's extra tilt gives way to a drag: added
+               whole at the default pitch (0.46) and fading out as the player
+               flattens the view, so the seat no longer stops 12° down near
+               the green (the owner, 2026-12-18: "Can't tilt the camera more
+               than this. Something is blocking me"). */
+            if (real) greenLift *= Math.max(0, Math.min(1, c.pitch / 0.46));
             var drop = svegCam ? Math.min(0.84, LS.DROP + 0.24) : LS.DROP;
             var pitch = Math.min(1.25, c.pitch * (1 - drop * lead) + greenLift);
             // Leave room down the line, but never aim past the ball on a
@@ -17387,6 +17930,7 @@
         return false;
     }
 
+    var clearSlack = 0.5;
     function clearTo(p, x, y, z, pinOk) {
         _rayFrom.set(p.x, p.y, p.z);
         _rayDir.set(x - p.x, y - p.y, z - p.z);
@@ -17403,7 +17947,7 @@
                as a wall — and which seat the camera got depended on where the
                sparks happened to be. */
             if (o.isPoints || o.isSprite || o.isLine) continue;
-            if (hits[i].distance < len - 0.5 && o.visible && !(pinOk && onPin(o))) return false;
+            if (hits[i].distance < len - clearSlack && o.visible && !(pinOk && onPin(o))) return false;
         }
         return true;
     }
@@ -17411,10 +17955,11 @@
     function cutReplay(hole, ball) {
         if (!R.replay || !G3.replay) return;
         var seats = G3.replay.seats(hole, ball), i, s;
+        clearSlack = G3.replay.tune(hole).CLEAR;
         R.replay.seat = seats[0];
         for (i = 0; i < seats.length; i++) {
             s = seats[i];
-            if (clearTo(s, hole.cup.x, hole.cup.y + 0.15, hole.cup.z) &&
+            if (clearTo(s, hole.cup.x, hole.cup.y + 0.3 * clearSlack, hole.cup.z) &&
                 clearTo(s, ball.x, ball.y, ball.z)) { R.replay.seat = s; break; }
         }
         R.replay.fresh = true;
@@ -17488,7 +18033,7 @@
     function replaying() { return !!R.replay; }
 
     function replayCamera(hole, ball, dt) {
-        var r = R.replay, RP = C.REPLAY;
+        var r = R.replay, RP = G3.replay.tune(hole);
         var px, py, pz;
         // A pipe on the way to an ace: the same cut to the sky portal the
         // shot had, until the cup seat takes over.
@@ -17525,7 +18070,7 @@
             // Turn with the ball while it is going somewhere; a ball crawling
             // up to the lip has no heading worth following.
             var v = Math.hypot(ball.vx, ball.vz);
-            if (v > 0.6) {
+            if (v > RP.TURN_V) {
                 var want = Math.atan2(ball.vx, ball.vz);
                 var d = want - r.head;
                 d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -17535,14 +18080,14 @@
             pz = ball.z - Math.cos(r.head) * RP.BACK;
             py = ball.y + RP.UP;
             var top = P.surfaceTop(hole, px, pz);
-            if (top && py < top.y + 1) py = top.y + 1;
+            if (top && py < top.y + RP.LIFT) py = top.y + RP.LIFT;
         }
         // At the cup the ball is the subject but the cup is the story, so the
         // camera looks between them, and settles on the cup as the ball arrives.
-        var tx = ball.x, ty = ball.y + 0.1, tz = ball.z;
+        var tx = ball.x, ty = ball.y + RP.LOOK_UP, tz = ball.z;
         if (r.seat) {
             tx = (ball.x + hole.cup.x) / 2;
-            ty = (ball.y + hole.cup.y) / 2 + 0.1;
+            ty = (ball.y + hole.cup.y) / 2 + RP.LOOK_UP;
             tz = (ball.z + hole.cup.z) / 2;
             if (w > 0) {
                 tx += (r.look.x - tx) * w;
@@ -17784,6 +18329,10 @@
         }
         R.camera.position.copy(R.smooth.pos);
         R.camera.lookAt(R.smooth.target);
+        // The flight camera's bank (flightCam), only while a chase is on.
+        if (!R.chase || !R.chase.fly || R.cam.mode !== 'follow') R.cam.roll = 0;
+        if (R.cam.roll) R.camera.rotateZ(-R.cam.roll);
+        capTurn(hole, dt);
         R.camera.updateMatrixWorld();
         /* How far the eye still has to travel to the seat, as a share of the
            seat's own reach — so the same reading means "arrived" on a putting
@@ -17794,6 +18343,89 @@
             R.camGap = (R.smooth.pos.distanceTo(_camPos.set(px, py, pz)) +
                 R.smooth.target.distanceTo(_camTarget.set(tx, ty, tz))) / reach;
         }
+    }
+
+    /* The turn limits: the flight's (FLY.TURN_MAX / TURN_ACC), or, for the
+       turn back to the cup after a putt, PUTT_TURN_MAX / PUTT_TURN_ACC (the
+       owner, 2026-12-17: "I missed the flag on a put and have to do 180 turn
+       … with the angle velocity max speed. It's way to slow"). The long
+       shots keep theirs: "I now really like the long game shots". */
+    var _lim = { max: 0, acc: 0 };
+    function turnLimits(putt) {
+        var F = C.LONG_CAM.FLY;
+        _lim.max = putt && F.PUTT_TURN_MAX > 0 ? F.PUTT_TURN_MAX : F.TURN_MAX;
+        _lim.acc = putt && F.PUTT_TURN_MAX > 0 ? F.PUTT_TURN_ACC : F.TURN_ACC;
+        return _lim;
+    }
+
+    // For an automatic orbit the seat must turn no faster than the eye.
+    // Brake over n frames: at a loss of dv each frame, the remaining
+    // angle is dt * (n * speed - dv * n * (n - 1) / 2).
+    function cupTurnRate(diff, prev, dt, putt) {
+        if (!(dt > 0) || !diff) return 0;
+        var F = turnLimits(putt), dir = Math.sign(diff);
+        var left = Math.abs(diff) / dt, speed = Math.min(left, F.max);
+        var dv = F.acc * dt;
+        if (dv > 0) {
+            var n = Math.max(1, Math.ceil(Math.sqrt(0.25 + 2 * left / dv) - 0.5));
+            var brake = left / n + (n - 1) * dv / 2;
+            speed = Math.min(speed, brake, Math.max(0, dir * prev) + dv);
+        }
+        return dir * speed;
+    }
+
+    /* How fast the eye may turn, on Home Turf (CONFIG.LONG_CAM.FLY.TURN_MAX
+       radians a second, eased in over TURN_EASE per second): while the ball
+       is moving, and until the eye has caught up with where it is looking
+       after it stops. The owner, 2026-12-16, on the flight camera: "I still
+       think it moves too much, I rather miss part of the journey. Set some
+       max angular velocity on the camera movement and always do smoothing".
+       So a lob that climbs out of the top of the frame stays out of it for a
+       moment rather than the view whipping up after it. Only the turn is
+       held back; where the eye stands is the seat's own. Off at address,
+       where the aim drag must answer the thumb at once. */
+    var _turnQ = new THREE.Quaternion();
+    function capTurn(hole, dt) {
+        var F = C.LONG_CAM.FLY, cam = R.camera;
+        var on = hole && G3.realHole(hole) && R.cam.mode === 'follow' && F.TURN_MAX > 0 && dt > 0 && !R.wipe;
+        if (!on || !R.turnQ) { R.turnQ = on ? cam.quaternion.clone() : null; R.turning = false; R.turnW = 0; return; }
+        if (R.ballMoving) R.turning = true;
+        var ang = R.turnQ.angleTo(cam.quaternion);
+        if (!R.turning || ang > 2.6) { R.turnQ.copy(cam.quaternion); R.turning = R.turning && ang <= 2.6; R.turnW = 0; return; }
+        if (!R.ballMoving && ang < 0.002) { R.turning = false; R.turnQ.copy(cam.quaternion); R.turnW = 0; return; }
+        /* The turn's speed is a state of its own, and its change is capped at
+           TURN_ACC rad/s² (the owner, v1.422.0: "Perhaps is the max angle
+           acceleration that is the thing so we get smooth motions"): a turn
+           gathers pace, cruises at most TURN_MAX, and brakes in time to stop
+           on the view (no faster than sqrt(2·ACC·angle) left). A cap on speed
+           alone started and stopped every turn in a frame. */
+        // cupTurnRate already eases the orbit and brakes at the cup. Here
+        // ang is just the lag behind that moving seat. Easing again puts
+        // the ball at the edge of a portrait screen throughout the turn.
+        var orbit = R.cam.cupOrbit && !R.chase;
+        var ease = orbit ? 1 : 1 - Math.exp(-F.TURN_EASE * dt);
+        var L = turnLimits(orbit && R.cam.puttTurn);
+        var want = Math.min(ang * ease / dt, L.max);
+        var acc = L.acc || 0;
+        if (acc > 0) {
+            if (!orbit) want = Math.min(want, Math.sqrt(2 * acc * ang));
+            var w0 = R.turnW || 0;
+            R.turnW = w0 + Math.max(-acc * dt, Math.min(acc * dt, want - w0));
+        } else R.turnW = want;
+        var step = Math.min(ang, R.turnW * dt);
+        _turnQ.copy(cam.quaternion);
+        R.turnQ.rotateTowards(_turnQ, step);
+        cam.quaternion.copy(R.turnQ);
+    }
+
+    // The ground under the shut bag (bag.js → groundSafe), one closure a hole.
+    var _bagHole = null, _bagGround = null;
+    function bagGround(hole) {
+        if (hole !== _bagHole) {
+            _bagHole = hole;
+            _bagGround = hole ? function (x, z) { var t = P.surfaceTop(hole, x, z); return t ? t.y : null; } : null;
+        }
+        return _bagGround;
     }
 
     var _lookWas = new THREE.Vector3();
@@ -17834,7 +18466,15 @@
     /* Has the camera come to rest on the seat? game.js's pin tag waits for it
        (the owner, v1.217.1: "should spawn after you settle on the tee … remove
        after you fire and in transitions"). */
-    function camSettled() { return R.camGap < 0.04; }
+    /* The gap is a share of the seat's reach. On a real course 4% of it was
+       still a camera visibly gliding in, and the flag tag came up while it
+       moved (the owner, v1.422.0: "the show flag distance comes up too
+       early"). There it waits for 1.5%, the flight camera to have let go and
+       the view to have stopped turning. */
+    function camSettled() {
+        if (R.hole && G3.realHole(R.hole)) return R.camGap < 0.015 && !R.chase && !R.turning;
+        return R.camGap < 0.04;
+    }
 
     /* The launch (CONFIG.LAUNCH_CAM). A strike is noticed as the ball
        starting to move from rest — frame() does that, so game.js has nothing
@@ -18130,6 +18770,10 @@
                 px: cp.x, py: cp.y, pz: cp.z,
                 lx: st.x - start.x, ly: st.y - start.y, lz: st.z - start.z, lk: 1,
                 ox: cp.x - start.x, oy: cp.y - start.y, oz: cp.z - start.z };
+            if (LC.STEADY && rides) startFlight(world, ch, start);
+            // The shot's path, flown ahead at the strike (game.js pathOf).
+            if (ch.fly && R.plan && LC.PLAN && LC.PLAN.ON && G3.realHole(world.hole)) startPlan(world, ch);
+            R.plan = null;
         }
         if (!ch) return;
         ch.t += dt;
@@ -18236,6 +18880,7 @@
        landing, on to the follow seat. */
     function rideChase(world, ch, dt) {
         var LC = C.LONG_CAM, b = world.ball, steady = LC.STEADY;
+        if (ch.fly) { flightCam(world, ch, dt); return; }
         var outFrac = ch.out >= 0 ? Math.max(0, Math.min(1, ch.out / LC.OUT)) : 0;
         var outEase = outFrac * outFrac * outFrac * (outFrac * (outFrac * 6 - 15) + 10);
         ch.w = smooth01(ch.t / LC.IN) * (ch.out >= 0 ? 1 - outEase : 1);
@@ -18286,6 +18931,270 @@
         // the ball high in the picture while it climbs, and level with it again
         // as it comes down.
         ch.drop = (LC.AIM_LOW || 0) * h;
+    }
+
+    /* The Default flight camera (LONG_CAM.STEADY, LONG_CAM.FLY; v1.415.0,
+       the owner: "the follow is too strict and we don't have that nice lag
+       and smooth acceleration (and zoom out and some fov spline when flying
+       after the ball, also that it's a bit different on driver vs. lob
+       wedge) … the tilt during the flight would be good and perhaps that it
+       slows down before impact"). v1.413.4 bolted the eye to the ball at the
+       address offset, so the picture never moved relative to the ball.
+
+       Now the eye is a mass on a critically damped spring towards a seat
+       behind the ball, told only a share (`ff`) of how fast that seat moves:
+       at the strike it starts from rest and the ball runs away from it (the
+       lag, then the acceleration), mid-flight it nearly keeps up, and in the
+       last BRAKE_T seconds before the ball comes down it is told less again,
+       so the camera brakes and the ball drops in ahead of it. The seat pulls
+       back PULL on a spline over the flight, climbs UP over the ball (never
+       under it) and holds DIVE of the fall, so the view tilts down on to the
+       landing. The lens widens on the launch (FOV_UP) and closes past the base
+       on the descent (FOV_IN), and the horizon banks a few degrees into the
+       ball's sideways drift (ROLL). Every number is a [driver, lob] pair,
+       read by the launch angle, so a drive is a low, long, wide chase and a
+       lob a high, close look down on the arc. */
+    function flyLerp(pair, k) { return pair[0] + (pair[1] - pair[0]) * k; }
+    function startFlight(world, ch, start) {
+        var F = C.LONG_CAM.FLY, b = world.ball, cp = R.camera.position;
+        var hs = Math.hypot(b.vx, b.vz), ang = Math.atan2(b.vy, Math.max(0.01, hs));
+        var k = Math.max(0, Math.min(1, (ang - F.ANGLE[0]) / (F.ANGLE[1] - F.ANGLE[0])));
+        /* The scene's size, read off how far back the address stood: a real
+           course's seat is two or three units off a small ball, a drawn
+           course's six, and the pull, climb and lag go with it. */
+        var sc = Math.max(0.35, Math.min(1.2, Math.hypot(cp.x - start.x, cp.z - start.z) / 6));
+        ch.fly = { k: k, sc: sc, ex: cp.x, ey: cp.y, ez: cp.z, vx: 0, vy: 0, vz: 0, wx: NaN, wy: 0, wz: 0,
+            g: P.gravityOf(world.hole), vyWas: b.vy, near: 0, land: 0, fov: 0, roll: 0 };
+        ch.w = 1;
+    }
+    /* The planned flight camera (LONG_CAM.PLAN; v1.420.0, the owner: "Like
+       a PID function for the follow. And tilt. I also assume you could pre
+       calculate the path to better know how to move the camera").
+
+       game.js flies the shot ahead on a copy of the world at the strike, so
+       the whole path is known before the ball has left the club. A camera
+       that follows a ball it cannot see ahead of has to lag it (the spring
+       in flightCam is a PD controller: it can only answer where the ball has
+       been). One that knows the path does not:
+
+       - It looks at the path smoothed both ways in time (SMOOTH seconds
+         either side, so no lag), a little ahead of the ball (LEAD), and
+         leans the look towards where the ball will land (FRAME). The tilt
+         follows TILT of the ball's height: up as it climbs, down to the
+         landing, never all the way up into the sky.
+       - The eye waits WAIT seconds, then glides down the line, on one
+         smooth curve that starts and stops at rest, GO of the way to a seat
+         behind the landing by the time the ball comes down. It climbs RISE
+         of the smoothed ball height, so the picture is not looked up into.
+       - No lens zoom and no bank. render.js capTurn still caps how fast the
+         view can turn (FLY.TURN_MAX).
+
+       Followed by where the ball is, not by the clock: the live flight runs
+       at the playback speed and the frame rate, so each frame finds the
+       nearest point of the path to the real ball (`pi`, only ever forward)
+       and reads the plan at that point's time. If the live ball parts from
+       the copy, the look keeps the difference, so it never loses the ball. */
+    function startPlan(world, ch) {
+        var p = R.plan, n = p.n, i, sx = [0], sy = [0], sz = [0];
+        for (i = 0; i < n; i++) { sx.push(sx[i] + p.x[i]); sy.push(sy[i] + p.y[i]); sz.push(sz[i] + p.z[i]); }
+        var cp = R.camera.position, o = world.origin, l = p.land;
+        var dx = p.x[l] - o.x, dz = p.z[l] - o.z, dl = Math.hypot(dx, dz);
+        if (dl < 1e-3) { dx = Math.sin(ch.yaw); dz = Math.cos(ch.yaw); dl = 1; }
+        ch.plan = { p: p, sx: sx, sy: sy, sz: sz, pi: 0, e0x: cp.x, e0y: cp.y, e0z: cp.z,
+            hx: dx / dl, hz: dz / dl, dl: dl, lx: p.x[l], ly: p.y[l], lz: p.z[l] };
+    }
+    /* The path's mean over samples a..b (inclusive), into `out`. The window
+       is centred and shrinks evenly at either end of the path, so the mean
+       starts at the strike itself and ends at rest with no jump (a window
+       clipped on one side only jumped the riding eye at the strike). */
+    function planMean(pl, a, b, out) {
+        var n = pl.p.n, c = Math.round((a + b) / 2), h = Math.round((b - a) / 2);
+        c = Math.max(0, Math.min(n - 1, c));
+        h = Math.max(0, Math.min(h, c, n - 1 - c));
+        a = c - h; b = c + h;
+        var c = b - a + 1;
+        out.x = (pl.sx[b + 1] - pl.sx[a]) / c; out.y = (pl.sy[b + 1] - pl.sy[a]) / c; out.z = (pl.sz[b + 1] - pl.sz[a]) / c;
+        return out;
+    }
+    var _planA = { x: 0, y: 0, z: 0 }, _planH = { x: 0, y: 0, z: 0 }, _planE = { x: 0, y: 0, z: 0 };
+    function planCam(world, ch, dt) {
+        var LC = C.LONG_CAM, F = LC.FLY, PL = LC.PLAN, pl = ch.plan, p = pl.p, b = world.ball;
+        var outFrac = ch.out >= 0 ? Math.max(0, Math.min(1, ch.out / F.OUT)) : 0;
+        var outEase = outFrac * outFrac * outFrac * (outFrac * (outFrac * 6 - 15) + 10);
+        ch.w = ch.out >= 0 ? 1 - outEase : 1;
+        if (ch.out >= F.OUT) { R.chase = null; R.cam.flyFov = 0; R.cam.roll = 0; return; }
+        if (!(dt > 0)) return;
+        // Where on the path the real ball is now.
+        var i = pl.pi, n = p.n;
+        function d2(j) { var x = p.x[j] - b.x, y = p.y[j] - b.y, z = p.z[j] - b.z; return x * x + y * y + z * z; }
+        while (i + 1 < n && d2(i + 1) <= d2(i)) i++;
+        pl.pi = i;
+        var T = i * p.dt, sm = Math.max(0, Math.round(PL.SMOOTH / p.dt)), at = i + Math.round(PL.LEAD / p.dt);
+        // The look: the smoothed path ahead, plus however far the real ball is off the copy.
+        var A = planMean(pl, at - sm, at + sm, _planA);
+        var lx = A.x + (b.x - p.x[i]), ly = A.y + (b.y - p.y[i]), lz = A.z + (b.z - p.z[i]);
+        lx += (pl.lx - lx) * PL.FRAME; ly += (pl.ly - ly) * PL.FRAME; lz += (pl.lz - lz) * PL.FRAME;
+        /* The tilt: TILT of the look's height over the line from the strike
+           to the landing. Under 1 the view stays on the hole and lets a high
+           ball climb out of the top of the picture rather than tip up into
+           the sky after it. */
+        var along = Math.max(0, Math.min(1, ((lx - p.x[0]) * pl.hx + (lz - p.z[0]) * pl.hz) / Math.max(1e-3, pl.dl)));
+        var lineY = p.y[0] + (pl.ly - p.y[0]) * along;
+        ly = lineY + (ly - lineY) * (PL.MODE === 1 ? PL.RIDE_TILT : PL.TILT);
+        ch.lx = lx - b.x; ch.ly = ly - b.y; ch.lz = lz - b.z; ch.lk = 1; ch.drop = 0;
+        // The eye: one smooth glide down the line, from WAIT to the landing.
+        var tLand = p.land * p.dt;
+        var u = Math.max(0, Math.min(1, (T - PL.WAIT) / Math.max(0.1, tLand - PL.WAIT)));
+        var s = u * u * u * (u * (u * 6 - 15) + 10) * PL.GO;
+        var ex = pl.lx - pl.hx * ch.d0, ez = pl.lz - pl.hz * ch.d0, ey = pl.ly + ch.y0;
+        var H = planMean(pl, i - sm, i + sm, _planH);
+        var base = p.y[0] + (pl.ly - p.y[0]) * Math.min(1, T / Math.max(0.1, tLand));
+        var px = pl.e0x + (ex - pl.e0x) * s, pz = pl.e0z + (ez - pl.e0z) * s;
+        var py = pl.e0y + (ey - pl.e0y) * s + PL.RISE * Math.max(0, H.y - base);
+        if (PL.MODE === 1) {
+            /* Ride the path (the owner's sketch, v1.422.0: a curving shot from
+               above, the camera at each point along it facing down the path,
+               turning with the curve a little before the ball does, the lens
+               opening early in the flight and closing at the landing). The
+               eye sits on the smoothed path LAG seconds behind the ball, the
+               address seat's distance back along the line to the look point
+               and its height over it; that line is the chord to a point
+               ahead, so the view swings into a bend before the ball reaches
+               it. At the strike that is the address seat itself. */
+            var tb = T - PL.LAG, ib = Math.round(tb / p.dt);
+            var E = planMean(pl, ib - sm, ib + sm, _planE);
+            var cx = lx - E.x, cz = lz - E.z, cd = Math.hypot(cx, cz);
+            var kc = Math.min(1, cd / Math.max(1e-3, ch.d0));
+            var dx = (cd > 1e-4 ? cx / cd : pl.hx) * kc + pl.hx * (1 - kc);
+            var dz = (cd > 1e-4 ? cz / cd : pl.hz) * kc + pl.hz * (1 - kc), dn = Math.hypot(dx, dz) || 1;
+            dx /= dn; dz /= dn;
+            var eAlong = Math.max(0, Math.min(1, ((E.x - p.x[0]) * pl.hx + (E.z - p.z[0]) * pl.hz) / Math.max(1e-3, pl.dl)));
+            var eLine = p.y[0] + (pl.ly - p.y[0]) * eAlong;
+            var rx = E.x - dx * ch.d0, rz = E.z - dz * ch.d0;
+            // Climbs RIDE_UP of the ball's height, so it stays over the ball
+            // (the owner, v1.254.0: "be 'above' the ball at all times").
+            var ry = eLine + ch.y0 + PL.RIDE_UP * Math.max(0, E.y - eLine);
+            // Out of the address seat over the first moment, not cut to the path.
+            var k0 = smooth01(T / Math.max(0.05, PL.WAIT));
+            px = pl.e0x + (rx - pl.e0x) * k0; py = pl.e0y + (ry - pl.e0y) * k0; pz = pl.e0z + (rz - pl.e0z) * k0;
+            // The lens: open early in the flight, closed by the landing.
+            var uf = Math.min(1, T / Math.max(0.1, tLand));
+            pl.fov = PL.WIDE * smooth01(uf / 0.3) * (1 - smooth01((uf - 0.4) / 0.35)) - PL.TIGHT * smooth01((uf - 0.55) / 0.45);
+        }
+        var under = P.surfaceTop(world.hole, px, pz);
+        if (under && py < under.y + 0.18) py = under.y + 0.18;
+        ch.px = px; ch.py = py; ch.pz = pz;
+        if (ch.out >= 0) {
+            ch.orbA = Math.atan2(ch.px - b.x, ch.pz - b.z);
+            if (R.rawSeat) {
+                var a1 = Math.atan2(R.rawSeat.px - b.x, R.rawSeat.pz - b.z);
+                if (ch.seatA === undefined) ch.seatA = ch.orbA + Math.atan2(Math.sin(a1 - ch.orbA), Math.cos(a1 - ch.orbA));
+                else ch.seatA += Math.atan2(Math.sin(a1 - ch.seatA), Math.cos(a1 - ch.seatA));
+            }
+        }
+        R.cam.flyFov = PL.MODE === 1 ? (pl.fov || 0) * ch.w : 0;
+        R.cam.roll = 0;
+    }
+    function flightCam(world, ch, dt) {
+        if (ch.plan) { planCam(world, ch, dt); return; }
+        var LC = C.LONG_CAM, F = LC.FLY, f = ch.fly, b = world.ball, k = f.k, rh = G3.realHole(world.hole);
+        var outFrac = ch.out >= 0 ? Math.max(0, Math.min(1, ch.out / F.OUT)) : 0;
+        var outEase = outFrac * outFrac * outFrac * (outFrac * (outFrac * 6 - 15) + 10);
+        ch.w = ch.out >= 0 ? 1 - outEase : 1;
+        if (ch.out >= F.OUT) { R.chase = null; R.cam.flyFov = 0; return; }
+        if (!(dt > 0)) return;
+        var hs = Math.sqrt(b.vx * b.vx + b.vz * b.vz), yawWas = ch.yaw;
+        if (ch.out < 0 && hs > 1) {
+            var turn = Math.atan2(b.vx, b.vz) - ch.yaw;
+            turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+            var limit = Math.PI / 3 * dt;
+            ch.yaw += Math.max(-limit, Math.min(limit, turn * (1 - Math.pow(LC.TURN, dt))));
+        }
+        var yawRate = (ch.yaw - yawWas) / dt;
+        var g = P.surfaceTop(world.hole, b.x, b.z);
+        if (g && ch.out < 0) ch.floor += (g.y + G3.ballR(world.hole) - ch.floor) * (1 - Math.pow(LC.FLOOR, dt));
+        var floor = Math.min(ch.floor, b.y), h = b.y - floor;
+        if (ch.out < 0 && h > ch.peak) ch.peak = h;
+        /* How long until it comes down: the fall under the gravity the ball
+           is actually showing (drag included), to the ground under it. */
+        if (ch.out < 0) {
+            var gNow = (f.vyWas - b.vy) / dt;
+            if (gNow > 1 && gNow < 200) f.g += (gNow - f.g) * (1 - Math.pow(0.02, dt));
+        }
+        f.vyWas = b.vy;
+        var hG = g ? Math.max(0, b.y - g.y - G3.ballR(world.hole)) : h;
+        var tLand = ch.out >= 0 ? 0 : (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 2 * f.g * hG))) / Math.max(1, f.g);
+        var bt = flyLerp(F.BRAKE_T, k);
+        var nearW = b.vy < 0 || ch.out >= 0 ? 1 - smooth01(tLand / bt) : 0;
+        f.near += (nearW - f.near) * (1 - Math.pow(0.001, dt));
+        f.land = ch.out >= 0 ? smooth01(ch.out / F.LAND) : 0;
+        var launch = smooth01(ch.t / flyLerp(F.ACCEL, k));
+        /* The seat: behind the ball along its heading, PULL further back on
+           the launch and some of it given back as it comes down; RISE of the
+           ball's height over the address height, holding DIVE of the fall. */
+        var sc = f.sc, pull = flyLerp(F.PULL, k) * sc * launch * (1 - F.GIVE * f.near) * (1 - f.land);
+        var d = ch.d0 + pull;
+        var rise = flyLerp(F.UP, k) * sc * launch + flyLerp(F.DIVE, k) * Math.max(0, ch.peak - h);
+        var wx = b.x - Math.sin(ch.yaw) * d, wz = b.z - Math.cos(ch.yaw) * d;
+        var wy = b.y + Math.max(ch.y0, F.ABOVE * sc) + rise * (1 - f.land);
+        // How fast that seat moves, told to the spring only by a share.
+        var svx = 0, svy = 0, svz = 0;
+        if (f.wx === f.wx) {
+            svx = (wx - f.wx) / dt; svy = (wy - f.wy) / dt; svz = (wz - f.wz) / dt;
+            var sv = Math.sqrt(svx * svx + svy * svy + svz * svz);
+            if (sv > 80) { svx = svy = svz = 0; }
+        }
+        f.wx = wx; f.wy = wy; f.wz = wz;
+        var ff = (F.FF[0] + (F.FF[1] - F.FF[0]) * launch) * (1 - flyLerp(F.BRAKE, k) * f.near * (1 - f.land));
+        ff += (1 - ff) * f.land;
+        var w = flyLerp(F.W, k) / sc * (1 + F.LAND_W * f.land);
+        var n = Math.max(1, Math.ceil(dt / (1 / 120))), st = dt / n, i;
+        for (i = 0; i < n; i++) {
+            f.vx += (w * w * (wx - f.ex) + 2 * w * (ff * svx - f.vx)) * st;
+            f.vy += (w * w * (wy - f.ey) + 2 * w * (svy - f.vy)) * st;
+            f.vz += (w * w * (wz - f.ez) + 2 * w * (ff * svz - f.vz)) * st;
+            f.ex += f.vx * st; f.ey += f.vy * st; f.ez += f.vz * st;
+        }
+        /* Never let the lag lose the ball, and never let the eye get past
+           it: held between MIN_BACK and the seat's reach plus MAX_LAG. */
+        var ex = f.ex - b.x, ez = f.ez - b.z, fx = Math.sin(ch.yaw), fz = Math.cos(ch.yaw);
+        var back = -(ex * fx + ez * fz), far = d + F.MAX_LAG * sc;
+        if (back > far) {
+            f.ex += fx * (back - far); f.ez += fz * (back - far);
+            // …and it keeps up from there rather than winding up behind.
+            var vAlong = f.vx * fx + f.vz * fz, bAlong = b.vx * fx + b.vz * fz;
+            if (vAlong < bAlong) { f.vx += fx * (bAlong - vAlong); f.vz += fz * (bAlong - vAlong); }
+        }
+        else if (back < F.MIN_BACK) { f.ex -= fx * (F.MIN_BACK - back); f.ez -= fz * (F.MIN_BACK - back); }
+        // Over the ball, always (the owner, v1.254.0: "be 'above' the ball at all times").
+        if (ch.out < 0 && f.ey < b.y + F.ABOVE * sc * 0.5) { f.ey = b.y + F.ABOVE * sc * 0.5; if (f.vy < b.vy) f.vy = b.vy; }
+        var under = P.surfaceTop(world.hole, f.ex, f.ez), clear = rh ? 0.18 : LC.CLEAR;
+        if (under && f.ey < under.y + clear) { f.ey = under.y + clear; if (f.vy < 0) f.vy = 0; }
+        ch.px = f.ex; ch.py = f.ey; ch.pz = f.ez;
+        if (ch.out >= 0) {
+            ch.orbA = Math.atan2(ch.px - b.x, ch.pz - b.z);
+            if (R.rawSeat) {
+                var a1 = Math.atan2(R.rawSeat.px - b.x, R.rawSeat.pz - b.z);
+                if (ch.seatA === undefined) ch.seatA = ch.orbA + Math.atan2(Math.sin(a1 - ch.orbA), Math.cos(a1 - ch.orbA));
+                else ch.seatA += Math.atan2(Math.sin(a1 - ch.seatA), Math.cos(a1 - ch.seatA));
+            }
+        }
+        // The address's look over the ball, turned with it and given back over LOOK.
+        var lead = Math.hypot(ch.lx, ch.lz);
+        ch.lx = fx * lead; ch.lz = fz * lead;
+        ch.lk = 1 - smooth01(ch.t / LC.LOOK) * 0.6;
+        ch.drop = 0;
+        /* The lens: open on the launch, closed past the base as it comes
+           down, and back to nothing over the hand-off (frame() eases it). */
+        f.fov = (flyLerp(F.FOV_UP, k) * launch * (1 - f.near) - flyLerp(F.FOV_IN, k) * f.near) * (1 - f.land);
+        R.cam.flyFov = f.fov;
+        /* The bank: into the ball's drift across the picture and the turn. */
+        var cfx = b.x - f.ex, cfz = b.z - f.ez, cl = Math.hypot(cfx, cfz) || 1;
+        var lat = (b.vx * -cfz / cl + b.vz * cfx / cl) / Math.max(4, Math.hypot(b.vx, b.vy, b.vz));
+        var rollMax = flyLerp(F.ROLL, k);
+        var want = ch.out >= 0 ? 0 : Math.max(-rollMax, Math.min(rollMax, (lat * 5 - yawRate * 1.6) * rollMax * 2.5)) * launch;
+        f.roll += (want - f.roll) * (1 - Math.pow(0.08, dt));
+        R.cam.roll = f.roll * (1 - f.land);
     }
 
     /* The chase's eye after `g…`: a critically damped spring of FOLLOW per
@@ -18684,7 +19593,8 @@
         if (R.cam.baseFov === undefined) { R.cam.baseFov = baseFov; R.cam.speedFov = 0; }
         R.cam.baseFov += (baseFov - R.cam.baseFov) * ease;
         R.cam.speedFov += (Math.min(7, speed * 0.4) * lens - R.cam.speedFov) * ease;
-        var wantFov = trackFov(world, R.cam.baseFov) + R.cam.speedFov;
+        if (!R.chase || !R.chase.fly) R.cam.flyFov = 0;
+        var wantFov = trackFov(world, R.cam.baseFov) + R.cam.speedFov + (R.cam.flyFov || 0);
         if (Math.abs(R.camera.fov - wantFov) > 0.01) {
             R.camera.fov = wantFov;
             R.camera.updateProjectionMatrix();
@@ -18760,10 +19670,12 @@
             R.chase = null; R.shortCam = null; R.above = null;
             updateCamera(world.hole, R.bayAnchor, dt);
         } else {
+            R.ballMoving = !!world.moving;
             watchShort(world, dt, struck);
             watchChase(world, dt);
             updateCamera(world.hole, world.ball, dt);
         }
+        sightBall();
         motionBlur(dt, world, speed);
         if (R.fx && G3.postfx.lens) G3.postfx.lens(lensList());
 
@@ -18862,11 +19774,11 @@
             // (postfx.js `backdrop`) and the bag lit on its own layer, so the
             // course keeps its light and its water; without it, the scrim.
             G3.bag.setBackdrop(!!R.fx);
-            G3.bag.update(dt, R.camera, R.camera.aspect, G3.realHole(world.hole));
+            G3.bag.update(dt, R.camera, R.camera.aspect, G3.realHole(world.hole), bagGround(world.hole));
             // And the club in hand, behind the ball (bag.js `address`).
             G3.bag.addressUpdate(dt, !!(aim && aim.show && !world.moving && !world.sunk) && !R.fold.on &&
                 !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight',
-                G3.realHole(world.hole) ? R.ball.position : world.ball, aim ? aim.yaw : 0, R.camera, R.look, G3.realHole(world.hole));
+                G3.realHole(world.hole) ? addressAt() : world.ball, aim ? aim.yaw : 0, R.camera, R.look, G3.realHole(world.hole));
             var open01 = G3.bag.state.open01;
             if (R.fx && open01 > 0.002) front = { k: open01, dim: BACK_DIM, layer: G3.bag.LAYER, lights: passLights };
             /* And the course's own light goes down as the clubs come out.
@@ -19139,13 +20051,13 @@
     function hitAt(x, y, z, speed) {
         if (!R.glow) return;
         if (speed > 1.5) ripple(x, y, z, 0.2 + speed * 0.08);
-        if (speed > 4) burst(x, y + 0.05, z, 0x27f0ff, Math.min(8, Math.round(speed)), 0.8 + Math.min(1, speed * 0.1));
+        if (speed > 4) burst(x, y + 0.05 * fxScale(), z, 0x27f0ff, Math.min(8, Math.round(speed)), 0.8 + Math.min(1, speed * 0.1));
     }
     /* A landing in a bunker. sandfx.js reads how the ball came down — how
        fast, how flat, after how long in the air — and throws the crown, the
        dust and the crater to match; a big arrival also flinches the camera. */
     function sandAt(x, y, z) {
-        if (!G3.sandfx || !R.holeGroup) { burst(x, y, z, 0xe8d8a8, 14, 1.5); return; }
+        if (!G3.sandfx || !R.holeGroup) { burst(x, y, z, 0xe8e4db, 14, 1.5); return; }
         var hard = G3.sandfx.land(R.hole, x, y, z);
         if (hard > 0.45) R.cam.kick = Math.max(R.cam.kick, (hard - 0.45) * 0.5);
     }
@@ -19158,7 +20070,7 @@
         // The equipped celebration, from the lip of the cup (the ball is at the bottom of it).
         var top = R.cupTop !== undefined && R.hole && Math.abs(R.hole.cup.x - x) < 1 && Math.abs(R.hole.cup.z - z) < 1
             ? R.cupTop : y;
-        if (quiet || !celebrate(x, top, z)) burst(x, y + 0.1, z, 0xffe98a, 26, 2.2);
+        if (quiet || !celebrate(x, top, z)) burst(x, y + 0.1 * fxScale(), z, 0xffe98a, 26, 2.2);
         R.pinShake = 1;
     }
 
@@ -19171,9 +20083,9 @@
             if (kind === 'green') return;
             if (G3.groundfx.strike(R.hole, x, y, z, yaw, frac, kind)) return;
         }
-        var colour = kind === 'sand' ? 0xe8d8a8 : (kind === 'wood' ? 0xc79a63 : 0x6fbf5a);
+        var colour = kind === 'sand' ? 0xe8e4db : (kind === 'wood' ? 0xc79a63 : 0x6fbf5a);
         var n = 5 + Math.round(frac * 13);
-        burst(x - Math.sin(yaw) * 0.1, y + 0.03, z - Math.cos(yaw) * 0.1,
+        burst(x - Math.sin(yaw) * 0.1 * fxScale(), y + 0.03 * fxScale(), z - Math.cos(yaw) * 0.1 * fxScale(),
             colour, n, 0.8 + frac * 2.2);
     }
 
@@ -19568,10 +20480,13 @@
         leafBushes: function (group, list) { return R.leafBushes(group, list); },
         grassLift: grassLift,
         // How tall a kind of grass stands on the hole being played (setGrass).
+        discLift: discLift,
         grassHeight: function (kind) { return SHELL_HEIGHT[kind] || 0; },
         pinScreen: pinScreen,
         screenAt: screenAt,
         camSettled: camSettled,
+        cupTurnRate: cupTurnRate,
+        turnLimits: turnLimits,
         setBallColour: setBallColour,
         setBallStyle: setBallStyle,
         createBallPreview: createBallPreview,
@@ -19579,6 +20494,7 @@
         claimGL: claimGL,
         resize: resize,
         buildHole: buildHole,
+        warmPrograms: warmPrograms,
         // The gravity fold, for the suite: whether the hole is folded, and where a net point is drawn.
         get fold() { return R.fold; },
         foldPoint: foldPoint,
@@ -19602,6 +20518,8 @@
         setCam: setCam,
         startDive: startDive,
         dropTo: dropTo,
+        // The next shot's whole path (game.js pathOf), for planCam.
+        shotPath: function (p) { R.plan = p && p.n > 2 ? p : null; },
         markDrop: markDrop,
         lineCam: lineCam,
         setWindup: setWindup,
@@ -19649,7 +20567,14 @@
         overFog: overFog,
         THEMES: G3.THEMES,
         // What the HUD needs to name the sky it is standing under.
-        get weather() { return R.weather; }
+        get weather() { return R.weather; },
+        /* The live camera as a driver sees it (the flight camera's trace and
+           its test): where the eye is, the lens, the bank, and the chase. */
+        get camLook() {
+            var c = R.camera, ch = R.chase;
+            return c ? { x: c.position.x, y: c.position.y, z: c.position.z, fov: c.fov, roll: R.cam.roll || 0,
+                chase: ch ? { fly: !!ch.fly, k: ch.fly ? ch.fly.k : null, w: ch.w, out: ch.out, near: ch.fly ? ch.fly.near : 0 } : null } : null;
+        }
     };
 
 })(window.G3);

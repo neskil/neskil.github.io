@@ -79,6 +79,9 @@ burn". The work, in this order:
      pale, pock-marked disc that reads as a different material from the
      turf round it.
 
+6. **Graphics & visual polish queue (from owner's Sveg screenshots, 2026-12-15)** — ship incrementally, one or two items per commit + merge to `master`, deleting each item as it lands:
+   - **Sveg 1 green at Low quality.** The widespread pale streaks in the elevated approach came from using the close-up camera's 0.012 near plane. At the game's 0.1, only scattered flecks remain by the pin, also present before the feather. Keep the normal near plane for checks from (38, −3), 4.5 units up, looking toward (45, −3). Check the base material under the green shells if the remaining flecks are distracting in play.
+
 Ship each rework the way Burnside shipped: owner's note honoured, one
 feature asking two questions, both bots measured against master, screenshots
 from where it is played.
@@ -197,7 +200,7 @@ Swedish ones.
 | Falsterbo GK | Skåne | links on the tip of the peninsula, lighthouse and sea | 18, hole by hole, tee lengths in the names | 1 (v1.411.2) |
 | Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | both eighteens | Norra at 1 (v1.411.2); Södra later |
 | Äppelgårdens GK | Skåne | pay and play on the Bjäre peninsula by Båstad, the owner's ask (v1.411.2); a former course, disc golf since 2025 | outline and 3 ponds, no holes: traced from the 2019 course guide | 1, traced, shipped v1.414.0 (`tools/traces/appelgarden.json`; REAL-COURSES.md §8 → "A club OSM has not mapped") |
-| Sönnertorps GK (the owner wrote Sönnerstorp) | Skåne | the owner's ask: the next club after Äppelgården. 12 holes, par 72, Tommy Nordström 2001, plus a 6-hole pitch and putt; Karpa Gädan 198, Båstad, on the Bjäre peninsula west of the town by the hamlet of Sönnertorp (OSM node 7489161480, 56.4249, 12.7349) | nothing: no course outline, holes, greens or bunkers (checked 2026-12-16 over 56.36–56.47 N, 12.60–12.90 E) | next: trace it (REAL-COURSES.md §8 → "A club OSM has not mapped"). Needs the club's course map or hole pages, which a cloud session cannot reach: from a local session, or the owner's screenshots |
+| Sönnertorps GK (the owner wrote Sönnerstorp) | Skåne | the owner's ask, after Äppelgården. 12 holes, par 72, Tommy Nordström 2001; Karpa Gada 198, Båstad (56.4225, 12.7728) | nothing in OSM; the club's course map and scorecard from sonnertorpgolf.se | **1, traced, shipped** as Sönnertorp 1–6 and 7–12 (REAL-COURSES.md → "Sönnertorps GK"). Aerial photo pass done (v1.427.0): greens, bunkers, ponds and fairways off the 2026 flight. To raise to 2: `par-check.mjs` and `human-check.mjs` on every hole, then play it in the Map tester. The photo's extra green at the top corner waits for a newer card. Its two wind turbines are in since v1.425.0; other OSM landmarks (a church spire, a water tower, a lighthouse) would go through the same door |
 | Omberg Golf Resort | Östergötland | the owner has played it (5 rounds), Ödeshög by Lake Vättern | check | next batch |
 | Åda Golf & Country Club | Södermanland | the owner has played it (4 rounds), Trosa | check | next batch |
 | Vidbynäs GK, South course | Stockholm (Nykvarn) | the owner has played it (4 rounds) | check | next batch |
@@ -211,6 +214,25 @@ Swedish ones.
 | Ljunghusens GK | Skåne | heath links next door to Falsterbo | check (the box needs to be smaller: the API refuses over 50,000 nodes) | |
 | Visby GK | Gotland | cliff-top links on the Baltic | 3 hole lines only: a hand trace, not a pipeline club | |
 | Björkliden Arctic GC | Lappland | the northernmost, above the Arctic Circle | outline only, no holes: a hand trace | |
+
+**The aerial photo pass on every real course** (the owner, 2026-12-17,
+once Ortofoto Nedladdning was on their account: "use this and do a pass on
+existing real courses … as next step"). REAL-COURSES.md §8 → "Reading
+Lantmäteriet's aerial photo" is the recipe; Sönnertorp was the first
+(v1.427.0). One club per commit and version, in this order, biggest gain
+first:
+
+| Course | Today | What the photo should settle |
+| --- | --- | --- |
+| Äppelgårdens GK | 1, traced from the 2019 guide | greens, bunkers and fairways as they were before the disc golf (take the newest flight from before 2025 if the 2026 one shows the course grown over) |
+| Båstad Gamla | 1, OSM | OSM's greens and bunkers against the photo; fairway edges |
+| Falsterbo | 1, OSM | the same, and the links' sand and water edges |
+| Halmstad Norra | 1, OSM | the same |
+| Tyresö Front and Back 9 | 2 | a check: greens, bunkers and ponds that moved since the trace |
+| Svegs GK | 3 | a check only: it was hand-tuned with the owner |
+
+A pass that moves nothing still says so in the club's section, with the
+flight it was checked against.
 
 **Passes after that** (each one is a commit and a version):
 
@@ -239,6 +261,114 @@ batch", run the pipeline on each, ship them at 1 together, set each row to
 "1" and mark the next few, keeping the mix. A club whose OSM mapping has
 no hole lines drops to a hand trace and the next row moves up. When the
 owner names a club, it goes to the top.
+
+### Home Turf feedback queue (the owner, v1.418–v1.422) — open items
+
+The owner: "Remember all my feedback." Everything they have raised about
+playing the real courses and not yet fixed, newest at the bottom. Strike an
+item through with the version that fixed it; don't delete it. Gate every fix
+on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
+
+1. ~~**Effects are not scaled for life size.**~~ — v1.423.0: groundfx and
+   sandfx draw at `GROUND_FX.REAL` (0.1) about the point on a real hole, the
+   tracer fades in at `TRACER.REAL_NEAR`. Still at the old scale: the
+   celebration (`celebrate.js`), left at 1.5 for now.
+2. **The flyover draws shadows wrong** on a real course (the intro orbit,
+   flyover.js / render.js shadow camera fit).
+3. **The camera that lines up over the tee shot is bad** — the address
+   framing / aim-line camera on the tee (owner: "the camera to align over
+   the tee shot was bad").
+4. ~~**Bunkers: grass grows over them and they have no proper depth yet.**~~
+   — v1.423.0: 13 of Sveg's 18 dug (was 4), no grass or ground slab drawn
+   over sand, sand drawn flush (REAL-COURSES.md → "The rules that bit").
+5. ~~**Sveg's tee boxes are too big and the props too small**~~ — v1.423.0:
+   11 m levelled tee (was 21 m), 9 m tee inlay, markers 6 m apart, bears
+   0.7 m (were 0.41), cart/washer/bin life size (the cart was 9 m tall).
+   Benches and signs (`svegpost`, the shelters) not yet measured.
+6. ~~**Zoom and pinch to zoom look unrealistic**~~ — v1.423.0: the zoom walks
+   the seat back at an even rate, 1 m to `REAL_ZOOM_M` (30 m); it used to
+   jump to 80 m back and 35 m up. The lens was never zoomed. Check with the
+   owner.
+7. **The flag marker should be better** (the ≈ m pin tag and the flag
+   itself). v1.423.0: on a real course the tag is a rangefinder (exact metres,
+   ↑/↓ to the green) with a thread down to the hole when near. Ask the owner
+   whether that is what they meant, or the flag itself.
+8. ~~The flag distance tag comes up too early~~ — v1.422.0 waits for the
+   camera to settle on a real course (render.js `camSettled`).
+9. ~~**Weird rotation near the flag**~~ — v1.423.3. On Sveg 1 a 1.9 m
+   miss spun at 207°/s and a 2.7 m miss lost the ball for 3.2 s. The follow
+   seat now shares the view's turn limits from rollout through aim. At the
+   defaults both putts stayed in frame at 30, 60 and 120 Hz, peaking at
+   40°/s. A drag takes over from the current angle. Keep checking chips
+   on narrow screens where part of the flight can still leave the frame.
+10. **Black screen after a while** (v1.418.4, a lob from the rough; bunker lip,
+    decor and the flag still drawn). Not reproduced headlessly: no leak, no
+    context loss seen. Ask whether it follows switching apps or locking.
+11. **Camera (in progress, the owner tunes it)**: the planned flight camera
+    and the camera panel's Real courses section (README → "The dev camera
+    panel"). The owner's sketch (v1.422.0) is what Ride the path implements:
+    behind the ball along the path, facing down it, turning into a curve
+    early, lens open in flight and closing at the landing.
+12. ~~**Putting feels finicky and firm hits fail to register compared with
+    Long Game.**~~ v1.423.4 scales the drop over the actual 150 mm opening
+    and gives the putter finer aim taps, short drags and lateral swipe error.
+    The flat 5 m centre-line window grew from 23% to 47% of putter power
+    (Long Game 54%). Keep the 22 m range, short rolls, hard lip-outs and
+    off-line misses. Recheck at both 60 and 120 Hz when tuning the cup.
+    First published with Sönnertorps GK in v1.426.1.
+    The v1.424.1 merge passed 1,554 putt checks over all 111 Home Turf holes.
+13. ~~**The turn back to a missed putt is far too slow**~~ — v1.426.2:
+    putts turn on `LONG_CAM.FLY.PUTT_TURN_MAX/ACC` (3 rad/s, 6 rad/s² in v1.426.2, 4.5 and 10 from v1.430.8 — and
+    any Home Turf shot struck within `LONG_CAM.NEAR` of the cup, a chip
+    included, turns back on them; a 180° took about 1.5 s, was 5 s), long shots keep the flight's caps.
+14. ~~**No green read on real greens**~~ — v1.427.0: `GREEN_READ_REAL`
+    scales the arrow lattice (one per ~6 m, was ~38 m). ~~**Short shots
+    stop dead**~~ — `REAL_STOP_SPEED` (0.22 m/s, was 1.3 m/s).
+    ~~**The bag clips into the ground**~~ — bag.js `groundSafe`.
+15. ~~**Aim line too wide**~~ — v1.430.2: the putt/chip preview line is
+    drawn at the ball's scale (was a 16 cm band under a 4 cm ball). The
+    shared particle bursts (the cup's pop spread ~12 m, the strike puff,
+    hard-bounce sparks) take `GROUND_FX.REAL`.
+16. ~~**Replays almost never happen on a real course**~~ — v1.430.2: a real
+    course replays a birdie or better and anything holed from 8 m
+    (`REPLAY.REAL.LONG_M`), with a life-size cup seat and chase
+    (`REPLAY.REAL`), and an eagle or better gets the celebration.
+17. ~~**Too much chrome over the course on a phone**~~ — v1.430.2: see-through
+    chips, pills, figures and flag tag, a lighter bar scrim and swipe lane,
+    the tag 20 px over the stick (was 8). (Hiding the Map pill was tried and
+    undone in v1.430.7: the phone row is a five-column grid, and Slope
+    stretched into Map's slot.)
+18. ~~**Short putts use too little of the swing.**~~ v1.430.3 gives the
+    Home Turf putter a fixed curve across all holes. On a level green the
+    flag sits at 25%, 36% and 60% of the full backswing for 1, 2 and 5 m.
+    The distance ticks include the extra drag at low speed. Tap-ins can
+    roll under half a metre. Full power and the other clubs are unchanged.
+    Chromium swipes on Sveg 1 dropped from 30 cm, 1 m, 2 m and 5 m.
+
+**Next: the rest of the real-course audit (2026-12-17).** Everything near
+the ball that was sized for the long game's 12× ball has to be checked at
+life size, gated on `G3.realHole`. Still at the long game's scale, worst
+first:
+
+- **Slow motion and a TV close-up at the cup, live** (the owner: "If you are
+  close to the hole should it switch to a bit slowed down? If you sink it a TV
+  camera close up. If you miss … see how it bounces around the hole or on the
+  flag"). `REPLAY.REAL`'s cup seat and `replay.rate` are the parts to reuse
+  for a live putt inside a few metres that can still drop.
+- **The celebration** (`celebrate.js`): fireworks four or five units high are
+  25 m over a real cup, and `replayDrop` frames them at `CELE_DIST_MIN` 4
+  units (22 m). Scale both for a real hole.
+- **Ball trails** (trails.js, the Pro Shop's): widths and lengths in long-game
+  units; a trail is wider than the ball by far.
+- **The preview's reach** (`LONG_PATH.RANGE` 1 unit ≈ 5.5 m, `SECONDS`): fine
+  for a chip, short for a real putt's read. Ask the owner.
+- **The ball's own marks**: the wake/rolling crumbs (`WAKE_STEP` 0.25 units =
+  1.4 m), divot and pitch marks if any, the hit-ground ripple.
+- **The shot tag and the pin lead** (game.js `syncPinTag`): the tag is clamped
+  under the bar when the 2.15 m stick runs off the top of a close putt view;
+  anchor it to the cloth or the cup there instead.
+- **The second row on a phone** is now see-through; if it still covers too
+  much, fold Follow and the view pill behind one toggle (the club pill stays).
 
 ## 0. Sculpted greens — Augusta-style (the owner's ask)
 

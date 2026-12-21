@@ -191,7 +191,7 @@
         closeMenu();
         closeCard();
         loadHole(at);
-        maybeShowFsPrompt();
+        if (booted) maybeShowFsPrompt();
     }
 
     /* Where a hole of this round comes from, and which world it is drawn in.
@@ -752,6 +752,7 @@
             state.course.holes[i].place.next = state.course.holes[i + 1].place.world;
         }
         var hole = state.course.holes[i];
+        if (G3.camTune && G3.camTune.forHole) G3.camTune.forHole(hole);
         state.holeIndex = i;
         state.strokes = 0;
         // Only x/z: createWorld puts the ball on top of the pad, and the tee's
@@ -823,7 +824,7 @@
         state.weather = G3.weather
             ? G3.weather.pick(ref.id, hole.estate ? 0 : ref.index, themeAt(i))
             : null;
-        R.buildHole(hole, themeAt(i), state.weather);
+        R.buildHole(hole, themeAt(i), state.weather, !booted);
         A.ambience(state.weather);
         /* A new hole is a new look at it: back to the seat behind the ball,
            and the dial straightened, whatever angle the last one was left at.
@@ -853,8 +854,13 @@
         syncSchool();
         syncMonitor();
         state.flyPending = !again;
+        // Start the introduction and its timers only once the shaders are ready.
+        if (booted) introduceHole();
+    }
+
+    function introduceHole() {
         showHoleCard();
-        holdForWorld(hole, i);
+        holdForWorld(state.world.hole, state.holeIndex);
         prepareAhead();
         maybeFly();
     }
@@ -1084,7 +1090,7 @@
         if (!sim && styleLive() === 'arc') { pressArc(); return; }
         if (needle) { pressNeedle(); return; }
         if (state.phase !== 'aim') return;
-        if (state.aim.power < C.MIN_POWER) { askForPower(); return; }
+        if (state.aim.power < minPower()) { askForPower(); return; }
         var over = deckHard(P.overdraw(state.aim.power, state.club.power));
         // A shape — or driver off the deck — has to be struck, whatever the meter says (swing.js).
         if (SW.armsShape(shapeNow(), over)) { openGate(over); return; }
@@ -1096,6 +1102,9 @@
     function strike(g) {
         if (!demo && !sim) { hintDid('swing'); hints.strokes++; }
         var b = state.world.ball;
+        // What "Again" (shotAgain) needs to strike this shot once more.
+        var snap = { x: b.x, y: b.y, z: b.z, strokes: state.strokes, club: state.club.id,
+                     yaw: state.aim.yaw, power: state.aim.power, hole: state.holeIndex, time: state.world.time };
         var frac = state.aim.power / state.club.power;
         var lie = P.surfaceUnder(state.world.hole, b.x, b.z, b.y + P.stepUp(state.world.hole));
         /* The one place a shot stops being the shot on the meter. Inside a
@@ -1104,7 +1113,7 @@
            decides — the same envelope the dice used to roll (physics.spray),
            handed to whoever was holding the club. */
         var asked = { yaw: state.aim.yaw, power: P.deliver(state.aim.power, state.club.power, extraGain(state.club)) };
-        var shot = g ? SW.apply(asked, g) : { yaw: asked.yaw, power: asked.power, spin: 0 };
+        var shot = g ? SW.apply(asked, g, realPutt()) : { yaw: asked.yaw, power: asked.power, spin: 0 };
         // A touch swing that quit on it gives distance away (swing.js `swipeRead`).
         if (g && g.weight) shot.power *= g.weight;
         // A perfect full swing with a lofted club is flushed (CONFIG.FLUSH).
@@ -1117,7 +1126,7 @@
            never under what the physics will launch, so the stroke still counts. */
         if (g && g.junk) {
             shot = { yaw: asked.yaw + g.junk.yaw, spin: 0,
-                     power: Math.max(C.MIN_POWER * 1.05, asked.power * g.junk.power) };
+                     power: Math.max(minPower() * 1.05, asked.power * g.junk.power) };
         }
         // Then the shape that was asked for on purpose, as much of it as the
         // strike delivered (swing.js `shape`) — picked on the ball, or drawn
@@ -1149,11 +1158,12 @@
         shot.bite = (shot.bite || 0) * P.lieSpin(lie && P.lieOf(lie.pad, state.world.hole));
         // A valid short putt can lose enough to tempo that launch would
         // silently reject it. Keep a weak roll after accepting the pull.
-        if (G3.realHole(state.world.hole) && state.club.id === 'putter' && state.aim.power >= C.MIN_POWER) {
-            shot.power = Math.max(C.MIN_POWER, shot.power);
+        if (realPutt() && state.aim.power >= C.REAL_PUTT.MIN_POWER) {
+            shot.power = Math.max(C.REAL_PUTT.MIN_POWER, shot.power);
         }
         if (!P.launch(state.world, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return;
         if (ask) state.world.ball.bite = shot.bite;
+        if (!sim && !demo) again = snap;
         // The range asks of every shot whether it went past the line (see
         // judgeRangeShot), and the gate is gone by the time it lands.
         state.shotOver = state.aim.power > state.club.power + 1e-9;
@@ -1164,6 +1174,7 @@
         if (g && state.course.isRange && !g.shape && !g.swipe && !g.arc && !g.needle) markGateLesson(g);
         // launch() clears the spin, so the bend goes on after it.
         state.world.spin = shot.spin || 0;
+        if (!sim && !demo && R.shotPath && G3.realHole(state.world.hole)) R.shotPath(pathOf(shot));
         if (state.course.isRange && !sim && !demo) lmLaunch(shot, g, lie);
         if (g) { sayStrike(g); showGrade(g); }
         // A shape is for one shot. Kept, it would bend the next one too — the
@@ -1176,6 +1187,17 @@
         hideHoleCard();
         state.strokes++;
         state.phase = 'rolling';
+        aimTurn = null;
+        state.rollTurnRate = 0;
+        // A putt that misses turns round on PUTT_TURN_MAX, not the flight cap.
+        /* …and so does any shot struck close to the hole on Home Turf (the
+           owner, 2026-12-18: faster rotation for the default camera close to
+           the hole when it pivots): a chip from the apron turns back to the
+           flag at the putt's pace too. */
+        var sb = state.world.ball, sh = state.world.hole;
+        state.puttTurn = !!(state.club && state.club.id === 'putter') ||
+            !!(sh && sh.cup && G3.realHole(sh) &&
+               Math.hypot(sb.x - sh.cup.x, sb.z - sh.cup.z) * G3.distance.scale(sh) < ((C.LONG_CAM || {}).NEAR || 35));
         simAcc = 0;
         // The ball's path through this shot, for the drop (penalty card).
         var tb = state.world.ball;
@@ -1199,6 +1221,56 @@
         A.putt(feel);
         state.aim.power = 0;
         syncHud();
+    }
+
+    /* The shot's whole path, flown ahead of time on a copy of the world
+       (the owner, v1.420.0: "I also assume you could pre calculate the path
+       to better know how to move the camera"). The physics is the same
+       physics with the same numbers, so the copy is the shot; render.js's
+       planned flight camera (planCam) reads it to move without lag. A
+       sample every PLAN_DT seconds of the ball's own time. */
+    var PLAN_DT = 1 / 120;
+    function pathOf(shot) {
+        var w = state.world, o = w.origin;
+        var c = P.createWorld(w.hole, { x: o.x, y: o.y, z: o.z }, w.time);
+        if (!P.launch(c, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return null;
+        c.ball.bite = w.ball.bite;
+        c.spin = w.spin;
+        var xs = [o.x], ys = [o.y], zs = [o.z], land = -1, i;
+        for (i = 0; i < 20 / PLAN_DT && !P.done(c); i++) {
+            P.advance(c, PLAN_DT, {});
+            xs.push(c.ball.x); ys.push(c.ball.y); zs.push(c.ball.z);
+            if (land < 0 && c.firstLand) land = xs.length - 1;
+        }
+        return { dt: PLAN_DT, x: xs, y: ys, z: zs, n: xs.length, land: land < 0 ? xs.length - 1 : land };
+    }
+
+    /* The camera panel's "Again": the last shot struck once more, from where
+       it was struck, with the same club, line and weight, and the stroke given
+       back, so a camera change can be watched on the same shot. The round is
+       not recorded once it has been used (devSwing). */
+    var again = null;
+    function shotAgain() {
+        if (!again || again.hole !== state.holeIndex || state.phase !== 'aim' || demo || sim) return false;
+        var w = state.world;
+        closeGate();
+        state.world = P.createWorld(w.hole, { x: again.x, y: again.y, z: again.z }, w.time);
+        R.state.lastBall.set(again.x, again.y, again.z);
+        if (R.dropTo) R.dropTo();
+        state.strokes = again.strokes;
+        state.devSwing = true;
+        var club = bag().find(function (c) { return c.id === again.club; });
+        if (club && club !== state.club) pickClub(club);
+        state.aim.yaw = again.yaw;
+        syncHud();
+        var a = again;
+        setTimeout(function () {
+            if (state.phase !== 'aim' || again !== a) return;
+            state.aim.yaw = a.yaw;
+            state.aim.power = a.power;
+            strike(null);
+        }, 900);
+        return true;
     }
 
     // What a flush adds to the pace: nothing unless the strike was judged
@@ -2271,7 +2343,7 @@
     }
 
     function loadFromPull(y) {
-        setPower(SW.swipeLoad(y - swipe.base, swipe.len) * maxPower());
+        setPower(meterPower(SW.swipeLoad(y - swipe.base, swipe.len)));
         if (tutor === TUTOR_SWING) syncTutor();
         var full = state.aim.power >= state.club.power;
         if (full !== swipe.full) { swipe.full = full; A.tick(full ? 0.9 : 0.4); }
@@ -2279,7 +2351,7 @@
 
     function onSwipeUp(e) {
         if (!swipe || e.pointerId !== swipe.id) return;
-        var pulled = state.aim.power >= C.MIN_POWER, wasNeedle = swipe.needle;
+        var pulled = state.aim.power >= minPower(), wasNeedle = swipe.needle;
         if (wasNeedle && pulled && e.type === 'pointerup') {
             endSwipe();
             startNeedle();
@@ -2342,7 +2414,7 @@
     // `upTo` is set for a backspin strike: how far back up the thumb let go.
     function swipeStrike(cross, upTo) {
         var sw = swipe;
-        if (state.aim.power < C.MIN_POWER) {
+        if (state.aim.power < minPower()) {
             endSwipe();
             askForPower();
             return;
@@ -2429,42 +2501,25 @@
         placeSwingCard();
     }
 
-    /* At the top of the course, under the topbar and the View row — whichever
-       of them reaches lower, since either can float over the stage or stand
-       above it depending on the layout. It used to sit just over the
-       controls, where on a phone it covered the bag and the foot of the
-       lane; up here it is out of the thumb's way and over sky and far
-       fairway, which is what the eye is on while the ball is in the air. */
+    /* On the swipe pad (style.css `.swing-card`): it is a child of the lane, so
+       it goes where the lane goes and there is nothing to measure. It used to
+       hang at the top of the course under the topbar, where on a phone it
+       covered the aim marker and the line the player was about to read — the
+       owner (v1.431.0): "it looks so busy and you don't see where you aiming".
+       The lane wears `carded` while it is up, which puts the pad's scale and cue
+       away; a touch on the pad is `onSwipeDown`, which puts the card away and
+       draws the scale back. */
     function placeSwingCard() {
         var card = $('swing-card');
         if (card.hidden) return;
-        var stage = $('stage').getBoundingClientRect();
-        var low = stage.top;
-        // The hole's own panel too, when it is open: it hangs off the topbar
-        // over the course, and the card used to come up underneath it.
-        ['.topbar', '#viewctl', '#hud-detail', '#lm'].forEach(function (sel) {
-            var el = document.querySelector(sel);
-            if (!el || el.hidden || !el.offsetParent) return;
-            var r = el.getBoundingClientRect();
-            if (r.height && r.bottom > low && r.bottom < stage.top + stage.height * 0.4) low = r.bottom;
-        });
-        card.style.top = Math.round(low - stage.top + 10) + 'px';
-        /* A message said while the card is up — "Water — one-stroke
-           penalty", say — goes under the card rather than across it. The
-           toast's own place is a fixed height that, on a phone, is the
-           middle of the card's rows. */
-        // Off the layout, not the screen: the card slides in from 8px up
-        // (`cardIn`), and measured mid-slide it ends short of where it lands.
-        var bottom = card.offsetTop + card.offsetHeight;
-        $('stage').style.setProperty('--card-bottom', Math.round(bottom + 8) + 'px');
-        $('stage').classList.add('card-up');
+        $('swipe').classList.add('carded');
     }
 
     function hideSwingCard() {
         clearTimeout(cardFade);
         $('swing-card').hidden = true;
         $('swing-card').classList.remove('fading');
-        $('stage').classList.remove('card-up');
+        $('swipe').classList.remove('carded');
     }
 
     /* The same, eased out rather than cut. The toast's place under the card
@@ -2475,7 +2530,6 @@
         var card = $('swing-card');
         if (card.hidden || card.classList.contains('fading')) return;
         card.classList.add('fading');
-        $('stage').classList.remove('card-up');
         cardFade = setTimeout(hideSwingCard, 400);
     }
 
@@ -2624,7 +2678,7 @@
         if (tutor === 0) return 'Hi, I’m your bag! Swipe left or right on the course to aim — the white line is where the ball starts. ' +
             'Drag up or down to look higher or lower, and pinch to zoom.';
         if (tutor === TUTOR_SWING) {
-            if (swipe && !swipe.needle && state.aim.power >= C.MIN_POWER) {
+            if (swipe && !swipe.needle && state.aim.power >= minPower()) {
                 return 'Now swipe straight back up through the line at the top — quicker than you pulled down.';
             }
             return 'Put your thumb in the swing pad and pull straight down to set the power — the ticks say how far. ' +
@@ -2884,13 +2938,10 @@
             left = lr.left - stage.left + lr.width / 2 - w / 2;
             top = lr.top - stage.top - h - 14;
         }
-        /* Never over the stroke card: a tip is that card's summary, so it
-           takes its place; a tutorial step waits under it instead. */
-        var card = $('swing-card'), floor = 70;
+        /* The stroke card is on the pad, which is where this stands over: a
+           tip is that card's summary, so it takes its place. */
+        var floor = 70;
         if (lesson) fadeSwingCard();
-        else if (!card.hidden && !card.classList.contains('fading')) {
-            floor = Math.max(floor, card.getBoundingClientRect().bottom - stage.top + 8);
-        }
         left = Math.round(Math.max(10, Math.min(stage.width - w - 10, left)));
         top = Math.round(Math.max(floor, top));
         coach.style.left = left + 'px';
@@ -2984,10 +3035,11 @@
         var club = state.club, hole = state.world.hole;
         var t = runTable(club, runKind(), shapeNow(), hole.gravity || 1, G3.longHole(hole));
         var top = maxPower(club), cap = P.lieCeiling(club, lieKind());
-        for (var i = 1; i <= RUN_STEPS; i++) {
+        var steps = t.length - 1;
+        for (var i = 1; i <= steps; i++) {
             if (t[i] >= d) {
                 var f = t[i] > t[i - 1] ? (d - t[i - 1]) / (t[i] - t[i - 1]) : 1;
-                var p = top * (i - 1 + Math.max(0, Math.min(1, f))) / RUN_STEPS;
+                var p = top * (i - 1 + Math.max(0, Math.min(1, f))) / steps;
                 return p <= cap + 1e-6 ? p : -1;
             }
         }
@@ -3010,7 +3062,7 @@
         var labelX = Math.max(34, x0 - 10);
         SCALE_AT.concat([1 + C.OVERDRAW]).forEach(function (f, i) {
             var y = sy + len * (f * club.power / top);
-            var run = laneRun(f * club.power);
+            var run = laneRun(meterPower(f * club.power / top));
             var on = y <= floor && run > 0;
             var cls = f > 1 ? ' over' : f === 1 ? ' full' : '';
             var w = f === 1 ? 9 : 6;
@@ -3030,7 +3082,7 @@
         // The flag, where the pin's distance falls on the scale.
         var b = state.world.ball, cup = hole.cup;
         var pin = powerFor(Math.sqrt((cup.x - b.x) * (cup.x - b.x) + (cup.z - b.z) * (cup.z - b.z)));
-        var flagY = pin > 0 ? sy + len * (pin / top) : -1;
+        var flagY = pin > 0 ? sy + len * meterPosition(pin) : -1;
         var flagOn = pin > 0 && flagY <= floor && !state.course.isRange;
         $('sw-flag').setAttribute('visibility', flagOn ? 'visible' : 'hidden');
         if (flagOn) {
@@ -3110,7 +3162,7 @@
     }
 
     function arcSetPower() {
-        setPower(arc.power * maxPower());
+        setPower(meterPower(arc.power));
         A.tick(0.75);
         drawArc();
         syncSwing();
@@ -3120,7 +3172,7 @@
         if (!arc) return;
         var was = arc.phase;
         SW.arcTick(arc, dt);
-        if (arc.phase === 'up') setPower(arc.pos * maxPower());
+        if (arc.phase === 'up') setPower(meterPower(arc.pos));
         if (arc.done) { finishArc(); return; }
         if (was === 'up' && arc.phase === 'down') { arcSetPower(); return; }
         drawArc();
@@ -3129,7 +3181,7 @@
     function finishArc() {
         var a = arc;
         arc = null;
-        if (state.aim.power < C.MIN_POWER) {
+        if (state.aim.power < minPower()) {
             // Set before it had climbed far enough to hit anything.
             setPower(0);
             syncStyle();
@@ -3914,6 +3966,10 @@
         return { dur: AIM_TURN_SECONDS + (maxDur - AIM_TURN_SECONDS) * k, delay: delay };
     }
 
+    function cupOrbit(h) {
+        return G3.realHole(h) && R.cam.mode === 'follow' && !R.cam.lock && C.LONG_CAM.FLY.TURN_MAX > 0;
+    }
+
     /* On a long hole, begin turning state.aim.yaw smoothly toward the cup
        while the ball is still rolling out:
        - as soon as a lofted shot lands (w.firstLand), so closing the distance
@@ -3922,6 +3978,8 @@
        - on a rolling putt near the green, as soon as it passes the flag and is
          still rolling away (overshooting). */
     function tickOvershootTurn(dt) {
+        var rate = state.rollTurnRate || 0;
+        state.rollTurnRate = 0;
         if (sim || demo || state.course.isRange || R.cam.lock) return;
         var w = state.world, h = w && w.hole;
         if (!h || !h.cup || !G3.longHole(h) || w.sunk || w.splash || w.out) return;
@@ -3942,6 +4000,13 @@
         var diff = Math.atan2(Math.sin(toCup - state.aim.yaw), Math.cos(toCup - state.aim.yaw));
         var ease = landed ? (1 - Math.pow(0.14, dt)) : 1;
         var step = Math.min(Math.abs(diff) * ease, (landed ? 1.85 : 2.1) * dt);
+        if (cupOrbit(h)) {
+            if (dt <= 0 || (look && look.live)) return;
+            var want = R.cupTurnRate(diff, rate, dt, state.puttTurn);
+            state.rollTurnRate = Math.sign(want) * Math.min(Math.abs(want), step / dt);
+            state.aim.yaw += state.rollTurnRate * dt;
+            return;
+        }
         if (step > 1e-5) state.aim.yaw += (diff >= 0 ? step : -step);
     }
 
@@ -3952,7 +4017,18 @@
         if (pitchSet === null || R.cam.pitch !== pitchSet) pitchWant = R.cam.pitch;
         var tilt = R.fitPitch ? R.fitPitch(state.world.hole, b, to, pitchWant) : R.cam.pitch;
         var tm = aimTurnTiming(to - state.aim.yaw, state.world.hole);
-        aimTurn = { from: state.aim.yaw, to: to, t: 0, dur: tm.dur, delay: tm.delay, set: state.aim.yaw,
+        // Carry a rolling turn through the stop. A fresh turn can still pause
+        // briefly so the player sees where the ball finished.
+        // Leave small adjustments (including almost pure tilt) on the
+        // usual smoothstep if its peak speed and acceleration already fit.
+        var angle = Math.abs(to - state.aim.yaw), F = R.turnLimits(state.puttTurn);
+        var orbit = cupOrbit(state.world.hole) && angle > 1e-5 &&
+            (!!state.rollTurnRate || 1.5 * angle > F.max * tm.dur ||
+             (F.acc > 0 && 6 * angle > F.acc * tm.dur * tm.dur));
+        var rate = orbit ? state.rollTurnRate || 0 : 0;
+        state.rollTurnRate = 0;
+        aimTurn = { from: state.aim.yaw, to: to, t: 0, dur: tm.dur, delay: rate ? 0 : tm.delay, set: state.aim.yaw,
+                    orbit: orbit, rate: rate,
                     pFrom: R.cam.pitch, pTo: tilt, pSet: R.cam.pitch };
     }
 
@@ -3965,14 +4041,25 @@
             dt = -aimTurn.delay;
             aimTurn.delay = 0;
         }
+        if (dt <= 0) return;
         aimTurn.t = Math.min(1, aimTurn.t + dt / (aimTurn.dur || AIM_TURN_SECONDS));
-        var e = aimTurn.t * aimTurn.t * (3 - 2 * aimTurn.t);
-        state.aim.yaw = aimTurn.set = aimTurn.from + (aimTurn.to - aimTurn.from) * e;
+        var tilt = aimTurn.t * aimTurn.t * (3 - 2 * aimTurn.t);
+        var span = aimTurn.to - aimTurn.from, e = tilt;
+        if (aimTurn.orbit) {
+            if (look && look.live) { aimTurn = null; return; }
+            var left = aimTurn.to - state.aim.yaw;
+            aimTurn.rate = R.cupTurnRate(left, aimTurn.rate, dt, state.puttTurn);
+            var remaining = left - aimTurn.rate * dt;
+            e = Math.abs(remaining) < 1e-8 ? 1 : 1 - remaining / span;
+            // A tiny amount of yaw left at rest must not snap the pitch.
+            tilt = Math.min(tilt, e);
+        }
+        state.aim.yaw = aimTurn.set = aimTurn.from + span * e;
         // The tilt gives way on its own terms: a drag up or down has hold of it.
         if (aimTurn.pSet !== null && R.cam.pitch === aimTurn.pSet) {
-            R.cam.pitch = aimTurn.pSet = pitchSet = aimTurn.pFrom + (aimTurn.pTo - aimTurn.pFrom) * e;
+            R.cam.pitch = aimTurn.pSet = pitchSet = aimTurn.pFrom + (aimTurn.pTo - aimTurn.pFrom) * tilt;
         } else aimTurn.pSet = null;
-        if (aimTurn.t >= 1) aimTurn = null;
+        if (e >= 1 && (tilt >= 1 || aimTurn.pSet === null || aimTurn.pFrom === aimTurn.pTo)) aimTurn = null;
     }
 
     /* On the green, the putter and nothing else.
@@ -4017,13 +4104,13 @@
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
             btn.classList.toggle('on', on);
         });
-        var test = hole.estate.course === 'sveg' && G3.svegRelief;
-        $('sveg-compare').hidden = !test;
-        if (test) {
-            var other = 3 - G3.svegRelief;
-            $('sveg-compare').href = '?course=sveg&hole=' + (state.holeIndex + 1) + '&relief=' + other + '&fly=0&weather=clear';
-            $('sveg-compare').textContent = 'Play this hole at ' + other + '× in a new tab';
-        }
+        // The way back to each bake's exaggerated hills (courses.js → G3.realRelief).
+        var built = G3.realRelief === 'built';
+        $('sveg-compare').hidden = false;
+        $('sveg-compare').removeAttribute('target');
+        $('sveg-compare').href = '?course=' + state.course.id + '&hole=' + (state.holeIndex + 1) +
+            '&relief=' + (built ? '1' : 'built') + '&fly=0';
+        $('sveg-compare').textContent = built ? 'Hills: as built \u00b7 switch to true height' : 'Hills: true height \u00b7 switch to as built';
     }
 
     function chooseRealBag(name) {
@@ -4192,7 +4279,7 @@
            Autoplay included, since the replay holds the frame and the walk
            waits on it, but not the demo, which has nobody watching it. After
            that, as often as anybody asks. */
-        var taped = t.kind === 'ace' && G3.replay && G3.replay.playable(G3.replay.finish(tape), hole);
+        var taped = replayWorth(hole, t.kind) && G3.replay.playable(G3.replay.finish(tape), hole);
         $('banner-replay').hidden = !taped;
         if (taped && !demo) {
             var at = state.holeIndex, course = state.course;
@@ -4226,14 +4313,21 @@
         if (!state || !state.course) return false;
         if (state.course.isRange) return true;
         var hole = state.course.holes[state.holeIndex];
-        return S.term(state.strokes, hole.par).kind === 'ace';
+        var kind = S.term(state.strokes, hole.par).kind;
+        // On a real course an ace is rare enough that an eagle or better
+        // goes off too (the owner, 2026-12-17).
+        return kind === 'ace' || (kind === 'great' && G3.realHole(hole));
     }
 
     // Will the ball that just dropped be replayed? (holeComplete's own test, asked early.)
     function aceReplayAhead() {
         if (demo || !state || state.course.isRange || !G3.replay) return false;
         var hole = state.course.holes[state.holeIndex];
-        return S.term(state.strokes, hole.par).kind === 'ace' && G3.replay.playable(tape, hole);
+        return celebrates() && replayWorth(hole, S.term(state.strokes, hole.par).kind) && G3.replay.playable(tape, hole);
+    }
+    // Will it be shown again at all (an ace, or on a real course a birdie or a long one)?
+    function replayWorth(hole, kind) {
+        return !!(G3.replay && G3.replay.worth(tape, hole, kind));
     }
 
     // The replay did not get as far as the drop: the celebration goes off now, over the real cup.
@@ -4264,7 +4358,10 @@
             struck: false,
             banner: typeof banner === 'string' ? banner : $('banner').className,
             ball: ball,
-            world: { hole: hole, ball: ball, time: ball.time, moving: false, sunk: false }
+            // `origin` for the tracer (render.js stepTracer), which reads it on
+            // a long hole: a real course's birdie putt was the first such replay.
+            world: { hole: hole, ball: ball, time: ball.time, moving: false, sunk: false,
+                     origin: { x: ball.x, y: ball.y, z: ball.z } }
         };
         R.state.lastBall.set(ball.x, ball.y, ball.z);
         $('banner').className = 'banner';
@@ -4567,7 +4664,6 @@
        course's, and that course is where you would go to play the rest. */
     function courseLabel() {
         var c = state.course;
-        if (c.id === 'sveg' && G3.svegRelief) return c.name + ' · ' + G3.svegRelief + '×';
         // Endless says which world the hole is riding through now.
         if (c.isEndless) {
             var hp = c.holes[state.holeIndex].place;
@@ -5202,7 +5298,7 @@
         var calm = state.phase === 'aim' && !state.world.moving && !R.flying() && !R.diving() &&
             !R.wipe() && !(R.replaying && R.replaying()) && !document.body.classList.contains('portal-shut');
         if (!calm) pinTagReady = false;
-        else if (!pinTagReady && R.camSettled && R.camSettled()) pinTagReady = true;
+        else if (!pinTagReady && !(aimTurn && aimTurn.orbit) && R.camSettled && R.camSettled()) pinTagReady = true;
         return pinTagReady;
     }
     function sculptedHole(h) {
@@ -5210,24 +5306,44 @@
         return h._sculpted;
     }
     function syncPinTag() {
-        if (!pinTag) pinTag = { el: $('pin-tag'), dist: $('pin-tag-dist'), text: null, w: 0, h: 0, tx: null, ty: null, turn: null };
+        if (!pinTag) pinTag = { el: $('pin-tag'), dist: $('pin-tag-dist'), rise: $('pin-tag-rise'), lead: $('pin-lead'),
+            text: null, riseText: null, real: null, w: 0, h: 0, tx: null, ty: null, turn: null, lx: null, ly: null, lh: null, leadOn: false };
         if (!pinTag.el) return;
         var hole = state && state.course && !state.course.isRange && state.course.holes[state.holeIndex];
         var p = hole && (sculptedHole(hole) || G3.longHole(hole)) && !state.world.sunk && pinTagSettled() && R.pinScreen ? R.pinScreen() : null;
-        var show = !!p && !(p.ahead && p.dist < 14 && p.x > 0 && p.x < p.w && p.y > 0 && p.y < p.h);
+        var real = !!hole && G3.realHole(hole);
+        // Close to it, on a real course, the flag is big enough to read and
+        // the tag hangs over it with its thread; elsewhere it gets out of the way.
+        var show = !!p && !(!real && p.ahead && p.dist < 14 && p.x > 0 && p.x < p.w && p.y > 0 && p.y < p.h);
         var justShown = show && !pinTagOn;
         if (show !== pinTagOn) { pinTagOn = show; pinTag.el.hidden = !show; }
-        if (!show) return;
-        var b = state.world.ball, text = G3.distance.toFlag(Math.hypot(hole.cup.x - b.x, hole.cup.z - b.z), hole);
-        var textChanged = text !== pinTag.text;
-        if (textChanged) { pinTag.text = text; pinTag.dist.textContent = text; }
+        if (!show) { pinLead(false); return; }
+        if (real !== pinTag.real) { pinTag.real = real; pinTag.el.classList.toggle('real', real); }
+        var b = state.world.ball, run = Math.hypot(hole.cup.x - b.x, hole.cup.z - b.z), text, riseText = '';
+        if (real) {
+            /* Home Turf reads like a rangefinder (the owner, v1.422.0: "The
+               flag marker which we should make better"): the metres exact,
+               and the climb or drop to the green at true height (it is
+               not shown over a bake's exaggerated hills). */
+            var m = run * C.LONG_M, up = (hole.cup.y - b.y) * C.LONG_M;
+            text = m < 10 ? m.toFixed(1) + ' m' : Math.round(m) + ' m';
+            if (G3.realRelief !== 'built' && Math.abs(up) >= 1) riseText = (up > 0 ? '\u2191' : '\u2193') + Math.round(Math.abs(up)) + ' m';
+        } else text = G3.distance.toFlag(run, hole);
+        var textChanged = text !== pinTag.text || riseText !== pinTag.riseText;
+        if (textChanged) {
+            pinTag.text = text; pinTag.dist.textContent = text;
+            if (pinTag.rise && riseText !== pinTag.riseText) { pinTag.rise.textContent = riseText; pinTag.rise.hidden = !riseText; }
+            pinTag.riseText = riseText;
+        }
         if (justShown || textChanged || !pinTag.w) {
             pinTag.w = pinTag.el.offsetWidth || 60;
             pinTag.h = pinTag.el.offsetHeight || 20;
         }
         var tw = pinTag.w, th = pinTag.h, m = 10;
         // The tag sits over the point, its arrow on it; clamped inside the screen.
-        var tx = p.x - tw / 2, ty = p.y - th - 8;
+        // Clear of the top of the stick and the cloth beside it (the owner,
+        // 2026-12-17: "a bit above the actual flag"); it was 8 px.
+        var tx = p.x - tw / 2, ty = p.y - th - 20;
         var cx = Math.max(m, Math.min(p.w - tw - m, tx)), cy = Math.max(m + 84, Math.min(p.h - th - m - 120, ty));
         if (!p.ahead) cy = p.h - th - m - 120;
         var dx = p.x - (cx + tw / 2), dy = p.y - (cy + th), turn = 0;
@@ -5241,6 +5357,21 @@
             pinTag.turn = rt;
             pinTag.el.style.setProperty('--pin-turn', rt + 'deg');
         }
+        /* No thread down to the hole any more (the owner, v1.431.0: "I don't
+           like the line down to the hole covering the real flag render"): the
+           tag is a small compass-style marker and the flag is left bare.
+           `pinLead` stays for the next person who wants one. */
+        pinLead(false);
+    }
+    function pinLead(on, x, y, h) {
+        if (!pinTag || !pinTag.lead) return;
+        if (on !== pinTag.leadOn) { pinTag.leadOn = on; pinTag.lead.hidden = !on; }
+        if (!on) return;
+        if (x !== pinTag.lx || y !== pinTag.ly) {
+            pinTag.lx = x; pinTag.ly = y;
+            pinTag.lead.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+        }
+        if (h !== pinTag.lh) { pinTag.lh = h; pinTag.lead.style.height = h + 'px'; }
     }
 
     /* The shot tag: how far that one went, carry and total, on a plate like
@@ -5267,7 +5398,7 @@
         var w = state && state.world;
         if (!w) return;
         // The next swing begun: the needle or the arc running, or a swipe pulled back.
-        var winding = !!(needle || arc) || (!!swipe && state.aim.power >= C.MIN_POWER);
+        var winding = !!(needle || arc) || (!!swipe && state.aim.power >= minPower());
         var want = !demo && !sim && !auto && !state.course.isRange && G3.longHole(w.hole) && !!w.firstLand &&
             !w.sunk && !w.splash && !w.out && !winding;
         // A new stroke, a drop or a new hole has no touchdown yet: it starts over.
@@ -5371,18 +5502,21 @@
     // `air`: measured in the long game's air (CONFIG.AIR, G3.longHole).
     function runTable(club, kind, shape, gravity, air) {
         var gain = extraGain(club), real = G3.realHole(state.world.hole);
+        // Home Turf's slow rolls sit down in the grass (physics.runOut).
+        // Include that drag in the flag marker and sample short putts more finely.
+        var putt = real && club.id === 'putter', steps = putt ? 2 * RUN_STEPS : RUN_STEPS;
         var key = club.id + '|' + club.power + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air + '|' + gain + '|' + real;
         if (runTables[key]) return runTables[key];
         var field = {
             pads: [G3.authoring.pad(-150, -20, 300, 320, 0, kind)],
-            water: [], walls: [], gravity: gravity, longGame: !!air, estate: real ? { real: true } : null,
+            water: [], walls: [], gravity: gravity, longGame: !!air, long: putt, estate: real ? { real: true } : null,
             tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 1000, y: 0 }
         };
         var top = maxPower(club), out = [], i, p, s, w;
-        for (i = 0; i <= RUN_STEPS; i++) {
-            p = top * i / RUN_STEPS;
+        for (i = 0; i <= steps; i++) {
+            p = top * i / steps;
             out.push(0);
-            if (p < C.MIN_POWER) continue;
+            if (p < (putt ? C.REAL_PUTT.MIN_POWER : C.MIN_POWER)) continue;
             s = { yaw: 0, power: P.deliver(p, club.power, gain), loft: club.loft, bite: club.bite || 0, spin: 0, topped: false };
             if (shape !== 'straight') s = SW.shape(s, shape, club.loft, club.bite, P.gravityOf(field), 0, field, p / club.power);
             w = P.createWorld(field, { x: 0, z: 0, y: G3.ballR(field) }, 0);
@@ -5396,8 +5530,9 @@
 
     // The run at a power, off the table.
     function runAt(t, power, club) {
-        var f = Math.max(0, Math.min(RUN_STEPS, power / maxPower(club) * RUN_STEPS));
-        var i = Math.min(RUN_STEPS - 1, Math.floor(f));
+        var steps = t.length - 1;
+        var f = Math.max(0, Math.min(steps, power / maxPower(club) * steps));
+        var i = Math.min(steps - 1, Math.floor(f));
         return t[i] + (t[i + 1] - t[i]) * (f - i);
     }
 
@@ -5449,7 +5584,7 @@
        hard red, and the track pulses. */
     function syncPower() {
         var club = state.club;
-        var frac = Math.max(0, state.aim.power / maxPower(club));   // of the track
+        var frac = meterPosition(state.aim.power);   // of the track
         var swing = Math.max(0, state.aim.power / club.power);      // of a full swing
         var over = swing > 1;
         var hot = swing > C.OVERSWING;
@@ -5531,7 +5666,7 @@
         var btn = $('btn-swing');
         if (!btn) return;
         var aiming = state.phase === 'aim';
-        var ready = aiming && (gate || state.aim.power >= C.MIN_POWER);
+        var ready = aiming && (gate || state.aim.power >= minPower());
         btn.textContent = gate ? 'Strike' : 'Swing';
         btn.classList.toggle('striking', !!gate);
         /* Disabled only while the stroke is somebody else's — the ball is
@@ -6043,10 +6178,18 @@
                 if (Math.abs(e.clientX - look.x) < look.slop &&
                     Math.abs(e.clientY - look.y) < look.slop) return;
                 look.live = true;
-                // Aiming the next one: the last one's card has had its turn.
-                if (state.phase === 'aim') fadeSwingCard();
+                // The automatic orbit can move between touch-down and the
+                // first real drag. Take over at the angle now on screen.
+                if (cupOrbit(state.world.hole)) {
+                    look.yaw = state.aim.yaw;
+                    look.pitch = R.cam.pitch;
+                    aimTurn = null;
+                }
+                // The card is on the pad now, out of the aim's way: it stays
+                // until the pad is touched (`onSwipeDown`).
                 look.x = e.clientX;
                 look.y = e.clientY;
+                look.fine = state.phase === 'aim' && realPutt();
             }
             if (R.cam.mode === 'flight') {
                 R.cam.flight.yaw = look.yaw - (e.clientX - look.x) * 0.006;
@@ -6054,7 +6197,11 @@
             } else {
                 // Screen-right spins the view to the right, and dragging down
                 // lifts the camera, the way pushing the ground away would.
-                state.aim.yaw = look.yaw - (e.clientX - look.x) * 0.008;
+                // A short drag lines up a putt. Beyond the first 32 px
+                // a long drag still pans at the ordinary speed.
+                var dx = e.clientX - look.x;
+                if (look.fine) dx -= Math.max(-32, Math.min(32, dx)) * (1 - C.REAL_PUTT.LINE);
+                state.aim.yaw = look.yaw - dx * 0.008;
                 if (Math.abs(e.clientX - look.x) > 12) hintDid('aim');
                 // …unless the camera is locked, in which case the sideways half of
                 // that goes into the shot and nowhere near the view. Say so.
@@ -6146,6 +6293,22 @@
         return (club || state.club).power * (1 + C.OVERDRAW);
     }
 
+    function minPower() {
+        return realPutt() ? C.REAL_PUTT.MIN_POWER : C.MIN_POWER;
+    }
+
+    // Keep simulation, preview and shot percentages in actual club power.
+    // The longer pull only belongs to the controls.
+    function meterPower(pos) {
+        if (!realPutt()) return pos * maxPower();
+        return SW.puttPower(pos / SW.markAt()) * state.club.power;
+    }
+
+    function meterPosition(power) {
+        if (!realPutt()) return power / maxPower();
+        return SW.puttPull(power / state.club.power) * SW.markAt();
+    }
+
     function setPower(v) {
         if (!state) return;
         // The club is already moving: what is loaded is what is going to be
@@ -6157,7 +6320,7 @@
     }
 
     function nudgePower(by) {
-        setPower(state.aim.power + by);
+        setPower(state.aim.power + (realPutt() ? by / 10 : by));
         // A tick on the way up, the way the drawn bow used to sound.
         if (by > 0) A.tick(Math.max(0.1, state.aim.power / state.club.power));
     }
@@ -6207,8 +6370,7 @@
 
     function nudgeAim(by) {
         if (!state || state.phase !== 'aim' || gate) return;
-        fadeSwingCard();
-        state.aim.yaw += by;
+        state.aim.yaw += by * (realPutt() ? C.REAL_PUTT.LINE : 1);
         hintDid('aim');
     }
 
@@ -6216,7 +6378,7 @@
         var track = $('power-track');
         var r = track.getBoundingClientRect();
         if (!r.width) return;
-        setPower(((e.clientX - r.left) / r.width) * maxPower());
+        setPower(meterPower((e.clientX - r.left) / r.width));
     }
 
     var powerDrag = 0;       // pointerId owning the meter, 0 when nobody is
@@ -6278,14 +6440,14 @@
         else if (e.key === 'Enter' || e.key === ' ') { shoot(); e.preventDefault(); }
     }
 
-    /* With the putter on a long hole the zoom goes much closer (the owner,
+    /* With the putter on a real course (Home Turf) the zoom goes much closer (the owner,
        v1.414.2: "you should be able to zoom in more on green with putter"), so
        a putt can be read from over the ball. Any other club puts it back. */
     var ZOOM_NEAR = 4, ZOOM_FAR = 24, ZOOM_NEAR_PUTT = 2;
-    function zoomNear() {
-        var h = state && state.world && state.world.hole;
-        return state && state.club && state.club.id === 'putter' && h && G3.longHole(h) ? ZOOM_NEAR_PUTT : ZOOM_NEAR;
+    function realPutt() {
+        return !!(state && state.club && state.club.id === 'putter' && state.world && G3.realHole(state.world.hole));
     }
+    function zoomNear() { return realPutt() ? ZOOM_NEAR_PUTT : ZOOM_NEAR; }
     function zoom(delta) {
         hintDid('zoom');
         setZoom(R.cam.dist + delta);
@@ -7107,7 +7269,7 @@
         if ($('about-dev-pill')) $('about-dev-pill').hidden = !dev;
         if ($('about-dev-box')) $('about-dev-box').hidden = !dev;
         if ($('btn-about')) $('btn-about').classList.toggle('on', dev);
-        if ($('btn-dev')) $('btn-dev').classList.toggle('on', dev);
+        // Not lit when on: it is a quiet row now, not a gold plate.
         if (!dev) closeDev();
         syncForgeChip();
     }
@@ -7176,6 +7338,8 @@
         }
         $('dev-sub').textContent = sub;
         $('dev-sub').hidden = !sub;
+        // Out of sight until it is on: five taps on About's version (onDevTap).
+        $('btn-dev').hidden = !dev;
     }
     function playForge(i) {
         closeDev();
@@ -7232,6 +7396,7 @@
         $('maps-export').hidden = true;
         $('dev-ver').textContent = 'v' + (G3.VERSION || '?') + (G3.forge.maps().length ? ' \u00B7 batch ' + G3.forge.DATA.batch : '');
         drawMaps();
+        drawTester();
         syncDevSwing();
         syncSimSpeed();
         $('dev-menu').className = 'modal show';
@@ -7246,6 +7411,25 @@
         });
     }
     function closeDev() { if ($('dev-menu')) $('dev-menu').className = 'modal'; }
+    /* The map tester: one button per untested (quality-1) real course, the
+       only way into one from the game (hiddenRaw keeps them off the picker). */
+    function drawTester() {
+        var host = $('dev-tester-list'), list = untestedCourses();
+        if (!host) return;
+        $('dev-tester').hidden = !list.length;
+        host.innerHTML = '';
+        list.forEach(function (c) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = c.name;
+            b.addEventListener('click', function () {
+                closeDev();
+                maybeAutoFullscreen();
+                newRound(c.id);
+            });
+            host.appendChild(b);
+        });
+    }
     function syncDevSwing() {
         var host = $('dev-styles'), wh = $('dev-where');
         if (!host.children.length) {
@@ -8007,7 +8191,11 @@
        play stats at the top of the course hub. */
     function drawMenuDash(save, avail) {
         if (!$('menu-dash')) return;
-        var styles = [WORLDS_GROUP].concat(G3.COURSE_GROUPS).map(function (g) {
+        /* Real courses are filed under the long game (quests, swing, stars),
+           but count as a completion category of their own here (the owner:
+           "I also want real golf as new completion category"). */
+        var realCat = G3.REAL_SHELF ? [G3.REAL_SHELF] : [];
+        var styles = [WORLDS_GROUP].concat(G3.COURSE_GROUPS, realCat).map(function (g) {
             return {
                 id: g.id, name: g.name, icon: g.icon, tint: g.tint,
                 isWorlds: g.id === WORLDS_GROUP.id,
@@ -8020,7 +8208,7 @@
 
         var totalGot = 0, totalMax = 0, mapsPlayed = 0, mapsTotal = 0, holesPlayed = 0, holesTotal = 0;
         pickables().forEach(function (o) {
-            var st = byId[o.group];
+            var st = byId[o.real && realCat.length ? realCat[0].id : o.group];
             var hp = 0, i;
             for (i = 0; i < o.holes; i++) {
                 if (S.holeRecord(save, o.key, i).plays > 0) hp++;
@@ -8061,7 +8249,7 @@
         }
         if (legHost) {
             legHost.innerHTML = styles.map(function (st) {
-                var shortName = st.id === 'long' ? 'Long' : st.name;
+                var shortName = st.id === 'long' ? 'Long' : realCat.length && st.id === realCat[0].id ? 'Real' : st.name;
                 return '<span class="mp-leg" style="--seg-tint:' + st.tint + '">' +
                     '<i class="mp-dot" aria-hidden="true"></i>' +
                     '<span class="mp-leg-name">' + shortName + '</span>' +
@@ -8204,11 +8392,19 @@
        thing: a tour hole and a six-hole course differ in what they are, not
        in how they are shown or chosen. */
     /* Only real courses taken past the pipeline (quality 2 Refined and 3
-       Hand-tuned) are on the picker; a quality-1 raw scan (Falsterbo,
-       Båstad, Halmstad) shows only in dev mode (the owner: "The auto
-       generated ones are too bad"). ?course=<id> still opens one. */
+       Hand-tuned) are on the picker, dev mode or not; a quality-1 raw scan
+       is launched only from the Dev menu's map tester (drawTester; the
+       owner: "The auto generated ones are too bad" and "Only launch
+       untested maps from within the new map tester"). */
     function hiddenRaw(c) {
-        return !!(c.real && !dev && (G3.realQuality ? G3.realQuality(c) : c.quality || 1) < 2);
+        return !!(c.real && (G3.realQuality ? G3.realQuality(c) : c.quality || 1) < 2);
+    }
+    function untestedCourses() {
+        var out = [];
+        G3.COURSE_GROUPS.forEach(function (g) {
+            G3.coursesInGroup(g.id).forEach(function (c) { if (hiddenRaw(c)) out.push(c); });
+        });
+        return out;
     }
     function pickables() {
         var save = state && state.save ? state.save : S.load(), out = [];
@@ -8230,7 +8426,7 @@
                     tint: realShelf ? realShelf.tint : g.tint,
                     tag: realShelf ? 'Real course' : g.name,
                     th: G3.THEMES[c.theme] || G3.THEMES.seaside, name: c.name, where: club ? club.place : '', blurb: c.blurb,
-                    course: c, holes: c.holes.length, par: S.coursePar(c.holes),
+                    course: c, holes: G3.holeCount(c), get par() { return S.coursePar(c.holes); },
                     best: rec.best, bestVsPar: rec.bestVsPar, played: rec.best !== null || got.got > 0,
                     got: got.got, max: got.max });
             });
@@ -8325,7 +8521,8 @@
     /* One card of the grid (and of the Real courses page): the plan of its
        first hole over its own sky, a tag in its kind's colour, its name and
        three pips. Pressing it opens its page. */
-    function pickCard(o) {
+    // `onPick`, when given, replaces opening the card's page (the Real courses map plays at once).
+    function pickCard(o, onPick) {
         var el = document.createElement('button');
         el.type = 'button';
         el.className = 'world' + (o.played ? '' : ' unfound') + (o.key === menuSuggest ? ' up-next' : '');
@@ -8339,7 +8536,7 @@
             '<span class="world-text"><span class="world-name">' + o.name + '</span>' +
             '<span class="world-meta">' + (o.holes === 1 ? 'Par ' + o.par : o.holes + ' holes') +
             starPips(o.got, o.max) + '</span></span>';
-        el.addEventListener('click', function () {
+        el.addEventListener('click', onPick || function () {
             menuPick = o.key;
             drawCourses();
             drawPlans();
@@ -8482,10 +8679,10 @@
         head.innerHTML = '<span class="rm-kicker">Real courses \u00b7 Sweden</span>' +
             '<b class="rm-title">Play the real thing</b>' +
             '<p class="rm-lede">Real clubs on their real ground, from laser scans. The icon on each says how far it has been ' +
-            'taken, from untested raw scans to hand-tuned courses. Pick a club on the map, then a course. More are on the way.</p>' +
+            'taken, from refined to hand-tuned. Pick a club on the map, then tap a course to play it. More are on the way.</p>' +
             '<span class="rm-sum">' + pinned + (pinned === 1 ? ' club' : ' clubs') + ' \u00b7 ' + holes + ' holes \u00b7 ' +
             '<b>\u2605 ' + got + '/' + max + '</b></span>' +
-            '<span class="rm-legend">' + [1, 2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
+            '<span class="rm-legend">' + [2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
         host.appendChild(head);
 
         var body = document.createElement('div');
@@ -8515,10 +8712,12 @@
             grid.className = 'world-grid rm-courses';
             grid.setAttribute('role', 'list');
             e.courses.forEach(function (o) {
-                var card = pickCard(o);
-                // The course's page opens at the top of the dialog.
-                card.addEventListener('click', menuTop);
-                grid.appendChild(card);
+                /* A course here starts at once, on its first tee: the map
+                   already says what the course's page would (the owner,
+                   v1.422.1: "many clicks to go into a real course map, perhaps
+                   skip one klick"). The Long game shelf still opens the page,
+                   for starting on a later hole. */
+                grid.appendChild(pickCard(o, function () { takeCourse(o.key, 0); }));
             });
             sec.appendChild(grid);
             list.appendChild(sec);
@@ -10198,7 +10397,7 @@
         document.body.classList.add('demo');
         $('demo').hidden = false;
         demoRound();
-        warmTour();
+        if (booted) warmTour();
     }
 
     /* One hole at a time, out of any course, a different kind of golf from
@@ -10427,6 +10626,8 @@
         // round the ball it stands from there is the view dial's business
         // (R.cam.view), and the renderer puts the two together.
         R.cam.yaw = state.aim.yaw;
+        R.cam.cupOrbit = !!(state.rollTurnRate || (aimTurn && aimTurn.orbit));
+        R.cam.puttTurn = R.cam.cupOrbit && !!state.puttTurn;
         // One object, refilled: the renderer reads it within the call and the
         // preview compares its fields against the last frame's, so handing it a
         // fresh literal every frame was sixty allocations a second for nothing.
@@ -10469,7 +10670,7 @@
         /* The club on its way back — the swipe pulled, or the needle or the
            arc running — is the camera's cue to get into place for the shot
            (render.js → setWindup). A press with nothing loaded is not. */
-        if (R.setWindup) R.setWindup(state.phase === 'aim' && !!(swipe || needle || arc) && state.aim.power >= C.MIN_POWER);
+        if (R.setWindup) R.setWindup(state.phase === 'aim' && !!(swipe || needle || arc) && state.aim.power >= minPower());
         var interp = state.phase === 'rolling' && prevBall.on && simAcc > 1e-6 &&
             !state.world.warping && !state.world.ride;
         var ib = state.world.ball, ix = ib.x, iy = ib.y, iz = ib.z;
@@ -10499,6 +10700,7 @@
             if (R.liveWanted && G3.backdrop && G3.backdrop.warm) {
                 try { G3.backdrop.warm(); } catch (e) { /* the world's own build will say */ }
             }
+            G3.loadStage(5, 'Tee time!');
             hideLoader();
         }
 
@@ -10524,21 +10726,26 @@
        the first thing anybody sees the game, whichever screen boot() chose. */
     var loaderGone = false;
 
-    /* The curtain's own way out. It lifts off the first frame drawn, so a
-       first frame that throws — or a machine so slow to compile that it never
-       comes — left the plate up for good, with the one thing that would say
-       why (the console) behind it and nothing on the page to say anything was
-       wrong. Twenty seconds is past any honest cold start; after it the page
-       is shown as it stands, and a game that is merely slow carries on
-       underneath. */
-    setTimeout(function () {
-        if (loaderGone) return;
-        if (window.console && console.warn) console.warn('Rift Golf: no first frame after 20 s, lifting the loading screen anyway');
-        hideLoader();
-    }, 20000);
+    // A task after the frame gives the browser a chance to paint the new
+    // label before the next synchronous stretch of setup.
+    function loadingStep(step, text) {
+        G3.loadStage(step, text);
+        return new Promise(function (resolve) {
+            requestAnimationFrame(function () { setTimeout(resolve, 0); });
+        });
+    }
+
+    // No shot or demo exit can replace the scene between shader passes.
+    function blockDuringBoot(event) {
+        event.stopImmediatePropagation();
+    }
+    var bootEvents = ['pointerdown', 'keydown', 'wheel'];
+    var loaderTimer;
 
     function hideLoader() {
         loaderGone = true;
+        clearTimeout(loaderTimer);
+        bootEvents.forEach(function (type) { window.removeEventListener(type, blockDuringBoot, true); });
         var el = $('loader');
         if (!el) return;
         el.classList.add('gone');
@@ -12045,9 +12252,14 @@
         }
     }
 
-    function boot() {
+    async function boot() {
+        bootEvents.forEach(function (type) { window.addEventListener(type, blockDuringBoot, true); });
         var q = params();
-        if (q.course === 'sveg' && (q.relief === '1' || q.relief === '2')) G3.svegRelief = +q.relief;
+        // Real-course hill height: ?relief=1|built switches it and is remembered.
+        try {
+            if (q.relief === '1' || q.relief === 'built') localStorage.setItem('g3-real-relief', q.relief);
+            if (localStorage.getItem('g3-real-relief') === 'built') G3.realRelief = 'built';
+        } catch (e) { if (q.relief === 'built') G3.realRelief = 'built'; }
         try { if (localStorage.getItem(REAL_BAG_KEY) === 'scratch') G3.realBag = 'scratch'; } catch (e) { /* default */ }
         ['bogey', 'scratch'].forEach(function (name) {
             $('bag-' + name).addEventListener('click', function () { chooseRealBag(name); });
@@ -12058,6 +12270,7 @@
             hideLoader();
             return;
         }
+        await loadingStep(1, 'Warming up the range');
         try {
             R.init(canvas);
         } catch (e) {
@@ -12073,6 +12286,7 @@
             return;
         }
 
+        await loadingStep(2, 'Laying the fairway');
         canvas.addEventListener('pointerdown', onDown);
         canvas.addEventListener('pointermove', onMove);
         canvas.addEventListener('pointerup', onUp);
@@ -12302,13 +12516,6 @@
         $('btn-pad').addEventListener('click', function () { movePad(); });
         syncPadNow();
         $('swipe').addEventListener('pointerdown', onSwipeDown);
-        // The swing card is read, then tapped away (showSwingCard). Taken here
-        // so the tap does not also land on the course and turn the aim.
-        $('swing-card').addEventListener('pointerdown', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            hideSwingCard();
-        });
         $('swipe').addEventListener('pointermove', onSwipeMove);
         $('swipe').addEventListener('pointerup', onSwipeUp);
         $('swipe').addEventListener('pointercancel', onSwipeUp);
@@ -12725,8 +12932,17 @@
                well be the round the menu is offering first: a showcase, the
                same one leaving the demo deals. */
             newJourney();
-            openMenuArriving();
         }
+
+        await loadingStep(3, 'Lighting the green');
+        await R.warmPrograms(function (done, total) {
+            G3.loadStage(3, 'Lighting the green', done, total);
+        });
+        await loadingStep(4, 'Drawing the first hole');
+        introduceHole();
+        maybeShowFsPrompt();
+        if (demo) warmTour();
+        else if (!q.course) openMenuArriving();
 
         // The course inspector (debug.js), which installs its own key and
         // pointer handling and draws nothing until it is switched on.
@@ -12752,13 +12968,26 @@
         // The idle clock starts at the door, not at zero: a page that has just
         // loaded has been sitting there for no time at all.
         noteActivity();
+        // Preserve the escape hatch for a first frame that throws. A
+        // slow shader compile alone must never expose a half-built hole.
+        loaderTimer = setTimeout(function () {
+            console.warn('Rift Golf: no first frame after 20 s');
+            hideLoader();
+        }, 20000);
         raf = requestAnimationFrame(loop);
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-    else boot();
+    // The optional world module follows the classic deferred scripts.
+    // Wait for it even though readyState is already "interactive".
+    document.addEventListener('DOMContentLoaded', function () {
+        boot().catch(function (error) {
+            console.error('Rift Golf: startup failed', error);
+            hideLoader();
+        });
+    });
 
     G3.game = {
+        shotAgain: shotAgain,
         newRound: newRound,
         restartHole: restartHole,
         pickClub: pickClub,

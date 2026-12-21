@@ -207,6 +207,22 @@ body.compact-ui button.chip, body.compact-ui a.chip {
 
 body.compact-ui button.chip:hover, body.compact-ui a.chip:hover { background: var(--ov-hot); }
 
+/* On a phone the chrome over the course is see-through (the owner,
+   2026-12-17: "reduce the size of the UI elements a bit on mobile as it's
+   covering a large part of the screen … transparent buttons"): the bar's
+   chips, the camera pills and the figures. A lit chip keeps its accent. */
+@media (max-width: 640px), (pointer: coarse) {
+    body.compact-ui { --ov-bg: rgba(24, 27, 19, 0.42); --ov-border: rgba(222, 211, 176, 0.1); --ov-shadow: none; }
+    body.compact-ui .pill, body.compact-ui button.chip, body.compact-ui a.chip, body.compact-ui .stage-hud {
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    }
+    body.compact-ui .pill-sm { padding: 0.26rem 0.5rem; }
+    /* The shadow is for chips over the course; the ☰ panel is solid and its
+       big labels read as smudged with it (the owner, v1.430.7). */
+    body.compact-ui .topbar-menu button.chip, body.compact-ui .topbar-menu a.chip { text-shadow: none; }
+}
+
+
 /* ── scoreboard ─────────────────────────────────────────────────────────── */
 
 .scoreboard {
@@ -731,7 +747,7 @@ body.bag-right .controls { padding-left: 0; padding-right: min(26%, 220px); }
 .picker:not(.show) .picker-inspect { pointer-events: none; }
 
 /* The flag's distance tag is about the hole, which the open bag covers. */
-body.picker-open .pin-tag { visibility: hidden; }
+body.picker-open .pin-tag, body.picker-open .pin-lead { visibility: hidden; }
 
 /* The faded view controls' children turn pointer events back on for
    themselves, so the invisible pill caught the press meant for Inspect on
@@ -1972,8 +1988,47 @@ body.demo .stage .replay-tag { display: none; }
     transform: rotate(var(--pin-turn, 0deg));
     transform-origin: 50% -9px;
 }
-.pin-tag-flag { font-size: 0.85rem; }
+/* See-through, so the flag and the green behind it still read (the owner,
+   2026-12-17: "the flag guide be transparent as well"). */
+.pin-tag { background: rgba(24, 27, 19, 0.34); border-color: rgba(214, 168, 66, 0.45); box-shadow: none; }
+/* A compass bearing rather than a sign (the owner, v1.431.0: "smaller but
+   clear … a subtle compass style instead of a real life marker"): the metres
+   on a small pill, no flag glyph, a short point that turns towards the flag. */
+#pin-tag .pin-tag-flag { display: none; }
+#pin-tag { padding: 0.08rem 0.38rem; font-size: 0.64rem; gap: 0.2rem; border-radius: 999px; }
+#pin-tag::after { bottom: -4px; margin-left: -3px; border-width: 3px 3px 0; transform-origin: 50% -7px; }
 .pin-tag-dist { color: var(--ink); }
+/* Home Turf reads like a rangefinder (game.js → syncPinTag): the metres
+   exact and a size up, then the climb or drop to the green. */
+#pin-tag.real { font-size: 0.68rem; padding: 0.1rem 0.42rem; }
+.pin-tag.real .pin-tag-dist { font-variant-numeric: tabular-nums; }
+.pin-tag-rise { color: var(--ink); opacity: 0.7; font-size: 0.58rem; font-weight: 500; }
+.pin-tag-rise[hidden] { display: none; }
+/* …and, once the green is near enough for the line to be longer than the
+   tag's point, a thread from the tag down to the hole with a ring on it. */
+.pin-lead {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 4;
+    width: 1px;
+    height: 0;
+    pointer-events: none;
+    background: var(--accent);
+    opacity: 0.75;
+}
+.pin-lead[hidden] { display: none; }
+.pin-lead::after {
+    content: '';
+    position: absolute;
+    left: -4px;
+    bottom: -4px;
+    width: 9px;
+    height: 9px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+}
 /* The shot tag (game.js → syncShotTag): the same plate over the ball, carry
    and total, from touchdown until a while after it stops. */
 .shot-tag { gap: 0.3rem; }
@@ -4974,9 +5029,11 @@ body.compact-ui .picker { padding-top: 52px; }
     /* A light grey panel, so the place to swipe is somewhere you can see
        rather than somewhere you have to remember — but faint (the owner,
        v1.168.3: "a bit more subtle", and again v1.176.2), so the hole still
-       reads through it. Five points more solid since v1.357.1 (the owner). */
-    background: rgba(18, 20, 14, 0.11);
-    border: 1px dashed rgba(232, 225, 203, 0.16);
+       reads through it. Five points more solid in v1.357.1 (the owner), and
+       fainter again in v1.430.2, when the owner asked for less chrome over
+       the course on a phone. */
+    background: rgba(18, 20, 14, 0.06);
+    border: 1px dashed rgba(232, 225, 203, 0.12);
     border-radius: 6px;
     box-shadow: none;
     touch-action: none;
@@ -5416,36 +5473,42 @@ body.lane-swing .swipe-hint {
 
 /* ── the swing card ─────────────────────────────────────────────────────── */
 
-/* At the top of the course, across the stage, and big enough to read from
-   arm's length: the swipe drawn small, the grade, and one line per thing read
-   — each with a bar for how clean that part was and the words for why. It is
-   the one thing on screen that says *why*, so it stays until tapped. game.js
-   `placeSwingCard` sets `top` from the topbar and the View row.
-
-   No plate behind it. It sat on a near-black slab that the owner found did
-   not belong on the course, and over the controls, where it covered the bag.
-   Now it is drawn straight on the scene: chalk ink with a hard dark drop under
-   every letter (a shadow, not a glow — offset, no spread) and bars on a dark
-   track, which reads on sky and turf alike without hiding either. */
+/* On the swipe pad, not over the course (the owner, v1.431.0: "it looks so
+   busy and you don't see where you aim … put it on the swipe pad, and when you
+   touch it you change to the swipe"). The pad is the one panel that is not the
+   hole, so the feedback can be as full as it likes there and the top of the
+   screen — the aim marker, the flag, the line — stays clear. The card is the
+   pad's content for as long as it is up: the swipe drawn small, the grade, and
+   one line per thing read, each with a bar for how clean that part was and the
+   words for why. It takes no presses (`pointer-events: none`), so a touch on
+   it is a touch on the pad: `onSwipeDown` puts the card away and starts the
+   next swing, which is the whole "tap to close". It stands on the pad's floor
+   and grows upward, so a short pad on a landscape phone loses the flag's sky
+   rather than the grade. */
 .swing-card {
     position: absolute;
-    left: 50%;
-    top: 96px;
-    transform: translateX(-50%);
-    width: min(calc(100% - 24px), 440px);
+    left: 0;
+    right: 0;
+    bottom: 0;
     box-sizing: border-box;
     display: flex;
-    gap: 0.7rem;
+    gap: 0.5rem;
     align-items: flex-start;
-    padding: 0.2rem 0.25rem;
-    line-height: 1.3;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    z-index: 6;
+    padding: 0.4rem 0.45rem 0.35rem;
+    line-height: 1.25;
+    pointer-events: none;
+    z-index: 2;
     color: #f3ecd6;
+    border-radius: 6px;
+    background: linear-gradient(to top, rgba(14, 16, 11, 0.78), rgba(14, 16, 11, 0.62));
+    box-shadow: inset 0 0 0 1px rgba(232, 225, 203, 0.14);
     text-shadow: 0 1px 0 rgba(10, 12, 8, 0.9), 0 1px 3px rgba(10, 12, 8, 0.75);
 }
+/* The pad's own scale, cue and idle arrow are for pulling; while the card is up
+   they would be drawn through it, and a touch swaps one for the other. */
+.swipe.carded .swipe-svg,
+.swipe.carded .swipe-cue,
+.swipe.carded .hint-swing { visibility: hidden; }
 .swing-card[hidden] { display: none; }
 /* On the range with the launch monitor open, the card would sit on top of
    it (the owner's phone: "lot of overlaps"); the panel has the same numbers
@@ -5458,16 +5521,16 @@ body.lane-swing .swipe-hint {
     pointer-events: none;
 }
 @keyframes cardIn {
-    from { opacity: 0; transform: translate(-50%, -8px); }
-    to { opacity: 1; transform: translate(-50%, 0); }
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 /* The swipe as it was drawn: the line that says why the ball went where it
    did, so it is the biggest thing on the card after the grade. With no plate
    behind it, every stroke carries its own dark casing to stand off the scene. */
 .sc2-svg {
     flex: none;
-    width: 64px;
-    height: 106px;
+    width: 46px;
+    height: 76px;
     margin-top: 0.15rem;
     overflow: visible;
 }
@@ -5487,18 +5550,18 @@ body.lane-swing .swipe-hint {
 .sc2-svg.bad .sc2-end { fill: #e0735c; }
 .sc2-body { min-width: 0; flex: 1 1 auto; position: relative; }
 .sc2-close {
-    position: absolute;
-    top: 0.35rem;
-    right: 0;
-    font-size: 0.66rem;
-    letter-spacing: 0.04em;
-    color: rgba(243, 236, 214, 0.75);
+    display: block;
+    margin-top: 0.3rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgba(243, 236, 214, 0.6);
 }
 .sc2-grade {
     display: block;
     font-family: 'Barlow Semi Condensed', sans-serif;
     font-weight: 800;
-    font-size: 1.45rem;
+    font-size: 1.15rem;
     line-height: 1.1;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -5514,17 +5577,24 @@ body.lane-swing .swipe-hint {
     list-style: none;
     margin: 0.25rem 0 0;
     padding: 0;
-    display: grid;
-    grid-template-columns: auto 4.6rem minmax(0, 1fr);
-    column-gap: 0.55rem;
-    row-gap: 0.2rem;
-    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
 }
-.sc2-rows li { display: contents; font-size: 0.86rem; }
-.sc2-rows b { font-weight: 700; font-size: 0.86rem; color: #f3ecd6; }
+/* The pad is narrow, so a reading is two lines: its name and its bar, then the
+   words under them at the full width of the column. */
+.sc2-rows li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.45rem;
+    row-gap: 0.02rem;
+    align-items: center;
+    font-size: 0.8rem;
+}
+.sc2-rows b { font-weight: 700; font-size: 0.8rem; color: #f3ecd6; }
 /* Wrapped, not cut: the line that says why the ball curved is the point of
    the card, and on a phone it ran off the end as "Pull slice. Started l…". */
-.sc2-rows span { font-size: 0.84rem; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+.sc2-rows span { grid-column: 1 / -1; font-size: 0.74rem; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
 .sc2-bar {
     position: relative;
     display: block;
@@ -5764,27 +5834,21 @@ body.lane-swing .swipe-hint {
 
 /* ── a phone after the swing ────────────────────────────────────────────── */
 
-/* A message said while the stroke card is up goes under the card, not across
-   its rows (game.js `placeSwingCard` measures where the card ends). An id, to
-   outrank the compact layout's fixed heights; not while the card itself has
-   stepped aside for a replay or the club picker. */
-#stage.card-up:not(.replaying):not(.picker-open) .toast { top: var(--card-bottom, 166px); }
-
 /* On a phone the card was most of the top half of the course: a 64×106 swipe,
    a 1.45rem grade and three 0.86rem rows on a screen 360 pixels wide. The
    same card a size down still reads at arm's length and gives the flag back. The swipe
    is the exception: at 38×64 the owner could not see which way a 2° pull
    went (v1.390.6), so it stays at the old desktop size. */
 @media (pointer: coarse) and (max-width: 600px) {
-    body.compact-ui .swing-card { gap: 0.5rem; width: min(calc(100% - 20px), 400px); }
-    body.compact-ui .sc2-svg { width: 52px; height: 86px; }
-    body.compact-ui .sc2-grade { font-size: 1.1rem; }
-    body.compact-ui .sc2-close { top: 0.15rem; font-size: 0.6rem; }
-    body.compact-ui .sc2-rows { grid-template-columns: auto 3.4rem minmax(0, 1fr); column-gap: 0.45rem; row-gap: 0.1rem; margin-top: 0.15rem; }
+    body.compact-ui .swing-card { gap: 0.4rem; padding: 0.3rem 0.35rem 0.25rem; }
+    body.compact-ui .sc2-svg { width: 40px; height: 66px; }
+    body.compact-ui .sc2-grade { font-size: 1rem; }
+    body.compact-ui .sc2-rows { gap: 0.2rem; margin-top: 0.15rem; }
     body.compact-ui .sc2-rows li,
-    body.compact-ui .sc2-rows b { font-size: 0.76rem; }
-    body.compact-ui .sc2-rows span { font-size: 0.74rem; }
+    body.compact-ui .sc2-rows b { font-size: 0.74rem; }
+    body.compact-ui .sc2-rows span { font-size: 0.7rem; }
     body.compact-ui .sc2-bar { height: 6px; }
+}
 }
 
 /* The View row, opened on a phone, was a 44px-tall band of five controls
@@ -6740,7 +6804,6 @@ body.lane-swing .swipe-hint {
     .menu-sec span { font-size: 0.74rem; }
     .menu-new { font-size: 0.8rem; margin-bottom: 0.55rem; }
 }
-}
 
 /* The tabs are one row of named chips; on a phone the row scrolls sideways
    rather than shrinking its names away or stacking four deep over the grid. */
@@ -6886,13 +6949,10 @@ body.lane-swing .swipe-hint {
 /* On a card's page the plans are the page, never folded away. */
 .compact-ui .menu-detail .cc-holes { display: grid; max-height: none; opacity: 1; padding: 0; overflow: visible; pointer-events: auto; }
 
-/* ── the loading screen ───────────────────────────────────────────────────
-
-   A plate over the whole page until the course has drawn its first frame
-   (game.js → hideLoader). A ball chips, bounces twice, runs out and drops,
-   on a loop — the only thing that moves, in the clubhouse's own inks. With
-   less motion asked for it stands still on the green. */
+/* The loading screen stays up until the first course frame (game.js).
+   Only transform and opacity animate, on small layers outside the SVG. */
 .loader {
+    --shot: 2.5s;
     position: fixed;
     inset: 0;
     z-index: 5000;
@@ -6900,90 +6960,138 @@ body.lane-swing .swipe-hint {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
-    padding: 16px;
-    background: linear-gradient(180deg, var(--bg-2) 0%, var(--bg-1) 100%);
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
     color: var(--ink);
-    transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+    transition: opacity 0.4s ease, visibility 0s linear 0.4s;
 }
 
 .loader.gone { opacity: 0; visibility: hidden; pointer-events: none; }
-.loader.gone *,
-.loader.gone *::before,
-.loader.gone *::after { animation-play-state: paused !important; }
 
-.ld-scene { width: min(320px, 78vw); height: auto; overflow: visible; }
-.ld-ground { fill: #3c4a2a; }
-.ld-cup { fill: #0b0c08; }
-.ld-pole { stroke: var(--ink-dim); stroke-width: 1.4; stroke-linecap: round; }
+.ld-scene {
+    position: relative;
+    width: min(380px, 86vw, 94vh);
+    aspect-ratio: 320 / 170;
+    color: var(--ink);
+}
+.ld-scene > svg:first-child { display: block; width: 100%; }
 .ld-flag {
-    fill: var(--accent);
-    transform-origin: 152.6px 26.5px;
-    animation: ld-wave 1.4s ease-in-out infinite alternate;
+    position: absolute;
+    left: 83.125%;
+    top: 36%;
+    width: 10%;
+    height: 11%;
+    background: var(--gold);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    transform-origin: left;
+    animation: ld-wave 0.8s ease-in-out infinite alternate;
 }
-.ld-ball { fill: var(--ink); }
-.ld-shadow { fill: rgba(0, 0, 0, 0.4); }
-
-.ld-ball-x { animation: ld-x 2.8s infinite; }
-.ld-ball-y { animation: ld-y 2.8s infinite; }
-.ld-shadow { animation: ld-shadow 2.8s infinite; }
-
-@keyframes ld-x {
-    0%   { transform: translateX(0); opacity: 0; animation-timing-function: cubic-bezier(0.25, 0.6, 0.5, 1); }
-    4%   { opacity: 1; }
-    62%  { transform: translateX(118px); animation-timing-function: ease-out; }
-    74%  { transform: translateX(126px); opacity: 1; }
-    86%  { transform: translateX(126px); opacity: 1; }
-    92%, 100% { transform: translateX(126px); opacity: 0; }
-}
-
-@keyframes ld-y {
-    0%   { transform: translateY(0); animation-timing-function: ease-out; }
-    20%  { transform: translateY(-38px); animation-timing-function: ease-in; }
-    38%  { transform: translateY(0); animation-timing-function: ease-out; }
-    46%  { transform: translateY(-11px); animation-timing-function: ease-in; }
-    54%  { transform: translateY(0); animation-timing-function: ease-out; }
-    58%  { transform: translateY(-3px); animation-timing-function: ease-in; }
-    62%  { transform: translateY(0); }
-    74%  { transform: translateY(0); animation-timing-function: ease-in; }
-    80%, 100% { transform: translateY(9px); }
-}
-
-@keyframes ld-shadow {
-    0%, 72%  { opacity: 1; }
-    76%, 100% { opacity: 0; }
-}
-
 @keyframes ld-wave {
-    from { transform: skewY(-4deg) scaleX(1); }
-    to   { transform: skewY(5deg) scaleX(0.9); }
+    from { transform: skewY(-5deg) scaleX(1); }
+    to   { transform: skewY(6deg) scaleX(0.84); }
 }
 
+/* The track runs from tee (40,123) to cup (264,123) in the 320×170
+   drawing. Moving the entire track in x and its child in y keeps the
+   two rates independent. The ball is 12 units across. */
+.ld-shot {
+    position: absolute;
+    left: 10.625%;
+    top: 68.824%;
+    width: 70%;
+    height: 7.059%;
+    animation: ld-x var(--shot) linear infinite;
+    will-change: transform;
+}
+.ld-ball {
+    display: block;
+    width: 5.357%;
+    height: 100%;
+    background: #fffbec;
+    border-radius: 50%;
+    box-shadow: inset -1px -2px #c7c3ae;
+    animation: ld-y var(--shot) infinite;
+    will-change: transform, opacity;
+}
+@keyframes ld-x {
+    0%, 6% { transform: translateX(0); }
+    46% { transform: translateX(70.98%); }
+    65% { transform: translateX(87.5%); }
+    75% { transform: translateX(93.75%); }
+    86%, 100% { transform: translateX(100%); }
+}
+@keyframes ld-y {
+    0% { transform: scale(0); opacity: 0; }
+    6%, 46%, 65% { transform: translateY(0); opacity: 1; animation-timing-function: cubic-bezier(.33,.67,.67,1); }
+    26% { transform: translateY(-766.67%); animation-timing-function: cubic-bezier(.33,0,.67,.33); }
+    55.5% { transform: translateY(-175%); animation-timing-function: cubic-bezier(.33,0,.67,.33); }
+    70% { transform: translateY(-54%); animation-timing-function: cubic-bezier(.33,0,.67,.33); }
+    75%, 86% { transform: translateY(0); opacity: 1; }
+    90%, 100% { transform: translateY(60%) scale(0); opacity: 0; }
+}
+.ld-burst {
+    position: absolute;
+    left: 73.125%;
+    top: 58.235%;
+    width: 18.75%;
+    color: var(--gold);
+    opacity: 0;
+    animation: ld-burst var(--shot) ease-out infinite;
+}
+@keyframes ld-burst {
+    0%, 87% { opacity: 0; transform: scale(.35); }
+    90% { opacity: 1; }
+    100% { opacity: 0; transform: scale(1.35); }
+}
 .ld-title {
-    margin: 0.4rem 0 0;
-    font-size: 1.6rem;
+    margin: 0.25rem 0 1.25rem;
+    font-size: clamp(1.7rem, 5vh, 2.5rem);
     font-weight: 800;
-    letter-spacing: 0.02em;
+    letter-spacing: -0.02em;
     line-height: 1;
 }
-.ld-title span { color: var(--accent); }
-
-.ld-note {
-    margin: 0;
-    font-size: 0.85rem;
-    color: var(--ink-dim);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+.ld-title span { color: var(--gold); }
+.ld-meter { width: min(300px, 80vw); }
+.ld-track {
+    height: 5px;
+    background: #414532;
+    border-radius: 2px;
+    overflow: hidden;
+    mask-image: repeating-linear-gradient(to right, black 0 calc(20% - 2px), transparent calc(20% - 2px) 20%);
 }
-
-.ld-dots i { font-style: normal; animation: ld-dot 1.2s infinite; }
-.ld-dots i:nth-child(2) { animation-delay: 0.2s; }
-.ld-dots i:nth-child(3) { animation-delay: 0.4s; }
-@keyframes ld-dot { 0%, 60%, 100% { opacity: 0.2; } 30% { opacity: 1; } }
-
+#ld-fill {
+    height: 100%;
+    background: var(--gold);
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 0.14s ease-out;
+}
+.ld-note {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    margin-top: 0.55rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+}
+#ld-count {
+    color: var(--ink-dim);
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+}
+#ld-percent a { color: inherit; }
+@media (max-width: 360px) {
+    .ld-note { gap: 0.35rem; font-size: 0.75rem; }
+    #ld-count { font-size: 0.72rem; }
+}
+#ld-percent { margin-left: auto; color: var(--gold); }
 @media (prefers-reduced-motion: reduce) {
-    .ld-ball-x, .ld-ball-y, .ld-shadow, .ld-flag, .ld-dots i { animation: none; }
-    .ld-ball-x { transform: translateX(110px); }
+    .ld-shot, .ld-ball, .ld-flag, .ld-burst { animation: none; }
+    .loader, #ld-fill { transition: none; }
 }
 
 /* Secret flight mode: free-fly camera pad at the bottom of the stage while
@@ -8033,7 +8141,9 @@ body.flight-mode .controls { display: none; }
 
 /* ── the forge (dev mode): the batch of new maps and the form after each ──
    Played on a phone, so every choice is a thumb-sized button. */
-.topbar-menu button.chip.tm-dev { display: flex; align-items: center; font-size: 1.1rem; padding: 0.85rem 1rem; font-weight: 700; }
+.topbar-menu button.chip.tm-dev, .topbar-menu a.chip.tm-leave { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; padding: 0.6rem 1rem; font-weight: 600; }
+.topbar-menu button.chip.tm-dev { opacity: 0.7; }
+.topbar-menu button.chip.tm-dev[hidden] { display: none; }
 .tm-dev .tm-dev-sub { margin-left: auto; font-size: 0.78rem; font-weight: 500; opacity: 0.8; }
 .tm-dev .tm-dev-sub[hidden] { display: none; }
 #forge-form .modal-inner, #dev-menu .modal-inner { max-width: 34rem; }
@@ -8527,3 +8637,68 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
 .rm-club-meta .rq-name { color: inherit; font-size: inherit; }
 .md-quality { display: flex; align-items: baseline; gap: 0.1rem; margin: -0.2rem 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--ink-dim); }
 .md-quality .rq-name { color: var(--ink); font-weight: 600; margin-right: 0.45em; white-space: nowrap; }
+
+/* ── The menu on a phone, compacted ─────────────────────────────────────
+   The owner: "compact this a bit so you can see more of the start buttons
+   without scrolling. Hide things not needed under submenus and have a bit
+   less margin/padding." So on a phone: a thinner frame round the dialog;
+   career stats as one line of stars beside the bar, over the shop row (the
+   legend and maps played are already in Stats, per kind); the quest card's
+   kicker, tally and All stages on one row (its "Stage 22 of 47" is what the
+   button under it says); the doors without their blurbs; no "Start playing"
+   heading over the one thing there is to start. Last in the sheet so it
+   wins over the phone rules above. */
+@media (max-width: 30rem) {
+    #menu { padding: 0.35rem; }
+    #menu .modal-inner { padding: 0.75rem 0.8rem; max-height: calc(100vh - 0.7rem); max-height: calc(100dvh - 0.7rem); }
+    #menu .modal-actions { bottom: -0.75rem; margin: 0.75rem -0.8rem -0.75rem; padding: 0.45rem 0.8rem; }
+    #menu-close { min-height: 40px; padding-top: 0.4rem; padding-bottom: 0.4rem; }
+    #menu-title { font-size: 1.32rem; }
+    .menu-head-actions { gap: 0.3rem; }
+    .menu-head-actions .chip { min-height: 32px; padding: 0.28rem 0.5rem; font-size: 0.8rem; }
+
+    .menu-dash {
+        margin: 0.5rem 0 0.6rem; padding: 0.5rem 0.55rem;
+        grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.45rem 0.6rem;
+    }
+    .menu-dash > :not(.md-top):not(.mp-track) { grid-column: 1 / -1; }
+    .md-kicker, .md-maps-pill, .mp-legend { display: none; }
+    .md-stars-total b { font-size: 0.98rem; }
+    .mp-track { height: 11px; }
+    .md-bar-foot { padding-top: 0.45rem; }
+
+    .menu-featured > .menu-sec:first-child { display: none; }
+    .quest-card {
+        grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+        gap: 0.45rem 0.5rem; padding: 0.55rem 0.6rem 0.6rem;
+    }
+    .quest-card > * { grid-column: 1 / -1; }
+    .quest-card > .qc-head, .quest-card > .qc-subrow { display: contents; }
+    .qc-chapter { display: none; }
+    .qc-tally { font-size: 0.76rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .qc-expand { min-height: 28px; padding: 0.18rem 0.5rem; font-size: 0.72rem; }
+    .quest-card.open .qc-zoom-wrap, .qc-drawer { margin-top: -0.45rem; }
+    .quest-card.open .qc-drawer { margin-top: 0; }
+    .qc-go { gap: 0.65rem; padding: 0.55rem 0.7rem; }
+    .qc-go::before { background: radial-gradient(circle at 1.85rem 50%, color-mix(in srgb, var(--k) 24%, transparent) 0, transparent 8rem); }
+    .qc-go-icon { width: 2.4rem; height: 2.4rem; }
+    .qc-go-icon .ico { width: 1.25rem; height: 1.25rem; }
+    .qc-go-text { gap: 0.08rem; }
+    .qc-go-text b { font-size: 1.05rem; }
+    .qc-go-text small { font-size: 0.78rem; }
+
+    .menu-featured .door { padding: 0.5rem 0.6rem; gap: 0.3rem 0.5rem; }
+    .menu-featured .door-eye { width: 2.1rem; height: 2.1rem; }
+    .menu-featured .door-sub { display: none; }
+    .menu-featured .surprise-go { padding: 0.45rem 0.7rem; }
+}
+
+/* The phone bar's scrim goes lighter with the see-through chips (the owner,
+   2026-12-17; the chips' own rule is beside body.compact-ui button.chip).
+   Here at the end because it has to beat the compact .topbar rule. */
+@media (max-width: 640px), (pointer: coarse) {
+    body.compact-ui .topbar {
+        background: linear-gradient(to bottom,
+            rgba(18, 20, 14, 0.3) 0%, rgba(18, 20, 14, 0.1) 62%, rgba(18, 20, 14, 0) 100%);
+    }
+}

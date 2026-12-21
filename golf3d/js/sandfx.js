@@ -41,7 +41,7 @@
 
     // The sand texture's base (textures.js), and either side of it: grains in
     // the sun come up lighter than the floor they left, grains in shadow darker.
-    var SAND = [0xb9 / 255, 0x9b / 255, 0x68 / 255];
+    var SAND = [0xc4 / 255, 0xc0 / 255, 0xb7 / 255];
 
     var S = {
         ready: false,
@@ -183,8 +183,18 @@
 
     /* ── grains ─────────────────────────────────────────────────────────── */
 
+    /* Life size on a real course: every spray drawn as a scaled copy of
+       itself about where it happens (CONFIG.GROUND_FX.REAL; groundfx.js
+       "life size" says why). `at` sets the spot and the scale. */
+    var FX = { k: 1, x: 0, y: 0, z: 0 };
+    function fxK(hole) { return hole && G3.realHole && G3.realHole(hole) ? (C.GROUND_FX.REAL || 1) : 1; }
+    function at(k, x, y, z) { FX.k = k; FX.x = x; FX.y = y; FX.z = z; }
+    function fx(v, o) { return FX.k === 1 ? v : o + (v - o) * FX.k; }
+
     function spawn(x, y, z, vx, vy, vz, life, size, dust) {
-        var i, p;
+        var i, p, sk = FX.k;
+        x = fx(x, FX.x); y = fx(y, FX.y); z = fx(z, FX.z);
+        vx *= sk; vy *= sk; vz *= sk; size *= sk;
         if (dust) {
             i = S.dustNext;
             S.dustNext = DUST_FROM + ((S.dustNext - DUST_FROM + 1) % (GRAINS - DUST_FROM));
@@ -202,8 +212,9 @@
         p.x = x; p.y = y; p.z = z;
         p.vx = vx; p.vy = vy; p.vz = vz;
         p.life = p.max = life;
-        p.floor = y - 0.02;
+        p.floor = y - 0.02 * sk;
         p.size = size;
+        p.k = sk;
         p.dust = !!dust;
         // Every grain its own tone: most near the sand, some pale (dry, sunlit
         // quartz), some dark (damp from underneath).
@@ -236,7 +247,7 @@
             if (p.dust) {
                 // Dust: rises a little, spreads, slows hard and thins out.
                 var drag = Math.pow(0.12, dt);
-                p.vx *= drag; p.vz *= drag; p.vy = p.vy * drag + 0.25 * dt;
+                p.vx *= drag; p.vz *= drag; p.vy = p.vy * drag + 0.25 * p.k * dt;
                 p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
                 f = p.life / p.max;
                 S.size[i] = p.size * (1 + (1 - f) * 1.6);
@@ -244,7 +255,7 @@
             } else {
                 var air = Math.pow(0.55, dt);
                 p.vx *= air; p.vz *= air;
-                p.vy -= G * dt;
+                p.vy -= G * p.k * dt;
                 p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
                 // Back on the sand: it is sand again.
                 if (p.y < p.floor && p.vy < 0) p.life = 0;
@@ -392,6 +403,7 @@
     var SEGS = 20;
 
     function crater(hole, x, z, r, dx, dz, stretch) {
+        x = fx(x, FX.x); z = fx(z, FX.z);
         var nv = RINGS.length * SEGS, pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
         var idx = [], i, j, k = 0;
         for (i = 0; i < RINGS.length; i++) {
@@ -444,6 +456,7 @@
        and `air` how long it had been up — a long flight is a ball with its
        whole weight behind it, and a hop off a lip is not. */
     function land(hole, x, y, z) {
+        at(fxK(hole), x, y, z);
         var drop = Math.max(0, -S.vy), skid = Math.sqrt(S.vx * S.vx + S.vz * S.vz);
         var air = Math.min(4, S.air);
         S.air = 0;
@@ -491,6 +504,7 @@
        with it, in a sheet thrown along the line of the shot and a cloud left
        hanging where it was. */
     function blast(hole, x, y, z, yaw, frac) {
+        at(fxK(hole), x, y, z);
         var dx = Math.sin(yaw), dz = Math.cos(yaw), sx = dz, sz = -dx, i;
         var n = Math.round(40 + frac * 180);
         for (i = 0; i < n; i++) {
@@ -521,6 +535,7 @@
             var speed = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
             var s = speed > 0.25 ? sandUnder(world.hole, b) : null;
             if (s) {
+                at(fxK(world.hole), b.x, s.y, b.z);
                 plough(b, s, speed, dt);
                 press(world.hole, b, s, speed);
             } else if (S.lastFur && S.lastFur.strand === S.strand) {

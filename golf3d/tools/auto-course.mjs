@@ -76,11 +76,12 @@ function download(url, path, what) {
 
 function readOsm(path) {
     const xml = readFileSync(path, 'utf8');
-    const nodes = new Map(), ways = new Map(), rels = [];
+    const nodes = new Map(), ways = new Map(), rels = [], points = [];
     const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     const tags = (body) => { const t = {}; for (const m of body.matchAll(/<tag k="([^"]*)" v="([^"]*)"\s*\/>/g)) t[unesc(m[1])] = unesc(m[2]); return t; };
     for (const m of xml.matchAll(/<node id="(\d+)"[^>]*?lat="([-\d.]+)" lon="([-\d.]+)"[^>]*?(\/>|>([\s\S]*?)<\/node>)/g)) {
         nodes.set(m[1], [+m[2], +m[3]]);
+        if (m[5] && m[5].includes('<tag')) points.push({ id: +m[1], ll: [+m[2], +m[3]], tags: tags(m[5]) });
     }
     for (const m of xml.matchAll(/<way id="(\d+)"[^>]*>([\s\S]*?)<\/way>/g)) {
         const refs = [...m[2].matchAll(/<nd ref="(\d+)"\s*\/>/g)].map((x) => x[1]);
@@ -89,7 +90,7 @@ function readOsm(path) {
     for (const m of xml.matchAll(/<relation id="(\d+)"[^>]*>([\s\S]*?)<\/relation>/g)) {
         rels.push({ id: +m[1], members: [...m[2].matchAll(/<member type="(\w+)" ref="(\d+)" role="([^"]*)"\s*\/>/g)].map((x) => ({ type: x[1], ref: x[2], role: x[3] })), tags: tags(m[2]) });
     }
-    return { ways, rels };
+    return { ways, rels, points };
 }
 
 function osmPath(id, bbox) {
@@ -381,6 +382,7 @@ const FLOOR = -4;            // two units above OOB_Y; Båstad, the lowest of th
 let playLo = Infinity;
 for (let k = 0; k < h.length; k++) if (mask[k]) playLo = Math.min(playLo, h[k]);
 if (playLo < FLOOR) for (let k = 0; k < h.length; k++) h[k] += FLOOR - playLo;
+const lift = Math.max(0, FLOOR - playLo), h0 = Float32Array.from(h);   // the scan before grading, for the detail grid
 function smooth(pass) {
     for (let p = 0; p < pass; p++) {
         const o = new Float32Array(h);
@@ -414,7 +416,9 @@ function clamp(iter) {
     }
 }
 const sstep = (t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+const levels = [];
 function level(cx, cz, rx, rz, ring) {
+    levels.push([cx, cz, rx, rz, ring]);
     let s = 0, n = 0;
     const cells = [];
     for (let j = Math.max(0, Math.floor((cz - rz - ring) / STEP)); j <= Math.min(nz - 1, Math.ceil((cz + rz + ring) / STEP)); j++) {
@@ -566,13 +570,73 @@ function blurb(hl, i) {
     if (wet) s += ' Water in play.';
     return s;
 }
+// Wind turbines, the landmark a course is known by from the road (the owner
+// on Sönnertorp's two). OSM's `height` is to the blade tip; `height:hub` and
+// `rotor:diameter` when mapped. Units, like everything else here; never
+// exaggerated with the ground.
+const num = (v) => { const x = parseFloat(String(v || '').replace(',', '.')); return isFinite(x) && x > 0 ? x : 0; };
+const turbines = osm.points.filter((p) => p.tags['generator:source'] === 'wind' || (p.tags.power === 'generator' && p.tags['generator:method'] === 'wind_turbine'))
+    .map((p) => {
+        const tip = num(p.tags.height), d = num(p.tags['rotor:diameter']) || (tip ? tip * 0.65 : 40);
+        const hub = num(p.tags['height:hub']) || (tip ? Math.max(d * 0.6, tip - d / 2) : d * 1.1);
+        const [x, z] = gx(p.ll);
+        return [r2(x), r2(z), r2(hub / LONG_M), r2(d / 2 / LONG_M), p.id];
+    }).filter((t) => inGrid(t));
+if (turbines.length) console.log(`  ${turbines.length} wind turbine${turbines.length > 1 ? 's' : ''}: ${turbines.map((t) => 'node ' + t[4]).join(', ')}`);
+/* The detail grid (v1.430.0; the owner: "fairways, adjacent to fairway and
+   greens should be high res … smoother geometry where it doesn't matter").
+   Half the coarse cell, holding only what the scan has that the coarse grid
+   lost: the scan sampled at the fine spacing less the coarse scan read back
+   bilinearly. It is full strength within DETAIL_NEAR units of mown ground, a
+   green or a tee, eased to nothing DETAIL_EASE further out, and nothing on
+   or next to a levelled green or tee or in the border's fade. The game adds
+   it to the coarse grid (courses.js → autoGround); it is zero almost
+   everywhere else, which costs next to nothing gzipped. */
+const DETAIL_NEAR = 5, DETAIL_EASE = 3, DETAIL_Q = 0.004;   // units; int8 step
+const DS = STEP / 2, dnx = 2 * nx - 1, dnz = 2 * nz - 1;
+const h0At = (x, z) => {
+    const fx = Math.min(nx - 1.001, Math.max(0, x / STEP)), fz = Math.min(nz - 1.001, Math.max(0, z / STEP));
+    const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j, k = j * nx + i;
+    return (h0[k] * (1 - tx) + h0[k + 1] * tx) * (1 - tz) + (h0[k + nx] * (1 - tx) + h0[k + nx + 1] * tx) * tz;
+};
+const detail = new Int8Array(dnx * dnz);
+let detailCells = 0, detailRms = 0;
+for (let j = 0; j < dnz; j++) for (let i = 0; i < dnx; i++) {
+    const x = i * DS, z = j * DS;
+    const border = Math.min(x, z, (nx - 1) * STEP - x, (nz - 1) * STEP - z);
+    if (border < FADE + 1) continue;
+    let near = Infinity;
+    for (const d of fairways) near = Math.min(near, Math.hypot(x - d[0], z - d[1]) - d[2]);
+    for (const hl of holes) {
+        near = Math.min(near, Math.hypot(x - hl.green[0], z - hl.green[1]) - Math.max(hl.green[2], hl.green[3]),
+            Math.hypot(x - hl.tee[0], z - hl.tee[1]) - hl.teeR);
+    }
+    let w = 1 - sstep((near - DETAIL_NEAR) / DETAIL_EASE);
+    for (const [cx, cz, rx, rz, ring] of levels) {
+        const out = (Math.hypot((x - cx) / rx, (z - cz) / rz) - 1) * Math.min(rx, rz) - ring;
+        w *= sstep(out / 1.5);
+    }
+    if (w <= 0) continue;
+    let sc = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        const [n, e] = fromGame(x + a * DS / 3, z + b * DS / 3);
+        sc += groundAt(n, e);
+    }
+    const fine = sc / 9 * EXAG / LONG_M - edge + lift;
+    const r = (fine - h0At(x, z)) * w;
+    const q = Math.max(-127, Math.min(127, Math.round(r / DETAIL_Q)));
+    detail[j * dnx + i] = q;
+    if (q) { detailCells++; detailRms += (q * DETAIL_Q) ** 2; }
+}
+console.log(`  detail grid ${dnx}×${dnz} at ${DS} units: ${detailCells} cells near play, ${(Math.sqrt(detailRms / Math.max(1, detailCells)) * LONG_M / EXAG).toFixed(2)} m rms of relief the coarse grid lacked`);
 const payload = {
     x0: 0, z0: 0, d: STEP, nx, nz, exag: EXAG, base: r2(lo),
     frame: { e: Math.round(E_REF), n: Math.round(N_REF), m: LONG_M },
     holes: holes.map((hl, i) => ({ n: hl.n, par: hl.par, m: hl.metres, tee: hl.tee, teeR: hl.teeR, green: hl.green, blurb: blurb(hl, i) })),
-    fairways, bunkers, ponds, streams, trees,
+    fairways, bunkers, ponds, streams, trees, turbines: turbines.map((t) => t.slice(0, 4)),
     fence: [{ x: FADE / 2, z: FADE / 2, w: r2(W - FADE), d: r2(H - FADE) }],
-    hb64: Buffer.from(hU16.buffer).toString('base64')
+    hb64: Buffer.from(hU16.buffer).toString('base64'),
+    detail: { x0: 0, z0: 0, d: DS, nx: dnx, nz: dnz, exag: EXAG, q: DETAIL_Q, b64: Buffer.from(detail.buffer).toString('base64') }
 };
 const meta = {
     club: { id: clubId, name: R.name, place: R.place, region: R.region, lat: +centre[0].toFixed(4), lon: +centre[1].toFixed(4) },
@@ -606,6 +670,12 @@ const text = `/* ${R.name}, ${R.place}: built by the course pipeline (quality 1,
     for (var i = 0; i < h.length; i++) h[i] = (b[i * 2] | (b[i * 2 + 1] << 8)) * 0.01 + raw.base;
     raw.h = h;
     delete raw.hb64;
+    if (raw.detail) {
+        var db = b64Bytes(raw.detail.b64), dh = new Float32Array(db.length);
+        for (var k = 0; k < dh.length; k++) dh[k] = (db[k] > 127 ? db[k] - 256 : db[k]) * raw.detail.q;
+        raw.detail.h = dh;
+        delete raw.detail.b64;
+    }
     G3.addAutoClub(${JSON.stringify(meta)}, raw);
 })(window.G3);
 `;

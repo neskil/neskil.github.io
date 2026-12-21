@@ -2258,16 +2258,39 @@
        spin, is slowed by the air through the top, and falls steeper and much
        slower than it rose — the flight the long game never had. */
     function airOf(hole, loft) {
-        var t = C.AIR.CLUBS, deg = loft * 180 / Math.PI, i, a, b, u;
+        var real = G3.realHole && G3.realHole(hole) && C.AIR.REAL;
+        var t = real ? C.AIR.REAL : C.AIR.CLUBS, deg = loft * 180 / Math.PI, i, a, b, u;
         if (deg <= t[0].deg) return t[0];
         for (i = 1; i < t.length; i++) {
             a = t[i - 1]; b = t[i];
             if (deg <= b.deg) {
                 u = (deg - a.deg) / (b.deg - a.deg);
-                return { deg: deg, v: a.v + (b.v - a.v) * u, cl: a.cl + (b.cl - a.cl) * u };
+                return { deg: deg, v: a.v + (b.v - a.v) * u, cl: a.cl + (b.cl - a.cl) * u,
+                         launch: a.launch === undefined ? undefined : a.launch + (b.launch - a.launch) * u,
+                         cd: a.cd === undefined ? undefined : a.cd + (b.cd - a.cd) * u,
+                         p0: a.p0 === undefined ? undefined : a.p0 + (b.p0 - a.p0) * u };
             }
         }
         return t[t.length - 1];
+    }
+    /* The angle the ball leaves the face at. Everywhere but Home Turf it is
+       the club's loft, as it always was. On a real course it is the launch a
+       real swing gets out of that loft (AIR.REAL: about half a wedge's loft,
+       a little over a driver's), so the flight is a real club's flight and
+       the loft is only what the bag says on the label. */
+    function launchOf(hole, loft) {
+        if (!airy(hole, loft)) return loft;
+        var a = airOf(hole, loft);
+        return a.launch === undefined ? loft : a.launch * Math.PI / 180;
+    }
+    /* The lift a strike of this power carries. A real course's lift falls off
+       as the swing gets quicker (AIR.REAL_LIFT: the club's `cl` is for a
+       strike of its `p0`, and goes as (p0 / power) to that power): a faster
+       swing spins the ball less for its speed, so the scratch bag climbs
+       higher than the bogey one but does not balloon. Everywhere else, `cl`. */
+    function liftOf(a, power) {
+        if (!a.p0 || !(power > 0)) return a.cl;
+        return a.cl * Math.pow(a.p0 / power, C.AIR.REAL_LIFT || 0);
     }
     // Does a shot of this loft fly the long game's air on this hole?
     function airy(hole, loft) {
@@ -2292,7 +2315,7 @@
         var v = Math.sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz);
         if (v < 1e-6) return;
         var h = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
-        var dr = k * A.CD * v * dt, lf = k * world.air * v * dt;
+        var dr = k * (world.cd || A.CD) * v * dt, lf = k * world.air * v * dt;
         var vx = b.vx, vy = b.vy, vz = b.vz;
         b.vx -= dr * vx; b.vy -= dr * vy; b.vz -= dr * vz;
         // Lift: square to the velocity in its own upright plane, (−vy·ĥ, |h|).
@@ -2311,9 +2334,10 @@
        is what keeps a draw's start line the line it lands back on. */
     function bendTime(hole, power, loft, topped) {
         if (!airy(hole, loft)) return hangTime(hole, power, loft, topped);
-        var ab = { vx: 0, vy: 0, vz: 0 }, aw = { air: topped ? 0 : airOf(hole, loft).cl };
+        var ab = { vx: 0, vy: 0, vz: 0 }, aw = { air: topped ? 0 : liftOf(airOf(hole, loft), power), cd: airOf(hole, loft).cd };
         var sp = power * airOf(hole, loft).v * airPace(), ag = airGrav(hole), ay = 0, d = 0, at = 0, adt = C.SIM_DT / 2;
-        ab.vz = Math.cos(loft) * sp; ab.vy = Math.sin(loft) * sp;
+        var la = launchOf(hole, loft);
+        ab.vz = Math.cos(la) * sp; ab.vy = Math.sin(la) * sp;
         while (at < 30) {
             airStep(ab, aw, adt);
             ab.vy -= ag * adt;
@@ -2346,9 +2370,10 @@
        plain arc has a formula; a lifted one is flown, on the same step. */
     function hangTime(hole, power, loft, topped) {
         if (airy(hole, loft)) {
-            var ab = { vx: 0, vy: 0, vz: 0 }, aw = { air: topped ? 0 : airOf(hole, loft).cl };
+            var ab = { vx: 0, vy: 0, vz: 0 }, aw = { air: topped ? 0 : liftOf(airOf(hole, loft), power), cd: airOf(hole, loft).cd };
             var sp = power * airOf(hole, loft).v * airPace(), ag = airGrav(hole), ay = 0, at = 0, adt = C.SIM_DT / 2;
-            ab.vz = Math.cos(loft) * sp; ab.vy = Math.sin(loft) * sp;
+            var la = launchOf(hole, loft);
+            ab.vz = Math.cos(la) * sp; ab.vy = Math.sin(la) * sp;
             while (at < 30) {
                 airStep(ab, aw, adt);
                 ab.vy -= ag * adt;
@@ -2386,17 +2411,19 @@
            on the one club big enough to reach it. */
         var top = C.MAX_POWER * (1 + C.OVERDRAW) * (1 + C.OVER_GAIN);
         var p = Math.max(0, Math.min(top, power));
-        if (p < C.MIN_POWER) return false;
+        if (p < C.MIN_POWER && (p < C.REAL_PUTT.MIN_POWER || loft > 0 || !G3.realHole(world.hole))) return false;
         var l = Math.max(0, Math.min(C.MAX_LOFT, loft || 0));
         // On a long hole a lofted ball is struck into real air (CONFIG.AIR).
         var air = airy(world.hole, l) ? airOf(world.hole, l) : null;
+        var cl = air ? liftOf(air, p) : 0;
         if (air) p *= air.v * airPace();
-        var flat = Math.cos(l) * p;
+        var la = air ? launchOf(world.hole, l) : l;
+        var flat = Math.cos(la) * p;
         var b = world.ball;
         world.origin.x = b.x; world.origin.y = b.y; world.origin.z = b.z;
         b.vx = Math.sin(yaw) * flat;
         b.vz = Math.cos(yaw) * flat;
-        b.vy = Math.sin(l) * p;
+        b.vy = Math.sin(la) * p;
         b.bite = Math.max(0, Math.min(0.95, bite || 0));
         world.moving = true;
         world.spin = 0;
@@ -2419,7 +2446,9 @@
         world.hopLand = null;
         world.carry = 0;
         world.lift = air || topped ? 0 : liftFor(world.hole, l);
-        world.air = air ? (topped ? 0 : air.cl) : 0;
+        world.air = air ? (topped ? 0 : cl) : 0;
+        // A real course's clubs carry their own drag too (AIR.REAL); 0 is CD.
+        world.cd = air && air.cd !== undefined ? air.cd : 0;
         world.inAir = !!air;
         world.ranOff = false;
         if (b.vy > 0.01) world.grounded = false;
@@ -3380,7 +3409,13 @@
                 b.vy -= airGrav(hole) * dt;
             } else {
                 if (world.lift) carryFlight(world, dt);
-                b.vy -= grav * dt;
+                // Only a ball rolling into the actual opening gets the
+                // scaled fall. Keep the run to the lip, flight and rim
+                // collision unchanged. A hard putt can still skip out.
+                var dropping = world.overCup && G3.realHole(hole) && b.vy <= 0 &&
+                    b.y >= hole.cup.y && b.y <= hole.cup.y + G3.ballR(hole) + 1e-6 &&
+                    Math.hypot(b.x - hole.cup.x, b.z - hole.cup.z) < G3.holeR(hole);
+                b.vy -= grav * dt * (dropping ? C.REAL_PUTT.DROP : 1);
             }
             if (hole.wells) {
                 var wa = world.age > C.SWIRL_WAIT ? wellPull(hole, b.x, b.z, b.vx, b.vz) : wellPull(hole, b.x, b.z);
@@ -3594,7 +3629,7 @@
            under walking pace for STUCK seconds is not on a hillside at all,
            it is jammed against something; without that backstop a ball wedged
            against a rail on a bank would run out the shot clock. */
-        var slow = speedOf(b) < C.STOP_SPEED;
+        var slow = speedOf(b) < (G3.realHole(hole) ? C.REAL_STOP_SPEED : C.STOP_SPEED);
         if (!slow) {
             world.slowFor = 0;
         } else {
@@ -3659,20 +3694,26 @@
         world.age = (world.age || 0) + dt;
 
         var hole = world.hole, b = world.ball, sp = speedOf(b), br = G3.ballR(hole);
-        var stepSize = br * 0.5;
+        var stepSize = br * 0.5, maxSteps = C.MAX_SUBSTEPS;
         /* Away from the cup and flagstick on a long/real hole, substepping at
            half of a 0.0116-unit ball radius hits MAX_SUBSTEPS on every frame
            of a 200 m drive. The smallest solid outside the cup is a tree trunk
            (r >= 0.25), so a coarser step in open flight/roll keeps identical
            cup physics while cutting long-shot substeps by ~6x. */
         if (G3.longHole(hole) && hole.cup) {
-            var reach = G3.holeR(hole) + br + sp * dt + 0.35;
+            var lip = G3.holeR(hole) + br + sp * dt, reach = lip + 0.35;
             if (Math.abs(b.x - hole.cup.x) > reach || Math.abs(b.z - hole.cup.z) > reach) {
                 if (G3.realHole(hole)) stepSize = world.inAir ? 0.0232 : 0.045;
+            } else if (G3.realHole(hole) && !world.inAir &&
+                       Math.hypot(b.x - hole.cup.x, b.z - hole.cup.z) <= lip) {
+                // Resolve the short crossing in fifths of a ball radius.
+                // Only spend the extra steps on frames that can touch the lip.
+                stepSize = br / 5;
+                maxSteps *= 3;
             }
         }
         var steps = Math.min(
-            C.MAX_SUBSTEPS,
+            maxSteps,
             Math.max(1, Math.ceil(sp * dt / stepSize))
         );
         var h = dt / steps, i;
