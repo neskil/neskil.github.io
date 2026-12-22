@@ -6,7 +6,8 @@ in this file in the same commit as each completed step. Keep completed rows
 here so later sessions can see what changed and what was measured.
 
 **Next up** — Measure tap to playable tee on a hardware GPU if available.
-On software WebGL, continue with the Landeryd water pass below.
+On software WebGL, continue with optional downloads. Check what the new
+[`perf-profile.mjs`](tools/perf-profile.mjs) already measures first.
 
 Keep course IDs, hole order, saved games, shot physics and visuals stable.
 Keep the static site runnable without a build step. Follow
@@ -43,7 +44,7 @@ current architecture.
 - [ ] **Hardware timing.** On a hardware GPU, measure from tapping Next
   to the first playable frame on Sveg and Landeryd. Separate the overlay,
   scene build, warmup and first draw. Record the device and quality.
-- [ ] **Landeryd water.** Split the water pass timing between shore geometry,
+- [x] **Landeryd water.** Split the water pass timing between shore geometry,
   bank dressing and material setup. Check which inputs are shared before
   retaining any more meshes. Verify water animation, quality changes and
   disposal when leaving the club.
@@ -163,3 +164,31 @@ attributes matched on Sveg 2 and 3, Landeryd 2 and Ashdown 2. The harness
 stubbed grass height, inlay lift and the separate leaf instance renderer.
 Sveg 3 alone had 1,053,450 vertices. Its forest floor now writes directly
 to typed arrays, avoiding a temporary JS array per attribute and a copy.
+
+### Landeryd water and river seams
+
+Profiled again after 4e458e49 changed the ponds. Used the same Chromium
+setup as the putting grid check. On Landeryd 1 → 2 and 2 → 3 the renderer
+called `shoreSheet` 117 times per hole (137 and 113 ms). Bank dressing
+took about 2 ms each, water material setup under 1 ms and batching 4–5 ms.
+Now the water meshes and reed instances travel with the lawn. The same
+water array, pads, walls, theme and weather are required. The new tee
+still gets its own reflection. Scenery continues to own the horizon lake.
+
+| Landeryd | Water setup before | Water setup after | Scene build before | Scene build after |
+| --- | ---: | ---: | ---: | ---: |
+| 1 → 2 | 148 ms | <1 ms | 771 ms | 596 ms |
+| 2 → 3 | 122 ms | <1 ms | 624 ms | 467 ms |
+
+Single CPU samples with warmup deferred. The first hole still constructs
+all the water. Measure the six reflection views in `bakeWaterEnv` as part
+of the first draw on hardware.
+
+All 81,457 water surface vertices remain. Omitting unused whitewater data
+and grouping by material reduced the surface meshes from 29 to 27.
+Compared the old and new shaders' inputs in an isolated 320 × 470 river
+view at (29.6, 216). The dark stripe at the tile join disappeared. Checked
+the water clock, reflection refresh request, quality toggle, reed registration
+and disposal after switching to Sveg. The harness skipped the full scene
+draw and cubemap render. On Sveg, changing weather released the old ditch.
+The shader suite now checks reuse and animation on Sveg 1 → 2.

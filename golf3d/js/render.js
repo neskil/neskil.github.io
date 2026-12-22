@@ -2948,9 +2948,10 @@
        distance to the waterline, seeded where the depth crosses zero along
        a grid edge and swept out both ways, so the fringe the shader draws
        lands on the line where the ground actually cuts the water. The
-       rectangle's own edge counts as shore too: there the water meets its
-       kerb. A burn (`w.line`) also gets its distance down and across the
-       line and the direction downstream, which is what makes it run. */
+       rectangle's own edge counts as shore where water meets its kerb.
+       Tiles of an open river have no such kerb. A whitewater burn also
+       gets its distance down and across the line and the direction
+       downstream, which is what makes it run. */
     function shoreSheet(w, hole, openDepth) {
         var h = Math.max(0.3, Math.sqrt(w.w * w.d / 14000));
         var nx = Math.max(2, Math.ceil(w.w / h) + 1), nz = Math.max(2, Math.ceil(w.d / h) + 1);
@@ -2990,7 +2991,10 @@
             if (i + 1 < nx) relax(c, c + 1, hx);
             if (k + 1 < nz) { relax(c, c + nx, hz); if (i + 1 < nx) relax(c, c + nx + 1, dd); if (i > 0) relax(c, c + nx - 1, dd); }
         }
-        var line = w.line && w.line.length > 1 ? w.line : null, cum = [0];
+        // Only whitewater reads distance and direction along the burn.
+        // At life size its foam met in the middle and turned creeks white,
+        // so real courses use the quiet pond shader.
+        var line = !G3.realHole(hole) && w.line && w.line.length > 1 ? w.line : null, cum = [0];
         if (line) for (c = 1; c < line.length; c++) {
             cum.push(cum[c - 1] + Math.hypot(line[c][0] - line[c - 1][0], line[c][1] - line[c - 1][1]));
         }
@@ -2999,7 +3003,9 @@
             c = k * nx + i;
             var x = w.x + i * hx, z = w.z + k * hz;
             var edge = Math.min(i * hx, (nx - 1 - i) * hx, k * hz, (nz - 1 - k) * hz);
-            var m = dep[c] > 0 ? Math.min(mag[c], edge) : -mag[c];
+            // A river tile ends in open water. Only the terrain crossing
+            // makes a bank there, or the shader paints dark seams across it.
+            var m = dep[c] > 0 ? (w.river ? mag[c] : Math.min(mag[c], edge)) : -mag[c];
             pos[c * 3] = x; pos[c * 3 + 1] = w.y; pos[c * 3 + 2] = z;
             sh[c * 4] = m; sh[c * 4 + 1] = dep[c];
             if (line) {
@@ -3067,11 +3073,9 @@
         var depthOpen = Math.min(depth * 0.7, 0.8);
         var sheet = hole && hole.open && theme.surround !== 'water' ? shoreSheet(w, hole, depthOpen) : null;
         if (sheet) {
-            // Whitewater is drawn for burns 5–10× wider: at life size its
-            // fringe met in the middle and a quiet creek ran milk-white.
-            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow && !G3.realHole(hole), crisp: w.cut });
+            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow, crisp: w.cut });
             if (R.waterSheetBatch && !w.ghost) {
-                var wsKey = (sheet.attributes.flow ? 'f|' : w.cut ? 'c|' : 's|') + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
+                var wsKey = sMat.id + '|' + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });
                 wsLot.parts.push(sheet);
             } else {
@@ -5300,6 +5304,51 @@
         DW.addFins(g, hole);
     }
 
+    // The estate's ponds, beds and reeds share the lawn's lifetime. The
+    // reflection is still baked from the new tee, and scenery owns lakes.
+    function buildHoleWater(g, hole, theme, sculpted) {
+        var saved = estateGround && estateGround.water;
+        if (saved) {
+            // The bag may have hidden the water before the hole changed.
+            saved.group.children.forEach(function (mesh) { mesh.visible = true; });
+            saved.materials.forEach(function (mat) {
+                mat.uniforms.envMix.value = 0;
+                mat.uniforms.time.value = 0;
+                R.waterMats.push(mat);
+            });
+            // updateLOD repacks these from the full reed list at the new tee.
+            R.instCull.push.apply(R.instCull, saved.instances);
+            return;
+        }
+        var share = estateGround && hole.water.length && hole.water.every(function (w) {
+            return w.dip && !w.ghost && !w.grid && !w.lava;
+        });
+        var firstMat = R.waterMats.length, firstInst = R.instCull.length;
+        if (share) {
+            g = new THREE.Group();
+            estateGround.group.add(g);
+            // A pond's bounding box can include a green. Sample the intact
+            // terrain so this hole's cup floor never enters the shared mesh.
+            hole = Object.assign({}, hole, { cup: null });
+        }
+        var i, n0, batchWater = !!(hole.open && !sculpted && !R.fold.on && hole.water.length > 3);
+        R.waterBatch = batchWater ? {} : null;
+        R.waterSheetBatch = batchWater ? {} : null;
+        R.burnShores = batchWater ? {} : null;
+        R.burnReeds = batchWater ? [] : null;
+        for (i = 0; i < hole.water.length; i++) {
+            if (hole.water[i].lake) continue;       // scenery.js lays it, in one sheet
+            n0 = g.children.length;
+            addWater(g, hole.water[i], theme, hole);
+            if (hole.water[i].line && !hole.water[i].ghost) dressBurn(g, hole.water[i], hole, theme);
+            if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
+        }
+        if (batchWater) flushWaterBatch(g);
+        if (share) estateGround.water = {
+            group: g, materials: R.waterMats.slice(firstMat), instances: R.instCull.slice(firstInst)
+        };
+    }
+
     function buildHole(hole, themeName, weatherKind, deferWarm) {
         setFold(hole);          // first: addPad reads it for the depth of a slab
         stopCelebration();
@@ -5320,7 +5369,7 @@
         var sculpted = hole.pads.some(function (p) { return p.ghost; });
         var share = shareableGround(hole);
         var old = R.hole;
-        var reuse = share && estateGround && old && old.pads === hole.pads &&
+        var reuse = share && estateGround && old && old.pads === hole.pads && old.water === hole.water &&
             old.fence === hole.fence && old.stakes === hole.stakes &&
             R.theme === theme && R.weather === weather &&
             old.walls.length === hole.walls.length &&
@@ -5519,19 +5568,7 @@
         DW.addRailShade(g, hole);
         DW.addMoverShade(hole);
         DW.addWear(g, hole);
-        var batchWater = !!(hole.open && !sculpted && !R.fold.on && hole.water.length > 3);
-        R.waterBatch = batchWater ? {} : null;
-        R.waterSheetBatch = batchWater ? {} : null;
-        R.burnShores = batchWater ? {} : null;
-        R.burnReeds = batchWater ? [] : null;
-        for (i = 0; i < hole.water.length; i++) {
-            if (hole.water[i].lake) continue;       // scenery.js lays it, in one sheet
-            n0 = g.children.length;
-            addWater(g, hole.water[i], theme, hole);
-            if (hole.water[i].line && !hole.water[i].ghost) dressBurn(g, hole.water[i], hole, theme);
-            if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
-        }
-        if (batchWater) flushWaterBatch(g);
+        buildHoleWater(g, hole, theme, sculpted);
         if (sculpted && hole.wetGrid) {
             n0 = g.children.length;
             addWetOnGrid(g, hole, theme);
