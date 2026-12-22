@@ -2476,6 +2476,27 @@
            nothing under its edge, which showed the trees through it from
            below (the owner's screenshot, Sveg 1). So just outside every rim
            there is ground, and every green's own turf ends below it. */
+        if (glOK && section('A CANVAS THE BROWSER TOOK BACK', 1)) {
+            // A lost context blanks every canvas (config.js → paperTex). The texture must not go blank with it.
+            var pcv = document.createElement('canvas');
+            pcv.width = pcv.height = 4;
+            var pen = G3.paper(pcv);
+            pen.fillStyle = '#ff0000';
+            pen.fillRect(0, 0, 4, 4);
+            var ptex = G3.paperTex(pcv);
+            renderer.initTexture(ptex);
+            pen.clearRect(0, 0, 4, 4);
+            var pver = ptex.version;
+            G3.mendPaper();
+            assert('a texture painted on a canvas keeps its picture when the canvas is blanked',
+                ptex.image.data && ptex.image.data[0] === 255 && ptex.image.data[3] === 255 && ptex.version > pver);
+            var pgl = renderer.getContext();
+            pgl.getError();
+            renderer.initTexture(ptex);
+            var pmade = pgl.getError();
+            assert('and the copy uploads', !pmade, 'gl error ' + pmade);
+        }
+
         if (glOK && section('NO GAP UNDER A GREEN', 10)) {
             var gapBad = [], gapChecked = 0, lipChecked = 0;
             var wireBad = [], spans = 0;

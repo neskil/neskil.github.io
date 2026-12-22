@@ -681,17 +681,6 @@ Each is concrete and was left on purpose when the work around it shipped.
 - **Level-editor gaps** (optional, CLAUDE.md says never a constraint):
   slingshots, firing bats, round bumpers and posts, and the decor kinds added
   since v1.100.
-- **Low priority: the course goes nearly black in a stale tab** (the owner,
-  2026-12-22: "this can happen when you open a 'stale' browser tab"). Seen on
-  Android Chrome, on the first green of a nine-hole course: the ground, flag,
-  club and bag are almost black, while the green's grid, the golfer, ball,
-  flagpole and UI look normal. Not reproduced, cause unknown. A guess to test
-  first: the browser drops the WebGL context of a background tab, and what is
-  rendered once (the environment cubemap, the bag's PMREM, shadow maps) comes
-  back empty. The game's own `js/` has no `webglcontextlost` or
-  `webglcontextrestored` handler. To force it, call `loseContext()` then
-  `restoreContext()` on `WEBGL_lose_context` and compare a frame before and
-  after. Until then, reloading the page should clear it.
 
 ---
 

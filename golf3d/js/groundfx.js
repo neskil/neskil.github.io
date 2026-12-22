@@ -303,7 +303,7 @@
     function soilTexture() {
         var n = 128, cv = document.createElement('canvas');
         cv.width = cv.height = n;
-        var g = cv.getContext('2d'), i, k;
+        var g = G3.paper(cv), i, k;
         var seed = 7;
         function r() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
         function brown(t, a) {
@@ -333,7 +333,7 @@
             g.fillStyle = dark ? 'rgba(52,36,22,0.85)' : brown(1.3 + r() * 0.2, 0.85);
             g.beginPath(); g.arc(n / 2 + Math.cos(b) * e, n / 2 + Math.sin(b) * e * 0.86, 1 + r() * (i < 55 ? 3.2 : 2), 0, Math.PI * 2); g.fill();
         }
-        var t = new THREE.CanvasTexture(cv);
+        var t = G3.paperTex(cv);
         t.minFilter = THREE.LinearMipmapLinearFilter;
         return t;
     }

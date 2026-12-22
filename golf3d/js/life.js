@@ -2126,7 +2126,7 @@ window.G3 = window.G3 || {};
 
     // The earth: ocean, land and cloud painted on a canvas, turning slowly.
     function earth(w, x, y, z) {
-        var cv = document.createElement('canvas'), W = 512, H = 256, c = cv.getContext('2d'), rnd = w.rnd, i;
+        var cv = document.createElement('canvas'), W = 512, H = 256, c = G3.paper(cv), rnd = w.rnd, i;
         c.fillStyle = '#1f5fae'; c.fillRect(0, 0, W, H);
         for (i = 0; i < 26; i++) {
             c.fillStyle = rnd() < 0.5 ? '#3f7d43' : '#8a7a4a';
@@ -2143,7 +2143,7 @@ window.G3 = window.G3 || {};
         c.fillStyle = '#f4f8ff'; c.fillRect(0, 0, W, 14); c.fillRect(0, H - 14, W, 14);
         var g = spinner(w.group, x, y, z, 'y', 0.015, 0);
         g.add(new THREE.Mesh(new THREE.SphereGeometry(34, 40, 24),
-            new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv), fog: false, emissive: 0x0b1a33 })));
+            new THREE.MeshLambertMaterial({ map: G3.paperTex(cv), fog: false, emissive: 0x0b1a33 })));
         g.add(new THREE.Mesh(new THREE.SphereGeometry(35.6, 40, 24),
             new THREE.MeshBasicMaterial({ color: 0x6fb8ff, transparent: true, opacity: 0.16, fog: false, side: THREE.BackSide })));
     }
@@ -2305,7 +2305,7 @@ window.G3 = window.G3 || {};
         if (dialTex) return dialTex;
         var cv = document.createElement('canvas'), s = 1024, c = s / 2, g, i, a, r;
         cv.width = cv.height = s;
-        g = cv.getContext('2d');
+        g = G3.paper(cv);
         function ring(r0, col) { g.beginPath(); g.arc(c, c, r0, 0, 6.2832); g.fillStyle = col; g.fill(); }
         ring(c, '#22170a');           // the bronze rim
         ring(c * 0.965, '#1c140c');
@@ -2338,7 +2338,7 @@ window.G3 = window.G3 || {};
             g.fillText(NUM[i], 0, 0);
             g.restore();
         }
-        dialTex = new THREE.CanvasTexture(cv);
+        dialTex = G3.paperTex(cv);
         dialTex.anisotropy = 4;
         return dialTex;
     }
@@ -2771,7 +2771,7 @@ window.G3 = window.G3 || {};
     // A neon sign: the word on a canvas, the tube's own colour as a blur
     // round a white-hot core, added on so it glows against the dark.
     function neonSign(text, hex) {
-        var cv = document.createElement('canvas'), g = cv.getContext('2d'), col = '#' + ('00000' + hex.toString(16)).slice(-6);
+        var cv = document.createElement('canvas'), g = G3.paper(cv), col = '#' + ('00000' + hex.toString(16)).slice(-6);
         cv.width = 512; cv.height = 128;
         // As big as fits: a long word is set smaller rather than cut off.
         var px = 84;
@@ -2789,7 +2789,7 @@ window.G3 = window.G3 || {};
         g.lineWidth = 3;
         g.strokeStyle = '#ffffff';
         g.strokeText(text, 256, 66);
-        var t = new THREE.CanvasTexture(cv);
+        var t = G3.paperTex(cv);
         return new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending,
             depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
     }

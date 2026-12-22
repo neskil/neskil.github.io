@@ -69,12 +69,12 @@
     function stripes(colours, n, vertical) {
         var cv = document.createElement('canvas');
         cv.width = cv.height = 256;
-        var g = cv.getContext('2d'), i, h = 256 / n;
+        var g = G3.paper(cv), i, h = 256 / n;
         for (i = 0; i < n; i++) {
             g.fillStyle = colours[i % colours.length];
             if (vertical) g.fillRect(i * h, 0, h + 1, 256); else g.fillRect(0, i * h, 256, h + 1);
         }
-        var t = new T.CanvasTexture(cv);
+        var t = G3.paperTex(cv);
         W.tex.push(t);
         return t;
     }

@@ -446,8 +446,8 @@
     function canvasTex(size, draw) {
         var cv = document.createElement('canvas');
         cv.width = cv.height = size;
-        draw(cv.getContext('2d'), size);
-        var t = new THREE.CanvasTexture(cv);
+        draw(G3.paper(cv), size);
+        var t = G3.paperTex(cv);
         t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
         // The renderer disposes geometries and materials with the hole group,
         // but not textures — those are usually shared and it would be wrong

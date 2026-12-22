@@ -76,7 +76,7 @@
        is told what it is holding. Without this the labels come out of the same
        double-encoding the materials did: pale, washed and low in contrast. */
     function srgbCanvas(cv) {
-        var t = new THREE.CanvasTexture(cv);
+        var t = G3.paperTex(cv);
         if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
         t.anisotropy = 4;
         return t;
@@ -219,7 +219,7 @@
         var W = 256, H = 128;
         var cv = document.createElement('canvas');
         cv.width = W; cv.height = H;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
 
         var sky = g.createLinearGradient(0, 0, 0, H);
         /* A product-shot room rather than a sky: a lit cyclorama, a pale
@@ -276,7 +276,7 @@
             g.fillRect(cx - hw, y0, hw * 2, y1 - y0);
         });
 
-        _env = new THREE.CanvasTexture(cv);
+        _env = G3.paperTex(cv);
         _env.mapping = THREE.EquirectangularReflectionMapping;
         if (THREE.sRGBEncoding !== undefined) _env.encoding = THREE.sRGBEncoding;
         return _env;
@@ -296,7 +296,7 @@
         var W = 64, H = 64;
         var cv = document.createElement('canvas');
         cv.width = W; cv.height = H;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         g.fillStyle = '#b4b4b4';
         g.fillRect(0, 0, W, H);
         /* Streaks along one axis, at a handful of weights, so the grain is
@@ -319,7 +319,7 @@
             g.beginPath();
             g.moveTo(x + 1.2, 0); g.lineTo(x + 1.2, H); g.stroke();
         }
-        _brush = new THREE.CanvasTexture(cv);
+        _brush = G3.paperTex(cv);
         _brush.wrapS = _brush.wrapT = THREE.RepeatWrapping;
         _brush.repeat.set(3, 3);
         return _brush;
@@ -360,6 +360,20 @@
             _radiance = null;
         }
         return _radiance || studioEnv();
+    }
+
+    /* The filtered room again, after the browser took the graphics memory and
+       gave it back (render.js `afterLoss`). It is drawn, not uploaded, so
+       three.js has nothing to restore it from and every metal turns black.
+       The materials all hold `tex`, so the new picture goes in under it. */
+    function refilter(renderer, tex) {
+        if (!tex || !renderer || !THREE.PMREMGenerator) return;
+        var gen = new THREE.PMREMGenerator(renderer), from, to;
+        from = renderer.properties.get(gen.fromEquirectangular(studioEnv()).texture);
+        to = renderer.properties.get(tex);
+        to.__webglTexture = from.__webglTexture;
+        to.__webglInit = true;
+        gen.dispose();
     }
 
     /* One metal, built from a finish rather than from four loose numbers at
@@ -1103,7 +1117,7 @@
         if (_liner) return _liner;
         var cv = document.createElement('canvas');
         cv.width = 4; cv.height = 64;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         var grd = g.createLinearGradient(0, 0, 0, 64);
         grd.addColorStop(0, '#5b6773');
         grd.addColorStop(0.28, '#39424c');
@@ -1148,7 +1162,7 @@
         var N = 128;
         var cv = document.createElement('canvas');
         cv.width = cv.height = N;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         var m, y;
 
         if (key === 'putter') {
@@ -1215,7 +1229,7 @@
         var N = 64, C = 16;
         var cv = document.createElement('canvas');
         cv.width = cv.height = N;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         for (var j = 0; j < N / C; j++) {
             for (var i = 0; i < N / C; i++) {
                 var across = (i + j) % 2 === 0;
@@ -1844,7 +1858,7 @@
     function drvArt(paint, letter) {
         var N = DRV_ART.px, cv = document.createElement('canvas');
         cv.width = cv.height = N;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         var img = g.createImageData(N, N), d = img.data;
         var step = DRV_ART.span / N;
         for (var jy = 0; jy < N; jy++) {
@@ -1956,7 +1970,7 @@
     function drvFaceArt() {
         var W = 512, H = 256, cv = document.createElement('canvas');
         cv.width = W; cv.height = H;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         g.fillStyle = '#1c1f23';
         g.fillRect(0, 0, W, H);
         for (var m = 0; m < H; m += 2) {
@@ -2654,7 +2668,7 @@
         if (_monos[key]) return _monos[key];
         var cv = document.createElement('canvas');
         cv.width = 512; cv.height = 320;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         // Big enough to survive being a centimetre of curved canvas on a
@@ -2713,7 +2727,7 @@
         if (_white1) return _white1;
         var cv = document.createElement('canvas');
         cv.width = cv.height = 2;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         g.fillStyle = '#fff';
         g.fillRect(0, 0, 2, 2);
         _white1 = srgbCanvas(cv);
@@ -3113,7 +3127,7 @@
         if (_prints[id]) return _prints[id];
         var cv = document.createElement('canvas');
         cv.width = cv.height = 512;
-        PRINTS[id](cv.getContext('2d'), 512);
+        PRINTS[id](G3.paper(cv), 512);
         var t = srgbCanvas(cv);
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.repeat.set(BAG_REPEAT[0], BAG_REPEAT[1]);
@@ -3663,7 +3677,7 @@
         var W = CARD.w, H = CARD.h, BAND_H = CARD.band;
         var cv = document.createElement('canvas');
         cv.width = W; cv.height = H;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         var tint = look(club.id);
         g.clearRect(0, 0, W, H);
 
@@ -3823,7 +3837,7 @@
         if (_halo) return _halo;
         var cv = document.createElement('canvas');
         cv.width = cv.height = 128;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         var grd = g.createRadialGradient(64, 64, 2, 64, 64, 62);
         grd.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
         grd.addColorStop(0.42, 'rgba(255, 255, 255, 0.34)');
@@ -3837,7 +3851,7 @@
     function hazeTexture() {
         var cv = document.createElement('canvas');
         cv.width = cv.height = 128;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         var grd = g.createRadialGradient(64, 64, 4, 64, 64, 64);
         grd.addColorStop(0, 'rgba(4, 14, 24, 0.85)');
         grd.addColorStop(0.55, 'rgba(4, 14, 24, 0.42)');
@@ -5242,7 +5256,7 @@
     function starTexture() {
         var cv = document.createElement('canvas');
         cv.width = cv.height = 128;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         var grd = g.createRadialGradient(64, 64, 1, 64, 64, 30);
         grd.addColorStop(0, 'rgba(255, 255, 255, 1)');
         grd.addColorStop(0.35, 'rgba(255, 246, 214, 0.55)');
@@ -6305,6 +6319,8 @@
         showGolfer: showGolfer,
         showCaddie: showCaddie,
         studioEnv: studioEnv,
+        refilter: refilter,
+        relight: function (renderer) { refilter(renderer, _radiance); },
         PRINTS: Object.keys(PRINTS),
         setFinish: setFinish,
         // The club shader's patterns, and which one each set is wearing (shader-tests).

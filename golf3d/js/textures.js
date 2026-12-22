@@ -72,8 +72,8 @@
     function canvasTex(size, draw) {
         var cv = document.createElement('canvas');
         cv.width = cv.height = size;
-        draw(cv.getContext('2d'), size);
-        var t = new THREE.CanvasTexture(cv);
+        draw(G3.paper(cv), size);
+        var t = G3.paperTex(cv);
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
         return t;
     }
@@ -227,7 +227,7 @@
     function bladeSprite(rgb) {
         var cv = document.createElement('canvas');
         cv.width = 16; cv.height = 48;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         var grd = g.createLinearGradient(0, 48, 0, 0);
         grd.addColorStop(0, 'rgba(' + rgb + ',0)');
         grd.addColorStop(0.4, 'rgba(' + rgb + ',0.34)');
@@ -789,7 +789,7 @@
     function finTexture(w, h) {
         var cv = document.createElement('canvas');
         cv.width = w; cv.height = h;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         var img = g.createImageData(w, h), d = img.data, i;
         for (i = 0; i < d.length; i += 4) { d[i] = 200; d[i + 1] = 214; d[i + 2] = 170; d[i + 3] = 3; }
         g.putImageData(img, 0, 0);
@@ -813,7 +813,7 @@
                 g.fill();
             });
         }
-        var t3 = new THREE.CanvasTexture(cv);
+        var t3 = G3.paperTex(cv);
         t3.wrapS = THREE.RepeatWrapping;
         t3.wrapT = THREE.ClampToEdgeWrapping;
         t3.anisotropy = maxAniso;
@@ -959,6 +959,8 @@
         MOW_WIDE: MOW_WIDE,
         canvas: canvasTex,
         prepare: prepare,
+        // The blade stamps are canvases too, blank after a lost context: drawn again when next asked for.
+        forget: function () { blades = null; },
         surfaces: surfaces,
         disposeSurfaces: disposeSurfaces,
         rock: rock,

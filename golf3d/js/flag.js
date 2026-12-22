@@ -152,7 +152,7 @@
     /* A course's flag laid flat over the whole of `canvas`, for its card in
        the picker. It needs the course's id and nothing of its ground. */
     function card(canvas, id) {
-        var d = ofCourse(id), g = canvas.getContext('2d');
+        var d = ofCourse(id), g = G3.paper(canvas);
         cloth(g, d, canvas.width, canvas.height);
         type(g, d, canvas.width, canvas.height, false);
     }
@@ -436,7 +436,7 @@
        tall and squeezed into the canvas, so a power-of-two canvas can carry
        a flag that is not 2:1 without the type or the circles stretching. */
     function paint(canvas, d, aspect) {
-        var g = canvas.getContext('2d'), CW = canvas.width, CH = canvas.height / 2;
+        var g = G3.paper(canvas), CW = canvas.width, CH = canvas.height / 2;
         var H = CH, W = Math.round(H * (aspect || 1.77)), sx = CW / W;
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.clearRect(0, 0, CW, CH * 2);

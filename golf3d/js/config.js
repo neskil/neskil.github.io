@@ -10,6 +10,68 @@ window.G3 = window.G3 || {};
 
 G3.VERSION = '1.476.0';
 
+/* A canvas painted once and used as a texture. A browser may take the graphics
+   memory from a tab left in the background, and every canvas is then blank,
+   whatever it was made with. three.js uploads the blank one when the memory
+   comes back, and grass, flag and bag were black until a reload (the owner's
+   phone, 2026-12-22). So:
+
+   - `paper(cv)` is the pen: an ordinary-memory canvas, so that reading it
+     back is a copy and not a wait for the graphics chip. Must be the canvas's
+     first getContext.
+   - `paperTex(cv)` is the texture: each time it is uploaded its pixels are
+     copied aside (31 MB on Sveg 1, 32 ms in all on a slow machine).
+   - `mendPaper()` puts them back (render.js `afterLoss`). The texture is lent
+     the copy first: the browser tells the page about the canvases in its own
+     time, and one mended before that is wiped again. */
+G3.paper = function (cv) { return cv.getContext('2d', { willReadFrequently: true }); };
+(function () {
+    var all = [], prune = 256;
+    function lost(cv) {
+        var g = cv.getContext('2d');
+        return !!(g.isContextLost && g.isContextLost());
+    }
+    function keep(t) {
+        var cv = t.image;
+        if (!cv || !cv.getContext || !cv.width || !cv.height || lost(cv)) return;
+        t.kept = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height);
+    }
+    function each(fn) {
+        all.forEach(function (r) { var t = r.deref(); if (t) fn(t); });
+    }
+    G3.paperTex = function (cv) {
+        var t = new THREE.CanvasTexture(cv);
+        if (typeof WeakRef === 'undefined') return t;
+        t.onUpdate = keep;
+        all.push(new WeakRef(t));
+        if (all.length > prune) {
+            all = all.filter(function (r) { return r.deref(); });
+            prune = Math.max(256, all.length * 2);
+        }
+        return t;
+    };
+    G3.mendPaper = function () {
+        each(function (t) {
+            var cv = t.image;
+            if (!t.kept || !cv.getContext) return;
+            function back() {
+                if (lost(cv)) { cv.addEventListener('contextrestored', back, { once: true }); return; }
+                cv.getContext('2d').putImageData(t.kept, 0, 0);
+                t.image = cv;
+            }
+            t.image = t.kept;
+            t.needsUpdate = true;
+            setTimeout(back, 2000);
+        });
+    };
+    // What has not been drawn yet has not been copied yet. Leaving is the last chance.
+    if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) each(function (t) { if (!t.kept) keep(t); });
+        });
+    }
+})();
+
 G3.CONFIG = {
     BALL_R: 0.16,
     /* Ball and cup are in the proportion the real game uses — a 108mm cup and

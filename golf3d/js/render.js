@@ -191,6 +191,7 @@
         R.renderer = gl2
             ? new THREE.WebGLRenderer({ canvas: canvas, context: gl2, antialias: false, alpha: false })
             : new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+        canvas.addEventListener('webglcontextrestored', afterLoss);
         R.renderer.setPixelRatio(DW.dprFor());
         R.renderer.shadowMap.enabled = true;
         // The soft filter (softShadowChunk) rides on the PCF branch; if the
@@ -1306,8 +1307,8 @@
     function celeCanvas(draw) {
         var c = document.createElement('canvas');
         c.width = c.height = 128;
-        draw(c.getContext('2d'));
-        return new THREE.CanvasTexture(c);
+        draw(G3.paper(c));
+        return G3.paperTex(c);
     }
 
     function buildCelebration() {
@@ -2580,6 +2581,32 @@
             m.needsUpdate = true;
         }
         return on;
+    }
+
+    /* The browser took the graphics memory (a phone does, from a tab left in
+       the background) and has given it back. three.js uploads its geometry
+       and textures again by itself, but the canvases the textures were
+       painted on may be blank by then (config.js → `paperTex`). What was *drawn* into a
+       texture once is gone, and is drawn again here: the bag's studio room
+       and the pond's surroundings. The shadow map and the post chain draw
+       themselves every frame. Runs after three.js's own handler. */
+    function afterLoss() {
+        glOwner = 'golf';
+        keptProgLen = 0;
+        // Coats still compiling went with the old context: put them on as they are.
+        if (latePending) { latePending = null; wearLate(); }
+        G3.mendPaper();
+        TX.forget();
+        try { if (G3.bag && G3.bag.relight) G3.bag.relight(R.renderer); } catch (e) { console.warn('relight', e); }
+        for (var i = 0; i < R.waterMats.length; i++) R.waterMats[i].uniforms.envMix.value = 0;
+        R.waterCapture = { at: null, face: 0, mix: 0 };
+        R.waterEnvDirty = true;
+        // A live world is built again behind the stand-in, and comes up when it is ready.
+        if (G3.backdrop && G3.backdrop.shared) {
+            G3.backdrop.reboot();
+            if (R.place) setPlace(R.hole);
+        }
+        govReset(3);
     }
 
     /* One reusable environment cubemap for water reflections. Baked once per
@@ -4091,7 +4118,7 @@
         var canvas = document.createElement('canvas');
         canvas.width = canvas.height = lo ? 512 : 1024;      // a power of two, for the mips
         G3.flag.paint(canvas, design, DW.FLAG_W / FLAG_H);
-        var tex = new THREE.CanvasTexture(canvas);
+        var tex = G3.paperTex(canvas);
         var aniso = R.renderer && R.renderer.capabilities ? R.renderer.capabilities.getMaxAnisotropy() : 1;
         tex.anisotropy = Math.min(lo ? 2 : 8, aniso || 1);
         // Painted again once the typeface has arrived, if it had not yet.
@@ -4395,7 +4422,7 @@
         var cv = document.createElement('canvas');
         cv.width = 256;
         cv.height = 128;
-        var c = cv.getContext('2d');
+        var c = G3.paper(cv);
         // A painted yardage board: club green, a cream rule, cream figures.
         c.fillStyle = '#1f3a26';
         c.beginPath();
@@ -4413,7 +4440,7 @@
         c.textAlign = 'center';
         c.textBaseline = 'middle';
         c.fillText(text, 128, 68);
-        var t = new THREE.CanvasTexture(cv);
+        var t = G3.paperTex(cv);
         t.anisotropy = 4;
         boardFaces[text] = t;
         return t;
@@ -4544,7 +4571,7 @@
            behind it is still seen. */
         var rc = document.createElement('canvas');
         rc.width = 512; rc.height = 96;
-        var rtex = new THREE.CanvasTexture(rc);
+        var rtex = G3.paperTex(rc);
         var rw = Math.min(3.4, iw * 0.8), rh = rw * rc.height / rc.width;
         var read = new THREE.Mesh(new THREE.PlaneGeometry(rw, rh),
             new THREE.MeshBasicMaterial({ map: rtex, transparent: true, depthWrite: false }));
@@ -4678,7 +4705,7 @@
         }
         if (Rd.next === Rd.text) return;
         Rd.text = Rd.next;
-        var parts = Rd.text.split('|'), c = Rd.canvas, g = c.getContext('2d');
+        var parts = Rd.text.split('|'), c = Rd.canvas, g = G3.paper(c);
         g.clearRect(0, 0, c.width, c.height);
         g.fillStyle = 'rgba(7, 12, 10, 0.55)';
         g.fillRect(0, 0, c.width, c.height);
@@ -6305,6 +6332,10 @@
         done = latePending;
         latePending = null;
         for (i = 0; i < done.length; i++) if (!linkCheck(gl, done[i])) return;
+        wearLate();
+    }
+
+    function wearLate() {
         lateReg.forEach(function (e) {
             if (!e.issued) return;
             e.m.userData.late = false;
@@ -8598,6 +8629,9 @@
             }
             return env;
         }
+        canvas.addEventListener('webglcontextrestored', function () {
+            if (env) G3.bag.refilter(gl, env);
+        });
         var clubs = {}, bagShow = null, subject = 'ball', clubId = 'iron', finish = null, skin = null, person = null, outfit = null, pal = null, palId = null;
         var fit = { r: 0.1, y: 0.05, k: 2.6 };
         function showSubject(kind) {

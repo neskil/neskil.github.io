@@ -286,7 +286,7 @@
     // The colour a blade sheet averages to, which is what its small mips draw.
     function sheetMean(tex) {
         if (tex.userData && tex.userData.mean) return tex.userData.mean;
-        var c = tex.image, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, m = [0, 0, 0], n = 0, i;
+        var c = tex.image, d = (c.data || c.getContext('2d').getImageData(0, 0, c.width, c.height).data), m = [0, 0, 0], n = 0, i;
         for (i = 0; i < d.length; i += 4 * 37) { m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; n++; }
         m = m.map(function (v) { return Math.max(1, v / n); });
         (tex.userData || (tex.userData = {})).mean = m;

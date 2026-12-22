@@ -143,7 +143,7 @@
         if (cropTex[kind]) return cropTex[kind];
         var K = CROPS[kind], W = 512, cv = document.createElement('canvas'), g, i, rnd = seeded(97), rows = K.rows ? Math.round(TRAM * K.rows / 2) : 0;
         cv.width = cv.height = W;
-        g = cv.getContext('2d');
+        g = G3.paper(cv);
         g.fillStyle = K.gap;
         g.fillRect(0, 0, W, W);
         for (i = 0; i < (rows ? 9000 : 14000); i++) {
@@ -156,7 +156,7 @@
         g.fillStyle = K.wheel;
         // A pair of wheelings 1.9 m apart, 0.45 m wide.
         [-1, 1].forEach(function (s) { g.fillRect(W / 2 + s * W * 0.04 - 5, 0, 10, W); });
-        var t = new THREE.CanvasTexture(cv);
+        var t = G3.paperTex(cv);
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.anisotropy = 8;
         t.userData = { keep: true };
@@ -167,7 +167,7 @@
         if (cropTex[key]) return cropTex[key];
         var K = CROPS[kind], W = 256, H = 64, cv = document.createElement('canvas'), g, i, rnd = seeded(53);
         cv.width = W; cv.height = H;
-        g = cv.getContext('2d');
+        g = G3.paper(cv);
         // Solid at the foot, single ears at the top.
         for (i = 0; i < 420; i++) {
             var x = rnd() * W, top = 2 + rnd() * rnd() * 26, lean = (rnd() - 0.5) * 7;
@@ -176,7 +176,7 @@
             g.beginPath(); g.moveTo(x, H); g.lineTo(x + lean, top); g.stroke();
             g.beginPath(); g.ellipse(x + lean, top + 5, K.rows ? 5 : 2, 5, 0, 0, 7); g.fill();
         }
-        var t = new THREE.CanvasTexture(cv);
+        var t = G3.paperTex(cv);
         t.wrapS = THREE.RepeatWrapping;
         t.userData = { keep: true };
         return (cropTex[key] = t);
@@ -429,7 +429,7 @@
     function ballast() {
         var cv = document.createElement('canvas'), W = 128, g, i, rnd = seeded(41);
         cv.width = cv.height = W;
-        g = cv.getContext('2d');
+        g = G3.paper(cv);
         g.fillStyle = '#5c5853';
         g.fillRect(0, 0, W, W);
         for (i = 0; i < 1500; i++) {
@@ -441,7 +441,7 @@
             g.fillStyle = i % 2 ? '#3a322b' : '#40372f';
             g.fillRect(10, i * 32 + 10, W - 20, 12);
         }
-        var t = new THREE.CanvasTexture(cv);
+        var t = G3.paperTex(cv);
         t.wrapS = THREE.ClampToEdgeWrapping;
         t.wrapT = THREE.RepeatWrapping;
         t.anisotropy = 4;

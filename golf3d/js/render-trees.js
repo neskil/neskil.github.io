@@ -74,7 +74,7 @@
         if (_atlas) return _atlas;
         var S = 128, cv = document.createElement('canvas');
         cv.width = S * 4; cv.height = S * 2;
-        var g = cv.getContext('2d'), i, a, r, x, y, len, wd, v, k;
+        var g = G3.paper(cv), i, a, r, x, y, len, wd, v, k;
         var rnd = (function () { var s = 7; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
         function shade(v) { var c = Math.round(255 * v); return 'rgb(' + c + ',' + c + ',' + c + ')'; }
         // A cluster of leaves: forty-odd pointed ovals radiating from the
@@ -206,7 +206,7 @@
         // Solid white, for the bark and the core.
         g.fillStyle = '#ffffff';
         g.fillRect(S * 2, 0, S, S);
-        _atlas = new THREE.CanvasTexture(cv);
+        _atlas = G3.paperTex(cv);
         _atlas.anisotropy = 2;
         return _atlas;
     }
