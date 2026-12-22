@@ -823,6 +823,8 @@
                 assert('on a phone the bar and the row under it share their edges and height',
                     club.width > 0 && Math.max.apply(null, off) <= 1, off.join(', '));
             })();
+            assert('the map has a way back to the swing',
+                /Back to swing/.test(doc.getElementById('map-done').textContent));
             assert('no emoji among the camera controls',
                 !/[\u2190-\u2bff\ud83c-\ud83e]/.test(doc.getElementById('view-panel').textContent));
 

@@ -2431,7 +2431,9 @@
         $('swipe-hint').textContent = live === 'needle' ? 'Pull · let go · tap' : 'Pull down · swipe up';
         $('swipe-cue').textContent = live === 'needle' ? 'Pull down, let go' : 'Pull down, swipe up';
 
-        var showLane = lane && open && !needle;
+        // Not over the map: there a finger aims (the owner, 2026-12-22: "remove
+        // the swing touch area from the overview"), and #map-done leads back.
+        var showLane = lane && open && !needle && !mapUp();
         if (!showLane && swipe) endSwipe();
         $('swipe').hidden = !showLane;
         if (showLane) placeLane();
@@ -2454,7 +2456,7 @@
         // Whether the bag is up, too: the lane is narrowed off where the bag
         // stands (`laneWidth`), and there is no bag on the first frames or
         // while the flyover has it put away.
-        return styleWanted + styleLive() + styleOpen() + !!arc + !!needle + tune.where +
+        return styleWanted + styleLive() + styleOpen() + !!arc + !!needle + mapUp() + tune.where +
             !!(G3.bag && G3.bag.state.rig && G3.bag.state.rig.visible);
     }
 
@@ -2607,8 +2609,6 @@
         // Not through the stroke card, which on a phone is drawn over the bag.
         var onCard = $('swing-card').contains(e.target);
         if (!onCard && R.pickAt && R.pickAt(ndcX(e), ndcY(e))) { onDown(e); return; }
-        // The map's target can lie under the lane: a press on it is the map's.
-        if (!onCard && mapUp() && onTarget(e)) { onDown(e); return; }
         e.preventDefault();
         e.stopPropagation();
         try { $('swipe').setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -2731,13 +2731,8 @@
                 return;
             }
         }
-        /* On the map, a tap in the lane is a tap on the course under it: the
-           lane covers the middle of the hole. */
-        var tapped = mapUp() && e.type === 'pointerup' &&
-            Math.hypot(e.clientX - swipe.x0, e.clientY - swipe.press) < 9;
         endSwipe();
         setPower(0);
-        if (tapped) { mapAim(e); return; }
         if (pulled && !wasNeedle) {
             toast((state.club.loft || 0) > 0
                 ? 'No shot. Swipe up past the top line, or let go at ¾ for backspin.'
@@ -5808,7 +5803,8 @@
        turned the hole under you as it did. The owner, 2026-12-22: "the map
        should be able to aim your shot the same time", and "the overview and
        map can be kind of the same". So: a tap or a drag on the course points
-       the shot there, the swing pad plays it, and the ink says how far.
+       the shot there, the ink says how far, and "Back to swing" goes
+       down to the ball to play it.
 
        The target is kept as a distance along the aim (`mapReach`, 0 until one
        is picked) and never as a place, so whatever else turns the aim turns
@@ -5882,14 +5878,6 @@
         state.aim.yaw = Math.atan2(dx, dz);
         mapReach = d;
         hintDid('aim');
-    }
-
-    // Is this press on the target's ring? Then it moves it, even over the pad.
-    function onTarget(e) {
-        if (!canAim() || (!mapReach && !G3.longHole(state.world.hole))) return false;
-        var t = mapTarget(), box = canvas.getBoundingClientRect();
-        var p = R.screenAt(t.x, groundY(t.x, t.z), t.z);
-        return !!p && p.ahead && Math.hypot(e.clientX - box.left - p.x, e.clientY - box.top - p.y) < 26;
     }
 
     function groundY(x, z) {
@@ -7118,7 +7106,7 @@
             G3.bag.stopInspect();
             return;
         }
-        // The caddie companion stands inside the bag's generous margin: on it, a tap is a poke (`onUp`).
+        // The caddie companion stands against the bag, so it is asked first: on it, a tap is a poke (`onUp`).
         var pal = G3.bag && G3.bag.caddie && G3.bag.caddie.hit(ndcX(e), ndcY(e));
         var hit = !pal && R.pickAt ? R.pickAt(ndcX(e), ndcY(e)) : null;
         if (hit) {
@@ -8094,6 +8082,8 @@
             $(id).setAttribute('aria-pressed', map ? 'true' : 'false');
         });
         $('stage').classList.toggle('map-up', map);
+        // The swing pad comes and goes with the map.
+        if (state && styleKey() !== styleSaid) syncStyle();
     }
 
     /* Fullscreen is taken on the viewport rather than the stage: the topbar,
@@ -13994,6 +13984,7 @@
         $('btn-map').addEventListener('click', function () { toggleMap(); });
         $('btn-map-quick').addEventListener('click', function () { toggleMap(true); });
         $('btn-view').addEventListener('click', pressCamera);
+        $('map-done').addEventListener('click', function () { this.blur(); toggleMap(false); });
         $('btn-swing').addEventListener('click', shoot);
         buildStylePad();
         buildTune();

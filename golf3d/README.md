@@ -8868,9 +8868,10 @@ round from it the player has walked, and `updateCamera` is where the two meet.
   and fairway, since the bounds are the fence, and on Home Turf the fence is
   round the whole club, which is why the old overview stood so high.
   It lies tee to cup up the screen and never turns with the aim. A tap or a
-  drag points the shot at that spot (`groundAt`), the lane still swings, and
-  a tap in the lane, or a drag that starts on the target's ring, is the map's
-  too, because the lane covers the middle of the hole. The ink (`#map-ink`,
+  drag points the shot at that spot (`groundAt`), and that is all a finger does
+  there: the swing pad is gone while the map is up (the owner, 2026-12-22:
+  "remove the swing touch area from the overview"), and **Back to swing**
+  (`#map-done`) stands where it was. The ink (`#map-ink`,
   game.js "the map", redrawn only when something moves) draws the aim line,
   the target with its distance and lie, what is left to the pin, and the arc
   of a full swing. The target is a distance *along the aim*, so anything else
