@@ -484,6 +484,8 @@ body.bag-right .controls { padding-left: 0; padding-right: min(26%, 220px); }
 .fps:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stage:is(.flying, .replaying, .picker-open) .fps,
 body.demo .stage .fps { visibility: hidden; }
+/* Under the stroke card on a phone, where its end stuck out. */
+@media (max-width: 640px) { .stage:has(#swing-card:not([hidden])) .fps { visibility: hidden; } }
 
 /* ── the swing gate ─────────────────────────────────────────────────────── */
 
@@ -1288,7 +1290,10 @@ html.page-full body {
    itself. They used to be uppercase and letter-spaced at 0.6rem — a third
    casing and a third type scale within an inch of the bar's chips and the
    hole's figures, which is most of why the corner read as clutter. */
-.view-toggle b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+.view-toggle { color: var(--ink); font-weight: 600; gap: 0.35rem; white-space: nowrap; }
+.view-toggle .ico { flex: none; }
+/* Walked round or locked: the icon is what says so. */
+.viewctl.off-axis .view-toggle .ico { color: var(--accent); }
 
 /* The club's own colour, the same one it wears on its collar in the bag and on
    its card in the picker — so the pill and the bag are already saying the same
@@ -1307,7 +1312,7 @@ html.page-full body {
    pill squeezed the club's name off it. It hangs under the row, on the
    right, across from the pin tag on the left. */
 .lie-chip {
-    position: absolute; right: 0; top: calc(100% + 0.3rem);
+    position: absolute; right: 0; top: calc(100% + 0.35rem);
     gap: 0.45rem; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none;
 }
 .lie-chip .lie-name { color: #e2c788; font-weight: 700; }
@@ -1330,13 +1335,11 @@ html.page-full body {
     .ctl-head > * { flex: none; }
     .aim-reset { order: -1; }
 }
-@media (max-height: 520px) and (min-width: 641px) { .aim-reset { margin: -4px 0; } }
 .aim-reset[hidden] { display: none; }
 .aim-reset.lit { background: var(--accent); border-color: var(--accent); color: var(--bg-1); }
 .aim-reset.lit .ico { color: var(--bg-1); }
 @media (max-width: 640px) {
     body.compact-ui .ctl-head > .aim-reset { position: absolute; left: 0; top: calc(100% + 0.35rem); padding: 0 0.7rem; }
-    body.compact-ui .viewctl:not(.collapsed) .ctl-head > .aim-reset { position: static; order: 1; grid-column: 1 / -1; justify-self: start; }
 }
 
 /* The game picked the club, not the player (game.js `cueSwap`): one ring
@@ -1388,15 +1391,25 @@ html.page-full body {
 /* Folded the caret points at the row that would come back, which is down;
    open it points at the pill the row folds into. */
 .viewctl.collapsed .ctl-caret { transform: rotate(-90deg); }
-.viewctl.collapsed .view-row { display: none; }
+.viewctl.collapsed .view-panel { display: none; }
+/* Open, what hangs under the row hangs under the panel instead: the row stops
+   being what they are placed off, and `.viewctl` is. */
+.viewctl:not(.collapsed) .ctl-head { position: static; }
 
-/* The zoom row sits under the view row and wears its clothes. Its first cell
-   is a label, not a button, so it lines up with the padlock above and does
-   not look pressable; and the lock says nothing about zoom, so its knob stays
-   lit when the view knob greys. */
-.zoom-row { margin-top: 0.3rem; }
-.view-step.zoom-ico { cursor: default; background: transparent; border-color: transparent; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; opacity: 0.75; }
-.view-step.zoom-ico:hover, .view-step.zoom-ico:active { background: transparent; color: var(--ink); }
+/* The camera panel: one plate behind both sliders and the lock, so neither the
+   course nor another plate reads through the gaps between them. */
+.view-panel {
+    display: flex;
+    gap: 0.4rem;
+    padding: 0.35rem;
+    /* The stroke card's olive, not the menus' near-black. */
+    background: rgba(46, 50, 36, 0.88);
+    border: 1px solid var(--ov-border);
+    border-radius: 6px;
+    pointer-events: auto;
+}
+.view-rows { flex: 1 1 auto; min-width: 0; display: grid; gap: 0.3rem; }
+.view-name { flex: none; width: 2.3rem; font-size: 0.8rem; font-weight: 600; line-height: 1.2; color: var(--ink); }
 
 /* The row itself, a size down from what it was. Nothing here is reached
    mid-shot, so it does not need a thumb's worth of target the way the meter
@@ -1431,7 +1444,17 @@ html.page-full body {
    beside it, it stays lit while it is on. The glyph carries the state as well
    as the colour — a padlock that is open or shut says it without needing the
    accent to be visible, which on a bright course it is not always. */
-.view-lock { font-size: 0.75rem; }
+.view-step, .view-home { display: grid; place-items: center; padding: 0; }
+.view-step .ico { width: 1.25rem; height: 1.25rem; }
+.view-home .ico { width: 72%; height: 72%; }
+.view-panel .view-step.view-lock {
+    width: 3.4rem;
+    height: auto;
+    align-content: center;
+    gap: 0.25rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
 .view-step.on {
     background: var(--accent);
     color: #16180f;
@@ -1528,7 +1551,7 @@ html.page-full body {
     50% { box-shadow: 0 0 0 4px rgba(214, 168, 66, 0.55); }
 }
 
-.viewctl.lock-hint .view-toggle b { color: var(--gold, #d6a842); }
+.viewctl.lock-hint .view-toggle .ico { color: var(--gold, #d6a842); }
 
 @media (prefers-reduced-motion: reduce) {
     .viewctl.lock-hint .view-lock,
@@ -1776,7 +1799,6 @@ html.page-full body {
     .power .ctl-label { font-size: 0.72rem; }
 
     .view-step { width: 46px; height: 44px; font-size: 1.15rem; border-radius: 6px; }
-    .view-lock { font-size: 1rem; }
     .view-dial { height: 44px; }
     .view-track { height: 18px; border-radius: 5px; }
     .view-knob { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
@@ -4528,15 +4550,6 @@ body.picker-open .stage-hud,
 .view-seg button.on { background: var(--accent); color: #16180f; font-weight: 600; text-shadow: none; }
 .view-seg .ico { width: 1.15em; height: 1.15em; flex: none; }
 
-.grid-pill { padding: 0.3rem 0.5rem; }
-/* The word is for the phone row only (below), where the pill is a column wide. */
-.grid-word { display: none; }
-.grid-pill .ico { width: 1.15em; height: 1.15em; vertical-align: middle; }
-
-
-@media (max-width: 640px) {
-}
-
 /* ── compact chrome ─────────────────────────────────────────────────────── */
 
 /* Set from game.js wherever the immersive layout is on — a phone, a coarse
@@ -4983,15 +4996,13 @@ body.compact-ui .picker { padding-top: 52px; }
     }
     body.compact-ui #btn-full .chip-text { display: none; }
 
-    body.compact-ui .viewctl { top: 58px; }
-    /* Four near-equal columns, not four widths set by their words (the owner:
-       "Map is tiny and the view one is huge"). Map says its name so it is a
-       button the size of the others, View drops its word for the reading
-       (the dial under it says what the reading is), and the two that carry a
-       changing value get a little more than the two that never change. */
+    body.compact-ui .viewctl { top: 54px; }
+    /* Columns of our own, not widths set by their words (the owner: "Map is
+       tiny and the view one is huge"): the camera controls and the club the
+       same, and the switch the two halves it is. */
     body.compact-ui .ctl-head {
         display: grid;
-        grid-template-columns: minmax(0, 0.95fr) minmax(0, 0.5fr) minmax(0, 1.15fr) minmax(0, 1.95fr);
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, 1.7fr);
         gap: 0.35rem;
         margin-bottom: 0.35rem;
     }
@@ -5008,9 +5019,9 @@ body.compact-ui .picker { padding-top: 52px; }
         overflow: hidden;
         text-overflow: ellipsis;
     }
-    body.compact-ui .grid-word { display: none; }
-    body.compact-ui .view-word { display: none; }
-    body.compact-ui .grid-pill .ico { width: 1.2em; height: 1.2em; }
+    body.compact-ui .view-toggle .ctl-caret { display: none; }
+    body.compact-ui .view-step { width: 40px; height: 36px; }
+    body.compact-ui .view-dial { height: 36px; }
     body.compact-ui .view-seg { height: 38px; min-width: 0; }
     body.compact-ui .view-seg button { padding: 0 0.2rem; font-size: 0.84rem; }
     body.compact-ui .club-chip { font-size: 0.88rem; }
@@ -5019,10 +5030,10 @@ body.compact-ui .picker { padding-top: 52px; }
     body.compact-ui .fs-prompt,
     body.compact-ui .hole-card,
     body.compact-ui .school,
-    body.compact-ui .lm { top: 138px; }
+    body.compact-ui .lm { top: 192px; }
     body.compact-ui .stage.view-collapsed .hole-card,
     body.compact-ui .stage.view-collapsed .school,
-    body.compact-ui .stage.view-collapsed .lm { top: 104px; }
+    body.compact-ui .stage.view-collapsed .lm { top: 98px; }
     body.compact-ui .picker { padding-top: 58px; }
 }
 @media (max-width: 399px) {
@@ -5030,19 +5041,6 @@ body.compact-ui .picker { padding-top: 52px; }
     body.compact-ui .hud-line span + span { padding-left: 0.35rem; }
     body.compact-ui .ctl-head > .pill { font-size: 0.8rem; padding: 0 0.3rem; }
     body.compact-ui .club-chip { font-size: 0.82rem; }
-    /* The pill is the toggle with or without its arrow; the reading needs the room. */
-    body.compact-ui .view-toggle .ctl-caret { display: none; }
-}
-
-
-/* ── the panels below the fold ──────────────────────────────────────────── */
-
-.panel {
-    margin-top: 0.8rem;
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
-    overflow: hidden;
 }
 
 .panel > summary {
@@ -5641,7 +5639,7 @@ body.lane-swing .swipe-hint {
     /* Lifted by its colour more than by its opacity (the owner: "the black
        background for the shot info is a bit too dark"): thinner alone, and
        the words go under on snow and sand. */
-    background: linear-gradient(to top, rgba(46, 50, 36, 0.72), rgba(46, 50, 36, 0.62));
+    background: linear-gradient(to top, rgba(46, 50, 36, 0.86), rgba(46, 50, 36, 0.8));
     box-shadow: inset 0 0 0 1px rgba(232, 225, 203, 0.18);
     text-shadow: 0 1px 0 rgba(10, 12, 8, 0.9), 0 1px 3px rgba(10, 12, 8, 0.75);
 }
@@ -5652,8 +5650,7 @@ body.lane-swing .swipe-hint {
 /* Opacity, not visibility: drawScale sets `visibility` on the ticks, and a
    child that says visible is drawn inside a hidden parent. */
 .swipe.carded .swipe-svg { opacity: 0; }
-/* The pad wears the button's brass while the card is up, so the two read as
-   the one place to press. */
+/* The pad is edged in brass while the card is up: it is the place to press. */
 .swipe.carded { background: rgba(18, 20, 14, 0.16); border: 1px solid rgba(201, 163, 82, 0.7); }
 /* The free part of the pad says what it is for too, with a thumb-print to aim
    at (the owner: "make it clear that you can press anywhere for the next
@@ -5728,26 +5725,6 @@ body.lane-swing .swipe-hint {
 .sc2-svg.bad .sc2-trail { stroke: #e0735c; }
 .sc2-svg.bad .sc2-end { fill: #e0735c; }
 .sc2-body { min-width: 0; flex: 1 1 auto; position: relative; }
-/* The way back to the swing, dressed as the button it is (the owner, on an
-   iPad: "make clear that you can push the swing area for next swing"). It was
-   a faint line of small capitals. Any press on the card does the same. */
-.sc2-go {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    margin-top: 0.45rem;
-    padding: 0.34rem 0.5rem;
-    border-radius: 5px;
-    background: var(--accent);
-    color: #16180f;
-    font-size: 0.82rem;
-    font-weight: 700;
-    line-height: 1.15;
-    text-align: center;
-    text-shadow: none;
-}
-.sc2-go .ico { stroke-width: 2.4; }
 .sc2-grade {
     display: block;
     font-family: 'Barlow Semi Condensed', sans-serif;
@@ -6058,7 +6035,6 @@ body.lane-swing .swipe-hint {
    still past the 32px a fingertip lands on cleanly. */
 @media (pointer: coarse) {
     body.compact-ui .view-step { width: 40px; height: 36px; font-size: 1rem; }
-    body.compact-ui .view-lock { font-size: 0.9rem; }
     body.compact-ui .view-dial { height: 36px; }
     body.compact-ui .view-track { height: 14px; }
     body.compact-ui .view-knob { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
@@ -8608,13 +8584,36 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
    under it while it is there. */
 body.compact-ui .shot-stats { top: 52px; left: 10px; }
 @media (max-width: 640px) {
-    body.compact-ui .shot-stats { top: 138px; }
-    body.compact-ui .stage.view-collapsed .shot-stats { top: 104px; }
-    body.compact-ui .stage.view-collapsed:has(#aim-reset:not([hidden])) .shot-stats { transform: translateY(44px); }
+    body.compact-ui .shot-stats { top: 192px; }
+    body.compact-ui .stage.view-collapsed .shot-stats { top: 98px; }
+    body.compact-ui .stage:has(#aim-reset:not([hidden])) .shot-stats { transform: translateY(44px); }
 }
 /* The narrowest phones: a full lie chip reaches the plate as well. */
 @media (max-width: 380px) {
-    body.compact-ui .stage.view-collapsed:has(#lie-chip:not([hidden])) .shot-stats { transform: translateY(44px); }
+    body.compact-ui .stage:has(#lie-chip:not([hidden])) .shot-stats { transform: translateY(44px); }
 }
-@media (max-height: 520px) { body.compact-ui .shot-stats { top: 44px; } }
+@media (max-height: 520px) { body.compact-ui .shot-stats { top: 40px; } }
 @media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) { body.compact-ui .shot-stats { top: 64px; } }
+
+/* Wider than a phone held upright, everything on the row over the course is
+   one height, the Stats plate at the other end of it included: they were 26,
+   30 and 38 px on a computer. */
+@media (min-width: 641px) {
+    .stage { --row-h: 34px; }
+    .ctl-head > .pill:not(.lie-chip), .view-seg, .shot-stats { box-sizing: border-box; min-height: var(--row-h); }
+    .ctl-head > .pill:not(.lie-chip) { padding-block: 0; }
+    .shot-stats { padding-block: 0.3rem; }
+}
+@media (min-width: 641px) and (max-height: 520px) {
+    .stage { --row-h: 32px; }
+    /* No room under the open panel before the swing pad, so the lie goes
+       beside it. */
+    body.compact-ui .viewctl { top: 40px; }
+    body.compact-ui .viewctl:not(.collapsed) .lie-chip { right: calc(100% + 0.35rem); top: 2.6rem; }
+    body.compact-ui .view-row > .view-step, body.compact-ui .view-row > .view-dial { height: 30px; }
+}
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) { .stage { --row-h: 40px; } }
+/* The open panel and what hangs under it reach the aim hint on a small screen. */
+@media (max-width: 640px), (max-height: 520px) {
+    body.compact-ui .stage:not(.view-collapsed) .hint-aim { visibility: hidden; }
+}

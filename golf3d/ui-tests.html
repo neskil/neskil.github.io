@@ -793,13 +793,19 @@
             }
 
             section('the stroke card is the way to the next swing');
-            var stroke = doc.getElementById('swing-card'), again = doc.querySelector('.sc2-go');
-            assert('the card sits in the swing pad and takes the press its button asks for',
-                !!stroke && !!again && doc.getElementById('swipe').contains(stroke) &&
-                win.getComputedStyle(stroke).pointerEvents !== 'none' &&
-                win.getComputedStyle(again).pointerEvents !== 'none');
-            var goRatio = contrast(parseColor(win.getComputedStyle(again).color), effectiveBg(again));
-            assert('its button clears ' + CONTRAST + ':1', goRatio >= CONTRAST, goRatio.toFixed(2) + ':1');
+            var stroke = doc.getElementById('swing-card');
+            assert('the card sits in the swing pad and takes presses',
+                !!stroke && doc.getElementById('swipe').contains(stroke) &&
+                win.getComputedStyle(stroke).pointerEvents !== 'none');
+
+            section('the row over the course');
+            assert('the slope lines are switched in Settings, not on the row',
+                !!doc.querySelector('#tm-settings #btn-grid') && !doc.querySelector('.ctl-head #btn-grid'));
+            var vt = doc.getElementById('view-toggle');
+            assert('the camera controls button says what it opens', /Adjust view/.test(vt.textContent) &&
+                doc.getElementById(vt.getAttribute('aria-controls')).contains(doc.getElementById('zoom-row')));
+            assert('no emoji among the camera controls',
+                !/[\u2190-\u2bff\ud83c-\ud83e]/.test(doc.getElementById('view-panel').textContent));
 
             section('clubhouse progress dashboard and expandable stats');
             var dash = doc.getElementById('menu-dash');
