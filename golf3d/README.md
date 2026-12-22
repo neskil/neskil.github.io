@@ -516,7 +516,12 @@ one, and brows and cheeks). For a mood there are brows again and the mouth moves
 him angry with the eyebrow"): `FACES` (golfer.js) is eleven of them, an act
 names its own with the time each comes (`faces`), and `feel` blends to it. The
 brows are two bars on bones of no size at rest; the mouth is one loop of lip
-that the vertex shader bends (`gLips`, four numbers). Waiting, they look over at
+that the vertex shader bends (`gLips`, four numbers). **The eyes are cut to the
+brows** ("the eyebrows should refine the googly eyes' shape as well"): white,
+rim and pupil are pressed into what the brow leaves of the circle, at its slant
+(`gEyed`), so a frown is a frown from across the green, and a brow moved in
+`FACES` takes its eye with it. A smile pushes the bottom up (`cheek`), and a
+fright makes the eye bigger and its pupil small (`big`, `iris`). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
 - **There are two of them** (`BODIES`, golfer.js). "Also need a female golfer.

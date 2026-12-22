@@ -66,7 +66,7 @@
 
     var PLANE = { RISE: 0.20, ROUND: 0.12, TILT: 0.50 };     // what a whole step flat or steep does: metres, metres, radians
     var PUFF_Y = -3;             // where the smoke is modelled, clear of everybody
-    var BONES = ['pelvis', 'belly', 'chest', 'head', 'eyeL', 'eyeR', 'browL', 'browR'];
+    var BONES = ['pelvis', 'belly', 'chest', 'head', 'browL', 'browR'];
     ['lead', 'trail'].forEach(function (n) {
         ['Upper', 'Fore', 'Hand', 'Thigh', 'Shin', 'Foot'].forEach(function (p) { BONES.push(n + p); });
     });
@@ -395,7 +395,7 @@
        by the shader (`gLips`) from four numbers, `gMouth`: shut it is the
        smile it was born with. Each point says how far along it is (-1 to 1)
        and whether it is the top (1) or the bottom (-1) of it. */
-    var LIP = 15, GUM = 16;
+    var LIP = 15, GUM = 16, EYES = 17;
     function mouth(k) {
         var N = 40, M = 6, base, i, j, u, v;
         function put(kind, u, v, q, n, ink) {
@@ -548,7 +548,16 @@
     /* The eyes are the bag's: a white back with a black rim and a loose black
        pupil. They bulge, and face well apart, so that one of them is always
        seen from behind the ball, where the camera stands. */
-    var EYE = { yaw: 0.52, up: 0.0, r: hr(0.34), pupil: 0.54, travel: 0.40, bulge: 0.30 };
+    var EYE = { yaw: 0.52, up: 0.0, r: hr(0.34), pupil: 0.54, travel: 0.40, bulge: 0.30, tall: 1.08 };
+    /* Each is put where it is and cut to its mood by the shader (`gEyed`,
+       numbers from `feel`): the white and its rim are pressed into what the
+       brow above and the cheek below leave of a circle, and the pupil is laid
+       over that. `part` is which: white, rim, pupil or the light in it. */
+    function eye(k, s, part, g, ink, m) {
+        var from = k.l.length;
+        k.add(g, ink, B.head, stuck(s * EYE.yaw, EYE.up, hr(0.01)).multiply(m));
+        for (var i = from; i < k.l.length; i += 3) { k.l[i] = EYES; k.l[i + 1] = s; k.l[i + 2] = part; }
+    }
     /* No nose, no brows, no cheeks: the owner, of a face with all three, "the
        face is too detailed. Don't like the nose". Two eyes and a smile. */
     function head(k) {
@@ -557,13 +566,10 @@
         k.body.hair(k);
         [-1, 1].forEach(function (s) {
             k.add(ball(hr(0.23), 16, 12), INK.skin, B.head, at(s * hr(1.05) * HX, HEAD_Y - hr(0.12), hr(0.06), 0.55, 1.1, 0.85));
-            var yaw = s * EYE.yaw;
-            k.add(dome(EYE.r, 24, 7), INK.white, B.head, stuck(yaw, EYE.up, hr(0.01), 1, 1.08, EYE.bulge));
-            k.add(new THREE.TorusBufferGeometry(EYE.r, hr(0.03), 5, 26), INK.black, B.head, stuck(yaw, EYE.up, hr(0.01), 1, 1.08));
-            var b = s > 0 ? B.eyeR : B.eyeL, d = hr(0.01) + EYE.r * EYE.bulge;
-            k.add(dome(EYE.r * EYE.pupil, 18, 4), INK.black, b, stuck(yaw, EYE.up, d, 1, 1, 0.12));
-            k.add(ball(EYE.r * 0.15, 8, 6), INK.white, b, stuck(yaw, EYE.up, d - hr(0.02), 1, 1, 1)
-                .multiply(new THREE.Matrix4().makeTranslation(-EYE.r * 0.18, EYE.r * 0.20, EYE.r * EYE.pupil * 0.10)));
+            eye(k, s, 0, dome(EYE.r, 28, 8), INK.white, at(0, 0, 0, 1, EYE.tall, EYE.bulge));
+            eye(k, s, 1, new THREE.TorusBufferGeometry(EYE.r, hr(0.03), 6, 36), INK.black, at(0, 0, 0, 1, EYE.tall, 1));
+            eye(k, s, 2, dome(EYE.r * EYE.pupil, 20, 5), INK.black, at(0, 0, 0, 1, 1, 0.12));
+            eye(k, s, 3, ball(EYE.r * 0.15, 8, 6), INK.white, at(-EYE.r * 0.18, EYE.r * 0.20, EYE.r * EYE.pupil * 0.10 - hr(0.02), 1, 1, 1));
         });
         mouth(k);
         brows(k);
@@ -953,6 +959,9 @@
             sh.uniforms.gWarp = cloth.warp;
             sh.uniforms.gHub = cloth.hub;
             sh.uniforms.gMouth = cloth.mouth;
+            sh.uniforms.gLids = cloth.lids;
+            sh.uniforms.gLook = cloth.look;
+            sh.uniforms.gIris = cloth.iris;
             sh.uniforms.gDrift = cloth.drift;
             sh.uniforms.gLag = cloth.lag;
             sh.uniforms.gJet = cloth.jet;
@@ -961,7 +970,7 @@
             sh.vertexShader = sh.vertexShader
                 .replace('#include <common>', '#include <common>\nattribute vec4 stuff;\nattribute vec3 slack;\nvarying vec4 vStuff;\nvarying vec4 vWear;\nvarying float vPrinted;\n' +
                     'varying float vPast;\nuniform vec4 gSway[6];\n' + WARP_VS)
-                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStuff = stuff;\nvWear = vec4(position, slack.x);\nvPrinted = slack.z;\nif (slack.x > 9.5 && slack.x < 10.5) transformed = gSpark(position, normal, slack.y);\nif (slack.x > 14.5) transformed = gLips(normal, slack);')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStuff = stuff;\nvWear = vec4(position, slack.x);\nvPrinted = slack.z;\nif (slack.x > 9.5 && slack.x < 10.5) transformed = gSpark(position, normal, slack.y);\nif (slack.x > 16.5) transformed = gEyed(position, slack);\nelse if (slack.x > 14.5) transformed = gLips(normal, slack);')
                 /* The faked cloth (`drape`): it lies on the body where it is
                    blown against it and stands off it on the other side, with
                    a ripple running down it that the light follows. */
@@ -1021,10 +1030,50 @@
        flew, or less than nothing; how red in the face they are]. gHub is the ground they stand
        on, or for a gate a point of it, and gDrift the way in from downwind, or
        the way a gate faces. `gField` is when each bit of them comes. */
+    function glsl(v) { return 'vec3(' + [v.x, v.y, v.z].map(function (n) { return n.toFixed(6); }).join(', ') + ')'; }
+    // Where the right eye is and which way it faces; the left is that mirrored.
+    var EYE_AT = (function () {
+        var m = stuck(EYE.yaw, EYE.up, hr(0.01)), v = [0, 1, 2, 3].map(function (i) { return V(0, 0, 0).setFromMatrixColumn(m, i); });
+        return { x: v[0], y: v[1], z: v[2], at: v[3] };
+    }());
     var WARP_VS = [
-        'uniform vec4 gWarp;', 'uniform vec3 gHub;', 'uniform vec3 gDrift;', 'uniform vec3 gLag;', 'uniform vec3 gJet;', 'uniform float gTime;', 'uniform vec4 gMouth;',
+        'uniform vec4 gWarp;', 'uniform vec3 gHub;', 'uniform vec3 gDrift;', 'uniform vec3 gLag;', 'uniform vec3 gJet;', 'uniform float gTime;', 'uniform vec4 gMouth;', 'uniform vec4 gLids[2];', 'uniform vec2 gLook[2];', 'uniform float gIris;',
         /* The mouth: [how much it smiles, how wide, how far open, how it
            wavers], on the front of the head. */
+        /* What is left of an eye across from its middle, in its own radii: from
+           (x) to (y), under a straight brow and over a round cheek. `lidded`
+           (below) is the same sum. */
+        'vec2 gLeft(float u, vec4 lid) {',
+        '  float c = sqrt(max(0.0, 1.0 - u * u)), lo = max(-c, lid.z - 0.45 * u * u);',
+        '  return vec2(lo, max(lo, min(c, lid.x + lid.y * u)));',
+        '}',
+        'vec3 gEyed(vec3 p, vec3 slack) {',
+        '  float s = slack.y, part = slack.z; int i = s > 0.0 ? 1 : 0;',
+        '  vec3 at = vec3(s, 1.0, 1.0) * ' + glsl(EYE_AT.at) + ', X = vec3(1.0, s, s) * ' + glsl(EYE_AT.x) + ', Y = vec3(s, 1.0, 1.0) * ' + glsl(EYE_AT.y) + ', Z = vec3(s, 1.0, 1.0) * ' + glsl(EYE_AT.z) + ';',
+        '  vec4 lid = gLids[i]; p -= at;',
+        '  float z = dot(p, Z), t = part > 1.5 ? 1.0 : ' + EYE.tall.toFixed(3) + ';',
+        '  vec2 e = vec2(dot(p, X), dot(p, Y) / t) / ' + EYE.r.toFixed(5) + ';',
+        '  if (part < 1.5) {',
+        // Every column of it squeezed into what is left there, and the rim laid along the edge.
+        '    float far = length(e); vec2 on = part > 0.5 ? e / far : e;',
+        '    float c = sqrt(max(1e-5, 1.0 - on.x * on.x)); vec2 v = gLeft(on.x, lid);',
+        '    vec2 q = vec2(on.x, mix(v.x, v.y, clamp(0.5 + 0.5 * on.y / c, 0.0, 1.0)));',
+        '    if (part > 0.5) {',
+        '      vec2 cut = on.y > 0.0 ? normalize(vec2(-lid.y, 1.0)) : normalize(vec2(-0.9 * on.x, -1.0));',
+        '      q += (far - 1.0) * normalize(mix(on, cut, smoothstep(0.0, 0.08, abs(q.y - on.y))));',
+        '    }',
+        '    e = q;',
+        '  } else {',
+        // A pupil goes under the brow, and lies on the white.
+        '    e = gLook[i] + e * gIris;',
+        '    float r = length(e); if (r > 0.96) e *= 0.96 / r;',
+        '    vec2 v = gLeft(e.x, lid); float m = 0.5 * (v.x + v.y);',
+        '    e.y = clamp(e.y, min(m, v.x + 0.05), max(m, v.y - 0.05));',
+        '    float c = sqrt(max(1e-5, 1.0 - e.x * e.x)), w = (2.0 * (e.y - v.x) / max(1e-3, v.y - v.x) - 1.0) * c;',
+        '    z += ' + (EYE.r * EYE.bulge).toFixed(5) + ' * sqrt(max(0.0, 1.0 - e.x * e.x - w * w)) + ' + hr(0.012).toFixed(5) + ';',
+        '  }',
+        '  return at + ' + EYE.r.toFixed(5) + ' * lid.w * (X * e.x + Y * e.y * ' + EYE.tall.toFixed(3) + ') + Z * z;',
+        '}',
         'vec3 gLips(vec3 n, vec3 slack) {',
         '  float u = slack.y, v = slack.z, arch = sqrt(max(0.0, 1.0 - u * u)), yaw = u * gMouth.y;',
         '  float up = -0.52 + 0.12 * gMouth.x * u * u + gMouth.w * 0.035 * sin(u * 6.5 + gTime * 5.0) + gMouth.z * arch * (v > 0.0 ? 0.35 * v : 0.65 * v);',
@@ -1120,7 +1169,7 @@
         '}',
         // Teeth, tongue, and the dark between them.
         'vec3 gMouthful(vec3 c) {',
-        '  if (vWear.w < 15.5) return c;',
+        '  if (vWear.w < 15.5 || vWear.w > 16.5) return c;',
         '  float e = fwidth(vPrinted) + 1e-4;',
         '  c = mix(c, vec3(0.72, 0.10, 0.09), 1.0 - smoothstep(-0.42 - e, -0.42 + e, vPrinted));',
         '  return mix(c, vec3(0.92, 0.90, 0.84), smoothstep(0.46 - e, 0.46 + e, vPrinted));',
@@ -1171,7 +1220,8 @@
     function build(fit, body) {
         // Each cloth's lean off the body and how much it ripples; and the ripple's clock.
         var cloth = { sway: { value: HANG.map(function () { return new THREE.Vector4(); }) }, time: { value: 0 },
-            print: { value: V(0, 0, 0) }, warp: { value: new THREE.Vector4(1, 0, -1, 0) }, mouth: { value: new THREE.Vector4(1, 0.30, 0, 0) }, hub: { value: V(0, 0, 0) }, drift: { value: V(0, 0, 0) }, lag: { value: V(0, 0, 0) }, jet: { value: V(0, 0, 0) }, inkA: { value: [0, 0, 0].map(function () { return new THREE.Color(); }) }, inkB: { value: [0, 0, 0].map(function () { return new THREE.Color(); }) } };
+            print: { value: V(0, 0, 0) }, warp: { value: new THREE.Vector4(1, 0, -1, 0) }, mouth: { value: new THREE.Vector4(1, 0.30, 0, 0) },
+            lids: { value: [new THREE.Vector4(2, 0, -2, 1), new THREE.Vector4(2, 0, -2, 1)] }, look: { value: [new THREE.Vector2(), new THREE.Vector2()] }, iris: { value: 1 }, hub: { value: V(0, 0, 0) }, drift: { value: V(0, 0, 0) }, lag: { value: V(0, 0, 0) }, jet: { value: V(0, 0, 0) }, inkA: { value: [0, 0, 0].map(function () { return new THREE.Color(); }) }, inkB: { value: [0, 0, 0].map(function () { return new THREE.Color(); }) } };
         var mat = painted({ vertexColors: true, skinning: true, side: THREE.DoubleSide }, cloth);
         var root = new THREE.Group();
         var bones = BONES.map(function () { var b = new THREE.Bone(); b.matrixAutoUpdate = false; root.add(b); return b; });
@@ -1518,7 +1568,7 @@
     var BITS = null;
     function bits() {
         if (BITS) return BITS;
-        var all = BITS = [{ of: ['head', 'eyeL', 'eyeR'], at: V(0, HEAD_Y, 0), v: [0.25, 5.4, -0.5], turn: [1, 0.2, 0.1], by: 1, r: HEAD_R },
+        var all = BITS = [{ of: ['head'], at: V(0, HEAD_Y, 0), v: [0.25, 5.4, -0.5], turn: [1, 0.2, 0.1], by: 1, r: HEAD_R },
             { of: ['pelvis', 'belly', 'chest'], at: V(0, 1.18, 0), v: [0, 1.6, 0.5], turn: [1, 0, 0.2], by: 0.25, r: 0.13 }];
         SIDEs(function (n, s) {
             all.push({ of: [n + 'Upper', n + 'Fore', n + 'Hand'], at: V(s * SHOULDER_X, 1.14, 0), v: [s * 1.5, 3.7 - s * 0.4, -0.5], turn: [0.3, 0, s], by: 1.25, r: 0.06 });
@@ -1704,19 +1754,23 @@
        `brow` is whether there are any: a face at rest is two eyes and a smile
        and nothing else, and they come out from under the hat for a mood.
        `lift` is how high they are, `tilt` up (1) or down (-1) at the nose,
-       `odd` one of them higher; the rest is the mouth (`gLips`). */
+       `odd` one of them higher. "The eyebrows should refine the googly eyes'
+       shape as well": an eye ends where its brow does, at its slant, so there
+       is nothing to set for that. `cheek` is how far a smile pushes the bottom
+       of it up, `big` is wide-eyed and `iris` the pupil in it. The rest is the
+       mouth (`gLips`). */
     var FACES = {
-        calm:   { brow: 0, lift: 0.8, tilt: 0, odd: 0, smile: 1, wide: 0.30, open: 0, wave: 0, red: 0 },
-        grin:   { brow: 0, lift: 0.8, tilt: 0, odd: 0, smile: 1.3, wide: 0.34, open: 0.18, wave: 0, red: 0 },
-        happy:  { brow: 1, lift: 0.75, tilt: 0.15, odd: 0, smile: 1.35, wide: 0.36, open: 0.38, wave: 0, red: 0 },
-        smug:   { brow: 1, lift: 0.25, tilt: -0.10, odd: 0.55, smile: 1.4, wide: 0.29, open: 0, wave: 0, red: 0 },
-        wow:    { brow: 1, lift: 0.95, tilt: 0.25, odd: 0, smile: 0, wide: 0.13, open: 0.30, wave: 0, red: 0 },
-        ooh:    { brow: 0, lift: 0.8, tilt: 0, odd: 0, smile: 0, wide: 0.11, open: 0.17, wave: 0, red: 0 },
-        effort: { brow: 1, lift: -0.35, tilt: -0.55, odd: 0, smile: -0.4, wide: 0.22, open: 0.10, wave: 0, red: 0.10 },
-        angry:  { brow: 1, lift: -0.60, tilt: -1, odd: 0, smile: -1.7, wide: 0.27, open: 0, wave: 0, red: 0.45 },
-        shout:  { brow: 1, lift: -0.65, tilt: -1.1, odd: 0, smile: -1.0, wide: 0.27, open: 0.42, wave: 0, red: 0.60 },
-        sad:    { brow: 1, lift: 0.15, tilt: 1, odd: 0, smile: -1.4, wide: 0.22, open: 0, wave: 0, red: 0 },
-        dizzy:  { brow: 1, lift: 0.35, tilt: 0.5, odd: 0.45, smile: 0, wide: 0.28, open: 0, wave: 1, red: 0 }
+        calm:   { brow: 0, lift: 0.8, tilt: 0, odd: 0, smile: 1, wide: 0.30, open: 0, wave: 0, red: 0, cheek: 0, big: 1, iris: 1 },
+        grin:   { brow: 0, lift: 0.8, tilt: 0, odd: 0, smile: 1.3, wide: 0.34, open: 0.18, wave: 0, red: 0, cheek: 0.60, big: 1, iris: 1 },
+        happy:  { brow: 1, lift: 0.75, tilt: 0.15, odd: 0, smile: 1.35, wide: 0.36, open: 0.38, wave: 0, red: 0, cheek: 0.75, big: 1, iris: 1 },
+        smug:   { brow: 1, lift: -0.30, tilt: -0.10, odd: 0.90, smile: 1.4, wide: 0.29, open: 0, wave: 0, red: 0, cheek: 0, big: 1, iris: 0.95 },
+        wow:    { brow: 1, lift: 1.25, tilt: 0.25, odd: 0, smile: 0, wide: 0.13, open: 0.30, wave: 0, red: 0, cheek: 0, big: 1.14, iris: 0.72 },
+        ooh:    { brow: 0, lift: 0.8, tilt: 0, odd: 0, smile: 0, wide: 0.11, open: 0.17, wave: 0, red: 0, cheek: 0, big: 1.05, iris: 0.92 },
+        effort: { brow: 1, lift: -0.80, tilt: -0.55, odd: 0, smile: -0.4, wide: 0.22, open: 0.10, wave: 0, red: 0.10, cheek: 0, big: 1, iris: 0.9 },
+        angry:  { brow: 1, lift: -0.75, tilt: -1, odd: 0, smile: -1.7, wide: 0.27, open: 0, wave: 0, red: 0.45, cheek: 0, big: 1, iris: 0.85 },
+        shout:  { brow: 1, lift: -0.70, tilt: -1.15, odd: 0, smile: -1.0, wide: 0.27, open: 0.42, wave: 0, red: 0.60, cheek: 0, big: 1.06, iris: 0.68 },
+        sad:    { brow: 1, lift: -0.15, tilt: 1.05, odd: 0, smile: -1.4, wide: 0.22, open: 0, wave: 0, red: 0, cheek: 0, big: 1, iris: 1.05 },
+        dizzy:  { brow: 1, lift: 0.0, tilt: 0.5, odd: 0.80, smile: 0, wide: 0.28, open: 0, wave: 1, red: 0, cheek: 0, big: 1, iris: 0.75 }
     };
     // `list` is [when, which] in order: the last of them that has come.
     function faceAt(list, t) { for (var i = list.length - 1; i > 0 && t < list[i][0]; i--); return list[i][1]; }
@@ -1729,8 +1783,11 @@
         P.cloth.mouth.value.set(F.smile, F.wide, F.open, F.wave);
         P.cloth.warp.value.w = F.red;
         var r = EYE.r, head = P.bones[B.head].matrix;
+        P.cloth.iris.value = F.iris;
         [-1, 1].forEach(function (s) {
             var y = 0.98 + 0.42 * (F.lift + (s > 0 ? F.odd : -0.4 * F.odd)), m = stuck(s * EYE.yaw, EYE.up, 0);
+            // As much of the eye as is under it, for as long as it is there.
+            P.cloth.lids.value[s > 0 ? 1 : 0].set(mix(1.3, (y - 0.17) / EYE.tall / F.big, F.brow), Math.tan(s * F.tilt * 0.42) / EYE.tall * F.brow, mix(-1.1, -0.15, F.cheek), F.big);
             var z = 0.30 * Math.sqrt(Math.max(0, 1 - y * y)) + 0.14 - 0.20 * ease((y - 0.85) / 0.45), g = Math.max(0.001, F.brow);
             P.bones[s > 0 ? B.browR : B.browL].matrix.copy(head).multiply(m)
                 .multiply(new THREE.Matrix4().compose(V(0, y * r, z * r), Q(Z, s * F.tilt * 0.42), V(g, g, g)))
@@ -1738,8 +1795,13 @@
             P.bones[s > 0 ? B.browR : B.browL].matrixWorldNeedsUpdate = true;
         });
     }
+    // What is left of an eye `u` across from its middle: the shader's `gLeft`.
+    function lidded(u, lid) {
+        var c = Math.sqrt(Math.max(0, 1 - u * u)), lo = Math.max(-c, lid.z - 0.45 * u * u);
+        return [lo, Math.max(lo, Math.min(c, lid.x + lid.y * u))];
+    }
     function pupils(P, neck, qHead) {
-        var dt = clamp(P.t - P.seen, 0, 0.1), room = EYE.r * EYE.travel;
+        var dt = clamp(P.t - P.seen, 0, 0.1);
         P.seen = P.t;
         P.eyes.forEach(function (e) {
             var m = stuck(e.s * EYE.yaw, EYE.up, 0), c = V(0, 0, 0).setFromMatrixPosition(m);
@@ -1764,14 +1826,9 @@
                     if (vn > 0) { e.vx -= 1.55 * vn * nx; e.vy -= 1.55 * vn * ny; }
                 }
             }
-            // It slides over a dome, so it sinks a little toward the rim.
-            var sink = -EYE.r * EYE.bulge * 0.16 * (e.x * e.x + e.y * e.y);
-            var head = P.bones[B.head].matrix, off = V(0, 0, 0);
-            off.addScaledVector(V(0, 0, 0).setFromMatrixColumn(m, 0), e.x * room).addScaledVector(V(0, 0, 0).setFromMatrixColumn(m, 1), e.y * room)
-                .addScaledVector(V(0, 0, 0).setFromMatrixColumn(m, 2), sink);
-            var b = P.bones[e.s > 0 ? B.eyeR : B.eyeL];
-            b.matrix.copy(head).multiply(new THREE.Matrix4().makeTranslation(off.x, off.y, off.z));
-            b.matrixWorldNeedsUpdate = true;
+            // Kept in what the brow leaves of the eye, or a frown would hide it.
+            var n1 = e.s > 0 ? 1 : 0, x = e.x * EYE.travel, v = lidded(x, P.cloth.lids.value[n1]), half = EYE.pupil * P.cloth.iris.value * 0.62, mid = (v[0] + v[1]) / 2;
+            P.cloth.look.value[n1].set(x, clamp(e.y * EYE.travel, Math.min(mid, v[0] + half), Math.max(mid, v[1] - half)));
         });
     }
 
