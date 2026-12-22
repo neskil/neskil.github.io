@@ -70,6 +70,7 @@ them.
 | `js/tour-ground.js`, `tools/world-ground.mjs`, `tools/bake-ground.mjs` | Ground baked from a Portals world for a hole sculpted to it (generated), the tool that reads a world's terrain, and the one that bakes a piece of it. |
 | `tools/portal-check.mjs`, `tools/portal-shot.mjs` | Every world played by the caddie with its ace share and widest windows; and one shot on one world, traced. Plain Node. |
 | `js/audit.js` | The [geometry audit](#the-pictures-which-neither-suite-can-see): the faults that are invisible to the ball and obvious in a screenshot. Pure — read by `tests.html`, by the inspector and by the turntable. |
+| `js/handicap.js` | The two handicaps: the World Handicap System's arithmetic and the clubs' ratings (README → "Handicap"). |
 | `js/scoring.js` | Scorecard arithmetic and the save file. |
 | `js/swing.js` | The swing gate (what a shot past a full swing costs), shot shapes, the arithmetic of the four swing styles and the strike grade. No DOM, no three.js. |
 | `js/school.js` | The range's swing school: the lessons, what passes one, and what to say while the marker moves. No DOM, no three.js. |
@@ -7162,6 +7163,40 @@ deal on, because autoplay and the demo earn none — so every autoplay
 showcase was dealing the same unstarred holes (Seaside Green, just rebuilt,
 first every time). A seeded deal (the tests') neither reads nor writes it
 unless it is handed a list.
+
+### Handicap
+
+The owner asked for "handikap system so you can follow that over time with a
+graph. Do the Swedish system", and for **two in total**: `golf` (long game,
+Multiverse and real courses together) and `mini` (Classic, Adventure and
+Challenge). Sweden has played the World Handicap System since 2020.
+`js/handicap.js` is the arithmetic, `scoring.recordHandicap` puts a finished
+round in `save.hcp[kind]`, and `game.js → drawHandicap` draws the sheet (from
+the menu, or from a finished round's card).
+
+The real rules, as written: start at 54, which is also the maximum; result =
+113 / slope × (adjusted score − course rating); net double bogey a hole at
+most; the best 8 of the latest 20, with the published table for fewer (nothing
+until three rounds); 1 or 2 off for a result 7 or 10 better than the handicap;
+the soft cap at +3 and the hard cap at +5 over the year's lowest.
+
+Ours, because the game is not a club:
+
+- **Six holes count**; the real minimum is nine. The holes short of 18 are
+  filled with the expected score, as the 2024 rule does for nine. The R&A does
+  not publish that table: `0.52 × handicap + 1.2` a nine is a fitted estimate.
+- **Drawn courses have no rating**: par and slope 113 stand in.
+- **Real courses use the ratings in `RATINGS`**, men's, for the tee nearest
+  the game's length, read from club pages and course directories that disagree
+  by a point here and there. Nines take their share of the 18. Sveg's was not
+  found and is worked out from its length. A new real club needs a row there;
+  `tests.html` fails without one.
+- **No stroke index**: the odd strokes go to the longest pars. No playing
+  conditions adjustment, since there is one player.
+
+A round counts where `finishRound` would keep a record, never for Endless, a
+single hole or a showcase that mixes mini golf with the long game. Rounds from
+before v1.440.0 were saved without a date and are not in the graph.
 
 ### Stars, and the dice leaning towards what you have not played
 

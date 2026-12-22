@@ -161,6 +161,7 @@
         <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3.5 16.5L8 7.5h12.5l-4.5 9z"/><path d="M9.8 7.5L5.3 16.5M15.2 7.5l-4.5 9M5.8 12h12.5"/></symbol>
         <symbol id="i-trail" viewBox="0 0 24 24"><circle cx="16.6" cy="7.6" r="3.3"/><path d="M14 10.3L4 18.6M16.2 11.6l-6.7 7.2M12.6 8.5L5.2 13.1"/></symbol>
         <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4.5a2 2 0 0 0 0 4H7M17 6h2.5a2 2 0 0 1 0 4H17"/><path d="M12 14v5.5M8.5 19.5h7"/></symbol>
+        <symbol id="i-hcp" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7 7.5l4 3.5 3-1 5 6"/><circle cx="19" cy="16" r="1.5" fill="currentColor" stroke="none"/></symbol>
         <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
         <symbol id="i-k-mini" viewBox="0 0 24 24"><path d="M9 19V5l9.2 3.6-9.2 3.6M7 19h4"/></symbol>
         <symbol id="i-k-adventure" viewBox="0 0 24 24"><path d="M12 3.5v17M3.5 12h17M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></symbol>
@@ -1426,6 +1427,12 @@
                     <span class="card-shop-text"><b>Achievements</b><span id="menu-ach-text">See what each one unlocks</span></span>
                     <span class="card-shop-go" aria-hidden="true">›</span>
                 </button>
+                <!-- The two handicaps and their graph (game.js → openHandicap). -->
+                <button type="button" class="card-shop menu-shop menu-hcp" id="menu-btn-hcp" title="Handicap — how it has moved, round by round">
+                    <span class="card-shop-ball ach-cup" aria-hidden="true"><svg class="ico"><use href="#i-hcp"/></svg></span>
+                    <span class="card-shop-text"><b>Handicap</b><span id="menu-hcp-text">Golf 54.0 · Mini golf 54.0</span></span>
+                    <span class="card-shop-go" aria-hidden="true">›</span>
+                </button>
             </div>
             <!-- One tab per kind of golf. Fifteen courses shown flat is a list
                  nobody reads; shown a kind at a time it is three or four. -->
@@ -1503,6 +1510,11 @@
             <div id="card-body"></div>
             <!-- A finished round is when there are stars to spend: the way to
                  the Pro Shop goes on its card (game.js → cardShop). -->
+            <button type="button" class="card-shop card-hcp" id="card-hcp" hidden>
+                <span class="card-shop-ball ach-cup" aria-hidden="true"><svg class="ico"><use href="#i-hcp"/></svg></span>
+                <span class="card-shop-text"><b id="card-hcp-now"></b><span id="card-hcp-sub"></span></span>
+                <span class="card-shop-go" aria-hidden="true">›</span>
+            </button>
             <button type="button" class="card-shop" id="card-shop" hidden>
                 <span class="card-shop-ball" aria-hidden="true"></span>
                 <span class="card-shop-text"><b>Pro Shop</b><span id="card-shop-sub"></span></span>
@@ -1627,6 +1639,39 @@
             <ol class="ach-list" id="ach-list"></ol>
             <div class="modal-actions">
                 <button type="button" id="ach-close">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Handicap: one tab for golf, one for mini golf (js/handicap.js has the
+         rules, game.js → drawHandicap fills this in). -->
+    <div class="modal" id="handicap">
+        <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="hcp-title">
+            <h2 id="hcp-title">Handicap</h2>
+            <div class="hcp-tabs" id="hcp-tabs" role="tablist" aria-label="Which handicap"></div>
+            <div id="hcp-panel" role="tabpanel">
+                <div class="hcp-now">
+                    <b id="hcp-now">54.0</b>
+                    <span><span id="hcp-move"></span><span id="hcp-kind"></span></span>
+                </div>
+                <div class="hcp-range" id="hcp-range" role="group" aria-label="Rounds shown">
+                    <button type="button" data-n="20">Last 20 rounds</button>
+                    <button type="button" data-n="0">All rounds</button>
+                </div>
+                <div class="hcp-chart" id="hcp-chart"></div>
+                <p class="hcp-legend" id="hcp-legend"><span><i class="hcp-key-line"></i>Handicap</span><span><i class="hcp-key-dot"></i>Result of each round</span></p>
+                <div class="hcp-table-wrap" id="hcp-rounds"></div>
+            </div>
+            <details class="hcp-how">
+                <summary>How it is counted</summary>
+                <p>The Swedish system, which is the World Handicap System. You start at 54. Your handicap is the average of your best 8 results in your latest 20 rounds, and fewer rounds count while you have fewer than 20. Lower is better.</p>
+                <p>A round's result is your score against the course rating, adjusted for slope. A very bad hole is capped, an exceptional round takes a little extra off, and the handicap can rise at most 5 above your lowest of the past year.</p>
+                <p>Six-hole and nine-hole rounds are filled up to 18 with the score your handicap is expected to make, so one short round moves it less. Real golf needs nine holes; here six count.</p>
+                <p>Real courses use ratings found for the club (Sveg's is estimated from its length). The game's own courses have no rating, so par and a neutral slope of 113 stand in.</p>
+                <p>Rounds that do not count: pass and play, Autoplay, the simulator, Endless, single holes, and showcases that mix mini golf with the long game.</p>
+            </details>
+            <div class="modal-actions">
+                <button type="button" id="hcp-close">Done</button>
             </div>
         </div>
     </div>
@@ -1767,6 +1812,7 @@
     <script defer src="js/quest.js?v=1.440.1"></script>
     <script defer src="js/audit.js?v=1.440.1"></script>
     <script defer src="js/custom.js?v=1.440.1"></script>
+    <script defer src="js/handicap.js?v=1.440.1"></script>
     <script defer src="js/scoring.js?v=1.440.1"></script>
     <script defer src="js/swing.js?v=1.440.1"></script>
     <script defer src="js/school.js?v=1.440.1"></script>
