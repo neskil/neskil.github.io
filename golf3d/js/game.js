@@ -936,6 +936,7 @@
                ($('about') && $('about').classList.contains('show')) ||
                $('scorecard').classList.contains('show') ||
                ($('ball-shop') && $('ball-shop').classList.contains('show')) ||
+               ($('handicap') && $('handicap').classList.contains('show')) ||
                ($('forge-form') && $('forge-form').classList.contains('show')) ||
                ($('dev-menu') && $('dev-menu').classList.contains('show'));
     }
@@ -4676,6 +4677,8 @@
                                 { byPar: !!(state.course.isShowcase || state.course.isChallenge || state.course.isPortals) });
             state.save = S.save(res.save);
             if (state.quest) res.quest = noteQuest(res);
+            res.hcp = S.recordHandicap(state.save, state.course, state.scores, state.course.holes);
+            if (res.hcp) state.save = S.save(res.hcp.save);
         }
         state.phase = 'finished';
         openCard(res);
@@ -5268,6 +5271,7 @@
 
     function backLayer() {
         if (shown('forge-form')) return 'forge-form';
+        if (shown('handicap')) return 'handicap';
         if (shown('achievements')) return 'achievements';
         if (shown('ball-shop')) return 'ball-shop';
         if (shown('dev-menu')) return 'dev-menu';
@@ -5287,6 +5291,7 @@
     function shutLayer(which) {
         switch (which) {
             case 'forge-form': ffLater(); break;
+            case 'handicap': closeHandicap(); break;
             case 'achievements': closeAchievements(); break;
             case 'ball-shop': closeShop(); break;
             case 'dev-menu': closeDev(); break;
@@ -5304,7 +5309,7 @@
     }
 
     function syncBack() {
-        if (menuFront && !shown('menu') && !shown('ball-shop') && !shown('achievements')) menuFront = false;
+        if (menuFront && !shown('menu') && !shown('ball-shop') && !shown('achievements') && !shown('handicap')) menuFront = false;
         if (backEating || !window.history || !history.pushState) return;
         var up = !!backLayer();
         if (up && !backArmed) {
@@ -5339,7 +5344,7 @@
         if (window.MutationObserver) {
             var watch = new MutationObserver(syncBack);
             ['menu', 'howto', 'about', 'scorecard', 'dev-menu', 'forge-form',
-             'achievements', 'ball-shop', 'style-pad', 'quality-pad', 'topbar-menu',
+             'achievements', 'handicap', 'ball-shop', 'style-pad', 'quality-pad', 'topbar-menu',
              'picker', 'mini-map'].forEach(function (id) {
                 if ($(id)) watch.observe($(id), { attributes: true, attributeFilter: ['class', 'hidden'] });
             });
@@ -7031,6 +7036,7 @@
             closeResetConfirm();
             closeShop();
             closeAchievements();
+            closeHandicap();
             closeDev();
             closeTopMenu();
             hideHoleCard();
@@ -9961,6 +9967,7 @@
            button is the course list instead (closeCard opens it). */
         $('card-close').textContent = res ? 'Choose a course' : 'Close';
         cardShop(res);
+        cardHandicap(res);
         if (res) {
             next.hidden = false;
             /* Shuffle is the mode where this button stops naming where you are
@@ -10017,6 +10024,7 @@
         if ($('menu-btn-shop')) $('menu-btn-shop').classList.toggle('has-new', !!n);
         if ($('menu-shop-stars')) $('menu-shop-stars').textContent = '\u2605 ' + avail;
         if ($('tm-shop-stars')) $('tm-shop-stars').textContent = '\u2605 ' + avail;
+        syncHandicap(save);
         if ($('menu-ach-text')) {
             var a = achievementRows(save);
             var done = a.filter(function (r) { return r.met; }).length;
@@ -12401,6 +12409,199 @@
         });
     }
 
+    /* ── Handicap ───────────────────────────────────────────────────────
+       handicap.js has the rules and the save the rounds; this draws them:
+       a tab a handicap, the figure, the graph and the latest rounds. */
+    var hcpTab = 'golf', hcpSpan = 20, hcpFrom = null;
+
+    function hcpList(kind) {
+        var save = state && state.save ? state.save : S.load();
+        return (save.hcp && save.hcp[kind]) || [];
+    }
+
+    function hcpDate(t) {
+        return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    }
+
+    // "down 2.1", "up 0.4" or "no change", and the arrow.
+    function hcpMove(was, now) {
+        var d = Math.round((now - was) * 10) / 10;
+        return d === 0 ? 'no change' : (d < 0 ? '\u2193 down ' : '\u2191 up ') + Math.abs(d).toFixed(1);
+    }
+
+    function hcpCourse(e) {
+        var c = G3.COURSES.filter(function (k) { return k.id === e.c; })[0];
+        return c ? c.name : /^showcase/.test(e.c) ? 'Showcase' : /^challenge/.test(e.c) ? 'Challenge' : 'Multiverse';
+    }
+
+    function syncHandicap(save) {
+        var el = $('menu-hcp-text');
+        if (!el || !save.hcp) return;
+        el.textContent = G3.handicap.KINDS.map(function (k) {
+            return k.name + ' ' + G3.handicap.format(G3.handicap.current(save.hcp[k.id]));
+        }).join(' \u00b7 ');
+    }
+
+    // The finished round's card says what it did to the handicap.
+    function cardHandicap(res) {
+        var el = $('card-hcp'), h = res && res.hcp;
+        if (!el) return;
+        el.hidden = !h;
+        if (!h) return;
+        var left = 3 - h.save.hcp[h.kind].length;
+        hcpTab = h.kind;
+        $('card-hcp-now').textContent = 'Handicap ' + G3.handicap.format(h.now);
+        $('card-hcp-sub').textContent = (h.kind === 'mini' ? 'Mini golf' : 'Golf') + ' \u00b7 ' +
+            (left > 0 ? left + ' more ' + (left === 1 ? 'round' : 'rounds') + ' until it moves' : hcpMove(h.was, h.now));
+    }
+
+    function openHandicap() {
+        hcpFrom = ['menu', 'scorecard'].filter(shown)[0] || null;
+        if (hcpFrom) $(hcpFrom).className = 'modal';
+        $('handicap').className = 'modal show';
+        $('handicap').querySelector('.modal-inner').scrollTop = 0;
+        drawHandicap();
+    }
+
+    function closeHandicap() {
+        if (!shown('handicap')) return;
+        $('handicap').className = 'modal';
+        var from = hcpFrom;
+        hcpFrom = null;
+        if (from === 'menu') openMenu();
+        else if (from) $(from).className = 'modal show';
+    }
+
+    function drawHandicap() {
+        var H = G3.handicap, tabs = $('hcp-tabs');
+        tabs.innerHTML = '';
+        H.KINDS.forEach(function (k) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.setAttribute('role', 'tab');
+            b.setAttribute('aria-selected', k.id === hcpTab ? 'true' : 'false');
+            b.className = k.id === hcpTab ? 'on' : '';
+            b.textContent = k.name + ' ' + H.format(H.current(hcpList(k.id)));
+            b.addEventListener('click', function () { hcpTab = k.id; drawHandicap(); });
+            tabs.appendChild(b);
+        });
+        var list = hcpList(hcpTab), n = list.length;
+        $('hcp-now').textContent = H.format(H.current(list));
+        $('hcp-move').textContent = n >= 3 ? hcpMove(list[n - 2].h, list[n - 1].h) + ' last round'
+            : (3 - n) + ' more ' + (n === 2 ? 'round' : 'rounds') + ' until it moves';
+        $('hcp-kind').textContent = H.KINDS.filter(function (k) { return k.id === hcpTab; })[0].blurb;
+        $('hcp-range').hidden = n <= 20;
+        [].forEach.call($('hcp-range').children, function (b) {
+            var on = +b.getAttribute('data-n') === hcpSpan;
+            b.className = on ? 'on' : '';
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        drawHcpChart(list, n > 20 && hcpSpan ? n - hcpSpan : 0);
+        drawHcpRounds(list);
+    }
+
+    /* The graph: the handicap as a line, each round's result as a dot behind
+       it, a round a step along. A finger or the arrow keys read off a round. */
+    function drawHcpChart(list, from) {
+        var box = $('hcp-chart'), show = list.slice(from), n = show.length;
+        box.innerHTML = '';
+        $('hcp-legend').hidden = !n;
+        if (!n) {
+            var none = document.createElement('p');
+            none.className = 'hcp-none';
+            none.textContent = 'No rounds yet. Finish a round of six holes or more and the graph starts here.';
+            box.appendChild(none);
+            return;
+        }
+        var F = G3.handicap.format;
+        var W = Math.max(240, box.clientWidth), Hh = 220, L = 34, Rr = 40, T = 14, B = 26;
+        var lo = Infinity, hi = -Infinity;
+        show.forEach(function (e) { lo = Math.min(lo, e.h, e.d); hi = Math.max(hi, e.h, e.d); });
+        var step = [2, 5, 10, 20, 50].filter(function (s) { return (hi - lo) / s <= 5; })[0] || 100;
+        lo = Math.floor(lo / step) * step;
+        hi = Math.max(lo + step, Math.ceil(hi / step) * step);
+        var X = function (i) { return n === 1 ? (L + W - Rr) / 2 : L + (W - L - Rr) * i / (n - 1); };
+        var Y = function (v) { return T + (Hh - T - B) * (hi - v) / (hi - lo); };
+        var s = '', v, last = show[n - 1];
+        for (v = lo; v <= hi; v += step) {
+            s += '<line class="hcp-grid" x1="' + L + '" x2="' + (W - Rr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>' +
+                '<text class="hcp-tick" x="' + (L - 7) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + (v < 0 ? '+' + -v : v) + '</text>';
+        }
+        s += '<line class="hcp-cross" id="hcp-cross" y1="' + T + '" y2="' + (Hh - B) + '" visibility="hidden"/>';
+        show.forEach(function (e, i) { s += '<circle class="hcp-dot" cx="' + X(i) + '" cy="' + Y(e.d) + '" r="' + (n > 60 ? 2.5 : 4) + '"/>'; });
+        s += '<polyline class="hcp-line" points="' + show.map(function (e, i) { return X(i) + ',' + Y(e.h); }).join(' ') + '"/>' +
+            '<circle class="hcp-end" id="hcp-mark" cx="' + X(n - 1) + '" cy="' + Y(last.h) + '" r="5"/>' +
+            '<text class="hcp-val" x="' + (X(n - 1) + 9) + '" y="' + (Y(last.h) + 4) + '">' + F(last.h) + '</text>' +
+            '<text class="hcp-tick" x="' + X(0) + '" y="' + (Hh - 7) + '" text-anchor="' + (n === 1 ? 'middle' : 'start') + '">' + hcpDate(show[0].t) + '</text>' +
+            (n > 1 ? '<text class="hcp-tick" x="' + X(n - 1) + '" y="' + (Hh - 7) + '" text-anchor="end">' + hcpDate(last.t) + '</text>' : '');
+        box.innerHTML = '<svg width="' + W + '" height="' + Hh + '" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" tabindex="0" aria-label="Handicap over ' +
+            n + (n === 1 ? ' round' : ' rounds') + ', from ' + F(show[0].h) + ' to ' + F(last.h) + '. The rounds are in the table below.">' + s + '</svg>' +
+            '<div class="hcp-tip" hidden><b></b><span></span></div>';
+        var svg = box.firstChild, tip = box.lastChild, at = n - 1;
+        function read(i) {
+            at = Math.max(0, Math.min(n - 1, i));
+            var e = show[at], x = X(at);
+            $('hcp-cross').setAttribute('x1', x);
+            $('hcp-cross').setAttribute('x2', x);
+            $('hcp-cross').setAttribute('visibility', 'visible');
+            $('hcp-mark').setAttribute('cx', x);
+            $('hcp-mark').setAttribute('cy', Y(e.h));
+            tip.firstChild.textContent = F(e.h);
+            tip.lastChild.textContent = hcpDate(e.t) + ' \u00b7 ' + hcpCourse(e) + ' \u00b7 result ' + F(e.d);
+            tip.hidden = false;
+            // On the side with room, so it never sits on the round being read.
+            tip.style.left = Math.max(0, x < W / 2 ? Math.min(W - tip.offsetWidth, x + 12) : x - 12 - tip.offsetWidth) + 'px';
+        }
+        function rest() {
+            tip.hidden = true;
+            $('hcp-cross').setAttribute('visibility', 'hidden');
+            $('hcp-mark').setAttribute('cx', X(n - 1));
+            $('hcp-mark').setAttribute('cy', Y(last.h));
+        }
+        function point(ev) { read(n === 1 ? 0 : Math.round((ev.clientX - svg.getBoundingClientRect().left - L) / (W - L - Rr) * (n - 1))); }
+        svg.addEventListener('pointerdown', point);
+        svg.addEventListener('pointermove', point);
+        // A lifted finger leaves the reading up; a mouse going away takes it down.
+        svg.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') rest(); });
+        svg.addEventListener('blur', rest);
+        svg.addEventListener('keydown', function (ev) {
+            var d = ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowRight' ? 1 : 0;
+            if (!d) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            read(tip.hidden ? at : at + d);
+        });
+    }
+
+    // The latest 20, newest first, the ones the handicap is averaged from marked.
+    function drawHcpRounds(list) {
+        var box = $('hcp-rounds'), F = G3.handicap.format, used = {};
+        box.innerHTML = '';
+        if (!list.length) return;
+        G3.handicap.counting(list).best.forEach(function (b) { used[b.i] = true; });
+        var rows = '';
+        for (var i = list.length - 1; i >= Math.max(0, list.length - 20); i--) {
+            var e = list[i];
+            rows += '<tr' + (used[i] ? ' class="used"' : '') + '><td>' + hcpDate(e.t) + '</td><td class="nm">' + hcpCourse(e) +
+                '<span>' + e.n + ' holes, ' + S.formatVsPar(e.v) + '</span></td><td>' + F(e.d) +
+                (used[i] ? '<i title="Counts">\u2713</i>' : '') + '</td><td>' + F(e.h) + '</td></tr>';
+        }
+        box.innerHTML = '<table class="hcp-table"><thead><tr><th>Date</th><th class="nm">Round</th><th>Result</th><th>Handicap</th></tr></thead><tbody>' +
+            rows + '</tbody></table>' + (list.length >= 3 ? '<p class="hcp-note">\u2713 counts towards your handicap now.</p>' : '');
+    }
+
+    function wireHandicap() {
+        if (!$('handicap')) return;
+        $('hcp-close').addEventListener('click', closeHandicap);
+        $('handicap').addEventListener('click', function (e) { if (e.target === this) closeHandicap(); });
+        $('menu-btn-hcp').addEventListener('click', openHandicap);
+        $('card-hcp').addEventListener('click', openHandicap);
+        [].forEach.call($('hcp-range').children, function (b) {
+            b.addEventListener('click', function () { hcpSpan = +b.getAttribute('data-n'); drawHandicap(); });
+        });
+        window.addEventListener('resize', function () { if (shown('handicap')) drawHandicap(); });
+    }
+
     function wireAchievements() {
         if (!$('achievements')) return;
         $('ach-close').addEventListener('click', function () { closeAchievements(); });
@@ -13137,6 +13338,7 @@
         applyEquippedBall(q.ball);
         wireShop();
         wireAchievements();
+        wireHandicap();
         loadShuffle();
         // ?weather=rain holds for the whole round, the same as picking it with
         // W would; anything unrecognised is simply ignored.
@@ -13249,6 +13451,7 @@
         openShop: openShop,
         closeShop: closeShop,
         openAchievements: openAchievements,
+        openHandicap: openHandicap,
         get state() { return state; },
         /* The swing gate, for the inspector and for a driver that has to time
            a strike without a thumb. Read-only from out here in the sense that
