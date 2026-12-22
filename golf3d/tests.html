@@ -5175,11 +5175,23 @@
             (function () {
                 var four = read(gesture(0.3, 0.3, 0, -Math.tan(4 * Math.PI / 180) * 200), 'off');
                 var one = read(gesture(0.3, 0.3, 0, -Math.tan(1 * Math.PI / 180) * 200), 'off');
-                assert('a 4° lean inside the band starts on line but draws, and is not perfect',
-                    four.line === 0 && four.off === 0 && four.curve < 0 && four.lean < 0 && !four.perfect &&
+                assert('a 4° lean inside the band is a small pull that draws, and is not perfect',
+                    four.line === 0 && four.off < 0 && four.off >= -S.LEAN.START && four.curve < 0 && four.lean < 0 && !four.perfect &&
                     /slight draw/.test(SW.swipeReport(four)[0].says), four.curve.toFixed(3));
                 assert('…a gentle bend, never more than LEAN.CURVE',
                     Math.abs(four.curve) <= S.LEAN.CURVE + 1e-9);
+                // The owner's: 3° right at 104%, which said "Starts straight" and Great.
+                var his = SW.swipeRead(gesture(0.27, 0.11, 0, Math.tan(3 * Math.PI / 180) * 200), { over: 0.13, frac: 1.04, feel: 'normal', timing: 'tempo' });
+                var hw = SW.grade(SW.swipeGate(his));
+                assert('3° right at 104% is a small push, and Good rather than Great',
+                    his.off > 0.1 && his.flight.side === 1 && hw.word === 'Good', JSON.stringify([his.off, his.curve, hw.word]));
+                var was = 0, back = false;
+                for (var d = 0; d <= 25; d += 0.25) {
+                    var o = read(gesture(0.3, 0.3, 0, Math.tan(d * Math.PI / 180) * 200), 'off').off;
+                    if (o < was - 1e-9) back = true;
+                    was = o;
+                }
+                assert('the more it leans the more it is pushed, all the way out', !back && was === 1);
                 assert('a 1° swipe is still dead straight and perfect', one.curve === 0 && one.perfect);
                 var four130 = SW.swipeRead(gesture(0.3, 0.3, 0, -Math.tan(1.5 * Math.PI / 180) * 200), { over: 1, feel: 'normal', timing: 'off' });
                 assert('…but at 130% even 1.5° bends: the straight window is narrower there',

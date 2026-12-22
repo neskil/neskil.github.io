@@ -956,9 +956,10 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   (to 35% of a full swing's at 130% since v1.366.1, the owner: "the target
   should be smaller at that speed" — a perfect strike still flies straight and
   earns all of `OVER_GAIN`; a near miss draws or fades, by skill, not dice).
-  Inside that band a lean still bends the ball a little (`SWIPE.LEAN`, v1.366.3):
-  it starts on the line, but past `DEAD` of the band it draws or fades that way,
-  up to a gentle `CURVE`, and is not Perfect — only a near-dead-straight swipe
+  Inside that band a lean still counts a little (`SWIPE.LEAN`, v1.366.3):
+  past `DEAD` of the band the ball starts a touch that way (`START`, a small
+  push or pull; until the owner asked "shouldn't this shot be a bit pushed?" it
+  started dead straight) and draws or fades, up to a gentle `CURVE`, and is not Perfect — only a near-dead-straight swipe
   is. A putt (a
   club under 9° of loft) has a tighter line (`SWIPE.PUTT.TOL`), costs
   `PUTT.MULT` more, and is the one stroke where a snatch runs *long*
@@ -5303,8 +5304,10 @@ permanently on screen. A phone is 400 points wide and the course is the point.
 - **How to play** never opens by itself: it lives behind the `?` button, `H`,
   the link under the course and "see how to play" at the top of the picker.
   It is written for the touch swing, the one every player has: three moves
-  as small animated pictures, a "A good swing" box with Show me, the touch
-  controls, then folds (`details.ht-more`) for clubs, reading the hole,
+  as small animated pictures, a "A good swing" box with Show me, two folds the
+  owner asked for (each shot as the swipe that makes it, `#howto-shots`, and how
+  a shot is graded, `#howto-grade`: change them when `SWIPE`'s bands change), the
+  touch controls, then folds (`details.ht-more`) for clubs, reading the hole,
   settings and — off phones — keyboard and mouse (v1.271.0). Start goes straight to the course picker,
   which eases in rather than cutting in (`.arriving` in `style.css`) and takes
   no presses until it has landed.

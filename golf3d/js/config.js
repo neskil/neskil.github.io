@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.465.0';
+G3.VERSION = '1.466.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -451,7 +451,12 @@ G3.CONFIG = {
            straight. v1.366.3, the owner on a 4°-left swipe at 101% that read
            Perfect: "shouldn't this be a slight slice?" — a perfect strike is
            the straight one, and only it earns OVER_GAIN and the tempo bonus. */
-        LEAN: { DEAD: 0.35, CURVE: 0.25 },
+        /* …and START is how much of a miss the lean puts on the ball's start,
+           at the band's edge: a small push or pull (the owner, on 3° right at
+           104% that said "Starts straight" and Great: "Shouldn't this shot be
+           a bit pushed?"). It comes on quickly past DEAD, so a lean you can
+           see in the drawing is one you can see in the shot. */
+        LEAN: { DEAD: 0.35, CURVE: 0.25, START: 0.3 },
         /* A scribble rather than a swing (swing.js `swipeMess`, `swipeJunk`):
            a path more than RATIO times as long as a clean pull-and-swipe of
            the same depth (plus SLACK px), or more than TURNS changes between

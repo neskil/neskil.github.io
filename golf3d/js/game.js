@@ -8105,7 +8105,16 @@
        course. It used to open by itself on a first visit, between Start and
        the course list, and that was a wall of text standing in the doorway
        of a game whose controls are on screen and say what they do. */
-    function openHowTo() { $('howto').className = 'modal show'; }
+    function openHowTo() {
+        // The shots are written for a right-hander; a lefty's are the mirror.
+        var box = $('howto');
+        box.querySelectorAll('[data-sides]').forEach(function (el) {
+            if (!el.dataset.sides) el.dataset.sides = el.textContent;
+            el.textContent = sides(el.dataset.sides);
+        });
+        box.classList.toggle('lefty', lefty());
+        box.classList.add('modal', 'show');
+    }
 
     function closeHowTo() {
         $('howto').className = 'modal';
