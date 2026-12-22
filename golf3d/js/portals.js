@@ -192,7 +192,7 @@
        `u` is how far along that world's own flight path the tee stands,
        `scale` its units to one of ours, `lift` and `turn` a nudge up and
        round (backdrop.mjs → anchorFor). */
-    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2, "lift": 2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "fjord": ["aurora-fjord", {"u": 0.52, "at": {"x": 0, "z": 310, "y": 0.2, "yaw": 3.1416, "scale": 2.2}}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [12.9, 10.3, 3.4], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 3.2, "turn": -0.48, "dx": 7}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "open": [[0, -10, 0, 46, "cap", 13], [0, 46, -17, 66, "cap", 9]], "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}, "hide": ["@aOrb"]}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "popup": ["paper-kingdom", {"reach": 2.5, "u": 0.35, "at": {"x": 299.3, "z": 190.32, "y": 1.23, "yaw": -1.1232, "scale": 3}}], "treecity": ["lamps-among-golden-leaves", {"reach": 2.5, "u": 0.2, "at": {"x": -14.17, "z": -159.94, "y": 0.51, "yaw": -2.6074, "scale": 3}}], "glowwood": ["glowwood", {"u": 0.8, "at": {"x": 26.9, "z": 247, "y": 12.3, "yaw": 3.1416, "scale": 2.241}}], "moor": ["carded-moor", {"reach": 2.5, "u": 0.2, "at": {"x": 33.31, "z": -161.52, "y": -0.28, "yaw": 2.4306, "scale": 0.659}}], "bamboo": ["bamboo-surf", {"reach": 2.5, "u": 0.2, "at": {"x": 168.21, "z": 261.31, "y": -8.11, "yaw": -2.007, "scale": 1.648}}], "stampede": ["running-wall", {"reach": 2.5, "u": 0.2, "at": {"x": 0, "z": -150.13, "y": -8.32, "yaw": 3.1416, "scale": 0.685}}], "birches": ["ice-arcade", {"reach": 2.5, "u": 0.2, "at": {"x": 40.06, "z": -81.33, "y": -0.08, "yaw": 2.7454, "scale": 0.799}}], "sheerice": ["seven-hundred-feet-of-ice", {"reach": 2.5, "u": 0.8, "at": {"x": 1481.58, "z": -144.69, "y": -3.35, "yaw": 1.9167, "scale": 3}}]};
+    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2, "lift": 2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "fjord": ["aurora-fjord", {"u": 0.52, "at": {"x": 0, "z": 310, "y": 0.2, "yaw": 3.1416, "scale": 2.2}}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [12.9, 10.3, 3.4], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 3.2, "turn": -0.48, "dx": 7}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "open": [[0, -10, 0, 46, "cap", 13], [0, 46, -17, 66, "cap", 9]], "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}, "hide": ["@aOrb"]}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "popup": ["paper-kingdom", {"reach": 2.5, "u": 0.35, "at": {"x": 299.3, "z": 190.32, "y": 1.23, "yaw": -1.1232, "scale": 3}}], "treecity": ["lamps-among-golden-leaves", {"reach": 2.5, "u": 0.2, "at": {"x": -14.17, "z": -159.94, "y": 0.51, "yaw": -2.6074, "scale": 3}}], "glowwood": ["glowwood", {"u": 0.8, "at": {"x": 26.9, "z": 247, "y": 12.3, "yaw": 3.1416, "scale": 2.241}}], "moor": ["carded-moor", {"hide": ["*cushion-halo"], "reach": 2.5, "u": 0.2, "at": {"x": 33.31, "z": -161.52, "y": -0.28, "yaw": 2.4306, "scale": 0.659}}], "bamboo": ["bamboo-surf", {"reach": 2.5, "u": 0.2, "at": {"x": 168.21, "z": 261.31, "y": -8.11, "yaw": -2.007, "scale": 1.648}}], "stampede": ["running-wall", {"reach": 2.5, "u": 0.2, "at": {"x": 0, "z": -150.13, "y": -8.32, "yaw": 3.1416, "scale": 0.685}}], "birches": ["ice-arcade", {"reach": 2.5, "u": 0.2, "at": {"x": 40.06, "z": -81.33, "y": -0.08, "yaw": 2.7454, "scale": 0.799}}], "sheerice": ["seven-hundred-feet-of-ice", {"reach": 2.5, "u": 0.8, "at": {"x": 1481.58, "z": -144.69, "y": -3.35, "yaw": 1.9167, "scale": 3}}]};
     function add(w) {
         w.hole.scene = w.scene || w.id; w.hole.worldId = w.id; w.hole.theme = w.theme;
         var q = PLACES[w.id];
@@ -357,28 +357,27 @@
         })
     });
 
-    /* A fair on a frozen river. The loop is the ride, and what comes out of
-       it comes out on to a hexagonal rink: a band of green round the edge,
-       ice inside it, and one round rug of green in the middle with the flag
-       in it. Ice carries a ball; the green round the boards and the rug are
-       what stop it. So the shot is the weight that gets round the loop, and
-       anything too firm is caught by the band before it comes back.
+    /* A fair on a frozen river: the loop is the ride, and what comes out of
+       it runs a course the player can read from the tee. Since v1.474.0 (the
+       owner, 4/10: "Doesn't make sense."): two boards funnel the lane to the
+       loop's foot, so round it is the only way on; the loop puts the ball out
+       on one line whatever the aim was; an angled board stands on that line
+       and turns it left across the ice, square at the flag, which is on a
+       low round mound of green. So it is a firm straight putt, at the moment
+       the slow bar is clear of the line. What did not make sense was a rise
+       in the ice nobody could see (v1.226.2) that bent the ball off the line
+       the hole's own words promised, and a loop you could walk round.
 
-       Until v1.187.1 it was a square rink with ice wall to wall, an ice lane
-       up to the loop and a bar turning over the rug. A ball short of the loop
-       slid all the way back to the tee, and one past the rug went off the
-       back boards and back down the lane: "too hard and a bit frustrating".
-       The lane is green up to the loop now and ice only after it, the boards
-       are lined with green, and the bar is gone.
+       Measured: the straight line drops from about 0.93 of a mallet up while
+       the bar is open, and no other line drops; the bot with hands 1.38.
 
-       v1.194.0 put a bar back, the gentle way (the owner: "some kind of
-       spinning thing … not too hard, it's about timing, so the loop should
-       get you on line to sink"). The cup is on the loop's exit line now, so
-       any weight that gets round drops straight out of it — and the bar
-       turning slowly beside that line is the timing. Its hub is off the
-       line, so it closes it for a moment each half turn rather than always;
-       about six strokes in ten that make the loop find it open. */
+       Before that: ice wall to wall and a bar over the rug (until v1.187.1:
+       "too hard and a bit frustrating"), so the lane is green up to the loop
+       and the rink is lined with green. v1.194.0 put a slow bar back, its hub
+       off the line, for the timing ("some kind of spinning thing … not too
+       hard, it's about timing"). */
     (function () {
+        var FAIR = { x: -1.0, z: 18.6, r: 2, a: 0.26, spin: 0.8, in0: 0.5, in1: 2.3, bx: 2.8, bz: 18.6, bl: 2.4, by: 0.7 };
         var R = 6.2, cx = 2, cz = 13 + R * Math.cos(Math.PI / 6), band = 1, k, a0, a1, out = [];
         // Round the hexagon, leaving the south side open where the lane comes in.
         for (k = 0; k < 6; k++) {
@@ -388,40 +387,36 @@
         }
         out.push(kerb(cx - R / 2, 13, 0, 13), kerb(4, 13, cx + R / 2, 13));
         out.push(kerb(0, 0, 4, 0), kerb(0, 0, 0, 13), kerb(4, 0, 4, 13));
-        // The loop puts a straight ball out at x = 2.5 (its foot plus `shift`),
-        // and the rug and the cup are on that line.
-        var line = 2.5;
-        /* The rink is not level (v1.226.2, the owner: "flat"): a rise of ice
-           on its west side, so a ball out of the loop is bent off the line
-           to the right, more the slower it goes. The cup is right of the
-           line on the rug, so only the weight whose bend ends there drops;
-           firmer runs past it to the band, softer is turned away early. */
-        var HILL = { cx: cx - 3.4, cz: cz + 0.6, r: 4.6, a: 0.6 };
-        var CUPX = 3.9;
-        var rug = circle(CUPX - 0.3, cz + 0.4, 2.2, 'green');
-        rug.layer = 2; rug.bumps = [HILL];
-        // The bar on the ice, hung off to the right of that line so only its
-        // tip crosses it: shut for about two fifths of each half turn, open
-        // for the rest. A hub on the line would shut it every time round.
-        out.push(spinner(4.3, 14.9, 3.8, 0.3, { spin: 0.8 }));
+        // One way in: boards from the sides of the lane to the loop's foot.
+        out.push(kerb(0, 5.2, FAIR.in0, 7.2), kerb(4, 5.2, FAIR.in1, 7.2));
+        // The loop puts a straight ball out at x = 2.5 (its foot plus
+        // `shift`), and the angled board stands on that line. The rug is a
+        // low mound with the cup on top: a soft one rolls back off it.
+        var MOUND = { cx: FAIR.x, cz: FAIR.z, r: FAIR.r + 0.5, a: FAIR.a };
+        var rug = circle(FAIR.x, FAIR.z, FAIR.r, 'green');
+        rug.layer = 2; rug.bumps = [MOUND];
+        // The bar on the ice, hung off to one side of that line so only its
+        // tip crosses it: a hub on the line would shut it all the time.
+        out.push(spinner(4.3, 14.9, 3.8, 0.3, { spin: FAIR.spin }));
+        out.push(bank(FAIR.bx, FAIR.bz, FAIR.bl, FAIR.by));
         add({
             id: 'carnival', title: 'Loop and Rink', world: 'Carnival on the Frozen River', kind: 'city', tier: 2,
-            caption: 'A loop-the-loop on a frozen river that puts the ball on line for the flag, and a slow bar turning across the line on the rink.',
+            caption: 'Round a loop-the-loop on a frozen river, off the angled board and up to the flag on the round rug.',
             theme: 'carnival',
             hole: world({
                 name: 'Loop and Rink', grounded: true, par: 3, bag: ROLL,
-                blurb: 'Hit it straight and the loop puts the ball on line for the flag. The bar on the ice swings across that line — time it, and the ice carries the ball to the cup.',
+                blurb: 'Three things in a row: round the loop, off the angled board, and to the flag on the round rug. Hit it firm and straight when the bar on the ice is clear.',
                 pads: [
                     pad(0, 0, 4, 4, 0, 'green'),
                     pad(0, 4, 4, 4, 0, 'wood'),
                     pad(0, 8, 4, 5, 0, 'ice'),
-                    (function () { var p = ngon(cx, cz, R, 6, 'green'); p.bumps = [HILL]; return p; })(),
-                    (function () { var p = ngon(cx, cz, R - band / Math.cos(Math.PI / 6), 6, 'ice', 1); p.bumps = [HILL]; return p; })(),
+                    (function () { var p = ngon(cx, cz, R, 6, 'green'); p.bumps = [MOUND]; return p; })(),
+                    (function () { var p = ngon(cx, cz, R - band / Math.cos(Math.PI / 6), 6, 'ice', 1); p.bumps = [MOUND]; return p; })(),
                     rug
                 ],
                 loops: [loop(1.5, 8, 0, 1.1, 1)],
                 extra: out,
-                tee: { x: 1.5, z: 2 }, cup: { x: CUPX, z: cz + 0.6 }
+                tee: { x: 1.5, z: 2 }, cup: { x: FAIR.x, z: FAIR.z }
             })
         });
     })();
@@ -1321,40 +1316,37 @@
         })
     });
 
-    /* The first hole the forge made that the owner kept (batch 1, b1-03:
-       "look 5/5 … easy, too short … have some hazard so it's some kind of
-       challenge / strategy"). The ground is Storm over the Savanna's own,
-       read and baked by tools/forge.mjs: the tee is in a shallow basin, the
-       country climbs away to the right and the back. Finished by hand with
-       tools/forge-finish.mjs: the forge's cup was ten units out on the floor
-       of the basin, where a putt rolled in; it is up on the slope at the
-       back left now, and the rain has filled the basin between. The line is
-       over the water and has to hold a green on a hill, short of which
-       everything runs back into the pond; the dry way is right, up the
-       slope and down on to the green, and it costs a stroke. Off screen it
-       borrows the cloud armada's set piece: it is the storm's world. */
+    /* The first hole the forge made that the owner kept (batch 1, b1-03), and
+       since v1.474.0 a long par three (the owner, 2/10: "Longer. And water
+       looks off. Use natural look instead of overlay"). The same spot of the
+       savanna, sampled wider: a gully runs down from the left of the tee and
+       opens into a basin, and the rain fills the pair of it to one level, so
+       the water is the shape of the land and forty units long. The line at
+       the flag is along all of it. The way round is the high bank on the
+       left, then a pitch down to a green that is a table with a shelf at the
+       back for the pin, a front that rolls back into the pond and a hollow
+       behind. The water is the ground's own brown, with a wet edge
+       (`mud`, render.js → addPondOnGrid). */
     add({
         id: 'savanna', title: 'The Rain Pond', world: 'Storm over the Savanna', kind: 'wild', tier: 2,
-        caption: 'A par three on the savanna\'s own ground, over a pond the storm has filled, to a green up the hill.',
+        caption: 'A long par three down the length of a hollow the storm has filled, on the savanna\'s own ground.',
         theme: 'savanna',
         hole: (function () {
             var G = (G3.TOUR_GROUND || {}).savanna, field = G ? [{ grid: G }] : [];
             function on(p, inlay) { p.field = field; if (inlay) p.inlay = true; return p; }
-            var ground = on(pad(-8, -3, 16, 21, 0, 'fairway'));
+            var ground = on(pad(-21, -22, 36, 53, 0, 'fairway'));
             ground.ghost = true;
             return world({
-                name: 'The Rain Pond', par: 3, bag: LOFT,
-                blurb: 'The storm has filled the hollow between you and the hill. Carry it and hold the green on the slope \u2014 short runs back into the water. Or go right, up the hill, and come down on it.',
+                name: 'The Rain Pond', par: 3, long: true,
+                blurb: 'The storm has filled the whole hollow. Fly the length of the water to the green, or go left along the high bank and pitch down. Short of the green rolls back in.',
                 pads: [
                     ground,
-                    on(pad(-1, -1, 2, 2, 0, 'fairway'), true),
-                    on(pad(-4, 1, 6, 6.5, 0, 'fairway'), true),
-                    on(pad(-6, 7.5, 6, 5.9, 0, 'fairway'), true),
-                    on(pad(-5.5, 13.5, 3, 3, 0, 'green'), true)
+                    on(pad(5.5, -17.5, 3, 3, 0, 'fairway'), true),
+                    on(pad(-14, 15, 10, 9.4, 0, 'green'), true)
                 ],
                 // Drawn to its waterline on the grid (render.js → addPondOnGrid).
-                water: G ? [Object.assign(A.rect(-8.25, 2.25, 6, 9.5, 0.5), { grid: G })] : [],
-                tee: { x: 0, z: 0 }, cup: { x: -4, z: 15 }
+                water: G ? [Object.assign(A.rect(-19, -10, 24, 26, 1.1), { grid: G, mud: true })] : [],
+                tee: { x: 7, z: -16 }, cup: { x: -7.4, z: 21.1 }
             });
         })()
     });
@@ -1798,12 +1790,12 @@
            paper-river stand-in), with the grass turned from its teal to the
            savanna's dry gold and the water to the storm's slate. */
         savanna: {
-            sky: [0x7fb6d8, 0xe9f4e2], fog: 0xd8eed8,
+            sky: [0x3a3650, 0x7d6a66], fog: 0x7d6a66,
             sun: 0xfff5dc, sunPos: [8, 12, -5], ambient: 0xa8d0b8, ambientI: 0.75,
             grass: ['#a08f3e', '#8f7f36'], rail: 0xf3e9d2,
             birds: false,
             surroundY: -6, surround: 'floor', floor: '#8a7a4a',
-            water: 0x4a6a78, side: '#c9b98a'
+            water: 0x5a4a34, side: '#c9b98a'
         },
         /* The forge's palette for this world as the owner rated it (forge.js →
            themeFor: Great A'Tuin's night, the grass turned to the world's

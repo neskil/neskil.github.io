@@ -1508,6 +1508,7 @@
         if (wall.sails) { DW.addSails(group, wall); return; }
         if (wall.kind === 'train') { addTrain(group, wall); return; }
         if (wall.kind === 'load') { addLoad(group, wall); return; }
+        if (wall.kind === 'pendulum') { addPendulum(group, wall); return; }
         if (wall.kind === 'books') { addBooks(group, wall); return; }
         if (wall.kind === 'gear' && wall.move) { addGear(group, wall); return; }
         if (wall.kind === 'sun') { addSun(group, wall); return; }
@@ -1764,6 +1765,55 @@
                 .rotation.x = i % 2 ? 0.8 : -0.8;
         }
         part(group, new THREE.BoxGeometry(0.9, 0.8, 0.9), dark, mx, hang.y + 0.75, mz);
+    }
+
+    /* A clock's pendulum (courses.js → pendulum): the brass bob rides
+       R.movers like any slider, the rod hangs from the pivot and tilts to it
+       (render.syncMovers), and a frame of two posts and a beam holds it up
+       over the line, with the clock's face on the beam where `dial` asks. */
+    function addPendulum(group, wall) {
+        var pv = wall.pivot, B = P.wallBox(wall, 0), r = wall.w / 2;
+        var brass = R.surf.brassBob || (R.surf.brassBob = new THREE.MeshPhongMaterial({ color: 0xc9983a, shininess: 50, specular: 0x5a4a28 }));
+        var timber = R.surf.clockWood || (R.surf.clockWood = new THREE.MeshLambertMaterial({ color: 0x5b3420 }));
+        var white = R.surf.clockFace || (R.surf.clockFace = new THREE.MeshLambertMaterial({ color: 0xf3ead2 }));
+        var dark = R.surf.decor.metalDark;
+        function part(parent, geo, mat, x, y, z) {
+            var m = new THREE.Mesh(geo, mat);
+            m.position.set(x, y, z);
+            m.castShadow = true;
+            parent.add(m);
+            return m;
+        }
+        var bob = new THREE.Group(), z = B.cz, cy = B.base + wall.h / 2;
+        part(bob, new THREE.CylinderGeometry(r, r, wall.d, 32), brass, 0, 0, 0).rotation.x = Math.PI / 2;
+        part(bob, new THREE.TorusGeometry(r * 0.72, 0.03, 6, 28), dark, 0, 0, -wall.d / 2);
+        bob.position.set(B.cx, cy, z);
+        group.add(bob);
+        // The rod's middle is its pivot, and it is as long as the drop at rest.
+        var rod = new THREE.Group(), L = pv.y - cy;
+        part(rod, new THREE.BoxGeometry(0.07, 1, 0.07), brass, 0, -0.5, 0);
+        rod.position.set(pv.x, pv.y, z);
+        rod.scale.y = L;
+        group.add(rod);
+        R.movers.push({ mesh: bob, wall: wall, h: wall.h, rod: rod });
+        var H = pv.y + 0.2 - pv.foot, i;
+        for (i = -1; i < 2; i += 2) {
+            part(group, new THREE.BoxGeometry(0.2, H, 0.2), timber, pv.x + i * pv.span, pv.foot + H / 2, z);
+        }
+        part(group, new THREE.BoxGeometry(2 * pv.span + 0.5, 0.24, 0.3), timber, pv.x, pv.y + 0.16, z);
+        if (!pv.dial) return;
+        part(group, new THREE.CylinderGeometry(0.72, 0.72, 0.2, 32), timber, pv.x, pv.y + 0.75, z).rotation.x = Math.PI / 2;
+        part(group, new THREE.CylinderGeometry(0.62, 0.62, 0.24, 32), white, pv.x, pv.y + 0.75, z).rotation.x = Math.PI / 2;
+        for (i = 0; i < 12; i++) {
+            var a = i / 12 * Math.PI * 2;
+            part(group, new THREE.BoxGeometry(0.05, i % 3 ? 0.09 : 0.16, 0.03), dark,
+                pv.x + Math.sin(a) * 0.5, pv.y + 0.75 + Math.cos(a) * 0.5, z - 0.13).rotation.z = -a;
+        }
+        // Ten past ten, seen from the tee (+x is the player's left).
+        var hand = part(group, new THREE.BoxGeometry(0.06, 0.34, 0.03), dark, pv.x + 0.13, pv.y + 0.83, z - 0.14);
+        hand.rotation.z = -1.0;
+        hand = part(group, new THREE.BoxGeometry(0.045, 0.46, 0.03), dark, pv.x - 0.19, pv.y + 0.87, z - 0.14);
+        hand.rotation.z = 1.05;
     }
 
     /* A car of a model train (portals.js → train): an engine — wheels, a

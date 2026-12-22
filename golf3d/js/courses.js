@@ -158,6 +158,21 @@
         return wl;
     }
 
+    /* A clock's pendulum: a bob that swings across the line at ball height, on
+       a rod from a pivot `top` up. The solver meets the bob as a slider; the
+       rod's tilt is drawn from where the bob is (render.addPendulum). `amp` is
+       half the swing, `speed` radians a second, so a tick is π / speed. */
+    function pendulum(cx, cz, opts) {
+        var o = opts, r = o.r || 0.48;
+        var wl = wall(cx - r, cz - 0.13, 2 * r, 0.26, 2 * r, {
+            base: o.base === undefined ? 0.04 : o.base,
+            move: { axis: 'x', amp: o.amp, speed: o.speed, phase: o.phase || 0 },
+            kind: 'pendulum'
+        });
+        wl.pivot = { x: cx, y: o.top || 3.6, foot: o.foot === undefined ? 0 : o.foot, span: o.span || 2.2, dial: !!o.dial };
+        return wl;
+    }
+
     // A gate that slides back and forth on a sine.
     function slider(x, z, w, d, opts) {
         var o = opts || {};
@@ -7316,7 +7331,7 @@
        straight lane with a machine across it. These are the six with a shape
        to them as well as a clock.
 
-       - **Pendulum** — one bar over a plank, the shortest statement of it.
+       - **Pendulum** — two pendulums off one clock, and a jump between them.
        - **Three Against Two** — two offset clock faces at opposing speeds.
          The weight decides how far each one carries the ball.
        - **Change Ringing** — two doors with a different clock behind each:
@@ -7336,33 +7351,36 @@
     // The first sits off centre so an aimed putt needs a correction for drift.
     var FACES = { k: -2, w: 7, l: 12.4, z: 2.8, r: 2.9, s: 2.2, ax: 3.15, az: 3.1, bx: 3.5, bz: 9.3, gx: 3.4, gw: 3.6, gd: 3.2, cx: 5.2, cz: 1.5 };
     var clockwork = function () { return [
-        build({
-            /* One plank and one bar across it, and a bank at the end of the
-               plank that turns a ball coming off it west, to a pin tucked by
-               the west rail. With the pin at the end of the plank the putt at
-               the flag ran straight down the boards and in (README → "The hole
-               lab"), and from the tee the plank is the only line there is — so
-               the bank does the turning: straight down the plank, past the
-               bar, and off the bank to the pin. A putt at the flag runs off
-               the side of the plank. A lean would have done it more gently and
-               left a lip where the plank meets the green. The tee is west of
-               the plank's middle (v1.126.0), so the line at the flag leaves
-               the boards before the bar can knock it back on to them. */
+        build((function () { var PEN = { x: 3, x2: 1.8, z1: 6.6, z2: 14.6, r: 0.48, amp: 1.4, amp2: 1.9, s: 1.5, ph: 0, bx: 3.3, bz: 17.6, bl: 2.4, cx: -0.1, cz: 17.7 }; return {
+            /* Two clock pendulums and a jump between them (v1.474.0; the
+               owner's 3/10: "the pendulum could be a real clock pendulum
+               instead that about simple block that you could have a jump
+               instead so have the time it twice"). One swings across the plank
+               before the ramp, the other across the landing, off the same
+               clock. So the shot is a moment and a weight: the moment passes
+               the first, the weight sets how long the jump takes to reach the
+               second. The line at the flag clips the right-hand edge of the
+               plank, so the ways in are a shade left of it, or straight down
+               the boards and off the bank. The safe way is to stop between
+               the first pendulum and the ramp and time the second alone.
+               The bot with hands 1.63, best 1. */
             name: 'Pendulum', par: 3,
-            blurb: 'One plank over the water and one bar sweeping across it.',
+            blurb: 'Two pendulums, one clock. Time the first, take the ramp over the water, and arrive between ticks of the second. Or stop short of the ramp and time them one by one.',
             pads: [
-                pad(0, 0, 6, 7),
-                pad(1.9, 7, 2.2, 4, 0, 'wood'),
-                pad(0, 11, 6, 7)
+                pad(0, 0, 6, 5),
+                pad(1.6, 5, 2.8, 4.2, 0, 'wood'),
+                pad(1.6, 9.2, 2.8, 1.5, 0, 'wood', 0, 0.3),
+                pad(-1.6, 12.6, 6.8, 7)
             ],
-            water: [rect(-3, 7, 12, 4, -0.8)],
-            gaps: [shore(rect(-3, 7, 12, 4), 0.7)],
+            water: [rect(-3, 5, 12, 7.6, -0.8)],
+            gaps: [shore(rect(-3, 5, 12, 7.6), 0.7)],
             extra: [
-                slider(2.4, 8.6, 1.2, 0.4, { amp: 2.4, speed: 1.3 }),
-                bank(3.2, 12.8, 2.2, Math.PI / 4)
+                pendulum(PEN.x, PEN.z1, { r: PEN.r, amp: PEN.amp, speed: PEN.s, foot: -0.8, span: 2.1, dial: true }),
+                pendulum(PEN.x2, PEN.z2, { r: PEN.r, amp: PEN.amp2, speed: PEN.s, phase: PEN.ph, span: 2.9 }),
+                bank(PEN.bx, PEN.bz, PEN.bl, Math.PI / 4)
             ],
-            tee: { x: 2.4, z: 1.5 }, cup: { x: 1.0, z: 12.8 }
-        }),
+            tee: { x: 3, z: 1.5 }, cup: { x: PEN.cx, z: PEN.cz }
+        }; })()),
         build({
             /* Two clock faces turning opposite ways, the first three turns to
                the second's two (v1.472.0; the owner's 3/10: "Werid map with

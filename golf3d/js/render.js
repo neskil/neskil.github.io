@@ -2907,9 +2907,41 @@
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         var mesh = new THREE.Mesh(geo, w.lava ? lavaMaterial(theme, { set: w.set, flow: w.flow })
             : waterMaterial(theme, { alpha: 0.8 }));
+        if (w.mud) addWetEdge(group, w);
         // A hair over the level, so it does not fight the world's ground at the shore.
         mesh.position.y = 0.01;
         group.add(mesh);
+    }
+
+    /* The wet edge of a pond the rain has filled: the ground from a little
+       under the waterline to MUD over it, darkened, most at the water and
+       fading out up the bank. Laid on the grid itself, so the pond ends in
+       mud the shape of the land and not in a line cut across it (the owner,
+       of The Rain Pond: "natural look instead of overlay"). */
+    var MUD = 0.3;
+    function addWetEdge(group, w) {
+        var G = w.grid, pos = [], col = [], idx = [], i, k, n = 3;   // n: each cell cut n × n, so the fade is smooth
+        var W = (G.nx - 1) * n + 1, D = (G.nz - 1) * n + 1;
+        for (k = 0; k < D; k++) for (i = 0; i < W; i++) {
+            var ci = Math.min(G.nx - 2, Math.floor(i / n)), ck = Math.min(G.nz - 2, Math.floor(k / n)), u = i / n - ci, v = k / n - ck, q = ck * G.nx + ci;
+            var h = (G.h[q] * (1 - u) + G.h[q + 1] * u) * (1 - v) + (G.h[q + G.nx] * (1 - u) + G.h[q + G.nx + 1] * u) * v;
+            var x = G.x0 + i / n * G.d, z = G.z0 + k / n * G.d, up = h - w.y;
+            // The edge wanders, or it is a contour line.
+            up += 0.05 * Math.sin(x * 1.7 + z * 0.6) + 0.04 * Math.sin(z * 2.3 - x * 0.9);
+            var a = up > MUD || x < w.x - 1 || x > w.x + w.w + 1 || z < w.z - 1 || z > w.z + w.d + 1 ? 0 : Math.min(1, 1 - Math.max(0, up) / MUD);
+            pos.push(x, h + 0.03, z); col.push(0.05, 0.035, 0.02, 0.62 * a * a);
+        }
+        for (k = 0; k < D - 1; k++) for (i = 0; i < W - 1; i++) {
+            q = k * W + i;
+            if (col[q * 4 + 3] + col[(q + 1) * 4 + 3] + col[(q + W) * 4 + 3] + col[(q + W + 1) * 4 + 3] < 0.01) continue;
+            idx.push(q, q + W, q + 1, q + 1, q + W, q + W + 1);
+        }
+        if (!idx.length) return;
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+        geo.setIndex(idx);
+        group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false })));
     }
 
     /* The world's own water on a tour hole (`hole.wetGrid`, physics →
@@ -5942,6 +5974,7 @@
         if (weatherGroup) dyn.add(weatherGroup);
         for (i = 0; i < (R.movers || []).length; i++) {
             if (R.movers[i].mesh) dyn.add(R.movers[i].mesh);
+            if (R.movers[i].rod) dyn.add(R.movers[i].rod);
             if (R.movers[i].rotor) dyn.add(R.movers[i].rotor);
         }
         // Unbatched shells stay live; batched estate shell chunks stay frozen
@@ -7121,6 +7154,12 @@
             B = P.wallBox(m.wall, t, _box);
             m.mesh.position.set(B.cx, B.base + m.h / 2, B.cz);
             m.mesh.rotation.y = B.yaw;
+            // A pendulum's rod reaches from its pivot to the bob (addPendulum).
+            if (m.rod) {
+                var rx = B.cx - m.rod.position.x, ry = m.rod.position.y - m.mesh.position.y;
+                m.rod.rotation.z = m.mesh.rotation.z = Math.atan2(rx, ry);
+                m.rod.scale.y = Math.hypot(rx, ry);
+            }
             // A gear rolls along its rack by how far it has slid (addGear).
             if (m.roll) m.roll.rotation.x = (m.wall.move.axis === 'z' ? B.cz - m.z0 : B.cx - m.x0) / m.r;
             if (m.fade) {

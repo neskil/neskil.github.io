@@ -273,6 +273,10 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'world-moor:0': ['1.474.0', '2026-12-22T18:38Z', 'The see-through hill outlines over the fairway are gone. The layout is the same.'],
+        'world-carnival:0': ['1.474.0', '2026-12-22T18:38Z', 'Now it reads in order: round the loop, off the angled board, up to the flag. The hidden slope in the ice is gone.'],
+        'clockwork:0': ['1.474.0', '2026-12-22T18:38Z', 'Two real clock pendulums with a jump between them, so you time it twice.'],
+        'world-savanna:0': ['1.474.0', '2026-12-22T18:38Z', 'It is about twice as long. The rain has filled the whole hollow with brown water, and the edge follows the land.'],
         'world-nave:0': ['1.473.0', '2026-12-22T18:17Z', 'The camera looks down the hole from the tee, and the kelp in front of it is cleared.'],
         'world-abyss:0': ['1.473.0', '2026-12-22T18:17Z', 'It stands on the seabed now, so it no longer slides over the world as the camera moves.'],
         'halfmoon:0': ['1.370.0', '2026-12-08T13:57Z', 'The cup is up on the moon, on a landing the ball is fed back down to.'],

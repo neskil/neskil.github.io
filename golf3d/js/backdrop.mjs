@@ -796,13 +796,18 @@ function frameOf(W, place, dt, cam, w, h, clear, A, c, crossed) {
        a geometry attribute instead: every mesh whose geometry carries it is
        put away. That is for a crowd with no name, moved in its own vertex
        shader — the Shaken Globe's skaters (`aOrb`), who skate round the pond
-       the Snow Globe stands on and went straight through it. */
+       the Snow Globe stands on and went straight through it. A name starting
+       with `*` is every object of that name: the Carded Moor combs a strip of
+       hair along the outline of each mound as the lens sees it, and with the
+       ground pressed to the hole those hung over the fairway as the edges of
+       hills that are not there (the owner: "invisible hills outlines"). */
     if (place.hide) {
         // Kept on the world, not the place: a place outlives its world, and
         // a list kept on it held a thrown-away world's whole scene in memory.
         if (!W.hid || W.hid.place !== place) {
             const list = [];
             for (const n of place.hide) {
+                if (n[0] === '*') { W.scene.traverse((o) => { if (o.name === n.slice(1)) list.push(o); }); continue; }
                 if (n[0] !== '@') { const o = W.scene.getObjectByName(n); if (o) list.push(o); continue; }
                 W.scene.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes[n.slice(1)]) list.push(o); });
             }
