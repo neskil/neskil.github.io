@@ -1027,8 +1027,11 @@
         // The blade sheet was drawn against the mini golf ball. At that
         // size the grass under a long hole's low camera broke into flakes as
         // wide as the ball, so it shrinks with the ball (CONFIG.LONG_BALL).
-        long: { height: { green: 0.022, fairway: 0.04, rough: 0.2 },
-                sway: { green: 0.008, fairway: 0.016, rough: 0.08 },
+        // The green under a ninth of the ball: at 0.022, on a disc lifted
+        // 0.012, a third of the ball was under it (the owner on Long Ling:
+        // "Green swallowed the ball").
+        long: { height: { green: 0.01, fairway: 0.04, rough: 0.2 },
+                sway: { green: 0.004, fairway: 0.016, rough: 0.08 },
                 tile: { green: 0.45, fairway: 0.42, rough: 0.55 },
                 contrast: { green: 0.6, fairway: 0.56, rough: 0.4 },
                 // How strongly the ground varies in broad patches, lush to

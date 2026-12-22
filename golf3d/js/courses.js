@@ -4477,9 +4477,9 @@
           cup for the ball that comes round too fast.
        3. **The Bowl** — the half circle is a bowl round the cup itself, and
           the horseshoe opens only up the slope.
-       4. **The Gateway** — a garden wall across the lane with one gate in it
-          off to the side: the gate picks the line, the rail beyond it turns
-          it on to the moon.
+       4. **The Gateway** — there and back: the cup is beside the tee behind
+          a wall, and the way to it is up one side, round the moon and home
+          through the gate, with a pond behind the cup.
        5. **The Terrace** — no moon: the cup up on a terrace, and two ways
           up round a flowerbed, a steep flight that rolls a short ball all the
           way back and a long ramp that holds it where it stops.
@@ -4487,7 +4487,7 @@
           the park's boating lake beyond it. Too firm is a stroke.
 
        Measured with the hole lab's full sweep while it was drawn: aces 0.65%,
-       0.80%, 0.48%, 0.27%, 0.24% and 0.26% of the mallet's lines and weights
+       0.80%, 0.48%, about 0.2%, 0.24% and 0.26% of the mallet's lines and weights
        — an opener's share down to a skill hole's; the last was a closer's
        0.09% until it was eased (v1.365.0), and the lake behind it is what
        makes it the hardest to score on — and on every one the putt at the
@@ -4564,6 +4564,7 @@
                     corner: 1.5, tx: 2.4, cx: 2.8 };
     TERRACE.top = TERRACE.lawn + TERRACE.flat + TERRACE.steep;
     TERRACE.cz = TERRACE.top + TERRACE.deep - 0.5;
+    var GATES = { w: 7, wall: 3.0, flat: 4.2, deep: 4.0, rise: 1.3, home: 1.7, gh: 1.0, tx: 5.3, cx: 1.7, cz: 1.2, open: 1, ax: 4.2 };
     function stairs(x, z, w, d, rise) {
         var p = pad(x, z, w, d, 0, 'green', 0, rise / d);
         p.kerbs = 'follow';
@@ -4681,31 +4682,29 @@
             ]
         }),
         build({
-            /* A garden wall across the lane, one gate in it off to the left
-               (as the tee sees it: the gate is at +x) with a lintel over it,
-               and the moon beyond. The gate picks the line: through it
-               heading up and left, off the left-hand rail, and on to the moon
-               at an angle that brings it back to the middle. Straight through
-               the gate is straight up the left side of the moon and straight
-               back down it. (Until v1.371.0 this said "right" throughout.)
-
-               The owner found it "too similar to first hole" (v1.347); the
-               first hole has its cup up on a landing since v1.370.0, so the
-               two no longer share a plan. A dogleg — the green turning right
-               past the wall into a moon climbing sideways — was tried and
-               gave no ace line at all in three layouts (after v1.371.0). */
-            name: 'The Gateway', par: 3,
-            blurb: 'Through the gate, off the rail, and up the half moon at an angle.',
+            /* There and back (v1.472.0; the owner's 3/10: "too similar to
+               first hole", which it was for being one more lane with a moon
+               at the end). The cup is beside the tee, on the right of a brick
+               wall, and the only way to it is away from it: up the left half,
+               round the moon at the top and home through the gate in the
+               cross wall. No back board past the cup, only the pond, so the
+               weight that brings the ball round has to be the weight that
+               stops it. Sweep about 0.20%; the bot with hands 2.67 → 2.29. */
+            name: 'The Gateway', par: 3, teeClub: 'mallet',
+            blurb: 'The cup is right beside you, behind the wall. Send the ball away: up the left side, round the half moon, and home through the gate.',
             pads: [
-                rounded(pad(0, 0, MOON.w, MOON.flat), { sw: 1.0, se: 1.0 }),
-                moon(0, MOON.flat, MOON.w, MOON.deep, MOON.rise, 'n')
+                rounded(pad(0, 0, GATES.w, GATES.flat), { se: 1.0 }),
+                moon(0, GATES.flat, GATES.w, GATES.deep, GATES.rise, 'n')
             ],
-            extra: aperture(0, 2.6, MOON.w, 0.5, { gap: 1.25, at: 4.0, h: 1.0, head: 0.72, kind: 'mill' })
-                .concat(guard(MOON.w / 2, MOON.flat - MOON.back, Math.PI / 2, CRESCENT)),
-            tee: { x: MOON.w / 2, z: 1.0 }, cup: { x: MOON.w / 2, z: MOON.flat - MOON.back },
+            extra: [wall(GATES.w / 2 - 0.2, -0.1, 0.4, GATES.wall + 0.1, 0.62, { base: -0.1, kind: 'mill' })].concat(
+                aperture(0, GATES.wall, GATES.w / 2, 0.45, { gap: GATES.gh, at: GATES.home, h: 1.0, head: 0.72, kind: 'mill' })),
+            water: GATES.open ? [rect(-4, -4.2, GATES.w / 2 + 3.8, 4.0, -0.6)] : [],
+            gaps: GATES.open ? [rect(0.2, -0.3, GATES.w / 2 - 0.5, 0.6)] : [],
+            tee: { x: GATES.tx, z: 1.0 }, cup: { x: GATES.cx, z: GATES.cz },
+            aim: { x: GATES.ax, z: GATES.flat + 2 },     // the tee looks up the moon, not at the wall
             decor: [
                 bench(-1.6, 6.4, { yaw: Math.PI / 2 }),
-                bin(7.0, 4.0),
+                bin(GATES.w + 1.6, 4.0),
                 sign(-1.2, 0.2, { yaw: 0.6 })
             ]
         }),
@@ -6643,6 +6642,7 @@
     var BURNSIDE_BURN = [[53.5, 18], [45, 21.5], [37, 19.5], [30.5, 23], [27.2, 30], [28.2, 37],
                          [32.5, 41.2], [40, 42.6], [47, 41], [53.5, 43.5]];
 
+    var AITS = { x: 24, z: 34, r: 8.4, px: 33.5, pz: 46, pr: 6.4, nx: 29, nz: 40.5, bank: 3.0, hole: 4.4, g: 4.4, gz: 4.2, tee: 13, up: 2.4, cx: 34.5, cz: 47 };
     var whinstone = function () { return [
         build({
             /* The opener, and the one hole out here with no water on it — the
@@ -6855,61 +6855,61 @@
           });
         })(),
         (function () {
-          /* The moat is a ring of water round a round island now, which is
-             what an ait is: a burn that splits round a hump of ground. The
-             near bank is where the old one was — seven units of carry off
-             the tee — and the island is rough round the green.
+          /* Two aits in one burn, the pin on the little one (v1.472.0; the
+             owner's 3/10: "Too easy and short", when it was one round island
+             and one 7 iron). From a dune thirty-four units off both show:
+             fly it all the way to the little one, or land on the big one and
+             pitch across the neck. The bot with hands 1.88 → 2.38.
 
-             The island is a disc of its own standing 0.45 above the ground
+             Each island is a disc of its own standing 0.45 above the ground
              the ring is cut into, rather than ground the ring was cut round.
              A pond is drawn and drowned as its bounding box (anything in it
              and below the surface is wet), and the box of a ring covers its
              middle: on level ground the cup's floor would be under the water
              and a holed putt a splash. Up on its own disc the whole cup is
              above the surface, and the island's bank drops straight into the
-             burn, which is what the bank of an ait does. */
-          var ring = [], k, ground, isle;
-          for (k = 0; k <= 16; k++) {
-              ring.push([26 + Math.sin(k / 16 * Math.PI * 2) * 12.6,
-                         39 - Math.cos(k / 16 * Math.PI * 2) * 12.0]);
+             burn, which is what the bank of an ait does.
+
+             The ground outside the burn is kept flat: a hollow beside the
+             water would sit below its surface and look like a hole in the
+             world. */
+          var ring = [], k, ground, A = AITS;
+          function ait(x, z, r) {
+              return shapeDisc(Object.assign(pad(x - r, z - r, 2 * r, 2 * r, 0.45, rgh), { r: r, stands: true }));
           }
+          // The burn's line: BANK out from the pair of them, seen from the neck.
+          for (k = 0; k <= 22; k++) {
+              var t = -k / 22 * Math.PI * 2, ux = Math.sin(t), uz = -Math.cos(t), d = 30;
+              while (d > 1 && [[A.x, A.z, A.r], [A.px, A.pz, A.pr]].every(function (q) {
+                  return Math.hypot(A.nx + ux * d - q[0], A.nz + uz * d - q[1]) > q[2] + A.bank;
+              })) d -= 0.1;
+              ring.push([A.nx + ux * d, A.nz + uz * d]);
+          }
+          var big = ait(A.x, A.z, A.r), small = ait(A.px, A.pz, A.pr), H = A.hole;
+          var green = circle(A.px, A.pz, A.g, grn, 0.45, A.gz);
           return build({
             name: 'The Ait', par: 3, open: true,
-            blurb: 'An island in a burn. Seven units of carry, and no way to lay up.',
-            /* The one hole on the course that is target golf rather than
-               ground golf, and it exists because the 7 iron does. Nothing else
-               in the bag flies nine units, so nothing else gets over the
-               water — and the iron only manages it at very nearly a full
-               swing, because carry falls off with the square of the speed
-               while roll only falls off with the speed. Take something off it
-               and you are wet: that trade is the whole hole.
-
-               The ground round the moat is left flat on purpose. Dunes here
-               would be a second thing to read on a hole that already asks for
-               one exact shot, and a hollow beside the water would sit below
-               the surface of it and look like a hole in the world. */
+            blurb: 'Two islands in a burn, and the pin is on the little one. Fly it all the way, or land on the big one and pitch across the neck.',
             pads: ground = moor({
-                tee: { x: 26, z: 22 }, seed: 6421, n: 26,
-                area: { x: 3, z: 3, w: 46, d: 58 },
+                tee: { x: 26, z: A.tee }, seed: 6421, n: 26,
+                area: { x: 3, z: 3, w: 46, d: 64 },
                 r: 4.5, rMax: 9, grad: 0.22,
-                /* The ground stops under the island — a square inside its
+                /* The ground stops under the little ait — a square inside its
                    disc, and the green inside the square — so the green is
                    laid into the island and nothing else. */
                 strips: [
-                    [22.5, [12, rgh], [28, fwy], [12, rgh]],
-                    [9.7, [52, rgh]],
-                    [13.6, [19.2, rgh], [13.6, null], [19.2, rgh]],
-                    [18.2, [52, rgh]]
+                    [18, [12, rgh], [28, fwy], [12, rgh]],
+                    [A.pz - H - 18, [52, rgh]],
+                    [2 * H, [A.px - H, rgh], [2 * H, null], [52 - A.px - H, rgh]],
+                    [70 - A.pz - H, [52, rgh]]
                 ],
-                flat: [keep(26, 38, 22)]
-            }).concat([
-                isle = shapeDisc(Object.assign(pad(16.4, 29.4, 19.2, 19.2, 0.45, rgh), { r: 9.6, stands: true })),
-                circle(26, 39, 5.4, grn, 0.45)
-            ]),
-            water: [pond(ground.filter(function (p) { return p !== isle && !p.inlay; }),
+                bumps: [mesa(26, A.tee, 3.4, 6.5, A.up)],     // the tee's dune, so both islands show
+                flat: [keep(A.nx, A.nz, 24)]
+            }).concat([big, small, green]),
+            water: [pond(ground.filter(function (p) { return !p.stands && !p.inlay; }),
                          burn(ring, 2.5, 1.3, 6427))],
-            fence: widen({ x: 8, z: 8, w: 36, d: 52 }, 4, 4),    // wider since v1.234.0
-            tee: { x: 26, z: 22 }, cup: { x: 26, z: 39 }
+            fence: widen({ x: 8, z: 4, w: 36, d: 60 }, 4, 4),
+            tee: { x: 26, z: A.tee }, cup: { x: A.cx, z: A.cz }
           });
         })(),
         (function () {
@@ -7317,8 +7317,8 @@
        to them as well as a clock.
 
        - **Pendulum** — one bar over a plank, the shortest statement of it.
-       - **Three Against Two** — two bells round a corner, the corner fixing
-         how long you take between them.
+       - **Three Against Two** — two offset clock faces at opposing speeds.
+         The weight decides how far each one carries the ball.
        - **Change Ringing** — two doors with a different clock behind each:
          pick the beat you can count.
        - **The Weir** and **Full Flow** — the mill race under the machinery, so
@@ -7332,6 +7332,9 @@
        rates are small whole numbers a player can hear, because a pattern
        nobody can count reads as random. */
 
+    // Both discs need 1.05 × r of clearance for render-grass.js → bareInlays.
+    // The first sits off centre so an aimed putt needs a correction for drift.
+    var FACES = { k: -2, w: 7, l: 12.4, z: 2.8, r: 2.9, s: 2.2, ax: 3.15, az: 3.1, bx: 3.5, bz: 9.3, gx: 3.4, gw: 3.6, gd: 3.2, cx: 5.2, cz: 1.5 };
     var clockwork = function () { return [
         build({
             /* One plank and one bar across it, and a bank at the end of the
@@ -7361,34 +7364,31 @@
             tee: { x: 2.4, z: 1.5 }, cup: { x: 1.0, z: 12.8 }
         }),
         build({
-            /* Three against two, which is the first rhythm anybody learns that
-               cannot be tapped with one hand: the two bells come back into step
-               every third turn of the fast one and every second turn of the
-               slow one, and in between they are never quite where they were.
-
-               It is played round a corner rather than down a lane, and the
-               corner is what makes the ratio matter. On a straight hole the
-               second machine is simply further away, so hitting the ball
-               harder is a way of choosing when you arrive at it. Here the ball
-               has to stop turning before it goes east, so the time between the
-               two bells is set by the corner rather than by the club — and the
-               only thing left to choose is which turn of the fast bell you set
-               off on. */
-            name: 'Three Against Two', par: 3,
-            blurb: 'Two bells at three against two, with a corner between them to fix how long you take.',
-            pads: [pad(0, 0, 5, 10), pad(5, 6, 7, 4)],
-            extra: [
-                spinner(2.5, 5, 3.2, 0.4, { spin: 2.1 }),
-                spinner(8, 8, 3.2, 0.4, { spin: 1.4 })
+            /* Two clock faces turning opposite ways, the first three turns to
+               the second's two (v1.472.0; the owner's 3/10: "Werid map with
+               no clear goal or path", when it was two bars and a blind
+               corner). The way is plain, straight over both to a landing on
+               the far left, and what is asked is a pair: the first face
+               carries the ball right, the second back left, and a slow ball
+               is carried further than a quick one. The sides and the far end
+               are open to the water. At the original speed a 78% mallet
+               could drop almost straight at the pin. The offset and faster
+               pair keep the three-to-two rhythm and ask for aim as well.
+               Coarse sweep 0.15% (27 aces in 18,000 shots). */
+            name: 'Three Against Two', par: 3, teeClub: 'mallet',
+            blurb: 'Two clock faces in the floor, turning opposite ways: three turns of the first to two of the second. The first carries your ball right, the second brings it back, and a slow ball goes further with both. No back board.',
+            pads: [
+                rounded(pad(FACES.w / 2 - 1.8, 0, 3.6, FACES.z), { sw: 1.0, se: 1.0 }),
+                pad(0, FACES.z, FACES.w, FACES.l),
+                rounded(pad(FACES.gx, FACES.z + FACES.l, FACES.gw, FACES.gd), {}),
+                turntable(FACES.ax, FACES.z + FACES.az, FACES.r, FACES.s * 3),
+                turntable(FACES.bx, FACES.z + FACES.bz, FACES.r, FACES.s * FACES.k)
             ],
-            /* The pin was at the far end of the arm, three units past the
-               second bell, where one shot in twenty thousand finished and
-               the putt at the flag was one of them. It is just round the
-               corner now (v1.147.0), short of the second bell's reach: off
-               the back rail and round, past the first bell on its turn, and
-               the line at the flag meets the corner. The second bell is what
-               a ball that comes round too fast runs on into. */
-            tee: { x: 2.5, z: 1.5 }, cup: { x: 6.1, z: 7.2 }
+            water: [rect(-3.2, FACES.z - 0.5, 3, FACES.l + 1, -0.7), rect(FACES.w + 0.2, FACES.z - 0.5, 3, FACES.l + 1, -0.7),
+                rect(FACES.gx - 3, FACES.z + FACES.l + FACES.gd + 0.2, FACES.gw + 6, 4, -0.7)],
+            gaps: [rect(FACES.gx + 0.2, FACES.z + FACES.l + FACES.gd - 0.3, FACES.gw - 0.4, 0.6),
+                rect(-0.3, FACES.z + 0.5, 0.6, FACES.l - 1), rect(FACES.w - 0.3, FACES.z + 0.5, 0.6, FACES.l - 1)],
+            tee: { x: FACES.w / 2, z: 1.4 }, cup: { x: FACES.cx, z: FACES.z + FACES.l + FACES.cz }
         }),
         build({
             /* Two doors in one wall, and a different clock behind each of
@@ -7507,7 +7507,7 @@
                 pad(0, 7, 7, 6, 0, 'wood'),
                 pad(0, 13, 7, 7)
             ],
-            faces: { x0: -1, x1: 8, hinges: [{ z: 7, angle: Math.PI / 2 }, { z: 13, angle: Math.PI / 2 }] },
+            faces: { x0: -1, x1: 8, camY: 4.4, side: 1.6, look: 1.3, hinges: [{ z: 7, angle: Math.PI / 2 }, { z: 13, angle: Math.PI / 2 }] },
             extra: [bumper(3.5, 14.6, 0.9)],
             tee: { x: 3.5, z: 1.6 }, cup: { x: 3.5, z: 16.4 }
         }),
@@ -12665,6 +12665,7 @@
         });
     }
 
+    var CRIMSON = { x: 31, z: 40, shelf: 0.34, front: 0.28 };
     var hakone = function () { return [
         (function () {
             /* 1. Twin Passes (Par 4, 52 × 72, diamond-flared pass).
@@ -12809,53 +12810,74 @@
         })(),
 
         (function () {
-            /* 3. Crimson Bridge (Par 3, 50 × 50 basalt gorge).
+            /* 3. Crimson Bridge (Par 3, 52 × 60 basalt gorge).
                Elevated basalt plateaus over a roaring mountain river gorge.
                Fire diagonally off the high western crag straight across the
                drop at the green, or lay up onto the eastern bench and roll
-               across the sweeping curved mountain bridge. */
+               across the sweeping curved mountain bridge.
+
+               Longer and shaped since v1.472.0 (the owner's 3/10: too easy
+               and short, visual bugs): the green's mesa ten units further
+               off and bigger, a false front, the pin on the back shelf and a
+               bunker right. Which visual bugs is not known. A shaped mesa
+               hid the green laid on it until it was cut out under it
+               (render-ground.js → cutUnder). The bot with hands 2.17 → 2.46, never wet. */
+            var D = CRIMSON;
             var tee = butte(10, 6, 7.6, 6.6, 6.4, { wild: 0.06, facets: true });
-            var bench = butte(30, 10.5, 7.6, 6.6, 2.6, { wild: 0.06, facets: true });
-            var mesa = butte(30, 30, 10.2, 9.2, 1.9, { wild: 0.06, facets: true });
-            var bridge = road({ x: 32.5, z: 13.8, dir: 0.40, w: 3.6, y: 2.25, kind: 'fairway' },
+            var bench = butte(30, 18.5, 7.6, 6.6, 2.6, { wild: 0.06, facets: true });
+            var mesa_ = butte(D.x, D.z, 11.6, 10.4, 1.9, { wild: 0.06, facets: true });
+            var bridge = road({ x: 32.5, z: 21.8, dir: 0.40, w: 3.6, y: 2.25, kind: 'fairway' },
                 [['arc', 14.5, -0.80]]);
             bridge.hover = true;
             // Its pinnacles are turned off the waterfall's lip.
-            var fallRock = basalt(-3, 30, 7.2, 8.5, 13.2, 8, Math.PI, HAK_FLOOR);
+            var fallRock = basalt(-1, 38, 7.2, 8.5, 13.2, 8, Math.PI, HAK_FLOOR);
+            var green = lay(mesa_, D.x + 0.4, D.z + 1.4, 6.8, 5.8, 'green', { wild: 0.05 });
+            // Keep a strip of mesa between the bunker and the waved green.
+            var trap = lay(mesa_, D.x - 8.65, D.z + 0.2, 1.7, 1.5, 'sand', { wild: 0.05 });
+            /* The green's shape is the mesa's: a top shelf at the back with
+               the pin on it, a false front down to the gorge, and a
+               hollow off the bench side for the ball that comes over the
+               bridge without the weight. */
+            var form = [
+                terrace(D.x + 1.6, D.z + 4.0, 2.2, 5.0, D.shelf),
+                hill(D.x - 3.6, D.z - 3.6, 5.0, -D.front)
+            ];
+            green.bumps = form.slice(); green.res = 0.32; green.sculpted = true;
+            mesa_.bumps = (mesa_.bumps || []).concat(form); mesa_.res = 0.32;
+            trap.bumps = (trap.bumps || []).concat(form);
             return hakGorge({
                 name: 'Crimson Bridge', par: 3,
                 blurb: 'Off a high basalt crag across a river gorge. Carry the whole canyon straight at the flag, or play out to the east bench and cross the curved bridge.',
                 pads: [
-                    tee, bench, mesa, bridge,
+                    tee, bench, mesa_, bridge,
                     ledge(tee, 2.6, 2.0, 9841),
-                    ledge(mesa, 2.0, 1.8, 9843)
+                    ledge(mesa_, 2.0, 1.8, 9843)
                 ].concat(
-                    basalt(33, 41.5, 9.6, 6.4, 12.4, 7, undefined, HAK_FLOOR),
+                    basalt(D.x + 4, D.z + 13, 9.6, 6.4, 12.4, 7, undefined, HAK_FLOOR),
                     fallRock,
                     basalt(46, 2, 6.8, 6.6, 11.6, 9, undefined, HAK_FLOOR), [
                     lay(tee, 10, 7.5, 2.4, 2.0, 'fairway'),
-                    lay(bench, 30, 10.5, 4.8, 4.2, 'fairway'),
-                    lay(mesa, 23.6, 33.4, 1.5, 1.3, 'sand', { wild: 0.05 }),
-                    lay(mesa, 29.8, 31.6, 5.2, 4.3, 'green', { wild: 0.05 })
+                    lay(bench, 30, 18.5, 4.8, 4.2, 'fairway'),
+                    trap, green
                 ]),
-                fence: { x: -2, z: -4, w: 50, d: 48 },
-                river: { pts: [[-12, 20.5], [6, 19.5], [19, 18.8], [33, 20.5], [47, 23.0], [57, 24.5]], r: 2.0, depth: 0.85, seed: 9845 },
+                fence: { x: -2, z: -4, w: 52, d: 60 },
+                river: { pts: [[-12, 27.5], [6, 26.5], [19, 26.8], [33, 28.5], [47, 31.0], [59, 32.5]], r: 2.0, depth: 0.85, seed: 9845 },
                 decor: [
                     toro(6.0, 5.0, { yaw: 0.4 }),
                     toro(14.0, 4.2, { yaw: 0.4 }),
-                    torii(34.2, 14.4, { yaw: -0.25 }),
-                    toro(29.8, 25.0, { yaw: 0 }),
-                    toro(34.8, 25.6, { yaw: 0 }),
+                    torii(34.2, 22.4, { yaw: -0.25 }),
+                    toro(D.x - 1.2, D.z - 7.6, { yaw: 0 }),
+                    toro(D.x + 4.2, D.z - 7.0, { yaw: 0 }),
                     spill(fallRock, { yaw: Math.PI / 2, w: 2.0 }),
-                    pagoda(43.5, 31, { yaw: -0.5 }),
-                    shrine(22, 41, { yaw: Math.PI - 0.3 })
+                    pagoda(D.x + 15.5, D.z + 1, { yaw: -0.5 }),
+                    shrine(D.x - 9, D.z + 13, { yaw: Math.PI - 0.3 })
                 ],
                 extra: [].concat(
                     crags(6.2, 3.0, 1.0, 3, 9847, { s: 1.0, h: 0.8 }),
-                    crags(32.8, 8.5, 0.9, 2, 9849, { s: 0.9, h: 0.7 }),
-                    [tree(14.0, 3.2, { fir: true }), tree(25.5, 9.2, { fir: true }), tree(37.0, 33.5, { fir: true })]
+                    crags(32.8, 16.5, 0.9, 2, 9849, { s: 0.9, h: 0.7 }),
+                    [tree(14.0, 3.2, { fir: true }), tree(25.5, 17.2, { fir: true }), tree(D.x + 9.2, D.z + 3, { fir: true })]
                 ),
-                tee: { x: 10, z: 7.5 }, cup: { x: 29.8, z: 31.8 }
+                tee: { x: 10, z: 7.5 }, cup: { x: D.x + 1.6, z: D.z + 4.0 }
             });
         })(),
 

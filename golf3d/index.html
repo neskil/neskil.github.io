@@ -434,6 +434,8 @@
             <canvas id="board" aria-label="3D mini golf course"></canvas>
             <!-- The map's ink: the aim line, the target and its distances, over the hole from above (game.js "the map"). -->
             <canvas class="map-ink" id="map-ink" aria-hidden="true" hidden></canvas>
+            <!-- The map only aims, so this is the way down to the ball (style.css shows it on `.map-up`). -->
+            <button type="button" class="map-done" id="map-done" title="Back behind the ball, to swing (N)"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg><span>Back to swing</span></button>
 
             <!-- The club picker's text half: the modelled clubs are drawn on
                  the canvas, but what they are for is written here. -->
@@ -1723,9 +1725,11 @@
             <p class="sub" id="maps-sub">—</p>
             <div class="forge-actions">
                 <button type="button" class="primary" id="forge-play">Play next unrated</button>
+                <button type="button" class="primary" id="review-play" hidden>Play next to review</button>
                 <button type="button" id="forge-rate-now" hidden>Rate this hole</button>
             </div>
             <div class="maps-filter" id="maps-filter">
+                <button type="button" data-f="review" aria-pressed="false">To review <i>0</i></button>
                 <button type="button" data-f="batch" aria-pressed="false">Batch <i>0</i></button>
                 <button type="button" data-f="played" aria-pressed="true">Played <i>0</i></button>
                 <button type="button" data-f="unsent" aria-pressed="false">Not sent <i>0</i></button>

@@ -4826,6 +4826,8 @@
                 });
         }
         F.camY = F.on && f.camY ? f.camY : 2.2;
+        F.side = F.on ? f.side : undefined;
+        F.look = F.on && f.look || 0;
         F.cam = null;
         F.late = 0;
         for (i = 0; i < FOLD_MAX; i++) {
@@ -5113,8 +5115,16 @@
            seat behind it swung out past faces.x0/x1 (or the net's end),
            stayed flat, and that is behind the wall — the deck drawn from
            underneath, the cup's liner sticking out of it (v1.345.2). */
-        foldThrough(foldSegAt(p.z), p.x, Math.max(camY, FOLD_FLOOR), p.z, _fA);
+        /* A putt across a wall or a ceiling puts the seat behind the ball out
+           past the side of the net, where the deck is edge-on and its rail
+           hides the ball (the owner on Upside Down: "Fun if you fix the
+           camera"). `faces.side` keeps it within that much of the net. */
+        var seatX = p.x;
+        if (F.side !== undefined && ballZ >= a0) seatX = Math.max(F.x0 - F.side, Math.min(F.x1 + F.side, seatX));
+        foldThrough(foldSegAt(p.z), seatX, Math.max(camY, FOLD_FLOOR), p.z, _fA);
         foldThrough(foldSegAt(target.z), target.x, Math.max(Math.min(target.y, foldCamCap(target.z, Infinity)), FOLD_FLOOR), target.z, _fB);
+        // From the floor the view is tipped up by `faces.look`, so a pin on the ceiling is in it.
+        if (F.look && ballZ < a0) _fB.y += F.look;
         // The carried camera, and which of the two can see the ball.
         var side = 0;
         if (F.arcs.length && F.solid.length) {

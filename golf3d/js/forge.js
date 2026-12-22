@@ -21,6 +21,7 @@
      G3.forge.notes()/note()  the verdicts (localStorage)
      G3.forge.exportText()    the new notes, as text to paste ({ all: true } for every one)
      G3.forge.markSent(keys)  what Copy does to what it copied
+     G3.forge.toReview()      the holes reworked since they were last scored
      G3.forge.logPlay()/stats()  play stats per map, under the notes' keys
      G3.forge.catalogue()     every map there is: the batch, the tour, the courses */
 (function (G3) {
@@ -232,7 +233,9 @@
     }
     // { '<key>': { verdict, fun, difficulty, look, issues[], note, strokes, at } }
     function notes() { return load(NOTES_KEY, {}) || {}; }
-    function noteFor(id) { return notes()[keyOf(id)] || null; }
+    // A list or badge passes one snapshot through its whole draw. Read
+    // storage again on the next draw so edits and ratings stay current.
+    function noteFor(id, all) { return (all || notes())[keyOf(id)] || null; }
     function note(id, n) {
         var all = notes();
         n.at = n.at || new Date().toISOString();
@@ -249,27 +252,118 @@
        note carries its own title, place and par for the export. */
     var RATE_ALL_KEY = 'loftLinks.rateAll';
     function releasedKey(ref) { return 'released:' + ref.id + ':' + ref.index; }
-    function noteAt(key) { return notes()[key] || null; }
+    // The score that stands: one from before a rework does not (REWORKED).
+    function noteAt(key, all) { var n = (all || notes())[key]; return n && !stale(key, n) ? n : null; }
     function noteKey(key, n) {
-        var all = notes();
+        var all = notes(), old = all[key];
         n.at = n.at || new Date().toISOString();
+        n.v = n.v || G3.VERSION;
+        if (stale(key, old)) {
+            n.was = (old.was || []).concat([{ score: old.score, verdict: old.verdict, note: old.note, at: old.at, v: old.v }]);
+        } else if (old && old.was) n.was = old.was;
         all[key] = n;
         store(NOTES_KEY, all);
         return n;
     }
+    /* Holes reworked since the owner last scored them, `<course>:<n>` to
+       [version, when it shipped, what changed]. A score from before that is
+       of a hole that is gone, so it is set aside (`staleAt`): the form asks
+       again, the Dev menu lists the hole under To review, and the old score
+       and comment stay with it as `was`. Only ratings are touched, never the
+       save. **Every rework adds or updates its line here**, in the commit
+       that ships it; a hole scored since then drops off the list by itself. */
+    var REWORKED = {
+        'halfmoon:0': ['1.370.0', '2026-12-08T13:57Z', 'The cup is up on the moon, on a landing the ball is fed back down to.'],
+        'halfmoon:1': ['1.362.1', '2026-12-08T04:03Z', 'A brick divider: a way in, a way out, and the cup where they meet.'],
+        'halfmoon:2': ['1.381.0', '2026-12-08T20:02Z', 'The bank climbs twice as high round the far half.'],
+        'halfmoon:3': ['1.472.0', '2026-12-22T15:24Z', 'There and back: out up the half moon and home through the garden gate, with the cup beside you at the start.'],
+        'halfmoon:4': ['1.363.0', '2026-12-08T10:05Z', 'A new hole, The Terrace: a steep flight or a long ramp up to the cup.'],
+        'halfmoon:5': ['1.365.0', '2026-12-08T10:57Z', 'Eased: a taller moon, a wider mouth, and a boating lake for the water.'],
+        'works:0': ['1.373.0', '2026-12-08T15:35Z', 'No incline, and a cog wheel rolling on a rack for the gate.'],
+        'works:1': ['1.374.0', '2026-12-08T16:12Z', 'Flat, less fog, and the pin straight through the door past the sails.'],
+        'works:3': ['1.385.0', '2026-12-08T21:20Z', 'No back board: the ace needs a judged weight.'],
+        'works:4': ['1.364.0', '2026-12-08T10:28Z', 'A round yard with a turning bar in the front gate, or the path round the side.'],
+        'works:5': ['1.376.1', '2026-12-08T18:12Z', 'One path, the jump: short is water, long is sand.'],
+        'clockwork:1': ['1.472.5', '2026-12-22T15:58Z', 'The two turntables spin faster and the first sits off centre, so allow for drift when aiming.'],
+        'clockwork:2': ['1.392.4', '2026-12-09T10:23Z', 'The pin is in sight, with a door either side to be timed.'],
+        'clockwork:3': ['1.392.0', '2026-12-09T03:22Z', 'A par three: a sliding gate on the fast side, treads on the slow one.'],
+        'clockwork:4': ['1.472.0', '2026-12-22T15:24Z', 'The camera: the cup is in view from the tee, and the seat stays by the ball on the wall and ceiling.'],
+        'parkland:1': ['1.360.0', '2026-12-08T00:48Z', 'A burn where the drive used to land: lay up or carry it.'],
+        'parkland:4': ['1.366.0', '2026-12-08T11:59Z', 'Longer, with a huge green in three tiers.'],
+        'parkland:5': ['1.371.0', '2026-12-08T14:40Z', 'Sixteen units longer, with a harder green.'],
+        'seaside:3': ['1.372.0', '2026-12-08T15:12Z', 'The slab is now the tower’s own base, with a narrower door.'],
+        'seaside:5': ['1.382.0', '2026-12-08T20:21Z', 'A clean hit off the middle of each 45 clears; an off-centre one is wet.'],
+        'hakone:2': ['1.472.5', '2026-12-22T15:58Z', 'The bunker on the larger mesa now sits clear of the green.'],
+        'hakone:4': ['1.375.0', '2026-12-08T17:29Z', 'A brook where the drive ran out, a longer hole and a bigger, tiered green.'],
+        'dunmore:3': ['1.377.1', '2026-12-08T18:28Z', 'A smoother hill up to a bigger green.'],
+        'dunmore:4': ['1.472.0', '2026-12-22T15:24Z', 'The green no longer swallows the ball: shorter grass on every long green.'],
+        'whinstone:0': ['1.397.0', '2026-12-10T13:41Z', 'Longer: the drive finishes among the pots.'],
+        'whinstone:1': ['1.398.0', '2026-12-10T17:37Z', 'A spur across the landing: throttle the drive or go right.'],
+        'whinstone:2': ['1.395.0', '2026-12-10T12:18Z', 'A swale where the full drive finishes.'],
+        'whinstone:4': ['1.472.0', '2026-12-22T15:24Z', 'Two islands: the pin is on the little one, up from a raised tee and longer.'],
+        'emberwood:1': ['1.395.0', '2026-12-10T12:18Z', 'A hogback down the landing and a bank round the green.'],
+        'alpine:3': ['1.394.0', '2026-12-10T11:50Z', 'The green is up on a table of ground, with a false face.'],
+        'quarry:0': ['1.392.0', '2026-12-09T03:22Z', 'Starts with the mallet.'],
+        'quarry:3': ['1.392.0', '2026-12-09T03:22Z', 'The putter comes to hand on the top.'],
+        'curio:1': ['1.354.0', '2026-12-07T12:33Z', 'A par three, with a gap by the mallet’s head as the bold line.'],
+        'curio:3': ['1.354.0', '2026-12-07T12:33Z', 'A tighter room, with the cup behind a narrow neck.'],
+        'curio:4': ['1.354.0', '2026-12-07T12:33Z', 'New in the water garden.'],
+        'curio:5': ['1.354.0', '2026-12-07T12:33Z', 'New in the water garden.'],
+        'world-globe:0': ['1.368.0', '2026-12-08T12:56Z', 'A frozen pond, an open rim, and nothing clipping through.'],
+        'world-orrery:0': ['1.369.0', '2026-12-08T13:36Z', 'On a library reading table, with a row of books to thread.'],
+        'world-stairs:0': ['1.375.0', '2026-12-08T17:29Z', 'Two doors that are two different holes.'],
+        'world-forge:0': ['1.378.0', '2026-12-08T19:18Z', 'A full-width ramp for the jump, after the hammer.'],
+        'world-gasgiant:0': ['1.379.0', '2026-12-08T19:34Z', 'Longer hops, bigger mats, and the cup on a little rise.'],
+        'world-pins:0': ['1.380.0', '2026-12-08T19:51Z', 'Four standing pins: bank round them.'],
+        'world-pyramid:0': ['1.383.0', '2026-12-08T20:33Z', 'The flag is at the back of the cap with nothing behind it.'],
+        'world-popup:0': ['1.384.0', '2026-12-08T21:03Z', 'Turned round, with the green among the paper scrolls.'],
+        'world-ironriver:0': ['1.385.1', '2026-12-08T21:46Z', 'The glass by the cup is solid now.'],
+        'world-maelstrom:0': ['1.386.0', '2026-12-08T21:55Z', 'An open rail behind the flag: firm is flung off.'],
+        'world-attic:0': ['1.386.1', '2026-12-08T22:00Z', 'The dominoes fall when you land on the green.'],
+        'world-glowwood:0': ['1.351.0', '2026-12-07T03:27Z', 'Rebuilt, up the Mother-Tree’s roots, and no painted fairway.'],
+        'world-railway:0': ['1.387.0', '2026-12-08T22:26Z', 'The bollards guard the straight line, and the back board is gone.'],
+        'world-table:0': ['1.387.1', '2026-12-08T22:42Z', 'The breakfast things turn the ball as they are drawn.'],
+        'world-threebody:0': ['1.388.0', '2026-12-08T23:02Z', 'The well flares and swells as it swallows the ball.'],
+        'world-rapids:0': ['1.389.0', '2026-12-08T23:02Z', 'One clear putt across the river to a bigger pool.'],
+        'world-treecity:0': ['1.356.0', '2026-12-07T12:58Z', 'All fairway, without the painted band.']
+    };
+    function older(a, b) {
+        var x = String(a).split('.'), y = String(b).split('.');
+        for (var i = 0; i < 3; i++) if ((+x[i] || 0) !== (+y[i] || 0)) return (+x[i] || 0) < (+y[i] || 0);
+        return false;
+    }
+    function reworkOf(key) {
+        var r = key.indexOf('released:') === 0 && REWORKED[key.slice(9)];
+        return r ? { v: r[0], at: r[1], why: r[2] } : null;
+    }
+    // Notes carry the build they were given on (`v`) since v1.472.0; before that only when.
+    function stale(key, n) {
+        var r = reworkOf(key);
+        if (!r || !n) return false;
+        if (n.v) return older(n.v, r.v);
+        return !older(r.v, '1.472.0') || Date.parse(n.at) < Date.parse(r.at);
+    }
+    function staleAt(key, all) { var n = (all || notes())[key]; return stale(key, n) ? n : null; }
+    // Reworked holes with no score since, in the catalogue's order.
+    function toReview(all) {
+        all = all || notes();
+        return catalogue().filter(function (e) { return reworkOf(e.key) && !noteAt(e.key, all); });
+    }
+
     // Ask after every released hole too, not only the forge's (off until switched on).
     // On unless switched off: in dev mode the point is to rate as you play (v1.351.0).
     function rateAll() { return load(RATE_ALL_KEY, true) !== false; }
     function setRateAll(on) { store(RATE_ALL_KEY, !!on); }
-    function released() {
-        var all = notes();
+    function released(all) {
+        all = all || notes();
         return Object.keys(all).filter(function (k) { return k.indexOf('released:') === 0; });
     }
 
     // The first map of the batch with no verdict yet, or -1.
-    function nextUnrated() {
+    function nextUnrated(all) {
+        all = all || notes();
         var L = maps();
-        for (var i = 0; i < L.length; i++) if (!noteFor(L[i].id)) return i;
+        for (var i = 0; i < L.length; i++) if (!noteFor(L[i].id, all)) return i;
         return -1;
     }
 
@@ -401,8 +495,8 @@
        it") ── a note copied out carries `sent`; saving it again (a re-rate)
        writes a fresh note without one, so it is new again. The copy is of
        the new notes only, unless asked for all of them. */
-    function unsent() {
-        var all = notes();
+    function unsent(all) {
+        all = all || notes();
         return Object.keys(all).filter(function (k) { return !all[k].sent; });
     }
     function markSent(keys) {
@@ -450,7 +544,7 @@
         /* Released holes, lowest score first: the order to rework them in
            (the owner: "improve and rework the lowest scoring maps in order").
            Older notes from the fuller form, with no score, go last. */
-        var rel = released().filter(want).sort(function (a, b) {
+        var rel = released(all).filter(want).sort(function (a, b) {
             var x = all[a].score, y = all[b].score;
             x = typeof x === 'number' ? x : 99; y = typeof y === 'number' ? y : 99;
             return x - y || a.localeCompare(b);
@@ -460,7 +554,8 @@
             rel.forEach(function (k) {
                 var n = all[k];
                 keys.push(k);
-                lines.push(k.slice(9) + ' · ' + (n.title || '?') + ' · ' + (n.where || '?') + ' · par ' + (n.par || '?') + ' · ' + line(n) + stat(k, n.par));
+                lines.push(k.slice(9) + ' · ' + (n.title || '?') + ' · ' + (n.where || '?') + ' · par ' + (n.par || '?') + ' · ' + line(n) + stat(k, n.par) +
+                    (stale(k, n) ? ' · rated before the rework in v' + reworkOf(k).v : n.v ? ' · on v' + n.v : ''));
             });
         }
         // Earlier batches' notes still in the browser, so nothing is lost.
@@ -483,6 +578,7 @@
         dev: dev,
         notes: notes, noteFor: noteFor, note: note, clear: clear, nextUnrated: nextUnrated,
         keyOf: keyOf, keyFor: keyFor, releasedKey: releasedKey, noteAt: noteAt, noteKey: noteKey,
+        REWORKED: REWORKED, reworkOf: reworkOf, staleAt: staleAt, toReview: toReview,
         rateAll: rateAll, setRateAll: setRateAll, released: released,
         exportText: exportText, exportFor: exportFor, unsent: unsent, markSent: markSent,
         playLog: playLog, logPlay: logPlay, clearLog: clearLog, stats: stats, statText: statText,

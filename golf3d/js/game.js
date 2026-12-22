@@ -702,12 +702,12 @@
        is most of a hole. A finger the phone never said was lifted counts for
        at most a few seconds after its last move, so a lost release cannot
        hold a build for ever. */
-    var heldDown = 0, heldAt = 0;
+    var heldDown = 0, lastPointerAt = 0;
     function noteHeld(e) {
         if (e.type === 'pointerdown') heldDown++;
         else if (e.type === 'pointerup' || e.type === 'pointercancel') heldDown = Math.max(0, heldDown - 1);
         if (!e.buttons && e.type !== 'pointerdown') heldDown = 0;
-        heldAt = performance.now();
+        lastPointerAt = performance.now();
     }
     function buildHeld(now) {
         if (!state) return false;
@@ -719,7 +719,7 @@
            while the caddie stands at the ball or the hole is held after the
            sink, which is most of a demo hole. */
         if (demo) return R.flying() || state.phase === 'rolling';
-        if (heldDown > 0 && now - heldAt < 4000) return true;
+        if (heldDown > 0 && now - lastPointerAt < 4000) return true;
         if (gate || arc || needle) return true;
         return state.phase === 'rolling' || state.phase === 'penalty';
     }
@@ -2431,7 +2431,9 @@
         $('swipe-hint').textContent = live === 'needle' ? 'Pull · let go · tap' : 'Pull down · swipe up';
         $('swipe-cue').textContent = live === 'needle' ? 'Pull down, let go' : 'Pull down, swipe up';
 
-        var showLane = lane && open && !needle;
+        // Not over the map: there a finger aims (the owner, 2026-12-22: "remove
+        // the swing touch area from the overview"), and #map-done leads back.
+        var showLane = lane && open && !needle && !mapUp();
         if (!showLane && swipe) endSwipe();
         $('swipe').hidden = !showLane;
         if (showLane) placeLane();
@@ -2454,7 +2456,7 @@
         // Whether the bag is up, too: the lane is narrowed off where the bag
         // stands (`laneWidth`), and there is no bag on the first frames or
         // while the flyover has it put away.
-        return styleWanted + styleLive() + styleOpen() + !!arc + !!needle + tune.where +
+        return styleWanted + styleLive() + styleOpen() + !!arc + !!needle + mapUp() + tune.where +
             !!(G3.bag && G3.bag.state.rig && G3.bag.state.rig.visible);
     }
 
@@ -2607,8 +2609,6 @@
         // Not through the stroke card, which on a phone is drawn over the bag.
         var onCard = $('swing-card').contains(e.target);
         if (!onCard && R.pickAt && R.pickAt(ndcX(e), ndcY(e))) { onDown(e); return; }
-        // The map's target can lie under the lane: a press on it is the map's.
-        if (!onCard && mapUp() && onTarget(e)) { onDown(e); return; }
         e.preventDefault();
         e.stopPropagation();
         try { $('swipe').setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -2731,13 +2731,8 @@
                 return;
             }
         }
-        /* On the map, a tap in the lane is a tap on the course under it: the
-           lane covers the middle of the hole. */
-        var tapped = mapUp() && e.type === 'pointerup' &&
-            Math.hypot(e.clientX - swipe.x0, e.clientY - swipe.press) < 9;
         endSwipe();
         setPower(0);
-        if (tapped) { mapAim(e); return; }
         if (pulled && !wasNeedle) {
             toast((state.club.loft || 0) > 0
                 ? 'No shot. Swipe up past the top line, or let go at ¾ for backspin.'
@@ -5808,7 +5803,8 @@
        turned the hole under you as it did. The owner, 2026-12-22: "the map
        should be able to aim your shot the same time", and "the overview and
        map can be kind of the same". So: a tap or a drag on the course points
-       the shot there, the swing pad plays it, and the ink says how far.
+       the shot there, the ink says how far, and "Back to swing" goes
+       down to the ball to play it.
 
        The target is kept as a distance along the aim (`mapReach`, 0 until one
        is picked) and never as a place, so whatever else turns the aim turns
@@ -5882,14 +5878,6 @@
         state.aim.yaw = Math.atan2(dx, dz);
         mapReach = d;
         hintDid('aim');
-    }
-
-    // Is this press on the target's ring? Then it moves it, even over the pad.
-    function onTarget(e) {
-        if (!canAim() || (!mapReach && !G3.longHole(state.world.hole))) return false;
-        var t = mapTarget(), box = canvas.getBoundingClientRect();
-        var p = R.screenAt(t.x, groundY(t.x, t.z), t.z);
-        return !!p && p.ahead && Math.hypot(e.clientX - box.left - p.x, e.clientY - box.top - p.y) < 26;
     }
 
     function groundY(x, z) {
@@ -7118,7 +7106,7 @@
             G3.bag.stopInspect();
             return;
         }
-        // The caddie companion stands inside the bag's generous margin: on it, a tap is a poke (`onUp`).
+        // The caddie companion stands against the bag, so it is asked first: on it, a tap is a poke (`onUp`).
         var pal = G3.bag && G3.bag.caddie && G3.bag.caddie.hit(ndcX(e), ndcY(e));
         var hit = !pal && R.pickAt ? R.pickAt(ndcX(e), ndcY(e)) : null;
         if (hit) {
@@ -8094,6 +8082,8 @@
             $(id).setAttribute('aria-pressed', map ? 'true' : 'false');
         });
         $('stage').classList.toggle('map-up', map);
+        // The swing pad comes and goes with the map.
+        if (state && styleKey() !== styleSaid) syncStyle();
     }
 
     /* Fullscreen is taken on the viewport rather than the stage: the topbar,
@@ -8434,8 +8424,11 @@
         $('dev-label').textContent = dev ? 'Dev menu' : 'Dev mode';
         var sub = dev ? 'v' + (G3.VERSION || '?') : '';
         if (dev && G3.forge) {
-            var L = G3.forge.maps(), done = L.filter(function (w) { return G3.forge.noteFor(w.id); }).length, u = G3.forge.unsent().length;
+            var F = G3.forge, all = F.notes(), L = F.maps();
+            var done = L.filter(function (w) { return F.noteFor(w.id, all); }).length, u = F.unsent(all).length;
             sub += (L.length ? ' \u00B7 batch ' + G3.forge.DATA.batch + ' ' + done + '/' + L.length : '') + (u ? ' \u00B7 ' + u + ' to send' : '');
+            var tr = F.toReview(all).length;
+            if (tr) sub += ' \u00B7 ' + tr + ' to review';
         }
         $('dev-sub').textContent = sub;
         $('dev-sub').hidden = !sub;
@@ -8472,7 +8465,7 @@
        verdict if there is one — and a tap opens it out: the plan, the last
        cards, the note, and Play and Rate. Rate works on any map from here,
        played or not; Copy takes the new notes and marks them sent. */
-    var mapsFilter = 'played', mapsOpen = null, mapsPlans = {};
+    var mapsFilter = null, mapsOpen = null, mapsPlans = {};
     function vsPar(s, par) {
         var d = s - par;
         return d === 0 ? 'E' : (d > 0 ? '+' : '') + d;
@@ -8562,46 +8555,69 @@
     function drawMaps() {
         var F = G3.forge, save = state && state.save, all = F.notes(), host = $('maps-list');
         var here = playKeyHere(), log = F.playLog();
-        var rows = F.catalogue().map(function (e) { return { e: e, s: F.stats(e.key, save, log), n: all[e.key] || null }; });
+        var rows = F.catalogue().map(function (e) {
+            // `was`: a score from before the hole was reworked (forge.js → REWORKED). It is kept, and does not count.
+            var was = F.staleAt(e.key, all), rw = F.reworkOf(e.key);
+            return { e: e, s: F.stats(e.key, save, log), n: was ? null : all[e.key] || null, was: was, rework: rw };
+        });
         var played = rows.filter(function (r) { return r.s.plays > 0; });
         var batch = rows.filter(function (r) { return r.e.kind === 'forge'; });
-        var counts = { batch: batch.length, played: played.length, rated: 0, unsent: 0, all: rows.length };
-        rows.forEach(function (r) { if (r.n) { counts.rated++; if (!r.n.sent) counts.unsent++; } });
+        var counts = { batch: batch.length, played: played.length, rated: 0, unsent: 0, review: 0, all: rows.length };
+        function toSend(r) { var n = r.n || r.was; return !!n && !n.sent; }
+        function toReview(r) { return !!r.rework && !r.n; }
+        // The latest rework first, a course's holes together in order.
+        var review = rows.filter(toReview).map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) {
+            return Date.parse(b.r.rework.at) - Date.parse(a.r.rework.at) || a.i - b.i;
+        }).map(function (x) { return x.r; });
+        counts.review = review.length;
+        if (mapsFilter === null) mapsFilter = review.length ? 'review' : 'played';
+        rows.forEach(function (r) { if (r.n) counts.rated++; if (toSend(r)) counts.unsent++; });
         var list = mapsFilter === 'played' ? played.slice().sort(function (a, b) {
             return (b.s.at || '').localeCompare(a.s.at || '') || b.s.plays - a.s.plays;
         }) : mapsFilter === 'batch' ? batch : mapsFilter === 'rated' ? rows.filter(function (r) { return r.n; })
-            : mapsFilter === 'unsent' ? rows.filter(function (r) { return r.n && !r.n.sent; }) : rows;
+            : mapsFilter === 'unsent' ? rows.filter(toSend) : mapsFilter === 'review' ? review : rows;
         Array.prototype.forEach.call($('maps-filter').children, function (b) {
             var on = b.dataset.f === mapsFilter;
             b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
             b.querySelector('i').textContent = counts[b.dataset.f];
+            if (b.dataset.f === 'batch' || b.dataset.f === 'review') b.hidden = !counts[b.dataset.f] && !on;
         });
         var holes = 0, under = 0;
         played.forEach(function (r) { holes += r.s.plays; if (r.s.best !== null && r.s.best < r.e.par) under++; });
         $('maps-sub').textContent = played.length + ' of ' + rows.length + ' maps played \u00B7 ' + holes + ' holes finished \u00B7 ' +
             under + ' beaten under par \u00B7 ' + counts.rated + ' rated, ' + counts.unsent + ' not sent yet';
         // The batch: play the next one without a verdict, or rate the hole being played.
-        var Lf = F.maps(), nx = F.nextUnrated(), tgt = rateTarget();
+        var Lf = F.maps(), nx = F.nextUnrated(all), tgt = rateTarget();
         $('forge-play').hidden = !Lf.length;
         $('forge-play').disabled = nx < 0;
         $('forge-play').textContent = nx < 0 ? 'Batch ' + F.DATA.batch + ' all rated' : 'Play next unrated (' + (nx + 1) + ' of ' + Lf.length + ')';
         $('forge-rate-now').hidden = !tgt;
-        if (tgt) $('forge-rate-now').textContent = (F.noteAt(tgt.key) ? 'Re-rate' : 'Rate') + ' this hole';
+        if (tgt) $('forge-rate-now').textContent = (F.noteAt(tgt.key, all) ? 'Re-rate' : 'Rate') + ' this hole';
+        // The reworked holes still waiting for a score, in the list's order: the next one after the hole being played.
+        var at = -1;
+        review.forEach(function (r, i) { if (r.e.key === here) at = i; });
+        var next = review.length ? review[(at + 1) % review.length] : null;
+        $('review-play').hidden = !next || next.e.key === here;
+        if (next) {
+            $('review-play').textContent = 'Play next to review: ' + next.e.label;
+            $('review-play').onclick = function () { playMap(next.e); };
+        }
         var ra = F.rateAll();
         $('forge-all').classList.toggle('on', ra);
         $('forge-all').setAttribute('aria-pressed', ra ? 'true' : 'false');
-        $('forge-all-n').textContent = F.released().length ? F.released().length + ' rated so far' : 'none rated yet';
+        var rated = F.released(all).length;
+        $('forge-all-n').textContent = rated ? rated + ' rated so far' : 'none rated yet';
         host.innerHTML = '';
         if (!list.length) {
             var none = document.createElement('li');
             none.className = 'ml-none';
-            none.textContent = mapsFilter === 'played' ? 'Nothing played yet on this device.' : mapsFilter === 'batch' ? 'No batch of new maps right now.' : mapsFilter === 'unsent' ? 'Every note has been sent.' : 'No ratings yet.';
+            none.textContent = mapsFilter === 'played' ? 'Nothing played yet on this device.' : mapsFilter === 'batch' ? 'No batch of new maps right now.' : mapsFilter === 'unsent' ? 'Every note has been sent.' : mapsFilter === 'review' ? 'Every reworked hole has a new rating.' : 'No ratings yet.';
             host.appendChild(none);
         }
         var group = null;
         list.forEach(function (r) {
             var e = r.e, s = r.s, n = r.n;
-            if (mapsFilter !== 'played' && mapsFilter !== 'batch' && e.group !== group) {
+            if (mapsFilter !== 'played' && mapsFilter !== 'batch' && mapsFilter !== 'review' && e.group !== group) {
                 group = e.group;
                 var gh = document.createElement('li');
                 gh.className = 'ml-group'; gh.textContent = group;
@@ -8618,7 +8634,11 @@
                 '<span class="ml-name"><b></b><small></small></span>' +
                 '<span class="ml-par">P' + e.par + '</span><span class="ml-res">' + res + '</span>';
             head.querySelector('b').textContent = (mapsFilter === 'batch' ? (batch.indexOf(r) + 1) + '. ' : '') + e.label;
-            head.querySelector('small').textContent = mapsFilter === 'played' ? (e.kind === 'course' ? e.where : e.group + ' \u00B7 ' + e.where) : e.where;
+            head.querySelector('small').textContent = mapsFilter === 'played' || mapsFilter === 'review' ? (e.kind === 'course' ? e.where : e.group + ' \u00B7 ' + e.where) : e.where;
+            if (toReview(r)) {
+                if (mapsFilter === 'review' && e.kind === 'tour') head.querySelector('small').textContent = e.group;
+                head.querySelector('.ml-res').textContent = (r.was && r.was.score ? 'was ' + r.was.score + ' \u00B7 ' : '') + 'v' + r.rework.v.replace(/\.\d+$/, '');
+            }
             head.addEventListener('click', function () {
                 mapsOpen = mapsOpen === e.key ? null : e.key;
                 drawMaps();
@@ -8630,6 +8650,12 @@
         $('maps-copy').textContent = counts.unsent ? 'Copy ' + counts.unsent + ' new' : 'Copy (nothing new)';
         var open = host.querySelector('.ml-item.open');
         if (open && open.scrollIntoView) open.scrollIntoView({ block: 'nearest' });
+    }
+    function playMap(e) {
+        closeDev();
+        if (e.kind === 'forge') G3.FORGE_COURSE = null;
+        maybeAutoFullscreen();
+        newRound(e.play[0], e.play[1]);
     }
     function mapDetail(r) {
         var e = r.e, s = r.s, n = r.n, d = document.createElement('div');
@@ -8650,8 +8676,10 @@
             if (s.gaveUp) facts.push(['Gave up', String(s.gaveUp)]);
             if (s.last.length) facts.push(['Cards', s.last.map(function (x) { return x === 'x' ? '\u2717' : x; }).join(' ')]);
         } else facts.push(['Played', 'not yet']);
+        if (r.rework) facts.push(['New', r.rework.why + ' (v' + r.rework.v + ')']);
+        if (r.was) facts.push(['Before', (r.was.score ? r.was.score + '/10' : verdictWord(r.was.verdict)) + (r.was.note ? ' \u00B7 ' + r.was.note : '')]);
         if (n) {
-            facts.push(['Rating', verdictWord(n.verdict) + ' \u00B7 fun ' + n.fun + ' \u00B7 diff ' + n.difficulty + ' \u00B7 look ' + n.look]);
+            facts.push(['Rating', n.score ? n.score + '/10' : verdictWord(n.verdict) + ' \u00B7 fun ' + n.fun + ' \u00B7 diff ' + n.difficulty + ' \u00B7 look ' + n.look]);
             if (n.issues && n.issues.length) facts.push(['Issues', n.issues.join(', ')]);
             if (n.note) facts.push(['Note', n.note]);
             facts.push(['Sent', n.sent ? ago(n.sent) : 'not yet']);
@@ -8669,12 +8697,7 @@
         play.type = rate.type = 'button';
         play.className = 'primary'; play.textContent = 'Play';
         rate.textContent = n ? 'Re-rate' : 'Rate';
-        play.addEventListener('click', function () {
-            closeDev();
-            if (e.kind === 'forge') G3.FORGE_COURSE = null;
-            maybeAutoFullscreen();
-            newRound(e.play[0], e.play[1]);
-        });
+        play.addEventListener('click', function () { playMap(e); });
         rate.addEventListener('click', function () { openForgeForm(null, targetOf(e), true); });
         acts.appendChild(play); acts.appendChild(rate);
         info.appendChild(acts);
@@ -8776,6 +8799,9 @@
         $('ff-sub').textContent = (strokes ? 'You took ' + strokes + ' on a par ' + t.par + '. ' : '') +
             (w ? (onIt && state.course.isForge ? 'Map ' + (state.holeIndex + 1) + ' of ' + state.course.holes.length + ' in this batch.' : 'A new map \u00B7 ' + w.world + '.')
                 : 'A released hole \u00B7 ' + t.where + '.');
+        var rw = G3.forge.reworkOf(t.key), was = G3.forge.staleAt(t.key);
+        if (rw && !old) $('ff-sub').textContent += ' New in v' + rw.v + ': ' + rw.why +
+            (was && was.score ? ' You gave the old one ' + was.score + '/10.' : '');
         $('ff-save').textContent = ffBack ? 'Save' : 'Save & next';
         ffPaint();
         $('forge-form').className = 'modal show';
@@ -9662,6 +9688,39 @@
         return host.firstChild;
     }
 
+    function cardCanvas(o) {
+        var canvas = document.createElement('canvas');
+        canvas.className = 'cc-map';
+        if (o.real) {
+            canvas.dataset.flag = o.key;
+            return canvas;
+        }
+        canvas.dataset.course = o.key;
+        canvas.dataset.hole = '0';
+        return canvas;
+    }
+
+    // Only the grid uses baked first-hole plans. A card must not build six
+    // holes just to draw one. Its detail page still uses the live minimap.
+    function cardPicture(o) {
+        if (o.real || o.group !== 'long') return cardCanvas(o);
+        var img = document.createElement('img');
+        img.className = 'cc-map';
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.onerror = function () {
+            // A missing preview (including a newly authored course) can
+            // still draw its original plan when it reaches the viewport.
+            if (!img.isConnected) return;
+            var canvas = cardCanvas(o);
+            img.replaceWith(canvas);
+            planWhenSeen(canvas);
+        };
+        img.src = 'assets/course-cards/' + o.key + '.webp?v=' + G3.VERSION;
+        return img;
+    }
+
     /* One card of the grid: the plan of its first hole over its own sky, a
        tag in its kind's colour, its name and three pips. Pressing it opens
        its page. A real course shows its flag instead of a plan, because a
@@ -9676,11 +9735,11 @@
         el.title = o.blurb;
         el.innerHTML =
             '<span class="world-sky" style="background:linear-gradient(' + hexOf(o.th.sky[0]) + ',' + hexOf(o.th.sky[1]) + ')">' +
-            '<canvas class="cc-map" ' + (o.real ? 'data-flag="' + o.key + '"' : 'data-course="' + o.key + '" data-hole="0"') + '></canvas>' +
             '<span class="world-tag">' + o.tag + '</span>' + (o.quality ? qualityChip(o.quality) : '') + '</span>' +
             '<span class="world-text"><span class="world-name">' + o.name + '</span>' +
             '<span class="world-meta">' + (o.holes === 1 ? 'Par ' + o.par : o.holes + ' holes') +
             starPips(o.got, o.max) + '</span></span>';
+        el.querySelector('.world-sky').prepend(cardPicture(o));
         el.addEventListener('click', function () {
             menuPick = o.key;
             drawCourses();
@@ -10385,6 +10444,8 @@
     function drawPlans() {
         if (!G3.minimap) return;
         var gen = ++drawPlansGen;
+        // Discard observations of cards replaced by a tab or page change.
+        if (planEyes) planEyes.disconnect();
         planQueue.length = 0;
         requestAnimationFrame(function () {
             if (gen !== drawPlansGen) return;
@@ -12001,12 +12062,12 @@
        picture while the page is up and the phone's time goes to scrolling.
        It is drawn again when the window changes, because resizing the canvas
        clears it. */
-    var heldAt = '';
+    var heldCanvasSize = '';
     function behindRealMap() {
-        if (!menuReal || menuTaking || !loaderGone || !$('menu').classList.contains('show')) { heldAt = ''; return false; }
+        if (!menuReal || menuTaking || !loaderGone || !$('menu').classList.contains('show')) { heldCanvasSize = ''; return false; }
         var at = [canvas.clientWidth, canvas.clientHeight, canvas.width, canvas.height].join();
-        if (heldAt === at) return true;
-        heldAt = at;
+        if (heldCanvasSize === at) return true;
+        heldCanvasSize = at;
         return false;
     }
 
@@ -13874,7 +13935,7 @@
         });
         window.addEventListener('resize', function () {
             R.resize();
-            heldAt = '';
+            heldCanvasSize = '';
             syncCompact();
             measurePickerBand();
             if (state) drawPowerTicks(state.club);
@@ -13960,6 +14021,7 @@
         $('btn-map').addEventListener('click', function () { toggleMap(); });
         $('btn-map-quick').addEventListener('click', function () { toggleMap(true); });
         $('btn-view').addEventListener('click', pressCamera);
+        $('map-done').addEventListener('click', function () { this.blur(); toggleMap(false); });
         $('btn-swing').addEventListener('click', shoot);
         buildStylePad();
         buildTune();
@@ -14524,10 +14586,9 @@
         raf = requestAnimationFrame(loop);
     }
 
-    /* Warm unbuilt lazy courses in the background during quiet idle moments
-       (between shots, after the first frame is live) so switching courses or
-       scrolling the picker rarely pays a first-access build pause. Never runs
-       while a shot is moving, a flyover is running, or a finger is down. */
+    /* Warm lazy courses between shots. A whole course build can outlast
+       an idle period. Recheck the picker and input when the callback runs,
+       even if the browser dispatched it because its timeout expired. */
     var idlePreloadTimer = 0;
     function pickNextPreload() {
         if (!G3.courseBuilt || !G3.COURSES) return null;
@@ -14561,7 +14622,7 @@
                 idlePreloadTimer = 0;
                 var run = function () {
                     if (!booted || !state) return;
-                    if (buildHeld(performance.now()) || R.flying() || curtain.up ||
+                    if (shown('menu') || buildHeld(performance.now()) || R.flying() || curtain.up ||
                         state.phase !== 'aim' || (G3.backdrop && G3.backdrop.building)) {
                         schedule(2500);
                         return;
