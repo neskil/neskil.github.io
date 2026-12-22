@@ -60,7 +60,12 @@ window.G3 = window.G3 || {};
          grav   u/s², down positive (smoke rises on a negative one), drag 1/s
          bright (a hued one keeps its colour), blink (a slow twinkle),
          twinkle, floor (stops on the ground it was dropped on), helix,
-         scatter (u off the line at birth, at random), and
+         scatter (u off the line at birth, at random),
+         shape (SHAPES: a bubble, a ghost, a pixel, a slip of paper; matter
+                only, else a drop), sway (u/s from side to side),
+         lanes (stripes side by side), cols + block (a colour at a time, a
+                block of `block` radii each), grid (sits on squares this big),
+         snapOff (gone all at once rather than faded), and
          minSec: a floor under the rate, so a slow putt still smokes */
     var STYLES = {
         'trail-classic': {
@@ -91,49 +96,52 @@ window.G3 = window.G3 || {};
             ]
         },
         'trail-rainbow': {
-            width: 0.85, life: 0.5,
-            tint: function (f, t, s, o) { return hsv((1 - f) * 0.85 + t * 0.25, 0.85, 1.0, o); },
+            width: 0.35, life: 0.25,
+            tint: function (f, t, s, o) { return set3(o, 0.5, 0.5, 0.5); },
+            // Five stripes side by side, each its own colour: a rainbow, not a streak that changes.
             emit: [
-                { rate: 3.0, add: true, life: [0.3, 0.42], size: [1.6, 1.8], grow: 0.3,
-                  hueAlong: 0.035, alpha: 0.8, spread: 0.2, inherit: 0, grav: 0, drag: 0, minSec: 20 },
-                { rate: 0.45, add: true, life: [0.35, 0.7], size: [0.55, 0.8], grow: 0.3,
-                  hue: true, alpha: 1, spread: 4.5, inherit: 0.1, grav: 18, drag: 1.5 }
+                { rate: 11, add: true, life: [0.75, 0.9], size: [0.8, 0.8], grow: 0.75,
+                  alpha: 1, spread: 0, inherit: 0, grav: 0, drag: 0, minSec: 60,
+                  lanes: { gap: 0.52, cols: [[1.0, 0.16, 0.2], [1.0, 0.55, 0.08], [0.95, 0.9, 0.15], [0.15, 0.85, 0.3], [0.2, 0.45, 1.0]] } }
             ]
         },
-        'trail-blossom': {
-            width: 0.75, life: 0.5,
-            tint: function (f, t, s, o) { return set3(o, 1.0, 0.5 + 0.35 * f, 0.68 + 0.22 * f); },
+        'trail-bubbles': {
+            width: 0.4, life: 0.25,
+            tint: function (f, t, s, o) { return set3(o, 0.45, 0.6, 0.7); },
             emit: [
-                // Petals: thrown wide, slowed at once, and a long way down.
-                { rate: 0.9, add: false, life: [1.3, 2.2], size: [0.55, 0.95], grow: 0.8,
-                  c0: [1.0, 0.74, 0.84], c1: [0.97, 0.52, 0.7], alpha: 1, spread: 5.5, inherit: 0.1,
-                  grav: 5, drag: 2.4, floor: true, minSec: 9, white: 0.15, scatter: 0.6 },
-                { rate: 0.9, add: true, life: [0.25, 0.4], size: [1.3, 1.7], grow: 0.4,
-                  c0: [1.0, 0.55, 0.75], c1: [0.8, 0.3, 0.5], alpha: 0.4, spread: 0.3, inherit: 0,
-                  grav: 0, drag: 0, minSec: 14 }
+                { rate: 0.55, add: false, shape: 'bubble', life: [0.9, 2.0], size: [0.9, 2.6], grow: 1.15,
+                  c0: [0.72, 0.95, 1.0], c1: [0.85, 0.9, 1.0], alpha: 0.95, spread: 4.5, inherit: 0.12,
+                  grav: -2.6, drag: 1.5, minSec: 7, scatter: 0.7, sway: 1.6, snapOff: true }
             ]
         },
         'trail-party': {
-            width: 0.6, life: 0.35,
+            width: 0.5, life: 0.25,
             tint: function (f, t, s, o) { return hsv(Math.floor(s * 14) * 0.19, 0.75, 1.0, o); },
             emit: [
-                { rate: 1.9, add: false, life: [1.0, 1.7], size: [0.45, 0.75], grow: 0.9,
-                  hue: true, bright: true, alpha: 1, spread: 9, inherit: 0.16, grav: 15, drag: 2.0, floor: true, minSec: 14 },
-                { rate: 0.4, add: true, life: [0.25, 0.5], size: [0.5, 0.8], grow: 0.4,
-                  hue: true, alpha: 1, spread: 6, inherit: 0.1, grav: 6, drag: 1.5, twinkle: true }
+                { rate: 1.9, add: false, shape: 'paper', life: [1.1, 1.9], size: [0.75, 1.15], grow: 1,
+                  hue: true, bright: true, alpha: 1, spread: 9, inherit: 0.16, grav: 13, drag: 2.0, floor: true, minSec: 14 }
             ]
         },
-        'trail-fireflies': {
-            width: 0.4, life: 0.4,
-            tint: function (f, t, s, o) { return set3(o, 0.6 + 0.2 * f, 0.9, 0.25); },
+        'trail-arcade': {
+            width: 0.3, life: 0.2,
+            tint: function (f, t, s, o) { return set3(o, 0.4, 0.5, 0.4); },
+            // Everything sits on a grid of its own and moves a square at a time.
             emit: [
-                // Each is a small hot light and, dimmer, the glow round it.
-                { rate: 0.8, add: true, life: [1.6, 2.9], size: [0.6, 0.9], grow: 0.7,
-                  c0: [0.95, 1.0, 0.5], c1: [0.6, 1.0, 0.15], alpha: 1, spread: 3.6, inherit: 0.05,
-                  grav: -0.7, drag: 1.1, blink: true, minSec: 7, scatter: 0.9 },
-                { rate: 0.55, add: true, life: [1.2, 2.4], size: [2.0, 3.0], grow: 0.8,
-                  c0: [0.45, 0.75, 0.12], c1: [0.25, 0.55, 0.05], alpha: 0.4, spread: 2.6, inherit: 0.05,
-                  grav: -0.5, drag: 1.1, blink: true, minSec: 5 }
+                { rate: 1.5, add: false, shape: 'pixel', life: [0.6, 1.3], size: [0.78, 0.78], grow: 1,
+                  cols: [[1.0, 0.25, 0.35], [1.0, 0.82, 0.2], [0.3, 0.95, 0.45], [0.25, 0.7, 1.0], [0.8, 0.4, 1.0]], block: 3.2,
+                  alpha: 1, spread: 1.6, inherit: 0, grav: 7, drag: 0.6, floor: true, minSec: 14, scatter: 0.9, grid: 0.8, snapOff: true }
+            ]
+        },
+        'trail-haunted': {
+            width: 0.7, life: 0.5,
+            tint: function (f, t, s, o) { return set3(o, 0.42 + 0.1 * f, 0.3 + 0.2 * f, 0.75); },
+            emit: [
+                { rate: 0.2, add: false, shape: 'ghost', life: [1.3, 2.3], size: [2.4, 3.3], grow: 1.25,
+                  c0: [0.96, 0.97, 1.0], c1: [0.8, 0.84, 1.0], alpha: 0.88, spread: 2.2, inherit: 0.1,
+                  grav: -3.4, drag: 1.5, minSec: 2.2, scatter: 0.4, sway: 3.2 },
+                { rate: 0.5, add: false, soft: true, life: [0.6, 1.0], size: [1.4, 1.9], grow: 2.6,
+                  c0: [0.42, 0.34, 0.62], c1: [0.3, 0.26, 0.45], alpha: 0.4, spread: 1.2, inherit: 0.06,
+                  grav: -1.5, drag: 1.8, minSec: 5 }
             ]
         },
         'trail-slime': {
@@ -146,18 +154,6 @@ window.G3 = window.G3 || {};
                 { rate: 0.8, add: true, life: [0.25, 0.45], size: [1.2, 1.6], grow: 0.3,
                   c0: [0.35, 1.0, 0.2], c1: [0.1, 0.5, 0.05], alpha: 0.7, spread: 0.8, inherit: 0.1,
                   grav: 0, drag: 2 }
-            ]
-        },
-        'trail-frost': {
-            width: 0.75, life: 0.5,
-            tint: function (f, t, s, o) { return set3(o, 0.5 + 0.3 * f, 0.82 + 0.1 * f, 1.0); },
-            emit: [
-                { rate: 1.2, add: true, life: [1.0, 1.6], size: [0.65, 1.0], grow: 0.4,
-                  c0: [0.9, 0.97, 1.0], c1: [0.55, 0.8, 1.0], alpha: 1, spread: 1.4, inherit: 0.04,
-                  grav: 3, drag: 2.6, twinkle: true, minSec: 8 },
-                { rate: 0.5, add: false, soft: true, life: [0.5, 0.8], size: [1.7, 2.1], grow: 3.0,
-                  c0: [0.86, 0.93, 1.0], c1: [0.95, 0.98, 1.0], alpha: 0.45, spread: 1.0, inherit: 0.1,
-                  grav: -1, drag: 1.8 }
             ]
         },
         'trail-helix': {
@@ -220,6 +216,9 @@ window.G3 = window.G3 || {};
         }
     };
 
+    // What TRAIL_FS_MATTER (render.js) and game.js → drawTrailFrame draw a particle as. 5 and 6 are paper, turned.
+    var SHAPES = { bubble: 1, ghost: 2, pixel: 3, paper: 4 };
+
     function style(id) { return STYLES[id] || STYLES['trail-classic']; }
 
     var _rib = [0, 0, 0, 1, 0];
@@ -255,7 +254,8 @@ window.G3 = window.G3 || {};
             vy: vy * (e.inherit || 0) + Math.sin(el) * sp * u,
             vz: vz * (e.inherit || 0) + Math.sin(ang) * Math.cos(el) * sp * u,
             age: -(e.delay || 0), life: range(fx, e.life), u: u,
-            s0: range(fx, e.size), add: !!e.add, soft: !!e.soft,
+            s0: range(fx, e.size), add: !!e.add, soft: !!e.soft, kind: SHAPES[e.shape] || 0, shape: SHAPES[e.shape] || 0,
+            sway: e.sway || 0, ph: e.sway || e.shape === 'paper' ? rnd(fx) * 6.283 : 0, grid: e.grid || 0, off: !!e.snapOff,
             grav: e.grav || 0, drag: e.drag || 0, a: e.alpha === undefined ? 1 : e.alpha,
             tw: e.twinkle || e.blink ? rnd(fx) * 6.283 : -1, slow: !!e.blink,
             floor: e.floor && floor !== null && floor !== undefined ? floor : null,
@@ -265,6 +265,8 @@ window.G3 = window.G3 || {};
         if (e.hue || e.hueAlong) {
             var h = hsv(e.hueAlong ? dist * e.hueAlong : rnd(fx), 0.8, 1, [0, 0, 0]);
             p.c0 = h; p.c1 = e.bright ? h : [h[0] * 0.6, h[1] * 0.6, h[2] * 0.6];
+        } else if (e.cols) {
+            p.c0 = p.c1 = e.cols[Math.floor(dist / e.block) % e.cols.length];
         } else {
             p.c0 = e.c0 || [1, 1, 1]; p.c1 = e.c1 || p.c0;
             if (e.white && rnd(fx) < e.white) { p.c0 = [1, 1, 1]; p.c1 = [0.85, 0.9, 1]; }
@@ -273,8 +275,7 @@ window.G3 = window.G3 || {};
             var sc = e.scatter * u;
             p.x += (rnd(fx) - 0.5) * 2 * sc; p.y += (rnd(fx) - 0.5) * sc; p.z += (rnd(fx) - 0.5) * 2 * sc;
         }
-        if (e.helix) {
-            // Two strands round the line of flight, a half turn apart.
+        if (e.helix || e.lanes) {
             var sl = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1;
             var dx = vx / sl, dy = vy / sl, dz = vz / sl;
             // n1 = d × up (or × x when flying straight up), n2 = n1 × d
@@ -282,6 +283,16 @@ window.G3 = window.G3 || {};
             if (nl < 1e-3) { n1x = 0; n1y = dz; n1z = -dy; nl = Math.sqrt(n1y * n1y + n1z * n1z) || 1; }
             n1x /= nl; n1y /= nl; n1z /= nl;
             var n2x = n1y * dz - n1z * dy, n2y = n1z * dx - n1x * dz, n2z = n1x * dy - n1y * dx;
+            if (e.lanes) {
+                // Side by side, tipped half over: it reads from behind the ball and from the side.
+                var lane = fx.lane = ((fx.lane || 0) + 1) % e.lanes.cols.length;
+                var w = ((e.lanes.cols.length - 1) / 2 - lane) * e.lanes.gap * u * 0.7071;
+                p.x += (n1x + n2x) * w; p.y += (n1y + n2y) * w; p.z += (n1z + n2z) * w;
+                p.c0 = p.c1 = e.lanes.cols[lane];
+                fx.parts.push(p);
+                return;
+            }
+            // Two strands round the line of flight, a half turn apart.
             var strand = fx.strand = (fx.strand || 0) ^ 1;
             var ph = dist * e.helix.turn + strand * Math.PI;
             var r = e.helix.r * u, c = Math.cos(ph) * r, s = Math.sin(ph) * r;
@@ -337,12 +348,22 @@ window.G3 = window.G3 || {};
             if (p.floor !== null && p.y < p.floor) {
                 // A drop that lands spreads into a splat and stays put.
                 p.y = p.floor; p.vx = p.vy = p.vz = 0; p.grav = 0;
-                if (!p.landed) { p.landed = true; p.s1 = Math.max(p.s1, p.s0 * 1.6); }
+                if (!p.landed) { p.landed = true; p.s1 = p.kind ? p.s1 : Math.max(p.s1, p.s0 * 1.6); }
             }
             var k = p.age / p.life;
-            var fade = Math.min(1, p.age * 12) * (k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4);
+            var fade = Math.min(1, p.age * 12) * (k < 0.6 || p.off ? 1 : 1 - (k - 0.6) / 0.4);
             if (p.tw >= 0) fade *= p.slow ? 0.5 + 0.5 * Math.sin(p.age * 5 + p.tw) : 0.55 + 0.45 * Math.sin(p.age * 26 + p.tw);
             p.ox = p.x; p.oy = p.y; p.oz = p.z;
+            if (p.sway) {
+                var sw = Math.sin(p.age * 3.2 + p.ph) * p.sway * p.u * 0.3 * Math.min(1, p.age * 2);
+                p.ox += sw; p.oz += sw * 0.6;
+            }
+            if (p.grid) {
+                var gd = p.grid * p.u;
+                p.ox = Math.round(p.ox / gd) * gd; p.oz = Math.round(p.oz / gd) * gd;
+                p.oy = p.floor === null ? Math.round(p.oy / gd) * gd : p.floor + Math.max(0, Math.round((p.oy - p.floor) / gd)) * gd;
+            }
+            if (p.kind === 4) p.shape = 4 + (p.landed ? Math.floor(p.ph) % 3 : Math.floor(p.age * 9 + p.ph) % 3);
             p.os = (p.s0 + (p.s1 - p.s0) * k) * p.u;
             p.or = p.c0[0] + (p.c1[0] - p.c0[0]) * k;
             p.og = p.c0[1] + (p.c1[1] - p.c0[1]) * k;
