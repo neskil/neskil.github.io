@@ -4708,82 +4708,59 @@ Details that are easy to get wrong and are pinned by tests:
 ## The cup
 
 The cup is a hole, not a rule. There is no capture test, no radius that counts
-as holed and no pull toward the middle — three pieces of geometry, and the rest
-falls out of them.
+as holed and no pull toward the middle. Within reach of it the ball is a rigid
+sphere with a spin of its own (`world.whirl`), and `physics.js → cupContact`
+and `pinContact` let four solid things touch it, all through one sum (`touch`:
+bounce along the normal, friction across it, which trades pace for spin):
 
-- **The ground is missing.** `surfaceUnder()` hands back the floor of the cup,
-  a cup's depth down, for any point inside the rim. A ball whose centre crosses
-  the rim runs out of support and falls, exactly as it would over any other
-  edge.
-- **The rim is an edge**, not a circle drawn on the grass: the ball is a sphere,
-  so what it can touch is the nearest point of the rim *circle*, and the
-  collision is sphere-against-that-point.
-- **The shaft is a cylinder** with a floor of its own, high-friction, so a ball
-  that drops in settles instead of rattling — and **it is open from above and
-  nowhere else**. That last clause is not decoration. The shaft is modelled as a
-  cylinder with no sides above the rim, which is fine as long as the only way to
-  reach it is across the green; give a hole a raised green with an open edge — a
-  tabletop, a summit, the wall of a crater — and there is suddenly air under the
-  putting surface, and a ball can fly *beneath* it, arrive inside the mouth on
-  the way past, and be counted as holed from below. So the shaft only accepts a
-  ball that has been over it with its centre at or above the rim. A putt
-  crossing the lip qualifies; a lob dropping in qualifies; a shot passing under
-  the green does not, and takes the splash it earned. The permission clears the
-  moment the ball is out of reach of the rim again, so a lip-out cannot bank
-  it.
+- **The ground is missing.** `surfaceUnder()` hands back the floor of the cup
+  for any point inside the rim, so a ball whose centre crosses it runs out of
+  support and falls, at gravity's own rate on every kind of course.
+- **The rim is an edge**, and it leans with the green (`lipY`). A level rim on
+  a slope stood proud of the grass on the low side, and a ball stubbed on it.
+- **The liner is a cylinder**, open from above and nowhere else: only a ball
+  that has been over it with its centre at or above the rim is let in
+  (`overCup`). Without that, a ball flying *under* a raised green is holed
+  from below. The permission clears once the ball is out of reach, so a
+  lip-out cannot bank it.
+- **The floor** gives a little back (`CUP_FLOOR`) and drags (`CUP_DRAG`).
+- **The flagstick** is solid on a long hole from the floor of the cup to its
+  top, so a firm putt at the middle meets it and drops. On a mini hole it is
+  solid only below the rim: those holes are built on a full putt at the flag
+  crossing the cup, and a pole in the way would stop it dead.
 
-Everything the old capture rule used to fake now happens on its own. A ball
-whose centre is still outside the rim is resting on it and rolls past. A slow
-ball crossing the rim drops, and the inside of the edge nudges it toward the
-middle. A fast one is only a few centimetres down by the time it reaches the far
-edge, catches it on the way through, and hops up and out — a lip-out nobody
-wrote. "Holed" is then a statement about geometry: the ball is under the rim and
-has not the vertical speed to climb back out.
+So a slow ball tips over the edge, falls against the far wall, rattles and
+lies still. One that catches the side is carried round the rim, and drops or is
+let go on a new line. A fast one has hardly fallen by the far edge, and hops it.
+The ball is `holed` when it knocks on the floor and cannot climb out (the
+sound and the celebration go off there) and `sunk` when it has come to rest.
+Before v1.435 it was frozen on the floor the moment it was under the rim.
 
-The one thing that is tuned is how high the lip throws it (v1.97.0). Crossing
-the mouth at speed the ball has dropped a hair, so the far edge meets it with a
-normal that is nearly straight up, and a rigid reflection there turns most of
-its pace into height: a putt hit through the hole went a unit and a half into
-the air — three rails' worth — and off the hole. The lip is turf, so it keeps
-`LIP_GIVE` (0.3) of the upward kick it would have given and no more; a lip-out
-now hops a ball's width or less. The pace the cup *accepts* is unchanged to the
-quarter-unit of swing, since that is decided before the ball reaches the far
-edge.
+The one softened number is `LIP_GIVE`: a rigid edge throws a ball hit through
+the hole a unit and a half into the air, so a *hard* knock on the lip keeps
+0.3 of its upward kick. A gentle one keeps all of it, or a ball riding round
+the rim would be robbed of the pace that carries it.
 
-Because none of it is tuned, the pace the hole accepts is a *measurement*, not a
-setting — `tests.html` prints the range and would notice it changing. From ten
-units out the cup currently takes about half the useful swing range, and
-anything faster rides the lip.
+The pace the hole accepts is a *measurement*, not a setting. In units of
+√(g·cup radius), which makes it one number at every size, a real cup takes about
+2.2 over the middle (1.6 m/s); ours take 2.4 to 2.6, on slightly wide cups, and
+less toward the edge. Do not speed up the fall to make putting easier: Home Turf
+had that (`REAL_PUTT.DROP`), and it swallowed putts going seven metres past.
+Widen the cup instead.
 
-Two consequences worth knowing:
+A tick is a long time at a cup, so `advance` cuts it by the time the ball takes
+to fall its own radius, and leaves the way it went in `events.path` for the
+picture (`replay.along`) and the replay tape.
+
+Worth knowing:
 
 - **The cup must sit clear of the edge of its pad** — the rim is a full circle
   in the physics and a hole punched out of one slab in the renderer, and a cup
   overhanging the edge of its pad would be neither. Asserted per hole.
-- **The pin stands in the cup**, which is where a pin stands. It used to be
-  planted beside it, on the grounds that a flagstick down the middle of a hole
-  this size is something the ball ought to hit and would instead pass straight
-  through — an honest dodge that made every hole look wrong. The honest fix is
-  the one a real unattended pin makes for itself: **it is not vertical**. A
-  flagstick dropped into a cup rests against the far wall of the liner and
-  leans away, and leaning it away *along the line of play* puts everything
-  above the first few centimetres out of the ball's path. Run the numbers: at
-  the height of a rolling ball the pole is 0.135 units off the cup's centre, on
-  the far side, and the ball would have to get its centre past the middle of
-  the hole to touch it — by which point it is already falling. What is left in
-  the way is the base, down in the mouth of the cup, and the pin is still
-  scenery rather than simulation: nothing stops the ball, so when one drops the
-  pin rattles instead, which is what your ear is expecting under the cup sound.
-  **On a long hole the pole is solid high up** (v1.391.3, `physics.js →
-  pinContact`, `CONFIG.PIN`): from 0.3 over the lip to its top it is a
-  vertical cylinder the ball comes off softly (restitution 0.3 across it, 85%
-  of the pace along it), with a clink and a shake. Below that it is still
-  scenery, so putts and low run-ups play as before; a pitch flown at the
-  flag can hit it and drop, or be knocked away. Mini golf pins are scenery.
-
-On a tilted green the liner is sunk vertically, so one side of the rim sits
-proud of the grass. That is not a bug and it is not corrected: it is what a real
-cup on a slope does.
+- **The pin stands upright in the middle of the cup**, and rattles when the
+  ball drops or strikes it.
+- **On a tilted green the liner is sunk vertically** and drawn with a level
+  top, while the physics' lip follows the grass.
 
 **The picture keeps the hole open, whatever the geometry did.** Most pads have
 the cup cut into them, but not every way a cup is laid: a cup in a dish whose
@@ -9739,7 +9716,7 @@ generate; `physics.js` moves the ball; `render.js` draws it. There is no second
 implementation of any of it, which is the whole point of building the editor on
 the game rather than beside it.
 
-Three consequences worth knowing before you open it:
+Worth knowing before you open it:
 
 - **The rails are not yours to move.** They are drawn greyed because
   `enclose()` produced them from the edge of your ground. Move the ground, or

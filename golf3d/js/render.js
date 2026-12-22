@@ -3613,12 +3613,16 @@
 
         // From the floor (which stays at cup.y - CD) all the way up to the
         // lip as drawn: lifted by `lift` and no taller, a cup on a raised disc
-        // green had a band of daylight between its wall and its floor.
+        // green had a band of daylight between its wall and its floor. On Home
+        // Turf the lift is more than the cup is deep, so there the floor and
+        // the pin come up with the lip: left down, the shaft was drawn two and
+        // a half times too deep and the ball fell through all of it.
+        var up = G3.realHole(hole) ? lift : 0;
         var liner = new THREE.Mesh(
-            new THREE.CylinderGeometry(HR - IN4, HR - IN4, CD + lift, 28, 1, true),
+            new THREE.CylinderGeometry(HR - IN4, HR - IN4, CD + lift - up, 28, 1, true),
             new THREE.MeshLambertMaterial({ color: 0x14170f, side: THREE.BackSide })
         );
-        liner.position.set(cup.x, cup.y + (lift - CD) / 2, cup.z);
+        liner.position.set(cup.x, cup.y + (lift + up - CD) / 2, cup.z);
         group.add(liner);
 
         /* The collar: a dark ring from the liner out under the grass, a hair
@@ -3675,7 +3679,7 @@
             new THREE.MeshLambertMaterial({ color: 0x1d2416 })
         );
         floor.rotation.x = -Math.PI / 2;
-        floor.position.set(cup.x, cup.y - CD, cup.z);
+        floor.position.set(cup.x, cup.y + up - CD, cup.z);
         floor.receiveShadow = true;
         group.add(floor);
 
@@ -3688,7 +3692,7 @@
            set once and the flag, the ferrule and the wobble all inherit it. */
         var away = Math.atan2(cup.x - hole.tee.x, cup.z - hole.tee.z);
         var pin = new THREE.Group();
-        pin.position.set(cup.x, cup.y - CD + 0.01, cup.z);
+        pin.position.set(cup.x, cup.y + up - CD + 0.01, cup.z);
         pin.rotation.y = away;             // a real flagstick stands vertical
         // Real courses (Home Turf) are drawn at life size (LONG_M m/unit);
         // other long-game holes keep the original unscaled flagstick and cloth.
@@ -3724,7 +3728,7 @@
             new THREE.CylinderGeometry(real ? C.REAL_M.POLE * 1.3 : 0.033, real ? C.REAL_M.POLE * 1.3 : 0.033, 0.16, 10),
             new THREE.MeshLambertMaterial({ color: 0x23262a })
         );
-        band.position.y = (real ? (CD - 0.01) * C.LONG_M : CD) + 0.10;
+        band.position.y = real ? (CD - 0.01) * C.LONG_M - 0.04 : CD + 0.10;   // life size, it only just clears the grass
         pin.add(band);
 
         /* The cloth turns about the pole rather than with the hole, because a
@@ -6616,12 +6620,12 @@
             R.ball.position.y += C.BALL_R * s - G3.ballR(R.hole);
             var lie = P.surfaceTop(R.hole, pos.x, pos.z);
             if (lie && lie.pad.kind === 'cup') {
-                // The surface lookup changes to the floor at the lip. Keep
-                // the green's lift there and lose it down the shaft, or the
-                // ball jumps through the grass even when it lips out.
+                // The surface lookup changes to the floor at the lip. The
+                // whole cup is drawn up by the green's lift (addCup), so the
+                // ball keeps it all the way down.
                 var above = pos.y - G3.ballR(R.hole) - R.hole.cup.y;
                 var lift = R.cupTop - R.hole.cup.y;
-                R.ball.position.y += lift * Math.max(0, 1 + above / (above < 0 ? R.cupD : -0.12));
+                R.ball.position.y += lift * Math.max(0, 1 - Math.max(0, above) / 0.12);
             } else if (lie && lie.pad.inlay) {
                 var lip = lie.pad.mat ? 0.047 : DW.discLift(lie.pad);
                 var gap = pos.y - G3.ballR(R.hole) - lie.y;

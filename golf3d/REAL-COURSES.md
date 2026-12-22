@@ -648,12 +648,13 @@ travels half as far. Aim taps, the first 32 pixels of a drag and the
 sideways error from a stroke therefore use one sixth of the angle. The
 rest of a drag pans at normal speed. Timing still sets pace.
 
-Over the opening, a descending ball gets 3.4 times the usual downward
-acceleration until its centre is below the rim (`REAL_PUTT`). That matches
-the drop speed relative to putter power without changing the run to the
-hole. The ball must still cross the lip and stay down. Check firm putts
-at 60 Hz (play) and 120 Hz (simulation), including a near miss on each
-side. The flag, cup geometry and green friction stay the same; only the
+The ball falls into the cup at gravity's own rate (README → "The cup"). It
+was 3.4 times that until v1.435, which took putts going seven metres past.
+Now the middle takes a putt that would run two to three metres past, and the
+edges less, as a real one does. Check firm putts at 60 Hz (play) and 120 Hz
+(simulation), including a near miss on each side. Within four cup radii the
+view eases to real time (`REAL_CUP_PACE`): this scale's gravity makes a drop
+three times too quick to see. The flag, cup geometry and green friction stay the same; only the
 speed a ball is called at rest is real-course (`REAL_STOP_SPEED`), which
 adds about 0.3 m of roll-out, so the putter's power is 5.51 for 22 m.
 

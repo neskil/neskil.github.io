@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.437.2';
+G3.VERSION = '1.437.3';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -19,7 +19,11 @@ G3.CONFIG = {
     HOLE_R: 0.40,
     CUP_DEPTH: 0.42,      // the ball is 0.32 across, so it is well under the rim
     CUP_RESTITUTION: 0.35,// what the rim and the shaft wall give back
-    LIP_GIVE: 0.3,        // share of the upward kick the lip's turf hands back (physics.cupContact)
+    CUP_FRICTION: 0.35,   // ball on turf edge, liner and floor: what carries it round a rim
+    CUP_FLOOR: 0.3,       // what the floor of the cup gives back
+    CUP_DRAG: 0.2,        // pace lost on that floor, per fall-its-own-radius of time
+    CUP_SETTLE: 7,        // …and how many of those a holed ball may rattle for
+    LIP_GIVE: 0.3,        // share of a hard knock's upward kick the lip's turf hands back (physics.cupContact)
 
     /* Positive downward acceleration. Real gravity makes a lofted shot hang
        for ages at this scale; 18 keeps an arc inside a second or so, which is
@@ -1021,6 +1025,10 @@ G3.CONFIG = {
     LONG_PLAYBACK: 0.90,
     MINI_PLAYBACK: 0.90,
     REAL_PLAYBACK: 0.48,
+    /* …and at a life-size cup, slower again by this. GRAVITY read at LONG_M
+       metres to the unit is ten times the real one, so a ball falls about
+       three times too quickly there; 0.48 * 0.65 is one second for one second. */
+    REAL_CUP_PACE: 0.65,
     SIM_SPEED: { MIN: 0.4, MAX: 1.6, STEP: 0.01 },
     MAX_SUBSTEPS: 32,
     MAX_SHOT_SECONDS: 22,
@@ -1321,8 +1329,7 @@ G3.CONFIG = {
        on by itself (game.js `tickHoleEnd`). There is no Next button — the
        owner: "why wait?" — but a tap on the score or Enter skips it. */
     HOLE_END: {
-        DROP: 0.18,         // play the last step down to the floor, then sound the cup
-        HOLD: 0.38,         // stay on the cup before the score and victory lap
+        HOLD: 0.38,         // stay on the ball at rest in the cup before the score and victory lap
         SHOW: 3.4,          // the score, then on — long enough for some of the lap (LAP, below)
         LAST: 0.8           // a little longer before the card opens
     },
@@ -1671,15 +1678,16 @@ G3.CONFIG.LONG_BALL = { BALL: 0.29, CUP: 0.41, SEAT: 0.6 };
    (courses.js → inlay). v1.392.5, the owner: "greens are too small". */
 G3.CONFIG.GREEN_GROW = 1.25;
 
-/* The flagstick on a long hole is solid from LOW over the lip to its top
+/* The flagstick on a long hole is solid from the floor of the cup to its top
    (physics.js → pinContact; the owner, v1.391.3: "The flag in long game should be
-   a thing you can hit right? At least high up?"). Below LOW it is still
-   scenery, so every putt and low run-up plays exactly as it did and a putt at
-   the flag still drops. R is the pole as drawn (render.js tapers 0.021–0.030),
-   TOP its height over the floor of the cup; a struck pole is a flexible stick
-   in a liner, so it gives back little (RESTITUTION, across it) and takes some
-   of the pace along it (GRIP). Mini golf pins stay scenery. */
-G3.CONFIG.PIN = { R: 0.026, LOW: 0.3, TOP: 2.25, RESTITUTION: 0.3, GRIP: 0.85 };
+   a thing you can hit right? At least high up?", then of the whole hole:
+   "should be like real life and simulate"). A firm putt at the middle meets
+   it and drops, as one does with the pin left in. R is the pole as drawn
+   (render.js tapers 0.021–0.030), TOP its height over the floor of the cup; a
+   struck pole is a flexible stick in a liner, so it gives back little
+   (RESTITUTION, across it) and is slippery along it (FRICTION). A mini golf
+   pin is solid only below the rim. */
+G3.CONFIG.PIN = { R: 0.026, TOP: 2.25, RESTITUTION: 0.3, FRICTION: 0.12 };
 
 /* The follow seat's lift over a bank behind the ball (render.js →
    easedLift): a critically damped spring of SIGHT_EASE per second, so a lift
@@ -2024,11 +2032,11 @@ G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.075, DEPTH: 0.1016, POLE: 0.0095, FLA
 /* Home Turf's 15 cm mouth is 1/12 of Long Game's. At the same share
    of a full putt (22 m vs 44 m), a given angle misses by six times as
    many cups. Scale fine aim and the stroke's lateral error together.
-   Drop speed scales as sqrt(gravity * cup radius). Inside the mouth,
-   12 * (5.59 / 10.5)^2 gives a firm putt the same time to fall in
-   ball diameters as the Long Game stroke. */
+   The fall into the cup is gravity's alone. It was 3.4 times that until
+   the cup became a simulation (physics.cupContact), and a putt that would
+   have run seven metres past was swallowed. */
 // The usual 0.9 minimum rolls nearly a metre. Allow taps on real greens.
-G3.CONFIG.REAL_PUTT = { LINE: 1 / 6, DROP: 3.4, MIN_POWER: 0.4 };
+G3.CONFIG.REAL_PUTT = { LINE: 1 / 6, MIN_POWER: 0.4 };
 // Home Turf mesh sampling and edge fade relative to the long game.
 // The overlay itself uses one metre per cell (render.js → addGreenGrid).
 G3.CONFIG.GREEN_READ_REAL = 0.16;
@@ -2068,7 +2076,6 @@ G3.SIZES = (function (C) {
             tracerNear: function () { return C.TRACER.NEAR; },
             pinTop: function () { return C.PIN.TOP - this.cupDepth; },   // flagstick over the lip
             pinReach: function () { return C.PIN.R; },                   // its radius to a ball
-            pinLow: function () { return C.PIN.LOW; },                   // under this it is not there
             greenRead: 1,                             // slope lattice sampling and edge fade
             camClear: function () { return C.LONG_CAM.CLEAR; },          // the chase over the ground
             fitClear: 1,                              // share of the pin-fit's ground clearance
@@ -2104,7 +2111,6 @@ G3.SIZES = (function (C) {
             tracerNear: function () { return C.TRACER.REAL_NEAR; },
             pinTop: function () { return C.REAL_PIN_M / C.LONG_M; },
             pinReach: function () { return C.REAL_M.POLE / C.LONG_M; },
-            pinLow: function () { return Math.max(this.ballR * 2, C.PIN.LOW / C.LONG_M); },
             greenRead: function () { return C.GREEN_READ_REAL; },
             camClear: 0.18,
             fitClear: 0.18,
