@@ -5240,11 +5240,18 @@
                 var tinyProp = decItem.kind === 'svegpost' || decItem.kind === 'bale' ||
                     decItem.kind === 'bellpost' || decItem.kind === 'sleeper';
                 var decR = decItem.kind === 'turbine' ? (decItem.h || 8) + (decItem.w || 4) :
-                    decItem.kind === 'pylon' ? 18 : decItem.kind === 'farmhouse' ? 10 :
+                    decItem.kind === 'pylon' ? 6 : decItem.kind === 'farmhouse' ? 10 :
                     decItem.kind === 'footbridge' ? 6 : decItem.kind === 'hedge' ? (decItem.w || 6) : 3.5;
                 var decY = decItem.y !== undefined ? decItem.y : 1;
+                var decX = decItem.x, decZ = decItem.z;
+                if (decItem.kind === 'pylon' && decItem.to) {
+                    // The wires go with the pole they start at, so the pair is
+                    // culled as the whole span or they vanish behind the camera.
+                    decX = (decItem.x + decItem.to.x) / 2; decZ = (decItem.z + decItem.to.z) / 2;
+                    decR = Math.hypot(decItem.to.x - decItem.x, decItem.to.z - decItem.z) / 2 + 6;
+                }
                 for (var di = n0; di < g.children.length; di++) {
-                    registerCull(g.children[di], decItem.x, decY + 1.5, decItem.z, decR, {
+                    registerCull(g.children[di], decX, decY + 1.5, decZ, decR, {
                         shadow: true, maxDist: tinyProp ? 95 : 0
                     });
                 }

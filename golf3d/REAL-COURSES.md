@@ -685,6 +685,29 @@ a short putt with the corner bag visible when adjusting this camera.
   The tree species come from `CLUB_TREES` (courses.js), picked by position. The
   shares are a reading of how each club is described, not a survey.
 
+## Power lines
+
+Sveg and Tyresö have one each (`courses.js → powerLine`, one `[x, z, height]`
+per pole). Give it the poles only: it turns each crossarm to split its bend,
+and `render-props.js` runs the wires to the next pole's own ground, height and
+arm. Until 2026-12-22 each wire ended at the height of the pole it *left*,
+so it missed the next one by up to 7 m wherever the ground fell.
+
+- **Read the poles off the raw laser tile, not off OSM or an aerial.** Keep the
+  unclassified points (class 1) in a strip along the line and plot their
+  height against the distance: the wires are thin curves that peak at every
+  pole, and a tower's crossarm is a tight row of points across the line. OSM
+  had missed the Tyresö tower beside Hole 1 (a 540 m span), and the traced
+  Sveg poles ran up to 30 m off the real strip.
+- **Run the line past the property at both ends**, or it stops at a bare pole
+  in the middle of the view.
+- The canopy model has a "tree" at each pole. `clearPoles` drops it.
+- A span is culled as a whole (`render.js`), or its wires vanish when the pole
+  they start at is behind the camera.
+
+`shader-tests.html` → "every power line reaches the pole it runs to" holds
+the joints. Sönnertorp has a line over 6 and 7 that is not drawn yet.
+
 ## Tyresö Golf
 
 `tyreso` and `tyreso-back` are two cards on the same `tyresoGround()`.
