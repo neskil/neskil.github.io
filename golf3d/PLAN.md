@@ -230,7 +230,7 @@ first:
 | --- | --- | --- |
 | Äppelgårdens GK | 1, traced from the 2019 guide | greens, bunkers and fairways as they were before the disc golf (take the newest flight from before 2025 if the 2026 one shows the course grown over) |
 | Båstad Gamla | 1, OSM | OSM's greens and bunkers against the photo; fairway edges |
-| Falsterbo | 1, OSM | the same, and the links' sand and water edges |
+| Falsterbo | 1, OSM | the same, the links' sand and water edges, and the fairways OSM lacks (1, 3, 4, 5, 9, 10, 15, 16, 17) |
 | Halmstad Norra | 1, OSM | the same |
 | Tyresö Front and Back 9 | 2 | done: everything retraced off the 2025-05-31 flight |
 | Svegs GK | 3 | a check only: it was hand-tuned with the owner |

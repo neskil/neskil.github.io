@@ -290,9 +290,9 @@ laser data"). A course keeps its own theme and gets all of this for nothing:
   mapped creeks outside Tyresö lay dry, as each piece sank to its
   neighbour's bed. A few steep or misplaced stretches still run dry.
 
-Clubs baked before `fairway-discs.mjs` keep their coarser outlines until their
-next bake. The Linköping clubs, Landeryd's three and Omberg have been
-rebaked with it.
+Every pipeline club has been baked with `fairway-discs.mjs`. It can only fill
+the outlines the map has: OSM draws no fairway on about half of Falsterbo's
+longer holes, so those play from rough until they are traced off the photo.
 
 `courses.js → autoGround` builds it the way `tyresoGround` builds Tyresö,
 with nothing club-specific, so **a new club is a recipe and a data file,
