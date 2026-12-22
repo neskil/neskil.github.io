@@ -5347,10 +5347,10 @@
        there is all the room in the world.
 
        **On a real course somebody is holding it** (golfer.js; "only enable
-       the human for real golf course type", the owner). They are `MAN` tall
-       rather than life size, for the same reason, and carry the club round a
-       real arc inside the picture. Everything that is theirs hangs off
-       `AD.manned`; every other course has the club alone, as it was. */
+       the human for real golf course type", the owner). They are life size
+       and so are their clubs, `LIFE`, and they carry the club round a real
+       arc. Everything that is theirs hangs off `AD.manned`; every other
+       course has the club alone, as it was. */
     var BALL_M = 0.02135;        // a golf ball's radius, metres
     /* The club at the ball is drawn shorter than it is in the bag. At real
        length, seven and a half times life size, the shaft ran from the ball
@@ -5361,26 +5361,18 @@
     var BALL_SHAFT = 0.68;
     var HANDS = 0.55 * BALL_SHAFT;   // head to the point the club turns about, metres
     var SWING_BACK = 1.35, SWING_FINISH = 1.75;      // a whole turn each way, radians
-    /* How tall the golfer is, in metres at the ball's own enlargement: what
-       fits beside the ball on a phone held upright, with the cap under the
-       controls. Any taller and they stand off the side of the screen. The
-       camera comes in on the ball for a putt (render.js → seatFor, `close`),
-       so with a putter in hand they are smaller by as much, and the cup and
-       the line stay clear of their cap. */
-    var MAN = 0.58, MAN_PUTT = 0.42;
+    /* A metre of the course in this frame's metres, which are the ball's: a
+       real course draws the ball `ballLook` times its size so that it can be
+       seen, and nothing else. The first golfer was cut to the phone and their
+       clubs to them, and "the golf club is now scaled super weird" (the
+       owner); now both are the size they are beside a real flagstick. */
+    var LIFE = 1 / G3.SIZES.real.ballLook;
+    var GRIP_AT = 0.125;         // the hold point below the butt, metres
+    /* A player holds a club flatter than its lie, hands lower than the maker
+       drew them: how much, radians. A putter is held at its own. */
+    var FLAT = 0.10, FLAT_PUTT = 0.02;
     function hasGolfer(hole) { return C.GOLFER && G3.realHole(hole); }
-    function manOf(id) { return isPutter(id) ? MAN_PUTT : MAN; }
-    /* Their shaft is cut to them, and the clubs keep under half of the
-       difference between their real lengths, so a driver is still the long
-       one and every one of them reaches the same pair of hands. */
-    var GRIP_AT = 0.075;         // hands below the butt, in golfer heights
-    var HOSEL_UP = 0.036;        // where the shaft starts, up a head's hosel
-    function ballShaft(id, manned) {
-        var real = LENGTHS[id] || 0.95;
-        if (!manned) return real * BALL_SHAFT;
-        var S = manOf(id);
-        return ((S * G3.golfer.HANDS_Y - HOSEL_UP) / 0.91 + S * GRIP_AT) * (0.6 + 0.4 * real / 0.95);
-    }
+    function ballShaft(id, manned) { return (LENGTHS[id] || 0.95) * (manned ? 1 : BALL_SHAFT); }
     var AD = {
         root: null, sh: null, slot: null, man: null,
         built: {},               // club id (+ ':man') -> { holder, axis, pivot, up }
@@ -5389,6 +5381,8 @@
         want: 0, now: 0, from: 0,        // turns (swing.js `clubPose`)
         t: 0, frac: 0, away: 0, gone: 0, back: SWING_BACK
     };
+    var NEAR_MAN = 1.0;          // the camera this close behind them, metres, and they go
+    var GLANCE = { EVERY: 7, FOR: 1.6 };             // seconds
     var _held = { pos: null, quat: null }, _stance = null;
     var _cam = new THREE.Vector3();
 
@@ -5407,12 +5401,6 @@
         try { c = buildClub(club, mats(club)); } finally { _forBall = false; }
         c.group.remove(c.hit);
         c.group.remove(c.pivot);
-        if (manned) {
-            var gripK = Math.min(1, c.len * 0.42 / 0.25);
-            c.grip.scale.y = gripK;
-            c.grip.position.y = 0.125 * gripK;
-        }
-
         /* Undo `mount`: that hung an address-frame head on an upright shaft,
            and this stands the whole club back up on the head. */
         var turn = -(c.at.lie + Math.PI / 2);
@@ -5425,6 +5413,8 @@
         /* Then the head to the ball: the sole on the ground, the middle of
            the face behind the middle of the ball and a finger's width off
            it. Read off the head itself, so a new head needs nothing here. */
+        var size = manned ? LIFE : 1;
+        holder.scale.setScalar(size);
         holder.updateMatrixWorld(true);
         var box = new THREE.Box3().setFromObject(c.head);
         holder.position.set(-box.max.x - BALL_M - 0.006, -box.min.y, -(box.min.z + box.max.z) / 2);
@@ -5432,12 +5422,17 @@
         var d = shaftDir(c.at.lie);
         var made = {
             holder: holder,
-            pivot: c.at.top.clone().add(holder.position).addScaledVector(d, manned ? c.len - manOf(id) * GRIP_AT : HANDS),
+            pivot: c.at.top.clone().multiplyScalar(size).add(holder.position).addScaledVector(d, manned ? (c.len - GRIP_AT) * size : HANDS),
             up: d.clone(),
             // aim × shaft: turning about it by a positive angle carries the
             // head toward the target.
             axis: v3(0, -d.z, d.y).normalize()
         };
+        if (manned) {
+            var flat = isPutter(id) ? FLAT_PUTT : FLAT, over = v3(1, 0, 0);
+            holder.rotation.x = flat;
+            [holder.position, made.pivot, made.up, made.axis].forEach(function (v) { v.applyAxisAngle(over, flat); });
+        }
         holder.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
         AD.built[key] = made;
         return made;
@@ -5467,7 +5462,7 @@
         AD.root.add(AD.man.root);
         _held.pos = v3(0, 0, 0); _held.quat = new THREE.Quaternion();
         _stance = { turn: 0, putt: false, grip: v3(0, 0, 0), shaft: null, axis: null, eye: v3(0, 0, 0),
-                  gone: 0, lead: 0, trail: 0, board: false };
+                  gone: 0, glance: v3(0, 0, 0), glanced: 0, lead: 0, trail: 0, board: false };
         /* Mirrored in z: the heads are modelled with the hosel toward +z,
            which from behind the ball is a left-hander's club, and the shaft
            leaning right runs under the club chip. Flipped, it leans left
@@ -5501,7 +5496,7 @@
        level instead. `ground(x, z)` is the course's (render.js). */
     var _foot = new THREE.Vector3();
     function footing(made, ground) {
-        var S = manOf(AD.id), y0 = AD.root.position.y, k = Math.abs(AD.root.scale.x) * S, dy = [null, null];
+        var S = LIFE, y0 = AD.root.position.y, k = Math.abs(AD.root.scale.x) * S, dy = [null, null];
         /* Rise and fall from the course's own ground under the ball, not from
            where the ball is drawn: a range mat lifts the picture of it. */
         var under = ground ? ground(AD.root.position.x, AD.root.position.z, y0) : null;
@@ -5511,7 +5506,7 @@
             _foot.set(made.pivot.x + (i ? -1 : 1) * G3.golfer.STANCE * S, 0, made.pivot.z + G3.golfer.FEET * S);
             AD.root.localToWorld(_foot);
             var y = ground(_foot.x, _foot.z, y0);
-            if (y !== null && Math.abs(y - under) < 0.13 * k) dy[i] = (y - under) / k;
+            if (y !== null && Math.abs(y - under) < 0.24 * k) dy[i] = (y - under) / k;
         }
         // One foot against a rail stands as high as the other.
         _stance.lead = dy[0] !== null ? dy[0] : dy[1] || 0;
@@ -5546,10 +5541,10 @@
             AD.gone = Math.min(1, AD.t / 0.45);
             AD.root.updateMatrixWorld(true);
             AD.root.worldToLocal(_cam.copy(camera.position));
-            // The golfer goes when the camera reaches them, or is about to: from closer than this they are a cap and a
-            // clubhead sliding off the edge of the picture.
+            // The golfer goes when the camera reaches them, or is about to:
+            // from closer than this they are a cap sliding off the picture.
             if ((AD.t > 0.7 && (show || !stage || !AD.manned)) ||
-                (AD.manned && AD.t > 0.3 && _cam.x > -1.35 * manOf(AD.id))) {
+                (AD.manned && AD.t > 0.3 && _cam.x > -NEAR_MAN * LIFE)) {
                 AD.mode = 'rest'; AD.away = 1; AD.want = 0;
             }
         } else {
@@ -5582,8 +5577,8 @@
             AD.sh.quaternion.setFromAxisAngle(made.axis, AD.now < 0 ? AD.now * AD.back : AD.now * SWING_FINISH);
             return;
         }
-        // The golfer is posed in their own height, and hands the club back.
-        var S = manOf(AD.id);
+        // The golfer is posed in real metres, and hands the club back.
+        var S = LIFE;
         AD.man.root.scale.setScalar(S);
         _stance.turn = AD.now;
         _stance.putt = isPutter(AD.id);
@@ -5595,6 +5590,13 @@
             AD.root.updateMatrixWorld(true);
             AD.root.worldToLocal(_stance.eye.copy(ball)).multiplyScalar(1 / S);
         }
+        /* Waiting, they look over at the camera now and then: that, and the
+           loose eyes, are the whole of their character. */
+        var wait = AD.mode === 'rest' ? AD.man.t % GLANCE.EVERY : 0;
+        var over = wait > GLANCE.EVERY - GLANCE.FOR ? 1 : 0;
+        _stance.glanced += (over - _stance.glanced) * (1 - Math.pow(0.002, dt));
+        AD.root.updateMatrixWorld(true);
+        AD.root.worldToLocal(_stance.glance.copy(camera.position)).multiplyScalar(1 / S);
         G3.golfer.pose(AD.man, _stance, _held);
         AD.sh.position.copy(_held.pos).multiplyScalar(S);
         AD.sh.quaternion.copy(_held.quat);
