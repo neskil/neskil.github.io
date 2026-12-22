@@ -288,8 +288,7 @@ G3.CONFIG = {
        metres and the run the club already had, so no club's finishing spot
        moved. They are solved, not drawn, which is why they fall again past
        the 7 iron: a 45° face already launches the ball at the sky and needs
-       less help getting there than a 22° one. A topped shot is struck
-       without spin and gets none. */
+       less help getting there than a 22° one. A topped shot gets none. */
     /* [38, 1.75] and [52, 0.9046] are pins, not clubs: they are what the
        checker and the sand wedge read between 32/45 and 45/58, so a point added
        between them moves neither. [44, 1.0] is mini golf's Gap Wedge
@@ -585,7 +584,8 @@ G3.CONFIG = {
        a half-swing is never asked for a corkscrew. FADE_BITE is the backspin a
        fade lands with on top of the club's own; BACKSPIN is what the backspin
        shot adds. A topped shot launches at TOPPED_LOFT of the club's loft and
-       TOPPED_POWER of its power.
+       TOPPED_POWER of its power, with TOPPED_LIFT of its lift in the long
+       game's air (TOPPED_REAL: the share of the launch on a real course).
 
        GATE is how hard the strike is for a shape asked for inside a full swing,
        on the same 0..1 scale as the overdraw. The misses: MISS_TURN is how much

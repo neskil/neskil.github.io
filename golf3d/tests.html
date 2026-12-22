@@ -5910,7 +5910,8 @@
                             i5f.fall > w3f.fall + 2, i5f.fall.toFixed(1) + '° vs ' + w3f.fall.toFixed(1) + '°');
                     })();
                     var tp = flight(longF, dr, true);
-                    assert('a topped drive in the air is not lifted', tp.top < la.top * 0.5,
+                    // Some of the lift since a topped shot became a low arc (SHAPE.TOPPED_LIFT); it had none.
+                    assert('a topped drive in the air is lifted less', tp.top < la.top * 0.7,
                         tp.top.toFixed(1) + ' m against ' + la.top.toFixed(1) + ' m');
                 })();
 

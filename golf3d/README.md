@@ -201,8 +201,8 @@ under that, against the driver's three and a half. The table is solved, not
 drawn — it rises to the 7 iron and falls again, because a 45° face already
 launches the ball at the sky and needs less help getting there. It applies
 everywhere, mini golf's chips included; full swings on a green finish within
-half a metre of where they did. A topped shot is struck without spin and gets
-none of it.
+half a metre of where they did. A topped shot gets none of it here, and in the
+long game's air `SHAPE.TOPPED_LIFT` of its lift.
 
 ### Backspin
 
@@ -969,7 +969,8 @@ ball it opened ("Where do you hit it?") and the <kbd>Z</kbd> <kbd>X</kbd>
 <kbd>Q</kbd> <kbd>E</kbd> keys came out in v1.137.0 on the owner's request. On
 the touch swing a draw or a fade is the bow of the swipe and backspin is
 letting go at three quarters, so the shapes below are still played — swung,
-not picked. Topped is no longer reachable from the page.
+not picked. Topped is a swing
+started low on the pad ("Where the swing starts", above).
 
 | shape | what it does | clubs |
 | --- | --- | --- |

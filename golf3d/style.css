@@ -5115,7 +5115,7 @@ body.compact-ui .picker { padding-top: 52px; }
 /* Where a swing starts, and what one started elsewhere will do (game.js
    `drawContact`): the clean patch round the strike line and "low shot" a
    quarter down while the pad waits, and the word for the press once it is on. */
-.sw-start { fill: rgba(156, 191, 110, 0.20); stroke: rgba(156, 191, 110, 0.75); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.sw-start { fill: rgba(156, 191, 110, 0.38); stroke: rgba(190, 220, 140, 1); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .sw-low, .sw-contact {
     fill: var(--gold);
     paint-order: stroke;
