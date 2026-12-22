@@ -200,6 +200,7 @@
             quest: pendingQuest
         };
         pendingQuest = null;
+        tutorWake();
         // A card each (pass and play, below) — one, on the range and under
         // the demo, whatever the chip says.
         var n = course.isRange || demo ? 1 : playerCount;
@@ -1120,7 +1121,7 @@
     /* The shot itself. `g` is the gate that was just played, or null for a
        swing that never needed one. */
     function strike(g) {
-        if (!demo && !sim) { hintDid('swing'); hints.strokes++; }
+        if (!demo && !sim) { hintDid('swing'); hints.strokes++; tutorPlayedPast(); }
         var b = state.world.ball;
         // What "Again" (shotAgain) needs to strike this shot once more.
         var snap = { x: b.x, y: b.y, z: b.z, strokes: state.strokes, club: state.club.id,
@@ -2741,7 +2742,21 @@
        After it, the same plate comes back as a swing tip when three swings
        in a row go off line (`noteSwing`): it names the fault the run of them
        shared and offers the demo again. "No more tips" stops them for good
-       (`TIPS_KEY`). */
+       (`TIPS_KEY`).
+
+       **Left alone, it goes away** (the owner, v1.439.0: "if you don't click
+       the tutorial remove it for a while and try again for next round or if
+       the player is idle for a while"). A bubble nobody answers is put away
+       once it has been on screen long enough to read (`tutorReadMs`), or as
+       soon as a shot is played past a step that is not about the swing. The
+       step is kept, and comes back at the next round, or after TUTOR_IDLE
+       with no press or key on an open shot — at most TUTOR_RETRIES times a
+       round, so it does not blink at an empty chair, and never over the help
+       finding the flag. A step done while it is away still counts. */
+    var TUTOR_IDLE = 20000, TUTOR_RETRIES = 2, TUTOR_GLANCE = 1500;
+    var tutorRest = 0;                  // when it was put away; 0 while it is not
+    var tutorShown = 0, tutorSeen = 0;  // ms this line has been up, and the frame last counted
+    var tutorTries = 0;                 // how often idling has brought it back this round
     var TUTOR_STEPS = 5;
     var TUTOR_SWING = 1, TUTOR_GOOD = 2, TUTOR_BAG = 3;
     var tutor = (function () {
@@ -2757,6 +2772,7 @@
         tutor = step;
         tutorYaw = null;
         tutorSaid = '';
+        tutorShown = 0;
         try { localStorage.setItem(C.TUTOR_KEY, String(step)); } catch (e) { /* ignore */ }
         // The first time the swing step comes up, show the swing as well as say it.
         if (step === TUTOR_SWING) tutorDemoDue = true;
@@ -2767,6 +2783,27 @@
         if (tip) { tipClose(); return; }
         tutorSet(tutor === 'done' || tutor >= TUTOR_STEPS - 1 ? 'done' : tutor + 1);
     }
+
+    // Time to notice the bubble and read it through, unhurried.
+    function tutorReadMs(text) { return 8000 + text.length * 60; }
+
+    // Nobody answered: put it away for now. A swing tip is simply over.
+    function tutorAway() {
+        tutorShown = 0;
+        if (tip) { tipClose(); return; }
+        tutorRest = performance.now();
+        stopSwingDemo();
+        syncTutor();
+    }
+
+    // A shot played past a bubble that had been up long enough to see.
+    function tutorPlayedPast() {
+        if ($('coach').hidden || tutorShown < TUTOR_GLANCE) return;
+        if (tip || (tutor !== TUTOR_SWING && tutor !== TUTOR_GOOD)) tutorAway();
+    }
+
+    // A new round, or being asked for, brings it back.
+    function tutorWake() { tutorRest = tutorShown = tutorTries = 0; }
 
     // What a good swing is, said once here and once in How to play.
     var GOOD_SWING = 'A good swing is straight, quick and through: pull down smoothly, then snap back up the ' +
@@ -2807,6 +2844,7 @@
         if (badRun.length >= TIP_RUN && !tip && tipQuiet === 0) {
             tip = tipFor(badRun);
             badRun = [];
+            tutorShown = 0;
             tutorSaid = '';
         }
     }
@@ -2988,6 +3026,13 @@
         return true;
     }
 
+    // Nothing over the course that would hide the bubble, or that it would talk over.
+    function tutorClear() {
+        var st = $('stage').classList;
+        return !st.contains('picker-open') && !st.contains('replaying') && !document.querySelector('.modal.show') &&
+            !(typeof finding === 'function' && finding());
+    }
+
     function syncTutor() {
         var coach = $('coach'), lane = $('swipe');
         var teaching = tutor !== 'done' || !!tip;
@@ -3000,6 +3045,18 @@
         }
         var on = teaching && state && styleLive() === 'swipe' && styleOpen() &&
             !lane.hidden && swipeBox().w > 0 && !(tutor === TUTOR_SWING && swipe && swipe.through);
+        var now = performance.now();
+        if (tutorRest && !tip) {
+            // The wait is on an open shot: a long flight is not idling.
+            if (!on) tutorRest = now;
+            else if (tutorTries < TUTOR_RETRIES && !swipe && tutorClear() &&
+                now - Math.max(hints.quiet, tutorRest) > TUTOR_IDLE) {
+                tutorTries++;
+                tutorRest = tutorShown = 0;
+                tutorYaw = null;
+            }
+            if (tutorRest) on = false;
+        }
         if (!on) { if (!coach.hidden) bagQuiet(coach); return; }
         // The aim step moves on by itself once the line has turned.
         if (tutor === 0) {
@@ -3008,6 +3065,12 @@
         }
         var lesson = tutor === 'done' ? tip : null;
         var text = lesson ? lesson.text : tutorText();
+        // Only time it can be read counts, and never go in the middle of a swing.
+        if (!coach.hidden && !swipe && tutorClear()) {
+            tutorShown += Math.min(500, now - tutorSeen);
+            if (tutorShown > tutorReadMs(text)) { tutorSeen = now; tutorAway(); return; }
+        }
+        tutorSeen = now;
         var stage = $('stage').getBoundingClientRect(), lr = lane.getBoundingClientRect();
         var sc = $('swing-card'), cardUp = !sc.hidden && !sc.classList.contains('fading');
         // Where the bag will stand is part of the key: the hole's lens and the
@@ -3445,10 +3508,10 @@
         var frac = state.aim.power / state.club.power;
         state.club = club;
         state.aim.power = Math.min(maxPower(club), frac * club.power);
-        /* Only a change made while the bag step is on screen: after a drive
+        /* Only a change the player made with the bag step up, or put away: after a drive
            the game picks again by itself (`nextClub`, syncLie), and that is
            not the player finding the bag. */
-        if (!auto && tutor === TUTOR_BAG && !$('coach').hidden) tutorSet(TUTOR_BAG + 1);
+        if (!auto && tutor === TUTOR_BAG && (!$('coach').hidden || (tutorRest && styleOpen()))) tutorSet(TUTOR_BAG + 1);
         syncClubs();
         syncPower();
         if (R.cam && R.cam.dist !== undefined) setZoom(R.cam.dist);   // the putter's nearer zoom ends with it
@@ -12710,10 +12773,11 @@
             tutorSet('done');
             toast('Tutorial off. Swing in ☰ can show it again.');
         });
-        $('coach-show').addEventListener('click', function () { playSwingDemo(); });
+        $('coach-show').addEventListener('click', function () { tutorShown = 0; playSwingDemo(); });
         $('tutor-replay').addEventListener('click', function () {
             tipsOff = false;
             try { localStorage.removeItem(TIPS_KEY); } catch (e) { /* ignore */ }
+            tutorWake();
             tutorSet(0);
             toggleStylePad(false);
             toast('The tutorial starts on your next shot.');
