@@ -1001,7 +1001,7 @@ window.G3 = window.G3 || {};
     /* Caddies: the seventh shelf (the owner: "Caddie companion. Make it
        expensive to buy and default is to have none. Make it have googley eyes
        also."), an animal that sits by the bag and reacts to every shot
-       (critter.js; `animal` is which). Luxuries: each costs more than
+       (critter.js; `animal` is which, an old shoe and an oracle among them). Luxuries: each costs more than
        anything on the other shelves, there is no ladder up to them (all are
        Legend, with nothing below to own first) and no achievement in the way.
        Equipped on `save.caddie`. */
@@ -1017,6 +1017,11 @@ window.G3 = window.G3 || {};
             colors: ['#6fb53a', '#e4eeb0', '#f6a5c4']
         },
         {
+            id: 'cad-shoe', kind: 'caddie', name: 'Mulligan the Old Shoe', animal: 'shoe', cost: 45, tier: 5, badge: 'Lost property',
+            blurb: 'Left in a locker in 1974 and still waiting for the other one. Tap-dances when you play well. Nails for teeth.',
+            colors: ['#e9e0ca', '#7a4526', '#d8433f']
+        },
+        {
             id: 'cad-hedgehog', kind: 'caddie', name: 'Divot the Hedgehog', animal: 'hedgehog', cost: 50, tier: 5, badge: 'Rough',
             blurb: 'Your biggest fan. Cannot bear to look when it goes wrong, and rolls up until it is over.',
             colors: ['#6d4b33', '#f6e3c6', '#e8432e']
@@ -1025,6 +1030,11 @@ window.G3 = window.G3 || {};
             id: 'cad-goose', kind: 'caddie', name: 'Fore the Goose', animal: 'goose', cost: 65, tier: 5, badge: 'Fairway',
             blurb: 'Has lived on golf courses all its life and has seen better. Honks when impressed. Mostly stares.',
             colors: ['#7a6552', '#1b1b1f', '#b93240']
+        },
+        {
+            id: 'cad-oracle', kind: 'caddie', name: 'The Oracle of Balls', animal: 'oracle', cost: 80, tier: 5, badge: 'Beyond',
+            blurb: 'Sees how your shot will end before you hit it, and tells you. Is usually mistaken. Has never once admitted it.',
+            colors: ['#f3f1ea', '#4a2f7d', '#e2b545']
         }
     ];
 

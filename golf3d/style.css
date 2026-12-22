@@ -5956,6 +5956,32 @@ body.lane-swing .swipe-hint {
 .coach-tail path { fill: var(--ov-bg-open); stroke: none; }
 .coach-tail .coach-tail-line { fill: none; stroke: var(--accent); stroke-width: 1; }
 
+/* The Oracle of Balls speaking (game.js `tickOracle`): a small bubble over
+   its turban, in its own purple. A drag goes straight through it. */
+.oracle-says {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: max-content;
+    max-width: 150px;
+    box-sizing: border-box;
+    padding: 0.35rem 0.65rem 0.4rem;
+    background: #35225c;
+    border: 1px solid #e2b545;
+    border-radius: 12px;
+    color: #f7f1ff;
+    font-size: 0.82rem;
+    font-style: italic;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+    z-index: 3;
+    pointer-events: none;
+}
+.oracle-says[hidden], .stage.picker-open .oracle-says, body.demo .oracle-says, .stage.replaying .oracle-says { display: none; }
+.oracle-tail { position: absolute; top: 100%; margin-top: -1px; overflow: visible; }
+.oracle-tail path { fill: #35225c; stroke: #e2b545; stroke-width: 1; }
+
 /* The ghost swing (game.js `playSwingDemo`): a chalk thumb-print with a
    brass ring, walked down and up the pad by the Web Animations API, and a
    word beside it saying which part of the swing this is. */

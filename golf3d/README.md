@@ -100,7 +100,7 @@ them.
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
 | `js/bag.js` | The club picker: a modelled bag that rides in front of the camera, holding whichever clubs this hole hands out. |
 | `js/golfer.js` | The golfer holding the club at the ball on the real courses: the model and its one pose function. Loaded before `bag.js`, which places it. |
-| `js/critter.js` | The caddie companions: three animals with googly eyes, how each is built and what it does about a shot. Loaded before `bag.js`, which places the one that is hired ("The Pro Shop", Caddies). |
+| `js/critter.js` | The caddie companions: three animals, an old shoe and an oracle, all with googly eyes; how each is built and what it does about a shot. Loaded before `bag.js`, which places the one that is hired ("The Pro Shop", Caddies). |
 | `js/debug.js` | The course inspector — `?debug=1`, or <kbd>G</kbd>. The tool for building a hole. |
 | `js/game.js` | Loop, input, and what a shot means. |
 | `js/custom.js` | The hole the editor is playtesting, read out of `localStorage` and filed as a one-hole course. Does nothing unless the URL asks for `?course=custom`. |
@@ -9949,13 +9949,21 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   default is to have none. Make it have googley eyes also."). An animal that
   sits beside the shut bag on every course and reacts to the shots, on
   `save.caddie`; `cad-none` is free and is what everybody starts with, and then
-  nothing is built. `js/critter.js` is the three of them (in code a *critter*:
+  nothing is built. `js/critter.js` is the five of them (in code a *critter*:
   the *caddie* in game.js and bot.js is the one that plays by itself). Each is
   one skinned mesh of one material, and what it does is an entry in `ACTS`:
   numbers for `pose` to ease towards. They share the numbers and not the
   acts, so each has a character: the frog is delighted by water, the hedgehog
   cannot bear to look, the goose is not impressed. **The mood is in the
-  eyelids**, which change the shape of the eye. A new one needs a `MAKE`, all
+  eyelids**, which change the shape of the eye. Two are not animals (the owner:
+  "some other kind of animal or thing ... Something more abstract? Oracle of
+  balls?"): Mulligan, an old golf shoe whose sole has come away for a mouth, and
+  the Oracle of Balls, the dearest thing in the shop. **The Oracle foretells
+  the shot** in a bubble over its turban and answers for it when the ball stops
+  (`game.js → "the Oracle of Balls"`). The prophecy is drawn from a hat and looks
+  at nothing, so it can never help anybody; keep it that way. It speaks off the
+  tee and before half the other shots, is gone when a swing starts, and is
+  silent for the coach, the range, autoplay and the demo. A new one needs a `MAKE`, all
   seven acts and a `CADDIES` entry; quality over quantity.
   `game.js → caddieFeels` and `caddieHoled` say what a shot was, `bag.js →
   placeCaddie` stands it by the bag (it is not in `screenBox`, so the swing pad
@@ -9963,7 +9971,7 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   the bag just when there is something to react to (`caddieSeat`); a tap on it is a poke. Every one costs more than
   anything else in the shop (`tests.html`), all are Legend with no ladder and
   no achievement, and they are outside the 60–80% rule below: with them, all of
-  it may cost up to 90% of the stars.
+  it may cost up to 97% of the stars, so that nothing is ever out of reach.
 - **The economy** (the owner: "reblanace the rewards points"). The old prices
   were set when the game held 456 stars; the real courses took it near 1,200,
   so everything was bought early. One band a tier now, the same on every
