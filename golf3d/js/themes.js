@@ -1064,6 +1064,10 @@
         },
         woods: { density: 0.45, conifer: 0.5, h: [3, 5], reach: 54, leaf: [0x2f5630, 0x3f6b35, 0x54803f] }
     });
+    // Södermanland: Åda's valley between hills of pine and spruce on bare rock.
+    G3.THEMES.sormland = from('ostgota', {
+        woods: { density: 0.62, conifer: 0.82, pine: true, h: [3.2, 5.2], reach: 58, leaf: [0x2b4a2e, 0x375936, 0x46703a] }
+    });
     // Landeryd Masters: crushed white marble in every bunker.
     G3.THEMES.landeryd = from('ostgota', { sand: '#ece8dc' });
     // Sönnertorp: open farmland on the Bjäre peninsula, birch and thorn along

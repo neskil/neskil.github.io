@@ -376,5 +376,40 @@ export const CLUBS = {
             { id: 'omberg-back', name: 'Omberg Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 of Omberg Golf Resort: the par 5 fourteenth runs down to a green on the cliffs over Vättern.' }
         ]
+    },
+    ada: {
+        scenery: true,
+        horizon: true,
+        crops: { 1190031156: 'wheat', 1190024660: 'oats' },     // over the road by 16 to 18, and west of it
+        name: 'Åda Golf & Country Club',
+        short: 'Åda',
+        place: 'Trosa',
+        region: 'Södermanland',
+        flag: { cloth: '#1f4d3a', ink: '#ffffff', accent: '#d9b44a', motif: 'pennant' },
+        theme: 'sormland',
+        quality: 2,
+        south: true,
+        exag: 1.5,
+        bbox: [17.526, 58.924, 17.579, 58.941],
+        // The eighteen (par 72), a line to a hole.
+        holes: [1329697208, 1329737856, 1329762512, 1329766124, 1329767685, 1329769660, 1329772221, 1329773644,
+            1329774970, 1329775795, 1329886925, 1329890725, 1329896174, 1329911967, 1329911973, 1329917571,
+            1329924283, 1329938438],
+        // Off the 2025-05-31 flight: OSM sits two metres east of the ground, and
+        // its lines start at the longest tee. The tees are the card's 57s.
+        photo: {
+            shift: { 1: [-1.9, 0.1], 2: [-1, 2.8], 3: [-2.6, -0.4], 4: [-2, 1.6], 5: [-1.2, 4], 6: [2.4, 6.5],
+                7: [-0.6, 2.6], 8: [-1.2, 2.6], 9: [-2, 5.5], 10: [-1.6, 1.1], 11: [-0.8, 2.3], 12: [-1.1, 2.5],
+                13: [-4, 1.5], 14: [-2.4, -0.8], 15: [-1, 1], 16: [-2.3, -0.2], 17: [-2.6, 0], 18: [-2.5, -0.4] },
+            tee: { 2: [19, -18], 3: [5, 5], 4: [19, 0], 5: [-30, 32], 6: [21, -20], 7: [-35, 2], 8: [-9, -11], 9: [-22, 4],
+                10: [-3, 9], 12: [-12, 1], 13: [22, -8], 14: [14, -4], 15: [-20, 4], 16: [-6, -19], 17: [30, 17], 18: [6, 4] },
+            skip: [], level: true, cutBanks: true
+        },
+        courses: [
+            { id: 'ada', name: 'Åda Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Åda Golf & Country Club outside Trosa: down the valley from the clubhouse, round the pond at the far end and back through the pines.' },
+            { id: 'ada-back', name: 'Åda Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Åda Golf & Country Club outside Trosa: up through the old deer park, past the ponds and out of the wood to the long bend home.' }
+        ]
     }
 };

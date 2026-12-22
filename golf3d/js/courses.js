@@ -12293,7 +12293,7 @@
         appelgarden: [0.06, 0.22], sonnertorp: [0.12, 0.42],
         landeryd: [0.42, 0.16], 'landeryd-classic': [0.42, 0.16],
         linkoping: [0.5, 0.12], vesterby: [0.2, 0.2], vreta: [0.4, 0.2],
-        vardsberg: [0.25, 0.25], omberg: [0.15, 0.2]
+        vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];
@@ -13286,6 +13286,10 @@
         landeryd: {
             facts: 'Masters 1990 \u00b7 Classic 1992 \u00b7 Vesterby 2006', site: 'https://www.landeryd.se/',
             text: 'One of the largest golf clubs in Sweden, with three eighteens on two sites. Masters and Classic share the home ground at Bogestad. Vesterby, a links-style course by Johan Benestam further south, went bankrupt soon after it opened, and Landeryd\'s members voted to buy it.'
+        },
+        ada: {
+            facts: 'Opened 2003 \u00b7 Designed by Rolf Collijn', site: 'https://www.adagolf.se/',
+            text: 'The course lies in what used to be \u00c5da manor\'s game park, where wild boar, deer and mouflon sheep were kept. These days there is a fence round it to keep the boar off the greens. Water comes into play on ten of the eighteen holes.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',
