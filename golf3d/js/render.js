@@ -2941,15 +2941,25 @@
             var a = up > MUD || x < w.x - 1 || x > w.x + w.w + 1 || z < w.z - 1 || z > w.z + w.d + 1 ? 0 : Math.min(1, 1 - Math.max(0, up) / MUD);
             pos.push(x, h + 0.03, z); col.push(0.05, 0.035, 0.02, 0.62 * a * a);
         }
+        // Only the points the wet cells use go to the mesh, not the whole grid.
+        var at = [], P3 = [], C4 = [];
+        function use(p) {
+            if (at[p] === undefined) {
+                at[p] = P3.length / 3;
+                P3.push(pos[p * 3], pos[p * 3 + 1], pos[p * 3 + 2]);
+                C4.push(col[p * 4], col[p * 4 + 1], col[p * 4 + 2], col[p * 4 + 3]);
+            }
+            return at[p];
+        }
         for (k = 0; k < D - 1; k++) for (i = 0; i < W - 1; i++) {
             q = k * W + i;
             if (col[q * 4 + 3] + col[(q + 1) * 4 + 3] + col[(q + W) * 4 + 3] + col[(q + W + 1) * 4 + 3] < 0.01) continue;
-            idx.push(q, q + W, q + 1, q + 1, q + W, q + W + 1);
+            [q, q + W, q + 1, q + 1, q + W, q + W + 1].forEach(function (p) { idx.push(use(p)); });
         }
         if (!idx.length) return;
         var geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(C4, 4));
         geo.setIndex(idx);
         group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false })));
     }
