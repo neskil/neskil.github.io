@@ -193,6 +193,12 @@ detail or frame. The tool's header gives the two downloads. A club
 outside Sweden is a new map, not a new pin. The test keeps every pin
 inside this one.
 
+**A club with several eighteens is one tag.** Each eighteen is its own recipe
+and file; the first has `part: 'Masters'`, the others `of: '<first id>'` and
+their own `part`. The picker then lists them all under the first (Landeryd).
+Separate tags hid them: the owner opened "Landeryds GK", found only Masters
+and thought the rest was missing.
+
 ## 7. Quality: how far a course has been taken
 
 The owner (v1.410.0): "give quality numbers for the different maps, like we
