@@ -2630,14 +2630,22 @@
                 var prevBladeQ = R.state.quality || 'auto';
                 var progsBeforeQ = (R.state.renderer.info.programs || []).length;
                 drainErrors();
-                R.setQuality('low');
-                var nBladeLow = gb ? gb.geometry.instanceCount : 0;
+                // Counted half way down the hole. The tee's own turf takes no
+                // blades (teeGrass), and Low's patch is smaller than the tee.
+                var bladesAt = function (q) {
+                    var bs = R.state.bladeState;
+                    if (!bs) return 0;
+                    bs.cx = (sh0.tee.x + sh0.cup.x) / 2;
+                    bs.cz = (sh0.tee.z + sh0.cup.z) / 2;
+                    R.setQuality(q);
+                    return gb.geometry.instanceCount;
+                };
+                var nBladeLow = bladesAt('low');
                 R.frame(0.016, wSveg, null);
-                R.setQuality('medium');
-                var nBladeMed = gb ? gb.geometry.instanceCount : 0;
-                R.setQuality('high');
-                var nBladeHigh = gb ? gb.geometry.instanceCount : 0;
+                var nBladeMed = bladesAt('medium');
+                var nBladeHigh = bladesAt('high');
                 R.setQuality(prevBladeQ);
+                R.frame(0.016, wSveg, null);
                 var bladeQErrs = drainErrors();
                 var progsAfterQ = (R.state.renderer.info.programs || []).length;
                 assert('Home Turf grass blade count scales monotonically across low/medium/high without recompiles',
