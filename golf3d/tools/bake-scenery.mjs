@@ -340,6 +340,29 @@ function bake(id) {
     raw.scenery = { paths, rails, fields, houses, stones, stoneTees: CLUBS[id].stoneTees || [] };
     const X = EXTRAS[id] || {};
     if (X.bridges) raw.scenery.bridges = X.bridges.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H);
+    // A path laid over a sharp-edged pond ran on under its solid water: it
+    // crosses on planks. Longer than 3 units it is a path along a bank that the
+    // map and the scan do not quite agree on.
+    if (raw.cutBanks) for (const [w, , l] of paths) {
+        const run = [], wet = (x, z, m) => raw.ponds.some((q) => q.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2] + m));
+        const land = () => {
+            const [a, b] = [run[0], run[run.length - 1]], laid = raw.scenery.bridges || [];
+const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z]) => wet(x, z, -0.1)).length;
+            // Half a unit of open water at least, and no bridge there already.
+            const there = laid.some((q) => { const L = Math.hypot(q[2] - q[0], q[3] - q[1]), t = Math.max(0, Math.min(1, ((mx - q[0]) * (q[2] - q[0]) + (mz - q[1]) * (q[3] - q[1])) / L / L)); return Math.hypot(q[0] + t * (q[2] - q[0]) - mx, q[1] + t * (q[3] - q[1]) - mz) < 1.5; });
+            if (over > 5 && Math.hypot(b[0] - a[0], b[1] - a[1]) < 3 && !there)
+                raw.scenery.bridges = laid.concat([[...a, ...b, w].map(r2)]);
+            run.length = 0;
+        };
+        for (let i = 0; i + 3 < l.length; i += 2) {
+            const n = Math.max(1, Math.ceil(Math.hypot(l[i + 2] - l[i], l[i + 3] - l[i + 1]) / 0.1));
+            for (let k = 0; k < n; k++) {
+                const x = l[i] + (l[i + 2] - l[i]) * k / n, z = l[i + 1] + (l[i + 3] - l[i + 1]) * k / n;
+                if (wet(x, z, 0.35)) run.push([x, z]); else if (run.length) land();
+            }
+        }
+        run.length = 0;
+    }
     if (X.decks) raw.scenery.decks = X.decks.map(([e, n, w]) => {
         const [x, z] = game(e, n), [hx, hz, L, W, yaw] = houses.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a));
         // The wall's two ends, the outside on the right of the way between them.
