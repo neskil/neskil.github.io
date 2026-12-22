@@ -11770,7 +11770,7 @@
        (65700_6825_25 + 65725_6825_25, © Lantmäteriet, processed, CC BY 4.0)
        baked by golf3d/tools/bake-tyreso.mjs → golf3d/js/tyreso-ground.js;
        tees, greens, mown outlines, bunkers and water traced off
-       Lantmäteriet's 2025 aerial (tools/traces/tyreso.json, v1.440.0);
+       Lantmäteriet's 2025 aerial (tools/traces/tyreso.json, v1.443.0);
        70 kV ÄL82 S2 power line © OpenStreetMap contributors; the card and
        its lengths from Caddee & Golf Pad. */
     var tyresoMemo = null;

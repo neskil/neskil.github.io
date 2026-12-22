@@ -916,7 +916,7 @@
         // browner, are all that varies on a teeing ground (render-grass.js).
         '  float mow = 0.5;',
         '  float worn = smoothstep(0.50, 0.82, turfNoise(vTurf.xz * 0.9 + 7.7) * 0.6 + turfNoise(vTurf.xz * 3.1) * 0.4);',
-        '  diffuseColor.rgb *= mix(vec3(1.0), vec3(1.07, 1.0, 0.88), worn);',
+        '  diffuseColor.rgb *= mix(vec3(1.0), vec3(1.03, 1.0, 0.95), worn);',
         '#else',
         '  float mow = smoothstep(-0.45, 0.45, sin(vTurf.z * mowK));',
         '#endif',

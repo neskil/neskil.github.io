@@ -1025,7 +1025,7 @@
        the 2025 aerial: a fairway a shade lighter and warmer than the rough, no
        more, and the rough a cool summer green gone dry in patches (`meadow`:
        shaders.js, biome 3, with the scan's canopy for the forest floor). It
-       wore the links' theme until v1.440.0, whose default rough was a flat
+       wore the links' theme until v1.443.0, whose default rough was a flat
        neon green (the owner: "a bit off still"). */
     G3.THEMES.tyreso = from('nordic', {
         sky: [0x6a9fd2, 0xdfe9ee], fog: 0xdfe9ee,
