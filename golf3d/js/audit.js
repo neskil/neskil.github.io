@@ -278,11 +278,11 @@
                         })) return;
                         e++;
                         s = P.surfaceTop(hole, q[0], q[1]);
-                        // Where a creek runs on into its next piece, or a little
-                        // down into the next water, that is a mouth, not a bank
+                        // Where a creek meets higher water, or runs on no more than
+                        // a little down into the next, that is a mouth, not a bank
                         // (courses.js → levelLaserWater, CREEK.mouth).
                         if (s && s.y < wr.y && !hole.water.some(function (o) {
-                            return o !== wr && Math.abs(o.y - wr.y) <= 0.15 && q[0] > o.x && q[0] < o.x + o.w &&
+                            return o !== wr && o.y >= wr.y - 0.15 && q[0] > o.x && q[0] < o.x + o.w &&
                                 q[1] > o.z && q[1] < o.z + o.d;
                         })) spill++;
                     });
