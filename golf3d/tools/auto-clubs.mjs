@@ -276,6 +276,7 @@ export const CLUBS = {
         flag: { cloth: '#0d4ea6', ink: '#ffffff', accent: '#f2c230', motif: 'stripes' },
         theme: 'ostgota',
         horizon: true,
+        scenery: true, town: true,
         quality: 2,
         south: true,
         exag: 2,

@@ -358,6 +358,11 @@ trees in the water readable. A GPU may split this differently.
 `scenery.build` with the edges, stones and fountains took 42–57 ms a hole on
 Landeryd 1 to 3 (23,000 to 54,000 triangles, 17 to 19 meshes).
 
+Linköping's paths, houses and offices (`town`, `scenery-town` meshes in chunks
+of 64 units) add 4 to 8 draw calls and at most 5,000 triangles to a view from
+the tee, shadows included: 157–393 calls and 0.5–1.7 M triangles in all
+(counted in software rendering, four holes, eight directions each).
+
 On Landeryd 1 → 2 through `buildHole` and `frame`, all three water materials
 were kept, the capture ran again, and `envAt` moved from the pond by 1 to the
 one by 2's green on every material. This skips the score banner, so it says

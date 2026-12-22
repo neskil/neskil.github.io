@@ -417,6 +417,15 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   casts a shadow. Bushes grow only at tree trunks within 17 units of the hole
   being played. On three holes it came to 6 to 9 draw calls and 1 to 3% more
   triangles, trees included.
+- **A course in a town** has `town: true` beside `scenery` (Linköping). Any
+  building over 250 m² that is not a dwelling is then baked as its own outline
+  and floors (`raw.scenery.blocks`), not as a red barn, and car parks and
+  motorways are painted as asphalt. Such a club gets no bushes: they cost
+  about 8 draw calls and 60,000 triangles, all its buildings 4 to 8 calls and
+  under 5,000.
+- **Where a path stops at mown grass**, the texel on the mown side must carry
+  the path's material too. Without it the blend between them runs through the
+  value for a field, and the edge gets a yellow stain.
 - **A stone tee is raised for real** (0.16 units, 0.9 m) in `courses.js`, or
   there is no wall to see: the laser levels a tee with its surroundings.
   Classic 17's is in the owner's photo. Masters 8 and 11 are picks.
@@ -1196,6 +1205,8 @@ half a metre, so nothing is shifted.
 - Built against the card (yellow, metres): 308/310, 353/351, 132/136, 445/446, 138/135, 463/459, 157/155, 335/325, 354/357, 480/454, 107/111, 295/296, 398/369, 518/511, 357/342, 137/135, 338/337, 384/387.
 - 11's OSM line starts at the back tee in the wood; the yellow mat is 63 m on.
 - A mapped "fairway" in the middle is the dry practice field, left out.
+- The clubhouse, the motorway to the north and the university and offices
+  round the course come from OSM (`town`, section 8, "Scenery").
 
 ## Landeryds GK, Vesterby (quality 2)
 
