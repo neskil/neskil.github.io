@@ -286,7 +286,7 @@
         }
 
         // The head: the wish, then pulled no more than it takes to keep the ball in.
-        var stop = r + Math.round(0.6 / ws), n = stop + 1;     // still going as the walk takes over
+        var stop = land + Math.round(0.5 / ws), n = Math.max(r, stop) + 1;     // still going as the walk takes over
         var Y = new Float64Array(n), T = new Float64Array(n), wy = new Float64Array(n), wt = new Float64Array(n), by = [], bt = [], k = [];
         for (i = 0; i < n; i++) {
             var u = quintic(i / stop), h = quintic(i / Math.max(1, land * 0.7, 0.6 / ws)), b = Math.min(i, r), s;
@@ -309,10 +309,14 @@
         }
 
         /* The walk: about the ball, to the address, blended in over the watch
-           as that comes to rest, so the eye never stops between the two. It
-           starts EARLY, but not before the ball has been seen to come down. */
+           before that is over, so the eye never stops between the two. It
+           sets off as the ball comes down and rides along with the roll, to be
+           there about when the ball is. Waiting for the ball to stop was
+           "still takes too long" on a 15 m chip (the owner, 2026-12-22). */
         var y0 = G.yaw, turn = B ? Math.abs(wrap(B.yaw - y0)) : 0;
-        var walk = B ? Math.round((V.WALK[0] + (V.WALK[1] - V.WALK[0]) * Math.sqrt(turn / Math.PI)) / ws) : 0, go = Math.max(Math.min(land + Math.round(0.25 / ws), r), r - Math.round(V.EARLY / ws)), N = Math.max(n, go + walk + 1);
+        var walk = B ? Math.round((V.WALK[0] + (V.WALK[1] - V.WALK[0]) * Math.sqrt(turn / Math.PI)) / ws) : 0, go = clamp(land - Math.round(V.EARLY / ws), 0, r);
+        if (B) walk = Math.max(walk, r + Math.round(0.3 / ws) - go);
+        var N = Math.max(n, go + walk + 1);
         if (B) B.yaw = y0 + wrap(B.yaw - y0);
         var S = {}, far = Math.max(1e-3, Math.hypot(end.x - f.ex - cx, end.y - f.ey - cy, end.z - f.ez - cz)), H = n - 1;
         KEYS.forEach(function (key) { S[key] = new Float64Array(N); });
@@ -336,7 +340,7 @@
         }
         var tr = finish(q, S, N, r, land, B, off, ws);
         tr.go = go * dt;
-        tr.hold = (r + 0.35 / ws) * dt;     // until then nothing but the ball is to be looked at
+        tr.hold = (r + 0.15 / ws) * dt;     // until then nothing but the ball is to be looked at
         return tr;
     }
 

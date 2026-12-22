@@ -988,7 +988,7 @@
             var w = half * (head ? Math.min(1, (1 - s) * 6 + 0.25) : 1);
             j = i * 6; k = i * 2;
             // Over the ball's track, not through it: at its middle the turf cut gaps in the line.
-            if (i >= roll) _trA.y += C.BALL_R * (R.look || 1);
+            if (R.tracerShort) _trA.y += C.BALL_R * (R.look || 1);
             pos[j] = _trA.x + _trT.x * w; pos[j + 1] = _trA.y + _trT.y * w; pos[j + 2] = _trA.z + _trT.z * w;
             pos[j + 3] = _trA.x - _trT.x * w; pos[j + 4] = _trA.y - _trT.y * w; pos[j + 5] = _trA.z - _trT.z * w;
             /* And it goes out near the lens: a flight that has passed over the

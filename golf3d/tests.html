@@ -9000,7 +9000,7 @@
                 assert(say + ': the ball stays in a phone\'s picture, but for a moment off the club', lost < 0.35, lost.toFixed(2) + ' s');
                 if (t[2] === 'lob') {
                     assert(say + ' ' + t[3] + ': it goes along after the ball, and never back again', back < 0.001 && most > 0.3, back.toFixed(4) + ' back, ' + most.toFixed(2) + ' forward');
-                    assert(say + ' ' + t[3] + ': it starts round only once the ball is down, and is there within three seconds of it stopping', tr.go >= p.land / 60 && T - e / 60 / rate < 3, (T - e / 60 / rate).toFixed(2));
+                    assert(say + ' ' + t[3] + ': it sets off as the ball comes down, and is there within two and a half seconds of it stopping', tr.go > p.land / 120 && tr.go <= p.land / 60 && T - e / 60 / rate < 2.5, (T - e / 60 / rate).toFixed(2));
                 }
             });
         })();
