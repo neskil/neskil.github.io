@@ -8820,16 +8820,13 @@
     }
 
     var realMapApi = null;
-    function selectReal(id, from) {
+    function selectReal(id) {
         realSel = id;
         if (realMapApi) realMapApi.select(id);
         var list = $('menu-real').querySelectorAll('.rm-club');
         for (var i = 0; i < list.length; i++) {
             var on = list[i].getAttribute('data-club') === id;
             list[i].classList.toggle('on', on);
-            /* A tag pressed on the map brings its club's courses into view
-               — under the map on a phone, beside it on a wide screen. */
-            if (on && from === 'map' && list[i].scrollIntoView) list[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         }
     }
 
@@ -8860,7 +8857,7 @@
         head.innerHTML = '<span class="rm-kicker">Real courses \u00b7 Sweden</span>' +
             '<b class="rm-title">Play the real thing</b>' +
             '<p class="rm-lede">Real clubs on their real ground, from laser scans. The icon on each says how far it has been ' +
-            'taken, from refined to hand-tuned. Pick a club on the map, then tap a course to play it. More are on the way.</p>' +
+            'taken, from refined to hand-tuned. Tap a club on the map to start playing. More are on the way.</p>' +
             '<span class="rm-sum">' + pinned + (pinned === 1 ? ' club' : ' clubs') + ' \u00b7 ' + holes + ' holes \u00b7 ' +
             '<b>\u2605 ' + got + '/' + max + '</b></span>' +
             '<span class="rm-legend">' + [2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
@@ -8887,7 +8884,7 @@
                 '<span>' + [cl.place, cl.region].filter(Boolean).join(' \u00b7 ') + '</span>' +
                 '<span class="rm-club-meta">' + (e.quality ? qualityChip(e.quality, true) + ' \u00b7 ' : '') +
                 e.holes + ' holes \u00b7 <i>\u2605 ' + e.got + '/' + e.max + '</i></span>';
-            if (cl.id) h.addEventListener('click', function () { selectReal(cl.id, 'list'); });
+            if (cl.id) h.addEventListener('click', function () { selectReal(cl.id); });
             sec.appendChild(h);
             var grid = document.createElement('div');
             grid.className = 'world-grid rm-courses';
@@ -8908,7 +8905,12 @@
             return { id: e.club.id, name: e.club.name, lat: e.club.lat, lon: e.club.lon,
                 badge: qualityChip(e.quality),
                 sub: (e.club.region || e.club.place) + ' \u00b7 ' + e.holes + ' holes' };
-        }), { selected: realSel, onSelect: function (id) { selectReal(id, 'map'); } }) : null;
+        }), { selected: realSel, onSelect: function (id) {
+            var entry = clubs.find(function (e) { return e.club.id === id; });
+            if (!entry) return;
+            realSel = id;
+            takeCourse(entry.courses[0].key, 0);
+        } }) : null;
         selectReal(realSel);
         return host.querySelector('.rm-tag') || back;
     }
