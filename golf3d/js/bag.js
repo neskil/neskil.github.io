@@ -4652,6 +4652,18 @@
         // The clubs wiggle with the bag they are standing in.
         if (B.bob && k < 0.01) B.clubRig.rotateZ(B.bob * 0.045 * B.side);
         follow(B.clubLights, B.clubRig);
+        /* How far a lamp carries comes in with it. On a real course the bag is
+           a fifth of the size and as much nearer the lens, and with the reach
+           left as it was its lamps lit the golfer and a pool of grass round the
+           ball: "what's up with the spot light on the guy? No natural
+           lighting?" Out in the row they are the size they are anywhere. */
+        reaching(B.corner, depth);
+        [B.lamp, B.fill, B.rim].forEach(function (l) { reaching(l, depth + (1 - depth) * k); });
+    }
+    function reaching(l, by) {
+        if (!l) return;
+        if (l.userData.reach === undefined) l.userData.reach = l.distance;
+        l.distance = l.userData.reach * by;
     }
 
     /* ── the caddie companion (critter.js) ──────────────────────────────
