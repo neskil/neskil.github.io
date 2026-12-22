@@ -891,13 +891,15 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   **The tutorial** (v1.192.0, reworked v1.271.0; game.js "the tutorial",
   `TUTOR_KEY`). A first game is met by a coach — a matte plate with a brass
   edge, stood over the swing pad (or over the bag for the bag) — in five
-  steps, each moving on when the player does the thing: aim (the line turns;
-  it also says drag up/down to look and pinch to zoom), swing (a strike;
+  steps of one short line each (the owner, 2026-12-22: "must be more concise
+  and fewer words and bigger font and clearer buttons"; the why, the look and
+  the zoom are in How to play, so do not grow them back), each moving on when
+  the player does the thing: aim (the line turns), swing (a strike;
   while the thumb is pulled back it says to swipe up through the band), a
   good swing (straight, even, through — moves on at a strike graded Good or
   better), the bag (a club changed while that step is up — not the game's own
-  swap after a drive), and where the settings are. "Got it" moves on, "Skip
-  tutorial" ends it, and "Show the tutorial again" in the Swing panel starts
+  swap after a drive), and where the settings are. "Got it" moves on, "Skip" in
+  the corner ends it, and "Show the tutorial again" in the Swing panel starts
   it over on the next shot (and turns swing tips back on). The two swing steps
   carry **Show me**, which plays the *ghost swing* (`playSwingDemo`): a
   chalk thumb-print walked down and back up the pad by the Web Animations API
@@ -911,8 +913,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   **An ignored bubble goes away** (v1.439.0, the owner: "if you don't click
   the tutorial remove it for a while and try again for next round or if the
   player is idle for a while"). Unanswered, it is put away after 8 s plus
-  60 ms a letter on screen (`tutorReadMs`: 14 s for the bag, 28 s for the good
-  swing), or at once when a shot is played past the aim, bag or settings step.
+  60 ms a letter on screen (`tutorReadMs`: about 10 s), or at once when a shot is played past the aim, bag or settings step.
   The step is kept. It returns at the next `newRound`, or after 20 s without a
   press or a key on an open shot, at most twice a round. Idle is `hints.quiet`,
   the idle hints' clock, and the bubble never returns over the help finding
@@ -938,7 +939,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
 
   **The bag does the talking** (v1.392.3, game.js `bagSpeaks`, bag.js "the
   googly eyes"). The coach and the swing tips are the bag speaking: the plate
-  is a speech bubble ("Your bag · 1 of 5", "Your bag · a tip") with a tail
+  is a speech bubble ("1 of 5", "Tip") with a tail
   leaning at the bag in the corner, and the lines are in its voice. Only while
   it has something to say, the bag rises out of the corner, wiggles as it
   starts a line, and wears a face: two googly eyes on the cuff whose loose
