@@ -9023,8 +9023,18 @@
     function realClubs() {
         var byId = {}, out = [], loose = null;
         (G3.REAL_CLUBS || []).forEach(function (cl) {
-            byId[cl.id] = { club: cl, courses: [], holes: 0, got: 0, max: 0, quality: 0 };
+            byId[cl.id] = { club: cl, courses: [], holes: 0, got: 0, max: 0, quality: 0, parts: cl.part ? [cl.part] : [] };
             out.push(byId[cl.id]);
+        });
+        /* A club with several eighteens, each its own ground file, is one
+           tag: the others name the first as `of` (Landeryd; the owner found
+           only Masters under "Landeryds GK"). */
+        out = out.filter(function (e) {
+            var home = byId[e.club.of];
+            if (!home) return true;
+            byId[e.club.id] = home;
+            home.parts.push(e.club.part);
+            return false;
         });
         pickables().forEach(function (o) {
             if (!o.real) return;
@@ -9207,7 +9217,7 @@
         realMapApi = G3.realMap ? G3.realMap.mount(panel, clubs.filter(function (e) { return e.club.id; }).map(function (e) {
             return { id: e.club.id, name: e.club.name, lat: e.club.lat, lon: e.club.lon,
                 badge: qualityChip(e.quality),
-                sub: (e.club.region || e.club.place) + ' \u00b7 ' +
+                sub: e.parts.length > 1 ? e.parts.join(' \u00b7 ') : (e.club.region || e.club.place) + ' \u00b7 ' +
                     (e.courses.length > 1 ? e.courses.length + ' courses' : e.holes + ' holes') };
         }), { selected: realSel, onSelect: function (id) {
             var entry = clubs.find(function (e) { return e.club.id === id; });

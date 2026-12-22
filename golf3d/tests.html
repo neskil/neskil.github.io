@@ -8907,6 +8907,8 @@
             });
             assert('every real club has a name, a region and a pin inside the map of Sweden, and a course',
                 clubsOk && (G3.REAL_CLUBS || []).length >= 2, clubFails.join(', '));
+            assert('a club that is part of another (`of`) names a club that is on the map itself, and which part it is',
+                G3.REAL_CLUBS.every(function (cl) { var h = cl.of && G3.realClub(cl.of); return !cl.of || !!(h && !h.of && h.part && cl.part); }));
             var stray = realCourses.filter(function (c) { return !clubIds[c.club]; }).map(function (c) { return c.id; });
             assert('every real course names its club in G3.REAL_CLUBS', stray.length === 0, stray.join(', '));
             /* Quality (the owner, v1.410.0): 1 automated, 2 extra passes, 3
