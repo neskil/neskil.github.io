@@ -2113,7 +2113,7 @@ G3.SIZES = (function (C) {
         })
     };
 })(G3.CONFIG);
-/* The golfer at the ball on Home Turf (golfer.js), off since v1.437.1. The
+/* The golfer at the ball on Home Turf (golfer.js), off since that day. The
    owner, 2026-12-22, on the first one: "The scale is so weird when you zoom …
    Dont like the player. Either you do abstract or realistic." It was cut to
    fit a phone at the address seat (under half of life size beside a life-size

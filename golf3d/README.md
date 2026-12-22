@@ -490,7 +490,7 @@ club chip.
 
 ### The golfer on the real courses
 
-**Off since v1.437.1** (`CONFIG.GOLFER`): the owner did not like the figure or
+**Off since 2026-12-22** (`CONFIG.GOLFER`): the owner did not like the figure or
 its scale, and wants it "abstract or realistic". What follows describes the first
 one, which is still in the code until its replacement is picked.
 
