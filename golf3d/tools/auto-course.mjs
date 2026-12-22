@@ -55,6 +55,7 @@ const GROUND_CELL = 2;     // metres, ground returns binned
 const CHM_CELL = 1;        // metres, canopy height model
 const MIN_TREE = 4.5;      // metres; lower is bushes
 const MAX_TREES = 1800;
+const TREE_THIN = 0.075;    // refined clubs: units more between trees per unit from play
 const INDEX_URL = 'https://raw.githubusercontent.com/johanapersson/nedladdaLaserdataV2/main/docs/data/rutor.json';
 const DL_BASE = 'https://dl1.lantmateriet.se/hojd/data/pointcloud/sls/';
 
@@ -109,6 +110,13 @@ if (flag('list')) {
 const clubId = args.find((a) => !a.startsWith('--') && CLUBS[a]);
 if (!clubId) { console.error('usage: auto-course.mjs <club> [--work DIR] [--report] [--dry]   clubs: ' + Object.keys(CLUBS).join(', ')); process.exit(2); }
 const R = CLUBS[clubId];
+// A recipe with a `photo` has been laid over Lantmäteriet's aerial photo
+// (REAL-COURSES.md §8 → "Lining OSM up with the photo"): `shift` moves what
+// belongs to a hole, `tee` its tee, `skip` drops a way the photo has not got.
+// It also gets what the first clubs did without, and keep doing without so
+// they still bake as they were: areas centred on their middle, the river,
+// and trees chosen by how near play they stand.
+const REFINED = !!R.photo, PHOTO = Object.assign({ shift: {}, tee: {}, skip: [] }, R.photo);
 const t0 = Date.now();
 const osm = readOsm(osmPath(clubId, R.bbox));
 // A club OSM has not mapped hole by hole brings a trace (tools/traces/
@@ -159,6 +167,16 @@ const r2 = (v) => Math.round(v * 100) / 100;
 
 function area(poly) { let a = 0; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) a += (poly[j][0] + poly[i][0]) * (poly[j][1] - poly[i][1]); return Math.abs(a / 2); }
 function centroid(poly) { let x = 0, z = 0; poly.forEach((p) => { x += p[0]; z += p[1]; }); return [x / poly.length, z / poly.length]; }
+// The middle of the area, not of the outline's points: a mapper puts more
+// points round a bend, which pulled centroid() metres off a kidney bunker.
+function middle(poly) {
+    let a = 0, x = 0, z = 0;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const c = poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
+        a += c; x += (poly[j][0] + poly[i][0]) * c; z += (poly[j][1] + poly[i][1]) * c;
+    }
+    return Math.abs(a) < 1e-9 ? centroid(poly) : [x / (3 * a), z / (3 * a)];
+}
 function inPoly(x, z, poly) {
     let inside = false;
     for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -180,7 +198,7 @@ function ellipse(poly, lo, hi) {
     let rx = (Math.max(...xs) - Math.min(...xs)) / 2, rz = (Math.max(...zs) - Math.min(...zs)) / 2;
     const k = Math.sqrt(area(poly) / (Math.PI * Math.max(1e-6, rx * rz)));
     rx = Math.max(lo, Math.min(hi, rx * k)); rz = Math.max(lo, Math.min(hi, rz * k));
-    const c = centroid(poly);
+    const c = REFINED ? middle(poly) : centroid(poly);
     return [r2(c[0]), r2(c[1]), r2(rx), r2(rz)];
 }
 // Discs packed into a polygon, biggest first: the fairway's paint and a
@@ -212,7 +230,7 @@ const inGrid = (p) => p[0] > 2 && p[0] < W - 2 && p[1] > 2 && p[1] < H - 2;
 
 /* ── Holes, greens, tees, fairways, bunkers, water ─────────────────── */
 
-const of = (pred) => [...osm.ways.values()].filter((w) => pred(w.tags) && closed(w)).map((w) => ({ w, p: poly(w) })).filter((f) => f.p.every(inGrid) || f.p.some(inGrid));
+const of = (pred) => [...osm.ways.values()].filter((w) => pred(w.tags) && closed(w) && !PHOTO.skip.includes(w.id)).map((w) => ({ w, p: poly(w) })).filter((f) => f.p.every(inGrid) || f.p.some(inGrid));
 const greensOsm = of((t) => t.golf === 'green');
 const teesOsm = of((t) => t.golf === 'tee');
 const fairOsm = of((t) => t.golf === 'fairway');
@@ -233,15 +251,31 @@ const holes = holeWays.map((w, i) => {
     const tp = teesOsm.find((t) => inPoly(tee[0], tee[1], t.p));
     const teeR = tp ? Math.max(0.8, Math.min(1.3, Math.sqrt(area(tp.p) / Math.PI))) : 1.1;
     const par = +w.tags.par || (metres < 230 ? 3 : metres < 440 ? 4 : 5);
+    const ts = PHOTO.tee[i + 1], gs = PHOTO.shift[i + 1];
+    if (gs) { green[0] = r2(green[0] - gs[0] / LONG_M); green[1] = r2(green[1] + gs[1] / LONG_M); }
+    if (ts) {
+        line[0] = [tee[0] - ts[0] / LONG_M, tee[1] + ts[1] / LONG_M];
+        tee[0] = line[0][0]; tee[1] = line[0][1];
+        metres = 0;
+        for (let k = 1; k < line.length; k++) metres += Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]) * LONG_M;
+    }
     return { n: i + 1, par, line, tee: [r2(tee[0]), r2(tee[1])], teeR: r2(teeR), green, metres: Math.round(metres), osm: w.id, matched: !!gp };
 });
 
+// What a hole's own features move by, in units (metres east and north in the
+// recipe); the hole is the one a point lies nearest.
+const nudge = (x, z) => {
+    let best = null, bd = Infinity;
+    holes.forEach((h) => { const d = lineDist(x, z, h.line); if (d < bd) { bd = d; best = h; } });
+    const s = PHOTO.shift[best.n] || [0, 0];
+    return [-s[0] / LONG_M, s[1] / LONG_M];
+};
 // Fairway paint: discs packed into each mapped fairway near the holes.
 const fairways = [];
 fairOsm.forEach((f) => {
     const c = centroid(f.p);
     if (!holes.some((h) => lineDist(c[0], c[1], h.line) < 14)) return;
-    pack(f.p, { cell: 0.6, min: 1.4, max: 7, grow: 0.45, gap: 1.2 }).forEach((d) => fairways.push(d));
+    pack(f.p, { cell: 0.6, min: 1.4, max: 7, grow: 0.45, gap: 1.2 }).forEach((d) => { const s = nudge(c[0], c[1]); fairways.push([r2(d[0] + s[0]), r2(d[1] + s[1]), d[2]]); });
 });
 // Bunkers by the hole they are nearest.
 const bunkers = [];
@@ -249,13 +283,52 @@ sandOsm.forEach((s) => {
     const e = ellipse(s.p, 0.45, 3.2);
     let best = -1, bd = Infinity;
     holes.forEach((h, i) => { const d = Math.min(lineDist(e[0], e[1], h.line), Math.hypot(e[0] - h.green[0], e[1] - h.green[1])); if (d < bd) { bd = d; best = i; } });
-    if (bd < 20) bunkers.push([best + 1].concat(e));
+    if (bd >= 20) return;
+    const sh = PHOTO.shift[best + 1];
+    if (sh) { e[0] = r2(e[0] - sh[0] / LONG_M); e[1] = r2(e[1] + sh[1] / LONG_M); }
+    bunkers.push([best + 1].concat(e));
 });
 // Ponds as packed lobes [x, z, r]; streams as lines.
 const ponds = [];
 waterOsm.forEach((wt) => {
     const lobes = pack(wt.p, { min: 0.5, max: 2.4, grow: 0.3, gap: 0.6 });
     if (lobes.length) ponds.push(lobes);
+});
+const rivers = [], REACH = 8, RIVER_DEEP = 0.5;
+// A river is a relation, and its outline runs for kilometres either way: only
+// the reach inside the ground's level part is water here, in bigger lobes.
+if (REFINED) osm.rels.filter((q) => q.tags.natural === 'water').forEach((q) => {
+    const inside = (p) => p[0] > FADE + 2 && p[0] < W - FADE - 2 && p[1] > FADE + 2 && p[1] < H - FADE - 2;
+    const rings = q.members.filter((m) => m.type === 'way' && m.role === 'outer').map((m) => osm.ways.get(m.ref)).filter((w) => w && closed(w)).map(poly);
+    const isles = q.members.filter((m) => m.type === 'way' && m.role === 'inner').map((m) => osm.ways.get(m.ref)).filter((w) => w && closed(w)).map(poly);
+    const lobes = [];
+    rings.forEach((p) => {
+        if (!p.some(inside)) return;
+        const cand = [];
+        for (let z = FADE + 2; z <= H - FADE - 2; z += 0.8) for (let x = FADE + 2; x <= W - FADE - 2; x += 0.8) {
+            if (!inPoly(x, z, p) || isles.some((k) => inPoly(x, z, k))) continue;
+            const d = Math.min(edgeDist(x, z, p), ...isles.map((k) => edgeDist(x, z, k)));
+            if (d > 1) cand.push([x, z, d]);
+        }
+        cand.sort((a, b) => b[2] - a[2]);
+        for (const c of cand) {
+            const r = Math.min(4.5, c[2] + 0.3);
+            if (lobes.some((l) => Math.hypot(l[0] - c[0], l[1] - c[1]) < 0.85 * Math.min(l[2], r))) continue;
+            lobes.push([r2(c[0]), r2(c[1]), r2(r)]);
+        }
+    });
+    if (!lobes.length) return;
+    // Drawn as level tiles side by side. The game sets a pond's water by the
+    // lowest ground round its box, and one box round a river's bend takes in
+    // the low country beside it: the river sank out of sight.
+    const tiles = new Set();
+    lobes.forEach((l) => {
+        for (let a = Math.floor((l[0] - l[2] - 1.5 * STEP) / REACH); a <= Math.floor((l[0] + l[2] + 1.5 * STEP) / REACH); a++)
+            for (let b = Math.floor((l[1] - l[2] - 1.5 * STEP) / REACH); b <= Math.floor((l[1] + l[2] + 1.5 * STEP) / REACH); b++) tiles.add(a + ',' + b);
+    });
+    ponds.push(lobes);
+    rivers.push({ lobes, tiles: [...tiles].map((k) => k.split(',').map((v) => v * REACH)) });
+    console.log(`river: relation ${q.id}, ${lobes.length} lobes over ${tiles.size} tiles`);
 });
 const streams = streamsOsm.map((l) => ({ w: 0.7, pts: l.filter(inGrid).map((p) => [r2(p[0]), r2(p[1])]) })).filter((s) => s.pts.length > 1);
 // Fairway paint stops short of the water. A mapped fairway runs on over the
@@ -448,6 +521,22 @@ holes.forEach((hl) => {
     level(hl.tee[0], hl.tee[1], hl.teeR + 0.6, hl.teeR + 0.6, 2);
 });
 clamp(80);
+// A river is level. The scan has next to no ground returns on it, so its bed
+// is laid under one height, the low quarter of its banks, and no bank in a
+// tile of it may lie under the water that will stand there.
+rivers.forEach((q) => {
+    const at = (x, z) => h[Math.round(z / STEP) * nx + Math.round(x / STEP)];
+    const banks = [];
+    q.lobes.forEach((l) => { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, x = l[0] + Math.cos(a) * (l[2] + 1), z = l[1] + Math.sin(a) * (l[2] + 1); if (!q.lobes.some((m) => Math.hypot(m[0] - x, m[1] - z) < m[2] + 0.5)) banks.push(at(x, z)); } });
+    banks.sort((a, b) => a - b);
+    const L = q.level = banks[Math.floor(banks.length / 4)];
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const x = i * STEP, z = j * STEP, k = j * nx + i;
+        if (q.lobes.some((l) => Math.hypot(x - l[0], z - l[1]) < l[2])) h[k] = L - RIVER_DEEP;
+        else if (q.tiles.some((b) => x > b[0] - STEP && x < b[0] + REACH + STEP && z > b[1] - STEP && z < b[1] + REACH + STEP)) h[k] = Math.max(h[k], L);
+    }
+    console.log(`  river level ${r2(L)}`);
+});
 // The border eased to zero over FADE units.
 for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const d = Math.min(i, j, nx - 1 - i, nz - 1 - j) * STEP;
@@ -523,6 +612,15 @@ for (let y = 2; y < cn - 2; y++) for (let x = 2; x < cn - 2; x++) {
     if (peak && n >= 8) tops.push([x, y, v]);
 }
 tops.sort((a, b) => b[2] - a[2]);
+// Refined clubs plant from play outwards. Tallest first spent the whole
+// budget on the high wood in the middle of Landeryd and left its fairways
+// bare. So: the nearest trees first, and thinner the deeper the wood.
+const playDist = (x, z) => Math.min(...holes.map((hl) => lineDist(x, z, hl.line)));
+if (REFINED) {
+    tops.forEach((t) => { const [x, z] = toGame(N0 + (t[1] + 0.5) * CHM_CELL, E0 + (t[0] + 0.5) * CHM_CELL); t.push(playDist(x, z)); });
+    // In bands of two units, tallest first within each.
+    tops.sort((a, b) => Math.floor(a[3] / 2) - Math.floor(b[3] / 2) || b[2] - a[2]);
+}
 const clearOf = (x, z) => {
     if (fairways.some((d) => Math.hypot(x - d[0], z - d[1]) < d[2] + 0.5)) return false;
     if (bunkers.some((b) => Math.hypot((x - b[1]) / (b[3] + 0.6), (z - b[2]) / (b[4] + 0.6)) < 1)) return false;
@@ -533,11 +631,11 @@ const clearOf = (x, z) => {
 let seed = 1;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const trees = [];
-for (const [cx, cy, v] of tops) {
+for (const [cx, cy, v, far] of tops) {
     if (trees.length >= MAX_TREES) break;
     const [x, z] = toGame(N0 + (cy + 0.5) * CHM_CELL, E0 + (cx + 0.5) * CHM_CELL);
     if (x < 3 || z < 3 || x > W - 3 || z > H - 3 || !clearOf(x, z)) continue;
-    if (trees.some((t) => Math.hypot(t[0] - x, t[1] - z) < 0.75)) continue;
+    if (trees.some((t) => Math.hypot(t[0] - x, t[1] - z) < (REFINED ? 0.85 + Math.max(0, far - 5) * TREE_THIN : 0.75))) continue;
     const u = rnd();
     // Species: 0 pine, 1 birch, 2 broadleaf (tyresoGround's codes).
     const sp = R.south ? (u < 0.65 ? 2 : u < 0.85 ? 0 : 1) : (u < 0.55 ? 0 : u < 0.85 ? 1 : 2);
@@ -616,6 +714,7 @@ for (let j = 0; j < dnz; j++) for (let i = 0; i < dnx; i++) {
         const out = (Math.hypot((x - cx) / rx, (z - cz) / rz) - 1) * Math.min(rx, rz) - ring;
         w *= sstep(out / 1.5);
     }
+    if (w > 0 && rivers.some((q) => q.lobes.some((l) => Math.hypot(x - l[0], z - l[1]) < l[2] + 2))) w = 0;
     if (w <= 0) continue;
     let sc = 0;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
@@ -633,14 +732,16 @@ const payload = {
     x0: 0, z0: 0, d: STEP, nx, nz, exag: EXAG, base: r2(lo),
     frame: { e: Math.round(E_REF), n: Math.round(N_REF), m: LONG_M },
     holes: holes.map((hl, i) => ({ n: hl.n, par: hl.par, m: hl.metres, tee: hl.tee, teeR: hl.teeR, green: hl.green, blurb: blurb(hl, i) })),
-    fairways, bunkers, ponds, streams, trees, turbines: turbines.map((t) => t.slice(0, 4)),
+    fairways, bunkers, ponds: ponds.filter((p) => !rivers.some((q) => q.lobes === p)), streams,
+    ...(rivers.length ? { rivers: rivers.map((q) => ({ y: r2(q.level), d: REACH, tiles: q.tiles })) } : {}),
+    trees, turbines: turbines.map((t) => t.slice(0, 4)),
     fence: [{ x: FADE / 2, z: FADE / 2, w: r2(W - FADE), d: r2(H - FADE) }],
     hb64: Buffer.from(hU16.buffer).toString('base64'),
     detail: { x0: 0, z0: 0, d: DS, nx: dnx, nz: dnz, exag: EXAG, q: DETAIL_Q, b64: Buffer.from(detail.buffer).toString('base64') }
 };
 const meta = {
     club: { id: clubId, name: R.name, place: R.place, region: R.region, lat: +centre[0].toFixed(4), lon: +centre[1].toFixed(4) },
-    short: R.short || R.name, theme: R.theme || 'nordic', quality: 1,
+    short: R.short || R.name, theme: R.theme || 'nordic', quality: R.quality || 1,
     // Each course flies the club's colours with its own name (flag.js).
     courses: R.courses.map((c) => ({ id: c.id, name: c.name, blurb: c.blurb, holes: c.holes,
         flag: Object.assign({ ink: '#ffffff', accent: '#ffffff', motif: 'pennant' }, R.flag || { cloth: '#1d5a32' }, {
@@ -648,8 +749,8 @@ const meta = {
             sub: 'NESKIL · ' + R.region }) }))
 };
 const scans = tiles.map((t) => `${t.key} (${t.scan}, ${t.date})`).join(', ');
-const text = `/* ${R.name}, ${R.place}: built by the course pipeline (quality 1,
-   automated) from OpenStreetMap's mapping of the club (© OpenStreetMap
+const text = `/* ${R.name}, ${R.place}: built by the course pipeline (quality ${R.quality || 1})
+   from OpenStreetMap's mapping of the club (© OpenStreetMap
    contributors, ODbL) and Lantmäteriet's laser scan (Laserdata
    Nedladdning, skog © Lantmäteriet, processed, CC BY 4.0; tile ${scans}).
    Heights ×${EXAG}, greens and tees levelled, mown ground graded, the

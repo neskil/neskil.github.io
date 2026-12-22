@@ -2143,7 +2143,7 @@ G3.CONFIG.REAL_WIND = {
     FELT: 0.6,      // share of it the ball flies through: 6 m/s in the face costs a drive about 16 m of 160, behind it gives 18
     CLUBS: {
         falsterbo: { MS: 6.5, FROM: 250 }, bastad: { MS: 4.5, FROM: 270 }, halmstad: { MS: 4.5, FROM: 235 },
-        appelgarden: { MS: 4, FROM: 260 }, sonnertorp: { MS: 4, FROM: 245 },
+        appelgarden: { MS: 4, FROM: 260 }, sonnertorp: { MS: 4, FROM: 245 }, landeryd: { MS: 3, FROM: 225 },
         tyreso: { MS: 2.5, FROM: 215 }, sveg: { MS: 2.5, FROM: 200 }
     },
     OTHER: { MS: 3.5, FROM: 230 }

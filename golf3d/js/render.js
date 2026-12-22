@@ -2996,8 +2996,11 @@
             // Top face is drawn by shoreSheet; emit a single-material open-top
             // box (1 draw call instead of 5 multi-material box groups), batched
             // spatially on large estates.
-            var murkGeo = openTopBoxGeo(w.w, depth, w.d);
-            if (R.waterBatch && !w.ghost) {
+            // A river's tiles stand side by side: their walls would be drawn
+            // across it, seen through the water as a grid of dark lines.
+            var murkGeo = w.river ? null : openTopBoxGeo(w.w, depth, w.d);
+            if (!murkGeo) { /* the ground is its bed */ }
+            else if (R.waterBatch && !w.ghost) {
                 var mkKey = 'murk|' + Math.floor(bx / 36) + ',' + Math.floor(bz / 36);
                 var mkLot = R.waterBatch[mkKey] || (R.waterBatch[mkKey] = { mat: murk, receiveShadow: false, parts: [] });
                 mkLot.parts.push({ geo: murkGeo, x: bx, y: w.y - depth / 2, z: bz });

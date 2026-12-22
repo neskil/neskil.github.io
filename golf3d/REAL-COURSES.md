@@ -202,7 +202,7 @@ words are `G3.REAL_QUALITY` in `courses.js`.
 | Quality | Name | What earns it | Today |
 | --- | --- | --- | --- |
 | 1 | Raw scan | The pipeline's own output (PLAN.md §0b → "Keep adding clubs"): holes, tees, greens, bunkers and water from the club's OpenStreetMap mapping, ground from the laser scan, trees from the canopy. Untested and nothing moved by hand yet. It must still pass every long-game rule in `tests.html`. | Båstad Gamla, Falsterbo, Halmstad Norra and Äppelgården (traced, §8), each as a front and a back nine |
-| 2 | Refined | Built from the laser scan, then refined against the club's guide and the aerials. Tees and greens are where the card says, water sits at the right level, bunkers have their real shapes, trees are the right kind, and every hole's first two shots have been measured with `par-check.mjs` and `human-check.mjs` (not yet playtested by the owner). | Tyresö Front 9 and Back 9 |
+| 2 | Refined | Built from the laser scan, then refined against the club's guide and the aerials. Tees and greens are where the card says, water sits at the right level, bunkers have their real shapes, trees are the right kind, and every hole's first two shots have been measured with `par-check.mjs` and `human-check.mjs` (not yet playtested by the owner). | Tyresö Front 9 and Back 9, Landeryd Masters |
 | 3 | Hand-tuned | Tuned hole by hole against the guide, photos from the course and the real card, with the owner's layout input and notes from playing it taken in. | Svegs GK |
 
 **Only quality 2 and 3 are on the picker** (the owner, v1.414.2: "The auto
@@ -488,6 +488,30 @@ PNG in scratch and commit only coordinates read off it.
 5. Check it over the photo before baking, the way the trace was checked
    over the map: a hole line that misses its fairway band is a hole drawn
    wrong. Sönnertorp's routing held; only 10's tee was moved.
+
+### Lining OSM up with the photo (`photo` in a recipe)
+
+First done on Landeryd Masters, and the cheap way from 1 to 2 for any club OSM
+maps hole by hole. OSM is traced off older imagery and sits a metre or two
+off on one hole and six on the next, always the same way within a hole.
+
+1. Bake at 1, then draw the club file over the photo mosaic (greens, bunkers,
+   tees, discs; the frame is `E = frame.e - x*m`, `N = frame.n + z*m`).
+2. Bunkers are the ruler: find each one's blob of sand in the photo and take
+   the offset. The offsets on one hole agree within half a metre, and that is
+   the hole's `photo.shift`. White sand can be found by brightness alone;
+   ordinary sand has to be read by eye.
+3. Look at every tee in a close-up. A line often starts beside the mat, not on
+   it: `photo.tee`. Pick the lines whose lengths match the card's yellow tee.
+4. `photo.skip` drops a way the photo has not got.
+
+A recipe with a `photo` also bakes the river (an OSM water relation, laid as
+level tiles, `rivers`), centres areas on their middle, and spends the tree
+budget outwards from the holes instead of on the tallest wood.
+`G3.reliefGrid` scales the ground by the relief setting, so any absolute height
+in a club file has to be scaled with it: the river first came out buried.
+caddee.se has a card and a drawing of every hole for every Swedish club, and
+the cloud environment reaches it. The drawings are Caddee's: look, never copy.
 
 **The ground model is the laser ground, already made** (checked
 2026-12-17, the owner asked whether it is a better floor). Lantmäteriet's
@@ -831,3 +855,23 @@ off the photo (`photo.json`, `photo-fairways.json`) and `make-trace.py`
 (`python3 -I make-trace.py ../../traces/sonnertorp.json`). Still quality 1:
 the photo pass is half of quality 2; the other half is `par-check.mjs` and
 `human-check.mjs` on every hole.
+
+## Landeryds GK, Masters (quality 2)
+
+Bogestad, south-east of Linköping (58.3617, 15.7101). Masters was Norra until
+it was renamed; opened 1990, par 72, has hosted the Nordea Masters. OSM maps a
+line from each tee; the recipe takes the yellow ones. Laser 21c011
+(2021-03-26), photo 2025-06-22, card and hole drawings from Caddee.
+
+- Built against the card (yellow, metres): 303/304, 308/311, 152/152, 515/510,
+  450/448, 357/360, 147/148, 278/290, 331/331, 350/354, 99/100, 475/471,
+  440/427, 314/315, 141/141, 493/497, 112/118, 306/318.
+- All 41 bunkers were found in the photo and sit within about half a metre of
+  it. They are filled with crushed white marble, so the `landeryd` theme has
+  its own `sand`. Classic's next door are ordinary sand.
+- The river east of 4 and 5 is Stångån, the Kinda canal's reach.
+- 18's tee stands under trees and cannot be seen in the photo; it is OSM's.
+- Bot with hands, 8 rounds: 44.6 out and 45.3 in. 10 is the hard one (6.0): a
+  dogleg over the pond that takes three shots at bogey length.
+- Not in: the waterfall on 7, the stone walls round the ponds, the buildings,
+  the railway east of 6 and 13. Classic's holes are rough in between.
