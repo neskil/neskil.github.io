@@ -5870,6 +5870,14 @@ other geometry. Three things to know:
   saturation, contrast), so the grade laid over the whole frame returns it
   to what it was. Before, a world was graded twice and came out garish.
 
+**A placed hole has to touch its world** (v1.473.0). The world's ground
+inside a hole's plan is pushed behind it, so terrain never cuts a green. It
+used to be all of it, and then nothing ever covered the foot of a slab: Slack
+Water and The Maelstrom looked as if they slid over their worlds. Ground lower
+than the lowest pad by more than a cup (`render.js → placeLowY`) keeps its true
+depth. So a hole that should stand on something needs a `plinth` deep enough to
+reach it, and a `lift` that leaves the ground below that line.
+
 **The Nave is the third** (v1.155.0): a par four down the Kelp Cathedral's
 trench, which is a level floor between two banks — a half-pipe — to a green
 that is a shelf levelled into one bank (`bake-ground --flat`).

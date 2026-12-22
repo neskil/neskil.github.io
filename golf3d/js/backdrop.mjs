@@ -437,6 +437,25 @@ function sculpt(W, place) {
     W.scene.traverse((o) => {
         if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
         const m = Array.isArray(o.material) ? o.material[0] : o.material;
+        /* Kelp is not an InstancedMesh: each frond's foot is the `iBase` of
+           an instanced geometry, bent in its own shader. What grows in
+           `place.open` (capsules, [x0, z0, x1, z1, 'cap', r], wider than
+           the strips) is taken out by shrinking it into the sand: a frond is
+           as tall as the hole is long, and one between the seat and the
+           ball was most of the picture (The Nave: "Camera is broken"). */
+        const ib = o.geometry.attributes.iBase;
+        if (ib && place.open) {
+            const was = ib.array.slice();
+            let n = 0;
+            for (let i = 0; i < ib.count; i++) {
+                _p.set(ib.getX(i), ib.getY(i), ib.getZ(i)).applyMatrix4(o.matrixWorld);
+                const g = toGolf(_p.x, _p.z);
+                if (!place.open.some((r) => inCap(g[0], g[1], r))) continue;
+                ib.setY(i, ib.getY(i) - 1e4); n++; cleared++;
+            }
+            if (n) { ib.needsUpdate = true; undo.push(() => { ib.array.set(was); ib.needsUpdate = true; }); }
+            return;
+        }
         if (!m || m.side === THREE.BackSide || (m.transparent && m.depthWrite === false)) return;
         if (o.isInstancedMesh) {
             let any = false;
