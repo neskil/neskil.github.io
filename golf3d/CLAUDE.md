@@ -424,6 +424,12 @@ looks like one hole on a big lawn.
 - **Curio Hall and all long courses build on first use.** For changes to
   names or pars, follow the `js/clubs.js` regeneration note in [README.md](README.md).
 
+- **`showModal()` right after going fullscreen is a dialog nobody sees.**
+  Fullscreen lands a moment later, above it in the top layer, and the page
+  covers the dialog. The trip to a real course (`#tee-trip`) was hidden this
+  way whenever picking a course also went fullscreen. It uses `show()` with
+  a z-index. Screenshots taken by opening the dialog by hand miss this:
+  press the real button.
 - **A phone does not always say a finger was lifted.** Anything that holds a
   gesture (`swipe`, `look`, `pointers`) must be able to recover from a missing
   `pointerup`. The swing pad could not until v1.452.3: one lost release and it

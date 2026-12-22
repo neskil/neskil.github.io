@@ -177,7 +177,11 @@
         if (demo) demo.wait = 1e9;
         G3.loadClub(course, function (ok) {
             if (ask !== roundAsk) return;
-            if (ok) { toast(course.name); newRound(courseId, startAt); return; }
+            if (ok) {
+                toast(course.name);
+                if ($('tee-trip').open) shapeTrip(course, startAt); else newRound(courseId, startAt);
+                return;
+            }
             pendingQuest = null;
             menuTaking = false;
             if (auto) auto.wait = C.DEMO_HOLD;
@@ -10104,12 +10108,41 @@
         $('trip-title').textContent = course.name;
         $('trip-place').textContent = [club && club.region, G3.holeCount(course) + ' holes',
             'Par ' + G3.coursePar(course)].filter(Boolean).join(' · ');
-        if (G3.realMap) G3.realMap.mini($('trip-map'), club ? [club] : []);
-        portal.oncancel = function (event) { event.preventDefault(); };
-        portal.showModal();
+        tripStep(1, 'Laying the turf');
+        // Not showModal: going fullscreen (above) lands after it in the top
+        // layer, and the page then covers the dialog for the whole load.
+        portal.show();
         // Give the compositor a frame before building even a cached course.
-        requestAnimationFrame(function () {
-            requestAnimationFrame(function () { newRound(id, hole); });
+        if (G3.clubReady(course)) shapeTrip(course, hole);
+        else afterPaint(function () { newRound(id, hole); });
+    }
+
+    /* The patch of course on screen on the way to a real one (#tee-trip) is
+       furnished in the order the load goes: the turf, water and sand while
+       the ground is fetched, the stones while the holes are laid out on it,
+       and the trees and the flag while the scene is built. The last two hold
+       the main thread, so each step is painted before its work starts and its
+       props come in on the compositor. */
+    function afterPaint(fn) {
+        requestAnimationFrame(function () { requestAnimationFrame(fn); });
+    }
+    function tripStep(step, text) {
+        $('tee-trip').setAttribute('data-step', step);
+        $('trip-status').textContent = text;
+    }
+    function shapeTrip(course, hole) {
+        var ask = roundAsk;
+        function next(step, text, work) {
+            tripStep(step, text);
+            afterPaint(function () { if (ask === roundAsk) work(); });
+        }
+        function plant() {
+            next(3, 'Planting the trees', function () { newRound(course.id, hole); });
+        }
+        if (G3.courseBuilt(course)) { plant(); return; }
+        next(2, 'Placing the stones', function () {
+            void course.holes;          // laid out on first read
+            plant();
         });
     }
 
