@@ -381,7 +381,23 @@
 
     /* ── one mesh of flat-shaded, painted triangles ─────────────────────── */
 
-    function Tris() { this.p = []; this.c = []; }
+    function Tris() { this.p = []; this.c = []; this.soft = []; }
+    // Rounds one stretch of the mesh off: corners that meet share a normal and a colour.
+    function soften(at, from, to) {
+        var sum = {}, P = at.position, i, k;
+        function key(i) { return Math.round(P.getX(i) * 500) + ',' + Math.round(P.getY(i) * 500) + ',' + Math.round(P.getZ(i) * 500); }
+        for (i = from; i < to; i++) {
+            var q = sum[k = key(i)] || (sum[k] = [0, 0, 0, 0, 0, 0, 0]);
+            q[0] += at.normal.getX(i); q[1] += at.normal.getY(i); q[2] += at.normal.getZ(i);
+            q[3] += at.color.getX(i); q[4] += at.color.getY(i); q[5] += at.color.getZ(i); q[6]++;
+        }
+        for (i = from; i < to; i++) {
+            q = sum[key(i)];
+            var L = Math.hypot(q[0], q[1], q[2]) || 1;
+            at.normal.setXYZ(i, q[0] / L, q[1] / L, q[2] / L);
+            at.color.setXYZ(i, q[3] / q[6], q[4] / q[6], q[5] / q[6]);
+        }
+    }
     var _c;
     Tris.prototype.tri = function (a, b, c, hex, k) {
         _c.setHex(hex).multiplyScalar(k || 1);
@@ -407,6 +423,7 @@
         g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
         g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
         g.computeVertexNormals();
+        this.soft.forEach(function (r) { soften(g.attributes, r[0], r[1]); });
         g.computeBoundingSphere();
         var m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: both ? THREE.DoubleSide : THREE.FrontSide }));
         m.name = name;

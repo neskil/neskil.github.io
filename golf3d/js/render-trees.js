@@ -1348,10 +1348,10 @@
             var d0 = q[0], x = q[1], z = q[2], a = q[3], b = q[4], g = P.surfaceTop(hole, x, z), h = 2.5 + 1.5 * b;
             if (!g || g.pad.kind !== 'rough') return;
             if (treeHash(z, x) < 0.8) R.pinePool.push({
-                far: d0 > 12, x: x, y: g.y, z: z, yaw: b * 6.283, v: Math.floor(a * 6) & 1, h: h, pScale: 1, pineW: Math.max(1.35, h * (0.44 + b * 0.12)), pineH: h * (0.56 + a * 0.10),
+                far: d0 > 12 ? a : 0, x: x, y: g.y, z: z, yaw: b * 6.283, v: Math.floor(a * 6) & 1, h: h, pScale: 1, pineW: Math.max(1.35, h * (0.44 + b * 0.12)), pineH: h * (0.56 + a * 0.10),
                 crownY: g.y + h * (0.44 - a * 0.06), color: (R.surf.pineLeaves[Math.floor((a * 7 + b * 3) * 3) % 3] || R.surf.pineLeaf).color
             });
-            else R.birchPool.push({ far: d0 > 12, x: x, y: g.y, z: z, yaw: b * 6.283, v: Math.floor(a * 6) & 1, h: h * 0.9, bScale: h * 0.32, bW: h * 0.47, bH: h * 0.58, crownY: g.y + h * 0.56 });
+            else R.birchPool.push({ far: d0 > 12 ? a : 0, x: x, y: g.y, z: z, yaw: b * 6.283, v: Math.floor(a * 6) & 1, h: h * 0.9, bScale: h * 0.32, bW: h * 0.47, bH: h * 0.58, crownY: g.y + h * 0.56 });
         });
     }
 
@@ -1759,6 +1759,9 @@
             sT: castOnly(group, birchTrunkShape(0, true), n, false), sC: castOnly(group, treeShape('birch', 0, true, true), n, true) };
     }
 
+    // How much of the wood off play is drawn: all of it, half or a quarter,
+    // with the graphics tier. The trees that edge the holes always stand.
+    var farKeep = 1;
     function updateTreeLOD(L, ax, az, bx, bz, rInPad2, rOutPad2, over, hasFrust, sb, colored) {
         if (!L) return;
         var items = L.items, na = 0, nb = 0, n1 = 0, ns = 0, i, it, d2, want0, want1;
@@ -1771,6 +1774,7 @@
         var c1c = colored ? L.c1.instanceColor.array : null;
         for (i = 0; i < items.length; i++) {
             it = items[i];
+            if (it.far > farKeep) continue;
             d2 = over ? Infinity : segDist2(it.x, it.z, ax, az, bx, bz);
             want0 = !over && d2 < rOutPad2;
             want1 = over || d2 > rInPad2;
@@ -1898,6 +1902,7 @@
         var cx = camPos.x, cz = camPos.z;
         var want = DW.shellCountFor();
         var prof = lodProfile();
+        farKeep = [0.25, 0.5, 1][prof.tier];
         var over = prof.over;
         var tier = prof.tier;
         var flying = prof.flying;

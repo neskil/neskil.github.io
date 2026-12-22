@@ -185,7 +185,7 @@ const EXTRAS = {
         looks: [[646555.8, 6535212.4, 'club'], [646627.9, 6535229.7, 'none'], [646601.8, 6535214.3, 'none'], [646549.3, 6535271.2, 'shed'],
             [646632.9, 6535156.9, 'tiled'], [646649.5, 6535158.7, 'tiled'], [646647, 6535133.4, 'tiled'],
             [646050, 6535075, 646400, 6535250, 'black']],
-        props: [['stairs', 646539, 6535263, 300], ['bench', 646533, 6535259, 300], ['pergola', 646600.5, 6535211.5, 25], ['tent', 646626.3, 6535229.5, 0],
+        props: [['stairs', 646539, 6535263, 300], ['bench', 646533, 6535259, 300], ['pergola', 646600.5, 6535211.5, 25], ['kiosk', 646626.3, 6535229.5, 0],
             ['bench', 646298, 6535005, 10], ['bench', 646612, 6535207, 60],
             // The row by the car park that shows from 18's fairway.
             ['flagSwe', 646541, 6535151], ['flagClub', 646546, 6535143], ['flagClub', 646551, 6535135], ['flagClub', 646561, 6535121], ['flagClub', 646569, 6535108]],
@@ -199,8 +199,7 @@ const EXTRAS = {
         crags: [[646573, 6535228, 3.4], [646578, 6535224, 2.6], [646626, 6535212, 2.2], [646632, 6535209, 2.8], [646638, 6535206, 1.8],
             [646148, 6535160, 3], [646172, 6535163, 3.6], [646187, 6535156, 2.6], [646210, 6535158, 3.2], [646236, 6535150, 2.6], [646305, 6535152, 3.4], [646318, 6535136, 3], [646352, 6535166, 3]],
         // The big oak in front of the first tee; every other tree is dealt its kind.
-        oaks: [[646617.5, 6535218]],
-        edging: { all: 0.12, at: [] }
+        oaks: [[646617.5, 6535218]]
     },
     landeryd: LANDERYD,
     'landeryd-classic': LANDERYD,
@@ -370,6 +369,29 @@ function bake(id) {
     const stones = (STONES[id] || []).flatMap((l) => clip(l.map((p) => game(...p)), W, H)).map((l) => flat(l, r2));
     raw.scenery = { paths, rails, fields, houses, stones, stoneTees: CLUBS[id].stoneTees || [] };
     if (X.bridges) raw.scenery.bridges = X.bridges.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H);
+    // A path laid over a sharp-edged pond ran on under its solid water: it
+    // crosses on planks. Longer than 3 units it is a path along a bank that the
+    // map and the scan do not quite agree on.
+    if (raw.cutBanks) for (const [w, , l] of paths) {
+        const run = [], wet = (x, z, m) => raw.ponds.some((q) => q.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2] + m));
+        const land = () => {
+            const [a, b] = [run[0], run[run.length - 1]], laid = raw.scenery.bridges || [];
+const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z]) => wet(x, z, -0.1)).length;
+            // Half a unit of open water at least, and no bridge there already.
+            const there = laid.some((q) => { const L = Math.hypot(q[2] - q[0], q[3] - q[1]), t = Math.max(0, Math.min(1, ((mx - q[0]) * (q[2] - q[0]) + (mz - q[1]) * (q[3] - q[1])) / L / L)); return Math.hypot(q[0] + t * (q[2] - q[0]) - mx, q[1] + t * (q[3] - q[1]) - mz) < 1.5; });
+            if (over > 5 && Math.hypot(b[0] - a[0], b[1] - a[1]) < 3 && !there)
+                raw.scenery.bridges = laid.concat([[...a, ...b, w].map(r2)]);
+            run.length = 0;
+        };
+        for (let i = 0; i + 3 < l.length; i += 2) {
+            const n = Math.max(1, Math.ceil(Math.hypot(l[i + 2] - l[i], l[i + 3] - l[i + 1]) / 0.1));
+            for (let k = 0; k < n; k++) {
+                const x = l[i] + (l[i + 2] - l[i]) * k / n, z = l[i + 1] + (l[i + 3] - l[i + 1]) * k / n;
+                if (wet(x, z, 0.35)) run.push([x, z]); else if (run.length) land();
+            }
+        }
+        run.length = 0;
+    }
     if (X.decks) raw.scenery.decks = X.decks.map(([e, n, w]) => {
         const [x, z] = game(e, n), [hx, hz, L, W, yaw] = houses.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a));
         // The wall's two ends, the outside on the right of the way between them.

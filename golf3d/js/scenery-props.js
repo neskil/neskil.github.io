@@ -164,24 +164,26 @@
     /* Bare granite standing out of a slope: a low dome the ice left, smooth on
        top, steep on one side, dark where water runs and mossy round the foot. */
     S.rock = function (t, x, z, yaw, y, R) {
-        var g = y(x, z), n = 20, m = 7, i, k, P = [], hgt = R * 0.5;
+        var g = y(x, z), n = 26, m = 9, i, k, P = [], hgt = R * 0.62, from = t.p.length / 3;
         if (g === null) return;
         function pt(i, k) {
             var a = i % n / n * 6.2832, r = Math.sin(k / m * 1.5708), px, pz, gy;
-            var wob = 1 + 0.22 * Math.sin(a * 2 + x) + 0.1 * Math.sin(a * 5 + z), stretch = 1 + 0.35 * Math.cos(a - yaw) * Math.cos(a - yaw);
+            var wob = 1 + 0.16 * Math.sin(a * 2 + x) + 0.09 * Math.sin(a * 5 + z), stretch = 1 + 0.35 * Math.cos(a - yaw) * Math.cos(a - yaw);
             px = x + Math.sin(a) * r * R * wob * stretch; pz = z + Math.cos(a) * r * R * wob * stretch;
             gy = y(px, pz);
-            var lump = k < m ? (hash(i % n + x, k * 3 + z) - 0.5) * 0.07 * R * (k ? 1 : 0) : -0.12;
-            return [px, (gy === null ? g : gy * (0.35 + 0.65 * r) + g * 0.65 * (1 - r)) + hgt * Math.pow(Math.max(0, Math.cos(k / m * 1.5708)), 0.55) + lump, pz];
+            // Steps and hollows across the whole dome, not a jitter per corner.
+            var lump = k < m ? R * 0.07 * (Math.sin(px * 3.1 + pz * 1.7) + Math.sin(pz * 4.3 - px * 1.3)) * r : -0.12;
+            return [px, (gy === null ? g : gy * (0.35 + 0.65 * r) + g * 0.65 * (1 - r)) + hgt * Math.pow(Math.max(0, Math.cos(k / m * 1.5708)), 0.6) + lump, pz];
         }
         for (k = 0; k <= m; k++) for (i = 0; i < n; i++) P.push(pt(i, k));
         for (k = 0; k < m; k++) for (i = 0; i < n; i++) {
-            var a = P[k * n + i], b = P[k * n + (i + 1) % n], c = P[(k + 1) * n + (i + 1) % n], d = P[(k + 1) * n + i], u = hash(i + z, k + x);
-            var hex = k === m - 1 && u < 0.8 || k > 2 && u < 0.12 ? 0x474f2a : u < 0.35 ? 0x4f4e4b : u < 0.8 ? 0x565552 : 0x5f5e5a;
-            if (k) t.tri(a, d, c, hex);
-            t.tri(a, c, b, hex);
-            if (!k) t.tri(a, d, c, hex);
+            var a = P[k * n + i], b = P[k * n + (i + 1) % n], c = P[(k + 1) * n + (i + 1) % n], d = P[(k + 1) * n + i];
+            var u = 0.5 + 0.25 * Math.sin(a[0] * 5.3 + a[2] * 2.1) + 0.25 * Math.sin(a[2] * 6.7 - a[0] * 3.4), damp = hash(i + z, x);
+            var hex = u + k / m * 0.9 > 1.15 ? 0x3c4724 : damp < 0.16 && k > 2 ? 0x2f2f2d : u < 0.35 ? 0x3d3d3a : u < 0.7 ? 0x4e4d49 : 0x5d5b55;
+            t.tri(a, d, c, hex);
+            if (k) t.tri(a, c, b, hex);
         }
+        t.soft.push([from, t.p.length / 3]);
     };
 
     /* ── single things: [kind, x, z, yaw], yaw being the way it faces ─────── */
@@ -250,16 +252,14 @@
         box(t, at, yaw, 0, 0, f + 1 * M, 2.4, 0.06, 0.6, 0xe4e1d8);
         box(t, at, yaw, 0, 0, f, 0.1, 1, 0.5, 0xc9c6bc);
     };
-    // The round red tent on its deck at the water.
-    S.tent = function (t, x, z, yaw, y) {
-        var g = y(x, z), n = 10, i, R = 2.9 * M, k;
+    // The dark hut with a pointed roof by the water below the first tee.
+    S.kiosk = function (t, x, z, yaw, y) {
+        var g = y(x, z), n = 8, i;
         if (g === null) return;
-        t.box(x, g - 0.15, z, 6.4 * M, 0.19, 7 * M, yaw, 0x4a463f);
-        var prof = [[1, 0.05], [0.98, 0.22], [0.8, 0.4], [0.48, 0.53], [0, 0.6]];
-        for (i = 0; i < n; i++) for (k = 0; k + 1 < prof.length; k++) {
-            var a = i / n * 6.2832, b = (i + 1) / n * 6.2832, p = prof[k], q = prof[k + 1];
-            t.quad([x + Math.sin(a) * R * p[0], g + p[1], z + Math.cos(a) * R * p[0]], [x + Math.sin(b) * R * p[0], g + p[1], z + Math.cos(b) * R * p[0]],
-                [x + Math.sin(b) * R * q[0], g + q[1], z + Math.cos(b) * R * q[0]], [x + Math.sin(a) * R * q[0], g + q[1], z + Math.cos(a) * R * q[0]], i % 2 ? 0xa82c22 : 0x96251d);
+        t.box(x, g - 0.15, z, 5.4 * M, 0.15 + 2.1 * M, 5.4 * M, yaw, 0x3a3733);
+        for (i = 0; i < n; i++) {
+            var a = i / n * 6.2832, b = (i + 1) / n * 6.2832, R = 4 * M, e = g + 2 * M;
+            t.tri([x + Math.sin(a) * R, e, z + Math.cos(a) * R], [x + Math.sin(b) * R, e, z + Math.cos(b) * R], [x, e + 1.7 * M, z], i % 2 ? 0x34363a : 0x2d2f33);
         }
     };
     /* A flagpole, its cloth standing in the breeze. */

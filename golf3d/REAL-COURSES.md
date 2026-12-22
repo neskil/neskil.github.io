@@ -310,6 +310,22 @@ laser data"). A course keeps its own theme and gets all of this for nothing:
   `layLaserWater`, `levelLaserWater`, tuned in `CREEK`). Before, 60–90% of the
   mapped creeks outside Tyresö lay dry, as each piece sank to its
   neighbour's bed. A few steep or misplaced stretches still run dry.
+- greens, collars and bunkers in the outline they were mapped with, and tees as
+  rectangles square to the first shot, with the club's other mapped tees beside
+  them (`raw.shapes`: 40 radii in cm round each centre; `courses.js → cutTo`,
+  `teeFrom`, `shapedSand`). `physics.js → padRadius` reads the same table for
+  play, drawing and the map. A tee with a stone wall stays round, as its wall
+  is. `node golf3d/tools/auto-course.mjs <club> --shapes` writes only that part
+  into the club's file, from the cached map, without the laser. The hollow in
+  such a bunker follows its arms (`courses.js → packed`);
+- a first aim down the fairway (`raw.aims` → `hole.aim`; `auto-course.mjs →
+  aims`, `--aims` writes only that): the spot 150–215 m out that is mown, far
+  along the mapped line and not behind trees. Until then every tee pointed at
+  the flag, 21° off on Landeryd Masters 10 (the owner: "initial aim might be
+  off"). Tyresö's and Sveg's are set by hand in `courses.js`;
+- a river whose bank slopes through its mapped line (`auto-course.mjs →
+  riverIn`). Set by the nearest grid point, it came out as stairs. Its bed must
+  end where its tiles do, or `audit → water-spills` fails.
 
 Every pipeline club has been baked with `fairway-discs.mjs`. It can only fill
 the outlines it is given: where OSM draws no fairway the hole plays from rough,
@@ -328,7 +344,7 @@ fetches the ground when the club is opened.
 
 - OSM's tee is wherever the mapper started the hole line, often the back
   tee, sometimes a forward one. Båstad 2 comes out 194 m.
-- Greens and bunkers are ellipses, not their real outlines.
+- Tees OSM does not draw as areas: the tee is then a rectangle of our own.
 - Water levels come from the ground and not from a survey.
 - Tree species are a regional guess: mostly broadleaf in Götaland, pine
   and birch further north.
@@ -407,6 +423,20 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
 - `courses.js` must not need `scenery.js`: `tests.html` does not load it.
 - **Tree crowns** (`fullCrown` in a theme) reach lower, as park oaks do. Below
   about a quarter of the height the camera behind a tee sits in the leaves.
+- **Long grass and bare rock** (Åda, v1.484.0): `trace-kit/land-use.py <club>`
+  finds both on the aerial, writes `tools/traces/<club>-land.json`, and the bake
+  takes it from there. Both are paint in the turf map (A 190 and 64); straw
+  cards stand in the long grass near the hole being played. It needs the club's
+  mown rough (`golf=rough`) in OSM, and a look at its `look=` picture.
+- **The wood off play**: `auto-course.mjs` bakes a `wood` mask off the laser and
+  `render-trees.js → innerWoods` fills it with trees nobody can hit, for clubs
+  with `scenery`. Away from the holes they cast no shadow, and Auto draws half,
+  then a quarter of them as it steps down (`farKeep`). At Åda they came to 0.2
+  to 0.35 million triangles a frame; `INNER` holds the density.
+- **One building's own look**: `looks` in `EXTRAS` names a builder in
+  `js/scenery-props.js` for the house at a point or in a box (`none` leaves it
+  out), `props` stands single things, `crags` is granite and `oaks` picks a tree.
+  `osmShift` in the recipe moves OSM onto the photo.
 - The owner's photos show people. They stay out of the repo, and their GPS
   fields were blank: match a photo by its capture time and the aerial.
 
@@ -1030,14 +1060,18 @@ and its tee is on the only mat the photo shows.
   one box of water at the lowest ground round the box, so the pond by 9 and 11
   was three puddles and 18's moat was dry. With `level`, the bake raises the low
   ground round each pond to the height of its banks, and joins ponds that touch.
-  Falsterbo and the others do not have it yet: turn it on, rebake and
+  Falsterbo does not have it: turn it on, rebake and
   look at the water if a pond of theirs lies half empty.
 - **Ponds with a sharp edge: `photo: { cutBanks: true }`** (v1.459.0; the
   owner: "the water … to have a bit of a sharper edge"). The bank drops steeply
   to water half a metre down, the water is dark and solid to its line
   (`CRISP` in `WATER_FS`), the shoreline is packed finer, and the ground under
   it is drawn at 0.25 units, or the line comes out as saw teeth. Needs `level`.
-  Landeryd's three have it too (v1.461.0: "similar improvements"). What that
+  Landeryd's three have it too (v1.461.0: "similar improvements"), and since
+  the real-outline pass Linköping, Vreta, Vårdsberg, Omberg and Sönnertorp.
+  Falsterbo's are marsh pools and keep the soft edge. A path that crosses
+  such a pond gets a plank bridge by itself (`bake-scenery.mjs`), or it runs
+  on under the solid water. What Landeryd
   taught: the game takes the level from the bake (`pondY`), because a pond cut
   next to it dragged Vesterby 17's two metres down; ponds near enough for one's
   box to reach the other are baked as one; a burn stops at the dam, or its bed
@@ -1279,7 +1313,18 @@ Laser 20c021 (2020-02-17), photo 2025-05-31.
 - 6, 9, 11, 13 and 15 have no sand to measure: their shift is read off the
   mown edge of the green.
 - Theme `sormland`: Östergötland's grass, with pine and spruce on the hills.
-- Not in: the houses' gardens along 3 and 4 and the wildlife fence right of 3.
+- **Built from the owner's eight photos** ("That one we should really make
+  great! Go all in!"), all in `EXTRAS.ada` in `bake-scenery.mjs`. They show:
+  1 the clubhouse and lookout stairs from the range, 2 the flag row and car
+  park from 18's fairway, 3 the 18th tee, 4 and 5 the path below the first tee,
+  6 the first tee (oak, fountain, railed deck, dark hut), 7 the 15th tee, 8 the
+  17th green under three black houses.
+- Picks: where exactly the stairs stand, the cars, the oak's kind, the crops,
+  and which trees fill the wood. Tee signs are the photo's, with 57 for its 61.
+- No stones on the pond edges: on these steep banks they stood out as shards,
+  and the photos show grass and reed.
+- Not in: the houses' gardens along 3 and 4, the wildlife fence right of 3 and
+  the net of cart tracks in the wood. Long grass plays as ordinary rough.
 
 ## Umeå GK, Blå and Gul (quality 2)
 
