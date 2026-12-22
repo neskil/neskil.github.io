@@ -1785,6 +1785,31 @@
                     !!bird && bird.position.distanceTo(b0) > 0.2 &&
                     Math.abs(crown.rotation.x + crown.rotation.z - tilt0) > 1e-4);
             }
+            /* The flag made plain for a player who has stopped (render.js →
+               findFlag), and put back exactly as it was. */
+            var findH = G3.courseById('parkland').holes[0];
+            R.buildHole(findH, G3.THEMES.parkland);
+            var findW = P.createWorld(findH, { x: findH.tee.x, z: findH.tee.z }, 0);
+            var findRun = function (n) {
+                var lean = 0;
+                for (var i = 0; i < n; i++) {
+                    R.frame(0.05, findW, { yaw: 0, power: 0 });
+                    lean = Math.max(lean, Math.abs(R.state.pin.rotation.z));
+                }
+                return lean;
+            };
+            findRun(4);
+            var findTop = R.state.pin.userData.top, findCloth = R.state.flagSwivel.scale.y, findY = R.state.flagSwivel.position.y;
+            R.findFlag(true, true);
+            var findLean = findRun(30);
+            assert('a far flag grows and rocks when the player is looking for it',
+                R.state.flagSwivel.scale.y > findCloth * 1.5 && R.state.pin.userData.top > findTop && findLean > 0.05,
+                (R.state.flagSwivel.scale.y / findCloth).toFixed(2) + '×, leaning ' + findLean.toFixed(3));
+            R.findFlag(false);
+            findRun(40);
+            assert('and goes back to the flag it was',
+                Math.abs(R.state.pin.userData.top - findTop) < 1e-9 && Math.abs(R.state.flagSwivel.scale.y - findCloth) < 1e-9 &&
+                Math.abs(R.state.flagSwivel.position.y - findY) < 1e-9 && Math.abs(R.state.pin.rotation.z) < 1e-9);
             /* A real course is 5.5 m to the unit, so what moves on it is
                shrunk to life size (Tyresö 1 had three-metre ducks), and its
                pond floor is one surface: the grass layers used to lie flat on
