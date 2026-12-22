@@ -8598,8 +8598,8 @@ body.compact-ui .shot-stats { top: 52px; left: 10px; }
 /* Wider than a phone held upright, everything on the row over the course is
    one height, the Stats plate at the other end of it included: they were 26,
    30 and 38 px on a computer. */
+.stage { --row-h: 34px; }
 @media (min-width: 641px) {
-    .stage { --row-h: 34px; }
     .ctl-head > .pill:not(.lie-chip), .view-seg, .shot-stats { box-sizing: border-box; min-height: var(--row-h); }
     .ctl-head > .pill:not(.lie-chip) { padding-block: 0; }
     .shot-stats { padding-block: 0.3rem; }
