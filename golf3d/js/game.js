@@ -4578,7 +4578,9 @@
            up, which won nothing, and not in the demo, which has its own orbit. */
         if (!pickedUp && !demo && R.startLap) {
             var cheer = cheerFor(hole);
-            R.startLap(hole, cheer ? G3.bag.address.cheer(cheer, hole.cup.x, R.state.cupTop === undefined ? hole.cup.y : R.state.cupTop, hole.cup.z) : 0);
+            var spot = cheer && G3.bag.address.cheer(cheer);
+            if (!spot) cheer = null;
+            R.startLap(hole, spot);
         }
         var noted = noteHole(hole);
 
@@ -4659,8 +4661,8 @@
         return kind === 'ace' || (kind === 'great' && G3.realHole(hole));
     }
 
-    /* What the golfer does at the cup (golfer.js ACTS), or nothing: the same
-       holes that are shown again. The owner, 2026-12-22: "He can celebrate of
+    /* What the golfer does about a ball holed (golfer.js ACTS), or nothing: the
+       same holes that are shown again. The owner, 2026-12-22: "He can celebrate of
        he does a good shot as well. Like a long putt or birde or better". */
     function cheerFor(hole) {
         if (!C.GOLFER || !G3.realHole(hole) || !G3.bag || !G3.bag.address) return null;

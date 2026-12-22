@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.445.0';
+G3.VERSION = '1.446.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1360,10 +1360,12 @@ G3.CONFIG = {
         PROBE: 0.15,        // seconds between looks for something standing between it and the cup…
         PULL_IN: 6,         // …how fast it comes in in front of one…
         PULL_OUT: 1.2,      // …and how slowly it goes back out once it is past
-        /* Round a golfer cheering at the cup (bag.js `cheer`), which from the
-           circle above is a speck: the same lap at their own size. */
-        NEAR: { RISE: 1.2, SPIN: 0.16, RAD: 1.15, UP: 0.31, LOOK_UP: 0.12, CLEAR: 0.12,
-                ASIDE: 0.09 }   // …looking between them and the flag
+        /* Round a golfer celebrating where they played it from (bag.js
+           `cheer`): the owner, "he can celebrate where he stands". A lap at
+           their own size, from behind the ball with the flag beyond them. */
+        NEAR: { SPIN: 0.08, RAD: 1.15, UP: 0.31, LOOK_UP: 0.12, CLEAR: 0.12,
+                ASIDE: 0.09,    // …looking between them and the flag
+                WATCH: 0.7 }    // on the cup this long first, to see it drop
     },
 
     /* Down the cup, between two worlds of the tour (render.js → startDive,
