@@ -86,6 +86,7 @@ them.
 | `js/replay.js` | The ace replay's tape: every shot recorded a physics step at a time, read back for a hole in one with the cut to the cup and the slow motion timed off it. Pure — `render.js` places the camera, `game.js` plays the tape. |
 | `js/bot.js` | The greedy player: fan out candidate shots, keep the one that finishes nearest the cup, refine twice. And the caddie's [plan](#the-plan-v11280) over it: a graph of where shots come to rest, searched for a route to the cup. Pure — no three.js, no DOM. What proves every hole is solvable in `tests.html`, and what plays for you in [autoplay](#the-caddie-autoplay). |
 | `js/life.js` | What is on a hole that is not the hole: the long game's [dressing](#the-life-on-the-long-game) and its flock, ducks and butterflies, and the [world round each drawn hole](#the-worlds-round-the-drawn-holes) — a recipe per theme. Static props are built as one mesh per hole; what moves is stepped every frame. Loaded before `render.js` on every page that loads it. |
+| `js/scenery.js` | What stands around a real course beyond its holes: paths and fields painted into the turf map, the railway and its railcar, buildings, stone-walled tees, pond reeds, bushes. Baked by `tools/bake-scenery.mjs`; see REAL-COURSES.md → "Scenery". |
 | `js/sandfx.js` | What a bunker does back: grains ploughed up off both shoulders of a rolling ball at a rate and height set by its speed, a furrow pressed in behind it, and a landing's crown, dust and crater shaped by how fast and how flat the ball came down and how long it had been in the air. Multiply-blended marks that stay for the hole. Nothing in the simulation. Loaded before `render.js`, which runs without it. |
 | `js/groundfx.js` | What the rest of the ground does back. Grass: clippings in the course's own turf colour (most off the rough, a few off a green), a pale shiver running out through the grass, soil and dust off a hard landing, a faint dent where a ball comes down firmly on grass (a soft landing leaves nothing), a faint track pressed through the turf behind a rolling ball that stands back up within about twenty seconds, blades flicked off a ball running through the rough and a fine spray off wet grass. Marks on grass are laid up among the blades (`render.grassLift`), not on the ground, which the shells hide. Water: a crown of drops leant along the line of entry, a column after a hard one, mist, foam and ripple rings (big drops falling back ring the surface too). Lava: cooling embers, gobs, smoke and orange rings. Splinters off wood, frost and a glitter trail off ice, embers off a crust, the strike's clippings and clod, and off a fairway struck with real power (over 85%) a small divot scar with the brown earth in it — nowhere else (the owner: "only if you hit fairway with power"), a knock of dust off a rail, and the brass ring where a drop would go while the penalty card is up, with a bead at each stop on the line back it can be slid along. One point cloud, a ring pool and a mark pool, all built at `init` and kept in the scene hidden so nothing compiles mid-hole; the marks share `sandfx`'s mark program. Nothing in the simulation. Loaded after `sandfx.js`, before `render.js`, which falls back to its old bursts without it. |
 | `js/clubs.js` + `tools/club-index.mjs` | Generated club pins, file names and scorecards for deferred courses. Run `node golf3d/tools/club-index.mjs` from the root after changing a deferred hole's name or par. `G3.courseCard` supplies names and pars to the picker and Dev catalogue without building terrain. `G3.loadClub` fetches a real club's ground for a plan or a round. Check `G3.clubReady` before reading its `holes`. |
@@ -201,8 +202,8 @@ under that, against the driver's three and a half. The table is solved, not
 drawn — it rises to the 7 iron and falls again, because a 45° face already
 launches the ball at the sky and needs less help getting there. It applies
 everywhere, mini golf's chips included; full swings on a green finish within
-half a metre of where they did. A topped shot is struck without spin and gets
-none of it.
+half a metre of where they did. A topped shot gets none of it here, and in the
+long game's air `SHAPE.TOPPED_LIFT` of its lift.
 
 ### Backspin
 
@@ -709,6 +710,27 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   too (`onSwipeDown`): a low press loads the meter where it lands, and the
   swing still goes all the way up through the top. `swipeTimes` times the
   shortened pull as if it had come from the top (`press`).
+  **Where the swing starts is where the club meets the ball** (the owner: "If
+  you start your swing line 25% below the target start area, then you would
+  topp your ball and do a lower arch … If you start at 50% you'd miss the ball
+  completely. And if you start the swing 25% [above] you duff and throw mud in
+  the air"). `swipeContact` reads the press against the strike line as a share
+  of a full swing's pull (`SWIPE.CONTACT`): within `CLEAN` it is an ordinary
+  strike, out to `MISS` a topped shot (below) or a duff (above, `groundfx.mud`),
+  and past that a miss, which costs the stroke and leaves the ball
+  (game.js `whiff`). It is meant to be hard to do by accident: the pad marks
+  the clean patch and "low shot" while it waits, says what a press will do
+  before anything is pulled (`drawContact`), and a thumb lifted without a pull
+  is no shot. None of it applies to a putt, to the first tutorial, or to a
+  press made while the stroke card covers the scale; Easy strike keeps the
+  topped shot and drops the other two. **A press over the pad may be an aim**
+  ("be a bit smart if you start above, and see if you want to move the aim left
+  and right"): it is the canvas's until it has travelled `TELL` px, and only a
+  drag clearly down turns into a swing (`overPad`, `onMove`).
+  A topped shot (`SHAPE.TOPPED_*`) is a low arc that runs: a pitch goes
+  further than a straight one, a long club less far. On a real course the
+  launch comes off a table, so it is the club's own launch brought down
+  (`TOPPED_REAL`, physics.js `launch`).
   **The target stands still too.** The band across the strike line used to
   follow the bottom of the pull, so a pull taken back at a slant dragged it
   along ("don't know if I want the target to move when you do this?"). Now it
@@ -949,7 +971,8 @@ ball it opened ("Where do you hit it?") and the <kbd>Z</kbd> <kbd>X</kbd>
 <kbd>Q</kbd> <kbd>E</kbd> keys came out in v1.137.0 on the owner's request. On
 the touch swing a draw or a fade is the bow of the swipe and backspin is
 letting go at three quarters, so the shapes below are still played — swung,
-not picked. Topped is no longer reachable from the page.
+not picked. Topped is a swing
+started low on the pad ("Where the swing starts", above).
 
 | shape | what it does | clubs |
 | --- | --- | --- |
@@ -8969,6 +8992,20 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   a pinch or the club going back lets go of it (`trackCamera`), and what is
   left of the turn is the older one. Chase, Follow and the other presets, the
   range, tour and endless holes, and the bot's rounds use the older cameras.
+  **A shot from inside 50 m of the flag is watched, not followed**
+  (`director.js → watch`, `DIRECTOR.WATCH`; the owner, 2026-12-22, on a lob
+  from beside the green: "It goes a bit forward and then backward again and
+  does a weird spin around … you can follow the path and understand if you did
+  a good shot or not", and "it don't need to follow as aggressively as the real
+  golf driver shots"). It had been the flight's plan bent into standing still:
+  look, distance and heading were smoothed apart, so the eye they add up to
+  went forward at 2 u/s, stopped, and backed off; and the walk began at the
+  landing. Now the eye is planned itself. It stands (a slow creep forward,
+  never back), the head turns once to the view with both the flag and the
+  place the ball will stop, and up after the ball only as far as keeps it in;
+  it holds `HOLD` on the result; then it walks round, the ball in the middle.
+  **The golfer waits out the hold too** (`DW.holding`), or they stood in front
+  of the ball the moment it stopped.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The dev camera panel** (js/camtune.js, ☰ → Dev → Camera tuning). Sliders

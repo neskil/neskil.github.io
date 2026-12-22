@@ -5086,6 +5086,35 @@
                     SW.swipePlane(P0, { x: -900, y: 200 }) === -1);
             })();
 
+            (function () {
+                /* Where the swing starts (`swipeContact`): a quarter low tops
+                   it, a quarter high duffs it, half out misses it. */
+                function kind(share) { return SW.swipeContact(100 + share * 200, 100, 200).kind; }
+                assert('a start near the line is clean, a quarter low topped, a quarter high a duff, half out a miss',
+                    kind(0) === 'clean' && kind(0.12) === 'clean' && kind(-0.12) === 'clean' &&
+                    kind(0.25) === 'topped' && kind(-0.25) === 'duff' && kind(0.5) === 'miss' && kind(-0.5) === 'miss',
+                    [0, 0.25, -0.25, 0.5, -0.5].map(kind).join());
+                SW.setAssist(true);
+                var easy = [0.25, 0.5, -0.25, -0.5].map(kind).join();
+                SW.setAssist(false);
+                assert('Easy strike keeps the topped shot and never duffs or misses', easy === 'topped,topped,clean,clean', easy);
+                function hit(share, putt) {
+                    var g = gesture(0.4, 0.2);
+                    g.press = share * 200;
+                    if (share < 0) g.pts.unshift([0, share * 200, -0.1]);
+                    return SW.swipeRead(g, { over: 0, feel: 'normal', timing: 'tempo', putt: putt, contact: SW.swipeContact(share * 200, 0, 200) });
+                }
+                var top = hit(0.25), duff = hit(-0.25), miss = hit(-0.5);
+                assert('a topped one is a shape struck clean', top.shape.name === 'topped' && !top.junk && SW.swipeGate(top).shapeName === 'topped');
+                assert('a duff keeps some of the shot and a miss none of it',
+                    duff.junk.kind === 'duff' && duff.junk.power >= 0.25 && duff.junk.power <= 0.5 && !duff.perfect &&
+                    miss.junk.kind === 'whiff' && miss.junk.power === 0 && SW.grade(SW.swipeGate(miss)).tier === 'bad');
+                assert('the card says which',
+                    /topped/.test(JSON.stringify(SW.swipeReport(top))) && /ground first/.test(SW.swipeReport(duff)[0].says) &&
+                    /Missed/.test(SW.swipeReport(miss)[0].says));
+                assert('a putt has none of it', !hit(0.25, true).shape && !hit(-0.5, true).junk);
+            })();
+
             var t = SW.swipeTimes(gesture(0.4, 0.2).pts, 0, 200, 0.6);
             assert('the two halves are timed', approx(t.back, 0.4, 0.03) && approx(t.through, 0.2, 0.03),
                 t.back.toFixed(3) + ' / ' + t.through.toFixed(3));
@@ -5892,7 +5921,8 @@
                             i5f.fall > w3f.fall + 2, i5f.fall.toFixed(1) + '° vs ' + w3f.fall.toFixed(1) + '°');
                     })();
                     var tp = flight(longF, dr, true);
-                    assert('a topped drive in the air is not lifted', tp.top < la.top * 0.5,
+                    // Some of the lift since a topped shot became a low arc (SHAPE.TOPPED_LIFT); it had none.
+                    assert('a topped drive in the air is lifted less', tp.top < la.top * 0.7,
                         tp.top.toFixed(1) + ' m against ' + la.top.toFixed(1) + ' m');
                 })();
 
@@ -8785,16 +8815,16 @@
                 return { ex: b.x - Math.sin(yaw) * back, ey: b.y + up, ez: b.z - Math.cos(yaw) * back, lx: b.x, ly: b.y + up * 0.3, lz: b.z };
             }
             [['sveg', 2, 'driver', 1, 0, null, 2, 0.5, 0], ['sveg', 2, 'driver', 1, 1.2, null, 2, 0.5, 0], ['sveg', 0, 'iron9', 1, 0, 75, 1.2, 0.4, 0],
-             ['sveg', 0, 'putter', 0.6, 0, 6, 0.55, 0.25, 0.06], ['parkland', 1, 'driver', 1, 0, null, 9, 3, 0]].forEach(function (t) {
+             ['sveg', 0, 'putter', 0.6, 0, 6, 0.55, 0.25, 0.06], ['sveg', 0, 'lob', 0.5, 0, 20, 1.4, 0.4, 0.05], ['sveg', 6, 'lob', 0.8, 0, 20, 1.4, 0.4, 0.1], ['parkland', 1, 'driver', 1, 0, null, 9, 3, 0]].forEach(function (t) {
                 var hole = G3.courseById(t[0]).holes[t[1]], cup = hole.cup, real = G3.realHole(hole), a = Math.atan2(cup.x - hole.tee.x, cup.z - hole.tee.z);
                 var d = t[5] ? t[5] / G3.distance.scale(hole) : 0, x = d ? cup.x - Math.sin(a) * d : hole.tee.x, z = d ? cup.z - Math.cos(a) * d : hole.tee.z;
                 var from = { x: x, y: P.surfaceTop(hole, x, z).y + G3.ballR(hole), z: z }, p = shotOf(hole, from, a + t[8], t[2], t[3], t[4]);
                 var e = p.n - 1, b1 = { x: p.x[e], y: p.y[e], z: p.z[e] }, to = Math.atan2(cup.x - b1.x, cup.z - b1.z);
                 var A = seat(from, a + t[8], t[6], t[7]), B = seat(b1, to, t[6] * 0.6, t[7] * 0.6), rate = real ? 0.48 : 0.9, fov = real ? 41 : 50;
-                var tr = DR.plan({ path: p, end: 'rest', putt: t[2] === 'putter', near: 0, cup: cup, rate: rate, from: A, to: B,
+                var tr = DR.plan({ path: p, end: 'rest', putt: t[2] === 'putter', watch: t[2] === 'lob', cup: cup, rate: rate, from: A, to: B,
                     wide: real ? 0 : C.LONG_CAM.DIRECTOR.FAR, fov: fov, aspect: 0.5, clear: real ? 0.18 : 0.6,
                     ground: function (gx, gz) { var g = P.surfaceTop(hole, gx, gz); return g ? g.y : null; } });
-                var say = t[0] + ' ' + (t[1] + 1) + ' ' + t[2] + (t[4] ? ' drawn' : ''), o = {}, w0 = null, q0 = null, acc = 0, lost = 0, T = tr.watched;
+                var say = t[0] + ' ' + (t[1] + 1) + ' ' + t[2] + (t[4] ? ' drawn' : ''), o = {}, w0 = null, q0 = null, acc = 0, lost = 0, back = 0, most = 0, T = tr.watched;
                 function off(o, s) { return Math.max(Math.abs(o.ex - s.ex), Math.abs(o.ey - s.ey), Math.abs(o.ez - s.ez), Math.abs(o.lx - s.lx), Math.abs(o.ly - s.ly), Math.abs(o.lz - s.lz)); }
                 var o0 = off(DR.sample(tr, 0, {}), A), o1 = off(DR.sample(tr, T * rate + 1, {}), B);
                 assert(say + ': the move starts on the camera as it stood and ends on the next address', o0 < 0.01 && o1 < 0.01, o0.toFixed(4) + ' / ' + o1.toFixed(4));
@@ -8807,12 +8837,21 @@
                         w0 = w;
                     }
                     q0 = q;
+                    if (tr.hold && i / 60 * rate <= tr.hold) {
+                        // Along the line to where the ball stops: how far the eye has gone back, and how far in all.
+                        var go = ((o.ex - A.ex) * (b1.x - A.ex) + (o.ez - A.ez) * (b1.z - A.ez)) / Math.hypot(b1.x - A.ex, b1.z - A.ez);
+                        back = Math.max(back, most - go); most = Math.max(most, go);
+                    }
                     var j = Math.min(e, Math.round(i / 60 * rate * 60)), bx = p.x[j] - o.ex, by = p.y[j] - o.ey, bz = p.z[j] - o.ez;
                     var yo = wrap(Math.atan2(bx, bz) - q[0]), po = Math.atan2(by, Math.hypot(bx, bz)) - q[1], tv = Math.tan(fov * Math.PI / 360);
                     if (Math.abs(Math.tan(yo)) > tv * 0.5 || Math.abs(Math.tan(po)) > tv) lost += 1 / 60;
                 }
                 assert(say + ': the view never jolts (its turn changes pace by under 260 degrees a second, a second)', acc * 180 / Math.PI < 260, (acc * 180 / Math.PI).toFixed(0));
                 assert(say + ': the ball stays in a phone\'s picture, but for a moment off the club', lost < 0.35, lost.toFixed(2) + ' s');
+                if (t[2] === 'lob') {
+                    assert(say + ' ' + t[3] + ': watched standing still, never forward and back again', back < 0.001 && most < 0.4, back.toFixed(4) + ' back, ' + most.toFixed(2) + ' forward');
+                    assert(say + ' ' + t[3] + ': and held on where it finished before the walk to it', tr.hold > e / 60 + 0.4 * rate && T * rate > tr.hold, (tr.hold - e / 60).toFixed(2));
+                }
             });
         })();
 

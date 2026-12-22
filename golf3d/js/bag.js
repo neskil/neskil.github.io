@@ -5740,6 +5740,11 @@
             AD.act = AD.owed = null;
             AD.struck = AD.hole;
         },
+        // Through the air and not the ball, which is still there: they answer for it at once.
+        whiff: function (frac) {
+            address.strike(frac);
+            AD.owed = 'BAD';
+        },
         // How the last shot went, 'BAD' or 'GOOD': they answer at the next ball.
         react: function (how) { AD.owed = how; },
         /* Holed, and worth a cheer: `name` is an act. Answers the spot they

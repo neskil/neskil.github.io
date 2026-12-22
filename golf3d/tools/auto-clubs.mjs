@@ -33,6 +33,7 @@ export const CLUBS = {
         region: 'Skåne',
         flag: { cloth: '#2d6a4f', ink: '#f6f1e1', accent: '#e9c46a', motif: 'pennant' },
         theme: 'skane',
+        quality: 2,
         south: true,
         exag: 1.5,
         bbox: [12.74, 56.39, 12.84, 56.44],
@@ -41,11 +42,23 @@ export const CLUBS = {
         holes: [1155069172, 1155071842, 1568932524, 1568932525, 1568932526, 1568932527,
             1568932528, 1568932529, 1568932530, 1568932531, 1568932532, 1568932533,
             1568932534, 1568932535, 1568932536, 1568932537, 1568932538, 1568932539],
+        // Off the 2026-04-23 flight: each hole's shift is what its own sand
+        // says, and the tees are the card's yellow ones. OSM has the second's
+        // fairway as a tee; that and two bunkers are traced (trace-kit/bastad).
+        trace: 'bastad',
+        photo: {
+            shift: { 1: [2.1, -2.8], 2: [0.8, -1], 3: [1.2, -1.5], 4: [0.1, -0.7], 5: [0.6, -1.3], 6: [1.8, -1.3],
+                7: [0.2, 0.8], 8: [1.4, -1.1], 9: [1.9, -3.3], 10: [1, -0.8], 11: [1.5, -2.1], 12: [2.4, -3.1],
+                13: [0, 1.8], 14: [1.8, -1.9], 15: [1.6, -2.9], 16: [1.6, -2.8], 17: [-0.8, 0], 18: [1, -3.5] },
+            tee: { 1: [-37, -26], 2: [55, 69], 7: [24, -20], 8: [5, -4], 10: [-6, -5], 11: [-4, -14], 12: [-15, -10], 18: [1, -51] },
+            lane: { 18: 90 },
+            skip: [1155071834, 1569523769]      // that tee, and a bunker by 12 that is grass now
+        },
         courses: [
             { id: 'bastad', name: 'Båstad Gamla Front 9', holes: [1, 9],
-              blurb: 'Holes 1–9 of Gamla banan at Båstads GK, built by the course pipeline from the club\'s holes on OpenStreetMap and Lantmäteriet\'s laser scan of the ground.' },
+              blurb: 'Holes 1–9 of Gamla banan at Båstads GK: the old course at Boarp, from the windmill over the road and back along the ridge.' },
             { id: 'bastad-back', name: 'Båstad Gamla Back 9', holes: [10, 18],
-              blurb: 'Holes 10–18 of Gamla banan at Båstads GK, on the same scanned ground as the front nine. Built by the course pipeline; nothing moved by hand yet.' }
+              blurb: 'Holes 10–18 of Gamla banan at Båstads GK: long rows between the trees, and a par 5 out of the wood to finish by the windmill.' }
         ]
     },
     falsterbo: {
@@ -62,9 +75,10 @@ export const CLUBS = {
         // Every bunker lies 1.1 m west and 1.3 m south of where OSM has it on the
         // 2026-04-22 photo, hole after hole. All the fairways are traced off that
         // photo (tools/trace-kit/falsterbo): OSM has them on half the holes only.
-        // The ninth's line starts on a mound beside its tee.
+        // The ninth's line starts on a mound beside its tee, the twelfth's
+        // on a tee 60 m behind the card's longest.
         trace: 'falsterbo',
-        photo: { shift: { all: [-1.1, -1.3] }, tee: { 9: [7, 15] },
+        photo: { shift: { all: [-1.1, -1.3] }, tee: { 9: [7, 15], 12: [-26, -47] },
             skip: [1563665063, 1563665078, 1563665112, 1563669378, 1563669402] },   // OSM's own fairways
         // The 18 inside Falsterbo golfklubb's outline (par 71); Flommens GK
         // shares the box and is a recipe of its own when it comes.
@@ -141,6 +155,7 @@ export const CLUBS = {
         ]
     },
     landeryd: {
+        scenery: true, stoneTees: [8, 11],      // walled with fieldstone and a step up; a pick, not a survey
         name: 'Landeryds GK',
         short: 'Landeryd',
         part: 'Masters',
@@ -176,6 +191,7 @@ export const CLUBS = {
         ]
     },
     'landeryd-classic': {
+        scenery: true, stoneTees: [17],         // in the owner's photo
         name: 'Landeryds GK Classic',
         of: 'landeryd',
         part: 'Classic',
@@ -201,6 +217,7 @@ export const CLUBS = {
         ]
     },
     vesterby: {
+        scenery: true,
         name: 'Landeryds GK Vesterby',
         of: 'landeryd',
         part: 'Vesterby',

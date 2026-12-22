@@ -130,7 +130,8 @@
                 .replace('#include <defaultnormal_vertex>', SH.RELIEF_VS_BODY);
         shader.fragmentShader = SH.CUP_FS_HEAD +
             shader.fragmentShader.replace('#include <clipping_planes_fragment>',
-                '#include <clipping_planes_fragment>\n' + SH.CUP_FS_BODY);
+                '#include <clipping_planes_fragment>\n' + SH.CUP_FS_BODY)
+                .replace('#include <alphatest_fragment>', SH.PATH_GROUND);
         if (this.defines && this.defines.FWY_RIM !== undefined) {
             shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', SH.RIM_TINT);
         }
@@ -195,13 +196,16 @@
         R.sandFlush = sands.length > 0;
         if (!discs.length && !sands.length) { R.fwyBox.value.set(0, 0, 0, 0); return; }
         var ends = discs.length ? discs : sands;
-        var key = discs.length + ':' + sands.length + ':' + ends[0].x + ',' + ends[0].z + ':' + ends[ends.length - 1].x;
+        // A real course's paths and fields share the texture (scenery.js).
+        var sc = hole.scenery && G3.scenery ? hole.scenery : null;
+        var key = (sc ? 's' : '') + discs.length + ':' + sands.length + ':' + ends[0].x + ',' + ends[0].z + ':' + ends[ends.length - 1].x;
         if (DW.fwyEdge.key !== key) {
             var pad = FWY_FILLET + FWY_FEATHER + FWY_CELL, x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
             discs.concat(sands).forEach(function (p) {
                 x0 = Math.min(x0, p.x - pad); z0 = Math.min(z0, p.z - pad);
                 x1 = Math.max(x1, p.x + p.w + pad); z1 = Math.max(z1, p.z + p.d + pad);
             });
+            if (sc) { x0 = Math.min(x0, 0); z0 = Math.min(z0, 0); x1 = Math.max(x1, sc.w); z1 = Math.max(z1, sc.d); }
             var nx = Math.min(2048, Math.ceil((x1 - x0) / FWY_CELL) + 1);
             var nz = Math.min(2048, Math.ceil((z1 - z0) / FWY_CELL) + 1);
             var cx = (x1 - x0) / (nx - 1), cz = (z1 - z0) / (nz - 1);
@@ -244,6 +248,20 @@
                 rgba[n * 4] = Math.round(v * 255);
                 rgba[n * 4 + 1] = Math.round(255 * Math.min(1, Math.max(0, 0.5 + sd[n] / (2 * SAND_RANGE))));
                 rgba[n * 4 + 3] = 255;
+            }
+            if (sc) {
+                // Mown ground stays mown: a path stops where a fairway, a
+                // tee or a bunker starts.
+                var bare = new Uint8Array(nx * nz);
+                sc.tees.forEach(function (q) {
+                    var m = q.r + 0.1;
+                    for (var j = Math.max(0, Math.floor((q.z - m - z0) / cz)); j < nz && z0 + j * cz < q.z + m; j++) {
+                        for (var i = Math.max(0, Math.floor((q.x - m - x0) / cx)); i < nx && x0 + i * cx < q.x + m; i++) {
+                            if (Math.hypot(x0 + i * cx - q.x, z0 + j * cz - q.z) < m) bare[j * nx + i] = 1;
+                        }
+                    }
+                });
+                G3.scenery.paint(sc, rgba, nx, nz, x0, z0, cx, cz, function (n) { return bare[n] || d[n] < 0.25 || sd[n] < 0.2; });
             }
             if (DW.fwyEdge.tex) DW.fwyEdge.tex.dispose();
             var tex = new THREE.DataTexture(rgba, nx, nz, THREE.RGBAFormat);
@@ -1810,6 +1828,7 @@
                         if (fx >= 0 && fx < fwyW && fz >= 0 && fz < fwyH) {
                             var fIdx = 4 * (fz * fwyW + fx);
                             if (fwyData[fIdx + 1] < 132) continue; // strict bunker sand exclusion (G < 0.518)
+                            if (fwyData[fIdx + 2] > 118) continue; // a path (scenery.js)
                             fwy = fwyData[fIdx] / 255;
                         }
                     }

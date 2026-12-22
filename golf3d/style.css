@@ -5112,6 +5112,21 @@ body.compact-ui .picker { padding-top: 52px; }
     font-weight: 700;
     letter-spacing: 0.04em;
 }
+/* Where a swing starts, and what one started elsewhere will do (game.js
+   `drawContact`): the clean patch round the strike line and "low shot" a
+   quarter down while the pad waits, and the word for the press once it is on. */
+.sw-start { fill: rgba(156, 191, 110, 0.38); stroke: rgba(190, 220, 140, 1); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.sw-low, .sw-contact {
+    fill: var(--gold);
+    paint-order: stroke;
+    stroke: rgba(18, 20, 14, 0.75);
+    stroke-width: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+.sw-contact { font-size: 17px; stroke-width: 4px; }
+.sw-contact.bad { fill: var(--over); }
 .sw-cone { fill: rgba(156, 191, 110, 0.22); stroke: rgba(156, 191, 110, 0.7); stroke-width: 1; }
 .sw-trail {
     fill: none;
@@ -9033,7 +9048,8 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
     .topbar-menu { width: min(27.5rem, calc(100vw - 18px)); }
     .swipe { width: min(44%, 360px); }
     .swipe-cue { top: 46px; }
-    .sw-tick-label, .sw-spin-label { font-size: 14px; }
+    .sw-tick-label, .sw-spin-label, .sw-low { font-size: 14px; }
+    .sw-contact { font-size: 21px; }
     .sb-word { font-size: 12px; }
     body.compact-ui .viewctl { top: 64px; width: min(400px, calc(100% - 24px)); }
     body.compact-ui .hole-card,

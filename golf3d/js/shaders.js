@@ -838,13 +838,51 @@
     var SAND_TEST = function (pos) {
         return [
             '#ifdef SAND_CUT',
+            '  vec4 scFm = vec4(0.0, 1.0, 0.0, 1.0);',
             '  if (fwyBox.z > 0.0) {',
             '    vec2 sq = (' + pos + '.xz - fwyBox.xy) * fwyBox.zw;',
-            '    if (sq.x > 0.0 && sq.x < 1.0 && sq.y > 0.0 && sq.y < 1.0 && texture2D(fwyMap, sq).g < 0.5) discard;',
+            '    if (sq.x > 0.0 && sq.x < 1.0 && sq.y > 0.0 && sq.y < 1.0) scFm = texture2D(fwyMap, sq);',
+            '    if (scFm.g < 0.5) discard;',
             '  }',
             '#endif'
         ].join('\n');
     };
+    /* A real course's paths, roads and fields (js/scenery.js), painted off the
+       same sample. B is the path's distance field, over 0.5 on it, and 0.3 is
+       a field; A is what it is made of, asphalt (0) to gravel (0.5). The ramp
+       up to a path's edge crosses the field's value, which leaves a dry verge
+       beside it, as there is. */
+    var PATH_GLSL = function (pos) {
+        return [
+            '  float scPath = smoothstep(0.44, 0.56, scFm.b);',
+            '  float scDry = smoothstep(0.04, 0.28, scFm.b) * (scFm.a > 0.75 ? 1.0 : 0.3);',
+            '  vec2 scC = floor(' + pos + '.xz * 26.0);',
+            '  float scN = fract(sin(dot(scC, vec2(12.9898, 78.233))) * 43758.5453);',
+            '  vec3 scCol = mix(vec3(0.245, 0.238, 0.222), vec3(0.47, 0.405, 0.315), clamp(scFm.a * 2.0, 0.0, 1.0)) * (0.9 + 0.2 * scN);'
+        ].join('\n');
+    };
+    // On the ground itself, where the grass has been taken off it.
+    var PATH_GROUND = [
+        '#ifdef SAND_CUT',
+        '  if (scFm.b > 0.02) {',
+        PATH_GLSL('vCupW'),
+        '    diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), scCol, scPath);',
+        '  }',
+        '#endif',
+        '#include <alphatest_fragment>'
+    ].join('\n');
+    /* In the grass: none on a path near the eye, so its ground shows. Far off
+       the layers have closed into a mat that would hide a three metre path in
+       23 cm of rough from any low seat, so there the mat takes its colour. */
+    var PATH_TURF = [
+        '#ifdef SAND_CUT',
+        '  if (scFm.b > 0.02) {',
+        PATH_GLSL('vTurf'),
+        '    if (scPath > 0.5 && solid < 0.4) discard;',
+        '    diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), scCol, scPath);',
+        '  }',
+        '#endif'
+    ].join('\n');
     var CUP_FS_HEAD = 'varying vec3 vCupW;\nuniform vec4 cupHole;\n#define CUP_GROW 1.08   // not 0.99: a pale ring of bare ground showed between the cut and the liner\n' +
         '#ifdef SAND_CUT\nuniform sampler2D fwyMap;\nuniform vec4 fwyBox;\n#endif\n';
     var CUP_FS_BODY = CUP_TEST('vCupW') + '\n' + SAND_TEST('vCupW');
@@ -1088,6 +1126,7 @@
         '  }',
         // No blade over a Home Turf bunker (SAND_TEST).
         SAND_TEST('vTurf'),
+        PATH_TURF,
         /* The ball's track (render.js → trackBall): the blades along the
            line it rolled are pressed down — to a third of their height under
            its middle, back to full at the edge of a band a little wider than
@@ -2709,7 +2748,7 @@
         CUP_VS_BODY: CUP_VS_BODY,
         CUP_FS_HEAD: RIM_FS + CUP_FS_HEAD,
         RIM_TINT: RIM_TINT,
-        CUP_FS_BODY: CUP_FS_BODY,
+        PATH_GROUND: PATH_GROUND, CUP_FS_BODY: CUP_FS_BODY,
         cupTest: CUP_TEST,
         SUR_VS_HEAD: SUR_VS_HEAD,
         SUR_VS_BODY: SUR_VS_BODY,

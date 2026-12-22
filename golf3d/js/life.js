@@ -447,6 +447,15 @@ window.G3 = window.G3 || {};
             b.add(T.post, 0xb6241b, it.x, g.y + 0.078, it.z, 0.080, 0.009, 0.080);
             return;
         }
+        if (hole.scenery && /^(landeryd|vesterby)/.test((hole.estate && hole.estate.course) || '')) {
+            // Landeryd's: a low dark plate, bent down the middle, with the
+            // club's white mark and a yellow bar for the tee.
+            var ly = it.at ? Math.atan2(it.at.ux, it.at.uz) : Math.atan2(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z);
+            b.add(T.box, 0x141b2b, it.x, g.y + 0.09, it.z, 0.13, 0.17, 0.03, ly, -0.15);
+            b.add(T.box, 0xe9e7df, it.x - Math.sin(ly) * 0.017, g.y + 0.115, it.z - Math.cos(ly) * 0.017, 0.03, 0.07, 0.012, ly, -0.15);
+            b.add(T.box, 0xd9a92c, it.x - Math.sin(ly) * 0.019, g.y + 0.045, it.z - Math.cos(ly) * 0.019, 0.1, 0.018, 0.012, ly, -0.15);
+            return;
+        }
         if (it.variant === 4) {
             // Both wooden cutouts face down the hole. The highest point
             // is the shoulder sphere at 0.24 + 0.045 in model coordinates.

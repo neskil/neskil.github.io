@@ -808,7 +808,7 @@
                 Math.min(1, (g[2] + (0.35 - g[2]) * straw) * k)];
     }
 
-    var SOIL = [0.36, 0.26, 0.16], DUST = [0.72, 0.66, 0.55], WATER = [0.86, 0.94, 1.0],
+    var SOIL = [0.36, 0.26, 0.16], MUD = [0.24, 0.16, 0.09], DUST = [0.72, 0.66, 0.55], WATER = [0.86, 0.94, 1.0],
         FOAM = [0.96, 0.98, 1.0], WOOD = [0.66, 0.48, 0.30], FROST = [0.85, 0.95, 1.0],
         ASH = [0.32, 0.30, 0.29], SMOKE = [0.22, 0.20, 0.20];
 
@@ -1065,6 +1065,26 @@
         return false;
     }
 
+    /* A duff: the club is in the ground before it gets to the ball, and most
+       of the shot is earth. Up as much as forward, behind the ball, and the
+       turf stays open. Off sand the blast is the same thing already. */
+    function mud(hole, x, y, z, yaw, frac, kind) {
+        if (kind === 'sand' || kind === 'wood' || kind === 'ice') return;
+        // Thrown over life size on a real course, or there is nothing to see from behind them.
+        at(Math.max(0.3, fxK(hole)), x, y, z);
+        var dx = Math.sin(yaw), dz = Math.cos(yaw), sx = dz, sz = -dx, f = 0.45 + 0.55 * Math.min(1, frac), i;
+        for (i = 0; i < Math.round(26 + 40 * f); i++) {
+            var sp = rnd(0.3, 2.4) * f, across = rnd(-0.8, 0.8) * f, big = i < 5;
+            spawn(x - dx * 0.10 + sx * rnd(-0.08, 0.08), y + 0.03, z - dz * 0.10 + sz * rnd(-0.08, 0.08),
+                dx * sp + sx * across, rnd(2.0, 5.2) * f, dz * sp + sz * across,
+                { type: CHIP, size: big ? rnd(0.07, 0.11) : rnd(0.02, 0.05), life: rnd(1.0, 1.7),
+                  col: i % 7 === 0 ? grassCol(true) : MUD, tone: 0.3, grav: 12, floor: y });
+        }
+        var r = G3.ballR(hole);
+        soil(hole, x - dx * r * 2.2, z - dz * r * 2.2, r * 1.3, dx, dz, 2.0);
+        mark(hole, x - dx * r * 2.2, z - dz * r * 2.2, r * 1.2, dx, dz, 1.9, true);
+    }
+
     /* A ball into a rail hard enough to hear: a knock of dust off the paint. */
     function knock(x, y, z, speed) {
         if (speed < 4) return;
@@ -1237,6 +1257,7 @@
         splash: splash,
         lava: lava,
         strike: strike,
+        mud: mud,
         knock: knock,
         dropMark: dropMark,
         clear: clear,

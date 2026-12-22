@@ -1047,6 +1047,7 @@
     // Östergötland: mixed country round Linköping, pine and spruce on the
     // rock and broadleaf on the plain.
     G3.THEMES.ostgota = from('nordic', {
+        fullCrown: true,
         sky: [0x5f9bd6, 0xdfeaf0], fog: 0xdfeaf0,
         grass: ['#6fa84c', '#619a42'], rough: '#6f8442',
         leaf: [0x365f30, 0x477338, 0x5c8743],
