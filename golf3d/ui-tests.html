@@ -698,8 +698,6 @@
                 return '';
             };
             var probes = [
-                ['#shop-grid', '<button type="button" class="ball-card"><canvas class="bc-swatch" width="116" height="116"></canvas></button>', 'canvas'],
-                ['#shop-grid', '<button type="button" class="ball-card"><canvas class="bc-swatch bc-cele" width="140" height="116"></canvas></button>', 'canvas'],
                 ['#ach-list', '<li><div class="ach-item"><canvas width="116" height="116"></canvas></div></li>', 'canvas'],
                 ['#menu .modal-inner', '<div class="ml-item"><canvas class="ml-plan"></canvas></div>', 'canvas']
             ];
@@ -721,8 +719,8 @@
                 var why = el ? panY(el, el.closest('.modal')) : id + ' is missing';
                 if (why) deadPics.push('#' + id + ' (stopped by ' + why + ')');
             });
-            assert('every picture in a scrolling panel lets a vertical swipe scroll it (the shop\'s cards, its previews, the maps list, the achievements)',
-                deadPics.length === 0 && probes.length === 4, deadPics.join('; '));
+            assert('every picture in a scrolling panel lets a vertical swipe scroll it (the shop\'s pictures, the maps list, the achievements)',
+                deadPics.length === 0 && probes.length === 2, deadPics.join('; '));
             assert('and the board itself still takes every touch for the game',
                 win.getComputedStyle(doc.getElementById('board')).touchAction === 'none');
 
@@ -740,51 +738,34 @@
             }
 
             var shopModal = doc.getElementById('ball-shop');
-            var catsWrap = doc.getElementById('shop-cats');
-            var gridWrap = doc.getElementById('shop-grid');
-            if (shopModal && catsWrap && gridWrap) {
+            if (shopModal) {
                 shopModal.classList.add('show');
                 [false, true].forEach(function (isOn) {
-                    var cBtn = doc.createElement('button');
-                    cBtn.type = 'button';
-                    cBtn.className = 'shop-cat' + (isOn ? ' on' : '');
-                    cBtn.textContent = isOn ? 'Shader FX' : 'Tour';
-                    catsWrap.appendChild(cBtn);
-                    var cs = win.getComputedStyle(cBtn);
-                    var ratio = contrast(parseColor(cs.color), effectiveBg(cBtn));
-                    assert('Pro Shop category tab clears ' + CONTRAST + ':1 when ' + (isOn ? 'selected' : 'idle'),
+                    var tab = shopModal.querySelectorAll('.shop-tab')[isOn ? 0 : 1];
+                    tab.classList.toggle('on', isOn);
+                    var ratio = contrast(parseColor(win.getComputedStyle(tab).color), effectiveBg(tab));
+                    assert('Pro Shop tab clears ' + CONTRAST + ':1 when ' + (isOn ? 'selected' : 'idle'),
                         ratio >= CONTRAST, ratio.toFixed(2) + ':1');
-                    catsWrap.removeChild(cBtn);
                 });
 
                 var actBtn = doc.getElementById('shop-d-action');
                 actBtn.className = 'shop-action buy';
-                actBtn.textContent = 'Unlock & Equip (★ 14)';
+                actBtn.textContent = 'Buy for ★ 14';
                 var aCs = win.getComputedStyle(actBtn);
                 var aRatio = contrast(parseColor(aCs.color), effectiveBg(actBtn));
                 assert('Pro Shop primary buy CTA clears ' + CONTRAST + ':1',
                     aRatio >= CONTRAST, aRatio.toFixed(2) + ':1');
 
-                // Probe a representative card + status pills and confirm zero overflow at 412px
-                var sampleCard = doc.createElement('button');
-                sampleCard.type = 'button';
-                sampleCard.className = 'ball-card inspecting';
-                sampleCard.innerHTML = '<span class="bc-badge">Shader FX</span>' +
-                    '<canvas class="bc-swatch" width="116" height="116"></canvas>' +
-                    '<span class="bc-name">Crystal Glass</span>' +
-                    '<span class="bc-status buyable">★ 42</span>';
-                gridWrap.appendChild(sampleCard);
-                var stEl = sampleCard.querySelector('.bc-status');
-                var stCs = win.getComputedStyle(stEl);
-                var stRatio = contrast(parseColor(stCs.color), effectiveBg(stEl));
-                assert('Pro Shop buyable star pill clears ' + CONTRAST + ':1',
-                    stRatio >= CONTRAST, stRatio.toFixed(2) + ':1');
-                gridWrap.removeChild(sampleCard);
-
                 var shopInner = shopModal.querySelector('.modal-inner');
                 var sRect = shopInner.getBoundingClientRect();
                 assert('Pro Shop dialog fits inside ' + w + 'px phone viewport without clipping',
                     sRect.width <= w + 1, Math.round(sRect.width) + 'px');
+                /* One screen, one button (the owner: "Too many buttons and up
+                   and down"): nothing to scroll to, and the button in sight. */
+                var aRect = actBtn.getBoundingClientRect();
+                assert('the Pro Shop needs no scrolling on a phone, and its one button is on screen',
+                    shopInner.scrollHeight <= shopInner.clientHeight + 1 && aRect.bottom <= win.innerHeight && aRect.height >= 44,
+                    shopInner.scrollHeight + ' in ' + shopInner.clientHeight + ', button ends at ' + Math.round(aRect.bottom));
 
                 var devBar = doc.getElementById('shop-dev-bar');
                 var devUnlockBtn = doc.getElementById('shop-dev-unlock-all');

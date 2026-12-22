@@ -58,6 +58,7 @@ window.G3 = window.G3 || {};
                 `hueAlong` for one that walks the spectrum along the way)
          alpha, spread (u/s, random), inherit (share of the ball's velocity),
          grav   u/s², down positive (smoke rises on a negative one), drag 1/s
+         bright (a hued one keeps its colour), blink (a slow twinkle),
          twinkle, floor (stops on the ground it was dropped on), helix,
          scatter (u off the line at birth, at random), and
          minSec: a floor under the rate, so a slow putt still smokes */
@@ -97,6 +98,42 @@ window.G3 = window.G3 || {};
                   hueAlong: 0.035, alpha: 0.8, spread: 0.2, inherit: 0, grav: 0, drag: 0, minSec: 20 },
                 { rate: 0.45, add: true, life: [0.35, 0.7], size: [0.55, 0.8], grow: 0.3,
                   hue: true, alpha: 1, spread: 4.5, inherit: 0.1, grav: 18, drag: 1.5 }
+            ]
+        },
+        'trail-blossom': {
+            width: 0.75, life: 0.5,
+            tint: function (f, t, s, o) { return set3(o, 1.0, 0.5 + 0.35 * f, 0.68 + 0.22 * f); },
+            emit: [
+                // Petals: thrown wide, slowed at once, and a long way down.
+                { rate: 0.9, add: false, life: [1.3, 2.2], size: [0.55, 0.95], grow: 0.8,
+                  c0: [1.0, 0.74, 0.84], c1: [0.97, 0.52, 0.7], alpha: 1, spread: 5.5, inherit: 0.1,
+                  grav: 5, drag: 2.4, floor: true, minSec: 9, white: 0.15, scatter: 0.6 },
+                { rate: 0.9, add: true, life: [0.25, 0.4], size: [1.3, 1.7], grow: 0.4,
+                  c0: [1.0, 0.55, 0.75], c1: [0.8, 0.3, 0.5], alpha: 0.4, spread: 0.3, inherit: 0,
+                  grav: 0, drag: 0, minSec: 14 }
+            ]
+        },
+        'trail-party': {
+            width: 0.6, life: 0.35,
+            tint: function (f, t, s, o) { return hsv(Math.floor(s * 14) * 0.19, 0.75, 1.0, o); },
+            emit: [
+                { rate: 1.9, add: false, life: [1.0, 1.7], size: [0.45, 0.75], grow: 0.9,
+                  hue: true, bright: true, alpha: 1, spread: 9, inherit: 0.16, grav: 15, drag: 2.0, floor: true, minSec: 14 },
+                { rate: 0.4, add: true, life: [0.25, 0.5], size: [0.5, 0.8], grow: 0.4,
+                  hue: true, alpha: 1, spread: 6, inherit: 0.1, grav: 6, drag: 1.5, twinkle: true }
+            ]
+        },
+        'trail-fireflies': {
+            width: 0.4, life: 0.4,
+            tint: function (f, t, s, o) { return set3(o, 0.6 + 0.2 * f, 0.9, 0.25); },
+            emit: [
+                // Each is a small hot light and, dimmer, the glow round it.
+                { rate: 0.8, add: true, life: [1.6, 2.9], size: [0.6, 0.9], grow: 0.7,
+                  c0: [0.95, 1.0, 0.5], c1: [0.6, 1.0, 0.15], alpha: 1, spread: 3.6, inherit: 0.05,
+                  grav: -0.7, drag: 1.1, blink: true, minSec: 7, scatter: 0.9 },
+                { rate: 0.55, add: true, life: [1.2, 2.4], size: [2.0, 3.0], grow: 0.8,
+                  c0: [0.45, 0.75, 0.12], c1: [0.25, 0.55, 0.05], alpha: 0.4, spread: 2.6, inherit: 0.05,
+                  grav: -0.5, drag: 1.1, blink: true, minSec: 5 }
             ]
         },
         'trail-slime': {
@@ -220,14 +257,14 @@ window.G3 = window.G3 || {};
             age: -(e.delay || 0), life: range(fx, e.life), u: u,
             s0: range(fx, e.size), add: !!e.add, soft: !!e.soft,
             grav: e.grav || 0, drag: e.drag || 0, a: e.alpha === undefined ? 1 : e.alpha,
-            tw: e.twinkle ? rnd(fx) * 6.283 : -1,
+            tw: e.twinkle || e.blink ? rnd(fx) * 6.283 : -1, slow: !!e.blink,
             floor: e.floor && floor !== null && floor !== undefined ? floor : null,
             ox: x, oy: y, oz: z, os: 0, or: 1, og: 1, ob: 1, oa: 0
         };
         p.s1 = p.s0 * (e.grow === undefined ? 1 : e.grow);
         if (e.hue || e.hueAlong) {
             var h = hsv(e.hueAlong ? dist * e.hueAlong : rnd(fx), 0.8, 1, [0, 0, 0]);
-            p.c0 = h; p.c1 = [h[0] * 0.6, h[1] * 0.6, h[2] * 0.6];
+            p.c0 = h; p.c1 = e.bright ? h : [h[0] * 0.6, h[1] * 0.6, h[2] * 0.6];
         } else {
             p.c0 = e.c0 || [1, 1, 1]; p.c1 = e.c1 || p.c0;
             if (e.white && rnd(fx) < e.white) { p.c0 = [1, 1, 1]; p.c1 = [0.85, 0.9, 1]; }
@@ -304,7 +341,7 @@ window.G3 = window.G3 || {};
             }
             var k = p.age / p.life;
             var fade = Math.min(1, p.age * 12) * (k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4);
-            if (p.tw >= 0) fade *= 0.55 + 0.45 * Math.sin(p.age * 26 + p.tw);
+            if (p.tw >= 0) fade *= p.slow ? 0.5 + 0.5 * Math.sin(p.age * 5 + p.tw) : 0.55 + 0.45 * Math.sin(p.age * 26 + p.tw);
             p.ox = p.x; p.oy = p.y; p.oz = p.z;
             p.os = (p.s0 + (p.s1 - p.s0) * k) * p.u;
             p.or = p.c0[0] + (p.c1[0] - p.c0[0]) * k;
