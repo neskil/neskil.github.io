@@ -978,3 +978,33 @@ wooded island in the eleventh's water (traced as a ring).
 - 15 is a five on the card and a four in OSM (`par` in the recipe).
 - Three of OSM's bunkers have been grassed over.
 - The pay and play nine beside it is only ground and sand here.
+
+## Vårdsbergs GK (quality 2)
+
+Nine holes on the plain east of Linköping (58.41, 15.75), par 34. OSM has
+everything but whole hole lines: at each dogleg it has a stub from every tee
+and a shared rest, joined in `trace-kit/vardsberg/make-trace.py`. Its sand is
+within a metre of the 2025-06-22 photo.
+
+- Built against the card (tee 46, metres): 217/221, 311/333, 445/447, 140/143, 355/349, 161/156, 160/171, 435/431, 111/108.
+- 7's back tee is on the road's verge, so the hole starts a few metres in.
+- Two of OSM's bunkers are grass now.
+- No rating was found: `handicap.js` has an estimate from the length.
+
+## Omberg Golf Resort (quality 2)
+
+By Vättern south of Omberg (58.257, 14.626), par 71. OSM has greens, tees and
+half the sand; the routing, the third green, most fairways, the ponds and the
+shore are `trace-kit/omberg/make-trace.py`, off the 2025-06-14 photo. Laser
+22c009 (2022-03-13).
+
+- Built against the card (yellow, metres): 313/321, 278/281, 370/371, 332/336, 155/156, 359/349, 327/333, 491/492, 120/121, 349/344, 159/159, 334/344, 121/121, 558/548, 140/144, 446/446, 399/406, 473/475.
+- Vättern is laid as level tiles along the west edge, some 15 m below 14's
+  green.
+- Tees cluster round the seventh green: 8, 16 and 18 start within 40 m of each
+  other. The lengths settled which is which.
+- The green between 6 and 8, the one by the range and the three beside the
+  machine shed are practice greens, left as ground.
+- No rating was found: `handicap.js` has an estimate.
+- From these two on the bake drops trees that stand on a roof in OSM (the
+  laser takes a roof for a crown).

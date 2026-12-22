@@ -42,6 +42,8 @@
     <script src="js/club-linkoping.js"></script>
     <script src="js/club-vesterby.js"></script>
     <script src="js/club-vreta.js"></script>
+    <script src="js/club-vardsberg.js"></script>
+    <script src="js/club-omberg.js"></script>
     <script src="js/portals.js"></script>
     <script src="js/portal-worlds.js"></script>
     <script src="js/endless.js"></script>
@@ -1381,8 +1383,8 @@
 
         section('Course data');
         (function () {
-            assert('forty-six courses', G3.COURSES.length === 46);
-            assert('339 holes in total', ALL.length === 339);
+            assert('forty-nine courses', G3.COURSES.length === 49);
+            assert('366 holes in total', ALL.length === 366);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 

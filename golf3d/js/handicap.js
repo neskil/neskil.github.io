@@ -36,6 +36,9 @@
         linkoping: { cr: 69.5, slope: 124, par: 71 },    // yellow
         vesterby: { cr: 71, slope: 125, par: 71, est: true },    // from the white tee's 73.1 / 129
         vreta: { cr: 71.3, slope: 137, par: 72 },        // yellow
+        // No rating found for these two: set from their length beside the others.
+        vardsberg: { cr: 64.5, slope: 113, par: 68, est: true },
+        omberg: { cr: 70, slope: 125, par: 71, est: true },
         sonnertorp: { cr: 69.6, slope: 122, par: 72 },   // tee 54, its twelve holes as 18
         sveg: { cr: 68.2, slope: 108, par: 72, est: true }
     };

@@ -204,8 +204,8 @@ Swedish ones.
 | Landeryds GK (Masters, Classic, Vesterby) | Östergötland | the owner's ask (2026-12-22), Linköping; Masters hosted the Nordea Masters | Masters and Vesterby hole by hole; Classic only its ponds, traced from the photo | **All three at 2** (REAL-COURSES.md) |
 | Linköpings GK | Östergötland | the owner's ask, the other Linköping courses | hole by hole | **2** |
 | Vreta Kloster GK | Östergötland | the same | holes, greens and sand, no fairways: traced | **2** |
-| Vårdsbergs GK | Östergötland | the same, nine holes | hole lines split at the doglegs | next, traced |
-| Omberg Golf Resort | Östergötland | the owner has played it (5 rounds), Ödeshög by Lake Vättern; asked for again 2026-12-22 | 23 greens, 57 tees, 30 bunkers, 9 fairways, no hole lines | after Vårdsberg, lines traced |
+| Vårdsbergs GK | Östergötland | the same, nine holes | hole lines split at the doglegs: joined | **2** |
+| Omberg Golf Resort | Östergötland | the owner has played it (5 rounds), Ödeshög by Lake Vättern; asked for again 2026-12-22 | 23 greens, 57 tees, 30 bunkers, 9 fairways, no hole lines: traced | **2** |
 | Åda Golf & Country Club | Södermanland | the owner has played it (4 rounds), Trosa | check | next batch |
 | Vidbynäs GK, South course | Stockholm (Nykvarn) | the owner has played it (4 rounds) | check | next batch |
 | Göteborgs GK (Hovås) | Västra Götaland | the oldest club, rock and sea | check | next batch |
