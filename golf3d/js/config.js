@@ -2042,7 +2042,7 @@ G3.CONFIG.REAL_PUTT = { LINE: 1 / 6, MIN_POWER: 0.4 };
 G3.CONFIG.GREEN_READ_REAL = 0.16;
 /* The dots that run downhill along that grid: speed in m/s is MIN + GAIN x
    the slope along the line, up to MAX, and one passes a point every PERIOD s. */
-G3.CONFIG.GREEN_DOTS = { MIN: 0.2, GAIN: 5, MAX: 0.5, PERIOD: 4 };
+G3.CONFIG.GREEN_DOTS = { MIN: 0.12, GAIN: 7, MAX: 0.6, PERIOD: 5 };
 // How far back Home Turf's zoom goes, in metres: a camera tower behind the
 // player, not a view of the course from the air (render.js, the follow seat).
 G3.CONFIG.REAL_ZOOM_M = 30;

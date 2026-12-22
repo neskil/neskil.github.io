@@ -2278,7 +2278,9 @@
        tail glide downhill along a faint metre grid, which is drawn across flat
        areas too (the owner: the arrows "jerk alot", "dots that move along the
        grid instead for a more subtle view"). Each line shows its own share of
-       the fall, so dots fade out on lines that run level. Their speed follows
+       the fall, so dots fade out on lines that run level. Steeper ground is
+       faster, clearer and warmer, near-level ground barely there (the owner:
+       "even more subtle", with speed, transparency and colour saying where). Their speed follows
        the slope without the shear above because aFlow is the travel time along
        the line, summed on the CPU (render.js), and the shader only subtracts
        the clock from it. Speed times uTime would tear the dots apart. */
@@ -2307,7 +2309,7 @@
         'float ggDot(float ahead, float off, float ra, float ro) {',
         '  float head = 1.0 - smoothstep(0.6, 1.1, length(vec2(ahead / ra, off / ro)));',
         '  float tail = step(ahead, 0.0) * max(0.0, 1.0 + ahead / 0.32) * (1.0 - smoothstep(0.2, 0.8, off / ro));',
-        '  return max(head, 0.38 * tail);',
+        '  return max(head, 0.30 * tail);',
         '}',
         '#endif',
         'void main() {',
@@ -2323,15 +2325,16 @@
         '  vec2 off = abs(aCoord - lineId);',
         '  vec2 lines = (1.0 - smoothstep(vec2(0.0), vec2(1.1), off / aDeriv))',
         '             * (1.0 - smoothstep(vec2(0.06), vec2(0.18), aDeriv));',
-        '  float grid = 0.11 * max(lines.x, lines.y);',
+        '  float steep = smoothstep(0.005, 0.060, slopeMag);',
+        '  float grid = mix(0.06, 0.085, steep) * max(lines.x, lines.y);',
         '  vec2 fall = abs(vSlope);',
         '  vec2 gap = min(uDots.x + fall * uDots.y, vec2(uDots.z)) * uDots.w;',
         '  vec2 ahead = (fract(vFlow + lineId.yx * 0.618034 - uTime / uDots.w) - 0.5) * gap;',
-        '  vec2 rad = max(vec2(0.034), 1.25 * aDeriv);',
+        '  vec2 rad = max(vec2(0.024), 1.1 * aDeriv);',
         '  vec2 dots = vec2(ggDot(ahead.x, off.y, rad.x, rad.y), ggDot(ahead.y, off.x, rad.y, rad.x));',
         '  dots *= smoothstep(vec2(0.003), vec2(0.010), fall);',
         '  float dotA = max(dots.x, dots.y) * (1.0 - smoothstep(0.08, 0.20, max(aDeriv.x, aDeriv.y)));',
-        '  float arrowA = max(grid, dotA * mix(0.50, 0.72, smoothstep(0.01, 0.05, slopeMag)));',
+        '  float arrowA = max(grid, dotA * mix(0.25, 0.52, steep));',
         '#else',
         '  vec2 aCoord = gCoord / 3.0;',
         '  vec2 aDeriv = max(fwidth(aCoord), vec2(1e-4));',
@@ -2360,7 +2363,11 @@
         '  float distMask = 1.0 - smoothstep(uMaxDist * 0.48, uMaxDist, camDist);',
         '  float alpha = arrowA * cupMask * edgeMask * distMask * uAlpha;',
         '  if (alpha < 0.004) discard;',
+        '#ifdef REAL_GREEN',
+        '  vec3 col = mix(vec3(0.90, 0.95, 0.88), vec3(1.0, 0.70, 0.40), smoothstep(0.012, 0.075, slopeMag));',
+        '#else',
         '  vec3 col = mix(vec3(0.96, 0.97, 0.94), vec3(1.0, 0.62, 0.30), smoothstep(0.03, 0.11, slopeMag));',
+        '#endif',
         '  gl_FragColor = vec4(col, alpha);',
         '}'
     ].join('\n');
