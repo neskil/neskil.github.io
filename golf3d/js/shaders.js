@@ -43,6 +43,37 @@
         'varying vec3 vDir;' +
         'void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 
+    /* Value noise for anything drawn big: the turf's patches, the ground
+       beyond the course, the clouds.
+
+       Two neighbouring cells share an edge, and the noise only runs smoothly
+       across it if both work out the same number for the corners they share.
+       The usual one-line hash (`fract(p * 127.31)`, a dot, another `fract`)
+       blows a rounding error in the seventh digit up into the first, and a
+       phone's compiler is free to fold the `i + 1` of one cell differently
+       from the `i` of the next. On the owner's phone it did: Sveg 2's lichen
+       stopped dead on a straight line at x = 66.67, a cell edge of the widest
+       patches, where this box drew it soft (v1.437.1). So every number here
+       is a whole one, well under 2^24, which a float holds exactly however
+       the sums are ordered. The half added before the divide keeps the floor
+       off the boundary. It repeats every 151 cells. The four corners are one
+       vec4, so it costs about what four of the old hashes did. */
+    var LATTICE = [
+        'float latticeNoise(vec2 p){',
+        '  vec2 i = floor(p), f = p - i;',
+        '  f = f * f * (3.0 - 2.0 * f);',
+        '  i -= 151.0 * floor((i + 0.5) / 151.0);',
+        '  vec2 x = vec2(i.x, i.x + 1.0);',
+        '  x *= 18.0 * x + 70.0;',
+        '  x -= 151.0 * floor((x + 0.5) / 151.0);',
+        '  vec4 h = x.xyxy + vec4(i.y, i.y, i.y + 1.0, i.y + 1.0);',
+        '  h *= 11.0 * h + 2.0;',
+        '  h -= 151.0 * floor((h + 0.5) / 151.0);',
+        '  vec2 e = mix(h.xz, h.yw, f.x);',
+        '  return mix(e.x, e.y, f.y) / 150.0;',
+        '}'
+    ].join('\n');
+
     var SKY_FS = [
         'uniform vec3 top, bottom, fogColour, sunColour, cloudTop, cloudBase, sunDir;',
         'uniform float cover, sunI, sharp, hazeTop, starI;',
@@ -54,13 +85,8 @@
         '  p += dot(p, p + 45.32);',
         '  return fract(p.x * p.y);',
         '}',
-        'float vnoise(vec2 p){',
-        '  vec2 i = floor(p), f = fract(p);',
-        '  vec2 u = f * f * (3.0 - 2.0 * f);',
-        '  float a = hash21(i), b = hash21(i + vec2(1.0, 0.0));',
-        '  float c = hash21(i + vec2(0.0, 1.0)), d = hash21(i + vec2(1.0, 1.0));',
-        '  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);',
-        '}',
+        LATTICE,
+        'float vnoise(vec2 p){ return latticeNoise(p); }',
         /* Five octaves, with the fine ones faded out towards the horizon.
            The projection below stretches the cloud sheet without limit as the
            ray flattens, so by the horizon a single pixel spans several periods
@@ -843,18 +869,8 @@
         'uniform vec3 fwyTint;',
         'const float LOD_NEAR = ' + TURF_LOD.near.toFixed(4) + ';',
         'const float LOD_FAR = ' + TURF_LOD.far.toFixed(4) + ';',
-        'float turfHash(vec2 p){',
-        '  p = fract(p * vec2(127.31, 311.7));',
-        '  p += dot(p, p + 34.21);',
-        '  return fract(p.x * p.y);',
-        '}',
-        'float turfNoise(vec2 p){',
-        '  vec2 i = floor(p), f = fract(p);',
-        '  f = f * f * (3.0 - 2.0 * f);',
-        '  float a = turfHash(i), b = turfHash(i + vec2(1.0, 0.0));',
-        '  float c = turfHash(i + vec2(0.0, 1.0)), d = turfHash(i + vec2(1.0, 1.0));',
-        '  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);',
-        '}',
+        LATTICE,
+        'float turfNoise(vec2 p){ return latticeNoise(p); }',
         ''
     ].join('\n');
 
@@ -935,8 +951,13 @@
         '      vec3 meadow = diffuseColor.rgb * mix(vec3(0.94, 1.02, 0.88), vec3(1.08, 1.02, 0.85), bMacro * 0.6 + bPatch * 0.4);',
         '      float duff = smoothstep(0.46, 0.80, bMacro * 0.62 + bFine * 0.38);',
         '      vec3 pineFloor = diffuseColor.rgb * mix(vec3(0.84, 0.88, 0.72), vec3(0.82, 0.64, 0.46), duff);',
-        '      float lich = smoothstep(0.58, 0.78, bPatch * 0.50 + bFine * 0.34 + (1.0 - bMacro) * 0.16);',
-        '      pineFloor = mix(pineFloor, vec3(0.78, 0.80, 0.70), lich * 0.50);',
+        // Lichen grows in cushions among the moss, not as a sheet: two finer
+        // noises break it up, and it is grey-green, a step up from the moss.
+        // At (0.78, 0.80, 0.70) it read as snow or bare rock (the owner,
+        // v1.437.1: "should it be that white?").
+        '      float bTuft = turfNoise(vTurf.xz * 2.3 + vec2(5.1, 2.7));',
+        '      float lich = smoothstep(0.54, 0.76, bPatch * 0.38 + bFine * 0.30 + bTuft * 0.20 + (1.0 - bMacro) * 0.12);',
+        '      pineFloor = mix(pineFloor, vec3(0.47, 0.51, 0.35), lich * 0.46);',
         '      pineFloor *= 0.86 + 0.24 * bFine;',
         '      diffuseColor.rgb = mix(mix(meadow, pineFloor, pineZ), diffuseColor.rgb * dryTint, fwy);',
         '    }',
@@ -1127,18 +1148,8 @@
 
     var SUR_FS_HEAD = [
         'varying vec3 vSur;',
-        'float surHash(vec2 p){',
-        '  p = fract(p * vec2(211.17, 97.43));',
-        '  p += dot(p, p + 27.83);',
-        '  return fract(p.x * p.y);',
-        '}',
-        'float surNoise(vec2 p){',
-        '  vec2 i = floor(p), f = fract(p);',
-        '  f = f * f * (3.0 - 2.0 * f);',
-        '  float a = surHash(i), b = surHash(i + vec2(1.0, 0.0));',
-        '  float c = surHash(i + vec2(0.0, 1.0)), d = surHash(i + vec2(1.0, 1.0));',
-        '  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);',
-        '}',
+        LATTICE,
+        'float surNoise(vec2 p){ return latticeNoise(p); }',
         ''
     ].join('\n');
 
