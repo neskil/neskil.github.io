@@ -8556,6 +8556,14 @@ water never sets either and draws exactly as before (`shader-tests.html` →
   other) on the shallow bed in sun, and flecks of foam carried downstream on a
   burn, long along the line and thin across it.
 
+**Its pace** (2026-12-22, the owner: "the water here is moving way to quick").
+The shader's clock is `R.waterClock`, not the game's: each scale runs it at
+its own rate (`SIZES.water` in config.js: 0.7 on a lane, 0.4 on the long game,
+0.35 on a real course, where a unit is 5.5 m and the old rate sent a brook past
+at four metres a second), and wind hurries it only a little. Rain divides that
+rate back out, so its rings keep their own time. The rings off a splash are
+`groundfx.ring`, spread over about five seconds and nearly evenly (`ease`).
+
 ### Light
 
 Three lights, and the weather sets all three. The sun changes most — an
