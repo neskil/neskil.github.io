@@ -66,6 +66,10 @@ keyed `1:<id>`.
 - `RELEASED MAPS` lines rate holes already in the game (`released:<course>:<n>`
   is `courseById(course).holes[n]`, e.g. `world-maelstrom:0`): treat them as
   bug reports and design notes on those holes, the way HANDOFF.md's list is.
+  Since v1.472.0 a line ends `on v1.x` (the build it was scored on), or `rated
+  before the rework in v1.x`: that score is of a hole that is gone, so it is
+  history, not a request. `REWORKED` in `js/forge.js` decides it, and every
+  rework adds its line there.
 - `(older)` lines are earlier batches still in their browser.
 - Lines may end with play stats (`played 3 · best 2 (-1) · avg 2.7 · gave up 1 ·
   cards 4,2,x`): what they actually scored there, across every play.

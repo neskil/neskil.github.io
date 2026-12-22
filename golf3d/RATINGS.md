@@ -80,8 +80,9 @@ piece of work.
    very fun! A new way to play golf." Hoodoo Bend has no scores yet, but it is
    the course the owner has praised most plainly for how it plays. **Next:**
    the owner is playing through every map and will paste new ratings and
-   comments. Mini and long holes are reworked from those, worst first, each
-   with one new thing to do; no layouts are reworked before they arrive.
+   comments. Those come first. Until they arrive the queue is worked from the
+   old ones, worst first (the owner, the same day: "Keep track of what
+   is fixed and reset what we can review as you fix as well"), each hole with one new thing to do.
    Read the comment on what made a hole fun or dull before its score.
 1. **Too easy is the most common note.** It is said outright on 11 holes
    (Two Valleys, The Knuckles, Three Doors Down, The Dish, The Line, The
@@ -148,6 +149,24 @@ piece of work.
    dominoes, which should fall "when you land on the green"); a finish with
    some drama ("some effect when ball is swallowed by hole", Three-Body).
 
+## Where it stands (2026-12-22, v1.472.0)
+
+**Ready to review**: every hole in `REWORKED` (`js/forge.js`). That table is
+the one list: the game shows it as ☰ → Dev menu → To review, sets the old
+score aside (kept beside the new one) and asks again when the hole is played.
+A hole drops off it on the phone when it is scored. Never repeat the list here.
+
+**Left to do**, worst first (score):
+
+- 2: The Nave (camera), The Rain Pond (longer, natural water)
+- 3: Slack Water (moves with the camera; The Maelstrom, 7, has the same fault),
+  Pendulum (a real clock pendulum, a jump timed twice)
+- 4: Loop and Rink (makes no sense), Wool on the Thorn (hill outlines)
+- 5: The Bend, Midnight (visuals), Bumper City, Île Flottante
+- 6: Island Green, The Slingshots, The Flippers, Jackpot
+- 7: Magna Save, The Drop, Aurora Drift
+- 9: The Carousel (clock theme, edges), The Cannon (its ace is unclear)
+
 ## The polish queue (released holes, worst first)
 
 Work from the top. **Keep** = what the owner's note says works and must stay.
@@ -172,7 +191,7 @@ later copy, and its new score moves it in the queue.
 | 14 | The Nave (`world-nave:0`) | 2 | camera is broken | — | open — the follow seat has no test against the world's own meshes (HANDOFF → The Nave); needs a seat that pulls in when the world's depth is nearer than the ball |
 | 15 | The Rain Pond (`world-savanna:0`) | 2 | longer; water looks off, natural look not an overlay | — | open |
 | 16 | Half Moon (`halfmoon:0`) | 3 | course too uniform; cup should be on the incline | — | **reworked v1.370.0**: the cup up on the moon — a short flight, a level landing with the cup on it (half a unit right of the middle, in a horseshoe open up the hill) and the moon climbing on to its round top — so the ball goes up past the cup and is fed back down into it. No longer the same plan as The Gateway. Hole lab 0.75% → 0.65%; the bot with hands 2.02 → 1.88. Not yet re-rated |
-| 17 | The Gateway (`halfmoon:3`) | 3 | too like hole 1 | the wooded pass-through | **partly met v1.370.0** by Half Moon's rework: hole 1's cup is up on a landing now, so the two no longer share a plan. The Gateway itself is unchanged but for its words (the gate is on the player's left; the docs said right). A dogleg past the wall into a sideways moon was tried (after v1.371.0) and had no ace line. Open if the owner still finds the course uniform |
+| 17 | The Gateway (`halfmoon:3`) | 3 | too like hole 1 | the wooded pass-through | **reworked v1.472.0**: there and back — the cup beside the tee behind a wall, up the left side, round the moon and home through the gate, a pond past the cup. About 0.20% aces; bot with hands 2.67 → 2.29. Not yet re-rated |
 | 18 | Homeward (`parkland:5`) | 3 | make it longer | looks, water round the home | **reworked v1.371.0**: sixteen units longer (56 → 73: the tee back along a wooded shelf at the tee box's height), so the drive finishes beside the third pool and the second is a 5 iron or a 3 wood along the water instead of a wedge (the perfect bot DR PW → DR 5i PT). The short game harder on a bigger green (5.8×4.4 → 6.6×4.8, rise across it 0.67 → 0.79 at the same peak slope) and a pot bunker short-right between it and the water. Pools, tilt and peninsula kept. The bot with hands 3.35 → 3.47, a splash every fourteen rounds. Not yet re-rated |
 | 19 | The Lighthouse (`seaside:3`) | 3 | looks off; right idea, weak execution | the concept | **reworked v1.372.0**: the white slab right across the lane (it read as a concrete barrier with a tower on one end) is now the tower's own base, 2.4 wide, with low rails from it to the lane's edges; the door through it narrower (1.2 → 0.95), so the bold line asks for the line as well as the weight. The bank behind it kept — it is the concept. Hole lab 0.11% → 0.06%; the bot with hands 1.60 → 1.88. Not yet re-rated |
 | 20 | First Gear (`works:0`) | 3 | why an incline? the moving thing should be better-looking decor | — | **reworked v1.373.0**: no incline — the green round the corner was laid on a fall nobody could see, which is what carried a ball through the mouth to the pin; it is flat and the pin a unit nearer the gate. The gate is a cog wheel half sunk in a slot in the floor, rolling up and down the rack in it as it slides. Hole lab 0.38% → 0.14% (an ace at most of a swing, on time, off the bank); the bot with hands 1.98 → 2.00, taking the safe two. Not yet re-rated |
@@ -181,11 +200,11 @@ later copy, and its new score moves it in the queue.
 | 23 | Slack Water (`world-abyss:0`) | 3 | moves with the camera, not fixed in the world | the design | open |
 | 24 | Three Doors Down (`world-stairs:0`) | 3 | a lottery, too easy; alternative routes | — | **reworked v1.375.0**: two routes that are two different holes. The left door is the sure way (through a second door to the landing by the flag, then a putt); the right door is smaller and comes out at the top of the stair aimed down it — just enough weight to tip over the top is the ace, more is off the open far side for a stroke and distance. No door is aimed at the cup's middle any more (a 0.4 cup takes a ball rolled over its middle at any pace, which is what made it a lottery). The bot with hands 1.10 → 2.00, the sure way every time. The blurb had left and right swapped. Not yet re-rated |
 | 25 | Pendulum (`clockwork:0`) | 3 | white transparent ring round the hole is back; a real clock pendulum; a jump so you time it twice | — | **fixed v1.427.1**: it was `addWear`'s second patch, a pale translucent wash seated at grass height round every mini-golf cup, so it hovered over the lip (owner's screenshot on Apogee Yard). Cup patch removed; `shader-tests.html` → "THE CUP SHOWS" now fails any pale translucent patch over any cup. (The collar and grass nest were fixed earlier in v1.390.3–4.) |
-| 26 | Three Against Two (`clockwork:1`) | 3 | weird, no clear goal or path | — | open |
+| 26 | Three Against Two (`clockwork:1`) | 3 | weird, no clear goal or path | — | **reworked v1.472.0**: two turntables turning opposite ways (three turns to two) with water both sides, in plain sight of the pin; each line has its own weight. About 0.20% aces; bot with hands 1.88 → 1.92. Not yet re-rated |
 | 27 | The Avenue (`emberwood:1`) | 3 | feels played many times before | the looks | **reworked v1.395.0**: a hogback down the landing (the drive goes down one side; bot drives finish x 5–14 down the left) and an amphitheatre bank round the back of the green. Bot with hands 4.25 → 4.17 — the line changed, the score did not. Not yet re-rated |
-| 28 | Crimson Bridge (`hakone:2`) | 3 | too easy and short; visual bugs | potential | open |
+| 28 | Crimson Bridge (`hakone:2`) | 3 | too easy and short; visual bugs | potential | **reworked v1.472.0**: ten units longer, a bigger mesa, a false front, the pin on a back shelf, a bunker. The visual bug was the green, drawn under the shaped mesa and missing (fixed in render-ground.js). Bot with hands 2.17 → 2.46. Not yet re-rated |
 | 29 | The Backboard (`quarry:0`) | 3 | start with mallet | "great" | **fixed v1.392.0**: starts with the mallet (`teeClub`) |
-| 30 | The Ait (`whinstone:4`) | 3 | too easy and short | — | open |
+| 30 | The Ait (`whinstone:4`) | 3 | too easy and short | — | **reworked v1.472.0**: two islands, the pin on the little one, the tee on a dune nine units further back; carry it all or pitch across the neck. Bot with hands 1.88 → 2.38. Not yet re-rated |
 | 31 | Grand Finale (`works:5`) | 4 | target dull; no power challenge: one path, trouble if long or short | the ramp | **reworked v1.376.1**: one path (the boardwalk and footbridge gone; the owner, this round: "don't need the side safety ramp. Just the jump"). Short is the race, long is sand round the back and left of the green, and a 45° bank on the green turns a ball of the right weight in to the cup. The chute is a railless plank (banks off its rails holed out at any weight) and the tee lower (2 → 1.2) so the strike counts for more than the drop. Hole lab 0.21% → 0.12% (a closer); the bot with hands 2.03 → 2.75, wet 0.13 a round. Not yet re-rated |
 | 32 | The Waste (`dunmore:3`) | 4 | smoother hill to the green | the terraced green (v1.333.0) | **reworked v1.377.1**: the knoll is two broad treads instead of three narrow ones, its risers spread over three quarters of each tread instead of half, so it reads as a soft hill with a shelf in it. The terraced idea kept: short is still a tier down, long off the back. The short game harder on a bigger green (radius 3.0 → 3.6) with a low knob behind it on the right and the pin forward left, so a putt from the back breaks (peak slope 0.11, cup flat). The bot with hands 2.00 → 2.13 (three-putts or a missed green a round in eight). Not yet re-rated |
 | 33 | The Forge (`world-forge:0`) | 4 | jump pad too small and odd | the looks | **reworked v1.378.0**: the pad is a kicker ramp the width of the lane. The belt evened every putt to its own pace, so a launch pad (which keeps the pace it is given) was a lottery decided by the hammer — 36 aces in 40 for the bot with hands once the pad was made big — and a ball that crept over it hopped about and stopped behind it, against the end wall, with no shot back (9 rounds in 40 never finished). Now two questions: time the hammer and the belt sets you down on a green deck short of the ramp; then the jump with the mallet, where the weight is the whole of it (soft drops in the iron, firm flies the anvil, a ball that cannot clear the lip rolls back to the deck). No end wall, so nothing stops behind the jump. The bot with hands 3.90 (9 unfinished) → 2.60, no aces from the tee, a birdie when the jump drops. Not yet re-rated |
@@ -193,8 +212,8 @@ later copy, and its new score moves it in the queue.
 | 35 | The Knuckles (`world-pins:0`) | 4 | too easy | — | **reworked v1.380.0**: a cup takes a ball rolled over its middle at almost any pace, so the straight putt at a flag in a valley dropped from four fifths of a mallet to full (22 aces in 40 for the bot with hands). Now four pins stand up across the first valley, so the way is a bank off either side rail; the board is shorter and the ridges closer so the bank is a firm mallet, not a full one; and the flag is up the face of the last knuckle rather than on a valley floor (which ran every banked ball along it and into the cup). Short settles below the flag, firm goes over the top and off the end. The bot with hands 1.40 → 3.10, aces 22 → 6 in 40. Not yet re-rated |
 | 36 | Lighthouse (`prism:5`) | 4 | can be tighter | — | **reworked v1.354.0** as `curio:3`: room 6.5 → 3.8, cup behind a narrow neck, beam every 12 s (0.10% aces); not yet re-rated |
 | 37 | The Tarn (`alpine:3`) | 4 | too easy, straight, short; visual bugs | — | **reworked v1.394.0**: the green up on a table of ground a unit and a quarter over the landing (a false face that sends a short iron back down), ridges either side of the landing, the pool moved to the plateau's west foot. Bot with hands 3.04 → 3.21 (24 rounds). Length unchanged; visual bugs not reproduced. Not yet re-rated |
-| 38 | Upside Down (`clockwork:4`) | 4 | fun if the camera is fixed | the hole | open |
-| 39 | Long Ling (`dunmore:4`) | 4 | the green swallowed the ball (only half visible) | otherwise fine | open |
+| 38 | Upside Down (`clockwork:4`) | 4 | fun if the camera is fixed | the hole | **camera fixed v1.472.0**: the cup shows from the tee, and the seat stays by the ball on the wall and the ceiling. The hole itself unchanged. Not yet re-rated |
+| 39 | Long Ling (`dunmore:4`) | 4 | the green swallowed the ball (only half visible) | otherwise fine | **fixed v1.472.0**: the green's grass stood a third of the way up the ball on every long green; it is cut under half as high. Not yet re-rated |
 | 40 | The Whins (`whinstone:0`) | 4 | too short | — | **reworked v1.397.0**: the tee seven units back (drives now finish among the pots, z 40–44, not at the shelf's foot) and a leaning crest across the landing. Bot with hands 2.88 → 3.1. Not yet re-rated |
 | 41 | Loop and Rink (`world-carnival:0`) | 4 | doesn't make sense | — | open |
 | 42 | Wool on the Thorn (`world-moor:0`) | 4 | invisible hill outlines on the fairways | — | open |
@@ -401,6 +420,10 @@ Kept in HANDOFF.md, one section per copy ("From the forge's feedback …").
 Those were written before this file and hold the notes but not every score.
 
 ## What changed since the last copy
+
+- v1.472.0: The Gateway, Three Against Two, The Ait and Crimson Bridge reworked,
+  Upside Down's camera and Long Ling's grass fixed. The game keeps the review
+  list itself now ("Where it stands").
 
 - **v1.392.4**: Change Ringing reworked (polish queue, top open row).
 

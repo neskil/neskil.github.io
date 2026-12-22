@@ -212,13 +212,16 @@
             ay = P.padHeight(pad, a[0], a[1]) - cy;
             by = P.padHeight(pad, b[0], b[1]) - cy;
             var ax = a[0] - cx, az = a[1] - cz, bx = b[0] - cx, bz = b[1] - cz;
+            // Never above the rim: where a shaped green dips under `base` the
+            // wall stood up out of it as a dark lip.
+            var ab = Math.min(base, ay - 0.1), bb = Math.min(base, by - 0.1);
             // Two triangles, wound so the outside faces out.
             pos[j++] = ax; pos[j++] = ay; pos[j++] = az;
-            pos[j++] = bx; pos[j++] = base; pos[j++] = bz;
+            pos[j++] = bx; pos[j++] = bb; pos[j++] = bz;
             pos[j++] = bx; pos[j++] = by; pos[j++] = bz;
             pos[j++] = ax; pos[j++] = ay; pos[j++] = az;
-            pos[j++] = ax; pos[j++] = base; pos[j++] = az;
-            pos[j++] = bx; pos[j++] = base; pos[j++] = bz;
+            pos[j++] = ax; pos[j++] = ab; pos[j++] = az;
+            pos[j++] = bx; pos[j++] = bb; pos[j++] = bz;
         }
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -1372,8 +1375,13 @@
             if (bareOob) mat = DW.groundMaterial(theme);
         } else {
             var res = terrainRes(pad);
+            /* A round pad with a shape of its own (Crimson Bridge's mesa) can
+               have a green laid into it like any other ground, so it is cut
+               under the green the same way; an inlay's own disc is not. */
+            var discCover = pad.r && !pad.inlay && cover.length;
             geo = pad.r
-                ? discTerrainGeometry(pad, res, cx, cy, cz)
+                ? (discCover ? cutUnder(discTerrainGeometry(pad, res, cx, cy, cz), cover, cx, cz, false, pad, cy)
+                    : discTerrainGeometry(pad, res, cx, cy, cz))
                 : pad.lane
                     ? laneTerrainGeometry(pad, res, cx, cy, cz, cover, false)
                     : terrainGeometry(pad, res, cx, cy, cz, cut, cover.concat(holes), holes.length > 0);
@@ -1398,6 +1406,8 @@
             grassOn = geo;
             if (cover.length && pad.lane) {
                 grassOn = laneTerrainGeometry(pad, res, cx, cy, cz, cover, true);
+            } else if (discCover) {
+                grassOn = cutUnder(discTerrainGeometry(pad, res, cx, cy, cz), cover, cx, cz, true, pad, cy);
             } else if (cover.length && !pad.r && !estateCover) {
                 grassOn = terrainGeometry(pad, res, cx, cy, cz, cut, cover, true);
                 if (rockGeo) splitSteep(grassOn);

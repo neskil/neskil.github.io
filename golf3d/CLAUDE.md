@@ -59,8 +59,13 @@ point at them.
   play golf."** Judge and rework mini and long holes by whether they give the
   player something new to do. Hoodoo Bend is the example: each hole asks for
   one shot that no other hole asks for. The owner is playing through all the
-  maps and will send new ratings and comments; choose what to rework from
-  those (RATINGS.md → meta analysis, point 0), not from how a hole looks.
+  maps and will send new ratings and comments; those come first, and until they
+  arrive the queue is worked from the old ones (RATINGS.md → "Where it stands").
+- **A reworked hole resets its rating (the owner, 2026-12-22): "Keep track of
+  what is fixed and reset what we can review as you fix".** Add or update its
+  line in `REWORKED` (`js/forge.js`) in the commit that ships it: the version,
+  the time, and one plain sentence on what changed. The Dev menu then lists it
+  under To review and asks for a new score; the old one is kept beside it.
 - **Finish on `master`, without being asked** — the ship loop in the root
   [CLAUDE.md](../CLAUDE.md) (commit, then `tools/ship.mjs`). Don't open a PR unless
   the owner asks, or landing it needs a call that isn't yours — a conflict

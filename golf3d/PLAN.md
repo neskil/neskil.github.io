@@ -56,9 +56,7 @@ burn". The work, in this order:
 
    | Hole | Note | Move to try |
    | --- | --- | --- |
-   | The Ait (`whinstone:4`) | too easy, short | a two-tier green on the island (`sculptGreen` + `terrace`), the pin on the small tier |
-   | Crimson Bridge (`hakone:2`) | too easy, short | already all buttes — a false front on the mesa green instead |
-   | Long Ling (`dunmore:4`) | green swallowed the ball | fix the visual first; then a turtleback (`crown`) green |
+   | Long Ling (`dunmore:4`) | green swallowed the ball (fixed v1.472.0) | a turtleback (`crown`) green |
    | Two Brooks (`blossom:0`) | — | a crest or a knoll where the drive finishes |
    | Caldera Crossing (`hakone:1`) | — | amphitheatre green |
    | Switchback, The Hollow (`emberwood:2,3`) | — | whatever the landings say; not a dell (Mill Pond has it) |

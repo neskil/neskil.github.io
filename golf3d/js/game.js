@@ -8431,6 +8431,8 @@
         if (dev && G3.forge) {
             var L = G3.forge.maps(), done = L.filter(function (w) { return G3.forge.noteFor(w.id); }).length, u = G3.forge.unsent().length;
             sub += (L.length ? ' \u00B7 batch ' + G3.forge.DATA.batch + ' ' + done + '/' + L.length : '') + (u ? ' \u00B7 ' + u + ' to send' : '');
+            var tr = G3.forge.toReview().length;
+            if (tr) sub += ' \u00B7 ' + tr + ' to review';
         }
         $('dev-sub').textContent = sub;
         $('dev-sub').hidden = !sub;
@@ -8467,7 +8469,7 @@
        verdict if there is one — and a tap opens it out: the plan, the last
        cards, the note, and Play and Rate. Rate works on any map from here,
        played or not; Copy takes the new notes and marks them sent. */
-    var mapsFilter = 'played', mapsOpen = null, mapsPlans = {};
+    var mapsFilter = null, mapsOpen = null, mapsPlans = {};
     function vsPar(s, par) {
         var d = s - par;
         return d === 0 ? 'E' : (d > 0 ? '+' : '') + d;
@@ -8557,19 +8559,32 @@
     function drawMaps() {
         var F = G3.forge, save = state && state.save, all = F.notes(), host = $('maps-list');
         var here = playKeyHere(), log = F.playLog();
-        var rows = F.catalogue().map(function (e) { return { e: e, s: F.stats(e.key, save, log), n: all[e.key] || null }; });
+        var rows = F.catalogue().map(function (e) { 
+            // `was`: a score from before the hole was reworked (forge.js → REWORKED). It is kept, and does not count.
+            var was = F.staleAt(e.key), rw = F.reworkOf(e.key);
+            return { e: e, s: F.stats(e.key, save, log), n: was ? null : all[e.key] || null, was: was, rework: rw };
+        });
         var played = rows.filter(function (r) { return r.s.plays > 0; });
         var batch = rows.filter(function (r) { return r.e.kind === 'forge'; });
-        var counts = { batch: batch.length, played: played.length, rated: 0, unsent: 0, all: rows.length };
-        rows.forEach(function (r) { if (r.n) { counts.rated++; if (!r.n.sent) counts.unsent++; } });
+        var counts = { batch: batch.length, played: played.length, rated: 0, unsent: 0, review: 0, all: rows.length };
+        function toSend(r) { var n = r.n || r.was; return !!n && !n.sent; }
+        function toReview(r) { return !!r.rework && !r.n; }
+        // The latest rework first, a course's holes together in order.
+        var review = rows.filter(toReview).map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) {
+            return Date.parse(b.r.rework.at) - Date.parse(a.r.rework.at) || a.i - b.i;
+        }).map(function (x) { return x.r; });
+        counts.review = review.length;
+        if (mapsFilter === null) mapsFilter = review.length ? 'review' : 'played';
+        rows.forEach(function (r) { if (r.n) counts.rated++; if (toSend(r)) counts.unsent++; });
         var list = mapsFilter === 'played' ? played.slice().sort(function (a, b) {
             return (b.s.at || '').localeCompare(a.s.at || '') || b.s.plays - a.s.plays;
         }) : mapsFilter === 'batch' ? batch : mapsFilter === 'rated' ? rows.filter(function (r) { return r.n; })
-            : mapsFilter === 'unsent' ? rows.filter(function (r) { return r.n && !r.n.sent; }) : rows;
+            : mapsFilter === 'unsent' ? rows.filter(toSend) : mapsFilter === 'review' ? review : rows;
         Array.prototype.forEach.call($('maps-filter').children, function (b) {
             var on = b.dataset.f === mapsFilter;
             b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
             b.querySelector('i').textContent = counts[b.dataset.f];
+            if (b.dataset.f === 'batch' || b.dataset.f === 'review') b.hidden = !counts[b.dataset.f] && !on;
         });
         var holes = 0, under = 0;
         played.forEach(function (r) { holes += r.s.plays; if (r.s.best !== null && r.s.best < r.e.par) under++; });
@@ -8582,6 +8597,15 @@
         $('forge-play').textContent = nx < 0 ? 'Batch ' + F.DATA.batch + ' all rated' : 'Play next unrated (' + (nx + 1) + ' of ' + Lf.length + ')';
         $('forge-rate-now').hidden = !tgt;
         if (tgt) $('forge-rate-now').textContent = (F.noteAt(tgt.key) ? 'Re-rate' : 'Rate') + ' this hole';
+        // The reworked holes still waiting for a score, in the list's order: the next one after the hole being played.
+        var at = -1;
+        review.forEach(function (r, i) { if (r.e.key === here) at = i; });
+        var next = review.length ? review[(at + 1) % review.length] : null;
+        $('review-play').hidden = !next || next.e.key === here;
+        if (next) {
+            $('review-play').textContent = 'Play next to review: ' + next.e.label;
+            $('review-play').onclick = function () { playMap(next.e); };
+        }
         var ra = F.rateAll();
         $('forge-all').classList.toggle('on', ra);
         $('forge-all').setAttribute('aria-pressed', ra ? 'true' : 'false');
@@ -8590,13 +8614,13 @@
         if (!list.length) {
             var none = document.createElement('li');
             none.className = 'ml-none';
-            none.textContent = mapsFilter === 'played' ? 'Nothing played yet on this device.' : mapsFilter === 'batch' ? 'No batch of new maps right now.' : mapsFilter === 'unsent' ? 'Every note has been sent.' : 'No ratings yet.';
+            none.textContent = mapsFilter === 'played' ? 'Nothing played yet on this device.' : mapsFilter === 'batch' ? 'No batch of new maps right now.' : mapsFilter === 'unsent' ? 'Every note has been sent.' : mapsFilter === 'review' ? 'Every reworked hole has a new rating.' : 'No ratings yet.';
             host.appendChild(none);
         }
         var group = null;
         list.forEach(function (r) {
             var e = r.e, s = r.s, n = r.n;
-            if (mapsFilter !== 'played' && mapsFilter !== 'batch' && e.group !== group) {
+            if (mapsFilter !== 'played' && mapsFilter !== 'batch' && mapsFilter !== 'review' && e.group !== group) {
                 group = e.group;
                 var gh = document.createElement('li');
                 gh.className = 'ml-group'; gh.textContent = group;
@@ -8613,7 +8637,11 @@
                 '<span class="ml-name"><b></b><small></small></span>' +
                 '<span class="ml-par">P' + e.par + '</span><span class="ml-res">' + res + '</span>';
             head.querySelector('b').textContent = (mapsFilter === 'batch' ? (batch.indexOf(r) + 1) + '. ' : '') + e.label;
-            head.querySelector('small').textContent = mapsFilter === 'played' ? (e.kind === 'course' ? e.where : e.group + ' \u00B7 ' + e.where) : e.where;
+            head.querySelector('small').textContent = mapsFilter === 'played' || mapsFilter === 'review' ? (e.kind === 'course' ? e.where : e.group + ' \u00B7 ' + e.where) : e.where;
+            if (toReview(r)) {
+                if (mapsFilter === 'review' && e.kind === 'tour') head.querySelector('small').textContent = e.group;
+                head.querySelector('.ml-res').textContent = (r.was && r.was.score ? 'was ' + r.was.score + ' \u00B7 ' : '') + 'v' + r.rework.v.replace(/\.\d+$/, '');
+            }
             head.addEventListener('click', function () {
                 mapsOpen = mapsOpen === e.key ? null : e.key;
                 drawMaps();
@@ -8625,6 +8653,12 @@
         $('maps-copy').textContent = counts.unsent ? 'Copy ' + counts.unsent + ' new' : 'Copy (nothing new)';
         var open = host.querySelector('.ml-item.open');
         if (open && open.scrollIntoView) open.scrollIntoView({ block: 'nearest' });
+    }
+    function playMap(e) {
+        closeDev();
+        if (e.kind === 'forge') G3.FORGE_COURSE = null;
+        maybeAutoFullscreen();
+        newRound(e.play[0], e.play[1]);
     }
     function mapDetail(r) {
         var e = r.e, s = r.s, n = r.n, d = document.createElement('div');
@@ -8645,8 +8679,10 @@
             if (s.gaveUp) facts.push(['Gave up', String(s.gaveUp)]);
             if (s.last.length) facts.push(['Cards', s.last.map(function (x) { return x === 'x' ? '\u2717' : x; }).join(' ')]);
         } else facts.push(['Played', 'not yet']);
+        if (r.rework) facts.push(['New', r.rework.why + ' (v' + r.rework.v + ')']);
+        if (r.was) facts.push(['Before', (r.was.score ? r.was.score + '/10' : verdictWord(r.was.verdict)) + (r.was.note ? ' \u00B7 ' + r.was.note : '')]);
         if (n) {
-            facts.push(['Rating', verdictWord(n.verdict) + ' \u00B7 fun ' + n.fun + ' \u00B7 diff ' + n.difficulty + ' \u00B7 look ' + n.look]);
+            facts.push(['Rating', n.score ? n.score + '/10' : verdictWord(n.verdict) + ' \u00B7 fun ' + n.fun + ' \u00B7 diff ' + n.difficulty + ' \u00B7 look ' + n.look]);
             if (n.issues && n.issues.length) facts.push(['Issues', n.issues.join(', ')]);
             if (n.note) facts.push(['Note', n.note]);
             facts.push(['Sent', n.sent ? ago(n.sent) : 'not yet']);
@@ -8664,12 +8700,7 @@
         play.type = rate.type = 'button';
         play.className = 'primary'; play.textContent = 'Play';
         rate.textContent = n ? 'Re-rate' : 'Rate';
-        play.addEventListener('click', function () {
-            closeDev();
-            if (e.kind === 'forge') G3.FORGE_COURSE = null;
-            maybeAutoFullscreen();
-            newRound(e.play[0], e.play[1]);
-        });
+        play.addEventListener('click', function () { playMap(e); });
         rate.addEventListener('click', function () { openForgeForm(null, targetOf(e), true); });
         acts.appendChild(play); acts.appendChild(rate);
         info.appendChild(acts);
@@ -8771,6 +8802,9 @@
         $('ff-sub').textContent = (strokes ? 'You took ' + strokes + ' on a par ' + t.par + '. ' : '') +
             (w ? (onIt && state.course.isForge ? 'Map ' + (state.holeIndex + 1) + ' of ' + state.course.holes.length + ' in this batch.' : 'A new map \u00B7 ' + w.world + '.')
                 : 'A released hole \u00B7 ' + t.where + '.');
+        var rw = G3.forge.reworkOf(t.key), was = G3.forge.staleAt(t.key);
+        if (rw && !old) $('ff-sub').textContent += ' New in v' + rw.v + ': ' + rw.why +
+            (was && was.score ? ' You gave the old one ' + was.score + '/10.' : '');
         $('ff-save').textContent = ffBack ? 'Save' : 'Save & next';
         ffPaint();
         $('forge-form').className = 'modal show';
