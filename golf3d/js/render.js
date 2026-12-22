@@ -5575,7 +5575,7 @@
             }
         }
         function walk(node) {
-            if (!node || dyn.has(node)) return;
+            if (!node || dyn.has(node) || node.userData.moves) return;   // moves: scenery.js's railcar
             node.matrixAutoUpdate = false;
             var ch = node.children;
             for (var c = 0; c < ch.length; c++) walk(ch[c]);

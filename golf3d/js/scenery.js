@@ -243,6 +243,7 @@
             g.add(car);
         }
         g.visible = false;
+        g.userData.moves = true;   // or render.js freezes it where it was built
         group.add(g);
         return { g: g, st: st, len: st[st.length - 1].s, t0: null };
     }
