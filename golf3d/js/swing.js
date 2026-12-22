@@ -931,6 +931,12 @@
         var flightMode = timing === 'tempo' && !putt;
         if (timing === 'tempo' && putt) timing = 'rhythm';
         var lean = putt || shape ? 0 : swipeLean(angle, over, opt.feel, tolMult, longGame, chip);
+        /* The lean's own push or pull (LEAN.START). Out of the band the line's
+           miss takes over once it is the bigger of the two, so the start never
+           steps back as the lean grows. Chips keep the line alone: their band
+           is narrow and their misses already count double. */
+        var push = lean && !chip ? C.SWIPE.LEAN.START * Math.sqrt(Math.abs(lean) / C.SWIPE.LEAN.CURVE) * (lean > 0 ? 1 : -1) : 0;
+        var start = Math.abs(push) > Math.abs(line) ? push : line;
         var straight = loop || curve ? 0 : Math.max(0, 1 - Math.abs(angle) / Math.max(1e-6, swipeTol(over, opt.feel, putt, tolMult, longGame, chip)));
         var rawOver = opt.rawOver === undefined ? over : opt.rawOver;
         var tempoScale = putt && longGame ? C.SWIPE.LONG_PUTT.TEMPO_TOL : 1;
@@ -941,7 +947,7 @@
            is nought); too quick multiplies what the swipe's shape already did
            (TIMING.AMP), whichever timing is read. */
         var amp = tempo.amp || (1 + Math.max(0, -tempo.amount) * C.SWIPE.TIMING.AMP);
-        var off = Math.max(-1, Math.min(1, (line + loop) * amp + tempo.amount * C.SWIPE.TIMING.LINE));
+        var off = Math.max(-1, Math.min(1, (start + loop) * amp + tempo.amount * C.SWIPE.TIMING.LINE));
         curve = Math.max(-1.5, Math.min(1.5, (curve + lean) * amp));
         var depth = g.low.y - g.y0 + Math.max(0, g.y0 - (g.press === undefined ? g.y0 : g.press));
         var kink = swipeKink(g.pts, depth);
@@ -974,7 +980,7 @@
            shape drawn on purpose is not a mistake and is left out of it. */
         var flight = junk || putt ? null : flightOf(off, curve + off * FLIGHT_BEND);
         return {
-            angle: angle, line: line, wide: wide, loop: junk ? 0 : loop, times: times, tempo: tempo, timing: timing,
+            angle: angle, line: line, push: push, wide: wide, loop: junk ? 0 : loop, times: times, tempo: tempo, timing: timing,
             putt: putt, longGame: longGame, chip: chip, mult: mult,
             spin: junk ? null : spin, straight: straight, gain: junk ? 0 : gain, loss: loss, amp: amp,
             curve: junk ? 0 : curve, lean: junk ? 0 : lean * amp, flight: flight,
@@ -1058,7 +1064,9 @@
                        says: 'Too wide a loop. Ball goes ' + way + '.' });
         } else {
             out.push(read.line === 0
-                ? (read.lean ? { what: 'Line', says: 'Starts straight (' + deg + '° ' + side + '), slight ' + (read.lean > 0 ? 'fade' : 'draw') + '.', tier: 'good', score: 1 }
+                ? (read.lean ? { what: 'Line', says: (read.push ? 'Leans ' + deg + '° ' + side + '. Slight ' + (read.lean > 0 ? 'push, slight fade.' : 'pull, slight draw.')
+                    : 'Starts straight (' + deg + '° ' + side + '), slight ' + (read.lean > 0 ? 'fade' : 'draw') + '.'),
+                    tier: Math.abs(read.push) < 0.15 ? 'good' : 'meh', score: score(read.push) }
                     : { what: 'Line', says: deg ? 'Straight (' + deg + '° ' + side + ').' : 'Straight.', tier: 'good', score: 1 })
                 : { what: 'Line', says: deg + '° ' + side + '. Ball starts ' + side + '.',
                     tier: Math.abs(read.line) < 0.5 ? 'meh' : 'bad', score: score(read.line) });

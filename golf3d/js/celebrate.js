@@ -68,6 +68,7 @@ window.G3 = window.G3 || {};
             keep: !!o.keep,               // holds its colour to the last moment, like paper
             duckling: !!o.duckling,       // one of the Easter egg's parade
             wob: o.wob || 0,              // a bubble: drifts from side to side as it rises
+            round: !!o.round,             // matter that is a ball, not a scrap (the shop's flat picture)
             spin: o.spin || 0,            // a coin: turns over as it flies, flat once it lands
             pop: !!o.pop,                 // a bubble: a few specks of spray when it goes
             trail1: o.trail1 || null,     // what a trail cools to (a rocket's goes to red)
@@ -245,6 +246,68 @@ window.G3 = window.G3 || {};
                     burstOf(fx, 34, { upper: true, speed: 3, lift: 6, grav: 9, drag: 0.4, life: 1.2, c: GOLD, size: 0.2, flick: 1 });
                     // Dust thrown off the green with it.
                     burstOf(fx, 40, { upper: true, flat: 1, speed: 4, lift: 0.6, grav: 3, drag: 2.6, life: 1.1, c: hex(0xc9b48a), size: 0.3, add: false, land: true });
+                }
+            }
+        },
+
+        /* A saucer comes down over the flag, parks, and beams up a ring of
+           balls: hull, dome and running lights are points on circles round
+           the cup (mode 1), all carried by one height, `fx.ufo`, that the
+           script flies. It goes as it came, straight up, and faster. */
+        'cele-ufo': {
+            peek: 1.9,
+            dur: 3.6,
+            run: function (fx) {
+                var rnd = fx.rnd, i, j, n, t = fx.t;
+                if (at(fx, 0)) {
+                    fx.ufo = [];
+                    var add = function (rad, dy, size, c, o) {
+                        o = o || {};
+                        fx.ufo.push({ dy: dy, p: part(fx, {
+                            mode: 1, rad: rad, ang: o.ang || 0, angV: o.v || 0.9, y: 9 + dy, grav: 0,
+                            life: 3.45, c: c, size: size, add: !!o.light, keep: true, flick: 0
+                        }), blink: o.blink, c: c });
+                    };
+                    // Hull: [radius, height, how many, how big, shade], the rim widest and brightest.
+                    [[0.3, -0.24, 6, 0.42, 0x59636f], [0.75, -0.2, 14, 0.4, 0x667180], [1.2, -0.1, 24, 0.36, 0x7b8796],
+                        [1.6, 0, 34, 0.32, 0xb4c0cd], [1.3, 0.12, 26, 0.32, 0x98a5b4], [0.95, 0.22, 18, 0.32, 0x818d9c]].forEach(function (h) {
+                        for (i = 0; i < h[2]; i++) add(h[0], h[1], h[3], hex(h[4]), { ang: i / h[2] * TAU });
+                    });
+                    // The dome, lit from inside.
+                    [[0.62, 0.36, 14, 0.3], [0.48, 0.56, 11, 0.3], [0.22, 0.7, 6, 0.32]].forEach(function (h) {
+                        for (i = 0; i < h[2]; i++) add(h[0], h[1], h[3], hex(0x7fe8ff), { ang: i / h[2] * TAU, light: true });
+                    });
+                    for (i = 0; i < 12; i++) add(1.62, -0.04, 0.36, hex([0xff5a5a, 0xffe14a, 0x8dffb0][i % 3]), { ang: i / 12 * TAU, light: true, blink: i % 3, v: 2.4 });
+                }
+                // Down with a bounce at the bottom, a hover, and away.
+                var y = t < 0.7 ? 4.6 + 4.6 * Math.pow(1 - t / 0.7, 2) : t < 2.75 ? 4.6 + 0.12 * Math.sin((t - 0.7) * 5) : 4.6 + 26 * Math.pow(t - 2.75, 2);
+                for (i = 0; i < fx.ufo.length; i++) {
+                    var q = fx.ufo[i], p = q.p;
+                    p.y = y + q.dy;
+                    if (q.blink !== undefined) p.size = Math.floor(t * 7) % 3 === q.blink ? 0.5 : 0.2;
+                    if (y > 9.6) p.life = Math.min(p.life, p.age);
+                }
+                // The beam, a cone of light with rings of it climbing to the hatch.
+                n = stream(fx, 0.75, 2.6, 300);
+                for (i = 0; i < n; i++) {
+                    var u = rnd(), a = rnd() * TAU, wide = 1.15 - 0.85 * u;
+                    part(fx, { mode: 1, ang: a, rad: wide * (0.75 + 0.25 * rnd()), angV: 0.6, y: 4.2 * u, vy: 1.6,
+                        life: 0.35, c: hex(0x4dff8e), size: 0.13 });
+                }
+                [0.75, 1.2, 1.65, 2.1].forEach(function (s) {
+                    if (at(fx, s)) { ring(fx, { r0: 1.7, r1: 0.4, dur: 0.6, c: hex(0x6dffa0), a: 0.7 }); beam(fx, { h: 4.4, r: 0.55, dur: 0.75, c: hex(0x59ff95), a: 0.4 }); }
+                });
+                // The balls, out of the cup and up it one after another.
+                for (j = 0; j < 9; j++) {
+                    if (at(fx, 0.95 + j * 0.15)) {
+                        part(fx, { mode: 1, ang: j * 2.4, rad: 0.75, radV: -0.36, angV: 4.5, y: 0.1, vy: 2.7, life: 1.5,
+                            c: hex(0xffffff), size: 0.34, add: false, keep: true, round: true });
+                    }
+                }
+                if (at(fx, 2.75)) {
+                    ring(fx, { r0: 0.2, r1: 4.5, dur: 0.7, c: hex(0x8dffb0), a: 0.9 });
+                    part(fx, { y: 4.4, grav: 0, life: 0.25, c: hex(0xc8ffe0), size: 3, grow: 1 });
+                    burstOf(fx, 40, { y: 4.2, speed: 4, grav: 5, drag: 1, life: 0.9, c: hex(0x8dffb0), c1: hex(0x1f9a5a), size: 0.18, flick: 1, land: true });
                 }
             }
         },

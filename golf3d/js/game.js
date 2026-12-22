@@ -8109,7 +8109,16 @@
        course. It used to open by itself on a first visit, between Start and
        the course list, and that was a wall of text standing in the doorway
        of a game whose controls are on screen and say what they do. */
-    function openHowTo() { $('howto').className = 'modal show'; }
+    function openHowTo() {
+        // The shots are written for a right-hander; a lefty's are the mirror.
+        var box = $('howto');
+        box.querySelectorAll('[data-sides]').forEach(function (el) {
+            if (!el.dataset.sides) el.dataset.sides = el.textContent;
+            el.textContent = sides(el.dataset.sides);
+        });
+        box.classList.toggle('lefty', lefty());
+        box.classList.add('modal', 'show');
+    }
 
     function closeHowTo() {
         $('howto').className = 'modal';
@@ -8987,6 +8996,11 @@
        back to the map. realSel is the area picked on the map, null for all. */
     var menuReal = false;
     var realSel = null;
+    /* The club whose page is open over the map, and where the list stood when
+       it was opened, so Back finds it as it was. */
+    var realClub = null;
+    var realQuery = '';
+    var realTop = 0;
     /* A course has been picked and the round is being built. Loading one is the
        longest thing a press on this page can start, and a phone that has not
        repainted yet is a phone still collecting taps: without this the second
@@ -9175,7 +9189,7 @@
         var items = G3.SHOP_ITEMS || G3.BALLS || [];
         items.forEach(function (b) {
             var owned = !!(S.ownsBall && S.ownsBall(save, b.id));
-            if (b.secret && !owned) return;
+            if ((b.secret || b.retired) && !owned) return;
             var slot = S.slotOf ? S.slotOf(b) : (b.kind || 'ball');
             var sh = shelfMap[slot];
             shopTotal++;
@@ -9549,7 +9563,8 @@
 
     function openRealMap() {
         menuReal = true;
-        realSel = null;
+        realSel = realClub = null;
+        realQuery = '';
         menuPick = null;
         if (menuGroup === G3.SHUFFLE_GROUP.id) menuGroup = ALL_GROUP.id;
         var focus = drawCourses();
@@ -9578,6 +9593,7 @@
         var host = $('menu-real'), clubs = 0, words = plainText(query).split(/\s+/).filter(Boolean);
         var all = id === null && !words.length;
         realSel = id;
+        realQuery = query;
         if (realMapApi) realMapApi.select(id);
         [].forEach.call(host.querySelectorAll('.rm-club'), function (el) {
             var text = el.getAttribute('data-find');
@@ -9709,7 +9725,8 @@
         }).filter(function (a) { return a.pins.length; }), {
             onSelect: function (id) { selectReal(id === realSel ? null : id); }
         }) : null;
-        filterReal(realSel, '');
+        search.value = realQuery;
+        filterReal(realSel, realQuery);
         return host.querySelector('.rm-tag') || back;
     }
 
@@ -9718,8 +9735,18 @@
         sec.className = 'rm-club';
         sec.setAttribute('data-area', area);
         sec.setAttribute('data-find', plainText([e.club.name, e.club.place, area].concat(e.courses.map(function (o) { return o.name; })).join(' ')));
-        sec.innerHTML = '<div class="rm-club-head"><b>' + qualityChip(e.quality) + e.club.name + '</b>' +
-            '<i>\u2605 ' + e.got + '/' + e.max + '</i><span>' + e.club.place + '</span></div>';
+        // Its name opens the club's page; its courses below tee off at once.
+        var head = document.createElement(e.club.id ? 'button' : 'div');
+        if (e.club.id) {
+            head.type = 'button';
+            head.setAttribute('data-club', e.club.id);
+            head.addEventListener('click', function () { openRealClub(e.club.id); });
+        }
+        head.className = 'rm-club-head';
+        head.innerHTML = '<b>' + qualityChip(e.quality) + e.club.name + '</b>' +
+            '<i>\u2605 ' + e.got + '/' + e.max + '</i><span>' + e.club.place + '</span>' +
+            (e.club.id ? '<em>About \u203a</em>' : '');
+        sec.appendChild(head);
         var row = document.createElement('div');
         row.className = 'rm-courses';
         e.courses.forEach(function (o) {
@@ -9735,6 +9762,86 @@
         });
         sec.appendChild(row);
         return sec;
+    }
+
+    function openRealClub(id) {
+        realTop = $('menu').querySelector('.modal-inner').scrollTop;
+        realClub = id;
+        drawCourses();
+        drawPlans();
+        menuTop();
+    }
+
+    /* A club's page, one level down from the map (the owner, 2026-12-22): the
+       real place in a few lines, its website, and each course to play from
+       the first tee or, on the course's own page, from any hole. */
+    function drawRealClub() {
+        var host = $('menu-real'), id = realClub, note = (G3.CLUB_NOTES || {})[id];
+        var e = realClubs().filter(function (k) { return k.club.id === id; })[0];
+        if (!e) { realClub = null; return drawRealMap(); }
+        if (G3.realMap) G3.realMap.unmount();
+        realMapApi = null;
+        host.innerHTML = '';
+        host.classList.remove('narrowed', 'searching');
+        host.style.setProperty('--cg-tint', G3.REAL_SHELF.tint);
+        var back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'linkish md-back';
+        back.textContent = '\u2190 All clubs';
+        back.addEventListener('click', function () {
+            realClub = null;
+            drawCourses();
+            $('menu').querySelector('.modal-inner').scrollTop = realTop;
+            var from = host.querySelector('.rm-club-head[data-club="' + id + '"]');
+            if (from) from.focus({ preventScroll: true });
+        });
+        host.appendChild(back);
+
+        var head = document.createElement('div');
+        head.className = 'rm-head';
+        head.innerHTML = '<b class="rm-title">' + e.club.name + '</b>' +
+            '<span class="rm-sum">' + e.club.place + ' \u00b7 ' + e.club.region + ' \u00b7 <b>\u2605 ' + e.got + '/' + e.max + '</b></span>' +
+            (note ? '<span class="rm-sum">' + note.facts + '</span>' : '');
+        host.appendChild(head);
+        if (note) {
+            var about = document.createElement('p');
+            about.className = 'rm-about';
+            about.textContent = note.text;
+            host.appendChild(about);
+            var site = document.createElement('a');
+            site.className = 'rm-site';
+            site.href = note.site;
+            site.target = '_blank';
+            site.rel = 'noopener';
+            site.textContent = 'Visit the club\u2019s website \u2197';
+            host.appendChild(site);
+        }
+
+        var list = document.createElement('div');
+        list.className = 'rm-play-list';
+        e.courses.forEach(function (o) {
+            var card = document.createElement('section'), row = document.createElement('div');
+            card.className = 'rm-club';
+            card.innerHTML = '<div class="rm-club-head"><b>' + qualityChip(o.quality) + realCourseLabel(e, o) + '</b>' +
+                '<i>\u2605 ' + o.got + '/' + o.max + '</i>' +
+                '<span>Par ' + o.par + (o.best === null || o.best === undefined ? '' : ' \u00b7 Your best ' + o.best) + '</span></div>' +
+                '<p class="rm-blurb">' + o.blurb + '</p>';
+            row.className = 'rm-courses';
+            [['Play', function () { takeCourse(o.key, 0); }],
+                ['Choose a hole', function () { menuPick = o.key; drawCourses(); drawPlans(); menuTop(); }]].forEach(function (act, i) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'rm-course' + (i ? ' quiet' : '');
+                b.setAttribute('aria-label', act[0] + ', ' + o.name);
+                b.innerHTML = '<b>' + act[0] + '</b>';
+                b.addEventListener('click', act[1]);
+                row.appendChild(b);
+            });
+            card.appendChild(row);
+            list.appendChild(card);
+        });
+        host.appendChild(list);
+        return back;
     }
 
     /* One card's page. What it is and where, how you have done on it, every
@@ -9993,7 +10100,7 @@
         if (onDraw) return $('shuffle-go');
         if (menuPick) { $('menu-worlds').innerHTML = ''; return drawDetail(menuPick); }
         $('menu-detail').innerHTML = '';
-        if (onReal) { $('menu-worlds').innerHTML = ''; return drawRealMap(); }
+        if (onReal) { $('menu-worlds').innerHTML = ''; return realClub ? drawRealClub() : drawRealMap(); }
         return drawGrid(menuGroup);
     }
 
@@ -10924,7 +11031,7 @@
         if (!list || !S.ownsBall) return 0;
         var n = 0;
         list.forEach(function (b) {
-            if (b.cost > 0 && b.cost <= avail && !S.ownsBall(save, b.id) &&
+            if (b.cost > 0 && !b.retired && b.cost <= avail && !S.ownsBall(save, b.id) &&
                 !(S.tierStatus && S.tierStatus(save, b.id).locked) &&
                 !(S.lockStatus && S.lockStatus(save, b.id).locked)) n++;
         });
@@ -10961,7 +11068,7 @@
         var avail = S.availableStars(save);
         var n = affordableBalls(save, avail);
         $('card-shop-sub').textContent = '\u2605 ' + avail + ' to spend' +
-            (n ? ' \u00b7 ' + n + ' new ' + (n === 1 ? 'ball or finish' : 'balls and finishes') + ' in reach' : ' \u00b7 balls and club colours');
+            (n ? ' \u00b7 ' + n + ' new ' + (n === 1 ? 'thing' : 'things') + ' in reach' : ' \u00b7 balls, clubs, bags and more');
         el.classList.toggle('has-new', !!n);
         el.hidden = false;
     }
@@ -11952,52 +12059,45 @@
 
     /* ── Pro Shop (golf ball cosmetics) ────────────────────────────────────── */
 
-    var shopCat = 'all';
-    var shopInspect = null;
+    /* One big picture, one item at a time (the owner, on somebody using the
+       shop: "How to buy and equip something. Too many buttons and up and
+       down. Perhaps we can have only one precis of the different stuff so you
+       swipe and move between options"). A swipe on the picture, its arrows or
+       the rail of ticks under it moves along the shelf, and one button does
+       whatever can be done with what is showing. Nothing scrolls. */
     var shopPreview = null;
     var shopDrag = null;
     var shopFromMenu = false;
     var shopFromCard = false;
     var shopTab = 'balls';
-    var shopInspectClub = null;
-    var shopInspectCele = null;
-    var shopInspectBag = null;
-    var shopInspectTrail = null;
-    var shopInspectFit = null;
+    /* The six shelves: the slot each is worn on, its catalog, how to find an
+       item in it, what is worn now, and what one and several are called. */
+    var SHOP = {
+        balls: { slot: 'ball', list: 'BALLS', byId: 'ballById', worn: 'equippedBall', one: 'ball', many: 'balls' },
+        clubs: { slot: 'club', list: 'CLUB_FINISHES', byId: 'clubFinishById', worn: 'equippedClub', one: 'finish', many: 'finishes' },
+        bags: { slot: 'bag', list: 'BAG_SKINS', byId: 'bagSkinById', worn: 'equippedBag', one: 'bag', many: 'bags' },
+        fits: { slot: 'outfit', list: 'OUTFITS', byId: 'outfitById', worn: 'equippedOutfit', one: 'outfit', many: 'outfits' },
+        cele: { slot: 'cele', list: 'CELEBRATIONS', byId: 'celebrationById', worn: 'equippedCele', one: 'celebration', many: 'celebrations' },
+        trails: { slot: 'trail', list: 'TRAILS', byId: 'trailById', worn: 'equippedTrail', one: 'trail', many: 'trails' }
+    };
+    // The item showing on each shelf, by tab; none yet is the one worn.
+    var shopAt = {};
+    function shopSave() { return state && state.save ? state.save : S.load(); }
+    function shopWorn(save) { return S[SHOP[shopTab].worn](save); }
+    function shopShowing() { return shopAt[shopTab] || shopWorn(shopSave()); }
+    // What is on the open shelf for this player: everything but a retired item they do not own.
+    function shopList(save) {
+        return (G3[SHOP[shopTab].list] || []).filter(function (b) { return S.stocked(save, b); });
+    }
     /* The two shelves shown as flat moving pictures (the celebration, the
        trail) rather than on the 3D stage, whose preview is left alone. */
     function shopFlat() { return shopTab === 'cele' || shopTab === 'trails'; }
-    // Which club of the set the Clubs shelf's 3D preview is showing.
+    // Which club of the set the Clubs shelf's 3D preview is showing: a tap on it brings the next.
     var shopClubId = 'iron';
-    var SHOP_CLUBS = [['driver', 'Driver'], ['iron', 'Iron'], ['wedge', 'Wedge'], ['putter', 'Putter']];
-    /* The tiers (balls.js → TIERS, scoring.tierStatus): what one item on each
-       shelf is called in a sentence, and the numerals on the cards. */
-    var SHOP_NOUN = { balls: 'ball', clubs: 'finish', bags: 'bag', cele: 'celebration', trails: 'trail', fits: 'outfit' };
-    var SHOP_SLOT = { balls: 'ball', clubs: 'club', bags: 'bag', cele: 'cele', trails: 'trail', fits: 'outfit' };
-    var SHOP_NOUNS = { balls: 'balls', clubs: 'finishes', bags: 'bags', cele: 'celebrations', trails: 'trails', fits: 'outfits' };
-    var ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+    var SHOP_CLUBS = ['iron', 'wedge', 'putter', 'driver'];
+    function nextShopClub() { return SHOP_CLUBS[(SHOP_CLUBS.indexOf(shopClubId) + 1) % SHOP_CLUBS.length]; }
     function shopTier(save, id) {
         return S.tierStatus ? S.tierStatus(save, id) : { tier: 1, name: '', locked: false, open: true, have: 0, need: 0 };
-    }
-    function shopTabItems() {
-        return shopTab === 'cele' ? (G3.CELEBRATIONS || []) : shopTab === 'clubs' ? (G3.CLUB_FINISHES || [])
-            : shopTab === 'bags' ? (G3.BAG_SKINS || []) : shopTab === 'trails' ? (G3.TRAILS || [])
-            : shopTab === 'fits' ? (G3.OUTFITS || []) : (G3.BALLS || []);
-    }
-    // A tier on the strip, tapped: the shelf goes to the first thing in it.
-    function jumpShopTier(n) {
-        var list = shopTabItems().filter(function (b) { return !b.secret && (b.tier || 1) === n; });
-        if (!list.length) return;
-        var first = list[0], rebuild = false;
-        if (shopTab === 'balls' && shopCat !== 'all') {
-            var shown = list.filter(function (b) { return b.category === shopCat; });
-            if (shown.length) first = shown[0];
-            else { shopCat = 'all'; rebuild = true; }
-        }
-        setShopCurrentInspect(first.id);
-        lockShopScroll(first.id);
-        drawShop(rebuild);
-        scrollShopToId(first.id, true);
     }
 
     function applyEquippedBall(overrideId) {
@@ -12122,6 +12222,7 @@
             ctx.globalAlpha = Math.min(1, p.oa);
             ctx.fillStyle = 'rgb(' + Math.round(p.or * 255) + ',' + Math.round(p.og * 255) + ',' + Math.round(p.ob * 255) + ')';
             r = p.os * k;
+            if (p.round) { ctx.beginPath(); ctx.arc(sx(p.ox, p.oz), sy(p.oy, p.oz), r * 0.5, 0, Math.PI * 2); ctx.fill(); continue; }
             ctx.fillRect(sx(p.ox, p.oz) - r * 0.5, sy(p.oy, p.oz) - r * 0.22, r, r * 0.44);
         }
         ctx.globalCompositeOperation = 'lighter';
@@ -12672,144 +12773,46 @@
             // Put the live preview back as it was: its size, its subject, a frame.
             restoreShopPreview();
             shopPreview.resize();
-            if (!shopFlat()) shopPreview.tick(0, !!shopDrag);
+            if (!shopFlat()) shopPreview.tick(0, false);
         }
         if (shopThumbQueue.length) shopThumbTimer = requestAnimationFrame(takeShopThumbs);
     }
 
-    // The live preview on whatever the open shelf is inspecting.
+    // The live preview on whatever the open shelf is showing.
     function restoreShopPreview() {
-        if (!shopPreview) return;
-        if (shopTab === 'clubs' && shopPreview.setClub) shopPreview.setClub(G3.clubFinishById(shopInspectClub), shopClubId);
-        else if (shopTab === 'bags' && shopPreview.setBag) shopPreview.setBag(G3.bagSkinById(shopInspectBag));
-        else if (shopTab === 'fits' && shopPreview.setOutfit) shopPreview.setOutfit(G3.outfitById(shopInspectFit));
-        else shopPreview.setStyle(shopInspect || 'tour-white');
+        if (!shopPreview || shopFlat()) return;
+        var b = G3[SHOP[shopTab].byId](shopShowing());
+        if (shopTab === 'clubs') shopPreview.setClub(b, shopClubId);
+        else if (shopTab === 'bags') shopPreview.setBag(b);
+        else if (shopTab === 'fits') shopPreview.setOutfit(b);
+        else shopPreview.setStyle(b.id);
     }
 
-    var shopTrackKey = '';
-    var shopScrollRaf = 0;
-    var shopScrollLock = null;
-    var shopScrollLockTimer = 0;
-
-    function shopCurrentInspect() {
-        return shopTab === 'cele' ? shopInspectCele
-            : shopTab === 'clubs' ? shopInspectClub
-            : shopTab === 'bags' ? shopInspectBag
-            : shopTab === 'trails' ? shopInspectTrail
-            : shopTab === 'fits' ? shopInspectFit
-            : shopInspect;
+    // The picture `dx` pixels off its place, following a finger or coming back to rest.
+    function shiftShop(dx, ms) {
+        var v = $('shop-view');
+        v.style.transition = ms ? 'transform ' + ms + 'ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity ' + ms + 'ms' : 'none';
+        v.style.transform = dx ? 'translateX(' + dx + 'px)' : '';
+        v.style.opacity = dx ? Math.max(0.15, 1 - Math.abs(dx) / 260) : '';
     }
 
-    function setShopCurrentInspect(id) {
-        if (shopTab === 'cele') shopInspectCele = id;
-        else if (shopTab === 'clubs') shopInspectClub = id;
-        else if (shopTab === 'bags') shopInspectBag = id;
-        else if (shopTab === 'trails') shopInspectTrail = id;
-        else if (shopTab === 'fits') shopInspectFit = id;
-        else shopInspect = id;
+    // Show an item; it comes in from the side it was on.
+    function showShopItem(id, dir) {
+        if (id === shopShowing()) { shiftShop(0, 180); return; }
+        shopAt[shopTab] = id;
+        drawShop();
+        if (!dir) { shiftShop(0); return; }
+        shiftShop(dir * 130);
+        void $('shop-view').offsetWidth;     // the start has to be laid out for the slide to have one
+        shiftShop(0, 240);
     }
 
-    function lockShopScroll(id) {
-        shopScrollLock = id;
-        if (shopScrollLockTimer) clearTimeout(shopScrollLockTimer);
-        shopScrollLockTimer = setTimeout(function () {
-            shopScrollLock = null;
-            shopScrollLockTimer = 0;
-        }, 550);
-    }
-
-    function scrollShopToId(id, smooth) {
-        var grid = $('shop-grid');
-        if (!grid) return;
-        var cards = grid.children;
-        for (var i = 0; i < cards.length; i++) {
-            if (cards[i].getAttribute('data-ball') === id) {
-                var target = cards[i].offsetLeft + cards[i].offsetWidth * 0.5 - grid.clientWidth * 0.5;
-                if (target < 0) target = 0;
-                if (smooth && grid.scrollTo) {
-                    grid.scrollTo({ left: target, behavior: 'smooth' });
-                } else {
-                    grid.scrollLeft = target;
-                }
-                break;
-            }
-        }
-    }
-
-    function layoutShopCarousel(allowSelect) {
-        var grid = $('shop-grid');
-        if (!grid || !grid.children.length) return;
-        var vw = grid.clientWidth;
-        if (!vw) return;
-        var cards = grid.children;
-        var centerX = grid.scrollLeft + vw * 0.5;
-        var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        var bestIdx = 0;
-        var bestDist = Infinity;
-        for (var i = 0; i < cards.length; i++) {
-            var card = cards[i];
-            var cw = card.offsetWidth || 136;
-            var cardCenter = card.offsetLeft + cw * 0.5;
-            var dist = (cardCenter - centerX) / (cw + 8);
-            var abs = Math.abs(dist);
-            if (abs < bestDist) {
-                bestDist = abs;
-                bestIdx = i;
-            }
-            if (reduce) {
-                card.style.transform = '';
-                card.style.opacity = '';
-                card.style.zIndex = '';
-            } else {
-                var c = Math.max(-2.6, Math.min(2.6, dist));
-                var a = Math.abs(c);
-                var rotY = (c * 24).toFixed(2);
-                var tz = (-a * 30).toFixed(1);
-                var ty = (Math.min(a, 2.2) * 5).toFixed(1);
-                var sc = (1 - Math.min(a, 2.4) * 0.085).toFixed(3);
-                var op = Math.max(0.4, 1 - a * 0.22).toFixed(3);
-                card.style.transform = 'perspective(680px) translate3d(0,' + ty + 'px,' + tz + 'px) rotateY(' + rotY + 'deg) scale(' + sc + ')';
-                card.style.opacity = op;
-                card.style.zIndex = String(20 - Math.min(18, Math.round(a * 5)));
-            }
-        }
-        var counter = $('shop-counter');
-        if (counter) counter.textContent = (bestIdx + 1) + ' / ' + cards.length;
-        if ($('shop-prev')) $('shop-prev').disabled = bestIdx <= 0;
-        if ($('shop-next')) $('shop-next').disabled = bestIdx >= cards.length - 1;
-
-        if (!allowSelect) return;
-        var bestId = cards[bestIdx].getAttribute('data-ball');
-        if (!bestId) return;
-        if (shopScrollLock) {
-            if (bestId === shopScrollLock) {
-                shopScrollLock = null;
-                if (shopScrollLockTimer) { clearTimeout(shopScrollLockTimer); shopScrollLockTimer = 0; }
-            }
-            return;
-        }
-        if (bestId !== shopCurrentInspect()) {
-            setShopCurrentInspect(bestId);
-            drawShop(false);
-        }
-    }
-
-    function stepShopCarousel(dir) {
-        var grid = $('shop-grid');
-        if (!grid || !grid.children.length) return;
-        var cards = grid.children;
-        var curId = shopCurrentInspect();
-        var curIdx = 0;
-        for (var i = 0; i < cards.length; i++) {
-            if (cards[i].getAttribute('data-ball') === curId) { curIdx = i; break; }
-        }
-        var nextIdx = Math.max(0, Math.min(cards.length - 1, curIdx + dir));
-        if (nextIdx === curIdx) return;
-        var nextId = cards[nextIdx].getAttribute('data-ball');
-        setShopCurrentInspect(nextId);
-        lockShopScroll(nextId);
-        drawShop(false);
-        scrollShopToId(nextId, true);
+    function stepShop(dir) {
+        var list = shopList(shopSave()), at = shopShowing(), i = 0;
+        list.forEach(function (b, k) { if (b.id === at) i = k; });
+        var next = list[i + dir];
+        if (next) showShopItem(next.id, dir);
+        else shiftShop(0, 180);
     }
 
     function openShop(inspectId) {
@@ -12818,24 +12821,13 @@
         if (shopFromMenu) $('menu').className = 'modal';
         shopFromCard = !shopFromMenu && $('scorecard') && $('scorecard').classList.contains('show');
         if (shopFromCard) $('scorecard').className = 'modal';
-        var save = state && state.save ? state.save : S.load();
-        shopInspect = (typeof inspectId === 'string' && G3.ballById && G3.ballById(inspectId).id === inspectId)
-            ? inspectId
-            : (S.equippedBall ? S.equippedBall(save) : 'tour-white');
-        if (shopTab === 'balls' && shopCat !== 'all' && G3.ballById) {
-            var targetBall = G3.ballById(shopInspect);
-            if (targetBall && targetBall.category !== shopCat) shopCat = 'all';
-        }
+        // Every shelf opens on what is worn, unless an item was asked for.
+        shopAt = {};
+        if (typeof inspectId === 'string') shopAt[shopTab] = inspectId;
         $('ball-shop').className = 'modal show';
-        if (!shopPreview && R.createBallPreview) {
-            shopPreview = R.createBallPreview($('shop-preview'));
-        }
-        drawShop(true);
-        if (shopPreview) {
-            shopPreview.resize();
-            if (shopTab === 'balls') shopPreview.setStyle(shopInspect);
-            if (!shopFlat()) shopPreview.tick(0.016, false);
-        }
+        if (!shopPreview && R.createBallPreview) shopPreview = R.createBallPreview($('shop-preview'));
+        shiftShop(0);
+        drawShop();
     }
 
     function closeShop() {
@@ -12852,386 +12844,154 @@
         }
     }
 
-    function drawShop(forceRebuild) {
-        if (!$('ball-shop')) return;
-        var save = state && state.save ? state.save : S.load();
-        var earned = S.earnedStars ? S.earnedStars(save).got : 0;
-        var avail = S.availableStars ? S.availableStars(save) : earned;
-        var cele = shopTab === 'cele' && !!G3.CELEBRATIONS;
-        var trails = !cele && shopTab === 'trails' && !!G3.TRAILS && !!S.equippedTrail;
-        var clubs = !cele && !trails && shopTab === 'clubs' && G3.CLUB_FINISHES;
-        var bags = !cele && !trails && !clubs && shopTab === 'bags' && !!G3.BAG_SKINS;
-        var fits = !cele && !trails && !clubs && !bags && shopTab === 'fits' && !!G3.OUTFITS;
-        var items = cele ? G3.CELEBRATIONS : trails ? G3.TRAILS : clubs ? G3.CLUB_FINISHES : bags ? G3.BAG_SKINS : fits ? G3.OUTFITS : (G3.BALLS || []);
-        var byId = cele ? G3.celebrationById : trails ? G3.trailById : clubs ? G3.clubFinishById : bags ? G3.bagSkinById : fits ? G3.outfitById : G3.ballById;
-        var equipped = cele ? S.equippedCele(save) : trails ? S.equippedTrail(save) : clubs ? S.equippedClub(save)
-            : bags ? S.equippedBag(save) : fits ? S.equippedOutfit(save) : (S.equippedBall ? S.equippedBall(save) : 'tour-white');
-        var visibleItems = items.filter(function (b) {
-            return clubs || cele || bags || trails || fits || shopCat === 'all' || b.category === shopCat;
+    // The Easter egg, not yet earned: a "???" with a hint and the count, over the bare flag.
+    function shopHidden(save, b) { return !!b.secret && !S.ownsBall(save, b.id); }
+
+    // Could it be bought this minute?
+    function shopCanBuy(save, b, avail) {
+        return !S.ownsBall(save, b.id) && !b.secret && b.cost <= avail &&
+            !shopTier(save, b.id).locked && !S.lockStatus(save, b.id).locked;
+    }
+
+    /* The rail: a tick an item, in five groups for the tiers. Moss is owned,
+       brass can be bought now, the rest are waiting; the tall one is showing.
+       It says how long the shelf is and where on it you are, and a finger
+       drawn along it goes there. */
+    function drawShopRail(save, list, cur, avail) {
+        var rail = $('shop-rail'), at = 0, group = null, tier = -1;
+        rail.innerHTML = '';
+        list.forEach(function (b, i) {
+            if (b.id === cur.id) at = i;
+            var n = b.tier || 0;
+            if (n !== tier) {
+                tier = n;
+                group = document.createElement('span');
+                group.className = 'sr-tier' + (shopTier(save, b.id).open ? '' : ' shut');
+                rail.appendChild(group);
+            }
+            var tick = document.createElement('i');
+            tick.className = (S.ownsBall(save, b.id) ? 'own' : shopCanBuy(save, b, avail) ? 'can' : '') + (b.id === cur.id ? ' here' : '');
+            tick.setAttribute('data-id', b.id);
+            group.style.flexGrow = group.children.length + 1;
+            group.appendChild(tick);
         });
-        if (cele) {
-            if (!shopInspectCele) shopInspectCele = equipped;
-        } else if (trails) {
-            if (!shopInspectTrail) shopInspectTrail = equipped;
-        } else if (clubs) {
-            if (!shopInspectClub) shopInspectClub = equipped;
-        } else if (bags) {
-            if (!shopInspectBag) shopInspectBag = equipped;
-        } else if (fits) {
-            if (!shopInspectFit) shopInspectFit = equipped;
-        } else if (!shopInspect || !G3.ballById) shopInspect = equipped;
-        var inspect = cele ? shopInspectCele : trails ? shopInspectTrail : clubs ? shopInspectClub : bags ? shopInspectBag : fits ? shopInspectFit : shopInspect;
-        if (visibleItems.length && !visibleItems.some(function (b) { return b.id === inspect; })) {
-            inspect = visibleItems[0].id;
-            setShopCurrentInspect(inspect);
-        }
-        // The clubs and the bags are the real models on the 3D stage; flat swatches only without WebGL.
+        rail.setAttribute('aria-valuemax', list.length);
+        rail.setAttribute('aria-valuenow', at + 1);
+        rail.setAttribute('aria-valuetext', cur.name + ', ' + (at + 1) + ' of ' + list.length);
+        $('shop-prev').disabled = at <= 0;
+        $('shop-next').disabled = at >= list.length - 1;
+        return at;
+    }
+
+    function drawShop() {
+        if (!$('ball-shop')) return;
+        var save = shopSave(), sh = SHOP[shopTab], list = shopList(save);
+        var avail = S.availableStars(save), worn = shopWorn(save);
+        if (!list.some(function (b) { return b.id === shopShowing(); })) shopAt[shopTab] = worn;
+        var cur = G3[sh.byId](shopShowing());
+        var cele = shopTab === 'cele', flat = shopFlat(), fits = shopTab === 'fits';
+        var gear = !flat && shopTab !== 'balls';
+        // The clubs, bags and outfits are the real models on the 3D stage; flat swatches only without WebGL.
         var gear3d = !!(shopPreview && shopPreview.setClub);
 
-        $('shop-avail').textContent = '★ ' + avail;
-        $('shop-earned').textContent = earned + ' earned total';
+        $('shop-avail').textContent = '\u2605 ' + avail;
+        Array.prototype.forEach.call($('shop-tabs').querySelectorAll('button[data-tab]'), function (btn) {
+            var on = btn.getAttribute('data-tab') === shopTab;
+            btn.classList.toggle('on', on);
+            btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        $('shop-preview-wrap').hidden = flat || (gear && !gear3d);
+        $('shop-club-wrap').hidden = !(gear && !gear3d);
+        $('shop-cele-wrap').hidden = !flat;
+        var tap = $('shop-tap');
+        tap.hidden = !(shopTab === 'clubs' && gear3d);
+        tap.textContent = 'Tap for the ' + nextShopClub();
 
-        // Balls | Clubs
-        if ($('shop-tabs')) {
-            Array.prototype.forEach.call($('shop-tabs').querySelectorAll('button[data-tab]'), function (btn) {
-                var on = btn.getAttribute('data-tab') === (cele ? 'cele' : trails ? 'trails' : clubs ? 'clubs' : bags ? 'bags' : fits ? 'fits' : 'balls');
-                btn.classList.toggle('on', on);
-                btn.setAttribute('aria-selected', on ? 'true' : 'false');
-            });
-        }
-        $('shop-preview-wrap').hidden = cele || trails || ((clubs || bags || fits) && !gear3d);
-        $('shop-preview-wrap').classList.toggle('gear', !!(clubs || bags || fits));
-        $('shop-preview-wrap').classList.toggle('person', !!fits);
-        if ($('shop-club-wrap')) $('shop-club-wrap').hidden = !((clubs || bags || fits) && !gear3d);
-        // Which club of the set the finish is shown on.
-        var pickEl = $('shop-club-pick');
-        if (pickEl) {
-            pickEl.hidden = !(clubs && gear3d);
-            if (!pickEl.hidden) {
-                Array.prototype.forEach.call(pickEl.querySelectorAll('button[data-club]'), function (bt) {
-                    var on = bt.getAttribute('data-club') === shopClubId;
-                    bt.classList.toggle('on', on);
-                    bt.setAttribute('aria-pressed', on ? 'true' : 'false');
-                });
-            }
-        }
-        if ($('shop-cele-wrap')) $('shop-cele-wrap').hidden = !(cele || trails);
-        if (!cele && !trails) stopCelePreview();
-
-        if ($('shop-dev-bar')) {
-            $('shop-dev-bar').hidden = !dev;
-            if (dev) {
-                var allList = G3.SHOP_ITEMS || G3.BALLS || [];
-                var allOwned = allList.length > 0 && allList.every(function (x) { return S.ownsBall(save, x.id); });
-                var hasFree = Array.isArray(save.freeBalls) && save.freeBalls.length > 0;
-                if ($('shop-dev-unlock-all')) {
-                    $('shop-dev-unlock-all').textContent = allOwned ? '✓ All Unlocked' : 'Unlock Everything';
-                    $('shop-dev-unlock-all').disabled = allOwned;
-                }
-                if ($('shop-dev-reset')) $('shop-dev-reset').hidden = !hasFree;
-            }
+        $('shop-dev-bar').hidden = !dev;
+        if (dev) {
+            var allOwned = (G3.SHOP_ITEMS || []).every(function (x) { return S.ownsBall(save, x.id); });
+            $('shop-dev-unlock-all').textContent = allOwned ? '\u2713 All Unlocked' : 'Unlock Everything';
+            $('shop-dev-unlock-all').disabled = allOwned;
+            $('shop-dev-reset').hidden = !(Array.isArray(save.freeBalls) && save.freeBalls.length);
         }
 
-        // Category filter pills (balls only: the clubs are one shelf)
-        var catsEl = $('shop-cats');
-        catsEl.innerHTML = '';
-        catsEl.hidden = !!clubs || cele || bags || trails || fits;
-        if (!clubs && !cele && !bags && !trails && !fits) {
-            (G3.BALL_CATEGORIES || []).forEach(function (c) {
-                var btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'shop-cat' + (shopCat === c.id ? ' on' : '');
-                btn.textContent = c.name;
-                btn.setAttribute('role', 'tab');
-                btn.setAttribute('aria-selected', shopCat === c.id ? 'true' : 'false');
-                btn.addEventListener('click', function () {
-                    shopCat = c.id;
-                    drawShop(true);
-                });
-                catsEl.appendChild(btn);
-            });
+        // The picture. The flat ones are drawn at the size the stage came out at.
+        if (flat) {
+            var pic = $('shop-cele-preview'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+            var pw = Math.round(pic.clientWidth * dpr), ph = Math.round(pic.clientHeight * dpr);
+            if (pw && ph && (pic.width !== pw || pic.height !== ph)) { pic.width = pw; pic.height = ph; }
         }
-
-        // The tiers this shelf climbs: how much of each is owned, which are open.
-        var noun = cele ? 'Celebration' : trails ? 'Trail' : clubs ? 'Finish' : bags ? 'Bag' : fits ? 'Outfit' : 'Ball';
-        var curTier = shopTier(save, inspect);
-        var tiersEl = $('shop-tiers');
-        if (tiersEl && S.tierLadder) {
-            tiersEl.innerHTML = '';
-            S.tierLadder(save, SHOP_SLOT[shopTab] || 'ball').forEach(function (t) {
-                var full = t.owned >= t.total;
-                var btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'shop-tier' + (full ? ' full' : '') + (t.open ? '' : ' shut') +
-                    (curTier.tier === t.tier && !byId(inspect).secret ? ' here' : '');
-                btn.setAttribute('role', 'listitem');
-                btn.setAttribute('aria-label', 'Tier ' + ROMAN[t.tier] + ', ' + t.name + ': ' +
-                    (full ? 'all owned' : t.open ? t.owned + ' of ' + t.total + ' owned' : 'locked, ' + t.left + ' more from the tiers below'));
-                var fill = document.createElement('span');
-                fill.className = 'st-fill';
-                fill.style.width = Math.round(100 * t.owned / Math.max(1, t.total)) + '%';
-                var tn = document.createElement('span');
-                tn.className = 'st-name';
-                tn.textContent = ROMAN[t.tier] + ' ' + t.name;
-                var ts = document.createElement('span');
-                ts.className = 'st-state';
-                ts.textContent = full ? '\u2713' : t.open ? t.owned + '/' + t.total : '\ud83d\udd12';
-                btn.appendChild(fill);
-                btn.appendChild(tn);
-                btn.appendChild(ts);
-                btn.addEventListener('click', function () { jumpShopTier(t.tier); });
-                tiersEl.appendChild(btn);
-            });
-        }
-
-        // Inspected detail + preview
-        var cur = byId(inspect);
-        // The Easter egg, not yet earned: a "???" with a hint and the count, over the bare flag.
-        var hidden = function (b) { return b.secret && !S.ownsBall(save, b.id); };
-        var mystery = cele && hidden(cur);
-        if (mystery) { stopCelePreview(); if ($('shop-cele-preview')) drawCeleFrame($('shop-cele-preview'), null); }
+        var mystery = shopHidden(save, cur);
+        if (!flat) stopCelePreview();
+        if (mystery) { stopCelePreview(); drawMysteryCard($('shop-cele-preview')); }
         else if (cele) playCelePreview(cur.id);
-        else if (trails) playTrailPreview(cur.id);
-        else if (clubs && gear3d) shopPreview.setClub(cur, shopClubId);
-        else if (bags && gear3d) shopPreview.setBag(cur);
-        else if (fits && gear3d) { shopPreview.setOutfit(cur); shopPreview.resize(); }
-        else if (clubs) {
-            if ($('shop-club-preview')) drawClubSwatch($('shop-club-preview'), cur);
-        } else if (bags) {
-            if ($('shop-club-preview')) drawBagSwatch($('shop-club-preview'), cur);
-        } else if (fits) {
-            if ($('shop-club-preview')) drawFitSwatch($('shop-club-preview'), cur);
-        } else if (shopPreview) shopPreview.setStyle(cur.id);
-        if (shopPreview && !cele && !trails && gear3d) shopPreview.tick(0, !!shopDrag);
-        var ownedCur = S.ownsBall(save, cur.id);
-        var isEqCur = equipped === cur.id;
-        var lockCur = S.lockStatus ? S.lockStatus(save, cur.id) : { locked: false };
-        var tierCur = shopTier(save, cur.id);
-        $('shop-d-cat').textContent = cur.badge || cur.category;
-        if ($('shop-d-tier')) {
-            $('shop-d-tier').hidden = !!cur.secret || !tierCur.name;
-            $('shop-d-tier').textContent = 'Tier ' + ROMAN[tierCur.tier] + ' \u00b7 ' + tierCur.name;
+        else if (flat) playTrailPreview(cur.id);
+        else if (gear && !gear3d) {
+            var flatCv = $('shop-club-preview');
+            if (shopTab === 'clubs') drawClubSwatch(flatCv, cur);
+            else if (shopTab === 'bags') drawBagSwatch(flatCv, cur);
+            else drawFitSwatch(flatCv, cur);
+        } else if (shopPreview) {
+            restoreShopPreview();
+            shopPreview.resize();
+            shopPreview.tick(0, false);
         }
-        $('shop-d-cost').textContent = cur.cost === 0 ? 'Included' : (ownedCur ? 'Unlocked (★ ' + cur.cost + ')' : '★ ' + cur.cost);
+
+        // The words: what it is, where it sits, and what stands in the way of it.
+        var at = drawShopRail(save, list, cur, avail);
+        var owned = S.ownsBall(save, cur.id), on = worn === cur.id;
+        var lock = S.lockStatus(save, cur.id), tier = shopTier(save, cur.id);
+        var eggHave = mystery ? Math.min(cur.unlock.need, S.lockProgress(save, cur.unlock.key)) : 0;
         $('shop-d-name').textContent = mystery ? '???' : cur.name;
-        $('shop-d-inspired').textContent = cur.inspired ? 'Inspired by: ' + cur.inspired : '';
-        var eggHave = mystery && cur.unlock && S.lockProgress ? Math.min(cur.unlock.need, S.lockProgress(save, cur.unlock.key)) : 0;
-        $('shop-d-blurb').textContent = mystery ? cur.hint + (cur.unlock ? ' (' + eggHave + ' / ' + cur.unlock.need + ')' : '') : (cur.blurb || '') + (fits ? (C.GOLFER ? ' Worn on the real courses.' : ' The golfer is switched off, so only the club is showing.') : '');
-        if (mystery) $('shop-d-cost').textContent = 'Not for sale';
-        // What stands between the player and it: the tier below, then an achievement.
-        var lockEl = $('shop-d-lock');
-        if (lockEl) {
-            var why = [];
-            if (tierCur.locked) {
-                why.push('🔒 Own ' + tierCur.left + ' more ' + (tierCur.left === 1 ? SHOP_NOUN[shopTab] : SHOP_NOUNS[shopTab]) +
-                    ' from the tiers below to open ' + tierCur.name + ' — ' + tierCur.have + ' / ' + tierCur.need +
-                    ' (any ' + tierCur.skip + ' can be skipped)');
-            }
-            if (cur.lock && !ownedCur) {
-                why.push((lockCur.met ? '✓ ' : '🔒 ') + lockCur.text + ' — ' + lockCur.have + ' / ' + lockCur.need);
-            }
-            lockEl.hidden = mystery || !why.length;
-            if (!lockEl.hidden) {
-                lockEl.className = 'shop-d-lock' + (!tierCur.locked && lockCur.met ? ' met' : '');
-                lockEl.textContent = why.join('\n');
+        // Worn is said by the button; saying it here as well was saying it twice.
+        $('shop-d-cost').textContent = mystery ? 'Not for sale' : on ? '' : owned ? 'Yours' : '\u2605 ' + cur.cost;
+        $('shop-d-cost').classList.toggle('own', owned);
+        $('shop-d-meta').textContent = (cur.secret ? 'Secret' : tier.name) + ' \u00b7 ' + (at + 1) + ' of ' + list.length;
+        $('shop-d-blurb').textContent = mystery ? cur.hint : (cur.blurb || '') +
+            (fits ? (C.GOLFER ? ' Worn on the real courses.' : ' The golfer is switched off, so only the club is showing.') : '');
+        var why = '';
+        if (!owned && !mystery) {
+            if (tier.locked) {
+                why = 'The ' + tier.name + ' tier opens when you own ' + tier.left + ' more ' + (tier.left === 1 ? sh.one : sh.many) + ' from before it.';
+            } else if (cur.lock) {
+                why = (lock.met ? '\u2713 ' : '') + lock.text + ' (' + lock.have + ' of ' + lock.need + ')';
             }
         }
+        $('shop-d-lock').hidden = !why;
+        $('shop-d-lock').textContent = why;
+        $('shop-d-lock').classList.toggle('met', !tier.locked && lock.met);
 
-        var act = $('shop-d-action');
-        act.className = 'shop-action';
-        if (mystery) {
-            act.textContent = '🔒 ' + eggHave + ' / ' + (cur.unlock ? cur.unlock.need : '?') + ' holes';
-            act.disabled = true;
-        } else if (isEqCur && fits && !C.GOLFER) {
-            // Worn by nobody: the golfer is off (toggleGolfer).
-            act.textContent = 'Turn the golfer on to see it';
-            act.className = 'shop-action equip';
-            act.disabled = false;
-        } else if (isEqCur) {
-            act.textContent = '✓ Equipped';
-            act.disabled = true;
-        } else if (ownedCur) {
-            act.textContent = 'Equip ' + noun;
-            act.className = 'shop-action equip';
-            act.disabled = false;
-        } else if (!lockCur.locked && !tierCur.locked && avail >= cur.cost) {
-            act.textContent = 'Unlock & Equip (★ ' + cur.cost + ')';
-            act.className = 'shop-action buy';
-            act.disabled = false;
-        } else if (dev) {
-            act.textContent = 'Unlock & Equip (Dev)';
-            act.className = 'shop-action dev';
-            act.disabled = false;
-        } else if (tierCur.locked) {
-            act.textContent = '🔒 ' + tierCur.left + ' more to open ' + tierCur.name + ' · ' + tierCur.have + ' / ' + tierCur.need;
-            act.disabled = true;
-        } else if (lockCur.locked) {
-            act.textContent = '🔒 Locked · ' + lockCur.have + ' / ' + lockCur.need;
-            act.disabled = true;
-        } else {
-            act.textContent = 'Need ' + (cur.cost - avail) + ' more ★';
-            act.disabled = true;
-        }
-
-        // Horizontal carousel shelf: rebuild only when shelf/category changes; otherwise update cards in place
-        // so momentum scrolling is never interrupted.
-        var grid = $('shop-grid');
-        var nextKey = (cele ? 'cele' : trails ? 'trails' : clubs ? 'clubs' : bags ? 'bags' : fits ? 'fits' : 'balls') + ':' +
-            (!clubs && !cele && !bags && !trails && !fits ? shopCat : '');
-        var needRebuild = !!forceRebuild || nextKey !== shopTrackKey || grid.children.length !== visibleItems.length;
-
-        if (needRebuild) {
-            shopTrackKey = nextKey;
-            shopScrollLock = null;
-            if (shopScrollLockTimer) { clearTimeout(shopScrollLockTimer); shopScrollLockTimer = 0; }
-            grid.innerHTML = '';
-            visibleItems.forEach(function (b) {
-                var owned = S.ownsBall(save, b.id);
-                var eq = equipped === b.id;
-                var lk = S.lockStatus ? S.lockStatus(save, b.id) : { locked: false };
-                var tk = shopTier(save, b.id);
-                var canBuy = !owned && !lk.locked && !tk.locked && avail >= b.cost;
-                var card = document.createElement('button');
-                card.type = 'button';
-                card.className = 'ball-card' +
-                    (inspect === b.id ? ' inspecting' : '') +
-                    (eq ? ' equipped' : '') +
-                    (owned ? '' : ' locked') +
-                    (lk.locked ? ' achievement' : '') +
-                    (tk.locked ? ' tier-locked' : '') +
-                    (canBuy ? ' can-buy' : '');
-                card.setAttribute('data-ball', b.id);
-
-                var badge = document.createElement('span');
-                badge.className = 'bc-badge';
-                badge.textContent = b.badge || b.category;
-                card.appendChild(badge);
-                if (!b.secret) {
-                    var tierMark = document.createElement('span');
-                    tierMark.className = 'bc-tier';
-                    tierMark.textContent = ROMAN[tk.tier];
-                    tierMark.title = tk.name;
-                    card.appendChild(tierMark);
-                }
-
-                var sw = document.createElement('canvas');
-                sw.className = 'bc-swatch';
-                sw.width = 116;
-                sw.height = 116;
-                if (cele) {
-                    sw.width = 140;
-                    sw.height = 116;
-                    if (hidden(b)) drawMysteryCard(sw);
-                    else if (G3.celebrate) drawCeleFrame(sw, G3.celebrate.peek(b.id));
-                    sw.classList.add('bc-cele');
-                } else if (trails) {
-                    sw.width = 140;
-                    sw.height = 116;
-                    if (G3.trails) drawTrailFrame(sw, G3.trails.peekDemo(b.id));
-                    sw.classList.add('bc-cele');
-                } else if (shopThumbs[b.id]) sw.getContext('2d').drawImage(shopThumbs[b.id], 0, 0);
-                else {
-                    if (clubs) drawClubSwatch(sw, b); else if (bags) drawBagSwatch(sw, b); else if (fits) drawFitSwatch(sw, b); else drawBallSwatch(sw, b);
-                    queueShopThumb(b.id, sw);
-                }
-                card.appendChild(sw);
-
-                var nm = document.createElement('span');
-                nm.className = 'bc-name';
-                nm.textContent = hidden(b) ? '???' : b.name;
-                card.appendChild(nm);
-
-                var st = document.createElement('span');
-                st.className = 'bc-status' + (eq ? ' on' : owned ? ' owned' : canBuy ? ' buyable' : lk.locked || tk.locked ? ' lock' : '');
-                st.textContent = hidden(b) ? 'Secret' : eq ? '✓ Equipped' : owned ? 'Owned'
-                    : tk.locked ? '🔒 ' + tk.name + ' · ★ ' + b.cost
-                    : lk.locked ? '🔒 ' + lk.have + '/' + lk.need + ' · ★ ' + b.cost
-                    : '★ ' + b.cost;
-                card.appendChild(st);
-
-                card.addEventListener('click', function () {
-                    var curSave = state && state.save ? state.save : S.load();
-                    var curOwned = S.ownsBall(curSave, b.id);
-                    var curEq = (cele ? S.equippedCele(curSave) : trails ? S.equippedTrail(curSave)
-                        : clubs ? S.equippedClub(curSave)
-                        : bags ? S.equippedBag(curSave) : fits ? S.equippedOutfit(curSave) : S.equippedBall(curSave)) === b.id;
-                    if (shopCurrentInspect() === b.id) {
-                        if (curOwned && !curEq) onShopAction();
-                        else scrollShopToId(b.id, true);
-                        return;
-                    }
-                    setShopCurrentInspect(b.id);
-                    lockShopScroll(b.id);
-                    drawShop(false);
-                    scrollShopToId(b.id, true);
-                });
-                grid.appendChild(card);
-            });
-            scrollShopToId(inspect, false);
-            layoutShopCarousel(false);
-            requestAnimationFrame(function () {
-                scrollShopToId(shopCurrentInspect(), false);
-                layoutShopCarousel(false);
-            });
-        } else {
-            // Update card badges & classes in-place without disturbing scroll position.
-            var cards = grid.children;
-            for (var i = 0; i < cards.length; i++) {
-                var card = cards[i];
-                var b = visibleItems[i];
-                if (!b) continue;
-                var owned = S.ownsBall(save, b.id);
-                var eq = equipped === b.id;
-                var lk = S.lockStatus ? S.lockStatus(save, b.id) : { locked: false };
-                var tk = shopTier(save, b.id);
-                var canBuy = !owned && !lk.locked && !tk.locked && avail >= b.cost;
-                card.className = 'ball-card' +
-                    (inspect === b.id ? ' inspecting' : '') +
-                    (eq ? ' equipped' : '') +
-                    (owned ? '' : ' locked') +
-                    (lk.locked ? ' achievement' : '') +
-                    (tk.locked ? ' tier-locked' : '') +
-                    (canBuy ? ' can-buy' : '');
-                var nmEl = card.querySelector('.bc-name');
-                if (nmEl) nmEl.textContent = hidden(b) ? '???' : b.name;
-                var stEl = card.querySelector('.bc-status');
-                if (stEl) {
-                    stEl.className = 'bc-status' + (eq ? ' on' : owned ? ' owned' : canBuy ? ' buyable' : lk.locked || tk.locked ? ' lock' : '');
-                    stEl.textContent = hidden(b) ? 'Secret' : eq ? '✓ Equipped' : owned ? 'Owned'
-                        : tk.locked ? '🔒 ' + tk.name + ' · ★ ' + b.cost
-                        : lk.locked ? '🔒 ' + lk.have + '/' + lk.need + ' · ★ ' + b.cost
-                        : '★ ' + b.cost;
-                }
-            }
-            layoutShopCarousel(false);
-        }
+        // The one button: `does` is what a press of it is for.
+        var act = $('shop-d-action'), does = '', says;
+        if (mystery) says = eggHave + ' of ' + cur.unlock.need + ' holes';
+        else if (on && fits && !C.GOLFER) { does = 'golfer'; says = 'Turn the golfer on to see it'; }
+        else if (on) says = '\u2713 In use';
+        else if (owned) { does = 'equip'; says = 'Use this ' + sh.one; }
+        else if (shopCanBuy(save, cur, avail)) { does = 'buy'; says = 'Buy for \u2605 ' + cur.cost; }
+        else if (dev) { does = 'dev'; says = 'Unlock (dev)'; }
+        else if (tier.locked) says = '\ud83d\udd12 ' + tier.left + ' more ' + (tier.left === 1 ? sh.one : sh.many) + ' first';
+        else if (lock.locked) { does = 'goal'; says = '\ud83d\udd12 See the achievement'; }
+        else says = (cur.cost - avail) + ' more \u2605 needed';
+        act.textContent = says;
+        act.disabled = !does;
+        act.className = 'shop-action' + (does === 'golfer' ? ' equip' : does ? ' ' + does : '');
+        act.setAttribute('data-does', does);
     }
 
     function onShopAction() {
-        var save = state && state.save ? state.save : S.load();
-        var id = shopCurrentInspect();
-        if (!id) return;
-        if (shopTab === 'fits' && !C.GOLFER && S.equippedOutfit(save) === id) { toggleGolfer(); drawShop(false); return; }
-        var owned = S.ownsBall(save, id);
-        var b = shopTab === 'cele' ? G3.celebrationById(id)
-            : shopTab === 'clubs' ? G3.clubFinishById(id) : shopTab === 'bags' ? G3.bagSkinById(id)
-            : shopTab === 'trails' ? G3.trailById(id)
-            : shopTab === 'fits' ? G3.outfitById(id)
-            : (G3.ballById ? G3.ballById(id) : null);
-        var avail = S.availableStars ? S.availableStars(save) : 0;
-        var res;
-        if (owned) res = S.equipBall(save, id);
-        else if (b && dev && S.unlockBallFree &&
-                 (avail < b.cost || (S.lockStatus && S.lockStatus(save, id).locked) ||
-                  (S.tierStatus && S.tierStatus(save, id).locked))) res = S.unlockBallFree(save, id);
-        else res = S.buyBall(save, id);
-        if (!res.ok) return;
-        var slot = SHOP_SLOT[shopTab] || 'ball';
-        var ladderWas = !owned && S.tierLadder ? S.tierLadder(save, slot) : null;
+        var save = shopSave(), id = shopShowing(), b = G3[SHOP[shopTab].byId](id);
+        var does = $('shop-d-action').getAttribute('data-does');
+        if (does === 'golfer') { toggleGolfer(); drawShop(); return; }
+        if (does === 'goal') { openAchievements(); return; }
+        var res = does === 'equip' ? S.equipBall(save, id) : does === 'dev' ? S.unlockBallFree(save, id)
+            : does === 'buy' ? S.buyBall(save, id) : null;
+        if (!res || !res.ok) return;
+        var slot = SHOP[shopTab].slot;
+        var ladderWas = does !== 'equip' ? S.tierLadder(save, slot) : null;
         if (state) state.save = S.save(res.save);
         else S.save(res.save);
         // A purchase that opened a tier (or two): say which.
-        if (ladderWas && b && !b.secret) {
+        if (ladderWas && !b.secret) {
             var opened = S.tierLadder(res.save, slot).filter(function (t, i) { return t.open && !ladderWas[i].open; });
             if (opened.length) {
                 toast('\ud83d\udd13 ' + opened.map(function (t) { return t.name; }).join(' and ') +
@@ -13239,11 +12999,8 @@
             }
         }
         applyEquippedBall();
-        drawShop(false);
-        if ($('menu-shop-stars') && S.availableStars) {
-            $('menu-shop-stars').textContent = '\u2605 ' + S.availableStars(res.save);
-            syncShopNew(res.save, S.availableStars(res.save));
-        }
+        drawShop();
+        syncShopNew(res.save, S.availableStars(res.save));
     }
 
     /* ── Achievements ───────────────────────────────────────────────────
@@ -13362,12 +13119,8 @@
                     it.addEventListener('click', function () {
                         var back = achFromMenu;
                         closeAchievements(true);
-                        if (cele) { shopTab = 'cele'; shopInspectCele = b.id; openShop(); }
-                        else if (club) { shopTab = 'clubs'; shopInspectClub = b.id; openShop(); }
-                        else if (bagItem) { shopTab = 'bags'; shopInspectBag = b.id; openShop(); }
-                        else if (trail) { shopTab = 'trails'; shopInspectTrail = b.id; openShop(); }
-                        else if (b.kind === 'outfit') { shopTab = 'fits'; shopInspectFit = b.id; openShop(); }
-                        else { shopTab = 'balls'; openShop(b.id); }
+                        shopTab = Object.keys(SHOP).filter(function (k) { return SHOP[k].slot === S.slotOf(b); })[0];
+                        openShop(b.id);
                         if (back) shopFromMenu = true;
                     });
                     un.appendChild(it);
@@ -13588,82 +13341,74 @@
             if (e.target === this) closeShop();
         });
         $('shop-d-action').addEventListener('click', onShopAction);
-        // A tap on the preview plays the celebration again from the top.
-        if ($('shop-cele-wrap')) {
-            $('shop-cele-wrap').addEventListener('click', function () {
-                if (!celeLoop) return;
-                var id = celeLoop.id, trail = celeLoop.trail;
-                stopCelePreview();
-                if (trail) playTrailPreview(id); else playCelePreview(id);
+        Array.prototype.forEach.call($('shop-tabs').querySelectorAll('button[data-tab]'), function (btn) {
+            btn.addEventListener('click', function () {
+                shopTab = btn.getAttribute('data-tab');
+                shiftShop(0);
+                drawShop();
             });
-        }
-        if ($('shop-tabs')) {
-            Array.prototype.forEach.call($('shop-tabs').querySelectorAll('button[data-tab]'), function (btn) {
-                btn.addEventListener('click', function () {
-                    shopTab = btn.getAttribute('data-tab');
-                    drawShop(true);
-                });
-            });
-        }
-        if ($('shop-club-pick')) {
-            Array.prototype.forEach.call($('shop-club-pick').querySelectorAll('button[data-club]'), function (bt) {
-                bt.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-                bt.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    shopClubId = bt.getAttribute('data-club');
-                    drawShop(false);
-                });
-            });
-        }
-        if ($('shop-prev')) $('shop-prev').addEventListener('click', function () { stepShopCarousel(-1); });
-        if ($('shop-next')) $('shop-next').addEventListener('click', function () { stepShopCarousel(1); });
-        var grid = $('shop-grid');
-        if (grid) {
-            grid.addEventListener('scroll', function () {
-                if (shopScrollRaf) return;
-                shopScrollRaf = requestAnimationFrame(function () {
-                    shopScrollRaf = 0;
-                    layoutShopCarousel(true);
-                });
-            }, { passive: true });
-            grid.addEventListener('wheel', function (e) {
-                if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && e.deltaY !== 0) {
-                    e.preventDefault();
-                    grid.scrollLeft += e.deltaY;
-                }
-            }, { passive: false });
-        }
+        });
+        $('shop-prev').addEventListener('click', function () { stepShop(-1); });
+        $('shop-next').addEventListener('click', function () { stepShop(1); });
         window.addEventListener('resize', function () {
-            if ($('ball-shop') && $('ball-shop').classList.contains('show')) {
-                if (shopPreview) shopPreview.resize();
-                scrollShopToId(shopCurrentInspect(), false);
-                layoutShopCarousel(false);
-            }
+            if ($('ball-shop').classList.contains('show')) drawShop();
         });
         window.addEventListener('keydown', function (e) {
-            if (!$('ball-shop') || !$('ball-shop').classList.contains('show')) return;
-            if (e.key === 'ArrowLeft') { e.preventDefault(); stepShopCarousel(-1); }
-            else if (e.key === 'ArrowRight') { e.preventDefault(); stepShopCarousel(1); }
+            if (!$('ball-shop').classList.contains('show')) return;
+            if (e.key === 'ArrowLeft') { e.preventDefault(); stepShop(-1); }
+            else if (e.key === 'ArrowRight') { e.preventDefault(); stepShop(1); }
         });
-        var wrap = $('shop-preview-wrap');
-        if (wrap) {
-            wrap.addEventListener('pointerdown', function (e) {
-                shopDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-                if (wrap.setPointerCapture) { try { wrap.setPointerCapture(e.pointerId); } catch (er) {} }
+
+        /* A swipe on the picture: it follows the finger, and past a thumb's
+           width (or on a flick) the next one along comes in. A press that
+           goes nowhere is a tap: the next club, or the effect again. */
+        var stage = $('shop-stage');
+        stage.addEventListener('pointerdown', function (e) {
+            if (e.target.closest('.shop-nav') || (e.pointerType === 'mouse' && e.button)) return;
+            shopDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, t: e.timeStamp, moved: false };
+            try { stage.setPointerCapture(e.pointerId); } catch (er) { /* a finger already gone */ }
+        });
+        stage.addEventListener('pointermove', function (e) {
+            if (!shopDrag || e.pointerId !== shopDrag.id) return;
+            shopDrag.dx = e.clientX - shopDrag.x;
+            if (Math.abs(shopDrag.dx) > 8 || Math.abs(e.clientY - shopDrag.y) > 8) shopDrag.moved = true;
+            // At either end of the shelf it gives a little and no more.
+            var end = shopDrag.dx > 0 ? $('shop-prev').disabled : $('shop-next').disabled;
+            if (shopDrag.moved) shiftShop(shopDrag.dx * (end ? 0.25 : 1));
+        });
+        var endDrag = function (e) {
+            var d = shopDrag;
+            if (!d || e.pointerId !== d.id) return;
+            shopDrag = null;
+            var quick = Math.abs(d.dx) > 20 && e.timeStamp - d.t < 260;
+            if (e.type === 'pointerup' && d.moved && (quick || Math.abs(d.dx) > 56)) { stepShop(d.dx < 0 ? 1 : -1); return; }
+            if (d.moved || e.type !== 'pointerup') { shiftShop(0, 180); return; }
+            if (shopTab === 'clubs') { shopClubId = nextShopClub(); drawShop(); }
+            else if (celeLoop) { stopCelePreview(); drawShop(); }
+        };
+        stage.addEventListener('pointerup', endDrag);
+        stage.addEventListener('pointercancel', endDrag);
+        stage.addEventListener('lostpointercapture', endDrag);
+
+        // Along the rail: the nearest tick to the finger.
+        var rail = $('shop-rail'), railId = null;
+        function railTo(x) {
+            var best = null, far = Infinity;
+            Array.prototype.forEach.call(rail.querySelectorAll('i'), function (el) {
+                var r = el.getBoundingClientRect(), d = Math.abs((r.left + r.right) / 2 - x);
+                if (d < far) { far = d; best = el.getAttribute('data-id'); }
             });
-            wrap.addEventListener('pointermove', function (e) {
-                if (!shopDrag || !shopPreview) return;
-                var dx = (e.clientX - shopDrag.x) * 0.014;
-                var dy = (e.clientY - shopDrag.y) * 0.014;
-                shopDrag.x = e.clientX;
-                shopDrag.y = e.clientY;
-                shopPreview.rotate(dx, dy);
-            });
-            var endDrag = function () { shopDrag = null; };
-            wrap.addEventListener('pointerup', endDrag);
-            wrap.addEventListener('pointercancel', endDrag);
-            wrap.addEventListener('lostpointercapture', endDrag);
+            if (best && best !== shopShowing()) showShopItem(best);
         }
+        rail.addEventListener('pointerdown', function (e) {
+            railId = e.pointerId;
+            try { rail.setPointerCapture(e.pointerId); } catch (er) { /* a finger already gone */ }
+            railTo(e.clientX);
+        });
+        rail.addEventListener('pointermove', function (e) { if (e.pointerId === railId) railTo(e.clientX); });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) {
+            rail.addEventListener(type, function () { railId = null; });
+        });
     }
 
     async function boot() {

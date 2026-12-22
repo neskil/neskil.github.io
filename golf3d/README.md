@@ -966,9 +966,10 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   (to 35% of a full swing's at 130% since v1.366.1, the owner: "the target
   should be smaller at that speed" — a perfect strike still flies straight and
   earns all of `OVER_GAIN`; a near miss draws or fades, by skill, not dice).
-  Inside that band a lean still bends the ball a little (`SWIPE.LEAN`, v1.366.3):
-  it starts on the line, but past `DEAD` of the band it draws or fades that way,
-  up to a gentle `CURVE`, and is not Perfect — only a near-dead-straight swipe
+  Inside that band a lean still counts a little (`SWIPE.LEAN`, v1.366.3):
+  past `DEAD` of the band the ball starts a touch that way (`START`, a small
+  push or pull; until the owner asked "shouldn't this shot be a bit pushed?" it
+  started dead straight) and draws or fades, up to a gentle `CURVE`, and is not Perfect — only a near-dead-straight swipe
   is. A putt (a
   club under 9° of loft) has a tighter line (`SWIPE.PUTT.TOL`), costs
   `PUTT.MULT` more, and is the one stroke where a snatch runs *long*
@@ -3831,6 +3832,12 @@ out the clickable area while still being true on the location". And last:
   tees off at once. Pressing an area on the map narrows the list to it and,
   on a phone, scrolls down to it. The search box matches club, place, area
   and course names, with or without å, ä and ö.
+- **A club's page** (`drawRealClub`): its name in the list opens it. It has
+  the real place in a few lines and a link to the club's website
+  (`G3.CLUB_NOTES`), and each course to play from the first tee or from any
+  hole, on the course's own page. That the game is not affiliated with the
+  clubs is said once, in About, with the data credits (the owner: "You don't
+  need to repeat the disclaimer").
 - **Areas, not clubs, on the map** (the owner, 2026-12-22, on eleven club tags
   on a phone: "This is a mess and laggy selector"). The tags ran off the
   plate, their lines crossed the country, and every club was listed again
@@ -5313,8 +5320,10 @@ permanently on screen. A phone is 400 points wide and the course is the point.
 - **How to play** never opens by itself: it lives behind the `?` button, `H`,
   the link under the course and "see how to play" at the top of the picker.
   It is written for the touch swing, the one every player has: three moves
-  as small animated pictures, a "A good swing" box with Show me, the touch
-  controls, then folds (`details.ht-more`) for clubs, reading the hole,
+  as small animated pictures, a "A good swing" box with Show me, two folds the
+  owner asked for (each shot as the swipe that makes it, `#howto-shots`, and how
+  a shot is graded, `#howto-grade`: change them when `SWIPE`'s bands change), the
+  touch controls, then folds (`details.ht-more`) for clubs, reading the hole,
   settings and — off phones — keyboard and mouse (v1.271.0). Start goes straight to the course picker,
   which eases in rather than cutting in (`.arriving` in `style.css`) and takes
   no presses until it has landed.
@@ -9817,6 +9826,23 @@ and `js/scoring.js` owns the rules: `availableStars` is stars earned minus
 stars spent, every purchase lives in `save.balls`, and what is worn is one
 slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`).
 
+- **One picture, one button, no scrolling** (the owner, on watching somebody
+  use it: "How to buy and equip something. Too many buttons and up and down.
+  Perhaps we can have only one precis of the different stuff so you swipe and
+  move between options"). The shop is one screen on a phone: six tabs, one
+  large picture, a rail, the words, and one button that says what it does
+  (`Buy for ★ 5`, `Use this ball`, `✓ In use`, or what is missing). A swipe on
+  the picture goes to the next item (`game.js → wireShop`, `stepShop`), as do
+  its arrows and the arrow keys. **The rail** (`drawShopRail`) is a tick an
+  item in five groups for the tiers: moss is owned, brass can be bought now,
+  the tall one is showing; a finger along it goes there. It replaced the card
+  carousel, the tier plates, the ball categories and the counter, on every
+  screen size. The words keep a fixed height, so the button never moves under
+  the thumb. A drag no longer spins the model (it turns by itself); a tap on
+  the Clubs picture brings the next club, and on a celebration or a trail
+  plays it again. Do not add a second way to buy, or a row that scrolls.
+  `ui-tests.html` holds the panel to its height on a phone.
+
 - **Outfits** (the owner: "We should have differen outfits for him in the pro
   shop!"). What the golfer on the real courses wears, on `save.outfit`;
   Clubhouse Red is free and is what they always wore. An item's `look`
@@ -9829,18 +9855,26 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   `EXTRAS` or `PRINTS` entry only if it needs one. Keep it under 20,000
   vertices, look at it mid-swing, and keep a hat above the brows: the eyes are
   the character.
-- **The economy.** The real courses have since taken the stars well past what
-  everything costs (`tests.html` checks the sum); the outfits' 51 came after
-  that. What follows is how the rest was priced: 456 stars existed (378 on the courses, 78 on the World Tour).
-  Balls cost 231, club finishes 101, bags 52, celebrations 45 and trails 25,
-  so a completionist can own everything with two to spare. `tests.html` holds
-  the sum under the cap; add an item and re-price rather than loosen it (the
-  celebrations went in by taking a star or a few off the dearer balls and
-  clubs, v1.200.0; Plasma Globe, Thunderstrike and three finishes the same
-  way, v1.289.0; the tiers' new items, the Doomsday Moon and the whole Trails
-  shelf, v1.329.0). Only ever re-price *down*: `spentStars` sums today's
-  prices, so a price that went up would take stars back off a player who had
-  already bought it.
+- **The economy** (the owner: "reblanace the rewards points"). The old prices
+  were set when the game held 456 stars; the real courses took it near 1,200,
+  so everything was bought early. One band a tier now, the same on every
+  shelf: Range 1–3, Clubhouse 4–6, Pro 7–9, Major 10–14, Legend 18–30. The
+  first things cost one good hole. Everything costs about 850, and
+  `tests.html` holds the sum between 60% and 80% of the stars there are, so
+  re-price when the courses grow. **A price may go up**: `save.paid` keeps what
+  each item cost its owner, `balls.js → WAS` is what things cost before that
+  was kept, and `spentStars` takes the lower of that and today's price. Never
+  edit a number in `WAS`.
+- **Changing what a shelf stocks.** `retired: true` takes an item off the shelf
+  for everybody who does not own it (`scoring.stocked`); never delete one, or
+  its owners lose it. `extra: true` marks an item added to a shelf people are
+  already climbing: it helps to open the tiers above and is never asked for,
+  so nobody's open tier shuts. Retired so far, each for being plain: Crimson
+  Flare, Half & Half and the Argyle bag. In came Watermelon, Fried Egg and
+  Googly Eye (modes 31–33), the Dala Horse and Arcade Carpet bags, the Cherry
+  Blossom, Party Popper and Fireflies trails, and Close Encounter, a saucer
+  that beams the balls up out of the cup (`celebrate.js → cele-ufo`: points on
+  circles round the cup, all carried by one height).
 - **Tiers** (v1.329.0, the owner: "make the later stuff not unlock until you
   unlocked the previous tier"). Every item has a `tier`, 1–5 — Range,
   Clubhouse, Pro, Major, Legend — and a tier is shut until all but
@@ -9858,9 +9892,8 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   costs more than the bottom of the next (`tests.html` checks all six
   shelves). Owning an item is never undone, so a save from before the tiers
   keeps everything it bought, and dev unlocks count as owned. The shop shows
-  the ladder as a strip of five plates over the shelf (owned / total, a lock
-  on a shut one; tap one to jump to it), a numeral on every card, how many
-  more open a shut tier, and a toast when a purchase opens one.
+  the ladder as the five groups of its rail, says how many more open a shut
+  tier, and a toast when a purchase opens one.
 - **Trails** (v1.329.0, the owner: "add new category, ball trail? Could be
   fire, smoke, etc. … Standard is the white line"). The fifth shelf, worn on
   `save.trail`; the White Line is free and is the streak the game always
@@ -9890,8 +9923,8 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   script that both `render.js` (two point clouds — light added, paper drawn
   over — four flat rings and two beams, all built once in `buildCelebration`)
   and the shop (`game.js → drawCeleFrame`, a flat picture of the same
-  simulation: the looping preview and every card, the cards from a fixed seed
-  at each effect's `peek`) draw from. The victory lap uses 1.5 times the
+  simulation: the looping preview, and the achievements' icons from a fixed
+  seed at each effect's `peek`) draw from. The victory lap uses 1.5 times the
   script size. Home Turf applies the same reduction as the other ground
   effects (`GROUND_FX.REAL`) and frames the replay pullback, height and
   target using the resulting `R.cele.scale`. Nothing is made when one goes off, so no program
@@ -9928,7 +9961,7 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   it. The shop cannot bend its picture, so its preview draws the hole flat.
 - **The Easter egg: Rubber Duck Parade** (v1.202.0, unlocking changed in
   v1.204.0). A ninth celebration, `secret: true` and free, that sits on the
-  shelf as a "???" card with its `hint` and a count until the save has
+  shelf as a "???" with its `hint` and a count until the save has
   finished twenty different holes (`unlock: { key: 'holes', need: 20 }`,
   `scoring.lockProgress 'holes'`, any hole the save records). Then it turns
   up by itself (`scoring.grantSecrets`, asked by `game.js → checkSecrets` after
@@ -9950,7 +9983,7 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   World Tour holes, 200 stars, a perfect course). Every shelf's Legend tier has
   at least one. `buyBall` refuses with reason
   `'achievement'`. Owning an item already is never undone by a lock.
-- **The Achievements screen** (the menu's 🏆 plate, or the shop's third tab)
+- **The Achievements screen** (the menu's 🏆 plate, or the cup in the shop's corner)
   lists the locks in `LOCK_ORDER` with their `title`, progress and every item
   that asks for each; tapping an item opens the shop on it.
 - **Other Sports** (category `novelty`, ball modes 16–23 in `shaders.js →
@@ -9970,12 +10003,12 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   star"; the name and design are our own): plates cut per row of latitude, a
   trench with running lights, and a dish whose ribs charge to a point and fire
   on a seven-second cycle.
-- **The grid's thumbnails are the real ball.** `createBallPreview().snapshot`
+- **The achievements' thumbnails are the real ball.** `createBallPreview().snapshot`
   renders each ball once, straight on and without its coaster, on the
-  preview's own WebGL context and copies it to the card's 2D canvas, a few a
+  preview's own WebGL context and copies it to the icon's 2D canvas, a few a
   frame (`game.js → queueShopThumb`). `drawBallSwatch`'s 2D painting is the
   placeholder until then and the fallback without WebGL. A new ball needs
-  nothing extra: if it draws in the game it draws in the grid.
+  nothing extra: if it draws in the game it draws there.
 - **Club finishes recolour, never rebuild.** `bag.js` keeps every material set
   `mats()` hands out and `setFinish` repaints paint, head steel, grips and
   shaft in place. The extreme finishes (`glow: 'fire' | 'ice'`) breathe an

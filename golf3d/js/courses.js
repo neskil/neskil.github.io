@@ -13157,6 +13157,57 @@
             lat: 59.2503, lon: 18.2348   // SWEREF 99 TM N 6572400 E 684449
         }
     ];
+    /* The real place behind each club, for its page in the picker, by club id
+       (a club that is `of` another is told in that one's). `facts` is one
+       line, `text` a few sentences of our own, `site` the club's own
+       website. Only what a source says: REAL-COURSES.md → "The club's page"
+       lists them. */
+    G3.CLUB_NOTES = {
+        sveg: {
+            facts: 'Opened 1995 \u00b7 Designed by Evert Gr\u00e4ngzell', site: 'https://www.svegsgk.se/',
+            text: 'A hilly forest nine that the landowners built on their own ground at Byvallen. When the club was about to fold in 2018, they decided to keep the course going themselves.'
+        },
+        tyreso: {
+            facts: 'First nine 1997 \u00b7 All eighteen 2007', site: 'https://tyresogolf.se/',
+            text: 'Alec\'s Golf began in 1969 on a closed-down racecourse at Ulriksdal, on the other side of Stockholm. In Tyres\u00f6 it built a course of its own through park and forest: short on the card, with water in all the wrong places.'
+        },
+        vreta: {
+            facts: 'Opened 1990 \u00b7 Designed by Sune Linde', site: 'http://vkgk.se/',
+            text: 'The clubhouse started life as a grain store, and the village is named after a medieval convent. The club has 27 holes and a short course. These are the first eighteen.'
+        },
+        vardsberg: {
+            facts: 'Opened 1999 \u00b7 Designed by Erling Sandberg', site: 'https://www.vardsbergsgk.se/',
+            text: 'A small club on the plain east of Link\u00f6ping, formed in 1997. It has nine holes and means to: the club sees nine as the golf of the future.'
+        },
+        linkoping: {
+            facts: 'Club formed 1945 \u00b7 Opened 1949', site: 'https://www.linkopingsgk.se/',
+            text: 'An old parkland course almost in the middle of town, opened by Prince Bertil. The European Tour came here twice for the Scandinavian Enterprise Open: Seve Ballesteros won in 1981 and Bob Byman in 1982.'
+        },
+        landeryd: {
+            facts: 'Masters 1990 \u00b7 Classic 1992 \u00b7 Vesterby 2006', site: 'https://www.landeryd.se/',
+            text: 'One of the largest golf clubs in Sweden, with three eighteens on two sites. Masters and Classic share the home ground at Bogestad. Vesterby, a links-style course by Johan Benestam further south, went bankrupt soon after it opened, and Landeryd\'s members voted to buy it.'
+        },
+        omberg: {
+            facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',
+            text: 'Before the golf this was a military firing range, on the shore of V\u00e4ttern below Omberg. One shell is said to be still stuck in a tree out on the course.'
+        },
+        bastad: {
+            facts: 'Opened 1930 \u00b7 Designed by Hawtree & Taylor', site: 'https://www.bgk.se/',
+            text: 'Ludvig Nobel, hotel owner and nephew of Alfred, used to send his British guests to Falsterbo by taxi for their golf. Then he had a course built at home. It was the second eighteen-hole course in Sweden.'
+        },
+        sonnertorp: {
+            facts: 'Opened 2001 \u00b7 Designed by Tommy Nordstr\u00f6m', site: 'https://www.sonnertorpgolf.se/',
+            text: 'Twelve holes, not nine or eighteen, on open heath in the middle of the Bj\u00e4re peninsula. It has a Scottish feel, plenty of wind, and a view from Falkenberg to Kullaberg.'
+        },
+        appelgarden: {
+            facts: 'Closed 2024 \u00b7 Now disc golf', site: 'https://www.appelgarden.se/',
+            text: 'The name means the apple orchard. The last round of golf was played here in April 2024, and a year later it reopened for disc golf. This is the only place you can still play it with a ball: the course as it was in 2020.'
+        },
+        falsterbo: {
+            facts: 'Club formed 1909 \u00b7 Eighteen holes since 1930', site: 'https://www.falsterbogk.se/',
+            text: 'One of the few true links courses on the European mainland, at the very tip of Sweden. It lies round a lighthouse from 1796, inside a nature reserve. In autumn the birdwatchers come in crowds, because migrating birds gather here before the crossing.'
+        }
+    };
     /* How far a real course has been taken, as an icon chip the picker shows
        (1 Raw scan, 2 Refined, 3 Hand-tuned). Every real course carries
        `quality`; the club's pin shows its best. REAL-COURSES.md → "Quality"
