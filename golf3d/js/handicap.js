@@ -31,6 +31,7 @@
         falsterbo: { cr: 73.5, slope: 126, par: 71 },    // tee 62
         halmstad: { cr: 70.9, slope: 125, par: 72 },     // yellow
         appelgarden: { cr: 67.1, slope: 126, par: 70 },  // yellow
+        landeryd: { cr: 71.3, slope: 129, par: 72 },     // Masters, yellow (5630 m)
         sonnertorp: { cr: 69.6, slope: 122, par: 72 },   // tee 54, its twelve holes as 18
         sveg: { cr: 68.2, slope: 108, par: 72, est: true }
     };

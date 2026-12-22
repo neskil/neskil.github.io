@@ -12065,7 +12065,8 @@
        Gamla is parkland and Sönnertorp open farmland. */
     var CLUB_TREES = {
         falsterbo: [0.04, 0.10], halmstad: [0.82, 0.12], bastad: [0.05, 0.17],
-        appelgarden: [0.06, 0.22], sonnertorp: [0.12, 0.42]
+        appelgarden: [0.06, 0.22], sonnertorp: [0.12, 0.42],
+        landeryd: [0.42, 0.16]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];
@@ -12130,6 +12131,17 @@
             water.push(pond(ground, bank, { freeboard: 0.021 }));
         });
 
+        // A river's bed is baked into the ground, so its water is laid level in
+        // tiles over it and nothing is carved.
+        (TG.rivers || []).forEach(function (q) {
+            var y = q.y * TG.exag / G3.AUTO_GROUNDS[id].exag - 0.04;   // the ground's own relief scale
+            q.tiles.forEach(function (t) {
+                var w = rect(t[0], t[1], q.d, q.d, y);
+                w.dip = true; w.river = true;
+                water.push(w);
+            });
+        });
+
         var fwyInlays = (TG.fairways || []).map(function (d) {
             var fp = inlay(ground, d[0], d[1], d[2], fwy);
             fp.res = DG ? DG.d : 0.78;
@@ -12186,6 +12198,7 @@
         seatLaserTurf(ground, all);
         laserBanks(all, water);
         water.forEach(function (w) {
+            if (w.river) return;
             function bank(x, z) {
                 var q = ground.find(function (g) { return G3.physics.padContains(g, x, z); });
                 if (q) w.y = Math.min(w.y, G3.physics.padHeight(q, x, z) - 0.008);

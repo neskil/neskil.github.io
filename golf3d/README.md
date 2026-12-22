@@ -500,11 +500,19 @@ golf course type"). `bag.js` asks `hasGolfer(hole)` (`AD.manned`, switch
 **Who they are.** The first one (v1.435.3) was a small cartoon and went: "Dont
 like the player. Either you do abstract or realistic." Of two mock-ups, a real
 person and a grey faceted figure: "Abstract i like more, but a bit too much.
-Would like more like a Mii. Some color. Googley eyes." So: a big round head, a
-simple body, fists for hands, bright clothes, and the bag's own googly eyes
-with loose pupils that fall, swing and rattle (`pupils`). Waiting, they look
-over at the camera every few seconds (`GLANCE`, bag.js).
+Would like more like a Mii. Some color. Googley eyes." Of the Mii (v1.438.0):
+"something in between? Real life body Dimensions but s bit goof head?" So: a
+grown man's proportions, joint for joint, under simple smooth shapes; bright
+clothes; and a head about a quarter too big, with the bag's own googly eyes and
+loose pupils that fall, swing and rattle (`pupils`). Waiting, they look over at
+the camera every few seconds (`GLANCE`, bag.js).
 
+- **Straight arms at address.** "you dont have crooked arms right while you take
+  stance." `stand` leans the back until the arms hang down to the grip, sets the
+  hips an arm's length behind it, and tips the shoulders until the trail arm,
+  which holds the club lower, is as straight as the lead one. **This needs the
+  real proportions**: the Mii's short body could not hang its arms to a club of
+  real length and had to bend them, so do not shorten one without the other.
 - **Life size, and so are their clubs.** The first was cut to fit a phone,
   under half of a person beside a life-size flagstick: "the scale is so weird
   when you zoom. And the golf club is now scaled super weird?" `golfer.js` is in
@@ -515,8 +523,8 @@ over at the camera every few seconds (`GLANCE`, bag.js).
 - **One function poses the lot** (`pose`), from the same turn of -1 to +1
   swing.js answers in. The arms swing about the shoulders, the wrists hinge
   late, the limbs are two-bone reaches, and the *club goes where the hands
-  are*. At a turn of nought it is the club at address exactly. How far they
-  stand from the ball comes from the club's length and their arms'.
+  are*. At a turn of nought it is the club at address exactly. The chest turns
+  ahead of the arms (`turn`), which is what keeps both long through the ball.
 - **The feet find the ground** (`footing`), measured from the ground under the
   ball because a range mat lifts the picture of it. Where there is none they
   stand on a board.
@@ -524,8 +532,8 @@ over at the camera every few seconds (`GLANCE`, bag.js).
   reaches them, then are away until the next shot is aimed.
 
 The whole person is one skinned, vertex-coloured Lambert mesh: one draw.
-`shader-tests.html` holds them to life size, both hands on the grip, and limbs
-that never stretch.
+`shader-tests.html` holds them to life size, both hands on the grip, straight
+arms at address with every club, and limbs that never stretch.
 
 ### Swing styles (the touch swing, and three in dev mode)
 
@@ -9161,6 +9169,18 @@ compiling on the frame something happened. Five changes:
   every other frame while nothing in play moves (`shadowRests`). It is drawn
   every frame while a ball rolls and on holes with moving walls. On the
   Marble Run this took calls from 387 to 229 a frame.
+- **Shadows do not change in the middle of a shot** (the owner, on an iPad:
+  "the shadows keep popping back and forth when the camera follows the ball").
+  On the estates the shadow map follows the ball by whole texels along the
+  light's own axes, with faded edges (`render.js → followSun`). It used to jump
+  22 units at a time. Pines and birches cast from one light model of their own
+  (`render-trees.js → castOnly`), so neither distance, the overview nor Auto's
+  rung takes a tree's shade away. That halved the shadow pass on Sveg 1, from
+  about 550,000 triangles to 300,000. **Don't let a rung change what casts or
+  the map's size mid-hole.** Those wait for the next hole.
+- **Auto counts pixels on a touch screen** (`CONFIG.QUALITY_AUTO → mp`). The
+  pixel ratio was capped at 2 with phones in mind. On an iPad that is 3.9 to
+  5.7 million pixels against a phone's 1.7 at most. Phones draw as before.
 - **The driver head** was 38,000 triangles, as many as the rest of the bag.
   It also stood in the corner, at the ball and in the shadow map. Now those
   use a sweep a seventh as fine, and the fine one is swapped in only while

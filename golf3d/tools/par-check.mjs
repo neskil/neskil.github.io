@@ -13,19 +13,20 @@
 //
 // Plain Node, no install: it loads the same modules tests.html does into a vm
 // context, so the numbers are the game's numbers.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '..', 'js');
-const ctx = { console, performance: { now: () => Date.now() } };
+const ctx = { console, atob, performance: { now: () => Date.now() } };
 ctx.window = ctx;
 vm.createContext(ctx);
 // Keep hot lookups inside the VM. Reading Math through the context proxy
 // for every collision and surface sample dominates a nine-hole simulation.
 vm.runInContext('const Math = globalThis.Math; const G3 = window.G3 = {};', ctx);
-for (const f of ['config.js', 'physics.js', 'courses.js', 'sveg-ground.js', 'tyreso-ground.js', 'swing.js', 'bot.js']) {
+for (const f of ['config.js', 'physics.js', 'courses.js', 'sveg-ground.js', 'tyreso-ground.js',
+    ...readdirSync(js).filter((f) => /^club-.*\.js$/.test(f)), 'swing.js', 'bot.js']) {
     vm.runInContext(readFileSync(join(js, f), 'utf8'), ctx, { filename: f });
 }
 const G3 = ctx.G3;

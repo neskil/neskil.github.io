@@ -1044,6 +1044,26 @@
         },
         creek: { w: 1.4, mud: 0x5d5238, stone: 0x86837a, reeds: 0x98955c }
     });
+    // Landeryd Masters: three courses in one, the club says, park and heath
+    // and then forest over rock, and white crushed marble in every bunker.
+    G3.THEMES.landeryd = from('nordic', {
+        sky: [0x5f9bd6, 0xdfeaf0], fog: 0xdfeaf0,
+        grass: ['#6fa84c', '#619a42'], rough: '#6f8442',
+        sand: '#ece8dc',
+        leaf: [0x365f30, 0x477338, 0x5c8743],
+        floor: '#567a3c', side: '#7d7050',
+        ridge: { colour: '#466a42', cap: '#7f9668', peak: 8, rough: 0.4 },
+        water: 0x33606f,
+        fringe: {
+            shrubs: [
+                { shape: 'bush', colour: 0x47682f, size: 0.55 },
+                { shape: 'tussock', colour: 0xb7a566, size: 0.45 },
+                { shape: 'tussock', colour: 0xc7b679, size: 0.4 }
+            ],
+            trees: 0.16, conifer: 0.45, leaf: [0x365f30, 0x477338], density: 0.7
+        },
+        woods: { density: 0.45, conifer: 0.5, h: [3, 5], reach: 54, leaf: [0x2f5630, 0x3f6b35, 0x54803f] }
+    });
     // Sönnertorp: open farmland on the Bjäre peninsula, birch and thorn along
     // the stone walls, purple heather in the rough.
     G3.THEMES.bjare = from('nordic', {

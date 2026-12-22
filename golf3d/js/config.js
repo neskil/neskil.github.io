@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.441.0';
+G3.VERSION = '1.442.2';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1596,16 +1596,19 @@ G3.CONFIG = {
     /* Auto's ladder, sharpest first (render.js → stepGovernor). `k` is the
        world's share of this canvas's pixels and `maxW` the widest it may be
        (0.85 of that on a touch screen); `dpr` caps this canvas's pixel ratio;
+       `mp` caps its pixels on a touch screen, in millions (a phone is under
+       every one of them at its rung's `dpr`; an iPad is what they are for);
+       `shadow` and `shadowSoft` are taken up when the next hole is built;
        `shells` the grass layers (never more than the device's own). A phone
        starts on the second rung — the resolution worlds had before v1.169 —
        and a desktop on the first; the frame rate moves them from there. */
     QUALITY_AUTO: [
-        { k: 0.88, maxW: 1440, dpr: 2,    bloom: true,  shells: 6, shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { k: 0.74, maxW: 1240, dpr: 2,    bloom: true,  shells: 6, shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { k: 0.64, maxW: 1000, dpr: 1.6,  bloom: true,  shells: 5, shadow: 1536, shadowSoft: 0.9, ssao: 0 },
-        { k: 0.54, maxW: 820,  dpr: 1.35, bloom: false, shells: 4, shadow: 1024, shadowSoft: 0.8, ssao: 0 },
-        { k: 0.45, maxW: 660,  dpr: 1.15, bloom: false, shells: 3, shadow: 1024, shadowSoft: 0.7, ssao: 0 },
-        { k: 0.36, maxW: 520,  dpr: 1,    bloom: false, shells: 2, shadow: 1024, shadowSoft: 0.6, ssao: 0, cloth: false }
+        { k: 0.88, maxW: 1440, dpr: 2,    mp: 3.2, bloom: true,  shells: 6, shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { k: 0.74, maxW: 1240, dpr: 2,    mp: 2.6, bloom: true,  shells: 6, shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { k: 0.64, maxW: 1000, dpr: 1.6,  mp: 2.0, bloom: true,  shells: 5, shadow: 1536, shadowSoft: 0.9, ssao: 0 },
+        { k: 0.54, maxW: 820,  dpr: 1.35, mp: 1.6, bloom: false, shells: 4, shadow: 1024, shadowSoft: 0.8, ssao: 0 },
+        { k: 0.45, maxW: 660,  dpr: 1.15, mp: 1.3, bloom: false, shells: 3, shadow: 1024, shadowSoft: 0.7, ssao: 0 },
+        { k: 0.36, maxW: 520,  dpr: 1,    mp: 1.0, bloom: false, shells: 2, shadow: 1024, shadowSoft: 0.6, ssao: 0, cloth: false }
     ],
     QUALITY_TIERS: {
         auto:   { label: 'Auto',   liveK: 0.85, liveMaxW: 1600, dprCap: 2.0, shells: 6, fxTier: null, worldBloom: true,  depthScale: 0.5, shadowEvery: 2, ssao: 0,    says: 'Follows the frame rate: steps resolution, sharpness, bloom, grass, shadow detail and finally the cloth flag down when it drops and back up when there is room.' },
@@ -2143,7 +2146,7 @@ G3.CONFIG.REAL_WIND = {
     FELT: 0.6,      // share of it the ball flies through: 6 m/s in the face costs a drive about 16 m of 160, behind it gives 18
     CLUBS: {
         falsterbo: { MS: 6.5, FROM: 250 }, bastad: { MS: 4.5, FROM: 270 }, halmstad: { MS: 4.5, FROM: 235 },
-        appelgarden: { MS: 4, FROM: 260 }, sonnertorp: { MS: 4, FROM: 245 },
+        appelgarden: { MS: 4, FROM: 260 }, sonnertorp: { MS: 4, FROM: 245 }, landeryd: { MS: 3, FROM: 225 },
         tyreso: { MS: 2.5, FROM: 215 }, sveg: { MS: 2.5, FROM: 200 }
     },
     OTHER: { MS: 3.5, FROM: 230 }

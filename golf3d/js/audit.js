@@ -272,6 +272,10 @@
                 for (t = 0; t <= 1 + 1e-9; t += 0.05) {
                     [[wr.x + wr.w * t, wr.z], [wr.x + wr.w * t, wr.z + wr.d],
                      [wr.x, wr.z + wr.d * t], [wr.x + wr.w, wr.z + wr.d * t]].forEach(function (q) {
+                        // A river's tile runs on into the next one, or a stream's mouth.
+                        if (wr.river && hole.water.some(function (o) {
+                            return o !== wr && q[0] >= o.x && q[0] <= o.x + o.w && q[1] >= o.z && q[1] <= o.z + o.d;
+                        })) return;
                         e++;
                         s = P.surfaceTop(hole, q[0], q[1]);
                         // Where a creek runs on into its next piece, at the

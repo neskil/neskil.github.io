@@ -18,6 +18,10 @@
 //            otherwise the newest scan of each tile
 //   exag     relief multiplier, as Tyresö's 2 and Sveg's 2.5
 //   theme    its look in js/themes.js; what grows there is courses.js → CLUB_TREES
+//   photo    what the aerial photo settled (metres east, metres north):
+//            shift { hole: [e, n] } its green, bunkers and fairway,
+//            tee { hole: [e, n] } its tee, skip [OSM way ids] not there
+//   quality  1 unless it has earned more (REAL-COURSES.md §7)
 //   south    true for a club in Götaland: more broadleaf than pine
 //   flag     the club's colours for flag.js: cloth, ink, accent and a motif
 export const CLUBS = {
@@ -125,6 +129,40 @@ export const CLUBS = {
               blurb: 'Holes 1–6 of Sönnertorps GK, Tommy Nordström\'s twelve-hole course on the Bjäre peninsula: out from the clubhouse between the old stone walls and up to the long par 5 at 3. Traced from the club\'s course map onto Lantmäteriet\'s laser scan.' },
             { id: 'sonnertorp-back', name: 'Sönnertorp 7–12', holes: [7, 12],
               blurb: 'Holes 7–12 of Sönnertorps GK: the arc round the ditch at 7, the 457 m par 5 from the top corner, and the two ponds on the way home. Traced from the club\'s course map onto the laser-scanned ground.' }
+        ]
+    },
+    landeryd: {
+        name: 'Landeryds GK',
+        short: 'Landeryd',
+        place: 'Masters, Linköping',
+        region: 'Östergötland',
+        flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#e0b23c', motif: 'pennant' },
+        theme: 'landeryd',
+        quality: 2,
+        south: true,
+        exag: 1.5,
+        bbox: [15.698, 58.350, 15.735, 58.371],
+        // Masters (Norra until renamed, par 72): the only one of the club's
+        // courses OSM maps hole by hole. It has a line from each tee; these
+        // are the ones nearest the card's yellow lengths. Classic (Södra)
+        // next door has greens and fairways in OSM but no holes.
+        holes: [1549170723, 1549170722, 1546780703, 1546780713, 1546781917, 1547245264,
+            1547245272, 1547245282, 1547245292, 1547245304, 1547245307, 1547245318,
+            1549162986, 1549162996, 1549163004, 1549163014, 463268896, 463268887],
+        // Off the 2025-06-22 flight. The bunkers are white marble and every
+        // one was found, so each hole's shift is what its own sand says.
+        photo: {
+            shift: { 1: [-1.2, 0], 2: [-0.7, -1.1], 3: [-1.3, -1.4], 4: [-0.7, -1], 5: [-0.8, -3.1], 6: [0.5, -1.7],
+                7: [-0.7, -1.9], 8: [-1.8, -2.8], 9: [-2.9, 0.4], 10: [-1, -1], 11: [-1, -1], 12: [-1.4, -2.6],
+                13: [-1.3, -2.3], 14: [-4.7, 0.3], 15: [-5.4, 0.7], 16: [-4.3, -0.6], 17: [-5.5, 2.3], 18: [-6.1, 0.3] },
+            tee: { 2: [-6, 0], 7: [8, -1], 15: [-22, -9] },
+            skip: [1547245312]      // a third bunker on 11
+        },
+        courses: [
+            { id: 'landeryd', name: 'Landeryd Masters Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Masters at Landeryds GK outside Linköping, host of the Nordea Masters: parkland first, then open heath along the Kinda canal.' },
+            { id: 'landeryd-back', name: 'Landeryd Masters Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Masters at Landeryds GK: back off the heath and home through forest and rock.' }
         ]
     }
 };

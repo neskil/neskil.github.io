@@ -170,6 +170,7 @@
         falsterbo: ['fair', 'clear', 'overcast', 'golden', 'drizzle', 'mist'],
         tylosand: ['golden', 'clear', 'fair', 'overcast', 'mist', 'drizzle'],
         skane: ['clear', 'fair', 'golden', 'overcast', 'drizzle', 'mist'],
+        landeryd: ['clear', 'fair', 'golden', 'overcast', 'mist', 'drizzle'],
         bjare: ['fair', 'golden', 'clear', 'overcast', 'drizzle', 'mist'],
         // Härjedalen pine forest and summer meadow (Svegs GK).
         sveg: ['clear', 'fair', 'golden', 'overcast', 'drizzle', 'mist'],
