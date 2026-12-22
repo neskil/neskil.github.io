@@ -9424,10 +9424,11 @@
         return host.firstChild;
     }
 
-    /* One card of the grid (and of the Real courses page): the plan of its
-       first hole over its own sky, a tag in its kind's colour, its name and
-       three pips. Pressing it opens its page. */
-    // `onPick`, when given, replaces opening the card's page (the Real courses map plays at once).
+    /* One card of the grid: the plan of its first hole over its own sky, a
+       tag in its kind's colour, its name and three pips. Pressing it opens
+       its page. A real course shows its flag instead of a plan, because a
+       plan is drawn from the club's ground, and scrolling the grid fetched
+       and built every club there is. Its page still draws its holes. */
     function pickCard(o) {
         var el = document.createElement('button');
         el.type = 'button';
@@ -9437,7 +9438,7 @@
         el.title = o.blurb;
         el.innerHTML =
             '<span class="world-sky" style="background:linear-gradient(' + hexOf(o.th.sky[0]) + ',' + hexOf(o.th.sky[1]) + ')">' +
-            '<canvas class="cc-map" data-course="' + o.key + '" data-hole="0"></canvas>' +
+            '<canvas class="cc-map" ' + (o.real ? 'data-flag="' + o.key + '"' : 'data-course="' + o.key + '" data-hole="0"') + '></canvas>' +
             '<span class="world-tag">' + o.tag + '</span>' + (o.quality ? qualityChip(o.quality) : '') + '</span>' +
             '<span class="world-text"><span class="world-name">' + o.name + '</span>' +
             '<span class="world-meta">' + (o.holes === 1 ? 'Par ' + o.par : o.holes + ' holes') +
@@ -9994,19 +9995,30 @@
         }, { rootMargin: '220px' });
         planEyes.observe(c);
     }
+    function drawFlagCard(c) {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        c.width = Math.round(c.clientWidth * dpr);
+        c.height = Math.round(c.clientHeight * dpr);
+        G3.flag.card(c, c.getAttribute('data-flag'));
+    }
     function drawPlans() {
         if (!G3.minimap) return;
         var gen = ++drawPlansGen;
         planQueue.length = 0;
         requestAnimationFrame(function () {
             if (gen !== drawPlansGen) return;
-            var cells = $('menu').querySelectorAll('canvas[data-course]'), k = 0;
+            var cells = $('menu').querySelectorAll('canvas[data-course], canvas[data-flag]'), k = 0;
             function step() {
                 if (gen !== drawPlansGen) return;
                 var t0 = performance.now();
                 while (k < cells.length) {
                     var c = cells[k++];
                     if (!c.clientWidth) continue;
+                    if (c.hasAttribute('data-flag')) {
+                        drawFlagCard(c);
+                        if (performance.now() - t0 > 8) { requestAnimationFrame(step); return; }
+                        continue;
+                    }
                     var id = c.getAttribute('data-course');
                     var course = G3.courseById(id);
                     if (!G3.clubReady(course) || (G3.courseBuilt && !G3.courseBuilt(course))) {
@@ -10021,6 +10033,11 @@
                 }
             }
             step();
+            // The flags' type is a web font: paint them again once it is in.
+            if (G3.flag) G3.flag.whenFont(function () {
+                if (gen !== drawPlansGen) return;
+                [].forEach.call($('menu').querySelectorAll('canvas[data-flag]'), function (c) { if (c.clientWidth) drawFlagCard(c); });
+            });
         });
     }
 

@@ -46,6 +46,11 @@ your task. Don’t start a second copy of the refactor.
   Software WebGL, 393 × 760, one run each: scrolling the page end to end
   fetched 13 club files with a worst frame of 4,294 ms before, and none
   with a worst frame of 26 ms after. The new page is also 44% shorter.
+  The Long game and Everything tabs draw a real course's flag on its card
+  (`flag.js` → `card`), so they fetch no grounds either. Long game tab with
+  the 3D draw stubbed out: 13 files and a worst frame of 4,319 ms before,
+  none and 514 ms after. The rest is the made-up long courses, still built
+  for their plans as they come into view.
 - **Profiling** — [`perf-profile.mjs`](tools/perf-profile.mjs) starts on
   Parkland 2 with demo and live worlds off. It calls `newRound` and a
   manual `frame` for Sveg 1 and 2. It does not exercise Landeryd or the

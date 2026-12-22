@@ -138,6 +138,25 @@
         return null;
     }
 
+    /* A course's own design, as a fresh object with its `id`. A course from
+       the course pipeline brings its flag with it (courses.js →
+       G3.addAutoClub): a new club is data, and so is its flag. */
+    function ofCourse(id) {
+        var c = !DESIGNS[id] && id && G3.COURSES ? G3.COURSES.filter(function (k) { return k.id === id && k.flag; })[0] : null;
+        var d = c ? c.flag : DESIGNS[id] || DESIGNS.house, out = {}, k;
+        for (k in d) out[k] = d[k];
+        out.id = c || DESIGNS[id] ? id : 'house';
+        return out;
+    }
+
+    /* A course's flag laid flat over the whole of `canvas`, for its card in
+       the picker. It needs the course's id and nothing of its ground. */
+    function card(canvas, id) {
+        var d = ofCourse(id), g = canvas.getContext('2d');
+        cloth(g, d, canvas.width, canvas.height);
+        type(g, d, canvas.width, canvas.height, false);
+    }
+
     /* The design a hole flies, as a fresh object with its `key`. */
     function designFor(hole, themeName) {
         var id = hole ? courseOf(hole) : undefined, sub;
@@ -148,16 +167,11 @@
             else if (themeName === 'lagoon') id = hole.longGame ? 'keys' : 'tidewater';
             else id = THEME_DESIGN[themeName];
         }
-        /* A course from the course pipeline brings its own (courses.js →
-           G3.addAutoClub): a new club is data, and so is its flag. */
-        var own = !DESIGNS[id] && id && G3.COURSES ? G3.COURSES.filter(function (c) { return c.id === id && c.flag; })[0] : null;
-        var d = own ? own.flag : DESIGNS[id] || DESIGNS.house, out = {}, k;
-        for (k in d) out[k] = d[k];
+        var out = ofCourse(id);
         if ((id === 'tour' || id === 'forge') && hole && hole.place) {
             sub = worldName(hole.place.world);
             out.sub = sub || (id === 'tour' ? 'Golf Inc.' : 'Made by hand');
         }
-        out.id = DESIGNS[id] || own ? id : 'house';
         out.key = out.id + '|' + (out.sub || '');
         return out;
     }
@@ -736,6 +750,7 @@
         DESIGNS: DESIGNS,
         designFor: designFor,
         paint: paint,
+        card: card,
         whenFont: whenFont,
         create: create,
         pose: pose,

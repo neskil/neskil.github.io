@@ -6086,7 +6086,8 @@ other a detour. The kind tabs remain for the hole-by-hole view of a course.
 
 **And it is a level select** (v1.155.0). Every tab is the same grid of the
 same card — the plan of the first hole over the theme's sky, a tag, the name,
-three pips for its stars — and pressing a card opens that card's page
+three pips for its stars (a real course shows its flag instead of a plan,
+since a plan needs the club's whole ground, `flag.js → card`) — and pressing a card opens that card's page
 (`drawDetail`): what it is, holes/par/best/stars, one large **Play**, and
 every hole as a plan to start on. Two presses for anything, worlds and
 courses alike; the detailed list the kind tabs used to show is gone, and so
