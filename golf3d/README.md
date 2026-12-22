@@ -5419,6 +5419,15 @@ below them. The slope lines are a set-once switch and live in ☰ → Settings
 (<kbd>G</kbd>). Every icon here is drawn (`#i-…` in the sprite), never an emoji:
 the owner dislikes them and each phone draws them its own way.
 
+Every pill up here is cut from **one grid** (`--tb-*` in `style.css`, "the pills
+over the course"): one gutter, gap, height and text size, shared by the bar and
+the row though they sit in different elements. The owner, 2026-12-22: "They
+don't align. They don't use the space the most efficient way." Upright, the
+Map half is as wide as the two buttons over it, so the figures end where Camera
+does, and Stats, Reset aim and the lie each hang in a column of their own. From
+1160 px, and on a phone on its side, it is all one row. An iPad gets 54 px pills
+and 19 px words. Change a size in the variables, never on one pill.
+
 The sprite was gone through at 17 px on 2026-12-22 (the owner: "some are bad").
 The rules it is drawn to: a 24 grid, one 1.8 stroke, solid dots no smaller than
 r 1.2, no dashes, one idea per icon, and about 2.5 units between strokes, since
@@ -5427,8 +5436,8 @@ the club heads on the club pill; `k-…` the kinds of course (`kindIcon` in
 `game.js` maps ids to them, and falls back to the glyph in the data).
 
 The **club pill** stands first in the row, left of the camera controls, and shows the head in hand in the club's colour, the name in plain
-ink, and how far a full swing goes from this lie. The loft is only on wide
-screens. Two lines, so "Sand Wedge" fits the narrowest phone. Folded it is one
+ink, and how far a full swing goes from this lie. The loft shows only
+off the compact layout. Two lines, so "Sand Wedge" fits the narrowest phone. Folded it is one
 pill in the corner; open it is the row it always was, a size down from what it
 used to be, because nothing on it is reached mid-shot and so none of it needs a
 thumb's worth of target the way the meter does. A phone starts folded and

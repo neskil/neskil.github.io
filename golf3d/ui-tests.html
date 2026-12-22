@@ -814,6 +814,15 @@
                 !!(doc.getElementById('club-chip').compareDocumentPosition(vt) & 4));
             assert('the camera controls carry their own way out',
                 doc.getElementById('view-panel').contains(doc.getElementById('btn-view-close')));
+            (function () {
+                var box = function (id) { return doc.getElementById(id).getBoundingClientRect(); };
+                var hud = box('stage-hud'), full = box('btn-full'), menu = box('btn-menu');
+                var club = box('club-chip'), seg = box('view-seg'), map = box('btn-map-quick');
+                var off = [hud.left - club.left, menu.right - seg.right, full.left - map.left,
+                    hud.height - club.height, menu.height - seg.height].map(Math.abs);
+                assert('on a phone the bar and the row under it share their edges and height',
+                    club.width > 0 && Math.max.apply(null, off) <= 1, off.join(', '));
+            })();
             assert('no emoji among the camera controls',
                 !/[\u2190-\u2bff\ud83c-\ud83e]/.test(doc.getElementById('view-panel').textContent));
 

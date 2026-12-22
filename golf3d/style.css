@@ -1327,10 +1327,13 @@ html.page-full body {
 .lie-chip.cut .lie-stat:first-of-type b { color: var(--over); }
 .lie-chip[hidden] { display: none; }
 
-/* Reset aim (game.js "reset aim") comes in at the left end of the row, so
-   nothing under the thumb moves when it comes and goes. A phone's row is full,
-   so there it hangs under it on the left, across from the lie chip. */
-.aim-reset { min-height: 38px; gap: 0.35rem; color: var(--ink); font-weight: 700; white-space: nowrap; }
+/* Reset aim (game.js "reset aim") hangs under the row like the lie chip, so
+   nothing under the thumb moves when it comes and goes. */
+.aim-reset {
+    position: absolute; right: 0; top: calc(100% + 0.35rem);
+    min-height: 38px; gap: 0.35rem; color: var(--ink); font-weight: 700; white-space: nowrap;
+}
+body:not(.compact-ui) .ctl-head:has(.lie-chip:not([hidden])) .aim-reset { right: 15rem; }
 .aim-reset .ico { color: var(--accent); }
 /* Anywhere wider than a phone held upright the pills are one row, growing to
    the left past the dial's width. Wrapped, which pill stood where depended on
@@ -1338,15 +1341,10 @@ html.page-full body {
 @media (min-width: 641px) {
     .ctl-head { flex-wrap: nowrap; }
     .ctl-head > * { flex: none; }
-    .aim-reset { order: -1; }
 }
 .aim-reset[hidden] { display: none; }
 .aim-reset.lit { background: var(--accent); border-color: var(--accent); color: var(--bg-1); }
 .aim-reset.lit .ico { color: var(--bg-1); }
-@media (max-width: 640px) {
-    body.compact-ui .ctl-head > .aim-reset { position: absolute; left: 0; top: calc(100% + 0.35rem); padding: 0 0.7rem; }
-}
-
 /* The game picked the club, not the player (game.js `cueSwap`): one ring
    out from the pill in the new club's colour, the dot pops and the name rolls
    up into place. No words — the owner asked for the swap to be seen, not
@@ -4975,11 +4973,10 @@ body.compact-ui .topbar-actions {
 }
 
 body.compact-ui button.chip, body.compact-ui a.chip { padding: 0.4rem 0.6rem; font-size: 0.75rem; }
-body.compact-ui .fs-prompt { top: 122px; right: 10px; }
+body.compact-ui .fs-prompt { right: var(--tb-g); }
 /* An open swing school is already the thing in that strip, and the ⛶ chip is
    in the bar above it; the banner would only be drawn on top of the lesson. */
 body.compact-ui .stage.school-open .fs-prompt { display: none; }
-body.compact-ui .viewctl { top: 52px; right: 10px; }
 
 /* The overlay it used to hang under is up in the bar now, so the card comes up
    to the corner the overlay left: still the first thing under the chrome on
@@ -4989,108 +4986,16 @@ body.compact-ui .viewctl { top: 52px; right: 10px; }
    hole from putting it up on the compact layout at all. Full width and a plan
    under the blurb is a third of a phone screen, held over the course for the
    first three and a half seconds of the hole, which is the flyover. */
-body.compact-ui .hole-card { top: 52px; left: 10px; }
-body.compact-ui .school { top: 52px; left: 10px; }
-body.compact-ui .lm { top: 52px; left: 10px; }
-body.compact-ui .picker { padding-top: 52px; }
+body.compact-ui :is(.hole-card, .school, .lm) { left: var(--tb-g); }
 
-/* Narrow enough that the view bar and the hole's figures cannot share a line:
-   the bar takes the full width under the topbar, and everything that starts at
-   the top of the stage starts under the bar instead. A phone is the one screen
-   where the dial is worth the whole width anyway — it is the only pointer that
-   cannot land on a 140px one. */
 @media (max-width: 640px) {
-    body.compact-ui .viewctl {
-        left: 10px;
-        right: 10px;
-        width: auto;
-    }
-    body.compact-ui .hole-card { top: 122px; }
-    body.compact-ui .school { top: 122px; left: 10px; right: 10px; width: auto; }
-    body.compact-ui .lm { top: 122px; left: 10px; right: 10px; width: auto; }
-
-    /* Folded, the row is not there to be cleared: everything under it comes
-       back up by exactly the height it stopped taking. */
-    body.compact-ui .stage.view-collapsed .hole-card { top: 90px; }
-    body.compact-ui .stage.view-collapsed .school { top: 90px; }
-    body.compact-ui .stage.view-collapsed .lm { top: 90px; }
+    body.compact-ui :is(.school, .lm) { right: var(--tb-g); width: auto; }
 }
 
-/* A phone's top two rows as two rows of one grid rather than two loose
-   clusters (the owner, v1.297.0: "a bit too small and not structured"). Every
-   control up here is one height — 40px in the bar, 38px under it, a thumb
-   rather than a fingertip — and both rows run the full width between the same
-   two gutters, so the back arrow, the map button and the left edge of the
-   figures share one line, and so do ☰ and the club. The figures take whatever
-   the bar leaves; ⛶ gives up its word for them. */
 @media (max-width: 640px) {
-    body.compact-ui .topbar { gap: 0.4rem; }
     body.compact-ui .home-link { flex: none; width: 40px; height: 40px; font-size: 1.1rem; }
-    body.compact-ui .stage-hud { flex: 1 1 auto; }
-    body.compact-ui .hud-line {
-        height: 38px;
-        justify-content: space-between;
-        gap: 0.3rem;
-        padding: 0 0.55rem;
-        font-size: 0.84rem;
-    }
-    body.compact-ui .hud-line span + span { padding-left: 0.45rem; }
-    body.compact-ui .topbar-actions { gap: 0.4rem; }
-    body.compact-ui .topbar-actions > button.chip {
-        min-width: 40px;
-        height: 40px;
-        padding: 0 0.7rem;
-        font-size: 0.95rem;
-    }
-    body.compact-ui #btn-full .chip-text { display: none; }
-
-    body.compact-ui .viewctl { top: 54px; }
-    /* Columns of our own, not widths set by their words (the owner: "Map is
-       tiny and the view one is huge"): the camera controls and the club the
-       same, and the switch the two halves it is. */
-    body.compact-ui .ctl-head {
-        display: grid;
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, 1.7fr);
-        gap: 0.35rem;
-        margin-bottom: 0.35rem;
-    }
-    body.compact-ui .ctl-head > .pill {
-        min-width: 0;
-        height: 38px;
-        justify-content: center;
-        padding: 0 0.4rem;
-        font-size: 0.84rem;
-        overflow: hidden;
-    }
-    body.compact-ui .ctl-head > .pill > b {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    body.compact-ui .view-toggle .ctl-caret { display: none; }
     body.compact-ui .view-step { width: 40px; height: 36px; }
     body.compact-ui .view-dial { height: 36px; }
-    body.compact-ui .view-seg { height: 38px; min-width: 0; }
-    body.compact-ui .view-seg button { padding: 0 0.2rem; font-size: 0.84rem; }
-    body.compact-ui .club-chip { font-size: 0.88rem; gap: 0.3rem; }
-    /* The distance, not the loft: there is room for one. */
-    body.compact-ui .club-loft { display: none; }
-
-    /* Everything that started under the old rows moves down by what they grew. */
-    body.compact-ui .fs-prompt,
-    body.compact-ui .hole-card,
-    body.compact-ui .school,
-    body.compact-ui .lm { top: 192px; }
-    body.compact-ui .stage.view-collapsed .hole-card,
-    body.compact-ui .stage.view-collapsed .school,
-    body.compact-ui .stage.view-collapsed .lm { top: 98px; }
-    body.compact-ui .picker { padding-top: 58px; }
-}
-@media (max-width: 399px) {
-    body.compact-ui .hud-line { font-size: 0.78rem; padding: 0 0.45rem; }
-    body.compact-ui .hud-line span + span { padding-left: 0.35rem; }
-    body.compact-ui .ctl-head > .pill { font-size: 0.8rem; padding: 0 0.3rem; }
-    body.compact-ui .club-chip { font-size: 0.82rem; }
 }
 
 .panel > summary {
@@ -5136,21 +5041,13 @@ body.compact-ui .picker { padding-top: 52px; }
 
 /* A phone held sideways has half the height and twice the need for it. */
 @media (max-height: 520px) {
-    body.compact-ui .topbar { padding: 0.3rem 0.5rem; }
     body.compact-ui .home-link { width: 28px; height: 28px; font-size: 0.9rem; }
-    body.compact-ui .viewctl { top: 44px; }
-    body.compact-ui .fs-prompt { top: 112px; }
-    body.compact-ui .hole-card { top: 44px; }
-    body.compact-ui .school { top: 44px; }
-    body.compact-ui .lm { top: 44px; }
     body.compact-ui button.chip { padding: 0.3rem 0.55rem; font-size: 0.75rem; }
 
     /* Sideways there is no room for a third line of it: the name and the
        numbers stay, the sentence about the hole goes. */
     .hc-blurb { display: none; }
     .hc-meta { margin-top: 0.2rem; }
-
-    body.compact-ui .picker { padding-top: 44px; }
 
     /* Sideways, height is the scarce thing and the controls are the ones
        spending it: still thumb-sized, just not luxurious. */
@@ -5177,10 +5074,6 @@ body.compact-ui .picker { padding-top: 52px; }
 /* Shorter still and the figures give up their separators before they give up a
    line: the same four readings, closer together. */
 @media (max-height: 420px) {
-    body.compact-ui .viewctl { top: 40px; }
-    body.compact-ui .hole-card { top: 40px; }
-    body.compact-ui .fs-prompt { top: 108px; }
-    body.compact-ui .picker { padding-top: 40px; }
     .hud-line { font-size: 0.7rem; gap: 0.4rem; padding: 0.25rem 0.5rem; }
     .hud-line span + span { padding-left: 0.4rem; }
 }
@@ -8651,11 +8544,6 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
     .sw-tick-label, .sw-spin-label, .sw-low { font-size: 14px; }
     .sw-contact { font-size: 21px; }
     .sb-word { font-size: 12px; }
-    body.compact-ui .viewctl { top: 64px; width: min(400px, calc(100% - 24px)); }
-    body.compact-ui .hole-card,
-    body.compact-ui .school,
-    body.compact-ui .lm { top: 64px; }
-    body.compact-ui .picker { padding-top: 64px; }
     body.compact-ui .view-step { width: 48px; height: 44px; }
     body.compact-ui .view-dial { height: 44px; }
     body.compact-ui .view-home { width: 40px; height: 40px; }
@@ -8671,40 +8559,191 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
     .swing-card { padding: 0.5rem 0.55rem; }
 }
 
-/* Ball stats start where the hole card does, which is gone by the first
-   shot. On a phone "Reset aim" hangs in that corner, so the plate makes room
-   under it while it is there. */
-body.compact-ui .shot-stats { top: 52px; left: 10px; }
-@media (max-width: 640px) {
-    body.compact-ui .shot-stats { top: 192px; }
-    body.compact-ui .stage.view-collapsed .shot-stats { top: 98px; }
-    body.compact-ui .stage:has(#aim-reset:not([hidden])) .shot-stats { transform: translateY(44px); }
-}
-/* The narrowest phones: a full lie chip reaches the plate as well. */
-@media (max-width: 380px) {
-    body.compact-ui .stage:has(#lie-chip:not([hidden])) .shot-stats { transform: translateY(44px); }
-}
-@media (max-height: 520px) { body.compact-ui .shot-stats { top: 40px; } }
-@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) { body.compact-ui .shot-stats { top: 64px; } }
-
-/* Wider than a phone held upright, everything on the row over the course is
-   one height, the Stats plate at the other end of it included: they were 26,
-   30 and 38 px on a computer. */
+/* Off the compact layout the row is one height, the Stats plate at the other
+   end of it included. */
 .stage { --row-h: 34px; }
 @media (min-width: 641px) {
-    .ctl-head > .pill:not(.lie-chip), .view-seg, .shot-stats { box-sizing: border-box; min-height: var(--row-h); }
+    .ctl-head > .pill:not(.lie-chip), .view-seg, .shot-stats { min-height: var(--row-h); }
     .ctl-head > .pill:not(.lie-chip) { padding-block: 0; }
     .shot-stats { padding-block: 0.3rem; }
 }
+
+/* ── the pills over the course: one grid ────────────────────────────────────
+
+   The bar and the row under it are two elements (topbar and stage), so what
+   lines them up is these numbers and nothing else: one gutter, one gap, one
+   height and one text size for every pill, and columns both of them are cut
+   from (the owner, 2026-12-22: "They don't align. They don't use the space the
+   most efficient way ... make sure they get bigger on iPad").
+
+   Three shapes. Change a size here, never on one pill.
+     phone upright   bar:  figures ............ | full | menu
+                     row:  club | adjust | camera | map
+                     hangs: stats | reset | lie
+                     Map is as wide as the two buttons over it, so the figures
+                     end where Camera does.
+     up to 1159px    the same, with Stats a column of its own in front of the
+                     club, and the figures over those two.
+     wider, or a     one row: figures, then club, adjust, camera | map, full,
+     phone sideways  menu. Stats, reset and lie hang under it. */
+body.compact-ui {
+    --tb-g: 10px;
+    --tb-top: 8px;
+    --tb-gap: 6px;
+    --tb-h: 40px;
+    --tb-fs: 0.84rem;
+    --tb-full: var(--tb-h);
+    --tb-acts: calc(var(--tb-full) + var(--tb-gap) + var(--tb-h));
+    --tb-map: var(--tb-acts);
+    --tb-cam: 21vw;
+    --tb-seg: calc(var(--tb-cam) + var(--tb-gap) + var(--tb-map));
+    --tb-free: calc(100vw - 2 * var(--tb-g) - var(--tb-seg) - 2 * var(--tb-gap));
+    --tb-club: calc(var(--tb-free) * 0.53);
+    --tb-adjust: calc(var(--tb-free) * 0.47);
+    --tb-stats: var(--tb-club);
+    --tb-row2: calc(var(--tb-top) + var(--tb-h) + var(--tb-gap));
+    --tb-row3: calc(var(--tb-row2) + var(--tb-h) + var(--tb-gap));
+    --tb-row4: calc(var(--tb-row3) + var(--tb-h) + var(--tb-gap));
+    --tb-stats-top: var(--tb-row3);
+    --tb-card-top: var(--tb-row3);
+    --tb-prompt-top: var(--tb-row4);
+}
+@media (max-width: 399px) { body.compact-ui { --tb-fs: 0.8rem; } }
+@media (max-width: 359px) {
+    body.compact-ui { --tb-cam: 18.5vw; }
+    /* No room for a picture and a word: the word stays. */
+    body.compact-ui :is(.view-toggle, .view-seg, .aim-reset) .ico, body.compact-ui .club-ico { display: none; }
+    body.compact-ui .viewctl.off-axis .view-toggle { color: var(--accent); }
+}
+@media (min-width: 641px) {
+    body.compact-ui {
+        --tb-cam: 7rem;
+        --tb-free: calc(100vw - 2 * var(--tb-g) - var(--tb-seg) - 3 * var(--tb-gap));
+        --tb-club: calc(var(--tb-free) / 3);
+        --tb-adjust: var(--tb-club);
+        --tb-stats-top: var(--tb-row2);
+    }
+}
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) {
+    body.compact-ui { --tb-h: 54px; --tb-gap: 8px; --tb-top: 10px; --tb-fs: 0.95rem; }
+}
+@media (min-width: 1160px), (min-width: 641px) and (max-height: 520px) {
+    body.compact-ui {
+        --tb-full: 5.2rem;
+        --tb-cam: 6.4rem;
+        --tb-map: 5.2rem;
+        --tb-stats: 8rem;
+        --tb-card-top: var(--tb-row2);
+        --tb-prompt-top: var(--tb-row3);
+    }
+}
 @media (min-width: 641px) and (max-height: 520px) {
-    .stage { --row-h: 32px; }
+    body.compact-ui {
+        --tb-h: 34px; --tb-top: 6px; --tb-fs: 0.8rem;
+        --tb-full: var(--tb-h); --tb-cam: 5.2rem; --tb-map: 4.2rem; --tb-stats: 5.6rem;
+    }
+}
+
+/* The bar measures from the viewport and the row from inside the stage's
+   border, which put the row a pixel low. */
+body.compact-ui .stage { border-top: 0; }
+
+/* The bar. Doubled, to beat the padding each fullscreen gives it. */
+body.compact-ui .viewport .topbar.topbar { padding: var(--tb-top) var(--tb-g); gap: var(--tb-gap); align-items: flex-start; }
+body.compact-ui .stage-hud { flex: 1 1 auto; height: var(--tb-h); }
+body.compact-ui .hud-line {
+    height: 100%;
+    justify-content: space-between;
+    gap: 0.35em;
+    padding: 0 0.65em;
+    font-size: var(--tb-fs);
+}
+body.compact-ui .hud-line span + span { padding-left: 0.5em; }
+body.compact-ui .topbar-actions { gap: var(--tb-gap); margin-left: auto; }
+body.compact-ui .topbar-actions > button.chip {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.3em;
+    width: var(--tb-h); height: var(--tb-h); min-width: 0; padding: 0; font-size: var(--tb-fs);
+}
+body.compact-ui .topbar-actions > button.chip .ico { width: 1.45em; height: 1.45em; }
+body.compact-ui .topbar-actions > #btn-full { width: var(--tb-full); }
+body.compact-ui .topbar-actions > #btn-full .chip-text { display: none; }
+
+/* The row. */
+body.compact-ui .viewctl { top: var(--tb-row2); left: var(--tb-g); right: var(--tb-g); width: auto; }
+body.compact-ui .ctl-head {
+    display: grid;
+    grid-template-columns: var(--tb-club) var(--tb-adjust) var(--tb-seg);
+    gap: var(--tb-gap);
+    margin-bottom: var(--tb-gap);
+}
+body.compact-ui .ctl-head > .pill {
+    min-width: 0; height: var(--tb-h); min-height: 0;
+    justify-content: center; padding: 0 0.4em; font-size: var(--tb-fs); overflow: hidden;
+}
+body.compact-ui .club-sub { font-size: 0.86em; }
+body.compact-ui .club-ico { width: 1.7em; height: 1.7em; }
+body.compact-ui .view-toggle .ctl-caret { display: none; }
+/* The distance, not the loft: there is room for one. */
+body.compact-ui .club-loft { display: none; }
+body.compact-ui .view-seg { height: var(--tb-h); min-height: 0; min-width: 0; gap: var(--tb-gap); }
+body.compact-ui .view-seg button { padding: 0; font-size: var(--tb-fs); }
+body.compact-ui #btn-map-quick { flex: 0 0 calc(var(--tb-map) - 3px); }
+
+/* What hangs under it, each in the column of the pill above. */
+body.compact-ui .ctl-head > .lie-chip { right: 0; top: calc(100% + var(--tb-gap)); width: var(--tb-seg); min-width: max-content; padding: 0 0.6em; }
+body.compact-ui .ctl-head > .aim-reset { right: calc(var(--tb-seg) + var(--tb-gap)); top: calc(100% + var(--tb-gap)); width: var(--tb-adjust); min-width: max-content; }
+body.compact-ui .shot-stats { left: var(--tb-g); top: var(--tb-stats-top); width: var(--tb-stats); min-width: 0; min-height: var(--tb-h); padding: 0.3rem 0.6em; font-size: var(--tb-fs); }
+body.compact-ui .ss-head { font-size: 1em; }
+body.compact-ui .ss-row { gap: 0.4em; }
+
+body.compact-ui :is(.hole-card, .school, .lm) { top: var(--tb-card-top); }
+body.compact-ui .fs-prompt { top: var(--tb-prompt-top); }
+body.compact-ui .picker { padding-top: var(--tb-row2); }
+
+/* The camera panel open on a phone: what starts under the row starts under it. */
+@media (max-width: 640px) {
+    body.compact-ui .ctl-head > .pill { padding: 0 0.2em; gap: 0.3em; }
+    body.compact-ui .club-ico { width: 1.4em; height: 1.4em; }
+    body.compact-ui .ctl-head > .lie-chip { padding: 0 0.3em; gap: 0.4em; }
+    body.compact-ui .stage:not(.view-collapsed) :is(.hole-card, .school, .lm, .shot-stats) { top: calc(var(--tb-row3) + 94px); }
+    body.compact-ui .fs-prompt { top: calc(var(--tb-row3) + 94px); }
+}
+@media (max-width: 359px) {
+    body.compact-ui .ctl-head > .lie-chip { padding: 0; font-size: 0.7rem; gap: 0.3em; }
+}
+@media (min-width: 641px) {
+    body.compact-ui .stage-hud { flex: 0 0 calc(2 * var(--tb-club) + var(--tb-gap)); }
+    body.compact-ui .viewctl { left: calc(var(--tb-g) + var(--tb-stats) + var(--tb-gap)); }
+    body.compact-ui .view-panel { max-width: 32rem; margin-left: auto; }
+}
+@media (min-width: 1160px), (min-width: 641px) and (max-height: 520px) {
+    /* Every pill has its own plate, and the scrim would lie over the row. */
+    body.compact-ui .viewport .topbar.topbar { background: none; }
+    body.compact-ui .stage-hud { flex: 0 0 auto; }
+    body.compact-ui .hud-line { gap: 0.6em; }
+    body.compact-ui .viewctl { top: var(--tb-top); left: auto; right: calc(var(--tb-g) + var(--tb-acts) + var(--tb-gap)); width: max-content; }
+    body.compact-ui .ctl-head { grid-template-columns: minmax(9.6em, max-content) max-content var(--tb-seg); font-size: var(--tb-fs); }
+    body.compact-ui .ctl-head > .pill { padding: 0 0.75em; }
+    /* Under the club: a full lie chip is wider than the switch over it. */
+    body.compact-ui .ctl-head > .aim-reset { left: 0; right: auto; width: auto; }
+}
+@media (min-width: 1160px) and (min-height: 521px) {
+    body.compact-ui .topbar-actions > #btn-full .chip-text { display: inline; }
+}
+@media (min-width: 641px) and (max-height: 520px) {
+    body.compact-ui .ctl-head > .pill { padding: 0 0.5em; }
     /* No room under the open panel before the swing pad, so the lie goes
        beside it. */
-    body.compact-ui .viewctl { top: 40px; }
-    body.compact-ui .viewctl:not(.collapsed) .lie-chip { right: calc(100% + 0.35rem); top: 2.6rem; }
+    body.compact-ui .viewctl:not(.collapsed) .lie-chip { right: calc(100% + var(--tb-gap)); top: calc(var(--tb-h) + var(--tb-gap)); }
     body.compact-ui .view-row > .view-step, body.compact-ui .view-row > .view-dial { height: 30px; }
 }
-@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) { .stage { --row-h: 40px; } }
+/* The smallest phones sideways: the row still has to clear the figures. */
+@media (min-width: 641px) and (max-width: 760px) and (max-height: 520px) {
+    body.compact-ui { --tb-cam: 4.8rem; --tb-map: 3.8rem; }
+    body.compact-ui .ctl-head { grid-template-columns: minmax(0, 8.4em) max-content var(--tb-seg); }
+    body.compact-ui .view-toggle .ico, body.compact-ui .hud-caret { display: none; }
+    body.compact-ui .hud-line { gap: 0.4em; }
+}
 /* The open panel and what hangs under it reach the aim hint on a small screen. */
 @media (max-width: 640px), (max-height: 520px) {
     body.compact-ui .stage:not(.view-collapsed) .hint-aim { visibility: hidden; }
