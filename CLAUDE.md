@@ -22,10 +22,9 @@ merged to `master`, pushed, and the page has refreshed. So:
   without being asked, once the checks below are green and anything visual has
   been looked at headlessly. A pushed feature branch is invisible to them, and
   "ready for you to review" is a dead end — they cannot review it.
-- **Your own verification is the only verification before it ships.** They
-  cannot test anything before it is live, so run the suites, drive the page in
-  headless Chromium, and screenshot what changed. Say plainly what you checked
-  and what you could not.
+- **Verify the changed behavior locally.** Follow the [testing budget](.agents/AGENTS.md#testing--verification).
+  For visual changes, inspect the affected view in a browser and capture it.
+  Say what you checked and what remains for CI.
 - **No pull request** unless they ask for one.
 - **Keep the reply short and phone-readable**: what changed, what you checked,
   that it is live (and the version number, so they can confirm their phone has
@@ -57,17 +56,11 @@ Run from the repo root. `<project>` is `golf3d` unless the work is elsewhere.
    **Never resolve a file with `git checkout --ours/--theirs`** — it takes one
    side's whole file and has dropped other sessions' work again and again
    (AGENTS.md → "Merging master").
-5. **Re-run all three checks on the merged result**:
-
-   ```
-   node tools/run-tests.mjs      # every headless suite (a few minutes; golf3d's are the slow ones)
-   node tools/check-site.mjs     # robots/sitemap/meta/JSON-LD/link/version invariants
-   node tools/check-merges.mjs   # did the merge drop either side's work?
-   ```
-
-   All dependency-free — Node and the Chromium already on the box. CI runs the
-   same three, so a red one is a red build. README → "Checks" says what they
-   cover.
+5. **Check the merge** with `node tools/check-merges.mjs`. Run
+   `node tools/check-site.mjs` for site or version changes. If conflict
+   resolution changed the behavior you tested, repeat just the affected check.
+   Leave the full headless run to GitHub Actions. It starts after the push
+   and does not gate the Pages deployment.
 6. **Push** `master`, and the session branch too. If the push is rejected
    because `master` moved again, go back to step 4.
 
