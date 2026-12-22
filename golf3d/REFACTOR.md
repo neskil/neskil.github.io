@@ -1,13 +1,46 @@
 # Rift Golf refactoring plan and progress
 
-Start with the first open item in the queue. Check recent commits and the
-working tree for overlapping work. Update the checkbox, handoff and evidence
-in this file in the same commit as each completed step. Keep completed rows
-here so later sessions can see what changed and what was measured.
+For an open-ended refactoring session, start with the first feasible open
+item. For a specific assignment, keep that scope and check for overlap
+below. Update the checkbox, handoff and evidence in the same commit as
+each completed step. Keep completed rows for later sessions.
 
-**Next up** — Measure tap to playable tee on a hardware GPU if available.
-On software WebGL, continue with optional downloads. Check what the new
-[`perf-profile.mjs`](tools/perf-profile.mjs) already measures first.
+**Next up** — Measure how long the next tee takes to become playable on
+a hardware GPU, including the new reflections. On software WebGL, compare
+optional downloads on a direct Mini link and a normal demo launch.
+
+## Prompt for other sessions
+
+```text
+Please continue your current Rift Golf task. Check your working tree,
+run git fetch origin master and read golf3d/REFACTOR.md before editing.
+We’re reducing next-hole pauses on real courses while preserving the
+look and shot physics. Shared terrain, putting grids and water can survive
+a hole change. The cup, grid fade, camera and reflections still need to
+follow the new hole.
+
+If your work touches loading, courses or rendering, flag overlapping files
+and explain what you’re changing and why. Preserve other sessions’ edits.
+Check the affected behavior and record relevant results or remaining risks
+in golf3d/REFACTOR.md with your commit. If your work is unrelated, stay on
+your task. Don’t start a second copy of the refactor.
+```
+
+## Coordination notes
+
+- **Rendering and scenery** — In `js/render.js`, `buildHoleWater` retains
+  meshes with `estateGround`. In v1.462.0 (`3403b163`), `bakeWaterEnv` picks
+  water near the tee-to-cup line and updates `envAt` for `js/shaders.js`.
+  Keep the per-hole refresh, mirrored ponds and Landeryd timber edges.
+  The six cube faces grew from 128 to 256 pixels per side. That quadruples
+  the pixel count. The effect on first-frame time is still unmeasured.
+- **Courses and transitions** — `js/courses.js` shares pad and water arrays
+  across real holes. Cloning them defeats reuse. When changing shared data,
+  check Sveg and Landeryd 1 → 2 and a club switch for stale geometry.
+- **Profiling** — [`perf-profile.mjs`](tools/perf-profile.mjs) starts on
+  Parkland 2 with demo and live worlds off. It calls `newRound` and a
+  manual `frame` for Sveg 1 and 2. It does not exercise Landeryd or the
+  score banner path. Keep those timings separate from actual play.
 
 Keep course IDs, hole order, saved games, shot physics and visuals stable.
 Keep the static site runnable without a build step. Follow
@@ -41,16 +74,21 @@ current architecture.
   Rebuild when a pin moves.
 - [x] **Vegetation buffers.** Size each cell before expanding the props.
   Verify the resulting attributes against the previous renderer.
-- [ ] **Hardware timing.** On a hardware GPU, measure from tapping Next
-  to the first playable frame on Sveg and Landeryd. Separate the overlay,
-  scene build, warmup and first draw. Record the device and quality.
+- [ ] **Hardware timing.** On Sveg and Landeryd 1 → 2, measure from
+  the score banner tap or automatic advance (`nextHole` in `js/game.js`)
+  to the first frame accepting input. Report the intentional score hold
+  separately. Split scene build, shader warmup, reflection capture and
+  first draw without counting nested timers twice. Record device, GPU,
+  viewport, quality and repeated timings. Compare the same pond views
+  before changing reflection quality.
 - [x] **Landeryd water.** Split the water pass timing between shore geometry,
   bank dressing and material setup. Check which inputs are shared before
   retaining any more meshes. Verify water animation, quality changes and
   disposal when leaving the club.
 - [ ] **Optional downloads.** Measure script bytes and time to a playable
-  hole on a direct Mini link and a normal demo launch. Investigate deferring
-  optional code only where it helps. Keep live worlds enabled by default,
+  hole on `index.html?course=seaside&hole=1` and a fresh `index.html`
+  demo launch. Record the demo course and cache state. Investigate
+  deferring optional code only where it helps. Keep live worlds enabled by default,
   prewarming for the Tour and the fallback for failed loads.
 
 ## 2. Easier course editing
