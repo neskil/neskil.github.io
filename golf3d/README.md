@@ -645,6 +645,13 @@ the camera every few seconds (`GLANCE`, bag.js).
 - After the strike they hold the finish and watch the ball until the camera
   reaches them, then are away until the next shot is aimed.
 
+- **Lit by the hole and nothing else** ("what's up with the spot light on the
+  guy? No natural lighting?"). The bag has four lamps, and on a real course,
+  where it is a fifth of the size and that much nearer the lens, they used to
+  carry past it to the golfer and a pool of grass round the ball. Their reach
+  now goes by the bag's size (`reaching`, bag.js). The shade of trees and houses
+  falls on the golfer and the club (`receiveShadow`), and what the two of them
+  cast is render-figure.js's.
 - **Shaded without a texture or a light of its own** (`painted`). Every vertex
   carries its colour and what it is made of (`STUFF`: gloss, skin, cloth, and
   how much of the sky the body hides from it, worked out once by `shaded`), and

@@ -5777,7 +5777,7 @@
             holder.rotation.x = flat;
             [holder.position, made.pivot, made.up, made.axis].forEach(function (v) { v.applyAxisAngle(over, flat); });
         }
-        holder.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+        holder.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !!manned; } });
         AD.built[key] = made;
         return made;
     }

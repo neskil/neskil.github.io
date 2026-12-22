@@ -1125,6 +1125,17 @@
                     renderer.render(kScene, R.state.camera);
                     if (kProgs < 0) kProgs = renderer.info.programs.length;
                 });
+                /* "What's up with the spot light on the guy? No natural
+                   lighting?": the bag's own lamps, which kept their reach on a
+                   real course where the bag is a fifth of the size. */
+                var lBag = G3.bag.state, lFar = [true, false].map(function (real) {
+                    G3.bag.update(0.05, R.state.camera, R.state.camera.aspect, real);
+                    return [lBag.corner, lBag.lamp, lBag.fill, lBag.rim].map(function (l) { return l.distance / lBag.rig.scale.x; });
+                });
+                G3.bag.update(0.05, R.state.camera, R.state.camera.aspect, true);
+                assert('the bag\'s lamps reach no further from a small bag than from a big one, and the golfer is in the course\'s shade',
+                    lFar[0].every(function (d, i) { return Math.abs(d - lFar[1][i]) < 1e-6; }) && lBag.lamp.distance < 1.5 && AD.man.mesh.receiveShadow,
+                    lFar.map(function (f) { return f.map(function (d) { return d.toFixed(1); }).join(' '); }).join(' | '));
                 assert('every caddie answers every kind of shot and gets over it', !kBad.length, kBad.slice(0, 4).join(', '));
                 assert('a caddie is a small mesh, and changing one for another compiles nothing', kMost < 11000 && renderer.info.programs.length === kProgs,
                     kMost + ' vertices, ' + kProgs + ' to ' + renderer.info.programs.length);
