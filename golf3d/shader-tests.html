@@ -1187,8 +1187,8 @@
                 R.frame(0.016, world, { yaw: yaw, power: 0 });
                 assert('a long hole has no side-on seat: V goes from the camera to the map',
                     R.cycleView() === 'over');
-                R.state.smooth.started = false;
-                R.frame(0.016, world, { yaw: yaw, power: 0 });
+                // Long enough for the lens to ease from the last hole's to this one's.
+                for (var n = 0; n < 24; n++) R.frame(0.5, world, { yaw: yaw, power: 0 });
                 R.state.camera.updateMatrixWorld();
                 var tee = R.screenAt(h.tee.x, h.tee.y, h.tee.z), cup = R.screenAt(h.cup.x, h.cup.y, h.cup.z);
                 [['tee', tee], ['cup', cup]].forEach(function (q) {
@@ -1196,7 +1196,7 @@
                     assert('the ' + q[0] + ' is on the map, clear of the bars',
                         x > 0.06 && x < 0.94 && y > 0.16 && y < 0.88, x.toFixed(2) + ', ' + y.toFixed(2));
                 });
-                assert('the map lies tee to cup up the screen', cup.y < tee.y - 40);
+                assert('the map lies tee to cup up the screen', cup.y < tee.y - tee.h * 0.4);
                 var L = Math.hypot(h.cup.x - h.tee.x, h.cup.z - h.tee.z);
                 var up = R.state.camera.position.y - h.tee.y;
                 assert('the map stands no higher than the hole asks for', up < L * 2.2, (up / L).toFixed(2) + ' hole lengths');
@@ -1205,7 +1205,8 @@
                 var was = R.state.camera.position.clone();
                 R.setCam({ yaw: yaw + 0.6 });
                 R.frame(0.5, world, { yaw: yaw + 0.6, power: 0 });
-                assert('turning the shot does not turn the map', R.state.camera.position.distanceTo(was) < 0.05);
+                assert('turning the shot does not turn the map', R.state.camera.position.distanceTo(was) < 0.05,
+                    [was, R.state.camera.position].map(function (v) { return v.toArray().map(function (n) { return n.toFixed(2); }).join(' '); }).join(' → '));
                 R.setCam({ mode: 'follow', yaw: 0 });
             });
             if (!ranSeats.ok) assert('view seats move the camera', false, ranSeats.err);
