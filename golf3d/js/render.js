@@ -2505,7 +2505,7 @@
        dome, clouds, trees, banks and clubhouse at zero per-frame render cost. */
     function waterEnvTarget() {
         if (!R.waterEnvRT && THREE.WebGLCubeRenderTarget) {
-            R.waterEnvRT = new THREE.WebGLCubeRenderTarget(128, {
+            R.waterEnvRT = new THREE.WebGLCubeRenderTarget(256, {
                 format: THREE.RGBAFormat,
                 generateMipmaps: true,
                 minFilter: THREE.LinearMipmapLinearFilter
@@ -2552,6 +2552,7 @@
                 wind: { value: new THREE.Vector2(0.4, 0.9) },
                 envMap: { value: envRT ? envRT.texture : null },
                 envMix: { value: 0 },
+                envAt: { value: R.waterEnvAt || (R.waterEnvAt = new THREE.Vector4(0, 0, 0, 45)) },
                 cupHole: R.cupHole
             },
             vertexShader: SH.WATER_VS,
@@ -2579,6 +2580,12 @@
         var teeX = hole && hole.tee ? hole.tee.x : 0;
         var teeZ = hole && hole.tee ? hole.tee.z : 0;
         var best = null, bestD2 = Infinity, i;
+        // The water nearest the line of play is the one that is looked at.
+        var cupX = hole && hole.cup ? hole.cup.x : teeX, cupZ = hole && hole.cup ? hole.cup.z : teeZ;
+        function offLine(x, z) {
+            var lx = cupX - teeX, lz = cupZ - teeZ, k = Math.max(0, Math.min(1, ((x - teeX) * lx + (z - teeZ) * lz) / (lx * lx + lz * lz || 1)));
+            return Math.pow(teeX + lx * k - x, 2) + Math.pow(teeZ + lz * k - z, 2);
+        }
         var waters = !seaOnly && hole && hole.water ? hole.water : [];
         for (i = 0; i < waters.length; i++) {
             var w = waters[i];
@@ -2590,7 +2597,7 @@
             } else {
                 wx = w.x + w.w * 0.5; wz = w.z + w.d * 0.5;
             }
-            var dx = wx - teeX, dz = wz - teeZ, d2 = dx * dx + dz * dz;
+            var d2 = offLine(wx, wz);
             if (d2 < bestD2) { bestD2 = d2; best = { x: wx, y: w.y + 0.45, z: wz }; }
         }
         if (best) {
@@ -2623,6 +2630,8 @@
                 : R.waterMats.indexOf(m) >= 0;
             if (isWater) hide(o);
         });
+        // An island green has the pin beside the camera: a smear across the pond.
+        hide(R.pin);
         // Hide transient gameplay objects directly on R.scene (ball, aim,
         // address club, bag, trails, FX) while keeping every light visible so
         // the scene's light count — and compiled programs — never change.
@@ -2657,6 +2666,7 @@
         R.renderer.shadowMap.autoUpdate = false;
         try {
             R.waterCubeCam.position.set(px, py, pz);
+            if (R.waterEnvAt) R.waterEnvAt.set(px, py, pz, 45);
             R.waterCubeCam.updateMatrixWorld(true);
             R.waterCubeCam.update(R.renderer, R.scene);
             for (i = 0; i < R.waterMats.length; i++) {

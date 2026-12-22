@@ -266,6 +266,8 @@
         'uniform float time, pace, gloss, rain, fogNear, fogFar, alpha, chop, envMix;',
         'uniform vec2 wind;',
         'uniform samplerCube envMap;',
+        // Where the cubemap was baked, and how far off the woods round it stand.
+        'uniform vec4 envAt;',
         // The cup's mouth (render.js → openCup): a sea or a pond under a
         // raised green reaches into the shaft of a cup cut deeper than the
         // deck it stands on, and showed as a puddle at the bottom of the hole.
@@ -384,9 +386,9 @@
         '  float cAmp = chop;',
         '#ifdef SHORE',
         '#ifndef FLOW',
-        // Sheltered inland ponds stay glassy in light air and roughen up once
-        // strong wind builds across the banks.
-        '  cAmp *= mix(0.58, 0.96, smoothstep(0.35, 1.5, chop));',
+        // Sheltered inland ponds lie like a mirror in light air and roughen up
+        // once strong wind builds across the banks.
+        '  cAmp *= mix(0.20, 0.90, smoothstep(0.45, 1.7, chop));',
         '#endif',
         '#endif',
         // Large-scale organic warp so wave crests meander instead of tiling.
@@ -524,13 +526,30 @@
         '  vec3 refl = mix(skyColour * 0.85, skyTop, smoothstep(0.0, 0.50, max(rs.y, 0.0)));',
         '#endif',
         '  if (envMix > 0.001) {',
-        '    vec3 envC = textureCube(envMap, rs).rgb;',
+        '    vec3 er = rs;',
+        '#ifdef SHORE',
+        /* The cube was taken over one pond, so a plain lookup hangs the same
+           trees at the same bearing wherever the ray leaves the water. The ray
+           is followed out to a ring at the woods' distance instead, and looked
+           up from the middle: the far bank then lies upside down under itself. */
+        '    vec3 eo = vWorld - envAt.xyz;',
+        '    float ec = dot(eo, eo) - envAt.w * envAt.w;',
+        '    if (ec < 0.0) { float eb = dot(eo, rs); er = eo + rs * (sqrt(eb * eb - ec) - eb); }',
+        '#endif',
+        '    vec3 envC = textureCube(envMap, er).rgb;',
         '    envC = envC / (vec3(1.0) + envC * 0.55);',
         '    refl = mix(refl, envC, envMix);',
         '  }',
         '#ifdef SHORE',
         '  refl *= mix(vec3(0.76, 0.84, 0.92), vec3(1.0), smoothstep(0.0, 0.35, rs.y));',
+        '#ifdef FLOW',
         '  vec3 col = mix(body, refl, clamp(fres * 0.82, 0.0, 0.72));',
+        '#else',
+        // More of a mirror than Schlick allows from a golfer's height: the
+        // owner asked for it, and still water in a photo shows its far bank.
+        '  float mirror = 0.05 + 0.95 * pow(1.0 - ndv, 3.0);',
+        '  vec3 col = mix(body, refl, clamp(mirror, 0.0, 0.90));',
+        '#endif',
         '#else',
         '  refl *= mix(vec3(0.86, 0.91, 0.96), vec3(1.0), smoothstep(0.0, 0.30, rs.y));',
         '  vec3 col = mix(body, refl, clamp(fres * 0.92, 0.0, 0.88));',

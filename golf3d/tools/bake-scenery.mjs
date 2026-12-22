@@ -128,7 +128,8 @@ const SPLITS = {
 
 // Landeryd's own ground, Masters' and Classic's alike, off the 2025-06-22
 // aerial: planks over the burns, the jetty in the big pond at Masters 14, the
-// boulders set by the water, the fountains, and the ponds walled in stone.
+// boulders set by the water, the fountains, and the ponds edged in dark timber (that and the
+// board wall are off photos of the club on GolfPass and Hole19).
 const LANDERYD = {
     bridges: [[[541859.5, 6469370.2], [541864.2, 6469363.5], 2],
         [[542373.5, 6469031.4], [542380.1, 6469034.5], 2.2],
@@ -157,7 +158,9 @@ const LANDERYD = {
         [542336.7, 6468735.0]],
     // The stone chute from the pond at Masters 13 down to the weir.
     beds: [[[542476.4, 6468872.6], [542491.3, 6468849.3], 3.4]],
-    edging: { all: 0.12, at: [[541598.1, 6469211.8, 1], [541554.1, 6469546.8, 1], [542465.1, 6468890.8, 1], [542519.1, 6468809.8, 0.35]] }
+    // The board wall under Masters 2's green, seen from the seventeenth's.
+    boards: [[[541534.8, 6469570.1], [541560.5, 6469568.7], 2]],
+    edging: { all: 0.12, at: [[541598.1, 6469211.8, 2], [541554.1, 6469546.8, 2], [542465.1, 6468890.8, 2], [542519.1, 6468809.8, 0.35]] }
 };
 
 // Off the owner's photos of 18 and the 2020-06-02 aerial, in SWEREF metres.
@@ -165,7 +168,8 @@ const LANDERYD = {
 // wall of the nearest building that faces the point; `boulders`: [E, N, radius];
 // `fountains`: [E, N]; `beds`: [from, to, width], a channel laid with
 // stone; `edging`: how much of a pond's shore is set with stones,
-// `all` for any pond and `at` [E, N, share] for the one there (1: a wall).
+// `all` for any pond and `at` [E, N, share] for the one there (1: a stone
+// wall, 2: dark sleepers); `boards`: [from, to, height], a wall of upright boards.
 const EXTRAS = {
     appelgarden: {
         bridges: [[[372112.5, 6255226], [372121.5, 6255225.5], 3]],
@@ -353,6 +357,7 @@ function bake(id) {
         }
         raw.scenery.edging = share;
     }
+    if (X.boards) raw.scenery.boards = X.boards.map(([a, b, h]) => [...game(...a), ...game(...b), h / F.m].map(r2)).filter((q) => on(q) && on(q.slice(2)));
     if (X.beds) raw.scenery.beds = X.beds.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => on(q) && on(q.slice(2)));
     if (X.boulders) raw.scenery.boulders = X.boulders.map(([e, n, r]) => [...game(e, n), r / F.m].map(r2));
     if (crops.length) raw.scenery.crops = crops;

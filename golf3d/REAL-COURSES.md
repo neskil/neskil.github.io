@@ -376,7 +376,8 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   loose stonework (`STONES`), and bridges, jetties, decks, boulders, fountains,
   stone channels and the stones along the ponds (`EXTRAS`, v1.461.0). A
   bridge with an end out in the water is a jetty. `edging` is the share of
-  each pond's shore that is set with stones; 1 is a wall all the way round.
+  each pond's shore that is set with stones; 1 is a stone
+  wall all the way round, 2 dark sleepers.
 - **Paths and fields are paint, not meshes.** They sit in the two spare
   channels of the fairway map the turf already reads (B is where, A is
   asphalt, gravel or field), so they cost no draw call and no texture read.
@@ -1074,8 +1075,13 @@ line from each tee; the recipe takes the yellow ones. Laser 21c011
   dogleg over the pond that takes three shots at bogey length.
 - The railway east of 6 and 13 has a railcar pass about every two minutes.
 - Off the photo (v1.461.0, `LANDERYD` in `bake-scenery.mjs`): seven fountains,
-  the stone walls round the ponds by 1, 13 and 17, the stone chute and weir at
-  13, the jetty at 14 and three plank bridges. Classic shares them.
+  the stone chute and weir at 13, the jetty at 14 and three plank bridges.
+  Classic shares them.
+- Off photos of the club on GolfPass, Hole19 and Top 100 (v1.462.0; looked at,
+  never copied, no files kept): the ponds by 1, 13 and 17 are edged in dark
+  timber, not stone, and a wall of upright boards holds up the bank under 2's
+  green (`edging` 2 and `boards`). One more shows a creek dammed with piled
+  stones below a green with bare rock behind; which hole is not settled.
 - Not in: the waterfall on 7 (reviews mention it; the photo does not show it).
   Classic's holes are rough in between.
 

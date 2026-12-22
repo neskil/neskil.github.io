@@ -587,8 +587,21 @@
     }
 
     /* Stones along a pond's shore, in runs with bare bank between: `share` of
-       the way round, or all of it as a low wall when that is 1. */
-    function edging(t, lobes, share, hole, lineDist) {
+       the way round, or all of it as a low wall when that is 1. At 2 the edge
+       is dark sleepers instead, set level along the water. */
+    var SLEEPER = [0x1d1a17, 0x221f1a, 0x191714];
+    /* A retaining wall of upright boards out of the water: [x, z, x, z, height]. */
+    function boards(t, q, hole) {
+        var dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz), n = Math.ceil(L / 0.05), i, k, w = null;
+        for (i = 0; i < 9 && !w; i++) w = P.waterAt(hole, (q[0] + q[2]) / 2 - dz / L * (i - 4) * 0.2, (q[1] + q[3]) / 2 + dx / L * (i - 4) * 0.2);
+        if (!w) return;
+        for (i = 0; i < n; i++) {
+            k = (i + 0.5) / n;
+            // Cut down to the bank at both ends.
+            t.box(q[0] + dx * k, w.y - 0.1, q[1] + dz * k, 0.05, 0.1 + q[4] * Math.min(1, 0.4 + Math.min(k, 1 - k) * 5), L / n * 0.94, Math.atan2(dx, dz), PLANK[Math.floor(hash(q[0] + i, q[1]) * 4)]);
+        }
+    }
+    function edging(t, wood, lobes, share, hole, lineDist, y) {
         var rnd = seeded(Math.round(lobes[0][0] * 17 + lobes[0][1] * 5)), wall = share >= 1, made = 0;
         lobes.forEach(function (l) {
             var n = Math.max(6, Math.ceil(l[2] * 6.283 / 0.16));
@@ -600,7 +613,11 @@
                 var w = P.waterAt(hole, x - ux * 0.12, z - uz * 0.12);
                 if (!w) continue;
                 made++;
-                if (wall) {
+                if (share === 2) {
+                    // Where the bank comes up out of the water, a little inside the line.
+                    for (var d = 0; d < 0.45 && y(x - ux * d, z - uz * d) > w.y - 0.02; d += 0.05) ;
+                    wood.box(x - ux * d, w.y - 0.1, z - uz * d, 0.09, 0.19, l[2] * 6.283 / n * 1.25, a + Math.PI / 2, SLEEPER[k % 3]);
+                } else if (wall) {
                     stone(t, x, w.y + 0.01, z, 0.105 + rnd() * 0.02, 0.9, rnd);
                     stone(t, x + ux * 0.03, w.y + 0.11, z + uz * 0.03, 0.09 + rnd() * 0.03, 0.7, rnd, rnd() < 0.3);
                 } else if (rnd() < 0.62) {
@@ -749,7 +766,8 @@
         (sc.ponds || []).forEach(function (q) {
             if (q.some(function (l) { return lineDist(l[0], l[1]) < NEAR.pond; })) pond(wet, q, hole, y);
         });
-        (sc.edging || []).forEach(function (share, k) { if (share && sc.ponds && sc.ponds[k]) edging(stones, sc.ponds[k], share, hole, lineDist); });
+        (sc.edging || []).forEach(function (share, k) { if (share && sc.ponds && sc.ponds[k]) edging(stones, walls, sc.ponds[k], share, hole, lineDist, y); });
+        (sc.boards || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) boards(walls, q, hole); });
         (sc.fountains || []).forEach(function (q) {
             var w = lineDist(q[0], q[1]) < NEAR.rail ? P.waterAt(hole, q[0], q[1]) : null;
             if (w) fountain(group, q[0], w.y, q[1]);

@@ -8538,6 +8538,15 @@ that adds the four things that cost real fill rate:
   sheen. Faded out with the same footprint as everything else, for the same
   reason and more urgently: unresolved glitter is white noise, and a bright
   highlight is the worst place in the frame to put any.
+- **A pond is a mirror** (v1.462.0; the owner: "nice if water also was more
+  reflective"). A pond or a sea reflects a cubemap of the hole baked once per
+  hole (`bakeWaterEnv`), over the water nearest the line of play. On long-game
+  ponds the ray is followed to a ring 45 units out before the lookup
+  (`envAt`), so the far bank stands upside down under itself; the waves are
+  held to a fifth in light air and grow with the wind; and the mirror term is
+  stronger than Fresnel's. Burns keep their own look. It costs a few sums a
+  pixel and no second render. The turntable used to skip the bake for `eye`
+  views and showed ponds with no reflection at all.
 - **An honest alpha.** A pond's surface goes opaque at a grazing angle and
   clear looking down. Fresnel already knows that ratio, so the pretty path
   spends it instead of sitting at one hardcoded 0.86, and foam — which is air —
