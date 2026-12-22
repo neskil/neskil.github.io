@@ -3796,7 +3796,9 @@ out the clickable area while still being true on the location". And last:
 - **The page**: `#menu-real` takes over the dialog the way a course's page
   does (`menuReal`; `game.js → drawRealMap`). It has a head, the map, and
   the clubs under their areas. Each club has one button per course, which
-  tees off at once. Pressing an area on the map narrows the list to it.
+  tees off at once. Pressing an area on the map narrows the list to it and,
+  on a phone, scrolls down to it. The search box matches club, place, area
+  and course names, with or without å, ä and ö.
 - **Areas, not clubs, on the map** (the owner, 2026-12-22, on eleven club tags
   on a phone: "This is a mess and laggy selector"). The tags ran off the
   plate, their lines crossed the country, and every club was listed again
@@ -3817,6 +3819,15 @@ out the clickable area while still being true on the location". And last:
   club's heading, and a line on its page, with a legend under the map's
   head. The map has no words on it any more; the owner struck the country, sea
   and Arctic Circle names off it.
+
+- **The trip to the tee** (`#tee-trip`): a small patch of course that is
+  furnished as the real one loads. The owner, 2026-12-22, on the neon black
+  hole it replaced: "a bit too cool … actually shows some props as they loaded
+  in? Like a flag, stone, tree etc." Turf, water and sand come while the
+  ground is fetched, stones while the holes are laid out, trees and the flag
+  while the scene is built (`game.js → takeCourse`, `shapeTrip`). Within a
+  step the props are timed, not measured: the scene build is one long block,
+  so they are layers the compositor can move without the main thread.
 
 How a club gets on it, and how the tags behave when many clubs sit close
 together, is [REAL-COURSES.md](REAL-COURSES.md) → "6. Putting a club on the

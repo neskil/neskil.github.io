@@ -62,6 +62,13 @@ your task. Don’t start a second copy of the refactor.
   the 3D draw stubbed out: 13 files and a worst frame of 4,319 ms before,
   none and 514 ms after. The rest is the made-up long courses, still built
   for their plans as they come into view.
+- **Trip to a real course** — `js/game.js` → `takeCourse`, `shapeTrip` and the
+  success branch of `fetchClub`, with `#tee-trip` in `index.html` and
+  `style.css`. The load is now three painted steps (fetch the ground, lay out
+  `course.holes`, `newRound`), which costs up to four extra animation frames
+  on a first visit and two on a built course. `nextHole` and the scene build
+  are untouched. If the scene build is ever split up, move `tripStep` calls
+  into it so each prop lands with its own part.
 - **Profiling** — [`perf-profile.mjs`](tools/perf-profile.mjs) starts on
   Parkland 2 with demo and live worlds off. It calls `newRound` and a
   manual `frame` for Sveg 1 and 2. It does not exercise Landeryd or the
