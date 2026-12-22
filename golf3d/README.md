@@ -7719,11 +7719,27 @@ for full hardware Early-Z on mobile and desktop). The lowest shell (`shellF == 0
 closes into a shaded root floor under the blades, while upper shells fade back
 in across the outer rim.
 
+The patch must not be seen as a patch, and three things made it one (the owner,
+v1.450.0: "like a ring around the ball that updates"). Keep all three when the
+grass changes:
+
+- **Same brightness inside and out.** Fairway shells close up came out up to 40 %
+  darker than the patch, and darkest just short of the LOD, a dark band round
+  the player. On Home Turf (`REAL_FLOOR`) the shells take most of `shellFar`'s
+  tone at every distance (`TURF_LOD.toneMin`) and the lowest one is always a
+  closed floor. Compare a frame with the blades hidden and `R.bladeZone.w` 0
+  against the shipped one: the mean by distance from the ball should agree
+  within a few per cent, on fairway and rough both.
+- **No blade contrast under a pixel.** From a standing eye a blade is thinner
+  than a pixel and its light and shade is only speckle (`bSoft`, `shaders.js`).
+- **It never moves while it stands.** `updateGrassBlades` sinks it when the ball
+  leaves (`R.bladeShow`), lays it again once the ball rests, and grows it there.
+
 Four overlapping world-snapped concentric rings use deterministic stochastic
 radial feathering so blade density tapers smoothly from hero density around
 the ball out to the distant shell stack with no circular ring boundary and zero
-CPU work while aiming or rotating the camera (repacking only when the ball
-moves near the ground, skipped while high in flight). Splicing into
+CPU work while aiming or rotating the camera (repacking only once the ball
+rests, with the patch sunk out of sight). Splicing into
 `MeshLambertMaterial` (`shaders.js → BLADE_VS_*`, `BLADE_FS_*`) gives real-time
 shadows, wind ripples phase-locked to `R.swayPhase`, ball/club parting,
 rolled-track compression, and backlit tips without adding lights or shader
