@@ -2879,6 +2879,22 @@
                 }
                 assert('the shadow map follows a ball down a real hole without a jump',
                     sunGone > 12 && sunStep < 2.5, 'went ' + sunGone.toFixed(1) + ', longest step ' + sunStep.toFixed(2));
+                /* Turning the camera at the ball leaves the map where it is
+                   (the owner: "the shadows move depending on the camera
+                   angle"), and it reaches back past its own middle for the
+                   trees behind the tee that a low sun throws across it. */
+                var yawWas = R.state.cam.yaw, sunAts = [0, 0.8, 1.6].map(function (turn) {
+                    R.setCam({ yaw: yawWas + turn });
+                    for (var ti = 0; ti < 40; ti++) R.frame(1 / 15, wGo, null);
+                    return sunT.clone();
+                });
+                R.setCam({ yaw: yawWas });
+                assert('turning the camera does not move the shadow map',
+                    sunAts[0].distanceTo(sunAts[1]) < 0.1 && sunAts[0].distanceTo(sunAts[2]) < 0.1,
+                    sunAts.map(function (v) { return v.x.toFixed(2) + ',' + v.z.toFixed(2); }).join(' '));
+                assert('the shadow map starts behind the trees that shade it',
+                    R.state.sun.shadow.camera.near < R.state.sunOff.length() - R.state.sunSpan,
+                    'near ' + R.state.sun.shadow.camera.near.toFixed(1));
                 // Nearest first (render.js DRAW_LATE): grass tips down, ground, sky.
                 var LATE = G3.draw.DRAW_LATE, lawnOrder = R.state.shells.filter(function (s) { return s.batched; });
                 assert('grass is drawn from the tips down, then the ground, then the sky',

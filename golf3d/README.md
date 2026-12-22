@@ -9627,7 +9627,12 @@ compiling on the frame something happened. Five changes:
   "the shadows keep popping back and forth when the camera follows the ball").
   On the estates the shadow map follows the ball by whole texels along the
   light's own axes, with faded edges (`render.js → followSun`). It used to jump
-  22 units at a time. Pines and birches cast from one light model of their own
+  22 units at a time. It leads the ball towards the cup, never the way the
+  camera looks, so aiming does not slide the shade about (v1.472.3 did), and
+  it reaches back along a low sun for the trees behind the tee (`lights`,
+  `SUN_TALL`). A golfer is about eight texels tall in it and thinner than the
+  bias, so golfer, bag and ball leave no shade on a real course; that would take
+  a small map of their own. Pines and birches cast from one light model of their own
   (`render-trees.js → castOnly`), so neither distance, the overview nor Auto's
   rung takes a tree's shade away. That halved the shadow pass on Sveg 1, from
   about 550,000 triangles to 300,000. **Don't let a rung change what casts or

@@ -69,6 +69,11 @@ your task. Don’t start a second copy of the refactor.
   `raw.ponds` by index, so that list must not be sorted or filtered.
   `scenery.build` runs per hole: it empties its fountain list, then adds the
   ones near the new hole. Anyone retaining scenery has to keep that list too.
+- **Shadow map (2026-12-22)** — In `js/render.js`, `followSun` leads the ball
+  towards the cup instead of along the camera, and `lights` starts the map
+  further back on real courses. `inSunBox` now also tests depth, so casters
+  past either end are not drawn. Sveg 1 at golden hour, seven headings:
+  shadow pass 243–327 thousand triangles before, 282–299 after.
 - **Long course looks (2026-12-22)** — `buildHole` calls `wetBanks` on the
   made-up long courses (it writes `pad.banks`), and `buildHoleWater` ends with
   one `shore-stones` mesh from `scenery.shoreStones`. Home Turf takes neither
