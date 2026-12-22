@@ -419,6 +419,13 @@ looks like one hole on a big lawn.
 
 ## Things that will bite
 
+- **A phone does not always say a finger was lifted.** Anything that holds a
+  gesture (`swipe`, `look`, `pointers`) must be able to recover from a missing
+  `pointerup`. The swing pad could not until v1.452.3: one lost release and it
+  refused every later press, through a restart too (an iPhone, 2026-12-22; the
+  tell was the last club's scale on the pad and no "Pull down, swipe up").
+  `game.js → dropSwipe` is the way out; test by swallowing `pointerup`,
+  `pointercancel` and `touchend` on the window, then swinging again.
 - **Live worlds are on at the start of every visit, on every device, and
   nothing remembers an "off"** (the owner, v1.155.0, v1.167.1, and v1.186.1:
   "always on as default … each start it refreshes to on"). The switch in

@@ -533,6 +533,22 @@
                     box.classList.remove('show');
                 }
             })();
+            /* The two golfers. The owner: "just call it type A and B and random
+               which one is the female model", so no word on it says which. */
+            (function () {
+                var btn = doc.getElementById('btn-golfer-type'), box = doc.getElementById('golfer-pick');
+                assert('Settings & help carries the golfer\'s type, beside the golfer\'s switch',
+                    !!btn && btn.previousElementSibling === doc.getElementById('btn-golfer'));
+                assert('#golfer-pick offers two, with a picture each, and says no more than A or B',
+                    !!box && [].map.call(box.querySelectorAll('.golfer-types button'), function (b) { return b.textContent.trim() + b.querySelectorAll('canvas').length; }).join() === 'Type A1,Type B1' &&
+                    !/male|woman|\bman\b|girl|boy/i.test(box.textContent + btn.title));
+                if (!box) return;
+                box.classList.add('show');
+                var r = box.querySelector('.modal-inner').getBoundingClientRect(), root = doc.documentElement;
+                assert('the pick fits a ' + root.clientWidth + ' by ' + win.innerHeight + ' page',
+                    r.width <= root.clientWidth + 1 && r.height <= win.innerHeight + 1, Math.round(r.width) + ' by ' + Math.round(r.height) + 'px');
+                box.classList.remove('show');
+            })();
             (function () {
                 var qPad = doc.getElementById('quality-pad');
                 assert('#quality-pad exists and starts hidden', !!qPad && qPad.hidden);

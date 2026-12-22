@@ -495,7 +495,9 @@
 
     function markMat(colour, opacity) {
         return new THREE.MeshBasicMaterial({
-            color: colour, transparent: opacity < 1, opacity: opacity,
+            // Always with the see-through things: it writes no depth, so ground
+            // drawn after it (render.js, DRAW_LATE) would paint it out.
+            color: colour, transparent: true, opacity: opacity,
             depthWrite: false, side: THREE.DoubleSide
         });
     }

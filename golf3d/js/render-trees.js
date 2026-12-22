@@ -1800,6 +1800,18 @@
         };
     }
 
+    /* How far out the grass is a solid mat (shaders.js, TURF_LOD): past the
+       distance where a pixel covers `far` of ground, the top layer covers
+       every one under it, so those need not be drawn. Along the ground a pixel
+       covers d² / height times its angle; half as far again for the slopes. */
+    function solidFrom(cam) {
+        if (!cam || !R.ball || !R.renderer || !R.cssH) return Infinity;
+        var h = Math.max(1, cam.position.y - R.ball.position.y + 1);
+        var px = 2 * Math.tan(cam.fov * Math.PI / 360) / (R.cssH * R.renderer.getPixelRatio());
+        var far = G3.shaders.TURF_LOD.far / px;
+        return Math.max(14, 1.5 * Math.min(far, Math.sqrt(far * h)));
+    }
+
     // How far the sun's shadow map has gone since the last repack, squared.
     function sunMoved(L) {
         if (!R.sun) return 0;
@@ -1886,7 +1898,7 @@
         //    boundaries never show as pale rectangular seams.
         var sh = R.shells, i;
         if (sh && sh.length > 24 && want > 0) {
-            var top = want - 1, sNear = prof.sNear;
+            var top = want - 1, sNear = Math.min(prof.sNear, solidFrom(cam));
             for (i = 0; i < sh.length; i++) {
                 var s = sh[i];
                 // A tour hole's strips and ghosts are put away while its live

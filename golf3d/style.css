@@ -4658,6 +4658,18 @@ body.compact-ui .chip-text { display: inline; }
    own at the foot, set apart from the switches above it. It only opens the
    are-you-sure (#reset-confirm); nothing is cleared from here. */
 .topbar-menu .tm-group .chip.tm-reset { grid-column: 1 / -1; margin-top: 0.3rem; }
+/* The two golfers to pick from (game.js → openGolferPick). */
+#golfer-pick .modal-inner { width: min(440px, 100%); text-align: center; outline: none; }
+#golfer-pick .sub { margin: 0.9rem 0 0; }
+.golfer-types { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-top: 1rem; }
+.golfer-types button {
+    font: inherit; font-weight: 600; font-size: 1.05rem; color: var(--ink); cursor: pointer;
+    padding: 0.4rem 0.4rem 0.8rem; border-radius: 6px;
+    border: 1px solid var(--panel-border); background: rgba(255, 255, 255, 0.05);
+}
+.golfer-types canvas { display: block; width: 100%; height: auto; max-height: 56vh; object-fit: contain; }
+.golfer-types button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.golfer-types button:hover, .golfer-types button:focus-visible { background: rgba(255, 255, 255, 0.12); }
 .reset-list { margin: 0.4rem 0 0.8rem 1.1rem; padding: 0; line-height: 1.5; }
 .modal-actions button.danger { background: #b4432f; color: #fff; border-color: transparent; }
 
@@ -6813,6 +6825,7 @@ body.lane-swing .swipe-hint {
 .quest-mini { --cg-tint: #7dd3fc; }
 .quest-adventure { --cg-tint: #fbbf24; }
 .quest-long { --cg-tint: #86efac; }
+.quest-real { --cg-tint: #a3e635; }
 .showcase-mini { --cg-tint: #7dd3fc; }
 .showcase-long { --cg-tint: #86efac; }
 .sh-stars { font-size: 0.7rem; line-height: 1.2; color: var(--gold); font-variant-numeric: tabular-nums; }
@@ -8572,7 +8585,32 @@ body.compact-ui .inspect-hud { top: 60px; }
    one here — no glow, no gradients — in the real courses' own tint, and its
    tags are the door's plate in small. realmap.js draws it; game.js →
    drawRealDoor and drawRealMap fill it in. */
-.menu-featured .real-door { grid-column: 1 / -1; }
+.menu-featured .real-cell { grid-column: 1 / -1; }
+/* One plate, two presses: the door to the map, and under a hairline the
+   button that plays your next real course. */
+.real-cell {
+    --cg-tint: #a3e635;
+    display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--cg-tint) 55%, transparent);
+    background: color-mix(in srgb, var(--cg-tint) 7%, #1c1a15);
+}
+.real-cell:has(.real-door[hidden]) { display: none; }
+.menu-featured .real-cell .real-door,
+.menu-featured .real-cell .quest-real {
+    width: 100%; min-width: 0; margin: 0;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.menu-featured .real-cell .real-door:hover,
+.menu-featured .real-cell .quest-real:hover { background: color-mix(in srgb, var(--cg-tint) 10%, transparent); transform: none; }
+.menu-featured .real-cell > button:focus-visible { outline: 2px solid var(--cg-tint); outline-offset: -2px; }
+.menu-featured .real-cell .quest-real {
+    flex-direction: row; align-items: center; justify-content: flex-start;
+    gap: 0.6rem; padding: 0.55rem 0.7rem; min-height: 48px; text-align: left;
+    border-top: 1px solid color-mix(in srgb, var(--cg-tint) 28%, transparent);
+    background: color-mix(in srgb, var(--cg-tint) 9%, transparent);
+}
+.real-cell .quest-real .sh-stars { margin-left: auto; white-space: nowrap; }
 .real-door[hidden] { display: none; }
 .real-door { --cg-tint: #a3e635; }
 .real-door .door-go { flex: none; }
@@ -8584,23 +8622,11 @@ body.compact-ui .inspect-hud { top: 60px; }
 }
 .door:hover .real-eye { transform: scale(1.06); }
 .real-eye .rm-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.real-new {
-    display: inline-block;
-    margin-left: 0.35rem;
-    padding: 0.1rem 0.38rem;
-    font-size: 0.6rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    vertical-align: 0.3em;
-    color: #151a0b;
-    background: var(--cg-tint);
-    border-radius: 3px;
-}
 .real-meta { font-size: 0.74rem; color: color-mix(in srgb, var(--cg-tint) 80%, var(--ink)); font-variant-numeric: tabular-nums; }
 .real-meta:empty { display: none; }
 @media (max-width: 30rem) {
-    .menu-featured .real-door .door-go { display: none; }
+    .menu-featured .real-door { grid-template-columns: auto 1fr auto; }
+    .menu-featured .real-door .door-go { grid-area: 1 / 3; }
     .menu-featured .real-meta { grid-column: 1 / -1; font-size: 0.7rem; }
 }
 

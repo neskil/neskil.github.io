@@ -63,7 +63,7 @@ them.
 | `js/courses.js` | The ninety holes, as data, plus the rail generator, the band layout the long-game courses are written in — rows that tilt and carry their level into the next one, and a cross-fall that puts a whole hole on the side of a hill — the dune fields the links is made of, the landforms the two parkland courses are shaped by, the bag each hole is played out of, and the [draw](#the-draw) behind the picker's die. |
 | `js/physics.js` | The simulation. No three.js, no DOM, pure. |
 | `js/forge.js`, `js/forge-maps.js` | [The forge](#the-forge-new-tour-holes-made-by-a-tool-and-rated-in-dev-mode): new tour holes made by `tools/forge.mjs` from Portals worlds' own ground (`forge-maps.js`, generated), built and kept here with the owner's verdicts on them (localStorage, dev mode). Loaded after `endless.js`. |
-| `js/quest.js` | The main quest: every course, a leg of worlds and a Challenge in turn (classic, adventure, long game, worlds, challenge, and round again) as one road of 38 stages, a line of story a stage, then Mastery (fewest stars first). Progress in `CONFIG.QUEST_KEY`. Loaded after `forge.js`, by `index.html` and `tests.html` only; `game.js → drawQuestMain` draws the road. Released holes rated in dev mode take a 1–10 score and a comment (`forge.js`), copied out lowest first. |
+| `js/quest.js` | The main quest: every course the picker shows, a leg of worlds and a Challenge in turn (classic, real course, adventure, long game, another real course, worlds, challenge, and round again: `LAP`) as one road, then Mastery (fewest stars first). Progress in `CONFIG.QUEST_KEY`. Loaded after `forge.js`, by `index.html` and `tests.html` only; `game.js → drawQuestMain` draws the road. Released holes rated in dev mode take a 1–10 score and a comment (`forge.js`), copied out lowest first. |
 | `js/portals.js` | [The World Tour](#the-world-tour-every-hole-in-a-world): the twenty-six holes — hole, palette, shelf, caption and the Portals world each is played in — the tour's deal, and `courseById` taught to answer `portals`, `portal-library` and `world-<id>`. Written with `G3.authoring`; loaded straight after `courses.js` on every page that loads that. |
 | `js/worlds.js` | The tour holes' stand-in set pieces, for when the live world is not drawn. three.js primitives only. Loaded before `render.js`. |
 | `js/backdrop.mjs`, `vendor/portals/` | The live worlds: Portals' own engine, kit, twelve worlds and three.js r170 (vendored unmodified, CC BY-NC-SA 4.0), and the module that builds one behind a hole and fits the hole into it. |
@@ -513,6 +513,16 @@ the whole face**: "the face is too detailed. Don't like the nose" (it had one,
 and brows and cheeks). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
+- **There are two of them** (`BODIES`, golfer.js). "Also need a female golfer.
+  You should pick that once in the beginning. But just call it type A and B and
+  random which one is the female model", and "you can always change the model in
+  the menu". Same joints, same height, so every swing, mood and outfit is the
+  one thing for both; a body is only the widths the clothes are cut to, and the
+  second has long hair, tied back into a ponytail on a spring of its own. **A new
+  shape in golfer.js has to fit both** (`k.body`). `askGolfer` (game.js) asks on
+  the first real hole, before the flyover, and never under `?fly=`; after that
+  it is **Type** beside the Golfer switch. Which letter is which is dealt once a
+  device and kept with the answer (`GOLFER_TYPE_KEY`), and **no text says which**.
 - **Straight arms at address.** "you dont have crooked arms right while you take
   stance." `stand` leans the back until the arms hang down to the grip, sets the
   hips an arm's length behind it, and tips the shoulders until the trail arm,
@@ -526,6 +536,12 @@ the camera every few seconds (`GLANCE`, bag.js).
   scaled to the ball as it is drawn. **If they do not fit the picture, move the
   camera, not their size**: a Home Turf hole starts at `ZOOM_START_GOLFER`
   (game.js), because from the old 9 they are off the side of an upright phone.
+- **The pull sets the plane** (the owner: "modify the avatar to do a lower or
+  higher swing as well"). A pull slanted in towards the golfer is a flat
+  swing, hands low and round behind them; slanted away is a steep one, hands
+  high and the club upright (`swing.js` `swipePlane`, `SWIPE.PLANE`;
+  golfer.js `PLANE`, in `swing`). A lefty's is the mirror. It is the picture
+  only: the ball never hears of it, and a putt has no plane.
 - **One function poses the lot** (`pose`), from the same turn of -1 to +1
   swing.js answers in. The arms swing about the shoulders, the wrists hinge
   late, the limbs are two-bone reaches, and the *club goes where the hands
@@ -693,6 +709,14 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   too (`onSwipeDown`): a low press loads the meter where it lands, and the
   swing still goes all the way up through the top. `swipeTimes` times the
   shortened pull as if it had come from the top (`press`).
+  **The target stands still too.** The band across the strike line used to
+  follow the bottom of the pull, so a pull taken back at a slant dragged it
+  along ("don't know if I want the target to move when you do this?"). Now it
+  is drawn on the guide and the *swipe* is moved to it: the trail starts on
+  the guide wherever the thumb went in. `swipeAim` reads where the swipe up
+  meets the strike line against the line the pull started down, over the
+  pull's depth: for a pull straight down that is the old angle exactly, and a
+  slanted pull brought back up the same way is straight.
 
   **The lane's scale** (v1.190.0, game.js `drawScale`; the owner, after
   playing another finger-golf game: "the slight colours for the swing meter
@@ -707,8 +731,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   pullback".) Across the start, the line's
   band: moss for the clean lean, brass out to half the feel's SPAN, rust to a
   full miss — the angles the strike reads (`laneTol` = `swipeTol` with the
-  feel, the putt and the deck), drawn at the pull's depth and centred over
-  its bottom, so it widens as the thumb goes down and tightens past a full
+  feel, the putt and the deck), drawn at the pull's depth, so it widens as the thumb goes down and tightens past a full
   swing as the strike does. The swipe up is drawn in the colour of the band
   it is heading for. All of it is faint until the lane is held, like the
   lane. The scale ignores wind and slope, as the readout does; the shot
@@ -3669,8 +3692,12 @@ future". Then: "a line and a pin on the actual location so you can spread
 out the clickable area while still being true on the location". And last:
 "close to rest of UI feel … a bit less detailed and stylized".
 
-- **The card**: `#menu-real-door` is a full-width door under Multiverse and
-  Endless, in the real courses' tint, with a **New** badge. Its eye is the
+- **The card**: `.real-cell` sits straight under the main quest, above
+  Multiverse and Endless (the owner, 2026-12-22: "promote the real courses to
+  be the main game mode directly under the main quest"). It is one plate with
+  two presses. The button at its foot, `#menu-quest-real`, plays the next real
+  course without a finished round ("The main quest", below). The rest of it is
+  the door to the map, `#menu-real-door`, in the real courses' tint. Its eye is the
   map in a disc with a light on each club. Its lines come from
   `G3.REAL_CLUBS`: the clubs' names, then a count of clubs, courses, holes
   and stars (`game.js → drawRealDoor`).
@@ -7311,7 +7338,18 @@ the top (`game.js → drawQuest`, `takeQuest`).
 A finished drawn course's card now says **Next in line: …** and a press
 starts it (`G3.nextInLine`: the next course of its kind, the next kind's
 first after a line's last, round to the start after the very last). It used
-to open the list with the next course picked, one press short. Shuffle,
+to open the list with the next course picked, one press short. The real
+courses are a fourth line, `questLine('real')`: only those at quality 2 or
+more, single-course clubs first, played from the button on the Real courses
+card, and going round among themselves. They are not in the Long game's line.
+
+**The road** (`js/quest.js`, the card at the top of the picker) deals all the
+lines in turn, and since 2026-12-22 the real courses come up twice a lap (the
+owner: "the real courses should be part of the main quest as well"). Before
+that they were 26 long-game stages in a row at the very end, raw scans
+included. Progress is kept by stage key, so a road re-dealt round a new course
+keeps every finished stage, and only sends the player back for the ones not
+played yet. Shuffle,
 showcases, the tour, Challenge and Endless keep their own buttons.
 
 ## Challenge mode: maths in a grid world
@@ -9263,9 +9301,24 @@ compiling on the frame something happened. Five changes:
   rung takes a tree's shade away. That halved the shadow pass on Sveg 1, from
   about 550,000 triangles to 300,000. **Don't let a rung change what casts or
   the map's size mid-hole.** Those wait for the next hole.
+- **Nearest first** (`render.js → DRAW_LATE`, the owner: "performance on iPad
+  needs to be better"). Solid things are drawn near to far: trees and golfer,
+  the grass from its tips down, the ground, then the sky. It used to be close
+  to the reverse, and each layer was worked out in full under the next. The
+  same picture on software GL at iPad shape takes 27% less time on Sveg 1, 32%
+  on Tyresö 2 and 22% on Parkland 2. A big solid piece of ground belongs at
+  `DRAW_LATE.ground`. A solid material that writes no depth must not be drawn
+  before the sky: the sky would cover it.
+- **Grass that is a solid mat is one layer** (`render-trees.js → solidFrom`).
+  Past the distance where the shader closes the blades up (`TURF_LOD`) the top
+  layer hides the rest, so only it is drawn: some 70 fewer draw calls.
+- **The multisampled samples are let go of** once averaged (`postfx.js →
+  drop`). On a tablet that is memory traffic saved, and it does not show on
+  software GL, so it is **not measured**.
 - **Auto counts pixels on a touch screen** (`CONFIG.QUALITY_AUTO → mp`). The
   pixel ratio was capped at 2 with phones in mind. On an iPad that is 3.9 to
   5.7 million pixels against a phone's 1.7 at most. Phones draw as before.
+  It also steps down below 53 fps there, not 44.
 - **The driver head** was 38,000 triangles, as many as the rest of the bag.
   It also stood in the corner, at the ball and in the shadow map. Now those
   use a sweep a seventh as fine, and the fine one is swapped in only while

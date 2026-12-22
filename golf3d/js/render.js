@@ -139,6 +139,17 @@
         return !!(R.live && o && o.userData.liveHidden);
     }
 
+    /* What is mostly behind something else is drawn after it. Three.js sorts
+       solid things by program and material, which happened to draw the sky
+       first, then the ground, then the grass from the roots up: every pixel
+       of a fairway worked out the clouds, the pad and up to five layers of
+       grass that the next one covered. Nearest first, the depth test throws
+       those away before their shaders run, and the picture is the same one.
+       A quarter off a frame of Sveg 1 (v1.451.0). A tablet's chip hides
+       covered pixels by itself, but not behind a cut-out, which is what all
+       the grass is. */
+    var DRAW_LATE = DW.DRAW_LATE = { shells: 1, ground: 1.5, sky: 1.9 };
+
     function syncShellLayers() {
         var want = DW.shellCountFor(), i, sh;
         for (i = 0; i < R.shells.length; i++) {
@@ -1926,6 +1937,7 @@
             mesh.receiveShadow = true;
             mesh.castShadow = !!lot.castShadow;
             mesh.frustumCulled = true;
+            mesh.renderOrder = DRAW_LATE.ground;
             group.add(mesh);
         }
     }
@@ -1949,7 +1961,7 @@
             mesh = new THREE.Mesh(geo, lot.mat);
             mesh.position.set(sx, 0, sz);
             mesh.receiveShadow = true;
-            mesh.renderOrder = 1;
+            mesh.renderOrder = DRAW_LATE.shells - lot.layer * 0.01;
             mesh.visible = lot.layer < DW.shellCountFor();
             mesh.frustumCulled = true;
             mesh.matrixAutoUpdate = false;
@@ -2116,7 +2128,7 @@
             fragmentShader: SH.SKY_FS
         });
         var mesh = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), mat);
-        mesh.renderOrder = -1;
+        mesh.renderOrder = DRAW_LATE.sky;
         R.sky = mat;
         R.skyMesh = mesh;
         return mesh;
@@ -6034,7 +6046,7 @@
        Each rung is a world resolution, a cap on this canvas's pixel ratio,
        the world's bloom and the grass shells. Frame time is read in windows
        of about three quarters of a second (the slowest tenth trimmed, so a
-       one-off hitch is not a verdict): under ~44 fps steps down a rung, a
+       one-off hitch is not a verdict): under ~44 fps (~53 on a touch screen) steps down a rung, a
        steady ~57 fps for two windows steps back up. The first version of
        this (v1.169) could only fall from a resolution higher than before to
        a floor of 0.58, judged 90 frames at a time after three and a half
@@ -6145,6 +6157,11 @@
         return R.quality;
     }
 
+    /* A touch screen is let down sooner. It shows a new picture sixty times a
+       second or skips one, so between 44 and 57 fps it stutters, and Auto took
+       that for good enough and stayed there (the owner: "performance on iPad
+       needs to be better"). */
+    var GOV_DOWN_TOUCH_MS = 19;
     var GOV_DOWN_MS = 22.5, GOV_PANIC_MS = 45, GOV_UP_MS = 17.6, GOV_WIN_S = 0.75;
 
     function setFpsCap(cap) {
@@ -6190,7 +6207,7 @@
         // the governor's target budget so it doesn't mistake the cap for lag.
         var cap = R.fpsCap > 0 && R.fpsCap < 60 ? R.fpsCap : 0;
         var budget = cap ? 1000 / cap : 0;
-        var downMs = cap ? Math.max(GOV_DOWN_MS, budget * 1.35) : GOV_DOWN_MS;
+        var downMs = cap ? Math.max(GOV_DOWN_MS, budget * 1.35) : R.liveCoarse ? GOV_DOWN_TOUCH_MS : GOV_DOWN_MS;
         var upMs = cap ? Math.max(GOV_UP_MS, budget * 1.06) : GOV_UP_MS;
         var panicMs = cap ? Math.max(GOV_PANIC_MS, budget * 2.2) : GOV_PANIC_MS;
 
@@ -8250,6 +8267,39 @@
                canvas) before the browser composites, so the live preview never
                shows it. The caller puts the live preview back afterwards
                (setStyle / setClub / setBag, resize, tick). */
+            /* Somebody head to foot, for choosing between the two of them
+               (game.js → drawGolferPick). The live preview is put back as in
+               `snapshot`. */
+            portrait: function (f, body, out) {
+                var ctx = out && out.getContext('2d');
+                if (!ctx) return false;
+                var was = { subject: subject, outfit: outfit, asp: cam.aspect, x: gear.rotation.x };
+                outfit = f || null;
+                if (!framePerson()) { outfit = was.outfit; return false; }
+                person.wear(outfit, body);
+                person.tick(0.016);
+                showSubject('golfer');
+                fit.k *= 0.95;
+                fit.drop = 0.03;
+                gl.setPixelRatio(1);
+                gl.setSize(out.width, out.height, false);
+                cam.aspect = out.width / out.height;
+                aimGear(cam.aspect);
+                cam.updateProjectionMatrix();
+                // Far enough round to see what is behind the head as well as the face.
+                spin.rotation.set(0, 0.72, 0);
+                gear.rotation.x = 0;
+                gl.render(sc, cam);
+                ctx.clearRect(0, 0, out.width, out.height);
+                ctx.drawImage(canvas, 0, 0, out.width, out.height);
+                outfit = was.outfit;
+                person.wear(outfit);
+                showSubject(was.subject);
+                gear.rotation.x = was.x;
+                cam.aspect = was.asp;
+                sized = true;
+                return true;
+            },
             snapshot: function (id, out, rot) {
                 var ctx = out && out.getContext('2d');
                 if (!ctx) return false;

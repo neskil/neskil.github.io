@@ -425,6 +425,31 @@
         return Math.atan2(cross.x - turn.x, up);
     }
 
+    /* The line a swipe is judged on: how far off the target it comes up, as
+       an angle over the depth of the pull. The target stands at `x0`, on the
+       line the pull started down (game.js draws both on the pad's guide), and
+       does not move with the bottom of the pull: a pull taken back at a slant
+       and brought up the same way is straight. For a pull straight down it is
+       `swipeAngle` exactly. A thumb short of the line `y0` (a backspin
+       release, or one still on its way) is read where it is heading. */
+    function swipeAim(turn, at, x0, y0) {
+        var depth = turn.y - y0, up = turn.y - at.y;
+        if (!(up > 0) || !(depth > 0)) return 0;
+        return Math.atan2(turn.x + (at.x - turn.x) * depth / up - x0, depth);
+    }
+
+    /* The plane of the swing, off the slant of the pull: -1 the flattest
+       (taken back in towards the golfer), +1 the steepest (away from them),
+       0 for a pull within DEAD of straight. It is what the golfer does
+       with the club (golfer.js `swing`) and nothing to the ball. A
+       right-hander stands on the left of the screen. */
+    function swipePlane(press, low, lefty) {
+        var S = C.SWIPE.PLANE, dx = low.x - press.x;
+        var a = Math.atan2(Math.abs(dx), Math.max(S.MIN_PX, low.y - press.y));
+        var p = Math.max(0, Math.min(1, (a - S.DEAD) / (S.FULL - S.DEAD)));
+        return p ? p * (dx > 0 ? 1 : -1) * (lefty ? -1 : 1) : 0;
+    }
+
     function feelOf(name) { return C.SWIPE.FEEL[name] || C.SWIPE.FEEL[C.SWIPE.DEFAULT.feel]; }
 
     // How crooked a swipe may be and still be clean — narrower the further
@@ -818,7 +843,7 @@
         var chip = !!opt.chip && !putt;
         var tolMult = opt.tolMult > 0 ? opt.tolMult : 1;
         var mult = swipeMult(opt.rawOver === undefined ? over : opt.rawOver, putt, !!opt.deck, longGame, opt.frac, chip);
-        var angle = swipeAngle(g.low, g.cross);
+        var angle = g.x0 === undefined ? swipeAngle(g.low, g.cross) : swipeAim(g.low, g.cross, g.x0, g.y0);
         var line = swipeOff(angle, over, opt.feel, putt, tolMult, longGame, chip);
         var times = swipeTimes(g.pts, g.y0, g.low.y, g.cross.t, g.press);
         /* A backspin swipe stops short (`g.upTo` of the way back up), so its
@@ -1245,6 +1270,8 @@
     }
 
     G3.swing = {
+        swipeAim: swipeAim,
+        swipePlane: swipePlane,
         clubPose: clubPose,
         clubThrough: clubThrough,
         WORDS: WORDS,

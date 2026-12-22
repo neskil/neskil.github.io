@@ -8,20 +8,27 @@
    on … think of this as the main experience … perhaps a tiny bit of
    inferred story".
 
-   So the road is five lines dealt round-robin, a stage from each in turn:
+   And later (2026-12-22): "I want to promote the real courses to be the
+   main game mode … And the real courses should be part of the main quest as
+   well." So the road is six lines dealt round-robin, the real courses twice
+   a lap (LAP):
 
      mini       Classic: every mini course with nothing moving on it
-                but the ball (four)
-     adventure  the Adventure shelf (eight, Curio Hall's three halls
-                among them since the Freeform courses were folded in)
-     long       the long game (ten)
+                but the ball
+     real       the real courses, a nine a stage, only those the picker
+                shows (courses.js → questLine)
+     adventure  the Adventure shelf
+     long       the long game's made-up courses
      worlds     the World Tour's worlds, gentlest first, as seven legs of
-                three or four (a leg is a short tour of its own)
+                three to five (a leg is a short tour of its own)
      challenge  a Challenge round (seven: there is no list to run out of,
                 so it keeps time with the others)
 
-   The first seven laps take one of each; the long game has three more
-   courses than the rest, and they are the road's last chapter on their own.
+   A lap is a round on the card while at least three lines still run; what
+   is left after that is the last round on its own. A new course slots into
+   its line and moves the numbers after it; what a player has done is kept by
+   the stage's key, never by its number, so the road may be re-dealt freely
+   and only sends them back for the stages they have not played.
    A stage is done once a round of it started *from the quest* has been
    finished and recorded — the quest is a road you walk, not a tally of what
    the save happens to hold. Once every stage is done the quest turns into
@@ -36,12 +43,17 @@
 
     var KINDS = [
         { id: 'mini', name: 'Classic', icon: '⚑', tint: '#7dd3fc' },
+        { id: 'real', name: 'Real course', icon: '\u2316', tint: '#a3e635' },
         { id: 'adventure', name: 'Adventure', icon: '\u2735', tint: '#fbbf24' },
         { id: 'long', name: 'Long game', icon: '\u2197', tint: '#86efac' },
         { id: 'worlds', name: 'Multiverse', icon: '◎', tint: '#c4b5fd' },
         { id: 'challenge', name: 'Challenge', icon: '∿', tint: '#f0abfc' }
     ];
     var LEGS = 7, CHALLENGES = 7;
+    // One lap of the road: a stage from each line, and two real courses.
+    var LAP = ['mini', 'real', 'adventure', 'long', 'real', 'worlds', 'challenge'];
+    // Fewer lines running than this and a lap is no longer a round of its own.
+    var ROUND_LINES = 3;
 
     function kind(id) {
         for (var i = 0; i < KINDS.length; i++) if (KINDS[i].id === id) return KINDS[i];
@@ -81,29 +93,30 @@
         var lines = {
             mini: courseLine(['mini']),
             adventure: courseLine(['adventure']),
+            real: courseLine(['real']),
             long: courseLine(['long']),
             worlds: legs(),
             challenge: []
         };
         for (var c = 0; c < CHALLENGES; c++) lines.challenge.push(c);
-        var longest = 0;
-        KINDS.forEach(function (k) { longest = Math.max(longest, lines[k.id].length); });
-        var out = [], lap, laps = 0;
-        for (lap = 0; lap < longest; lap++) {
-            var any = false;
-            KINDS.forEach(function (k) {
-                var line = lines[k.id];
-                if (lap >= line.length) return;
-                any = true;
-                var x = line[lap], s = { kind: k.id, n: lap };
-                if (k.id === 'worlds') {
-                    s.key = 'worlds:' + lap;
+        var out = [], at = {}, lap = 0, rounds = 0, left = true;
+        KINDS.forEach(function (k) { at[k.id] = 0; });
+        for (; left; lap++) {
+            var running = KINDS.filter(function (k) { return at[k.id] < lines[k.id].length; }).length;
+            if (running >= ROUND_LINES) rounds = lap + 1;
+            LAP.forEach(function (id) {
+                var line = lines[id], n = at[id];
+                if (n >= line.length) return;
+                at[id]++;
+                var x = line[n], s = { kind: id, n: n, lap: lap };
+                if (id === 'worlds') {
+                    s.key = 'worlds:' + n;
                     s.worlds = x;
-                    s.name = 'Worlds, leg ' + (lap + 1);
+                    s.name = 'Worlds, leg ' + (n + 1);
                     s.short = x.length + ' worlds';
-                } else if (k.id === 'challenge') {
-                    s.key = 'challenge:' + lap;
-                    s.name = 'Challenge ' + ROMAN[lap];
+                } else if (id === 'challenge') {
+                    s.key = 'challenge:' + n;
+                    s.name = 'Challenge ' + ROMAN[n];
                     s.short = 'New ground, new cups';
                 } else {
                     s.key = 'course:' + x.id;
@@ -113,14 +126,11 @@
                 }
                 out.push(s);
             });
-            if (any) laps++;
+            left = KINDS.some(function (k) { return at[k.id] < lines[k.id].length; });
         }
-        /* Rounds: one a lap while all five lines still run, and whatever
-           is left after that is the last round on its own. */
-        var full = Math.min.apply(null, KINDS.map(function (k) { return lines[k.id].length; }));
         out.forEach(function (s, i) {
             s.index = i;
-            var ch = Math.min(s.n, full);
+            var ch = Math.min(s.lap, rounds);
             s.chapter = ch;
             s.chapterName = 'Round ' + (ROMAN[ch] || (ch + 1));
         });
