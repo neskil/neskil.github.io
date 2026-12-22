@@ -99,7 +99,7 @@
        the cloth one). Front faces +z. */
     var LYNG = null;
     var PIN_CLOTH = [0xd9342b, 0xf2c21b, 0x2f6fd1, 0xf2f2ee, 0xe8762a, 0x2fa35a];
-    function addLyngProp(dg, d, kind) {
+    function addLyngProp(dg, d, kind, hole, theme) {
         if (!LYNG) LYNG = {
             white: new THREE.MeshLambertMaterial({ color: 0xf1efe8 }),
             roof: new THREE.MeshLambertMaterial({ color: 0x3b4048 }),
@@ -381,16 +381,13 @@
                 M.svegCreos = new THREE.MeshLambertMaterial({ color: 0x5e432c });
                 M.svegWire = new THREE.LineBasicMaterial({ color: 0x22262a, transparent: true, opacity: 0.55 });
             }
-            var pyH = d.h || 2.8, sep = d.span || 0.72, armW = sep + 0.55;
+            var pyH = d.h || 2.8, sep = d.span || 0.72, armW = sep + 0.55, wireAt = armW * 0.42;
             var pGrp = new THREE.Group();
-            var pyAng = 0;
-            if (d.to && d.to.length >= 2) pyAng = Math.atan2(d.to[0], d.to[1]);
-            else if (d.armYaw) pyAng = d.armYaw;
-            pGrp.rotation.y = pyAng;
+            pGrp.rotation.y = d.arm || 0;
             dg.add(pGrp);
             for (i = -1; i <= 1; i += 2) {
                 m = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.052, pyH + 0.5, 7), M.svegCreos);
-                m.position.set(i * sep / 2, pyH / 2 - 0.2, 0); m.castShadow = true; pGrp.add(m);
+                m.position.set(i * sep / 2, pyH / 2 - 0.25, 0); m.castShadow = true; pGrp.add(m);
             }
             m = new THREE.Mesh(new THREE.BoxGeometry(sep + 0.12, 0.035, 0.035), M.svegCreos);
             m.position.set(0, pyH - 0.45, 0); pGrp.add(m);
@@ -398,25 +395,29 @@
             m.position.set(0, pyH - 0.14, 0); pGrp.add(m);
             for (i = -1; i <= 1; i++) {
                 m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.03), M.white);
-                m.position.set(i * (armW * 0.42), pyH - 0.09, 0); pGrp.add(m);
+                m.position.set(i * wireAt, pyH - 0.09, 0); pGrp.add(m);
             }
-            if (d.to && d.to.length >= 2) {
-                var tx = d.to[0], tz = d.to[1], ty = d.dy || 0, spanLen = Math.sqrt(tx * tx + tz * tz);
-                var sag = Math.min(0.45, spanLen * 0.028), perpX = spanLen > 0.01 ? tz / spanLen : 1, perpZ = spanLen > 0.01 ? -tx / spanLen : 0;
-                var pts = [], j, t0, t1;
-                for (i = -1; i <= 1; i++) {
-                    var off = i * (armW * 0.42);
-                    for (j = 0; j < 8; j++) {
-                        t0 = j / 8; t1 = (j + 1) / 8;
-                        pts.push(
-                            tx * t0 + perpX * off, pyH - 0.07 + ty * t0 - 4 * sag * t0 * (1 - t0), tz * t0 + perpZ * off,
-                            tx * t1 + perpX * off, pyH - 0.07 + ty * t1 - 4 * sag * t1 * (1 - t1), tz * t1 + perpZ * off
-                        );
-                    }
+            if (d.to) {
+                // From this pole's insulators to the next one's, wherever its
+                // ground, height and arm put them.
+                var tx = d.to.x - d.x, tz = d.to.z - d.z, ty = decorY(d.to, hole, theme) - dg.position.y;
+                var sag = Math.min(0.45, Math.sqrt(tx * tx + tz * tz) * 0.028);
+                var pts = [], SEG = 16;
+                var wirePt = function (side, t) {
+                    var ax = side * wireAt * Math.cos(d.arm), az = -side * wireAt * Math.sin(d.arm);
+                    var bx = tx + side * wireAt * Math.cos(d.to.arm), bz = tz - side * wireAt * Math.sin(d.to.arm);
+                    var ay = pyH - 0.07, by = ty + d.to.h - 0.07;
+                    pts.push(ax + (bx - ax) * t, ay + (by - ay) * t - 4 * sag * t * (1 - t), az + (bz - az) * t);
+                };
+                for (i = -1; i <= 1; i++) for (k = 0; k < SEG; k++) {
+                    wirePt(i, k / SEG);
+                    wirePt(i, (k + 1) / SEG);
                 }
                 var wg = new THREE.BufferGeometry();
                 wg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-                dg.add(new THREE.LineSegments(wg, M.svegWire));
+                var wires = new THREE.LineSegments(wg, M.svegWire);
+                wires.name = 'power-wires';
+                dg.add(wires);
             }
         } else if (kind === 'bale') {
             if (!M.svegBale) M.svegBale = new THREE.MeshLambertMaterial({ color: 0xe9ece8 });
@@ -741,8 +742,8 @@
         dg.add(heap);
     }
 
-    function addDecor(group, item, theme, hole) {
-        var d = item || {};
+    // The height a prop stands at: its own, or the ground (or water) under it.
+    function decorY(d, hole, theme) {
         var kind = d.kind;
         var x = d.x, y = d.y, z = d.z;
         if (!d.explicitY && hole) {
@@ -759,6 +760,13 @@
                 else if (theme && theme.surroundY !== undefined) y = theme.surroundY;
             }
         }
+        return y;
+    }
+
+    function addDecor(group, item, theme, hole) {
+        var d = item || {};
+        var kind = d.kind;
+        var x = d.x, y = decorY(d, hole, theme), z = d.z;
         var s = d.scale || 1;
         var yaw = d.yaw || 0;
         var dg = new THREE.Group();
@@ -901,7 +909,7 @@
         } else if (kind === 'manor' || kind === 'pin' || kind === 'net' || kind === 'hedge' ||
                    kind === 'farmhouse' || kind === 'footbridge' || kind === 'pylon' ||
                    kind === 'bale' || kind === 'bellpost' || kind === 'sleeper' || kind === 'svegpost') {
-            addLyngProp(dg, d, kind);
+            addLyngProp(dg, d, kind, hole, theme);
             if (hole && hole.estate && dg.children.length >= 4) DW.mergeStaticGroup(dg);
         } else if (kind === 'blocks' || kind === 'cart') {
             addQuarryProp(dg, d, kind);
