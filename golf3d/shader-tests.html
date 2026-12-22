@@ -878,7 +878,7 @@
                         AD.root.visible && AD.man.root.visible === want, AD.root.visible + ', ' + AD.man.root.visible);
                 });
                 G3.bag.addressWarm(G3.CONFIG.ALL_CLUBS, gHole);
-                var gMetre = 0, gClub = [], gStretch = 0, gEyes = 0;
+                var gMetre = 0, gClub = [], gStretch = 0, gStraight = 1, gEyes = 0;
                 [false, true].forEach(function (left) {
                     G3.bag.address.setHand(left);
                     ['driver', 'iron', 'wedge', 'putter'].forEach(function (id) {
@@ -889,6 +889,7 @@
                         // Units of the course to one of the golfer's metres, and the club's length in them.
                         gMetre = S * Math.abs(AD.root.scale.x);
                         gClub.push(made.pivot.length() / S);
+                        gStraight = Math.min(gStraight, AD.man.straight);
                         gHome = Math.max(gHome, AD.sh.position.distanceTo(made.pivot),
                             Math.abs(1 - Math.abs(AD.sh.quaternion.w)));
                         for (var tn = -10; tn <= 10; tn++) {
@@ -928,6 +929,9 @@
                     gSeen === 168 && gHome < 1e-6 && !gNaN, [gSeen, gHome, gNaN].join(', '));
                 assert('both hands stay on the grip all the way round, on arms and legs of their own length',
                     gFar < 0.002 && gStretch < 1.03, gFar.toFixed(4) + ' off the grip, stretched ' + gStretch.toFixed(3));
+                // The owner: "you dont have crooked arms right while you take stance".
+                assert('the golfer takes their stance with straight arms, whatever the club',
+                    gStraight > 0.985, 'the more bent arm reaches ' + gStraight.toFixed(3) + ' of its length');
                 assert('the golfer\'s club never digs into the ground',
                     gLow > -0.02, 'lowest ' + gLow.toFixed(4));
                 assert('a loose pupil never leaves its eye', gEyes <= 1.0001, gEyes.toFixed(3));
