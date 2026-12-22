@@ -145,11 +145,22 @@
         R.cupHole.value.set(c.x, c.y, c.z, G3.holeR(hole));
     }
 
+    // A club's wood (tools/auto-course.mjs → `wood`), its bits as such a grid.
+    function woodGrid(w) {
+        if (w.v) return w;
+        var bin = atob(w.b64), n = w.nx * w.nz, i;
+        w.x0 = w.z0 = 0;
+        w.v = new Uint8Array(n);
+        for (i = 0; i < n; i++) w.v[i] = bin.charCodeAt(i >> 3) >> (i & 7) & 1 ? 255 : 0;
+        return w;
+    }
+    DW.woodGrid = woodGrid;
+
     // Laser canopy cover texture (the baked ground's `canopy`), which says
     // where the rough is forest floor: Sveg's tallhed, Tyresö's woods.
-    function syncCanopy(theme) {
+    function syncCanopy(theme, hole) {
         var ground = theme && (theme.tallhed ? G3.SVEG_GROUND : theme.meadow ? G3.TYRESO_GROUND : null);
-        var Cg = ground && ground.canopy;
+        var Cg = ground ? ground.canopy : hole && hole.wood && woodGrid(hole.wood);
         if (!Cg || !Cg.v) { R.canopyBox.value.set(0, 0, 0, 0); return; }
         if (!Cg.tex) {
             var n = Cg.nx * Cg.nz, rgba = new Uint8Array(n * 4), i;
@@ -427,6 +438,15 @@
         mat.userData.tip = set.tip;
         return mat;
     }
+
+    // Cards of long grass (scenery.js): the fins' shader, one side a face.
+    DW.standingGrass = function (map) {
+        var mat = new THREE.MeshLambertMaterial({ map: map, vertexColors: true, alphaTest: 0.42, alphaToCoverage: true });
+        mat.extensions = { derivatives: true };
+        mat.onBeforeCompile = finShader('rough');
+        mat.customProgramCacheKey = function () { return 'fin-sway'; };
+        return mat;
+    };
 
     function buildSurfaces(theme) {
         var traced = DW.grassStyle === GRASS.real && R.fwyBox.value.z > 0;

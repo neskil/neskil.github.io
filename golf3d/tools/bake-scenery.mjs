@@ -177,6 +177,31 @@ const EXTRAS = {
         boulders: [[372119.2, 6255219.5, 1.4], [371747, 6255266, 1.6]],
         edging: { all: 0.3, at: [] }
     },
+    // Off the owner's eight photos (which tee and green each shows was settled
+    // against the 2025-05-31 aerial) and the aerial itself.
+    ada: {
+        homes: true,
+        fountains: [[646575, 6535267.5]],
+        looks: [[646555.8, 6535212.4, 'club'], [646627.9, 6535229.7, 'none'], [646601.8, 6535214.3, 'none'], [646549.3, 6535271.2, 'shed'],
+            [646632.9, 6535156.9, 'tiled'], [646649.5, 6535158.7, 'tiled'], [646647, 6535133.4, 'tiled'],
+            [646050, 6535075, 646400, 6535250, 'black']],
+        props: [['stairs', 646539, 6535263, 300], ['bench', 646533, 6535259, 300], ['pergola', 646600.5, 6535211.5, 25], ['tent', 646626.3, 6535229.5, 0],
+            ['bench', 646298, 6535005, 10], ['bench', 646612, 6535207, 60],
+            // The row by the car park that shows from 18's fairway.
+            ['flagSwe', 646541, 6535151], ['flagClub', 646546, 6535143], ['flagClub', 646551, 6535135], ['flagClub', 646561, 6535121], ['flagClub', 646569, 6535108]],
+        cars: [[646531, 6535110, 100], [646534, 6535103, 100], [646534, 6535100, 98], [646534, 6535094, 100], [646534, 6535091, 100], [646535, 6535086, 98],
+            [646537, 6535074, 95], [646539, 6535064, 95], [646547, 6535114, 95], [646548, 6535111, 95], [646549, 6535108, 98], [646550, 6535105, 95],
+            [646565, 6535111, 85], [646565, 6535108, 85], [646566, 6535105, 85], [646566, 6535102, 85], [646567, 6535096, 80], [646568, 6535087, 85],
+            [646544, 6535033, 90], [646560, 6535031, 85], [646561, 6535048, 75], [646587, 6535033, 85],
+            [646548.5, 6535173, 85], [646549, 6535170, 85], [646553, 6535166, 80], [646554, 6535163, 80], [646555, 6535160, 60]],
+        // Granite where no ball can come to rest: beside the clubhouse, over the
+        // path below the first tee, and up behind the black houses.
+        crags: [[646573, 6535228, 3.4], [646578, 6535224, 2.6], [646626, 6535212, 2.2], [646632, 6535209, 2.8], [646638, 6535206, 1.8],
+            [646148, 6535160, 3], [646172, 6535163, 3.6], [646187, 6535156, 2.6], [646210, 6535158, 3.2], [646236, 6535150, 2.6], [646305, 6535152, 3.4], [646318, 6535136, 3], [646352, 6535166, 3]],
+        // The big oak in front of the first tee; every other tree is dealt its kind.
+        oaks: [[646617.5, 6535218]],
+        edging: { all: 0.12, at: [] }
+    },
     landeryd: LANDERYD,
     'landeryd-classic': LANDERYD,
     vesterby: {
@@ -283,8 +308,11 @@ function bake(id) {
     const raw = JSON.parse(text.slice(at, end).replace(/;\s*$/, '')), F = raw.frame;
     const W = (raw.nx - 1) * raw.d, H = (raw.nz - 1) * raw.d;
     const game = (e, n) => [(F.e - e) / F.m, (n - F.n) / F.m];
-    const gx = (ll) => { const [n, e] = Places.toSweref(ll[0], ll[1]); return game(e, n); };
-    const paths = [], rails = [], fields = [], houses = [], crops = [], rocks = [], ways = osm(id, CLUBS[id].bbox);
+    // How far OSM lies off the ground here, in metres [east, north] (recipe → osmShift).
+    const [se, sn] = CLUBS[id].osmShift || [0, 0];
+    const gx = (ll) => { const [n, e] = Places.toSweref(ll[0], ll[1]); return game(e + se, n + sn); };
+    const paths = [], rails = [], fields = [], yards = [], houses = [], crops = [], rocks = [], ways = osm(id, CLUBS[id].bbox);
+    const X = EXTRAS[id] || {};
     const flat = (l, r) => l.flatMap((p) => [r(p[0]), r(p[1])]);
     // A field that something stands on (REAL-COURSES.md → "Farmland") is out
     // of bounds: nothing that is played may lie in it.
@@ -312,13 +340,16 @@ function bake(id) {
             const [A, B] = split.line.map((q) => game(...q)), side = (q) => (B[0] - A[0]) * (q[1] - A[1]) - (B[1] - A[1]) * (q[0] - A[0]);
             // The game's x runs west, so left on the map is the negative side.
             [-1, 1].forEach((sg, k) => sow(split.kinds[k], half(r, (q) => side(q) * sg), w.id));
+        } else if (t.amenity === 'parking' && X.cars) {
+            const r = clipRing(line.slice(0, -1), W, H);
+            if (r.length > 2) yards.push(flat(r, r1));
         } else if (CLUBS[id].openWest && /^(cliff|rock)$/.test(t.natural || '')) {
             // Bare rock where the land goes down to the lake.
             for (const l of clip(line, W, H)) rocks.push(flat(l, r2));
         } else if (t.building && t.building !== 'roof' && line.length > 3) {
             const b = box(line.slice(0, -1));
             if (b.x < 3 || b.x > W - 3 || b.z < 3 || b.z > H - 3 || b.len * b.wid * F.m * F.m < 12) continue;
-            const home = /^(detached|terrace|semidetached_house|house|apartments|residential|garage|garages|carport)$/.test(t.building);
+            const home = X.homes && b.len * b.wid * F.m * F.m > 60 || /^(detached|terrace|semidetached_house|house|apartments|residential|garage|garages|carport)$/.test(t.building);
             // [x, z, length, width, yaw, 1 for a dwelling]
             houses.push([r2(b.x), r2(b.z), r2(b.len), r2(b.wid), r2(b.yaw), home ? 1 : 0]);
         }
@@ -338,7 +369,6 @@ function bake(id) {
     }
     const stones = (STONES[id] || []).flatMap((l) => clip(l.map((p) => game(...p)), W, H)).map((l) => flat(l, r2));
     raw.scenery = { paths, rails, fields, houses, stones, stoneTees: CLUBS[id].stoneTees || [] };
-    const X = EXTRAS[id] || {};
     if (X.bridges) raw.scenery.bridges = X.bridges.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H);
     if (X.decks) raw.scenery.decks = X.decks.map(([e, n, w]) => {
         const [x, z] = game(e, n), [hx, hz, L, W, yaw] = houses.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a));
@@ -359,7 +389,32 @@ function bake(id) {
     }
     if (X.boards) raw.scenery.boards = X.boards.map(([a, b, h]) => [...game(...a), ...game(...b), h / F.m].map(r2)).filter((q) => on(q) && on(q.slice(2)));
     if (X.beds) raw.scenery.beds = X.beds.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => on(q) && on(q.slice(2)));
+    if (X.crags) raw.scenery.crags = X.crags.map(([e, n, r]) => [...game(e, n), r / F.m].map(r2));
     if (X.boulders) raw.scenery.boulders = X.boulders.map(([e, n, r]) => [...game(e, n), r / F.m].map(r2));
+    // Long grass and bare rock off the photo (trace-kit/land-use.py), and the
+    // car park. A stand in the outermost units would hang over the edge.
+    const land = join(HERE, 'traces', `${id}-land.json`);
+    if (existsSync(land)) {
+        const L = JSON.parse(readFileSync(land, 'utf8'));
+        for (const k of ['hay', 'rock']) raw.scenery[k] = L[k].map((l) => clipRing(l.map((p) => game(...p)), W, H)).filter((r) => r.length > 2).map((r) => flat(r, r2));
+    }
+    if (yards.length) raw.scenery.yards = yards;
+    // [E, N, look]: the building there is drawn as `look` (scenery-props.js).
+    // A box [E, N, E, N, look] says it for every one in it.
+    for (const l of X.looks || []) {
+        const [x, z] = game(l[0], l[1]);
+        if (l.length > 3) {
+            const [x2, z2] = game(l[2], l[3]);
+            houses.forEach((h) => { if (h[5] && (h[0] - x) * (h[0] - x2) < 0 && (h[1] - z) * (h[1] - z2) < 0) h[6] = l[4]; });
+        } else houses.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a))[6] = l[2];
+    }
+    // Single things: [kind, E, N, the way it faces in degrees from north] or, for
+    // cars, [E, N, way].
+    if (X.props || X.cars) {
+        const turn = (d) => r2(Math.atan2(-Math.sin((d || 0) * Math.PI / 180), Math.cos((d || 0) * Math.PI / 180)));
+        raw.scenery.props = (X.props || []).concat((X.cars || []).map((c) => ['car', ...c])).map(([k, e, n, d]) => [k, ...game(e, n).map(r2), turn(d)]).filter((q) => on(q.slice(1)));
+    }
+    if (X.oaks) raw.scenery.oaks = X.oaks.map(([e, n]) => game(e, n).map(r2));
     if (crops.length) raw.scenery.crops = crops;
     if (rocks.length) raw.scenery.rocks = rocks;
     if (CLUBS[id].tileRoofs) raw.scenery.tileRoofs = true;

@@ -16,6 +16,7 @@
     DW.addLocalSway = addLocalSway;
     DW.addFlagSway = addFlagSway;
     DW.addWoods = addWoods;
+    DW.innerWoods = innerWoods;
     DW.treeHash = treeHash;
     DW.addTree = addTree;
     DW.buildPineLOD = buildPineLOD;
@@ -1313,6 +1314,47 @@
         R.woods = count;
     }
 
+    /* The rest of a real course's own wood. The bake's trees, which are solid,
+       are spent within some ten units of play; past them the land inside the
+       property was bare hills. These stand where the laser found crowns
+       (`hole.wood`), thinner with distance, and join the bake's in the pools
+       that draw a far tree in a few dozen triangles (buildPineLOD). Off play
+       they cast no shadow: the wood's floor is painted dark as it is. */
+    var INNER = { step: 1.5, near: 18, thin: 0.17, most: 3000 };
+    function innerWoods(hole) {
+        if (!hole.wood || !R.pinePool || !R.birchPool || !hole.scenery) return;
+        var W = DW.woodGrid(hole.wood), sc = hole.scenery, taken = {}, out = [];
+        sc.trees.forEach(function (t) { taken[Math.floor((t.x + t.w / 2) / INNER.step) + ',' + Math.floor((t.z + t.d / 2) / INNER.step)] = 1; });
+        // From the nearest hole of the whole property: the trees are built once for all of them.
+        function off(x, z) {
+            return Math.sqrt(sc.tees.reduce(function (o, t) {
+                var dx = t.cx - t.x, dz = t.cz - t.z, k = Math.max(0, Math.min(1, ((x - t.x) * dx + (z - t.z) * dz) / (dx * dx + dz * dz || 1e-6))), a = t.x + dx * k - x, b = t.z + dz * k - z;
+                return Math.min(o, a * a + b * b);
+            }, 1e9));
+        }
+        for (var i = 1; i * INNER.step < sc.w - 2; i++) for (var j = 1; j * INNER.step < sc.d - 2; j++) {
+            var h1 = treeHash(i * 0.71 + 13.1, j * 1.37 - 4.2), h2 = treeHash(j * 0.67 - 2.9, i * 1.19 + 8.8);
+            var x = (i + 0.1 + 0.8 * h1) * INNER.step, z = (j + 0.1 + 0.8 * h2) * INNER.step;
+            if (!W.v[Math.round(z / W.d) * W.nx + Math.round(x / W.d)]) continue;
+            var h3 = treeHash(x, z * 0.7), d = h3 > 0.55 ? 0 : off(x, z);
+            if (d < 6 || h3 > (d < INNER.near ? 0.55 : INNER.thin)) continue;
+            var close = 0;
+            for (var a = -1; a <= 1 && !close; a++) for (var b = -1; b <= 1; b++) if (taken[(i + a) + ',' + (j + b)]) close = 1;
+            if (close || P.waterAt(hole, x, z) || sc.houses.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < q[2] / 2 + 1; })) continue;
+            out.push([d, x, z, h1, h2]);
+        }
+        out.sort(function (a, b) { return a[0] - b[0]; });
+        out.slice(0, INNER.most).forEach(function (q) {
+            var d0 = q[0], x = q[1], z = q[2], a = q[3], b = q[4], g = P.surfaceTop(hole, x, z), h = 2.5 + 1.5 * b;
+            if (!g || g.pad.kind !== 'rough') return;
+            if (treeHash(z, x) < 0.8) R.pinePool.push({
+                far: d0 > 12, x: x, y: g.y, z: z, yaw: b * 6.283, v: Math.floor(a * 6) & 1, h: h, pScale: 1, pineW: Math.max(1.35, h * (0.44 + b * 0.12)), pineH: h * (0.56 + a * 0.10),
+                crownY: g.y + h * (0.44 - a * 0.06), color: (R.surf.pineLeaves[Math.floor((a * 7 + b * 3) * 3) % 3] || R.surf.pineLeaf).color
+            });
+            else R.birchPool.push({ far: d0 > 12, x: x, y: g.y, z: z, yaw: b * 6.283, v: Math.floor(a * 6) & 1, h: h * 0.9, bScale: h * 0.32, bW: h * 0.47, bH: h * 0.58, crownY: g.y + h * 0.56 });
+        });
+    }
+
     /* A tree.
 
        The solid part of it is the trunk and only the trunk — courses.js says
@@ -1358,7 +1400,7 @@
         // than the collision box needs to be: the wall stops the ball, the
         // canopy stops the player thinking the hole is open there.
         var conChance = R.surf && R.surf.conifer !== undefined ? R.surf.conifer : 0.5;
-        var isCon = !wall.fir && !wall.birch && !wall.pine && a < conChance;
+        var isCon = !wall.fir && !wall.birch && !wall.pine && !wall.oak && a < conChance;
         var isBroad = !wall.fir && !wall.pine && !isCon;
         var h = wall.h * (wall.pine ? (0.95 + a * 0.25) : (1.05 + a * 0.5)) * (isBroad ? 0.78 : 1);
         var crown = Math.max(B.hw, B.hd) * (2.6 + b * 1.1);
@@ -1629,7 +1671,7 @@
             m4.compose(pos.set(p.x, p.y, p.z), q, s.set(p.pScale, p.h, p.pScale)).toArray(mT);
             m4.compose(pos.set(p.x, p.crownY, p.z), q, s.set(p.pineW, p.pineH, p.pineW)).toArray(mC);
             items[i] = {
-                x: p.x, y: p.y + p.h * 0.5, z: p.z, r: Math.max(p.pineW, p.h) * 0.65 + 2.5, v: p.v || 0,
+                x: p.x, y: p.y + p.h * 0.5, z: p.z, r: Math.max(p.pineW, p.h) * 0.65 + 2.5, v: p.v || 0, far: p.far,
                 mT: mT, mC: mC,
                 rC: Math.min(1, p.color.r * 1.35), gC: Math.min(1, p.color.g * 1.35), bC: Math.min(1, p.color.b * 1.35)
             };
@@ -1684,7 +1726,7 @@
             m4.compose(pos.set(p.x, p.crownY, p.z), q, s.set(p.bW, p.bH, p.bW)).toArray(mC);
             items[i] = {
                 x: p.x, y: p.y + p.h * 0.5, z: p.z, r: Math.max(p.bW, p.h) * 0.65 + 2.5,
-                v: p.v || 0, mT: mT, mC: mC
+                v: p.v || 0, far: p.far, mT: mT, mC: mC
             };
         }
         // Birches are more supple than Scots pines: crown center sits at 0.62h
@@ -1733,7 +1775,7 @@
             want0 = !over && d2 < rOutPad2;
             want1 = over || d2 > rInPad2;
             // Its shade, wherever the camera looks and whichever model is drawn.
-            if (!sb || DW.inSunBox(sb, it.x, it.y, it.z, it.r)) {
+            if (!it.far && (!sb || DW.inSunBox(sb, it.x, it.y, it.z, it.r))) {
                 sTa.set(it.mT, ns * 16); sCa.set(it.mC, ns * 16);
                 ns++;
             }
@@ -1763,11 +1805,16 @@
         L.t0b.count = L.c0b.count = nb;
         L.t1.count = L.c1.count = n1;
         L.sT.count = L.sC.count = ns;
-        L.sT.instanceMatrix.needsUpdate = L.sC.instanceMatrix.needsUpdate = true;
-        L.t0a.instanceMatrix.needsUpdate = L.c0a.instanceMatrix.needsUpdate = true;
-        L.t0b.instanceMatrix.needsUpdate = L.c0b.instanceMatrix.needsUpdate = true;
-        L.t1.instanceMatrix.needsUpdate = L.c1.instanceMatrix.needsUpdate = true;
-        if (colored) L.c0a.instanceColor.needsUpdate = L.c0b.instanceColor.needsUpdate = L.c1.instanceColor.needsUpdate = true;
+        // Only what is filled goes up: the buffers have room for every tree.
+        [L.t0a, L.c0a, L.t0b, L.c0b, L.t1, L.c1, L.sT, L.sC].forEach(sendFilled);
+    }
+    function sendFilled(m) {
+        if (!m.count) return;
+        m.instanceMatrix.updateRange.count = m.count * 16;
+        m.instanceMatrix.needsUpdate = true;
+        if (!m.instanceColor) return;
+        m.instanceColor.updateRange.count = m.count * 3;
+        m.instanceColor.needsUpdate = true;
     }
 
     function lodProfile() {

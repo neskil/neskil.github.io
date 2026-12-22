@@ -1494,6 +1494,7 @@
         if (o.palm) w.palm = true;                // drawn as a palm (render.addTree)
         if (o.fir) w.fir = true;                  // …or as a mountain fir
         if (o.birch) w.birch = true;              // …or as a birch, white-stemmed (Home Turf)
+        if (o.oak) w.oak = true;                  // …or as a broadleaf for certain
         if (o.pine) w.pine = true;                // …or as a tall bare-trunk Scots pine (Svegs GK)
         if (o.still) w.still = true;              // a thicket's: drawn batched, no sway
         return w;
@@ -11962,6 +11963,7 @@
     // The real land round a course (tools/bake-horizon.py), drawn by
     // render-horizon.js as tall as the course's own ground is built.
     function landOf(h, G) {
+        if (G.wood) h.wood = G.wood;
         if (!G.horizon) return;
         h.horizon = G.horizon;
         h.landExag = G.exag;
@@ -12438,8 +12440,11 @@
             });
         });
         var trnd = seeded(7243);
+        // The landmark ones, which the photos show (bake-scenery.mjs → `oaks`).
+        var oaks = (TG.scenery && TG.scenery.oaks) || [];
         var trees = (TG.trees || []).map(function (t) {
             var kind = clubTree(id, t);
+            if (oaks.some(function (o) { return Math.hypot(o[0] - t[0], o[1] - t[1]) < 0.9; })) return tree(t[0], t[1], { oak: true, still: true, h: t[2] * 1.05, t: 0.42 });
             return tree(t[0], t[1], kind === 1 ? { birch: true, still: true, h: t[2], t: 0.28 + trnd() * 0.12 }
                 : kind === 0 ? { pine: true, still: true, h: t[2], t: 0.30 + trnd() * 0.14 }
                 : { still: true, h: t[2], t: 0.32 + trnd() * 0.12 });
@@ -12467,7 +12472,7 @@
             lake: lakeOf(water, x1),
             tees: holes.map(function (h, i) {
                 var dx = h.cup.x - h.tee.x, dz = h.cup.z - h.tee.z, n = Math.hypot(dx, dz) || 1;
-                return { x: h.tee.x, z: h.tee.z, r: H[i].teeR || 1.1, ux: dx / n, uz: dz / n, stone: stoneTees.indexOf(h.n) >= 0 };
+                return { x: h.tee.x, z: h.tee.z, cx: h.cup.x, cz: h.cup.z, r: H[i].teeR || 1.1, ux: dx / n, uz: dz / n, stone: stoneTees.indexOf(h.n) >= 0 };
             })
         }) : null;
         seatLaserTurf(ground, all);
@@ -12478,7 +12483,7 @@
         autoMemo[id] = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps, fence: TG.fence,
             padRows: padRows, treeRows: laserCells(trees, 1), turbines: turbines, scenery: scenery,
-            horizon: TG.horizon, exag: TG.exag
+            horizon: TG.horizon, exag: TG.exag, wood: TG.wood
         };
         return autoMemo[id];
     }

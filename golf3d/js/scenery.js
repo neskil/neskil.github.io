@@ -64,6 +64,12 @@
             }
         }
         (sc.fields || []).forEach(function (f) { fill(f, Math.round(FIELD * 255), 255); });
+        // Long grass has a mark of its own (190) laid a little wide, or its
+        // edge blends through the dry field's yellow.
+        (sc.hay || []).forEach(function (f) { fill(inset(f, -0.4), 0, 190); });
+        (sc.hay || []).forEach(function (f) { fill(f, 105, 190); });
+        (sc.yards || []).forEach(function (f) { fill(f, 255, 128); });
+        (sc.rock || []).forEach(function (f) { fill(f, 255, 64); });
         // Under a crop the ground is bare earth, with no turf on it.
         (sc.crops || []).forEach(function (c) { fill(inset(c.p, VERGE), 255, 128); });
         (sc.paths || []).concat((sc.rocks || []).map(function (l) { return [ROCK * 2, 2, l]; })).forEach(function (p) {
@@ -296,6 +302,81 @@
             t.tri(at(b, -L), at(a, -L), [x - L * s, y + R * 0.95, z - L * c], 0xd2b878);
             t.tri(at(a, L), at(b, L), [x + L * s, y + R * 0.95, z + L * c], 0xd2b878);
         }
+    }
+
+    /* ── long grass ─────────────────────────────────────────────────────
+
+       What is never mown between the holes (`hay`, tools/trace-kit/land-use.py):
+       pale, knee-high, with a clean edge where the mower turns. Crossed cards
+       of standing stalks in one draw call, on the dry paint, which is all that
+       shows far off. They part round the ball and along the eye's line to it
+       as the turf does (render-grass.js, finShader), and sway with it. Looks
+       only: a ball in there lies in the rough. */
+    var HAY = { near: 24, step: 0.27, most: 7000, w: 0.36, h: 0.125 }, hayTex = null;
+    function hayCard() {
+        if (hayTex) return hayTex;
+        var W = 256, H = 128, cv = document.createElement('canvas'), g, i, rnd = seeded(211), tones = ['#b39a62', '#a48b52', '#c4ae7a', '#8f8248', '#777b40'];
+        cv.width = W; cv.height = H;
+        g = G3.paper(cv);
+        for (i = 0; i < 210; i++) {
+            var x = W * (0.06 + 0.88 * rnd()), mid = 1 - Math.pow(Math.abs(x / W - 0.5) * 2, 3), top = H * (1 - (0.45 + 0.52 * rnd()) * (0.45 + 0.55 * mid)), lean = (rnd() - 0.5) * 34;
+            g.strokeStyle = g.fillStyle = tones[Math.floor(rnd() * (i < 60 ? 5 : 3))];
+            g.lineWidth = 1 + rnd() * 1.1;
+            g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x, (top + H) / 2, x + lean, top); g.stroke();
+            // A loose seed head on the tall ones.
+            if (rnd() < 0.5) { g.beginPath(); g.ellipse(x + lean, top + 7, 1.9, 8, lean * 0.012, 0, 7); g.fill(); }
+        }
+        hayTex = G3.paperTex(cv);
+        hayTex.anisotropy = 4;
+        hayTex.userData = { keep: true };
+        return hayTex;
+    }
+    function longGrass(group, rings, hole, lineDist, y) {
+        var spots = [], i, k;
+        rings.forEach(function (f) {
+            var b = [Infinity, Infinity, -Infinity, -Infinity], q = [{ p: f, box: b }];
+            f.forEach(function (v, n) { b[n % 2] = Math.min(b[n % 2], v); b[2 + n % 2] = Math.max(b[2 + n % 2], v); });
+            for (var gx = Math.floor(b[0] / HAY.step); gx * HAY.step < b[2]; gx++) for (var gz = Math.floor(b[1] / HAY.step); gz * HAY.step < b[3]; gz++) {
+                var x = (gx + hash(gx, gz)) * HAY.step, z = (gz + hash(gz, gx + 9)) * HAY.step, d = lineDist(x, z);
+                // Thinner the further off, where the paint does the work.
+                if (d > HAY.near || hash(gx + 5, gz * 3) < d / HAY.near - 0.35 || !P.inField(q, x, z)) continue;
+                spots.push([d, x, z]);
+            }
+        });
+        spots.sort(function (a, b) { return a[0] - b[0]; });
+        spots = spots.slice(0, HAY.most);
+        var pos = [], uv = [], col = [], nor = [], idx = [], n = 0;
+        spots.forEach(function (s) {
+            var x = s[1], z = s[2], g = y(x, z);
+            if (g === null || P.waterAt(hole, x, z)) return;
+            var a = hash(x, z) * 3.1416, big = 0.72 + 0.5 * smooth(x * 0.8, z * 0.8) + 0.25 * hash(z, x), v = 0.78 + 0.3 * smooth(x * 0.35 + 3, z * 0.35);
+            for (k = 0; k < 2; k++, a += 1.57) {
+                var dx = Math.sin(a) * HAY.w * big / 2, dz = Math.cos(a) * HAY.w * big / 2, h = HAY.h * big;
+                pos.push(x - dx, g - 0.01, z - dz, x + dx, g - 0.01, z + dz, x + dx, g + h, z + dz, x - dx, g + h, z - dz);
+                uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+                for (i = 0; i < 4; i++) {
+                    var foot = i < 2 ? 0.62 : 1;     // shaded at the root
+                    col.push(v * foot, v * foot, v * foot * 0.97);
+                    nor.push(0, 1, 0);
+                }
+                // Both ways round: a double-sided face goes dark behind.
+                idx.push(n, n + 1, n + 2, n, n + 2, n + 3, n, n + 2, n + 1, n, n + 3, n + 2);
+                n += 4;
+            }
+        });
+        if (!n) return;
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        geo.setIndex(idx);
+        geo.computeBoundingSphere();
+        var m = new THREE.Mesh(geo, G3.render.standingGrass(hayCard()));
+        m.name = 'scenery-hay';
+        m.receiveShadow = true;
+        m.renderOrder = 1.6;        // after the turf it stands in
+        group.add(m);
     }
 
     /* ── one mesh of flat-shaded, painted triangles ─────────────────────── */
@@ -766,9 +847,17 @@
             }
         });
         var walls = new Tris(), stones = new Tris(), wet = new Tris(), bushes = [];
-        (sc.houses || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) house(walls, q, y, sc.tileRoofs); });
+        (sc.houses || []).forEach(function (q) {
+            if (lineDist(q[0], q[1]) > NEAR.house || q[6] === 'none') return;
+            var look = G3.sceneryProps && G3.sceneryProps[q[6]];
+            if (look) look(walls, q, y); else house(walls, q, y, sc.tileRoofs);
+        });
+        (sc.props || []).forEach(function (q) {
+            if (G3.sceneryProps && G3.sceneryProps[q[0]] && lineDist(q[1], q[2]) < NEAR.house) G3.sceneryProps[q[0]](walls, q[1], q[2], q[3], y);
+        });
         (sc.decks || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) deck(walls, q, y); });
         (sc.bridges || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) bridge(walls, q, y, hole); });
+        (sc.crags || []).forEach(function (q) { if (G3.sceneryProps && lineDist(q[0], q[1]) < NEAR.house) G3.sceneryProps.rock(stones, q[0], q[1], hash(q[0], q[1]) * 6.28, y, q[2]); });
         (sc.boulders || []).forEach(function (q) {
             var g = lineDist(q[0], q[1]) < NEAR.house ? y(q[0], q[1]) : null;
             if (g !== null) stone(stones, q[0], g + q[2] * 0.25, q[1], q[2], 0.8, seeded(Math.round(q[0] * 41)), false, true);
@@ -817,6 +906,7 @@
                 }
             }
         });
+        if (sc.hay) longGrass(group, sc.hay, hole, lineDist, y);
         if (sc.crops) farmland(group, sc.crops, hole, lineDist, y);
         // The lake, one level sheet out to where the air takes it.
         if (sc.lake && G3.render.waterMaterial) {

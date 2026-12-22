@@ -744,6 +744,22 @@ for (const [cx, cy, v, far] of tops) {
     trees.push([r2(x), r2(z), r2(Math.min(30, v) / LONG_M), sp]);
 }
 
+/* Where the wood stands, a bit to a cell: the laser's trees are spent within
+   ten units of play, and past them render-trees.js (innerWoods) grows its own
+   and the turf takes a forest floor. */
+const WOOD_D = 1.3, wnx = Math.floor(W / WOOD_D) + 1, wnz = Math.floor(H / WOOD_D) + 1, woodBits = new Uint8Array(Math.ceil(wnx * wnz / 8));
+for (let j = 0; j < wnz; j++) for (let i = 0; i < wnx; i++) {
+    const [n, e] = fromGame(i * WOOD_D, j * WOOD_D), cx = Math.round((e - E0) / CHM_CELL), cy = Math.round((n - N0) / CHM_CELL);
+    let tall = 0, all = 0;
+    for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) {
+        const x = cx + a, y = cy + b;
+        if (x < 0 || y < 0 || x >= cn || y >= cn) continue;
+        all++;
+        if (chm[y * cn + x] > 3) tall++;
+    }
+    if (tall > all * 0.42 && all) woodBits[(j * wnx + i) >> 3] |= 1 << ((j * wnx + i) & 7);
+}
+
 /* ── Write ─────────────────────────────────────────────────────────── */
 
 const centre = (() => { const t = holes[0].tee, [n, e] = fromGame(t[0], t[1]); return Places.toWgs(n, e); })();
@@ -839,6 +855,7 @@ const payload = {
     ...(PHOTO.cutBanks ? { cutBanks: true, pondY: boxes.map((b) => r2(b.y)) } : {}),
     ...(rivers.length ? { rivers: rivers.map((q) => ({ y: r2(q.level), d: REACH, tiles: q.tiles, ...(R.openWest ? { lake: true } : {}) })) } : {}),
     trees, turbines: turbines.map((t) => t.slice(0, 4)),
+    wood: { d: WOOD_D, nx: wnx, nz: wnz, b64: Buffer.from(woodBits).toString('base64') },
     fence: [{ x: FADE / 2, z: FADE / 2, w: r2(W - FADE), d: r2(H - FADE) }],
     hb64: Buffer.from(hU16.buffer).toString('base64'),
     detail: { x0: 0, z0: 0, d: DS, nx: dnx, nz: dnz, exag: EXAG, q: DETAIL_Q, b64: Buffer.from(detail.buffer).toString('base64') }

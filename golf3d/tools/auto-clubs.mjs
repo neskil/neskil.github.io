@@ -389,6 +389,7 @@ export const CLUBS = {
     },
     ada: {
         scenery: true,
+        osmShift: [-1.5, 0],
         horizon: true,
         crops: { 1190031156: 'wheat', 1190024660: 'oats' },     // over the road by 16 to 18, and west of it
         name: 'Åda Golf & Country Club',
