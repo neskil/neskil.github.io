@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.471.2';
+G3.VERSION = '1.472.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1055,15 +1055,19 @@ G3.CONFIG = {
        bit quick" (v1.301.0), then asked for 90% (v1.392.0). Mini golf got
        its own, also 90%, the same day: its rail bounces were "a bit too
        quick" at full speed. Real courses (Home Turf) ran at 60% (the owner,
-       2026-12-16), then 20% slower again, 48%, the same day. The Dev menu's "Simulation speed" sliders override all
+       2026-12-16), then 20% slower again, 48%, the same day, and
+       on 2026-12-22 "a bit slower for shots and the green", the ball: 42%, and
+       REAL_NEAR_PACE of that for a putt or a shot from inside WATCH.FROM
+       metres of the flag, about 37%. The Dev menu's "Simulation speed" sliders override all
        three while dev mode is on (game.js → playback). */
     LONG_PLAYBACK: 0.90,
     MINI_PLAYBACK: 0.90,
-    REAL_PLAYBACK: 0.48,
-    /* …and at a life-size cup, slower again by this. GRAVITY read at LONG_M
-       metres to the unit is ten times the real one, so a ball falls about
-       three times too quickly there; 0.48 * 0.65 is one second for one second. */
-    REAL_CUP_PACE: 0.65,
+    REAL_PLAYBACK: 0.42,
+    REAL_NEAR_PACE: 0.88,
+    /* …and at a life-size cup, slower again, down to this. GRAVITY read at
+       LONG_M metres to the unit is ten times the real one, so a ball falls about
+       three times too quickly there; this is one second for one second. */
+    REAL_CUP_PACE: 0.312,
     SIM_SPEED: { MIN: 0.4, MAX: 1.6, STEP: 0.01 },
     MAX_SUBSTEPS: 32,
     MAX_SHOT_SECONDS: 22,
@@ -1838,16 +1842,16 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    the beat before turning from a putt that has gone by the cup. FRAME how near the edge of the
    picture (1) the ball may get before the camera makes room, WIDE the lens
    opening in degrees, RISE how gently it climbs over a bank.
-   WATCH is a shot from inside FROM metres of the flag, watched standing
-   still: VIEW smooths the turn of the head, CREEP is how far the eye drifts
-   forward meanwhile (a share of the shot, and at most of its own distance
-   behind the ball), HOLD the beat on where it finished, WALK how long the
+   WATCH is a shot from inside FROM metres of the flag, followed gently:
+   VIEW smooths the turn of the head, GO is how much of the way to where the
+   ball stops the eye goes along meanwhile, EARLY how long before the ball
+   has stopped it starts round to the next address, WALK how long the
    way round to the next address then takes for no turn and for a half turn,
    and IN the share of that spent coming in to the ball. */
 G3.CONFIG.LONG_CAM.DIRECTOR = { CALM: 1, MOVE: 0.3, VIEW: 0.42, PUTT_MOVE: 0.12, BACK: 0.5, PUTT_BACK: 0.25, FAR: 14, TILT: [0.14, 0.28], BEND: 0.7,
-    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [1.4, 3.4], PUTT_TURN: [1.2, 2.7], WALK: 2.6, SETTLE: 0.6, PASS: 0.4, FRAME: 0.7,
+    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [1.1, 2.8], PUTT_TURN: [1, 2.2], WALK: 2.2, SETTLE: 0.5, PASS: 0.3, FRAME: 0.7,
     PASSES: 8, WIDE: 4, RISE: 0.6,
-    WATCH: { FROM: 50, VIEW: 0.3, CREEP: [0.15, 0.25], HOLD: 0.8, WALK: [2.2, 4.4], IN: 0.8 } };
+    WATCH: { FROM: 50, VIEW: 0.3, GO: 0.4, EARLY: 0.4, WALK: [1.3, 2.4], IN: 0.8 } };
 /* The Default flight camera (render.js → flightCam). Pairs are [driver, lob
    wedge], read off the launch angle between ANGLE[0] and ANGLE[1] radians.
    W the eye's spring; FF how much of the seat's speed it is told, from the

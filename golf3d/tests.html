@@ -8968,7 +8968,7 @@
                         w0 = w;
                     }
                     q0 = q;
-                    if (tr.hold && i / 60 * rate <= tr.hold) {
+                    if (tr.go && i / 60 * rate <= tr.go) {
                         // Along the line to where the ball stops: how far the eye has gone back, and how far in all.
                         var go = ((o.ex - A.ex) * (b1.x - A.ex) + (o.ez - A.ez) * (b1.z - A.ez)) / Math.hypot(b1.x - A.ex, b1.z - A.ez);
                         back = Math.max(back, most - go); most = Math.max(most, go);
@@ -8980,8 +8980,8 @@
                 assert(say + ': the view never jolts (its turn changes pace by under 260 degrees a second, a second)', acc * 180 / Math.PI < 260, (acc * 180 / Math.PI).toFixed(0));
                 assert(say + ': the ball stays in a phone\'s picture, but for a moment off the club', lost < 0.35, lost.toFixed(2) + ' s');
                 if (t[2] === 'lob') {
-                    assert(say + ' ' + t[3] + ': watched standing still, never forward and back again', back < 0.001 && most < 0.4, back.toFixed(4) + ' back, ' + most.toFixed(2) + ' forward');
-                    assert(say + ' ' + t[3] + ': and held on where it finished before the walk to it', tr.hold > e / 60 + 0.4 * rate && T * rate > tr.hold, (tr.hold - e / 60).toFixed(2));
+                    assert(say + ' ' + t[3] + ': it goes along after the ball, and never back again', back < 0.001 && most > 0.3, back.toFixed(4) + ' back, ' + most.toFixed(2) + ' forward');
+                    assert(say + ' ' + t[3] + ': it starts round only once the ball is down, and is there within three seconds of it stopping', tr.go >= p.land / 60 && T - e / 60 / rate < 3, (T - e / 60 / rate).toFixed(2));
                 }
             });
         })();
@@ -9420,8 +9420,8 @@
                     G3.sizes({}).kind === 'mini' && G3.sizes({ longGame: true }).kind === 'long' &&
                     G3.sizes({ longGame: true, estate: { real: true } }).kind === 'real' && G3.sizes(null).kind === 'mini');
             })();
-            assert('Home Turf cheats the cup to 150 mm and plays at 48% speed',
-                Math.abs(C.REAL_M.CUP - 0.075) < 1e-6 && Math.abs(C.REAL_PLAYBACK - 0.48) < 1e-6);
+            assert('Home Turf cheats the cup to 150 mm and plays at 42% speed',
+                Math.abs(C.REAL_M.CUP - 0.075) < 1e-6 && Math.abs(C.REAL_PLAYBACK - 0.42) < 1e-6);
             // Home Turf's short putts use more of the lane. The tick, pin
             // and grip must map back to the very same pull.
             (function () {

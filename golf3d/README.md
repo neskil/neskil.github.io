@@ -9245,14 +9245,19 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   golf driver shots"). It had been the flight's plan bent into standing still:
   look, distance and heading were smoothed apart, so the eye they add up to
   went forward at 2 u/s, stopped, and backed off; and the walk began at the
-  landing. Now the eye is planned itself. It stands (a slow creep forward,
-  never back), the head turns once to the view with both the flag and the
-  place the ball will stop, and up after the ball only as far as keeps it in;
-  it holds `HOLD` on the result; then it walks round, the ball in the middle.
-  **The golfer waits out the hold too** (`DW.holding`), or they stood in front
-  of the ball the moment it stopped. Later that day: "could be a bit slower
-  for shots and the green", so every walk and turn to the next ball takes
-  about a third to a half longer (`TURN`, `PUTT_TURN`, `WALK`, `WATCH`).
+  landing. Now the eye is planned itself: it
+  goes `GO` of the way after the ball, never back, while the head turns once
+  to the view with both the flag and the place the ball will stop, and up after
+  the ball only as far as keeps it in; the walk round, the ball in the middle,
+  is blended in as that comes to rest. **The golfer steps up a moment after the
+  ball stops** (`DW.holding`), or they stood in front of it at once.
+  How long it takes went back and forth the same day. First it stood still,
+  held 0.6 s and walked round in up to 3.2; "could be a bit slower for shots
+  and the green" made that 0.8 and 4.4 (they had meant the ball: `REAL_PLAYBACK`), and then of a 34 m lob over the flag:
+  "a bit too slow. The camera is too slow to follow the ball and the turning
+  rate is too slow". The waiting was the fault, so it no longer stands or
+  holds, and is round 2.1 s after the ball stops, not 5.1. Putts kept half of
+  the slowing (`PUTT_TURN`); full shots are back where they were.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The dev camera panel** (js/camtune.js, ☰ → Dev → Camera tuning). Sliders
