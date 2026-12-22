@@ -215,7 +215,7 @@ Swedish ones.
 | Kalmar GK | Småland | the east coast, south of Stockholm | both eighteens, hole by hole (56.7168, 16.3477) | next batch |
 | Bro Hof Slott | Stockholm | the big modern parkland, Stadium course | hole by hole (59.4941, 17.6240; keep the box small) | |
 | Östersund-Frösö GK | Jämtland | on Frösön in Storsjön, Sveg's neighbour to the north | outline and 7 bunkers: a hand trace | |
-| Umeå GK | Västerbotten | the north coast, so the top half has more than Sveg | 27 holes with lines (63.7158, 20.3997) | next |
+| Umeå GK | Västerbotten | the north coast, so the top half has more than Sveg | 27 holes with lines, no pars | Blå and Gul at **2**; Röd later |
 | Flommens GK | Skåne | links beside Falsterbo, in the same download | 18, hole by hole | |
 | Ljunghusens GK | Skåne | heath links next door to Falsterbo | check (the box needs to be smaller: the API refuses over 50,000 nodes) | |
 | Visby GK | Gotland | cliff-top links on the Baltic | 3 hole lines only: a hand trace, not a pipeline club | |

@@ -684,7 +684,8 @@ off on one hole and six on the next, always the same way within a hole.
    ordinary sand has to be read by eye.
 3. Look at every tee in a close-up. A line often starts beside the mat, not on
    it: `photo.tee`. Pick the lines whose lengths match the card's yellow tee.
-4. `photo.skip` drops a way the photo has not got. `photo.lane: { 18: 90 }` keeps
+4. `photo.water` moves every pond and stream, where OSM's water is off as well
+   (Umeå, 3 m). `photo.skip` drops a way the photo has not got. `photo.lane: { 18: 90 }` keeps
    the first 90 m of 18's line free of trees, for a tee cut into a wood.
 
 `trace-kit/mosaic.py <club>` fetches the photo (`--year` an older one, for a
@@ -1279,3 +1280,20 @@ Laser 20c021 (2020-02-17), photo 2025-05-31.
   mown edge of the green.
 - Theme `sormland`: Östergötland's grass, with pine and spruce on the hills.
 - Not in: the houses' gardens along 3 and 4 and the wildlife fence right of 3.
+
+## Umeå GK, Blå and Gul (quality 2)
+
+Coastal forest on Lövön by Holmsund (63.716, 20.400). Three nines, two of them
+in play as the eighteen each week; the game has Blå (par 35) and Gul (par 36).
+Laser 26f036, photo 2024-08-27.
+
+- Built against the card (yellow, metres), Blå: 142/142, 250/230, 310/309, 331/347, 495/490, 182/191, 455/460, 320/320, 138/140. Gul: 395/396, 329/330, 120/119, 329/344, 431/436, 122/118, 385/386, 490/483, 113/114.
+- OSM has the lines without a par (the recipe's come from the card) and sits
+  3 to 4 m east of the photo, water included (`photo.water`).
+- The small dark spots by 4 and 5 are sand with wet black bottoms, not water.
+- The white bunker left of the first green is not in OSM: `trace-kit/umea`.
+- **Röd is left out**: OSM's nine lines do not match the card (a 243 m hole for
+  the first's 314 m, nothing for the par 3 second). Look at the photo first.
+- 2, 5 and 13 are the hard ones: narrow lanes and water (bot with hands, 5
+  rounds: about two over each).
+- No rating was found: `handicap.js` has an estimate.

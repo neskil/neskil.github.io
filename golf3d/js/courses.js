@@ -12303,7 +12303,7 @@
         appelgarden: [0.06, 0.22], sonnertorp: [0.12, 0.42],
         landeryd: [0.42, 0.16], 'landeryd-classic': [0.42, 0.16],
         linkoping: [0.5, 0.12], vesterby: [0.2, 0.2], vreta: [0.4, 0.2],
-        vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14]
+        vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.68, 0.24]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];
@@ -13299,6 +13299,10 @@
         ada: {
             facts: 'Opened 2003 \u00b7 Designed by Rolf Collijn', site: 'https://www.adagolf.se/',
             text: 'The course lies in what used to be \u00c5da manor\'s game park, where wild boar, deer and mouflon sheep were kept. These days there is a fence round it to keep the boar off it. Water comes into play on ten of the eighteen holes.'
+        },
+        umea: {
+            facts: 'Club formed 1954 \u00b7 27 holes', site: 'https://www.umgk.se/',
+            text: 'One of the oldest clubs in Norrland, on L\u00f6v\u00f6n by Holmsund, near the sea. There are three nines, blue, yellow and red, and which two make up the eighteen changes from week to week. These are the blue and the yellow.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',

@@ -21,7 +21,7 @@
 //   par      { hole: par } where OSM and the card differ
 //   photo    what the aerial photo settled (metres east, metres north; shift.all for the holes not named):
 //            shift { hole: [e, n] } its green, bunkers and fairway,
-//            tee { hole: [e, n] } its tee, skip [OSM way ids] not there
+//            water [e, n] every pond and stream, tee { hole: [e, n] } its tee, skip [OSM way ids] not there
 //   quality  1 unless it has earned more (REAL-COURSES.md §7)
 //   south    true for a club in Götaland: more broadleaf than pine
 //   flag     the club's colours for flag.js: cloth, ink, accent and a motif
@@ -420,6 +420,42 @@ export const CLUBS = {
               blurb: 'Holes 1–9 of Åda Golf & Country Club outside Trosa: down the valley from the clubhouse, round the pond at the far end and back through the pines.' },
             { id: 'ada-back', name: 'Åda Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 of Åda Golf & Country Club outside Trosa: up through the old deer park, past the ponds and out of the wood to the long bend home.' }
+        ]
+    },
+    umea: {
+        scenery: true,
+        horizon: true,
+        name: 'Umeå GK',
+        short: 'Umeå',
+        place: 'Lövön, Holmsund',
+        region: 'Västerbotten',
+        flag: { cloth: '#1c4f8c', ink: '#ffffff', accent: '#f0c93a', motif: 'pennant' },
+        theme: 'norrland',
+        quality: 2,
+        exag: 2,
+        bbox: [20.386, 63.704, 20.429, 63.726],
+        // Two of the club's three nines: Blå (1 to 9, par 35) and Gul (10 to
+        // 18, par 36). OSM's Röd does not match the card's second and eighth.
+        holes: [1578757909, 1578757910, 1578757911, 1578757912, 1578757913, 1578757914, 1578757915, 1578757916,
+            1578757917, 1578757918, 1578757919, 1578757920, 1578757921, 1578757922, 1578757923, 1578757924,
+            1578757925, 1578757926],
+        par: { 1: 3, 2: 4, 3: 4, 4: 4, 5: 5, 6: 3, 7: 5, 8: 4, 9: 3, 10: 5, 11: 4, 12: 3, 13: 4, 14: 5, 15: 3, 16: 4, 17: 5, 18: 3 },
+        trace: 'umea',              // one bunker OSM has not got
+        // Off the 2024-08-27 flight: OSM sits three to four metres east of the
+        // ground everywhere, water too. The tees are the card's yellow ones.
+        photo: {
+            shift: { all: [-3.2, -1.1], 1: [-4, -1], 4: [-2.6, -1.8], 5: [-4, -1], 12: [-1, -1.5], 14: [-3.8, -0.9], 15: [-2.8, -1.5],
+                16: [-4.3, 0], 17: [-4, -0.6], 18: [-3.6, 0] },
+            water: [-3.2, -1.1],
+            tee: { 1: [-2, 9], 2: [67, 5], 3: [-9, -36], 4: [-4, -4], 5: [-6, -14], 6: [-8, 2], 7: [22, 13], 8: [-7, -3], 9: [15, -20],
+                10: [9, 0], 11: [9, -5], 12: [-2, 10], 13: [-7, 25], 14: [-2, 2], 15: [17, 20], 17: [-2, 6], 18: [4, 7] },
+            skip: [], level: true, cutBanks: true
+        },
+        courses: [
+            { id: 'umea', name: 'Umeå Blå', holes: [1, 9],
+              blurb: 'Blå, the blue nine at Umeå GK on Lövön by Holmsund: ponds, narrow lanes through the pines, and a green on the water at the second.' },
+            { id: 'umea-back', name: 'Umeå Gul', holes: [10, 18],
+              blurb: 'Gul, the yellow nine at Umeå GK on Lövön by Holmsund: out past the long water, then home through the forest by three par 5s.' }
         ]
     }
 };

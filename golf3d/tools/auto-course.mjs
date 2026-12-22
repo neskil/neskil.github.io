@@ -245,8 +245,11 @@ const waterOsm = of((t) => t.golf === 'water_hazard' || t.golf === 'lateral_wate
 // the canal through Vesterby's lake cut a straight line over the course.
 const runs = (l) => l.reduce((o, p) => { if (inGrid(p)) o[o.length - 1].push(p); else if (o[o.length - 1].length) o.push([]); return o; }, [[]]).filter((q) => q.length > 1);
 const roofs = REFINED ? of((t) => t.building).map((f) => f.p) : [];
+// `photo.water` moves the water as `shift` moves the rest; a trace is off the photo already.
+const wetShift = (w, p) => PHOTO.water && w.id > 0 ? p.map((q) => [q[0] - PHOTO.water[0] / LONG_M, q[1] + PHOTO.water[1] / LONG_M]) : p;
+waterOsm.forEach((f) => { f.p = wetShift(f.w, f.p); });
 const streamsOsm = [...osm.ways.values()].filter((w) => /^(stream|ditch|drain|canal)$/.test(w.tags.waterway || '') && !closed(w) && !PHOTO.skip.includes(w.id) &&
-    !(REFINED && w.tags.tunnel)).flatMap((w) => runs(w.ll.map(gx)));
+    !(REFINED && w.tags.tunnel)).flatMap((w) => runs(wetShift(w, w.ll.map(gx))));
 
 const COMPASS = ['north', 'north-west', 'west', 'south-west', 'south', 'south-east', 'east', 'north-east'];
 const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];

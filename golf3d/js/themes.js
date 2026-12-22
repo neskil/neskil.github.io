@@ -1068,6 +1068,14 @@
     G3.THEMES.sormland = from('ostgota', {
         woods: { density: 0.62, conifer: 0.82, pine: true, h: [3.2, 5.2], reach: 58, leaf: [0x2b4a2e, 0x375936, 0x46703a] }
     });
+    // The coast of Norrland, at Umeå: pine, spruce and birch, a cooler light.
+    G3.THEMES.norrland = from('ostgota', {
+        sky: [0x5a94cf, 0xe0ebf0], fog: 0xe0ebf0,
+        grass: ['#6f9c4b', '#638f42'], rough: '#50693f',
+        leaf: [0x2f5230, 0x3f6637, 0x587c44],
+        floor: '#4e6b3c', water: 0x23424f,
+        woods: { density: 0.66, conifer: 0.86, pine: true, h: [3, 4.8], reach: 58, leaf: [0x294a2f, 0x345535, 0x456c3b] }
+    });
     // Landeryd Masters: crushed white marble in every bunker.
     G3.THEMES.landeryd = from('ostgota', { sand: '#ece8dc' });
     // Sönnertorp: open farmland on the Bjäre peninsula, birch and thorn along
