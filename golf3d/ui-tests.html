@@ -533,6 +533,22 @@
                     box.classList.remove('show');
                 }
             })();
+            /* The two golfers. The owner: "you don't have to name the
+               different types actually. Just a picker." */
+            (function () {
+                var btn = doc.getElementById('btn-golfer-type'), box = doc.getElementById('golfer-pick');
+                assert('Settings & help carries the pick of golfer, beside the golfer\'s switch',
+                    !!btn && btn.previousElementSibling === doc.getElementById('btn-golfer'));
+                assert('#golfer-pick is two pictures with no name on either',
+                    !!box && [].map.call(box.querySelectorAll('.golfer-types button'), function (b) { return b.textContent.trim() + b.querySelectorAll('canvas').length; }).join() === '1,1' &&
+                    !/type|male|woman|\bman\b|girl|boy/i.test(box.textContent + btn.textContent + btn.title));
+                if (!box) return;
+                box.classList.add('show');
+                var r = box.querySelector('.modal-inner').getBoundingClientRect(), root = doc.documentElement;
+                assert('the pick fits a ' + root.clientWidth + ' by ' + win.innerHeight + ' page',
+                    r.width <= root.clientWidth + 1 && r.height <= win.innerHeight + 1, Math.round(r.width) + ' by ' + Math.round(r.height) + 'px');
+                box.classList.remove('show');
+            })();
             (function () {
                 var qPad = doc.getElementById('quality-pad');
                 assert('#quality-pad exists and starts hidden', !!qPad && qPad.hidden);

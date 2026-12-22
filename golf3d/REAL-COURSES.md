@@ -297,8 +297,8 @@ laser data"). A course keeps its own theme and gets all of this for nothing:
   neighbour's bed. A few steep or misplaced stretches still run dry.
 
 Every pipeline club has been baked with `fairway-discs.mjs`. It can only fill
-the outlines the map has: OSM draws no fairway on about half of Falsterbo's
-longer holes, so those play from rough until they are traced off the photo.
+the outlines it is given: where OSM draws no fairway the hole plays from rough,
+so trace the club's fairways off the photo (Falsterbo and Vreta Kloster were).
 
 `courses.js → autoGround` builds it the way `tyresoGround` builds Tyresö,
 with nothing club-specific, so **a new club is a recipe and a data file,
@@ -360,14 +360,89 @@ adds it to the coarse field and draws tiles that carry any of it at its
 spacing. It recovers 0.05–0.09 m rms near play on the first five clubs and
 costs 16–31 KB gzipped a club (mostly zeros).
 
+### Scenery: paths, rails, buildings, stone tees
+
+The owner, with ten photos from Landeryd as inspiration: "the most bang for
+the buck to give more life to the 3d scene", without cluttering it or killing
+performance. A recipe with `scenery: true` (or `{ stoneTees: [holes] }`) gets
+it, and `tools/bake-scenery.mjs <id>` writes only that part of a baked club:
+
+```sh
+node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
+```
+
+- **What is baked** is OSM's paths, roads, railway, buildings and farm fields,
+  plus what the script holds itself: paths traced off the aerial (`TRACED`)
+  and loose stonework (`STONES`).
+- **Paths and fields are paint, not meshes.** They sit in the two spare
+  channels of the fairway map the turf already reads (B is where, A is
+  asphalt, gravel or field), so they cost no draw call and no texture read.
+  A ball on a path still plays as rough.
+- **The rest is one merged mesh per kind** (`js/scenery.js`), and nothing low
+  casts a shadow. Bushes grow only at tree trunks within 17 units of the hole
+  being played. On three holes it came to 6 to 9 draw calls and 1 to 3% more
+  triangles, trees included.
+- **A stone tee is raised for real** (0.16 units, 0.9 m) in `courses.js`, or
+  there is no wall to see: the laser levels a tee with its surroundings.
+  Classic 17's is in the owner's photo. Masters 8 and 11 are picks.
+- `courses.js` must not need `scenery.js`: `tests.html` does not load it.
+- **Tree crowns** (`fullCrown` in a theme) reach lower, as park oaks do. Below
+  about a quarter of the height the camera behind a tee sits in the leaves.
+- The owner's photos show people. They stay out of the repo, and their GPS
+  fields were blank: match a photo by its capture time and the aerial.
+
+### Farmland, and a lake to the horizon
+
+The owner, of Omberg's third: "you go along water to the left … on the right
+there is farm land behind [the] fence. Either farmed or with some stuff they
+grow", with seven photos. Omberg is the worked example; any club with
+`scenery` can have it.
+
+**Placing a field**, in order:
+
+1. OSM usually has it: `bake-scenery.mjs` counts "fields" for the club. Draw
+   the mosaic (`trace-kit/mosaic.py <club>`) with the club file's
+   `raw.scenery.fields` over it and note which field lies along which hole.
+   The way's id is in `<tmp>/golf3d-auto/scenery/<club>.osm`.
+2. Give it a crop in the recipe: `crops: { <way id>: 'wheat' }`. There are
+   `wheat`, `oats`, `beet` (low green rows) and `stubble` (cut, with round
+   bales), in `CROPS` in `js/scenery.js`. A field left out keeps the dry paint
+   and stays in play. Take the crop off the photo where it shows; beside each
+   other, two different ones read better than two the same.
+3. `node golf3d/tools/bake-scenery.mjs <club>`. It stops if a field covers a
+   tee or a green, and says if it covers fairway.
+4. `check-holes.mjs` on the holes beside it: **a field with a crop is out of
+   bounds** (`hole.outFields`, `physics.inField`), so a hole gets harder on
+   that side. A ball lying in wheat could not be seen or played.
+
+A crop is one sheet at the crop's own height, textured with drill rows and
+tramlines, and a ragged row of stalks round its edge, which is where a sheet
+would show. The wire fence and the white stakes follow the field's edge and
+stop where the next thing is another field. The stalks are two one-sided faces:
+a double-sided one turns its normal behind and draws black.
+
+**A lake off the ground** (`openWest`, in the recipe; the game's x grows to the
+west, and only that side is built). The bake leaves the border unfaded there
+and lays the lake to the ground's edge; the game draws one sheet to the horizon
+in place of the tiles, and `render-land.js` sinks the country, the bank and the
+hills under it. It reflects the sky only: the baked surroundings drew one
+spot's trees across kilometres of water. `turbines` in a recipe stands wind
+turbines beyond the ground, and `tileRoofs` gives every house red walls and
+tiles.
+
+Measured on Omberg 3 and 14 against the build before it: fewer draw calls
+(281 to 268, 180 to 169) and up to 8% more triangles.
+
 ### A club OSM has not mapped: trace it from the club's course guide
 
-Äppelgårdens GK (started v1.411.3, not baked yet) is the first. OSM has its
+Äppelgårdens GK was the first (v1.414.0). **If Lantmäteriet has a photo of the
+course in play, trace that instead**: Äppelgården was redone that way (its own
+section below), as was Sönnertorp, and the guide's map had put things 3–16 m off. OSM has its
 outline and three ponds but no hole lines, so the holes come from the
 club's own course guide, georeferenced onto the laser scan. The kit is
 `tools/trace-kit/` (Python 3 with numpy and Pillow; each script's first
-lines say how to call it), and Äppelgården's working data is in
-`tools/trace-kit/appelgarden/`. **The guide's pictures are the club's:
+lines say how to call it). Both clubs built this way have since been retraced
+from the photo, so their working data is only in the history (v1.455). **The guide's pictures are the club's:
 keep them in the work folder as reference, never in the repository.** Only
 coordinates you read off them, and the trace made from those, are
 committed.
@@ -402,7 +477,7 @@ committed.
    projection). `laser-holes.json` is the result. Compare each hole's
    length with the card: within about 10% is right, and short tees moved
    back along the line.
-5. **The trace**: `appelgarden/make-trace.py tools/traces/<club>.json` writes
+5. **The trace**: `<club>/make-trace.py tools/traces/<club>.json` writes
    what OSM would have had, in WGS 84. It holds hole lines with ref and par,
    greens as ellipses from D and B (at least 23 m, and at least 34 m apart;
    below), fairways as 28–30 m corridors from a
@@ -527,9 +602,11 @@ off on one hole and six on the next, always the same way within a hole.
    ordinary sand has to be read by eye.
 3. Look at every tee in a close-up. A line often starts beside the mat, not on
    it: `photo.tee`. Pick the lines whose lengths match the card's yellow tee.
-4. `photo.skip` drops a way the photo has not got.
+4. `photo.skip` drops a way the photo has not got. `photo.lane: { 18: 90 }` keeps
+   the first 90 m of 18's line free of trees, for a tee cut into a wood.
 
-`trace-kit/mosaic.py <club>` fetches the photo and `trace-kit/photo-check.py
+`trace-kit/mosaic.py <club>` fetches the photo (`--year` an older one, for a
+course that has closed) and `trace-kit/photo-check.py
 <club> <club> ov green tee trees sand` does steps 1 to 3: the overlays, and
 the sand offset hole by hole, white sand or ordinary. A club that is off by
 the same amount everywhere needs only `shift.all` (Vreta Kloster, 1.9 m). Run
@@ -545,7 +622,8 @@ level tiles, `rivers`), centres areas on their middle, and spends the tree
 budget outwards from the holes instead of on the tallest wood.
 `G3.reliefGrid` scales the ground by the relief setting, so any absolute height
 in a club file has to be scaled with it: the river first came out buried.
-caddee.se has a card and a drawing of every hole for every Swedish club, and
+caddee.se/klubb/<name>-golfklubb (the names are on /karta; the lengths of
+every tee are in the page's `__NEXT_DATA__`) has a card and a drawing of every hole for every Swedish club, and
 the cloud environment reaches it. The drawings are Caddee's: look, never copy.
 
 **The ground model is the laser ground, already made** (checked
@@ -821,7 +899,7 @@ Run the green and par tools with all three IDs, including `tyreso-back`.
 Inspect tee and approach views, especially 3 and 5 at Sveg, the bridge
 between Tyresö 4 and 10, and the peninsula on 18.
 
-## Äppelgårdens GK (quality 1, traced)
+## Äppelgårdens GK (quality 2, traced from the photo)
 
 Hallandsvägen 400, Båstad, east of the town toward Hemmeslöv; about
 0.7 × 0.8 km (OSM way 1070276612, bbox S 56.42205 N 56.42823 W 12.91476
@@ -854,10 +932,26 @@ CR 67.1 / slope 126, red 65.6 / 121.
 | 17 | 3 | 18 | 105 | 105 | 20×18 | south |
 | 18 | 5 | 10 | 389 | 354 | 22×25 | south-south-west to an island green in a ring moat by the clubhouse |
 
-The tracing, step by step, and what is left: §8 → "A club OSM has not
-mapped".
+**All of it is read off the 2020-06-02 photo** (v1.456.0): the last flight in
+Lantmäteriet's archive with the course clearly in play
+(`mosaic.py appelgarden --year 2020`; 2022 and 2024 are fading).
+`trace-kit/appelgarden/make-trace.py` holds the coordinates, in photo metres.
+The lines come out at 328 286 441 103 224 132 292 300 346 / 120 301 406 164
+332 160 442 98 388 m against the yellow tees above; 10 is the one that is short,
+and its tee is on the only mat the photo shows.
 
-## Sönnertorps GK (quality 1, traced)
+- The photo has a nineteenth green at (712, 180) that matches no hole in the
+  guide. It is left out.
+- **Ponds on a slope need `photo: { level: true }`.** The game draws a pond as
+  one box of water at the lowest ground round the box, so the pond by 9 and 11
+  was three puddles and 18's moat was dry. With `level`, the bake raises the low
+  ground round each pond to the height of its banks, and joins ponds that touch.
+  Falsterbo, Landeryd and the others do not have it yet: turn it on, rebake and
+  look at the water if a pond of theirs lies half empty.
+- Still missing: the gravel road, the stone walls and the rough patches of wild
+  growth between the holes.
+
+## Sönnertorps GK (quality 2, traced from the photo)
 
 Karpa Gada 198, Båstad, on the Bjäre peninsula west of the town (about
 56.4225, 12.7728; the hamlet of Sönnertorp at 56.4249, 12.7349 is a
@@ -871,20 +965,37 @@ scorecard (`Scorekort.pdf`) gives par and the 54/42 tee lengths; the local
 rules give out of bounds on the left walls of 1 and 7 and the right of 11,
 and a power line over 6 and 7.
 
-| Hole | Par | 54 tee | Traced (v1.427.0) | Plays |
+| Hole | Par | 54 tee | Traced (v1.457.0) | Plays |
 | --- | --- | --- | --- | --- |
-| 1 | 4 | 325 | 334 | north-west from the car park, over the road, out of bounds left |
-| 2 | 4 | 368 | 345 | north-north-east up the walled strips |
-| 3 | 5 | 438 | 459 | south-south-west from the top corner |
-| 4 | 3 | 167 | 161 | north-north-east |
-| 5 | 4 | 235 | 219 | north-east |
-| 6 | 4 | 281 | 299 | south-west round the inside of the arc, past the ditch |
-| 7 | 4 | 334 | 329 | north then east round the outside of the arc, out of bounds left |
-| 8 | 5 | 457 | 445 | south from the top corner |
-| 9 | 3 | 103 | 110 | west |
-| 10 | 3 | 135 | 128 | south over the pond |
-| 11 | 4 | 280 | 269 | north-east past the second pond, out of bounds right |
-| 12 | 4 | 287 | 295 | south, home to the clubhouse |
+| 1 | 4 | 325 | 318 | north-west from the car park, over the road, out of bounds left |
+| 2 | 4 | 368 | 341 | north-north-east up the walled strips |
+| 3 | 5 | 438 | 462 | south-south-west from the top corner |
+| 4 | 3 | 167 | 168 | north-north-east |
+| 5 | 4 | 235 | 228 | north-east |
+| 6 | 4 | 281 | 282 | south-west round the inside of the arc, past the ditch |
+| 7 | 4 | 334 | 324 | north then east round the outside of the arc, out of bounds left |
+| 8 | 5 | 457 | 457 | south from the top corner |
+| 9 | 3 | 103 | 103 | west |
+| 10 | 3 | 135 | 132 | south over the pond |
+| 11 | 4 | 280 | 275 | north-east past the second pond, out of bounds right |
+| 12 | 4 | 287 | 283 | south, home to the clubhouse |
+
+**All of it is read off the 2026-04-23 photo** (v1.457.0), by eye, by
+`trace-kit/sonnertorp/make-trace.py`; the club's map only says which green is
+which. What the photo settled, and what it did not:
+
+- **The club has changed the course since the card.** The photo shows a new
+  green in the top corner (photo 478, 150), and 8's fairway now mows on to 9's
+  green. The game keeps the twelve holes of the map and card, which is what
+  the lengths and pars belong to: 3 and 8 start from the lawn round the new
+  green, where the card's lengths put their old tees, and 8 has a short apron
+  of ours before its own green. Redo 3, 8 and 9 when a newer card turns up.
+- The round lawn by the clubhouse (641, 665) is the putting green. 10's tee is
+  the mat beside it, by the road.
+- Nine of the twelve tees are on a mat the photo shows; 5, 9 and 11 are placed
+  by the card's lengths.
+- Still missing: the stone walls the course is cut up by, the road and the
+  buildings.
 
 What was new about it, for the next club:
 
@@ -898,20 +1009,9 @@ What was new about it, for the next club:
 - **Find the pads automatically.** Local relief (height minus a 15 m blur)
   above 0.22 m, flat inside, 40–2500 m², gives the tees and the raised
   greens; plotted back on the club map through the fit, they say which
-  green is which. Five greens and three tees were snapped this way
-  (`trace-kit/sonnertorp/snap.json`), with `trace-kit/pads.py`.
+  green is which (`trace-kit/pads.py`).
 - **The intensity and relief images are row-0-south.** Draw them through
   `np.flipud` (relief.py does). An unflipped render cost a pass here.
-- **The aerial photo pass (v1.427.0)** — §8 → "Reading Lantmäteriet's
-  aerial photo" has the recipe. Off the 2026-04-23 flight: all twelve greens
-  moved to where they are (3, 4, 8 and 9 by 10–20 m), 16 real bunkers in
-  place of the twelve made-up ones (two on 8's fairway, one on 3's, both of
-  10's), ten fairways traced from the mown grass (9 and 10 are par 3s and
-  keep an apron), and 10's tee put on the round tee north-west of the pond,
-  which makes it 128 m over the water's corner (card 135; the map's tee gave
-  116). The photo also shows a green with a bunker at the top corner (laser
-  px 730, 169) that the 2019 map does not have; it is left out until a
-  newer card says which hole it serves.
 - **Two wind turbines stand on the south-west edge** (OSM nodes 2819396196
   and 2819397050: Vestas V39, 60 m to the hub, 39 m rotor), about 60 m
   from 1's green and by 4's tee. Since v1.425.0 the pipeline reads every
@@ -922,12 +1022,6 @@ What was new about it, for the next club:
   the laser's "tree" at its foot, and `render.addTurbine` draws it life size
   with the rotor turning (`R.rotors`). Båstad has two in OSM, but outside
   its ground.
-
-`tools/trace-kit/sonnertorp/` has the fit, the hole lines, what was read
-off the photo (`photo.json`, `photo-fairways.json`) and `make-trace.py`
-(`python3 -I make-trace.py ../../traces/sonnertorp.json`). Still quality 1:
-the photo pass is half of quality 2; the other half is `par-check.mjs` and
-`human-check.mjs` on every hole.
 
 ## Landeryds GK, Masters (quality 2)
 
@@ -946,8 +1040,9 @@ line from each tee; the recipe takes the yellow ones. Laser 21c011
 - 18's tee stands under trees and cannot be seen in the photo; it is OSM's.
 - Bot with hands, 8 rounds: 44.6 out and 45.3 in. 10 is the hard one (6.0): a
   dogleg over the pond that takes three shots at bogey length.
-- Not in: the waterfall on 7, the stone walls round the ponds, the buildings,
-  the railway east of 6 and 13. Classic's holes are rough in between.
+- The railway east of 6 and 13 has a railcar pass about every two minutes.
+- Not in: the waterfall on 7, the stone walls round the ponds. Classic's holes
+  are rough in between.
 
 ## Landeryds GK, Classic (quality 2)
 
@@ -983,7 +1078,38 @@ OSM sits 2 to 3 m north of the photo all over, 5 m on the fourteenth.
   700 KB. The canal's line through it left the grid and came back, and used to
   be drawn straight across the course.
 - 18's tee is on the spit between the ponds, 50 m short of the card.
-- The public road through the course and the village are not in.
+- The road and the village come from OSM (section 8, "Scenery").
+
+## Båstads GK, Gamla banan (quality 2)
+
+Boarp, on the ridge west of Båstad (56.428, 12.788), par 72. OSM has nearly
+all of it. Laser 25a011 (2025-03-22), photo 2026-04-23.
+
+- Built against the card (yellow, metres): 446/443, 276/277, 334/332, 118/127, 297/299, 357/358, 344/348, 357/356, 366/372, 281/281, 150/153, 492/491, 469/470, 154/159, 373/369, 342/328, 144/142, 514/518.
+- Each hole has its own shift off its sand, up to 4 m; after it the sand lies
+  within about a metre. Eight tees were moved onto the mat the card means:
+  OSM's lines for 1, 2 and 18 started 40, 80 and 50 m too far on.
+- OSM has 2's fairway as a tee. That and two bunkers are traced
+  (`trace-kit/bastad`).
+- Not in: the mill by 12's green, the road over 1, 2 and 3, the stone walls.
+
+## Falsterbo GK (quality 2)
+
+Links on the tip of the Falsterbo peninsula (55.38, 12.82), par 71. OSM has
+the holes, greens, sand and water, but fairways on fewer than half the holes.
+Laser 25a001 (2025-02-16), photo 2026-04-22.
+
+- All the fairways are traced off the photo (`trace-kit/falsterbo/make-trace.py`)
+  and OSM's own are skipped. The par 3s have none but 14, which has an apron.
+- OSM sits 1.1 m east and 1.3 m north of the photo everywhere; the sand now
+  comes out within about a metre on every hole. 9's tee was on a mound beside it.
+- The public road crosses 1, 9, 10 and 13, so their fairways break there.
+- Tees against Caddee's card (its 62 tee): within 13 m, but 16 is 356/385.
+  OSM's line for 12 started 60 m behind the card's longest tee, and is moved.
+- Not in: the lighthouse and its wood's buildings, the road, the reed marsh
+  (it plays as rough), the heather on 14 and 18.
+- Bot with hands, 5 rounds: 12 and 13 are the hard ones, two over (measured
+  with 12 at 465 m, before its tee was moved).
 
 ## Vreta Kloster GK (quality 2)
 
@@ -1016,8 +1142,12 @@ shore are `trace-kit/omberg/make-trace.py`, off the 2025-06-14 photo. Laser
 22c009 (2022-03-13).
 
 - Built against the card (yellow, metres): 313/321, 278/281, 370/371, 332/336, 155/156, 359/349, 327/333, 491/492, 120/121, 349/344, 159/159, 334/344, 121/121, 558/548, 140/144, 446/446, 399/406, 473/475.
-- Vättern is laid as level tiles along the west edge, some 15 m below 14's
-  green.
+- Vättern is open to the horizon on the west (`openWest`), some 15 m below
+  14's green, with bare rock along OSM's cliffs. The owner's photos (August,
+  2022 and 2026; people in them, so never in the repo) match 14's green, the
+  red clubhouse and the turbines north of 4.
+- Nine fields have crops. The one right of 3 is behind the out-of-bounds fence,
+  as the owner described; which crop grows where is a pick.
 - Tees cluster round the seventh green: 8, 16 and 18 start within 40 m of each
   other. The lengths settled which is which.
 - The green between 6 and 8, the one by the range and the three beside the

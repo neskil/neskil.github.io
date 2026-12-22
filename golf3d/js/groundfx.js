@@ -52,7 +52,7 @@
     var P = G3.physics;
 
     var N = 1100;             // the pool, every kind of particle together
-    var RING_N = 18;
+    var RING_N = 32;
     var SHEET_N = 4;     // two splashes' worth: a crown and a jet each
     var MARK_N = 24;
     var SOIL_N = 16;          // patches of bare earth: hard landings and divots
@@ -615,7 +615,7 @@
                         // A big drop falling back into the water rings it.
                         if (p.ripple && p.size > 0.04 * p.k && Math.random() < 0.18) {
                             at(p.k, p.x, p.floor, p.z);
-                            ring(p.x, p.floor + 0.03, p.z, 0.03, rnd(0.18, 0.32), rnd(0.5, 0.8), 0.28, [0.92, 0.97, 1]);
+                            ring(p.x, p.floor + 0.03, p.z, 0.03, rnd(0.18, 0.32), rnd(1.2, 1.8), 0.28, [0.92, 0.97, 1], 0, 1.5);
                         }
                         p.life = 0;
                     }
@@ -656,7 +656,8 @@
 
     /* ── rings ──────────────────────────────────────────────────────────── */
 
-    function ring(x, y, z, r0, r1, dur, a0, col, delay) {
+    // `ease` is how hard it slows down as it spreads: 3 is a burst, 1 is even.
+    function ring(x, y, z, r0, r1, dur, a0, col, delay, ease) {
         var r = S.rings[S.ringAt];
         S.ringAt = (S.ringAt + 1) % RING_N;
         x = fx(x, FX.x); y = fx(y, FX.y); z = fx(z, FX.z); r0 *= FX.k; r1 *= FX.k;
@@ -665,7 +666,7 @@
         r.mesh.material.opacity = 0;
         r.mesh.scale.setScalar(Math.max(0.001, r0));
         r.mesh.visible = false;
-        r.t = 0; r.delay = delay || 0; r.dur = dur; r.r0 = r0; r.r1 = r1 * C.GROUND_FX.SIZE; r.a0 = a0 * C.GROUND_FX.ALPHA; r.live = true;
+        r.t = 0; r.delay = delay || 0; r.dur = dur; r.r0 = r0; r.r1 = r1 * C.GROUND_FX.SIZE; r.ease = ease || 3; r.a0 = a0 * C.GROUND_FX.ALPHA; r.live = true;
         S.ringsLive = 1;
     }
 
@@ -680,7 +681,7 @@
             r.t += dt;
             u = r.t / r.dur;
             if (u >= 1) { r.live = false; r.mesh.visible = false; continue; }
-            var e = 1 - (1 - u) * (1 - u) * (1 - u);       // fast out, slow at the end
+            var e = 1 - Math.pow(1 - u, r.ease);       // fast out, slow at the end
             r.mesh.scale.setScalar(r.r0 + (r.r1 - r.r0) * e);
             r.mesh.material.opacity = r.a0 * Math.pow(1 - u, 1.4) * Math.min(1, r.t / 0.05);
             r.mesh.visible = true;
@@ -808,7 +809,7 @@
                 Math.min(1, (g[2] + (0.35 - g[2]) * straw) * k)];
     }
 
-    var SOIL = [0.36, 0.26, 0.16], DUST = [0.72, 0.66, 0.55], WATER = [0.86, 0.94, 1.0],
+    var SOIL = [0.36, 0.26, 0.16], MUD = [0.24, 0.16, 0.09], DUST = [0.72, 0.66, 0.55], WATER = [0.86, 0.94, 1.0],
         FOAM = [0.96, 0.98, 1.0], WOOD = [0.66, 0.48, 0.30], FROST = [0.85, 0.95, 1.0],
         ASH = [0.32, 0.30, 0.29], SMOKE = [0.22, 0.20, 0.20];
 
@@ -979,12 +980,14 @@
         var br = S.br || C.BALL_R;
         sheet(false, x, surf, z, br * 1.0, br * (3.0 + h * 3), br * (3.0 + h * 4), 0.75 + h * 0.2, 0.95);
         sheet(true, x, surf, z, br * 0.5, br * 0.35, br * (5.0 + h * 6), 0.9 + h * 0.2, 0.95, 0.18);
-        // The rings across the surface: a white flash of foam, then ripples.
+        // The rings across the surface: a white flash of foam, then ripples,
+        // which spread slowly and evenly (the owner, 2026-12-22: "would it be
+        // cool if the ripples would be slower").
         ring(x, surf + 0.03, z, 0.06, 0.45 + h * 0.5, 0.45, 0.8, FOAM);
         var rings = h > 0.5 ? 4 : 3;
         for (i = 0; i < rings; i++) {
-            ring(x, surf + 0.03, z, 0.12, (0.9 + h * 2.2) * (1 - i * 0.18), 1.6 + h * 0.8 - i * 0.15,
-                0.55 - i * 0.08, [0.9, 0.96, 1], i * 0.22);
+            ring(x, surf + 0.03, z, 0.12, (0.9 + h * 2.2) * (1 - i * 0.18), 3.8 + h * 1.6 - i * 0.3,
+                0.55 - i * 0.08, [0.9, 0.96, 1], i * 0.5, 1.5);
         }
         return hv;
     }
@@ -1063,6 +1066,26 @@
             return true;
         }
         return false;
+    }
+
+    /* A duff: the club is in the ground before it gets to the ball, and most
+       of the shot is earth. Up as much as forward, behind the ball, and the
+       turf stays open. Off sand the blast is the same thing already. */
+    function mud(hole, x, y, z, yaw, frac, kind) {
+        if (kind === 'sand' || kind === 'wood' || kind === 'ice') return;
+        // Thrown over life size on a real course, or there is nothing to see from behind them.
+        at(Math.max(0.3, fxK(hole)), x, y, z);
+        var dx = Math.sin(yaw), dz = Math.cos(yaw), sx = dz, sz = -dx, f = 0.45 + 0.55 * Math.min(1, frac), i;
+        for (i = 0; i < Math.round(26 + 40 * f); i++) {
+            var sp = rnd(0.3, 2.4) * f, across = rnd(-0.8, 0.8) * f, big = i < 5;
+            spawn(x - dx * 0.10 + sx * rnd(-0.08, 0.08), y + 0.03, z - dz * 0.10 + sz * rnd(-0.08, 0.08),
+                dx * sp + sx * across, rnd(2.0, 5.2) * f, dz * sp + sz * across,
+                { type: CHIP, size: big ? rnd(0.07, 0.11) : rnd(0.02, 0.05), life: rnd(1.0, 1.7),
+                  col: i % 7 === 0 ? grassCol(true) : MUD, tone: 0.3, grav: 12, floor: y });
+        }
+        var r = G3.ballR(hole);
+        soil(hole, x - dx * r * 2.2, z - dz * r * 2.2, r * 1.3, dx, dz, 2.0);
+        mark(hole, x - dx * r * 2.2, z - dz * r * 2.2, r * 1.2, dx, dz, 1.9, true);
     }
 
     /* A ball into a rail hard enough to hear: a knock of dust off the paint. */
@@ -1237,6 +1260,7 @@
         splash: splash,
         lava: lava,
         strike: strike,
+        mud: mud,
         knock: knock,
         dropMark: dropMark,
         clear: clear,

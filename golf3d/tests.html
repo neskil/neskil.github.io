@@ -30,6 +30,18 @@
     <script src="js/courses.js"></script>
     <script src="js/tour-ground.js"></script>
     <script src="js/clubs.js"></script>
+    <script src="js/portals.js"></script>
+    <script src="js/portal-worlds.js"></script>
+    <script src="js/endless.js"></script>
+    <script src="js/forge-maps.js"></script>
+    <script src="js/forge.js"></script>
+    <!-- The Dev menu sees only the scorecards on a fresh page. Exercise
+         the same cached rows again below after the terrain arrives. -->
+    <script>
+        var coldCatalogue = G3.forge.catalogue();
+        var coldRealRows = coldCatalogue.filter(function (e) { return e.course && e.course.real; });
+        var coldPlansDeferred = coldRealRows.every(function (e) { return !e.hole && e.label && e.par; });
+    </script>
     <script src="js/sveg-ground.js"></script>
     <script src="js/tyreso-ground.js"></script>
     <script src="js/club-bastad.js"></script>
@@ -44,11 +56,6 @@
     <script src="js/club-vreta.js"></script>
     <script src="js/club-vardsberg.js"></script>
     <script src="js/club-omberg.js"></script>
-    <script src="js/portals.js"></script>
-    <script src="js/portal-worlds.js"></script>
-    <script src="js/endless.js"></script>
-    <script src="js/forge-maps.js"></script>
-    <script src="js/forge.js"></script>
     <script src="js/quest.js"></script>
     <script src="js/custom.js"></script>
     <script src="js/audit.js"></script>
@@ -156,8 +163,12 @@
         });
         G3.demoDraw([], { rng: function () { return 0; } });
         S.totalStars({}, G3.COURSES);
-        assert('drawing a demo hole and counting stars leave unopened terrain alone',
-            coldCourses.length > 0 && coldCourses.every(function (c) {
+        G3.COURSES.forEach(G3.coursePar);
+        assert('the Dev catalogue lists every real hole before the ground arrives',
+            coldPlansDeferred && coldRealRows.length > 0 && coldRealRows.length ===
+            G3.COURSES.reduce(function (n, c) { return n + (c.real ? G3.holeCount(c) : 0); }, 0));
+        assert('listing maps, drawing a demo and counting stars and pars leave deferred terrain alone',
+            coldCourses.length === Object.keys(G3.COURSE_CARDS).length && coldCourses.every(function (c) {
                 return Object.getOwnPropertyDescriptor(c, 'holes').get;
             }));
 
@@ -1973,6 +1984,12 @@
                     G3.nextInLine(adv[adv.length - 1].id) === lng[0].id &&
                     G3.nextInLine(lng[lng.length - 1].id) === mini[0].id &&
                     G3.nextInLine('showcase') === null);
+                var real = G3.questLine('real');
+                assert('the real courses are a line of their own that goes round, with no raw scan on it',
+                    real.length > 0 && real.every(function (c) { return c.real && G3.realQuality(c) >= 2; }) &&
+                    G3.COURSES.every(function (c) { return !c.real || G3.realQuality(c) < 2 || real.indexOf(c) >= 0; }) &&
+                    real.every(function (c, i) { return G3.nextInLine(c.id) === real[(i + 1) % real.length].id; }) &&
+                    lng.every(function (c) { return !c.real; }));
                 assert('no quest line holds the playtest',
                     mini.concat(adv, lng).every(function (c) { return !c.playtest; }));
             })();
@@ -1982,11 +1999,13 @@
             (function () {
                 var Q = G3.quest, R = Q.road(), K = G3.CONFIG.QUEST_KEY;
                 var kinds = Q.KINDS.map(function (k) { return k.id; });
-                assert('the road starts classic, adventure, long game, worlds, challenge — and round again',
-                    R.slice(0, 10).map(function (s) { return s.kind; }).join() === kinds.concat(kinds).join(),
-                    R.slice(0, 10).map(function (s) { return s.kind; }).join());
+                var lap = ['mini', 'real', 'adventure', 'long', 'real', 'worlds', 'challenge'];
+                assert('the road starts classic, real, adventure, long game, real, worlds, challenge — and round again',
+                    R.slice(0, 14).map(function (s) { return s.kind; }).join() === lap.concat(lap).join() &&
+                    kinds.every(function (k) { return lap.indexOf(k) >= 0; }),
+                    R.slice(0, 14).map(function (s) { return s.kind; }).join());
                 var courses = R.filter(function (s) { return s.course; }).map(function (s) { return s.course; });
-                var every = G3.questLine('mini').concat(G3.questLine('adventure'), G3.questLine('long'));
+                var every = G3.questLine('mini').concat(G3.questLine('adventure'), G3.questLine('long'), G3.questLine('real'));
                 assert('every course is on the road exactly once',
                     courses.length === every.length && every.every(function (c) { return courses.indexOf(c.id) >= 0; }));
                 var legWorlds = [];
@@ -1998,8 +2017,8 @@
                     R.every(function (s) { return s.key && s.name && s.chapterName; }), R.length + ' stages');
                 assert('stage keys are unique', R.every(function (s, i) {
                     return R.every(function (t, j) { return i === j || t.key !== s.key; }); }));
-                var leg = G3.portals.leg(R.filter(function (s) { return s.worlds; })[0].worlds);
-                assert('a leg is a tour of just its worlds', leg.isPortals && leg.holes.length === R[3].worlds.length);
+                var leg0 = R.filter(function (s) { return s.worlds; })[0].worlds, leg = G3.portals.leg(leg0);
+                assert('a leg is a tour of just its worlds', leg.isPortals && leg.holes.length === leg0.length);
                 var was = null;
                 try { was = localStorage.getItem(K); localStorage.removeItem(K); } catch (e) { /* none */ }
                 var st0 = Q.status();
@@ -2008,6 +2027,12 @@
                 var st1 = Q.status();
                 assert('finishing a stage moves the road on and keeps its score',
                     st1.done === 1 && st1.next === R[1] && st1.vsPar === -1 && st1.last === R[0]);
+                /* A save from before the real courses joined the road: what was
+                   done stays done, and the road goes back for the first real one. */
+                R.slice(0, 7).forEach(function (s) { if (s.kind !== 'real') Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
+                var stOld = Q.status();
+                assert('a save from the old road keeps its stages and is sent to the first real course',
+                    stOld.done === 5 && stOld.next === R[1] && R[1].kind === 'real');
                 R.forEach(function (s) { Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
                 var st2 = Q.status();
                 assert('a walked road is complete', st2.complete && st2.done === R.length);
@@ -5032,6 +5057,64 @@
                 return SW.swipeRead(g, { over: 0, feel: feel || 'normal', timing: timing, shapes: shapes });
             }
 
+            (function () {
+                /* The target stands on the line the pull started down
+                   (`swipeAim`), not over the bottom of the pull: a slanted
+                   pull brought back up the same way is straight. */
+                function slant(lowX, endX) {
+                    var g = gesture(0.4, 0.2), n = g.pts.length;
+                    g.pts.forEach(function (p, i) { p[0] = i <= 20 ? lowX * i / 20 : lowX + (endX - lowX) * (i - 20) / 20; });
+                    g.through = g.pts.slice(20).map(function (p) { return [p[0], p[1]]; });
+                    g.low.x = lowX;
+                    g.cross.x = endX;
+                    return g;
+                }
+                var there = read(slant(-60, 0), 'tempo'), off = read(slant(-60, -60), 'tempo');
+                assert('a slanted pull brought back up to the target is a perfect swing',
+                    there.perfect && !there.curve, JSON.stringify([there.angle, there.off, there.curve]));
+                assert('…and one that misses the target goes the side it missed on', off.line < 0 && off.off < 0);
+                var plain = gesture(0.4, 0.2, 0, 30);
+                assert('for a straight pull the target reads as it always did',
+                    approx(read(plain, 'tempo').angle, SW.swipeAngle(plain.low, plain.cross), 1e-9));
+                assert('a release short of the line is read where it was heading',
+                    approx(SW.swipeAim({ x: -60, y: 200 }, { x: -15, y: 50 }, 0, 0), 0, 1e-9));
+                var P0 = { x: 0, y: 0 };
+                assert('a pull in towards the golfer is a flat swing, away from them a steep one, and a lefty\'s the mirror',
+                    SW.swipePlane(P0, { x: 0, y: 200 }) === 0 && SW.swipePlane(P0, { x: 8, y: 200 }) === 0 &&
+                    SW.swipePlane(P0, { x: -50, y: 200 }) < 0 && SW.swipePlane(P0, { x: 50, y: 200 }) > 0 &&
+                    SW.swipePlane(P0, { x: 50, y: 200 }, true) === SW.swipePlane(P0, { x: -50, y: 200 }) &&
+                    SW.swipePlane(P0, { x: -900, y: 200 }) === -1);
+            })();
+
+            (function () {
+                /* Where the swing starts (`swipeContact`): a quarter low tops
+                   it, a quarter high duffs it, half out misses it. */
+                function kind(share) { return SW.swipeContact(100 + share * 200, 100, 200).kind; }
+                assert('a start near the line is clean, a quarter low topped, a quarter high a duff, half out a miss',
+                    kind(0) === 'clean' && kind(0.12) === 'clean' && kind(-0.12) === 'clean' &&
+                    kind(0.25) === 'topped' && kind(-0.25) === 'duff' && kind(0.5) === 'miss' && kind(-0.5) === 'miss',
+                    [0, 0.25, -0.25, 0.5, -0.5].map(kind).join());
+                SW.setAssist(true);
+                var easy = [0.25, 0.5, -0.25, -0.5].map(kind).join();
+                SW.setAssist(false);
+                assert('Easy strike keeps the topped shot and never duffs or misses', easy === 'topped,topped,clean,clean', easy);
+                function hit(share, putt) {
+                    var g = gesture(0.4, 0.2);
+                    g.press = share * 200;
+                    if (share < 0) g.pts.unshift([0, share * 200, -0.1]);
+                    return SW.swipeRead(g, { over: 0, feel: 'normal', timing: 'tempo', putt: putt, contact: SW.swipeContact(share * 200, 0, 200) });
+                }
+                var top = hit(0.25), duff = hit(-0.25), miss = hit(-0.5);
+                assert('a topped one is a shape struck clean', top.shape.name === 'topped' && !top.junk && SW.swipeGate(top).shapeName === 'topped');
+                assert('a duff keeps some of the shot and a miss none of it',
+                    duff.junk.kind === 'duff' && duff.junk.power >= 0.25 && duff.junk.power <= 0.5 && !duff.perfect &&
+                    miss.junk.kind === 'whiff' && miss.junk.power === 0 && SW.grade(SW.swipeGate(miss)).tier === 'bad');
+                assert('the card says which',
+                    /topped/.test(JSON.stringify(SW.swipeReport(top))) && /ground first/.test(SW.swipeReport(duff)[0].says) &&
+                    /Missed/.test(SW.swipeReport(miss)[0].says));
+                assert('a putt has none of it', !hit(0.25, true).shape && !hit(-0.5, true).junk);
+            })();
+
             var t = SW.swipeTimes(gesture(0.4, 0.2).pts, 0, 200, 0.6);
             assert('the two halves are timed', approx(t.back, 0.4, 0.03) && approx(t.through, 0.2, 0.03),
                 t.back.toFixed(3) + ' / ' + t.through.toFixed(3));
@@ -5288,6 +5371,60 @@
                 var jg = SW.swipeGate(junky);
                 assert('and its gate carries it', jg.junk === junky.junk && !jg.perfect && SW.grade(jg).tier === 'bad');
                 assert('the card says what it was', /Not a swing/.test(SW.swipeReport(junky)[0].says));
+            })();
+            /* A loop or a kink in a swipe of an ordinary size. */
+            (function () {
+                // A swipe through these corners, sampled as a phone would.
+                function trace(way, back, through) {
+                    var pts = [], deep = 0, i, j;
+                    for (i = 1; i < way.length; i++) for (j = i === 1 ? 0 : 1; j <= 6; j++) {
+                        pts.push([way[i - 1][0] + (way[i][0] - way[i - 1][0]) * j / 6, way[i - 1][1] + (way[i][1] - way[i - 1][1]) * j / 6]);
+                    }
+                    pts.forEach(function (p, n) { if (p[1] > pts[deep][1]) deep = n; });
+                    pts.forEach(function (p, n) {
+                        p.push(n <= deep ? back * n / deep : back + through * (n - deep) / (pts.length - 1 - deep));
+                    });
+                    var end = pts[pts.length - 1];
+                    return { pts: pts, x0: 0, y0: 0, low: { x: pts[deep][0], y: pts[deep][1], t: back },
+                             cross: { x: end[0], y: 0, t: end[2] }, through: pts.slice(deep).map(function (p) { return [p[0], p[1]]; }) };
+                }
+                function hit(g, o) {
+                    return SW.swipeRead(g, Object.assign({ over: 0, frac: 0.99, feel: 'normal', timing: 'tempo', shapes: both,
+                        rand: function () { return 0.1; } }, o));
+                }
+                // The owner's, off the card that called it a Fade.
+                var his = trace([[0, 0], [8, 50], [17, 118], [30, 172], [48, 181], [57, 164], [45, 138], [22, 132], [13, 151],
+                    [30, 135], [62, 107], [-37, 200], [-20, 80], [0, 0]], 0.36, 0.12);
+                var r = hit(his), g = SW.swipeGate(r);
+                assert('a loop and a sharp kink on the way down is a bad shot', r.kink === 1 && !!r.junk && SW.grade(g).tier === 'bad',
+                    JSON.stringify([r.kink, SW.grade(g)]));
+                assert('…and the card says why', /Loops and kinks/.test(SW.swipeReport(r)[1].says));
+                var jog = hit(trace([[0, 0], [0, 90], [75, 100], [5, 130], [0, 200], [0, 0]], 0.4, 0.2));
+                assert('one kink out and back costs distance, and is no perfect strike',
+                    jog.kink > 0 && jog.kink < 1 && !jog.junk && !jog.perfect && jog.weight < 0.95 &&
+                    SW.swipeReport(jog, { frac: 0.99 })[0].what === 'Swing', JSON.stringify([jog.kink, jog.weight]));
+                SW.setAssist(true);
+                var easy = hit(his);
+                SW.setAssist(false);
+                assert('Easy strike makes less of it', easy.kink <= C.SWIPE.KINK.EASY && !easy.junk);
+
+                // None of these is one.
+                var shake = gesture(0.4, 0.2), n = 0;
+                shake.pts.forEach(function (p) { p[0] += [0, 7, -5, 8, -8, 3][n++ % 6]; });
+                var oval = [], i, a;
+                for (i = 0; i <= 24; i++) { a = i / 24 * Math.PI * 2; oval.push([-45 * Math.sin(a), 100 - 100 * Math.cos(a)]); }
+                var fine = {
+                    straight: gesture(0.4, 0.2), shaky: shake, bowed: gesture(0.4, 0.2, 60), 'bowed left': gesture(0.4, 0.2, -60),
+                    leaning: gesture(0.4, 0.2, 0, 60), oval: trace(oval, 0.4, 0.2),
+                    slanted: trace([[0, 0], [-90, 200], [0, 0]], 0.4, 0.2),
+                    'S-shaped': trace([[0, 0], [22, 60], [-22, 140], [0, 200], [0, 0]], 0.4, 0.2),
+                    'checked on the way down': trace([[0, 0], [0, 150], [4, 100], [0, 200], [0, 0]], 0.4, 0.2),
+                    'short and shaky': trace([[0, 0], [8, 15], [-6, 30], [6, 15], [0, 0]], 0.3, 0.2)
+                };
+                Object.keys(fine).forEach(function (k) {
+                    assert('no kink in a swipe that is ' + k, SW.swipeKink(fine[k].pts, fine[k].low.y) === 0,
+                        String(SW.swipeKink(fine[k].pts, fine[k].low.y)));
+                });
             })();
             (function () {
                 var J = C.SWIPE.JUNK, seq, k;
@@ -5838,7 +5975,8 @@
                             i5f.fall > w3f.fall + 2, i5f.fall.toFixed(1) + '° vs ' + w3f.fall.toFixed(1) + '°');
                     })();
                     var tp = flight(longF, dr, true);
-                    assert('a topped drive in the air is not lifted', tp.top < la.top * 0.5,
+                    // Some of the lift since a topped shot became a low arc (SHAPE.TOPPED_LIFT); it had none.
+                    assert('a topped drive in the air is lifted less', tp.top < la.top * 0.7,
                         tp.top.toFixed(1) + ' m against ' + la.top.toFixed(1) + ' m');
                 })();
 
@@ -5932,7 +6070,7 @@
             function played(hole, from, name, club, yaw, f) {
                 var s = SW.shape({ yaw: yaw, power: club.power * f, spin: 0 }, name, club.loft, club.bite, P.gravityOf(hole), 0, hole, f);
                 var w = P.createWorld(hole, { x: from.x, z: from.z }, 0);
-                if (!P.launch(w, s.yaw, s.power, s.loft, s.bite)) return null;
+                if (!P.launch(w, s.yaw, s.power, s.loft, s.bite, s.topped)) return null;
                 w.spin = s.spin;
                 P.settle(w, 14, 1 / 60);
                 return w;
@@ -8731,16 +8869,16 @@
                 return { ex: b.x - Math.sin(yaw) * back, ey: b.y + up, ez: b.z - Math.cos(yaw) * back, lx: b.x, ly: b.y + up * 0.3, lz: b.z };
             }
             [['sveg', 2, 'driver', 1, 0, null, 2, 0.5, 0], ['sveg', 2, 'driver', 1, 1.2, null, 2, 0.5, 0], ['sveg', 0, 'iron9', 1, 0, 75, 1.2, 0.4, 0],
-             ['sveg', 0, 'putter', 0.6, 0, 6, 0.55, 0.25, 0.06], ['parkland', 1, 'driver', 1, 0, null, 9, 3, 0]].forEach(function (t) {
+             ['sveg', 0, 'putter', 0.6, 0, 6, 0.55, 0.25, 0.06], ['sveg', 0, 'lob', 0.5, 0, 20, 1.4, 0.4, 0.05], ['sveg', 6, 'lob', 0.8, 0, 20, 1.4, 0.4, 0.1], ['parkland', 1, 'driver', 1, 0, null, 9, 3, 0]].forEach(function (t) {
                 var hole = G3.courseById(t[0]).holes[t[1]], cup = hole.cup, real = G3.realHole(hole), a = Math.atan2(cup.x - hole.tee.x, cup.z - hole.tee.z);
                 var d = t[5] ? t[5] / G3.distance.scale(hole) : 0, x = d ? cup.x - Math.sin(a) * d : hole.tee.x, z = d ? cup.z - Math.cos(a) * d : hole.tee.z;
                 var from = { x: x, y: P.surfaceTop(hole, x, z).y + G3.ballR(hole), z: z }, p = shotOf(hole, from, a + t[8], t[2], t[3], t[4]);
                 var e = p.n - 1, b1 = { x: p.x[e], y: p.y[e], z: p.z[e] }, to = Math.atan2(cup.x - b1.x, cup.z - b1.z);
                 var A = seat(from, a + t[8], t[6], t[7]), B = seat(b1, to, t[6] * 0.6, t[7] * 0.6), rate = real ? 0.48 : 0.9, fov = real ? 41 : 50;
-                var tr = DR.plan({ path: p, end: 'rest', putt: t[2] === 'putter', near: 0, cup: cup, rate: rate, from: A, to: B,
+                var tr = DR.plan({ path: p, end: 'rest', putt: t[2] === 'putter', watch: t[2] === 'lob', cup: cup, rate: rate, from: A, to: B,
                     wide: real ? 0 : C.LONG_CAM.DIRECTOR.FAR, fov: fov, aspect: 0.5, clear: real ? 0.18 : 0.6,
                     ground: function (gx, gz) { var g = P.surfaceTop(hole, gx, gz); return g ? g.y : null; } });
-                var say = t[0] + ' ' + (t[1] + 1) + ' ' + t[2] + (t[4] ? ' drawn' : ''), o = {}, w0 = null, q0 = null, acc = 0, lost = 0, T = tr.watched;
+                var say = t[0] + ' ' + (t[1] + 1) + ' ' + t[2] + (t[4] ? ' drawn' : ''), o = {}, w0 = null, q0 = null, acc = 0, lost = 0, back = 0, most = 0, T = tr.watched;
                 function off(o, s) { return Math.max(Math.abs(o.ex - s.ex), Math.abs(o.ey - s.ey), Math.abs(o.ez - s.ez), Math.abs(o.lx - s.lx), Math.abs(o.ly - s.ly), Math.abs(o.lz - s.lz)); }
                 var o0 = off(DR.sample(tr, 0, {}), A), o1 = off(DR.sample(tr, T * rate + 1, {}), B);
                 assert(say + ': the move starts on the camera as it stood and ends on the next address', o0 < 0.01 && o1 < 0.01, o0.toFixed(4) + ' / ' + o1.toFixed(4));
@@ -8753,12 +8891,21 @@
                         w0 = w;
                     }
                     q0 = q;
+                    if (tr.hold && i / 60 * rate <= tr.hold) {
+                        // Along the line to where the ball stops: how far the eye has gone back, and how far in all.
+                        var go = ((o.ex - A.ex) * (b1.x - A.ex) + (o.ez - A.ez) * (b1.z - A.ez)) / Math.hypot(b1.x - A.ex, b1.z - A.ez);
+                        back = Math.max(back, most - go); most = Math.max(most, go);
+                    }
                     var j = Math.min(e, Math.round(i / 60 * rate * 60)), bx = p.x[j] - o.ex, by = p.y[j] - o.ey, bz = p.z[j] - o.ez;
                     var yo = wrap(Math.atan2(bx, bz) - q[0]), po = Math.atan2(by, Math.hypot(bx, bz)) - q[1], tv = Math.tan(fov * Math.PI / 360);
                     if (Math.abs(Math.tan(yo)) > tv * 0.5 || Math.abs(Math.tan(po)) > tv) lost += 1 / 60;
                 }
                 assert(say + ': the view never jolts (its turn changes pace by under 260 degrees a second, a second)', acc * 180 / Math.PI < 260, (acc * 180 / Math.PI).toFixed(0));
                 assert(say + ': the ball stays in a phone\'s picture, but for a moment off the club', lost < 0.35, lost.toFixed(2) + ' s');
+                if (t[2] === 'lob') {
+                    assert(say + ' ' + t[3] + ': watched standing still, never forward and back again', back < 0.001 && most < 0.4, back.toFixed(4) + ' back, ' + most.toFixed(2) + ' forward');
+                    assert(say + ' ' + t[3] + ': and held on where it finished before the walk to it', tr.hold > e / 60 + 0.4 * rate && T * rate > tr.hold, (tr.hold - e / 60).toFixed(2));
+                }
             });
         })();
 
@@ -9146,13 +9293,15 @@
                ground is fetched (tools/club-index.mjs writes it). */
             (function () {
                 var stale = [];
-                G3.COURSES.forEach(function (c) {
+                coldCourses.forEach(function (c) {
+                    var card = G3.COURSE_CARDS[c.id] || [];
+                    if (card.length !== c.holes.length || card.some(function (h, i) {
+                        return h.name !== c.holes[i].name || h.par !== c.holes[i].par;
+                    })) stale.push(c.id + ' scorecard');
                     if (!c.real) return;
-                    var pars = G3.REAL_PARS[c.id] || [];
-                    if (pars.join() !== c.holes.map(function (h) { return h.par; }).join()) stale.push(c.id + ' pars');
                     if (!document.querySelector('script[src="js/' + G3.CLUB_FILES[c.club] + '"]')) stale.push(c.id + ' file');
                 });
-                assert('clubs.js matches the real courses (else run tools/club-index.mjs)', stale.length === 0, stale.join(', '));
+                assert('clubs.js matches the deferred courses (else run tools/club-index.mjs)', stale.length === 0, stale.join(', '));
                 assert('a course without its ground is not ready, and every other is',
                     !G3.clubReady({ real: true, club: 'nowhere' }) && G3.COURSES.every(G3.clubReady));
             })();

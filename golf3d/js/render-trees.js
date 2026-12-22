@@ -743,7 +743,8 @@
     /* Leaf-card bushes for another module's dressing (life.js → shrub):
        `list` of { x, y, z, s, yaw, hex }, s the bush's half-width, its
        foot at y. One instanced draw per variant, coloured per bush. */
-    R.leafBushes = function (group, list) {
+    R.leafBushes = function (group, list, opts) {
+        var o = opts || {};
         var by = [[], [], []], v, i, it, c = new THREE.Color();
         for (i = 0; i < list.length; i++) by[Math.floor(treeHash(list[i].x * 0.7, list[i].z * 1.3) * 3) % 3].push(list[i]);
         for (v = 0; v < 3; v++) {
@@ -762,8 +763,8 @@
                     c: c.setHex(it.hex).multiplyScalar(0.9 + 0.2 * treeHash(it.z, it.x)).clone()
                 });
             }
-            DW.buildInstancedChunks(group, bushShape(v, R.quality === 'low'), mat, entries, 'shrub-cards', {
-                castShadow: true, receiveShadow: true, depth: leafDepth(), yOff: 0.6, yRad: 1.5, padR: 2, maxDist: 95
+            DW.buildInstancedChunks(group, bushShape(v, o.lo || R.quality === 'low'), mat, entries, 'shrub-cards', {
+                castShadow: o.cast !== false, receiveShadow: true, depth: leafDepth(), yOff: 0.6, yRad: 1.5, padR: 2, maxDist: o.maxDist || 95
             });
         }
     };
@@ -813,6 +814,7 @@
             var s = P.surfaceTop(hole, x, z);
             if (!s || s.pad.kind !== 'rough' || s.pad.oob || s.pad.inlay || s.pad.stands) return null;
             if (P.waterAt(hole, x, z)) return null;
+            if (hole.outFields && P.inField(hole.outFields, x, z)) return null;
             return s;
         }
         function edgeNear(x, z, r) {
@@ -1200,6 +1202,8 @@
                 if (d < DW.countryLine(x, z) + WOODS_IN + LEAN_REACH + ((hole.woods && hole.woods.back) || 0)) continue;
                 if (Math.hypot(x - tee.x, z - tee.z) < WOODS_TEE + LEAN_REACH) continue;
                 if (P.waterAt(hole, x, z)) continue;
+                if (hole.scenery && hole.scenery.lake && x > hole.scenery.lake.x - 6) continue;
+                if (hole.outFields && P.inField(hole.outFields, x, z)) continue;
                 if (R.creekAt && R.creekAt(x, z, 1.4)) continue;
                 /* Stands and glades: a slow noise decides how thick the wood
                    is here, and a faster one breaks the edge of each stand so
@@ -1466,6 +1470,15 @@
             mesh = new THREE.Mesh(treeShape('broadleaf', Math.floor(a * 6) % 3, lo, true), cardLeaf(plainLeaf));
             mesh.scale.setScalar(crown * 2.05);
             mesh.position.set(0, lift - crown * 0.25, 0);
+            if (R.theme && R.theme.fullCrown) {
+                /* An oak at the edge of a wood is in leaf nearly to the
+                   ground (the owner's photos of Landeryd): the same crown,
+                   drawn down over the trunk, though
+                   not so far that a camera behind a tee stands in it. */
+                var full = Math.max(crown * 2.05, h * 0.74);
+                mesh.scale.set(Math.max(crown * 2.05, h * 0.56), full, Math.max(crown * 2.05, h * 0.56));
+                mesh.position.y = lift + crown * 0.1 - full * 0.5;
+            }
             mesh.rotation.y = b * 6.283;
         }
         mesh.castShadow = true;
@@ -1790,6 +1803,18 @@
         };
     }
 
+    /* How far out the grass is a solid mat (shaders.js, TURF_LOD): past the
+       distance where a pixel covers `far` of ground, the top layer covers
+       every one under it, so those need not be drawn. Along the ground a pixel
+       covers d² / height times its angle; half as far again for the slopes. */
+    function solidFrom(cam) {
+        if (!cam || !R.ball || !R.renderer || !R.cssH) return Infinity;
+        var h = Math.max(1, cam.position.y - R.ball.position.y + 1);
+        var px = 2 * Math.tan(cam.fov * Math.PI / 360) / (R.cssH * R.renderer.getPixelRatio());
+        var far = G3.shaders.TURF_LOD.far / px;
+        return Math.max(14, 1.5 * Math.min(far, Math.sqrt(far * h)));
+    }
+
     // How far the sun's shadow map has gone since the last repack, squared.
     function sunMoved(L) {
         if (!R.sun) return 0;
@@ -1876,7 +1901,7 @@
         //    boundaries never show as pale rectangular seams.
         var sh = R.shells, i;
         if (sh && sh.length > 24 && want > 0) {
-            var top = want - 1, sNear = prof.sNear;
+            var top = want - 1, sNear = Math.min(prof.sNear, solidFrom(cam));
             for (i = 0; i < sh.length; i++) {
                 var s = sh[i];
                 // A tour hole's strips and ghosts are put away while its live

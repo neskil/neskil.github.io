@@ -237,17 +237,18 @@
             }
         },
         {
-            id: 'low', name: 'Low punch', icon: '⎯',
+            id: 'low', name: 'Low shot', icon: '⎯',
             need: ['iron', 'iron5', 'driver', 'wood3', 'iron9', 'pitch'],
-            what: 'Under the wind or a branch: low launch, little spin, lots of run.',
-            drag: ['Picking this shot plays the ball back in your stance: the club catches the top half of it on purpose.',
-                   'Then a normal, straight drag. It comes out low and runs.'],
-            meter: 'Picking this shot plays the ball back: strike in the green.',
-            want: 'Launch under 8°, spin under 2,000 rpm, roll longer than carry.',
+            what: 'Topped on purpose: a low arc under the wind or a branch, then lots of run.',
+            drag: ['Start your swing lower: press on the “low shot” mark, about a quarter of a pull below the line.',
+                   'Then the usual: pull straight down, swipe straight up through the top.',
+                   'Start much lower and you miss the ball. Start above the line and you dig in first: a duff, short and muddy.'],
+            meter: 'Picking this shot sets a low one on the meter: strike in the green.',
+            want: 'A flight that stays low, with little spin and lots of run.',
             check: function (m) {
-                var ok = m.launch < 8 && m.spin < 2200;
-                return { ok: ok, says: ok ? 'Punched — ' + m.launch.toFixed(0) + '° launch, ran ' + (m.total - m.carry).toFixed(0) + ' m.'
-                    : 'That flew normally (' + m.launch.toFixed(0) + '°). Keep Low punch picked — the ball has to be back in the stance.' };
+                var ok = !!m.topped;
+                return { ok: ok, says: ok ? 'Low one — ' + m.launch.toFixed(0) + '° launch, ran ' + (m.total - m.carry).toFixed(0) + ' m.'
+                    : 'That flew normally (' + m.launch.toFixed(0) + '°). Start your swing lower, on the “low shot” mark.' };
             }
         },
         {

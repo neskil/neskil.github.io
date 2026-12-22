@@ -43,6 +43,7 @@
     DW.direct = direct;
     DW.trackRest = trackRest;
     DW.trackYaw = trackYaw;
+    DW.holding = holding;
     DW.turnLimits = turnLimits;
     DW.cupTurnRate = cupTurnRate;
     DW.footGround = footGround;
@@ -1885,10 +1886,10 @@
         if (!G3.director || !LC.DIRECT || !G3.longHole(hole) || !R.smooth.started || c.mode !== 'follow' || c.lock || R.bay || R.place ||
             R.fly || R.dive || R.replay || R.lap || R.drop || (hole.loops && hole.loops.length) || (hole.warps && hole.warps.length)) return false;
         var e = R.smooth.pos, l = R.smooth.target, p = q.path, o = { x: p.x[0], y: p.y[0], z: p.z[0] }, last = p.n - 1;
-        // A chip stands still and watches, as watchShort has it; a longer pitch lets go of that by degrees.
+        // Round the green it stands still and watches; a longer pitch is flown after.
         var m = hole.cup ? Math.hypot(o.x - hole.cup.x, o.z - hole.cup.z) * G3.distance.scale(hole) : Infinity;
-        var putt = q.putt && LC.PUTT_FOLLOW, near = putt ? 0 : q.putt ? 1 : m < LC.NEAR ? 1 - shortReach(hole, o) : 0;
-        var tr = G3.director.plan({ path: p, end: q.end, putt: putt, near: near, cup: hole.cup, rate: q.rate,
+        var putt = q.putt && LC.PUTT_FOLLOW, near = !putt && (q.putt || m < LC.DIRECTOR.WATCH.FROM);
+        var tr = G3.director.plan({ path: p, end: q.end, putt: putt, watch: near, cup: hole.cup, rate: q.rate,
             from: { ex: e.x, ey: e.y, ez: e.z, lx: l.x, ly: l.y, lz: l.z },
             // Lost, it is walked up to on the line it was hit, until the drop; holed, it is left where it is for the lap.
             to: q.end === 'sunk' || q.end === 'moving' ? null :
@@ -1913,6 +1914,11 @@
         T.yaw = yaw; T.yawEnd = to.yaw + T.fix.yaw; T.rest = true;
         T.seen = { yaw: trackYaw(), pitch: pitch, view: R.cam.view, dist: R.cam.dist };
         return true;
+    }
+    // Still on where a short shot finished, before the walk to it.
+    function holding() {
+        var T = R.dirMove;
+        return !!T && T.tr.hold > 0 && (R.cam.shotT || 0) < T.tr.hold;
     }
     // The aim that goes with where the camera has got round to, or null once it is there or let go of.
     function trackYaw() {

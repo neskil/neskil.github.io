@@ -338,7 +338,7 @@
 
     function addSkirt(group, hole, theme, plan) {
         if (!plan) return;
-        var pos = [], uv = [], idx = [], j, k, e, t, r, ang, ca, sa;
+        var pos = [], uv = [], idx = [], j, k, e, t, r, ang, ca, sa, foot, lake = hole.scenery && hole.scenery.lake;
 
         /* The first ring is tucked under the slab; the second is the
            shoulder, level with the edge and a little past it, and only then
@@ -357,10 +357,11 @@
             uv.push((plan.cx + ca * r) / SUR_TILE, (plan.cz + sa * r) / SUR_TILE);
             for (k = 0; k <= SKIRT_STEPS; k++) {
                 t = k / SKIRT_STEPS;
+                foot = lake && plan.cx + ca * e.r > lake.x ? lake.y - 1.5 : theme.surroundY;
                 r = e.r + SKIRT_SHOULDER + (plan.width - SKIRT_SHOULDER) * t;
                 pos.push(ca * r,
-                    theme.surroundY + SKIRT_LIP +
-                        (1 - t * t * (3 - 2 * t)) * (e.y - SKIRT_SINK - theme.surroundY),
+                    foot + SKIRT_LIP +
+                        (1 - t * t * (3 - 2 * t)) * (e.y - SKIRT_SINK - foot),
                     sa * r);
                 uv.push((plan.cx + ca * r) / SUR_TILE, (plan.cz + sa * r) / SUR_TILE);
             }
@@ -440,6 +441,16 @@
         };
         var geo = surroundGeometry(amp, flatR, cx, cz);
         if (G3.realHole && G3.realHole(hole)) tuckSurround(geo, hole, theme, cx, cz);
+        var lake = hole.scenery && hole.scenery.lake;
+        if (lake) {
+            // A lake to the west: the country goes down under it at the shore.
+            var lp = geo.attributes.position, lk, ly;
+            for (lk = 0; lk < lp.count; lk++) {
+                ly = (lake.y - 2.5 - theme.surroundY) * Math.max(0, Math.min(1, (cx + lp.getX(lk) - lake.x + 8) / 8));
+                if (ly < lp.getY(lk)) lp.setY(lk, ly);
+            }
+            geo.computeVertexNormals();
+        }
         var mesh = new THREE.Mesh(geo, mat);
         mesh.position.set(cx, theme.surroundY, cz);
         mesh.receiveShadow = true;
@@ -548,9 +559,9 @@
         return v / w;
     }
 
-    function ridgeBand(band, ridge, theme, weather, cx, cz) {
+    function ridgeBand(band, ridge, theme, weather, cx, cz, lake) {
         var peak = ridge.peak * band.k;
-        var pos = [], tint = [], idx = [], i, j, t, rr, ang, px, pz, h;
+        var pos = [], tint = [], idx = [], i, j, t, rr, ang, px, pz, h, over;
 
         for (i = 0; i <= RIDGE_RINGS; i++) {
             t = i / RIDGE_RINGS;
@@ -564,6 +575,11 @@
                 // rather than an outline.
                 h = peak * ridgeNoise((cx + px) * 0.011, (cz + pz) * 0.011, ridge.rough) *
                     Math.sin(Math.PI * t);
+                // Over a lake only the far band shows: a low shore across it.
+                if (lake) {
+                    over = Math.max(0, Math.min(1, (cx + px - lake.x) / 60));
+                    h = h * (1 - 0.8 * over) + (lake.y - (band.haze ? 0.4 : 9) - theme.surroundY) * over;
+                }
                 pos.push(px, RIDGE_SINK + h, pz);
                 tint.push(0, 0, 0);           // filled below, off the normals
             }
@@ -629,6 +645,12 @@
             out[i * 3] = col.r * lit;
             out[i * 3 + 1] = col.g * lit;
             out[i * 3 + 2] = col.b * lit;
+            // A shore across the water is blue with distance, not white.
+            if (lake && (over = Math.max(0, Math.min(0.85, (cx + pos[i * 3] - lake.x) / 60)))) {
+                out[i * 3] += (fog.r * 0.72 - out[i * 3]) * over;
+                out[i * 3 + 1] += (fog.g * 0.8 - out[i * 3 + 1]) * over;
+                out[i * 3 + 2] += (fog.b * 0.88 - out[i * 3 + 2]) * over;
+            }
         }
         geo.setAttribute('tint', new THREE.BufferAttribute(out, 3));
         geo.deleteAttribute('normal');      // baked; nothing reads it again
@@ -715,7 +737,17 @@
             }
             return wsum ? sum / wsum + plan.width + gap : round;
         }
-        var K = 18, N = 168, base = theme.surroundY - 1.5;
+        var K = 18, N = 168, base = theme.surroundY - 1.5, lake = hole.scenery && hole.scenery.lake;
+        /* By a lake (a real one, scenery.js) nothing stands in the water, and
+           the land behind is a plain with one wooded hill to the north, which
+           is Omberg over Vättern. */
+        function top(x, z, rr, foot) {
+            var h = base + rangeHeight(R, x, z, rr, foot);
+            if (!lake) return h;
+            var north = Math.max(0, (z - cz) / rr), over = Math.max(0, Math.min(1, (x - lake.x + 24) / 24));
+            h = base + (h - base) * (0.4 + 0.9 * north * north * north);
+            return h + (lake.y - 5 - h) * over;
+        }
         /* Where the mountainside is, for the woods to stand on (addWoods):
            the same function the rings are sampled from, so a fir on the
            lower slopes stands on the slope give or take the facets. Null
@@ -723,7 +755,7 @@
         G3.render.state.rangeAt = function (x, z) {
             var rr = Math.hypot(x - cx, z - cz), f0 = footAt(Math.atan2(z - cz, x - cx));
             if (rr <= f0 || rr >= f0 + depth) return null;
-            return { y: base + rangeHeight(R, x, z, rr, f0), tree: base + R.peak * (R.treeline || 0.2) };
+            return { y: top(x, z, rr, f0), tree: base + R.peak * (R.treeline || 0.2) };
         };
         var rings = [], k, j, rr, a, x, z, feet = [];
         for (j = 0; j < N; j++) feet.push(footAt(j / N * Math.PI * 2));
@@ -733,7 +765,7 @@
                 a = j / N * Math.PI * 2;
                 rr = feet[j] + depth * Math.pow(k / K, 1.25);
                 x = cx + Math.cos(a) * rr; z = cz + Math.sin(a) * rr;
-                ring.push([x, base + rangeHeight(R, x, z, rr, feet[j]), z]);
+                ring.push([x, top(x, z, rr, feet[j]), z]);
             }
             rings.push(ring);
         }
@@ -762,6 +794,7 @@
         for (k = 0; k < K; k++) {
             for (j = 0; j < N; j++) {
                 var A = rings[k][j], B = rings[k][(j + 1) % N], C2 = rings[k + 1][j], D = rings[k + 1][(j + 1) % N];
+                if (lake && Math.max(A[1], B[1], C2[1], D[1]) < lake.y - 1) continue;
                 // Wound so the face looks up (outward and round is down).
                 tri(A, B, C2);
                 tri(B, D, C2);

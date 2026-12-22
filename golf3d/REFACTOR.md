@@ -1,0 +1,165 @@
+# Rift Golf refactoring plan and progress
+
+Start with the first open item in the queue. Check recent commits and the
+working tree for overlapping work. Update the checkbox, handoff and evidence
+in this file in the same commit as each completed step. Keep completed rows
+here so later sessions can see what changed and what was measured.
+
+**Next up** — Measure tap to playable tee on a hardware GPU if available.
+On software WebGL, continue with the Landeryd water pass below.
+
+Keep course IDs, hole order, saved games, shot physics and visuals stable.
+Keep the static site runnable without a build step. Follow
+[project checks](CLAUDE.md#verification) and the [release steps](../CLAUDE.md#the-ship-loop).
+Use [PLAN.md](PLAN.md) for gameplay work and [README.md](README.md) for the
+current architecture.
+
+## 1. Startup and course loading
+
+- [x] **Dev map catalogue.** Reproduce opening Dev with only the club index
+  loaded. List every hole from metadata, fetch terrain for the selected
+  plan or game, and handle a failed download or a late response. Add a test
+  that uses the loading order from the game. The main logic suite preloads
+  the ground and misses this failure.
+- [x] **Bunker generation.** Stop sampling a candidate depth once a point
+  exceeds the slope limit. Compare the resulting pits, terrain and surface
+  query counts on identical inputs. Check a real course as well.
+- [x] **Long courses.** Extend the existing lazy course builder to the nine
+  eagerly built long courses. Confirm the picker, scores and demo can count
+  holes without building them. Measure initialization and first selection
+  separately. Check geometry and bot play on representative holes.
+- [x] **Real course transitions.** Profile successive holes at the same club.
+  Reuse unchanged ground and grass while moving the cup and rebuilding
+  hole-specific objects. Verify switching clubs, weather and quality, plus
+  disposal of old geometry.
+- [x] **Transition breakdown.** Time the green grid, life, water, scenery
+  and shader warmup separately on Sveg and Landeryd. Verify switching away
+  and back and disposal of the previous estate.
+- [x] **Putting grid.** Retain the grid with the estate. Keep the metre
+  lines through each green’s own flag, move the cup mask and reset the fade.
+  Rebuild when a pin moves.
+- [x] **Vegetation buffers.** Size each cell before expanding the props.
+  Verify the resulting attributes against the previous renderer.
+- [ ] **Hardware timing.** On a hardware GPU, measure from tapping Next
+  to the first playable frame on Sveg and Landeryd. Separate the overlay,
+  scene build, warmup and first draw. Record the device and quality.
+- [ ] **Landeryd water.** Split the water pass timing between shore geometry,
+  bank dressing and material setup. Check which inputs are shared before
+  retaining any more meshes. Verify water animation, quality changes and
+  disposal when leaving the club.
+- [ ] **Optional downloads.** Measure script bytes and time to a playable
+  hole on a direct Mini link and a normal demo launch. Investigate deferring
+  optional code only where it helps. Keep live worlds enabled by default,
+  prewarming for the Tour and the fallback for failed loads.
+
+## 2. Easier course editing
+
+- [ ] Separate shared terrain builders from course definitions. Pilot one
+  course in its own file, preserving classic script order in the game, tools,
+  test pages and editor. Compare hole data and a rendered view before moving
+  more courses in small groups.
+- [ ] Centralize course lookup and registration. Replace the chained
+  overrides of `courseById` one mode at a time. Test seeded Challenge,
+  Showcase, World Tour, Forge, Endless and old save keys.
+
+## 3. Smaller gameplay modules
+
+- [ ] Extract one independent panel at a time from `game.js`, starting with
+  the shop or Dev tools. Keep explicit open, close and cleanup functions.
+  Test reopening, equipping, pointer cancellation and returning to play.
+- [ ] Separate HUD updates and round transitions from input. Measure repeated
+  lie queries while aiming and share results within a frame where safe.
+  Check shot previews against strikes, replays and moving obstacles.
+- [ ] Separate equipment definitions from bag interaction. Preserve saved
+  equipment IDs and verify touch selection at phone width.
+
+## 4. Rendering and frame time
+
+- [ ] Record median and slow-frame times, draw calls and triangles on
+  Ashdown 2, Blossom 5, a shared estate and a live world. Record device,
+  quality, viewport and whether rendering uses a hardware GPU. Track memory
+  across repeated hole changes.
+- [ ] Use those measurements to choose the next renderer improvement. For
+  trees see [the existing detail proposal](PLAN.md#4-smaller-things-and-loose-ends).
+  Compare the same camera views and timings before changing quality defaults.
+
+## Evidence and handoff
+
+The initial experiment on 2c6cb861 measured only evaluation of `courses.js`
+in headless Chromium. Median time across three runs went from 1,878 ms to
+112 ms when nine courses were deferred. Opening Ashdown then took about
+543 ms. This shifts work to first use. Measure the current branch again
+before drawing conclusions about launch time or phone frame rate.
+
+### Bunker generation
+
+Compared with 2300c5c3 in Node 24, calls to the exported `surfaceUnder`
+during course initialization fell from 358,720 to 68,204 with the same
+20 courses built. Building Sveg separately used 14,849 calls, down from
+175,680. Hashes of serialized hole data matched for the nine long courses
+and Sveg (63 holes, skipping repeated references and private cache fields).
+`check-holes.mjs parkland:2 sveg:2` passed. Counts measure terrain work,
+not frames per second.
+
+### Deferred courses and Dev maps
+
+On Node 24 the same startup probe now built 11 courses instead of 20.
+Evaluating `courses.js` took 93 ms in one run, then 312 ms for the first
+Ashdown selection. The 63 hole hashes still matched. Focused bot and
+geometry checks passed on Ashdown 2, Blossom 5 and Tyresö 1.
+
+Listing 402 maps (228 real holes), counting stars and pars, and drawing
+a demo left all 38 deferred courses unopened. A phone-width Chromium check
+aborted the Tyresö request, retried and closed the row before the response.
+The closed row stayed unbuilt. Reopening drew the plan from the downloaded
+ground. The logic suite now lists maps before loading real terrain, then
+checks the cached entries against the playable holes.
+
+### Real course transitions
+
+On Sveg 1 → 2, the renderer used to rebuild 445 pads and their grass edges.
+Those two steps took about 1.1 s of a 2.0 s scene build in a headless
+Chromium sample at Low. The same transition reused those meshes and took
+about 0.8 s in the isolated rendering harness, with the same 1,297,211
+scene triangles. These are indicative CPU timings from different
+harnesses, excluding shader warmup and presentation. A full-page timing
+probe timed out on software WebGL.
+
+Verified mesh identity and the new cup on Sveg 1 → 2 → 3 → 1. Checked
+visible grass at the tee, cleanup on weather and course changes, and a
+rendered view of Sveg 2. The shader suite now checks reuse on the turn from
+Sveg 1 to 2. The old lawn is released when leaving the estate.
+
+### Putting grid and vegetation
+
+Sampled in headless Chromium with a 390 × 844 viewport, Low, clear weather
+and SwiftShader. The harness loaded the shader test scripts, called
+`buildHole(hole, course.theme, G3.weather.KINDS.clear, true)` in play
+order and timed each section with `performance.now()`. Times below are
+single samples in ms, before (42dbaaf5) and after. They exclude downloads,
+shader warmup, drawing and UI. Timings vary with machine load.
+
+| Transition | Scene build | Green grid | Life | Water | Scenery |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sveg 1 → 2 | 868 → 364 | 354 → <1 | 383 → 123 | 5 → 1 | 0 → 0 |
+| Sveg 2 → 3 | 1,028 → 338 | 213 → <1 | 682 → 140 | 1 → 1 | 0 → 0 |
+| Landeryd 1 → 2 | 852 → 674 | 314 → <1 | 51 → 23 | 180 → 214 | 9 → 11 |
+| Landeryd 2 → 3 | 685 → 608 | 309 → 1 | 37 → 123 | 96 → 174 | 11 → 21 |
+
+In a separate baseline run, awaiting `warmPrograms()` took 76 ms on
+Sveg 2 and 46 ms on Landeryd 2. The first grid still costs a full build.
+Each real grid vertex now carries two extra floats for the flag position.
+Neighbouring greens used to shift their lines to match the active hole.
+Their lines now stay fixed to their own pins.
+
+Checked pin alignment and hidden state on Sveg 1–3, Landeryd 1–3 and back
+to Sveg 1–2. Both previous grids were disposed. The slope check passed
+25,312 steps. The full scene timed out during image capture after returning
+to Sveg. Inspected the Sveg 2 overlay separately at 300 × 450 with no GL
+errors. The shader suite now checks grid reuse and alignment on Sveg 2.
+
+In an isolated Node 24 comparison of `G3.life.build`, hashes of geometry
+attributes matched on Sveg 2 and 3, Landeryd 2 and Ashdown 2. The harness
+stubbed grass height, inlay lift and the separate leaf instance renderer.
+Sveg 3 alone had 1,053,450 vertices. Its forest floor now writes directly
+to typed arrays, avoiding a temporary JS array per attribute and a copy.

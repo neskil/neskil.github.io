@@ -210,38 +210,52 @@ window.G3 = window.G3 || {};
     var _e = new THREE.Euler(), _s = new THREE.Vector3(), _v = new THREE.Vector3();
     var _c = new THREE.Color();
 
-    function Batch(cellSize, sway) {
+    function Batch(cellSize, sway, size) {
         this.cell = cellSize || 0;
         this.sway = !!sway;
         this.buckets = this.cell ? {} : null;
-        this.p = []; this.n = []; this.c = [];
-        if (this.sway) this.s = [];
+        this.offset = 0;
+        this.p = size ? new Float32Array(size) : [];
+        this.n = size ? new Float32Array(size) : [];
+        this.c = size ? new Float32Array(size) : [];
+        if (this.sway) this.s = size ? new Float32Array(size) : [];
     }
     /* One shape into the batch: moved, turned (yaw about y, then pitch and
        roll in its own frame) and scaled, and painted one colour. */
     Batch.prototype.add = function (geo, hex, x, y, z, sx, sy, sz, yaw, pitch, roll, sway) {
+        // A forest floor can fill millions of floats. Count the vertices
+        // in each cell first, then expand the shapes straight into the
+        // final GPU buffers in addTo. Small unpartitioned batches stay eager.
+        if (this.buckets) {
+            var ck = Math.floor(x / this.cell) + ',' + Math.floor(z / this.cell);
+            var cell = this.buckets[ck] || (this.buckets[ck] = { size: 0, shapes: [] });
+            cell.size += geo.attributes.position.count * 3;
+            cell.shapes.push([geo, hex, x, y, z, sx, sy, sz, yaw, pitch, roll, sway]);
+            return;
+        }
         _e.set(pitch || 0, yaw || 0, roll || 0, 'YXZ');
         _q.setFromEuler(_e);
         _m.compose(_v.set(x, y, z), _q, _s.set(sx, sy, sz));
         _n.getNormalMatrix(_m);
         _c.set(hex);
-        var dst = this;
-        if (this.buckets) {
-            var ck = Math.floor(x / this.cell) + ',' + Math.floor(z / this.cell);
-            dst = this.buckets[ck] || (this.buckets[ck] = this.sway ? { p: [], n: [], c: [], s: [] } : { p: [], n: [], c: [] });
-        }
+        var j = this.offset;
         var pa = geo.attributes.position, na = geo.attributes.normal, ca = geo.attributes.color, i;
         var swX = sway ? sway.x : x, swZ = sway ? sway.z : z, swY0 = sway ? sway.y0 : y;
         var swK = sway && sway.k !== undefined ? sway.k : 1;
         for (i = 0; i < pa.count; i++) {
             _v.fromBufferAttribute(pa, i).applyMatrix4(_m);
-            dst.p.push(_v.x, _v.y, _v.z);
-            if (this.sway) dst.s.push(swX, swZ, Math.max(0, _v.y - swY0) * swK);
+            this.p[j] = _v.x; this.p[j + 1] = _v.y; this.p[j + 2] = _v.z;
+            if (this.sway) {
+                this.s[j] = swX; this.s[j + 1] = swZ; this.s[j + 2] = Math.max(0, _v.y - swY0) * swK;
+            }
             _v.fromBufferAttribute(na, i).applyMatrix3(_n).normalize();
-            dst.n.push(_v.x, _v.y, _v.z);
-            if (ca) dst.c.push(_c.r * ca.getX(i), _c.g * ca.getY(i), _c.b * ca.getZ(i));
-            else dst.c.push(_c.r, _c.g, _c.b);
+            this.n[j] = _v.x; this.n[j + 1] = _v.y; this.n[j + 2] = _v.z;
+            this.c[j] = ca ? _c.r * ca.getX(i) : _c.r;
+            this.c[j + 1] = ca ? _c.g * ca.getY(i) : _c.g;
+            this.c[j + 2] = ca ? _c.b * ca.getZ(i) : _c.b;
+            j += 3;
         }
+        this.offset = j;
     };
     /* `glow` makes it unlit — lava, neon, a lamp — which is a material that
        ignores the sun rather than a brighter colour: a lit orange in shadow is
@@ -280,15 +294,17 @@ window.G3 = window.G3 || {};
             group.add(m);
             return;
         }
-        var ck, sub, sg, sm;
+        var ck, cell, sub, sg, sm, i;
         for (ck in this.buckets) {
-            sub = this.buckets[ck];
-            if (!sub.p.length) continue;
+            cell = this.buckets[ck];
+            if (!cell.size) continue;
+            sub = new Batch(0, this.sway, cell.size);
+            for (i = 0; i < cell.shapes.length; i++) sub.add.apply(sub, cell.shapes[i]);
             sg = new THREE.BufferGeometry();
-            sg.setAttribute('position', new THREE.Float32BufferAttribute(sub.p, 3));
-            sg.setAttribute('normal', new THREE.Float32BufferAttribute(sub.n, 3));
-            sg.setAttribute('color', new THREE.Float32BufferAttribute(sub.c, 3));
-            if (this.sway) sg.setAttribute('aSway', new THREE.Float32BufferAttribute(sub.s, 3));
+            sg.setAttribute('position', new THREE.BufferAttribute(sub.p, 3));
+            sg.setAttribute('normal', new THREE.BufferAttribute(sub.n, 3));
+            sg.setAttribute('color', new THREE.BufferAttribute(sub.c, 3));
+            if (this.sway) sg.setAttribute('aSway', new THREE.BufferAttribute(sub.s, 3));
             sg.computeBoundingSphere();
             sm = new THREE.Mesh(sg, mat);
             sm.castShadow = cs;
@@ -302,6 +318,8 @@ window.G3 = window.G3 || {};
     /* ── the dressing ──────────────────────────────────────────────────── */
 
     function groundAt(hole, x, z) {
+        // Nothing wild grows up through a farmer's crop.
+        if (hole.outFields && P.inField(hole.outFields, x, z)) return null;
         var g = P.surfaceTop(hole, x, z);
         return g ? g : null;
     }
@@ -445,6 +463,15 @@ window.G3 = window.G3 || {};
             b.add(T.post, 0x81201c, it.x, g.y + 0.035, it.z, 0.077, 0.068, 0.077);
             b.add(T.ball, 0xe03226, it.x, g.y + 0.069, it.z, 0.078, 0.057, 0.078);
             b.add(T.post, 0xb6241b, it.x, g.y + 0.078, it.z, 0.080, 0.009, 0.080);
+            return;
+        }
+        if (hole.scenery && /^(landeryd|vesterby)/.test((hole.estate && hole.estate.course) || '')) {
+            // Landeryd's: a low dark plate, bent down the middle, with the
+            // club's white mark and a yellow bar for the tee.
+            var ly = it.at ? Math.atan2(it.at.ux, it.at.uz) : Math.atan2(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z);
+            b.add(T.box, 0x141b2b, it.x, g.y + 0.09, it.z, 0.13, 0.17, 0.03, ly, -0.15);
+            b.add(T.box, 0xe9e7df, it.x - Math.sin(ly) * 0.017, g.y + 0.115, it.z - Math.cos(ly) * 0.017, 0.03, 0.07, 0.012, ly, -0.15);
+            b.add(T.box, 0xd9a92c, it.x - Math.sin(ly) * 0.019, g.y + 0.045, it.z - Math.cos(ly) * 0.019, 0.1, 0.018, 0.012, ly, -0.15);
             return;
         }
         if (it.variant === 4) {

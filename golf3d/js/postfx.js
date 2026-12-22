@@ -717,7 +717,17 @@
         FX.b2 = target(qw, qh);
     }
 
-    function renderToRT(scene, camera) {
+    /* A tablet's chip draws in small tiles and copies each one out when the
+       pass ends: here four samples a pixel of colour and of depth, more than
+       a hundred megabytes a frame on an iPad, none of it read again once the
+       samples are averaged. Saying so (invalidateFramebuffer) lets the chip
+       skip the copying. */
+    function drop(gl, what) {
+        if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER, [what]);
+    }
+
+    // `more`: another pass draws over this one, so its samples are kept.
+    function renderToRT(scene, camera, more) {
         var rt = FX.rt, r = FX.renderer;
         // Bind while depthBuffer/stencilBuffer are still true so first-use
         // setupRenderTarget allocates the 24-bit MSAA DEPTH24_STENCIL8 buffer.
@@ -726,15 +736,24 @@
         // MSAA D24S8 falls back to a CPU staging copy in ANGLE D3D11
         // (Blit11::CopyDepthStencil) even though postfx never reads depth.
         r.setRenderTarget(rt);
-        var hadDepth = rt.depthBuffer, hadStencil = rt.stencilBuffer;
-        if (rt.isWebGLMultisampleRenderTarget) {
-            rt.depthBuffer = false;
-            rt.stencilBuffer = false;
+        if (!rt.isWebGLMultisampleRenderTarget) {
+            r.render(scene, camera);
+            return;
         }
+        var gl = r.getContext(), hadDepth = rt.depthBuffer, hadStencil = rt.stencilBuffer;
+        rt.stencilBuffer = false;
+        /* r128 asks for this flag at one moment in a frame, when everything
+           is drawn and the samples are about to be averaged, which is when
+           the depth has to be let go of; there is no other way in there. */
+        Object.defineProperty(rt, 'depthBuffer', {
+            configurable: true, enumerable: true,
+            get: function () { drop(gl, gl.DEPTH_STENCIL_ATTACHMENT); return false; }
+        });
         try {
             r.render(scene, camera);
+            if (!more) drop(gl, gl.COLOR_ATTACHMENT0);
         } finally {
-            rt.depthBuffer = hadDepth;
+            Object.defineProperty(rt, 'depthBuffer', { configurable: true, enumerable: true, writable: true, value: hadDepth });
             rt.stencilBuffer = hadStencil;
         }
     }
@@ -742,7 +761,7 @@
     function draw(mat, to) {
         FX.quad.material = mat;
         if (to && to === FX.rt) {
-            renderToRT(FX.scene, FX.camera);
+            renderToRT(FX.scene, FX.camera, true);
             return;
         }
         FX.renderer.setRenderTarget(to || null);
@@ -1048,7 +1067,7 @@
         if (front.lights) front.lights('course');
         r.setRenderTarget(FX.rt);
         r.clear();
-        renderToRT(scene, camera);
+        renderToRT(scene, camera, true);
         // Half size, then quarter, blurred wide at each: a soft gaussian of
         // the whole course for the price of six small passes.
         FX.uBlur.tDiffuse.value = FX.rt.texture;

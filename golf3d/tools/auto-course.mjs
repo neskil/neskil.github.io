@@ -113,7 +113,9 @@ if (!clubId) { console.error('usage: auto-course.mjs <club> [--work DIR] [--repo
 const R = CLUBS[clubId];
 // A recipe with a `photo` has been laid over Lantmäteriet's aerial photo
 // (REAL-COURSES.md §8 → "Lining OSM up with the photo"): `shift` moves what
-// belongs to a hole, `tee` its tee, `skip` drops a way the photo has not got.
+// belongs to a hole, `tee` its tee, `skip` drops a way the photo has not got,
+// `lane` keeps the first so many metres of a hole's line free of trees,
+// `level` lays every pond full.
 // It also gets what the first clubs did without, and keep doing without so
 // they still bake as they were: areas centred on their middle, the river,
 // and trees chosen by how near play they stand.
@@ -306,12 +308,14 @@ if (REFINED) osm.rels.filter((q) => q.tags.natural === 'water').forEach((q) => {
 });
 lakes.forEach((l) => bigWater('way ' + l.w.id, [l.p], []));
 function bigWater(name, rings, isles) {
-    const inside = (p) => p[0] > FADE + 2 && p[0] < W - FADE - 2 && p[1] > FADE + 2 && p[1] < H - FADE - 2;
+    // A lake to the west (`openWest`) runs to the ground's own edge, and off it.
+    const far = R.openWest ? W : W - FADE - 2, lo = R.openWest ? 0 : FADE + 2, hi = R.openWest ? H : H - FADE - 2;
+    const inside = (p) => p[0] > FADE + 2 && p[0] < far && p[1] > lo && p[1] < hi;
     const lobes = [];
     rings.forEach((p) => {
         if (!p.some(inside)) return;
         const cand = [];
-        for (let z = FADE + 2; z <= H - FADE - 2; z += 0.8) for (let x = FADE + 2; x <= W - FADE - 2; x += 0.8) {
+        for (let z = lo; z <= hi; z += 0.8) for (let x = FADE + 2; x <= far; x += 0.8) {
             if (!inPoly(x, z, p) || isles.some((k) => inPoly(x, z, k))) continue;
             const d = Math.min(edgeDist(x, z, p), ...isles.map((k) => edgeDist(x, z, k)));
             if (d > 1) cand.push([x, z, d]);
@@ -330,7 +334,9 @@ function bigWater(name, rings, isles) {
     const tiles = new Set();
     lobes.forEach((l) => {
         for (let a = Math.floor((l[0] - l[2] - 1.5 * STEP) / REACH); a <= Math.floor((l[0] + l[2] + 1.5 * STEP) / REACH); a++)
-            for (let b = Math.floor((l[1] - l[2] - 1.5 * STEP) / REACH); b <= Math.floor((l[1] + l[2] + 1.5 * STEP) / REACH); b++) tiles.add(a + ',' + b);
+            for (let b = Math.floor((l[1] - l[2] - 1.5 * STEP) / REACH); b <= Math.floor((l[1] + l[2] + 1.5 * STEP) / REACH); b++) {
+            if (!R.openWest || (a * REACH < W && b * REACH < H && a >= 0 && b >= 0)) tiles.add(a + ',' + b);
+        }
     });
     ponds.push(lobes);
     rivers.push({ lobes, tiles: [...tiles].map((k) => k.split(',').map((v) => v * REACH)) });
@@ -542,17 +548,63 @@ rivers.forEach((q) => {
     q.lobes.forEach((l) => { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, x = l[0] + Math.cos(a) * (l[2] + 1), z = l[1] + Math.sin(a) * (l[2] + 1); if (!q.lobes.some((m) => Math.hypot(m[0] - x, m[1] - z) < m[2] + 0.5)) banks.push(at(x, z)); } });
     banks.sort((a, b) => a - b);
     const L = q.level = banks[Math.floor(banks.length / 4)];
+    // By an open lake no land lies under the water, tile or no tile.
+    const shoreX = Math.min(...q.tiles.map((b) => b[0])) - 2 * STEP;
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const x = i * STEP, z = j * STEP, k = j * nx + i;
         if (q.lobes.some((l) => Math.hypot(x - l[0], z - l[1]) < l[2])) h[k] = L - RIVER_DEEP;
-        else if (q.tiles.some((b) => x > b[0] - STEP && x < b[0] + REACH + STEP && z > b[1] - STEP && z < b[1] + REACH + STEP)) h[k] = Math.max(h[k], L);
+        else if ((R.openWest && x > shoreX) || q.tiles.some((b) => x > b[0] - STEP && x < b[0] + REACH + STEP && z > b[1] - STEP && z < b[1] + REACH + STEP)) h[k] = Math.max(h[k], L);
     }
     console.log(`  river level ${r2(L)}`);
 });
+// `photo.level`: every pond laid full. The game draws a pond as one box of
+// water, at the lowest ground round the box, so a pond on a slope sank into
+// its bowl: Äppelgården's kidney was three puddles and 18's moat was dry. Here
+// the pond lies at the low quarter of its banks, and ground in and round its
+// box that is lower is raised to hold it, as the real one's dam does.
+const boxes = [];
+if (PHOTO.level) {
+    const at = (x, z) => h[Math.round(z / STEP) * nx + Math.round(x / STEP)];
+    ponds.filter((p) => !rivers.some((q) => q.lobes === p)).forEach((p) => {
+        const banks = [];
+        p.forEach((l) => { for (let k = 0; k < 8; k++) {
+            const a = k * Math.PI / 4, x = l[0] + Math.cos(a) * (l[2] + 0.7), z = l[1] + Math.sin(a) * (l[2] + 0.7);
+            if (!p.some((m) => Math.hypot(m[0] - x, m[1] - z) < m[2] + 0.4)) banks.push(at(x, z));
+        } });
+        banks.sort((a, b) => a - b);
+        const side = (i, s) => s * Math.max(...p.map((l) => s * l[i] + l[2]));
+        boxes.push({ p, y: banks[Math.floor(banks.length / 4)], x0: side(0, -1), x1: side(0, 1), z0: side(1, -1), z1: side(1, 1) });
+    });
+    // Two that run into each other are baked as one: the game carves them in
+    // turn, and the second would take its level from the first one's bed.
+    for (let a = 0; a < boxes.length; a++) for (let b = boxes.length - 1; b > a; b--) {
+        const A = boxes[a], B = boxes[b];
+        if (!A.p.some((l) => B.p.some((m) => Math.hypot(l[0] - m[0], l[1] - m[1]) < l[2] + m[2]))) continue;
+        boxes[a] = { p: A.p.concat(B.p), y: Math.min(A.y, B.y), x0: Math.min(A.x0, B.x0), x1: Math.max(A.x1, B.x1), z0: Math.min(A.z0, B.z0), z1: Math.max(A.z1, B.z1) };
+        boxes.splice(b, 1); b = boxes.length;
+    }
+    ponds.splice(0, ponds.length, ...rivers.map((q) => q.lobes), ...boxes.map((b) => b.p));
+    const DAM = 0.3;            // the fall of the raised ground outside the box
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const x = i * STEP, z = j * STEP, k = j * nx + i;
+        if (pin[k]) continue;
+        for (const b of boxes) {
+            const out = Math.hypot(Math.max(0, b.x0 - x, x - b.x1), Math.max(0, b.z0 - z, z - b.z1));
+            if (b.p.some((l) => Math.hypot(x - l[0], z - l[1]) < l[2] + 0.3)) h[k] = b.y;
+            else if (!boxes.some((c) => c.p.some((l) => Math.hypot(x - l[0], z - l[1]) < l[2] + 0.3))) h[k] = Math.max(h[k], b.y - Math.max(0, out - STEP) * DAM);
+        }
+    }
+    boxes.forEach((b) => console.log(`  pond at ${r2(b.x0)}, ${r2(b.z0)} level ${r2(b.y)}`));
+}
 // The border eased to zero over FADE units.
 for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const d = Math.min(i, j, nx - 1 - i, nz - 1 - j) * STEP;
-    if (d < FADE) h[j * nx + i] *= sstep(d / FADE);
+    // x grows to the west: a lake there runs on to the horizon (openWest).
+    const d = Math.min(i, j, R.openWest ? Infinity : nx - 1 - i, nz - 1 - j) * STEP;
+    if (d >= FADE) continue;
+    // …nor is it dammed where it leaves the ground north and south.
+    let wet = 0;
+    if (R.openWest) for (const q of rivers) for (const l of q.lobes) wet = Math.max(wet, 1 - (Math.hypot(i * STEP - l[0], j * STEP - l[1]) - l[2]) / 6);
+    h[j * nx + i] *= Math.max(sstep(d / FADE), Math.min(1, wet));
 }
 
 /* A bunker on a bank its sand cannot hold slides off it. The graded ground
@@ -633,10 +685,18 @@ if (REFINED) {
     // In bands of two units, tallest first within each.
     tops.sort((a, b) => Math.floor(a[3] / 2) - Math.floor(b[3] / 2) || b[2] - a[2]);
 }
+const LANE = 1.5;            // units either side of the line
+const laneEnd = (hl) => {
+    const [a, b] = hl.line, k = PHOTO.lane[hl.n] / LONG_M / Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+};
 const clearOf = (x, z) => {
     if (fairways.some((d) => Math.hypot(x - d[0], z - d[1]) < d[2] + 0.5)) return false;
     if (bunkers.some((b) => Math.hypot((x - b[1]) / (b[3] + 0.6), (z - b[2]) / (b[4] + 0.6)) < 1)) return false;
     if (ponds.some((p) => p.some((l) => Math.hypot(x - l[0], z - l[1]) < l[2] + 0.6))) return false;
+    // `photo.lane`: a tee cut into a wood. The laser sees crowns closing over
+    // the cut and would plant trunks in it.
+    if (holes.some((hl) => PHOTO.lane && PHOTO.lane[hl.n] && segDist(x, z, hl.tee, laneEnd(hl)) < LANE)) return false;
     return holes.every((hl) => Math.hypot((x - hl.green[0]) / (hl.green[2] + 2), (z - hl.green[1]) / (hl.green[3] + 2)) > 1 &&
         Math.hypot(x - hl.tee[0], z - hl.tee[1]) > hl.teeR + 1.4);
 };
@@ -728,6 +788,7 @@ for (let j = 0; j < dnz; j++) for (let i = 0; i < dnx; i++) {
         w *= sstep(out / 1.5);
     }
     if (w > 0 && rivers.some((q) => q.lobes.some((l) => Math.hypot(x - l[0], z - l[1]) < l[2] + 2))) w = 0;
+    if (w > 0 && boxes.some((b) => x > b.x0 - 2 && x < b.x1 + 2 && z > b.z0 - 2 && z < b.z1 + 2)) w = 0;
     if (w <= 0) continue;
     let sc = 0;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
@@ -746,7 +807,7 @@ const payload = {
     frame: { e: Math.round(E_REF), n: Math.round(N_REF), m: LONG_M },
     holes: holes.map((hl, i) => ({ n: hl.n, par: hl.par, m: hl.metres, tee: hl.tee, teeR: hl.teeR, green: hl.green, blurb: blurb(hl, i) })),
     fairways, bunkers, ponds: ponds.filter((p) => !rivers.some((q) => q.lobes === p)), streams,
-    ...(rivers.length ? { rivers: rivers.map((q) => ({ y: r2(q.level), d: REACH, tiles: q.tiles })) } : {}),
+    ...(rivers.length ? { rivers: rivers.map((q) => ({ y: r2(q.level), d: REACH, tiles: q.tiles, ...(R.openWest ? { lake: true } : {}) })) } : {}),
     trees, turbines: turbines.map((t) => t.slice(0, 4)),
     fence: [{ x: FADE / 2, z: FADE / 2, w: r2(W - FADE), d: r2(H - FADE) }],
     hb64: Buffer.from(hU16.buffer).toString('base64'),
@@ -801,3 +862,5 @@ if (REPORT) {
     console.log(`  relief ${r2(mn)} … ${r2(mx)} units (${r2((mx - mn) * LONG_M / EXAG)} m true)`);
 }
 if (!DRY) { writeFileSync(outPath, text); console.log(`wrote ${outPath} (${(text.length / 1024).toFixed(0)} KB)`); }
+// Paths, railway, fields and buildings (bake-scenery.mjs), for a recipe that asks.
+if (!DRY && R.scenery) execFileSync('node', [join(HERE, 'bake-scenery.mjs'), clubId], { stdio: 'inherit' });

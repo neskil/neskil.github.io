@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.451.0';
+G3.VERSION = '1.458.1';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -288,8 +288,7 @@ G3.CONFIG = {
        metres and the run the club already had, so no club's finishing spot
        moved. They are solved, not drawn, which is why they fall again past
        the 7 iron: a 45° face already launches the ball at the sky and needs
-       less help getting there than a 22° one. A topped shot is struck
-       without spin and gets none. */
+       less help getting there than a 22° one. A topped shot gets none. */
     /* [38, 1.75] and [52, 0.9046] are pins, not clubs: they are what the
        checker and the sand wedge read between 32/45 and 45/58, so a point added
        between them moves neither. [44, 1.0] is mini golf's Gap Wedge
@@ -466,7 +465,34 @@ G3.CONFIG = {
             DUFF: 0.5, DUFF_POWER: [0.12, 0.25], DUFF_YAW: 6 * Math.PI / 180,
             SHANK_POWER: [0.15, 0.3], SHANK_YAW: [35 * Math.PI / 180, 65 * Math.PI / 180], SHANK_RIGHT: 0.75
         },
+        /* A loop or a kink in an otherwise swing-sized swipe (swing.js
+           `swipeKink`; the owner, on one that looped, doubled back and still
+           read "Fade", line green, 99%: "How is that not a bad shot?"). The
+           path is first straightened to within WOBBLE of its depth (WOBBLE_PX
+           at least), so a thumb's shake is not in it, then every turn is
+           added up. Up to FREE more than the one turn a swing has costs
+           nothing: a round pull or a bowed shape stays under it. Over SPAN
+           past that it takes up to LOSS of the shot and multiplies any miss
+           by up to 1 + AMP, and at the end of SPAN it was no swing at all
+           (`swipeJunk`). EASY is the share of it Easy strike counts. */
+        KINK: { WOBBLE: 0.08, WOBBLE_PX: 14, FREE: 150 * Math.PI / 180, SPAN: 170 * Math.PI / 180,
+                LOSS: 0.45, AMP: 0.8, EASY: 0.5 },
         TURN_PX: 14,
+        /* Where the swing starts, against the strike line, as a share of a
+           full swing's pull (swing.js `swipeContact`; the owner: "if you
+           start your swing line 25% below the target start area, then you
+           would top your ball and do a lower arch … if you start at 50%
+           you'd miss the ball completely. And if you start 25% [above] you
+           duff and throw mud in the air"). Within CLEAN either side is an
+           ordinary strike; out to MISS it is topped (below) or duffed
+           (above); past that it misses. REACH is how far over the line a
+           press can still turn into a swing. DUFF is the share of the shot
+           a duff keeps, at the near edge of its zone and at the far one. */
+        CONTACT: { CLEAN: 0.15, MISS: 0.38, REACH: 0.62, DUFF: [0.5, 0.25] },
+        /* The golfer's swing plane, off the slant of the pull (swing.js
+           `swipePlane`): straight up to DEAD, all the way flat or steep at
+           FULL; a pull is taken as at least MIN_PX long. */
+        PLANE: { DEAD: 4 * Math.PI / 180, FULL: 22 * Math.PI / 180, MIN_PX: 60 },
         /* Past a full swing a bad swipe costs more than its share: every
            consequence — the push or pull, the bend, the weight — is
            multiplied by 1 + OVER_MULT × the overdraw, so the top of the bar
@@ -570,7 +596,8 @@ G3.CONFIG = {
        a half-swing is never asked for a corkscrew. FADE_BITE is the backspin a
        fade lands with on top of the club's own; BACKSPIN is what the backspin
        shot adds. A topped shot launches at TOPPED_LOFT of the club's loft and
-       TOPPED_POWER of its power.
+       TOPPED_POWER of its power, with TOPPED_LIFT of its lift in the long
+       game's air (TOPPED_REAL: the share of the launch on a real course).
 
        GATE is how hard the strike is for a shape asked for inside a full swing,
        on the same 0..1 scale as the overdraw. The misses: MISS_TURN is how much
@@ -588,8 +615,11 @@ G3.CONFIG = {
         SPIN_MAX: 2.4,
         FADE_BITE: 0.25,
         BACKSPIN: 0.55,
-        TOPPED_LOFT: 0.35,
-        TOPPED_POWER: 0.88,
+        // 0.35, 0.88 and no lift until the owner asked for "a lower arch" that "makes a pitch fly longer": it skidded.
+        TOPPED_LOFT: 0.5,
+        TOPPED_POWER: 1.08,
+        TOPPED_REAL: 0.75,       // the share of a real course's launch, which is already about half a wedge's loft
+        TOPPED_LIFT: 0.6,        // of the club's own lift, in the long game's air
         GATE: 0.45,
         MISS_TURN: 1.1,
         MISS_POWER: 0.15
@@ -1453,6 +1483,10 @@ G3.CONFIG = {
     FLY_KEY: 'loftLinks.flyover',
     // The golfer on the real courses: '0' is off, anything else is on (game.js `toggleGolfer`).
     GOLFER_KEY: 'loftLinks.golfer',
+    /* Which of the two golfers: the order this device dealt them in, 'mf' or
+       'fm' (left, then right), and the one picked, A or B, as 'fm:B'. Nothing after
+       the colon is a player who has not been asked (game.js `askGolfer`). */
+    GOLFER_TYPE_KEY: 'loftLinks.golferType',
     /* Green slope/incline lines: on by default so players can read breaks on
        greens, remembered in localStorage when toggled off ('0') or on ('1'). */
     GRID_KEY: 'loftLinks.greenGrid',
@@ -1469,6 +1503,8 @@ G3.CONFIG = {
     TUTOR_KEY: 'loftLinks.tutorial',
     // "off" once somebody has pressed No more tips on a swing tip (game.js).
     TIPS_KEY: 'loftLinks.swingTips',
+    // Which shaping lessons Hoodoo Bend has given (game.js "the shaping lesson").
+    SHAPING_KEY: 'loftLinks.shaping',
     /* Dev mode ('1' or absent), switched with ?dev=1 and ?dev=0 and kept.
        It shows the swing styles other than the touch swing (game.js "swing
        styles"); a round struck with one of them is not recorded. */
@@ -1612,12 +1648,12 @@ G3.CONFIG = {
        starts on the second rung — the resolution worlds had before v1.169 —
        and a desktop on the first; the frame rate moves them from there. */
     QUALITY_AUTO: [
-        { k: 0.88, maxW: 1440, dpr: 2,    mp: 3.2, bloom: true,  shells: 6, blades: 9500,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { k: 0.74, maxW: 1240, dpr: 2,    mp: 2.6, bloom: true,  shells: 6, blades: 7000,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { k: 0.64, maxW: 1000, dpr: 1.6,  mp: 2.0, bloom: true,  shells: 5, blades: 5000,  shadow: 1536, shadowSoft: 0.9, ssao: 0 },
-        { k: 0.54, maxW: 820,  dpr: 1.35, mp: 1.6, bloom: false, shells: 4, blades: 3400,  shadow: 1024, shadowSoft: 0.8, ssao: 0 },
-        { k: 0.45, maxW: 660,  dpr: 1.15, mp: 1.3, bloom: false, shells: 3, blades: 2200,  shadow: 1024, shadowSoft: 0.7, ssao: 0 },
-        { k: 0.36, maxW: 520,  dpr: 1,    mp: 1.0, bloom: false, shells: 2, blades: 1400,  shadow: 1024, shadowSoft: 0.6, ssao: 0, cloth: false }
+        { label: 'Extreme', k: 0.88, maxW: 1440, dpr: 2,    mp: 2.8, bloom: true,  shells: 6, blades: 9500, shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { label: 'Ultra',   k: 0.74, maxW: 1240, dpr: 2,    mp: 2.1, bloom: true,  shells: 6, blades: 7000, shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { label: 'High',    k: 0.64, maxW: 1000, dpr: 1.6,  mp: 1.7, bloom: true,  shells: 5, blades: 5000, shadow: 1536, shadowSoft: 0.9, ssao: 0 },
+        { label: 'Medium',  k: 0.54, maxW: 820,  dpr: 1.35, mp: 1.4, bloom: false, shells: 4, blades: 3400, shadow: 1024, shadowSoft: 0.8, ssao: 0 },
+        { label: 'Low',     k: 0.45, maxW: 660,  dpr: 1.15, mp: 1.2, bloom: false, shells: 3, blades: 2200, shadow: 1024, shadowSoft: 0.7, ssao: 0 },
+        { label: 'Potato',  k: 0.36, maxW: 520,  dpr: 1,    mp: 1.0, bloom: false, shells: 2, blades: 1400, shadow: 1024, shadowSoft: 0.6, ssao: 0, cloth: false }
     ],
     QUALITY_TIERS: {
         auto:   { label: 'Auto',   liveK: 0.85, liveMaxW: 1600, dprCap: 2.0, shells: 6, blades: 9500,  fxTier: null, worldBloom: true,  depthScale: 0.5, shadowEvery: 2, ssao: 0,    says: 'Follows the frame rate: steps resolution, sharpness, bloom, grass, shadow detail and finally the cloth flag down when it drops and back up when there is room.' },
@@ -1791,13 +1827,19 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    over the ball. TURN and PUTT_TURN are how long the way round to the next
    shot takes for none at all and for a half turn, WALK the least for coming
    in after a flight, SETTLE the least after the ball has stopped, PASS
-   the beat before turning from a ball that has gone by the cup. CUP is how
-   far a chip's look leans to the cup, FRAME how near the edge of the
+   the beat before turning from a putt that has gone by the cup. FRAME how near the edge of the
    picture (1) the ball may get before the camera makes room, WIDE the lens
-   opening in degrees, RISE how gently it climbs over a bank. */
+   opening in degrees, RISE how gently it climbs over a bank.
+   WATCH is a shot from inside FROM metres of the flag, watched standing
+   still: VIEW smooths the turn of the head, CREEP is how far the eye drifts
+   forward meanwhile (a share of the shot, and at most of its own distance
+   behind the ball), HOLD the beat on where it finished, WALK how long the
+   way round to the next address then takes for no turn and for a half turn,
+   and IN the share of that spent coming in to the ball. */
 G3.CONFIG.LONG_CAM.DIRECTOR = { CALM: 1, MOVE: 0.3, VIEW: 0.42, PUTT_MOVE: 0.12, BACK: 0.5, PUTT_BACK: 0.25, FAR: 14, TILT: [0.14, 0.28], BEND: 0.7,
-    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [1.1, 2.8], PUTT_TURN: [0.7, 1.7], WALK: 2.2, SETTLE: 0.5, PASS: 0.2, CUP: 0.45, FRAME: 0.7,
-    PASSES: 8, WIDE: 4, RISE: 0.6 };
+    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [1.1, 2.8], PUTT_TURN: [0.7, 1.7], WALK: 2.2, SETTLE: 0.5, PASS: 0.2, FRAME: 0.7,
+    PASSES: 8, WIDE: 4, RISE: 0.6,
+    WATCH: { FROM: 50, VIEW: 0.3, CREEP: [0.15, 0.25], HOLD: 0.6, WALK: [1.5, 3.2], IN: 0.8 } };
 /* The Default flight camera (render.js → flightCam). Pairs are [driver, lob
    wedge], read off the launch angle between ANGLE[0] and ANGLE[1] radians.
    W the eye's spring; FF how much of the seat's speed it is told, from the
@@ -2106,13 +2148,15 @@ G3.SIZES = (function (C) {
             ballR: function () { return C.BALL_R; },
             holeR: function () { return C.HOLE_R; },
             cupDepth: function () { return C.CUP_DEPTH; },
-            playback: function () { return C.MINI_PLAYBACK; }
+            playback: function () { return C.MINI_PLAYBACK; },
+            water: 0.7
         }),
         long: drawn('long', {
             ballR: function () { return C.BALL_R * C.LONG_BALL.BALL; },
             holeR: function () { return C.HOLE_R * C.LONG_BALL.CUP; },
             cupDepth: function () { return C.CUP_DEPTH * C.LONG_BALL.CUP; },
-            playback: function () { return C.LONG_PLAYBACK; }
+            playback: function () { return C.LONG_PLAYBACK; },
+            water: 0.4
         }),
         // Home Turf: life size, LONG_M metres to the unit.
         real: row('real', {
@@ -2120,6 +2164,11 @@ G3.SIZES = (function (C) {
             holeR: function () { return C.REAL_M.CUP / C.LONG_M; },
             cupDepth: function () { return C.REAL_M.DEPTH / C.LONG_M; },
             playback: function () { return C.REAL_PLAYBACK; },
+            /* How fast the water's clock runs (render.js → waterClock). The
+               waves are drawn in units, so at LONG_M metres to the unit they
+               are 5.5 times longer than on a lane and roll at 1/sqrt(5.5) of
+               the pace; a burn at the old clock ran at four metres a second. */
+            water: 0.35,
             fx: function () { return C.GROUND_FX.REAL || 1; },
             ballLook: 1.4,
             stop: function () { return C.REAL_STOP_SPEED; },

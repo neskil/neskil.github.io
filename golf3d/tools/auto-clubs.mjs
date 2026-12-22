@@ -33,6 +33,7 @@ export const CLUBS = {
         region: 'Skåne',
         flag: { cloth: '#2d6a4f', ink: '#f6f1e1', accent: '#e9c46a', motif: 'pennant' },
         theme: 'skane',
+        quality: 2,
         south: true,
         exag: 1.5,
         bbox: [12.74, 56.39, 12.84, 56.44],
@@ -41,11 +42,23 @@ export const CLUBS = {
         holes: [1155069172, 1155071842, 1568932524, 1568932525, 1568932526, 1568932527,
             1568932528, 1568932529, 1568932530, 1568932531, 1568932532, 1568932533,
             1568932534, 1568932535, 1568932536, 1568932537, 1568932538, 1568932539],
+        // Off the 2026-04-23 flight: each hole's shift is what its own sand
+        // says, and the tees are the card's yellow ones. OSM has the second's
+        // fairway as a tee; that and two bunkers are traced (trace-kit/bastad).
+        trace: 'bastad',
+        photo: {
+            shift: { 1: [2.1, -2.8], 2: [0.8, -1], 3: [1.2, -1.5], 4: [0.1, -0.7], 5: [0.6, -1.3], 6: [1.8, -1.3],
+                7: [0.2, 0.8], 8: [1.4, -1.1], 9: [1.9, -3.3], 10: [1, -0.8], 11: [1.5, -2.1], 12: [2.4, -3.1],
+                13: [0, 1.8], 14: [1.8, -1.9], 15: [1.6, -2.9], 16: [1.6, -2.8], 17: [-0.8, 0], 18: [1, -3.5] },
+            tee: { 1: [-37, -26], 2: [55, 69], 4: [0, 2], 7: [24, -20], 8: [5, -4], 10: [-6, -5], 11: [-4, -14], 12: [-15, -10], 18: [1, -51] },
+            lane: { 18: 90 },
+            skip: [1155071834, 1569523769]      // that tee, and a bunker by 12 that is grass now
+        },
         courses: [
             { id: 'bastad', name: 'Båstad Gamla Front 9', holes: [1, 9],
-              blurb: 'Holes 1–9 of Gamla banan at Båstads GK, built by the course pipeline from the club\'s holes on OpenStreetMap and Lantmäteriet\'s laser scan of the ground.' },
+              blurb: 'Holes 1–9 of Gamla banan at Båstads GK: the old course at Boarp, from the windmill over the road and back along the ridge.' },
             { id: 'bastad-back', name: 'Båstad Gamla Back 9', holes: [10, 18],
-              blurb: 'Holes 10–18 of Gamla banan at Båstads GK, on the same scanned ground as the front nine. Built by the course pipeline; nothing moved by hand yet.' }
+              blurb: 'Holes 10–18 of Gamla banan at Båstads GK: long rows between the trees, and a par 5 out of the wood to finish by the windmill.' }
         ]
     },
     falsterbo: {
@@ -55,9 +68,18 @@ export const CLUBS = {
         region: 'Skåne',
         flag: { cloth: '#c8102e', ink: '#ffffff', accent: '#ffffff', motif: 'waves' },
         theme: 'falsterbo',
+        quality: 2,
         south: true,
         exag: 2,
         bbox: [12.79, 55.37, 12.86, 55.41],
+        // Every bunker lies 1.1 m west and 1.3 m south of where OSM has it on the
+        // 2026-04-22 photo, hole after hole. All the fairways are traced off that
+        // photo (tools/trace-kit/falsterbo): OSM has them on half the holes only.
+        // The ninth's line starts on a mound beside its tee, the twelfth's
+        // on a tee 60 m behind the card's longest.
+        trace: 'falsterbo',
+        photo: { shift: { all: [-1.1, -1.3] }, tee: { 9: [7, 15], 12: [-26, -47] },
+            skip: [1563665063, 1563665078, 1563665112, 1563669378, 1563669402] },   // OSM's own fairways
         // The 18 inside Falsterbo golfklubb's outline (par 71); Flommens GK
         // shares the box and is a recipe of its own when it comes.
         holes: [908095390, 908095391, 900016498, 908095392, 908095393, 908095394, 908095395,
@@ -65,9 +87,9 @@ export const CLUBS = {
             908095403, 900016497, 908095404, 908095405],
         courses: [
             { id: 'falsterbo', name: 'Falsterbo Front 9', holes: [1, 9],
-              blurb: 'Holes 1–9 of the links at Falsterbo GK on the tip of the peninsula, built by the course pipeline from the club\'s holes on OpenStreetMap and Lantmäteriet\'s laser scan of the ground.' },
+              blurb: 'Holes 1–9 of the links at Falsterbo GK, on the tip of the peninsula: out along the reed marsh and back to the clubhouse by the sea.' },
             { id: 'falsterbo-back', name: 'Falsterbo Back 9', holes: [10, 18],
-              blurb: 'Holes 10–18 at Falsterbo GK, on the same scanned links as the front nine. Built by the course pipeline; nothing moved by hand yet.' }
+              blurb: 'Holes 10–18 at Falsterbo GK: round the marsh, past the old lighthouse and home along the dunes.' }
         ]
     },
     halmstad: {
@@ -100,16 +122,19 @@ export const CLUBS = {
         flag: { cloth: '#b5212e', ink: '#ffffff', accent: '#7cb342', motif: 'pennant' },
         theme: 'skane',
         south: true,
+        quality: 2,
         exag: 1.5,               // Båstad's, on the same ridge
-        // OSM has the outline and three ponds but no holes: the trace is
-        // the 2019 course guide's holes on the 2025 laser scan.
+        // OSM has the outline and three ponds but no holes, and the course is
+        // a disc golf park since 2025: everything is read off the 2020 photo
+        // (tools/trace-kit/appelgarden), so there is nothing to shift.
         bbox: [12.905, 56.417, 12.937, 56.433],
         trace: 'appelgarden',
+        photo: { shift: {}, tee: {}, level: true, skip: [1070276613, 1070276614, 1070276615] },   // the ponds, traced again
         courses: [
             { id: 'appelgarden', name: 'Äppelgården Front 9', holes: [1, 9],
-              blurb: 'Holes 1–9 of Äppelgårdens GK, the pay-and-play course by Båstad as it was in its 2019 guide, before it became a disc golf park. Traced from the guide onto Lantmäteriet\'s laser scan, where the greens and ponds still show.' },
+              blurb: 'Holes 1–9 of Äppelgårdens GK, the pay-and-play course by Båstad as it was in 2020, before it became a disc golf park: up and down the avenues, then out along the wood.' },
             { id: 'appelgarden-back', name: 'Äppelgården Back 9', holes: [10, 18],
-              blurb: 'Holes 10–18 of Äppelgårdens GK, ending at the island green by the clubhouse. Traced from the 2019 guide onto the laser-scanned ground; nothing moved by hand yet.' }
+              blurb: 'Holes 10–18 of Äppelgårdens GK, as it was in 2020: round the ponds, over the burn, and home to the island green by the clubhouse.' }
         ]
     },
     sonnertorp: {
@@ -119,20 +144,24 @@ export const CLUBS = {
         region: 'Skåne',
         flag: { cloth: '#1f4e3d', ink: '#ffffff', accent: '#d4a017', motif: 'pennant' },
         theme: 'bjare',
+        quality: 2,
         south: true,
         exag: 1.5,               // Båstad's, on the same peninsula
-        // Twelve holes, not in OSM at all: the trace is the club's course
-        // map fitted to the 2025 laser scan (tools/trace-kit/sonnertorp).
+        // Twelve holes, not in OSM at all: read off the 2026 aerial photo
+        // (tools/trace-kit/sonnertorp).
+        // The skipped bunkers guard a green of the course next door.
+        photo: { level: true, skip: [1570148036, 1570148037, 1570148038] },
         bbox: [12.758, 56.421, 12.780, 56.432],
         trace: 'sonnertorp',
         courses: [
             { id: 'sonnertorp', name: 'Sönnertorp 1–6', holes: [1, 6],
-              blurb: 'Holes 1–6 of Sönnertorps GK, Tommy Nordström\'s twelve-hole course on the Bjäre peninsula: out from the clubhouse between the old stone walls and up to the long par 5 at 3. Traced from the club\'s course map onto Lantmäteriet\'s laser scan.' },
+              blurb: 'Holes 1–6 of Sönnertorps GK, Tommy Nordström\'s twelve-hole course on the Bjäre peninsula: out from the clubhouse between the old stone walls and down the long par 5 at 3. Every hole is traced from the 2026 aerial photo, on laser-scanned ground.' },
             { id: 'sonnertorp-back', name: 'Sönnertorp 7–12', holes: [7, 12],
-              blurb: 'Holes 7–12 of Sönnertorps GK: the arc round the ditch at 7, the 457 m par 5 from the top corner, and the two ponds on the way home. Traced from the club\'s course map onto the laser-scanned ground.' }
+              blurb: 'Holes 7–12 of Sönnertorps GK: the arc round the ditch at 7, the 457 m par 5 from the top corner, and the two ponds on the way home. Every hole is traced from the 2026 aerial photo, on laser-scanned ground.' }
         ]
     },
     landeryd: {
+        scenery: true, stoneTees: [8, 11],      // walled with fieldstone and a step up; a pick, not a survey
         name: 'Landeryds GK',
         short: 'Landeryd',
         part: 'Masters',
@@ -168,6 +197,7 @@ export const CLUBS = {
         ]
     },
     'landeryd-classic': {
+        scenery: true, stoneTees: [17],         // in the owner's photo
         name: 'Landeryds GK Classic',
         of: 'landeryd',
         part: 'Classic',
@@ -193,6 +223,7 @@ export const CLUBS = {
         ]
     },
     vesterby: {
+        scenery: true,
         name: 'Landeryds GK Vesterby',
         of: 'landeryd',
         part: 'Vesterby',
@@ -308,6 +339,18 @@ export const CLUBS = {
         theme: 'ostgota',
         quality: 2,
         south: true,
+        openWest: true,                 // Vättern: no border on that side, open water to the horizon
+        scenery: true,
+        // What stands on each field, by OSM way (bake-scenery.mjs → CROPS).
+        crops: {
+            1431573547: 'wheat',        // along the third, behind the out-of-bounds fence
+            697125590: 'beet', 697125592: 'stubble',        // right of 2 and 12
+            697125591: 'wheat',         // left of 14
+            697114479: 'stubble', 1431573548: 'oats', 1431573549: 'stubble', 697125593: 'wheat', 697125599: 'oats'
+        },
+        tileRoofs: true,
+        // OSM's, north and north-east of the ground: [lat, lon, hub m, rotor m]
+        turbines: [[58.2656358, 14.6256067, 65, 52], [58.2653919, 14.6314824, 65, 52], [58.265204, 14.636955, 65, 52]],
         exag: 1.5,
         bbox: [14.608, 58.249, 14.635, 58.267],
         // OSM has no hole lines and little of the back nine's grass or sand

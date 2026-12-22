@@ -25,6 +25,7 @@
         nest: { value: new THREE.Vector4(0, 0, 0, 0) },      // the turf's nest round the ball (nestBall)
         sight: { value: new THREE.Vector4(0, 0, 0, 0) },     // the see-through line from the eye to the ball (sightBall)
         bladeZone: { value: new THREE.Vector4(0, 0, 0, 0) }, // Home Turf 3D grass blade patch (cx, cz, innerR, outerR)
+        bladeShow: { value: 0 },   // how much of that patch is standing, 0..1 (updateGrassBlades)
         cupHole: { value: new THREE.Vector4(0, 0, 0, 0) },   // the cup's mouth, kept open in the turf and the ground (openCup)
         // Baked laser canopy cover driving tallhed forest-floor shading (setCanopy).
         canopyMap: { value: (function () { var t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })() },
