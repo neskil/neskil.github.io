@@ -1741,6 +1741,43 @@
                     !!bird && bird.position.distanceTo(b0) > 0.2 &&
                     Math.abs(crown.rotation.x + crown.rotation.z - tilt0) > 1e-4);
             }
+            /* A real course is 5.5 m to the unit, so what moves on it is
+               shrunk to life size (Tyresö 1 had three-metre ducks), and its
+               pond floor is one surface: the grass layers used to lie flat on
+               the bed at one height, and flickered as the wind swayed them. */
+            var tyr = G3.courseById('tyreso');
+            var tyrRun = attempt('Tyresö 1 builds', function () {
+                R.buildHole(tyr.holes[0], G3.themeOf(tyr, 0), G3.weather.KINDS.clear);
+                renderOnce();
+            });
+            assert('Tyresö 1 builds', tyrRun.ok, tyrRun.err ? tyrRun.err.message : '');
+            if (tyrRun.ok) {
+                var M1 = G3.CONFIG.LONG_M, sizeOf = function (g) {
+                    if (!g) return 0;
+                    g.updateMatrixWorld(true);
+                    var sz = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
+                    return Math.max(sz.x, sz.z) * M1;
+                };
+                var alive = G3.life.peek(), duckM = sizeOf(alive.duck), birdM = sizeOf(alive.bird), flyM = sizeOf(alive.fly);
+                assert('ducks, birds and butterflies on a real course are life size',
+                    duckM > 0.3 && duckM < 0.9 && birdM > 0.3 && birdM < 2 && flyM > 0.02 && flyM < 0.2,
+                    'duck ' + duckM.toFixed(2) + ' m, bird ' + birdM.toFixed(2) + ' m, butterfly ' + flyM.toFixed(2) + ' m');
+                var th = tyr.holes[0], ray = new THREE.Raycaster(), wetPts = 0, stacked = 0;
+                th.water.filter(function (w) { return !w.line; }).forEach(function (w) {
+                    for (var a = 1; a < 6; a++) for (var c = 1; c < 6; c++) {
+                        var x = w.x + w.w * a / 6 + 0.013, z = w.z + w.d * c / 6 + 0.017, g = P.surfaceTop(th, x, z);
+                        if (!g || g.y > w.y - 0.15) continue;
+                        wetPts++;
+                        ray.set(new THREE.Vector3(x, 5, z), new THREE.Vector3(0, -1, 0));
+                        var hits = ray.intersectObjects(R.state.shells.map(function (q) { return q.mesh; }), false)
+                            .filter(function (q) { return Math.abs(q.point.y - g.y) < 0.06; });
+                        if (hits.length > 1) stacked++;
+                    }
+                });
+                assert('one grass layer at most lies on a pond bed, so the water does not flicker',
+                    wetPts >= 10 && stacked === 0, stacked + ' of ' + wetPts + ' points stacked');
+            }
+
             /* And the drawn holes, which get a world of their theme's own
                round the slab instead (life.js → the worlds round the drawn
                holes). Every one of them, because each theme is its own recipe

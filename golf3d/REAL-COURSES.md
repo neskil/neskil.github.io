@@ -97,10 +97,17 @@ views at the same zoom. Record heights separately from plan distances.
   (life.js → `LIFE_SIZE`, set nearer the tee by `near` in `courses.dress`),
   every particle (groundfx.js / sandfx.js, `GROUND_FX.REAL`), the tracer's
   near fade (`TRACER.REAL_NEAR`) and the zoom (`REAL_ZOOM_M`, 30 m back at
-  most), the green read (`GREEN_READ_REAL`; since v1.437.1 dots gliding
+  most), the green read (`GREEN_READ_REAL`; since v1.437.4 dots gliding
   down a metre grid, `GREEN_DOTS`, in place of arrows that jerked) and how a rolling ball stops
   (`REAL_STOP_SPEED`: the long game's stopped a putt dead at 1.3 m/s;
-  v1.427.0). A new prop or effect on a real hole needs the same.
+  v1.427.0). The ducks, birds and butterflies (life.js → `lifeScale`) and
+  the dry stone walls (`LIFE_SIZE`) were missed until v1.434.8: Tyresö 1 had
+  three-metre ducks. A new prop or effect on a real hole needs the same.
+- **No two surfaces at one height, under water either.** The grass layers
+  used to shrink to nothing on a pond bed, so all of them shared the bed's
+  height and the water flickered as the wind swayed them. `addShells` now
+  drops the wet ones and keeps the root layer just clear of the bed
+  (`WET_ROOT`), as the pond's dark floor.
 - **Bunkers**: the stand-in hole a real course's `lips()` is called with
   carries `estate.real`, so `pits()` measures slopes against
   `CONFIG.REAL_HOLD` and may dig as shallow as `PIT.realMin` (35 cm); a traced
@@ -641,12 +648,13 @@ travels half as far. Aim taps, the first 32 pixels of a drag and the
 sideways error from a stroke therefore use one sixth of the angle. The
 rest of a drag pans at normal speed. Timing still sets pace.
 
-Over the opening, a descending ball gets 3.4 times the usual downward
-acceleration until its centre is below the rim (`REAL_PUTT`). That matches
-the drop speed relative to putter power without changing the run to the
-hole. The ball must still cross the lip and stay down. Check firm putts
-at 60 Hz (play) and 120 Hz (simulation), including a near miss on each
-side. The flag, cup geometry and green friction stay the same; only the
+The ball falls into the cup at gravity's own rate (README → "The cup"). It
+was 3.4 times that until v1.435, which took putts going seven metres past.
+Now the middle takes a putt that would run two to three metres past, and the
+edges less, as a real one does. Check firm putts at 60 Hz (play) and 120 Hz
+(simulation), including a near miss on each side. Within four cup radii the
+view eases to real time (`REAL_CUP_PACE`): this scale's gravity makes a drop
+three times too quick to see. The flag, cup geometry and green friction stay the same; only the
 speed a ball is called at rest is real-course (`REAL_STOP_SPEED`), which
 adds about 0.3 m of roll-out, so the putter's power is 5.51 for 22 m.
 

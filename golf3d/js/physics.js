@@ -2180,6 +2180,9 @@
             ride: null,         // on a loop: { loop, frame, th, v, base }
             fall: null,         // off the top of one, and inside it
             loopFor: 0,         // seconds before a loop will take the ball again
+            holed: false,       // been on the floor of the cup, and cannot get out
+            whirl: null,        // the ball's spin while it is at the cup
+            cupAge: 0,          // how long it has rattled in there, see cupContact
             overCup: false      // has the ball been over the mouth? see cupContact
         };
     }
@@ -2214,6 +2217,9 @@
             fall: w.fall,
             age: w.age || 0,
             brushed: w.brushed ? w.brushed.slice() : null,
+            holed: !!w.holed,
+            whirl: w.whirl ? { x: w.whirl.x, y: w.whirl.y, z: w.whirl.z } : null,
+            cupAge: w.cupAge || 0,
             overCup: w.overCup
         };
     }
@@ -2482,7 +2488,9 @@
         world.burnt = false;
         world.out = false;
         world.fell = false;
-        world.overCup = false;
+        world.overCup = world.holed = false;
+        world.whirl = null;
+        world.cupAge = 0;
         world.brushed = null;
         world.sprung = 0;
         world.boosted = 0;      // speed tiles fired this shot
@@ -2869,65 +2877,116 @@
         }
     }
 
-    /* The cup, in three pieces of geometry and no rules at all.
+    /* The cup, as a solid body meeting solid things and no rules at all.
 
-       The rim is the circle where the green ends, and it is an *edge*: the ball
-       is a sphere, so the nearest point of that circle is what it can touch.
-       Everything the old capture test used to fake falls out of this one
-       collision. A ball whose centre is still outside the rim rests on it and
-       rolls past. A slow ball crossing the rim loses its support, drops, and
-       the inside of the edge nudges it toward the middle. A fast one is only a
-       few centimetres down by the time it reaches the far edge, catches it on
-       the way through, and is thrown up and out — a lip-out that nobody wrote.
+       Within reach of the hole the ball is a rigid sphere with a spin of its
+       own (world.whirl, radians a second), and four things can touch it: the
+       rim, the wall of the liner, its floor and the flagstick. Each touch is
+       the same sum (`touch`): what comes back along the normal, and friction
+       across it, which trades pace for spin and spin for pace. Everything a
+       putt does at a hole falls out of that. A ball crossing the edge tips
+       over it. A slow one falls against the far wall, rattles and lies on the
+       floor. One that catches the side is carried round the rim and either
+       runs out of pace and drops, or is let go on a new line: a lip-out. A
+       fast one has hardly fallen by the far edge, and hops over it.
 
-       Below the rim the shaft is a cylinder the ball can bounce around inside,
-       and its floor is a pad like any other (see surfaceUnder). "Holed" is then
-       a statement about geometry rather than a threshold: the ball is under the
-       rim and has not got the vertical speed to climb back out. */
-    /* The flagstick, on a long hole: a vertical pole stood in the middle of
-       the cup, solid from CONFIG.PIN.LOW over the lip to its top. A substep
-       moves the ball at most half its radius (advance), well inside ball +
-       pole, so a point test cannot step through it. The ball comes off the
-       pole across its axis at RESTITUTION and keeps GRIP of its pace along
-       it; what it does vertically is untouched, so a ball dropping on to the
-       pin from above still falls into the cup. Low down it is not there at
-       all, which keeps every putt as it was. */
+       "Holed" is what happened rather than a threshold: the ball has been on
+       the floor of the cup and cannot climb back over the rim (`holed`), and
+       it has come to rest down there (`sunk`). */
+
+    /* One touch, along the unit normal (nx, ny, nz) towards the ball. The
+       friction can at most stop the slip at the contact, which for a solid
+       ball (I = 2/5 mR²) takes 2/7 of it: past that it is rolling. Below
+       `soft` nothing bounces, or a ball lying on something would buzz.
+       Returns how hard the ball came in. */
+    function touch(b, w, nx, ny, nz, R, e, mu, soft) {
+        var vn = b.vx * nx + b.vy * ny + b.vz * nz;
+        if (vn >= 0) return 0;
+        var j = -(1 + (vn < -soft ? e : 0)) * vn;
+        // The ball's own skin at the contact: v + whirl × (-R n), less the normal part.
+        var sx = b.vx - vn * nx - R * (w.y * nz - w.z * ny);
+        var sy = b.vy - vn * ny - R * (w.z * nx - w.x * nz);
+        var sz = b.vz - vn * nz - R * (w.x * ny - w.y * nx);
+        var slip = Math.sqrt(sx * sx + sy * sy + sz * sz);
+        b.vx += j * nx; b.vy += j * ny; b.vz += j * nz;
+        if (slip > 1e-9) {
+            var f = Math.min(mu * j, slip / 3.5) / slip, k = 2.5 * f / R;
+            b.vx -= f * sx; b.vy -= f * sy; b.vz -= f * sz;
+            w.x += k * (ny * sz - nz * sy);
+            w.y += k * (nz * sx - nx * sz);
+            w.z += k * (nx * sy - ny * sx);
+        }
+        return -vn;
+    }
+
+    /* The flagstick: a vertical pole stood in the middle of the cup. On a
+       long hole it is there from the floor of the cup to its top, so a putt
+       at the middle meets it as well as a pitch flown at the flag. A mini
+       golf pin is only there below the rim: a ball that has dropped lies
+       beside it, and one crossing over the hole is not stopped by it, which
+       those holes are built on. A substep moves the ball at most half its
+       radius (advance), so a point test cannot step through it. */
     function pinContact(world, events) {
         var b = world.ball, hole = world.hole, cup = hole.cup, P = C.PIN;
         var S = G3.sizes(hole), R = S.ballR, reach = R + S.pinReach;
         var dx = b.x - cup.x, dz = b.z - cup.z;
         if (dx > reach || dx < -reach || dz > reach || dz < -reach) return false;
-        var top = S.pinTop, low = S.pinLow;
-        if (b.y < cup.y + low || b.y > cup.y + top + R) return false;
+        var top = G3.longHole(hole) ? S.pinTop : -R;
+        if (b.y < cup.y - G3.cupDepth(hole) || b.y > cup.y + top + R) return false;
+        if (b.y < cup.y && !world.overCup) return false;     // under a raised green
         var d2 = dx * dx + dz * dz;
         if (d2 >= reach * reach) return false;
         var d = Math.sqrt(d2), nx, nz;
         if (d > 1e-6) { nx = dx / d; nz = dz / d; }
         else {
             // Dead centre: send it back the way it came.
-            var h = Math.sqrt(b.vx * b.vx + b.vz * b.vz) || 1;
-            nx = -b.vx / h; nz = -b.vz / h;
+            var h = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
+            nx = h > 1e-9 ? -b.vx / h : 1; nz = h > 1e-9 ? -b.vz / h : 0;
         }
-        var vn = b.vx * nx + b.vz * nz;
         b.x = cup.x + nx * reach;
         b.z = cup.z + nz * reach;
-        if (vn >= 0) return false;          // already leaving it
-        var tx = b.vx - vn * nx, tz = b.vz - vn * nz;
-        b.vx = tx * P.GRIP - vn * P.RESTITUTION * nx;
-        b.vz = tz * P.GRIP - vn * P.RESTITUTION * nz;
-        events.pinHit = Math.max(events.pinHit || 0, -vn);
+        var soft = cupSoft(hole, R);
+        var hit = touch(b, whirlOf(world, R), nx, 0, nz, R, P.RESTITUTION, P.FRICTION, soft);
+        if (hit <= soft) return false;      // leaning on it, not striking it
+        events.pinHit = Math.max(events.pinHit || 0, hit);
         return true;
     }
 
-    function cupContact(world, events) {
+    // The slowest knock that still bounces, scaled to the ball it is asked of.
+    function cupSoft(hole, R) { return 0.3 * Math.sqrt(gravityOf(hole) * R); }
+
+    // The ball's spin near the cup. On the ground it is rolling.
+    function whirlOf(world, R) {
+        var w = world.whirl || (world.whirl = { x: 0, y: 0, z: 0 });
+        if (world.grounded) { w.x = world.ball.vz / R; w.y = 0; w.z = -world.ball.vx / R; }
+        return w;
+    }
+
+    /* How high the lip is on this side. The cup is cut into the green as it
+       lies, so on a slope the rim leans with it. A level rim there stood
+       proud of the grass on the low side, and a ball coming up the hill
+       stubbed on it. */
+    function lipY(hole, ux, uz) {
+        var cup = hole.cup, H = G3.holeR(hole) * 1.002;
+        var s = surfaceUnder(hole, cup.x + ux * H, cup.z + uz * H, cup.y + stepUp(hole));
+        return s && Math.abs(s.y - cup.y) < H * 0.6 ? s.y : cup.y;
+    }
+
+    function cupContact(world, events, dt) {
         var b = world.ball, hole = world.hole, cup = hole.cup;
-        var R = G3.ballR(hole), H = G3.holeR(hole), k = H / C.HOLE_R;
+        var R = G3.ballR(hole), H = G3.holeR(hole);
         var dx = b.x - cup.x, dz = b.z - cup.z;
         var d = Math.sqrt(dx * dx + dz * dz);
         // Out of reach of the rim: nothing about the cup applies, whatever
         // height the ball is at. (Testing the height here instead would hand
         // the shaft to every ball on a level below the green.)
-        if (d > H + R) { world.overCup = false; return false; }
+        if (d > H + R) { world.overCup = false; world.whirl = null; world.cupAge = 0; return false; }
+        var w = whirlOf(world, R);
+        // On the grass beside the hole, the grass is all that holds it up.
+        if (world.grounded) return false;
+        var ux = d > 1e-9 ? dx / d : 1, uz = d > 1e-9 ? dz / d : 0;
+        if (b.y > cup.y + R * 2 + H * 0.6) return false;
+        var lip = lipY(hole, ux, uz), soft = cupSoft(hole, R), hit;
 
         /* The mouth of the cup is open from above and from nowhere else.
 
@@ -2943,58 +3002,61 @@
            qualifies, a lob dropping in qualifies, and a shot passing beneath
            the green does not. The flag clears as soon as the ball is out of
            reach of the rim again, so a lip-out cannot bank the permission. */
-        if (d < H && b.y >= cup.y) world.overCup = true;
+        if (d < H && b.y >= lip) world.overCup = true;
 
-        var ux = d > 1e-9 ? dx / d : 1, uz = d > 1e-9 ? dz / d : 0;
-        var e = 1 + C.CUP_RESTITUTION;
+        if (b.y >= lip || !world.overCup) {
+            // The rim edge: from the ball's middle to the nearest point of
+            // the rim circle, in the upright plane that holds them both.
+            var rx = d - H, ry = b.y - lip, rd = Math.sqrt(rx * rx + ry * ry);
+            if (rd < R && rd > 1e-9) {
+                var nx = (rx / rd) * ux, ny = ry / rd, nz = (rx / rd) * uz;
+                var depth = R - rd, vy0 = Math.max(b.vy, 0);
+                b.x += nx * depth; b.y += ny * depth; b.z += nz * depth;
+                hit = touch(b, w, nx, ny, nz, R, C.CUP_RESTITUTION, C.CUP_FRICTION, soft);
+                /* The lip is turf, not a steel edge. A fast ball is only a
+                   hair down when it meets the far side, the normal there is
+                   nearly straight up, and a rigid edge would throw it a unit
+                   and a half into the air, over the rail and off the course.
+                   So a hard knock crushes the turf and gets back a share of
+                   its upward kick (C.LIP_GIVE). A gentle one, a ball riding
+                   round the rim, keeps all of it: it is only being held up. */
+                if (hit > soft && b.vy > vy0) {
+                    var firm = Math.min(1, (hit / soft - 1) / 3);
+                    b.vy = vy0 + (b.vy - vy0) * (1 - firm * (1 - C.LIP_GIVE));
+                }
+                if (hit > soft) events.rim = true;
+            }
+            return false;
+        }
+        if (d >= H) return false;
 
-        // The rim edge: distance from the ball's centre to the nearest point of
-        // the rim circle, in the plane that contains both.
-        var rx = d - H, ry = b.y - cup.y;
-        var rd = Math.sqrt(rx * rx + ry * ry);
-        if (rd < R && rd > 1e-9) {
-            var nx = (rx / rd) * ux, ny = ry / rd, nz = (rx / rd) * uz;
-            var depth = R - rd;
-            b.x += nx * depth; b.y += ny * depth; b.z += nz * depth;
-            var vn = b.vx * nx + b.vy * ny + b.vz * nz;
-            if (vn < 0) {
-                var vy0 = b.vy;
-                b.vx -= e * vn * nx;
-                b.vy -= e * vn * ny;
-                b.vz -= e * vn * nz;
-                /* The lip is turf, not a steel edge. A fast ball crossing the
-                   mouth is only a hair down when it meets the far side, so the
-                   contact normal there is nearly straight up and a rigid
-                   reflection turns most of the ball's pace into height: a
-                   putt hit through the hole at speed went a unit and a half
-                   into the air, over the rail and off the course. The grass
-                   on the lip gives the way grass on a landing does — it keeps
-                   a share of what it would have thrown upward (C.LIP_GIVE)
-                   and no more — so a lip-out is a hop and a lost line, not a
-                   launch. */
-                if (b.vy > vy0 && b.vy > 0) b.vy = Math.max(vy0, 0) + (b.vy - Math.max(vy0, 0)) * C.LIP_GIVE;
-                events.rim = true;
+        // Under the rim: out of the wind and the flight's air, at plain gravity…
+        world.inAir = false;
+        world.spin = world.lift = 0;
+        // …between the wall of the liner…
+        if (d > H - R) {
+            b.x = cup.x + ux * (H - R);
+            b.z = cup.z + uz * (H - R);
+            if (touch(b, w, -ux, 0, -uz, R, C.CUP_RESTITUTION, C.CUP_FRICTION, soft) > soft) events.rim = true;
+        }
+        // …and its floor.
+        var floor = cup.y - G3.cupDepth(hole) + R, g = gravityOf(hole), tau = Math.sqrt(R / g);
+        if (b.y <= floor) {
+            b.y = floor;
+            if (touch(b, w, 0, 1, 0, R, C.CUP_FLOOR, C.CUP_FRICTION, soft) > soft) events.rim = true;
+            var keep = Math.exp(-C.CUP_DRAG * dt / tau);
+            b.vx *= keep; b.vz *= keep;
+            w.x *= keep; w.y *= keep; w.z *= keep;
+            var apex = b.y + (b.vy > 0 ? b.vy * b.vy / (2 * g) : 0);
+            if (!world.holed && apex + R < cup.y) {
+                world.holed = true;
+                events.holed = true;
             }
         }
-
-        // The shaft wall, once the ball's centre is under the green and inside
-        // the mouth of the hole — and only for a ball that came in through it.
-        if (b.y < cup.y && d < H && world.overCup) {
-            var maxR = H - R;
-            if (d > maxR) {
-                b.x = cup.x + ux * maxR;
-                b.z = cup.z + uz * maxR;
-                var vr = b.vx * ux + b.vz * uz;
-                if (vr > 0) {
-                    b.vx -= e * vr * ux;
-                    b.vz -= e * vr * uz;
-                    events.rim = true;
-                }
-            }
-            // Under the rim with no way back up: that is the ball holed.
-            var apex = b.y + (b.vy > 0 ? (b.vy * b.vy) / (2 * gravityOf(hole)) : 0);
-            if (b.y + R < cup.y - 0.01 * k && apex < cup.y - 0.02 * k) {
-                b.y = cup.y - G3.cupDepth(hole) + R;
+        if (world.holed) {
+            world.cupAge = (world.cupAge || 0) + dt / tau;
+            if (b.y === floor && Math.abs(b.vy) < soft &&
+                (groundSpeed(b) < soft * 0.3 || world.cupAge > C.CUP_SETTLE)) {
                 b.vx = b.vy = b.vz = 0;
                 world.sunk = true;
                 world.moving = false;
@@ -3405,9 +3467,12 @@
                     world.grounded = false;
                     world.ranOff = true;    // off a sculpted hole's ground, it stops there (below)
                     b.vy = climb > 0 ? climb : 0;
-                } else if (next.pad === CUP_PAD || next.y + G3.ballR(hole) < b.y - C.DROP) {
-                    // A rolling ball must cross the lip before it can settle
-                    // on the floor. Even a shallow cup is an open drop.
+                } else if (next.pad === CUP_PAD) {
+                    // Over the edge of the cup, going the way the green goes.
+                    // cupContact has it from here.
+                    world.grounded = false;
+                    b.vy = climb;
+                } else if (next.y + G3.ballR(hole) < b.y - C.DROP) {
                     world.grounded = false;
                     b.vy = climb > 0 ? climb : 0;
                 } else {
@@ -3458,13 +3523,7 @@
                 b.vy -= airGrav(hole) * dt;
             } else {
                 if (world.lift) carryFlight(world, dt);
-                // Only a ball rolling into the actual opening gets the
-                // scaled fall. Keep the run to the lip, flight and rim
-                // collision unchanged. A hard putt can still skip out.
-                var dropping = world.overCup && G3.realHole(hole) && b.vy <= 0 &&
-                    b.y >= hole.cup.y && b.y <= hole.cup.y + G3.ballR(hole) + 1e-6 &&
-                    Math.hypot(b.x - hole.cup.x, b.z - hole.cup.z) < G3.holeR(hole);
-                b.vy -= grav * dt * (dropping ? C.REAL_PUTT.DROP : 1);
+                b.vy -= grav * dt;
             }
             if (hole.wells) {
                 var wa = world.age > C.SWIRL_WAIT ? wellPull(hole, b.x, b.z, b.vx, b.vz) : wellPull(hole, b.x, b.z);
@@ -3531,7 +3590,8 @@
                 }
             }
 
-            if (land && b.y - G3.ballR(hole) <= land.y) {
+            // The floor of the cup is cupContact's, with the rest of the hole.
+            if (land && land.pad !== CUP_PAD && b.y - G3.ballR(hole) <= land.y) {
                 b.y = land.y + G3.ballR(hole);
                 if (!world.firstLand) world.firstLand = { x: b.x, y: b.y, z: b.z };
                 // …and where the hop after it comes down: the tracer draws through one bounce.
@@ -3615,8 +3675,8 @@
         if (world.loopFor > 0) world.loopFor -= dt;
         else if (hole.loops && takeLoop(world, events)) return;
 
-        if (hole.cup && G3.longHole(hole)) pinContact(world, events);
-        if (cupContact(world, events)) return;
+        if (hole.cup) pinContact(world, events);
+        if (cupContact(world, events, dt)) return;
         if (b.y - G3.ballR(hole) <= padCache(hole).maxWaterY && drown(world, events)) return;
         if (swallowed(world, events)) return;
 
@@ -3678,7 +3738,8 @@
            under walking pace for STUCK seconds is not on a hillside at all,
            it is jammed against something; without that backstop a ball wedged
            against a rail on a bank would run out the shot clock. */
-        var slow = speedOf(b) < (G3.sizes(hole).stop);
+        // In the cup it is at rest when cupContact says so.
+        var slow = !(world.overCup && b.y < hole.cup.y) && speedOf(b) < (G3.sizes(hole).stop);
         if (!slow) {
             world.slowFor = 0;
         } else {
@@ -3733,6 +3794,14 @@
         }
     }
 
+    // Can this step touch the cup?
+    function nearCup(hole, b, move) {
+        var cup = hole.cup;
+        if (!cup) return false;
+        var dx = b.x - cup.x, dz = b.z - cup.z, reach = G3.holeR(hole) + G3.ballR(hole) + move;
+        return dx * dx + dz * dz <= reach * reach && Math.abs(b.y - cup.y) <= G3.cupDepth(hole) + 2 * G3.ballR(hole) + move;
+    }
+
     /* Subdivide dt so the ball never travels more than half its radius per
        step, which is what keeps it from crossing a wall between samples. The
        cap is a safety valve: at MAX_SUBSTEPS and full power a step is ~0.01
@@ -3753,21 +3822,25 @@
             var lip = G3.holeR(hole) + br + sp * dt, reach = lip + 0.35;
             if (Math.abs(b.x - hole.cup.x) > reach || Math.abs(b.z - hole.cup.z) > reach) {
                 if (G3.realHole(hole)) stepSize = world.inAir ? 0.0232 : 0.045;
-            } else if (G3.realHole(hole) && !world.inAir &&
-                       Math.hypot(b.x - hole.cup.x, b.z - hole.cup.z) <= lip) {
-                // Resolve the short crossing in fifths of a ball radius.
-                // Only spend the extra steps on frames that can touch the lip.
-                stepSize = br / 5;
-                maxSteps *= 3;
             }
         }
         var steps = Math.min(
             maxSteps,
             Math.max(1, Math.ceil(sp * dt / stepSize))
         );
+        /* At the cup the ball is falling, rolling round an edge and knocking
+           about, so the step is held to a fraction of the time it takes to
+           fall its own radius as well as to a fraction of that radius. */
+        var atCup = nearCup(hole, b, sp * dt);
+        if (atCup) {
+            steps = Math.min(C.MAX_SUBSTEPS * 3, Math.max(steps, Math.ceil(sp * dt / (br / 5)),
+                Math.ceil(dt / (0.1 * Math.sqrt(br / gravityOf(hole))))));
+        }
         var h = dt / steps, i;
         for (i = 0; i < steps; i++) {
             substep(world, h, events);
+            // For whoever is drawing it: a cup is crossed in a step or two.
+            if (atCup && events.path) events.path.push((i + 1) / steps, b.x, b.y, b.z);
             if (world.sunk || world.splash || world.out) break;
         }
         return events;

@@ -1285,8 +1285,66 @@
                     return w.sunk && approx(w.ball.y, long.cup.y - G3.cupDepth(long) + G3.ballR(long), 1e-9);
                 })());
 
-            /* The flagstick (physics.js → pinContact): solid high up on a long
-               hole, scenery low down and on every mini golf hole. */
+            /* The ball at the cup is a rigid ball (physics.js → cupContact).
+               `roll` sends one along the green at a cup, `off` cup radii wide
+               of the middle, at `q` in units of √(g·cup radius), which is what
+               makes one speed the same putt at every size. */
+            function roll(kind, off, q, dt, tilt) {
+                var h = lab({ pads: [A.pad(0, 0, 20, 40, 0, 'green', tilt || 0, 0)], tee: { x: 10, z: 2 }, cup: { x: 10, z: 8 } });
+                if (kind !== 'mini') h.longGame = true;
+                if (kind === 'real') h.estate = { real: true };
+                var H = G3.holeR(h), R = G3.ballR(h), w = P.createWorld(h, { x: 10 + off * H, z: 8 - H * 1.5 - R }, 0);
+                P.launch(w, 0, 1, 0, 0);
+                w.ball.vx = w.ball.vy = 0; w.ball.vz = q * Math.sqrt(C.GRAVITY * H);
+                var r = { w: w, holed: 0, jump: 0, turn: 0, top: 0, frozen: false }, i, ev, b = w.ball, px, py, pz;
+                for (i = 0; i < 20 / dt && !P.done(w); i++) {
+                    px = b.x; py = b.y; pz = b.z;
+                    ev = P.advance(w, dt, {});
+                    if (ev.holed) r.holed++;
+                    if (w.sunk) r.jump = Math.hypot(b.x - px, b.y - py, b.z - pz) / R;
+                    r.top = Math.max(r.top, (b.y - w.origin.y) / R);
+                    if (Math.hypot(b.x - 10, b.z - 8) > H + R && b.z > 8 - H && !r.turn) r.turn = Math.abs(Math.atan2(b.vx, b.vz));
+                }
+                return r;
+            }
+            ['mini', 'long', 'real'].forEach(function (kind) {
+                [1 / 60, 1 / 120].forEach(function (dt) {
+                    var at = kind + ' cup at ' + Math.round(1 / dt) + ' Hz: ', soft = roll(kind, 0.3, 1, dt);
+                    assert(at + 'a holed ball knocks on the floor once, then comes to rest without a jump',
+                        soft.w.sunk && soft.holed === 1 && soft.jump < 0.3, 'last step ' + soft.jump.toFixed(2) + ' radii');
+                    assert(at + 'the middle takes a firm putt and not a wild one',
+                        roll(kind, 0, 1.8, dt).w.sunk && !roll(kind, 0, 3.4, dt).w.sunk);
+                    assert(at + 'the edge takes less pace than the middle',
+                        roll(kind, 0.8, 0.8, dt).w.sunk && !roll(kind, 0.8, 1.8, dt).w.sunk);
+                    var turned = 0, high = 0, stuck = 0, o, q, r;
+                    for (o = 0.5; o < 1.05; o += 0.05) for (q = 0.8; q < 5; q += 0.3) {
+                        r = roll(kind, o, q, dt);
+                        if (!r.w.sunk && r.turn > 0.5) turned++;
+                        high = Math.max(high, r.top);
+                        if (r.w.moving && !r.w.sunk) stuck++;
+                    }
+                    assert(at + 'a ball that catches the side is swung round and let go on a new line', turned > 3, turned + ' lip-outs');
+                    assert(at + 'and none of them is thrown high or left hanging', high < 4 && !stuck, high.toFixed(1) + ' radii');
+                });
+                assert(kind + ' cup: the lip leans with the green, so a slope does not shut it',
+                    [-0.1, 0.1].every(function (tilt) { return roll(kind, 0, 1.2, 1 / 60, tilt).w.sunk; }));
+            });
+
+            // Flown straight in: the flight's air and wind stop at the rim.
+            [false, true].forEach(function (real) {
+                var h = lab({ pads: [A.pad(0, 0, 20, 40, 0, 'green')], tee: { x: 10, z: 2 }, cup: { x: 10, z: 8 } }), i, t = 0;
+                h.longGame = true;
+                if (real) h.estate = { real: true };
+                var w = P.createWorld(h, { x: 10 + G3.holeR(h) * 0.6, z: 8 }, 0);
+                P.launch(w, 0, 1, 0);
+                w.grounded = false; w.inAir = true;
+                w.ball.y = h.cup.y + G3.holeR(h); w.ball.vx = w.ball.vz = 0; w.ball.vy = -1;
+                for (i = 0; i < 600 && !P.done(w); i++) { P.advance(w, 1 / 60, {}); t += 1 / 60; }
+                assert('a ball flown into a ' + (real ? 'real' : 'long') + ' cup drops and settles there', w.sunk && !w.inAir && t < 2, t.toFixed(2) + ' s');
+            });
+
+            /* The flagstick (physics.js → pinContact): solid from the floor to
+               the top on a long hole, and only below the rim on a mini one. */
             function atPin(hole, y, vz) {
                 var w = P.createWorld(hole, { x: hole.cup.x, z: hole.cup.z - 1, y: y }, 0), i, hit = false, ev;
                 P.launch(w, 0, 1, 0);       // for the shot's own bookkeeping; the flight is set below
@@ -1309,7 +1367,7 @@
                 !over.hit && over.w.ball.vz > 11);
             var minPin = lab({ pads: [A.pad(0, 0, 20, 40, 0, 'green')], tee: { x: 10, z: 2 }, cup: { x: 10, z: 8 } });
             var mp = atPin(minPin, minPin.cup.y + 1.2, 12);
-            assert('a mini golf flag is still scenery: the same ball goes straight through',
+            assert('a mini golf flag is scenery above the rim: the same ball goes straight through',
                 !mp.hit && mp.w.ball.vz > 11);
         })();
 
@@ -7204,7 +7262,7 @@
                 P.launch(w, yaw, power, 0);
                 var tape = RE.begin(w, { yaw: yaw, feel: 0.5, kind: 'green' });
                 for (i = 0; i < Math.ceil(C.MAX_SHOT_SECONDS / dt); i++) {
-                    ev = P.advance(w, dt, {});
+                    ev = P.advance(w, dt, { path: [] });
                     RE.record(tape, w, ev);
                     if (P.done(w)) break;
                 }
@@ -8794,10 +8852,14 @@
                 var dt = 1 / hz;
                 assert('firm putts drop through the real opening at ' + hz + ' Hz',
                     nine.concat(park).every(function (h) {
-                        return rollsIn(h, 1.4, 2.8, 0, dt) && fiveMetreLine(h, 3.5, dt);
+                        return rollsIn(h, 1.4, 1.6, 0, dt) && fiveMetreLine(h, 2.4, dt);
                     }));
+                // These two would run about seven metres past. Until v1.435 the
+                // fall into a real cup was sped up 3.4 times and took them both.
+                assert('…and one hit to run metres past hops over it at ' + hz + ' Hz',
+                    !rollsIn(level, 1.4, 2.8, 0, dt) && !rollsIn(level, 5, 3.5, 0, dt));
                 assert('a 5 m putt can drop either side of centre but misses outside the lip at ' + hz + ' Hz',
-                    rollsIn(level, 5, 3, 0.025 / C.LONG_M, dt) && rollsIn(level, 5, 3, -0.025 / C.LONG_M, dt) &&
+                    rollsIn(level, 5, 2.3, 0.025 / C.LONG_M, dt) && rollsIn(level, 5, 2.3, -0.025 / C.LONG_M, dt) &&
                     !rollsIn(level, 5, 2.5, 0.1 / C.LONG_M, dt) && !rollsIn(level, 1.4, 5.5, 0, dt));
             });
             var stroke = { yaw: 0.3, power: 3 }, pushed = G3.swing.swiped(0, 0.25, 'normal');
