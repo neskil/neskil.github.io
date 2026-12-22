@@ -15,11 +15,15 @@
    lids are what a mood does to the shape of an eye.
 
    What it does is an `ACTS` entry: a function from its own clock to a handful
-   of numbers (REST names them all), which `pose` eases towards. The three share
+   of numbers (REST names them all), which `pose` eases towards. They share
    the numbers and not the acts, so that each is somebody:
      the frog lives in the water hazard and is delighted when you find it,
      the hedgehog is on your side and cannot bear to look,
-     the goose has seen better golf. */
+     the goose has seen better golf,
+     the old shoe has walked every course there is and would rather dance,
+     the oracle knows how this one ends, and is usually mistaken.
+   The last two are the owner's as well: "Can you have some other kind of animal
+   or thing as well? Golf show? ... Something more abstract? Oracle of balls?" */
 (function (G3) {
     'use strict';
 
@@ -122,7 +126,7 @@
        it and never through it. */
     var FLAT = 0.62;
     function eye(k, side, bone, x, y, z, r, yaw, lid) {
-        var n = side < 0 ? 'R' : 'L', white = k.bone('eye' + n, bone, x, y, z);
+        var n = side < 0 ? 'R' : side ? 'L' : 'C', white = k.bone('eye' + n, bone, x, y, z);
         white.rotation.set(0, yaw * side, 0);
         white.scale.set(1, 1, FLAT);
         white.updateMatrixWorld(true);
@@ -170,7 +174,7 @@
         k.add('gape', g, function (x, yy) { return yy < -gape * 0.55 ? 0xe0606a : 0x4a1518; });
     }
 
-    /* ── the three of them ─────────────────────────────────────────────── */
+    /* ── the five of them ─────────────────────────────────────────────── */
 
     var MAKE = {
         frog: function (k) {
@@ -302,6 +306,128 @@
             k.add('head', ball(1, 24, 12), 0xb93240, at(0, 0.064, -0.010, 0.042, 0.015, 0.044, 0.10));
             k.add('head', ball(1, 18, 8), 0x8e2430, at(0, 0.059, 0.026, 0.030, 0.006, 0.026, 0.20));
             k.add('head', ball(0.0055, 8, 6), 0xf2d15a, at(0, 0.080, -0.010));
+        },
+
+        /* An old brown and white golf shoe, toe to you. The sole has come away
+           at the front, and that is its mouth: the whole upper lifts about the
+           heel. Its laces are its arms. */
+        shoe: function (k) {
+            var WHITE = 0xe9e0ca, BROWN = 0x7a4526, DARK = 0x4e2b18, RED = 0xb9404a, LACE = 0xd8433f;
+            var BACK = -0.100, TOE = 0.112;
+            // Half the width and the height of the shoe, along it.
+            function wide(z) { var u = clamp((z - BACK) / (TOE - BACK), 0, 1); return (0.052 + 0.020 * ease((u - 0.35) / 0.4)) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u * 2 - 1), 4.5))); }
+            function high(z) { return 0.054 + 0.082 * ease((0.034 - z) / 0.080) - 0.012 * ease((z - 0.07) / 0.05); }
+            function slab(y0, y1, grow, from) {
+                var s = new THREE.Shape(), i, n = 26, z;
+                for (i = 0; i <= n; i++) { z = from + (TOE + grow - from) * i / n; s.lineTo(wide(z * 0.985) + grow, -z); }
+                for (i = n; i >= 0; i--) { z = from + (TOE + grow - from) * i / n; s.lineTo(-wide(z * 0.985) - grow, -z); }
+                return new THREE.ExtrudeBufferGeometry(s, { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0, 0);
+            }
+            k.bone('body', null, 0, 0, 0);
+            k.add('body', slab(0.008, 0.020, 0.005, BACK), DARK);
+            k.add('body', slab(0.020, 0.0225, 0.001, BACK + 0.01), 0xd98a72);
+            k.add('body', new THREE.BoxBufferGeometry(0.094, 0.016, 0.060), DARK, at(0, 0.008, -0.066));
+            // A tongue lying in the mouth, and the nails that used to hold it shut.
+            k.add('body', ball(1, 16, 10), RED, at(0, 0.025, 0.046, 0.034, 0.008, 0.052));
+            [-2, -1, 0, 1, 2].forEach(function (i) { k.add('body', new THREE.ConeBufferGeometry(0.0042, 0.013, 7), 0xd9dde2, at(i * 0.021, 0.029, 0.098 - i * i * 0.0065)); });
+            [[-0.034, 0.04], [0.034, 0.04], [0, 0.075], [-0.03, -0.07], [0.03, -0.07]].forEach(function (s) { k.add('body', new THREE.CylinderBufferGeometry(0.009, 0.004, 0.010, 8), 0xaab0b8, at(s[0], 0.003, s[1])); });
+
+            // Down its throat, for when the front lifts.
+            k.add('body', new THREE.SphereBufferGeometry(1, 16, 7, 0, TAU, 0, Math.PI / 2), 0x24130b, at(0, 0.021, -0.034, 0.047, 0.052, 0.050));
+
+            // The upper, hinged at the heel. `skin` is a point on it: `a` goes
+            // over from one side to the other, 0 to 1, and `z` along.
+            k.bone('head', 'body', 0, 0.022, BACK + 0.01);
+            var up = at(0, -0.022, -BACK - 0.01);
+            function skin(a, z, off) {
+                var c = Math.cos(a * Math.PI), s = Math.sin(a * Math.PI), tight = ease((0.03 - z) / 0.08);
+                var end = Math.sqrt(clamp((TOE - z) / 0.030, 0, 1) * clamp((z - BACK) / 0.012, 0, 1));
+                return V(-Math.sign(c) * Math.pow(Math.abs(c), 0.62) * wide(z) * (1 - 0.30 * tight * s), 0.0225 + (off || 0) + (high(z) - 0.0225) * Math.pow(s, 0.75) * end, z);
+            }
+            function leather(nu, nv) {
+                var g = new THREE.PlaneBufferGeometry(1, 1, nu, nv), pos = g.attributes.position;
+                for (var i = 0; i < pos.count; i++) {
+                    var v = 0.5 - pos.getY(i), p = skin(pos.getX(i) + 0.5, BACK + (TOE - BACK) * (0.5 - 0.5 * Math.cos(Math.PI * clamp(v, 0.002, 0.998))));
+                    pos.setXYZ(i, p.x, p.y, p.z);
+                }
+                g.computeVertexNormals();
+                return g;
+            }
+            // White, with a brown cap on the toe and a brown heel (`z` is from the hinge here).
+            k.add('head', leather(26, 48), function (x, y, z) { return blend(WHITE, BROWN, Math.max(z - 0.150, 0.045 - z) / 0.002 + 0.5); }, up.clone());
+            var inside = leather(12, 16), ix = inside.index.array, i, t;
+            for (i = 0; i < ix.length; i += 3) { t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; }
+            inside.computeVertexNormals();
+            k.add('head', inside, 0x5b2a22, up.clone().multiply(at(0, 0.0004, 0, 0.97, 0.97, 0.97)));
+            // The punched holes along the cap.
+            for (i = 1; i < 12; i++) k.add('head', ball(0.0030, 6, 4), DARK, up.clone().multiply(new THREE.Matrix4().setPosition(skin(i / 12, 0.0655))));
+            // The dark of the shoe where a foot went, its rim, and the leather tongue standing up out of it.
+            var top = high(-0.06);
+            k.add('head', ball(1, 22, 8), 0x24130b, up.clone().multiply(at(0, top - 0.004, -0.050, 0.034, 0.006, 0.040)));
+            k.add('head', new THREE.TorusBufferGeometry(1, 0.13, 7, 30).rotateX(Math.PI / 2), BROWN, up.clone().multiply(at(0, top - 0.002, -0.050, 0.036, 0.040, 0.043)));
+            k.add('head', ball(1, 18, 12), BROWN, up.clone().multiply(at(0, top + 0.022, -0.030, 0.030, 0.036, 0.007, -0.30)));
+            // Laced over the front, with a bow.
+            [0.018, 0.031, 0.044].forEach(function (z) {
+                [-1, 1].forEach(function (s) {
+                    k.add('head', tube([0.30, 0.42, 0.5, 0.58, 0.70].map(function (a, n) { var p = skin(s > 0 ? a : 1 - a, z + 0.0028 * n, 0.0022); return [p.x, p.y, p.z]; }), 0.0034, 10), LACE, up.clone());
+                });
+            });
+            [-1, 1].forEach(function (s) {
+                k.add('head', tube([[0, 0.112, 0.016], [s * 0.022, 0.124, 0.030], [s * 0.036, 0.108, 0.034], [s * 0.016, 0.104, 0.024]], 0.0034, 12), LACE, up.clone());
+                eye(k, s, 'head', s * 0.036, 0.136, 0.100, 0.037, 0.16, BROWN);
+                var arm = 'arm' + (s < 0 ? 'R' : 'L');
+                k.bone(arm, 'head', s * 0.050, 0.072, 0.098);
+                k.add(arm, tube([[0, 0, 0], [s * 0.022, -0.016, 0.012], [s * 0.026, -0.046, 0.016], [s * 0.018, -0.070, 0.026]], 0.0042, 14), LACE);
+                k.add(arm, new THREE.CylinderBufferGeometry(0.0050, 0.0040, 0.020, 8), 0xc9a352, at(s * 0.0165, -0.079, 0.029, 1, 1, 1, -0.35));
+            });
+        },
+
+        /* A golf ball that has seen things. It hangs in the air in a turban,
+           with a third eye that opens when it looks ahead, a pair of golf gloves
+           that belong to nobody, and three small worlds going round it. */
+        oracle: function (k) {
+            var PEARL = 0xf3f1ea, DIP = 0xc9cad4, CLOTH = 0x4a2f7d, FOLD = 0x37215f, GOLD = 0xe2b545, GEM = 0x46e0c8, GLOVE = 0xfbfaf4;
+            var R = 0.090, i;
+            k.bone('body', null, 0, 0, 0);
+            k.bone('head', 'body', 0, 0.150, 0);
+            k.add('head', ball(R, 32, 24), PEARL);
+            for (i = 0; i < 150; i++) {
+                var y = 1 - 2 * (i + 0.5) / 150, w = Math.sqrt(1 - y * y), a = i * 2.39996, d = V(Math.cos(a) * w, y, Math.sin(a) * w);
+                if (y > 0.62) continue;
+                k.add('head', new THREE.CircleBufferGeometry(0.0062, 8), DIP, new THREE.Matrix4().compose(d.clone().multiplyScalar(R + 0.0004), new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), d), V(1, 1, 1)));
+            }
+            [-1, 1].forEach(function (s) { eye(k, s, 'head', s * 0.037, 0.008, 0.068, 0.034, 0.34, 0xb9b4cf); });
+            eye(k, 0, 'head', 0, 0.054, 0.066, 0.021, 0, 0xb9b4cf);
+            k.bone('face', 'head', 0, 0, 0);
+            mouth(k, 'face', -0.044, 0.40, R, R, R, 0x3a3550, 0.024);
+            // The turban: rolls of cloth wound round and up, a gem on the front and a plume.
+            for (i = 0; i < 4; i++) {
+                k.add('head', new THREE.TorusBufferGeometry(0.074 - i * 0.015, 0.0185 - i * 0.001, 10, 34).rotateX(Math.PI / 2), i % 2 ? FOLD : CLOTH,
+                    at(0, 0.064 + i * 0.0165, -0.012, 1, 1, 1, -0.20 + (i % 2 ? 0.07 : -0.03), 0, i % 2 ? 0.10 : -0.10));
+            }
+            k.add('head', ball(0.024), CLOTH, at(0, 0.128, -0.026, 1, 0.8, 1));
+            k.add('head', ball(0.0150, 16, 12), GOLD, at(0, 0.092, 0.058, 1, 1, 0.5, -0.3));
+            k.add('head', new THREE.OctahedronBufferGeometry(0.0115), GEM, at(0, 0.093, 0.066, 1, 1.2, 0.6, -0.3));
+            k.add('head', ball(1, 12, 10), GEM, at(0.004, 0.142, 0.026, 0.0075, 0.034, 0.004, 0.35, 0, -0.14));
+            k.add('head', ball(1, 12, 10), GOLD, at(0.005, 0.146, 0.029, 0.0035, 0.024, 0.004, 0.35, 0, -0.14));
+            // The gloves: a palm, four fingers, a thumb and a strap, palms down.
+            [-1, 1].forEach(function (s) {
+                var h = 'hand' + (s < 0 ? 'R' : 'L');
+                k.bone(h, 'body', s * 0.125, 0.105, 0.060);
+                k.add(h, ball(1, 16, 12), GLOVE, at(0, 0, 0, 0.022, 0.012, 0.022));
+                for (var f = 0; f < 4; f++) k.add(h, tube([[(f - 1.5) * 0.0105, 0, 0.012], [(f - 1.5) * 0.0125, 0.003, 0.030], [(f - 1.5) * 0.0135, -0.004, 0.046 - Math.abs(f - 1.5) * 0.004]], 0.0056, 6), GLOVE);
+                for (f = 0; f < 4; f++) k.add(h, ball(0.0056, 8, 6), GLOVE, at((f - 1.5) * 0.0135, -0.004, 0.046 - Math.abs(f - 1.5) * 0.004));
+                k.add(h, tube([[-s * 0.014, 0, 0.004], [-s * 0.028, 0.001, 0.014], [-s * 0.031, -0.002, 0.026]], 0.0062, 6), GLOVE);
+                k.add(h, ball(0.0062, 8, 6), GLOVE, at(-s * 0.031, -0.002, 0.026));
+                k.add(h, new THREE.CylinderBufferGeometry(0.0155, 0.0175, 0.014, 14).rotateX(Math.PI / 2), CLOTH, at(0, 0, -0.022, 1, 0.75, 1));
+            });
+            // Three worlds, one with a ring.
+            k.bone('orbit', 'body', 0, 0.150, 0);
+            [[0xe8745a, 0.0100], [0x5fb0ea, 0.0125], [0xf0c65a, 0.0110]].forEach(function (o, n) {
+                var a = n / 3 * TAU, m = at(Math.cos(a) * 0.137, 0.012 * (n - 1), Math.sin(a) * 0.137);
+                k.add('orbit', ball(o[1], 14, 10), o[0], m.clone());
+                if (n === 2) k.add('orbit', new THREE.TorusBufferGeometry(0.0185, 0.0021, 5, 24).rotateX(1.2), 0xf7e6b8, m.clone());
+            });
         }
     };
 
@@ -319,9 +445,11 @@
        mood     the lids' slant, 1 cross … -1 worried
        neck     1 drawn up … -1 let down      reach  the neck forward
        curl     rolled up in a ball           spin   that ball, turns
-       puff, tongue, fly    the frog's own                    */
+       puff, tongue, fly    the frog's own
+       third    the oracle's third eye, 0 shut … 1 open
+       conjure  its gloves: 0 at rest … 1 up and weaving      */
     var REST = { up: 0, sq: 0, lean: 0, roll: 0, turn: 0, flip: 0, nod: 0, yaw: 0, tip: 0, armL: 0, armR: 0, flap: 0, open: 0, smile: 1,
-                 lid: 0.12, low: 0, mood: 0, neck: 0, reach: 0, curl: 0, spin: 0, puff: 0, tongue: 0, fly: 0, hide: 0 };
+                 lid: 0.12, low: 0, mood: 0, neck: 0, reach: 0, curl: 0, spin: 0, puff: 0, tongue: 0, fly: 0, hide: 0, third: 0, conjure: 0 };
     var KEYS = Object.keys(REST);
     // These are where they are said to be; the rest are eased towards.
     var EXACT = { up: 1, flip: 1, spin: 1, tongue: 1, fly: 1 };
@@ -406,6 +534,76 @@
         }
     };
 
+    ACTS.shoe = {
+        // Heel and toe, and a turn: it was a dancing shoe once, or says so.
+        joy: { dur: 2.2, say: [[0.1, 'tap'], [0.28, 'tap'], [0.46, 'tap'], [0.82, 'tap'], [1.0, 'tap'], [1.18, 'tap'], [1.54, 'tap'], [1.72, 'tap'], [1.9, 'tap']], at: function (t) {
+            var b = Math.sin(t / 0.36 * Math.PI);
+            return { up: 0.018 * Math.abs(b), lean: 0.24 * b, turn: 0.45 * Math.sin(t / 0.72 * Math.PI), roll: 0.07 * Math.sin(t / 0.36 * Math.PI + 1), open: 0.25 + 0.25 * Math.abs(b), low: 0.4, lid: 0, armL: 0.5 + 0.4 * b, armR: 0.5 - 0.4 * b };
+        } },
+        // Up, once round, down on both spikes, and a bow.
+        ace: { dur: 2.8, say: [[0.1, 'tap'], [0.25, 'tap'], [1.05, 'tap'], [1.25, 'tap'], [1.4, 'tap'], [1.55, 'tap']], at: function (t) {
+            return { up: 0.15 * hops(t, 0.3, 1.05, 1) + 0.03 * hops(t, 1.2, 1.6, 2), turn: 0, spin: 2 * span(t, 0.3, 1.05), sq: 0.2 * hold(t, 0.05, 0.25, 0.28, 0.4) + 0.2 * hold(t, 1.03, 1.08, 1.1, 1.25),
+                lean: 0.35 * hold(t, 1.7, 1.95, 2.3, 2.6), armL: 0.95, armR: 0.95, open: 0.7 - 0.5 * span(t, 1.6, 1.8), low: 0.4 };
+        } },
+        // A long breath out, and everything that can hang hangs.
+        bad: { dur: 2.8, say: [[0.55, 'creak']], at: function (t, s) {
+            var w = hold(t, 0.1, 0.5, 2.2, 2.7);
+            return { open: 0.75 * hold(t, 0.4, 0.9, 1.3, 2.0), sq: 0.12 * w - 0.10 * hold(t, 0.2, 0.45, 0.5, 0.9), lid: 0.12 + 0.42 * w, mood: -0.8 * w, roll: -0.10 * s * w, nod: 0.05 * w };
+        } },
+        // It has been in there itself. It shakes itself out.
+        splash: { dur: 2.2, say: [[0.1, 'squelch'], [0.6, 'squelch'], [1.1, 'squelch']], at: function (t) {
+            var w = hold(t, 0.05, 0.2, 1.4, 1.8);
+            return { roll: 0.24 * Math.sin(t * 30) * w, up: 0.02 * Math.abs(Math.sin(t * 15)) * w, open: 0.35 * w, lid: 0.12 + 0.6 * w, low: 0.4 * w, mood: -0.6 * w, armL: 0.5 * w, armR: 0.5 * w };
+        } },
+        // Tapping its toe at you.
+        meh: { dur: 1.9, say: [[0.35, 'tap'], [0.75, 'tap'], [1.15, 'tap']], at: function (t) { return { open: 0.22 * Math.max(0, Math.sin((t - 0.15) / 0.4 * TAU)) * hold(t, 0.1, 0.2, 1.3, 1.4), lid: 0.42, mood: 0.4 }; } },
+        poke: { dur: 0.9, say: [[0, 'squelch']], at: function (t) { return { open: 0.9 * hold(t, 0, 0.1, 0.35, 0.7), up: 0.04 * hops(t, 0, 0.35, 1), sq: 0.12 * hold(t, 0.35, 0.4, 0.42, 0.7), lid: 0, armL: 0.7, armR: 0.7 }; } },
+        // An old shoe, and it was up early.
+        idle: { dur: 3.2, say: [[0.8, 'creak']], at: function (t) {
+            var w = hold(t, 0.4, 1.2, 1.7, 2.3);
+            return { open: 1.0 * w, lid: 0.12 + 0.8 * w, low: 0.35 * w, nod: -0.03 * w, sq: -0.06 * w, armL: 0.8 * w, armR: 0.8 * w };
+        } }
+    };
+    ACTS.oracle = {
+        // The third eye opens and it sees how this one ends (game.js → "the oracle").
+        foresee: { dur: 3.0, say: [[0.1, 'vision']], at: function (t) {
+            var w = hold(t, 0.1, 0.6, 2.4, 2.9);
+            return { third: w, conjure: w, lid: 0.12 + 0.55 * w, low: 0.2 * w, up: 0.03 * w, tip: 0.10 * Math.sin(t * 2.6) * w, nod: -0.10 * w, open: 0.35 * w * Math.abs(Math.sin(t * 7)) };
+        } },
+        // It said so.
+        right: { dur: 2.4, say: [[0.1, 'chime']], at: function (t) {
+            var w = hold(t, 0.05, 0.35, 1.9, 2.3);
+            return { conjure: 0.75 * w, third: w, lid: 0.12 + 0.33 * w, low: 0.35 * w, nod: 0.16 * Math.sin(t * 6) * w, up: 0.05 * w, open: 0 };
+        } },
+        // It did not say that. It is looking at something else.
+        wrong: { dur: 2.8, say: [[0.25, 'fizzle']], at: function (t, s) {
+            var w = hold(t, 0.15, 0.5, 2.2, 2.7);
+            return { up: -0.035 * w, yaw: -0.65 * s * w, smile: -1, lid: 0.12 + 0.22 * w, mood: -0.9 * w, tip: 0.12 * s * w };
+        } },
+        joy: { dur: 2.0, say: [[0.1, 'chime']], at: function (t) {
+            return { up: 0.05 * Math.abs(Math.sin(t * 5)), conjure: 0.9, roll: 0.14 * Math.sin(t * 10), open: 0.8, low: 0.4, lid: 0, third: 0.6 };
+        } },
+        ace: { dur: 3.0, say: [[0.1, 'vision'], [1.2, 'chime']], at: function (t) {
+            return { up: 0.12 * hold(t, 0.1, 0.8, 2.0, 2.8), spin: 3 * span(t, 0.3, 1.7), conjure: 1, third: 1, open: 0.9, low: 0.3, lid: 0 };
+        } },
+        // All three shut. It would rather not have seen that.
+        bad: { dur: 2.6, say: [[0.2, 'fizzle']], at: function (t) {
+            var w = hold(t, 0.1, 0.4, 2.0, 2.5);
+            return { lid: 0.12 + 0.75 * w, yaw: 0.28 * Math.sin(t * 6) * w, smile: -1, mood: -0.6 * w, up: -0.03 * w };
+        } },
+        splash: { dur: 2.4, say: [[0.1, 'fizzle']], at: function (t) {
+            var w = hold(t, 0.05, 0.25, 1.8, 2.3);
+            return { third: w, lid: 0, open: 0.9 * w, conjure: 0.6 * w, up: 0.04 * w, mood: -1 * w };
+        } },
+        meh: { dur: 1.8, say: [[0.2, 'chime']], at: function (t, s) { return { tip: 0.16 * s * hold(t, 0.1, 0.4, 1.2, 1.6), lid: 0.4, conjure: 0.3 * hold(t, 0.1, 0.4, 1.2, 1.6) }; } },
+        poke: { dur: 1.2, say: [[0, 'chime']], at: function (t) { return { spin: span(t, 0, 0.9), up: 0.04 * hold(t, 0, 0.2, 0.7, 1.1), third: 1, lid: 0, open: 0.6 }; } },
+        // The third eye has a look about by itself.
+        idle: { dur: 3.4, at: function (t) {
+            var w = hold(t, 0.3, 0.8, 2.6, 3.1);
+            return { lid: 0.12 + 0.8 * w, third: w, yaw: 0.25 * Math.sin(t * 2.4) * w, conjure: 0.25 * w };
+        } }
+    };
+
     /* ── one of them ───────────────────────────────────────────────────── */
 
     // Asked for less movement, it answers with its face and stays put.
@@ -423,7 +621,7 @@
         shade.renderOrder = -1;
         root.add(shade);
         root.add(mesh);
-        var pupils = ['R', 'L'].map(function (n) { return { bone: k.by['pupil' + n], x: 0, y: -1, vx: 0, vy: 0 }; });
+        var pupils = ['R', 'L', 'C'].filter(function (n) { return k.by['pupil' + n]; }).map(function (n) { return { bone: k.by['pupil' + n], x: 0, y: -1, vx: 0, vy: 0 }; });
         var now = {}, want = {}, A = { id: kind, root: root, mesh: mesh, act: null, look: null, side: 1, t: Math.random() * 9, waited: 0, tense: 0, onSay: null, still: STILL };
         KEYS.forEach(function (n) { now[n] = REST[n]; });
         var blink = 2, wasUp = 0, wasV = 0;
@@ -434,6 +632,7 @@
             A.act = { a: a, name: name, t: 0, said: 0 };
             A.waited = 0;
         };
+        A.knows = function (name) { return !!ACTS[kind][name]; };
         A.tick = function (dt) {
             dt = clamp(dt || 0, 0, 0.1);
             A.t += dt;
@@ -468,8 +667,9 @@
             var soft = 1 - Math.pow(3e-7, dt);
             KEYS.forEach(function (n) { now[n] = EXACT[n] ? want[n] : now[n] + (want[n] - now[n]) * soft; });
             pose(k.by, now, A.t, blink < 0.11 ? 1 : 0);
-            shade.material.opacity = 0.34 * (1 - clamp(now.up * 4, 0, 0.7));
-            shade.scale.setScalar(1 - clamp(now.up * 2, 0, 0.4));
+            var high = now.up + (k.by.orbit ? 0.05 : 0);
+            shade.material.opacity = 0.34 * (1 - clamp(high * 4, 0, 0.7));
+            shade.scale.setScalar(1 - clamp(high * 2, 0, 0.4));
 
             // The pupils are loose: they swing, fall, and are thrown about by a hop.
             var vy = dt ? (now.up - wasUp) / dt : 0, kick = clamp((wasV - vy) * 6, -9, 9);
@@ -511,6 +711,10 @@
             b.neck2.rotation.set(0.10 - 0.10 * P.neck - 0.75 * P.reach, P.yaw * 0.4, 0);
             b.head.rotation.set(P.nod + 0.02, 0, P.tip);
             b.jaw.rotation.x = 0.55 * P.open;
+        } else if (!b.smile) {
+            // The shoe: the upper lifts off its sole, and it turns all of itself.
+            b.head.rotation.set(P.nod * 0.3 - 0.40 * P.open, 0, P.tip * 0.3);
+            b.body.rotation.y = P.turn + P.yaw * 0.8 + P.spin * TAU;
         } else {
             b.head.rotation.set(P.nod, P.yaw, P.tip);
             b.smile.scale.setScalar(P.smile < 0 ? 1e-4 : 1);
@@ -519,7 +723,8 @@
         }
         ['L', 'R'].forEach(function (n) {
             var s = n === 'L' ? 1 : -1, r = P['arm' + n];
-            if (b.neck0) b['arm' + n].rotation.set(0, s * 0.25 * r, s * (1.9 * r + 0.75 * P.flap * r * Math.sin(t * 30)));
+            if (!b['arm' + n]) { /* it has none */ }
+            else if (b.neck0) b['arm' + n].rotation.set(0, s * 0.25 * r, s * (1.9 * r + 0.75 * P.flap * r * Math.sin(t * 30)));
             else {
                 b['arm' + n].rotation.set(-2.1 * r - 2.45 * P.hide, 0, s * (0.55 * Math.sin(Math.min(1, r) * Math.PI * 0.75) - 0.40 * P.hide));
                 b['arm' + n].scale.setScalar(1 + 0.55 * P.hide);
@@ -532,6 +737,22 @@
             b['lid' + n].rotation.z = s * 0.42 * P.mood;
             b['low' + n].rotation.set(1.35 - 1.5 * Math.max(P.low, 0.4 * blink), 0, 0);
         });
+        if (b.orbit) {
+            // It never quite holds still, and nor does anything round it.
+            var hang = 0.024 + 0.009 * Math.sin(t * 1.7), c2 = P.conjure;
+            b.body.position.y += hang;
+            b.head.rotation.y += P.spin * TAU;
+            b.orbit.rotation.set(0.60, -t * 0.7, 0.16);
+            b.orbit.scale.setScalar(1 + 0.12 * c2);
+            b.lidC.rotation.set(-1.25 + 2.35 * (1 - P.third), 0, 0);
+            b.lidC.scale.setScalar(1.05);           // clear of the lower one, which it shuts right over
+            b.lowC.rotation.set(1.35 - 1.2 * (1 - P.third), 0, 0);
+            ['L', 'R'].forEach(function (n) {
+                var s = n === 'L' ? 1 : -1, w = t * 4.2 + (s > 0 ? 0 : Math.PI);
+                b['hand' + n].position.set(s * (0.128 + 0.012 * Math.cos(w) * c2), 0.088 + 0.006 * Math.sin(t * 2.1 + s) + c2 * (0.075 + 0.022 * Math.sin(w)), 0.045 + 0.030 * c2);
+                b['hand' + n].rotation.set(0.25 - 1.15 * c2, -s * (0.25 + 0.25 * c2), s * 0.25 * Math.sin(w) * c2);
+            });
+        }
         if (b.puff) {
             b.puff.scale.setScalar(0.55 + 0.75 * P.puff);
             b.tongue.scale.set(P.tongue ? 1 : 1e-4, P.tongue ? 1 : 1e-4, P.tongue || 1e-4);

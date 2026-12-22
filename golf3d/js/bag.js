@@ -6239,9 +6239,10 @@
         };
     }
 
-    // A caddie companion, for the Caddies shelf: the same animal, going through what it does.
+    // A caddie companion, for the Caddies shelf: the same one, going through what it does.
     function showCaddie(id) {
-        var it = G3.critter.make(id), t = 0, n = 0, list = ['joy', 'idle', 'bad', 'ace', 'splash', 'meh'];
+        var it = G3.critter.make(id), t = 0, n = 0;
+        var list = ['foresee', 'joy', 'idle', 'wrong', 'bad', 'right', 'ace', 'splash', 'meh'].filter(it.knows);
         it.still = false;
         return {
             group: it.root,

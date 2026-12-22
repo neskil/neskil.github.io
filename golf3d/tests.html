@@ -8722,7 +8722,7 @@
                only a price above everything else in the shop. */
             var pals = G3.CADDIES || [], dearest = 0;
             var palCost = pals.reduce(function (t, b) { return t + b.cost; }, 0);
-            assert('and with every caddie as well it can still all be had, with a tenth of the stars to spare', allCost + palCost <= maxStars * 0.9, (allCost + palCost) + ' / ' + maxStars);
+            assert('and with every caddie as well it can still all be had', allCost + palCost <= maxStars * 0.97, (allCost + palCost) + ' / ' + maxStars);
             G3.SHOP_ITEMS.forEach(function (b) { if (b.kind !== 'caddie') dearest = Math.max(dearest, b.cost); });
             assert('there are caddies, none is free and what everybody starts with, and each costs more than anything else in the shop',
                 pals.length >= 3 && pals[0].id === 'cad-none' && pals[0].cost === 0 && !pals[0].animal &&

@@ -409,7 +409,14 @@
                 tone(330 * f, 0.17, 'sawtooth', 0.05, 415 * f);
                 tone(495 * f, 0.15, 'square', 0.014, 560 * f);
                 noise(0.10, 1100, 2.5, 0.025);
-            } else if (what === 'grunt') tone(170 * f, 0.22, 'sawtooth', 0.04, 120 * f);
+            } else if (what === 'tap') { noise(0.03, 2600, 3, 0.09); tone(900 * f, 0.03, 'triangle', 0.03, 500 * f); }
+            else if (what === 'creak') tone(140 * f, 0.4, 'sawtooth', 0.022, 230 * f);
+            else if (what === 'squelch') { noise(0.12, 700, 4, 0.08); tone(210 * f, 0.12, 'sine', 0.05, 420 * f); }
+            else if (what === 'chime') [660, 990, 1320].forEach(function (n, i) { setTimeout(function () { tone(n * f, 0.5, 'sine', 0.03); }, i * 90); });
+            // Two notes a hair apart, so that they beat against each other.
+            else if (what === 'vision') { tone(220, 1.6, 'sine', 0.05, 330); tone(223, 1.6, 'sine', 0.05, 336); tone(880 * f, 1.2, 'sine', 0.012, 1320 * f); }
+            else if (what === 'fizzle') { tone(520 * f, 0.5, 'triangle', 0.04, 130 * f); noise(0.25, 900, 1.5, 0.02); }
+            else if (what === 'grunt') tone(170 * f, 0.22, 'sawtooth', 0.04, 120 * f);
             else if (what === 'ribbit' || what === 'croak') {
                 // A run of short pulses, the second half higher; a croak only goes down.
                 var low = what === 'croak' ? 120 : 190;

@@ -5173,6 +5173,7 @@
         if (w.splash) act = 'splash';
         else if (state.struckBad || w.out) act = 'bad';
         else if (cup && from && !state.course.isRange && off(from) > NEAR.FROM && off(w.ball) < off(from) * NEAR.SHARE) act = 'joy';
+        act = oracleJudges(w) || act;
         if (act) G3.bag.caddie.react(act);
     }
     var CADDIE_HOLED = { ace: 'ace', great: 'ace', good: 'joy', par: 'joy', over: 'meh', bad: 'bad' };
@@ -5180,7 +5181,101 @@
         if (demo || !G3.bag || !G3.bag.caddie) return;
         var kind = S.term(state.strokes, w.hole.par).kind;
         if (kind === 'over' && state.strokes - w.hole.par > 1) kind = 'bad';
-        G3.bag.caddie.react(CADDIE_HOLED[kind] || 'joy');
+        G3.bag.caddie.react(oracleJudges(w) === 'right' && kind !== 'ace' ? 'right' : CADDIE_HOLED[kind] || 'joy');
+    }
+
+    /* ── the Oracle of Balls ─────────────────────────────────────────────
+
+       One of the companions (critter.js `oracle`; the owner: "Something more
+       abstract? Oracle of balls?") says how the shot will end before it is
+       played, in a small bubble over its turban, and answers for it afterwards.
+
+       **It knows nothing.** The prophecy is drawn from a hat (`PROPHECY`),
+       with no look at the hole, the wind, the club or the aim, so there is
+       nothing in it to play by and a record made beside it is a fair one. Do
+       not make it cleverer. Always off the tee and before half the other
+       shots; never twice running; gone as the thumb goes down on the pad. */
+    var PROPHECY = {
+        // what it claims: [how often, the test of it, its wordings]
+        left:  [3, function (e) { return e.side < -0.02; }, ['Left. It is always left.', 'This ball dreams of left.', 'The left is calling.']],
+        right: [3, function (e) { return e.side > 0.02; }, ['Right. In one sense only.', 'I feel a pull to the right.', 'It will go right. Not well. Right.']],
+        short: [3, function (e) { return e.far < 0.97; }, ['Short. Like life.', 'It will tire before the flag.', 'Not enough. Never enough.']],
+        far:   [3, function (e) { return e.far > 1.03; }, ['Long. So very long.', 'It will pass the flag and not wave.', 'Farther than you want.']],
+        fine:  [3, function (e) { return e.fine; }, ['This one will be lovely.', 'The flag expects you.', 'I see joy. Brief, but joy.']],
+        bad:   [2, function (e) { return e.bad; }, ['Do not look.', 'I see a sad face. Yours.', 'Oh. Oh no.']],
+        water: [2, function (e) { return e.water; }, ['I see water. It sees you.', 'Something will be wet.', 'A fish has been told.']],
+        sand:  [2, function (e) { return e.sand; }, ['Sand. So much sand.', 'You will visit a beach.', 'I smell a rake.']],
+        holed: [2, function (e) { return e.holed; }, ['It goes in. I have seen it.', 'I hear a rattle in a cup.', 'The hole is hungry.']]
+    };
+    var ORACLE_SAYS = {
+        right: ['As foretold.', 'I said so.', 'The balls never lie.', 'Even I am surprised.'],
+        wrong: ['The ball lied.', 'I meant yesterday.', 'The stars moved.', 'I was upside down.', 'In another world, yes.']
+    };
+    var ORACLE = { TEE_S: 1.6, NEXT_S: 3.4, STAY_S: 4.5, VERDICT_S: 2.8, ODDS: 0.5 };
+    var oracle = { at: null, strokes: -1, wait: 0, claim: null, last: null, left: 0, seen: 0, hits: 0, x: null, y: null };
+
+    function oneOf(list) { return list[Math.floor(Math.random() * list.length)]; }
+    function oracleSays(text, secs) {
+        var el = $('oracle-says');
+        $('oracle-text').textContent = text;
+        el.hidden = false;
+        oracle.left = secs;
+        oracle.w = el.offsetWidth; oracle.h = el.offsetHeight; oracle.x = null;
+    }
+    function oracleHush() { if (oracle.left) { oracle.left = 0; $('oracle-says').hidden = true; } }
+
+    // The shot is over: was it so? The act that goes with the answer, or null if it had said nothing.
+    function oracleJudges(w) {
+        var c = oracle.claim, from = state.track && state.track[0], cup = w.hole.cup;
+        oracle.claim = null;
+        if (!c || !from || !cup) return null;
+        var dx = cup.x - from.x, dz = cup.z - from.z, d2 = dx * dx + dz * dz || 1, b = w.ball, mx = b.x - from.x, mz = b.z - from.z;
+        var under = w.splash ? null : P.surfaceUnder(w.hole, b.x, b.z, b.y + P.stepUp(w.hole));
+        var e = {
+            far: w.holed ? 1 : (mx * dx + mz * dz) / d2, side: w.holed ? 0 : (mz * dx - mx * dz) / d2,
+            holed: !!w.holed, water: !!w.splash, sand: !!under && !w.holed && (under.pad.kind === 'sand' || under.pad.kind === 'beach'),
+            bad: !!(w.splash || w.out || state.struckBad), fine: !!w.holed || (!w.splash && !w.out && Math.hypot(b.x - cup.x, b.z - cup.z) < Math.sqrt(d2) * NEAR.SHARE)
+        };
+        var so = !!PROPHECY[c][1](e);
+        oracle.seen++;
+        if (so) oracle.hits++;
+        // Every fourth time it keeps the score, whatever the score is.
+        oracleSays(oracle.seen % 4 ? oneOf(ORACLE_SAYS[so ? 'right' : 'wrong']) : 'That makes ' + oracle.hits + ' of ' + oracle.seen + '.', ORACLE.VERDICT_S);
+        return so ? 'right' : 'wrong';
+    }
+
+    function tickOracle(dt) {
+        var pal = G3.bag && G3.bag.caddie && G3.bag.caddie.state;
+        if (!pal || !pal.it || pal.id !== 'oracle') { oracle.claim = null; oracleHush(); return; }
+        if (state.phase === 'aim' && (oracle.at !== state.world || oracle.strokes !== state.strokes)) {
+            // The next ball to be played, or the same one again.
+            oracle.at = state.world; oracle.strokes = state.strokes; oracle.claim = null;
+            oracle.wait = !state.strokes ? ORACLE.TEE_S : Math.random() < ORACLE.ODDS ? ORACLE.NEXT_S : 0;
+        }
+        var quiet = demo || auto || sim || state.course.isRange || !pal.box || !$('coach').hidden;
+        if (oracle.wait > 0 && state.phase === 'aim') {
+            if (swipe) oracle.wait = 0;         // too late to say so now
+            else if (!quiet && (oracle.wait -= dt) <= 0) {
+                var hat = [];
+                Object.keys(PROPHECY).forEach(function (k) { for (var n = PROPHECY[k][0]; n > 0 && k !== oracle.last; n--) hat.push(k); });
+                oracle.claim = oracle.last = oneOf(hat);
+                G3.bag.caddie.react('foresee');
+                oracleSays(oneOf(PROPHECY[oracle.claim][2]), ORACLE.STAY_S);
+            }
+        }
+        if (!oracle.left) return;
+        oracle.left = Math.max(0, oracle.left - dt);
+        if (!oracle.left || swipe || !pal.box) { oracle.left = 1; oracleHush(); return; }
+        // Over its head, wherever that is this frame, and never off the edge of the screen.
+        var st = $('stage'), sw = st.clientWidth, mid = ((pal.box.x0 + pal.box.x1) / 4 + 0.5) * sw;
+        var x = Math.round(Math.max(8, Math.min(sw - oracle.w - 8, mid - oracle.w / 2)));
+        var y = Math.round((0.5 - pal.box.y1 / 2) * st.clientHeight - oracle.h - 14);
+        // Not while it hops on to the stroke card or off: the bubble would ride across the verdict.
+        $('oracle-says').style.visibility = pal.up > 0 && pal.up < 1 ? 'hidden' : '';
+        if (x === oracle.x && y === oracle.y) return;
+        oracle.x = x; oracle.y = y;
+        $('oracle-says').style.transform = 'translate(' + x + 'px,' + y + 'px)';
+        $('oracle-tail').style.left = Math.round(Math.max(10, Math.min(oracle.w - 26, mid - x - 8))) + 'px';
     }
 
     // Will the ball that just dropped be replayed? (holeComplete's own test, asked early.)
@@ -11916,6 +12011,7 @@
         if (sim) tickSim(Math.min(0.25, raw));
         if (stuckJob) tickStuckCheck();
         if (pen) tickPenalty(Math.min(0.25, raw));
+        tickOracle(Math.min(0.25, raw));
 
         if (state.phase === 'dropping') {
             state.dropTime += dt;

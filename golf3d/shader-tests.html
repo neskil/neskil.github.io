@@ -1099,7 +1099,7 @@
                     var it = PAL.it, v = new THREE.Vector3();
                     kMost = Math.max(kMost, it.mesh.geometry.attributes.position.count);
                     G3.bag.setVisible(true);
-                    ['joy', 'ace', 'bad', 'splash', 'meh', 'poke', 'idle'].forEach(function (act) {
+                    ['joy', 'ace', 'bad', 'splash', 'meh', 'poke', 'idle'].concat(id === 'oracle' ? ['foresee', 'right', 'wrong'] : []).forEach(function (act) {
                         if (!G3.critter.ACTS[id][act]) { kBad.push(id + ' has no ' + act); return; }
                         G3.bag.caddie.react(act);
                         for (var q = 0; q < 80; q++) {
