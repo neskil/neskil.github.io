@@ -6123,7 +6123,9 @@ the beautiful landscape", and "the scorecard it self was great all in". So:
 - **A light touch**: the stroke card has the paper and one pencilled word, the
   grade. Its bars are solid, thick, framed at full length and start in one
   column, because the mock-up's pencil strokes were "a bit hard to read".
-- **Not at all**: anything over the course while you aim.
+- **Not at all**: anything over the course while you aim, and the main menu, the
+  Pro Shop and Settings. The owner saw the menu in three degrees of paper and
+  chose to leave it as it is (2026-12-22).
 
 `cardKind` puts the kind of game on the card as `data-card`, and each prints its
 own: green ink for real clubs, blue for the long game, a yellow ticket for mini
