@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.437.8';
+G3.VERSION = '1.438.3';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -2122,12 +2122,8 @@ G3.SIZES = (function (C) {
         })
     };
 })(G3.CONFIG);
-/* The golfer at the ball on Home Turf (golfer.js), off since that day. The
-   owner, 2026-12-22, on the first one: "The scale is so weird when you zoom …
-   Dont like the player. Either you do abstract or realistic." It was cut to
-   fit a phone at the address seat (under half of life size beside a life-size
-   flagstick) and its clubs were cut to it. */
-G3.CONFIG.GOLFER = false;
+// The golfer at the ball on Home Turf (golfer.js, bag.js `hasGolfer`).
+G3.CONFIG.GOLFER = true;
 G3.sizes = function (hole) {
     return G3.realHole(hole) ? G3.SIZES.real : G3.longHole(hole) ? G3.SIZES.long : G3.SIZES.mini;
 };

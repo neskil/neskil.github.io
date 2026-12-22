@@ -1,211 +1,285 @@
-/* The golfer: the person holding the club at the ball.
+/* The golfer: the person holding the club at the ball, on Home Turf only
+   (`G3.realHole`; the owner: "only enable the human for real golf course
+   type").
 
-   The owner: "can you add a human so the golf club isn't that lonely", and
-   then "only enable the human for real golf course type", so they are on
-   Home Turf (`G3.realHole`) and nowhere else. They
-   stand beside the ball with both hands on the grip of the club bag.js puts
-   there (bag.js → "the club at the ball"), take it back as the thumb comes
-   down, and hold their finish while the ball flies. Nothing in the
-   simulation has heard of them.
+   A Mii, more or less. The owner, 2026-12-22, on two mock-ups, one a real
+   person and one a grey faceted figure: "Abstract i like more, but a bit too
+   much. Would like more like a Mii. Some color. Googley eyes." So: a big round
+   head on a simple body, no fingers, bright clothes, and the eyes the bag has
+   (bag.js → "the googly eyes"), loose pupils and all.
 
-   They are small on purpose. The ball is drawn several times life size, so a
-   golfer to its scale would be a pair of shins going off the top of a phone;
-   this one is cut to the height that fits between the ball's own ground and
-   the controls (`MAN` in bag.js), and the club's shaft is cut to them.
+   **They are life size.** The first golfer was cut to fit a phone at the
+   address seat, under half of a person beside a flagstick that is life size,
+   and "the scale is so weird when you zoom" was the answer. Everything here is
+   in metres; bag.js draws a metre as the course does (`LONG_M`), and gives
+   them clubs of real length. If they do not fit the picture, move the camera.
 
-   Everything is posed by arithmetic, one function of the swing (`pose`): the
-   same turn from -1 to +1 swing.js already answers in. No animation clips,
-   no skinning. Each limb is one mesh of merged, vertex-coloured shapes
-   under one shared material, so the whole person is sixteen draws.
+   One mesh, one material, one draw: every part is a turned or a blown shape in
+   vertex colours, skinned to the bones `pose` sets. A bone here is just a
+   matrix: where that part is now, times the inverse of where it was modelled.
+   The pupils are bones too.
 
-   The frame is the address frame bag.js uses, in units of the golfer's own
-   height: x at the target, y up, the ball at the origin and the golfer on
-   the +z side of it facing -z. As modelled that is a left-hander; a righty
-   is the mirror, and the scale of the root does that. */
+   The frame is bag.js's address frame: x at the target, y up, the ball at the
+   origin and the golfer on the +z side of it facing -z. As modelled that is a
+   left-hander; a righty is the mirror, and the scale of the root does that.
+   `lead` is the side nearer the target (+x), `trail` the other. */
 (function (G3) {
     'use strict';
 
     var INK = {
-        skin: 0xe6ad86, shirt: 0xd8a23c, trim: 0xf4ecd8, trousers: 0x24344f,
-        belt: 0x17191d, buckle: 0xcaa14e, shoe: 0xf2efe6, sole: 0x2a2d33,
-        cap: 0xf4ecd8, brim: 0x24344f, hair: 0x4a2c1b, glove: 0xf7f7f3,
-        eye: 0x1b1712, white: 0xffffff, mouth: 0x9c4f3e, board: 0x8a6238
+        skin: 0xf0b98d, shirt: 0xe8432e, trim: 0xffffff, trousers: 0x2b3a5e, belt: 0x15171c,
+        shoe: 0xffffff, sole: 0xe8432e, cap: 0xffffff, brim: 0xe8432e, hair: 0x4b2a18,
+        glove: 0xffffff, white: 0xffffff, black: 0x08080a, mouth: 0x7c2a26, cheek: 0xf09a80
     };
 
-    /* The body, as shares of the golfer's height. A big head and short legs:
-       at two hundred pixels tall a true eight-head figure is a stick. */
-    var HIP = 0.385, HIP_W = 0.058, SPINE = 0.245, SHOULDER_W = 0.108,
-        THIGH = 0.185, SHIN = 0.185, ANKLE = 0.05,
-        UPPER = 0.155, FORE = 0.15,
-        STANCE = 0.125, LEAN = 0.50,
-        REACH = 0.215,          // hands to hips, along the ground
-        HANDS_Y = 0.385;        // how high the hands are at address
+    /* The body, in metres. Joints first; the shapes are built round them. */
+    var H = 1.72;
+    var HIP_Y = 0.80, HIP_X = 0.082, KNEE_Y = 0.43, ANKLE_Y = 0.075, ANKLE_X = 0.10,
+        BELLY_Y = 0.88, CHEST_Y = 0.99, SHOULDER_Y = 1.185, SHOULDER_X = 0.172, NECK_Y = 1.225,
+        HEAD_Y = 1.445, HEAD_R = 0.212,
+        UPPER = 0.265, FORE = 0.255, HAND = 0.052;
+    var SPINE = SHOULDER_Y - HIP_Y;
 
-    // How far each part goes for a whole turn, radians.
-    var ARM_BACK = 2.05, ARM_ON = 2.25, WRIST_BACK = 1.55, WRIST_ON = 1.75,
-        TURN_BACK = 1.25, TURN_ON = 1.75, UPRIGHT = 0.75;
+    /* How they stand and how far each part goes, radians for a whole turn. */
+    var STANCE = 0.225, STANCE_PUTT = 0.15;
+    var ARM_BACK = 2.3, ARM_ON = 2.4, WRIST_BACK = 1.7, WRIST_ON = 1.8,
+        TURN_BACK = 1.5, TURN_ON = 1.7, HIPS_BACK = 0.75, HIPS_ON = 1.4;
+
+    var BONES = ['pelvis', 'belly', 'chest', 'head', 'eyeL', 'eyeR'];
+    ['lead', 'trail'].forEach(function (n) {
+        ['Upper', 'Fore', 'Hand', 'Thigh', 'Shin', 'Foot'].forEach(function (p) { BONES.push(n + p); });
+    });
+    var B = {};
+    BONES.forEach(function (n, i) { B[n] = i; });
+    var SIDE = { lead: 1, trail: -1 };
 
     function V(x, y, z) { return new THREE.Vector3(x, y, z); }
+    function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+    function ease(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+    function mix(a, b, t) { return a + (b - a) * t; }
 
     /* ── building ──────────────────────────────────────────────────────── */
 
-    // Shapes into one geometry, each with its own colour and place.
-    function Kit() { this.p = []; this.n = []; this.c = []; this.i = []; }
-    Kit.prototype.add = function (geo, hex, m) {
-        var g = geo.clone();
-        if (m) g.applyMatrix4(m);
-        var col = new THREE.Color(hex).convertSRGBToLinear();
-        var base = this.p.length / 3, pos = g.attributes.position, nor = g.attributes.normal, k;
+    // Shapes into one geometry. `skin(x, y, z)` answers [bone, bone, share of
+    // the second], or a bone's index for a part that does not bend.
+    function Kit() { this.p = []; this.n = []; this.c = []; this.si = []; this.sw = []; this.i = []; }
+    Kit.prototype.add = function (geo, hex, skin, m) {
+        if (m) geo.applyMatrix4(m);
+        var ink = typeof hex === 'function' ? hex : null, col = new THREE.Color(ink ? 0 : hex).convertSRGBToLinear();
+        var base = this.p.length / 3, pos = geo.attributes.position, nor = geo.attributes.normal, k;
         for (k = 0; k < pos.count; k++) {
-            this.p.push(pos.getX(k), pos.getY(k), pos.getZ(k));
+            var x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k), w = typeof skin === 'function' ? skin(x, y, z) : [skin, 0, 0];
+            if (ink) col.setHex(ink(x, y, z)).convertSRGBToLinear();
+            this.p.push(x, y, z);
             this.n.push(nor.getX(k), nor.getY(k), nor.getZ(k));
             this.c.push(col.r, col.g, col.b);
+            this.si.push(w[0], w[1], 0, 0);
+            this.sw.push(1 - w[2], w[2], 0, 0);
         }
-        if (g.index) for (k = 0; k < g.index.count; k++) this.i.push(base + g.index.getX(k));
+        if (geo.index) for (k = 0; k < geo.index.count; k++) this.i.push(base + geo.index.getX(k));
         else for (k = 0; k < pos.count; k++) this.i.push(base + k);
-        g.dispose(); geo.dispose();
+        geo.dispose();
         return this;
     };
-    Kit.prototype.mesh = function (mat) {
+    Kit.prototype.geometry = function () {
         var g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
         g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
         g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+        g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4));
+        g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4));
         g.setIndex(this.i);
-        var m = new THREE.Mesh(g, mat);
-        m.castShadow = true;
-        return m;
+        return g;
     };
     function at(x, y, z, sx, sy, sz, rx, ry, rz) {
         return new THREE.Matrix4().compose(V(x, y, z),
-            new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)),
+            new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0, 'YXZ')),
             V(sx || 1, sy || sx || 1, sz || sx || 1));
     }
-    function ball(r, w, h) { return new THREE.SphereBufferGeometry(r, w || 16, h || 12); }
-    // A turned shape from [radius, height] pairs, smoothed.
-    function turned(pts, seg) {
-        var curve = new THREE.CatmullRomCurve3(pts.map(function (p) { return V(p[0], p[1], 0); }));
-        return new THREE.LatheBufferGeometry(curve.getPoints(pts.length * 4).map(function (p) {
+    function ball(r, w, h) { return new THREE.SphereBufferGeometry(r, w || 24, h || 18); }
+    // A turned shape from [radius, height] pairs, bottom to top, smoothed.
+    function turned(pts, seg, fine) {
+        var curve = new THREE.CatmullRomCurve3(pts.map(function (p) { return V(p[0], p[1], 0); }), false, 'centripetal');
+        return new THREE.LatheBufferGeometry(curve.getPoints(pts.length * (fine || 6)).map(function (p) {
             return new THREE.Vector2(Math.max(0, p.x), p.y);
-        }), seg || 20);
+        }), seg || 24);
     }
-    // A limb: from the origin down -y, round at both ends.
-    function limb(r0, r1, len) {
-        return turned([[0, r0 * 0.98], [r0 * 0.72, r0 * 0.7], [r0, 0], [(r0 + r1) / 2 * 1.02, -len / 2],
-            [r1, -len], [r1 * 0.72, -len - r1 * 0.7], [0, -len - r1 * 0.98]], 14);
+    // A bend: all of one bone above `y + soft`, all of the next below `y - soft`.
+    function bend(upper, lower, y, soft) {
+        return function (px, py) { return [upper, lower, ease((y + soft - py) / (2 * soft))]; };
+    }
+
+    /* As it is modelled: standing straight, arms hanging, facing -z. */
+    function shapes() {
+        var k = new Kit();
+
+        // The trousers' seat, and the shirt over it down to a loose hem.
+        k.add(turned([[0, HIP_Y - 0.10], [0.075, HIP_Y - 0.092], [0.128, HIP_Y - 0.05], [0.140, HIP_Y + 0.01], [0.128, HIP_Y + 0.05], [0, HIP_Y + 0.055]]),
+            INK.trousers, B.pelvis, at(0, 0, 0, 1, 1, 0.82));
+        k.add(turned([[0.142, HIP_Y + 0.012], [0.150, HIP_Y + 0.004], [0.152, HIP_Y + 0.02], [0.143, 0.90], [0.146, 1.00], [0.150, 1.09],
+            [0.136, 1.165], [0.098, 1.212], [0.052, 1.236], [0, 1.24]], 32),
+            INK.shirt, function (x, y) {
+                return y < BELLY_Y + 0.04 ? [B.pelvis, B.belly, ease((y - HIP_Y) / (BELLY_Y + 0.04 - HIP_Y))] :
+                    [B.belly, B.chest, ease((y - BELLY_Y - 0.04) / (CHEST_Y + 0.05 - BELLY_Y - 0.04))];
+            }, at(0, 0, 0, 1, 1, 0.78));
+        // The collar, and the shirt front with its two buttons.
+        k.add(new THREE.TorusBufferGeometry(0.062, 0.017, 10, 28), INK.trim, B.chest, at(0, 1.226, -0.004, 1, 0.92, 1, Math.PI / 2 + 0.12));
+        [1.165, 1.115].forEach(function (y) { k.add(ball(0.0085, 10, 8), INK.trim, B.chest, at(0, y, -0.1125 - (1.165 - y) * 0.09, 1, 1, 0.5)); });
+
+        SIDEs(function (n, s) {
+            // Arms straight down from the shoulder; a sleeve over the top of each.
+            var X = s * SHOULDER_X, el = SHOULDER_Y - UPPER, up = B[n + 'Upper'], fo = B[n + 'Fore'];
+            k.add(turned([[0, el - FORE - 0.02], [0.027, el - FORE - 0.008], [0.031, el - FORE + 0.03], [0.035, el - 0.08], [0.037, el], [0.040, el + 0.09], [0.040, SHOULDER_Y], [0, SHOULDER_Y + 0.04]], 18),
+                INK.skin, bend(up, fo, el, 0.045), at(X, 0, 0));
+            k.add(turned([[0.049, SHOULDER_Y - 0.150], [0.058, SHOULDER_Y - 0.152], [0.060, SHOULDER_Y - 0.12], [0.059, SHOULDER_Y - 0.05], [0.056, SHOULDER_Y], [0.040, SHOULDER_Y + 0.036], [0, SHOULDER_Y + 0.052]], 22),
+                function (x, y) { return y < SHOULDER_Y - 0.128 ? INK.trim : INK.shirt; }, up, at(X, 0, 0));
+            // A round fist and a thumb; the grip runs along y through it.
+            var hy = el - FORE - 0.045, ink = n === 'lead' ? INK.glove : INK.skin;
+            k.add(ball(HAND, 22, 16), ink, B[n + 'Hand'], at(X, hy, 0, 1, 0.96, 1.05));
+            k.add(ball(0.02, 14, 10), ink, B[n + 'Hand'], at(X - s * 0.026, hy - 0.030, -0.034, 0.9, 1.6, 0.9, 0.35));
+            if (n === 'lead') k.add(new THREE.TorusBufferGeometry(0.036, 0.0085, 8, 20), INK.brim, fo, at(X, el - FORE + 0.004, 0, 1, 1, 1, Math.PI / 2));
+
+            // Legs, a little wider at the cuff than the shin inside it.
+            var hx = s * HIP_X, ax = s * ANKLE_X, th = B[n + 'Thigh'], sh = B[n + 'Shin'];
+            var leg = turned([[0, ANKLE_Y - 0.01], [0.050, ANKLE_Y - 0.008], [0.056, ANKLE_Y + 0.01], [0.054, 0.20], [0.057, KNEE_Y], [0.069, 0.62], [0.078, 0.74], [0.066, HIP_Y + 0.02], [0, HIP_Y + 0.05]], 22);
+            var p = leg.attributes.position;
+            for (var j = 0; j < p.count; j++) p.setX(j, p.getX(j) + mix(ax, hx, clamp((p.getY(j) - ANKLE_Y) / (HIP_Y - ANKLE_Y), 0, 1)));
+            k.add(leg, INK.trousers, bend(th, sh, KNEE_Y, 0.06));
+            // Shoes: a round toe on a bright sole, turned out a little.
+            var ft = B[n + 'Foot'], out = -s * 0.22;
+            k.add(ball(0.062, 22, 14), INK.shoe, ft, at(ax + s * 0.010, 0.050, -0.048, 0.92, 0.70, 1.72, 0, out));
+            k.add(ball(0.050, 18, 12), INK.shoe, ft, at(ax, 0.062, 0.014, 1, 0.9, 1));
+            k.add(new THREE.CylinderBufferGeometry(0.062, 0.062, 0.022, 28), INK.sole, ft, at(ax + s * 0.009, 0.012, -0.046, 0.96, 1, 1.74, 0, out));
+        });
+
+        head(k);
+        return k.geometry();
+    }
+    function SIDEs(f) { f('lead', 1); f('trail', -1); }
+
+    /* The head: a ball a little wider than it is deep, and everything that is
+       stuck on it found by where its surface is. */
+    var HX = 1.02, HYS = 1.0, HZ = 0.97;
+    // A point of the skull `yaw` round from the nose and `up` from its middle.
+    function onHead(yaw, up, out) {
+        var c = Math.cos(up), r = HEAD_R + (out || 0);
+        return V(Math.sin(yaw) * c * r * HX, HEAD_Y + Math.sin(up) * r * HYS, -Math.cos(yaw) * c * r * HZ);
+    }
+    // …and a frame there: z out of the face, y up it.
+    function stuck(yaw, up, out, sx, sy, sz) {
+        var p = onHead(yaw, up, out), z = p.clone().sub(V(0, HEAD_Y, 0)).normalize();
+        var x = V(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x);
+        return new THREE.Matrix4().makeBasis(x, y, z).scale(V(sx || 1, sy || sx || 1, sz || 1)).setPosition(p);
+    }
+    /* The eyes are the bag's: a white back with a black rim and a loose black
+       pupil. They bulge, and face well apart, so that one of them is always
+       seen from behind the ball, where the camera stands. */
+    var EYE = { yaw: 0.56, up: -0.02, r: 0.068, pupil: 0.56, travel: 0.38, bulge: 0.17 };
+    function head(k) {
+        k.add(ball(HEAD_R, 36, 28), INK.skin, B.head, at(0, HEAD_Y, 0, HX, HYS, HZ));
+        k.add(turned([[0.05, NECK_Y - 0.03], [0.047, NECK_Y + 0.02], [0.05, NECK_Y + 0.07]], 18, 3), INK.skin, B.head);
+        // Hair: a cap of it round the back and the sides, clear of the face.
+        var hair = ball(HEAD_R * 1.035, 36, 28), hp = hair.attributes.position;
+        for (var i = 0; i < hp.count; i++) {
+            var x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i), edge = z < -0.02 ? 1 : 0;
+            if (y < -0.075 || (edge && y < 0.10)) { var q = 0.90; hp.setXYZ(i, x * q, y * q, z * q); }
+        }
+        hair.computeVertexNormals();
+        k.add(hair, INK.hair, B.head, at(0, HEAD_Y, 0.004, HX, HYS, HZ));
+        [-1, 1].forEach(function (s) {
+            k.add(ball(0.038, 16, 12), INK.skin, B.head, at(s * (HEAD_R + 0.006) * HX, HEAD_Y - 0.03, 0.012, 0.55, 1.05, 0.85));
+            var yaw = s * EYE.yaw;
+            k.add(ball(EYE.r, 26, 16), INK.white, B.head, stuck(yaw, EYE.up, 0.002, 1, 1.08, EYE.bulge));
+            k.add(new THREE.TorusBufferGeometry(EYE.r, 0.0062, 8, 32), INK.black, B.head, stuck(yaw, EYE.up, 0.002, 1, 1.08));
+            var b = s > 0 ? B.eyeR : B.eyeL, d = 0.002 + EYE.r * EYE.bulge;
+            k.add(ball(EYE.r * EYE.pupil, 22, 10), INK.black, b, stuck(yaw, EYE.up, d, 1, 1, 0.12));
+            k.add(ball(EYE.r * 0.15, 10, 8), INK.white, b, stuck(yaw, EYE.up, d - 0.004, 1, 1, 1)
+                .multiply(new THREE.Matrix4().makeTranslation(-EYE.r * 0.18, EYE.r * 0.20, EYE.r * EYE.pupil * 0.10)));
+            // Brows and cheeks.
+            k.add(ball(0.034, 16, 10), INK.hair, B.head, stuck(yaw * 0.98, EYE.up + 0.40, 0.004, 1, 0.26, 0.25).multiply(new THREE.Matrix4().makeRotationZ(s * 0.18)));
+            k.add(ball(0.030, 16, 10), INK.cheek, B.head, stuck(s * 0.62, -0.36, -0.004, 1, 0.75, 0.25));
+        });
+        k.add(ball(0.027, 16, 12), INK.skin, B.head, stuck(0, -0.13, 0.010, 1, 0.9, 1));
+        // The smile: a bent tube laid on the face.
+        var pts = [];
+        for (var j = -6; j <= 6; j++) pts.push(onHead(j / 6 * 0.36, -0.46 + 0.10 * (j / 6) * (j / 6), 0.001));
+        k.add(new THREE.TubeBufferGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0075, 8), INK.mouth, B.head);
+        cap(k);
+    }
+    // The cap: a dome, its band, a button, and a peak that bends down at the sides.
+    function cap(k) {
+        var R = HEAD_R * 1.075, line = HEAD_Y + 0.118, i, j;
+        k.add(new THREE.SphereBufferGeometry(R, 36, 14, 0, Math.PI * 2, 0, Math.PI * 0.325), INK.cap, B.head, at(0, HEAD_Y, 0, HX, HYS * 1.02, HZ));
+        k.add(ball(0.016, 12, 8), INK.brim, B.head, at(0, HEAD_Y + R * 1.02, 0, 1, 0.5, 1));
+        var r = R * Math.sin(Math.PI * 0.325), p = [], ix = [], nu = 20, nv = 5, top;
+        for (var side = 0; side < 2; side++) for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) {
+            var u = i / nu * 2 - 1, v = j / nv, a = u * 1.0, reach = Math.pow(Math.max(0, 1 - u * u), 0.55) * 0.100 * v;
+            top = line - 0.004 - 0.022 * u * u * v + 0.006 * v - side * 0.009;
+            p.push(Math.sin(a) * r * HX * (1 + 0.02 * v), top, -Math.cos(a) * r * HZ - reach);
+        }
+        var row = nu + 1, half = row * (nv + 1);
+        for (j = 0; j < nv; j++) for (i = 0; i < nu; i++) {
+            var q = j * row + i;
+            ix.push(q, q + 1, q + row, q + 1, q + row + 1, q + row);
+            q += half;
+            ix.push(q, q + row, q + 1, q + 1, q + row, q + row + 1);
+        }
+        for (i = 0; i < nu; i++) { q = nv * row + i; ix.push(q, q + 1, q + half, q + 1, q + half + 1, q + half); }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+        g.setIndex(ix);
+        g.computeVertexNormals();
+        k.add(g, INK.brim, B.head);
     }
 
     function build() {
-        var mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-        var root = new THREE.Group(), J = { root: root };
-        function part(name, kit) { J[name] = kit.mesh(mat); root.add(J[name]); }
-
-        // Origin at the middle of the hips; the shirt runs up from the belt.
-        part('hips', new Kit()
-            .add(turned([[0, -0.072], [0.05, -0.066], [0.083, -0.03], [0.086, 0.01], [0.078, 0.045], [0, 0.047]]), INK.trousers, at(0, 0, 0, 1.12, 1, 0.92)));
-        // Origin at the belt, spine up +y, facing -z.
-        part('torso', new Kit()
-            .add(turned([[0.0785, -0.012], [0.0815, 0.004], [0.079, 0.018]]), INK.belt, at(0, 0, 0, 1.13, 1, 0.94))
-            .add(new THREE.BoxBufferGeometry(0.03, 0.022, 0.008), INK.buckle, at(0, 0.003, -0.078))
-            .add(turned([[0.076, 0.006], [0.084, 0.03], [0.086, 0.08], [0.094, 0.14], [0.091, 0.185],
-                [0.066, 0.222], [0.036, 0.242], [0, 0.246]], 24), INK.shirt, at(0, 0, 0, 1.13, 1, 0.86))
-            .add(new THREE.TorusBufferGeometry(0.041, 0.0105, 8, 18), INK.trim, at(0, 0.236, -0.004, 1, 1, 1, Math.PI / 2 + 0.16))
-            .add(new THREE.BoxBufferGeometry(0.016, 0.062, 0.006), INK.trim, at(0, 0.196, -0.0735, 1, 1, 1, 0.42))
-            .add(turned([[0.036, 0], [0.032, 0.03], [0.034, 0.07]], 14), INK.skin, at(0, 0.225, -0.002)));
-
-        // Origin at the middle of the skull, facing -z.
-        var h = new Kit()
-            .add(ball(0.098, 24, 18), INK.skin, at(0, 0, 0, 0.93, 1.02, 0.98))
-            .add(ball(0.062, 16, 12), INK.skin, at(0, -0.054, -0.026, 1.06, 0.8, 0.98))
-            .add(ball(0.0155, 10, 8), INK.skin, at(0, -0.022, -0.101, 0.9, 1, 1.15))
-            .add(ball(0.1005, 24, 14), INK.hair, at(0, -0.002, 0.012, 0.95, 0.94, 0.97))
-            .add(ball(0.045, 14, 10), INK.hair, at(0, -0.055, 0.056, 1.35, 0.72, 0.7));
-        [-1, 1].forEach(function (s) {
-            h.add(ball(0.021, 10, 8), INK.skin, at(s * 0.095, -0.018, 0.004, 0.5, 1.1, 0.8))
-                .add(ball(0.0165, 10, 8), INK.white, at(s * 0.036, 0.004, -0.0845, 1, 1.25, 0.6))
-                .add(ball(0.0098, 10, 8), INK.eye, at(s * 0.035, 0.001, -0.0925, 1, 1.35, 0.55))
-                .add(new THREE.BoxBufferGeometry(0.03, 0.006, 0.008), INK.hair, at(s * 0.036, 0.031, -0.089, 1, 1, 1, 0, 0, s * -0.12));
-        });
-        h.add(new THREE.TorusBufferGeometry(0.022, 0.0036, 6, 12, 2.0), INK.mouth, at(0, -0.038, -0.0865, 1, 0.8, 1, 0, 0, Math.PI + 0.57));
-        // The cap: a dome, a band and a peak over the eyes.
-        h.add(new THREE.SphereBufferGeometry(0.107, 26, 12, 0, Math.PI * 2, 0, Math.PI * 0.47), INK.cap, at(0, 0.026, 0.004, 0.97, 0.95, 1.0))
-            .add(new THREE.TorusBufferGeometry(0.1045, 0.0055, 6, 26), INK.brim, at(0, 0.037, 0.004, 0.97, 1, 1, Math.PI / 2))
-            .add(ball(0.010, 8, 6), INK.brim, at(0, 0.127, 0.004, 1, 0.55, 1))
-            .add(new THREE.CylinderBufferGeometry(0.078, 0.083, 0.008, 22), INK.brim, at(0, 0.034, -0.093, 0.98, 1, 0.92, -0.13));
-        part('head', h);
-
-        [['lead', 1], ['trail', -1]].forEach(function (a) {
-            var n = a[0];
-            part(n + 'Upper', new Kit()
-                .add(limb(0.031, 0.025, UPPER), INK.skin)
-                .add(turned([[0, 0.046], [0.031, 0.036], [0.0455, 0], [0.042, -0.04], [0.039, -0.071], [0.028, -0.073]], 16), INK.shirt)
-                .add(new THREE.TorusBufferGeometry(0.0375, 0.0034, 6, 18), INK.trim, at(0, -0.071, 0, 1, 1, 1, Math.PI / 2)));
-            part(n + 'Fore', new Kit().add(limb(0.0255, 0.019, FORE), INK.skin));
-            // Closed round the grip, which runs along y through the origin.
-            var hue = n === 'lead' ? INK.glove : INK.skin, hand = new Kit()
-                .add(ball(0.030, 14, 10), hue, at(0, 0, 0, 1, 0.92, 1.05));
-            for (var f = 0; f < 4; f++) {
-                hand.add(ball(0.0095, 8, 6), hue, at(0.004, 0.0185 - f * 0.0125, -0.026, 1.9, 0.75, 1));
-            }
-            hand.add(ball(0.0105, 8, 6), hue, at(-a[1] * 0.012, -0.022, -0.017, 0.9, 1.7, 0.9));
-            part(n + 'Hand', hand);
-            part(n + 'Thigh', new Kit().add(limb(0.053, 0.041, THIGH), INK.trousers));
-            part(n + 'Shin', new Kit().add(limb(0.041, 0.031, SHIN - 0.01), INK.trousers)
-                .add(new THREE.CylinderBufferGeometry(0.034, 0.037, 0.03, 16), INK.trousers, at(0, -SHIN + 0.005, 0)));
-            // Origin at the ankle, toe toward -z, the ground ANKLE below.
-            part(n + 'Foot', new Kit()
-                .add(ball(0.04, 16, 10), INK.shoe, at(0, -0.017, 0, 0.92, 0.72, 0.95))
-                .add(ball(0.04, 16, 10), INK.shoe, at(0, -0.026, -0.05, 0.95, 0.52, 1.25))
-                .add(ball(0.026, 12, 8), INK.brim, at(0, -0.010, -0.032, 0.8, 0.5, 1.1))
-                .add(new THREE.CylinderBufferGeometry(0.04, 0.04, 0.012, 18), INK.sole, at(0, -0.044, -0.036, 0.98, 1, 1.85)));
-        });
-
-        /* Something to stand on where the hole has no ground beside the ball:
-           the edge of an island green, a lane over the sea. */
-        part('board', new Kit()
-            .add(new THREE.BoxBufferGeometry(0.42, 0.022, 0.2), INK.board, at(0, -0.011, -0.02))
-            .add(new THREE.BoxBufferGeometry(0.03, 0.03, 0.18), INK.sole, at(0.15, -0.035, -0.02))
-            .add(new THREE.BoxBufferGeometry(0.03, 0.03, 0.18), INK.sole, at(-0.15, -0.035, -0.02)));
-        J.board.visible = false;
-        return { root: root, J: J, mat: mat, yaw: 0, lookUp: 0, t: 0 };
+        var mat = new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true, side: THREE.DoubleSide });
+        var root = new THREE.Group();
+        var bones = BONES.map(function () { var b = new THREE.Bone(); b.matrixAutoUpdate = false; root.add(b); return b; });
+        var mesh = new THREE.SkinnedMesh(shapes(), mat);
+        mesh.bind(new THREE.Skeleton(bones, bones.map(function () { return new THREE.Matrix4(); })), new THREE.Matrix4());
+        mesh.castShadow = true;
+        mesh.frustumCulled = false;      // its box is the pose it was modelled in
+        root.add(mesh);
+        /* Something to stand on where the hole has no ground beside the ball. */
+        var board = new THREE.Mesh(new THREE.BoxBufferGeometry(0.95, 0.04, 0.5), new THREE.MeshLambertMaterial({ color: new THREE.Color(0x8a6238).convertSRGBToLinear() }));
+        board.castShadow = true; board.visible = false;
+        root.add(board);
+        return {
+            root: root, mesh: mesh, bones: bones, board: board, mat: mat, t: 0, stretch: 1,
+            eyes: [-1, 1].map(function (s) { return { s: s, x: 0, y: -1, vx: 0, vy: 0, was: null, vel: V(0, 0, 0) }; }), seen: 0
+        };
     }
 
     /* ── posing ────────────────────────────────────────────────────────── */
 
-    var DOWN = null, X = null, Y = null, _s = null;
-    function scratch() {
-        if (_s) return _s;
-        DOWN = V(0, -1, 0); X = V(1, 0, 0); Y = V(0, 1, 0);
-        _s = {
-            a: V(), b: V(), c: V(), d: V(), e: V(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(),
-            m: new THREE.Matrix4(), hip: V(), C0: V(), C: V(), arm: V(), armAxis: V(), clubAxis: V(), H: V(),
-            shaft: V(), torso: new THREE.Quaternion(), pelvis: new THREE.Quaternion(), club: new THREE.Quaternion(),
-            sh: V(), el: V(), hand: V(), pole: V(), look: V(), look2: V(), head: V()
-        };
-        return _s;
+    var X = null, Y = null, Z = null;
+    function Q(axis, a) { return new THREE.Quaternion().setFromAxisAngle(axis, a); }
+    function setBone(P, name, pos, quat, rest, restQuat, stretch) {
+        var m = P.bones[B[name]].matrix.compose(pos, quat, V(1, stretch || 1, 1));
+        var r = new THREE.Matrix4().compose(rest, restQuat || new THREE.Quaternion(), V(1, 1, 1));
+        m.multiply(r.invert());
+        P.bones[B[name]].matrixWorldNeedsUpdate = true;
     }
-    function ease(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
-    function mix(a, b, t) { return a + (b - a) * t; }
+    // A limb's own frame: y back up it, z away from the way it bends.
+    function limb(dir, pole) {
+        var y = dir.clone().normalize().negate(), z = pole.clone().addScaledVector(y, -pole.dot(y)).normalize().negate();
+        return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z));
+    }
+    /* Two bones from one point to another, bending toward `pole`. A reach
+       longer than the pair stretches them, never lets go. */
+    function reachTo(from, to, l1, l2, pole) {
+        var d = to.clone().sub(from), L = Math.max(1e-4, d.length());
+        d.multiplyScalar(1 / L);
+        var k = Math.max(1, L / ((l1 + l2) * 0.999)), a = l1 * k, b = l2 * k;
+        var x = clamp((a * a + L * L - b * b) / (2 * L), -a, a), y = Math.sqrt(Math.max(0, a * a - x * x));
+        var side = pole.clone().addScaledVector(d, -pole.dot(d)).normalize();
+        return { mid: from.clone().addScaledVector(d, x).addScaledVector(side, y), k: k, side: side };
+    }
 
-    /* Two bones from `from` to `to`, bending toward `pole`. A reach longer
-       than the pair is met by stretching them, never by letting go. */
-    function bones(up, low, from, to, l1, l2, pole) {
-        var s = _s, d = s.a.copy(to).sub(from), len = Math.max(1e-4, d.length());
-        d.multiplyScalar(1 / len);
-        var k = Math.max(1, len / ((l1 + l2) * 0.998)), a = l1 * k, b = l2 * k;
-        var x = Math.max(-a, Math.min(a, (a * a + len * len - b * b) / (2 * len)));
-        var y = Math.sqrt(Math.max(0, a * a - x * x));
-        var side = s.b.copy(pole).addScaledVector(d, -pole.dot(d));
-        if (side.lengthSq() < 1e-6) side.set(0, 0, -1).addScaledVector(d, d.z);
-        side.normalize();
-        s.el.copy(from).addScaledVector(d, x).addScaledVector(side, y);
-        up.position.copy(from);
-        up.quaternion.setFromUnitVectors(DOWN, s.c.copy(s.el).sub(from).normalize());
-        up.scale.set(1, k, 1);
-        low.position.copy(s.el);
-        low.quaternion.setFromUnitVectors(DOWN, s.c.copy(to).sub(s.el).normalize());
-        low.scale.set(1, k, 1);
-    }
+    // Each fist on the grip, and the wrist behind it, toward its own shoulder.
+    var FIST = 0.046;                       // each hand's middle from the hold point
+    var WRIST = HAND * 0.86;
 
     /* The whole person, for one moment of the swing.
 
@@ -213,106 +287,181 @@
        putt, grip: where the hands hold the club at address, shaft: the unit
        vector up the shaft at address, axis: what the club turns about,
        eye: what to look at once the ball has gone, gone: 0..1 how far the
-       ball has, lead / trail: how far the ground under each foot is above
-       the ball's, board }, all in golfer heights. The club's hold point and
-       turn come back in `out` ({ pos, quat }), so the club is where the
-       hands are rather than the other way about. At no turn both are the
-       club at address, exactly. */
+       ball has, glance: a point to look over at, at rest, or null,
+       lead / trail: how far the ground under each foot is above the ball's,
+       board }, all in metres. The club's hold point and turn come back in
+       `out` ({ pos, quat }), so the club is where the hands are rather than
+       the other way about. At no turn both are the club at address, exactly. */
     function pose(P, o, out) {
-        var s = scratch(), J = P.J, t = o.turn, u = Math.abs(t), back = t < 0;
-        var arm, wrist, turn, lean = LEAN, on = back ? 0 : u;
-        if (o.putt) {
+        if (!X) { X = V(1, 0, 0); Y = V(0, 1, 0); Z = V(0, 0, 1); }
+        var t = o.turn, u = Math.abs(t), back = t < 0, on = back ? 0 : u, putt = !!o.putt, grip = o.grip;
+        var arm, wrist = 0, turn, hips, lean, rad = 1;
+        /* Over from the hips far enough that the hands reach the club, and as
+           far from it as the arms are long. */
+        var ground = clamp((o.lead + o.trail) / 2, -0.2, 0.2), hang = putt ? 0.36 : 0.33;
+        var hipY = HIP_Y - 0.035 + ground;
+        var lean0 = Math.acos(clamp((grip.y + hang - hipY) / SPINE, 0.70, 0.92));
+        // The middle of the shoulders at address, up the bent spine from the hips.
+        var qa = Q(X, -lean0), qh = Q(X, -lean0 * 0.55), C0 = V(0, BELLY_Y - HIP_Y, 0).applyQuaternion(qh)
+            .add(V(0, CHEST_Y - BELLY_Y, 0).applyQuaternion(qh.clone().slerp(qa, 0.5)))
+            .add(V(0, SHOULDER_Y - CHEST_Y, 0).applyQuaternion(qa));
+        var c0y = hipY + C0.y, out0 = 9;
+        var arms = (UPPER + FORE) * (putt ? 0.90 : 0.95) + WRIST;
+        SIDEs(function (n, s) {
+            var y = c0y - grip.y - s * FIST * o.shaft.y, z = s * FIST * o.shaft.z;
+            out0 = Math.min(out0, z + Math.sqrt(Math.max(0.0025, arms * arms - y * y - Math.pow(SHOULDER_X + 0.02, 2))));
+        });
+        var hipZ = grip.z + out0 - C0.z, footX = grip.x - (putt ? 0 : 0.02), footZ = hipZ - 0.06;
+        if (putt) {
             // A stroke: the shoulders rock and the wrists do nothing.
-            arm = t * 0.95; wrist = 0; turn = -t * 0.35;
+            arm = t * 0.62; turn = -t * 0.32; hips = -t * 0.04; lean = lean0;
         } else {
             arm = t * (back ? ARM_BACK : ARM_ON);
             // The wrists set late going back and let go late coming through.
-            var w = u * ease(u * 1.35);
-            wrist = back ? -w * WRIST_BACK : w * WRIST_ON;
+            wrist = u * ease(u * 1.35) * (back ? -WRIST_BACK : WRIST_ON);
             turn = back ? u * TURN_BACK : -u * TURN_ON;
-            lean = LEAN * (back ? 1 - 0.12 * u : 1 - 0.78 * ease(u));
+            hips = back ? u * HIPS_BACK : -u * HIPS_ON;
+            lean = back ? lean0 : mix(lean0, 0.06, ease(u * u));
+            rad = back ? 1 - 0.10 * ease(u) : 1 - 0.20 * ease(u);
         }
-        var breath = Math.sin(P.t * 1.9) * 0.0022 * (1 - ease(u * 6));
+        var breath = Math.sin(P.t * 1.9) * 0.004 * (1 - ease(u * 6));
 
-        var ground = Math.max(-0.12, Math.min(0.12, (o.lead + o.trail) / 2));
-        var footX = o.grip.x, footZ = o.grip.z + REACH - 0.045;
-        s.hip.set(footX + (o.putt ? 0 : back ? -0.022 * u : 0.075 * ease(u)),
-            HIP + ground + (o.putt ? 0 : 0.012 * ease(on)), o.grip.z + REACH - (o.putt ? 0 : 0.035 * ease(on)));
+        var hip = V(footX + (putt ? 0 : back ? -0.03 * u : 0.14 * ease(on)), hipY + (putt ? 0 : 0.018 * ease(on) - 0.012 * u), hipZ - (putt ? 0 : 0.07 * ease(on)));
+        var qChest = Q(X, -lean + breath).multiply(Q(Y, turn)), qHips = Q(X, -lean * 0.55).multiply(Q(Y, hips));
+        var qBelly = qHips.clone().slerp(qChest, 0.5);
+        var restHip = V(0, HIP_Y, 0), restBelly = V(0, BELLY_Y, 0), restChest = V(0, CHEST_Y, 0);
+        setBone(P, 'pelvis', hip, qHips, restHip);
+        var pBelly = V(0, BELLY_Y - HIP_Y, 0).applyQuaternion(qHips).add(hip);
+        setBone(P, 'belly', pBelly, qBelly, restBelly);
+        var pChest = V(0, CHEST_Y - BELLY_Y, 0).applyQuaternion(qBelly).add(pBelly);
+        setBone(P, 'chest', pChest, qChest, restChest);
+        function onChest(x, y, z) { return V(x, y - CHEST_Y, z).applyQuaternion(qChest).add(pChest); }
 
-        // Leaned over from the hips, then turned about the spine.
-        s.torso.setFromAxisAngle(X, -lean).multiply(s.q.setFromAxisAngle(Y, turn));
-        s.pelvis.setFromAxisAngle(X, -lean * 0.35).multiply(s.q.setFromAxisAngle(Y, turn * (back ? 0.42 : 0.72)));
-        J.hips.position.copy(s.hip); J.hips.quaternion.copy(s.pelvis);
-        var belt = s.d.set(0, 0.038, 0).applyQuaternion(s.pelvis).add(s.hip);
-        J.torso.position.copy(belt); J.torso.quaternion.copy(s.torso);
-        J.torso.scale.set(1, 1 + breath, 1 + breath * 4);
+        /* The arms swing about the middle of the shoulders, in the plane they
+           hang in, and the club goes with them and the wrists. */
+        C0.add(V(footX, hipY, hipZ));
+        var hang0 = grip.clone().sub(C0), plane = V(0, hang0.z, -hang0.y).normalize();
+        var hold = hang0.clone().applyQuaternion(Q(plane, arm)).multiplyScalar(rad);
+        hold.add(u ? onChest(0, SHOULDER_Y, 0).lerp(C0, 1 - ease(u * 5)) : C0);
+        // At the finish the big head is in the way of the hands.
+        if (!putt) hold.add(V(back ? -0.05 * ease(u) : 0.16 * ease(on), 0.02 * ease(on), back ? 0 : -0.05 * ease(on)));
+        var qClub = Q(o.axis.clone().lerp(plane, putt ? 0 : ease(u * 2) * 0.85).normalize(), arm + wrist);
+        var shaft = o.shaft.clone().applyQuaternion(qClub);
 
-        // The middle of the shoulders, now and as it was at address.
-        s.C.set(0, 0.19, 0).applyQuaternion(s.torso).add(belt);
-        s.C0.set(0, 0.038, 0).applyQuaternion(s.q.setFromAxisAngle(X, -LEAN * 0.35));
-        s.C0.add(s.e.set(0, 0.19, 0).applyQuaternion(s.q.setFromAxisAngle(X, -LEAN)));
-        s.C0.add(s.e.set(footX, HIP + ground, o.grip.z + REACH));
+        function wristAt(n) {
+            var fist = hold.clone().addScaledVector(shaft, SIDE[n] * FIST), sh = onChest(SIDE[n] * SHOULDER_X, SHOULDER_Y, 0);
+            return { fist: fist, sh: sh, wr: sh.clone().sub(fist).normalize().multiplyScalar(WRIST).add(fist) };
+        }
+        // Too far for an arm: the hands come in, and the club with them.
+        if (u) for (var it = 0; it < 5; it++) SIDEs(function (n) {
+            var w = wristAt(n), d = w.sh.clone().sub(w.wr), over = d.length() - (UPPER + FORE) * 0.99;
+            if (over > 0) hold.addScaledVector(d.normalize(), over);
+        });
+        out.pos.copy(hold); out.quat.copy(qClub);
 
-        // The arms swing about it; the club turns with them and the wrists.
-        s.arm.copy(o.grip).sub(s.C0);
-        s.armAxis.set(0, s.arm.z, -s.arm.y).normalize();     // aim × up the arms
-        /* Both planes stand up as the swing goes on. A true one lays the club
-           off behind the golfer, which on a phone is off the screen. */
-        var up = o.putt ? 0 : UPRIGHT * ease(u * 1.5);
-        s.armAxis.lerp(s.a.set(0, 0, 1), up).normalize();
-        s.clubAxis.copy(o.axis).lerp(s.a, up).normalize();
-        s.H.copy(s.arm).applyQuaternion(s.q.setFromAxisAngle(s.armAxis, arm)).add(s.C);
-        s.club.setFromAxisAngle(s.clubAxis, arm + wrist);
-        out.pos.copy(s.H); out.quat.copy(s.club);
-        s.shaft.copy(o.shaft).applyQuaternion(s.club);
-
-        [['lead', 1], ['trail', -1]].forEach(function (a) {
-            var n = a[0], sg = a[1], foot = o[n] || 0;
-            // Lead hand at the butt, trail hand under it.
-            s.hand.copy(s.H).addScaledVector(s.shaft, sg * 0.024);
-            var hd = J[n + 'Hand'];
-            hd.position.copy(s.hand);
+        P.stretch = 0;
+        SIDEs(function (n, s) {
+            var w = wristAt(n), down = V(0, -1, 0), fwd = V(0, 0, 1);
+            // Elbows down and a little out; folded under the club at either end.
+            var pole = V(s * 0.45, -0.8, 0.45);
+            if (!putt && (back ? n === 'trail' : n === 'lead')) pole.lerp(V(0, -1, back ? 0.1 : -0.1), u);
+            var r = reachTo(w.sh, w.wr, UPPER, FORE, pole);
+            P.stretch = Math.max(P.stretch, r.k);
+            var X0 = s * SHOULDER_X, rest = limb(down, fwd);
+            setBone(P, n + 'Upper', w.sh, limb(r.mid.clone().sub(w.sh), r.side), V(X0, SHOULDER_Y, 0), rest, r.k);
+            setBone(P, n + 'Fore', r.mid, limb(w.wr.clone().sub(r.mid), r.side), V(X0, SHOULDER_Y - UPPER, 0), rest, r.k);
             // Knuckles away from the body, the grip through the fist.
-            var fx = s.a.copy(s.hand).sub(s.C).normalize();
-            fx.addScaledVector(s.shaft, -fx.dot(s.shaft)).normalize().negate();
-            var rx = s.b.crossVectors(s.shaft, fx).normalize();
-            hd.quaternion.setFromRotationMatrix(s.m.makeBasis(rx, s.shaft, fx));
-            s.sh.set(sg * SHOULDER_W, 0.186, -0.004).applyQuaternion(s.torso).add(belt);
-            // Elbows point down and a little out; the wrist stops at the fist.
-            s.pole.set(sg * 0.45, -0.7, 0.55).applyQuaternion(s.torso);
-            s.e.copy(s.sh).sub(s.hand).normalize().multiplyScalar(0.022).add(s.hand);
-            bones(J[n + 'Upper'], J[n + 'Fore'], s.sh, s.e, UPPER, FORE, s.pole);
+            var fz = w.fist.clone().sub(w.sh); fz.addScaledVector(shaft, -fz.dot(shaft)).normalize().negate();
+            var qf = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(shaft.clone().cross(fz), shaft, fz));
+            setBone(P, n + 'Hand', w.fist, qf, V(X0, SHOULDER_Y - UPPER - FORE - 0.045, 0));
 
             // The trailing heel comes up as the weight goes across.
-            var lift = !back && !o.putt && sg < 0 ? ease(u) : 0;
-            var ft = J[n + 'Foot'];
-            ft.position.set(footX + sg * STANCE + lift * 0.03, ANKLE + foot + lift * 0.062, footZ - lift * 0.03);
-            ft.rotation.set(-lift * 0.85, -sg * 0.22 - lift * 0.75, 0, 'YXZ');
-            s.sh.set(sg * HIP_W, -0.024, 0).applyQuaternion(s.pelvis).add(s.hip);
-            s.pole.set(sg * 0.25 + lift * 0.9, 0, -1);
-            bones(J[n + 'Thigh'], J[n + 'Shin'], s.sh, ft.position, THIGH, SHIN, s.pole);
+            var lift = !back && !putt && s < 0 ? ease(u) : 0;
+            var hj = V(s * HIP_X, 0, 0).applyQuaternion(qHips).add(hip);
+            var foot = V(footX + s * (putt ? STANCE_PUTT : STANCE) + lift * 0.09, ANKLE_Y + (o[n] || 0) + lift * 0.11, footZ - lift * 0.05);
+            var knee = V(s * 0.22, 0, -1).applyQuaternion(Q(Y, hips * 0.5)).lerp(V(0.9, 0, -0.6), lift * 0.7);
+            var g = reachTo(hj, foot, HIP_Y - KNEE_Y, KNEE_Y - ANKLE_Y, knee), front = V(0, 0, -1);
+            P.stretch = Math.max(P.stretch, g.k);
+            var kx = s * mix(ANKLE_X, HIP_X, (KNEE_Y - ANKLE_Y) / (HIP_Y - ANKLE_Y));
+            setBone(P, n + 'Thigh', hj, limb(g.mid.clone().sub(hj), g.side), V(s * HIP_X, HIP_Y, 0), limb(down, front), g.k);
+            setBone(P, n + 'Shin', g.mid, limb(foot.clone().sub(g.mid), g.side), V(kx, KNEE_Y, 0), limb(down, front), g.k);
+            setBone(P, n + 'Foot', foot, Q(Y, -lift * 1.0).multiply(Q(X, -lift * 0.95)), V(s * ANKLE_X, ANKLE_Y, 0));
         });
 
-        // The head stays on the ball until it has gone, then follows it.
-        s.head.set(0, 0.246 + 0.082, -0.012).applyQuaternion(
-            s.q.setFromAxisAngle(X, -lean * 0.9).multiply(s.q2.setFromAxisAngle(Y, turn * 0.3))).add(belt);
-        J.head.position.copy(s.head);
-        s.look.set(0, 0, 0).sub(s.head).normalize();
-        s.look.y = Math.max(s.look.y, -0.72);
-        s.look2.copy(o.eye).sub(s.head).normalize();
-        s.look2.y = Math.max(-0.35, Math.min(0.45, s.look2.y));
-        s.look2.z = Math.min(s.look2.z, -0.12);              // never round the back
-        s.look.lerp(s.look2, ease(o.gone)).normalize();
-        var hz = s.look.negate(), hx = s.b.crossVectors(Y, hz).normalize(), hy = s.c.crossVectors(hz, hx);
-        J.head.quaternion.setFromRotationMatrix(s.m.makeBasis(hx, hy, hz));
+        /* The head stays on the ball until it has gone, then follows it, and
+           looks over at the camera now and then while it waits. */
+        var neck = onChest(0, NECK_Y, 0), eyes = neck.clone().add(V(0, 0.2, 0));
+        function toward(p, low, high) {
+            var d = p.clone().sub(eyes).normalize();
+            d.y = clamp(d.y, low, high);
+            return d.normalize();
+        }
+        var look = toward(V(0, 0, 0), -0.52, 0), far = toward(o.eye, -0.2, 0.35);
+        far.z = Math.min(far.z, -0.12);                                  // never round the back
+        look.lerp(far, ease(o.gone || 0));
+        if (o.glance) {
+            var g = toward(o.glance, -0.25, 0.3);
+            g.z = Math.min(g.z, -0.35);
+            look.lerp(g.normalize(), o.glanced || 0);
+        }
+        look.normalize().negate();
+        var hx = Y.clone().cross(look).normalize(), hy = look.clone().cross(hx);
+        var qHead = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(hx, hy, look));
+        setBone(P, 'head', neck, qHead, V(0, NECK_Y, 0));
+        pupils(P, o, neck, qHead);
 
-        J.board.visible = !!o.board;
-        if (o.board) J.board.position.set(footX, ground, footZ);
+        P.board.visible = !!o.board;
+        if (o.board) P.board.position.set(footX, ground - 0.02, footZ);
+    }
+
+    /* The pupils: a weight on a loose spring in the plane of each eye, dragged
+       about by the head and falling to whatever is down for it. */
+    function pupils(P, o, neck, qHead) {
+        var dt = clamp(P.t - P.seen, 0, 0.1), room = EYE.r * EYE.travel;
+        P.seen = P.t;
+        P.eyes.forEach(function (e) {
+            var m = stuck(e.s * EYE.yaw, EYE.up, 0), c = V(0, 0, 0).setFromMatrixPosition(m);
+            var ax = V(0, 0, 0).setFromMatrixColumn(m, 0).applyQuaternion(qHead), ay = V(0, 0, 0).setFromMatrixColumn(m, 1).applyQuaternion(qHead);
+            var now = c.clone().sub(V(0, NECK_Y, 0)).applyQuaternion(qHead).add(neck);
+            var pull = V(0, -1, 0);
+            if (e.was && dt > 0) {
+                var vel = now.clone().sub(e.was).multiplyScalar(1 / dt);
+                pull.addScaledVector(vel.clone().sub(e.vel).multiplyScalar(1 / dt).clampLength(0, 60), -1 / 9.8);
+                e.vel.copy(vel);
+            }
+            e.was = now;
+            var fx = pull.dot(ax) * 130, fy = pull.dot(ay) * 130, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n;
+            for (var i = 0; i < n; i++) {
+                e.vx += (fx - e.vx * 5) * h; e.vy += (fy - e.vy * 5) * h;
+                e.x += e.vx * h; e.y += e.vy * h;
+                // A loose pupil bounces off the rim rather than leaving the eye.
+                var d = Math.sqrt(e.x * e.x + e.y * e.y);
+                if (d > 1) {
+                    var nx = e.x / d, ny = e.y / d, vn = e.vx * nx + e.vy * ny;
+                    e.x = nx; e.y = ny;
+                    if (vn > 0) { e.vx -= 1.55 * vn * nx; e.vy -= 1.55 * vn * ny; }
+                }
+            }
+            // It slides over a dome, so it sinks a little toward the rim.
+            var sink = -EYE.r * EYE.bulge * 0.16 * (e.x * e.x + e.y * e.y);
+            var head = P.bones[B.head].matrix, off = V(0, 0, 0);
+            off.addScaledVector(V(0, 0, 0).setFromMatrixColumn(m, 0), e.x * room).addScaledVector(V(0, 0, 0).setFromMatrixColumn(m, 1), e.y * room)
+                .addScaledVector(V(0, 0, 0).setFromMatrixColumn(m, 2), sink);
+            var b = P.bones[e.s > 0 ? B.eyeR : B.eyeL];
+            b.matrix.copy(head).multiply(new THREE.Matrix4().makeTranslation(off.x, off.y, off.z));
+            b.matrixWorldNeedsUpdate = true;
+        });
     }
 
     G3.golfer = {
-        build: build, pose: pose, HANDS_Y: HANDS_Y, STANCE: STANCE,
-        // Where the feet are, from where the hands are.
-        FEET: REACH - 0.045
+        build: build, pose: pose, HEIGHT: H, STANCE: STANCE,
+        /* Where a joint is now, from where it was modelled and its own bone:
+           'Hand' the middle of the fist, 'Wrist' the forearm's end. */
+        joint: function (P, side, name, out) {
+            var hand = name === 'Hand', y = SHOULDER_Y - UPPER - FORE - (hand ? 0.045 : 0);
+            return (out || V(0, 0, 0)).set(SIDE[side] * SHOULDER_X, y, 0).applyMatrix4(P.bones[B[side + (hand ? 'Hand' : 'Fore')]].matrix);
+        },
+        // How far behind the hands the feet are, near enough to find the ground.
+        FEET: 0.55
     };
 })(window.G3);
