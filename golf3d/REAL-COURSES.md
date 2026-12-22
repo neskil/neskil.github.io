@@ -291,7 +291,8 @@ laser data"). A course keeps its own theme and gets all of this for nothing:
   neighbour's bed. A few steep or misplaced stretches still run dry.
 
 Clubs baked before `fairway-discs.mjs` keep their coarser outlines until their
-next bake.
+next bake. The Linköping clubs, Landeryd's three and Omberg have been
+rebaked with it.
 
 `courses.js → autoGround` builds it the way `tyresoGround` builds Tyresö,
 with nothing club-specific, so **a new club is a recipe and a data file,
