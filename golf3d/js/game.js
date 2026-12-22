@@ -6976,7 +6976,9 @@
             G3.bag.stopInspect();
             return;
         }
-        var hit = R.pickAt ? R.pickAt(ndcX(e), ndcY(e)) : null;
+        // The caddie companion stands inside the bag's generous margin: on it, a tap is a poke (`onUp`).
+        var pal = G3.bag && G3.bag.caddie && G3.bag.caddie.hit(ndcX(e), ndcY(e));
+        var hit = !pal && R.pickAt ? R.pickAt(ndcX(e), ndcY(e)) : null;
         if (hit) {
             var gesture = bagGesture = { id: e.pointerId, x: e.clientX, y: e.clientY, hit: hit, fired: false };
             /* Held on a club in the open row, it is inspected rather than

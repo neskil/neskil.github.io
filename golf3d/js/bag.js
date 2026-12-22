@@ -4698,7 +4698,7 @@
         if (over) PAL.top = seat.top;
         PAL.up = Math.max(0, Math.min(1, PAL.up + (over ? dt : -dt) / 0.35));
         var up = PAL.up * PAL.up * (3 - 2 * PAL.up);
-        var x = at.x - B.side * PAL_OUT * S * (1 - 0.6 * up);
+        var x = at.x - B.side * PAL_OUT * S * (1 - 0.9 * up);
         // Up with the bag when the controls push it up, its feet never under the
         // edge of the screen, and down out of the way as the clubs come out.
         var y = Math.max(at.y - (B.lift || 0) * 0.16 * S + PAL_UP * S, -t + 0.012);
