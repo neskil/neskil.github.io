@@ -76,6 +76,26 @@ function steepFairway(h) {
     return message;
 }
 
+// The full suite's "never at a gradient sand would not hold a ball on".
+const sanded = new Map();
+function steepSand(h) {
+    if (!h.open && !h.shaped) return '';
+    if (sanded.has(h.pads)) return sanded.get(h.pads);
+    const P = G3.physics;
+    let worst = 0, at = '';
+    for (const p of h.pads) {
+        if (p.kind !== 'sand' || !p.bumps?.length) continue;
+        for (let x = p.x + 0.1; x < p.x + p.w; x += 0.2) for (let z = p.z + 0.1; z < p.z + p.d; z += 0.2) {
+            if (!P.padContains(p, x, z)) continue;
+            const g = P.slopeAt(p, x, z) / P.holdOf('sand', h) * (p.pit ? G3.CONFIG.HOLD.sand / G3.authoring.PIT.face : 1);
+            if (g > worst) { worst = g; at = x.toFixed(1) + ', ' + z.toFixed(1); }
+        }
+    }
+    const message = worst > 1 ? `sand at ${at} is at ${(worst * 100).toFixed(0)}% of what holds a ball` : '';
+    sanded.set(h.pads, message);
+    return message;
+}
+
 for (const [target, h] of selected) {
     const errors = [];
     const P = G3.physics;
@@ -89,6 +109,7 @@ for (const [target, h] of selected) {
         for (const f of G3.audit.hole(h)) if (f.sev === 'error') errors.push(f.code + ' ' + f.msg);
     }
     if (!portal && steepFairway(h)) errors.push(steepFairway(h));
+    if (!portal && steepSand(h)) errors.push(steepSand(h));
     // Match the bot limits and planner fallback in tests.html.
     const bag = G3.bagFor(h);
     let result = G3.bot.play(h, portal ? 10 : 8, bag);
