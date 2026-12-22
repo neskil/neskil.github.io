@@ -5,7 +5,8 @@ working tree for overlapping work. Update the checkbox, handoff and evidence
 in this file in the same commit as each completed step. Keep completed rows
 here so later sessions can see what changed and what was measured.
 
-**Next up** — Profile the remaining real-course transition time, then optional downloads.
+**Next up** — Measure tap to playable tee on a hardware GPU if available.
+On software WebGL, continue with the Landeryd water pass below.
 
 Keep course IDs, hole order, saved games, shot physics and visuals stable.
 Keep the static site runnable without a build step. Follow
@@ -31,10 +32,21 @@ current architecture.
   Reuse unchanged ground and grass while moving the cup and rebuilding
   hole-specific objects. Verify switching clubs, weather and quality, plus
   disposal of old geometry.
-- [ ] **Remaining transition work.** Time the rest of `buildHole` (life,
-  water, scenery and shader warmup) separately on Sveg and Landeryd. Capture
-  tap-to-play time on a hardware GPU. Keep any reuse scoped to the current
-  estate and verify switching away and back.
+- [x] **Transition breakdown.** Time the green grid, life, water, scenery
+  and shader warmup separately on Sveg and Landeryd. Verify switching away
+  and back and disposal of the previous estate.
+- [x] **Putting grid.** Retain the grid with the estate. Keep the metre
+  lines through each green’s own flag, move the cup mask and reset the fade.
+  Rebuild when a pin moves.
+- [x] **Vegetation buffers.** Size each cell before expanding the props.
+  Verify the resulting attributes against the previous renderer.
+- [ ] **Hardware timing.** On a hardware GPU, measure from tapping Next
+  to the first playable frame on Sveg and Landeryd. Separate the overlay,
+  scene build, warmup and first draw. Record the device and quality.
+- [ ] **Landeryd water.** Split the water pass timing between shore geometry,
+  bank dressing and material setup. Check which inputs are shared before
+  retaining any more meshes. Verify water animation, quality changes and
+  disposal when leaving the club.
 - [ ] **Optional downloads.** Measure script bytes and time to a playable
   hole on a direct Mini link and a normal demo launch. Investigate deferring
   optional code only where it helps. Keep live worlds enabled by default,
@@ -117,3 +129,37 @@ Verified mesh identity and the new cup on Sveg 1 → 2 → 3 → 1. Checked
 visible grass at the tee, cleanup on weather and course changes, and a
 rendered view of Sveg 2. The shader suite now checks reuse on the turn from
 Sveg 1 to 2. The old lawn is released when leaving the estate.
+
+### Putting grid and vegetation
+
+Sampled in headless Chromium with a 390 × 844 viewport, Low, clear weather
+and SwiftShader. The harness loaded the shader test scripts, called
+`buildHole(hole, course.theme, G3.weather.KINDS.clear, true)` in play
+order and timed each section with `performance.now()`. Times below are
+single samples in ms, before (42dbaaf5) and after. They exclude downloads,
+shader warmup, drawing and UI. Timings vary with machine load.
+
+| Transition | Scene build | Green grid | Life | Water | Scenery |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sveg 1 → 2 | 868 → 364 | 354 → <1 | 383 → 123 | 5 → 1 | 0 → 0 |
+| Sveg 2 → 3 | 1,028 → 338 | 213 → <1 | 682 → 140 | 1 → 1 | 0 → 0 |
+| Landeryd 1 → 2 | 852 → 674 | 314 → <1 | 51 → 23 | 180 → 214 | 9 → 11 |
+| Landeryd 2 → 3 | 685 → 608 | 309 → 1 | 37 → 123 | 96 → 174 | 11 → 21 |
+
+In a separate baseline run, awaiting `warmPrograms()` took 76 ms on
+Sveg 2 and 46 ms on Landeryd 2. The first grid still costs a full build.
+Each real grid vertex now carries two extra floats for the flag position.
+Neighbouring greens used to shift their lines to match the active hole.
+Their lines now stay fixed to their own pins.
+
+Checked pin alignment and hidden state on Sveg 1–3, Landeryd 1–3 and back
+to Sveg 1–2. Both previous grids were disposed. The slope check passed
+25,312 steps. The full scene timed out during image capture after returning
+to Sveg. Inspected the Sveg 2 overlay separately at 300 × 450 with no GL
+errors. The shader suite now checks grid reuse and alignment on Sveg 2.
+
+In an isolated Node 24 comparison of `G3.life.build`, hashes of geometry
+attributes matched on Sveg 2 and 3, Landeryd 2 and Ashdown 2. The harness
+stubbed grass height, inlay lift and the separate leaf instance renderer.
+Sveg 3 alone had 1,053,450 vertices. Its forest floor now writes directly
+to typed arrays, avoiding a temporary JS array per attribute and a copy.

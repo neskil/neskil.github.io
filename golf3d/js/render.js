@@ -5051,7 +5051,49 @@
             if (p.kind === 'green' && !p.ghost) greens.push(p);
         }
         if (!greens.length) return;
-        var pos = [], slp = [], edg = [], flow = [], idx = [], vCount = 0, maxSlope = 0;
+        // An estate shows the read on neighbouring greens too. Give each
+        // one its own flag as the lattice origin, so changing which flag
+        // is live only moves the cup mask. Check the actual coordinates in
+        // case a pin moves or two holes share a green.
+        var origins = null, mesh;
+        if (estateGround) {
+            var pins = (hole.decor || []).filter(function (d) { return d.kind === 'pin'; });
+            pins.unshift(hole.cup);
+            origins = greens.map(function (pad) {
+                var pin = pins.find(function (q) { return P.padContains(pad, q.x, q.z); });
+                return pin ? { x: pin.x, z: pin.z } : { x: pad.x + pad.w / 2, z: pad.z + pad.d / 2 };
+            });
+            mesh = estateGround.grid;
+            if (mesh && !origins.every(function (q, j) {
+                var old = estateGround.origins[j];
+                return old.x === q.x && old.z === q.z;
+            })) {
+                estateGround.group.remove(mesh);
+                mesh.geometry.dispose();
+                mesh.material.dispose();
+                mesh = estateGround.grid = null;
+            }
+        }
+        if (!mesh) {
+            mesh = makeGreenGrid(hole, greens, origins);
+            if (!mesh) return;
+            if (estateGround) {
+                estateGround.grid = mesh;
+                estateGround.origins = origins;
+                estateGround.group.add(mesh);
+            } else g.add(mesh);
+        }
+        var uniforms = mesh.material.uniforms;
+        uniforms.uCup.value.set(hole.cup.x, hole.cup.z, R.cupR || G3.holeR(hole));
+        uniforms.uAlpha.value = 0;
+        mesh.visible = false;
+        R.greenGrid = mesh;
+        R.greenGridMat = mesh.material;
+        R.greenGridAlpha = 0;
+    }
+
+    function makeGreenGrid(hole, greens, origins) {
+        var pos = [], slp = [], edg = [], flow = [], origin = [], idx = [], vCount = 0, maxSlope = 0, i, p;
         /* Home Turf's greens are life size, a few units across, and its seat
            is a dozen times closer to the ball: the long game's lattice (an
            arrow every 3.45 units) left one arrow on a real green or none,
@@ -5074,11 +5116,12 @@
             var nz = Math.max(2, Math.min(54, Math.ceil(p.d / ds)));
             var dx = p.w / nx, dz = p.d / nz, ox = p.x, oz = p.z, kx = 0, kz = 0;
             if (real) {
+                var pin = origins ? origins[i] : hole.cup;
                 dx = dz = 1 / (C.LONG_M * GREEN_SUB);
-                kx = Math.floor((p.x - hole.cup.x) / dx);
-                kz = Math.floor((p.z - hole.cup.z) / dz);
-                ox = hole.cup.x + kx * dx;
-                oz = hole.cup.z + kz * dz;
+                kx = Math.floor((p.x - pin.x) / dx);
+                kz = Math.floor((p.z - pin.z) / dz);
+                ox = pin.x + kx * dx;
+                oz = pin.z + kz * dz;
                 nx = Math.ceil((p.x + p.w - ox) / dx);
                 nz = Math.ceil((p.z + p.d - oz) / dz);
             }
@@ -5123,6 +5166,7 @@
                         }
                         pos.push(cx, cy, cz);
                         slp.push(sx, sz);
+                        if (real) origin.push(pin.x, pin.z);
                         edg.push(ef);
                         vmap[ck] = vCount++;
                     }
@@ -5136,7 +5180,10 @@
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.setAttribute('aSlope', new THREE.Float32BufferAttribute(slp, 2));
         geo.setAttribute('aEdge', new THREE.Float32BufferAttribute(edg, 1));
-        if (real) geo.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 2));
+        if (real) {
+            geo.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 2));
+            geo.setAttribute('aOrigin', new THREE.Float32BufferAttribute(origin, 2));
+        }
         geo.setIndex(idx);
         var longH = G3.longHole(hole);
         var GD = C.GREEN_DOTS;
@@ -5147,7 +5194,7 @@
             uniforms: {
                 uTime: { value: R.clock || 0 },
                 uStep: { value: real ? 1 / C.LONG_M : longH ? 1.15 : 0.95 },
-                uCup: { value: new THREE.Vector3(hole.cup.x, hole.cup.z, R.cupR || G3.holeR(hole)) },
+                uCup: { value: new THREE.Vector3() },
                 uMaxDist: { value: longH ? 58.0 : 28.0 },
                 uDots: { value: new THREE.Vector4(GD.MIN, GD.GAIN, GD.MAX, GD.PERIOD) },
                 uAlpha: { value: 0 }
@@ -5162,11 +5209,7 @@
         });
         var mesh = new THREE.Mesh(geo, mat);
         mesh.renderOrder = 3;
-        mesh.visible = false;
-        g.add(mesh);
-        R.greenGrid = mesh;
-        R.greenGridMat = mat;
-        R.greenGridAlpha = 0;
+        return mesh;
     }
 
     function setGreenGrid(on) {
