@@ -5426,6 +5426,12 @@
             g.add(lifeGroup);
             G3.life.build(lifeGroup, hole, themeName, theme.surround === 'water', R.groundAt, R.groundMat);
         }
+        // What a real course has round it (scenery.js).
+        if (G3.scenery) {
+            var sceneryGroup = new THREE.Group();
+            g.add(sceneryGroup);
+            G3.scenery.build(sceneryGroup, hole);
+        }
         R.bay = null;
         if (hole.targets) { addBoards(g, hole); addBay(g, hole); }
         // A portal world's set piece, and the door past its flag (worlds.js).
@@ -5569,7 +5575,7 @@
             }
         }
         function walk(node) {
-            if (!node || dyn.has(node)) return;
+            if (!node || dyn.has(node) || node.userData.moves) return;   // moves: scenery.js's railcar
             node.matrixAutoUpdate = false;
             var ch = node.children;
             for (var c = 0; c < ch.length; c++) walk(ch[c]);
@@ -7598,6 +7604,7 @@
         DW.stepRollovers(dt);
         DW.stepMagnets(dt);
         if (G3.life) G3.life.update(dt, R.clock);
+        if (G3.scenery) G3.scenery.update(R.clock);
 
         // Advance water animation at a pace driven by the wind: still air
         // breathes lazily; a gale drives brisk chop. Accumulated incrementally
@@ -7654,7 +7661,8 @@
             G3.bag.update(dt, R.camera, R.camera.aspect, G3.realHole(world.hole));
             // And the club in hand, behind the ball (bag.js `address`).
             var stage = !R.fold.on && !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight';
-            G3.bag.addressUpdate(dt, stage && !!(aim && aim.show && !world.moving && !world.sunk),
+            // They step up to it once the camera does, not in front of the ball just down.
+            G3.bag.addressUpdate(dt, stage && !!(aim && aim.show && !world.moving && !world.sunk) && !DW.holding(),
                 G3.realHole(world.hole) ? addressAt() : world.ball, aim ? aim.yaw : 0, R.camera, R.look, stage,
                 DW.footGround(world.hole), world.hole, R.fly || R.dive || R.replay ? null : R.lap, airNow(wind));
             var open01 = G3.bag.state.open01;
@@ -8492,6 +8500,7 @@
         stopCelebration: stopCelebration,
         celebrating: celebrating,
         divot: divot,
+        mud: function (x, y, z, yaw, frac, kind) { if (G3.groundfx && R.hole && !R.glow) G3.groundfx.mud(R.hole, x, y, z, yaw, frac, kind); },
         punch: punch,
         setCam: setCam,
         startDive: DW.startDive,

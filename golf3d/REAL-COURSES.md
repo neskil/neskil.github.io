@@ -360,6 +360,37 @@ adds it to the coarse field and draws tiles that carry any of it at its
 spacing. It recovers 0.05–0.09 m rms near play on the first five clubs and
 costs 16–31 KB gzipped a club (mostly zeros).
 
+### Scenery: paths, rails, buildings, stone tees
+
+The owner, with ten photos from Landeryd as inspiration: "the most bang for
+the buck to give more life to the 3d scene", without cluttering it or killing
+performance. A recipe with `scenery: true` (or `{ stoneTees: [holes] }`) gets
+it, and `tools/bake-scenery.mjs <id>` writes only that part of a baked club:
+
+```sh
+node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
+```
+
+- **What is baked** is OSM's paths, roads, railway, buildings and farm fields,
+  plus what the script holds itself: paths traced off the aerial (`TRACED`)
+  and loose stonework (`STONES`).
+- **Paths and fields are paint, not meshes.** They sit in the two spare
+  channels of the fairway map the turf already reads (B is where, A is
+  asphalt, gravel or field), so they cost no draw call and no texture read.
+  A ball on a path still plays as rough.
+- **The rest is one merged mesh per kind** (`js/scenery.js`), and nothing low
+  casts a shadow. Bushes grow only at tree trunks within 17 units of the hole
+  being played. On three holes it came to 6 to 9 draw calls and 1 to 3% more
+  triangles, trees included.
+- **A stone tee is raised for real** (0.16 units, 0.9 m) in `courses.js`, or
+  there is no wall to see: the laser levels a tee with its surroundings.
+  Classic 17's is in the owner's photo. Masters 8 and 11 are picks.
+- `courses.js` must not need `scenery.js`: `tests.html` does not load it.
+- **Tree crowns** (`fullCrown` in a theme) reach lower, as park oaks do. Below
+  about a quarter of the height the camera behind a tee sits in the leaves.
+- The owner's photos show people. They stay out of the repo, and their GPS
+  fields were blank: match a photo by its capture time and the aerial.
+
 ### A club OSM has not mapped: trace it from the club's course guide
 
 Äppelgårdens GK (started v1.411.3, not baked yet) is the first. OSM has its
@@ -949,8 +980,9 @@ line from each tee; the recipe takes the yellow ones. Laser 21c011
 - 18's tee stands under trees and cannot be seen in the photo; it is OSM's.
 - Bot with hands, 8 rounds: 44.6 out and 45.3 in. 10 is the hard one (6.0): a
   dogleg over the pond that takes three shots at bogey length.
-- Not in: the waterfall on 7, the stone walls round the ponds, the buildings,
-  the railway east of 6 and 13. Classic's holes are rough in between.
+- The railway east of 6 and 13 has a railcar pass about every two minutes.
+- Not in: the waterfall on 7, the stone walls round the ponds. Classic's holes
+  are rough in between.
 
 ## Landeryds GK, Classic (quality 2)
 
@@ -986,7 +1018,7 @@ OSM sits 2 to 3 m north of the photo all over, 5 m on the fourteenth.
   700 KB. The canal's line through it left the grid and came back, and used to
   be drawn straight across the course.
 - 18's tee is on the spit between the ponds, 50 m short of the card.
-- The public road through the course and the village are not in.
+- The road and the village come from OSM (section 8, "Scenery").
 
 ## Båstads GK, Gamla banan (quality 2)
 

@@ -799,7 +799,7 @@
        keeps its blades further down the fairway on a screen with the pixels
        to draw them and gives them up sooner on a phone, without either being
        told which it is. */
-    var TURF_LOD = { near: 0.014, far: 0.046 };
+    var TURF_LOD = { near: 0.014, far: 0.046, tone: 0.002, toneMin: 0.6 };
 
     /* The cup's mouth, kept open (render.js → openCup, cupHoleShader).
        `cupHole` is the cup's centre and radius (w 0: no cup). Anything drawn
@@ -838,13 +838,51 @@
     var SAND_TEST = function (pos) {
         return [
             '#ifdef SAND_CUT',
+            '  vec4 scFm = vec4(0.0, 1.0, 0.0, 1.0);',
             '  if (fwyBox.z > 0.0) {',
             '    vec2 sq = (' + pos + '.xz - fwyBox.xy) * fwyBox.zw;',
-            '    if (sq.x > 0.0 && sq.x < 1.0 && sq.y > 0.0 && sq.y < 1.0 && texture2D(fwyMap, sq).g < 0.5) discard;',
+            '    if (sq.x > 0.0 && sq.x < 1.0 && sq.y > 0.0 && sq.y < 1.0) scFm = texture2D(fwyMap, sq);',
+            '    if (scFm.g < 0.5) discard;',
             '  }',
             '#endif'
         ].join('\n');
     };
+    /* A real course's paths, roads and fields (js/scenery.js), painted off the
+       same sample. B is the path's distance field, over 0.5 on it, and 0.3 is
+       a field; A is what it is made of, asphalt (0) to gravel (0.5). The ramp
+       up to a path's edge crosses the field's value, which leaves a dry verge
+       beside it, as there is. */
+    var PATH_GLSL = function (pos) {
+        return [
+            '  float scPath = smoothstep(0.44, 0.56, scFm.b);',
+            '  float scDry = smoothstep(0.04, 0.28, scFm.b) * (scFm.a > 0.75 ? 1.0 : 0.3);',
+            '  vec2 scC = floor(' + pos + '.xz * 26.0);',
+            '  float scN = fract(sin(dot(scC, vec2(12.9898, 78.233))) * 43758.5453);',
+            '  vec3 scCol = mix(vec3(0.245, 0.238, 0.222), vec3(0.47, 0.405, 0.315), clamp(scFm.a * 2.0, 0.0, 1.0)) * (0.9 + 0.2 * scN);'
+        ].join('\n');
+    };
+    // On the ground itself, where the grass has been taken off it.
+    var PATH_GROUND = [
+        '#ifdef SAND_CUT',
+        '  if (scFm.b > 0.02) {',
+        PATH_GLSL('vCupW'),
+        '    diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), scCol, scPath);',
+        '  }',
+        '#endif',
+        '#include <alphatest_fragment>'
+    ].join('\n');
+    /* In the grass: none on a path near the eye, so its ground shows. Far off
+       the layers have closed into a mat that would hide a three metre path in
+       23 cm of rough from any low seat, so there the mat takes its colour. */
+    var PATH_TURF = [
+        '#ifdef SAND_CUT',
+        '  if (scFm.b > 0.02) {',
+        PATH_GLSL('vTurf'),
+        '    if (scPath > 0.5 && solid < 0.4) discard;',
+        '    diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), scCol, scPath);',
+        '  }',
+        '#endif'
+    ].join('\n');
     var CUP_FS_HEAD = 'varying vec3 vCupW;\nuniform vec4 cupHole;\n#define CUP_GROW 1.08   // not 0.99: a pale ring of bare ground showed between the cut and the liner\n' +
         '#ifdef SAND_CUT\nuniform sampler2D fwyMap;\nuniform vec4 fwyBox;\n#endif\n';
     var CUP_FS_BODY = CUP_TEST('vCupW') + '\n' + SAND_TEST('vCupW');
@@ -862,6 +900,7 @@
         'uniform vec4 turfNest;',
         'uniform vec4 turfSight;',
         'uniform vec4 turfBladeZone;',
+        'uniform float turfBladeShow;',
         'uniform vec4 turfTrack[16];',
         'uniform vec4 turfTrackBox;',
         'uniform vec2 turfTrackW;',
@@ -875,6 +914,8 @@
         'uniform vec3 fwyTint;',
         'const float LOD_NEAR = ' + TURF_LOD.near.toFixed(4) + ';',
         'const float LOD_FAR = ' + TURF_LOD.far.toFixed(4) + ';',
+        'const float LOD_TONE = ' + TURF_LOD.tone.toFixed(4) + ';',
+        'const float TONE_MIN = ' + TURF_LOD.toneMin.toFixed(3) + ';',
         LATTICE,
         'float turfNoise(vec2 p){ return latticeNoise(p); }',
         ''
@@ -1004,16 +1045,22 @@
         // Keep deep mossy root shadows right in the dense foreground around the
         // ball (bzClose) while matching mid/outer floor luminance to shellFar so
         // sparser distant tufts melt invisibly into the shell stack.
+        // The lowest shell is that closed floor on every Home Turf fairway and
+        // rough (REAL_FLOOR), patch or no patch, so nothing shows where the
+        // patch ends or when it fades (turfBladeShow, updateGrassBlades).
         '  float bzFloor = 0.0;',
+        '#ifdef REAL_FLOOR',
+        '  if (shellF < 0.05) diffuseColor.a = 1.0;',
+        '#endif',
         '  if (turfBladeZone.w > 0.0 && shellH > 0.005) {',
         '    float bzd = length(vTurf.xz - turfBladeZone.xy);',
-        '    float bzKeep = smoothstep(turfBladeZone.z, turfBladeZone.w, bzd);',
+        '    float bzKeep = mix(1.0, smoothstep(turfBladeZone.z, turfBladeZone.w, bzd), turfBladeShow);',
         '    if (shellF < 0.05) {',
         '      bzFloor = 1.0 - bzKeep;',
         '      diffuseColor.a = mix(1.0, diffuseColor.a, bzKeep);',
         '      float fwyFloor = max(clamp(fwy, 0.0, 1.0), 1.0 - smoothstep(0.010, 0.025, shellH));',
         '      float bzClose = 1.0 - smoothstep(turfBladeZone.z * 0.08, turfBladeZone.z * 0.42, bzd);',
-        '      float floorK = mix(mix(0.99, 0.84, bzClose), mix(1.00, 0.96, bzClose), fwyFloor);',
+        '      float floorK = mix(mix(0.99, 0.84, bzClose), mix(0.97, 0.94, bzClose), fwyFloor);',
         '      diffuseColor.rgb *= mix(shellFar * floorK, vec3(1.0), bzKeep);',
         '    } else {',
         '      diffuseColor.a *= bzKeep;',
@@ -1027,7 +1074,16 @@
         // of grass rather than the whole of one. `shellFar` is what takes
         // whichever layer survives to the colour the stack had — see
         // render.js's shells().
-        '  diffuseColor.rgb *= mix(vec3(1.0), shellFar, solid);',
+        // It takes over before the gaps close: the tall layers fail the
+        // cut-out first, so from LOD_TONE on it is the dark roots that show,
+        // which drew a dark band round the player just short of the far turf
+        // (Home Turf's long flat views, where the band is a ring on the grass).
+        // The blade patch's floor has had its own already (bzFloor).
+        '  float tone = solid;',
+        '#ifdef REAL_FLOOR',
+        '  tone = max(solid, mix(TONE_MIN, 1.0, smoothstep(LOD_TONE, LOD_NEAR, px)));',
+        '#endif',
+        '  diffuseColor.rgb *= mix(vec3(1.0), shellFar, tone * (1.0 - bzFloor));',
         CUP_TEST('vTurf'),
         /* The nest the ball sits in (render.js → nestBall). The long game's
            ball is under half the mini golf one (CONFIG.LONG_BALL) and the
@@ -1070,6 +1126,7 @@
         '  }',
         // No blade over a Home Turf bunker (SAND_TEST).
         SAND_TEST('vTurf'),
+        PATH_TURF,
         /* The ball's track (render.js → trackBall): the blades along the
            line it rolled are pressed down — to a third of their height under
            its middle, back to full at the edge of a band a little wider than
@@ -2444,6 +2501,7 @@
         'uniform vec4 uBladeBall;',
         'uniform vec4 uBladeClub;',
         'uniform vec4 uBladeZone;',
+        'uniform float uBladeShow;',
         'uniform vec3 uBladeColRough;',
         'uniform vec3 uBladeColFwy;',
         'uniform vec3 uBladeSunDir;',
@@ -2492,7 +2550,7 @@
         // Smoothly taper blades to zero height across the outer blend rim.
         'float bRimD = length(bRoot.xz - uBladeZone.xy);',
         'float bRimFade = uBladeZone.w > 0.0 ? (1.0 - smoothstep(uBladeZone.z, uBladeZone.w, bRimD)) : 0.0;',
-        'bH *= bRimFade;',
+        'bH *= bRimFade * uBladeShow;',
         'vec2 bDir = vec2(sin(bYaw), cos(bYaw));',
         // Graceful upright ryegrass/fescue arch: stiff vertical stalk curving near the tip.
         'float bT2 = g3BladeT * g3BladeT;',
@@ -2581,12 +2639,18 @@
         'float bMinW = bCamD * 0.00110;',
         'float bHalfW = 0.5 * max(bWidth, bMinW) * bTaper * step(0.0004, bH);',
         'vec3 g3BladePos = bRoot + vec3(bArch.x + bWindOff.x + bRight.x * bSide * bHalfW, bY, bArch.y + bWindOff.y + bRight.y * bSide * bHalfW);',
+        // How far a blade is towards plain turf. From a standing player's eye a
+        // blade is under a pixel wide, so its own light and shade is only
+        // noise there, and the dense middle of the patch drew as a dark
+        // speckled disc under the ball.
+        'float bSoft = clamp(max(smoothstep(0.26, 1.35, bCamD), smoothstep(0.22, 0.92, bRimD / max(uBladeZone.w, 1e-4))), 0.0, 1.0);',
         // Curved rounded cross-section normal for crisp per-blade spine catchlights.
         'vec3 g3BladeWorldN = normalize(vec3(',
         '  -bDir.x * (0.24 + 0.48 * bLean * g3BladeT) + bRight.x * bSide * 0.52,',
         '  0.90 - 0.32 * bLean * g3BladeT,',
         '  -bDir.y * (0.24 + 0.48 * bLean * g3BladeT) + bRight.y * bSide * 0.52',
         '));',
+        'g3BladeWorldN = normalize(mix(g3BladeWorldN, vec3(0.0, 1.0, 0.0), bSoft * 0.8));',
         'vec3 objectNormal = g3BladeWorldN;',
         // Colour matched to the underlying turf stack, biome & mower stripes,
         // with deep dark mossy roots and lush sunlit olive-emerald tips.
@@ -2612,15 +2676,14 @@
         '}',
         // Natural per-blade emerald/olive variation + occasional fine dry straw stalk.
         'vec3 bHue = mix(vec3(0.76, 0.98, 0.78), vec3(1.16, 1.08, 0.74), bSubSeed);',
-        'bCol *= bHue;',
+        'bCol *= mix(bHue, vec3(1.0), bSoft * 0.7);',
         'float bDryStem = smoothstep(0.90, 0.98, fract(bStraw + aBlade.w * 0.23)) * (1.0 - bFwy * 0.85);',
-        'bCol = mix(bCol, bCol * vec3(1.26, 1.08, 0.66), bDryStem * 0.68);',
+        'bCol = mix(bCol, bCol * vec3(1.26, 1.08, 0.66), bDryStem * 0.68 * (1.0 - bSoft * 0.7));',
         // Deep root shadow AO up close (preserving 4-inch rough thatch depth in
         // close-ups), smoothly lifting with camera distance and outer rim fade
         // so pulled-back Mii address views and outer tufts blend seamlessly
         // without dark flecks on the turf floor.
-        'float bSoft = clamp(max(smoothstep(0.26, 1.35, bCamD) * 0.65, smoothstep(0.22, 0.92, bRimD / max(uBladeZone.w, 1e-4))), 0.0, 1.0);',
-        'float bRootAO = mix(mix(0.24, 0.72, bFwy) * (0.82 + 0.30 * bClump), mix(0.84, 0.94, bFwy), bSoft);',
+        'float bRootAO = mix(mix(0.24, 0.72, bFwy) * (0.82 + 0.30 * bClump), mix(0.88, 0.96, bFwy), bSoft);',
         'float bTipMul = mix(mix(1.24, 1.08, bFwy), mix(1.06, 1.04, bFwy), bSoft);',
         'float bCurve = sqrt(max(g3BladeT, 0.0)) * 0.34 + g3BladeT * 0.66;',
         'float bGrad = mix(bRootAO, bTipMul, bCurve);',
@@ -2637,7 +2700,7 @@
         '#include <lights_lambert_vertex>',
         '#ifdef DOUBLE_SIDED',
         '  vIndirectBack = vIndirectFront;',
-        '  vLightBack = max(vLightBack, vLightFront * 0.72);',
+        '  vLightBack = mix(max(vLightBack, vLightFront * 0.72), vLightFront, bSoft);',
         '#endif',
         'vec3 bView = normalize(bCamPos - g3BladePos + vec3(0.0, 1e-5, 0.0));',
         'float bBack0 = clamp(dot(bView, -uBladeSunDir), 0.0, 1.0);',
@@ -2685,7 +2748,7 @@
         CUP_VS_BODY: CUP_VS_BODY,
         CUP_FS_HEAD: RIM_FS + CUP_FS_HEAD,
         RIM_TINT: RIM_TINT,
-        CUP_FS_BODY: CUP_FS_BODY,
+        PATH_GROUND: PATH_GROUND, CUP_FS_BODY: CUP_FS_BODY,
         cupTest: CUP_TEST,
         SUR_VS_HEAD: SUR_VS_HEAD,
         SUR_VS_BODY: SUR_VS_BODY,

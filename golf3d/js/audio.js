@@ -295,6 +295,8 @@
             tone(520 + p * 260, 0.05, 'triangle', 0.05 + p * 0.06, 240);
             noise(0.05, 900, 2.5, 0.04 + p * 0.05);
         },
+        // A club through nothing but air.
+        whoosh: function () { noise(0.28, 700, 0.9, 0.12, 'bandpass'); },
         sand: function () { noise(0.22, 2600, 0.7, 0.09, 'highpass'); },
         /* The bag's inspect show (bag.js `inspect`), a beat at a time: the
            shing of steel drawn, the swish of a toss or a twirl, the slap of

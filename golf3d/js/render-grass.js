@@ -31,7 +31,7 @@
     DW.supportUnder = supportUnder;
     DW.bladeBudgetFor = bladeBudgetFor;
     DW.addGrassBlades = addGrassBlades;
-    DW.repackGrassBlades = repackGrassBlades;
+    DW.repackGrassBlades = retierGrassBlades;
     DW.updateGrassBlades = updateGrassBlades;
 
     /* ── the surfaces ───────────────────────────────────────────────────
@@ -86,6 +86,7 @@
         shader.uniforms.turfNest = R.nest;
         shader.uniforms.turfSight = R.sight;
         shader.uniforms.turfBladeZone = R.bladeZone;
+        shader.uniforms.turfBladeShow = R.bladeShow;
         shader.uniforms.cupHole = R.cupHole;
         // …and the ball's track, likewise shared; how tall this grass is
         // rides on the material, as mowK does.
@@ -129,7 +130,8 @@
                 .replace('#include <defaultnormal_vertex>', SH.RELIEF_VS_BODY);
         shader.fragmentShader = SH.CUP_FS_HEAD +
             shader.fragmentShader.replace('#include <clipping_planes_fragment>',
-                '#include <clipping_planes_fragment>\n' + SH.CUP_FS_BODY);
+                '#include <clipping_planes_fragment>\n' + SH.CUP_FS_BODY)
+                .replace('#include <alphatest_fragment>', SH.PATH_GROUND);
         if (this.defines && this.defines.FWY_RIM !== undefined) {
             shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', SH.RIM_TINT);
         }
@@ -194,13 +196,16 @@
         R.sandFlush = sands.length > 0;
         if (!discs.length && !sands.length) { R.fwyBox.value.set(0, 0, 0, 0); return; }
         var ends = discs.length ? discs : sands;
-        var key = discs.length + ':' + sands.length + ':' + ends[0].x + ',' + ends[0].z + ':' + ends[ends.length - 1].x;
+        // A real course's paths and fields share the texture (scenery.js).
+        var sc = hole.scenery && G3.scenery ? hole.scenery : null;
+        var key = (sc ? 's' : '') + discs.length + ':' + sands.length + ':' + ends[0].x + ',' + ends[0].z + ':' + ends[ends.length - 1].x;
         if (DW.fwyEdge.key !== key) {
             var pad = FWY_FILLET + FWY_FEATHER + FWY_CELL, x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
             discs.concat(sands).forEach(function (p) {
                 x0 = Math.min(x0, p.x - pad); z0 = Math.min(z0, p.z - pad);
                 x1 = Math.max(x1, p.x + p.w + pad); z1 = Math.max(z1, p.z + p.d + pad);
             });
+            if (sc) { x0 = Math.min(x0, 0); z0 = Math.min(z0, 0); x1 = Math.max(x1, sc.w); z1 = Math.max(z1, sc.d); }
             var nx = Math.min(2048, Math.ceil((x1 - x0) / FWY_CELL) + 1);
             var nz = Math.min(2048, Math.ceil((z1 - z0) / FWY_CELL) + 1);
             var cx = (x1 - x0) / (nx - 1), cz = (z1 - z0) / (nz - 1);
@@ -243,6 +248,20 @@
                 rgba[n * 4] = Math.round(v * 255);
                 rgba[n * 4 + 1] = Math.round(255 * Math.min(1, Math.max(0, 0.5 + sd[n] / (2 * SAND_RANGE))));
                 rgba[n * 4 + 3] = 255;
+            }
+            if (sc) {
+                // Mown ground stays mown: a path stops where a fairway, a
+                // tee or a bunker starts.
+                var bare = new Uint8Array(nx * nz);
+                sc.tees.forEach(function (q) {
+                    var m = q.r + 0.1;
+                    for (var j = Math.max(0, Math.floor((q.z - m - z0) / cz)); j < nz && z0 + j * cz < q.z + m; j++) {
+                        for (var i = Math.max(0, Math.floor((q.x - m - x0) / cx)); i < nx && x0 + i * cx < q.x + m; i++) {
+                            if (Math.hypot(x0 + i * cx - q.x, z0 + j * cz - q.z) < m) bare[j * nx + i] = 1;
+                        }
+                    }
+                });
+                G3.scenery.paint(sc, rgba, nx, nz, x0, z0, cx, cz, function (n) { return bare[n] || d[n] < 0.25 || sd[n] < 0.2; });
             }
             if (DW.fwyEdge.tex) DW.fwyEdge.tex.dispose();
             var tex = new THREE.DataTexture(rgba, nx, nz, THREE.RGBAFormat);
@@ -665,6 +684,7 @@
                 });
                 mat.defines = { TURF_A2C: '' };
                 if (kind === 'rough' && DW.grassStyle === GRASS.real) mat.defines.REAL_ROUGH = '';
+                if (kind !== 'green' && DW.grassStyle === GRASS.real) mat.defines.REAL_FLOOR = '';
                 if (traced && kind === 'rough') mat.defines.FWY_EDGE = '';
                 if (traced && kind === 'fairway') mat.defines.FWY_RIM = '';
                 // …and no blade over a Home Turf bunker (syncFairwayEdge).
@@ -1580,7 +1600,7 @@
         var roughS = R.surf.shells.rough;
         var fwyS = R.surf.shells.fairway || roughS;
         var colRough = roughS.mean.clone().multiply(new THREE.Color(smR[0] / 255, smR[1] / 255, smR[2] / 255)).multiplyScalar(1.01);
-        var colFwy = fwyS.mean.clone().multiply(new THREE.Color(smF[0] / 255, smF[1] / 255, smF[2] / 255)).multiplyScalar(1.02);
+        var colFwy = fwyS.mean.clone().multiply(new THREE.Color(smF[0] / 255, smF[1] / 255, smF[2] / 255)).multiplyScalar(0.95);
         var wet = R.weather ? (R.weather.wet || 0) : 0;
 
         var uniforms = {
@@ -1589,6 +1609,7 @@
             uBladeBall: { value: new THREE.Vector4(0, 0, 0, 0) },
             uBladeClub: { value: new THREE.Vector4(0, 0, 0, 0) },
             uBladeZone: R.bladeZone,
+            uBladeShow: R.bladeShow,
             uBladeColRough: { value: colRough },
             uBladeColFwy: { value: colFwy },
             uBladeSunDir: DW.LEAF_U.sunDir,
@@ -1615,7 +1636,7 @@
             sh.fragmentShader = SH.BLADE_FS_HEAD + sh.fragmentShader
                 .replace('#include <color_fragment>', SH.BLADE_FS_COLOR);
         };
-        mat.customProgramCacheKey = function () { return 'g3-grass-blades-3'; };
+        mat.customProgramCacheKey = function () { return 'g3-grass-blades-4'; };
         mat.userData.bladeUniforms = uniforms;
 
         var mesh = new THREE.Mesh(geo, mat);
@@ -1646,8 +1667,9 @@
             rScale: 1,
             innerR: 0,
             outerR: 0,
-            moveTimer: 0
+            show: 1
         };
+        R.bladeShow.value = 1;
 
         var start = hole.tee || { x: 0, z: 0 };
         repackGrassBlades(start.x, start.z, bladeBudgetFor());
@@ -1806,6 +1828,7 @@
                         if (fx >= 0 && fx < fwyW && fz >= 0 && fz < fwyH) {
                             var fIdx = 4 * (fz * fwyW + fx);
                             if (fwyData[fIdx + 1] < 132) continue; // strict bunker sand exclusion (G < 0.518)
+                            if (fwyData[fIdx + 2] > 118) continue; // a path (scenery.js)
                             fwy = fwyData[fIdx] / 255;
                         }
                     }
@@ -1926,6 +1949,15 @@
         }
     }
 
+    /* A new tier's blades (render.js → syncShellLayers). A tier the player
+       picks is laid at once; Auto's own steps come mid-hole, unasked, so the
+       patch sinks and grows for those (updateGrassBlades sees the budget). */
+    function retierGrassBlades(cx, cz, budget) {
+        if (R.quality === 'auto' && R.bladeState && R.bladeState.budget > 0) return;
+        repackGrassBlades(cx, cz, budget);
+    }
+
+    var BLADE_SINK = 0.3, BLADE_GROW = 0.7;   // seconds
     function updateGrassBlades(dt, world, aim, wind) {
         var bs = R.bladeState;
         if (!bs || !R.grassBlades) {
@@ -1935,6 +1967,12 @@
         var budget = bladeBudgetFor();
         var bx = world && world.ball ? world.ball.x : bs.cx;
         var bz = world && world.ball ? world.ball.z : bs.cz;
+        if (budget <= 0 || DW.keptOff(R.grassBlades)) {
+            R.grassBlades.visible = false;
+            R.bladeShow.value = bs.show = 0;
+            R.bladeZone.value.w = 0;
+            return;
+        }
         var airH = 0;
         if (world && world.moving && world.ball) {
             var topB = P.surfaceTop(bs.hole, bx, bz);
@@ -1942,30 +1980,25 @@
         }
         var highCam = !!(R.cam.mode === 'over' || (R.lift || 0) > 0.35 || R.fly || airH > 1.2 ||
             (R.camera && R.ball && R.camera.position.y - R.ball.position.y > 2.4));
-        if (budget <= 0 || highCam || DW.keptOff(R.grassBlades)) {
-            R.grassBlades.visible = false;
-            R.bladeZone.value.w = 0;
-            return;
-        }
-        R.grassBlades.visible = true;
 
-        var stepMove = 0.28 * bs.rScale;
-        var dx = bx - bs.cx, dz = bz - bs.cz;
-        var needRepack = (budget !== bs.budget) || (dx * dx + dz * dz > stepMove * stepMove);
-        if (needRepack) {
-            if (world && world.moving) {
-                if (airH <= 0.45 || budget !== bs.budget) {
-                    bs.moveTimer += dt || 0;
-                    if (bs.moveTimer >= 0.16 || budget !== bs.budget) {
-                        bs.moveTimer = 0;
-                        repackGrassBlades(bx, bz, budget);
-                    }
-                }
-            } else {
-                bs.moveTimer = 0;
-                repackGrassBlades(bx, bz, budget);
-            }
+        /* The patch never moves while it can be seen. It used to follow a
+           rolling ball in hops, each one a visible jump of the whole disc (the
+           owner, v1.450.0: "like a ring around the ball that updates"). Now it
+           sinks into the turf where it stands, is laid again round the ball
+           once the ball rests, and grows there. */
+        var dx = bx - bs.cx, dz = bz - bs.cz, off = dx * dx + dz * dz;
+        var rolling = !!(world && world.moving);
+        var slack = (rolling ? 0.28 : 0.06) * bs.rScale;
+        var stale = budget !== bs.budget || off > slack * slack;
+        if (stale && bs.show <= 0 && !rolling && !highCam) {
+            repackGrassBlades(bx, bz, budget);
+            stale = false;
         }
+        var step = Math.min(dt || 0, 0.05);
+        if (stale || highCam) bs.show = Math.max(0, bs.show - step / BLADE_SINK);
+        else bs.show = Math.min(1, bs.show + step / BLADE_GROW);
+        R.bladeShow.value = bladeSmooth01(bs.show);
+        R.grassBlades.visible = bs.show > 0;
 
         var u = bs.uniforms;
         u.uBladeTime.value = (R.swayPhase || R.clock) % 36000;
@@ -1990,7 +2023,7 @@
         } else {
             u.uBladeClub.value.set(0, 0, 0, 0);
         }
-        if (bs.outerR > 0) R.bladeZone.value.set(bs.cx, bs.cz, bs.innerR, bs.outerR);
+        if (bs.outerR > 0 && bs.show > 0) R.bladeZone.value.set(bs.cx, bs.cz, bs.innerR, bs.outerR);
         else R.bladeZone.value.w = 0;
     }
 

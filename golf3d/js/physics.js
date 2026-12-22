@@ -2355,7 +2355,7 @@
        is what keeps a draw's start line the line it lands back on. */
     function bendTime(hole, power, loft, topped) {
         if (!airy(hole, loft)) return hangTime(hole, power, loft, topped);
-        var ab = { vx: 0, vy: 0, vz: 0 }, aw = { air: topped ? 0 : liftOf(airOf(hole, loft), power), cd: airOf(hole, loft).cd };
+        var ab = { vx: 0, vy: 0, vz: 0 }, aw = { air: liftOf(airOf(hole, loft), power) * (topped ? C.SHAPE.TOPPED_LIFT : 1), cd: airOf(hole, loft).cd };
         var sp = power * airOf(hole, loft).v * airPace(), ag = airGrav(hole), ay = 0, d = 0, at = 0, adt = C.SIM_DT / 2;
         var la = launchOf(hole, loft);
         ab.vz = Math.cos(la) * sp; ab.vy = Math.sin(la) * sp;
@@ -2391,7 +2391,7 @@
        plain arc has a formula; a lifted one is flown, on the same step. */
     function hangTime(hole, power, loft, topped) {
         if (airy(hole, loft)) {
-            var ab = { vx: 0, vy: 0, vz: 0 }, aw = { air: topped ? 0 : liftOf(airOf(hole, loft), power), cd: airOf(hole, loft).cd };
+            var ab = { vx: 0, vy: 0, vz: 0 }, aw = { air: liftOf(airOf(hole, loft), power) * (topped ? C.SHAPE.TOPPED_LIFT : 1), cd: airOf(hole, loft).cd };
             var sp = power * airOf(hole, loft).v * airPace(), ag = airGrav(hole), ay = 0, at = 0, adt = C.SIM_DT / 2;
             var la = launchOf(hole, loft);
             ab.vz = Math.cos(la) * sp; ab.vy = Math.sin(la) * sp;
@@ -2449,7 +2449,7 @@
         return lieTilt(world.hole, world.ball.x, world.ball.z, yaw, launchOf(world.hole, loft)).turn;
     }
 
-    // `topped` is a shot struck without backspin: no lift.
+    // `topped` is a shot struck with little backspin: TOPPED_LIFT of the lift, none on a mini course.
     function launch(world, yaw, power, loft, bite, topped) {
         /* The ceiling is the longest club's ceiling, plus its overdraw, plus
            what a clean strike at the top of that overdraw is worth (deliver).
@@ -2463,9 +2463,14 @@
         var l = Math.max(0, Math.min(C.MAX_LOFT, loft || 0));
         // On a long hole a lofted ball is struck into real air (CONFIG.AIR).
         var air = airy(world.hole, l) ? airOf(world.hole, l) : null;
+        /* A real course's launch is read off a table that starts at the
+           driver, so a topped 7 iron's few degrees came out as a drive. It is
+           the club's own launch and speed there, brought down by the topping. */
+        var own = air && topped && air.launch !== undefined ? Math.min(C.MAX_LOFT, l / C.SHAPE.TOPPED_LOFT) : 0;
+        if (own) air = airOf(world.hole, own);
         var cl = air ? liftOf(air, p) : 0;
         if (air) p *= air.v * airPace();
-        var la = air ? launchOf(world.hole, l) : l;
+        var la = own ? launchOf(world.hole, own) * C.SHAPE.TOPPED_REAL : air ? launchOf(world.hole, l) : l;
         var b = world.ball;
         if (air) {
             var tilt = lieTilt(world.hole, b.x, b.z, yaw, la);
@@ -2505,7 +2510,7 @@
         world.hopLand = null;
         world.carry = 0;
         world.lift = air || topped ? 0 : liftFor(world.hole, l);
-        world.air = air ? (topped ? 0 : cl) : 0;
+        world.air = air ? cl * (topped ? C.SHAPE.TOPPED_LIFT : 1) : 0;
         // A real course's clubs carry their own drag too (AIR.REAL); 0 is CD.
         world.cd = air && air.cd !== undefined ? air.cd : 0;
         world.inAir = !!air;
