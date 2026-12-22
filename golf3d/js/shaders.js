@@ -2295,7 +2295,8 @@
        grid instead for a more subtle view"). Each line shows its own share of
        the fall, so dots fade out on lines that run level. Steeper ground is
        faster, clearer and warmer, near-level ground barely there (the owner:
-       "even more subtle", with speed, transparency and colour saying where). Their speed follows
+       "even more subtle", with speed, transparency and colour saying where).
+       A dot is about half a ball across the turf ("still too big" at a ball's width). Their speed follows
        the slope without the shear above because aFlow is the travel time along
        the line, summed on the CPU (render.js), and the shader only subtracts
        the clock from it. Speed times uTime would tear the dots apart. */
@@ -2323,7 +2324,7 @@
         // One dot: metres ahead of it along the line, metres off the line, and its radius each way.
         'float ggDot(float ahead, float off, float ra, float ro) {',
         '  float head = 1.0 - smoothstep(0.6, 1.1, length(vec2(ahead / ra, off / ro)));',
-        '  float tail = step(ahead, 0.0) * max(0.0, 1.0 + ahead / 0.32) * (1.0 - smoothstep(0.2, 0.8, off / ro));',
+        '  float tail = step(ahead, 0.0) * max(0.0, 1.0 + ahead / 0.20) * (1.0 - smoothstep(0.2, 0.8, off / ro));',
         '  return max(head, 0.30 * tail);',
         '}',
         '#endif',
@@ -2345,11 +2346,11 @@
         '  vec2 fall = abs(vSlope);',
         '  vec2 gap = min(uDots.x + fall * uDots.y, vec2(uDots.z)) * uDots.w;',
         '  vec2 ahead = (fract(vFlow + lineId.yx * 0.618034 - uTime / uDots.w) - 0.5) * gap;',
-        '  vec2 rad = max(vec2(0.024), 1.1 * aDeriv);',
+        '  vec2 rad = max(vec2(0.012), 0.8 * aDeriv);',
         '  vec2 dots = vec2(ggDot(ahead.x, off.y, rad.x, rad.y), ggDot(ahead.y, off.x, rad.y, rad.x));',
         '  dots *= smoothstep(vec2(0.003), vec2(0.010), fall);',
         '  float dotA = max(dots.x, dots.y) * (1.0 - smoothstep(0.08, 0.20, max(aDeriv.x, aDeriv.y)));',
-        '  float arrowA = max(grid, dotA * mix(0.25, 0.52, steep));',
+        '  float arrowA = max(grid, dotA * mix(0.32, 0.60, steep));',
         '#else',
         '  vec2 aCoord = gCoord / 3.0;',
         '  vec2 aDeriv = max(fwidth(aCoord), vec2(1e-4));',
