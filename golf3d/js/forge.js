@@ -291,7 +291,7 @@
         'parkland:5': ['1.371.0', '2026-12-08T14:40Z', 'Sixteen units longer, with a harder green.'],
         'seaside:3': ['1.372.0', '2026-12-08T15:12Z', 'The slab is now the tower’s own base, with a narrower door.'],
         'seaside:5': ['1.382.0', '2026-12-08T20:21Z', 'A clean hit off the middle of each 45 clears; an off-centre one is wet.'],
-        'hakone:2': ['1.472.0', '2026-12-22T15:24Z', 'Longer, with a bigger table: a false front, the pin on the back shelf and a bunker. The green shows again.'],
+        'hakone:2': ['1.472.0', '2026-12-22T15:24Z', 'Longer, with a bigger table: a false front, the pin on the back shelf and a bunker.'],
         'hakone:4': ['1.375.0', '2026-12-08T17:29Z', 'A brook where the drive ran out, a longer hole and a bigger, tiered green.'],
         'dunmore:3': ['1.377.1', '2026-12-08T18:28Z', 'A smoother hill up to a bigger green.'],
         'dunmore:4': ['1.472.0', '2026-12-22T15:24Z', 'The green no longer swallows the ball: shorter grass on every long green.'],

@@ -12817,9 +12817,9 @@
                Longer and shaped since v1.472.0 (the owner's 3/10: too easy
                and short, visual bugs): the green's mesa ten units further
                off and bigger, a false front, the pin on the back shelf and a
-               bunker right. The bug was the green itself, laid on a shaped
-               mesa and drawn under it (render-ground.js → cutUnder). The bot
-               with hands 2.17 → 2.46, never wet. */
+               bunker right. Which visual bugs is not known. A shaped mesa
+               hid the green laid on it until it was cut out under it
+               (render-ground.js → cutUnder). The bot with hands 2.17 → 2.46, never wet. */
             var D = CRIMSON;
             var tee = butte(10, 6, 7.6, 6.6, 6.4, { wild: 0.06, facets: true });
             var bench = butte(30, 18.5, 7.6, 6.6, 2.6, { wild: 0.06, facets: true });
