@@ -2718,6 +2718,10 @@
         }
         var at = job ? job.at : reflectionPoint(R.hole, R.theme);
         if (!job || job.face < 6) {
+            // A face is a second drawing of the course on top of the frame's
+            // own, so they are kept apart: never two frames running.
+            if (job && (job.rest = (job.rest || 0) - dt) > 1e-6) return;
+            if (job) job.rest = 0.05;
             bakeWaterEnv(at, job ? job.face : null);
             if (job && ++job.face < 6) return;
             // Retained materials all hold this same vector.

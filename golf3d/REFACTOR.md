@@ -392,6 +392,15 @@ Inspected the two tees and the Landeryd 2 pond, including its timber edge,
 fountain and reflections, at 300 × 450. The shader suite checks face order,
 mipmap generation and the fade on Sveg 2.
 
+The faces are now at least 50 ms apart (every third frame at 60 fps). Six in
+a row was a visible stutter on the owner's iPad at the start of a hole.
+
+`tuckSurround` keeps the last sweep of an estate's ground, and `scenery.js →
+outline` the outer points of each pond, so neither is found again on the next
+hole. Landeryd 4 → 5, single software samples at Low: `buildHole` 457 → 370 ms.
+Stone, house and reed vertices hashed the same on Landeryd 1, 2, 5 and 7. What
+is left is mostly `life.js`, the fringe and woods, bunker shade and warmup.
+
 ### Retained estate trees
 
 `buildHoleWalls` in `js/render.js` now retains static estate walls and tree

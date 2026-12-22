@@ -9708,6 +9708,17 @@ compiling on the frame something happened. Five changes:
   rung takes a tree's shade away. That halved the shadow pass on Sveg 1, from
   about 550,000 triangles to 300,000. **Don't let a rung change what casts or
   the map's size mid-hole.** Those wait for the next hole.
+- **No ground under a solid lawn** (the owner: "some shimmer bugs on overview,
+  and running choppy on iPad again"). Past `solidFrom` the top layer of grass
+  covers every pixel, so only the ground that grows nothing (water beds, cuts)
+  is drawn there: `render.js → bareFirst` sorts it to the front of the index and
+  `updateLOD` sets the draw range. On Landeryd 5 that took 17% of the triangles
+  off the main view from the fairway and 31% off the map. It also ended the
+  pale flakes on the map: the grass stands .008 to .04 over the ground, less than
+  the depth buffer tells apart from up there. Where the map is zoomed in and the
+  tips are not solid yet, the whole stack is drawn and the ground is pushed back
+  (`polygonOffset`). Do not push it back where only the bare part is drawn:
+  the river bed then sinks under the sheet below it and goes dark in patches.
 - **Nearest first** (`render.js → DRAW_LATE`, the owner: "performance on iPad
   needs to be better"). Solid things are drawn near to far: trees and golfer,
   the grass from its tips down, the ground, then the sky. It used to be close

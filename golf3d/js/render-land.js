@@ -143,7 +143,7 @@
        at every point of it, not only at its corners. Out past the estate's
        edge nothing is found and the floor stays where it was, so the country
        still meets the border a hand's breadth below it. */
-    var TUCK_GAP = 0.6;
+    var TUCK_GAP = 0.6, lowGround = null;
     function tuckSurround(geo, hole, theme, cx, cz) {
         var pads = hole.pads, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, q, p;
         for (q = 0; q < pads.length; q++) {
@@ -152,11 +152,13 @@
             z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z + p.d);
         }
         if (!(x1 > x0 && z1 > z0)) return;
-        // The lowest ground in each two-unit cell, from a one-unit sweep.
+        // The lowest ground in each two-unit cell, from a one-unit sweep. The
+        // holes of one estate share their pads, so the last sweep is kept.
         var C = 2, nx = Math.ceil((x1 - x0) / C) + 1, nz = Math.ceil((z1 - z0) / C) + 1;
-        var lo = new Float32Array(nx * nz), i, j, x, z, s, k, any = false;
-        for (k = 0; k < lo.length; k++) lo[k] = Infinity;
-        for (x = x0; x <= x1; x += 1) {
+        var swept = hole.estate && lowGround && lowGround.pads === pads;
+        var lo = swept ? lowGround.lo : new Float32Array(nx * nz), i, j, x, z, s, k, any = false;
+        if (!swept) for (k = 0; k < lo.length; k++) lo[k] = Infinity;
+        for (x = x0; x <= x1 && !swept; x += 1) {
             for (z = z0; z <= z1; z += 1) {
                 s = P.surfaceUnder(hole, x, z, Infinity);
                 if (!s) continue;
@@ -164,6 +166,7 @@
                 if (s.y < lo[k]) lo[k] = s.y;
             }
         }
+        lowGround = hole.estate ? { pads: pads, lo: lo } : null;
         for (k = 0; k < lo.length; k++) if (lo[k] - TUCK_GAP < theme.surroundY) { any = true; break; }
         if (!any) return;       // the course stands clear of the floor everywhere
 

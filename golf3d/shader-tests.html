@@ -3164,7 +3164,14 @@
                 assert('Sveg 2 opens with the ball centred even after a turn on the first green',
                     wasTurning && !R.state.turning && Math.abs(teeBall.x) < 0.001, 'x = ' + teeBall.x);
 
-                // No face on the first tee frame, one per frame thereafter.
+                // Ground a far lawn covers is left out (render.js, bareFirst).
+                var gs2 = R.state.grounds, lens = function () { return gs2.map(function (q) { return q.mesh.geometry.drawRange.count; }); };
+                var part = gs2.filter(function (q) { return q.mesh.geometry.drawRange.count === q.bare; }).length;
+                assert('Sveg 2 skips the covered ground far off and draws all of it at the ball',
+                    gs2.length > 4 && part > 0 && part < gs2.length &&
+                    gs2.every(function (q) { return q.bare % 3 === 0 && q.bare < q.mesh.geometry.index.count; }), part + ' of ' + gs2.length + ': ' + lens().join());
+
+                // No face on the first tee frame, one per 50 ms thereafter.
                 // Never sample a cube containing faces from two holes.
                 var cube = R.state.waterCubeCam, target = R.state.waterEnvRT;
                 var origin = R.state.waterEnvAt, drawScene = renderer.render, faces = [];
