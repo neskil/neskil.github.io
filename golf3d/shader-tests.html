@@ -1077,6 +1077,7 @@
                 AD.dice = function () { return 0; };              // the first in the list, the commonest
                 G3.bag.address.react('BAD');
                 for (var fi = 0; fi < 100; fi++) gFrame();
+                var gCross = AD.man.face.brow > 0.9 && AD.man.face.tilt < -0.8 && AD.man.face.smile < -1;
                 var gHands = AD.built['driver:man'].pivot, gThrown = AD.sh.position.distanceTo(gHands) * AD.root.scale.x * LONG_M;
                 G3.bag.address.swing(0, 0);
                 for (fi = 0; fi < 8; fi++) gFrame();
@@ -1084,6 +1085,11 @@
                     gThrown > 3 && !AD.act && AD.sh.position.distanceTo(gHands) < 1e-6,
                     gThrown.toFixed(1) + ' m away, then ' + AD.sh.position.distanceTo(gHands).toFixed(6));
                 G3.bag.address.rest();
+                // "When duffing make him angry with the eyebrow": and "the face is too detailed" the rest of the time.
+                AD.man.t = 0; AD.idle = 0;
+                for (fi = 0; fi < 60; fi++) gFrame();
+                assert('a bad shot makes them angry, and a face at rest has no brows', gCross && AD.man.face.brow < 0.01,
+                    gCross + ', then ' + AD.man.face.brow.toFixed(4));
                 /* "Some cool subtle warp mechanics for the dude instead of him
                    just popping up": one arrival for each new place the ball
                    lies, none for a look at the map and back, and a swing never

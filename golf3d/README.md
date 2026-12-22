@@ -510,8 +510,13 @@ Would like more like a Mii. Some color. Googley eyes." Of the Mii (v1.438.0):
 grown man's proportions, joint for joint, under simple smooth shapes; bright
 clothes; and a head half as big again as a real one ("can be a bit bigger"), with the bag's own googly eyes and
 loose pupils that fall, swing and rattle (`pupils`). **Two eyes and a smile is
-the whole face**: "the face is too detailed. Don't like the nose" (it had one,
-and brows and cheeks). Waiting, they look over at
+the whole face** at rest: "the face is too detailed. Don't like the nose" (it had
+one, and brows and cheeks). For a mood there are brows again and the mouth moves
+("can we sometimes animate the mouth and do some eye brows", "when duffing make
+him angry with the eyebrow"): `FACES` (golfer.js) is eleven of them, an act
+names its own with the time each comes (`faces`), and `feel` blends to it. The
+brows are two bars on bones of no size at rest; the mouth is one loop of lip
+that the vertex shader bends (`gLips`, four numbers). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
 - **There are two of them** (`BODIES`, golfer.js). "Also need a female golfer.
@@ -614,6 +619,10 @@ the camera every few seconds (`GLANCE`, bag.js).
   that stands off the skull above the brow comes through all ten of them. The
   strands and the ring of light on it are the shader's (`gHair`), not shapes.
   A body brings its own (`BODIES.*.hair`).
+- **The cap is six panels, sewn** (`onCap`; "the standard cap could be improved
+  as well"). The shape is one function of the way round and the way up; the
+  seams and the rows of stitching on the peak are the shader's (`gSewn`). An
+  outfit with no hat of its own wears it in its own colours.
 - **The cloth is faked.** "Cloth physics?", then "You can fake it. Make it
   efficient." Five weights on springs, one each for the shirt, the sleeves and
   the trouser legs, are pulled about by the swing, gravity and the wind
