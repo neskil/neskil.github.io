@@ -9518,28 +9518,34 @@
             var tee = butte(0, -1, 7, 6, 1.0);
             var one = butte(2.5, 37, 5.6, 7.4, 0.6);
             var safe1 = butte(-11.5, 33, 5.4, 8, 0.6);
-            var two = butte(0, 72.5, 5.8, 7.6, 0.8);
+            /* The second shot goes under (the owner, v1.453.0: "add a shaped
+               shott that requires a topped low arch to clear"): an arch over
+               the drop, its underside a unit and a bit over the ball. The
+               lowest straight shot that carries the drop is twice as high
+               there, and a ball that rolls goes over the edge. */
+            var two = butte(0, 62.5, 5.8, 8.6, 0.4);
             var safe2 = butte(-13.5, 64, 6, 9, 0.8);
-            var home = butte(-4, 91, 8.2, 7.4, 1.4);
+            var home = butte(-4, 87, 8.2, 7.4, 1.2);
             return hoodoo({
                 name: 'Slalom', par: 5,
-                blurb: 'Two fins, one each way. Bend the first in from the right and the second in from the left, or keep to the right the whole way.',
+                blurb: 'Bend the drive in round the fin, then keep the next one low: it goes under the arch or not at all. Or keep to the right the whole way.',
                 pads: [tee, one, safe1, two, safe2, home, ledge(one, 2.0, 1.6, 8), ledge(two, 2.0, 1.6, 9), ledge(home, 2.2, 1.8, 10)].concat(
                     fin([[-0.1, 16, 2.1, 8.8], [3.6, 16.8, 2.4, 10.6], [7.4, 15.8, 2.4, 9.2]], 31),
-                    fin([[1.8, 54, 2.1, 9.4], [-1.9, 54.8, 2.4, 11.0], [-5.5, 53.8, 2.2, 8.8]], 47), [
+                    fin([[-6.2, 50, 2.6, 10.2], [8.6, 50, 2.7, 11.4]], 47), [
                     lay(tee, 0, 0, 2.4, 2.4, 'fairway'),
                     lay(one, 2.5, 37, 3.9, 5.6, 'fairway'),
                     lay(safe1, -11.5, 33, 3.8, 6, 'fairway'),
-                    lay(two, 0, 72.5, 4.1, 5.8, 'fairway'),
+                    lay(two, 0, 62.5, 4.2, 6.8, 'fairway'),
                     lay(safe2, -13.5, 64, 4.2, 7, 'fairway'),
-                    lay(home, -4, 91, 5.4, 4.8, 'green', { wild: 0.05 })
+                    lay(home, -4, 87, 5.4, 4.8, 'green', { wild: 0.05 })
                 ]),
-                fence: { x: -21, z: -7, w: 34, d: 108 },
-                tee: { x: 0, z: 0 }, cup: { x: -4, z: 91.5 },
+                fence: { x: -21, z: -7, w: 34, d: 104 },
+                extra: [wall(-5.2, 47.8, 12.8, 4.4, 6.6, { base: 1.8, kind: 'lintel' })],
+                tee: { x: 0, z: 0 }, cup: { x: -4, z: 87.5 },
                 trick: [{ from: { x: 0, z: 0, r: 2 }, shapes: ['draw'], clubs: ['driver'], at: { x: 0, z: 33 },
                     land: { x: 2.5, z: 37, rx: 5.6, rz: 7.4 } },
-                    { from: { x: 2.5, z: 37, r: 8 }, shapes: ['fade'], clubs: ['wood3'], at: { x: 1, z: 69 },
-                    land: { x: 0, z: 72.5, rx: 5.8, rz: 7.6 }, test: { x: 2.5, z: 37.5 } }]
+                    { from: { x: 2.5, z: 37, r: 8 }, shapes: ['topped'], clubs: ['iron5', 'iron', 'wood3'], at: { x: 0.4, z: 60 },
+                    land: { x: 0, z: 62.5, rx: 5.8, rz: 8.6 }, test: { x: 2.5, z: 37.5 } }]
             });
         })(),
         (function () {

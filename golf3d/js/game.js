@@ -3030,7 +3030,8 @@
        showing the exact draw trace before)"). The bag says how a swipe makes
        a ball bend and "Show me" plays a bowed swing; which way a hole wants
        it, and how much, is for the player to see. Two bubbles on the first
-       bend, one on the first shot that wants backspin (courses.js `trick`).
+       bend, one each on the first shot that wants backspin and the first that
+       has to stay low (courses.js `trick`).
 
        Each is learnt by "Got it" or by doing it (`shapeStruck`), and kept
        (`SHAPING_KEY`). Ignored, it goes away like any other bubble and is back
@@ -3039,6 +3040,9 @@
         bend: [
             { say: 'To bend the ball, bend your swipe. Pull straight down, then curve out to one side on the way back up.', demo: 'bow' },
             { say: 'The ball comes back the other way. Curve out left and it bends right. Aim where you want it to land.', demo: 'bow' }
+        ],
+        low: [
+            { say: 'To keep the ball low, start your swing lower. Press on the “low shot” mark, then pull down and swipe up as usual.', demo: 'low' }
         ],
         spin: [
             { say: 'To stop the ball fast, let go early: about three quarters of the way back up.', demo: 'spin' }
@@ -3068,7 +3072,8 @@
         if (tip || tutor !== 'done' || demo || sim || state.phase !== 'aim' || state.flyPending || R.flying() || !tutorClear()) return;
         var leg = SW.trickLeg(h, state.world.ball);
         if (!leg) return;
-        var kind = leg.shapes[0] === 'backspin' ? 'spin' : leg.shapes[0] === 'straight' ? '' : 'bend';
+        var kind = { backspin: 'spin', topped: 'low', straight: '' }[leg.shapes[0]];
+        if (kind === undefined) kind = 'bend';
         if (!kind || shaping.known[kind] || shaping.said[kind]) return;
         shaping.said[kind] = true;
         shapingTip(kind, 0);
@@ -3077,7 +3082,7 @@
     function shapeStruck(read) {
         var h = state.world.hole;
         if (!h || !h.trick || !read || read.junk) return;
-        var kind = read.shape ? 'bend' : read.spin && read.spin.ask > 0 ? 'spin' : '';
+        var kind = read.shape ? (read.shape.name === 'topped' ? 'low' : 'bend') : read.spin && read.spin.ask > 0 ? 'spin' : '';
         if (!kind || shaping.known[kind]) return;
         shapingLearnt(kind);
         if (tip && tip.lesson === kind) tipClose();
