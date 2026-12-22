@@ -2514,6 +2514,21 @@
                 landRan.ok && landN > 10000 && !landNaN && landFar < 300 && landTop.s > landTop.n + 8,
                 (landRan.err ? landRan.err.message + ' · ' : '') + landN + ' vertices, ' + landNaN + ' NaN, out to ' + landFar.toFixed(0) +
                 ', south ' + landTop.s.toFixed(1) + ', north ' + landTop.n.toFixed(1));
+
+            // Omberg's lake runs to the horizon, short of the camera's far
+            // plane (400), and rises to the eye without passing it.
+            var lakeFar = 0, lakeTop = -99, lakeNaN = 0;
+            var lakeRan = attempt('the lake at Omberg', function () {
+                var h = G3.courseById('omberg').holes[1], g = R.lakeSheet(h, h.scenery.lake), p = g.attributes.position;
+                for (var i = 0; i < p.count; i++) {
+                    if (!isFinite(p.getX(i) + p.getY(i) + p.getZ(i))) lakeNaN++;
+                    lakeFar = Math.max(lakeFar, Math.hypot(p.getX(i) - h._land.x, p.getZ(i) - h._land.z));
+                    lakeTop = Math.max(lakeTop, p.getY(i) - h.scenery.lake.y);
+                }
+            });
+            assert('Omberg\'s lake is one sheet out to the horizon',
+                lakeRan.ok && !lakeNaN && lakeFar > 285 && lakeFar < 300 && lakeTop > 1,
+                (lakeRan.err ? lakeRan.err.message + ' · ' : '') + lakeNaN + ' NaN, out to ' + lakeFar.toFixed(0) + ', rises ' + lakeTop.toFixed(1));
         }
 
         /* No daylight round a disc on a surveyed estate (render.js →

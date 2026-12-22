@@ -9105,6 +9105,7 @@
         addWorldSway: DW.addWorldSway,
         // For scenery.js: a lake to the horizon, and turbines past the ground.
         waterMaterial: waterMaterial,
+        lakeSheet: function (hole, lake) { return DW.lakeSheet(hole, lake); },
         addTurbine: DW.addTurbine,
         grassLift: DW.grassLift,
         // How tall a kind of grass stands on the hole being played (setGrass).

@@ -20,6 +20,8 @@
     DW.LAND_TINT = new THREE.Color(0.58, 0.60, 0.40);
 
     var WATER = 0, WOOD = 1, FIELD = 2, GRASS = 3, TOWN = 4, HEATH = 5;
+    // One number for every course: how tall the land is drawn, 1 being true.
+    var LAND_HEIGHT = 1;
     var SECT = 720;         // half a degree, the bake's own spacing
     var WEDGES = 16;        // drawn in slices, so the ones behind the camera are not
     var TRUE_OUT = 50;      // this far past the property it lies where it really does
@@ -51,17 +53,21 @@
         if (!Z) return null;
         if (hole._land) return hole._land;
         if (!Z.H) { Z.H = bytes(Z.h); Z.K = bytes(Z.k); }
-        var W = Z.w, D = Z.d, up = Z.exag / Z.m, step = Math.log(Z.r1 / Z.r0) / (Z.rings - 1);
+        // x0…x1 and z0…z1 are the property. `turn` is how the game lies on the map.
+        var x0 = Z.x0, z0 = Z.z0, x1 = x0 + Z.w, z1 = z0 + Z.d, sn = Z.turn[0], cs = Z.turn[1];
+        var up = hole.landExag * LAND_HEIGHT / Z.m, step = Math.log(Z.r1 / Z.r0) / (Z.rings - 1);
         var vx = (hole.tee.x + hole.cup.x) / 2, vz = (hole.tee.z + hole.cup.z) / 2;
-        vx = Math.max(4, Math.min(W - 4, vx)); vz = Math.max(4, Math.min(D - 4, vz));
+        vx = Math.max(x0 + 4, Math.min(x1 - 4, vx)); vz = Math.max(z0 + 4, Math.min(z1 - 4, vz));
         var under = P.surfaceUnder(hole, vx, vz, Infinity);
+        var lake = hole.scenery && hole.scenery.lake;
         var eye = (under ? under.y : 0) + 0.5, far = FAR_M / Z.m;
 
         // Height (m over the property's edge), and how much of it is each kind
         // of country, at a real place given in the game's units.
         var out = { h: 0, wood: 0, kind: 0 };
         function real(x, z) {
-            var e = (W / 2 - x) * Z.m, n = (z - D / 2) * Z.m, d = Math.max(Z.r0, Math.hypot(e, n));
+            var dx = (x - (x0 + x1) / 2) * Z.m, dz = (z - (z0 + z1) / 2) * Z.m;
+            var e = cs * dz - sn * dx, n = cs * dx + sn * dz, d = Math.max(Z.r0, Math.hypot(e, n));
             var a = Math.atan2(e, n) / (Math.PI * 2) * Z.ang, i = Math.min(Z.rings - 1.001, Math.log(d / Z.r0) / step);
             a = (a + Z.ang) % Z.ang;
             var a0 = Math.floor(a), i0 = Math.floor(i), fa = a - a0, fi = i - i0, a1 = (a0 + 1) % Z.ang;
@@ -71,10 +77,14 @@
             out.kind = K[(fi < 0.5 ? 0 : Z.ang) + (fa < 0.5 ? p : q)];
             return out;
         }
+        // A level sheet of water at a real distance, as drawn at r.
+        function sheetY(level, dist, r) {
+            return eye + (level - dist * dist * Z.m * Z.m / 14.6e6 * up - eye) * r / dist;
+        }
         // Where the property ends on a bearing.
         function exit(ux, uz) {
-            var tx = ux > 1e-6 ? (W - vx) / ux : ux < -1e-6 ? -vx / ux : Infinity;
-            var tz = uz > 1e-6 ? (D - vz) / uz : uz < -1e-6 ? -vz / uz : Infinity;
+            var tx = ux > 1e-6 ? (x1 - vx) / ux : ux < -1e-6 ? (x0 - vx) / ux : Infinity;
+            var tz = uz > 1e-6 ? (z1 - vz) / uz : uz < -1e-6 ? (z0 - vz) / uz : Infinity;
             return Math.min(tx, tz);
         }
         function trueTo(ex) { return Math.min(ex + TRUE_OUT, TRUE_MAX); }
@@ -83,14 +93,19 @@
         function put(ux, uz, r, ex, floor) {
             var rT = trueTo(ex), dist = r <= rT ? r : rT * Math.pow(far / rT, (r - rT) / (RIM - rT));
             var s = real(vx + ux * dist, vz + uz * dist), x = vx + ux * r, z = vz + uz * r;
-            var gap = Math.hypot(Math.max(0, -x, x - W), Math.max(0, -z, z - D));
+            var gap = Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, z0 - z, z - z1));
             // The far side of the bay is partly under the bulge of the sea.
             var h = s.h - dist * dist * Z.m * Z.m / 14.6e6;
             var y = eye + (h * up - eye) * r / dist;
-            return { y: floor + (y - floor) * smooth(gap / EASE), dist: dist, k: r / dist, gap: gap, wood: s.wood, kind: s.kind, h: h };
+            y = floor + (y - floor) * smooth(gap / EASE);
+            /* A lake that runs off the ground (Omberg's) has a sheet of its
+               own out to the horizon (lakeSheet): the water here goes under
+               it, and what stands above it is the far shore. */
+            if (lake && s.kind === WATER && x > lake.x - 8) y = Math.min(y, sheetY(lake.y, dist, r)) - Math.max(0.6, 1.5 * r / dist);
+            return { y: y, dist: dist, k: r / dist, gap: gap, wood: s.wood, kind: s.kind, h: h };
         }
         hole._land = {
-            x: vx, z: vz, w: W, d: D, exit: exit, trueTo: trueTo, put: put, up: up,
+            x: vx, z: vz, x0: x0, z0: z0, x1: x1, z1: z1, exit: exit, trueTo: trueTo, put: put, up: up, sheetY: sheetY,
             // For the trees: the ground, and how wooded it is, at a place as drawn.
             at: function (x, z, floor) {
                 var dx = x - vx, dz = z - vz, r = Math.hypot(dx, dz) || 1e-6, ux = dx / r, uz = dz / r;
@@ -98,6 +113,39 @@
             }
         };
         return hole._land;
+    }
+
+    /* A lake out to the horizon, for scenery.js: level where the land lies true
+       and drawn in with it past that. A flat sheet instead is cut off by the
+       camera's far plane, which leaves a strip of sky under the horizon. */
+    function lakeSheet(hole, lake) {
+        var L = landRound(hole);
+        if (!L) return null;
+        var pos = [], idx = [], ROWS = 26, N = 240, i, j, a, r, q, ux, uz, from, to, cut, v;
+        for (j = 0; j <= N; j++) {
+            a = j / N * Math.PI * 2; ux = Math.cos(a); uz = Math.sin(a);
+            cut = (lake.x0 - L.x) / (ux || 1e-9);
+            from = 0; to = RIM;
+            if (ux > 1e-6) from = Math.min(RIM, Math.max(0, cut));
+            else if (L.x < lake.x0) from = RIM;
+            else if (ux < -1e-6) to = Math.min(RIM, cut);
+            for (i = 0; i <= ROWS; i++) {
+                r = from + (to - from) * i / ROWS;
+                q = L.put(ux, uz, Math.max(r, 1e-3), L.exit(ux, uz), 0);
+                pos.push(L.x + ux * r, L.sheetY(lake.y, q.dist, Math.max(r, 1e-3)), L.z + uz * r);
+                if (i < ROWS && j < N) {
+                    v = j * (ROWS + 1) + i;
+                    idx.push(v, v + ROWS + 1, v + 1, v + 1, v + ROWS + 1, v + ROWS + 2);
+                }
+            }
+        }
+        var g = new THREE.BufferGeometry(), up = new Float32Array(pos.length), uv = new Float32Array(pos.length / 3 * 2);
+        for (i = 0; i < up.length; i += 3) { up[i + 1] = 1; uv[i / 3 * 2] = pos[i]; uv[i / 3 * 2 + 1] = pos[i + 2]; }
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(up, 3));
+        g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        g.setIndex(idx);
+        return g;
     }
 
     /* How far you can see, in units: 35 km on a clear day, under two in a
@@ -111,6 +159,7 @@
         R.fogFar = Math.max(R.fogFar, v * 1.5);
     }
 
+    DW.lakeSheet = lakeSheet;
     function material() {
         var mat = new THREE.MeshLambertMaterial({ vertexColors: true });
         mat.onBeforeCompile = landShader;
@@ -133,7 +182,7 @@
         var sp = surround.geometry.attributes.position, sx, sz;
         for (i = 0; i < sp.count; i++) {
             sx = surround.position.x + sp.getX(i); sz = surround.position.z + sp.getZ(i);
-            if (sx < 0 || sz < 0 || sx > L.w || sz > L.d) sp.setY(i, Math.min(sp.getY(i), -UNDER - 12));
+            if (sx < L.x0 || sz < L.z0 || sx > L.x1 || sz > L.z1) sp.setY(i, Math.min(sp.getY(i), -UNDER - 12));
         }
         R.groundAt = function (x, z) { return L.at(x, z, floor).y; };
 
