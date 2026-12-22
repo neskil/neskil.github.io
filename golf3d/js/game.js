@@ -2561,6 +2561,7 @@
         if (tutor === TUTOR_GOOD && (tier === 'good' || tier === 'great' || tier === 'perfect')) tutorSet(TUTOR_BAG);
         else if (tutor === TUTOR_SWING) tutorSet(TUTOR_GOOD);
         noteSwing(read, tier);
+        shapeStruck(read);
         var drawn = sw.pts.map(function (p) { return [p[0], p[1]]; }).concat([[cross.x, cross.y]]);
         endSwipe();
         strike(g);
@@ -2838,6 +2839,10 @@
     }
 
     function tutorNext() {
+        if (tip && tip.lesson) {
+            if (tip.step + 1 < tip.of) { shapingTip(tip.lesson, tip.step + 1); syncTutor(); return; }
+            shapingLearnt(tip.lesson);
+        }
         if (tip) { tipClose(); return; }
         tutorSet(tutor === 'done' || tutor >= TUTOR_STEPS - 1 ? 'done' : tutor + 1);
     }
@@ -2933,6 +2938,66 @@
                 'Keep your thumb on the dashed line, straight up through the green.'
         }[best];
         return { text: 'Psst! ' + sides(say) };
+    }
+
+    /* ── the shaping lesson ──
+
+       Hoodoo Bend's own tutorial (the owner, v1.451.0: "have some kind of
+       tutorial as well how to shape the shot (without over explaining and
+       showing the exact draw trace before)"). The bag says how a swipe makes
+       a ball bend and "Show me" plays a bowed swing; which way a hole wants
+       it, and how much, is for the player to see. Two bubbles on the first
+       bend, one on the first shot that wants backspin (courses.js `trick`).
+
+       Each is learnt by "Got it" or by doing it (`shapeStruck`), and kept
+       (`SHAPING_KEY`). Ignored, it goes away like any other bubble and is back
+       on the next hole that asks for it. */
+    var SHAPING = {
+        bend: [
+            { say: 'To bend the ball, bend your swipe. Pull straight down, then curve out to one side on the way back up.', demo: 'bow' },
+            { say: 'The ball comes back the other way. Curve out left and it bends right. Aim where you want it to land.', demo: 'bow' }
+        ],
+        spin: [
+            { say: 'To stop the ball fast, let go early: about three quarters of the way back up.', demo: 'spin' }
+        ]
+    };
+    var shaping = { known: {}, hole: null, said: {} };
+    try { shaping.known = JSON.parse(localStorage.getItem(C.SHAPING_KEY)) || {}; } catch (e) { /* ignore */ }
+
+    function shapingKeep() {
+        try { localStorage.setItem(C.SHAPING_KEY, JSON.stringify(shaping.known)); } catch (e) { /* ignore */ }
+    }
+    function shapingTip(kind, step) {
+        var l = SHAPING[kind][step];
+        tip = { text: l.say, demo: l.demo, lesson: kind, step: step, of: SHAPING[kind].length };
+        tutorShown = 0;
+        tutorSaid = '';
+    }
+    function shapingLearnt(kind) {
+        shaping.known[kind] = true;
+        shapingKeep();
+    }
+    // Asked every frame: is there a shot here the bag has not explained yet?
+    function syncShaping() {
+        var h = state && state.world && state.world.hole;
+        if (!h || !h.trick) { if (tip && tip.lesson) tip = null; return; }
+        if (shaping.hole !== h) { shaping.hole = h; shaping.said = {}; if (tip && tip.lesson) tip = null; }
+        if (tip || tutor !== 'done' || demo || sim || state.phase !== 'aim' || state.flyPending || R.flying() || !tutorClear()) return;
+        var leg = SW.trickLeg(h, state.world.ball);
+        if (!leg) return;
+        var kind = leg.shapes[0] === 'backspin' ? 'spin' : leg.shapes[0] === 'straight' ? '' : 'bend';
+        if (!kind || shaping.known[kind] || shaping.said[kind]) return;
+        shaping.said[kind] = true;
+        shapingTip(kind, 0);
+    }
+    // A bend, or a ball let go early, struck on purpose: that is the lesson done.
+    function shapeStruck(read) {
+        var h = state.world.hole;
+        if (!h || !h.trick || !read || read.junk) return;
+        var kind = read.shape ? 'bend' : read.spin && read.spin.ask > 0 ? 'spin' : '';
+        if (!kind || shaping.known[kind]) return;
+        shapingLearnt(kind);
+        if (tip && tip.lesson === kind) tipClose();
     }
 
     function tipClose() {
@@ -3136,8 +3201,10 @@
         var el = $('swipe-demo');
         if (el) el.hidden = true;
         $('swipe').classList.remove('demoing');
+        $('coach').classList.remove('coach-aside');
     }
-    function playSwingDemo() {
+    // `kind`: 'bow' comes back up round a curve, 'spin' lets go early.
+    function playSwingDemo(kind) {
         var lane = $('swipe'), el = $('swipe-demo'), thumb = $('sd-thumb'), say = $('sd-say');
         stopSwingDemo();
         if (!el || lane.hidden || !lane.offsetWidth || swipe) return false;
@@ -3147,20 +3214,29 @@
         var end = Math.max(-26, SCALE_TOP - 34);
         // Tempo: slow back, about two and a half times quicker through.
         var down = 950, hold = 220, up = Math.round(down / 2.5 * (low - end) / Math.max(1, low - y0));
+        if (kind === 'bow') up = Math.round(up * 1.6);      // slow enough to see the curve
         var fade = 380, lead = 420, one = lead + down + hold + up + fade, laps = 2;
-        function at(y) { return 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; }
+        // Out to the left on the way up and home again, as far as a clean bend is.
+        var bowed = kind === 'bow', early = kind === 'spin', out = bowed ? C.SWIPE.BOW.IDEAL * (low - y0) : 0;
+        if (early) end = low - C.SWIPE.SPIN_AT.IDEAL * (low - y0);
+        function at(y, across) { return 'translate(' + (x - (across || 0)).toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; }
         var frames = [];
         for (var i = 0; i < laps; i++) {
             var t0 = i * one, T = one * laps;
             frames.push({ offset: t0 / T, transform: at(y0) + ' scale(1.5)', opacity: 0 });
             frames.push({ offset: (t0 + lead) / T, transform: at(y0) + ' scale(1)', opacity: 1, easing: 'ease-in-out' });
             frames.push({ offset: (t0 + lead + down) / T, transform: at(low), opacity: 1 });
-            frames.push({ offset: (t0 + lead + down + hold) / T, transform: at(low), opacity: 1, easing: 'ease-in' });
+            frames.push({ offset: (t0 + lead + down + hold) / T, transform: at(low), opacity: 1, easing: bowed ? 'linear' : 'ease-in' });
+            for (var j = 1; bowed && j < 12; j++) {
+                frames.push({ offset: (t0 + lead + down + hold + up * j / 12) / T, transform: at(low + (end - low) * j / 12, out * Math.sin(Math.PI * j / 12)), opacity: 1 });
+            }
             frames.push({ offset: (t0 + lead + down + hold + up) / T, transform: at(end), opacity: 1 });
             frames.push({ offset: Math.min(1, (t0 + one) / T), transform: at(end), opacity: 0 });
         }
         el.hidden = false;
         lane.classList.add('demoing');
+        // A bowed swing swings out behind the bubble, so the bubble stands aside for it.
+        $('coach').classList.toggle('coach-aside', !!kind);
         if (thumb.animate) demoAnim = thumb.animate(frames, { duration: one * laps, fill: 'forwards' });
         function line(text, when) {
             demoTimers.push(setTimeout(function () { say.textContent = text; }, when));
@@ -3169,7 +3245,7 @@
             var s0 = k * one;
             line('1 · Press', s0);
             line('2 · Pull straight down', s0 + lead);
-            line('3 · Snap straight back up, 2–3× quicker', s0 + lead + down + hold);
+            line(bowed ? '3 · Curve out on the way up' : early ? '3 · Snap up and let go early' : '3 · Snap straight back up, 2–3× quicker', s0 + lead + down + hold);
         }
         say.textContent = '';
         demoTimers.push(setTimeout(stopSwingDemo, one * laps + 60));
@@ -3235,11 +3311,12 @@
         if (tutorDemoDue && tutor === TUTOR_SWING && !swipe) { tutorDemoDue = false; playSwingDemo(); }
         if (key === tutorSaid) return;
         tutorSaid = key;
-        $('coach-step').textContent = lesson ? 'Your bag · a tip' : 'Your bag · ' + (tutor + 1) + ' of ' + TUTOR_STEPS;
+        $('coach-step').textContent = lesson && lesson.lesson ? 'Your bag · shaping a shot' + (lesson.of > 1 ? ' · ' + (lesson.step + 1) + ' of ' + lesson.of : '')
+            : lesson ? 'Your bag · a tip' : 'Your bag · ' + (tutor + 1) + ' of ' + TUTOR_STEPS;
         $('coach-text').textContent = text;
-        $('coach-next').textContent = lesson ? 'Got it' : tutor === TUTOR_STEPS - 1 ? 'Play' : 'Got it';
+        $('coach-next').textContent = lesson && lesson.step + 1 < lesson.of ? 'Next' : lesson ? 'Got it' : tutor === TUTOR_STEPS - 1 ? 'Play' : 'Got it';
         $('coach-show').hidden = !(lesson || tutor === TUTOR_SWING || tutor === TUTOR_GOOD);
-        $('coach-skip').textContent = lesson ? 'No more tips' : 'Skip tutorial';
+        $('coach-skip').textContent = lesson && lesson.lesson ? 'Skip' : lesson ? 'No more tips' : 'Skip tutorial';
         coach.classList.toggle('coach-tip', !!lesson);
         /* Stood by what it is about: over the bag for the bag, otherwise
            just over the swing pad, kept inside the stage. A swing tip is the
@@ -8962,6 +9039,12 @@
                 newRound('range');
             });
             host.appendChild(range);
+            // The trick shots stand beside it: the range's advanced class.
+            list.forEach(function (o, i) {
+                if (o.key !== 'hoodoo') return;
+                list.splice(i, 1);
+                host.appendChild(pickCard(Object.assign({}, o, { tag: 'Advanced' })));
+            });
         }
         list.forEach(function (o) {
             var sKey = (hasRealShelf && o.real) ? 'real' : o.group;
@@ -11185,6 +11268,7 @@
         syncWind();
         // The coach shows only while a shot is the player's; asked every
         // frame so it goes the moment the ball does (`syncTutor`).
+        syncShaping();
         syncTutor();
         syncFind(now);
         syncHints(now);
@@ -11279,37 +11363,10 @@
         syncFlyHint();
         tickGravityWarn();
         syncWipe();
-        syncTrick();
 
         // After the frame, so the inspector's outlines are placed from the
         // same clock the course was just drawn on.
         if (G3.debug && G3.debug.on) G3.debug.frame(state.world, dt);
-    }
-
-    /* A trick hole says what its shot is, once a visit for each of its shots,
-       when the ball lies where it is played from and nothing is in front of
-       the course (courses.js `trick`; render.js draws the flight). The
-       thumb's own words: a ball bends the way back from the way the swipe
-       bowed, for a left-hander too. */
-    var TRICK_SAYS = {
-        fade: 'Curve your swipe out to the left. The ball bends round to the right.',
-        draw: 'Curve your swipe out to the right. The ball bends round to the left.',
-        backspin: 'Let go three quarters of the way up for backspin.',
-        straight: 'Aim at the pale slab. The ball comes off it on to the green.'
-    };
-    var trickSaid = { hole: null, legs: [] };
-    function syncTrick() {
-        var h = state && state.world && state.world.hole;
-        if (!h || !h.trick) return;
-        if (trickSaid.hole !== h || (!state.strokes && trickSaid.strokes)) trickSaid = { hole: h, legs: [], strokes: 0 };
-        trickSaid.strokes = state.strokes;
-        if (state.phase !== 'aim' || demo || sim || R.flying() || state.flyPending || modalUp()) return;
-        var leg = SW.trickLeg(h, state.world.ball);
-        if (!leg || trickSaid.legs.indexOf(leg) >= 0) return;
-        trickSaid.legs.push(leg);
-        var club = SW.trickPath(h, state.world.ball, leg, leg.shapes[0]).club;
-        toast(club.name + '. ' + (leg.shapes.length > 1 ? 'Curve your swipe left or right to bend the ball round either side.'
-            : TRICK_SAYS[leg.shapes[0]]), '', 7000);
     }
 
     /* ── the loading screen ─────────────────────────────────────────────────
@@ -13283,6 +13340,7 @@
         if (G3.bag && G3.bag.address && G3.bag.address.setHand) G3.bag.address.setHand(clubRight());
         $('coach-next').addEventListener('click', function () { tutorNext(); });
         $('coach-skip').addEventListener('click', function () {
+            if (tip && tip.lesson) { shapingLearnt(tip.lesson); tipClose(); return; }
             if (tip) {
                 tipsOff = true;
                 try { localStorage.setItem(TIPS_KEY, 'off'); } catch (e) { /* ignore */ }
@@ -13294,10 +13352,12 @@
             toast('Tutorial off. Swing in ☰ can show it again.');
         });
         $('find-flag').addEventListener('click', function () { this.blur(); turnToFlag(); });
-        $('coach-show').addEventListener('click', function () { tutorShown = 0; playSwingDemo(); });
+        $('coach-show').addEventListener('click', function () { tutorShown = 0; playSwingDemo(tip && tip.demo); });
         $('tutor-replay').addEventListener('click', function () {
             tipsOff = false;
             try { localStorage.removeItem(TIPS_KEY); } catch (e) { /* ignore */ }
+            shaping.known = {}; shaping.said = {};
+            shapingKeep();
             tutorWake();
             tutorSet(0);
             toggleStylePad(false);
@@ -13615,6 +13675,7 @@
             closeMenu();
             newRound('range');
         });
+        if ($('menu-tricks')) $('menu-tricks').addEventListener('click', function () { takeCourse('hoodoo'); });
         // The live worlds behind the tour's holes, on or off (render.js → setLive).
         // It lives in ⚙ Settings; the tiny link under the World Tour grid it
         // used to be was too small to find or hit on a phone.

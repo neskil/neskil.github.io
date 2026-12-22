@@ -5829,6 +5829,8 @@ body.lane-swing .swipe-hint {
     color: var(--ink);
     text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.8);
 }
+/* While the pad shows a shaped swing (game.js `playSwingDemo`). */
+.coach.coach-aside { opacity: 0; pointer-events: none; transition: opacity 0.2s; }
 .stage.picker-open .coach, body.demo .coach, .stage.replaying .coach { display: none; }
 
 /* A replay is the camera's moment: the card steps aside rather than sitting
@@ -6177,6 +6179,10 @@ body.lane-swing .swipe-hint {
 .sim-scr { fill: #2f6b45; stroke: #5be3a6; stroke-width: 1; }
 .sim-arc { fill: none; stroke: #f2f2ee; stroke-width: 1.1; stroke-linecap: round; stroke-dasharray: 2 1.4; }
 .sim-ball { fill: #f2f2ee; }
+.trick-go { --cg-tint: #f0a05f; margin: -0.4rem 0 0.85rem; }
+.trick-go .sh-die svg { width: 1.3rem; height: 1.3rem; }
+.trick-rock { fill: #c2744a; stroke: #f3d8bc; stroke-width: 0.8; }
+.trick-arc { fill: none; stroke: #f2f2ee; stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 2 1.8; }
 /* In the ☰ menu: one slim line, not a plate like the Pro Shop's. */
 .topbar-menu button.chip.tm-sim {
     display: flex;
@@ -6717,12 +6723,12 @@ body.lane-swing .swipe-hint {
 }
 
 /* Six columns: the two doors across the top, the three showcases (every
-   kind, mini golf, the long game) a third each, then the challenge and the
-   simulator a half each; the draw is full width under the doors. The long game used to be one deal in four inside a
+   kind, mini golf, the long game) a third each, then the challenge, the
+   simulator and the trick shots a third each; the draw is full width under the doors. The long game used to be one deal in four inside a
    single Showcase button, and easy to never meet (v1.189.0). */
 .menu-featured { grid-template-columns: repeat(6, 1fr); }
 .menu-featured .showcase-go { grid-column: span 2; }
-.menu-featured .challenge-go, .menu-featured .sim-go { grid-column: span 3; }
+.menu-featured .challenge-go, .menu-featured .sim-go, .menu-featured .trick-go { grid-column: span 2; }
 /* The draw sits right under the two doors, the full width: play on the
    left, the rules on a strip down its right side. */
 .menu-featured .surprise-cell { grid-column: 1 / -1; grid-template-rows: none; grid-template-columns: 1fr auto; }

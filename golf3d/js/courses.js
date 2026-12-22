@@ -9401,9 +9401,10 @@
          any other course.
 
        `trick` is the shot itself: the shape (or two), the club, where it is
-       aimed and where it has to come down. game.js says it and render.js
-       draws its flight from the tee as a trail of dots; tests.html plays it,
-       bent and straight, and holds the hole to needing the bend. */
+       aimed and where it has to come down. game.js puts the club in hand and
+       has the bag teach the swipe ("the shaping lesson"), but nothing says or
+       draws the shot itself; tests.html plays it, bent and straight, and
+       holds the hole to needing the bend. */
     var HOO_CURL = 2.5;
     function spire(cx, cz, r, top, seed) {
         var p = rock(butte(cx, cz, r, r * 1.08, top, { wild: 0.07, seed: seed || 0 }));

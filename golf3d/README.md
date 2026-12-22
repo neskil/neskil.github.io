@@ -3285,10 +3285,20 @@ came out of building it:
 - **The landing is narrower than the rock's shadow.** A straight ball that slips
   past the edge of a fin is twice as far off the line where it comes down, and
   must find only the drop. The safe island has to be somewhere else.
-- **Say it and draw it.** `hole.trick` lists the shot: where from, shape, clubs,
-  aim and landing. game.js puts the club in hand and says the shape once;
-  render.js draws the clean flight as a trail of beads while the ball lies there.
-  The player still picks the shape and strikes it.
+- **Teach the swipe, not the shot.** `hole.trick` lists the shot: where from,
+  shape, clubs, aim and landing. game.js puts the club in hand and no more. It
+  first shipped with the clean flight drawn as a trail of beads and the answer
+  in a toast; the owner (v1.451.0) wanted "some kind of tutorial as well how to
+  shape the shot (without over explaining and showing the exact draw trace
+  before)". So the bag gives a lesson (game.js "the shaping lesson"): two
+  bubbles the first time a hole wants a bend, one the first time it wants
+  backspin, with "Show me" playing a bowed or an early-released swing in the
+  pad. Doing it, or "Got it", ends a lesson for good (`SHAPING_KEY`); ignored,
+  it is back on the next hole. "Show the tutorial again" brings them back.
+
+It stands beside the driving range as its advanced play, the same owner's
+words: a tile next to the Simulator, and the card after the range's on
+Everything.
 
 `human-check` and the caddie play straight shots only, so their cards are the
 safe way round, not the trick.
