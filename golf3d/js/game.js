@@ -2253,8 +2253,15 @@
         return !!(window.matchMedia && window.matchMedia('(max-width: 640px), (pointer: coarse)').matches);
     }
 
+    /* A tablet: everything is a size up (the end of style.css, whose test
+       this is), and the stroke card fits in the pad. */
+    function laneBig() {
+        return !!(window.matchMedia && window.matchMedia('(pointer: coarse) and (min-width: 700px) and (min-height: 560px)').matches);
+    }
+
     // The lane's width before the bag has its say; style.css's `.swipe`.
     function laneNatural(stage) {
+        if (laneBig()) return Math.min(stage.width * 0.44, 360);
         return laneSmall() ? Math.min(stage.width * 0.56, 280) : Math.min(stage.width * 0.64, 290);
     }
 
@@ -2318,7 +2325,9 @@
            stands over the top of the bag. A press there that lands on the bag
            is a press on the bag: handed to the canvas, whose own pointer
            capture then brings the rest of the gesture with it. */
-        if (R.pickAt && R.pickAt(ndcX(e), ndcY(e))) { onDown(e); return; }
+        // Not through the stroke card, which on a phone is drawn over the bag.
+        var onCard = $('swing-card').contains(e.target);
+        if (!onCard && R.pickAt && R.pickAt(ndcX(e), ndcY(e))) { onDown(e); return; }
         e.preventDefault();
         e.stopPropagation();
         try { $('swipe').setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -2580,16 +2589,24 @@
        bottom of screen is better"). Measured off the lane, whose child it
        is; a lane put away (the ball in flight) measures nothing, so the
        ResizeObserver on the lane calls this again when it comes back. */
+    var CARD_MAX = 360;
     function placeSwingCard() {
         var card = $('swing-card'), lane = $('swipe');
         if (card.hidden) return;
         lane.classList.add('carded');
         var lr = lane.getBoundingClientRect();
         if (!lr.width) return;
-        if (!laneSmall()) { card.style.left = card.style.right = card.style.bottom = ''; return; }
+        // Not on a tablet, where that was a band across the screen and the bag
+        // for a few short lines (the owner: "don't need to be full width on
+        // large screen").
+        if (!laneSmall() || laneBig()) { card.style.left = card.style.right = card.style.bottom = ''; return; }
+        /* A phone on its side is wide too: there it stops at CARD_MAX, on the
+           pad's side of the screen, and leaves the ball in sight. */
         var st = $('stage').getBoundingClientRect(), M = 10;
-        card.style.left = Math.round(st.left + M - lr.left) + 'px';
-        card.style.right = Math.round(lr.right - (st.right - M)) + 'px';
+        var w = st.width > 600 ? CARD_MAX : st.width - 2 * M;
+        var x = Math.max(st.left + M, Math.min(st.right - M - w, lr.left + lr.width / 2 - w / 2));
+        card.style.left = Math.round(x - lr.left) + 'px';
+        card.style.right = Math.round(lr.right - (x + w)) + 'px';
         card.style.bottom = Math.round(lr.bottom - (st.bottom - M)) + 'px';
     }
 
