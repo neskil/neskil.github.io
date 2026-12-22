@@ -3851,6 +3851,8 @@
             // standing on the end of it, clear of the words "low shot".
             var lowY = y0 + 0.25 * len * SW.markAt();
             var fx = x0 + (flagY > lowY - 8 && flagY < lowY + 34 ? 76 : 16);
+            // Right at the low shot's own depth the tick would strike the words out.
+            if (Math.abs(flagY - lowY) < 9) attrs('sw-low', { y: flagY - 5 });
             var d = 'M' + (x0 - 9) + ',' + flagY.toFixed(1) + ' H' + fx + ' v-24';
             $('sw-flag-case').setAttribute('d', d);
             $('sw-flag-pole').setAttribute('d', d);
