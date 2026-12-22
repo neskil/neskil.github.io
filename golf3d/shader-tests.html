@@ -82,6 +82,7 @@
     <script src="js/render-props.js"></script>
     <script src="js/render-machines.js"></script>
     <script src="js/render-land.js"></script>
+    <script src="js/render-horizon.js"></script>
     <script src="js/render-figure.js"></script>
     <script src="js/render-bunkers.js"></script>
     <script src="js/render-camera.js"></script>
@@ -1125,6 +1126,17 @@
                     renderer.render(kScene, R.state.camera);
                     if (kProgs < 0) kProgs = renderer.info.programs.length;
                 });
+                /* "What's up with the spot light on the guy? No natural
+                   lighting?": the bag's own lamps, which kept their reach on a
+                   real course where the bag is a fifth of the size. */
+                var lBag = G3.bag.state, lFar = [true, false].map(function (real) {
+                    G3.bag.update(0.05, R.state.camera, R.state.camera.aspect, real);
+                    return [lBag.corner, lBag.lamp, lBag.fill, lBag.rim].map(function (l) { return l.distance / lBag.rig.scale.x; });
+                });
+                G3.bag.update(0.05, R.state.camera, R.state.camera.aspect, true);
+                assert('the bag\'s lamps reach no further from a small bag than from a big one, and the golfer is in the course\'s shade',
+                    lFar[0].every(function (d, i) { return Math.abs(d - lFar[1][i]) < 1e-6; }) && lBag.lamp.distance < 1.5 && AD.man.mesh.receiveShadow,
+                    lFar.map(function (f) { return f.map(function (d) { return d.toFixed(1); }).join(' '); }).join(' | '));
                 assert('every caddie answers every kind of shot and gets over it', !kBad.length, kBad.slice(0, 4).join(', '));
                 assert('a caddie is a small mesh, and changing one for another compiles nothing', kMost < 11000 && renderer.info.programs.length === kProgs,
                     kMost + ' vertices, ' + kProgs + ' to ' + renderer.info.programs.length);
@@ -2477,6 +2489,30 @@
             assert('a surveyed estate\'s floor is under its ground at ' + tuckChecked + ' points on ' + tuckClubs + ' clubs',
                 tuckRan.ok && tuckBad.length === 0 && tuckClubs >= 5 && tuckChecked > 10000,
                 (tuckRan.err ? tuckRan.err.message + ' · ' : '') + tuckBad.join(', '));
+
+            /* The real land round a course (render-horizon.js): every vertex a
+               number, none of it past the camera's reach, and the right way
+               round — Hallandsåsen is south of Äppelgården (low z) and the
+               bay north. Mirrored or turned, it would still look like land. */
+            var landTop = { s: -99, n: -99 }, landN = 0, landFar = 0, landNaN = 0;
+            var landRan = attempt('the land round Äppelgården', function () {
+                R.buildHole(G3.courseById('appelgarden').holes[2], 'skane', null);
+                R.state.scene.traverse(function (o) {
+                    if (o.name !== 'land-round') return;
+                    var p = o.geometry.attributes.position, c = o.geometry.attributes.color;
+                    for (var i = 0; i < p.count; i++) {
+                        var x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z);
+                        landN++;
+                        if (!isFinite(x + y + z + c.getX(i))) landNaN++;
+                        landFar = Math.max(landFar, r);
+                        if (r > 200 && Math.abs(x) < 60) landTop[z < 0 ? 's' : 'n'] = Math.max(landTop[z < 0 ? 's' : 'n'], y);
+                    }
+                });
+            });
+            assert('Äppelgården has its real ridge to the south and low land to the north',
+                landRan.ok && landN > 10000 && !landNaN && landFar < 300 && landTop.s > landTop.n + 8,
+                (landRan.err ? landRan.err.message + ' · ' : '') + landN + ' vertices, ' + landNaN + ' NaN, out to ' + landFar.toFixed(0) +
+                ', south ' + landTop.s.toFixed(1) + ', north ' + landTop.n.toFixed(1));
         }
 
         /* No daylight round a disc on a surveyed estate (render.js →

@@ -96,6 +96,7 @@ them.
 | `js/render-state.js` | What the drawing files share: the module state `R`, and `G3.draw`, the table they call each other through. Loads first of them; `render.js` last. |
 | `js/render-grass.js`, `render-ground.js` | The materials, turf and blades; and the pads and terrain they lie on. |
 | `js/render-trees.js`, `render-props.js`, `render-land.js` | Everything that grows; what stands about; and the country beyond the hole. |
+| `js/render-horizon.js` | The real land round a real course that has it, in place of the made-up country (REAL-COURSES.md → "The view past the course"). |
 | `js/render-figure.js` | The shade of the golfer and the ball on a real course. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
@@ -645,6 +646,13 @@ the camera every few seconds (`GLANCE`, bag.js).
 - After the strike they hold the finish and watch the ball until the camera
   reaches them, then are away until the next shot is aimed.
 
+- **Lit by the hole and nothing else** ("what's up with the spot light on the
+  guy? No natural lighting?"). The bag has four lamps, and on a real course,
+  where it is a fifth of the size and that much nearer the lens, they used to
+  carry past it to the golfer and a pool of grass round the ball. Their reach
+  now goes by the bag's size (`reaching`, bag.js). The shade of trees and houses
+  falls on the golfer and the club (`receiveShadow`), and what the two of them
+  cast is render-figure.js's.
 - **Shaded without a texture or a light of its own** (`painted`). Every vertex
   carries its colour and what it is made of (`STUFF`: gloss, skin, cloth, and
   how much of the sky the body hides from it, worked out once by `shaded`), and

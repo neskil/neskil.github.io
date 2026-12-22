@@ -131,6 +131,7 @@ export const CLUBS = {
         bbox: [12.905, 56.417, 12.937, 56.433],
         trace: 'appelgarden',
         scenery: true,
+        horizon: true,           // Hallandsåsen and the bay (bake-horizon.py)
         photo: { shift: {}, tee: {}, level: true, cutBanks: true, skip: [1070276613, 1070276614, 1070276615] },   // the ponds, traced again
         courses: [
             { id: 'appelgarden', name: 'Äppelgården Front 9', holes: [1, 9],
