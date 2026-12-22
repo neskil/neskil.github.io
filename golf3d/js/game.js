@@ -149,10 +149,13 @@
            did; the transient one wins. */
         $('stage').classList.add('toasting');
         clearTimeout(toast._t);
-        toast._t = setTimeout(function () {
-            el.className = 'toast';
-            $('stage').classList.remove('toasting');
-        }, ms || 2300);
+        toast._t = setTimeout(hideToast, ms || 2300);
+    }
+
+    function hideToast() {
+        clearTimeout(toast._t);
+        $('toast').className = 'toast';
+        $('stage').classList.remove('toasting');
     }
 
     /* ── round state ────────────────────────────────────────────────────── */
@@ -1100,10 +1103,10 @@
         toast(C.GOLFER ? 'Golfer on, on the real courses' : 'Golfer off, just the club');
     }
     /* Which of the two golfers. The owner, 2026-12-22: "need a female golfer.
-       You should pick that once in the beginning. But just call it type A and B
-       and random which one is the female model", and "you can always change the
-       model in the menu". So a device deals its own order the first time, and
-       **nothing on the screen says more than A or B**: the pictures do. */
+       You should pick that once in the beginning", "you can always change the
+       model in the menu", and of the names they had for an hour: "you don't have
+       to name the different types actually. Just a picker." So it is two
+       pictures, **with no word on either**, in an order each device deals. */
     var golferType = (function () {
         var m = null;
         try { m = /^(mf|fm):([AB]?)$/.exec(localStorage.getItem(C.GOLFER_TYPE_KEY) || ''); } catch (e) { /* no storage */ }
@@ -1156,7 +1159,6 @@
             (G3.OUTFITS || []).forEach(function (f) { delete shopThumbs[f.id]; });
         }
         $('btn-golfer-type').hidden = !C.GOLFER;
-        $('golfer-type-now').textContent = golferType.pick || 'A';
         $('btn-golfer').classList.toggle('on', C.GOLFER);
         $('btn-golfer').setAttribute('aria-pressed', C.GOLFER ? 'true' : 'false');
         $('btn-golfer').setAttribute('aria-label', C.GOLFER ? 'Turn the golfer off' : 'Turn the golfer on');
@@ -1214,6 +1216,7 @@
        swing that never needed one. */
     function strike(g) {
         if (!demo && !sim) { hintDid('swing'); hints.strokes++; tutorPlayedPast(); }
+        if (g && g.junk && g.junk.kind === 'whiff') { whiff(g); return; }
         var b = state.world.ball;
         // What "Again" (shotAgain) needs to strike this shot once more.
         var snap = { x: b.x, y: b.y, z: b.z, strokes: state.strokes, club: state.club.id,
@@ -1331,6 +1334,7 @@
         // capped, because a thrash is not four times the thump.
         var feel = Math.min(1, frac);
         R.divot(b.x, b.y - G3.ballR(state.world.hole), b.z, shot.yaw, feel, lie && lie.pad.kind);
+        if (g && g.junk && g.junk.kind === 'duff' && R.mud) R.mud(b.x, b.y - G3.ballR(state.world.hole), b.z, shot.yaw, feel, lie && lie.pad.kind);
         R.punch(feel);
         // Every shot is taped, because nobody knows which one is the ace
         // until it has gone in.
@@ -1338,6 +1342,22 @@
         A.putt(feel);
         state.aim.power = 0;
         syncHud();
+    }
+
+    /* A swing that missed the ball: the stroke counts and nothing else
+       happens. The ball has not moved, so there is no shot to follow and the
+       next swing is open at once. */
+    function whiff(g) {
+        var frac = state.aim.power / state.club.power;
+        state.strokes++;
+        showGrade(g);
+        A.whoosh();
+        if (G3.bag && G3.bag.address && !demo) G3.bag.address.whiff(frac);
+        setShape('straight');
+        hideHoleCard();
+        state.aim.power = 0;
+        syncHud();
+        if (!state.course.isRange && state.strokes >= state.course.holes[state.holeIndex].par + C.PICKUP) holeComplete(true);
     }
 
     /* The camera for this shot, planned now that it is known where it goes
@@ -2400,18 +2420,22 @@
        And it stands still sideways too (v1.208.0, the owner again: "don't
        move the target depending on where you start"): the guide, the ticks
        and the flag are drawn down the middle of the lane, not down the
-       column the thumb went in on. Only the band across the start follows
-       the thumb, since that is the line it is judged on — at the top of
-       the scale, since v1.375.1. */
+       column the thumb went in on. The band across the start used to follow
+       the bottom of the pull, and slid away from a pull taken back at a slant
+       ("don't know if I want the target to move when you do this"). Now it
+       stands on the guide too, and it is the *swipe* that is drawn there: its
+       trail starts on the guide wherever the thumb went in, so the pad still
+       takes a press anywhere and the picture is the line it is judged on
+       (swing.js `swipeAim`). */
     var SCALE_TOP = 18;
-    function swipeBase(y0) {
-        return Math.min(y0, $('swipe').getBoundingClientRect().top + SCALE_TOP);
+    function swipeBase() {
+        return $('swipe').getBoundingClientRect().top + SCALE_TOP;
     }
 
     function onSwipeDown(e) {
         var live = styleLive();
         /* A swing whose release never arrived must not lock the pad: until
-           v1.451.1 it stayed "held", and every later press was turned away
+           v1.452.3 it stayed "held", and every later press was turned away
            here, through a restart and all (an iPhone, after its first shot).
            A primary press means the glass was empty an instant ago (`onDown`),
            and one that has been silent this long is no finger mid-swing. */
@@ -2432,8 +2456,13 @@
         e.preventDefault();
         e.stopPropagation();
         try { $('swipe').setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        beginSwipe(e);
+    }
+
+    // A swing begun at the press `e`: on the pad, or just over it (`overPad`).
+    function beginSwipe(e) {
         stopSwingDemo();
-        var now = performance.now() / 1000;
+        var now = (e.timeStamp > 0 ? e.timeStamp : performance.now()) / 1000;
         /* The strike line is the top of the scale, not where the thumb went
            in (the owner, v1.375.1, a press half way down the lane: "doesn't
            this become weird if you start all the way back here?"). It used
@@ -2442,15 +2471,19 @@
            on a stroke a tenth of the lane long, with the band sat in the
            middle of the ticks. Now every swing goes up through the same
            line, wherever it was started; `press` is kept for the timing. */
-        var base = swipeBase(e.clientY);
+        var base = swipeBase();
         swipe = {
             id: e.pointerId, x0: e.clientX, y0: base, press: e.clientY, len: swipeLength(), base: base,
             low: { x: e.clientX, y: e.clientY, t: now }, through: false, full: false,
             last: { x: e.clientX, y: e.clientY, t: now }, pts: [[e.clientX, e.clientY, now]],
-            up: [], needle: live === 'needle', heard: performance.now()
+            up: [], needle: styleLive() === 'needle', heard: performance.now()
         };
+        /* With the stroke card up the pad's scale is put away and a press
+           anywhere on it is the next swing, so no start is a wrong one. */
+        swipe.contact = $('swipe').classList.contains('carded') ? null : contactOf(e.clientY, base);
         setPower(0);
         hideSwingCard();
+        hideToast();             // what the last one did wrong stood over the pin
         $('swipe').classList.add('held');
         drawSwipe();
     }
@@ -2509,7 +2542,8 @@
         if (!G3.bag || !G3.bag.address) return;
         var depth = swipe.low.y - swipe.y0;
         var up = swipe.needle || depth <= 0 ? 0 : (swipe.low.y - y) / depth;
-        G3.bag.address.swing(state.aim.power / state.club.power, up);
+        var plane = SW.swipePlane({ x: swipe.x0, y: swipe.press }, swipe.low, lefty());
+        G3.bag.address.swing(state.aim.power / state.club.power, up, plane);
     }
 
     function loadFromPull(y) {
@@ -2627,6 +2661,7 @@
             putt: isPutt,
             longGame: isLong,
             chip: isChip,
+            contact: sw.contact,
             shapes: !picked && tune.shapes === 'on' && bendable.length ? bendable : null,
             deck: offDeck(),
             tolMult: clubTolMult()
@@ -2776,15 +2811,15 @@
         var pts = cardSwipe.pts, sw = cardSwipe.sw, read = cardSwipe.read;
         var lo = 0, hi = 0;
         pts.forEach(function (p) {
-            lo = Math.min(lo, p[0] - sw.low.x);
-            hi = Math.max(hi, p[0] - sw.low.x);
+            lo = Math.min(lo, p[0] - sw.x0);
+            hi = Math.max(hi, p[0] - sw.x0);
         });
         var depth = Math.max(1, sw.low.y - sw.y0);
         var k = Math.min((H - 2 * pad) / depth, (W - 2 * pad) / Math.max(1, hi - lo));
         var tall = depth * k;
-        // The straight line stands mid-box, moved over only as far as a wide swipe needs.
+        // The target stands mid-box, moved over only as far as a wide swipe needs.
         var mid = Math.max(pad - lo * k, Math.min(W - pad - hi * k, W / 2));
-        function X(x) { return mid + (x - sw.low.x) * k; }
+        function X(x) { return mid + (x - sw.x0) * k; }
         function Y(y) { return pad + (y - sw.y0) * k; }
         var line = pts.map(function (p) {
             return X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1);
@@ -2797,30 +2832,66 @@
         var end = pts[pts.length - 1];
         attrs('sc2-end', { cx: end ? X(end[0]) : mid, cy: end ? Y(end[1]) : pad });
         var tol = SW.swipeTol(read.over, read.feel, read.putt, read.tolMult, read.longGame, read.chip), half = Math.tan(tol) * tall;
-        $('sc2-cone').setAttribute('points', [mid, pad + tall, mid - half, pad, mid + half, pad].join(' '));
-        attrs('sc2-ideal', { x1: mid, y1: pad + tall, x2: mid, y2: pad });
+        $('sc2-cone').setAttribute('points', [X(sw.low.x), pad + tall, mid - half, pad, mid + half, pad].join(' '));
+        attrs('sc2-ideal', { x1: X(sw.low.x), y1: pad + tall, x2: mid, y2: pad });
         $('sc2-svg').setAttribute('class', 'sc2-svg ' + (read.perfect ? 'good' : !read.junk && Math.abs(read.off) < 0.5 ? 'meh' : 'bad'));
     }
 
-    /* The lane's picture: a guide down from where the thumb went in, a tick
+    /* What starting a swing at height `y` does to it (swing.js
+       `swipeContact`). A putt has no such thing, nor the needle, and somebody
+       still being taught the swing is let off. */
+    function contactOf(y, base) {
+        if (styleLive() !== 'swipe' || !state.club || (state.club.loft || 0) < 9 * Math.PI / 180 || typeof tutor === 'number') return null;
+        return SW.swipeContact(y, base, swipeLength() * SW.markAt());
+    }
+
+    /* A press on the course just over the pad is an aim or a swing started
+       high, and only the first of the drag can say which (the owner: "be a
+       bit smart if you start above, and see if you want to move the aim left
+       and right"). So it waits for TELL px: down, and clearly more down than
+       across, is a swing from where the thumb went in; anything else is the
+       aim it always was. */
+    var TELL = 12, TELL_DOWN = 1.6;
+    function overPad(x, y) {
+        if (styleLive() !== 'swipe' || !styleOpen() || needle || swipe || mapUp() || R.cam.mode === 'flight') return false;
+        var r = $('swipe').getBoundingClientRect();
+        if (!r.width || x < r.left || x > r.right) return false;
+        var up = r.top + SCALE_TOP - y;
+        return up > 0 && up <= swipeLength() * SW.markAt() * C.SWIPE.CONTACT.REACH;
+    }
+
+    // The clean patch, "low shot" a quarter down, and the word for this press.
+    function drawContact(s, x, y0, full, r) {
+        var on = state && state.world && !!contactOf(y0, y0), K = C.SWIPE.CONTACT, half = K.CLEAN * full;
+        $('sw-start').setAttribute('visibility', on && !s ? 'visible' : 'hidden');
+        $('sw-low').setAttribute('visibility', on && !s ? 'visible' : 'hidden');
+        attrs('sw-start', { x: x - 26, y: y0 - half, width: 52, height: 2 * half });
+        attrs('sw-low', { x: x + 14, y: y0 + 0.25 * full + 4 });
+        var c = s && s.contact ? s.contact.kind : 'clean', el = $('sw-contact');
+        el.textContent = c === 'topped' ? 'Low shot' : c === 'duff' ? 'Too high: duff' : c === 'miss' ? 'Miss!' : '';
+        el.setAttribute('class', 'sw-contact' + (c === 'topped' ? '' : ' bad'));
+        // Over the thumb, wherever it went in.
+        attrs('sw-contact', { x: x, y: Math.min(y0 - 16, s ? s.press - r.top - 40 : 0) });
+    }
+
+    /* The lane's picture: a guide down the middle, a tick
        at the full swing, and — once the club is
        coming back — a wedge showing how straight is straight enough. */
     function drawSwipe() {
         var lane = $('swipe');
         var r = lane.getBoundingClientRect();
         var s = swipe;
-        var x0 = s ? s.x0 - r.left : r.width / 2, y0 = s ? s.y0 - r.top : 18;
+        var y0 = s ? s.y0 - r.top : 18;
         var len = s ? s.len : swipeLength();
         var top = s ? s.base - r.top : SCALE_TOP;      // the scale stands still (`swipeBase`)
         var sx = r.width / 2;                          // and down the middle, wherever the press
+        var left = s ? s.x0 - sx : r.left;             // screen to pad: the press lands on the guide
         var fullY = top + len * SW.markAt();
         attrs('sw-guide', { x1: sx, y1: top, x2: sx, y2: top + len });
         attrs('sw-full', { x1: sx - 16, y1: fullY, x2: sx + 16, y2: fullY });
         /* Where to let go for backspin, once there is a pull to measure it on.
-           Over the thumb, not over where it went in: the swipe up is read
-           from the bottom of the pull (the cone stands there too), and a
-           thumb drifts sideways on the way back — so a tick left on the start
-           column ended up beside the path the thumb was actually taking. */
+           On the guide, like the target: it goes down with the pull, since it
+           is a share of the way back up, and never sideways. */
         /* And inside the lane, always. It used to be put away by drawing it
            at y = −99, but the SVG lets its drawing spill out of the box (the
            trail has to follow a thumb that leaves it), so "away" was a line
@@ -2829,10 +2900,9 @@
            wanted, and clamped to the lane when it is, with the word on
            whichever side of the tick has room. */
         var spinOn = !!(s && !s.needle && (state.club.loft || 0) > 0 && s.low.y - s.y0 > 30);
-        var spinY = 0, spinX = x0;
+        var spinY = 0, spinX = sx;
         if (spinOn) {
             spinY = Math.max(8, Math.min(r.height - 8, s.low.y - r.top - C.SWIPE.SPIN_AT.IDEAL * (s.low.y - s.y0)));
-            spinX = Math.max(20, Math.min(r.width - 20, s.low.x - r.left));
         }
         var labelLeft = spinX + 24 + 34 > r.width;
         $('sw-spin').setAttribute('visibility', spinOn ? 'visible' : 'hidden');
@@ -2842,11 +2912,11 @@
         attrs('sw-spin-label', { x: labelLeft ? spinX - 24 : spinX + 24, y: spinY + 4 });
         var cone = '';
         if (s && s.through) {
-            var tx = s.low.x - r.left, ty = s.low.y - r.top;
+            var tx = s.low.x - left, ty = s.low.y - r.top;
             // The feel and the putt are the strike's own (`swipeStrike`): the
             // wedge used to be drawn at the default feel whatever was set.
             var half = Math.tan(laneTol()) * (ty - y0);
-            cone = [tx, ty, tx - half, y0, tx + half, y0].join(' ');
+            cone = [tx, ty, sx - half, y0, sx + half, y0].join(' ');
         }
         $('sw-cone').setAttribute('points', cone);
         /* The trail in two: the pull in chalk, and the swipe up coloured by
@@ -2854,17 +2924,18 @@
            be saved rather than on the card afterwards. */
         var cut = s ? Math.min(s.pts.length, (s.lowI || 0) + 1) : 0;
         function pts(list) {
-            return list.map(function (p) { return (p[0] - r.left).toFixed(1) + ',' + (p[1] - r.top).toFixed(1); }).join(' ');
+            return list.map(function (p) { return (p[0] - left).toFixed(1) + ',' + (p[1] - r.top).toFixed(1); }).join(' ');
         }
         $('sw-trail').setAttribute('points', s ? pts(s.pts.slice(0, cut)) : '');
         var up = s && !s.needle && s.through ? s.pts.slice(Math.max(0, cut - 1)) : [];
         $('sw-trail-up').setAttribute('points', up.length > 1 ? pts(up) : '');
         if (up.length > 1) {
             var last = up[up.length - 1];
-            var zone = lineZone(SW.swipeAngle(s.low, { x: last[0], y: last[1] }));
+            var zone = lineZone(SW.swipeAim(s.low, { x: last[0], y: last[1] }, s.x0, s.y0));
             $('sw-trail-up').setAttribute('class', 'sw-trail-up ' + zone);
         }
         $('swipe-cue').hidden = !!s;
+        drawContact(s, sx, y0, len * SW.markAt(), r);
         drawScale(r, s, sx, y0, len, top);
     }
 
@@ -2969,6 +3040,7 @@
                 'Then swipe straight back up to hit.';
         }
         if (tutor === TUTOR_GOOD) return sides(GOOD_SWING);
+        if (tutor === TUTOR_BAG && bag().length < 2) return 'That’s me down here! There’s one club for this shot. When there are more, tap me or swipe across me to change.';
         if (tutor === TUTOR_BAG) return 'That’s me down here! Tap me for another club, or swipe across me to step through them.';
         return 'That’s all from me. Swing in ☰ sets your hand, where the pad sits and how strict the swing is — and can show this again.';
     }
@@ -2998,18 +3070,19 @@
 
     // The fault most of the run shared, and what to do about it.
     function tipFor(reads) {
-        var n = { junk: 0, loop: 0, rushed: 0, lazy: 0, left: 0, right: 0 };
+        var n = { start: 0, junk: 0, loop: 0, rushed: 0, lazy: 0, left: 0, right: 0 };
         reads.forEach(function (r) {
-            if (r.junk) { n.junk++; return; }
+            if (r.junk) { n[r.junk.contact ? 'start' : 'junk']++; return; }
             if (r.loop || r.curve) n.loop++;
             if (r.tempo && r.tempo.said === 'rushed' && r.tempo.amount) n.rushed++;
             if (r.tempo && r.tempo.said === 'lazy' && r.tempo.amount) n.lazy++;
             if (r.line) n[r.angle > 0 ? 'right' : 'left']++;
         });
         var best = 'line', most = 0;
-        ['junk', 'loop', 'rushed', 'lazy'].forEach(function (k) { if (n[k] > most) { most = n[k]; best = k; } });
+        ['start', 'junk', 'loop', 'rushed', 'lazy'].forEach(function (k) { if (n[k] > most) { most = n[k]; best = k; } });
         if (n.left + n.right > most) best = 'line';
         var say = {
+            start: 'You are starting too far from the top line, and the club misses the middle of the ball. Press on the marked patch, then pull down.',
             junk: 'Those were not read as swings. Make it one smooth stroke: pull straight down, then straight back up.',
             loop: 'Your swipe comes back up beside the way it went down, and that curves the ball. Come back up the same line.',
             rushed: tune.timing === 'tempo'
@@ -3196,7 +3269,9 @@
        every kind of hole; with the flag off the screen the tag waits at the
        side that is the shorter way round (`syncPinTag`).
 
-       With the flag off the screen or well off the aim, a button beside the
+       When the aim has been moved, Reset aim lights up and takes it back.
+       Otherwise (a dogleg's tee, or a view dialled round), with the flag off
+       the screen or well off the aim, a button beside the
        tag turns the aim to it, but never onto it: it stops FIND_OFF degrees
        short ("do so within 5% of the angle so you still have to aim").
        Then the help stays until a press. A flag that is already in front of
@@ -3216,6 +3291,7 @@
     function findEnd() {
         find.on = find.lost = false;
         $('find-flag').hidden = true;
+        $('aim-reset').classList.remove('lit');
         if (R.findFlag) R.findFlag(false);
     }
 
@@ -3248,6 +3324,7 @@
         var down = h.aim && state.strokes === 0 &&
             Math.abs(turnTowards(0, Math.atan2(h.aim.x - h.tee.x, h.aim.z - h.tee.z) - state.aim.yaw, 1)) < FIND_LOST;
         var lost = !inView || (off > FIND_LOST && !down);
+        var own = lost && !aimResetOn;      // Reset aim does it better when it is up
         if (!find.on) {
             if (find.seen && !lost) return;
             find.on = true;
@@ -3258,9 +3335,10 @@
             findEnd();
             return;
         }
-        if (lost !== find.lost) {
-            find.lost = lost;
-            $('find-flag').hidden = !lost;
+        $('aim-reset').classList.toggle('lit', lost && aimResetOn);
+        if (own !== find.lost) {
+            find.lost = own;
+            $('find-flag').hidden = !own;
             find.w = 0;             // measured again: the text size follows the screen
         }
     }
@@ -3273,6 +3351,40 @@
         if (R.cam.lock) toggleLock();
         if (Math.abs(R.cam.view) > 0.3) setView(0);
         turnToCup((FIND_OFF[0] + Math.random() * (FIND_OFF[1] - FIND_OFF[0])) * Math.PI / 180);
+        A.tick(0.7);
+    }
+
+    /* ── reset aim ──
+
+       The game aims every shot itself, and one stray swipe used to lose that
+       line for good (the owner: "we should have a reset aim"). Once the aim is
+       off it, a button in the view controls turns it back, exactly. It is up
+       there, away from the swing pad, so a press meant for the swing never
+       finds it. Left alone while a finger is still turning the aim. The flag
+       help lights this button instead of offering its own when both would do
+       (`syncFind`). */
+    var AIM_MOVED = 0.25 * Math.PI / 180;
+    var aimResetOn = false;
+
+    // The line the game picked: down a dogleg's tee, otherwise at the flag.
+    function aimHome() {
+        var h = state.world.hole, b = state.world.ball;
+        var at = state.strokes === 0 && h.aim || h.cup;
+        if (Math.hypot(at.x - b.x, at.z - b.z) < 1e-3) return state.aim.yaw;
+        return turnTowards(state.aim.yaw, Math.atan2(at.x - b.x, at.z - b.z), 1);
+    }
+
+    function syncAimReset() {
+        if ((look && look.live) || mapDrag) return;
+        var on = canAim() && !auto && !pen && !swipe && !needle && !arc && !aimTurn && !state.world.sunk &&
+            Math.abs(aimHome() - state.aim.yaw) > AIM_MOVED;
+        if (on !== aimResetOn) { aimResetOn = on; $('aim-reset').hidden = !on; }
+    }
+
+    function resetAim() {
+        if (!canAim()) return;
+        turnAim(aimHome());
+        if (aimTurn) aimTurn.delay = 0;
         A.tick(0.7);
     }
 
@@ -3574,9 +3686,9 @@
             $('sw-flag-cloth').setAttribute('d', 'M' + fx + ',' + (flagY - 13).toFixed(1) + ' l9,3.5 l-9,3.5 z');
         }
 
-        // The band across the start, centred over the bottom of the pull.
+        // The band across the start: the target, which stays on the guide.
         var depth = s ? Math.max(24, s.low.y - s.y0) : len * SW.markAt();
-        var cx = s ? s.low.x - r.left : x0;
+        var cx = x0;
         var tol = laneTol();
         var span = (C.SWIPE.FEEL[tune.feel] || C.SWIPE.FEEL[C.SWIPE.DEFAULT.feel]).SPAN;
         var room = Math.max(20, Math.min(cx, r.width - cx) - 4);
@@ -3611,7 +3723,7 @@
         var sb = swipeBox();
         if (swipe || !sb.w || !state.club) return;
         var b = state.world.ball;
-        var key = [sb.w, sb.h, state.club.id, shapeNow(), runKind(), lieKind(), tune.feel, offDeck(),
+        var key = [sb.w, sb.h, state.club.id, shapeNow(), runKind(), lieKind(), tune.feel, typeof tutor, offDeck(),
             b.x.toFixed(1), b.z.toFixed(1), state.holeIndex].join('|');
         if (key === scaleKey) return;
         scaleKey = key;
@@ -4511,6 +4623,11 @@
             var gap = to - state.aim.yaw;
             to = Math.abs(gap) <= short ? state.aim.yaw : to - (gap > 0 ? short : -short);
         }
+        turnAim(to);
+    }
+
+    function turnAim(to) {
+        var b = state.world.ball;
         if (pitchSet === null || R.cam.pitch !== pitchSet) pitchWant = R.cam.pitch;
         var tilt = R.fitPitch ? R.fitPitch(state.world.hole, b, to, pitchWant) : R.cam.pitch;
         /* Under the camera director the way round is already planned, and most
@@ -6734,6 +6851,11 @@
             return;
         }
 
+        startLook(e, e.clientX, e.clientY);
+    }
+
+    // A drag on the course from (x, y): a turn of the view, or the map's aim.
+    function startLook(e, x, y) {
         // Looking around is allowed at any time — while the ball rolls too,
         // since the camera is following it and you may want another angle on
         // where it is going. It does not start until the pointer has actually
@@ -6741,10 +6863,11 @@
         // On the map a finger is a place to aim at, not a turn of the view.
         if (mapUp()) { mapGrab(e); return; }
         var isFlight = R.cam.mode === 'flight';
-        look = { id: e.pointerId, x: e.clientX, y: e.clientY,
+        look = { id: e.pointerId, x: x, y: y,
                  yaw: isFlight ? R.cam.flight.yaw : state.aim.yaw,
                  pitch: isFlight ? R.cam.flight.pitch : R.cam.pitch, live: false,
-                 slop: e.pointerType === 'mouse' ? 2 : 7 };
+                 slop: e.pointerType === 'mouse' ? 2 : 7,
+                 pad: overPad(x, y), t: e.timeStamp };
     }
 
     function onMove(e) {
@@ -6769,6 +6892,18 @@
 
         if (bagGesture && bagGesture.id === e.pointerId) {
             var bdx = e.clientX - bagGesture.x, bdy = e.clientY - bagGesture.y;
+            /* With one club there is nothing to step through, so a drag on the
+               shut bag is a drag on the course behind it (the owner,
+               2026-12-22: "swipe on bag shouldnt register if you can only
+               pick one club"). A tap still opens it. */
+            if (bagGesture.hit === 'bag' && bag().length < 2 && !G3.bag.isExpanded()) {
+                if (Math.hypot(bdx, bdy) < 8) return;
+                var from = bagGesture;
+                bagGesture = null;
+                startLook(e, from.x, from.y);
+                onMove(e);
+                return;
+            }
             // A clean, mostly-sideways flick past the deadzone is a swipe;
             // anything smaller is still open for a tap on release. Fires once
             // per press, same as a key press would.
@@ -6789,6 +6924,19 @@
                deadzone the origin is moved to where the drag took, so taking
                it costs nothing: no jump, and the first pixel of real drag is
                the first pixel of turn. */
+            if (!look.live && look.pad) {
+                var ax = e.clientX - look.x, ay = e.clientY - look.y;
+                if (ax * ax + ay * ay < TELL * TELL) return;
+                look.pad = false;
+                if (ay > Math.abs(ax) * TELL_DOWN && styleOpen() && !swipe) {
+                    var from = look;
+                    look = null;
+                    forget(e.pointerId);
+                    // The window hears this same move next (`onSwipeMove`).
+                    beginSwipe({ pointerId: e.pointerId, clientX: from.x, clientY: from.y, timeStamp: from.t });
+                    return;
+                }
+            }
             if (!look.live) {
                 if (Math.abs(e.clientX - look.x) < look.slop &&
                     Math.abs(e.clientY - look.y) < look.slop) return;
@@ -11388,6 +11536,7 @@
         // frame so it goes the moment the ball does (`syncTutor`).
         syncShaping();
         syncTutor();
+        syncAimReset();
         syncFind(now);
         syncHints(now);
         stepFlight(dt);
@@ -11421,7 +11570,7 @@
         intent.bend = intent.spin = 0;
         intent.topped = false;
         if (shapeNow() !== 'straight') {
-            var fly = SW.shape(intent, shapeNow(), state.club.loft, state.club.bite, P.gravityOf(state.world.hole), 0, state.world.hole,
+            var fly = SW.shape(intent, swipe && swipe.contact && swipe.contact.kind === 'topped' ? 'topped' : shapeNow(), state.club.loft, state.club.bite, P.gravityOf(state.world.hole), 0, state.world.hole,
                 state.aim.power / state.club.power);
             intent.loft = fly.loft;
             intent.power = fly.power;
@@ -13469,6 +13618,7 @@
             tutorSet('done');
             toast('Tutorial off. Swing in ☰ can show it again.');
         });
+        $('aim-reset').addEventListener('click', function () { this.blur(); resetAim(); });
         $('find-flag').addEventListener('click', function () { this.blur(); turnToFlag(); });
         $('coach-show').addEventListener('click', function () { tutorShown = 0; playSwingDemo(tip && tip.demo); });
         $('tutor-replay').addEventListener('click', function () {

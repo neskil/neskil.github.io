@@ -43,6 +43,14 @@
     // 0 to 1 with no speed and no acceleration at either end.
     function quintic(u) { u = clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); }
 
+    // The same with a level middle: a long way round at a steady pace rather than in a rush half way.
+    function glide(u) {
+        var e = 0.35, v = 1 / (1 - e);
+        u = clamp(u, 0, 1);
+        if (u > 0.5) return 1 - glide(1 - u);
+        return u >= e ? v * (u - e / 2) : v / 2 * (u - Math.sin(Math.PI * u / e) * e / Math.PI);
+    }
+
     /* The least-jerk curve near `y`: minimises w·(x−y)² + lam·(Δ³x)², with
        the first and last three samples pinned so it starts and stops at
        rest. A banded Cholesky, three off the diagonal: linear in samples. */
@@ -106,7 +114,7 @@
        q.from   the camera as it stands: { ex, ey, ez, lx, ly, lz }
        q.to     the next address, the same six, or null when there is none
        q.cup    { x, z }
-       q.near   0 flies after the ball, 1 stands still and watches (a chip)
+       q.watch  a short shot round the green: stand still and watch it (`watch`)
        q.putt   a putt: the ball is walked behind, on the line it was hit
        q.wide   how far back a flight is watched from, or 0 for close behind
        q.rate   the ball's seconds to a watched one
@@ -117,16 +125,16 @@
         var K = G3.CONFIG.LONG_CAM.DIRECTOR, p = q.path, dt = p.dt, rate = q.rate || 1, ws = dt / rate;
         var r = p.n - 1, land = Math.min(p.land, r), i, k, j;
         if (r < 2) return null;
+        if (q.watch) return watch(q);
         var P0 = { x: p.x[0], y: p.y[0], z: p.z[0] }, A = pose(q.from.ex, q.from.ey, q.from.ez, q.from.lx, q.from.ly, q.from.lz);
         function at(j) { return j < 0 ? 0 : j > r ? r : j; }
 
-        /* Where the second half starts: the landing; for a shot along the
-           ground or a chip, not before the ball is as near the cup as it is
+        /* Where the second half starts: the landing; for a putt, not before the ball is as near the cup as it is
            going to get, or the view would turn off the hole as it goes in. */
         var from2 = land;
-        if ((q.putt || q.near > 0.5) && q.cup) {
+        if (q.putt && q.cup) {
             var best = Infinity, bi = r;
-            for (i = q.putt ? 0 : land; i <= r; i++) {
+            for (i = 0; i <= r; i++) {
                 var cd = Math.hypot(p.x[i] - q.cup.x, p.z[i] - q.cup.z);
                 if (cd < best) { best = cd; bi = i; }
             }
@@ -154,16 +162,16 @@
         var B = q.to && pose(q.to.ex, q.to.ey, q.to.ez, q.to.lx, q.to.ly, q.to.lz);
         if (B) {
             // The short way round, from the heading it will have at the landing.
-            var y0 = q.putt || q.near > 0.5 ? A.yaw : yaw[Math.min(from2, land)];
+            var y0 = q.putt ? A.yaw : yaw[Math.min(from2, land)];
             B.yaw = y0 + wrap(B.yaw - y0);
         }
         /* How long the second half takes: by how far it has to turn (the
            square root, so a half turn is not a wait), and by how far it has
            to come in. It ends no sooner than SETTLE after the ball does. */
-        var turn = B ? Math.abs(B.yaw - (q.putt || q.near > 0.5 ? A.yaw : yaw[Math.min(from2, land)])) : 0;
+        var turn = B ? Math.abs(B.yaw - (q.putt ? A.yaw : yaw[Math.min(from2, land)])) : 0;
         var T = q.putt ? K.PUTT_TURN : K.TURN;
         var need = T[0] + (T[1] - T[0]) * Math.sqrt(turn / Math.PI);
-        if (!q.putt) need = Math.max(need, K.WALK * (1 - 0.4 * (q.near || 0)));
+        if (!q.putt) need = Math.max(need, K.WALK);
         var rest = r + Math.round(K.SETTLE / ws), end = B ? Math.max(rest, from2 + Math.round(need / ws)) : r + 3;
         var N = end + 1;
 
@@ -171,7 +179,7 @@
         var W = {}, w = {};
         KEYS.forEach(function (key) { W[key] = new Float64Array(N); w[key] = new Float64Array(N); });
         var ox = A.x - P0.x, oy = A.y - P0.y, oz = A.z - P0.z, D0 = Math.exp(A.far);
-        var lead = Math.round(K.LEAD / ws), near = q.near || 0, sp = 0;
+        var lead = Math.round(K.LEAD / ws), sp = 0;
         for (i = 0; i < N; i++) {
             var b = at(i), a = at(i + lead), t = i * ws;
             var u = B ? quintic((i - from2) / Math.max(1, end - from2)) : 0;
@@ -184,20 +192,6 @@
             var ya = q.putt ? A.yaw : yaw[b];
             var ti = q.putt ? A.tilt : -(K.TILT[0] + (K.TILT[1] - K.TILT[0]) * air * air);
             var fa = q.putt ? Math.log(D0 + K.PUTT_BACK * sp) : Math.log(q.wide ? Math.max(D0, q.wide) : D0 + K.BACK * sp);
-            if (near > 0) {
-                /* Standing still: the eye stays where it is, and the look
-                   goes part of the way with the ball and part to the cup. */
-                var g = 1 - quintic(t / 0.55), sx = p.x[b], sy = P0.y + (p.y[b] - P0.y) * 0.5, sz = p.z[b];
-                if (q.cup) {
-                    var cu = K.CUP;
-                    sx += (q.cup.x - sx) * cu; sz += (q.cup.z - sz) * cu;
-                }
-                sx += (A.x - sx) * g; sy += (A.y - sy) * g; sz += (A.z - sz) * g;
-                var S = pose(q.from.ex, q.from.ey, q.from.ez, sx, sy, sz);
-                lx += (S.x - lx) * near; ly += (S.y - ly) * near; lz += (S.z - lz) * near;
-                ya += (A.yaw + wrap(S.yaw - A.yaw) - ya) * near;
-                ti += (S.tilt - ti) * near; fa += (S.far - fa) * near;
-            }
             if (B) {
                 // On to the next address: its look rides with the ball until the ball is there.
                 var ex = p.x[b] + B.x - p.x[r], ey = p.y[b] + B.y - p.y[r], ez = p.z[b] + B.z - p.z[r];
@@ -205,7 +199,7 @@
                 ya += (B.yaw - ya) * u; ti += (B.tilt - ti) * u; fa += (B.far - fa) * u;
             }
             W.x[i] = lx; W.y[i] = ly; W.z[i] = lz; W.yaw[i] = ya; W.tilt[i] = ti; W.far[i] = fa;
-            W.fov[i] = q.putt || near >= 1 ? 0 : (1 - near) * (K.WIDE * quintic(air / 0.35) * (1 - quintic((air - 0.35) / 0.65)));
+            W.fov[i] = q.putt ? 0 : K.WIDE * quintic(air / 0.35) * (1 - quintic((air - 0.35) / 0.65));
             for (k = 0; k < KEYS.length; k++) w[KEYS[k]][i] = 1;
         }
         // It starts where the camera stands and ends on the address, at rest at both.
@@ -249,6 +243,103 @@
             ['x', 'y', 'z'].forEach(function (key) { S2[key] = smooth(W[key], w[key], MOVE); });
         }
 
+        return finish(q, S2, N, r, land, B, off, ws);
+    }
+
+    /* A lob, a chip or a pitch from round the green. The owner, 2026-12-22, on
+       the plan above bent into a camera that stands still: "it goes a bit
+       forward and then backward again and does a weird spin around … you
+       [should be able to] follow the path and understand if you did a good
+       shot or not", and it need not follow "as aggressively as the real golf
+       driver shots". What it looked at, how far off that was and the heading
+       were each smoothed by themselves, so the eye they add up to swam; and
+       the walk to the next address began as the ball landed, so a ball past
+       the flag was swung round before anyone had seen where it finished.
+
+       So here the eye itself is what is planned, in three parts that each
+       start and stop at rest:
+       1. Watch, from where the shot was hit, creeping forward if anything.
+          Only the head turns: once, to the view that has both the flag and
+          the place the ball will stop, and up after the ball by no more than
+          keeps it in the picture.
+       2. Hold still a beat (WATCH.HOLD) on where it finished.
+       3. Walk round to the next address, the ball kept in the middle. */
+    function watch(q) {
+        var K = G3.CONFIG.LONG_CAM.DIRECTOR, V = K.WATCH, p = q.path, dt = p.dt, ws = dt / (q.rate || 1), f = q.from, i, pass;
+        var r = p.n - 1, land = Math.min(p.land, r), A = pose(f.ex, f.ey, f.ez, f.lx, f.ly, f.lz);
+        var B = q.to && pose(q.to.ex, q.to.ey, q.to.ez, q.to.lx, q.to.ly, q.to.lz);
+        var end = { x: p.x[r], y: p.y[r], z: p.z[r] }, tv = Math.tan((q.fov || 45) * Math.PI / 360) * K.FRAME, th = tv * (q.aspect || 1);
+        var aw = Math.atan(th), ah = Math.atan(tv);
+
+        // The eye: a share of the way to where the ball stops, never as far as where it was struck from.
+        var gone = Math.hypot(end.x - f.ex, end.z - f.ez) || 1e-3, room = Math.hypot(p.x[0] - f.ex, p.z[0] - f.ez);
+        var creep = Math.min(gone * V.CREEP[0], room * V.CREEP[1]) / gone, cx = (end.x - f.ex) * creep, cz = (end.z - f.ez) * creep;
+        var ground = q.ground && [q.ground(f.ex, f.ez), q.ground(f.ex + cx, f.ez + cz)];
+        var cy = ground && typeof ground[0] === 'number' && typeof ground[1] === 'number' ? Math.max(0, ground[1] - ground[0]) : 0;
+
+        // The view of the result, from where the eye will then be: on the ball, and as much towards the flag as keeps the ball well in.
+        function sight(x, y, z, k) { return pose(f.ex + cx * k, f.ey + cy * k, f.ez + cz * k, x, y, z); }
+        var G = sight(end.x, end.y, end.z, 1);
+        G.yaw = A.yaw + wrap(G.yaw - A.yaw);
+        if (q.cup) {
+            var F = sight(q.cup.x, end.y, q.cup.z, 1);
+            G.yaw += clamp(wrap(F.yaw - G.yaw) * 0.5, -aw * 0.8, aw * 0.8);
+            G.tilt += clamp((F.tilt - G.tilt) * 0.5, -ah * 0.5, ah * 0.5);
+        }
+
+        // The head: the wish, then pulled no more than it takes to keep the ball in.
+        var stop = r + Math.round(V.HOLD / ws), n = stop + 1;
+        var Y = new Float64Array(n), T = new Float64Array(n), wy = new Float64Array(n), wt = new Float64Array(n), by = [], bt = [], k = [];
+        for (i = 0; i < n; i++) {
+            var u = quintic(i / Math.max(1, r)), h = quintic(i / Math.max(1, land * 0.7)), b = Math.min(i, r), s;
+            k.push(u);
+            s = sight(p.x[b], p.y[b], p.z[b], u);
+            by.push(A.yaw + wrap(s.yaw - A.yaw)); bt.push(s.tilt);
+            Y[i] = A.yaw + (G.yaw - A.yaw) * h; T[i] = A.tilt + (G.tilt - A.tilt) * h;
+            wy[i] = wt[i] = 1;
+        }
+        var lam = Math.pow(Math.max(0.02, V.VIEW * K.CALM) / ws, 6), yaw = smooth(Y, wy, lam), tilt = smooth(T, wt, lam), off = 0;
+        for (pass = 0; pass < K.PASSES; pass++) {
+            off = 0;
+            for (i = 3; i < n - 3; i++) {
+                var oy = by[i] - yaw[i], ot = bt[i] - tilt[i];
+                if (Math.abs(oy) > aw) { Y[i] = by[i] - clamp(oy, -aw, aw) * 0.95; wy[i] = Math.min(400, wy[i] * 3); off++; }
+                if (Math.abs(ot) > ah) { T[i] = bt[i] - clamp(ot, -ah, ah) * 0.95; wt[i] = Math.min(400, wt[i] * 3); off++; }
+            }
+            if (!off) break;
+            yaw = smooth(Y, wy, lam); tilt = smooth(T, wt, lam);
+        }
+
+        // The walk: from the held view, about the ball, to the address.
+        var y0 = G.yaw, turn = B ? Math.abs(wrap(B.yaw - y0)) : 0;
+        var walk = B ? Math.round((V.WALK[0] + (V.WALK[1] - V.WALK[0]) * Math.sqrt(turn / Math.PI)) / ws) : 0, N = n + walk;
+        if (B) B.yaw = y0 + wrap(B.yaw - y0);
+        var S = {}, far = Math.max(1e-3, Math.hypot(end.x - f.ex - cx, end.y - f.ey - cy, end.z - f.ez - cz)), H = null;
+        KEYS.forEach(function (key) { S[key] = new Float64Array(N); });
+        for (i = 0; i < N; i++) {
+            if (i < n) {
+                // The look is a point out along the view, so the eye is exactly where it was put.
+                var d = Math.exp(A.far + (Math.log(far) - A.far) * k[i]), c = Math.cos(tilt[i]) * d;
+                S.x[i] = f.ex + cx * k[i] + Math.sin(yaw[i]) * c;
+                S.y[i] = f.ey + cy * k[i] + Math.sin(tilt[i]) * d;
+                S.z[i] = f.ez + cz * k[i] + Math.cos(yaw[i]) * c;
+                S.yaw[i] = yaw[i]; S.tilt[i] = tilt[i]; S.far[i] = Math.log(d);
+                H = i;
+            } else {
+                var g = (i - H) / walk, near = quintic(g / V.IN), round = glide(g);
+                S.x[i] = S.x[H] + (B.x - S.x[H]) * near; S.y[i] = S.y[H] + (B.y - S.y[H]) * near; S.z[i] = S.z[H] + (B.z - S.z[H]) * near;
+                S.yaw[i] = S.yaw[H] + (B.yaw - S.yaw[H]) * round;
+                S.tilt[i] = S.tilt[H] + (B.tilt - S.tilt[H]) * round;
+                S.far[i] = S.far[H] + (B.far - S.far[H]) * near;
+            }
+        }
+        var tr = finish(q, S, N, r, land, B, off, ws);
+        tr.hold = H * dt;       // until then nothing but the ball is to be looked at
+        return tr;
+    }
+
+    function finish(q, S2, N, r, land, B, off, ws) {
+        var K = G3.CONFIG.LONG_CAM.DIRECTOR, p = q.path, dt = p.dt, rate = q.rate || 1, i, c;
         /* Over the ground: how far under the clearance the eye would be at
            each moment, widened and smoothed into one gentle rise. */
         var lift = new Float64Array(N), any = false;

@@ -309,7 +309,7 @@
                 lod < 0 ? 'no fwidth() found' : 'nested ' + depth + ' deep');
             assert('the turf LOD closes the gaps and takes the far colour with it',
                 /diffuseColor\.a = mix\(/.test(body) && /shellFar/.test(body));
-            ['mowK', 'shellFar', 'turfNest', 'turfSight', 'turfBladeZone', 'shellF'].forEach(function (n) {
+            ['mowK', 'shellFar', 'turfNest', 'turfSight', 'turfBladeZone', 'turfBladeShow', 'shellF'].forEach(function (n) {
                 assert('the turf declares `' + n + '` and reads it',
                     declaredUniforms(head).indexOf(n) > -1 && usesName(head + body, n));
             });
@@ -326,7 +326,7 @@
             assert('the blade fragment reads the varying its vertex splice writes',
                 /varying vec3 vBladeCol;/.test(SH.BLADE_FS_HEAD) &&
                 /vBladeCol/.test(SH.BLADE_FS_COLOR) && /vBladeCol\s*=/.test(SH.BLADE_VS_NORMAL));
-            ['uBladeTime', 'uBladeWind', 'uBladeBall', 'uBladeClub', 'uBladeZone',
+            ['uBladeTime', 'uBladeWind', 'uBladeBall', 'uBladeClub', 'uBladeZone', 'uBladeShow',
              'uBladeColRough', 'uBladeColFwy', 'uBladeSunDir', 'uBladeSunCol',
              'uBladeWet', 'uBladeBiome', 'uBladeMowK', 'uBladeTrack', 'uBladeTrackBox',
              'uBladeTrackW'].forEach(function (n) {
@@ -2678,6 +2678,27 @@
                 R.frame(0.016, wSveg, null);
                 var bladeQErrs = drainErrors();
                 var progsAfterQ = (R.state.renderer.info.programs || []).length;
+                // The patch is never laid again while it stands: a ball rolling
+                // off it sinks it first, and a ball at rest grows it anew.
+                var bsR = R.state.bladeState, ball0 = { x: wSveg.ball.x, z: wSveg.ball.z }, moving0 = wSveg.moving;
+                var hopped = false, sank = false, cxWas = bsR.cx, showWas = bsR.show, fi;
+                wSveg.moving = true;
+                for (fi = 0; fi < 40; fi++) {
+                    wSveg.ball.x += 0.05;
+                    DW_blades(1 / 60);
+                }
+                sank = bsR.show === 0;
+                wSveg.moving = false;
+                for (fi = 0; fi < 60; fi++) DW_blades(1 / 60);
+                function DW_blades(dt) {
+                    G3.draw.updateGrassBlades(dt, wSveg, null, { x: 0, z: 0, speed: 0 });
+                    if (bsR.cx !== cxWas && showWas > 0) hopped = true;
+                    cxWas = bsR.cx; showWas = bsR.show;
+                }
+                assert('the grass blade patch sinks before it moves, and grows back round the ball at rest',
+                    sank && !hopped && bsR.show === 1 && Math.abs(bsR.cx - wSveg.ball.x) < 0.1,
+                    'sank=' + sank + ' hopped=' + hopped + ' show=' + bsR.show + ' off=' + (bsR.cx - wSveg.ball.x));
+                wSveg.ball.x = ball0.x; wSveg.ball.z = ball0.z; wSveg.moving = moving0;
                 assert('Home Turf grass blade count scales monotonically across low/medium/high without recompiles',
                     nBladeLow > 0 && nBladeLow < nBladeMed && nBladeMed < nBladeHigh &&
                     progsAfterQ === progsBeforeQ && bladeQErrs.length === 0 && unlinkedPrograms().length === 0,
@@ -2718,6 +2739,18 @@
                 }
                 assert('the shadow map follows a ball down a real hole without a jump',
                     sunGone > 12 && sunStep < 2.5, 'went ' + sunGone.toFixed(1) + ', longest step ' + sunStep.toFixed(2));
+                // Nearest first (render.js DRAW_LATE): grass tips down, ground, sky.
+                var LATE = G3.draw.DRAW_LATE, lawnOrder = R.state.shells.filter(function (s) { return s.batched; });
+                assert('grass is drawn from the tips down, then the ground, then the sky',
+                    lawnOrder.length > 0 && lawnOrder.every(function (s) {
+                        return Math.abs(s.mesh.renderOrder - (LATE.shells - s.layer * 0.01)) < 1e-9 && s.mesh.renderOrder < LATE.ground;
+                    }) && R.state.skyMesh.renderOrder === LATE.sky && LATE.sky > LATE.ground);
+                var hidden = [];
+                R.state.scene.traverse(function (o) {
+                    var m = o.material;
+                    if (m && !m.transparent && m.colorWrite && !m.depthWrite && o !== R.state.skyMesh && o.renderOrder < LATE.sky) hidden.push(o.name || m.type);
+                });
+                assert('nothing solid that writes no depth is drawn before the sky', !hidden.length, hidden.join(', '));
                 var qWas = R.quality;
                 R.setQuality('auto');
                 var cast = [0, 1, 3, 5].map(function (n) {
@@ -2736,7 +2769,7 @@
                 R.state.liveCoarse = coarseWas; R.state.cssW = cssW; R.state.cssH = cssH;
                 R.setQuality(qWas);
                 assert('Auto caps an iPad\'s pixels and leaves a phone at its full 2',
-                    padDpr < 1.5 && padDpr > 1.2 && phoneDpr === 2, padDpr.toFixed(2) + ' / ' + phoneDpr);
+                    padDpr < 1.4 && padDpr > 1.1 && phoneDpr === 2, padDpr.toFixed(2) + ' / ' + phoneDpr);
                 drainErrors();
 
                 // Sveg 1, 16.5 m out. The rough used to lift both pitches

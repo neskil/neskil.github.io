@@ -9540,7 +9540,7 @@
                     lay(home, -4, 87, 5.4, 4.8, 'green', { wild: 0.05 })
                 ]),
                 fence: { x: -21, z: -7, w: 34, d: 104 },
-                extra: [wall(-5.2, 47.8, 12.8, 4.4, 6.7, { base: 1.7, kind: 'lintel' })],
+                extra: [wall(-5.2, 47.8, 12.8, 4.4, 6.6, { base: 1.8, kind: 'lintel' })],
                 tee: { x: 0, z: 0 }, cup: { x: -4, z: 87.5 },
                 trick: [{ from: { x: 0, z: 0, r: 2 }, shapes: ['draw'], clubs: ['driver'], at: { x: 0, z: 33 },
                     land: { x: 2.5, z: 37, rx: 5.6, rz: 7.4 } },

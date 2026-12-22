@@ -5381,6 +5381,7 @@
         key: null, id: null, manned: false,
         mode: 'rest',            // rest | pull | through
         want: 0, now: 0, from: 0,        // turns (swing.js `clubPose`)
+        plane: 0, planeWant: 0,          // flat -1 … steep +1 (swing.js `swipePlane`)
         t: 0, frac: 0, away: 0, gone: 0, back: SWING_BACK,
         // What the golfer is up to (`actUpdate`): the act, the shot they have yet
         // to answer, the cheer for a ball holed, the last act out of each list,
@@ -5481,7 +5482,7 @@
         AD.man = G3.golfer.build(_outfit, _body);
         AD.root.add(AD.man.root);
         _held.pos = v3(0, 0, 0); _held.quat = new THREE.Quaternion();
-        _stance = { turn: 0, putt: false, grip: v3(0, 0, 0), shaft: null, axis: null, eye: v3(0, 0, 0),
+        _stance = { turn: 0, plane: 0, putt: false, grip: v3(0, 0, 0), shaft: null, axis: null, eye: v3(0, 0, 0),
                   gone: 0, glance: v3(0, 0, 0), glanced: 0, lead: 0, trail: 0, act: null, level: levelAt, air: { x: 0, z: 0 }, board: false };
         /* Mirrored in z: the heads are modelled with the hosel toward +z,
            which from behind the ball is a left-hander's club, and the shaft
@@ -5571,7 +5572,7 @@
             // from closer than this they are a cap sliding off the picture.
             if ((AD.t > 0.7 && (show || !stage || !AD.manned)) ||
                 (AD.manned && AD.t > 0.3 && _cam.x > -NEAR_MAN * LIFE)) {
-                AD.mode = 'rest'; AD.away = 1; AD.want = 0;
+                AD.mode = 'rest'; AD.away = 1; AD.want = AD.planeWant = AD.plane = 0;
             }
         } else {
             if (AD.away) {
@@ -5580,6 +5581,7 @@
                 if (show) AD.away = 0;
             }
             AD.gone = 0;
+            AD.plane += (AD.planeWant - AD.plane) * (1 - Math.pow(1e-4, dt));
             AD.now += (AD.want - AD.now) * (1 - Math.pow(AD.mode === 'pull' ? 1e-9 : 1e-4, dt));
         }
         var on = !!B.selected && !AD.away && (!!stage || !AD.manned) && (AD.mode === 'through' || !!show);
@@ -5613,6 +5615,7 @@
         var S = LIFE;
         AD.man.root.scale.setScalar(S);
         _stance.turn = AD.now;
+        _stance.plane = AD.plane;
         _stance.act = AD.act;
         _level.ground = ground;
         // The wind, turned into their frame, which may be a mirror of the course.
@@ -5711,16 +5714,17 @@
     var address = {
         setHand: setHand,
         // The thumb, mid-gesture (see swing.js `clubPose`).
-        swing: function (load, up) {
+        swing: function (load, up, plane) {
             if (!AD.root || AD.mode === 'through') return;
             AD.mode = 'pull';
             AD.want = G3.swing.clubPose(load, up, isPutter(B.selected));
+            AD.planeWant = plane || 0;
         },
         // The gesture ended without a shot: back to address.
         rest: function () {
             if (AD.mode !== 'pull') return;
             AD.mode = 'rest';
-            AD.want = 0;
+            AD.want = AD.planeWant = 0;
         },
         // The ball has gone. `frac` is the swing as a fraction of a full one.
         strike: function (frac) {
@@ -5735,6 +5739,11 @@
             AD.away = 0;
             AD.act = AD.owed = null;
             AD.struck = AD.hole;
+        },
+        // Through the air and not the ball, which is still there: they answer for it at once.
+        whiff: function (frac) {
+            address.strike(frac);
+            AD.owed = 'BAD';
         },
         // How the last shot went, 'BAD' or 'GOOD': they answer at the next ball.
         react: function (how) { AD.owed = how; },

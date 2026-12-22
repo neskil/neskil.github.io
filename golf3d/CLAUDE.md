@@ -421,7 +421,7 @@ looks like one hole on a big lawn.
 
 - **A phone does not always say a finger was lifted.** Anything that holds a
   gesture (`swipe`, `look`, `pointers`) must be able to recover from a missing
-  `pointerup`. The swing pad could not until v1.451.1: one lost release and it
+  `pointerup`. The swing pad could not until v1.452.3: one lost release and it
   refused every later press, through a restart too (an iPhone, 2026-12-22; the
   tell was the last club's scale on the pad and no "Pull down, swipe up").
   `game.js → dropSwipe` is the way out; test by swallowing `pointerup`,
