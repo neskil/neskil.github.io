@@ -8668,8 +8668,8 @@
                trail? … Standard is the white line"): the fifth shelf, the
                same wallet, its own slot, and its looks in trails.js. */
             var trls = G3.TRAILS || [];
-            var allCost = (G3.SHOP_ITEMS || []).reduce(function (t, b) { return t + (b.retired ? 0 : b.cost); }, 0);
-            assert('trails exist, ship with the White Line free, and everything on all six shelves costs between 60% and 80% of the stars there are',
+            var allCost = (G3.SHOP_ITEMS || []).reduce(function (t, b) { return t + (b.retired || b.kind === 'caddie' ? 0 : b.cost); }, 0);
+            assert('trails exist, ship with the White Line free, and everything on the six shelves before the caddies costs between 60% and 80% of the stars there are',
                 trls.length >= 6 && trls[0].id === 'trail-classic' && trls[0].cost === 0 &&
                 trls.every(function (t) { return t.kind === 'trail' && S.slotOf(t) === 'trail'; }) &&
                 allCost >= maxStars * 0.6 && allCost <= maxStars * 0.8, allCost + ' / ' + maxStars);
@@ -8709,6 +8709,24 @@
             assert('a save naming an outfit it does not own wears Clubhouse Red',
                 S.equippedOutfit(badFit) === 'fit-club' && S.equippedOutfit(S.emptySave()) === 'fit-club' &&
                 S.resetFreeBalls(S.unlockBallFree(S.emptySave(), 'fit-king').save).save.outfit === 'fit-club');
+
+            /* Caddies (the owner: "Make it expensive to buy and default is to
+               have none"): the seventh shelf. No ladder and no achievement,
+               only a price above everything else in the shop. */
+            var pals = G3.CADDIES || [], dearest = 0;
+            var palCost = pals.reduce(function (t, b) { return t + b.cost; }, 0);
+            assert('and with every caddie as well it can still all be had, with a tenth of the stars to spare', allCost + palCost <= maxStars * 0.9, (allCost + palCost) + ' / ' + maxStars);
+            G3.SHOP_ITEMS.forEach(function (b) { if (b.kind !== 'caddie') dearest = Math.max(dearest, b.cost); });
+            assert('there are caddies, none is free and what everybody starts with, and each costs more than anything else in the shop',
+                pals.length >= 3 && pals[0].id === 'cad-none' && pals[0].cost === 0 && !pals[0].animal &&
+                S.equippedCaddie(S.emptySave()) === 'cad-none' &&
+                pals.slice(1).every(function (b, k) { return b.animal && b.cost > dearest && b.cost > pals[k].cost && !b.lock && S.slotOf(b) === 'caddie' && !S.tierStatus(S.emptySave(), b.id).locked; }),
+                'dearest elsewhere ' + dearest);
+            var poor = S.buyBall(S.emptySave(), 'cad-frog', opts), hired = S.unlockBallFree(S.emptySave(), 'cad-frog').save;
+            S.save(hired);
+            assert('a caddie has to be paid for, comes back with the save, and can be sent home',
+                !poor.ok && S.equippedCaddie(S.load()) === 'cad-frog' && S.equippedOutfit(hired) === 'fit-club' &&
+                S.equippedCaddie(S.equipBall(hired, 'cad-none').save) === 'cad-none' && S.resetFreeBalls(hired).save.caddie === 'cad-none');
 
             /* …and each one pours what it should off a ball: nothing for the
                White Line, a sensible number of particles for the rest, none

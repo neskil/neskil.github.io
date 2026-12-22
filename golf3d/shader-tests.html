@@ -71,6 +71,7 @@
     <script src="js/groundfx.js"></script>
     <script src="js/swing.js"></script>
     <script src="js/golfer.js"></script>
+    <script src="js/critter.js"></script>
     <script src="js/bag.js"></script>
     <script src="js/flag.js"></script>
     <script src="js/director.js"></script>
@@ -1088,6 +1089,38 @@
                 assert('changing outfit compiles nothing', renderer.info.programs.length === fProgs,
                     fProgs + ' to ' + renderer.info.programs.length);
                 G3.bag.setOutfit(null);
+                /* The caddie companions (critter.js): nobody by default and then
+                   nothing in the scene; each is one light mesh that holds
+                   together through everything it does, on one program. */
+                var kBad = [], kMost = 0, kProgs = -1, kScene = R.state.scene, kRoots = kScene.children.length, PAL = G3.bag.caddie.state;
+                assert('nobody sits by the bag until somebody is hired', !PAL.it);
+                G3.critter.KINDS.forEach(function (id) {
+                    G3.bag.setCaddie(id);
+                    var it = PAL.it, v = new THREE.Vector3();
+                    kMost = Math.max(kMost, it.mesh.geometry.attributes.position.count);
+                    G3.bag.setVisible(true);
+                    ['joy', 'ace', 'bad', 'splash', 'meh', 'poke', 'idle'].forEach(function (act) {
+                        if (!G3.critter.ACTS[id][act]) { kBad.push(id + ' has no ' + act); return; }
+                        G3.bag.caddie.react(act);
+                        for (var q = 0; q < 80; q++) {
+                            G3.bag.update(0.05, R.state.camera, R.state.camera.aspect, true);
+                            it.mesh.skeleton.bones.forEach(function (b) {
+                                var e = b.matrix.elements;
+                                b.updateMatrix();
+                                for (var n = 0; n < 16; n++) if (!isFinite(e[n])) { kBad.push(id + ' ' + act + ' breaks a bone'); n = 16; }
+                            });
+                        }
+                        if (it.act && it.act.name === act) kBad.push(id + ' never ends ' + act);
+                    });
+                    if (!it.root.visible) kBad.push(id + ' is not shown');
+                    renderer.render(kScene, R.state.camera);
+                    if (kProgs < 0) kProgs = renderer.info.programs.length;
+                });
+                assert('every caddie answers every kind of shot and gets over it', !kBad.length, kBad.slice(0, 4).join(', '));
+                assert('a caddie is a small mesh, and changing one for another compiles nothing', kMost < 11000 && renderer.info.programs.length === kProgs,
+                    kMost + ' vertices, ' + kProgs + ' to ' + renderer.info.programs.length);
+                G3.bag.setCaddie(null);
+                assert('and sent home, nothing of it is left in the scene', !PAL.it && kScene.children.length === kRoots);
                 G3.bag.setSelected('driver');
                 AD.act = null; AD.mode = 'rest'; AD.told.BAD = null;
                 var gDice = AD.dice;

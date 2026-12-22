@@ -7448,10 +7448,10 @@ body.flight-mode .controls { display: none; }
 .shop-x .ico { width: 1.2em; height: 1.2em; color: var(--accent); }
 .shop-x:hover { background: #282e20; }
 
-/* The six shelves, one row on every screen. */
+/* The seven shelves, one row on every screen. */
 .shop-tabs {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, auto);
     border: 1px solid var(--panel-border);
     border-radius: 6px;
     overflow: hidden;

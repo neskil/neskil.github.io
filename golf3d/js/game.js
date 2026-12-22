@@ -2898,10 +2898,20 @@
         if (card.hidden) return;
         lane.classList.add('carded');
         var lr = lane.getBoundingClientRect();
-        if (!lr.width) return;
+        if (!lr.width) { caddieSeat(null); return; }
         seatSwingCard(card, lr);
+        caddieSeat(card);
         // Room over the card for the pad's own "Press here" (style.css).
         lane.classList.toggle('roomy', card.offsetTop >= 100);
+    }
+    // The caddie companion sits on top of the card, which stands where it was (bag.js `placeCaddie`).
+    function caddieSeat(card) {
+        if (!G3.bag || !G3.bag.caddie) return;
+        if (!card) { G3.bag.caddie.seat(null); return; }
+        var st = $('stage').getBoundingClientRect(), r = { left: card.offsetLeft, top: card.offsetTop }, lr = $('swipe').getBoundingClientRect();
+        // By its place in the lane, not its own rect: it slides in.
+        r.left += lr.left - st.left; r.top += lr.top - st.top;
+        G3.bag.caddie.seat({ left: 2 * r.left / st.width - 1, right: 2 * (r.left + card.offsetWidth) / st.width - 1, top: 1 - 2 * r.top / st.height });
     }
     function seatSwingCard(card, lr) {
         // Not on a tablet, where that was a band across the screen and the bag
@@ -2935,6 +2945,7 @@
         $('swing-card').hidden = true;
         $('swing-card').classList.remove('fading');
         $('swipe').classList.remove('carded', 'roomy');
+        caddieSeat(null);
     }
 
     /* The same, eased out rather than cut. The toast's place under the card
@@ -4196,6 +4207,7 @@
     function sinkFeedback() {
         var w = state.world, b = w.ball;
         celeOwed = aceReplayAhead();
+        caddieHoled(w);
         R.sinkAt(b.x, b.y + G3.cupDepth(w.hole), b.z, celeOwed || !celebrates());
         if (state.course.isRange || state.strokes === 1) A.ace();
         else A.sink();
@@ -4210,6 +4222,7 @@
             else { state.phase = 'dropping'; state.dropTime = 0; }
             return;
         }
+        caddieFeels(w);
         golferFeels(w);
 
         if (w.splash || w.out) {
@@ -5145,6 +5158,29 @@
         function off(p) { return Math.hypot(p.x - cup.x, p.z - cup.z) * C.LONG_M; }
         if (bad || w.splash || w.out) G3.bag.address.react('BAD');
         else if (cup && from && !state.course.isRange && off(from) > FEEL.FROM_M && off(w.ball) < FEEL.TO_M) G3.bag.address.react('GOOD');
+    }
+
+    /* The caddie companion (critter.js) on the same shot, on every course and
+       straight away: it sits by the bag, which is on the screen already. It
+       asks before the golfer, who puts `struckBad` away. A ball holed is
+       answered as it drops (`sinkFeedback`), since the bag goes off for the
+       lap. Most shots are neither here nor there and get no more than a look. */
+    var NEAR = { SHARE: 0.12, FROM: 6 };          // left this share of the way, from this far, is a good one
+    function caddieFeels(w) {
+        if (demo || !G3.bag || !G3.bag.caddie) return;
+        var from = state.track && state.track[0], cup = w.hole.cup, act = null;
+        function off(p) { return Math.hypot(p.x - cup.x, p.z - cup.z); }
+        if (w.splash) act = 'splash';
+        else if (state.struckBad || w.out) act = 'bad';
+        else if (cup && from && !state.course.isRange && off(from) > NEAR.FROM && off(w.ball) < off(from) * NEAR.SHARE) act = 'joy';
+        if (act) G3.bag.caddie.react(act);
+    }
+    var CADDIE_HOLED = { ace: 'ace', great: 'ace', good: 'joy', par: 'joy', over: 'meh', bad: 'bad' };
+    function caddieHoled(w) {
+        if (demo || !G3.bag || !G3.bag.caddie) return;
+        var kind = S.term(state.strokes, w.hole.par).kind;
+        if (kind === 'over' && state.strokes - w.hole.par > 1) kind = 'bad';
+        G3.bag.caddie.react(CADDIE_HOLED[kind] || 'joy');
     }
 
     // Will the ball that just dropped be replayed? (holeComplete's own test, asked early.)
@@ -6723,6 +6759,7 @@
             // you have"); holding a club in the row is the way to show another.
             inspectClub(state.club.id);
         });
+        if (G3.bag && G3.bag.caddie && A.critter) G3.bag.caddie.onSay(A.critter);
         if (G3.bag && G3.bag.onInspectBeat && A.inspect) {
             G3.bag.onInspectBeat(function (beat) {
                 A.inspect(beat);
@@ -7093,6 +7130,7 @@
         if (look && look.id === e.pointerId) {
             /* A tap on the course, not a drag to aim: with the stroke card up
                it brings the pad back, as a press on the card does. */
+            if (!look.live && G3.bag && G3.bag.caddie.hit(ndcX(e), ndcY(e))) G3.bag.caddie.react('poke');
             if (!look.live && state.phase === 'aim') fadeSwingCard();
             look = null;
         }
@@ -9116,7 +9154,8 @@
         { slot: 'bag', label: 'Bags' },
         { slot: 'cele', label: 'Hole-in' },
         { slot: 'trail', label: 'Trails' },
-        { slot: 'outfit', label: 'Outfits' }
+        { slot: 'outfit', label: 'Outfits' },
+        { slot: 'caddie', label: 'Caddies' }
     ];
 
     function syncMenuStatsToggle() {
@@ -12089,7 +12128,7 @@
     var shopFromMenu = false;
     var shopFromCard = false;
     var shopTab = 'balls';
-    /* The six shelves: the slot each is worn on, its catalog, how to find an
+    /* The seven shelves: the slot each is worn on, its catalog, how to find an
        item in it, what is worn now, and what one and several are called. */
     var SHOP = {
         balls: { slot: 'ball', list: 'BALLS', byId: 'ballById', worn: 'equippedBall', one: 'ball', many: 'balls' },
@@ -12097,7 +12136,8 @@
         bags: { slot: 'bag', list: 'BAG_SKINS', byId: 'bagSkinById', worn: 'equippedBag', one: 'bag', many: 'bags' },
         fits: { slot: 'outfit', list: 'OUTFITS', byId: 'outfitById', worn: 'equippedOutfit', one: 'outfit', many: 'outfits' },
         cele: { slot: 'cele', list: 'CELEBRATIONS', byId: 'celebrationById', worn: 'equippedCele', one: 'celebration', many: 'celebrations' },
-        trails: { slot: 'trail', list: 'TRAILS', byId: 'trailById', worn: 'equippedTrail', one: 'trail', many: 'trails' }
+        trails: { slot: 'trail', list: 'TRAILS', byId: 'trailById', worn: 'equippedTrail', one: 'trail', many: 'trails' },
+        caddies: { slot: 'caddie', list: 'CADDIES', byId: 'caddieById', worn: 'equippedCaddie', one: 'caddie', many: 'caddies' }
     };
     // The item showing on each shelf, by tab; none yet is the one worn.
     var shopAt = {};
@@ -12136,6 +12176,7 @@
             G3.bag.setSkin(bagId === 'bag-stock' ? null : G3.bagSkinById(bagId));
         }
         if (G3.bag && G3.bag.setOutfit && S.equippedOutfit && G3.outfitById) G3.bag.setOutfit(G3.outfitById(S.equippedOutfit(save)));
+        if (G3.bag && G3.bag.setCaddie && S.equippedCaddie) G3.bag.setCaddie(G3.caddieById(S.equippedCaddie(save)).animal);
     }
 
     /* A celebration, drawn flat (celebrate.js moves it): a strip of green
@@ -12537,6 +12578,18 @@
         ctx.fillRect(x0, bot - h * 0.03, x1 - x0, h * 0.04);
     }
 
+    // A caddie without WebGL: a head in its colours, and the eyes.
+    function drawCaddieSwatch(canvas, b) {
+        var ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        var w = canvas.width, h = canvas.height;
+        function dot(ink, x, y, r) { ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(w * x, h * y, h * r, 0, Math.PI * 2); ctx.fill(); }
+        ctx.clearRect(0, 0, w, h);
+        dot(b.colors[0], 0.5, 0.55, 0.30);
+        if (!b.animal) return;
+        [0.38, 0.62].forEach(function (x) { dot('#ffffff', x, 0.42, 0.13); dot('#08080a', x, 0.46, 0.07); });
+    }
+
     // An outfit without WebGL: shirt, trousers and hat on a stick man.
     function drawFitSwatch(canvas, f) {
         var ctx = canvas.getContext('2d');
@@ -12804,6 +12857,7 @@
         if (shopTab === 'clubs') shopPreview.setClub(b, shopClubId);
         else if (shopTab === 'bags') shopPreview.setBag(b);
         else if (shopTab === 'fits') shopPreview.setOutfit(b);
+        else if (shopTab === 'caddies') shopPreview.setCaddie(b.animal);
         else shopPreview.setStyle(b.id);
     }
 
@@ -12949,6 +13003,7 @@
             var flatCv = $('shop-club-preview');
             if (shopTab === 'clubs') drawClubSwatch(flatCv, cur);
             else if (shopTab === 'bags') drawBagSwatch(flatCv, cur);
+            else if (shopTab === 'caddies') drawCaddieSwatch(flatCv, cur);
             else drawFitSwatch(flatCv, cur);
         } else if (shopPreview) {
             restoreShopPreview();
@@ -12985,7 +13040,7 @@
         if (mystery) says = eggHave + ' of ' + cur.unlock.need + ' holes';
         else if (on && fits && !C.GOLFER) { does = 'golfer'; says = 'Turn the golfer on to see it'; }
         else if (on) says = '\u2713 In use';
-        else if (owned) { does = 'equip'; says = 'Use this ' + sh.one; }
+        else if (owned) { does = 'equip'; says = cur.id === 'cad-none' ? 'Play without a caddie' : 'Use this ' + sh.one; }
         else if (shopCanBuy(save, cur, avail)) { does = 'buy'; says = 'Buy for \u2605 ' + cur.cost; }
         else if (dev) { does = 'dev'; says = 'Unlock (dev)'; }
         else if (tier.locked) says = '\ud83d\udd12 ' + tier.left + ' more ' + (tier.left === 1 ? sh.one : sh.many) + ' first';
@@ -13119,7 +13174,7 @@
                     else if (trail) { if (G3.trails) drawTrailFrame(cv, G3.trails.peekDemo(b.id)); }
                     else if (shopThumbs[b.id]) cv.getContext('2d').drawImage(shopThumbs[b.id], 0, 0);
                     else {
-                        if (club) drawClubSwatch(cv, b); else if (bagItem) drawBagSwatch(cv, b); else if (b.kind === 'outfit') drawFitSwatch(cv, b); else drawBallSwatch(cv, b);
+                        if (club) drawClubSwatch(cv, b); else if (bagItem) drawBagSwatch(cv, b); else if (b.kind === 'outfit') drawFitSwatch(cv, b); else if (b.kind === 'caddie') drawCaddieSwatch(cv, b); else drawBallSwatch(cv, b);
                         queueShopThumb(b.id, cv);
                     }
                     it.appendChild(cv);
@@ -13403,6 +13458,7 @@
             if (e.type === 'pointerup' && d.moved && (quick || Math.abs(d.dx) > 56)) { stepShop(d.dx < 0 ? 1 : -1); return; }
             if (d.moved || e.type !== 'pointerup') { shiftShop(0, 180); return; }
             if (shopTab === 'clubs') { shopClubId = nextShopClub(); drawShop(); }
+            else if (shopTab === 'caddies' && shopPreview) shopPreview.poke();
             else if (celeLoop) { stopCelePreview(); drawShop(); }
         };
         stage.addEventListener('pointerup', endDrag);

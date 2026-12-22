@@ -3344,24 +3344,27 @@
         });
         function spring(e) {
             // Where it hangs: the bottom, or the way it is looking.
-            var tx = 0, ty = -1;
-            if (E.look) { tx = E.look.x; ty = E.look.y; }
-            var k = 90, damp = 6;
-            e.vx += ((tx - e.x) * k - e.vx * damp) * dt;
-            e.vy += ((ty - e.y) * k - e.vy * damp) * dt;
             if (talking && Math.random() < dt * 9) {
                 e.vx += (Math.random() - 0.5) * 14;
                 e.vy += (Math.random() - 0.2) * 12;
             }
-            e.x += e.vx * dt;
-            e.y += e.vy * dt;
-            // The rim: a loose pupil bounces off it rather than leaving the eye.
-            var d = Math.sqrt(e.x * e.x + e.y * e.y);
-            if (d > 1) {
-                var nx = e.x / d, ny = e.y / d, vn = e.vx * nx + e.vy * ny;
-                e.x = nx; e.y = ny;
-                if (vn > 0) { e.vx -= 1.6 * vn * nx; e.vy -= 1.6 * vn * ny; }
-            }
+            loose(e, E.look ? E.look.x : 0, E.look ? E.look.y : -1, dt);
+        }
+    }
+    /* One step of a loose pupil, { x, y, vx, vy } in units of the room it has,
+       towards (tx, ty). The caddie companion's are the same (critter.js). */
+    function loose(e, tx, ty, dt) {
+        var k = 90, damp = 6;
+        e.vx += ((tx - e.x) * k - e.vx * damp) * dt;
+        e.vy += ((ty - e.y) * k - e.vy * damp) * dt;
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+        // The rim: a loose pupil bounces off it rather than leaving the eye.
+        var d = Math.sqrt(e.x * e.x + e.y * e.y);
+        if (d > 1) {
+            var nx = e.x / d, ny = e.y / d, vn = e.vx * nx + e.vy * ny;
+            e.x = nx; e.y = ny;
+            if (vn > 0) { e.vx -= 1.6 * vn * nx; e.vy -= 1.6 * vn * ny; }
         }
     }
 
@@ -4444,6 +4447,7 @@
         B.ndc = new THREE.Vector2();
         B.ready = true;
         setSelected(C.DEFAULT_CLUB);
+        if (PAL.id) buildCaddie();
         return B.rig;
     }
 
@@ -4545,6 +4549,80 @@
         if (B.bob && k < 0.01) B.clubRig.rotateZ(B.bob * 0.045 * B.side);
         follow(B.clubLights, B.clubRig);
     }
+
+    /* ── the caddie companion (critter.js) ──────────────────────────────
+
+       The Pro Shop's animal (balls.js → CADDIES), stood beside the shut bag on
+       the side nearer the middle: on the bag's layer, in its light and as far
+       forward in the depth range. Built when one is worn and thrown away when
+       it is not, so a player with none, which is the default, pays nothing.
+       It is not part of the bag's box (`screenBox`): the swing pad does not
+       move for it. */
+    var PAL = { it: null, id: null, say: null, box: null, ball: null, seat: null, up: 0 };
+    var PAL_OUT = 0.285, PAL_UP = 0.435;       // from the bag's foot, in its metres
+    function setCaddie(id) {
+        id = id || null;
+        if (PAL.id === id && (PAL.it || !id)) return;
+        PAL.id = id;
+        if (PAL.it) { PAL.it.root.parent.remove(PAL.it.root); PAL.it.dispose(); PAL.it = null; }
+        if (id && B.ready) buildCaddie();
+    }
+    function buildCaddie() {
+        var it = PAL.it = G3.critter.make(PAL.id);
+        it.root.traverse(function (o) { o.layers.set(LAYER); });
+        inFront(it.root);
+        it.onSay = function (what) { if (PAL.say) PAL.say(what); };
+        it.root.visible = false;
+        B.rig.parent.add(it.root);
+    }
+    function placeCaddie(dt, camera, aspect) {
+        var it = PAL.it;
+        if (!it) return;
+        var k = B.open01, on = B.rig.visible && k < 0.6;
+        it.root.visible = on;
+        PAL.box = null;
+        if (!on) return;
+        var at = bagSpot(camera, aspect), depth = B.cornerDepth || 1, S = BAG_SCALE;
+        var t = Math.tan((camera.fov || 52) * Math.PI / 360) * BAG_DEPTH;
+        /* On a phone the stroke card stands across the foot of the screen, bag
+           and all, just when there is something to have an opinion about. So
+           it hops up and sits on the card, back over the bag, and down again
+           when the card goes. */
+        var seat = PAL.seat, over = seat && Math.abs(at.x) / (t * aspect) < 1 &&
+            seat.left < (at.x - B.side * PAL_OUT * S) / (t * aspect) && seat.right > (at.x - B.side * PAL_OUT * S) / (t * aspect);
+        if (over) PAL.top = seat.top;
+        PAL.up = Math.max(0, Math.min(1, PAL.up + (over ? dt : -dt) / 0.35));
+        var up = PAL.up * PAL.up * (3 - 2 * PAL.up);
+        var x = at.x - B.side * PAL_OUT * S * (1 - 0.6 * up);
+        // Up with the bag when the controls push it up, its feet never under the
+        // edge of the screen, and down out of the way as the clubs come out.
+        var y = Math.max(at.y - (B.lift || 0) * 0.16 * S + PAL_UP * S, -t + 0.012);
+        if (up) y = Math.max(y, y + (PAL.top * t - y) * up + 0.05 * Math.sin(Math.PI * up));
+        y -= k * 0.5;
+        put(it.root, camera, x * depth, y * depth, at.z * depth, S * depth, -Math.atan2(x, BAG_DEPTH) - 0.16 * B.side, 0.06);
+        it.side = -B.side > 0 ? 1 : -1;
+        var hw = 0.13 * S, hh = G3.critter.TALL * S;
+        PAL.box = { x0: (x - hw) / (t * aspect), x1: (x + hw) / (t * aspect), y0: y / t, y1: (y + hh) / t };
+        if (PAL.ball) {
+            _head.copy(PAL.ball).project(camera);
+            var behind = _head.z > 1, dx = (behind ? 0 : _head.x) - (PAL.box.x0 + PAL.box.x1) / 2, dy = (behind ? 1 : _head.y) - PAL.box.y1, d = Math.max(0.35, Math.hypot(dx * aspect, dy));
+            it.look = { x: Math.max(-1, Math.min(1, dx * aspect / d)), y: Math.max(-1, Math.min(1, dy / d)) };
+        } else it.look = null;
+        it.tense = AD.mode === 'pull' ? Math.min(1, Math.abs(AD.want)) : 0;
+        it.tick(dt);
+    }
+    var caddie = {
+        // A ball on its way, to be watched, or null.
+        watch: function (ball) { PAL.ball = ball || null; },
+        // What stands across the foot of the screen, { left, right, top } in -1..1, or null.
+        seat: function (box) { PAL.seat = box || null; },
+        // What it thinks of that: an act (critter.js → ACTS).
+        react: function (act) { if (PAL.it) PAL.it.play(act); },
+        // Is this point of the screen (-1..1) on it? A tap there is a poke.
+        hit: function (nx, ny) { var b = PAL.box; return !!(PAL.it && b && !B.expanded && nx >= b.x0 && nx <= b.x1 && ny >= b.y0 && ny <= b.y1); },
+        onSay: function (fn) { PAL.say = fn; },
+        state: PAL
+    };
 
     // A point given in the camera's own frame, written into `out` in the world's.
     function atCamera(out, camera, x, y, z) {
@@ -4731,6 +4809,7 @@
         glowTick(dt);
         eyeTick(dt);
         fineShells(B.expanded || B.open01 > 0.002);
+        placeCaddie(dt, camera, aspect);
         if (B.settled && !B.expanded) { place(camera, aspect); return; }
 
         var moved = 0;
@@ -5995,6 +6074,22 @@
         };
     }
 
+    // A caddie companion, for the Caddies shelf: the same animal, going through what it does.
+    function showCaddie(id) {
+        var it = G3.critter.make(id), t = 0, n = 0, list = ['joy', 'idle', 'bad', 'ace', 'splash', 'meh'];
+        it.still = false;
+        return {
+            group: it.root,
+            id: id,
+            poke: function () { it.play(list[n++ % list.length]); t = 0; },
+            tick: function (dt) {
+                if (!it.act && (t += dt) > 1.6) { it.play(list[n++ % list.length]); t = 0; }
+                it.tick(dt);
+            },
+            dispose: it.dispose
+        };
+    }
+
     /* Materials only. The geometry may be the file's shared cache (a
        driver's shell is built once and worn by every driver), and the
        textures certainly are; disposing either would pull them out from
@@ -6010,9 +6105,13 @@
         setSkin: setSkin,
         setOutfit: setOutfit,
         setBody: setBody,
+        setCaddie: setCaddie,
+        caddie: caddie,
+        loose: loose,
         showClub: showClub,
         showBag: showBag,
         showGolfer: showGolfer,
+        showCaddie: showCaddie,
         studioEnv: studioEnv,
         PRINTS: Object.keys(PRINTS),
         setFinish: setFinish,

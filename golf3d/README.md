@@ -100,6 +100,7 @@ them.
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
 | `js/bag.js` | The club picker: a modelled bag that rides in front of the camera, holding whichever clubs this hole hands out. |
 | `js/golfer.js` | The golfer holding the club at the ball on the real courses: the model and its one pose function. Loaded before `bag.js`, which places it. |
+| `js/critter.js` | The caddie companions: three animals with googly eyes, how each is built and what it does about a shot. Loaded before `bag.js`, which places the one that is hired ("The Pro Shop", Caddies). |
 | `js/debug.js` | The course inspector — `?debug=1`, or <kbd>G</kbd>. The tool for building a hole. |
 | `js/game.js` | Loop, input, and what a shot means. |
 | `js/custom.js` | The hole the editor is playtesting, read out of `localStorage` and filed as a one-hole course. Does nothing unless the URL asks for `?course=custom`. |
@@ -9845,19 +9846,19 @@ the draw, stored as the ones excluded so that an empty value is every kind and
 a new group of courses arrives ticked rather than hidden. All these writes are wrapped — a browser with storage
 disabled should cost you your records, not your round.
 
-## The Pro Shop: balls, club finishes, bags, outfits, celebrations, trails and what they cost
+## The Pro Shop: balls, club finishes, bags, outfits, celebrations, trails, caddies and what they cost
 
-Six shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
+Seven shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
 finished round's card). `js/balls.js` is the catalog — `BALLS`,
-`CLUB_FINISHES`, `BAG_SKINS`, `CELEBRATIONS`, `TRAILS`, `OUTFITS`, `TIERS` and `LOCKS` —
+`CLUB_FINISHES`, `BAG_SKINS`, `CELEBRATIONS`, `TRAILS`, `OUTFITS`, `CADDIES`, `TIERS` and `LOCKS` —
 and `js/scoring.js` owns the rules: `availableStars` is stars earned minus
 stars spent, every purchase lives in `save.balls`, and what is worn is one
-slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`).
+slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`; `slotOf`).
 
 - **One picture, one button, no scrolling** (the owner, on watching somebody
   use it: "How to buy and equip something. Too many buttons and up and down.
   Perhaps we can have only one precis of the different stuff so you swipe and
-  move between options"). The shop is one screen on a phone: six tabs, one
+  move between options"). The shop is one screen on a phone: seven tabs, one
   large picture, a rail, the words, and one button that says what it does
   (`Buy for ★ 5`, `Use this ball`, `✓ In use`, or what is missing). A swipe on
   the picture goes to the next item (`game.js → wireShop`, `stepShop`), as do
@@ -9883,6 +9884,25 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   `EXTRAS` or `PRINTS` entry only if it needs one. Keep it under 20,000
   vertices, look at it mid-swing, and keep a hat above the brows: the eyes are
   the character.
+- **Caddies** (the owner: "Caddie companion. Make it expensive to buy and
+  default is to have none. Make it have googley eyes also."). An animal that
+  sits beside the shut bag on every course and reacts to the shots, on
+  `save.caddie`; `cad-none` is free and is what everybody starts with, and then
+  nothing is built. `js/critter.js` is the three of them (in code a *critter*:
+  the *caddie* in game.js and bot.js is the one that plays by itself). Each is
+  one skinned mesh of one material, and what it does is an entry in `ACTS`:
+  numbers for `pose` to ease towards. They share the numbers and not the
+  acts, so each has a character: the frog is delighted by water, the hedgehog
+  cannot bear to look, the goose is not impressed. **The mood is in the
+  eyelids**, which change the shape of the eye. A new one needs a `MAKE`, all
+  seven acts and a `CADDIES` entry; quality over quantity.
+  `game.js → caddieFeels` and `caddieHoled` say what a shot was, `bag.js →
+  placeCaddie` stands it by the bag (it is not in `screenBox`, so the swing pad
+  does not move for it) and, on a phone, on top of the stroke card, which covers
+  the bag just when there is something to react to (`caddieSeat`); a tap on it is a poke. Every one costs more than
+  anything else in the shop (`tests.html`), all are Legend with no ladder and
+  no achievement, and they are outside the 60–80% rule below: with them, all of
+  it may cost up to 90% of the stars.
 - **The economy** (the owner: "reblanace the rewards points"). The old prices
   were set when the game held 456 stars; the real courses took it near 1,200,
   so everything was bought early. One band a tier now, the same on every
@@ -10008,7 +10028,7 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
 - **Achievement locks.** A top-shelf item with `lock` also needs that
   achievement met — counted from the save alone by `scoring.lockProgress`
   (rounds, aces on five different holes, a round under par, every kind of course, eight courses, six
-  World Tour holes, 200 stars, a perfect course). Every shelf's Legend tier has
+  World Tour holes, 200 stars, a perfect course). Every shelf's Legend tier but the caddies' has
   at least one. `buyBall` refuses with reason
   `'achievement'`. Owning an item already is never undone by a lock.
 - **The Achievements screen** (the menu's 🏆 plate, or the cup in the shop's corner)

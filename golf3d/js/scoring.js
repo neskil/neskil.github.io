@@ -173,7 +173,8 @@
             cele: typeof prev.cele === 'string' && prev.cele ? prev.cele : 'cele-classic',
             bag: typeof prev.bag === 'string' && prev.bag ? prev.bag : 'bag-stock',
             trail: typeof prev.trail === 'string' && prev.trail ? prev.trail : 'trail-classic',
-            outfit: typeof prev.outfit === 'string' && prev.outfit ? prev.outfit : 'fit-club'
+            outfit: typeof prev.outfit === 'string' && prev.outfit ? prev.outfit : 'fit-club',
+            caddie: typeof prev.caddie === 'string' && prev.caddie ? prev.caddie : 'cad-none'
         }, id;
         for (id in prev.courses) {
             if (Object.prototype.hasOwnProperty.call(prev.courses, id)) next.courses[id] = prev.courses[id];
@@ -187,6 +188,7 @@
         if (!ownsBall(next, next.bag)) next.bag = 'bag-stock';
         if (!ownsBall(next, next.trail)) next.trail = 'trail-classic';
         if (!ownsBall(next, next.outfit)) next.outfit = 'fit-club';
+        if (!ownsBall(next, next.caddie)) next.caddie = 'cad-none';
         return next;
     }
 
@@ -207,6 +209,7 @@
             if (typeof d.bag === 'string' && ownsBall(s, d.bag)) s.bag = d.bag;
             if (typeof d.trail === 'string' && ownsBall(s, d.trail)) s.trail = d.trail;
             if (typeof d.outfit === 'string' && ownsBall(s, d.outfit)) s.outfit = d.outfit;
+            if (typeof d.caddie === 'string' && ownsBall(s, d.caddie)) s.caddie = d.caddie;
             s.hcp = G3.handicap.clean(d.hcp);
             if (d.courses && typeof d.courses === 'object') {
                 for (var id in d.courses) {
@@ -331,14 +334,14 @@
         return null;
     }
 
-    // The six free items, one per shelf, that every save owns.
+    // The seven free items, one per shelf, that every save owns.
     function isFree(id) {
-        return id === 'tour-white' || id === 'club-stock' || id === 'cele-classic' || id === 'bag-stock' || id === 'trail-classic' || id === 'fit-club';
+        return id === 'tour-white' || id === 'club-stock' || id === 'cele-classic' || id === 'bag-stock' || id === 'trail-classic' || id === 'fit-club' || id === 'cad-none';
     }
 
     // Which slot of the save an item is equipped on.
     function slotOf(b) {
-        return b && (b.kind === 'club' || b.kind === 'cele' || b.kind === 'bag' || b.kind === 'trail' || b.kind === 'outfit') ? b.kind : 'ball';
+        return b && (b.kind === 'club' || b.kind === 'cele' || b.kind === 'bag' || b.kind === 'trail' || b.kind === 'outfit' || b.kind === 'caddie') ? b.kind : 'ball';
     }
 
     function ownsBall(saveData, ballId) {
@@ -461,7 +464,7 @@
     /* ── tiers ──────────────────────────────────────────────────────────
 
        Every shelf (the slot an item is worn on: ball, club, cele, bag, trail,
-       outfit)
+       outfit, caddie)
        climbs the tiers in balls.js (`G3.SHOP_TIERS`). A tier opens once all
        but `G3.SHOP_TIER_SKIP` of the items in the tiers below it on the same
        shelf are owned (v1.330.0, the owner: "There can be some leeway to the
@@ -622,6 +625,13 @@
         return id;
     }
 
+    function equippedCaddie(saveData) {
+        var id = saveData && typeof saveData.caddie === 'string' ? saveData.caddie : 'cad-none';
+        var f = findBall(null, id);
+        if (!ownsBall(saveData, id) || !f || f.kind !== 'caddie') return 'cad-none';
+        return id;
+    }
+
     /* Dev-mode unlocks sit in `freeBalls` rather than `balls`, so unlocking
        cosmetics to test shaders never adds phantom star debt to `spentStars`. */
     function unlockBallFree(prev, ballId, catalog) {
@@ -652,6 +662,7 @@
         if (!ownsBall(next, next.bag)) next.bag = 'bag-stock';
         if (!ownsBall(next, next.trail)) next.trail = 'trail-classic';
         if (!ownsBall(next, next.outfit)) next.outfit = 'fit-club';
+        if (!ownsBall(next, next.caddie)) next.caddie = 'cad-none';
         return { ok: true, save: next };
     }
 
@@ -687,6 +698,7 @@
         equippedBag: equippedBag,
         equippedTrail: equippedTrail,
         equippedOutfit: equippedOutfit,
+        equippedCaddie: equippedCaddie,
         grantSecrets: grantSecrets,
         lockProgress: lockProgress,
         lockStatus: lockStatus,

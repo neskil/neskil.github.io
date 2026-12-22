@@ -8012,6 +8012,7 @@
             // (postfx.js `backdrop`) and the bag lit on its own layer, so the
             // course keeps its light and its water; without it, the scrim.
             G3.bag.setBackdrop(!!R.fx);
+            G3.bag.caddie.watch(world.moving ? world.ball : null);
             G3.bag.update(dt, R.camera, R.camera.aspect, G3.realHole(world.hole));
             // And the club in hand, behind the ball (bag.js `address`).
             var stage = !R.fold.on && !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight';
@@ -8461,7 +8462,7 @@
             }
             return env;
         }
-        var clubs = {}, bagShow = null, subject = 'ball', clubId = 'iron', finish = null, skin = null, person = null, outfit = null;
+        var clubs = {}, bagShow = null, subject = 'ball', clubId = 'iron', finish = null, skin = null, person = null, outfit = null, pal = null, palId = null;
         var fit = { r: 0.1, y: 0.05, k: 2.6 };
         function showSubject(kind) {
             subject = kind;
@@ -8514,6 +8515,17 @@
             mount(person.group);
             // By eye, hats and all: a skinned mesh's box is the pose it was modelled in.
             fit = { r: 1.03, y: 1.01, k: 3.5, pitch: 0.05, drop: 0, tall: true };
+            return true;
+        }
+        // A caddie companion; with nobody (null), the bag by itself.
+        function framePal() {
+            if (!palId) return frameBag();
+            if (pal && pal.id !== palId) { pal.dispose(); pal = null; }
+            if (!pal && G3.bag && G3.bag.showCaddie) pal = G3.bag.showCaddie(palId);
+            if (!pal) return false;
+            mount(pal.group);
+            // Room over its head to jump in.
+            fit = { r: 0.19, y: 0.175, k: 3.9, pitch: 0.10, drop: 0 };
             return true;
         }
         // The camera on the subject, at `k` of its bounding radius, tipped down by `pitch`.
@@ -8574,6 +8586,17 @@
                 cam.updateProjectionMatrix();
                 return true;
             },
+            /* A caddie companion (balls.js → CADDIES), or null for nobody. */
+            setCaddie: function (animal) {
+                if (subject !== 'caddie' || palId !== (animal || null)) { gearY = 0; gearX = 0; }
+                palId = animal || null;
+                if (!framePal()) return false;
+                showSubject('caddie');
+                aimGear(cam.aspect);
+                cam.updateProjectionMatrix();
+                return true;
+            },
+            poke: function () { if (subject === 'caddie' && palId && pal) pal.poke(); },
             get subject() { return subject; },
             get clubId() { return clubId; },
             rotate: function (dx, dy) {
@@ -8602,10 +8625,13 @@
                 if (sized) { sized = false; api.resize(); }
                 if (subject !== 'ball') {
                     if (!dragging) gearY += dt * (subject === 'club' ? 0.35 : 0.5);
-                    spin.rotation.set(0, gearY, 0);
+                    // An animal faces you, and sways to show its sides.
+                    var faces = subject === 'caddie' && palId;
+                    spin.rotation.set(0, faces ? 0.55 * Math.sin(gearY * 1.1) : gearY, 0);
                     gear.rotation.x = gearX;
                     if (subject === 'club' && clubs[clubId]) clubs[clubId].tick(dt);
                     if (subject === 'golfer') person.tick(dt);
+                    if (faces && pal) pal.tick(dt);
                     gl.render(sc, cam);
                     return;
                 }

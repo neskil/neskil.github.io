@@ -1011,6 +1011,36 @@ window.G3 = window.G3 || {};
         }
     ];
 
+    /* Caddies: the seventh shelf (the owner: "Caddie companion. Make it
+       expensive to buy and default is to have none. Make it have googley eyes
+       also."), an animal that sits by the bag and reacts to every shot
+       (critter.js; `animal` is which). Luxuries: each costs more than
+       anything on the other shelves, there is no ladder up to them (all are
+       Legend, with nothing below to own first) and no achievement in the way.
+       Equipped on `save.caddie`. */
+    var CADDIES = [
+        {
+            id: 'cad-none', kind: 'caddie', name: 'Nobody', cost: 0, tier: 1, badge: 'Classic',
+            blurb: 'Just you and the bag. Nobody to carry it, and nobody to see what happened on the last hole.',
+            colors: ['#5d6b4a']
+        },
+        {
+            id: 'cad-frog', kind: 'caddie', name: 'Ripple the Frog', animal: 'frog', cost: 40, tier: 5, badge: 'Water hazard',
+            blurb: 'Grew up in a water hazard and is thrilled every time you visit. Catches flies while you think.',
+            colors: ['#6fb53a', '#e4eeb0', '#f6a5c4']
+        },
+        {
+            id: 'cad-hedgehog', kind: 'caddie', name: 'Divot the Hedgehog', animal: 'hedgehog', cost: 50, tier: 5, badge: 'Rough',
+            blurb: 'Your biggest fan. Cannot bear to look when it goes wrong, and rolls up until it is over.',
+            colors: ['#6d4b33', '#f6e3c6', '#e8432e']
+        },
+        {
+            id: 'cad-goose', kind: 'caddie', name: 'Fore the Goose', animal: 'goose', cost: 65, tier: 5, badge: 'Fairway',
+            blurb: 'Has lived on golf courses all its life and has seen better. Honks when impressed. Mostly stares.',
+            colors: ['#7a6552', '#1b1b1f', '#b93240']
+        }
+    ];
+
     var BY_ID = {};
     for (var i = 0; i < BALLS.length; i++) BY_ID[BALLS[i].id] = BALLS[i];
 
@@ -1048,6 +1078,12 @@ window.G3 = window.G3 || {};
         return (id && FIT_BY_ID[id]) ? FIT_BY_ID[id] : OUTFITS[0];
     }
 
+    var CADDIE_BY_ID = {};
+    for (i = 0; i < CADDIES.length; i++) CADDIE_BY_ID[CADDIES[i].id] = CADDIES[i];
+    function caddieById(id) {
+        return (id && CADDIE_BY_ID[id]) ? CADDIE_BY_ID[id] : CADDIES[0];
+    }
+
     G3.BALLS = BALLS;
     G3.ballById = ballById;
     G3.CLUB_FINISHES = CLUB_FINISHES;
@@ -1061,7 +1097,9 @@ window.G3 = window.G3 || {};
     G3.trailById = trailById;
     G3.OUTFITS = OUTFITS;
     G3.outfitById = outfitById;
-    G3.SHOP_ITEMS = BALLS.concat(CLUB_FINISHES, CELEBRATIONS, BAG_SKINS, TRAILS, OUTFITS);
+    G3.CADDIES = CADDIES;
+    G3.caddieById = caddieById;
+    G3.SHOP_ITEMS = BALLS.concat(CLUB_FINISHES, CELEBRATIONS, BAG_SKINS, TRAILS, OUTFITS, CADDIES);
     G3.SHOP_WAS = WAS;
     G3.SHOP_LOCKS = LOCKS;
     G3.SHOP_TIERS = TIERS;
