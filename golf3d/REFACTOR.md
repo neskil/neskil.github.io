@@ -20,7 +20,7 @@ current architecture.
   plan or game, and handle a failed download or a late response. Add a test
   that uses the loading order from the game. The main logic suite preloads
   the ground and misses this failure.
-- [ ] **Bunker generation.** Stop sampling a candidate depth once a point
+- [x] **Bunker generation.** Stop sampling a candidate depth once a point
   exceeds the slope limit. Compare the resulting pits, terrain and surface
   query counts on identical inputs. Check a real course as well.
 - [ ] **Long courses.** Extend the existing lazy course builder to the nine
@@ -70,3 +70,13 @@ in headless Chromium. Median time across three runs went from 1,878 ms to
 112 ms when nine courses were deferred. Opening Ashdown then took about
 543 ms. This shifts work to first use. Measure the current branch again
 before drawing conclusions about launch time or phone frame rate.
+
+### Bunker generation
+
+Compared with 2300c5c3 in Node 24, calls to the exported `surfaceUnder`
+during course initialization fell from 358,720 to 68,204 with the same
+20 courses built. Building Sveg separately used 14,849 calls, down from
+175,680. Hashes of serialized hole data matched for the nine long courses
+and Sveg (63 holes, skipping repeated references and private cache fields).
+`check-holes.mjs parkland:2 sveg:2` passed. Counts measure terrain work,
+not frames per second.

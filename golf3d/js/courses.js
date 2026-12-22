@@ -3304,11 +3304,11 @@
                 return a < x1 && c > x0 && p.z < z1 && p.z + p.d > z0;
             });
         }
-        // Steepest point of the finished ground anywhere in the pit, as a
-        // share of what the surface there holds.
-        function steep(hs) {
-            var worst = 0;
-            hs.forEach(function (q) {
+        // A single sample over the limit rejects this depth. Keep the same
+        // sample points and order for every candidate that passes.
+        function holdsSlope(hs) {
+            for (var i = 0; i < hs.length; i++) {
+                var q = hs[i];
                 for (var k = 0; k < 32; k++) {
                     for (var t = 0.1; t <= 1.001; t += 0.1) {
                         var x = q.cx + Math.cos(k / 32 * Math.PI * 2) * q.r * t;
@@ -3323,12 +3323,13 @@
                         // already too steep to dig fourteen bunkers of
                         // eighteen into (the owner, v1.423.0: "they don't have
                         // the proper depth yet").
-                        worst = Math.max(worst, P.slopeAt(s.pad, x, z) / (s.pad.kind === 'sand' ? PIT.face *
-                            P.holdOf('sand', h) / C.HOLD.sand : 0.88 * P.holdOf(s.pad.kind, h)));
+                        var limit = s.pad.kind === 'sand' ? PIT.face *
+                            P.holdOf('sand', h) / C.HOLD.sand : 0.88 * P.holdOf(s.pad.kind, h);
+                        if (!(P.slopeAt(s.pad, x, z) / limit <= 0.9)) return false;
                     }
                 }
-            });
-            return worst;
+            }
+            return true;
         }
         var dug = 0;
         bunkers.forEach(function (b) {
@@ -3349,7 +3350,7 @@
             for (var tries = 0; tries < 16 && depth >= least; tries++, depth *= 0.88) {
                 hs.forEach(function (q) { q.a = -depth / unit; q.pit = true; });
                 mine.forEach(function (p) { p.bumps = (p.bumps || []).concat(hs); });
-                if (steep(hs) <= 0.9) {
+                if (holdsSlope(hs)) {
                     dug++;
                     b.pitM = Math.max(0, hs[0].r + Math.hypot(hs.mid.x - bx, hs.mid.z - bz) - Math.min(b.rx, b.rz));
                     b.pit = { x: hs.mid.x, z: hs.mid.z, depth: depth };
