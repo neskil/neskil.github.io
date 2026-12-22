@@ -1784,14 +1784,16 @@
     }
 
     /* The drag, drawn: a thumb's path from the press, down, and back up —
-       straight, bowed right (draw) or left (fade), stopped short (spin). */
+       straight, bowed right (draw) or left (fade), stopped short (spin),
+       started below the line (low). */
     function dragPic(id) {
         var up = 'M30 18 L30 70', back = 'M30 70 L30 12', note = '';
         if (id === 'draw') back = 'M30 70 Q48 41 30 12';
         else if (id === 'fade') back = 'M30 70 Q12 41 30 12';
         else if (id === 'spin') { back = 'M30 70 L30 30'; note = '<circle cx="30" cy="30" r="3.5" class="stop"/>'; }
         else if (id === 'bomb') up = 'M30 18 L30 86';
-        var low = id === 'bomb' ? 86 : 70;
+        else if (id === 'low') up = 'M30 31 L30 83';        // pressed a quarter of a pull below the line
+        var low = id === 'bomb' ? 86 : id === 'low' ? 83 : 70, press = id === 'low' ? 31 : 18;
         back = back.replace('M30 70', 'M30 ' + low);
         /* A thumb plays the drag over and over (the owner: "would be cool if
            they were animated"): down the pull at an even pace, a beat at the
@@ -1801,7 +1803,7 @@
            length so the two speeds come out right; a curve is counted a
            tenth longer than its chord. */
         var top = +back.split(' ').pop();
-        var pull = low - 18, swipe = (low - top) * (back.indexOf('Q') >= 0 ? 1.1 : 1);
+        var pull = low - press, swipe = (low - top) * (back.indexOf('Q') >= 0 ? 1.1 : 1);
         var f = (pull / (pull + swipe)).toFixed(3);
         var motion = up + ' ' + back.replace(/^M\S+ \S+ /, '');
         var thumb = '<circle r="5" class="thumb"><animateMotion dur="2.6s" repeatCount="indefinite" calcMode="linear"' +
@@ -1812,7 +1814,7 @@
             (id === 'bomb' ? '<line x1="14" y1="70" x2="46" y2="70" class="line"/>' : '') +
             '<path d="' + up + '" class="down"/>' +
             '<path d="' + back + '" class="upw"/>' +
-            '<circle cx="30" cy="18" r="4" class="press"/>' + note + thumb + '</svg>';
+            '<circle cx="30" cy="' + press + '" r="4" class="press"/>' + note + thumb + '</svg>';
     }
 
     /* ── the swing gate ─────────────────────────────────────────────────────
@@ -1909,15 +1911,14 @@
 
     /* On the range, the shot being practised sets the shape there is no
        longer a picker for (the owner: "the topped shot doesn't exist"). The
-       low punch is the ball played back in the stance: topped, on any
-       swing. On the meter, which has no bow and no let-go, the draw, the
-       fade and the spinner are set the same way; on the touch swing those
-       three are swung, so only the punch is. */
+       meter has no bow, no let-go and nowhere to start low, so the draw, the
+       fade, the spinner and the low shot are set for it; on the touch swing
+       all four are swung. */
     var DRILL_SHAPE = { low: 'topped', draw: 'draw', fade: 'fade', spin: 'backspin' };
     function drillShape() {
         if (!state || !state.course || !state.course.isRange || !lm.drill) return null;
         var want = DRILL_SHAPE[lm.drill];
-        if (!want || (want !== 'topped' && styleLive() === 'swipe')) return null;
+        if (!want || styleLive() === 'swipe') return null;
         return (state.club.shapes || []).indexOf(want) >= 0 ? want : null;
     }
 
@@ -3291,14 +3292,15 @@
         $('swipe').classList.remove('demoing');
         $('coach').classList.remove('coach-aside');
     }
-    // `kind`: 'bow' comes back up round a curve, 'spin' lets go early.
+    // `kind`: 'bow' comes back up round a curve, 'spin' lets go early, 'low' starts lower.
     function playSwingDemo(kind) {
         var lane = $('swipe'), el = $('swipe-demo'), thumb = $('sd-thumb'), say = $('sd-say');
         stopSwingDemo();
         if (!el || lane.hidden || !lane.offsetWidth || swipe) return false;
         var r = lane.getBoundingClientRect();
-        var x = r.width / 2, y0 = SCALE_TOP + 6;
-        var low = Math.min(r.height - 10, SCALE_TOP + swipeLength() * SW.markAt() * 0.8);
+        var full = swipeLength() * SW.markAt(), under = kind === 'low' ? full * 0.25 : 0;
+        var x = r.width / 2, y0 = SCALE_TOP + 6 + under;
+        var low = Math.min(r.height - 10, SCALE_TOP + full * 0.8 + under);
         var end = Math.max(-26, SCALE_TOP - 34);
         // Tempo: slow back, about two and a half times quicker through.
         var down = 950, hold = 220, up = Math.round(down / 2.5 * (low - end) / Math.max(1, low - y0));
@@ -3331,7 +3333,7 @@
         }
         for (var k = 0; k < laps; k++) {
             var s0 = k * one;
-            line('1 · Press', s0);
+            line(under ? '1 · Press lower' : '1 · Press', s0);
             line('2 · Pull straight down', s0 + lead);
             line(bowed ? '3 · Curve out on the way up' : early ? '3 · Snap up and let go early' : '3 · Snap straight back up, 2–3× quicker', s0 + lead + down + hold);
         }
