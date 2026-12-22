@@ -360,6 +360,37 @@ adds it to the coarse field and draws tiles that carry any of it at its
 spacing. It recovers 0.05–0.09 m rms near play on the first five clubs and
 costs 16–31 KB gzipped a club (mostly zeros).
 
+### Scenery: paths, rails, buildings, stone tees
+
+The owner, with ten photos from Landeryd as inspiration: "the most bang for
+the buck to give more life to the 3d scene", without cluttering it or killing
+performance. A recipe with `scenery: true` (or `{ stoneTees: [holes] }`) gets
+it, and `tools/bake-scenery.mjs <id>` writes only that part of a baked club:
+
+```sh
+node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
+```
+
+- **What is baked** is OSM's paths, roads, railway, buildings and farm fields,
+  plus what the script holds itself: paths traced off the aerial (`TRACED`)
+  and loose stonework (`STONES`).
+- **Paths and fields are paint, not meshes.** They sit in the two spare
+  channels of the fairway map the turf already reads (B is where, A is
+  asphalt, gravel or field), so they cost no draw call and no texture read.
+  A ball on a path still plays as rough.
+- **The rest is one merged mesh per kind** (`js/scenery.js`), and nothing low
+  casts a shadow. Bushes grow only at tree trunks within 17 units of the hole
+  being played. On three holes it came to 6 to 9 draw calls and 1 to 3% more
+  triangles, trees included.
+- **A stone tee is raised for real** (0.16 units, 0.9 m) in `courses.js`, or
+  there is no wall to see: the laser levels a tee with its surroundings.
+  Classic 17's is in the owner's photo. Masters 8 and 11 are picks.
+- `courses.js` must not need `scenery.js`: `tests.html` does not load it.
+- **Tree crowns** (`fullCrown` in a theme) reach lower, as park oaks do. Below
+  about a quarter of the height the camera behind a tee sits in the leaves.
+- The owner's photos show people. They stay out of the repo, and their GPS
+  fields were blank: match a photo by its capture time and the aerial.
+
 ### A club OSM has not mapped: trace it from the club's course guide
 
 Äppelgårdens GK (started v1.411.3, not baked yet) is the first. OSM has its
@@ -527,9 +558,11 @@ off on one hole and six on the next, always the same way within a hole.
    ordinary sand has to be read by eye.
 3. Look at every tee in a close-up. A line often starts beside the mat, not on
    it: `photo.tee`. Pick the lines whose lengths match the card's yellow tee.
-4. `photo.skip` drops a way the photo has not got.
+4. `photo.skip` drops a way the photo has not got. `photo.lane: { 18: 90 }` keeps
+   the first 90 m of 18's line free of trees, for a tee cut into a wood.
 
-`trace-kit/mosaic.py <club>` fetches the photo and `trace-kit/photo-check.py
+`trace-kit/mosaic.py <club>` fetches the photo (`--year` an older one, for a
+course that has closed) and `trace-kit/photo-check.py
 <club> <club> ov green tee trees sand` does steps 1 to 3: the overlays, and
 the sand offset hole by hole, white sand or ordinary. A club that is off by
 the same amount everywhere needs only `shift.all` (Vreta Kloster, 1.9 m). Run
@@ -545,7 +578,8 @@ level tiles, `rivers`), centres areas on their middle, and spends the tree
 budget outwards from the holes instead of on the tallest wood.
 `G3.reliefGrid` scales the ground by the relief setting, so any absolute height
 in a club file has to be scaled with it: the river first came out buried.
-caddee.se has a card and a drawing of every hole for every Swedish club, and
+caddee.se/klubb/<name>-golfklubb (the names are on /karta; the lengths of
+every tee are in the page's `__NEXT_DATA__`) has a card and a drawing of every hole for every Swedish club, and
 the cloud environment reaches it. The drawings are Caddee's: look, never copy.
 
 **The ground model is the laser ground, already made** (checked
@@ -946,8 +980,9 @@ line from each tee; the recipe takes the yellow ones. Laser 21c011
 - 18's tee stands under trees and cannot be seen in the photo; it is OSM's.
 - Bot with hands, 8 rounds: 44.6 out and 45.3 in. 10 is the hard one (6.0): a
   dogleg over the pond that takes three shots at bogey length.
-- Not in: the waterfall on 7, the stone walls round the ponds, the buildings,
-  the railway east of 6 and 13. Classic's holes are rough in between.
+- The railway east of 6 and 13 has a railcar pass about every two minutes.
+- Not in: the waterfall on 7, the stone walls round the ponds. Classic's holes
+  are rough in between.
 
 ## Landeryds GK, Classic (quality 2)
 
@@ -983,7 +1018,20 @@ OSM sits 2 to 3 m north of the photo all over, 5 m on the fourteenth.
   700 KB. The canal's line through it left the grid and came back, and used to
   be drawn straight across the course.
 - 18's tee is on the spit between the ponds, 50 m short of the card.
-- The public road through the course and the village are not in.
+- The road and the village come from OSM (section 8, "Scenery").
+
+## Båstads GK, Gamla banan (quality 2)
+
+Boarp, on the ridge west of Båstad (56.428, 12.788), par 72. OSM has nearly
+all of it. Laser 25a011 (2025-03-22), photo 2026-04-23.
+
+- Built against the card (yellow, metres): 446/443, 276/277, 334/332, 118/127, 297/299, 357/358, 344/348, 357/356, 366/372, 281/281, 150/153, 492/491, 469/470, 154/159, 373/369, 342/328, 144/142, 514/518.
+- Each hole has its own shift off its sand, up to 4 m; after it the sand lies
+  within about a metre. Eight tees were moved onto the mat the card means:
+  OSM's lines for 1, 2 and 18 started 40, 80 and 50 m too far on.
+- OSM has 2's fairway as a tee. That and two bunkers are traced
+  (`trace-kit/bastad`).
+- Not in: the mill by 12's green, the road over 1, 2 and 3, the stone walls.
 
 ## Falsterbo GK (quality 2)
 
@@ -996,11 +1044,12 @@ Laser 25a001 (2025-02-16), photo 2026-04-22.
 - OSM sits 1.1 m east and 1.3 m north of the photo everywhere; the sand now
   comes out within about a metre on every hole. 9's tee was on a mound beside it.
 - The public road crosses 1, 9, 10 and 13, so their fairways break there.
-- Tee lengths are OSM's and not checked against the card.
+- Tees against Caddee's card (its 62 tee): within 13 m, but 16 is 356/385.
+  OSM's line for 12 started 60 m behind the card's longest tee, and is moved.
 - Not in: the lighthouse and its wood's buildings, the road, the reed marsh
   (it plays as rough), the heather on 14 and 18.
-- Bot with hands, 5 rounds: 12 and 13 are the hard ones, two over (465 m par 4,
-  and a par 5 round the wood).
+- Bot with hands, 5 rounds: 12 and 13 are the hard ones, two over (measured
+  with 12 at 465 m, before its tee was moved).
 
 ## Vreta Kloster GK (quality 2)
 

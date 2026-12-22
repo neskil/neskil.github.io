@@ -1,5 +1,6 @@
 # Loft Links — open work, in order of impact
 
+For engineering work see the [refactoring plan and progress log](REFACTOR.md).
 What is worth doing next and why, ordered by how much of it a player would
 notice. Same job as [`car/PLAN.md`](../car/PLAN.md) does for the cost
 calculator: a place for the ideas that came up while working on something else,
@@ -229,7 +230,7 @@ first:
 | Course | Today | What the photo should settle |
 | --- | --- | --- |
 | Äppelgårdens GK | 1, traced from the 2019 guide | greens, bunkers and fairways as they were before the disc golf (take the newest flight from before 2025 if the 2026 one shows the course grown over) |
-| Båstad Gamla | 1, OSM | OSM's greens and bunkers against the photo; fairway edges |
+| Båstad Gamla | 2 | done: lined up with the 2026-04-23 photo, tees by the card. The mill, road and stone walls are still missing |
 | Falsterbo | 2 | done: lined up with the 2026-04-22 photo, all fairways traced. The lighthouse, road and reed marsh are still missing |
 | Halmstad Norra | 1, OSM | the same |
 | Tyresö Front and Back 9 | 2 | done: everything retraced off the 2025-05-31 flight |
