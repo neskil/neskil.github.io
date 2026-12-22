@@ -33,7 +33,15 @@ your task. Don’t start a second copy of the refactor.
   water near the tee-to-cup line and updates `envAt` for `js/shaders.js`.
   Keep the per-hole refresh, mirrored ponds and Landeryd timber edges.
   The six cube faces grew from 128 to 256 pixels per side. That quadruples
-  the pixel count. The effect on first-frame time is still unmeasured.
+  the pixel count; see [Pond reflections](#pond-reflections-v14620) for what
+  that costs. The effect on a phone's first frame is still unmeasured.
+- **Pond and scenery hand-off (v1.461.0 and v1.462.0)** — Every water material
+  holds the one `R.waterEnvAt` vector, which `bakeWaterEnv` writes in place:
+  keep that object, never replace it, or retained water mirrors the last
+  hole's surroundings. `raw.pondY` and `raw.scenery.edging` are matched to
+  `raw.ponds` by index, so that list must not be sorted or filtered.
+  `scenery.build` runs per hole: it empties its fountain list, then adds the
+  ones near the new hole. Anyone retaining scenery has to keep that list too.
 - **Courses and transitions** — `js/courses.js` shares pad and water arrays
   across real holes. Cloning them defeats reuse. When changing shared data,
   check Sveg and Landeryd 1 → 2 and a club switch for stale geometry.
@@ -244,3 +252,27 @@ the water clock, reflection refresh request, quality toggle, reed registration
 and disposal after switching to Sveg. The harness skipped the full scene
 draw and cubemap render. On Sveg, changing weather released the old ditch.
 The shader suite now checks reuse and animation on Sveg 1 → 2.
+
+### Pond reflections (v1.462.0)
+
+**Software rendering only** (headless Chromium, SwiftShader, 390 × 700,
+Landeryd 1, clear). One full capture of the six faces, ended by a pixel read,
+from the same spot, two runs each:
+
+| Face size | First run | Second run |
+| --- | ---: | ---: |
+| 128 | 2,602 ms (cold, discard) | 654 ms |
+| 256 | 759 ms | 732 ms |
+
+So the larger faces cost about 80 ms of some 730 here; most of the capture is
+drawing the scene six times. If it has to be cheaper on a phone, draw less in
+it (or fewer faces a frame) before giving up face size, which is what keeps the
+trees in the water readable. A GPU may split this differently.
+
+`scenery.build` with the edges, stones and fountains took 42–57 ms a hole on
+Landeryd 1 to 3 (23,000 to 54,000 triangles, 17 to 19 meshes).
+
+On Landeryd 1 → 2 through `buildHole` and `frame`, all three water materials
+were kept, the capture ran again, and `envAt` moved from the pond by 1 to the
+one by 2's green on every material. This skips the score banner, so it says
+nothing about the pause a player sees.
