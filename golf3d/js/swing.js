@@ -297,16 +297,60 @@
             : 2 * out.power * Math.sin(out.loft) / (grav || C.GRAVITY);
         if (!dir || !(t > 0)) return out;
         var sacc = C.SPIN_ACCEL;
-        var spin = Math.min(S.SPIN_MAX, S.TURN / (sacc * t));
+        /* A course may ask for more bend (`hole.curl`, Hoodoo Bend). The miss
+           is divided by the same number, so a bad strike is as many degrees
+           out there as it is anywhere. */
+        var curl = (hole && hole.curl) || 1;
+        var spin = Math.min(S.SPIN_MAX, S.TURN * curl / (sacc * t));
         // The start line is set for the shape that was asked for; what the
         // strike delivers is the bend. Early is left, as every miss is: it
         // over-turns a draw into a hook and stops a fade turning at all. Late
         // is right: the draw hangs out on its start line, the fade slices.
         out.bend = -dir * spin * sacc * t / 2;
         out.yaw += out.bend;
-        out.spin += dir * spin * Math.max(0, 1 - dir * off * S.MISS_TURN);
+        out.spin += dir * spin * Math.max(0, 1 - dir * off * S.MISS_TURN / curl);
         if (dir < 0) out.bite = Math.min(0.95, out.bite + S.FADE_BITE * (1 - Math.abs(off)));
         return out;
+    }
+
+    /* ── a hole's trick shot (Hoodoo Bend, courses.js `trick`) ────────────
+
+       The leg of it that is played from where the ball lies, or null: a hole
+       names its shots one by one, each with the ground it is played from. */
+    function trickLeg(hole, ball) {
+        var legs = (hole && hole.trick) || [], i, f, dx, dz;
+        for (i = 0; i < legs.length; i++) {
+            f = legs[i].from; dx = ball.x - f.x; dz = ball.z - f.z;
+            if (dx * dx + dz * dz <= f.r * f.r) return legs[i];
+        }
+        return null;
+    }
+
+    /* The flight that shot takes from here, struck clean, up to where it
+       first comes down: whichever of the leg's clubs, and how much of it,
+       lands nearest where the shot is meant to. A shot off a slab (shape
+       'straight') is aimed at the slab and judged by where it lands after. */
+    function trickPath(hole, ball, leg, name) {
+        var P = G3.physics, yaw = Math.atan2(leg.at.x - ball.x, leg.at.z - ball.z);
+        var goal = name === 'straight' ? leg.land : leg.at, best = null;
+        C.CLUBS.forEach(function (club) {
+            if (leg.clubs.indexOf(club.id) < 0) return;
+            for (var f = 1; f > 0.74; f -= 0.05) {
+                var w = P.createWorld(hole, { x: ball.x, z: ball.z }, 0), pts = [], i, ev, dx, dz, d;
+                var s = shape({ yaw: yaw, power: club.power * f, spin: 0 }, name, club.loft, club.bite, P.gravityOf(hole), 0, hole, f);
+                if (!P.launch(w, s.yaw, s.power, s.loft, s.bite)) continue;
+                w.spin = s.spin;
+                for (i = 0; i < 400; i++) {
+                    pts.push({ x: w.ball.x, y: w.ball.y, z: w.ball.z });
+                    ev = P.advance(w, C.SIM_DT, {});
+                    if (ev.land || ev.splash || ev.out || !w.moving) break;
+                }
+                pts.push({ x: w.ball.x, y: w.ball.y, z: w.ball.z });
+                dx = w.ball.x - goal.x; dz = w.ball.z - goal.z; d = Math.sqrt(dx * dx + dz * dz);
+                if (!best || d < best.miss - 0.2) best = { miss: d, club: club, frac: f, pts: pts };
+            }
+        });
+        return best;
     }
 
     /* ── the touch swing ──────────────────────────────────────────────────
@@ -1219,6 +1263,8 @@
         swipeSpin: swipeSpin,
         swipeMult: swipeMult,
         SHAPES: SHAPES,
+        trickLeg: trickLeg,
+        trickPath: trickPath,
         bendOf: bendOf,
         armsShape: armsShape,
         shapeOver: shapeOver,

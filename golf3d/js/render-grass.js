@@ -716,6 +716,9 @@
                 rail: theme.glow ? glow(paint(theme.rail), theme.rail) : paint(theme.rail),
                 blade: paint(0xd8523f),
                 gate: paint(0xe0a13a),
+                // The split face a ball is played off (Hoodoo Bend → Off the
+                // Wall): paler than any bed of the rock, as it is the target.
+                slab: paint(0xf3e3c8),
                 // A bumper is meant to be aimed at, so it is the one thing on a
                 // hole painted a colour nothing else on it wears.
                 bumper: paint(0xf0409a),

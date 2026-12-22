@@ -621,6 +621,10 @@
                                                             (hole.cup.z - ball.z) * (hole.cup.z - ball.z)));
             var ahead = P.surfaceTop(hole, ball.x + Math.sin(yaw) * reach,
                                            ball.z + Math.cos(yaw) * reach);
+            /* Nor is a spire on a trick hole (Hoodoo Bend): sixteen ahead of
+               the tee is the rock the shot goes round, twelve units up, and
+               the seat looked at that with the ball under the frame. */
+            if (ahead && hole.trick && ahead.pad && ahead.pad.oob) ahead = null;
             var rise = ahead ? Math.max(0, ahead.y - ball.y) : 0;
             /* …and on a long hole, far from the green, it looks down the
                line rather than at the ball, from a little lower (the owner,

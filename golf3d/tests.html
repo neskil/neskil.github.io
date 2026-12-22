@@ -1376,8 +1376,8 @@
 
         section('Course data');
         (function () {
-            assert('thirty-five courses', G3.COURSES.length === 35);
-            assert('243 holes in total', ALL.length === 243);
+            assert('thirty-six courses', G3.COURSES.length === 36);
+            assert('249 holes in total', ALL.length === 249);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -5884,6 +5884,86 @@
                 assert('a mistimed shape is pushed or pulled like any miss',
                     !g.perfect && missed.yaw !== 0);
             })();
+        })();
+
+        /* Hoodoo Bend: every hole is built round a shot that is not a straight
+           one. The shot, struck clean, has to come down where the hole says it
+           does, and the straight ball has to not get there: the day a spire
+           moves and lets one through, the hole is a plain one. */
+        section('Trick shots');
+        (function () {
+            var SW = G3.swing, course = G3.courseById('hoodoo'), all = C.CLUBS.filter(function (k) { return k.loft > 0; });
+            assert('Hoodoo Bend is there, and every hole on it has its shot',
+                course.id === 'hoodoo' && course.holes.length === 6 &&
+                course.holes.every(function (h) { return h.trick && h.trick.length && h.curl > 1; }));
+
+            function within(b, L, room) {
+                return Math.pow((b.x - L.x) / L.rx, 2) + Math.pow((b.z - L.z) / L.rz, 2) <= room;
+            }
+            function played(hole, from, name, club, yaw, f) {
+                var s = SW.shape({ yaw: yaw, power: club.power * f, spin: 0 }, name, club.loft, club.bite, P.gravityOf(hole), 0, hole, f);
+                var w = P.createWorld(hole, { x: from.x, z: from.z }, 0);
+                if (!P.launch(w, s.yaw, s.power, s.loft, s.bite)) return null;
+                w.spin = s.spin;
+                P.settle(w, 14, 1 / 60);
+                return w;
+            }
+            function stays(w, L) { return !!w && !w.splash && !w.out && (w.sunk || within(w.ball, L, 1.1)); }
+            // How many of a fan of straight shots, every club, finish on the landing.
+            function straights(hole, from, L) {
+                var mid = Math.atan2(L.x - from.x, L.z - from.z), n = 0, of = 0;
+                all.forEach(function (club) {
+                    for (var y = -0.28; y <= 0.281; y += 0.04) {
+                        [0.8, 0.9, 1].forEach(function (f) {
+                            of++;
+                            if (stays(played(hole, from, 'straight', club, mid + y, f), L)) n++;
+                        });
+                    }
+                });
+                return { n: n, of: of };
+            }
+
+            course.holes.forEach(function (hole) {
+                hole.trick.forEach(function (leg) {
+                    var from = leg.test || hole.tee, name = hole.name + (hole.trick.length > 1 ? ' (' + leg.shapes[0] + ')' : '');
+                    assert(name + ': the shot is offered where it is played from', SW.trickLeg(hole, from) === leg);
+                    leg.shapes.forEach(function (shape) {
+                        var best = SW.trickPath(hole, from, leg, shape), end = best && best.pts[best.pts.length - 1];
+                        // Off the slab it pitches on the shelf just short of the green, and runs on.
+                        var ok = !!best && within(end, leg.land, shape === 'straight' ? 1.3 : 1);
+                        assert(name + ': the ' + (shape === 'straight' ? 'shot off the slab' : shape) + ' comes down on it', ok,
+                            end && end.x.toFixed(1) + ',' + end.z.toFixed(1));
+                        // …and some way of hitting it stays there.
+                        var yaw = Math.atan2(leg.at.x - from.x, leg.at.z - from.z), stay = 0;
+                        [-0.06, -0.03, 0, 0.03, 0.06].forEach(function (y) {
+                            [0.9, 0.95, 1].forEach(function (f) {
+                                leg.clubs.forEach(function (id) {
+                                    var club = C.CLUBS.filter(function (k) { return k.id === id; })[0];
+                                    if (stays(played(hole, from, shape, club, yaw + y, f), leg.land)) stay++;
+                                });
+                            });
+                        });
+                        assert(name + ': …and stays, with room for a thumb', stay >= 3, stay + ' of ' + 15 * leg.clubs.length);
+                    });
+                    // Off the Wall is played straight, at the slab: without it there is no way in.
+                    var walls = hole.walls;
+                    if (leg.shapes[0] === 'straight') hole.walls = [];
+                    var s = straights(hole, from, leg.land);
+                    hole.walls = walls;
+                    // Stop Dead's green can be held by a perfect straight iron, seldom.
+                    assert(name + ': a straight ball does not do it', s.n / s.of < 0.05, s.n + ' of ' + s.of);
+                });
+            });
+
+            var plain = { curl: 0 }, bent = { curl: 2.5 }, cl = all[0];
+            function turn(hole) {
+                return Math.abs(SW.shape({ yaw: 0, power: cl.power, spin: 0 }, 'fade', cl.loft, cl.bite, 9.8, 0, hole, 1).yaw);
+            }
+            assert('a bend turns `curl` times as far where a hole asks for it',
+                Math.abs(turn(bent) / turn(plain) - 2.5) < 0.01, (turn(bent) / turn(plain)).toFixed(2));
+            assert('no other course has one', G3.COURSES.every(function (c) {
+                return c.id === 'hoodoo' || c.holes.every(function (h) { return !h.curl && !h.trick; });
+            }));
         })();
 
         section('How far a club goes, in words');
