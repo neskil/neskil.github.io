@@ -2136,13 +2136,15 @@ G3.SIZES = (function (C) {
             ballR: function () { return C.BALL_R; },
             holeR: function () { return C.HOLE_R; },
             cupDepth: function () { return C.CUP_DEPTH; },
-            playback: function () { return C.MINI_PLAYBACK; }
+            playback: function () { return C.MINI_PLAYBACK; },
+            water: 0.7
         }),
         long: drawn('long', {
             ballR: function () { return C.BALL_R * C.LONG_BALL.BALL; },
             holeR: function () { return C.HOLE_R * C.LONG_BALL.CUP; },
             cupDepth: function () { return C.CUP_DEPTH * C.LONG_BALL.CUP; },
-            playback: function () { return C.LONG_PLAYBACK; }
+            playback: function () { return C.LONG_PLAYBACK; },
+            water: 0.4
         }),
         // Home Turf: life size, LONG_M metres to the unit.
         real: row('real', {
@@ -2150,6 +2152,11 @@ G3.SIZES = (function (C) {
             holeR: function () { return C.REAL_M.CUP / C.LONG_M; },
             cupDepth: function () { return C.REAL_M.DEPTH / C.LONG_M; },
             playback: function () { return C.REAL_PLAYBACK; },
+            /* How fast the water's clock runs (render.js → waterClock). The
+               waves are drawn in units, so at LONG_M metres to the unit they
+               are 5.5 times longer than on a lane and roll at 1/sqrt(5.5) of
+               the pace; a burn at the old clock ran at four metres a second. */
+            water: 0.35,
             fx: function () { return C.GROUND_FX.REAL || 1; },
             ballLook: 1.4,
             stop: function () { return C.REAL_STOP_SPEED; },

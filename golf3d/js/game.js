@@ -4163,7 +4163,7 @@
 
        `state.track` is the ball's path through the shot, sampled as it went
        (trackBall); physics.js has no record of where it has been. */
-    var PEN_HOLD = { water: 2.4, lava: 2.4, out: 1.9 };
+    var PEN_HOLD = { water: 3, lava: 2.4, out: 1.9 };
     var PEN_CHOOSE = 5;
     var PEN_WALK_MS = 4;
     var pen = null;

@@ -2542,6 +2542,7 @@
                 fogColour: { value: new THREE.Color(theme.fog) },   // see skyDome
                 sunDir: { value: new THREE.Vector3(0, 1, 0) },
                 time: { value: 0 },
+                pace: { value: 1 },
                 gloss: { value: 1 },
                 chop: { value: 1 },
                 rain: { value: 0 },
@@ -7665,13 +7666,17 @@
         // breathes lazily; a gale drives brisk chop. Accumulated incrementally
         // so gusts speed the waves smoothly without phase-jumping.
         var ws = Math.min(1.4, Math.max(0, wind.speed || 0));
-        var wRate = 0.22 + ws * 0.92;
+        // Wind hurries it only a little, and each scale has its own pace
+        // (config.js → SIZES `water`).
+        var pace = G3.sizes(R.hole).water;
+        var wRate = (0.3 + ws * 0.6) * pace;
         R.waterClock = (R.waterClock || 0) + dt * wRate;
         var chop = 0.16 + ws * 0.85 + ws * ws * 0.55;
         var i;
         for (i = 0; i < R.waterMats.length; i++) {
             var u = R.waterMats[i].uniforms;
             u.time.value = R.waterClock;
+            u.pace.value = pace;
             // The same fog the lit materials are under, lifted and all: the
             // sea going grey while the greens beside it stay clear is the one
             // seam the whole trick would show through.
