@@ -737,6 +737,20 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   They stand aside for the coach, except on its aim step, which they point
   at. Nothing is stored — a new visit starts the count again.
 
+  **Finding the flag** (game.js "finding the flag", render.js `findFlag`).
+  Ten seconds of quiet over the ball, on any hole and any stroke, and the flag
+  makes itself plain: the cloth grows to about 26 px tall on the screen (six
+  times its size at most) and the pole rocks, and the pin tag turns brass, on
+  mini golf too. With the flag off the screen the tag waits at the side that
+  is the shorter turn. Off the screen, or more than 8° off the aim, there is a
+  **Turn to flag** button as well, which stops 2.5–5° short of the flag so the
+  player still aims (the owner: "within 5% of the angle so you still have to
+  aim"), and the help stays until a press; a flag already in front of the
+  player is only shaken for four seconds. A dogleg's tee, aimed down the
+  fairway on purpose, gets no button while its flag is in the picture. The
+  coach comes first: nothing shows while its bubble is up, and the coach
+  asks `finding()` before it comes back.
+
   After the shot a card under the topbar and the View row (`showSwingCard`,
   `placeSwingCard`) draws the swipe small against a straight line and the lean
   that was forgiven, gives the grade, and says one line per thing read —
