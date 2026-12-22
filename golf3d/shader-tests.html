@@ -283,6 +283,23 @@
             });
         })();
 
+        /* The ground and sky noise agrees across a cell edge on any phone
+           (shaders.js → LATTICE): every step is a whole number a float holds
+           exactly, so no compiler's reordering can change a corner. The
+           fract() hash it replaced ruled straight lines over Sveg on the
+           owner's phone and looked fine here. */
+        ['TURF_FS_HEAD', 'SUR_FS_HEAD', 'SKY_FS'].forEach(function (k) {
+            var src = SH[k], at = src.indexOf('float latticeNoise(vec2 p){');
+            var fn = at < 0 ? '' : src.slice(at, src.indexOf('}', at));
+            var mod = /i -= ([\d.]+) \*/.exec(fn), q = /x \*= ([\d.]+) \* x \+ ([\d.]+)/.exec(fn),
+                r = /h \*= ([\d.]+) \* h \+ ([\d.]+)/.exec(fn);
+            var m = mod && +mod[1];
+            assert(k + ': the ground noise is worked out in whole numbers a float holds exactly',
+                !!(m && q && r) && !/fract|sin/.test(fn) &&
+                m * (+q[1] * m + +q[2]) < 1 << 24 && 2 * m * (+r[1] * 2 * m + +r[2]) < 1 << 24 &&
+                [mod[1], q[1], q[2], r[1], r[2]].every(function (n) { return +n % 1 === 0; }));
+        });
+
         section('SKY AND WATER UNIFORMS');
 
         /* The bug this is here for: adding a uniform to the GLSL and forgetting

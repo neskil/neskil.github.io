@@ -647,6 +647,14 @@ looks like one hole on a big lawn.
   stall on a phone. Dim a light to zero instead (`bag.js → lightRig`,
   `render.js → passLights`). `shader-tests.html` → "Nothing is compiled
   while a hole is played" catches it. README has the rest (v1.176.0).
+- **Noise with a `fract()` hash can rule straight lines on a phone and look
+  fine here.** The hash blows up rounding, and a phone's compiler rounds a
+  corner two ways in the two cells that share it. Sveg 2's lichen ended in a
+  hard edge on the owner's phone and in no screenshot from this box
+  (v1.437.1). Broad noise on the ground or sky goes through
+  `shaders.js → LATTICE`, which is exact. To see what a phone may draw, fold
+  the hash by hand (`fract(i * K + e * K)` for `fract((i + e) * K)`) and
+  look: that reproduced the owner's screenshot line for line.
 - **The pretty water path is `#ifdef PRETTY` inside the one water shader**,
   flipped by `render.setWaterQuality()` and remembered in `localStorage`. Keep
   both paths in that single source — a forked copy will drift — and keep the
