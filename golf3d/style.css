@@ -1312,12 +1312,19 @@ html.page-full body {
 .lie-chip.cut .lie-stat:first-of-type b { color: var(--over); }
 .lie-chip[hidden] { display: none; }
 
-/* Reset aim (game.js "reset aim") sits beside the Camera | Map switch, on the
-   row the switch already takes; a phone's row is full, so there it hangs under it on the
-   left, across from the lie chip. Lit while the player is looking for the flag. */
+/* Reset aim (game.js "reset aim") comes in at the left end of the row, so
+   nothing under the thumb moves when it comes and goes. A phone's row is full,
+   so there it hangs under it on the left, across from the lie chip. */
 .aim-reset { min-height: 38px; gap: 0.35rem; color: var(--ink); font-weight: 700; white-space: nowrap; }
 .aim-reset .ico { color: var(--accent); }
-/* Sideways the switch beside it is shorter: no nudge as this comes and goes. */
+/* Anywhere wider than a phone held upright the pills are one row, growing to
+   the left past the dial's width. Wrapped, which pill stood where depended on
+   the length of the club's name. */
+@media (min-width: 641px) {
+    .ctl-head { flex-wrap: nowrap; }
+    .ctl-head > * { flex: none; }
+    .aim-reset { order: -1; }
+}
 @media (max-height: 520px) and (min-width: 641px) { .aim-reset { margin: -4px 0; } }
 .aim-reset[hidden] { display: none; }
 .aim-reset.lit { background: var(--accent); border-color: var(--accent); color: var(--bg-1); }
