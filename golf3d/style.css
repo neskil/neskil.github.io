@@ -4648,6 +4648,18 @@ body.compact-ui .chip-text { display: inline; }
    own at the foot, set apart from the switches above it. It only opens the
    are-you-sure (#reset-confirm); nothing is cleared from here. */
 .topbar-menu .tm-group .chip.tm-reset { grid-column: 1 / -1; margin-top: 0.3rem; }
+/* The two golfers to pick from (game.js → openGolferPick). */
+#golfer-pick .modal-inner { width: min(440px, 100%); text-align: center; outline: none; }
+#golfer-pick .sub { margin: 0.9rem 0 0; }
+.golfer-types { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-top: 1rem; }
+.golfer-types button {
+    font: inherit; font-weight: 600; font-size: 1.05rem; color: var(--ink); cursor: pointer;
+    padding: 0.4rem 0.4rem 0.8rem; border-radius: 6px;
+    border: 1px solid var(--panel-border); background: rgba(255, 255, 255, 0.05);
+}
+.golfer-types canvas { display: block; width: 100%; height: auto; max-height: 56vh; object-fit: contain; }
+.golfer-types button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.golfer-types button:hover, .golfer-types button:focus-visible { background: rgba(255, 255, 255, 0.12); }
 .reset-list { margin: 0.4rem 0 0.8rem 1.1rem; padding: 0; line-height: 1.5; }
 .modal-actions button.danger { background: #b4432f; color: #fff; border-color: transparent; }
 
