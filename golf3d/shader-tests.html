@@ -1156,6 +1156,31 @@
                 for (fi = 0; fi < 30; fi++) G3.bag.addressUpdate(0.016, false, gHole.cup || wWorld.ball, 0, R.state.camera, gLook, false, null, gHole, { here: true });
                 assert('a cheer is where the ball was played from', !!gSpot && gStood.distanceTo(gSpot) < 1e-6 &&
                     AD.root.position.distanceTo(gStood) < 1e-6 && AD.root.visible && AD.cheer.t > 0.4, gSpot ? 'moved ' + AD.root.position.distanceTo(gStood) : 'no spot');
+                /* "Make them dependent on the score on the hole", and "one
+                   champagne spray that has a chance of playing if you get a ace". */
+                var gCheers = {};
+                AD.dice = function () { gSeed = (gSeed * 16807) % 2147483647; return gSeed / 2147483647; };
+                ['ace', 'great', 'good', 'long', 'par', 'over', 'bad'].forEach(function (kind) {
+                    gCheers[kind] = {};
+                    for (var ci = 0; ci < 60; ci++) { G3.bag.address.cheer(kind); gCheers[kind][AD.cheer.name] = true; }
+                });
+                AD.dice = gDice;
+                var gKinds = Object.keys(gCheers), gHas = function (kind) { return Object.keys(gCheers[kind]); };
+                assert('what they do when it drops goes by the score', gKinds.every(function (kind) {
+                    return gHas(kind).length && gHas(kind).every(function (n) { return G3.golfer.ACTS[n] && G3.golfer.ACTS[n].faces; });
+                }) && gHas('good').length > 2 && gHas('great').length > 2 && !gHas('bad').some(function (n) { return gCheers.good[n] || gCheers.great[n]; }), JSON.stringify(gCheers));
+                assert('champagne is for an ace, and not every time', gCheers.ace.champagne && gHas('ace').length > 1 &&
+                    gKinds.every(function (kind) { return kind === 'ace' || !gCheers[kind].champagne; }), JSON.stringify(gCheers));
+                G3.bag.address.cheer('champagne');
+                var gCheer = function (n) { for (var ci = 0; ci < n; ci++) G3.bag.addressUpdate(0.016, false, gHole.cup || wWorld.ball, 0, R.state.camera, gLook, false, null, gHole, { here: true }); };
+                gCheer(45);
+                var gCorked = AD.man.cloth.jet.value.z;
+                gCheer(60);
+                var gFoam = AD.man.cloth.jet.value.z, gShown = AD.man.fx && AD.man.fx.visible;
+                AD.cheer = null; AD.mode = 'rest'; gFrame();
+                assert('the bottle pours once it is open, and is put away', gCorked === 0 && gFoam === 1 && gShown && !AD.man.fx.visible && AD.man.cloth.jet.value.z === 0,
+                    gCorked + ', ' + gFoam + ', ' + gShown + ', then ' + AD.man.fx.visible);
+                assert('celebrating compiles nothing', renderer.info.programs.length === aProgs, aProgs + ' to ' + renderer.info.programs.length);
                 AD.cheer = null; AD.mode = 'rest';
                 G3.CONFIG.GOLFER = gWas;
                 G3.bag.setSelected(wasHeld);
@@ -1249,6 +1274,8 @@
                 var celeDrawn = 0;
                 (G3.CELEBRATIONS || []).forEach(function (c) {
                     R.celebrate(wh.cup.x, wh.cup.y, wh.cup.z, c.id);
+                    // A held clock's frame first: the saucer used to crash on it.
+                    R.frame(0, wWorld, wAim);
                     for (var cf = 0; cf < 24; cf++) {
                         R.frame(0.05, wWorld, wAim);
                         var cg = R.state.cele.light.geometry.drawRange.count + R.state.cele.matter.geometry.drawRange.count;

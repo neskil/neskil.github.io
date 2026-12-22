@@ -69,6 +69,9 @@ burn". The work, in this order:
    moment a before/after or turntable shot shows it:
    - **The Avenue**: a hard diagonal mowing edge runs across the bank to
      the left of the green — the mow line should follow the contour there.
+   - **The Ait** (`whinstone:4`), from short of the green: a flat grey band
+     runs dead straight across the island's front, and a faint dotted line
+     hangs over the water below it (seen 2026-12-22, there before that too).
    - (Not a fault: a dry-stone wall that "sinks" behind a new bank or
      plateau is hidden by it, not buried — `life.wall` seats every stone on
      the ground. Check from behind before chasing it.)
@@ -202,7 +205,7 @@ Swedish ones.
 | Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | both eighteens | Norra at 1 (v1.411.2); Södra later |
 | Äppelgårdens GK | Skåne | pay and play on the Bjäre peninsula by Båstad, the owner's ask (v1.411.2); a former course, disc golf since 2025 | outline and 3 ponds, no holes: traced from the 2019 course guide | **2**, traced from the 2020 photo (v1.456.0, REAL-COURSES.md) |
 | Sönnertorps GK (the owner wrote Sönnerstorp) | Skåne | the owner's ask, after Äppelgården. 12 holes, par 72, Tommy Nordström 2001; Karpa Gada 198, Båstad (56.4225, 12.7728) | nothing in OSM; the club's course map and scorecard from sonnertorpgolf.se | **2**, everything retraced from the 2026 photo (v1.457.0, REAL-COURSES.md). The course has a new green and a new 8th since the card: redo 3, 8 and 9 from a newer one |
-| Landeryds GK (Masters, Classic, Vesterby) | Östergötland | the owner's ask (2026-12-22), Linköping; Masters hosted the Nordea Masters | Masters and Vesterby hole by hole; Classic only its ponds, traced from the photo | **All three at 2** (REAL-COURSES.md) |
+| Landeryds GK (Masters, Classic, Vesterby) | Östergötland | the owner's ask (2026-12-22), Linköping | Masters and Vesterby hole by hole; Classic only its ponds, traced from the photo | **All three at 2** (REAL-COURSES.md) |
 | Linköpings GK | Östergötland | the owner's ask, the other Linköping courses | hole by hole | **2** |
 | Vreta Kloster GK | Östergötland | the same | holes, greens and sand, no fairways: traced | **2** |
 | Vårdsbergs GK | Östergötland | the same, nine holes | hole lines split at the doglegs: joined | **2** |

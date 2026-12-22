@@ -5503,7 +5503,11 @@
        comes on and goes off over IN and OUT, and the moment a swing starts
        it is over (CUT): the club is what the player swings. */
     var ACT = { BAD: { fling: 25, slam: 20, facepalm: 17, tantrum: 14, dizzy: 11, topple: 8, boom: 5 },
-                GOOD: { pump: 1 }, HERE: { rise: 1, drop: 1, portal: 1, twist: 1, dust: 1, beam: 1 }, IDLE: { hello: 30, twirl: 30, wiggle: 25, dizzy: 8, topple: 7 },
+                GOOD: { pump: 1 }, HERE: { rise: 1, drop: 1, portal: 1, twist: 1, dust: 1, beam: 1 },
+                // By what the ball did for the score (game.js `cheerFor`); an ace is champagne more often than not.
+                CHEER: { ace: { champagne: 60, wheel: 15, slide: 15, flip: 10 }, great: { flip: 1, wheel: 1, slide: 1 }, good: { dance: 1, guitar: 1, disco: 1 },
+                         long: { pump: 1 }, par: { salute: 1 }, over: { shrug: 1 }, bad: { slump: 2, facepalm: 1 } },
+                IDLE: { hello: 30, twirl: 30, wiggle: 25, dizzy: 8, topple: 7 },
                 AFTER: 0.45, EVERY: 13, SETTLED: 2.5, IN: 0.25, OUT: 0.45, CUT: 0.10 };
     // Asked for less movement, they are simply there.
     var STILL = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -5763,7 +5767,7 @@
     }
 
     function drawn(how) {
-        var list = ACT[how], last = AD.told[how], all = 0, got = null, name;
+        var list = ACT[how] || ACT.CHEER[how], last = AD.told[how], all = 0, got = null, name;
         for (name in list) if (name !== last) all += list[name];
         var at = AD.dice() * all;
         for (name in list) if (name !== last) { got = name; if ((at -= list[name]) < 0) break; }
@@ -5816,7 +5820,7 @@
         }
         c.t += lap.here ? dt : 1e-6;
         var act = G3.golfer.ACTS[c.name];
-        AD.act = { name: c.name, t: act.loop ? c.t : c.t % act.dur, w: Math.min(1, c.t / ACT.IN) };
+        AD.act = { name: c.name, t: act.loop ? c.t : c.t % act.dur, w: Math.min(1, c.t / ACT.IN), v: c.v };
         manPose(dt, made, AD.root.position, camera, ground);
         AD.act = null;
     }
@@ -5872,7 +5876,7 @@
            them in front of the flag, or null when they never struck one here. */
         cheer: function (name) {
             if (!AD.root || !AD.manned || !AD.hole || AD.struck !== AD.hole) return null;
-            AD.cheer = { name: name, t: 0 };
+            AD.cheer = { name: ACT.CHEER[name] ? drawn(name) : name, t: 0, v: AD.dice() };
             var p = AD.root.position;
             return { x: p.x, y: p.y, z: p.z, dir: lefty ? 1 : -1 };
         },

@@ -596,11 +596,21 @@ the camera every few seconds (`GLANCE`, bag.js).
   thrown about in groups after the pose is made, and the smoke and the flash are
   shapes in `effects`, on two bones of no size the rest of the time.
 - **They celebrate where they stand**, the owner's words for it, which is where
-  the shot was played from and not beside the cup. A hole that is worth a replay
-  is worth a cheer (`cheerFor`): a pump for a long one, a dance for a birdie, a
-  backflip for an eagle or better. The camera sees the ball drop, cuts to them
-  from behind the ball with the flag beyond (`lapNear`, `LAP.NEAR`), and the
-  score goes under their feet (`.banner.cheer`).
+  the shot was played from and not beside the cup. The camera sees the ball
+  drop, cuts to them from behind the ball with the flag beyond (`lapNear`,
+  `LAP.NEAR`), and the score goes under their feet (`.banner.cheer`). "Make him
+  smaller" there is that camera further off, never a smaller golfer.
+- **What they do goes by the score** ("make them dependent on the score on the
+  hole"). `cheerFor` (game.js) says what kind of hole it was and `ACT.CHEER`
+  (bag.js) what may be drawn for it: a dance, air guitar on the club or disco for
+  a birdie; a backflip, cartwheels or a slide on the knees for an eagle; a pump
+  for a long putt; a touch of the cap for par; a shrug for one over; and after
+  that the ground gets the blame. A ball picked up gets nothing. An ace is
+  champagne six times in ten, and holds the score up longer (`HOLE_END.ACE`).
+- **The champagne** is a bottle and a cork on two bones in `effects`, and 420
+  drops that are the shader's: each is thrown from where the bottle's neck was
+  pointing when it left (`F.bottle.jet`), falls, and is a disc drawn out along
+  the way it is going. Nothing is stepped or uploaded per drop.
 - **An act never costs a swing.** The moment the thumb pulls, it is over in a
   tenth of a second and the club is in their hands, wherever it was thrown. An
   act is a function from its own clock to a whole figure, blended with the
@@ -634,7 +644,7 @@ the camera every few seconds (`GLANCE`, bag.js).
   brings them through the front of it, which looks like a leotard.
 
 The whole person is one skinned, vertex-coloured mesh: one draw, and a second
-for the second or so that an arrival or a bang lasts.
+for as long as an arrival, a bang or a bottle lasts.
 `shader-tests.html` holds them to life size, both hands on the grip, straight
 arms at address with every club, limbs that never stretch, clothes that stay
 put, feet that step and do not slide, and a thrown club back in hand when a
@@ -956,9 +966,10 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   (to 35% of a full swing's at 130% since v1.366.1, the owner: "the target
   should be smaller at that speed" — a perfect strike still flies straight and
   earns all of `OVER_GAIN`; a near miss draws or fades, by skill, not dice).
-  Inside that band a lean still bends the ball a little (`SWIPE.LEAN`, v1.366.3):
-  it starts on the line, but past `DEAD` of the band it draws or fades that way,
-  up to a gentle `CURVE`, and is not Perfect — only a near-dead-straight swipe
+  Inside that band a lean still counts a little (`SWIPE.LEAN`, v1.366.3):
+  past `DEAD` of the band the ball starts a touch that way (`START`, a small
+  push or pull; until the owner asked "shouldn't this shot be a bit pushed?" it
+  started dead straight) and draws or fades, up to a gentle `CURVE`, and is not Perfect — only a near-dead-straight swipe
   is. A putt (a
   club under 9° of loft) has a tighter line (`SWIPE.PUTT.TOL`), costs
   `PUTT.MULT` more, and is the one stroke where a snatch runs *long*
@@ -3821,6 +3832,12 @@ out the clickable area while still being true on the location". And last:
   tees off at once. Pressing an area on the map narrows the list to it and,
   on a phone, scrolls down to it. The search box matches club, place, area
   and course names, with or without å, ä and ö.
+- **A club's page** (`drawRealClub`): its name in the list opens it. It has
+  the real place in a few lines and a link to the club's website
+  (`G3.CLUB_NOTES`), and each course to play from the first tee or from any
+  hole, on the course's own page. That the game is not affiliated with the
+  clubs is said once, in About, with the data credits (the owner: "You don't
+  need to repeat the disclaimer").
 - **Areas, not clubs, on the map** (the owner, 2026-12-22, on eleven club tags
   on a phone: "This is a mess and laggy selector"). The tags ran off the
   plate, their lines crossed the country, and every club was listed again
@@ -5303,8 +5320,10 @@ permanently on screen. A phone is 400 points wide and the course is the point.
 - **How to play** never opens by itself: it lives behind the `?` button, `H`,
   the link under the course and "see how to play" at the top of the picker.
   It is written for the touch swing, the one every player has: three moves
-  as small animated pictures, a "A good swing" box with Show me, the touch
-  controls, then folds (`details.ht-more`) for clubs, reading the hole,
+  as small animated pictures, a "A good swing" box with Show me, two folds the
+  owner asked for (each shot as the swipe that makes it, `#howto-shots`, and how
+  a shot is graded, `#howto-grade`: change them when `SWIPE`'s bands change), the
+  touch controls, then folds (`details.ht-more`) for clubs, reading the hole,
   settings and — off phones — keyboard and mouse (v1.271.0). Start goes straight to the course picker,
   which eases in rather than cutting in (`.arriving` in `style.css`) and takes
   no presses until it has landed.

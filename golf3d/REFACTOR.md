@@ -45,6 +45,15 @@ your task. Don’t start a second copy of the refactor.
   `raw.ponds` by index, so that list must not be sorted or filtered.
   `scenery.build` runs per hole: it empties its fountain list, then adds the
   ones near the new hole. Anyone retaining scenery has to keep that list too.
+- **Long course looks (2026-12-22)** — `buildHole` calls `wetBanks` on the
+  made-up long courses (it writes `pad.banks`), and `buildHoleWater` ends with
+  one `shore-stones` mesh from `scenery.shoreStones`. Home Turf takes neither
+  path, so estate reuse is untouched. Software WebGL, 390 × 702, median of ten
+  frames and of three builds, master → this change: Ashdown 4 554 → 561 ms a
+  frame and 119 → 136 a build, Burnside 370 → 375 and 160 → 161, Alpenglow 6
+  523 → 521 and 141 → 157, Lyngvik 1 381 → 374 and 290 → 288. Scene triangles
+  moved by under 1% (Redstone 2 and Hakone 3, with the longest shores, 3–4%).
+  Not timed on a phone.
 - **Courses and transitions** — `js/courses.js` shares pad and water arrays
   across real holes. Cloning them defeats reuse. When changing shared data,
   check Sveg and Landeryd 1 → 2 and a club switch for stale geometry.
@@ -69,6 +78,12 @@ your task. Don’t start a second copy of the refactor.
   on a first visit and two on a built course. `nextHole` and the scene build
   are untouched. If the scene build is ever split up, move `tripStep` calls
   into it so each prop lands with its own part.
+- **Golfer celebrations** — `js/game.js` → `cheerFor` and the `endWait` line in
+  `holeComplete` (never loading), plus `LAP.NEAR` and `HOLE_END.ACE` in
+  `js/config.js`. Every hole played out on a real course now ends on the
+  golfer (`lapNear`), not the lap round the cup, and an ace holds its score
+  3.6 s longer, which is idle time before `nextHole`. Bottle and foam are in
+  the golfer's `effects` mesh: built once, on first use, and no new program.
 - **Profiling** — [`perf-profile.mjs`](tools/perf-profile.mjs) starts on
   Parkland 2 with demo and live worlds off. It calls `newRound` and a
   manual `frame` for Sveg 1 and 2. It does not exercise Landeryd or the

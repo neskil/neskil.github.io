@@ -5075,7 +5075,7 @@
         }
         /* No button to press: the score is shown for a beat and the game
            walks on by itself (tickHoleEnd). A tap or Enter skips the wait. */
-        endWait = C.HOLE_END.SHOW + (last ? C.HOLE_END.LAST : 0) + (cheer ? C.HOLE_END.CHEER : 0);
+        endWait = C.HOLE_END.SHOW + (last ? C.HOLE_END.LAST : 0) + (cheer === 'ace' ? C.HOLE_END.ACE : cheer && replayWorth(hole, t.kind) ? C.HOLE_END.CHEER : 0);
         /* An ace gets shown again, at once: an instant replay, the moment
            the drop has landed, with the banner held back until it is over —
            Autoplay included, since the replay holds the frame and the walk
@@ -5121,14 +5121,18 @@
         return kind === 'ace' || (kind === 'great' && G3.realHole(hole));
     }
 
-    /* What the golfer does about a ball holed (golfer.js ACTS), or nothing: the
-       same holes that are shown again. The owner, 2026-12-22: "He can celebrate of
-       he does a good shot as well. Like a long putt or birde or better". */
+    /* How the golfer takes a ball holed: a kind of cheer, by the score (bag.js
+       `ACT.CHEER`). The owner, 2026-12-22: "He can celebrate of he does a good
+       shot as well. Like a long putt or birde or better", then "have some more
+       celebration animations. Make them dependent on the score on the hole". */
     function cheerFor(hole) {
         if (!C.GOLFER || !G3.realHole(hole) || !G3.bag || !G3.bag.address) return null;
         var kind = S.term(state.strokes, hole.par).kind;
-        if (!replayWorth(hole, kind)) return null;
-        return kind === 'ace' || kind === 'great' ? 'flip' : kind === 'good' ? 'dance' : 'pump';
+        if (kind === 'par' || kind === 'over') {
+            if (replayWorth(hole, kind)) return 'long';
+            return kind === 'par' ? 'par' : state.strokes - hole.par > 1 ? 'bad' : 'over';
+        }
+        return kind;
     }
     /* …and what they think of one that stayed out, told at the next ball: a
        duff, a shank, a strike the big word called bad or a ball lost is one
@@ -8105,7 +8109,16 @@
        course. It used to open by itself on a first visit, between Start and
        the course list, and that was a wall of text standing in the doorway
        of a game whose controls are on screen and say what they do. */
-    function openHowTo() { $('howto').className = 'modal show'; }
+    function openHowTo() {
+        // The shots are written for a right-hander; a lefty's are the mirror.
+        var box = $('howto');
+        box.querySelectorAll('[data-sides]').forEach(function (el) {
+            if (!el.dataset.sides) el.dataset.sides = el.textContent;
+            el.textContent = sides(el.dataset.sides);
+        });
+        box.classList.toggle('lefty', lefty());
+        box.classList.add('modal', 'show');
+    }
 
     function closeHowTo() {
         $('howto').className = 'modal';
@@ -8983,6 +8996,11 @@
        back to the map. realSel is the area picked on the map, null for all. */
     var menuReal = false;
     var realSel = null;
+    /* The club whose page is open over the map, and where the list stood when
+       it was opened, so Back finds it as it was. */
+    var realClub = null;
+    var realQuery = '';
+    var realTop = 0;
     /* A course has been picked and the round is being built. Loading one is the
        longest thing a press on this page can start, and a phone that has not
        repainted yet is a phone still collecting taps: without this the second
@@ -9545,7 +9563,8 @@
 
     function openRealMap() {
         menuReal = true;
-        realSel = null;
+        realSel = realClub = null;
+        realQuery = '';
         menuPick = null;
         if (menuGroup === G3.SHUFFLE_GROUP.id) menuGroup = ALL_GROUP.id;
         var focus = drawCourses();
@@ -9574,6 +9593,7 @@
         var host = $('menu-real'), clubs = 0, words = plainText(query).split(/\s+/).filter(Boolean);
         var all = id === null && !words.length;
         realSel = id;
+        realQuery = query;
         if (realMapApi) realMapApi.select(id);
         [].forEach.call(host.querySelectorAll('.rm-club'), function (el) {
             var text = el.getAttribute('data-find');
@@ -9705,7 +9725,8 @@
         }).filter(function (a) { return a.pins.length; }), {
             onSelect: function (id) { selectReal(id === realSel ? null : id); }
         }) : null;
-        filterReal(realSel, '');
+        search.value = realQuery;
+        filterReal(realSel, realQuery);
         return host.querySelector('.rm-tag') || back;
     }
 
@@ -9714,8 +9735,18 @@
         sec.className = 'rm-club';
         sec.setAttribute('data-area', area);
         sec.setAttribute('data-find', plainText([e.club.name, e.club.place, area].concat(e.courses.map(function (o) { return o.name; })).join(' ')));
-        sec.innerHTML = '<div class="rm-club-head"><b>' + qualityChip(e.quality) + e.club.name + '</b>' +
-            '<i>\u2605 ' + e.got + '/' + e.max + '</i><span>' + e.club.place + '</span></div>';
+        // Its name opens the club's page; its courses below tee off at once.
+        var head = document.createElement(e.club.id ? 'button' : 'div');
+        if (e.club.id) {
+            head.type = 'button';
+            head.setAttribute('data-club', e.club.id);
+            head.addEventListener('click', function () { openRealClub(e.club.id); });
+        }
+        head.className = 'rm-club-head';
+        head.innerHTML = '<b>' + qualityChip(e.quality) + e.club.name + '</b>' +
+            '<i>\u2605 ' + e.got + '/' + e.max + '</i><span>' + e.club.place + '</span>' +
+            (e.club.id ? '<em>About \u203a</em>' : '');
+        sec.appendChild(head);
         var row = document.createElement('div');
         row.className = 'rm-courses';
         e.courses.forEach(function (o) {
@@ -9731,6 +9762,86 @@
         });
         sec.appendChild(row);
         return sec;
+    }
+
+    function openRealClub(id) {
+        realTop = $('menu').querySelector('.modal-inner').scrollTop;
+        realClub = id;
+        drawCourses();
+        drawPlans();
+        menuTop();
+    }
+
+    /* A club's page, one level down from the map (the owner, 2026-12-22): the
+       real place in a few lines, its website, and each course to play from
+       the first tee or, on the course's own page, from any hole. */
+    function drawRealClub() {
+        var host = $('menu-real'), id = realClub, note = (G3.CLUB_NOTES || {})[id];
+        var e = realClubs().filter(function (k) { return k.club.id === id; })[0];
+        if (!e) { realClub = null; return drawRealMap(); }
+        if (G3.realMap) G3.realMap.unmount();
+        realMapApi = null;
+        host.innerHTML = '';
+        host.classList.remove('narrowed', 'searching');
+        host.style.setProperty('--cg-tint', G3.REAL_SHELF.tint);
+        var back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'linkish md-back';
+        back.textContent = '\u2190 All clubs';
+        back.addEventListener('click', function () {
+            realClub = null;
+            drawCourses();
+            $('menu').querySelector('.modal-inner').scrollTop = realTop;
+            var from = host.querySelector('.rm-club-head[data-club="' + id + '"]');
+            if (from) from.focus({ preventScroll: true });
+        });
+        host.appendChild(back);
+
+        var head = document.createElement('div');
+        head.className = 'rm-head';
+        head.innerHTML = '<b class="rm-title">' + e.club.name + '</b>' +
+            '<span class="rm-sum">' + e.club.place + ' \u00b7 ' + e.club.region + ' \u00b7 <b>\u2605 ' + e.got + '/' + e.max + '</b></span>' +
+            (note ? '<span class="rm-sum">' + note.facts + '</span>' : '');
+        host.appendChild(head);
+        if (note) {
+            var about = document.createElement('p');
+            about.className = 'rm-about';
+            about.textContent = note.text;
+            host.appendChild(about);
+            var site = document.createElement('a');
+            site.className = 'rm-site';
+            site.href = note.site;
+            site.target = '_blank';
+            site.rel = 'noopener';
+            site.textContent = 'Visit the club\u2019s website \u2197';
+            host.appendChild(site);
+        }
+
+        var list = document.createElement('div');
+        list.className = 'rm-play-list';
+        e.courses.forEach(function (o) {
+            var card = document.createElement('section'), row = document.createElement('div');
+            card.className = 'rm-club';
+            card.innerHTML = '<div class="rm-club-head"><b>' + qualityChip(o.quality) + realCourseLabel(e, o) + '</b>' +
+                '<i>\u2605 ' + o.got + '/' + o.max + '</i>' +
+                '<span>Par ' + o.par + (o.best === null || o.best === undefined ? '' : ' \u00b7 Your best ' + o.best) + '</span></div>' +
+                '<p class="rm-blurb">' + o.blurb + '</p>';
+            row.className = 'rm-courses';
+            [['Play', function () { takeCourse(o.key, 0); }],
+                ['Choose a hole', function () { menuPick = o.key; drawCourses(); drawPlans(); menuTop(); }]].forEach(function (act, i) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'rm-course' + (i ? ' quiet' : '');
+                b.setAttribute('aria-label', act[0] + ', ' + o.name);
+                b.innerHTML = '<b>' + act[0] + '</b>';
+                b.addEventListener('click', act[1]);
+                row.appendChild(b);
+            });
+            card.appendChild(row);
+            list.appendChild(card);
+        });
+        host.appendChild(list);
+        return back;
     }
 
     /* One card's page. What it is and where, how you have done on it, every
@@ -9989,7 +10100,7 @@
         if (onDraw) return $('shuffle-go');
         if (menuPick) { $('menu-worlds').innerHTML = ''; return drawDetail(menuPick); }
         $('menu-detail').innerHTML = '';
-        if (onReal) { $('menu-worlds').innerHTML = ''; return drawRealMap(); }
+        if (onReal) { $('menu-worlds').innerHTML = ''; return realClub ? drawRealClub() : drawRealMap(); }
         return drawGrid(menuGroup);
     }
 
