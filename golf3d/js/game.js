@@ -3036,7 +3036,7 @@
 
     function findCan() {
         return !!(state && state.world && state.course && !state.course.isRange) &&
-            !demo && !sim && !auto && !pen && !swipe && !needle && !arc && !miniMapOn && !aimTurn && !(look && look.live) &&
+            !demo && !sim && !auto && !pen && !swipe && !needle && !arc && !aimTurn && !(look && look.live) &&
             R.cam.mode === 'follow' && !state.world.sunk && $('coach').hidden && pinTagSettled() &&
             !(G3.bag && (G3.bag.isExpanded() || (G3.bag.isInspecting && G3.bag.isInspecting()))) &&
             !document.querySelector('.modal.show');
