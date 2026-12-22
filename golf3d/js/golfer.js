@@ -40,11 +40,16 @@
 
     /* What each colour is made of: [gloss, skin, cloth]. Gloss is how sharp and
        bright the sun is in it, skin lets a little light through at the edge of
-       the shade, cloth has a nap that catches light where it turns away. */
-    var STUFF = { skin: [0.16, 1, 0], auburn: [0.25, 0, 0.6], mouth: [0.5, 0, 0], hair: [0.25, 0, 0.6],
-        shoe: [0.42, 0, 0], sole: [0.2, 0, 0], white: [1, 0, 0], black: [1, 0, 0], glove: [0.14, 0, 0.5],
-        glass: [0.95, 0, 0], foil: [0.7, 0, 0], label: [0.2, 0, 0] };
-    var CLOTH = [0.03, 0, 1];
+       the shade, cloth is woven and has a nap that catches light where it
+       turns away. "It's a bit too glossy?", of the shoes, the lips, the eyes
+       and the rims of them: nothing they were born or dressed in shines, but
+       for a glint in each eye, which is a shape. MATTE is for the outfits as
+       well, which say in balls.js what is satin and what is steel: it is how
+       much of that is let through. */
+    var STUFF = { skin: [0.10, 1, 0], auburn: [0.12, 0, 0.6], mouth: [0.24, 0, 0], hair: [0.12, 0, 0.6],
+        shoe: [0.20, 0, 0.35], sole: [0.10, 0, 0], white: [0.45, 0, 0], black: [0.30, 0, 0], glove: [0.06, 0, 0.7],
+        glass: [1.4, 0, 0], foil: [1.1, 0, 0], label: [0.2, 0, 0] };
+    var CLOTH = [0.03, 0, 1], MATTE = 0.6;
     var MADE = {};
     Object.keys(INK).forEach(function (n) { MADE[INK[n]] = MADE[INK[n]] || STUFF[n] || CLOTH; });
 
@@ -124,7 +129,7 @@
             this.n.push(nor.getX(k), nor.getY(k), nor.getZ(k));
             this.c.push(col.r, col.g, col.b);
             var of = stuff || this.of(name);
-            this.m.push(of[0], of[1], of[2], 1);
+            this.m.push(of[0] * MATTE, of[1], of[2], 1);
             this.l.push(this.zone, SLACK[this.zone] ? SLACK[this.zone](y) * this.loose : 0, this.strand || (PRINTED[name] ? 1 : 0));
             this.si.push(w[0], w[1], 0, 0);
             this.sw.push(1 - w[2], w[2], 0, 0);
@@ -319,7 +324,7 @@
        added, hidden the rest of the time. Most of it is moved by the shader:
        `slack` is [which it is, a number of its own, 0], and what it is
        doing is in `gWarp`. */
-    var MOTE = 9, SPARK = 10, GATE = 11, CLOD = 12, PUFF = 13, FOAM = 14, MOTES = 560, SPARKS = 200, CLODS = 54, DROPS = 420, AIRBORNE = 0.87;
+    var MOTE = 9, SPARK = 10, CLOD = 12, PUFF = 13, FOAM = 14, MOTES = 560, SPARKS = 150, CLODS = 54, DROPS = 420, AIRBORNE = 0.87;
     function effects(body) {
         var k = new Kit({}, 'm'), i, a, u, w;
         k.zone = PUFF;
@@ -360,23 +365,21 @@
             FACE.forEach(function (f) { k.i.push(base + f); });
         }
         function seed(n) { var x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); }
+        var QUAD = [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]];
         // Motes: one for a point of the body here and there, of its colour, going where it goes.
         var g = body.attributes, n = g.position.count;
         for (i = 0; i < MOTES; i++) (function (v) {
             speck(MOTE, seed(i), [g.color.getX(v), g.color.getY(v), g.color.getZ(v)],
-                function () { return [g.position.getX(v), g.position.getY(v), g.position.getZ(v)]; }, function (c) { return CORNER[c]; },
+                function () { return [g.position.getX(v), g.position.getY(v), g.position.getZ(v)]; }, function (c) { return QUAD[c]; },
                 [g.skinIndex.getX(v), g.skinIndex.getY(v)], [g.skinWeight.getX(v), g.skinWeight.getY(v)]);
         }(Math.floor((i * 0.7548 % 1) * n)));
         // Sparks run round a ring, some of them (z) thrown off it. In `position`: how far along, how far out.
         var LONG = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
         for (i = 0; i < SPARKS; i++) (function (s, fly) {
-            speck(SPARK, s, fly ? [1, 0.30, 0.03] : [1, 0.42, 0.07],
-                function (c) { return [LONG[c][0] * (fly ? 0.05 : 0.10), LONG[c][1] * 0.011, 0]; },
+            speck(SPARK, s, fly ? [1.1, 0.62, 0.26] : [1.25, 0.86, 0.50],
+                function (c) { return [LONG[c][0] * (fly ? 0.022 : 0.11), LONG[c][1] * (fly ? 0.004 : 0.0055), 0]; },
                 function () { return [Math.cos(i * 2.4), Math.sin(i * 2.4), fly]; }, [B.ring, 0], [1, 0]);
-        }(seed(i), i % 5 < 2 ? 1 : 0));
-        // Somewhere else, seen through it.
-        k.zone = GATE;
-        k.add(new THREE.CircleBufferGeometry(0.985, 40), INK.white, B.ring, at(0, PUFF_Y, 0));
+        }(seed(i), i % 6 < 1 ? 1 : 0));
         // Clods of turf, each with the speed it goes up at for a normal.
         for (i = 0; i < CLODS; i++) (function (s) {
             var t = i * 2.4, r = 0.5 + 1.5 * s, v = [Math.cos(t) * r, 1.3 + 2.2 * seed(i + 70), Math.sin(t) * r], turf = i % 3 === 0;
@@ -384,7 +387,7 @@
             speck(CLOD, s, [c.r, c.g, c.b], function (e) { return CORNER[e]; }, function () { return v; }, [B.mound, 0], [1, 0]);
         }(seed(i)));
         // Foam: which way each drop leaves the bottle, for a normal.
-        var QUAD = [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], froth = new THREE.Color(INK.foam).convertSRGBToLinear();
+        var froth = new THREE.Color(INK.foam).convertSRGBToLinear();
         for (i = 0; i < DROPS; i++) (function (s) {
             var t = i * 2.4, r = Math.sqrt(seed(i + 300)), v = [Math.cos(t) * r, seed(i + 600) * 2 - 1, Math.sin(t) * r];
             speck(FOAM, s, [froth.r, froth.g, froth.b], function (e) { return QUAD[e]; }, function () { return v; }, [B.bottle, 0], [1, 0]);
@@ -401,7 +404,7 @@
         function put(kind, u, v, q, n, ink) {
             var c = new THREE.Color(INK[ink]).convertSRGBToLinear();
             k.p.push(q.x, q.y, q.z); k.n.push(n.x, n.y, n.z); k.c.push(c.r, c.g, c.b);
-            k.m.push(0.5, 0, 0, 1); k.l.push(kind, u, v); k.si.push(B.head, 0, 0, 0); k.sw.push(1, 0, 0, 0);
+            k.m.push(STUFF.mouth[0] * MATTE, 0, 0, 1); k.l.push(kind, u, v); k.si.push(B.head, 0, 0, 0); k.sw.push(1, 0, 0, 0);
         }
         function born(u) { return onHead(u * 0.30, -0.52 + 0.12 * u * u, hr(0.005)); }
         base = k.p.length / 3;
@@ -997,7 +1000,7 @@
                 ].join('\n'));
             sh.fragmentShader = sh.fragmentShader
                 .replace('#include <common>', '#include <common>\nvarying vec4 vStuff;\n' + PRINT_FS + '\n' + WARP_FS)
-                .replace('#include <color_fragment>', '#include <color_fragment>\nvec4 gLit = gArriving(diffuseColor.rgb);\n// Knocked out of the ground it is dust, not smoke.\nif (vWear.w > 12.5 && vWear.w < 13.5 && gWarp.z >= 0.0 && diffuseColor.r > 0.3) diffuseColor.rgb *= vec3(0.55, 0.42, 0.24);\nvec2 gLock = vec2(0.0);\nif (vWear.w > 14.5) diffuseColor.rgb = gMouthful(diffuseColor.rgb);\nelse if (vPrinted > 4.5) diffuseColor.rgb *= gSewn();\nelse if (vPrinted > 1.5) { gLock = gHair(); diffuseColor.rgb *= 1.0 + 0.30 * gLock.x; }\nelse if (vPrinted < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.09, 0.05), gWarp.w * vStuff.y * smoothstep(1.49, 1.60, vWear.y));\nelse diffuseColor.rgb = gPrinted(diffuseColor.rgb);')
+                .replace('#include <color_fragment>', '#include <color_fragment>\nvec4 gLit = gArriving(diffuseColor.rgb);\n// Knocked out of the ground it is dust, not smoke.\nif (vWear.w > 12.5 && vWear.w < 13.5 && gWarp.z >= 0.0 && diffuseColor.r > 0.3) diffuseColor.rgb *= vec3(0.55, 0.42, 0.24);\nvec2 gLock = vec2(0.0);\nif (vWear.w > 14.5) diffuseColor.rgb = gMouthful(diffuseColor.rgb);\nelse if (vPrinted > 4.5) diffuseColor.rgb *= gSewn();\nelse if (vPrinted > 1.5) { gLock = gHair(); diffuseColor.rgb *= 1.0 + 0.30 * gLock.x; }\nelse if (vPrinted < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.09, 0.05), gWarp.w * vStuff.y * smoothstep(1.49, 1.60, vWear.y));\nelse diffuseColor.rgb = gPrinted(diffuseColor.rgb);\nif (vStuff.z > 0.0 && vWear.w < 8.5 && vPrinted < 1.5) diffuseColor.rgb = gWoven(diffuseColor.rgb);')
                 .replace('#include <specularmap_fragment>', 'float specularStrength = vStuff.x * vStuff.x * vStuff.w;')
                 .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n' +
                     'material.specularShininess = mix(10.0, 240.0, vStuff.x * vStuff.x);')
@@ -1010,10 +1013,12 @@
                     '  float gBand = smoothstep(-0.45, 0.05, gSun) * (1.0 - smoothstep(0.05, 0.55, gSun));',
                     '  reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(0.30, 0.10, 0.05) * gBand * vStuff.y;',
                     // The ring of light round a head of hair, broken up by the strands.
-                    '  reflectedLight.directDiffuse += directionalLights[0].color * (diffuseColor.rgb * 0.9 + 0.03) * gLock.y * smoothstep(-0.2, 0.7, gSun);',
+                    '  reflectedLight.directDiffuse += directionalLights[0].color * (diffuseColor.rgb * 0.38 + 0.008) * gLock.y * smoothstep(-0.2, 0.7, gSun);',
+                    // Rough things are flatter in the sun than Lambert has them: no hot spot in the middle of a shirt.
+                    '  reflectedLight.directDiffuse *= 1.0 - 0.22 * smoothstep(0.15, 1.0, gSun) * (1.0 - min(1.0, vStuff.x * 1.5));',
                     '#endif',
                     // The nap of cloth, against the sky.
-                    'reflectedLight.indirectDiffuse *= 1.0 + vStuff.z * 0.9 * gEdge * gEdge * gEdge;',
+                    'reflectedLight.indirectDiffuse *= 1.0 + vStuff.z * 0.35 * gEdge * gEdge * gEdge;',
                     'reflectedLight.indirectDiffuse *= vStuff.w;',
                     'reflectedLight.directDiffuse *= mix(1.0, vStuff.w, 0.45);',
                     // What shines by itself, and only that where it is all there is.
@@ -1086,8 +1091,8 @@
         'vec3 gSpark(vec3 p, vec3 n, float seed) {',
         '  float life = n.z > 0.5 ? fract(gTime * (1.1 + seed) + seed * 17.0) : 0.0, a = gTime * (4.0 + 4.5 * seed);',
         '  vec2 o = mat2(cos(a), sin(a), -sin(a), cos(a)) * n.xy, t = vec2(-o.y, o.x);',
-        '  float r = 1.0 + 0.045 * sin(seed * 51.0 + gTime * 9.0);',
-        '  vec2 c = o * r + (t * 0.55 + o * 0.20) * life;',
+        '  float r = 1.0 + 0.012 * sin(seed * 51.0 + gTime * 7.0);',
+        '  vec2 c = o * r + (t * 0.30 + o * 0.10) * life;',
         '  p *= n.z > 0.5 ? 1.0 - life : 0.6 + 0.6 * fract(seed * 9.0 + gTime * 5.0);',
         '  c += t * p.x + o * p.y;',
         '  return vec3(c.x, c.y - 0.35 * life * life + (' + PUFF_Y.toFixed(1) + '), 0.01);',
@@ -1132,25 +1137,28 @@
         '    if (gWarp.y > 0.5 && gWarp.y < 1.5) {',
         '      float u = clamp((gWarp.x * 1.15 - gField(p) + 0.34) / 0.34, 0.0, 1.0), off = 1.0 - u;',
         '      t += gDrift * off * off * (0.5 + 1.1 * seed) + off * vec3(0.12 * sin(seed * 40.0 + gTime * 4.0), 0.10 * sin(seed * 91.0) + 0.30 * off * seed, 0.12 * cos(seed * 63.0 + gTime * 3.5));',
-        '      size = (0.008 + 0.014 * seed) * smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(0.88, 1.0, u));',
+        '      size = (0.005 + 0.010 * seed) * smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(0.88, 1.0, u));',
         '    } else if (gWarp.y > 1.5 && gWarp.y < 2.5) {',
         '      float s = fract(seed * 13.0 + gTime * (0.8 + seed));',
         '      t.xz = gHub.xz + (t.xz - gHub.xz) * 1.25; t.y += (s - 0.5) * 0.5;',
-        '      size = 0.013 * sin(s * 3.14159) * smoothstep(0.0, 0.12, gWarp.x) * smoothstep(0.0, 0.25, far);',
+        '      size = 0.009 * sin(s * 3.14159) * smoothstep(0.0, 0.12, gWarp.x) * smoothstep(0.0, 0.25, far);',
         // Wound in round the thread, dark, and gone where it opens.
         '    } else if (gWarp.y > 2.5 && gWarp.y < 3.5) {',
         '      float s = clamp(gWarp.x * 1.7 - 0.7 * fract(seed * 5.0), 0.0, 1.0), a = seed * 44.0 + s * 7.0, r = (1.0 - s) * (0.30 + 0.75 * fract(seed * 11.0));',
         '      t = gHub + vec3(cos(a) * r, 1.05 + (p.y - 1.05) * (0.35 + 0.75 * s) + 0.12 * sin(a * 0.5), sin(a) * r);',
-        '      size = (0.006 + 0.015 * fract(seed * 23.0)) * sin(s * 3.14159);',
+        '      size = (0.004 + 0.008 * fract(seed * 23.0)) * sin(s * 3.14159);',
         '    }',
-        '    t = size > 0.0 ? t + raw * size : to;',
+        // A round one, facing the camera.
+        '    mat3 m = mat3(modelViewMatrix); vWear.xy = raw.xy;',
+        '    t = size > 0.0 ? t + (normalize(vec3(1.0, 0.0, 0.0) * m) * raw.x + normalize(vec3(0.0, 1.0, 0.0) * m) * raw.y) * size : to;',
+        '    n = normalize(vec3(0.0, 0.0, 1.0) * m);',
         '    return;',
         '  }',
         '  if (gWarp.y > 3.5) { vPast = dot(t - gHub, gDrift); return; }',
         // Wrung out of a point: up first as a thread, then out to their own width, unwinding.
         '  if (gWarp.y > 2.5) {',
         '    vec3 q = t - gHub;',
-        '    float a = far * far * (8.0 + 4.5 * q.y), up = smoothstep(0.0, 0.42, gWarp.x), wide = 0.03 + 0.97 * smoothstep(0.22, 1.0, gWarp.x);',
+        '    float a = far * far * (5.5 + 2.5 * q.y), up = smoothstep(0.0, 0.42, gWarp.x), wide = 0.03 + 0.97 * smoothstep(0.22, 1.0, gWarp.x);',
         '    wide += 0.10 * sin(gWarp.x * 3.14159) * sin(q.y * 9.0 - gTime * 16.0) * far;',
         '    mat2 m = mat2(cos(a), sin(a), -sin(a), cos(a));',
         '    q.xz = m * q.xz * wide; n.xz = m * n.xz;',
@@ -1183,37 +1191,36 @@
         '  float row = gIn(abs(d) - 0.045, 0.007, e) * step(0.35, fract(p.y * 16.0));',
         '  return 1.0 - 0.36 * gIn(d, 0.011, e) * (1.0 - smoothstep(0.03, 0.12, e)) - 0.16 * row * (1.0 - smoothstep(0.012, 0.04, e));',
         '}',
+        /* Cloth: a weave close to, a little uneven dye from further off, and
+           not quite so loud a colour as the same paint on something smooth. */
+        'vec3 gWoven(vec3 c) {',
+        '  float e = length(fwidth(vWear.xyz)), k = vStuff.z;',
+        '  float n = 0.10 * (gNoise(vWear.xyz * 34.0) - 0.5) + 0.22 * (gNoise(vWear.xyz * 210.0) - 0.5) * (1.0 - smoothstep(0.0015, 0.0055, e));',
+        '  return mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 1.0 - 0.14 * k) * (1.0 + n * k);',
+        '}',
         // The light a point gives off itself, and how much of any other light that leaves.
         'vec4 gArriving(vec3 c) {',
-        '  if (vWear.w > 9.5 && vWear.w < 10.5) return vec4(c * 1.9, 1.0);',
-        '  if (vWear.w > 8.5 && vWear.w < 9.5 && gWarp.y > 1.5) return gWarp.y > 2.5 ? vec4(0.015, 0.012, 0.03, 1.0) : vec4(0.35, 0.80, 1.25, 1.0);',
+        '  if (vWear.w > 8.5 && vWear.w < 9.5 && dot(vWear.xy, vWear.xy) > 1.0) discard;',
+        '  if (vWear.w > 9.5 && vWear.w < 10.5) return vec4(c, 1.0);',
+        '  if (vWear.w > 8.5 && vWear.w < 9.5 && gWarp.y > 1.5) return gWarp.y > 2.5 ? vec4(0.0) : vec4(0.30, 0.55, 0.75, 1.0);',
         '  if (vWear.w > 13.5 && vWear.w < 14.5) { if (dot(vWear.xy, vWear.xy) > 1.0) discard; return vec4(c * 0.35, 0.0); }',
-        '  if (vWear.w > 10.5 && vWear.w < 11.5) {',
-        // Dusk over some hills, not ours, bent round the rim.
-        '    vec2 q = vWear.xy - vec2(0.0, ' + PUFF_Y.toFixed(1) + '); float r = length(q);',
-        '    float a = 0.7 * smoothstep(0.6, 1.0, r) * sin(gTime * 1.3); q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q;',
-        '    float h = q.y + 0.16 + 0.10 * sin(q.x * 3.1 + 0.6) + 0.04 * sin(q.x * 7.7);',
-        '    vec3 o = h > 0.0 ? mix(vec3(1.0, 0.50, 0.20), vec3(0.10, 0.10, 0.34), smoothstep(0.0, 0.85, h)) : mix(vec3(0.05, 0.10, 0.07), vec3(0.02, 0.04, 0.05), min(1.0, -h * 2.0));',
-        '    o += vec3(1.0, 0.7, 0.35) * (1.0 - smoothstep(0.10, 0.13, length(q - vec2(0.30, 0.16)))) * step(0.0, h);',
-        '    return vec4(o * 0.7 * (1.0 - 0.6 * smoothstep(0.7, 0.95, r)) + vec3(1.0, 0.34, 0.04) * pow(smoothstep(0.80, 1.0, r), 2.0) * 1.3, 1.0);',
-        '  }',
         '  if (gWarp.y < 0.5 || (vWear.w > 8.5 && vWear.w < 14.5)) return vec4(0.0);',
         '  if (gWarp.y > 3.5) {',
         '    if (vPast < 0.0) discard;',
-        '    return vec4(vec3(1.0, 0.42, 0.08) * 1.4 * (1.0 - smoothstep(0.0, 0.05, vPast)), 0.0);',
+        '    return vec4(vec3(1.0, 0.80, 0.52) * 0.55 * (1.0 - smoothstep(0.0, 0.035, vPast)), 0.0);',
         '  }',
-        '  if (gWarp.y > 2.5) return vec4(0.0, 0.0, 0.0, 0.75 * (1.0 - gWarp.x) * (1.0 - gWarp.x));',
+        '  if (gWarp.y > 2.5) return vec4(0.0, 0.0, 0.0, 0.45 * (1.0 - gWarp.x) * (1.0 - gWarp.x));',
         '  float d;',
         '  if (gWarp.y < 1.5) {',
         '    d = gWarp.x * 1.15 - (clamp(vWear.y / 1.95, 0.0, 1.0) * 0.72 + 0.28 * (0.6 * gNoise(vWear.xyz * 26.0) + 0.4 * gNoise(vWear.xyz * 61.0)));',
         '    if (d < 0.0) discard;',
         '    float e = 1.0 - smoothstep(0.0, 0.075, d);',
-        '    return vec4(vec3(1.0, 0.36, 0.08) * 1.5 * e * e, 0.8 * e);',
+        '    return vec4(vec3(1.0, 0.62, 0.34) * 0.45 * e * e, 0.45 * e);',
         '  }',
         '  d = gWarp.x * 1.3 - (0.30 + 0.35 * gNoise(vWear.xyz * vec3(34.0, 9.0, 34.0)) + 0.35 * gNoise(vec3(vWear.xz * 70.0, vWear.y * 40.0 - gTime * 9.0)));',
         '  if (d < 0.0) discard;',
         '  float s = (1.0 - smoothstep(0.55, 1.0, gWarp.x));',
-        '  return vec4(vec3(0.45, 0.78, 1.0) * s * (0.55 + 0.9 * gNoise(vec3(vWear.xz * 60.0, vWear.y * 30.0 - gTime * 14.0))), 0.85 * s);',
+        '  return vec4(vec3(0.50, 0.74, 0.92) * 0.6 * s * (0.55 + 0.9 * gNoise(vec3(vWear.xz * 60.0, vWear.y * 30.0 - gTime * 14.0))), 0.85 * s);',
         '}'
     ].join('\n');
 
@@ -1612,7 +1619,7 @@
         var a = o.act, how = a && a.w > 0 && ACTS[a.name] && ACTS[a.name].warp, c = P.cloth, w = how ? ease(a.w) : 0;
         var W = { p: 1, kind: 0, burst: -1, ring: 0, mound: 0, wield: 1, puff: 0 };
         if (how) how(a.t, W, new Actor(K, o));
-        var p = mix(1, W.p, w), at = K.at, cam = W.yaw || 0;
+        var p = mix(1, W.p, w), at = K.at;
         c.warp.value.set(p, p < 1 || W.kind === 4 ? W.kind : 0, W.burst < 1 ? W.burst : -1, P.face ? P.face.red : 0);
         c.hub.value.copy(W.gate || at);
         if (W.drift) c.drift.value.copy(W.drift);
@@ -1623,7 +1630,7 @@
         c.jet.value.set(0, 0, 0);
         if (b && b.jet) { c.jet.value.copy(b.jet); c.hub.value.copy(b.neck); c.drift.value.copy(b.way); c.lag.value.copy(b.was); }
         P.wield = mix(1, W.wield, w);
-        setBone(P, 'ring', W.gate ? W.gate : at, Q(Y, cam), V(0, PUFF_Y, 0), null, null, W.ring * w);
+        setBone(P, 'ring', W.gate ? W.gate : at, Q(Y, 0), V(0, PUFF_Y, 0), null, null, W.ring * w);
         setBone(P, 'mound', at, Q(Y, 0), V(0, PUFF_Y, 0), null, W.mound * w > 0.01 ? 1 : 0.01, W.mound * w > 0.01 ? 0.6 + 0.4 * W.mound * w : 0);
         if (W.mound * w > 0.01) P.bones[B.mound].matrix.premultiply(new THREE.Matrix4().makeTranslation(0, (W.mound * w - 1) * 0.14, 0));
         // Dust knocked up round the feet.
@@ -2346,10 +2353,17 @@
             W.burst = s;
             W.puff = s > 0 ? 0.46 * ease(s / 0.10) * (1 - ease((s - 0.08) / 0.42)) : 0; W.flat = 0.5; W.puffY = 0.05;
         } },
-        // A ring of sparks, somewhere else on the far side of it, and out they walk.
+        /* No need for any of that when the ball has only gone a step or two
+           ("don't need to teleport on green if you just do a small put. Then
+           you can moonwalk or just walk normally"): from where they stood. */
+        walk: { dur: 2, takes: function (far) { return 0.45 + far / 1.7; }, faces: [[0, 'calm']], run: function (t, A) { return strolled(t, A, false); } },
+        moonwalk: { dur: 2.5, takes: function (far) { return 0.65 + far / 1.25; }, faces: [[0, 'smug']], run: function (t, A) { return strolled(t, A, true); } },
+        /* A thin ring of light, side on to whoever is watching, and out of it
+           they step ("something a bit more subtle", of a wide one that burned
+           and had a sunset in it). */
         portal: { dur: 1.35, faces: [[0, 'smug']], run: function (t, A) {
-            var WAY = 0.92, GO = 0.20, END = 0.98, ph = clamp((t - GO) / (END - GO), 0, 1) * 2, yaw = A.camera(), there = A.at;
-            var fwd = V(0, 0, -1).applyQuaternion(Q(Y, yaw)), off = WAY * (1 - ph / 2);
+            var WAY = 0.74, GO = 0.20, END = 0.98, ph = clamp((t - GO) / (END - GO), 0, 1) * 2, yaw = 0, there = A.at;
+            var fwd = V(0, 0, -1), off = WAY * (1 - ph / 2);
             function floor(d) { var x = there.x - fwd.x * d, z = there.z - fwd.z * d; return A.o.level ? there.y + clamp(A.o.level(x, z) - there.y, -0.2, 0.2) : there.y; }
             var F = A.stood(yaw, { crouch: 0.02 * Math.abs(Math.sin(ph * Math.PI)), lean: 0.06 * (ph > 0 && ph < 2 ? 1 : 0) });
             var by = fwd.clone().multiplyScalar(-off); by.y = floor(off) - there.y;
@@ -2368,11 +2382,10 @@
             F.glide = ph < 2;
             return F;
         }, warp: function (t, W, A) {
-            var open = span(t, 0, 0.24), yaw = A.camera();
-            W.kind = 4; W.p = 0; W.yaw = yaw + Math.PI;
-            W.ring = 1.0 * (open + 0.10 * Math.sin(Math.PI * clamp(t / 0.34, 0, 1))) * (1 - span(t, 0.88, 1.12));
-            W.drift = V(0, 0, -1).applyQuaternion(Q(Y, yaw));
-            W.gate = A.at.clone().addScaledVector(W.drift, -0.42); W.gate.y += 1.02;
+            W.kind = 4; W.p = 0;
+            W.ring = 0.98 * span(t, 0, 0.26) * (1 - span(t, 0.84, 1.10));
+            W.drift = V(0, 0, -1);
+            W.gate = A.at.clone().addScaledVector(W.drift, -0.27); W.gate.y += 1.02;
             if (t > 1.12) W.kind = 0;
             W.wield = span(t, 0.52, 0.72);
         } },
@@ -2414,6 +2427,42 @@
             W.kind = 2; W.p = clamp(t / 0.95, 0, 1); W.wield = span(t, 0.60, 0.86);
         } }
     };
+
+    // From one heading to another by the shorter way round.
+    function turnTo(a, b, k) { return a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k; }
+    /* On foot from where they stood for the last shot (`act.from`, that place
+       as it is from this one), or backwards, in the way of a dance everybody
+       has tried on a kitchen floor. The foot that bears is the one that stays
+       where it is; on the way back it is up on its toe, and the flat one slides. */
+    function strolled(t, A, moon) {
+        var from = A.o.act && A.o.act.from, by = from ? A.at.clone().applyMatrix4(from).sub(A.at) : V(1.2, 0, 1.3), was = from ? V(0, 0, -1).transformDirection(from) : V(0, 0, -1);
+        by.y = 0;
+        var far = Math.max(0.01, by.length()), way = by.clone().multiplyScalar(-1 / far), T = ACTS[moon ? 'moonwalk' : 'walk'].takes(far), GO = 0.14;
+        var go = clamp((t - GO) / (T - GO - 0.12), 0, 1), gone = far * mix(go, ease(go), 0.6), n = Math.max(1, Math.round(far / 0.60)), L = far / n, ph = gone / L;
+        // A step or less is taken as they stand; for more they turn and face it.
+        var start = Math.atan2(-was.x, -was.z), ahead = turnTo(turnTo(start, 0, 0.5), Math.atan2(-way.x, -way.z) + (moon ? Math.PI : 0), clamp((far - 0.45) / 0.6, 0, 1));
+        var yaw = turnTo(turnTo(start, ahead, span(t, 0, 0.32)), 0, span(t, T - 0.36, T)), env = span(go, 0, 0.12) * (1 - span(go, 0.86, 1)), beat = Math.sin(Math.PI * ph);
+        var F = A.stood(yaw, { crouch: 0.012 + 0.022 * Math.abs(beat) * env, lean: 0.40 * (1 - span(t, 0, 0.26)) + (moon ? 0.10 : 0.04) * env, twist: (moon ? 0.05 : 0.11) * Math.cos(Math.PI * ph) * env });
+        SIDEs(function (m, s) {
+            var u = (ph / 2 + (s > 0 ? 0 : 0.5)) % 1, bears = u < 0.5, v = bears ? u * 2 : u * 2 - 1, arc = Math.sin(Math.PI * v), up = bears ? 0 : 0.085 * arc, tip = up * 4;
+            if (moon) { up = bears ? 0.060 * Math.min(1, arc * 2) : 0; tip = up * 9; }
+            F.foot[m].lerp(F.W(s * 0.105, ANKLE_Y, 0), env).addScaledVector(way, L * (bears ? 0.5 - v : ease(v) - 0.5) * env);
+            F.foot[m].y += up * env; F.sole[m].multiply(Q(X, -tip * env));
+            F.fist[m].add(F.R(0, 0, (moon ? 0.05 : 0.16) * s * Math.cos(Math.PI * ph) * (s > 0 ? 0.45 : 1) * env));
+        });
+        if (moon) {
+            // A hand to the peak of the cap, of course.
+            var k = span(t, 0.20, 0.50) * (1 - span(t, T - 0.50, T - 0.15));
+            F.fist.trail.lerp(onChest(F, -0.135, HEAD_Y + 0.085, -0.185), k); F.along.trail.lerp(F.R(1, 0.35, -0.3), k); F.elbow.trail.lerp(F.R(-1, -0.2, -0.1), k);
+        }
+        A.carry(F, 'lead', F.R(-0.62, 0.72, 0.30));
+        if (moon) A.stare(F, 0.8 * span(t, 0.2, 0.5) * (1 - span(t, T - 0.4, T)));
+        else F.look = F.R(0, -0.10 - 0.25 * span(t, T - 0.6, T), -1);
+        var off = by.multiplyScalar(1 - gone / far), y = A.at.y;
+        if (A.o.level) off.y = clamp(A.o.level(A.at.x + off.x, A.at.z + off.z) - y, -0.4, 0.4);
+        F.glide = t < T;
+        return A.shifted(F, off, true);
+    }
 
     /* Standing about in the shop with a hand on a hip (render.js →
        createBallPreview), looking ahead, `dt` further on. */
