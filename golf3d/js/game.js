@@ -176,6 +176,7 @@
             menuTaking = false;
             if (auto) auto.wait = C.DEMO_HOLD;
             if (demo) demo.wait = C.DEMO_HOLD;
+            if ($('tee-trip').open) $('tee-trip').close();
             toast('Could not fetch ' + course.name + '. Check the connection and try again.');
         });
     }
@@ -211,6 +212,11 @@
         closeMenu();
         closeCard();
         loadHole(at);
+        // Keep the portal over the first render, including the shader upload.
+        var portal = $('tee-trip');
+        if (portal.open) requestAnimationFrame(function () {
+            requestAnimationFrame(function () { if (ask === roundAsk) portal.close(); });
+        });
         if (booted) maybeShowFsPrompt();
     }
 
@@ -6984,7 +6990,7 @@
     }
 
     function onKey(e) {
-        if (!state) return;
+        if (!state || $('tee-trip').open || $('rm-choice').open) return;
         var fine = e.shiftKey;
         var k = e.key;
 
@@ -8825,6 +8831,25 @@
         }
     }
 
+    function chooseRealCourse(entry) {
+        var dialog = $('rm-choice'), options = $('rm-options');
+        $('rm-location').textContent = entry.club.name;
+        options.replaceChildren();
+        entry.courses.forEach(function (o) {
+            var button = document.createElement('button'), meta = document.createElement('small');
+            button.type = 'button';
+            button.textContent = o.name;
+            meta.textContent = o.holes + ' holes · Par ' + o.par;
+            button.appendChild(meta);
+            button.onclick = function () {
+                dialog.close();
+                takeCourse(o.key, 0);
+            };
+            options.appendChild(button);
+        });
+        dialog.showModal();
+    }
+
     /* The page: Back, a head, the map with a pin and a tag for every club,
        and beside it (under it, on a phone) each club with its courses as
        the grid's own cards. Returns what focus should land on. */
@@ -8852,7 +8877,7 @@
         head.innerHTML = '<span class="rm-kicker">Real courses \u00b7 Sweden</span>' +
             '<b class="rm-title">Play the real thing</b>' +
             '<p class="rm-lede">Real clubs on their real ground, from laser scans. The icon on each says how far it has been ' +
-            'taken, from refined to hand-tuned. Tap a club on the map to start playing. More are on the way.</p>' +
+            'taken, from refined to hand-tuned. Tap a club to play. If it has several courses, choose one to tee off.</p>' +
             '<span class="rm-sum">' + pinned + (pinned === 1 ? ' club' : ' clubs') + ' \u00b7 ' + holes + ' holes \u00b7 ' +
             '<b>\u2605 ' + got + '/' + max + '</b></span>' +
             '<span class="rm-legend">' + [2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
@@ -8899,12 +8924,14 @@
         realMapApi = G3.realMap ? G3.realMap.mount(panel, clubs.filter(function (e) { return e.club.id; }).map(function (e) {
             return { id: e.club.id, name: e.club.name, lat: e.club.lat, lon: e.club.lon,
                 badge: qualityChip(e.quality),
-                sub: (e.club.region || e.club.place) + ' \u00b7 ' + e.holes + ' holes' };
+                sub: (e.club.region || e.club.place) + ' \u00b7 ' +
+                    (e.courses.length > 1 ? e.courses.length + ' courses' : e.holes + ' holes') };
         }), { selected: realSel, onSelect: function (id) {
             var entry = clubs.find(function (e) { return e.club.id === id; });
             if (!entry) return;
-            realSel = id;
-            takeCourse(entry.courses[0].key, 0);
+            selectReal(id);
+            if (entry.courses.length === 1) takeCourse(entry.courses[0].key, 0);
+            else chooseRealCourse(entry);
         } }) : null;
         selectReal(realSel);
         return host.querySelector('.rm-tag') || back;
@@ -9226,7 +9253,20 @@
         if (menuTaking) return;
         menuTaking = true;
         maybeAutoFullscreen();
-        newRound(id, hole);
+        var course = G3.courseById(id);
+        if (!course.real) { newRound(id, hole); return; }
+
+        var portal = $('tee-trip'), club = G3.realClub(course.club);
+        $('trip-title').textContent = course.name;
+        $('trip-place').textContent = [club && club.region, G3.holeCount(course) + ' holes',
+            'Par ' + G3.coursePar(course)].filter(Boolean).join(' · ');
+        if (G3.realMap) G3.realMap.mini($('trip-map'), club ? [club] : []);
+        portal.oncancel = function (event) { event.preventDefault(); };
+        portal.showModal();
+        // Give the compositor a frame before building even a cached course.
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () { newRound(id, hole); });
+        });
     }
 
     /* ── shuffle ─────────────────────────────────────────────────────────
