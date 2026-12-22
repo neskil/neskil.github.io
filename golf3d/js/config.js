@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.437.4';
+G3.VERSION = '1.437.8';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -2037,9 +2037,12 @@ G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.075, DEPTH: 0.1016, POLE: 0.0095, FLA
    have run seven metres past was swallowed. */
 // The usual 0.9 minimum rolls nearly a metre. Allow taps on real greens.
 G3.CONFIG.REAL_PUTT = { LINE: 1 / 6, MIN_POWER: 0.4 };
-// Home Turf mesh sampling and edge fade relative to the long game.
+// Home Turf slope sampling and edge fade relative to the long game.
 // The overlay itself uses one metre per cell (render.js → addGreenGrid).
 G3.CONFIG.GREEN_READ_REAL = 0.16;
+/* The dots that run downhill along that grid: speed in m/s is MIN + GAIN x
+   the slope along the line, up to MAX, and one passes a point every PERIOD s. */
+G3.CONFIG.GREEN_DOTS = { MIN: 0.12, GAIN: 7, MAX: 0.6, PERIOD: 5 };
 // How far back Home Turf's zoom goes, in metres: a camera tower behind the
 // player, not a view of the course from the air (render.js, the follow seat).
 G3.CONFIG.REAL_ZOOM_M = 30;
@@ -2119,6 +2122,12 @@ G3.SIZES = (function (C) {
         })
     };
 })(G3.CONFIG);
+/* The golfer at the ball on Home Turf (golfer.js), off since that day. The
+   owner, 2026-12-22, on the first one: "The scale is so weird when you zoom …
+   Dont like the player. Either you do abstract or realistic." It was cut to
+   fit a phone at the address seat (under half of life size beside a life-size
+   flagstick) and its clubs were cut to it. */
+G3.CONFIG.GOLFER = false;
 G3.sizes = function (hole) {
     return G3.realHole(hole) ? G3.SIZES.real : G3.longHole(hole) ? G3.SIZES.long : G3.SIZES.mini;
 };

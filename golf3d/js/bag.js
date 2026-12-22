@@ -5368,6 +5368,7 @@
        so with a putter in hand they are smaller by as much, and the cup and
        the line stay clear of their cap. */
     var MAN = 0.58, MAN_PUTT = 0.42;
+    function hasGolfer(hole) { return C.GOLFER && G3.realHole(hole); }
     function manOf(id) { return isPutter(id) ? MAN_PUTT : MAN; }
     /* Their shaft is cut to them, and the clubs keep under half of the
        difference between their real lengths, so a driver is still the long
@@ -5451,7 +5452,7 @@
        each once a visit (`AD.built`). */
     function addressWarm(clubs, hole) {
         if (!AD.root) return;
-        (clubs || []).forEach(function (c) { addressClub(c.id, G3.realHole(hole)); });
+        (clubs || []).forEach(function (c) { addressClub(c.id, hasGolfer(hole)); });
         // …and the fine shell of a driver this bag carries, for the row.
         _drvFine.forEach(function (d) { if (shownAll(d.mesh.parent)) driverShellOnce(d.tl, false); });
     }
@@ -5536,7 +5537,7 @@
        the camera has walked past them. */
     function addressUpdate(dt, show, ball, yaw, camera, look, stage, ground, hole) {
         if (!AD.root) return;
-        AD.manned = G3.realHole(hole);
+        AD.manned = hasGolfer(hole);
         AD.man.root.visible = AD.manned;
         AD.man.t += dt;
         if (AD.mode === 'through') {

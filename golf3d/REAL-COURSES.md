@@ -97,8 +97,8 @@ views at the same zoom. Record heights separately from plan distances.
   (life.js → `LIFE_SIZE`, set nearer the tee by `near` in `courses.dress`),
   every particle (groundfx.js / sandfx.js, `GROUND_FX.REAL`), the tracer's
   near fade (`TRACER.REAL_NEAR`) and the zoom (`REAL_ZOOM_M`, 30 m back at
-  most), the green read's arrows (`GREEN_READ_REAL`, one every ~6 m, was
-  ~38 m: none showed on a real green) and how a rolling ball stops
+  most), the green read (`GREEN_READ_REAL`; since v1.437.5 dots gliding
+  down a metre grid, `GREEN_DOTS`, in place of arrows that jerked) and how a rolling ball stops
   (`REAL_STOP_SPEED`: the long game's stopped a putt dead at 1.3 m/s;
   v1.427.0). The ducks, birds and butterflies (life.js → `lifeScale`) and
   the dry stone walls (`LIFE_SIZE`) were missed until v1.434.8: Tyresö 1 had
@@ -117,7 +117,7 @@ views at the same zoom. Record heights separately from plan distances.
 - **Putting surfaces** use a level radius of 1.32 m (`REAL_CUP_FLAT`).
   This is smaller than one survey cell. On Sveg and Tyresö,
   `seatLaserTurf` blends the interpolated ground into the pin height on
-  every overlapping surface. The slope arrows and ball use the same
+  every overlapping surface. The slope dots and ball use the same
   gradient. Other imported clubs use this radius for the top of the
   sculpted crown. At five metres the player may need to aim uphill.
 - **Tees**: `bake-sveg.mjs` levels a teeing ground `TEE_FLAT` (1.0, 11 m

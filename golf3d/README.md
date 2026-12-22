@@ -89,7 +89,8 @@ them.
 | `js/groundfx.js` | What the rest of the ground does back. Grass: clippings in the course's own turf colour (most off the rough, a few off a green), a pale shiver running out through the grass, soil and dust off a hard landing, a faint dent where a ball comes down firmly on grass (a soft landing leaves nothing), a faint track pressed through the turf behind a rolling ball that stands back up within about twenty seconds, blades flicked off a ball running through the rough and a fine spray off wet grass. Marks on grass are laid up among the blades (`render.grassLift`), not on the ground, which the shells hide. Water: a crown of drops leant along the line of entry, a column after a hard one, mist, foam and ripple rings (big drops falling back ring the surface too). Lava: cooling embers, gobs, smoke and orange rings. Splinters off wood, frost and a glitter trail off ice, embers off a crust, the strike's clippings and clod, and off a fairway struck with real power (over 85%) a small divot scar with the brown earth in it — nowhere else (the owner: "only if you hit fairway with power"), a knock of dust off a rail, and the brass ring where a drop would go while the penalty card is up, with a bead at each stop on the line back it can be slid along. One point cloud, a ring pool and a mark pool, all built at `init` and kept in the scene hidden so nothing compiles mid-hole; the marks share `sandfx`'s mark program. Nothing in the simulation. Loaded after `sandfx.js`, before `render.js`, which falls back to its old bursts without it. |
 | `js/clubs.js` + `tools/club-index.mjs` | What the game knows of each real course before its ground is fetched: the pin, the names, every hole's par and which file holds the ground (generated). `courses.js → loadClub` fetches a club's own file, 70 to 160 KB, the first time it is played or its card is on screen; anything that may meet a real course asks `G3.clubReady` before reading its `holes`. The test pages and tools load the ground files outright. |
 | `js/flag.js` | The flag on the pin: a printed design per course (and for the World Tour, Endless, forged maps, the range and Challenge mode), painted front and back on one canvas, and the cloth — a Verlet particle sheet stepped in the pin's frame under the weather's wind, less the pin's own movement, with the hoist nailed to the pole. Pure arrays, no three.js, so `tests.html` → FLAG steps it for real. `render.js` draws it on the coarse sheet, or through a Catmull-Rom sheet three times finer once the flag stands over ~70 px tall on screen, and keeps its old drawn ripple on Low and Auto's last rung (`cloth: false` in `CONFIG.QUALITY_TIERS` / `QUALITY_AUTO`). Loaded before `render.js`, which flies a plain red flag without it. |
-| `js/render.js` | The course, in three.js: building a hole, lights, water, camera and the frame. |
+| `js/render.js` | The course, in three.js: building a hole, lights, water and the frame. |
+| `js/render-camera.js` | Where the eye is: the seats, the chase and the director's moves, the flyover, lap, dive and replay cameras, and the lens. |
 | `js/render-state.js` | What the drawing files share: the module state `R`, and `G3.draw`, the table they call each other through. Loads first of them; `render.js` last. |
 | `js/render-grass.js`, `render-ground.js` | The materials, turf and blades; and the pads and terrain they lie on. |
 | `js/render-trees.js`, `render-props.js`, `render-land.js` | Everything that grows; what stands about; and the country beyond the hole. |
@@ -489,6 +490,10 @@ rig is mirrored in z: the shaft leans left, toward the bag, and clear of the
 club chip.
 
 ### The golfer on the real courses
+
+**Off since 2026-12-22** (`CONFIG.GOLFER`): the owner did not like the figure or
+its scale, and wants it "abstract or realistic". What follows describes the first
+one, which is still in the code until its replacement is picked.
 
 On Home Turf somebody holds the club (`js/golfer.js`, v1.435.3; the owner: "can
 you add a human so the golf club isn't that lonely", then "only enable the

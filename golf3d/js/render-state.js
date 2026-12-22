@@ -1,10 +1,10 @@
 /* What the drawing files share: `R`, the module state (scene, camera, the
    hole's meshes, the quality tier), and `G3.draw`, the table they reach each
    other through. The renderer is render.js with its larger subjects in files
-   of their own: render-grass, -ground, -trees, -props, -machines, -land and
-   -bunkers. A name one file defines and another uses goes on `G3.draw` (`DW`)
-   at the top of the file that owns it, and is read as `DW.name` when it is
-   needed. This file loads first and render.js last, so nothing may call
+   of their own: render-grass, -ground, -trees, -props, -machines, -land,
+   -bunkers and -camera. A name one file defines and another uses goes on
+   `G3.draw` (`DW`) at the top of the file that owns it, and is read as
+   `DW.name` when it is needed. This file loads first and render.js last, so nothing may call
    another drawing file while it is loading. */
 (function (G3) {
     'use strict';

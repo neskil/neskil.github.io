@@ -2513,7 +2513,7 @@
         var drawn = sw.pts.map(function (p) { return [p[0], p[1]]; }).concat([[cross.x, cross.y]]);
         endSwipe();
         strike(g);
-        showSwingCard(read, frac, drawn, sw, cross);
+        showSwingCard(read, frac, drawn, sw);
     }
 
     /* ── the swing card ──
@@ -2531,7 +2531,7 @@
        gone after five seconds, which was usually before the ball had stopped
        and always before anyone had read it. */
 
-    function showSwingCard(read, frac, drawn, sw, cross) {
+    function showSwingCard(read, frac, drawn, sw) {
         var card = $('swing-card');
         fillSwingRows(read, frac);
         var gr = SW.grade(SW.swipeGate(read));
@@ -2542,13 +2542,14 @@
         $('sc2-club').textContent = state.club.name;
         $('sc2-run').hidden = true;
         cardRun = null;
-        drawCardSwipe(drawn, sw, cross, read);
+        cardSwipe = { pts: drawn, sw: sw, read: read };
         clearTimeout(cardFade);
         card.hidden = false;
         card.classList.remove('show', 'fading');
         void card.offsetWidth;
         card.classList.add('show');
         placeSwingCard();
+        drawCardSwipe();
     }
 
     function fillSwingRows(read, frac) {
@@ -2617,14 +2618,29 @@
         cardFade = setTimeout(hideSwingCard, 400);
     }
 
-    // The swipe, scaled into the card's little box (60 × 100), with the
-    // straight line from the bottom of the pull and the wedge of lean that
-    // counted as straight.
-    function drawCardSwipe(pts, sw, cross, read) {
-        var W = 60, H = 100, pad = 8;
+    /* The swipe, drawn to the height of the card, with the straight line from
+       the bottom of the pull and the wedge of lean that counted as straight.
+       The box is as tall as the words beside it, and has no size at all while
+       the pad is away (the ball in flight), so the swipe is kept and drawn
+       again whenever the box changes (the ResizeObserver on `sc2-pic`). One
+       scale both ways, so an angle on the card is the angle that was swiped:
+       a swipe too wide for the box is drawn shorter, not squashed. */
+    var cardSwipe = null;
+    function drawCardSwipe() {
+        var pic = $('sc2-pic'), W = pic.clientWidth, H = pic.clientHeight, pad = 8;
+        if (!cardSwipe || !W || !H) return;
+        var pts = cardSwipe.pts, sw = cardSwipe.sw, read = cardSwipe.read;
+        var lo = 0, hi = 0;
+        pts.forEach(function (p) {
+            lo = Math.min(lo, p[0] - sw.low.x);
+            hi = Math.max(hi, p[0] - sw.low.x);
+        });
         var depth = Math.max(1, sw.low.y - sw.y0);
-        var k = (H - 2 * pad) / depth;
-        function X(x) { return W / 2 + (x - sw.low.x) * k; }
+        var k = Math.min((H - 2 * pad) / depth, (W - 2 * pad) / Math.max(1, hi - lo));
+        var tall = depth * k;
+        // The straight line stands mid-box, moved over only as far as a wide swipe needs.
+        var mid = Math.max(pad - lo * k, Math.min(W - pad - hi * k, W / 2));
+        function X(x) { return mid + (x - sw.low.x) * k; }
         function Y(y) { return pad + (y - sw.y0) * k; }
         var line = pts.map(function (p) {
             return X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1);
@@ -2635,10 +2651,10 @@
         $('sc2-case').setAttribute('points', line);
         $('sc2-trail').setAttribute('points', line);
         var end = pts[pts.length - 1];
-        attrs('sc2-end', { cx: end ? X(end[0]) : W / 2, cy: end ? Y(end[1]) : pad });
-        var tol = SW.swipeTol(read.over, read.feel, read.putt, read.tolMult, read.longGame, read.chip), half = Math.tan(tol) * (H - 2 * pad);
-        $('sc2-cone').setAttribute('points', [W / 2, H - pad, W / 2 - half, pad, W / 2 + half, pad].join(' '));
-        attrs('sc2-ideal', { x1: W / 2, y1: H - pad, x2: W / 2, y2: pad });
+        attrs('sc2-end', { cx: end ? X(end[0]) : mid, cy: end ? Y(end[1]) : pad });
+        var tol = SW.swipeTol(read.over, read.feel, read.putt, read.tolMult, read.longGame, read.chip), half = Math.tan(tol) * tall;
+        $('sc2-cone').setAttribute('points', [mid, pad + tall, mid - half, pad, mid + half, pad].join(' '));
+        attrs('sc2-ideal', { x1: mid, y1: pad + tall, x2: mid, y2: pad });
         $('sc2-svg').setAttribute('class', 'sc2-svg ' + (read.perfect ? 'good' : !read.junk && Math.abs(read.off) < 0.5 ? 'meh' : 'bad'));
     }
 
@@ -12748,6 +12764,7 @@
            again when the lane came back. So redraw on every change of size. */
         if (window.ResizeObserver) {
             new ResizeObserver(function () { if (!swipe) drawSwipe(); placeSwingCard(); }).observe($('swipe'));
+            new ResizeObserver(drawCardSwipe).observe($('sc2-pic'));
         }
         document.addEventListener('pointerdown', function (e) {
             if (!$('style-pad').hidden) {
