@@ -5,7 +5,7 @@ working tree for overlapping work. Update the checkbox, handoff and evidence
 in this file in the same commit as each completed step. Keep completed rows
 here so later sessions can see what changed and what was measured.
 
-**Next up** — Reduce the pause between holes at the same real club.
+**Next up** — Profile the remaining real-course transition time, then optional downloads.
 
 Keep course IDs, hole order, saved games, shot physics and visuals stable.
 Keep the static site runnable without a build step. Follow
@@ -27,10 +27,14 @@ current architecture.
   eagerly built long courses. Confirm the picker, scores and demo can count
   holes without building them. Measure initialization and first selection
   separately. Check geometry and bot play on representative holes.
-- [ ] **Real course transitions.** Profile successive holes at the same club.
+- [x] **Real course transitions.** Profile successive holes at the same club.
   Reuse unchanged ground and grass while moving the cup and rebuilding
   hole-specific objects. Verify switching clubs, weather and quality, plus
   disposal of old geometry.
+- [ ] **Remaining transition work.** Time the rest of `buildHole` (life,
+  water, scenery and shader warmup) separately on Sveg and Landeryd. Capture
+  tap-to-play time on a hardware GPU. Keep any reuse scoped to the current
+  estate and verify switching away and back.
 - [ ] **Optional downloads.** Measure script bytes and time to a playable
   hole on a direct Mini link and a normal demo launch. Investigate deferring
   optional code only where it helps. Keep live worlds enabled by default,
@@ -98,3 +102,18 @@ aborted the Tyresö request, retried and closed the row before the response.
 The closed row stayed unbuilt. Reopening drew the plan from the downloaded
 ground. The logic suite now lists maps before loading real terrain, then
 checks the cached entries against the playable holes.
+
+### Real course transitions
+
+On Sveg 1 → 2, the renderer used to rebuild 445 pads and their grass edges.
+Those two steps took about 1.1 s of a 2.0 s scene build in a headless
+Chromium sample at Low. The same transition reused those meshes and took
+about 0.8 s in the isolated rendering harness, with the same 1,297,211
+scene triangles. These are indicative CPU timings from different
+harnesses, excluding shader warmup and presentation. A full-page timing
+probe timed out on software WebGL.
+
+Verified mesh identity and the new cup on Sveg 1 → 2 → 3 → 1. Checked
+visible grass at the tee, cleanup on weather and course changes, and a
+rendered view of Sveg 2. The shader suite now checks reuse on the turn from
+Sveg 1 to 2. The old lawn is released when leaving the estate.
