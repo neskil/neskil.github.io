@@ -2377,7 +2377,7 @@
             b.type = 'button';
             b.className = 'st-opt';
             b.dataset.style = name;
-            b.innerHTML = '<span class="st-icon" aria-hidden="true">' + info.icon + '</span>' +
+            b.innerHTML = '<span class="st-icon" aria-hidden="true">' + kindIcon(name, info.icon) + '</span>' +
                 '<span class="st-text"><b>' + info.name + '</b><small>' + info.says + '</small></span>';
             b.addEventListener('click', function () { pickStyle(name); });
             list.appendChild(b);
@@ -5593,7 +5593,7 @@
                 : '') +
             (hole.inWorld ? ' · in ' + hole.inWorld : '') +
             (gravityTag(hole) ? ' · ' + gravityTag(hole) : '') +
-            (state.weather ? ' · ' + state.weather.icon + ' ' + state.weather.label : '');
+            (state.weather ? ' · ' + state.weather.label : '');
         $('hole-card').classList.add('show');
         // The card and the overlay's drawer say the same thing; whichever was
         // asked for last is the one that says it.
@@ -6031,15 +6031,25 @@
         $('hud-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
     }
 
+    function ico(name) { return '<svg class="ico" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; }
+    /* What stands for a kind of course, a draw or a swing style: the drawn
+       icon where the sprite has one, the text glyph in the data where not. */
+    var KIND_ICO = {
+        mini: 'k-mini', minigolf: 'k-mini', adventure: 'k-adventure', long: 'k-long', real: 'k-real', worlds: 'k-worlds',
+        challenge: 'k-challenge', shuffle: 'k-mix', any: 'k-mix', luck: 'die', fresh: 'sparkle', record: 'trophy',
+        meter: 'sliders', swipe: 'swing', arc: 'gauge', needle: 'centre'
+    };
+    function kindIcon(id, glyph) { return KIND_ICO.hasOwnProperty(id) ? ico(KIND_ICO[id]) : glyph; }
+
     /* What the sky is doing, in words, under the hole's name. The wind figure
        is live — it is the same number the flag is answering to, so a gust you
        can see on the cloth is a gust you can read off the panel. */
     function syncWeather() {
         var W = G3.weather;
         if (!W || !state.weather) return;
-        $('sky-icon').textContent = state.weather.icon;
+        $('sky-icon').innerHTML = ico('w-' + state.weather.id);
         $('sky-label').textContent = state.weather.label;
-        $('shud-sky').textContent = state.weather.icon + ' ' + state.weather.label;
+        $('shud-sky').innerHTML = ico('w-' + state.weather.id) + ' ' + esc(state.weather.label);
     }
 
     var lastWind = null;
@@ -6068,7 +6078,7 @@
         A.ambience(state.weather);
         syncWeather();
         if ($('hole-card').classList.contains('show')) showHoleCard(true);
-        toast(state.weather.icon + '  ' + state.weather.label);
+        toast(state.weather.label);
     }
 
     /* How far there is left to go, which is the number the club choice is
@@ -6353,8 +6363,9 @@
         if (key === lastRun) return;
         lastRun = key;
         var t = runTable(club, kind, shapeNow(), hole.gravity || 1, G3.longHole(hole));
-        $('power-dist').textContent = (capped ? lieKind() + ': max ' : 'full ') +
-            G3.distance.bandText(runAt(t, capped ? cap : club.power, club), hole);
+        var full = G3.distance.bandText(runAt(t, capped ? cap : club.power, club), hole);
+        $('power-dist').textContent = (capped ? lieKind() + ': max ' : 'full ') + full;
+        $('club-reach').textContent = full;
     }
 
     /* The lie chip: out of a bunker, what reaches the ball, in the
@@ -6520,6 +6531,9 @@
            thing you have to know before every single shot, so it is also
            written where the other two per-shot readings are. */
         $('club-name').textContent = state.club.name;
+        // The head in the hand, by kind: a wood, an iron, a wedge or a putter.
+        var deg = state.club.loft * 180 / Math.PI;
+        $('club-ico').setAttribute('href', '#i-c-' + (deg < 5 ? 'putter' : /^(driver|wood)/.test(state.club.id) ? 'wood' : deg < 44 ? 'iron' : 'wedge'));
         $('club-loft').textContent = Math.round(state.club.loft * 180 / Math.PI) + '°';
         $('club-chip').style.setProperty('--club',
             (G3.bag && G3.bag.look ? G3.bag.look(state.club.id).name : '#eaf6ff'));
@@ -9246,7 +9260,7 @@
                     ? st.mapsPlayed + ' / ' + st.mapsTotal + ' worlds played \u00b7 ' + left + ' left'
                     : st.mapsPlayed + ' / ' + st.mapsTotal + ' courses \u00b7 ' + left + ' left \u00b7 ' + st.holesPlayed + '/' + st.holesTotal + ' holes';
                 return '<div class="ms-style" style="--seg-tint:' + st.tint + '">' +
-                    '<div class="ms-st-top"><span class="ms-st-name"><i aria-hidden="true">' + st.icon + '</i> ' + st.name + '</span>' +
+                    '<div class="ms-st-top"><span class="ms-st-name"><i aria-hidden="true">' + kindIcon(st.id, st.icon) + '</i> ' + st.name + '</span>' +
                     '<span class="ms-st-stars">\u2605 ' + st.got + ' / ' + st.max + '</span></div>' +
                     '<div class="ms-st-bar"><i style="width:' + w.toFixed(1) + '%"></i></div>' +
                     '<div class="ms-st-meta">' + meta + '</div></div>';
@@ -9453,7 +9467,7 @@
                 head.className = 'world-shelf';
                 head.setAttribute('role', 'presentation');
                 head.style.setProperty('--w-tint', kind.tint);
-                head.innerHTML = '<b><span aria-hidden="true">' + kind.icon + '</span> ' + kind.name + '</b>' +
+                head.innerHTML = '<b><span aria-hidden="true">' + kindIcon(kind.id, kind.icon) + '</span> ' + kind.name + '</b>' +
                     '<span>' + kind.blurb + '</span>';
                 host.appendChild(head);
             }
@@ -10067,7 +10081,7 @@
         tab.title = group.name;
         tab.style.setProperty('--cg-tint', group.tint);
         tab.innerHTML =
-            '<span class="mt-icon" aria-hidden="true">' + group.icon + '</span>' +
+            '<span class="mt-icon" aria-hidden="true">' + kindIcon(group.id, group.icon) + '</span>' +
             '<span class="mt-name">' + group.name + '</span>' +
             '<span class="mt-count">' + count + '</span>' +
             (menuSuggest && tabOf(menuSuggest) === group.id && !on
@@ -10384,7 +10398,7 @@
                 save: opts.save
             });
             chip.innerHTML =
-                '<span class="sh-mode-icon" aria-hidden="true">' + mode.icon + '</span>' +
+                '<span class="sh-mode-icon" aria-hidden="true">' + kindIcon(mode.id, mode.icon) + '</span>' +
                 '<span class="sh-mode-name">' + mode.name + '</span>' +
                 '<span class="sh-mode-n">' + drawCount(draw.courses) + '</span>' +
                 '<span class="sh-mode-says">' + modeSays(mode, draw, opts.group) + '</span>';
@@ -10485,7 +10499,7 @@
                 ? group.name + ' is in the draw. Press to leave it out.'
                 : group.name + ' is left out. Press to put it back in.';
             chip.innerHTML =
-                '<span class="sk-icon" aria-hidden="true">' + group.icon + '</span>' +
+                '<span class="sk-icon" aria-hidden="true">' + kindIcon(group.id, group.icon) + '</span>' +
                 '<span class="sk-name">' + group.name + '</span>' +
                 '<span class="sk-n">' + courses.length + '</span>';
             chip.addEventListener('click', function () {
@@ -11025,7 +11039,7 @@
                 : state.course.isEndless
                 ? '\u221E A new endless round'
                 : state.course.single && shuffleOn
-                ? '\uD83C\uDFB2 Surprise me'
+                ? 'Surprise me'
                 : state.course.isPortals
                 ? '\u25CE Six new holes'
                 : state.course.isShowcase
@@ -11034,7 +11048,7 @@
                 : state.course.isChallenge
                 ? '\u223F New ground, new cups'
                 : shuffleOn
-                ? '\uD83C\uDFB2 Surprise me'
+                ? 'Surprise me'
                 : G3.nextInLine(state.course.id)
                 ? 'Next in line: ' + G3.courseById(G3.nextInLine(state.course.id)).name
                 : 'Next: ' + G3.courseById(G3.nextCourseId(state.course.id)).name;

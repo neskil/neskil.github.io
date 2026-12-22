@@ -1295,13 +1295,18 @@ html.page-full body {
 /* Walked round or locked: the icon is what says so. */
 .viewctl.off-axis .view-toggle .ico { color: var(--accent); }
 
-/* The club's own colour, the same one it wears on its collar in the bag and on
-   its card in the picker — so the pill and the bag are already saying the same
-   thing before either is read. It is set from bag.js's palette rather than
-   restated here, because a second copy of five colours is a second copy to
-   drift. */
-.club-chip b { color: var(--club, var(--ink)); font-weight: 700; }
-.club-chip:active b, .club-chip:active .club-loft { color: inherit; }
+/* The club pill: the head in hand, drawn in the club's own colour (the one it
+   wears in the bag and the picker, set from bag.js's palette), its name in
+   plain ink, and under it how far a full swing goes from here. The name used to
+   be the coloured part and a dot stood for the club; the owner asked for it
+   clearer (2026-12-22). Two lines, so the longest name fits a phone. */
+.club-chip { gap: 0.4rem; }
+.club-ico { flex: none; width: 1.55rem; height: 1.55rem; color: var(--club, var(--ink)); }
+.club-said { display: grid; min-width: 0; text-align: left; line-height: 1.1; }
+.club-chip b { color: var(--ink); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.club-sub { display: flex; gap: 0.35rem; font-size: 0.72rem; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.club-loft { color: var(--ink-dim); }
+.club-chip:active :is(b, .club-ico, .club-sub, .club-loft) { color: inherit; }
 
 /* The lie chip (game.js `syncLieChip`): out of a bunker, the share of the
    club's power and backspin that reaches the ball, read like a launch
@@ -1348,8 +1353,8 @@ html.page-full body {
    read — and it is over in well under a second. */
 .club-chip.swapped { animation: club-ring 0.75s ease-out; }
 .club-chip.swapped b,
-.club-chip.swapped .club-loft { display: inline-block; animation: club-roll 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
-.club-chip.swapped .club-dot { animation: club-pop 0.5s ease-out; }
+.club-chip.swapped .club-sub { animation: club-roll 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+.club-chip.swapped .club-ico { animation: club-pop 0.5s ease-out; }
 @keyframes club-ring {
     0%   { box-shadow: 0 0 0 0 var(--club, var(--accent)); border-color: var(--club, var(--accent)); }
     100% { box-shadow: 0 0 0 9px transparent; }
@@ -1364,22 +1369,7 @@ html.page-full body {
     100% { transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .club-chip.swapped b, .club-chip.swapped .club-loft, .club-chip.swapped .club-dot { animation: none; }
-}
-
-.club-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--club, var(--ink));
-    box-shadow: 0 0 6px var(--club, transparent);
-}
-
-.club-loft {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.86em;
-    letter-spacing: 0;
-    color: var(--ink-dim);
+    .club-chip.swapped b, .club-chip.swapped .club-sub, .club-chip.swapped .club-ico { animation: none; }
 }
 
 .ctl-caret {
@@ -5024,7 +5014,9 @@ body.compact-ui .picker { padding-top: 52px; }
     body.compact-ui .view-dial { height: 36px; }
     body.compact-ui .view-seg { height: 38px; min-width: 0; }
     body.compact-ui .view-seg button { padding: 0 0.2rem; font-size: 0.84rem; }
-    body.compact-ui .club-chip { font-size: 0.88rem; }
+    body.compact-ui .club-chip { font-size: 0.88rem; gap: 0.3rem; }
+    /* The distance, not the loft: there is room for one. */
+    body.compact-ui .club-loft { display: none; }
 
     /* Everything that started under the old rows moves down by what they grew. */
     body.compact-ui .fs-prompt,
