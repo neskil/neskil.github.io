@@ -2861,6 +2861,8 @@
                 grid.geometry.addEventListener('dispose', function () { gridDisposed = true; });
                 var lawn = lawnOrder[0].mesh, lawnDisposed = false;
                 lawn.geometry.addEventListener('dispose', function () { lawnDisposed = true; });
+                var pine0 = R.state.pineLOD, pineDisposed = false;
+                if (pine0) pine0.t0a.geometry.addEventListener('dispose', function () { pineDisposed = true; });
                 R.buildHole(sh1, G3.themeOf(svegC, 1), G3.weather.KINDS.clear);
                 assert('Sveg 2 keeps its ditch visible with one water clock and a fresh reflection pending',
                     ditch && !ditchDisposed && R.state.holeGroup.getObjectById(ditch.id) === ditch && ditch.visible &&
@@ -2870,6 +2872,9 @@
                     !lawnDisposed && R.state.holeGroup.getObjectById(lawn.id) === lawn &&
                     R.state.shells.filter(function (s) { return s.mesh === lawn; }).length === 1 &&
                     R.state.cupHole.value.x === cup2.x && R.state.cupHole.value.z === cup2.z);
+                assert('Sveg 2 retains the estate pine LOD without disposing its meshes',
+                    pine0 && !pineDisposed && R.state.pineLOD === pine0 &&
+                    R.state.holeGroup.getObjectById(pine0.t0a.id) === pine0.t0a);
                 var gu = R.state.greenGridMat.uniforms, gridAt = grid.geometry.attributes;
                 var aligned = false;
                 for (var gi = 0; gi < gridAt.position.count; gi++) {

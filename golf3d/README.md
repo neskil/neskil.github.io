@@ -8942,7 +8942,15 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   ball runs out, fades once it has stopped, and goes at once if the ball is
   dropped somewhere else. The streak still draws at the head of it. It is in
   the scene from the hole's build with a degenerate pair in it, so its program
-  is never compiled mid-shot.
+  is never compiled mid-shot. It is the same `PX` pixels wide at any distance;
+  a least width in the world (gone, 2026-12-22) was a plank 4 cm across seen
+  from a putt. **A putt, or a shot from inside 50 m, keeps its whole line, the
+  roll too, once the ball has stopped** (`TRACER.SHORT`, `shortLine`; the
+  owner: "I think we could have a line afterward actually … make sure it's
+  thinner like that in long golf shots for chips"), for 7 seconds or until the
+  next stroke. Nothing white runs after a rolling ball: they did not like that
+  (v1.302.0). A putt that hopped at the cup used to get a straight line from
+  where it was struck, all at once; it is recorded from the strike now.
 - **The chase** (`CONFIG.LONG_CAM`, render.js `watchChase`, v1.231.0). The
   follow seat is measured off the ball, so it went up with a drive exactly as
   far as the drive did; then (v1.220.0–v1.228.0) it was held down and given
@@ -9124,7 +9132,9 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   place the ball will stop, and up after the ball only as far as keeps it in;
   it holds `HOLD` on the result; then it walks round, the ball in the middle.
   **The golfer waits out the hold too** (`DW.holding`), or they stood in front
-  of the ball the moment it stopped.
+  of the ball the moment it stopped. Later that day: "could be a bit slower
+  for shots and the green", so every walk and turn to the next ball takes
+  about a third to a half longer (`TURN`, `PUTT_TURN`, `WALK`, `WATCH`).
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The dev camera panel** (js/camtune.js, ☰ → Dev → Camera tuning). Sliders
