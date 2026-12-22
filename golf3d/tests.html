@@ -9067,6 +9067,12 @@
                 clubsOk && (G3.REAL_CLUBS || []).length >= 2, clubFails.join(', '));
             assert('a club that is part of another (`of`) names a club that is on the map itself, and which part it is',
                 G3.REAL_CLUBS.every(function (cl) { var h = cl.of && G3.realClub(cl.of); return !cl.of || !!(h && !h.of && h.part && cl.part); }));
+            var untold = G3.REAL_CLUBS.filter(function (cl) {
+                var n = G3.CLUB_NOTES[cl.id];
+                return !cl.of && realCourses.some(function (c) { return c.club === cl.id && c.quality > 1; }) &&
+                    !(n && n.facts && n.text && /^https?:\/\/[^/]+\/$/.test(n.site));
+            }).map(function (cl) { return cl.id; });
+            assert('every club on the picker has its story and its website (G3.CLUB_NOTES)', untold.length === 0, untold.join(', '));
             var stray = realCourses.filter(function (c) { return !clubIds[c.club]; }).map(function (c) { return c.id; });
             assert('every real course names its club in G3.REAL_CLUBS', stray.length === 0, stray.join(', '));
             /* Quality (the owner, v1.410.0): 1 automated, 2 extra passes, 3

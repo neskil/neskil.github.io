@@ -3821,6 +3821,12 @@ out the clickable area while still being true on the location". And last:
   tees off at once. Pressing an area on the map narrows the list to it and,
   on a phone, scrolls down to it. The search box matches club, place, area
   and course names, with or without å, ä and ö.
+- **A club's page** (`drawRealClub`): its name in the list opens it. It has
+  the real place in a few lines and a link to the club's website
+  (`G3.CLUB_NOTES`), and each course to play from the first tee or from any
+  hole, on the course's own page. That the game is not affiliated with the
+  clubs is said once, in About, with the data credits (the owner: "You don't
+  need to repeat the disclaimer").
 - **Areas, not clubs, on the map** (the owner, 2026-12-22, on eleven club tags
   on a phone: "This is a mess and laggy selector"). The tags ran off the
   plate, their lines crossed the country, and every club was listed again

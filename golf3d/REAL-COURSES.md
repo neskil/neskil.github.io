@@ -197,6 +197,18 @@ their own `part`. The picker then lists them all under the first (Landeryd).
 Separate entries hid them: the owner opened "Landeryds GK", found only Masters
 and thought the rest was missing.
 
+**The club's page.** A club on the picker needs an entry in `G3.CLUB_NOTES`
+(`courses.js`): one line of facts, a few sentences in our own words, and its
+website. `tests.html` fails without one. Use only what a source says, copy no
+text, and use no logos. Checked 2026-12-22 against the clubs' own sites
+(Tyresö, Vårdsberg, Landeryd, Falsterbo, Sönnertorp, Äppelgården), Svensk Golf
+2018-08-30 (Sveg), visitlinkoping.se (Vreta Kloster, Linköping),
+Wikipedia (Linköping), top100golfcourses.com (Vesterby, Båstad), bastad.com
+(Båstad), sustainable.golf (Omberg) and UDisc (Äppelgården's closing). Most of
+these were read through search results, because the cloud network blocks the
+sites. "Hosted the Nordea Masters" was struck from Landeryd: no list of the
+tournament's venues has it.
+
 ## 7. Quality: how far a course has been taken
 
 The owner (v1.410.0): "give quality numbers for the different maps, like we
@@ -1057,7 +1069,7 @@ What was new about it, for the next club:
 ## Landeryds GK, Masters (quality 2)
 
 Bogestad, south-east of Linköping (58.3617, 15.7101). Masters was Norra until
-it was renamed; opened 1990, par 72, has hosted the Nordea Masters. OSM maps a
+it was renamed; opened 1990, par 72. OSM maps a
 line from each tee; the recipe takes the yellow ones. Laser 21c011
 (2021-03-26), photo 2025-06-22, card and hole drawings from Caddee.
 

@@ -8972,7 +8972,18 @@ body.compact-ui .inspect-hud { top: 60px; }
 .rm-club-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.06rem 0.5rem; align-items: baseline; }
 .rm-club-head b { font-size: 1.02rem; }
 .rm-club-head > i { font-size: 0.8rem; font-style: normal; color: var(--gold); font-variant-numeric: tabular-nums; }
-.rm-club-head span { grid-column: 1 / -1; font-size: 0.78rem; color: var(--ink-dim); }
+.rm-club-head span:not(.rq) { grid-column: 1; font-size: 0.78rem; color: var(--ink-dim); }
+.rm-club-head em { grid-column: 2; grid-row: 2; justify-self: end; font-size: 0.8rem; font-style: normal; color: var(--cg-tint); }
+button.rm-club-head { width: 100%; padding: 0; font: inherit; text-align: left; color: inherit; background: none; border: 0; cursor: pointer; }
+button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-offset: 3px; border-radius: 3px; }
+/* A club's own page. */
+.rm-about { margin: 0; line-height: 1.5; }
+.rm-site { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); }
+.rm-blurb { margin: 0; font-size: 0.85rem; line-height: 1.45; color: var(--ink-dim); }
+.rm-play-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 0.6rem; }
+.rm-play-list .rm-club { grid-template-rows: auto 1fr auto; }
+.rm-course.quiet { background: transparent; border-color: var(--panel-border); }
+.rm-play-list .rm-course { align-content: center; }
 .rm-courses { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 0.4rem; }
 .rm-course {
     display: grid;
