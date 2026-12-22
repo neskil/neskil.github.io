@@ -1014,6 +1014,27 @@
                 });
                 assert('every one of the golfer\'s acts holds together', gFew >= 9 && !gBad && gWorst < 1.06,
                     gActs.length + ' acts, stretched ' + gWorst.toFixed(3) + ', ' + gBad + ' broken');
+                // Turning round to face you is steps, not a figure sliding on a cake (golfer.js tread).
+                var gSlide = 0, gSteps = 0;
+                ['fling', 'slam', 'facepalm', 'pump', 'hello'].forEach(function (name) {
+                    AD.act = null; for (var j = 0; j < 20; j++) gFrame();
+                    AD.act = { name: name, t: 0, w: 1 };
+                    var was = null, flat = 0, up = [false, false];
+                    for (var i = 0; i < 90 && AD.act; i++) {
+                        AD.act.t = i * 0.033; AD.act.w = 1; gFrame();
+                        var now = ['lead', 'trail'].map(function (n) { return G3.golfer.joint(AD.man, n, 'Foot'); });
+                        if (!was) flat = Math.min(now[0].y, now[1].y);
+                        now.forEach(function (p, n) {
+                            var low = !was || Math.max(p.y, was[n].y) < flat + 0.004;
+                            if (was && low) gSlide = Math.max(gSlide, Math.sqrt(Math.pow(p.x - was[n].x, 2) + Math.pow(p.z - was[n].z, 2)));
+                            if (was && !low && !up[n]) gSteps++;
+                            up[n] = !low;
+                        });
+                        was = now;
+                    }
+                });
+                assert('the golfer steps round, and a foot on the grass stays where it is', gSlide < 0.03 && gSteps >= 5,
+                    gSteps + ' steps, a planted foot moved ' + (gSlide * 1000).toFixed(0) + ' mm in a frame');
                 /* "You can fake it. Make it efficient": the clothes are five
                    springs (and the hair a sixth) and a vertex shader (golfer.js drape), on one mesh. */
                 assert('the golfer\'s clothes move, and never far enough to show what is under them',
@@ -1056,6 +1077,7 @@
                 AD.dice = function () { return 0; };              // the first in the list, the commonest
                 G3.bag.address.react('BAD');
                 for (var fi = 0; fi < 100; fi++) gFrame();
+                var gCross = AD.man.face.brow > 0.9 && AD.man.face.tilt < -0.8 && AD.man.face.smile < -1;
                 var gHands = AD.built['driver:man'].pivot, gThrown = AD.sh.position.distanceTo(gHands) * AD.root.scale.x * LONG_M;
                 G3.bag.address.swing(0, 0);
                 for (fi = 0; fi < 8; fi++) gFrame();
@@ -1063,6 +1085,36 @@
                     gThrown > 3 && !AD.act && AD.sh.position.distanceTo(gHands) < 1e-6,
                     gThrown.toFixed(1) + ' m away, then ' + AD.sh.position.distanceTo(gHands).toFixed(6));
                 G3.bag.address.rest();
+                // "When duffing make him angry with the eyebrow": and "the face is too detailed" the rest of the time.
+                AD.man.t = 0; AD.idle = 0;
+                for (fi = 0; fi < 60; fi++) gFrame();
+                assert('a bad shot makes them angry, and a face at rest has no brows', gCross && AD.man.face.brow < 0.01,
+                    gCross + ', then ' + AD.man.face.brow.toFixed(4));
+                /* "Some cool subtle warp mechanics for the dude instead of him
+                   just popping up": one arrival for each new place the ball
+                   lies, none for a look at the map and back, and a swing never
+                   waits for it. */
+                var gCame = {}, gAgain = 0, gLate = 0, aProgs = renderer.info.programs.length;
+                AD.want = AD.now = 0;
+                AD.dice = function () { return (fi * 0.377) % 1; };
+                for (fi = 0; fi < 24; fi++) {
+                    AD.act = AD.owed = null; AD.mode = 'rest'; AD.want = AD.now = 0; AD.seen = 0; AD.came.hole = null;
+                    gFrame();
+                    var gHow = AD.act && AD.act.name;
+                    gCame[gHow] = true;
+                    for (var gi = 0; gi < 5 + fi; gi++) gFrame();
+                    if (fi < 8) renderer.render(R.state.scene, R.state.camera);
+                    AD.mode = 'pull'; AD.want = 0;
+                    for (gi = 0; gi < 8; gi++) gFrame();
+                    if (AD.act || AD.man.cloth.warp.value.x < 1 || AD.man.fx.visible || AD.sh.scale.x < 1 || AD.sh.position.distanceTo(gHands) > 1e-6) gLate++;
+                    AD.mode = 'rest'; AD.seen = 0;
+                    gFrame();
+                    if (AD.act) gAgain++;
+                }
+                assert('the golfer comes to a new ball one of six ways, and only to a new ball', Object.keys(gCame).length === 6 && !gCame['null'] && !gAgain,
+                    Object.keys(gCame).join(', ') + '; again ' + gAgain);
+                assert('and a swing does not wait for them to get there', !gLate, gLate + ' of 24 still on their way');
+                assert('arriving compiles nothing', renderer.info.programs.length === aProgs, aProgs + ' to ' + renderer.info.programs.length);
                 /* "Just do random stuff, have 5 or more animations", the rarest
                    with a lower chance, and none of them twice running. */
                 var gDrew = {}, gLast = null, gTwice = 0, gSeed = 7;
@@ -2815,6 +2867,8 @@
                 grid.geometry.addEventListener('dispose', function () { gridDisposed = true; });
                 var lawn = lawnOrder[0].mesh, lawnDisposed = false;
                 lawn.geometry.addEventListener('dispose', function () { lawnDisposed = true; });
+                var pine0 = R.state.pineLOD, pineDisposed = false;
+                if (pine0) pine0.t0a.geometry.addEventListener('dispose', function () { pineDisposed = true; });
                 R.buildHole(sh1, G3.themeOf(svegC, 1), G3.weather.KINDS.clear);
                 assert('Sveg 2 keeps its ditch visible with one water clock and a fresh reflection pending',
                     ditch && !ditchDisposed && R.state.holeGroup.getObjectById(ditch.id) === ditch && ditch.visible &&
@@ -2824,6 +2878,9 @@
                     !lawnDisposed && R.state.holeGroup.getObjectById(lawn.id) === lawn &&
                     R.state.shells.filter(function (s) { return s.mesh === lawn; }).length === 1 &&
                     R.state.cupHole.value.x === cup2.x && R.state.cupHole.value.z === cup2.z);
+                assert('Sveg 2 retains the estate pine LOD without disposing its meshes',
+                    pine0 && !pineDisposed && R.state.pineLOD === pine0 &&
+                    R.state.holeGroup.getObjectById(pine0.t0a.id) === pine0.t0a);
                 var gu = R.state.greenGridMat.uniforms, gridAt = grid.geometry.attributes;
                 var aligned = false;
                 for (var gi = 0; gi < gridAt.position.count; gi++) {

@@ -814,7 +814,9 @@
 
        A ribbon turned to face the camera every frame, never thinner than
        PX pixels however far off it is, so a drive that has gone a long way
-       is still a line and not a hair. It stays drawn while the ball runs out
+       is still a line and not a hair, and never wider either: it had a least
+       width in the world too, which beside a putt was a plank 4 cm across.
+       It stays drawn while the ball runs out
        and fades once it has stopped. Built with the hole's other furniture
        and drawn from the first frame (a degenerate pair when there is no
        shot), so its program is compiled with the hole, never mid-shot. */
@@ -854,6 +856,17 @@
         R.tracer.geometry.setDrawRange(0, 6);
     }
 
+    /* A putt or a chip leaves its whole line, the roll too, but only once the
+       ball has stopped: the owner did not like a white line running after a
+       putt (v1.302.0), and on 2026-12-22 asked for one "afterward … thinner
+       like that in long golf shots". Told at the strike, from where it was
+       struck: the club in hand is another by the time it stops. */
+    function shortLine(world) {
+        var cup = world.hole.cup, o = world.origin;
+        return R.aimClub === 'putter' || !!cup &&
+            Math.hypot(o.x - cup.x, o.z - cup.z) * G3.distance.scale(world.hole) < C.TRACER.SHORT.FROM;
+    }
+
     /* Once a frame: start a line at a lofted strike on a long hole, add to
        it while the ball is up, and fade it once the ball has stopped. */
     function stepTracer(dt, world) {
@@ -870,9 +883,16 @@
             if (world.moving && !bay.on) { if (pts.length) clearTracer(); return; }
             b = world.ball;
         }
-        if (world.moving && !R.tracerOn && !world.firstLand && !world.grounded &&
+        var struck = world.moving && !R.tracerGo;
+        R.tracerGo = world.moving;
+        if (struck) R.tracerShort = !bay && shortLine(world);
+        var short = R.tracerShort;
+        if (short ? struck : world.moving && !R.tracerOn && !world.firstLand && !world.grounded &&
             (!pts.length || R.tracerHold > 0 || !R.wasMoving)) {
             pts.length = 0;
+            R.tracerHold = 0;
+            // How many of the points are the flight, once it is over. A putt has none, though it may hop at the cup.
+            R.tracerAir = short && R.aimClub === 'putter' ? 0 : -1;
             if (bay) pts.push(b.x, b.y, b.z);
             else pts.push(world.origin.x, b.y, world.origin.z);
             R.tracerOn = true;
@@ -891,11 +911,18 @@
                 pts.push(fl.x, fl.y, fl.z);
             }
             var done = hop || !world.moving || (fl && (world.grounded || !world.inAir));
-            if (hop) pts.push(hop.x, hop.y, hop.z);
-            else if (!done) {
+            if (short) {
+                if (done && R.tracerAir < 0 && (fl || !world.moving)) {
+                    if (hop) pts.push(hop.x, hop.y, hop.z);
+                    R.tracerAir = fl ? pts.length / 3 : 0;
+                }
+                done = !world.moving;
+            } else if (hop) pts.push(hop.x, hop.y, hop.z);
+            if (done && short && !world.sunk) pts.push(b.x, b.y, b.z);
+            if (!done) {
                 last = pts.length - 3;
                 var dx = b.x - pts[last], dy = b.y - pts[last + 1], dz = b.z - pts[last + 2];
-                if (dx * dx + dy * dy + dz * dz > T.STEP * T.STEP && pts.length < T.MAX * 3 - 9) pts.push(b.x, b.y, b.z);
+                if (dx * dx + dy * dy + dz * dz > (short ? T.SHORT.STEP * T.SHORT.STEP : T.STEP * T.STEP) && pts.length < T.MAX * 3 - 9) pts.push(b.x, b.y, b.z);
             }
             if (done) R.tracerOn = false;
         }
@@ -910,10 +937,12 @@
             if (!R.tracerHold) R.tracerRest = { x: b.x, z: b.z };
             else if (Math.abs(b.x - R.tracerRest.x) + Math.abs(b.z - R.tracerRest.z) > 0.05) { clearTracer(); return; }
             R.tracerHold += dt;
-            u.value = 1 - DW.smooth01((R.tracerHold - T.HOLD) / T.FADE);
+            u.value = 1 - DW.smooth01((R.tracerHold - (short ? T.SHORT.HOLD : T.HOLD)) / T.FADE);
             if (u.value <= 0) { clearTracer(); return; }
         }
-        drawTracer(R.tracerOn ? b : null);
+        // How much of a short shot's roll is to be seen: none till it has stopped.
+        R.tracerRoll = !short ? 1 : world.moving ? 0 : DW.smooth01(R.tracerHold / T.SHORT.IN);
+        drawTracer(R.tracerOn && (!short || (R.tracerAir < 0 && !world.grounded)) ? b : null);
     }
 
     var _trA = new THREE.Vector3(), _trT = new THREE.Vector3(), _trV = new THREE.Vector3();
@@ -927,7 +956,9 @@
         /* On a real course the camera rides a few units behind a life-size
            ball, and 2.5–5 units of fade (14–28 m) hid the whole line from it
            (v1.423.0); there it fades inside REAL_NEAR. */
-        var near = G3.sizes(R.hole).tracerNear;
+        var near = R.tracerShort ? T.SHORT.NEAR : G3.sizes(R.hole).tracerNear;
+        // The first point of the roll. A putt is on the ground from the strike.
+        var roll = !R.tracerShort ? Infinity : R.tracerAir >= 0 ? R.tracerAir : head ? Infinity : 0;
         function at(m, out) {
             if (m >= pts.length / 3) return out.copy(head);
             return out.set(pts[m * 3], pts[m * 3 + 1], pts[m * 3 + 2]);
@@ -942,18 +973,20 @@
             _trT.cross(_trV);                                // across it, as seen
             var len = _trT.length();
             if (len < 1e-6) _trT.set(0, 1, 0); else _trT.multiplyScalar(1 / len);
-            var half = Math.min(T.MAX_W, Math.max(T.W, T.PX * perPx * dist));
+            var half = Math.min(T.MAX_W, T.PX * perPx * dist);
             // The far end tapers in, and the line comes up out of the turf at
             // the strike rather than starting at full strength.
             var s = i / (n - 1);
             var w = half * (head ? Math.min(1, (1 - s) * 6 + 0.25) : 1);
             j = i * 6; k = i * 2;
+            // Over the ball's track, not through it: at its middle the turf cut gaps in the line.
+            if (i >= roll) _trA.y += C.BALL_R * (R.look || 1);
             pos[j] = _trA.x + _trT.x * w; pos[j + 1] = _trA.y + _trT.y * w; pos[j + 2] = _trA.z + _trT.z * w;
             pos[j + 3] = _trA.x - _trT.x * w; pos[j + 4] = _trA.y - _trT.y * w; pos[j + 5] = _trA.z - _trT.z * w;
             /* And it goes out near the lens: a flight that has passed over the
                eye, or a line from the ball the camera is standing over, is a
                beam across the picture rather than a line in it. */
-            al[k] = al[k + 1] = T.ALPHA * Math.min(1, 0.35 + s * 2.2) * DW.smooth01((dist - near) / near);
+            al[k] = al[k + 1] = T.ALPHA * Math.min(1, 0.35 + s * 2.2) * DW.smooth01((dist - near) / near) * (i >= roll ? R.tracerRoll : 1);
         }
         R.tracer.geometry.attributes.position.needsUpdate = true;
         R.tracer.geometry.attributes.alpha.needsUpdate = true;
@@ -2666,6 +2699,9 @@
         });
         // An island green has the pin beside the camera: a smear across the pond.
         hide(R.pin);
+        // Close-up tee blades and putting grid lines are invisible in pond mirrors.
+        hide(R.grassBlades);
+        hide(R.greenGrid);
         // Hide transient gameplay objects directly on R.scene (ball, aim,
         // address club, bag, trails, FX) while keeping every light visible so
         // the scene's light count — and compiled programs — never change.
@@ -5402,6 +5438,67 @@
         };
     }
 
+    // Static estate trees, rocks and rails share the lawn's lifetime. Their
+    // LOD pools repack on the first frame from the new tee, and quality changes
+    // drop the estate so low/high tree shapes never mix.
+    function buildHoleWalls(g, hole) {
+        var saved = estateGround && estateGround.walls;
+        if (saved) {
+            saved.group.children.forEach(function (o) { o.visible = true; });
+            R.pineLOD = saved.pineLOD;
+            R.birchLOD = saved.birchLOD;
+            R.lodCam = null;
+            if (saved.canopies.length) R.canopies.push.apply(R.canopies, saved.canopies);
+            if (saved.cullChunks.length) R.cullChunks.push.apply(R.cullChunks, saved.cullChunks);
+            if (saved.instCull.length) R.instCull.push.apply(R.instCull, saved.instCull);
+            return;
+        }
+        var share = estateGround && hole.walls.length && hole.walls.every(function (w) {
+            return !w.bend && !w.move && !w.spin && !w.swing && !w.sails && !w.orbit && !w.tower && !P.isPost(w);
+        });
+        var firstCanopy = R.canopies.length, firstCull = R.cullChunks.length, firstInst = R.instCull.length;
+        if (share) {
+            g = new THREE.Group();
+            estateGround.group.add(g);
+        }
+        var bends = [], i;
+        // Rails, trunks and rocks that stand still are gathered as they are
+        // built and left as one mesh a material (stand, standAll).
+        R.standing = {};
+        R.pinePool = [];
+        R.pineLOD = null;
+        R.birchPool = [];
+        R.birchLOD = null;
+        R.lodCam = null;
+        var jl = railJoins(hole.walls), jMap = null;
+        for (i = 0; i < jl.length; i++) {
+            if (jl[i]) {
+                if (!jMap) jMap = new Map();
+                jMap.set(hole.walls[i], jl[i]);
+            }
+        }
+        R.joins = jMap ? { get: function (w) { return jMap.get(w) || null; } } : null;
+        for (i = 0; i < hole.walls.length; i++) {
+            if (!hole.walls[i].bend) { DW.addWall(g, hole.walls[i]); continue; }
+            if (bends.indexOf(hole.walls[i].bend) < 0) {
+                bends.push(hole.walls[i].bend);
+                addBend(g, hole.walls[i].bend);
+            }
+        }
+        R.joins = null;
+        standAll(g);
+        DW.buildPineLOD(g);
+        DW.buildBirchLOD(g);
+        if (share) estateGround.walls = {
+            group: g,
+            pineLOD: R.pineLOD,
+            birchLOD: R.birchLOD,
+            canopies: R.canopies.slice(firstCanopy),
+            cullChunks: R.cullChunks.slice(firstCull),
+            instCull: R.instCull.slice(firstInst)
+        };
+    }
+
     function buildHole(hole, themeName, weatherKind, deferWarm) {
         setFold(hole);          // first: addPad reads it for the depth of a slab
         stopCelebration();
@@ -5417,7 +5514,7 @@
         if (typeof weatherKind === 'string' && W && W.KINDS && W.KINDS[weatherKind]) weatherKind = W.KINDS[weatherKind];
         var weather = weatherKind || (W ? W.now : null) || { cloud: 0.4, fog: 1.3, sun: 1, amb: 1, sunSharp: 1, cloudTop: '#ffffff', cloudBase: '#b9c6d4', grade: {} };
         // Move the ground out before disposing the old hole. At most one
-        // estate stays live. A change of club, palette or weather drops it
+        // estate stays live. A change of club, palette, quality or weather drops it
         // along with the old hole. Walls affect the open grass edges.
         var sculpted = hole.pads.some(function (p) { return p.ghost; });
         var share = shareableGround(hole);
@@ -5425,6 +5522,7 @@
         var reuse = share && estateGround && old && old.pads === hole.pads && old.water === hole.water &&
             old.fence === hole.fence && old.stakes === hole.stakes &&
             R.theme === theme && R.weather === weather &&
+            estateGround.lowQ === (R.quality === 'low') &&
             old.walls.length === hole.walls.length &&
             old.walls.every(function (w, i) { return w === hole.walls[i]; });
         if (reuse) R.holeGroup.remove(estateGround.group);
@@ -5557,7 +5655,7 @@
             var lawn = new THREE.Group();
             g.add(lawn);
             buildGround(lawn, hole, theme, sculpted);
-            estateGround = { group: lawn, shells: R.shells.slice() };
+            estateGround = { group: lawn, shells: R.shells.slice(), lowQ: R.quality === 'low' };
         } else {
             prepareEstateCache(hole, themeName, sculpted);
             buildGround(g, hole, theme, sculpted);
@@ -5590,34 +5688,7 @@
         }
         for (i = 0; i < (hole.warps || []).length; i++) DW.addMouth(g, hole, hole.warps[i], theme);
         for (i = 0; i < (hole.loops || []).length; i++) DW.addLoop(g, hole, hole.loops[i], theme);
-        var bends = [];
-        // Rails, trunks and rocks that stand still are gathered as they are
-        // built and left as one mesh a material (stand, standAll).
-        R.standing = {};
-        R.pinePool = [];
-        R.pineLOD = null;
-        R.birchPool = [];
-        R.birchLOD = null;
-        R.lodCam = null;
-        var jl = railJoins(hole.walls), jMap = null;
-        for (i = 0; i < jl.length; i++) {
-            if (jl[i]) {
-                if (!jMap) jMap = new Map();
-                jMap.set(hole.walls[i], jl[i]);
-            }
-        }
-        R.joins = jMap ? { get: function (w) { return jMap.get(w) || null; } } : null;
-        for (i = 0; i < hole.walls.length; i++) {
-            if (!hole.walls[i].bend) { DW.addWall(g, hole.walls[i]); continue; }
-            if (bends.indexOf(hole.walls[i].bend) < 0) {
-                bends.push(hole.walls[i].bend);
-                addBend(g, hole.walls[i].bend);
-            }
-        }
-        R.joins = null;
-        standAll(g);
-        DW.buildPineLOD(g);
-        DW.buildBirchLOD(g);
+        buildHoleWalls(g, hole);
         DW.addRailShade(g, hole);
         DW.addMoverShade(hole);
         DW.addWear(g, hole);
