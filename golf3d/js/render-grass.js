@@ -29,6 +29,10 @@
     DW.bareInlays = bareInlays;
     DW.swayShells = swayShells;
     DW.supportUnder = supportUnder;
+    DW.bladeBudgetFor = bladeBudgetFor;
+    DW.addGrassBlades = addGrassBlades;
+    DW.repackGrassBlades = repackGrassBlades;
+    DW.updateGrassBlades = updateGrassBlades;
 
     /* ── the surfaces ───────────────────────────────────────────────────
 
@@ -81,6 +85,7 @@
         // the frame moves it once for all of them (nestBall).
         shader.uniforms.turfNest = R.nest;
         shader.uniforms.turfSight = R.sight;
+        shader.uniforms.turfBladeZone = R.bladeZone;
         shader.uniforms.cupHole = R.cupHole;
         // …and the ball's track, likewise shared; how tall this grass is
         // rides on the material, as mowK does.
@@ -88,6 +93,7 @@
         shader.uniforms.turfTrackBox = R.trackBox;
         shader.uniforms.turfTrackW = R.trackW;
         shader.uniforms.shellH = this.userData.shellH;
+        shader.uniforms.shellF = { value: this.userData.shellF || 0 };
         shader.uniforms.turfBiome = { value: this.userData.turfBiome || 0 };
         shader.uniforms.canopyMap = R.canopyMap;
         shader.uniforms.canopyBox = R.canopyBox;
@@ -664,6 +670,7 @@
                 // asking for no stripe. Hence the explicit test.
                 mat.userData.mowK = mow === 0 ? 0 : Math.PI / (mow || TX.MOW);
                 mat.userData.shellH = SHELL_H_U[kind] || { value: 0.1 };
+                mat.userData.shellF = layers > 1 ? i / (layers - 1) : 0;
                 mat.userData.turfBiome = biome || 0;
                 mat.userData.relief = RELIEF[kind] || 1;
                 /* The splice asks how much ground a pixel covers, which is a
@@ -1426,6 +1433,539 @@
                 sh.mesh.updateMatrixWorld(true);
             }
         }
+    }
+
+    /* ── Home Turf 3D curved grass blades ──────────────────────────────────
+
+       Life-size Home Turf holes put the camera centimetres behind a real-size
+       ball and clubhead, where 4–6 horizontal alpha-tested shell slices read
+       as floating flat flecks and clip sideways across the club crown.
+
+       Replace the foreground stack (inside R.bladeZone) with a single opaque
+       InstancedBufferGeometry draw call of curved 5-triangle blades (zero
+       alphaTest, zero discard = full Early-Z). Four overlapping world-snapped
+       concentric rings keep micro-dense slender blades right around the ball
+       and clubhead while tapering smoothly into the distant shell stack with
+       no hard boundary and zero CPU work while aiming or rotating the camera.
+       Gated strictly on G3.realHole(hole). */
+
+    var BLADE_COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    var BLADE_MAX = BLADE_COARSE ? 9000 : 13000;
+    function bladeBudgetFor() {
+        var T = C.QUALITY_TIERS && C.QUALITY_TIERS[R.quality];
+        var n = 9500;
+        if (T && R.quality !== 'auto' && T.blades) n = T.blades;
+        else if (R.quality === 'auto' && R.autoStep !== undefined && C.QUALITY_AUTO) n = DW.autoRung().blades || n;
+        if (BLADE_COARSE) n = Math.round(n * 0.68);
+        return Math.max(0, Math.min(BLADE_MAX, n));
+    }
+
+    // Fast deterministic [0, 1) hash over integer world-grid coords (no Math.sin).
+    function bladeHash(ix, iz, k) {
+        var h = (Math.imul(ix | 0, 374761393) ^ Math.imul(iz | 0, 668265263) ^ Math.imul(k | 0, 1442695041)) | 0;
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) * 2.3283064365386963e-10;
+    }
+
+    function bladeSmooth01(t) {
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        return t * t * (3 - 2 * t);
+    }
+
+    // 4-blade splayed organic tuft base geometry (28 verts, 20 tris per tuft):
+    // Each blade is a 7-vertex, 5-triangle 3-segment curved needle (base -> lower -> upper -> tip).
+    //   position = (side [-1..+1], t [0..1], taper [1..0])
+    //   aBlade   = (offsetX, offsetZ, heightMul, angleOffset)
+    var _bladeBase = (function () {
+        var specs = [
+            [ 0.0000,  0.0000, 1.04, 0.00],
+            [ 0.0021,  0.0013, 0.90, 1.58],
+            [-0.0019,  0.0016, 0.76, 3.16],
+            [ 0.0004, -0.0022, 0.60, 4.74]
+        ];
+        var pos = [], nor = [], bld = [], idx = [], b, base;
+        for (b = 0; b < specs.length; b++) {
+            var s = specs[b];
+            base = b * 7;
+            pos.push(
+                -1, 0.00, 1.00,   1, 0.00, 1.00,
+                -1, 0.34, 0.78,   1, 0.34, 0.78,
+                -1, 0.70, 0.44,   1, 0.70, 0.44,
+                 0, 1.00, 0.00
+            );
+            for (var v = 0; v < 7; v++) {
+                nor.push(0, 1, 0);
+                bld.push(s[0], s[1], s[2], s[3]);
+            }
+            idx.push(
+                base, base + 1, base + 2,      base + 1, base + 3, base + 2,
+                base + 2, base + 3, base + 4,  base + 3, base + 5, base + 4,
+                base + 4, base + 5, base + 6
+            );
+        }
+        return {
+            pos: new Float32Array(pos),
+            nor: new Float32Array(nor),
+            bld: new Float32Array(bld),
+            idx: new Uint16Array(idx)
+        };
+    })();
+
+    function instancingSupported() {
+        if (!R.renderer) return false;
+        var caps = R.renderer.capabilities;
+        if (caps && caps.isWebGL2) return true;
+        var gl = R.renderer.getContext && R.renderer.getContext();
+        return !!(gl && gl.getExtension && gl.getExtension('ANGLE_instanced_arrays'));
+    }
+
+    function addGrassBlades(group, hole, theme) {
+        R.grassBlades = null;
+        R.bladeState = null;
+        R.bladeZone.value.set(0, 0, 0, 0);
+        if (!hole || !G3.realHole(hole) || !SH.BLADE_VS_HEAD || !instancingSupported()) return;
+        if (!R.surf || !R.surf.shells || !R.surf.shells.rough) return;
+
+        var geo = new THREE.InstancedBufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(_bladeBase.pos, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(_bladeBase.nor, 3));
+        geo.setAttribute('aBlade', new THREE.BufferAttribute(_bladeBase.bld, 4));
+        geo.setIndex(new THREE.BufferAttribute(_bladeBase.idx, 1));
+
+        var rootArr = new Float32Array(BLADE_MAX * 4);
+        var specArr = new Float32Array(BLADE_MAX * 4);
+        var kindArr = new Uint8Array(BLADE_MAX * 4);
+        var rootAttr = new THREE.InstancedBufferAttribute(rootArr, 4);
+        var specAttr = new THREE.InstancedBufferAttribute(specArr, 4);
+        var kindAttr = new THREE.InstancedBufferAttribute(kindArr, 4, true);
+        if (THREE.DynamicDrawUsage !== undefined) {
+            rootAttr.setUsage(THREE.DynamicDrawUsage);
+            specAttr.setUsage(THREE.DynamicDrawUsage);
+            kindAttr.setUsage(THREE.DynamicDrawUsage);
+        }
+        geo.setAttribute('aRoot', rootAttr);
+        geo.setAttribute('aSpec', specAttr);
+        geo.setAttribute('aKind', kindAttr);
+        geo.instanceCount = 0;
+
+        // Match mean colour of the existing neutral-green shell sheets so the
+        // outer rim melts invisibly into the distant shell stack on every theme.
+        var sheetMean = new THREE.Color(0.80, 0.86, 0.69);
+        var roughS = R.surf.shells.rough;
+        var fwyS = R.surf.shells.fairway || roughS;
+        var colRough = roughS.mean.clone().multiply(sheetMean).multiplyScalar(0.98);
+        var colFwy = fwyS.mean.clone().multiply(sheetMean).multiplyScalar(1.02);
+        var wet = R.weather ? (R.weather.wet || 0) : 0;
+
+        var uniforms = {
+            uBladeTime: { value: 0 },
+            uBladeWind: { value: new THREE.Vector3(0.4, 0.9, 0.35) },
+            uBladeBall: { value: new THREE.Vector4(0, 0, 0, 0) },
+            uBladeClub: { value: new THREE.Vector4(0, 0, 0, 0) },
+            uBladeZone: R.bladeZone,
+            uBladeColRough: { value: colRough },
+            uBladeColFwy: { value: colFwy },
+            uBladeSunDir: DW.LEAF_U.sunDir,
+            uBladeSunCol: DW.LEAF_U.sunCol,
+            uBladeWet: { value: wet },
+            uBladeBiome: { value: theme && theme.tallhed ? 1 : 0 },
+            uBladeMowK: { value: Math.PI / TX.MOW_WIDE },
+            uBladeTrack: R.track,
+            uBladeTrackBox: R.trackBox,
+            uBladeTrackW: R.trackW
+        };
+
+        var mat = new THREE.MeshLambertMaterial({
+            color: 0xffffff,
+            side: THREE.DoubleSide,
+            fog: true
+        });
+        mat.onBeforeCompile = function (sh) {
+            for (var k in uniforms) sh.uniforms[k] = uniforms[k];
+            sh.vertexShader = SH.BLADE_VS_HEAD + sh.vertexShader
+                .replace('#include <beginnormal_vertex>', SH.BLADE_VS_NORMAL)
+                .replace('#include <begin_vertex>', SH.BLADE_VS_BODY)
+                .replace('#include <lights_lambert_vertex>', SH.BLADE_VS_LIGHTS);
+            sh.fragmentShader = SH.BLADE_FS_HEAD + sh.fragmentShader
+                .replace('#include <color_fragment>', SH.BLADE_FS_COLOR);
+        };
+        mat.customProgramCacheKey = function () { return 'g3-grass-blades-3'; };
+        mat.userData.bladeUniforms = uniforms;
+
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.name = 'real-grass-blades';
+        mesh.frustumCulled = true;
+        mesh.castShadow = false;
+        mesh.receiveShadow = true;
+        mesh.userData.noSSAO = true;
+        group.add(mesh);
+
+        R.grassBlades = mesh;
+        R.bladeState = {
+            hole: hole,
+            theme: theme,
+            geo: geo,
+            mat: mat,
+            mesh: mesh,
+            uniforms: uniforms,
+            rootArr: rootArr,
+            specArr: specArr,
+            kindArr: kindArr,
+            rootAttr: rootAttr,
+            specAttr: specAttr,
+            kindAttr: kindAttr,
+            cx: 1e9,
+            cz: 1e9,
+            budget: -1,
+            rScale: 1,
+            innerR: 0,
+            outerR: 0,
+            moveTimer: 0
+        };
+
+        var start = hole.tee || { x: 0, z: 0 };
+        repackGrassBlades(start.x, start.z, bladeBudgetFor());
+    }
+
+    // 4 overlapping world-snapped concentric rings of 4-blade tufts with
+    // continuous stochastic radial feathering (zero circular step edges):
+    // ~9,300 tufts on High = ~37,200 individual 3-segment curved blades in 1 draw.
+    var BLADE_RINGS = [
+        { rCore: 0.06, rMax: 0.28, step: 0.0066, thinFwy: false },
+        { rCore: 0.18, rMax: 0.62, step: 0.0145, thinFwy: false },
+        { rCore: 0.42, rMax: 1.15, step: 0.028,  thinFwy: false },
+        { rCore: 0.78, rMax: 1.62, step: 0.048,  thinFwy: true }
+    ];
+
+    function repackGrassBlades(cx, cz, budget) {
+        var bs = R.bladeState;
+        if (!bs || !bs.hole) return;
+        var hole = bs.hole;
+        var maxN = Math.max(0, Math.min(BLADE_MAX, budget | 0));
+        bs.cx = cx;
+        bs.cz = cz;
+        bs.budget = maxN;
+        if (maxN <= 0) {
+            bs.geo.instanceCount = 0;
+            bs.innerR = 0;
+            bs.outerR = 0;
+            R.bladeZone.value.set(0, 0, 0, 0);
+            if (!bs.geo.boundingSphere) bs.geo.boundingSphere = new THREE.Sphere();
+            bs.geo.boundingSphere.center.set(cx, 0, cz);
+            bs.geo.boundingSphere.radius = 0.01;
+            return;
+        }
+
+        var ratio = Math.max(0.12, Math.min(1.4, maxN / 9500));
+        var rScale = Math.pow(ratio, 0.42);
+        var sScale = Math.pow(1 / ratio, 0.14);
+        bs.rScale = rScale;
+        var outerFadeStart = 0.68 * rScale;
+        var outerFadeEnd = 1.60 * rScale;
+        var patchR = 1.62 * rScale;
+
+        // Pre-filter pads and water rects overlapping the blade patch once per
+        // repack (typically 1–4 pads, 0 water rects) so the inner grid loop
+        // does zero heap allocations and zero full-estate scans.
+        var minX = cx - patchR, maxX = cx + patchR;
+        var minZ = cz - patchR, maxZ = cz + patchR;
+        var allPads = hole.pads || [], nearPads = [], pi, pp;
+        for (pi = 0; pi < allPads.length; pi++) {
+            pp = allPads[pi];
+            if (pp.x > maxX || pp.x + pp.w < minX || pp.z > maxZ || pp.z + pp.d < minZ) continue;
+            nearPads.push(pp);
+        }
+        if (!nearPads.length) {
+            bs.geo.instanceCount = 0;
+            bs.innerR = 0;
+            bs.outerR = 0;
+            R.bladeZone.value.set(0, 0, 0, 0);
+            if (!bs.geo.boundingSphere) bs.geo.boundingSphere = new THREE.Sphere();
+            bs.geo.boundingSphere.center.set(cx, 0, cz);
+            bs.geo.boundingSphere.radius = 0.01;
+            return;
+        }
+        var nearWater = null;
+        if (hole.water && hole.water.length) {
+            for (pi = 0; pi < hole.water.length; pi++) {
+                pp = hole.water[pi];
+                if (pp.x > maxX || pp.x + pp.w < minX || pp.z > maxZ || pp.z + pp.d < minZ) continue;
+                if (!nearWater) nearWater = [];
+                nearWater.push(pp);
+            }
+        }
+        var hasWetGrid = !!hole.wetGrid;
+
+        var traced = !!(R.surf && R.surf.traced && DW.fwyEdge && DW.fwyEdge.tex && R.fwyBox && R.fwyBox.value.z > 0);
+        var fwyImg = traced ? DW.fwyEdge.tex.image : null;
+        var fwyData = fwyImg ? fwyImg.data : null;
+        var fwyW = fwyImg ? fwyImg.width : 0;
+        var fwyH = fwyImg ? fwyImg.height : 0;
+        var fwyBox = traced ? R.fwyBox.value : null;
+
+        var tallhed = !!(bs.theme && bs.theme.tallhed);
+        var canopy = tallhed && G3.SVEG_GROUND && G3.SVEG_GROUND.canopy;
+        var canV = canopy && canopy.v ? canopy.v : null;
+        var canNx = canopy ? canopy.nx : 0, canNz = canopy ? canopy.nz : 0;
+        var canX0 = canopy ? canopy.x0 - canopy.d * 0.5 : 0;
+        var canZ0 = canopy ? canopy.z0 - canopy.d * 0.5 : 0;
+        var canInvX = canopy ? 1 / (canopy.nx * canopy.d) : 0;
+        var canInvZ = canopy ? 1 / (canopy.nz * canopy.d) : 0;
+
+        var cup = hole.cup;
+        var cupKeep2 = cup ? Math.pow(R.cupR * 1.6, 2) : 0;
+        var mowK = Math.PI / TX.MOW_WIDE;
+
+        var rootArr = bs.rootArr, specArr = bs.specArr, kindArr = bs.kindArr;
+        var count = 0, minY = 1e9, maxY = -1e9;
+        var r, ring, rCore, rMax, rMax2, step, thinFwy;
+        var i0, i1, j0, j1, ix, iz, h0, h1, tx, tz, dx, dz, d2, dist, keepP;
+        var pad, kind, fwy, fwyK, pineZ, baseY, outerTaper, clumpH;
+
+        for (r = 0; r < BLADE_RINGS.length && count < maxN; r++) {
+            ring = BLADE_RINGS[r];
+            rCore = ring.rCore * rScale;
+            rMax = ring.rMax * rScale;
+            rMax2 = rMax * rMax;
+            step = ring.step * sScale;
+            thinFwy = ring.thinFwy;
+
+            i0 = Math.floor((cx - rMax) / step);
+            i1 = Math.ceil((cx + rMax) / step);
+            j0 = Math.floor((cz - rMax) / step);
+            j1 = Math.ceil((cz + rMax) / step);
+
+            for (iz = j0; iz <= j1 && count < maxN; iz++) {
+                for (ix = i0; ix <= i1 && count < maxN; ix++) {
+                    h0 = bladeHash(ix, iz, r * 31 + 1);
+                    h1 = bladeHash(ix, iz, r * 31 + 2);
+                    tx = (ix + 0.12 + 0.76 * h0) * step;
+                    tz = (iz + 0.12 + 0.76 * h1) * step;
+                    dx = tx - cx; dz = tz - cz;
+                    d2 = dx * dx + dz * dz;
+                    if (d2 > rMax2) continue;
+
+                    dist = Math.sqrt(d2);
+                    // Continuous stochastic radial feathering so density decays smoothly
+                    // with zero visible geometric ring edges at any quality tier.
+                    if (dist > rCore) {
+                        keepP = 1 - bladeSmooth01((dist - rCore) / Math.max(1e-4, rMax - rCore));
+                        if (bladeHash(ix, iz, r * 31 + 11) > keepP) continue;
+                    }
+
+                    if (cup) {
+                        var cdx = tx - cup.x, cdz = tz - cup.z;
+                        if (cdx * cdx + cdz * cdz < cupKeep2) continue;
+                    }
+
+                    var bestPad = null, bestY = -1e9, py;
+                    for (pi = 0; pi < nearPads.length; pi++) {
+                        pp = nearPads[pi];
+                        if (tx < pp.x || tx > pp.x + pp.w || tz < pp.z || tz > pp.z + pp.d) continue;
+                        if (!P.padContains(pp, tx, tz)) continue;
+                        py = P.padHeight(pp, tx, tz);
+                        if (py > bestY + 1e-6 || (pp.inlay && py > bestY - 1e-6)) {
+                            bestY = py; bestPad = pp;
+                        }
+                    }
+                    if (!bestPad) continue;
+                    pad = bestPad;
+                    kind = pad.kind;
+                    if ((kind !== 'rough' && kind !== 'fairway') || pad.mat || pad.teeGrass || (pad.oob && !pad.lawn)) continue;
+
+                    fwy = kind === 'fairway' ? 1 : 0;
+                    if (fwyData) {
+                        var fx = Math.floor((tx - fwyBox.x) * fwyBox.z * fwyW);
+                        var fz = Math.floor((tz - fwyBox.y) * fwyBox.w * fwyH);
+                        if (fx >= 0 && fx < fwyW && fz >= 0 && fz < fwyH) {
+                            var fIdx = 4 * (fz * fwyW + fx);
+                            if (fwyData[fIdx + 1] < 132) continue; // strict bunker sand exclusion (G < 0.518)
+                            fwy = fwyData[fIdx] / 255;
+                        }
+                    }
+                    fwyK = bladeSmooth01((fwy - 0.16) / 0.74);
+
+                    // Thin distant pure fairway in the outermost ring to save budget for rough.
+                    if (thinFwy && fwyK > 0.85 && ((ix + iz) & 1)) continue;
+                    var bankK = 1;
+                    if (nearWater) {
+                        for (pi = 0; pi < nearWater.length; pi++) {
+                            var ww = nearWater[pi];
+                            if (tx >= ww.x && tx <= ww.x + ww.w && tz >= ww.z && tz <= ww.z + ww.d) {
+                                if (bestY <= ww.y + 0.002) { bankK = 0; break; }
+                                var bk = (bestY - ww.y) / 0.045;
+                                if (bk < bankK) bankK = bk;
+                            }
+                        }
+                        if (bankK <= 0) continue;
+                    } else if (hasWetGrid) {
+                        var wHit = P.waterAt(hole, tx, tz);
+                        if (wHit) {
+                            if (bestY <= wHit.y + 0.002) continue;
+                            bankK = Math.min(1, (bestY - wHit.y) / 0.045);
+                        }
+                    }
+
+                    pineZ = 0;
+                    if (canV) {
+                        var cxi = Math.floor((tx - canX0) * canInvX * canNx);
+                        var czi = Math.floor((tz - canZ0) * canInvZ * canNz);
+                        if (cxi < 0) cxi = 0; else if (cxi >= canNx) cxi = canNx - 1;
+                        if (czi < 0) czi = 0; else if (czi >= canNz) czi = canNz - 1;
+                        pineZ = canV[czi * canNx + cxi] / 255;
+                    }
+
+                    baseY = bestY + (pad.inlay ? (DW.discLift(pad) || DW.INLAY_LIFT) : 0) - 0.0010;
+                    outerTaper = dist > outerFadeStart ? (1 - bladeSmooth01((dist - outerFadeStart) / Math.max(1e-4, outerFadeEnd - outerFadeStart))) : 1;
+                    if (outerTaper < 0.04) continue;
+
+                    // Natural tussock height variation so rough undulates organically.
+                    clumpH = 0.76 + 0.48 * bladeHash(ix >> 1, iz >> 1, r * 17 + 9);
+                    var clumpShade = 0.35 + 0.65 * bladeHash(ix, iz, r * 31 + 3);
+                    var mowSign = Math.sin(tz * mowK) >= 0 ? 0 : Math.PI;
+
+                    var hRnd = bladeHash(ix, iz, r * 31 + 4);
+                    var wRnd = bladeHash(ix, iz, r * 31 + 5);
+                    var lRnd = bladeHash(ix, iz, r * 31 + 6);
+                    var seed = bladeHash(ix, iz, r * 31 + 7);
+                    var straw = bladeHash(ix, iz, r * 31 + 8);
+                    var yawRnd = bladeHash(ix, iz, r * 31 + 9);
+
+                    // True ~4-inch rough (0.014..0.030 u = 8..16 cm, ~1.3..2.8x ball diameter)
+                    // and crisp short manicured fairway (0.0034..0.0060 u = 1.9..3.3 cm).
+                    var hRough = (0.014 + Math.pow(hRnd, 0.74) * 0.016) * clumpH * (1 - 0.36 * pineZ);
+                    var hFwy = 0.0034 + hRnd * 0.0026;
+                    var bh = (hRough + (hFwy - hRough) * fwyK) * outerTaper * bankK;
+                    if (bh < 0.0010) continue;
+
+                    // Slender real-world needle blade widths near the ball, smoothly
+                    // compensating in the mid-ground as radial density tapers down.
+                    var wDistMul = 0.86 + 0.84 * bladeSmooth01(dist / Math.max(0.25, 1.25 * rScale));
+                    var wRough = (0.00046 + 0.00034 * wRnd) * wDistMul;
+                    var wFwy = (0.00044 + 0.00028 * wRnd) * wDistMul;
+                    var bw = wRough + (wFwy - wRough) * fwyK;
+
+                    // Upright graceful posture: rough splays naturally, fairway combs with stripes.
+                    var roughYaw = yawRnd * 6.283185;
+                    var fwyYaw = mowSign + (yawRnd - 0.5) * 1.1;
+                    var byaw = roughYaw + (fwyYaw - roughYaw) * fwyK * 0.80;
+                    var blean = (0.18 + 0.38 * lRnd) * (1 - fwyK) + (0.08 + 0.16 * lRnd) * fwyK;
+
+                    if (baseY < minY) minY = baseY;
+                    if (baseY + bh > maxY) maxY = baseY + bh;
+
+                    var o = count * 4;
+                    rootArr[o] = tx;
+                    rootArr[o + 1] = baseY;
+                    rootArr[o + 2] = tz;
+                    rootArr[o + 3] = bh;
+
+                    specArr[o] = byaw;
+                    specArr[o + 1] = blean;
+                    specArr[o + 2] = bw;
+                    specArr[o + 3] = seed;
+
+                    kindArr[o] = (fwyK * 255) | 0;
+                    kindArr[o + 1] = (pineZ * 255) | 0;
+                    kindArr[o + 2] = (straw * 255) | 0;
+                    kindArr[o + 3] = (clumpShade * 255) | 0;
+                    count++;
+                }
+            }
+        }
+
+        bs.geo.instanceCount = count;
+        bs.rootAttr.updateRange.offset = 0; bs.rootAttr.updateRange.count = count * 4;
+        bs.specAttr.updateRange.offset = 0; bs.specAttr.updateRange.count = count * 4;
+        bs.kindAttr.updateRange.offset = 0; bs.kindAttr.updateRange.count = count * 4;
+        bs.rootAttr.needsUpdate = true;
+        bs.specAttr.needsUpdate = true;
+        bs.kindAttr.needsUpdate = true;
+
+        if (!bs.geo.boundingSphere) bs.geo.boundingSphere = new THREE.Sphere();
+        if (count > 0) {
+            bs.innerR = outerFadeStart;
+            bs.outerR = outerFadeEnd;
+            R.bladeZone.value.set(cx, cz, bs.innerR, bs.outerR);
+            var midY = (minY + maxY) * 0.5;
+            var radY = (maxY - minY) * 0.5 + 0.12;
+            bs.geo.boundingSphere.center.set(cx, midY, cz);
+            bs.geo.boundingSphere.radius = Math.hypot(outerFadeEnd + 0.12, radY);
+        } else {
+            bs.innerR = 0;
+            bs.outerR = 0;
+            R.bladeZone.value.set(0, 0, 0, 0);
+            bs.geo.boundingSphere.center.set(cx, 0, cz);
+            bs.geo.boundingSphere.radius = 0.01;
+        }
+    }
+
+    function updateGrassBlades(dt, world, aim, wind) {
+        var bs = R.bladeState;
+        if (!bs || !R.grassBlades) {
+            R.bladeZone.value.w = 0;
+            return;
+        }
+        var budget = bladeBudgetFor();
+        var bx = world && world.ball ? world.ball.x : bs.cx;
+        var bz = world && world.ball ? world.ball.z : bs.cz;
+        var airH = 0;
+        if (world && world.moving && world.ball) {
+            var topB = P.surfaceTop(bs.hole, bx, bz);
+            airH = topB ? (world.ball.y - topB.y) : 99;
+        }
+        var highCam = !!(R.cam.mode === 'over' || (R.lift || 0) > 0.35 || R.fly || airH > 1.2 ||
+            (R.camera && R.ball && R.camera.position.y - R.ball.position.y > 2.4));
+        if (budget <= 0 || highCam || DW.keptOff(R.grassBlades)) {
+            R.grassBlades.visible = false;
+            R.bladeZone.value.w = 0;
+            return;
+        }
+        R.grassBlades.visible = true;
+
+        var stepMove = 0.28 * bs.rScale;
+        var dx = bx - bs.cx, dz = bz - bs.cz;
+        var needRepack = (budget !== bs.budget) || (dx * dx + dz * dz > stepMove * stepMove);
+        if (needRepack) {
+            if (world && world.moving) {
+                if (airH <= 0.45 || budget !== bs.budget) {
+                    bs.moveTimer += dt || 0;
+                    if (bs.moveTimer >= 0.16 || budget !== bs.budget) {
+                        bs.moveTimer = 0;
+                        repackGrassBlades(bx, bz, budget);
+                    }
+                }
+            } else {
+                bs.moveTimer = 0;
+                repackGrassBlades(bx, bz, budget);
+            }
+        }
+
+        var u = bs.uniforms;
+        u.uBladeTime.value = (R.swayPhase || R.clock) % 36000;
+        u.uBladeWind.value.set(wind.x, wind.z, Math.min(1.4, Math.max(0, wind.speed || 0)));
+
+        var drawnR = C.BALL_R * R.look;
+        if (R.ball && R.ball.visible && R.nest.value.w > 0) {
+            u.uBladeBall.value.set(R.ball.position.x, R.ball.position.y - drawnR, R.ball.position.z, drawnR);
+        } else {
+            u.uBladeBall.value.set(0, 0, 0, 0);
+        }
+
+        var ad = G3.bag && G3.bag.address && G3.bag.address.state;
+        if (ad && ad.root && ad.root.visible && ad.mode !== 'through' && aim && aim.show && !(world && world.moving)) {
+            var aPos = DW.addressAt();
+            var yaw = aim.yaw || 0;
+            var id = R.aimClub || (G3.bag.state && G3.bag.state.selected) || '';
+            var isWood = id === 'driver' || id === 'wood3' || id === 'wood5' || id === 'hybrid';
+            var backOff = (isWood ? 3.2 : 2.0) * drawnR;
+            var clubRad = (isWood ? 3.9 : 2.6) * drawnR;
+            u.uBladeClub.value.set(aPos.x - Math.sin(yaw) * backOff, aPos.y - drawnR, aPos.z - Math.cos(yaw) * backOff, clubRad);
+        } else {
+            u.uBladeClub.value.set(0, 0, 0, 0);
+        }
+        if (bs.outerR > 0) R.bladeZone.value.set(bs.cx, bs.cz, bs.innerR, bs.outerR);
+        else R.bladeZone.value.w = 0;
     }
 
     /* How far down a pad's sides have to go, which is a different question

@@ -7596,6 +7596,34 @@ declaring it does not compile on a WebGL 1 context, and a GLSL compile failure
 here is silent (see "Why `shader-tests.html` watches the console"). The suite
 is worth running with `--disable-webgl2` after anything that touches this.
 
+#### Home Turf's 3D blades
+
+On Home Turf (`G3.realHole`), the address camera sits centimetres behind a
+life-size ball and clubhead where horizontal shell slices read as flat flecks
+and cut sideways across the club crown. Within a moving patch around the ball
+(`R.bladeZone`, roughly ten metres out on High), `render-grass.js → addGrassBlades`
+replaces the upper rough and fairway shells with a single opaque
+`THREE.InstancedBufferGeometry` draw call of 3-segment curved grass tufts
+(4 splayed blades per tuft, zero `alphaTest`, zero `discard`, `noSSAO: true`
+for full hardware Early-Z on mobile and desktop). The lowest shell (`shellF == 0`)
+closes into a shaded root floor under the blades, while upper shells fade back
+in across the outer rim.
+
+Four overlapping world-snapped concentric rings use deterministic stochastic
+radial feathering so blade density tapers smoothly from hero density around
+the ball out to the distant shell stack with no circular ring boundary and zero
+CPU work while aiming or rotating the camera (repacking only when the ball
+moves near the ground, skipped while high in flight). Splicing into
+`MeshLambertMaterial` (`shaders.js → BLADE_VS_*`, `BLADE_FS_*`) gives real-time
+shadows, wind ripples phase-locked to `R.swayPhase`, ball/club parting,
+rolled-track compression, and backlit tips without adding lights or shader
+variants; camera position is recovered from `viewMatrix` because three.js r128
+does not upload `cameraPosition` for plain Lambert materials. Greens, bunkers
+(`fwyMap.g < 0.518`), water, tee mats, cross-cut natural tees (`pad.teeGrass`),
+and non-real courses stay untouched. Tuft budgets scale automatically with
+`QUALITY_TIERS` / `QUALITY_AUTO` (and coarse touch screens) with zero shader
+recompiles.
+
 #### The mower
 
 A golf fairway is striped, and the stripes are not paint: a mower goes up one

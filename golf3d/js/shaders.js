@@ -857,10 +857,12 @@
         'uniform vec3 shellFar;',
         'uniform vec4 turfNest;',
         'uniform vec4 turfSight;',
+        'uniform vec4 turfBladeZone;',
         'uniform vec4 turfTrack[16];',
         'uniform vec4 turfTrackBox;',
         'uniform vec2 turfTrackW;',
         'uniform float shellH;',
+        'uniform float shellF;',
         'uniform float turfBiome;',
         'uniform sampler2D canopyMap;',
         'uniform vec4 canopyBox;',
@@ -987,6 +989,28 @@
         '  diffuseColor.rgb *= mix(fwyTint, vec3(1.0), fwy);',
         '  diffuseColor.a *= mix(0.58, 1.0, fwy);',
         '#endif',
+        // Inside the Home Turf 3D grass blade patch (render-grass.js → grassBlades),
+        // close the lowest shell (shellF == 0) into a solid shaded root-thatch
+        // floor (preventing pale bare ground from peeking between blades) while
+        // smoothly suppressing upper floating shell slices until the outer rim.
+        // Keep deep mossy root shadows right in the dense foreground around the
+        // ball (bzClose) while matching mid/outer floor luminance to shellFar so
+        // sparser distant tufts melt invisibly into the shell stack.
+        '  float bzFloor = 0.0;',
+        '  if (turfBladeZone.w > 0.0 && shellH > 0.005) {',
+        '    float bzd = length(vTurf.xz - turfBladeZone.xy);',
+        '    float bzKeep = smoothstep(turfBladeZone.z, turfBladeZone.w, bzd);',
+        '    if (shellF < 0.05) {',
+        '      bzFloor = 1.0 - bzKeep;',
+        '      diffuseColor.a = mix(1.0, diffuseColor.a, bzKeep);',
+        '      float fwyFloor = max(clamp(fwy, 0.0, 1.0), 1.0 - smoothstep(0.010, 0.025, shellH));',
+        '      float bzClose = 1.0 - smoothstep(turfBladeZone.z * 0.08, turfBladeZone.z * 0.42, bzd);',
+        '      float floorK = mix(mix(0.99, 0.84, bzClose), mix(1.00, 0.96, bzClose), fwyFloor);',
+        '      diffuseColor.rgb *= mix(shellFar * floorK, vec3(1.0), bzKeep);',
+        '    } else {',
+        '      diffuseColor.a *= bzKeep;',
+        '    }',
+        '  }',
         '  float aFw = fwidth(diffuseColor.a);',
         '  float solid = smoothstep(LOD_NEAR, LOD_FAR, px);',
         '  diffuseColor.a = mix(diffuseColor.a, 1.0, solid);',
@@ -1010,7 +1034,7 @@
            and outside its #ifdef: it is a discard of its own. */
         // Real fairways stand two ball radii high. Leave the roots in
         // place and part only the tips above the drawn ball's underside.
-        '  if (turfNest.w > 0.0 && shellH > turfNest.w * 0.22 &&',
+        '  if (bzFloor < 0.5 && turfNest.w > 0.0 && shellH > turfNest.w * 0.22 &&',
         '      all(lessThan(abs(vTurf.xz - turfNest.xz), vec2(turfNest.w)))) {',
         '    vec2 nOff = vTurf.xz - turfNest.xz;',
         '    float nAng = atan(nOff.y, nOff.x);',
@@ -1030,7 +1054,7 @@
            Home Turf is the rough: Home Turf's fairway stands two ball radii
            tall and its drawn layers sit a hair over the ground the ball
            rests on, so a cut there bared a pale strip behind every tee shot. */
-        '  if (turfSight.w > 0.0 && turfNest.w > 0.0 && shellH > turfNest.w * 0.6) {',
+        '  if (bzFloor < 0.5 && turfSight.w > 0.0 && turfNest.w > 0.0 && shellH > turfNest.w * 0.6) {',
         '    vec2 sab = turfSight.xz - turfNest.xz;',
         '    float st = clamp(dot(vTurf.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-4), 0.0, 1.0);',
         '    float sd = length(vTurf.xz - turfNest.xz - sab * st);',
@@ -1061,7 +1085,7 @@
         '      float tp = smoothstep(0.0, 4.0, float(ti) + th) * (1.0 - smoothstep(0.45, 1.0, td)) * (1.0 - smoothstep(' + (TRACK_LIFE * 0.35).toFixed(3) + ', ' + TRACK_LIFE.toFixed(3) + ', tage));',
         '      if (tp > laid) { laid = tp; gy = mix(ta.y, tb.y, th); }',
         '    }',
-        '    if (laid > 0.0 && vTurf.y - gy > shellH * mix(1.0, 0.34, laid)) discard;',
+        '    if (bzFloor < 0.5 && laid > 0.0 && vTurf.y - gy > shellH * mix(1.0, 0.34, laid)) discard;',
         '  }',
         '  diffuseColor.rgb *= 1.0 + 0.22 * laid;',
         /* The cut-out. With alpha to coverage (render.js, TURF_A2C) the
@@ -2384,6 +2408,247 @@
         '}'
     ].join('\n');
 
+    /* ── Home Turf 3D curved grass blades (render-grass.js → addGrassBlades) ──
+
+       Single opaque InstancedBufferGeometry draw call (zero alphaTest, zero
+       discard = full hardware Early-Z on mobile and desktop). Each instance
+       draws an organic 4-blade splayed tuft (20 opaque triangles = 4 slender
+       3-segment arched needle blades) spliced into MeshLambertMaterial so
+       blades receive real-time shadows from the ball, club, trees and terrain,
+       follow the hole's lights and fog, and never recompile when lights dim
+       or quality tiers change.
+
+       Per-vertex base geometry (28 verts, 20 tris = 4 blades per tuft):
+         position = (side [-1..+1], t [0..1], taper [1..0])
+         aBlade   = (offsetX, offsetZ, heightMul, angleOffset)
+       Per-instance attributes:
+         aRoot = (worldX, worldY, worldZ, height)
+         aSpec = (yaw, lean, width, seed)
+         aKind = (fwy, pineZ, straw, clumpShade) */
+
+    var BLADE_VS_HEAD = [
+        'attribute vec4 aBlade;',
+        'attribute vec4 aRoot;',
+        'attribute vec4 aSpec;',
+        'attribute vec4 aKind;',
+        'uniform float uBladeTime;',
+        'uniform vec3 uBladeWind;',
+        'uniform vec4 uBladeBall;',
+        'uniform vec4 uBladeClub;',
+        'uniform vec4 uBladeZone;',
+        'uniform vec3 uBladeColRough;',
+        'uniform vec3 uBladeColFwy;',
+        'uniform vec3 uBladeSunDir;',
+        'uniform vec3 uBladeSunCol;',
+        'uniform float uBladeWet;',
+        'uniform float uBladeBiome;',
+        'uniform float uBladeMowK;',
+        'uniform vec4 uBladeTrack[16];',
+        'uniform vec4 uBladeTrackBox;',
+        'uniform vec2 uBladeTrackW;',
+        'varying vec3 vBladeCol;',
+        LATTICE,
+        'float bNoise(vec2 p){ return latticeNoise(p); }',
+        ''
+    ].join('\n');
+
+    var BLADE_VS_NORMAL = [
+        // Three.js r128 does not upload `cameraPosition` for plain MeshLambertMaterial
+        // (only Shader/Phong/Standard/Toon/envMap), leaving it at (0,0,0). Recover the
+        // exact world-space camera position from the orthonormal viewMatrix instead.
+        'vec3 bCamPos = -vec3(',
+        '  dot(viewMatrix[0].xyz, viewMatrix[3].xyz),',
+        '  dot(viewMatrix[1].xyz, viewMatrix[3].xyz),',
+        '  dot(viewMatrix[2].xyz, viewMatrix[3].xyz)',
+        ');',
+        'float g3BladeT = position.y;',
+        'float bSide = position.x;',
+        'float bTaper = position.z;',
+        'float bYaw0 = aSpec.x;',
+        'float bLean0 = aSpec.y;',
+        'float bWidth = aSpec.z;',
+        'float bSeed = aSpec.w;',
+        'float bFwy = aKind.x;',
+        'float bPine = aKind.y;',
+        'float bStraw = aKind.z;',
+        'float bClump = aKind.w;',
+        // Rotate each blade's root offset within the 4-blade tuft by the tuft yaw.
+        'float bCs = cos(bYaw0), bSn = sin(bYaw0);',
+        'float bSpread = mix(1.0, 1.35, bFwy) * clamp(bWidth * 1550.0, 0.85, 3.0);',
+        'vec2 bLocalOff = vec2(aBlade.x * bCs - aBlade.y * bSn, aBlade.x * bSn + aBlade.y * bCs) * bSpread;',
+        'vec3 bRoot = aRoot.xyz + vec3(bLocalOff.x, 0.0, bLocalOff.y);',
+        'float bH = aRoot.w * aBlade.z;',
+        'float bYaw = bYaw0 + aBlade.w * (1.0 - bFwy * 0.72);',
+        'float bLean = bLean0 * (0.76 + 0.48 * fract(bSeed * 7.13 + aBlade.w));',
+        'float bSubSeed = fract(bSeed + aBlade.w * 0.15915);',
+        // Smoothly taper blades to zero height across the outer blend rim.
+        'float bRimD = length(bRoot.xz - uBladeZone.xy);',
+        'float bRimFade = uBladeZone.w > 0.0 ? (1.0 - smoothstep(uBladeZone.z, uBladeZone.w, bRimD)) : 0.0;',
+        'bH *= bRimFade;',
+        'vec2 bDir = vec2(sin(bYaw), cos(bYaw));',
+        // Graceful upright ryegrass/fescue arch: stiff vertical stalk curving near the tip.
+        'float bT2 = g3BladeT * g3BladeT;',
+        'float bBend = bLean * (0.18 * g3BladeT + 0.82 * bT2);',
+        'vec2 bArch = bDir * (bH * bBend);',
+        'float bY = bH * (g3BladeT - 0.24 * bLean * bLean * bT2 * g3BladeT);',
+        // Gentle travelling breeze wave + subtle per-blade tip flutter (phase-locked to R.swayPhase).
+        'float bWSpd = uBladeWind.z;',
+        'float bWPh = uBladeTime * 1.45 - dot(bRoot.xz, uBladeWind.xy) * 1.15;',
+        'float bGust = 0.55 + 0.45 * sin(bWPh) + 0.22 * sin(bWPh * 2.13 + bSubSeed * 6.283 + dot(bRoot.xz, vec2(1.7, -1.3)));',
+        'vec2 bWindOff = uBladeWind.xy * (bGust * (0.045 + 0.15 * bWSpd) * bH * bT2);',
+        'bY = max(0.0, bY - length(bWindOff) * 0.22 * g3BladeT);',
+        // Physical parting around the ball: crushed directly underfoot, gracefully
+        // bent outward so slender blades cradle the white dimpled sphere cleanly.
+        'float bLaid = 0.0;',
+        'if (uBladeBall.w > 0.0 && abs(uBladeBall.y - bRoot.y) < bH + uBladeBall.w * 3.5) {',
+        '  vec2 bOff = bRoot.xz - uBladeBall.xz;',
+        '  float bD = length(bOff);',
+        '  float bR = uBladeBall.w;',
+        '  float bPushR = bR * 2.15;',
+        '  if (bD < bPushR) {',
+        '    float bP = 1.0 - smoothstep(bR * 0.40, bPushR, bD);',
+        '    vec2 bPDir = bD > 1e-4 ? bOff / bD : bDir;',
+        '    bArch += bPDir * (bP * bR * 1.05 * g3BladeT);',
+        '    float bUnder = smoothstep(bR * 1.15, bR * 0.35, bD);',
+        '    bY *= mix(1.0, 0.14, bP * bUnder);',
+        '  }',
+        // Gentle parting right in the narrow eye-to-ball sightline so the upper
+        // ball stays readable at address while tall rough still frames its base.
+        '  vec2 bEyeV = bCamPos.xz - uBladeBall.xz;',
+        '  float bEyeL = length(bEyeV);',
+        '  if (bEyeL > bR * 2.5) {',
+        '    vec2 bEyeU = bEyeV / bEyeL;',
+        '    float bAlong = dot(bOff, bEyeU);',
+        '    float bReach = min(bEyeL * 0.36, bR * 10.0);',
+        '    if (bAlong > bR * 0.4 && bAlong < bReach) {',
+        '      vec2 bPerpV = bOff - bEyeU * bAlong;',
+        '      float bPerpD = length(bPerpV);',
+        '      float bStripW = bR * 1.65;',
+        '      if (bPerpD < bStripW) {',
+        '        float bSW = (1.0 - smoothstep(bR * 0.45, bStripW, bPerpD)) * (1.0 - smoothstep(bReach * 0.25, bReach, bAlong));',
+        '        vec2 bSideDir = bPerpD > 1e-4 ? bPerpV / bPerpD : vec2(-bEyeU.y, bEyeU.x);',
+        '        bArch += bSideDir * (bSW * bR * 0.72 * g3BladeT);',
+        '        bY *= mix(1.0, 0.62, bSW * (1.0 - bFwy));',
+        '      }',
+        '    }',
+        '  }',
+        '}',
+        // Physical parting under & around the addressed clubhead (zero crown clipping).
+        'if (uBladeClub.w > 0.0 && abs(uBladeClub.y - bRoot.y) < bH + uBladeClub.w * 2.5) {',
+        '  vec2 cOff = bRoot.xz - uBladeClub.xz;',
+        '  float cD = length(cOff);',
+        '  float cR = uBladeClub.w;',
+        '  if (cD < cR * 1.45) {',
+        '    float cP = 1.0 - smoothstep(cR * 0.28, cR * 1.45, cD);',
+        '    vec2 cDir = cD > 1e-4 ? cOff / cD : bDir;',
+        '    bArch += cDir * (cP * cR * 0.62 * g3BladeT);',
+        '    bY *= mix(1.0, 0.14, cP * smoothstep(cR * 1.18, cR * 0.38, cD));',
+        '  }',
+        '}',
+        // Pressed blades along the ball's recent rolled track.
+        'if (uBladeTrackW.x > 0.0 && bRoot.x > uBladeTrackBox.x && bRoot.x < uBladeTrackBox.z &&',
+        '    bRoot.z > uBladeTrackBox.y && bRoot.z < uBladeTrackBox.w) {',
+        '  for (int ti = 0; ti < 15; ti++) {',
+        '    vec4 ta = uBladeTrack[ti], tb = uBladeTrack[ti + 1];',
+        '    if (ta.w < 0.0 || tb.w < 0.0) continue;',
+        '    vec2 ab = tb.xz - ta.xz;',
+        '    float th = clamp(dot(bRoot.xz - ta.xz, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);',
+        '    float td = length(bRoot.xz - ta.xz - ab * th) / uBladeTrackW.x;',
+        '    float tage = uBladeTrackW.y - mix(ta.w, tb.w, th);',
+        '    float tp = smoothstep(0.0, 4.0, float(ti) + th) * (1.0 - smoothstep(0.45, 1.0, td)) * (1.0 - smoothstep(' + (TRACK_LIFE * 0.35).toFixed(3) + ', ' + TRACK_LIFE.toFixed(3) + ', tage));',
+        '    if (tp > bLaid) bLaid = tp;',
+        '  }',
+        '  bY *= mix(1.0, 0.32, bLaid);',
+        '}',
+        // Slender needle width with distance anti-aliasing floor (~1.1 px)
+        // and partial edge-on billboarding so blades never vanish to 0 px edge-on.
+        'vec2 bToCam = bCamPos.xz - bRoot.xz;',
+        'float bCamD = length(bCamPos - bRoot);',
+        'vec2 bCamDir = bToCam / max(length(bToCam), 1e-4);',
+        'vec2 bCamRight = vec2(-bCamDir.y, bCamDir.x);',
+        'vec2 bRight = vec2(bDir.y, -bDir.x);',
+        'float bEdgeOn = 1.0 - abs(dot(bDir, bCamDir));',
+        'vec2 bAimRight = dot(bRight, bCamRight) >= 0.0 ? bCamRight : -bCamRight;',
+        'bRight = normalize(mix(bRight, bAimRight, bEdgeOn * 0.65));',
+        'float bMinW = bCamD * 0.00110;',
+        'float bHalfW = 0.5 * max(bWidth, bMinW) * bTaper * step(0.0004, bH);',
+        'vec3 g3BladePos = bRoot + vec3(bArch.x + bWindOff.x + bRight.x * bSide * bHalfW, bY, bArch.y + bWindOff.y + bRight.y * bSide * bHalfW);',
+        // Curved rounded cross-section normal for crisp per-blade spine catchlights.
+        'vec3 g3BladeWorldN = normalize(vec3(',
+        '  -bDir.x * (0.24 + 0.48 * bLean * g3BladeT) + bRight.x * bSide * 0.52,',
+        '  0.90 - 0.32 * bLean * g3BladeT,',
+        '  -bDir.y * (0.24 + 0.48 * bLean * g3BladeT) + bRight.y * bSide * 0.52',
+        '));',
+        'vec3 objectNormal = g3BladeWorldN;',
+        // Colour matched to the underlying turf stack, biome & mower stripes,
+        // with deep dark mossy roots and lush sunlit olive-emerald tips.
+        'float bPatch = bNoise(bRoot.xz * 0.30) * 0.62 + bNoise(bRoot.xz * 1.4) * 0.38;',
+        'float bMow = mix(0.5, smoothstep(-0.45, 0.45, sin(bRoot.z * uBladeMowK)), bFwy);',
+        'vec3 bCol = mix(uBladeColRough, uBladeColFwy, bFwy);',
+        'bCol *= mix(0.90, 1.10, bMow) * (0.95 + 0.10 * bPatch);',
+        'if (uBladeBiome > 0.5) {',
+        '  float bMac = bNoise(bRoot.xz * 0.075);',
+        '  float bMid = bNoise(bRoot.xz * 0.21 + vec2(17.3, 9.1));',
+        '  float bFin = bNoise(bRoot.xz * 0.72 - vec2(4.2, 13.7));',
+        '  vec3 bDry = mix(vec3(0.92, 1.00, 0.92), vec3(1.10, 1.03, 0.85), smoothstep(0.25, 0.78, bMac * 0.65 + bMid * 0.35)) * (0.95 + 0.10 * bFin);',
+        '  vec3 bMead = bCol * mix(vec3(0.94, 1.02, 0.88), vec3(1.08, 1.02, 0.85), bMac * 0.6 + bMid * 0.4);',
+        '  float bDuff = smoothstep(0.46, 0.80, bMac * 0.62 + bFin * 0.38);',
+        '  vec3 bPineC = bCol * mix(vec3(0.84, 0.88, 0.72), vec3(0.82, 0.64, 0.46), bDuff);',
+        // Match TURF_FS_BODY's cushiony grey-green lichen (v1.437.1).
+        '  float bTuft = bNoise(bRoot.xz * 2.3 + vec2(5.1, 2.7));',
+        '  float bLich = smoothstep(0.54, 0.76, bMid * 0.38 + bFin * 0.30 + bTuft * 0.20 + (1.0 - bMac) * 0.12);',
+        '  bPineC = mix(bPineC, vec3(0.47, 0.51, 0.35), bLich * 0.46) * (0.86 + 0.24 * bFin);',
+        '  bCol = mix(mix(bMead, bPineC, bPine), bCol * bDry, bFwy);',
+        '}',
+        // Natural per-blade emerald/olive variation + occasional fine dry straw stalk.
+        'vec3 bHue = mix(vec3(0.76, 0.98, 0.78), vec3(1.16, 1.08, 0.74), bSubSeed);',
+        'bCol *= bHue;',
+        'float bDryStem = smoothstep(0.90, 0.98, fract(bStraw + aBlade.w * 0.23)) * (1.0 - bFwy * 0.85);',
+        'bCol = mix(bCol, bCol * vec3(1.26, 1.08, 0.66), bDryStem * 0.68);',
+        // Deep root shadow AO up close (preserving 4-inch rough thatch depth in
+        // close-ups), smoothly lifting with camera distance and outer rim fade
+        // so pulled-back Mii address views and outer tufts blend seamlessly
+        // without dark flecks on the turf floor.
+        'float bSoft = clamp(max(smoothstep(0.26, 1.35, bCamD) * 0.65, smoothstep(0.22, 0.92, bRimD / max(uBladeZone.w, 1e-4))), 0.0, 1.0);',
+        'float bRootAO = mix(mix(0.24, 0.72, bFwy) * (0.82 + 0.30 * bClump), mix(0.84, 0.94, bFwy), bSoft);',
+        'float bTipMul = mix(mix(1.24, 1.08, bFwy), mix(1.06, 1.04, bFwy), bSoft);',
+        'float bCurve = sqrt(max(g3BladeT, 0.0)) * 0.34 + g3BladeT * 0.66;',
+        'float bGrad = mix(bRootAO, bTipMul, bCurve);',
+        'bCol *= bGrad * (1.0 + 0.20 * bLaid);',
+        // Subtle sunlit chartreuse tip warmth (suppressed in rain & at the outer rim).
+        'vec3 bWarmTip = vec3(0.70, 0.86, 0.32) * (1.0 - uBladeWet * 0.24);',
+        'bCol = mix(bCol, max(bCol, bWarmTip * 0.82), bT2 * 0.14 * (1.0 - uBladeWet) * (1.0 - bFwy * 0.55) * (1.0 - bSoft * 0.65));',
+        'vBladeCol = bCol;'
+    ].join('\n');
+
+    var BLADE_VS_BODY = 'vec3 transformed = g3BladePos;';
+
+    var BLADE_VS_LIGHTS = [
+        '#include <lights_lambert_vertex>',
+        '#ifdef DOUBLE_SIDED',
+        '  vIndirectBack = vIndirectFront;',
+        '  vLightBack = max(vLightBack, vLightFront * 0.72);',
+        '#endif',
+        'vec3 bView = normalize(bCamPos - g3BladePos + vec3(0.0, 1e-5, 0.0));',
+        'float bBack0 = clamp(dot(bView, -uBladeSunDir), 0.0, 1.0);',
+        'float bBack = bBack0 * bBack0 * bBack0;',
+        'vec3 bHalf = normalize(uBladeSunDir + bView);',
+        'float bSpec = pow(max(dot(g3BladeWorldN, bHalf), 1e-4), mix(26.0, 44.0, uBladeWet)) * mix(0.18, 0.36, uBladeWet) * g3BladeT;',
+        'vec3 bTrans = uBladeSunCol * vec3(0.50, 0.82, 0.20) * ((0.03 + 0.44 * bBack) * g3BladeT * g3BladeT * (1.0 - uBladeWet * 0.45));',
+        'vec3 bGlint = uBladeSunCol * bSpec + bTrans;',
+        'vLightFront += bGlint;',
+        '#ifdef DOUBLE_SIDED',
+        '  vLightBack += bGlint;',
+        '#endif'
+    ].join('\n');
+
+    var BLADE_FS_HEAD = 'varying vec3 vBladeCol;\n';
+
+    var BLADE_FS_COLOR = [
+        '#include <color_fragment>',
+        '  diffuseColor.rgb *= vBladeCol;'
+    ].join('\n');
+
     G3.shaders = {
         BLACKHOLE_VS: BLACKHOLE_VS,
         BLACKHOLE_FS: BLACKHOLE_FS,
@@ -2398,6 +2663,12 @@
         RELIEF_VS_BODY: RELIEF_VS_BODY,
         TURF_FS_HEAD: TURF_FS_HEAD,
         TURF_FS_BODY: TURF_FS_BODY,
+        BLADE_VS_HEAD: BLADE_VS_HEAD,
+        BLADE_VS_NORMAL: BLADE_VS_NORMAL,
+        BLADE_VS_BODY: BLADE_VS_BODY,
+        BLADE_VS_LIGHTS: BLADE_VS_LIGHTS,
+        BLADE_FS_HEAD: BLADE_FS_HEAD,
+        BLADE_FS_COLOR: BLADE_FS_COLOR,
         TRACK_LIFE: TRACK_LIFE,
         CUP_VS_HEAD: CUP_VS_HEAD,
         CUP_VS_BODY: CUP_VS_BODY,
