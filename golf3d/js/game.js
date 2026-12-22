@@ -366,6 +366,7 @@
     function warmTour() {
         clearInterval(warmTimer);
         if (!R.liveWanted || !G3.portals || !G3.portals.deal) return;
+        if (G3.loadBackdrop) G3.loadBackdrop();
         if (!nextJourney) {
             try { nextJourney = G3.portals.deal(null, state && state.save ? state.save : S.load()); } catch (e) { return; }
         }
@@ -14575,8 +14576,8 @@
         schedule(2200);
     }
 
-    // The optional world module follows the classic deferred scripts.
-    // Wait for it even though readyState is already "interactive".
+    // The classic scripts and loader counters are ready at DOMContentLoaded.
+    // Optional live worlds can arrive independently (render.js → g3-backdrop).
     document.addEventListener('DOMContentLoaded', function () {
         boot().catch(function (error) {
             console.error('Rift Golf: startup failed', error);

@@ -9631,11 +9631,14 @@ compiling on the frame something happened. Five changes:
   the picker is open (`fineShells`). Its artwork is painted once and shared
   (`drvArtOnce`). `drvRadius` finds its entry by halving the list, not by
   walking it, which was 1.1 s of a 2 s desktop boot.
-- **The worlds' modules are preloaded.** `index.html` lists every file
-  `backdrop.mjs` imports as a `modulepreload`, with the import map before
-  them. `ui-tests.html` holds that list to the module's real imports. Under
-  the post chain on WebGL2, the canvas itself is not antialiased: the
-  course is already drawn into a multisampled buffer.
+- **Live worlds load on demand.** In `index.html`, `G3.loadBackdrop()` inserts
+  the `#world-scripts` template once. The demo and direct world links start
+  the download early. Ordinary course links skip it until a live hole
+  (`render.js → setPlace`) or an idle demo (`game.js → warmTour`) needs it.
+  The import map precedes the loader. `ui-tests.html` checks the template's
+  `modulepreload` links against the actual imports of `backdrop.mjs`.
+- **Antialiasing.** On WebGL2 the postprocessing chain already draws the
+  course into a multisampled buffer, so the canvas skips antialiasing.
 
 `shader-tests.html` now runs on WebGL2, as phones do; it used to claim the
 canvas for WebGL1 first. It also loads the bag. Its section "Nothing is

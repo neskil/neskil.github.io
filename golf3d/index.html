@@ -49,39 +49,55 @@
         gtag('config', 'G-9GP823TGLB');
     </script>
     <link rel="stylesheet" href="style.css?v=1.471.2">
-    <!-- The live worlds' module (js/backdrop.mjs, at the foot of the page)
-         imports Portals' engine and its three.js, which import more, four
-         levels deep — and a browser only learns of each level by fetching and
-         reading the one above, a round trip to the server apiece before a
-         world can start to build. Named here, all of them are fetched at
-         once while the game's own scripts are still arriving (at low
-         priority, behind those). The import map has to come first: a map
-         met after a module has begun loading is ignored by older browsers.
-         ui-tests.html holds this list to the module's real imports. -->
+    <!-- The map must precede every module request. Keep the live worlds'
+         second three.js and its dependencies together so the demo can
+         fetch them in parallel and a direct course can skip them all. -->
     <script type="importmap">
     { "imports": { "three": "./vendor/portals/vendor/three/three.module.min.js", "three/addons/": "./vendor/portals/vendor/three/addons/" } }
     </script>
-    <link rel="modulepreload" href="vendor/portals/src/core/engine.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/three.module.min.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/kit/core.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/extras.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/perf.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/pick.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/portal.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/post.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/quality.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/safemath.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/worlds/index.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/style.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/extras.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/EffectComposer.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/RenderPass.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/ShaderPass.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/UnrealBloomPass.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/shaders/CopyShader.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/MaskPass.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/Pass.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/shaders/LuminosityHighPassShader.js" fetchpriority="low">
+    <template id="world-scripts">
+        <link rel="modulepreload" href="vendor/portals/src/core/engine.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/three.module.min.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/kit/core.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/extras.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/perf.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/pick.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/portal.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/post.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/quality.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/safemath.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/worlds/index.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/style.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/extras.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/EffectComposer.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/RenderPass.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/ShaderPass.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/UnrealBloomPass.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/shaders/CopyShader.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/MaskPass.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/Pass.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/shaders/LuminosityHighPassShader.js" fetchpriority="low">
+        <script type="module" src="js/backdrop.mjs?v=1.471.2"></script>
+    </template>
+    <script id="world-loader">
+    (function () {
+        var files = document.getElementById('world-scripts').content;
+        window.G3 = window.G3 || {};
+        G3.loadBackdrop = function () {
+            // A fragment is emptied on insertion. A second request during
+            // a download or after a failure must not start another copy.
+            if (files.firstChild) document.head.appendChild(files);
+        };
+
+        // Only a hint for early fetching. The actual hole (setPlace) or
+        // a later idle demo (warmTour) can always request the engine.
+        var q = new URLSearchParams(location.search), course = q.get('course');
+        if (q.get('live') !== '0' && (!course || q.get('world') ||
+            /^(portals$|portal-library$|endless$|world-|forge(?:-|$))/.test(course))) {
+            G3.loadBackdrop();
+        }
+    })();
+    </script>
 <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -1996,18 +2012,11 @@
     <script defer src="js/debug.js?v=1.471.2"></script>
     <script defer src="js/game.js?v=1.471.2"></script>
 
-    <!-- The live worlds behind the tour's holes: Portals' own engine and its
-         own three.js (r170, a module), drawing into a canvas render.js uses as
-         the background. Last in the deferred queue. Its import
-         map and the files it pulls in are named in the head, so they are on
-         their way before this line is reached. -->
-    <script type="module" src="js/backdrop.mjs?v=1.471.2"></script>
     <script>
-    /* Deferred scripts run in order after this list is complete. Count them
-       from the markup, including the optional world module that holds up
-       DOMContentLoaded. Each fifth of the track is one startup task. */
+    /* Count only the deferred scripts needed to start the game. The optional
+       world engine can arrive after the loader has moved on to another stage. */
     (function () {
-        var files = document.querySelectorAll('script[defer], script[type="module"][src]');
+        var files = document.querySelectorAll('script[defer]');
         var loaded = 0;
         var label = document.getElementById('ld-label');
         var count = document.getElementById('ld-count');
