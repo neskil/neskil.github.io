@@ -2574,7 +2574,7 @@
        that was forgiven, and a line for each thing that was read.
 
        It is the lesson, so it waits to be read: no timer. It goes when it is
-       tapped, when the next swing starts, or when the hole changes — and it
+       tapped, or the course is (`onUp`), when the next swing starts, or when the hole changes — and it
        fades (`fadeSwingCard`) the moment the ball drops or the player starts
        aiming the next one, a drag on the course or a nudge of ‹ ›. By then it
        has been read or it is not going to be, and left up it sat over the
@@ -2634,6 +2634,11 @@
         lane.classList.add('carded');
         var lr = lane.getBoundingClientRect();
         if (!lr.width) return;
+        seatSwingCard(card, lr);
+        // Room over the card for the pad's own "Press here" (style.css).
+        lane.classList.toggle('roomy', card.offsetTop >= 100);
+    }
+    function seatSwingCard(card, lr) {
         // Not on a tablet, where that was a band across the screen and the bag
         // for a few short lines (the owner: "don't need to be full width on
         // large screen").
@@ -2657,13 +2662,14 @@
         $('sc2-carry').textContent = carry;
         $('sc2-total').textContent = total;
         $('sc2-run').hidden = false;
+        placeSwingCard();
     }
 
     function hideSwingCard() {
         clearTimeout(cardFade);
         $('swing-card').hidden = true;
         $('swing-card').classList.remove('fading');
-        $('swipe').classList.remove('carded');
+        $('swipe').classList.remove('carded', 'roomy');
     }
 
     /* The same, eased out rather than cut. The toast's place under the card
@@ -6669,7 +6675,12 @@
             }
             return;
         }
-        if (look && look.id === e.pointerId) look = null;
+        if (look && look.id === e.pointerId) {
+            /* A tap on the course, not a drag to aim: with the stroke card up
+               it brings the pad back, as a press on the card does. */
+            if (!look.live && state.phase === 'aim') fadeSwingCard();
+            look = null;
+        }
         if (mapDrag && mapDrag.id === e.pointerId) mapDrag = null;
         forget(e.pointerId);
     }

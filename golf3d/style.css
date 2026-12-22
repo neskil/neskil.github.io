@@ -5493,6 +5493,36 @@ body.lane-swing .swipe-hint {
 /* The pad wears the button's brass while the card is up, so the two read as
    the one place to press. */
 .swipe.carded { background: rgba(18, 20, 14, 0.16); border: 1px solid rgba(201, 163, 82, 0.7); }
+/* The free part of the pad says what it is for too, with a thumb-print to aim
+   at (the owner: "make it clear that you can press anywhere for the next
+   swing, for example in the swing area"). game.js `placeSwingCard` gives the
+   pad `roomy` when the card leaves enough of it. */
+.swipe-press { display: none; }
+.swipe.carded.roomy .swipe-press {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 14px;
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+    line-height: 1.2;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+    text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+}
+.swipe-press i {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(232, 225, 203, 0.4);
+    border: 2px solid var(--accent);
+    animation: press-here 1.6s ease-in-out infinite;
+}
+@keyframes press-here { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.8); } }
+@media (prefers-reduced-motion: reduce) { .swipe-press i { animation: none; } }
 .swing-card[hidden] { display: none; }
 /* On the range with the launch monitor open, the card would sit on top of
    it (the owner's phone: "lot of overlaps"); the panel has the same numbers
