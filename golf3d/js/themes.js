@@ -376,7 +376,7 @@
             sun: 0xfff4dd, sunPos: [-13, 11.5, 10], ambient: 0xaec6da, ambientI: 0.48,
             grass: ['#76a03d', '#628a32'],
             rough: '#4b5e30',
-            sand: '#f7f5f0',
+            sand: '#bfae8c',
             tallhed: true,
             leaf: [0x223d26, 0x2c4a2d, 0x3b5c34],
             rail: 0xeef0ea,
