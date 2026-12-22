@@ -1129,6 +1129,30 @@
         </div>
     </div>
 
+    <dialog id="rm-choice" aria-labelledby="rm-location">
+        <span class="rm-kicker">Choose a course</span>
+        <h2 id="rm-location"></h2>
+        <div id="rm-options"></div>
+        <form method="dialog"><button>← Back to map</button></form>
+    </dialog>
+
+    <dialog id="tee-trip" aria-labelledby="trip-title" aria-describedby="trip-status">
+        <div class="trip-sky" aria-hidden="true">
+            <div class="trip-disc"></div>
+            <div class="trip-orbit">
+                <svg class="ico"><use href="#i-flag"/></svg>
+                <svg class="ico"><use href="#i-ball"/></svg>
+                <svg viewBox="0 0 32 32"><path d="M16 2 8 14h4L5 24h22l-7-10h4Z M16 24v6"/></svg>
+            </div>
+            <div id="trip-map"></div>
+        </div>
+        <div class="trip-caption">
+            <div id="trip-place"></div>
+            <h2 id="trip-title"></h2>
+            <div id="trip-status" role="status">Forming the course…</div>
+        </div>
+    </dialog>
+
     <div class="modal" id="menu">
         <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="menu-title">
             <div class="menu-head-row">

@@ -8443,6 +8443,139 @@ body.compact-ui .inspect-hud { top: 60px; }
     .menu-featured .real-meta { grid-column: 1 / -1; font-size: 0.7rem; }
 }
 
+/* The club picker stays over its pin, including on narrow phones. */
+#rm-choice, #tee-trip {
+    margin: auto;
+    color: var(--ink);
+    background: var(--panel);
+    --cg-tint: #b7ef50;
+}
+#rm-choice::backdrop { background: #080b05cc; }
+#rm-choice {
+    width: min(92vw, 25rem);
+    max-height: 86dvh;
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    overscroll-behavior: contain;
+}
+#rm-choice h2 { margin: .25rem 0 1rem; }
+#rm-choice button {
+    width: 100%;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: .9rem;
+    font: inherit;
+    font-weight: 700;
+    color: inherit;
+    background: #303626;
+    cursor: pointer;
+}
+#rm-options button { text-align: left; margin-bottom: .6rem; }
+#rm-options small { display: block; margin-top: .25rem; font-weight: 400; color: var(--gold); }
+#rm-choice form button { background: transparent; }
+#rm-choice button:is(:hover, :focus-visible) { outline: 2px solid var(--cg-tint); }
+
+/* The course comes out of a black hole. Only transform and opacity move
+   while the main thread is building terrain. */
+#tee-trip {
+    width: 100%; height: 100%;
+    max-width: none; max-height: none;
+    border: 0; padding: 0; outline: none;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 39%, #392072, #10082b 48%, #060412 85%);
+    color: #fff;
+    text-align: center;
+}
+#tee-trip[open] { display: grid; place-content: center; justify-items: center; }
+#tee-trip::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 14% 27%, #96fff9 1px, transparent 1.5px) 0 0 / 137px 163px,
+                radial-gradient(circle at 74% 68%, #ff95eb 1px, transparent 1.5px) 0 0 / 191px 127px,
+                radial-gradient(circle at 37% 84%, #fff 0.6px, transparent 1px) 0 0 / 73px 87px;
+    opacity: .45;
+    mask-image: linear-gradient(black, #0008 60%, transparent 88%);
+}
+.trip-sky {
+    position: relative;
+    width: min(88vw, 55dvh, 32rem);
+    aspect-ratio: 1;
+}
+/* A second, tilted plane slices through the face-on orbit. */
+.trip-sky::before, .trip-sky::after {
+    content: "";
+    position: absolute;
+    inset: 36% -14%;
+    border-radius: 50%;
+    background: repeating-radial-gradient(ellipse closest-side,
+        transparent 0 55%, #683aff 58%, #ff4bca 64%, #fff6a7 66%,
+        #ff8046 68%, #ac32ff 73%, transparent 77%, #715aff 80%, transparent 82% 100%);
+    transform: rotate(-19deg);
+    filter: drop-shadow(0 0 9px #ec346e);
+    animation: trip-tilt 6s ease-in-out alternate infinite;
+}
+.trip-sky::after {
+    inset: 40% -8%;
+    opacity: .55;
+    clip-path: inset(52% 0 0 0);
+    pointer-events: none;
+}
+@keyframes trip-tilt { to { transform: rotate(15deg) scaleY(.64); } }
+.trip-disc, .trip-disc::before, .trip-disc::after, .trip-orbit, #trip-map {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+}
+.trip-disc {
+    background: repeating-conic-gradient(from 30deg, #fe65cf, #8c45ff 19deg, #30ffee 45deg, #c2ff58 52deg, #fe65cf 72deg);
+    mask-image: repeating-radial-gradient(ellipse 51% 44%, transparent 0 3%, #000 3.4% 4%, transparent 4.6% 7%);
+    animation: trip-spin 12s linear infinite;
+}
+.trip-disc::before, .trip-disc::after {
+    content: "";
+    border: 1.5em solid #65ffcf;
+    animation: trip-wave 2.8s ease-out infinite;
+}
+.trip-disc::after { animation-delay: -1.4s; border-color: #ff67d1; }
+.trip-orbit { animation: trip-spin 9s linear infinite reverse; }
+.trip-orbit svg {
+    position: absolute; width: 10%; height: 10%;
+    color: #ecff80; fill: #12082b; stroke: currentColor; stroke-width: 1.7;
+    filter: drop-shadow(0 0 5px currentColor);
+    animation: trip-launch 3s ease-out infinite;
+}
+.trip-orbit svg:first-child { --x: 360%; --y: 290%; left: 9%; top: 16%; transform: rotate(-40deg); }
+.trip-orbit svg:nth-child(2) { --x: -450%; --y: 130%; animation-delay: -1s; top: 32%; right: 0; color: #fff; }
+.trip-orbit svg:last-child { --x: 80%; --y: -450%; animation-delay: -2s; bottom: 0; left: 37%; color: #54ffe2; transform: rotate(190deg); }
+#trip-map {
+    inset: 26%; overflow: hidden;
+    background: #060312;
+    box-shadow: 0 0 0 2px #fff, 0 0 9px 4px #ff51de, 0 0 25px 8px #731bff;
+}
+#trip-map svg { width: 100%; height: 100%; animation: trip-form 1.2s ease-out both; }
+#trip-map .rm-near { fill: none; }
+#trip-map .rm-land { fill: #19395a; stroke: #55ffed; stroke-width: 1; }
+#trip-map .rm-lakes { fill: #060312; }
+#trip-map .rm-mini-dot { fill: #efff64; }
+.trip-caption { position: relative; margin-top: 3dvh; padding: 0 1rem; }
+#trip-place, #trip-status { font-weight: 700; letter-spacing: .15em; text-transform: uppercase; font-size: .78rem; }
+#trip-place { color: #69ffe3; }
+#trip-title { font-size: clamp(1.5rem, 5vmin, 3rem); margin: .3em 0; }
+#trip-status { color: #e5ff77; animation: trip-pulse 1s ease-in-out infinite alternate; }
+@keyframes trip-launch {
+    from { transform: translate(var(--x), var(--y)) scale(.25) rotate(-180deg); }
+    65%, 85% { opacity: 1; }
+    to { opacity: 0; }
+}
+@keyframes trip-spin { to { transform: rotate(360deg); } }
+@keyframes trip-form { from { transform: scale(.1) rotate(-115deg); opacity: .1; } }
+@keyframes trip-wave { from { transform: scale(.4); } to { transform: scale(1.2); opacity: 0; } }
+@keyframes trip-pulse { to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) {
+    #tee-trip *, .trip-sky::before, .trip-sky::after, .trip-disc::before, .trip-disc::after { animation: none; }
+    .trip-disc::before, .trip-disc::after { display: none; }
+}
+
 /* The map's own colours: sea the darkest plate in the dialog, the
    neighbours one step up, Sweden in the real courses' tint over olive with
    a coast drawn in it. Strokes keep their width whatever size the map is. */
