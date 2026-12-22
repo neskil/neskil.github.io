@@ -527,7 +527,12 @@ one, and brows and cheeks). For a mood there are brows again and the mouth moves
 him angry with the eyebrow"): `FACES` (golfer.js) is eleven of them, an act
 names its own with the time each comes (`faces`), and `feel` blends to it. The
 brows are two bars on bones of no size at rest; the mouth is one loop of lip
-that the vertex shader bends (`gLips`, four numbers). Waiting, they look over at
+that the vertex shader bends (`gLips`, four numbers). **The eyes are cut to the
+brows** ("the eyebrows should refine the googly eyes' shape as well"): white,
+rim and pupil are pressed into what the brow leaves of the circle, at its slant
+(`gEyed`), so a frown is a frown from across the green, and a brow moved in
+`FACES` takes its eye with it. A smile pushes the bottom up (`cheek`), and a
+fright makes the eye bigger and its pupil small (`big`, `iris`). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
 - **There are two of them** (`BODIES`, golfer.js). "Also need a female golfer.
@@ -5288,8 +5293,8 @@ permanently on screen. A phone is 400 points wide and the course is the point.
   cycled Follow, Side on, Overview. Side on is left on mini golf only, where
   the camera half pressed again goes to it and says so.
 - **The row is ordered by rising frequency, left to right** (the owner,
-  2026-12-22: "What do you use most? Should be on right"): the view reading,
-  the slope lines, the club, and Camera | Map hard against the right-hand edge,
+  2026-12-22: "What do you use most? Should be on right"): the camera
+  controls, the club, and Camera | Map hard against the right-hand edge,
   the easiest thing on the row to hit with a thumb. The club held that end until
   the map could be aimed on. The switch is now the pill a shot asks for, while
   the club is picked for you and the bag in the corner opens the picker as well.
@@ -5401,8 +5406,16 @@ pitch with it; the zoom is left alone, being its own control. It lights up
 whenever there is anything to undo.
 
 The row **folds**. What the dial is set to is worth a glance on every hole and
-worth changing on very few, so the label above it — `View Straight` — is the
-handle: it carries the reading and the row hides behind it. Folded it is one
+worth changing on very few, so a button above it, **Adjust view**, is the
+handle. It used to carry the reading (`View Straight`) and the owner asked what
+"straight" meant (2026-12-22), so it now says what it opens and keeps its words;
+the icon turns brass when the view is off the line and to a padlock when it is
+locked. Turn, Zoom and Lock share one plate (`#view-panel`), and whatever hangs
+under the row (Reset aim, the lie, Stats, the hole card) hangs under the plate
+while it is open. The flag's tag measures those plates (`barsFoot`) and keeps
+below them. The slope lines are a set-once switch and live in ☰ → Settings
+(<kbd>G</kbd>). Every icon here is drawn (`#i-…` in the sprite), never an emoji:
+the owner dislikes them and each phone draws them its own way. Folded it is one
 pill in the corner; open it is the row it always was, a size down from what it
 used to be, because nothing on it is reached mid-shot and so none of it needs a
 thumb's worth of target the way the meter does. A phone starts folded and
@@ -5456,8 +5469,8 @@ Two things are worth keeping if this is ever rebuilt:
   `game.setView` does the clamping, so there is one place that decides what the
   dial may hold.
 - **The lock changes what the dial is measured from, not what it means.** The
-  readout says `Locked · 45° right` rather than a different number, because the
-  number is still the dial's own — 45° round from the reference — and only the
+  button's tooltip says `45° right, locked` rather than a different number,
+  because the number is still the dial's own — 45° round from the reference — and only the
   reference has changed. The knob dims while locked, since it is no longer
   showing something the player is holding.
 
