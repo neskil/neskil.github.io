@@ -492,7 +492,7 @@ looks like one hole on a big lawn.
   `G3.longHole(hole)`** (the owner, 2026-12-16: "I only wanted the changes for
   real maps … default should mean different camera settings as well for the
   different styles"). Home Turf runs at life size (real ball/cup/flagstick/cloth,
-  48% playback, closer address seat, smooth steady follow) while non-real
+  42% playback, closer address seat, smooth steady follow) while non-real
   long-game courses (Parkland, Links, Coral Keys, Ashdown Park, Whinstone,
   Lyngvik, World Tour fairways, Forged) keep their own scale — original unscaled
   flagstick and cloth (`pin.scale = 1`, `swivel.scale = 1`), `LONG_BALL`

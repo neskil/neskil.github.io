@@ -1298,6 +1298,10 @@
         state.world.spin = shot.spin || 0;
         // The ball is drawn between its last two ticks, so a tick behind its clock.
         R.cam.shotT = -SIM_STEP;
+        // Watched slower (playback), from the strike until the next one: the camera is planned on that clock.
+        var nh = state.world.hole, no = state.world.origin;
+        state.nearShot = state.club.id === 'putter' || !!nh.cup &&
+            Math.hypot(no.x - nh.cup.x, no.z - nh.cup.z) * G3.distance.scale(nh) < C.LONG_CAM.DIRECTOR.WATCH.FROM;
         planCamera(shot);
         measureShot(shot, g, lie);
         if (g) { sayStrike(g); showGrade(g); }
@@ -2183,7 +2187,7 @@
         return dev && v >= C.SIM_SPEED.MIN && v <= C.SIM_SPEED.MAX ? v : simSpeedDefault(kind);
     }
     function playback(hole) {
-        return simSpeedOf(G3.sizes(hole).kind);
+        return simSpeedOf(G3.sizes(hole).kind) * (state && state.nearShot && G3.realHole(hole) ? C.REAL_NEAR_PACE : 1);
     }
     function setSimSpeed(kind, v) {
         if (v == null) delete simSpeed[kind]; else simSpeed[kind] = v;
@@ -12075,7 +12079,8 @@
             var w = state.world, cup = w.hole.cup;
             if (!demo && G3.realHole(w.hole) && cup && !w.inAir) {
                 var radii = Math.hypot(w.ball.x - cup.x, w.ball.z - cup.z) / G3.holeR(w.hole);
-                if (radii < 4) rollDt *= C.REAL_CUP_PACE + (1 - C.REAL_CUP_PACE) * Math.max(0, radii - 1) / 3;
+                var pace = Math.min(1, C.REAL_CUP_PACE / playback(w.hole));
+                if (radii < 4) rollDt *= pace + (1 - pace) * Math.max(0, radii - 1) / 3;
             }
             var fed = simAcc;
             simAcc = Math.min(simAcc + rollDt, 0.25);
