@@ -596,11 +596,21 @@ the camera every few seconds (`GLANCE`, bag.js).
   thrown about in groups after the pose is made, and the smoke and the flash are
   shapes in `effects`, on two bones of no size the rest of the time.
 - **They celebrate where they stand**, the owner's words for it, which is where
-  the shot was played from and not beside the cup. A hole that is worth a replay
-  is worth a cheer (`cheerFor`): a pump for a long one, a dance for a birdie, a
-  backflip for an eagle or better. The camera sees the ball drop, cuts to them
-  from behind the ball with the flag beyond (`lapNear`, `LAP.NEAR`), and the
-  score goes under their feet (`.banner.cheer`).
+  the shot was played from and not beside the cup. The camera sees the ball
+  drop, cuts to them from behind the ball with the flag beyond (`lapNear`,
+  `LAP.NEAR`), and the score goes under their feet (`.banner.cheer`). "Make him
+  smaller" there is that camera further off, never a smaller golfer.
+- **What they do goes by the score** ("make them dependent on the score on the
+  hole"). `cheerFor` (game.js) says what kind of hole it was and `ACT.CHEER`
+  (bag.js) what may be drawn for it: a dance, air guitar on the club or disco for
+  a birdie; a backflip, cartwheels or a slide on the knees for an eagle; a pump
+  for a long putt; a touch of the cap for par; a shrug for one over; and after
+  that the ground gets the blame. A ball picked up gets nothing. An ace is
+  champagne six times in ten, and holds the score up longer (`HOLE_END.ACE`).
+- **The champagne** is a bottle and a cork on two bones in `effects`, and 420
+  drops that are the shader's: each is thrown from where the bottle's neck was
+  pointing when it left (`F.bottle.jet`), falls, and is a disc drawn out along
+  the way it is going. Nothing is stepped or uploaded per drop.
 - **An act never costs a swing.** The moment the thumb pulls, it is over in a
   tenth of a second and the club is in their hands, wherever it was thrown. An
   act is a function from its own clock to a whole figure, blended with the
@@ -634,7 +644,7 @@ the camera every few seconds (`GLANCE`, bag.js).
   brings them through the front of it, which looks like a leotard.
 
 The whole person is one skinned, vertex-coloured mesh: one draw, and a second
-for the second or so that an arrival or a bang lasts.
+for as long as an arrival, a bang or a bottle lasts.
 `shader-tests.html` holds them to life size, both hands on the grip, straight
 arms at address with every club, limbs that never stretch, clothes that stay
 put, feet that step and do not slide, and a thrown club back in hand when a

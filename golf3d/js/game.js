@@ -5075,7 +5075,7 @@
         }
         /* No button to press: the score is shown for a beat and the game
            walks on by itself (tickHoleEnd). A tap or Enter skips the wait. */
-        endWait = C.HOLE_END.SHOW + (last ? C.HOLE_END.LAST : 0) + (cheer ? C.HOLE_END.CHEER : 0);
+        endWait = C.HOLE_END.SHOW + (last ? C.HOLE_END.LAST : 0) + (cheer === 'ace' ? C.HOLE_END.ACE : cheer && replayWorth(hole, t.kind) ? C.HOLE_END.CHEER : 0);
         /* An ace gets shown again, at once: an instant replay, the moment
            the drop has landed, with the banner held back until it is over —
            Autoplay included, since the replay holds the frame and the walk
@@ -5121,14 +5121,18 @@
         return kind === 'ace' || (kind === 'great' && G3.realHole(hole));
     }
 
-    /* What the golfer does about a ball holed (golfer.js ACTS), or nothing: the
-       same holes that are shown again. The owner, 2026-12-22: "He can celebrate of
-       he does a good shot as well. Like a long putt or birde or better". */
+    /* How the golfer takes a ball holed: a kind of cheer, by the score (bag.js
+       `ACT.CHEER`). The owner, 2026-12-22: "He can celebrate of he does a good
+       shot as well. Like a long putt or birde or better", then "have some more
+       celebration animations. Make them dependent on the score on the hole". */
     function cheerFor(hole) {
         if (!C.GOLFER || !G3.realHole(hole) || !G3.bag || !G3.bag.address) return null;
         var kind = S.term(state.strokes, hole.par).kind;
-        if (!replayWorth(hole, kind)) return null;
-        return kind === 'ace' || kind === 'great' ? 'flip' : kind === 'good' ? 'dance' : 'pump';
+        if (kind === 'par' || kind === 'over') {
+            if (replayWorth(hole, kind)) return 'long';
+            return kind === 'par' ? 'par' : state.strokes - hole.par > 1 ? 'bad' : 'over';
+        }
+        return kind;
     }
     /* …and what they think of one that stayed out, told at the next ball: a
        duff, a shank, a strike the big word called bad or a ball lost is one

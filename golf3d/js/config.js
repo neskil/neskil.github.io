@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.465.0';
+G3.VERSION = '1.466.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1362,7 +1362,8 @@ G3.CONFIG = {
         HOLD: 0.38,         // stay on the ball at rest in the cup before the score and victory lap
         SHOW: 3.4,          // the score, then on — long enough for some of the lap (LAP, below)
         LAST: 0.8,          // a little longer before the card opens
-        CHEER: 1            // …and when there is a golfer dancing behind it (game.js `cheerFor`)
+        CHEER: 1,           // …and when there is a golfer dancing behind it (game.js `cheerFor`)
+        ACE: 3.6            // …or getting through a bottle
     },
 
     /* The victory lap (render.js → startLap): from the moment a ball drops
@@ -1393,8 +1394,8 @@ G3.CONFIG = {
         /* Round a golfer celebrating where they played it from (bag.js
            `cheer`): the owner, "he can celebrate where he stands". A lap at
            their own size, from behind the ball with the flag beyond them. */
-        NEAR: { SPIN: 0.08, RAD: 1.15, UP: 0.31, LOOK_UP: 0.12, CLEAR: 0.12,
-                ASIDE: 0.09,    // …looking between them and the flag
+        NEAR: { SPIN: 0.05, RAD: 2.05, UP: 0.42, LOOK_UP: 0.12, CLEAR: 0.12,
+                ASIDE: 0.14,    // …looking between them and the flag
                 WATCH: 0.7 }    // on the cup this long first, to see it drop
     },
 

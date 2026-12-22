@@ -69,6 +69,12 @@ your task. Don’t start a second copy of the refactor.
   on a first visit and two on a built course. `nextHole` and the scene build
   are untouched. If the scene build is ever split up, move `tripStep` calls
   into it so each prop lands with its own part.
+- **Golfer celebrations** — `js/game.js` → `cheerFor` and the `endWait` line in
+  `holeComplete` (never loading), plus `LAP.NEAR` and `HOLE_END.ACE` in
+  `js/config.js`. Every hole played out on a real course now ends on the
+  golfer (`lapNear`), not the lap round the cup, and an ace holds its score
+  3.6 s longer, which is idle time before `nextHole`. Bottle and foam are in
+  the golfer's `effects` mesh: built once, on first use, and no new program.
 - **Profiling** — [`perf-profile.mjs`](tools/perf-profile.mjs) starts on
   Parkland 2 with demo and live worlds off. It calls `newRound` and a
   manual `frame` for Sveg 1 and 2. It does not exercise Landeryd or the
