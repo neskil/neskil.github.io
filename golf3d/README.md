@@ -9252,9 +9252,24 @@ compiling on the frame something happened. Five changes:
   rung takes a tree's shade away. That halved the shadow pass on Sveg 1, from
   about 550,000 triangles to 300,000. **Don't let a rung change what casts or
   the map's size mid-hole.** Those wait for the next hole.
+- **Nearest first** (`render.js → DRAW_LATE`, the owner: "performance on iPad
+  needs to be better"). Solid things are drawn near to far: trees and golfer,
+  the grass from its tips down, the ground, then the sky. It used to be close
+  to the reverse, and each layer was worked out in full under the next. The
+  same picture on software GL at iPad shape takes 27% less time on Sveg 1, 32%
+  on Tyresö 2 and 22% on Parkland 2. A big solid piece of ground belongs at
+  `DRAW_LATE.ground`. A solid material that writes no depth must not be drawn
+  before the sky: the sky would cover it.
+- **Grass that is a solid mat is one layer** (`render-trees.js → solidFrom`).
+  Past the distance where the shader closes the blades up (`TURF_LOD`) the top
+  layer hides the rest, so only it is drawn: some 70 fewer draw calls.
+- **The multisampled samples are let go of** once averaged (`postfx.js →
+  drop`). On a tablet that is memory traffic saved, and it does not show on
+  software GL, so it is **not measured**.
 - **Auto counts pixels on a touch screen** (`CONFIG.QUALITY_AUTO → mp`). The
   pixel ratio was capped at 2 with phones in mind. On an iPad that is 3.9 to
   5.7 million pixels against a phone's 1.7 at most. Phones draw as before.
+  It also steps down below 53 fps there, not 44.
 - **The driver head** was 38,000 triangles, as many as the rest of the bag.
   It also stood in the corner, at the ball and in the shadow map. Now those
   use a sweep a seventh as fine, and the fine one is swapped in only while

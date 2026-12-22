@@ -2713,6 +2713,18 @@
                 }
                 assert('the shadow map follows a ball down a real hole without a jump',
                     sunGone > 12 && sunStep < 2.5, 'went ' + sunGone.toFixed(1) + ', longest step ' + sunStep.toFixed(2));
+                // Nearest first (render.js DRAW_LATE): grass tips down, ground, sky.
+                var LATE = G3.draw.DRAW_LATE, lawnOrder = R.state.shells.filter(function (s) { return s.batched; });
+                assert('grass is drawn from the tips down, then the ground, then the sky',
+                    lawnOrder.length > 0 && lawnOrder.every(function (s) {
+                        return Math.abs(s.mesh.renderOrder - (LATE.shells - s.layer * 0.01)) < 1e-9 && s.mesh.renderOrder < LATE.ground;
+                    }) && R.state.skyMesh.renderOrder === LATE.sky && LATE.sky > LATE.ground);
+                var hidden = [];
+                R.state.scene.traverse(function (o) {
+                    var m = o.material;
+                    if (m && !m.transparent && m.colorWrite && !m.depthWrite && o !== R.state.skyMesh && o.renderOrder < LATE.sky) hidden.push(o.name || m.type);
+                });
+                assert('nothing solid that writes no depth is drawn before the sky', !hidden.length, hidden.join(', '));
                 var qWas = R.quality;
                 R.setQuality('auto');
                 var cast = [0, 1, 3, 5].map(function (n) {
@@ -2731,7 +2743,7 @@
                 R.state.liveCoarse = coarseWas; R.state.cssW = cssW; R.state.cssH = cssH;
                 R.setQuality(qWas);
                 assert('Auto caps an iPad\'s pixels and leaves a phone at its full 2',
-                    padDpr < 1.5 && padDpr > 1.2 && phoneDpr === 2, padDpr.toFixed(2) + ' / ' + phoneDpr);
+                    padDpr < 1.4 && padDpr > 1.1 && phoneDpr === 2, padDpr.toFixed(2) + ' / ' + phoneDpr);
                 drainErrors();
 
                 // Sveg 1, 16.5 m out. The rough used to lift both pitches

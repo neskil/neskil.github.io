@@ -1612,11 +1612,11 @@ G3.CONFIG = {
        starts on the second rung — the resolution worlds had before v1.169 —
        and a desktop on the first; the frame rate moves them from there. */
     QUALITY_AUTO: [
-        { k: 0.88, maxW: 1440, dpr: 2,    mp: 3.2, bloom: true,  shells: 6, blades: 9500,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { k: 0.74, maxW: 1240, dpr: 2,    mp: 2.6, bloom: true,  shells: 6, blades: 7000,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { k: 0.64, maxW: 1000, dpr: 1.6,  mp: 2.0, bloom: true,  shells: 5, blades: 5000,  shadow: 1536, shadowSoft: 0.9, ssao: 0 },
-        { k: 0.54, maxW: 820,  dpr: 1.35, mp: 1.6, bloom: false, shells: 4, blades: 3400,  shadow: 1024, shadowSoft: 0.8, ssao: 0 },
-        { k: 0.45, maxW: 660,  dpr: 1.15, mp: 1.3, bloom: false, shells: 3, blades: 2200,  shadow: 1024, shadowSoft: 0.7, ssao: 0 },
+        { k: 0.88, maxW: 1440, dpr: 2,    mp: 2.8, bloom: true,  shells: 6, blades: 9500,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { k: 0.74, maxW: 1240, dpr: 2,    mp: 2.1, bloom: true,  shells: 6, blades: 7000,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { k: 0.64, maxW: 1000, dpr: 1.6,  mp: 1.7, bloom: true,  shells: 5, blades: 5000,  shadow: 1536, shadowSoft: 0.9, ssao: 0 },
+        { k: 0.54, maxW: 820,  dpr: 1.35, mp: 1.4, bloom: false, shells: 4, blades: 3400,  shadow: 1024, shadowSoft: 0.8, ssao: 0 },
+        { k: 0.45, maxW: 660,  dpr: 1.15, mp: 1.2, bloom: false, shells: 3, blades: 2200,  shadow: 1024, shadowSoft: 0.7, ssao: 0 },
         { k: 0.36, maxW: 520,  dpr: 1,    mp: 1.0, bloom: false, shells: 2, blades: 1400,  shadow: 1024, shadowSoft: 0.6, ssao: 0, cloth: false }
     ],
     QUALITY_TIERS: {
