@@ -100,7 +100,14 @@ views at the same zoom. Record heights separately from plan distances.
   most), the green read's arrows (`GREEN_READ_REAL`, one every ~6 m, was
   ~38 m: none showed on a real green) and how a rolling ball stops
   (`REAL_STOP_SPEED`: the long game's stopped a putt dead at 1.3 m/s;
-  v1.427.0). A new prop or effect on a real hole needs the same.
+  v1.427.0). The ducks, birds and butterflies (life.js → `lifeScale`) and
+  the dry stone walls (`LIFE_SIZE`) were missed until v1.434.8: Tyresö 1 had
+  three-metre ducks. A new prop or effect on a real hole needs the same.
+- **No two surfaces at one height, under water either.** The grass layers
+  used to shrink to nothing on a pond bed, so all of them shared the bed's
+  height and the water flickered as the wind swayed them. `addShells` now
+  drops the wet ones and keeps the root layer just clear of the bed
+  (`WET_ROOT`), as the pond's dark floor.
 - **Bunkers**: the stand-in hole a real course's `lips()` is called with
   carries `estate.real`, so `pits()` measures slopes against
   `CONFIG.REAL_HOLD` and may dig as shallow as `PIT.realMin` (35 cm); a traced
