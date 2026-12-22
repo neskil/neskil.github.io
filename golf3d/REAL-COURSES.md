@@ -405,15 +405,27 @@ grow", with seven photos. Omberg is the worked example; any club with
    `raw.scenery.fields` over it and note which field lies along which hole.
    The way's id is in `<tmp>/golf3d-auto/scenery/<club>.osm`.
 2. Give it a crop in the recipe: `crops: { <way id>: 'wheat' }`. There are
-   `wheat`, `oats`, `beet` (low green rows) and `stubble` (cut, with round
-   bales), in `CROPS` in `js/scenery.js`. A field left out keeps the dry paint
+   `wheat`, `oats`, `beet` (low green rows), `stubble` (cut, with round
+   bales) and `soil` (ploughed or newly sown), in `CROPS` in
+   `js/scenery.js`. A field left out keeps the dry paint
    and stays in play. Take the crop off the photo where it shows; beside each
    other, two different ones read better than two the same.
+   **No way in OSM** (all of Båstad, Sönnertorp and Äppelgården, some at
+   Landeryd and Vesterby): read the corners off the mosaic with a 50 m grid
+   on it into `FIELDS` in `bake-scenery.mjs`, in SWEREF metres. Leave out a
+   wood that stands in the field, since nothing wild grows inside one, and
+   keep a ditch's bank out of it. **One way, two crops in the photo**: a line
+   across it in `SPLITS`. Draw the baked result over the photo again after.
 3. `node golf3d/tools/bake-scenery.mjs <club>`. It stops if a field covers a
    tee or a green, and says if it covers fairway.
 4. `check-holes.mjs` on the holes beside it: **a field with a crop is out of
    bounds** (`hole.outFields`, `physics.inField`), so a hole gets harder on
    that side. A ball lying in wheat could not be seen or played.
+
+Every club has been held against its photo (2026-12-22). Linköping and
+Falsterbo have no farmland beside them; Halmstad, hidden, was not looked at.
+A June or April photo shows green grain and bare soil: grain is drawn ripe,
+since the game is played in high summer, and pasture is left in play.
 
 A crop is one sheet at the crop's own height, textured with drill rows and
 tramlines, and a ragged row of stalks round its edge, which is where a sheet

@@ -102,7 +102,10 @@
         wheat: { h: 0.155, stalk: ['#d3ad5c', '#b98f42', '#e2c47c'], gap: '#8d6c33', wheel: '#7b5e30' },
         oats: { h: 0.165, stalk: ['#a9b063', '#8d9c4c', '#c4c280'], gap: '#64743a', wheel: '#5b5a30' },
         beet: { h: 0.085, stalk: ['#47702f', '#3b6127', '#588040'], gap: '#3c4a26', wheel: '#4f4129', rows: 10, leafy: true },
-        stubble: { h: 0.03, stalk: ['#cfb377', '#b99a5e', '#dcc48d'], gap: '#8f7445', wheel: '#9c8250', rows: 26, bales: true }
+        stubble: { h: 0.06, cell: 1.3, stalk: ['#cfb377', '#b99a5e', '#dcc48d'], gap: '#8f7445', wheel: '#9c8250', rows: 26, bales: true },
+        // Ploughed, or sown and not up yet. A sheet this low wants the finer
+        // `cell`: at 2.6 the ground came up through it on a slope.
+        soil: { h: 0.055, cell: 1.3, stalk: ['#79603f', '#644d33', '#8a6f4d'], gap: '#523e2a', wheel: '#493826', rows: 18 }
     };
     // A ring drawn in by `m`, corner by corner.
     function inset(f, m) {
@@ -197,11 +200,11 @@
                 L.c.push(v, v, v);
                 L.n.push(0, 1, 0);
             }
-            var b = c.box;
-            for (var gx = b[0]; gx < b[2]; gx += CELL) for (var gz = b[1]; gz < b[3]; gz += CELL) {
-                var r = cutTo(f, gx, gz, gx + CELL, gz + CELL), m = r.length / 2;
+            var b = c.box, cell = K.cell || CELL;
+            for (var gx = b[0]; gx < b[2]; gx += cell) for (var gz = b[1]; gz < b[3]; gz += cell) {
+                var r = cutTo(f, gx, gz, gx + cell, gz + cell), m = r.length / 2;
                 if (m < 3) continue;
-                var tris = m === 4 && Math.abs((r[4] - r[0]) * (r[5] - r[1])) > CELL * CELL * 0.99 ? [[0, 1, 2], [0, 2, 3]]
+                var tris = m === 4 && Math.abs((r[4] - r[0]) * (r[5] - r[1])) > cell * cell * 0.99 ? [[0, 1, 2], [0, 2, 3]]
                     : THREE.ShapeUtils.triangulateShape(r.reduce(function (o, v, a) { if (a % 2) o.push(new THREE.Vector2(r[a - 1], v)); return o; }, []), []);
                 tris.forEach(function (t) {
                     // Face up, whichever way the ring runs.

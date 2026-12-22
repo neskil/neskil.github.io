@@ -27,6 +27,7 @@
 //   flag     the club's colours for flag.js: cloth, ink, accent and a motif
 export const CLUBS = {
     bastad: {
+        scenery: true,
         name: 'Båstads GK',
         short: 'Båstad',
         place: 'Gamla banan, Boarp',
@@ -139,6 +140,7 @@ export const CLUBS = {
         ]
     },
     sonnertorp: {
+        scenery: true,
         name: 'Sönnertorps GK',
         short: 'Sönnertorp',
         place: 'Karpa, Båstad',
@@ -163,6 +165,7 @@ export const CLUBS = {
     },
     landeryd: {
         scenery: true, stoneTees: [8, 11],      // walled with fieldstone and a step up; a pick, not a survey
+        crops: { 463268968: 'wheat', 229353115: 'oats', 229353118: 'wheat' },
         name: 'Landeryds GK',
         short: 'Landeryd',
         part: 'Masters',
@@ -199,6 +202,7 @@ export const CLUBS = {
     },
     'landeryd-classic': {
         scenery: true, stoneTees: [17],         // in the owner's photo
+        crops: { 940580238: 'stubble', 940580239: 'stubble', 940580240: 'stubble' },
         name: 'Landeryds GK Classic',
         of: 'landeryd',
         part: 'Classic',
@@ -225,6 +229,7 @@ export const CLUBS = {
     },
     vesterby: {
         scenery: true,
+        crops: { 941069941: 'stubble' },
         name: 'Landeryds GK Vesterby',
         of: 'landeryd',
         part: 'Vesterby',
@@ -280,6 +285,8 @@ export const CLUBS = {
         ]
     },
     vreta: {
+        scenery: true,
+        crops: { 545786295: 'wheat', 545786293: 'stubble', 545786296: 'stubble', 545786298: 'stubble', 545786300: 'oats', 545735126: 'stubble', 545735128: 'stubble' },
         name: 'Vreta Kloster GK',
         short: 'Vreta Kloster',
         place: 'Ljungsbro, Linköping',
@@ -312,6 +319,8 @@ export const CLUBS = {
         ]
     },
     vardsberg: {
+        scenery: true,
+        crops: { 463110112: 'wheat', 500524909: 'oats', 500524900: 'wheat', 523476379: 'beet', 510876174: 'oats', 510876149: 'wheat', 499611661: 'wheat' },
         name: 'Vårdsbergs GK',
         short: 'Vårdsberg',
         place: 'Vårdsberg, Linköping',
@@ -345,9 +354,9 @@ export const CLUBS = {
         // What stands on each field, by OSM way (bake-scenery.mjs → CROPS).
         crops: {
             1431573547: 'wheat',        // along the third, behind the out-of-bounds fence
-            697125590: 'beet', 697125592: 'stubble',        // right of 2 and 12
+            697125590: 'beet', 697125592: 'oats',           // right of 2 and 12 (in two, SPLITS), behind 12
             697125591: 'wheat',         // left of 14
-            697114479: 'stubble', 1431573548: 'oats', 1431573549: 'stubble', 697125593: 'wheat', 697125599: 'oats'
+            697114479: 'stubble', 1431573548: 'oats', 1431573549: 'beet', 697125593: 'wheat', 697125599: 'oats'
         },
         tileRoofs: true,
         // OSM's, north and north-east of the ground: [lat, lon, hub m, rotor m]
