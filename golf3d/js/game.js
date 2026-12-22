@@ -2968,6 +2968,7 @@
                 'Then swipe straight back up to hit.';
         }
         if (tutor === TUTOR_GOOD) return sides(GOOD_SWING);
+        if (tutor === TUTOR_BAG && bag().length < 2) return 'That’s me down here! There’s one club for this shot. When there are more, tap me or swipe across me to change.';
         if (tutor === TUTOR_BAG) return 'That’s me down here! Tap me for another club, or swipe across me to step through them.';
         return 'That’s all from me. Swing in ☰ sets your hand, where the pad sits and how strict the swing is — and can show this again.';
     }
@@ -6727,6 +6728,11 @@
             return;
         }
 
+        startLook(e, e.clientX, e.clientY);
+    }
+
+    // A drag on the course from (x, y): a turn of the view, or the map's aim.
+    function startLook(e, x, y) {
         // Looking around is allowed at any time — while the ball rolls too,
         // since the camera is following it and you may want another angle on
         // where it is going. It does not start until the pointer has actually
@@ -6734,7 +6740,7 @@
         // On the map a finger is a place to aim at, not a turn of the view.
         if (mapUp()) { mapGrab(e); return; }
         var isFlight = R.cam.mode === 'flight';
-        look = { id: e.pointerId, x: e.clientX, y: e.clientY,
+        look = { id: e.pointerId, x: x, y: y,
                  yaw: isFlight ? R.cam.flight.yaw : state.aim.yaw,
                  pitch: isFlight ? R.cam.flight.pitch : R.cam.pitch, live: false,
                  slop: e.pointerType === 'mouse' ? 2 : 7 };
@@ -6762,6 +6768,18 @@
 
         if (bagGesture && bagGesture.id === e.pointerId) {
             var bdx = e.clientX - bagGesture.x, bdy = e.clientY - bagGesture.y;
+            /* With one club there is nothing to step through, so a drag on the
+               shut bag is a drag on the course behind it (the owner,
+               2026-12-22: "swipe on bag shouldnt register if you can only
+               pick one club"). A tap still opens it. */
+            if (bagGesture.hit === 'bag' && bag().length < 2 && !G3.bag.isExpanded()) {
+                if (Math.hypot(bdx, bdy) < 8) return;
+                var from = bagGesture;
+                bagGesture = null;
+                startLook(e, from.x, from.y);
+                onMove(e);
+                return;
+            }
             // A clean, mostly-sideways flick past the deadzone is a swipe;
             // anything smaller is still open for a tap on release. Fires once
             // per press, same as a key press would.
