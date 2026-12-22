@@ -219,23 +219,32 @@ every place `tools/versions.mjs` lists — the same list `check-site.mjs` holds
 them to.
 
 [GitHub Actions](.github/workflows/ci.yml) runs all three checks on pushes
-to `master`, pull requests and manual dispatch. A newer run on the same ref
-cancels the previous one. Pages deploys independently, so a live site does
-not confirm that tests passed.
+to `master`, pull requests and manual dispatch. Every push to `master` gets a
+run of its own to the end. (Until v1.442 a newer push cancelled the run in
+flight, and on a busy evening none finished.) The suites are dealt out over
+eight machines with `--shard k/8`. Pages deploys independently, so a live site
+does not confirm that tests passed.
 
 For routine changes, follow the [local testing budget](.agents/AGENTS.md#testing--verification).
 Run a focused check such as `node tools/run-tests.mjs golf3d/ui-tests.html`
 for golf UI changes. Leave the full run to CI.
 
-Merging itself goes
-through `tools/merge-master.mjs`; why, and the one move it exists to stop, is
-in [.agents/AGENTS.md](.agents/AGENTS.md) → "Merging master".
+Landing on `master` goes through `node tools/ship.mjs "<summary>"`: merge, bump,
+quick checks and push in well under a minute, again by itself if `master`
+moved. Its last check is `tools/smoke.mjs`, which loads the real game page and
+fails on a script error or a missing file. The merge in it is
+`tools/merge-master.mjs`; why, and the one move it exists to stop, is in
+[.agents/AGENTS.md](.agents/AGENTS.md) → "Merging master".
 
 **`run-tests.mjs`** serves the repo over HTTP (the harnesses fetch their
 modules, so `file://` gives CORS errors) and loads each suite in headless
 Chrome. It polls each harness's `<div id="summary">` over Chrome's private
 pipe and closes the browser as soon as a verdict is available. Workers and
 page timers run in real time. Failures and timeouts produce a non-zero exit.
+The two slow Golf3D suites are cut into parts that run side by side (`PARTS` in
+the runner). Each part is a page load with `?part=k/n`, and the page deals out
+its sections and long loops by that number. How to write a section so that it
+is dealt out is the comment above `section()` in each file.
 On machines with one or two available CPUs, the Golf3D shader suite runs
 alone before the remaining suites. Set `TEST_CONCURRENCY` to override the
 default scheduling and choose the number of concurrent browsers.

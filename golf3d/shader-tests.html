@@ -94,7 +94,28 @@
         var out = document.getElementById('results');
         var t0 = performance.now();
 
-        function section(name) {
+        /* `?part=2/8` runs an eighth of the suite, the way tests.html does it:
+           `if (section('NAME', seconds)) {…}` runs in one part only, and under a
+           `heading('NAME')` every part runs the code and deals a long loop out
+           with `mine(i)`. A bare `section('NAME');` runs in every part, so
+           forgetting costs time, never coverage. A section must build its own
+           hole: the one before it may have run on another page. */
+        var partArg = /[?&]part=(\d+)\/(\d+)/.exec(location.search);
+        var PART = partArg ? +partArg[1] - 1 : 0, PARTS = partArg ? +partArg[2] : 1;
+        if (!(PARTS >= 1 && PART >= 0 && PART < PARTS)) throw new Error('bad ?part=');
+        var partLoad = [];
+        for (var pi = 0; pi < PARTS; pi++) partLoad.push(0);
+        function mine(i) { return i % PARTS === PART; }
+
+        function section(name, cost) {
+            var to = partLoad.indexOf(Math.min.apply(null, partLoad));
+            partLoad[to] += cost || 1;
+            if (to !== PART) return false;
+            heading(name);
+            return true;
+        }
+
+        function heading(name) {
             var h = document.createElement('h2');
             h.textContent = name;
             out.appendChild(h);
@@ -187,7 +208,7 @@
             return open - close;
         }
 
-        section('SHADER SOURCE');
+        heading('SHADER SOURCE');
 
         var SOURCES = {
             SKY_VS: SH.SKY_VS, SKY_FS: SH.SKY_FS,
@@ -331,7 +352,7 @@
                 [mod[1], q[1], q[2], r[1], r[2]].every(function (n) { return +n % 1 === 0; }));
         });
 
-        section('SKY AND WATER UNIFORMS');
+        heading('SKY AND WATER UNIFORMS');
 
         /* The bug this is here for: adding a uniform to the GLSL and forgetting
            the JS half, or the reverse. The first shows up as a shader that
@@ -345,7 +366,7 @@
         var BUILT_IN = ['modelMatrix', 'modelViewMatrix', 'projectionMatrix',
             'viewMatrix', 'normalMatrix', 'cameraPosition'];
 
-        section('COMPILING THEM FOR REAL');
+        heading('COMPILING THEM FOR REAL');
 
         var canvas = document.getElementById('gl');
         var renderer = null, glOK = false;
@@ -481,7 +502,7 @@
            exercises the same path desktop Chrome takes with
            KHR_parallel_shader_compile. */
         (function () {
-            section('PARALLEL WARM-UP UNIFORM LISTS');
+            heading('PARALLEL WARM-UP UNIFORM LISTS');
             drainErrors();
             var savedPar = R.state.parallel;
             var emptyMats = [], warmChecked = 0;
@@ -569,7 +590,7 @@
                has to get both, and mini golf has to get neither — its water
                is meant to look exactly as it did. */
             (function () {
-                section('LONG-GAME WATER (SHORE, FLOW)');
+                heading('LONG-GAME WATER (SHORE, FLOW)');
                 assert('the water shaders read the attributes render.js bakes',
                     /attribute vec4 shore;/.test(SH.WATER_VS) && /attribute vec2 flow;/.test(SH.WATER_VS) &&
                     /vShore/.test(SH.WATER_FS) && /vFlow/.test(SH.WATER_FS));
@@ -609,7 +630,7 @@
                 }
             })();
 
-            section('THE WATER SWITCH');
+            heading('THE WATER SWITCH');
             var switchReady = attempt('a pretty hole to flip the switch on', function () {
                 R.setWaterQuality(true);
                 R.buildHole(found.hole, themeName, null);
@@ -643,7 +664,7 @@
                compile error — it reads as zero, and a black mountain range on
                a blue sky is the sort of thing a screenshot of the tee will not
                show you. */
-            section('THE HILLS ON THE HORIZON');
+            heading('THE HILLS ON THE HORIZON');
             (function () {
                 var ranges = [];
                 R.state.holeGroup.traverse(function (o) {
@@ -672,7 +693,7 @@
                case nothing below would ever notice the declaration going
                missing; asserting it is the only thing standing between that
                and a phone with a blank course on it. */
-            section('THE TURF STACK');
+            heading('THE TURF STACK');
             (function () {
                 var sets = R.state.surf && R.state.surf.shells;
                 if (!sets) { skip('the shell materials', 'no surfaces built'); return; }
@@ -704,7 +725,7 @@
             /* Uniforms, now that a real material exists to compare the source
                against. Checked in both directions, because the two failures
                look nothing alike and both are silent until they are not. */
-            section('UNIFORMS, AGAINST A REAL MATERIAL');
+            heading('UNIFORMS, AGAINST A REAL MATERIAL');
             if (!R.state.waterMats.length) {
                 skip('the uniform comparison', 'no water material survived the build');
             } else {
@@ -731,7 +752,7 @@
                the uniform writes live — `u.skyTop.value` on a material that
                never declared skyTop is a TypeError, and it happens on frame
                one of a hole nobody may have loaded yet. */
-            section('A FRAME, THE WAY THE GAME DRAWS ONE');
+            heading('A FRAME, THE WAY THE GAME DRAWS ONE');
             if (!R.state.waterMats.length) {
                 skip('the frame test', 'no water material survived the build');
             } else {
@@ -766,7 +787,7 @@
                was compiled before it was first shown. render.js now compiles
                a hole as it is built (warmPrograms) for the one count of
                lights there is (bag.js lightRig, render.js passLights). */
-            section('NOTHING IS COMPILED WHILE A HOLE IS PLAYED');
+            if (section('NOTHING IS COMPILED WHILE A HOLE IS PLAYED', 67)) {
             if (!G3.bag || !G3.bag.state || !G3.bag.state.ready) {
                 skip('the warm-up tests', 'the bag did not build on this page');
             } else {
@@ -1220,10 +1241,12 @@
                 wFrames(2);
             }
 
+            }
+
             /* Auto follows the frame rate (render.js → stepGovernor). v1.169's
                governor could not get past its first drop on a phone and sat at
                its sharpest and slowest; these hold it to moving both ways. */
-            section('AUTO FOLLOWS THE FRAME RATE');
+            if (section('AUTO FOLLOWS THE FRAME RATE', 1)) {
             R.setQuality('auto');
             R.setAutoStep(1);
             var steps = G3.CONFIG.QUALITY_AUTO.length, w;
@@ -1256,7 +1279,9 @@
             R.govRelease();
             R.setQuality('auto');
 
-            section('CAMERA SEATS AND SIDE-ON VIEW');
+            }
+
+            if (section('CAMERA SEATS AND SIDE-ON VIEW', 43)) {
             var ranSeats = attempt('view seats move the camera', function () {
                 var world = P.createWorld(found.hole,
                     { x: found.hole.tee.x, z: found.hole.tee.z }, 0);
@@ -1449,10 +1474,12 @@
             });
             if (!ranDots.ok) assert('the slope dots keep their shape on a real green', false, ranDots.err);
 
+            }
+
             /* Every theme, because the sky and the water take their colours
                from it and a theme is a plain object anyone can add one to. A
                bad one is a program that will not link on exactly one course. */
-            section('EVERY THEME COMPILES');
+            heading('EVERY THEME COMPILES');
             // Each course has its own coordinate system. Use its tee instead of
             // inheriting the last camera test's view. Keep only one large draw
             // in flight on software GL. Link checks alone do not wait for it.
@@ -1462,7 +1489,8 @@
             try {
                 renderer.setSize(32, 32, false);
                 renderer.shadowMap.autoUpdate = false;
-                G3.COURSES.forEach(function (course) {
+                G3.COURSES.forEach(function (course, ci) {
+                    if (!mine(ci)) return;
                     drainErrors();
                     var ok = true, why = '';
                     try {
@@ -1492,7 +1520,7 @@
                draw clean with folded programs, the fold must be continuous at
                every hinge, a known point must land where the box puts it,
                and a hole without faces must be left alone. */
-            section('GRAVITY TILES');
+            heading('GRAVITY TILES');
             var SC = THREE.ShaderChunk;
             assert('the fold is in both vertex chunks it belongs in, and the normals only turn the outside of the room to the sun',
                 SC.project_vertex.indexOf('g3FoldP') >= 0 && SC.worldpos_vertex.indexOf('g3FoldP') >= 0 &&
@@ -1503,8 +1531,7 @@
                 // The drawn courses only: the tour and Endless deal their holes.
                 if (G3.CONFIG.MINI_GROUPS.indexOf(course.group) < 0) return;
                 course.holes.forEach(function (h) {
-                    if (!h.faces) return;
-                    folded++;
+                    if (!h.faces || !mine(folded++)) return;
                     drainErrors();
                     var ok = true, why = '';
                     try { R.buildHole(h, course.theme, null); renderOnce(); renderOnce(); } catch (e) { ok = false; why = e.message; }
@@ -1580,7 +1607,7 @@
                moment it crosses the stakes, so a plant well past them is one
                no ball in play can roll through. Every long theme that has a
                `fringe` grows one, and a drawn hole grows none. */
-            section('THE FRINGE');
+            if (section('THE FRINGE', 33)) {
             var fringeOut = 1.29, _fm4 = new THREE.Matrix4(), _fv = new THREE.Vector3();
             function fenceDist(rects, x, z) {
                 var d = Infinity;
@@ -1623,7 +1650,7 @@
                thing to hold is where it stands: never on the play side of
                the rough's edge (no nearer the stakes than 0.5 + WOODS_IN),
                never in the tee's clearing, never in water. */
-            section('THE WOODS');
+            heading('THE WOODS');   // measured with the fringe's fenceDist and matrices
             ['parkland', 'dunmore', 'alpine'].forEach(function (id) {
                 var c = G3.courseById(id), worst = Infinity, nearTee = Infinity, wet = 0, n = 0;
                 c.holes.forEach(function (h) {
@@ -1716,6 +1743,8 @@
                         stood >= still && shaded, stood + ' stood, shaded ' + shaded);
                 });
             })();
+            }
+
         }
 
         /* The black holes (render.js "the black hole", v1.129.0): one shader
@@ -1725,8 +1754,7 @@
            real holes that have them, and then a ball put down a pipe and
            drawn frame by frame through the whole ride, which is the only way
            the portal's uniforms and the lens are ever written. */
-        if (glOK) {
-            section('THE BLACK HOLES');
+        if (glOK && section('THE BLACK HOLES', 22)) {
             var bhDecl = declaredUniforms(SH.BLACKHOLE_FS).concat(declaredUniforms(SH.BLACKHOLE_VS));
             /* Holes are found by what they have, not where they stand on a
                card: Through the Pipe was cinder 3 here, and when The Tube
@@ -1773,7 +1801,7 @@
                the world's clock, so the frame is drawn at a moment it is set,
                one in its warning and one while it is molten. */
             (function () {
-                section('THE LAVA');
+                heading('THE LAVA');
                 var c = G3.courseById('cinder'),
                     h = c.holes[holeWith('cinder', function (x) { return x.crusts && x.crusts.length; })],
                     cr = h.crusts && h.crusts[0];
@@ -1904,8 +1932,7 @@
            water, butterflies over the flowers, and trees. Then a mini golf
            lane, where none of it belongs. And then frames, because all of it
            is only worth having if it moves. */
-        if (glOK) {
-            section('THE WORLD IS ALIVE');
+        if (glOK && section('THE WORLD IS ALIVE', 28)) {
             var pond = G3.COURSES.filter(function (c) { return c.id === 'parkland'; })[0];
             var lifeRun = attempt('a dressed hole builds and draws', function () {
                 drainErrors();
@@ -2050,8 +2077,7 @@
            without a word from the driver. The live worlds themselves are
            another renderer and another three.js (backdrop.mjs) and are not
            this suite's to compile. */
-        if (G3.portals && G3.worlds) {
-            section('WORLD TOUR');
+        if (G3.portals && G3.worlds && section('WORLD TOUR', 10)) {
             drainErrors();
             var tourFault = '', tourCount = 0;
             G3.portals.WORLDS.forEach(function (w) {
@@ -2088,11 +2114,11 @@
            and some hole here fails. The set piece is put away first: a cloud
            over the green is scenery, not grass. */
         if (glOK) {
-            section('THE CUP SHOWS');
+            heading('THE CUP SHOWS');
             var cupMag = new THREE.MeshBasicMaterial({ color: 0xff00ff, side: THREE.DoubleSide });
             var cupSize = renderer.getSize(new THREE.Vector2()), cupRatio = renderer.getPixelRatio();
             var cupGl = renderer.getContext(), cupPx = new Uint8Array(32 * 32 * 4);
-            var cupHidden = [], cupChecked = 0, cupHalo = [];
+            var cupHidden = [], cupChecked = 0, cups = 0, cupHalo = [];
             /* No translucent wash may lie over the lip. A pale ring that stood
                off the hole (the wear patch, seated at grass height while the
                lip is at the felt) was reported three times and never showed in
@@ -2160,15 +2186,19 @@
                 renderer.setPixelRatio(1);
                 renderer.setSize(32, 32, false);
                 G3.COURSES.forEach(function (c) {
-                    (c.holes || []).forEach(function (h, k) { if (h.cup) cupShows(c.id + ' ' + (k + 1), h, c.theme); });
+                    (c.holes || []).forEach(function (h, k) {
+                        if (h.cup && mine(cups++)) cupShows(c.id + ' ' + (k + 1), h, c.theme);
+                    });
                 });
-                if (G3.portals) G3.portals.WORLDS.forEach(function (w) { cupShows('tour ' + w.id, w.hole, w.theme); });
+                if (G3.portals) G3.portals.WORLDS.forEach(function (w) {
+                    if (mine(cups++)) cupShows('tour ' + w.id, w.hole, w.theme);
+                });
             });
             renderer.shadowMap.autoUpdate = cupShadows;
             renderer.setPixelRatio(cupRatio);
             renderer.setSize(cupSize.x, cupSize.y, false);
             assert('looking straight down into the cup, ' + cupChecked + ' holes show the cup and not the turf over it',
-                cupRan.ok && cupHidden.length === 0 && cupChecked >= 100,
+                cupRan.ok && cupHidden.length === 0 && cups >= 100 && cupChecked >= Math.floor(cups / PARTS),
                 (cupRan.err ? cupRan.err.message + ' · ' : '') + cupHidden.join(', '));
             assert('and no translucent patch hangs over any of them',
                 cupRan.ok && cupHalo.length === 0, cupHalo.slice(0, 12).join(', '));
@@ -2181,8 +2211,7 @@
            course, greens and water included, as a pale plain. This holds every
            point of the floor — corners and the middle of each triangle and of
            each side — under the ground wherever there is ground above it. */
-        if (glOK) {
-            section('THE FLOOR UNDER AN ESTATE');
+        if (glOK && section('THE FLOOR UNDER AN ESTATE', 10)) {
             var tuckBad = [], tuckChecked = 0, tuckClubs = 0;
             var tuckRan = attempt('the floor is under every real course', function () {
                 var seen = {};
@@ -2228,8 +2257,7 @@
            nothing under its edge, which showed the trees through it from
            below (the owner's screenshot, Sveg 1). So just outside every rim
            there is ground, and every green's own turf ends below it. */
-        if (glOK) {
-            section('NO GAP UNDER A GREEN');
+        if (glOK && section('NO GAP UNDER A GREEN', 10)) {
             var gapBad = [], gapChecked = 0, lipChecked = 0;
             var wireBad = [], spans = 0;
             // Every wire ends where the next pole's wires start (or, at the
@@ -2333,8 +2361,7 @@
            front of the tee. (The long course's own boundary, where the rough
            ends at the bank down to the country, does grow them, and should:
            it reads as the long grass before the woods.) */
-        if (glOK && G3.portals) {
-            section('THE GRASS AT AN EDGE');
+        if (glOK && G3.portals && section('THE GRASS AT AN EDGE', 5)) {
             // How many stretches of fin the hole has — or, given a point, how
             // many stand within `r` of it.
             var finsOn = function (hole, theme, near, r) {
@@ -2367,8 +2394,7 @@
                 finRan.ok && F.parkland === 0);
         }
 
-        if (glOK && G3.BALLS) {
-            section('GOLF BALL COSMETICS & SHADERS');
+        if (glOK && G3.BALLS && section('GOLF BALL COSMETICS & SHADERS', 5)) {
             drainErrors();
             var hBall = G3.courseById('mini').holes[0];
             R.buildHole(hBall, 'seaside', null);
@@ -2432,8 +2458,7 @@
                 pvRun.err ? pvRun.err.message : '');
         }
 
-        if (glOK) {
-            section('FRAME PERFORMANCE & SHARED PLATE');
+        if (glOK && section('FRAME PERFORMANCE & SHARED PLATE', 30)) {
             drainErrors();
             var hPerf = G3.courseById('works').holes[0];
             R.buildHole(hPerf, 'works', null);

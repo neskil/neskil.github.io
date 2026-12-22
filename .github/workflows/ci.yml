@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch makes an in-flight run irrelevant.
+# Every push to master gets a verdict of its own. Cancelling the run in flight
+# meant that with a push every few minutes no full run ever finished. A newer
+# push to a pull request does replace the older run.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -58,6 +60,11 @@ jobs:
   tests:
     name: Headless test suites
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false   # one red share must not hide what the others found
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,4 +87,4 @@ jobs:
           echo "CHROME=$browser" >> "$GITHUB_ENV"
           "$browser" --version
 
-      - run: node tools/run-tests.mjs
+      - run: node tools/run-tests.mjs --shard ${{ matrix.shard }}/${{ strategy.job-total }}
