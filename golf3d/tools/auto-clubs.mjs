@@ -21,7 +21,8 @@
 //   par      { hole: par } where OSM and the card differ
 //   photo    what the aerial photo settled (metres east, metres north; shift.all for the holes not named):
 //            shift { hole: [e, n] } its green, bunkers and fairway,
-//            water [e, n] every pond and stream, tee { hole: [e, n] } its tee, skip [OSM way ids] not there
+//            water [e, n] every pond and stream, tee { hole: [e, n] } its tee, skip [OSM way or relation ids] not there
+//   openWest, openSouth   a lake that runs off the ground on that side, out to the horizon
 //   quality  1 unless it has earned more (REAL-COURSES.md §7)
 //   south    true for a club in Götaland: more broadleaf than pine
 //   flag     the club's colours for flag.js: cloth, ink, accent and a motif
@@ -276,6 +277,7 @@ export const CLUBS = {
         flag: { cloth: '#0d4ea6', ink: '#ffffff', accent: '#f2c230', motif: 'stripes' },
         theme: 'ostgota',
         horizon: true,
+        scenery: true, town: true,
         quality: 2,
         south: true,
         exag: 2,
@@ -458,6 +460,55 @@ export const CLUBS = {
               blurb: 'Blå, the blue nine at Umeå GK on Lövön by Holmsund: ponds, narrow lanes through the pines, and a green on the water at the second.' },
             { id: 'umea-back', name: 'Umeå Gul', holes: [10, 18],
               blurb: 'Gul, the yellow nine at Umeå GK on Lövön by Holmsund: out past the long water, then home through the forest by three par 5s.' }
+        ]
+    },
+    loftahammar: {
+        scenery: true,
+        horizon: true,
+        name: 'Loftahammars GK',
+        short: 'Loftahammar',
+        place: 'Loftahammar, Västervik',
+        region: 'Småland',
+        flag: { cloth: '#1b4f72', ink: '#ffffff', accent: '#e4c25a', motif: 'waves' },
+        theme: 'sormland',
+        quality: 2,
+        south: true,
+        exag: 1.5,
+        bbox: [16.672, 57.903, 16.709, 57.919],
+        // Nine holes (par 36). OSM has the outline of the property only; the
+        // rest is read off the 2025-06-03 photo (tools/trace-kit/loftahammar).
+        trace: 'loftahammar',
+        photo: { shift: {}, tee: {}, skip: [], level: true, cutBanks: true },
+        courses: [
+            { id: 'loftahammar', name: 'Loftahammar', holes: [1, 9],
+              blurb: 'All nine at Loftahammars GK in the archipelago north of Västervik: up from the clubhouse, over the road and through narrow lanes between bare rock and pine.' }
+        ]
+    },
+    atvidaberg: {
+        scenery: true,
+        horizon: true,
+        name: 'Villa Baro Åtvidaberg',
+        short: 'Åtvidaberg',
+        place: 'By Bysjön, Åtvidaberg',
+        region: 'Östergötland',
+        flag: { cloth: '#7a1f2b', ink: '#ffffff', accent: '#e8c84a', motif: 'pennant' },
+        theme: 'ostgota',
+        quality: 2,
+        south: true,
+        exag: 1.5,
+        bbox: [15.956, 58.189, 15.988, 58.207],
+        openSouth: true,                // Bysjön: open water past the ground's south edge
+        // The eighteen (par 71). OSM has the outline and the pond at the
+        // fourth; the rest, and the shore of Bysjön, is read off the
+        // 2025-07-01 photo (tools/trace-kit/atvidaberg).
+        trace: 'atvidaberg',
+        photo: { shift: {}, tee: {}, skip: [15730068, 1481674233],     // OSM's Bysjön (the traced shore is closer) and the river's line through it
+            level: true, cutBanks: true },
+        courses: [
+            { id: 'atvidaberg', name: 'Åtvidaberg Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Villa Baro in Åtvidaberg: away from the old manor and round the park, past ponds and big oaks.' },
+            { id: 'atvidaberg-back', name: 'Åtvidaberg Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Villa Baro in Åtvidaberg: a ditch across the long twelfth, a par 3 over a bay of Bysjön, and home along the shore from a tee out in the lake.' }
         ]
     }
 };

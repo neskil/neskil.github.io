@@ -443,10 +443,10 @@
         if (G3.realHole && G3.realHole(hole)) tuckSurround(geo, hole, theme, cx, cz);
         var lake = hole.scenery && hole.scenery.lake;
         if (lake) {
-            // A lake to the west: the country goes down under it at the shore.
+            // The open side of a lake: the country goes down under it at the shore.
             var lp = geo.attributes.position, lk, ly;
             for (lk = 0; lk < lp.count; lk++) {
-                ly = (lake.y - 2.5 - theme.surroundY) * Math.max(0, Math.min(1, (cx + lp.getX(lk) - lake.x + 8) / 8));
+                ly = (lake.y - 2.5 - theme.surroundY) * Math.max(0, Math.min(1, (G3.lakeOff(lake, cx + lp.getX(lk), cz + lp.getZ(lk)) + 8) / 8));
                 if (ly < lp.getY(lk)) lp.setY(lk, ly);
             }
             geo.computeVertexNormals();

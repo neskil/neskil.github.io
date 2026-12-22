@@ -51,6 +51,13 @@ STONES.landeryd = STONES['landeryd-classic'];
 // Lantmäteriet's aerials (2025-06-22 round Linköping, 2026-04-23 at Båstad).
 // Good to about three metres. `kind` as in `crops`.
 const FIELDS = {
+    // Off the 2025-06-03 aerial; OSM has one farmland way over the whole valley, holes and all.
+    loftahammar: [
+        // Behind the sixth.
+        { kind: 'wheat', p: [[600562, 6420335], [600590, 6420338], [600620, 6420365], [600653, 6420393], [600690, 6420392], [600730, 6420380], [600770, 6420362], [600815, 6420340], [600840, 6420337], [600855, 6420360], [600900, 6420397], [600895, 6420430], [600875, 6420490], [600865, 6420550], [600770, 6420560], [600720, 6420530], [600660, 6420470], [600620, 6420440], [600590, 6420410], [600575, 6420370]] },
+        // Over the brook left of the seventh.
+        { kind: 'oats', p: [[600832, 6420310], [600890, 6420300], [600950, 6420288], [600975, 6420275], [600950, 6420250], [600920, 6420220], [600910, 6420160], [600900, 6420110], [600885, 6420070], [600850, 6420050], [600827, 6420045], [600814, 6420060], [600799, 6420090], [600792, 6420120], [600797, 6420170], [600807, 6420230], [600822, 6420280]] }
+    ],
     landeryd: [
         // West of Classic's first two.
         { kind: 'beet', p: [[541535, 6468707], [541644, 6468613], [541669, 6468565], [541699, 6468489], [541715, 6468436], [541740, 6468403], [541764, 6468382], [541760, 6468351], [541720, 6468337], [541669, 6468314], [541603, 6468313], [541590, 6468324], [541575, 6468380], [541641, 6468376], [541680, 6468431], [541669, 6468456], [541608, 6468498], [541535, 6468497], [541575, 6468542], [541537, 6468613], [541498, 6468629], [541509, 6468651], [541504, 6468669], [541527, 6468666], [541536, 6468681], [541527, 6468699]] },
@@ -171,6 +178,15 @@ const LANDERYD = {
 // `all` for any pond and `at` [E, N, share] for the one there (1: a stone
 // wall, 2: dark sleepers); `boards`: [from, to, height], a wall of upright boards.
 const EXTRAS = {
+    loftahammar: {
+        // Planks over the ditch between the second and the fifth.
+        bridges: [[[600143, 6420312], [600147, 6420319], 1.8], [[600231, 6420314], [600235.5, 6420307], 1.8]],
+        // The pond by the seventh's green is set with stone.
+        edging: { all: 0.1, at: [[600788, 6420060, 1]] }
+    },
+    atvidaberg: {
+        bridges: [[[556757.5, 6451312], [556763.5, 6451320], 2.4]]       // over the ditch across the twelfth
+    },
     appelgarden: {
         bridges: [[[372112.5, 6255226], [372121.5, 6255225.5], 3]],
         decks: [[372117, 6255205, 1.7], [372128, 6255236, 1.7], [372138, 6255263, 1.7]],
@@ -217,8 +233,24 @@ TRACED.appelgarden = [
     [2, 1, [[372058, 6255279], [372059, 6255230], [372059, 6255212], [372052, 6255192], [372045, 6255170], [372038, 6255140]]]
 ];
 
-const WIDTH = { tertiary: 6.5, secondary: 7, primary: 7.5, residential: 5.5, unclassified: 4.5, service: 3.6, track: 3, footway: 2.2, cycleway: 2.6, path: 1.8 };
+const WIDTH = { motorway: 10.5, trunk: 9, motorway_link: 6, trunk_link: 6, tertiary: 6.5, secondary: 7, primary: 7.5, residential: 5.5, unclassified: 4.5, service: 3.6, track: 3, footway: 2.2, cycleway: 2.6, path: 1.8 };
 const HARD = /^(asphalt|paved|concrete|paving_stones|sett)$/;
+
+// In a town (`town` in the recipe) what is no dwelling is an office, a school
+// or a plant: drawn from its footprint with a flat roof, not as a red barn.
+const PLAIN = /^(detached|terrace|semidetached_house|house|apartments|residential|garage|garages|carport|shed|farm|farm_auxiliary|barn|greenhouse|roof)$/;
+const BLOCK_M2 = 250;
+// The corners that shape a footprint: a point within `tol` of the line between
+// its neighbours is dropped.
+function corners(p, tol) {
+    const q = p.slice();
+    for (let i = 0; q.length > 4 && i < q.length;) {
+        const a = q[(i + q.length - 1) % q.length], b = q[i], c = q[(i + 1) % q.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1e-6;
+        if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / L < tol) { q.splice(i, 1); i = Math.max(0, i - 1); } else i++;
+    }
+    return q;
+}
+const ringArea = (p) => Math.abs(p.reduce((s, v, i) => { const w = p[(i + 1) % p.length]; return s + v[0] * w[1] - w[0] * v[1]; }, 0)) / 2;
 
 function osm(id, bbox) {
     mkdirSync(WORK, { recursive: true });
@@ -232,6 +264,14 @@ function osm(id, bbox) {
         const tags = {};
         for (const t of m[2].matchAll(/<tag k="([^"]*)" v="([^"]*)"\s*\/>/g)) tags[t[1]] = t[2];
         ways.push({ id: +m[1], tags, ll: [...m[2].matchAll(/<nd ref="(\d+)"/g)].map((r) => nodes.get(r[1])).filter(Boolean) });
+    }
+    // A building with a courtyard is a relation: its outer wall counts as one.
+    const byId = new Map(ways.map((w) => [String(w.id), w]));
+    for (const m of xml.matchAll(/<relation id="\d+"[^>]*>([\s\S]*?)<\/relation>/g)) {
+        const tags = {};
+        for (const t of m[1].matchAll(/<tag k="([^"]*)" v="([^"]*)"\s*\/>/g)) tags[t[1]] = t[2];
+        if (!tags.building) continue;
+        for (const q of m[1].matchAll(/<member type="way" ref="(\d+)" role="outer"\/>/g)) { const w = byId.get(q[1]); if (w && !w.tags.building) w.tags = { ...tags, outer: true }; }
     }
     return ways;
 }
@@ -310,7 +350,7 @@ function bake(id) {
     // How far OSM lies off the ground here, in metres [east, north] (recipe → osmShift).
     const [se, sn] = CLUBS[id].osmShift || [0, 0];
     const gx = (ll) => { const [n, e] = Places.toSweref(ll[0], ll[1]); return game(e + se, n + sn); };
-    const paths = [], rails = [], fields = [], yards = [], houses = [], crops = [], rocks = [], ways = osm(id, CLUBS[id].bbox);
+    const paths = [], rails = [], fields = [], yards = [], houses = [], blocks = [], crops = [], rocks = [], ways = osm(id, CLUBS[id].bbox);
     const X = EXTRAS[id] || {};
     const flat = (l, r) => l.flatMap((p) => [r(p[0]), r(p[1])]);
     // A field that something stands on (REAL-COURSES.md → "Farmland") is out
@@ -327,7 +367,7 @@ function bake(id) {
         if (t.tunnel) continue;
         if (t.railway === 'rail') for (const l of clip(line, W, H)) rails.push(flat(l, r2));
         else if (WIDTH[t.highway] && t.area !== 'yes') {
-            const kind = HARD.test(t.surface || '') || /^(tertiary|secondary|primary|residential)$/.test(t.highway) ? 0 : 1;
+            const kind = HARD.test(t.surface || '') || /^(motorway|trunk|tertiary|secondary|primary|residential)(_link)?$/.test(t.highway) ? 0 : 1;
             for (const l of clip(line, W, H)) paths.push([r2((+t.width || WIDTH[t.highway]) / F.m), kind, flat(l, r2)]);
         } else if (t.landuse === 'farmland') {
             const r = clipRing(line.slice(0, -1), W, H);
@@ -345,8 +385,17 @@ function bake(id) {
         } else if (CLUBS[id].openWest && /^(cliff|rock)$/.test(t.natural || '')) {
             // Bare rock where the land goes down to the lake.
             for (const l of clip(line, W, H)) rocks.push(flat(l, r2));
+        } else if (CLUBS[id].town && t.amenity === 'parking' && line.length > 3) {
+            // A car park is a broad strip of asphalt.
+            const b = box(line.slice(0, -1)), e = Math.max(0.1, (b.len - b.wid) / 2), s = Math.sin(b.yaw) * e, c = Math.cos(b.yaw) * e;
+            if (b.wid * F.m > 8 && b.x > 6 && b.x < W - 6 && b.z > 6 && b.z < H - 6) paths.push([r2(b.wid), 0, [b.x - s, b.z - c, b.x + s, b.z + c].map(r2)]);
         } else if (t.building && t.building !== 'roof' && line.length > 3) {
-            const b = box(line.slice(0, -1));
+            const b = box(line.slice(0, -1)), m2 = ringArea(line.slice(0, -1)) * F.m * F.m;
+            if (t.outer && !CLUBS[id].town) continue;
+            if (CLUBS[id].town && !PLAIN.test(t.building) && m2 > BLOCK_M2) {
+                const ring = corners(line.slice(0, -1), 0.25);
+                if (ring.every((q) => q[0] > 1 && q[0] < W - 1 && q[1] > 1 && q[1] < H - 1)) { blocks.push([+t['building:levels'] || (m2 > 3000 ? 2 : 1), flat(ring, r2)]); continue; }
+            }
             if (b.x < 3 || b.x > W - 3 || b.z < 3 || b.z > H - 3 || b.len * b.wid * F.m * F.m < 12) continue;
             const home = X.homes && b.len * b.wid * F.m * F.m > 60 || /^(detached|terrace|semidetached_house|house|apartments|residential|garage|garages|carport)$/.test(t.building);
             // [x, z, length, width, yaw, 1 for a dwelling]
@@ -438,12 +487,13 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
     }
     if (X.oaks) raw.scenery.oaks = X.oaks.map(([e, n]) => game(e, n).map(r2));
     if (crops.length) raw.scenery.crops = crops;
+    if (blocks.length) raw.scenery.blocks = blocks;
     if (rocks.length) raw.scenery.rocks = rocks;
     if (CLUBS[id].tileRoofs) raw.scenery.tileRoofs = true;
     // Turbines too far out for the ground (`turbines` in the recipe): [x, z, hub, rotor].
     if (CLUBS[id].turbines) raw.scenery.turbines = CLUBS[id].turbines.map(([lat, lon, hub, rotor]) => [...gx([lat, lon]).map(r2), r2(hub / F.m), r2(rotor / 2 / F.m)]);
     writeFileSync(file, text.slice(0, at) + JSON.stringify(raw) + ';' + text.slice(end));
-    console.log(`${id}: ${paths.length} paths, ${rails.length} rail lines, ${fields.length} fields, ${crops.length} with a crop, ${houses.length} buildings (${(JSON.stringify(raw.scenery).length / 1024).toFixed(1)} KB)`);
+    console.log(`${id}: ${paths.length} paths, ${rails.length} rail lines, ${fields.length} fields, ${crops.length} with a crop, ${houses.length + blocks.length} buildings (${(JSON.stringify(raw.scenery).length / 1024).toFixed(1)} KB)`);
 }
 
 const ids = process.argv.slice(2);
