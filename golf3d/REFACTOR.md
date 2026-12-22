@@ -149,6 +149,9 @@ current architecture.
   demo launch. Record the demo course and cache state. Investigate
   deferring optional code only where it helps. Keep live worlds enabled by default,
   prewarming for the Tour and the fallback for failed loads.
+- [x] **Dev review list.** Reuse one ratings read per draw in the new
+  To review list and its badge. Check that a new score retires an old one
+  on the next draw without losing its history.
 - [ ] **Long course pictures.** Measure the worst scroll frame and number
   of courses built while scrolling the Long game and Everything tabs.
   Avoid building an entire course for a card. Check that the same picture
@@ -408,3 +411,18 @@ one backdrop module and started building `breakfast-table`. With
 `aim` with stand-in scenery. The demo kept its early downloads. The page
 tests check that the module and its full preload list stay in the template
 behind the import map.
+
+### Dev ratings after the v1.472.3 update
+
+`js/game.js` passes one `forge.notes()` result through each `drawMaps` and
+`syncForgeChip`. Keep the snapshot local to the draw. The standalone calls
+in `js/forge.js` still read current ratings. The test in `tests.html` checks
+an old snapshot alongside a fresh score.
+
+At 390 × 844 in Chromium with the game loop stopped and 200 synthetic
+ratings across a 402-entry catalogue, opening Dev read the ratings 468
+times before and twice after (badge and list). Clicking To review again
+read them 410 times before and once after. Four synchronous redraws took
+36.6–44.7 ms before and 2.7–4.0 ms after. Both lists had 47 entries and
+offered The Gateway next. Re-rating a stale hole removed it from a fresh
+list while the earlier snapshot still showed it.

@@ -8434,9 +8434,10 @@
         $('dev-label').textContent = dev ? 'Dev menu' : 'Dev mode';
         var sub = dev ? 'v' + (G3.VERSION || '?') : '';
         if (dev && G3.forge) {
-            var L = G3.forge.maps(), done = L.filter(function (w) { return G3.forge.noteFor(w.id); }).length, u = G3.forge.unsent().length;
+            var F = G3.forge, all = F.notes(), L = F.maps();
+            var done = L.filter(function (w) { return F.noteFor(w.id, all); }).length, u = F.unsent(all).length;
             sub += (L.length ? ' \u00B7 batch ' + G3.forge.DATA.batch + ' ' + done + '/' + L.length : '') + (u ? ' \u00B7 ' + u + ' to send' : '');
-            var tr = G3.forge.toReview().length;
+            var tr = F.toReview(all).length;
             if (tr) sub += ' \u00B7 ' + tr + ' to review';
         }
         $('dev-sub').textContent = sub;
@@ -8564,9 +8565,9 @@
     function drawMaps() {
         var F = G3.forge, save = state && state.save, all = F.notes(), host = $('maps-list');
         var here = playKeyHere(), log = F.playLog();
-        var rows = F.catalogue().map(function (e) { 
+        var rows = F.catalogue().map(function (e) {
             // `was`: a score from before the hole was reworked (forge.js → REWORKED). It is kept, and does not count.
-            var was = F.staleAt(e.key), rw = F.reworkOf(e.key);
+            var was = F.staleAt(e.key, all), rw = F.reworkOf(e.key);
             return { e: e, s: F.stats(e.key, save, log), n: was ? null : all[e.key] || null, was: was, rework: rw };
         });
         var played = rows.filter(function (r) { return r.s.plays > 0; });
@@ -8596,12 +8597,12 @@
         $('maps-sub').textContent = played.length + ' of ' + rows.length + ' maps played \u00B7 ' + holes + ' holes finished \u00B7 ' +
             under + ' beaten under par \u00B7 ' + counts.rated + ' rated, ' + counts.unsent + ' not sent yet';
         // The batch: play the next one without a verdict, or rate the hole being played.
-        var Lf = F.maps(), nx = F.nextUnrated(), tgt = rateTarget();
+        var Lf = F.maps(), nx = F.nextUnrated(all), tgt = rateTarget();
         $('forge-play').hidden = !Lf.length;
         $('forge-play').disabled = nx < 0;
         $('forge-play').textContent = nx < 0 ? 'Batch ' + F.DATA.batch + ' all rated' : 'Play next unrated (' + (nx + 1) + ' of ' + Lf.length + ')';
         $('forge-rate-now').hidden = !tgt;
-        if (tgt) $('forge-rate-now').textContent = (F.noteAt(tgt.key) ? 'Re-rate' : 'Rate') + ' this hole';
+        if (tgt) $('forge-rate-now').textContent = (F.noteAt(tgt.key, all) ? 'Re-rate' : 'Rate') + ' this hole';
         // The reworked holes still waiting for a score, in the list's order: the next one after the hole being played.
         var at = -1;
         review.forEach(function (r, i) { if (r.e.key === here) at = i; });
@@ -8614,7 +8615,8 @@
         var ra = F.rateAll();
         $('forge-all').classList.toggle('on', ra);
         $('forge-all').setAttribute('aria-pressed', ra ? 'true' : 'false');
-        $('forge-all-n').textContent = F.released().length ? F.released().length + ' rated so far' : 'none rated yet';
+        var rated = F.released(all).length;
+        $('forge-all-n').textContent = rated ? rated + ' rated so far' : 'none rated yet';
         host.innerHTML = '';
         if (!list.length) {
             var none = document.createElement('li');
