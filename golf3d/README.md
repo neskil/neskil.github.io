@@ -513,15 +513,16 @@ and brows and cheeks). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
 - **There are two of them** (`BODIES`, golfer.js). "Also need a female golfer.
-  You should pick that once in the beginning. But just call it type A and B and
-  random which one is the female model", and "you can always change the model in
-  the menu". Same joints, same height, so every swing, mood and outfit is the
+  You should pick that once in the beginning", "you can always change the model in
+  the menu", then "you don't have to name the different types actually. Just a
+  picker". Same joints, same height, so every swing, mood and outfit is the
   one thing for both; a body is only the widths the clothes are cut to, and the
   second has long hair, tied back into a ponytail on a spring of its own. **A new
   shape in golfer.js has to fit both** (`k.body`). `askGolfer` (game.js) asks on
   the first real hole, before the flyover, and never under `?fly=`; after that
-  it is **Type** beside the Golfer switch. Which letter is which is dealt once a
-  device and kept with the answer (`GOLFER_TYPE_KEY`), and **no text says which**.
+  it is **Pick golfer** beside the Golfer switch. Which is on the left is dealt
+  once a device and kept with the answer (`GOLFER_TYPE_KEY`), and **nothing names
+  them**: two pictures, no labels.
 - **Straight arms at address.** "you dont have crooked arms right while you take
   stance." `stand` leans the back until the arms hang down to the grip, sets the
   hips an arm's length behind it, and tips the shoulders until the trail arm,
@@ -535,6 +536,12 @@ the camera every few seconds (`GLANCE`, bag.js).
   scaled to the ball as it is drawn. **If they do not fit the picture, move the
   camera, not their size**: a Home Turf hole starts at `ZOOM_START_GOLFER`
   (game.js), because from the old 9 they are off the side of an upright phone.
+- **The pull sets the plane** (the owner: "modify the avatar to do a lower or
+  higher swing as well"). A pull slanted in towards the golfer is a flat
+  swing, hands low and round behind them; slanted away is a steep one, hands
+  high and the club upright (`swing.js` `swipePlane`, `SWIPE.PLANE`;
+  golfer.js `PLANE`, in `swing`). A lefty's is the mirror. It is the picture
+  only: the ball never hears of it, and a putt has no plane.
 - **One function poses the lot** (`pose`), from the same turn of -1 to +1
   swing.js answers in. The arms swing about the shoulders, the wrists hinge
   late, the limbs are two-bone reaches, and the *club goes where the hands
@@ -702,6 +709,14 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   too (`onSwipeDown`): a low press loads the meter where it lands, and the
   swing still goes all the way up through the top. `swipeTimes` times the
   shortened pull as if it had come from the top (`press`).
+  **The target stands still too.** The band across the strike line used to
+  follow the bottom of the pull, so a pull taken back at a slant dragged it
+  along ("don't know if I want the target to move when you do this?"). Now it
+  is drawn on the guide and the *swipe* is moved to it: the trail starts on
+  the guide wherever the thumb went in. `swipeAim` reads where the swipe up
+  meets the strike line against the line the pull started down, over the
+  pull's depth: for a pull straight down that is the old angle exactly, and a
+  slanted pull brought back up the same way is straight.
 
   **The lane's scale** (v1.190.0, game.js `drawScale`; the owner, after
   playing another finger-golf game: "the slight colours for the swing meter
@@ -716,8 +731,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   pullback".) Across the start, the line's
   band: moss for the clean lean, brass out to half the feel's SPAN, rust to a
   full miss — the angles the strike reads (`laneTol` = `swipeTol` with the
-  feel, the putt and the deck), drawn at the pull's depth and centred over
-  its bottom, so it widens as the thumb goes down and tightens past a full
+  feel, the putt and the deck), drawn at the pull's depth, so it widens as the thumb goes down and tightens past a full
   swing as the strike does. The swipe up is drawn in the colour of the band
   it is heading for. All of it is faint until the lane is held, like the
   lane. The scale ignores wind and slope, as the readout does; the shot
@@ -813,12 +827,18 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   They stand aside for the coach, except on its aim step, which they point
   at. Nothing is stored — a new visit starts the count again.
 
+  **Reset aim** (game.js "reset aim"). The game aims each shot: at the flag,
+  or down a dogleg's tee (`hole.aim`). Once the player's aim is a quarter of a
+  degree off that, a pill beside the club (under the row on a phone) turns it
+  back exactly, on the map too. It is kept off the swing pad on purpose.
+
   **Finding the flag** (game.js "finding the flag", render.js `findFlag`).
   Ten seconds of quiet over the ball, on any hole and any stroke, and the flag
   makes itself plain: the cloth grows to about 26 px tall on the screen (six
   times its size at most) and the pole rocks, and the pin tag turns brass, on
   mini golf too. With the flag off the screen the tag waits at the side that
-  is the shorter turn. Off the screen, or more than 8° off the aim, there is a
+  is the shorter turn. If the player has moved the aim, **Reset aim** lights
+  up. Otherwise, off the screen or more than 8° off the aim, there is a
   **Turn to flag** button as well, which stops 2.5–5° short of the flag so the
   player still aims (the owner: "within 5% of the angle so you still have to
   aim"), and the help stays until a press; a flag already in front of the
