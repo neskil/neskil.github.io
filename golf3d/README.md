@@ -7200,7 +7200,7 @@ Ours, because the game is not a club:
 
 A round counts where `finishRound` would keep a record, never for Endless, a
 single hole or a showcase that mixes mini golf with the long game. Rounds from
-before v1.439.0 were saved without a date and are not in the graph.
+before v1.440.0 were saved without a date and are not in the graph.
 
 ### Stars, and the dice leaning towards what you have not played
 
