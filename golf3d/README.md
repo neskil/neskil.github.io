@@ -554,7 +554,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
 - **Touch swing.** A light grey lane up the middle of the stage, from about
   where the ball sits down to the controls — narrower and a little shorter on
   a phone (`laneSmall`, v1.180.0; widened again to 60% / 300px in v1.208.0,
-  when the owner found it too small to hit; 56% / 280px and the full height since v1.361.2, a longer pull to keep straight), so more of the course is left for aiming;
+  when the owner found it too small to hit; 56% / 280px and the full height since v1.361.2, a longer pull to keep straight; 44% / 360px on a tablet, `laneBig`), so more of the course is left for aiming;
   a mouse drag is the same gesture, so it plays on a desktop too. Press and pull straight down — the meter fills
   with the pull (`swipeLoad`), the full swing ticked at the same white line —
   then swipe up through the line at the top; crossing that line is the strike,
@@ -708,6 +708,17 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   it. A device with a saved round counts as somebody who has played and is
   not shown it unasked.
 
+  **An ignored bubble goes away** (v1.439.0, the owner: "if you don't click
+  the tutorial remove it for a while and try again for next round or if the
+  player is idle for a while"). Unanswered, it is put away after 8 s plus
+  60 ms a letter on screen (`tutorReadMs`: 14 s for the bag, 28 s for the good
+  swing), or at once when a shot is played past the aim, bag or settings step.
+  The step is kept. It returns at the next `newRound`, or after 20 s without a
+  press or a key on an open shot, at most twice a round. Idle is `hints.quiet`,
+  the idle hints' clock, and the bubble never returns over the help finding
+  the flag (`finding`). Doing a step while it is away still moves it on. A
+  swing tip nobody answers closes the same way and keeps its six swings' quiet.
+
   **Swing tips** (v1.271.0, `noteSwing`, `TIPS_KEY`). After the tutorial,
   three swings in a row graded Off or worse bring the coach back as a "Swing
   tip": one line on the fault the run shared (not a swing, a loop, rushed,
@@ -737,6 +748,20 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   strokes of the visit and at most three times; any press puts them away.
   They stand aside for the coach, except on its aim step, which they point
   at. Nothing is stored — a new visit starts the count again.
+
+  **Finding the flag** (game.js "finding the flag", render.js `findFlag`).
+  Ten seconds of quiet over the ball, on any hole and any stroke, and the flag
+  makes itself plain: the cloth grows to about 26 px tall on the screen (six
+  times its size at most) and the pole rocks, and the pin tag turns brass, on
+  mini golf too. With the flag off the screen the tag waits at the side that
+  is the shorter turn. Off the screen, or more than 8° off the aim, there is a
+  **Turn to flag** button as well, which stops 2.5–5° short of the flag so the
+  player still aims (the owner: "within 5% of the angle so you still have to
+  aim"), and the help stays until a press; a flag already in front of the
+  player is only shaken for four seconds. A dogleg's tee, aimed down the
+  fairway on purpose, gets no button while its flag is in the picture. The
+  coach comes first: nothing shows while its bubble is up, and the coach
+  asks `finding()` before it comes back.
 
   After the shot a card under the topbar and the View row (`showSwingCard`,
   `placeSwingCard`) draws the swipe small against a straight line and the lean
