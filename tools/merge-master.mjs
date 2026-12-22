@@ -12,8 +12,9 @@
 // strings. Resolving that with `git checkout --ours <file>` takes the whole
 // file from one side and silently throws away everything else the other side
 // changed in it. This settles exactly the conflict blocks whose two sides
-// differ only in version numbers, taking the higher, and leaves every other
-// conflict in the file for a person (or a session) to read.
+// differ only in version numbers, taking the higher, and the ones where both
+// sides only added <script> tags to the same list, keeping both. It leaves
+// every other conflict in the file for a person (or a session) to read.
 //
 // It never commits. When it is done it says what is left:
 //   - conflicts that are not version-only, still marked in the files;
@@ -21,8 +22,10 @@
 //     needs a new one above the higher, in every place the project lists);
 // then commit, run the suites, and `node tools/check-merges.mjs` before pushing.
 
-import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 function git(...args) {
     return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
@@ -47,6 +50,54 @@ function top(text) {
     return best;
 }
 
+/* Two sessions each added a js file at the same spot of a page's script list.
+   Both are wanted: ours first, then theirs. Only where every line of the block
+   is a script tag and neither side took one of the base's out. */
+const SCRIPT_RE = /^\s*<script (?:defer )?src=["]([^"?]+)(?:\?v=[^"]*)?"><\/script>\s*$/;
+function unionScripts(ours, base, theirs) {
+    const read = (s) => s.split('\n').filter((l) => l.trim()).map((l) => ({ l, src: SCRIPT_RE.exec(l)?.[1] }));
+    const [a, o, b] = [ours, base, theirs].map(read);
+    if ([...a, ...o, ...b].some((x) => !x.src)) return null;
+    const has = (list, x) => list.some((y) => y.src === x.src);
+    if (!o.every((x) => has(a, x) && has(b, x))) return null;
+    return [...a, ...b.filter((x) => !has(a, x))].map((x) => x.l + '\n').join('');
+}
+
+/* Every ?v= in a page changes with every release, so two branches that each
+   touched one line of a script list conflict over the whole list. Give all
+   three sides the same version and let git merge the block again: what is left
+   is what the two sides really both changed, and new tags at the same spot are
+   kept from both. */
+const BLOCK_RE = /^<<<<<<< [^\n]*\n([\s\S]*?)^\|\|\|\|\|\|\| [^\n]*\n([\s\S]*?)^=======\n([\s\S]*?)^>>>>>>> [^\n]*(?:\n|$)/gm;
+function mergeUnversioned(ours, base, theirs) {
+    const version = [ours, theirs].flatMap((s) => (s.match(/\?v=\d+\.\d+\.\d+/g) || []).map((v) => v.slice(3)))
+        .sort(cmp).pop();
+    if (!version || /\r/.test(ours + base + theirs)) return null;
+    const dir = mkdtempSync(join(tmpdir(), 'merge-'));
+    let text;
+    try {
+        const files = [ours, base, theirs].map((s, i) => {
+            const f = join(dir, String(i));
+            writeFileSync(f, s.replace(/\?v=\d+\.\d+\.\d+/g, `?v=${version}`));
+            return f;
+        });
+        // Exits with the number of conflicts; 128 and up is a real error.
+        const r = spawnSync('git', ['merge-file', '-p', '--diff3', '-L', 'ours', '-L', 'base', '-L', 'theirs', ...files], { encoding: 'utf8' });
+        if (r.status === null || r.status >= 128) return null;
+        text = r.stdout;
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+    let open = 0, lists = 0;
+    text = text.replace(BLOCK_RE, (block, a, o, b) => {
+        const both = unionScripts(a, o, b);
+        if (both === null) { open++; return block; }
+        lists++;
+        return both;
+    });
+    return { text, version, open, lists };
+}
+
 const ref = process.argv[2] || 'origin/master';
 if (git('status', '--porcelain', '--untracked-files=no').trim()) {
     console.error('The working tree has uncommitted changes. Commit them first: a merge on top of them is how work gets lost.');
@@ -56,7 +107,7 @@ if (ref.startsWith('origin/')) {
     const r = tryGit('fetch', 'origin', ref.slice('origin/'.length));
     if (!r.ok) { console.error(r.out); process.exit(2); }
 }
-const merged = tryGit('merge', '--no-ff', '--no-commit', ref);
+const merged = tryGit('-c', 'merge.conflictStyle=diff3', 'merge', '--no-ff', '--no-commit', ref);
 const unmerged = git('diff', '--name-only', '--diff-filter=U').split('\n').filter(Boolean);
 if (merged.ok && !unmerged.length) {
     console.log(`Merged ${ref} with no conflicts (not committed yet).`);
@@ -66,15 +117,23 @@ if (!merged.ok && !unmerged.length) {
     process.exit(2);
 }
 
-let settled = 0, highest = null;
+let settled = 0, lists = 0, highest = null;
 const left = [];
 for (const file of unmerged) {
     const text = readFileSync(file, 'utf8');
     let open = 0;
     // <<<<<<< ours … [||||||| base …] ======= theirs >>>>>>> (LF or CRLF)
-    const out = text.replace(/^<<<<<<< [^\r\n]*\r?\n([\s\S]*?)(?:^\|\|\|\|\|\|\| [^\r\n]*\r?\n[\s\S]*?)?^=======\r?\n([\s\S]*?)^>>>>>>> [^\r\n]*(?:\r?\n|$)/gm,
-        (block, ours, theirs) => {
-            if (mask(ours) !== mask(theirs)) { open++; return block; }
+    const out = text.replace(/^<<<<<<< [^\r\n]*\r?\n([\s\S]*?)(?:^\|\|\|\|\|\|\| [^\r\n]*\r?\n([\s\S]*?))?^=======\r?\n([\s\S]*?)^>>>>>>> [^\r\n]*(?:\r?\n|$)/gm,
+        (block, ours, base, theirs) => {
+            if (mask(ours) !== mask(theirs)) {
+                const again = base === undefined ? null : mergeUnversioned(ours, base, theirs);
+                if (!again) { open++; return block; }
+                if (again.version && (!highest || cmp(again.version, highest) > 0)) highest = again.version;
+                open += again.open;
+                lists += again.lists;
+                if (!again.open) settled++;
+                return again.text;
+            }
             const a = top(ours), b = top(theirs);
             const pick = !b || (a && cmp(a, b) >= 0) ? ours : theirs;
             const v = top(pick);
@@ -96,6 +155,7 @@ for (const file of unmerged) {
 }
 
 if (settled) console.log(`Settled ${settled} version-only conflict block(s), each to the higher version.`);
+if (lists) console.log(`Kept both sides' <script> tags in ${lists} list(s): check the order if one file needs the other.`);
 if (highest) console.log(`Both sides set version numbers: the merge needs one above ${highest} — run: node tools/bump-version.mjs <project> --past ${highest}.`);
 if (left.length) {
     console.log('\nStill conflicted — read both sides and combine them by hand; never `git checkout --ours/--theirs` a file:');

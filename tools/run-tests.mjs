@@ -3,6 +3,11 @@
 //
 //   node tools/run-tests.mjs            # all suites
 //   node tools/run-tests.mjs golf3d     # only suites whose path contains "golf3d"
+//   node tools/run-tests.mjs --shard 1/8   # one machine's share of the work (CI runs eight)
+//
+// The two slow golf3d suites are cut into parts (PARTS) that run side by side,
+// each a page load of its own with `?part=2/8`. The page deals its sections and
+// its long loops out by that number, and all the parts together are the suite.
 //
 // Suites are discovered, not listed: any `*tests.html` carrying a
 // `<div id="summary">` is one. Add a harness to a new project and it is picked
@@ -23,6 +28,9 @@ const CONCURRENCY = Number(process.env.TEST_CONCURRENCY) || Math.min(cpus, 4);
 const SHADER_SUITE = 'golf3d/shader-tests.html';
 const NORMAL_TIMEOUT_MS = Number(process.env.TEST_TIMEOUT_MS) || 180000;
 const HEAVY_TIMEOUT_MS = Number(process.env.TEST_HEAVY_TIMEOUT_MS);
+// Suites that understand `?part=k/n`, and how many parts to cut each into.
+// More parts than cores: they differ in length, and the pool evens them out.
+const PARTS = { 'golf3d/tests.html': 8, [SHADER_SUITE]: 8 };
 const HEAVY_SUITES = ['golf3d/tests.html', 'golf/tests.html', SHADER_SUITE, 'golf/ui-tests.html'];
 
 async function findSuites(dir = ROOT, out = []) {
@@ -101,14 +109,14 @@ function parseFailures(dom) {
 
 async function runSuite(origin, path) {
     const started = Date.now();
-    const suite = path.replace(/\\/g, '/');
+    const [suite] = path.split('?');
     // The Sveg nine pushed a passing golf3d run to 609 s on a busy
     // desktop. Give its logic and shader runs headroom when Chrome is
     // competing for CPU. An explicit heavy-suite limit still wins.
     const heavyLimit = HEAVY_TIMEOUT_MS || (suite.startsWith('golf3d/') ? 1200000 : 600000);
     const timeoutMs = HEAVY_SUITES.includes(suite) ? heavyLimit : NORMAL_TIMEOUT_MS;
     try {
-        const dom = await suiteDom(`${origin}/${suite}`, { timeoutMs, parseSummary });
+        const dom = await suiteDom(`${origin}/${path}`, { timeoutMs, parseSummary });
         const verdict = parseSummary(dom);
         return { path, ...verdict, failures: verdict.ok ? [] : parseFailures(dom), ms: Date.now() - started };
     } catch (err) {
@@ -141,8 +149,24 @@ async function pool(items, limit, worker) {
 
 async function main() {
     const filters = process.argv.slice(2);
-    let suites = await findSuites();
+    let shard = null;
+    const at = filters.indexOf('--shard');
+    if (at >= 0) {
+        const m = /^(\d+)\/(\d+)$/.exec(filters.splice(at, 2)[1] || '');
+        shard = m && { k: Number(m[1]), n: Number(m[2]) };
+        if (!shard || shard.k < 1 || shard.k > shard.n) {
+            console.error('--shard needs k/n, e.g. --shard 1/8');
+            process.exit(2);
+        }
+    }
+    let suites = (await findSuites()).map((s) => s.replace(/\\/g, '/'));
     if (filters.length) suites = suites.filter((s) => filters.some((f) => s.includes(f)));
+
+    suites = suites.flatMap((s) => PARTS[s]
+        ? Array.from({ length: PARTS[s] }, (_, i) => `${s}?part=${i + 1}/${PARTS[s]}`)
+        : [s]);
+    // Dealt out in turn, so every machine gets some of each slow suite.
+    if (shard) suites = suites.filter((_, i) => i % shard.n === shard.k - 1);
 
     if (!suites.length) {
         console.error(filters.length ? `No suites match ${filters.join(', ')}` : 'No suites found');
@@ -172,7 +196,7 @@ async function main() {
                 const r = await runSuite(origin, path);
                 done++;
                 const detail = r.ok ? `${r.passed} passed` : r.reason || `${r.failed} failed, ${r.passed} passed`;
-                console.log(`[${String(done).padStart(2)}/${suites.length}] ${r.ok ? 'PASS' : 'FAIL'}  ${r.path.padEnd(34)} ${detail}  (${(r.ms / 1000).toFixed(1)}s)`);
+                console.log(`[${String(done).padStart(2)}/${suites.length}] ${r.ok ? 'PASS' : 'FAIL'}  ${r.path.padEnd(38)} ${detail}  (${(r.ms / 1000).toFixed(1)}s)`);
                 if (!r.ok && r.failures && r.failures.length) {
                     for (const f of r.failures) console.log(`         ${f}`);
                 }
@@ -183,10 +207,10 @@ async function main() {
         };
         // SwiftShader uses multiple CPU threads even for one browser. On
         // small runners let it finish before starting the simulation suites.
-        const shader = suites.find(path => path.replace(/\\/g, '/') === SHADER_SUITE);
-        if (shader && cpus <= 2 && !process.env.TEST_CONCURRENCY) {
-            const first = await run(shader);
-            results = [first, ...await pool(suites.filter(path => path !== shader), CONCURRENCY, run)];
+        const isShader = (path) => path.startsWith(SHADER_SUITE);
+        if (suites.some(isShader) && cpus <= 2 && !process.env.TEST_CONCURRENCY) {
+            const first = await pool(suites.filter(isShader), 1, run);
+            results = [...first, ...await pool(suites.filter((path) => !isShader(path)), CONCURRENCY, run)];
         } else {
             results = await pool(suites, CONCURRENCY, run);
         }

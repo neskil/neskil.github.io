@@ -85,17 +85,17 @@ export async function dumpDom(url, { budgetMs = 60000, timeoutMs = 180000 } = {}
     return stdout;
 }
 
-// Wait for the suite's verdict over Chrome's private pipe. A virtual clock
-// can outrun a worker or stall after a page has already finished its checks.
-export async function suiteDom(url, { timeoutMs, parseSummary }) {
+// One page in a browser of its own, driven over Chrome's private pipe.
+// `use(page)` gets { goto, evaluate, on }; the browser is closed when it returns.
+async function withPage(timeoutMs, use) {
     const browser = spawn(findChrome(), [...BASE_FLAGS, '--remote-debugging-pipe', 'about:blank'],
         { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
     const input = browser.stdio[3], output = browser.stdio[4];
     let sequence = 0, buffer = '', rejectRun;
-    const pending = new Map();
+    const pending = new Map(), handlers = new Map();
     const stopped = new Promise((_, reject) => { rejectRun = reject; });
     browser.on('error', rejectRun);
-    browser.once('exit', code => rejectRun(new Error('Chrome closed before suite verdict (' + code + ')')));
+    browser.once('exit', code => rejectRun(new Error('Chrome closed before the page was done (' + code + ')')));
     input.on('error', rejectRun);
     output.on('error', rejectRun);
     output.setEncoding('utf8');
@@ -105,6 +105,7 @@ export async function suiteDom(url, { timeoutMs, parseSummary }) {
         while ((pos = buffer.indexOf('\0')) >= 0) {
             const msg = JSON.parse(buffer.slice(0, pos));
             buffer = buffer.slice(pos + 1);
+            if (msg.method) handlers.get(msg.method)?.(msg.params);
             const cb = pending.get(msg.id);
             if (!cb) continue;
             pending.delete(msg.id);
@@ -119,31 +120,70 @@ export async function suiteDom(url, { timeoutMs, parseSummary }) {
             input.write(JSON.stringify({ id, method, params, sessionId }) + '\0');
         });
     }
-    async function read() {
+    async function drive() {
         const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
         const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-        await send('Page.navigate', { url }, sessionId);
-        const expression = "document.getElementById('summary')?.outerHTML";
-        for (;;) {
-            const { result } = await send('Runtime.evaluate', { expression }, sessionId);
-            if (result.value) {
-                const verdict = parseSummary(result.value);
-                if (verdict.ok) return result.value;
-                // Only a final count is a failure. The initial placeholder
-                // has no count. Keep the failure rows for the runner's report.
-                if (verdict.failed > 0) {
-                    const body = await send('Runtime.evaluate', { expression: 'document.body.outerHTML' }, sessionId);
-                    return body.result.value;
-                }
-            }
-            await new Promise(resolve => setTimeout(resolve, 60));
-        }
+        return use({
+            goto: url => send('Page.navigate', { url }, sessionId),
+            evaluate: async expression => (await send('Runtime.evaluate', { expression }, sessionId)).result.value,
+            async on(domain, event, fn) {
+                handlers.set(domain + '.' + event, fn);
+                await send(domain + '.enable', {}, sessionId);
+            },
+        });
     }
-    const timer = setTimeout(() => rejectRun(Object.assign(new Error('suite timeout'), { code: 'ETIMEDOUT' })), timeoutMs);
+    const timer = setTimeout(() => rejectRun(Object.assign(new Error('timed out'), { code: 'ETIMEDOUT' })), timeoutMs);
     try {
-        return await Promise.race([read(), stopped]);
+        return await Promise.race([drive(), stopped]);
     } finally {
         clearTimeout(timer);
         browser.kill();
     }
+}
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// Wait for the suite's verdict. A virtual clock can outrun a worker or stall
+// after a page has already finished its checks.
+export async function suiteDom(url, { timeoutMs, parseSummary }) {
+    return withPage(timeoutMs, async page => {
+        await page.goto(url);
+        for (;;) {
+            const summary = await page.evaluate("document.getElementById('summary')?.outerHTML");
+            if (summary) {
+                const verdict = parseSummary(summary);
+                if (verdict.ok) return summary;
+                // Only a final count is a failure. The initial placeholder
+                // has no count. Keep the failure rows for the runner's report.
+                if (verdict.failed > 0) return page.evaluate('document.body.outerHTML');
+            }
+            await pause(60);
+        }
+    });
+}
+
+/**
+ * Load a real page until `ready` (an expression) is true, give it `settleMs`
+ * more, and return every script error and every local file it failed to get.
+ */
+export async function pageErrors(url, { ready, settleMs = 1500, timeoutMs = 60000 }) {
+    const errors = [], origin = new URL(url).origin;
+    try {
+        await withPage(timeoutMs, async page => {
+            await page.on('Runtime', 'exceptionThrown', ({ exceptionDetails: d }) =>
+                errors.push((d.exception?.description || d.text).split('\n').slice(0, 2).join(' ')));
+            await page.on('Network', 'responseReceived', ({ response: r }) => {
+                if (r.status >= 400 && r.url.startsWith(origin)) errors.push(`${r.status} ${r.url.slice(origin.length)}`);
+            });
+            await page.goto(url);
+            while (!(await page.evaluate(ready))) {
+                if (errors.length) { await pause(500); return; }
+                await pause(100);
+            }
+            await pause(settleMs);
+        });
+    } catch (err) {
+        errors.push(err.code === 'ETIMEDOUT' ? `never became ready (${ready})` : err.message);
+    }
+    return errors;
 }
