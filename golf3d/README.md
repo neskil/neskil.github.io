@@ -699,6 +699,17 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   it. A device with a saved round counts as somebody who has played and is
   not shown it unasked.
 
+  **An ignored bubble goes away** (v1.439.0, the owner: "if you don't click
+  the tutorial remove it for a while and try again for next round or if the
+  player is idle for a while"). Unanswered, it is put away after 8 s plus
+  60 ms a letter on screen (`tutorReadMs`: 14 s for the bag, 28 s for the good
+  swing), or at once when a shot is played past the aim, bag or settings step.
+  The step is kept. It returns at the next `newRound`, or after 20 s without a
+  press or a key on an open shot, at most twice a round. Idle is `hints.quiet`,
+  the idle hints' clock, and the bubble never returns over the help finding
+  the flag (`finding`). Doing a step while it is away still moves it on. A
+  swing tip nobody answers closes the same way and keeps its six swings' quiet.
+
   **Swing tips** (v1.271.0, `noteSwing`, `TIPS_KEY`). After the tutorial,
   three swings in a row graded Off or worse bring the coach back as a "Swing
   tip": one line on the fault the run shared (not a swing, a loop, rushed,
