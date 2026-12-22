@@ -31,6 +31,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { CLUBS } from './auto-clubs.mjs';
+import { rounded, fillDiscs } from './fairway-discs.mjs';
 
 const require = createRequire(import.meta.url);
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -276,13 +277,6 @@ const nudge = (x, z) => {
     const s = shiftOf(best.n) || [0, 0];
     return [-s[0] / LONG_M, s[1] / LONG_M];
 };
-// Fairway paint: discs packed into each mapped fairway near the holes.
-const fairways = [];
-fairOsm.forEach((f) => {
-    const c = centroid(f.p);
-    if (!holes.some((h) => lineDist(c[0], c[1], h.line) < 14)) return;
-    pack(f.p, { cell: 0.6, min: 1.4, max: 7, grow: 0.45, gap: 1.2 }).forEach((d) => { const s = f.w.id < 0 ? [0, 0] : nudge(c[0], c[1]); fairways.push([r2(d[0] + s[0]), r2(d[1] + s[1]), d[2]]); });
-});
 // Bunkers by the hole they are nearest.
 const bunkers = [];
 sandOsm.forEach((s) => {
@@ -342,17 +336,23 @@ function bigWater(name, rings, isles) {
     console.log(`big water: ${name}, ${lobes.length} lobes over ${tiles.size} tiles`);
 }
 const streams = streamsOsm.map((l) => ({ w: 0.7, pts: l.filter(inGrid).map((p) => [r2(p[0]), r2(p[1])]) })).filter((s) => s.pts.length > 1);
-// Fairway paint stops short of the water. A mapped fairway runs on over the
-// pond in it, and paint over the pond's bowl is a bank the ball will not sit
-// on (Falsterbo 1 held 367% of what fairway can).
-const WET_GAP = 1.8;
-for (let k = fairways.length - 1; k >= 0; k--) {
-    const d = fairways[k];
-    let room = d[2];
-    ponds.forEach((p) => p.forEach((l) => { room = Math.min(room, Math.hypot(d[0] - l[0], d[1] - l[1]) - l[2] - WET_GAP); }));
-    streams.forEach((st) => { room = Math.min(room, lineDist(d[0], d[1], st.pts) - 1.1 - WET_GAP); });
-    if (room < 1) fairways.splice(k, 1); else d[2] = r2(room);
-}
+// Fairway paint: each mapped fairway near the holes, filled with discs that
+// stop short of the water. A mapped fairway runs on over the pond in it, and
+// paint over the pond's bowl is a bank the ball will not sit on (Falsterbo 1
+// held 367% of what fairway can).
+const WET_GAP = 1.8, fairways = [];
+const dryRoom = (x, z) => {
+    let room = 7;
+    ponds.forEach((p) => p.forEach((l) => { room = Math.min(room, Math.hypot(x - l[0], z - l[1]) - l[2] - WET_GAP); }));
+    streams.forEach((st) => { room = Math.min(room, lineDist(x, z, st.pts) - 1.1 - WET_GAP); });
+    return room;
+};
+fairOsm.forEach((f) => {
+    const c = centroid(f.p);
+    if (!holes.some((h) => lineDist(c[0], c[1], h.line) < 14)) return;
+    const s = f.w.id < 0 ? [0, 0] : nudge(c[0], c[1]);
+    fairways.push(...fillDiscs(rounded(f.p.map((p) => [p[0] + s[0], p[1] + s[1]])), { room: dryRoom, cell: 0.24 }));
+});
 
 /* ── Laser: ground and canopy ──────────────────────────────────────── */
 

@@ -11425,6 +11425,146 @@
     // Fairways are a union of paint discs. A disc can straddle several grid
     // tiles, so give every surface the same local relief, including any stream
     // carved across a tile edge. Keep each shared hump only once.
+    /* ── What every laser course shares, however it was traced ──────────
+       The owner on Tyresö's edges (v1.444.0): "can you make that standard …
+       so we can reuse when mass producing new maps with laser data". The
+       fairway's soft edge is paint (render-grass.js → syncFairwayEdge) and
+       comes with any `fairwayPaint` disc; the collar and the creek are here. */
+
+    // The collar mown round a green: a fairway disc under it, so the green
+    // is feathered into the rough and never sits in it as a cut-out.
+    var LASER_COLLAR = 0.3;
+    function greenCollar(ground, g, res) {
+        var c = inlay(ground, g[0], g[1], g[2] + LASER_COLLAR, fwy, g[3] + LASER_COLLAR);
+        c.res = res;
+        c.fairwayPaint = true;
+        return c;
+    }
+
+    function scanY(ground, x, z) {
+        var p = ground.find(function (q) { return G3.physics.padContains(q, x, z); });
+        return p ? G3.physics.padHeight(p, x, z) : Infinity;
+    }
+
+    /* Traced streams as lobes for `layLaserWater`. A stream is cut into
+       reaches, each at one level: a new one starts where the scan has fallen
+       CREEK.fall since the last began.
+       A reach is cut again into pieces, because its water is a box and a long
+       diagonal box covers the tees beside it, but the pieces share a lobe, so
+       the creek runs on through them.
+       The level is the lowest bank the scan has along the reach, read before
+       anything is carved: a piece measured after its neighbour took the
+       neighbour's bed for a bank, and the water sank to a thread. */
+    var CREEK = { wide: 1.15, deep: 0.2, fall: 0.1, least: 4, step: 12, dig: 0.25, mouth: 0.15 };
+    function creekLobes(ground, streams, tees, seed) {
+        var out = [], reach = 0;
+        function overTee(ls) {
+            return tees.some(function (t) {
+                return ls.some(function (l) { return l[0] + l[2] > t[0] - 1; }) && ls.some(function (l) { return l[0] - l[2] < t[0] + 1; }) &&
+                    ls.some(function (l) { return l[1] + l[2] > t[1] - 1; }) && ls.some(function (l) { return l[1] - l[2] < t[1] + 1; });
+            });
+        }
+        // The box's edge over ground lower than the creek's own bank, which
+        // would let the whole reach down to it.
+        function spills(ls, y) {
+            var x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+            ls.forEach(function (l) {
+                x0 = Math.min(x0, l[0] - l[2]); x1 = Math.max(x1, l[0] + l[2]);
+                z0 = Math.min(z0, l[1] - l[2]); z1 = Math.max(z1, l[1] + l[2]);
+            });
+            for (var k = 0; k <= 12; k++) {
+                var x = x0 + (x1 - x0) * k / 12, z = z0 + (z1 - z0) * k / 12;
+                if (Math.min(scanY(ground, x, z0), scanY(ground, x, z1), scanY(ground, x0, z), scanY(ground, x1, z)) < y - 0.01) return true;
+            }
+            return false;
+        }
+        (streams || []).forEach(function (s, si) {
+            var all = burn(s.pts, Math.max(1.02, s.w) * CREEK.wide, CREEK.deep, seed + si * 7);
+            var low = all.map(function (l) {
+                var y = Infinity;
+                for (var k = 0; k < 8; k++) y = Math.min(y, scanY(ground, l[0] + Math.cos(k * 0.785) * l[2], l[1] + Math.sin(k * 0.785) * l[2]));
+                return y;
+            });
+            for (var a = 0; a < all.length; a = b) {
+                var lo = low[a], hi = low[a], b = a + 1;
+                while (b < all.length && (b - a < CREEK.least || Math.max(hi, low[b]) - Math.min(lo, low[b]) <= CREEK.fall)) {
+                    lo = Math.min(lo, low[b]); hi = Math.max(hi, low[b]); b++;
+                }
+                reach++;
+                // A mapped line can run along the side of its own valley,
+                // over the low bank: dig that much further there.
+                for (var i = a; i < b; i++) all[i][3] += Math.min(CREEK.dig, Math.max(0, scanY(ground, all[i][0], all[i][1]) - lo) / 2);
+                for (var j = a; j < b - 1 || j === a; j += n) {
+                    var n = Math.min(CREEK.step, Math.max(1, b - 1 - j));
+                    while (n > 1 && (overTee(all.slice(j, j + n + 1)) || spills(all.slice(j, j + n + 1), lo))) n = Math.ceil(n / 2);
+                    var part = all.slice(j, Math.min(b, j + n + 1));
+                    part.line = part.map(function (l) { return l.slice(0, 2); });
+                    part.r = all.r; part.reach = reach; part.level = lo;
+                    out.push(part);
+                }
+            }
+        });
+        return out;
+    }
+
+    // Lobes (creekLobes', and ponds') carved into the ground as water, less
+    // those `clear` refuses for a tee or a green.
+    function layLaserWater(ground, lobes, clear) {
+        var water = [];
+        lobes.forEach(function (lb) {
+            var bank = lb.filter(clear);
+            if (!bank.length) return;
+            if (lb.line) { bank.line = bank.map(function (l) { return l.slice(0, 2); }); bank.r = lb.r; }
+            var wet = pond(ground, bank, { freeboard: 0.021 });
+            wet.reach = lb.reach || 0;
+            if (wet.reach) wet.y = lb.level - 0.021;
+            lb.wet = wet;
+            water.push(wet);
+        });
+        return water;
+    }
+
+    /* A later bend can lower an earlier bank, so every water is levelled
+       once all of them are cut. Where it runs on into other water no more
+       than CREEK.mouth down (its next piece, a pond, the next reach) is a
+       mouth and not a bank: levelled to the bed there, it drained itself.
+       The pieces of one reach lie at one level. */
+    function levelLaserWater(ground, water, lobes) {
+        var wet = [], edges = [], pass, moved;
+        lobes.forEach(function (lb) {
+            if (lb.wet) lb.forEach(function (l) { wet.push({ x: l[0], z: l[1], r: l[2], w: lb.wet }); });
+        });
+        // Each box's edge once: how high the ground stands, and what water is there.
+        water.forEach(function (w) {
+            if (w.river) return;
+            var near = wet.filter(function (l) {
+                return l.x + l.r > w.x && l.x - l.r < w.x + w.w && l.z + l.r > w.z && l.z - l.r < w.z + w.d;
+            });
+            function edge(x, z) {
+                edges.push({ w: w, y: scanY(ground, x, z) - 0.008, by: near.filter(function (l) {
+                    return (l.w !== w || w.reach) && Math.hypot(x - l.x, z - l.z) < l.r;
+                }).map(function (l) { return l.w; }) });
+            }
+            for (var i = 0; i <= 80; i++) {
+                var x = w.x + w.w * i / 80, z = w.z + w.d * i / 80;
+                edge(x, w.z); edge(x, w.z + w.d); edge(w.x, z); edge(w.x + w.w, z);
+            }
+        });
+        // One water lowered can leave the next without its mouth, so again
+        // until they rest (at most as many times as a creek has steps).
+        for (pass = 0; pass < 12 && (pass === 0 || moved); pass++) {
+            moved = false;
+            edges.forEach(function (e) {
+                if (e.y >= e.w.y || e.by.some(function (o) { return o.y >= e.w.y - CREEK.mouth; })) return;
+                e.w.y = e.y;
+                moved = true;
+            });
+            var level = {};
+            water.forEach(function (w) { if (w.reach) level[w.reach] = Math.min(w.reach in level ? level[w.reach] : Infinity, w.y); });
+            water.forEach(function (w) { if (w.reach && w.y > level[w.reach]) { w.y = level[w.reach]; moved = true; } });
+        }
+    }
+
     function seatLaserTurf(ground, all, holes) {
         // Grass on a painted disc must stop underneath a tee mat, green or trap.
         var details = all.filter(function (p) { return p.layer; });
@@ -11801,23 +11941,8 @@
 
         // Real Fnyskbäcken stream reaches (split at bridges), Fnyskdiket ditch,
         // Tee 1 pond (dammen), and the C-shaped pond wrapping Hole 18 green.
-        var lobes = [];
-        if (TG && TG.streams) {
-            TG.streams.forEach(function (s, si) {
-                // Each stream reach has its own level. Break up the long diagonal
-                // bounds so a dry crossing or a tee cannot inherit the water box.
-                var stream = burn(s.pts, Math.max(1.02, s.w) * 1.15, 0.2, 7211 + si * 7);
-                // Split the tight turns round tees 4, 10 and 11 into shorter
-                // reaches, so that no water box lies over a tee.
-                var step = si === 4 ? 3 : si >= 7 && si <= 9 ? 5 : 12;
-                for (var j = 0; j < stream.length; j += step) {
-                    // One lobe is shared, so the creek runs on between reaches.
-                    var part = stream.slice(j, j + step + 1);
-                    part.line = stream.line.slice(j, j + step + 1); part.r = stream.r; part.reach = si + 1;
-                    lobes.push(part);
-                }
-            });
-        }
+        var tees = H.map(function (h) { return h.tee; });
+        var lobes = creekLobes(ground, TG && TG.streams, tees, 7211);
         if (TG && TG.ponds) {
             TG.ponds.forEach(function (q, qi) {
                 // A pond needs a basin below the rough, deeper than the
@@ -11825,50 +11950,24 @@
                 lobes.push(mere(q[0], q[1], q[2], q[3], qi === 0 ? 0.75 : 0.85, 7283 + qi * 11));
             });
         }
-        /* The creek's level is its bank as the scan has it, read before
-           anything is carved: a reach measured after its neighbour took the
-           neighbour's bed for a bank, and the water sank to a thread. */
-        var reachY = {}, wetLobes = [];
-        function scanY(x, z) {
-            var p = ground.find(function (q) { return G3.physics.padContains(q, x, z); });
-            return p ? G3.physics.padHeight(p, x, z) : Infinity;
-        }
-        lobes.forEach(function (lb) {
-            if (!lb.reach) return;
-            lb.forEach(function (l) {
-                wetLobes.push([l[0], l[1], l[2], lb.reach]);
-                for (var k = 0; k < 8; k++) {
-                    reachY[lb.reach] = Math.min(lb.reach in reachY ? reachY[lb.reach] : Infinity,
-                        scanY(l[0] + Math.cos(k * 0.785) * l[2], l[1] + Math.sin(k * 0.785) * l[2]));
-                }
+        var water = layLaserWater(ground, lobes, function (l) {
+            return H.every(function (h) {
+                return Math.hypot(l[0] - h.tee[0], l[1] - h.tee[1]) > l[2] + (l[1] > 215 ? 2.2 : 1.45) &&
+                    Math.hypot(l[0] - h.green[0], l[1] - h.green[1]) > l[2] + Math.max(h.green[2], h.green[3]) + 0.35;
             });
-        });
-        var water = [];
-        lobes.forEach(function (lb) {
-            var bank = lb.filter(function (l) {
-                return H.every(function (h) {
-                    return Math.hypot(l[0] - h.tee[0], l[1] - h.tee[1]) > l[2] + (l[1] > 215 ? 2.2 : 1.45) &&
-                        Math.hypot(l[0] - h.green[0], l[1] - h.green[1]) > l[2] + Math.max(h.green[2], h.green[3]) + 0.35;
-                });
-            });
-            if (!bank.length) return;
-            if (lb.line) { bank.line = bank.map(function (l) { return l.slice(0, 2); }); bank.r = lb.r; }
-            var wet = pond(ground, bank, { freeboard: 0.021 });
-            wet.reach = lb.reach || 0;
-            if (wet.reach) wet.y = reachY[wet.reach] - 0.021;
-            water.push(wet);
         });
 
         // Smooth overlapping fairway discs at layer 0 over the laser grid.
         var fwyInlays = [];
         if (TG && TG.fairways) {
             TG.fairways.forEach(function (d) {
-                var fp = inlay(ground, d[0], d[1], d[2], fwy, d[3]);
+                var fp = inlay(ground, d[0], d[1], d[2], fwy);
                 fp.res = 0.78;
                 fp.fairwayPaint = true;
                 fwyInlays.push(fp);
             });
         }
+        H.forEach(function (h) { fwyInlays.push(greenCollar(ground, h.green, 0.78)); });
 
         var keeps = [], inlays = fwyInlays.slice();
         var turfHost = ground.concat(fwyInlays);
@@ -11973,24 +12072,7 @@
         trees = clearLaserGreens(trees, inlays);
         seatLaserTurf(ground, all, holes);
         laserBanks(all, water);
-        // A later bend can lower an earlier bank. Level each reach after
-        // all neighbours have been cut, including the returns of the pond.
-        water.forEach(function (w) {
-            function bank(x, z) {
-                // Where the creek runs on into the next reach is not a bank.
-                if (w.reach && wetLobes.some(function (l) { return l[3] === w.reach && Math.hypot(x - l[0], z - l[1]) < l[2]; })) return;
-                var p = ground.find(function (q) { return G3.physics.padContains(q, x, z); });
-                if (p) w.y = Math.min(w.y, G3.physics.padHeight(p, x, z) - 0.008);
-            }
-            for (var i = 0; i <= 80; i++) {
-                var x = w.x + w.w * i / 80, z = w.z + w.d * i / 80;
-                bank(x, w.z); bank(x, w.z + w.d); bank(w.x, z); bank(w.x + w.w, z);
-            }
-        });
-        // The pieces of one reach meet, so they lie at one level.
-        water.forEach(function (w) {
-            if (w.reach) w.y = Math.min.apply(null, water.filter(function (q) { return q.reach === w.reach; }).map(function (q) { return q.y; }));
-        });
+        levelLaserWater(ground, water, lobes);
         var padRows = laserCells(all, 0.01);
         lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
 
@@ -12107,29 +12189,15 @@
 
         // Water: streams as burns in short reaches (each finds its own
         // level down a slope), ponds as the lobes packed into their outline.
-        var lobes = [];
-        (TG.streams || []).forEach(function (s, si) {
-            var stream = burn(s.pts, Math.max(1.02, s.w), 0.081, 7411 + si * 7);
-            for (var j = 0; j < stream.length; j += 12) {
-                var part = stream.slice(j, j + 11);
-                part.line = stream.line.slice(j, j + 11); part.r = stream.r;
-                lobes.push(part);
-            }
-        });
+        var lobes = creekLobes(ground, TG.streams, H.map(function (h) { return h.tee; }), 7411);
         (TG.ponds || []).forEach(function (q) {
             lobes.push(q.map(function (l) { return [l[0], l[1], l[2], 0.22]; }));
         });
-        var water = [];
-        lobes.forEach(function (lb) {
-            var bank = lb.filter(function (l) {
-                return H.every(function (h) {
-                    return Math.hypot(l[0] - h.tee[0], l[1] - h.tee[1]) > l[2] + 1.45 &&
-                        Math.hypot(l[0] - h.green[0], l[1] - h.green[1]) > l[2] + Math.max(h.green[2], h.green[3]) + 0.6;
-                });
+        var water = layLaserWater(ground, lobes, function (l) {
+            return H.every(function (h) {
+                return Math.hypot(l[0] - h.tee[0], l[1] - h.tee[1]) > l[2] + 1.45 &&
+                    Math.hypot(l[0] - h.green[0], l[1] - h.green[1]) > l[2] + Math.max(h.green[2], h.green[3]) + 0.6;
             });
-            if (!bank.length) return;
-            if (lb.line) { bank.line = bank.map(function (l) { return l.slice(0, 2); }); bank.r = lb.r; }
-            water.push(pond(ground, bank, { freeboard: 0.021 }));
         });
 
         // A river's bed is baked into the ground, so its water is laid level in
@@ -12148,7 +12216,7 @@
             fp.res = DG ? DG.d : 0.78;
             fp.fairwayPaint = true;
             return fp;
-        });
+        }).concat(H.map(function (h) { return greenCollar(ground, h.green, DG ? DG.d : 0.78); }));
         var keeps = [], inlays = fwyInlays.slice(), turfHost = ground.concat(fwyInlays);
         var holes = H.map(function (h, i) {
             var g = h.green;
@@ -12198,17 +12266,7 @@
         });
         seatLaserTurf(ground, all);
         laserBanks(all, water);
-        water.forEach(function (w) {
-            if (w.river) return;
-            function bank(x, z) {
-                var q = ground.find(function (g) { return G3.physics.padContains(g, x, z); });
-                if (q) w.y = Math.min(w.y, G3.physics.padHeight(q, x, z) - 0.008);
-            }
-            for (var k = 0; k <= 80; k++) {
-                var x = w.x + w.w * k / 80, z = w.z + w.d * k / 80;
-                bank(x, w.z); bank(x, w.z + w.d); bank(w.x, z); bank(w.x + w.w, z);
-            }
-        });
+        levelLaserWater(ground, water, lobes);
         var padRows = laserCells(all, 0.01);
         lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
         autoMemo[id] = {
