@@ -1103,10 +1103,10 @@
         toast(C.GOLFER ? 'Golfer on, on the real courses' : 'Golfer off, just the club');
     }
     /* Which of the two golfers. The owner, 2026-12-22: "need a female golfer.
-       You should pick that once in the beginning. But just call it type A and B
-       and random which one is the female model", and "you can always change the
-       model in the menu". So a device deals its own order the first time, and
-       **nothing on the screen says more than A or B**: the pictures do. */
+       You should pick that once in the beginning", "you can always change the
+       model in the menu", and of the names they had for an hour: "you don't have
+       to name the different types actually. Just a picker." So it is two
+       pictures, **with no word on either**, in an order each device deals. */
     var golferType = (function () {
         var m = null;
         try { m = /^(mf|fm):([AB]?)$/.exec(localStorage.getItem(C.GOLFER_TYPE_KEY) || ''); } catch (e) { /* no storage */ }
@@ -1159,7 +1159,6 @@
             (G3.OUTFITS || []).forEach(function (f) { delete shopThumbs[f.id]; });
         }
         $('btn-golfer-type').hidden = !C.GOLFER;
-        $('golfer-type-now').textContent = golferType.pick || 'A';
         $('btn-golfer').classList.toggle('on', C.GOLFER);
         $('btn-golfer').setAttribute('aria-pressed', C.GOLFER ? 'true' : 'false');
         $('btn-golfer').setAttribute('aria-label', C.GOLFER ? 'Turn the golfer off' : 'Turn the golfer on');
