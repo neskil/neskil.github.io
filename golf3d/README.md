@@ -813,12 +813,18 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   They stand aside for the coach, except on its aim step, which they point
   at. Nothing is stored — a new visit starts the count again.
 
+  **Reset aim** (game.js "reset aim"). The game aims each shot: at the flag,
+  or down a dogleg's tee (`hole.aim`). Once the player's aim is a quarter of a
+  degree off that, a pill beside the club (under the row on a phone) turns it
+  back exactly, on the map too. It is kept off the swing pad on purpose.
+
   **Finding the flag** (game.js "finding the flag", render.js `findFlag`).
   Ten seconds of quiet over the ball, on any hole and any stroke, and the flag
   makes itself plain: the cloth grows to about 26 px tall on the screen (six
   times its size at most) and the pole rocks, and the pin tag turns brass, on
   mini golf too. With the flag off the screen the tag waits at the side that
-  is the shorter turn. Off the screen, or more than 8° off the aim, there is a
+  is the shorter turn. If the player has moved the aim, **Reset aim** lights
+  up. Otherwise, off the screen or more than 8° off the aim, there is a
   **Turn to flag** button as well, which stops 2.5–5° short of the flag so the
   player still aims (the owner: "within 5% of the angle so you still have to
   aim"), and the help stays until a press; a flag already in front of the
