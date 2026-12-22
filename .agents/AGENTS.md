@@ -168,10 +168,18 @@ side it names (`git show <sha>:<file>`), put them back, and check again.
 
 ## Testing & verification
 
-- **Before pushing, run the three checks** — `run-tests`, `check-site`,
-  `check-merges`. They are what CI runs, so a red one is a red build. The
-  commands and the order they go in are the root [CLAUDE.md](../CLAUDE.md) →
-  "The ship loop"; README.md → "Checks" says what each covers.
+- **Keep local verification focused.** Use the smallest check that exercises
+  the change. For documentation, review the diff and run `git diff --check`.
+  For UI work, exercise the changed flow at the relevant screen size. Skip
+  unrelated suites. Reuse passing results unless the affected code changed.
+- **Budget about two minutes total for routine local testing.** Set a timeout
+  within the remaining budget. If a check stalls, stop it, report what remains
+  unverified and use a narrower check if useful. Avoid repeated retries.
+  Investigate actual failures before shipping.
+- **Leave full suites to GitHub Actions.** Only run long tests locally when
+  explicitly requested or needed to diagnose a specific failure. Explain why
+  before starting. Do not wait for or repeatedly poll CI by default.
+  Follow the [ship loop](../CLAUDE.md#the-ship-loop) for fast merge checks.
 - Plain pages (`/cv/`, `/games/`, `/math/`, `/converter/`, `/car/`) need no
   local server — open and exercise them directly over `file://`.
 - `cargo-lander/`, `supply-chain/`, `3d-engine-poc/`, and `golf3d/` each have
