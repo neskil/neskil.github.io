@@ -5623,8 +5623,11 @@ body.lane-swing .swipe-hint {
     z-index: 2;
     color: #f3ecd6;
     border-radius: 6px;
-    background: linear-gradient(to top, rgba(14, 16, 11, 0.78), rgba(14, 16, 11, 0.62));
-    box-shadow: inset 0 0 0 1px rgba(232, 225, 203, 0.14);
+    /* Lifted by its colour more than by its opacity (the owner: "the black
+       background for the shot info is a bit too dark"): thinner alone, and
+       the words go under on snow and sand. */
+    background: linear-gradient(to top, rgba(46, 50, 36, 0.72), rgba(46, 50, 36, 0.62));
+    box-shadow: inset 0 0 0 1px rgba(232, 225, 203, 0.18);
     text-shadow: 0 1px 0 rgba(10, 12, 8, 0.9), 0 1px 3px rgba(10, 12, 8, 0.75);
 }
 /* The pad's own scale, cue and idle arrow are for pulling; while the card is up
