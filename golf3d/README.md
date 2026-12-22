@@ -9275,7 +9275,10 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   and the green" made that 0.8 and 4.4 (they had meant the ball: `REAL_PLAYBACK`), and then of a 34 m lob over the flag:
   "a bit too slow. The camera is too slow to follow the ball and the turning
   rate is too slow". The waiting was the fault, so it no longer stands or
-  holds, and is round 2.1 s after the ball stops, not 5.1. Putts kept half of
+  holds. A 15 m chip "still takes too long" with the walk timed to the ball
+  stopping, so it now sets off `EARLY`, before the landing, and rides along
+  with the roll: there 0.3 s after a chip stops (it was 1 s), and round 1.4 s
+  after a lob over the flag does (it was 5.1). **Do not make it wait again.** Putts kept half of
   the slowing (`PUTT_TURN`); full shots are back where they were.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
