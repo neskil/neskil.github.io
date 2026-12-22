@@ -2860,6 +2860,7 @@
         cardRun = null;
         cardSwipe = { pts: drawn, sw: sw, read: read };
         clearTimeout(cardFade);
+        card.setAttribute('data-card', cardKind());
         card.hidden = false;
         card.classList.remove('show', 'fading');
         void card.offsetWidth;
@@ -5069,17 +5070,17 @@
         } else if (t.kind === 'ace') {
             $('banner-term').textContent = 'ACE!';
             $('banner-term').className = 'banner-term ace';
-            $('banner-detail').textContent = 'Hole in one · 1 stroke · par ' + hole.par;
+            $('banner-detail').textContent = 'Hole in one';
             $('banner').className = 'banner show ace';
         } else {
             $('banner-term').textContent = t.label;
             $('banner-term').className = 'banner-term ' + t.kind;
-            $('banner-detail').textContent = state.strokes + (state.strokes === 1 ? ' stroke' : ' strokes') +
-                ' · par ' + hole.par;
+            $('banner-detail').textContent = state.strokes + (state.strokes === 1 ? ' stroke' : ' strokes');
             $('banner').className = 'banner show';
         }
         if (cheer) $('banner').classList.add('cheer');
         drawBannerStars(noted);
+        drawHoleScore();
         var up = multi() ? nextToPlay() : -1;
         if (up < 0 && !last) prepareNext();
         if (multi()) {
@@ -5444,6 +5445,47 @@
         el.innerHTML = '<span class="bs-stars">' + S.starText(res.stars) + '</span>' +
             (res.moreStars && res.was.plays > 0 ? '<span class="bs-new">new best</span>' : '');
         el.setAttribute('aria-label', res.stars + (res.stars === 1 ? ' star' : ' stars'));
+    }
+
+    /* What kind of card the game writes on: a real club's, the long game's, a
+       mini golf ticket or the Multiverse's night card (style.css "the paper
+       card", `data-card`). By the hole you stand on, so a showcase changes
+       card with its courses. */
+    function cardKind() {
+        var c = state.course;
+        if (c.isPortals) return 'worlds';
+        if (c.isShowcase && c.from[state.holeIndex]) c = G3.courseById(c.from[state.holeIndex].id) || c;
+        return c.real ? 'real' : c.group === 'long' ? 'long' : 'mini';
+    }
+
+    /* A score on the card: circled under par, boxed over it, twice for two or
+       more, the way a player marks one. */
+    function scoreMark(sc, par) {
+        if (typeof sc !== 'number') return '';
+        var d = sc - par;
+        return '<i class="mark ' + (d < 0 ? 'ring' : d > 0 ? 'box' : '') + (Math.abs(d) > 1 ? ' two' : '') + '">' + sc + '</i>';
+    }
+
+    // The hole's card: the nine it is in, or the last of it on an endless round.
+    function drawHoleScore() {
+        var c = state.course, holes = c.holes, at = state.holeIndex, hole = holes[at];
+        var from = Math.floor(at / 9) * 9, to = Math.min(from + 9, c.isEndless ? at + 1 : holes.length), i;
+        var top = '<tr><th scope="row">Hole</th>', par = '<tr><th scope="row">Par</th>', you = '<tr class="hs-you"><th scope="row">Score</th>';
+        for (i = from; i < to; i++) {
+            var now = i === at ? ' class="now"' : '';
+            top += '<td' + now + '>' + (i + 1) + '</td>';
+            par += '<td' + now + '>' + holes[i].par + '</td>';
+            you += '<td' + now + '>' + scoreMark(state.scores[i], holes[i].par) + '</td>';
+        }
+        $('hs-nine').innerHTML = top + '</tr>' + par + '</tr>' + you + '</tr>';
+        // One hole on its own is said in the line above; a table of it says nothing more.
+        $('hs-nine').hidden = to - from < 2;
+        $('hs-course').textContent = c.name;
+        $('hs-hole').textContent = 'Hole ' + (at + 1) + ', par ' + hole.par;
+        var t = S.totals(state.scores, holes);
+        $('hs-total').textContent = t.played < 2 ? '' : t.vsPar === 0 ? 'Level after ' + t.played
+            : Math.abs(t.vsPar) + (t.vsPar < 0 ? ' under' : ' over') + ' after ' + t.played;
+        $('hole-score').setAttribute('data-card', cardKind());
     }
 
     function hideBanner() { $('banner').className = 'banner'; }
@@ -10930,13 +10972,14 @@
     function closeMenu() { menuKind = null; $('menu').className = 'modal'; maybeFly(); }
 
     function openCard(res) {
+        $('scorecard').firstElementChild.setAttribute('data-card', cardKind());
         if (state.course.isRange) {
             $('card-title').textContent = 'Driving Range';
             $('card-sub').textContent = 'Free practice mode · ' + state.strokes + (state.strokes === 1 ? ' shot hit' : ' shots hit');
             $('card-body').innerHTML =
-                '<div style="padding: 18px 8px; text-align: center; color: #cbd5e1; font-size: 0.95rem; line-height: 1.6;">' +
+                '<div style="padding: 18px 8px; text-align: center; font-size: 0.95rem; line-height: 1.6;">' +
                 '<p>Unlimited balls, any club, nothing kept on the card.</p>' +
-                '<p style="margin-top: 10px; color: #94a3b8; font-size: 0.85rem;">Target greens at 10, 20, 30, 40 and 50 m, each with its board. ' +
+                '<p style="margin-top: 10px; font-size: 0.85rem;">Target greens at 10, 20, 30, 40 and 50 m, each with its board. ' +
                 'The swing school in the corner teaches the white line and the timing gate.</p>' +
                 '</div>';
             $('card-next').hidden = true;
@@ -10944,7 +10987,7 @@
             return;
         }
         var holes = state.course.holes;
-        var rows = '', i, sc, t;
+        var rows = '', i, sc;
         if (multi()) {
             sharedCard(res);
             cardNext(res);
@@ -10953,7 +10996,6 @@
         }
         for (i = 0; i < holes.length; i++) {
             sc = state.scores[i];
-            t = typeof sc === 'number' ? S.term(sc, holes[i].par) : null;
             rows += '<tr><td class="n">' + (i + 1) + '</td>' +
                 '<td class="nm">' + holes[i].name +
                 (typeof sc === 'number' && !state.course.isChallenge
@@ -10962,8 +11004,7 @@
                     ? '<span class="card-from">' + G3.courseById(holeRef(i).id).name + '</span>'
                     : '') + '</td>' +
                 '<td>' + holes[i].par + '</td>' +
-                '<td class="' + (t ? (sc === 1 ? 'ace' : t.kind === 'over' ? 'over' : t.kind === 'par' ? 'level' : 'under') : '') + '">' +
-                (typeof sc === 'number' ? sc : '—') + '</td></tr>';
+                '<td class="' + scoreClass(sc, holes[i].par) + '">' + scoreMark(sc, holes[i].par) + '</td></tr>';
         }
         var tot = res ? res.totals : S.totals(state.scores, holes);
         var par = S.coursePar(holes);
@@ -11019,7 +11060,7 @@
             for (j = 0; j < ps.length; j++) {
                 sc = ps[j].scores[i];
                 rows += '<td class="' + scoreClass(sc, holes[i].par) + '">' +
-                    (typeof sc === 'number' ? sc : '—') + '</td>';
+                    scoreMark(sc, holes[i].par) + '</td>';
             }
             rows += '</tr>';
         }

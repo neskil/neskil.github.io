@@ -86,7 +86,7 @@ Folder-based routing — each major page or app is fully isolated with its own
     glow, no gloss: do not bring the glass back. The one exception, on the
     owner's request, is the picker's World Tour and Endless doors (a lit black
     hole, a shining card, a warp tunnel) — leave those lit. The ☰ menu's Pro Shop plate keeps a faint passing glint
-    on a matte plate (the owner's "a little shiny", then "more subtle"). The palette is the `:root`
+    on a matte plate (the owner's "a little shiny", then "more subtle"). Scores are the one light surface: a paper scorecard with pencilled numbers (`.paper`, golf3d/README.md → "The paper card"); keep it to scores. The palette is the `:root`
     block in `golf3d/style.css`.
   - **`/orbit/`** is a 1957 space-programme control room on the owner's
     request: matte enamel-green riveted plates, cream bakelite keys with
