@@ -199,7 +199,7 @@
         k.add(turned([[0, HIP_Y - 0.115], [0.080, HIP_Y - 0.105], [0.130, HIP_Y - 0.055], [0.143, HIP_Y + 0.00], [0.132, HIP_Y + 0.05], [0, HIP_Y + 0.07]]),
             INK.trousers, B.pelvis, at(0, 0, 0, 1, 1, 0.76));
         k.zone = 0;
-        k.add(folded(turned([[0.168, HIP_Y - 0.002], [0.170, HIP_Y], [0.167, HIP_Y + 0.04], [0.156, HIP_Y + 0.11], [0.148, 1.08], [0.158, 1.20], [0.172, 1.30],
+        k.add(folded(turned([[0.172, HIP_Y + 0.043], [0.174, HIP_Y + 0.045], [0.170, HIP_Y + 0.07], [0.158, HIP_Y + 0.13], [0.149, 1.08], [0.158, 1.20], [0.172, 1.30],
             [0.176, 1.37], [0.156, 1.42], [0.100, 1.460], [0.056, 1.486], [0, 1.49]], 36, 5), function (a, y) {
             // Hanging in soft pleats at the hem, and pulling from the arms.
             return 0.0055 * Math.sin(a * 7 + 1.2 * Math.sin(a * 2) + y * 6) * hump(y, HIP_Y, 0.14) +

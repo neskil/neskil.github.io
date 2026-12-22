@@ -559,6 +559,8 @@ the camera every few seconds (`GLANCE`, bag.js).
   (`SLACK`) after its own. No cloth is solved and nothing is uploaded but five
   vectors. `HANG.most` is as far as one goes before the body would show
   through, so a looser shirt has to be cut wider first.
+  The shirt's hem ends above the thighs on purpose: any lower and a bent knee
+  brings them through the front of it, which looks like a leotard.
 
 The whole person is one skinned, vertex-coloured mesh: one draw.
 `shader-tests.html` holds them to life size, both hands on the grip, straight
