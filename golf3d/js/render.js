@@ -5747,6 +5747,7 @@
                hole. Every course before them starts its fade short of this. */
             R.fogNear = Math.min(R.fogNear, R.fogFar * 0.75);
         }
+        DW.landFog(hole, weather);
         R.scene.fog = new THREE.Fog(DW.skyTint(theme.fog, weather, false), R.fogNear, R.fogFar);
         /* Everything that is the place rather than the hole — sky, ground
            out to the horizon, ridges, a world's set piece — goes in a group of
@@ -5757,11 +5758,18 @@
         R.outer = og;
         og.add(skyDome(theme, weather));
         lights(g, hole, theme, weather);
-        var skirt = DW.skirtPlan(hole, theme);
+        // A real course with its real land round it (render-horizon.js) has no
+        // bank to a flat floor, and no range or ridges of its own.
+        var skirt = hole.horizon ? null : DW.skirtPlan(hole, theme);
         DW.addSurround(og, hole, theme, skirt);
         DW.addSkirt(og, hole, theme, skirt);
-        addRidges(og, hole, theme, weather);
-        DW.addRange(og, hole, theme, skirt);
+        if (hole.horizon) {
+            R.rangeAt = null;
+            DW.addLand(og, hole, theme, weather, og.children.filter(function (m) { return m.userData.surround; })[0]);
+        } else {
+            addRidges(og, hole, theme, weather);
+            DW.addRange(og, hole, theme, skirt);
+        }
         addCreek(og, hole, theme, skirt);
 
         var i;
