@@ -1801,13 +1801,19 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    over the ball. TURN and PUTT_TURN are how long the way round to the next
    shot takes for none at all and for a half turn, WALK the least for coming
    in after a flight, SETTLE the least after the ball has stopped, PASS
-   the beat before turning from a ball that has gone by the cup. CUP is how
-   far a chip's look leans to the cup, FRAME how near the edge of the
+   the beat before turning from a putt that has gone by the cup. FRAME how near the edge of the
    picture (1) the ball may get before the camera makes room, WIDE the lens
-   opening in degrees, RISE how gently it climbs over a bank. */
+   opening in degrees, RISE how gently it climbs over a bank.
+   WATCH is a shot from inside FROM metres of the flag, watched standing
+   still: VIEW smooths the turn of the head, CREEP is how far the eye drifts
+   forward meanwhile (a share of the shot, and at most of its own distance
+   behind the ball), HOLD the beat on where it finished, WALK how long the
+   way round to the next address then takes for no turn and for a half turn,
+   and IN the share of that spent coming in to the ball. */
 G3.CONFIG.LONG_CAM.DIRECTOR = { CALM: 1, MOVE: 0.3, VIEW: 0.42, PUTT_MOVE: 0.12, BACK: 0.5, PUTT_BACK: 0.25, FAR: 14, TILT: [0.14, 0.28], BEND: 0.7,
-    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [1.1, 2.8], PUTT_TURN: [0.7, 1.7], WALK: 2.2, SETTLE: 0.5, PASS: 0.2, CUP: 0.45, FRAME: 0.7,
-    PASSES: 8, WIDE: 4, RISE: 0.6 };
+    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [1.1, 2.8], PUTT_TURN: [0.7, 1.7], WALK: 2.2, SETTLE: 0.5, PASS: 0.2, FRAME: 0.7,
+    PASSES: 8, WIDE: 4, RISE: 0.6,
+    WATCH: { FROM: 50, VIEW: 0.3, CREEP: [0.15, 0.25], HOLD: 0.6, WALK: [1.5, 3.2], IN: 0.8 } };
 /* The Default flight camera (render.js → flightCam). Pairs are [driver, lob
    wedge], read off the launch angle between ANGLE[0] and ANGLE[1] radians.
    W the eye's spring; FF how much of the seat's speed it is told, from the

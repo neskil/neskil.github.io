@@ -8946,6 +8946,20 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   a pinch or the club going back lets go of it (`trackCamera`), and what is
   left of the turn is the older one. Chase, Follow and the other presets, the
   range, tour and endless holes, and the bot's rounds use the older cameras.
+  **A shot from inside 50 m of the flag is watched, not followed**
+  (`director.js → watch`, `DIRECTOR.WATCH`; the owner, 2026-12-22, on a lob
+  from beside the green: "It goes a bit forward and then backward again and
+  does a weird spin around … you can follow the path and understand if you did
+  a good shot or not", and "it don't need to follow as aggressively as the real
+  golf driver shots"). It had been the flight's plan bent into standing still:
+  look, distance and heading were smoothed apart, so the eye they add up to
+  went forward at 2 u/s, stopped, and backed off; and the walk began at the
+  landing. Now the eye is planned itself. It stands (a slow creep forward,
+  never back), the head turns once to the view with both the flag and the
+  place the ball will stop, and up after the ball only as far as keeps it in;
+  it holds `HOLD` on the result; then it walks round, the ball in the middle.
+  **The golfer waits out the hold too** (`DW.holding`), or they stood in front
+  of the ball the moment it stopped.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The dev camera panel** (js/camtune.js, ☰ → Dev → Camera tuning). Sliders
