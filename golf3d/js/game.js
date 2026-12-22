@@ -1103,10 +1103,10 @@
         toast(C.GOLFER ? 'Golfer on, on the real courses' : 'Golfer off, just the club');
     }
     /* Which of the two golfers. The owner, 2026-12-22: "need a female golfer.
-       You should pick that once in the beginning. But just call it type A and B
-       and random which one is the female model", and "you can always change the
-       model in the menu". So a device deals its own order the first time, and
-       **nothing on the screen says more than A or B**: the pictures do. */
+       You should pick that once in the beginning", "you can always change the
+       model in the menu", and of the names they had for an hour: "you don't have
+       to name the different types actually. Just a picker." So it is two
+       pictures, **with no word on either**, in an order each device deals. */
     var golferType = (function () {
         var m = null;
         try { m = /^(mf|fm):([AB]?)$/.exec(localStorage.getItem(C.GOLFER_TYPE_KEY) || ''); } catch (e) { /* no storage */ }
@@ -1159,7 +1159,6 @@
             (G3.OUTFITS || []).forEach(function (f) { delete shopThumbs[f.id]; });
         }
         $('btn-golfer-type').hidden = !C.GOLFER;
-        $('golfer-type-now').textContent = golferType.pick || 'A';
         $('btn-golfer').classList.toggle('on', C.GOLFER);
         $('btn-golfer').setAttribute('aria-pressed', C.GOLFER ? 'true' : 'false');
         $('btn-golfer').setAttribute('aria-label', C.GOLFER ? 'Turn the golfer off' : 'Turn the golfer on');
@@ -3198,7 +3197,9 @@
        every kind of hole; with the flag off the screen the tag waits at the
        side that is the shorter way round (`syncPinTag`).
 
-       With the flag off the screen or well off the aim, a button beside the
+       When the aim has been moved, Reset aim lights up and takes it back.
+       Otherwise (a dogleg's tee, or a view dialled round), with the flag off
+       the screen or well off the aim, a button beside the
        tag turns the aim to it, but never onto it: it stops FIND_OFF degrees
        short ("do so within 5% of the angle so you still have to aim").
        Then the help stays until a press. A flag that is already in front of
@@ -3218,6 +3219,7 @@
     function findEnd() {
         find.on = find.lost = false;
         $('find-flag').hidden = true;
+        $('aim-reset').classList.remove('lit');
         if (R.findFlag) R.findFlag(false);
     }
 
@@ -3250,6 +3252,7 @@
         var down = h.aim && state.strokes === 0 &&
             Math.abs(turnTowards(0, Math.atan2(h.aim.x - h.tee.x, h.aim.z - h.tee.z) - state.aim.yaw, 1)) < FIND_LOST;
         var lost = !inView || (off > FIND_LOST && !down);
+        var own = lost && !aimResetOn;      // Reset aim does it better when it is up
         if (!find.on) {
             if (find.seen && !lost) return;
             find.on = true;
@@ -3260,9 +3263,10 @@
             findEnd();
             return;
         }
-        if (lost !== find.lost) {
-            find.lost = lost;
-            $('find-flag').hidden = !lost;
+        $('aim-reset').classList.toggle('lit', lost && aimResetOn);
+        if (own !== find.lost) {
+            find.lost = own;
+            $('find-flag').hidden = !own;
             find.w = 0;             // measured again: the text size follows the screen
         }
     }
@@ -3275,6 +3279,40 @@
         if (R.cam.lock) toggleLock();
         if (Math.abs(R.cam.view) > 0.3) setView(0);
         turnToCup((FIND_OFF[0] + Math.random() * (FIND_OFF[1] - FIND_OFF[0])) * Math.PI / 180);
+        A.tick(0.7);
+    }
+
+    /* ── reset aim ──
+
+       The game aims every shot itself, and one stray swipe used to lose that
+       line for good (the owner: "we should have a reset aim"). Once the aim is
+       off it, a button in the view controls turns it back, exactly. It is up
+       there, away from the swing pad, so a press meant for the swing never
+       finds it. Left alone while a finger is still turning the aim. The flag
+       help lights this button instead of offering its own when both would do
+       (`syncFind`). */
+    var AIM_MOVED = 0.25 * Math.PI / 180;
+    var aimResetOn = false;
+
+    // The line the game picked: down a dogleg's tee, otherwise at the flag.
+    function aimHome() {
+        var h = state.world.hole, b = state.world.ball;
+        var at = state.strokes === 0 && h.aim || h.cup;
+        if (Math.hypot(at.x - b.x, at.z - b.z) < 1e-3) return state.aim.yaw;
+        return turnTowards(state.aim.yaw, Math.atan2(at.x - b.x, at.z - b.z), 1);
+    }
+
+    function syncAimReset() {
+        if ((look && look.live) || mapDrag) return;
+        var on = canAim() && !auto && !pen && !swipe && !needle && !arc && !aimTurn && !state.world.sunk &&
+            Math.abs(aimHome() - state.aim.yaw) > AIM_MOVED;
+        if (on !== aimResetOn) { aimResetOn = on; $('aim-reset').hidden = !on; }
+    }
+
+    function resetAim() {
+        if (!canAim()) return;
+        turnAim(aimHome());
+        if (aimTurn) aimTurn.delay = 0;
         A.tick(0.7);
     }
 
@@ -4512,6 +4550,11 @@
             var gap = to - state.aim.yaw;
             to = Math.abs(gap) <= short ? state.aim.yaw : to - (gap > 0 ? short : -short);
         }
+        turnAim(to);
+    }
+
+    function turnAim(to) {
+        var b = state.world.ball;
         if (pitchSet === null || R.cam.pitch !== pitchSet) pitchWant = R.cam.pitch;
         var tilt = R.fitPitch ? R.fitPitch(state.world.hole, b, to, pitchWant) : R.cam.pitch;
         /* Under the camera director the way round is already planned, and most
@@ -11406,6 +11449,7 @@
         // frame so it goes the moment the ball does (`syncTutor`).
         syncShaping();
         syncTutor();
+        syncAimReset();
         syncFind(now);
         syncHints(now);
         stepFlight(dt);
@@ -13487,6 +13531,7 @@
             tutorSet('done');
             toast('Tutorial off. Swing in ☰ can show it again.');
         });
+        $('aim-reset').addEventListener('click', function () { this.blur(); resetAim(); });
         $('find-flag').addEventListener('click', function () { this.blur(); turnToFlag(); });
         $('coach-show').addEventListener('click', function () { tutorShown = 0; playSwingDemo(tip && tip.demo); });
         $('tutor-replay').addEventListener('click', function () {

@@ -513,15 +513,16 @@ and brows and cheeks). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
 - **There are two of them** (`BODIES`, golfer.js). "Also need a female golfer.
-  You should pick that once in the beginning. But just call it type A and B and
-  random which one is the female model", and "you can always change the model in
-  the menu". Same joints, same height, so every swing, mood and outfit is the
+  You should pick that once in the beginning", "you can always change the model in
+  the menu", then "you don't have to name the different types actually. Just a
+  picker". Same joints, same height, so every swing, mood and outfit is the
   one thing for both; a body is only the widths the clothes are cut to, and the
   second has long hair, tied back into a ponytail on a spring of its own. **A new
   shape in golfer.js has to fit both** (`k.body`). `askGolfer` (game.js) asks on
   the first real hole, before the flyover, and never under `?fly=`; after that
-  it is **Type** beside the Golfer switch. Which letter is which is dealt once a
-  device and kept with the answer (`GOLFER_TYPE_KEY`), and **no text says which**.
+  it is **Pick golfer** beside the Golfer switch. Which is on the left is dealt
+  once a device and kept with the answer (`GOLFER_TYPE_KEY`), and **nothing names
+  them**: two pictures, no labels.
 - **Straight arms at address.** "you dont have crooked arms right while you take
   stance." `stand` leans the back until the arms hang down to the grip, sets the
   hips an arm's length behind it, and tips the shoulders until the trail arm,
@@ -826,12 +827,18 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   They stand aside for the coach, except on its aim step, which they point
   at. Nothing is stored — a new visit starts the count again.
 
+  **Reset aim** (game.js "reset aim"). The game aims each shot: at the flag,
+  or down a dogleg's tee (`hole.aim`). Once the player's aim is a quarter of a
+  degree off that, a pill beside the club (under the row on a phone) turns it
+  back exactly, on the map too. It is kept off the swing pad on purpose.
+
   **Finding the flag** (game.js "finding the flag", render.js `findFlag`).
   Ten seconds of quiet over the ball, on any hole and any stroke, and the flag
   makes itself plain: the cloth grows to about 26 px tall on the screen (six
   times its size at most) and the pole rocks, and the pin tag turns brass, on
   mini golf too. With the flag off the screen the tag waits at the side that
-  is the shorter turn. Off the screen, or more than 8° off the aim, there is a
+  is the shorter turn. If the player has moved the aim, **Reset aim** lights
+  up. Otherwise, off the screen or more than 8° off the aim, there is a
   **Turn to flag** button as well, which stops 2.5–5° short of the flag so the
   player still aims (the owner: "within 5% of the angle so you still have to
   aim"), and the help stays until a press; a flag already in front of the
@@ -7767,11 +7774,27 @@ for full hardware Early-Z on mobile and desktop). The lowest shell (`shellF == 0
 closes into a shaded root floor under the blades, while upper shells fade back
 in across the outer rim.
 
+The patch must not be seen as a patch, and three things made it one (the owner,
+v1.450.0: "like a ring around the ball that updates"). Keep all three when the
+grass changes:
+
+- **Same brightness inside and out.** Fairway shells close up came out up to 40 %
+  darker than the patch, and darkest just short of the LOD, a dark band round
+  the player. On Home Turf (`REAL_FLOOR`) the shells take most of `shellFar`'s
+  tone at every distance (`TURF_LOD.toneMin`) and the lowest one is always a
+  closed floor. Compare a frame with the blades hidden and `R.bladeZone.w` 0
+  against the shipped one: the mean by distance from the ball should agree
+  within a few per cent, on fairway and rough both.
+- **No blade contrast under a pixel.** From a standing eye a blade is thinner
+  than a pixel and its light and shade is only speckle (`bSoft`, `shaders.js`).
+- **It never moves while it stands.** `updateGrassBlades` sinks it when the ball
+  leaves (`R.bladeShow`), lays it again once the ball rests, and grows it there.
+
 Four overlapping world-snapped concentric rings use deterministic stochastic
 radial feathering so blade density tapers smoothly from hero density around
 the ball out to the distant shell stack with no circular ring boundary and zero
-CPU work while aiming or rotating the camera (repacking only when the ball
-moves near the ground, skipped while high in flight). Splicing into
+CPU work while aiming or rotating the camera (repacking only once the ball
+rests, with the patch sunk out of sight). Splicing into
 `MeshLambertMaterial` (`shaders.js → BLADE_VS_*`, `BLADE_FS_*`) gives real-time
 shadows, wind ripples phase-locked to `R.swayPhase`, ball/club parting,
 rolled-track compression, and backlit tips without adding lights or shader

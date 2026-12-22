@@ -48,7 +48,7 @@
 
         gtag('config', 'G-9GP823TGLB');
     </script>
-    <link rel="stylesheet" href="style.css?v=1.453.1">
+    <link rel="stylesheet" href="style.css?v=1.453.6">
     <!-- The live worlds' module (js/backdrop.mjs, at the foot of the page)
          imports Portals' engine and its three.js, which import more, four
          levels deep — and a browser only learns of each level by fetching and
@@ -332,7 +332,7 @@
                         <button class="chip" id="btn-quality" title="Graphics and performance settings (Q)" aria-haspopup="dialog" aria-expanded="false" aria-controls="quality-pad"><svg class="ico"><use href="#i-sparkle"/></svg><span class="chip-text"> Graphics: <span id="quality-now">Auto</span></span></button>
                         <button class="chip" id="btn-camadv" title="Camera tuning: how far back, how high and how it follows"><svg class="ico"><use href="#i-sliders"/></svg><span class="chip-text"> Camera tuning</span></button>
                         <button class="chip" id="btn-golfer" title="Somebody holding the club on the real courses" aria-pressed="true"><svg class="ico"><use href="#i-golfer"/></svg><span class="chip-text"> Golfer</span></button>
-                        <button class="chip" id="btn-golfer-type" title="Which of the two golfers plays for you" aria-haspopup="dialog"><svg class="ico"><use href="#i-golfer"/></svg><span class="chip-text"> Type: <span id="golfer-type-now">A</span></span></button>
+                        <button class="chip" id="btn-golfer-type" title="Which of the two golfers plays for you" aria-haspopup="dialog"><svg class="ico"><use href="#i-golfer"/></svg><span class="chip-text"> Pick golfer</span></button>
                         <button class="chip" id="btn-fly" title="A look at the hole before you play it" aria-pressed="true"><svg class="ico"><use href="#i-camera"/></svg><span class="chip-text"> Flyover</span></button>
                         <button class="chip" id="btn-mute" title="Sound (M)" aria-label="Unmute"><span id="mute-icon"><svg class="ico"><use href="#i-mute"/></svg></span><span class="chip-text"> Sound</span></button>
                         <button class="chip" id="btn-music" title="Background music (J)" aria-label="Turn the music off"><span id="music-icon"><svg class="ico"><use href="#i-note"/></svg></span><span class="chip-text"> Jazz</span></button>
@@ -458,6 +458,10 @@
                     <button type="button" class="pill pill-sm view-toggle" id="view-toggle"
                             aria-expanded="true" aria-controls="view-row"
                             title="Show or hide the view controls"><span class="view-word">View </span><b id="view-val">Straight</b><span class="ctl-caret" aria-hidden="true">▾</span></button>
+                    <!-- Only once the aim is off the line the game picked
+                         (game.js "reset aim"). -->
+                    <button type="button" class="pill pill-sm aim-reset" id="aim-reset" hidden
+                            title="Turn the aim back to where the game put it"><svg class="ico" aria-hidden="true"><use href="#i-restart"/></svg><span>Reset aim</span></button>
                     <button type="button" class="pill pill-lg club-chip" id="club-chip"
                             title="The club in hand — press to pick another (B)">
                         <i class="club-dot" id="club-dot" aria-hidden="true"></i>
@@ -1057,7 +1061,7 @@
                 <p><b>Swing</b> in &#x2630; sets your hand (righty or lefty), where the swing pad sits, how
                    strict the line and the timing are, and can show the tutorial again.</p>
                 <p><b>Golfer</b> in &#x2630; turns the golfer on the real courses off, and leaves you
-                   just the club. <b>Type</b> beside it swaps between the two golfers.</p>
+                   just the club. <b>Pick golfer</b> beside it swaps between the two there are.</p>
                 <p><b>The sound starts off.</b> &#x2630; or <kbd>M</kbd> turns it on: a lounge trio and the
                    weather; <kbd>J</kbd> sends the band home.</p>
                 <p>Every hole gives up to three <b>stars</b> for how few strokes you took. Spend them in
@@ -1140,8 +1144,8 @@
         <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="golfer-pick-title" tabindex="-1">
             <h2 id="golfer-pick-title">Pick your golfer</h2>
             <div class="golfer-types">
-                <button type="button" id="golfer-pick-A" aria-pressed="false"><canvas width="360" height="560" aria-hidden="true"></canvas>Type A</button>
-                <button type="button" id="golfer-pick-B" aria-pressed="false"><canvas width="360" height="560" aria-hidden="true"></canvas>Type B</button>
+                <button type="button" id="golfer-pick-A" aria-label="The golfer on the left" aria-pressed="false"><canvas width="360" height="560" aria-hidden="true"></canvas></button>
+                <button type="button" id="golfer-pick-B" aria-label="The golfer on the right" aria-pressed="false"><canvas width="360" height="560" aria-hidden="true"></canvas></button>
             </div>
             <p class="sub" id="golfer-pick-sub"></p>
         </div>
@@ -1838,68 +1842,68 @@
 
     <!-- Load order is dependency order: config, then the pure logic, then the
          things that touch the screen. game.js boots itself on DOMContentLoaded. -->
-    <script defer src="js/config.js?v=1.453.1"></script>
-    <script defer src="js/camtune.js?v=1.453.1"></script>
-    <script defer src="js/balls.js?v=1.453.1"></script>
-    <script defer src="js/celebrate.js?v=1.453.1"></script>
-    <script defer src="js/trails.js?v=1.453.1"></script>
-    <script defer src="js/themes.js?v=1.453.1"></script>
-    <script defer src="js/physics.js?v=1.453.1"></script>
-    <script defer src="js/courses.js?v=1.453.1"></script>
-    <script defer src="js/tour-ground.js?v=1.453.1"></script>
-    <script defer src="js/clubs.js?v=1.453.1"></script>
-    <script defer src="js/portals.js?v=1.453.1"></script>
-    <script defer src="js/portal-worlds.js?v=1.453.1"></script>
-    <script defer src="js/endless.js?v=1.453.1"></script>
-    <script defer src="js/forge-maps.js?v=1.453.1"></script>
-    <script defer src="js/forge.js?v=1.453.1"></script>
-    <script defer src="js/quest.js?v=1.453.1"></script>
-    <script defer src="js/audit.js?v=1.453.1"></script>
-    <script defer src="js/custom.js?v=1.453.1"></script>
-    <script defer src="js/handicap.js?v=1.453.1"></script>
-    <script defer src="js/scoring.js?v=1.453.1"></script>
-    <script defer src="js/swing.js?v=1.453.1"></script>
-    <script defer src="js/school.js?v=1.453.1"></script>
-    <script defer src="js/monitor.js?v=1.453.1"></script>
-    <script defer src="js/audio.js?v=1.453.1"></script>
-    <script defer src="js/music.js?v=1.453.1"></script>
-    <script defer src="js/golfer.js?v=1.453.1"></script>
-    <script defer src="js/bag.js?v=1.453.1"></script>
-    <script defer src="js/textures.js?v=1.453.1"></script>
-    <script defer src="js/shaders.js?v=1.453.1"></script>
-    <script defer src="js/postfx.js?v=1.453.1"></script>
-    <script defer src="js/weather.js?v=1.453.1"></script>
-    <script defer src="js/flyover.js?v=1.453.1"></script>
-    <script defer src="js/replay.js?v=1.453.1"></script>
-    <script defer src="js/bot.js?v=1.453.1"></script>
-    <script defer src="js/models.js?v=1.453.1"></script>
-    <script defer src="js/life.js?v=1.453.1"></script>
-    <script defer src="js/worlds.js?v=1.453.1"></script>
-    <script defer src="js/sandfx.js?v=1.453.1"></script>
-    <script defer src="js/groundfx.js?v=1.453.1"></script>
-    <script defer src="js/flag.js?v=1.453.1"></script>
-    <script defer src="js/director.js?v=1.453.1"></script>
-    <script defer src="js/render-state.js?v=1.453.1"></script>
-    <script defer src="js/render-grass.js?v=1.453.1"></script>
-    <script defer src="js/render-ground.js?v=1.453.1"></script>
-    <script defer src="js/render-trees.js?v=1.453.1"></script>
-    <script defer src="js/render-props.js?v=1.453.1"></script>
-    <script defer src="js/render-machines.js?v=1.453.1"></script>
-    <script defer src="js/render-land.js?v=1.453.1"></script>
-    <script defer src="js/render-bunkers.js?v=1.453.1"></script>
-    <script defer src="js/render-camera.js?v=1.453.1"></script>
-    <script defer src="js/render.js?v=1.453.1"></script>
-    <script defer src="js/minimap.js?v=1.453.1"></script>
-    <script defer src="js/realmap.js?v=1.453.1"></script>
-    <script defer src="js/debug.js?v=1.453.1"></script>
-    <script defer src="js/game.js?v=1.453.1"></script>
+    <script defer src="js/config.js?v=1.453.6"></script>
+    <script defer src="js/camtune.js?v=1.453.6"></script>
+    <script defer src="js/balls.js?v=1.453.6"></script>
+    <script defer src="js/celebrate.js?v=1.453.6"></script>
+    <script defer src="js/trails.js?v=1.453.6"></script>
+    <script defer src="js/themes.js?v=1.453.6"></script>
+    <script defer src="js/physics.js?v=1.453.6"></script>
+    <script defer src="js/courses.js?v=1.453.6"></script>
+    <script defer src="js/tour-ground.js?v=1.453.6"></script>
+    <script defer src="js/clubs.js?v=1.453.6"></script>
+    <script defer src="js/portals.js?v=1.453.6"></script>
+    <script defer src="js/portal-worlds.js?v=1.453.6"></script>
+    <script defer src="js/endless.js?v=1.453.6"></script>
+    <script defer src="js/forge-maps.js?v=1.453.6"></script>
+    <script defer src="js/forge.js?v=1.453.6"></script>
+    <script defer src="js/quest.js?v=1.453.6"></script>
+    <script defer src="js/audit.js?v=1.453.6"></script>
+    <script defer src="js/custom.js?v=1.453.6"></script>
+    <script defer src="js/handicap.js?v=1.453.6"></script>
+    <script defer src="js/scoring.js?v=1.453.6"></script>
+    <script defer src="js/swing.js?v=1.453.6"></script>
+    <script defer src="js/school.js?v=1.453.6"></script>
+    <script defer src="js/monitor.js?v=1.453.6"></script>
+    <script defer src="js/audio.js?v=1.453.6"></script>
+    <script defer src="js/music.js?v=1.453.6"></script>
+    <script defer src="js/golfer.js?v=1.453.6"></script>
+    <script defer src="js/bag.js?v=1.453.6"></script>
+    <script defer src="js/textures.js?v=1.453.6"></script>
+    <script defer src="js/shaders.js?v=1.453.6"></script>
+    <script defer src="js/postfx.js?v=1.453.6"></script>
+    <script defer src="js/weather.js?v=1.453.6"></script>
+    <script defer src="js/flyover.js?v=1.453.6"></script>
+    <script defer src="js/replay.js?v=1.453.6"></script>
+    <script defer src="js/bot.js?v=1.453.6"></script>
+    <script defer src="js/models.js?v=1.453.6"></script>
+    <script defer src="js/life.js?v=1.453.6"></script>
+    <script defer src="js/worlds.js?v=1.453.6"></script>
+    <script defer src="js/sandfx.js?v=1.453.6"></script>
+    <script defer src="js/groundfx.js?v=1.453.6"></script>
+    <script defer src="js/flag.js?v=1.453.6"></script>
+    <script defer src="js/director.js?v=1.453.6"></script>
+    <script defer src="js/render-state.js?v=1.453.6"></script>
+    <script defer src="js/render-grass.js?v=1.453.6"></script>
+    <script defer src="js/render-ground.js?v=1.453.6"></script>
+    <script defer src="js/render-trees.js?v=1.453.6"></script>
+    <script defer src="js/render-props.js?v=1.453.6"></script>
+    <script defer src="js/render-machines.js?v=1.453.6"></script>
+    <script defer src="js/render-land.js?v=1.453.6"></script>
+    <script defer src="js/render-bunkers.js?v=1.453.6"></script>
+    <script defer src="js/render-camera.js?v=1.453.6"></script>
+    <script defer src="js/render.js?v=1.453.6"></script>
+    <script defer src="js/minimap.js?v=1.453.6"></script>
+    <script defer src="js/realmap.js?v=1.453.6"></script>
+    <script defer src="js/debug.js?v=1.453.6"></script>
+    <script defer src="js/game.js?v=1.453.6"></script>
 
     <!-- The live worlds behind the tour's holes: Portals' own engine and its
          own three.js (r170, a module), drawing into a canvas render.js uses as
          the background. Last in the deferred queue. Its import
          map and the files it pulls in are named in the head, so they are on
          their way before this line is reached. -->
-    <script type="module" src="js/backdrop.mjs?v=1.453.1"></script>
+    <script type="module" src="js/backdrop.mjs?v=1.453.6"></script>
     <script>
     /* Deferred scripts run in order after this list is complete. Count them
        from the markup, including the optional world module that holds up
