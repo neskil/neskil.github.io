@@ -792,6 +792,26 @@
         return { ratio: ratio, turns: turns, junk: ratio > J.RATIO || turns > J.TURNS };
     }
 
+    /* Where the club meets the ball, off where the swing was started: `press`
+       against the strike line `y0`, over `full`, a full swing's pull (all in
+       px, down the screen). 'clean', 'topped' (started low), 'duff' (started
+       high) or 'miss' (far out either way): CONFIG.SWIPE.CONTACT. `at` is
+       how far into its zone, 0..1. Easy strike never duffs or misses. */
+    function swipeContact(press, y0, full) {
+        var K = C.SWIPE.CONTACT, d = full > 0 ? (press - y0) / full : 0, a = Math.abs(d);
+        if (a <= K.CLEAN || (assist && d < 0)) return { kind: 'clean', at: 0 };
+        if (a > K.MISS && !assist) return { kind: 'miss', at: 1 };
+        return { kind: d > 0 ? 'topped' : 'duff', at: Math.min(1, (a - K.CLEAN) / (K.MISS - K.CLEAN)) };
+    }
+
+    // A duff or a miss, as the junk swing it is (`swipeJunk`), or null.
+    function contactJunk(c) {
+        var D = C.SWIPE.CONTACT.DUFF;
+        if (!c || (c.kind !== 'duff' && c.kind !== 'miss')) return null;
+        return c.kind === 'miss' ? { kind: 'whiff', contact: c, power: 0, yaw: 0 }
+            : { kind: 'duff', contact: c, power: D[0] + (D[1] - D[0]) * c.at, yaw: 0 };
+    }
+
     /* What a junk swing does: the one place in the swing that is a dice roll,
        on purpose — a scribble has no line to read, so there is nothing to be
        fair about. A duff goes about straight and barely moves; a shank leaves
@@ -894,19 +914,26 @@
         else if (chip && longGame && !assist) weight += Math.max(0, -tempo.amount) * C.SWIPE.CHIP.JAB;
         var gain = flightMode && line === 0 && !curve ? (tempo.gain || 0) : 0;
         weight += gain;
-        var mess = swipeMess(g.pts, g.y0, g.low.y - g.y0);
+        // A pull from above the line is that much longer without being a scribble.
+        var mess = swipeMess(g.pts, g.y0, g.low.y - g.y0 + Math.max(0, g.y0 - (g.press === undefined ? g.y0 : g.press)));
+        var junk = mess.junk ? swipeJunk(opt.rand) : putt ? null : contactJunk(opt.contact);
+        // Started low, the ball is topped, whatever else was drawn or let go.
+        if (!junk && !putt && opt.contact && opt.contact.kind === 'topped') {
+            shape = { name: 'topped', off: 0, cook: 0 };
+            spin = null;
+        }
         /* What the ball does, all told, for the card: the line starts it off
            and bends it a little the same way (`apply`); the path curves it. A
            shape drawn on purpose is not a mistake and is left out of it. */
-        var flight = mess.junk || putt ? null : flightOf(off, curve + off * FLIGHT_BEND);
+        var flight = junk || putt ? null : flightOf(off, curve + off * FLIGHT_BEND);
         return {
-            angle: angle, line: line, wide: wide, loop: mess.junk ? 0 : loop, times: times, tempo: tempo, timing: timing,
+            angle: angle, line: line, wide: wide, loop: junk ? 0 : loop, times: times, tempo: tempo, timing: timing,
             putt: putt, longGame: longGame, chip: chip, mult: mult,
-            spin: mess.junk ? null : spin, straight: straight, gain: mess.junk ? 0 : gain, loss: loss, amp: amp,
-            curve: mess.junk ? 0 : curve, lean: mess.junk ? 0 : lean * amp, flight: flight,
-            bow: bow, shape: mess.junk ? null : shape, off: off, weight: weight, over: over, feel: opt.feel, deck: !!opt.deck, tolMult: tolMult,
-            mess: mess, junk: mess.junk ? swipeJunk(opt.rand) : null,
-            perfect: !mess.junk && off === 0 && !curve && tempo.amount === 0 && (!shape || shape.cook === 0)
+            spin: junk ? null : spin, straight: straight, gain: junk ? 0 : gain, loss: loss, amp: amp,
+            curve: junk ? 0 : curve, lean: junk ? 0 : lean * amp, flight: flight,
+            bow: bow, shape: junk ? null : shape, off: off, weight: weight, over: over, feel: opt.feel, deck: !!opt.deck, tolMult: tolMult,
+            mess: mess, junk: junk,
+            perfect: !junk && off === 0 && !curve && tempo.amount === 0 && (!shape || shape.cook === 0)
         };
     }
 
@@ -956,6 +983,12 @@
 
     function swipeReport(read, power) {
         var out = [];
+        if (read.junk && read.junk.contact) {
+            var high = read.junk.contact.kind === 'duff';
+            out.push({ what: 'Contact', tier: 'bad', score: 0, says: high ? 'Started too high. Hit the ground first.' : 'Missed the ball.' });
+            out.push({ what: 'Start', tier: 'bad', score: 0, says: 'Start your swing at the top line.' });
+            return out;
+        }
         if (read.junk) {
             out.push({ what: 'Swing', says: 'Not a swing. Ball ' +
                 (read.junk.kind === 'duff' ? 'duffed.' : 'shanked.'), tier: 'bad', score: 0 });
@@ -1018,7 +1051,9 @@
             out.push({ what: 'Flight', tier: sev < 0.45 ? 'meh' : 'bad', score: score(sev),
                 says: fl.name + ': ' + fl.says.charAt(0).toLowerCase() + fl.says.slice(1) });
         }
-        if (read.shape) {
+        if (read.shape && read.shape.name === 'topped') {
+            out.push({ what: 'Contact', tier: 'good', score: 1, says: 'Started low: topped. Low flight, long run.' });
+        } else if (read.shape) {
             var nm = read.shape.name === 'draw' ? 'Draw' : 'Fade';
             out.push({ what: 'Shape', tier: read.shape.cook === 0 ? 'good' : 'meh', score: score(read.shape.cook),
                 says: nm + (read.shape.cook === 0 ? '. Good.' : read.shape.cook > 0 ? '. Too much curve.' : '. Too little curve.') });
@@ -1205,7 +1240,7 @@
     function grade(g) {
         if (!g) return null;
         if (!g.struck) return { word: wordFor(WORDS.whiff, g), tier: 'bad' };
-        if (g.junk) return { word: wordFor(g.junk.kind === 'duff' ? WORDS.duff : WORDS.shank, g), tier: 'bad' };
+        if (g.junk) return { word: wordFor(g.junk.kind === 'whiff' ? WORDS.whiff : g.junk.kind === 'duff' ? WORDS.duff : WORDS.shank, g), tier: 'bad' };
         if (g.perfect) return { word: 'Perfect', tier: 'perfect' };
         var a = Math.abs(g.off);
         /* Distance given away to the tempo counts too, and when it is the
@@ -1315,6 +1350,7 @@
         swipeShape: swipeShape,
         swipeMess: swipeMess,
         swipeJunk: swipeJunk,
+        swipeContact: swipeContact,
         swipeRead: swipeRead,
         swipeGate: swipeGate,
         swipeReport: swipeReport,

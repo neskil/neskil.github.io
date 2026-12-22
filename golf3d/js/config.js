@@ -467,6 +467,17 @@ G3.CONFIG = {
             SHANK_POWER: [0.15, 0.3], SHANK_YAW: [35 * Math.PI / 180, 65 * Math.PI / 180], SHANK_RIGHT: 0.75
         },
         TURN_PX: 14,
+        /* Where the swing starts, against the strike line, as a share of a
+           full swing's pull (swing.js `swipeContact`; the owner: "if you
+           start your swing line 25% below the target start area, then you
+           would top your ball and do a lower arch … if you start at 50%
+           you'd miss the ball completely. And if you start 25% [above] you
+           duff and throw mud in the air"). Within CLEAN either side is an
+           ordinary strike; out to MISS it is topped (below) or duffed
+           (above); past that it misses. REACH is how far over the line a
+           press can still turn into a swing. DUFF is the share of the shot
+           a duff keeps, at the near edge of its zone and at the far one. */
+        CONTACT: { CLEAN: 0.15, MISS: 0.38, REACH: 0.62, DUFF: [0.5, 0.25] },
         /* The golfer's swing plane, off the slant of the pull (swing.js
            `swipePlane`): straight up to DEAD, all the way flat or steep at
            FULL; a pull is taken as at least MIN_PX long. */
@@ -592,8 +603,11 @@ G3.CONFIG = {
         SPIN_MAX: 2.4,
         FADE_BITE: 0.25,
         BACKSPIN: 0.55,
-        TOPPED_LOFT: 0.35,
-        TOPPED_POWER: 0.88,
+        // 0.35, 0.88 and no lift until the owner asked for "a lower arch" that "makes a pitch fly longer": it skidded.
+        TOPPED_LOFT: 0.5,
+        TOPPED_POWER: 1.08,
+        TOPPED_REAL: 0.75,       // the share of a real course's launch, which is already about half a wedge's loft
+        TOPPED_LIFT: 0.6,        // of the club's own lift, in the long game's air
         GATE: 0.45,
         MISS_TURN: 1.1,
         MISS_POWER: 0.15

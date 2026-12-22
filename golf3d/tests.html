@@ -5075,6 +5075,35 @@
                     SW.swipePlane(P0, { x: -900, y: 200 }) === -1);
             })();
 
+            (function () {
+                /* Where the swing starts (`swipeContact`): a quarter low tops
+                   it, a quarter high duffs it, half out misses it. */
+                function kind(share) { return SW.swipeContact(100 + share * 200, 100, 200).kind; }
+                assert('a start near the line is clean, a quarter low topped, a quarter high a duff, half out a miss',
+                    kind(0) === 'clean' && kind(0.12) === 'clean' && kind(-0.12) === 'clean' &&
+                    kind(0.25) === 'topped' && kind(-0.25) === 'duff' && kind(0.5) === 'miss' && kind(-0.5) === 'miss',
+                    [0, 0.25, -0.25, 0.5, -0.5].map(kind).join());
+                SW.setAssist(true);
+                var easy = [0.25, 0.5, -0.25, -0.5].map(kind).join();
+                SW.setAssist(false);
+                assert('Easy strike keeps the topped shot and never duffs or misses', easy === 'topped,topped,clean,clean', easy);
+                function hit(share, putt) {
+                    var g = gesture(0.4, 0.2);
+                    g.press = share * 200;
+                    if (share < 0) g.pts.unshift([0, share * 200, -0.1]);
+                    return SW.swipeRead(g, { over: 0, feel: 'normal', timing: 'tempo', putt: putt, contact: SW.swipeContact(share * 200, 0, 200) });
+                }
+                var top = hit(0.25), duff = hit(-0.25), miss = hit(-0.5);
+                assert('a topped one is a shape struck clean', top.shape.name === 'topped' && !top.junk && SW.swipeGate(top).shapeName === 'topped');
+                assert('a duff keeps some of the shot and a miss none of it',
+                    duff.junk.kind === 'duff' && duff.junk.power >= 0.25 && duff.junk.power <= 0.5 && !duff.perfect &&
+                    miss.junk.kind === 'whiff' && miss.junk.power === 0 && SW.grade(SW.swipeGate(miss)).tier === 'bad');
+                assert('the card says which',
+                    /topped/.test(JSON.stringify(SW.swipeReport(top))) && /ground first/.test(SW.swipeReport(duff)[0].says) &&
+                    /Missed/.test(SW.swipeReport(miss)[0].says));
+                assert('a putt has none of it', !hit(0.25, true).shape && !hit(-0.5, true).junk);
+            })();
+
             var t = SW.swipeTimes(gesture(0.4, 0.2).pts, 0, 200, 0.6);
             assert('the two halves are timed', approx(t.back, 0.4, 0.03) && approx(t.through, 0.2, 0.03),
                 t.back.toFixed(3) + ' / ' + t.through.toFixed(3));

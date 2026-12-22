@@ -8492,6 +8492,7 @@
         stopCelebration: stopCelebration,
         celebrating: celebrating,
         divot: divot,
+        mud: function (x, y, z, yaw, frac, kind) { if (G3.groundfx && R.hole && !R.glow) G3.groundfx.mud(R.hole, x, y, z, yaw, frac, kind); },
         punch: punch,
         setCam: setCam,
         startDive: DW.startDive,

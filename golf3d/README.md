@@ -708,6 +708,27 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   too (`onSwipeDown`): a low press loads the meter where it lands, and the
   swing still goes all the way up through the top. `swipeTimes` times the
   shortened pull as if it had come from the top (`press`).
+  **Where the swing starts is where the club meets the ball** (the owner: "If
+  you start your swing line 25% below the target start area, then you would
+  topp your ball and do a lower arch … If you start at 50% you'd miss the ball
+  completely. And if you start the swing 25% [above] you duff and throw mud in
+  the air"). `swipeContact` reads the press against the strike line as a share
+  of a full swing's pull (`SWIPE.CONTACT`): within `CLEAN` it is an ordinary
+  strike, out to `MISS` a topped shot (below) or a duff (above, `groundfx.mud`),
+  and past that a miss, which costs the stroke and leaves the ball
+  (game.js `whiff`). It is meant to be hard to do by accident: the pad marks
+  the clean patch and "low shot" while it waits, says what a press will do
+  before anything is pulled (`drawContact`), and a thumb lifted without a pull
+  is no shot. None of it applies to a putt, to the first tutorial, or to a
+  press made while the stroke card covers the scale; Easy strike keeps the
+  topped shot and drops the other two. **A press over the pad may be an aim**
+  ("be a bit smart if you start above, and see if you want to move the aim left
+  and right"): it is the canvas's until it has travelled `TELL` px, and only a
+  drag clearly down turns into a swing (`overPad`, `onMove`).
+  A topped shot (`SHAPE.TOPPED_*`) is a low arc that runs: a pitch goes
+  further than a straight one, a long club less far. On a real course the
+  launch comes off a table, so it is the club's own launch brought down
+  (`TOPPED_REAL`, physics.js `launch`).
   **The target stands still too.** The band across the strike line used to
   follow the bottom of the pull, so a pull taken back at a slant dragged it
   along ("don't know if I want the target to move when you do this?"). Now it

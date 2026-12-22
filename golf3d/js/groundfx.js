@@ -1065,6 +1065,25 @@
         return false;
     }
 
+    /* A duff: the club is in the ground before it gets to the ball, and most
+       of the shot is earth. Up as much as forward, behind the ball, and the
+       turf stays open. Off sand the blast is the same thing already. */
+    function mud(hole, x, y, z, yaw, frac, kind) {
+        if (kind === 'sand' || kind === 'wood' || kind === 'ice') return;
+        at(fxK(hole), x, y, z);
+        var dx = Math.sin(yaw), dz = Math.cos(yaw), sx = dz, sz = -dx, f = 0.45 + 0.55 * Math.min(1, frac), i;
+        for (i = 0; i < Math.round(16 + 26 * f); i++) {
+            var sp = rnd(0.3, 2.4) * f, across = rnd(-0.8, 0.8) * f, big = i < 5;
+            spawn(x - dx * 0.10 + sx * rnd(-0.08, 0.08), y + 0.03, z - dz * 0.10 + sz * rnd(-0.08, 0.08),
+                dx * sp + sx * across, rnd(2.0, 5.2) * f, dz * sp + sz * across,
+                { type: CHIP, size: big ? rnd(0.07, 0.11) : rnd(0.02, 0.05), life: rnd(1.0, 1.7),
+                  col: i % 6 === 0 ? grassCol(true) : SOIL, tone: 0.3, grav: 12, floor: y });
+        }
+        var r = G3.ballR(hole);
+        soil(hole, x - dx * r * 2.2, z - dz * r * 2.2, r * 1.3, dx, dz, 2.0);
+        mark(hole, x - dx * r * 2.2, z - dz * r * 2.2, r * 1.2, dx, dz, 1.9, true);
+    }
+
     /* A ball into a rail hard enough to hear: a knock of dust off the paint. */
     function knock(x, y, z, speed) {
         if (speed < 4) return;
@@ -1237,6 +1256,7 @@
         splash: splash,
         lava: lava,
         strike: strike,
+        mud: mud,
         knock: knock,
         dropMark: dropMark,
         clear: clear,
