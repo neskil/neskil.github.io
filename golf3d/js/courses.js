@@ -9401,9 +9401,10 @@
          any other course.
 
        `trick` is the shot itself: the shape (or two), the club, where it is
-       aimed and where it has to come down. game.js says it and render.js
-       draws its flight from the tee as a trail of dots; tests.html plays it,
-       bent and straight, and holds the hole to needing the bend. */
+       aimed and where it has to come down. game.js puts the club in hand and
+       has the bag teach the swipe ("the shaping lesson"), but nothing says or
+       draws the shot itself; tests.html plays it, bent and straight, and
+       holds the hole to needing the bend. */
     var HOO_CURL = 2.5;
     function spire(cx, cz, r, top, seed) {
         var p = rock(butte(cx, cz, r, r * 1.08, top, { wild: 0.07, seed: seed || 0 }));
@@ -13011,7 +13012,8 @@
     ];
 
     /* Sub-shelf inside Long game for real-world courses (`course.real = true`,
-       kept in `group: 'long'` so quests, swing style and star counts stay intact). */
+       kept in `group: 'long'` so swing style and star counts stay intact; the
+       quests give them a line of their own, `questLine('real')`). */
     G3.REAL_SHELF = {
         id: 'real', name: 'Real courses', icon: '\u2316',
         tint: '#a3e635',
@@ -13460,9 +13462,22 @@
        in the order the picker files them (the playtest is nobody's quest);
        a course is done once a round of it has been finished. The quest of a
        kind is the first course in its line not done yet, and once every one
-       is, the line starts again from the top. */
+       is, the line starts again from the top.
+
+       The real courses are a line of their own, `real`, though they are filed
+       under the long game (the owner, 2026-12-22: "promote the real courses to
+       be the main game mode"). Only the ones the picker shows are on it, never
+       a quality-1 raw scan, and a club that is a single course goes before the
+       clubs of two nines: that keeps a club's nines side by side when the main
+       quest takes them two at a time. */
     G3.questLine = function (group) {
-        return G3.coursesInGroup(group).filter(function (c) { return !c.playtest; });
+        if (group === G3.REAL_SHELF.id) {
+            var real = G3.COURSES.filter(function (c) { return c.real && G3.realQuality(c) >= 2; });
+            var parts = function (c) { return real.filter(function (k) { return k.club === c.club; }).length; };
+            return real.filter(function (c) { return parts(c) === 1; })
+                .concat(real.filter(function (c) { return parts(c) > 1; }));
+        }
+        return G3.coursesInGroup(group).filter(function (c) { return !c.playtest && !c.real; });
     };
     G3.questDone = function (save, id) {
         var c = save && save.courses ? save.courses[id] : null;
@@ -13478,8 +13493,13 @@
     };
     /* After a course, the one after it in its own line — the next kind's
        first after a line's last, and back round to the first kind's after
-       the very last. */
+       the very last. The real courses go round among themselves. */
     G3.nextInLine = function (id) {
+        var here = G3.courseById(id);
+        if (here && here.id === id && here.real) {
+            var real = G3.questLine(G3.REAL_SHELF.id);
+            return real[(real.indexOf(here) + 1) % real.length].id;
+        }
         var groups = G3.COURSE_GROUPS.map(function (g) { return g.id; }), flat = [];
         groups.forEach(function (g) { flat = flat.concat(G3.questLine(g)); });
         for (var i = 0; i < flat.length; i++) {

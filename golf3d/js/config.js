@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.450.2';
+G3.VERSION = '1.452.4';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1453,6 +1453,10 @@ G3.CONFIG = {
     FLY_KEY: 'loftLinks.flyover',
     // The golfer on the real courses: '0' is off, anything else is on (game.js `toggleGolfer`).
     GOLFER_KEY: 'loftLinks.golfer',
+    /* Which of the two golfers: the order this device dealt them in, 'mf' or
+       'fm' (type A, then type B), and the one picked, as 'fm:B'. Nothing after
+       the colon is a player who has not been asked (game.js `askGolfer`). */
+    GOLFER_TYPE_KEY: 'loftLinks.golferType',
     /* Green slope/incline lines: on by default so players can read breaks on
        greens, remembered in localStorage when toggled off ('0') or on ('1'). */
     GRID_KEY: 'loftLinks.greenGrid',
@@ -1469,6 +1473,8 @@ G3.CONFIG = {
     TUTOR_KEY: 'loftLinks.tutorial',
     // "off" once somebody has pressed No more tips on a swing tip (game.js).
     TIPS_KEY: 'loftLinks.swingTips',
+    // Which shaping lessons Hoodoo Bend has given (game.js "the shaping lesson").
+    SHAPING_KEY: 'loftLinks.shaping',
     /* Dev mode ('1' or absent), switched with ?dev=1 and ?dev=0 and kept.
        It shows the swing styles other than the touch swing (game.js "swing
        styles"); a round struck with one of them is not recorded. */
@@ -1612,11 +1618,11 @@ G3.CONFIG = {
        starts on the second rung — the resolution worlds had before v1.169 —
        and a desktop on the first; the frame rate moves them from there. */
     QUALITY_AUTO: [
-        { k: 0.88, maxW: 1440, dpr: 2,    mp: 3.2, bloom: true,  shells: 6, blades: 9500,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { k: 0.74, maxW: 1240, dpr: 2,    mp: 2.6, bloom: true,  shells: 6, blades: 7000,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { k: 0.64, maxW: 1000, dpr: 1.6,  mp: 2.0, bloom: true,  shells: 5, blades: 5000,  shadow: 1536, shadowSoft: 0.9, ssao: 0 },
-        { k: 0.54, maxW: 820,  dpr: 1.35, mp: 1.6, bloom: false, shells: 4, blades: 3400,  shadow: 1024, shadowSoft: 0.8, ssao: 0 },
-        { k: 0.45, maxW: 660,  dpr: 1.15, mp: 1.3, bloom: false, shells: 3, blades: 2200,  shadow: 1024, shadowSoft: 0.7, ssao: 0 },
+        { k: 0.88, maxW: 1440, dpr: 2,    mp: 2.8, bloom: true,  shells: 6, blades: 9500,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { k: 0.74, maxW: 1240, dpr: 2,    mp: 2.1, bloom: true,  shells: 6, blades: 7000,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { k: 0.64, maxW: 1000, dpr: 1.6,  mp: 1.7, bloom: true,  shells: 5, blades: 5000,  shadow: 1536, shadowSoft: 0.9, ssao: 0 },
+        { k: 0.54, maxW: 820,  dpr: 1.35, mp: 1.4, bloom: false, shells: 4, blades: 3400,  shadow: 1024, shadowSoft: 0.8, ssao: 0 },
+        { k: 0.45, maxW: 660,  dpr: 1.15, mp: 1.2, bloom: false, shells: 3, blades: 2200,  shadow: 1024, shadowSoft: 0.7, ssao: 0 },
         { k: 0.36, maxW: 520,  dpr: 1,    mp: 1.0, bloom: false, shells: 2, blades: 1400,  shadow: 1024, shadowSoft: 0.6, ssao: 0, cloth: false }
     ],
     QUALITY_TIERS: {

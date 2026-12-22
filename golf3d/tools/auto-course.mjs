@@ -753,7 +753,7 @@ const payload = {
     detail: { x0: 0, z0: 0, d: DS, nx: dnx, nz: dnz, exag: EXAG, q: DETAIL_Q, b64: Buffer.from(detail.buffer).toString('base64') }
 };
 const meta = {
-    club: { id: clubId, name: R.name, place: R.place, region: R.region, lat: +centre[0].toFixed(4), lon: +centre[1].toFixed(4) },
+    club: { id: clubId, of: R.of, part: R.part, name: R.name, place: R.place, region: R.region, lat: +centre[0].toFixed(4), lon: +centre[1].toFixed(4) },
     short: R.short || R.name, theme: R.theme || 'nordic', quality: R.quality || 1,
     // Each course flies the club's colours with its own name (flag.js).
     courses: R.courses.map((c) => ({ id: c.id, name: c.name, blurb: c.blurb, holes: c.holes,

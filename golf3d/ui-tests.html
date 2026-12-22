@@ -533,6 +533,22 @@
                     box.classList.remove('show');
                 }
             })();
+            /* The two golfers. The owner: "just call it type A and B and random
+               which one is the female model", so no word on it says which. */
+            (function () {
+                var btn = doc.getElementById('btn-golfer-type'), box = doc.getElementById('golfer-pick');
+                assert('Settings & help carries the golfer\'s type, beside the golfer\'s switch',
+                    !!btn && btn.previousElementSibling === doc.getElementById('btn-golfer'));
+                assert('#golfer-pick offers two, with a picture each, and says no more than A or B',
+                    !!box && [].map.call(box.querySelectorAll('.golfer-types button'), function (b) { return b.textContent.trim() + b.querySelectorAll('canvas').length; }).join() === 'Type A1,Type B1' &&
+                    !/male|woman|\bman\b|girl|boy/i.test(box.textContent + btn.title));
+                if (!box) return;
+                box.classList.add('show');
+                var r = box.querySelector('.modal-inner').getBoundingClientRect(), root = doc.documentElement;
+                assert('the pick fits a ' + root.clientWidth + ' by ' + win.innerHeight + ' page',
+                    r.width <= root.clientWidth + 1 && r.height <= win.innerHeight + 1, Math.round(r.width) + ' by ' + Math.round(r.height) + 'px');
+                box.classList.remove('show');
+            })();
             (function () {
                 var qPad = doc.getElementById('quality-pad');
                 assert('#quality-pad exists and starts hidden', !!qPad && qPad.hidden);
@@ -828,6 +844,36 @@
                     dRect.width <= w + 1, Math.round(dRect.width) + 'px');
                 statsPanel.hidden = true;
             }
+
+            section('round menu at 320px');
+            win.frameElement.style.width = '320px';
+            win.frameElement.style.height = '500px';
+            var drawer = doc.getElementById('topbar-menu');
+            var toggle = doc.getElementById('btn-menu');
+            var courses = doc.getElementById('btn-courses');
+            doc.getElementById('menu').classList.remove('show');
+            drawer.classList.remove('open');
+            toggle.focus();
+            courses.focus();
+            assert('closed drawer links cannot receive focus', doc.activeElement === toggle);
+            assert('keyboard order puts the drawer after its toggle',
+                !!(toggle.compareDocumentPosition(drawer) & Node.DOCUMENT_POSITION_FOLLOWING));
+            drawer.classList.add('open');
+            doc.getElementById('tm-settings').classList.add('open');
+            doc.getElementById('tm-more').classList.add('open');
+            doc.getElementById('real-bag').hidden = false;
+            doc.getElementById('cam-now').textContent = 'Ground track';
+            var clipped = ['btn-pad', 'btn-cam', 'btn-style', 'btn-camadv', 'btn-demo-title'].filter(function (id) {
+                var button = doc.getElementById(id);
+                var label = button.querySelector('.chip-text');
+                var range = doc.createRange();
+                range.selectNodeContents(label);
+                return range.getBoundingClientRect().right > button.getBoundingClientRect().right + 1;
+            });
+            assert('long drawer labels fit their buttons', !clipped.length, clipped.join(', '));
+            var bogey = doc.querySelector('#bag-bogey small').getBoundingClientRect();
+            var scratch = doc.querySelector('#bag-scratch small').getBoundingClientRect();
+            assert('the real-course distances share a line', bogey.height > 0 && Math.abs(bogey.top - scratch.top) < 1);
         }
     })();
     </script>

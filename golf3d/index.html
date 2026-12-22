@@ -48,7 +48,7 @@
 
         gtag('config', 'G-9GP823TGLB');
     </script>
-    <link rel="stylesheet" href="style.css?v=1.450.2">
+    <link rel="stylesheet" href="style.css?v=1.452.4">
     <!-- The live worlds' module (js/backdrop.mjs, at the foot of the page)
          imports Portals' engine and its three.js, which import more, four
          levels deep — and a browser only learns of each level by fetching and
@@ -168,6 +168,7 @@
         <symbol id="i-k-mini" viewBox="0 0 24 24"><path d="M9 19V5l9.2 3.6-9.2 3.6M7 19h4"/></symbol>
         <symbol id="i-k-adventure" viewBox="0 0 24 24"><path d="M12 3.5v17M3.5 12h17M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></symbol>
         <symbol id="i-k-long" viewBox="0 0 24 24"><path d="M6.5 17.5L17.5 6.5M10 6.5h7.5V14"/></symbol>
+        <symbol id="i-k-real" viewBox="0 0 24 24"><path d="M12 20.5s-6.5-5.6-6.5-10.6a6.5 6.5 0 0 1 13 0c0 5-6.5 10.6-6.5 10.6z"/><circle cx="12" cy="10" r="2.2" fill="currentColor" stroke="none"/></symbol>
         <symbol id="i-k-worlds" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.8" fill="currentColor" stroke="none"/></symbol>
         <symbol id="i-k-challenge" viewBox="0 0 24 24"><path d="M4.5 12c2-4.5 4.5-4.5 7.5 0s5.5 4.5 7.5 0"/></symbol>
         <symbol id="i-k-mix" viewBox="0 0 24 24"><path d="M12 4l2.1 5.9L20 12l-5.9 2.1L12 20l-2.1-5.9L4 12l5.9-2.1z"/></symbol>
@@ -289,12 +290,9 @@
                      playing this in a browser tab is playing it in two thirds of
                      the screen, and there is nothing on the course to say so. -->
                 <button class="chip" id="btn-full" title="Play fullscreen (F)" aria-label="Play fullscreen">⛶<span class="chip-text"> Full</span></button>
+                <button class="chip chip-menu" id="btn-menu" title="More" aria-label="More controls"
+                        aria-expanded="false" aria-controls="topbar-menu">☰</button>
                 <div class="topbar-menu" id="topbar-menu">
-                    <!-- Compact layout: three big things you reach for, a row of
-                         quick tiles, then two folds. Desktop ignores the
-                         grouping (display: contents) and shows every chip in
-                         the bar as before. Ids are unchanged: game.js binds
-                         them by name. -->
                     <!-- Courses, the Pro Shop as a plate of its own, the three
                          game controls in one row, then the swing pad and the
                          camera (owner,
@@ -303,7 +301,7 @@
                          Simulator row here, a door on the main menu, the
                          Driving Range card on Everything, and T. -->
                     <div class="tm-primary">
-                        <button class="chip" id="btn-courses" title="Main menu — courses, stats and the Pro Shop"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-flag"/></svg></span> <span class="tm-lbl">Main menu<span class="tm-sub">Courses · Multiverse · Endless</span></span></button>
+                        <button class="chip" id="btn-courses" title="Main menu — courses, stats and the Pro Shop"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-flag"/></svg></span> <span class="tm-lbl">Main menu<span class="tm-sub">Real courses · Multiverse · Endless</span></span></button>
                     </div>
                     <button class="chip tm-sim" id="btn-range" title="Simulator — the indoor driving range with a launch monitor (T)"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-flag"/></svg></span> <span class="tm-lbl">Simulator</span><span class="tm-go" aria-hidden="true">›</span></button>
                     <button class="chip tm-shop" id="btn-balls" title="Pro Shop — balls and club colours (B)"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-shop"/></svg></span> <span class="tm-lbl">Pro Shop<span class="tm-sub"><span id="tm-shop-stars">★ 0</span> to spend · balls, clubs, celebrations</span></span><span class="tm-go" aria-hidden="true">›</span></button>
@@ -333,8 +331,9 @@
                         <button class="chip" id="btn-style" title="Touch swing settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="style-pad"><svg class="ico"><use href="#i-swing"/></svg><span class="chip-text"> Swing: <span id="style-now">Touch swing</span></span></button>
                         <button class="chip" id="btn-quality" title="Graphics and performance settings (Q)" aria-haspopup="dialog" aria-expanded="false" aria-controls="quality-pad"><svg class="ico"><use href="#i-sparkle"/></svg><span class="chip-text"> Graphics: <span id="quality-now">Auto</span></span></button>
                         <button class="chip" id="btn-camadv" title="Camera tuning: how far back, how high and how it follows"><svg class="ico"><use href="#i-sliders"/></svg><span class="chip-text"> Camera tuning</span></button>
-                        <button class="chip" id="btn-fly" title="A look at the hole before you play it" aria-pressed="true"><svg class="ico"><use href="#i-camera"/></svg><span class="chip-text"> Flyover</span></button>
                         <button class="chip" id="btn-golfer" title="Somebody holding the club on the real courses" aria-pressed="true"><svg class="ico"><use href="#i-golfer"/></svg><span class="chip-text"> Golfer</span></button>
+                        <button class="chip" id="btn-golfer-type" title="Which of the two golfers plays for you" aria-haspopup="dialog"><svg class="ico"><use href="#i-golfer"/></svg><span class="chip-text"> Type: <span id="golfer-type-now">A</span></span></button>
+                        <button class="chip" id="btn-fly" title="A look at the hole before you play it" aria-pressed="true"><svg class="ico"><use href="#i-camera"/></svg><span class="chip-text"> Flyover</span></button>
                         <button class="chip" id="btn-mute" title="Sound (M)" aria-label="Unmute"><span id="mute-icon"><svg class="ico"><use href="#i-mute"/></svg></span><span class="chip-text"> Sound</span></button>
                         <button class="chip" id="btn-music" title="Background music (J)" aria-label="Turn the music off"><span id="music-icon"><svg class="ico"><use href="#i-note"/></svg></span><span class="chip-text"> Jazz</span></button>
                         <button class="chip" id="btn-about" title="About Rift Golf" aria-label="About"><svg class="ico"><use href="#i-info"/></svg><span class="chip-text"> About</span></button>
@@ -352,8 +351,6 @@
                     <!-- Off the site, on a row of its own above Dev (the owner, v1.430.9). -->
                     <a class="chip tm-leave" id="chip-leave" href="../index.html" title="Leave Rift Golf for the rest of the site"><span class="tm-fico" aria-hidden="true"><svg class="ico"><use href="#i-leave"/></svg></span> Leave to homepage</a>
                 </div>
-                <button class="chip chip-menu" id="btn-menu" title="More" aria-label="More controls"
-                        aria-expanded="false" aria-controls="topbar-menu">☰</button>
             </div>
         </div>
 
@@ -681,6 +678,8 @@
                     <text class="sw-spin-label" id="sw-spin-label">spin</text>
                 </svg>
                 <span class="swipe-cue" id="swipe-cue">Pull down, swipe up</span>
+                <!-- In the part of the pad the stroke card leaves free. -->
+                <span class="swipe-press" aria-hidden="true"><i></i>Press here to swing</span>
 
                 <!-- After a touch swing: why the ball went where it did (game.js
                          `showSwingCard`) — the swipe drawn small, and a line for each
@@ -701,7 +700,7 @@
                         <span class="sc2-grade" id="sc2-grade"></span>
                         <span class="sc2-shot" id="sc2-shot"><span id="sc2-club"></span><span class="sc2-shot-run" id="sc2-run" hidden><span class="sc2-sep">·</span><i>Carry</i> <b id="sc2-carry"></b><span class="sc2-sep">·</span><i>Total</i> <b id="sc2-total"></b></span></span>
                         <ul class="sc2-rows" id="sc2-rows"></ul>
-                        <span class="sc2-go"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4"/></svg>Press here to swing again</span>
+                        <span class="sc2-go"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4"/></svg>Press anywhere to swing again</span>
                     </div>
                 </div>
                 <!-- The ghost swing (game.js `playSwingDemo`): a thumb that
@@ -1058,7 +1057,7 @@
                 <p><b>Swing</b> in &#x2630; sets your hand (righty or lefty), where the swing pad sits, how
                    strict the line and the timing are, and can show the tutorial again.</p>
                 <p><b>Golfer</b> in &#x2630; turns the golfer on the real courses off, and leaves you
-                   just the club.</p>
+                   just the club. <b>Type</b> beside it swaps between the two golfers.</p>
                 <p><b>The sound starts off.</b> &#x2630; or <kbd>M</kbd> turns it on: a lounge trio and the
                    weather; <kbd>J</kbd> sends the band home.</p>
                 <p>Every hole gives up to three <b>stars</b> for how few strokes you took. Spend them in
@@ -1132,6 +1131,19 @@
                 <button type="button" id="reset-cancel">Keep my progress</button>
                 <button type="button" class="danger" id="reset-go">Reset everything</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Which golfer (game.js → askGolfer): once, on the first real course, and
+         from ☰ → Settings & help after that. -->
+    <div class="modal" id="golfer-pick">
+        <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="golfer-pick-title" tabindex="-1">
+            <h2 id="golfer-pick-title">Pick your golfer</h2>
+            <div class="golfer-types">
+                <button type="button" id="golfer-pick-A" aria-pressed="false"><canvas width="360" height="560" aria-hidden="true"></canvas>Type A</button>
+                <button type="button" id="golfer-pick-B" aria-pressed="false"><canvas width="360" height="560" aria-hidden="true"></canvas>Type B</button>
+            </div>
+            <p class="sub" id="golfer-pick-sub"></p>
         </div>
     </div>
 
@@ -1243,12 +1255,43 @@
                      different options mean"). -->
                 <p class="menu-sec"><b>Start playing</b></p>
                 <!-- The main quest: everything there is, one stage after
-                     another — classic, adventure, long game, a leg of
-                     worlds, a challenge, and round again — drawn as a road
+                     another — classic, a real course, adventure, long game,
+                     another real course, a leg of worlds, a challenge, and
+                     round again — drawn as a road
                      of dots with a line of story for each stage behind you;
                      once it is walked, Mastery. quest.js has the road;
                      game.js → drawQuestMain fills this in. -->
                 <div class="quest-card" id="menu-quest"></div>
+                <!-- Real courses: the main game mode, straight under the quest
+                     (the owner, 2026-12-22: "promote the real courses to be
+                     the main game mode directly under the main quest"). Two
+                     presses on one plate: the door opens a page of its own
+                     in this dialog, a map of Sweden with a pin on each club
+                     (realmap.js; game.js → drawRealMap), and the button under
+                     it plays the next real course you have not finished
+                     (courses.js → questLine('real'); game.js → drawQuest).
+                     The eye is the same map, small; the line under the title
+                     is written from G3.REAL_CLUBS. -->
+                <div class="real-cell">
+                    <button type="button" class="door real-door" id="menu-real-door">
+                        <span class="door-eye real-eye" id="menu-real-eye" aria-hidden="true"></span>
+                        <span class="door-text">
+                            <b>Real courses</b>
+                            <span class="door-sub" id="menu-real-sub">Real Swedish clubs on their real ground from laser scans. Pick one on the map of Sweden.</span>
+                            <span class="real-meta" id="menu-real-meta"></span>
+                        </span>
+                        <span class="door-go" aria-hidden="true">›</span>
+                    </button>
+                    <button type="button" class="sh-go quest-go quest-real" id="menu-quest-real" data-group="real">
+                        <span class="sh-die" aria-hidden="true"><svg class="ico"><use href="#i-k-real"/></svg></span>
+                        <span class="sh-go-text">
+                            <b>Play the next one</b>
+                            <span class="sh-sub"></span>
+                            <span class="sh-short"></span>
+                        </span>
+                        <span class="sh-stars"></span>
+                    </button>
+                </div>
                 <button type="button" class="door" id="menu-portals">
                     <!-- The eye is a black hole: two sets of log-spiral arms
                          turning at different speeds read as matter pouring
@@ -1281,22 +1324,6 @@
                         <b>Endless</b>
                         <span class="door-sub" id="menu-endless-sub">Made-up mini golf riding through all 471 Portals worlds, for ever.</span>
                     </span>
-                </button>
-                <!-- Real courses: real Swedish clubs, promoted the full width
-                     under the two doors (the owner: "promote the new real life
-                     golf courses on the main screen with a special picker").
-                     It opens a page of its own in this dialog — a map of
-                     Sweden with a pin on each club (realmap.js; game.js →
-                     drawRealMap). The eye is the same map, small; the line
-                     under the title is written from G3.REAL_CLUBS. -->
-                <button type="button" class="door real-door" id="menu-real-door">
-                    <span class="door-eye real-eye" id="menu-real-eye" aria-hidden="true"></span>
-                    <span class="door-text">
-                        <b>Real courses <span class="real-new">New</span></b>
-                        <span class="door-sub" id="menu-real-sub">Real Swedish clubs on their real ground from laser scans. Pick one on the map of Sweden.</span>
-                        <span class="real-meta" id="menu-real-meta"></span>
-                    </span>
-                    <span class="door-go" aria-hidden="true">›</span>
                 </button>
                 <!-- The draw: a course picked for you, straight away, right under
                      the two doors (the owner: "move this up and have it under
@@ -1358,7 +1385,7 @@
                 <!-- The main quest: every course of a kind in order, each
                      button the next one you have not finished. courses.js →
                      questProgress; game.js → drawQuest. -->
-                <p class="menu-sec"><b>One kind at a time</b><span>Every course of a kind, in order. Each picks up where you left off.</span></p>
+                <p class="menu-sec"><b>One kind at a time</b><span>Made-up courses in order, from where you left off.</span></p>
                 <button type="button" class="sh-go quest-go quest-mini" id="menu-quest-mini" data-group="mini">
                     <span class="sh-die" aria-hidden="true"><svg class="ico"><use href="#i-k-mini"/></svg></span>
                     <span class="sh-go-text">
@@ -1386,7 +1413,7 @@
                         <span class="sh-stars"></span>
                     </span>
                 </button>
-                <p class="menu-sec"><b>Something different</b><span>A puzzle round, or the indoor range.</span></p>
+                <p class="menu-sec"><b>Something different</b><span>A puzzle round, the indoor range, or trick shots.</span></p>
                 <!-- Challenge mode: six mathematical surfaces drawn in neon,
                      and a new cup on every one each round.
                      courses.js → dealChallenge. -->
@@ -1410,6 +1437,17 @@
                         <b>Simulator</b>
                         <span class="sh-short">Indoor driving range</span>
                         <span class="sh-sub">The indoor driving range: a launch monitor on every ball, a coach, and targets at 50 to 250 m.</span>
+                    </span>
+                </button>
+                <!-- Hoodoo Bend, beside the range as its advanced play (the
+                     owner's word for it): the bag gives a short lesson on
+                     shaping a shot on its first tee. game.js → takeCourse. -->
+                <button type="button" class="sh-go trick-go" id="menu-tricks">
+                    <span class="sh-die" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="trick-rock" d="M10 20V9.5Q12 6.5 14 9.5V20Z"/><path class="trick-arc" d="M12 21.5C3 17 3 7 12 2.5"/></svg></span>
+                    <span class="sh-go-text">
+                        <b>Trick shots</b>
+                        <span class="sh-short">Advanced play</span>
+                        <span class="sh-sub">Advanced play at Hoodoo Bend: bend it round the rock, bounce it off a slab, stop it dead.</span>
                     </span>
                 </button>
             </div>
@@ -1800,68 +1838,68 @@
 
     <!-- Load order is dependency order: config, then the pure logic, then the
          things that touch the screen. game.js boots itself on DOMContentLoaded. -->
-    <script defer src="js/config.js?v=1.450.2"></script>
-    <script defer src="js/camtune.js?v=1.450.2"></script>
-    <script defer src="js/balls.js?v=1.450.2"></script>
-    <script defer src="js/celebrate.js?v=1.450.2"></script>
-    <script defer src="js/trails.js?v=1.450.2"></script>
-    <script defer src="js/themes.js?v=1.450.2"></script>
-    <script defer src="js/physics.js?v=1.450.2"></script>
-    <script defer src="js/courses.js?v=1.450.2"></script>
-    <script defer src="js/tour-ground.js?v=1.450.2"></script>
-    <script defer src="js/clubs.js?v=1.450.2"></script>
-    <script defer src="js/portals.js?v=1.450.2"></script>
-    <script defer src="js/portal-worlds.js?v=1.450.2"></script>
-    <script defer src="js/endless.js?v=1.450.2"></script>
-    <script defer src="js/forge-maps.js?v=1.450.2"></script>
-    <script defer src="js/forge.js?v=1.450.2"></script>
-    <script defer src="js/quest.js?v=1.450.2"></script>
-    <script defer src="js/audit.js?v=1.450.2"></script>
-    <script defer src="js/custom.js?v=1.450.2"></script>
-    <script defer src="js/handicap.js?v=1.450.2"></script>
-    <script defer src="js/scoring.js?v=1.450.2"></script>
-    <script defer src="js/swing.js?v=1.450.2"></script>
-    <script defer src="js/school.js?v=1.450.2"></script>
-    <script defer src="js/monitor.js?v=1.450.2"></script>
-    <script defer src="js/audio.js?v=1.450.2"></script>
-    <script defer src="js/music.js?v=1.450.2"></script>
-    <script defer src="js/golfer.js?v=1.450.2"></script>
-    <script defer src="js/bag.js?v=1.450.2"></script>
-    <script defer src="js/textures.js?v=1.450.2"></script>
-    <script defer src="js/shaders.js?v=1.450.2"></script>
-    <script defer src="js/postfx.js?v=1.450.2"></script>
-    <script defer src="js/weather.js?v=1.450.2"></script>
-    <script defer src="js/flyover.js?v=1.450.2"></script>
-    <script defer src="js/replay.js?v=1.450.2"></script>
-    <script defer src="js/bot.js?v=1.450.2"></script>
-    <script defer src="js/models.js?v=1.450.2"></script>
-    <script defer src="js/life.js?v=1.450.2"></script>
-    <script defer src="js/worlds.js?v=1.450.2"></script>
-    <script defer src="js/sandfx.js?v=1.450.2"></script>
-    <script defer src="js/groundfx.js?v=1.450.2"></script>
-    <script defer src="js/flag.js?v=1.450.2"></script>
-    <script defer src="js/director.js?v=1.450.2"></script>
-    <script defer src="js/render-state.js?v=1.450.2"></script>
-    <script defer src="js/render-grass.js?v=1.450.2"></script>
-    <script defer src="js/render-ground.js?v=1.450.2"></script>
-    <script defer src="js/render-trees.js?v=1.450.2"></script>
-    <script defer src="js/render-props.js?v=1.450.2"></script>
-    <script defer src="js/render-machines.js?v=1.450.2"></script>
-    <script defer src="js/render-land.js?v=1.450.2"></script>
-    <script defer src="js/render-bunkers.js?v=1.450.2"></script>
-    <script defer src="js/render-camera.js?v=1.450.2"></script>
-    <script defer src="js/render.js?v=1.450.2"></script>
-    <script defer src="js/minimap.js?v=1.450.2"></script>
-    <script defer src="js/realmap.js?v=1.450.2"></script>
-    <script defer src="js/debug.js?v=1.450.2"></script>
-    <script defer src="js/game.js?v=1.450.2"></script>
+    <script defer src="js/config.js?v=1.452.4"></script>
+    <script defer src="js/camtune.js?v=1.452.4"></script>
+    <script defer src="js/balls.js?v=1.452.4"></script>
+    <script defer src="js/celebrate.js?v=1.452.4"></script>
+    <script defer src="js/trails.js?v=1.452.4"></script>
+    <script defer src="js/themes.js?v=1.452.4"></script>
+    <script defer src="js/physics.js?v=1.452.4"></script>
+    <script defer src="js/courses.js?v=1.452.4"></script>
+    <script defer src="js/tour-ground.js?v=1.452.4"></script>
+    <script defer src="js/clubs.js?v=1.452.4"></script>
+    <script defer src="js/portals.js?v=1.452.4"></script>
+    <script defer src="js/portal-worlds.js?v=1.452.4"></script>
+    <script defer src="js/endless.js?v=1.452.4"></script>
+    <script defer src="js/forge-maps.js?v=1.452.4"></script>
+    <script defer src="js/forge.js?v=1.452.4"></script>
+    <script defer src="js/quest.js?v=1.452.4"></script>
+    <script defer src="js/audit.js?v=1.452.4"></script>
+    <script defer src="js/custom.js?v=1.452.4"></script>
+    <script defer src="js/handicap.js?v=1.452.4"></script>
+    <script defer src="js/scoring.js?v=1.452.4"></script>
+    <script defer src="js/swing.js?v=1.452.4"></script>
+    <script defer src="js/school.js?v=1.452.4"></script>
+    <script defer src="js/monitor.js?v=1.452.4"></script>
+    <script defer src="js/audio.js?v=1.452.4"></script>
+    <script defer src="js/music.js?v=1.452.4"></script>
+    <script defer src="js/golfer.js?v=1.452.4"></script>
+    <script defer src="js/bag.js?v=1.452.4"></script>
+    <script defer src="js/textures.js?v=1.452.4"></script>
+    <script defer src="js/shaders.js?v=1.452.4"></script>
+    <script defer src="js/postfx.js?v=1.452.4"></script>
+    <script defer src="js/weather.js?v=1.452.4"></script>
+    <script defer src="js/flyover.js?v=1.452.4"></script>
+    <script defer src="js/replay.js?v=1.452.4"></script>
+    <script defer src="js/bot.js?v=1.452.4"></script>
+    <script defer src="js/models.js?v=1.452.4"></script>
+    <script defer src="js/life.js?v=1.452.4"></script>
+    <script defer src="js/worlds.js?v=1.452.4"></script>
+    <script defer src="js/sandfx.js?v=1.452.4"></script>
+    <script defer src="js/groundfx.js?v=1.452.4"></script>
+    <script defer src="js/flag.js?v=1.452.4"></script>
+    <script defer src="js/director.js?v=1.452.4"></script>
+    <script defer src="js/render-state.js?v=1.452.4"></script>
+    <script defer src="js/render-grass.js?v=1.452.4"></script>
+    <script defer src="js/render-ground.js?v=1.452.4"></script>
+    <script defer src="js/render-trees.js?v=1.452.4"></script>
+    <script defer src="js/render-props.js?v=1.452.4"></script>
+    <script defer src="js/render-machines.js?v=1.452.4"></script>
+    <script defer src="js/render-land.js?v=1.452.4"></script>
+    <script defer src="js/render-bunkers.js?v=1.452.4"></script>
+    <script defer src="js/render-camera.js?v=1.452.4"></script>
+    <script defer src="js/render.js?v=1.452.4"></script>
+    <script defer src="js/minimap.js?v=1.452.4"></script>
+    <script defer src="js/realmap.js?v=1.452.4"></script>
+    <script defer src="js/debug.js?v=1.452.4"></script>
+    <script defer src="js/game.js?v=1.452.4"></script>
 
     <!-- The live worlds behind the tour's holes: Portals' own engine and its
          own three.js (r170, a module), drawing into a canvas render.js uses as
          the background. Last in the deferred queue. Its import
          map and the files it pulls in are named in the head, so they are on
          their way before this line is reached. -->
-    <script type="module" src="js/backdrop.mjs?v=1.450.2"></script>
+    <script type="module" src="js/backdrop.mjs?v=1.452.4"></script>
     <script>
     /* Deferred scripts run in order after this list is complete. Count them
        from the markup, including the optional world module that holds up

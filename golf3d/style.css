@@ -4478,6 +4478,7 @@ body.compact-ui .chip-text { display: inline; }
     border-radius: 6px;
     box-shadow: var(--ov-shadow);
     opacity: 0;
+    visibility: hidden;
     transform: translateY(-6px);
     pointer-events: none;
     transition: opacity 0.16s ease, transform 0.16s ease;
@@ -4485,6 +4486,7 @@ body.compact-ui .chip-text { display: inline; }
 
 .topbar-menu.open {
     opacity: 1;
+    visibility: visible;
     transform: none;
     pointer-events: auto;
 }
@@ -4607,7 +4609,7 @@ body.compact-ui .chip-text { display: inline; }
     min-width: 0;
 }
 .tm-cycle .tm-ico { font-size: 1.7rem; line-height: 1; }
-.tm-cycle .tm-lbl { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tm-cycle .tm-lbl { flex: 1 1 auto; min-width: 0; white-space: normal; }
 .tm-cycle .tm-sub { color: var(--accent); opacity: 0.9; }
 .tm-cycle .tm-cyc { font-size: 1.1rem; color: var(--accent); opacity: 0.7; }
 /* A 360px phone has room for the name or the ⇆, not both: the word under it
@@ -4643,11 +4645,31 @@ body.compact-ui .chip-text { display: inline; }
 }
 #real-bag .chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
 #real-bag small { font-variant-numeric: tabular-nums; }
-.topbar-menu .tm-group .chip { font-size: 1.05rem; padding: 0.85rem 0.8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar-menu .tm-group .chip { font-size: 1.05rem; padding: 0.85rem 0.8rem; min-width: 0; }
+.topbar-menu .tm-group > .chip {
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+    white-space: normal;
+}
+.topbar-menu .tm-group > .chip[hidden] { display: none; }
+.topbar-menu .tm-group > .chip .ico { flex: none; margin-right: 0; }
 /* The one thing in Settings that cannot be taken back sits on a row of its
    own at the foot, set apart from the switches above it. It only opens the
    are-you-sure (#reset-confirm); nothing is cleared from here. */
 .topbar-menu .tm-group .chip.tm-reset { grid-column: 1 / -1; margin-top: 0.3rem; }
+/* The two golfers to pick from (game.js → openGolferPick). */
+#golfer-pick .modal-inner { width: min(440px, 100%); text-align: center; outline: none; }
+#golfer-pick .sub { margin: 0.9rem 0 0; }
+.golfer-types { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-top: 1rem; }
+.golfer-types button {
+    font: inherit; font-weight: 600; font-size: 1.05rem; color: var(--ink); cursor: pointer;
+    padding: 0.4rem 0.4rem 0.8rem; border-radius: 6px;
+    border: 1px solid var(--panel-border); background: rgba(255, 255, 255, 0.05);
+}
+.golfer-types canvas { display: block; width: 100%; height: auto; max-height: 56vh; object-fit: contain; }
+.golfer-types button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.golfer-types button:hover, .golfer-types button:focus-visible { background: rgba(255, 255, 255, 0.12); }
 .reset-list { margin: 0.4rem 0 0.8rem 1.1rem; padding: 0; line-height: 1.5; }
 .modal-actions button.danger { background: #b4432f; color: #fff; border-color: transparent; }
 
@@ -5398,7 +5420,7 @@ body.lane-swing .swipe-hint {
     padding: 0.8rem;
     line-height: 1.3;      /* the stage sets 0 for the canvas; text needs its own */
     border-radius: 6px;
-    background: rgba(24, 27, 19, 0.9);
+    background: var(--ov-bg-open);
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
     z-index: 20;
@@ -5493,6 +5515,36 @@ body.lane-swing .swipe-hint {
 /* The pad wears the button's brass while the card is up, so the two read as
    the one place to press. */
 .swipe.carded { background: rgba(18, 20, 14, 0.16); border: 1px solid rgba(201, 163, 82, 0.7); }
+/* The free part of the pad says what it is for too, with a thumb-print to aim
+   at (the owner: "make it clear that you can press anywhere for the next
+   swing, for example in the swing area"). game.js `placeSwingCard` gives the
+   pad `roomy` when the card leaves enough of it. */
+.swipe-press { display: none; }
+.swipe.carded.roomy .swipe-press {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 14px;
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+    line-height: 1.2;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+    text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+}
+.swipe-press i {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(232, 225, 203, 0.4);
+    border: 2px solid var(--accent);
+    animation: press-here 1.6s ease-in-out infinite;
+}
+@keyframes press-here { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.8); } }
+@media (prefers-reduced-motion: reduce) { .swipe-press i { animation: none; } }
 .swing-card[hidden] { display: none; }
 /* On the range with the launch monitor open, the card would sit on top of
    it (the owner's phone: "lot of overlaps"); the panel has the same numbers
@@ -5667,6 +5719,11 @@ body.lane-swing .swipe-hint {
 .tn-seg button:hover { background: rgba(201, 163, 82, 0.15); }
 .tn-seg button.on { background: var(--accent); color: #16180f; }
 .tn-says { margin: 0.5rem 0 0; font-size: 0.72rem; line-height: 1.35; color: rgba(235, 228, 207, 0.75); min-height: 2em; }
+@media (max-width: 399px) {
+    .tn-row { flex-direction: column; align-items: stretch; gap: 0.2rem; }
+    .tn-label { width: auto; }
+    .tn-seg button { white-space: normal; }
+}
 
 /* The Swing panel's way back to the first-time coach. */
 .tn-replay {
@@ -5829,6 +5886,8 @@ body.lane-swing .swipe-hint {
     color: var(--ink);
     text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.8);
 }
+/* While the pad shows a shaped swing (game.js `playSwingDemo`). */
+.coach.coach-aside { opacity: 0; pointer-events: none; transition: opacity 0.2s; }
 .stage.picker-open .coach, body.demo .coach, .stage.replaying .coach { display: none; }
 
 /* A replay is the camera's moment: the card steps aside rather than sitting
@@ -6177,6 +6236,10 @@ body.lane-swing .swipe-hint {
 .sim-scr { fill: #2f6b45; stroke: #5be3a6; stroke-width: 1; }
 .sim-arc { fill: none; stroke: #f2f2ee; stroke-width: 1.1; stroke-linecap: round; stroke-dasharray: 2 1.4; }
 .sim-ball { fill: #f2f2ee; }
+.trick-go { --cg-tint: #f0a05f; margin: -0.4rem 0 0.85rem; }
+.trick-go .sh-die svg { width: 1.3rem; height: 1.3rem; }
+.trick-rock { fill: #c2744a; stroke: #f3d8bc; stroke-width: 0.8; }
+.trick-arc { fill: none; stroke: #f2f2ee; stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 2 1.8; }
 /* In the ☰ menu: one slim line, not a plate like the Pro Shop's. */
 .topbar-menu button.chip.tm-sim {
     display: flex;
@@ -6717,12 +6780,12 @@ body.lane-swing .swipe-hint {
 }
 
 /* Six columns: the two doors across the top, the three showcases (every
-   kind, mini golf, the long game) a third each, then the challenge and the
-   simulator a half each; the draw is full width under the doors. The long game used to be one deal in four inside a
+   kind, mini golf, the long game) a third each, then the challenge, the
+   simulator and the trick shots a third each; the draw is full width under the doors. The long game used to be one deal in four inside a
    single Showcase button, and easy to never meet (v1.189.0). */
 .menu-featured { grid-template-columns: repeat(6, 1fr); }
 .menu-featured .showcase-go { grid-column: span 2; }
-.menu-featured .challenge-go, .menu-featured .sim-go { grid-column: span 3; }
+.menu-featured .challenge-go, .menu-featured .sim-go, .menu-featured .trick-go { grid-column: span 2; }
 /* The draw sits right under the two doors, the full width: play on the
    left, the rules on a strip down its right side. */
 .menu-featured .surprise-cell { grid-column: 1 / -1; grid-template-rows: none; grid-template-columns: 1fr auto; }
@@ -6762,6 +6825,7 @@ body.lane-swing .swipe-hint {
 .quest-mini { --cg-tint: #7dd3fc; }
 .quest-adventure { --cg-tint: #fbbf24; }
 .quest-long { --cg-tint: #86efac; }
+.quest-real { --cg-tint: #a3e635; }
 .showcase-mini { --cg-tint: #7dd3fc; }
 .showcase-long { --cg-tint: #86efac; }
 .sh-stars { font-size: 0.7rem; line-height: 1.2; color: var(--gold); font-variant-numeric: tabular-nums; }
@@ -8057,8 +8121,14 @@ body.flight-mode .controls { display: none; }
 .shop-tab-ach { color: var(--gold); white-space: nowrap; }
 @media (max-width: 440px) {
     .shop-tab { font-size: 0.82rem; }
-    /* Four tabs on a phone: the trophy says it on its own. */
     .shop-tab-word { display: none; }
+}
+@media (max-width: 399px) {
+    .shop-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .shop-tab:nth-child(n + 5) { border-top: 1px solid var(--panel-border); }
+    .shop-tab:nth-child(5) { border-left: 0; }
+    .shop-tab-ach { grid-column: span 2; }
+    .shop-tab-word { display: inline; }
 }
 #achievements .modal-inner {
     width: min(640px, 100%);
@@ -8335,10 +8405,14 @@ body.flight-mode .controls { display: none; }
    the hole can be played under it, folds to its header. */
 .cam-tune { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 0.5rem); left: 0.5rem; right: 0.5rem; z-index: 80; max-width: 26rem; margin: 0 auto; max-height: 46vh; display: flex; flex-direction: column; background: var(--ov-bg-open); border: 1px solid var(--ov-border); border-radius: 8px; box-shadow: var(--ov-shadow); color: var(--ink); font-size: 0.78rem; }
 .cam-tune[hidden] { display: none; }
-.cam-tune .ct-head { display: flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--ov-border); }
+.cam-tune .ct-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--ov-border); }
 .cam-tune .ct-head b { font-family: 'Outfit', sans-serif; font-size: 0.9rem; }
 .cam-tune .ct-ver { color: var(--ink-dim); margin-right: auto; font-size: 0.7rem; }
+.cam-tune .ct-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; }
 .cam-tune .ct-head button { padding: 0.3rem 0.55rem; font: inherit; font-weight: 600; color: var(--ink); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--panel-border); border-radius: 6px; cursor: pointer; }
+@media (max-width: 399px) {
+    .cam-tune .ct-head button { min-height: 32px; padding-inline: 0.28rem; }
+}
 .cam-tune .ct-body { overflow-y: auto; padding: 0.2rem 0.6rem 0.6rem; overscroll-behavior: contain; }
 .cam-tune.folded .ct-body { display: none; }
 .cam-tune .ct-sec { margin: 0.6rem 0 0.15rem; color: var(--accent); font-weight: 700; font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -8511,7 +8585,32 @@ body.compact-ui .inspect-hud { top: 60px; }
    one here — no glow, no gradients — in the real courses' own tint, and its
    tags are the door's plate in small. realmap.js draws it; game.js →
    drawRealDoor and drawRealMap fill it in. */
-.menu-featured .real-door { grid-column: 1 / -1; }
+.menu-featured .real-cell { grid-column: 1 / -1; }
+/* One plate, two presses: the door to the map, and under a hairline the
+   button that plays your next real course. */
+.real-cell {
+    --cg-tint: #a3e635;
+    display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--cg-tint) 55%, transparent);
+    background: color-mix(in srgb, var(--cg-tint) 7%, #1c1a15);
+}
+.real-cell:has(.real-door[hidden]) { display: none; }
+.menu-featured .real-cell .real-door,
+.menu-featured .real-cell .quest-real {
+    width: 100%; min-width: 0; margin: 0;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.menu-featured .real-cell .real-door:hover,
+.menu-featured .real-cell .quest-real:hover { background: color-mix(in srgb, var(--cg-tint) 10%, transparent); transform: none; }
+.menu-featured .real-cell > button:focus-visible { outline: 2px solid var(--cg-tint); outline-offset: -2px; }
+.menu-featured .real-cell .quest-real {
+    flex-direction: row; align-items: center; justify-content: flex-start;
+    gap: 0.6rem; padding: 0.55rem 0.7rem; min-height: 48px; text-align: left;
+    border-top: 1px solid color-mix(in srgb, var(--cg-tint) 28%, transparent);
+    background: color-mix(in srgb, var(--cg-tint) 9%, transparent);
+}
+.real-cell .quest-real .sh-stars { margin-left: auto; white-space: nowrap; }
 .real-door[hidden] { display: none; }
 .real-door { --cg-tint: #a3e635; }
 .real-door .door-go { flex: none; }
@@ -8523,23 +8622,11 @@ body.compact-ui .inspect-hud { top: 60px; }
 }
 .door:hover .real-eye { transform: scale(1.06); }
 .real-eye .rm-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.real-new {
-    display: inline-block;
-    margin-left: 0.35rem;
-    padding: 0.1rem 0.38rem;
-    font-size: 0.6rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    vertical-align: 0.3em;
-    color: #151a0b;
-    background: var(--cg-tint);
-    border-radius: 3px;
-}
 .real-meta { font-size: 0.74rem; color: color-mix(in srgb, var(--cg-tint) 80%, var(--ink)); font-variant-numeric: tabular-nums; }
 .real-meta:empty { display: none; }
 @media (max-width: 30rem) {
-    .menu-featured .real-door .door-go { display: none; }
+    .menu-featured .real-door { grid-template-columns: auto 1fr auto; }
+    .menu-featured .real-door .door-go { grid-area: 1 / 3; }
     .menu-featured .real-meta { grid-column: 1 / -1; font-size: 0.7rem; }
 }
 
@@ -8928,6 +9015,7 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
    queries in rem read the browser's own 16px, so none of them move. */
 @media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) {
     html { font-size: 125%; }
+    .topbar-menu { width: min(27.5rem, calc(100vw - 18px)); }
     .swipe { width: min(44%, 360px); }
     .swipe-cue { top: 46px; }
     .sw-tick-label, .sw-spin-label { font-size: 14px; }

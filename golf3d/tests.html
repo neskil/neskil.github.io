@@ -1973,6 +1973,12 @@
                     G3.nextInLine(adv[adv.length - 1].id) === lng[0].id &&
                     G3.nextInLine(lng[lng.length - 1].id) === mini[0].id &&
                     G3.nextInLine('showcase') === null);
+                var real = G3.questLine('real');
+                assert('the real courses are a line of their own that goes round, with no raw scan on it',
+                    real.length > 0 && real.every(function (c) { return c.real && G3.realQuality(c) >= 2; }) &&
+                    G3.COURSES.every(function (c) { return !c.real || G3.realQuality(c) < 2 || real.indexOf(c) >= 0; }) &&
+                    real.every(function (c, i) { return G3.nextInLine(c.id) === real[(i + 1) % real.length].id; }) &&
+                    lng.every(function (c) { return !c.real; }));
                 assert('no quest line holds the playtest',
                     mini.concat(adv, lng).every(function (c) { return !c.playtest; }));
             })();
@@ -1982,11 +1988,13 @@
             (function () {
                 var Q = G3.quest, R = Q.road(), K = G3.CONFIG.QUEST_KEY;
                 var kinds = Q.KINDS.map(function (k) { return k.id; });
-                assert('the road starts classic, adventure, long game, worlds, challenge — and round again',
-                    R.slice(0, 10).map(function (s) { return s.kind; }).join() === kinds.concat(kinds).join(),
-                    R.slice(0, 10).map(function (s) { return s.kind; }).join());
+                var lap = ['mini', 'real', 'adventure', 'long', 'real', 'worlds', 'challenge'];
+                assert('the road starts classic, real, adventure, long game, real, worlds, challenge — and round again',
+                    R.slice(0, 14).map(function (s) { return s.kind; }).join() === lap.concat(lap).join() &&
+                    kinds.every(function (k) { return lap.indexOf(k) >= 0; }),
+                    R.slice(0, 14).map(function (s) { return s.kind; }).join());
                 var courses = R.filter(function (s) { return s.course; }).map(function (s) { return s.course; });
-                var every = G3.questLine('mini').concat(G3.questLine('adventure'), G3.questLine('long'));
+                var every = G3.questLine('mini').concat(G3.questLine('adventure'), G3.questLine('long'), G3.questLine('real'));
                 assert('every course is on the road exactly once',
                     courses.length === every.length && every.every(function (c) { return courses.indexOf(c.id) >= 0; }));
                 var legWorlds = [];
@@ -1998,8 +2006,8 @@
                     R.every(function (s) { return s.key && s.name && s.chapterName; }), R.length + ' stages');
                 assert('stage keys are unique', R.every(function (s, i) {
                     return R.every(function (t, j) { return i === j || t.key !== s.key; }); }));
-                var leg = G3.portals.leg(R.filter(function (s) { return s.worlds; })[0].worlds);
-                assert('a leg is a tour of just its worlds', leg.isPortals && leg.holes.length === R[3].worlds.length);
+                var leg0 = R.filter(function (s) { return s.worlds; })[0].worlds, leg = G3.portals.leg(leg0);
+                assert('a leg is a tour of just its worlds', leg.isPortals && leg.holes.length === leg0.length);
                 var was = null;
                 try { was = localStorage.getItem(K); localStorage.removeItem(K); } catch (e) { /* none */ }
                 var st0 = Q.status();
@@ -2008,6 +2016,12 @@
                 var st1 = Q.status();
                 assert('finishing a stage moves the road on and keeps its score',
                     st1.done === 1 && st1.next === R[1] && st1.vsPar === -1 && st1.last === R[0]);
+                /* A save from before the real courses joined the road: what was
+                   done stays done, and the road goes back for the first real one. */
+                R.slice(0, 7).forEach(function (s) { if (s.kind !== 'real') Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
+                var stOld = Q.status();
+                assert('a save from the old road keeps its stages and is sent to the first real course',
+                    stOld.done === 5 && stOld.next === R[1] && R[1].kind === 'real');
                 R.forEach(function (s) { Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
                 var st2 = Q.status();
                 assert('a walked road is complete', st2.complete && st2.done === R.length);
@@ -8907,6 +8921,8 @@
             });
             assert('every real club has a name, a region and a pin inside the map of Sweden, and a course',
                 clubsOk && (G3.REAL_CLUBS || []).length >= 2, clubFails.join(', '));
+            assert('a club that is part of another (`of`) names a club that is on the map itself, and which part it is',
+                G3.REAL_CLUBS.every(function (cl) { var h = cl.of && G3.realClub(cl.of); return !cl.of || !!(h && !h.of && h.part && cl.part); }));
             var stray = realCourses.filter(function (c) { return !clubIds[c.club]; }).map(function (c) { return c.id; });
             assert('every real course names its club in G3.REAL_CLUBS', stray.length === 0, stray.join(', '));
             /* Quality (the owner, v1.410.0): 1 automated, 2 extra passes, 3

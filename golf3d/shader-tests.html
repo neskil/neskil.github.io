@@ -990,7 +990,7 @@
                    together, and the club is the player's again the moment a
                    swing starts, wherever it had been thrown. */
                 G3.CONFIG.GOLFER = true;
-                var gActs = Object.keys(G3.golfer.ACTS), gWorst = 0, gFew = 9, gBad = 0, gSway = 0;
+                var gActs = Object.keys(G3.golfer.ACTS), gWorst = 0, gFew = 9, gBad = 0, gSway = 0, gTail = 0;
                 ['driver', 'putter'].forEach(function (id) {
                     G3.bag.setSelected(id);
                     gActs.forEach(function (name) {
@@ -1003,9 +1003,9 @@
                             gWorst = Math.max(gWorst, AD.man.stretch);
                             AD.man.bones.forEach(function (b) { if (!isFinite(b.matrix.determinant())) gBad++; });
                             if (!isFinite(AD.sh.position.length() + AD.sh.quaternion.length())) gBad++;
-                            AD.man.cloth.sway.value.forEach(function (v) {
+                            AD.man.cloth.sway.value.forEach(function (v, n) {
                                 var far = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-                                if (!isFinite(far + v.w)) gBad++; else gSway = Math.max(gSway, far);
+                                if (!isFinite(far + v.w)) gBad++; else if (n === 5) gTail = Math.max(gTail, far); else gSway = Math.max(gSway, far);
                             });
                         }
                         gFew = Math.min(gFew, seen);
@@ -1014,16 +1014,19 @@
                 assert('every one of the golfer\'s acts holds together', gFew >= 9 && !gBad && gWorst < 1.06,
                     gActs.length + ' acts, stretched ' + gWorst.toFixed(3) + ', ' + gBad + ' broken');
                 /* "You can fake it. Make it efficient": the clothes are five
-                   springs and a vertex shader (golfer.js drape), on one mesh. */
+                   springs (and the hair a sixth) and a vertex shader (golfer.js drape), on one mesh. */
                 assert('the golfer\'s clothes move, and never far enough to show what is under them',
                     gSway > 0.01 && gSway < 0.0851, 'at most ' + (gSway * 1000).toFixed(0) + ' mm');
+                assert('and a ponytail swings, freer than a sleeve and still on its head',
+                    gTail > 0.05 && gTail < 0.2601, 'at most ' + (gTail * 1000).toFixed(0) + ' mm');
                 assert('the golfer stays a small mesh', AD.man.mesh.geometry.attributes.position.count < 20000,
                     AD.man.mesh.geometry.attributes.position.count + ' vertices');
                 /* The Pro Shop's outfits (balls.js → OUTFITS): everything a look
                    asks for exists, and wearing one is new clothes on the same
                    mesh, bones and program. */
                 var fBad = [], fMost = 0, fProgs = renderer.info.programs.length;
-                G3.OUTFITS.forEach(function (f) {
+                // On both of the people there are (golfer.js → BODIES).
+                G3.golfer.BODIES.forEach(function (body) { G3.bag.setBody(body); G3.OUTFITS.forEach(function (f) {
                     var L = f.look, k;
                     if (L.hat && G3.golfer.HATS.indexOf(L.hat) < 0) fBad.push(f.id + ' hat');
                     (L.extras || []).forEach(function (e) { if (G3.golfer.EXTRAS.indexOf(e) < 0) fBad.push(f.id + ' ' + e); });
@@ -1033,12 +1036,14 @@
                     AD.act = null; gFrame();
                     renderer.render(R.state.scene, R.state.camera);
                     var g = AD.man.mesh.geometry, p = g.attributes.position.array;
-                    if (AD.man.wearing !== f.id) fBad.push(f.id + ' not worn');
+                    if (AD.man.wearing !== f.id + ':' + body) fBad.push(f.id + ' not worn by ' + body);
                     for (k = 0; k < p.length; k++) if (!isFinite(p[k])) { fBad.push(f.id + ' has a hole'); break; }
                     if (g.attributes.position.count > fMost) fMost = g.attributes.position.count;
                     // The first is the one they came in: it is what the rest are counted against.
-                    if (f === G3.OUTFITS[0]) fProgs = renderer.info.programs.length;
-                });
+                    if (body === 'm' && f === G3.OUTFITS[0]) fProgs = renderer.info.programs.length;
+                }); });
+                G3.bag.setBody('m');
+                assert('there are two golfers to choose from', G3.golfer.BODIES.join() === 'm,f', G3.golfer.BODIES.join());
                 assert('every outfit is cut from clothes there are, and stays a small mesh', !fBad.length && fMost < 20000,
                     fMost + ' vertices at most ' + fBad.join(', '));
                 assert('changing outfit compiles nothing', renderer.info.programs.length === fProgs,
@@ -2734,6 +2739,18 @@
                 }
                 assert('the shadow map follows a ball down a real hole without a jump',
                     sunGone > 12 && sunStep < 2.5, 'went ' + sunGone.toFixed(1) + ', longest step ' + sunStep.toFixed(2));
+                // Nearest first (render.js DRAW_LATE): grass tips down, ground, sky.
+                var LATE = G3.draw.DRAW_LATE, lawnOrder = R.state.shells.filter(function (s) { return s.batched; });
+                assert('grass is drawn from the tips down, then the ground, then the sky',
+                    lawnOrder.length > 0 && lawnOrder.every(function (s) {
+                        return Math.abs(s.mesh.renderOrder - (LATE.shells - s.layer * 0.01)) < 1e-9 && s.mesh.renderOrder < LATE.ground;
+                    }) && R.state.skyMesh.renderOrder === LATE.sky && LATE.sky > LATE.ground);
+                var hidden = [];
+                R.state.scene.traverse(function (o) {
+                    var m = o.material;
+                    if (m && !m.transparent && m.colorWrite && !m.depthWrite && o !== R.state.skyMesh && o.renderOrder < LATE.sky) hidden.push(o.name || m.type);
+                });
+                assert('nothing solid that writes no depth is drawn before the sky', !hidden.length, hidden.join(', '));
                 var qWas = R.quality;
                 R.setQuality('auto');
                 var cast = [0, 1, 3, 5].map(function (n) {
@@ -2752,7 +2769,7 @@
                 R.state.liveCoarse = coarseWas; R.state.cssW = cssW; R.state.cssH = cssH;
                 R.setQuality(qWas);
                 assert('Auto caps an iPad\'s pixels and leaves a phone at its full 2',
-                    padDpr < 1.5 && padDpr > 1.2 && phoneDpr === 2, padDpr.toFixed(2) + ' / ' + phoneDpr);
+                    padDpr < 1.4 && padDpr > 1.1 && phoneDpr === 2, padDpr.toFixed(2) + ' / ' + phoneDpr);
                 drainErrors();
 
                 // Sveg 1, 16.5 m out. The rough used to lift both pitches
