@@ -3104,19 +3104,21 @@
 
        It has to read at forty pixels across (the owner, 2026-12-21: "can this
        guy read a bit more clear?"). So the eyes sit on the dark cuff with a
-       black rim, not white on the white band, and have no clear dome: a
-       see-through white shell turned the pupils grey. The mouth stands where
-       the name is, and the name steps aside while the face is on rather than
+       thin dark rim, not white on the white band, and have no clear dome: a
+       see-through white shell turned the pupils grey. And no bolder than that:
+       the first try, a fifth bigger with thick black rims and a mouth right
+       across the band, was "a bit too much" (the owner, 2026-12-22). The
+       mouth stands where the name is, and the name steps aside while the face is on rather than
        showing in pieces behind it.
 
        The face hangs in a group of its own, turned about the bag's axis every
        frame so that it faces the camera whichever corner the bag stands in;
        the rig's own twist would otherwise put it round the side. */
-    var EYE = { y: 0.806, r: 0.054, out: 0.014, gap: 0.92, travel: 0.38 };
+    var EYE = { y: 0.796, r: 0.044, rim: 0.0028, out: 0.012, gap: 0.80, travel: 0.40 };
     /* The mouth, in metres up the bag and radians round it: `lip` is how far
        the corners turn up, `shut` and `open` how tall it is closed (a smile
        drawn as one thick line) and wide open. */
-    var MOUTH = { y: 0.684, half: 0.54, lip: 0.030, shut: 0.017, open: 0.068, n: 24 };
+    var MOUTH = { y: 0.703, half: 0.30, lip: 0.014, shut: 0.010, open: 0.034, n: 24 };
     function buildEyes() {
         var g = new THREE.Group();
         function flat(hex, more) {
@@ -3124,7 +3126,7 @@
             if (more) m.setValues(more);
             return m;
         }
-        var white = flat(0xffffff), black = flat(0x08080a), red = flat(0xe0484f, { side: THREE.DoubleSide });
+        var white = flat(0xffffff), black = flat(0x08080a), rim = flat(0x4b515b), red = flat(0xe0484f, { side: THREE.DoubleSide });
         var paper = flat(0xffffff, { side: THREE.DoubleSide }), dark = flat(0x1c0a10, { side: THREE.DoubleSide });
         var eyes = [];
         [-1, 1].forEach(function (s) {
@@ -3134,10 +3136,10 @@
             eye.position.set(r * Math.sin(a), EYE.y, r * Math.cos(a));
             eye.rotation.y = a;
             eye.add(new THREE.Mesh(new THREE.CircleGeometry(EYE.r, 32), white));
-            eye.add(new THREE.Mesh(new THREE.TorusGeometry(EYE.r, 0.0055, 8, 32), black));
+            eye.add(new THREE.Mesh(new THREE.TorusGeometry(EYE.r, EYE.rim, 8, 32), rim));
             // The glint rides on the pupil, so it never washes over it.
             var pupil = new THREE.Group();
-            pupil.add(new THREE.Mesh(new THREE.CircleGeometry(EYE.r * 0.56, 24), black));
+            pupil.add(new THREE.Mesh(new THREE.CircleGeometry(EYE.r * 0.54, 24), black));
             var glint = new THREE.Mesh(new THREE.CircleGeometry(EYE.r * 0.17, 14), white);
             glint.position.set(-EYE.r * 0.2, EYE.r * 0.22, 0.003);
             pupil.add(glint);
@@ -3150,7 +3152,7 @@
         /* A paper sticker behind, so the mouth shows on a black or a printed
            band too; the dark of it; and the tongue. */
         var mouth = [
-            { mesh: lipMesh(paper), out: 0.0036, pad: 0.008 },
+            { mesh: lipMesh(paper), out: 0.0036, pad: 0.004 },
             { mesh: lipMesh(dark), out: 0.0052, pad: 0 },
             { mesh: lipMesh(red), out: 0.0068, pad: 0, tongue: true }
         ];
@@ -3221,7 +3223,7 @@
         if (!E.group.visible) return;
         /* The mouth flaps while the bag talks, two beats out of step so it
            is not a metronome, and rests as a smile while the bubble is up. */
-        var gape = talking ? 0.12 + 0.88 * Math.abs(Math.sin(E.t * 10) * Math.cos(E.t * 3.7)) : 0;
+        var gape = talking ? 0.10 + 0.80 * Math.abs(Math.sin(E.t * 10) * Math.cos(E.t * 3.7)) : 0;
         E.gape += (gape - E.gape) * (1 - Math.pow(1e-9, dt));
         if (E.gape < 0.002) E.gape = 0;
         var size = Math.max(0.001, sc);
