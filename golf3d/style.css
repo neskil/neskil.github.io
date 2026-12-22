@@ -4633,7 +4633,14 @@ body.compact-ui .chip-text { display: inline; }
 #real-bag:not([hidden]) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-column: 1/-1; gap: .4rem; margin-bottom: .35rem; }
 #real-bag > span, #sveg-compare { grid-column: 1/-1; font-size: .88rem; color: inherit; }
 #sveg-compare { text-align: center; padding: .55rem 0; text-underline-offset: .22em; }
-#real-bag .chip { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; padding: .6rem .25rem; }
+#real-bag .chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .3rem;
+    padding: .6rem .25rem;
+}
 #real-bag .chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
 #real-bag small { font-variant-numeric: tabular-nums; }
 .topbar-menu .tm-group .chip { font-size: 1.05rem; padding: 0.85rem 0.8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
