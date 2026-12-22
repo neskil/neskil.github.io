@@ -162,6 +162,8 @@ current architecture.
   of courses built while scrolling the Long game and Everything tabs.
   Avoid building an entire course for a card. Check that the same picture
   appears and that selecting the course still builds the playable holes.
+- [x] **Idle builds and input.** Keep the pointer timestamp independent
+  of the real map's resize check. Hold idle course builds while browsing.
 - [ ] **Picker latency.** Account for the remaining worst frame separately
   from thumbnail generation. Include first paint, font readiness, flag
   drawing, any remaining live plans, and GPU compositing.
@@ -461,3 +463,16 @@ the 2× images and checked all 11 at half size. The final WebPs total
 them in the same Chromium build. Changing the opening hole requires
 regenerating its card. The first full build now falls on selecting that
 course if it has not already been built.
+
+### Idle builds and input
+
+In `js/game.js`, two function-scoped declarations of `heldAt` shared one
+variable. The normal frame path cleared the timestamp after a pointer
+press, and the real map wrote a canvas size into it. A focused check on
+the actual functions with a simulated clock reproduced a lost hold after
+one frame at nine seconds. The pointer now owns `lastPointerAt` and the
+map owns `heldCanvasSize`. The check passed across frames, a resize and
+the four-second lost-release timeout. `startIdlePreload` also checks the
+picker when the idle callback runs. A queued build stayed paused with the
+picker showing and with a pointer down, then resumed on pointer cancel.
+This guard covers speculative builds. Choosing a course still starts it.

@@ -702,12 +702,12 @@
        is most of a hole. A finger the phone never said was lifted counts for
        at most a few seconds after its last move, so a lost release cannot
        hold a build for ever. */
-    var heldDown = 0, heldAt = 0;
+    var heldDown = 0, lastPointerAt = 0;
     function noteHeld(e) {
         if (e.type === 'pointerdown') heldDown++;
         else if (e.type === 'pointerup' || e.type === 'pointercancel') heldDown = Math.max(0, heldDown - 1);
         if (!e.buttons && e.type !== 'pointerdown') heldDown = 0;
-        heldAt = performance.now();
+        lastPointerAt = performance.now();
     }
     function buildHeld(now) {
         if (!state) return false;
@@ -719,7 +719,7 @@
            while the caddie stands at the ball or the hole is held after the
            sink, which is most of a demo hole. */
         if (demo) return R.flying() || state.phase === 'rolling';
-        if (heldDown > 0 && now - heldAt < 4000) return true;
+        if (heldDown > 0 && now - lastPointerAt < 4000) return true;
         if (gate || arc || needle) return true;
         return state.phase === 'rolling' || state.phase === 'penalty';
     }
@@ -12072,12 +12072,12 @@
        picture while the page is up and the phone's time goes to scrolling.
        It is drawn again when the window changes, because resizing the canvas
        clears it. */
-    var heldAt = '';
+    var heldCanvasSize = '';
     function behindRealMap() {
-        if (!menuReal || menuTaking || !loaderGone || !$('menu').classList.contains('show')) { heldAt = ''; return false; }
+        if (!menuReal || menuTaking || !loaderGone || !$('menu').classList.contains('show')) { heldCanvasSize = ''; return false; }
         var at = [canvas.clientWidth, canvas.clientHeight, canvas.width, canvas.height].join();
-        if (heldAt === at) return true;
-        heldAt = at;
+        if (heldCanvasSize === at) return true;
+        heldCanvasSize = at;
         return false;
     }
 
@@ -13945,7 +13945,7 @@
         });
         window.addEventListener('resize', function () {
             R.resize();
-            heldAt = '';
+            heldCanvasSize = '';
             syncCompact();
             measurePickerBand();
             if (state) drawPowerTicks(state.club);
@@ -14595,10 +14595,9 @@
         raf = requestAnimationFrame(loop);
     }
 
-    /* Warm unbuilt lazy courses in the background during quiet idle moments
-       (between shots, after the first frame is live) so switching courses or
-       scrolling the picker rarely pays a first-access build pause. Never runs
-       while a shot is moving, a flyover is running, or a finger is down. */
+    /* Warm lazy courses between shots. A whole course build can outlast
+       an idle period. Recheck the picker and input when the callback runs,
+       even if the browser dispatched it because its timeout expired. */
     var idlePreloadTimer = 0;
     function pickNextPreload() {
         if (!G3.courseBuilt || !G3.COURSES) return null;
@@ -14632,7 +14631,7 @@
                 idlePreloadTimer = 0;
                 var run = function () {
                     if (!booted || !state) return;
-                    if (buildHeld(performance.now()) || R.flying() || curtain.up ||
+                    if (shown('menu') || buildHeld(performance.now()) || R.flying() || curtain.up ||
                         state.phase !== 'aim' || (G3.backdrop && G3.backdrop.building)) {
                         schedule(2500);
                         return;
