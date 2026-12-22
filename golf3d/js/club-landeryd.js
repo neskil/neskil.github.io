@@ -1,4 +1,4 @@
-/* Landeryds GK, Masters, Linköping: built by the course pipeline (quality 2)
+/* Landeryds GK, Linköping: built by the course pipeline (quality 2)
    from OpenStreetMap's mapping of the club (© OpenStreetMap
    contributors, ODbL) and Lantmäteriet's laser scan (Laserdata
    Nedladdning, skog © Lantmäteriet, processed, CC BY 4.0; tile 64675_5400 (21c011, 2021-03-26), 64675_5425 (21c011, 2021-03-26)).
@@ -26,5 +26,5 @@
         raw.detail.h = dh;
         delete raw.detail.b64;
     }
-    G3.addAutoClub({"club":{"id":"landeryd","name":"Landeryds GK","place":"Masters, Linköping","region":"Östergötland","lat":58.3617,"lon":15.7101},"short":"Landeryd","theme":"landeryd","quality":2,"courses":[{"id":"landeryd","name":"Landeryd Masters Front 9","blurb":"Holes 1–9 of Masters at Landeryds GK outside Linköping, host of the Nordea Masters: parkland first, then open heath along the Kinda canal.","holes":[1,9],"flag":{"ink":"#ffffff","accent":"#e0b23c","motif":"pennant","cloth":"#1d3f72","lines":[["LANDERYD",0.28],["FRONT 9",0.16]],"sub":"NESKIL · Östergötland"}},{"id":"landeryd-back","name":"Landeryd Masters Back 9","blurb":"Holes 10–18 of Masters at Landeryds GK: back off the heath and home through forest and rock.","holes":[10,18],"flag":{"ink":"#ffffff","accent":"#e0b23c","motif":"pennant","cloth":"#1d3f72","lines":[["LANDERYD",0.28],["BACK 9",0.16]],"sub":"NESKIL · Östergötland"}}]}, raw);
+    G3.addAutoClub({"club":{"id":"landeryd","part":"Masters","name":"Landeryds GK","place":"Linköping","region":"Östergötland","lat":58.3617,"lon":15.7101},"short":"Landeryd","theme":"landeryd","quality":2,"courses":[{"id":"landeryd","name":"Landeryd Masters Front 9","blurb":"Holes 1–9 of Masters at Landeryds GK outside Linköping, host of the Nordea Masters: parkland first, then open heath along the Kinda canal.","holes":[1,9],"flag":{"ink":"#ffffff","accent":"#e0b23c","motif":"pennant","cloth":"#1d3f72","lines":[["LANDERYD",0.28],["FRONT 9",0.16]],"sub":"NESKIL · Östergötland"}},{"id":"landeryd-back","name":"Landeryd Masters Back 9","blurb":"Holes 10–18 of Masters at Landeryds GK: back off the heath and home through forest and rock.","holes":[10,18],"flag":{"ink":"#ffffff","accent":"#e0b23c","motif":"pennant","cloth":"#1d3f72","lines":[["LANDERYD",0.28],["BACK 9",0.16]],"sub":"NESKIL · Östergötland"}}]}, raw);
 })(window.G3);

@@ -55,9 +55,17 @@ export const CLUBS = {
         region: 'Skåne',
         flag: { cloth: '#c8102e', ink: '#ffffff', accent: '#ffffff', motif: 'waves' },
         theme: 'falsterbo',
+        quality: 2,
         south: true,
         exag: 2,
         bbox: [12.79, 55.37, 12.86, 55.41],
+        // Every bunker lies 1.1 m west and 1.3 m south of where OSM has it on the
+        // 2026-04-22 photo, hole after hole. All the fairways are traced off that
+        // photo (tools/trace-kit/falsterbo): OSM has them on half the holes only.
+        // The ninth's line starts on a mound beside its tee.
+        trace: 'falsterbo',
+        photo: { shift: { all: [-1.1, -1.3] }, tee: { 9: [7, 15] },
+            skip: [1563665063, 1563665078, 1563665112, 1563669378, 1563669402] },   // OSM's own fairways
         // The 18 inside Falsterbo golfklubb's outline (par 71); Flommens GK
         // shares the box and is a recipe of its own when it comes.
         holes: [908095390, 908095391, 900016498, 908095392, 908095393, 908095394, 908095395,
@@ -65,9 +73,9 @@ export const CLUBS = {
             908095403, 900016497, 908095404, 908095405],
         courses: [
             { id: 'falsterbo', name: 'Falsterbo Front 9', holes: [1, 9],
-              blurb: 'Holes 1–9 of the links at Falsterbo GK on the tip of the peninsula, built by the course pipeline from the club\'s holes on OpenStreetMap and Lantmäteriet\'s laser scan of the ground.' },
+              blurb: 'Holes 1–9 of the links at Falsterbo GK, on the tip of the peninsula: out along the reed marsh and back to the clubhouse by the sea.' },
             { id: 'falsterbo-back', name: 'Falsterbo Back 9', holes: [10, 18],
-              blurb: 'Holes 10–18 at Falsterbo GK, on the same scanned links as the front nine. Built by the course pipeline; nothing moved by hand yet.' }
+              blurb: 'Holes 10–18 at Falsterbo GK: round the marsh, past the old lighthouse and home along the dunes.' }
         ]
     },
     halmstad: {
@@ -135,7 +143,8 @@ export const CLUBS = {
     landeryd: {
         name: 'Landeryds GK',
         short: 'Landeryd',
-        place: 'Masters, Linköping',
+        part: 'Masters',
+        place: 'Linköping',
         region: 'Östergötland',
         flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#e0b23c', motif: 'pennant' },
         theme: 'landeryd',
@@ -168,6 +177,8 @@ export const CLUBS = {
     },
     'landeryd-classic': {
         name: 'Landeryds GK Classic',
+        of: 'landeryd',
+        part: 'Classic',
         short: 'Landeryd Classic',
         place: 'Classic, Linköping',
         region: 'Östergötland',
@@ -191,6 +202,8 @@ export const CLUBS = {
     },
     vesterby: {
         name: 'Landeryds GK Vesterby',
+        of: 'landeryd',
+        part: 'Vesterby',
         short: 'Vesterby',
         place: 'Vesterby Links, south of Linköping',
         region: 'Östergötland',
@@ -212,9 +225,9 @@ export const CLUBS = {
             tee: { 8: [28, 8], 10: [42, -85], 17: [20, 5] }, skip: []
         },
         courses: [
-            { id: 'vesterby', name: 'Vesterby Front 9', holes: [1, 9],
+            { id: 'vesterby', name: 'Landeryd Vesterby Front 9', holes: [1, 9],
               blurb: 'Holes 1–9 of Vesterby Links, Landeryds GK\'s inland links south of Linköping: open ground, water and demanding greens.' },
-            { id: 'vesterby-back', name: 'Vesterby Back 9', holes: [10, 18],
+            { id: 'vesterby-back', name: 'Landeryd Vesterby Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 of Vesterby Links, out over the open ground to the lake and back.' }
         ]
     },
