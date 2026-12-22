@@ -804,6 +804,10 @@
             var vt = doc.getElementById('view-toggle');
             assert('the camera controls button says what it opens', /Adjust view/.test(vt.textContent) &&
                 doc.getElementById(vt.getAttribute('aria-controls')).contains(doc.getElementById('zoom-row')));
+            assert('the club stands left of the camera controls',
+                !!(doc.getElementById('club-chip').compareDocumentPosition(vt) & 4));
+            assert('the camera controls carry their own way out',
+                doc.getElementById('view-panel').contains(doc.getElementById('btn-view-close')));
             assert('no emoji among the camera controls',
                 !/[\u2190-\u2bff\ud83c-\ud83e]/.test(doc.getElementById('view-panel').textContent));
 

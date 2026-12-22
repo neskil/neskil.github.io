@@ -14083,6 +14083,8 @@
         $('zoom-track').addEventListener('keydown', onZoomKey);
         $('btn-view-lock').addEventListener('click', toggleLock);
         $('view-toggle').addEventListener('click', toggleViewCtl);
+        // A press on it with the panel up, and the focus back on what opened it.
+        $('btn-view-close').addEventListener('click', function () { toggleViewCtl(); $('view-toggle').focus({ preventScroll: true }); });
         // Naming the club and changing it are the same button: the pill opens
         // the picker, which is where the choice already lives.
         wireInspect();

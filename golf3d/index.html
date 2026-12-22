@@ -159,6 +159,7 @@
         <symbol id="i-centre" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5"/><path d="M12 2.8v5M12 16.2v5M2.8 12h5M16.2 12h5"/></symbol>
         <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
         <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5.5 12h13M12 5.5v13"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
         <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></symbol>
         <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M5 15.5l7-7 7 7"/></symbol>
         <symbol id="i-aft" viewBox="0 0 24 24"><path d="M5 8.5l7 7 7-7"/></symbol>
@@ -473,17 +474,19 @@
                     <!-- Least pressed first, most pressed last, so what a
                          round uses most is by the thumb on the right (the owner,
                          2026-12-22: "What do you use most? Should be on right").
-                         The switch outranks the club: the game picks a club for
-                         you and the bag opens the picker too. -->
-                    <button type="button" class="pill pill-sm view-toggle" id="view-toggle"
-                            aria-expanded="true" aria-controls="view-panel"
-                            title="Turn, zoom and lock the camera"><svg class="ico" aria-hidden="true"><use id="view-ico" href="#i-sliders"/></svg><span>Adjust view</span><span class="ctl-caret" aria-hidden="true">▾</span></button>
+                         The game picks a club for you and the bag opens the
+                         picker too, so the club stands first, and the two
+                         camera controls stand together (the owner, the same
+                         day: the club "to the left of the camera controls"). -->
                     <button type="button" class="pill pill-lg club-chip" id="club-chip"
                             title="The club in hand — press to pick another (B)">
                         <svg class="ico club-ico" aria-hidden="true"><use id="club-ico" href="#i-c-wood"/></svg>
                         <span class="club-said"><b id="club-name">Driver</b>
                             <span class="club-sub"><span class="club-loft" id="club-loft">6°</span><span id="club-reach"></span></span></span>
                     </button>
+                    <button type="button" class="pill pill-sm view-toggle" id="view-toggle"
+                            aria-expanded="true" aria-controls="view-panel"
+                            title="Turn, zoom and lock the camera"><svg class="ico" aria-hidden="true"><use id="view-ico" href="#i-sliders"/></svg><span>Adjust view</span><span class="ctl-caret" aria-hidden="true">▾</span></button>
                     <!-- Only once the aim is off the line the game picked
                          (game.js "reset aim"). -->
                     <button type="button" class="pill pill-sm aim-reset" id="aim-reset" hidden
@@ -537,6 +540,12 @@
                             title="Zoom in (+)" aria-label="Zoom in"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
                 </div>
                 </div>
+                    <div class="view-side">
+                    <!-- The way out, where a panel has one (the owner: "make it
+                         clear how to close the controls afterwards"). Adjust
+                         view closes it too. -->
+                    <button type="button" class="view-step view-close" id="btn-view-close"
+                            title="Close the camera controls" aria-label="Close the camera controls"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
                     <!-- The lock decides what the dial is measured off: the
                          shot, which turns the camera with it, or a fixed
                          direction in the world, which leaves it alone. -->
@@ -544,6 +553,7 @@
                             title="Lock the camera so aiming stops turning it (L)"
                             aria-pressed="false"
                             aria-label="Lock the camera so the aim stops turning it"><svg class="ico" aria-hidden="true"><use id="lock-ico" href="#i-unlock"/></svg><span id="lock-word">Lock</span></button>
+                    </div>
                 </div>
             </div>
 

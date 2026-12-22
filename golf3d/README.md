@@ -5411,7 +5411,8 @@ worth changing on very few, so a button above it, **Adjust view**, is the
 handle. It used to carry the reading (`View Straight`) and the owner asked what
 "straight" meant (2026-12-22), so it now says what it opens and keeps its words;
 the icon turns brass when the view is off the line and to a padlock when it is
-locked. Turn, Zoom and Lock share one plate (`#view-panel`), and whatever hangs
+locked. Turn, Zoom and Lock share one plate (`#view-panel`) with an X in its top right
+corner, because the owner could not see how to close it again, and whatever hangs
 under the row (Reset aim, the lie, Stats, the hole card) hangs under the plate
 while it is open. The flag's tag measures those plates (`barsFoot`) and keeps
 below them. The slope lines are a set-once switch and live in ☰ → Settings
@@ -5425,7 +5426,7 @@ anything closer fills in on a phone. `w-…` are the skies, by weather id; `c-�
 the club heads on the club pill; `k-…` the kinds of course (`kindIcon` in
 `game.js` maps ids to them, and falls back to the glyph in the data).
 
-The **club pill** shows the head in hand in the club's colour, the name in plain
+The **club pill** stands first in the row, left of the camera controls, and shows the head in hand in the club's colour, the name in plain
 ink, and how far a full swing goes from this lie. The loft is only on wide
 screens. Two lines, so "Sand Wedge" fits the narrowest phone. Folded it is one
 pill in the corner; open it is the row it always was, a size down from what it

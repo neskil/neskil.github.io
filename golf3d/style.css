@@ -1437,14 +1437,13 @@ html.page-full body {
 .view-step, .view-home { display: grid; place-items: center; padding: 0; }
 .view-step .ico { width: 1.25rem; height: 1.25rem; }
 .view-home .ico { width: 72%; height: 72%; }
-.view-panel .view-step.view-lock {
-    width: 3.4rem;
-    height: auto;
-    align-content: center;
-    gap: 0.25rem;
-    font-size: 0.78rem;
-    font-weight: 600;
-}
+/* The panel's right-hand column: the way out over the lock, a row each. */
+.view-side { flex: none; width: 4.7rem; display: grid; grid-template-rows: 1fr 1fr; gap: 0.3rem; }
+.view-side .view-step.view-step { width: auto; height: auto; }
+.view-side .view-step.view-close { justify-self: end; width: 2.75rem; }
+.view-side .view-close .ico { width: 1.45rem; height: 1.45rem; }
+.view-side .view-lock { display: flex; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.78rem; font-weight: 600; }
+.view-side .view-lock .ico { flex: none; width: 1.1rem; height: 1.1rem; }
 .view-step.on {
     background: var(--accent);
     color: #16180f;
