@@ -307,7 +307,7 @@
                     <div class="tm-quick">
                         <button class="chip" id="btn-restart" title="Restart this hole (R)"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-restart"/></svg></span><span class="chip-text tm-lbl"> Restart</span></button>
                         <button class="chip" id="btn-card" title="Scorecard"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-card"/></svg></span><span class="chip-text tm-lbl"> Scorecard</span></button>
-                        <button class="chip" id="btn-map" title="Show the course map" aria-pressed="false"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-map"/></svg></span><span class="chip-text tm-lbl"> Map</span></button>
+                        <button class="chip" id="btn-map" title="The hole from above: tap it to aim (N)" aria-pressed="false"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-map"/></svg></span><span class="chip-text tm-lbl"> Map</span></button>
                     </div>
                     <!-- Two settings you change mid-round, side by side: where the
                          touch swing pad stands and how the camera follows. Each
@@ -390,6 +390,8 @@
 
         <div class="stage" id="stage">
             <canvas id="board" aria-label="3D mini golf course"></canvas>
+            <!-- The map's ink: the aim line, the target and its distances, over the hole from above (game.js "the map"). -->
+            <canvas class="map-ink" id="map-ink" aria-hidden="true" hidden></canvas>
 
             <!-- The club picker's text half: the modelled clubs are drawn on
                  the canvas, but what they are for is written here. -->
@@ -443,14 +445,15 @@
                      thing that names the club is also the thing that changes
                      it. -->
                 <div class="ctl-head">
-                    <button type="button" class="pill pill-sm map-pill" id="btn-map-quick"
-                            title="The hole from above — tap it to measure (N)" aria-label="Course map"
-                            aria-pressed="false"><svg class="ico"><use href="#i-map"/></svg><span class="map-word">Map</span></button>
+                    <div class="view-seg" role="group" aria-label="Camera or map">
+                        <button type="button" class="on" id="btn-view" aria-pressed="true"
+                                title="The camera behind the ball (V)"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg><span id="view-word">Camera</span></button>
+                        <button type="button" id="btn-map-quick" aria-pressed="false"
+                                title="The whole hole from above: tap it to aim (N)"><svg class="ico" aria-hidden="true"><use href="#i-map"/></svg><span>Map</span></button>
+                    </div>
                     <button type="button" class="pill pill-sm grid-pill on" id="btn-grid"
                             title="Show or hide green slope lines (G)" aria-label="Green slope lines"
                             aria-pressed="true"><svg class="ico"><use href="#i-grid"/></svg><span class="grid-word">Slope</span></button>
-                    <button type="button" class="pill pill-sm" id="btn-view"
-                            title="Behind the ball, side on, or the whole hole (V)">Follow</button>
                     <button type="button" class="pill pill-sm view-toggle" id="view-toggle"
                             aria-expanded="true" aria-controls="view-row"
                             title="Show or hide the view controls"><span class="view-word">View </span><b id="view-val">Straight</b><span class="ctl-caret" aria-hidden="true">▾</span></button>
@@ -636,31 +639,6 @@
                     <p class="dm-sub" id="dm-sub">The caddie is playing —</p>
                     <button type="button" class="dm-start" id="dm-start">Start game</button>
                     <p class="dm-hint">or press anything at all</p>
-                </div>
-            </div>
-
-            <!-- The same plan the hole card shows, called back up on request
-                 while you play, with the one thing the card cannot show: where
-                 you are standing on it right now. -->
-            <!-- v1.280.0: a yardage book you can measure on (owner: "a way
-                 to measure distance on the map"). Tap or drag on the plan to
-                 drop a marker; the foot says ball → marker → pin, the lie
-                 there and how far up or down it is. game.js "the live map". -->
-            <div class="mini-map" id="mini-map" aria-hidden="true">
-                <div class="mm-head">
-                    <span class="mm-title" id="mm-title">Hole 1 · Par 4</span>
-                    <span class="mm-pin" id="mm-pin">⚑ —</span>
-                    <button type="button" class="mm-x" id="mm-close" title="Close the map (Esc)" aria-label="Close the map">×</button>
-                </div>
-                <div class="mm-wrap" id="mm-wrap">
-                    <canvas class="mm-canvas" id="mm-canvas" width="240" height="150"
-                            aria-label="Plan of the hole"></canvas>
-                    <canvas class="mm-ink" id="mm-ink" width="240" height="150"
-                            aria-label="Tap to measure a distance"></canvas>
-                </div>
-                <div class="mm-foot" id="mm-foot">
-                    <span class="mm-read" id="mm-read">Tap the map to measure</span>
-                    <button type="button" class="mm-clear" id="mm-clear" hidden>Clear</button>
                 </div>
             </div>
 
@@ -1060,9 +1038,9 @@
                 <p>The <b>cone</b> in front of the ball is where the shot is headed — real physics, so it
                    tells the truth about rails and ramps. Narrow means the ball goes exactly there; past
                    a full swing it flares and reddens by as much as you might miss.</p>
-                <p><b>View</b> walks between behind the ball, <b>side on</b> (see how high a lofted shot
-                   goes) and <b>overview</b> (the whole hole from above). The padlock holds the camera
-                   still while you aim.</p>
+                <p><b>Camera</b> and <b>Map</b> switch between the view behind the ball and the whole hole
+                   from above. Tap or drag on the map to aim, and swing from there if you like. On mini
+                   golf, press Camera again to stand <b>side on</b> (see how high a lofted shot goes).</p>
                 <p>The <b>flag</b> shows the wind, but the wind never moves the ball. A splash or a fall
                    off the edge costs a stroke and you play again from where you hit. Sand is slow,
                    boards are quick, and a tilted green breaks the ball downhill.</p>
@@ -1713,11 +1691,11 @@
         <summary>Controls</summary>
         <div class="help">
             <span><b>Drag the course to aim</b>, press or drag the power meter, then hit <b>Swing</b>. Nothing you do on the course plays a shot by itself.</span>
-            <span><b>The View dial</b> along the top of the course walks the camera round the ball without moving the shot — the <b>⌖</b> in its middle puts it back behind the ball, and so does a new hole. The <b>🔓</b> beside it locks the camera where it is, so aiming stops swinging the view round; handy on the overview, where a drag to aim otherwise turns the whole hole under you.</span>
+            <span><b>The View dial</b> along the top of the course walks the camera round the ball without moving the shot — the <b>⌖</b> in its middle puts it back behind the ball, and so does a new hole. The <b>🔓</b> beside it locks the camera where it is, so aiming stops swinging the view round.</span>
             <span class="kb-help"><kbd>←</kbd><kbd>→</kbd> aim · <kbd>↑</kbd><kbd>↓</kbd> power · <kbd>1</kbd>–<kbd>5</kbd> club
                 · <kbd>shift</kbd>+<kbd>1</kbd>–<kbd>0</kbd> tenths of a full swing · <kbd>home</kbd><kbd>end</kbd> empty or full
                 · <kbd>space</kbd> swing (<kbd>shift</kbd> for fine control)</span>
-            <span class="kb-help"><kbd>V</kbd> seat: follow, side on, overview · <kbd>,</kbd><kbd>.</kbd> walk round · <kbd>L</kbd> lock the camera · <kbd>0</kbd> straighten · <kbd>F</kbd> fullscreen · <kbd>R</kbd> restart hole · <kbd>W</kbd> weather · <kbd>M</kbd> sound · <kbd>J</kbd> music · <kbd>O</kbd> fancy water · <kbd>P</kbd> frame rate · scroll to zoom</span>
+            <span class="kb-help"><kbd>V</kbd> camera or map (and side on, on mini golf) · <kbd>N</kbd> map · <kbd>,</kbd><kbd>.</kbd> walk round · <kbd>L</kbd> lock the camera · <kbd>0</kbd> straighten · <kbd>F</kbd> fullscreen · <kbd>R</kbd> restart hole · <kbd>W</kbd> weather · <kbd>M</kbd> sound · <kbd>J</kbd> music · <kbd>O</kbd> fancy water · <kbd>P</kbd> frame rate · scroll to zoom</span>
             <span class="touch-help">Drag sideways to turn, up and down to raise and drop the camera — a tap on its own leaves the aim where it was. Drag the View dial along the top to look at the shot from the side, and hold a nudge button to keep it moving. Pinch to zoom, swipe the bag to switch clubs. Turn your phone sideways for a bigger course.</span>
             <span><button type="button" class="linkish" id="btn-help-2">How to play</button> · <button type="button" class="linkish" id="btn-about-2">About</button></span>
         </div>
