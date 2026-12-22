@@ -144,17 +144,20 @@ export const CLUBS = {
         region: 'Skåne',
         flag: { cloth: '#1f4e3d', ink: '#ffffff', accent: '#d4a017', motif: 'pennant' },
         theme: 'bjare',
+        quality: 2,
         south: true,
         exag: 1.5,               // Båstad's, on the same peninsula
-        // Twelve holes, not in OSM at all: the trace is the club's course
-        // map fitted to the 2025 laser scan (tools/trace-kit/sonnertorp).
+        // Twelve holes, not in OSM at all: read off the 2026 aerial photo
+        // (tools/trace-kit/sonnertorp).
+        // The skipped bunkers guard a green of the course next door.
+        photo: { level: true, skip: [1570148036, 1570148037, 1570148038] },
         bbox: [12.758, 56.421, 12.780, 56.432],
         trace: 'sonnertorp',
         courses: [
             { id: 'sonnertorp', name: 'Sönnertorp 1–6', holes: [1, 6],
-              blurb: 'Holes 1–6 of Sönnertorps GK, Tommy Nordström\'s twelve-hole course on the Bjäre peninsula: out from the clubhouse between the old stone walls and up to the long par 5 at 3. Traced from the club\'s course map onto Lantmäteriet\'s laser scan.' },
+              blurb: 'Holes 1–6 of Sönnertorps GK, Tommy Nordström\'s twelve-hole course on the Bjäre peninsula: out from the clubhouse between the old stone walls and down the long par 5 at 3. Every hole is traced from the 2026 aerial photo, on laser-scanned ground.' },
             { id: 'sonnertorp-back', name: 'Sönnertorp 7–12', holes: [7, 12],
-              blurb: 'Holes 7–12 of Sönnertorps GK: the arc round the ditch at 7, the 457 m par 5 from the top corner, and the two ponds on the way home. Traced from the club\'s course map onto the laser-scanned ground.' }
+              blurb: 'Holes 7–12 of Sönnertorps GK: the arc round the ditch at 7, the 457 m par 5 from the top corner, and the two ponds on the way home. Every hole is traced from the 2026 aerial photo, on laser-scanned ground.' }
         ]
     },
     landeryd: {

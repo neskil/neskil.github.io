@@ -79,35 +79,18 @@ STREAMS = [[(560, 165), (575, 167), (590, 175), (598, 188), (596, 200), (592, 21
            [(609, 226), (615, 216), (615, 205), (618, 196), (621, 190)]]
 
 
-def oval(x, y, a, b, deg=0, n=12):
-    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-    p = [(a * math.cos(2 * math.pi * k / n), b * math.sin(2 * math.pi * k / n)) for k in range(n)]
-    return T.ring([(x + u * c - v * s, y + u * s + v * c) for u, v in p])
-
-
 def size(n):
     return [max(GREEN_MIN, r) for r in HOLES[n][2]]
-
-
-def bunker(n, x, y, ln, wd, deg):
-    # The game's green is bigger than the real one, so sand beside it is
-    # pushed out to clear it, lip and all.
-    gx, gy = HOLES[n][1][-1]
-    off = math.dist((x, y), (gx, gy))
-    clear = max(size(n)) + wd / 2 + 3
-    if off < clear:
-        x, y = gx + (x - gx) * clear / off, gy + (y - gy) * clear / off
-    return oval(x, y, ln / 2, wd / 2, deg)
 
 
 if __name__ == '__main__':
     write('appelgarden', {
         'source': "Read by eye by trace-kit/appelgarden/make-trace.py off Lantmäteriet's aerial photo of 2020-06-02 (CC BY 4.0). Hole numbers, pars and tee lengths are the 2019 course guide's.",
         'holes': [{'ref': n, 'par': p, 'line': T.line(ln)} for n, (p, ln, _) in HOLES.items()],
-        'green': [oval(*HOLES[n][1][-1], *size(n)) for n in HOLES],
+        'green': [T.oval(*HOLES[n][1][-1], *size(n)) for n in HOLES],
         'tee': [T.disc(*ln[0], 5) for _, ln, _ in HOLES.values()],
         'fairway': [T.ring(f) for f in FAIRWAYS],
-        'bunker': [bunker(*b) for b in BUNKERS],
+        'bunker': [T.greenside(*b, HOLES[n][1][-1], max(size(n))) for n, *b in BUNKERS],
         'water_hazard': [T.ring(w) for w in WATER],
         'stream': [T.line(s) for s in STREAMS],
     })

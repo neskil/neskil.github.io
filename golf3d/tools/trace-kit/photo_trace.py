@@ -25,6 +25,20 @@ class Trace:
     def disc(self, x, y, r):
         return self.ring([(x + r * math.cos(a * math.pi / 5), y + r * math.sin(a * math.pi / 5)) for a in range(10)])
 
+    # Half length, half width, and the turn from east towards south.
+    def oval(self, x, y, a, b, deg=0, n=12):
+        c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        p = [(a * math.cos(2 * math.pi * k / n), b * math.sin(2 * math.pi * k / n)) for k in range(n)]
+        return self.ring([(x + u * c - v * s, y + u * s + v * c) for u, v in p])
+
+    # A bunker beside a green. The game's green is bigger than the real one,
+    # so the sand is pushed out to clear it, lip and all. `r`: the green's.
+    def greenside(self, x, y, ln, wd, deg, green, r):
+        off, clear = math.dist((x, y), green), r + wd / 2 + 3
+        if off < clear:
+            x, y = (g + (p - g) * clear / off for p, g in zip((x, y), green))
+        return self.oval(x, y, ln / 2, wd / 2, deg)
+
 
 def length(ps):
     return sum(math.dist(a, b) for a, b in zip(ps, ps[1:]))

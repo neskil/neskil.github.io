@@ -1,118 +1,75 @@
-# Sönnertorp's trace: hole lines read off the club's course map (map px),
-# moved onto Lantmäteriet's laser grid by the affine fit in cps-fit.json,
-# with greens and tees snapped to the pads the laser shows (snap.json, laser
-# px, 1 m cells, north up), out to tools/traces/sonnertorp.json in WGS 84.
-# Since v1.427.0 greens, bunkers, ponds and fairways come off Lantmäteriet's
-# 2026 aerial photo where it shows them: photo.json (read by eye) and
-# photo-fairways.json (../photo-fairways.py, which reads laser-holes.json).
-# usage: python3 -I make-trace.py ../../traces/sonnertorp.json
-#   (re-run after photo-fairways.py whenever a hole line moves)
-import json, math, os, sys
-K = os.path.dirname(os.path.abspath(__file__)) + '/'
-sys.path.insert(0, K + '..')
-from sweref import to_wgs
-meta = json.load(open(K + 'grid.json')); n = meta['n']
-F = json.load(open(K + 'cps-fit.json')); A, t = F['A'], F['t']
-def m2l(p): return (A[0][0]*p[0] + A[0][1]*p[1] + t[0], A[1][0]*p[0] + A[1][1]*p[1] + t[1])
-def ll(p):  # laser px -> [lat, lon]
-    N = meta['N0'] + (n - p[1]); E = meta['E0'] + p[0]
-    la, lo = to_wgs(N, E); return [round(la, 6), round(lo, 6)]
-M = json.load(open(K + 'map-holes.json'))
-S = json.load(open(K + 'snap.json'))
-H = {}
-for k, line in M.items():
-    L = [list(m2l(p)) for p in line]
-    if 'g' + k in S: L[-1] = S['g' + k]
-    if 't' + k in S: L[0] = S['t' + k]
-    H[k] = [[round(v, 1) for v in p] for p in L]
-NH = len(H)
-PH = json.load(open(K + 'photo.json'))
-for k, g in PH['greens'].items(): H[k][-1] = g
-FW = json.load(open(K + 'photo-fairways.json')) if os.path.exists(K + 'photo-fairways.json') else {}
-# Greens at least GREEN_SEP apart (REAL-COURSES.md §8, Äppelgården).
-GREEN_SEP = 34
-for _ in range(4):
-    for a in range(1, NH + 1):
-        for b in range(a + 1, NH + 1):
-            ga, gb = H[str(a)][-1], H[str(b)][-1]
-            d = math.dist(ga, gb)
-            if d >= GREEN_SEP: continue
-            ux, uy = (gb[0] - ga[0]) / d, (gb[1] - ga[1]) / d; s = (GREEN_SEP - d) / 2 + 0.5
-            H[str(a)][-1] = [round(ga[0] - ux * s), round(ga[1] - uy * s)]
-            H[str(b)][-1] = [round(gb[0] + ux * s), round(gb[1] + uy * s)]
-# The scorecard (54 tee): par per hole. 13-18 replay 1-5 and 9 on the 18-hole card.
-PAR = [4, 4, 5, 3, 4, 4, 4, 5, 3, 3, 4, 4]
-# No guide gives green sizes: the pads the laser shows are ~30 x 22 m.
-GREEN = (28, 24)
-def unit(a, b):
-    dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy); return (dx / L, dy / L)
-def ellipse(c, along, side, u, k=12):
-    r = (-u[1], u[0])
-    return [ll((c[0] + u[0]*along/2*math.cos(2*math.pi*i/k) + r[0]*side/2*math.sin(2*math.pi*i/k),
-                c[1] + u[1]*along/2*math.cos(2*math.pi*i/k) + r[1]*side/2*math.sin(2*math.pi*i/k))) for i in range(k)]
-def corridor(line, w, s0, s1):
-    segs = []; acc = 0
-    for a, b in zip(line, line[1:]):
-        L = math.dist(a, b); segs.append((a, b, acc, L)); acc += L
-    def at(s):
-        for a, b, a0, L in segs:
-            if s <= a0 + L or (a, b) == segs[-1][:2]:
-                f = (s - a0) / L; return (a[0] + (b[0]-a[0])*f, a[1] + (b[1]-a[1])*f), unit(a, b)
-    pts = [at(s0 + (s1 - s0) * i / 14) for i in range(15)]
-    left, right = [], []
-    for (p, u) in pts:
-        r = (-u[1], u[0])
-        right.append((p[0] + r[0]*w/2, p[1] + r[1]*w/2)); left.append((p[0] - r[0]*w/2, p[1] - r[1]*w/2))
-    cap = lambda p, u, sgn: [(p[0] + sgn*u[0]*w/2*math.cos(a) + (-u[1])*w/2*math.sin(a), p[1] + sgn*u[1]*w/2*math.cos(a) + u[0]*w/2*math.sin(a)) for a in [math.pi*k/6 - math.pi/2 for k in range(1, 6)]]
-    p1, u1 = pts[-1]; p0, u0 = pts[0]
-    ring = right + cap(p1, u1, 1)[::-1] + left[::-1] + cap(p0, u0, -1)
-    return [ll(q) for q in ring], acc
-def capsule(a, b, w, k=8):
-    u = unit(a, b); r = (-u[1], u[0]); pts = []
-    for i in range(k + 1):
-        th = -math.pi/2 + math.pi*i/k
-        pts.append((b[0] + u[0]*w/2*math.cos(th) + r[0]*w/2*math.sin(th), b[1] + u[1]*w/2*math.cos(th) + r[1]*w/2*math.sin(th)))
-    for i in range(k + 1):
-        th = math.pi/2 + math.pi*i/k
-        pts.append((a[0] + u[0]*w/2*math.cos(th) + r[0]*w/2*math.sin(th), a[1] + u[1]*w/2*math.cos(th) + r[1]*w/2*math.sin(th)))
-    return [ll(p) for p in pts]
-out = {'holes': [], 'green': [], 'fairway': [], 'bunker': [], 'water_hazard': [], 'stream': []}
-for i in range(NH):
-    line = H[str(i + 1)]; g = line[-1]; u = unit(line[-2], g)
-    out['holes'].append({'ref': i + 1, 'par': PAR[i], 'line': [ll(p) for p in line]})
-    out['green'].append(ellipse(g, GREEN[0], GREEN[1], u))
-    L = sum(math.dist(a, c) for a, c in zip(line, line[1:]))
-    if FW.get(str(i + 1)):
-        out['fairway'] += [[ll(q) for q in poly] for poly in FW[str(i + 1)]]
-    elif PAR[i] > 3:
-        poly, _ = corridor(line, 32 if PAR[i] == 5 else 30, L * (0.25 if PAR[i] == 5 else 0.32), L - 22)
-    else:
-        poly, _ = corridor(line, 18, max(8, L - 40), L - 16)   # a short apron
-    if not FW.get(str(i + 1)): out['fairway'].append(poly)
-# Bunkers where the photo shows sand, laid along the nearest hole's line.
-def nearest_dir(c):
-    best = None
-    for line in H.values():
-        for a, b in zip(line, line[1:]):
-            dx, dy = b[0] - a[0], b[1] - a[1]; t = max(0, min(1, ((c[0]-a[0])*dx + (c[1]-a[1])*dy) / (dx*dx + dy*dy)))
-            d = math.dist(c, (a[0] + t*dx, a[1] + t*dy))
-            if best is None or d < best[0]: best = (d, unit(a, b))
-    return best[1]
-for c in PH['bunkers']:
-    out['bunker'].append(ellipse(c, 10, 7, nearest_dir(c), 10))
-for a, b, w in PH['water']:
-    out['water_hazard'].append(capsule(a, b, w))
-# The ditches the map draws past 6/7 and 11 (map px).
-for s in ([(128, 118), (120, 132), (105, 146), (90, 157), (75, 167), (62, 176)],
-          [(398, 240), (412, 228), (428, 220), (445, 214), (460, 212)]):
-    out['stream'].append([ll(m2l(p)) for p in s])
-for k in ('green', 'fairway', 'bunker', 'water_hazard'):
-    out[k] = [p + [p[0]] for p in out[k]]
-doc = {
-    'club': 'sonnertorp',
-    'source': 'Traced by hand for the course pipeline: hole lines read off Sönnertorps GK\'s course map (sonnertorp_bana_karta, used as reference, not copied in), fitted to Lantmäteriet\'s 2025 laser scan on its ponds, walls and roads, with greens and tees snapped to the pads the laser shows. Pars from the club\'s scorecard. Greens, bunkers, ponds and fairways (the mown grass) read off Lantmäteriet\'s 2026 aerial photo (CC BY 4.0); par-3 aprons are the game\'s. REAL-COURSES.md §8 → "A club OSM has not mapped".',
-    **out}
-open(sys.argv[1], 'w').write(json.dumps(doc, separators=(',', ':')).replace('],[[', '],\n[[').replace('{"ref"', '\n{"ref"'))
-json.dump(H, open(K + 'laser-holes.json', 'w'), indent=0)
-for i in range(NH):
-    line = H[str(i+1)]; print(i+1, PAR[i], round(sum(math.dist(a, c) for a, c in zip(line, line[1:]))))
+#!/usr/bin/env python3
+# Sönnertorps GK → tools/traces/sonnertorp.json.
+#   python3 golf3d/tools/trace-kit/sonnertorp/make-trace.py
+# Read by eye off Lantmäteriet's aerial photo of 2026-04-23 (CC BY 4.0), in
+# metres east and south of the photo mosaic's north-west corner (mosaic.py
+# sonnertorp). Which green is which and the pars come from the club's course
+# map and scorecard.
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from photo_trace import Trace, length, write
+T = Trace(361868.5, 6256289.5)
+
+# number: (par, [tee ... green's middle], (half width east, half height south) of the green)
+HOLES = {
+    1: (4, [(722, 812), (580, 735), (430, 691)], (13, 9)),
+    2: (4, [(352, 690), (425, 615), (510, 490), (553, 416)], (9, 13)),
+    3: (5, [(494, 204), (490, 350), (465, 440), (420, 535), (330, 610)], (11, 11)),
+    4: (3, [(285, 612), (352, 458)], (9, 14)),
+    5: (4, [(258, 455), (440, 317)], (10, 13)),
+    6: (4, [(432, 265), (335, 372), (290, 400), (214, 438)], (13, 9)),
+    7: (4, [(158, 444), (250, 330), (295, 275), (396, 240)], (13, 8)),
+    8: (5, [(505, 150), (612, 365), (578, 490), (577, 577)], (12, 11)),
+    9: (3, [(594, 622), (491, 625)], (12, 11)),
+    10: (3, [(671, 658), (708, 785)], (8, 13)),
+    11: (4, [(746, 770), (800, 670), (825, 600), (878, 531)], (9, 12)),
+    12: (4, [(804, 368), (772, 490), (752, 580), (738, 643)], (12, 12)),
+}
+GREEN_MIN = 11.5        # the game's green: why is in appelgarden/make-trace.py
+FAIRWAYS = [
+    [(547, 710), (563, 706), (590, 722), (612, 745), (615, 754), (607, 768), (595, 768), (572, 750), (552, 725)],   # 1, over the road
+    [(450, 684), (500, 682), (540, 688), (560, 698), (548, 712), (500, 715), (470, 709), (453, 700)],   # 1
+    [(411, 617), (425, 592), (455, 568), (480, 543), (497, 510), (512, 475), (530, 440), (545, 430), (560, 432), (553, 455), (535, 490), (520, 525), (502, 553), (475, 575), (450, 598), (430, 622), (418, 625)],   # 2
+    [(484, 346), (490, 343), (497, 346), (498, 372), (499, 388), (485, 425), (470, 460), (452, 495), (440, 520), (425, 535), (400, 560), (375, 583), (350, 600), (342, 600), (340, 592), (360, 575), (390, 545), (415, 520), (430, 485), (452, 445), (465, 410), (474, 380)],   # 3
+    [(329, 480), (340, 478), (352, 488), (349, 500), (338, 510), (330, 507), (328, 495)],   # 4
+    [(359, 392), (372, 380), (395, 370), (420, 352), (437, 342), (446, 348), (438, 365), (415, 378), (395, 390), (378, 402), (366, 405), (358, 400)],   # 5
+    [(344, 362), (343, 372), (330, 384), (318, 388), (312, 396), (295, 408), (275, 422), (255, 434), (235, 437), (233, 423), (250, 417), (270, 402), (283, 385), (295, 377), (310, 377), (322, 378), (330, 366), (338, 360)],   # 6
+    [(240, 340), (243, 325), (252, 305), (268, 285), (290, 270), (315, 257), (340, 245), (360, 239), (372, 240), (375, 255), (366, 262), (345, 272), (320, 285), (295, 300), (275, 315), (262, 332), (248, 349), (242, 347)],   # 7
+    [(586, 301), (598, 300), (608, 318), (620, 340), (632, 360), (635, 385), (630, 408), (622, 430), (610, 455), (595, 480), (582, 505), (565, 535), (548, 560), (532, 580), (520, 600), (512, 607), (503, 600), (510, 588), (525, 570), (540, 540), (555, 510), (570, 485), (585, 460), (597, 435), (605, 408), (608, 390), (604, 370), (595, 345), (588, 325)],   # 8
+    [(566, 532), (584, 534), (587, 556), (569, 557)],   # 8's apron: ours, the photo mows on to 9's green
+    [(687, 752), (695, 740), (715, 735), (724, 742), (720, 758), (700, 765), (688, 762)],   # 10
+    [(866, 538), (871, 548), (858, 570), (842, 590), (828, 612), (822, 635), (815, 655), (803, 675), (795, 690), (789, 690), (797, 670), (806, 650), (808, 630), (805, 612), (812, 590), (825, 570), (840, 552), (855, 540)],   # 11
+    [(767, 483), (775, 478), (782, 482), (783, 500), (780, 520), (772, 540), (762, 555), (758, 575), (760, 595), (762, 615), (750, 622), (742, 615), (740, 600), (745, 575), (750, 555), (755, 530), (758, 510), (763, 495)],   # 12
+]
+# hole, middle, length, width, degrees from east towards south
+BUNKERS = [
+    (1, 434, 712, 8, 6, 0), (2, 541, 411, 7, 6, 90), (3, 323, 598, 8, 6, -20), (3, 418, 575, 6, 6, 0), (4, 340, 452, 10, 6, -60),
+    (6, 216, 426, 6, 5, 0), (7, 385, 254, 7, 6, 0), (8, 581, 332, 6, 6, 0), (8, 590, 368, 7, 6, -20), (8, 581, 566, 6, 5, 0),
+    (10, 696, 783, 6, 5, 60), (10, 725, 787, 6, 5, 0), (11, 857, 587, 7, 5, -15), (12, 738, 629, 6, 5, 0), (12, 791, 504, 11, 7, 20),
+]
+WATER = [
+    [(618, 772), (622, 765), (640, 752), (650, 735), (665, 722), (685, 719), (700, 722), (704, 730), (697, 737), (680, 742), (665, 755), (650, 775), (637, 788), (627, 790), (619, 784)],   # 10
+    [(725, 700), (740, 690), (760, 675), (775, 660), (785, 643), (800, 640), (807, 648), (803, 662), (790, 675), (770, 695), (755, 712), (742, 730), (736, 732), (728, 718)],   # 11 and 12
+]
+STREAMS = [
+    [(183, 431), (200, 420), (223, 405), (245, 385), (275, 362), (300, 345), (310, 325), (337, 306)],   # between 6 and 7
+    [(785, 592), (800, 575), (815, 560), (835, 545), (853, 537), (855, 525), (865, 512), (880, 503), (892, 495)],   # round 11's green
+]
+
+
+def size(n):
+    return [max(GREEN_MIN, r) for r in HOLES[n][2]]
+
+
+if __name__ == '__main__':
+    write('sonnertorp', {
+        'source': "Read by eye by trace-kit/sonnertorp/make-trace.py off Lantmäteriet's aerial photo of 2026-04-23 (CC BY 4.0). Hole numbers and pars are the club's course map and scorecard's.",
+        'holes': [{'ref': n, 'par': p, 'line': T.line(ln)} for n, (p, ln, _) in HOLES.items()],
+        'green': [T.oval(*HOLES[n][1][-1], *size(n)) for n in HOLES],
+        'tee': [T.disc(*ln[0], 5) for _, ln, _ in HOLES.values()],
+        'fairway': [T.ring(f) for f in FAIRWAYS],
+        'bunker': [T.greenside(*b, HOLES[n][1][-1], max(size(n))) for n, *b in BUNKERS],
+        'water_hazard': [T.ring(w) for w in WATER],
+        'stream': [T.line(s) for s in STREAMS],
+    })
+    print(' '.join(f'{n}:{length(ln):.0f}' for n, (_, ln, _) in HOLES.items()))
