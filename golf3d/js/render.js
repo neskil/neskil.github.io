@@ -3042,7 +3042,9 @@
         var depthOpen = Math.min(depth * 0.7, 0.8);
         var sheet = hole && hole.open && theme.surround !== 'water' ? shoreSheet(w, hole, depthOpen) : null;
         if (sheet) {
-            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow });
+            // Whitewater is drawn for burns 5–10× wider: at life size its
+            // fringe met in the middle and a quiet creek ran milk-white.
+            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow && !G3.realHole(hole) });
             if (R.waterSheetBatch && !w.ghost) {
                 var wsKey = (sheet.attributes.flow ? 'f|' : 's|') + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });
@@ -3057,7 +3059,11 @@
            a few centimetres proud of the sea plane and drew a black line
            ruled across the ocean where the rectangle stopped. The sea needs
            no sides; it gets the top alone. */
-        if (sheet) {
+        if (sheet && w.reach) {
+            // One piece of a creek that runs on into the next (`reach`): its
+            // own sides would stand as dark bars across the water, and the
+            // carved ground is the bed.
+        } else if (sheet) {
             // Top face is drawn by shoreSheet; emit a single-material open-top
             // box (1 draw call instead of 5 multi-material box groups), batched
             // spatially on large estates.
@@ -3162,7 +3168,10 @@
                 if (d0 === null) { run.push(null); continue; }
                 var reach = Math.max(0, Math.min(1, (DW.surNoise(px * 0.11 + side * 13, pz * 0.11 - side * 7) - 0.25) * 1.6));
                 var gravel = DW.surNoise(px * 0.07 - 21, pz * 0.07 + side * 5) > 0.58 && reach > 0.3;
-                var outs = [d0 - 0.25, d0 + 0.1 + reach * 0.5, d0 + 0.25 + reach * 1.2];
+                // The mud is a beach some metres wide on the long game; at
+                // life size that was a pale road along the creek.
+                var bw = scanned ? 0.22 : 1;
+                var outs = [d0 - 0.25 * bw, d0 + (0.1 + reach * 0.5) * bw, d0 + (0.25 + reach * 1.2) * bw];
                 var al = [0.25 + 0.6 * reach, 0.1 + 0.6 * reach, 0];
                 var c = gravel ? grit : mud, base = pos.length / 3;
                 for (j = 0; j < 3; j++) {
