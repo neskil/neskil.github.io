@@ -271,12 +271,27 @@ for an eighteen), the theme and `quality: 1`. `ground` is in
 - a height grid of at most 45,000 cells (1 unit, 5.5 m, apart on a small
   property, wider on a big one), with the relief scaled by the recipe's
   `exag`, greens and tees levelled, and mown ground graded to at most 0.2;
-- fairway discs packed into the mapped fairways, kept 1.8 units off the
-  water;
+- fairway discs filling the mapped fairways (`tools/fairway-discs.mjs`, which
+  Tyresö's baker uses too), kept 1.8 units off the water;
 - ellipses for the greens and bunkers, the same area as the mapped shapes;
 - pond lobes packed into the water outlines, and stream lines;
 - up to 1,800 trees;
 - the fence.
+
+**Smooth edges come with the builder** (the owner on Tyresö, v1.444.0: "can
+you make that standard … so we can reuse when mass producing new maps with
+laser data"). A course keeps its own theme and gets all of this for nothing:
+
+- the fairway feathered into the rough, for any `fairwayPaint` disc
+  (`render-grass.js → syncFairwayEdge`);
+- a mown collar round each green (`courses.js → greenCollar`). Do not bake one;
+- creeks that run unbroken at a level read off the scan (`creekLobes`,
+  `layLaserWater`, `levelLaserWater`, tuned in `CREEK`). Before, 60–90% of the
+  mapped creeks outside Tyresö lay dry, as each piece sank to its
+  neighbour's bed. A few steep or misplaced stretches still run dry.
+
+Clubs baked before `fairway-discs.mjs` keep their coarser outlines until their
+next bake.
 
 `courses.js → autoGround` builds it the way `tyresoGround` builds Tyresö,
 with nothing club-specific, so **a new club is a recipe and a data file,
@@ -777,9 +792,7 @@ and a 4.125 m grid interval. The baked grid has a level patch of radius
 estimates the interior from the surrounding heights. Remove that
 interpolation when a future bake preserves those samples.
 
-There are 246 fairway discs and 28 sand inlays. The baker packs each traced
-outline with as few discs as cover it, and lays an oval collar round each
-green. Neighbouring tees and
+There are 28 sand inlays. Neighbouring tees and
 greens are close at 7/13 and 15/16. Preserve the surveyed centres.
 Fit the pads and sand around them. Keep the red domes inside each tee’s
 mown radius when viewed from any hole. The stream runs in level reaches
@@ -788,10 +801,7 @@ the fairway into the creek. The bake smooths the narrow banks, then the course
 builder carves channels and checks each bank against its neighbours.
 Sample each pond centre against the rendered bed. Keep grass below the
 water and use 16-bit or wider inlay indices when cutting the rough.
-The creek is split into pieces that share a lobe, so it runs unbroken, and
-every piece of a reach lies at one level. Read that level off the scan before
-anything is carved: read afterwards, a piece takes its neighbour's bed for a
-bank and the water sinks to a thread. The brook's white water (FLOW) and wide
+The creek is laid by the shared helpers (section 8). The brook's white water (FLOW) and wide
 mud banks are drawn for a 5.5 times smaller world and turn a life-size creek
 milky, so both are off or narrowed on real holes.
 
