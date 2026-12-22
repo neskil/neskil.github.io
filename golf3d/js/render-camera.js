@@ -549,6 +549,29 @@
         return py;
     }
 
+    /* …and where lifting it would stand it on its head, the seat comes in
+       towards the ball instead. The Nave's tee is cut into the head wall of a
+       trench, and the seat behind it, lifted over the wall, looked straight
+       down at the ball with none of the hole in the picture (the owner, 2/10:
+       "Camera is broken"). The furthest seat along the same line that looks
+       down no steeper than SEAT_STEEP is taken, or failing that the least
+       steep one. */
+    var SEAT_STEEP = Math.tan(0.62), _seat = { x: 0, y: 0, z: 0 };
+    function worldSeat(hole, px, py, pz, bx, by, bz) {
+        var full = worldSight(hole, px, py, pz, bx, by, bz);
+        _seat.x = px; _seat.y = full; _seat.z = pz;
+        if (full <= py + 0.01) return _seat;
+        var back = Math.sqrt((px - bx) * (px - bx) + (pz - bz) * (pz - bz)), best = (full - by) / Math.max(back, 0.01);
+        // Never flatter than the seat was asked to be: a view the player tilted down stays down.
+        var most = Math.max(SEAT_STEEP, (py - by) / Math.max(back, 0.01));
+        for (var k = 0.9; k > 0.25 && best > most + 0.001; k -= 0.1) {
+            var x = bx + (px - bx) * k, y = by + (py - by) * k, z = bz + (pz - bz) * k;
+            var up = worldSight(hole, x, y, z, bx, by, bz), s = (up - by) / Math.max(back * k, 0.01);
+            if (s < best) { best = s; _seat.x = x; _seat.y = up; _seat.z = z; }
+        }
+        return _seat;
+    }
+
     function seatFor(hole, ball, out) {
         var c = R.cam;
         var yaw = (c.lock ? c.bearing : c.yaw) - c.view;
@@ -764,7 +787,8 @@
             // The ball has to be seen over a bank behind it: the line to it, not to the lead.
             py += easedLift(sightLift(hole, ball, ball.x, by, ball.z, px, py, pz));
             // …and never inside the world drawn round a sculpted hole, nor looking at the ball through it, where its own ground has run out (worldFloor).
-            py = worldSight(hole, px, py, pz, ball.x, by, ball.z);
+            var ws = worldSeat(hole, px, py, pz, ball.x, by, ball.z);
+            px = ws.x; py = ws.y; pz = ws.z;
             /* The backswing (`R.windup`, from game.js → setWindup). The owner, on
                the follow camera: "perhaps when you start the stroke you can start
                to align the camera with a better start position". Everything

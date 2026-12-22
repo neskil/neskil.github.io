@@ -988,7 +988,7 @@
             var w = half * (head ? Math.min(1, (1 - s) * 6 + 0.25) : 1);
             j = i * 6; k = i * 2;
             // Over the ball's track, not through it: at its middle the turf cut gaps in the line.
-            if (i >= roll) _trA.y += C.BALL_R * (R.look || 1);
+            if (R.tracerShort) _trA.y += C.BALL_R * (R.look || 1);
             pos[j] = _trA.x + _trT.x * w; pos[j + 1] = _trA.y + _trT.y * w; pos[j + 2] = _trA.z + _trT.z * w;
             pos[j + 3] = _trA.x - _trT.x * w; pos[j + 4] = _trA.y - _trT.y * w; pos[j + 5] = _trA.z - _trT.z * w;
             /* And it goes out near the lens: a flight that has passed over the
@@ -6375,6 +6375,22 @@
             });
             R.placeKeep = boxes.length > 8 ? [all] : boxes;
             R.placeSoftY = ghostHole ? -1e9 : maxPadY + 1.5;
+            /* …and ground well under the hole keeps its true distance, so
+               it covers the foot of a slab that stands in it. Pushed behind
+               like the rest, the seabed and the whirlpool never covered
+               anything of the hole, and a hole nothing touches looks as if
+               it slides over its world when the camera moves (the owner, of
+               Slack Water: "not grounded in the world … moves when you
+               change the camera"; of The Maelstrom: "like parallax"). Under
+               the lowest pad by more than a cup and any hollow in it, or
+               the ground would show inside the cup. */
+            var low = Infinity, dip = 0;
+            (hole.pads || []).forEach(function (p) {
+                if (p.inlay) return;
+                low = Math.min(low, (p.y || 0) + Math.min(0, (p.sx || 0) * (p.w || 0)) + Math.min(0, (p.sz || 0) * (p.d || 0)));
+                (p.bumps || []).forEach(function (b) { dip = Math.max(dip, -(b.a || 0)); });
+            });
+            R.placeLowY = ghostHole || place.drift || !isFinite(low) ? -1e9 : low - dip - G3.cupDepth(hole) - 0.1;
             /* Round the whole of a hole the world is set back a little
                (0.7 of a unit along the eye's line). A placed hole stands on
                the world's ground and a sculpted one's rough *is* that
@@ -6817,6 +6833,7 @@
             u.camWorld.value.copy(R.camera.matrixWorld);
             u.soft.value.set(R.placeSoft[0], R.placeSoft[1], R.placeSoft[2], R.placeSoft[3]);
             u.softY.value = R.placeSoftY !== undefined ? R.placeSoftY : -1e9;
+            u.lowY.value = R.placeLowY !== undefined ? R.placeLowY : -1e9;
             var D = R.placeDecals;
             u.decalOn.value = D ? 1 : 0;
             if (D && D.dirty) {
@@ -6915,7 +6932,7 @@
                 pA: { value: -1 }, pB: { value: -0.2 },
                 invProj: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() },
                 keep: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return new THREE.Vector4(); }) },
-                soft: { value: new THREE.Vector4() }, softY: { value: -1e9 }, pushNear: { value: 0 },
+                soft: { value: new THREE.Vector4() }, softY: { value: -1e9 }, lowY: { value: -1e9 }, pushNear: { value: 0 },
                 decalOn: { value: 0 },
                 decal: { value: [0, 1, 2, 3, 4, 5].map(function () { return new THREE.Vector4(); }) },
                 decalTint: { value: [0, 1, 2, 3, 4, 5].map(function () { return new THREE.Vector4(); }) },
@@ -6937,7 +6954,7 @@
             fragmentShader: [
                 'uniform sampler2D map, depthMap; uniform vec2 size, dSize;',
                 'uniform float shared, hasDepth;',
-                'uniform float wNear, wFar, scale, pA, pB, softY, pushNear;',
+                'uniform float wNear, wFar, scale, pA, pB, softY, lowY, pushNear;',
                 'uniform mat4 camWorld; uniform vec4 keep[8]; uniform vec4 soft;',
                 'uniform float gOn, gExp, gSat, gCon; uniform vec3 gTint, gLift;',
                 'uniform float decalOn; uniform vec4 decal[6]; uniform vec4 decalTint[6];',
@@ -7046,7 +7063,9 @@
                 '                }',
                 '            }',
                 '        }',
-                '        if (at.x > soft.x && at.x < soft.z && at.z > soft.y && at.z < soft.w) { if (at.y < softY) ours = true; z += 0.7; }',
+                '        if (at.x > soft.x && at.x < soft.z && at.z > soft.y && at.z < soft.w) { if (at.y < softY) ours = true; if (at.y > lowY) z += 0.7; }',
+                // Ground the hole stands on, not beside: at its own distance (setPlace, `placeLowY`).
+                '        if (at.y < lowY) ours = false;',
                 '        if (!ours) depth = clamp(0.5 * (pB - pA * z) / z + 0.5, 0.0, 0.9999995);',
                 '    }',
                 /* The paint, from the world's own colour. What makes a fairway

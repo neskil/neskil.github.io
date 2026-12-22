@@ -593,10 +593,10 @@ the camera every few seconds (`GLANCE`, bag.js).
   and an approach from over 60 m left inside 4 m gets a fist pump. **They answer
   at the next ball, not the old one**, which the camera leaves inside a second.
   Left waiting 13 seconds they find something to do.
-- **They come to the ball** (`arriving`, bag.js; the last six of `ACTS`): "some
+- **They come to the ball** (`arriving`, bag.js; `ACT.HERE`): "some
   cool subtle warp mechanics for the dude instead of him just popping up? Quick
   animation with some variance". Up out of the turf club first, out of the sky,
-  through a ring of sparks, wrung out of thin air, blown together out of dust or
+  sideways through a thin ring of light, wrung out of thin air, blown together out of dust or
   down a beam of light: one of the six at each place the ball comes to lie, never
   the same twice running, never for a look at the map and back, and never for a
   player whose machine asks for reduced motion. A swing cuts one short like any
@@ -604,7 +604,15 @@ the camera every few seconds (`GLANCE`, bag.js).
   golfer's own shader (`WARP_VS`, `WARP_FS`), which leaves out what has not come
   yet, and for `effects`, a second mesh on the same bones and in the same
   material, hidden the rest of the time. **So one more needs no new program, no
-  texture and no light**, and `shader-tests.html` counts the programs.
+  texture and no light**, and `shader-tests.html` counts the programs. **Keep
+  them quiet**: the ring was wide, burned and had a sunset in it, and was "a bit
+  weird ... something a bit more subtle". Small round motes in the golfer's own
+  colours, pale light, and nothing that flares.
+- **A short putt is walked after** (`ACTS.walk`, `moonwalk`, `ACT.WALK`): "don't
+  need to teleport on green if you just do a small put. Then you can moonwalk or
+  just walk normally". Up to 4 m they set off from where they stood for the last
+  shot (`AD.stood`); further than that is behind the camera, and they arrive like
+  anywhere else. Up to 3 m it is backwards three times in ten.
 - **Which one is drawn at random** (`ACT` in bag.js, a weight for each, never
   the same twice running). "He can also do weird stuff ... like falling over. Or
   exploding", then "just do random stuff, have 5 or more animations", the rarest
@@ -640,6 +648,9 @@ the camera every few seconds (`GLANCE`, bag.js).
   carries its colour and what it is made of (`STUFF`: gloss, skin, cloth, and
   how much of the sky the body hides from it, worked out once by `shaded`), and
   one Phong shader reads them. The folds are in the shape itself (`folded`).
+  **It is matte on purpose** ("it's a bit too glossy?"): `MATTE` turns every
+  gloss in `STUFF` and in an outfit down by the same share, cloth has a weave
+  and no shine (`gWoven`), and only the eyes keep a clear glint.
 - **The hair is one shell and a few locks** (`scalp`, `locks`; "perhaps improve
   the hair a bit"). The shell runs from the crown to a hairline with a ragged
   edge, thin wherever a hat goes, since **a hat is on a head with hair**: a lock
@@ -5870,6 +5881,14 @@ other geometry. Three things to know:
   saturation, contrast), so the grade laid over the whole frame returns it
   to what it was. Before, a world was graded twice and came out garish.
 
+**A placed hole has to touch its world** (v1.473.0). The world's ground
+inside a hole's plan is pushed behind it, so terrain never cuts a green. It
+used to be all of it, and then nothing ever covered the foot of a slab: Slack
+Water and The Maelstrom looked as if they slid over their worlds. Ground lower
+than the lowest pad by more than a cup (`render.js → placeLowY`) keeps its true
+depth. So a hole that should stand on something needs a `plinth` deep enough to
+reach it, and a `lift` that leaves the ground below that line.
+
 **The Nave is the third** (v1.155.0): a par four down the Kelp Cathedral's
 trench, which is a level floor between two banks — a half-pipe — to a green
 that is a shelf levelled into one bank (`bake-ground --flat`).
@@ -9276,7 +9295,10 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   and the green" made that 0.8 and 4.4 (they had meant the ball: `REAL_PLAYBACK`), and then of a 34 m lob over the flag:
   "a bit too slow. The camera is too slow to follow the ball and the turning
   rate is too slow". The waiting was the fault, so it no longer stands or
-  holds, and is round 2.1 s after the ball stops, not 5.1. Putts kept half of
+  holds. A 15 m chip "still takes too long" with the walk timed to the ball
+  stopping, so it now sets off `EARLY`, before the landing, and rides along
+  with the roll: there 0.3 s after a chip stops (it was 1 s), and round 1.4 s
+  after a lob over the flag does (it was 5.1). **Do not make it wait again.** Putts kept half of
   the slowing (`PUTT_TURN`); full shots are back where they were.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
