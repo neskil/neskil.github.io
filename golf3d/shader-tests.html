@@ -2503,6 +2503,44 @@
                     'lodSway=' + swayKeys + ' flora=' + worldSwayMeshes + ' bgFlags=' + (R.state.bgFlags ? R.state.bgFlags.length : 0) +
                     (swayErrs.length ? ' errs=' + swayErrs.join(' | ').slice(0, 200) : ''));
 
+                /* The shadow map glides with the ball (render.js followSun).
+                   It used to jump 22 units at a time, and Auto's rung decided
+                   which trees cast: both made shade pop mid-shot. */
+                var sunT = R.state.sun.target.position, sunWas = null, sunStep = 0, sunGone = 0;
+                var wGo = P.createWorld(sh0, sh0.tee, 0);
+                for (var gi = 0; gi < 40; gi++) {
+                    wGo.ball.x += (sh0.cup.x - sh0.tee.x) / 60;
+                    wGo.ball.z += (sh0.cup.z - sh0.tee.z) / 60;
+                    R.frame(1 / 30, wGo, null);
+                    if (sunWas) {
+                        var sd = Math.hypot(sunT.x - sunWas.x, sunT.z - sunWas.z);
+                        sunStep = Math.max(sunStep, sd); sunGone += sd;
+                    }
+                    sunWas = sunT.clone();
+                }
+                assert('the shadow map follows a ball down a real hole without a jump',
+                    sunGone > 12 && sunStep < 2.5, 'went ' + sunGone.toFixed(1) + ', longest step ' + sunStep.toFixed(2));
+                var qWas = R.quality;
+                R.setQuality('auto');
+                var cast = [0, 1, 3, 5].map(function (n) {
+                    R.setAutoStep(n);
+                    return pL.sC.count + '/' + bL.sC.count + '@' + R.state.sun.shadow.mapSize.x;
+                });
+                assert('Auto changing rung leaves every tree\'s shadow as it was',
+                    pL.sC.count > 0 && cast.every(function (c) { return c === cast[0]; }) &&
+                    !pL.c0a.castShadow && !pL.c1.castShadow, cast.join(' '));
+                var coarseWas = R.state.liveCoarse, cssW = R.state.cssW, cssH = R.state.cssH, dprWas = window.devicePixelRatio;
+                Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true });
+                R.setAutoStep(1);
+                function dprAt(w, h) { R.state.liveCoarse = true; R.state.cssW = w; R.state.cssH = h; return G3.draw.dprFor(); }
+                var padDpr = dprAt(1366, 1024), phoneDpr = dprAt(430, 932);
+                Object.defineProperty(window, 'devicePixelRatio', { value: dprWas, configurable: true });
+                R.state.liveCoarse = coarseWas; R.state.cssW = cssW; R.state.cssH = cssH;
+                R.setQuality(qWas);
+                assert('Auto caps an iPad\'s pixels and leaves a phone at its full 2',
+                    padDpr < 1.5 && padDpr > 1.2 && phoneDpr === 2, padDpr.toFixed(2) + ' / ' + phoneDpr);
+                drainErrors();
+
                 // Sveg 1, 16.5 m out. The rough used to lift both pitches
                 // to the same overhead view even when the player dragged.
                 var lie, bearing, lx, lz;
