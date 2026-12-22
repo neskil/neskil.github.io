@@ -74,7 +74,7 @@ them.
 | `js/scoring.js` | Scorecard arithmetic and the save file. |
 | `js/swing.js` | The swing gate (what a shot past a full swing costs), shot shapes, the arithmetic of the four swing styles and the strike grade. No DOM, no three.js. |
 | `js/school.js` | The range's swing school: the lessons, what passes one, and what to say while the marker moves. No DOM, no three.js. |
-| `js/monitor.js` | The range's launch monitor and coach: the numbers off one flight (ball speed, launch, spin, spin axis, height, hang time, land angle, carry, total, curve, side), the coach's lines about why it flew like that, the shots to practise with the drag that plays each, and the bag card. No DOM, no three.js. |
+| `js/monitor.js` | The launch monitor (the range, and ball stats on every long hole) and the range's coach: the numbers off one flight (ball speed, launch, spin, spin axis, height, hang time, land angle, carry, total, curve, side), the coach's lines about why it flew like that, the shots to practise with the drag that plays each, and the bag card. No DOM, no three.js. |
 | `js/audio.js` | Synthesised sound effects, the weather's sound bed, the mute and the tab-out — no audio files to ship. |
 | `js/music.js` | The house band: a smooth jazz quartet, synthesised a bar at a time. |
 | `js/themes.js` | What each course looks like: a palette per theme, and nothing else. |
@@ -1119,6 +1119,30 @@ shots", and then for it to be indoors. So the range is a simulator bay now:
 - It is folded to a one-line strip on a phone; tap for the rest. While it is
   open the stroke card stands down (`.stage.lm-open`): it sat on the panel. With the
   swing school up as well (the dev meter) it moves to the right-hand side.
+
+### Ball stats, out on the course
+
+The owner (2026-12-22), of the carry-and-total tag that rode on the ball: "a
+bit weird as it [twitches] as the ball is rolling". So the tag is gone, and
+the launch monitor's twelve numbers are on every long hole instead (game.js →
+"ball stats", numbers from monitor.js):
+
+- **The plate** (`#shot-stats`), at the left edge under the bars, never moves
+  with the ball. It is the button, with the pinned figures under it: a column,
+  so it grows down the empty side and leaves the flag clear. They come up at
+  the first touchdown and stay until the next strike. Total and side
+  (`AT_REST`) are a dash until the ball stops and are written once. Nothing on
+  the course may count along with a rolling ball.
+- **The panel** (`#stats-pad`), from the plate or ☰ → Settings & help: every
+  number, the flight from the side (height drawn twice over), and a tick on
+  each number that pins it. Carry and total by default, at most
+  `PIN_MAX`: three on a phone, six from 700 by 560 px up, where the plate and
+  the panel are bigger too. A list pinned on a bigger screen is cut, not lost,
+  on a small one until it is changed there.
+- **To add a number**, add it to `monitor.js → tiles()`. The panel, the pins
+  and the range all read that list.
+- Not for a putt, the caddie or the demo. On the range the monitor's own panel
+  stands in for the plate. Ball speed and spin are dressed, as on the range.
 
 ### The picker
 
