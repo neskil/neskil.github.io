@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.451.0';
+G3.VERSION = '1.452.1';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1457,6 +1457,10 @@ G3.CONFIG = {
     FLY_KEY: 'loftLinks.flyover',
     // The golfer on the real courses: '0' is off, anything else is on (game.js `toggleGolfer`).
     GOLFER_KEY: 'loftLinks.golfer',
+    /* Which of the two golfers: the order this device dealt them in, 'mf' or
+       'fm' (type A, then type B), and the one picked, as 'fm:B'. Nothing after
+       the colon is a player who has not been asked (game.js `askGolfer`). */
+    GOLFER_TYPE_KEY: 'loftLinks.golferType',
     /* Green slope/incline lines: on by default so players can read breaks on
        greens, remembered in localStorage when toggled off ('0') or on ('1'). */
     GRID_KEY: 'loftLinks.greenGrid',

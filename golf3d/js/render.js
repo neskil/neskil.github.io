@@ -8243,6 +8243,39 @@
                canvas) before the browser composites, so the live preview never
                shows it. The caller puts the live preview back afterwards
                (setStyle / setClub / setBag, resize, tick). */
+            /* Somebody head to foot, for choosing between the two of them
+               (game.js → drawGolferPick). The live preview is put back as in
+               `snapshot`. */
+            portrait: function (f, body, out) {
+                var ctx = out && out.getContext('2d');
+                if (!ctx) return false;
+                var was = { subject: subject, outfit: outfit, asp: cam.aspect, x: gear.rotation.x };
+                outfit = f || null;
+                if (!framePerson()) { outfit = was.outfit; return false; }
+                person.wear(outfit, body);
+                person.tick(0.016);
+                showSubject('golfer');
+                fit.k *= 0.95;
+                fit.drop = 0.03;
+                gl.setPixelRatio(1);
+                gl.setSize(out.width, out.height, false);
+                cam.aspect = out.width / out.height;
+                aimGear(cam.aspect);
+                cam.updateProjectionMatrix();
+                // Far enough round to see what is behind the head as well as the face.
+                spin.rotation.set(0, 0.72, 0);
+                gear.rotation.x = 0;
+                gl.render(sc, cam);
+                ctx.clearRect(0, 0, out.width, out.height);
+                ctx.drawImage(canvas, 0, 0, out.width, out.height);
+                outfit = was.outfit;
+                person.wear(outfit);
+                showSubject(was.subject);
+                gear.rotation.x = was.x;
+                cam.aspect = was.asp;
+                sized = true;
+                return true;
+            },
             snapshot: function (id, out, rot) {
                 var ctx = out && out.getContext('2d');
                 if (!ctx) return false;

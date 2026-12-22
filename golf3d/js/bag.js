@@ -5479,7 +5479,7 @@
         AD.slot = new THREE.Group();
         AD.root.add(AD.sh);
         AD.sh.add(AD.slot);
-        AD.man = G3.golfer.build(_outfit);
+        AD.man = G3.golfer.build(_outfit, _body);
         AD.root.add(AD.man.root);
         _held.pos = v3(0, 0, 0); _held.quat = new THREE.Quaternion();
         _stance = { turn: 0, plane: 0, putt: false, grip: v3(0, 0, 0), shaft: null, axis: null, eye: v3(0, 0, 0),
@@ -5763,10 +5763,18 @@
     }
 
     /* The Pro Shop's outfit (balls.js → OUTFITS), on the golfer at the ball. */
-    var _outfit = null;
+    var _outfit = null, _body = 'm';
     function setOutfit(fit) {
         _outfit = fit || null;
-        if (AD.man) G3.golfer.dress(AD.man, _outfit);
+        if (AD.man) G3.golfer.dress(AD.man, _outfit, _body);
+    }
+    // Which of the two of them it is (golfer.js → BODIES); true if that is a change.
+    function setBody(body) {
+        var was = _body;
+        _body = body === 'f' ? 'f' : 'm';
+        if (was === _body) return false;
+        setOutfit(_outfit);
+        return true;
     }
 
     /* ── the shop's showcase ────────────────────────────────────────────
@@ -5843,14 +5851,14 @@
 
     /* The golfer, for the Outfits shelf: another of the same person, facing
        +z, holding their glove on the hand the player's own golfer does. */
-    function showGolfer(fit) {
-        var man = G3.golfer.build(fit), holder = new THREE.Group();
+    function showGolfer(fit, body) {
+        var man = G3.golfer.build(fit, body || _body), holder = new THREE.Group();
         man.root.rotation.y = Math.PI;
         man.mesh.castShadow = false;
         holder.add(man.root);
         return {
             group: holder,
-            wear: function (f) { G3.golfer.dress(man, f); },
+            wear: function (f, b) { G3.golfer.dress(man, f, b || _body); },
             tick: function (dt) {
                 man.root.scale.x = lefty ? 1 : -1;
                 G3.golfer.idle(man, dt);
@@ -5872,6 +5880,7 @@
     G3.bag = {
         setSkin: setSkin,
         setOutfit: setOutfit,
+        setBody: setBody,
         showClub: showClub,
         showBag: showBag,
         showGolfer: showGolfer,
