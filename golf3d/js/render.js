@@ -7278,9 +7278,47 @@
         R.markCupHalo.material.opacity = 0.36 * R.lift * (1.44 - pulse);
     }
 
+    /* A hole's trick shot, drawn (Hoodoo Bend, swing.js `trickPath`): its
+       flight struck clean, from the ball to where it comes down, as a trail
+       of brass beads, one trail for each way round there is. The aim line
+       can only draw a straight ball, since a bend is in the swipe and not in
+       the aim. Up while the ball lies where the shot is played from; made on
+       the hole's first frame, so nothing is compiled later. */
+    var TRICK_MAX = 120, TRICK_GAP = 0.95, _tk = new THREE.Matrix4();
+    function stepTrick(world, aim) {
+        var hole = world && world.hole, T = R.trick;
+        if (!hole || !hole.trick) { if (T) T.mesh.visible = false; return; }
+        if (!T || T.group !== R.holeGroup) {
+            T = R.trick = { group: R.holeGroup, x: NaN, z: NaN, mesh: new THREE.InstancedMesh(
+                new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xff9f1c, fog: false, toneMapped: false }), TRICK_MAX) };
+            T.mesh.frustumCulled = false;
+            T.mesh.count = 0;
+            R.holeGroup.add(T.mesh);
+        }
+        var b = world.ball, SW = G3.swing;
+        T.mesh.visible = !world.moving && !world.sunk && !!(aim && aim.show !== false) && !!SW;
+        if (!T.mesh.visible || (T.x === b.x && T.z === b.z)) return;
+        T.x = b.x; T.z = b.z;
+        var leg = SW.trickLeg(hole, b), n = 0;
+        ((leg && leg.shapes) || []).forEach(function (name) {
+            var best = SW.trickPath(hole, b, leg, name), pts = best ? best.pts : [], i, d = 0, next = 1.6, all = 0, s;
+            for (i = 1; i < pts.length; i++) {
+                d = Math.sqrt(Math.pow(pts[i].x - pts[i - 1].x, 2) + Math.pow(pts[i].y - pts[i - 1].y, 2) + Math.pow(pts[i].z - pts[i - 1].z, 2));
+                all += d;
+                if (all < next || n >= TRICK_MAX) continue;
+                next += TRICK_GAP;
+                s = 0.05 + all * 0.0042;        // grown with the distance, so the far end still reads
+                T.mesh.setMatrixAt(n++, _tk.makeScale(s, s, s).setPosition(pts[i].x, pts[i].y, pts[i].z));
+            }
+        });
+        T.mesh.count = n;
+        T.mesh.instanceMatrix.needsUpdate = true;
+    }
+
     function frame(dt, world, aim) {
         if (!R.ready || !R.holeGroup) return;
         R.clock += dt;
+        stepTrick(world, aim);
         R.frameNo = (R.frameNo || 0) + 1;     // worldFloor asks the world one new cell a frame
         if (aim && aim.club) R.aimClub = aim.club;
 
