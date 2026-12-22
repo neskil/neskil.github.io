@@ -6109,6 +6109,29 @@ one throttle:
   rather than 6. `backdrop.stats()` reports the world renderer's geometries,
   textures and programs, for a driver watching memory across a tour.
 
+### The paper card
+
+A finished hole and a finished round are written on a club's scorecard: paper,
+printer's ink, and the scores pencilled in (`.paper` in style.css). The owner
+picked it from three mock-ups (2026-12-22) and drew its limits: "Not everything
+need to be in that style 100%", the top row stays see-through "so you can see
+the beautiful landscape", and "the scorecard it self was great all in". So:
+
+- **All in**: the hole's card (`#hole-score` in the banner, `drawHoleScore`) and
+  the round's (`#scorecard`). A score is ringed under par and boxed over it,
+  twice for two or more (`scoreMark`). The hole's card shows the nine it is in.
+- **A light touch**: the stroke card has the paper and one pencilled word, the
+  grade. Its bars are solid, thick, framed at full length and start in one
+  column, because the mock-up's pencil strokes were "a bit hard to read".
+- **Not at all**: anything over the course while you aim.
+
+`cardKind` puts the kind of game on the card as `data-card`, and each prints its
+own: green ink for real clubs, blue for the long game, a yellow ticket for mini
+golf, chalk on a night card for the Multiverse. A new colour goes in those four
+blocks of variables, never at the site it is used. The two faces (Covered By
+Your Grace, Oleo Script) load with the others; the pencil has no å, ä or ö, so
+course names are always in the printed one.
+
 ### The victory lap
 
 Once a ball drops the seat behind it has nothing left to show, so the camera
