@@ -59,8 +59,8 @@ point at them.
   where both sides changed the same behaviour, or a change reaching outside
   `golf3d/`.
 - **Before committing**, run the relevant checks in [Verification](#verification)
-  and inspect visual changes in a real browser. Run the complete suite on
-  the merged result before pushing, as described in the root ship loop.
+  within the [local testing budget](../.agents/AGENTS.md#testing--verification).
+  Inspect visual changes at phone width. Leave full coverage to GitHub Actions.
 - **Bump the version on every commit that ships a user-visible change** —
   patch for fixes, minor for features: `node tools/bump-version.mjs golf3d`
   (or `… golf3d minor`) from the repo root. Skip only for docs/comment-only or
@@ -109,15 +109,16 @@ It does not render or cover every rule. Always include known edge cases.
 | --- | --- |
 | One hole or course | Name the changed holes. Include neighbours on shared terrain. Use the targeted visual and design tools below. |
 | Style rules | Sample the affected styles. Mini includes Classic and Adventure. Real courses also use Long logic, so check both `long real` for shared Long changes. `worlds` covers authored portals. Check generated Endless or Forge content separately when affected. |
-| Shared bot, physics, course builders or uncertain scope | Sample all four styles, then run `node tools/run-tests.mjs golf3d/tests.html` for full logic coverage. |
-| Renderer, shaders or visuals | Inspect the affected views. For shared rendering changes run `node tools/run-tests.mjs golf3d/shader-tests.html`. |
+| Shared bot, physics, course builders or uncertain scope | Sample affected styles and edge cases with `check-holes.mjs`. CI runs the full bot and physics suite. |
+| Renderer, shaders or visuals | Inspect the affected views. Leave the slow shader suite to CI. |
 | Page markup or CSS | Run `node tools/run-tests.mjs golf3d/ui-tests.html` and inspect the affected controls at phone width. |
 
 ### Full verification
 
-`node tools/run-tests.mjs golf3d` runs all three suites. Keep the full
-pre-push checks in the root ship loop and CI. A sample only proves the
-listed cases. Report any failures, skips or timeouts explicitly.
+CI runs all three suites. For a specific CI failure, filter to its harness
+(e.g. `node tools/run-tests.mjs golf3d/shader-tests.html`). Reserve
+`node tools/run-tests.mjs golf3d` for an explicitly requested full golf run.
+Report failures, skips and timeouts explicitly.
 
 For manual checks start a local server. The UI suite fetches `index.html` over HTTP.
 

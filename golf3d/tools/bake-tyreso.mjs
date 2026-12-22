@@ -105,12 +105,16 @@ const SURVEY_HOLES = HOLES.map(h => ({ ...h, tee: TRACE.tees[h.n],
 const SURVEY_BUNKERS = TRACE.bunkers, WATER_STREAMS = TRACE.streams;
 const WATER_PONDS = TRACE.ponds, FOOTBRIDGES = TRACE.bridges;
 
-// 70 kV ÄL82 S2 steel lattice pylons (exact OSM/aerial vertices)
+// 70 kV ÄL82 S2 towers [N, E, arm height in m], read off the laser scan: the
+// middle of each crossarm. OSM has the line but misses the tower east of Hole 1.
 const PYLONS = [
-    [6572673, 684033],
-    [6572551, 684150], // right behind Hole 5 / beside Hole 6 (visible in user photo!)
-    [6572440, 684676], // driving range south-east edge
-    [6572299, 684834]
+    [6572822, 683902, 30],
+    [6572675, 684034, 30.2],
+    [6572544, 684155, 29.4],
+    [6572485, 684437, 31],
+    [6572436, 684675, 28.6],
+    [6572301, 684835, 26],
+    [6572214, 684934, 25]
 ];
 
 // ---- Load stitched binary model ---------------------------------------------
@@ -236,7 +240,7 @@ const GAME_BRIDGES = FOOTBRIDGES.map(([N, E, yaw]) => {
     const [x, z] = toGame(N, E);
     return [r2(x), r2(z), yaw];
 });
-const GAME_PYLONS = PYLONS.map(([N, E]) => toGame(N, E).map(r2));
+const GAME_PYLONS = PYLONS.map(([N, E, h]) => [...toGame(N, E), h / LONG_M].map(r2));
 
 function distToSeg(px, pz, x1, z1, x2, z2) {
     const dx = x2 - x1, dz = z2 - z1, l2 = dx * dx + dz * dz || 1;

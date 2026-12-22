@@ -1639,12 +1639,42 @@
             scale: o.scale || 1,
             variant: o.variant || 0,
             long: o.long, check: o.check, blue: o.blue,
-            h: o.h, to: o.to, armYaw: o.armYaw, tiers: o.tiers,
+            h: o.h, to: o.to, arm: o.arm, span: o.span, tiers: o.tiers,
             // The arcade's dressings carry a little more: a skyline's length
             // and a marquee's words (render.addDecor).
             w: o.w || 0,
             text: o.text || ''
         };
+    }
+
+    /* A power line: one pole per [x, z, h], each carrying the wires to the
+       next. A pole's crossarm splits the angle of the bend it stands in, and
+       the wires need the next pole's arm and height to land on it, so each
+       pole is told both (render-props.js → 'pylon'). */
+    function powerLine(poles, span) {
+        function dir(i) { return Math.atan2(poles[i + 1][0] - poles[i][0], poles[i + 1][1] - poles[i][1]); }
+        var last = poles.length - 1;
+        var arms = poles.map(function (p, i) {
+            if (i === 0) return dir(0);
+            if (i === last) return dir(last - 1);
+            var a = dir(i - 1), b = dir(i);
+            return Math.atan2(Math.sin(a) + Math.sin(b), Math.cos(a) + Math.cos(b));
+        });
+        return poles.map(function (p, i) {
+            var n = poles[i + 1];
+            return decor('pylon', p[0], p[1], {
+                h: p[2], arm: arms[i], span: span,
+                to: n && { x: n[0], z: n[1], h: n[2], arm: arms[i + 1] }
+            });
+        });
+    }
+    // The laser's canopy has a "tree" where a pole stands.
+    function clearPoles(trees, poles) {
+        return trees.filter(function (t) {
+            return !poles.some(function (p) {
+                return Math.hypot(t.x + t.w / 2 - p.x, t.z + t.d / 2 - p.z) < 0.9;
+            });
+        });
     }
 
     function buoy(x, z, y, opts) { return decor('buoy', x, z, y, opts); }
@@ -11309,13 +11339,6 @@
                 // Hole 1 "SIGNAL KNAPP" bell post & Green 1 back-left timber sleeper lip.
                 decor('bellpost', 42.53, -6.06, { yaw: 0.29 }),
                 decor('sleeper', 56.01, -5.31, { yaw: 0.13, w: 1.45, tiers: 3 }),
-                // Double H-frame wooden power-line pylons & wires along the cleared strip
-                // behind Green 2, across Hole 3's drop, and past Tee 5.
-                decor('pylon', 72.22, 17.97, { yaw: 0, h: 2.85, to: [-2.52, 5.29] }),
-                decor('pylon', 69.7, 23.26, { yaw: 0, h: 2.85, to: [-3.41, 8.31] }),
-                decor('pylon', 66.29, 31.57, { yaw: 0, h: 2.75, to: [-1.81, 13.15] }),
-                decor('pylon', 64.48, 44.72, { yaw: 0, h: 2.75, to: [-0.45, 13.70] }),
-                decor('pylon', 64.03, 58.42, { yaw: 0, h: 2.75, armYaw: 0.02 }),
                 // 150 m yellow/black distance posts + blue numbered tee signs. The
                 // 100 m post in the middle of 2's fairway is gone (owner, 2026-12-15).
                 decor('svegpost', 29.13, -5.46, { variant: 2 }),
@@ -11333,7 +11356,14 @@
                 decor('svegpost', 42.15, 76.54, { yaw: -3.1, variant: 3 }),
                 decor('svegpost', 16.25, 33.12, { yaw: -0.02, variant: 3 }),
                 decor('svegpost', 17.62, 75.81, { yaw: -2.92, variant: 3 })
-            ],
+            // The power line, behind Green 2, past Tees 3 and 5 and on down the
+            // cleared strip: poles and wire heights off the laser scan
+            // (REAL-COURSES.md → "Power lines").
+            ].concat(powerLine([
+                [68.2, -35.5, 2.4], [69.7, -19.5, 2.3], [71.2, -3.2, 2.05], [72.6, 15.7, 2.95],
+                [69.4, 24.6, 1.95], [64.1, 41.9, 1.95], [58.7, 59.4, 1.7], [53.3, 76.8, 1.5],
+                [48.15, 93.8, 1.5], [42.8, 111.4, 1.5], [37, 130.5, 1.5]
+            ])),
             // Invisible OB (estate.noStakes): farmland left of Hole 1, private
             // property left of Hole 2, and the far outer perimeter of the estate
             // — all woodland between holes 3–9 stays playable (owner, 2026-12-14).
@@ -11646,7 +11676,7 @@
                 trees.push(tree(t[0], t[1], opt));
             });
         }
-        trees = clearLaserGreens(trees, inlays);
+        trees = clearPoles(clearLaserGreens(trees, inlays), S.decor.filter(function (d) { return d.kind === 'pylon'; }));
         seatLaserTurf(ground, all, H);
         laserBanks(all, water);
         var padRows = laserCells(all, 0.01);
@@ -11934,13 +11964,9 @@
             });
         }
         if (TG && TG.pylons) {
-            TG.pylons.forEach(function (py, pi) {
-                var nxt = TG.pylons[pi + 1];
-                var opts = nxt
-                    ? { yaw: 0, h: 3.6, to: [nxt[0] - py[0], nxt[1] - py[1]] }
-                    : { yaw: 0, h: 3.6, armYaw: 0.45 };
-                estateDecor.push(decor('pylon', py[0], py[1], opts));
-            });
+            var tyPoles = powerLine(TG.pylons, 1);
+            estateDecor = estateDecor.concat(tyPoles);
+            trees = clearPoles(trees, tyPoles);
         }
 
         trees = clearLaserGreens(trees, inlays);

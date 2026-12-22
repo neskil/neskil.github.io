@@ -3752,6 +3752,7 @@
 
         addFlagCloth(swivel, hole, themeName);
         R.pinShake = 0;
+        R.findOn = false; R.findK = 1; R.findT = R.findAmp = 0;
     }
 
     /* The cloth itself (flag.js): a printed sheet per course, simulated on a
@@ -5307,11 +5308,18 @@
                 var tinyProp = decItem.kind === 'svegpost' || decItem.kind === 'bale' ||
                     decItem.kind === 'bellpost' || decItem.kind === 'sleeper';
                 var decR = decItem.kind === 'turbine' ? (decItem.h || 8) + (decItem.w || 4) :
-                    decItem.kind === 'pylon' ? 18 : decItem.kind === 'farmhouse' ? 10 :
+                    decItem.kind === 'pylon' ? 6 : decItem.kind === 'farmhouse' ? 10 :
                     decItem.kind === 'footbridge' ? 6 : decItem.kind === 'hedge' ? (decItem.w || 6) : 3.5;
                 var decY = decItem.y !== undefined ? decItem.y : 1;
+                var decX = decItem.x, decZ = decItem.z;
+                if (decItem.kind === 'pylon' && decItem.to) {
+                    // The wires go with the pole they start at, so the pair is
+                    // culled as the whole span or they vanish behind the camera.
+                    decX = (decItem.x + decItem.to.x) / 2; decZ = (decItem.z + decItem.to.z) / 2;
+                    decR = Math.hypot(decItem.to.x - decItem.x, decItem.to.z - decItem.z) / 2 + 6;
+                }
                 for (var di = n0; di < g.children.length; di++) {
-                    registerCull(g.children[di], decItem.x, decY + 1.5, decItem.z, decR, {
+                    registerCull(g.children[di], decX, decY + 1.5, decZ, decR, {
                         shadow: true, maxDist: tinyProp ? 95 : 0
                     });
                 }
@@ -7726,9 +7734,42 @@
         return FLAG_H * sc * hPx / (2 * d * Math.tan((R.camera.fov || 50) * Math.PI / 360));
     }
 
+    /* The flag made plain for a player who has stopped (game.js → finding
+       the flag). The cloth grows until it is FIND_PX tall on the screen, up
+       to FIND_MAX times its size, on a pole that grows less, and the pole
+       rocks for FIND_SHAKE seconds of every FIND_EVERY. The parts are scaled
+       rather than the pin, whose weighted foot would come out of the cup. */
+    var FIND_PX = 26, FIND_MAX = 6, FIND_POLE = 0.35, FIND_SHAKE = 1.5, FIND_EVERY = 3;
+    function findFlag(on, shake) {
+        R.findOn = !!on;
+        R.findShake = !!shake;
+        if (on) R.findT = 0;
+    }
+    function tickFind(dt) {
+        if (!R.findOn && R.findK === 1 && !R.findAmp) return;
+        var want = R.findOn ? Math.max(1, Math.min(FIND_MAX, FIND_PX * R.findK / Math.max(0.1, flagPixels()))) : 1;
+        R.findK += (want - R.findK) * (1 - Math.exp(-dt * 6));
+        if (!R.findOn && R.findK < 1.01) R.findK = 1;
+        var pole = 1 + (R.findK - 1) * FIND_POLE, H = R.flagPole.geometry.parameters.height;
+        R.flagPole.scale.setScalar(pole);
+        R.flagPole.position.y = H / 2 * pole;
+        R.flagSwivel.position.y = H * pole - 0.10;
+        R.flagSwivel.scale.setScalar((G3.realHole(R.hole) ? C.REAL_M.FLAG : 1) * R.findK);
+        R.pin.userData.top = H * pole;
+        if (R.pinShake > 0) { R.findAmp = 0; return; }
+        // A press mid-shake lets the pole come to rest rather than stop leaning.
+        R.findAmp = R.findOn && R.findShake ? 1 : Math.max(0, R.findAmp - dt * 5);
+        R.findT += dt;
+        var u = R.findT % FIND_EVERY / FIND_SHAKE;
+        var q = u < 1 ? Math.sin(u * Math.PI) * R.findAmp : 0;
+        R.pin.rotation.z = Math.sin(R.findT * 17) * 0.13 * q;
+        R.pin.rotation.x = -R.pinLean + Math.sin(R.findT * 13 + 1.2) * 0.05 * q;
+    }
+
     function flapFlag(dt, wind) {
         if (!R.flagCloth || !R.flagSwivel) return;
         var t = R.clock;
+        tickFind(dt);
 
         if (R.pinShake > 0) {
             R.pinShake = Math.max(0, R.pinShake - dt * 2.6);
@@ -8297,6 +8338,7 @@
         discLift: DW.discLift,
         grassHeight: function (kind) { return DW.SHELL_HEIGHT[kind] || 0; },
         pinScreen: pinScreen,
+        findFlag: findFlag,
         // Which way the lens looks over the ground, as an aim yaw.
         viewYaw: function () { var e = R.camera.matrixWorld.elements; return Math.atan2(-e[8], -e[10]); },
         screenAt: screenAt,
@@ -8357,6 +8399,9 @@
         replayDrop: DW.replayDrop,
         replaying: DW.replaying,
         cycleView: DW.cycleView,
+        setSeat: DW.setSeat,
+        setMapRect: DW.setMapRect,
+        groundAt: DW.groundAt,
         viewLabel: DW.viewLabel,
         enterFlight: DW.enterFlight,
         exitFlight: DW.exitFlight,
