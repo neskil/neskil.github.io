@@ -5874,7 +5874,8 @@
     function toggleMap(force) {
         if (!state || !state.world || demo) return;
         var want = typeof force === 'boolean' ? force : !mapUp();
-        if (want === mapUp()) return;
+        // Pressed again on the map, it goes back to the whole hole.
+        if (want === mapUp()) { if (want) resetMap(); return; }
         if (want) { skipFly(); hideHoleCard(); }
         leaveFlight();
         look = null;
@@ -5883,7 +5884,14 @@
         if (want) frameMap();
         R.setSeat(want ? 'over' : 'follow');
         syncSeat();
-        if (want && !mapSaid) { mapSaid = true; toast('Tap or drag on the map to aim'); }
+        if (want && !mapSaid) { mapSaid = true; toast('Tap or drag to aim. Two fingers move and zoom the map'); }
+    }
+
+    function resetMap() { R.mapReset(); syncZoom(); }
+    // Two fingers on the map: what was under them stays under them.
+    function mapPinch(was, now, ratio) {
+        R.mapMove(ndcX(was), ndcY(was), ndcX(now), ndcY(now), ratio);
+        syncZoom();
     }
 
     /* The room between the bars, handed to the camera. Read off the page only
@@ -5975,9 +5983,10 @@
         }
         var gone = !!w.sunk || (!!w.warping && P.warpPhase(w.warping).phase === 'dark');
         var key = [at, b.y.toFixed(2), aim, gone, state.aim.yaw.toFixed(4), mapReach.toFixed(2),
-            cp.x.toFixed(2), cp.y.toFixed(2), cp.z.toFixed(2), R.state.camera.aspect.toFixed(3), R.state.cssW].join();
+            pinTagOn && pinTag.tx, pinTagOn && pinTag.ty, cp.x.toFixed(2), cp.y.toFixed(2), cp.z.toFixed(2), R.state.camera.aspect.toFixed(3), R.state.cssW].join();
         if (key === mapInkKey) return;
         mapInkKey = key;
+        syncZoom();
         drawMapInk(ink, w.hole, b, aim, gone);
     }
 
@@ -6009,10 +6018,22 @@
             twice(colour, 1.8, function () { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); });
             g.setLineDash([]);
         }
-        function tag(x, y, text) {
+        /* The words keep off each other and off the flag's own tag: each is
+           given its places in order of liking, and one with nowhere to go is
+           left out unless it `must` be read. */
+        var taken = pinTagOn && pinTag.w ? [[pinTag.tx, pinTag.ty, pinTag.w, pinTag.h]] : [];
+        function tag(places, text, must) {
             g.font = '600 12px "Barlow Semi Condensed", system-ui, sans-serif';
             var tw = g.measureText(text).width + 12, th = 19;
-            var lx = Math.max(4, Math.min(W - tw - 4, x - tw / 2)), ly = Math.max(4, Math.min(H - th - 4, y - th / 2));
+            function put(q) { return [Math.max(4, Math.min(W - tw - 4, q[0] - tw / 2)), Math.max(4, Math.min(H - th - 4, q[1] - th / 2)), tw, th]; }
+            var spot = places.map(put).filter(function (s) {
+                return s[1] > barsFoot(s[0], s[0] + tw, H) && !taken.some(function (o) {
+                    return s[0] < o[0] + o[2] + 4 && s[0] + tw > o[0] - 4 && s[1] < o[1] + o[3] + 5 && s[1] + th > o[1] - 5;
+                });
+            })[0] || (must ? put(places[0]) : null);
+            if (!spot) return;
+            taken.push(spot);
+            var lx = spot[0], ly = spot[1];
             g.fillStyle = 'rgba(24,27,19,0.9)'; g.strokeStyle = 'rgba(201,163,82,0.7)'; g.lineWidth = 1;
             g.beginPath();
             if (g.roundRect) g.roundRect(lx, ly, tw, th, 3); else g.rect(lx, ly, tw, th);
@@ -6043,15 +6064,17 @@
             if (long) leg(ball, at, '#e8cf7e');
             if (left > t.d * 0.06 && Math.hypot(cup.x - at.x, cup.y - at.y) > 34) {
                 leg(at, cup, 'rgba(244,241,230,0.85)', [5, 5]);
-                if (Math.hypot(cup.x - at.x, cup.y - at.y) > 130) {
-                    tag((at.x + cup.x) / 2, (at.y + cup.y) / 2, mapMetres(left, hole) + ' left');
-                }
             }
             twice('#e8cf7e', 2, function () { g.beginPath(); g.arc(at.x, at.y, 11, 0, 6.283); });
             g.fillStyle = '#e8cf7e';
             g.beginPath(); g.arc(at.x, at.y, 2.4, 0, 6.283); g.fill();
             var word = lieWord(hole, t.x, t.z);
-            tag(at.x, at.y + 26, mapMetres(t.d, hole) + (word ? ' · ' + word : ''));
+            tag([[at.x, at.y + 26], [at.x, at.y - 26]], mapMetres(t.d, hole) + (word ? ' · ' + word : ''), true);
+            if (left > t.d * 0.06 && Math.hypot(cup.x - at.x, cup.y - at.y) > 90) {
+                tag([0.5, 0.4, 0.6, 0.3, 0.7].map(function (f) {
+                    return [at.x + (cup.x - at.x) * f, at.y + (cup.y - at.y) * f];
+                }), mapMetres(left, hole) + ' left');
+            }
         }
         // The ball, at a size that can be found from up here.
         if (long) {
@@ -7027,6 +7050,7 @@
     var pinchIds = null;     // the two the pinch is measuring, so lifting a
                              // third finger cannot swap the pair under it
     var pinchDist = 0;       // their spread at the last sample; 0 = unseeded
+    var pinchMid = null;     // …and the point between them, for the map
     var pinching = false;    // a pinch owns the input until the glass clears
 
     /* ── keeping the ledger honest ──────────────────────────────────────────
@@ -7072,12 +7096,18 @@
         return Math.hypot(a.x - b.x, a.y - b.y);
     }
 
+    function pinchMiddle() {
+        var a = pinchIds && pointers[pinchIds[0]], b = pinchIds && pointers[pinchIds[1]];
+        return a && b ? { clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 } : null;
+    }
+
     // Pick the pair to measure and reseed the spread, so the first move after
     // a change of fingers is a delta of zero rather than a lurch.
     function seedPinch() {
         var k = Object.keys(pointers);
         pinchIds = k.length >= 2 ? [k[0], k[1]] : null;
         pinchDist = pinchSpread();
+        pinchMid = pinchMiddle();
     }
 
     // Pointer position as three.js wants it: -1..1 with y up.
@@ -7214,8 +7244,11 @@
 
         if (pinching) {
             var d = pinchSpread();
-            if (pinchDist > 0 && d > 0) zoom((pinchDist - d) * 0.02);
+            var mid = pinchMiddle();
+            if (mapUp()) { if (mid && pinchMid && pinchDist > 0 && d > 0) mapPinch(pinchMid, mid, d / pinchDist); }
+            else if (pinchDist > 0 && d > 0) zoom((pinchDist - d) * 0.02);
             pinchDist = d;
+            pinchMid = mid;
             return;
         }
 
@@ -7562,6 +7595,7 @@
     function zoomNear() { return realPutt() ? ZOOM_NEAR_PUTT : ZOOM_NEAR; }
     function zoom(delta) {
         hintDid('zoom');
+        if (mapUp()) { R.mapMove(0, 0, 0, 0, Math.exp(-delta * 0.2)); syncZoom(); return; }
         setZoom(R.cam.dist + delta);
     }
     function setZoom(d) {
@@ -7575,7 +7609,7 @@
     function syncZoom() {
         var k = $('zoom-knob');
         if (!k) return;
-        var f = (ZOOM_FAR - R.cam.dist) / (ZOOM_FAR - zoomNear());
+        var f = mapUp() ? Math.max(0, Math.min(1, R.mapZoomed().at)) : (ZOOM_FAR - R.cam.dist) / (ZOOM_FAR - zoomNear());
         k.style.left = (f * 100) + '%';
         $('zoom-track').setAttribute('aria-valuenow', String(Math.round(f * 100)));
     }
@@ -7584,6 +7618,12 @@
         var r = $('zoom-track').getBoundingClientRect();
         if (!r.width) return;
         var f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        if (mapUp()) {
+            var z = R.mapZoomed();
+            R.mapMove(0, 0, 0, 0, Math.pow(z.span, f - z.at));
+            syncZoom();
+            return;
+        }
         setZoom(ZOOM_FAR - f * (ZOOM_FAR - zoomNear()));
     }
     function onZoomDown(e) {
@@ -7690,6 +7730,7 @@
         R.cam.pitch = defaultPitch(state.world && state.world.hole);
         if (look) look.pitch = R.cam.pitch;
         R.setLock(false);
+        if (mapUp()) resetMap();
         setView(0);
         A.tick(0.5);
     }
@@ -8130,6 +8171,7 @@
 
     function syncSeat() {
         var mode = R.cam.mode, map = mode === 'over';
+        syncZoom();
         $('view-word').textContent = map ? 'Camera' : R.viewLabel(mode);
         $('btn-view').classList.toggle('on', !map);
         $('btn-view').setAttribute('aria-pressed', map ? 'false' : 'true');
@@ -13951,6 +13993,7 @@
         canvas.addEventListener('wheel', function (e) {
             e.preventDefault();
             if (R.cam.mode === 'flight') moveFlight(-e.deltaY * 0.015, 0, 0);
+            else if (mapUp()) mapPinch(e, e, Math.exp(-e.deltaY * 0.0015));
             else zoom(e.deltaY * 0.004);
         }, { passive: false });
         window.addEventListener('keydown', onKey);

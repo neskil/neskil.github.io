@@ -8929,8 +8929,19 @@ round from it the player has walked, and `updateCamera` is where the two meet.
   and fairway, since the bounds are the fence, and on Home Turf the fence is
   round the whole club, which is why the old overview stood so high.
   It lies tee to cup up the screen and never turns with the aim. A tap or a
-  drag points the shot at that spot (`groundAt`), and that is all a finger does
-  there: the swing pad is gone while the map is up (the owner, 2026-12-22:
+  drag points the shot at that spot (`groundAt`), and that is all one finger does
+  there. **Two fingers** pinch it closer and carry it about (the owner, same
+  day), the ground under them staying under them: `mapMove` keeps the zoom and
+  the shift as an offset from the fitted seat, held to the hole and a margin
+  round it, and to 0.8–8 times the fit. The wheel zooms at the pointer, the Zoom slider does
+  the same thing, and pressing Map again, or straightening the view, frames the
+  whole hole again. The ink's words keep clear of each other, of the bars and of
+  the flag's tag (`tag` in `drawMapInk`), and "m left" is left out when there is
+  nowhere for it. A trap: `mapSeat`'s centring had a sign wrong that only
+  showed when the bars at the top were much deeper than at the bottom (Landeryd
+  4 on an iPad had its green under the buttons), so test with uneven bars.
+  Also,
+  the swing pad is gone while the map is up (the owner, 2026-12-22:
   "remove the swing touch area from the overview"), and **Back to swing**
   (`#map-done`) stands where it was. The ink (`#map-ink`,
   game.js "the map", redrawn only when something moves) draws the aim line,

@@ -18,6 +18,9 @@
     DW.cycleView = cycleView;
     DW.setSeat = setSeat;
     DW.setMapRect = setMapRect;
+    DW.mapMove = mapMove;
+    DW.mapReset = mapReset;
+    DW.mapZoomed = mapZoomed;
     DW.groundAt = groundAt;
     DW.setLock = setLock;
     DW.setWindup = setWindup;
@@ -174,7 +177,7 @@
        it has to go (placeCamera), which made the switch a three-second drift:
        `hurry` holds it to about one for as long as the trip takes. */
     function setSeat(mode) {
-        if (mode !== R.cam.mode && (mode === 'over' || R.cam.mode === 'over')) R.cam.hurry = MAP_TRIP;
+        if (mode !== R.cam.mode && (mode === 'over' || R.cam.mode === 'over')) { R.cam.hurry = MAP_TRIP; mapReset(); }
         R.cam.mode = mode;
         return mode;
     }
@@ -216,6 +219,41 @@
         return _mapPts;
     }
 
+    /* Where two fingers have taken the map: `k` times closer than the seat
+       that fits the hole, and the ground at the middle of the picture moved
+       by (x, z). Kept as an offset from the fit, so a turned tablet or an
+       opened panel still frames from the same place. */
+    var MAP_FAR = 0.8, MAP_NEAR = 12;    // furthest k, and the nearest in units
+    var _mv = { k: 1, x: 0, z: 0, quick: 0 }, _fit = null;
+    function mapReset() { _mv.k = 1; _mv.x = _mv.z = 0; _mv.quick = 0; }
+    function mapMost() { return _fit ? Math.max(2, Math.min(8, _fit.dist / MAP_NEAR)) : 2; }
+    // How far in it is, 0…1 between furthest and nearest, and how many times closer that end is.
+    function mapZoomed() {
+        return { at: Math.log(_mv.k / MAP_FAR) / Math.log(mapMost() / MAP_FAR), span: mapMost() / MAP_FAR };
+    }
+    /* Carry the ground under one point of the screen (-1..1) to another, and
+       come `ratio` closer on the way. Worked out on the level the seat looks
+       at, from the seat and not from the camera easing towards it, so moves
+       that come faster than frames add up. */
+    function mapMove(nx0, ny0, nx1, ny1, ratio) {
+        if (!_fit) return;
+        var F = _fit, d0 = F.dist / _mv.k, k = Math.max(MAP_FAR, Math.min(mapMost(), _mv.k * ratio)), d1 = F.dist / k;
+        function reach(nx, ny, dist, s) {
+            var v = [0, 1, 2].map(function (i) { return F.d[i] + F.r[i] * nx * F.th + F.u[i] * ny * F.tv; });
+            // Near the top of the picture the ground runs off to the horizon.
+            var t = -F.d[1] / Math.max(0.12, -v[1]);
+            _mv.x += s * dist * (v[0] * t - F.d[0]); _mv.z += s * dist * (v[2] * t - F.d[2]);
+        }
+        reach(nx0, ny0, d0, 1);
+        reach(nx1, ny1, d1, -1);
+        _mv.k = k;
+        // The hole and a good way round it, but never off into nowhere.
+        var m = F.dist * 0.3;
+        _mv.x = Math.max(F.x0 - m - F.tx, Math.min(F.x1 + m - F.tx, _mv.x));
+        _mv.z = Math.max(F.z0 - m - F.tz, Math.min(F.z1 + m - F.tz, _mv.z));
+        _mv.quick = 0.6;
+    }
+
     /* The nearest the map can stand and still hold every point inside
        R.mapRect. With the way it looks fixed, each edge of the rectangle is a
        plane, and "inside it" is linear in where the eye stands: so the
@@ -227,6 +265,7 @@
         var tv = Math.tan(R.camera.fov * Math.PI / 360), th = tv * R.camera.aspect;
         var m = R.mapRect || { l: 0.05, t: 0.08, r: 0.95, b: 0.94 };
         var kl = (m.l * 2 - 1) * th, kr = (m.r * 2 - 1) * th, kb = (1 - m.b * 2) * tv, kt = (1 - m.t * 2) * tv;
+        if (_mapHole !== hole) mapReset();
         var pts = mapPoints(hole), aMin = -Infinity, aMax = Infinity, bMin = -Infinity, bMax = Infinity;
         function hold(x, y, z) {
             var pr = x * r[0] + z * r[2], pu = x * u[0] + y * u[1] + z * u[2], pd = x * d[0] + y * d[1] + z * d[2];
@@ -236,13 +275,24 @@
         for (var i = 0; i < pts.length; i++) hold(pts[i].x, pts[i].y, pts[i].z);
         hold(ball.x, ball.y, ball.z);
         var z = Math.min((aMax - aMin) / (kr - kl), (bMax - bMin) / (kt - kb));
-        var a = ((aMin - kr * z) + (aMax - kl * z)) / 2, b = ((bMin - kt * z) + (bMax - kb * z)) / 2;
+        var a = ((aMin + kr * z) + (aMax + kl * z)) / 2, b = ((bMin + kt * z) + (bMax + kb * z)) / 2;
         out.px = a * r[0] + b * u[0] + z * d[0];
         out.py = b * u[1] + z * d[1];
         out.pz = a * r[2] + b * u[2] + z * d[2];
         // What it looks at is where the middle of the picture meets the ground.
         var gy = ((hole.tee.y || 0) + (hole.cup.y || 0)) / 2, dist = Math.max(4, (out.py - gy) / st);
         out.tx = out.px + d[0] * dist; out.ty = out.py + d[1] * dist; out.tz = out.pz + d[2] * dist;
+        _fit = { d: d, r: r, u: u, th: th, tv: tv, dist: dist, tx: out.tx, tz: out.tz,
+            x0: ball.x, x1: ball.x, z0: ball.z, z1: ball.z };
+        pts.forEach(function (q) {
+            _fit.x0 = Math.min(_fit.x0, q.x); _fit.x1 = Math.max(_fit.x1, q.x);
+            _fit.z0 = Math.min(_fit.z0, q.z); _fit.z1 = Math.max(_fit.z1, q.z);
+        });
+        if (_mv.k !== 1 || _mv.x || _mv.z) {
+            dist /= _mv.k;
+            out.tx += _mv.x; out.tz += _mv.z;
+            out.px = out.tx - d[0] * dist; out.py = out.ty - d[1] * dist; out.pz = out.tz - d[2] * dist;
+        }
         // How far back the map is standing, which is what the fog has to be
         // pushed past for the hole to be seen at all: see atmosphere().
         R.overDist = dist;
@@ -1849,8 +1899,16 @@
                 var gap = Math.max(R.smooth.pos.distanceTo(_camPos), R.smooth.target.distanceTo(_camTarget));
                 var soft = gap > SEAT_FAR ? Math.sqrt(SEAT_FAR / gap) : 1;
                 if (R.cam.hurry > 0) { R.cam.hurry -= dt; soft = Math.max(soft, MAP_SOFT); }
-                seatSpring(R.smooth.pos, R.smoothV.p, _camPos, springW(k, dt) * soft, dt);
-                seatSpring(R.smooth.target, R.smoothV.t, _camTarget, springW(kt, dt) * soft, dt);
+                if (R.cam.mode === 'over' && _mv.quick > 0) {
+                    // Under two fingers the map goes where they go.
+                    _mv.quick -= dt;
+                    var stick = 1 - Math.exp(-30 * dt);
+                    R.smooth.pos.lerp(_camPos, stick); R.smooth.target.lerp(_camTarget, stick);
+                    R.smoothV.p.set(0, 0, 0); R.smoothV.t.set(0, 0, 0);
+                } else {
+                    seatSpring(R.smooth.pos, R.smoothV.p, _camPos, springW(k, dt) * soft, dt);
+                    seatSpring(R.smooth.target, R.smoothV.t, _camTarget, springW(kt, dt) * soft, dt);
+                }
                 R.smoothV.on = true;
             }
             /* An eye left behind is not riding the seat, which keeps itself

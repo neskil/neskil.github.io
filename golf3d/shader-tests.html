@@ -1565,6 +1565,22 @@
                 R.frame(0.5, world, { yaw: yaw + 0.6, power: 0 });
                 assert('turning the shot does not turn the map', R.state.camera.position.distanceTo(was) < 0.05,
                     [was, R.state.camera.position].map(function (v) { return v.toArray().map(function (n) { return n.toFixed(2); }).join(' '); }).join(' → '));
+                // Bars far thicker at one end than the other: still clear of them.
+                R.setCam({ yaw: yaw });
+                R.setMapRect(0.06, 0.34, 0.94, 0.96);
+                for (n = 0; n < 24; n++) R.frame(0.5, world, { yaw: yaw, power: 0 });
+                [h.tee, h.cup].forEach(function (o, i) {
+                    var q = R.screenAt(o.x, o.y, o.z), y = q.y / q.h;
+                    assert('…and with a deep top bar the ' + (i ? 'cup' : 'tee') + ' is too', y > 0.34 && y < 0.96, y.toFixed(2));
+                });
+                // Two fingers (game.js → mapPinch): what was under them stays there.
+                var from = R.groundAt(0.2, 0.1);
+                R.mapMove(0.2, 0.1, -0.3, -0.2, 2);
+                for (n = 0; n < 24; n++) R.frame(0.5, world, { yaw: yaw, power: 0 });
+                var to = R.groundAt(-0.3, -0.2);
+                assert('a pinch carries the ground under it', Math.hypot(from.x - to.x, from.z - to.z) < L * 0.03,
+                    Math.hypot(from.x - to.x, from.z - to.z).toFixed(2));
+                R.mapReset();
                 R.setCam({ mode: 'follow', yaw: 0 });
             });
             if (!ranSeats.ok) assert('view seats move the camera', false, ranSeats.err);
