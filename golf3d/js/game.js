@@ -1080,6 +1080,28 @@
         }
     }
 
+    /* The golfer on the real courses, or the club on its own as everywhere
+       else. The owner, 2026-12-22: "Should be option to turn off the avatar as
+       well if you want?" CONFIG.GOLFER is the switch everything asks. */
+    C.GOLFER = (function () {
+        try { return localStorage.getItem(C.GOLFER_KEY) !== '0'; } catch (e) { return true; }
+    })();
+    function toggleGolfer() {
+        var hole = state && state.world && state.world.hole;
+        // A zoom nobody has touched goes to where a hole starts without them, or with.
+        var untouched = hole && Math.abs(R.cam.dist - startZoom(hole)) < 0.01;
+        C.GOLFER = !C.GOLFER;
+        try { localStorage.setItem(C.GOLFER_KEY, C.GOLFER ? '1' : '0'); } catch (e) { /* ignore */ }
+        if (untouched) setZoom(startZoom(hole));
+        syncGolfer();
+        toast(C.GOLFER ? 'Golfer on, on the real courses' : 'Golfer off, just the club');
+    }
+    function syncGolfer() {
+        $('btn-golfer').classList.toggle('on', C.GOLFER);
+        $('btn-golfer').setAttribute('aria-pressed', C.GOLFER ? 'true' : 'false');
+        $('btn-golfer').setAttribute('aria-label', C.GOLFER ? 'Turn the golfer off' : 'Turn the golfer on');
+    }
+
     function syncFlyover() {
         var on = flyWanted();
         $('btn-fly').classList.toggle('on', on);
@@ -4677,7 +4699,7 @@
     function golferFeels(w) {
         var bad = state.struckBad, from = state.track && state.track[0], cup = w.hole.cup;
         state.struckBad = false;
-        if (demo || !G3.realHole(w.hole) || !G3.bag || !G3.bag.address) return;
+        if (demo || !C.GOLFER || !G3.realHole(w.hole) || !G3.bag || !G3.bag.address) return;
         function off(p) { return Math.hypot(p.x - cup.x, p.z - cup.z) * C.LONG_M; }
         if (bad || w.splash || w.out) G3.bag.address.react('BAD');
         else if (cup && from && !state.course.isRange && off(from) > FEEL.FROM_M && off(w.ball) < FEEL.TO_M) G3.bag.address.react('GOOD');
@@ -13336,6 +13358,7 @@
         });
         if ($('btn-fps')) $('btn-fps').addEventListener('click', toggleFps);
         $('btn-fly').addEventListener('click', toggleFlyover);
+        $('btn-golfer').addEventListener('click', toggleGolfer);
         $('btn-sim').addEventListener('click', toggleAuto);
         if ($('btn-flight')) $('btn-flight').addEventListener('click', function () { toggleFlight(); });
         if ($('flight-land')) $('flight-land').addEventListener('click', function () { toggleFlight(false); });
@@ -13462,6 +13485,7 @@
         syncFpsCap();
         if ($('btn-grid')) $('btn-grid').addEventListener('click', toggleGreenGrid);
         syncFlyover();
+        syncGolfer();
         syncGrid();
         syncStyle();
         syncViewCtl();
