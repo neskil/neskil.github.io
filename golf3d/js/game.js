@@ -5661,13 +5661,13 @@
     function frameMap() {
         var st = $('stage'), list = document.body.classList;
         var key = [R.state.cssW, R.state.cssH, st.classList.contains('view-collapsed'),
-            list.contains('compact-ui'), st.classList.contains('page-full')].join();
+            list.contains('compact-ui'), st.classList.contains('page-full'), $('lie-chip').hidden].join();
         if (key === mapFrameKey) return;
         mapFrameKey = key;
         var box = canvas.getBoundingClientRect();
         if (!box.width || !box.height) return;
         var top = 0, bottom = box.height;
-        ['viewctl', 'stage-hud'].forEach(function (id) {
+        ['viewctl', 'stage-hud', 'lie-chip'].forEach(function (id) {
             var el = $(id), r = el && el.getBoundingClientRect();
             if (r && r.height) top = Math.max(top, r.bottom - box.top);
         });
@@ -6114,6 +6114,23 @@
         if (h._sculpted === undefined) h._sculpted = !!(h.portal && h.pads.some(function (p) { return p.ghost; }));
         return h._sculpted;
     }
+    /* The lowest edge of the controls standing over x0…x1, so the tag hangs
+       under them and never behind one. Measured four times a second. */
+    var tagBars = [], tagBarsAt = 0;
+    function barsFoot(x0, x1, h) {
+        var now = performance.now();
+        if (now - tagBarsAt > 250) {
+            tagBarsAt = now;
+            var top = $('stage').getBoundingClientRect();
+            tagBars = ['stage-hud', 'view-toggle', 'club-chip', 'view-seg', 'view-panel', 'aim-reset', 'lie-chip', 'shot-stats'].map(function (id) {
+                var r = $(id).getBoundingClientRect();
+                return r.width ? [r.left - top.left, r.right - top.left, r.bottom - top.top] : null;
+            }).filter(Boolean);
+        }
+        return tagBars.reduce(function (y, b) {
+            return b[0] < x1 + 6 && b[1] > x0 - 6 && b[2] < h * 0.45 ? Math.max(y, b[2]) : y;
+        }, 0);
+    }
     function syncPinTag() {
         if (!pinTag) pinTag = { el: $('pin-tag'), dist: $('pin-tag-dist'), rise: $('pin-tag-rise'), wind: $('pin-tag-wind'), windText: '', windTurn: null, lead: $('pin-lead'),
             text: null, riseText: null, real: null, w: 0, h: 0, tx: null, ty: null, turn: null, lx: null, ly: null, lh: null, leadOn: false };
@@ -6170,7 +6187,7 @@
         // Clear of the top of the stick and the cloth beside it (the owner,
         // 2026-12-17: "a bit above the actual flag"); it was 8 px.
         var tx = p.x - tw / 2, ty = p.y - th - 20;
-        var cx = Math.max(m, Math.min(p.w - tw - m, tx)), cy = Math.max(m + 84, Math.min(p.h - th - m - 120, ty));
+        var cx = Math.max(m, Math.min(p.w - tw - m, tx)), cy = Math.max(m + 84, barsFoot(cx, cx + tw, p.h) + 10, Math.min(p.h - th - m - 120, ty));
         if (!p.ahead) cy = p.h - th - m - 120;
         var side = '';
         if (find.on) {
@@ -6179,7 +6196,7 @@
             if (!p.ahead || p.x < 0 || p.x > p.w) {
                 side = p.x < p.w / 2 ? 'left' : 'right';
                 cx = side === 'left' ? m + 4 : p.w - tw - m - 4;
-                cy = Math.round(Math.max(108, p.h * 0.26));
+                cy = Math.round(Math.max(108, p.h * 0.26, barsFoot(cx, cx + tw, p.h) + 10));
             }
         }
         if (side !== pinTag.side) {
@@ -7499,13 +7516,15 @@
            dial's own and stays true — it is only measured from somewhere else,
            which is what the word in front of it says. */
         $('view-knob').style.left = (50 + (R.cam.view / VIEW_MAX) * 50) + '%';
-        // A phone's pill is a quarter of the row; the padlock says "Locked" in
-        // one glyph where the word would push the reading off the end.
-        var lockSays = document.body.classList.contains('compact-ui') ? '\uD83D\uDD12 ' : 'Locked \u00B7 ';
-        $('view-val').textContent = locked ? lockSays + where : where;
+        // The button says what it opens and never changes its words (the owner,
+        // 2026-12-22, of the reading it used to carry: "Straight, what does
+        // that mean"); its icon turns brass off the line and to a padlock locked.
+        $('view-ico').setAttribute('href', locked ? '#i-lock' : '#i-sliders');
+        $('view-toggle').title = 'Turn, zoom and lock the camera. Now: ' + where + (locked ? ', locked' : '');
         $('viewctl').classList.toggle('off-axis', !straight || locked);
         $('viewctl').classList.toggle('locked', locked);
-        $('btn-view-lock').textContent = locked ? '🔒' : '🔓';
+        $('lock-ico').setAttribute('href', locked ? '#i-lock' : '#i-unlock');
+        $('lock-word').textContent = locked ? 'Locked' : 'Lock';
         $('btn-view-lock').classList.toggle('on', locked);
         $('btn-view-lock').setAttribute('aria-pressed', locked ? 'true' : 'false');
         $('btn-view-lock').setAttribute('aria-label',
