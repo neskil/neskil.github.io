@@ -1573,13 +1573,14 @@
         geo.setAttribute('aKind', kindAttr);
         geo.instanceCount = 0;
 
-        // Match mean colour of the existing neutral-green shell sheets so the
+        // Match mean colour of the actual rough and fairway blade sheets so the
         // outer rim melts invisibly into the distant shell stack on every theme.
-        var sheetMean = new THREE.Color(0.80, 0.86, 0.69);
+        var smR = sheetMean(TX.shellFor('rough', true));
+        var smF = sheetMean(TX.shellFor('fairway'));
         var roughS = R.surf.shells.rough;
         var fwyS = R.surf.shells.fairway || roughS;
-        var colRough = roughS.mean.clone().multiply(sheetMean).multiplyScalar(0.98);
-        var colFwy = fwyS.mean.clone().multiply(sheetMean).multiplyScalar(1.02);
+        var colRough = roughS.mean.clone().multiply(new THREE.Color(smR[0] / 255, smR[1] / 255, smR[2] / 255)).multiplyScalar(1.01);
+        var colFwy = fwyS.mean.clone().multiply(new THREE.Color(smF[0] / 255, smF[1] / 255, smF[2] / 255)).multiplyScalar(1.02);
         var wet = R.weather ? (R.weather.wet || 0) : 0;
 
         var uniforms = {
@@ -1593,7 +1594,7 @@
             uBladeSunDir: DW.LEAF_U.sunDir,
             uBladeSunCol: DW.LEAF_U.sunCol,
             uBladeWet: { value: wet },
-            uBladeBiome: { value: theme && theme.tallhed ? 1 : 0 },
+            uBladeBiome: { value: theme && theme.tallhed ? 2 : theme && theme.meadow ? 3 : 0 },
             uBladeMowK: { value: Math.PI / TX.MOW_WIDE },
             uBladeTrack: R.track,
             uBladeTrackBox: R.trackBox,
@@ -1728,8 +1729,8 @@
         var fwyH = fwyImg ? fwyImg.height : 0;
         var fwyBox = traced ? R.fwyBox.value : null;
 
-        var tallhed = !!(bs.theme && bs.theme.tallhed);
-        var canopy = tallhed && G3.SVEG_GROUND && G3.SVEG_GROUND.canopy;
+        var canGround = bs.theme && (bs.theme.tallhed ? G3.SVEG_GROUND : bs.theme.meadow ? G3.TYRESO_GROUND : null);
+        var canopy = canGround && canGround.canopy;
         var canV = canopy && canopy.v ? canopy.v : null;
         var canNx = canopy ? canopy.nx : 0, canNz = canopy ? canopy.nz : 0;
         var canX0 = canopy ? canopy.x0 - canopy.d * 0.5 : 0;

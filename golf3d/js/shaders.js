@@ -2594,13 +2594,15 @@
         '  float bMac = bNoise(bRoot.xz * 0.075);',
         '  float bMid = bNoise(bRoot.xz * 0.21 + vec2(17.3, 9.1));',
         '  float bFin = bNoise(bRoot.xz * 0.72 - vec2(4.2, 13.7));',
+        '  float bLush = uBladeBiome > 2.5 ? 0.4 : 1.0;',
         '  vec3 bDry = mix(vec3(0.92, 1.00, 0.92), vec3(1.10, 1.03, 0.85), smoothstep(0.25, 0.78, bMac * 0.65 + bMid * 0.35)) * (0.95 + 0.10 * bFin);',
-        '  vec3 bMead = bCol * mix(vec3(0.94, 1.02, 0.88), vec3(1.08, 1.02, 0.85), bMac * 0.6 + bMid * 0.4);',
+        '  bDry = mix(vec3(1.0), bDry, bLush);',
+        '  vec3 bMead = bCol * mix(vec3(1.0), mix(vec3(0.94, 1.02, 0.88), vec3(1.08, 1.02, 0.85), bMac * 0.6 + bMid * 0.4), bLush);',
         '  float bDuff = smoothstep(0.46, 0.80, bMac * 0.62 + bFin * 0.38);',
         '  vec3 bPineC = bCol * mix(vec3(0.84, 0.88, 0.72), vec3(0.82, 0.64, 0.46), bDuff);',
-        // Match TURF_FS_BODY's cushiony grey-green lichen (v1.437.1).
+        // Match TURF_FS_BODY's cushiony grey-green lichen (v1.437.1; none in Tyresö woods biome 3).
         '  float bTuft = bNoise(bRoot.xz * 2.3 + vec2(5.1, 2.7));',
-        '  float bLich = smoothstep(0.54, 0.76, bMid * 0.38 + bFin * 0.30 + bTuft * 0.20 + (1.0 - bMac) * 0.12);',
+        '  float bLich = (uBladeBiome > 2.5 ? 0.0 : 1.0) * smoothstep(0.54, 0.76, bMid * 0.38 + bFin * 0.30 + bTuft * 0.20 + (1.0 - bMac) * 0.12);',
         '  bPineC = mix(bPineC, vec3(0.47, 0.51, 0.35), bLich * 0.46) * (0.86 + 0.24 * bFin);',
         '  bCol = mix(mix(bMead, bPineC, bPine), bCol * bDry, bFwy);',
         '}',
