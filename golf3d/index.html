@@ -721,10 +721,6 @@
                     <g class="sw-scale" id="sw-scale">
                         <line class="sw-over" id="sw-over"/>
                         <g id="sw-ticks"></g>
-                        <g class="sw-flag" id="sw-flag">
-                            <line class="sw-flag-pole" id="sw-flag-pole"/>
-                            <path class="sw-flag-cloth" id="sw-flag-cloth"/>
-                        </g>
                         <rect class="sw-start" id="sw-start" rx="6"/>
                         <text class="sw-low" id="sw-low">low shot</text>
                         <g class="sw-band" id="sw-band">
@@ -735,6 +731,12 @@
                             <text class="sb-word" id="sb-left" text-anchor="end">pull</text>
                             <text class="sb-word" id="sb-right" text-anchor="start">push</text>
                         </g>
+                    </g>
+                    <!-- Out of the scale's group, which is faint until a press. -->
+                    <g class="sw-flag" id="sw-flag">
+                        <path class="sw-flag-case" id="sw-flag-case"/>
+                        <path class="sw-flag-pole" id="sw-flag-pole"/>
+                        <path class="sw-flag-cloth" id="sw-flag-cloth"/>
                     </g>
                     <polygon class="sw-cone" id="sw-cone"/>
                     <polyline class="sw-trail" id="sw-trail"/>

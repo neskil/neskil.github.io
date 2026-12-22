@@ -649,9 +649,11 @@ the camera every few seconds (`GLANCE`, bag.js).
   carries its colour and what it is made of (`STUFF`: gloss, skin, cloth, and
   how much of the sky the body hides from it, worked out once by `shaded`), and
   one Phong shader reads them. The folds are in the shape itself (`folded`).
-  **It is matte on purpose** ("it's a bit too glossy?"): `MATTE` turns every
-  gloss in `STUFF` and in an outfit down by the same share, cloth has a weave
-  and no shine (`gWoven`), and only the eyes keep a clear glint.
+  **It shines only where it is hard** ("it's a bit too glossy?", then "the
+  glossiness can be selective. Like the eyes for example. But not the fabric or
+  skin"): `sheen` gives anything that is any part skin or cloth no gloss at all,
+  whatever `STUFF` or an outfit says, and cloth has a weave instead (`gWoven`).
+  Eyes, steel, gold and polished shoes keep theirs.
 - **The hair is one shell and a few locks** (`scalp`, `locks`; "perhaps improve
   the hair a bit"). The shell runs from the crown to a hairline with a ragged
   edge, thin wherever a hat goes, since **a hat is on a head with hair**: a lock

@@ -3847,9 +3847,16 @@
         var flagOn = pin > 0 && flagY <= floor && !state.course.isRange;
         $('sw-flag').setAttribute('visibility', flagOn ? 'visible' : 'hidden');
         if (flagOn) {
-            var fx = x0 + 12;
-            attrs('sw-flag-pole', { x1: fx, y1: flagY + 1, x2: fx, y2: flagY - 13 });
-            $('sw-flag-cloth').setAttribute('d', 'M' + fx + ',' + (flagY - 13).toFixed(1) + ' l9,3.5 l-9,3.5 z');
+            // A tick across the lane at the depth to pull to, and the flag
+            // standing on the end of it, clear of the words "low shot".
+            var lowY = y0 + 0.25 * len * SW.markAt();
+            var fx = x0 + (flagY > lowY - 8 && flagY < lowY + 34 ? 76 : 16);
+            // Right at the low shot's own depth the tick would strike the words out.
+            if (Math.abs(flagY - lowY) < 9) attrs('sw-low', { y: flagY - 5 });
+            var d = 'M' + (x0 - 9) + ',' + flagY.toFixed(1) + ' H' + fx + ' v-24';
+            $('sw-flag-case').setAttribute('d', d);
+            $('sw-flag-pole').setAttribute('d', d);
+            $('sw-flag-cloth').setAttribute('d', 'M' + fx + ',' + (flagY - 24).toFixed(1) + ' l17,6 l-17,6 z');
         }
 
         // The band across the start: the target, which stays on the guide.

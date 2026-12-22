@@ -41,15 +41,16 @@
     /* What each colour is made of: [gloss, skin, cloth]. Gloss is how sharp and
        bright the sun is in it, skin lets a little light through at the edge of
        the shade, cloth is woven and has a nap that catches light where it
-       turns away. "It's a bit too glossy?", of the shoes, the lips, the eyes
-       and the rims of them: nothing they were born or dressed in shines, but
-       for a glint in each eye, which is a shape. MATTE is for the outfits as
-       well, which say in balls.js what is satin and what is steel: it is how
-       much of that is let through. */
-    var STUFF = { skin: [0.10, 1, 0], auburn: [0.12, 0, 0.6], mouth: [0.24, 0, 0], hair: [0.12, 0, 0.6],
-        shoe: [0.20, 0, 0.35], sole: [0.10, 0, 0], white: [0.45, 0, 0], black: [0.30, 0, 0], glove: [0.06, 0, 0.7],
-        glass: [1.4, 0, 0], foil: [1.1, 0, 0], label: [0.2, 0, 0] };
-    var CLOTH = [0.03, 0, 1], MATTE = 0.6;
+       turns away. "It's a bit too glossy?", and then "the glossiness can be
+       selective. Like the eyes for example. But not the fabric or skin": so
+       whatever is any part skin or cloth has none at all (`sheen`), whatever
+       an outfit in balls.js says of it, and what is hard keeps its own: eyes,
+       steel, gold, polished shoes. `white` and `black` are the eyes'. */
+    var STUFF = { skin: [0, 1, 0], auburn: [0, 0, 0.6], mouth: [0.15, 0, 0], hair: [0, 0, 0.6],
+        shoe: [0.28, 0, 0], sole: [0.10, 0, 0], white: [1.15, 0, 0], black: [1.15, 0, 0], glove: [0, 0, 0.7],
+        glass: [0.95, 0, 0], foil: [0.7, 0, 0], label: [0.2, 0, 0] };
+    var CLOTH = [0, 0, 1];
+    function sheen(of) { return of[1] > 0 || of[2] > 0 ? 0 : of[0]; }
     var MADE = {};
     Object.keys(INK).forEach(function (n) { MADE[INK[n]] = MADE[INK[n]] || STUFF[n] || CLOTH; });
 
@@ -129,7 +130,7 @@
             this.n.push(nor.getX(k), nor.getY(k), nor.getZ(k));
             this.c.push(col.r, col.g, col.b);
             var of = stuff || this.of(name);
-            this.m.push(of[0] * MATTE, of[1], of[2], 1);
+            this.m.push(sheen(of), of[1], of[2], 1);
             this.l.push(this.zone, SLACK[this.zone] ? SLACK[this.zone](y) * this.loose : 0, this.strand || (PRINTED[name] ? 1 : 0));
             this.si.push(w[0], w[1], 0, 0);
             this.sw.push(1 - w[2], w[2], 0, 0);
@@ -404,7 +405,7 @@
         function put(kind, u, v, q, n, ink) {
             var c = new THREE.Color(INK[ink]).convertSRGBToLinear();
             k.p.push(q.x, q.y, q.z); k.n.push(n.x, n.y, n.z); k.c.push(c.r, c.g, c.b);
-            k.m.push(STUFF.mouth[0] * MATTE, 0, 0, 1); k.l.push(kind, u, v); k.si.push(B.head, 0, 0, 0); k.sw.push(1, 0, 0, 0);
+            k.m.push(STUFF.mouth[0], 0, 0, 1); k.l.push(kind, u, v); k.si.push(B.head, 0, 0, 0); k.sw.push(1, 0, 0, 0);
         }
         function born(u) { return onHead(u * 0.30, -0.52 + 0.12 * u * u, hr(0.005)); }
         base = k.p.length / 3;
