@@ -1107,7 +1107,7 @@
        built (buildHole clears it) or the dive takes over — which starts from
        its angle and its pace, so the one move carries on into the other. */
     var _lp = new THREE.Vector3(), _lt = new THREE.Vector3(), _lf = new THREE.Vector3();
-    // `near`: somebody is cheering at the cup, so stay close enough to see them, and go round this way (±1).
+    // `near`: somebody is celebrating at { x, y, z }, so go round them instead, close enough to see, this way (`dir`, ±1).
     function startLap(hole, near) {
         if (!R.ready || !hole || !R.camera) return false;
         if (R.cam.mode === 'demo' || R.cam.mode === 'editor' || R.cam.mode === 'flight') return false;
@@ -1127,43 +1127,55 @@
             th: Math.atan2(dx, dz), r0: Math.max(r0, 1), y0: p.y,
             rad: rad, top: top,
             y1: top + Math.max(L.UP_MIN, Math.min(L.UP_MAX, rad * L.UP)),
-            up: near ? L.NEAR.LOOK_UP : L.LOOK_UP, near: !!near, sx: 0, sz: 0
+            up: near ? L.NEAR.LOOK_UP : L.LOOK_UP, near: !!near
         };
+        R.lap.x = cup.x; R.lap.z = cup.z;
         if (near) {
-            R.lap.rad = L.NEAR.RAD;
-            R.lap.y1 = top + L.NEAR.UP;
-            R.lap.dir = near;
-            R.lap.sx = Math.cos(R.lap.th) * near * L.NEAR.ASIDE;
-            R.lap.sz = -Math.sin(R.lap.th) * near * L.NEAR.ASIDE;
+            var l = R.lap, N = L.NEAR;
+            l.x = near.x; l.z = near.z; l.top = near.y;
+            l.rad = N.RAD;
+            l.y1 = near.y + N.UP;
+            l.dir = near.dir;
+            // From behind the ball, so the flag it went to is beyond them.
+            l.th = Math.atan2(near.x - cup.x, near.z - cup.z);
+            l.sx = Math.cos(l.th) * near.dir * N.ASIDE;
+            l.sz = -Math.sin(l.th) * near.dir * N.ASIDE;
+            l.here = false;
+            l.from = p.clone();
+            l.eye = R.smooth.started ? R.smooth.target.clone() : new THREE.Vector3(cup.x, top, cup.z);
         }
         return true;
     }
-    function lapCamera(hole, dt) {
-        var l = R.lap, L = C.LAP, cup = hole.cup, N = l.near ? L.NEAR : L;
+    /* On the cup until the ball has dropped, then a cut to the golfer, which is
+       also what comes after a replay (`stopReplay`). A glide from one to the
+       other turns half round over empty grass. */
+    function lapNear(hole, l, dt) {
+        var N = C.LAP.NEAR;
         l.t += dt;
-        var a = Math.min(1, l.t / N.RISE), e = a * a * a * (a * (a * 6 - 15) + 10);
-        var b = Math.min(1, l.t / L.SPIN_IN);
-        l.w = N.SPIN * b * b * (3 - 2 * b);
-        l.th += l.dir * l.w * dt;
-        var r = l.r0 + (l.rad - l.r0) * e;
-        var x = cup.x + Math.sin(l.th) * r, z = cup.z + Math.cos(l.th) * r;
-        var y = l.y0 + (l.y1 - l.y0) * e;
-        var g = P.surfaceTop(hole, x, z);
-        if (g && y < g.y + N.CLEAR) y = g.y + N.CLEAR;
-        _lp.set(x, y, z);
-        _lt.set(cup.x + l.sx * e, l.top + l.up * e, cup.z + l.sz * e);
-        lapLook(hole, l, dt);
-        /* And never behind something. A windmill, a castle or a cliff can
-           stand on the circle, so a ray goes out from over the cup to where
-           the lap wants to be — a few times a second, not every frame — and
-           the camera is drawn in in front of the first thing it meets, quick
-           to come in and slow to go back out, the way a boom camera does. */
-        _lf.set(cup.x, l.top + (l.near ? l.up : 0.6), cup.z);
+        if (!l.here && l.t < N.WATCH) {
+            _lp.copy(l.from); _lt.copy(l.eye);
+            lapSet(l, dt);
+            return true;
+        }
+        if (!l.here) { l.here = true; R.smooth.started = false; }
+        l.th += l.dir * N.SPIN * dt;
+        var x = l.x + Math.sin(l.th) * l.rad, z = l.z + Math.cos(l.th) * l.rad, g = P.surfaceTop(hole, x, z);
+        _lp.set(x, g ? Math.max(l.y1, g.y + N.CLEAR) : l.y1, z);
+        _lt.set(l.x + l.sx, l.top + l.up, l.z + l.sz);
+        lapReach(l, _lf.set(l.x, l.top + l.up, l.z), dt);
+        lapSet(l, dt);
+        return true;
+    }
+    // Drawn in in front of whatever stands between `from` and where the lap wants to be.
+    function lapReach(l, from, dt) {
+        var L = C.LAP;
         l.chk -= dt;
-        if (l.chk <= 0) { l.chk = L.PROBE; l.want = reach(_lf, _lp); }
+        if (l.chk <= 0) { l.chk = L.PROBE; l.want = reach(from, _lp); }
         l.frac += (l.want - l.frac) * Math.min(1, dt * (l.want < l.frac ? L.PULL_IN : L.PULL_OUT));
-        if (l.frac < 0.999) _lp.sub(_lf).multiplyScalar(l.frac).add(_lf);
-        var k = 1 - Math.pow(L.EASE, dt);
+        if (l.frac < 0.999) _lp.sub(from).multiplyScalar(l.frac).add(from);
+    }
+    function lapSet(l, dt) {
+        var k = 1 - Math.pow(C.LAP.EASE, dt);
         if (!R.smooth.started) { R.smooth.pos.copy(_lp); R.smooth.target.copy(_lt); }
         R.smooth.pos.lerp(_lp, k);
         R.smooth.target.lerp(_lt, k);
@@ -1172,6 +1184,30 @@
         R.camera.lookAt(R.smooth.target);
         R.overDist = R.smooth.pos.distanceTo(R.smooth.target);
         R.overRadius = l.rad;
+    }
+    function lapCamera(hole, dt) {
+        var l = R.lap, L = C.LAP, cup = hole.cup;
+        if (l.near) return lapNear(hole, l, dt);
+        l.t += dt;
+        var a = Math.min(1, l.t / L.RISE), e = a * a * a * (a * (a * 6 - 15) + 10);
+        var b = Math.min(1, l.t / L.SPIN_IN);
+        l.w = L.SPIN * b * b * (3 - 2 * b);
+        l.th += l.dir * l.w * dt;
+        var r = l.r0 + (l.rad - l.r0) * e;
+        var x = cup.x + Math.sin(l.th) * r, z = cup.z + Math.cos(l.th) * r;
+        var y = l.y0 + (l.y1 - l.y0) * e;
+        var g = P.surfaceTop(hole, x, z);
+        if (g && y < g.y + L.CLEAR) y = g.y + L.CLEAR;
+        _lp.set(x, y, z);
+        _lt.set(cup.x, l.top + l.up * e, cup.z);
+        lapLook(hole, l, dt);
+        /* And never behind something. A windmill, a castle or a cliff can
+           stand on the circle, so a ray goes out from over the cup to where
+           the lap wants to be — a few times a second, not every frame — and
+           the camera is drawn in in front of the first thing it meets, quick
+           to come in and slow to go back out, the way a boom camera does. */
+        lapReach(l, _lf.set(cup.x, l.top + 0.6, cup.z), dt);
+        lapSet(l, dt);
         return true;
     }
     function stopLap() { R.lap = null; }
@@ -1436,7 +1472,10 @@
         R.replay.fresh = true;
     }
 
-    function stopReplay() { R.replay = null; }
+    function stopReplay() {
+        R.replay = null;
+        if (R.lap && R.lap.near) { R.lap.t = C.LAP.NEAR.WATCH; R.lap.here = false; }
+    }
 
     /* How high and how wide a celebration goes, in units off the lip: run
        once off-screen on a fixed seed, and kept, since it is the same answer
