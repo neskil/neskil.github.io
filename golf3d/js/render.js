@@ -3067,6 +3067,13 @@
             var va = t * len, vb = (1 - t) * len;
             if (va < Math.abs(sd[a])) sd[a] = da > 0 ? va : -va;
             if (vb < Math.abs(sd[b])) sd[b] = db > 0 ? vb : -vb;
+            // The waterline itself, and which way the water lies from it
+            // (scenery.shoreStones).
+            if (R.shoreline) {
+                var ax = w.x + (a % nx) * hx, az = w.z + Math.floor(a / nx) * hz, along = b === a + 1;
+                R.shoreline.push({ x: ax + (along ? va : 0), z: az + (along ? 0 : va), y: w.y,
+                    dx: along ? (da > 0 ? -1 : 1) : 0, dz: along ? 0 : (da > 0 ? -1 : 1) });
+            }
         }
         for (k = 0; k < nz; k++) for (i = 0; i < nx; i++) {
             c = k * nx + i;
@@ -3134,6 +3141,23 @@
         return geo;
     }
 
+    // A made-up long hole on a course of its own: not Home Turf, whose bake
+    // says which ponds are cut, and not a tour world.
+    function drawnLong(hole) { return G3.sizes(hole).kind === 'long' && !R.place; }
+
+    /* Which waters each pad runs down into, so its blades stop at the
+       waterline (render-grass.js, `banks`) as Home Turf's do. Rough stands
+       0.2 tall, and through solid water to the line its tips were saw teeth. */
+    function wetBanks(hole) {
+        hole.pads.forEach(function (p) {
+            if (p.banks) return;
+            var by = hole.water.filter(function (w) {
+                return w.dip && w.x < p.x + p.w && w.x + w.w > p.x && w.z < p.z + p.d && w.z + w.d > p.z;
+            });
+            if (by.length) p.banks = by;
+        });
+    }
+
     function addWater(group, w, theme, hole) {
         if (w.grid) { addPondOnGrid(group, w, theme); return; }
         if (w.lava) { addLava(group, w, theme); return; }
@@ -3169,7 +3193,8 @@
         var depthOpen = Math.min(depth * 0.7, 0.8);
         var sheet = hole && hole.open && theme.surround !== 'water' ? shoreSheet(w, hole, depthOpen) : null;
         if (sheet) {
-            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow, crisp: w.cut });
+            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow,
+                crisp: w.cut || drawnLong(hole) });
             if (R.waterSheetBatch && !w.ghost) {
                 var wsKey = sMat.id + '|' + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });
@@ -3265,6 +3290,8 @@
         // A unit is 5.5 m on a scanned estate. Keep the reeds around
         // knee to shoulder height and out of dry stretches of the creek.
         var scanned = G3.realHole(hole);
+        // On the long courses a clump is many thin stems, not a few tall spikes.
+        var slim = drawnLong(hole);
         if (n < 2) return;
         var wet = R.weather ? (R.weather.wet || 0) : 0;
         var mud = new THREE.Color(spec.mud || 0x6a5a40).multiplyScalar(0.85 * (1 - wet * 0.25));
@@ -3295,7 +3322,7 @@
                 var gravel = DW.surNoise(px * 0.07 - 21, pz * 0.07 + side * 5) > 0.58 && reach > 0.3;
                 // The mud is a beach some metres wide on the long game; at
                 // life size that was a pale road along the creek.
-                var bw = scanned ? 0.22 : 1;
+                var bw = scanned ? 0.22 : slim ? 0.55 : 1;
                 var outs = [d0 - 0.25 * bw, d0 + (0.1 + reach * 0.5) * bw, d0 + (0.25 + reach * 1.2) * bw];
                 var al = [0.25 + 0.6 * reach, 0.1 + 0.6 * reach, 0];
                 var c = gravel ? grit : mud, base = pos.length / 3;
@@ -3310,7 +3337,7 @@
                 var reedy = DW.surNoise(px * 0.13 + side * 3, pz * 0.13 - side * 11);
                 var h1 = DW.treeHash(px * 1.7 + side, pz * 2.3);
                 if (reedy > 0.5 && h1 < 0.8) {
-                    var nb = 5 + Math.floor(h1 * 7), rcx = px + nx * (d0 + 0.05), rcz = pz + nz * (d0 + 0.05);
+                    var nb = (5 + Math.floor(h1 * 7)) * (slim ? 2 : 1), rcx = px + nx * (d0 + 0.05), rcz = pz + nz * (d0 + 0.05);
                     for (var q = 0; q < nb; q++) {
                         var ra = q * 2.4 + h1 * 6, rq = 0.08 + 0.3 * DW.treeHash(q + rcx, rcz - q);
                         var bx = rcx + Math.cos(ra) * rq, bz = rcz + Math.sin(ra) * rq, bs = top(bx, bz);
@@ -3318,8 +3345,8 @@
                         var hgt = (0.45 + 0.75 * DW.treeHash(bx * 3.1, bz * 2.7)) * (0.7 + 0.5 * reedy);
                         DW._fe.set((DW.treeHash(bx, q) - 0.5) * 0.5, ra, (DW.treeHash(q, bz) - 0.5) * 0.5);
                         if (scanned && bs.y > w.y + 0.085) continue;
-                        var width = scanned ? 0.23 : 1;
-                        DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(width, scanned ? hgt * 0.25 : hgt, width));
+                        var width = scanned ? 0.23 : slim ? 0.42 : 1;
+                        DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(width, hgt * (scanned ? 0.25 : slim ? 0.6 : 1), width));
                         DW._fm.setPosition(bx, Math.max(bs.y, w.y) + 0.02, bz);
                         reeds.push(DW._fm.clone());
                     }
@@ -5419,6 +5446,7 @@
         var share = estateGround && hole.water.length && hole.water.every(function (w) {
             return w.dip && !w.ghost && !w.grid && !w.lava;
         });
+        R.shoreline = drawnLong(hole) && G3.sizes(hole).shoreStone ? [] : null;
         var firstMat = R.waterMats.length, firstInst = R.instCull.length;
         if (share) {
             g = new THREE.Group();
@@ -5440,6 +5468,8 @@
             if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
         }
         if (batchWater) flushWaterBatch(g);
+        if (R.shoreline && G3.scenery) G3.scenery.shoreStones(g, R.shoreline, hole, theme);
+        R.shoreline = null;
         if (share) estateGround.water = {
             group: g, materials: R.waterMats.slice(firstMat), instances: R.instCull.slice(firstInst)
         };
@@ -5517,6 +5547,7 @@
         DW.syncCanopy(theme);
         DW.syncFairwayEdge(hole);
         DW.setGrass(hole);
+        if (drawnLong(hole)) wetBanks(hole);
         var W = G3.weather;
         if (typeof weatherKind === 'string' && W && W.KINDS && W.KINDS[weatherKind]) weatherKind = W.KINDS[weatherKind];
         var weather = weatherKind || (W ? W.now : null) || { cloud: 0.4, fog: 1.3, sun: 1, amb: 1, sunSharp: 1, cloudTop: '#ffffff', cloudBase: '#b9c6d4', grade: {} };

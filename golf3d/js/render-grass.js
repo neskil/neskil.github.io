@@ -610,6 +610,7 @@
            than only in the lie of the blades. */
         function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
         function shells(kind, tex, base, layers, mow, calm, biome) {
+            if (!biome && DW.grassStyle.patches && !R.place) biome = DW.grassStyle.patches[kind];
             var out = [], i, f, mat, tint;
             var warm = new THREE.Color('#dff0ae');
             /* One layer's colour: darker at the roots, and the last of it
@@ -1029,7 +1030,11 @@
         long: { height: { green: 0.022, fairway: 0.04, rough: 0.2 },
                 sway: { green: 0.008, fairway: 0.016, rough: 0.08 },
                 tile: { green: 0.45, fairway: 0.42, rough: 0.55 },
-                contrast: { green: 0.7, fairway: 0.68, rough: 0.55 } }
+                contrast: { green: 0.6, fairway: 0.56, rough: 0.4 },
+                // How strongly the ground varies in broad patches, lush to
+                // dry (shaders.js, turfBiome under a half). Not in a tour
+                // world, which has colours of its own.
+                patches: { fairway: 0.2, rough: 0.45 } }
     };
     /* How far the tips lean, per unit of wind. Each is about 40% of that kind's
        height, so a full gale bends the mat over by half its own height and no

@@ -54,6 +54,13 @@ point at them.
   makes the short game harder, on bigger greens (the owner, the same day:
   "Short game in general is too easy" and "It's nice with bigger greens in
   general"; RATINGS → meta analysis, point 2).
+- **Fun comes first, looks second (the owner, 2026-12-22): "I think the fun
+  factor is important. Like the trick shot course was very fun! A new way to
+  play golf."** Judge and rework mini and long holes by whether they give the
+  player something new to do. Hoodoo Bend is the example: each hole asks for
+  one shot that no other hole asks for. The owner is playing through all the
+  maps and will send new ratings and comments; choose what to rework from
+  those (RATINGS.md → meta analysis, point 0), not from how a hole looks.
 - **Finish on `master`, without being asked** — the ship loop in the root
   [CLAUDE.md](../CLAUDE.md) (commit, then `tools/ship.mjs`). Don't open a PR unless
   the owner asks, or landing it needs a call that isn't yours — a conflict

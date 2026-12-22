@@ -337,11 +337,12 @@
 
     // A stone: an icosahedron pushed about and flattened underneath.
     var stoneGeos = null;
-    function stone(t, x, y, z, r, tall, rnd, moss, big) {
+    function stone(t, x, y, z, r, tall, rnd, moss, big, tint) {
         if (!stoneGeos) stoneGeos = [0, 1].map(function (d) { return new THREE.IcosahedronGeometry(1, d).attributes.position; });
         var stoneGeo = stoneGeos[big ? 1 : 0];
         var yaw = rnd() * 6.283, s = Math.sin(yaw), c = Math.cos(yaw), ax = 0.8 + rnd() * 0.45, az = 0.75 + rnd() * 0.4, k = rnd() * 50, v = [];
         var tone = 0.75 + rnd() * 0.4, hex = rnd() < 0.3 ? 0x5e5a50 : 0x6a6963;
+        if (tint !== undefined) hex = tint;
         for (var i = 0; i < stoneGeo.count; i++) {
             var px = stoneGeo.getX(i), py = stoneGeo.getY(i), pz = stoneGeo.getZ(i), n = 0.84 + 0.32 * hash(Math.round(px * 9) + k, Math.round(py * 9) * 3 + Math.round(pz * 9));
             px *= n * ax * r; pz *= n * az * r;
@@ -714,6 +715,34 @@
             bushes.push({ x: x, y: g - 0.02, z: z, s: 0.17 + rnd() * 0.17, yaw: rnd() * 6.283, hex: LEAF[Math.floor(rnd() * LEAF.length)] });
         });
     }
+
+    /* Stones along the ponds and burns of a made-up long hole, in the runs
+       `edging` has, off the waterline render.js → shoreSheet found (`line`:
+       a point, its water's level and the way to the water). They lie in the
+       water's edge and never on the bank: the bank is in play, and a stone
+       there would be one the ball rolls through. One mesh for the hole. */
+    S.shoreStones = function (group, line, hole, theme) {
+        if (!line.length) return;
+        _c = _c || new THREE.Color();
+        var most = G3.sizes(hole).shoreStone, t = new Tris(), rnd = seeded(line.length * 31 + 7), cells = {}, made = 0;
+        var tint = new THREE.Color(theme.rock || (theme.ridge && theme.ridge.cap) || 0x8b8578)
+            .lerp(new THREE.Color(0x5e5a50), 0.4).multiplyScalar(0.62).getHex();       // wet, so darker than the dry rock
+        var often = Math.min(1, 1200 / line.length);       // spread over all the water, not spent on the first pond
+        for (var i = 0; i < line.length && made < 260; i++) {
+            var q = line[i];
+            // Thick where a slow noise says so, bare bank between.
+            var run = smooth(q.x * 0.21 + 40, q.z * 0.21 + 40);
+            if (run < 0.52 || rnd() > (0.35 + (run - 0.52) * 1.6) * often) continue;
+            var r = most * (0.28 + 0.72 * rnd() * rnd()), x = q.x + q.dx * r * 0.7, z = q.z + q.dz * r * 0.7;
+            var key = Math.round(x / 0.3) + ',' + Math.round(z / 0.3), w = P.waterAt(hole, x, z), g = P.surfaceTop(hole, x, z);
+            // Wet under its middle, or it is on the bank round a bend.
+            if (cells[key] || !w || (g && g.y > w.y)) continue;
+            cells[key] = 1;
+            made++;
+            stone(t, x, q.y + r * 0.1, z, r, 0.62, rnd, rnd() < 0.3, r > most * 0.6, tint);
+        }
+        t.mesh(group, 'shore-stones', true);
+    };
 
     S.build = function (group, hole, theme) {
         train = null;

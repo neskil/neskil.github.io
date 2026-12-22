@@ -650,7 +650,12 @@
         // Flecks carried downstream: long along the line, thin across it.
         '      float fl = vnoise2(vec2(vShore.z * 0.9 - t * 0.85, vShore.w * 3.4));',
         '      float fl2 = vnoise2(vec2(vShore.z * 2.3 - t * 1.3, vShore.w * 7.0) + 9.1);',
+        '#ifdef CRISP',
+        // On dark water the full flecks read as white blobs.
+        '      sf = max(sf, smoothstep(0.76, 0.94, fl * 0.65 + fl2 * 0.35) * 0.16);',
+        '#else',
         '      sf = max(sf, smoothstep(0.72, 0.9, fl * 0.65 + fl2 * 0.35) * 0.38);',
+        '#endif',
         '    }',
         '#endif',
         '#endif',
@@ -1014,6 +1019,16 @@
         // warm-olive vs lush meadow variation on fairways (1.0), and a real meadow-to-
         // tallhed pine-heath floor transition on rough (2.0) with pine-needle brown
         // duff, bilberry olive, and pale silvery reindeer lichen (renlav) carpets.
+        // The made-up long courses (GRASS.long.patches): the same idea in one
+        // more sample, its strength in the uniform so that no layer needs a
+        // program of its own.
+        '  if (turfBiome > 0.05 && turfBiome < 0.5) {',
+        '    float dry = smoothstep(0.28, 0.74, turfNoise(vTurf.xz * 0.085 + vec2(3.7, 8.3)) * 0.72 + turf * 0.28);',
+        // Lush is darker and cooler; dry gives its colour up towards straw
+        // rather than turning a brighter green.
+        '    vec3 straw = dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * vec3(1.12, 1.03, 0.62);',
+        '    diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(0.88, 0.88, 0.92), straw, dry * 0.6), turfBiome * 2.0);',
+        '  }',
         '  if (turfBiome > 0.5) {',
         '    float bMacro = turfNoise(vTurf.xz * 0.075);',
         '    float bPatch = turfNoise(vTurf.xz * 0.21 + vec2(17.3, 9.1));',

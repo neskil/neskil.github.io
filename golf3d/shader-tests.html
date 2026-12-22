@@ -619,6 +619,23 @@
                     assert('every program links with the ' + label + ' long-game water', bad.length === 0, bad.join(', '));
                 });
                 R.setWaterQuality(true);
+                // The looks the made-up long courses share with Home Turf.
+                (function () {
+                    var stones = [], inWater = 0, dry = 0;
+                    R.state.scene.traverse(function (o) { if (o.name === 'shore-stones') stones.push(o); });
+                    assert('a long hole\'s water is solid to a dark line, with stones in one mesh',
+                        stones.length === 1 && R.state.waterMats.some(function (m) { return 'SHORE' in m.defines && 'CRISP' in m.defines; }));
+                    stones.forEach(function (m) {
+                        var a = m.geometry.attributes.position;
+                        m.geometry.computeBoundingBox();
+                        for (var i = 0; i < a.count; i += 3) {
+                            var g = G3.physics.surfaceTop(burnHole, a.getX(i), a.getZ(i)), w = G3.physics.waterAt(burnHole, a.getX(i), a.getZ(i));
+                            if (w && (!g || g.y < w.y + 0.12)) inWater++; else dry++;
+                        }
+                    });
+                    assert('…that lie at the water, not on the bank in play', inWater > 0 && dry < inWater * 0.03, dry + ' of ' + (dry + inWater) + ' corners up the bank');
+                    assert('a pad beside a pond stops its grass at the water', burnHole.pads.some(function (p) { return p.banks && p.banks.length; }));
+                })();
                 var mini = G3.courseById('seaside');
                 var wetMini = mini && mini.holes.filter(function (h) { return h.water && h.water.length; })[0];
                 if (wetMini && attempt('a mini golf water hole builds', function () {

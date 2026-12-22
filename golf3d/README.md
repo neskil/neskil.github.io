@@ -8653,6 +8653,26 @@ water never sets either and draws exactly as before (`shader-tests.html` →
   other) on the shallow bed in sun, and flecks of foam carried downstream on a
   burn, long along the line and thin across it.
 
+**Looks shared with Home Turf** (2026-12-22). The made-up long courses wear
+what the owner liked on the real ones, each sized for them and all decided by
+`render.js → drawnLong` (long, not Home Turf, not in a tour world):
+
+- Ponds and burns are `CRISP`: dark, solid water to a dark line, with only
+  faint foam on a burn.
+- `wetBanks` gives each pad the waters it runs into, so its blades stop at the
+  waterline. Without that the rough's tips came up through the solid water as
+  saw teeth.
+- Stones lie in the water's edge in runs (`scenery.shoreStones`, off the
+  waterline `shoreSheet` finds; the biggest is `SIZES.shoreStone`). They are
+  never on the bank, which is in play. One mesh a hole.
+- A burn's reeds are many thin stems instead of a few tall spikes, and its
+  gravel beach is about half as wide.
+- The turf has less contrast between root and tip, and drifts between lush
+  and straw in broad patches (`GRASS.long.patches`, a `turfBiome` under a
+  half). The strength is a uniform, so there is no extra program to compile.
+
+The trees needed nothing: both kinds of course already share the leaf cards.
+
 **Its pace** (2026-12-22, the owner: "the water here is moving way to quick").
 The shader's clock is `R.waterClock`, not the game's: each scale runs it at
 its own rate (`SIZES.water` in config.js: 0.7 on a lane, 0.4 on the long game,

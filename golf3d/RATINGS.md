@@ -75,6 +75,14 @@ What the 52 released scores and 7 forge ratings have in common, roughly in
 order of how often each comes up. Each one says what it means for the next
 piece of work.
 
+0. **Fun first: a new way to play golf** (the owner, 2026-12-22, outside a
+   copy): "I think the fun factor is important. Like the trick shot course was
+   very fun! A new way to play golf." Hoodoo Bend has no scores yet, but it is
+   the course the owner has praised most plainly for how it plays. **Next:**
+   the owner is playing through every map and will paste new ratings and
+   comments. Mini and long holes are reworked from those, worst first, each
+   with one new thing to do; no layouts are reworked before they arrive.
+   Read the comment on what made a hole fun or dull before its score.
 1. **Too easy is the most common note.** It is said outright on 11 holes
    (Two Valleys, The Knuckles, Three Doors Down, The Dish, The Line, The
    Level Crossing, Three-Body, Maelstrom, Glowwood, Long Meadow, the lob on

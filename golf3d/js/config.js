@@ -2140,6 +2140,7 @@ G3.SIZES = (function (C) {
             pinReach: function () { return C.PIN.R; },                   // its radius to a ball
             greenRead: 1,                             // slope lattice sampling and edge fade
             camClear: function () { return C.LONG_CAM.CLEAR; },          // the chase over the ground
+            shoreStone: 0,                            // the biggest stone at a waterline (scenery.shoreStones); 0 lays none
             fitClear: 1,                              // share of the pin-fit's ground clearance
             // Bunkers (render.addBunkerShade): the fringe, the cut and the lip.
             sand: { fringe: 0.20, tile: 0.42, seg: 0.16, pit: 0.45, lift: 0.0038, probe: 0.25, cut: 0.068,
@@ -2161,7 +2162,8 @@ G3.SIZES = (function (C) {
             holeR: function () { return C.HOLE_R * C.LONG_BALL.CUP; },
             cupDepth: function () { return C.CUP_DEPTH * C.LONG_BALL.CUP; },
             playback: function () { return C.LONG_PLAYBACK; },
-            water: 0.4
+            water: 0.4,
+            shoreStone: 0.3
         }),
         // Home Turf: life size, LONG_M metres to the unit.
         real: row('real', {
@@ -2182,6 +2184,7 @@ G3.SIZES = (function (C) {
             pinReach: function () { return C.REAL_M.POLE / C.LONG_M; },
             greenRead: function () { return C.GREEN_READ_REAL; },
             camClear: 0.18,
+            shoreStone: 0,                            // its stones are the bake's (scenery.js, `edging`)
             fitClear: 0.18,
             sand: { fringe: 0.042, tile: 0.14, seg: 0.06, pit: 0.14, lift: 0.0012, probe: 0.08, cut: 0.022,
                     lip: 0.004, ao: 0.24, rim: 0.002, sink: 0.0008 }
