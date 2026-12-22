@@ -2410,8 +2410,8 @@
        takes a press anywhere and the picture is the line it is judged on
        (swing.js `swipeAim`). */
     var SCALE_TOP = 18;
-    function swipeBase(y0) {
-        return Math.min(y0, $('swipe').getBoundingClientRect().top + SCALE_TOP);
+    function swipeBase() {
+        return $('swipe').getBoundingClientRect().top + SCALE_TOP;
     }
 
     function onSwipeDown(e) {
@@ -2448,7 +2448,7 @@
            on a stroke a tenth of the lane long, with the band sat in the
            middle of the ticks. Now every swing goes up through the same
            line, wherever it was started; `press` is kept for the timing. */
-        var base = swipeBase(e.clientY);
+        var base = swipeBase();
         swipe = {
             id: e.pointerId, x0: e.clientX, y0: base, press: e.clientY, len: swipeLength(), base: base,
             low: { x: e.clientX, y: e.clientY, t: now }, through: false, full: false,
