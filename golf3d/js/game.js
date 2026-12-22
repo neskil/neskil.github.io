@@ -851,7 +851,7 @@
            Under the demo it is the demo's seat instead — decided here rather
            than at the door, because every hole comes through this line and a
            camera set once would be reset by the next one. */
-        R.setCam({ yaw: state.aim.yaw, dist: 9, pitch: defaultPitch(hole), view: 0,
+        R.setCam({ yaw: state.aim.yaw, dist: startZoom(hole), pitch: defaultPitch(hole), view: 0,
                    mode: demo ? 'demo' : 'follow', lock: false });
         /* …and on a long hole, tilted down until the flag sits just under the
            bar along the top (the owner, v1.331.0: "place the flag so you can
@@ -6629,6 +6629,11 @@
        v1.414.2: "you should be able to zoom in more on green with putter"), so
        a putt can be read from over the ball. Any other club puts it back. */
     var ZOOM_NEAR = 4, ZOOM_FAR = 24, ZOOM_NEAR_PUTT = 2;
+    /* Where a hole starts. On Home Turf there is a life-size golfer at the
+       ball (golfer.js), a metre off the line, and from 9 they are off the
+       side of an upright phone; this is where head, hands and feet are in. */
+    var ZOOM_START = 9, ZOOM_START_GOLFER = 16.5;
+    function startZoom(hole) { return C.GOLFER && G3.realHole(hole) ? ZOOM_START_GOLFER : ZOOM_START; }
     function realPutt() {
         return !!(state && state.club && state.club.id === 'putter' && state.world && G3.realHole(state.world.hole));
     }
@@ -8827,16 +8832,13 @@
     }
 
     var realMapApi = null;
-    function selectReal(id, from) {
+    function selectReal(id) {
         realSel = id;
         if (realMapApi) realMapApi.select(id);
         var list = $('menu-real').querySelectorAll('.rm-club');
         for (var i = 0; i < list.length; i++) {
             var on = list[i].getAttribute('data-club') === id;
             list[i].classList.toggle('on', on);
-            /* A tag pressed on the map brings its club's courses into view
-               — under the map on a phone, beside it on a wide screen. */
-            if (on && from === 'map' && list[i].scrollIntoView) list[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         }
     }
 
@@ -8867,7 +8869,7 @@
         head.innerHTML = '<span class="rm-kicker">Real courses \u00b7 Sweden</span>' +
             '<b class="rm-title">Play the real thing</b>' +
             '<p class="rm-lede">Real clubs on their real ground, from laser scans. The icon on each says how far it has been ' +
-            'taken, from refined to hand-tuned. Pick a club on the map, then tap a course to play it. More are on the way.</p>' +
+            'taken, from refined to hand-tuned. Tap a club on the map to start playing. More are on the way.</p>' +
             '<span class="rm-sum">' + pinned + (pinned === 1 ? ' club' : ' clubs') + ' \u00b7 ' + holes + ' holes \u00b7 ' +
             '<b>\u2605 ' + got + '/' + max + '</b></span>' +
             '<span class="rm-legend">' + [2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
@@ -8894,7 +8896,7 @@
                 '<span>' + [cl.place, cl.region].filter(Boolean).join(' \u00b7 ') + '</span>' +
                 '<span class="rm-club-meta">' + (e.quality ? qualityChip(e.quality, true) + ' \u00b7 ' : '') +
                 e.holes + ' holes \u00b7 <i>\u2605 ' + e.got + '/' + e.max + '</i></span>';
-            if (cl.id) h.addEventListener('click', function () { selectReal(cl.id, 'list'); });
+            if (cl.id) h.addEventListener('click', function () { selectReal(cl.id); });
             sec.appendChild(h);
             var grid = document.createElement('div');
             grid.className = 'world-grid rm-courses';
@@ -8915,7 +8917,12 @@
             return { id: e.club.id, name: e.club.name, lat: e.club.lat, lon: e.club.lon,
                 badge: qualityChip(e.quality),
                 sub: (e.club.region || e.club.place) + ' \u00b7 ' + e.holes + ' holes' };
-        }), { selected: realSel, onSelect: function (id) { selectReal(id, 'map'); } }) : null;
+        }), { selected: realSel, onSelect: function (id) {
+            var entry = clubs.find(function (e) { return e.club.id === id; });
+            if (!entry) return;
+            realSel = id;
+            takeCourse(entry.courses[0].key, 0);
+        } }) : null;
         selectReal(realSel);
         return host.querySelector('.rm-tag') || back;
     }
