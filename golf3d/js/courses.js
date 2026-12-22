@@ -1494,6 +1494,7 @@
         if (o.palm) w.palm = true;                // drawn as a palm (render.addTree)
         if (o.fir) w.fir = true;                  // …or as a mountain fir
         if (o.birch) w.birch = true;              // …or as a birch, white-stemmed (Home Turf)
+        if (o.oak) w.oak = true;                  // …or as a broadleaf for certain
         if (o.pine) w.pine = true;                // …or as a tall bare-trunk Scots pine (Svegs GK)
         if (o.still) w.still = true;              // a thicket's: drawn batched, no sway
         return w;
@@ -12093,6 +12094,7 @@
     // The real land round a course (tools/bake-horizon.py), drawn by
     // render-horizon.js as tall as the course's own ground is built.
     function landOf(h, G) {
+        if (G.wood) h.wood = G.wood;
         if (!G.horizon) return;
         h.horizon = G.horizon;
         h.landExag = G.exag;
@@ -12436,7 +12438,8 @@
         appelgarden: [0.06, 0.22], sonnertorp: [0.12, 0.42],
         landeryd: [0.42, 0.16], 'landeryd-classic': [0.42, 0.16],
         linkoping: [0.5, 0.12], vesterby: [0.2, 0.2], vreta: [0.4, 0.2],
-        vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.68, 0.24]
+        vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.68, 0.24],
+        loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];
@@ -12458,12 +12461,17 @@
             return false;
         });
     }
-    // A lake that runs off the ground to the west: where its shore is, about,
-    // and how high it stands (scenery.js, render-land.js).
-    function lakeOf(water, x1) {
+    // A lake that runs off the ground to the west, or the south: where its
+    // shore is, about, and how high it stands (scenery.js, render-land.js).
+    function lakeOf(water, x1, z0) {
         var l = water.filter(function (w) { return w.lake; });
+        if (l.length && l[0].lake === 'south') {
+            return { south: true, z: z0 + 10, z1: Math.max.apply(null, l.map(function (w) { return w.z + w.d; })), y: l[0].y };
+        }
         return l.length ? { x: x1 - 10, x0: Math.min.apply(null, l.map(function (w) { return w.x; })), y: l[0].y } : null;
     }
+    // How far past the start of its open side a place is, less than nothing on land.
+    G3.lakeOff = function (lake, x, z) { return lake.south ? lake.z - z : x - lake.x; };
     function autoGround(id) {
         if (autoMemo[id]) return autoMemo[id];
         var TG = G3.reliefGrid(G3.AUTO_GROUNDS[id]), H = TG.holes;
@@ -12527,7 +12535,7 @@
             q.tiles.forEach(function (t) {
                 var w = rect(t[0], t[1], q.d, q.d, y);
                 w.dip = true; w.river = true;
-                if (q.lake) w.lake = true;     // one sheet to the horizon (scenery.js)
+                if (q.lake) w.lake = q.lake;     // one sheet to the horizon (scenery.js)
                 water.push(w);
             });
         });
@@ -12589,8 +12597,11 @@
             });
         });
         var trnd = seeded(7243);
+        // The landmark ones, which the photos show (bake-scenery.mjs → `oaks`).
+        var oaks = (TG.scenery && TG.scenery.oaks) || [];
         var trees = (TG.trees || []).map(function (t) {
             var kind = clubTree(id, t);
+            if (oaks.some(function (o) { return Math.hypot(o[0] - t[0], o[1] - t[1]) < 0.9; })) return tree(t[0], t[1], { oak: true, still: true, h: t[2] * 1.05, t: 0.42 });
             return tree(t[0], t[1], kind === 1 ? { birch: true, still: true, h: t[2], t: 0.28 + trnd() * 0.12 }
                 : kind === 0 ? { pine: true, still: true, h: t[2], t: 0.30 + trnd() * 0.14 }
                 : { still: true, h: t[2], t: 0.32 + trnd() * 0.12 });
@@ -12615,10 +12626,10 @@
                 c.p.forEach(function (v, k) { b[k % 2] = Math.min(b[k % 2], v); b[2 + k % 2] = Math.max(b[2 + k % 2], v); });
                 return { kind: c.kind, p: c.p, box: b };
             }),
-            lake: lakeOf(water, x1),
+            lake: lakeOf(water, x1, z0),
             tees: holes.map(function (h, i) {
                 var dx = h.cup.x - h.tee.x, dz = h.cup.z - h.tee.z, n = Math.hypot(dx, dz) || 1;
-                return { x: h.tee.x, z: h.tee.z, r: H[i].teeR || 1.1, ux: dx / n, uz: dz / n, stone: stoneTees.indexOf(h.n) >= 0 };
+                return { x: h.tee.x, z: h.tee.z, cx: h.cup.x, cz: h.cup.z, r: H[i].teeR || 1.1, ux: dx / n, uz: dz / n, stone: stoneTees.indexOf(h.n) >= 0 };
             })
         }) : null;
         seatLaserTurf(ground, all);
@@ -12629,7 +12640,7 @@
         autoMemo[id] = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps, fence: TG.fence,
             padRows: padRows, treeRows: laserCells(trees, 1), turbines: turbines, scenery: scenery,
-            horizon: TG.horizon, exag: TG.exag
+            horizon: TG.horizon, exag: TG.exag, wood: TG.wood
         };
         return autoMemo[id];
     }
@@ -13455,6 +13466,14 @@
         umea: {
             facts: 'Club formed 1954 \u00b7 27 holes', site: 'https://www.umgk.se/',
             text: 'One of the oldest clubs in Norrland, on L\u00f6v\u00f6n by Holmsund, near the sea. There are three nines, blue, yellow and red, and which two make up the eighteen changes from week to week. These are the blue and the yellow.'
+        },
+        loftahammar: {
+            facts: 'Club formed 2004 \u00b7 Designed by Peter Fj\u00e4llman', site: 'https://www.loftahammarsgk.se/',
+            text: 'A full-length nine through hilly forest and parkland by the sea north of V\u00e4stervik. Go round twice and it is a par 72. The clubhouse is from 2014.'
+        },
+        atvidaberg: {
+            facts: 'Club formed 1954 \u00b7 Rebuilt 2000 by Peter Nordwall', site: 'http://www.villabaro.se/golf/',
+            text: 'A hilly park course among oaks at the Villa Baro hotel, on the shore of Bysj\u00f6n. The holes have names. The first and the tenth are called after barons, and the eleventh is Gruvan, the mine.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',

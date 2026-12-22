@@ -101,7 +101,7 @@
             /* A lake that runs off the ground (Omberg's) has a sheet of its
                own out to the horizon (lakeSheet): the water here goes under
                it, and what stands above it is the far shore. */
-            if (lake && s.kind === WATER && x > lake.x - 8) y = Math.min(y, sheetY(lake.y, dist, r)) - Math.max(0.6, 1.5 * r / dist);
+            if (lake && s.kind === WATER && (lake.south ? z < lake.z1 : x > lake.x - 8)) y = Math.min(y, sheetY(lake.y, dist, r)) - Math.max(0.6, 1.5 * r / dist);
             return { y: y, dist: dist, k: r / dist, gap: gap, wood: s.wood, kind: s.kind, h: h };
         }
         hole._land = {
@@ -121,14 +121,17 @@
     function lakeSheet(hole, lake) {
         var L = landRound(hole);
         if (!L) return null;
-        var pos = [], idx = [], ROWS = 26, N = 240, i, j, a, r, q, ux, uz, from, to, cut, v;
+        var pos = [], idx = [], ROWS = 26, N = 240, i, j, a, r, q, ux, uz, from, to, cut, v, t;
+        var out = lake.south ? L.z - lake.z1 : lake.x0 - L.x;
         for (j = 0; j <= N; j++) {
             a = j / N * Math.PI * 2; ux = Math.cos(a); uz = Math.sin(a);
-            cut = (lake.x0 - L.x) / (ux || 1e-9);
+            // `out`: how far it is to the lake's side; `t`: how much of the bearing goes there.
+            t = lake.south ? -uz : ux;
+            cut = out / (t || 1e-9);
             from = 0; to = RIM;
-            if (ux > 1e-6) from = Math.min(RIM, Math.max(0, cut));
-            else if (L.x < lake.x0) from = RIM;
-            else if (ux < -1e-6) to = Math.min(RIM, cut);
+            if (t > 1e-6) from = Math.min(RIM, Math.max(0, cut));
+            else if (out > 0) from = RIM;
+            else if (t < -1e-6) to = Math.min(RIM, cut);
             for (i = 0; i <= ROWS; i++) {
                 r = from + (to - from) * i / ROWS;
                 q = L.put(ux, uz, Math.max(r, 1e-3), L.exit(ux, uz), 0);

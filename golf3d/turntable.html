@@ -57,60 +57,64 @@
 
          ?course=<id|all>  &hole=1..6  &weather=<id>  &tile=<px>  &ratio=<h/w>  &views=<list>
          &eye=x,y,z&at=x,y,z with views=eye: one still from a camera you place
+        (&ground=1: heights over the ground there)
          Drive it headlessly with tools/turntable.mjs. -->
     <canvas id="gl"></canvas>
 
     <script src="../vendor/three.min.js"></script>
-    <script src="js/config.js?v=1.483.0"></script>
-    <script src="js/balls.js?v=1.483.0"></script>
-    <script src="js/themes.js?v=1.483.0"></script>
-    <script src="js/physics.js?v=1.483.0"></script>
-    <script src="js/courses.js?v=1.483.0"></script>
-    <script src="js/tour-ground.js?v=1.483.0"></script>
-    <script src="js/sveg-ground.js?v=1.483.0"></script>
-    <script src="js/tyreso-ground.js?v=1.483.0"></script>
-    <script src="js/club-bastad.js?v=1.483.0"></script>
-    <script src="js/club-falsterbo.js?v=1.483.0"></script>
-    <script src="js/club-halmstad.js?v=1.483.0"></script>
-    <script src="js/club-appelgarden.js?v=1.483.0"></script>
-    <script src="js/club-sonnertorp.js?v=1.483.0"></script>
-    <script src="js/club-landeryd.js?v=1.483.0"></script>
-    <script src="js/club-landeryd-classic.js?v=1.483.0"></script>
-    <script src="js/club-linkoping.js?v=1.483.0"></script>
-    <script src="js/club-vesterby.js?v=1.483.0"></script>
-    <script src="js/club-vreta.js?v=1.483.0"></script>
-    <script src="js/club-vardsberg.js?v=1.483.0"></script>
-    <script src="js/club-omberg.js?v=1.483.0"></script>
-    <script src="js/club-ada.js?v=1.483.0"></script>
-    <script src="js/club-umea.js?v=1.483.0"></script>
-    <script src="js/portals.js?v=1.483.0"></script>
-    <script src="js/portal-worlds.js?v=1.483.0"></script>
-    <script src="js/endless.js?v=1.483.0"></script>
-    <script src="js/audit.js?v=1.483.0"></script>
-    <script src="js/textures.js?v=1.483.0"></script>
-    <script src="js/shaders.js?v=1.483.0"></script>
-    <script src="js/postfx.js?v=1.483.0"></script>
-    <script src="js/weather.js?v=1.483.0"></script>
-    <script src="js/flyover.js?v=1.483.0"></script>
-    <script src="js/models.js?v=1.483.0"></script>
-    <script src="js/life.js?v=1.483.0"></script>
-    <script src="js/scenery.js?v=1.483.0"></script>
-    <script src="js/worlds.js?v=1.483.0"></script>
-    <script src="js/sandfx.js?v=1.483.0"></script>
-    <script src="js/groundfx.js?v=1.483.0"></script>
-    <script src="js/flag.js?v=1.483.0"></script>
-    <script src="js/render-state.js?v=1.483.0"></script>
-    <script src="js/render-grass.js?v=1.483.0"></script>
-    <script src="js/render-ground.js?v=1.483.0"></script>
-    <script src="js/render-trees.js?v=1.483.0"></script>
-    <script src="js/render-props.js?v=1.483.0"></script>
-    <script src="js/render-machines.js?v=1.483.0"></script>
-    <script src="js/render-land.js?v=1.483.0"></script>
-    <script src="js/render-horizon.js?v=1.483.0"></script>
-    <script src="js/render-figure.js?v=1.483.0"></script>
-    <script src="js/render-bunkers.js?v=1.483.0"></script>
-    <script src="js/render-camera.js?v=1.483.0"></script>
-    <script src="js/render.js?v=1.483.0"></script>
+    <script src="js/config.js?v=1.485.1"></script>
+    <script src="js/balls.js?v=1.485.1"></script>
+    <script src="js/themes.js?v=1.485.1"></script>
+    <script src="js/physics.js?v=1.485.1"></script>
+    <script src="js/courses.js?v=1.485.1"></script>
+    <script src="js/tour-ground.js?v=1.485.1"></script>
+    <script src="js/sveg-ground.js?v=1.485.1"></script>
+    <script src="js/tyreso-ground.js?v=1.485.1"></script>
+    <script src="js/club-bastad.js?v=1.485.1"></script>
+    <script src="js/club-falsterbo.js?v=1.485.1"></script>
+    <script src="js/club-halmstad.js?v=1.485.1"></script>
+    <script src="js/club-appelgarden.js?v=1.485.1"></script>
+    <script src="js/club-sonnertorp.js?v=1.485.1"></script>
+    <script src="js/club-landeryd.js?v=1.485.1"></script>
+    <script src="js/club-landeryd-classic.js?v=1.485.1"></script>
+    <script src="js/club-linkoping.js?v=1.485.1"></script>
+    <script src="js/club-vesterby.js?v=1.485.1"></script>
+    <script src="js/club-vreta.js?v=1.485.1"></script>
+    <script src="js/club-vardsberg.js?v=1.485.1"></script>
+    <script src="js/club-omberg.js?v=1.485.1"></script>
+    <script src="js/club-ada.js?v=1.485.1"></script>
+    <script src="js/club-umea.js?v=1.485.1"></script>
+    <script src="js/club-loftahammar.js?v=1.485.1"></script>
+    <script src="js/club-atvidaberg.js?v=1.485.1"></script>
+    <script src="js/portals.js?v=1.485.1"></script>
+    <script src="js/portal-worlds.js?v=1.485.1"></script>
+    <script src="js/endless.js?v=1.485.1"></script>
+    <script src="js/audit.js?v=1.485.1"></script>
+    <script src="js/textures.js?v=1.485.1"></script>
+    <script src="js/shaders.js?v=1.485.1"></script>
+    <script src="js/postfx.js?v=1.485.1"></script>
+    <script src="js/weather.js?v=1.485.1"></script>
+    <script src="js/flyover.js?v=1.485.1"></script>
+    <script src="js/models.js?v=1.485.1"></script>
+    <script src="js/life.js?v=1.485.1"></script>
+    <script src="js/scenery.js?v=1.485.1"></script>
+    <script src="js/scenery-props.js?v=1.485.1"></script>
+    <script src="js/worlds.js?v=1.485.1"></script>
+    <script src="js/sandfx.js?v=1.485.1"></script>
+    <script src="js/groundfx.js?v=1.485.1"></script>
+    <script src="js/flag.js?v=1.485.1"></script>
+    <script src="js/render-state.js?v=1.485.1"></script>
+    <script src="js/render-grass.js?v=1.485.1"></script>
+    <script src="js/render-ground.js?v=1.485.1"></script>
+    <script src="js/render-trees.js?v=1.485.1"></script>
+    <script src="js/render-props.js?v=1.485.1"></script>
+    <script src="js/render-machines.js?v=1.485.1"></script>
+    <script src="js/render-land.js?v=1.485.1"></script>
+    <script src="js/render-horizon.js?v=1.485.1"></script>
+    <script src="js/render-figure.js?v=1.485.1"></script>
+    <script src="js/render-bunkers.js?v=1.485.1"></script>
+    <script src="js/render-camera.js?v=1.485.1"></script>
+    <script src="js/render.js?v=1.485.1"></script>
 
     <script>
     (function () {
@@ -147,8 +151,11 @@
         /* ?eye=x,y,z&at=x,y,z: one extra view, `eye`, from a point of your
            choosing — a close-up of a shore or a bush that no orbit frames. */
         if (qs.get('eye')) {
-            var e3 = qs.get('eye').split(',').map(Number), a3 = (qs.get('at') || '0,0,0').split(',').map(Number);
-            VIEWS.eye = { label: 'eye ' + e3.join(','), eye: e3, at: a3 };
+            // Several, with ; between them, are eye, eye2, eye3 …
+            var ats = (qs.get('at') || '0,0,0').split(';');
+            qs.get('eye').split(';').forEach(function (e, i) {
+                VIEWS['eye' + (i ? i + 1 : '')] = { label: 'eye ' + e, eye: e.split(',').map(Number), at: (ats[i] || ats[0]).split(',').map(Number) };
+            });
         }
         var order = (qs.get('views') || 'tee,plan,n,e,s,w,graze,hero')
             .split(',').map(function (s) { return s.trim(); })
@@ -211,6 +218,11 @@
             }
             if (view.eye) {
                 var c0 = R.state.camera;
+                // &ground=1: the two heights are over the ground there.
+                if (qs.get('ground')) view = { eye: view.eye.slice(), at: view.at.slice() }, [view.eye, view.at].forEach(function (p) {
+                    var g = G3.physics.surfaceTop(hole, p[0], p[2]);
+                    p[1] += g ? g.y : 0;
+                });
                 c0.position.set(view.eye[0], view.eye[1], view.eye[2]);
                 c0.lookAt(view.at[0], view.at[1], view.at[2]);
                 c0.updateMatrixWorld();

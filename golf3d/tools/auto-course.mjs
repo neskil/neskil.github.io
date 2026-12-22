@@ -417,7 +417,7 @@ waterOsm.forEach((wt) => {
 const rivers = [], REACH = 8, RIVER_DEEP = 0.5;
 // A river is a relation, and its outline runs for kilometres either way: only
 // the reach inside the ground's level part is water here, in bigger lobes.
-if (REFINED) osm.rels.filter((q) => q.tags.natural === 'water').forEach((q) => {
+if (REFINED) osm.rels.filter((q) => q.tags.natural === 'water' && !PHOTO.skip.includes(q.id)).forEach((q) => {
     const ways = (role) => q.members.filter((m) => m.type === 'way' && m.role === role).map((m) => osm.ways.get(m.ref)).filter((w) => w && closed(w));
     ways('outer').forEach((w) => { const k = lakes.findIndex((l) => l.w === w); if (k >= 0) lakes.splice(k, 1); });
     bigWater('relation ' + q.id, ways('outer').map(poly), ways('inner').map(poly));
@@ -433,13 +433,16 @@ function riverIn(q, x, z) {
 }
 function bigWater(name, rings, isles) {
     // A lake to the west (`openWest`) runs to the ground's own edge, and off it.
-    const far = R.openWest ? W : W - FADE - 2, lo = R.openWest ? 0 : FADE + 2, hi = R.openWest ? H : H - FADE - 2;
-    const inside = (p) => p[0] > FADE + 2 && p[0] < far && p[1] > lo && p[1] < hi;
+    // One to the south (`openSouth`, Åtvidaberg's Bysjön) runs off that edge and
+    // as far as it reaches along the two beside it. Only the lake that is there.
+    const south = !!R.openSouth && rings.some((p) => p.some((q) => q[1] < 0)), open = R.openWest || south;
+    const far = open ? W : W - FADE - 2, lo = open ? 0 : FADE + 2, hi = R.openWest ? H : H - FADE - 2, near = south ? 0 : FADE + 2;
+    const inside = (p) => p[0] > near && p[0] < far && p[1] > lo && p[1] < hi;
     const lobes = [];
     rings.forEach((p) => {
         if (!p.some(inside)) return;
         const cand = [];
-        for (let z = lo; z <= hi; z += 0.8) for (let x = FADE + 2; x <= far; x += 0.8) {
+        for (let z = lo; z <= hi; z += 0.8) for (let x = near; x <= far; x += 0.8) {
             if (!inPoly(x, z, p) || isles.some((k) => inPoly(x, z, k))) continue;
             const d = Math.min(edgeDist(x, z, p), ...isles.map((k) => edgeDist(x, z, k)));
             if (d > 1) cand.push([x, z, d]);
@@ -459,11 +462,11 @@ function bigWater(name, rings, isles) {
     lobes.forEach((l) => {
         for (let a = Math.floor((l[0] - l[2] - 1.5 * STEP) / REACH); a <= Math.floor((l[0] + l[2] + 1.5 * STEP) / REACH); a++)
             for (let b = Math.floor((l[1] - l[2] - 1.5 * STEP) / REACH); b <= Math.floor((l[1] + l[2] + 1.5 * STEP) / REACH); b++) {
-            if (!R.openWest || (a * REACH < W && b * REACH < H && a >= 0 && b >= 0)) tiles.add(a + ',' + b);
+            if (!open || (a * REACH < W && b * REACH < H && a >= 0 && b >= 0)) tiles.add(a + ',' + b);
         }
     });
     ponds.push(lobes);
-    rivers.push({ lobes, rings, isles, tiles: [...tiles].map((k) => k.split(',').map((v) => v * REACH)) });
+    rivers.push({ lobes, rings, isles, south, tiles: [...tiles].map((k) => k.split(',').map((v) => v * REACH)) });
     console.log(`big water: ${name}, ${lobes.length} lobes over ${tiles.size} tiles`);
 }
 const streams = streamsOsm.map((l) => ({ w: 0.7, pts: l.filter(inGrid).map((p) => [r2(p[0]), r2(p[1])]) })).filter((s) => s.pts.length > 1);
@@ -673,7 +676,7 @@ rivers.forEach((q) => {
     banks.sort((a, b) => a - b);
     const L = q.level = banks[Math.floor(banks.length / 4)];
     // By an open lake no land lies under the water, tile or no tile.
-    const shoreX = Math.min(...q.tiles.map((b) => b[0])) - 2 * STEP;
+    const shoreX = Math.min(...q.tiles.map((b) => b[0])) - 2 * STEP, shoreZ = Math.max(...q.tiles.map((b) => b[1])) + REACH + 2 * STEP;
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const x = i * STEP, z = j * STEP, k = j * nx + i;
         // The bank is a slope through the mapped line, not a step at the
@@ -683,7 +686,7 @@ rivers.forEach((q) => {
         else if (f > -1) {
             const s = Math.max(0, -f), line = L - RIVER_DEEP * f;
             h[k] = line + (Math.max(h[k], L) - line) * s * s * (3 - 2 * s);
-        } else if ((R.openWest && x > shoreX) || q.tiles.some((b) => x > b[0] - STEP && x < b[0] + REACH + STEP && z > b[1] - STEP && z < b[1] + REACH + STEP)) h[k] = Math.max(h[k], L);
+        } else if ((R.openWest && x > shoreX) || (q.south && z < shoreZ) || q.tiles.some((b) => x > b[0] - STEP && x < b[0] + REACH + STEP && z > b[1] - STEP && z < b[1] + REACH + STEP)) h[k] = Math.max(h[k], L);
     }
     console.log(`  river level ${r2(L)}`);
 });
@@ -759,7 +762,7 @@ for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     if (d >= FADE) continue;
     // …nor is it dammed where it leaves the ground north and south.
     let wet = 0;
-    if (R.openWest) for (const q of rivers) for (const l of q.lobes) wet = Math.max(wet, 1 - (Math.hypot(i * STEP - l[0], j * STEP - l[1]) - l[2]) / 6);
+    for (const q of rivers) if (R.openWest || q.south) for (const l of q.lobes) wet = Math.max(wet, 1 - (Math.hypot(i * STEP - l[0], j * STEP - l[1]) - l[2]) / 6);
     h[j * nx + i] *= Math.max(sstep(d / FADE), Math.min(1, wet));
 }
 
@@ -871,6 +874,22 @@ for (const [cx, cy, v, far] of tops) {
     trees.push([r2(x), r2(z), r2(Math.min(30, v) / LONG_M), sp]);
 }
 
+/* Where the wood stands, a bit to a cell: the laser's trees are spent within
+   ten units of play, and past them render-trees.js (innerWoods) grows its own
+   and the turf takes a forest floor. */
+const WOOD_D = 1.3, wnx = Math.floor(W / WOOD_D) + 1, wnz = Math.floor(H / WOOD_D) + 1, woodBits = new Uint8Array(Math.ceil(wnx * wnz / 8));
+for (let j = 0; j < wnz; j++) for (let i = 0; i < wnx; i++) {
+    const [n, e] = fromGame(i * WOOD_D, j * WOOD_D), cx = Math.round((e - E0) / CHM_CELL), cy = Math.round((n - N0) / CHM_CELL);
+    let tall = 0, all = 0;
+    for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) {
+        const x = cx + a, y = cy + b;
+        if (x < 0 || y < 0 || x >= cn || y >= cn) continue;
+        all++;
+        if (chm[y * cn + x] > 3) tall++;
+    }
+    if (tall > all * 0.42 && all) woodBits[(j * wnx + i) >> 3] |= 1 << ((j * wnx + i) & 7);
+}
+
 /* ── Write ─────────────────────────────────────────────────────────── */
 
 const centre = (() => { const t = holes[0].tee, [n, e] = fromGame(t[0], t[1]); return Places.toWgs(n, e); })();
@@ -964,8 +983,9 @@ const payload = {
     holes: holes.map((hl, i) => ({ n: hl.n, par: hl.par, m: hl.metres, tee: hl.tee, teeR: hl.teeR, green: hl.green, blurb: blurb(hl, i) })),
     fairways, bunkers, shapes: shapes(bunkers), ponds: ponds.filter((p) => !rivers.some((q) => q.lobes === p)), streams,
     ...(PHOTO.cutBanks ? { cutBanks: true, pondY: boxes.map((b) => r2(b.y)) } : {}),
-    ...(rivers.length ? { rivers: rivers.map((q) => ({ y: r2(q.level), d: REACH, tiles: q.tiles, ...(R.openWest ? { lake: true } : {}) })) } : {}),
+    ...(rivers.length ? { rivers: rivers.map((q) => ({ y: r2(q.level), d: REACH, tiles: q.tiles, ...(R.openWest ? { lake: true } : q.south ? { lake: 'south' } : {}) })) } : {}),
     trees, turbines: turbines.map((t) => t.slice(0, 4)),
+    wood: { d: WOOD_D, nx: wnx, nz: wnz, b64: Buffer.from(woodBits).toString('base64') },
     fence: [{ x: FADE / 2, z: FADE / 2, w: r2(W - FADE), d: r2(H - FADE) }],
     hb64: Buffer.from(hU16.buffer).toString('base64'),
     detail: { x0: 0, z0: 0, d: DS, nx: dnx, nz: dnz, exag: EXAG, q: DETAIL_Q, b64: Buffer.from(detail.buffer).toString('base64') }

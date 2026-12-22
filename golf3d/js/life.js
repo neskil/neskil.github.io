@@ -474,6 +474,19 @@ window.G3 = window.G3 || {};
             b.add(T.box, 0xd9a92c, it.x - Math.sin(ly) * 0.019, g.y + 0.045, it.z - Math.cos(ly) * 0.019, 0.1, 0.018, 0.012, ly, -0.15);
             return;
         }
+        if (hole.scenery && /^ada(-back)?$/.test((hole.estate && hole.estate.course) || '')) {
+            // Åda's: a round black sign on a short peg, the tee's number in white.
+            var ay = it.at ? Math.atan2(it.at.ux, it.at.uz) : Math.atan2(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z);
+            var as = Math.sin(ay), ac = Math.cos(ay);
+            b.add(T.post, 0x141414, it.x, g.y + 0.04, it.z, 0.018, 0.1, 0.018);
+            b.add(T.post, 0x141414, it.x, g.y + 0.14, it.z, 0.15, 0.022, 0.15, ay, Math.PI / 2);
+            // 57 in strokes: [across, up, wide, high].
+            [[-0.027, 0.028, 0.036, 0.01], [-0.040, 0.016, 0.01, 0.03], [-0.027, 0.003, 0.036, 0.01], [-0.014, -0.011, 0.01, 0.03], [-0.027, -0.025, 0.036, 0.01],
+                [0.027, 0.028, 0.036, 0.01], [0.040, 0.012, 0.01, 0.03], [0.032, -0.014, 0.01, 0.032]].forEach(function (q) {
+                b.add(T.box, 0xf2f0ea, it.x - as * 0.013 - ac * q[0], g.y + 0.14 + q[1], it.z - ac * 0.013 + as * q[0], q[2], q[3], 0.006, ay);
+            });
+            return;
+        }
         if (it.variant === 4) {
             // Both wooden cutouts face down the hole. The highest point
             // is the shoulder sphere at 0.24 + 0.045 in model coordinates.

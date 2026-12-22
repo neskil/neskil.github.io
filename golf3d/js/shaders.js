@@ -892,10 +892,21 @@
     var PATH_GLSL = function (pos) {
         return [
             '  float scPath = smoothstep(0.44, 0.56, scFm.b);',
-            '  float scDry = smoothstep(0.04, 0.28, scFm.b) * (scFm.a > 0.75 ? 1.0 : 0.3);',
+            '  float scDry = smoothstep(0.04, 0.28, scFm.b) * (scFm.a > 0.85 ? 1.0 : 0.3);',
+            // Long grass (scenery.js, `hay`) is straw, whatever the turf is.
+            '  float scHay = smoothstep(0.18, 0.34, scFm.b) * (1.0 - scPath) * smoothstep(0.6, 0.7, scFm.a) * (1.0 - smoothstep(0.8, 0.9, scFm.a));',
             '  vec2 scC = floor(' + pos + '.xz * 26.0);',
             '  float scN = fract(sin(dot(scC, vec2(12.9898, 78.233))) * 43758.5453);',
-            '  vec3 scCol = mix(vec3(0.245, 0.238, 0.222), vec3(0.47, 0.405, 0.315), clamp(scFm.a * 2.0, 0.0, 1.0)) * (0.9 + 0.2 * scN);'
+            '  vec3 scCol = mix(vec3(0.245, 0.238, 0.222), vec3(0.47, 0.405, 0.315), clamp(scFm.a * 2.0, 0.0, 1.0)) * (0.9 + 0.2 * scN);',
+            // Bare rock: grey granite, darker in its hollows, moss in the damp ones.
+            '  float scRk = smoothstep(0.12, 0.2, scFm.a) * (1.0 - smoothstep(0.3, 0.4, scFm.a));',
+            '  if (scRk > 0.0) {',
+            '    vec2 scR = ' + pos + '.xz;',
+            '    float scW = sin(scR.x * 3.1 + sin(scR.y * 2.3) * 1.3) * sin(scR.y * 3.7 + sin(scR.x * 1.9) * 1.6) + 0.45 * sin(scR.x * 9.7 + scR.y * 4.1) * sin(scR.y * 8.3 - scR.x * 3.0);',
+            '    vec3 scG = mix(vec3(0.25, 0.25, 0.245), vec3(0.44, 0.435, 0.42), 0.5 + 0.4 * scW) * (0.88 + 0.24 * scN);',
+            '    scG = mix(scG, vec3(0.2, 0.235, 0.105), smoothstep(0.45, 0.8, sin(scR.x * 1.7 + 2.0) * sin(scR.y * 2.1 + scR.x) - 0.3 * scW));',
+            '    scCol = mix(scCol, scG, scRk);',
+            '  }'
         ].join('\n');
     };
     // On the ground itself, where the grass has been taken off it.
@@ -903,7 +914,7 @@
         '#ifdef SAND_CUT',
         '  if (scFm.b > 0.02) {',
         PATH_GLSL('vCupW'),
-        '    diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), scCol, scPath);',
+        '    diffuseColor.rgb = mix(mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), vec3(0.50, 0.42, 0.235) * (0.86 + 0.28 * scN), scHay), scCol, scPath);',
         '  }',
         '#endif',
         '#include <alphatest_fragment>'
@@ -916,7 +927,7 @@
         '  if (scFm.b > 0.02) {',
         PATH_GLSL('vTurf'),
         '    if (scPath > 0.5 && solid < 0.4) discard;',
-        '    diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), scCol, scPath);',
+        '    diffuseColor.rgb = mix(mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), vec3(0.50, 0.42, 0.235) * (0.86 + 0.28 * scN), scHay), scCol, scPath);',
         '  }',
         '#endif'
     ].join('\n');
@@ -1067,6 +1078,12 @@
         '    float rDry = smoothstep(0.34, 0.74, turfNoise(vTurf.xz * 0.12 + vec2(31.7, 5.3)) * 0.55 + turfNoise(vTurf.xz * 0.47 + vec2(3.9, 23.1)) * 0.45);',
         '    float rTuft = smoothstep(0.40, 0.90, turfNoise(vTurf.xz * 2.7 + turf * 2.0 + vec2(8.8, 1.9)) * 0.75 + turf * 0.25) * (1.0 - smoothstep(0.12, 0.45, px));',
         '    diffuseColor.rgb *= mix(vec3(1.0), mix(ROUGH_LUSH, ROUGH_DRY, rDry) * (1.0 - 0.13 * rTuft), wild);',
+        // Under a wood (render-grass.js → woodGrid) it is bilberry, moss and
+        // needles: darker, and browner in drifts.
+        '    if (turfBiome < 0.5 && canopyBox.z > 0.0) {',
+        '      float duffK = smoothstep(0.35, 0.75, texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r) * wild;',
+        '      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.60, 0.66, 0.52), vec3(0.80, 0.62, 0.45), rDry), duffK);',
+        '    }',
         '  }',
         '  float nearGrass = 1.0 - smoothstep(0.009, 0.042, px);',
         // Skip both detail noise samples where their contribution is zero.

@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.483.0';
+G3.VERSION = '1.485.1';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -2301,6 +2301,7 @@ G3.CONFIG.REAL_WIND = {
         appelgarden: { MS: 4, FROM: 260 }, sonnertorp: { MS: 4, FROM: 245 }, landeryd: { MS: 3, FROM: 225 },
         'landeryd-classic': { MS: 3, FROM: 225 }, linkoping: { MS: 2.5, FROM: 225 }, vesterby: { MS: 4, FROM: 225 }, vreta: { MS: 3, FROM: 225 },
         vardsberg: { MS: 4, FROM: 225 }, omberg: { MS: 5, FROM: 240 }, ada: { MS: 2.5, FROM: 220 }, umea: { MS: 3, FROM: 190 },
+        loftahammar: { MS: 3.5, FROM: 220 }, atvidaberg: { MS: 3, FROM: 230 },
         tyreso: { MS: 2.5, FROM: 215 }, sveg: { MS: 2.5, FROM: 200 }
     },
     OTHER: { MS: 3.5, FROM: 230 }

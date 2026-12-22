@@ -5688,6 +5688,7 @@
         }
         R.joins = null;
         standAll(g);
+        DW.innerWoods(hole);
         DW.buildPineLOD(g);
         DW.buildBirchLOD(g);
         if (share) estateGround.walls = {
@@ -5708,7 +5709,7 @@
         R.cupD = G3.cupDepth(hole);
         DW.openCup(hole);
         var theme = G3.themeFor(themeName);
-        DW.syncCanopy(theme);
+        DW.syncCanopy(theme, hole);
         DW.syncFairwayEdge(hole);
         DW.setGrass(hole);
         if (drawnLong(hole)) wetBanks(hole);
@@ -9138,6 +9139,7 @@
         waterMaterial: waterMaterial,
         lakeSheet: function (hole, lake) { return DW.lakeSheet(hole, lake); },
         addTurbine: DW.addTurbine,
+        standingGrass: function (map) { return DW.standingGrass(map); },
         grassLift: DW.grassLift,
         // How tall a kind of grass stands on the hole being played (setGrass).
         discLift: DW.discLift,

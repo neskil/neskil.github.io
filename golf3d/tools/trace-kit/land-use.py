@@ -1,0 +1,111 @@
+# The long grass and the bare rock round a course, off the aerial photo, for a
+# club whose mown rough is in OSM (`golf=rough`): what is open ground, and not
+# mown, not wood, not water, path, field or garden. Out: rings of SWEREF 99 TM
+# metres [E, N] in tools/traces/<club>-land.json, which bake-scenery.mjs reads.
+# usage: python3 -I land-use.py <club> [east=1.5] [north=0] [look=out.png]
+#   mosaic.py <club> and bake-scenery.mjs <club> first: this reads their caches.
+#   east, north: how far OSM lies off the photo, taken off again here.
+# Look at look=…: the limits below fit a flight in late May, and a clearing or
+# a building site comes out as rock (NOT holds the ones Åda's photo had).
+import json, math, os, re, sys, tempfile
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage as nd
+from skimage import measure
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from sweref import to_sweref
+
+Image.MAX_IMAGE_PIXELS = None
+club = sys.argv[1]
+opt = dict(a.split('=', 1) for a in sys.argv[2:])
+DE, DN = float(opt.get('east', 1.5)), float(opt.get('north', 0))
+NOT = {'ada': [(647437, 6535173, 25), (646263, 6535266, 40), (646243, 6535272, 25), (645946, 6534954, 90),
+               (647616, 6535087, 25), (646146, 6535139, 30), (646175, 6535149, 20), (647392, 6535149, 30)]}
+AUTO = os.path.join(tempfile.gettempdir(), 'golf3d-auto')
+J = json.load(open(f'{AUTO}/photo/{club}.json'))
+im = Image.open(f'{AUTO}/photo/{club}.png').convert('RGB')
+W, H = round(im.size[0] * J['R']), round(im.size[1] * J['R'])          # a pixel a metre
+small = im.resize((W, H), Image.BOX)
+rgb = np.asarray(small, np.float32)
+r, g, b = (nd.gaussian_filter(rgb[..., i], 1.2) for i in range(3))
+L, raw = (r + g + b) / 3, rgb.mean(2)
+tex = np.sqrt(np.maximum(nd.uniform_filter(raw ** 2, 7) - nd.uniform_filter(raw, 7) ** 2, 0))
+
+xml = open(f'{AUTO}/scenery/{club}.osm').read()
+node = {m[1]: (float(m[2]), float(m[3])) for m in re.finditer(r'<node id="(\d+)"[^>]*?lat="([-\d.]+)" lon="([-\d.]+)"', xml)}
+ways = []
+for m in re.finditer(r'<way id="\d+"[^>]*>([\s\S]*?)</way>', xml):
+    tags = dict(re.findall(r'<tag k="([^"]*)" v="([^"]*)"', m[1]))
+    line = []
+    for ref in re.findall(r'<nd ref="(\d+)"', m[1]):
+        if ref in node:
+            n, e = to_sweref(*node[ref])
+            line.append((e - J['E0'] - DE, J['N1'] - n - DN))
+    if len(line) > 1:
+        ways.append((tags, line))
+
+
+def drawn(test, wide=0):
+    """Every way `test` gives a width for, filled if it is a ring."""
+    m = Image.new('L', (W, H), 0)
+    d = ImageDraw.Draw(m)
+    for t, l in ways:
+        w = test(t)
+        if w is None:
+            continue
+        if l[0] == l[-1] and len(l) > 3 and not t.get('highway'):
+            d.polygon(l, fill=255)
+        if w + wide:
+            d.line(l, fill=255, width=w + wide)
+    return np.asarray(m) > 0
+
+
+ROAD = {'secondary': 12, 'tertiary': 10, 'residential': 8}
+mown = drawn(lambda t: 0 if t.get('golf') in ('rough', 'fairway', 'green', 'tee') else None)
+wet = drawn(lambda t: 0 if t.get('natural') == 'water' or t.get('golf') == 'water_hazard' else None)
+sand = drawn(lambda t: 5 if t.get('golf') == 'bunker' or t.get('natural') == 'sand' else None)
+crop = drawn(lambda t: 0 if t.get('landuse') == 'farmland' else None)
+made = drawn(lambda t: ROAD.get(t.get('highway'), 4) if t.get('highway') or t.get('golf') == 'cartpath' else 12 if t.get('building') else 2 if t.get('amenity') == 'parking' else None)
+
+open_ = (nd.gaussian_filter(L, 2) > 84) & (nd.gaussian_filter(tex, 2) < 13)
+open_ = nd.binary_opening(nd.binary_closing(open_, iterations=2), iterations=3)
+far = nd.distance_transform_edt(~mown)
+hay = open_ & (far < 45) & (far > 1) & ~nd.binary_dilation(wet, iterations=2) & ~made & ~crop & ~sand
+hay = nd.binary_opening(hay, iterations=2)
+
+# Granite is grey and bright where all else is green or brown.
+grey = np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)
+rock = (grey < 17) & (L > 98) & (r - b < 14) & (r - g > -3) & (far < 75)
+rock &= ~mown & ~wet & ~sand & ~crop & ~nd.binary_dilation(made, iterations=5)
+ys, xs = np.mgrid[0:H, 0:W]
+for e, n, m in NOT.get(club, []):
+    rock &= np.hypot(xs - (e - J['E0']), ys - (J['N1'] - n)) > m
+# In the long grass it is bare earth or bleached straw, not rock.
+rock = nd.binary_dilation(nd.binary_opening(rock), iterations=1) & ~nd.binary_dilation(hay, iterations=3)
+
+
+def rings(mask, least, tol):
+    lab, n = nd.label(mask)
+    size = nd.sum(mask, lab, range(1, n + 1))
+    out = []
+    keep = nd.gaussian_filter(np.isin(lab, [i + 1 for i, s in enumerate(size) if s >= least]).astype(float), 0.8)
+    for c in measure.find_contours(keep, 0.5):
+        p = measure.approximate_polygon(c, tol)
+        if len(p) > 4:
+            out.append([[round(J['E0'] + x + 0.5, 1), round(J['N1'] - y - 0.5, 1)] for y, x in p[:-1]])
+    return out
+
+
+land = {'hay': rings(hay, 90, 0.8), 'rock': rings(rock, 16, 0.6)}
+path = os.path.join(HERE, '..', 'traces', f'{club}-land.json')
+with open(path, 'w') as f:
+    f.write('{\n' + ',\n'.join(f'"{k}": [\n' + ',\n'.join(json.dumps(p, separators=(',', ':')) for p in v) + '\n]' for k, v in land.items()) + '\n}\n')
+print(club, {k: (len(v), sum(map(len, v))) for k, v in land.items()}, f'{os.path.getsize(path) // 1024} KB')
+if 'look' in opt:
+    d = ImageDraw.Draw(small)
+    for k, c in (('hay', (255, 60, 200)), ('rock', (80, 220, 255))):
+        for p in land[k]:
+            d.polygon([(e - J['E0'], J['N1'] - n) for e, n in p], outline=c)
+    small.resize((W * 2, H * 2)).save(opt['look'])

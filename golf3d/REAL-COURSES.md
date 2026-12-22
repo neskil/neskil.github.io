@@ -204,7 +204,7 @@ text, and use no logos. Checked 2026-12-22 against the clubs' own sites
 (Tyresö, Vårdsberg, Landeryd, Falsterbo, Sönnertorp, Äppelgården), Svensk Golf
 2018-08-30 (Sveg), visitlinkoping.se (Vreta Kloster, Linköping),
 Wikipedia (Linköping), top100golfcourses.com (Vesterby, Båstad), bastad.com
-(Båstad), sustainable.golf (Omberg) and UDisc (Äppelgården's closing). Most of
+(Båstad), 1golf.eu (Loftahammar, Åtvidaberg), sustainable.golf (Omberg) and UDisc (Äppelgården's closing). Most of
 these were read through search results, because the cloud network blocks the
 sites. "Hosted the Nordea Masters" was struck from Landeryd: no list of the
 tournament's venues has it.
@@ -417,12 +417,35 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   casts a shadow. Bushes grow only at tree trunks within 17 units of the hole
   being played. On three holes it came to 6 to 9 draw calls and 1 to 3% more
   triangles, trees included.
+- **A course in a town** has `town: true` beside `scenery` (Linköping). Any
+  building over 250 m² that is not a dwelling is then baked as its own outline
+  and floors (`raw.scenery.blocks`), not as a red barn, and car parks and
+  motorways are painted as asphalt. Such a club gets no bushes: they cost
+  about 8 draw calls and 60,000 triangles, all its buildings 4 to 8 calls and
+  under 5,000.
+- **Where a path stops at mown grass**, the texel on the mown side must carry
+  the path's material too. Without it the blend between them runs through the
+  value for a field, and the edge gets a yellow stain.
 - **A stone tee is raised for real** (0.16 units, 0.9 m) in `courses.js`, or
   there is no wall to see: the laser levels a tee with its surroundings.
   Classic 17's is in the owner's photo. Masters 8 and 11 are picks.
 - `courses.js` must not need `scenery.js`: `tests.html` does not load it.
 - **Tree crowns** (`fullCrown` in a theme) reach lower, as park oaks do. Below
   about a quarter of the height the camera behind a tee sits in the leaves.
+- **Long grass and bare rock** (Åda, v1.485.0): `trace-kit/land-use.py <club>`
+  finds both on the aerial, writes `tools/traces/<club>-land.json`, and the bake
+  takes it from there. Both are paint in the turf map (A 190 and 64); straw
+  cards stand in the long grass near the hole being played. It needs the club's
+  mown rough (`golf=rough`) in OSM, and a look at its `look=` picture.
+- **The wood off play**: `auto-course.mjs` bakes a `wood` mask off the laser and
+  `render-trees.js → innerWoods` fills it with trees nobody can hit, for clubs
+  with `scenery`. Away from the holes they cast no shadow, and Auto draws half,
+  then a quarter of them as it steps down (`farKeep`). At Åda they came to 0.2
+  to 0.35 million triangles a frame; `INNER` holds the density.
+- **One building's own look**: `looks` in `EXTRAS` names a builder in
+  `js/scenery-props.js` for the house at a point or in a box (`none` leaves it
+  out), `props` stands single things, `crags` is granite and `oaks` picks a tree.
+  `osmShift` in the recipe moves OSM onto the photo.
 - The owner's photos show people. They stay out of the repo, and their GPS
   fields were blank: match a photo by its capture time and the aerial.
 
@@ -468,8 +491,10 @@ would show. The wire fence and the white stakes follow the field's edge and
 stop where the next thing is another field. The stalks are two one-sided faces:
 a double-sided one turns its normal behind and draws black.
 
-**A lake off the ground** (`openWest`, in the recipe; the game's x grows to the
-west, and only that side is built). The bake leaves the border unfaded there
+**A lake off the ground** (`openWest`, in the recipe, as the game's x grows to the
+west; or `openSouth`, Åtvidaberg's Bysjön, where z starts). Without it a lake at
+the ground's edge gets a grass bank between it and the land's own water, and
+its tiles show as steps. North and east are not built. The bake leaves the border unfaded there
 and lays the lake to the ground's edge; the game draws one sheet to the horizon
 in place of the tiles, and `render-land.js` sinks the country, the bank and the
 hills under it. It reflects the sky only: the baked surroundings drew one
@@ -1196,6 +1221,8 @@ half a metre, so nothing is shifted.
 - Built against the card (yellow, metres): 308/310, 353/351, 132/136, 445/446, 138/135, 463/459, 157/155, 335/325, 354/357, 480/454, 107/111, 295/296, 398/369, 518/511, 357/342, 137/135, 338/337, 384/387.
 - 11's OSM line starts at the back tee in the wood; the yellow mat is 63 m on.
 - A mapped "fairway" in the middle is the dry practice field, left out.
+- The clubhouse, the motorway to the north and the university and offices
+  round the course come from OSM (`town`, section 8, "Scenery").
 
 ## Landeryds GK, Vesterby (quality 2)
 
@@ -1299,7 +1326,18 @@ Laser 20c021 (2020-02-17), photo 2025-05-31.
 - 6, 9, 11, 13 and 15 have no sand to measure: their shift is read off the
   mown edge of the green.
 - Theme `sormland`: Östergötland's grass, with pine and spruce on the hills.
-- Not in: the houses' gardens along 3 and 4 and the wildlife fence right of 3.
+- **Built from the owner's eight photos** ("That one we should really make
+  great! Go all in!"), all in `EXTRAS.ada` in `bake-scenery.mjs`. They show:
+  1 the clubhouse and lookout stairs from the range, 2 the flag row and car
+  park from 18's fairway, 3 the 18th tee, 4 and 5 the path below the first tee,
+  6 the first tee (oak, fountain, railed deck, dark hut), 7 the 15th tee, 8 the
+  17th green under three black houses.
+- Picks: where exactly the stairs stand, the cars, the oak's kind, the crops,
+  and which trees fill the wood. Tee signs are the photo's, with 57 for its 61.
+- No stones on the pond edges: on these steep banks they stood out as shards,
+  and the photos show grass and reed.
+- Not in: the houses' gardens along 3 and 4, the wildlife fence right of 3 and
+  the net of cart tracks in the wood. Long grass plays as ordinary rough.
 
 ## Umeå GK, Blå and Gul (quality 2)
 
@@ -1317,3 +1355,39 @@ Laser 26f036, photo 2024-08-27.
 - 2, 5 and 13 are the hard ones: narrow lanes and water (bot with hands, 5
   rounds: about two over each).
 - No rating was found: `handicap.js` has an estimate.
+
+## Loftahammars GK (quality 2)
+
+Nine holes among bare rock and pine by the coast north of Västervik (57.909,
+16.698), par 36. OSM has the property's outline and nothing in it, so all of it
+is `trace-kit/loftahammar/make-trace.py`, off the 2025-06-03 photo. Laser 20c005
+(2020-03-09).
+
+- Built against the card (tee 58, metres): 406/420, 357/360, 291/300, 492/495, 338/345, 146/145, 317/315, 146/145, 378/380.
+- The routing was settled with the drawings on Caddee. The green by the range,
+  beside 9's pond, is a practice green.
+- 6's big bunker is red in the photo; a course has one sand colour, so it is
+  drawn like the rest.
+- OSM's farmland is one way over the whole valley, holes and all, so the two
+  fields by 6 and 7 are in `FIELDS`. The crops are picks.
+- Not in: the solar panels behind 7's green, the bare rock, the 63 tees that
+  make the second time round a different nine.
+
+## Åtvidabergs golfbana, Villa Baro (quality 2)
+
+Park with big oaks round the old manor, down to Bysjön (58.195, 15.976), par 71.
+OSM has the outline and the pond at 4; the rest is
+`trace-kit/atvidaberg/make-trace.py`, off the 2025-07-01 photo. Laser 20c012
+(2020-02-03).
+
+- Built against the card (yellow, metres): 330/330, 444/445, 357/363, 138/143, 258/268, 315/311, 138/137, 293/293, 349/352, 297/296, 237/245, 463/457, 309/311, 288/279, 142/140, 343/338, 108/111, 454/457.
+- **18's tee is on the spit in the lake**, and 15 is over the bay. Bysjön is
+  open to the south (`openSouth`). OSM's outline of it is skipped for the
+  traced shore: both at once lay at two levels.
+- The mown lane and green between 10 and 14 belong to no hole on the card. The
+  lane is drawn, the green is not. The short course by 1's green is left out.
+- 15's green and the shore beside it were moved a few metres apart: the bank
+  between them was steeper than the collar holds.
+- The rating is Hole19's yellow (70.3 / 124); 1golf has a slope of 117.
+- Not in: the manor and the hotel as they look (OSM's roofs stand there), the
+  jetties.

@@ -1066,6 +1066,7 @@
     });
     // Södermanland: Åda's valley between hills of pine and spruce on bare rock.
     G3.THEMES.sormland = from('ostgota', {
+        sand: '#d3bf9b',
         woods: { density: 0.62, conifer: 0.82, pine: true, h: [3.2, 5.2], reach: 58, leaf: [0x2b4a2e, 0x375936, 0x46703a] }
     });
     // The coast of Norrland, at Umeå: pine, spruce and birch, a cooler light.
