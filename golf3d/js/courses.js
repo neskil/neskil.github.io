@@ -12067,7 +12067,8 @@
         falsterbo: [0.04, 0.10], halmstad: [0.82, 0.12], bastad: [0.05, 0.17],
         appelgarden: [0.06, 0.22], sonnertorp: [0.12, 0.42],
         landeryd: [0.42, 0.16], 'landeryd-classic': [0.42, 0.16],
-        linkoping: [0.5, 0.12], vesterby: [0.2, 0.2], vreta: [0.4, 0.2]
+        linkoping: [0.5, 0.12], vesterby: [0.2, 0.2], vreta: [0.4, 0.2],
+        vardsberg: [0.25, 0.25], omberg: [0.15, 0.2]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];

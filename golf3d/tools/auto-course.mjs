@@ -241,6 +241,7 @@ const waterOsm = of((t) => t.golf === 'water_hazard' || t.golf === 'lateral_wate
 // A stream that leaves the ground and comes back is two streams: joined up,
 // the canal through Vesterby's lake cut a straight line over the course.
 const runs = (l) => l.reduce((o, p) => { if (inGrid(p)) o[o.length - 1].push(p); else if (o[o.length - 1].length) o.push([]); return o; }, [[]]).filter((q) => q.length > 1);
+const roofs = REFINED ? of((t) => t.building).map((f) => f.p) : [];
 const streamsOsm = [...osm.ways.values()].filter((w) => /^(stream|ditch|drain|canal)$/.test(w.tags.waterway || '') && !closed(w) && !PHOTO.skip.includes(w.id) &&
     !(REFINED && w.tags.tunnel)).flatMap((w) => runs(w.ll.map(gx)));
 
@@ -257,7 +258,7 @@ const holes = holeWays.map((w, i) => {
     const tp = teesOsm.find((t) => inPoly(tee[0], tee[1], t.p));
     const teeR = tp ? Math.max(0.8, Math.min(1.3, Math.sqrt(area(tp.p) / Math.PI))) : 1.1;
     const par = (R.par && R.par[i + 1]) || +w.tags.par || (metres < 230 ? 3 : metres < 440 ? 4 : 5);
-    const ts = PHOTO.tee[i + 1], gs = shiftOf(i + 1);
+    const ts = PHOTO.tee[i + 1], gs = gp && gp.w.id < 0 ? null : shiftOf(i + 1);
     if (gs) { green[0] = r2(green[0] - gs[0] / LONG_M); green[1] = r2(green[1] + gs[1] / LONG_M); }
     if (ts) {
         line[0] = [tee[0] - ts[0] / LONG_M, tee[1] + ts[1] / LONG_M];
@@ -290,7 +291,7 @@ sandOsm.forEach((s) => {
     let best = -1, bd = Infinity;
     holes.forEach((h, i) => { const d = Math.min(lineDist(e[0], e[1], h.line), Math.hypot(e[0] - h.green[0], e[1] - h.green[1])); if (d < bd) { bd = d; best = i; } });
     if (bd >= 20) return;
-    const sh = shiftOf(best + 1);
+    const sh = s.w.id < 0 ? null : shiftOf(best + 1);     // a trace is off the photo already
     if (sh) { e[0] = r2(e[0] - sh[0] / LONG_M); e[1] = r2(e[1] + sh[1] / LONG_M); }
     bunkers.push([best + 1].concat(e));
 });
@@ -646,6 +647,7 @@ for (const [cx, cy, v, far] of tops) {
     if (trees.length >= MAX_TREES) break;
     const [x, z] = toGame(N0 + (cy + 0.5) * CHM_CELL, E0 + (cx + 0.5) * CHM_CELL);
     if (x < 3 || z < 3 || x > W - 3 || z > H - 3 || !clearOf(x, z)) continue;
+    if (roofs.some((p) => inPoly(x, z, p) || edgeDist(x, z, p) < 0.4)) continue;     // the laser takes a roof for a crown
     if (trees.some((t) => Math.hypot(t[0] - x, t[1] - z) < (REFINED ? 0.85 + Math.max(0, far - 5) * TREE_THIN : 0.75))) continue;
     const u = rnd();
     // Species: 0 pine, 1 birch, 2 broadleaf (tyresoGround's codes).

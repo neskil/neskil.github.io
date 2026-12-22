@@ -2153,6 +2153,7 @@ G3.CONFIG.REAL_WIND = {
         falsterbo: { MS: 6.5, FROM: 250 }, bastad: { MS: 4.5, FROM: 270 }, halmstad: { MS: 4.5, FROM: 235 },
         appelgarden: { MS: 4, FROM: 260 }, sonnertorp: { MS: 4, FROM: 245 }, landeryd: { MS: 3, FROM: 225 },
         'landeryd-classic': { MS: 3, FROM: 225 }, linkoping: { MS: 2.5, FROM: 225 }, vesterby: { MS: 4, FROM: 225 }, vreta: { MS: 3, FROM: 225 },
+        vardsberg: { MS: 4, FROM: 225 }, omberg: { MS: 5, FROM: 240 },
         tyreso: { MS: 2.5, FROM: 215 }, sveg: { MS: 2.5, FROM: 200 }
     },
     OTHER: { MS: 3.5, FROM: 230 }

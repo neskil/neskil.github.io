@@ -273,5 +273,48 @@ export const CLUBS = {
             { id: 'vreta-back', name: 'Vreta Kloster Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 of Vreta Kloster GK, among the fields and woods below the old convent.' }
         ]
+    },
+    vardsberg: {
+        name: 'Vårdsbergs GK',
+        short: 'Vårdsberg',
+        place: 'Vårdsberg, Linköping',
+        region: 'Östergötland',
+        flag: { cloth: '#2f6b3a', ink: '#ffffff', accent: '#e8c84a', motif: 'pennant' },
+        theme: 'ostgota',
+        quality: 2,
+        south: true,
+        exag: 2,
+        bbox: [15.735, 58.404, 15.762, 58.417],
+        // Nine holes (par 34) on the plain east of Linköping. OSM has it all
+        // but whole hole lines (tools/trace-kit/vardsberg).
+        trace: 'vardsberg',
+        photo: { shift: {}, tee: {}, skip: [463110092, 463110108] },      // two bunkers that are grass now
+        courses: [
+            { id: 'vardsberg', name: 'Vårdsberg', holes: [1, 9],
+              blurb: 'All nine at Vårdsbergs GK on the plain east of Linköping: short, level, doglegs round the tree rows and a pond at the fourth.' }
+        ]
+    },
+    omberg: {
+        name: 'Omberg Golf Resort',
+        short: 'Omberg',
+        place: 'By Vättern, Ödeshög',
+        region: 'Östergötland',
+        flag: { cloth: '#123a56', ink: '#ffffff', accent: '#d8b45a', motif: 'waves' },
+        theme: 'ostgota',
+        quality: 2,
+        south: true,
+        exag: 1.5,
+        bbox: [14.608, 58.249, 14.635, 58.267],
+        // OSM has no hole lines and little of the back nine's grass or sand
+        // (tools/trace-kit/omberg). Nor is Vättern a closed way in the box:
+        // its shore is traced too.
+        trace: 'omberg',
+        photo: { shift: {}, tee: {}, skip: [] },
+        courses: [
+            { id: 'omberg', name: 'Omberg Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Omberg Golf Resort south of Omberg by Ödeshög: down from the clubhouse, round the ponds and out towards Vättern.' },
+            { id: 'omberg-back', name: 'Omberg Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Omberg Golf Resort: the par 5 fourteenth runs down to a green on the cliffs over Vättern.' }
+        ]
     }
 };
