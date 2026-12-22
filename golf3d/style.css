@@ -8532,6 +8532,26 @@ body.compact-ui .inspect-hud { top: 60px; }
     width: min(88vw, 55dvh, 32rem);
     aspect-ratio: 1;
 }
+/* A second, tilted plane slices through the face-on orbit. */
+.trip-sky::before, .trip-sky::after {
+    content: "";
+    position: absolute;
+    inset: 36% -14%;
+    border-radius: 50%;
+    background: repeating-radial-gradient(ellipse closest-side,
+        transparent 0 55%, #683aff 58%, #ff4bca 64%, #fff6a7 66%,
+        #ff8046 68%, #ac32ff 73%, transparent 77%, #715aff 80%, transparent 82% 100%);
+    transform: rotate(-19deg);
+    filter: drop-shadow(0 0 9px #ec346e);
+    animation: trip-tilt 6s ease-in-out alternate infinite;
+}
+.trip-sky::after {
+    inset: 40% -8%;
+    opacity: .55;
+    clip-path: inset(52% 0 0 0);
+    pointer-events: none;
+}
+@keyframes trip-tilt { to { transform: rotate(15deg) scaleY(.64); } }
 .trip-disc, .trip-disc::before, .trip-disc::after, .trip-orbit, #trip-map {
     position: absolute; inset: 0;
     border-radius: 50%;
@@ -8582,7 +8602,7 @@ body.compact-ui .inspect-hud { top: 60px; }
 @keyframes trip-wave { from { transform: scale(.4); } to { transform: scale(1.2); opacity: 0; } }
 @keyframes trip-pulse { to { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) {
-    #tee-trip *, .trip-disc::before, .trip-disc::after { animation: none; }
+    #tee-trip *, .trip-sky::before, .trip-sky::after, .trip-disc::before, .trip-disc::after { animation: none; }
     .trip-disc::before, .trip-disc::after { display: none; }
 }
 
