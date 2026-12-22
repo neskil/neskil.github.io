@@ -1,0 +1,72 @@
+# Rift Golf refactoring plan and progress
+
+Start with the first open item in the queue. Check recent commits and the
+working tree for overlapping work. Update the checkbox, handoff and evidence
+in this file in the same commit as each completed step. Keep completed rows
+here so later sessions can see what changed and what was measured.
+
+**Next up** — Make the Dev map catalogue safe before terrain loads.
+
+Keep course IDs, hole order, saved games, shot physics and visuals stable.
+Keep the static site runnable without a build step. Follow
+[project checks](CLAUDE.md#verification) and the [release steps](../CLAUDE.md#the-ship-loop).
+Use [PLAN.md](PLAN.md) for gameplay work and [README.md](README.md) for the
+current architecture.
+
+## 1. Startup and course loading
+
+- [ ] **Dev map catalogue.** Reproduce opening Dev with only the club index
+  loaded. List every hole from metadata, fetch terrain for the selected
+  plan or game, and handle a failed download or a late response. Add a test
+  that uses the loading order from the game. The main logic suite preloads
+  the ground and misses this failure.
+- [ ] **Bunker generation.** Stop sampling a candidate depth once a point
+  exceeds the slope limit. Compare the resulting pits, terrain and surface
+  query counts on identical inputs. Check a real course as well.
+- [ ] **Long courses.** Extend the existing lazy course builder to the nine
+  eagerly built long courses. Confirm the picker, scores and demo can count
+  holes without building them. Measure initialization and first selection
+  separately. Check geometry and bot play on representative holes.
+- [ ] **Optional downloads.** Measure script bytes and time to a playable
+  hole on a direct Mini link and a normal demo launch. Investigate deferring
+  optional code only where it helps. Keep live worlds enabled by default,
+  prewarming for the Tour and the fallback for failed loads.
+
+## 2. Easier course editing
+
+- [ ] Separate shared terrain builders from course definitions. Pilot one
+  course in its own file, preserving classic script order in the game, tools,
+  test pages and editor. Compare hole data and a rendered view before moving
+  more courses in small groups.
+- [ ] Centralize course lookup and registration. Replace the chained
+  overrides of `courseById` one mode at a time. Test seeded Challenge,
+  Showcase, World Tour, Forge, Endless and old save keys.
+
+## 3. Smaller gameplay modules
+
+- [ ] Extract one independent panel at a time from `game.js`, starting with
+  the shop or Dev tools. Keep explicit open, close and cleanup functions.
+  Test reopening, equipping, pointer cancellation and returning to play.
+- [ ] Separate HUD updates and round transitions from input. Measure repeated
+  lie queries while aiming and share results within a frame where safe.
+  Check shot previews against strikes, replays and moving obstacles.
+- [ ] Separate equipment definitions from bag interaction. Preserve saved
+  equipment IDs and verify touch selection at phone width.
+
+## 4. Rendering and frame time
+
+- [ ] Record median and slow-frame times, draw calls and triangles on
+  Ashdown 2, Blossom 5, a shared estate and a live world. Record device,
+  quality, viewport and whether rendering uses a hardware GPU. Track memory
+  across repeated hole changes.
+- [ ] Use those measurements to choose the next renderer improvement. For
+  trees see [the existing detail proposal](PLAN.md#4-smaller-things-and-loose-ends).
+  Compare the same camera views and timings before changing quality defaults.
+
+## Evidence and handoff
+
+The initial experiment on 2c6cb861 measured only evaluation of `courses.js`
+in headless Chromium. Median time across three runs went from 1,878 ms to
+112 ms when nine courses were deferred. Opening Ashdown then took about
+543 ms. This shifts work to first use. Measure the current branch again
+before drawing conclusions about launch time or phone frame rate.
