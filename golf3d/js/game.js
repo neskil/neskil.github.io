@@ -1210,6 +1210,8 @@
         planCamera(shot);
         if (state.course.isRange && !sim && !demo) lmLaunch(shot, g, lie);
         if (g) { sayStrike(g); showGrade(g); }
+        var graded = g && SW.grade(g);
+        state.struckBad = !!graded && graded.tier === 'bad';
         // A shape is for one shot. Kept, it would bend the next one too — the
         // approach after a drawn drive — and nobody asked for that one.
         setShape('straight');
@@ -3753,6 +3755,7 @@
             else { state.phase = 'dropping'; state.dropTime = 0; }
             return;
         }
+        golferFeels(w);
 
         if (w.splash || w.out) {
             state.strokes += w.splash ? C.WATER_PENALTY : C.OOB_PENALTY;
@@ -4573,7 +4576,10 @@
         /* The victory lap: the camera leaves the seat and goes round the cup
            while the score is up (render.js → startLap). Not for a ball picked
            up, which won nothing, and not in the demo, which has its own orbit. */
-        if (!pickedUp && !demo && R.startLap) R.startLap(hole);
+        if (!pickedUp && !demo && R.startLap) {
+            var cheer = cheerFor(hole);
+            R.startLap(hole, cheer ? G3.bag.address.cheer(cheer, hole.cup.x, R.state.cupTop === undefined ? hole.cup.y : R.state.cupTop, hole.cup.z) : 0);
+        }
         var noted = noteHole(hole);
 
         var t = S.term(state.strokes, hole.par);
@@ -4597,6 +4603,7 @@
                 ' · par ' + hole.par;
             $('banner').className = 'banner show';
         }
+        if (cheer) $('banner').classList.add('cheer');
         drawBannerStars(noted);
         var up = multi() ? nextToPlay() : -1;
         if (up < 0 && !last) prepareNext();
@@ -4606,7 +4613,7 @@
         }
         /* No button to press: the score is shown for a beat and the game
            walks on by itself (tickHoleEnd). A tap or Enter skips the wait. */
-        endWait = C.HOLE_END.SHOW + (last ? C.HOLE_END.LAST : 0);
+        endWait = C.HOLE_END.SHOW + (last ? C.HOLE_END.LAST : 0) + (cheer ? C.HOLE_END.CHEER : 0);
         /* An ace gets shown again, at once: an instant replay, the moment
            the drop has landed, with the banner held back until it is over —
            Autoplay included, since the replay holds the frame and the walk
@@ -4650,6 +4657,28 @@
         // On a real course an ace is rare enough that an eagle or better
         // goes off too (the owner, 2026-12-17).
         return kind === 'ace' || (kind === 'great' && G3.realHole(hole));
+    }
+
+    /* What the golfer does at the cup (golfer.js ACTS), or nothing: the same
+       holes that are shown again. The owner, 2026-12-22: "He can celebrate of
+       he does a good shot as well. Like a long putt or birde or better". */
+    function cheerFor(hole) {
+        if (!C.GOLFER || !G3.realHole(hole) || !G3.bag || !G3.bag.address) return null;
+        var kind = S.term(state.strokes, hole.par).kind;
+        if (!replayWorth(hole, kind)) return null;
+        return kind === 'ace' || kind === 'great' ? 'flip' : kind === 'good' ? 'dance' : 'pump';
+    }
+    /* …and what they think of one that stayed out, told at the next ball: a
+       duff, a shank, a strike the big word called bad or a ball lost is one
+       they answer for, and an approach left by the flag is one to enjoy. */
+    var FEEL = { FROM_M: 60, TO_M: 4 };
+    function golferFeels(w) {
+        var bad = state.struckBad, from = state.track && state.track[0], cup = w.hole.cup;
+        state.struckBad = false;
+        if (demo || !G3.realHole(w.hole) || !G3.bag || !G3.bag.address) return;
+        function off(p) { return Math.hypot(p.x - cup.x, p.z - cup.z) * C.LONG_M; }
+        if (bad || w.splash || w.out) G3.bag.address.react('BAD');
+        else if (cup && from && !state.course.isRange && off(from) > FEEL.FROM_M && off(w.ball) < FEEL.TO_M) G3.bag.address.react('GOOD');
     }
 
     // Will the ball that just dropped be replayed? (holeComplete's own test, asked early.)

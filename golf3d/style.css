@@ -1786,6 +1786,14 @@ html.page-full body {
    skips the wait (game.js `tickHoleEnd`). */
 .banner.show { opacity: 1; pointer-events: auto; cursor: pointer; }
 
+/* The golfer is celebrating behind it (game.js `cheerFor`): the words go
+   under their feet, and the dark with them. */
+.banner.cheer, .banner.ace.cheer {
+    place-content: end center;
+    padding-bottom: max(14vh, 3rem);
+    background: linear-gradient(to top, rgba(18, 20, 14, 0.8), rgba(18, 20, 14, 0.55) 28%, rgba(18, 20, 14, 0) 46%);
+}
+
 .banner.ace {
     border: 2px solid var(--gold);
     box-shadow: none;

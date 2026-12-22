@@ -503,7 +503,7 @@ person and a grey faceted figure: "Abstract i like more, but a bit too much.
 Would like more like a Mii. Some color. Googley eyes." Of the Mii (v1.438.0):
 "something in between? Real life body Dimensions but s bit goof head?" So: a
 grown man's proportions, joint for joint, under simple smooth shapes; bright
-clothes; and a head about a quarter too big, with the bag's own googly eyes and
+clothes; and a head half as big again as a real one ("can be a bit bigger"), with the bag's own googly eyes and
 loose pupils that fall, swing and rattle (`pupils`). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
@@ -528,12 +528,44 @@ the camera every few seconds (`GLANCE`, bag.js).
 - **The feet find the ground** (`footing`), measured from the ground under the
   ball because a range mat lifts the picture of it. Where there is none they
   stand on a board.
+- **They have moods** (`ACTS`, golfer.js; `react`, `cheer`, bag.js). The owner:
+  "Does something funny sometimes. Throws the club when you duff or do a bad
+  swing", and "celebrate if he does a good shot as well. Like a long putt or
+  birde or better". `golferFeels` (game.js) judges a shot that stayed out: a
+  duff, a shank, a strike graded bad or a ball lost gets a thrown club, a
+  beating for the turf or a hand over the eyes, and an approach from over 60 m
+  left inside 4 m gets a fist pump. **They answer at the next ball, not the old
+  one**, which the camera leaves inside a second. Left waiting 13 seconds they
+  wave, twirl the club or settle in too much. A hole that is worth a replay is
+  worth a cheer at the cup (`cheerFor`): a pump for a long one, a dance for a
+  birdie, a backflip for an eagle or better, with the victory lap close enough
+  to see it (`LAP.NEAR`) and the score under their feet (`.banner.cheer`).
+- **An act never costs a swing.** The moment the thumb pulls, it is over in a
+  tenth of a second and the club is in their hands, wherever it was thrown. An
+  act is a function from its own clock to a whole figure, blended with the
+  swing's (`mixed`) and brought within their own arms and legs (`fitted`), so a
+  new one is an entry in `ACTS` and a name in a list in bag.js.
 - After the strike they hold the finish and watch the ball until the camera
   reaches them, then are away until the next shot is aimed.
 
-The whole person is one skinned, vertex-coloured Lambert mesh: one draw.
+- **Shaded without a texture or a light of its own** (`painted`). Every vertex
+  carries its colour and what it is made of (`STUFF`: gloss, skin, cloth, and
+  how much of the sky the body hides from it, worked out once by `shaded`), and
+  one Phong shader reads them. The folds are in the shape itself (`folded`).
+- **The cloth is faked.** "Cloth physics?", then "You can fake it. Make it
+  efficient." Five weights on springs, one each for the shirt, the sleeves and
+  the trouser legs, are pulled about by the swing, gravity and the wind
+  (`drape`), and the vertex shader leans the loose part of each garment
+  (`SLACK`) after its own. No cloth is solved and nothing is uploaded but five
+  vectors. `HANG.most` is as far as one goes before the body would show
+  through, so a looser shirt has to be cut wider first.
+  The shirt's hem ends above the thighs on purpose: any lower and a bent knee
+  brings them through the front of it, which looks like a leotard.
+
+The whole person is one skinned, vertex-coloured mesh: one draw.
 `shader-tests.html` holds them to life size, both hands on the grip, straight
-arms at address with every club, and limbs that never stretch.
+arms at address with every club, limbs that never stretch, clothes that stay
+put, and a thrown club back in hand when a swing starts.
 
 ### Swing styles (the touch swing, and three in dev mode)
 
@@ -3601,7 +3633,7 @@ for how the stream, terraces and sand were fitted to the scan.
 | 5 · Across Fnyskdiket | 156 | 3 | 14 · Northern woodland | 334 | 4 |
 | 6 · Open green by the crossroads | 104 | 3 | 15 · Diagonal sand | 118 | 3 |
 | 7 · Creek on the left | 275 | 4 | 16 · East along Fnyskbäcken | 292 | 4 |
-| 8 · Two front traps | 95 | 3 | 17 · West past the range | 178 | 3 |
+| 8 · Four traps, two in front | 95 | 3 | 17 · West past the range | 178 | 3 |
 | 9 · Short par 4 to the horseshoe | 210 | 4 | 18 · Peninsula green | 146 | 3 |
 
 ### The map of Sweden (v1.409.0)

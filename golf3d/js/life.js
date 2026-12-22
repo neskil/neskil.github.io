@@ -82,6 +82,11 @@ window.G3 = window.G3 || {};
             scrub: [0x47702f, 0x55803a, 0x3c6229], bird: 0x26282e, gull: false, stone: 0x97958a,
             fescue: [0xc4b872, 0xa8a45c, 0xd4c98a]
         },
+        ostgota: {
+            flowers: [[0xf4f4f8, 0xf4d03f], [0xa876aa, 0xc29ac4], [0xf2c230, 0xfff3c4]],
+            scrub: [0x47682f, 0x567538, 0x3c5a2b], bird: 0x26282e, gull: false, stone: 0x97958a,
+            fescue: [0xc4b270, 0xa99c58, 0xd4c588]
+        },
         landeryd: {
             flowers: [[0xf4f4f8, 0xf4d03f], [0xa876aa, 0xc29ac4], [0xf2c230, 0xfff3c4]],
             scrub: [0x47682f, 0x567538, 0x3c5a2b], bird: 0x26282e, gull: false, stone: 0x97958a,

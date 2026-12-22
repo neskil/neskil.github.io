@@ -5381,10 +5381,22 @@
         key: null, id: null, manned: false,
         mode: 'rest',            // rest | pull | through
         want: 0, now: 0, from: 0,        // turns (swing.js `clubPose`)
-        t: 0, frac: 0, away: 0, gone: 0, back: SWING_BACK
+        t: 0, frac: 0, away: 0, gone: 0, back: SWING_BACK,
+        // What the golfer is up to (`actUpdate`): the act, the shot they have yet
+        // to answer, the cheer at the cup, and how far down each list they are.
+        act: null, owed: null, cheer: null, told: { BAD: 0, GOOD: 0, IDLE: 0 },
+        idle: 0, seen: 0, hole: null
     };
     var NEAR_MAN = 1.0;          // the camera this close behind them, metres, and they go
     var GLANCE = { EVERY: 7, FOR: 1.6 };             // seconds
+    /* What they get up to (golfer.js ACTS), taken in turn. A bad shot or a
+       good one is answered at the next ball, where the camera has come to
+       rest behind them: at the old one it is gone inside a second. Left
+       waiting they find something to do every IDLE.EVERY seconds. An act
+       comes on and goes off over IN and OUT, and the moment a swing starts
+       it is over (CUT): the club is what the player swings. */
+    var ACT = { BAD: ['fling', 'slam', 'fling', 'facepalm'], GOOD: ['pump'], IDLE: ['hello', 'twirl', 'wiggle'],
+                AFTER: 0.45, EVERY: 13, SETTLED: 2.5, IN: 0.25, OUT: 0.45, CUT: 0.10 };
     var _held = { pos: null, quat: null }, _stance = null;
     var _cam = new THREE.Vector3();
 
@@ -5464,7 +5476,7 @@
         AD.root.add(AD.man.root);
         _held.pos = v3(0, 0, 0); _held.quat = new THREE.Quaternion();
         _stance = { turn: 0, putt: false, grip: v3(0, 0, 0), shaft: null, axis: null, eye: v3(0, 0, 0),
-                  gone: 0, glance: v3(0, 0, 0), glanced: 0, lead: 0, trail: 0, board: false };
+                  gone: 0, glance: v3(0, 0, 0), glanced: 0, lead: 0, trail: 0, act: null, level: levelAt, air: { x: 0, z: 0 }, board: false };
         /* Mirrored in z: the heads are modelled with the hosel toward +z,
            which from behind the ball is a left-hander's club, and the shaft
            leaning right runs under the club chip. Flipped, it leans left
@@ -5531,12 +5543,18 @@
        the club also stays for the moment after a strike, where it stood, to
        finish its swing. `stage` is "this is a view the golfer belongs in", which stays true
        while the ball is away: they hold their finish and watch it go, until
-       the camera has walked past them. */
-    function addressUpdate(dt, show, ball, yaw, camera, look, stage, ground, hole) {
+       the camera has walked past them. `lap` is the camera's way round
+       the cup (render-camera.js), or null, and that is where a cheer is seen.
+       `air` is the wind, { x, z } in metres a second. */
+    function addressUpdate(dt, show, ball, yaw, camera, look, stage, ground, hole, lap, air) {
         if (!AD.root) return;
         AD.manned = hasGolfer(hole);
         AD.man.root.visible = AD.manned;
         AD.man.t += dt;
+        _air = air || null;
+        if (hole !== AD.hole) { AD.hole = hole; AD.act = AD.owed = AD.cheer = null; }
+        if (show) AD.cheer = null;                       // the same hole again
+        if (AD.cheer && AD.manned) { cheerUpdate(dt, lap, camera, look, ground); return; }
         if (AD.mode === 'through') {
             AD.t += dt;
             AD.now = G3.swing.clubThrough(AD.from, AD.t, AD.frac, isPutter(AD.id));
@@ -5560,7 +5578,8 @@
         }
         var on = !!B.selected && !AD.away && (!!stage || !AD.manned) && (AD.mode === 'through' || !!show);
         AD.root.visible = on;
-        if (!on) return;
+        if (!on) { AD.seen = 0; AD.act = null; return; }
+        AD.seen += dt;
         // The club that struck the ball stays in hand till the ball stops.
         var made = addressTake(AD.manned && AD.mode === 'through' && AD.id ? AD.id : B.selected);
         if (!made) { AD.root.visible = false; return; }
@@ -5579,10 +5598,21 @@
             AD.sh.quaternion.setFromAxisAngle(made.axis, AD.now < 0 ? AD.now * AD.back : AD.now * SWING_FINISH);
             return;
         }
-        // The golfer is posed in real metres, and hands the club back.
+        actUpdate(dt);
+        manPose(dt, made, ball, camera, ground);
+    }
+
+    // The golfer is posed in real metres, and hands the club back.
+    function manPose(dt, made, ball, camera, ground) {
         var S = LIFE;
         AD.man.root.scale.setScalar(S);
         _stance.turn = AD.now;
+        _stance.act = AD.act;
+        _level.ground = ground;
+        // The wind, turned into their frame, which may be a mirror of the course.
+        var ca = Math.cos(AD.root.rotation.y), sa = Math.sin(AD.root.rotation.y), side = AD.root.scale.z < 0 ? -1 : 1;
+        _stance.air.x = _air ? _air.x * ca - _air.z * sa : 0;
+        _stance.air.z = _air ? (_air.x * sa + _air.z * ca) * side : 0;
         _stance.putt = isPutter(AD.id);
         _stance.grip.copy(made.pivot).multiplyScalar(1 / S);
         _stance.shaft = made.up;
@@ -5602,6 +5632,63 @@
         G3.golfer.pose(AD.man, _stance, _held);
         AD.sh.position.copy(_held.pos).multiplyScalar(S);
         AD.sh.quaternion.copy(_held.quat);
+    }
+
+    // The ground at a point of the golfer's frame, in it: where a thrown club lands.
+    var _level = { ground: null, at: new THREE.Vector3() }, _air = null;
+    function levelAt(x, z) {
+        var S = LIFE, v = _level.at.set(x * S, 0, z * S);
+        if (!_level.ground) return 0;
+        AD.root.localToWorld(v);
+        var y = _level.ground(v.x, v.z, AD.root.position.y);
+        return y === null ? 0 : (y - AD.root.position.y) / (Math.abs(AD.root.scale.x) * S);
+    }
+
+    function startAct(name) { AD.act = { name: name, t: 0, w: 0 }; AD.idle = 0; }
+    function actUpdate(dt) {
+        var a = AD.act;
+        if (!a) {
+            if (AD.mode !== 'rest') return;
+            AD.idle += dt;
+            if (AD.owed && AD.seen > ACT.AFTER) {
+                var list = ACT[AD.owed], n = AD.told[AD.owed] || 0;
+                AD.told[AD.owed] = n + 1;
+                AD.owed = null;
+                startAct(list[n % list.length]);
+            } else if (AD.idle > ACT.EVERY && AD.seen > ACT.SETTLED) {
+                startAct(ACT.IDLE[AD.told.IDLE % ACT.IDLE.length]);
+                AD.told.IDLE++;
+            }
+            return;
+        }
+        a.t += dt;
+        if (AD.mode !== 'rest') a.w -= dt / ACT.CUT;
+        else if (a.t < G3.golfer.ACTS[a.name].dur) a.w = Math.min(1, a.w + dt / ACT.IN);
+        else a.w -= dt / ACT.OUT;
+        if (a.w <= 0) AD.act = null;
+    }
+
+    /* A good one holed: they are beside the cup, on the side of it they stand
+       at the ball, while the camera goes round. From the top each time they
+       come into the picture, since a replay may come first. */
+    function cheerUpdate(dt, lap, camera, look, ground) {
+        var c = AD.cheer, made = lap && addressTake(B.selected || AD.id);
+        AD.root.visible = !!made;
+        AD.act = null;
+        if (!made) { c.t = 0; return; }
+        if (!c.t) {
+            var k = C.BALL_R * (look || 1) / BALL_M;
+            AD.root.scale.set(k, k, lefty ? k : -k);
+            AD.root.position.set(c.x, c.y, c.z);
+            AD.root.rotation.y = lap.th + Math.PI / 2;           // beside the cup as the lap sees it
+            AD.mode = 'rest'; AD.now = AD.want = AD.gone = 0;
+            footing(made, ground);
+        }
+        c.t += dt;
+        var act = G3.golfer.ACTS[c.name];
+        AD.act = { name: c.name, t: act.loop ? c.t : c.t % act.dur, w: 1 };
+        manPose(dt, made, AD.root.position, camera, ground);
+        AD.act = null;
     }
 
     /* A lefty's club: the heads are modelled as a left-hander's, so a
@@ -5638,6 +5725,15 @@
             AD.t = 0;
             AD.frac = frac;
             AD.away = 0;
+            AD.act = AD.owed = null;
+        },
+        // How the last shot went, 'BAD' or 'GOOD': they answer at the next ball.
+        react: function (how) { AD.owed = how; },
+        // Holed, and worth a cheer: `name` is an act, (x, y, z) the lip of the cup.
+        // Answers which way round the camera should go to keep them in front of the flag.
+        cheer: function (name, x, y, z) {
+            AD.cheer = { name: name, x: x, y: y, z: z, t: 0 };
+            return lefty ? 1 : -1;
         },
         state: AD
     };
