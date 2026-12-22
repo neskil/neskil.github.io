@@ -466,18 +466,27 @@ Measured on Omberg 3 and 14 against the build before it: fewer draw calls
 
 ### The view past the course
 
-The real land round a course, out to 25 km, in place of the made-up hills:
-Äppelgården first (the owner is to judge it there before any other club gets
-it). To the south Hallandsåsen stands over the course, to the north the plain
-runs out to Laholmsbukten.
+The real land round a course, out to 25 km, in place of the made-up hills.
+Every real course has it but Halmstad (hidden, and left out on the owner's
+word). **A new club gets it too**: it is part of adding one.
 
 ```sh
 pip install rasterio numpy tifffile imagecodecs pillow
-python3 golf3d/tools/bake-horizon.py appelgarden --look    # → raw.horizon, and a panorama in <tmp>
+python3 golf3d/tools/bake-horizon.py <club> --look    # → raw.horizon, and a panorama in <tmp>
 ```
 
-A club gets it by running that and setting `horizon: true` in its recipe, so
-a rebake keeps it. It costs the club's file 60 KB (15 gzipped).
+Set `horizon: true` in the club's recipe and `auto-course.mjs` runs it on
+every bake; the line above does it alone, in under a minute. It needs the same
+Lantmäteriet login as the laser tiles. It writes one line of its own in the
+club's file, `raw.horizon = {…}`, 60 KB (15 gzipped). Sveg and Tyresö have
+bakes of their own: how each lies on the map is in the script's `FRAMES`, and
+the script is run by hand after a rebake. `courses.js → landOf` hands it to
+the hole. Then look at the course four ways from a few units up, in clear,
+golden and mist.
+
+**One number sets the height for every course**: `LAND_HEIGHT` in
+`js/render-horizon.js`, 1 being true to life, as the ground of the courses is
+(`G3.realRelief`).
 
 - **Sources**: heights from Lantmäteriet's Markhöjdmodell (`dtm-cog`), read as
   16–32 m overviews, so about 40 tiles take under a minute. What is wood,
@@ -490,17 +499,21 @@ a rebake keeps it. It costs the club's file 60 KB (15 gzipped).
   landRound`). The land lies where it really is for 50 units past the
   property; from there to 25 km is drawn within 292 units, each height scaled
   to keep its angle above the eye. The eye is the middle of the hole, so it is
-  worked out per hole. Heights carry the club's `exag`, like the ground.
+  worked out per hole. Heights follow the course's own relief.
 - **Its light and air use the real slope and the real distance**, not the drawn
   ones. A clear day sees 35 km, a mist under two (`sight`). The scene's fog is
   solid at 280 units, so `landFog` pushes it back, except in a mist.
 - **Trees** past the property stand only where the land is wooded
   (`addWoods`); behind the first rows a wood is its own height in the mesh.
+  None are planted where distance is squeezed: a full-size tree is a giant there.
 - The flat floor is sunk outside the property, and there is no skirt, range or
   ridge. Measured on Äppelgården 3, four ways from the tee: the same draw calls
   give or take two, up to 9% fewer triangles, and no longer to build.
-- Not tried yet with `openWest` (Omberg's lake): decide which of the two draws
-  the water before turning it on there.
+- **A lake that runs off the ground** (`openWest`, Omberg's Vättern) is still
+  the scenery's mirror sheet, drawn in with the land (`lakeSheet`); the land's
+  own water lies just under it and the far shore stands up through it. A flat
+  sheet stops at the camera's far plane and leaves a strip of sky below the
+  horizon.
 
 ### A club OSM has not mapped: trace it from the club's course guide
 

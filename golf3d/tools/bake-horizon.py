@@ -16,7 +16,7 @@
 # north, clockwise) by RINGS distances from R0 to R1 metres, evenly spaced in
 # log distance. Past NEAR a cell keeps the tallest thing in it as seen from the
 # course, trees and all, so no crest falls between two rings.
-import base64, json, math, os, subprocess, sys, tempfile
+import base64, json, math, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
@@ -24,6 +24,13 @@ ANG, RINGS, R0, R1, NEAR = 720, 32, 250.0, 28000.0, 1200.0
 CANOPY = 14.0                       # m, what a wood adds to a skyline
 WATER, WOOD, FIELD, GRASS, TOWN, HEATH = range(6)
 COVER = {10: WOOD, 20: HEATH, 30: GRASS, 40: FIELD, 50: TOWN, 60: HEATH, 80: WATER, 90: GRASS, 95: WOOD, 100: HEATH}
+# The two courses with a baker of their own: file, east and north of the game's
+# (0, 0), and the sine and cosine of its turn (bake-sveg.mjs, bake-tyreso.mjs → toReal).
+_c, _s = (263 / math.hypot(263, 108), 108 / math.hypot(263, 108))
+FRAMES = {
+    'sveg': ('sveg-ground.js', 471859 + _s * 3 * 5.5, 6876750 - _c * 3 * 5.5, _s, _c),
+    'tyreso': ('tyreso-ground.js', 684990, 6572720, 0, -1),
+}
 HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.path.join(tempfile.gettempdir(), 'golf3d-auto', 'horizon')
 os.makedirs(WORK, exist_ok=True)
@@ -100,20 +107,28 @@ def cover(E, N):
 
 def bake(club, look):
     import rasterio.warp
-    path = os.path.join(HERE, '..', 'js', f'club-{club}.js')
+    path = os.path.join(HERE, '..', 'js', FRAMES[club][0] if club in FRAMES else f'club-{club}.js')
     text = open(path, encoding='utf8').read()
-    at = text.index('var raw = ') + 10
-    raw, used = json.JSONDecoder().raw_decode(text[at:])
-    F = raw['frame']
-    W, D = (raw['nx'] - 1) * raw['d'], (raw['nz'] - 1) * raw['d']
-    # The game's x grows to the west (auto-course.mjs).
-    E, N = F['e'] - W / 2 * F['m'], F['n'] + D / 2 * F['m']
+    # Its own line, before the one every ground file has, so two sessions
+    # baking different things into one club do not meet on the same line.
+    text = re.sub(r'^    raw\.horizon = .*\n', '', text, flags=re.M)
+    raw = json.JSONDecoder().raw_decode(text[text.index('raw = ') + 6:])[0]
+    W, D, M = (raw['nx'] - 1) * raw['d'], (raw['nz'] - 1) * raw['d'], 5.5
+    # Where the game's (0, 0) is, and which way it is turned: a step of x goes
+    # (-s, c) in east and north, and a step of z goes (c, s).
+    if club in FRAMES:
+        _, e0, n0, s, c = FRAMES[club]
+    else:
+        e0, n0, s, c = raw['frame']['e'], raw['frame']['n'], 1, 0       # x grows to the west (auto-course.mjs)
+    to_en = lambda x, z: (e0 + (-s * x + c * z) * M, n0 + (c * x + s * z) * M)
+    E, N = to_en(raw['x0'] + W / 2, raw['z0'] + D / 2)
     to_wgs = lambda e, n: tuple(v[0] for v in rasterio.warp.transform('EPSG:3006', 'EPSG:4326', [e], [n]))
     hgt, cov = heights(E, N, to_wgs), cover(E, N)
     # The height of the ground's own edge is the game's nought.
     t = np.linspace(-1, 1, 41)
-    a, b = W / 2 * F['m'], D / 2 * F['m']
-    rim = np.concatenate([hgt(E + s * a, N + t * b) for s in (-1, 1)] + [hgt(E + t * a, N + s * b) for s in (-1, 1)])
+    x, z = raw['x0'] + W / 2, raw['z0'] + D / 2
+    rim = np.concatenate([hgt(*to_en(x + k * W / 2, z + t * D / 2)) for k in (-1, 1)] +
+                         [hgt(*to_en(x + t * W / 2, z + k * D / 2)) for k in (-1, 1)])
     base = float(rim.mean())
     eye = float(hgt(np.array([E]), np.array([N]))[0]) + 3
     th = np.arange(ANG) / ANG * 2 * np.pi
@@ -144,10 +159,14 @@ def bake(club, look):
     H = np.maximum(H, 0)
     q = max(1.0, H.max() / 255)
     hb = np.round(H / q).astype(np.uint8)
-    raw['horizon'] = {'ang': ANG, 'rings': RINGS, 'r0': R0, 'r1': R1, 'q': round(q, 4), 'base': round(base, 1),
-                      'h': base64.b64encode(hb.tobytes()).decode(), 'k': base64.b64encode(K.tobytes()).decode()}
-    open(path, 'w', encoding='utf8').write(text[:at] + json.dumps(raw, ensure_ascii=False, separators=(',', ':')) + text[at + used:])
-    print(f'{club}: edge at {base:.1f} m, highest {H.max():.0f} m, {(len(raw["horizon"]["h"]) * 2) / 1024:.0f} KB')
+    land = {'x0': raw['x0'], 'z0': raw['z0'], 'w': W, 'd': D, 'm': M, 'turn': [round(s, 8), round(c, 8)],
+            'ang': ANG, 'rings': RINGS, 'r0': R0, 'r1': R1, 'q': round(q, 4), 'base': round(base, 1),
+            'h': base64.b64encode(hb.tobytes()).decode(), 'k': base64.b64encode(K.tobytes()).decode()}
+    mark = '    delete raw.hb64;\n'
+    assert text.count(mark) == 1, path
+    text = text.replace(mark, '    raw.horizon = ' + json.dumps(land, separators=(',', ':')) + ';\n' + mark)
+    open(path, 'w', encoding='utf8').write(text)
+    print(f'{club}: edge at {base:.1f} m, highest {H.max():.0f} m, {(len(land["h"]) * 2) / 1024:.0f} KB')
     dist = R0 * np.exp(np.arange(RINGS) * step)
     tan = (H + CANOPY * (K == WOOD) - eye - (dist ** 2 / 14.6e6)[:, None]) / dist[:, None]
     for b0 in range(0, 360, 30):

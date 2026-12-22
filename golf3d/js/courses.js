@@ -11955,8 +11955,16 @@
         var padRows = laserCells(all, 0.01);
         lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
         svegMemo = { pads: all, water: water, trees: trees, keeps: keeps, fence: S.fence,
-            padRows: padRows, treeRows: laserCells(trees, 1) };
+            padRows: padRows, treeRows: laserCells(trees, 1), horizon: SG && SG.horizon, exag: SG && SG.exag };
         return svegMemo;
+    }
+
+    // The real land round a course (tools/bake-horizon.py), drawn by
+    // render-horizon.js as tall as the course's own ground is built.
+    function landOf(h, G) {
+        if (!G.horizon) return;
+        h.horizon = G.horizon;
+        h.landExag = G.exag;
     }
 
     function svegHole(i) {
@@ -11977,6 +11985,7 @@
         var targets = { 2: { x: 90.76, z: 47.07 }, 5: { x: 51.73, z: 52.83 },
             6: { x: 40.69, z: 50.4 }, 7: { x: 23.98, z: 49.36 } };
         if (targets[i]) h.aim = targets[i];
+        landOf(h, G);
         h.treeRows = G.treeRows;
         var mat = S.holes[1], tee = mat.tee;
         var aim = Math.atan2(mat.cup.x - tee.x, mat.cup.z - tee.z);
@@ -12222,7 +12231,7 @@
         tyresoMemo = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps,
             fence: TG ? TG.fence : [], decor: estateDecor,
-            padRows: padRows, treeRows: laserCells(trees, 1)
+            padRows: padRows, treeRows: laserCells(trees, 1), horizon: TG && TG.horizon, exag: TG && TG.exag
         };
         return tyresoMemo;
     }
@@ -12252,6 +12261,7 @@
         });
         // Dogleg aim lines: Hole 11 aims cleanly down fairway past C-shaped pond.
         if (i === 10) h.aim = { x: 24.5, z: 103.5 };
+        landOf(h, G);
         h.treeRows = G.treeRows;
         h.dressing = (h.dressing || []).concat([].concat.apply([], H.map(function (q, j) {
             if (j === i) return [];
@@ -12468,8 +12478,7 @@
         autoMemo[id] = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps, fence: TG.fence,
             padRows: padRows, treeRows: laserCells(trees, 1), turbines: turbines, scenery: scenery,
-            // The land round it (tools/bake-horizon.py; render-horizon.js).
-            horizon: TG.horizon ? Object.assign({}, TG.horizon, { w: x1, d: z1, m: TG.frame.m, exag: TG.exag }) : null
+            horizon: TG.horizon, exag: TG.exag
         };
         return autoMemo[id];
     }
@@ -12491,7 +12500,7 @@
             }).concat(G.turbines)
         });
         h.treeRows = G.treeRows;
-        if (G.horizon) h.horizon = G.horizon;
+        landOf(h, G);
         if (G.scenery) {
             h.scenery = G.scenery;
             // A field with a crop on it is over the fence: out of bounds.

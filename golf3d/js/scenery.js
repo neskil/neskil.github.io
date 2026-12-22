@@ -820,9 +820,12 @@
         if (sc.crops) farmland(group, sc.crops, hole, lineDist, y);
         // The lake, one level sheet out to where the air takes it.
         if (sc.lake && G3.render.waterMaterial) {
-            var sea = new THREE.Mesh(new THREE.PlaneGeometry(460, 900), G3.render.waterMaterial(theme, { skyOnly: true }));
-            sea.rotation.x = -Math.PI / 2;
-            sea.position.set(sc.lake.x0 + 230, sc.lake.y, sc.d / 2);
+            var bent = G3.render.lakeSheet(hole, sc.lake);
+            var sea = new THREE.Mesh(bent || new THREE.PlaneGeometry(460, 900), G3.render.waterMaterial(theme, { skyOnly: true }));
+            if (!bent) {
+                sea.rotation.x = -Math.PI / 2;
+                sea.position.set(sc.lake.x0 + 230, sc.lake.y, sc.d / 2);
+            }
             sea.name = 'scenery-lake';
             group.add(sea);
         }
