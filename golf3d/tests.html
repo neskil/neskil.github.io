@@ -45,6 +45,7 @@
     <script src="js/quest.js"></script>
     <script src="js/custom.js"></script>
     <script src="js/audit.js"></script>
+    <script src="js/handicap.js"></script>
     <script src="js/scoring.js"></script>
     <script src="js/swing.js"></script>
     <script src="js/school.js"></script>
@@ -6365,6 +6366,64 @@
             } finally {
                 C.SAVE_KEY = realKey;
             }
+        })();
+
+        /* ── the handicap ───────────────────────────────────────────────── */
+        (function () {
+            var H = G3.handicap, near = function (a, b) { return Math.abs(a - b) < 0.051; };
+            var six = [{ par: 4 }, { par: 4 }, { par: 4 }, { par: 4 }, { par: 4 }, { par: 4 }];
+            var eighteen = six.concat(six, six), pars = eighteen.map(function (h) { return h.par; });
+            var over = function (n) { var s = pars.slice(); for (var i = 0; i < n; i++) s[i % 18]++; return s; };
+            var links = { id: 'l', group: 'long' }, DAY = 864e5;
+            assert('long, Multiverse and real rounds share one handicap, mini golf has its own',
+                H.kindOf(links) === 'golf' && H.kindOf(G3.courseById('tyreso')) === 'golf' &&
+                H.kindOf({ isPortals: true, group: 'portals' }) === 'golf' && H.kindOf(G3.courseById('seaside')) === 'mini' &&
+                H.kindOf({ group: 'adventure' }) === 'mini' && H.kindOf({ isChallenge: true, group: 'challenge' }) === 'mini');
+            assert('practice, Endless, forged maps and mixed showcases have none',
+                !H.kindOf({ isRange: true }) && !H.kindOf({ isPortals: true, isEndless: true }) &&
+                !H.kindOf({ isPortals: true, isForge: true }) && !H.kindOf({ isShowcase: true, groups: ['mini', 'long'] }) &&
+                H.kindOf({ isShowcase: true, groups: ['long', 'long'] }) === 'golf');
+            G3.COURSES.filter(function (c) { return c.real; }).forEach(function (c) {
+                assert(c.id + ' has a course and slope rating', H.RATINGS[c.club] && H.rating(c).slope >= 55 && H.rating(c).slope <= 155);
+            });
+            // Rating 70.7, slope 129, par 72: 85 strokes is (113 / 129) x 14.3.
+            assert('a result is score against rating, over slope',
+                near(H.result({ n: 18, par: 72, ags: 85 }, 20, H.RATINGS.bastad), 12.5));
+            assert('nine holes are filled up with the expected score',
+                near(H.result({ n: 9, par: 36, ags: 43 }, 14, H.rating(links)), 7 + 0.52 * 14 + 1.2));
+            var blow = pars.slice(); blow[0] = 12;
+            assert('a hole counts net double bogey at most',
+                H.adjusted(blow, eighteen, 0, H.rating(links)).ags === 74 &&
+                H.adjusted(blow, eighteen, 18, H.rating(links)).ags === 75 &&
+                H.adjusted(blow, eighteen, 54, H.rating(links)).ags === 77);
+            var l = [], got, i;
+            for (i = 0; i < 20; i++) {
+                got = H.add(l, links, over(10 + i % 2), eighteen, i * DAY);
+                l = got.list;
+                if (i === 1) assert('two rounds are not enough: still 54', got.now === 54);
+                if (i === 2) assert('three rounds: the best, less two', near(got.now, 8));
+            }
+            assert('twenty rounds: the average of the best eight', near(got.now, 10) && H.counting(l).best.length === 8);
+            for (i = 20; i < 45; i++) l = H.add(l, links, over(30), eighteen, i * DAY).list;
+            assert('a bad run rises no more than five over the lowest of the year', near(H.current(l), H.lowest(l.slice(0, 20), 20 * DAY) + 5));
+            assert('the soft cap halves the rise past three', H.capped(14, 10) === 13.5 && H.capped(13, 10) === 13 && H.capped(30, 10) === 15);
+            var ex = [0, 1, 2, 3].reduce(function (a, k) { return H.add(a, links, over(20), eighteen, k * DAY).list; }, []);
+            var before = H.current(ex), hot = H.add(ex, links, over(5), eighteen, 5 * DAY);
+            assert('an exceptional round takes two off', hot.entry.x === -2 && near(hot.now, 3) && before === 19);
+            assert('five holes are not a round', H.add([], links, [4, 4, 4, 4, 4], six, 0) === null);
+            assert('better than scratch is written with a plus', H.format(-1.2) === '+1.2' && H.format(18.36) === '18.4' && H.format(0) === '0.0');
+            var s1 = S.recordHandicap(S.emptySave(), links, [4, 4, 4, 4, 4, 4], six, 1e12);
+            assert('a round lands on its own handicap and leaves the other alone',
+                s1.save.hcp.golf.length === 1 && s1.save.hcp.mini.length === 0 && s1.was === 54);
+            assert('a later record keeps the handicap', S.recordRound(s1.save, 'l', [4], [{ par: 4 }]).save.hcp.golf.length === 1);
+            var key = C.SAVE_KEY;
+            C.SAVE_KEY = 'loftLinks.test.tmp';
+            try {
+                S.save(s1.save);
+                assert('the handicap round-trips', S.load().hcp.golf[0].d === s1.entry.d);
+                localStorage.setItem(C.SAVE_KEY, JSON.stringify({ hcp: { golf: [null, { t: 'x' }], mini: 7 } }));
+                assert('nonsense rounds are dropped', S.load().hcp.golf.length === 0 && S.load().hcp.mini.length === 0);
+            } finally { localStorage.removeItem(C.SAVE_KEY); C.SAVE_KEY = key; }
         })();
 
         /* ── the geometry audit ─────────────────────────────────────────── */

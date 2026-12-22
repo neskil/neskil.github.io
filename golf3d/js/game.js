@@ -204,6 +204,7 @@
             quest: pendingQuest
         };
         pendingQuest = null;
+        tutorWake();
         // A card each (pass and play, below) — one, on the range and under
         // the demo, whatever the chip says.
         var n = course.isRange || demo ? 1 : playerCount;
@@ -772,8 +773,8 @@
            and not in the four callers. */
         if (auto) { auto.playing = false; auto.wait = 0; }
         if (demo) { demo.playing = false; demo.wait = 0; }
-        // The plan drawn under the dot is this hole's; a new one invalidates it.
-        toggleMiniMap(false);
+        mapDrag = null;
+        mapReach = 0;
         /* An endless round is grown as it is walked: this hole and the next
            are always there, and this one's portal leads to the next one's world. */
         if (state.course.isEndless) {
@@ -945,6 +946,7 @@
                ($('about') && $('about').classList.contains('show')) ||
                $('scorecard').classList.contains('show') ||
                ($('ball-shop') && $('ball-shop').classList.contains('show')) ||
+               ($('handicap') && $('handicap').classList.contains('show')) ||
                ($('forge-form') && $('forge-form').classList.contains('show')) ||
                ($('dev-menu') && $('dev-menu').classList.contains('show'));
     }
@@ -1129,7 +1131,7 @@
     /* The shot itself. `g` is the gate that was just played, or null for a
        swing that never needed one. */
     function strike(g) {
-        if (!demo && !sim) { hintDid('swing'); hints.strokes++; }
+        if (!demo && !sim) { hintDid('swing'); hints.strokes++; tutorPlayedPast(); }
         var b = state.world.ball;
         // What "Again" (shotAgain) needs to strike this shot once more.
         var snap = { x: b.x, y: b.y, z: b.z, strokes: state.strokes, club: state.club.id,
@@ -2258,8 +2260,15 @@
         return !!(window.matchMedia && window.matchMedia('(max-width: 640px), (pointer: coarse)').matches);
     }
 
+    /* A tablet: everything is a size up (the end of style.css, whose test
+       this is), and the stroke card fits in the pad. */
+    function laneBig() {
+        return !!(window.matchMedia && window.matchMedia('(pointer: coarse) and (min-width: 700px) and (min-height: 560px)').matches);
+    }
+
     // The lane's width before the bag has its say; style.css's `.swipe`.
     function laneNatural(stage) {
+        if (laneBig()) return Math.min(stage.width * 0.44, 360);
         return laneSmall() ? Math.min(stage.width * 0.56, 280) : Math.min(stage.width * 0.64, 290);
     }
 
@@ -2323,7 +2332,11 @@
            stands over the top of the bag. A press there that lands on the bag
            is a press on the bag: handed to the canvas, whose own pointer
            capture then brings the rest of the gesture with it. */
-        if (R.pickAt && R.pickAt(ndcX(e), ndcY(e))) { onDown(e); return; }
+        // Not through the stroke card, which on a phone is drawn over the bag.
+        var onCard = $('swing-card').contains(e.target);
+        if (!onCard && R.pickAt && R.pickAt(ndcX(e), ndcY(e))) { onDown(e); return; }
+        // The map's target can lie under the lane: a press on it is the map's.
+        if (!onCard && mapUp() && onTarget(e)) { onDown(e); return; }
         e.preventDefault();
         e.stopPropagation();
         try { $('swipe').setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -2435,8 +2448,13 @@
                 return;
             }
         }
+        /* On the map, a tap in the lane is a tap on the course under it: the
+           lane covers the middle of the hole. */
+        var tapped = mapUp() && e.type === 'pointerup' &&
+            Math.hypot(e.clientX - swipe.x0, e.clientY - swipe.press) < 9;
         endSwipe();
         setPower(0);
+        if (tapped) { mapAim(e); return; }
         if (pulled && !wasNeedle) {
             toast((state.club.loft || 0) > 0
                 ? 'No shot. Swipe up past the top line, or let go at ¾ for backspin.'
@@ -2585,16 +2603,24 @@
        bottom of screen is better"). Measured off the lane, whose child it
        is; a lane put away (the ball in flight) measures nothing, so the
        ResizeObserver on the lane calls this again when it comes back. */
+    var CARD_MAX = 360;
     function placeSwingCard() {
         var card = $('swing-card'), lane = $('swipe');
         if (card.hidden) return;
         lane.classList.add('carded');
         var lr = lane.getBoundingClientRect();
         if (!lr.width) return;
-        if (!laneSmall()) { card.style.left = card.style.right = card.style.bottom = ''; return; }
+        // Not on a tablet, where that was a band across the screen and the bag
+        // for a few short lines (the owner: "don't need to be full width on
+        // large screen").
+        if (!laneSmall() || laneBig()) { card.style.left = card.style.right = card.style.bottom = ''; return; }
+        /* A phone on its side is wide too: there it stops at CARD_MAX, on the
+           pad's side of the screen, and leaves the ball in sight. */
         var st = $('stage').getBoundingClientRect(), M = 10;
-        card.style.left = Math.round(st.left + M - lr.left) + 'px';
-        card.style.right = Math.round(lr.right - (st.right - M)) + 'px';
+        var w = st.width > 600 ? CARD_MAX : st.width - 2 * M;
+        var x = Math.max(st.left + M, Math.min(st.right - M - w, lr.left + lr.width / 2 - w / 2));
+        card.style.left = Math.round(x - lr.left) + 'px';
+        card.style.right = Math.round(lr.right - (x + w)) + 'px';
         card.style.bottom = Math.round(lr.bottom - (st.bottom - M)) + 'px';
     }
 
@@ -2750,7 +2776,21 @@
        After it, the same plate comes back as a swing tip when three swings
        in a row go off line (`noteSwing`): it names the fault the run of them
        shared and offers the demo again. "No more tips" stops them for good
-       (`TIPS_KEY`). */
+       (`TIPS_KEY`).
+
+       **Left alone, it goes away** (the owner, v1.439.0: "if you don't click
+       the tutorial remove it for a while and try again for next round or if
+       the player is idle for a while"). A bubble nobody answers is put away
+       once it has been on screen long enough to read (`tutorReadMs`), or as
+       soon as a shot is played past a step that is not about the swing. The
+       step is kept, and comes back at the next round, or after TUTOR_IDLE
+       with no press or key on an open shot — at most TUTOR_RETRIES times a
+       round, so it does not blink at an empty chair, and never over the help
+       finding the flag. A step done while it is away still counts. */
+    var TUTOR_IDLE = 20000, TUTOR_RETRIES = 2, TUTOR_GLANCE = 1500;
+    var tutorRest = 0;                  // when it was put away; 0 while it is not
+    var tutorShown = 0, tutorSeen = 0;  // ms this line has been up, and the frame last counted
+    var tutorTries = 0;                 // how often idling has brought it back this round
     var TUTOR_STEPS = 5;
     var TUTOR_SWING = 1, TUTOR_GOOD = 2, TUTOR_BAG = 3;
     var tutor = (function () {
@@ -2766,6 +2806,7 @@
         tutor = step;
         tutorYaw = null;
         tutorSaid = '';
+        tutorShown = 0;
         try { localStorage.setItem(C.TUTOR_KEY, String(step)); } catch (e) { /* ignore */ }
         // The first time the swing step comes up, show the swing as well as say it.
         if (step === TUTOR_SWING) tutorDemoDue = true;
@@ -2776,6 +2817,27 @@
         if (tip) { tipClose(); return; }
         tutorSet(tutor === 'done' || tutor >= TUTOR_STEPS - 1 ? 'done' : tutor + 1);
     }
+
+    // Time to notice the bubble and read it through, unhurried.
+    function tutorReadMs(text) { return 8000 + text.length * 60; }
+
+    // Nobody answered: put it away for now. A swing tip is simply over.
+    function tutorAway() {
+        tutorShown = 0;
+        if (tip) { tipClose(); return; }
+        tutorRest = performance.now();
+        stopSwingDemo();
+        syncTutor();
+    }
+
+    // A shot played past a bubble that had been up long enough to see.
+    function tutorPlayedPast() {
+        if ($('coach').hidden || tutorShown < TUTOR_GLANCE) return;
+        if (tip || (tutor !== TUTOR_SWING && tutor !== TUTOR_GOOD)) tutorAway();
+    }
+
+    // A new round, or being asked for, brings it back.
+    function tutorWake() { tutorRest = tutorShown = tutorTries = 0; }
 
     // What a good swing is, said once here and once in How to play.
     var GOOD_SWING = 'A good swing is straight, quick and through: pull down smoothly, then snap back up the ' +
@@ -2816,6 +2878,7 @@
         if (badRun.length >= TIP_RUN && !tip && tipQuiet === 0) {
             tip = tipFor(badRun);
             badRun = [];
+            tutorShown = 0;
             tutorSaid = '';
         }
     }
@@ -2870,9 +2933,11 @@
     var hints = { did: { aim: false, swing: false, zoom: false }, strokes: 0, shows: 0,
                   quiet: performance.now(), up: '' };
     function hintDid(k) { hints.did[k] = true; }
-    function hintPoke() {
+    function hintPoke(e) {
         hints.quiet = performance.now();
         if (hints.up) showHints('');
+        // A press on the flag help's own button has to find it still there.
+        if (find.on && !(e && e.target === $('find-flag'))) findEnd();
     }
     function showHints(which) {
         hints.up = which;
@@ -2928,10 +2993,10 @@
         var open = state && state.world && styleLive() === 'swipe' && styleOpen() && !swipe &&
             !lane.hidden && swipeBox().w > 0 && !document.querySelector('.modal.show') &&
             !$('stage').classList.contains('picker-open') && !$('stage').classList.contains('replaying') &&
-            (coach.hidden || (tutor === 0 && !tip)) && !miniMapOn;
+            (coach.hidden || (tutor === 0 && !tip)) && !mapUp();
         var want = '';
         if (open && hints.strokes < HINT_STROKES && now - hints.quiet > HINT_WAIT) {
-            if (!hints.did.aim) want += 'aim ';
+            if (!hints.did.aim && !find.on) want += 'aim ';
             if (!hints.did.swing && coach.hidden) want += 'swing';
         }
         want = want.trim();
@@ -2941,6 +3006,96 @@
             hints.shows++;
         }
         showHints(want);
+    }
+
+    /* ── finding the flag ──
+
+       Ten seconds over the ball without a press or a key may be somebody who
+       cannot find the flag, so it makes itself plain (the owner: "after idle
+       and you can't find the flag, show the flag more clearly, shake it a
+       bit and show the marker at the side of the screen"). The flag grows
+       and shakes (render.js → findFlag), and the pin tag turns brass, on
+       every kind of hole; with the flag off the screen the tag waits at the
+       side that is the shorter way round (`syncPinTag`).
+
+       With the flag off the screen or well off the aim, a button beside the
+       tag turns the aim to it, but never onto it: it stops FIND_OFF degrees
+       short ("do so within 5% of the angle so you still have to aim").
+       Then the help stays until a press. A flag that is already in front of
+       the player only gets FIND_BRIEF of shaking, once per wait.
+
+       The same clock as the idle hints (`hints.quiet`), but never counted
+       from before the camera was standing over the ball, or a long shot
+       watched to its end would use the wait up. And the coach comes
+       first: this waits until its bubble is gone, and the coach stays away
+       while `finding()`. */
+    var FIND_WAIT = 10000, FIND_BRIEF = 4000;
+    var FIND_LOST = 8 * Math.PI / 180;      // further off the aim than this and the button is offered
+    var FIND_OFF = [2.5, 5];                // degrees short of the flag the button stops
+    var find = { on: false, since: 0, seen: false, lost: false };
+    function finding() { return find.on; }
+
+    function findEnd() {
+        find.on = find.lost = false;
+        $('find-flag').hidden = true;
+        if (R.findFlag) R.findFlag(false);
+    }
+
+    function findCan() {
+        return !!(state && state.world && state.course && !state.course.isRange) &&
+            !demo && !sim && !auto && !pen && !swipe && !needle && !arc && !aimTurn && !(look && look.live) &&
+            R.cam.mode === 'follow' && !state.world.sunk && $('coach').hidden && pinTagSettled() &&
+            !(G3.bag && (G3.bag.isExpanded() || (G3.bag.isInspecting && G3.bag.isInspecting()))) &&
+            !document.querySelector('.modal.show');
+    }
+
+    // How far the aim is off the flag, radians.
+    function flagOff() {
+        var b = state.world.ball, h = state.world.hole;
+        return Math.abs(turnTowards(0, Math.atan2(h.cup.x - b.x, h.cup.z - b.z) - state.aim.yaw, 1));
+    }
+
+    function flagInView(p) {
+        return p.ahead && p.x > 0 && p.x < p.w && p.y > 0 && p.y < p.h;
+    }
+
+    function syncFind(now) {
+        if (!find.on && now - Math.max(hints.quiet, pinTagAt) < FIND_WAIT) { find.seen = false; return; }
+        if (!findCan()) { if (find.on) findEnd(); return; }
+        var p = R.pinScreen && R.pinScreen();
+        if (!p) return;
+        var h = state.world.hole, off = flagOff(), inView = flagInView(p);
+        /* A dogleg's tee is aimed down the fairway on purpose; that is not
+           lost while the flag is on the screen. */
+        var down = h.aim && state.strokes === 0 &&
+            Math.abs(turnTowards(0, Math.atan2(h.aim.x - h.tee.x, h.aim.z - h.tee.z) - state.aim.yaw, 1)) < FIND_LOST;
+        var lost = !inView || (off > FIND_LOST && !down);
+        if (!find.on) {
+            if (find.seen && !lost) return;
+            find.on = true;
+            find.since = now;
+            if (R.findFlag) R.findFlag(true, !reducedMotion());
+        } else if (!lost && now - find.since > FIND_BRIEF) {
+            find.seen = true;
+            findEnd();
+            return;
+        }
+        if (lost !== find.lost) {
+            find.lost = lost;
+            $('find-flag').hidden = !lost;
+            find.w = 0;             // measured again: the text size follows the screen
+        }
+    }
+
+    function turnToFlag() {
+        findEnd();
+        if (!findCan()) return;
+        // Standing round the side of the ball, or locked there, is a flag
+        // the aim alone would not bring back.
+        if (R.cam.lock) toggleLock();
+        if (Math.abs(R.cam.view) > 0.3) setView(0);
+        turnToCup((FIND_OFF[0] + Math.random() * (FIND_OFF[1] - FIND_OFF[0])) * Math.PI / 180);
+        A.tick(0.7);
     }
 
     /* ── the ghost swing ──
@@ -2997,6 +3152,13 @@
         return true;
     }
 
+    // Nothing over the course that would hide the bubble, or that it would talk over.
+    function tutorClear() {
+        var st = $('stage').classList;
+        return !st.contains('picker-open') && !st.contains('replaying') && !document.querySelector('.modal.show') &&
+            !(typeof finding === 'function' && finding());
+    }
+
     function syncTutor() {
         var coach = $('coach'), lane = $('swipe');
         var teaching = tutor !== 'done' || !!tip;
@@ -3009,6 +3171,18 @@
         }
         var on = teaching && state && styleLive() === 'swipe' && styleOpen() &&
             !lane.hidden && swipeBox().w > 0 && !(tutor === TUTOR_SWING && swipe && swipe.through);
+        var now = performance.now();
+        if (tutorRest && !tip) {
+            // The wait is on an open shot: a long flight is not idling.
+            if (!on) tutorRest = now;
+            else if (tutorTries < TUTOR_RETRIES && !swipe && tutorClear() &&
+                now - Math.max(hints.quiet, tutorRest) > TUTOR_IDLE) {
+                tutorTries++;
+                tutorRest = tutorShown = 0;
+                tutorYaw = null;
+            }
+            if (tutorRest) on = false;
+        }
         if (!on) { if (!coach.hidden) bagQuiet(coach); return; }
         // The aim step moves on by itself once the line has turned.
         if (tutor === 0) {
@@ -3017,6 +3191,12 @@
         }
         var lesson = tutor === 'done' ? tip : null;
         var text = lesson ? lesson.text : tutorText();
+        // Only time it can be read counts, and never go in the middle of a swing.
+        if (!coach.hidden && !swipe && tutorClear()) {
+            tutorShown += Math.min(500, now - tutorSeen);
+            if (tutorShown > tutorReadMs(text)) { tutorSeen = now; tutorAway(); return; }
+        }
+        tutorSeen = now;
         var stage = $('stage').getBoundingClientRect(), lr = lane.getBoundingClientRect();
         var sc = $('swing-card'), cardUp = !sc.hidden && !sc.classList.contains('fading');
         // Where the bag will stand is part of the key: the hole's lens and the
@@ -3454,10 +3634,10 @@
         var frac = state.aim.power / state.club.power;
         state.club = club;
         state.aim.power = Math.min(maxPower(club), frac * club.power);
-        /* Only a change made while the bag step is on screen: after a drive
+        /* Only a change the player made with the bag step up, or put away: after a drive
            the game picks again by itself (`nextClub`, syncLie), and that is
            not the player finding the bag. */
-        if (!auto && tutor === TUTOR_BAG && !$('coach').hidden) tutorSet(TUTOR_BAG + 1);
+        if (!auto && tutor === TUTOR_BAG && (!$('coach').hidden || (tutorRest && styleOpen()))) tutorSet(TUTOR_BAG + 1);
         syncClubs();
         syncPower();
         if (R.cam && R.cam.dist !== undefined) setZoom(R.cam.dist);   // the putter's nearer zoom ends with it
@@ -4130,10 +4310,15 @@
         if (step > 1e-5) state.aim.yaw += (diff >= 0 ? step : -step);
     }
 
-    function turnToCup() {
+    // `short` is how far from the flag to stop, on the side the aim came from.
+    function turnToCup(short) {
         var b = state.world.ball, cup = state.world.hole.cup;
         if (Math.hypot(cup.x - b.x, cup.z - b.z) < 1e-3) return;
         var to = turnTowards(state.aim.yaw, Math.atan2(cup.x - b.x, cup.z - b.z), 1);
+        if (short) {
+            var gap = to - state.aim.yaw;
+            to = Math.abs(gap) <= short ? state.aim.yaw : to - (gap > 0 ? short : -short);
+        }
         if (pitchSet === null || R.cam.pitch !== pitchSet) pitchWant = R.cam.pitch;
         var tilt = R.fitPitch ? R.fitPitch(state.world.hole, b, to, pitchWant) : R.cam.pitch;
         /* Under the camera director the way round is already planned, and most
@@ -4685,6 +4870,8 @@
                                 { byPar: !!(state.course.isShowcase || state.course.isChallenge || state.course.isPortals) });
             state.save = S.save(res.save);
             if (state.quest) res.quest = noteQuest(res);
+            res.hcp = S.recordHandicap(state.save, state.course, state.scores, state.course.holes);
+            if (res.hcp) state.save = S.save(res.hcp.save);
         }
         state.phase = 'finished';
         openCard(res);
@@ -4940,63 +5127,101 @@
         $('hole-card').classList.remove('show');
     }
 
-    /* ── the live map ───────────────────────────────────────────────────── */
+    /* ── the map ────────────────────────────────────────────────────────── */
 
-    /* The same plan the hole card shows, called back up on request instead of
-       timing out on its own — and with the one thing the card cannot show,
-       because the card is drawn once and never again: where the ball actually
-       is right now. The plan itself is still drawn once per open, since the
-       ground under it does not move; only the dot walks. */
-    var miniMapOn = false;
-    var miniMapTf = null;
-    /* v1.276.0 — the map you can measure on. `mark` is a point on the hole
-       (world x, z) dropped by a tap or a drag; the ink layer over the plan
-       draws ball → mark → pin with the distances on the legs, and the club
-       in hand's full reach as a ring round the ball on a long hole. Redrawn
-       only when something it shows has moved (`miniMapKey`). */
-    var miniMapMark = null;
-    var miniMapKey = '';
-    var miniMapReach = 0;
+    /* The hole itself from above (render-camera.js → mapSeat), with a sheet of
+       ink over it. There used to be two maps: a drawn plan on a plate, which
+       could measure and not aim, and the overview seat, which could aim but
+       turned the hole under you as it did. The owner, 2026-12-22: "the map
+       should be able to aim your shot the same time", and "the overview and
+       map can be kind of the same". So: a tap or a drag on the course points
+       the shot there, the swing pad plays it, and the ink says how far.
 
-    function toggleMiniMap(force) {
-        if (!G3.minimap || !state) return;
-        miniMapOn = typeof force === 'boolean' ? force : !miniMapOn;
-        if (!state.world) miniMapOn = false;
-        ['btn-map', 'btn-map-quick'].forEach(function (id) {
-            var el = $(id);
-            if (!el) return;
-            el.classList.toggle('on', miniMapOn);
-            el.setAttribute('aria-pressed', miniMapOn ? 'true' : 'false');
+       The target is kept as a distance along the aim (`mapReach`, 0 until one
+       is picked) and never as a place, so whatever else turns the aim turns
+       the target with it and the two cannot disagree. */
+    var mapDrag = null;       // { id, yaw, reach } while a finger is aiming
+    var mapReach = 0;
+    var mapInkKey = '', mapFrameKey = '', mapArc = null, mapSaid = false;
+
+    function mapUp() { return R.cam.mode === 'over'; }
+
+    function toggleMap(force) {
+        if (!state || !state.world || demo) return;
+        var want = typeof force === 'boolean' ? force : !mapUp();
+        if (want === mapUp()) return;
+        if (want) { skipFly(); hideHoleCard(); }
+        leaveFlight();
+        look = null;
+        mapDrag = null;
+        mapFrameKey = '';
+        if (want) frameMap();
+        R.setSeat(want ? 'over' : 'follow');
+        syncSeat();
+        if (want && !mapSaid) { mapSaid = true; toast('Tap or drag on the map to aim'); }
+    }
+
+    /* The room between the bars, handed to the camera. Read off the page only
+       when the stage changes shape: this is asked every frame. */
+    function frameMap() {
+        var st = $('stage'), list = document.body.classList;
+        var key = [R.state.cssW, R.state.cssH, st.classList.contains('view-collapsed'),
+            list.contains('compact-ui'), st.classList.contains('page-full')].join();
+        if (key === mapFrameKey) return;
+        mapFrameKey = key;
+        var box = canvas.getBoundingClientRect();
+        if (!box.width || !box.height) return;
+        var top = 0, bottom = box.height;
+        ['viewctl', 'stage-hud'].forEach(function (id) {
+            var el = $(id), r = el && el.getBoundingClientRect();
+            if (r && r.height) top = Math.max(top, r.bottom - box.top);
         });
-        $('mini-map').classList.toggle('show', miniMapOn);
-        $('mini-map').setAttribute('aria-hidden', miniMapOn ? 'false' : 'true');
-        if (!miniMapOn) { miniMapMark = null; return; }
-        var hole = state.course.holes[state.holeIndex];
-        var canvas = $('mm-canvas'), ink = $('mm-ink');
-        $('mm-title').textContent = (state.course.isRange ? 'The range'
-            : 'Hole ' + (state.holeIndex + 1) + ' · Par ' + hole.par);
-        /* As big as the stage allows: as wide as fits, and no taller than
-           the room under the controls, so a long hole's plan is a page of a
-           yardage book rather than a stamp. The canvas takes the hole's
-           own proportions (minimap.aspect), so width follows from height. */
-        var stage = $('mini-map').parentNode;
-        var sw = stage.clientWidth || window.innerWidth, sh = stage.clientHeight || window.innerHeight;
-        var top = $('mini-map').offsetTop || 60;
-        var asp = G3.minimap.aspect(hole, 0.42, 1.7);
-        var maxW = Math.min(sw - 20, 560) - 26, maxH = Math.max(160, sh - top - 150);
-        var cw = Math.max(160, Math.min(maxW, maxH * asp));
-        canvas.style.width = cw + 'px';
-        // The plate is the plan's width, so the frame fits it and the foot wraps under it.
-        $('mini-map').style.width = (Math.round(cw) + 6 + 16 + 2) + 'px';
-        var ref = holeRef(state.holeIndex);
-        G3.minimap.into(canvas, ref.id, ref.index, true);
-        ink.width = canvas.width; ink.height = canvas.height;
-        ink.style.width = canvas.clientWidth + 'px'; ink.style.height = canvas.clientHeight + 'px';
-        miniMapTf = G3.minimap.transform(hole, canvas.width, canvas.height);
-        miniMapMark = null;
-        miniMapKey = '';
-        miniMapReach = clubReach();
-        syncMiniMapBall();
+        var bar = document.querySelector('.stage .controls'), br = bar && bar.getBoundingClientRect();
+        if (br && br.height) bottom = Math.min(bottom, br.top - box.top);
+        // Room for the flag's own tag over the pin, and never less than half the stage.
+        top = Math.min(top + 34, box.height * 0.3);
+        bottom = Math.max(bottom - 24, box.height * 0.8);
+        R.setMapRect(0.06, top / box.height, 0.94, bottom / box.height);
+    }
+
+    function canAim() { return !!state && state.phase === 'aim' && !gate && !sim && !demo; }
+
+    function mapTarget() {
+        var b = state.world.ball, cup = state.world.hole.cup;
+        var d = mapReach || Math.hypot(cup.x - b.x, cup.z - b.z);
+        // Until one is picked it is where a full swing gets to, or the pin.
+        if (!mapReach && mapArc && mapArc.r > 0) d = Math.min(d, mapArc.r);
+        return { d: d, x: b.x + Math.sin(state.aim.yaw) * d, z: b.z + Math.cos(state.aim.yaw) * d };
+    }
+
+    function mapGrab(e) {
+        mapDrag = { id: e.pointerId, yaw: state.aim.yaw, reach: mapReach };
+        mapAim(e);
+    }
+
+    function mapAim(e) {
+        if (!canAim()) return;
+        var g = R.groundAt(ndcX(e), ndcY(e)), b = state.world.ball;
+        if (!g) return;
+        var dx = g.x - b.x, dz = g.z - b.z, d = Math.hypot(dx, dz);
+        if (d < G3.ballR(state.world.hole) * 4) return;
+        aimTurn = null;
+        state.aim.yaw = Math.atan2(dx, dz);
+        mapReach = d;
+        hintDid('aim');
+    }
+
+    // Is this press on the target's ring? Then it moves it, even over the pad.
+    function onTarget(e) {
+        if (!canAim() || (!mapReach && !G3.longHole(state.world.hole))) return false;
+        var t = mapTarget(), box = canvas.getBoundingClientRect();
+        var p = R.screenAt(t.x, groundY(t.x, t.z), t.z);
+        return !!p && p.ahead && Math.hypot(e.clientX - box.left - p.x, e.clientY - box.top - p.y) < 26;
+    }
+
+    function groundY(x, z) {
+        var s = P.surfaceTop(state.world.hole, x, z);
+        return s ? s.y : state.world.ball.y;
     }
 
     // The club in hand's full swing on this lie, in units; long holes only.
@@ -5010,177 +5235,112 @@
         } catch (e) { return 0; }
     }
 
-    function mmMetres(units, hole) {
+    function mapMetres(units, hole) {
         var m = units * G3.distance.scale(hole);
         return (m < 10 ? m.toFixed(1) : String(Math.round(m))) + ' m';
     }
 
-    // Every frame the map is open, and nothing else; a string compare when
-    // nothing it draws has moved.
-    function syncMiniMapBall() {
-        if (!miniMapOn || !miniMapTf || !state || !state.world) return;
-        var w = state.world, b = w.ball, hole = state.course.holes[state.holeIndex];
-        var gone = !!w.warping && P.warpPhase(w.warping).phase === 'dark';
-        var key = b.x.toFixed(2) + ',' + b.z.toFixed(2) + ',' + gone + ',' + (state.club && state.club.id) + ',' +
-            (miniMapMark ? miniMapMark.x.toFixed(2) + ',' + miniMapMark.z.toFixed(2) : '-') + ',' + w.sunk;
-        if (key === miniMapKey) return;
-        if (state.club && miniMapKey && key.split(',')[3] !== miniMapKey.split(',')[3]) miniMapReach = clubReach();
-        miniMapKey = key;
-        drawMiniMapInk(hole, b, gone);
+    // Every frame, and nothing but a compare when nothing on it has moved.
+    function syncMap() {
+        var ink = $('map-ink'), up = mapUp() && !!state && !!state.world && !R.flying();
+        if (ink.hidden === up) { ink.hidden = !up; mapInkKey = ''; }
+        if (!up) { mapReach = mapUp() ? mapReach : 0; mapArc = null; return; }
+        frameMap();
+        var w = state.world, b = w.ball, cp = R.state.camera.position, aim = canAim();
+        var at = b.x.toFixed(2) + ',' + b.z.toFixed(2) + ',' + (state.club && state.club.id);
+        if (!aim && !mapDrag) mapReach = 0;
+        if (aim && (!mapArc || mapArc.at !== at)) {
+            mapArc = { at: at, r: clubReach(), pts: [] };
+            for (var i = 0; mapArc.r > 0 && i < 72; i++) {
+                var a = i / 72 * Math.PI * 2, x = b.x + Math.sin(a) * mapArc.r, z = b.z + Math.cos(a) * mapArc.r;
+                mapArc.pts.push([x, groundY(x, z), z]);
+            }
+        }
+        var gone = !!w.sunk || (!!w.warping && P.warpPhase(w.warping).phase === 'dark');
+        var key = [at, b.y.toFixed(2), aim, gone, state.aim.yaw.toFixed(4), mapReach.toFixed(2),
+            cp.x.toFixed(2), cp.y.toFixed(2), cp.z.toFixed(2), R.state.camera.aspect.toFixed(3), R.state.cssW].join();
+        if (key === mapInkKey) return;
+        mapInkKey = key;
+        drawMapInk(ink, w.hole, b, aim, gone);
     }
 
-    function drawMiniMapInk(hole, b, gone) {
-        var ink = $('mm-ink'), g = ink.getContext('2d'), tf = miniMapTf;
-        var dpr = ink.width / (ink.clientWidth || ink.width);
-        var u = Math.max(1, dpr);
-        function X(v) { return (v - tf.ox) * tf.scale; }
-        function Y(v) { return (v - tf.oz) * tf.scale; }
-        g.clearRect(0, 0, ink.width, ink.height);
-        var bx = X(b.x), by = Y(b.z), cx = X(hole.cup.x), cy = Y(hole.cup.z);
-        var cupD = Math.hypot(hole.cup.x - b.x, hole.cup.z - b.z);
-        $('mm-pin').textContent = '⚑ ' + (state.world.sunk ? 'in' : mmMetres(cupD, hole));
+    var MAP_LIE = { fairway: 'Fairway', rough: 'Rough', sand: 'Bunker', green: 'Green', wood: 'Boards', ice: 'Ice', glass: 'Glass' };
+    function lieWord(hole, x, z) {
+        var lie = P.surfaceUnder(hole, x, z, Infinity), pond = P.waterAt(hole, x, z);
+        return pond && (!lie || lie.y <= pond.y + 0.01) ? 'Water'
+            : P.outOfBounds(hole, x, z) ? 'Out of bounds'
+            : lie ? (lie.pad.ghost ? '' : MAP_LIE[lie.pad.kind] || '') : 'Off the course';
+    }
 
-        // The club's reach: a soft band, thirty per cent wide like the meter's.
-        if (miniMapReach > 0 && !gone && !state.world.sunk) {
-            var rr = miniMapReach * tf.scale;
-            g.strokeStyle = 'rgba(201,163,82,0.16)';
-            g.lineWidth = rr * C.BAND * 2;
-            g.beginPath(); g.arc(bx, by, rr, 0, 6.283); g.stroke();
-            g.strokeStyle = 'rgba(232,207,126,0.7)';
-            g.lineWidth = 1.2 * u;
-            g.setLineDash([3 * u, 3 * u]);
-            g.beginPath(); g.arc(bx, by, rr, 0, 6.283); g.stroke();
-            g.setLineDash([]);
+    function drawMapInk(ink, hole, b, aim, gone) {
+        var u = Math.min(window.devicePixelRatio || 1, 2), W = R.state.cssW, H = R.state.cssH;
+        if (!W || !H) return;
+        if (ink.width !== Math.round(W * u) || ink.height !== Math.round(H * u)) {
+            ink.width = Math.round(W * u); ink.height = Math.round(H * u);
         }
-
-        var m = miniMapMark;
+        var g = ink.getContext('2d');
+        g.setTransform(u, 0, 0, u, 0, 0);
+        g.clearRect(0, 0, W, H);
+        if (gone) return;
         g.lineCap = 'round';
-        // A leg to the pin stops short of it, so the flag stays readable.
-        function short(x0, y0, x1, y1) {
-            var L = Math.hypot(x1 - x0, y1 - y0), k = L > 20 * u ? (L - 10 * u) / L : 1;
-            return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k];
+        function twice(colour, wide, path) {
+            g.strokeStyle = 'rgba(10,12,8,0.6)'; g.lineWidth = wide + 2; path(); g.stroke();
+            g.strokeStyle = colour; g.lineWidth = wide; path(); g.stroke();
         }
-        function leg(x0, y0, x1, y1, colour, dash) {
-            g.strokeStyle = 'rgba(10,12,8,0.55)';
-            g.lineWidth = 3.4 * u;
-            g.setLineDash(dash ? [5 * u, 4 * u] : []);
-            g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-            g.strokeStyle = colour;
-            g.lineWidth = 1.6 * u;
-            g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+        function leg(p, q, colour, dash) {
+            g.setLineDash(dash || []);
+            twice(colour, 1.8, function () { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); });
             g.setLineDash([]);
         }
         function tag(x, y, text) {
-            g.font = '600 ' + Math.round(11 * u) + 'px "Barlow Semi Condensed", system-ui, sans-serif';
-            var tw = g.measureText(text).width + 10 * u, th = 16 * u;
-            var lx = Math.max(2, Math.min(ink.width - tw - 2, x - tw / 2));
-            var ly = Math.max(2, Math.min(ink.height - th - 2, y - th / 2));
-            g.fillStyle = 'rgba(24,27,19,0.9)';
-            g.strokeStyle = 'rgba(201,163,82,0.7)';
-            g.lineWidth = 1 * u;
+            g.font = '600 12px "Barlow Semi Condensed", system-ui, sans-serif';
+            var tw = g.measureText(text).width + 12, th = 19;
+            var lx = Math.max(4, Math.min(W - tw - 4, x - tw / 2)), ly = Math.max(4, Math.min(H - th - 4, y - th / 2));
+            g.fillStyle = 'rgba(24,27,19,0.9)'; g.strokeStyle = 'rgba(201,163,82,0.7)'; g.lineWidth = 1;
             g.beginPath();
-            if (g.roundRect) g.roundRect(lx, ly, tw, th, 3 * u); else g.rect(lx, ly, tw, th);
+            if (g.roundRect) g.roundRect(lx, ly, tw, th, 3); else g.rect(lx, ly, tw, th);
             g.fill(); g.stroke();
-            g.fillStyle = '#efe6c8';
-            g.textBaseline = 'middle';
-            g.fillText(text, lx + 5 * u, ly + th / 2 + 0.5 * u);
+            g.fillStyle = '#efe6c8'; g.textBaseline = 'middle';
+            g.fillText(text, lx + 6, ly + th / 2 + 0.5);
         }
-
-        if (!gone && !state.world.sunk) {
-            if (m) {
-                var mx = X(m.x), my = Y(m.z);
-                leg(bx, by, mx, my, '#e8cf7e', false);
-                var e1 = short(mx, my, cx, cy);
-                leg(mx, my, e1[0], e1[1], '#f4f1e6', true);
-                tag((bx + mx) / 2, (by + my) / 2, mmMetres(Math.hypot(m.x - b.x, m.z - b.z), hole));
-                tag((mx + cx) / 2, (my + cy) / 2, mmMetres(Math.hypot(hole.cup.x - m.x, hole.cup.z - m.z), hole));
-                // The marker: a brass ring with a cross through it.
-                g.strokeStyle = 'rgba(10,12,8,0.7)';
-                g.lineWidth = 3.2 * u;
-                g.beginPath(); g.arc(mx, my, 6 * u, 0, 6.283); g.stroke();
-                g.strokeStyle = '#e8cf7e';
-                g.lineWidth = 1.8 * u;
-                g.beginPath(); g.arc(mx, my, 6 * u, 0, 6.283); g.stroke();
-                g.beginPath();
-                g.moveTo(mx - 9 * u, my); g.lineTo(mx - 3 * u, my);
-                g.moveTo(mx + 3 * u, my); g.lineTo(mx + 9 * u, my);
-                g.moveTo(mx, my - 9 * u); g.lineTo(mx, my - 3 * u);
-                g.moveTo(mx, my + 3 * u); g.lineTo(mx, my + 9 * u);
-                g.stroke();
-            } else {
-                var e0 = short(bx, by, cx, cy);
-                leg(bx, by, e0[0], e0[1], 'rgba(244,241,230,0.85)', true);
+        var ball = R.screenAt(b.x, b.y, b.z), long = G3.longHole(hole);
+        if (aim && (long || mapReach)) {
+            // A full swing with this club: the part of its circle round the aim.
+            if (mapArc && mapArc.r > 0) {
+                g.setLineDash([4, 4]);
+                twice('rgba(232,207,126,0.85)', 1.3, function () {
+                    var mid = Math.round(state.aim.yaw / (Math.PI * 2) * 72), i, q, p;
+                    g.beginPath();
+                    for (i = -7; i <= 7; i++) {
+                        q = mapArc.pts[((mid + i) % 72 + 72) % 72];
+                        p = R.screenAt(q[0], q[1], q[2]);
+                        if (i === -7) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
+                    }
+                });
+                g.setLineDash([]);
             }
-        }
-        if (!gone) {
-            g.fillStyle = 'rgba(0,0,0,0.4)';
-            g.beginPath(); g.arc(bx + 1 * u, by + 1.5 * u, 4.5 * u, 0, 6.283); g.fill();
-            g.fillStyle = '#ffffff';
-            g.strokeStyle = '#1a1d14';
-            g.lineWidth = 1.4 * u;
-            g.beginPath(); g.arc(bx, by, 4 * u, 0, 6.283); g.fill(); g.stroke();
-        }
-        syncMiniMapRead(hole, b);
-    }
-
-    var MM_LIE = { fairway: 'Fairway', rough: 'Rough', sand: 'Bunker', green: 'Green', wood: 'Boards', ice: 'Ice', glass: 'Glass' };
-    function syncMiniMapRead(hole, b) {
-        var m = miniMapMark, read = $('mm-read');
-        $('mm-clear').hidden = !m;
-        if (!m) {
-            read.innerHTML = '';
-            read.textContent = 'Tap the map to measure';
-            read.classList.remove('has');
-            return;
-        }
-        var s = G3.distance.scale(hole);
-        var bits = ['<span class="mm-bit"><b>' + mmMetres(Math.hypot(m.x - b.x, m.z - b.z), hole) + '</b> to here</span>',
-            '<span class="mm-bit"><b>' + mmMetres(Math.hypot(hole.cup.x - m.x, hole.cup.z - m.z), hole) + '</b> to the pin</span>'];
-        var lie = P.surfaceUnder(hole, m.x, m.z, Infinity), pond = P.waterAt(hole, m.x, m.z);
-        var word = pond && (!lie || lie.y <= pond.y + 0.01) ? 'Water'
-            : P.outOfBounds(hole, m.x, m.z) ? 'Out of bounds'
-            : lie ? (lie.pad.ghost ? '' : MM_LIE[lie.pad.kind] || '') : 'Off the course';
-        if (lie && isFinite(lie.y) && isFinite(b.y)) {
-            var dy = (lie.y - (b.y - G3.ballR(hole))) * s;
-            if (Math.abs(dy) >= (hole.longGame ? 1 : 0.2)) {
-                word += (word ? ' · ' : '') + (dy > 0 ? '↑ ' : '↓ ') + (Math.abs(dy) < 10 ? Math.abs(dy).toFixed(1) : Math.round(Math.abs(dy))) + ' m';
+            var t = mapTarget(), at = R.screenAt(t.x, groundY(t.x, t.z), t.z);
+            var cup = R.screenAt(hole.cup.x, hole.cup.y, hole.cup.z);
+            var left = Math.hypot(hole.cup.x - t.x, hole.cup.z - t.z);
+            // On a mini hole the drawn path already says where the ball goes.
+            if (long) leg(ball, at, '#e8cf7e');
+            if (left > t.d * 0.06 && Math.hypot(cup.x - at.x, cup.y - at.y) > 34) {
+                leg(at, cup, 'rgba(244,241,230,0.85)', [5, 5]);
+                if (Math.hypot(cup.x - at.x, cup.y - at.y) > 130) {
+                    tag((at.x + cup.x) / 2, (at.y + cup.y) / 2, mapMetres(left, hole) + ' left');
+                }
             }
+            twice('#e8cf7e', 2, function () { g.beginPath(); g.arc(at.x, at.y, 11, 0, 6.283); });
+            g.fillStyle = '#e8cf7e';
+            g.beginPath(); g.arc(at.x, at.y, 2.4, 0, 6.283); g.fill();
+            var word = lieWord(hole, t.x, t.z);
+            tag(at.x, at.y + 26, mapMetres(t.d, hole) + (word ? ' · ' + word : ''));
         }
-        if (word) bits.push('<span class="mm-lie">' + word + '</span>');
-        read.innerHTML = bits.join(' <i>·</i> ');
-        read.classList.add('has');
-    }
-
-    function wireMiniMap() {
-        var ink = $('mm-ink'), down = false;
-        if (!ink) return;
-        function place(e) {
-            if (!miniMapTf || !state || !state.world) return;
-            var r = ink.getBoundingClientRect();
-            var dpr = ink.width / (r.width || ink.width);
-            var px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr;
-            miniMapMark = { x: miniMapTf.ox + px / miniMapTf.scale, z: miniMapTf.oz + py / miniMapTf.scale };
-            syncMiniMapBall();
+        // The ball, at a size that can be found from up here.
+        if (long) {
+            g.fillStyle = '#fff'; g.strokeStyle = '#1a1d14'; g.lineWidth = 1.5;
+            g.beginPath(); g.arc(ball.x, ball.y, 4.5, 0, 6.283); g.fill(); g.stroke();
         }
-        ink.addEventListener('pointerdown', function (e) {
-            down = true;
-            try { ink.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
-            place(e); e.preventDefault(); e.stopPropagation();
-        });
-        ink.addEventListener('pointermove', function (e) {
-            if (!down) return;
-            place(e); e.preventDefault(); e.stopPropagation();
-        });
-        ['pointerup', 'pointercancel'].forEach(function (t) {
-            ink.addEventListener(t, function (e) { down = false; e.stopPropagation(); });
-        });
-        // Nothing on the map is a swipe at the course underneath.
-        ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'wheel', 'mousedown', 'click'].forEach(function (t) {
-            $('mini-map').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true });
-        });
-        $('mm-clear').addEventListener('click', function () { miniMapMark = null; syncMiniMapBall(); });
-        $('mm-close').addEventListener('click', function () { toggleMiniMap(false); });
-        if ($('btn-map-quick')) $('btn-map-quick').addEventListener('click', function () { toggleMiniMap(); });
     }
 
     /* ── the collapsible chrome ─────────────────────────────────────────── */
@@ -5277,6 +5437,7 @@
 
     function backLayer() {
         if (shown('forge-form')) return 'forge-form';
+        if (shown('handicap')) return 'handicap';
         if (shown('achievements')) return 'achievements';
         if (shown('ball-shop')) return 'ball-shop';
         if (shown('dev-menu')) return 'dev-menu';
@@ -5288,7 +5449,7 @@
         if (unhidden('quality-pad')) return 'quality-pad';
         if ($('topbar-menu') && $('topbar-menu').classList.contains('open')) return 'topbar-menu';
         if (G3.bag && G3.bag.isExpanded()) return 'bag';
-        if (miniMapOn) return 'mini-map';
+        if (state && state.world && !menuFront && mapUp()) return 'map';
         if (state && state.world && state.course && !demo && !menuFront && !shown('menu')) return 'round';
         return null;
     }
@@ -5296,6 +5457,7 @@
     function shutLayer(which) {
         switch (which) {
             case 'forge-form': ffLater(); break;
+            case 'handicap': closeHandicap(); break;
             case 'achievements': closeAchievements(); break;
             case 'ball-shop': closeShop(); break;
             case 'dev-menu': closeDev(); break;
@@ -5307,13 +5469,13 @@
             case 'quality-pad': toggleQualityPad(false); break;
             case 'topbar-menu': closeTopMenu(); break;
             case 'bag': G3.bag.setExpanded(false); syncPicker(); break;
-            case 'mini-map': toggleMiniMap(false); break;
+            case 'map': toggleMap(false); break;
             case 'round': openMenu(); menuFront = true; break;
         }
     }
 
     function syncBack() {
-        if (menuFront && !shown('menu') && !shown('ball-shop') && !shown('achievements')) menuFront = false;
+        if (menuFront && !shown('menu') && !shown('ball-shop') && !shown('achievements') && !shown('handicap')) menuFront = false;
         if (backEating || !window.history || !history.pushState) return;
         var up = !!backLayer();
         if (up && !backArmed) {
@@ -5348,8 +5510,8 @@
         if (window.MutationObserver) {
             var watch = new MutationObserver(syncBack);
             ['menu', 'howto', 'about', 'scorecard', 'dev-menu', 'forge-form',
-             'achievements', 'ball-shop', 'style-pad', 'quality-pad', 'topbar-menu',
-             'picker', 'mini-map'].forEach(function (id) {
+             'achievements', 'handicap', 'ball-shop', 'style-pad', 'quality-pad', 'topbar-menu',
+             'picker', 'btn-map-quick'].forEach(function (id) {
                 if ($(id)) watch.observe($(id), { attributes: true, attributeFilter: ['class', 'hidden'] });
             });
         }
@@ -5441,12 +5603,12 @@
        player turns the aim — the camera swinging round with it is not a
        transition — and closes the moment the stroke is struck, the flyover
        or a dive starts, or the portal shuts. */
-    var pinTag = null, pinTagOn = false, pinTagReady = false;
+    var pinTag = null, pinTagOn = false, pinTagReady = false, pinTagAt = 0;
     function pinTagSettled() {
         var calm = state.phase === 'aim' && !state.world.moving && !R.flying() && !R.diving() &&
             !R.wipe() && !(R.replaying && R.replaying()) && !document.body.classList.contains('portal-shut');
         if (!calm) pinTagReady = false;
-        else if (!pinTagReady && !(aimTurn && aimTurn.orbit) && R.camSettled && R.camSettled()) pinTagReady = true;
+        else if (!pinTagReady && !(aimTurn && aimTurn.orbit) && R.camSettled && R.camSettled()) { pinTagReady = true; pinTagAt = performance.now(); }
         return pinTagReady;
     }
     function sculptedHole(h) {
@@ -5458,14 +5620,19 @@
             text: null, riseText: null, real: null, w: 0, h: 0, tx: null, ty: null, turn: null, lx: null, ly: null, lh: null, leadOn: false };
         if (!pinTag.el) return;
         var hole = state && state.course && !state.course.isRange && state.course.holes[state.holeIndex];
-        var p = hole && (sculptedHole(hole) || G3.longHole(hole)) && !state.world.sunk && pinTagSettled() && R.pinScreen ? R.pinScreen() : null;
+        var p = hole && (find.on || sculptedHole(hole) || G3.longHole(hole)) && !state.world.sunk && pinTagSettled() && R.pinScreen ? R.pinScreen() : null;
         var real = !!hole && G3.realHole(hole);
         // Close to it, on a real course, the flag is big enough to read and
         // the tag hangs over it with its thread; elsewhere it gets out of the way.
-        var show = !!p && !(!real && p.ahead && p.dist < 14 && p.x > 0 && p.x < p.w && p.y > 0 && p.y < p.h);
+        var show = !!p && !(!real && !find.on && p.ahead && p.dist < 14 && p.x > 0 && p.x < p.w && p.y > 0 && p.y < p.h);
         var justShown = show && !pinTagOn;
         if (show !== pinTagOn) { pinTagOn = show; pinTag.el.hidden = !show; }
         if (!show) { pinLead(false); return; }
+        if (find.on !== pinTag.finding) {
+            pinTag.finding = find.on;
+            pinTag.el.classList.toggle('finding', find.on);
+            pinTag.w = 0;
+        }
         if (real !== pinTag.real) { pinTag.real = real; pinTag.el.classList.toggle('real', real); }
         var b = state.world.ball, run = Math.hypot(hole.cup.x - b.x, hole.cup.z - b.z), text, riseText = '';
         if (real) {
@@ -5506,6 +5673,22 @@
         var tx = p.x - tw / 2, ty = p.y - th - 20;
         var cx = Math.max(m, Math.min(p.w - tw - m, tx)), cy = Math.max(m + 84, Math.min(p.h - th - m - 120, ty));
         if (!p.ahead) cy = p.h - th - m - 120;
+        var side = '';
+        if (find.on) {
+            /* Off the screen: at the side that is the shorter turn, under the
+               pills and over the swing pad, with its point outwards. */
+            if (!p.ahead || p.x < 0 || p.x > p.w) {
+                side = p.x < p.w / 2 ? 'left' : 'right';
+                cx = side === 'left' ? m + 4 : p.w - tw - m - 4;
+                cy = Math.round(Math.max(108, p.h * 0.26));
+            }
+        }
+        if (side !== pinTag.side) {
+            pinTag.side = side;
+            pinTag.el.classList.toggle('to-left', side === 'left');
+            pinTag.el.classList.toggle('to-right', side === 'right');
+        }
+        if (find.on) placeFind(p, cx, cy, tw, th);
         var dx = p.x - (cx + tw / 2), dy = p.y - (cy + th), turn = 0;
         if (!p.ahead || Math.abs(cx - tx) > 1 || Math.abs(cy - ty) > 1) turn = Math.atan2(-dx, dy) * 180 / Math.PI;
         var rx = Math.round(cx), ry = Math.round(cy), rt = Math.round(turn);
@@ -5522,6 +5705,23 @@
            tag is a small compass-style marker and the flag is left bare.
            `pinLead` stays for the next person who wants one. */
         pinLead(false);
+    }
+    /* The turn button goes with the tag: under it at the edge, over it when
+       the flag is in the picture, so it never covers the flag. */
+    function placeFind(p, cx, cy, tw, th) {
+        if (!find.lost) return;
+        var el = $('find-flag');
+        if (!find.w) { find.w = el.offsetWidth || 120; find.h = el.offsetHeight || 44; }
+        var x = Math.round(Math.max(10, Math.min(p.w - find.w - 10, cx + tw / 2 - find.w / 2)));
+        var y = Math.round(flagInView(p) && cy - find.h - 8 > 50 ? cy - find.h - 8 : cy + th + 12);
+        // A phone on its side has no room under the tag before the swing pad.
+        if (pinTag.side && p.h < 480) {
+            x = Math.round(pinTag.side === 'left' ? cx + tw + 12 : cx - find.w - 12);
+            y = Math.round(cy + th / 2 - find.h / 2);
+        }
+        if (x === find.x && y === find.y) return;
+        find.x = x; find.y = y;
+        el.style.transform = 'translate(' + x + 'px,' + y + 'px)';
     }
     function pinLead(on, x, y, h) {
         if (!pinTag || !pinTag.lead) return;
@@ -6226,6 +6426,11 @@
     // Put the view back where the drag found it. Used when a pinch takes the
     // gesture over, or when the system cancels it out from under us.
     function cancelLook() {
+        if (mapDrag && state) {
+            state.aim.yaw = mapDrag.yaw;
+            mapReach = mapDrag.reach;
+            mapDrag = null;
+        }
         if (!look || !state) return;
         if (R.cam.mode === 'flight') {
             R.cam.flight.yaw = look.yaw;
@@ -6304,6 +6509,8 @@
         // since the camera is following it and you may want another angle on
         // where it is going. It does not start until the pointer has actually
         // travelled: see onMove.
+        // On the map a finger is a place to aim at, not a turn of the view.
+        if (mapUp()) { mapGrab(e); return; }
         var isFlight = R.cam.mode === 'flight';
         look = { id: e.pointerId, x: e.clientX, y: e.clientY,
                  yaw: isFlight ? R.cam.flight.yaw : state.aim.yaw,
@@ -6342,6 +6549,8 @@
             }
             return;
         }
+
+        if (mapDrag && mapDrag.id === e.pointerId) { mapAim(e); return; }
 
         if (look && look.id === e.pointerId) {
             /* A finger never lands and lifts on the same pixel, so without a
@@ -6408,6 +6617,7 @@
             return;
         }
         if (look && look.id === e.pointerId) look = null;
+        if (mapDrag && mapDrag.id === e.pointerId) mapDrag = null;
         forget(e.pointerId);
     }
 
@@ -6416,7 +6626,7 @@
     function onCancel(e) {
         if (lineDrag && lineDrag.id === e.pointerId) lineDrag = null;
         if (bagGesture && bagGesture.id === e.pointerId) { bagGesture = null; forget(e.pointerId); return; }
-        if (look && look.id === e.pointerId) cancelLook();
+        if ((look && look.id === e.pointerId) || (mapDrag && mapDrag.id === e.pointerId)) cancelLook();
         forget(e.pointerId);
     }
 
@@ -6432,6 +6642,7 @@
         if (lineDrag && lineDrag.id === e.pointerId) lineDrag = null;
         if (bagGesture && bagGesture.id === e.pointerId) bagGesture = null;
         if (look && look.id === e.pointerId) look = null;
+        if (mapDrag && mapDrag.id === e.pointerId) mapDrag = null;
         forget(e.pointerId);
     }
 
@@ -6771,9 +6982,8 @@
        Unlocked is the game's own habit and the right one while you are playing
        a shot: turn the aim and the camera comes with you, so left is always
        left. It is the wrong one the moment you stop playing and start reading
-       — on the overview especially, where a drag to aim swings the entire hole
-       round under you and there is no way to look at the map and aim at the
-       same time. Locked, the shot turns underneath a camera that stays put.
+       and want to see where the shot points from one fixed place. (The map
+       holds still by itself, locked or not.) Locked, the shot turns underneath a camera that stays put.
 
        The renderer hands back the dial offset that keeps the picture still
        across the change (R.setLock), and setView takes it from there. */
@@ -6788,8 +6998,7 @@
 
     /* A locked camera turns a look drag into an aim drag, and the sideways
        half of the gesture stops moving the picture. That is the whole point of
-       the lock — it is what lets you aim on the overview without the hole
-       spinning under you — but it is indistinguishable from a drag the game
+       the lock, but it is indistinguishable from a drag the game
        did not receive, which is what it kept getting reported as. Measured:
        the same drag moves the camera 3.3 units unlocked and 0.4 locked, and
        the 0.4 is the camera easing after the ball, not the drag.
@@ -7023,14 +7232,14 @@
         if (k === 'v' || k === 'V') { cycleSeat(); return; }
         if (k === 'f' || k === 'F') { toggleFullscreen(); return; }
         if (k === 'w' || k === 'W') { cycleWeather(); return; }
-        if (k === 'n' || k === 'N') { toggleMiniMap(); return; }
+        if (k === 'n' || k === 'N') { toggleMap(); return; }
         if (k === 'g' || k === 'G') { toggleGreenGrid(); return; }
         if (k === '?' || k === 'h' || k === 'H') { openHowTo(); return; }
         if (k === 'b' || k === 'B') { openShop(); return; }
         if (k === 'Escape') {
             if (auto) { stopAuto('Your club again'); return; }
             if (sim) { stopSim('Your club again'); return; }
-            if (miniMapOn) { toggleMiniMap(false); return; }
+            if (mapUp()) { toggleMap(false); return; }
             if (G3.bag && G3.bag.isInspecting && G3.bag.isInspecting()) { G3.bag.stopInspect(); return; }
             if (G3.bag && G3.bag.isExpanded()) { G3.bag.setExpanded(false); syncPicker(); return; }
             toggleStylePad(false);
@@ -7040,6 +7249,7 @@
             closeResetConfirm();
             closeShop();
             closeAchievements();
+            closeHandicap();
             closeDev();
             closeTopMenu();
             hideHoleCard();
@@ -7159,35 +7369,51 @@
         else if (k === ' ') { shoot(); e.preventDefault(); }
     }
 
-    /* Three seats, one key: follow, side on, overview. The chip says which one
-       you are in rather than which one you would get, because a control that
-       names somewhere you are not is a control you press twice.
-
-       And the chip says it *once*. Switching seats used to toast the new one
-       as well, which put the word Overview in a dark pill a thumb's width from
-       the chip that had just started saying Overview — the same label twice,
-       across the top of the course, for the one change on screen that needs no
-       announcing because you are looking straight at it.
+    /* Two buttons joined into one switch, Camera | Map, and the lit half is
+       where you are (the owner, 2026-12-22: "make the map button more clear
+       (switch between a real camera view and a map please would be cool)").
+       Mini golf's side-on seat is the camera half pressed again, and the word
+       on it says so. V goes round all of them.
 
        The seat and the dial above the power meter are two different questions
        — which one you are sitting in, and how far round from it you have
        walked — so they have a sync each: this one and `syncView`. */
     function cycleSeat() {
-        var wasFlight = R.cam.mode === 'flight';
-        R.cycleView();
-        if (wasFlight) {
-            flightKeys = {};
-            flightPad.fwd = flightPad.back = flightPad.up = flightPad.down = false;
-            syncFlight();
-        } else {
+        if (R.cam.mode === 'flight') { leaveFlight(); R.setSeat('follow'); }
+        else if (mapUp()) { toggleMap(false); return; }
+        else if (R.cam.mode === 'side' || G3.longHole(state.world.hole)) { toggleMap(true); return; }
+        else R.cycleView();
+        syncSeat();
+    }
+
+    function pressCamera() {
+        if (!state || !state.world) return;
+        if (mapUp()) toggleMap(false);
+        else if (R.cam.mode === 'flight') cycleSeat();
+        else if (!G3.longHole(state.world.hole)) {
+            R.setSeat(R.cam.mode === 'side' ? 'follow' : 'side');
             syncSeat();
         }
     }
 
+    function leaveFlight() {
+        if (R.cam.mode !== 'flight') return;
+        flightKeys = {};
+        flightPad.fwd = flightPad.back = flightPad.up = flightPad.down = false;
+        R.exitFlight();
+        syncFlight();
+    }
+
     function syncSeat() {
-        var mode = R.cam.mode;
-        $('btn-view').textContent = R.viewLabel(mode);
-        $('btn-view').classList.toggle('on', mode !== 'follow');
+        var mode = R.cam.mode, map = mode === 'over';
+        $('view-word').textContent = map ? 'Camera' : R.viewLabel(mode);
+        $('btn-view').classList.toggle('on', !map);
+        $('btn-view').setAttribute('aria-pressed', map ? 'false' : 'true');
+        ['btn-map', 'btn-map-quick'].forEach(function (id) {
+            $(id).classList.toggle('on', map);
+            $(id).setAttribute('aria-pressed', map ? 'true' : 'false');
+        });
+        $('stage').classList.toggle('map-up', map);
     }
 
     /* Fullscreen is taken on the viewport rather than the stage: the topbar,
@@ -10004,6 +10230,7 @@
            button is the course list instead (closeCard opens it). */
         $('card-close').textContent = res ? 'Choose a course' : 'Close';
         cardShop(res);
+        cardHandicap(res);
         if (res) {
             next.hidden = false;
             /* Shuffle is the mode where this button stops naming where you are
@@ -10060,6 +10287,7 @@
         if ($('menu-btn-shop')) $('menu-btn-shop').classList.toggle('has-new', !!n);
         if ($('menu-shop-stars')) $('menu-shop-stars').textContent = '\u2605 ' + avail;
         if ($('tm-shop-stars')) $('tm-shop-stars').textContent = '\u2605 ' + avail;
+        syncHandicap(save);
         if ($('menu-ach-text')) {
             var a = achievementRows(save);
             var done = a.filter(function (r) { return r.met; }).length;
@@ -10904,8 +11132,8 @@
         // The coach shows only while a shot is the player's; asked every
         // frame so it goes the moment the ball does (`syncTutor`).
         syncTutor();
+        syncFind(now);
         syncHints(now);
-        syncMiniMapBall();
         stepFlight(dt);
 
         // The camera rides the aim, so turning one turns the other; how far
@@ -10978,6 +11206,7 @@
             if (interp) { ib.x = ix; ib.y = iy; ib.z = iz; }
         }
         syncPinTag();
+        syncMap();
         syncShotTag();
         if (!loaderGone) {
             /* The world renderer, made while the loader still covers the
@@ -12471,6 +12700,199 @@
         });
     }
 
+    /* ── Handicap ───────────────────────────────────────────────────────
+       handicap.js has the rules and the save the rounds; this draws them:
+       a tab a handicap, the figure, the graph and the latest rounds. */
+    var hcpTab = 'golf', hcpSpan = 20, hcpFrom = null;
+
+    function hcpList(kind) {
+        var save = state && state.save ? state.save : S.load();
+        return (save.hcp && save.hcp[kind]) || [];
+    }
+
+    function hcpDate(t) {
+        return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    }
+
+    // "down 2.1", "up 0.4" or "no change", and the arrow.
+    function hcpMove(was, now) {
+        var d = Math.round((now - was) * 10) / 10;
+        return d === 0 ? 'no change' : (d < 0 ? '\u2193 down ' : '\u2191 up ') + Math.abs(d).toFixed(1);
+    }
+
+    function hcpCourse(e) {
+        var c = G3.COURSES.filter(function (k) { return k.id === e.c; })[0];
+        return c ? c.name : /^showcase/.test(e.c) ? 'Showcase' : /^challenge/.test(e.c) ? 'Challenge' : 'Multiverse';
+    }
+
+    function syncHandicap(save) {
+        var el = $('menu-hcp-text');
+        if (!el || !save.hcp) return;
+        el.textContent = G3.handicap.KINDS.map(function (k) {
+            return k.name + ' ' + G3.handicap.format(G3.handicap.current(save.hcp[k.id]));
+        }).join(' \u00b7 ');
+    }
+
+    // The finished round's card says what it did to the handicap.
+    function cardHandicap(res) {
+        var el = $('card-hcp'), h = res && res.hcp;
+        if (!el) return;
+        el.hidden = !h;
+        if (!h) return;
+        var left = 3 - h.save.hcp[h.kind].length;
+        hcpTab = h.kind;
+        $('card-hcp-now').textContent = 'Handicap ' + G3.handicap.format(h.now);
+        $('card-hcp-sub').textContent = (h.kind === 'mini' ? 'Mini golf' : 'Golf') + ' \u00b7 ' +
+            (left > 0 ? left + ' more ' + (left === 1 ? 'round' : 'rounds') + ' until it moves' : hcpMove(h.was, h.now));
+    }
+
+    function openHandicap() {
+        hcpFrom = ['menu', 'scorecard'].filter(shown)[0] || null;
+        if (hcpFrom) $(hcpFrom).className = 'modal';
+        $('handicap').className = 'modal show';
+        $('handicap').querySelector('.modal-inner').scrollTop = 0;
+        drawHandicap();
+    }
+
+    function closeHandicap() {
+        if (!shown('handicap')) return;
+        $('handicap').className = 'modal';
+        var from = hcpFrom;
+        hcpFrom = null;
+        if (from === 'menu') openMenu();
+        else if (from) $(from).className = 'modal show';
+    }
+
+    function drawHandicap() {
+        var H = G3.handicap, tabs = $('hcp-tabs');
+        tabs.innerHTML = '';
+        H.KINDS.forEach(function (k) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.setAttribute('role', 'tab');
+            b.setAttribute('aria-selected', k.id === hcpTab ? 'true' : 'false');
+            b.className = k.id === hcpTab ? 'on' : '';
+            b.textContent = k.name + ' ' + H.format(H.current(hcpList(k.id)));
+            b.addEventListener('click', function () { hcpTab = k.id; drawHandicap(); });
+            tabs.appendChild(b);
+        });
+        var list = hcpList(hcpTab), n = list.length;
+        $('hcp-now').textContent = H.format(H.current(list));
+        $('hcp-move').textContent = n >= 3 ? hcpMove(list[n - 2].h, list[n - 1].h) + ' last round'
+            : (3 - n) + ' more ' + (n === 2 ? 'round' : 'rounds') + ' until it moves';
+        $('hcp-kind').textContent = H.KINDS.filter(function (k) { return k.id === hcpTab; })[0].blurb;
+        $('hcp-range').hidden = n <= 20;
+        [].forEach.call($('hcp-range').children, function (b) {
+            var on = +b.getAttribute('data-n') === hcpSpan;
+            b.className = on ? 'on' : '';
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        drawHcpChart(list, n > 20 && hcpSpan ? n - hcpSpan : 0);
+        drawHcpRounds(list);
+    }
+
+    /* The graph: the handicap as a line, each round's result as a dot behind
+       it, a round a step along. A finger or the arrow keys read off a round. */
+    function drawHcpChart(list, from) {
+        var box = $('hcp-chart'), show = list.slice(from), n = show.length;
+        box.innerHTML = '';
+        $('hcp-legend').hidden = !n;
+        if (!n) {
+            var none = document.createElement('p');
+            none.className = 'hcp-none';
+            none.textContent = 'No rounds yet. Finish a round of six holes or more and the graph starts here.';
+            box.appendChild(none);
+            return;
+        }
+        var F = G3.handicap.format;
+        var W = Math.max(240, box.clientWidth), Hh = 220, L = 34, Rr = 40, T = 14, B = 26;
+        var lo = Infinity, hi = -Infinity;
+        show.forEach(function (e) { lo = Math.min(lo, e.h, e.d); hi = Math.max(hi, e.h, e.d); });
+        var step = [2, 5, 10, 20, 50].filter(function (s) { return (hi - lo) / s <= 5; })[0] || 100;
+        lo = Math.floor(lo / step) * step;
+        hi = Math.max(lo + step, Math.ceil(hi / step) * step);
+        var X = function (i) { return n === 1 ? (L + W - Rr) / 2 : L + (W - L - Rr) * i / (n - 1); };
+        var Y = function (v) { return T + (Hh - T - B) * (hi - v) / (hi - lo); };
+        var s = '', v, last = show[n - 1];
+        for (v = lo; v <= hi; v += step) {
+            s += '<line class="hcp-grid" x1="' + L + '" x2="' + (W - Rr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>' +
+                '<text class="hcp-tick" x="' + (L - 7) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + (v < 0 ? '+' + -v : v) + '</text>';
+        }
+        s += '<line class="hcp-cross" id="hcp-cross" y1="' + T + '" y2="' + (Hh - B) + '" visibility="hidden"/>';
+        show.forEach(function (e, i) { s += '<circle class="hcp-dot" cx="' + X(i) + '" cy="' + Y(e.d) + '" r="' + (n > 60 ? 2.5 : 4) + '"/>'; });
+        s += '<polyline class="hcp-line" points="' + show.map(function (e, i) { return X(i) + ',' + Y(e.h); }).join(' ') + '"/>' +
+            '<circle class="hcp-end" id="hcp-mark" cx="' + X(n - 1) + '" cy="' + Y(last.h) + '" r="5"/>' +
+            '<text class="hcp-val" x="' + (X(n - 1) + 9) + '" y="' + (Y(last.h) + 4) + '">' + F(last.h) + '</text>' +
+            '<text class="hcp-tick" x="' + X(0) + '" y="' + (Hh - 7) + '" text-anchor="' + (n === 1 ? 'middle' : 'start') + '">' + hcpDate(show[0].t) + '</text>' +
+            (n > 1 ? '<text class="hcp-tick" x="' + X(n - 1) + '" y="' + (Hh - 7) + '" text-anchor="end">' + hcpDate(last.t) + '</text>' : '');
+        box.innerHTML = '<svg width="' + W + '" height="' + Hh + '" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" tabindex="0" aria-label="Handicap over ' +
+            n + (n === 1 ? ' round' : ' rounds') + ', from ' + F(show[0].h) + ' to ' + F(last.h) + '. The rounds are in the table below.">' + s + '</svg>' +
+            '<div class="hcp-tip" hidden><b></b><span></span></div>';
+        var svg = box.firstChild, tip = box.lastChild, at = n - 1;
+        function read(i) {
+            at = Math.max(0, Math.min(n - 1, i));
+            var e = show[at], x = X(at);
+            $('hcp-cross').setAttribute('x1', x);
+            $('hcp-cross').setAttribute('x2', x);
+            $('hcp-cross').setAttribute('visibility', 'visible');
+            $('hcp-mark').setAttribute('cx', x);
+            $('hcp-mark').setAttribute('cy', Y(e.h));
+            tip.firstChild.textContent = F(e.h);
+            tip.lastChild.textContent = hcpDate(e.t) + ' \u00b7 ' + hcpCourse(e) + ' \u00b7 result ' + F(e.d);
+            tip.hidden = false;
+            // On the side with room, so it never sits on the round being read.
+            tip.style.left = Math.max(0, x < W / 2 ? Math.min(W - tip.offsetWidth, x + 12) : x - 12 - tip.offsetWidth) + 'px';
+        }
+        function rest() {
+            tip.hidden = true;
+            $('hcp-cross').setAttribute('visibility', 'hidden');
+            $('hcp-mark').setAttribute('cx', X(n - 1));
+            $('hcp-mark').setAttribute('cy', Y(last.h));
+        }
+        function point(ev) { read(n === 1 ? 0 : Math.round((ev.clientX - svg.getBoundingClientRect().left - L) / (W - L - Rr) * (n - 1))); }
+        svg.addEventListener('pointerdown', point);
+        svg.addEventListener('pointermove', point);
+        // A lifted finger leaves the reading up; a mouse going away takes it down.
+        svg.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') rest(); });
+        svg.addEventListener('blur', rest);
+        svg.addEventListener('keydown', function (ev) {
+            var d = ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowRight' ? 1 : 0;
+            if (!d) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            read(tip.hidden ? at : at + d);
+        });
+    }
+
+    // The latest 20, newest first, the ones the handicap is averaged from marked.
+    function drawHcpRounds(list) {
+        var box = $('hcp-rounds'), F = G3.handicap.format, used = {};
+        box.innerHTML = '';
+        if (!list.length) return;
+        G3.handicap.counting(list).best.forEach(function (b) { used[b.i] = true; });
+        var rows = '';
+        for (var i = list.length - 1; i >= Math.max(0, list.length - 20); i--) {
+            var e = list[i];
+            rows += '<tr' + (used[i] ? ' class="used"' : '') + '><td>' + hcpDate(e.t) + '</td><td class="nm">' + hcpCourse(e) +
+                '<span>' + e.n + ' holes, ' + S.formatVsPar(e.v) + '</span></td><td>' + F(e.d) +
+                (used[i] ? '<i title="Counts">\u2713</i>' : '') + '</td><td>' + F(e.h) + '</td></tr>';
+        }
+        box.innerHTML = '<table class="hcp-table"><thead><tr><th>Date</th><th class="nm">Round</th><th>Result</th><th>Handicap</th></tr></thead><tbody>' +
+            rows + '</tbody></table>' + (list.length >= 3 ? '<p class="hcp-note">\u2713 counts towards your handicap now.</p>' : '');
+    }
+
+    function wireHandicap() {
+        if (!$('handicap')) return;
+        $('hcp-close').addEventListener('click', closeHandicap);
+        $('handicap').addEventListener('click', function (e) { if (e.target === this) closeHandicap(); });
+        $('menu-btn-hcp').addEventListener('click', openHandicap);
+        $('card-hcp').addEventListener('click', openHandicap);
+        [].forEach.call($('hcp-range').children, function (b) {
+            b.addEventListener('click', function () { hcpSpan = +b.getAttribute('data-n'); drawHandicap(); });
+        });
+        window.addEventListener('resize', function () { if (shown('handicap')) drawHandicap(); });
+    }
+
     function wireAchievements() {
         if (!$('achievements')) return;
         $('ach-close').addEventListener('click', function () { closeAchievements(); });
@@ -12762,9 +13184,9 @@
         if ($('btn-balls')) $('btn-balls').addEventListener('click', openShop);
         if ($('menu-btn-shop')) $('menu-btn-shop').addEventListener('click', openShop);
         $('btn-card').addEventListener('click', function () { openCard(null); });
-        $('btn-map').addEventListener('click', function () { toggleMiniMap(); });
-        wireMiniMap();
-        $('btn-view').addEventListener('click', cycleSeat);
+        $('btn-map').addEventListener('click', function () { toggleMap(); });
+        $('btn-map-quick').addEventListener('click', function () { toggleMap(true); });
+        $('btn-view').addEventListener('click', pressCamera);
         $('btn-swing').addEventListener('click', shoot);
         buildStylePad();
         buildTune();
@@ -12782,10 +13204,12 @@
             tutorSet('done');
             toast('Tutorial off. Swing in ☰ can show it again.');
         });
-        $('coach-show').addEventListener('click', function () { playSwingDemo(); });
+        $('find-flag').addEventListener('click', function () { this.blur(); turnToFlag(); });
+        $('coach-show').addEventListener('click', function () { tutorShown = 0; playSwingDemo(); });
         $('tutor-replay').addEventListener('click', function () {
             tipsOff = false;
             try { localStorage.removeItem(TIPS_KEY); } catch (e) { /* ignore */ }
+            tutorWake();
             tutorSet(0);
             toggleStylePad(false);
             toast('The tutorial starts on your next shot.');
@@ -13207,6 +13631,7 @@
         applyEquippedBall(q.ball);
         wireShop();
         wireAchievements();
+        wireHandicap();
         loadShuffle();
         // ?weather=rain holds for the whole round, the same as picking it with
         // W would; anything unrecognised is simply ignored.
@@ -13319,6 +13744,7 @@
         openShop: openShop,
         closeShop: closeShop,
         openAchievements: openAchievements,
+        openHandicap: openHandicap,
         get state() { return state; },
         /* The swing gate, for the inspector and for a driver that has to time
            a strike without a thumb. Read-only from out here in the sense that
@@ -13339,6 +13765,7 @@
         get demo() { return !!demo; },
         // The turn to the cup after a stroke, for a driver checking its tilt.
         turnToCup: turnToCup,
+        get flagHelp() { return find; },
         aimTurnTiming: aimTurnTiming,
         // The end of a round, for a driver that has filled the card itself (the quest's check).
         finishRound: finishRound

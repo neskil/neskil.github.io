@@ -371,10 +371,10 @@ canvas:active { cursor: grabbing; }
    card's picture neither scrolled the panel nor slid the shelf, and "it felt
    like something was overlapping" (the owner, v1.293.1). A picture added to
    a scrolling panel goes in this list; ui-tests checks every one here. */
-.cc-map, .hc-map, .mm-canvas, .bc-swatch, .ml-plan, .ach-item canvas, #shop-cele-preview {
+.cc-map, .hc-map, .bc-swatch, .ml-plan, .ach-item canvas, #shop-cele-preview {
     touch-action: manipulation; cursor: inherit;
 }
-.cc-map:active, .hc-map:active, .mm-canvas:active, .bc-swatch:active, .ml-plan:active,
+.cc-map:active, .hc-map:active, .bc-swatch:active, .ml-plan:active,
 .ach-item canvas:active, #shop-cele-preview:active { cursor: inherit; }
 
 /* ── clubs and power ────────────────────────────────────────────────────── */
@@ -1285,10 +1285,6 @@ html.page-full body {
    hole's figures, which is most of why the corner read as clutter. */
 .view-toggle b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
 
-/* The seat chip names where the camera is, and the three names are different
-   lengths — without a floor under it the row shuffles sideways on every press. */
-#btn-view { justify-content: center; min-width: 4.6rem; }
-
 /* The club's own colour, the same one it wears on its collar in the bag and on
    its card in the picker — so the pill and the bag are already saying the same
    thing before either is read. It is set from bag.js's palette rather than
@@ -2010,6 +2006,43 @@ body.demo .stage .replay-tag { display: none; }
 .pin-tag-wind[hidden] { display: none; }
 .pin-tag-wind i { font-style: normal; color: var(--accent); transform: rotate(var(--wind-turn, 0deg)); }
 .pin-tag-wind b { font-weight: 500; font-variant-numeric: tabular-nums; }
+/* Finding the flag (game.js): the same tag in solid brass and a size up,
+   breathing, with a matte button beside it that turns the aim. */
+#pin-tag.finding { background: var(--accent); border-color: var(--accent); color: var(--bg-1);
+    font-size: 0.9rem; padding: 0.22rem 0.6rem; gap: 0.3rem; }
+#pin-tag.finding .pin-tag-flag { display: inline; }
+#pin-tag.finding .pin-tag-dist, #pin-tag.finding .pin-tag-rise, #pin-tag.finding .pin-tag-wind,
+#pin-tag.finding .pin-tag-wind i { color: var(--bg-1); opacity: 1; }
+#pin-tag.finding .pin-tag-rise, #pin-tag.finding .pin-tag-wind { font-size: 0.78rem; }
+#pin-tag.finding .pin-tag-wind { border-left-color: var(--bg-1); }
+#pin-tag.finding::after { bottom: -7px; margin-left: -6px; border-width: 7px 6px 0; transform-origin: 50% -8px; }
+/* At the side of the screen its point is on the side, not under it. */
+#pin-tag.to-left::after, #pin-tag.to-right::after { bottom: auto; top: 50%; margin: -7px 0 0;
+    border-width: 7px 0; transform: none; border-color: transparent; }
+#pin-tag.to-left::after { left: -8px; border-right: 9px solid var(--accent); }
+#pin-tag.to-right::after { left: auto; right: -8px; border-left: 9px solid var(--accent); }
+#pin-tag.finding { animation: pin-tag-find 1.5s ease-in-out infinite; }
+@keyframes pin-tag-find { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
+@media (prefers-reduced-motion: reduce) { #pin-tag.finding { animation: none; } }
+.find-flag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 5;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--accent);
+    border-radius: 5px;
+    background: var(--ov-bg-open);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.find-flag[hidden] { display: none; }
+body.picker-open .find-flag, body.demo .find-flag { display: none; }
 /* …and, once the green is near enough for the line to be longer than the
    tag's point, a thread from the tag down to the hole with a ring on it. */
 .pin-lead {
@@ -2378,8 +2411,7 @@ body.replaying .stage-hud,
 .stage.replaying .picker,
 .stage.replaying .school,
 .stage.replaying .fs-prompt,
-.stage.replaying .hole-card,
-.stage.replaying .mini-map {
+.stage.replaying .hole-card {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.35s ease;
@@ -2667,7 +2699,6 @@ body.demo .stage-hud,
 body.demo .stage .picker,
 body.demo .stage .fs-prompt,
 body.demo .stage .hole-card,
-body.demo .stage .mini-map,
 body.demo .stage .banner {
     opacity: 0;
     pointer-events: none;
@@ -4317,134 +4348,59 @@ body.picker-open .stage-hud,
     opacity: 0;
 }
 
-/* Called up on request rather than shown unasked, and in the opposite corner
-   from the hole card on purpose — the two have no reason to ever be up at
-   once, but there is no reason to make that a rule either. A dot rather than
-   a redraw: the plan under it is static, so the one thing that needs to move
-   every frame is the marker, not the canvas. */
-/* v1.276.0: a page out of a yardage book — a peat plate with a brass
-   hairline, the hole's number and the pin on its head, the plan in a chalk
-   frame, and a foot that reads out whatever you measure. The plan is as big
-   as the stage allows (game.js toggleMiniMap sizes the canvas). */
-.mini-map {
+/* The map's ink: over the course and the swing lane's faint scale, so its
+   figures stay readable, and under the bars. */
+.map-ink {
     position: absolute;
-    right: 12px;
-    top: 12px;
-    max-width: calc(100% - 20px);
-    padding: 0.45rem 0.5rem 0.5rem;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 4;
+    pointer-events: none;
+}
+.map-ink[hidden], .stage.picker-open .map-ink { display: none; }
+
+/* Camera | Map: one switch, the lit half is the view you are in. */
+.view-seg {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    border: 1px solid var(--ov-border);
     border-radius: 6px;
-    background: var(--ov-bg-open);
-    border: 1px solid rgba(201, 163, 82, 0.38);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 3px rgba(0, 0, 0, 0.18);
+    background: var(--ov-bg);
+    pointer-events: auto;
+}
+.view-seg button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0.2rem 0.5rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 500;
     line-height: 1.2;
-    font-family: 'Barlow Semi Condensed', system-ui, sans-serif;
-    color: var(--ink);
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(-6px);
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    z-index: 6;
-}
-
-.mini-map.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
-
-.stage.picker-open .mini-map, body.hud-open .mini-map {
-    opacity: 0;
-    pointer-events: none;
-}
-
-.mm-head {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0 0.1rem 0.4rem;
-    font-size: 0.86rem;
-}
-.mm-title {
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ink);
-}
-.mm-pin {
-    margin-left: auto;
-    font-weight: 600;
-    color: var(--gold);
-    font-variant-numeric: tabular-nums;
-}
-.mm-x {
-    width: 1.7rem;
-    height: 1.7rem;
-    padding: 0;
-    border-radius: 4px;
-    border: 1px solid var(--ov-border);
-    background: transparent;
-    color: var(--ink-dim);
-    font: inherit;
-    font-size: 1.1rem;
-    line-height: 1;
+    white-space: nowrap;
     cursor: pointer;
 }
-.mm-x:hover { color: var(--ink); background: var(--ov-hot); }
+.view-seg button:hover { background: var(--ov-hot); }
+.view-seg button.on { background: var(--accent); color: #16180f; font-weight: 600; text-shadow: none; }
+.view-seg .ico { width: 1.15em; height: 1.15em; flex: none; }
 
-.mm-wrap {
-    position: relative;
-    padding: 3px;
-    border-radius: 4px;
-    background: #d9cfae;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
-}
-.mm-canvas {
-    display: block;
-    height: auto;
-    border-radius: 2px;
-    background: #24321f;
-}
-.mm-ink {
-    position: absolute;
-    left: 3px;
-    top: 3px;
-    touch-action: none;
-    cursor: crosshair;
-}
-
-.mm-foot {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 1.9rem;
-    padding: 0.4rem 0.1rem 0;
-    font-size: 0.8rem;
-}
-.mm-read { color: var(--ink-dim); flex: 1; min-width: 0; }
-.mm-read.has { color: var(--ink); }
-.mm-read b { color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
-.mm-read i { font-style: normal; color: var(--ink-dim); margin: 0 0.1rem; }
-.mm-lie { color: var(--under); white-space: nowrap; }
-.mm-bit { white-space: nowrap; }
-.mm-clear {
-    padding: 0.25rem 0.6rem;
-    border-radius: 4px;
-    border: 1px solid var(--ov-border);
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    font-size: 0.76rem;
-    cursor: pointer;
-}
-.mm-clear[hidden] { display: none; }
-.mm-clear:hover { background: var(--ov-hot); }
-
-.map-pill, .grid-pill { padding: 0.3rem 0.5rem; }
+.grid-pill { padding: 0.3rem 0.5rem; }
 /* The word is for the phone row only (below), where the pill is a column wide. */
-.map-word, .grid-word { display: none; }
-.map-pill .ico, .grid-pill .ico { width: 1.15em; height: 1.15em; vertical-align: middle; }
+.grid-word { display: none; }
+.grid-pill .ico { width: 1.15em; height: 1.15em; vertical-align: middle; }
 
-body.compact-ui .mini-map { top: 52px; right: 10px; }
 
 @media (max-width: 640px) {
-    body.compact-ui .mini-map { top: 122px; }
-    body.compact-ui .stage.view-collapsed .mini-map { top: 90px; }
 }
 
 /* ── compact chrome ─────────────────────────────────────────────────────── */
@@ -4872,7 +4828,7 @@ body.compact-ui .picker { padding-top: 52px; }
        changing value get a little more than the two that never change. */
     body.compact-ui .ctl-head {
         display: grid;
-        grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.52fr) minmax(0, 0.9fr) minmax(0, 1.05fr) minmax(0, 1.15fr);
+        grid-template-columns: minmax(0, 1.95fr) minmax(0, 0.5fr) minmax(0, 0.95fr) minmax(0, 1.15fr);
         gap: 0.35rem;
         margin-bottom: 0.35rem;
     }
@@ -4889,12 +4845,11 @@ body.compact-ui .picker { padding-top: 52px; }
         overflow: hidden;
         text-overflow: ellipsis;
     }
-    body.compact-ui .map-word { display: inline; }
     body.compact-ui .grid-word { display: none; }
     body.compact-ui .view-word { display: none; }
-    body.compact-ui .map-pill .ico,
     body.compact-ui .grid-pill .ico { width: 1.2em; height: 1.2em; }
-    body.compact-ui #btn-view { min-width: 0; }
+    body.compact-ui .view-seg { height: 38px; min-width: 0; }
+    body.compact-ui .view-seg button { padding: 0 0.2rem; font-size: 0.84rem; }
     body.compact-ui .club-chip { font-size: 0.88rem; }
 
     /* Everything that started under the old rows moves down by what they grew. */
@@ -4902,11 +4857,9 @@ body.compact-ui .picker { padding-top: 52px; }
     body.compact-ui .hole-card,
     body.compact-ui .school,
     body.compact-ui .lm,
-    body.compact-ui .mini-map { top: 138px; }
     body.compact-ui .stage.view-collapsed .hole-card,
     body.compact-ui .stage.view-collapsed .school,
     body.compact-ui .stage.view-collapsed .lm,
-    body.compact-ui .stage.view-collapsed .mini-map { top: 104px; }
     body.compact-ui .picker { padding-top: 58px; }
 }
 @media (max-width: 399px) {
@@ -5486,9 +5439,9 @@ body.lane-swing .swipe-hint {
    screen — the aim marker, the flag, the line — stays clear. The card is the
    pad's content for as long as it is up: the swipe drawn small, the grade, and
    one line per thing read, each with a bar for how clean that part was and the
-   words for why. It takes no presses (`pointer-events: none`), so a touch on
-   it is a touch on the pad: `onSwipeDown` puts the card away and starts the
-   next swing, which is the whole "tap to close". It stands on the pad's floor
+   words for why. It is a child of the pad and a press on it bubbles there:
+   `onSwipeDown` puts the card away and starts the next swing, wherever on the
+   card it lands, the parts wider than the pad included. It stands on the pad's floor
    and grows upward, so a short pad on a landscape phone loses the flag's sky
    rather than the grade. */
 .swing-card {
@@ -5502,7 +5455,7 @@ body.lane-swing .swipe-hint {
     align-items: flex-start;
     padding: 0.4rem 0.45rem 0.35rem;
     line-height: 1.25;
-    pointer-events: none;
+    cursor: pointer;
     z-index: 2;
     color: #f3ecd6;
     border-radius: 6px;
@@ -5512,9 +5465,14 @@ body.lane-swing .swipe-hint {
 }
 /* The pad's own scale, cue and idle arrow are for pulling; while the card is up
    they would be drawn through it, and a touch swaps one for the other. */
-.swipe.carded .swipe-svg,
 .swipe.carded .swipe-cue,
 .swipe.carded .hint-swing { visibility: hidden; }
+/* Opacity, not visibility: drawScale sets `visibility` on the ticks, and a
+   child that says visible is drawn inside a hidden parent. */
+.swipe.carded .swipe-svg { opacity: 0; }
+/* The pad wears the button's brass while the card is up, so the two read as
+   the one place to press. */
+.swipe.carded { background: rgba(18, 20, 14, 0.16); border: 1px solid rgba(201, 163, 82, 0.7); }
 .swing-card[hidden] { display: none; }
 /* On the range with the launch monitor open, the card would sit on top of
    it (the owner's phone: "lot of overlaps"); the panel has the same numbers
@@ -5558,14 +5516,26 @@ body.lane-swing .swipe-hint {
 .sc2-svg.bad .sc2-trail { stroke: #e0735c; }
 .sc2-svg.bad .sc2-end { fill: #e0735c; }
 .sc2-body { min-width: 0; flex: 1 1 auto; position: relative; }
-.sc2-close {
-    display: block;
-    margin-top: 0.3rem;
-    font-size: 0.62rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: rgba(243, 236, 214, 0.6);
+/* The way back to the swing, dressed as the button it is (the owner, on an
+   iPad: "make clear that you can push the swing area for next swing"). It was
+   a faint line of small capitals. Any press on the card does the same. */
+.sc2-go {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    margin-top: 0.45rem;
+    padding: 0.34rem 0.5rem;
+    border-radius: 5px;
+    background: var(--accent);
+    color: #16180f;
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    text-shadow: none;
 }
+.sc2-go .ico { stroke-width: 2.4; }
 .sc2-grade {
     display: block;
     font-family: 'Barlow Semi Condensed', sans-serif;
@@ -8151,6 +8121,79 @@ body.flight-mode .controls { display: none; }
     #achievements .modal-inner { padding: 1rem; }
 }
 
+/* ── Handicap (game.js → drawHandicap) ─────────────────────────────────── */
+.menu-mine .menu-hcp { grid-column: 1 / -1; }
+.card-hcp { margin-bottom: 0.5rem; }
+#handicap .modal-inner {
+    width: min(640px, 100%);
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.hcp-tabs, .hcp-range { display: flex; gap: 0.4rem; margin: 0.7rem 0; }
+.hcp-range[hidden], .hcp-legend[hidden] { display: none; }
+.hcp-tabs button, .hcp-range button {
+    font: inherit;
+    font-weight: 700;
+    color: var(--ink);
+    background: #1a1e15;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    min-height: 44px;
+    padding: 0.3rem 0.8rem;
+    cursor: pointer;
+}
+.hcp-tabs button { flex: 1; }
+.hcp-range button { font-size: 0.85rem; font-weight: 600; min-height: 36px; }
+.hcp-tabs button.on { background: var(--accent); color: #16180f; border-color: transparent; }
+.hcp-range button.on { border-color: var(--accent); background: #2b3023; }
+.hcp-now { display: flex; align-items: center; gap: 0.8rem; }
+.hcp-now > b { font-size: 3rem; line-height: 1; color: var(--ink); }
+.hcp-now > span { display: flex; flex-direction: column; color: var(--ink-dim); font-size: 0.88rem; line-height: 1.35; }
+#hcp-move { color: var(--ink); font-weight: 600; font-size: 1rem; }
+.hcp-chart { position: relative; margin-top: 0.6rem; }
+.hcp-chart svg { display: block; max-width: 100%; touch-action: pan-y; }
+.hcp-chart svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hcp-grid { stroke: rgba(222, 211, 176, 0.1); }
+.hcp-cross { stroke: var(--ink-dim); }
+.hcp-tick { fill: var(--ink-dim); font-size: 12px; }
+.hcp-val { fill: var(--ink); font-size: 13px; font-weight: 700; }
+.hcp-dot { fill: #7d7a68; }
+.hcp-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.hcp-end { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+.hcp-tip {
+    position: absolute;
+    top: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 0.25rem 0.55rem;
+    background: var(--ov-bg-open);
+    border: 1px solid var(--ov-border);
+    border-radius: 5px;
+    font-size: 0.78rem;
+    line-height: 1.3;
+    pointer-events: none;
+}
+.hcp-tip b { display: block; font-size: 1rem; color: var(--ink); }
+.hcp-tip span { color: var(--ink-dim); }
+.hcp-none { padding: 2rem 1rem; text-align: center; color: var(--ink-dim); background: #1a1e15; border-radius: 6px; }
+.hcp-legend { display: flex; gap: 1.1rem; margin: 0.3rem 0 0.8rem; font-size: 0.8rem; color: var(--ink-dim); }
+.hcp-legend span { display: flex; align-items: center; gap: 0.4rem; }
+.hcp-key-line { width: 16px; height: 2px; background: var(--accent); }
+.hcp-key-dot { width: 8px; height: 8px; border-radius: 50%; background: #7d7a68; }
+.hcp-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.hcp-table th, .hcp-table td { padding: 0.35rem 0.3rem; text-align: right; border-bottom: 1px solid var(--panel-border); }
+.hcp-table th { color: var(--ink-dim); font-weight: 600; font-size: 0.76rem; }
+.hcp-table td { color: var(--ink-dim); white-space: nowrap; }
+.hcp-table tr.used td { color: var(--ink); }
+.hcp-table th:first-child, .hcp-table td:first-child, .hcp-table .nm { text-align: left; }
+.hcp-table td.nm { white-space: normal; color: var(--ink); }
+.hcp-table .nm span { display: block; font-size: 0.76rem; color: var(--ink-dim); }
+.hcp-table td i { font-style: normal; color: var(--under); margin-left: 0.25rem; }
+.hcp-note { margin: 0.4rem 0 0; font-size: 0.78rem; color: var(--ink-dim); }
+.hcp-how { margin-top: 0.9rem; font-size: 0.88rem; color: var(--ink-dim); line-height: 1.45; }
+.hcp-how summary { cursor: pointer; color: var(--ink); font-weight: 600; padding: 0.5rem 0; }
+.hcp-how p { margin: 0 0 0.6rem; }
+
 /* ── the forge (dev mode): the batch of new maps and the form after each ──
    Played on a phone, so every choice is a thumb-sized button. */
 .topbar-menu button.chip.tm-dev, .topbar-menu a.chip.tm-leave { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; padding: 0.6rem 1rem; font-weight: 600; }
@@ -8846,4 +8889,38 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
         background: linear-gradient(to bottom,
             rgba(18, 20, 14, 0.3) 0%, rgba(18, 20, 14, 0.1) 62%, rgba(18, 20, 14, 0) 100%);
     }
+}
+
+/* ── a tablet ───────────────────────────────────────────────────────────────
+
+   The owner, on an iPad held upright: "Scaling for iPad could be improved. A
+   bit bigger." It got the phone's sizes on a screen twice as wide. The sheet
+   is in rem, so the root size scales the words, the pills and the dialogs in
+   one go; what is below is the few things sized or placed in px. The same
+   test as game.js `laneBig`. The height keeps a phone on its side out. Media
+   queries in rem read the browser's own 16px, so none of them move. */
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) {
+    html { font-size: 125%; }
+    .swipe { width: min(44%, 360px); }
+    .swipe-cue { top: 46px; }
+    .sw-tick-label, .sw-spin-label { font-size: 14px; }
+    .sb-word { font-size: 12px; }
+    body.compact-ui .viewctl { top: 64px; width: min(400px, calc(100% - 24px)); }
+    body.compact-ui .hole-card,
+    body.compact-ui .school,
+    body.compact-ui .lm { top: 64px; }
+    body.compact-ui .picker { padding-top: 64px; }
+    body.compact-ui .view-step { width: 48px; height: 44px; }
+    body.compact-ui .view-dial { height: 44px; }
+    body.compact-ui .view-home { width: 40px; height: 40px; }
+    /* The stage's line-height is 0, so its words must not wrap. */
+    .fs-prompt { max-width: none; white-space: nowrap; }
+    .modal-inner { width: min(650px, 100%); }
+    .coach { width: min(calc(100% - 24px), 380px); }
+    .style-pad { width: min(92%, 470px); }
+    /* The aim hint stands beside the bubble, which reaches the middle here. */
+    .stage:has(.coach:not([hidden])) .hint-aim { left: 27%; }
+    .stage:has(.pad-left):has(.coach:not([hidden])) .hint-aim { left: 73%; }
+    .sc2-pic { width: 72px; }
+    .swing-card { padding: 0.5rem 0.55rem; }
 }

@@ -70,6 +70,7 @@ them.
 | `js/tour-ground.js`, `tools/world-ground.mjs`, `tools/bake-ground.mjs` | Ground baked from a Portals world for a hole sculpted to it (generated), the tool that reads a world's terrain, and the one that bakes a piece of it. |
 | `tools/portal-check.mjs`, `tools/portal-shot.mjs` | Every world played by the caddie with its ace share and widest windows; and one shot on one world, traced. Plain Node. |
 | `js/audit.js` | The [geometry audit](#the-pictures-which-neither-suite-can-see): the faults that are invisible to the ball and obvious in a screenshot. Pure — read by `tests.html`, by the inspector and by the turntable. |
+| `js/handicap.js` | The two handicaps: the World Handicap System's arithmetic and the clubs' ratings (README → "Handicap"). |
 | `js/scoring.js` | Scorecard arithmetic and the save file. |
 | `js/swing.js` | The swing gate (what a shot past a full swing costs), shot shapes, the arithmetic of the four swing styles and the strike grade. No DOM, no three.js. |
 | `js/school.js` | The range's swing school: the lessons, what passes one, and what to say while the marker moves. No DOM, no three.js. |
@@ -95,7 +96,7 @@ them.
 | `js/render-grass.js`, `render-ground.js` | The materials, turf and blades; and the pads and terrain they lie on. |
 | `js/render-trees.js`, `render-props.js`, `render-land.js` | Everything that grows; what stands about; and the country beyond the hole. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
-| `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, the one on the hole card, and the live map you measure on (its ink layer is game.js "the live map"). |
+| `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
 | `js/bag.js` | The club picker: a modelled bag that rides in front of the camera, holding whichever clubs this hole hands out. |
 | `js/golfer.js` | The golfer holding the club at the ball on the real courses: the model and its one pose function. Loaded before `bag.js`, which places it. |
 | `js/debug.js` | The course inspector — `?debug=1`, or <kbd>G</kbd>. The tool for building a hole. |
@@ -553,7 +554,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
 - **Touch swing.** A light grey lane up the middle of the stage, from about
   where the ball sits down to the controls — narrower and a little shorter on
   a phone (`laneSmall`, v1.180.0; widened again to 60% / 300px in v1.208.0,
-  when the owner found it too small to hit; 56% / 280px and the full height since v1.361.2, a longer pull to keep straight), so more of the course is left for aiming;
+  when the owner found it too small to hit; 56% / 280px and the full height since v1.361.2, a longer pull to keep straight; 44% / 360px on a tablet, `laneBig`), so more of the course is left for aiming;
   a mouse drag is the same gesture, so it plays on a desktop too. Press and pull straight down — the meter fills
   with the pull (`swipeLoad`), the full swing ticked at the same white line —
   then swipe up through the line at the top; crossing that line is the strike,
@@ -707,6 +708,17 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   it. A device with a saved round counts as somebody who has played and is
   not shown it unasked.
 
+  **An ignored bubble goes away** (v1.439.0, the owner: "if you don't click
+  the tutorial remove it for a while and try again for next round or if the
+  player is idle for a while"). Unanswered, it is put away after 8 s plus
+  60 ms a letter on screen (`tutorReadMs`: 14 s for the bag, 28 s for the good
+  swing), or at once when a shot is played past the aim, bag or settings step.
+  The step is kept. It returns at the next `newRound`, or after 20 s without a
+  press or a key on an open shot, at most twice a round. Idle is `hints.quiet`,
+  the idle hints' clock, and the bubble never returns over the help finding
+  the flag (`finding`). Doing a step while it is away still moves it on. A
+  swing tip nobody answers closes the same way and keeps its six swings' quiet.
+
   **Swing tips** (v1.271.0, `noteSwing`, `TIPS_KEY`). After the tutorial,
   three swings in a row graded Off or worse bring the coach back as a "Swing
   tip": one line on the fault the run shared (not a swing, a loop, rushed,
@@ -736,6 +748,20 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   strokes of the visit and at most three times; any press puts them away.
   They stand aside for the coach, except on its aim step, which they point
   at. Nothing is stored — a new visit starts the count again.
+
+  **Finding the flag** (game.js "finding the flag", render.js `findFlag`).
+  Ten seconds of quiet over the ball, on any hole and any stroke, and the flag
+  makes itself plain: the cloth grows to about 26 px tall on the screen (six
+  times its size at most) and the pole rocks, and the pin tag turns brass, on
+  mini golf too. With the flag off the screen the tag waits at the side that
+  is the shorter turn. Off the screen, or more than 8° off the aim, there is a
+  **Turn to flag** button as well, which stops 2.5–5° short of the flag so the
+  player still aims (the owner: "within 5% of the angle so you still have to
+  aim"), and the help stays until a press; a flag already in front of the
+  player is only shaken for four seconds. A dogleg's tee, aimed down the
+  fairway on purpose, gets no button while its flag is in the picture. The
+  coach comes first: nothing shows while its bubble is up, and the coach
+  asks `finding()` before it comes back.
 
   After the shot a card under the topbar and the View row (`showSwingCard`,
   `placeSwingCard`) draws the swipe small against a straight line and the lean
@@ -3768,14 +3794,9 @@ mowing — broad bands down the fairway along the tee-to-cup line, about eight
 metres wide on a long hole, finer ones across the green, a grain to the rough —
 and a last pass (`inkEdges`) that inks every edge between surfaces: a dark lip
 on sand, a collar on the green, a pale shoreline on water. Trees throw a
-shadow south-east; the pin is a stick and a red pennant sized to the plan. The
-live map is reached from the map pill at the head of the view controls (and
-☰ → Map, and `N`). It is sized to the stage, and a tap or drag on it drops a
-marker: the ink layer (`mm-ink`, redrawn only when something on it moves) draws
-ball → marker → pin with the metres on each leg, the foot reads out the lie
-there and how far up or down it is, and on a long hole a dashed ring is the
-club in hand's full reach on this lie (the same run table as the meter's
-"full" readout), with the meter's thirty-per-cent band round it.
+shadow south-east; the pin is a stick and a red pennant sized to the plan. The live map
+that could be opened over the course was this plan too, until the map became the
+hole itself from above ("The three cameras" → Map).
 
 **And the picker is now three pickers.** At seven courses the list with
 headings in it was already long; at ten it stopped being a picker, because
@@ -4998,10 +5019,13 @@ permanently on screen. A phone is 400 points wide and the course is the point.
   forty points and two visual languages apart. The seat chip names the seat the
   camera is in rather than the one the press would take you to, and carries a
   `min-width` so the row does not shuffle sideways when the name changes length.
-  It is also the *only* thing that names it: switching seats used to raise a
-  toast as well, which put the word Overview in a pill a thumb's width from the
-  chip that had just started saying Overview — the same label twice, across the
-  top of the course, for the one change on screen that announces itself.
+  It is also the *only* thing that names it: no toast repeats it.
+- **Camera | Map is one switch** (`.view-seg`; the owner, 2026-12-22: "make the
+  map button more clear (switch between a real camera view and a map please
+  would be cool)"). Both words are always on screen and the lit half is where
+  you are. It replaced a Map pill that opened a plan and a seat pill that
+  cycled Follow, Side on, Overview. Side on is left on mini golf only, where
+  the camera half pressed again goes to it and says so.
 - **The row is ordered by rising frequency, left to right**, so the club — the
   one pill a round presses on nearly every shot — is hard against the right-hand
   edge, which is the easiest thing on the row to hit with a thumb.
@@ -5142,9 +5166,7 @@ left of the row answers **round from what** — and that is the last piece of th
 Unlocked, the reference is the aim, so turning the shot turns the camera with
 it. That is the game's own habit and the right one while you are playing a
 shot: left is always left. It is the wrong one the moment you stop playing and
-start reading. On the overview it is actively hostile — a drag to aim swings
-the entire hole round underneath you, so there is no way to look at the map and
-aim at the same time, which is most of what an overview is for. Locked, the
+start reading. (The map needs no lock: it never turns with the aim.) Locked, the
 reference is `cam.bearing`, a fixed direction in the world, and the shot turns
 under a camera that stays put.
 
@@ -5195,7 +5217,7 @@ The dial is an offset on the *seat*, not a replacement for it: `V` picks which
 of [three cameras](#the-three-cameras) you are sitting in and this walks you
 round from wherever that puts you. Straight is behind the ball in follow and
 square across the shot side on, and the dial turns either of them — and the
-overview with them, so a hole looked at from one end stays looked at from that
+map with them, so a hole looked at from one end stays looked at from that
 end.
 
 ### The frame-rate readout
@@ -7142,6 +7164,40 @@ showcase was dealing the same unstarred holes (Seaside Green, just rebuilt,
 first every time). A seeded deal (the tests') neither reads nor writes it
 unless it is handed a list.
 
+### Handicap
+
+The owner asked for "handikap system so you can follow that over time with a
+graph. Do the Swedish system", and for **two in total**: `golf` (long game,
+Multiverse and real courses together) and `mini` (Classic, Adventure and
+Challenge). Sweden has played the World Handicap System since 2020.
+`js/handicap.js` is the arithmetic, `scoring.recordHandicap` puts a finished
+round in `save.hcp[kind]`, and `game.js → drawHandicap` draws the sheet (from
+the menu, or from a finished round's card).
+
+The real rules, as written: start at 54, which is also the maximum; result =
+113 / slope × (adjusted score − course rating); net double bogey a hole at
+most; the best 8 of the latest 20, with the published table for fewer (nothing
+until three rounds); 1 or 2 off for a result 7 or 10 better than the handicap;
+the soft cap at +3 and the hard cap at +5 over the year's lowest.
+
+Ours, because the game is not a club:
+
+- **Six holes count**; the real minimum is nine. The holes short of 18 are
+  filled with the expected score, as the 2024 rule does for nine. The R&A does
+  not publish that table: `0.52 × handicap + 1.2` a nine is a fitted estimate.
+- **Drawn courses have no rating**: par and slope 113 stand in.
+- **Real courses use the ratings in `RATINGS`**, men's, for the tee nearest
+  the game's length, read from club pages and course directories that disagree
+  by a point here and there. Nines take their share of the 18. Sveg's was not
+  found and is worked out from its length. A new real club needs a row there;
+  `tests.html` fails without one.
+- **No stroke index**: the odd strokes go to the longest pars. No playing
+  conditions adjustment, since there is one player.
+
+A round counts where `finishRound` would keep a record, never for Endless, a
+single hole or a showcase that mixes mini golf with the long game. Rounds from
+before v1.440.0 were saved without a date and are not in the graph.
+
 ### Stars, and the dice leaning towards what you have not played
 
 Every hole gives up to **three stars**, the same as the 2D game next door:
@@ -8380,8 +8436,27 @@ round from it the player has walked, and `updateCamera` is where the two meet.
   through a rail — and it only swaps when the other side is clearly better,
   because a choice that tips over on a hair sends the camera sweeping through
   the ball every time the aim turns.
-- **Overview**, backed off along the aim line far enough to fit the hole's
-  bounding radius inside the narrower of the two frustum half-angles.
+- **Map** (mode `over`; the owner, 2026-12-22: "not that high up on the real
+  courses, just enough to see the entire hole … the map should be able to aim
+  your shot the same time", then "the overview and map can be kind of the
+  same"). `render-camera.js → mapSeat` stands the camera at the nearest point
+  that holds the hole between the bars (`R.mapRect`, measured by `game.js →
+  frameMap`), solved exactly, not searched for. What it has to hold is
+  `mapPoints`: a drawn hole's bounds; on a long hole the tee, cup, aim point
+  and fairway, since the bounds are the fence, and on Home Turf the fence is
+  round the whole club, which is why the old overview stood so high.
+  It lies tee to cup up the screen and never turns with the aim. A tap or a
+  drag points the shot at that spot (`groundAt`), the lane still swings, and
+  a tap in the lane, or a drag that starts on the target's ring, is the map's
+  too, because the lane covers the middle of the hole. The ink (`#map-ink`,
+  game.js "the map", redrawn only when something moves) draws the aim line,
+  the target with its distance and lie, what is left to the pin, and the arc
+  of a full swing. The target is a distance *along the aim*, so anything else
+  that turns the aim takes it along.
+
+**Side on is mini golf's only** (same day: "the side view doesn't make sense
+for the real course and the long game maps"): `cycleView` skips it on a
+`longHole`.
 
 **Always smooth** (v1.353.0, the owner: "avoid some unnecessary movements as
 much as possible … a smooth camera, that is always smooth"). The eye and the
@@ -9613,7 +9688,7 @@ swing, <kbd>shift</kbd>+<kbd>End</kbd> the overdraw — the ladder itself stops
 at a full swing, because the overdraw is a thing to ask for on purpose and a
 mistyped key should not be able to spray a shot), <kbd>1</kbd>–<kbd>4</kbd> club (<kbd>C</kbd>
 cycles), <kbd>space</kbd> hit, <kbd>shift</kbd> for fine control, <kbd>V</kbd>
-the seat — follow, side on, overview — <kbd>,</kbd><kbd>.</kbd> walk the view
+the seat — camera, map, and side on for mini golf — <kbd>,</kbd><kbd>.</kbd> walk the view
 round the ball, <kbd>L</kbd> lock it where it is, <kbd>0</kbd> straighten it,
 <kbd>F</kbd> fullscreen, <kbd>R</kbd> restart the hole, <kbd>W</kbd> the
 weather, <kbd>H</kbd> the rules, <kbd>M</kbd> sound, <kbd>J</kbd> the music,
@@ -9659,8 +9734,7 @@ place, because every one of them was learned from the same complaint:
 - **A control that is doing something invisible has to say so.** The camera
   lock is the case that keeps coming back as a bug report. Locked, the sideways
   half of a look drag goes into the shot and nowhere near the view — that *is*
-  the lock, it is what lets you aim on the overview without the hole spinning
-  under you — but on screen it is indistinguishable from a drag the game never
+  the lock — but on screen it is indistinguishable from a drag the game never
   received. Measured: the same drag moves the camera 3.3 world units unlocked
   and 0.4 locked, and the 0.4 is the camera easing after the ball rather than
   the drag. Up and down still tilts, so it presents as "the view is only
