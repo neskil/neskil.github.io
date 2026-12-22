@@ -490,6 +490,10 @@ club chip.
 
 ### The golfer on the real courses
 
+**Off since v1.437.1** (`CONFIG.GOLFER`): the owner did not like the figure or
+its scale, and wants it "abstract or realistic". What follows describes the first
+one, which is still in the code until its replacement is picked.
+
 On Home Turf somebody holds the club (`js/golfer.js`, v1.435.3; the owner: "can
 you add a human so the golf club isn't that lonely", then "only enable the
 human for real golf course type"). `bag.js` asks `G3.realHole(hole)`

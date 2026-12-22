@@ -845,10 +845,18 @@
                 wFrames(1);
                 assert('the club at the ball is alone off the real courses',
                     AD.root.visible && !AD.man.root.visible, AD.root.visible + ', ' + AD.man.root.visible);
-                var gHole = { estate: { real: true } };
+                var gHole = { estate: { real: true } }, gWas = G3.CONFIG.GOLFER;
                 var gFrame = function () {
                     G3.bag.addressUpdate(0.016, true, wWorld.ball, 0, R.state.camera, 1, true, null, gHole);
                 };
+                // The switch decides (config.js GOLFER), whichever way it is set…
+                [false, true].forEach(function (want) {
+                    G3.CONFIG.GOLFER = want;
+                    gFrame();
+                    assert('the golfer is on a real course only when switched on: ' + want,
+                        AD.root.visible && AD.man.root.visible === want, AD.root.visible + ', ' + AD.man.root.visible);
+                });
+                // …and while the figure is in the code it is held to the rest.
                 G3.bag.addressWarm(G3.CONFIG.ALL_CLUBS, gHole);
                 [false, true].forEach(function (left) {
                     G3.bag.address.setHand(left);
@@ -881,6 +889,7 @@
                     });
                 });
                 AD.want = AD.now = 0;
+                G3.CONFIG.GOLFER = gWas;
                 G3.bag.address.setHand(false);
                 assert('the golfer stands at the ball and starts from the club at address',
                     gSeen === 168 && gHome < 1e-6 && !gNaN, [gSeen, gHome, gNaN].join(', '));
