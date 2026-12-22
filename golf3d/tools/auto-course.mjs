@@ -117,13 +117,15 @@ const R = CLUBS[clubId];
 // they still bake as they were: areas centred on their middle, the river,
 // and trees chosen by how near play they stand.
 const REFINED = !!R.photo, PHOTO = Object.assign({ shift: {}, tee: {}, skip: [] }, R.photo);
+const shiftOf = (n) => PHOTO.shift[n] || PHOTO.shift.all;
 const t0 = Date.now();
 const osm = readOsm(osmPath(clubId, R.bbox));
 // A club OSM has not mapped hole by hole brings a trace (tools/traces/
 // <id>.json, REAL-COURSES.md §8 → "A club OSM has not mapped"): the same
 // features in WGS 84, added to the download as ways with negative ids, so
 // nothing below knows where a feature came from.
-const holeIds = R.trace ? addTrace(osm, JSON.parse(readFileSync(join(HERE, 'traces', R.trace + '.json'), 'utf8'))) : R.holes;
+const traced = R.trace ? addTrace(osm, JSON.parse(readFileSync(join(HERE, 'traces', R.trace + '.json'), 'utf8'))) : [];
+const holeIds = R.holes || traced;     // both: OSM's holes, with what it lacks traced
 function addTrace(o, T) {
     let nid = 0, wid = 0;
     const way = (ll, tags, ring) => {
@@ -134,7 +136,7 @@ function addTrace(o, T) {
         o.ways.set(String(w.id), w);
         return w.id;
     };
-    const ids = T.holes.map((h) => way(h.line, { golf: 'hole', ref: String(h.ref), par: String(h.par) }, false));
+    const ids = (T.holes || []).map((h) => way(h.line, { golf: 'hole', ref: String(h.ref), par: String(h.par) }, false));
     for (const kind of ['green', 'tee', 'fairway', 'bunker', 'water_hazard']) (T[kind] || []).forEach((p) => way(p, { golf: kind }, true));
     (T.stream || []).forEach((l) => way(l, { waterway: 'stream' }, false));
     return ids;
@@ -236,7 +238,11 @@ const teesOsm = of((t) => t.golf === 'tee');
 const fairOsm = of((t) => t.golf === 'fairway');
 const sandOsm = of((t) => t.golf === 'bunker');
 const waterOsm = of((t) => t.golf === 'water_hazard' || t.golf === 'lateral_water_hazard' || t.natural === 'water' || t.landuse === 'reservoir' || t.landuse === 'basin');
-const streamsOsm = [...osm.ways.values()].filter((w) => /^(stream|ditch|drain|canal)$/.test(w.tags.waterway || '') && !closed(w)).map((w) => w.ll.map(gx)).filter((l) => l.some(inGrid));
+// A stream that leaves the ground and comes back is two streams: joined up,
+// the canal through Vesterby's lake cut a straight line over the course.
+const runs = (l) => l.reduce((o, p) => { if (inGrid(p)) o[o.length - 1].push(p); else if (o[o.length - 1].length) o.push([]); return o; }, [[]]).filter((q) => q.length > 1);
+const streamsOsm = [...osm.ways.values()].filter((w) => /^(stream|ditch|drain|canal)$/.test(w.tags.waterway || '') && !closed(w) && !PHOTO.skip.includes(w.id) &&
+    !(REFINED && w.tags.tunnel)).flatMap((w) => runs(w.ll.map(gx)));
 
 const COMPASS = ['north', 'north-west', 'west', 'south-west', 'south', 'south-east', 'east', 'north-east'];
 const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
@@ -250,8 +256,8 @@ const holes = holeWays.map((w, i) => {
     const green = gp ? ellipse(gp.p, 1.7, 4.2) : [r2(end[0]), r2(end[1]), 2.3, 2.3];
     const tp = teesOsm.find((t) => inPoly(tee[0], tee[1], t.p));
     const teeR = tp ? Math.max(0.8, Math.min(1.3, Math.sqrt(area(tp.p) / Math.PI))) : 1.1;
-    const par = +w.tags.par || (metres < 230 ? 3 : metres < 440 ? 4 : 5);
-    const ts = PHOTO.tee[i + 1], gs = PHOTO.shift[i + 1];
+    const par = (R.par && R.par[i + 1]) || +w.tags.par || (metres < 230 ? 3 : metres < 440 ? 4 : 5);
+    const ts = PHOTO.tee[i + 1], gs = shiftOf(i + 1);
     if (gs) { green[0] = r2(green[0] - gs[0] / LONG_M); green[1] = r2(green[1] + gs[1] / LONG_M); }
     if (ts) {
         line[0] = [tee[0] - ts[0] / LONG_M, tee[1] + ts[1] / LONG_M];
@@ -267,7 +273,7 @@ const holes = holeWays.map((w, i) => {
 const nudge = (x, z) => {
     let best = null, bd = Infinity;
     holes.forEach((h) => { const d = lineDist(x, z, h.line); if (d < bd) { bd = d; best = h; } });
-    const s = PHOTO.shift[best.n] || [0, 0];
+    const s = shiftOf(best.n) || [0, 0];
     return [-s[0] / LONG_M, s[1] / LONG_M];
 };
 // Fairway paint: discs packed into each mapped fairway near the holes.
@@ -275,7 +281,7 @@ const fairways = [];
 fairOsm.forEach((f) => {
     const c = centroid(f.p);
     if (!holes.some((h) => lineDist(c[0], c[1], h.line) < 14)) return;
-    pack(f.p, { cell: 0.6, min: 1.4, max: 7, grow: 0.45, gap: 1.2 }).forEach((d) => { const s = nudge(c[0], c[1]); fairways.push([r2(d[0] + s[0]), r2(d[1] + s[1]), d[2]]); });
+    pack(f.p, { cell: 0.6, min: 1.4, max: 7, grow: 0.45, gap: 1.2 }).forEach((d) => { const s = f.w.id < 0 ? [0, 0] : nudge(c[0], c[1]); fairways.push([r2(d[0] + s[0]), r2(d[1] + s[1]), d[2]]); });
 });
 // Bunkers by the hole they are nearest.
 const bunkers = [];
@@ -284,13 +290,14 @@ sandOsm.forEach((s) => {
     let best = -1, bd = Infinity;
     holes.forEach((h, i) => { const d = Math.min(lineDist(e[0], e[1], h.line), Math.hypot(e[0] - h.green[0], e[1] - h.green[1])); if (d < bd) { bd = d; best = i; } });
     if (bd >= 20) return;
-    const sh = PHOTO.shift[best + 1];
+    const sh = shiftOf(best + 1);
     if (sh) { e[0] = r2(e[0] - sh[0] / LONG_M); e[1] = r2(e[1] + sh[1] / LONG_M); }
     bunkers.push([best + 1].concat(e));
 });
 // Ponds as packed lobes [x, z, r]; streams as lines.
-const ponds = [];
+const ponds = [], lakes = [], LAKE = 1200;       // units²: past this a pond is laid as a river is
 waterOsm.forEach((wt) => {
+    if (REFINED && area(wt.p) > LAKE) { lakes.push(wt); return; }
     const lobes = pack(wt.p, { min: 0.5, max: 2.4, grow: 0.3, gap: 0.6 });
     if (lobes.length) ponds.push(lobes);
 });
@@ -298,9 +305,13 @@ const rivers = [], REACH = 8, RIVER_DEEP = 0.5;
 // A river is a relation, and its outline runs for kilometres either way: only
 // the reach inside the ground's level part is water here, in bigger lobes.
 if (REFINED) osm.rels.filter((q) => q.tags.natural === 'water').forEach((q) => {
+    const ways = (role) => q.members.filter((m) => m.type === 'way' && m.role === role).map((m) => osm.ways.get(m.ref)).filter((w) => w && closed(w));
+    ways('outer').forEach((w) => { const k = lakes.findIndex((l) => l.w === w); if (k >= 0) lakes.splice(k, 1); });
+    bigWater('relation ' + q.id, ways('outer').map(poly), ways('inner').map(poly));
+});
+lakes.forEach((l) => bigWater('way ' + l.w.id, [l.p], []));
+function bigWater(name, rings, isles) {
     const inside = (p) => p[0] > FADE + 2 && p[0] < W - FADE - 2 && p[1] > FADE + 2 && p[1] < H - FADE - 2;
-    const rings = q.members.filter((m) => m.type === 'way' && m.role === 'outer').map((m) => osm.ways.get(m.ref)).filter((w) => w && closed(w)).map(poly);
-    const isles = q.members.filter((m) => m.type === 'way' && m.role === 'inner').map((m) => osm.ways.get(m.ref)).filter((w) => w && closed(w)).map(poly);
     const lobes = [];
     rings.forEach((p) => {
         if (!p.some(inside)) return;
@@ -328,8 +339,8 @@ if (REFINED) osm.rels.filter((q) => q.tags.natural === 'water').forEach((q) => {
     });
     ponds.push(lobes);
     rivers.push({ lobes, tiles: [...tiles].map((k) => k.split(',').map((v) => v * REACH)) });
-    console.log(`river: relation ${q.id}, ${lobes.length} lobes over ${tiles.size} tiles`);
-});
+    console.log(`big water: ${name}, ${lobes.length} lobes over ${tiles.size} tiles`);
+}
 const streams = streamsOsm.map((l) => ({ w: 0.7, pts: l.filter(inGrid).map((p) => [r2(p[0]), r2(p[1])]) })).filter((s) => s.pts.length > 1);
 // Fairway paint stops short of the water. A mapped fairway runs on over the
 // pond in it, and paint over the pond's bowl is a bank the ball will not sit

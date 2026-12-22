@@ -5,11 +5,10 @@
 # (CC BY 4.0), in metres east and south of the photo mosaic's north-west
 # corner. Which green belongs to which hole was settled against the club's
 # printed hole guide (looked at, never copied in) and the yellow card.
-import json, math, os, sys
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(HERE))
-from sweref import to_wgs
-E0, N0 = 541099.77, 6470000.0
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from photo_trace import Trace, length, write
+T = Trace(541099.77, 6470000.0)
 PAR = [5, 3, 4, 3, 4, 4, 5, 4, 3, 5, 4, 4, 3, 4, 3, 5, 3, 4]
 CARD = [461, 145, 336, 144, 338, 303, 412, 266, 149, 442, 347, 307, 146, 338, 120, 406, 127, 329]
 
@@ -92,29 +91,13 @@ BUNKERS = [
 STREAMS = [[(1446, 1613), (1420, 1621), (1400, 1636), (1386, 1652), (1382, 1664), (1365, 1672), (1350, 1680),
             (1332, 1678), (1326, 1664), (1312, 1657), (1296, 1650), (1282, 1660), (1270, 1673)]]
 
-def ll(p):
-    lat, lon = to_wgs(N0 - p[1], E0 + p[0])
-    return [round(lat, 7), round(lon, 7)]
-
-def ring(ps):
-    out = [ll(p) for p in ps]
-    return out + [out[0]]
-
-def disc(x, y, r):
-    return ring([(x + r * math.cos(a * math.pi / 5), y + r * math.sin(a * math.pi / 5)) for a in range(10)])
-
-out = {
-    'club': 'landeryd-classic',
+write('landeryd-classic', {
     'source': "Traced by hand for the course pipeline by trace-kit/landeryd-classic/make-trace.py off Lantmäteriet's 2025 aerial photo (CC BY 4.0). Pars from the club's card. Ponds are OpenStreetMap's.",
-    'holes': [{'ref': i + 1, 'par': PAR[i], 'line': [ll(p) for p in h]} for i, h in enumerate(HOLES)],
-    'green': [ring(g) for g in GREENS],
-    'tee': [],
-    'fairway': [ring(f) for f in FAIRWAYS],
-    'bunker': [disc(*b) for b in BUNKERS],
-    'water_hazard': [],
-    'stream': [[ll(p) for p in s] for s in STREAMS],
-}
-dst = os.path.join(HERE, '..', '..', 'traces', 'landeryd-classic.json')
-open(dst, 'w').write(json.dumps(out, ensure_ascii=False, separators=(',', ':')).replace('],[[', '],\n[[').replace('{"ref"', '\n{"ref"'))
+    'holes': [{'ref': i + 1, 'par': PAR[i], 'line': T.line(h)} for i, h in enumerate(HOLES)],
+    'green': [T.ring(g) for g in GREENS],
+    'fairway': [T.ring(f) for f in FAIRWAYS],
+    'bunker': [T.disc(*b) for b in BUNKERS],
+    'stream': [T.line(s) for s in STREAMS],
+})
 for i, h in enumerate(HOLES):
-    print(i + 1, PAR[i], round(sum(math.dist(a, b) for a, b in zip(h, h[1:]))), 'card', CARD[i])
+    print(i + 1, PAR[i], round(length(h)), 'card', CARD[i])
