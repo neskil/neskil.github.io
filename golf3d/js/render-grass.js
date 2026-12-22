@@ -1034,7 +1034,7 @@
                 // How strongly the ground varies in broad patches, lush to
                 // dry (shaders.js, turfBiome under a half). Not in a tour
                 // world, which has colours of its own.
-                patches: { fairway: 0.2, rough: 0.45 } }
+                patches: { fairway: 0.16, rough: 0.28 } }
     };
     /* How far the tips lean, per unit of wind. Each is about 40% of that kind's
        height, so a full gale bends the mat over by half its own height and no
