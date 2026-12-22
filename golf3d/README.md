@@ -503,7 +503,7 @@ person and a grey faceted figure: "Abstract i like more, but a bit too much.
 Would like more like a Mii. Some color. Googley eyes." Of the Mii (v1.438.0):
 "something in between? Real life body Dimensions but s bit goof head?" So: a
 grown man's proportions, joint for joint, under simple smooth shapes; bright
-clothes; and a head about a quarter too big, with the bag's own googly eyes and
+clothes; and a head half as big again as a real one ("can be a bit bigger"), with the bag's own googly eyes and
 loose pupils that fall, swing and rattle (`pupils`). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
@@ -548,10 +548,22 @@ the camera every few seconds (`GLANCE`, bag.js).
 - After the strike they hold the finish and watch the ball until the camera
   reaches them, then are away until the next shot is aimed.
 
-The whole person is one skinned, vertex-coloured Lambert mesh: one draw.
+- **Shaded without a texture or a light of its own** (`painted`). Every vertex
+  carries its colour and what it is made of (`STUFF`: gloss, skin, cloth, and
+  how much of the sky the body hides from it, worked out once by `shaded`), and
+  one Phong shader reads them. The folds are in the shape itself (`folded`).
+- **The cloth is faked.** "Cloth physics?", then "You can fake it. Make it
+  efficient." Five weights on springs, one each for the shirt, the sleeves and
+  the trouser legs, are pulled about by the swing, gravity and the wind
+  (`drape`), and the vertex shader leans the loose part of each garment
+  (`SLACK`) after its own. No cloth is solved and nothing is uploaded but five
+  vectors. `HANG.most` is as far as one goes before the body would show
+  through, so a looser shirt has to be cut wider first.
+
+The whole person is one skinned, vertex-coloured mesh: one draw.
 `shader-tests.html` holds them to life size, both hands on the grip, straight
-arms at address with every club, limbs that never stretch, and a thrown club
-back in hand when a swing starts.
+arms at address with every club, limbs that never stretch, clothes that stay
+put, and a thrown club back in hand when a swing starts.
 
 ### Swing styles (the touch swing, and three in dev mode)
 

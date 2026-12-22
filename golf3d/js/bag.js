@@ -5476,7 +5476,7 @@
         AD.root.add(AD.man.root);
         _held.pos = v3(0, 0, 0); _held.quat = new THREE.Quaternion();
         _stance = { turn: 0, putt: false, grip: v3(0, 0, 0), shaft: null, axis: null, eye: v3(0, 0, 0),
-                  gone: 0, glance: v3(0, 0, 0), glanced: 0, lead: 0, trail: 0, act: null, level: levelAt, board: false };
+                  gone: 0, glance: v3(0, 0, 0), glanced: 0, lead: 0, trail: 0, act: null, level: levelAt, air: { x: 0, z: 0 }, board: false };
         /* Mirrored in z: the heads are modelled with the hosel toward +z,
            which from behind the ball is a left-hander's club, and the shaft
            leaning right runs under the club chip. Flipped, it leans left
@@ -5544,12 +5544,14 @@
        finish its swing. `stage` is "this is a view the golfer belongs in", which stays true
        while the ball is away: they hold their finish and watch it go, until
        the camera has walked past them. `lap` is the camera's way round
-       the cup (render-camera.js), or null, and that is where a cheer is seen. */
-    function addressUpdate(dt, show, ball, yaw, camera, look, stage, ground, hole, lap) {
+       the cup (render-camera.js), or null, and that is where a cheer is seen.
+       `air` is the wind, { x, z } in metres a second. */
+    function addressUpdate(dt, show, ball, yaw, camera, look, stage, ground, hole, lap, air) {
         if (!AD.root) return;
         AD.manned = hasGolfer(hole);
         AD.man.root.visible = AD.manned;
         AD.man.t += dt;
+        _air = air || null;
         if (hole !== AD.hole) { AD.hole = hole; AD.act = AD.owed = AD.cheer = null; }
         if (show) AD.cheer = null;                       // the same hole again
         if (AD.cheer && AD.manned) { cheerUpdate(dt, lap, camera, look, ground); return; }
@@ -5607,6 +5609,10 @@
         _stance.turn = AD.now;
         _stance.act = AD.act;
         _level.ground = ground;
+        // The wind, turned into their frame, which may be a mirror of the course.
+        var ca = Math.cos(AD.root.rotation.y), sa = Math.sin(AD.root.rotation.y), side = AD.root.scale.z < 0 ? -1 : 1;
+        _stance.air.x = _air ? _air.x * ca - _air.z * sa : 0;
+        _stance.air.z = _air ? (_air.x * sa + _air.z * ca) * side : 0;
         _stance.putt = isPutter(AD.id);
         _stance.grip.copy(made.pivot).multiplyScalar(1 / S);
         _stance.shaft = made.up;
@@ -5629,7 +5635,7 @@
     }
 
     // The ground at a point of the golfer's frame, in it: where a thrown club lands.
-    var _level = { ground: null, at: new THREE.Vector3() };
+    var _level = { ground: null, at: new THREE.Vector3() }, _air = null;
     function levelAt(x, z) {
         var S = LIFE, v = _level.at.set(x * S, 0, z * S);
         if (!_level.ground) return 0;

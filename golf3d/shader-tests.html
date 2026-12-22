@@ -944,7 +944,7 @@
                    together, and the club is the player's again the moment a
                    swing starts, wherever it had been thrown. */
                 G3.CONFIG.GOLFER = true;
-                var gActs = Object.keys(G3.golfer.ACTS), gWorst = 0, gFew = 9, gBad = 0;
+                var gActs = Object.keys(G3.golfer.ACTS), gWorst = 0, gFew = 9, gBad = 0, gSway = 0;
                 ['driver', 'putter'].forEach(function (id) {
                     G3.bag.setSelected(id);
                     gActs.forEach(function (name) {
@@ -957,12 +957,22 @@
                             gWorst = Math.max(gWorst, AD.man.stretch);
                             AD.man.bones.forEach(function (b) { if (!isFinite(b.matrix.determinant())) gBad++; });
                             if (!isFinite(AD.sh.position.length() + AD.sh.quaternion.length())) gBad++;
+                            AD.man.cloth.sway.value.forEach(function (v) {
+                                var far = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+                                if (!isFinite(far + v.w)) gBad++; else gSway = Math.max(gSway, far);
+                            });
                         }
                         gFew = Math.min(gFew, seen);
                     });
                 });
                 assert('every one of the golfer\'s acts holds together', gFew >= 9 && !gBad && gWorst < 1.06,
                     gActs.length + ' acts, stretched ' + gWorst.toFixed(3) + ', ' + gBad + ' broken');
+                /* "You can fake it. Make it efficient": the clothes are five
+                   springs and a vertex shader (golfer.js drape), on one mesh. */
+                assert('the golfer\'s clothes move, and never far enough to show what is under them',
+                    gSway > 0.01 && gSway < 0.0851, 'at most ' + (gSway * 1000).toFixed(0) + ' mm');
+                assert('the golfer stays a small mesh', AD.man.mesh.geometry.attributes.position.count < 20000,
+                    AD.man.mesh.geometry.attributes.position.count + ' vertices');
                 G3.bag.setSelected('driver');
                 AD.act = null; AD.mode = 'rest'; AD.told.BAD = 0;
                 G3.bag.address.react('BAD');

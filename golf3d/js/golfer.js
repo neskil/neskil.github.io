@@ -29,19 +29,28 @@
     'use strict';
 
     var INK = {
-        skin: 0xf0b98d, shirt: 0xe8432e, trim: 0xffffff, trousers: 0x2b3a5e, belt: 0x15171c,
-        shoe: 0xffffff, sole: 0xe8432e, cap: 0xffffff, brim: 0xe8432e, hair: 0x4b2a18,
+        skin: 0xf2bb90, shirt: 0xe8432e, trim: 0xffffff, trousers: 0x3c4c72,
+        shoe: 0xf6f6f2, sole: 0xe8432e, lace: 0xb9bcc4, cap: 0xffffff, brim: 0xe8432e, hair: 0x4b2a18,
         glove: 0xffffff, white: 0xffffff, black: 0x08080a, mouth: 0x7c2a26, cheek: 0xf09a80, nose: 0xeaa27e
     };
 
+    /* What each colour is made of: [gloss, skin, cloth]. Gloss is how sharp and
+       bright the sun is in it, skin lets a little light through at the edge of
+       the shade, cloth has a nap that catches light where it turns away. */
+    var STUFF = { skin: [0.16, 1, 0], nose: [0.22, 1, 0], cheek: [0.12, 1, 0], mouth: [0.5, 0, 0], hair: [0.25, 0, 0.6],
+        shoe: [0.42, 0, 0], sole: [0.2, 0, 0], white: [1, 0, 0], black: [1, 0, 0], glove: [0.14, 0, 0.5] };
+    var CLOTH = [0.03, 0, 1];
+    var MADE = {};
+    Object.keys(INK).forEach(function (n) { MADE[INK[n]] = MADE[INK[n]] || STUFF[n] || CLOTH; });
+
     /* The body, in metres: a grown man's, joint for joint, so that a club of
        real length is held the way one is, with the arms hanging. Only the head
-       is a size and a quarter too big. Joints first; the shapes are built
+       is too big, by half ("head can be a bit bigger for the avatar"). Joints first; the shapes are built
        round them. */
-    var H = 1.81;
+    var H = 1.86;
     var HIP_Y = 0.90, HIP_X = 0.088, KNEE_Y = 0.485, ANKLE_Y = 0.08, ANKLE_X = 0.10,
         BELLY_Y = 1.03, CHEST_Y = 1.17, SHOULDER_Y = 1.42, SHOULDER_X = 0.182, NECK_Y = 1.475,
-        HEAD_Y = 1.655, HEAD_R = 0.142,
+        HEAD_Y = 1.682, HEAD_R = 0.166,
         UPPER = 0.295, FORE = 0.262, HAND = 0.049, PALM = 0.045;
     var SPINE = SHOULDER_Y - HIP_Y;
 
@@ -67,8 +76,18 @@
 
     // Shapes into one geometry. `skin(x, y, z)` answers [bone, bone, share of
     // the second], or a bone's index for a part that does not bend.
-    function Kit() { this.p = []; this.n = []; this.c = []; this.si = []; this.sw = []; this.i = []; }
-    Kit.prototype.add = function (geo, hex, skin, m) {
+    /* Which cloth a point is of, 0..4, and how loose it hangs there: a shirt
+       and a sleeve from nothing at the chest and the shoulder to all of it at
+       the hem, a trouser leg from the knee to the shoe (`drape`). */
+    var SLACK = [
+        function (y) { return ease((1.18 - y) / (1.18 - HIP_Y)); },
+        function (y) { return ease((SHOULDER_Y - y) / 0.17); }, null,
+        function (y) { return ease((KNEE_Y + 0.08 - y) / 0.40); }, null
+    ];
+    SLACK[2] = SLACK[1]; SLACK[4] = SLACK[3];
+    function Kit() { this.zone = -1; this.p = []; this.n = []; this.c = []; this.m = []; this.l = []; this.si = []; this.sw = []; this.i = []; }
+    // `stuff` is what it is made of, when its colour does not say (STUFF).
+    Kit.prototype.add = function (geo, hex, skin, m, stuff) {
         if (m) geo.applyMatrix4(m);
         var ink = typeof hex === 'function' ? hex : null, col = new THREE.Color(ink ? 0 : hex).convertSRGBToLinear();
         var base = this.p.length / 3, pos = geo.attributes.position, nor = geo.attributes.normal, k;
@@ -78,6 +97,9 @@
             this.p.push(x, y, z);
             this.n.push(nor.getX(k), nor.getY(k), nor.getZ(k));
             this.c.push(col.r, col.g, col.b);
+            var of = stuff || MADE[ink ? ink(x, y, z) : hex] || CLOTH;
+            this.m.push(of[0], of[1], of[2], 1);
+            this.l.push(this.zone, this.zone < 0 ? 0 : SLACK[this.zone](y));
             this.si.push(w[0], w[1], 0, 0);
             this.sw.push(1 - w[2], w[2], 0, 0);
         }
@@ -91,6 +113,8 @@
         g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
         g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
         g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+        g.setAttribute('stuff', new THREE.Float32BufferAttribute(shaded(this.p, this.n, this.m), 4));
+        g.setAttribute('slack', new THREE.Float32BufferAttribute(this.l, 2));
         g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4));
         g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4));
         g.setIndex(this.i);
@@ -105,56 +129,131 @@
     // A turned shape from [radius, height] pairs, bottom to top, smoothed.
     function turned(pts, seg, fine) {
         var curve = new THREE.CatmullRomCurve3(pts.map(function (p) { return V(p[0], p[1], 0); }), false, 'centripetal');
-        return new THREE.LatheBufferGeometry(curve.getPoints(pts.length * (fine || 6)).map(function (p) {
+        return new THREE.LatheBufferGeometry(curve.getPoints(pts.length * (fine || 4)).map(function (p) {
             return new THREE.Vector2(Math.max(0, p.x), p.y);
-        }), seg || 24);
+        }), seg || 20);
     }
+    /* Folds: a turned shape pushed in and out along its own radius by
+       `f(angle, y)`, metres, and lit as it then is. At each height in `cuts`
+       the rows either side are brought together, so a colour can change there
+       in a line and not a smear. */
+    function folded(geo, f, cuts) {
+        var p = geo.attributes.position, n = p.count, segs = geo.parameters.segments, rows = n / (segs + 1), i, j;
+        (cuts || []).forEach(function (y) {
+            for (j = 0; j < rows - 1 && p.getY(j + 1) <= y; j++);
+            for (i = 0; i <= segs; i++) { p.setY(i * rows + j, y - 0.0006); p.setY(i * rows + j + 1, y + 0.0006); }
+        });
+        for (i = 0; i < n; i++) {
+            var x = p.getX(i), z = p.getZ(i), r = Math.sqrt(x * x + z * z);
+            if (r < 0.02) continue;
+            var k = 1 + f(Math.atan2(x, -z), p.getY(i)) / r;
+            p.setX(i, x * k); p.setZ(i, z * k);
+        }
+        geo.computeVertexNormals();
+        // The first column and the last are the same place, so the same light.
+        var N = geo.attributes.normal;
+        for (j = 0; j < rows; j++) {
+            var a = j, b = segs * rows + j, v = V(N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)).normalize();
+            N.setXYZ(a, v.x, v.y, v.z); N.setXYZ(b, v.x, v.y, v.z);
+        }
+        return geo;
+    }
+    function hump(y, at, wide) { var d = (y - at) / wide; return Math.exp(-d * d); }
     // A bend: all of one bone above `y + soft`, all of the next below `y - soft`.
     function bend(upper, lower, y, soft) {
         return function (px, py) { return [upper, lower, ease((y + soft - py) / (2 * soft))]; };
+    }
+
+    /* The shade parts throw on each other, worked out once as they are
+       modelled: how much of the sky each point has a ball of the body in front
+       of. It is what sets a chin on a neck and an arm off a side. */
+    function shaded(p, n, m) {
+        var by = [[0, HEAD_Y, 0, HEAD_R], [0, HEAD_Y + 0.10, -HEAD_R * 1.05, 0.07], [0, 1.30, 0, 0.13], [0, 1.12, 0, 0.12], [0, HIP_Y, 0, 0.12]];
+        SIDEs(function (nm, s) {
+            var X = s * SHOULDER_X, i;
+            for (i = 0; i < 5; i++) by.push([X, SHOULDER_Y - 0.04 - i * 0.11, 0, 0.045]);
+            for (i = 0; i < 6; i++) by.push([s * mix(HIP_X, ANKLE_X, i / 5), HIP_Y - 0.10 - i * 0.13, 0, 0.066 - i * 0.004]);
+            by.push([s * ANKLE_X, 0.04, -0.05, 0.05]);
+        });
+        for (var i = 0, v = 0; i < p.length; i += 3, v += 4) {
+            var open = 1;
+            for (var b = 0; b < by.length; b++) {
+                var dx = by[b][0] - p[i], dy = by[b][1] - p[i + 1], dz = by[b][2] - p[i + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz), r = by[b][3];
+                // Less and less by a ball this point is nearly the skin of itself.
+                if (d < r * 1.2 || d > r * 6) continue;
+                var up = (dx * n[i] + dy * n[i + 1] + dz * n[i + 2]) / d;
+                if (up > 0) open *= 1 - Math.min(0.85, up * r * r / (d * d) * 1.5 * ease((d / r - 1.2) / 0.9));
+            }
+            // The ground is a floor under all of it.
+            open *= 1 - 0.30 * Math.max(0, -n[i + 1]) - 0.12 * hump(p[i + 1], 0, 0.25);
+            m[v + 3] = open;
+        }
+        return m;
     }
 
     /* As it is modelled: standing straight, arms hanging, facing -z. */
     function shapes() {
         var k = new Kit();
 
-        // The trousers' seat, a belt, and the shirt tucked into it.
-        k.add(turned([[0, HIP_Y - 0.115], [0.080, HIP_Y - 0.105], [0.130, HIP_Y - 0.055], [0.147, HIP_Y + 0.01], [0.146, HIP_Y + 0.075], [0, HIP_Y + 0.08]]),
+        // The trousers' seat, and the shirt hanging out over it.
+        k.add(turned([[0, HIP_Y - 0.115], [0.080, HIP_Y - 0.105], [0.130, HIP_Y - 0.055], [0.143, HIP_Y + 0.00], [0.132, HIP_Y + 0.05], [0, HIP_Y + 0.07]]),
             INK.trousers, B.pelvis, at(0, 0, 0, 1, 1, 0.76));
-        k.add(new THREE.CylinderBufferGeometry(0.149, 0.150, 0.034, 32), INK.belt, B.pelvis, at(0, HIP_Y + 0.066, 0, 1, 1, 0.76));
-        k.add(turned([[0.140, HIP_Y + 0.074], [0.149, HIP_Y + 0.082], [0.150, HIP_Y + 0.11], [0.146, 1.08], [0.158, 1.20], [0.172, 1.30],
-            [0.176, 1.37], [0.156, 1.42], [0.100, 1.460], [0.056, 1.486], [0, 1.49]], 36),
-            INK.shirt, function (x, y) {
-                return y < BELLY_Y + 0.04 ? [B.pelvis, B.belly, ease((y - HIP_Y - 0.06) / (BELLY_Y - 0.02 - HIP_Y))] :
+        k.zone = 0;
+        k.add(folded(turned([[0.168, HIP_Y - 0.002], [0.170, HIP_Y], [0.167, HIP_Y + 0.04], [0.156, HIP_Y + 0.11], [0.148, 1.08], [0.158, 1.20], [0.172, 1.30],
+            [0.176, 1.37], [0.156, 1.42], [0.100, 1.460], [0.056, 1.486], [0, 1.49]], 36, 5), function (a, y) {
+            // Hanging in soft pleats at the hem, and pulling from the arms.
+            return 0.0055 * Math.sin(a * 7 + 1.2 * Math.sin(a * 2) + y * 6) * hump(y, HIP_Y, 0.14) +
+                0.0025 * Math.sin(y * 46 + 2.2 * Math.cos(a * 2)) * hump(y, 1.13, 0.09) +
+                0.0030 * Math.sin(a * 4 + y * 24) * hump(y, 1.30, 0.08);
+        }, [1.245, 1.300]),
+            function (x, y) { return y > 1.245 && y < 1.300 ? INK.trim : INK.shirt; }, function (x, y) {
+                return y < BELLY_Y + 0.04 ? [B.pelvis, B.belly, ease((y - HIP_Y - 0.03) / (BELLY_Y + 0.01 - HIP_Y))] :
                     [B.belly, B.chest, ease((y - BELLY_Y - 0.04) / (CHEST_Y + 0.05 - BELLY_Y - 0.04))];
-            }, at(0, 0, 0, 1, 1, 0.70));
+            }, at(0, 0, 0, 1, 1, 0.74));
+        k.zone = -1;
         // The collar, and the shirt front with its two buttons.
         k.add(new THREE.TorusBufferGeometry(0.060, 0.015, 10, 28), INK.trim, B.chest, at(0, 1.474, -0.004, 1, 0.92, 1, Math.PI / 2 + 0.14));
-        [1.40, 1.35].forEach(function (y) { k.add(ball(0.008, 10, 8), INK.trim, B.chest, at(0, y, -0.1165 - (1.40 - y) * 0.12, 1, 1, 0.5)); });
+        [1.40, 1.35].forEach(function (y) { k.add(ball(0.008, 10, 8), INK.trim, B.chest, at(0, y, -0.1235 - (1.40 - y) * 0.12, 1, 1, 0.5)); });
 
         SIDEs(function (n, s) {
             // Arms straight down from the shoulder; a sleeve over the top of each.
             var X = s * SHOULDER_X, el = SHOULDER_Y - UPPER, up = B[n + 'Upper'], fo = B[n + 'Fore'];
             k.add(turned([[0, el - FORE - 0.02], [0.025, el - FORE - 0.010], [0.028, el - FORE + 0.03], [0.038, el - 0.075], [0.037, el], [0.043, el + 0.10], [0.046, SHOULDER_Y - 0.03], [0, SHOULDER_Y + 0.03]], 18),
                 INK.skin, bend(up, fo, el, 0.045), at(X, 0, 0));
-            k.add(turned([[0.050, SHOULDER_Y - 0.170], [0.059, SHOULDER_Y - 0.172], [0.061, SHOULDER_Y - 0.14], [0.063, SHOULDER_Y - 0.07], [0.061, SHOULDER_Y - 0.015], [0.044, SHOULDER_Y + 0.024], [0.020, SHOULDER_Y + 0.038], [0, SHOULDER_Y + 0.041]], 22),
+            k.zone = s > 0 ? 1 : 2;
+            k.add(folded(turned([[0.050, SHOULDER_Y - 0.170], [0.059, SHOULDER_Y - 0.172], [0.061, SHOULDER_Y - 0.14], [0.063, SHOULDER_Y - 0.07], [0.061, SHOULDER_Y - 0.015], [0.044, SHOULDER_Y + 0.024], [0.020, SHOULDER_Y + 0.038], [0, SHOULDER_Y + 0.041]], 28), function (a, y) {
+                return 0.0030 * Math.sin(a * 5 + y * 40) * hump(y, SHOULDER_Y - 0.10, 0.06);
+            }, [SHOULDER_Y - 0.150]),
                 function (x, y) { return y < SHOULDER_Y - 0.150 ? INK.trim : INK.shirt; }, up, at(X, 0, 0));
+            k.zone = -1;
             // A round fist and a thumb; the grip runs along y through it.
             var hy = el - FORE - PALM, ink = n === 'lead' ? INK.glove : INK.skin;
-            k.add(ball(HAND, 22, 16), ink, B[n + 'Hand'], at(X, hy, 0, 1, 0.96, 1.05));
+            k.add(ball(HAND, 16, 12), ink, B[n + 'Hand'], at(X, hy, 0, 1, 0.96, 1.05));
             k.add(ball(0.02, 14, 10), ink, B[n + 'Hand'], at(X - s * 0.026, hy - 0.030, -0.034, 0.9, 1.6, 0.9, 0.35));
             if (n === 'lead') k.add(new THREE.TorusBufferGeometry(0.036, 0.0085, 8, 20), INK.brim, fo, at(X, el - FORE + 0.004, 0, 1, 1, 1, Math.PI / 2));
 
             // Legs, a little wider at the cuff than the shin inside it.
             var hx = s * HIP_X, ax = s * ANKLE_X, th = B[n + 'Thigh'], sh = B[n + 'Shin'];
-            var leg = turned([[0, ANKLE_Y - 0.01], [0.051, ANKLE_Y - 0.008], [0.057, ANKLE_Y + 0.012], [0.056, 0.22], [0.060, 0.36], [0.060, KNEE_Y], [0.073, 0.65], [0.085, 0.80], [0.078, HIP_Y + 0.02], [0, HIP_Y + 0.05]], 22);
+            var leg = folded(turned([[0, ANKLE_Y - 0.01], [0.051, ANKLE_Y - 0.008], [0.057, ANKLE_Y + 0.012], [0.056, 0.22], [0.060, 0.36], [0.060, KNEE_Y], [0.073, 0.65], [0.083, 0.79], [0.070, HIP_Y - 0.01], [0, HIP_Y + 0.03]], 24, 6), function (a, y) {
+                // Behind the knee, stacked on the shoe, drawn from the crotch, and a pressed crease.
+                return 0.0042 * Math.sin((y - KNEE_Y) * 120 + 2.2 * Math.cos(a)) * hump(y, KNEE_Y, 0.075) +
+                    0.0050 * Math.sin(y * 150 + 2.4 * Math.cos(a + s)) * hump(y, 0.135, 0.045) +
+                    0.0040 * Math.sin(a * 5 + s + y * 34) * hump(y, 0.77, 0.075) +
+                    0.0030 * Math.sin(a * 3 + y * 11 + s) * hump(y, 0.32, 0.16) +
+                    0.0034 * (hump(a, 0, 0.10) + hump(Math.abs(a), Math.PI, 0.10)) * hump(y, 0.40, 0.30);
+            });
             var p = leg.attributes.position;
             for (var j = 0; j < p.count; j++) p.setX(j, p.getX(j) + mix(ax, hx, clamp((p.getY(j) - ANKLE_Y) / (HIP_Y - ANKLE_Y), 0, 1)));
+            k.zone = s > 0 ? 3 : 4;
             k.add(leg, INK.trousers, bend(th, sh, KNEE_Y, 0.06));
+            k.zone = -1;
             // Shoes: a round toe on a bright sole, turned out a little.
             var ft = B[n + 'Foot'], out = -s * 0.22;
             k.add(ball(0.054, 22, 14), INK.shoe, ft, at(ax + s * 0.012, 0.050, -0.058, 0.92, 0.76, 2.25, 0, out));
             k.add(ball(0.046, 18, 12), INK.shoe, ft, at(ax, 0.060, 0.020, 1, 0.95, 1.1));
+            [0, 1, 2].forEach(function (i) {
+                k.add(new THREE.BoxBufferGeometry(0.044 - i * 0.003, 0.006, 0.009), INK.lace, ft, at(ax + s * (0.004 + i * 0.005), 0.089 - i * 0.0065, -0.052 - i * 0.024, 1, 1, 1, 0.30, out));
+            });
             k.add(new THREE.CylinderBufferGeometry(0.054, 0.054, 0.022, 28), INK.sole, ft, at(ax + s * 0.011, 0.012, -0.054, 0.98, 1, 2.30, 0, out));
         });
 
@@ -184,10 +283,10 @@
        seen from behind the ball, where the camera stands. */
     var EYE = { yaw: 0.52, up: 0.0, r: hr(0.34), pupil: 0.54, travel: 0.40, bulge: 0.30 };
     function head(k) {
-        k.add(ball(HEAD_R, 36, 28), INK.skin, B.head, at(0, HEAD_Y, 0, HX, HYS, HZ));
+        k.add(ball(HEAD_R, 32, 22), INK.skin, B.head, at(0, HEAD_Y, 0, HX, HYS, HZ));
         k.add(turned([[0.052, NECK_Y - 0.03], [0.049, NECK_Y + 0.02], [0.052, NECK_Y + 0.09]], 18, 3), INK.skin, B.head);
         // Hair: a cap of it round the back and the sides, clear of the face.
-        var hair = ball(HEAD_R * 1.035, 36, 28), hp = hair.attributes.position;
+        var hair = ball(HEAD_R * 1.035, 32, 22), hp = hair.attributes.position;
         for (var i = 0; i < hp.count; i++) {
             var x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i), edge = z < hr(-0.09) ? 1 : 0;
             if (y < hr(-0.35) || (edge && y < hr(0.47))) { var q = 0.90; hp.setXYZ(i, x * q, y * q, z * q); }
@@ -197,10 +296,10 @@
         [-1, 1].forEach(function (s) {
             k.add(ball(hr(0.23), 16, 12), INK.skin, B.head, at(s * hr(1.05) * HX, HEAD_Y - hr(0.12), hr(0.06), 0.55, 1.1, 0.85));
             var yaw = s * EYE.yaw;
-            k.add(ball(EYE.r, 26, 16), INK.white, B.head, stuck(yaw, EYE.up, hr(0.01), 1, 1.08, EYE.bulge));
-            k.add(new THREE.TorusBufferGeometry(EYE.r, hr(0.03), 8, 32), INK.black, B.head, stuck(yaw, EYE.up, hr(0.01), 1, 1.08));
+            k.add(ball(EYE.r, 24, 12), INK.white, B.head, stuck(yaw, EYE.up, hr(0.01), 1, 1.08, EYE.bulge));
+            k.add(new THREE.TorusBufferGeometry(EYE.r, hr(0.03), 6, 28), INK.black, B.head, stuck(yaw, EYE.up, hr(0.01), 1, 1.08));
             var b = s > 0 ? B.eyeR : B.eyeL, d = hr(0.01) + EYE.r * EYE.bulge;
-            k.add(ball(EYE.r * EYE.pupil, 22, 10), INK.black, b, stuck(yaw, EYE.up, d, 1, 1, 0.12));
+            k.add(ball(EYE.r * EYE.pupil, 20, 8), INK.black, b, stuck(yaw, EYE.up, d, 1, 1, 0.12));
             k.add(ball(EYE.r * 0.15, 10, 8), INK.white, b, stuck(yaw, EYE.up, d - hr(0.02), 1, 1, 1)
                 .multiply(new THREE.Matrix4().makeTranslation(-EYE.r * 0.18, EYE.r * 0.20, EYE.r * EYE.pupil * 0.10)));
             // Brows and cheeks.
@@ -240,8 +339,63 @@
         k.add(g, INK.brim, B.head);
     }
 
+    /* The light on them. Lambert's was one brightness a corner, the same for a
+       shirt, a cheek and an eye; this is a point at a time, and asks what the
+       point is made of (STUFF) and how much sky it sees (`shaded`). It makes
+       no light of its own: every term is the course's sun or sky. */
+    function painted(opt, cloth) {
+        opt.specular = 0xffffff;
+        var mat = new THREE.MeshPhongMaterial(opt);
+        mat.onBeforeCompile = function (sh) {
+            sh.uniforms.gSway = cloth.sway;
+            sh.uniforms.gTime = cloth.time;
+            sh.vertexShader = sh.vertexShader
+                .replace('#include <common>', '#include <common>\nattribute vec4 stuff;\nattribute vec2 slack;\nvarying vec4 vStuff;\n' +
+                    'uniform vec4 gSway[5];\nuniform float gTime;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStuff = stuff;')
+                /* The faked cloth (`drape`): it lies on the body where it is
+                   blown against it and stands off it on the other side, with
+                   a ripple running down it that the light follows. */
+                .replace('#include <skinning_vertex>', [
+                    '#include <skinning_vertex>',
+                    'if (slack.y > 0.0) {',
+                    '  vec4 gS = gSway[int(slack.x + 0.5)];',
+                    '  float gL = length(gS.xyz) + 1e-5;',
+                    '  float gLee = smoothstep(-0.25, 0.9, dot(objectNormal, gS.xyz) / gL);',
+                    '  float gRun = position.y * 34.0 + position.x * 19.0 + position.z * 13.0 + gTime * 11.0;',
+                    '  float gAmp = gS.w * slack.y * (0.35 + 0.65 * gLee);',
+                    '  transformed += gS.xyz * slack.y * gLee + objectNormal * gAmp * (0.5 + 0.5 * sin(gRun));',
+                    '  vNormal = normalize(vNormal - normalMatrix * vec3(9.0, 17.0, 6.0) * gAmp * cos(gRun));',
+                    '}'
+                ].join('\n'));
+            sh.fragmentShader = sh.fragmentShader
+                .replace('#include <common>', '#include <common>\nvarying vec4 vStuff;')
+                .replace('#include <specularmap_fragment>', 'float specularStrength = vStuff.x * vStuff.x * vStuff.w;')
+                .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n' +
+                    'material.specularShininess = mix(10.0, 240.0, vStuff.x * vStuff.x);')
+                .replace('#include <lights_fragment_end>', [
+                    '#include <lights_fragment_end>',
+                    'float gEdge = 1.0 - clamp(dot(geometry.viewDir, geometry.normal), 0.0, 1.0);',
+                    '#if NUM_DIR_LIGHTS > 0',
+                    '  float gSun = dot(geometry.normal, directionalLights[0].direction);',
+                    // Blood in the skin, just the dark side of where the sun stops.
+                    '  float gBand = smoothstep(-0.45, 0.05, gSun) * (1.0 - smoothstep(0.05, 0.55, gSun));',
+                    '  reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(0.30, 0.10, 0.05) * gBand * vStuff.y;',
+                    '#endif',
+                    // The nap of cloth, against the sky.
+                    'reflectedLight.indirectDiffuse *= 1.0 + vStuff.z * 0.9 * gEdge * gEdge * gEdge;',
+                    'reflectedLight.indirectDiffuse *= vStuff.w;',
+                    'reflectedLight.directDiffuse *= mix(1.0, vStuff.w, 0.45);'
+                ].join('\n'));
+        };
+        mat.customProgramCacheKey = function () { return 'golfer'; };
+        return mat;
+    }
+
     function build() {
-        var mat = new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true, side: THREE.DoubleSide });
+        // Each cloth's lean off the body and how much it ripples; and the ripple's clock.
+        var cloth = { sway: { value: SLACK.map(function () { return new THREE.Vector4(); }) }, time: { value: 0 } };
+        var mat = painted({ vertexColors: true, skinning: true, side: THREE.DoubleSide }, cloth);
         var root = new THREE.Group();
         var bones = BONES.map(function () { var b = new THREE.Bone(); b.matrixAutoUpdate = false; root.add(b); return b; });
         var mesh = new THREE.SkinnedMesh(shapes(), mat);
@@ -254,7 +408,8 @@
         board.castShadow = true; board.visible = false;
         root.add(board);
         return {
-            root: root, mesh: mesh, bones: bones, board: board, mat: mat, t: 0, stretch: 1,
+            root: root, mesh: mesh, bones: bones, board: board, mat: mat, t: 0, stretch: 1, cloth: cloth,
+            hung: SLACK.map(function () { return { p: V(0, 0, 0), v: V(0, 0, 0), on: false }; }), hungAt: 0,
             eyes: [-1, 1].map(function (s) { return { s: s, x: 0, y: -1, vx: 0, vy: 0, was: null, vel: V(0, 0, 0) }; }), seen: 0
         };
     }
@@ -330,8 +485,8 @@
        ball has, glance: a point to look over at, at rest (the camera),
        glanced: how far they have, lead / trail: how far the ground under each
        foot is above the ball's, act: { name, t, w } something they are doing
-       instead (ACTS) or null, level(x, z): the ground anywhere, board }, all
-       in metres. The club's hold point and turn come back in `out`
+       instead (ACTS) or null, level(x, z): the ground anywhere, air: the
+       wind { x, z } in metres a second, board }, all in metres. The club's hold point and turn come back in `out`
        ({ pos, quat }), so the club is where the hands are rather than the
        other way about. At no turn both are the club at address, exactly.
 
@@ -343,6 +498,7 @@
         var K = swing(P, o), a = o.act;
         if (a && a.w > 0 && ACTS[a.name]) K = fitted(mixed(K, ACTS[a.name].run(a.t, new Actor(K, o)), ease(a.w)));
         rig(P, K);
+        drape(P, o.air);
         out.pos.copy(K.hold); out.quat.copy(K.club);
         P.board.visible = !!o.board;
         if (o.board) P.board.position.set(K.at.x, K.at.y - 0.02, K.at.z);
@@ -509,6 +665,51 @@
         var qHead = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(hx, hy, look));
         setBone(P, 'head', neck, qHead, V(0, NECK_Y, 0));
         pupils(P, neck, qHead);
+    }
+
+    /* The clothes. The owner: "Cloth physics?", then "You can fake it. Make it
+       efficient." So nothing is simulated but five weights on springs, one to
+       a cloth, each hung at that cloth's hem: what the weight lags by is how
+       far the cloth leans off the body, and the vertex shader does the rest
+       (`painted`). The weights feel the wind, the swing, and which way is down
+       when their wearer is not the right way up. */
+    var HANG = [
+        { bone: 'pelvis', at: [0, HIP_Y, -0.12], most: 0.085 },
+        { bone: 'leadUpper', at: [SHOULDER_X, SHOULDER_Y - 0.17, 0], most: 0.035 },
+        { bone: 'trailUpper', at: [-SHOULDER_X, SHOULDER_Y - 0.17, 0], most: 0.035 },
+        { bone: 'leadShin', at: [ANKLE_X, ANKLE_Y, 0], most: 0.045 },
+        { bone: 'trailShin', at: [-ANKLE_X, ANKLE_Y, 0], most: 0.045 }
+    ];
+    var SPRING = 240, DRAG = 13, BLOW = 1.5, FALL = 5.5;
+    var _hp = null, _hd = null, _hf = null;
+    function drape(P, air) {
+        if (!_hp) { _hp = V(0, 0, 0); _hd = V(0, 0, 0); _hf = V(0, 0, 0); }
+        var dt = clamp(P.t - P.hungAt, 0, 0.05), n = Math.ceil(dt / 0.0085), h = n ? dt / n : 0;
+        P.hungAt = P.t;
+        P.cloth.time.value = P.t % 628;
+        var ax = air ? air.x : 0, az = air ? air.z : 0, gust = 0.75 + 0.35 * Math.sin(P.t * 1.7) + 0.25 * Math.sin(P.t * 4.3 + 1);
+        for (var i = 0; i < HANG.length; i++) {
+            var H = HANG[i], w = P.hung[i], m = P.bones[B[H.bone]].matrix;
+            _hp.set(H.at[0], H.at[1], H.at[2]).applyMatrix4(m);
+            _hd.setFromMatrixColumn(m, 1).normalize();                      // up the limb
+            // Somewhere else altogether is a new ball, not a gust.
+            if (!w.on || w.p.distanceToSquared(_hp) > 0.25) { w.p.copy(_hp); w.v.set(0, 0, 0); w.on = true; }
+            for (var j = 0; j < n; j++) {
+                _hf.copy(_hp).sub(w.p).multiplyScalar(SPRING).addScaledVector(w.v, -DRAG);
+                _hf.x += ax * BLOW * gust + _hd.x * FALL;
+                _hf.y += (_hd.y - 1) * FALL;
+                _hf.z += az * BLOW * gust + _hd.z * FALL;
+                w.v.addScaledVector(_hf, h);
+                w.p.addScaledVector(w.v, h);
+            }
+            _hf.copy(w.p).sub(_hp);
+            var off = _hf.length();
+            if (off > H.most) {
+                _hf.multiplyScalar(H.most / off);
+                w.p.copy(_hp).add(_hf);
+            }
+            P.cloth.sway.value[i].set(_hf.x, _hf.y, _hf.z, Math.min(0.010, 0.0012 + 0.10 * Math.min(off, H.most)));
+        }
     }
 
     /* The pupils: a weight on a loose spring in the plane of each eye, dragged
