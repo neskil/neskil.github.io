@@ -801,3 +801,5 @@ if (REPORT) {
     console.log(`  relief ${r2(mn)} … ${r2(mx)} units (${r2((mx - mn) * LONG_M / EXAG)} m true)`);
 }
 if (!DRY) { writeFileSync(outPath, text); console.log(`wrote ${outPath} (${(text.length / 1024).toFixed(0)} KB)`); }
+// Paths, railway, fields and buildings (bake-scenery.mjs), for a recipe that asks.
+if (!DRY && R.scenery) execFileSync('node', [join(HERE, 'bake-scenery.mjs'), clubId], { stdio: 'inherit' });

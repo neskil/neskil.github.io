@@ -5414,6 +5414,12 @@
             g.add(lifeGroup);
             G3.life.build(lifeGroup, hole, themeName, theme.surround === 'water', R.groundAt, R.groundMat);
         }
+        // What a real course has round it (scenery.js).
+        if (G3.scenery) {
+            var sceneryGroup = new THREE.Group();
+            g.add(sceneryGroup);
+            G3.scenery.build(sceneryGroup, hole);
+        }
         R.bay = null;
         if (hole.targets) { addBoards(g, hole); addBay(g, hole); }
         // A portal world's set piece, and the door past its flag (worlds.js).
@@ -7581,6 +7587,7 @@
         DW.stepRollovers(dt);
         DW.stepMagnets(dt);
         if (G3.life) G3.life.update(dt, R.clock);
+        if (G3.scenery) G3.scenery.update(R.clock);
 
         // Advance water animation at a pace driven by the wind: still air
         // breathes lazily; a gale drives brisk chop. Accumulated incrementally

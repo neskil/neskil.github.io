@@ -133,6 +133,7 @@ export const CLUBS = {
         ]
     },
     landeryd: {
+        scenery: true, stoneTees: [8, 11],      // walled with fieldstone and a step up; a pick, not a survey
         name: 'Landeryds GK',
         short: 'Landeryd',
         part: 'Masters',
@@ -168,6 +169,7 @@ export const CLUBS = {
         ]
     },
     'landeryd-classic': {
+        scenery: true, stoneTees: [17],         // in the owner's photo
         name: 'Landeryds GK Classic',
         of: 'landeryd',
         part: 'Classic',
@@ -193,6 +195,7 @@ export const CLUBS = {
         ]
     },
     vesterby: {
+        scenery: true,
         name: 'Landeryds GK Vesterby',
         of: 'landeryd',
         part: 'Vesterby',

@@ -12170,6 +12170,19 @@
         u -= Math.floor(u);
         return u < mix[0] ? 0 : u < mix[0] + mix[1] ? 1 : 2;
     }
+    // Within `m` of one of a club's paths ([width, kind, [x, z, …]]): no tree
+    // stands on one (tools/bake-scenery.mjs).
+    function onTrack(paths, x, z, m) {
+        return paths.some(function (p) {
+            var l = p[2], hw = p[0] / 2 + m;
+            for (var k = 0; k + 3 < l.length; k += 2) {
+                var dx = l[k + 2] - l[k], dz = l[k + 3] - l[k + 1], t = ((x - l[k]) * dx + (z - l[k + 1]) * dz) / (dx * dx + dz * dz || 1e-6);
+                t = Math.max(0, Math.min(1, t));
+                if (Math.hypot(l[k] + dx * t - x, l[k + 1] + dz * t - z) < hw) return true;
+            }
+            return false;
+        });
+    }
     function autoGround(id) {
         if (autoMemo[id]) return autoMemo[id];
         var TG = G3.reliefGrid(G3.AUTO_GROUNDS[id]), H = TG.holes;
@@ -12229,6 +12242,7 @@
             fp.fairwayPaint = true;
             return fp;
         }).concat(H.map(function (h) { return greenCollar(ground, h.green, DG ? DG.d : 0.78); }));
+        var stoneTees = (TG.scenery && TG.scenery.stoneTees) || [], STONE_TEE = 0.16;   // 0.9 m
         var keeps = [], inlays = fwyInlays.slice(), turfHost = ground.concat(fwyInlays);
         var holes = H.map(function (h, i) {
             var g = h.green;
@@ -12243,6 +12257,8 @@
             gp.grown = true;
             inlays.push(gp);
             var tp = inlay(ground, tee.x, tee.z, h.teeR || 1.1, fwy);
+            // A tee walled with fieldstone stands a step up (scenery.js, teeWall).
+            if (stoneTees.indexOf(h.n) >= 0) sculptGreen(turfHost, tp, [terrace(tee.x, tee.z, (h.teeR || 1.1) + 0.04, 0.3, STONE_TEE)]);
             tp.teeGrass = true;
             tp.layer = 1;
             inlays.push(tp);
@@ -12268,6 +12284,7 @@
                 : { still: true, h: t[2], t: 0.32 + trnd() * 0.12 });
         });
         trees = clearLaserGreens(trees, inlays);
+        if (TG.scenery) trees = trees.filter(function (t) { return !onTrack(TG.scenery.paths, t.x + t.w / 2, t.z + t.d / 2, 0.05); });
         // A wind turbine (the pipeline's, from OSM): the laser's canopy has a
         // "tree" where its mast is, so clear round the foot.
         var turbines = (TG.turbines || []).map(function (t) {
@@ -12276,6 +12293,16 @@
         trees = trees.filter(function (t) {
             return !turbines.some(function (q) { return Math.hypot(t.x - q.x, t.z - q.z) < 2.2; });
         });
+        /* Paths, railway, fields and buildings (tools/bake-scenery.mjs), and
+           what js/scenery.js needs of the ground to grow the rest. Paint and
+           props: nothing in it changes how the ground plays. */
+        var scenery = TG.scenery ? Object.assign({}, TG.scenery, {
+            w: x1, d: z1, ponds: TG.ponds || [], trees: trees,
+            tees: holes.map(function (h, i) {
+                var dx = h.cup.x - h.tee.x, dz = h.cup.z - h.tee.z, n = Math.hypot(dx, dz) || 1;
+                return { x: h.tee.x, z: h.tee.z, r: H[i].teeR || 1.1, ux: dx / n, uz: dz / n, stone: stoneTees.indexOf(h.n) >= 0 };
+            })
+        }) : null;
         seatLaserTurf(ground, all);
         laserBanks(all, water);
         levelLaserWater(ground, water, lobes);
@@ -12283,7 +12310,7 @@
         lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
         autoMemo[id] = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps, fence: TG.fence,
-            padRows: padRows, treeRows: laserCells(trees, 1), turbines: turbines
+            padRows: padRows, treeRows: laserCells(trees, 1), turbines: turbines, scenery: scenery
         };
         return autoMemo[id];
     }
@@ -12305,6 +12332,12 @@
             }).concat(G.turbines)
         });
         h.treeRows = G.treeRows;
+        if (G.scenery) {
+            h.scenery = G.scenery;
+            // Nothing is parked on the railway.
+            var bed = G.scenery.rails.map(function (l) { return [0, 0, l]; });
+            h.dressing = (h.dressing || []).filter(function (d) { return d.kind !== 'cart' || !onTrack(bed, d.x, d.z, 1); });
+        }
         h.dressing = (h.dressing || []).concat([].concat.apply([], H.map(function (q, j) {
             if (j === i) return [];
             var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz) || 1, ux = dx / n, uz = dz / n;
