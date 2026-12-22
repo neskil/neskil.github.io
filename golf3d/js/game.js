@@ -5428,9 +5428,11 @@
        and fullscreen stay out, because those are the two you reach for with a
        shot half aimed. */
     function closeTopMenu() {
-        $('topbar-menu').classList.remove('open');
-        $('btn-menu').classList.remove('on');
-        $('btn-menu').setAttribute('aria-expanded', 'false');
+        var menu = $('topbar-menu'), button = $('btn-menu');
+        if (menu.contains(document.activeElement)) button.focus({ preventScroll: true });
+        menu.classList.remove('open');
+        button.classList.remove('on');
+        button.setAttribute('aria-expanded', 'false');
         document.body.classList.remove('tm-open');
     }
 
@@ -13683,13 +13685,13 @@
             if (!(state && state.world)) { toTitle(); return; }
             maybeAutoFullscreen();
             closeMenu();
-            if (!$('topbar-menu').classList.contains('open')) toggleTopMenu();
-            var sg = $('tm-settings');
-            if (sg && !sg.classList.contains('open')) {
-                sg.classList.add('open');
-                var sf = document.querySelector('.tm-fold[data-fold="tm-settings"]');
-                if (sf) sf.setAttribute('aria-expanded', 'true');
-            }
+            var drawer = $('topbar-menu');
+            if (!drawer.classList.contains('open')) toggleTopMenu();
+            $('tm-settings').classList.add('open');
+            var settings = document.querySelector('.tm-fold[data-fold="tm-settings"]');
+            settings.setAttribute('aria-expanded', 'true');
+            drawer.scrollTop += settings.getBoundingClientRect().top - drawer.getBoundingClientRect().top;
+            settings.focus({ preventScroll: true });
         });
         if ($('menu-stats-toggle')) $('menu-stats-toggle').addEventListener('click', function () {
             menuStatsOpen = !menuStatsOpen;
