@@ -465,6 +465,17 @@ sprites made with the row, so nothing is compiled the first time. game.js plays
 `audio.inspect(beat)` on each beat. To photograph any moment, a headless driver
 sets `G3.bag.inspectState.t`.
 
+**The Pro Shop plays the same routines** (the owner: "would be nice to have
+inspect option here where we can run the fun inspect animation as well (where
+you can spin it around etc)"). **Inspect** on the shop's picture gives it the
+whole panel (`game.js → openShopInspect`). A club opens with its routine in the
+finish on show (`bag.js → showClub().startShow`; `showPose` is the pose both
+stages share). A drag takes hold of it: it turns any way, keeps a flick's spin,
+and zooms on a pinch or a wheel (`render.js → createBallPreview`, `inspect`,
+`play`, `turn`, `zoom`). Balls, bags and outfits have the same without a
+routine. A club turned by hand is cropped to its head and a little shaft, since
+a whole shaft tipped at the lens hides the rest.
+
 ### The club at the ball
 
 The club in hand stands behind the ball while a shot is aimed: soled, face
@@ -1501,6 +1512,15 @@ The fifth keeps the photographs and fixes the geometry under them:
   stripes of the club's colour along the keel with yellow-green ticks, and the
   game's name. The driver's colour is that blue: on a SIM2 the blue *is* the
   club, and the ferrule ring, card and chip follow the head.
+- **Irons and wedges are one skin** (`ironShell`), swept as rings of 22 points
+  from the top of the hosel, round the heel and along the blade to the toe.
+  They were a plate, a rim, a sole bar and a hosel pushed into each other, and
+  the bar stood out in front of the face as a shelf (the owner: "the lower part
+  is a bit bad"). The owner also asked for care ("way to many polygons causing
+  performance issues … please be efficient"): an iron went from 7,200
+  triangles to 1,600 and all twelve clubs from 73,000 to 35,000
+  (`IRON_COARSE`). Only the shop's close-up uses `IRON_FINE`. Do not raise the
+  coarse one: the two cannot be told apart from where a club is seen in play.
 - **7 iron and pitch** — perimeter-weighted cavity backs after PXG: a thick
   topline and a heavy toe round a cavity, a wide sole bar, and a two-tone
   medallion in the cavity, dark with the club's colour standing on it. One
@@ -1553,11 +1573,10 @@ That is what puts the two angles in that make a club look like a club: the
 **lie** (58° for the driver, 62.5–64° for the irons, 70° for the putters), so a
 club held upright hangs its head off to one side; and **loft as the face leaning
 back from the hosel** — the irons' blades are lofted about the leading edge,
-with anything that swings below ground pushed up onto it (`settle`), and the
-sole is built under them in the address frame (`ironSole`): a bar on a 7 iron,
-a triangle on a 58° wedge, whose blade lies so far back that its back reaches
-the trailing edge only 16mm up. The iron hosel runs down into the heel and is
-cut off flush with the sole rather than ending in a dome. Between hosel and
+and the sole is drawn on the ground under them (`ironRing`): a bar on a 7 iron,
+a wedge shape on a 58° one. At the heel the rings fan round a line in the crook
+between hosel and topline, melting from the blade's section into the hosel's
+circle. Between hosel and
 shaft is a black **ferrule** that tapers from the shaft's width to each hosel's
 own, with the club's colour as a ring at its foot.
 
@@ -9882,7 +9901,8 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   the tall one is showing; a finger along it goes there. It replaced the card
   carousel, the tier plates, the ball categories and the counter, on every
   screen size. The words keep a fixed height, so the button never moves under
-  the thumb. A drag no longer spins the model (it turns by itself); a tap on
+  the thumb. A drag spins the model only in
+  [Inspect](#inspecting-a-club); a tap on
   the Clubs picture brings the next club, and on a celebration or a trail
   plays it again. Do not add a second way to buy, or a row that scrolls.
   `ui-tests.html` holds the panel to its height on a phone.
@@ -9910,13 +9930,12 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   was kept, and `spentStars` takes the lower of that and today's price. Never
   edit a number in `WAS`.
 - **Changing what a shelf stocks.** `retired: true` takes an item off the shelf
-  for everybody who does not own it (`scoring.stocked`); never delete one, or
-  its owners lose it. `extra: true` marks an item added to a shelf people are
+  for everybody who does not own it (`scoring.stocked`); deleting one
+  takes it from its owners and gives the stars back. `extra: true` marks an item added to a shelf people are
   already climbing: it helps to open the tiers above and is never asked for,
   so nobody's open tier shuts. Retired so far, each for being plain: Crimson
-  Flare, Half & Half and the Argyle bag. In came Watermelon, Fried Egg and
-  Googly Eye (modes 31–33), the Dala Horse and Arcade Carpet bags, the Cherry
-  Blossom, Party Popper and Fireflies trails, and Close Encounter, a saucer
+  Flare, Half & Half and the Argyle bag. In came Watermelon and Googly Eye
+  (modes 31 and 33), the Dala Horse and Arcade Carpet bags, and Close Encounter, a saucer
   that beams the balls up out of the cup (`celebrate.js → cele-ufo`: points on
   circles round the cup, all carried by one height).
 - **Tiers** (v1.329.0, the owner: "make the later stuff not unlock until you
@@ -9957,6 +9976,17 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   simulation flat (`game.js → drawTrailFrame` over `trails.demo`: a chip,
   a landing and a roll-out to the flag, on a loop), in the celebration's
   canvas.
+  **No two trails may be alike, and the shelf climbs from plain to odd** (the
+  owner: "quality over quantity. I feel some trails is very similar. More
+  variety and sense of progression in how unusual they are"). So each has its
+  own shape, not only its own colour: a line, glitter, smoke, five stripes
+  (`lanes`), soap bubbles, slime, paper, pixels on a grid, a double helix,
+  fire, ghosts, lightning. A matter particle's `shape` (`SHAPES`) is drawn by
+  `TRAIL_FS_MATTER` and, flat, by `game.js → drawTrailShape`: change both.
+  Frost, Cherry Blossom and Fireflies went, being streaks of coloured dots like
+  Stardust, and so did the Fried Egg ball ("weird please remove"). These four
+  were taken out of the catalog, not retired: an id it does not know costs
+  nothing, so whoever bought one has the stars back and wears the default.
 - **Star Collector** (the `collector` lock): 200 stars earned. Quicksilver.
 - **Hole-in celebrations** (v1.200.0, the owner: "similar to how they work for
   Rocket League"). The equipped one goes off over the cup on an ace

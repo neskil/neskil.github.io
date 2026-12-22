@@ -7514,6 +7514,44 @@ body.flight-mode .controls { display: none; }
     pointer-events: none;
 }
 .shop-tap[hidden] { display: none; }
+
+/* Inspect: the picture takes the whole panel, and a finger turns the thing
+   instead of the shelf (game.js → openShopInspect). */
+.shop-look {
+    position: absolute;
+    z-index: 1;
+    top: 8px;
+    right: 8px;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    font: inherit;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--ink);
+    background: #20251a;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    cursor: pointer;
+}
+.shop-look:hover { border-color: var(--accent); }
+.shop-look[hidden], .shop-hands[hidden] { display: none; }
+.shop-hands {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+.shop-hands-tip { flex: 1 0 100%; text-align: center; font-size: 0.9rem; color: var(--ink-dim); pointer-events: none; }
+.shop-hands .shop-look { position: static; flex: 1 1 0; max-width: 220px; min-height: 48px; }
+.shop-hands .done { background: var(--accent); color: #16180f; border-color: transparent; }
+#ball-shop .modal-inner.inspecting > :not(.shop-stage),
+.inspecting .shop-nav, .inspecting .shop-tap, .inspecting #shop-look { display: none; }
+#ball-shop .modal-inner.inspecting .shop-stage, .inspecting .shop-preview-wrap canvas { touch-action: none; }
+#ball-shop .modal-inner.inspecting .shop-stage { grid-column: 1 / -1; grid-row: 1 / -1; margin: 0; }
 .shop-nav {
     position: absolute;
     top: 0;

@@ -7745,7 +7745,7 @@
             closeAbout();
             closeResetConfirm();
             closeGolferPick();
-            closeShop();
+            if (shopLook) closeShopInspect(); else closeShop();
             closeAchievements();
             closeHandicap();
             closeDev();
@@ -11851,7 +11851,7 @@
         if (G3.backdrop && G3.backdrop.hold) G3.backdrop.hold(buildHeld(now));
         // Not on the Hole-in shelf: its picture borrows this context at its own size every frame.
         if (shopPreview && !shopFlat() && $('ball-shop') && $('ball-shop').classList.contains('show')) {
-            shopPreview.tick(dt, !!shopDrag);
+            shopPreview.tick(dt, !!shopDrag || Object.keys(shopTouches).length > 0);
         }
         if (!state || !state.world) return;
         // The replay draws a world of its own and nothing else moves under it.
@@ -12356,6 +12356,44 @@
         me.raf = requestAnimationFrame(tick);
     }
 
+    // trails.js → SHAPES, as render.js → TRAIL_FS_MATTER draws them. The colour is already on `ctx`.
+    function drawTrailShape(ctx, shape, x, y, r, rgb) {
+        var i;
+        if (shape === 1) {
+            var film = ctx.createLinearGradient(x, y - r, x, y + r);
+            film.addColorStop(0, 'rgb(' + rgb + ')');
+            film.addColorStop(1, '#ff9ef2');
+            ctx.strokeStyle = film;
+            ctx.lineWidth = Math.max(1, r * 0.13);
+            ctx.beginPath(); ctx.arc(x, y, r * 0.9, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(x - r * 0.38, y - r * 0.42, r * 0.15, 0, Math.PI * 2); ctx.fill();
+        } else if (shape === 2) {
+            var w = r * 0.68;
+            ctx.beginPath(); ctx.arc(x, y - r * 0.22, w, Math.PI, 0);
+            for (i = 0; i <= 12; i++) ctx.lineTo(x + w - w * i / 6, y + r * (0.8 + 0.13 * Math.cos((1 - i / 6) * 9.4)));
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#140f29';
+            [[-0.25, -0.26, 0.11, 0.18], [0.25, -0.26, 0.11, 0.18], [0, 0.14, 0.1, 0.13]].forEach(function (e) {
+                ctx.beginPath(); ctx.ellipse(x + e[0] * r, y + e[1] * r, e[2] * r, e[3] * r, 0, 0, Math.PI * 2); ctx.fill();
+            });
+        } else if (shape === 3) {
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+            ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+            ctx.lineWidth = r * 0.2;
+            ctx.strokeRect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
+        } else {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate([0.785, 0, -0.785][shape - 4]);
+            ctx.scale([1, 0.4, 0.6][shape - 4], 1);
+            ctx.fillRect(-r * 0.62, -r * 0.86, r * 1.24, r * 1.72);
+            if (shape > 4) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(-r * 0.62, -r * 0.86, r * 1.24, r * 1.72); }
+            ctx.restore();
+        }
+    }
+
     /* A trail, drawn flat (trails.js moves it): a ball chipped across a
        strip of green at dusk, landing and rolling out to the flag, with the
        ribbon behind it in the air and the particles it pours off. The
@@ -12407,6 +12445,7 @@
             } else {
                 ctx.globalAlpha = Math.min(1, p.oa);
                 ctx.fillStyle = 'rgb(' + rgbM + ')';
+                if (p.shape) { drawTrailShape(ctx, p.shape, px, py, r, rgbM); continue; }
                 ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
                 ctx.fillStyle = 'rgba(255,255,255,0.55)';
                 ctx.beginPath(); ctx.arc(px - r * 0.32, py - r * 0.34, r * 0.3, 0, Math.PI * 2); ctx.fill();
@@ -12840,6 +12879,78 @@
         shiftShop(0, 240);
     }
 
+    /* Inspect (the owner: "would be nice to have inspect option here where we
+       can run the fun inspect animation as well (where you can spin it around
+       etc)"). The picture fills the panel and is turned by hand; a club opens
+       with its own show from the bag (bag.js → ROUTINES), and taking hold of
+       it ends the show. */
+    var shopLook = false, shopTouches = {};
+    function openShopInspect() {
+        if (!shopPreview || shopFlat()) return;
+        shopLook = true;
+        shopTouches = {};
+        shiftShop(0);
+        $('ball-shop').querySelector('.modal-inner').classList.add('inspecting');
+        $('shop-hands').hidden = false;
+        $('shop-play').hidden = shopTab !== 'clubs';
+        shopPreview.inspect(true);
+        shopPreview.resize();
+        playShopShow();
+        $('shop-look-done').focus({ preventScroll: true });
+    }
+    function playShopShow() {
+        shopPreview.play(function (beat) {
+            if (!A.inspect || !shopLook) return;
+            A.inspect(beat);
+            if (beat === 'twirl') [0.22, 0.44, 0.66].forEach(function (d) { setTimeout(function () { A.inspect('swish'); }, d * 1000); });
+        });
+    }
+    function closeShopInspect() {
+        if (!shopLook) return;
+        shopLook = false;
+        $('ball-shop').querySelector('.modal-inner').classList.remove('inspecting');
+        $('shop-hands').hidden = true;
+        shopPreview.inspect(false);
+        drawShop();
+        $('shop-look').focus({ preventScroll: true });
+    }
+    function shopSpread() {
+        var k = Object.keys(shopTouches), a = shopTouches[k[0]], b = shopTouches[k[1]];
+        return b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    }
+    function wireShopInspect(stage) {
+        $('shop-look').addEventListener('click', openShopInspect);
+        $('shop-look-done').addEventListener('click', closeShopInspect);
+        $('shop-play').addEventListener('click', playShopShow);
+        stage.addEventListener('pointerdown', function (e) {
+            if (!shopLook || e.target.closest('button')) return;
+            shopTouches[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+            shopPreview.hold();
+            try { stage.setPointerCapture(e.pointerId); } catch (er) { /* a finger already gone */ }
+        });
+        stage.addEventListener('pointermove', function (e) {
+            var p = shopLook && shopTouches[e.pointerId];
+            if (!p) return;
+            var was = shopSpread(), dx = e.clientX - p.x, dy = e.clientY - p.y, dt = (e.timeStamp - p.t) / 1000;
+            shopTouches[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+            if (was) shopPreview.zoom(shopSpread() / Math.max(1, was));
+            else shopPreview.turn(dx * 0.011, dy * 0.011, dt);
+        });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) {
+            stage.addEventListener(type, function (e) {
+                var p = shopTouches[e.pointerId];
+                delete shopTouches[e.pointerId];
+                // Held still before it was let go: it stays where it was put.
+                if (p && shopLook && e.timeStamp - p.t > 90) shopPreview.hold();
+            });
+        });
+        stage.addEventListener('wheel', function (e) {
+            if (!shopLook) return;
+            e.preventDefault();
+            shopPreview.zoom(Math.exp(-e.deltaY * 0.0015));
+        }, { passive: false });
+    }
+
     function stepShop(dir) {
         var list = shopList(shopSave()), at = shopShowing(), i = 0;
         list.forEach(function (b, k) { if (b.id === at) i = k; });
@@ -12865,6 +12976,7 @@
 
     function closeShop() {
         if (!$('ball-shop') || !$('ball-shop').classList.contains('show')) return;
+        closeShopInspect();
         $('ball-shop').className = 'modal';
         stopCelePreview();
         if (shopFromMenu) {
@@ -12939,6 +13051,7 @@
         var tap = $('shop-tap');
         tap.hidden = !(shopTab === 'clubs' && gear3d);
         tap.textContent = 'Tap for the ' + nextShopClub();
+        $('shop-look').hidden = $('shop-preview-wrap').hidden || !shopPreview;
 
         $('shop-dev-bar').hidden = !dev;
         if (dev) {
@@ -13388,6 +13501,7 @@
         });
         window.addEventListener('keydown', function (e) {
             if (!$('ball-shop').classList.contains('show')) return;
+            if (shopLook) return;
             if (e.key === 'ArrowLeft') { e.preventDefault(); stepShop(-1); }
             else if (e.key === 'ArrowRight') { e.preventDefault(); stepShop(1); }
         });
@@ -13396,8 +13510,9 @@
            width (or on a flick) the next one along comes in. A press that
            goes nowhere is a tap: the next club, or the effect again. */
         var stage = $('shop-stage');
+        wireShopInspect(stage);
         stage.addEventListener('pointerdown', function (e) {
-            if (e.target.closest('.shop-nav') || (e.pointerType === 'mouse' && e.button)) return;
+            if (shopLook || e.target.closest('button') || (e.pointerType === 'mouse' && e.button)) return;
             shopDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, t: e.timeStamp, moved: false };
             try { stage.setPointerCapture(e.pointerId); } catch (er) { /* a finger already gone */ }
         });

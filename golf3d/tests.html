@@ -8438,10 +8438,17 @@
             /* What a shelf stocks may change without shutting a tier on
                anybody: an extra or a retired ball that is owned stands in for
                one passed over, and one that is not is never asked for. */
-            var egg2 = S.unlockBallFree(allBut(SKIP + 1), 'fried-egg').save, old2 = S.unlockBallFree(allBut(SKIP + 1), 'coral-matte').save;
+            var old2 = S.unlockBallFree(allBut(SKIP + 1), 'coral-matte').save;
             assert('an extra or a retired ball counts towards the tiers above if owned, and is never one of those asked for',
-                G3.ballById('fried-egg').extra && G3.ballById('coral-matte').retired &&
-                !S.tierStatus(egg2, proId, opts).locked && !S.tierStatus(old2, proId, opts).locked);
+                G3.ballById('coral-matte').retired && !S.tierStatus(old2, proId, opts).locked &&
+                (function () {
+                    var asked = G3.TRAILS.filter(function (t) { return t.tier < 5 && t.cost && !t.extra && !t.retired; });
+                    var spare = G3.TRAILS.filter(function (t) { return t.tier < 5 && t.extra; })[0];
+                    var v = S.emptySave();
+                    asked.slice(SKIP + 1).forEach(function (t) { v = S.unlockBallFree(v, t.id).save; });
+                    var shut = S.tierStatus(v, 'trail-haunted').locked;
+                    return shut && !S.tierStatus(S.unlockBallFree(v, spare.id).save, 'trail-haunted').locked;
+                })());
             var gone = S.buyBall(ballsUpTo(sv, 3), 'tour-divide', opts), kept = S.emptySave();
             kept.balls.push('tour-divide');
             assert('a retired ball cannot be bought and is off the shelf, except for whoever owns it, who can still play it',
