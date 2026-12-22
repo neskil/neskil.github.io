@@ -395,12 +395,12 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
 
 Äppelgårdens GK was the first (v1.414.0). **If Lantmäteriet has a photo of the
 course in play, trace that instead**: Äppelgården was redone that way (its own
-section below) and the guide's map had put things 3–16 m off. OSM has its
+section below), as was Sönnertorp, and the guide's map had put things 3–16 m off. OSM has its
 outline and three ponds but no hole lines, so the holes come from the
 club's own course guide, georeferenced onto the laser scan. The kit is
 `tools/trace-kit/` (Python 3 with numpy and Pillow; each script's first
-lines say how to call it), and Sönnertorp's working data is in
-`tools/trace-kit/sonnertorp/`. **The guide's pictures are the club's:
+lines say how to call it). Both clubs built this way have since been retraced
+from the photo, so their working data is only in the history (v1.455). **The guide's pictures are the club's:
 keep them in the work folder as reference, never in the repository.** Only
 coordinates you read off them, and the trace made from those, are
 committed.
@@ -909,7 +909,7 @@ and its tee is on the only mat the photo shows.
 - Still missing: the gravel road, the stone walls and the rough patches of wild
   growth between the holes.
 
-## Sönnertorps GK (quality 1, traced)
+## Sönnertorps GK (quality 2, traced from the photo)
 
 Karpa Gada 198, Båstad, on the Bjäre peninsula west of the town (about
 56.4225, 12.7728; the hamlet of Sönnertorp at 56.4249, 12.7349 is a
@@ -923,20 +923,37 @@ scorecard (`Scorekort.pdf`) gives par and the 54/42 tee lengths; the local
 rules give out of bounds on the left walls of 1 and 7 and the right of 11,
 and a power line over 6 and 7.
 
-| Hole | Par | 54 tee | Traced (v1.427.0) | Plays |
+| Hole | Par | 54 tee | Traced (v1.457.0) | Plays |
 | --- | --- | --- | --- | --- |
-| 1 | 4 | 325 | 334 | north-west from the car park, over the road, out of bounds left |
-| 2 | 4 | 368 | 345 | north-north-east up the walled strips |
-| 3 | 5 | 438 | 459 | south-south-west from the top corner |
-| 4 | 3 | 167 | 161 | north-north-east |
-| 5 | 4 | 235 | 219 | north-east |
-| 6 | 4 | 281 | 299 | south-west round the inside of the arc, past the ditch |
-| 7 | 4 | 334 | 329 | north then east round the outside of the arc, out of bounds left |
-| 8 | 5 | 457 | 445 | south from the top corner |
-| 9 | 3 | 103 | 110 | west |
-| 10 | 3 | 135 | 128 | south over the pond |
-| 11 | 4 | 280 | 269 | north-east past the second pond, out of bounds right |
-| 12 | 4 | 287 | 295 | south, home to the clubhouse |
+| 1 | 4 | 325 | 318 | north-west from the car park, over the road, out of bounds left |
+| 2 | 4 | 368 | 341 | north-north-east up the walled strips |
+| 3 | 5 | 438 | 462 | south-south-west from the top corner |
+| 4 | 3 | 167 | 168 | north-north-east |
+| 5 | 4 | 235 | 228 | north-east |
+| 6 | 4 | 281 | 282 | south-west round the inside of the arc, past the ditch |
+| 7 | 4 | 334 | 324 | north then east round the outside of the arc, out of bounds left |
+| 8 | 5 | 457 | 457 | south from the top corner |
+| 9 | 3 | 103 | 103 | west |
+| 10 | 3 | 135 | 132 | south over the pond |
+| 11 | 4 | 280 | 275 | north-east past the second pond, out of bounds right |
+| 12 | 4 | 287 | 283 | south, home to the clubhouse |
+
+**All of it is read off the 2026-04-23 photo** (v1.457.0), by eye, by
+`trace-kit/sonnertorp/make-trace.py`; the club's map only says which green is
+which. What the photo settled, and what it did not:
+
+- **The club has changed the course since the card.** The photo shows a new
+  green in the top corner (photo 478, 150), and 8's fairway now mows on to 9's
+  green. The game keeps the twelve holes of the map and card, which is what
+  the lengths and pars belong to: 3 and 8 start from the lawn round the new
+  green, where the card's lengths put their old tees, and 8 has a short apron
+  of ours before its own green. Redo 3, 8 and 9 when a newer card turns up.
+- The round lawn by the clubhouse (641, 665) is the putting green. 10's tee is
+  the mat beside it, by the road.
+- Nine of the twelve tees are on a mat the photo shows; 5, 9 and 11 are placed
+  by the card's lengths.
+- Still missing: the stone walls the course is cut up by, the road and the
+  buildings.
 
 What was new about it, for the next club:
 
@@ -950,20 +967,9 @@ What was new about it, for the next club:
 - **Find the pads automatically.** Local relief (height minus a 15 m blur)
   above 0.22 m, flat inside, 40–2500 m², gives the tees and the raised
   greens; plotted back on the club map through the fit, they say which
-  green is which. Five greens and three tees were snapped this way
-  (`trace-kit/sonnertorp/snap.json`), with `trace-kit/pads.py`.
+  green is which (`trace-kit/pads.py`).
 - **The intensity and relief images are row-0-south.** Draw them through
   `np.flipud` (relief.py does). An unflipped render cost a pass here.
-- **The aerial photo pass (v1.427.0)** — §8 → "Reading Lantmäteriet's
-  aerial photo" has the recipe. Off the 2026-04-23 flight: all twelve greens
-  moved to where they are (3, 4, 8 and 9 by 10–20 m), 16 real bunkers in
-  place of the twelve made-up ones (two on 8's fairway, one on 3's, both of
-  10's), ten fairways traced from the mown grass (9 and 10 are par 3s and
-  keep an apron), and 10's tee put on the round tee north-west of the pond,
-  which makes it 128 m over the water's corner (card 135; the map's tee gave
-  116). The photo also shows a green with a bunker at the top corner (laser
-  px 730, 169) that the 2019 map does not have; it is left out until a
-  newer card says which hole it serves.
 - **Two wind turbines stand on the south-west edge** (OSM nodes 2819396196
   and 2819397050: Vestas V39, 60 m to the hub, 39 m rotor), about 60 m
   from 1's green and by 4's tee. Since v1.425.0 the pipeline reads every
@@ -974,12 +980,6 @@ What was new about it, for the next club:
   the laser's "tree" at its foot, and `render.addTurbine` draws it life size
   with the rotor turning (`R.rotors`). Båstad has two in OSM, but outside
   its ground.
-
-`tools/trace-kit/sonnertorp/` has the fit, the hole lines, what was read
-off the photo (`photo.json`, `photo-fairways.json`) and `make-trace.py`
-(`python3 -I make-trace.py ../../traces/sonnertorp.json`). Still quality 1:
-the photo pass is half of quality 2; the other half is `par-check.mjs` and
-`human-check.mjs` on every hole.
 
 ## Landeryds GK, Masters (quality 2)
 
