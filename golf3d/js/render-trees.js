@@ -1505,7 +1505,7 @@
          - Beyond rIn (52 u from the corridor; 34 u on Low), LOD 0 dissolves
            smoothly into LOD 1 across a 20 u (~110 m) band updated every frame
            on the GPU — zero popping, zero alpha-sorting artifacts, zero shadow
-           pops (the sun shadow box sits well inside rIn).
+           pops (their shade is not theirs to cast: castOnly).
        Grass shells use the separate distance and quality limits in lodProfile. */
     var LOD_U = {
         a: { value: new THREE.Vector2(0, 0) },
@@ -1567,6 +1567,32 @@
         return dx * dx + dz * dz;
     }
 
+    /* What the pines and birches cast (v1.440.0): one light model for every
+       tree in the sun's box, whatever the picture is drawing of it. The two
+       drawn models used to cast for themselves, and only the near one did: so
+       a tree's shade came and went with its distance, with Auto's rung (which
+       moves that distance) and with the overview, in the middle of a shot.
+       The far model is a third of the near one's triangles, so the shadow
+       pass is also the cheaper for it. Nothing of this is in the picture: the
+       colour pass finds it holding no trees (onBeforeRender). */
+    var _castOnly = null;
+    function castOnly(group, geo, n, depth) {
+        // Both faces: the shadow pass takes its side from here, and a leaf
+        // card has a shadow whichever way it faces the sun.
+        if (!_castOnly) _castOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
+        var m = new THREE.InstancedMesh(geo, _castOnly, n), held = 0;
+        m.count = 0;
+        m.castShadow = true;
+        m.receiveShadow = false;
+        m.frustumCulled = false;
+        m.userData.noSSAO = true;
+        if (depth) m.customDepthMaterial = leafDepth();
+        m.onBeforeRender = function () { held = m.count; m.count = 0; };
+        m.onAfterRender = function () { m.count = held; };
+        group.add(m);
+        return m;
+    }
+
     function buildPineLOD(group) {
         var pool = R.pinePool;
         R.pinePool = null;
@@ -1609,15 +1635,16 @@
             group.add(m);
             return m;
         }
-        var t0a = makeInst(scotsTrunkShape(0, 0), bark0, true, false, false);
-        var c0a = makeInst(treeShape('scots', 0, 0, true), crown0, true, true, true);
-        var t0b = makeInst(scotsTrunkShape(1, 0), bark0, true, false, false);
-        var c0b = makeInst(treeShape('scots', 1, 0, true), crown0, true, true, true);
+        var t0a = makeInst(scotsTrunkShape(0, 0), bark0, false, false, false);
+        var c0a = makeInst(treeShape('scots', 0, 0, true), crown0, false, true, true);
+        var t0b = makeInst(scotsTrunkShape(1, 0), bark0, false, false, false);
+        var c0b = makeInst(treeShape('scots', 1, 0, true), crown0, false, true, true);
         var t1 = makeInst(scotsTrunkShape(0, 1), bark1, false, false, false);
         t1.userData.noSSAO = true;
         var c1 = makeInst(treeShape('scots', 0, 1, true), crown1, false, true, true);
         t0a.userData.standing = n;
-        R.pineLOD = { items: items, t0a: t0a, c0a: c0a, t0b: t0b, c0b: c0b, t1: t1, c1: c1 };
+        R.pineLOD = { items: items, t0a: t0a, c0a: c0a, t0b: t0b, c0b: c0b, t1: t1, c1: c1,
+            sT: castOnly(group, scotsTrunkShape(0, 1), n, false), sC: castOnly(group, treeShape('scots', 0, 1, true), n, true) };
     }
 
     function buildBirchLOD(group) {
@@ -1658,20 +1685,22 @@
             group.add(m);
             return m;
         }
-        var t0a = makeInst(birchTrunkShape(0, false), bark0, true, false);
-        var c0a = makeInst(treeShape('birch', 0, false, true), crown0, true, true);
-        var t0b = makeInst(birchTrunkShape(1, false), bark0, true, false);
-        var c0b = makeInst(treeShape('birch', 1, false, true), crown0, true, true);
+        var t0a = makeInst(birchTrunkShape(0, false), bark0, false, false);
+        var c0a = makeInst(treeShape('birch', 0, false, true), crown0, false, true);
+        var t0b = makeInst(birchTrunkShape(1, false), bark0, false, false);
+        var c0b = makeInst(treeShape('birch', 1, false, true), crown0, false, true);
         var t1 = makeInst(birchTrunkShape(0, true), bark1, false, false);
         t1.userData.noSSAO = true;
         var c1 = makeInst(treeShape('birch', 0, true, true), crown1, false, true);
         t0a.userData.standing = n;
-        R.birchLOD = { items: items, t0a: t0a, c0a: c0a, t0b: t0b, c0b: c0b, t1: t1, c1: c1 };
+        R.birchLOD = { items: items, t0a: t0a, c0a: c0a, t0b: t0b, c0b: c0b, t1: t1, c1: c1,
+            sT: castOnly(group, birchTrunkShape(0, true), n, false), sC: castOnly(group, treeShape('birch', 0, true, true), n, true) };
     }
 
     function updateTreeLOD(L, ax, az, bx, bz, rInPad2, rOutPad2, over, hasFrust, sb, colored) {
         if (!L) return;
-        var items = L.items, na = 0, nb = 0, n1 = 0, i, it, d2, inF, inSh, want0, want1;
+        var items = L.items, na = 0, nb = 0, n1 = 0, ns = 0, i, it, d2, want0, want1;
+        var sTa = L.sT.instanceMatrix.array, sCa = L.sC.instanceMatrix.array;
         var t0aa = L.t0a.instanceMatrix.array, c0aa = L.c0a.instanceMatrix.array;
         var t0ba = L.t0b.instanceMatrix.array, c0ba = L.c0b.instanceMatrix.array;
         var t1a = L.t1.instanceMatrix.array, c1a = L.c1.instanceMatrix.array;
@@ -1683,18 +1712,15 @@
             d2 = over ? Infinity : segDist2(it.x, it.z, ax, az, bx, bz);
             want0 = !over && d2 < rOutPad2;
             want1 = over || d2 > rInPad2;
+            // Its shade, wherever the camera looks and whichever model is drawn.
+            if (!sb || DW.inSunBox(sb, it.x, it.y, it.z, it.r)) {
+                sTa.set(it.mT, ns * 16); sCa.set(it.mC, ns * 16);
+                ns++;
+            }
             if (hasFrust) {
                 DW._cullSph.center.set(it.x, it.y, it.z);
                 DW._cullSph.radius = it.r + (want0 ? 5 : 7);
-                inF = DW._cullFrust.intersectsSphere(DW._cullSph);
-                if (!inF) {
-                    if (!want0) continue;
-                    inSh = sb && it.x + it.r >= sb.x0 && it.x - it.r <= sb.x1 &&
-                                 it.z + it.r >= sb.z0 && it.z - it.r <= sb.z1;
-                    if (!inSh) continue;
-                    // Shadow-only off-screen tree only needs LOD 0 (LOD 1 never casts shadows).
-                    want1 = false;
-                }
+                if (!DW._cullFrust.intersectsSphere(DW._cullSph)) continue;
             }
             if (want0) {
                 if (it.v === 0) {
@@ -1716,6 +1742,8 @@
         L.t0a.count = L.c0a.count = na;
         L.t0b.count = L.c0b.count = nb;
         L.t1.count = L.c1.count = n1;
+        L.sT.count = L.sC.count = ns;
+        L.sT.instanceMatrix.needsUpdate = L.sC.instanceMatrix.needsUpdate = true;
         L.t0a.instanceMatrix.needsUpdate = L.c0a.instanceMatrix.needsUpdate = true;
         L.t0b.instanceMatrix.needsUpdate = L.c0b.instanceMatrix.needsUpdate = true;
         L.t1.instanceMatrix.needsUpdate = L.c1.instanceMatrix.needsUpdate = true;
@@ -1760,6 +1788,13 @@
             ahead: 14, maxAhead: 24,
             sNear: flying ? 54 : 38
         };
+    }
+
+    // How far the sun's shadow map has gone since the last repack, squared.
+    function sunMoved(L) {
+        if (!R.sun) return 0;
+        var dx = R.sun.target.position.x - L.sx, dz = R.sun.target.position.z - L.sz;
+        return dx * dx + dz * dz;
     }
 
     function updateLOD(camPos, force, noFrust, ballPos) {
@@ -1811,9 +1846,11 @@
             var mdx = cx - R.lodCam.x, mdz = cz - R.lodCam.z;
             var edx = R.lodEnd.x - R.lodCam.bx, edz = R.lodEnd.z - R.lodCam.bz;
             var fdot = fx * R.lodCam.fx + fy * R.lodCam.fy + fz * R.lodCam.fz;
-            if (mdx * mdx + mdz * mdz < 9 && edx * edx + edz * edz < 9 && fdot > 0.995) return; // < 3 u move and < ~5.7 deg turn
+            if (mdx * mdx + mdz * mdz < 9 && edx * edx + edz * edz < 9 && fdot > 0.995 &&
+                sunMoved(R.lodCam) < 16) return; // < 3 u move and < ~5.7 deg turn, and the shadow map within 4 u
         }
-        R.lodCam = { x: cx, z: cz, bx: R.lodEnd.x, bz: R.lodEnd.z, fx: fx, fy: fy, fz: fz, want: want, over: over, tier: tier, flying: flying, noFrust: !!noFrust };
+        R.lodCam = { x: cx, z: cz, bx: R.lodEnd.x, bz: R.lodEnd.z, fx: fx, fy: fy, fz: fz, want: want, over: over, tier: tier, flying: flying, noFrust: !!noFrust,
+            sx: R.sun ? R.sun.target.position.x : 0, sz: R.sun ? R.sun.target.position.z : 0 };
 
         var hasFrust = !noFrust && !!(cam && cam.projectionMatrix && !R.fold.on);
         if (hasFrust) {

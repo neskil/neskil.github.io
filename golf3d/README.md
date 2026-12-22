@@ -9086,6 +9086,18 @@ compiling on the frame something happened. Five changes:
   every other frame while nothing in play moves (`shadowRests`). It is drawn
   every frame while a ball rolls and on holes with moving walls. On the
   Marble Run this took calls from 387 to 229 a frame.
+- **Shadows do not change in the middle of a shot** (the owner, on an iPad:
+  "the shadows keep popping back and forth when the camera follows the ball").
+  On the estates the shadow map follows the ball by whole texels along the
+  light's own axes, with faded edges (`render.js → followSun`). It used to jump
+  22 units at a time. Pines and birches cast from one light model of their own
+  (`render-trees.js → castOnly`), so neither distance, the overview nor Auto's
+  rung takes a tree's shade away. That halved the shadow pass on Sveg 1, from
+  about 550,000 triangles to 300,000. **Don't let a rung change what casts or
+  the map's size mid-hole.** Those wait for the next hole.
+- **Auto counts pixels on a touch screen** (`CONFIG.QUALITY_AUTO → mp`). The
+  pixel ratio was capped at 2 with phones in mind. On an iPad that is 3.9 to
+  5.7 million pixels against a phone's 1.7 at most. Phones draw as before.
 - **The driver head** was 38,000 triangles, as many as the rest of the bag.
   It also stood in the corner, at the ball and in the shadow map. Now those
   use a sweep a seventh as fine, and the fine one is swapped in only while
