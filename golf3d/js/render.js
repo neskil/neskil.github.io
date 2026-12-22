@@ -1434,7 +1434,7 @@
             m.dispose();
         }
         g.traverse(function (o) {
-            if (o.geometry) o.geometry.dispose();
+            if (o.geometry && !(o.geometry.userData && o.geometry.userData._cached)) o.geometry.dispose();
             if (Array.isArray(o.material)) o.material.forEach(drop);
             else drop(o.material);
         });
@@ -1881,29 +1881,28 @@
         for (i = 0; i < parts.length; i++) {
             p = parts[i]; g = p.geo;
             pos = g.attributes.position; nor = g.attributes.normal; uv = g.attributes.uv; ix = g.index;
+            var cnt = pos.count, pa = pos.array;
             if (g.attributes.fwyRim) {
                 if (!rim) rim = new Uint8Array(verts);
                 rim.set(g.attributes.fwyRim.array, at);
             }
-            var dx = p.x - sx, dy = p.y - sy, dz = p.z - sz;
-            for (k = 0; k < pos.count; k++) {
-                P3[(at + k) * 3] = pos.getX(k) + dx;
-                P3[(at + k) * 3 + 1] = pos.getY(k) + dy;
-                P3[(at + k) * 3 + 2] = pos.getZ(k) + dz;
-                if (nor) {
-                    N3[(at + k) * 3] = nor.getX(k);
-                    N3[(at + k) * 3 + 1] = nor.getY(k);
-                    N3[(at + k) * 3 + 2] = nor.getZ(k);
-                }
-                if (uv) {
-                    U2[(at + k) * 2] = uv.getX(k);
-                    U2[(at + k) * 2 + 1] = uv.getY(k);
-                }
+            var dx = p.x - sx, dy = p.y - sy, dz = p.z - sz, o3 = at * 3;
+            for (k = 0; k < cnt; k++) {
+                var k3 = k * 3;
+                P3[o3 + k3] = pa[k3] + dx;
+                P3[o3 + k3 + 1] = pa[k3 + 1] + dy;
+                P3[o3 + k3 + 2] = pa[k3 + 2] + dz;
             }
-            if (ix) for (k = 0; k < ix.count; k++) I[ia++] = ix.getX(k) + at;
-            else for (k = 0; k < pos.count; k++) I[ia++] = at + k;
-            at += pos.count;
-            g.dispose();
+            if (nor) N3.set(nor.array, o3);
+            if (uv) U2.set(uv.array, at * 2);
+            if (ix) {
+                var iarr = ix.array, ic = ix.count;
+                for (k = 0; k < ic; k++) I[ia++] = iarr[k] + at;
+            } else {
+                for (k = 0; k < cnt; k++) I[ia++] = at + k;
+            }
+            at += cnt;
+            if (!p.keep) g.dispose();
         }
         var out = new THREE.BufferGeometry();
         out.setAttribute('position', new THREE.BufferAttribute(P3, 3));
@@ -5287,8 +5286,46 @@
         // frustum-culled cells on all multi-pad long courses (Sveg, Tyresö,
         // Lyngvik, and the 6-hole long courses) for a major draw-call drop.
         var batchLong = !!(hole.open && !sculpted && !R.fold.on && hole.pads.length > 18);
+        // Single-estate geometry cache: holes on a shared estate (Lyngvik, Sveg,
+        // Tyresö, Båstad, etc.) share the exact same `hole.pads` array; reuse
+        // non-holed terrain/shell source geometries across holes of that estate,
+        // and dispose them immediately when switching to a different estate/theme.
+        var estateKey = hole.estate && !sculpted && !R.fold.on ? hole.pads : null;
+        var estateFence = R.country ? R.country.fence : null;
+        var estateReal = G3.realHole(hole);
+        var estateTraced = !!(R.surf && R.surf.traced);
+        if (estateKey && R.estateCache &&
+            R.estateCache.pads === estateKey &&
+            R.estateCache.themeName === themeName &&
+            R.estateCache.fence === estateFence &&
+            R.estateCache.real === estateReal &&
+            R.estateCache.traced === estateTraced) {
+            // Keep R.estateCache warm for this estate.
+        } else {
+            if (R.estateCache) {
+                R.estateCache.map.forEach(function (ent) {
+                    if (ent.geo) ent.geo.dispose();
+                    if (ent.wild) ent.wild.dispose();
+                    if (ent.rockGeo) ent.rockGeo.dispose();
+                    if (ent.skirtGeo) ent.skirtGeo.dispose();
+                    if (ent.grassOn && ent.grassOn !== ent.geo) ent.grassOn.dispose();
+                });
+                R.estateCache = null;
+            }
+            if (estateKey) {
+                R.estateCache = {
+                    pads: estateKey,
+                    themeName: themeName,
+                    fence: estateFence,
+                    real: estateReal,
+                    traced: estateTraced,
+                    edges: estateReal ? DW.estateEdges(hole.pads) : null,
+                    map: new Map()
+                };
+            }
+        }
         // Real estates stitch adjacent ground tiles along shared edges.
-        R.estateEdges = G3.realHole(hole) ? DW.estateEdges(hole.pads) : null;
+        R.estateEdges = R.estateCache ? R.estateCache.edges : (estateReal ? DW.estateEdges(hole.pads) : null);
         R.padBatch = batchLong ? {} : null;
         R.shellBatch = batchLong ? {} : null;
         for (i = 0; i < hole.pads.length; i++) {
@@ -5342,8 +5379,14 @@
         R.birchPool = [];
         R.birchLOD = null;
         R.lodCam = null;
-        var jl = railJoins(hole.walls);
-        R.joins = { get: function (w) { var ix = hole.walls.indexOf(w); return ix < 0 ? null : jl[ix]; } };
+        var jl = railJoins(hole.walls), jMap = null;
+        for (i = 0; i < jl.length; i++) {
+            if (jl[i]) {
+                if (!jMap) jMap = new Map();
+                jMap.set(hole.walls[i], jl[i]);
+            }
+        }
+        R.joins = jMap ? { get: function (w) { return jMap.get(w) || null; } } : null;
         for (i = 0; i < hole.walls.length; i++) {
             if (!hole.walls[i].bend) { DW.addWall(g, hole.walls[i]); continue; }
             if (bends.indexOf(hole.walls[i].bend) < 0) {

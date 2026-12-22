@@ -1181,36 +1181,49 @@
         var height = pad.mat ? 0.006 : SHELL_HEIGHT[cutKind];
         // Reuse the actual bed vertices for every shell. Cut blades at
         // the waterline so a visibly dry lie cannot drown a ball.
-        var growth = null;
+        var growth = null, grown = null, rooted = null;
         var cuts = estateCover || pad.cuts;
-        if (shape && (pad.banks || cuts)) {
-            var bed = shape.attributes.position;
-            growth = new Float32Array(bed.count).fill(1);
-            for (var v = 0; v < bed.count; v++) {
-                var x = cx + bed.getX(v), z = cz + bed.getZ(v);
-                for (var cut = 0; cuts && cut < cuts.length; cut++) {
-                    if (P.padContains(cuts[cut], x, z)) {
-                        // Keep a short undercoat between overlapping mowing
-                        // discs. Bare triangles show through as the turf sways.
-                        growth[v] = estateCover && cuts[cut].kind === 'fairway' ? 0.15 : 0;
-                        break;
+        var shellCached = shape && shape.userData && shape.userData._cached ? shape.userData._shellCache : null;
+        if (shellCached) {
+            growth = shellCached.growth;
+            grown = shellCached.grown;
+            rooted = shellCached.rooted;
+        } else {
+            if (shape && (pad.banks || cuts)) {
+                var bed = shape.attributes.position, ba = bed.array, bCount = bed.count;
+                var cutLen = cuts ? cuts.length : 0, bankLen = pad.banks ? pad.banks.length : 0;
+                growth = new Float32Array(bCount).fill(1);
+                for (var v = 0; v < bCount; v++) {
+                    var x = cx + ba[v * 3], z = cz + ba[v * 3 + 2];
+                    for (var cut = 0; cut < cutLen; cut++) {
+                        var cc = cuts[cut];
+                        if (x < cc.x || x > cc.x + cc.w || z < cc.z || z > cc.z + cc.d) continue;
+                        if (P.padContains(cc, x, z)) {
+                            // Keep a short undercoat between overlapping mowing
+                            // discs. Bare triangles show through as the turf sways.
+                            growth[v] = estateCover && cc.kind === 'fairway' ? 0.15 : 0;
+                            break;
+                        }
+                    }
+                    for (var k = 0; k < bankLen; k++) {
+                        var w = pad.banks[k];
+                        if (x < w.x || x > w.x + w.w || z < w.z || z > w.z + w.d) continue;
+                        /* Under the water the blades run on down through the bed,
+                           not flat on it: at zero every layer shares the bed's own
+                           height, and the pond floor flickers as the wind sways
+                           them. The root layer alone stays, a little clear of the
+                           bed (WET_ROOT), as the pond's dark floor. */
+                        growth[v] = Math.min(growth[v], Math.max(-1, (cy + ba[v * 3 + 1] - w.y) / 0.075));
                     }
                 }
-                for (var k = 0; pad.banks && k < pad.banks.length; k++) {
-                    var w = pad.banks[k];
-                    if (x < w.x || x > w.x + w.w || z < w.z || z > w.z + w.d) continue;
-                    /* Under the water the blades run on down through the bed,
-                       not flat on it: at zero every layer shares the bed's own
-                       height, and the pond floor flickers as the wind sways
-                       them. The root layer alone stays, a little clear of the
-                       bed (WET_ROOT), as the pond's dark floor. */
-                    growth[v] = Math.min(growth[v], Math.max(-1, (cy + bed.getY(v) - w.y) / 0.075));
-                }
+            }
+            // Ground wholly under water (or under another pad's cut) grows nothing.
+            grown = growth && shape.index ? grownCells(shape.index, growth, false) : null;
+            rooted = grown ? grownCells(shape.index, growth, true) : null;
+            if (shape && shape.userData && shape.userData._cached) {
+                shape.userData._shellCache = { growth: growth, grown: grown, rooted: rooted };
             }
         }
-        // Ground wholly under water (or under another pad's cut) grows nothing.
-        var grown = growth && shape.index ? grownCells(shape.index, growth, false) : null;
-        var rooted = grown ? grownCells(shape.index, growth, true) : null;
         var tile = TX.SHELL_SCALE[cutKind] * (DW.grassStyle.tile ? DW.grassStyle.tile[cutKind] : 1);
         var sway = SHELL_SWAY[cutKind];
         // A phase per pad, off its own corner, so the ripple crosses the hole
@@ -1227,10 +1240,14 @@
                 // TERRAIN_RES for why this is a clone and not a second sample.
                 geo = shape.clone();
                 if (cells) geo.setIndex(cells);
-                var tp = geo.attributes.position, t, gr;
-                for (t = 0; t < tp.count; t++) {
-                    gr = growth ? growth[t] : 1;
-                    tp.setY(t, tp.getY(t) + (gr < 0 && !i ? -gr * WET_ROOT : height * f * gr));
+                var tp = geo.attributes.position, tpa = tp.array, tCount = tp.count, t, gr, hf = height * f;
+                if (growth) {
+                    for (t = 0; t < tCount; t++) {
+                        gr = growth[t];
+                        tpa[t * 3 + 1] += (gr < 0 && !i ? -gr * WET_ROOT : hf * gr);
+                    }
+                } else {
+                    for (t = 0; t < tCount; t++) tpa[t * 3 + 1] += hf;
                 }
                 tp.needsUpdate = true;
             } else if (holed) {
