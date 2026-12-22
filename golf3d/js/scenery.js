@@ -102,7 +102,9 @@
         wheat: { h: 0.155, stalk: ['#d3ad5c', '#b98f42', '#e2c47c'], gap: '#8d6c33', wheel: '#7b5e30' },
         oats: { h: 0.165, stalk: ['#a9b063', '#8d9c4c', '#c4c280'], gap: '#64743a', wheel: '#5b5a30' },
         beet: { h: 0.085, stalk: ['#47702f', '#3b6127', '#588040'], gap: '#3c4a26', wheel: '#4f4129', rows: 10, leafy: true },
-        stubble: { h: 0.03, stalk: ['#cfb377', '#b99a5e', '#dcc48d'], gap: '#8f7445', wheel: '#9c8250', rows: 26, bales: true }
+        stubble: { h: 0.03, stalk: ['#cfb377', '#b99a5e', '#dcc48d'], gap: '#8f7445', wheel: '#9c8250', rows: 26, bales: true },
+        // Ploughed, or sown and not up yet.
+        soil: { h: 0.02, stalk: ['#8a7459', '#745f47', '#9c8669'], gap: '#66533d', wheel: '#5d4b37', rows: 18 }
     };
     // A ring drawn in by `m`, corner by corner.
     function inset(f, m) {
