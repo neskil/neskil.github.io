@@ -9523,7 +9523,7 @@
                the drop, its underside a unit and a bit over the ball. The
                lowest straight shot that carries the drop is twice as high
                there, and a ball that rolls goes over the edge. */
-            var two = butte(0, 62.5, 5.8, 8.6, 0.4);
+            var two = butte(0, 60.6, 5.8, 10.4, 0.4);
             var safe2 = butte(-13.5, 64, 6, 9, 0.8);
             var home = butte(-4, 87, 8.2, 7.4, 1.2);
             return hoodoo({
@@ -9535,17 +9535,17 @@
                     lay(tee, 0, 0, 2.4, 2.4, 'fairway'),
                     lay(one, 2.5, 37, 3.9, 5.6, 'fairway'),
                     lay(safe1, -11.5, 33, 3.8, 6, 'fairway'),
-                    lay(two, 0, 62.5, 4.2, 6.8, 'fairway'),
+                    lay(two, 0, 61, 4.2, 8.2, 'fairway'),
                     lay(safe2, -13.5, 64, 4.2, 7, 'fairway'),
                     lay(home, -4, 87, 5.4, 4.8, 'green', { wild: 0.05 })
                 ]),
                 fence: { x: -21, z: -7, w: 34, d: 104 },
-                extra: [wall(-5.2, 47.8, 12.8, 4.4, 6.6, { base: 1.8, kind: 'lintel' })],
+                extra: [wall(-5.2, 47.8, 12.8, 4.4, 6.7, { base: 1.7, kind: 'lintel' })],
                 tee: { x: 0, z: 0 }, cup: { x: -4, z: 87.5 },
                 trick: [{ from: { x: 0, z: 0, r: 2 }, shapes: ['draw'], clubs: ['driver'], at: { x: 0, z: 33 },
                     land: { x: 2.5, z: 37, rx: 5.6, rz: 7.4 } },
-                    { from: { x: 2.5, z: 37, r: 8 }, shapes: ['topped'], clubs: ['iron5', 'iron', 'wood3'], at: { x: 0.4, z: 60 },
-                    land: { x: 0, z: 62.5, rx: 5.8, rz: 8.6 }, test: { x: 2.5, z: 37.5 } }]
+                    { from: { x: 2.5, z: 37, r: 8 }, shapes: ['topped'], clubs: ['wood3', 'iron5'], at: { x: 0.4, z: 60 },
+                    land: { x: 0, z: 60.6, rx: 5.8, rz: 10.4 }, test: { x: 2.5, z: 37.5 } }]
             });
         })(),
         (function () {
