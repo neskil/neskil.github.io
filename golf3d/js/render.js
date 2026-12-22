@@ -7596,7 +7596,7 @@
             var stage = !R.fold.on && !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight';
             G3.bag.addressUpdate(dt, stage && !!(aim && aim.show && !world.moving && !world.sunk),
                 G3.realHole(world.hole) ? addressAt() : world.ball, aim ? aim.yaw : 0, R.camera, R.look, stage,
-                DW.footGround(world.hole), world.hole);
+                DW.footGround(world.hole), world.hole, R.fly || R.dive || R.replay ? null : R.lap);
             var open01 = G3.bag.state.open01;
             if (R.fx && open01 > 0.002) front = { k: open01, dim: BACK_DIM, layer: G3.bag.LAYER, lights: passLights };
             /* And the course's own light goes down as the clubs come out.

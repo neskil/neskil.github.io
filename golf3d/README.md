@@ -528,12 +528,30 @@ the camera every few seconds (`GLANCE`, bag.js).
 - **The feet find the ground** (`footing`), measured from the ground under the
   ball because a range mat lifts the picture of it. Where there is none they
   stand on a board.
+- **They have moods** (`ACTS`, golfer.js; `react`, `cheer`, bag.js). The owner:
+  "Does something funny sometimes. Throws the club when you duff or do a bad
+  swing", and "celebrate if he does a good shot as well. Like a long putt or
+  birde or better". `golferFeels` (game.js) judges a shot that stayed out: a
+  duff, a shank, a strike graded bad or a ball lost gets a thrown club, a
+  beating for the turf or a hand over the eyes, and an approach from over 60 m
+  left inside 4 m gets a fist pump. **They answer at the next ball, not the old
+  one**, which the camera leaves inside a second. Left waiting 13 seconds they
+  wave, twirl the club or settle in too much. A hole that is worth a replay is
+  worth a cheer at the cup (`cheerFor`): a pump for a long one, a dance for a
+  birdie, a backflip for an eagle or better, with the victory lap close enough
+  to see it (`LAP.NEAR`) and the score under their feet (`.banner.cheer`).
+- **An act never costs a swing.** The moment the thumb pulls, it is over in a
+  tenth of a second and the club is in their hands, wherever it was thrown. An
+  act is a function from its own clock to a whole figure, blended with the
+  swing's (`mixed`) and brought within their own arms and legs (`fitted`), so a
+  new one is an entry in `ACTS` and a name in a list in bag.js.
 - After the strike they hold the finish and watch the ball until the camera
   reaches them, then are away until the next shot is aimed.
 
 The whole person is one skinned, vertex-coloured Lambert mesh: one draw.
 `shader-tests.html` holds them to life size, both hands on the grip, straight
-arms at address with every club, and limbs that never stretch.
+arms at address with every club, limbs that never stretch, and a thrown club
+back in hand when a swing starts.
 
 ### Swing styles (the touch swing, and three in dev mode)
 

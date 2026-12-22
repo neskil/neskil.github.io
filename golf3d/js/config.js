@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.442.1';
+G3.VERSION = '1.443.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1331,7 +1331,8 @@ G3.CONFIG = {
     HOLE_END: {
         HOLD: 0.38,         // stay on the ball at rest in the cup before the score and victory lap
         SHOW: 3.4,          // the score, then on — long enough for some of the lap (LAP, below)
-        LAST: 0.8           // a little longer before the card opens
+        LAST: 0.8,          // a little longer before the card opens
+        CHEER: 1            // …and when there is a golfer dancing behind it (game.js `cheerFor`)
     },
 
     /* The victory lap (render.js → startLap): from the moment a ball drops
@@ -1358,7 +1359,11 @@ G3.CONFIG = {
         EASE: 0.06,         // what share of the way to its pose is left after a second (the follow lag)
         PROBE: 0.15,        // seconds between looks for something standing between it and the cup…
         PULL_IN: 6,         // …how fast it comes in in front of one…
-        PULL_OUT: 1.2       // …and how slowly it goes back out once it is past
+        PULL_OUT: 1.2,      // …and how slowly it goes back out once it is past
+        /* Round a golfer cheering at the cup (bag.js `cheer`), which from the
+           circle above is a speck: the same lap at their own size. */
+        NEAR: { RISE: 1.2, SPIN: 0.16, RAD: 1.15, UP: 0.31, LOOK_UP: 0.12, CLEAR: 0.12,
+                ASIDE: 0.09 }   // …looking between them and the flag
     },
 
     /* Down the cup, between two worlds of the tour (render.js → startDive,
