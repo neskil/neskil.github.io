@@ -37,7 +37,8 @@ point at them.
   being an actual challenge. So rather than create new ones, update existing
   for a while."** Until the owner lifts it: no new courses, holes, forge
   batches or World Tour holes — except real holes on Home Turf, which the
-  owner asked for (README → "Home Turf", PLAN.md §0b). A round with no named task takes the top open
+  owner asked for (README → "Home Turf", PLAN.md §0b), and Hoodoo Bend, the
+  one trick-shot course they asked for (v1.439.0, README → "Hoodoo Bend"). A round with no named task takes the top open
   row of RATINGS.md's polish queue and reworks that hole the way Burnside was
   (below, "The worked example"), or the next item of PLAN.md §0a. A rework
   that does not change what the player has to *decide* is not a rework — the
