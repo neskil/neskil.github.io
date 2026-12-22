@@ -5386,7 +5386,7 @@
         // What the golfer is up to (`actUpdate`): the act, the shot they have yet
         // to answer, the cheer for a ball holed, the last act out of each list,
         // and the hole they last struck one on.
-        act: null, owed: null, cheer: null, told: { BAD: null, GOOD: null, IDLE: null }, struck: null,
+        act: null, owed: null, cheer: null, told: { BAD: null, GOOD: null, IDLE: null, HERE: null }, came: { hole: null, at: v3(0, 0, 0) }, struck: null,
         dice: Math.random,
         idle: 0, seen: 0, hole: null
     };
@@ -5402,8 +5402,10 @@
        comes on and goes off over IN and OUT, and the moment a swing starts
        it is over (CUT): the club is what the player swings. */
     var ACT = { BAD: { fling: 25, slam: 20, facepalm: 17, tantrum: 14, dizzy: 11, topple: 8, boom: 5 },
-                GOOD: { pump: 1 }, IDLE: { hello: 30, twirl: 30, wiggle: 25, dizzy: 8, topple: 7 },
+                GOOD: { pump: 1 }, HERE: { rise: 1, drop: 1, portal: 1, twist: 1, dust: 1, beam: 1 }, IDLE: { hello: 30, twirl: 30, wiggle: 25, dizzy: 8, topple: 7 },
                 AFTER: 0.45, EVERY: 13, SETTLED: 2.5, IN: 0.25, OUT: 0.45, CUT: 0.10 };
+    // Asked for less movement, they are simply there.
+    var STILL = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var _held = { pos: null, quat: null }, _stance = null;
     var _cam = new THREE.Vector3();
 
@@ -5505,6 +5507,7 @@
         // puts the club back where it was — so no turn at all is the club at
         // address.
         AD.sh.position.copy(made.pivot);
+        AD.sh.scale.setScalar(1);
         AD.slot.position.copy(made.pivot).negate();
         AD.key = key;
         AD.id = id;
@@ -5587,6 +5590,7 @@
         var on = !!B.selected && !AD.away && (!!stage || !AD.manned) && (AD.mode === 'through' || !!show);
         AD.root.visible = on;
         if (!on) { AD.seen = 0; AD.act = null; return; }
+        if (!AD.seen && AD.manned) arriving(ball, hole);
         AD.seen += dt;
         // The club that struck the ball stays in hand till the ball stops.
         var made = addressTake(AD.manned && AD.mode === 'through' && AD.id ? AD.id : B.selected);
@@ -5644,6 +5648,7 @@
         G3.golfer.pose(AD.man, _stance, _held);
         AD.sh.position.copy(_held.pos).multiplyScalar(S);
         AD.sh.quaternion.copy(_held.quat);
+        AD.sh.scale.setScalar(Math.max(0.001, AD.man.wield));
     }
 
     // The ground at a point of the golfer's frame, in it: where a thrown club lands.
@@ -5663,7 +5668,17 @@
         for (name in list) if (name !== last) { got = name; if ((at -= list[name]) < 0) break; }
         return (AD.told[how] = got || last);
     }
-    function startAct(name) { AD.act = { name: name, t: 0, w: 0 }; AD.idle = 0; }
+    function startAct(name, w) { AD.act = { name: name, t: 0, w: w || 0, v: AD.dice() }; AD.idle = 0; }
+    /* They come to a ball instead of being there all at once, one way or
+       another (golfer.js ACTS, the arrivals). Once for each time it lies
+       somewhere new: a look at the map and back is not another. */
+    function arriving(ball, hole) {
+        var c = AD.came;
+        if (AD.mode !== 'rest' || (c.hole === hole && c.at.distanceToSquared(ball) < 0.01)) return;
+        c.hole = hole; c.at.copy(ball);
+        AD.man.tread = null;
+        if (!STILL) startAct(drawn('HERE'), 1);
+    }
     function actUpdate(dt) {
         var a = AD.act;
         if (!a) {
@@ -5742,6 +5757,7 @@
             AD.away = 0;
             AD.act = AD.owed = null;
             AD.struck = AD.hole;
+            AD.came.hole = null;
         },
         // Through the air and not the ball, which is still there: they answer for it at once.
         whiff: function (frac) {

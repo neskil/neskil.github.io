@@ -571,13 +571,25 @@ the camera every few seconds (`GLANCE`, bag.js).
   and an approach from over 60 m left inside 4 m gets a fist pump. **They answer
   at the next ball, not the old one**, which the camera leaves inside a second.
   Left waiting 13 seconds they find something to do.
+- **They come to the ball** (`arriving`, bag.js; the last six of `ACTS`): "some
+  cool subtle warp mechanics for the dude instead of him just popping up? Quick
+  animation with some variance". Up out of the turf club first, out of the sky,
+  through a ring of sparks, wrung out of thin air, blown together out of dust or
+  down a beam of light: one of the six at each place the ball comes to lie, never
+  the same twice running, never for a look at the map and back, and never for a
+  player whose machine asks for reduced motion. A swing cuts one short like any
+  other act. What an arrival looks like is its `warp`: a few numbers for the
+  golfer's own shader (`WARP_VS`, `WARP_FS`), which leaves out what has not come
+  yet, and for `effects`, a second mesh on the same bones and in the same
+  material, hidden the rest of the time. **So one more needs no new program, no
+  texture and no light**, and `shader-tests.html` counts the programs.
 - **Which one is drawn at random** (`ACT` in bag.js, a weight for each, never
   the same twice running). "He can also do weird stuff ... like falling over. Or
   exploding", then "just do random stuff, have 5 or more animations", the rarest
   with a lower chance. Throwing the club is the commonest; going off with a bang
   the rarest, about one in twenty. That one is `bang` (golfer.js): the bones are
   thrown about in groups after the pose is made, and the smoke and the flash are
-  shapes in the golfer's own mesh, on two bones of no size the rest of the time.
+  shapes in `effects`, on two bones of no size the rest of the time.
 - **They celebrate where they stand**, the owner's words for it, which is where
   the shot was played from and not beside the cup. A hole that is worth a replay
   is worth a cheer (`cheerFor`): a pump for a long one, a dance for a birdie, a
@@ -612,7 +624,8 @@ the camera every few seconds (`GLANCE`, bag.js).
   The shirt's hem ends above the thighs on purpose: any lower and a bent knee
   brings them through the front of it, which looks like a leotard.
 
-The whole person is one skinned, vertex-coloured mesh: one draw.
+The whole person is one skinned, vertex-coloured mesh: one draw, and a second
+for the second or so that an arrival or a bang lasts.
 `shader-tests.html` holds them to life size, both hands on the grip, straight
 arms at address with every club, limbs that never stretch, clothes that stay
 put, feet that step and do not slide, and a thrown club back in hand when a
