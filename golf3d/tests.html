@@ -5175,11 +5175,23 @@
             (function () {
                 var four = read(gesture(0.3, 0.3, 0, -Math.tan(4 * Math.PI / 180) * 200), 'off');
                 var one = read(gesture(0.3, 0.3, 0, -Math.tan(1 * Math.PI / 180) * 200), 'off');
-                assert('a 4° lean inside the band starts on line but draws, and is not perfect',
-                    four.line === 0 && four.off === 0 && four.curve < 0 && four.lean < 0 && !four.perfect &&
+                assert('a 4° lean inside the band is a small pull that draws, and is not perfect',
+                    four.line === 0 && four.off < 0 && four.off >= -S.LEAN.START && four.curve < 0 && four.lean < 0 && !four.perfect &&
                     /slight draw/.test(SW.swipeReport(four)[0].says), four.curve.toFixed(3));
                 assert('…a gentle bend, never more than LEAN.CURVE',
                     Math.abs(four.curve) <= S.LEAN.CURVE + 1e-9);
+                // The owner's: 3° right at 104%, which said "Starts straight" and Great.
+                var his = SW.swipeRead(gesture(0.27, 0.11, 0, Math.tan(3 * Math.PI / 180) * 200), { over: 0.13, frac: 1.04, feel: 'normal', timing: 'tempo' });
+                var hw = SW.grade(SW.swipeGate(his));
+                assert('3° right at 104% is a small push, and Good rather than Great',
+                    his.off > 0.1 && his.flight.side === 1 && hw.word === 'Good', JSON.stringify([his.off, his.curve, hw.word]));
+                var was = 0, back = false;
+                for (var d = 0; d <= 25; d += 0.25) {
+                    var o = read(gesture(0.3, 0.3, 0, Math.tan(d * Math.PI / 180) * 200), 'off').off;
+                    if (o < was - 1e-9) back = true;
+                    was = o;
+                }
+                assert('the more it leans the more it is pushed, all the way out', !back && was === 1);
                 assert('a 1° swipe is still dead straight and perfect', one.curve === 0 && one.perfect);
                 var four130 = SW.swipeRead(gesture(0.3, 0.3, 0, -Math.tan(1.5 * Math.PI / 180) * 200), { over: 1, feel: 'normal', timing: 'off' });
                 assert('…but at 130% even 1.5° bends: the straight window is narrower there',
@@ -8342,7 +8354,7 @@
                in price inside a tier and never undercutting the tier below. */
             var tierFaults = [];
             [['balls', G3.BALLS], ['clubs', G3.CLUB_FINISHES], ['bags', G3.BAG_SKINS], ['celebrations', G3.CELEBRATIONS], ['trails', G3.TRAILS], ['outfits', G3.OUTFITS]].forEach(function (sh) {
-                var list = sh[1].filter(function (b) { return !b.secret; }), top = 0;
+                var list = sh[1].filter(function (b) { return !b.secret && !b.retired; }), top = 0;
                 list.forEach(function (b, k) {
                     var prev = list[k - 1];
                     if (!(b.tier >= 1 && b.tier <= G3.SHOP_TIERS.length)) tierFaults.push(b.id + ' has no tier');
@@ -8387,7 +8399,7 @@
                secret does not. */
             var SKIP = G3.SHOP_TIER_SKIP;
             var range = balls.filter(function (b) { return b.tier === 1; });
-            var club2 = balls.filter(function (b) { return b.tier === 2; })[0];
+            var club2 = balls.filter(function (b) { return b.tier === 2 && !b.retired; })[0];
             var shut = S.buyBall(sv, club2.id, opts), ts0 = S.tierStatus(sv, club2.id, opts);
             assert('a fresh save is refused a Clubhouse ball for its tier, and told how far off it is',
                 SKIP === 3 && range.length - 1 > SKIP &&
@@ -8409,11 +8421,12 @@
             var ladder = S.tierLadder(opened.save, 'ball');
             assert('the shop\'s ladder agrees: Range part owned, Clubhouse open with one, Pro shut and how far off',
                 ladder.length === 5 && ladder[0].owned === 1 + openedAt && ladder[1].open && ladder[1].owned === 1 &&
-                !ladder[2].open && ladder[2].left === range.length + ladder[1].total - SKIP - ladder[0].owned - 1 &&
+                !ladder[2].open && ladder[2].left === range.length +
+                    balls.filter(function (b) { return b.tier === 2 && !b.extra && !b.retired; }).length - SKIP - ladder[0].owned - 1 &&
                 ladder[4].name === 'Legend', JSON.stringify(ladder.slice(0, 3)));
             /* The skips are spent once, over every tier below: three passed
                over in Range and Clubhouse open Pro, a fourth does not. */
-            var low = balls.filter(function (b) { return b.tier < 3 && b.cost > 0; });
+            var low = balls.filter(function (b) { return b.tier < 3 && b.cost > 0 && !b.extra && !b.retired; });
             var proId = balls.filter(function (b) { return b.tier === 3; })[0].id;
             var allBut = function (n) {
                 var v = S.emptySave();
@@ -8422,6 +8435,34 @@
             };
             assert('skipping three of the lower balls still opens Pro; skipping four does not',
                 !S.tierStatus(allBut(SKIP), proId, opts).locked && S.tierStatus(allBut(SKIP + 1), proId, opts).locked);
+            /* What a shelf stocks may change without shutting a tier on
+               anybody: an extra or a retired ball that is owned stands in for
+               one passed over, and one that is not is never asked for. */
+            var egg2 = S.unlockBallFree(allBut(SKIP + 1), 'fried-egg').save, old2 = S.unlockBallFree(allBut(SKIP + 1), 'coral-matte').save;
+            assert('an extra or a retired ball counts towards the tiers above if owned, and is never one of those asked for',
+                G3.ballById('fried-egg').extra && G3.ballById('coral-matte').retired &&
+                !S.tierStatus(egg2, proId, opts).locked && !S.tierStatus(old2, proId, opts).locked);
+            var gone = S.buyBall(ballsUpTo(sv, 3), 'tour-divide', opts), kept = S.emptySave();
+            kept.balls.push('tour-divide');
+            assert('a retired ball cannot be bought and is off the shelf, except for whoever owns it, who can still play it',
+                !gone.ok && gone.reason === 'retired' && !S.stocked(sv, G3.ballById('tour-divide')) &&
+                S.stocked(kept, G3.ballById('tour-divide')) && S.equipBall(kept, 'tour-divide').ok);
+            /* Prices move; what somebody owns does not get dearer. A save from
+               before `paid` is charged the old price (balls.js → WAS), and
+               never more than today's. */
+            var before = S.emptySave();
+            before.balls.push('black-hole', 'optic-yellow');
+            var dearer = S.emptySave();
+            dearer.balls.push('black-hole');
+            dearer.paid['black-hole'] = 25;
+            assert('a price rise takes no stars back from an owner, and a price cut is a refund',
+                G3.SHOP_WAS['black-hole'] === 18 && G3.ballById('black-hole').cost > 25 &&
+                G3.SHOP_WAS['optic-yellow'] === 2 && G3.ballById('optic-yellow').cost === 1 &&
+                S.spentStars(before) === 18 + 1 && S.spentStars(dearer) === 25, S.spentStars(before) + ', ' + S.spentStars(dearer));
+            var paidFor = S.buyBall(sv, 'tennis', opts).save;
+            S.save(paidFor);
+            assert('a purchase writes down what it cost, and the save keeps it',
+                paidFor.paid.tennis === G3.ballById('tennis').cost && S.load().paid.tennis === paidFor.paid.tennis && !sv.paid.tennis);
             var lowAll = allBut(0);
             assert('the tiers are per shelf: every Range and Clubhouse ball opens no Pro club finish',
                 S.tierStatus(lowAll, 'club-damascus', opts).locked && S.buyBall(lowAll, 'club-damascus', opts).reason === 'tier');
@@ -8627,11 +8668,11 @@
                trail? … Standard is the white line"): the fifth shelf, the
                same wallet, its own slot, and its looks in trails.js. */
             var trls = G3.TRAILS || [];
-            var allCost = (G3.SHOP_ITEMS || []).reduce(function (t, b) { return t + b.cost; }, 0);
-            assert('trails exist, ship with the White Line free, and everything on all six shelves fits inside earnable stars',
+            var allCost = (G3.SHOP_ITEMS || []).reduce(function (t, b) { return t + (b.retired ? 0 : b.cost); }, 0);
+            assert('trails exist, ship with the White Line free, and everything on all six shelves costs between 60% and 80% of the stars there are',
                 trls.length >= 6 && trls[0].id === 'trail-classic' && trls[0].cost === 0 &&
                 trls.every(function (t) { return t.kind === 'trail' && S.slotOf(t) === 'trail'; }) &&
-                allCost <= maxStars, allCost + ' / ' + maxStars);
+                allCost >= maxStars * 0.6 && allCost <= maxStars * 0.8, allCost + ' / ' + maxStars);
             assert('every trail has a look in trails.js, and the top one is behind an achievement',
                 !!G3.trails && trls.every(function (t) { return G3.trails.ids.indexOf(t.id) >= 0; }) &&
                 trls.filter(function (t) { return t.tier === 5 && t.lock && G3.SHOP_LOCKS[t.lock]; }).length >= 1);
