@@ -7861,6 +7861,9 @@
             F.noteKey(wk, { score: 7, verdict: 'keep', note: 'new gate' });
             assert('…and a new score stands, with the old one kept beside it',
                 F.noteAt(wk).score === 7 && !waiting(wk) && F.noteAt(wk).was[0].score === 3 && F.noteAt(wk).was[0].note === 'old gate');
+            assert('one draw can use its snapshot while the next sees the new score',
+                F.staleAt(wk, all0) === all0[wk] && !F.noteAt(wk, all0) &&
+                F.toReview(all0).some(function (e) { return e.key === wk; }) && !waiting(wk));
             // Play stats: kept per map under the notes' key, folded into the export.
             var keptLog = null;
             try { keptLog = localStorage.getItem('loftLinks.playLog'); } catch (e) { /* none */ }

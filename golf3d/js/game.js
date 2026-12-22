@@ -702,12 +702,12 @@
        is most of a hole. A finger the phone never said was lifted counts for
        at most a few seconds after its last move, so a lost release cannot
        hold a build for ever. */
-    var heldDown = 0, heldAt = 0;
+    var heldDown = 0, lastPointerAt = 0;
     function noteHeld(e) {
         if (e.type === 'pointerdown') heldDown++;
         else if (e.type === 'pointerup' || e.type === 'pointercancel') heldDown = Math.max(0, heldDown - 1);
         if (!e.buttons && e.type !== 'pointerdown') heldDown = 0;
-        heldAt = performance.now();
+        lastPointerAt = performance.now();
     }
     function buildHeld(now) {
         if (!state) return false;
@@ -719,7 +719,7 @@
            while the caddie stands at the ball or the hole is held after the
            sink, which is most of a demo hole. */
         if (demo) return R.flying() || state.phase === 'rolling';
-        if (heldDown > 0 && now - heldAt < 4000) return true;
+        if (heldDown > 0 && now - lastPointerAt < 4000) return true;
         if (gate || arc || needle) return true;
         return state.phase === 'rolling' || state.phase === 'penalty';
     }
@@ -8424,9 +8424,10 @@
         $('dev-label').textContent = dev ? 'Dev menu' : 'Dev mode';
         var sub = dev ? 'v' + (G3.VERSION || '?') : '';
         if (dev && G3.forge) {
-            var L = G3.forge.maps(), done = L.filter(function (w) { return G3.forge.noteFor(w.id); }).length, u = G3.forge.unsent().length;
+            var F = G3.forge, all = F.notes(), L = F.maps();
+            var done = L.filter(function (w) { return F.noteFor(w.id, all); }).length, u = F.unsent(all).length;
             sub += (L.length ? ' \u00B7 batch ' + G3.forge.DATA.batch + ' ' + done + '/' + L.length : '') + (u ? ' \u00B7 ' + u + ' to send' : '');
-            var tr = G3.forge.toReview().length;
+            var tr = F.toReview(all).length;
             if (tr) sub += ' \u00B7 ' + tr + ' to review';
         }
         $('dev-sub').textContent = sub;
@@ -8554,9 +8555,9 @@
     function drawMaps() {
         var F = G3.forge, save = state && state.save, all = F.notes(), host = $('maps-list');
         var here = playKeyHere(), log = F.playLog();
-        var rows = F.catalogue().map(function (e) { 
+        var rows = F.catalogue().map(function (e) {
             // `was`: a score from before the hole was reworked (forge.js → REWORKED). It is kept, and does not count.
-            var was = F.staleAt(e.key), rw = F.reworkOf(e.key);
+            var was = F.staleAt(e.key, all), rw = F.reworkOf(e.key);
             return { e: e, s: F.stats(e.key, save, log), n: was ? null : all[e.key] || null, was: was, rework: rw };
         });
         var played = rows.filter(function (r) { return r.s.plays > 0; });
@@ -8586,12 +8587,12 @@
         $('maps-sub').textContent = played.length + ' of ' + rows.length + ' maps played \u00B7 ' + holes + ' holes finished \u00B7 ' +
             under + ' beaten under par \u00B7 ' + counts.rated + ' rated, ' + counts.unsent + ' not sent yet';
         // The batch: play the next one without a verdict, or rate the hole being played.
-        var Lf = F.maps(), nx = F.nextUnrated(), tgt = rateTarget();
+        var Lf = F.maps(), nx = F.nextUnrated(all), tgt = rateTarget();
         $('forge-play').hidden = !Lf.length;
         $('forge-play').disabled = nx < 0;
         $('forge-play').textContent = nx < 0 ? 'Batch ' + F.DATA.batch + ' all rated' : 'Play next unrated (' + (nx + 1) + ' of ' + Lf.length + ')';
         $('forge-rate-now').hidden = !tgt;
-        if (tgt) $('forge-rate-now').textContent = (F.noteAt(tgt.key) ? 'Re-rate' : 'Rate') + ' this hole';
+        if (tgt) $('forge-rate-now').textContent = (F.noteAt(tgt.key, all) ? 'Re-rate' : 'Rate') + ' this hole';
         // The reworked holes still waiting for a score, in the list's order: the next one after the hole being played.
         var at = -1;
         review.forEach(function (r, i) { if (r.e.key === here) at = i; });
@@ -8604,7 +8605,8 @@
         var ra = F.rateAll();
         $('forge-all').classList.toggle('on', ra);
         $('forge-all').setAttribute('aria-pressed', ra ? 'true' : 'false');
-        $('forge-all-n').textContent = F.released().length ? F.released().length + ' rated so far' : 'none rated yet';
+        var rated = F.released(all).length;
+        $('forge-all-n').textContent = rated ? rated + ' rated so far' : 'none rated yet';
         host.innerHTML = '';
         if (!list.length) {
             var none = document.createElement('li');
@@ -9686,6 +9688,39 @@
         return host.firstChild;
     }
 
+    function cardCanvas(o) {
+        var canvas = document.createElement('canvas');
+        canvas.className = 'cc-map';
+        if (o.real) {
+            canvas.dataset.flag = o.key;
+            return canvas;
+        }
+        canvas.dataset.course = o.key;
+        canvas.dataset.hole = '0';
+        return canvas;
+    }
+
+    // Only the grid uses baked first-hole plans. A card must not build six
+    // holes just to draw one. Its detail page still uses the live minimap.
+    function cardPicture(o) {
+        if (o.real || o.group !== 'long') return cardCanvas(o);
+        var img = document.createElement('img');
+        img.className = 'cc-map';
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.onerror = function () {
+            // A missing preview (including a newly authored course) can
+            // still draw its original plan when it reaches the viewport.
+            if (!img.isConnected) return;
+            var canvas = cardCanvas(o);
+            img.replaceWith(canvas);
+            planWhenSeen(canvas);
+        };
+        img.src = 'assets/course-cards/' + o.key + '.webp?v=' + G3.VERSION;
+        return img;
+    }
+
     /* One card of the grid: the plan of its first hole over its own sky, a
        tag in its kind's colour, its name and three pips. Pressing it opens
        its page. A real course shows its flag instead of a plan, because a
@@ -9700,11 +9735,11 @@
         el.title = o.blurb;
         el.innerHTML =
             '<span class="world-sky" style="background:linear-gradient(' + hexOf(o.th.sky[0]) + ',' + hexOf(o.th.sky[1]) + ')">' +
-            '<canvas class="cc-map" ' + (o.real ? 'data-flag="' + o.key + '"' : 'data-course="' + o.key + '" data-hole="0"') + '></canvas>' +
             '<span class="world-tag">' + o.tag + '</span>' + (o.quality ? qualityChip(o.quality) : '') + '</span>' +
             '<span class="world-text"><span class="world-name">' + o.name + '</span>' +
             '<span class="world-meta">' + (o.holes === 1 ? 'Par ' + o.par : o.holes + ' holes') +
             starPips(o.got, o.max) + '</span></span>';
+        el.querySelector('.world-sky').prepend(cardPicture(o));
         el.addEventListener('click', function () {
             menuPick = o.key;
             drawCourses();
@@ -10409,6 +10444,8 @@
     function drawPlans() {
         if (!G3.minimap) return;
         var gen = ++drawPlansGen;
+        // Discard observations of cards replaced by a tab or page change.
+        if (planEyes) planEyes.disconnect();
         planQueue.length = 0;
         requestAnimationFrame(function () {
             if (gen !== drawPlansGen) return;
@@ -12025,12 +12062,12 @@
        picture while the page is up and the phone's time goes to scrolling.
        It is drawn again when the window changes, because resizing the canvas
        clears it. */
-    var heldAt = '';
+    var heldCanvasSize = '';
     function behindRealMap() {
-        if (!menuReal || menuTaking || !loaderGone || !$('menu').classList.contains('show')) { heldAt = ''; return false; }
+        if (!menuReal || menuTaking || !loaderGone || !$('menu').classList.contains('show')) { heldCanvasSize = ''; return false; }
         var at = [canvas.clientWidth, canvas.clientHeight, canvas.width, canvas.height].join();
-        if (heldAt === at) return true;
-        heldAt = at;
+        if (heldCanvasSize === at) return true;
+        heldCanvasSize = at;
         return false;
     }
 
@@ -13898,7 +13935,7 @@
         });
         window.addEventListener('resize', function () {
             R.resize();
-            heldAt = '';
+            heldCanvasSize = '';
             syncCompact();
             measurePickerBand();
             if (state) drawPowerTicks(state.club);
@@ -14549,10 +14586,9 @@
         raf = requestAnimationFrame(loop);
     }
 
-    /* Warm unbuilt lazy courses in the background during quiet idle moments
-       (between shots, after the first frame is live) so switching courses or
-       scrolling the picker rarely pays a first-access build pause. Never runs
-       while a shot is moving, a flyover is running, or a finger is down. */
+    /* Warm lazy courses between shots. A whole course build can outlast
+       an idle period. Recheck the picker and input when the callback runs,
+       even if the browser dispatched it because its timeout expired. */
     var idlePreloadTimer = 0;
     function pickNextPreload() {
         if (!G3.courseBuilt || !G3.COURSES) return null;
@@ -14586,7 +14622,7 @@
                 idlePreloadTimer = 0;
                 var run = function () {
                     if (!booted || !state) return;
-                    if (buildHeld(performance.now()) || R.flying() || curtain.up ||
+                    if (shown('menu') || buildHeld(performance.now()) || R.flying() || curtain.up ||
                         state.phase !== 'aim' || (G3.backdrop && G3.backdrop.building)) {
                         schedule(2500);
                         return;

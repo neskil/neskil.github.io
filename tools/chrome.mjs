@@ -87,7 +87,7 @@ export async function dumpDom(url, { budgetMs = 60000, timeoutMs = 180000 } = {}
 
 // One page in a browser of its own, driven over Chrome's private pipe.
 // `use(page)` gets { goto, evaluate, on }; the browser is closed when it returns.
-async function withPage(timeoutMs, use) {
+export async function withPage(timeoutMs, use) {
     const browser = spawn(findChrome(), [...BASE_FLAGS, '--remote-debugging-pipe', 'about:blank'],
         { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
     const input = browser.stdio[3], output = browser.stdio[4];

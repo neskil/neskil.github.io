@@ -102,6 +102,11 @@ point at them.
 
 ### During development
 
+When editing the first hole of a made-up Long course, adding one or
+changing how its minimap looks, run `node golf3d/tools/bake-course-cards.mjs`
+and commit changed previews in `golf3d/assets/course-cards/`. See
+[the picker timings](REFACTOR.md#long-course-pictures).
+
 Always check the holes you changed. Skip unrelated styles for local edits.
 For example, changing Parkland 2 alone needs no Mini run. Run these examples from the repo root.
 

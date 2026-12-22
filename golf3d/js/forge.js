@@ -233,7 +233,9 @@
     }
     // { '<key>': { verdict, fun, difficulty, look, issues[], note, strokes, at } }
     function notes() { return load(NOTES_KEY, {}) || {}; }
-    function noteFor(id) { return notes()[keyOf(id)] || null; }
+    // A list or badge passes one snapshot through its whole draw. Read
+    // storage again on the next draw so edits and ratings stay current.
+    function noteFor(id, all) { return (all || notes())[keyOf(id)] || null; }
     function note(id, n) {
         var all = notes();
         n.at = n.at || new Date().toISOString();
@@ -251,7 +253,7 @@
     var RATE_ALL_KEY = 'loftLinks.rateAll';
     function releasedKey(ref) { return 'released:' + ref.id + ':' + ref.index; }
     // The score that stands: one from before a rework does not (REWORKED).
-    function noteAt(key) { var n = notes()[key]; return n && !stale(key, n) ? n : null; }
+    function noteAt(key, all) { var n = (all || notes())[key]; return n && !stale(key, n) ? n : null; }
     function noteKey(key, n) {
         var all = notes(), old = all[key];
         n.at = n.at || new Date().toISOString();
@@ -282,7 +284,7 @@
         'works:3': ['1.385.0', '2026-12-08T21:20Z', 'No back board: the ace needs a judged weight.'],
         'works:4': ['1.364.0', '2026-12-08T10:28Z', 'A round yard with a turning bar in the front gate, or the path round the side.'],
         'works:5': ['1.376.1', '2026-12-08T18:12Z', 'One path, the jump: short is water, long is sand.'],
-        'clockwork:1': ['1.472.0', '2026-12-22T15:24Z', 'Two turntables turning opposite ways: pick a line and the weight that goes with it.'],
+        'clockwork:1': ['1.472.5', '2026-12-22T15:58Z', 'The two turntables spin faster and the first sits off centre, so allow for drift when aiming.'],
         'clockwork:2': ['1.392.4', '2026-12-09T10:23Z', 'The pin is in sight, with a door either side to be timed.'],
         'clockwork:3': ['1.392.0', '2026-12-09T03:22Z', 'A par three: a sliding gate on the fast side, treads on the slow one.'],
         'clockwork:4': ['1.472.0', '2026-12-22T15:24Z', 'The camera: the cup is in view from the tee, and the seat stays by the ball on the wall and ceiling.'],
@@ -291,7 +293,7 @@
         'parkland:5': ['1.371.0', '2026-12-08T14:40Z', 'Sixteen units longer, with a harder green.'],
         'seaside:3': ['1.372.0', '2026-12-08T15:12Z', 'The slab is now the tower’s own base, with a narrower door.'],
         'seaside:5': ['1.382.0', '2026-12-08T20:21Z', 'A clean hit off the middle of each 45 clears; an off-centre one is wet.'],
-        'hakone:2': ['1.472.0', '2026-12-22T15:24Z', 'Longer, with a bigger table: a false front, the pin on the back shelf and a bunker. The green shows again.'],
+        'hakone:2': ['1.472.5', '2026-12-22T15:58Z', 'The bunker on the larger mesa now sits clear of the green.'],
         'hakone:4': ['1.375.0', '2026-12-08T17:29Z', 'A brook where the drive ran out, a longer hole and a bigger, tiered green.'],
         'dunmore:3': ['1.377.1', '2026-12-08T18:28Z', 'A smoother hill up to a bigger green.'],
         'dunmore:4': ['1.472.0', '2026-12-22T15:24Z', 'The green no longer swallows the ball: shorter grass on every long green.'],
@@ -341,25 +343,27 @@
         if (n.v) return older(n.v, r.v);
         return !older(r.v, '1.472.0') || Date.parse(n.at) < Date.parse(r.at);
     }
-    function staleAt(key) { var n = notes()[key]; return stale(key, n) ? n : null; }
+    function staleAt(key, all) { var n = (all || notes())[key]; return stale(key, n) ? n : null; }
     // Reworked holes with no score since, in the catalogue's order.
-    function toReview() {
-        return catalogue().filter(function (e) { return reworkOf(e.key) && !noteAt(e.key); });
+    function toReview(all) {
+        all = all || notes();
+        return catalogue().filter(function (e) { return reworkOf(e.key) && !noteAt(e.key, all); });
     }
 
     // Ask after every released hole too, not only the forge's (off until switched on).
     // On unless switched off: in dev mode the point is to rate as you play (v1.351.0).
     function rateAll() { return load(RATE_ALL_KEY, true) !== false; }
     function setRateAll(on) { store(RATE_ALL_KEY, !!on); }
-    function released() {
-        var all = notes();
+    function released(all) {
+        all = all || notes();
         return Object.keys(all).filter(function (k) { return k.indexOf('released:') === 0; });
     }
 
     // The first map of the batch with no verdict yet, or -1.
-    function nextUnrated() {
+    function nextUnrated(all) {
+        all = all || notes();
         var L = maps();
-        for (var i = 0; i < L.length; i++) if (!noteFor(L[i].id)) return i;
+        for (var i = 0; i < L.length; i++) if (!noteFor(L[i].id, all)) return i;
         return -1;
     }
 
@@ -491,8 +495,8 @@
        it") ── a note copied out carries `sent`; saving it again (a re-rate)
        writes a fresh note without one, so it is new again. The copy is of
        the new notes only, unless asked for all of them. */
-    function unsent() {
-        var all = notes();
+    function unsent(all) {
+        all = all || notes();
         return Object.keys(all).filter(function (k) { return !all[k].sent; });
     }
     function markSent(keys) {
@@ -540,7 +544,7 @@
         /* Released holes, lowest score first: the order to rework them in
            (the owner: "improve and rework the lowest scoring maps in order").
            Older notes from the fuller form, with no score, go last. */
-        var rel = released().filter(want).sort(function (a, b) {
+        var rel = released(all).filter(want).sort(function (a, b) {
             var x = all[a].score, y = all[b].score;
             x = typeof x === 'number' ? x : 99; y = typeof y === 'number' ? y : 99;
             return x - y || a.localeCompare(b);

@@ -8,8 +8,9 @@ each completed step. Keep completed rows for later sessions.
 **Next up** — Measure how long the next tee takes to become playable on
 a hardware GPU. Include the first six frames after the tee appears so a
 delay moved out of the first frame is still counted. Without a phone,
-profile the remaining long-course pictures on the Long game and Everything
-tabs. Coordinate picker edits before changing `game.js`.
+isolate the remaining long frame when the picker opens. Record the first
+paint separately from scrolling and compare software compositing costs
+with time spent in JavaScript.
 
 ## Prompt for other sessions
 
@@ -29,6 +30,21 @@ your task. Don’t start a second copy of the refactor.
 ```
 
 ## Coordination notes
+
+- **Follow-up to the six reworks** — Two failures in the v1.472.3 CI run
+  are corrected in v1.472.5. See `RATINGS.md` for the review queue.
+  Three Against Two keeps the 3:2 turntables, with enough margin for
+  `render-grass.js → bareInlays` to show both. The straight-putt test and
+  1,400 shots within 0.75° of the pin found no ace. A full-resolution sweep
+  timed out. The coarse sweep found 27 aces in 18,000 shots. Crimson
+  Bridge's shifted bunker passed the pad overlap, seam and height checks.
+  Both passed targeted geometry and bot checks and the final tee and plan
+  views had clean audits. Neither edit changes a first-hole preview.
+
+- **Long game and Everything grids** — `js/game.js → cardPicture` loads
+  [generated previews](#long-course-pictures) for made-up Long courses.
+  Rerun `node golf3d/tools/bake-course-cards.mjs` after changing an opening
+  hole, its theme or the map renderer. Keep live hole plans on the detail page.
 
 - **Startup** — `index.html` keeps the optional live worlds in
   `#world-scripts`. Direct links to ordinary courses can now start without
@@ -77,8 +93,8 @@ your task. Don’t start a second copy of the refactor.
   The Long game and Everything tabs draw a real course's flag on its card
   (`flag.js` → `card`), so they fetch no grounds either. Long game tab with
   the 3D draw stubbed out: 13 files and a worst frame of 4,319 ms before,
-  none and 514 ms after. The rest is the made-up long courses, still built
-  for their plans as they come into view.
+  none and 514 ms after. The made-up long courses still built their plans
+  at that point. See [the later change](#long-course-pictures).
 - **Trip to a real course** — `js/game.js` → `takeCourse`, `shapeTrip` and the
   success branch of `fetchClub`, with `#tee-trip` in `index.html` and
   `style.css`. The load is now three painted steps (fetch the ground, lay out
@@ -149,10 +165,18 @@ current architecture.
   demo launch. Record the demo course and cache state. Investigate
   deferring optional code only where it helps. Keep live worlds enabled by default,
   prewarming for the Tour and the fallback for failed loads.
-- [ ] **Long course pictures.** Measure the worst scroll frame and number
+- [x] **Dev review list.** Reuse one ratings read per draw in the new
+  To review list and its badge. Check that a new score retires an old one
+  on the next draw without losing its history.
+- [x] **Long course pictures.** Measure the worst scroll frame and number
   of courses built while scrolling the Long game and Everything tabs.
   Avoid building an entire course for a card. Check that the same picture
   appears and that selecting the course still builds the playable holes.
+- [x] **Idle builds and input.** Keep the pointer timestamp independent
+  of the real map's resize check. Hold idle course builds while browsing.
+- [ ] **Picker latency.** Account for the remaining worst frame separately
+  from thumbnail generation. Include first paint, font readiness, flag
+  drawing, any remaining live plans, and GPU compositing.
 
 ## 2. Easier course editing
 
@@ -408,3 +432,57 @@ one backdrop module and started building `breakfast-table`. With
 `aim` with stand-in scenery. The demo kept its early downloads. The page
 tests check that the module and its full preload list stay in the template
 behind the import map.
+
+### Dev ratings after the v1.472.3 update
+
+`js/game.js` passes one `forge.notes()` result through each `drawMaps` and
+`syncForgeChip`. Keep the snapshot local to the draw. The standalone calls
+in `js/forge.js` still read current ratings. The test in `tests.html` checks
+an old snapshot alongside a fresh score.
+
+At 390 × 844 in Chromium with the game loop stopped and 200 synthetic
+ratings across a 402-entry catalogue, opening Dev read the ratings 468
+times before and twice after (badge and list). Clicking To review again
+read them 410 times before and once after. Four synchronous redraws took
+36.6–44.7 ms before and 2.7–4.0 ms after. Both lists had 47 entries and
+offered The Gateway next. Re-rating a stale hole removed it from a fresh
+list while the earlier snapshot still showed it.
+
+### Long course pictures
+
+Against v1.472.3 with the review fix, Chromium at 390 × 844, fresh context
+per tab, local server and external requests blocked. Stopped boot at
+`warmPrograms`, hid the loader and opened the actual picker over Seaside.
+Scrolled 120 CSS pixels per animation frame plus 36 settling frames.
+One pass each. These timings exclude the game loop and idle preload.
+
+| Tab | Long courses built | Slowest Long plan call | Whole pass | Worst frame |
+| --- | ---: | ---: | ---: | ---: |
+| Long game | 11 → 0 | 358 ms → none | 6,312 → 4,439 ms | 1,502 → 1,377 ms |
+| Everything | 11 → 0 | 361 ms → none | 8,265 → 6,761 ms | 1,378 → 1,434 ms |
+
+No preview requests before opening the picker. All 11 pictures loaded on
+both tabs. The worst frame remains unexplained, and Everything still draws
+other plans (Curio Hall took 153 ms). Opening Hakone built only Hakone,
+showed six holes and started hole two in aim. Blocking Ashdown's image
+drew the original canvas on demand. Real clubs keep their flags.
+
+Inspected the phone grid, then increased the tee and flag markers for
+the 2× images and checked all 11 at half size. The final WebPs total
+130,852 bytes. `node golf3d/tools/bake-course-cards.mjs --check` reproduced
+them in the same Chromium build. Changing the opening hole requires
+regenerating its card. The first full build now falls on selecting that
+course if it has not already been built.
+
+### Idle builds and input
+
+In `js/game.js`, two function-scoped declarations of `heldAt` shared one
+variable. The normal frame path cleared the timestamp after a pointer
+press, and the real map wrote a canvas size into it. A focused check on
+the actual functions with a simulated clock reproduced a lost hold after
+one frame at nine seconds. The pointer now owns `lastPointerAt` and the
+map owns `heldCanvasSize`. The check passed across frames, a resize and
+the four-second lost-release timeout. `startIdlePreload` also checks the
+picker when the idle callback runs. A queued build stayed paused with the
+picker showing and with a pointer down, then resumed on pointer cancel.
+This guard covers speculative builds. Choosing a course still starts it.
