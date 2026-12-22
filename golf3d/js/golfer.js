@@ -61,7 +61,7 @@
     var ARM_BACK = 2.3, ARM_ON = 2.4, WRIST_BACK = 1.95, WRIST_ON = 2.1,
         TURN_BACK = 1.5, TURN_ON = 1.7, HIPS_BACK = 0.75, HIPS_ON = 1.4;
 
-    var FLATTER = 0.5, STEEPER = 0.4;      // how far the plane goes either way, radians
+    var PLANE = { RISE: 0.20, ROUND: 0.12, TILT: 0.50 };     // what a whole step flat or steep does: metres, metres, radians
     var PUFF_Y = -3;             // where the smoke is modelled, clear of everybody
     var BONES = ['pelvis', 'belly', 'chest', 'head', 'eyeL', 'eyeR'];
     ['lead', 'trail'].forEach(function (n) {
@@ -942,14 +942,16 @@
         // Round the head at either end, rather than through it.
         if (!putt) hold.add(V(back ? -0.05 * ease(u) : 0.10 * ease(on), 0, back ? 0 : -0.03 * ease(on)));
         K.club = Q(o.axis.clone().lerp(plane, putt ? 0 : ease(u * 2) * 0.85).normalize(), arm + wrist);
-        /* A flatter or a steeper swing (o.plane, -1 … +1): the hands and the
-           club turned together about the target line, through the shoulders,
-           as far as the club is away from the ball. Nothing at address, so
+        /* A flatter or a steeper swing (o.plane, -1 … +1). Flat, the hands
+           work low and round behind them and the club lies down across the
+           shoulders; steep, the hands go high and the club stands up. It
+           comes in as the club leaves the ball and is nothing at address, so
            the head still meets the ball. */
         if (o.plane && !putt) {
-            var tilt = Q(X, o.plane * (o.plane < 0 ? FLATTER : STEEPER) * ease(u * 1.6));
-            hold.sub(C0).applyQuaternion(tilt).add(C0);
-            K.club.premultiply(tilt);
+            var way = o.plane * ease(u * 1.6);
+            hold.y += PLANE.RISE * way;
+            hold.z -= PLANE.ROUND * way;
+            K.club.premultiply(Q(X, -PLANE.TILT * way));
         }
         var shaft = o.shaft.clone().applyQuaternion(K.club);
         // Too far for an arm: the hands come in, and the club with them.
