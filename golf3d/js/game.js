@@ -204,6 +204,7 @@
             quest: pendingQuest
         };
         pendingQuest = null;
+        tutorWake();
         // A card each (pass and play, below) — one, on the range and under
         // the demo, whatever the chip says.
         var n = course.isRange || demo ? 1 : playerCount;
@@ -1129,7 +1130,7 @@
     /* The shot itself. `g` is the gate that was just played, or null for a
        swing that never needed one. */
     function strike(g) {
-        if (!demo && !sim) { hintDid('swing'); hints.strokes++; }
+        if (!demo && !sim) { hintDid('swing'); hints.strokes++; tutorPlayedPast(); }
         var b = state.world.ball;
         // What "Again" (shotAgain) needs to strike this shot once more.
         var snap = { x: b.x, y: b.y, z: b.z, strokes: state.strokes, club: state.club.id,
@@ -2258,8 +2259,15 @@
         return !!(window.matchMedia && window.matchMedia('(max-width: 640px), (pointer: coarse)').matches);
     }
 
+    /* A tablet: everything is a size up (the end of style.css, whose test
+       this is), and the stroke card fits in the pad. */
+    function laneBig() {
+        return !!(window.matchMedia && window.matchMedia('(pointer: coarse) and (min-width: 700px) and (min-height: 560px)').matches);
+    }
+
     // The lane's width before the bag has its say; style.css's `.swipe`.
     function laneNatural(stage) {
+        if (laneBig()) return Math.min(stage.width * 0.44, 360);
         return laneSmall() ? Math.min(stage.width * 0.56, 280) : Math.min(stage.width * 0.64, 290);
     }
 
@@ -2323,7 +2331,9 @@
            stands over the top of the bag. A press there that lands on the bag
            is a press on the bag: handed to the canvas, whose own pointer
            capture then brings the rest of the gesture with it. */
-        if (R.pickAt && R.pickAt(ndcX(e), ndcY(e))) { onDown(e); return; }
+        // Not through the stroke card, which on a phone is drawn over the bag.
+        var onCard = $('swing-card').contains(e.target);
+        if (!onCard && R.pickAt && R.pickAt(ndcX(e), ndcY(e))) { onDown(e); return; }
         e.preventDefault();
         e.stopPropagation();
         try { $('swipe').setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -2585,16 +2595,24 @@
        bottom of screen is better"). Measured off the lane, whose child it
        is; a lane put away (the ball in flight) measures nothing, so the
        ResizeObserver on the lane calls this again when it comes back. */
+    var CARD_MAX = 360;
     function placeSwingCard() {
         var card = $('swing-card'), lane = $('swipe');
         if (card.hidden) return;
         lane.classList.add('carded');
         var lr = lane.getBoundingClientRect();
         if (!lr.width) return;
-        if (!laneSmall()) { card.style.left = card.style.right = card.style.bottom = ''; return; }
+        // Not on a tablet, where that was a band across the screen and the bag
+        // for a few short lines (the owner: "don't need to be full width on
+        // large screen").
+        if (!laneSmall() || laneBig()) { card.style.left = card.style.right = card.style.bottom = ''; return; }
+        /* A phone on its side is wide too: there it stops at CARD_MAX, on the
+           pad's side of the screen, and leaves the ball in sight. */
         var st = $('stage').getBoundingClientRect(), M = 10;
-        card.style.left = Math.round(st.left + M - lr.left) + 'px';
-        card.style.right = Math.round(lr.right - (st.right - M)) + 'px';
+        var w = st.width > 600 ? CARD_MAX : st.width - 2 * M;
+        var x = Math.max(st.left + M, Math.min(st.right - M - w, lr.left + lr.width / 2 - w / 2));
+        card.style.left = Math.round(x - lr.left) + 'px';
+        card.style.right = Math.round(lr.right - (x + w)) + 'px';
         card.style.bottom = Math.round(lr.bottom - (st.bottom - M)) + 'px';
     }
 
@@ -2750,7 +2768,21 @@
        After it, the same plate comes back as a swing tip when three swings
        in a row go off line (`noteSwing`): it names the fault the run of them
        shared and offers the demo again. "No more tips" stops them for good
-       (`TIPS_KEY`). */
+       (`TIPS_KEY`).
+
+       **Left alone, it goes away** (the owner, v1.439.0: "if you don't click
+       the tutorial remove it for a while and try again for next round or if
+       the player is idle for a while"). A bubble nobody answers is put away
+       once it has been on screen long enough to read (`tutorReadMs`), or as
+       soon as a shot is played past a step that is not about the swing. The
+       step is kept, and comes back at the next round, or after TUTOR_IDLE
+       with no press or key on an open shot — at most TUTOR_RETRIES times a
+       round, so it does not blink at an empty chair, and never over the help
+       finding the flag. A step done while it is away still counts. */
+    var TUTOR_IDLE = 20000, TUTOR_RETRIES = 2, TUTOR_GLANCE = 1500;
+    var tutorRest = 0;                  // when it was put away; 0 while it is not
+    var tutorShown = 0, tutorSeen = 0;  // ms this line has been up, and the frame last counted
+    var tutorTries = 0;                 // how often idling has brought it back this round
     var TUTOR_STEPS = 5;
     var TUTOR_SWING = 1, TUTOR_GOOD = 2, TUTOR_BAG = 3;
     var tutor = (function () {
@@ -2766,6 +2798,7 @@
         tutor = step;
         tutorYaw = null;
         tutorSaid = '';
+        tutorShown = 0;
         try { localStorage.setItem(C.TUTOR_KEY, String(step)); } catch (e) { /* ignore */ }
         // The first time the swing step comes up, show the swing as well as say it.
         if (step === TUTOR_SWING) tutorDemoDue = true;
@@ -2776,6 +2809,27 @@
         if (tip) { tipClose(); return; }
         tutorSet(tutor === 'done' || tutor >= TUTOR_STEPS - 1 ? 'done' : tutor + 1);
     }
+
+    // Time to notice the bubble and read it through, unhurried.
+    function tutorReadMs(text) { return 8000 + text.length * 60; }
+
+    // Nobody answered: put it away for now. A swing tip is simply over.
+    function tutorAway() {
+        tutorShown = 0;
+        if (tip) { tipClose(); return; }
+        tutorRest = performance.now();
+        stopSwingDemo();
+        syncTutor();
+    }
+
+    // A shot played past a bubble that had been up long enough to see.
+    function tutorPlayedPast() {
+        if ($('coach').hidden || tutorShown < TUTOR_GLANCE) return;
+        if (tip || (tutor !== TUTOR_SWING && tutor !== TUTOR_GOOD)) tutorAway();
+    }
+
+    // A new round, or being asked for, brings it back.
+    function tutorWake() { tutorRest = tutorShown = tutorTries = 0; }
 
     // What a good swing is, said once here and once in How to play.
     var GOOD_SWING = 'A good swing is straight, quick and through: pull down smoothly, then snap back up the ' +
@@ -2816,6 +2870,7 @@
         if (badRun.length >= TIP_RUN && !tip && tipQuiet === 0) {
             tip = tipFor(badRun);
             badRun = [];
+            tutorShown = 0;
             tutorSaid = '';
         }
     }
@@ -2870,9 +2925,11 @@
     var hints = { did: { aim: false, swing: false, zoom: false }, strokes: 0, shows: 0,
                   quiet: performance.now(), up: '' };
     function hintDid(k) { hints.did[k] = true; }
-    function hintPoke() {
+    function hintPoke(e) {
         hints.quiet = performance.now();
         if (hints.up) showHints('');
+        // A press on the flag help's own button has to find it still there.
+        if (find.on && !(e && e.target === $('find-flag'))) findEnd();
     }
     function showHints(which) {
         hints.up = which;
@@ -2931,7 +2988,7 @@
             (coach.hidden || (tutor === 0 && !tip)) && !miniMapOn;
         var want = '';
         if (open && hints.strokes < HINT_STROKES && now - hints.quiet > HINT_WAIT) {
-            if (!hints.did.aim) want += 'aim ';
+            if (!hints.did.aim && !find.on) want += 'aim ';
             if (!hints.did.swing && coach.hidden) want += 'swing';
         }
         want = want.trim();
@@ -2941,6 +2998,96 @@
             hints.shows++;
         }
         showHints(want);
+    }
+
+    /* ── finding the flag ──
+
+       Ten seconds over the ball without a press or a key may be somebody who
+       cannot find the flag, so it makes itself plain (the owner: "after idle
+       and you can't find the flag, show the flag more clearly, shake it a
+       bit and show the marker at the side of the screen"). The flag grows
+       and shakes (render.js → findFlag), and the pin tag turns brass, on
+       every kind of hole; with the flag off the screen the tag waits at the
+       side that is the shorter way round (`syncPinTag`).
+
+       With the flag off the screen or well off the aim, a button beside the
+       tag turns the aim to it, but never onto it: it stops FIND_OFF degrees
+       short ("do so within 5% of the angle so you still have to aim").
+       Then the help stays until a press. A flag that is already in front of
+       the player only gets FIND_BRIEF of shaking, once per wait.
+
+       The same clock as the idle hints (`hints.quiet`), but never counted
+       from before the camera was standing over the ball, or a long shot
+       watched to its end would use the wait up. And the coach comes
+       first: this waits until its bubble is gone, and the coach stays away
+       while `finding()`. */
+    var FIND_WAIT = 10000, FIND_BRIEF = 4000;
+    var FIND_LOST = 8 * Math.PI / 180;      // further off the aim than this and the button is offered
+    var FIND_OFF = [2.5, 5];                // degrees short of the flag the button stops
+    var find = { on: false, since: 0, seen: false, lost: false };
+    function finding() { return find.on; }
+
+    function findEnd() {
+        find.on = find.lost = false;
+        $('find-flag').hidden = true;
+        if (R.findFlag) R.findFlag(false);
+    }
+
+    function findCan() {
+        return !!(state && state.world && state.course && !state.course.isRange) &&
+            !demo && !sim && !auto && !pen && !swipe && !needle && !arc && !miniMapOn && !aimTurn && !(look && look.live) &&
+            R.cam.mode === 'follow' && !state.world.sunk && $('coach').hidden && pinTagSettled() &&
+            !(G3.bag && (G3.bag.isExpanded() || (G3.bag.isInspecting && G3.bag.isInspecting()))) &&
+            !document.querySelector('.modal.show');
+    }
+
+    // How far the aim is off the flag, radians.
+    function flagOff() {
+        var b = state.world.ball, h = state.world.hole;
+        return Math.abs(turnTowards(0, Math.atan2(h.cup.x - b.x, h.cup.z - b.z) - state.aim.yaw, 1));
+    }
+
+    function flagInView(p) {
+        return p.ahead && p.x > 0 && p.x < p.w && p.y > 0 && p.y < p.h;
+    }
+
+    function syncFind(now) {
+        if (!find.on && now - Math.max(hints.quiet, pinTagAt) < FIND_WAIT) { find.seen = false; return; }
+        if (!findCan()) { if (find.on) findEnd(); return; }
+        var p = R.pinScreen && R.pinScreen();
+        if (!p) return;
+        var h = state.world.hole, off = flagOff(), inView = flagInView(p);
+        /* A dogleg's tee is aimed down the fairway on purpose; that is not
+           lost while the flag is on the screen. */
+        var down = h.aim && state.strokes === 0 &&
+            Math.abs(turnTowards(0, Math.atan2(h.aim.x - h.tee.x, h.aim.z - h.tee.z) - state.aim.yaw, 1)) < FIND_LOST;
+        var lost = !inView || (off > FIND_LOST && !down);
+        if (!find.on) {
+            if (find.seen && !lost) return;
+            find.on = true;
+            find.since = now;
+            if (R.findFlag) R.findFlag(true, !reducedMotion());
+        } else if (!lost && now - find.since > FIND_BRIEF) {
+            find.seen = true;
+            findEnd();
+            return;
+        }
+        if (lost !== find.lost) {
+            find.lost = lost;
+            $('find-flag').hidden = !lost;
+            find.w = 0;             // measured again: the text size follows the screen
+        }
+    }
+
+    function turnToFlag() {
+        findEnd();
+        if (!findCan()) return;
+        // Standing round the side of the ball, or locked there, is a flag
+        // the aim alone would not bring back.
+        if (R.cam.lock) toggleLock();
+        if (Math.abs(R.cam.view) > 0.3) setView(0);
+        turnToCup((FIND_OFF[0] + Math.random() * (FIND_OFF[1] - FIND_OFF[0])) * Math.PI / 180);
+        A.tick(0.7);
     }
 
     /* ── the ghost swing ──
@@ -2997,6 +3144,13 @@
         return true;
     }
 
+    // Nothing over the course that would hide the bubble, or that it would talk over.
+    function tutorClear() {
+        var st = $('stage').classList;
+        return !st.contains('picker-open') && !st.contains('replaying') && !document.querySelector('.modal.show') &&
+            !(typeof finding === 'function' && finding());
+    }
+
     function syncTutor() {
         var coach = $('coach'), lane = $('swipe');
         var teaching = tutor !== 'done' || !!tip;
@@ -3009,6 +3163,18 @@
         }
         var on = teaching && state && styleLive() === 'swipe' && styleOpen() &&
             !lane.hidden && swipeBox().w > 0 && !(tutor === TUTOR_SWING && swipe && swipe.through);
+        var now = performance.now();
+        if (tutorRest && !tip) {
+            // The wait is on an open shot: a long flight is not idling.
+            if (!on) tutorRest = now;
+            else if (tutorTries < TUTOR_RETRIES && !swipe && tutorClear() &&
+                now - Math.max(hints.quiet, tutorRest) > TUTOR_IDLE) {
+                tutorTries++;
+                tutorRest = tutorShown = 0;
+                tutorYaw = null;
+            }
+            if (tutorRest) on = false;
+        }
         if (!on) { if (!coach.hidden) bagQuiet(coach); return; }
         // The aim step moves on by itself once the line has turned.
         if (tutor === 0) {
@@ -3017,6 +3183,12 @@
         }
         var lesson = tutor === 'done' ? tip : null;
         var text = lesson ? lesson.text : tutorText();
+        // Only time it can be read counts, and never go in the middle of a swing.
+        if (!coach.hidden && !swipe && tutorClear()) {
+            tutorShown += Math.min(500, now - tutorSeen);
+            if (tutorShown > tutorReadMs(text)) { tutorSeen = now; tutorAway(); return; }
+        }
+        tutorSeen = now;
         var stage = $('stage').getBoundingClientRect(), lr = lane.getBoundingClientRect();
         var sc = $('swing-card'), cardUp = !sc.hidden && !sc.classList.contains('fading');
         // Where the bag will stand is part of the key: the hole's lens and the
@@ -3454,10 +3626,10 @@
         var frac = state.aim.power / state.club.power;
         state.club = club;
         state.aim.power = Math.min(maxPower(club), frac * club.power);
-        /* Only a change made while the bag step is on screen: after a drive
+        /* Only a change the player made with the bag step up, or put away: after a drive
            the game picks again by itself (`nextClub`, syncLie), and that is
            not the player finding the bag. */
-        if (!auto && tutor === TUTOR_BAG && !$('coach').hidden) tutorSet(TUTOR_BAG + 1);
+        if (!auto && tutor === TUTOR_BAG && (!$('coach').hidden || (tutorRest && styleOpen()))) tutorSet(TUTOR_BAG + 1);
         syncClubs();
         syncPower();
         if (R.cam && R.cam.dist !== undefined) setZoom(R.cam.dist);   // the putter's nearer zoom ends with it
@@ -4130,10 +4302,15 @@
         if (step > 1e-5) state.aim.yaw += (diff >= 0 ? step : -step);
     }
 
-    function turnToCup() {
+    // `short` is how far from the flag to stop, on the side the aim came from.
+    function turnToCup(short) {
         var b = state.world.ball, cup = state.world.hole.cup;
         if (Math.hypot(cup.x - b.x, cup.z - b.z) < 1e-3) return;
         var to = turnTowards(state.aim.yaw, Math.atan2(cup.x - b.x, cup.z - b.z), 1);
+        if (short) {
+            var gap = to - state.aim.yaw;
+            to = Math.abs(gap) <= short ? state.aim.yaw : to - (gap > 0 ? short : -short);
+        }
         if (pitchSet === null || R.cam.pitch !== pitchSet) pitchWant = R.cam.pitch;
         var tilt = R.fitPitch ? R.fitPitch(state.world.hole, b, to, pitchWant) : R.cam.pitch;
         /* Under the camera director the way round is already planned, and most
@@ -5441,12 +5618,12 @@
        player turns the aim — the camera swinging round with it is not a
        transition — and closes the moment the stroke is struck, the flyover
        or a dive starts, or the portal shuts. */
-    var pinTag = null, pinTagOn = false, pinTagReady = false;
+    var pinTag = null, pinTagOn = false, pinTagReady = false, pinTagAt = 0;
     function pinTagSettled() {
         var calm = state.phase === 'aim' && !state.world.moving && !R.flying() && !R.diving() &&
             !R.wipe() && !(R.replaying && R.replaying()) && !document.body.classList.contains('portal-shut');
         if (!calm) pinTagReady = false;
-        else if (!pinTagReady && !(aimTurn && aimTurn.orbit) && R.camSettled && R.camSettled()) pinTagReady = true;
+        else if (!pinTagReady && !(aimTurn && aimTurn.orbit) && R.camSettled && R.camSettled()) { pinTagReady = true; pinTagAt = performance.now(); }
         return pinTagReady;
     }
     function sculptedHole(h) {
@@ -5458,14 +5635,19 @@
             text: null, riseText: null, real: null, w: 0, h: 0, tx: null, ty: null, turn: null, lx: null, ly: null, lh: null, leadOn: false };
         if (!pinTag.el) return;
         var hole = state && state.course && !state.course.isRange && state.course.holes[state.holeIndex];
-        var p = hole && (sculptedHole(hole) || G3.longHole(hole)) && !state.world.sunk && pinTagSettled() && R.pinScreen ? R.pinScreen() : null;
+        var p = hole && (find.on || sculptedHole(hole) || G3.longHole(hole)) && !state.world.sunk && pinTagSettled() && R.pinScreen ? R.pinScreen() : null;
         var real = !!hole && G3.realHole(hole);
         // Close to it, on a real course, the flag is big enough to read and
         // the tag hangs over it with its thread; elsewhere it gets out of the way.
-        var show = !!p && !(!real && p.ahead && p.dist < 14 && p.x > 0 && p.x < p.w && p.y > 0 && p.y < p.h);
+        var show = !!p && !(!real && !find.on && p.ahead && p.dist < 14 && p.x > 0 && p.x < p.w && p.y > 0 && p.y < p.h);
         var justShown = show && !pinTagOn;
         if (show !== pinTagOn) { pinTagOn = show; pinTag.el.hidden = !show; }
         if (!show) { pinLead(false); return; }
+        if (find.on !== pinTag.finding) {
+            pinTag.finding = find.on;
+            pinTag.el.classList.toggle('finding', find.on);
+            pinTag.w = 0;
+        }
         if (real !== pinTag.real) { pinTag.real = real; pinTag.el.classList.toggle('real', real); }
         var b = state.world.ball, run = Math.hypot(hole.cup.x - b.x, hole.cup.z - b.z), text, riseText = '';
         if (real) {
@@ -5506,6 +5688,22 @@
         var tx = p.x - tw / 2, ty = p.y - th - 20;
         var cx = Math.max(m, Math.min(p.w - tw - m, tx)), cy = Math.max(m + 84, Math.min(p.h - th - m - 120, ty));
         if (!p.ahead) cy = p.h - th - m - 120;
+        var side = '';
+        if (find.on) {
+            /* Off the screen: at the side that is the shorter turn, under the
+               pills and over the swing pad, with its point outwards. */
+            if (!p.ahead || p.x < 0 || p.x > p.w) {
+                side = p.x < p.w / 2 ? 'left' : 'right';
+                cx = side === 'left' ? m + 4 : p.w - tw - m - 4;
+                cy = Math.round(Math.max(108, p.h * 0.26));
+            }
+        }
+        if (side !== pinTag.side) {
+            pinTag.side = side;
+            pinTag.el.classList.toggle('to-left', side === 'left');
+            pinTag.el.classList.toggle('to-right', side === 'right');
+        }
+        if (find.on) placeFind(p, cx, cy, tw, th);
         var dx = p.x - (cx + tw / 2), dy = p.y - (cy + th), turn = 0;
         if (!p.ahead || Math.abs(cx - tx) > 1 || Math.abs(cy - ty) > 1) turn = Math.atan2(-dx, dy) * 180 / Math.PI;
         var rx = Math.round(cx), ry = Math.round(cy), rt = Math.round(turn);
@@ -5522,6 +5720,23 @@
            tag is a small compass-style marker and the flag is left bare.
            `pinLead` stays for the next person who wants one. */
         pinLead(false);
+    }
+    /* The turn button goes with the tag: under it at the edge, over it when
+       the flag is in the picture, so it never covers the flag. */
+    function placeFind(p, cx, cy, tw, th) {
+        if (!find.lost) return;
+        var el = $('find-flag');
+        if (!find.w) { find.w = el.offsetWidth || 120; find.h = el.offsetHeight || 44; }
+        var x = Math.round(Math.max(10, Math.min(p.w - find.w - 10, cx + tw / 2 - find.w / 2)));
+        var y = Math.round(flagInView(p) && cy - find.h - 8 > 50 ? cy - find.h - 8 : cy + th + 12);
+        // A phone on its side has no room under the tag before the swing pad.
+        if (pinTag.side && p.h < 480) {
+            x = Math.round(pinTag.side === 'left' ? cx + tw + 12 : cx - find.w - 12);
+            y = Math.round(cy + th / 2 - find.h / 2);
+        }
+        if (x === find.x && y === find.y) return;
+        find.x = x; find.y = y;
+        el.style.transform = 'translate(' + x + 'px,' + y + 'px)';
     }
     function pinLead(on, x, y, h) {
         if (!pinTag || !pinTag.lead) return;
@@ -10904,6 +11119,7 @@
         // The coach shows only while a shot is the player's; asked every
         // frame so it goes the moment the ball does (`syncTutor`).
         syncTutor();
+        syncFind(now);
         syncHints(now);
         syncMiniMapBall();
         stepFlight(dt);
@@ -12782,10 +12998,12 @@
             tutorSet('done');
             toast('Tutorial off. Swing in ☰ can show it again.');
         });
-        $('coach-show').addEventListener('click', function () { playSwingDemo(); });
+        $('find-flag').addEventListener('click', function () { this.blur(); turnToFlag(); });
+        $('coach-show').addEventListener('click', function () { tutorShown = 0; playSwingDemo(); });
         $('tutor-replay').addEventListener('click', function () {
             tipsOff = false;
             try { localStorage.removeItem(TIPS_KEY); } catch (e) { /* ignore */ }
+            tutorWake();
             tutorSet(0);
             toggleStylePad(false);
             toast('The tutorial starts on your next shot.');
@@ -13339,6 +13557,7 @@
         get demo() { return !!demo; },
         // The turn to the cup after a stroke, for a driver checking its tilt.
         turnToCup: turnToCup,
+        get flagHelp() { return find; },
         aimTurnTiming: aimTurnTiming,
         // The end of a round, for a driver that has filled the card itself (the quest's check).
         finishRound: finishRound
