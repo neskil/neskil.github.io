@@ -111,6 +111,11 @@ window.G3 = window.G3 || {};
             flowers: [[0xe5533f, 0xf3a03b], [0xf2c94c, 0xe67e22], [0xd35f1f, 0xf6cfa8]],
             scrub: [0x8b9a6c, 0x9ba67b, 0x7b8a5f], bird: 0x3a2b24, gull: false,
             fescue: [0xb99e63, 0xa68952, 0xc9b074]
+        },
+        hoodoo: {
+            flowers: [[0xf2709c, 0xfbd3e0], [0xf7d154, 0xfff1c2], [0x8f7fd6, 0xd9d2f5]],
+            scrub: [0x7f9a6a, 0x93a87a, 0x6e8a5c], bird: 0x3a2b24, gull: false,
+            fescue: [0xd0b478, 0xbd9e62, 0xdfc68c]
         }
     };
     var STEM = 0x4d8a36, WOOD = 0x8a6440, DARK = 0x2e3236, WHITE = 0xf2f2ee;
@@ -621,7 +626,7 @@ window.G3 = window.G3 || {};
 
     /* A field boundary out past the stakes: dry stone on the heath and the
        links, post and rail round the park, laid along the ground. */
-    var WALLS = { parkland: 'rail', canyon: 'rail', alpine: 'stone', hakone: 'stone' };
+    var WALLS = { parkland: 'rail', canyon: 'rail', hoodoo: 'rail', alpine: 'stone', hakone: 'stone' };
     function wall(b, hole, it, look) {
         var kind = WALLS[look.name] || 'stone', rnd = seeded(it.seed || 1);
         var n, k, q, p, g, hgt;
