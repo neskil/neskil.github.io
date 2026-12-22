@@ -857,6 +857,10 @@ backspin a club already carried (`bite`), and topped is a lower loft.
   is worked out from the flight time — 2·v·sin(loft)/g on flat ground — so a
   draw is the same picture at half a swing and at a full one, capped
   (`SHAPE.SPIN_MAX`) for the short flights that would want a corkscrew.
+- **`hole.curl` turns it further.** A 20° turn moves a drive about a unit and
+  a half sideways, less than a thumb's own spread. On [Hoodoo Bend](#hoodoo-bend)
+  it is multiplied by 2.5 (a bulge of nearly four units), and the miss is
+  divided by the same, so a badly struck bend is no worse than elsewhere.
 - **The preview draws it.** `previewPath` takes the spin, and the renderer
   starts the cone on the shaped start line (`intent.bend`) at the shaped loft
   and bite, so the dots are the clean strike.
@@ -1422,7 +1426,7 @@ say what it cost rather than how long it went on.
 
 ## The courses
 
-Twenty-five courses and 159 holes, including three real nines, filed under three kinds (`course.group`:
+Twenty-six courses and 165 holes, including three real nines, filed under three kinds (`course.group`:
 `mini` — shown as Classic — `adventure` and `long`) and shown
 under two tabs (`G3.COURSE_TABS`): Mini golf, which draws its two kinds as
 two shelves under a heading each, and Long game (see [The picker](#the-picker)).
@@ -1450,6 +1454,7 @@ being the three machine courses now first on the adventure shelf.
 | Whinstone Links | long | `links` | No flat lies and no straight edges. The ground is the hazard, and on one hole it is a sandhill. |
 | Dunmore Heath | long | `heath` | The long game again, shaped rather than furnished: crests, hollows, a punchbowl, a whorl, one dry ravine and a hillside you climb — and moorland water, a burn, a tarn and a pond. |
 | Redstone Canyon | long | `canyon` | Ground that is missing, six ways, and since v1.130.0 really missing: every piece of the course stands on its own banded walls out of a canyon floor that is out of play. A wall across the drive, a ledge along the rim, a rim seven up over a mesa, a pinnacle tee, benches to climb, and a temple to go round. |
+| Hoodoo Bend | long | `hoodoo` | [Trick shots](#hoodoo-bend). Six holes among rock spires nothing flies, each built round one shot that is not a straight one: a fade, a draw, backspin, a bank off a slab, one bend each way, and a drive round either side of a tower. |
 | Coral Keys | long | `lagoon` | One big island a hole (two on the par five), with the sea let into it as a cove, a bay or the lagoon inside a crescent, and every hole a choice between the carry and the way round: a cove at the flag, a shelf of turf above the beach, a key in the crook of a crescent, a lagoon between two islands, a Cape-style slanting shore, and a clifftop green round a point. Tees stand on headlands 2.6 up. `island`, `cliff` (with `sheer` for a sea cliff, render.addPad) and `lay` in courses.js; bays are dips in the disc's outline (`wave.bays`, physics.padRadius); the shallows are `render.addShelf`. Built to `tools/human-check.mjs` rather than to the perfect bot, which had scored the first version (a string of small keys) ten under while people found it too hard. |
 | Alpenglow Pass | long | `alpine` | A mountainside: off granite crags, up a pasture to a shelf under a snow-capped cliff band, down a valley over the glacier stream twice, across a tarn under a waterfall, along a ridge with the drop down one side, and down to the chalet. Firs, a chairlift, cairns, and peaks round every hole. |
 | Emberwood Vale | long | `autumn` | The park in October and the longest course: three par fives. Two fairways round a spinney, a hundred-unit avenue with a burn where two good shots finish, a dell with a brook in it, a switchback round two woods, a mill pond to bite off, and a drive over a lake from the top of the hill. |
@@ -3159,6 +3164,41 @@ keep out of, because a green wants flat ground and so does a tee.
 What that ends up worth, measured: the same driver from nine spots across a
 fairway runs anywhere from 12 to 26 units where flat ground gives 21, and
 finishes up to twelve units off the line it was aimed down.
+
+### Hoodoo Bend
+
+The owner (v1.438.0): "would be cool if we could create a map that requires
+trick shots. Like good fades and stuff." An exception, at the owner's asking,
+to "rework, don't add". It is Redstone's kit (`redrock`, `butte`, `lay`) in
+paler rock, and each hole has one shot that is not a straight one, plus a
+straight way that costs about a stroke.
+
+| # | Hole | Par | The shot | Straight | Shaped |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Banana | 4 | A driver faded round a fin | 0% | 72% |
+| 2 | Behind the Door | 3 | A 5 iron drawn on to a green behind the rock | 0% | 92% |
+| 3 | Stop Dead | 4 | Backspin on to a shallow green leaning away | 30% | 68% |
+| 4 | Off the Wall | 3 | A 7 iron off a slab at 45°, round a corner | 35% without the slab | 93% |
+| 5 | Slalom | 5 | A driver drawn, then a 3 wood faded | 0%, 0% | 70%, 68% |
+| 6 | Corkscrew | 4 | A driver bent round either side of one tower | 5% | 85% fade, 77% draw |
+
+The last two columns are how often the best line of its kind finishes on the
+landing, struck with a hand's scatter (a throwaway script; the scatter is an
+estimate). `tests.html` → "Trick shots" holds the clean versions. Three rules
+came out of building it:
+
+- **A tree never made anybody bend a ball**: it is solid only in its trunk. The
+  blockers are `spire`s, ground nine to twelve units high and out of play.
+- **The landing is narrower than the rock's shadow.** A straight ball that slips
+  past the edge of a fin is twice as far off the line where it comes down, and
+  must find only the drop. The safe island has to be somewhere else.
+- **Say it and draw it.** `hole.trick` lists the shot: where from, shape, clubs,
+  aim and landing. game.js puts the club in hand and says the shape once;
+  render.js draws the clean flight as a trail of beads while the ball lies there.
+  The player still picks the shape and strikes it.
+
+`human-check` and the caddie play straight shots only, so their cards are the
+safe way round, not the trick.
 
 ### Redstone Canyon
 
