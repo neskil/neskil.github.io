@@ -3287,6 +3287,7 @@
            fairway, which is what makes a bunker read as deep from there. */
         function chain(b, m) {
             var bx = b.x + b.w / 2, bz = b.z + b.d / 2;
+            if (b.wave && b.wave.shape) return packed(b, m, bx, bz);
             var from = b.from || h.tee || { x: bx, z: bz - 1 };
             var back = Math.atan2(bz - from.z, bx - from.x);
             var along = b.rz > b.rx, minor = Math.min(b.rx, b.rz), major = Math.max(b.rx, b.rz);
@@ -3299,6 +3300,41 @@
                 out.push(hill((along ? bx : bx + o) + ox, (along ? bz + o : bz) + oz, R, -1));
             }
             out.mid = { x: bx + ox, z: bz + oz };
+            return out;
+        }
+        /* A bunker drawn with its mapped outline has arms and bays, and an
+           oval's hollow would lie half in the turf: it is dug as up to six
+           hollows, each as wide as the sand is there and as deep as it is wide. */
+        function packed(b, m, bx, bz) {
+            var rim = [], cand = [], out = [], k, x, z;
+            for (k = 0; k < 64; k++) {
+                var t = k / 64 * Math.PI * 2, rr = P.padRadius(b, t);
+                rim.push(bx + Math.cos(t) * rr, bz + Math.sin(t) * rr);
+            }
+            for (x = b.x + 0.1; x < b.x + b.w; x += 0.12) for (z = b.z + 0.1; z < b.z + b.d; z += 0.12) {
+                if (!P.padContains(b, x, z)) continue;
+                var d2 = Infinity;
+                for (k = 0; k < rim.length; k += 2) d2 = Math.min(d2, (x - rim[k]) * (x - rim[k]) + (z - rim[k + 1]) * (z - rim[k + 1]));
+                cand.push([x, z, Math.sqrt(d2)]);
+            }
+            cand.sort(function (a, c) { return c[2] - a[2]; });
+            for (k = 0; k < cand.length && out.length < 6; k++) {
+                var c = cand[k], w = c[2] / cand[0][2];
+                if (w < 0.45) break;
+                if (out.some(function (o) { return Math.hypot(o.cx - c[0], o.cz - c[1]) < 0.8 * o.r; })) continue;
+                var q = hill(c[0], c[1], c[2] + m * w, -w);
+                q.share = w;
+                out.push(q);
+            }
+            if (!out.length) return out;
+            out.wide = cand[0][2]; out.m = m;
+            out.edge = [];
+            for (k = 0; k < rim.length; k += 2) [0.02, 0.15, 0.3].forEach(function (o) {
+                var ex = rim[k] - bx, ez = rim[k + 1] - bz, el = Math.hypot(ex, ez) || 1;
+                out.edge.push([rim[k] + ex / el * o, rim[k + 1] + ez / el * o]);
+            });
+            out.mid = { x: out[0].cx, z: out[0].cz };
+            out.forEach(function (o) { if (sum(out, o.cx, o.cz) < sum(out, out.mid.x, out.mid.z)) out.mid = { x: o.cx, z: o.cz }; });
             return out;
         }
         function sum(hs, x, z) {
@@ -3370,6 +3406,11 @@
                     }
                 }
             }
+            // Turf just off a mapped outline, where the rings above are thin.
+            for (var e = 0; hs.edge && e < hs.edge.length; e++) {
+                var et = P.surfaceUnder(h, hs.edge[e][0], hs.edge[e][1], Infinity);
+                if (et && et.pad.kind !== 'sand' && P.slopeAt(et.pad, hs.edge[e][0], hs.edge[e][1]) > 0.8 * P.holdOf(et.pad.kind, h)) return false;
+            }
             return true;
         }
         var dug = 0;
@@ -3377,12 +3418,12 @@
             var bx = b.x + b.w / 2, bz = b.z + b.d / 2, hs = null, mi;
             for (mi = 0; mi < PIT.margin.length && !hs; mi++) {
                 var c = chain(b, PIT.margin[mi]);
-                if (fits(c)) hs = c;
+                if (c.length && fits(c)) hs = c;
             }
             if (!hs) return;
             var unit = -sum(hs, hs.mid.x, hs.mid.z);
             if (!(unit > 0)) return;
-            var depth = Math.min(PIT.depth, PIT.base + PIT.perR * Math.min(b.rx, b.rz));
+            var depth = Math.min(PIT.depth, PIT.base + PIT.perR * (hs.wide || Math.min(b.rx, b.rz)));
             var mine = owners(hs);
             /* Home Turf is life size, where a bunker on a hillside is a
                35 cm scoop: down to that rather than left flush, as thirteen
@@ -3397,10 +3438,10 @@
             }
             for (var tries = 0; tries < 16 && depth >= least; tries++, depth *= 0.88) {
                 var amp = -depth / unit;
-                for (qi = 0; qi < hs.length; qi++) { hs[qi].a = amp; hs[qi].pit = true; }
+                for (qi = 0; qi < hs.length; qi++) { hs[qi].a = amp * (hs[qi].share || 1); hs[qi].pit = true; }
                 if (holdsSlope(hs)) {
                     dug++;
-                    b.pitM = Math.max(0, hs[0].r + Math.hypot(hs.mid.x - bx, hs.mid.z - bz) - Math.min(b.rx, b.rz));
+                    b.pitM = hs.wide ? hs.m : Math.max(0, hs[0].r + Math.hypot(hs.mid.x - bx, hs.mid.z - bz) - Math.min(b.rx, b.rz));
                     b.pit = { x: hs.mid.x, z: hs.mid.z, depth: depth };
                     return;
                 }
@@ -3467,6 +3508,18 @@
             return true;
         }
 
+        var arms = inlays.filter(function (p) { return p.wave && p.wave.shape && !p.fairwayPaint; });
+        function armIn(x, z, r) {
+            return arms.some(function (p) {
+                var px = p.x + p.w / 2, pz = p.z + p.d / 2;
+                if (Math.hypot(px - x, pz - z) > p.r + r) return false;
+                for (var k = 0; k < 64; k++) {
+                    var t = k / 64 * Math.PI * 2, pr = P.padRadius(p, t);
+                    if (Math.hypot(px + Math.cos(t) * pr - x, pz + Math.sin(t) * pr - z) < r) return true;
+                }
+                return false;
+            });
+        }
         bunkers.forEach(function (b) {
             var bx = b.x + b.w / 2, bz = b.z + b.d / 2;
             var from = b.from || h.tee;
@@ -3495,6 +3548,8 @@
                         if (fdx * fdx + fdz * fdz < fr * fr) { hitFlat = true; break; }
                     }
                     if (hitFlat) continue;
+                    // An arm of mapped sand can pass between discOk's samples.
+                    if (armIn(cx, cz, rs)) continue;
                     // Two neighbours overlapping add: allow for it in the slope.
                     if (!discOk(cx, cz, rs, grad * 1.35)) continue;
                     var m = hill(cx, cz, rs, grad * 2 * rs / Math.PI);
@@ -11561,8 +11616,9 @@
     // The collar mown round a green: a fairway disc under it, so the green
     // is feathered into the rough and never sits in it as a cut-out.
     var LASER_COLLAR = 0.3;
-    function greenCollar(ground, g, res) {
+    function greenCollar(ground, g, res, shape) {
         var c = inlay(ground, g[0], g[1], g[2] + LASER_COLLAR, fwy, g[3] + LASER_COLLAR);
+        if (shape) cutTo(c, shape.map(function (r) { return r + LASER_COLLAR; }));
         c.res = res;
         c.fairwayPaint = true;
         return c;
@@ -11736,7 +11792,82 @@
 
     // A surveyed sand outline can overlap a playable green enlarged for the
     // game. Keep the tee and green centres fixed, nudging only the sand lip.
-    function laserSand(ground, inlays, b, tee) {
+    /* A disc cut to a mapped outline (physics.padRadius, `wave.shape`): the
+       radii in units, evenly round from +x. Its box, `r` and `rIn` follow, so
+       everything that measures a disc from outside still holds. */
+    function cutTo(p, radii) {
+        var cx = p.x + p.w / 2, cz = p.z + p.d / 2, n = radii.length;
+        p.rx = p.rz = p.r = 0;
+        p.rIn = Infinity;
+        radii.forEach(function (r, i) {
+            var a = i / n * Math.PI * 2;
+            p.rx = Math.max(p.rx, Math.abs(Math.cos(a)) * r);
+            p.rz = Math.max(p.rz, Math.abs(Math.sin(a)) * r);
+            p.r = Math.max(p.r, r);
+            p.rIn = Math.min(p.rIn, r);
+        });
+        // The straight run between two radii passes a hair inside both.
+        p.rIn *= 0.995;
+        p.x = cx - p.rx; p.w = p.rx * 2;
+        p.z = cz - p.rz; p.d = p.rz * 2;
+        p.wave = { shape: radii };
+        return p;
+    }
+    function mapped(cm) { return cm ? cm.map(function (v) { return v / 100; }) : null; }
+    /* A teeing ground is a mown rectangle, not a disc: `hw` across and `hd`
+       along, its long side lying on the bearing `yaw` (atan2(dz, dx)), the
+       corners rounded by the mower. */
+    function teeCut(p, hw, hd, yaw) {
+        var radii = [], n = 64, i, a, c, s;
+        for (i = 0; i < n; i++) {
+            a = i / n * Math.PI * 2 - yaw;
+            c = Math.abs(Math.cos(a)) / hd; s = Math.abs(Math.sin(a)) / hw;
+            radii.push(Math.pow(Math.pow(c, 9) + Math.pow(s, 9), -1 / 9));
+        }
+        return cutTo(p, radii);
+    }
+    // The shape of a tee the bake gave only a radius: 8 by 13 m for the usual 1.1.
+    function teeFrom(p, r, tee, green, yaw) {
+        return teeCut(p, r * 0.7, r * 1.12, yaw === undefined ? Math.atan2(green[1] - tee.z, green[0] - tee.x) : yaw);
+    }
+
+    /* A mapped bunker lies where it lies. Where its outline runs into a green,
+       a tee or another bunker, that side is cut back to leave a strip of turf. */
+    function shapedSand(ground, inlays, b, tee, radii) {
+        var P = G3.physics, x = b[1], z = b[2], n = radii.length, GAP = 0.1;
+        var near = inlays.filter(function (p) { return p.layer && Math.hypot(p.x + p.w / 2 - x, p.z + p.d / 2 - z) < p.r + 5; });
+        function taken(px, pz) {
+            return near.some(function (p) {
+                var dx = px - (p.x + p.w / 2), dz = pz - (p.z + p.d / 2);
+                return Math.hypot(dx, dz) < P.padRadius(p, Math.atan2(dz, dx)) + GAP;
+            });
+        }
+        var cut = radii.map(function (r, i) {
+            var a = i / n * Math.PI * 2, k;
+            for (k = 0.1; k < r; k += 0.05) if (taken(x + Math.cos(a) * k, z + Math.sin(a) * k)) return k - 0.05;
+            return r;
+        });
+        // A tip of the other one can still reach in between two radii.
+        near.forEach(function (p) {
+            for (var k = 0; k < 96; k++) {
+                var t = k / 96 * Math.PI * 2, r = P.padRadius(p, t);
+                var dx = p.x + p.w / 2 + Math.cos(t) * r - x, dz = p.z + p.d / 2 + Math.sin(t) * r - z;
+                var d = Math.hypot(dx, dz) - GAP, f = (Math.atan2(dz, dx) / (Math.PI * 2) + 1) % 1 * n, i = Math.floor(f) % n, j = (i + 1) % n;
+                if (Math.max(cut[i], cut[j]) > d) { cut[i] = Math.min(cut[i], d); cut[j] = Math.min(cut[j], d); }
+            }
+        });
+        // A clipped side pulls its neighbours in, so the cut is a curve.
+        cut = cut.map(function (r, i) { return Math.min(r, cut[(i + 1) % n] + 0.16, cut[(i + n - 1) % n] + 0.16); });
+        if (Math.min.apply(null, cut) < 0.3) return false;
+        var sand = cutTo(inlay(ground, x, z, 1, snd), cut);
+        sand.from = tee;
+        sand.layer = 1;
+        inlays.push(sand);
+        return true;
+    }
+
+    function laserSand(ground, inlays, b, tee, shape) {
+        if (shape && shapedSand(ground, inlays, b, tee, shape)) return;
         var x = b[1], z = b[2], rx = b[3], rz = b[4];
         for (var pass = 0; pass < 8; pass++) {
             var moved = false;
@@ -11905,7 +12036,7 @@
         H.forEach(function (h, i) {
             var tp = inlay(ground, h.tee.x, h.tee.z, i === 1 ? 0.86 : 0.85, fwy);
             if (i === 1) tp.mat = true;
-            else tp.teeGrass = true;
+            else teeFrom(tp, 0.98, h.tee, h.green).teeGrass = true;
             tp.layer = 1;
             inlays.push(tp);
         });
@@ -11982,7 +12113,7 @@
         });
         // Use the same landing line for the camera and the tee cutouts,
         // including the tees seen from neighbouring holes.
-        var targets = { 2: { x: 90.76, z: 47.07 }, 5: { x: 51.73, z: 52.83 },
+        var targets = { 2: { x: 90.76, z: 47.07 }, 3: { x: 60.3, z: 83.8 }, 8: { x: 11, z: 49.3 }, 5: { x: 51.73, z: 52.83 },
             6: { x: 40.69, z: 50.4 }, 7: { x: 23.98, z: 49.36 } };
         if (targets[i]) h.aim = targets[i];
         landOf(h, G);
@@ -12146,7 +12277,7 @@
             gp.grown = true;
             inlays.push(gp);
             var teeR = 1.22;
-            var tp = inlay(ground, tee.x, tee.z, teeR, fwy);
+            var tp = teeFrom(inlay(ground, tee.x, tee.z, teeR, fwy), teeR * 0.95, tee, g);
             tp.teeGrass = true;
             tp.layer = 1;
             inlays.push(tp);
@@ -12260,7 +12391,9 @@
             }).concat(G.decor)
         });
         // Dogleg aim lines: Hole 11 aims cleanly down fairway past C-shaped pond.
-        if (i === 10) h.aim = { x: 24.5, z: 103.5 };
+        // 7, 14 and 16 start on their fairway, not over the creek or the rough beside it.
+        var looks = { 6: { x: 42.2, z: 175.7 }, 10: { x: 24.5, z: 103.5 }, 13: { x: 11.1, z: 120.4 }, 15: { x: 25.6, z: 35 } };
+        if (looks[i]) h.aim = looks[i];
         landOf(h, G);
         h.treeRows = G.treeRows;
         h.dressing = (h.dressing || []).concat([].concat.apply([], H.map(function (q, j) {
@@ -12341,6 +12474,8 @@
         if (autoMemo[id]) return autoMemo[id];
         var TG = G3.reliefGrid(G3.AUTO_GROUNDS[id]), H = TG.holes;
         var DG = TG.detail ? G3.reliefGrid(TG.detail) : null;
+        // Mapped outlines, cm, and the other tees (auto-course.mjs → shapes).
+        var SH = TG.shapes || { greens: [], bunkers: [], teeYaw: [], tees: [] };
         var x0 = TG.x0, z0 = TG.z0, x1 = x0 + (TG.nx - 1) * TG.d, z1 = z0 + (TG.nz - 1) * TG.d;
         // Where the holes are, give or take a wild drive: finer ground there.
         var px0 = Infinity, px1 = -Infinity, pz0 = Infinity, pz1 = -Infinity;
@@ -12408,7 +12543,7 @@
             fp.res = DG ? DG.d : 0.78;
             fp.fairwayPaint = true;
             return fp;
-        }).concat(H.map(function (h) { return greenCollar(ground, h.green, DG ? DG.d : 0.78); }));
+        }).concat(H.map(function (h, i) { return greenCollar(ground, h.green, DG ? DG.d : 0.78, mapped(SH.greens[i])); }));
         var stoneTees = (TG.scenery && TG.scenery.stoneTees) || [], STONE_TEE = 0.16;   // 0.9 m
         var keeps = [], inlays = fwyInlays.slice(), turfHost = ground.concat(fwyInlays);
         var holes = H.map(function (h, i) {
@@ -12417,22 +12552,38 @@
             var tee = { x: h.tee[0], z: h.tee[1] };
             keeps.push(keep(tee.x, tee.z, TEE_FLAT), keep(cup.x, cup.z, CUP_FLAT));
             // The imported courses have a sculpted crown over a level grid.
-            var gp = sculptGreen(turfHost, inlay(ground, g[0], g[1], g[2], grn, g[3]), [
+            var gp = inlay(ground, g[0], g[1], g[2], grn, g[3]);
+            if (SH.greens[i]) cutTo(gp, mapped(SH.greens[i]));
+            sculptGreen(turfHost, gp, [
                 terrace(cup.x, cup.z, REAL_CUP_FLAT, 2.75, 0.15 + (i % 3) * 0.018)
             ]);
             gp.layer = 1;
             gp.grown = true;
             inlays.push(gp);
             var tp = inlay(ground, tee.x, tee.z, h.teeR || 1.1, fwy);
+            // Two tees side by side share the ground: a rectangle's corner
+            // reaches further than the circle the bake left room for.
+            var room = H.reduce(function (m, o) { return o === h ? m : Math.min(m, Math.hypot(o.tee[0] - tee.x, o.tee[1] - tee.z) / 2.25); }, h.teeR || 1.1);
+            if (stoneTees.indexOf(h.n) < 0) teeFrom(tp, Math.max(0.6, room), tee, g, SH.teeYaw[i] === null ? undefined : SH.teeYaw[i]);
             // A tee walled with fieldstone stands a step up (scenery.js, teeWall).
             if (stoneTees.indexOf(h.n) >= 0) sculptGreen(turfHost, tp, [terrace(tee.x, tee.z, (h.teeR || 1.1) + 0.04, 0.3, STONE_TEE)]);
             tp.teeGrass = true;
             tp.layer = 1;
             inlays.push(tp);
-            return { n: h.n, name: TG.name + ' ' + h.n, par: h.par, tee: tee, teeSpan: (tp.rIn - 0.09) * 3 / Math.sqrt(10),
+            var look = TG.aims && TG.aims[i];      // where a drive should go (auto-course.mjs → aims)
+            return { n: h.n, name: TG.name + ' ' + h.n, par: h.par, tee: tee, aim: look ? { x: look[0], z: look[1] } : null, teeSpan: (tp.rIn - 0.09) * 3 / Math.sqrt(10),
                 cup: cup, green: g, blurb: h.blurb };
         });
-        (TG.bunkers || []).forEach(function (b) { laserSand(ground, inlays, b, holes[b[0] - 1].tee); });
+        // The club's other tees: [x, z, half width, half length, bearing].
+        SH.tees.forEach(function (t) {
+            var tp = teeCut(inlay(ground, t[0], t[1], 1, fwy), t[2], t[3], t[4]);
+            if (inlays.some(function (p) { return p.layer && Math.hypot(p.x + p.w / 2 - t[0], p.z + p.d / 2 - t[1]) < p.r + tp.r + 0.1; })) return;
+            if (lobes.some(function (lb) { return lb.some(function (l) { return Math.hypot(l[0] - t[0], l[1] - t[1]) < l[2] + tp.r + 0.2; }); })) return;
+            tp.teeGrass = true;
+            tp.layer = 1;
+            inlays.push(tp);
+        });
+        (TG.bunkers || []).forEach(function (b, i) { laserSand(ground, inlays, b, holes[b[0] - 1].tee, mapped(SH.bunkers[i])); });
 
         var all = ground.concat(inlays);
         ground.forEach(function (p) {
@@ -12505,6 +12656,7 @@
                 return pin(q.cup.x, q.cup.z, { variant: H.indexOf(q), long: true, blue: true, scale: C.REAL_PIN_M / (1.08 * C.LONG_M) });
             }).concat(G.turbines)
         });
+        if (s.aim) h.aim = s.aim;
         h.treeRows = G.treeRows;
         landOf(h, G);
         if (G.scenery) {

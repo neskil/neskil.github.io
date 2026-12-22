@@ -217,14 +217,15 @@
             var cx = (x1 - x0) / (nx - 1), cz = (z1 - z0) / (nz - 1);
             var far = 1e3, d = new Float32Array(nx * nz).fill(far), k = FWY_FILLET;
             discs.forEach(function (p) {
-                var rx = p.w / 2, rz = p.d / 2, ox = p.x + rx, oz = p.z + rz, rm = Math.min(rx, rz);
+                var cut = p.wave && p.wave.shape, rx = p.w / 2, rz = p.d / 2, ox = p.x + rx, oz = p.z + rz, rm = Math.min(rx, rz);
                 var i0 = Math.max(0, Math.floor((p.x - pad - x0) / cx)), i1 = Math.min(nx - 1, Math.ceil((p.x + p.w + pad - x0) / cx));
                 var j0 = Math.max(0, Math.floor((p.z - pad - z0) / cz)), j1 = Math.min(nz - 1, Math.ceil((p.z + p.d + pad - z0) / cz));
                 for (var j = j0; j <= j1; j++) {
                     var qz = (z0 + j * cz - oz) / rz;
                     for (var i = i0; i <= i1; i++) {
                         var qx = (x0 + i * cx - ox) / rx;
-                        var b = (Math.sqrt(qx * qx + qz * qz) - 1) * rm, at = j * nx + i, a = d[at];
+                        var b = cut ? Math.hypot(qx * rx, qz * rz) - G3.physics.padRadius(p, Math.atan2(qz * rz, qx * rx)) :
+                            (Math.sqrt(qx * qx + qz * qz) - 1) * rm, at = j * nx + i, a = d[at];
                         // Polynomial smooth minimum (Quilez): min(a, b) less a
                         // bulge where the two are close — the fillet.
                         var h = Math.max(k - Math.abs(a - b), 0) / k;

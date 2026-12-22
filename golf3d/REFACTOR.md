@@ -94,6 +94,11 @@ your task. Don’t start a second copy of the refactor.
   the sky. The rough shader has three more noise lookups. Software WebGL,
   390 × 700, Landeryd 1 from the rough, median of nine frames, three runs each:
   337, 298, 356 ms before and 342, 277, 363 after. Not timed on a phone.
+- **Real outlines (2026-12-22)** — `physics.js → padRadius` has a third kind of
+  outline, `wave.shape`: a table of radii, for real courses' greens, bunkers and
+  tees. Anything that works out a disc's edge must call it, not compare with `r`
+  or the oval. The pads are still discs with a box, so batching is unchanged;
+  forward tees add up to 31 small pads to a club.
 - **Courses and transitions** — `js/courses.js` shares pad and water arrays
   across real holes. Cloning them defeats reuse. When changing shared data,
   check Sveg and Landeryd 1 → 2 and a club switch for stale geometry.
@@ -352,6 +357,11 @@ trees in the water readable. A GPU may split this differently.
 
 `scenery.build` with the edges, stones and fountains took 42–57 ms a hole on
 Landeryd 1 to 3 (23,000 to 54,000 triangles, 17 to 19 meshes).
+
+Linköping's paths, houses and offices (`town`, `scenery-town` meshes in chunks
+of 64 units) add 4 to 8 draw calls and at most 5,000 triangles to a view from
+the tee, shadows included: 157–393 calls and 0.5–1.7 M triangles in all
+(counted in software rendering, four holes, eight directions each).
 
 On Landeryd 1 → 2 through `buildHole` and `frame`, all three water materials
 were kept, the capture ran again, and `envAt` moved from the pond by 1 to the

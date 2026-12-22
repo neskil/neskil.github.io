@@ -158,7 +158,7 @@ export const CLUBS = {
         // Twelve holes, not in OSM at all: read off the 2026 aerial photo
         // (tools/trace-kit/sonnertorp).
         // The skipped bunkers guard a green of the course next door.
-        photo: { level: true, skip: [1570148036, 1570148037, 1570148038] },
+        photo: { level: true, cutBanks: true, skip: [1570148036, 1570148037, 1570148038] },
         bbox: [12.758, 56.421, 12.780, 56.432],
         trace: 'sonnertorp',
         courses: [
@@ -277,6 +277,7 @@ export const CLUBS = {
         flag: { cloth: '#0d4ea6', ink: '#ffffff', accent: '#f2c230', motif: 'stripes' },
         theme: 'ostgota',
         horizon: true,
+        scenery: true, town: true,
         quality: 2,
         south: true,
         exag: 2,
@@ -286,7 +287,7 @@ export const CLUBS = {
             351908584, 351908710, 351908781, 351908850, 351908869, 351909067, 351909894, 351909912,
             351909986, 351910128],
         // The 2025-06-21 flight has the sand where OSM has it, to half a metre.
-        photo: { shift: {}, tee: { 11: [-5, -63] }, skip: [95007200] },      // a "fairway" that is the dry practice field
+        photo: { shift: {}, tee: { 11: [-5, -63] }, skip: [95007200], level: true, cutBanks: true },      // a "fairway" that is the dry practice field
         courses: [
             { id: 'linkoping', name: 'Linköping Front 9', holes: [1, 9],
               blurb: 'Holes 1–9 of Linköpings GK, the old park course from 1949 on the west edge of the city.' },
@@ -319,6 +320,7 @@ export const CLUBS = {
         trace: 'vreta',
         par: { 15: 5 },             // the card's; OSM has the 469 m fifteenth as a four
         photo: {
+            level: true, cutBanks: true,
             shift: { all: [0, -1.9] }, tee: { 2: [-7, 8], 5: [-8, -8], 10: [-6, 0] },
             skip: [264470783, 264470768, 264470756, 1370147037]
         },
@@ -346,7 +348,7 @@ export const CLUBS = {
         // Nine holes (par 34) on the plain east of Linköping. OSM has it all
         // but whole hole lines (tools/trace-kit/vardsberg).
         trace: 'vardsberg',
-        photo: { shift: {}, tee: {}, skip: [463110092, 463110108] },      // two bunkers that are grass now
+        photo: { shift: {}, tee: {}, skip: [463110092, 463110108], level: true, cutBanks: true },      // two bunkers that are grass now
         courses: [
             { id: 'vardsberg', name: 'Vårdsberg', holes: [1, 9],
               blurb: 'All nine at Vårdsbergs GK on the plain east of Linköping: short, level, doglegs round the tree rows and a pond at the fourth.' }
@@ -380,7 +382,7 @@ export const CLUBS = {
         // (tools/trace-kit/omberg). Nor is Vättern a closed way in the box:
         // its shore is traced too.
         trace: 'omberg',
-        photo: { shift: {}, tee: {}, skip: [] },
+        photo: { shift: {}, tee: {}, skip: [], level: true, cutBanks: true },
         courses: [
             { id: 'omberg', name: 'Omberg Front 9', holes: [1, 9],
               blurb: 'Holes 1–9 of Omberg Golf Resort south of Omberg by Ödeshög: down from the clubhouse, round the ponds and out towards Vättern.' },

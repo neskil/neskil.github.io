@@ -3304,7 +3304,7 @@
         var sheet = hole && hole.open && theme.surround !== 'water' ? shoreSheet(w, hole, depthOpen) : null;
         if (sheet) {
             var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow,
-                crisp: w.cut || drawnLong(hole) });
+                crisp: w.cut || w.river || drawnLong(hole) });
             if (R.waterSheetBatch && !w.ghost) {
                 var wsKey = sMat.id + '|' + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });
@@ -9176,6 +9176,9 @@
         cycleView: DW.cycleView,
         setSeat: DW.setSeat,
         setMapRect: DW.setMapRect,
+        mapMove: DW.mapMove,
+        mapReset: DW.mapReset,
+        mapZoomed: DW.mapZoomed,
         groundAt: DW.groundAt,
         viewLabel: DW.viewLabel,
         enterFlight: DW.enterFlight,

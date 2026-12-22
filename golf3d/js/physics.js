@@ -724,6 +724,17 @@
             r = pad.rx * pad.rz / Math.sqrt(c * c + n * n);
         }
         if (!w) return r;
+        /* A mapped outline (courses.cutTo): the radius itself, every so many
+           degrees round from +x, which is how a real green, bunker or square
+           tee comes in. It replaces the oval as well as the wave. */
+        if (w.shape) {
+            n = w.shape.length;
+            s = ang / (Math.PI * 2) * n;
+            i = Math.floor(s);
+            s -= i;
+            i = ((i % n) + n) % n;
+            return w.shape[i] + (w.shape[(i + 1) % n] - w.shape[i]) * s;
+        }
         s = -w.bite;
         for (i = 0; i < w.terms.length; i++) {
             s += w.terms[i][1] * Math.sin(w.terms[i][0] * ang + w.terms[i][2]);

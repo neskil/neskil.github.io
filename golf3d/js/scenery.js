@@ -79,7 +79,8 @@
                     if (rock) d -= 3 * smooth((x0 + i * cx) * 0.7, (z0 + j * cz) * 0.7) + smooth((x0 + i * cx) * 2.3, (z0 + j * cz) * 2.3) - 1.9;
                     if (d > EDGE + 0.3) continue;
                     n = j * nx + i;
-                    if (keepOff(n)) continue;
+                    // The mown side has the material too, or the ramp down to it passes through a field's and stains the edge yellow.
+                    if (keepOff(n)) { if (!rgba[n * 4 + 2]) rgba[n * 4 + 3] = a; continue; }
                     var b = Math.round(255 * Math.max(0, Math.min(1, 0.5 - d / (2 * EDGE))));
                     if (b >= rgba[n * 4 + 2] || rgba[n * 4 + 3] === 255) rgba[n * 4 + 3] = a;
                     if (b > rgba[n * 4 + 2]) rgba[n * 4 + 2] = b;
@@ -534,6 +535,34 @@
         }
     }
 
+    /* An office, a school or a plant in the town beside a course: its own
+       footprint, [floors, ring], with a band of glass to a floor. */
+    var FACE = [0x9b978e, 0x523a33, 0xa49d8d, 0x6d7276, 0x6f6055];
+    function block(t, q, y) {
+        var r = q[1], n = r.length / 2, lo = Infinity, hi = -Infinity, i, k, g, ring = [];
+        for (i = 0; i < n; i++) {
+            ring.push(new THREE.Vector2(r[i * 2], r[i * 2 + 1]));
+            g = y(r[i * 2], r[i * 2 + 1]);
+            if (g !== null) { lo = Math.min(lo, g); hi = Math.max(hi, g); }
+        }
+        if (lo === Infinity) return;
+        var floor = 0.6, top = hi + floor * q[0] + 0.12, wall = FACE[Math.floor(hash(r[0], r[1]) * FACE.length)], cw = THREE.ShapeUtils.isClockWise(ring) ? 1 : -1;
+        for (i = 0; i < n; i++) {
+            var a = ring[i], b = ring[(i + 1) % n], L = a.distanceTo(b);
+            if (L < 0.05) continue;
+            t.quad([a.x, lo - 0.05, a.y], [b.x, lo - 0.05, b.y], [b.x, top, b.y], [a.x, top, a.y], wall);
+            if (L < 0.8) continue;
+            var ux = (b.x - a.x) / L, uz = (b.y - a.y) / L, ox = -uz * 0.02 * cw, oz = ux * 0.02 * cw, e = 0.2;
+            for (k = 0; k < q[0]; k++) {
+                g = hi + floor * k + 0.24;
+                t.quad([a.x + ux * e + ox, g, a.y + uz * e + oz], [b.x - ux * e + ox, g, b.y - uz * e + oz], [b.x - ux * e + ox, g + 0.24, b.y - uz * e + oz], [a.x + ux * e + ox, g + 0.24, a.y + uz * e + oz], 0x27323a);
+            }
+        }
+        THREE.ShapeUtils.triangulateShape(ring, []).forEach(function (f) {
+            t.tri([ring[f[0]].x, top, ring[f[0]].y], [ring[f[1]].x, top, ring[f[1]].y], [ring[f[2]].x, top, ring[f[2]].y], 0x5c5e60);
+        });
+    }
+
     /* A tee held up by fieldstone (`stoneTees` in the recipe): autoGround has
        raised it, and the stones face the bank. Open in front, where the ball
        goes, and low enough behind that none stands over the turf. */
@@ -767,6 +796,14 @@
         });
         var walls = new Tris(), stones = new Tris(), wet = new Tris(), bushes = [];
         (sc.houses || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) house(walls, q, y, sc.tileRoofs); });
+        // By the 64 units, so that those behind the player are not drawn.
+        var town = {};
+        (sc.blocks || []).forEach(function (q) {
+            if (lineDist(q[1][0], q[1][1]) > NEAR.house) return;
+            var at = Math.floor(q[1][0] / 64) + ',' + Math.floor(q[1][1] / 64);
+            block(town[at] || (town[at] = new Tris()), q, y);
+        });
+        Object.keys(town).forEach(function (at) { town[at].mesh(group, 'scenery-town', true, true); });
         (sc.decks || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) deck(walls, q, y); });
         (sc.bridges || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) bridge(walls, q, y, hole); });
         (sc.boulders || []).forEach(function (q) {
@@ -801,7 +838,8 @@
             var w = lineDist(q[0], q[1]) < NEAR.rail ? P.waterAt(hole, q[0], q[1]) : null;
             if (w) fountain(group, q[0], w.y, q[1]);
         });
-        undergrowth(stones, bushes, sc.trees || [], lineDist, y);
+        // A town goes without: the bushes are 8 calls and 60k triangles, its buildings 8 and 4k.
+        if (!sc.blocks) undergrowth(stones, bushes, sc.trees || [], lineDist, y);
         // Boulders where the land breaks off to the water.
         var shore = 0;
         (sc.rocks || []).forEach(function (l) {

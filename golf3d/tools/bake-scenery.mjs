@@ -209,8 +209,24 @@ TRACED.appelgarden = [
     [2, 1, [[372058, 6255279], [372059, 6255230], [372059, 6255212], [372052, 6255192], [372045, 6255170], [372038, 6255140]]]
 ];
 
-const WIDTH = { tertiary: 6.5, secondary: 7, primary: 7.5, residential: 5.5, unclassified: 4.5, service: 3.6, track: 3, footway: 2.2, cycleway: 2.6, path: 1.8 };
+const WIDTH = { motorway: 10.5, trunk: 9, motorway_link: 6, trunk_link: 6, tertiary: 6.5, secondary: 7, primary: 7.5, residential: 5.5, unclassified: 4.5, service: 3.6, track: 3, footway: 2.2, cycleway: 2.6, path: 1.8 };
 const HARD = /^(asphalt|paved|concrete|paving_stones|sett)$/;
+
+// In a town (`town` in the recipe) what is no dwelling is an office, a school
+// or a plant: drawn from its footprint with a flat roof, not as a red barn.
+const PLAIN = /^(detached|terrace|semidetached_house|house|apartments|residential|garage|garages|carport|shed|farm|farm_auxiliary|barn|greenhouse|roof)$/;
+const BLOCK_M2 = 250;
+// The corners that shape a footprint: a point within `tol` of the line between
+// its neighbours is dropped.
+function corners(p, tol) {
+    const q = p.slice();
+    for (let i = 0; q.length > 4 && i < q.length;) {
+        const a = q[(i + q.length - 1) % q.length], b = q[i], c = q[(i + 1) % q.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1e-6;
+        if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / L < tol) { q.splice(i, 1); i = Math.max(0, i - 1); } else i++;
+    }
+    return q;
+}
+const ringArea = (p) => Math.abs(p.reduce((s, v, i) => { const w = p[(i + 1) % p.length]; return s + v[0] * w[1] - w[0] * v[1]; }, 0)) / 2;
 
 function osm(id, bbox) {
     mkdirSync(WORK, { recursive: true });
@@ -224,6 +240,14 @@ function osm(id, bbox) {
         const tags = {};
         for (const t of m[2].matchAll(/<tag k="([^"]*)" v="([^"]*)"\s*\/>/g)) tags[t[1]] = t[2];
         ways.push({ id: +m[1], tags, ll: [...m[2].matchAll(/<nd ref="(\d+)"/g)].map((r) => nodes.get(r[1])).filter(Boolean) });
+    }
+    // A building with a courtyard is a relation: its outer wall counts as one.
+    const byId = new Map(ways.map((w) => [String(w.id), w]));
+    for (const m of xml.matchAll(/<relation id="\d+"[^>]*>([\s\S]*?)<\/relation>/g)) {
+        const tags = {};
+        for (const t of m[1].matchAll(/<tag k="([^"]*)" v="([^"]*)"\s*\/>/g)) tags[t[1]] = t[2];
+        if (!tags.building) continue;
+        for (const q of m[1].matchAll(/<member type="way" ref="(\d+)" role="outer"\/>/g)) { const w = byId.get(q[1]); if (w && !w.tags.building) w.tags = { ...tags, outer: true }; }
     }
     return ways;
 }
@@ -300,7 +324,7 @@ function bake(id) {
     const W = (raw.nx - 1) * raw.d, H = (raw.nz - 1) * raw.d;
     const game = (e, n) => [(F.e - e) / F.m, (n - F.n) / F.m];
     const gx = (ll) => { const [n, e] = Places.toSweref(ll[0], ll[1]); return game(e, n); };
-    const paths = [], rails = [], fields = [], houses = [], crops = [], rocks = [], ways = osm(id, CLUBS[id].bbox);
+    const paths = [], rails = [], fields = [], houses = [], blocks = [], crops = [], rocks = [], ways = osm(id, CLUBS[id].bbox);
     const flat = (l, r) => l.flatMap((p) => [r(p[0]), r(p[1])]);
     // A field that something stands on (REAL-COURSES.md → "Farmland") is out
     // of bounds: nothing that is played may lie in it.
@@ -316,7 +340,7 @@ function bake(id) {
         if (t.tunnel) continue;
         if (t.railway === 'rail') for (const l of clip(line, W, H)) rails.push(flat(l, r2));
         else if (WIDTH[t.highway] && t.area !== 'yes') {
-            const kind = HARD.test(t.surface || '') || /^(tertiary|secondary|primary|residential)$/.test(t.highway) ? 0 : 1;
+            const kind = HARD.test(t.surface || '') || /^(motorway|trunk|tertiary|secondary|primary|residential)(_link)?$/.test(t.highway) ? 0 : 1;
             for (const l of clip(line, W, H)) paths.push([r2((+t.width || WIDTH[t.highway]) / F.m), kind, flat(l, r2)]);
         } else if (t.landuse === 'farmland') {
             const r = clipRing(line.slice(0, -1), W, H);
@@ -331,8 +355,17 @@ function bake(id) {
         } else if (CLUBS[id].openWest && /^(cliff|rock)$/.test(t.natural || '')) {
             // Bare rock where the land goes down to the lake.
             for (const l of clip(line, W, H)) rocks.push(flat(l, r2));
+        } else if (CLUBS[id].town && t.amenity === 'parking' && line.length > 3) {
+            // A car park is a broad strip of asphalt.
+            const b = box(line.slice(0, -1)), e = Math.max(0.1, (b.len - b.wid) / 2), s = Math.sin(b.yaw) * e, c = Math.cos(b.yaw) * e;
+            if (b.wid * F.m > 8 && b.x > 6 && b.x < W - 6 && b.z > 6 && b.z < H - 6) paths.push([r2(b.wid), 0, [b.x - s, b.z - c, b.x + s, b.z + c].map(r2)]);
         } else if (t.building && t.building !== 'roof' && line.length > 3) {
-            const b = box(line.slice(0, -1));
+            const b = box(line.slice(0, -1)), m2 = ringArea(line.slice(0, -1)) * F.m * F.m;
+            if (t.outer && !CLUBS[id].town) continue;
+            if (CLUBS[id].town && !PLAIN.test(t.building) && m2 > BLOCK_M2) {
+                const ring = corners(line.slice(0, -1), 0.25);
+                if (ring.every((q) => q[0] > 1 && q[0] < W - 1 && q[1] > 1 && q[1] < H - 1)) { blocks.push([+t['building:levels'] || (m2 > 3000 ? 2 : 1), flat(ring, r2)]); continue; }
+            }
             if (b.x < 3 || b.x > W - 3 || b.z < 3 || b.z > H - 3 || b.len * b.wid * F.m * F.m < 12) continue;
             const home = /^(detached|terrace|semidetached_house|house|apartments|residential|garage|garages|carport)$/.test(t.building);
             // [x, z, length, width, yaw, 1 for a dwelling]
@@ -356,6 +389,29 @@ function bake(id) {
     raw.scenery = { paths, rails, fields, houses, stones, stoneTees: CLUBS[id].stoneTees || [] };
     const X = EXTRAS[id] || {};
     if (X.bridges) raw.scenery.bridges = X.bridges.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H);
+    // A path laid over a sharp-edged pond ran on under its solid water: it
+    // crosses on planks. Longer than 3 units it is a path along a bank that the
+    // map and the scan do not quite agree on.
+    if (raw.cutBanks) for (const [w, , l] of paths) {
+        const run = [], wet = (x, z, m) => raw.ponds.some((q) => q.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2] + m));
+        const land = () => {
+            const [a, b] = [run[0], run[run.length - 1]], laid = raw.scenery.bridges || [];
+const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z]) => wet(x, z, -0.1)).length;
+            // Half a unit of open water at least, and no bridge there already.
+            const there = laid.some((q) => { const L = Math.hypot(q[2] - q[0], q[3] - q[1]), t = Math.max(0, Math.min(1, ((mx - q[0]) * (q[2] - q[0]) + (mz - q[1]) * (q[3] - q[1])) / L / L)); return Math.hypot(q[0] + t * (q[2] - q[0]) - mx, q[1] + t * (q[3] - q[1]) - mz) < 1.5; });
+            if (over > 5 && Math.hypot(b[0] - a[0], b[1] - a[1]) < 3 && !there)
+                raw.scenery.bridges = laid.concat([[...a, ...b, w].map(r2)]);
+            run.length = 0;
+        };
+        for (let i = 0; i + 3 < l.length; i += 2) {
+            const n = Math.max(1, Math.ceil(Math.hypot(l[i + 2] - l[i], l[i + 3] - l[i + 1]) / 0.1));
+            for (let k = 0; k < n; k++) {
+                const x = l[i] + (l[i + 2] - l[i]) * k / n, z = l[i + 1] + (l[i + 3] - l[i + 1]) * k / n;
+                if (wet(x, z, 0.35)) run.push([x, z]); else if (run.length) land();
+            }
+        }
+        run.length = 0;
+    }
     if (X.decks) raw.scenery.decks = X.decks.map(([e, n, w]) => {
         const [x, z] = game(e, n), [hx, hz, L, W, yaw] = houses.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a));
         // The wall's two ends, the outside on the right of the way between them.
@@ -377,12 +433,13 @@ function bake(id) {
     if (X.beds) raw.scenery.beds = X.beds.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => on(q) && on(q.slice(2)));
     if (X.boulders) raw.scenery.boulders = X.boulders.map(([e, n, r]) => [...game(e, n), r / F.m].map(r2));
     if (crops.length) raw.scenery.crops = crops;
+    if (blocks.length) raw.scenery.blocks = blocks;
     if (rocks.length) raw.scenery.rocks = rocks;
     if (CLUBS[id].tileRoofs) raw.scenery.tileRoofs = true;
     // Turbines too far out for the ground (`turbines` in the recipe): [x, z, hub, rotor].
     if (CLUBS[id].turbines) raw.scenery.turbines = CLUBS[id].turbines.map(([lat, lon, hub, rotor]) => [...gx([lat, lon]).map(r2), r2(hub / F.m), r2(rotor / 2 / F.m)]);
     writeFileSync(file, text.slice(0, at) + JSON.stringify(raw) + ';' + text.slice(end));
-    console.log(`${id}: ${paths.length} paths, ${rails.length} rail lines, ${fields.length} fields, ${crops.length} with a crop, ${houses.length} buildings (${(JSON.stringify(raw.scenery).length / 1024).toFixed(1)} KB)`);
+    console.log(`${id}: ${paths.length} paths, ${rails.length} rail lines, ${fields.length} fields, ${crops.length} with a crop, ${houses.length + blocks.length} buildings (${(JSON.stringify(raw.scenery).length / 1024).toFixed(1)} KB)`);
 }
 
 const ids = process.argv.slice(2);

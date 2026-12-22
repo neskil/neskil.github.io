@@ -30,6 +30,9 @@ GREENS = [(1021, 516, 12.5, 10.5, -65), (669, 229, 15, 11, 0), (191, 216, 14, 12
           (1288, 732, 12, 12, 0)]
 TEES = [(1281, 794, 6, 5.5, 0), (986, 381, 9, 3.5, 35), (473, 270, 11, 5.5, 8), (155, 306, 9, 6, 40), (641, 276, 8, 7, 0),
         (1203, 361, 12, 6.5, -35), (1390, 325, 10.5, 4, 90), (1239, 527, 15, 5, 42), (1032, 451, 12, 5, 42)]
+# The others' tees: drawn, not played from.
+MORE = [(920, 316, 3.5, 2.5, 0), (425, 265, 5.5, 5, 0), (223, 373.5, 6, 5, 45), (649, 307, 5.5, 5, 90), (1246, 344, 7, 5, 0),
+        (1404, 363, 5.5, 4.5, 0), (1421, 421, 5, 3, 90), (1198, 507, 6.5, 3.5, 30), (1068, 494, 5.5, 5, 0), (1225, 760, 6, 5, 30)]
 FAIRWAYS = [
     [(1203, 711), (1200, 722), (1185, 722), (1165, 712), (1140, 700), (1115, 680), (1090, 660), (1060, 632), (1035, 610), (1015, 595),
      (1000, 580), (996, 560), (1000, 545), (1008, 532), (1016, 530), (1022, 543), (1018, 556), (1015, 570), (1022, 583), (1040, 594), (1060, 600), (1085, 608),
@@ -69,7 +72,7 @@ if __name__ == '__main__':
         'source': "Traced by hand for the course pipeline by trace-kit/loftahammar/make-trace.py off Lantmäteriet's 2025 aerial photo (CC BY 4.0). Pars from the club's card.",
         'holes': [{'ref': i + 1, 'par': PAR[i], 'line': T.line(h)} for i, h in enumerate(HOLES)],
         'green': [T.oval(*g) for g in GREENS],
-        'tee': [T.oval(*t) for t in TEES],
+        'tee': [T.oval(*t) for t in TEES + MORE],
         'fairway': [T.ring(f) for f in FAIRWAYS],
         'bunker': [T.oval(*b) for b in BUNKERS],
         'water_hazard': [T.ring(w) for w in WATER],
