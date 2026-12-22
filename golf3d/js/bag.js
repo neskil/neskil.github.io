@@ -2901,6 +2901,107 @@
         flowers.forEach(function (f) { tiled(g, N, function (ox, oy) { hibiscus(f[0] + ox, f[1] + oy, f[2], f[3], f[4], '#8a0f2a'); }); });
     };
 
+    /* Dala: rows of horses on falu red, facing each way in turn, with the
+       kurbits (a climbing flower of teardrop strokes) between them. */
+    PRINTS.dala = function (g, N) {
+        var rnd = seededRnd(31), i;
+        g.fillStyle = '#b3261e'; g.fillRect(0, 0, N, N);
+        for (i = 0; i < 700; i++) {
+            g.fillStyle = rnd() < 0.5 ? 'rgba(255,170,120,0.05)' : 'rgba(60,0,0,0.07)';
+            g.fillRect(rnd() * N, rnd() * N, 10 + rnd() * 26, 2);
+        }
+        function drop(x, y, len, w, ang, col) {
+            g.save(); g.translate(x, y); g.rotate(ang); g.fillStyle = col;
+            g.beginPath(); g.moveTo(0, 0);
+            g.quadraticCurveTo(w, -len * 0.55, 0, -len); g.quadraticCurveTo(-w, -len * 0.55, 0, 0);
+            g.fill(); g.restore();
+        }
+        function horse(x, y, s, face) {
+            g.save(); g.translate(x, y); g.scale(s * face, s);
+            g.fillStyle = '#f5efdf';
+            g.beginPath();
+            g.moveTo(-34, 40); g.lineTo(-34, -4);
+            g.quadraticCurveTo(-32, -18, -16, -17); g.lineTo(6, -15);
+            g.quadraticCurveTo(14, -22, 14, -44); g.lineTo(19, -52); g.lineTo(23, -44);
+            g.lineTo(42, -32); g.lineTo(39, -21); g.lineTo(28, -21);
+            g.quadraticCurveTo(34, -6, 33, 8); g.lineTo(33, 40); g.lineTo(18, 40); g.lineTo(16, 17);
+            g.quadraticCurveTo(0, 11, -17, 17); g.lineTo(-19, 40);
+            g.closePath(); g.fill();
+            // Saddle, bridle, mane, eye.
+            g.fillStyle = '#1d3a6b'; g.beginPath(); g.moveTo(-14, -17); g.lineTo(8, -15); g.quadraticCurveTo(8, 6, -3, 9); g.quadraticCurveTo(-14, 6, -14, -17); g.fill();
+            g.strokeStyle = '#f0b429'; g.lineWidth = 3;
+            g.beginPath(); g.moveTo(-14, -15); g.quadraticCurveTo(-13, 6, -3, 9); g.quadraticCurveTo(8, 6, 8, -13); g.stroke();
+            g.beginPath(); g.moveTo(24, -43); g.lineTo(28, -22); g.stroke();
+            for (var k = 0; k < 4; k++) drop(12 - k * 1.5, -12 - k * 8, 13, 4, -1.5, '#2f7a4d');
+            for (k = 0; k < 5; k++) drop(-3, -4, 7, 2.6, k / 5 * 6.283, '#f0b429');
+            g.fillStyle = '#16161a'; g.beginPath(); g.arc(25, -37, 2, 0, 6.3); g.fill();
+            g.restore();
+        }
+        function kurbits(x, y, s) {
+            g.save(); g.translate(x, y); g.scale(s, s);
+            g.strokeStyle = '#2f7a4d'; g.lineWidth = 4;
+            g.beginPath(); g.moveTo(0, 42); g.quadraticCurveTo(6, 16, 0, -6); g.stroke();
+            [[-1, 30], [1, 24], [-1, 12], [1, 8]].forEach(function (l) { drop(0, l[1], 26, 9, l[0] * 1.15, l[1] > 20 ? '#2f7a4d' : '#f5efdf'); });
+            for (var k = -3; k <= 3; k++) drop(0, -4, 34 - Math.abs(k) * 3, 8, k * 0.42, k % 2 ? '#f0b429' : '#f5efdf');
+            for (k = -2; k <= 2; k++) drop(0, -4, 17, 5, k * 0.42, '#1d3a6b');
+            g.fillStyle = '#f0b429'; g.beginPath(); g.arc(0, -4, 6, 0, 6.3); g.fill();
+            g.restore();
+        }
+        for (var r = 0; r < 2; r++) for (var c = 0; c < 2; c++) {
+            var cx = (c + 0.5) * N / 2, cy = (r + 0.5) * N / 2, horseCell = (r + c) % 2 === 0, fc = r % 2 ? -1 : 1;
+            tiled(g, N, function (ox, oy) {
+                if (horseCell) horse(cx + ox, cy + oy + 10, 2.4, fc); else kurbits(cx + ox, cy + oy - 10, 2.3);
+            });
+        }
+    };
+    /* Arcade: the bowling-alley carpet of 1993. Squiggles, comets, rings and
+       triangles in four neons on near-black, on a jittered grid. */
+    PRINTS.arcade = function (g, N) {
+        var rnd = seededRnd(93), i, cells = 4, neon = ['#ff3fa4', '#22e6d8', '#ffe14a', '#8a5cff', '#ff7a2a'];
+        g.fillStyle = '#14101f'; g.fillRect(0, 0, N, N);
+        for (i = 0; i < 420; i++) {
+            g.fillStyle = neon[Math.floor(rnd() * 5)];
+            g.globalAlpha = 0.55;
+            g.fillRect(rnd() * N, rnd() * N, 2, 2);
+        }
+        g.globalAlpha = 1;
+        g.lineCap = g.lineJoin = 'round';
+        for (var cy = 0; cy < cells; cy++) for (var cx = 0; cx < cells; cx++) {
+            var x = (cx + 0.25 + rnd() * 0.5) * N / cells, y = (cy + 0.25 + rnd() * 0.5) * N / cells;
+            var kind = (cx + cy * 2) % 5, a = rnd() * 6.28, s = N / cells * (0.36 + rnd() * 0.12);
+            var c1 = neon[(cx * 2 + cy) % 5], c2 = neon[(cx * 2 + cy + 2) % 5];
+            tiled(g, N, function (ox, oy) {
+                g.save(); g.translate(x + ox, y + oy); g.rotate(a);
+                g.strokeStyle = c1; g.fillStyle = c1; g.lineWidth = 11;
+                var k;
+                if (kind === 0) {
+                    g.beginPath(); g.moveTo(-s, 0);
+                    for (k = 0; k < 4; k++) g.quadraticCurveTo(-s + (k + 0.5) * s / 2, k % 2 ? s * 0.5 : -s * 0.5, -s + (k + 1) * s / 2, 0);
+                    g.stroke();
+                } else if (kind === 1) {
+                    g.beginPath(); g.moveTo(0, -s * 0.7); g.lineTo(s * 0.65, s * 0.45); g.lineTo(-s * 0.65, s * 0.45); g.closePath(); g.stroke();
+                    g.fillStyle = c2; g.beginPath(); g.arc(0, 0.06 * s, s * 0.16, 0, 6.3); g.fill();
+                } else if (kind === 2) {
+                    // A comet: a ball and three tails.
+                    [[-0.3, 0.7, c2], [0, 1, c1], [0.3, 0.7, c2]].forEach(function (t) {
+                        g.strokeStyle = t[2]; g.lineWidth = 9;
+                        g.beginPath(); g.moveTo(-s * 0.4, t[0] * s * 0.7); g.lineTo(-s * 0.4 - s * 0.7 * t[1], t[0] * s * 0.7); g.stroke();
+                    });
+                    g.beginPath(); g.arc(0, 0, s * 0.34, 0, 6.3); g.fill();
+                } else if (kind === 3) {
+                    g.beginPath(); g.moveTo(-s, s * 0.3);
+                    for (k = 1; k <= 5; k++) g.lineTo(-s + k * s * 0.4, k % 2 ? -s * 0.3 : s * 0.3);
+                    g.stroke();
+                } else {
+                    g.beginPath(); g.arc(0, 0, s * 0.42, 0, 6.3); g.stroke();
+                    g.strokeStyle = c2; g.lineWidth = 8;
+                    g.beginPath(); g.ellipse(0, 0, s * 0.8, s * 0.22, 0, 0, 6.3); g.stroke();
+                }
+                g.restore();
+            });
+        }
+    };
+
     var _prints = {};
     function printTexture(id) {
         if (!id || !PRINTS[id]) return whiteTexel();

@@ -281,7 +281,7 @@
         eightball: 20, football: 21, bowling: 22, disco: 23,
         plasma: 24,
         volley: 25, cricket: 26, circuit: 27, lavalamp: 28, chrome: 29,
-        moon: 30
+        moon: 30, melon: 31, egg: 32, eye: 33
     };
 
     function makeBallBundle() {
@@ -396,6 +396,13 @@
             // A mirror: its own reflection is the colour; this is the sun's pin of light on it.
             bundle.phong.shininess = 320;
             bundle.phong.specular.setHex(0xffffff);
+        } else if (modeName === 'egg' || modeName === 'eye') {
+            // Wet: a small hard highlight.
+            bundle.phong.shininess = 190;
+            bundle.phong.specular.setHex(0xc8c8c8);
+        } else if (modeName === 'melon') {
+            bundle.phong.shininess = 46;
+            bundle.phong.specular.setHex(0x6a7466);
         } else if (modeName === 'cricket') {
             // Polished leather: a soft, warm shine.
             bundle.phong.shininess = 70;
@@ -8351,7 +8358,7 @@
         // refracts real green underneath without cutting across its silhouette.
         var turfGeo = new THREE.CircleGeometry(C.BALL_R * 1.12, 40);
         turfGeo.rotateX(-Math.PI / 2);
-        var turfMat = new THREE.MeshPhongMaterial({ color: 0x16381c, shininess: 4, specular: 0x0b1a0d });
+        var turfMat = new THREE.MeshPhongMaterial({ color: 0x050d06, shininess: 4, specular: 0x020402 });
         var plinth = new THREE.Mesh(turfGeo, turfMat);
         plinth.position.y = -C.BALL_R - 0.012;
         sc.add(plinth);
@@ -8456,7 +8463,8 @@
             cam.lookAt(0, ly, 0);
         }
         function aimBall() {
-            cam.position.set(0, 0.13, 0.78);
+            // Room round it for the arrows on a tall stage; the wide one has it already.
+            cam.position.set(0, 0.13, 0.78).multiplyScalar(cam.aspect < 1.2 ? 1.18 / Math.max(0.6, Math.min(1, cam.aspect)) : 1);
             cam.near = 0.1; cam.far = 20;
             cam.lookAt(0, -0.02, 0);
         }
@@ -8521,6 +8529,7 @@
                     gl.setSize(cw, ch, false);
                     cam.aspect = cw / ch;
                     if (subject !== 'ball') aimGear(cam.aspect);
+                    else aimBall();
                     cam.updateProjectionMatrix();
                 }
             },

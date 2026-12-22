@@ -55,7 +55,7 @@
     }
 
     function emptySave() {
-        return { courses: {}, holes: {}, hcp: G3.handicap.clean(null), rounds: 0, aces: 0, balls: ['tour-white'], freeBalls: [], ball: 'tour-white', club: 'club-stock', cele: 'cele-classic', bag: 'bag-stock', trail: 'trail-classic' };
+        return { courses: {}, holes: {}, hcp: G3.handicap.clean(null), rounds: 0, aces: 0, balls: ['tour-white'], paid: {}, freeBalls: [], ball: 'tour-white', club: 'club-stock', cele: 'cele-classic', bag: 'bag-stock', trail: 'trail-classic' };
     }
 
     /* ── stars, and the holes behind them ──────────────────────────────
@@ -148,6 +148,15 @@
         return out;
     }
 
+    // What was paid for each item, by id (spentStars): whole stars, nothing else.
+    function normPaid(m) {
+        var out = {};
+        for (var id in m || {}) {
+            if (Object.prototype.hasOwnProperty.call(m, id) && typeof m[id] === 'number' && m[id] >= 0) out[id] = Math.floor(m[id]);
+        }
+        return out;
+    }
+
     // A save one level deep, so a record folded in never edits the one it came from.
     function copySave(prev) {
         var next = {
@@ -157,6 +166,7 @@
             rounds: prev.rounds || 0,
             aces: prev.aces || 0,
             balls: normIdList(prev.balls, 'tour-white'),
+            paid: normPaid(prev.paid),
             freeBalls: normIdList(prev.freeBalls, null),
             ball: typeof prev.ball === 'string' && prev.ball ? prev.ball : 'tour-white',
             club: typeof prev.club === 'string' && prev.club ? prev.club : 'club-stock',
@@ -189,6 +199,7 @@
             if (typeof d.rounds === 'number') s.rounds = d.rounds;
             if (typeof d.aces === 'number') s.aces = d.aces;
             s.balls = normIdList(d.balls, 'tour-white');
+            s.paid = normPaid(d.paid);
             s.freeBalls = normIdList(d.freeBalls, null);
             if (typeof d.ball === 'string' && ownsBall(s, d.ball)) s.ball = d.ball;
             if (typeof d.club === 'string' && ownsBall(s, d.club)) s.club = d.club;
@@ -344,6 +355,16 @@
         return id;
     }
 
+    /* What an owned item took out of the wallet: what the save says was paid
+       or, from before it kept that, what the item cost then (balls.js → WAS).
+       Never more than it costs today, so a price cut is a refund and a price
+       rise never touches anybody who already has the thing. */
+    function pricePaid(saveData, b) {
+        var paid = saveData && saveData.paid && saveData.paid[b.id];
+        if (typeof paid !== 'number') paid = G3.SHOP_WAS && G3.SHOP_WAS[b.id];
+        return typeof paid === 'number' ? Math.min(paid, b.cost) : b.cost;
+    }
+
     function spentStars(saveData, catalog) {
         var list = saveData && Array.isArray(saveData.balls) ? saveData.balls : [];
         var seen = {}, total = 0, i, b;
@@ -352,7 +373,7 @@
             if (seen[id] || isFree(id)) continue;
             seen[id] = true;
             b = findBall(catalog, id);
-            if (b && b.cost > 0) total += b.cost;
+            if (b && b.cost > 0) total += pricePaid(saveData, b);
         }
         return total;
     }
@@ -452,7 +473,10 @@
        passed over in Range are the same three all the way up.
 
        A secret takes no part: it is found, never bought, and nobody waits on
-       it. Owning an item already is never undone by its tier, so a save
+       it. An `extra` (added to a shelf later) and a `retired` item (off it
+       for whoever does not own it) help the climb if owned and are never
+       among the ones asked for (`counts`), so changing what a shelf stocks
+       shuts nobody out of a tier. Owning an item already is never undone by its tier, so a save
        from before the tiers keeps everything it bought. */
     function tierName(n) {
         var list = G3.SHOP_TIERS || [];
@@ -464,6 +488,9 @@
         var list = catalog || G3.SHOP_ITEMS || G3.BALLS || [];
         return list.filter(function (b) { return !b.secret && slotOf(b) === slot; });
     }
+    function counts(b) { return !b.extra && !b.retired; }
+    // On the shelf for this player: a retired item only where it is owned.
+    function stocked(saveData, b) { return !b.retired || ownsBall(saveData, b.id); }
 
     function tierSkip() { return typeof G3.SHOP_TIER_SKIP === 'number' ? G3.SHOP_TIER_SKIP : 0; }
 
@@ -479,7 +506,7 @@
             have: 0, need: 0, total: 0, left: 0, skip: tierSkip() };
         if (!b || b.secret || n <= 1) return out;
         var below = shelfItems(o.catalog, slotOf(b)).filter(function (x) { return (x.tier || 1) < n; });
-        out.total = below.length;
+        out.total = below.filter(counts).length;
         out.need = Math.max(0, out.total - out.skip);
         out.have = below.filter(function (x) { return ownsBall(saveData, x.id); }).length;
         out.left = Math.max(0, out.need - out.have);
@@ -494,20 +521,20 @@
         var items = shelfItems(catalog, slot), out = [], i, ownedBelow = 0, totalBelow = 0, skip = tierSkip();
         var top = items.reduce(function (m, b) { return Math.max(m, b.tier || 1); }, 1);
         for (i = 1; i <= top; i++) {
-            var mine = items.filter(function (b) { return (b.tier || 1) === i; });
+            var mine = items.filter(function (b) { return (b.tier || 1) === i && stocked(saveData, b); });
             var owned = mine.filter(function (b) { return ownsBall(saveData, b.id); }).length;
             // The same rule as tierStatus: all but `skip` of everything below.
             var left = Math.max(0, totalBelow - skip - ownedBelow);
             out.push({ tier: i, name: tierName(i), total: mine.length, owned: owned, open: left === 0, left: left });
             ownedBelow += owned;
-            totalBelow += mine.length;
+            totalBelow += mine.filter(counts).length;
         }
         return out;
     }
 
     /* Buy any item as soon as its tier is open, availableStars >= its cost and
        its achievement (if it has one) is met, and equip it immediately.
-       Returns `{ ok, reason?, save, need? }`; reason is 'tier',
+       Returns `{ ok, reason?, save, need? }`; reason is 'retired', 'tier',
        'achievement' or 'insufficient', asked in that order. */
     function buyBall(prev, ballId, opts) {
         var o = opts || {};
@@ -519,6 +546,7 @@
         }
         // A secret is found, never bought (balls.js, the Easter egg).
         if (b.secret && !o.found) return { ok: false, reason: 'secret', save: prev };
+        if (b.retired) return { ok: false, reason: 'retired', save: prev };
         var ts = tierStatus(prev, ballId, o);
         if (ts.locked) return { ok: false, reason: 'tier', tier: ts, save: prev };
         var ls = lockStatus(prev, ballId, o);
@@ -529,6 +557,7 @@
         }
         var next = copySave(prev);
         if (next.balls.indexOf(ballId) === -1) next.balls.push(ballId);
+        next.paid[ballId] = b.cost;
         next[slotOf(b)] = ballId;
         return { ok: true, alreadyOwned: false, save: next, spent: b.cost };
     }
@@ -646,6 +675,8 @@
         totalStars: totalStars,
         earnedStars: earnedStars,
         spentStars: spentStars,
+        pricePaid: pricePaid,
+        stocked: stocked,
         availableStars: availableStars,
         ownsBall: ownsBall,
         equippedBall: equippedBall,

@@ -11,26 +11,25 @@ window.G3 = window.G3 || {};
 (function (G3) {
     'use strict';
 
-    var CATEGORIES = [
-        { id: 'all',     name: 'All' },
-        { id: 'tour',    name: 'Tour' },
-        { id: 'pattern', name: 'Patterns' },
-        { id: 'novelty', name: 'Other Sports' },
-        { id: 'shader',  name: 'Shader FX' },
-        { id: 'glass',   name: 'Glass & Void' }
-    ];
 
-    /* The economy, as it was priced: 456 stars in the game (378 on the
-       twenty-one courses, 78 on the World Tour). The real courses have since
-       taken it well past that, which is what the ten outfits (51) are bought
-       with. The thirty-three balls cost 231, the sixteen club
-       finishes 101, the eleven bags 52, the twelve hole-in celebrations 45
-       and the nine trails 25, so 454 buys everything with two to spare. The
-       celebrations, Plasma Globe, Thunderstrike, three finishes and then the
-       tiers' new items, the Doomsday Moon and the Trails shelf (v1.329.0)
-       each went in by taking a star or a few off the dearer things — never
-       adding one, so nothing a player owns can cost more than they paid: a
-       new item past them means re-pricing, not loosening the test.
+    /* The economy (re-priced for the owner's "rebalance the reward points";
+       the last prices were set when the game had 456 stars, and the real
+       courses had since taken it near 1,200, so a few good rounds bought the
+       shop). One band a tier, the same on every shelf: Range 1–3, Clubhouse
+       4–6, Pro 7–9, Major 10–14, Legend 18–30. The first things cost one good
+       hole, the last a course or two, and everything together about seven
+       stars in ten of all there are (tests.html holds it between 60% and 80%).
+
+       A price may go up as well as down. What was paid is kept in the save
+       (`save.paid`), and WAS below is what everything cost before there was
+       such a record, so nobody is ever charged again for something they own
+       (scoring.spentStars takes the lower of paid and today's price).
+
+       `retired: true` takes an item off the shelf for everyone who does not
+       own it. `extra: true` is an item added to a shelf people were already
+       climbing: owning one counts towards the tiers above, but it is never
+       one of those asked for, so adding it shuts nobody out of a tier they
+       had open (scoring.tierStatus).
 
        The tiers (v1.329.0, the owner: "make the later stuff not unlock until
        you unlocked the previous tier"). `tier` is 1–5 on every item, the
@@ -54,6 +53,26 @@ window.G3 = window.G3 || {};
         { n: 4, name: 'Major' },
         { n: 5, name: 'Legend' }
     ];
+    // What things cost up to v1.463, for a save with no record of what it paid.
+    var WAS = {
+        'optic-yellow': 2, 'tennis': 2, 'beach-ball': 2, 'volleyball': 2, 'basketball': 3,
+        'baseball': 3, 'eight-ball': 3, 'football': 3, 'bowling': 3, 'disco': 3,
+        'cricket': 3, 'triple-track': 4, 'featherie': 6, 'pix-tour': 6, 'truvis-club': 7,
+        'splatter-drip': 8, 'woodland-camo': 8, 'circuit': 8, 'doom-moon': 8, 'lava-lamp': 9,
+        'carbon-gold': 10, 'rainbow-tie': 10, 'plasma-globe': 11, 'holo-prism': 12, 'magma-core': 12,
+        'cyber-wire': 13, 'quicksilver': 13, 'aurora': 15, 'crystal-glass': 16, 'black-hole': 18,
+        'club-brass': 2, 'club-blackout': 3, 'club-persimmon': 3, 'club-copper': 4, 'club-racing': 5,
+        'club-marble': 5, 'club-glacier': 6, 'club-damascus': 7, 'club-rose': 8, 'club-oilslick': 8,
+        'club-stained': 8, 'club-tour-gold': 9, 'club-frostbite': 10, 'club-inferno': 11, 'club-nebula': 12,
+        'bag-staff': 2, 'bag-houndstooth': 3, 'bag-tartan': 3, 'bag-camo': 4, 'bag-tropical': 5,
+        'bag-leopard': 6, 'bag-zebra': 7, 'bag-croc': 8, 'bag-carbon': 10, 'cele-confetti': 1,
+        'cele-bubbles': 2, 'cele-geyser': 2, 'cele-jackpot': 3, 'cele-shockwave': 3, 'cele-fireworks': 4,
+        'cele-thunder': 4, 'cele-ember': 5, 'cele-meteors': 6, 'cele-supernova': 7, 'cele-singularity': 8,
+        'trail-stardust': 1, 'trail-smoke': 2, 'trail-rainbow': 2, 'trail-slime': 3, 'trail-frost': 3,
+        'trail-helix': 4, 'trail-fire': 4, 'trail-lightning': 6, 'fit-breton': 1, 'fit-holiday': 2,
+        'fit-rain': 3, 'fit-plus': 4, 'fit-tomte': 5, 'fit-loud': 6, 'fit-viking': 8,
+        'fit-gala': 10, 'fit-king': 12, 'coral-matte': 3, 'tour-divide': 5, 'bag-argyle': 4
+    };
     var BALLS = [
         {
             id: 'tour-white',
@@ -70,7 +89,7 @@ window.G3 = window.G3 || {};
         {
             id: 'optic-yellow',
             name: 'Hi-Vis Volt',
-            cost: 2, tier: 1,
+            cost: 1, tier: 1,
             category: 'tour',
             badge: 'Tour',
             inspired: 'Pro Optic Yellow',
@@ -106,7 +125,7 @@ window.G3 = window.G3 || {};
         {
             id: 'volleyball',
             name: 'Match Point',
-            cost: 2, tier: 1,
+            cost: 3, tier: 1,
             category: 'novelty',
             badge: 'Volley',
             inspired: 'Beach Volleyball',
@@ -118,7 +137,7 @@ window.G3 = window.G3 || {};
         {
             id: 'coral-matte',
             name: 'Crimson Flare',
-            cost: 3, tier: 2,
+            cost: 3, retired: true, tier: 2,
             category: 'tour',
             badge: 'Matte',
             inspired: 'Anodized Matte Tour Red',
@@ -128,9 +147,22 @@ window.G3 = window.G3 || {};
             swatch: { type: 'stripe', base: '#d9383a', accent: '#f7f5ee', trim: '#8f1d22' }
         },
         {
+            id: 'watermelon',
+            name: 'Watermelon',
+            cost: 4, tier: 2,
+            category: 'pattern',
+            badge: 'Fruit',
+            inspired: 'The nineteenth hole in July',
+            blurb: 'Striped green rind with a slice cut out of it: red, dripping and full of pips. Do not leave it in the sun.',
+            mode: 'melon',
+            pose: [0.12, 0],
+            colors: ['#1f6b2c', '#e8343f', '#141210'],
+            swatch: { type: 'plain', base: '#1f6b2c' }
+        },
+        {
             id: 'basketball',
             name: 'Full Court',
-            cost: 3, tier: 2,
+            cost: 4, tier: 2,
             category: 'novelty',
             badge: 'Hoops',
             inspired: 'Pebbled Basketball',
@@ -142,7 +174,7 @@ window.G3 = window.G3 || {};
         {
             id: 'baseball',
             name: 'Seventh Inning',
-            cost: 3, tier: 2,
+            cost: 4, tier: 2,
             category: 'novelty',
             badge: 'Diamond',
             inspired: 'Stitched Baseball',
@@ -154,7 +186,7 @@ window.G3 = window.G3 || {};
         {
             id: 'eight-ball',
             name: 'Behind the Eight',
-            cost: 3, tier: 2,
+            cost: 4, tier: 2,
             category: 'novelty',
             badge: 'Billiards',
             inspired: 'Black Eight Ball',
@@ -167,7 +199,7 @@ window.G3 = window.G3 || {};
         {
             id: 'football',
             name: 'Classic Panel',
-            cost: 3, tier: 2,
+            cost: 5, tier: 2,
             category: 'novelty',
             badge: 'Football',
             inspired: 'Black-and-White Panel Football',
@@ -179,7 +211,7 @@ window.G3 = window.G3 || {};
         {
             id: 'bowling',
             name: 'Strike Night',
-            cost: 3, tier: 2,
+            cost: 5, tier: 2,
             category: 'novelty',
             badge: 'Bowling',
             inspired: 'Reactive Resin Bowling Ball',
@@ -192,7 +224,7 @@ window.G3 = window.G3 || {};
         {
             id: 'disco',
             name: 'Mirror Ball',
-            cost: 3, tier: 2,
+            cost: 5, tier: 2,
             category: 'novelty',
             badge: 'Disco',
             inspired: 'Mirrored Disco Ball',
@@ -204,7 +236,7 @@ window.G3 = window.G3 || {};
         {
             id: 'cricket',
             name: 'Red Cherry',
-            cost: 3, tier: 2,
+            cost: 5, tier: 2,
             category: 'novelty',
             badge: 'Cricket',
             inspired: 'Leather Cricket Ball',
@@ -214,9 +246,22 @@ window.G3 = window.G3 || {};
             swatch: { type: 'plain', base: '#9e1a1c' }
         },
         {
+            id: 'fried-egg',
+            name: 'Fried Egg',
+            cost: 6, tier: 2, extra: true,
+            category: 'pattern',
+            badge: 'Breakfast',
+            inspired: 'The worst lie in the bunker',
+            blurb: 'Sunny side up, crisp round the edge, a little pepper. The only fried egg you will ever want to see on a golf course.',
+            mode: 'egg',
+            pose: [0.25, 0],
+            colors: ['#fbf8ee', '#ffb91c', '#a8642a'],
+            swatch: { type: 'plain', base: '#fbf8ee' }
+        },
+        {
             id: 'triple-track',
             name: 'Triple Track',
-            cost: 4, tier: 3,
+            cost: 7, tier: 3,
             category: 'tour',
             badge: 'Tour',
             inspired: 'Vernier 3-Line Alignment',
@@ -228,7 +273,7 @@ window.G3 = window.G3 || {};
         {
             id: 'tour-divide',
             name: 'Half & Half',
-            cost: 5, tier: 3,
+            cost: 5, retired: true, tier: 3,
             category: 'tour',
             badge: 'Spin',
             inspired: '50/50 Dual-Tone Divide',
@@ -240,7 +285,7 @@ window.G3 = window.G3 || {};
         {
             id: 'featherie',
             name: 'Featherie',
-            cost: 6, tier: 3,
+            cost: 7, tier: 3,
             category: 'tour',
             badge: 'Heritage',
             inspired: 'Hand-Stitched Leather, c. 1840',
@@ -252,7 +297,7 @@ window.G3 = window.G3 || {};
         {
             id: 'pix-tour',
             name: 'Pix Diamond',
-            cost: 6, tier: 3,
+            cost: 7, tier: 3,
             category: 'pattern',
             badge: 'Tour',
             inspired: 'ClearPath Geometric Clusters',
@@ -264,7 +309,7 @@ window.G3 = window.G3 || {};
         {
             id: 'truvis-club',
             name: 'Checkered Classic',
-            cost: 7, tier: 3,
+            cost: 8, tier: 3,
             category: 'pattern',
             badge: 'Pattern',
             inspired: 'Soccer-Pentagon Tour Print',
@@ -288,7 +333,7 @@ window.G3 = window.G3 || {};
         {
             id: 'woodland-camo',
             name: 'Woodland Camo',
-            cost: 8, tier: 3,
+            cost: 9, tier: 3,
             category: 'pattern',
             badge: 'Camo',
             inspired: 'Tactical Peat & Moss',
@@ -298,9 +343,22 @@ window.G3 = window.G3 || {};
             swatch: { type: 'camo', palette: ['#4b6137', '#7b8b52', '#8f7854', '#22281d'] }
         },
         {
+            id: 'googly-eye',
+            name: 'Googly Eye',
+            cost: 9, tier: 3,
+            category: 'pattern',
+            badge: 'Staring',
+            inspired: 'The craft drawer',
+            blurb: 'An enormous eyeball that looks about as it rolls, and blinks. It has seen your putting.',
+            mode: 'eye',
+            pose: [0.1, 0],
+            colors: ['#f7f4ec', '#2f8fd0', '#0c0d10'],
+            swatch: { type: 'plain', base: '#f7f4ec' }
+        },
+        {
             id: 'circuit',
             name: 'Overclock',
-            cost: 8, tier: 4,
+            cost: 10, tier: 4,
             category: 'shader',
             badge: 'Live Shader',
             inspired: 'Printed Circuit Board',
@@ -313,7 +371,7 @@ window.G3 = window.G3 || {};
         {
             id: 'doom-moon',
             name: 'Doomsday Moon',
-            cost: 8, tier: 4,
+            cost: 11, tier: 4,
             category: 'shader',
             badge: 'Battle Station',
             inspired: 'A Moon-Sized Battle Station',
@@ -327,7 +385,7 @@ window.G3 = window.G3 || {};
         {
             id: 'lava-lamp',
             name: 'Lava Lamp',
-            cost: 9, tier: 4,
+            cost: 11, tier: 4,
             category: 'shader',
             badge: 'Animated',
             inspired: '1960s Lava Lamp',
@@ -340,7 +398,7 @@ window.G3 = window.G3 || {};
         {
             id: 'carbon-gold',
             name: 'Forged Carbon',
-            cost: 10, tier: 4,
+            cost: 12, tier: 4,
             category: 'pattern',
             badge: 'Crafted',
             inspired: 'Woven Twill & Brass',
@@ -352,7 +410,7 @@ window.G3 = window.G3 || {};
         {
             id: 'rainbow-tie',
             name: 'Chroma Swirl',
-            cost: 10, tier: 4,
+            cost: 12, tier: 4,
             lock: 'kinds',
             category: 'shader',
             badge: 'Animated',
@@ -366,7 +424,7 @@ window.G3 = window.G3 || {};
         {
             id: 'plasma-globe',
             name: 'Plasma Globe',
-            cost: 11, tier: 4,
+            cost: 13, tier: 4,
             category: 'shader',
             badge: 'Live Shader',
             inspired: 'Tesla Plasma Lamp',
@@ -379,7 +437,7 @@ window.G3 = window.G3 || {};
         {
             id: 'holo-prism',
             name: 'Prismatic Holo',
-            cost: 12, tier: 4,
+            cost: 14, tier: 4,
             lock: 'ace',
             category: 'shader',
             badge: 'Shader FX',
@@ -393,7 +451,7 @@ window.G3 = window.G3 || {};
         {
             id: 'magma-core',
             name: 'Molten Ember',
-            cost: 12, tier: 5,
+            cost: 18, tier: 5,
             lock: 'tour',
             category: 'shader',
             badge: 'Emissive',
@@ -407,7 +465,7 @@ window.G3 = window.G3 || {};
         {
             id: 'cyber-wire',
             name: 'Neon Grid',
-            cost: 13, tier: 5,
+            cost: 20, tier: 5,
             lock: 'rounds',
             category: 'shader',
             badge: 'Shader FX',
@@ -421,7 +479,7 @@ window.G3 = window.G3 || {};
         {
             id: 'quicksilver',
             name: 'Quicksilver',
-            cost: 13, tier: 5,
+            cost: 22, tier: 5,
             lock: 'collector',
             category: 'shader',
             badge: 'Liquid Metal',
@@ -435,7 +493,7 @@ window.G3 = window.G3 || {};
         {
             id: 'aurora',
             name: 'Northern Lights',
-            cost: 15, tier: 5,
+            cost: 24, tier: 5,
             lock: 'under',
             category: 'shader',
             badge: 'Animated',
@@ -449,7 +507,7 @@ window.G3 = window.G3 || {};
         {
             id: 'crystal-glass',
             name: 'Crystal Glass',
-            cost: 16, tier: 5,
+            cost: 26, tier: 5,
             lock: 'courses',
             category: 'glass',
             badge: 'Glass Shader',
@@ -464,7 +522,7 @@ window.G3 = window.G3 || {};
         {
             id: 'black-hole',
             name: 'Singularity',
-            cost: 18, tier: 5,
+            cost: 30, tier: 5,
             lock: 'perfect',
             category: 'glass',
             badge: 'Void Shader',
@@ -588,35 +646,35 @@ window.G3 = window.G3 || {};
             colors: ['#7a5cff', '#1fd1c1', '#ff5fa2']
         },
         {
-            id: 'club-stained', kind: 'club', name: 'Stained Glass', cost: 8, tier: 3, badge: 'Leaded',
+            id: 'club-stained', kind: 'club', name: 'Stained Glass', cost: 9, tier: 3, badge: 'Leaded',
             blurb: 'Every head a chapel window: panes of ruby, cobalt, emerald and amber held in black lead and lit from inside, the light moving through them as the club turns.',
             paint: 0x1f5bd8, head: 0x15161a, grip: 0x141416, shaft: 0x2a2b30, fx: 'stained', animated: true,
             fxA: 0xd0202a, fxB: 0x1f5bd8, fxC: 0x2fb35a, gripStyle: 'wrap', gripAccent: 0xe0a830,
             colors: ['#d0202a', '#1f5bd8', '#e0a830']
         },
         {
-            id: 'club-tour-gold', kind: 'club', name: 'Tour Gold', cost: 9, tier: 4, badge: 'Trophy', lock: 'under',
+            id: 'club-tour-gold', kind: 'club', name: 'Tour Gold', cost: 12, tier: 4, badge: 'Trophy', lock: 'under',
             blurb: 'Diamond-cut gold that throws a glint across its facets every few seconds, black lacquer fills and a gold shaft: the set they hand you with the trophy.',
             paint: 0x16181c, head: 0xe0b44a, grip: 0x16181c, shaft: 0xd6ad4c, fx: 'trophy', fxA: 0xffe2a0, animated: true,
             gripStyle: 'wrap', gripAccent: 0xe0b44a,
             colors: ['#e0b44a', '#16181c', '#f5d37a']
         },
         {
-            id: 'club-frostbite', kind: 'club', name: 'Frostbite', cost: 10, tier: 4, badge: 'Extreme', lock: 'tour',
+            id: 'club-frostbite', kind: 'club', name: 'Frostbite', cost: 14, tier: 4, badge: 'Extreme', lock: 'tour',
             blurb: 'Hoarfrost grown over ice-blue heads, glacier-cyan veins breathing under it, ice crystals that glitter as it turns, and grips with glowing seams.',
             paint: 0x9ff3ff, head: 0x9fd8f5, grip: 0xf4f9fc, glow: 'ice', emissive: 0x3cc8f0, headGlow: 0x1f6e94,
             fx: 'frost', fxA: 0x38c6ff, fxB: 0x7ff0ff, gripStyle: 'glow', gripAccent: 0x3cc8f0,
             colors: ['#9ff3ff', '#d8f1ff', '#2fb8e8']
         },
         {
-            id: 'club-inferno', kind: 'club', name: 'Inferno', cost: 11, tier: 5, badge: 'Extreme', lock: 'perfect',
+            id: 'club-inferno', kind: 'club', name: 'Inferno', cost: 20, tier: 5, badge: 'Extreme', lock: 'perfect',
             blurb: 'Charred black heads with lava creeping through the cracks, fills that burn like a forge and scorched leather grips glowing at the seams.',
             paint: 0xff6a1a, head: 0x2a1f1b, grip: 0x3a1a10, shaft: 0x2a2320, glow: 'fire', emissive: 0xff4a0a, headGlow: 0x8a2a06,
             fx: 'lava', fxA: 0xff3a06, fxB: 0xffc23a, gripStyle: 'glow', gripAccent: 0xff5a14,
             colors: ['#ff6a1a', '#2a1f1b', '#ffd15c']
         },
         {
-            id: 'club-nebula', kind: 'club', name: 'Nebula', cost: 12, tier: 5, badge: 'Extreme', lock: 'kinds',
+            id: 'club-nebula', kind: 'club', name: 'Nebula', cost: 24, tier: 5, badge: 'Extreme', lock: 'kinds',
             blurb: 'A pocket of deep space in every head: violet and teal gas drifting slowly through it, stars twinkling, fills lit from inside.',
             paint: 0x2a1850, head: 0x0d1030, grip: 0x0b0b14, shaft: 0x1c1d2a, fx: 'nebula', animated: true,
             fxA: 0x7a3cff, fxB: 0x1fc8d8, fxC: 0xff4fb0, gripStyle: 'glow', gripAccent: 0x8a5cff,
@@ -650,50 +708,62 @@ window.G3 = window.G3 || {};
             colors: ['#efe6d2', '#16161a', '#7a5434']
         },
         {
-            id: 'bag-tartan', kind: 'bag', name: 'Clubhouse Tartan', cost: 3, tier: 2, badge: 'Heritage',
+            id: 'bag-tartan', kind: 'bag', name: 'Clubhouse Tartan', cost: 4, tier: 2, badge: 'Heritage',
             blurb: 'Red tartan woven with green and navy, a cream band and brass piping — the bag in the members’ locker room.',
             print: 'tartan', band: 0xeee3c8, accent: 0xc9a352, accentMetal: true, trim: 0x1d1a16, ink: 0x6d1218, inkAccent: 0xc9a352, rough: 0.75,
             colors: ['#9e1b22', '#123420', '#c9a352']
         },
         {
-            id: 'bag-camo', kind: 'bag', name: 'Fairway Camo', cost: 4, tier: 2, badge: 'Outdoor',
+            id: 'bag-camo', kind: 'bag', name: 'Fairway Camo', cost: 5, tier: 2, badge: 'Outdoor',
             blurb: 'Woodland camouflage in fairway greens with an olive band. Lose it in the rough on purpose.',
             print: 'camo', band: 0x3b4a26, accent: 0xd8c690, trim: 0x22281a, ink: 0xd8c690, inkAccent: 0xe9b44c, rough: 0.8,
             colors: ['#5b6b3a', '#3b4a26', '#8a8a55']
         },
         {
-            id: 'bag-argyle', kind: 'bag', name: 'Argyle', cost: 4, tier: 2, badge: 'Knit',
+            id: 'bag-argyle', kind: 'bag', name: 'Argyle', cost: 4, retired: true, tier: 2, badge: 'Knit',
             blurb: 'A sweater-vest argyle in navy, burgundy and moss with a cream overcheck, a cream band and burgundy piping. Plus-fours not included.',
             print: 'argyle', band: 0xeee3c8, accent: 0x7a1c2c, trim: 0x15203a, ink: 0x15203a, inkAccent: 0x7a1c2c, rough: 0.8,
             colors: ['#1d2c52', '#7a1c2c', '#4d6b3a']
         },
         {
-            id: 'bag-tropical', kind: 'bag', name: 'Aloha', cost: 5, tier: 3, badge: 'Resort',
+            id: 'bag-tropical', kind: 'bag', name: 'Aloha', cost: 7, tier: 3, badge: 'Resort',
             blurb: 'A loud Hawaiian shirt of a bag: hibiscus and palm fronds on deep teal, a coral band and white piping. Strictly for the nineteenth hole.',
             print: 'tropical', band: 0xf06a4f, accent: 0xffffff, trim: 0x0b2f33, ink: 0xffffff, inkAccent: 0xffd27a, rough: 0.6,
             colors: ['#0f5a5e', '#f06a4f', '#f7c948']
         },
         {
-            id: 'bag-leopard', kind: 'bag', name: 'Leopard Leather', cost: 6, tier: 3, badge: 'Leather',
+            id: 'bag-dala', kind: 'bag', name: 'Dala Horse', cost: 8, tier: 3, badge: 'Dalarna',
+            blurb: 'Falu red, painted all over with horses and kurbits flowers, a white band and yellow piping. Carved by nobody\u2019s grandfather.',
+            print: 'dala', band: 0xf5efdf, accent: 0xf0b429, trim: 0x1d3a6b, ink: 0xb3261e, inkAccent: 0x1d3a6b, rough: 0.55,
+            colors: ['#b3261e', '#f0b429', '#1d3a6b']
+        },
+        {
+            id: 'bag-leopard', kind: 'bag', name: 'Leopard Leather', cost: 8, tier: 3, badge: 'Leather',
             blurb: 'Leopard-print leather, black patent trim, a cream band and gold piping. Loud, and it knows it.',
             print: 'leopard', band: 0xf3e8d2, accent: 0xd8aa48, accentMetal: true, trim: 0x111112, ink: 0x111112, inkAccent: 0xd8aa48, rough: 0.42,
             colors: ['#e2b06a', '#20150c', '#d8aa48']
         },
         {
-            id: 'bag-zebra', kind: 'bag', name: 'Zebra Hide', cost: 7, tier: 3, badge: 'Leather',
+            id: 'bag-zebra', kind: 'bag', name: 'Zebra Hide', cost: 9, tier: 3, badge: 'Leather',
             blurb: 'Black and cream zebra stripes on soft hide, a black band and silver piping.',
             print: 'zebra', band: 0x16161a, accent: 0xd5dbe2, accentMetal: true, trim: 0x16161a, ink: 0xefe8da, inkAccent: 0xd5dbe2, rough: 0.5,
             colors: ['#efe8da', '#16161a', '#d5dbe2']
         },
         {
-            id: 'bag-croc', kind: 'bag', name: 'Emerald Croc', cost: 8, tier: 4, badge: 'Leather',
+            id: 'bag-croc', kind: 'bag', name: 'Emerald Croc', cost: 12, tier: 4, badge: 'Leather',
             blurb: 'Embossed crocodile in deep emerald, with gold hardware and a gold top. The one in the pro’s office.',
             print: 'croc', band: 0x0e2318, accent: 0xd9b25a, accentMetal: true, trim: 0x0b140f, lid: 0xd9b25a, lidMetal: true,
             ink: 0xd9b25a, inkAccent: 0xf0d58a, rough: 0.3,
             colors: ['#21402c', '#d9b25a', '#0d1f16']
         },
         {
-            id: 'bag-carbon', kind: 'bag', name: 'Carbon Weave', cost: 10, tier: 5, badge: 'Trophy', lock: 'courses',
+            id: 'bag-arcade', kind: 'bag', name: 'Arcade Carpet', cost: 14, tier: 4, extra: true, badge: '1993',
+            blurb: 'The carpet from every bowling alley and arcade there ever was: neon squiggles, comets and triangles on black. Smells of popcorn.',
+            print: 'arcade', band: 0x14101f, accent: 0x22e6d8, trim: 0x0d0a14, lid: 0xff3fa4, ink: 0xffe14a, inkAccent: 0xff3fa4, rough: 0.7,
+            colors: ['#14101f', '#ff3fa4', '#22e6d8']
+        },
+        {
+            id: 'bag-carbon', kind: 'bag', name: 'Carbon Weave', cost: 22, tier: 5, badge: 'Trophy', lock: 'courses',
             blurb: 'Carbon-fibre twill with a chrome top and electric-lime piping, for the player who has been everywhere.',
             print: 'carbon', band: 0x15181d, accent: 0xc6ff3d, trim: 0x0c0d10, lid: 0xc9d1d9, lidMetal: true,
             ink: 0xc6ff3d, inkAccent: 0xffffff, rough: 0.28, metal: 0.25,
@@ -713,57 +783,62 @@ window.G3 = window.G3 || {};
             colors: ['#ffd36a', '#fff8e8']
         },
         {
-            id: 'cele-confetti', kind: 'cele', name: 'Confetti Cannon', cost: 1, tier: 1, badge: 'Party',
+            id: 'cele-confetti', kind: 'cele', name: 'Confetti Cannon', cost: 2, tier: 1, badge: 'Party',
             blurb: 'Three cannon shots of paper out of the cup, fluttering down on the green round the flag.',
             colors: ['#ff4d6d', '#ffd23f', '#3ec1ff', '#7be067']
         },
         {
-            id: 'cele-bubbles', kind: 'cele', name: 'Bubble Bath', cost: 2, tier: 1, badge: 'Bubbly',
+            id: 'cele-bubbles', kind: 'cele', name: 'Bubble Bath', cost: 3, tier: 1, badge: 'Bubbly',
             blurb: 'The cup foams over: soap bubbles wobble up out of it catching rainbows, drift over the flag and pop one by one.',
             colors: ['#bfe9ff', '#ffc4f0', '#ffffff']
         },
         {
-            id: 'cele-geyser', kind: 'cele', name: 'Geyser', cost: 2, tier: 2, badge: 'Nature',
+            id: 'cele-geyser', kind: 'cele', name: 'Geyser', cost: 4, tier: 2, badge: 'Nature',
             blurb: 'The cup blows: a column of spray five units high, a splash ring and the drops raining back.',
             colors: ['#4fb6ff', '#9fe2ff', '#ffffff']
         },
         {
-            id: 'cele-jackpot', kind: 'cele', name: 'Jackpot', cost: 3, tier: 2, badge: 'Lucky',
+            id: 'cele-jackpot', kind: 'cele', name: 'Jackpot', cost: 5, tier: 2, badge: 'Lucky',
             blurb: 'Ding ding ding: a fountain of gold coins pours out of the cup, spinning as they fly, and rains down in a glittering heap round the flag.',
             colors: ['#ffd23f', '#c99a2e', '#fff3b0']
         },
         {
-            id: 'cele-shockwave', kind: 'cele', name: 'Shockwave', cost: 3, tier: 2, badge: 'Impact',
+            id: 'cele-shockwave', kind: 'cele', name: 'Shockwave', cost: 5, tier: 2, badge: 'Impact',
             blurb: 'A flash, three rings racing out across the green and a skirt of sparks and dust thrown off it.',
             colors: ['#ffcf6a', '#c9a352', '#ff7a2a']
         },
         {
-            id: 'cele-fireworks', kind: 'cele', name: 'Fireworks', cost: 4, tier: 3, badge: 'Show',
+            id: 'cele-fireworks', kind: 'cele', name: 'Fireworks', cost: 7, tier: 3, badge: 'Show',
             blurb: 'Three rockets out of the cup on fizzing trails, each bursting in its own colour over the flag.',
             colors: ['#ff4d5e', '#45d0ff', '#ffd447', '#7dff8a']
         },
         {
-            id: 'cele-thunder', kind: 'cele', name: 'Thunderstrike', cost: 4, tier: 3, badge: 'Storm',
+            id: 'cele-thunder', kind: 'cele', name: 'Thunderstrike', cost: 8, tier: 3, badge: 'Storm',
             blurb: 'A storm cloud gathers over the flag and lightning hits the cup — twice — with a flash, a shock ring, sparks off the lip and the green left crackling.',
             colors: ['#a8d4ff', '#ffffff', '#3b4150']
         },
         {
-            id: 'cele-ember', kind: 'cele', name: 'Ember Spiral', cost: 5, tier: 3, badge: 'Elemental',
+            id: 'cele-ember', kind: 'cele', name: 'Ember Spiral', cost: 9, tier: 3, badge: 'Elemental',
             blurb: 'A fire twister winds up out of the cup in a column of light and bursts into embers at the top.',
             colors: ['#ffa53a', '#c4200a', '#fff0a0']
         },
         {
-            id: 'cele-meteors', kind: 'cele', name: 'Meteor Shower', cost: 6, tier: 4, badge: 'Cosmic',
+            id: 'cele-meteors', kind: 'cele', name: 'Meteor Shower', cost: 11, tier: 4, badge: 'Cosmic',
             blurb: 'Shooting stars streak down round the flag, each landing in a flash of sparks, and the last and biggest goes straight in the cup.',
             colors: ['#ffb36a', '#9fd8ff', '#ffffff']
         },
         {
-            id: 'cele-supernova', kind: 'cele', name: 'Supernova', cost: 7, tier: 4, badge: 'Extreme', lock: 'rounds',
+            id: 'cele-ufo', kind: 'cele', name: 'Close Encounter', cost: 13, tier: 4, extra: true, badge: 'Unexplained',
+            blurb: 'A flying saucer drops out of the dark, parks over the flag and beams up every ball in the cup. Then it is gone, and nobody will believe you.',
+            colors: ['#8dffb0', '#9aa6b5', '#ffffff']
+        },
+        {
+            id: 'cele-supernova', kind: 'cele', name: 'Supernova', cost: 14, tier: 4, badge: 'Extreme', lock: 'rounds',
             blurb: 'A white flash, a pillar of light ten units tall and a shell of ice-blue and gold blown out in every direction.',
             colors: ['#9fe9ff', '#ffd36a', '#ffffff']
         },
         {
-            id: 'cele-singularity', kind: 'cele', name: 'Singularity', cost: 8, tier: 5, badge: 'Ace Hunter', lock: 'ace',
+            id: 'cele-singularity', kind: 'cele', name: 'Singularity', cost: 24, tier: 5, badge: 'Ace Hunter', lock: 'ace',
             blurb: 'A real black hole tears open over the cup, bends the course round it and drinks a spiral of light — then shuts, and lets it all go in a ripple through space.',
             colors: ['#b27bff', '#5fa8ff', '#ffc44d']
         },
@@ -793,42 +868,57 @@ window.G3 = window.G3 || {};
             colors: ['#f2f4ea', '#c9cbbf']
         },
         {
-            id: 'trail-stardust', kind: 'trail', name: 'Stardust', cost: 1, tier: 1, badge: 'Glitter',
+            id: 'trail-stardust', kind: 'trail', name: 'Stardust', cost: 2, tier: 1, badge: 'Glitter',
             blurb: 'A gold streak, and glitter left hanging in the air behind the ball, twinkling as it drifts down.',
             colors: ['#ffd36a', '#fff4d0']
         },
         {
-            id: 'trail-smoke', kind: 'trail', name: 'Smoke Signal', cost: 2, tier: 2, badge: 'Puff',
+            id: 'trail-smoke', kind: 'trail', name: 'Smoke Signal', cost: 4, tier: 2, badge: 'Puff',
             blurb: 'Grey smoke pours off the ball and billows up behind it, as if it had been fired out of a cannon.',
             colors: ['#9a9a96', '#5c5c58']
         },
         {
-            id: 'trail-rainbow', kind: 'trail', name: 'Double Rainbow', cost: 2, tier: 2, badge: 'Colourful',
+            id: 'trail-rainbow', kind: 'trail', name: 'Double Rainbow', cost: 5, tier: 2, badge: 'Colourful',
             blurb: 'A streak that runs through the whole spectrum from head to tail, throwing coloured sparks off it.',
             colors: ['#ff4d6d', '#ffd23f', '#3ec1ff', '#7be067']
         },
         {
-            id: 'trail-slime', kind: 'trail', name: 'Slime', cost: 3, tier: 3, badge: 'Gooey',
+            id: 'trail-blossom', kind: 'trail', name: 'Cherry Blossom', cost: 5, tier: 2, extra: true, badge: 'Spring',
+            blurb: 'A pink streak that sheds petals: they flutter down behind the ball and settle on the grass where it rolled.',
+            colors: ['#ffb3cf', '#ff7fae', '#fff0f5']
+        },
+        {
+            id: 'trail-slime', kind: 'trail', name: 'Slime', cost: 7, tier: 3, badge: 'Gooey',
             blurb: 'Luminous green goo: a glowing streak, and fat drips falling off the ball and splatting wherever it rolls.',
             colors: ['#7dff4a', '#2f9a18']
         },
         {
-            id: 'trail-frost', kind: 'trail', name: 'Frost', cost: 3, tier: 3, badge: 'Icy',
+            id: 'trail-frost', kind: 'trail', name: 'Frost', cost: 8, tier: 3, badge: 'Icy',
             blurb: 'An icy blue streak, a breath of cold mist and snowflakes left drifting down behind the ball.',
             colors: ['#9fe2ff', '#ffffff']
         },
         {
-            id: 'trail-helix', kind: 'trail', name: 'Helix', cost: 4, tier: 4, badge: 'Neon',
+            id: 'trail-party', kind: 'trail', name: 'Party Popper', cost: 9, tier: 3, extra: true, badge: 'Birthday',
+            blurb: 'Confetti in every colour, fired out of the back of the ball and left all over the fairway. The greenkeeper has been told.',
+            colors: ['#ff4d6d', '#ffd23f', '#3ec1ff', '#7be067']
+        },
+        {
+            id: 'trail-helix', kind: 'trail', name: 'Helix', cost: 11, tier: 4, badge: 'Neon',
             blurb: 'Two neon strands, cyan and magenta, twisting round each other behind the ball like a strand of DNA.',
             colors: ['#33e6ff', '#ff3fd8']
         },
         {
-            id: 'trail-fire', kind: 'trail', name: 'Afterburner', cost: 4, tier: 4, badge: 'Blazing',
+            id: 'trail-fireflies', kind: 'trail', name: 'Fireflies', cost: 12, tier: 4, extra: true, badge: 'Midsummer',
+            blurb: 'A swarm of them wakes up behind the ball, glowing and drifting, and hangs over the grass long after it has gone.',
+            colors: ['#d8ff5a', '#7bd12a']
+        },
+        {
+            id: 'trail-fire', kind: 'trail', name: 'Afterburner', cost: 14, tier: 4, badge: 'Blazing',
             blurb: 'The ball is on fire: white-hot at the core, flames licking off orange and red, embers flying and dark smoke behind.',
             colors: ['#ffe28a', '#ff7a1a', '#c8200e']
         },
         {
-            id: 'trail-lightning', kind: 'trail', name: 'Storm Chaser', cost: 6, tier: 5, badge: 'Portal Hopper', lock: 'tour',
+            id: 'trail-lightning', kind: 'trail', name: 'Storm Chaser', cost: 22, tier: 5, badge: 'Portal Hopper', lock: 'tour',
             blurb: 'A jagged bolt of lightning behind the ball, crackling and flickering and throwing sparks off as it goes.',
             colors: ['#a8d4ff', '#ffffff', '#5a7dff']
         }
@@ -848,21 +938,21 @@ window.G3 = window.G3 || {};
             look: {}, colors: ['#e8432e', '#3c4c72', '#ffffff']
         },
         {
-            id: 'fit-breton', kind: 'outfit', name: 'Harbour Stripe', cost: 1, tier: 1, badge: 'Seaside',
+            id: 'fit-breton', kind: 'outfit', name: 'Harbour Stripe', cost: 2, tier: 1, badge: 'Seaside',
             blurb: 'A navy and white striped jersey, cream trousers and a navy cap, for a links with a harbour at the end of it.',
             look: { plain: true, buttons: [], print: { shirt: ['stripe', 0x24365f, 0x24365f] },
                 ink: { shirt: 0xf4f1e6, trim: 0x24365f, trousers: 0xe3d7bb, cap: 0x24365f, brim: 0x24365f, sole: 0xb98a55, strap: 0x24365f } },
             colors: ['#f4f1e6', '#e3d7bb', '#24365f']
         },
         {
-            id: 'fit-holiday', kind: 'outfit', name: 'Out of Office', cost: 2, tier: 2, badge: 'Holiday',
+            id: 'fit-holiday', kind: 'outfit', name: 'Out of Office', cost: 4, tier: 2, badge: 'Holiday',
             blurb: 'A flowered shirt, sand shorts, white socks pulled up and a straw hat. Back on Monday.',
             look: { plain: true, legs: 'shorts', hat: 'straw', print: { shirt: ['flower', 0xff7f6b, 0xffe08a] },
                 ink: { shirt: 0x15909a, trim: 0x15909a, button: 0xf4ead0, trousers: 0xd9c08e, cap: 0xe7cd8c, brim: 0xd6503e, shoe: 0xa9784a, sole: 0x5d3f26, lace: 0xf4ead0, strap: 0xd6503e } },
             colors: ['#15909a', '#d9c08e', '#e7cd8c']
         },
         {
-            id: 'fit-rain', kind: 'outfit', name: 'Proper Rain', cost: 3, tier: 2, badge: 'Nordic',
+            id: 'fit-rain', kind: 'outfit', name: 'Proper Rain', cost: 5, tier: 2, badge: 'Nordic',
             blurb: "A yellow raincoat, a sou'wester down the neck and green boots. There is no bad weather, only bad scores.",
             look: { plain: true, sleeve: 'long', legs: 'boots', hat: 'rain', buttons: [1.37, 1.27, 1.17, 1.07],
                 ink: { shirt: 0xf4bd22, trim: 0xdda211, button: 0x2b2f36, trousers: 0x2f3b4c, cap: 0xf4bd22, brim: 0xf0b51a, shoe: 0x2f6b45, sole: 0xe6dfc8, lace: 0x2f6b45 },
@@ -870,7 +960,7 @@ window.G3 = window.G3 || {};
             colors: ['#f4bd22', '#2f3b4c', '#2f6b45']
         },
         {
-            id: 'fit-plus', kind: 'outfit', name: 'Plus Fours', cost: 4, tier: 3, badge: 'Since 1920',
+            id: 'fit-plus', kind: 'outfit', name: 'Plus Fours', cost: 7, tier: 3, badge: 'Since 1920',
             blurb: 'An argyle jumper, tweed plus fours, socks to match, a bow tie and a flat cap. Hickory not included.',
             look: { plain: true, sleeve: 'long', legs: 'plus', hat: 'flat', buttons: [], extras: ['bow'],
                 print: { shirt: ['argyle', 0x7d2f35, 0xf0e4c6], trousers: ['tweed', 0x57462f, 0xb5713a], sock: ['argyle', 0x7d2f35, 0xf0e4c6] },
@@ -878,7 +968,7 @@ window.G3 = window.G3 || {};
             colors: ['#2f5a47', '#9b835c', '#8a7350']
         },
         {
-            id: 'fit-tomte', kind: 'outfit', name: 'Tomte', cost: 5, tier: 3, badge: 'Winter',
+            id: 'fit-tomte', kind: 'outfit', name: 'Tomte', cost: 8, tier: 3, badge: 'Winter',
             blurb: 'A Nordic jumper somebody knitted, thick grey breeches, red socks and a pointed red hat. Will play for porridge.',
             look: { plain: true, sleeve: 'long', legs: 'plus', hat: 'tomte', buttons: [],
                 print: { shirt: ['nordic', 0xf3ecdc, 0xb3262b] },
@@ -886,14 +976,14 @@ window.G3 = window.G3 || {};
             colors: ['#39455c', '#74757a', '#c0282c']
         },
         {
-            id: 'fit-loud', kind: 'outfit', name: 'Loud Trousers', cost: 6, tier: 4, badge: 'Bold',
+            id: 'fit-loud', kind: 'outfit', name: 'Loud Trousers', cost: 11, tier: 4, badge: 'Bold',
             blurb: 'Pink shirt, lime visor, and tartan trousers you can hear from the next fairway.',
             look: { plain: true, hat: 'visor', print: { trousers: ['tartan', 0xff5fa2, 0xfff27a] },
                 ink: { shirt: 0xff86b4, trim: 0xfff4f8, trousers: 0x1f9e8f, cap: 0xb8e04a, brim: 0xb8e04a, sole: 0xff5fa2, lace: 0xff5fa2, strap: 0xb8e04a } },
             colors: ['#ff86b4', '#1f9e8f', '#b8e04a']
         },
         {
-            id: 'fit-viking', kind: 'outfit', name: 'Viking', cost: 8, tier: 4, badge: 'Raider',
+            id: 'fit-viking', kind: 'outfit', name: 'Viking', cost: 13, tier: 4, badge: 'Raider',
             blurb: 'Ring mail, a wolf round the shoulders and the helmet no Viking ever wore. Golf, but as a raid.',
             look: { plain: true, sleeve: 'long', legs: 'boots', hat: 'horns', buttons: [], extras: ['fur', 'belt'],
                 print: { shirt: ['mail', 0xc3cad2, 0x5c646e] },
@@ -902,7 +992,7 @@ window.G3 = window.G3 || {};
             colors: ['#8b939c', '#6d5136', '#9aa3ad']
         },
         {
-            id: 'fit-gala', kind: 'outfit', name: 'Black Tie', cost: 10, tier: 5, badge: 'Under Par', lock: 'under',
+            id: 'fit-gala', kind: 'outfit', name: 'Black Tie', cost: 20, tier: 5, badge: 'Under Par', lock: 'under',
             blurb: 'Dinner jacket, bow tie, top hat and shoes you can see the flag in. Dress for the score you want.',
             look: { plain: true, sleeve: 'long', hat: 'top', buttons: [1.36, 1.29, 1.22], extras: ['bow'],
                 print: { shirt: ['jacket', 0xf6f4ee, 0x2b2c33] },
@@ -911,7 +1001,7 @@ window.G3 = window.G3 || {};
             colors: ['#17181d', '#17181d', '#f6f4ee']
         },
         {
-            id: 'fit-king', kind: 'outfit', name: 'Course Record', cost: 12, tier: 5, badge: 'Perfect Card', lock: 'perfect',
+            id: 'fit-king', kind: 'outfit', name: 'Course Record', cost: 26, tier: 5, badge: 'Perfect Card', lock: 'perfect',
             blurb: 'A gold crown, a purple cape with ermine and white breeches, for whoever owns the place now.',
             look: { plain: true, sleeve: 'long', legs: 'plus', hat: 'crown', buttons: [1.36, 1.29, 1.22, 1.15], extras: ['cape', 'fur', 'belt'],
                 print: { shirt: ['jacket', 0xf3ead2, 0xd0a23a] },
@@ -958,7 +1048,6 @@ window.G3 = window.G3 || {};
         return (id && FIT_BY_ID[id]) ? FIT_BY_ID[id] : OUTFITS[0];
     }
 
-    G3.BALL_CATEGORIES = CATEGORIES;
     G3.BALLS = BALLS;
     G3.ballById = ballById;
     G3.CLUB_FINISHES = CLUB_FINISHES;
@@ -973,6 +1062,7 @@ window.G3 = window.G3 || {};
     G3.OUTFITS = OUTFITS;
     G3.outfitById = outfitById;
     G3.SHOP_ITEMS = BALLS.concat(CLUB_FINISHES, CELEBRATIONS, BAG_SKINS, TRAILS, OUTFITS);
+    G3.SHOP_WAS = WAS;
     G3.SHOP_LOCKS = LOCKS;
     G3.SHOP_TIERS = TIERS;
     G3.SHOP_TIER_SKIP = TIER_SKIP;

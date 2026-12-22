@@ -1713,15 +1713,10 @@
     <div class="modal" id="achievements">
         <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="ach-title">
             <div class="shop-head">
-                <div>
-                    <h2 id="ach-title">Achievements</h2>
-                    <p class="sub">The top shelf of the Pro Shop asks for one of these as well as stars. Tap anything they unlock to see it in the shop.</p>
-                </div>
-                <div class="shop-wallet" aria-live="polite">
-                    <span class="shop-wallet-avail" id="ach-count">0 / 7</span>
-                    <span class="shop-wallet-label">done</span>
-                </div>
+                <h2 id="ach-title">Achievements</h2>
+                <span class="shop-wallet" id="ach-count" aria-live="polite">0 / 8</span>
             </div>
+            <p class="sub">The top shelf of the Pro Shop asks for one of these as well as stars. Tap anything they unlock to see it in the shop.</p>
             <ol class="ach-list" id="ach-list"></ol>
             <div class="modal-actions">
                 <button type="button" id="ach-close">Done</button>
@@ -1765,14 +1760,10 @@
     <div class="modal" id="ball-shop">
         <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="shop-title">
             <div class="shop-head">
-                <div>
-                    <h2 id="shop-title">Pro Shop</h2>
-                    <p class="sub" id="shop-sub">Spend stars on balls, club colours, bags, hole-in-one celebrations and ball trails. Each shelf climbs five tiers: a tier opens once you own all but three of what is below it, so you can skip a few. The top tier also asks for an achievement.</p>
-                </div>
-                <div class="shop-wallet" aria-live="polite">
-                    <span class="shop-wallet-avail" id="shop-avail">★ 0</span>
-                    <span class="shop-wallet-label" id="shop-earned">0 earned</span>
-                </div>
+                <h2 id="shop-title">Pro Shop</h2>
+                <span class="shop-wallet" id="shop-avail" aria-live="polite" title="Stars to spend">★ 0</span>
+                <button type="button" class="shop-x" id="shop-btn-ach" aria-label="Achievements" title="Achievements"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg></button>
+                <button type="button" class="shop-x" id="shop-close" aria-label="Close the shop">✕</button>
             </div>
 
             <div class="shop-dev-bar" id="shop-dev-bar" hidden>
@@ -1791,54 +1782,31 @@
                 <button type="button" class="shop-tab" data-tab="fits" role="tab" aria-selected="false"><svg class="ico" aria-hidden="true"><use href="#i-shirt"/></svg><span>Outfits</span></button>
                 <button type="button" class="shop-tab" data-tab="cele" role="tab" aria-selected="false"><svg class="ico" aria-hidden="true"><use href="#i-cele"/></svg><span>Hole-in</span></button>
                 <button type="button" class="shop-tab" data-tab="trails" role="tab" aria-selected="false"><svg class="ico" aria-hidden="true"><use href="#i-trail"/></svg><span>Trails</span></button>
-                <button type="button" class="shop-tab shop-tab-ach" id="shop-btn-ach" aria-label="Achievements" title="Achievements"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg><span class="shop-tab-word">Achievements</span></button>
             </div>
 
-            <div class="shop-stage">
-                <div class="shop-preview-wrap" id="shop-preview-wrap" title="Drag to spin">
-                    <canvas id="shop-preview" width="220" height="220"></canvas>
-                    <span class="shop-drag-hint">Drag to spin</span>
-                    <div class="shop-club-pick" id="shop-club-pick" role="group" aria-label="Show the finish on" hidden>
-                        <button type="button" data-club="driver">Driver</button>
-                        <button type="button" data-club="iron">Iron</button>
-                        <button type="button" data-club="wedge">Wedge</button>
-                        <button type="button" data-club="putter">Putter</button>
-                    </div>
+            <div class="shop-stage" id="shop-stage">
+                <div class="shop-view" id="shop-view">
+                    <div class="shop-preview-wrap" id="shop-preview-wrap"><canvas id="shop-preview" width="220" height="220"></canvas></div>
+                    <div class="shop-preview-wrap" id="shop-club-wrap" hidden><canvas id="shop-club-preview" width="440" height="440"></canvas></div>
+                    <div class="shop-preview-wrap" id="shop-cele-wrap" hidden><canvas id="shop-cele-preview" width="560" height="476"></canvas></div>
                 </div>
-                <div class="shop-preview-wrap shop-club-wrap" id="shop-club-wrap" hidden>
-                    <canvas id="shop-club-preview" width="440" height="440"></canvas>
-                </div>
-                <div class="shop-preview-wrap shop-club-wrap shop-cele-wrap" id="shop-cele-wrap" title="Tap to play it again" hidden>
-                    <canvas id="shop-cele-preview" width="400" height="340"></canvas>
-                </div>
-                <div class="shop-detail">
-                    <div class="shop-detail-badges">
-                        <span class="shop-cat-tag" id="shop-d-cat">Tour</span>
-                        <span class="shop-tier-tag" id="shop-d-tier">Tier I · Range</span>
-                        <span class="shop-cost-tag" id="shop-d-cost">Free</span>
-                    </div>
-                    <h3 class="shop-d-name" id="shop-d-name">Tour White</h3>
-                    <p class="shop-d-inspired" id="shop-d-inspired"></p>
-                    <p class="shop-d-blurb" id="shop-d-blurb"></p>
-                    <p class="shop-d-lock" id="shop-d-lock" hidden></p>
-                    <button type="button" class="shop-action" id="shop-d-action">Equipped</button>
-                </div>
-            </div>
-
-            <div class="shop-tiers" id="shop-tiers" role="list" aria-label="Tiers on this shelf"></div>
-            <div class="shop-cats" id="shop-cats" role="tablist" aria-label="Ball style category"></div>
-            <div class="shop-shelf" id="shop-shelf">
+                <span class="shop-tap" id="shop-tap" hidden></span>
                 <button type="button" class="shop-nav shop-nav-prev" id="shop-prev" aria-label="Previous item">‹</button>
-                <div class="shop-grid" id="shop-grid" role="list"></div>
                 <button type="button" class="shop-nav shop-nav-next" id="shop-next" aria-label="Next item">›</button>
             </div>
-            <div class="shop-shelf-meta" aria-live="polite">
-                <span class="shop-counter" id="shop-counter"></span>
-                <span class="shop-swipe-hint">Swipe to browse</span>
-            </div>
+            <div class="shop-rail" id="shop-rail" role="slider" aria-label="Where you are on the shelf" aria-valuemin="1"></div>
 
-            <div class="modal-actions">
-                <button type="button" id="shop-close">Done</button>
+            <div class="shop-detail">
+                <div class="shop-d-top">
+                    <h3 class="shop-d-name" id="shop-d-name">Tour White</h3>
+                    <span class="shop-cost-tag" id="shop-d-cost">Yours</span>
+                </div>
+                <p class="shop-d-meta" id="shop-d-meta"></p>
+                <div class="shop-d-words">
+                    <p class="shop-d-blurb" id="shop-d-blurb"></p>
+                    <p class="shop-d-lock" id="shop-d-lock" hidden></p>
+                </div>
+                <button type="button" class="shop-action" id="shop-d-action">✓ In use</button>
             </div>
         </div>
     </div>
