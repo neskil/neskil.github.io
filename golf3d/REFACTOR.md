@@ -45,6 +45,15 @@ your task. Don’t start a second copy of the refactor.
 - **Courses and transitions** — `js/courses.js` shares pad and water arrays
   across real holes. Cloning them defeats reuse. When changing shared data,
   check Sveg and Landeryd 1 → 2 and a club switch for stale geometry.
+- **Real courses picker** — Since v1.462.1 `js/game.js` → `loop` skips
+  `R.frame` while the picker's page (`menuReal`) covers the world
+  (`behindRealMap`). It draws again on a resize and as soon as a course is
+  chosen, so `nextHole` and the score banner never meet it. Work queued
+  inside `R.frame` waits while that page is open. The page no longer fetches
+  or builds club grounds, so a first pick there starts with a cold ground.
+  Software WebGL, 393 × 760, one run each: scrolling the page end to end
+  fetched 13 club files with a worst frame of 4,294 ms before, and none
+  with a worst frame of 26 ms after. The new page is also 44% shorter.
 - **Profiling** — [`perf-profile.mjs`](tools/perf-profile.mjs) starts on
   Parkland 2 with demo and live worlds off. It calls `newRound` and a
   manual `frame` for Sveg 1 and 2. It does not exercise Landeryd or the
