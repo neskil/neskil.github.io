@@ -3778,7 +3778,9 @@ out the clickable area while still being true on the location". And last:
 - **The page**: `#menu-real` takes over the dialog the way a course's page
   does (`menuReal`; `game.js → drawRealMap`). It has a head, the map, and
   the clubs under their areas. Each club has one button per course, which
-  tees off at once. Pressing an area on the map narrows the list to it.
+  tees off at once. Pressing an area on the map narrows the list to it and,
+  on a phone, scrolls down to it. The search box matches club, place, area
+  and course names, with or without å, ä and ö.
 - **Areas, not clubs, on the map** (the owner, 2026-12-22, on eleven club tags
   on a phone: "This is a mess and laggy selector"). The tags ran off the
   plate, their lines crossed the country, and every club was listed again
@@ -6095,7 +6097,8 @@ other a detour. The kind tabs remain for the hole-by-hole view of a course.
 
 **And it is a level select** (v1.155.0). Every tab is the same grid of the
 same card — the plan of the first hole over the theme's sky, a tag, the name,
-three pips for its stars — and pressing a card opens that card's page
+three pips for its stars (a real course shows its flag instead of a plan,
+since a plan needs the club's whole ground, `flag.js → card`) — and pressing a card opens that card's page
 (`drawDetail`): what it is, holes/par/best/stars, one large **Play**, and
 every hole as a plan to start on. Two presses for anything, worlds and
 courses alike; the detailed list the kind tabs used to show is gone, and so
@@ -8561,9 +8564,12 @@ that adds the four things that cost real fill rate:
   ponds the ray is followed to a ring 45 units out before the lookup
   (`envAt`), so the far bank stands upside down under itself; the waves are
   held to a fifth in light air and grow with the wind; and the mirror term is
-  stronger than Fresnel's. Burns keep their own look. It costs a few sums a
-  pixel and no second render. The turntable used to skip the bake for `eye`
-  views and showed ponds with no reflection at all.
+  stronger than Fresnel's. Burns keep their own look. On a shared estate,
+  `stepWaterEnv` lets the new tee draw first with sky in the water. Each
+  of the next six frames draws one cube face with trees selected from
+  that view. Only the finished reflection fades in. A new hole cancels any
+  unfinished capture. First builds and the turntable's still frames capture
+  all six faces at once.
 - **An honest alpha.** A pond's surface goes opaque at a grazing angle and
   clear looking down. Fresnel already knows that ratio, so the pretty path
   spends it instead of sitting at one hardcoded 0.86, and foam — which is air —

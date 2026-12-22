@@ -2567,14 +2567,43 @@
         return mat;
     }
 
-    function bakeWaterEnv(hole, theme) {
-        if (!R.renderer || !R.waterMats.length || !R.holeGroup) return;
-        // Live World Tour portals replace the sky dome with a screen-space
-        // plate that a CubeCamera cannot see; fall back to the linear sky.
-        if (R.place) return;
-        var rt = waterEnvTarget();
-        if (!rt || !R.waterCubeCam) return;
+    // On a shared estate let the tee draw first. Then render one face per
+    // game frame. Water sees only the sky until the last face has mipmaps.
+    // A new build replaces the job, even if the picker paused it mid-cube.
+    function stepWaterEnv(dt, still) {
+        if (!R.waterEnvDirty) return;
+        var job = still ? null : R.waterCapture;
+        // A portal's screen-space backdrop cannot be seen by a cube camera.
+        if (!R.renderer || !R.waterMats.length || !R.holeGroup || R.place || !waterEnvTarget()) {
+            R.waterEnvDirty = false;
+            R.waterCapture = null;
+            return;
+        }
+        if (job && !job.at) {
+            job.at = reflectionPoint(R.hole, R.theme);
+            return;
+        }
+        var at = job ? job.at : reflectionPoint(R.hole, R.theme);
+        if (!job || job.face < 6) {
+            bakeWaterEnv(at, job ? job.face : null);
+            if (job && ++job.face < 6) return;
+            // Retained materials all hold this same vector.
+            R.waterEnvAt.set(at.x, at.y, at.z, 45);
+        }
+        // Ease from sky to pond to avoid a flash on still water.
+        var mix = job ? Math.min(1, job.mix + dt / 0.12) : 1;
+        for (var i = 0; i < R.waterMats.length; i++) {
+            var mat = R.waterMats[i];
+            if (!mat.userData.skyOnly) mat.uniforms.envMix.value = mix;
+        }
+        if (mix < 1) job.mix = mix;
+        else {
+            R.waterEnvDirty = false;
+            R.waterCapture = null;
+        }
+    }
 
+    function reflectionPoint(hole, theme) {
         var seaOnly = !!(theme && theme.surround === 'water');
         var px = 0, py = (theme && theme.surroundY !== undefined ? theme.surroundY : -0.9) + 2.5, pz = 0;
         var teeX = hole && hole.tee ? hole.tee.x : 0;
@@ -2607,8 +2636,13 @@
             pz = (hole.tee.z + hole.cup.z) * 0.5;
         }
 
+        return { x: px, y: py, z: pz, seaOnly: seaOnly };
+    }
+
+    function bakeWaterEnv(at, face) {
+        var rt = R.waterEnvRT, cube = R.waterCubeCam, i;
         // Hide water meshes (avoid self-reflection feedback) and transient HUD
-        // elements during the 1-shot cubemap capture. On open-sea courses,
+        // elements during the capture. On open-sea courses,
         // capture only the outer environment (sky, clouds, distant islands and
         // coast) so a close-up lighthouse or rail does not stretch across the
         // whole ocean.
@@ -2616,7 +2650,7 @@
         function hide(o) {
             if (o && o.visible) { o.visible = false; hidden.push(o); }
         }
-        if (seaOnly && R.outer) {
+        if (at.seaOnly && R.outer) {
             for (i = 0; i < R.holeGroup.children.length; i++) {
                 var ch = R.holeGroup.children[i];
                 if (ch !== R.outer) hide(ch);
@@ -2647,7 +2681,7 @@
             if (cm && !cm.visible) { cm.visible = true; shownCull.push(cm); }
         }
         var hadInstCull = !!(R.instCull && R.instCull.length);
-        if (hadInstCull) updateInstCull(0, 0, true, false, null);
+        if (face === null && hadInstCull) updateInstCull(0, 0, true, false, null);
         // Turf shells are stacked alpha-tested grass layers; the solid grass
         // pad underneath is the same green, so skipping them cuts bake fill
         // rate sharply on phones and SwiftShader with no visible difference.
@@ -2656,23 +2690,32 @@
         var skyMesh = R.skyMesh, prevSkyPos = null;
         if (skyMesh) {
             prevSkyPos = skyMesh.position.clone();
-            skyMesh.position.set(px, py, pz);
+            skyMesh.position.copy(at);
             skyMesh.updateMatrixWorld(true);
         }
 
         var prevShadowAuto = R.renderer.shadowMap.autoUpdate;
         var prevRT = R.renderer.getRenderTarget();
+        var prevXR = R.renderer.xr.enabled, mipmaps = rt.texture.generateMipmaps;
         rt.texture.encoding = R.renderer.outputEncoding;
         R.renderer.shadowMap.autoUpdate = false;
         try {
-            R.waterCubeCam.position.set(px, py, pz);
-            if (R.waterEnvAt) R.waterEnvAt.set(px, py, pz, 45);
-            R.waterCubeCam.updateMatrixWorld(true);
-            R.waterCubeCam.update(R.renderer, R.scene);
-            for (i = 0; i < R.waterMats.length; i++) {
-                if (!R.waterMats[i].userData.skyOnly) R.waterMats[i].uniforms.envMix.value = 1.0;
+            cube.position.copy(at);
+            cube.updateMatrixWorld(true);
+            if (face === null) {
+                cube.update(R.renderer, R.scene);
+            } else {
+                // Same face order and mipmap policy as three r128 CubeCamera.update.
+                var cam = cube.children[face];
+                R.renderer.xr.enabled = false;
+                rt.texture.generateMipmaps = mipmaps && face === 5;
+                DW.reflectionTrees(cam);
+                R.renderer.setRenderTarget(rt, face);
+                R.renderer.render(R.scene, cam);
             }
         } finally {
+            rt.texture.generateMipmaps = mipmaps;
+            R.renderer.xr.enabled = prevXR;
             R.renderer.setRenderTarget(prevRT);
             R.renderer.shadowMap.autoUpdate = prevShadowAuto;
             if (skyMesh && prevSkyPos) {
@@ -2681,7 +2724,7 @@
             }
             for (i = 0; i < hidden.length; i++) hidden[i].visible = true;
             for (i = 0; i < shownCull.length; i++) shownCull[i].visible = false;
-            if (hadInstCull && R.camera) {
+            if ((face !== null || hadInstCull) && R.camera) {
                 if (R.lodCam) R.lodCam.noFrust = true;
                 DW.updateLOD(R.camera.position, true);
             }
@@ -5734,6 +5777,7 @@
         freezeStaticHole(g, lifeGroup, worldsGroup, weatherGroup);
         DW.updateLOD(hole.tee || { x: 0, z: 0 }, true, true);
         if (!deferWarm) warmPrograms();
+        R.waterCapture = reuse ? { at: null, face: 0, mix: 0 } : null;
         R.waterEnvDirty = true;
     }
 
@@ -7601,7 +7645,7 @@
         R.markCupHalo.material.opacity = 0.36 * R.lift * (1.44 - pulse);
     }
 
-    function frame(dt, world, aim) {
+    function frame(dt, world, aim, still) {
         if (!R.ready || !R.holeGroup) return;
         R.clock += dt;
         R.frameNo = (R.frameNo || 0) + 1;     // worldFloor asks the world one new cell a frame
@@ -7896,10 +7940,7 @@
            the switch goes back on behind it, so anything else that draws
            the scene (the turntable, the suites) still gets its shadows. */
         claimGL('golf', R.renderer);
-        if (R.waterEnvDirty) {
-            R.waterEnvDirty = false;
-            bakeWaterEnv(R.hole, R.theme);
-        }
+        stepWaterEnv(dt, still);
         if (R.cullChunks && R.cullChunks.length && R.camera && !R.fold.on) updateCullChunks(R.camera);
         var rest = shadowRests(world);
         if (rest) R.renderer.shadowMap.autoUpdate = false;
