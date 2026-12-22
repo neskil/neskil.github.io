@@ -7317,8 +7317,8 @@
        to them as well as a clock.
 
        - **Pendulum** — one bar over a plank, the shortest statement of it.
-       - **Three Against Two** — two bells round a corner, the corner fixing
-         how long you take between them.
+       - **Three Against Two** — two offset clock faces at opposing speeds.
+         The weight decides how far each one carries the ball.
        - **Change Ringing** — two doors with a different clock behind each:
          pick the beat you can count.
        - **The Weir** and **Full Flow** — the mill race under the machinery, so
@@ -7332,7 +7332,9 @@
        rates are small whole numbers a player can hear, because a pattern
        nobody can count reads as random. */
 
-    var FACES = { k: -2, w: 7, l: 12.4, z: 2.8, r: 2.9, s: 1.6, ax: 3.5, az: 3.1, bx: 3.5, bz: 9.3, gx: 3.4, gw: 3.6, gd: 3.2, cx: 5.2, cz: 1.5 };
+    // Both discs need 1.05 × r of clearance for render-grass.js → bareInlays.
+    // The first sits off centre so an aimed putt needs a correction for drift.
+    var FACES = { k: -2, w: 7, l: 12.4, z: 2.8, r: 2.9, s: 2.2, ax: 3.15, az: 3.1, bx: 3.5, bz: 9.3, gx: 3.4, gw: 3.6, gd: 3.2, cx: 5.2, cz: 1.5 };
     var clockwork = function () { return [
         build({
             /* One plank and one bar across it, and a bank at the end of the
@@ -7368,11 +7370,11 @@
                corner). The way is plain, straight over both to a landing on
                the far left, and what is asked is a pair: the first face
                carries the ball right, the second back left, and a slow ball
-               is carried further than a quick one, so every line from
-               straight ahead to six degrees left has a weight of its own.
-               The sides and the far end are open to the water. The putt at
-               the flag is never the line. Sweep about 0.20%; the bot with
-               hands 1.92, wet one round in twenty-five. */
+               is carried further than a quick one. The sides and the far end
+               are open to the water. At the original speed a 78% mallet
+               could drop almost straight at the pin. The offset and faster
+               pair keep the three-to-two rhythm and ask for aim as well.
+               Coarse sweep 0.15% (27 aces in 18,000 shots). */
             name: 'Three Against Two', par: 3, teeClub: 'mallet',
             blurb: 'Two clock faces in the floor, turning opposite ways: three turns of the first to two of the second. The first carries your ball right, the second brings it back, and a slow ball goes further with both. No back board.',
             pads: [
@@ -12830,7 +12832,8 @@
             // Its pinnacles are turned off the waterfall's lip.
             var fallRock = basalt(-1, 38, 7.2, 8.5, 13.2, 8, Math.PI, HAK_FLOOR);
             var green = lay(mesa_, D.x + 0.4, D.z + 1.4, 6.8, 5.8, 'green', { wild: 0.05 });
-            var trap = lay(mesa_, D.x - 7.4, D.z + 0.2, 1.7, 1.5, 'sand', { wild: 0.05 });
+            // Keep a strip of mesa between the bunker and the waved green.
+            var trap = lay(mesa_, D.x - 8.65, D.z + 0.2, 1.7, 1.5, 'sand', { wild: 0.05 });
             /* The green's shape is the mesa's: a top shelf at the back with
                the pin on it, a false front down to the gorge, and a
                hollow off the bench side for the ball that comes over the

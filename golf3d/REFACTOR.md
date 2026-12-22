@@ -31,6 +31,16 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Follow-up to the six reworks** — Two failures in the v1.472.3 CI run
+  are corrected in v1.472.5. See `RATINGS.md` for the review queue.
+  Three Against Two keeps the 3:2 turntables, with enough margin for
+  `render-grass.js → bareInlays` to show both. The straight-putt test and
+  1,400 shots within 0.75° of the pin found no ace. A full-resolution sweep
+  timed out. The coarse sweep found 27 aces in 18,000 shots. Crimson
+  Bridge's shifted bunker passed the pad overlap, seam and height checks.
+  Both passed targeted geometry and bot checks and the final tee and plan
+  views had clean audits. Neither edit changes a first-hole preview.
+
 - **Long game and Everything grids** — `js/game.js → cardPicture` loads
   [generated previews](#long-course-pictures) for made-up Long courses.
   Rerun `node golf3d/tools/bake-course-cards.mjs` after changing an opening
