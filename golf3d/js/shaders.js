@@ -39,9 +39,13 @@
        under it, so an overcast sky still has a bright patch where the sun is
        and a rim of silver on whatever is passing in front of it. */
 
+    /* Drawn after everything solid and at the far end of the depth, so the
+       clouds are only worked out where there is sky to see (render.js,
+       DRAW_LATE). */
     var SKY_VS =
         'varying vec3 vDir;' +
-        'void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+        'void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);' +
+        ' gl_Position.z = gl_Position.w * 0.999999; }';
 
     /* Value noise for anything drawn big: the turf's patches, the ground
        beyond the course, the clouds.
@@ -2658,6 +2662,7 @@
     G3.shaders = {
         BLACKHOLE_VS: BLACKHOLE_VS,
         BLACKHOLE_FS: BLACKHOLE_FS,
+        TURF_LOD: TURF_LOD,
         SKY_VS: SKY_VS,
         SKY_FS: SKY_FS,
         WATER_VS: WATER_VS,
