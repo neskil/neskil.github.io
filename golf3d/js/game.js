@@ -767,6 +767,7 @@
         endReplay(true);
         dropSwipe();
         hideSwingCard();
+        clearStats();
         tape = null;
         saidLocked = false;
         /* A new hole is a new hole for the caddie too. Whatever it was doing
@@ -1293,7 +1294,7 @@
         // The ball is drawn between its last two ticks, so a tick behind its clock.
         R.cam.shotT = -SIM_STEP;
         planCamera(shot);
-        if (state.course.isRange && !sim && !demo) lmLaunch(shot, g, lie);
+        measureShot(shot, g, lie);
         if (g) { sayStrike(g); showGrade(g); }
         var graded = g && SW.grade(g);
         state.struckBad = !!graded && graded.tier === 'bad';
@@ -1609,7 +1610,8 @@
        The range's simulator screen (monitor.js owns the numbers and the
        words). A flight is measured here: lmLaunch at the strike, lmTrack on
        every frame it is in the air, lmFinish when the ball has stopped. Every
-       swing style gets it; only the range does. */
+       swing style gets it. The panel and the coach are the range's; the
+       numbers are every long hole's ("ball stats", below). */
     var lm = { open: true, tab: 'shot', drill: null, card: {}, last: null, tips: null, verdict: null, rec: null };
 
     function loadMonitor() {
@@ -1638,12 +1640,15 @@
             y0: b.y, apex: 0, t: 0, hang: 0, land: null, prev: null,
             read: g && g.read || null, gate: g && !g.read ? g : null,
             shape: (g && g.shapeName) || shapeNow(),
-            lie: lie ? P.lieOf(lie.pad, state.world.hole) : null
+            lie: lie ? P.lieOf(lie.pad, state.world.hole) : null,
+            path: [[0, 0]], n: 0
         };
     }
 
     function lmTrack(dt) {
         var r = lm.rec, w = state.world, b = w.ball;
+        // Every fourth tick, for the drawing of the flight.
+        if (++r.n % 4 === 0) r.path.push([Math.hypot(b.x - w.origin.x, b.z - w.origin.z), b.y - r.y0]);
         if (r.hang) return;
         r.t += dt;
         r.apex = Math.max(r.apex, b.y - r.y0);
@@ -1655,10 +1660,8 @@
         }
     }
 
-    function lmFinish(w) {
-        var r = lm.rec;
-        lm.rec = null;
-        if (!r || !state.course.isRange) return;
+    // The record so far, measured: at the landing, or when the ball has stopped.
+    function lmMeasure(r, w) {
         var o = w.origin, b = w.ball, fl = w.firstLand;
         // Sideways off the aim line, and off the line the ball started on; + right.
         function across(p, yaw) { return -(Math.cos(yaw) * (p.x - o.x) - Math.sin(yaw) * (p.z - o.z)); }
@@ -1670,7 +1673,13 @@
         r.curve = fl ? across(fl, r.yaw) : w.sunk ? across(b, r.yaw) : 0;
         if (!fl) { r.hang = w.sunk ? r.t : 0; r.land = w.sunk ? r.prev : null; }
         r.scale = G3.distance.scale(w.hole);
-        var M = G3.monitor, m = M.measure(r);
+        return G3.monitor.measure(r);
+    }
+
+    function lmFinish(w) {
+        var r = lm.rec;
+        if (!r || !state.course.isRange) return;
+        var M = G3.monitor, m = finishStats(w);
         lm.last = m;
         lm.tips = M.coach(m, { read: r.read, gate: r.gate, shape: r.shape, lie: r.lie });
         lm.verdict = lm.drill ? M.shotById(lm.drill).check(m) : null;
@@ -1679,6 +1688,143 @@
         saveMonitor();
         lm.tab = 'shot';
         drawMonitor();
+    }
+
+    /* ── ball stats ───────────────────────────────────────────────────────
+
+       The same numbers out on the course (the owner, 2026-12-22: "a button
+       on the ui … to see some cool ball stats like in a trackman", instead
+       of the tag that rode on the rolling ball and twitched with it). A
+       plate at the left edge, always in the same place: the button, and
+       under it the figures pinned to the screen. They come up at the first
+       touchdown. What only the stopped ball knows (total, side) is a dash
+       until then, written once, so nothing on screen counts along with the
+       ball.
+
+       Every long hole, any club but the putter: a putt's length is right
+       there in front of you. Pressing the plate opens the panel with every
+       number; ticking one there pins it. How many may be is monitor.js
+       PIN_MAX, by the size of the screen. */
+    var stats = { m: null, path: null, live: false, key: null, pins: null };
+    var statsBig = window.matchMedia ? window.matchMedia('(min-width: 700px) and (min-height: 560px)') : null;
+
+    function pinMax() { return G3.monitor.PIN_MAX[statsBig && statsBig.matches ? 'big' : 'small']; }
+
+    function statPins() {
+        if (!stats.pins) {
+            var raw = null;
+            try { raw = JSON.parse(localStorage.getItem(C.PINS_KEY) || 'null'); } catch (e) { /* ignore */ }
+            stats.pins = G3.monitor.pins(raw);
+        }
+        return G3.monitor.pins(stats.pins, pinMax());
+    }
+
+    function pinStat(k) {
+        var was = statPins();
+        stats.pins = G3.monitor.togglePin(was, k, pinMax());
+        try { localStorage.setItem(C.PINS_KEY, JSON.stringify(stats.pins)); } catch (e) { /* ignore */ }
+        drawStats();
+    }
+
+    // A strike: measured if it is one of ours, and the last one's figures gone.
+    function measureShot(shot, g, lie) {
+        lm.rec = null;
+        stats.live = false;
+        if (sim || demo || auto || !G3.longHole(state.world.hole) || state.club.id === 'putter') return;
+        lmLaunch(shot, g, lie);
+    }
+
+    function finishStats(w) {
+        var r = lm.rec;
+        lm.rec = null;
+        if (!r) return null;
+        stats.m = lmMeasure(r, w);
+        r.path.push([r.total, w.ball.y - r.y0]);
+        stats.path = r.path;
+        stats.live = true;
+        if (!$('stats-pad').hidden) drawStats();
+        return stats.m;
+    }
+
+    // A new hole: the pinned figures go, the panel keeps the last shot.
+    function clearStats() { lm.rec = null; stats.live = false; }
+
+    // Asked every frame; the page is touched only when an answer changes.
+    function syncStats() {
+        var el = $('shot-stats'), w = state && state.world;
+        if (!w) return;
+        /* The stroke card says carry and total too, once the ball has come
+           to rest under it. */
+        if (!$('swing-card').hidden && w.firstLand && w.origin && !w.moving) {
+            cardShot(G3.distance.said(Math.hypot(w.firstLand.x - w.origin.x, w.firstLand.z - w.origin.z), w.hole),
+                G3.distance.said(Math.hypot(w.ball.x - w.origin.x, w.ball.z - w.origin.z), w.hole));
+        }
+        var on = !demo && !sim && !auto && !state.course.isRange && G3.longHole(w.hole);
+        var landed = !!(lm.rec && w.firstLand), show = on && (landed || stats.live);
+        var key = on + '|' + (show ? (landed ? 'land' : 'rest') + statPins().join() : '');
+        if (key === stats.key) return;
+        stats.key = key;
+        el.hidden = !on;
+        var M = G3.monitor, list = show ? statPins() : [];
+        el.classList.toggle('has', list.length > 0);
+        if (!show) { $('shot-stats-list').innerHTML = ''; return; }
+        var m = landed ? lmMeasure(Object.assign({}, lm.rec), w) : stats.m;
+        $('shot-stats-list').innerHTML = M.tiles(m).filter(function (t) { return list.indexOf(t.k) >= 0; }).map(function (t) {
+            var wait = landed && M.AT_REST[t.k];
+            return '<span class="ss-row"><i>' + t.label + '</i><b>' + (wait ? '–' : esc(t.value) + (t.unit ? '<small>' + t.unit + '</small>' : '')) + '</b></span>';
+        }).join('');
+    }
+
+    function toggleStatsPad(open) {
+        var pad = $('stats-pad');
+        if (open === undefined) open = pad.hidden;
+        if (open && !$('style-pad').hidden) toggleStylePad(false);
+        if (open && !$('quality-pad').hidden) toggleQualityPad(false);
+        pad.hidden = !open;
+        ['shot-stats', 'btn-stats'].forEach(function (id) { $(id).setAttribute('aria-expanded', open ? 'true' : 'false'); });
+        if (open) drawStats();
+    }
+
+    function drawStats() {
+        var M = G3.monitor, m = stats.m, on = statPins(), max = pinMax(), full = on.length >= max;
+        var focus = document.activeElement && document.activeElement.getAttribute('data-pin');
+        stats.key = null;
+        $('stats-sub').textContent = m ? 'Last shot · ' + m.clubName : 'Hit a full shot on a long course to fill these in.';
+        $('stats-tiles').innerHTML = M.tiles(m || M.measure({})).map(function (t) {
+            var pinned = on.indexOf(t.k) >= 0;
+            return '<label class="stat-tile' + (pinned ? ' on' : '') + (full && !pinned ? ' full' : '') + '">' +
+                '<input type="checkbox" data-pin="' + t.k + '"' + (pinned ? ' checked' : '') + (full && !pinned ? ' disabled' : '') + '>' +
+                '<span>' + t.label + '</span><b>' + (m ? esc(t.value) + (t.unit ? '<small>' + t.unit + '</small>' : '') : '–') + '</b></label>';
+        }).join('');
+        $('stats-says').textContent = 'Tick what stays on screen after a shot. ' + on.length + ' of ' + max + ' pinned' +
+            (full ? ': untick one to swap.' : '.');
+        Array.prototype.forEach.call($('stats-tiles').querySelectorAll('input'), function (box) {
+            box.addEventListener('change', function () { pinStat(box.getAttribute('data-pin')); });
+            if (box.getAttribute('data-pin') === focus) box.focus({ preventScroll: true });
+        });
+        drawFlight(m);
+    }
+
+    /* The flight from the side: the height is stretched to twice its size, or
+       a drive is a line. Lit in the air, dim along the ground. */
+    function drawFlight(m) {
+        var svg = $('stats-flight'), show = !!(m && m.flew && stats.path);
+        svg.toggleAttribute('hidden', !show);
+        if (!show) return;
+        var W = 320, H = 74, pad = 6, s = G3.distance.scale({ longGame: true });
+        var pts = stats.path.map(function (p) { return [p[0] * s, p[1] * s]; });
+        var far = 1, lo = 0, hi = 1;
+        pts.forEach(function (p) { far = Math.max(far, p[0]); lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); });
+        var k = Math.min((W - 2 * pad) / far, (H - 2 * pad) / (2 * (hi - lo)));
+        var left = (W - far * k) / 2;
+        function at(p) { return (left + p[0] * k).toFixed(1) + ',' + (H - pad - (p[1] - lo) * 2 * k).toFixed(1); }
+        var i = 0;
+        while (i < pts.length - 1 && pts[i][0] < m.carry) i++;
+        $('sf-air').setAttribute('points', pts.slice(0, i + 1).map(at).join(' '));
+        $('sf-run').setAttribute('points', pts.slice(i).map(at).join(' '));
+        var land = at(pts[i]).split(','), end = at(pts[pts.length - 1]).split(',');
+        attrs('sf-land', { cx: land[0], cy: land[1] });
+        attrs('sf-end', { cx: end[0], cy: end[1] });
     }
 
     function syncMonitor() {
@@ -2238,6 +2384,7 @@
         var pad = $('style-pad');
         if (open === undefined) open = pad.hidden;
         if (open && $('quality-pad') && !$('quality-pad').hidden) toggleQualityPad(false);
+        if (open && !$('stats-pad').hidden) toggleStatsPad(false);
         pad.hidden = !open;
         $('btn-style').setAttribute('aria-expanded', open ? 'true' : 'false');
         if (open) syncStyle();
@@ -2702,7 +2849,7 @@
         var gr = SW.grade(SW.swipeGate(read));
         $('sc2-grade').textContent = sides(gr.word);
         $('sc2-grade').className = 'sc2-grade ' + gr.tier;
-        /* The club, and — once the ball has come down (`syncShotTag`) — how
+        /* The club, and — once the ball has come down (`syncStats`) — how
            far it carried and how far it went (the owner, v1.434.0). */
         $('sc2-club').textContent = state.club.name;
         $('sc2-run').hidden = true;
@@ -4052,6 +4199,8 @@
 
     function endShot() {
         var w = state.world;
+        // The range finishes its own, with the coach (`lmFinish`).
+        if (!state.course.isRange) finishStats(w);
         if (w.sunk) {
             if (demo) holeComplete();
             else { state.phase = 'dropping'; state.dropTime = 0; }
@@ -5787,6 +5936,7 @@
         if (shown('menu') && !menuFront && state && state.world) return 'menu';
         if (unhidden('style-pad')) return 'style-pad';
         if (unhidden('quality-pad')) return 'quality-pad';
+        if (unhidden('stats-pad')) return 'stats-pad';
         if ($('topbar-menu') && $('topbar-menu').classList.contains('open')) return 'topbar-menu';
         if (G3.bag && G3.bag.isExpanded()) return 'bag';
         if (state && state.world && !menuFront && mapUp()) return 'map';
@@ -5807,6 +5957,7 @@
             case 'menu': closeMenu(); break;
             case 'style-pad': toggleStylePad(false); break;
             case 'quality-pad': toggleQualityPad(false); break;
+            case 'stats-pad': toggleStatsPad(false); break;
             case 'topbar-menu': closeTopMenu(); break;
             case 'bag': G3.bag.setExpanded(false); syncPicker(); break;
             case 'map': toggleMap(false); break;
@@ -5850,7 +6001,7 @@
         if (window.MutationObserver) {
             var watch = new MutationObserver(syncBack);
             ['menu', 'howto', 'about', 'scorecard', 'dev-menu', 'forge-form',
-             'achievements', 'handicap', 'ball-shop', 'style-pad', 'quality-pad', 'topbar-menu',
+             'achievements', 'handicap', 'ball-shop', 'style-pad', 'quality-pad', 'stats-pad', 'topbar-menu',
              'picker', 'btn-map-quick'].forEach(function (id) {
                 if ($(id)) watch.observe($(id), { attributes: true, attributeFilter: ['class', 'hidden'] });
             });
@@ -6072,86 +6223,6 @@
             pinTag.lead.style.transform = 'translate(' + x + 'px,' + y + 'px)';
         }
         if (h !== pinTag.lh) { pinTag.lh = h; pinTag.lead.style.height = h + 'px'; }
-    }
-
-    /* The shot tag: how far that one went, carry and total, on a plate like
-       the pin tag's that rides on the ball (the owner: "you should get how
-       long your hit was. Carry and total … same style as the flag distance,
-       focused on the ball once it touches the ground, then fade it out a
-       while after the ball comes to rest or if you start your next swing").
-
-       Long-game holes only (`G3.longHole`; the owner: "don't need it for mini
-       golf styled maps"). It comes up at the first touchdown (physics
-       `firstLand`), so only a shot that flew has one — a putt's length is right there in front of
-       you. Carry is fixed from then on; total runs with the ball and is
-       straight-line from where it was struck. It goes SHOT_TAG_HOLD seconds
-       after the ball stops, at once when the next swing is wound up or
-       struck, and with anything that takes the ball away (the cup, the
-       water, out of play, a new hole). Not on the demo or the caddie. */
-    var SHOT_TAG_HOLD = 3.2;
-    var shotTag = null;
-    function syncShotTag() {
-        if (!shotTag) shotTag = { el: $('shot-tag'), carry: $('shot-tag-carry'), total: $('shot-tag-total'),
-            on: false, fading: false, restAt: 0, text: null, w: 0, h: 0, tx: null, ty: null };
-        var t = shotTag;
-        if (!t.el) return;
-        var w = state && state.world;
-        if (!w) return;
-        // The next swing begun: the needle or the arc running, or a swipe pulled back.
-        var winding = !!(needle || arc) || (!!swipe && state.aim.power >= minPower());
-        var want = !demo && !sim && !auto && !state.course.isRange && G3.longHole(w.hole) && !!w.firstLand &&
-            !w.sunk && !w.splash && !w.out && !winding;
-        /* The stroke card says it too, once the ball has come down; while the
-           card is on screen (the pad is open, so the ball is at rest) the tag
-           over the ball would only repeat it, across the card's top. */
-        var cardUp = !$('swing-card').hidden;
-        if (cardUp && w.firstLand && w.origin) {
-            cardShot(G3.distance.said(Math.hypot(w.firstLand.x - w.origin.x, w.firstLand.z - w.origin.z), w.hole),
-                G3.distance.said(Math.hypot(w.ball.x - w.origin.x, w.ball.z - w.origin.z), w.hole));
-        }
-        if (cardUp && state.phase === 'aim') want = false;
-        // A new stroke, a drop or a new hole has no touchdown yet: it starts over.
-        if (!w.firstLand || w.moving) t.restAt = 0;
-        if (want && !w.moving) {
-            var now = performance.now() / 1000;
-            if (!t.restAt) t.restAt = now;
-            if (now - t.restAt > SHOT_TAG_HOLD) want = false;
-        }
-        var p = want && R.screenAt ? R.screenAt(w.ball.x, w.ball.y + G3.ballR(w.hole) * 2, w.ball.z) : null;
-        if (!p || !p.ahead) want = false;
-        if (!want) {
-            if (t.on && !t.fading) {
-                t.fading = true;
-                t.el.classList.add('fading');
-                clearTimeout(t.timer);
-                t.timer = setTimeout(function () { t.el.hidden = true; t.on = t.fading = false; t.el.classList.remove('fading'); }, 400);
-            }
-            return;
-        }
-        var justShown = !t.on || t.fading;
-        if (justShown) {
-            clearTimeout(t.timer);
-            t.el.classList.remove('fading');
-            t.el.hidden = false; t.on = true; t.fading = false;
-        }
-        var D = G3.distance, o = w.origin, fl = w.firstLand;
-        var carry = D.said(Math.hypot(fl.x - o.x, fl.z - o.z), w.hole);
-        var total = D.said(Math.hypot(w.ball.x - o.x, w.ball.z - o.z), w.hole);
-        var text = carry + '|' + total;
-        var textChanged = text !== t.text;
-        if (textChanged) { t.text = text; t.carry.textContent = carry; t.total.textContent = total; }
-        if (justShown || textChanged || !t.w) {
-            t.w = t.el.offsetWidth || 120;
-            t.h = t.el.offsetHeight || 22;
-        }
-        var tw = t.w, th = t.h, m = 10;
-        var cx = Math.max(m, Math.min(p.w - tw - m, p.x - tw / 2));
-        var cy = Math.max(m + 84, Math.min(p.h - th - m - 120, p.y - th - 10));
-        var rx = Math.round(cx), ry = Math.round(cy);
-        if (rx !== t.tx || ry !== t.ty) {
-            t.tx = rx; t.ty = ry;
-            t.el.style.transform = 'translate(' + rx + 'px,' + ry + 'px)';
-        }
     }
 
     function syncDistance() {
@@ -7589,7 +7660,7 @@
         var fine = e.shiftKey;
         var k = e.key;
         var focus = document.activeElement;
-        if ((k === ' ' || k === 'Enter') && (focus === $('fps') || $('quality-pad').contains(focus))) return;
+        if ((k === ' ' || k === 'Enter') && (focus === $('fps') || focus === $('shot-stats') || $('quality-pad').contains(focus) || $('stats-pad').contains(focus))) return;
 
         if (k === '`' || k === '~') { toggleFlight(); e.preventDefault(); return; }
         if (R.cam.mode === 'flight') {
@@ -8668,6 +8739,7 @@
         if (!pad) return;
         if (open === undefined) open = pad.hidden;
         if (open && $('style-pad') && !$('style-pad').hidden) toggleStylePad(false);
+        if (open && !$('stats-pad').hidden) toggleStatsPad(false);
         var returnToFps = !open && qualityFromFps && pad.contains(document.activeElement);
         pad.hidden = !open;
         if ($('btn-quality')) $('btn-quality').setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -11681,7 +11753,7 @@
         }
         syncPinTag();
         syncMap();
-        syncShotTag();
+        syncStats();
         if (!loaderGone) {
             /* The world renderer, made while the loader still covers the
                page (backdrop.mjs → warm): it would be made a moment later
@@ -13702,6 +13774,9 @@
         });
         $('btn-style').addEventListener('click', function () { toggleStylePad(); });
         $('style-close').addEventListener('click', function () { toggleStylePad(false); });
+        $('btn-stats').addEventListener('click', function () { toggleStatsPad(); });
+        $('shot-stats').addEventListener('click', function () { this.blur(); toggleStatsPad(); });
+        $('stats-close').addEventListener('click', function () { toggleStatsPad(false); });
         if ($('btn-quality')) $('btn-quality').addEventListener('click', function () { toggleQualityPad(); });
         $('fps').addEventListener('click', function () { toggleQualityPad(undefined, true); });
         if ($('quality-close')) $('quality-close').addEventListener('click', function () { toggleQualityPad(false); });
@@ -13771,6 +13846,9 @@
                 if (!(e.target.closest && (e.target.closest('#style-pad') || e.target.closest('#btn-style')))) {
                     toggleStylePad(false);
                 }
+            }
+            if (!$('stats-pad').hidden && !(e.target.closest && e.target.closest('#stats-pad, #btn-stats, #shot-stats'))) {
+                toggleStatsPad(false);
             }
             if ($('quality-pad') && !$('quality-pad').hidden) {
                 if (!(e.target.closest && e.target.closest('#quality-pad, #btn-quality, #fps'))) {
@@ -13921,7 +13999,7 @@
             }
             // The swing pad and camera tiles go round and say where: the menu stays up.
             if (t && $('tm-cycle').contains(t)) return;
-            if (t && $('tm-settings').contains(t) && t.id !== 'btn-help' && t.id !== 'btn-about' && t.id !== 'btn-style' && t.id !== 'btn-quality' && t.id !== 'btn-camadv' && t.id !== 'btn-reset') return;
+            if (t && $('tm-settings').contains(t) && t.id !== 'btn-help' && t.id !== 'btn-about' && t.id !== 'btn-style' && t.id !== 'btn-quality' && t.id !== 'btn-stats' && t.id !== 'btn-camadv' && t.id !== 'btn-reset') return;
             closeTopMenu();
         });
         // A press anywhere else shuts it, the way a menu should.
@@ -14322,6 +14400,7 @@
            It is the same `shoot` the Swing button presses. */
         shoot: shoot,
         get monitor() { return lm; },
+        get ballStats() { return stats; },
         /* Whether the demo is up, for a driver taking a picture of it — and
            for one that has to know it is *not*, which is the question a
            screenshot of anything else silently depends on. */

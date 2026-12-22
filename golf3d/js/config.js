@@ -1458,6 +1458,8 @@ G3.CONFIG = {
     SCHOOL_KEY: 'loftLinks.school',
     // The range's launch monitor: the bag card (carry per club) and the shot being practised (monitor.js).
     MONITOR_KEY: 'loftLinks.monitor',
+    // Which ball stats are pinned to the screen, as a JSON list (monitor.js `pins`).
+    PINS_KEY: 'loftLinks.statPins',
     /* Set the first time a round is played fullscreen, and never unset: it is
        what stops the ⛶ chip reminding someone who already knows. */
     FS_SEEN_KEY: 'loftLinks.fsSeen',

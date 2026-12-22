@@ -330,6 +330,7 @@
                         <button class="chip" id="btn-help" title="How to play (H)" aria-label="How to play"><svg class="ico"><use href="#i-help"/></svg><span class="chip-text"> How to play</span></button>
                         <button class="chip" id="btn-style" title="Touch swing settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="style-pad"><svg class="ico"><use href="#i-swing"/></svg><span class="chip-text"> Swing: <span id="style-now">Touch swing</span></span></button>
                         <button class="chip" id="btn-quality" title="Graphics and performance settings (Q)" aria-haspopup="dialog" aria-expanded="false" aria-controls="quality-pad"><svg class="ico"><use href="#i-sparkle"/></svg><span class="chip-text"> Graphics: <span id="quality-now">Auto</span></span></button>
+                        <button class="chip" id="btn-stats" title="Ball stats, and which of them stay on the screen" aria-haspopup="dialog" aria-expanded="false" aria-controls="stats-pad"><svg class="ico"><use href="#i-gauge"/></svg><span class="chip-text"> Ball stats</span></button>
                         <button class="chip" id="btn-camadv" title="Camera tuning: how far back, how high and how it follows"><svg class="ico"><use href="#i-sliders"/></svg><span class="chip-text"> Camera tuning</span></button>
                         <button class="chip" id="btn-golfer" title="Somebody holding the club on the real courses" aria-pressed="true"><svg class="ico"><use href="#i-golfer"/></svg><span class="chip-text"> Golfer</span></button>
                         <button class="chip" id="btn-golfer-type" title="Which of the two golfers plays for you" aria-haspopup="dialog"><svg class="ico"><use href="#i-golfer"/></svg><span class="chip-text"> Pick golfer</span></button>
@@ -834,6 +835,23 @@
                 <p class="tn-says" id="quality-says" aria-live="polite">Adapts resolution automatically; ignores background loading spikes.</p>
             </div>
 
+            <!-- Every number off the last shot, and the ticks that say which stay
+                 on the course (game.js "ball stats", monitor.js `tiles`). -->
+            <div class="style-pad stats-pad" id="stats-pad" hidden role="dialog" aria-label="Ball stats">
+                <div class="st-head">
+                    <span><b>Ball stats</b><small id="stats-sub"></small></span>
+                    <button type="button" class="st-close" id="stats-close" aria-label="Close">✕</button>
+                </div>
+                <svg class="stats-flight" id="stats-flight" viewBox="0 0 320 74" aria-hidden="true" hidden>
+                    <polyline class="sf-run" id="sf-run"/>
+                    <polyline class="sf-air" id="sf-air"/>
+                    <circle class="sf-land" id="sf-land" r="3"/>
+                    <circle class="sf-end" id="sf-end" r="3"/>
+                </svg>
+                <div class="stats-tiles" id="stats-tiles" role="group" aria-label="Pin to the screen"></div>
+                <p class="tn-says" id="stats-says" aria-live="polite"></p>
+            </div>
+
             <div class="controls">
                 <button type="button" class="fps" id="fps" title="Open graphics and performance settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="quality-pad"><span id="fps-value">— fps</span> · <span id="fps-quality">Auto</span></button>
                 <div class="ctl-row">
@@ -931,7 +949,10 @@
                  sight (game.js "finding the flag"): turns the aim near it. -->
             <button type="button" class="find-flag" id="find-flag" hidden>Turn to flag</button>
             <div class="pin-lead" id="pin-lead" aria-hidden="true" hidden></div>
-            <div class="pin-tag shot-tag" id="shot-tag" aria-hidden="true" hidden><span class="shot-tag-k">Carry</span><span class="pin-tag-dist" id="shot-tag-carry"></span><span class="shot-tag-sep">·</span><span class="shot-tag-k">Total</span><span class="pin-tag-dist" id="shot-tag-total"></span></div>
+            <!-- The last shot's numbers (game.js "ball stats"): the button,
+                 and under it the figures pinned to the screen. -->
+            <button type="button" class="shot-stats" id="shot-stats" hidden title="Ball stats: every number off the last shot"
+                    aria-label="Ball stats" aria-haspopup="dialog" aria-expanded="false" aria-controls="stats-pad"><span class="ss-head"><svg class="ico" aria-hidden="true"><use href="#i-gauge"/></svg>Stats</span><span class="ss-list" id="shot-stats-list"></span></button>
             <div class="grav-warn" id="grav-warn" aria-live="polite" hidden></div>
 
             <!-- The first-time coach (game.js "the tutorial"): one step at a

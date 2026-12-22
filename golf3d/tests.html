@@ -6289,6 +6289,17 @@
                     assert('monitor: ' + sh.name + ' answers a ' + m.club + ' with a sentence', typeof v.ok === 'boolean' && /\w/.test(v.says));
                 });
             });
+            // The figures pinned to the screen: carry and total unless told
+            // otherwise, in the tiles' order, and never past the screen's most.
+            var keys = M.tiles(seven).map(function (t) { return t.k; });
+            assert('pins: carry and total by default', M.pins(null).join() === 'carry,total' && M.pins('junk').join() === 'carry,total');
+            assert('pins: none is a choice, not a fault', M.pins([]).length === 0);
+            assert('pins: an unknown one is dropped, and the order is the tiles\'', M.pins(['spin', 'gone', 'carry']).join() === 'carry,spin');
+            assert('pins: any number can be pinned', keys.every(function (k) { return M.togglePin([], k, 3).join() === k; }));
+            assert('pins: a phone stops at its most', M.togglePin(['carry', 'total', 'spin'], 'apex', M.PIN_MAX.small).join() === 'carry,total,spin');
+            assert('pins: …and a big screen takes more', M.togglePin(['carry', 'total', 'spin'], 'apex', M.PIN_MAX.big).length === 4);
+            assert('pins: unticking takes one off', M.togglePin(['carry', 'total'], 'carry', 3).join() === 'total');
+            assert('pins: what waits for the ball to stop is a tile', Object.keys(M.AT_REST).every(function (k) { return keys.indexOf(k) >= 0; }));
             // The coach talks about the drag when there was one.
             var leanR = M.coach(M.measure({ club: C.CLUBS.filter(function (c) { return c.id === 'iron9'; })[0], v: 20, vy: 7, vh: 19, dir: 0.08, scale: C.LONG_M, hang: 1, carry: 20, total: 25 }),
                 { read: { angle: 0.12, tempo: { amount: 0 }, curve: 0 } });

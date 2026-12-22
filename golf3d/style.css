@@ -2110,12 +2110,89 @@ body.picker-open .find-flag, body.demo .find-flag { display: none; }
     border: 1.5px solid var(--accent);
     border-radius: 50%;
 }
-/* The shot tag (game.js → syncShotTag): the same plate over the ball, carry
-   and total, from touchdown until a while after it stops. */
-.shot-tag { gap: 0.3rem; }
-.shot-tag-k { font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
-.shot-tag-sep { opacity: 0.6; }
-.shot-tag.fading { opacity: 0; }
+/* Ball stats (game.js "ball stats"): one plate at the left edge, under the
+   bars, that never moves with the ball. A press anywhere on it opens the
+   panel. A column, because it grows down the empty side of the picture and
+   the flag stays clear. */
+.shot-stats {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    z-index: 4;
+    display: grid;
+    gap: 0.2rem;
+    min-width: 5.4rem;
+    min-height: 38px;
+    align-content: center;
+    padding: 0.35rem 0.6rem;
+    line-height: 1.2;
+    font: inherit;
+    line-height: 1.2;
+    text-align: left;
+    color: var(--ink);
+    background: var(--ov-bg);
+    border: 1px solid var(--ov-border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+}
+.shot-stats[hidden] { display: none; }
+.shot-stats:hover { border-color: rgba(214, 190, 130, 0.45); }
+.shot-stats:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ss-head { display: flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; font-weight: 600; }
+.ss-head .ico { color: var(--accent); }
+.ss-list { display: grid; gap: 0.15rem; }
+.ss-list:empty { display: none; }
+.ss-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; white-space: nowrap; }
+.ss-row i { font-style: normal; font-size: 0.72rem; }
+.ss-row b { font-size: 0.95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ss-row small, .stat-tile small { margin-left: 0.15em; font-size: 0.7em; font-weight: 500; }
+.stat-tile small { color: var(--ink-dim); }
+.stage.flying .shot-stats, .stage.replaying .shot-stats, .stage.picker-open .shot-stats,
+body.hud-open .shot-stats, .hole-card.show ~ .shot-stats { opacity: 0; pointer-events: none; }
+body.demo .shot-stats, body.flight-mode .shot-stats { display: none; }
+@media (min-width: 700px) and (min-height: 560px) {
+    .shot-stats { min-width: 8rem; padding: 0.5rem 0.75rem; }
+    .ss-row { gap: 1.1rem; }
+    .ss-row i { font-size: 0.8rem; }
+    .ss-row b { font-size: 1.1rem; }
+}
+
+.stats-flight { display: block; width: 100%; height: auto; max-height: 96px; margin-bottom: 0.5rem; }
+.stats-flight[hidden] { display: none; }
+.stats-flight polyline { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sf-air { stroke: var(--accent); }
+.sf-run { stroke: var(--ink-dim); }
+.sf-land { fill: var(--accent); }
+.sf-end { fill: var(--ink); }
+.stats-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+.stat-tile {
+    position: relative;
+    display: block;
+    min-height: 52px;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--panel-border);
+    border-radius: 5px;
+    background: var(--panel);
+    cursor: pointer;
+}
+.stat-tile.on { border-color: var(--accent); }
+.stat-tile.full { cursor: default; }
+.stat-tile input { position: absolute; right: 0.35rem; top: 0.35rem; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: inherit; }
+.stat-tile:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.stat-tile span { display: block; padding-right: 1.1rem; font-size: 0.72rem; color: var(--ink-dim); white-space: nowrap; }
+.stat-tile b { display: block; font-size: 1.05rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (min-width: 700px) and (min-height: 560px) {
+    .style-pad.stats-pad { width: min(92%, 560px); }
+    .stats-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .stat-tile b { font-size: 1.25rem; }
+}
+/* A phone on its side: six across, and the drawing goes. */
+@media (max-height: 520px) and (min-width: 560px) {
+    .style-pad.stats-pad { width: min(94%, 640px); }
+    .stats-pad .stats-flight { display: none; }
+    .stats-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
 
 .toast {
     position: absolute;
@@ -9085,3 +9162,19 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
     .sc2-pic { width: 72px; }
     .swing-card { padding: 0.5rem 0.55rem; }
 }
+
+/* Ball stats start where the hole card does, which is gone by the first
+   shot. On a phone "Reset aim" hangs in that corner, so the plate makes room
+   under it while it is there. */
+body.compact-ui .shot-stats { top: 52px; left: 10px; }
+@media (max-width: 640px) {
+    body.compact-ui .shot-stats { top: 138px; }
+    body.compact-ui .stage.view-collapsed .shot-stats { top: 104px; }
+    body.compact-ui .stage.view-collapsed:has(#aim-reset:not([hidden])) .shot-stats { transform: translateY(44px); }
+}
+/* The narrowest phones: a full lie chip reaches the plate as well. */
+@media (max-width: 380px) {
+    body.compact-ui .stage.view-collapsed:has(#lie-chip:not([hidden])) .shot-stats { transform: translateY(44px); }
+}
+@media (max-height: 520px) { body.compact-ui .shot-stats { top: 44px; } }
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) { body.compact-ui .shot-stats { top: 64px; } }

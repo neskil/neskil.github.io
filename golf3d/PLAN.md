@@ -368,7 +368,7 @@ first:
   for a chip, short for a real putt's read. Ask the owner.
 - **The ball's own marks**: the wake/rolling crumbs (`WAKE_STEP` 0.25 units =
   1.4 m), divot and pitch marks if any, the hit-ground ripple.
-- **The shot tag and the pin lead** (game.js `syncPinTag`): the tag is clamped
+- **The pin lead** (game.js `syncPinTag`): the tag is clamped
   under the bar when the 2.15 m stick runs off the top of a close putt view;
   anchor it to the cloth or the cup there instead.
 - **The second row on a phone** is now see-through; if it still covers too

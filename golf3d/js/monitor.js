@@ -1,4 +1,5 @@
-/* The range's launch monitor and coach.
+/* The launch monitor: the numbers off every long-game shot (the Ball stats
+   panel and the pinned figures, on every long course), and the range's coach.
 
    The owner asked for "a TrackMan simulator in the game, but only on the
    range, where it gives you tips — like a coach that shows spin and how to
@@ -114,11 +115,14 @@
 
     function thousands(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
+    // Metres that have been hit, exact when short, as G3.distance.said has them.
+    function metres(x) { return x < C.NEAR && x >= 0.05 ? x.toFixed(1) : x.toFixed(0); }
+
     // The tiles, in the order a launch monitor shows them.
     function tiles(m) {
         return [
-            { k: 'carry',   label: 'Carry',     value: m.carry.toFixed(0),           unit: 'm', big: true },
-            { k: 'total',   label: 'Total',     value: m.total.toFixed(0),           unit: 'm', big: true },
+            { k: 'carry',   label: 'Carry',     value: metres(m.carry),              unit: 'm', big: true },
+            { k: 'total',   label: 'Total',     value: metres(m.total),              unit: 'm', big: true },
             { k: 'speed',   label: 'Ball speed', value: m.speed.toFixed(0),          unit: 'mph' },
             { k: 'launch',  label: 'Launch',    value: m.launch.toFixed(1),          unit: '°' },
             { k: 'spin',    label: 'Spin',      value: thousands(m.spin),            unit: 'rpm' },
@@ -130,6 +134,32 @@
             { k: 'curve',   label: 'Curve',     value: side(m.curve, ' m', 0),       unit: '' },
             { k: 'offline', label: 'Side',      value: side(m.offline, ' m', 0),     unit: '' }
         ];
+    }
+
+    /* ── pinned figures ───────────────────────────────────────────────────
+
+       Which tiles stay on the course after a shot (the owner: "check box
+       what to pin on the screen … carry and total is the default. Perhaps
+       have max amount?"). Any tile can be pinned, so a new one in tiles()
+       can be too with nothing else to add. The list is kept in the tiles'
+       order and cut at PIN_MAX for the screen: a phone has room for three. */
+    var PIN_MAX = { small: 3, big: 6 };
+    var PIN_DEFAULT = ['carry', 'total'];
+    // These are not known until the ball has stopped; the rest are at landing.
+    var AT_REST = { total: true, offline: true };
+    var KEYS = tiles(measure({})).map(function (t) { return t.k; });
+
+    // A stored list, or the default when it is not one. Empty is a choice.
+    function pins(raw, max) {
+        var list = Array.isArray(raw) ? raw : PIN_DEFAULT;
+        return KEYS.filter(function (k) { return list.indexOf(k) >= 0; }).slice(0, max || KEYS.length);
+    }
+
+    // `k` switched on or off; the same list back when there is no room for it.
+    function togglePin(list, k, max) {
+        var now = pins(list, max);
+        if (now.indexOf(k) >= 0) return now.filter(function (x) { return x !== k; });
+        return now.length >= max ? now : pins(now.concat(k), max);
     }
 
     /* What each kind of club wants, so the coach can say "low for a wedge".
@@ -408,6 +438,7 @@
         shotById: shotById,
         measure: measure,
         tiles: tiles,
+        PIN_MAX: PIN_MAX, AT_REST: AT_REST, pins: pins, togglePin: togglePin,
         norms: norms,
         coach: coach,
         gapAdd: gapAdd,
