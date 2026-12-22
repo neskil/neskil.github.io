@@ -7661,7 +7661,8 @@
             G3.bag.update(dt, R.camera, R.camera.aspect, G3.realHole(world.hole));
             // And the club in hand, behind the ball (bag.js `address`).
             var stage = !R.fold.on && !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight';
-            G3.bag.addressUpdate(dt, stage && !!(aim && aim.show && !world.moving && !world.sunk),
+            // They step up to it once the camera does, not in front of the ball just down.
+            G3.bag.addressUpdate(dt, stage && !!(aim && aim.show && !world.moving && !world.sunk) && !DW.holding(),
                 G3.realHole(world.hole) ? addressAt() : world.ball, aim ? aim.yaw : 0, R.camera, R.look, stage,
                 DW.footGround(world.hole), world.hole, R.fly || R.dive || R.replay ? null : R.lap, airNow(wind));
             var open01 = G3.bag.state.open01;
@@ -8499,6 +8500,7 @@
         stopCelebration: stopCelebration,
         celebrating: celebrating,
         divot: divot,
+        mud: function (x, y, z, yaw, frac, kind) { if (G3.groundfx && R.hole && !R.glow) G3.groundfx.mud(R.hole, x, y, z, yaw, frac, kind); },
         punch: punch,
         setCam: setCam,
         startDive: DW.startDive,

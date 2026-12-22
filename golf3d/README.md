@@ -202,8 +202,8 @@ under that, against the driver's three and a half. The table is solved, not
 drawn — it rises to the 7 iron and falls again, because a 45° face already
 launches the ball at the sky and needs less help getting there. It applies
 everywhere, mini golf's chips included; full swings on a green finish within
-half a metre of where they did. A topped shot is struck without spin and gets
-none of it.
+half a metre of where they did. A topped shot gets none of it here, and in the
+long game's air `SHAPE.TOPPED_LIFT` of its lift.
 
 ### Backspin
 
@@ -514,15 +514,16 @@ and brows and cheeks). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
 - **There are two of them** (`BODIES`, golfer.js). "Also need a female golfer.
-  You should pick that once in the beginning. But just call it type A and B and
-  random which one is the female model", and "you can always change the model in
-  the menu". Same joints, same height, so every swing, mood and outfit is the
+  You should pick that once in the beginning", "you can always change the model in
+  the menu", then "you don't have to name the different types actually. Just a
+  picker". Same joints, same height, so every swing, mood and outfit is the
   one thing for both; a body is only the widths the clothes are cut to, and the
   second has long hair, tied back into a ponytail on a spring of its own. **A new
   shape in golfer.js has to fit both** (`k.body`). `askGolfer` (game.js) asks on
   the first real hole, before the flyover, and never under `?fly=`; after that
-  it is **Type** beside the Golfer switch. Which letter is which is dealt once a
-  device and kept with the answer (`GOLFER_TYPE_KEY`), and **no text says which**.
+  it is **Pick golfer** beside the Golfer switch. Which is on the left is dealt
+  once a device and kept with the answer (`GOLFER_TYPE_KEY`), and **nothing names
+  them**: two pictures, no labels.
 - **Straight arms at address.** "you dont have crooked arms right while you take
   stance." `stand` leans the back until the arms hang down to the grip, sets the
   hips an arm's length behind it, and tips the shoulders until the trail arm,
@@ -709,6 +710,27 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   too (`onSwipeDown`): a low press loads the meter where it lands, and the
   swing still goes all the way up through the top. `swipeTimes` times the
   shortened pull as if it had come from the top (`press`).
+  **Where the swing starts is where the club meets the ball** (the owner: "If
+  you start your swing line 25% below the target start area, then you would
+  topp your ball and do a lower arch … If you start at 50% you'd miss the ball
+  completely. And if you start the swing 25% [above] you duff and throw mud in
+  the air"). `swipeContact` reads the press against the strike line as a share
+  of a full swing's pull (`SWIPE.CONTACT`): within `CLEAN` it is an ordinary
+  strike, out to `MISS` a topped shot (below) or a duff (above, `groundfx.mud`),
+  and past that a miss, which costs the stroke and leaves the ball
+  (game.js `whiff`). It is meant to be hard to do by accident: the pad marks
+  the clean patch and "low shot" while it waits, says what a press will do
+  before anything is pulled (`drawContact`), and a thumb lifted without a pull
+  is no shot. None of it applies to a putt, to the first tutorial, or to a
+  press made while the stroke card covers the scale; Easy strike keeps the
+  topped shot and drops the other two. **A press over the pad may be an aim**
+  ("be a bit smart if you start above, and see if you want to move the aim left
+  and right"): it is the canvas's until it has travelled `TELL` px, and only a
+  drag clearly down turns into a swing (`overPad`, `onMove`).
+  A topped shot (`SHAPE.TOPPED_*`) is a low arc that runs: a pitch goes
+  further than a straight one, a long club less far. On a real course the
+  launch comes off a table, so it is the club's own launch brought down
+  (`TOPPED_REAL`, physics.js `launch`).
   **The target stands still too.** The band across the strike line used to
   follow the bottom of the pull, so a pull taken back at a slant dragged it
   along ("don't know if I want the target to move when you do this?"). Now it
@@ -827,12 +849,18 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   They stand aside for the coach, except on its aim step, which they point
   at. Nothing is stored — a new visit starts the count again.
 
+  **Reset aim** (game.js "reset aim"). The game aims each shot: at the flag,
+  or down a dogleg's tee (`hole.aim`). Once the player's aim is a quarter of a
+  degree off that, a pill beside the club (under the row on a phone) turns it
+  back exactly, on the map too. It is kept off the swing pad on purpose.
+
   **Finding the flag** (game.js "finding the flag", render.js `findFlag`).
   Ten seconds of quiet over the ball, on any hole and any stroke, and the flag
   makes itself plain: the cloth grows to about 26 px tall on the screen (six
   times its size at most) and the pole rocks, and the pin tag turns brass, on
   mini golf too. With the flag off the screen the tag waits at the side that
-  is the shorter turn. Off the screen, or more than 8° off the aim, there is a
+  is the shorter turn. If the player has moved the aim, **Reset aim** lights
+  up. Otherwise, off the screen or more than 8° off the aim, there is a
   **Turn to flag** button as well, which stops 2.5–5° short of the flag so the
   player still aims (the owner: "within 5% of the angle so you still have to
   aim"), and the help stays until a press; a flag already in front of the
@@ -943,7 +971,8 @@ ball it opened ("Where do you hit it?") and the <kbd>Z</kbd> <kbd>X</kbd>
 <kbd>Q</kbd> <kbd>E</kbd> keys came out in v1.137.0 on the owner's request. On
 the touch swing a draw or a fade is the bow of the swipe and backspin is
 letting go at three quarters, so the shapes below are still played — swung,
-not picked. Topped is no longer reachable from the page.
+not picked. Topped is a swing
+started low on the pad ("Where the swing starts", above).
 
 | shape | what it does | clubs |
 | --- | --- | --- |
@@ -7768,11 +7797,27 @@ for full hardware Early-Z on mobile and desktop). The lowest shell (`shellF == 0
 closes into a shaded root floor under the blades, while upper shells fade back
 in across the outer rim.
 
+The patch must not be seen as a patch, and three things made it one (the owner,
+v1.450.0: "like a ring around the ball that updates"). Keep all three when the
+grass changes:
+
+- **Same brightness inside and out.** Fairway shells close up came out up to 40 %
+  darker than the patch, and darkest just short of the LOD, a dark band round
+  the player. On Home Turf (`REAL_FLOOR`) the shells take most of `shellFar`'s
+  tone at every distance (`TURF_LOD.toneMin`) and the lowest one is always a
+  closed floor. Compare a frame with the blades hidden and `R.bladeZone.w` 0
+  against the shipped one: the mean by distance from the ball should agree
+  within a few per cent, on fairway and rough both.
+- **No blade contrast under a pixel.** From a standing eye a blade is thinner
+  than a pixel and its light and shade is only speckle (`bSoft`, `shaders.js`).
+- **It never moves while it stands.** `updateGrassBlades` sinks it when the ball
+  leaves (`R.bladeShow`), lays it again once the ball rests, and grows it there.
+
 Four overlapping world-snapped concentric rings use deterministic stochastic
 radial feathering so blade density tapers smoothly from hero density around
 the ball out to the distant shell stack with no circular ring boundary and zero
-CPU work while aiming or rotating the camera (repacking only when the ball
-moves near the ground, skipped while high in flight). Splicing into
+CPU work while aiming or rotating the camera (repacking only once the ball
+rests, with the patch sunk out of sight). Splicing into
 `MeshLambertMaterial` (`shaders.js → BLADE_VS_*`, `BLADE_FS_*`) gives real-time
 shadows, wind ripples phase-locked to `R.swayPhase`, ball/club parting,
 rolled-track compression, and backlit tips without adding lights or shader
@@ -8947,6 +8992,20 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   a pinch or the club going back lets go of it (`trackCamera`), and what is
   left of the turn is the older one. Chase, Follow and the other presets, the
   range, tour and endless holes, and the bot's rounds use the older cameras.
+  **A shot from inside 50 m of the flag is watched, not followed**
+  (`director.js → watch`, `DIRECTOR.WATCH`; the owner, 2026-12-22, on a lob
+  from beside the green: "It goes a bit forward and then backward again and
+  does a weird spin around … you can follow the path and understand if you did
+  a good shot or not", and "it don't need to follow as aggressively as the real
+  golf driver shots"). It had been the flight's plan bent into standing still:
+  look, distance and heading were smoothed apart, so the eye they add up to
+  went forward at 2 u/s, stopped, and backed off; and the walk began at the
+  landing. Now the eye is planned itself. It stands (a slow creep forward,
+  never back), the head turns once to the view with both the flag and the
+  place the ball will stop, and up after the ball only as far as keeps it in;
+  it holds `HOLD` on the result; then it walks round, the ball in the middle.
+  **The golfer waits out the hold too** (`DW.holding`), or they stood in front
+  of the ball the moment it stopped.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The dev camera panel** (js/camtune.js, ☰ → Dev → Camera tuning). Sliders

@@ -310,7 +310,7 @@
                 lod < 0 ? 'no fwidth() found' : 'nested ' + depth + ' deep');
             assert('the turf LOD closes the gaps and takes the far colour with it',
                 /diffuseColor\.a = mix\(/.test(body) && /shellFar/.test(body));
-            ['mowK', 'shellFar', 'turfNest', 'turfSight', 'turfBladeZone', 'shellF'].forEach(function (n) {
+            ['mowK', 'shellFar', 'turfNest', 'turfSight', 'turfBladeZone', 'turfBladeShow', 'shellF'].forEach(function (n) {
                 assert('the turf declares `' + n + '` and reads it',
                     declaredUniforms(head).indexOf(n) > -1 && usesName(head + body, n));
             });
@@ -327,7 +327,7 @@
             assert('the blade fragment reads the varying its vertex splice writes',
                 /varying vec3 vBladeCol;/.test(SH.BLADE_FS_HEAD) &&
                 /vBladeCol/.test(SH.BLADE_FS_COLOR) && /vBladeCol\s*=/.test(SH.BLADE_VS_NORMAL));
-            ['uBladeTime', 'uBladeWind', 'uBladeBall', 'uBladeClub', 'uBladeZone',
+            ['uBladeTime', 'uBladeWind', 'uBladeBall', 'uBladeClub', 'uBladeZone', 'uBladeShow',
              'uBladeColRough', 'uBladeColFwy', 'uBladeSunDir', 'uBladeSunCol',
              'uBladeWet', 'uBladeBiome', 'uBladeMowK', 'uBladeTrack', 'uBladeTrackBox',
              'uBladeTrackW'].forEach(function (n) {
@@ -2679,6 +2679,27 @@
                 R.frame(0.016, wSveg, null);
                 var bladeQErrs = drainErrors();
                 var progsAfterQ = (R.state.renderer.info.programs || []).length;
+                // The patch is never laid again while it stands: a ball rolling
+                // off it sinks it first, and a ball at rest grows it anew.
+                var bsR = R.state.bladeState, ball0 = { x: wSveg.ball.x, z: wSveg.ball.z }, moving0 = wSveg.moving;
+                var hopped = false, sank = false, cxWas = bsR.cx, showWas = bsR.show, fi;
+                wSveg.moving = true;
+                for (fi = 0; fi < 40; fi++) {
+                    wSveg.ball.x += 0.05;
+                    DW_blades(1 / 60);
+                }
+                sank = bsR.show === 0;
+                wSveg.moving = false;
+                for (fi = 0; fi < 60; fi++) DW_blades(1 / 60);
+                function DW_blades(dt) {
+                    G3.draw.updateGrassBlades(dt, wSveg, null, { x: 0, z: 0, speed: 0 });
+                    if (bsR.cx !== cxWas && showWas > 0) hopped = true;
+                    cxWas = bsR.cx; showWas = bsR.show;
+                }
+                assert('the grass blade patch sinks before it moves, and grows back round the ball at rest',
+                    sank && !hopped && bsR.show === 1 && Math.abs(bsR.cx - wSveg.ball.x) < 0.1,
+                    'sank=' + sank + ' hopped=' + hopped + ' show=' + bsR.show + ' off=' + (bsR.cx - wSveg.ball.x));
+                wSveg.ball.x = ball0.x; wSveg.ball.z = ball0.z; wSveg.moving = moving0;
                 assert('Home Turf grass blade count scales monotonically across low/medium/high without recompiles',
                     nBladeLow > 0 && nBladeLow < nBladeMed && nBladeMed < nBladeHigh &&
                     progsAfterQ === progsBeforeQ && bladeQErrs.length === 0 && unlinkedPrograms().length === 0,

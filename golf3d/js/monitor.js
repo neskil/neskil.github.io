@@ -243,9 +243,9 @@
             drag: ['Picking this shot plays the ball back in your stance: the club catches the top half of it on purpose.',
                    'Then a normal, straight drag. It comes out low and runs.'],
             meter: 'Picking this shot plays the ball back: strike in the green.',
-            want: 'Launch under 8°, spin under 2,000 rpm, roll longer than carry.',
+            want: 'A topped ball: low launch, spin under 2,000 rpm, roll longer than carry.',
             check: function (m) {
-                var ok = m.launch < 8 && m.spin < 2200;
+                var ok = m.topped && m.spin < 2200;
                 return { ok: ok, says: ok ? 'Punched — ' + m.launch.toFixed(0) + '° launch, ran ' + (m.total - m.carry).toFixed(0) + ' m.'
                     : 'That flew normally (' + m.launch.toFixed(0) + '°). Keep Low punch picked — the ball has to be back in the stance.' };
             }
