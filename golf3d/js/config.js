@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.451.0';
+G3.VERSION = '1.451.1';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1473,6 +1473,8 @@ G3.CONFIG = {
     TUTOR_KEY: 'loftLinks.tutorial',
     // "off" once somebody has pressed No more tips on a swing tip (game.js).
     TIPS_KEY: 'loftLinks.swingTips',
+    // Which shaping lessons Hoodoo Bend has given (game.js "the shaping lesson").
+    SHAPING_KEY: 'loftLinks.shaping',
     /* Dev mode ('1' or absent), switched with ?dev=1 and ?dev=0 and kept.
        It shows the swing styles other than the touch swing (game.js "swing
        styles"); a round struck with one of them is not recorded. */

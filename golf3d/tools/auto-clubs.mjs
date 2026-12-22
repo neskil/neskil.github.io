@@ -135,7 +135,8 @@ export const CLUBS = {
     landeryd: {
         name: 'Landeryds GK',
         short: 'Landeryd',
-        place: 'Masters, Linköping',
+        part: 'Masters',
+        place: 'Linköping',
         region: 'Östergötland',
         flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#e0b23c', motif: 'pennant' },
         theme: 'landeryd',
@@ -168,6 +169,8 @@ export const CLUBS = {
     },
     'landeryd-classic': {
         name: 'Landeryds GK Classic',
+        of: 'landeryd',
+        part: 'Classic',
         short: 'Landeryd Classic',
         place: 'Classic, Linköping',
         region: 'Östergötland',
@@ -191,6 +194,8 @@ export const CLUBS = {
     },
     vesterby: {
         name: 'Landeryds GK Vesterby',
+        of: 'landeryd',
+        part: 'Vesterby',
         short: 'Vesterby',
         place: 'Vesterby Links, south of Linköping',
         region: 'Östergötland',
@@ -212,9 +217,9 @@ export const CLUBS = {
             tee: { 8: [28, 8], 10: [42, -85], 17: [20, 5] }, skip: []
         },
         courses: [
-            { id: 'vesterby', name: 'Vesterby Front 9', holes: [1, 9],
+            { id: 'vesterby', name: 'Landeryd Vesterby Front 9', holes: [1, 9],
               blurb: 'Holes 1–9 of Vesterby Links, Landeryds GK\'s inland links south of Linköping: open ground, water and demanding greens.' },
-            { id: 'vesterby-back', name: 'Vesterby Back 9', holes: [10, 18],
+            { id: 'vesterby-back', name: 'Landeryd Vesterby Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 of Vesterby Links, out over the open ground to the lake and back.' }
         ]
     },
