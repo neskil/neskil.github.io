@@ -55,7 +55,7 @@
     }
 
     function emptySave() {
-        return { courses: {}, holes: {}, rounds: 0, aces: 0, balls: ['tour-white'], freeBalls: [], ball: 'tour-white', club: 'club-stock', cele: 'cele-classic', bag: 'bag-stock', trail: 'trail-classic' };
+        return { courses: {}, holes: {}, hcp: G3.handicap.clean(null), rounds: 0, aces: 0, balls: ['tour-white'], freeBalls: [], ball: 'tour-white', club: 'club-stock', cele: 'cele-classic', bag: 'bag-stock', trail: 'trail-classic' };
     }
 
     /* ── stars, and the holes behind them ──────────────────────────────
@@ -153,6 +153,7 @@
         var next = {
             courses: {},
             holes: {},
+            hcp: G3.handicap.clean(prev.hcp),
             rounds: prev.rounds || 0,
             aces: prev.aces || 0,
             balls: normIdList(prev.balls, 'tour-white'),
@@ -192,6 +193,7 @@
             if (typeof d.cele === 'string' && ownsBall(s, d.cele)) s.cele = d.cele;
             if (typeof d.bag === 'string' && ownsBall(s, d.bag)) s.bag = d.bag;
             if (typeof d.trail === 'string' && ownsBall(s, d.trail)) s.trail = d.trail;
+            s.hcp = G3.handicap.clean(d.hcp);
             if (d.courses && typeof d.courses === 'object') {
                 for (var id in d.courses) {
                     if (!Object.prototype.hasOwnProperty.call(d.courses, id)) continue;
@@ -262,6 +264,17 @@
             rounds: (was.rounds || 0) + 1
         };
         return { save: next, isBest: isBest, totals: t };
+    }
+
+    /* The same round onto its handicap (handicap.js), or null when it does not
+       count for one: `{ save, kind, was, now, entry }`. */
+    function recordHandicap(prev, course, scores, holes, now) {
+        var kind = G3.handicap.kindOf(course);
+        var got = kind && G3.handicap.add((prev.hcp || {})[kind], course, scores, holes, now || Date.now());
+        if (!got) return null;
+        var next = copySave(prev);
+        next.hcp[kind] = got.list;
+        return { save: next, kind: kind, was: got.was, now: got.now, entry: got.entry };
     }
 
     function defaultCourses() {
@@ -612,6 +625,7 @@
         load: load,
         save: save,
         recordRound: recordRound,
+        recordHandicap: recordHandicap,
         stars: stars,
         starText: starText,
         holeRecord: holeRecord,
