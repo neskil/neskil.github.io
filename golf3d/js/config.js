@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.452.4';
+G3.VERSION = '1.453.1';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -467,6 +467,10 @@ G3.CONFIG = {
             SHANK_POWER: [0.15, 0.3], SHANK_YAW: [35 * Math.PI / 180, 65 * Math.PI / 180], SHANK_RIGHT: 0.75
         },
         TURN_PX: 14,
+        /* The golfer's swing plane, off the slant of the pull (swing.js
+           `swipePlane`): straight up to DEAD, all the way flat or steep at
+           FULL; a pull is taken as at least MIN_PX long. */
+        PLANE: { DEAD: 4 * Math.PI / 180, FULL: 22 * Math.PI / 180, MIN_PX: 60 },
         /* Past a full swing a bad swipe costs more than its share: every
            consequence — the push or pull, the bend, the weight — is
            multiplied by 1 + OVER_MULT × the overdraw, so the top of the bar

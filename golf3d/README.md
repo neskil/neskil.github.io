@@ -535,6 +535,12 @@ the camera every few seconds (`GLANCE`, bag.js).
   scaled to the ball as it is drawn. **If they do not fit the picture, move the
   camera, not their size**: a Home Turf hole starts at `ZOOM_START_GOLFER`
   (game.js), because from the old 9 they are off the side of an upright phone.
+- **The pull sets the plane** (the owner: "modify the avatar to do a lower or
+  higher swing as well"). A pull slanted in towards the golfer is a flat
+  swing, hands low and round behind them; slanted away is a steep one, hands
+  high and the club upright (`swing.js` `swipePlane`, `SWIPE.PLANE`;
+  golfer.js `PLANE`, in `swing`). A lefty's is the mirror. It is the picture
+  only: the ball never hears of it, and a putt has no plane.
 - **One function poses the lot** (`pose`), from the same turn of -1 to +1
   swing.js answers in. The arms swing about the shoulders, the wrists hinge
   late, the limbs are two-bone reaches, and the *club goes where the hands
@@ -702,6 +708,14 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   too (`onSwipeDown`): a low press loads the meter where it lands, and the
   swing still goes all the way up through the top. `swipeTimes` times the
   shortened pull as if it had come from the top (`press`).
+  **The target stands still too.** The band across the strike line used to
+  follow the bottom of the pull, so a pull taken back at a slant dragged it
+  along ("don't know if I want the target to move when you do this?"). Now it
+  is drawn on the guide and the *swipe* is moved to it: the trail starts on
+  the guide wherever the thumb went in. `swipeAim` reads where the swipe up
+  meets the strike line against the line the pull started down, over the
+  pull's depth: for a pull straight down that is the old angle exactly, and a
+  slanted pull brought back up the same way is straight.
 
   **The lane's scale** (v1.190.0, game.js `drawScale`; the owner, after
   playing another finger-golf game: "the slight colours for the swing meter
@@ -716,8 +730,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   pullback".) Across the start, the line's
   band: moss for the clean lean, brass out to half the feel's SPAN, rust to a
   full miss — the angles the strike reads (`laneTol` = `swipeTol` with the
-  feel, the putt and the deck), drawn at the pull's depth and centred over
-  its bottom, so it widens as the thumb goes down and tightens past a full
+  feel, the putt and the deck), drawn at the pull's depth, so it widens as the thumb goes down and tightens past a full
   swing as the strike does. The swipe up is drawn in the colour of the band
   it is heading for. All of it is faint until the lane is held, like the
   lane. The scale ignores wind and slope, as the readout does; the shot
