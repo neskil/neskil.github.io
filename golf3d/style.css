@@ -1312,6 +1312,21 @@ html.page-full body {
 .lie-chip.cut .lie-stat:first-of-type b { color: var(--over); }
 .lie-chip[hidden] { display: none; }
 
+/* Reset aim (game.js "reset aim") sits beside the club, on the row the club
+   already takes; a phone's row is full, so there it hangs under it on the
+   left, across from the lie chip. Lit while the player is looking for the flag. */
+.aim-reset { min-height: 38px; gap: 0.35rem; color: var(--ink); font-weight: 700; white-space: nowrap; }
+.aim-reset .ico { color: var(--accent); }
+/* Sideways the club beside it is shorter: no nudge as this comes and goes. */
+@media (max-height: 520px) and (min-width: 641px) { .aim-reset { margin: -4px 0; } }
+.aim-reset[hidden] { display: none; }
+.aim-reset.lit { background: var(--accent); border-color: var(--accent); color: var(--bg-1); }
+.aim-reset.lit .ico { color: var(--bg-1); }
+@media (max-width: 640px) {
+    body.compact-ui .ctl-head > .aim-reset { position: absolute; left: 0; top: calc(100% + 0.35rem); padding: 0 0.7rem; }
+    body.compact-ui .viewctl:not(.collapsed) .ctl-head > .aim-reset { position: static; grid-column: 1 / -1; justify-self: start; }
+}
+
 /* The game picked the club, not the player (game.js `cueSwap`): one ring
    out from the pill in the new club's colour, the dot pops and the name rolls
    up into place. No words — the owner asked for the swap to be seen, not
