@@ -97,6 +97,7 @@ them.
 | `js/render-grass.js`, `render-ground.js` | The materials, turf and blades; and the pads and terrain they lie on. |
 | `js/render-trees.js`, `render-props.js`, `render-land.js` | Everything that grows; what stands about; and the country beyond the hole. |
 | `js/render-horizon.js` | The real land round a real course that has it, in place of the made-up country (REAL-COURSES.md → "The view past the course"). |
+| `js/render-figure.js` | The shade of the golfer and the ball on a real course. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
 | `js/bag.js` | The club picker: a modelled bag that rides in front of the camera, holding whichever clubs this hole hands out. |
@@ -649,9 +650,11 @@ the camera every few seconds (`GLANCE`, bag.js).
   carries its colour and what it is made of (`STUFF`: gloss, skin, cloth, and
   how much of the sky the body hides from it, worked out once by `shaded`), and
   one Phong shader reads them. The folds are in the shape itself (`folded`).
-  **It is matte on purpose** ("it's a bit too glossy?"): `MATTE` turns every
-  gloss in `STUFF` and in an outfit down by the same share, cloth has a weave
-  and no shine (`gWoven`), and only the eyes keep a clear glint.
+  **It shines only where it is hard** ("it's a bit too glossy?", then "the
+  glossiness can be selective. Like the eyes for example. But not the fabric or
+  skin"): `sheen` gives anything that is any part skin or cloth no gloss at all,
+  whatever `STUFF` or an outfit says, and cloth has a weave instead (`gWoven`).
+  Eyes, steel, gold and polished shoes keep theirs.
 - **The hair is one shell and a few locks** (`scalp`, `locks`; "perhaps improve
   the hair a bit"). The shell runs from the crown to a hairline with a ragged
   edge, thin wherever a hat goes, since **a hat is on a head with hair**: a lock
@@ -9666,8 +9669,13 @@ compiling on the frame something happened. Five changes:
   camera looks, so aiming does not slide the shade about (v1.472.3 did), and
   it reaches back along a low sun for the trees behind the tee (`lights`,
   `SUN_TALL`). A golfer is about eight texels tall in it and thinner than the
-  bias, so golfer, bag and ball leave no shade on a real course; that would take
-  a small map of their own. Pines and birches cast from one light model of their own
+  bias, so golfer and ball have a shade of their own
+  (`render-figure.js`): the golfer drawn alone from the sun into 256 texels and
+  laid on the turf, the ball a disc. It replaces the golfer's draw in the big
+  map, so a frame costs what it did. The bag has none: it hangs in front of the
+  camera, and its shade would slide over the ground with every turn. Whatever is
+  in the big map's box casts, however far it is from the camera or out of its
+  sight (`updateInstCull`, `updateCullChunks`). Pines and birches cast from one light model of their own
   (`render-trees.js → castOnly`), so neither distance, the overview nor Auto's
   rung takes a tree's shade away. That halved the shadow pass on Sveg 1, from
   about 550,000 triangles to 300,000. **Don't let a rung change what casts or

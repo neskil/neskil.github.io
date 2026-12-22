@@ -474,6 +474,7 @@
         R.ball.castShadow = true;
         applyBallStyleTo(R.ball, R.ballMats, R.ballStyleId, R.ballTintHex);
         R.scene.add(R.ball);
+        DW.buildFigure(R.scene);
     }
 
     function buildAim() {
@@ -1657,6 +1658,10 @@
         for (i = 0; i < list.length; i++) {
             c = list[i];
             if (!c.mesh) continue;
+            // What casts into the sun's shadow map stays drawn wherever the
+            // camera is or looks: a caster dropped for being off the screen, or
+            // far from the camera, takes its shade out of the picture with it.
+            if (c.shadow && sb && inSunBox(sb, c.cx, c.cy, c.cz, c.r)) { c.mesh.visible = true; continue; }
             if (!over && c.maxDist > 0) {
                 dx = c.cx - cx; dz = c.cz - cz;
                 if (dx * dx + dz * dz > c.maxDist * c.maxDist) {
@@ -1664,10 +1669,6 @@
                     continue;
                 }
             }
-            // What casts into the sun's shadow map stays drawn wherever the
-            // camera looks: a caster dropped for being off the screen takes
-            // its shade out of the picture with it.
-            if (c.shadow && sb && inSunBox(sb, c.cx, c.cy, c.cz, c.r)) { c.mesh.visible = true; continue; }
             _cullSph.center.set(c.cx, c.cy, c.cz);
             _cullSph.radius = c.r + 3.5;
             vis = _cullFrust.intersectsSphere(_cullSph);
@@ -1756,17 +1757,15 @@
             out = 0;
             for (i = 0; i < n; i++) {
                 x = xs[i]; z = zs[i];
-                if (maxD > 0) {
-                    dx = x - cx; dz = z - cz;
-                    if (dx * dx + dz * dz > maxD2) continue;
+                dx = x - cx; dz = z - cz;
+                inF = !(maxD > 0 && dx * dx + dz * dz > maxD2);
+                if (inF) {
+                    _cullSph.center.set(x, ys[i] + yOff, z);
+                    _cullSph.radius = r + 5;
+                    inF = _cullFrust.intersectsSphere(_cullSph);
                 }
-                _cullSph.center.set(x, ys[i] + yOff, z);
-                _cullSph.radius = r + 5;
-                inF = _cullFrust.intersectsSphere(_cullSph);
-                if (!inF) {
-                    if (!sh) continue;
-                    if (!inSunBox(sb, x, ys[i] + yOff, z, r)) continue;
-                }
+                // Out of sight or too far off to draw, it still casts.
+                if (!inF && !(sh && inSunBox(sb, x, ys[i] + yOff, z, r))) continue;
                 outM.set(m16.subarray(i * 16, i * 16 + 16), out * 16);
                 if (outC) {
                     outC[out * 3] = c3[i * 3];
@@ -8197,6 +8196,7 @@
         stepWaterEnv(dt, still);
         if (R.cullChunks && R.cullChunks.length && R.camera && !R.fold.on) updateCullChunks(R.camera);
         var rest = shadowRests(world);
+        DW.stepFigure(dt, world, rest);
         if (rest) R.renderer.shadowMap.autoUpdate = false;
         var drawn = R.fx && G3.postfx.render(R.scene, R.camera, R.live ? null : sunOnScreen(), dt, front, !!R.fold.on);
         if (!drawn) {
