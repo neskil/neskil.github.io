@@ -1784,6 +1784,7 @@
             var wait = landed && M.AT_REST[t.k];
             return '<span class="ss-row"><i>' + t.label + '</i><b>' + (wait ? '–' : esc(t.value) + (t.unit ? '<small>' + t.unit + '</small>' : '')) + '</b></span>';
         }).join('');
+        if (!$('swing-card').hidden && laneSide()) placeSwingCard();     // it stands under this plate
     }
 
     function toggleStatsPad(open) {
@@ -2531,6 +2532,15 @@
         return !!(window.matchMedia && window.matchMedia('(pointer: coarse) and (min-width: 700px) and (min-height: 560px)').matches);
     }
 
+    /* A tablet on its side: the pad has one edge of the screen and the other is
+       empty but for Stats and the bag, so the stroke card and the coach's
+       bubble go there (the owner, 2026-12-22, on an iPad: "the shot info
+       should be on top left here"). */
+    function laneSide() {
+        var st = $('stage');
+        return laneBig() && st.clientWidth > st.clientHeight;
+    }
+
     // The lane's width before the bag has its say; style.css's `.swipe`.
     function laneNatural(stage) {
         if (laneBig()) return Math.min(stage.width * 0.44, 360);
@@ -2610,6 +2620,8 @@
            capture then brings the rest of the gesture with it. */
         // Not through the stroke card, which on a phone is drawn over the bag.
         var onCard = $('swing-card').contains(e.target);
+        // Across the screen from the pad it is only a card: a press puts it away.
+        if (onCard && laneSide()) { e.preventDefault(); e.stopPropagation(); hideSwingCard(); return; }
         if (!onCard && R.pickAt && R.pickAt(ndcX(e), ndcY(e))) { onDown(e); return; }
         e.preventDefault();
         e.stopPropagation();
@@ -2899,13 +2911,41 @@
     function placeSwingCard() {
         var card = $('swing-card'), lane = $('swipe');
         if (card.hidden) return;
-        lane.classList.add('carded');
+        // Beside the pad and not on it, the pad keeps its scale.
+        var side = laneSide();
+        lane.classList.toggle('carded', !side);
         var lr = lane.getBoundingClientRect();
         if (!lr.width) { caddieSeat(null); return; }
+        if (side) {
+            lane.classList.remove('roomy');
+            caddieSeat(null);
+            seatCardAside(card, lr);
+            return;
+        }
+        $('stage').classList.remove('stats-away');
+        card.style.top = card.style.width = '';
         seatSwingCard(card, lr);
         caddieSeat(card);
         // Room over the card for the pad's own "Press here" (style.css).
         lane.classList.toggle('roomy', card.offsetTop >= 100);
+    }
+    /* On the side the pad is not, under Stats. Where that would reach the bag
+       (an iPad with Safari's bars on it) the plate stands down for as long as
+       the card is up: carry and total are on both. */
+    function seatCardAside(card, lr) {
+        var lane = $('swipe'), st = $('stage').getBoundingClientRect(), M = 10, GAP = 8, w = Math.min(CARD_MAX, st.width * 0.36);
+        var x = lr.left + lr.width / 2 > st.left + st.width / 2 ? M : st.width - M - w;
+        card.style.right = card.style.bottom = 'auto';
+        card.style.width = Math.round(w) + 'px';
+        card.style.left = Math.round(st.left + x - lr.left - lane.clientLeft) + 'px';
+        var bag = G3.bag && G3.bag.screenBox && R.state.camera
+            ? G3.bag.screenBox(R.state.camera, st.width / Math.max(1, st.height)) : null;
+        var foot = bag && bag.left * st.width < x + w && bag.right * st.width > x ? bag.top * st.height : st.height - 60;
+        function top() { tagBarsAt = 0; return barsFoot(x, x + w, st.height) + GAP; }
+        $('stage').classList.remove('stats-away');
+        var y = top();
+        if (y + card.offsetHeight > foot) { $('stage').classList.add('stats-away'); y = top(); }
+        card.style.top = Math.round(st.top + y - lr.top - lane.clientTop) + 'px';
     }
     // The caddie companion sits on top of the card, which stands where it was (bag.js `placeCaddie`).
     function caddieSeat(card) {
@@ -2948,6 +2988,7 @@
         $('swing-card').hidden = true;
         $('swing-card').classList.remove('fading');
         $('swipe').classList.remove('carded', 'roomy');
+        $('stage').classList.remove('stats-away');
         caddieSeat(null);
     }
 
@@ -3669,7 +3710,9 @@
         var sc = $('swing-card'), cardUp = !sc.hidden && !sc.classList.contains('fading');
         // Where the bag will stand is part of the key: the hole's lens and the
         // clubs in the bag both settle after the bubble first shows.
-        var bag = (lesson || tutor === TUTOR_BAG) && G3.bag && G3.bag.screenBox && R.state.camera
+        // On a tablet on its side every line is said over the bag: over the pad
+        // the longest ran up through the lie and Map (`laneSide`).
+        var bag = (lesson || tutor === TUTOR_BAG || laneSide()) && G3.bag && G3.bag.screenBox && R.state.camera
             ? G3.bag.screenBox(R.state.camera, stage.width / Math.max(1, stage.height), true) : null;
         var key = tutor + '|' + text + '|' + Math.round(lr.left) + '|' + Math.round(lr.top) + '|' + Math.round(stage.width) + '|' + cardUp +
             '|' + (bag ? Math.round(bag.top * stage.height / 4) : '');
@@ -3704,6 +3747,10 @@
         var floor = 70;
         if (lesson) fadeSwingCard();
         left = Math.round(Math.max(10, Math.min(stage.width - w - 10, left)));
+        // Clear of the pills over it too, where there is room between them and the pad.
+        tagBarsAt = 0;
+        var foot = barsFoot(left, left + w, stage.height) + 6;
+        if (bag || foot + h <= lr.top - stage.top + 2) floor = Math.max(floor, foot);
         top = Math.round(Math.max(floor, top));
         coach.style.left = left + 'px';
         coach.style.top = top + 'px';

@@ -5839,7 +5839,9 @@ body.lane-swing .swipe-hint {
     border-radius: 5px;
     box-shadow: var(--ov-shadow);
     color: var(--ink);
-    z-index: 4;
+    /* Over the pills (`.viewctl`, 5): on a phone the longest line reaches
+       them, and the lie read straight through it. */
+    z-index: 6;
     pointer-events: none;
 }
 .coach[hidden] { display: none; }
@@ -8592,6 +8594,14 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
     .sc2-pic { width: 72px; }
     .swing-card { padding: 0.5rem 0.55rem; }
 }
+/* On its side (game.js `laneSide`) the coach and the stroke card share the edge
+   across from the pad, so they take turns: the card waits for the bubble. */
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) and (orientation: landscape) {
+    .stage:has(.coach:not([hidden])) .hint-aim,
+    .stage:has(.pad-left):has(.coach:not([hidden])) .hint-aim { left: 50%; }
+    .stage:has(.coach:not([hidden])) .swing-card { visibility: hidden; pointer-events: none; }
+}
+.stage.stats-away .shot-stats { display: none; }
 
 /* Off the compact layout the row is one height, the Stats plate at the other
    end of it included. */

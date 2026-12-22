@@ -927,6 +927,15 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   them for good. How to play's "Show me a good swing" closes the page and
   plays the ghost swing as soon as the pad is up.
 
+  **On a tablet on its side** (`laneSide`) the coach and the stroke card both
+  stand on the edge across from the pad (the owner, 2026-12-22, a photo of an
+  iPad with the bubble over the lie, the pad and the card: "the shot info should
+  be on top left here"). The bubble says every line over the bag; the card goes
+  under Stats, or in its place where the screen is too short for both; and they
+  take turns, the card waiting for the bubble. The pad keeps its scale, and a
+  press on the card only puts it away. Upright, and on a phone, both stay with
+  the pad.
+
   **The bag does the talking** (v1.392.3, game.js `bagSpeaks`, bag.js "the
   googly eyes"). The coach and the swing tips are the bag speaking: the plate
   is a speech bubble ("Your bag · 1 of 5", "Your bag · a tip") with a tail
