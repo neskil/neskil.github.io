@@ -207,6 +207,10 @@
         links: ['fair', 'overcast', 'drizzle', 'clear', 'rain', 'golden'],
         // A northern summer: long clear days and the low evening sun.
         nordic: ['clear', 'fair', 'golden', 'overcast', 'drizzle', 'mist'],
+        // The clockwork court's last hole is played at midnight, under stars,
+        // and the pinball parlour is a room: no rain in either (v1.475.0).
+        midnight: ['clear', 'fair'],
+        arcade: ['clear', 'fair'],
         // The imported clubs (themes.js): the first is the sky a club keeps.
         falsterbo: ['fair', 'clear', 'overcast', 'golden', 'drizzle', 'mist'],
         tylosand: ['golden', 'clear', 'fair', 'overcast', 'mist', 'drizzle'],

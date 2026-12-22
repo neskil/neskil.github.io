@@ -273,6 +273,10 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'world-custard:0': ['1.475.0', '2026-12-22T19:06Z', 'You start with the chipper. The islands are dished so they hold a chip, with a bigger one round the flag.'],
+        'parlour:3': ['1.475.0', '2026-12-22T19:06Z', 'The drain is a clean round hole now. The layout is the same.'],
+        'parlour:2': ['1.475.0', '2026-12-22T19:06Z', 'The pin is inside a turning ring with two doors, so you bank it in when a door comes round. The two drains can be seen now.'],
+        'clockwork:5': ['1.475.0', '2026-12-22T19:06Z', 'Played at midnight now, under a night sky, with two real pendulums and a clock at twelve. The layout is the same.'],
         'world-moor:0': ['1.474.0', '2026-12-22T18:38Z', 'The see-through hill outlines over the fairway are gone. The layout is the same.'],
         'world-carnival:0': ['1.474.0', '2026-12-22T18:38Z', 'Now it reads in order: round the loop, off the angled board, up to the flag. The hidden slope in the ice is gone.'],
         'clockwork:0': ['1.474.0', '2026-12-22T18:38Z', 'Two real clock pendulums with a jump between them, so you time it twice.'],

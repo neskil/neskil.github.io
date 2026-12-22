@@ -2097,6 +2097,7 @@ window.G3 = window.G3 || {};
             shootingStar(w.group, w.hole, w.rnd);
         }
     };
+    WORLD.midnight = WORLD.clockwork;
 
     // A pressurised module on its truss, with a pair of solar wings.
     function stationModule(w, x, z) {

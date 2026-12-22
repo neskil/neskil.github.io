@@ -169,7 +169,7 @@
             move: { axis: 'x', amp: o.amp, speed: o.speed, phase: o.phase || 0 },
             kind: 'pendulum'
         });
-        wl.pivot = { x: cx, y: o.top || 3.6, foot: o.foot === undefined ? 0 : o.foot, span: o.span || 2.2, dial: !!o.dial };
+        wl.pivot = { x: cx, y: o.top || 3.6, foot: o.foot === undefined ? 0 : o.foot, span: o.span || 2.2, dial: o.dial };
         return wl;
     }
 
@@ -7103,34 +7103,24 @@
             });
         })(),
         (function () {
-            /* A city block of pop bumpers with the pin in the middle of it,
-               and the doors into the block on the diagonals.
+            /* The pin in a turning ring with two doors in it (v1.475.0; the
+               owner's 5/10: "Easy and ok"). The ring is two dials (`dial`),
+               half each, so the doors stand opposite and one comes round
+               every four and a half seconds.
 
-               It was eight square posts in a diamond and a kicker up each side
-               lane (v1.70.0 to v1.122.0), and the hole lab never found an ace
-               on it: the kickers turned a ball that came straight up a lane,
-               and nothing on the table sent one straight up a lane. The posts
-               were boxes, and a field of boxes is a field of little walls.
+               The line is the bank it has been since v1.123.0: off either
+               side rail, about four units up, the ball comes back across the
+               table on the diagonal, and the lamps let into the baize say
+               so. What is new is the moment. A block of bumpers with fixed
+               doors stood here, and that bank went in every time at two
+               thirds of the swing or more. Three rubber posts on the line
+               from the tee keep a straight putt out. Too firm goes round the
+               ring to the bumpers, and the two drains between them.
 
-               Now the posts are round and three of them fire (physics.
-               popBumper), and they stand round the cup at three, twelve and
-               nine o'clock with a rubber post at six — the one in front, on
-               the line from the tee, and passive, because a kick there would
-               make every glancing line an ace at any weight. Two more rubber
-               posts stand in the street halfway up and shade the doors from
-               the tee, so nothing goes in on a straight line.
-
-               What does go in is the bank. Off either side rail, about four
-               units up, the ball comes back across the table on the diagonal
-               and through the bottom door of the block on that side — a
-               mallet at two thirds of the swing or more. The lamps let into
-               the baize say so: a chase of arrows to each rail and back to
-               the block, which is what the inserts on a real table are for.
-               Short of the block is a putt through a door; hit at the
-               bumpers and they hand it back at walking pace; and behind the
-               block are the two drains, which is where a ball that comes off
-               the top of the dome too hard ends up. */
-            var W = 7, L = 12.5, cx = 3.5, cz = 7.8, R = 0.72;
+               0.39% → 0.10% of the sweep; the bot with hands, who waits
+               better than a person, 1.57. */
+            var CITY = { R: 1.45, door: 1.35, w: 0.7, ph: 0.4, fz: 5.2, st: 0.4, sz: 4.4 };
+            var W = 7, L = 12.5, cx = 3.5, cz = 7.8;
             var p = pad(0, 0, W, L);
             p.round = { nw: W / 2, ne: W / 2, sw: 1.4, se: 1.4 };
             function at(deg, r) {
@@ -7138,10 +7128,11 @@
                 return { x: cx + Math.cos(t) * r, z: cz + Math.sin(t) * r };
             }
             p.voids = [60, 120].map(function (deg) {
-                var q = at(deg, 1.9);
+                var q = at(deg, 2.5);
                 return { x: q.x, z: q.z, r: 0.5 };
             });
-            var front = at(-90, R), east = at(0, R), north = at(90, R), west = at(180, R);
+            // Each half of the ring is a dial whose door is the other half and a gap.
+            var gap = Math.PI * CITY.R + CITY.door;
             var lamps = [], k;
             // The chase to each rail and back to the block, mirrored.
             [1, -1].forEach(function (sx) {
@@ -7153,20 +7144,22 @@
             });
             // And the block itself, ringed in round inserts.
             for (k = 0; k < 8; k++) {
-                var q = at(22.5 + k * 45, 1.35);
+                var q = at(22.5 + k * 45, 2.05);
                 if (k === 1 || k === 2) continue;           // the drains are there
                 lamps.push(lamp(q.x, q.z, 0.006, { variant: 4 }));
             }
             return build({
                 name: 'Bumper City', par: 3,
-                blurb: 'The pin is in a block of pop bumpers with its doors on the diagonals. Bank it off a side rail and through one; anything else, the bumpers hand back.',
+                blurb: 'The pin is inside a turning ring with two doors. Bank it off a side rail as a door comes round. Too firm, and behind the ring are the bumpers and two drains.',
                 pads: [p],
                 extra: [
-                    post(front.x, front.z),
-                    bumper(east.x, east.z), bumper(north.x, north.z), bumper(west.x, west.z),
-                    post(cx - 0.4, 4.4), post(cx + 0.4, 4.4),
-                    bumper(1.3, 9.9), bumper(5.7, 9.9)
-                ],
+                    post(cx, CITY.fz),
+                    post(cx - CITY.st, CITY.sz), post(cx + CITY.st, CITY.sz),
+                    bumper(1.3, 9.9), bumper(5.7, 9.9), bumper(cx, 11.0)
+                ].concat(
+                    dial(cx, cz, CITY.R, CITY.w, { door: gap, at: 0, phase: CITY.ph }),
+                    dial(cx, cz, CITY.R, CITY.w, { door: gap, at: Math.PI, phase: CITY.ph })
+                ),
                 decor: lamps.concat([skyline(cx, 15.6, { w: 13 })], arcadeRoom(W, L, 'BUMPER CITY', 0)),
                 tee: { x: cx, z: 1.4 }, cup: { x: cx, z: cz }
             });
@@ -7565,7 +7558,11 @@
                The pin sits just round the end of the spine, so a putt at the
                flag runs down the lane's east side into the far weight's post
                (README → "The hole lab"). A ball that glances off the spine is
-               stopped by that post before it can slide up to the top. */
+               stopped by that post before it can slide up to the top.
+
+               The weights are clock pendulums since v1.475.0 (the owner:
+               "could be improved visuals"), the same boxes on the same beat,
+               and the hole is played after dark (theme `midnight`). */
             name: 'Midnight', par: 3,
             blurb: 'The clock lane: two weights at two rates, then the bank to the pin. Or the long way, and a putt.',
             pads: [pad(0, 0, 7.5, 14)],
@@ -7573,8 +7570,8 @@
                 // the spine, between the clock lane and the long way
                 wall(2.4, 3.6, 0.4, 6.6, 0.62, { base: -0.1 }),
                 // two weights at two rates
-                slider(0.6, 5.0, 0.8, 0.4, { amp: 0.6, speed: 2.0 }),
-                slider(0.6, 8.0, 0.8, 0.4, { amp: 0.6, speed: 1.3 }),
+                pendulum(1.0, 5.2, { r: 0.4, amp: 0.6, speed: 2.0, top: 3.0, span: 1.2 }),
+                pendulum(1.0, 8.2, { r: 0.4, amp: 0.6, speed: 1.3, top: 3.0, span: 1.2, dial: 'midnight' }),
                 // the far weight's post, which catches a putt at the flag
                 wall(2.0, 8.0, 0.4, 0.4, 0.62, { base: -0.1 }),
                 // and the bank that turns the lane onto the pin
@@ -13465,6 +13462,7 @@
             name: 'Clockwork Court',
             blurb: 'Bars, bells and a mill race, each machine running at its own rate. Timing is the whole of it.',
             theme: 'clockwork',
+            themes: ['clockwork', 'clockwork', 'clockwork', 'clockwork', 'clockwork', 'midnight'],
             par: 18
         }, clockwork),
         lazyCourse({

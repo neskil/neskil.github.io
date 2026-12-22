@@ -1950,8 +1950,8 @@ back a rail's share, and it is what stands in front of the bumpers: a kick on
 the line from the tee made every glancing putt an ace at any weight. The course
 runs in order of what it adds — Rollover Lane (speed tiles: a ramp too steep for the
 putter, climbed off a rollover at its foot, v1.280.0, replacing Plunger Lane), The Slingshots
-(kickers), Bumper City (bumpers that fire, and a bank shot into a block of
-them), Magna Save (a magnet strip round a drain, v1.294.0, replacing Two Ramps),
+(kickers), Bumper City (a turning ring with two doors round the pin, banked into
+off a side rail, v1.475.0), Magna Save (a magnet strip round a drain, v1.294.0, replacing Two Ramps),
 The Flippers (bats that fire) and Jackpot (a pipe, a vault, a magnet at the
 pipe's mouth, and all of it) — and every table stands in a room of its own: cabinets, claw machines,
 jukeboxes, fruit machines, a skyline behind Bumper City, and the hole's name in
@@ -3941,6 +3941,9 @@ A pad's holes (`pad.voids`) were only ever cut by the terrain path, which a
 pad took only if it had bumps in it, so Bumper City's two drains had never been
 drawn; any pad with holes takes that path now (v1.294.0), and the grass shells
 there are no longer lifted twice (`addShells`, a `shape` is already lifted).
+The cut follows the grid, so the grid has to be finer than the hole: cells are a
+fifth of the drain's radius, and the lines a cup's square would drop are kept
+(`tileAxes`, v1.475.0). Until then Magna Save's was a ragged gap.
 
 ### Gravity tiles
 

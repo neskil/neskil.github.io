@@ -1809,11 +1809,13 @@
             part(group, new THREE.BoxGeometry(0.05, i % 3 ? 0.09 : 0.16, 0.03), dark,
                 pv.x + Math.sin(a) * 0.5, pv.y + 0.75 + Math.cos(a) * 0.5, z - 0.13).rotation.z = -a;
         }
-        // Ten past ten, seen from the tee (+x is the player's left).
-        var hand = part(group, new THREE.BoxGeometry(0.06, 0.34, 0.03), dark, pv.x + 0.13, pv.y + 0.83, z - 0.14);
-        hand.rotation.z = -1.0;
-        hand = part(group, new THREE.BoxGeometry(0.045, 0.46, 0.03), dark, pv.x - 0.19, pv.y + 0.87, z - 0.14);
-        hand.rotation.z = 1.05;
+        // Ten past ten as a clock is sold, seen from the tee (+x is the
+        // player's left), or both hands up for 'midnight'.
+        var late = pv.dial === 'midnight';
+        part(group, new THREE.BoxGeometry(0.06, 0.34, 0.03), dark, pv.x + (late ? 0 : 0.13), pv.y + (late ? 0.92 : 0.83), z - 0.14)
+            .rotation.z = late ? 0 : -1.0;
+        part(group, new THREE.BoxGeometry(0.045, 0.46, 0.03), dark, pv.x - (late ? 0 : 0.19), pv.y + (late ? 0.98 : 0.87), z - 0.14)
+            .rotation.z = late ? 0 : 1.05;
     }
 
     /* A car of a model train (portals.js → train): an engine — wheels, a

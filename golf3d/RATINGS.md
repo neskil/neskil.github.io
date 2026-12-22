@@ -149,7 +149,7 @@ piece of work.
    dominoes, which should fall "when you land on the green"); a finish with
    some drama ("some effect when ball is swallowed by hole", Three-Body).
 
-## Where it stands (2026-12-22, v1.474.0)
+## Where it stands (2026-12-22, v1.475.0)
 
 **Ready to review**: every hole in `REWORKED` (`js/forge.js`). That table is
 the one list: the game shows it as ☰ → Dev menu → To review, sets the old
@@ -158,7 +158,7 @@ A hole drops off it on the phone when it is scored. Never repeat the list here.
 
 **Left to do**, worst first (score):
 
-- 5: The Bend, Midnight (visuals), Bumper City, Île Flottante
+- 5: The Bend (no comment, asked)
 - 6: Island Green, The Slingshots, The Flippers, Jackpot
 - 7: Magna Save, The Drop, Aurora Drift
 - 9: The Carousel (clock theme, edges), The Cannon (its ace is unclear)
@@ -218,11 +218,11 @@ later copy, and its new score moves it in the queue.
 | 45 | The Jetty (`seaside:5`) | 5 | a clean hit off the middle of the 45° should clear easily; an off-centre one should go in the water | the design | **reworked v1.382.0**: a rail keeps 62% of the pace square to it, so a bollard at exactly 45° turned the ball 13° short of square — the line along the pier climbed off it, missed the second bollard and went in at every weight (the hole lab found no ace). Each bollard turned 0.12 rad so a ball through its middle leaves square along the next plank; the pier, last plank and stage two units nearer so the line is a firm mallet. Through the middle (±1°) holes, ±2° stops by the flag, ±3° is in the sea. Hole lab 0 → 0.11% (a closer); the bot with hands 2.77 → 1.57 (its aim is tighter than a thumb). Not yet re-rated |
 | 46 | The Stepped Side (`world-pyramid:0`) | 5 | nothing special; the lob cheats it; are worlds running fast? | — | **reworked v1.383.0**: the slope up to the cap was a governor — any pitch reached the top at a crawl and stopped by the flag at its front edge. The flag is at the back of the cap now with no kerb behind it, so the pitch-and-run is a weight: soft stops short, firm is off the back of the pyramid. Putter and mallet alone were tried and the ramps do not carry a rolled ball round the zig-zag (even the perfect bot gave up), so the wedge stays. The bot with hands 1.80 → 2.30, the lab's ace share 0.03%. The physics speed question not looked at. Not yet re-rated |
 | 47 | The Tree City (`world-treecity:0`) | 5 | a little boring; no fairway paint, all fairway | — | **paint reworked v1.356.0** (all fairway, no band paint) |
-| 48 | Midnight (`clockwork:5`) | 5 | fun; visuals could be better | the hole | open |
+| 48 | Midnight (`clockwork:5`) | 5 | fun; visuals could be better | the hole | **visuals v1.475.0**: its own theme (`midnight`, the court after dark), and the two sliding blocks are clock pendulums, the far one under a dial at twelve. Same boxes, same lines. The bot with hands 1.65. Not yet re-rated |
 | 49 | Rollover Lane (`parlour:0`) | 5 | ok | — | — |
-| 50 | Bumper City (`parlour:2`) | 5 | easy and ok | — | open |
+| 50 | Bumper City (`parlour:2`) | 5 | easy and ok | — | **reworked v1.475.0**: a turning ring with two doors (`dial`) stands round the pin instead of the block of bumpers. The drains were never cut in the picture (terrain cells wider than the drain); they are now, and no rain indoors. The bot with hands 1.57, aces 0.39% → 0.10%. Not yet re-rated |
 | 51 | The Sandhill (`whinstone:2`) | 5 | driver is easy, just straight | — | **reworked v1.395.0**: a swale a unit deep across the hole where the drives finish; a full drive runs into it and leaves a blind pitch, a 3 wood stays up. Bot with hands 2.75 → 2.92. Not yet re-rated |
-| 52 | Île Flottante (`world-custard:0`) | 5 | a bit hard, bad start; a chip is more fun; a miss goes down in the sand | — | open |
+| 52 | Île Flottante (`world-custard:0`) | 5 | a bit hard, bad start; a chip is more fun; a miss goes down in the sand | — | **eased v1.475.0**: starts with the chipper (`teeClub`), islands dished to hold a chip, a bigger one round the flag. The bot with hands 2.10 → 1.77. Not yet re-rated |
 | 53 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | **reworked v1.360.0**: a burn just past the sand belt where the driver used to land, so the drive is a real lay-up-or-carry (bot with hands 3.42 → 3.92, wet 0.17 a round); not yet re-rated |
 | 54 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | open — measured after v1.383.0 and left: the 45° kicker turns a ball 13° short of square (RESTITUTION, see v1.382.0), so the holing line is 1.5° right of straight up the bridge, which is the hard angle. Squaring the kicker made straight-up-the-bridge hole at any firm weight (lab 0.33% → 1.36%, the bot with hands 29 aces in 40). A fix needs the square kicker plus a reason for weight after it (water past the cup, cup off the exit line), checked with both bots |
 | 55 | The Pop-Up Book (`world-popup:0`) | 6 | dull placement | — | **reworked v1.384.0**: it ran down the plain half of the page, never among the world's things (bot with hands 2.40, never wet). Turned round: tee on the old green's flat, green in the clearing among the paper scrolls on the river's bank, reached only by the chute off the fold's crest. A full wedge over the crest and down the chute is the two; stop on top for the safe three; too firm is in the river. Bot with hands 3.10, 0.05 wet a round |

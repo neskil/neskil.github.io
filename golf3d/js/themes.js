@@ -1086,6 +1086,17 @@
         woods: { density: 0.14, conifer: 0.12, h: [2.2, 3.8], reach: 54, leaf: [0x4f7038, 0x648344, 0x7b9450] }
     });
 
+    /* Clockwork Court after dark, for its last hole (Midnight, v1.475.0; the
+       owner: "could be improved visuals"): the same court under stars, its
+       lamps and brass lit. */
+    G3.THEMES.midnight = from('clockwork', {
+        sky: [0x080c20, 0x2c3566], fog: 0x2a3260,
+        sun: 0x8fa6e0, sunPos: [-7, 13, 5], ambient: 0x5c6ca6, ambientI: 0.6,
+        grass: ['#2f7a52', '#2a6e4b'],
+        stars: 1, cloudLum: 0.2, floor: '#1c2320',
+        ridge: { colour: '#060812', cap: '#232b4a', peak: 24, rough: 0.6, air: 1.5 }
+    });
+
     G3.themeFor = function (name) {
         return G3.THEMES[name] || G3.THEMES.seaside;
     };

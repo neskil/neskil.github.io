@@ -1068,20 +1068,29 @@
                table of meringue now (`mesa`), standing ISLE_H out of the
                custard with a short slope round it, a little bigger than it
                was, and the hole is lifted clear of the world's own island,
-               which stood up through the tee. */
+               which stood up through the tee.
+
+               v1.475.0 (the owner, 5: "A chip is more fun", "If you miss you
+               go down in the sand"): it starts with the chipper, the islands
+               are dished so a chip that lands on one stays, and the flag's
+               is bigger. The bot with hands 2.10 → 1.77. */
+            var DISH = { a: -0.2, r: 1.0 };
             var ISLE_H = 0.45, ISLE_RUN = 1.0;
-            var isles = [[3, 3, 2.8], [9.6, 5.8, 2.5], [3.6, 10, 2.5], [9.4, 13.1, 2.9]];
+            var isles = [[3, 3, 2.8], [10, 5.2, 2.5], [3.1, 9.7, 2.5], [9.6, 13.3, 3.2]];
             var bowl = pad(0, 0, 13, 17, 0, 'sand');
-            bowl.bumps = isles.map(function (q) { return mesa(q[0], q[1], q[2], ISLE_RUN, ISLE_H); });
-            function isle(q) { var p = disc(q[0], q[1], q[2], ISLE_H, 'green'); p.inlay = true; return p; }
+            // The dish of an island: a ball that lands on one is gathered in,
+            // not run off the edge (v1.475.0).
+            function dish(q) { return { cx: q[0], cz: q[1], r: q[2] * DISH.r, a: DISH.a }; }
+            bowl.bumps = isles.map(function (q) { return mesa(q[0], q[1], q[2], ISLE_RUN, ISLE_H); }).concat(isles.map(dish));
+            function isle(q) { var p = disc(q[0], q[1], q[2], ISLE_H, 'green'); p.inlay = true; p.bumps = [dish(q)]; return p; }
             return world({
-                name: 'Île Flottante', par: 3, bag: LOFT,
+                name: 'Île Flottante', par: 3, bag: LOFT, teeClub: 'chipper',
                 blurb: 'The islands are greens and the custard keeps whatever lands in it. Hop island to island — or pitch the whole bowl in one.',
                 pads: [bowl].concat(isles.map(isle)),
                 extra: [
                     kerb(0, 0, 13, 0), kerb(0, 0, 0, 17), kerb(13, 0, 13, 17), kerb(0, 17, 13, 17)
                 ],
-                tee: { x: 3, z: 2.6 }, cup: { x: 9.4, z: 13.6 }
+                tee: { x: 3, z: 2.6 }, cup: { x: 9.6, z: 13.8 }
             });
         })()
     });
