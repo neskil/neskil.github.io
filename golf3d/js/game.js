@@ -2377,7 +2377,7 @@
             b.type = 'button';
             b.className = 'st-opt';
             b.dataset.style = name;
-            b.innerHTML = '<span class="st-icon" aria-hidden="true">' + info.icon + '</span>' +
+            b.innerHTML = '<span class="st-icon" aria-hidden="true">' + kindIcon(name, info.icon) + '</span>' +
                 '<span class="st-text"><b>' + info.name + '</b><small>' + info.says + '</small></span>';
             b.addEventListener('click', function () { pickStyle(name); });
             list.appendChild(b);
@@ -5629,7 +5629,7 @@
                 : '') +
             (hole.inWorld ? ' · in ' + hole.inWorld : '') +
             (gravityTag(hole) ? ' · ' + gravityTag(hole) : '') +
-            (state.weather ? ' · ' + state.weather.icon + ' ' + state.weather.label : '');
+            (state.weather ? ' · ' + state.weather.label : '');
         $('hole-card').classList.add('show');
         // The card and the overlay's drawer say the same thing; whichever was
         // asked for last is the one that says it.
@@ -6067,15 +6067,25 @@
         $('hud-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
     }
 
+    function ico(name) { return '<svg class="ico" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; }
+    /* What stands for a kind of course, a draw or a swing style: the drawn
+       icon where the sprite has one, the text glyph in the data where not. */
+    var KIND_ICO = {
+        mini: 'k-mini', minigolf: 'k-mini', adventure: 'k-adventure', long: 'k-long', real: 'k-real', worlds: 'k-worlds',
+        challenge: 'k-challenge', shuffle: 'k-mix', any: 'k-mix', luck: 'die', fresh: 'sparkle', record: 'trophy',
+        meter: 'sliders', swipe: 'swing', arc: 'gauge', needle: 'centre'
+    };
+    function kindIcon(id, glyph) { return KIND_ICO.hasOwnProperty(id) ? ico(KIND_ICO[id]) : glyph; }
+
     /* What the sky is doing, in words, under the hole's name. The wind figure
        is live — it is the same number the flag is answering to, so a gust you
        can see on the cloth is a gust you can read off the panel. */
     function syncWeather() {
         var W = G3.weather;
         if (!W || !state.weather) return;
-        $('sky-icon').textContent = state.weather.icon;
+        $('sky-icon').innerHTML = ico('w-' + state.weather.id);
         $('sky-label').textContent = state.weather.label;
-        $('shud-sky').textContent = state.weather.icon + ' ' + state.weather.label;
+        $('shud-sky').innerHTML = ico('w-' + state.weather.id) + ' ' + esc(state.weather.label);
     }
 
     var lastWind = null;
@@ -6104,7 +6114,7 @@
         A.ambience(state.weather);
         syncWeather();
         if ($('hole-card').classList.contains('show')) showHoleCard(true);
-        toast(state.weather.icon + '  ' + state.weather.label);
+        toast(state.weather.label);
     }
 
     /* How far there is left to go, which is the number the club choice is
@@ -6389,8 +6399,9 @@
         if (key === lastRun) return;
         lastRun = key;
         var t = runTable(club, kind, shapeNow(), hole.gravity || 1, G3.longHole(hole));
-        $('power-dist').textContent = (capped ? lieKind() + ': max ' : 'full ') +
-            G3.distance.bandText(runAt(t, capped ? cap : club.power, club), hole);
+        var full = G3.distance.bandText(runAt(t, capped ? cap : club.power, club), hole);
+        $('power-dist').textContent = (capped ? lieKind() + ': max ' : 'full ') + full;
+        $('club-reach').textContent = full;
     }
 
     /* The lie chip: out of a bunker, what reaches the ball, in the
@@ -6556,6 +6567,9 @@
            thing you have to know before every single shot, so it is also
            written where the other two per-shot readings are. */
         $('club-name').textContent = state.club.name;
+        // The head in the hand, by kind: a wood, an iron, a wedge or a putter.
+        var deg = state.club.loft * 180 / Math.PI;
+        $('club-ico').setAttribute('href', '#i-c-' + (deg < 5 ? 'putter' : /^(driver|wood)/.test(state.club.id) ? 'wood' : deg < 44 ? 'iron' : 'wedge'));
         $('club-loft').textContent = Math.round(state.club.loft * 180 / Math.PI) + '°';
         $('club-chip').style.setProperty('--club',
             (G3.bag && G3.bag.look ? G3.bag.look(state.club.id).name : '#eaf6ff'));
@@ -7769,7 +7783,7 @@
             closeAbout();
             closeResetConfirm();
             closeGolferPick();
-            closeShop();
+            if (shopLook) closeShopInspect(); else closeShop();
             closeAchievements();
             closeHandicap();
             closeDev();
@@ -9285,7 +9299,7 @@
                     ? st.mapsPlayed + ' / ' + st.mapsTotal + ' worlds played \u00b7 ' + left + ' left'
                     : st.mapsPlayed + ' / ' + st.mapsTotal + ' courses \u00b7 ' + left + ' left \u00b7 ' + st.holesPlayed + '/' + st.holesTotal + ' holes';
                 return '<div class="ms-style" style="--seg-tint:' + st.tint + '">' +
-                    '<div class="ms-st-top"><span class="ms-st-name"><i aria-hidden="true">' + st.icon + '</i> ' + st.name + '</span>' +
+                    '<div class="ms-st-top"><span class="ms-st-name"><i aria-hidden="true">' + kindIcon(st.id, st.icon) + '</i> ' + st.name + '</span>' +
                     '<span class="ms-st-stars">\u2605 ' + st.got + ' / ' + st.max + '</span></div>' +
                     '<div class="ms-st-bar"><i style="width:' + w.toFixed(1) + '%"></i></div>' +
                     '<div class="ms-st-meta">' + meta + '</div></div>';
@@ -9492,7 +9506,7 @@
                 head.className = 'world-shelf';
                 head.setAttribute('role', 'presentation');
                 head.style.setProperty('--w-tint', kind.tint);
-                head.innerHTML = '<b><span aria-hidden="true">' + kind.icon + '</span> ' + kind.name + '</b>' +
+                head.innerHTML = '<b><span aria-hidden="true">' + kindIcon(kind.id, kind.icon) + '</span> ' + kind.name + '</b>' +
                     '<span>' + kind.blurb + '</span>';
                 host.appendChild(head);
             }
@@ -10106,7 +10120,7 @@
         tab.title = group.name;
         tab.style.setProperty('--cg-tint', group.tint);
         tab.innerHTML =
-            '<span class="mt-icon" aria-hidden="true">' + group.icon + '</span>' +
+            '<span class="mt-icon" aria-hidden="true">' + kindIcon(group.id, group.icon) + '</span>' +
             '<span class="mt-name">' + group.name + '</span>' +
             '<span class="mt-count">' + count + '</span>' +
             (menuSuggest && tabOf(menuSuggest) === group.id && !on
@@ -10423,7 +10437,7 @@
                 save: opts.save
             });
             chip.innerHTML =
-                '<span class="sh-mode-icon" aria-hidden="true">' + mode.icon + '</span>' +
+                '<span class="sh-mode-icon" aria-hidden="true">' + kindIcon(mode.id, mode.icon) + '</span>' +
                 '<span class="sh-mode-name">' + mode.name + '</span>' +
                 '<span class="sh-mode-n">' + drawCount(draw.courses) + '</span>' +
                 '<span class="sh-mode-says">' + modeSays(mode, draw, opts.group) + '</span>';
@@ -10524,7 +10538,7 @@
                 ? group.name + ' is in the draw. Press to leave it out.'
                 : group.name + ' is left out. Press to put it back in.';
             chip.innerHTML =
-                '<span class="sk-icon" aria-hidden="true">' + group.icon + '</span>' +
+                '<span class="sk-icon" aria-hidden="true">' + kindIcon(group.id, group.icon) + '</span>' +
                 '<span class="sk-name">' + group.name + '</span>' +
                 '<span class="sk-n">' + courses.length + '</span>';
             chip.addEventListener('click', function () {
@@ -11064,7 +11078,7 @@
                 : state.course.isEndless
                 ? '\u221E A new endless round'
                 : state.course.single && shuffleOn
-                ? '\uD83C\uDFB2 Surprise me'
+                ? 'Surprise me'
                 : state.course.isPortals
                 ? '\u25CE Six new holes'
                 : state.course.isShowcase
@@ -11073,7 +11087,7 @@
                 : state.course.isChallenge
                 ? '\u223F New ground, new cups'
                 : shuffleOn
-                ? '\uD83C\uDFB2 Surprise me'
+                ? 'Surprise me'
                 : G3.nextInLine(state.course.id)
                 ? 'Next in line: ' + G3.courseById(G3.nextInLine(state.course.id)).name
                 : 'Next: ' + G3.courseById(G3.nextCourseId(state.course.id)).name;
@@ -11876,7 +11890,7 @@
         if (G3.backdrop && G3.backdrop.hold) G3.backdrop.hold(buildHeld(now));
         // Not on the Hole-in shelf: its picture borrows this context at its own size every frame.
         if (shopPreview && !shopFlat() && $('ball-shop') && $('ball-shop').classList.contains('show')) {
-            shopPreview.tick(dt, !!shopDrag);
+            shopPreview.tick(dt, !!shopDrag || Object.keys(shopTouches).length > 0);
         }
         if (!state || !state.world) return;
         // The replay draws a world of its own and nothing else moves under it.
@@ -12383,6 +12397,44 @@
         me.raf = requestAnimationFrame(tick);
     }
 
+    // trails.js → SHAPES, as render.js → TRAIL_FS_MATTER draws them. The colour is already on `ctx`.
+    function drawTrailShape(ctx, shape, x, y, r, rgb) {
+        var i;
+        if (shape === 1) {
+            var film = ctx.createLinearGradient(x, y - r, x, y + r);
+            film.addColorStop(0, 'rgb(' + rgb + ')');
+            film.addColorStop(1, '#ff9ef2');
+            ctx.strokeStyle = film;
+            ctx.lineWidth = Math.max(1, r * 0.13);
+            ctx.beginPath(); ctx.arc(x, y, r * 0.9, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(x - r * 0.38, y - r * 0.42, r * 0.15, 0, Math.PI * 2); ctx.fill();
+        } else if (shape === 2) {
+            var w = r * 0.68;
+            ctx.beginPath(); ctx.arc(x, y - r * 0.22, w, Math.PI, 0);
+            for (i = 0; i <= 12; i++) ctx.lineTo(x + w - w * i / 6, y + r * (0.8 + 0.13 * Math.cos((1 - i / 6) * 9.4)));
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#140f29';
+            [[-0.25, -0.26, 0.11, 0.18], [0.25, -0.26, 0.11, 0.18], [0, 0.14, 0.1, 0.13]].forEach(function (e) {
+                ctx.beginPath(); ctx.ellipse(x + e[0] * r, y + e[1] * r, e[2] * r, e[3] * r, 0, 0, Math.PI * 2); ctx.fill();
+            });
+        } else if (shape === 3) {
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+            ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+            ctx.lineWidth = r * 0.2;
+            ctx.strokeRect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
+        } else {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate([0.785, 0, -0.785][shape - 4]);
+            ctx.scale([1, 0.4, 0.6][shape - 4], 1);
+            ctx.fillRect(-r * 0.62, -r * 0.86, r * 1.24, r * 1.72);
+            if (shape > 4) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(-r * 0.62, -r * 0.86, r * 1.24, r * 1.72); }
+            ctx.restore();
+        }
+    }
+
     /* A trail, drawn flat (trails.js moves it): a ball chipped across a
        strip of green at dusk, landing and rolling out to the flag, with the
        ribbon behind it in the air and the particles it pours off. The
@@ -12434,6 +12486,7 @@
             } else {
                 ctx.globalAlpha = Math.min(1, p.oa);
                 ctx.fillStyle = 'rgb(' + rgbM + ')';
+                if (p.shape) { drawTrailShape(ctx, p.shape, px, py, r, rgbM); continue; }
                 ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
                 ctx.fillStyle = 'rgba(255,255,255,0.55)';
                 ctx.beginPath(); ctx.arc(px - r * 0.32, py - r * 0.34, r * 0.3, 0, Math.PI * 2); ctx.fill();
@@ -12880,6 +12933,78 @@
         shiftShop(0, 240);
     }
 
+    /* Inspect (the owner: "would be nice to have inspect option here where we
+       can run the fun inspect animation as well (where you can spin it around
+       etc)"). The picture fills the panel and is turned by hand; a club opens
+       with its own show from the bag (bag.js → ROUTINES), and taking hold of
+       it ends the show. */
+    var shopLook = false, shopTouches = {};
+    function openShopInspect() {
+        if (!shopPreview || shopFlat()) return;
+        shopLook = true;
+        shopTouches = {};
+        shiftShop(0);
+        $('ball-shop').querySelector('.modal-inner').classList.add('inspecting');
+        $('shop-hands').hidden = false;
+        $('shop-play').hidden = shopTab !== 'clubs';
+        shopPreview.inspect(true);
+        shopPreview.resize();
+        playShopShow();
+        $('shop-look-done').focus({ preventScroll: true });
+    }
+    function playShopShow() {
+        shopPreview.play(function (beat) {
+            if (!A.inspect || !shopLook) return;
+            A.inspect(beat);
+            if (beat === 'twirl') [0.22, 0.44, 0.66].forEach(function (d) { setTimeout(function () { A.inspect('swish'); }, d * 1000); });
+        });
+    }
+    function closeShopInspect() {
+        if (!shopLook) return;
+        shopLook = false;
+        $('ball-shop').querySelector('.modal-inner').classList.remove('inspecting');
+        $('shop-hands').hidden = true;
+        shopPreview.inspect(false);
+        drawShop();
+        $('shop-look').focus({ preventScroll: true });
+    }
+    function shopSpread() {
+        var k = Object.keys(shopTouches), a = shopTouches[k[0]], b = shopTouches[k[1]];
+        return b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    }
+    function wireShopInspect(stage) {
+        $('shop-look').addEventListener('click', openShopInspect);
+        $('shop-look-done').addEventListener('click', closeShopInspect);
+        $('shop-play').addEventListener('click', playShopShow);
+        stage.addEventListener('pointerdown', function (e) {
+            if (!shopLook || e.target.closest('button')) return;
+            shopTouches[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+            shopPreview.hold();
+            try { stage.setPointerCapture(e.pointerId); } catch (er) { /* a finger already gone */ }
+        });
+        stage.addEventListener('pointermove', function (e) {
+            var p = shopLook && shopTouches[e.pointerId];
+            if (!p) return;
+            var was = shopSpread(), dx = e.clientX - p.x, dy = e.clientY - p.y, dt = (e.timeStamp - p.t) / 1000;
+            shopTouches[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+            if (was) shopPreview.zoom(shopSpread() / Math.max(1, was));
+            else shopPreview.turn(dx * 0.011, dy * 0.011, dt);
+        });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) {
+            stage.addEventListener(type, function (e) {
+                var p = shopTouches[e.pointerId];
+                delete shopTouches[e.pointerId];
+                // Held still before it was let go: it stays where it was put.
+                if (p && shopLook && e.timeStamp - p.t > 90) shopPreview.hold();
+            });
+        });
+        stage.addEventListener('wheel', function (e) {
+            if (!shopLook) return;
+            e.preventDefault();
+            shopPreview.zoom(Math.exp(-e.deltaY * 0.0015));
+        }, { passive: false });
+    }
+
     function stepShop(dir) {
         var list = shopList(shopSave()), at = shopShowing(), i = 0;
         list.forEach(function (b, k) { if (b.id === at) i = k; });
@@ -12905,6 +13030,7 @@
 
     function closeShop() {
         if (!$('ball-shop') || !$('ball-shop').classList.contains('show')) return;
+        closeShopInspect();
         $('ball-shop').className = 'modal';
         stopCelePreview();
         if (shopFromMenu) {
@@ -12979,6 +13105,7 @@
         var tap = $('shop-tap');
         tap.hidden = !(shopTab === 'clubs' && gear3d);
         tap.textContent = 'Tap for the ' + nextShopClub();
+        $('shop-look').hidden = $('shop-preview-wrap').hidden || !shopPreview;
 
         $('shop-dev-bar').hidden = !dev;
         if (dev) {
@@ -13429,6 +13556,7 @@
         });
         window.addEventListener('keydown', function (e) {
             if (!$('ball-shop').classList.contains('show')) return;
+            if (shopLook) return;
             if (e.key === 'ArrowLeft') { e.preventDefault(); stepShop(-1); }
             else if (e.key === 'ArrowRight') { e.preventDefault(); stepShop(1); }
         });
@@ -13437,8 +13565,9 @@
            width (or on a flick) the next one along comes in. A press that
            goes nowhere is a tap: the next club, or the effect again. */
         var stage = $('shop-stage');
+        wireShopInspect(stage);
         stage.addEventListener('pointerdown', function (e) {
-            if (e.target.closest('.shop-nav') || (e.pointerType === 'mouse' && e.button)) return;
+            if (shopLook || e.target.closest('button') || (e.pointerType === 'mouse' && e.button)) return;
             shopDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, t: e.timeStamp, moved: false };
             try { stage.setPointerCapture(e.pointerId); } catch (er) { /* a finger already gone */ }
         });

@@ -281,7 +281,7 @@
         eightball: 20, football: 21, bowling: 22, disco: 23,
         plasma: 24,
         volley: 25, cricket: 26, circuit: 27, lavalamp: 28, chrome: 29,
-        moon: 30, melon: 31, egg: 32, eye: 33
+        moon: 30, melon: 31, eye: 33
     };
 
     function makeBallBundle() {
@@ -396,7 +396,7 @@
             // A mirror: its own reflection is the colour; this is the sun's pin of light on it.
             bundle.phong.shininess = 320;
             bundle.phong.specular.setHex(0xffffff);
-        } else if (modeName === 'egg' || modeName === 'eye') {
+        } else if (modeName === 'eye') {
             // Wet: a small hard highlight.
             bundle.phong.shininess = 190;
             bundle.phong.specular.setHex(0xc8c8c8);
@@ -725,7 +725,8 @@
                 pos[n * 3] = p.ox; pos[n * 3 + 1] = p.oy; pos[n * 3 + 2] = p.oz;
                 tint[n * 3] = p.or; tint[n * 3 + 1] = p.og; tint[n * 3 + 2] = p.ob;
                 // A matter particle's sign says puff (soft) or drop: TRAIL_FS_MATTER.
-                al[n] = p.soft ? -p.oa : p.oa;
+                // Twice its `shape` is added on top.
+                al[n] = p.soft ? -p.oa : Math.min(1, p.oa) + 2 * (p.shape || 0);
                 sz[n] = p.os;
                 n++;
             }
@@ -1237,6 +1238,37 @@
         'void main() {',
         '    vec2 q = gl_PointCoord - 0.5;',
         '    float d = length(q) * 2.0;',
+        '    float kind = floor(max(vAlpha, 0.0) * 0.5 + 0.001), al = vAlpha - kind * 2.0;',
+        '    vec2 k = q * 2.0;',
+        // A bubble: a thin wall that shades from its own colour to pink, and a glint.
+        '    if (kind > 0.5 && kind < 1.5) {',
+        '        float wall = smoothstep(0.62, 0.9, d) * (1.0 - smoothstep(0.93, 1.0, d));',
+        '        float gl = 1.0 - smoothstep(0.08, 0.2, length(k - vec2(-0.38, -0.42)));',
+        '        gl_FragColor = vec4(mix(mix(vTint, vec3(1.0, 0.62, 0.95), 0.5 + 0.5 * k.y), vec3(1.0), gl), al * max(0.1 * step(d, 0.95), max(wall, gl)));',
+        '        return;',
+        '    }',
+        // A ghost: a round head, a wavy hem, two eyes and a mouth.
+        '    if (kind > 1.5 && kind < 2.5) {',
+        '        float w = 0.68, hem = 0.80 + 0.13 * cos(k.x * 13.8);',
+        '        float body = k.y < -0.22 ? 1.0 - smoothstep(w - 0.06, w, length(k - vec2(0.0, -0.22)))',
+        '            : (1.0 - smoothstep(w - 0.06, w, abs(k.x))) * (1.0 - smoothstep(hem - 0.05, hem, k.y));',
+        '        float eye = 1.0 - smoothstep(0.8, 1.0, length((vec2(abs(k.x), k.y) - vec2(0.25, -0.26)) / vec2(0.12, 0.19)));',
+        '        eye = max(eye, 1.0 - smoothstep(0.8, 1.0, length((k - vec2(0.0, 0.14)) / vec2(0.11, 0.14))));',
+        '        gl_FragColor = vec4(mix(vTint * (1.0 - 0.22 * smoothstep(0.0, 0.9, k.y)), vec3(0.08, 0.06, 0.16), eye), al * body);',
+        '        return;',
+        '    }',
+        // A pixel, square to its edges.
+        '    if (kind > 2.5 && kind < 3.5) {',
+        '        gl_FragColor = vec4(vTint * (max(abs(k.x), abs(k.y)) > 0.8 ? 0.72 : 1.0), al);',
+        '        return;',
+        '    }',
+        // A slip of paper, caught three ways round as it tumbles.
+        '    if (kind > 3.5) {',
+        '        vec2 r = kind < 4.5 ? vec2(k.x + k.y, k.y - k.x) * 0.7071 : kind < 5.5 ? vec2(k.x * 2.6, k.y) : vec2(k.y - k.x, (k.x + k.y) * 2.0) * 0.7071;',
+        '        if (abs(r.x) > 0.62 || abs(r.y) > 0.86) discard;',
+        '        gl_FragColor = vec4(vTint * (kind < 4.5 ? 1.0 : kind < 5.5 ? 0.7 : 0.86), al);',
+        '        return;',
+        '    }',
         '    if (d > 1.0) discard;',
         '    float soft = step(vAlpha, 0.0);',
         '    float a = mix(1.0 - smoothstep(0.78, 1.0, d), pow(1.0 - d, 1.6), soft);',
@@ -8485,6 +8517,7 @@
             var c = clubFor(clubId);
             if (!c) return false;
             c.paint(finish);
+            if (c.showing() && spin.children[0] === c.group) return true;
             mount(c.group);
             /* Framed on the head and its face (the owner: "focus on the club
                face … ignore the shaft"): the shaft runs on out of the top of
@@ -8530,19 +8563,58 @@
         }
         // The camera on the subject, at `k` of its bounding radius, tipped down by `pitch`.
         function aimGear(aspect) {
-            var d = fit.r * fit.k / (fit.tall ? 1 : Math.max(0.75, Math.min(1, aspect)));
+            var d = fit.r * fit.k / (fit.tall ? 1 : Math.max(0.75, Math.min(1, aspect))) / (free ? free.zoom : 1);
             // `drop` looks a little below the middle, so the club stands clear of the picker under it.
             var ly = fit.y - (fit.drop || 0) * fit.r;
             cam.position.set(0, ly + Math.sin(fit.pitch) * d, Math.cos(fit.pitch) * d);
-            cam.near = Math.max(0.005, d - fit.r * 3);
-            cam.far = d + fit.r * 4;
+            cam.near = free ? 0.004 : Math.max(0.005, d - fit.r * 3);
+            cam.far = d + fit.r * 4 + (free ? 2 : 0);
             cam.lookAt(0, ly, 0);
         }
         function aimBall() {
             // Room round it for the arrows on a tall stage; the wide one has it already.
             cam.position.set(0, 0.13, 0.78).multiplyScalar(cam.aspect < 1.2 ? 1.18 / Math.max(0.6, Math.min(1, cam.aspect)) : 1);
+            if (free) cam.position.multiplyScalar(1 / free.zoom);
             cam.near = 0.1; cam.far = 20;
-            cam.lookAt(0, -0.02, 0);
+            cam.lookAt(0, free ? 0 : -0.02, 0);
+        }
+
+        /* Inspecting (game.js → openShopInspect): the thing is in the
+           player's hands. `q` turns it about its own middle whichever way it
+           is dragged, `vx`/`vy` is the spin a flick leaves it with, and `zoom`
+           is how much nearer than the shelf's picture it is held. */
+        var free = null, _fq = new THREE.Quaternion(), _fx = new THREE.Vector3(1, 0, 0), _fy = new THREE.Vector3(0, 1, 0);
+        var _fc = new THREE.Vector3();
+        function turnFree(ax, ay) {
+            free.q.premultiply(_fq.setFromAxisAngle(_fy, ax)).premultiply(_fq.setFromAxisAngle(_fx, ay)).normalize();
+        }
+        function reaim() {
+            if (subject === 'ball') aimBall(); else aimGear(cam.aspect);
+            cam.updateProjectionMatrix();
+        }
+        function tickFree(dt, dragging) {
+            if (!dragging) {
+                turnFree(free.vx * dt, free.vy * dt);
+                var slow = Math.exp(-1.6 * dt);
+                free.vx *= slow; free.vy *= slow;
+                // Left alone it turns by itself, slowly.
+                if (Math.abs(free.vx) < 0.3 && Math.abs(free.vy) < 0.3) turnFree(dt * 0.3, 0);
+            }
+            if (subject === 'ball') { ballMesh.quaternion.copy(free.q); return; }
+            _fc.set(0, fit.y, 0);
+            gear.quaternion.copy(free.q);
+            gear.position.copy(_fc).sub(_fc.clone().applyQuaternion(free.q));
+            spin.rotation.set(0, gearY, 0);
+            var c = subject === 'club' && clubs[clubId];
+            if (!c) return;
+            c.crop(!c.showing());
+            if (!c.showing()) return;
+            // Played level: the show ends on the shelf's own pose.
+            gear.quaternion.identity(); gear.position.set(0, 0, 0);
+            gear.updateMatrixWorld(true);
+            var at = _fc.set(0, fit.y - (fit.drop || 0) * fit.r, 0), D = cam.position.distanceTo(at);
+            var glint = c.tickShow(dt, cam, at, Math.tan(cam.fov * Math.PI / 360) * D, D);
+            sun.intensity = 1.15 * (1 + 0.8 * Math.min(1, glint));
         }
 
         var clock = 0, rotY = 0.4, rotX = 0.15, gearY = 0.9, gearX = 0;
@@ -8597,6 +8669,45 @@
                 return true;
             },
             poke: function () { if (subject === 'caddie' && palId && pal) pal.poke(); },
+            /* Pick it up, or put it back (`on` false). */
+            inspect: function (on) {
+                var c = clubs[clubId];
+                if (c && c.showing()) c.stopShow();
+                if (c && !on) c.crop(false);
+                sun.intensity = 1.15;
+                free = on ? { q: new THREE.Quaternion(), vx: 0, vy: 0, zoom: 1 } : null;
+                if (on && subject === 'ball') free.q.setFromEuler(new THREE.Euler(rotX, rotY, 0));
+                gear.position.set(0, 0, 0);
+                gear.rotation.set(gearX, 0, 0);
+                reaim();
+            },
+            // The club's own show (bag.js → ROUTINES), from the top. False for anything but a club.
+            play: function (onBeat) {
+                var c = subject === 'club' && clubs[clubId];
+                if (!free || !c) return false;
+                free.q.identity(); free.vx = free.vy = 0; free.zoom = 1;
+                gearY = -1.05;
+                reaim();
+                c.startShow(onBeat);
+                return true;
+            },
+            playing: function () { return !!(free && subject === 'club' && clubs[clubId] && clubs[clubId].showing()); },
+            // Dragged by (dx, dy) radians over `dt` seconds; taking hold of it ends the show.
+            turn: function (dx, dy, dt) {
+                if (!free) return;
+                if (api.playing()) { clubs[clubId].stopShow(); sun.intensity = 1.15; }
+                turnFree(dx, dy);
+                if (dt > 0) {
+                    free.vx += (dx / dt - free.vx) * 0.4;
+                    free.vy += (dy / dt - free.vy) * 0.4;
+                }
+            },
+            hold: function () { if (free) free.vx = free.vy = 0; },
+            zoom: function (k) {
+                if (!free || api.playing()) return;
+                free.zoom = Math.max(0.45, Math.min(2.4, free.zoom * k));
+                reaim();
+            },
             get subject() { return subject; },
             get clubId() { return clubId; },
             rotate: function (dx, dy) {
@@ -8624,19 +8735,25 @@
                 clock += dt;
                 if (sized) { sized = false; api.resize(); }
                 if (subject !== 'ball') {
-                    if (!dragging) gearY += dt * (subject === 'club' ? 0.35 : 0.5);
                     // An animal faces you, and sways to show its sides.
                     var faces = subject === 'caddie' && palId;
-                    spin.rotation.set(0, faces ? 0.55 * Math.sin(gearY * 1.1) : gearY, 0);
-                    gear.rotation.x = gearX;
+                    if (free) tickFree(dt, dragging);
+                    else {
+                        if (!dragging) gearY += dt * (subject === 'club' ? 0.35 : 0.5);
+                        spin.rotation.set(0, faces ? 0.55 * Math.sin(gearY * 1.1) : gearY, 0);
+                        gear.rotation.set(gearX, 0, 0);
+                    }
                     if (subject === 'club' && clubs[clubId]) clubs[clubId].tick(dt);
                     if (subject === 'golfer') person.tick(dt);
                     if (faces && pal) pal.tick(dt);
                     gl.render(sc, cam);
                     return;
                 }
-                if (!dragging) rotY += dt * 0.65;
-                ballMesh.rotation.set(rotX, rotY, 0);
+                if (free) tickFree(dt, dragging);
+                else {
+                    if (!dragging) rotY += dt * 0.65;
+                    ballMesh.rotation.set(rotX, rotY, 0);
+                }
                 bundle.uniforms.uGbTime.value = clock;
                 bundle.uniforms.time.value = clock;
                 gl.render(sc, cam);

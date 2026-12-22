@@ -68,7 +68,7 @@ window.G3 = window.G3 || {};
         'bag-leopard': 6, 'bag-zebra': 7, 'bag-croc': 8, 'bag-carbon': 10, 'cele-confetti': 1,
         'cele-bubbles': 2, 'cele-geyser': 2, 'cele-jackpot': 3, 'cele-shockwave': 3, 'cele-fireworks': 4,
         'cele-thunder': 4, 'cele-ember': 5, 'cele-meteors': 6, 'cele-supernova': 7, 'cele-singularity': 8,
-        'trail-stardust': 1, 'trail-smoke': 2, 'trail-rainbow': 2, 'trail-slime': 3, 'trail-frost': 3,
+        'trail-stardust': 1, 'trail-smoke': 2, 'trail-rainbow': 2, 'trail-slime': 3,
         'trail-helix': 4, 'trail-fire': 4, 'trail-lightning': 6, 'fit-breton': 1, 'fit-holiday': 2,
         'fit-rain': 3, 'fit-plus': 4, 'fit-tomte': 5, 'fit-loud': 6, 'fit-viking': 8,
         'fit-gala': 10, 'fit-king': 12, 'coral-matte': 3, 'tour-divide': 5, 'bag-argyle': 4
@@ -244,19 +244,6 @@ window.G3 = window.G3 || {};
             mode: 'cricket',
             colors: ['#9e1a1c', '#f1ead8', '#5a0c0e'],
             swatch: { type: 'plain', base: '#9e1a1c' }
-        },
-        {
-            id: 'fried-egg',
-            name: 'Fried Egg',
-            cost: 6, tier: 2, extra: true,
-            category: 'pattern',
-            badge: 'Breakfast',
-            inspired: 'The worst lie in the bunker',
-            blurb: 'Sunny side up, crisp round the edge, a little pepper. The only fried egg you will ever want to see on a golf course.',
-            mode: 'egg',
-            pose: [0.25, 0],
-            colors: ['#fbf8ee', '#ffb91c', '#a8642a'],
-            swatch: { type: 'plain', base: '#fbf8ee' }
         },
         {
             id: 'triple-track',
@@ -879,13 +866,13 @@ window.G3 = window.G3 || {};
         },
         {
             id: 'trail-rainbow', kind: 'trail', name: 'Double Rainbow', cost: 5, tier: 2, badge: 'Colourful',
-            blurb: 'A streak that runs through the whole spectrum from head to tail, throwing coloured sparks off it.',
+            blurb: 'Five stripes, red to blue, painted across the sky side by side. No pot of gold, but there is a cup.',
             colors: ['#ff4d6d', '#ffd23f', '#3ec1ff', '#7be067']
         },
         {
-            id: 'trail-blossom', kind: 'trail', name: 'Cherry Blossom', cost: 5, tier: 2, extra: true, badge: 'Spring',
-            blurb: 'A pink streak that sheds petals: they flutter down behind the ball and settle on the grass where it rolled.',
-            colors: ['#ffb3cf', '#ff7fae', '#fff0f5']
+            id: 'trail-bubbles', kind: 'trail', name: 'Bubble Bath', cost: 7, tier: 3, extra: true, badge: 'Soapy',
+            blurb: 'Somebody washed the ball and did not rinse it. Soap bubbles, big and small, wobble up behind it and pop.',
+            colors: ['#b8f2ff', '#ffb8ee', '#ffffff']
         },
         {
             id: 'trail-slime', kind: 'trail', name: 'Slime', cost: 7, tier: 3, badge: 'Gooey',
@@ -893,14 +880,14 @@ window.G3 = window.G3 || {};
             colors: ['#7dff4a', '#2f9a18']
         },
         {
-            id: 'trail-frost', kind: 'trail', name: 'Frost', cost: 8, tier: 3, badge: 'Icy',
-            blurb: 'An icy blue streak, a breath of cold mist and snowflakes left drifting down behind the ball.',
-            colors: ['#9fe2ff', '#ffffff']
+            id: 'trail-party', kind: 'trail', name: 'Party Popper', cost: 9, tier: 3, extra: true, badge: 'Birthday',
+            blurb: 'Paper confetti in every colour, fired out of the back of the ball and left all over the fairway. The greenkeeper has been told.',
+            colors: ['#ff4d6d', '#ffd23f', '#3ec1ff', '#7be067']
         },
         {
-            id: 'trail-party', kind: 'trail', name: 'Party Popper', cost: 9, tier: 3, extra: true, badge: 'Birthday',
-            blurb: 'Confetti in every colour, fired out of the back of the ball and left all over the fairway. The greenkeeper has been told.',
-            colors: ['#ff4d6d', '#ffd23f', '#3ec1ff', '#7be067']
+            id: 'trail-arcade', kind: 'trail', name: 'Insert Coin', cost: 10, tier: 4, extra: true, badge: '8-Bit',
+            blurb: 'The ball falls out of 1984: fat square pixels in five colours, stepping down to the grass one row at a time.',
+            colors: ['#ff4059', '#ffd133', '#4cf273', '#40b3ff']
         },
         {
             id: 'trail-helix', kind: 'trail', name: 'Helix', cost: 11, tier: 4, badge: 'Neon',
@@ -908,14 +895,14 @@ window.G3 = window.G3 || {};
             colors: ['#33e6ff', '#ff3fd8']
         },
         {
-            id: 'trail-fireflies', kind: 'trail', name: 'Fireflies', cost: 12, tier: 4, extra: true, badge: 'Midsummer',
-            blurb: 'A swarm of them wakes up behind the ball, glowing and drifting, and hangs over the grass long after it has gone.',
-            colors: ['#d8ff5a', '#7bd12a']
-        },
-        {
             id: 'trail-fire', kind: 'trail', name: 'Afterburner', cost: 14, tier: 4, badge: 'Blazing',
             blurb: 'The ball is on fire: white-hot at the core, flames licking off orange and red, embers flying and dark smoke behind.',
             colors: ['#ffe28a', '#ff7a1a', '#c8200e']
+        },
+        {
+            id: 'trail-haunted', kind: 'trail', name: 'Haunted', cost: 18, tier: 5, extra: true, badge: 'Boo',
+            blurb: 'Every ball you ever lost is following this one. Small ghosts climb out of it and drift off, looking surprised.',
+            colors: ['#f5f7ff', '#8f7bd0', '#2a2440']
         },
         {
             id: 'trail-lightning', kind: 'trail', name: 'Storm Chaser', cost: 22, tier: 5, badge: 'Portal Hopper', lock: 'tour',
