@@ -6323,6 +6323,9 @@
         setVisible: setVisible,
         lightPass: lightPass,
         addressWarm: addressWarm,
+        // The golfer and the club in hand while they stand at the ball (render-figure.js).
+        addressRoot: function () { return AD.root && AD.manned && AD.root.visible ? AD.root : null; },
+        addressMan: function () { return AD.man.mesh; },
         setExpanded: setExpanded,
         setSelected: setSelected,
         setHover: setHover,

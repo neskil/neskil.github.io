@@ -96,6 +96,7 @@ them.
 | `js/render-state.js` | What the drawing files share: the module state `R`, and `G3.draw`, the table they call each other through. Loads first of them; `render.js` last. |
 | `js/render-grass.js`, `render-ground.js` | The materials, turf and blades; and the pads and terrain they lie on. |
 | `js/render-trees.js`, `render-props.js`, `render-land.js` | Everything that grows; what stands about; and the country beyond the hole. |
+| `js/render-figure.js` | The shade of the golfer and the ball on a real course. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
 | `js/bag.js` | The club picker: a modelled bag that rides in front of the camera, holding whichever clubs this hole hands out. |
@@ -9665,8 +9666,13 @@ compiling on the frame something happened. Five changes:
   camera looks, so aiming does not slide the shade about (v1.472.3 did), and
   it reaches back along a low sun for the trees behind the tee (`lights`,
   `SUN_TALL`). A golfer is about eight texels tall in it and thinner than the
-  bias, so golfer, bag and ball leave no shade on a real course; that would take
-  a small map of their own. Pines and birches cast from one light model of their own
+  bias, so golfer and ball have a shade of their own
+  (`render-figure.js`): the golfer drawn alone from the sun into 256 texels and
+  laid on the turf, the ball a disc. It replaces the golfer's draw in the big
+  map, so a frame costs what it did. The bag has none: it hangs in front of the
+  camera, and its shade would slide over the ground with every turn. Whatever is
+  in the big map's box casts, however far it is from the camera or out of its
+  sight (`updateInstCull`, `updateCullChunks`). Pines and birches cast from one light model of their own
   (`render-trees.js → castOnly`), so neither distance, the overview nor Auto's
   rung takes a tree's shade away. That halved the shadow pass on Sveg 1, from
   about 550,000 triangles to 300,000. **Don't let a rung change what casts or

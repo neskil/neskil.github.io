@@ -1638,7 +1638,8 @@
             var flat = W.flat || 1;
             setBone(P, 'smoke', at.clone().add(V(0, W.puffY || 0, 0)), Q(Y, a.t * 2), V(0, PUFF_Y, 0), null, flat, W.puff * w);
         }
-        P.mesh.castShadow = p > 0.6;
+        // On a real course the shade is drawn by render-figure.js, which reads this.
+        P.mesh.castShadow = P.mesh.userData.shade = p > 0.6;
         busy = busy || b || p < 1 || W.ring * w > 0.01 || W.mound * w > 0.01 || c.warp.value.z >= 0 || W.puff * w > 0.01;
         if (busy && !P.fx) {
             P.fx = new THREE.SkinnedMesh(effects(P.mesh.geometry), P.mat);
