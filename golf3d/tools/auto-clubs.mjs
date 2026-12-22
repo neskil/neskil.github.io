@@ -164,5 +164,93 @@ export const CLUBS = {
             { id: 'landeryd-back', name: 'Landeryd Masters Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 of Masters at Landeryds GK: back off the heath and home through forest and rock.' }
         ]
+    },
+    'landeryd-classic': {
+        name: 'Landeryds GK Classic',
+        short: 'Landeryd Classic',
+        place: 'Classic, Linköping',
+        region: 'Östergötland',
+        flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#7fb069', motif: 'pennant' },
+        theme: 'ostgota',
+        south: true,
+        exag: 1.5,
+        bbox: [15.705, 58.344, 15.733, 58.362],
+        // Classic (Södra until renamed, par 70), next door to Masters. OSM
+        // has its ponds only; the rest is read off the 2025 photo
+        // (tools/trace-kit/landeryd-classic), so there is nothing to shift.
+        trace: 'landeryd-classic',
+        photo: { shift: {}, tee: {}, skip: [] },
+        courses: [
+            { id: 'landeryd-classic', name: 'Landeryd Classic Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Classic at Landeryds GK outside Linköping: clover-leaf bunkers, and a par 5 seventh to a green on an island.' },
+            { id: 'landeryd-classic-back', name: 'Landeryd Classic Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Classic at Landeryds GK: between the ponds, over the burn at the fourteenth and home under the wood.' }
+        ]
+    },
+    vesterby: {
+        name: 'Landeryds GK Vesterby',
+        short: 'Vesterby',
+        place: 'Vesterby Links, south of Linköping',
+        region: 'Östergötland',
+        flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#9fc3e6', motif: 'waves' },
+        theme: 'bjare',
+        south: true,
+        exag: 2,
+        bbox: [15.650, 58.228, 15.697, 58.249],
+        // Vesterby Links (par 71), Landeryds GK's third course.
+        holes: [1595282107, 1595283246, 1595283743, 1595284530, 1595285297, 1595286505, 1595287112, 1595287436,
+            1595288090, 1595324289, 1595333374, 1595336733, 1595337989, 1595338775, 1595339137, 1595339935,
+            1595289709, 1595313579],
+        photo: { shift: {}, tee: {}, skip: [] },
+        courses: [
+            { id: 'vesterby', name: 'Vesterby Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Vesterby Links, Landeryds GK\'s inland links south of Linköping: open ground, water and demanding greens.' },
+            { id: 'vesterby-back', name: 'Vesterby Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Vesterby Links, from the 553 m tenth out over the open ground and back.' }
+        ]
+    },
+    linkoping: {
+        name: 'Linköpings GK',
+        short: 'Linköping',
+        place: 'Universitetsvägen, Linköping',
+        region: 'Östergötland',
+        flag: { cloth: '#0d4ea6', ink: '#ffffff', accent: '#f2c230', motif: 'stripes' },
+        theme: 'ostgota',
+        south: true,
+        exag: 2,
+        bbox: [15.549, 58.391, 15.578, 58.408],
+        // The eighteen (par 72), a line to a hole, from the back of the yellow tees.
+        holes: [351907434, 351907644, 351907938, 351908188, 351908224, 351908408, 351908442, 351908494,
+            351908584, 351908710, 351908781, 351908850, 351908869, 351909067, 351909894, 351909912,
+            351909986, 351910128],
+        photo: { shift: {}, tee: {}, skip: [] },
+        courses: [
+            { id: 'linkoping', name: 'Linköping Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Linköpings GK, the old park course from 1949 on the west edge of the city.' },
+            { id: 'linkoping-back', name: 'Linköping Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Linköpings GK, with the club\'s hardest hole at 14, 517 m past the old trees.' }
+        ]
+    },
+    vreta: {
+        name: 'Vreta Kloster GK',
+        short: 'Vreta Kloster',
+        place: 'Ljungsbro, Linköping',
+        region: 'Östergötland',
+        flag: { cloth: '#5b1f2e', ink: '#f6efe0', accent: '#d9a441', motif: 'pennant' },
+        theme: 'ostgota',
+        south: true,
+        exag: 2,
+        bbox: [15.497, 58.515, 15.533, 58.543],
+        // The eighteen (par 72); the pay and play nine and the short course share the box.
+        holes: [1370145241, 1370145242, 1370145243, 1370145244, 1370145245, 1370145246, 1370145247, 1370145248,
+            1370145249, 1370145250, 1370145251, 1370145252, 1370145253, 1370145254, 1370145255, 1370145256,
+            1370145257, 1370145258],
+        photo: { shift: {}, tee: {}, skip: [] },
+        courses: [
+            { id: 'vreta', name: 'Vreta Kloster Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Vreta Kloster GK at Ljungsbro, north of Linköping, opened in 1990.' },
+            { id: 'vreta-back', name: 'Vreta Kloster Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Vreta Kloster GK, among the fields and woods below the old convent.' }
+        ]
     }
 };
