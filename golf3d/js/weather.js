@@ -212,6 +212,7 @@
            picker, into a white rectangle. Fog is a function of distance, and
            these are the longest holes on the card. */
         canyon: ['clear', 'golden', 'fair', 'overcast', 'clear', 'golden'],
+        hoodoo: ['clear', 'fair', 'golden', 'clear', 'golden', 'clear'],
         /* High country, and the air up there is the point: clear and fair
            all round, with a golden hour on the snow. No mist, dust or grey
            day — a haze is exactly what clear high air is not, and it would

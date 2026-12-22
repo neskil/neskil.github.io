@@ -63,6 +63,9 @@
        lies instead of the tee, and a club left out of the choice. */
     function teeClub(hole, from, skip) {
         var o = from || hole.tee;
+        // Where a trick shot is played from (Hoodoo Bend), the club it is played with.
+        var leg = hole.trick && SW.trickLeg(hole, o), trick = leg && SW.trickPath(hole, o, leg, leg.shapes[0]);
+        if (trick && trick.club.id !== skip) return trick.club;
         var b = bag(), d = Math.sqrt(Math.pow(hole.cup.x - o.x, 2) + Math.pow(hole.cup.z - o.z, 2));
         var best = null, i, c;
         for (i = 0; i < b.length; i++) {
@@ -10946,10 +10949,37 @@
         syncFlyHint();
         tickGravityWarn();
         syncWipe();
+        syncTrick();
 
         // After the frame, so the inspector's outlines are placed from the
         // same clock the course was just drawn on.
         if (G3.debug && G3.debug.on) G3.debug.frame(state.world, dt);
+    }
+
+    /* A trick hole says what its shot is, once a visit for each of its shots,
+       when the ball lies where it is played from and nothing is in front of
+       the course (courses.js `trick`; render.js draws the flight). The
+       thumb's own words: a ball bends the way back from the way the swipe
+       bowed, for a left-hander too. */
+    var TRICK_SAYS = {
+        fade: 'Curve your swipe out to the left. The ball bends round to the right.',
+        draw: 'Curve your swipe out to the right. The ball bends round to the left.',
+        backspin: 'Let go three quarters of the way up for backspin.',
+        straight: 'Aim at the pale slab. The ball comes off it on to the green.'
+    };
+    var trickSaid = { hole: null, legs: [] };
+    function syncTrick() {
+        var h = state && state.world && state.world.hole;
+        if (!h || !h.trick) return;
+        if (trickSaid.hole !== h || (!state.strokes && trickSaid.strokes)) trickSaid = { hole: h, legs: [], strokes: 0 };
+        trickSaid.strokes = state.strokes;
+        if (state.phase !== 'aim' || demo || sim || R.flying() || state.flyPending || modalUp()) return;
+        var leg = SW.trickLeg(h, state.world.ball);
+        if (!leg || trickSaid.legs.indexOf(leg) >= 0) return;
+        trickSaid.legs.push(leg);
+        var club = SW.trickPath(h, state.world.ball, leg, leg.shapes[0]).club;
+        toast(club.name + '. ' + (leg.shapes.length > 1 ? 'Curve your swipe left or right to bend the ball round either side.'
+            : TRICK_SAYS[leg.shapes[0]]), '', 7000);
     }
 
     /* ── the loading screen ─────────────────────────────────────────────────
