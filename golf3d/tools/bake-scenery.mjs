@@ -85,6 +85,14 @@ function clip(line, W, H) {
     if (run.length > 1) out.push(run);
     return out;
 }
+// Whether a flat ring [x, z, …] holds a point.
+function within(f, x, z) {
+    let on = false;
+    for (let k = 0, q = f.length - 2; k < f.length; q = k, k += 2) {
+        if ((f[k + 1] > z) !== (f[q + 1] > z) && x < f[k] + (z - f[k + 1]) / (f[q + 1] - f[k + 1]) * (f[q] - f[k])) on = !on;
+    }
+    return on;
+}
 // A polygon cut to the ground (Sutherland-Hodgman).
 function clipRing(ring, W, H) {
     const cut = (r, side, at, keep) => r.flatMap((p, i) => {
@@ -121,7 +129,7 @@ function bake(id) {
     const W = (raw.nx - 1) * raw.d, H = (raw.nz - 1) * raw.d;
     const game = (e, n) => [(F.e - e) / F.m, (n - F.n) / F.m];
     const gx = (ll) => { const [n, e] = Places.toSweref(ll[0], ll[1]); return game(e, n); };
-    const paths = [], rails = [], fields = [], houses = [], ways = osm(id, CLUBS[id].bbox);
+    const paths = [], rails = [], fields = [], houses = [], crops = [], rocks = [], ways = osm(id, CLUBS[id].bbox);
     const flat = (l, r) => l.flatMap((p) => [r(p[0]), r(p[1])]);
     for (const w of ways) {
         const t = w.tags, line = w.ll.map(gx);
@@ -132,7 +140,19 @@ function bake(id) {
             for (const l of clip(line, W, H)) paths.push([r2((+t.width || WIDTH[t.highway]) / F.m), kind, flat(l, r2)]);
         } else if (t.landuse === 'farmland') {
             const r = clipRing(line.slice(0, -1), W, H);
-            if (r.length > 2) fields.push(flat(r, r1));
+            if (r.length < 3) continue;
+            const kind = (CLUBS[id].crops || {})[w.id];
+            if (!kind) { fields.push(flat(r, r1)); continue; }
+            // A field that something stands on (REAL-COURSES.md → "Farmland")
+            // is out of bounds: nothing that is played may lie in it.
+            const p = flat(r, r2), hit = (x, z) => within(p, x, z);
+            raw.holes.forEach((h) => { if (hit(...h.tee) || hit(...h.green)) throw new Error(`field ${w.id} covers a tee or green of ${h.n}`); });
+            const mown = (raw.fairways || []).filter((d) => hit(d[0], d[1])).length;
+            if (mown) console.log(`  field ${w.id}: ${mown} fairway discs have their middle in it`);
+            crops.push({ kind, p });
+        } else if (CLUBS[id].openWest && /^(cliff|rock)$/.test(t.natural || '')) {
+            // Bare rock where the land goes down to the lake.
+            for (const l of clip(line, W, H)) rocks.push(flat(l, r2));
         } else if (t.building && t.building !== 'roof' && line.length > 3) {
             const b = box(line.slice(0, -1));
             if (b.x < 3 || b.x > W - 3 || b.z < 3 || b.z > H - 3 || b.len * b.wid * F.m * F.m < 12) continue;
@@ -152,8 +172,13 @@ function bake(id) {
     }
     const stones = (STONES[id] || []).flatMap((l) => clip(l.map((p) => game(...p)), W, H)).map((l) => flat(l, r2));
     raw.scenery = { paths, rails, fields, houses, stones, stoneTees: CLUBS[id].stoneTees || [] };
+    if (crops.length) raw.scenery.crops = crops;
+    if (rocks.length) raw.scenery.rocks = rocks;
+    if (CLUBS[id].tileRoofs) raw.scenery.tileRoofs = true;
+    // Turbines too far out for the ground (`turbines` in the recipe): [x, z, hub, rotor].
+    if (CLUBS[id].turbines) raw.scenery.turbines = CLUBS[id].turbines.map(([lat, lon, hub, rotor]) => [...gx([lat, lon]).map(r2), r2(hub / F.m), r2(rotor / 2 / F.m)]);
     writeFileSync(file, text.slice(0, at) + JSON.stringify(raw) + ';' + text.slice(end));
-    console.log(`${id}: ${paths.length} paths, ${rails.length} rail lines, ${fields.length} fields, ${houses.length} buildings (${(JSON.stringify(raw.scenery).length / 1024).toFixed(1)} KB)`);
+    console.log(`${id}: ${paths.length} paths, ${rails.length} rail lines, ${fields.length} fields, ${crops.length} with a crop, ${houses.length} buildings (${(JSON.stringify(raw.scenery).length / 1024).toFixed(1)} KB)`);
 }
 
 const ids = process.argv.slice(2);

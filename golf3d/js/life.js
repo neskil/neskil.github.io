@@ -302,6 +302,8 @@ window.G3 = window.G3 || {};
     /* ── the dressing ──────────────────────────────────────────────────── */
 
     function groundAt(hole, x, z) {
+        // Nothing wild grows up through a farmer's crop.
+        if (hole.outFields && P.inField(hole.outFields, x, z)) return null;
         var g = P.surfaceTop(hole, x, z);
         return g ? g : null;
     }

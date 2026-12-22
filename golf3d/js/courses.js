@@ -12183,6 +12183,12 @@
             return false;
         });
     }
+    // A lake that runs off the ground to the west: where its shore is, about,
+    // and how high it stands (scenery.js, render-land.js).
+    function lakeOf(water, x1) {
+        var l = water.filter(function (w) { return w.lake; });
+        return l.length ? { x: x1 - 10, x0: Math.min.apply(null, l.map(function (w) { return w.x; })), y: l[0].y } : null;
+    }
     function autoGround(id) {
         if (autoMemo[id]) return autoMemo[id];
         var TG = G3.reliefGrid(G3.AUTO_GROUNDS[id]), H = TG.holes;
@@ -12232,6 +12238,7 @@
             q.tiles.forEach(function (t) {
                 var w = rect(t[0], t[1], q.d, q.d, y);
                 w.dip = true; w.river = true;
+                if (q.lake) w.lake = true;     // one sheet to the horizon (scenery.js)
                 water.push(w);
             });
         });
@@ -12298,6 +12305,12 @@
            props: nothing in it changes how the ground plays. */
         var scenery = TG.scenery ? Object.assign({}, TG.scenery, {
             w: x1, d: z1, ponds: TG.ponds || [], trees: trees,
+            crops: TG.scenery.crops && TG.scenery.crops.map(function (c) {
+                var b = [Infinity, Infinity, -Infinity, -Infinity];
+                c.p.forEach(function (v, k) { b[k % 2] = Math.min(b[k % 2], v); b[2 + k % 2] = Math.max(b[2 + k % 2], v); });
+                return { kind: c.kind, p: c.p, box: b };
+            }),
+            lake: lakeOf(water, x1),
             tees: holes.map(function (h, i) {
                 var dx = h.cup.x - h.tee.x, dz = h.cup.z - h.tee.z, n = Math.hypot(dx, dz) || 1;
                 return { x: h.tee.x, z: h.tee.z, r: H[i].teeR || 1.1, ux: dx / n, uz: dz / n, stone: stoneTees.indexOf(h.n) >= 0 };
@@ -12334,6 +12347,11 @@
         h.treeRows = G.treeRows;
         if (G.scenery) {
             h.scenery = G.scenery;
+            // A field with a crop on it is over the fence: out of bounds.
+            if (G.scenery.crops) {
+                h.outFields = G.scenery.crops;
+                h.dressing = (h.dressing || []).filter(function (d) { return !P.inField(h.outFields, d.x, d.z); });
+            }
             // Nothing is parked on the railway.
             var bed = G.scenery.rails.map(function (l) { return [0, 0, l]; });
             h.dressing = (h.dressing || []).filter(function (d) { return d.kind !== 'cart' || !onTrack(bed, d.x, d.z, 1); });

@@ -2514,7 +2514,7 @@
     function waterMaterial(theme, opts) {
         var alpha = opts && opts.alpha !== undefined ? opts.alpha : 1;
         var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow);
-        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + '|' + (R.prettyWater ? 1 : 0);
+        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '');
         if (R.waterMatCache && R.waterMatCache[wKey]) return R.waterMatCache[wKey];
         var deep = DW.lin(theme.water);
         var shallow = deep.clone().lerp(DW.lin(0xffffff), 0.18);
@@ -2552,6 +2552,9 @@
             fragmentShader: SH.WATER_FS,
             transparent: alpha < 1
         });
+        // A lake to the horizon reflects the sky alone: the baked surroundings
+        // are one spot's, and drew that spot's trees kilometres long on it.
+        mat.userData.skyOnly = !!(opts && opts.skyOnly);
         R.waterMats.push(mat);
         if (R.waterMatCache) R.waterMatCache[wKey] = mat;
         return mat;
@@ -2651,7 +2654,7 @@
             R.waterCubeCam.updateMatrixWorld(true);
             R.waterCubeCam.update(R.renderer, R.scene);
             for (i = 0; i < R.waterMats.length; i++) {
-                R.waterMats[i].uniforms.envMix.value = 1.0;
+                if (!R.waterMats[i].userData.skyOnly) R.waterMats[i].uniforms.envMix.value = 1.0;
             }
         } finally {
             R.renderer.setRenderTarget(prevRT);
@@ -3660,7 +3663,7 @@
         });
         for (var b = 0; b < DW.RIDGE_BANDS.length; b++) {
             var mesh = new THREE.Mesh(
-                DW.ridgeBand(DW.RIDGE_BANDS[b], ridge, theme, weather, cx, cz), mat);
+                DW.ridgeBand(DW.RIDGE_BANDS[b], ridge, theme, weather, cx, cz, hole.scenery && hole.scenery.lake), mat);
             mesh.position.set(cx, theme.surroundY - DW.RIDGE_SINK, cz);
             // Drawn after the dome and before everything near, and it neither
             // casts nor catches a shadow: the shadow camera is 120 units deep
@@ -5376,6 +5379,7 @@
         R.burnShores = batchWater ? {} : null;
         R.burnReeds = batchWater ? [] : null;
         for (i = 0; i < hole.water.length; i++) {
+            if (hole.water[i].lake) continue;       // scenery.js lays it, in one sheet
             n0 = g.children.length;
             addWater(g, hole.water[i], theme, hole);
             if (hole.water[i].line && !hole.water[i].ghost) dressBurn(g, hole.water[i], hole, theme);
@@ -5430,7 +5434,7 @@
         if (G3.scenery) {
             var sceneryGroup = new THREE.Group();
             g.add(sceneryGroup);
-            G3.scenery.build(sceneryGroup, hole);
+            G3.scenery.build(sceneryGroup, hole, theme);
         }
         R.bay = null;
         if (hole.targets) { addBoards(g, hole); addBay(g, hole); }
@@ -8461,6 +8465,9 @@
         // for life.js's wildflowers, fescue and heather.
         leafBushes: function (group, list) { return R.leafBushes(group, list); },
         addWorldSway: DW.addWorldSway,
+        // For scenery.js: a lake to the horizon, and turbines past the ground.
+        waterMaterial: waterMaterial,
+        addTurbine: DW.addTurbine,
         grassLift: DW.grassLift,
         // How tall a kind of grass stands on the hole being played (setGrass).
         discLift: DW.discLift,

@@ -1323,9 +1323,27 @@
         return x >= f.x && x <= f.x + f.w && z >= f.z && z <= f.z + f.d;
     }
 
+    /* …less the farmland inside it (`hole.outFields`, REAL-COURSES.md →
+       "Farmland"): a real course's boundary runs along a field, not along a
+       rectangle, and a ball that stops in the farmer's wheat is out. Each is a
+       ring [x, z, x, z, …], with its box kept beside it in `box`. */
+    function inField(fields, x, z) {
+        for (var i = 0; i < fields.length; i++) {
+            var f = fields[i].p, b = fields[i].box, on = false;
+            if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue;
+            for (var k = 0, q = f.length - 2; k < f.length; q = k, k += 2) {
+                if ((f[k + 1] > z) !== (f[q + 1] > z) &&
+                    x < f[k] + (z - f[k + 1]) / (f[q + 1] - f[k + 1]) * (f[q] - f[k])) on = !on;
+            }
+            if (on) return true;
+        }
+        return false;
+    }
+
     function outOfBounds(hole, x, z) {
         var f = hole.fence, i;
         if (!f) return false;
+        if (hole.outFields && inField(hole.outFields, x, z)) return true;
         if (f.length === undefined) return !inRect(f, x, z);
         for (i = 0; i < f.length; i++) if (inRect(f[i], x, z)) return false;
         return true;
@@ -4190,7 +4208,7 @@
         stepUp: stepUp,
         padGrad: padGrad,
         slopeAt: slopeAt,
-        outOfBounds: outOfBounds, outCell: outCell, clearOutsOnPlay: clearOutsOnPlay,
+        outOfBounds: outOfBounds, inField: inField, outCell: outCell, clearOutsOnPlay: clearOutsOnPlay,
         fenceRects: fenceRects,
         warpUnder: warpUnder,
         warpPoint: warpPoint,

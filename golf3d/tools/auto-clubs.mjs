@@ -333,6 +333,18 @@ export const CLUBS = {
         theme: 'ostgota',
         quality: 2,
         south: true,
+        openWest: true,                 // Vättern: no border on that side, open water to the horizon
+        scenery: true,
+        // What stands on each field, by OSM way (bake-scenery.mjs → CROPS).
+        crops: {
+            1431573547: 'wheat',        // along the third, behind the out-of-bounds fence
+            697125590: 'beet', 697125592: 'stubble',        // right of 2 and 12
+            697125591: 'wheat',         // left of 14
+            697114479: 'stubble', 1431573548: 'oats', 1431573549: 'stubble', 697125593: 'wheat', 697125599: 'oats'
+        },
+        tileRoofs: true,
+        // OSM's, north and north-east of the ground: [lat, lon, hub m, rotor m]
+        turbines: [[58.2656358, 14.6256067, 65, 52], [58.2653919, 14.6314824, 65, 52], [58.265204, 14.636955, 65, 52]],
         exag: 1.5,
         bbox: [14.608, 58.249, 14.635, 58.267],
         // OSM has no hole lines and little of the back nine's grass or sand

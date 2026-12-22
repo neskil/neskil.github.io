@@ -10,6 +10,7 @@
 
     // Used by the other drawing files.
     DW.addDecor = addDecor;
+    DW.addTurbine = addTurbine;
     DW.bobDecor = bobDecor;
     DW.glowPosts = glowPosts;
     DW.slopeTop = slopeTop;

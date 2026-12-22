@@ -307,12 +307,14 @@ if (REFINED) osm.rels.filter((q) => q.tags.natural === 'water').forEach((q) => {
 });
 lakes.forEach((l) => bigWater('way ' + l.w.id, [l.p], []));
 function bigWater(name, rings, isles) {
-    const inside = (p) => p[0] > FADE + 2 && p[0] < W - FADE - 2 && p[1] > FADE + 2 && p[1] < H - FADE - 2;
+    // A lake to the west (`openWest`) runs to the ground's own edge, and off it.
+    const far = R.openWest ? W : W - FADE - 2, lo = R.openWest ? 0 : FADE + 2, hi = R.openWest ? H : H - FADE - 2;
+    const inside = (p) => p[0] > FADE + 2 && p[0] < far && p[1] > lo && p[1] < hi;
     const lobes = [];
     rings.forEach((p) => {
         if (!p.some(inside)) return;
         const cand = [];
-        for (let z = FADE + 2; z <= H - FADE - 2; z += 0.8) for (let x = FADE + 2; x <= W - FADE - 2; x += 0.8) {
+        for (let z = lo; z <= hi; z += 0.8) for (let x = FADE + 2; x <= far; x += 0.8) {
             if (!inPoly(x, z, p) || isles.some((k) => inPoly(x, z, k))) continue;
             const d = Math.min(edgeDist(x, z, p), ...isles.map((k) => edgeDist(x, z, k)));
             if (d > 1) cand.push([x, z, d]);
@@ -331,7 +333,9 @@ function bigWater(name, rings, isles) {
     const tiles = new Set();
     lobes.forEach((l) => {
         for (let a = Math.floor((l[0] - l[2] - 1.5 * STEP) / REACH); a <= Math.floor((l[0] + l[2] + 1.5 * STEP) / REACH); a++)
-            for (let b = Math.floor((l[1] - l[2] - 1.5 * STEP) / REACH); b <= Math.floor((l[1] + l[2] + 1.5 * STEP) / REACH); b++) tiles.add(a + ',' + b);
+            for (let b = Math.floor((l[1] - l[2] - 1.5 * STEP) / REACH); b <= Math.floor((l[1] + l[2] + 1.5 * STEP) / REACH); b++) {
+            if (!R.openWest || (a * REACH < W && b * REACH < H && a >= 0 && b >= 0)) tiles.add(a + ',' + b);
+        }
     });
     ponds.push(lobes);
     rivers.push({ lobes, tiles: [...tiles].map((k) => k.split(',').map((v) => v * REACH)) });
@@ -543,17 +547,24 @@ rivers.forEach((q) => {
     q.lobes.forEach((l) => { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, x = l[0] + Math.cos(a) * (l[2] + 1), z = l[1] + Math.sin(a) * (l[2] + 1); if (!q.lobes.some((m) => Math.hypot(m[0] - x, m[1] - z) < m[2] + 0.5)) banks.push(at(x, z)); } });
     banks.sort((a, b) => a - b);
     const L = q.level = banks[Math.floor(banks.length / 4)];
+    // By an open lake no land lies under the water, tile or no tile.
+    const shoreX = Math.min(...q.tiles.map((b) => b[0])) - 2 * STEP;
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const x = i * STEP, z = j * STEP, k = j * nx + i;
         if (q.lobes.some((l) => Math.hypot(x - l[0], z - l[1]) < l[2])) h[k] = L - RIVER_DEEP;
-        else if (q.tiles.some((b) => x > b[0] - STEP && x < b[0] + REACH + STEP && z > b[1] - STEP && z < b[1] + REACH + STEP)) h[k] = Math.max(h[k], L);
+        else if ((R.openWest && x > shoreX) || q.tiles.some((b) => x > b[0] - STEP && x < b[0] + REACH + STEP && z > b[1] - STEP && z < b[1] + REACH + STEP)) h[k] = Math.max(h[k], L);
     }
     console.log(`  river level ${r2(L)}`);
 });
 // The border eased to zero over FADE units.
 for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const d = Math.min(i, j, nx - 1 - i, nz - 1 - j) * STEP;
-    if (d < FADE) h[j * nx + i] *= sstep(d / FADE);
+    // x grows to the west: a lake there runs on to the horizon (openWest).
+    const d = Math.min(i, j, R.openWest ? Infinity : nx - 1 - i, nz - 1 - j) * STEP;
+    if (d >= FADE) continue;
+    // …nor is it dammed where it leaves the ground north and south.
+    let wet = 0;
+    if (R.openWest) for (const q of rivers) for (const l of q.lobes) wet = Math.max(wet, 1 - (Math.hypot(i * STEP - l[0], j * STEP - l[1]) - l[2]) / 6);
+    h[j * nx + i] *= Math.max(sstep(d / FADE), Math.min(1, wet));
 }
 
 /* A bunker on a bank its sand cannot hold slides off it. The graded ground
@@ -755,7 +766,7 @@ const payload = {
     frame: { e: Math.round(E_REF), n: Math.round(N_REF), m: LONG_M },
     holes: holes.map((hl, i) => ({ n: hl.n, par: hl.par, m: hl.metres, tee: hl.tee, teeR: hl.teeR, green: hl.green, blurb: blurb(hl, i) })),
     fairways, bunkers, ponds: ponds.filter((p) => !rivers.some((q) => q.lobes === p)), streams,
-    ...(rivers.length ? { rivers: rivers.map((q) => ({ y: r2(q.level), d: REACH, tiles: q.tiles })) } : {}),
+    ...(rivers.length ? { rivers: rivers.map((q) => ({ y: r2(q.level), d: REACH, tiles: q.tiles, ...(R.openWest ? { lake: true } : {}) })) } : {}),
     trees, turbines: turbines.map((t) => t.slice(0, 4)),
     fence: [{ x: FADE / 2, z: FADE / 2, w: r2(W - FADE), d: r2(H - FADE) }],
     hb64: Buffer.from(hU16.buffer).toString('base64'),

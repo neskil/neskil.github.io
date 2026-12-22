@@ -814,6 +814,7 @@
             var s = P.surfaceTop(hole, x, z);
             if (!s || s.pad.kind !== 'rough' || s.pad.oob || s.pad.inlay || s.pad.stands) return null;
             if (P.waterAt(hole, x, z)) return null;
+            if (hole.outFields && P.inField(hole.outFields, x, z)) return null;
             return s;
         }
         function edgeNear(x, z, r) {
@@ -1201,6 +1202,8 @@
                 if (d < DW.countryLine(x, z) + WOODS_IN + LEAN_REACH + ((hole.woods && hole.woods.back) || 0)) continue;
                 if (Math.hypot(x - tee.x, z - tee.z) < WOODS_TEE + LEAN_REACH) continue;
                 if (P.waterAt(hole, x, z)) continue;
+                if (hole.scenery && hole.scenery.lake && x > hole.scenery.lake.x - 6) continue;
+                if (hole.outFields && P.inField(hole.outFields, x, z)) continue;
                 if (R.creekAt && R.creekAt(x, z, 1.4)) continue;
                 /* Stands and glades: a slow noise decides how thick the wood
                    is here, and a faster one breaks the edge of each stand so

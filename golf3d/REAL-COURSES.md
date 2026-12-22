@@ -391,6 +391,48 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
 - The owner's photos show people. They stay out of the repo, and their GPS
   fields were blank: match a photo by its capture time and the aerial.
 
+### Farmland, and a lake to the horizon
+
+The owner, of Omberg's third: "you go along water to the left … on the right
+there is farm land behind [the] fence. Either farmed or with some stuff they
+grow", with seven photos. Omberg is the worked example; any club with
+`scenery` can have it.
+
+**Placing a field**, in order:
+
+1. OSM usually has it: `bake-scenery.mjs` counts "fields" for the club. Draw
+   the mosaic (`trace-kit/mosaic.py <club>`) with the club file's
+   `raw.scenery.fields` over it and note which field lies along which hole.
+   The way's id is in `<tmp>/golf3d-auto/scenery/<club>.osm`.
+2. Give it a crop in the recipe: `crops: { <way id>: 'wheat' }`. There are
+   `wheat`, `oats`, `beet` (low green rows) and `stubble` (cut, with round
+   bales), in `CROPS` in `js/scenery.js`. A field left out keeps the dry paint
+   and stays in play. Take the crop off the photo where it shows; beside each
+   other, two different ones read better than two the same.
+3. `node golf3d/tools/bake-scenery.mjs <club>`. It stops if a field covers a
+   tee or a green, and says if it covers fairway.
+4. `check-holes.mjs` on the holes beside it: **a field with a crop is out of
+   bounds** (`hole.outFields`, `physics.inField`), so a hole gets harder on
+   that side. A ball lying in wheat could not be seen or played.
+
+A crop is one sheet at the crop's own height, textured with drill rows and
+tramlines, and a ragged row of stalks round its edge, which is where a sheet
+would show. The wire fence and the white stakes follow the field's edge and
+stop where the next thing is another field. The stalks are two one-sided faces:
+a double-sided one turns its normal behind and draws black.
+
+**A lake off the ground** (`openWest`, in the recipe; the game's x grows to the
+west, and only that side is built). The bake leaves the border unfaded there
+and lays the lake to the ground's edge; the game draws one sheet to the horizon
+in place of the tiles, and `render-land.js` sinks the country, the bank and the
+hills under it. It reflects the sky only: the baked surroundings drew one
+spot's trees across kilometres of water. `turbines` in a recipe stands wind
+turbines beyond the ground, and `tileRoofs` gives every house red walls and
+tiles.
+
+Measured on Omberg 3 and 14 against the build before it: fewer draw calls
+(281 to 268, 180 to 169) and up to 8% more triangles.
+
 ### A club OSM has not mapped: trace it from the club's course guide
 
 Äppelgårdens GK (started v1.411.3, not baked yet) is the first. OSM has its
@@ -1082,8 +1124,12 @@ shore are `trace-kit/omberg/make-trace.py`, off the 2025-06-14 photo. Laser
 22c009 (2022-03-13).
 
 - Built against the card (yellow, metres): 313/321, 278/281, 370/371, 332/336, 155/156, 359/349, 327/333, 491/492, 120/121, 349/344, 159/159, 334/344, 121/121, 558/548, 140/144, 446/446, 399/406, 473/475.
-- Vättern is laid as level tiles along the west edge, some 15 m below 14's
-  green.
+- Vättern is open to the horizon on the west (`openWest`), some 15 m below
+  14's green, with bare rock along OSM's cliffs. The owner's photos (August,
+  2022 and 2026; people in them, so never in the repo) match 14's green, the
+  red clubhouse and the turbines north of 4.
+- Nine fields have crops. The one right of 3 is behind the out-of-bounds fence,
+  as the owner described; which crop grows where is a pick.
 - Tees cluster round the seventh green: 8, 16 and 18 start within 40 m of each
   other. The lengths settled which is which.
 - The green between 6 and 8, the one by the range and the three beside the
