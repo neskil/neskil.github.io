@@ -1019,6 +1019,31 @@
                     gSway > 0.01 && gSway < 0.0851, 'at most ' + (gSway * 1000).toFixed(0) + ' mm');
                 assert('the golfer stays a small mesh', AD.man.mesh.geometry.attributes.position.count < 20000,
                     AD.man.mesh.geometry.attributes.position.count + ' vertices');
+                /* The Pro Shop's outfits (balls.js → OUTFITS): everything a look
+                   asks for exists, and wearing one is new clothes on the same
+                   mesh, bones and program. */
+                var fBad = [], fMost = 0, fProgs = renderer.info.programs.length;
+                G3.OUTFITS.forEach(function (f) {
+                    var L = f.look, k;
+                    if (L.hat && G3.golfer.HATS.indexOf(L.hat) < 0) fBad.push(f.id + ' hat');
+                    (L.extras || []).forEach(function (e) { if (G3.golfer.EXTRAS.indexOf(e) < 0) fBad.push(f.id + ' ' + e); });
+                    for (k in L.print) if (G3.golfer.PRINTS.indexOf(L.print[k][0]) < 0) fBad.push(f.id + ' ' + k);
+                    for (k in L.ink) if (G3.golfer.INKS.indexOf(k) < 0) fBad.push(f.id + ' ' + k);
+                    G3.bag.setOutfit(f);
+                    AD.act = null; gFrame();
+                    renderer.render(R.state.scene, R.state.camera);
+                    var g = AD.man.mesh.geometry, p = g.attributes.position.array;
+                    if (AD.man.wearing !== f.id) fBad.push(f.id + ' not worn');
+                    for (k = 0; k < p.length; k++) if (!isFinite(p[k])) { fBad.push(f.id + ' has a hole'); break; }
+                    if (g.attributes.position.count > fMost) fMost = g.attributes.position.count;
+                    // The first is the one they came in: it is what the rest are counted against.
+                    if (f === G3.OUTFITS[0]) fProgs = renderer.info.programs.length;
+                });
+                assert('every outfit is cut from clothes there are, and stays a small mesh', !fBad.length && fMost < 20000,
+                    fMost + ' vertices at most ' + fBad.join(', '));
+                assert('changing outfit compiles nothing', renderer.info.programs.length === fProgs,
+                    fProgs + ' to ' + renderer.info.programs.length);
+                G3.bag.setOutfit(null);
                 G3.bag.setSelected('driver');
                 AD.act = null; AD.mode = 'rest'; AD.told.BAD = null;
                 var gDice = AD.dice;
@@ -2630,14 +2655,22 @@
                 var prevBladeQ = R.state.quality || 'auto';
                 var progsBeforeQ = (R.state.renderer.info.programs || []).length;
                 drainErrors();
-                R.setQuality('low');
-                var nBladeLow = gb ? gb.geometry.instanceCount : 0;
+                // Counted half way down the hole. The tee's own turf takes no
+                // blades (teeGrass), and Low's patch is smaller than the tee.
+                var bladesAt = function (q) {
+                    var bs = R.state.bladeState;
+                    if (!bs) return 0;
+                    bs.cx = (sh0.tee.x + sh0.cup.x) / 2;
+                    bs.cz = (sh0.tee.z + sh0.cup.z) / 2;
+                    R.setQuality(q);
+                    return gb.geometry.instanceCount;
+                };
+                var nBladeLow = bladesAt('low');
                 R.frame(0.016, wSveg, null);
-                R.setQuality('medium');
-                var nBladeMed = gb ? gb.geometry.instanceCount : 0;
-                R.setQuality('high');
-                var nBladeHigh = gb ? gb.geometry.instanceCount : 0;
+                var nBladeMed = bladesAt('medium');
+                var nBladeHigh = bladesAt('high');
                 R.setQuality(prevBladeQ);
+                R.frame(0.016, wSveg, null);
                 var bladeQErrs = drainErrors();
                 var progsAfterQ = (R.state.renderer.info.programs || []).length;
                 assert('Home Turf grass blade count scales monotonically across low/medium/high without recompiles',

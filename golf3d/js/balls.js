@@ -20,8 +20,10 @@ window.G3 = window.G3 || {};
         { id: 'glass',   name: 'Glass & Void' }
     ];
 
-    /* The economy: 456 stars in the game (378 on the twenty-one courses, 78
-       on the World Tour). The thirty-three balls cost 231, the sixteen club
+    /* The economy, as it was priced: 456 stars in the game (378 on the
+       twenty-one courses, 78 on the World Tour). The real courses have since
+       taken it well past that, which is what the ten outfits (51) are bought
+       with. The thirty-three balls cost 231, the sixteen club
        finishes 101, the eleven bags 52, the twelve hole-in celebrations 45
        and the nine trails 25, so 454 buys everything with two to spare. The
        celebrations, Plasma Globe, Thunderstrike, three finishes and then the
@@ -832,6 +834,93 @@ window.G3 = window.G3 || {};
         }
     ];
 
+    /* Outfits: the sixth shelf (the owner: "We should have differen outfits
+       for him in the pro shop!"), worn by the golfer on the real courses.
+       `look` is what golfer.js cuts them from: colours by name (`ink`), what
+       a cloth is made of (`stuff`: gloss, skin, nap), a `print` on the shirt,
+       trousers or sock (its name in golfer.PRINTS and two colours), `legs`
+       (long, shorts, plus, boots), `sleeve` (long), a `hat` and `extras`.
+       Kept in `save.balls` like everything else, equipped on `save.outfit`. */
+    var OUTFITS = [
+        {
+            id: 'fit-club', kind: 'outfit', name: 'Clubhouse Red', cost: 0, tier: 1, badge: 'Classic',
+            blurb: 'What they turned up in: a red shirt with a white band, navy trousers and a white cap with a red peak.',
+            look: {}, colors: ['#e8432e', '#3c4c72', '#ffffff']
+        },
+        {
+            id: 'fit-breton', kind: 'outfit', name: 'Harbour Stripe', cost: 1, tier: 1, badge: 'Seaside',
+            blurb: 'A navy and white striped jersey, cream trousers and a navy cap, for a links with a harbour at the end of it.',
+            look: { plain: true, buttons: [], print: { shirt: ['stripe', 0x24365f, 0x24365f] },
+                ink: { shirt: 0xf4f1e6, trim: 0x24365f, trousers: 0xe3d7bb, cap: 0x24365f, brim: 0x24365f, sole: 0xb98a55, strap: 0x24365f } },
+            colors: ['#f4f1e6', '#e3d7bb', '#24365f']
+        },
+        {
+            id: 'fit-holiday', kind: 'outfit', name: 'Out of Office', cost: 2, tier: 2, badge: 'Holiday',
+            blurb: 'A flowered shirt, sand shorts, white socks pulled up and a straw hat. Back on Monday.',
+            look: { plain: true, legs: 'shorts', hat: 'straw', print: { shirt: ['flower', 0xff7f6b, 0xffe08a] },
+                ink: { shirt: 0x15909a, trim: 0x15909a, button: 0xf4ead0, trousers: 0xd9c08e, cap: 0xe7cd8c, brim: 0xd6503e, shoe: 0xa9784a, sole: 0x5d3f26, lace: 0xf4ead0, strap: 0xd6503e } },
+            colors: ['#15909a', '#d9c08e', '#e7cd8c']
+        },
+        {
+            id: 'fit-rain', kind: 'outfit', name: 'Proper Rain', cost: 3, tier: 2, badge: 'Nordic',
+            blurb: "A yellow raincoat, a sou'wester down the neck and green boots. There is no bad weather, only bad scores.",
+            look: { plain: true, sleeve: 'long', legs: 'boots', hat: 'rain', buttons: [1.37, 1.27, 1.17, 1.07],
+                ink: { shirt: 0xf4bd22, trim: 0xdda211, button: 0x2b2f36, trousers: 0x2f3b4c, cap: 0xf4bd22, brim: 0xf0b51a, shoe: 0x2f6b45, sole: 0xe6dfc8, lace: 0x2f6b45 },
+                stuff: { shirt: [0.50, 0, 0.1], trim: [0.50, 0, 0.1], cap: [0.50, 0, 0.1], brim: [0.50, 0, 0.1], shoe: [0.60, 0, 0] } },
+            colors: ['#f4bd22', '#2f3b4c', '#2f6b45']
+        },
+        {
+            id: 'fit-plus', kind: 'outfit', name: 'Plus Fours', cost: 4, tier: 3, badge: 'Since 1920',
+            blurb: 'An argyle jumper, tweed plus fours, socks to match, a bow tie and a flat cap. Hickory not included.',
+            look: { plain: true, sleeve: 'long', legs: 'plus', hat: 'flat', buttons: [], extras: ['bow'],
+                print: { shirt: ['argyle', 0x7d2f35, 0xf0e4c6], trousers: ['tweed', 0x57462f, 0xb5713a], sock: ['argyle', 0x7d2f35, 0xf0e4c6] },
+                ink: { shirt: 0x2f5a47, trim: 0x25483a, trousers: 0x9b835c, sock: 0x2f5a47, cap: 0x8a7350, brim: 0x755f40, extra: 0x7d2f35, shoe: 0x6b3f22, sole: 0x3a2415, lace: 0xf0e4c6 } },
+            colors: ['#2f5a47', '#9b835c', '#8a7350']
+        },
+        {
+            id: 'fit-tomte', kind: 'outfit', name: 'Tomte', cost: 5, tier: 3, badge: 'Winter',
+            blurb: 'A Nordic jumper somebody knitted, thick grey breeches, red socks and a pointed red hat. Will play for porridge.',
+            look: { plain: true, sleeve: 'long', legs: 'plus', hat: 'tomte', buttons: [],
+                print: { shirt: ['nordic', 0xf3ecdc, 0xb3262b] },
+                ink: { shirt: 0x39455c, trim: 0xb3262b, trousers: 0x74757a, sock: 0xb3262b, cap: 0xc0282c, brim: 0xf3ecdc, shoe: 0x4a3222, sole: 0x2a1c13, lace: 0xf3ecdc } },
+            colors: ['#39455c', '#74757a', '#c0282c']
+        },
+        {
+            id: 'fit-loud', kind: 'outfit', name: 'Loud Trousers', cost: 6, tier: 4, badge: 'Bold',
+            blurb: 'Pink shirt, lime visor, and tartan trousers you can hear from the next fairway.',
+            look: { plain: true, hat: 'visor', print: { trousers: ['tartan', 0xff5fa2, 0xfff27a] },
+                ink: { shirt: 0xff86b4, trim: 0xfff4f8, trousers: 0x1f9e8f, cap: 0xb8e04a, brim: 0xb8e04a, sole: 0xff5fa2, lace: 0xff5fa2, strap: 0xb8e04a } },
+            colors: ['#ff86b4', '#1f9e8f', '#b8e04a']
+        },
+        {
+            id: 'fit-viking', kind: 'outfit', name: 'Viking', cost: 8, tier: 4, badge: 'Raider',
+            blurb: 'Ring mail, a wolf round the shoulders and the helmet no Viking ever wore. Golf, but as a raid.',
+            look: { plain: true, sleeve: 'long', legs: 'boots', hat: 'horns', buttons: [], extras: ['fur', 'belt'],
+                print: { shirt: ['mail', 0xc3cad2, 0x5c646e] },
+                ink: { shirt: 0x59616b, trim: 0x5b3d25, trousers: 0x6d5136, cap: 0x9aa3ad, brim: 0xb98d3c, extra: 0xd9c9a8, jewel: 0xb98d3c, shoe: 0x4b3220, sole: 0x2c1d12, lace: 0x8a6a48, glove: 0x5b3d25 },
+                stuff: { shirt: [0.62, 0, 0], cap: [0.75, 0, 0], brim: [0.70, 0, 0], jewel: [0.70, 0, 0] } },
+            colors: ['#8b939c', '#6d5136', '#9aa3ad']
+        },
+        {
+            id: 'fit-gala', kind: 'outfit', name: 'Black Tie', cost: 10, tier: 5, badge: 'Under Par', lock: 'under',
+            blurb: 'Dinner jacket, bow tie, top hat and shoes you can see the flag in. Dress for the score you want.',
+            look: { plain: true, sleeve: 'long', hat: 'top', buttons: [1.36, 1.29, 1.22], extras: ['bow'],
+                print: { shirt: ['jacket', 0xf6f4ee, 0x2b2c33] },
+                ink: { shirt: 0x17181d, trim: 0xf6f4ee, button: 0xc9a352, trousers: 0x17181d, cap: 0x17181d, brim: 0x7d1f2c, extra: 0x0d0d11, shoe: 0x101014, sole: 0x24242a, lace: 0x24242a },
+                stuff: { cap: [0.38, 0, 0.5], brim: [0.4, 0, 0.3], extra: [0.4, 0, 0.3], shoe: [0.95, 0, 0], button: [0.8, 0, 0] } },
+            colors: ['#17181d', '#17181d', '#f6f4ee']
+        },
+        {
+            id: 'fit-king', kind: 'outfit', name: 'Course Record', cost: 12, tier: 5, badge: 'Perfect Card', lock: 'perfect',
+            blurb: 'A gold crown, a purple cape with ermine and white breeches, for whoever owns the place now.',
+            look: { plain: true, sleeve: 'long', legs: 'plus', hat: 'crown', buttons: [1.36, 1.29, 1.22, 1.15], extras: ['cape', 'fur', 'belt'],
+                print: { shirt: ['jacket', 0xf3ead2, 0xd0a23a] },
+                ink: { shirt: 0x5a2a86, trim: 0xd0a23a, button: 0xd0a23a, trousers: 0xf3ead2, sock: 0xfaf7ee, cap: 0xf6c544, brim: 0xf6c544, jewel: 0xc02038, belt: 0xd0a23a, extra: 0xf7f3ea, cape: 0x5a2a86, shoe: 0x5a2a86, sole: 0xd0a23a, lace: 0xd0a23a },
+                stuff: { cap: [0.80, 0, 0], jewel: [0.9, 0, 0], trim: [0.5, 0, 0], button: [0.7, 0, 0], shoe: [0.7, 0, 0], shirt: [0.2, 0, 1], cape: [0.2, 0, 1] } },
+            colors: ['#5a2a86', '#f3ead2', '#e0b040']
+        }
+    ];
+
     var BY_ID = {};
     for (var i = 0; i < BALLS.length; i++) BY_ID[BALLS[i].id] = BALLS[i];
 
@@ -863,6 +952,12 @@ window.G3 = window.G3 || {};
         return (id && TRAIL_BY_ID[id]) ? TRAIL_BY_ID[id] : TRAILS[0];
     }
 
+    var FIT_BY_ID = {};
+    for (i = 0; i < OUTFITS.length; i++) FIT_BY_ID[OUTFITS[i].id] = OUTFITS[i];
+    function outfitById(id) {
+        return (id && FIT_BY_ID[id]) ? FIT_BY_ID[id] : OUTFITS[0];
+    }
+
     G3.BALL_CATEGORIES = CATEGORIES;
     G3.BALLS = BALLS;
     G3.ballById = ballById;
@@ -875,7 +970,9 @@ window.G3 = window.G3 || {};
     G3.bagSkinById = bagSkinById;
     G3.TRAILS = TRAILS;
     G3.trailById = trailById;
-    G3.SHOP_ITEMS = BALLS.concat(CLUB_FINISHES, CELEBRATIONS, BAG_SKINS, TRAILS);
+    G3.OUTFITS = OUTFITS;
+    G3.outfitById = outfitById;
+    G3.SHOP_ITEMS = BALLS.concat(CLUB_FINISHES, CELEBRATIONS, BAG_SKINS, TRAILS, OUTFITS);
     G3.SHOP_LOCKS = LOCKS;
     G3.SHOP_TIERS = TIERS;
     G3.SHOP_TIER_SKIP = TIER_SKIP;

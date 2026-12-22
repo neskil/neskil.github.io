@@ -5478,7 +5478,7 @@
         AD.slot = new THREE.Group();
         AD.root.add(AD.sh);
         AD.sh.add(AD.slot);
-        AD.man = G3.golfer.build();
+        AD.man = G3.golfer.build(_outfit);
         AD.root.add(AD.man.root);
         _held.pos = v3(0, 0, 0); _held.quat = new THREE.Quaternion();
         _stance = { turn: 0, putt: false, grip: v3(0, 0, 0), shaft: null, axis: null, eye: v3(0, 0, 0),
@@ -5758,6 +5758,13 @@
         if (B.bagMats) paintBag(B.bagMats, _skin);
     }
 
+    /* The Pro Shop's outfit (balls.js → OUTFITS), on the golfer at the ball. */
+    var _outfit = null;
+    function setOutfit(fit) {
+        _outfit = fit || null;
+        if (AD.man) G3.golfer.dress(AD.man, _outfit);
+    }
+
     /* ── the shop's showcase ────────────────────────────────────────────
 
        The real club and the real bag, built for the Pro Shop's preview
@@ -5830,6 +5837,23 @@
         };
     }
 
+    /* The golfer, for the Outfits shelf: another of the same person, facing
+       +z, holding their glove on the hand the player's own golfer does. */
+    function showGolfer(fit) {
+        var man = G3.golfer.build(fit), holder = new THREE.Group();
+        man.root.rotation.y = Math.PI;
+        man.mesh.castShadow = false;
+        holder.add(man.root);
+        return {
+            group: holder,
+            wear: function (f) { G3.golfer.dress(man, f); },
+            tick: function (dt) {
+                man.root.scale.x = lefty ? 1 : -1;
+                G3.golfer.idle(man, dt);
+            }
+        };
+    }
+
     /* Materials only. The geometry may be the file's shared cache (a
        driver's shell is built once and worn by every driver), and the
        textures certainly are; disposing either would pull them out from
@@ -5843,8 +5867,10 @@
 
     G3.bag = {
         setSkin: setSkin,
+        setOutfit: setOutfit,
         showClub: showClub,
         showBag: showBag,
+        showGolfer: showGolfer,
         studioEnv: studioEnv,
         PRINTS: Object.keys(PRINTS),
         setFinish: setFinish,

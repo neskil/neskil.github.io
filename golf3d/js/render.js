@@ -8123,7 +8123,7 @@
             }
             return env;
         }
-        var clubs = {}, bagShow = null, subject = 'ball', clubId = 'iron', finish = null, skin = null;
+        var clubs = {}, bagShow = null, subject = 'ball', clubId = 'iron', finish = null, skin = null, person = null, outfit = null;
         var fit = { r: 0.1, y: 0.05, k: 2.6 };
         function showSubject(kind) {
             subject = kind;
@@ -8168,9 +8168,19 @@
             mat.position.y = -0.0005;
             return true;
         }
+        function framePerson() {
+            if (!person && G3.bag && G3.bag.showGolfer) person = G3.bag.showGolfer(outfit);
+            if (!person) return false;
+            person.wear(outfit);
+            person.tick(0);
+            mount(person.group);
+            // By eye, hats and all: a skinned mesh's box is the pose it was modelled in.
+            fit = { r: 1.03, y: 1.01, k: 3.5, pitch: 0.05, drop: 0, tall: true };
+            return true;
+        }
         // The camera on the subject, at `k` of its bounding radius, tipped down by `pitch`.
         function aimGear(aspect) {
-            var d = fit.r * fit.k / Math.max(0.75, Math.min(1, aspect));
+            var d = fit.r * fit.k / (fit.tall ? 1 : Math.max(0.75, Math.min(1, aspect)));
             // `drop` looks a little below the middle, so the club stands clear of the picker under it.
             var ly = fit.y - (fit.drop || 0) * fit.r;
             cam.position.set(0, ly + Math.sin(fit.pitch) * d, Math.cos(fit.pitch) * d);
@@ -8215,6 +8225,16 @@
                 cam.updateProjectionMatrix();
                 return true;
             },
+            /* An outfit (balls.js → OUTFITS), on the golfer. */
+            setOutfit: function (f) {
+                outfit = f || null;
+                if (subject !== 'golfer') { gearY = 0.35; gearX = 0; }
+                if (!framePerson()) return false;
+                showSubject('golfer');
+                aimGear(cam.aspect);
+                cam.updateProjectionMatrix();
+                return true;
+            },
             get subject() { return subject; },
             get clubId() { return clubId; },
             rotate: function (dx, dy) {
@@ -8245,6 +8265,7 @@
                     spin.rotation.set(0, gearY, 0);
                     gear.rotation.x = gearX;
                     if (subject === 'club' && clubs[clubId]) clubs[clubId].tick(dt);
+                    if (subject === 'golfer') person.tick(dt);
                     gl.render(sc, cam);
                     return;
                 }
@@ -8266,26 +8287,30 @@
                 var n = out.width, m = out.height;
                 var club = G3.CLUB_FINISHES && G3.CLUB_FINISHES.filter(function (f) { return f.id === id; })[0];
                 var bag = !club && G3.BAG_SKINS && G3.BAG_SKINS.filter(function (f) { return f.id === id; })[0];
+                var worn = !club && !bag && G3.OUTFITS && G3.OUTFITS.filter(function (f) { return f.id === id; })[0];
                 gl.setPixelRatio(1);
                 gl.setSize(n, m, false);
                 var asp = cam.aspect;
-                if (club || bag) {
-                    var was = { subject: subject, finish: finish, skin: skin, clubId: clubId };
+                if (club || bag || worn) {
+                    var was = { subject: subject, outfit: outfit, finish: finish, skin: skin, clubId: clubId };
                     if (club) { finish = club; clubId = 'iron'; if (!frameClub()) return false; showSubject('club'); }
+                    else if (worn) { outfit = worn; if (!framePerson()) return false; showSubject('golfer'); person.tick(0.016); }
                     else { skin = bag; if (!frameBag()) return false; showSubject('bag'); }
                     cam.aspect = n / m;
                     var k0 = fit.k;
                     fit.k *= club ? 0.92 : 0.95;
+                    // A card is too small for a whole person: hat to knees.
+                    if (worn) { fit.y = 1.36; fit.r = 0.76; }
                     aimGear(cam.aspect);
                     cam.updateProjectionMatrix();
-                    spin.rotation.set(0, club ? -1.05 : 0.35, 0);
+                    spin.rotation.set(0, club ? -1.05 : worn ? 0.45 : 0.35, 0);
                     gear.rotation.x = 0;
                     if (club && clubs.iron) clubs.iron.tick(0.4);
                     gl.render(sc, cam);
                     fit.k = k0;
                     ctx.clearRect(0, 0, n, m);
                     ctx.drawImage(canvas, 0, 0, n, m);
-                    finish = was.finish; skin = was.skin; clubId = was.clubId;
+                    finish = was.finish; skin = was.skin; outfit = was.outfit; clubId = was.clubId;
                     showSubject(was.subject);
                     cam.aspect = asp;
                     return true;

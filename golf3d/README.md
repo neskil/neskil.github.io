@@ -496,6 +496,9 @@ On Home Turf somebody holds the club (`js/golfer.js`; the owner: "can you add a
 human so the golf club isn't that lonely", then "only enable the human for real
 golf course type"). `bag.js` asks `hasGolfer(hole)` (`AD.manned`, switch
 `CONFIG.GOLFER`); every other course keeps the club alone and the swing above.
+The player has the same switch, **Golfer** in ☰ → Settings & help (`toggleGolfer`,
+game.js, kept as `GOLFER_KEY`): off, a real course is the club alone too, with
+the old starting zoom, the wide victory lap and no moods.
 
 **Who they are.** The first one (v1.435.3) was a small cartoon and went: "Dont
 like the player. Either you do abstract or realistic." Of two mock-ups, a real
@@ -9534,16 +9537,30 @@ the draw, stored as the ones excluded so that an empty value is every kind and
 a new group of courses arrives ticked rather than hidden. All these writes are wrapped — a browser with storage
 disabled should cost you your records, not your round.
 
-## The Pro Shop: balls, club finishes, bags, celebrations, trails and what they cost
+## The Pro Shop: balls, club finishes, bags, outfits, celebrations, trails and what they cost
 
-Five shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
+Six shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
 finished round's card). `js/balls.js` is the catalog — `BALLS`,
-`CLUB_FINISHES`, `BAG_SKINS`, `CELEBRATIONS`, `TRAILS`, `TIERS` and `LOCKS` —
+`CLUB_FINISHES`, `BAG_SKINS`, `CELEBRATIONS`, `TRAILS`, `OUTFITS`, `TIERS` and `LOCKS` —
 and `js/scoring.js` owns the rules: `availableStars` is stars earned minus
 stars spent, every purchase lives in `save.balls`, and what is worn is one
-slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`; `slotOf`).
+slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`).
 
-- **The economy.** 456 stars exist (378 on the courses, 78 on the World Tour).
+- **Outfits** (the owner: "We should have differen outfits for him in the pro
+  shop!"). What the golfer on the real courses wears, on `save.outfit`;
+  Clubhouse Red is free and is what they always wore. An item's `look`
+  (`balls.js → OUTFITS`) is data: colours by name (`ink`), what a cloth is made
+  of (`stuff`), a cut of `legs` and `sleeve`, a `hat`, `extras`, and a `print`.
+  `golfer.js → shapes(look)` cuts the clothes on the same bones, and `dress`
+  swaps them in. The prints (argyle, tartan, mail…) are branches of one
+  fragment function, `PRINT_FS`, picked by a uniform, so changing clothes
+  compiles nothing. Adding one is an entry in `OUTFITS`, with a new `HATS`,
+  `EXTRAS` or `PRINTS` entry only if it needs one. Keep it under 20,000
+  vertices, look at it mid-swing, and keep a hat above the brows: the eyes are
+  the character.
+- **The economy.** The real courses have since taken the stars well past what
+  everything costs (`tests.html` checks the sum); the outfits' 51 came after
+  that. What follows is how the rest was priced: 456 stars existed (378 on the courses, 78 on the World Tour).
   Balls cost 231, club finishes 101, bags 52, celebrations 45 and trails 25,
   so a completionist can own everything with two to spare. `tests.html` holds
   the sum under the cap; add an item and re-price rather than loosen it (the
@@ -9567,7 +9584,7 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`; `slotOf`).
   three a tier; on the small shelves the first tier or two are open from the
   start, and every shelf's Legend tier is shut on a fresh save. Each shelf's
   catalog runs in tier order and rising price, and the top of one tier never
-  costs more than the bottom of the next (`tests.html` checks all five
+  costs more than the bottom of the next (`tests.html` checks all six
   shelves). Owning an item is never undone, so a save from before the tiers
   keeps everything it bought, and dev unlocks count as owned. The shop shows
   the ladder as a strip of five plates over the shelf (owned / total, a lock
