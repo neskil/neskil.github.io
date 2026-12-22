@@ -4290,7 +4290,6 @@
         B.rig.add(body.group);
         B.rig.add(buildEyes());
         B.pickables.push(body.hit);
-        B.bodyHit = body.hit;
         B.mono = body.mono;
 
         /* The clubs live in a rig of their own so that opening the bag can
@@ -4771,8 +4770,8 @@
            on the screen as the bag. Meshes only — the rig also carries a
            sprite, a quad turned to the camera whose box says nothing about
            where the bag is. The invisible hit boxes count, on purpose: they
-           reach a little past the drawn bag, and a press on one is a press
-           on the bag, so that is the edge anything else should stay clear of. */
+           reach a little past the drawn bag, which is the room anything else
+           should leave it. A tap is judged tighter (`onShutBag`). */
         [B.rig, B.clubRig].forEach(function (rig) {
             rig.updateMatrixWorld(true);
             _inv.copy(rig.matrixWorld).invert();
@@ -5539,44 +5538,53 @@
             if (best) return best;
         }
 
+        if (!B.expanded) return onShutBag(nx, ny, camera) ? 'bag' : null;
         B.ndc.set(nx, ny);
         B.ray.setFromCamera(B.ndc, camera);
-        var hits = B.ray.intersectObjects(B.pickables, false);
-        if (hits.length) return 'bag';
-        return !B.expanded && inBagBox(nx, ny, camera) ? 'bag' : null;
+        return B.ray.intersectObjects(B.pickables, false).length ? 'bag' : null;
     }
 
-    /* The shut bag, as a finger sees it: the rectangle round the bag and the
-       heads standing in it, with a margin, rather than the meshes themselves.
+    /* The shut bag, as a finger sees it: the box each drawn part covers on the
+       screen, with a few pixels round it.
 
-       A ray only answers on leather or steel, and what shows of the bag on a
-       phone is a cuff along the bottom edge with four thin shafts above it —
-       so a thumb that came down between two shafts, or just over the cuff,
-       went to the course instead. On an iPhone it was worse again: Safari
-       keeps a band along the bottom of the screen for its own toolbar, which
-       is exactly where the cuff is. The box gives the heads' whole row and a
-       margin round it, so the bag answers wherever it looks like it should. */
-    var _box = null, _corner = null;
-    var BOX_PAD = { x: 0.07, y: 0.05 };    // in NDC: ~14 px on a 393 px phone
-    function inBagBox(nx, ny, camera) {
-        if (!B.bodyHit || (B.rig && !B.rig.visible)) return false;
-        if (!_box) { _box = new THREE.Box3(); _corner = new THREE.Vector3(); }
-        _box.makeEmpty();
-        _box.expandByObject(B.bodyHit);
-        live().forEach(function (c) { if (c.hit) _box.expandByObject(c.hit); });
-        if (_box.isEmpty()) return false;
-        var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-        for (var i = 0; i < 8; i++) {
-            _corner.set(i & 1 ? _box.max.x : _box.min.x,
-                        i & 2 ? _box.max.y : _box.min.y,
-                        i & 4 ? _box.max.z : _box.min.z).project(camera);
-            if (_corner.x < x0) x0 = _corner.x;
-            if (_corner.x > x1) x1 = _corner.x;
-            if (_corner.y < y0) y0 = _corner.y;
-            if (_corner.y > y1) y1 = _corner.y;
+       A ray only answers on leather or steel, and a thumb that came down
+       between two of the shafts went to the course instead, so the parts are
+       boxes and not meshes. It used to be one box round the lot, invisible hit
+       boxes included, with a margin on top: on a phone it reached twice as far
+       across the course as the bag did, and a drag to aim opened the picker
+       (the owner, 2026-12-22: "a bit aggressive make it smaller"). So only
+       what is drawn counts here, part by part. The bottom needs no margin: the
+       bag runs off the foot of the screen. */
+    var TAP_PAD = 0.024;    // of half the screen's height: ~10 px on a phone
+    var _tapM = null, _tapV = null;
+    function onShutBag(nx, ny, camera) {
+        if (!B.rig || !B.rig.visible) return false;
+        if (!_tapM) { _tapM = new THREE.Matrix4(); _tapV = new THREE.Vector3(); }
+        var padX = TAP_PAD / (camera.aspect || 1), found = false;
+        // The bag is round, and the corners of a round thing's box are air.
+        var k = 0.74;
+        function part(o) {
+            if (found || !o.isMesh || !o.geometry || o.userData.bag || o.userData.clubId) return;
+            if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+            var g = o.geometry.boundingBox;
+            if (!isFinite(g.min.x + g.min.y + g.min.z + g.max.x + g.max.y + g.max.z)) return;
+            _tapM.multiplyMatrices(camera.matrixWorldInverse, o.matrixWorld);
+            var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+            for (var i = 0; i < 8; i++) {
+                _tapV.set((g.max.x + g.min.x + (i & 1 ? k : -k) * (g.max.x - g.min.x)) / 2,
+                          i & 2 ? g.max.y : g.min.y,
+                          (g.max.z + g.min.z + (i & 4 ? k : -k) * (g.max.z - g.min.z)) / 2).applyMatrix4(_tapM);
+                if (_tapV.z > -0.01) continue;
+                _tapV.applyMatrix4(camera.projectionMatrix);
+                x0 = Math.min(x0, _tapV.x); x1 = Math.max(x1, _tapV.x);
+                y0 = Math.min(y0, _tapV.y); y1 = Math.max(y1, _tapV.y);
+            }
+            found = nx >= x0 - padX && nx <= x1 + padX && ny >= y0 - TAP_PAD && ny <= y1 + TAP_PAD;
         }
-        return nx >= x0 - BOX_PAD.x && nx <= x1 + BOX_PAD.x &&
-               ny >= y0 - BOX_PAD.y && ny <= y1 + BOX_PAD.y;
+        B.rig.traverseVisible(part);
+        k = 1;
+        if (!found) B.clubRig.traverseVisible(part);
+        return found;
     }
 
     /* The four things that can give the bag something to do again. Anything
@@ -5680,7 +5688,7 @@
         // What the golfer is up to (`actUpdate`): the act, the shot they have yet
         // to answer, the cheer for a ball holed, the last act out of each list,
         // and the hole they last struck one on.
-        act: null, owed: null, cheer: null, told: { BAD: null, GOOD: null, IDLE: null, HERE: null }, came: { hole: null, at: v3(0, 0, 0) }, struck: null,
+        act: null, owed: null, cheer: null, told: { BAD: null, GOOD: null, IDLE: null, HERE: null }, came: { hole: null, at: v3(0, 0, 0) }, struck: null, stood: null,
         dice: Math.random,
         idle: 0, seen: 0, hole: null
     };
@@ -5701,6 +5709,9 @@
                 CHEER: { ace: { champagne: 60, wheel: 15, slide: 15, flip: 10 }, great: { flip: 1, wheel: 1, slide: 1 }, good: { dance: 1, guitar: 1, disco: 1 },
                          long: { pump: 1 }, par: { salute: 1 }, over: { shrug: 1 }, bad: { slump: 2, facepalm: 1 } },
                 IDLE: { hello: 30, twirl: 30, wiggle: 25, dizzy: 8, topple: 7 },
+                // As far as they go to the next ball on foot, metres (from further off they
+                // would start behind the camera), and backwards; and how often it is backwards.
+                WALK: 4, MOON: 3, MOONS: 0.3,
                 AFTER: 0.45, EVERY: 13, SETTLED: 2.5, IN: 0.25, OUT: 0.45, CUT: 0.10 };
     // Asked for less movement, they are simply there.
     var STILL = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -5823,6 +5834,7 @@
            where the ball is drawn: a range mat lifts the picture of it. */
         var under = ground ? ground(AD.root.position.x, AD.root.position.z, y0) : null;
         if (under === null) under = y0;
+        _level.under = under;
         AD.root.updateMatrixWorld(true);
         for (var i = 0; ground && i < 2; i++) {
             _foot.set(made.pivot.x + (i ? -1 : 1) * G3.golfer.STANCE * S, 0, made.pivot.z + G3.golfer.FEET * S);
@@ -5874,6 +5886,8 @@
             if ((AD.t > 0.7 && (show || !stage || !AD.manned)) ||
                 (AD.manned && AD.t > 0.3 && _cam.x > -NEAR_MAN * LIFE)) {
                 AD.mode = 'rest'; AD.away = 1; AD.want = AD.planeWant = AD.plane = 0;
+                // Straight on to the next one, if it is waiting: they may only have to walk.
+                if (AD.manned && show) { AD.away = AD.now = AD.gone = 0; AD.seen = 0; }
             }
         } else {
             if (AD.away) {
@@ -5888,8 +5902,6 @@
         var on = !!B.selected && !AD.away && (!!stage || !AD.manned) && (AD.mode === 'through' || !!show);
         AD.root.visible = on;
         if (!on) { AD.seen = 0; AD.act = null; return; }
-        if (!AD.seen && AD.manned) arriving(ball, hole);
-        AD.seen += dt;
         // The club that struck the ball stays in hand till the ball stops.
         var made = addressTake(AD.manned && AD.mode === 'through' && AD.id ? AD.id : B.selected);
         if (!made) { AD.root.visible = false; return; }
@@ -5904,6 +5916,8 @@
             if (AD.manned) footing(made, ground);
             else AD.back = backMax(camera);
         }
+        if (!AD.seen && AD.manned) arriving(ball, hole);
+        AD.seen += dt;
         if (!AD.manned) {
             AD.sh.quaternion.setFromAxisAngle(made.axis, AD.now < 0 ? AD.now * AD.back : AD.now * SWING_FINISH);
             return;
@@ -5949,14 +5963,15 @@
         AD.sh.scale.setScalar(Math.max(0.001, AD.man.wield));
     }
 
-    // The ground at a point of the golfer's frame, in it: where a thrown club lands.
-    var _level = { ground: null, at: new THREE.Vector3() }, _air = null;
+    // The ground at a point of the golfer's frame, in it, against the ground under the
+    // ball as in `footing`: where a thrown club lands, and what they walk on.
+    var _level = { ground: null, under: 0, at: new THREE.Vector3() }, _air = null;
     function levelAt(x, z) {
         var S = LIFE, v = _level.at.set(x * S, 0, z * S);
         if (!_level.ground) return 0;
         AD.root.localToWorld(v);
         var y = _level.ground(v.x, v.z, AD.root.position.y);
-        return y === null ? 0 : (y - AD.root.position.y) / (Math.abs(AD.root.scale.x) * S);
+        return y === null ? 0 : (y - _level.under) / (Math.abs(AD.root.scale.x) * S);
     }
 
     function drawn(how) {
@@ -5975,7 +5990,16 @@
         if (AD.mode !== 'rest' || (c.hole === hole && c.at.distanceToSquared(ball) < 0.01)) return;
         c.hole = hole; c.at.copy(ball);
         AD.man.tread = null;
-        if (!STILL) startAct(drawn('HERE'), 1);
+        if (STILL) return;
+        // Where they stood for the last one, if they need only walk from there.
+        var s = AD.stood, k = Math.abs(AD.root.scale.x) * LIFE, far = s && s.hole === hole ? s.at.distanceTo(AD.root.position) / k : Infinity;
+        if (far < 0.10) return;
+        if (far > ACT.WALK) { startAct(drawn('HERE'), 1); return; }
+        startAct(far < ACT.MOON && far > 0.8 && AD.dice() < ACT.MOONS ? 'moonwalk' : 'walk', 1);
+        AD.root.updateMatrix();
+        AD.act.from = new THREE.Matrix4().copy(AD.root.matrix).invert().multiply(s.from);
+        for (var i = 12; i < 15; i++) AD.act.from.elements[i] /= LIFE;
+        AD.act.dur = G3.golfer.ACTS[AD.act.name].takes(far);
     }
     function actUpdate(dt) {
         var a = AD.act;
@@ -5993,7 +6017,7 @@
         }
         a.t += dt;
         if (AD.mode !== 'rest') a.w -= dt / ACT.CUT;
-        else if (a.t < G3.golfer.ACTS[a.name].dur) a.w = Math.min(1, a.w + dt / ACT.IN);
+        else if (a.t < (a.dur || G3.golfer.ACTS[a.name].dur)) a.w = Math.min(1, a.w + dt / ACT.IN);
         else a.w -= dt / ACT.OUT;
         if (a.w <= 0) AD.act = null;
     }
@@ -6056,6 +6080,8 @@
             AD.act = AD.owed = null;
             AD.struck = AD.hole;
             AD.came.hole = null;
+            AD.root.updateMatrix();
+            AD.stood = { hole: AD.hole, at: AD.root.position.clone(), from: AD.root.matrix.clone() };
         },
         // Through the air and not the ball, which is still there: they answer for it at once.
         whiff: function (frac) {

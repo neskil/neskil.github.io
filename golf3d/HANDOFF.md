@@ -204,13 +204,8 @@ recipe). The released-hole lines:
   nothing asked. With The Nave and The Iron River, the model: a hole whose
   shape is the world's own things.
 - **The Nave** (`nave`, keep, fun 5, `edges`: "cool and unique, but a little
-  weird clipping on the camera sometimes"): not found or fixed. The kelp
-  cathedral's columns stand close round the hole, and the follow seat has no
-  test against the world's own meshes (only the hole's ground, `sightLift`),
-  so it can sit inside a column or a frond. The plate already drops world
-  geometry nearer than `pushNear`; a seat that pulls in towards the ball when
-  the world's depth at the screen's middle is nearer than the ball would be
-  the fix. Ask for a screenshot of where it happens.
+  weird clipping on the camera sometimes"): fixed v1.473.0
+  (`render-camera.js → worldSeat`, `place.open`).
 - **The Forge** (`forge`, keep, fun 4, difficulty 5, eight on the par three
   and a give-up: "The bounce pad is too small and hard to hit … the scale of
   the map is a bit off. [The world] should be smaller"): the pad 0.4 → 0.75

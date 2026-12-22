@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.473.0';
+G3.VERSION = '1.473.4';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1844,14 +1844,14 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    opening in degrees, RISE how gently it climbs over a bank.
    WATCH is a shot from inside FROM metres of the flag, followed gently:
    VIEW smooths the turn of the head, GO is how much of the way to where the
-   ball stops the eye goes along meanwhile, EARLY how long before the ball
-   has stopped it starts round to the next address, WALK how long the
+   ball stops the eye goes along while it flies, EARLY how long before the
+   landing it starts round to the next address, WALK how long the
    way round to the next address then takes for no turn and for a half turn,
    and IN the share of that spent coming in to the ball. */
 G3.CONFIG.LONG_CAM.DIRECTOR = { CALM: 1, MOVE: 0.3, VIEW: 0.42, PUTT_MOVE: 0.12, BACK: 0.5, PUTT_BACK: 0.25, FAR: 14, TILT: [0.14, 0.28], BEND: 0.7,
     CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [1.1, 2.8], PUTT_TURN: [1, 2.2], WALK: 2.2, SETTLE: 0.5, PASS: 0.3, FRAME: 0.7,
     PASSES: 8, WIDE: 4, RISE: 0.6,
-    WATCH: { FROM: 50, VIEW: 0.3, GO: 0.4, EARLY: 0.4, WALK: [1.3, 2.4], IN: 0.8 } };
+    WATCH: { FROM: 50, VIEW: 0.3, GO: 0.55, EARLY: 0.3, WALK: [1.2, 2.3], IN: 0.8 } };
 /* The Default flight camera (render.js → flightCam). Pairs are [driver, lob
    wedge], read off the launch angle between ANGLE[0] and ANGLE[1] radians.
    W the eye's spring; FF how much of the seat's speed it is told, from the

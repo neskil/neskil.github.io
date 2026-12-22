@@ -273,6 +273,8 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'world-nave:0': ['1.473.0', '2026-12-22T18:17Z', 'The camera looks down the hole from the tee, and the kelp in front of it is cleared.'],
+        'world-abyss:0': ['1.473.0', '2026-12-22T18:17Z', 'It stands on the seabed now, so it no longer slides over the world as the camera moves.'],
         'halfmoon:0': ['1.370.0', '2026-12-08T13:57Z', 'The cup is up on the moon, on a landing the ball is fed back down to.'],
         'halfmoon:1': ['1.362.1', '2026-12-08T04:03Z', 'A brick divider: a way in, a way out, and the cup where they meet.'],
         'halfmoon:2': ['1.381.0', '2026-12-08T20:02Z', 'The bank climbs twice as high round the far half.'],
@@ -318,7 +320,7 @@
         'world-pyramid:0': ['1.383.0', '2026-12-08T20:33Z', 'The flag is at the back of the cap with nothing behind it.'],
         'world-popup:0': ['1.384.0', '2026-12-08T21:03Z', 'Turned round, with the green among the paper scrolls.'],
         'world-ironriver:0': ['1.385.1', '2026-12-08T21:46Z', 'The glass by the cup is solid now.'],
-        'world-maelstrom:0': ['1.386.0', '2026-12-08T21:55Z', 'An open rail behind the flag: firm is flung off.'],
+        'world-maelstrom:0': ['1.473.0', '2026-12-22T18:17Z', 'The deck stands in the whirlpool now, so it no longer slides as the camera moves. The rail behind the flag is open.'],
         'world-attic:0': ['1.386.1', '2026-12-08T22:00Z', 'The dominoes fall when you land on the green.'],
         'world-glowwood:0': ['1.351.0', '2026-12-07T03:27Z', 'Rebuilt, up the Mother-Tree’s roots, and no painted fairway.'],
         'world-railway:0': ['1.387.0', '2026-12-08T22:26Z', 'The bollards guard the straight line, and the back board is gone.'],

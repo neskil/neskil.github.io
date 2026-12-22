@@ -1155,6 +1155,7 @@
                 var gCame = {}, gAgain = 0, gLate = 0, aProgs = renderer.info.programs.length;
                 AD.want = AD.now = 0;
                 AD.dice = function () { return (fi * 0.377) % 1; };
+                AD.stood = null;
                 for (fi = 0; fi < 24; fi++) {
                     AD.act = AD.owed = null; AD.mode = 'rest'; AD.want = AD.now = 0; AD.seen = 0; AD.came.hole = null;
                     gFrame();
@@ -1172,6 +1173,40 @@
                 assert('the golfer comes to a new ball one of six ways, and only to a new ball', Object.keys(gCame).length === 6 && !gCame['null'] && !gAgain,
                     Object.keys(gCame).join(', ') + '; again ' + gAgain);
                 assert('and a swing does not wait for them to get there', !gLate, gLate + ' of 24 still on their way');
+                /* "Don't need to teleport on green if you just do a small put.
+                   Then you can moonwalk or just walk normally." From where they
+                   stood, on their feet, to where they always stand. */
+                var gOn = {}, gFrom = 0, gTo = 0, gMid = 0, gWait = 0, gHip = function () {
+                    AD.root.updateMatrixWorld(true);
+                    return new THREE.Vector3(0, 0.95, 0).applyMatrix4(AD.man.bones[0].matrixWorld);
+                };
+                AD.act = null; AD.mode = 'rest'; AD.want = AD.now = 0; AD.idle = 0;
+                for (fi = 0; fi < 40; fi++) gFrame();
+                var gHome = gHip(), gM = 1 / LONG_M;
+                [[0.6, 0.9], [2, 0.9], [2, 0.1], [3.8, 0.1], [4.5, 0.1]].forEach(function (q) {
+                    var by = new THREE.Vector3(q[0] * 0.8, 0, q[0] * 0.6).multiplyScalar(gM), end = 0;
+                    AD.dice = function () { return q[1]; };
+                    for (var swing = 0; swing < 2; swing++) {
+                        AD.act = AD.owed = null; AD.mode = 'rest'; AD.want = AD.now = 0; AD.seen = 0; AD.came.hole = null;
+                        AD.root.updateMatrix();
+                        AD.stood = { hole: AD.hole, at: AD.root.position.clone().add(by), from: AD.root.matrix.clone().setPosition(AD.root.position.clone().add(by)) };
+                        gFrame();
+                        var how = AD.act.name;
+                        if (!swing) gOn[q[0] + (q[1] < 0.3 ? ' m' : ' m again')] = how;
+                        if (how !== 'walk' && how !== 'moonwalk') return;
+                        gFrom = Math.max(gFrom, gHip().distanceTo(gHome.clone().add(by)) / gM);
+                        for (end = 0; end < (swing ? 20 : 400) && AD.act; end++) gFrame();
+                        if (!swing) { gTo = Math.max(gTo, AD.act ? 9 : gHip().distanceTo(gHome) / gM); gMid = Math.max(gMid, end / 60); continue; }
+                        AD.mode = 'pull';
+                        for (end = 0; end < 8; end++) gFrame();
+                        if (AD.act) gWait++;
+                    }
+                });
+                AD.stood = null; AD.mode = 'rest';
+                assert('after a short putt they walk to the ball, or moonwalk, and past 4 m they arrive as ever',
+                    gOn['0.6 m again'] === 'walk' && gOn['2 m again'] === 'walk' && gOn['2 m'] === 'moonwalk' && gOn['3.8 m'] === 'walk' && !/walk/.test(gOn['4.5 m']), JSON.stringify(gOn));
+                assert('they set off from where they stood and end where they stand, and a swing does not wait', gFrom < 0.25 && gTo < 0.05 && !gWait,
+                    gFrom.toFixed(2) + ' m off at the start, ' + gTo.toFixed(3) + ' at the end after up to ' + gMid.toFixed(1) + ' s; ' + gWait + ' waited for');
                 assert('arriving compiles nothing', renderer.info.programs.length === aProgs, aProgs + ' to ' + renderer.info.programs.length);
                 /* "Just do random stuff, have 5 or more animations", the rarest
                    with a lower chance, and none of them twice running. */
@@ -2893,6 +2928,22 @@
                 }
                 assert('the shadow map follows a ball down a real hole without a jump',
                     sunGone > 12 && sunStep < 2.5, 'went ' + sunGone.toFixed(1) + ', longest step ' + sunStep.toFixed(2));
+                /* Turning the camera at the ball leaves the map where it is
+                   (the owner: "the shadows move depending on the camera
+                   angle"), and it reaches back past its own middle for the
+                   trees behind the tee that a low sun throws across it. */
+                var yawWas = R.state.cam.yaw, sunAts = [0, 0.8, 1.6].map(function (turn) {
+                    R.setCam({ yaw: yawWas + turn });
+                    for (var ti = 0; ti < 40; ti++) R.frame(1 / 15, wGo, null);
+                    return sunT.clone();
+                });
+                R.setCam({ yaw: yawWas });
+                assert('turning the camera does not move the shadow map',
+                    sunAts[0].distanceTo(sunAts[1]) < 0.1 && sunAts[0].distanceTo(sunAts[2]) < 0.1,
+                    sunAts.map(function (v) { return v.x.toFixed(2) + ',' + v.z.toFixed(2); }).join(' '));
+                assert('the shadow map starts behind the trees that shade it',
+                    R.state.sun.shadow.camera.near < R.state.sunOff.length() - R.state.sunSpan,
+                    'near ' + R.state.sun.shadow.camera.near.toFixed(1));
                 // Nearest first (render.js DRAW_LATE): grass tips down, ground, sky.
                 var LATE = G3.draw.DRAW_LATE, lawnOrder = R.state.shells.filter(function (s) { return s.batched; });
                 assert('grass is drawn from the tips down, then the ground, then the sky',
