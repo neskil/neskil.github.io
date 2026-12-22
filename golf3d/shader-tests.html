@@ -1064,7 +1064,7 @@
                 /* The Pro Shop's outfits (balls.js → OUTFITS): everything a look
                    asks for exists, and wearing one is new clothes on the same
                    mesh, bones and program. */
-                var fBad = [], fMost = 0, fProgs = renderer.info.programs.length;
+                var fBad = [], fMost = 0, fDull = 0, fWet = 9, fProgs = renderer.info.programs.length;
                 // On both of the people there are (golfer.js → BODIES).
                 G3.golfer.BODIES.forEach(function (body) { G3.bag.setBody(body); G3.OUTFITS.forEach(function (f) {
                     var L = f.look, k;
@@ -1078,6 +1078,12 @@
                     var g = AD.man.mesh.geometry, p = g.attributes.position.array;
                     if (AD.man.wearing !== f.id + ':' + body) fBad.push(f.id + ' not worn by ' + body);
                     for (k = 0; k < p.length; k++) if (!isFinite(p[k])) { fBad.push(f.id + ' has a hole'); break; }
+                    // [gloss, skin, cloth, sky] a corner, and the eyes are 17 in the shader's own count (EYES).
+                    var gs = g.attributes.stuff, gw = g.attributes.slack;
+                    for (k = 0; k < gs.count; k++) {
+                        if (gs.getY(k) + gs.getZ(k) > 0) fDull = Math.max(fDull, gs.getX(k));
+                        else if (gw.getX(k) === 17) fWet = Math.min(fWet, gs.getX(k));
+                    }
                     if (g.attributes.position.count > fMost) fMost = g.attributes.position.count;
                     // The first is the one they came in: it is what the rest are counted against.
                     if (body === 'm' && f === G3.OUTFITS[0]) fProgs = renderer.info.programs.length;
@@ -1086,6 +1092,8 @@
                 assert('there are two golfers to choose from', G3.golfer.BODIES.join() === 'm,f', G3.golfer.BODIES.join());
                 assert('every outfit is cut from clothes there are, and stays a small mesh', !fBad.length && fMost < 20000,
                     fMost + ' vertices at most ' + fBad.join(', '));
+                // "The glossiness can be selective. Like the eyes for example. But not the fabric or skin."
+                assert('no skin or cloth shines in any outfit, and the eyes do', fDull === 0 && fWet > 0.9 && fWet < 9, fDull + ', ' + fWet);
                 assert('changing outfit compiles nothing', renderer.info.programs.length === fProgs,
                     fProgs + ' to ' + renderer.info.programs.length);
                 G3.bag.setOutfit(null);
