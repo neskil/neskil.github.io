@@ -6425,8 +6425,9 @@
         if (G3.backdrop && G3.backdrop.rewind) G3.backdrop.rewind();
         if (R.plate) R.plate.visible = false;
         if (G3.backdrop) G3.backdrop.want(place ? place.world : null);
+        else if (place && G3.loadBackdrop) G3.loadBackdrop();
     }
-    // backdrop.mjs is a module and arrives after the first hole is built.
+    // A late download must follow the current hole, even after a course change.
     window.addEventListener('g3-backdrop', function () {
         if (G3.backdrop && G3.backdrop.setQuality) G3.backdrop.setQuality(R.quality);
         if (R.quality === 'auto') syncLiveScale();

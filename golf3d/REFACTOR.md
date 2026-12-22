@@ -7,8 +7,9 @@ each completed step. Keep completed rows for later sessions.
 
 **Next up** — Measure how long the next tee takes to become playable on
 a hardware GPU. Include the first six frames after the tee appears so a
-delay moved out of the first frame is still counted. On software WebGL, compare
-optional downloads on a direct Mini link and a normal demo launch.
+delay moved out of the first frame is still counted. Without a phone,
+profile the remaining long-course pictures on the Long game and Everything
+tabs. Coordinate picker edits before changing `game.js`.
 
 ## Prompt for other sessions
 
@@ -29,6 +30,13 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Startup** — `index.html` keeps the optional live worlds in
+  `#world-scripts`. Direct links to ordinary courses can now start without
+  `G3.backdrop`. Keep `G3.loadBackdrop()` in `js/render.js → setPlace` for a
+  later world and in `js/game.js → warmTour` for a later demo. The
+  `g3-backdrop` event uses the current hole if the player has moved on.
+  Future horizon work on real courses should account for the engine being
+  absent. The real-course loading scene and its stage signals are unchanged.
 - **Rendering and scenery** — In `js/render.js`, `buildHoleWater` retains
   meshes with `estateGround`. The v1.462.0 reflection point near the
   tee-to-cup line now comes from `reflectionPoint`. On a reused estate,
@@ -136,11 +144,15 @@ current architecture.
   bank dressing and material setup. Check which inputs are shared before
   retaining any more meshes. Verify water animation, quality changes and
   disposal when leaving the club.
-- [ ] **Optional downloads.** Measure script bytes and time to a playable
+- [x] **Optional downloads.** Measure script bytes and time to a playable
   hole on `index.html?course=seaside&hole=1` and a fresh `index.html`
   demo launch. Record the demo course and cache state. Investigate
   deferring optional code only where it helps. Keep live worlds enabled by default,
   prewarming for the Tour and the fallback for failed loads.
+- [ ] **Long course pictures.** Measure the worst scroll frame and number
+  of courses built while scrolling the Long game and Everything tabs.
+  Avoid building an entire course for a card. Check that the same picture
+  appears and that selecting the course still builds the playable holes.
 
 ## 2. Easier course editing
 
@@ -352,7 +364,7 @@ clear weather, isolated render harness):
   switch. The shader suite (`shader-tests.html`) now asserts pine LOD retention
   without disposal on Sveg 1 → 2 alongside the staged reflection checks.
 
-### Optional downloads baseline (not yet deferred)
+### Optional downloads baseline before deferral
 
 **Software rendering only** (headless Chromium, SwiftShader, 390 × 844, Low,
 uncached local static server):
@@ -369,3 +381,30 @@ candidates for the next pass: `tour-ground.js` (275 KB / 82 KB gz),
 `portal-worlds.js` (72 KB / 28 KB gz), `scenery.js` (48 KB / 14 KB gz),
 `debug.js` (28 KB), `monitor.js` + `school.js` (29 KB), `audit.js` (20 KB),
 `realmap.js` (18 KB).
+
+### Live world downloads on demand
+
+Measured against v1.471.2 on a local static server in headless Chromium
+with SwiftShader, 390 × 700 touch viewport, default settings and a fresh
+uncached context per launch. Counted unique local scripts requested by
+DOMContentLoaded, excluding later prewarming. Gzip is an estimate from
+compressing each file separately. Time runs from navigation until the
+loader disappears with the first frame drawn and the game in `aim`.
+
+| Launch | Scripts | Raw bytes | Gzip bytes | DOMContentLoaded | First frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Seaside 1 before | 80 | 7,738,977 | 2,233,165 | 1,704 ms | 13,016 ms |
+| Seaside 1 after | 58 | 6,617,012 | 1,924,915 | 1,057 ms | 5,569 ms |
+| Fresh demo after (Tidewater 6) | 80 | 7,738,977 | 2,233,165 | 1,169 ms | 13,840 ms |
+
+The reliable saving on `?course=seaside&hole=1` is 22 files and the second
+renderer at startup. One run per row cannot establish a speedup on a phone.
+The earlier v1.463.3 comparison had the same request reduction but a smaller
+timing difference (14.46 s to 12.15 s). The demo draws a random hole.
+
+All five loader stages ran. Switching from Seaside to `world-table` loaded
+one backdrop module and started building `breakfast-table`. With
+`backdrop.mjs` blocked on a direct world link the first frame still reached
+`aim` with stand-in scenery. The demo kept its early downloads. The page
+tests check that the module and its full preload list stay in the template
+behind the import map.

@@ -5419,6 +5419,15 @@ below them. The slope lines are a set-once switch and live in ☰ → Settings
 (<kbd>G</kbd>). Every icon here is drawn (`#i-…` in the sprite), never an emoji:
 the owner dislikes them and each phone draws them its own way.
 
+Every pill up here is cut from **one grid** (`--tb-*` in `style.css`, "the pills
+over the course"): one gutter, gap, height and text size, shared by the bar and
+the row though they sit in different elements. The owner, 2026-12-22: "They
+don't align. They don't use the space the most efficient way." Upright, the
+Map half is as wide as the two buttons over it, so the figures end where Camera
+does, and Stats, Reset aim and the lie each hang in a column of their own. From
+1160 px, and on a phone on its side, it is all one row. An iPad gets 54 px pills
+and 19 px words. Change a size in the variables, never on one pill.
+
 The sprite was gone through at 17 px on 2026-12-22 (the owner: "some are bad").
 The rules it is drawn to: a 24 grid, one 1.8 stroke, solid dots no smaller than
 r 1.2, no dashes, one idea per icon, and about 2.5 units between strokes, since
@@ -5427,8 +5436,8 @@ the club heads on the club pill; `k-…` the kinds of course (`kindIcon` in
 `game.js` maps ids to them, and falls back to the glyph in the data).
 
 The **club pill** stands first in the row, left of the camera controls, and shows the head in hand in the club's colour, the name in plain
-ink, and how far a full swing goes from this lie. The loft is only on wide
-screens. Two lines, so "Sand Wedge" fits the narrowest phone. Folded it is one
+ink, and how far a full swing goes from this lie. The loft shows only
+off the compact layout. Two lines, so "Sand Wedge" fits the narrowest phone. Folded it is one
 pill in the corner; open it is the row it always was, a size down from what it
 used to be, because nothing on it is reached mid-shot and so none of it needs a
 thumb's worth of target the way the meter does. A phone starts folded and
@@ -9245,14 +9254,19 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   golf driver shots"). It had been the flight's plan bent into standing still:
   look, distance and heading were smoothed apart, so the eye they add up to
   went forward at 2 u/s, stopped, and backed off; and the walk began at the
-  landing. Now the eye is planned itself. It stands (a slow creep forward,
-  never back), the head turns once to the view with both the flag and the
-  place the ball will stop, and up after the ball only as far as keeps it in;
-  it holds `HOLD` on the result; then it walks round, the ball in the middle.
-  **The golfer waits out the hold too** (`DW.holding`), or they stood in front
-  of the ball the moment it stopped. Later that day: "could be a bit slower
-  for shots and the green", so every walk and turn to the next ball takes
-  about a third to a half longer (`TURN`, `PUTT_TURN`, `WALK`, `WATCH`).
+  landing. Now the eye is planned itself: it
+  goes `GO` of the way after the ball, never back, while the head turns once
+  to the view with both the flag and the place the ball will stop, and up after
+  the ball only as far as keeps it in; the walk round, the ball in the middle,
+  is blended in as that comes to rest. **The golfer steps up a moment after the
+  ball stops** (`DW.holding`), or they stood in front of it at once.
+  How long it takes went back and forth the same day. First it stood still,
+  held 0.6 s and walked round in up to 3.2; "could be a bit slower for shots
+  and the green" made that 0.8 and 4.4 (they had meant the ball: `REAL_PLAYBACK`), and then of a 34 m lob over the flag:
+  "a bit too slow. The camera is too slow to follow the ball and the turning
+  rate is too slow". The waiting was the fault, so it no longer stands or
+  holds, and is round 2.1 s after the ball stops, not 5.1. Putts kept half of
+  the slowing (`PUTT_TURN`); full shots are back where they were.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The dev camera panel** (js/camtune.js, ☰ → Dev → Camera tuning). Sliders
@@ -9631,11 +9645,14 @@ compiling on the frame something happened. Five changes:
   the picker is open (`fineShells`). Its artwork is painted once and shared
   (`drvArtOnce`). `drvRadius` finds its entry by halving the list, not by
   walking it, which was 1.1 s of a 2 s desktop boot.
-- **The worlds' modules are preloaded.** `index.html` lists every file
-  `backdrop.mjs` imports as a `modulepreload`, with the import map before
-  them. `ui-tests.html` holds that list to the module's real imports. Under
-  the post chain on WebGL2, the canvas itself is not antialiased: the
-  course is already drawn into a multisampled buffer.
+- **Live worlds load on demand.** In `index.html`, `G3.loadBackdrop()` inserts
+  the `#world-scripts` template once. The demo and direct world links start
+  the download early. Ordinary course links skip it until a live hole
+  (`render.js → setPlace`) or an idle demo (`game.js → warmTour`) needs it.
+  The import map precedes the loader. `ui-tests.html` checks the template's
+  `modulepreload` links against the actual imports of `backdrop.mjs`.
+- **Antialiasing.** On WebGL2 the postprocessing chain already draws the
+  course into a multisampled buffer, so the canvas skips antialiasing.
 
 `shader-tests.html` now runs on WebGL2, as phones do; it used to claim the
 canvas for WebGL1 first. It also loads the bag. Its section "Nothing is

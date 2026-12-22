@@ -249,7 +249,7 @@
            js/backdrop.mjs imports Portals' engine and three.js, which import
            more: four levels, each learnt of only by fetching the one above.
            index.html names every file of that graph in a `modulepreload`
-           link so they are all fetched at once. A list like that goes stale
+           link so they are fetched together when needed. A list like that goes stale
            silently — a file left off it is merely fetched late, and one that
            is no longer imported is fetched for nothing — so it is held here
            to what the module really imports, read off the files themselves.
@@ -260,15 +260,21 @@
             section('the live worlds\' modules are preloaded');
             var doc = new DOMParser().parseFromString(html, 'text/html');
             var map = doc.querySelector('script[type="importmap"]');
-            var links = [].slice.call(doc.querySelectorAll('link[rel="modulepreload"]'));
-            var mod = doc.querySelector('script[type="module"][src*="backdrop.mjs"]');
-            assert('index.html has an import map, preload links and the backdrop module',
-                !!map && links.length > 0 && !!mod);
-            if (!map || !links.length || !mod) return null;
+            var bundle = doc.getElementById('world-scripts');
+            var loader = doc.getElementById('world-loader');
+            var links = bundle ? [].slice.call(bundle.content.querySelectorAll('link[rel="modulepreload"]')) : [];
+            var mod = bundle && bundle.content.querySelector('script[type="module"][src*="backdrop.mjs"]');
+            assert('direct courses can skip every world preload and the backdrop module',
+                !doc.querySelector('link[rel="modulepreload"], script[src*="backdrop.mjs"]'));
+            assert('the world loader has an import map, preload links and a module',
+                !!loader && !!map && links.length > 0 && !!mod);
+            if (!loader || !map || !links.length || !mod) return null;
             var FOLLOWS = Node.DOCUMENT_POSITION_FOLLOWING;
-            assert('the import map stands before every modulepreload link and module script',
-                links.every(function (l) { return !!(map.compareDocumentPosition(l) & FOLLOWS); }) &&
-                !!(map.compareDocumentPosition(mod) & FOLLOWS));
+            assert('the import map and template are ready before the loader runs',
+                !!(map.compareDocumentPosition(loader) & FOLLOWS) &&
+                !!(bundle.compareDocumentPosition(loader) & FOLLOWS));
+            assert('every preload link precedes the module inside the template',
+                links.every(function (l) { return !!(l.compareDocumentPosition(mod) & FOLLOWS); }));
 
             var base = new URL('index.html', location.href);
             var imports = {};
@@ -808,6 +814,15 @@
                 !!(doc.getElementById('club-chip').compareDocumentPosition(vt) & 4));
             assert('the camera controls carry their own way out',
                 doc.getElementById('view-panel').contains(doc.getElementById('btn-view-close')));
+            (function () {
+                var box = function (id) { return doc.getElementById(id).getBoundingClientRect(); };
+                var hud = box('stage-hud'), full = box('btn-full'), menu = box('btn-menu');
+                var club = box('club-chip'), seg = box('view-seg'), map = box('btn-map-quick');
+                var off = [hud.left - club.left, menu.right - seg.right, full.left - map.left,
+                    hud.height - club.height, menu.height - seg.height].map(Math.abs);
+                assert('on a phone the bar and the row under it share their edges and height',
+                    club.width > 0 && Math.max.apply(null, off) <= 1, off.join(', '));
+            })();
             assert('no emoji among the camera controls',
                 !/[\u2190-\u2bff\ud83c-\ud83e]/.test(doc.getElementById('view-panel').textContent));
 
