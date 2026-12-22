@@ -851,7 +851,7 @@
            Under the demo it is the demo's seat instead — decided here rather
            than at the door, because every hole comes through this line and a
            camera set once would be reset by the next one. */
-        R.setCam({ yaw: state.aim.yaw, dist: 9, pitch: defaultPitch(hole), view: 0,
+        R.setCam({ yaw: state.aim.yaw, dist: startZoom(hole), pitch: defaultPitch(hole), view: 0,
                    mode: demo ? 'demo' : 'follow', lock: false });
         /* …and on a long hole, tilted down until the flag sits just under the
            bar along the top (the owner, v1.331.0: "place the flag so you can
@@ -6612,6 +6612,11 @@
        v1.414.2: "you should be able to zoom in more on green with putter"), so
        a putt can be read from over the ball. Any other club puts it back. */
     var ZOOM_NEAR = 4, ZOOM_FAR = 24, ZOOM_NEAR_PUTT = 2;
+    /* Where a hole starts. On Home Turf there is a life-size golfer at the
+       ball (golfer.js), a metre off the line, and from 9 they are off the
+       side of an upright phone; this is where head, hands and feet are in. */
+    var ZOOM_START = 9, ZOOM_START_GOLFER = 16.5;
+    function startZoom(hole) { return C.GOLFER && G3.realHole(hole) ? ZOOM_START_GOLFER : ZOOM_START; }
     function realPutt() {
         return !!(state && state.club && state.club.id === 'putter' && state.world && G3.realHole(state.world.hole));
     }

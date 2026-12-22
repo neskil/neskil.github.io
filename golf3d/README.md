@@ -491,32 +491,40 @@ club chip.
 
 ### The golfer on the real courses
 
-**Off since 2026-12-22** (`CONFIG.GOLFER`): the owner did not like the figure or
-its scale, and wants it "abstract or realistic". What follows describes the first
-one, which is still in the code until its replacement is picked.
+On Home Turf somebody holds the club (`js/golfer.js`; the owner: "can you add a
+human so the golf club isn't that lonely", then "only enable the human for real
+golf course type"). `bag.js` asks `hasGolfer(hole)` (`AD.manned`, switch
+`CONFIG.GOLFER`); every other course keeps the club alone and the swing above.
 
-On Home Turf somebody holds the club (`js/golfer.js`, v1.435.3; the owner: "can
-you add a human so the golf club isn't that lonely", then "only enable the
-human for real golf course type"). `bag.js` asks `G3.realHole(hole)`
-(`AD.manned`); every other course keeps the club alone and the swing above.
+**Who they are.** The first one (v1.435.3) was a small cartoon and went: "Dont
+like the player. Either you do abstract or realistic." Of two mock-ups, a real
+person and a grey faceted figure: "Abstract i like more, but a bit too much.
+Would like more like a Mii. Some color. Googley eyes." So: a big round head, a
+simple body, fists for hands, bright clothes, and the bag's own googly eyes
+with loose pupils that fall, swing and rattle (`pupils`). Waiting, they look
+over at the camera every few seconds (`GLANCE`, bag.js).
 
-- **Sized to the phone, not to the ball**: `MAN` (bag.js), 0.58 of the ball's
-  metres, which is what fits between the ball and the edge of an upright phone
-  with the cap under the HUD, and 0.42 with a putter (`MAN_PUTT`), because the
-  camera comes in on a putt. The shaft is cut to them (`ballShaft`).
+- **Life size, and so are their clubs.** The first was cut to fit a phone,
+  under half of a person beside a life-size flagstick: "the scale is so weird
+  when you zoom. And the golf club is now scaled super weird?" `golfer.js` is in
+  metres, and `LIFE` (bag.js) is a course metre in the address frame, which is
+  scaled to the ball as it is drawn. **If they do not fit the picture, move the
+  camera, not their size**: a Home Turf hole starts at `ZOOM_START_GOLFER`
+  (game.js), because from the old 9 they are off the side of an upright phone.
 - **One function poses the lot** (`pose`), from the same turn of -1 to +1
   swing.js answers in. The arms swing about the shoulders, the wrists hinge
   late, the limbs are two-bone reaches, and the *club goes where the hands
-  are*. At a turn of nought it is the club at address exactly.
-- **The swing plane stands up as it goes** (`UPRIGHT`). A true plane lays the
-  club off behind the golfer, which on a phone is off the side of the screen.
+  are*. At a turn of nought it is the club at address exactly. How far they
+  stand from the ball comes from the club's length and their arms'.
 - **The feet find the ground** (`footing`), measured from the ground under the
   ball because a range mat lifts the picture of it. Where there is none they
   stand on a board.
 - After the strike they hold the finish and watch the ball until the camera
   reaches them, then are away until the next shot is aimed.
 
-The whole person is sixteen draws under one vertex-coloured Lambert.
+The whole person is one skinned, vertex-coloured Lambert mesh: one draw.
+`shader-tests.html` holds them to life size, both hands on the grip, and limbs
+that never stretch.
 
 ### Swing styles (the touch swing, and three in dev mode)
 
