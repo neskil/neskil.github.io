@@ -55,7 +55,7 @@
          four compass views find anything that only reads wrong from one side,
          and the tee is the shot the player is actually being asked to judge.
 
-         ?course=<id|all>  &hole=1..6  &weather=<id>  &tile=<px>  &views=<list>
+         ?course=<id|all>  &hole=1..6  &weather=<id>  &tile=<px>  &ratio=<h/w>  &views=<list>
          &eye=x,y,z&at=x,y,z with views=eye: one still from a camera you place
          Drive it headlessly with tools/turntable.mjs. -->
     <canvas id="gl"></canvas>
@@ -115,7 +115,8 @@
         var R = G3.render, P = G3.physics, C = G3.CONFIG;
         var qs = new URLSearchParams(location.search);
         var TILE_W = Math.max(120, parseInt(qs.get('tile'), 10) || 300);
-        var TILE_H = Math.round(TILE_W * 0.66);
+        // ?ratio=2 makes the stills upright, the shape of a phone.
+        var TILE_H = Math.round(TILE_W * (parseFloat(qs.get('ratio')) || 0.66));
         var summary = document.getElementById('summary');
         var sheet = document.getElementById('sheet');
         var canvas = document.getElementById('gl');
