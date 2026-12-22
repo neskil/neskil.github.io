@@ -141,13 +141,15 @@ same move:
 > side. Everything else the other side changed in that file is gone, the merge
 > commits cleanly, and the suites may well stay green.
 
-So:
+So `node tools/ship.mjs` (root [CLAUDE.md](../CLAUDE.md#the-ship-loop)) does the
+merge, the bump and the checks. When you do it in steps:
 
 1. **Merge with the helper**, not by hand:
    `node tools/merge-master.mjs` (or `node tools/merge-master.mjs <branch>`
    when merging a feature branch into `master`). It settles each conflict block
    whose two sides differ *only* in version numbers, taking the higher, and
-   leaves every other conflict marked in the file. It never commits.
+   keeps both sides' new `<script>` tags in a page's list. It leaves every
+   other conflict marked in the file. It never commits.
 2. **Never resolve a file with `checkout --ours/--theirs`, `checkout <ref> --`,
    `git restore --source`, or by copying one side's file over.** Open the
    conflict blocks and combine them. If a file has many, settle them one block

@@ -53,19 +53,18 @@ point at them.
   "Short game in general is too easy" and "It's nice with bigger greens in
   general"; RATINGS → meta analysis, point 2).
 - **Finish on `master`, without being asked** — the ship loop in the root
-  [CLAUDE.md](../CLAUDE.md) (bump, merge with `tools/merge-master.mjs`,
-  re-verify the merged result, `check-merges`, push). Don't open a PR unless
+  [CLAUDE.md](../CLAUDE.md) (commit, then `tools/ship.mjs`). Don't open a PR unless
   the owner asks, or landing it needs a call that isn't yours — a conflict
   where both sides changed the same behaviour, or a change reaching outside
   `golf3d/`.
 - **Before committing**, run the relevant checks in [Verification](#verification)
   within the [local testing budget](../.agents/AGENTS.md#testing--verification).
   Inspect visual changes at phone width. Leave full coverage to GitHub Actions.
-- **Bump the version on every commit that ships a user-visible change** —
-  patch for fixes, minor for features: `node tools/bump-version.mjs golf3d`
-  (or `… golf3d minor`) from the repo root. Skip only for docs/comment-only or
-  pure-refactor commits. GitHub Pages caches hard; a stale `?v=` means phones
-  keep running the old JS after a deploy.
+- **Every user-visible change ships under a new version.** `tools/ship.mjs`
+  does the patch bump. For a feature run `node tools/bump-version.mjs golf3d
+  minor` first, once, just before you ship: a bump early in the work only makes
+  conflicts. GitHub Pages caches hard; a stale `?v=` means phones keep running
+  the old JS after a deploy.
 
   The version lives in `G3.VERSION` (top of `js/config.js`), every local
   `?v=` in the four pages that load `js/` — `index.html`, `level-editor.html`,

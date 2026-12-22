@@ -48,6 +48,7 @@
     DW.addSails = addSails;
     DW.waterMaterial = waterMaterial;
     DW.autoRung = autoRung;
+    DW.addressAt = addressAt;
 
     /* ── soft shadows, and how much of them a tier gets (v1.328.0) ────────
 
@@ -145,6 +146,9 @@
             if (sh && sh.mesh && sh.layer !== undefined) {
                 sh.mesh.visible = sh.layer < want && !keptOff(sh.mesh);
             }
+        }
+        if (R.bladeState) {
+            DW.repackGrassBlades(R.bladeState.cx, R.bladeState.cz, DW.bladeBudgetFor());
         }
     }
 
@@ -5190,6 +5194,9 @@
         R.warpCam = null;
         R.waterHidden = false;
         R.shells = [];
+        R.grassBlades = null;
+        R.bladeState = null;
+        R.bladeZone.value.set(0, 0, 0, 0);
         R.cullChunks = [];
         R.instCull = [];
         R.canopies = [];
@@ -5299,6 +5306,7 @@
         }
         DW.addFins(g, hole);
         DW.addBunkerShade(g, hole, theme);
+        DW.addGrassBlades(g, hole, theme);
         addGreenGrid(g, hole);
         R.country = null;
         // What grows where the hole ends (addFringe), with the rest of the place.
@@ -7684,6 +7692,7 @@
             passLights(null);
             hideWaterUnderBag(!R.fx && open01 > 0.5);
         }
+        DW.updateGrassBlades(dt, world, aim, wind);
 
         /* The simulator bay is only there while the camera is in it. Seen
            from outside — the chase climbing after a drive, the flyover — it

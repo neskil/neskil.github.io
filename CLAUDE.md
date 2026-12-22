@@ -41,28 +41,25 @@ Run from the repo root. `<project>` is `golf3d` unless the work is elsewhere.
 1. **Work on the session branch**; iterate with the project's focused checks
    and screenshots. For Rift Golf, follow [Verification](golf3d/CLAUDE.md#verification)
    to test changed holes and sample affected styles.
-2. **Bump the cache-busting version** on any user-visible change, or phones
-   keep the old JS: `node tools/bump-version.mjs <project>` (patch) or
-   `… <project> minor` for a feature. It writes every place the version lives,
-   home-page links included; `tools/versions.mjs` is the list. Projects without
-   a version (most of the small pages) skip this.
-3. **Commit** (conventional prefix — AGENTS.md → "Git").
-4. **Merge into `master`**:
-   `git fetch origin master && git checkout master && git merge --ff-only origin/master`,
-   then `node tools/merge-master.mjs <branch>` — it merges `--no-ff` and
-   settles version-only conflicts hunk by hunk. Combine any conflict it leaves
-   by hand; if it says both sides bumped, run the `bump-version … --past X`
-   line it prints. Commit as `merge: <feature summary> (vX.Y.Z)`.
-   **Never resolve a file with `git checkout --ours/--theirs`** — it takes one
-   side's whole file and has dropped other sessions' work again and again
-   (AGENTS.md → "Merging master").
-5. **Check the merge** with `node tools/check-merges.mjs`. Run
-   `node tools/check-site.mjs` for site or version changes. If conflict
-   resolution changed the behavior you tested, repeat just the affected check.
-   Leave the full headless run to GitHub Actions. It starts after the push
-   and does not gate the Pages deployment.
-6. **Push** `master`, and the session branch too. If the push is rejected
-   because `master` moved again, go back to step 4.
+2. **Commit** (conventional prefix — AGENTS.md → "Git"). For a feature, bump
+   first with `node tools/bump-version.mjs <project> minor`. A patch bump is
+   step 3's job.
+3. **Ship**: `node tools/ship.mjs "<feature summary>"`, on the session branch.
+   It merges `origin/master` in, bumps past master's version where a visitor
+   would see the change (phones keep the old JS otherwise), runs the quick
+   checks, among them a real load of the game, and pushes to `master` and the
+   branch. When another session pushes first it starts over by itself, so
+   there is no queueing or combining work with other sessions. `--dry-run`
+   stops before the push. `--trailer "Key: value"` adds a commit trailer.
+   - **It stops on a conflict** it cannot settle. Combine both sides by hand,
+     `git add`, commit, repeat the check of what you combined, and run it
+     again. **Never resolve a file with `git checkout --ours/--theirs`**: it
+     takes one side's whole file and has dropped other sessions' work again
+     and again (AGENTS.md → "Merging master").
+   - **It says if the last full run on `master` was red.** If that was your
+     change, fix it now. If not, mention it in your reply.
+4. **The full suites are CI's**, after the push. Each push gets its own run,
+   which takes a few minutes and does not hold back the Pages deployment.
 
 ## Where the rest lives
 
