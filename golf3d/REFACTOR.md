@@ -290,7 +290,6 @@ On Landeryd 1 → 2 through `buildHole` and `frame`, all three water materials
 were kept, the capture ran again, and `envAt` moved from the pond by 1 to the
 one by 2's green on every material. This skips the score banner, so it says
 nothing about the pause a player sees.
-
 ### Staged reflections
 
 The tee now draws with the sky reflection. Over the next six rendered
@@ -320,3 +319,38 @@ capture. Sveg uses the same ditch on both holes. Landeryd changes ponds.
 Inspected the two tees and the Landeryd 2 pond, including its timber edge,
 fountain and reflections, at 300 × 450. The shader suite checks face order,
 mipmap generation and the fade on Sveg 2.
+
+### Retained estate trees
+
+`buildHoleWalls` in `js/render.js` now retains static estate walls and tree
+meshes (`standing`, `pineLOD`, `birchLOD`, `canopies`, `cullChunks`, `instCull`)
+with `estateGround` across holes on the same club, theme, weather and quality
+(`lowQ`), and `bakeWaterEnv` also hides `R.grassBlades` and `R.greenGrid`
+during reflection capture. Leaving the club, changing weather or toggling
+Low ↔ Medium disposes the retained meshes cleanly with the old hole.
+
+**Software rendering only** (headless Chromium, SwiftShader, 390 × 844, Low,
+clear weather, isolated render harness):
+
+- Verified `pineLOD` and `birchLOD` mesh identity on Sveg 1 → 2 and Landeryd
+  1 → 2, disposal on Low → Medium quality switch and on Landeryd → Sveg club
+  switch. The shader suite (`shader-tests.html`) now asserts pine LOD retention
+  without disposal on Sveg 1 → 2 alongside the staged reflection checks.
+
+### Optional downloads baseline (not yet deferred)
+
+**Software rendering only** (headless Chromium, SwiftShader, 390 × 844, Low,
+uncached local static server):
+
+| Launch URL | Scripts | Script KB | Total KB | DCL | Playable (SwiftShader) | Demo course |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `index.html` (fresh demo) | 80 | 7,550 KB | 8,189 KB | 1,679 ms | 34.1 s | `seaside` (live off) |
+| `index.html?course=seaside&hole=1` | 80 | 7,550 KB | 8,188 KB | 830 ms | 23.3 s | — (live off) |
+
+The 58 classic/module tags in `index.html` total 6,316 KB raw (1,835 KB gzip),
+plus 22 preloaded Portals r170 module files (~1,234 KB). Top mode-specific
+candidates for the next pass: `tour-ground.js` (275 KB / 82 KB gz),
+`forge-maps.js` + `forge.js` (118 KB / 37 KB gz), `endless.js` (77 KB / 23 KB gz),
+`portal-worlds.js` (72 KB / 28 KB gz), `scenery.js` (48 KB / 14 KB gz),
+`debug.js` (28 KB), `monitor.js` + `school.js` (29 KB), `audit.js` (20 KB),
+`realmap.js` (18 KB).
