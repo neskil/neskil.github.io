@@ -5372,6 +5372,60 @@
                 assert('and its gate carries it', jg.junk === junky.junk && !jg.perfect && SW.grade(jg).tier === 'bad');
                 assert('the card says what it was', /Not a swing/.test(SW.swipeReport(junky)[0].says));
             })();
+            /* A loop or a kink in a swipe of an ordinary size. */
+            (function () {
+                // A swipe through these corners, sampled as a phone would.
+                function trace(way, back, through) {
+                    var pts = [], deep = 0, i, j;
+                    for (i = 1; i < way.length; i++) for (j = i === 1 ? 0 : 1; j <= 6; j++) {
+                        pts.push([way[i - 1][0] + (way[i][0] - way[i - 1][0]) * j / 6, way[i - 1][1] + (way[i][1] - way[i - 1][1]) * j / 6]);
+                    }
+                    pts.forEach(function (p, n) { if (p[1] > pts[deep][1]) deep = n; });
+                    pts.forEach(function (p, n) {
+                        p.push(n <= deep ? back * n / deep : back + through * (n - deep) / (pts.length - 1 - deep));
+                    });
+                    var end = pts[pts.length - 1];
+                    return { pts: pts, x0: 0, y0: 0, low: { x: pts[deep][0], y: pts[deep][1], t: back },
+                             cross: { x: end[0], y: 0, t: end[2] }, through: pts.slice(deep).map(function (p) { return [p[0], p[1]]; }) };
+                }
+                function hit(g, o) {
+                    return SW.swipeRead(g, Object.assign({ over: 0, frac: 0.99, feel: 'normal', timing: 'tempo', shapes: both,
+                        rand: function () { return 0.1; } }, o));
+                }
+                // The owner's, off the card that called it a Fade.
+                var his = trace([[0, 0], [8, 50], [17, 118], [30, 172], [48, 181], [57, 164], [45, 138], [22, 132], [13, 151],
+                    [30, 135], [62, 107], [-37, 200], [-20, 80], [0, 0]], 0.36, 0.12);
+                var r = hit(his), g = SW.swipeGate(r);
+                assert('a loop and a sharp kink on the way down is a bad shot', r.kink === 1 && !!r.junk && SW.grade(g).tier === 'bad',
+                    JSON.stringify([r.kink, SW.grade(g)]));
+                assert('…and the card says why', /Loops and kinks/.test(SW.swipeReport(r)[1].says));
+                var jog = hit(trace([[0, 0], [0, 90], [75, 100], [5, 130], [0, 200], [0, 0]], 0.4, 0.2));
+                assert('one kink out and back costs distance, and is no perfect strike',
+                    jog.kink > 0 && jog.kink < 1 && !jog.junk && !jog.perfect && jog.weight < 0.95 &&
+                    SW.swipeReport(jog, { frac: 0.99 })[0].what === 'Swing', JSON.stringify([jog.kink, jog.weight]));
+                SW.setAssist(true);
+                var easy = hit(his);
+                SW.setAssist(false);
+                assert('Easy strike makes less of it', easy.kink <= C.SWIPE.KINK.EASY && !easy.junk);
+
+                // None of these is one.
+                var shake = gesture(0.4, 0.2), n = 0;
+                shake.pts.forEach(function (p) { p[0] += [0, 7, -5, 8, -8, 3][n++ % 6]; });
+                var oval = [], i, a;
+                for (i = 0; i <= 24; i++) { a = i / 24 * Math.PI * 2; oval.push([-45 * Math.sin(a), 100 - 100 * Math.cos(a)]); }
+                var fine = {
+                    straight: gesture(0.4, 0.2), shaky: shake, bowed: gesture(0.4, 0.2, 60), 'bowed left': gesture(0.4, 0.2, -60),
+                    leaning: gesture(0.4, 0.2, 0, 60), oval: trace(oval, 0.4, 0.2),
+                    slanted: trace([[0, 0], [-90, 200], [0, 0]], 0.4, 0.2),
+                    'S-shaped': trace([[0, 0], [22, 60], [-22, 140], [0, 200], [0, 0]], 0.4, 0.2),
+                    'checked on the way down': trace([[0, 0], [0, 150], [4, 100], [0, 200], [0, 0]], 0.4, 0.2),
+                    'short and shaky': trace([[0, 0], [8, 15], [-6, 30], [6, 15], [0, 0]], 0.3, 0.2)
+                };
+                Object.keys(fine).forEach(function (k) {
+                    assert('no kink in a swipe that is ' + k, SW.swipeKink(fine[k].pts, fine[k].low.y) === 0,
+                        String(SW.swipeKink(fine[k].pts, fine[k].low.y)));
+                });
+            })();
             (function () {
                 var J = C.SWIPE.JUNK, seq, k;
                 function roll(vals) { k = 0; seq = vals; return SW.swipeJunk(function () { return seq[k++ % seq.length]; }); }
