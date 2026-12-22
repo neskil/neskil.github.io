@@ -1014,6 +1014,27 @@
                 });
                 assert('every one of the golfer\'s acts holds together', gFew >= 9 && !gBad && gWorst < 1.06,
                     gActs.length + ' acts, stretched ' + gWorst.toFixed(3) + ', ' + gBad + ' broken');
+                // Turning round to face you is steps, not a figure sliding on a cake (golfer.js tread).
+                var gSlide = 0, gSteps = 0;
+                ['fling', 'slam', 'facepalm', 'pump', 'hello'].forEach(function (name) {
+                    AD.act = null; for (var j = 0; j < 20; j++) gFrame();
+                    AD.act = { name: name, t: 0, w: 1 };
+                    var was = null, flat = 0, up = [false, false];
+                    for (var i = 0; i < 90 && AD.act; i++) {
+                        AD.act.t = i * 0.033; AD.act.w = 1; gFrame();
+                        var now = ['lead', 'trail'].map(function (n) { return G3.golfer.joint(AD.man, n, 'Foot'); });
+                        if (!was) flat = Math.min(now[0].y, now[1].y);
+                        now.forEach(function (p, n) {
+                            var low = !was || Math.max(p.y, was[n].y) < flat + 0.004;
+                            if (was && low) gSlide = Math.max(gSlide, Math.sqrt(Math.pow(p.x - was[n].x, 2) + Math.pow(p.z - was[n].z, 2)));
+                            if (was && !low && !up[n]) gSteps++;
+                            up[n] = !low;
+                        });
+                        was = now;
+                    }
+                });
+                assert('the golfer steps round, and a foot on the grass stays where it is', gSlide < 0.03 && gSteps >= 5,
+                    gSteps + ' steps, a planted foot moved ' + (gSlide * 1000).toFixed(0) + ' mm in a frame');
                 /* "You can fake it. Make it efficient": the clothes are five
                    springs (and the hair a sixth) and a vertex shader (golfer.js drape), on one mesh. */
                 assert('the golfer\'s clothes move, and never far enough to show what is under them',

@@ -549,6 +549,17 @@ the camera every few seconds (`GLANCE`, bag.js).
   late, the limbs are two-bone reaches, and the *club goes where the hands
   are*. At a turn of nought it is the club at address exactly. The chest turns
   ahead of the arms (`turn`), which is what keeps both long through the ball.
+- **Down is not up played backwards** ("can we refine the animations
+  further"). `pose` reads how fast the turn is going (`P.rate`): on the way
+  down the hips go first and the wrists stay cocked (`drive`), and a held
+  finish gives a little and rocks on the front foot (`P.held`). Back, the
+  weight goes over and the front knee and heel follow. All of it is nothing at
+  the ball. Waiting, they shift their weight, and between two looks at you they
+  look up the line (`GLANCE.PEEK`).
+- **Feet step** (`tread`). An act says where the feet belong; a foot stays where
+  it was put down until that is 10 cm off, then picks itself up and goes there,
+  one at a time. An act that leaves the ground is let be, and one that is meant
+  to spin says so (`glide`).
 - **The feet find the ground** (`footing`), measured from the ground under the
   ball because a range mat lifts the picture of it. Where there is none they
   stand on a board.
@@ -585,6 +596,12 @@ the camera every few seconds (`GLANCE`, bag.js).
   carries its colour and what it is made of (`STUFF`: gloss, skin, cloth, and
   how much of the sky the body hides from it, worked out once by `shaded`), and
   one Phong shader reads them. The folds are in the shape itself (`folded`).
+- **The hair is one shell and a few locks** (`scalp`, `locks`; "perhaps improve
+  the hair a bit"). The shell runs from the crown to a hairline with a ragged
+  edge, thin wherever a hat goes, since **a hat is on a head with hair**: a lock
+  that stands off the skull above the brow comes through all ten of them. The
+  strands and the ring of light on it are the shader's (`gHair`), not shapes.
+  A body brings its own (`BODIES.*.hair`).
 - **The cloth is faked.** "Cloth physics?", then "You can fake it. Make it
   efficient." Five weights on springs, one each for the shirt, the sleeves and
   the trouser legs, are pulled about by the swing, gravity and the wind
@@ -598,7 +615,8 @@ the camera every few seconds (`GLANCE`, bag.js).
 The whole person is one skinned, vertex-coloured mesh: one draw.
 `shader-tests.html` holds them to life size, both hands on the grip, straight
 arms at address with every club, limbs that never stretch, clothes that stay
-put, and a thrown club back in hand when a swing starts.
+put, feet that step and do not slide, and a thrown club back in hand when a
+swing starts.
 
 ### Swing styles (the touch swing, and three in dev mode)
 

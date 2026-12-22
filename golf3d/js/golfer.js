@@ -31,6 +31,7 @@
     var INK = {
         skin: 0xf2bb90, shirt: 0xe8432e, trim: 0xffffff, trousers: 0x3c4c72,
         shoe: 0xf6f6f2, sole: 0xe8432e, lace: 0xb9bcc4, cap: 0xffffff, brim: 0xe8432e, hair: 0x4b2a18,
+        auburn: 0x8a4a24,
         glove: 0xfdfdfd, white: 0xfefefe, black: 0x08080a, mouth: 0x5a2420,
         smoke: 0xf1efe9, soot: 0xa9a49b, fire: 0xff9a1f, spark: 0xffe27a,
         button: 0xffffff, strap: 0xe8432e, sock: 0xffffff, extra: 0xffffff, jewel: 0xe8432e, cape: 0xe8432e, belt: 0x5b3d25
@@ -39,7 +40,7 @@
     /* What each colour is made of: [gloss, skin, cloth]. Gloss is how sharp and
        bright the sun is in it, skin lets a little light through at the edge of
        the shade, cloth has a nap that catches light where it turns away. */
-    var STUFF = { skin: [0.16, 1, 0], mouth: [0.5, 0, 0], hair: [0.25, 0, 0.6],
+    var STUFF = { skin: [0.16, 1, 0], auburn: [0.25, 0, 0.6], mouth: [0.5, 0, 0], hair: [0.25, 0, 0.6],
         shoe: [0.42, 0, 0], sole: [0.2, 0, 0], white: [1, 0, 0], black: [1, 0, 0], glove: [0.14, 0, 0.5] };
     var CLOTH = [0.03, 0, 1];
     var MADE = {};
@@ -98,7 +99,7 @@
        cloth takes its print (`PRINTS`). `loose` is how much of a cloth's
        slack this one has. */
     var PRINTED = { shirt: 1, trousers: 1, sock: 1 };
-    function Kit(look, body) { this.body = BODIES[body] || BODIES.m; this.look = look || {}; this.loose = 1; this.zone = -1; this.p = []; this.n = []; this.c = []; this.m = []; this.l = []; this.si = []; this.sw = []; this.i = []; }
+    function Kit(look, body) { this.body = BODIES[body] || BODIES.m; this.look = look || {}; this.loose = 1; this.zone = -1; this.strand = 0; this.p = []; this.n = []; this.c = []; this.m = []; this.l = []; this.si = []; this.sw = []; this.i = []; }
     // `stuff` is what it is made of, when its colour does not say (STUFF).
     Kit.prototype.hex = function (ink) {
         if (typeof ink !== 'string') return ink;
@@ -122,7 +123,7 @@
             this.c.push(col.r, col.g, col.b);
             var of = stuff || this.of(name);
             this.m.push(of[0], of[1], of[2], 1);
-            this.l.push(this.zone, SLACK[this.zone] ? SLACK[this.zone](y) * this.loose : 0, PRINTED[name] ? 1 : 0);
+            this.l.push(this.zone, SLACK[this.zone] ? SLACK[this.zone](y) * this.loose : 0, this.strand || (PRINTED[name] ? 1 : 0));
             this.si.push(w[0], w[1], 0, 0);
             this.sw.push(1 - w[2], w[2], 0, 0);
         }
@@ -149,6 +150,8 @@
             V(sx || 1, sy || sx || 1, sz || sx || 1));
     }
     function ball(r, w, h) { return new THREE.SphereBufferGeometry(r, w || 24, h || 18); }
+    // The half of a ball that faces +z.
+    function dome(r, w, h) { return new THREE.SphereBufferGeometry(r, w, h, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2); }
     // A turned shape from [radius, height] pairs, bottom to top, smoothed.
     function turned(pts, seg, fine) {
         var curve = new THREE.CatmullRomCurve3(pts.map(function (p) { return V(p[0], p[1], 0); }), false, 'centripetal');
@@ -221,13 +224,13 @@
        neck and legs are, and the hair. */
     var BODIES = {
         m: { deep: 0.74, arm: 1, sleeve: 1, neck: 1, leg: function () { return 1; }, belt: 1,
-            seat: [[0, HIP_Y - 0.115], [0.080, HIP_Y - 0.105], [0.130, HIP_Y - 0.055], [0.143, HIP_Y + 0.00], [0.132, HIP_Y + 0.05], [0, HIP_Y + 0.07]],
+            seat: [[0, HIP_Y - 0.100], [0.048, HIP_Y - 0.093], [0.096, HIP_Y - 0.050], [0.128, HIP_Y + 0.00], [0.130, HIP_Y + 0.05], [0, HIP_Y + 0.07]],
             shirt: [[0.172, HIP_Y + 0.043], [0.174, HIP_Y + 0.045], [0.170, HIP_Y + 0.07], [0.158, HIP_Y + 0.13], [0.149, 1.08], [0.158, 1.20], [0.172, 1.30],
                 [0.176, 1.37], [0.156, 1.42], [0.100, 1.460], [0.056, 1.486], [0, 1.49]],
-            bust: function () { return 0; } },
-        f: { deep: 0.74, arm: 0.87, sleeve: 0.92, neck: 0.86, belt: 0.90, hair: 0x8a4a24,
+            bust: function () { return 0; }, hair: shortHair },
+        f: { deep: 0.74, arm: 0.87, sleeve: 0.92, neck: 0.86, belt: 0.90, hair: longHair,
             leg: function (y) { return mix(0.90, 1.03, ease((y - 0.40) / 0.35)); },
-            seat: [[0, HIP_Y - 0.115], [0.084, HIP_Y - 0.105], [0.137, HIP_Y - 0.055], [0.151, HIP_Y - 0.01], [0.136, HIP_Y + 0.05], [0, HIP_Y + 0.07]],
+            seat: [[0, HIP_Y - 0.100], [0.050, HIP_Y - 0.093], [0.100, HIP_Y - 0.050], [0.134, HIP_Y + 0.00], [0.134, HIP_Y + 0.05], [0, HIP_Y + 0.07]],
             shirt: [[0.177, HIP_Y + 0.038], [0.179, HIP_Y + 0.040], [0.172, HIP_Y + 0.07], [0.150, HIP_Y + 0.13], [0.134, 1.095], [0.144, 1.19], [0.157, 1.28],
                 [0.163, 1.36], [0.146, 1.418], [0.092, 1.460], [0.050, 1.486], [0, 1.49]],
             bust: function (a, y) { return 0.030 * hump(y, y > 1.275 ? 1.275 : 1.268, y > 1.275 ? 0.075 : 0.048) * (hump(a, 0.44, 0.40) + hump(a, -0.44, 0.40)); } }
@@ -241,11 +244,12 @@
         // The trousers' seat, and the shirt hanging out over it.
         k.zone = 7;
         k.add(turned(O.seat),
-            'trousers', B.pelvis, at(0, 0, 0, 1, 1, 0.76));
+            'trousers', B.pelvis, at(0, 0, 0.012, 1, 1, 0.70));
         k.zone = 0;
         k.add(folded(turned(O.shirt, 36, 5), function (a, y) {
             // Hanging in soft pleats at the hem, and pulling from the arms.
-            return O.bust(a, y) + 0.0055 * Math.sin(a * 7 + 1.2 * Math.sin(a * 2) + y * 6) * hump(y, HIP_Y, 0.14) +
+            // Out to the shoulders at the sides, for the sleeves to run on from.
+            return O.bust(a, y) + 0.030 * O.sleeve * Math.pow(Math.abs(Math.sin(a)), 4) * hump(y, 1.402, 0.055) + 0.0055 * Math.sin(a * 7 + 1.2 * Math.sin(a * 2) + y * 6) * hump(y, HIP_Y, 0.14) +
                 0.0025 * Math.sin(y * 46 + 2.2 * Math.cos(a * 2)) * hump(y, 1.13, 0.09) +
                 0.0030 * Math.sin(a * 4 + y * 24) * hump(y, 1.30, 0.08);
         }, [1.245, 1.300]),
@@ -262,25 +266,22 @@
             // Arms straight down from the shoulder; a sleeve over the top of each.
             var X = s * SHOULDER_X, el = SHOULDER_Y - UPPER, up = B[n + 'Upper'], fo = B[n + 'Fore'];
             // …and nothing under a long one.
-            if (!long) k.add(turned(thinner([[0, el - FORE - 0.02], [0.025, el - FORE - 0.010], [0.028, el - FORE + 0.03], [0.038, el - 0.075], [0.037, el], [0.043, el + 0.10], [0.046, SHOULDER_Y - 0.03], [0, SHOULDER_Y + 0.03]], O.arm), 18),
+            if (!long) k.add(turned(thinner([[0, el - FORE - 0.02], [0.025, el - FORE - 0.010], [0.028, el - FORE + 0.03], [0.038, el - 0.075], [0.037, el], [0.043, el + 0.10], [0.045, SHOULDER_Y - 0.10], [0.030, SHOULDER_Y - 0.075], [0, SHOULDER_Y - 0.07]], O.arm), 18),
                 INK.skin, bend(up, fo, el, 0.045), at(X, 0, 0));
             k.zone = s > 0 ? 1 : 2;
             if (long) longSleeve(k, X, el, up, fo, s);
-            else k.add(folded(turned(thinner([[0.050, SHOULDER_Y - 0.170], [0.059, SHOULDER_Y - 0.172], [0.061, SHOULDER_Y - 0.14], [0.063, SHOULDER_Y - 0.07], [0.061, SHOULDER_Y - 0.015], [0.044, SHOULDER_Y + 0.024], [0.020, SHOULDER_Y + 0.038], [0, SHOULDER_Y + 0.041]], O.sleeve), 28), function (a, y) {
+            else k.add(folded(turned(thinner([[0.050, SHOULDER_Y - 0.170], [0.059, SHOULDER_Y - 0.172], [0.061, SHOULDER_Y - 0.14], [0.063, SHOULDER_Y - 0.07], [0.059, SHOULDER_Y - 0.022], [0.043, SHOULDER_Y + 0.010], [0.020, SHOULDER_Y + 0.024], [0, SHOULDER_Y + 0.027]], O.sleeve), 26), function (a, y) {
                 return 0.0030 * Math.sin(a * 5 + y * 40) * hump(y, SHOULDER_Y - 0.10, 0.06);
             }, [SHOULDER_Y - 0.150]),
-                function (x, y) { return y < SHOULDER_Y - 0.150 ? 'trim' : 'shirt'; }, up, at(X, 0, 0));
+                function (x, y) { return y < SHOULDER_Y - 0.150 ? 'trim' : 'shirt'; }, yoke(up), at(X, 0, 0));
             k.zone = -1;
-            // A round fist and a thumb; the grip runs along y through it.
-            var hy = el - FORE - PALM, ink = n === 'lead' ? 'glove' : INK.skin;
-            k.add(ball(HAND, 16, 12), ink, B[n + 'Hand'], at(X, hy, 0, 1, 0.96, 1.05));
-            k.add(ball(0.02, 14, 10), ink, B[n + 'Hand'], at(X - s * 0.026, hy - 0.030, -0.034, 0.9, 1.6, 0.9, 0.35));
+            fist(k, B[n + 'Hand'], n === 'lead' ? 'glove' : INK.skin, X, el - FORE - PALM, s);
             if (n === 'lead' && !long) k.add(new THREE.TorusBufferGeometry(0.036, 0.0085, 8, 20), 'strap', fo, at(X, el - FORE + 0.004, 0, 1, 1, 1, Math.PI / 2));
 
             // Legs, a little wider at the cuff than the shin inside it.
             var hx = s * HIP_X, ax = s * ANKLE_X, th = B[n + 'Thigh'], sh = B[n + 'Shin'];
             if (legs === 'shorts' || legs === 'plus') bareLeg(k, legs, s, hx, ax, th, sh);
-            var leg = folded(turned(thinner(LEG[legs] || [[0, ANKLE_Y - 0.01], [0.051, ANKLE_Y - 0.008], [0.057, ANKLE_Y + 0.012], [0.056, 0.22], [0.060, 0.36], [0.060, KNEE_Y], [0.073, 0.65], [0.083, 0.79], [0.070, HIP_Y - 0.01], [0, HIP_Y + 0.03]], O.leg), 24, LEG[legs] ? 4 : 6), function (a, y) {
+            var leg = folded(turned(thinner(LEG[legs] || [[0, ANKLE_Y - 0.01], [0.051, ANKLE_Y - 0.008], [0.057, ANKLE_Y + 0.012], [0.056, 0.22], [0.060, 0.36], [0.060, KNEE_Y], [0.073, 0.65], [0.085, 0.79], [0.086, 0.87], [0.074, HIP_Y + 0.025], [0, HIP_Y + 0.05]], O.leg), 22, 5), function (a, y) {
                 // Behind the knee, stacked on the shoe, drawn from the crotch, and a pressed crease.
                 return 0.0042 * Math.sin((y - KNEE_Y) * 120 + 2.2 * Math.cos(a)) * hump(y, KNEE_Y, 0.075) +
                     0.0050 * Math.sin(y * 150 + 2.4 * Math.cos(a + s)) * hump(y, 0.135, 0.045) +
@@ -291,7 +292,9 @@
             k.zone = s > 0 ? 3 : 4;
             // Nothing blows about that is short, gathered at the knee or tucked in a boot.
             k.loose = legs === 'long' ? 1 : 0;
-            k.add(along(leg, ax, hx), 'trousers', bend(th, sh, KNEE_Y, 0.06));
+            // The top of a leg goes half with the hips, so that the one runs into the other.
+            var knee = bend(th, sh, KNEE_Y, 0.06);
+            k.add(along(leg, ax, hx), 'trousers', function (x, y, z) { return y > 0.78 ? [th, B.pelvis, 0.6 * ease((y - 0.78) / 0.15)] : knee(x, y, z); });
             k.zone = -1; k.loose = 1;
             if (legs === 'boots') k.add(along(turned(thinner([[0.050, 0.055], [0.062, 0.06], [0.065, 0.14], [0.067, 0.25], [0.071, 0.325], [0.074, 0.333], [0.071, 0.341], [0.058, 0.338]], O.leg), 18, 3), ax, hx), 'shoe', sh);
             // Shoes: a round toe on a bright sole, turned out a little.
@@ -310,7 +313,7 @@
         // A bang, modelled well out of the way: a flash with points, in a ball of smoke.
         for (var i = 0; i < 8; i++) {
             var u = i / 7 * 2 - 1, w = Math.sqrt(1 - u * u * 0.8), a = i * 2.4, r = 0.30 + 0.09 * Math.sin(i * 5.1);
-            k.add(ball(r, 14, 10), i % 3 ? INK.smoke : INK.soot, B.smoke, at(Math.cos(a) * w * 0.40, PUFF_Y + u * 0.44, Math.sin(a) * w * 0.40));
+            k.add(ball(r, 10, 8), i % 3 ? INK.smoke : INK.soot, B.smoke, at(Math.cos(a) * w * 0.40, PUFF_Y + u * 0.44, Math.sin(a) * w * 0.40));
         }
         for (i = 0; i < 12; i++) {
             u = 1 - (i + 0.5) / 6; w = Math.sqrt(1 - u * u); a = i * 2.4;
@@ -327,6 +330,19 @@
         for (var i = 1; i < O.shirt.length - 1 && O.shirt[i][1] < y; i++);
         var a = O.shirt[i - 1], b = O.shirt[i];
         return -(mix(a[0], b[0], clamp((y - a[1]) / (b[1] - a[1]), 0, 1)) + O.bust(0, y)) * O.deep - 0.002;
+    }
+    /* A fist: four fingers rolled round the grip, which runs along y through
+       it, one below the other and the little one smallest, a thumb laid down
+       the grip across them, and the heel of the hand running up to the wrist. */
+    function fist(k, bone, ink, X, hy, s) {
+        k.add(ball(0.037, 14, 10), ink, bone, at(X, hy + 0.012, 0.010, 1.02, 1.12, 0.92));
+        for (var i = 0; i < 4; i++) {
+            var y = hy + 0.029 - i * 0.0195, r = [0.0118, 0.0125, 0.0122, 0.0108][i];
+            // Half a ring each, open at the palm.
+            k.add(new THREE.TorusBufferGeometry(0.0285 - Math.abs(i - 1.2) * 0.0014, r, 6, 10, Math.PI * 1.35), ink, bone,
+                at(X, y, -0.006, 1, 1, 1, Math.PI / 2).multiply(new THREE.Matrix4().makeRotationZ(-Math.PI * (s > 0 ? 1.05 : 1.30))));
+        }
+        k.add(ball(0.0145, 10, 8), ink, bone, at(X - s * 0.020, hy - 0.022, -0.030, 0.95, 2.0, 0.95, 0.30, 0, s * 0.35));
     }
     // A leg turned about its own middle, moved out to where the leg is.
     function along(geo, ax, hx) {
@@ -346,9 +362,9 @@
 
     // Trouser cuts, [radius, height]; a long leg is the one in `shapes`.
     var LEG = {
-        shorts: [[0.066, 0.553], [0.084, 0.548], [0.089, 0.556], [0.088, 0.65], [0.088, 0.79], [0.070, HIP_Y - 0.01], [0, HIP_Y + 0.03]],
+        shorts: [[0.066, 0.553], [0.084, 0.548], [0.089, 0.556], [0.088, 0.65], [0.088, 0.79], [0.087, 0.87], [0.074, HIP_Y + 0.025], [0, HIP_Y + 0.05]],
         // Plus fours: gathered under the knee and hanging over the band.
-        plus: [[0.056, 0.392], [0.062, 0.394], [0.064, 0.412], [0.082, 0.432], [0.093, 0.480], [0.092, 0.560], [0.089, 0.680], [0.087, 0.790], [0.070, HIP_Y - 0.01], [0, HIP_Y + 0.03]]
+        plus: [[0.056, 0.392], [0.062, 0.394], [0.064, 0.412], [0.082, 0.432], [0.093, 0.480], [0.092, 0.560], [0.089, 0.680], [0.087, 0.790], [0.086, 0.87], [0.074, HIP_Y + 0.025], [0, HIP_Y + 0.05]]
     };
     // What shows below them: a shin and a knee, and a sock some way up it.
     function bareLeg(k, legs, s, hx, ax, th, sh) {
@@ -363,10 +379,10 @@
         var w = el - FORE;
         k.loose = 0.35;
         k.add(folded(turned(thinner([[0.028, w + 0.004], [0.039, w + 0.003], [0.041, w + 0.02], [0.046, w + 0.07], [0.051, el - 0.06], [0.051, el], [0.056, el + 0.10], [0.061, SHOULDER_Y - 0.07],
-            [0.061, SHOULDER_Y - 0.015], [0.044, SHOULDER_Y + 0.024], [0.020, SHOULDER_Y + 0.038], [0, SHOULDER_Y + 0.041]], k.body.sleeve), 24, 3), function (a, y) {
+            [0.059, SHOULDER_Y - 0.022], [0.043, SHOULDER_Y + 0.010], [0.020, SHOULDER_Y + 0.024], [0, SHOULDER_Y + 0.027]], k.body.sleeve), 24, 3), function (a, y) {
             return 0.0035 * Math.sin((y - el) * 130 + 2.0 * Math.cos(a)) * hump(y, el, 0.06) + 0.0030 * Math.sin(a * 5 + y * 40 + s) * hump(y, SHOULDER_Y - 0.10, 0.06) +
                 0.0030 * Math.sin(y * 170 + Math.cos(a)) * hump(y, w + 0.07, 0.035);
-        }, [w + 0.032]), function (x, y) { return y < w + 0.032 ? 'trim' : 'shirt'; }, bend(up, fo, el, 0.045), at(X, 0, 0));
+        }, [w + 0.032]), function (x, y) { return y < w + 0.032 ? 'trim' : 'shirt'; }, function (x, y, z) { return y > el + 0.1 ? yoke(up)(x, y) : bend(up, fo, el, 0.045)(x, y, z); }, at(X, 0, 0));
         k.loose = 1;
     }
     var EXTRAS = {
@@ -403,6 +419,8 @@
             k.zone = -1;
         }
     };
+    // The top of a sleeve is sewn to the shirt, and goes some of the way with it.
+    function yoke(up) { return function (x, y) { return [up, B.chest, 0.45 * ease((y - SHOULDER_Y + 0.05) / 0.06)]; }; }
     function SIDEs(f) { f('lead', 1); f('trail', -1); }
 
     /* The head: an egg, and everything that is stuck on it found by where its
@@ -430,30 +448,15 @@
     function head(k) {
         k.add(ball(HEAD_R, 32, 22), INK.skin, B.head, at(0, HEAD_Y, 0, HX, HYS, HZ));
         k.add(turned(thinner([[0.052, NECK_Y - 0.03], [0.049, NECK_Y + 0.02], [0.052, NECK_Y + 0.09]], k.body.neck), 18, 3), INK.skin, B.head);
-        var long = !!k.body.hair, colour = k.body.hair || INK.hair;
-        // Hair: a cap of it round the back and the sides, clear of the face.
-        var hair = ball(HEAD_R * 1.035, 32, long ? 18 : 22), hp = hair.attributes.position;
-        for (var i = 0; i < hp.count; i++) {
-            var x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i), edge = z < hr(-0.09) ? 1 : 0;
-            if (long) {
-                // Drawn back over the ears to where it is tied, and running into the skin at its edge.
-                var nape = clamp((y / hr(1) - mix(-0.30, -0.62, ease(z / hr(1)))) / 0.3 + 0.5, 0, 1);
-                var brow = Math.max(clamp((z / hr(1) + 0.16) / 0.25 + 0.5, 0, 1), clamp((y / hr(1) - 0.47) / 0.3 + 0.5, 0, 1));
-                var t = mix(0.90, 1, Math.min(nape, brow));
-                hp.setXYZ(i, x * t, y * t, z * t);
-            } else if (y < hr(-0.35) || (edge && y < hr(0.47))) { var q = 0.90; hp.setXYZ(i, x * q, y * q, z * q); }
-        }
-        hair.computeVertexNormals();
-        k.add(hair, colour, B.head, at(0, HEAD_Y, hr(0.02), HX, HYS, HZ), STUFF.hair);
-        if (long) ponytail(k, colour);
+        k.body.hair(k);
         [-1, 1].forEach(function (s) {
             k.add(ball(hr(0.23), 16, 12), INK.skin, B.head, at(s * hr(1.05) * HX, HEAD_Y - hr(0.12), hr(0.06), 0.55, 1.1, 0.85));
             var yaw = s * EYE.yaw;
-            k.add(ball(EYE.r, 24, 12), INK.white, B.head, stuck(yaw, EYE.up, hr(0.01), 1, 1.08, EYE.bulge));
-            k.add(new THREE.TorusBufferGeometry(EYE.r, hr(0.03), 6, 28), INK.black, B.head, stuck(yaw, EYE.up, hr(0.01), 1, 1.08));
+            k.add(dome(EYE.r, 24, 7), INK.white, B.head, stuck(yaw, EYE.up, hr(0.01), 1, 1.08, EYE.bulge));
+            k.add(new THREE.TorusBufferGeometry(EYE.r, hr(0.03), 5, 26), INK.black, B.head, stuck(yaw, EYE.up, hr(0.01), 1, 1.08));
             var b = s > 0 ? B.eyeR : B.eyeL, d = hr(0.01) + EYE.r * EYE.bulge;
-            k.add(ball(EYE.r * EYE.pupil, 20, 8), INK.black, b, stuck(yaw, EYE.up, d, 1, 1, 0.12));
-            k.add(ball(EYE.r * 0.15, 10, 8), INK.white, b, stuck(yaw, EYE.up, d - hr(0.02), 1, 1, 1)
+            k.add(dome(EYE.r * EYE.pupil, 18, 4), INK.black, b, stuck(yaw, EYE.up, d, 1, 1, 0.12));
+            k.add(ball(EYE.r * 0.15, 8, 6), INK.white, b, stuck(yaw, EYE.up, d - hr(0.02), 1, 1, 1)
                 .multiply(new THREE.Matrix4().makeTranslation(-EYE.r * 0.18, EYE.r * 0.20, EYE.r * EYE.pupil * 0.10)));
         });
         // The smile: a bent tube laid on the face.
@@ -475,20 +478,88 @@
         g.computeVertexNormals();
         return g;
     }
-    /* Tied at the back, under whatever hat there is, and hanging: it is one
-       more of the things that sway (`drape`), and it is the longest. */
-    function ponytail(k, colour) {
-        // A lock left out of it in front of each ear.
-        [-1, 1].forEach(function (s) {
-            k.add(lock([[1.30, 0.50], [1.20, 0.22], [1.10, -0.08], [1.06, -0.36], [1.12, -0.58]].map(function (p) { return onHead(s * p[0], p[1], hr(0.01)); }),
-                8, 6, hr(0.125), 0.30), colour, B.head, null, STUFF.hair);
+    /* Hair. The owner: "Perhaps improve the hair a bit?" of a smooth cap of it
+       with a straight edge. It is a sheet from the crown down to a hairline
+       that is somewhere else at every point round the head (`line`, degrees
+       round from the face and degrees up), thickest under the hat's edge and
+       running into the skin where it stops, with locks laid over it. The
+       strands themselves are drawn (`gHair`): `k.strand` says which way they run. */
+    var STRAND = { SHORT: 2, LONG: 3, LOCK: 4 };
+    function degrees(x) { return x * Math.PI / 180; }
+    // From a table of [x, y]: smooth between, level beyond.
+    function along2(tab, x) {
+        for (var i = 1; i < tab.length - 1 && tab[i][0] < x; i++);
+        return mix(tab[i - 1][1], tab[i][1], ease((x - tab[i - 1][0]) / (tab[i][0] - tab[i - 1][0])));
+    }
+    function scalp(k, colour, line, jag, strand, deep) {
+        var nu = 60, nv = 12, row = nu + 1, p = [], ix = [], i, j;
+        for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) {
+            var a = (i / nu * 2 - 1) * Math.PI, b = Math.abs(a) * 180 / Math.PI, v = j / nv, tip = Math.abs(((i / 5 + 0.5) % 1) * 2 - 1);
+            var up = mix(Math.PI / 2, degrees(along2(line, b) - jag * tip * (b > 60 && b < 96 ? 0.3 : 1)), Math.pow(v, 0.85));
+            // Flat under a hat, full below it, and in under the skin at the end.
+            var full = mix(deep, 0.030, ease((up - 0.30) / 0.30)) + 0.012 * Math.cos(a * 11) * v;
+            var r = HEAD_R * (1 + full * (1 - 1.4 * ease((v - 0.80) / 0.20)));
+            p.push(Math.sin(a) * Math.cos(up) * r * HX, HEAD_Y + Math.sin(up) * r * HYS, -Math.cos(a) * Math.cos(up) * r * HZ);
+            if (i < nu && j < nv) { var q = j * row + i; ix.push(q, q + 1, q + row, q + 1, q + row + 1, q + row); }
+        }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+        g.setIndex(ix);
+        g.computeVertexNormals();
+        var N = g.attributes.normal;
+        for (i = 0; i <= nu; i++) N.setXYZ(i, 0, 1, 0);
+        for (j = 1; j <= nv; j++) {
+            var c = j * row, d = c + nu, n = V(N.getX(c) + N.getX(d), N.getY(c) + N.getY(d), N.getZ(c) + N.getZ(d)).normalize();
+            N.setXYZ(c, n.x, n.y, n.z); N.setXYZ(d, n.x, n.y, n.z);
+        }
+        k.strand = strand;
+        k.add(g, colour, B.head, null, STUFF.hair);
+        k.strand = 0;
+    }
+    // Locks lying on the head, each a list of [degrees round, degrees up].
+    function locks(k, colour, all, out) {
+        k.strand = STRAND.LOCK;
+        all.forEach(function (l) {
+            var g = lock(l.slice(1).map(function (p) { return onHead(degrees(p[0]), degrees(p[1]), hr(out)); }), 9, 6, hr(l[0]), 0.22, 0.06), p = g.attributes.position;
+            for (var i = 0; i < p.count; i++) {
+                // Pressed flat where a hat sits on it, and never far off the head.
+                var x = p.getX(i) / HX, y = (p.getY(i) - HEAD_Y) / HYS, z = p.getZ(i) / HZ, r = Math.sqrt(x * x + y * y + z * z);
+                var most = HEAD_R * mix(1.13, 1.02, ease((y / HEAD_R - 0.42) / 0.12)), by = Math.min(1, most / r);
+                p.setXYZ(i, x * by * HX, HEAD_Y + y * by * HYS, z * by * HZ);
+            }
+            g.computeVertexNormals();
+            k.add(g, colour, B.head, null, STUFF.hair);
         });
-        var pts = [[0, -0.10, 0.92], [0, -0.11, 1.10], [0, -0.24, 1.25], [0, -0.52, 1.32], [0, -0.92, 1.30], [0, -1.32, 1.22], [0, -1.68, 1.18], [0, -1.86, 1.20]]
-            .map(function (p) { return V(hr(p[0]), HEAD_Y + hr(p[1]), hr(p[2])); });
-        k.zone = TAIL;
-        k.add(lock(pts, 14, 10, hr(0.32), 0.16, 0.07), colour, B.head, null, STUFF.hair);
-        k.zone = -1;
-        k.add(new THREE.TorusBufferGeometry(hr(0.185), hr(0.06), 6, 14), 'strap', B.head, at(0, HEAD_Y - hr(0.11), hr(1.07), 1, 1, 1.4, 0.15));
+        k.strand = 0;
+    }
+    // Short: combed forward off the crown, a forelock out from under the cap, sideburns, and cut to the nape.
+    function shortHair(k) {
+        scalp(k, INK.hair, [[0, 35], [34, 36], [57, 32], [65, 12], [71, -7], [81, -9], [87, 10], [100, 16], [112, 0], [132, -24], [180, -33]], 5, STRAND.SHORT, 0.078);
+        locks(k, INK.hair, [
+            [0.13, [-46, 40], [-30, 36], [-14, 30], [1, 19]], [0.13, [-24, 42], [-10, 37], [4, 31], [15, 25]], [0.11, [2, 42], [14, 38], [26, 33], [36, 30]],
+            [0.10, [-62, 40], [-52, 35], [-42, 31], [-33, 29]]], 0.035);
+    }
+    /* Long: drawn back over the ears to where it is tied, with the parting left
+       loose down either side of the face; and tied at the back, under whatever
+       hat there is, and hanging. That is one more of the things that sway
+       (`drape`), and it is the longest. */
+    function longHair(k) {
+        var ink = INK.auburn;
+        scalp(k, ink, [[0, 37], [30, 36], [54, 28], [70, 12], [84, 5], [98, 3], [112, -14], [140, -31], [180, -36]], 0, STRAND.LONG, 0.090);
+        [-1, 1].forEach(function (s) {
+            // Not the same both sides: it is parted a little off the middle.
+            var o = s > 0 ? 0 : 8;
+            locks(k, ink, [[0.15, [s * (2 + o), 42], [s * (26 + o * 0.6), 35], [s * (52 + o * 0.3), 21], [s * 66, 0], [s * 67, -22], [s * 60, -38]],
+                [0.12, [s * (18 + o), 42], [s * (42 + o * 0.5), 32], [s * 66, 14], [s * 77, -8], [s * 76, -30]]], 0.03);
+        });
+        function hung(pts) { return pts.map(function (p) { return V(hr(p[0]), HEAD_Y + hr(p[1]), hr(p[2])); }); }
+        k.zone = TAIL; k.strand = STRAND.LONG;
+        // The body of it, and two locks that end where they like.
+        k.add(lock(hung([[0, -0.06, 0.96], [0, -0.04, 1.12], [0, -0.16, 1.33], [0, -0.50, 1.44], [0, -0.92, 1.38], [0, -1.34, 1.27], [0, -1.72, 1.24], [0, -1.94, 1.32]]), 15, 12, hr(0.36), 0.15, 0.06), ink, B.head, null, STUFF.hair);
+        k.add(lock(hung([[0.06, -0.10, 1.12], [0.25, -0.40, 1.36], [0.31, -0.92, 1.34], [0.25, -1.36, 1.28], [0.34, -1.64, 1.38]]), 9, 7, hr(0.17), 0.2, 0.08), ink, B.head, null, STUFF.hair);
+        k.add(lock(hung([[-0.06, -0.10, 1.14], [-0.23, -0.40, 1.50], [-0.28, -0.88, 1.50], [-0.20, -1.24, 1.40], [-0.29, -1.50, 1.50]]), 9, 7, hr(0.17), 0.2, 0.08), ink, B.head, null, STUFF.hair);
+        k.zone = -1; k.strand = 0;
+        k.add(new THREE.TorusBufferGeometry(hr(0.19), hr(0.065), 6, 14), 'strap', B.head, at(0, HEAD_Y - hr(0.05), hr(1.11), 1, 1, 1.5, 0.15));
     }
     // The cap: a dome, its band, a button, and a peak that bends down at the sides.
     var HAT_R = HEAD_R * 1.075, HAT_LINE = HEAD_Y + hr(0.556) * HYS;
@@ -505,8 +576,9 @@
         var R = HAT_R, line = HAT_LINE, i, j;
         var r = R * Math.sin(Math.PI * 0.325), p = [], ix = [], nu = 20, nv = 5, top;
         for (var side = 0; side < 2; side++) for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) {
-            var u = i / nu * 2 - 1, v = j / nv, a = u * 1.0, reach = Math.pow(Math.max(0, 1 - u * u), 0.55) * hr(0.52) * v;
-            top = line - hr(0.02 + 0.104 * u * u * v - 0.028 * v + side * 0.042);
+            var u = i / nu * 2 - 1, v = j / nv, a = u * 1.12, reach = Math.pow(Math.max(0, 1 - u * u), 0.62) * hr(0.54) * v;
+            // Thinnest where it runs into the cap at either end.
+            top = line - hr(0.02 + 0.150 * u * u * v - 0.020 * v + side * 0.042 * Math.pow(Math.max(0, 1 - u * u), 0.4));
             p.push(Math.sin(a) * r * HX * (1 + 0.02 * v), top, -Math.cos(a) * r * HZ - reach);
         }
         var row = nu + 1, half = row * (nv + 1);
@@ -694,6 +766,23 @@
         '  float lap = v + 0.030 * smoothstep(1.10, 1.30, vWear.y) - 0.020 * step(1.352, vWear.y);',
         '  c = mix(c, B, 1.0 - smoothstep(lap - e, lap + e, x));',
         '  return mix(c, A, 1.0 - smoothstep(v - e, v + e, x));',
+        '}',
+        /* Strands of hair, dark and light (x), and where the light rings it (y).
+           A strand runs away from one point of the head: the crown when it is
+           short, and to the tie when it is tied; a tail's run down it, and a
+           loose lock's along it. Gone before they are finer than a pixel. */
+        'vec2 gHair() {',
+        '  vec3 p = (vWear.xyz - vec3(0.0, ' + HEAD_Y.toFixed(3) + ', 0.0)) / ' + HEAD_R.toFixed(3) + ';',
+        '  vec2 o; float ring = p.y - 0.10;',
+        '  if (vWear.w > 7.5) { o = vec2(p.x, p.z - 1.34); ring = p.y + 0.62; }',
+        '  else if (vPrinted > 3.5) { o = vec2(0.5 + p.y * 0.12, p.z * 0.9 + p.x * sign(p.x) * 0.5); }',
+        '  else if (vPrinted > 2.5) o = vec2(p.x, p.y * 0.995 + p.z * 0.10);',
+        '  else o = vec2(p.x, p.y * 0.36 - p.z * 0.93);',
+        '  float a = atan(o.x, o.y), e = length(fwidth(p)) / max(length(o), 0.12);',
+        '  float w = sin(a * 9.0 + 2.0 * p.y);',
+        '  float s = 0.40 * w + 0.40 * sin(a * 31.0 + 1.6 * w) * (1.0 - smoothstep(0.03, 0.10, e)) + 0.35 * sin(a * 83.0 + 2.6 * w) * (1.0 - smoothstep(0.012, 0.04, e));',
+        '  float r = (ring + 0.05 * s) / 0.17;',
+        '  return vec2(s, exp(-r * r) * (0.75 + 0.5 * s));',
         '}'
     ].join('\n');
 
@@ -735,7 +824,7 @@
                 ].join('\n'));
             sh.fragmentShader = sh.fragmentShader
                 .replace('#include <common>', '#include <common>\nvarying vec4 vStuff;\n' + PRINT_FS)
-                .replace('#include <color_fragment>', '#include <color_fragment>\nif (vPrinted > 0.5) diffuseColor.rgb = gPrinted(diffuseColor.rgb);')
+                .replace('#include <color_fragment>', '#include <color_fragment>\nvec2 gLock = vec2(0.0);\nif (vPrinted > 1.5) { gLock = gHair(); diffuseColor.rgb *= 1.0 + 0.30 * gLock.x; } else if (vPrinted > 0.5) diffuseColor.rgb = gPrinted(diffuseColor.rgb);')
                 .replace('#include <specularmap_fragment>', 'float specularStrength = vStuff.x * vStuff.x * vStuff.w;')
                 .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n' +
                     'material.specularShininess = mix(10.0, 240.0, vStuff.x * vStuff.x);')
@@ -747,6 +836,8 @@
                     // Blood in the skin, just the dark side of where the sun stops.
                     '  float gBand = smoothstep(-0.45, 0.05, gSun) * (1.0 - smoothstep(0.05, 0.55, gSun));',
                     '  reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(0.30, 0.10, 0.05) * gBand * vStuff.y;',
+                    // The ring of light round a head of hair, broken up by the strands.
+                    '  reflectedLight.directDiffuse += directionalLights[0].color * (diffuseColor.rgb * 0.9 + 0.03) * gLock.y * smoothstep(-0.2, 0.7, gSun);',
                     '#endif',
                     // The nap of cloth, against the sky.
                     'reflectedLight.indirectDiffuse *= 1.0 + vStuff.z * 0.9 * gEdge * gEdge * gEdge;',
@@ -775,7 +866,7 @@
         board.castShadow = true; board.visible = false;
         root.add(board);
         return dress({
-            root: root, mesh: mesh, bones: bones, board: board, mat: mat, t: 0, stretch: 1, cloth: cloth,
+            root: root, mesh: mesh, bones: bones, board: board, mat: mat, t: 0, posed: 0, turn: 0, rate: 0, held: 0, tread: null, stretch: 1, cloth: cloth,
             hung: HANG.map(function () { return { p: V(0, 0, 0), v: V(0, 0, 0), on: false }; }), hungAt: 0,
             eyes: [-1, 1].map(function (s) { return { s: s, x: 0, y: -1, vx: 0, vy: 0, was: null, vel: V(0, 0, 0) }; }), seen: 0
         }, fit, body);
@@ -872,7 +963,8 @@
        vector up the shaft at address, axis: what the club turns about,
        eye: what to look at once the ball has gone, gone: 0..1 how far the
        ball has, glance: a point to look over at, at rest (the camera),
-       glanced: how far they have, lead / trail: how far the ground under each
+       glanced: how far they have, peeked: how far
+       they have looked down the line, lead / trail: how far the ground under each
        foot is above the ball's, act: { name, t, w } something they are doing
        instead (ACTS) or null, level(x, z): the ground anywhere, air: the
        wind { x, z } in metres a second, board }, all in metres. The club's hold point and turn come back in `out`
@@ -884,8 +976,16 @@
        goes between the two, and `rig` puts the bones there. */
     function pose(P, o, out) {
         if (!X) { X = V(1, 0, 0); Y = V(0, 1, 0); Z = V(0, 0, 1); }
+        // How fast the club is going round, and how long it has been still at the end.
+        var dt = clamp(P.t - P.posed, 0, 0.1);
+        if (dt > 0) {
+            P.rate += (clamp((o.turn - P.turn) / dt, -12, 12) - P.rate) * (1 - Math.exp(-dt * 25));
+            P.held = o.turn > 0.35 && Math.abs(P.rate) < 0.8 ? P.held + dt : 0;
+        }
+        P.posed = P.t; P.turn = o.turn;
         var K = swing(P, o), a = o.act;
-        if (a && a.w > 0 && ACTS[a.name]) K = fitted(mixed(K, ACTS[a.name].run(a.t, new Actor(K, o)), ease(a.w)));
+        if (a && a.w > 0 && ACTS[a.name]) K = fitted(tread(P, mixed(K, ACTS[a.name].run(a.t, new Actor(K, o)), ease(a.w)), dt, a.w));
+        else P.tread = null;
         rig(P, K);
         bang(P, K, o);
         drape(P, o.air);
@@ -894,11 +994,46 @@
         if (o.board) P.board.position.set(K.at.x, K.at.y - 0.02, K.at.z);
     }
 
+    /* Feet that step. An act says where its feet should be, and one that turns
+       would have them slide round on the grass like a figure on a cake; so a
+       foot stays where it was put down until that is too far off, then picks
+       itself up and goes there, one at a time. In the air, on their back or
+       spinning (`glide`) they are wherever the act has them. */
+    var STEP = { FAR: 0.10, TURN: 0.45, TIME: 0.21, UP: 0.075 };
+    function tread(P, K, dt, w) {
+        var T = P.tread, loose = K.glide || (K.up && K.up.y < 0.97);
+        if (!T) {
+            T = P.tread = {};
+            SIDEs(function (n) { T[n] = { p: K.foot[n].clone(), q: K.sole[n].clone(), t: 1, from: V(0, 0, 0), was: new THREE.Quaternion(), last: K.foot[n].clone(), rest: 0 }; });
+        }
+        SIDEs(function (n) {
+            var f = T[n], other = T[n === 'lead' ? 'trail' : 'lead'], to = K.foot[n], q = K.sole[n], ground = K.at.y + ANKLE_Y;
+            var off = Math.sqrt(Math.pow(to.x - f.p.x, 2) + Math.pow(to.z - f.p.z, 2)), turned = 2 * Math.acos(Math.min(1, Math.abs(q.dot(f.q))));
+            f.rest = f.last.distanceToSquared(to) < 1e-5 ? f.rest + dt : 0;
+            f.last.copy(to);
+            if (loose || off > 0.42 || (to.y > ground + 0.035 && to.y > f.p.y - 0.01)) { f.p.copy(to); f.q.copy(q); f.t = 1; return; }
+            if (f.t >= 1 && other.t >= 0.75 && (off > STEP.FAR || turned > STEP.TURN || (f.rest > 0.12 && (off > 0.02 || turned > 0.10)))) {
+                f.t = 0; f.from.copy(f.p); f.was.copy(f.q);
+            }
+            if (f.t < 1) {
+                f.t = Math.min(1, f.t + dt / STEP.TIME);
+                var k = ease(f.t);
+                f.p.copy(f.from).lerp(to, k); f.p.y += STEP.UP * Math.sin(Math.PI * f.t) * Math.min(1, 0.4 + f.from.distanceTo(to) * 4);
+                f.q.copy(f.was).slerp(q, k);
+            } else f.p.y = to.y;
+            // Whatever is left of it goes as the act does.
+            var hold = ease(w * 2.5);
+            to.lerp(f.p, hold); q.slerp(f.q, hold);
+        });
+        return K;
+    }
+
     // The back, up from the hips: where the belly and the chest are.
     function torso(K) {
         K.belly = K.hips.clone().slerp(K.chest, 0.5);
         K.pBelly = V(0, BELLY_Y - HIP_Y, 0).applyQuaternion(K.hips).add(K.hip);
         K.pChest = V(0, CHEST_Y - BELLY_Y, 0).applyQuaternion(K.belly).add(K.pBelly);
+        if (K.sway) K.pBelly.addScaledVector(K.sway, 0.5);
     }
     function onChest(K, x, y, z) { return V(x, y - CHEST_Y, z).applyQuaternion(K.chest).add(K.pChest); }
 
@@ -922,11 +1057,25 @@
             // Long arms through the ball, folded over the shoulder at the end.
             rad = back ? 1 - 0.10 * ease(u) : 1 - 0.42 * ease((u - 0.35) / 0.65);
         }
-        var breath = Math.sin(P.t * 1.9) * 0.004 * (1 - ease(u * 6));
+        /* What is not the same going down as it was going back. The hips go
+           first and the hands wait, wrists still cocked, till they are by the
+           belt: none of it at the ball, where the club is the club at address,
+           and none of it in a slow hand. And a finish is held, not frozen: it
+           gives a little, and rocks on the front foot. */
+        var drive = back && !putt ? clamp(P.rate / 5, 0, 1) * ease(u * 2.5) : 0, held = back || putt ? 0 : P.held, gives = 1 - Math.exp(-2.4 * held);
+        if (!putt) {
+            if (back) wrist = -WRIST_BACK * u * ease(u * 1.35 + 0.40 * drive);
+            hips -= 0.60 * drive;
+            arm -= (0.20 * gives - 0.10 * Math.sin(held * 7) * Math.exp(-3 * held)) * on;
+        }
+        var still = 1 - ease(u * 6), breath = Math.sin(P.t * 1.9) * 0.004 * still;
+        // Weight from one foot to the other while they wait, under shoulders that stay where they are.
+        var fidget = V(0.016 * Math.sin(P.t * 0.83) + 0.006 * Math.sin(P.t * 2.1), -0.007 * hump((P.t % 5.3) - 2.6, 0, 0.22) - 0.007 * hump((P.t % 5.3) - 3.2, 0, 0.22), 0).multiplyScalar(still);
 
         var K = {
             at: V(footX, ground, footZ), hipY: hipY,
-            hip: V(footX + (putt ? 0 : back ? -0.03 * u : 0.14 * ease(on)), hipY + (putt ? 0 : 0.018 * ease(on) - 0.012 * u), hipZ - (putt ? 0 : 0.07 * ease(on))),
+            sway: fidget,
+            hip: V(footX + (putt ? 0 : back ? -0.050 * ease(u) + 0.085 * drive : 0.14 * ease(on) + 0.010 * Math.sin(held * 2.3) * gives), hipY + (putt ? 0 : 0.018 * ease(on) - 0.012 * u), hipZ - (putt ? 0 : 0.07 * ease(on))),
             hips: Q(X, -lean * 0.55).multiply(Q(Y, hips)),
             chest: Q(S.over, S.tip * (putt ? 1 : 1 - ease(u * 1.2))).multiply(Q(X, -lean + breath)).multiply(Q(Y, turn)),
             hold: null, club: null, look: null, fist: {}, along: {}, elbow: {}, foot: {}, sole: {}, knee: {}
@@ -968,10 +1117,12 @@
             K.elbow[n] = V(s * 0.45, -0.8, 0.45);
             if (!putt && (back ? n === 'trail' : n === 'lead')) K.elbow[n].lerp(V(0, -1, back ? 0.1 : -0.1), u);
             // The trailing heel comes up as the weight goes across.
-            var lift = !back && !putt && s < 0 ? ease(u) : 0;
-            K.foot[n] = V(footX + s * (putt ? STANCE_PUTT : STANCE) + lift * 0.09, ANKLE_Y + (o[n] || 0) + lift * 0.11, footZ - lift * 0.05);
-            K.sole[n] = Q(Y, -lift * 1.0).multiply(Q(X, -lift * 0.95));
+            var lift = !back && !putt && s < 0 ? ease(u) : 0, peel = back && !putt && s > 0 ? ease((u - 0.55) / 0.45) * (1 - drive) : 0;
+            K.foot[n] = V(footX + s * (putt ? STANCE_PUTT : STANCE) + lift * 0.09, ANKLE_Y + (o[n] || 0) + lift * 0.11 + peel * 0.040, footZ - lift * 0.05);
+            K.sole[n] = Q(Y, -lift * 1.0).multiply(Q(X, -lift * 0.95 - peel * 0.36));
             K.knee[n] = V(s * 0.22, 0, -1).applyQuaternion(Q(Y, hips * 0.5)).lerp(V(0.9, 0, -0.6), lift * 0.7);
+            // The front knee goes in behind the ball at the top.
+            if (back && !putt && s > 0) K.knee[n].lerp(V(-0.75, 0, -1), 0.75 * ease(u) * (1 - 0.7 * drive));
         });
 
         /* The head stays on the ball until it has gone, then follows it, and
@@ -981,6 +1132,8 @@
         var far = toward(eyes, o.eye, -0.2, 0.35);
         far.z = Math.min(far.z, -0.12);                                  // never round the back
         K.look.lerp(far, ease(o.gone || 0));
+        // Down the line to the flag, or over at whoever is playing them.
+        if (o.peeked) K.look.lerp(toward(eyes, V(30, eyes.y - 1, -13), -0.2, 0.2), o.peeked);
         if (o.glance) {
             var g = toward(eyes, o.glance, -0.25, 0.3);
             g.z = Math.min(g.z, -0.35);
@@ -1007,7 +1160,8 @@
             ['fist', 'along', 'elbow', 'foot', 'knee'].forEach(function (f) { a[f][n].lerp(b[f][n], k); });
             a.sole[n].slerp(b.sole[n], k);
         });
-        if (k > 0.5) { a.up = b.up; a.bang = b.bang; }
+        if (a.sway) a.sway.multiplyScalar(1 - k);
+        if (k > 0.5) { a.up = b.up; a.bang = b.bang; a.glide = b.glide; }
         torso(a);
         return a;
     }
@@ -1092,6 +1246,7 @@
     function moved(P, names, m) { names.forEach(function (n) { P.bones[B[n]].matrix.premultiply(m); }); }
 
     function rig(P, K) {
+        if (K.sway) K.hip.add(K.sway);
         setBone(P, 'pelvis', K.hip, K.hips, V(0, HIP_Y, 0));
         setBone(P, 'belly', K.pBelly, K.belly, V(0, BELLY_Y, 0));
         setBone(P, 'chest', K.pChest, K.chest, V(0, CHEST_Y, 0));
@@ -1402,6 +1557,7 @@
                 F.fist[n].lerp(F.W(s * 0.48, 1.06 + 0.14 * s * roll, -0.12), sick * 0.9);
                 F.elbow[n].lerp(F.R(s * 0.4, -1, 0.2), Math.max(out, sick));
             });
+            F.glide = go > 0 && go < 1;
             A.carry(F, 'lead', F.R(-0.62, 0.72, 0.30).lerp(F.R(-1, 0.08, 0), out));
             F.look = F.R(0.35 * roll, -0.08 + 0.2 * pitch, -1);
             A.stare(F, span(t, 3.4, 3.8));
@@ -1536,8 +1692,9 @@
     G3.golfer = {
         build: build, pose: pose, dress: dress, BODIES: Object.keys(BODIES), idle: idle, PRINTS: PRINTS, INKS: Object.keys(INK), HATS: Object.keys(HATS), EXTRAS: Object.keys(EXTRAS), ACTS: ACTS, HEIGHT: H, STANCE: STANCE,
         /* Where a joint is now, from where it was modelled and its own bone:
-           'Hand' the middle of the fist, 'Wrist' the forearm's end. */
+           'Hand' the middle of the fist, 'Wrist' the forearm's end, 'Foot' the ankle. */
         joint: function (P, side, name, out) {
+            if (name === 'Foot') return (out || V(0, 0, 0)).set(SIDE[side] * ANKLE_X, ANKLE_Y, 0).applyMatrix4(P.bones[B[side + 'Foot']].matrix);
             var hand = name === 'Hand', y = SHOULDER_Y - UPPER - FORE - (hand ? PALM : 0);
             return (out || V(0, 0, 0)).set(SIDE[side] * SHOULDER_X, y, 0).applyMatrix4(P.bones[B[side + (hand ? 'Hand' : 'Fore')]].matrix);
         },
