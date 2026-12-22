@@ -510,8 +510,13 @@ Would like more like a Mii. Some color. Googley eyes." Of the Mii (v1.438.0):
 grown man's proportions, joint for joint, under simple smooth shapes; bright
 clothes; and a head half as big again as a real one ("can be a bit bigger"), with the bag's own googly eyes and
 loose pupils that fall, swing and rattle (`pupils`). **Two eyes and a smile is
-the whole face**: "the face is too detailed. Don't like the nose" (it had one,
-and brows and cheeks). Waiting, they look over at
+the whole face** at rest: "the face is too detailed. Don't like the nose" (it had
+one, and brows and cheeks). For a mood there are brows again and the mouth moves
+("can we sometimes animate the mouth and do some eye brows", "when duffing make
+him angry with the eyebrow"): `FACES` (golfer.js) is eleven of them, an act
+names its own with the time each comes (`faces`), and `feel` blends to it. The
+brows are two bars on bones of no size at rest; the mouth is one loop of lip
+that the vertex shader bends (`gLips`, four numbers). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
 - **There are two of them** (`BODIES`, golfer.js). "Also need a female golfer.
@@ -571,13 +576,25 @@ the camera every few seconds (`GLANCE`, bag.js).
   and an approach from over 60 m left inside 4 m gets a fist pump. **They answer
   at the next ball, not the old one**, which the camera leaves inside a second.
   Left waiting 13 seconds they find something to do.
+- **They come to the ball** (`arriving`, bag.js; the last six of `ACTS`): "some
+  cool subtle warp mechanics for the dude instead of him just popping up? Quick
+  animation with some variance". Up out of the turf club first, out of the sky,
+  through a ring of sparks, wrung out of thin air, blown together out of dust or
+  down a beam of light: one of the six at each place the ball comes to lie, never
+  the same twice running, never for a look at the map and back, and never for a
+  player whose machine asks for reduced motion. A swing cuts one short like any
+  other act. What an arrival looks like is its `warp`: a few numbers for the
+  golfer's own shader (`WARP_VS`, `WARP_FS`), which leaves out what has not come
+  yet, and for `effects`, a second mesh on the same bones and in the same
+  material, hidden the rest of the time. **So one more needs no new program, no
+  texture and no light**, and `shader-tests.html` counts the programs.
 - **Which one is drawn at random** (`ACT` in bag.js, a weight for each, never
   the same twice running). "He can also do weird stuff ... like falling over. Or
   exploding", then "just do random stuff, have 5 or more animations", the rarest
   with a lower chance. Throwing the club is the commonest; going off with a bang
   the rarest, about one in twenty. That one is `bang` (golfer.js): the bones are
   thrown about in groups after the pose is made, and the smoke and the flash are
-  shapes in the golfer's own mesh, on two bones of no size the rest of the time.
+  shapes in `effects`, on two bones of no size the rest of the time.
 - **They celebrate where they stand**, the owner's words for it, which is where
   the shot was played from and not beside the cup. A hole that is worth a replay
   is worth a cheer (`cheerFor`): a pump for a long one, a dance for a birdie, a
@@ -602,6 +619,10 @@ the camera every few seconds (`GLANCE`, bag.js).
   that stands off the skull above the brow comes through all ten of them. The
   strands and the ring of light on it are the shader's (`gHair`), not shapes.
   A body brings its own (`BODIES.*.hair`).
+- **The cap is six panels, sewn** (`onCap`; "the standard cap could be improved
+  as well"). The shape is one function of the way round and the way up; the
+  seams and the rows of stitching on the peak are the shader's (`gSewn`). An
+  outfit with no hat of its own wears it in its own colours.
 - **The cloth is faked.** "Cloth physics?", then "You can fake it. Make it
   efficient." Five weights on springs, one each for the shirt, the sleeves and
   the trouser legs, are pulled about by the swing, gravity and the wind
@@ -612,7 +633,8 @@ the camera every few seconds (`GLANCE`, bag.js).
   The shirt's hem ends above the thighs on purpose: any lower and a bent knee
   brings them through the front of it, which looks like a leotard.
 
-The whole person is one skinned, vertex-coloured mesh: one draw.
+The whole person is one skinned, vertex-coloured mesh: one draw, and a second
+for the second or so that an arrival or a bang lasts.
 `shader-tests.html` holds them to life size, both hands on the grip, straight
 arms at address with every club, limbs that never stretch, clothes that stay
 put, feet that step and do not slide, and a thrown club back in hand when a
@@ -8929,7 +8951,15 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   ball runs out, fades once it has stopped, and goes at once if the ball is
   dropped somewhere else. The streak still draws at the head of it. It is in
   the scene from the hole's build with a degenerate pair in it, so its program
-  is never compiled mid-shot.
+  is never compiled mid-shot. It is the same `PX` pixels wide at any distance;
+  a least width in the world (gone, 2026-12-22) was a plank 4 cm across seen
+  from a putt. **A putt, or a shot from inside 50 m, keeps its whole line, the
+  roll too, once the ball has stopped** (`TRACER.SHORT`, `shortLine`; the
+  owner: "I think we could have a line afterward actually … make sure it's
+  thinner like that in long golf shots for chips"), for 7 seconds or until the
+  next stroke. Nothing white runs after a rolling ball: they did not like that
+  (v1.302.0). A putt that hopped at the cup used to get a straight line from
+  where it was struck, all at once; it is recorded from the strike now.
 - **The chase** (`CONFIG.LONG_CAM`, render.js `watchChase`, v1.231.0). The
   follow seat is measured off the ball, so it went up with a drive exactly as
   far as the drive did; then (v1.220.0–v1.228.0) it was held down and given
@@ -9111,7 +9141,9 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   place the ball will stop, and up after the ball only as far as keeps it in;
   it holds `HOLD` on the result; then it walks round, the ball in the middle.
   **The golfer waits out the hold too** (`DW.holding`), or they stood in front
-  of the ball the moment it stopped.
+  of the ball the moment it stopped. Later that day: "could be a bit slower
+  for shots and the green", so every walk and turn to the next ball takes
+  about a third to a half longer (`TURN`, `PUTT_TURN`, `WALK`, `WATCH`).
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The dev camera panel** (js/camtune.js, ☰ → Dev → Camera tuning). Sliders

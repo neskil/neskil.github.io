@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.463.4';
+G3.VERSION = '1.465.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1839,9 +1839,9 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    way round to the next address then takes for no turn and for a half turn,
    and IN the share of that spent coming in to the ball. */
 G3.CONFIG.LONG_CAM.DIRECTOR = { CALM: 1, MOVE: 0.3, VIEW: 0.42, PUTT_MOVE: 0.12, BACK: 0.5, PUTT_BACK: 0.25, FAR: 14, TILT: [0.14, 0.28], BEND: 0.7,
-    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [1.1, 2.8], PUTT_TURN: [0.7, 1.7], WALK: 2.2, SETTLE: 0.5, PASS: 0.2, FRAME: 0.7,
+    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [1.4, 3.4], PUTT_TURN: [1.2, 2.7], WALK: 2.6, SETTLE: 0.6, PASS: 0.4, FRAME: 0.7,
     PASSES: 8, WIDE: 4, RISE: 0.6,
-    WATCH: { FROM: 50, VIEW: 0.3, CREEP: [0.15, 0.25], HOLD: 0.6, WALK: [1.5, 3.2], IN: 0.8 } };
+    WATCH: { FROM: 50, VIEW: 0.3, CREEP: [0.15, 0.25], HOLD: 0.8, WALK: [2.2, 4.4], IN: 0.8 } };
 /* The Default flight camera (render.js → flightCam). Pairs are [driver, lob
    wedge], read off the launch angle between ANGLE[0] and ANGLE[1] radians.
    W the eye's spring; FF how much of the seat's speed it is told, from the
@@ -2035,11 +2035,14 @@ G3.CONFIG.LONG_SEAT = { LEAD: 0, DROP: 0, NEAR: 10, FAR: 24, GREEN_LIFT: 0.16 };
 /* The tracer (render.js `stepTracer`): the long game's flight drawn as a line
    from the strike through the first bounce to where it comes down again
    (v1.237.0: it used to stop at the first landing). MAX points at least STEP apart; half
-   as wide as PX pixels on the screen or W units, whichever is wider, and
-   never past MAX_W; faded out inside NEAR units of the camera; held HOLD
-   seconds after the ball stops, then gone over FADE. */
-G3.CONFIG.TRACER = { MAX: 480, STEP: 0.12, PX: 0.9, W: 0.0025, MAX_W: 0.22, NEAR: 2.5, REAL_NEAR: 0.6, ALPHA: 0.9,
-    HOLD: 0.8, FADE: 1.2, COLOR: 0xfff1d0 };
+   as wide as PX pixels on the screen, however near, and never past MAX_W
+   units; faded out inside NEAR units of the camera; held HOLD
+   seconds after the ball stops, then gone over FADE.
+   SHORT is a putt, or a shot from inside FROM metres of the flag: where it
+   rolled is drawn too, once it has stopped, coming in over IN seconds. */
+G3.CONFIG.TRACER = { MAX: 480, STEP: 0.12, PX: 0.9, MAX_W: 0.22, NEAR: 2.5, REAL_NEAR: 0.6, ALPHA: 0.9,
+    HOLD: 0.8, FADE: 1.2, COLOR: 0xfff1d0,
+    SHORT: { FROM: 50, STEP: 0.03, NEAR: 0.1, HOLD: 7, IN: 0.5 } };
 
 /* The turn to the cup after a stroke (game.js `turnToCup`) tilts the follow
    seat as well as turning it, when the flag would otherwise be off the top
