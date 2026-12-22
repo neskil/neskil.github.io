@@ -338,7 +338,7 @@
             for (var f = 1; f > 0.74; f -= 0.05) {
                 var w = P.createWorld(hole, { x: ball.x, z: ball.z }, 0), pts = [], i, ev, dx, dz, d;
                 var s = shape({ yaw: yaw, power: club.power * f, spin: 0 }, name, club.loft, club.bite, P.gravityOf(hole), 0, hole, f);
-                if (!P.launch(w, s.yaw, s.power, s.loft, s.bite)) continue;
+                if (!P.launch(w, s.yaw, s.power, s.loft, s.bite, s.topped)) continue;
                 w.spin = s.spin;
                 for (i = 0; i < 400; i++) {
                     pts.push({ x: w.ball.x, y: w.ball.y, z: w.ball.z });

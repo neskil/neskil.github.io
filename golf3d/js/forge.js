@@ -332,8 +332,8 @@
     }
     function clearLog() { store(LOG_KEY, {}); }
     // The log's record for a key, folded with what the save knows about a released hole.
-    function stats(key, save) {
-        var r = playLog()[key] || null, out = r ? {
+    function stats(key, save, log) {
+        var r = (log || playLog())[key] || null, out = r ? {
             plays: r.plays, holed: r.holed, gaveUp: r.gaveUp, best: r.best, last: r.last || [], at: r.at || null,
             avg: r.holed ? r.total / r.holed : null, par: r.par
         } : { plays: 0, holed: 0, gaveUp: 0, best: null, last: [], at: null, avg: null };
@@ -378,10 +378,14 @@
                 ref: 'world-' + w.id + ':0' });
         });
         (G3.COURSES || []).forEach(function (c) {
-            c.holes.forEach(function (h, i) {
+            // A catalogue row can outlive a club download. Resolve the hole
+            // on demand so the same row can draw its plan after loadClub.
+            G3.courseCard(c).forEach(function (h, i) {
                 out.push({ key: 'released:' + c.id + ':' + i, kind: 'course', group: c.name, label: h.name || ('Hole ' + (i + 1)),
-                    where: c.name + ' · hole ' + (i + 1), par: h.par, play: [c.id, i], hole: h,
-                    theme: h.theme || (c.themes && c.themes[i]) || c.theme, ref: c.id + ':' + i });
+                    where: c.name + ' · hole ' + (i + 1), par: h.par, play: [c.id, i], course: c,
+                    get hole() { return G3.clubReady(c) ? c.holes[i] : null; },
+                    get theme() { return (this.hole && this.hole.theme) || G3.themeOf(c, i); },
+                    ref: c.id + ':' + i });
             });
         });
         CAT = out;
@@ -425,9 +429,9 @@
        text; `exportFor` also returns the keys it carried, to mark sent. */
     function exportFor(opts) {
         var everything = !!(opts && opts.all), save = opts && opts.save;
-        var all = notes(), L = maps(), lines = [], keys = [];
+        var all = notes(), L = maps(), lines = [], keys = [], log = playLog();
         function want(k) { return all[k] && (everything || !all[k].sent); }
-        function stat(k, par) { var t = statText(stats(k, save), par); return t ? ' · ' + t : ''; }
+        function stat(k, par) { var t = statText(stats(k, save, log), par); return t ? ' · ' + t : ''; }
         var sentBefore = Object.keys(all).filter(function (k) { return all[k].sent; }).length;
         // The first lines are for Claude, so the paste is the whole prompt.
         lines.push('FORGE FEEDBACK · Loft Links · batch ' + DATA.batch + ' · build v' + (G3.VERSION || '?') +

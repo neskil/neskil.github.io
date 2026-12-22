@@ -113,7 +113,8 @@ if (!clubId) { console.error('usage: auto-course.mjs <club> [--work DIR] [--repo
 const R = CLUBS[clubId];
 // A recipe with a `photo` has been laid over Lantmäteriet's aerial photo
 // (REAL-COURSES.md §8 → "Lining OSM up with the photo"): `shift` moves what
-// belongs to a hole, `tee` its tee, `skip` drops a way the photo has not got.
+// belongs to a hole, `tee` its tee, `skip` drops a way the photo has not got,
+// `lane` keeps the first so many metres of a hole's line free of trees.
 // It also gets what the first clubs did without, and keep doing without so
 // they still bake as they were: areas centred on their middle, the river,
 // and trees chosen by how near play they stand.
@@ -633,10 +634,18 @@ if (REFINED) {
     // In bands of two units, tallest first within each.
     tops.sort((a, b) => Math.floor(a[3] / 2) - Math.floor(b[3] / 2) || b[2] - a[2]);
 }
+const LANE = 1.5;            // units either side of the line
+const laneEnd = (hl) => {
+    const [a, b] = hl.line, k = PHOTO.lane[hl.n] / LONG_M / Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+};
 const clearOf = (x, z) => {
     if (fairways.some((d) => Math.hypot(x - d[0], z - d[1]) < d[2] + 0.5)) return false;
     if (bunkers.some((b) => Math.hypot((x - b[1]) / (b[3] + 0.6), (z - b[2]) / (b[4] + 0.6)) < 1)) return false;
     if (ponds.some((p) => p.some((l) => Math.hypot(x - l[0], z - l[1]) < l[2] + 0.6))) return false;
+    // `photo.lane`: a tee cut into a wood. The laser sees crowns closing over
+    // the cut and would plant trunks in it.
+    if (holes.some((hl) => PHOTO.lane && PHOTO.lane[hl.n] && segDist(x, z, hl.tee, laneEnd(hl)) < LANE)) return false;
     return holes.every((hl) => Math.hypot((x - hl.green[0]) / (hl.green[2] + 2), (z - hl.green[1]) / (hl.green[3] + 2)) > 1 &&
         Math.hypot(x - hl.tee[0], z - hl.tee[1]) > hl.teeR + 1.4);
 };
@@ -801,3 +810,5 @@ if (REPORT) {
     console.log(`  relief ${r2(mn)} … ${r2(mx)} units (${r2((mx - mn) * LONG_M / EXAG)} m true)`);
 }
 if (!DRY) { writeFileSync(outPath, text); console.log(`wrote ${outPath} (${(text.length / 1024).toFixed(0)} KB)`); }
+// Paths, railway, fields and buildings (bake-scenery.mjs), for a recipe that asks.
+if (!DRY && R.scenery) execFileSync('node', [join(HERE, 'bake-scenery.mjs'), clubId], { stdio: 'inherit' });

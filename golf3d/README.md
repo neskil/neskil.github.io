@@ -86,11 +86,12 @@ them.
 | `js/replay.js` | The ace replay's tape: every shot recorded a physics step at a time, read back for a hole in one with the cut to the cup and the slow motion timed off it. Pure — `render.js` places the camera, `game.js` plays the tape. |
 | `js/bot.js` | The greedy player: fan out candidate shots, keep the one that finishes nearest the cup, refine twice. And the caddie's [plan](#the-plan-v11280) over it: a graph of where shots come to rest, searched for a route to the cup. Pure — no three.js, no DOM. What proves every hole is solvable in `tests.html`, and what plays for you in [autoplay](#the-caddie-autoplay). |
 | `js/life.js` | What is on a hole that is not the hole: the long game's [dressing](#the-life-on-the-long-game) and its flock, ducks and butterflies, and the [world round each drawn hole](#the-worlds-round-the-drawn-holes) — a recipe per theme. Static props are built as one mesh per hole; what moves is stepped every frame. Loaded before `render.js` on every page that loads it. |
+| `js/scenery.js` | What stands around a real course beyond its holes: paths and fields painted into the turf map, the railway and its railcar, buildings, stone-walled tees, pond reeds, bushes. Baked by `tools/bake-scenery.mjs`; see REAL-COURSES.md → "Scenery". |
 | `js/sandfx.js` | What a bunker does back: grains ploughed up off both shoulders of a rolling ball at a rate and height set by its speed, a furrow pressed in behind it, and a landing's crown, dust and crater shaped by how fast and how flat the ball came down and how long it had been in the air. Multiply-blended marks that stay for the hole. Nothing in the simulation. Loaded before `render.js`, which runs without it. |
 | `js/groundfx.js` | What the rest of the ground does back. Grass: clippings in the course's own turf colour (most off the rough, a few off a green), a pale shiver running out through the grass, soil and dust off a hard landing, a faint dent where a ball comes down firmly on grass (a soft landing leaves nothing), a faint track pressed through the turf behind a rolling ball that stands back up within about twenty seconds, blades flicked off a ball running through the rough and a fine spray off wet grass. Marks on grass are laid up among the blades (`render.grassLift`), not on the ground, which the shells hide. Water: a crown of drops leant along the line of entry, a column after a hard one, mist, foam and ripple rings (big drops falling back ring the surface too). Lava: cooling embers, gobs, smoke and orange rings. Splinters off wood, frost and a glitter trail off ice, embers off a crust, the strike's clippings and clod, and off a fairway struck with real power (over 85%) a small divot scar with the brown earth in it — nowhere else (the owner: "only if you hit fairway with power"), a knock of dust off a rail, and the brass ring where a drop would go while the penalty card is up, with a bead at each stop on the line back it can be slid along. One point cloud, a ring pool and a mark pool, all built at `init` and kept in the scene hidden so nothing compiles mid-hole; the marks share `sandfx`'s mark program. Nothing in the simulation. Loaded after `sandfx.js`, before `render.js`, which falls back to its old bursts without it. |
-| `js/clubs.js` + `tools/club-index.mjs` | What the game knows of each real course before its ground is fetched: the pin, the names, every hole's par and which file holds the ground (generated). `courses.js → loadClub` fetches a club's own file, 70 to 160 KB, the first time it is played or its card is on screen; anything that may meet a real course asks `G3.clubReady` before reading its `holes`. The test pages and tools load the ground files outright. |
+| `js/clubs.js` + `tools/club-index.mjs` | Generated club pins, file names and scorecards for deferred courses. Run `node golf3d/tools/club-index.mjs` from the root after changing a deferred hole's name or par. `G3.courseCard` supplies names and pars to the picker and Dev catalogue without building terrain. `G3.loadClub` fetches a real club's ground for a plan or a round. Check `G3.clubReady` before reading its `holes`. |
 | `js/flag.js` | The flag on the pin: a printed design per course (and for the World Tour, Endless, forged maps, the range and Challenge mode), painted front and back on one canvas, and the cloth — a Verlet particle sheet stepped in the pin's frame under the weather's wind, less the pin's own movement, with the hoist nailed to the pole. Pure arrays, no three.js, so `tests.html` → FLAG steps it for real. `render.js` draws it on the coarse sheet, or through a Catmull-Rom sheet three times finer once the flag stands over ~70 px tall on screen, and keeps its old drawn ripple on Low and Auto's last rung (`cloth: false` in `CONFIG.QUALITY_TIERS` / `QUALITY_AUTO`). Loaded before `render.js`, which flies a plain red flag without it. |
-| `js/render.js` | The course, in three.js: building a hole, lights, water and the frame. |
+| `js/render.js` | The course, in three.js: building a hole, lights, water and the frame. Consecutive real holes with the same ground, walls, theme and weather keep the batched terrain and grass, with the cup moved by shader uniform. Leaving the estate disposes that group. |
 | `js/render-camera.js` | Where the eye is: the seats, the chase and the director's moves, the flyover, lap, dive and replay cameras, and the lens. |
 | `js/render-state.js` | What the drawing files share: the module state `R`, and `G3.draw`, the table they call each other through. Loads first of them; `render.js` last. |
 | `js/render-grass.js`, `render-ground.js` | The materials, turf and blades; and the pads and terrain they lie on. |
@@ -1094,13 +1095,14 @@ shots", and then for it to be indoors. So the range is a simulator bay now:
   relative amounts. The coach reads the swipe (`read.angle`, `read.curve`,
   `read.tempo`) so it can talk about the drag, not just the ball.
 - **Practise**: seven shots — stock, draw, fade, spinner, high & soft, low
-  punch, max drive — each with what it is, how to drag it (with a drawing of
+  shot, max drive — each with what it is, how to drag it (with a drawing of
   the drag), how to play it on the dev meter, what the monitor should show,
   and a `check` that marks every ball against it. The drawing is animated: a
   thumb plays the pull, a beat, and the quicker swipe (game.js `dragPic`).
-  There is no shape picker any more, so the shot being practised sets the
-  shape a swipe cannot (`drillShape`): Low punch plays every straight swipe
-  topped; on the meter, Draw, Fade and Spinner set theirs too.
+  On the touch swing every one of them is swung: Low shot starts the swipe a
+  quarter of a pull under the line, and says what starting lower still (a
+  miss) or above it (a duff) does. On the dev meter the shot being practised
+  sets the shape for you (`drillShape`).
 - **My bag**: average carry and total per club over full, straight, unshaped
   shots (`MONITOR_KEY`), so the course's club choice has numbers behind it.
 - It is folded to a one-line strip on a phone; tap for the rest. While it is
@@ -3324,7 +3326,7 @@ straight way that costs about a stroke.
 | 2 | Behind the Door | 3 | A 5 iron drawn on to a green behind the rock | 0% | 92% |
 | 3 | Stop Dead | 4 | Backspin on to a shallow green leaning away | 30% | 68% |
 | 4 | Off the Wall | 3 | A 7 iron off a slab at 45°, round a corner | 35% without the slab | 93% |
-| 5 | Slalom | 5 | A driver drawn, then a 3 wood faded | 0%, 0% | 70%, 68% |
+| 5 | Slalom | 5 | A driver drawn, then a 3 wood topped under an arch | 0%, 0% | 70%, 72% |
 | 6 | Corkscrew | 4 | A driver bent round either side of one tower | 5% | 85% fade, 77% draw |
 
 The last two columns are how often the best line of its kind finishes on the
@@ -3344,13 +3346,22 @@ came out of building it:
   shape the shot (without over explaining and showing the exact draw trace
   before)". So the bag gives a lesson (game.js "the shaping lesson"): two
   bubbles the first time a hole wants a bend, one the first time it wants
-  backspin, with "Show me" playing a bowed or an early-released swing in the
+  backspin and one the first time it has to stay low, with "Show me" playing a bowed, an early-released or a low-started swing in the
   pad. Doing it, or "Got it", ends a lesson for good (`SHAPING_KEY`); ignored,
   it is back on the next hole. "Show the tutorial again" brings them back.
 
 It stands beside the driving range as its advanced play, the same owner's
 words: a tile next to the Simulator, and the card after the range's on
 Everything.
+
+**The arch** (Slalom, v1.455.0). The owner: "add a shaped shott that requires a
+topped low arch to clear". It took the place of a second fin that asked for
+hole 1's fade again. The lintel is a wall with its `base` a unit and a bit over
+the ball (kind `lintel`, render-props `addLintel`), standing over a drop: a
+full topped 3 wood peaks at 1.0 and a 5 iron at 0.7, while a straight ball that
+carries the drop is over 1.2 there, and one that rolls goes over the edge. Only
+from the very front of the shelf does a soft straight wood sneak under (about 30 of
+840 tried). Change `SHAPE.TOPPED_*` and this hole has to be measured again.
 
 `human-check` and the caddie play straight shots only, so their cards are the
 safe way round, not the trick.
