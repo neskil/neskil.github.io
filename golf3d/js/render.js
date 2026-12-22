@@ -1578,12 +1578,17 @@
         var sun = R.sun;
         if (!sun || !sun.castShadow || !sun.shadow || !sun.shadow.camera || !sun.target || !R.sunOff) return null;
         var a = sunAxes(), t = sun.target.position;
+        var l = R.sunOff.length() || 1, c = sun.shadow.camera;
         return { x: t.x, y: t.y, z: t.z, rx: a.rx, rz: a.rz, ux: a.ux, uy: a.uy, uz: a.uz,
-            s: (sun.shadow.camera.right || 40) + 8 };
+            dx: R.sunOff.x / l, dy: R.sunOff.y / l, dz: R.sunOff.z / l,
+            lo: l - c.far - 8, hi: l - c.near + 8, s: (c.right || 40) + 8 };
     }
 
     function inSunBox(sb, x, y, z, r) {
         var dx = x - sb.x, dy = y - sb.y, dz = z - sb.z, s = sb.s + r;
+        // How far towards the sun: past either end of the map it casts nothing.
+        var d = dx * sb.dx + dy * sb.dy + dz * sb.dz;
+        if (d < sb.lo - r || d > sb.hi + r) return false;
         return Math.abs(dx * sb.rx + dz * sb.rz) < s && Math.abs(dx * sb.ux + dy * sb.uy + dz * sb.uz) < s;
     }
 
@@ -1601,9 +1606,11 @@
        camera follows the ball"). Now it glides, always by whole texels of
        the map along the light's own axes, so a shadow standing still is drawn
        from the same texels every frame and does not crawl; and its edges fade
-       (softShadowChunk). It sits ahead of the ball, the way the camera looks,
-       rather than spending half of itself behind the camera. From overhead it
-       sits on the middle of the hole, and in the flyover under the view. */
+       (softShadowChunk). It sits ahead of the ball on the line to the cup,
+       never the way the camera looks: it used to, so aiming a drive swung
+       the map round the tee and the shade on the ground changed with every
+       turn of the camera (the owner, v1.472.3). From overhead it sits on
+       the middle of the hole, and in the flyover under the view. */
     function followSun(world, dt) {
         var sun = R.sun, hole = R.hole, span = R.sunSpan || 48, e = R.camera.matrixWorld.elements;
         var fx = -e[8], fy = -e[9], fz = -e[10], cp = R.camera.position, wx, wz, k;
@@ -1611,9 +1618,12 @@
             k = fy < -0.05 ? Math.min(span, Math.max(0, cp.y - world.ball.y) / -fy) : span;
             wx = cp.x + fx * k; wz = cp.z + fz * k;
         } else {
-            wx = world.ball.x + fx * span * 0.35;
-            wz = world.ball.z + fz * span * 0.35;
+            wx = world.ball.x;
+            wz = world.ball.z;
             if (hole.tee && hole.cup) {
+                fx = hole.cup.x - wx; fz = hole.cup.z - wz;
+                k = Math.min(0.5, span * 0.35 / (Math.hypot(fx, fz) || 1));
+                wx += fx * k; wz += fz * k;
                 k = R.lift || 0;
                 wx += ((hole.tee.x + hole.cup.x) / 2 - wx) * k;
                 wz += ((hole.tee.z + hole.cup.z) / 2 - wz) * k;
@@ -4172,6 +4182,9 @@
        "dark and weird"); the cards are all but opaque, so half is enough. */
     var BACK_DIM = 0.5;
 
+    // The tallest thing that shades a real course, and how far back to look for it.
+    var SUN_TALL = 9, SUN_REACH = 90;
+
     function lights(group, hole, theme, weather) {
         var cx = (hole.bounds.minX + hole.bounds.maxX) / 2;
         var cz = (hole.bounds.minZ + hole.bounds.maxZ) / 2;
@@ -4199,7 +4212,7 @@
         var pos = theme.sunPos;
         // A low sun is a long shadow: pull the height down and push the reach
         // out, keeping the bearing the hole was designed around.
-        var lift = weather.low ? 0.30 : 1;
+        var lift = weather.low ? weather.lift || 0.30 : 1;
         var reach = weather.low ? 1.9 : 1;
         var sun = new THREE.DirectionalLight(sunColour, 0.95 * weather.sun);
         sun.position.set(cx + pos[0] * reach, Math.max(2.5, pos[1] * lift), cz + pos[2] * reach);
@@ -4225,6 +4238,18 @@
         sun.shadow.camera.far = dist + span * 1.5 + 8;
         sun.shadow.mapSize.set(shadowFor().size, shadowFor().size);
         sun.shadow.bias = -0.0009;
+        /* On a real course what shades the tee can stand far behind it: under
+           a low sun a tree's shade is nine times its height. The map used to
+           start 31 units from its middle, so whole trees were cut out of it,
+           and came and went as it moved. It now starts behind the last tree
+           that can reach it (SUN_TALL high). The bias is a share of the depth,
+           so it shrinks as the depth grows and stays the same on the ground. */
+        if (hole.estate) {
+            var cam = sun.shadow.camera, was = cam.far - cam.near;
+            var up = Math.max(2.5, pos[1] * lift) / Math.hypot(pos[0] * reach, pos[2] * reach);
+            cam.near = Math.min(cam.near, dist - span - Math.min(SUN_REACH, SUN_TALL / up));
+            sun.shadow.bias *= was / (cam.far - cam.near);
+        }
         sun.shadow.normalBias = 0.035;
         // In texels of a 2048 map: a clear sun's edge is a few centimetres of
         // penumbra, an overcast one's a soft smudge (syncShadow scales it).

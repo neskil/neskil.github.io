@@ -7810,6 +7810,15 @@ top of the deal — **hole one always gets a sky you can see it in**, because it
 is what is behind the course picker on a first visit and opening a round in the
 rain is a poor advertisement.
 
+**The real courses roll theirs** (v1.473.0). Each round on one gets one sky for
+all its holes (`weather.js → roll`, odds in `REAL_ODDS`), never the one just
+played. The back nine after the front, or a restart before a hole is done, keeps
+it, and the built ground with it. They also wear a calmer grade (`REAL_LOOK`):
+the ordinary contrast and saturation crush the blue out of real grass, which
+turned it acid at noon and brown in the golden hour. Look at a real course under
+`golden` as well as `clear` before calling its colours done. Wind and play are
+the same under every sky (`G3.windOf`).
+
 `?weather=rain` fixes it for a whole round, and `W` cycles through what the
 current course can plausibly do. Changing it rebuilds the hole rather than
 tweening, because half of the weather is uniforms and would tween beautifully
@@ -9649,7 +9658,12 @@ compiling on the frame something happened. Five changes:
   "the shadows keep popping back and forth when the camera follows the ball").
   On the estates the shadow map follows the ball by whole texels along the
   light's own axes, with faded edges (`render.js → followSun`). It used to jump
-  22 units at a time. Pines and birches cast from one light model of their own
+  22 units at a time. It leads the ball towards the cup, never the way the
+  camera looks, so aiming does not slide the shade about (v1.472.3 did), and
+  it reaches back along a low sun for the trees behind the tee (`lights`,
+  `SUN_TALL`). A golfer is about eight texels tall in it and thinner than the
+  bias, so golfer, bag and ball leave no shade on a real course; that would take
+  a small map of their own. Pines and birches cast from one light model of their own
   (`render-trees.js → castOnly`), so neither distance, the overview nor Auto's
   rung takes a tree's shade away. That halved the shadow pass on Sveg 1, from
   about 550,000 triangles to 300,000. **Don't let a rung change what casts or

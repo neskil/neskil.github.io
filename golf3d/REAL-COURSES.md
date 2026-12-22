@@ -298,8 +298,13 @@ for an eighteen), the theme and `quality: 1`. `ground` is in
 you make that standard … so we can reuse when mass producing new maps with
 laser data"). A course keeps its own theme and gets all of this for nothing:
 
-- the fairway feathered into the rough, for any `fairwayPaint` disc
-  (`render-grass.js → syncFairwayEdge`);
+- the fairway's outline rounded, with most of the change to rough within about
+  4 m of it, for any `fairwayPaint` disc (`render-grass.js → syncFairwayEdge`,
+  `FWY_CUT`). Smooth means the line, not a blur: it was a 14 m fade until
+  v1.473.0 (the owner: "perhaps not all fairway and rough need to be Smooth?");
+- rough that varies, lush to dry, with tussocks (`shaders.js → REAL_ROUGH`).
+  Pick a theme's `rough` a duller, darker green than its `grass`, with some blue
+  left in it: an olive one (`#6f8442`) came out brown in evening light;
 - a mown collar round each green (`courses.js → greenCollar`). Do not bake one;
 - creeks that run unbroken at a level read off the scan (`creekLobes`,
   `layLaserWater`, `levelLaserWater`, tuned in `CREEK`). Before, 60–90% of the

@@ -175,10 +175,15 @@
        lines a bit? smooth them"). Physics keeps the discs; this is paint.
 
        The discs' distance field is merged with a smooth minimum, which
-       fills each notch with a fillet. A single ramp runs from FWY_INNER
-       inside that outline to FWY_FEATHER into the rough, fading the mower
-       bands, colour and blade coverage together. The discs and the rough
-       share one texture across the estate.
+       fills each notch with a fillet. The outline stays smooth, but the cut
+       itself is a cut: FWY_CUT of the change happens within FWY_LINE of the
+       outline (about 4 m across), and only the rest runs the long way, from
+       FWY_INNER inside to FWY_FEATHER into the rough. All of it on the long
+       ramp (until v1.473.0) was 14 m of blur, and from above every fairway
+       was a green smear (the owner, 2026-12-22: "perhaps not all fairway and
+       rough need to be Smooth?"). It fades the mower bands, colour and blade
+       coverage together. The discs and the rough share one texture across the
+       estate.
 
        Its G channel is the sand's (Home Turf only): 0.5 on a bunker's edge,
        under it inside, over it outside, so linear filtering keeps the edge
@@ -188,6 +193,7 @@
        the sand as green tufts in the bunker (the owner, v1.423.0: "There is
        also grass over he bunkers"). */
     var FWY_CELL = 0.2, FWY_FILLET = 1.6, FWY_FEATHER = 1.7, FWY_INNER = 0.85, SAND_RANGE = 0.5;
+    var FWY_CUT = 0.8, FWY_LINE = 0.36;
     DW.fwyEdge = { key: null, tex: null, box: null };
     function syncFairwayEdge(hole) {
         var pads = (hole && hole.pads) || [];
@@ -244,7 +250,8 @@
             for (var n = 0; n < nx * nz; n++) {
                 // Keep the inside of the ramp too. The shader eases it once,
                 // after adding the same grass noise on both sides of the cut.
-                var v = discs.length ? Math.min(1, Math.max(0, (FWY_FEATHER - d[n]) / (FWY_FEATHER + FWY_INNER))) : 0;
+                var v = discs.length ? (1 - FWY_CUT) * Math.min(1, Math.max(0, (FWY_FEATHER - d[n]) / (FWY_FEATHER + FWY_INNER))) +
+                    FWY_CUT * Math.min(1, Math.max(0, (FWY_LINE - d[n]) / (2 * FWY_LINE))) : 0;
                 rgba[n * 4] = Math.round(v * 255);
                 rgba[n * 4 + 1] = Math.round(255 * Math.min(1, Math.max(0, 0.5 + sd[n] / (2 * SAND_RANGE))));
                 rgba[n * 4 + 3] = 255;

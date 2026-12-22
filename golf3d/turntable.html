@@ -312,7 +312,7 @@
             }
 
             var kind = wantWeather && G3.weather.KINDS[wantWeather]
-                ? G3.weather.KINDS[wantWeather]
+                ? (G3.realHole(job.hole) ? G3.weather.forReal(G3.weather.KINDS[wantWeather]) : G3.weather.KINDS[wantWeather])
                 : G3.weather.pick(job.course.id, job.hole.estate ? 0 : job.index, G3.themeOf(job.course, job.index));
             R.buildHole(job.hole, G3.themeOf(job.course, job.index), kind);
             R.state.clock = 4;      // past the first instant, so the flag is flying

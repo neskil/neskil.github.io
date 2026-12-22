@@ -927,7 +927,11 @@
     // How long a rolled line stays in the grass (render.js → trackBall).
     var TRACK_LIFE = 4.5;
 
+    // The two ends of a real course's rough (REAL_ROUGH).
+    var ROUGH_ENDS = 'const vec3 ROUGH_LUSH = vec3(0.85, 0.93, 0.85);\nconst vec3 ROUGH_DRY = vec3(1.15, 1.06, 0.95);';
+
     var TURF_FS_HEAD = [
+        ROUGH_ENDS,
         RIM_FS,
         'varying vec3 vTurf;',
         'uniform vec4 cupHole;',
@@ -1053,6 +1057,17 @@
         // Real-course rough varies in clumps across tile boundaries. The
         // taller tufts darken, and finer dry patches thin out near the ball.
         '#ifdef REAL_ROUGH',
+        // From above and across the hole it is lush in the hollows and dry on
+        // the rises, in drifts of 10 to 50 m with darker tussocks a couple of
+        // metres across standing in them. The tussocks go once a pixel is
+        // wider than one. The blades round the ball take the same drifts
+        // (BLADE_VS_COLOR).
+        '  float wild = 1.0 - fwy;',
+        '  if (wild > 0.0) {',
+        '    float rDry = smoothstep(0.34, 0.74, turfNoise(vTurf.xz * 0.12 + vec2(31.7, 5.3)) * 0.55 + turfNoise(vTurf.xz * 0.47 + vec2(3.9, 23.1)) * 0.45);',
+        '    float rTuft = smoothstep(0.40, 0.90, turfNoise(vTurf.xz * 2.7 + turf * 2.0 + vec2(8.8, 1.9)) * 0.75 + turf * 0.25) * (1.0 - smoothstep(0.12, 0.45, px));',
+        '    diffuseColor.rgb *= mix(vec3(1.0), mix(ROUGH_LUSH, ROUGH_DRY, rDry) * (1.0 - 0.13 * rTuft), wild);',
+        '  }',
         '  float nearGrass = 1.0 - smoothstep(0.009, 0.042, px);',
         // Skip both detail noise samples where their contribution is zero.
         '  if (nearGrass > 0.0) {',
@@ -1063,7 +1078,7 @@
         '    float straw = smoothstep(0.62, 0.79, 0.60 * (1.0 - clump) + 0.4 * tuft);',
         '    diffuseColor.a *= 1.0 + (0.38 * fresh - 0.16 * straw) * nearGrass;',
         '    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.75, 0.81, 0.74), nearGrass * fresh * (1.0 - fwy));',
-        '    diffuseColor.rgb *= mix(vec3(1.0), vec3(1.14, 1.015, 0.86), nearGrass * straw);',
+        '    diffuseColor.rgb *= mix(vec3(1.0), vec3(1.06, 1.01, 0.92), nearGrass * straw);',
         '  }',
         '#endif',
         '#ifdef FWY_EDGE',
@@ -2608,6 +2623,7 @@
         'uniform vec4 uBladeClub;',
         'uniform vec4 uBladeZone;',
         'uniform float uBladeShow;',
+        ROUGH_ENDS,
         'uniform vec3 uBladeColRough;',
         'uniform vec3 uBladeColFwy;',
         'uniform vec3 uBladeSunDir;',
@@ -2764,6 +2780,8 @@
         'float bMow = mix(0.5, smoothstep(-0.45, 0.45, sin(bRoot.z * uBladeMowK)), bFwy);',
         'vec3 bCol = mix(uBladeColRough, uBladeColFwy, bFwy);',
         'bCol *= mix(0.90, 1.10, bMow) * (0.95 + 0.10 * bPatch);',
+        'float bWild = smoothstep(0.34, 0.74, bNoise(bRoot.xz * 0.12 + vec2(31.7, 5.3)) * 0.55 + bNoise(bRoot.xz * 0.47 + vec2(3.9, 23.1)) * 0.45);',
+        'bCol *= mix(mix(ROUGH_LUSH, ROUGH_DRY, bWild), vec3(1.0), bFwy);',
         'if (uBladeBiome > 0.5) {',
         '  float bMac = bNoise(bRoot.xz * 0.075);',
         '  float bMid = bNoise(bRoot.xz * 0.21 + vec2(17.3, 9.1));',

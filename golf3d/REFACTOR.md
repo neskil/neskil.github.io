@@ -69,6 +69,11 @@ your task. Don’t start a second copy of the refactor.
   `raw.ponds` by index, so that list must not be sorted or filtered.
   `scenery.build` runs per hole: it empties its fountain list, then adds the
   ones near the new hole. Anyone retaining scenery has to keep that list too.
+- **Shadow map (2026-12-22)** — In `js/render.js`, `followSun` leads the ball
+  towards the cup instead of along the camera, and `lights` starts the map
+  further back on real courses. `inSunBox` now also tests depth, so casters
+  past either end are not drawn. Sveg 1 at golden hour, seven headings:
+  shadow pass 243–327 thousand triangles before, 282–299 after.
 - **Long course looks (2026-12-22)** — `buildHole` calls `wetBanks` on the
   made-up long courses (it writes `pad.banks`), and `buildHoleWater` ends with
   one `shore-stones` mesh from `scenery.shoreStones`. Home Turf takes neither
@@ -78,6 +83,14 @@ your task. Don’t start a second copy of the refactor.
   523 → 521 and 141 → 157, Lyngvik 1 381 → 374 and 290 → 288. Scene triangles
   moved by under 1% (Redstone 2 and Hakone 3, with the longest shores, 3–4%).
   Not timed on a phone.
+- **Weather on real courses (v1.473.0)** — `newRound` calls
+  `weather.roll`, once a round, before `loadHole`. `pick` then returns the same
+  object for every hole of it (`forReal` builds each once), which the ground
+  reuse compares by identity: do not clone it per hole. Playing the same club
+  again usually means a new sky and so one full build. Front to back nine keeps
+  the sky. The rough shader has three more noise lookups. Software WebGL,
+  390 × 700, Landeryd 1 from the rough, median of nine frames, three runs each:
+  337, 298, 356 ms before and 342, 277, 363 after. Not timed on a phone.
 - **Courses and transitions** — `js/courses.js` shares pad and water arrays
   across real holes. Cloning them defeats reuse. When changing shared data,
   check Sveg and Landeryd 1 → 2 and a club switch for stale geometry.
