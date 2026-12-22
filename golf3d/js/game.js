@@ -9847,11 +9847,12 @@
         });
     }
 
-    /* The main quest's three tiles: how far along each line is and the
-       course a press plays (courses.js → questProgress). */
+    /* A kind's own line: how far along it is and the course a press plays
+       (courses.js → questProgress). A tile each under "One kind at a time",
+       and the button under the Real courses door. */
     function drawQuest() {
         var save = state && state.save ? state.save : S.load();
-        G3.COURSE_GROUPS.forEach(function (g) {
+        G3.COURSE_GROUPS.concat([G3.REAL_SHELF]).forEach(function (g) {
             var btn = $('menu-quest-' + g.id);
             if (!btn) return;
             var q = G3.questProgress(save, g.id);
@@ -9894,7 +9895,9 @@
         } else if (stage.kind === 'challenge') {
             newChallenge();
         } else {
-            newRound(stage.course);
+            // takeCourse, for the card a real course is fetched behind.
+            menuTaking = false;
+            takeCourse(stage.course);
         }
     }
     function takeQuestNext() { takeQuestStage(questNext(state && state.quest ? state.quest.key : null)); }
@@ -13628,7 +13631,7 @@
         });
         // Something in the world happened because of the golf (render.js → stepPlace).
         window.addEventListener('g3-world-event', function (e) { toast(e.detail); });
-        G3.COURSE_GROUPS.forEach(function (g) {
+        G3.COURSE_GROUPS.concat([G3.REAL_SHELF]).forEach(function (g) {
             var qb = $('menu-quest-' + g.id);
             if (qb) qb.addEventListener('click', function () { takeQuest(g.id); });
         });
