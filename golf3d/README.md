@@ -496,6 +496,9 @@ On Home Turf somebody holds the club (`js/golfer.js`; the owner: "can you add a
 human so the golf club isn't that lonely", then "only enable the human for real
 golf course type"). `bag.js` asks `hasGolfer(hole)` (`AD.manned`, switch
 `CONFIG.GOLFER`); every other course keeps the club alone and the swing above.
+The player has the same switch, **Golfer** in ☰ → Settings & help (`toggleGolfer`,
+game.js, kept as `GOLFER_KEY`): off, a real course is the club alone too, with
+the old starting zoom, the wide victory lap and no moods.
 
 **Who they are.** The first one (v1.435.3) was a small cartoon and went: "Dont
 like the player. Either you do abstract or realistic." Of two mock-ups, a real

@@ -1451,6 +1451,8 @@ G3.CONFIG = {
        waved off, and nothing at all — which is most players, and which follows
        prefers-reduced-motion instead of guessing. See game.js's flyWanted. */
     FLY_KEY: 'loftLinks.flyover',
+    // The golfer on the real courses: '0' is off, anything else is on (game.js `toggleGolfer`).
+    GOLFER_KEY: 'loftLinks.golfer',
     /* Green slope/incline lines: on by default so players can read breaks on
        greens, remembered in localStorage when toggled off ('0') or on ('1'). */
     GRID_KEY: 'loftLinks.greenGrid',
@@ -2132,7 +2134,8 @@ G3.SIZES = (function (C) {
         })
     };
 })(G3.CONFIG);
-// The golfer at the ball on Home Turf (golfer.js, bag.js `hasGolfer`).
+// The golfer at the ball on Home Turf (golfer.js, bag.js `hasGolfer`), which
+// the player can turn off (game.js `toggleGolfer`).
 G3.CONFIG.GOLFER = true;
 G3.sizes = function (hole) {
     return G3.realHole(hole) ? G3.SIZES.real : G3.longHole(hole) ? G3.SIZES.long : G3.SIZES.mini;

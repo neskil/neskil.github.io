@@ -1080,6 +1080,28 @@
         }
     }
 
+    /* The golfer on the real courses, or the club on its own as everywhere
+       else. The owner, 2026-12-22: "Should be option to turn off the avatar as
+       well if you want?" CONFIG.GOLFER is the switch everything asks. */
+    C.GOLFER = (function () {
+        try { return localStorage.getItem(C.GOLFER_KEY) !== '0'; } catch (e) { return true; }
+    })();
+    function toggleGolfer() {
+        var hole = state && state.world && state.world.hole;
+        // A zoom nobody has touched goes to where a hole starts without them, or with.
+        var untouched = hole && Math.abs(R.cam.dist - startZoom(hole)) < 0.01;
+        C.GOLFER = !C.GOLFER;
+        try { localStorage.setItem(C.GOLFER_KEY, C.GOLFER ? '1' : '0'); } catch (e) { /* ignore */ }
+        if (untouched) setZoom(startZoom(hole));
+        syncGolfer();
+        toast(C.GOLFER ? 'Golfer on, on the real courses' : 'Golfer off, just the club');
+    }
+    function syncGolfer() {
+        $('btn-golfer').classList.toggle('on', C.GOLFER);
+        $('btn-golfer').setAttribute('aria-pressed', C.GOLFER ? 'true' : 'false');
+        $('btn-golfer').setAttribute('aria-label', C.GOLFER ? 'Turn the golfer off' : 'Turn the golfer on');
+    }
+
     function syncFlyover() {
         var on = flyWanted();
         $('btn-fly').classList.toggle('on', on);
@@ -4677,7 +4699,7 @@
     function golferFeels(w) {
         var bad = state.struckBad, from = state.track && state.track[0], cup = w.hole.cup;
         state.struckBad = false;
-        if (demo || !G3.realHole(w.hole) || !G3.bag || !G3.bag.address) return;
+        if (demo || !C.GOLFER || !G3.realHole(w.hole) || !G3.bag || !G3.bag.address) return;
         function off(p) { return Math.hypot(p.x - cup.x, p.z - cup.z) * C.LONG_M; }
         if (bad || w.splash || w.out) G3.bag.address.react('BAD');
         else if (cup && from && !state.course.isRange && off(from) > FEEL.FROM_M && off(w.ball) < FEEL.TO_M) G3.bag.address.react('GOOD');
@@ -12405,7 +12427,7 @@
         $('shop-d-name').textContent = mystery ? '???' : cur.name;
         $('shop-d-inspired').textContent = cur.inspired ? 'Inspired by: ' + cur.inspired : '';
         var eggHave = mystery && cur.unlock && S.lockProgress ? Math.min(cur.unlock.need, S.lockProgress(save, cur.unlock.key)) : 0;
-        $('shop-d-blurb').textContent = mystery ? cur.hint + (cur.unlock ? ' (' + eggHave + ' / ' + cur.unlock.need + ')' : '') : (cur.blurb || '');
+        $('shop-d-blurb').textContent = mystery ? cur.hint + (cur.unlock ? ' (' + eggHave + ' / ' + cur.unlock.need + ')' : '') : (cur.blurb || '') + (fits ? (C.GOLFER ? ' Worn on the real courses.' : ' The golfer is switched off, so only the club is showing.') : '');
         if (mystery) $('shop-d-cost').textContent = 'Not for sale';
         // What stands between the player and it: the tier below, then an achievement.
         var lockEl = $('shop-d-lock');
@@ -12431,6 +12453,11 @@
         if (mystery) {
             act.textContent = '🔒 ' + eggHave + ' / ' + (cur.unlock ? cur.unlock.need : '?') + ' holes';
             act.disabled = true;
+        } else if (isEqCur && fits && !C.GOLFER) {
+            // Worn by nobody: the golfer is off (toggleGolfer).
+            act.textContent = 'Turn the golfer on to see it';
+            act.className = 'shop-action equip';
+            act.disabled = false;
         } else if (isEqCur) {
             act.textContent = '✓ Equipped';
             act.disabled = true;
@@ -12595,6 +12622,7 @@
         var save = state && state.save ? state.save : S.load();
         var id = shopCurrentInspect();
         if (!id) return;
+        if (shopTab === 'fits' && !C.GOLFER && S.equippedOutfit(save) === id) { toggleGolfer(); drawShop(false); return; }
         var owned = S.ownsBall(save, id);
         var b = shopTab === 'cele' ? G3.celebrationById(id)
             : shopTab === 'clubs' ? G3.clubFinishById(id) : shopTab === 'bags' ? G3.bagSkinById(id)
@@ -13366,6 +13394,7 @@
         });
         if ($('btn-fps')) $('btn-fps').addEventListener('click', toggleFps);
         $('btn-fly').addEventListener('click', toggleFlyover);
+        $('btn-golfer').addEventListener('click', toggleGolfer);
         $('btn-sim').addEventListener('click', toggleAuto);
         if ($('btn-flight')) $('btn-flight').addEventListener('click', function () { toggleFlight(); });
         if ($('flight-land')) $('flight-land').addEventListener('click', function () { toggleFlight(false); });
@@ -13492,6 +13521,7 @@
         syncFpsCap();
         if ($('btn-grid')) $('btn-grid').addEventListener('click', toggleGreenGrid);
         syncFlyover();
+        syncGolfer();
         syncGrid();
         syncStyle();
         syncViewCtl();
