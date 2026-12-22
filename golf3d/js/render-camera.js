@@ -16,6 +16,9 @@
     DW.enterFlight = enterFlight;
     DW.exitFlight = exitFlight;
     DW.cycleView = cycleView;
+    DW.setSeat = setSeat;
+    DW.setMapRect = setMapRect;
+    DW.groundAt = groundAt;
     DW.setLock = setLock;
     DW.setWindup = setWindup;
     DW.fitPitch = fitPitch;
@@ -89,7 +92,11 @@
                   height is the one thing you cannot read: a wedge over a rail
                   and a wedge into it look identical until it lands. This is
                   the view that answers "will it clear".
-         over     the whole hole from above, for working out where to go.
+                  Mini golf only: a long hole is too long to read from its
+                  side (the owner, 2026-12-22: "the side view doesn't make
+                  sense for the real course and the long game maps").
+         over     the map: the whole hole from above, the way it is played up
+                  the screen, for working out where to go and for aiming.
 
        Overview also thins the air out — see `atmosphere()`.
 
@@ -106,9 +113,9 @@
 
        **And c.lock decides what it is measured off.** Unlocked, the reference
        is the aim, so turning the shot turns the camera with it — which is what
-       makes "drag left, aim left" true, and is exactly wrong when you are
-       reading a map: on the overview, a drag to aim spins the whole hole under
-       you. Locked, the reference is `c.bearing`, a fixed direction in the
+       makes "drag left, aim left" true. The map is measured off neither: it
+       always lies tee to cup up the screen, so the shot can be aimed on it
+       while it holds still. Locked, the reference is `c.bearing`, a fixed direction in the
        world, and the shot turns underneath a camera that stays put. The seat
        still does its job either way — follow still follows the ball down the
        course, it simply stops swinging round with the aim. */
@@ -116,9 +123,9 @@
 
     function viewLabel(mode) {
         if (mode === 'flight') return 'Flight';
-        if (mode === 'over') return 'Overview';
+        if (mode === 'over') return 'Map';
         if (mode === 'side') return 'Side on';
-        return mode === 'demo' ? 'Demo' : 'Follow';
+        return mode === 'demo' ? 'Demo' : 'Camera';
     }
 
     function enterFlight() {
@@ -157,9 +164,110 @@
     }
 
     function cycleView() {
-        var i = VIEWS.indexOf(R.cam.mode);
-        R.cam.mode = VIEWS[(i + 1) % VIEWS.length];
-        return R.cam.mode;
+        var next = VIEWS[(VIEWS.indexOf(R.cam.mode) + 1) % VIEWS.length];
+        return setSeat(next === 'side' && R.hole && G3.longHole(R.hole) ? 'over' : next);
+    }
+
+    /* Into a seat by name. Up to the map or down from it is hundreds of
+       metres on a real course, and the seat's spring goes softer the further
+       it has to go (placeCamera), which made the switch a three-second drift:
+       `hurry` holds it to about one for as long as the trip takes. */
+    function setSeat(mode) {
+        if (mode !== R.cam.mode && (mode === 'over' || R.cam.mode === 'over')) R.cam.hurry = MAP_TRIP;
+        R.cam.mode = mode;
+        return mode;
+    }
+    var MAP_TRIP = 1.6, MAP_SOFT = 0.45;
+    var MAP_TILT = 1.02;                  // ~58° down, so it still reads as 3D
+
+    /* The part of the screen the map may use, as shares of it from the top
+       left. game.js measures it: the bars along the top are over the map. */
+    function setMapRect(l, t, r, b) { R.mapRect = { l: l, t: t, r: r, b: b }; }
+
+    /* What the map has to show. A drawn hole is its bounds. A long one is the
+       tee, the cup, the aim point and the fairway, because its bounds are the
+       fence, and on a shared property (Home Turf, Lyngvik) the fence is round
+       all the holes: the old overview framed the whole club for each one (the
+       owner, 2026-12-22: "not that high up … just enough to see the entire
+       hole"). Kept for the hole; the ball is added by the caller. */
+    var _mapHole = null, _mapPts = null, _mapSide = 1;
+    function mapPoints(hole) {
+        if (_mapHole === hole) return _mapPts;
+        var b = hole.bounds, y = ((hole.tee.y || 0) + (hole.cup.y || 0)) / 2, i, q, n;
+        var L = Math.hypot(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z);
+        _mapHole = hole; _mapPts = []; _mapSide = 0;
+        function add(x, py, z) { _mapPts.push({ x: x, y: isFinite(py) ? py : y, z: z }); }
+        if (!G3.longHole(hole)) {
+            [b.minX, b.maxX].forEach(function (x) { [b.minZ, b.maxZ].forEach(function (z) { add(x, y, z); }); });
+            return _mapPts;
+        }
+        _mapSide = Math.max(1, L * 0.07);
+        [hole.tee, hole.cup].concat(hole.aim ? [hole.aim] : []).forEach(function (o) {
+            for (n = 0; n < 8; n++) add(o.x + Math.cos(n * 0.7854) * _mapSide, o.y, o.z + Math.sin(n * 0.7854) * _mapSide);
+        });
+        if (!hole.estate) for (i = 0; i < hole.pads.length; i++) {
+            q = hole.pads[i];
+            if (q.kind !== 'fairway') continue;
+            [q.x, q.x + q.w].forEach(function (x) { [q.z, q.z + q.d].forEach(function (z) {
+                add(Math.max(b.minX, Math.min(b.maxX, x)), y, Math.max(b.minZ, Math.min(b.maxZ, z)));
+            }); });
+        }
+        return _mapPts;
+    }
+
+    /* The nearest the map can stand and still hold every point inside
+       R.mapRect. With the way it looks fixed, each edge of the rectangle is a
+       plane, and "inside it" is linear in where the eye stands: so the
+       distance along the view is the least the two pairs of edges allow, and
+       the eye is centred between them. Exact, with nothing to search for. */
+    function mapSeat(hole, ball, yaw, out) {
+        var sy = Math.sin(yaw), cy = Math.cos(yaw), st = Math.sin(MAP_TILT), ct = Math.cos(MAP_TILT);
+        var d = [sy * ct, -st, cy * ct], r = [-cy, 0, sy], u = [sy * st, ct, cy * st];
+        var tv = Math.tan(R.camera.fov * Math.PI / 360), th = tv * R.camera.aspect;
+        var m = R.mapRect || { l: 0.05, t: 0.08, r: 0.95, b: 0.94 };
+        var kl = (m.l * 2 - 1) * th, kr = (m.r * 2 - 1) * th, kb = (1 - m.b * 2) * tv, kt = (1 - m.t * 2) * tv;
+        var pts = mapPoints(hole), aMin = -Infinity, aMax = Infinity, bMin = -Infinity, bMax = Infinity;
+        function hold(x, y, z) {
+            var pr = x * r[0] + z * r[2], pu = x * u[0] + y * u[1] + z * u[2], pd = x * d[0] + y * d[1] + z * d[2];
+            aMin = Math.max(aMin, pr - kr * pd); aMax = Math.min(aMax, pr - kl * pd);
+            bMin = Math.max(bMin, pu - kt * pd); bMax = Math.min(bMax, pu - kb * pd);
+        }
+        for (var i = 0; i < pts.length; i++) hold(pts[i].x, pts[i].y, pts[i].z);
+        hold(ball.x, ball.y, ball.z);
+        var z = Math.min((aMax - aMin) / (kr - kl), (bMax - bMin) / (kt - kb));
+        var a = ((aMin - kr * z) + (aMax - kl * z)) / 2, b = ((bMin - kt * z) + (bMax - kb * z)) / 2;
+        out.px = a * r[0] + b * u[0] + z * d[0];
+        out.py = b * u[1] + z * d[1];
+        out.pz = a * r[2] + b * u[2] + z * d[2];
+        // What it looks at is where the middle of the picture meets the ground.
+        var gy = ((hole.tee.y || 0) + (hole.cup.y || 0)) / 2, dist = Math.max(4, (out.py - gy) / st);
+        out.tx = out.px + d[0] * dist; out.ty = out.py + d[1] * dist; out.tz = out.pz + d[2] * dist;
+        // How far back the map is standing, which is what the fog has to be
+        // pushed past for the hole to be seen at all: see atmosphere().
+        R.overDist = dist;
+        R.overRadius = Math.max(8, dist * tv * Math.max(1, R.camera.aspect));
+        return out;
+    }
+
+    /* The ground under a point of the screen (-1..1 both ways), for aiming on
+       the map: the ray meets the level of the last guess, and the ground there
+       is the next one. Null when it is looking at the sky. */
+    var _gp = null;
+    function groundAt(nx, ny) {
+        var hole = R.hole, cp = R.camera && R.camera.position, i, k, top;
+        if (!hole || !cp) return null;
+        if (!_gp) _gp = new THREE.Vector3();
+        _gp.set(nx, ny, 0.5).unproject(R.camera).sub(cp).normalize();
+        if (_gp.y > -0.05) return null;
+        var y = R.lastBall ? R.lastBall.y : 0, x = 0, z = 0;
+        for (i = 0; i < 8; i++) {
+            k = (y - cp.y) / _gp.y;
+            x = cp.x + _gp.x * k; z = cp.z + _gp.z * k;
+            top = P.surfaceTop(hole, x, z);
+            if (!top || Math.abs(top.y - y) < 0.01) break;
+            y = top.y;
+        }
+        return { x: x, y: y, z: z };
     }
 
     /* Locking and unlocking must not move the picture, only change what holds
@@ -480,25 +588,10 @@
         }
 
         if (c.mode === 'over') {
-            // Fit the pad bounding box: back off along the aim line far enough
-            // that the hole's bounding radius is inside the narrower of the two
-            // frustum half-angles, with a little air around it.
-            var ex = (hole.bounds.maxX - hole.bounds.minX) / 2;
-            var ez = (hole.bounds.maxZ - hole.bounds.minZ) / 2;
-            var radius = Math.hypot(ex, ez) * 1.12;
-            var vFov = R.camera.fov * Math.PI / 360;
-            var hFov = Math.atan(Math.tan(vFov) * R.camera.aspect);
-            dist = radius / Math.tan(Math.min(vFov, hFov));
-            // How far back the map is standing, which is what the fog has to
-            // be pushed past for the hole to be visible at all — see
-            // atmosphere() below.
-            R.overDist = dist;
-            R.overRadius = radius;
-            var tilt = 1.02;                  // ~58° down, so it still reads as 3D
-            tx = bx; ty = 0; tz = bz;
-            px = bx - Math.sin(yaw) * Math.cos(tilt) * dist;
-            py = Math.sin(tilt) * dist;
-            pz = bz - Math.cos(yaw) * Math.cos(tilt) * dist;
+            // Tee to cup up the screen, whichever way the shot is turned, so
+            // the map holds still while it is aimed on; the dial walks round it.
+            return mapSeat(hole, ball,
+                Math.atan2(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z) - c.view, out);
         } else if (c.mode === 'demo') {
             /* Nobody is aiming, so nothing here is measured off the aim. The
                camera stands far enough back to hold the hole, turns round it
@@ -1014,7 +1107,8 @@
        built (buildHole clears it) or the dive takes over — which starts from
        its angle and its pace, so the one move carries on into the other. */
     var _lp = new THREE.Vector3(), _lt = new THREE.Vector3(), _lf = new THREE.Vector3();
-    function startLap(hole) {
+    // `near`: somebody is cheering at the cup, so stay close enough to see them, and go round this way (±1).
+    function startLap(hole, near) {
         if (!R.ready || !hole || !R.camera) return false;
         if (R.cam.mode === 'demo' || R.cam.mode === 'editor' || R.cam.mode === 'flight') return false;
         var L = C.LAP, cup = hole.cup, p = R.camera.position;
@@ -1032,31 +1126,39 @@
             t: 0, w: 0, dir: side < 0 ? -1 : 1, chk: 0, want: 1, frac: 1,
             th: Math.atan2(dx, dz), r0: Math.max(r0, 1), y0: p.y,
             rad: rad, top: top,
-            y1: top + Math.max(L.UP_MIN, Math.min(L.UP_MAX, rad * L.UP))
+            y1: top + Math.max(L.UP_MIN, Math.min(L.UP_MAX, rad * L.UP)),
+            up: near ? L.NEAR.LOOK_UP : L.LOOK_UP, near: !!near, sx: 0, sz: 0
         };
+        if (near) {
+            R.lap.rad = L.NEAR.RAD;
+            R.lap.y1 = top + L.NEAR.UP;
+            R.lap.dir = near;
+            R.lap.sx = Math.cos(R.lap.th) * near * L.NEAR.ASIDE;
+            R.lap.sz = -Math.sin(R.lap.th) * near * L.NEAR.ASIDE;
+        }
         return true;
     }
     function lapCamera(hole, dt) {
-        var l = R.lap, L = C.LAP, cup = hole.cup;
+        var l = R.lap, L = C.LAP, cup = hole.cup, N = l.near ? L.NEAR : L;
         l.t += dt;
-        var a = Math.min(1, l.t / L.RISE), e = a * a * a * (a * (a * 6 - 15) + 10);
+        var a = Math.min(1, l.t / N.RISE), e = a * a * a * (a * (a * 6 - 15) + 10);
         var b = Math.min(1, l.t / L.SPIN_IN);
-        l.w = L.SPIN * b * b * (3 - 2 * b);
+        l.w = N.SPIN * b * b * (3 - 2 * b);
         l.th += l.dir * l.w * dt;
         var r = l.r0 + (l.rad - l.r0) * e;
         var x = cup.x + Math.sin(l.th) * r, z = cup.z + Math.cos(l.th) * r;
         var y = l.y0 + (l.y1 - l.y0) * e;
         var g = P.surfaceTop(hole, x, z);
-        if (g && y < g.y + L.CLEAR) y = g.y + L.CLEAR;
+        if (g && y < g.y + N.CLEAR) y = g.y + N.CLEAR;
         _lp.set(x, y, z);
-        _lt.set(cup.x, l.top + L.LOOK_UP * e, cup.z);
+        _lt.set(cup.x + l.sx * e, l.top + l.up * e, cup.z + l.sz * e);
         lapLook(hole, l, dt);
         /* And never behind something. A windmill, a castle or a cliff can
            stand on the circle, so a ray goes out from over the cup to where
            the lap wants to be — a few times a second, not every frame — and
            the camera is drawn in in front of the first thing it meets, quick
            to come in and slow to go back out, the way a boom camera does. */
-        _lf.set(cup.x, l.top + 0.6, cup.z);
+        _lf.set(cup.x, l.top + (l.near ? l.up : 0.6), cup.z);
         l.chk -= dt;
         if (l.chk <= 0) { l.chk = L.PROBE; l.want = reach(_lf, _lp); }
         l.frac += (l.want - l.frac) * Math.min(1, dt * (l.want < l.frac ? L.PULL_IN : L.PULL_OUT));
@@ -1682,6 +1784,7 @@
                 _camPos.set(px, py, pz); _camTarget.set(tx, ty, tz);
                 var gap = Math.max(R.smooth.pos.distanceTo(_camPos), R.smooth.target.distanceTo(_camTarget));
                 var soft = gap > SEAT_FAR ? Math.sqrt(SEAT_FAR / gap) : 1;
+                if (R.cam.hurry > 0) { R.cam.hurry -= dt; soft = Math.max(soft, MAP_SOFT); }
                 seatSpring(R.smooth.pos, R.smoothV.p, _camPos, springW(k, dt) * soft, dt);
                 seatSpring(R.smooth.target, R.smoothV.t, _camTarget, springW(kt, dt) * soft, dt);
                 R.smoothV.on = true;

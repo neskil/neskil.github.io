@@ -37,6 +37,7 @@
     DW.burst = burst;
     DW.celeLenses = celeLenses;
     DW.sunShadowBounds = sunShadowBounds;
+    DW.inSunBox = inSunBox;
     DW.updateCullChunks = updateCullChunks;
     DW.buildInstancedChunks = buildInstancedChunks;
     DW.updateInstCull = updateInstCull;
@@ -87,6 +88,13 @@
                 t[0].toFixed(3) + ', ' + t[1].toFixed(3) + ') * g3Texel, shadowCoord.z );');
         });
         body.push('      shadow *= ' + (1 / taps.length).toFixed(6) + ';');
+        /* …and the map has no edge to see: over its outer tenth the shadow
+           fades into plain light (over less of its depth), so on a real
+           course, where the map travels with the ball (followSun), a shade
+           grows in at the far side instead of appearing. */
+        body.push('      vec2 g3In = min( shadowCoord.xy, 1.0 - shadowCoord.xy );',
+            '      float g3Fade = smoothstep( 0.0, 0.1, min( g3In.x, g3In.y ) ) * smoothstep( 0.0, 0.03, min( shadowCoord.z, 1.0 - shadowCoord.z ) );',
+            '      shadow = mix( 1.0, shadow, g3Fade );');
         THREE.ShaderChunk.shadowmap_pars_fragment = src.slice(0, a) + body.join('\n') + '\n    ' + src.slice(b);
         return true;
     }
@@ -1471,12 +1479,71 @@
         });
     }
 
+    /* The sun's shadow map as the box it really is: a square seen from the
+       sun, so its sides are measured along the light's own two axes (r level,
+       u up its view). It used to be a square on the ground, which under a low
+       sun is far too short: trees behind the camera whose shade the map could
+       hold were left out of it, and the shade came and went as the camera
+       turned. `s` has room to spare for the box moving before the next
+       repack (updateLOD, within 4 units). */
     function sunShadowBounds() {
         var sun = R.sun;
-        if (!sun || !sun.castShadow || !sun.shadow || !sun.shadow.camera || !sun.target) return null;
-        var span = (sun.shadow.camera.right || 40) + 14;
-        var tx = sun.target.position.x, tz = sun.target.position.z;
-        return { x0: tx - span, x1: tx + span, z0: tz - span, z1: tz + span };
+        if (!sun || !sun.castShadow || !sun.shadow || !sun.shadow.camera || !sun.target || !R.sunOff) return null;
+        var a = sunAxes(), t = sun.target.position;
+        return { x: t.x, y: t.y, z: t.z, rx: a.rx, rz: a.rz, ux: a.ux, uy: a.uy, uz: a.uz,
+            s: (sun.shadow.camera.right || 40) + 8 };
+    }
+
+    function inSunBox(sb, x, y, z, r) {
+        var dx = x - sb.x, dy = y - sb.y, dz = z - sb.z, s = sb.s + r;
+        return Math.abs(dx * sb.rx + dz * sb.rz) < s && Math.abs(dx * sb.ux + dy * sb.uy + dz * sb.uz) < s;
+    }
+
+    // The shadow camera's right and up, as three.js's lookAt makes them.
+    function sunAxes() {
+        var o = R.sunOff, l = o.length() || 1, zx = o.x / l, zy = o.y / l, zz = o.z / l;
+        var h = Math.hypot(zx, zz) || 1, rx = zz / h, rz = -zx / h;
+        return { rx: rx, rz: rz, ux: zy * rz, uy: zz * rx - zx * rz, uz: -zy * rx };
+    }
+
+    /* On a real course the shadow map covers a stretch of the hole and goes
+       with the ball. It used to be moved in jumps of 22 units, and with every
+       jump the shade across half the picture appeared or went at once (the
+       owner, on an iPad: "the shadows keep popping back and forth when the
+       camera follows the ball"). Now it glides, always by whole texels of
+       the map along the light's own axes, so a shadow standing still is drawn
+       from the same texels every frame and does not crawl; and its edges fade
+       (softShadowChunk). It sits ahead of the ball, the way the camera looks,
+       rather than spending half of itself behind the camera. From overhead it
+       sits on the middle of the hole, and in the flyover under the view. */
+    function followSun(world, dt) {
+        var sun = R.sun, hole = R.hole, span = R.sunSpan || 48, e = R.camera.matrixWorld.elements;
+        var fx = -e[8], fy = -e[9], fz = -e[10], cp = R.camera.position, wx, wz, k;
+        if (R.fly) {
+            k = fy < -0.05 ? Math.min(span, Math.max(0, cp.y - world.ball.y) / -fy) : span;
+            wx = cp.x + fx * k; wz = cp.z + fz * k;
+        } else {
+            wx = world.ball.x + fx * span * 0.35;
+            wz = world.ball.z + fz * span * 0.35;
+            if (hole.tee && hole.cup) {
+                k = R.lift || 0;
+                wx += ((hole.tee.x + hole.cup.x) / 2 - wx) * k;
+                wz += ((hole.tee.z + hole.cup.z) / 2 - wz) * k;
+            }
+        }
+        var at = R.sunAt;
+        if (!at) at = R.sunAt = { x: wx, z: wz };
+        k = 1 - Math.exp(-6 * (dt || 0));
+        at.x += (wx - at.x) * k;
+        at.z += (wz - at.z) * k;
+        var a = sunAxes(), tx = 2 * span / (sun.shadow.mapSize.width || 1024);
+        var r = at.x * a.rx + at.z * a.rz, u = at.x * a.ux + at.z * a.uz;
+        r = Math.round(r / tx) * tx - r;
+        u = Math.round(u / tx) * tx - u;
+        sun.target.position.set(at.x + a.rx * r + a.ux * u, a.uy * u, at.z + a.rz * r + a.uz * u);
+        sun.position.copy(sun.target.position).add(R.sunOff);
+        sun.target.updateMatrixWorld(true);
+        sun.updateMatrixWorld(true);
     }
 
     function updateCullChunks(cam) {
@@ -1488,7 +1555,7 @@
         var cx = cam.position.x, cz = cam.position.z;
         var over = !!R.fly || (R.lift || 0) > 0.3;
         var sb = sunShadowBounds();
-        var i, c, pad, vis, dx, dz;
+        var i, c, vis, dx, dz;
         for (i = 0; i < list.length; i++) {
             c = list[i];
             if (!c.mesh) continue;
@@ -1499,13 +1566,12 @@
                     continue;
                 }
             }
-            // Shadow casters inside the active sun shadow box keep a wider
-            // margin so an off-screen tree just beside the camera still casts
-            // its shadow into the view.
-            pad = (c.shadow && sb && c.cx + c.r >= sb.x0 && c.cx - c.r <= sb.x1 &&
-                c.cz + c.r >= sb.z0 && c.cz - c.r <= sb.z1) ? 16 : 3.5;
+            // What casts into the sun's shadow map stays drawn wherever the
+            // camera looks: a caster dropped for being off the screen takes
+            // its shade out of the picture with it.
+            if (c.shadow && sb && inSunBox(sb, c.cx, c.cy, c.cz, c.r)) { c.mesh.visible = true; continue; }
             _cullSph.center.set(c.cx, c.cy, c.cz);
-            _cullSph.radius = c.r + pad;
+            _cullSph.radius = c.r + 3.5;
             vis = _cullFrust.intersectsSphere(_cullSph);
             c.mesh.visible = vis;
         }
@@ -1566,7 +1632,7 @@
         var list = R.instCull;
         if (!list || !list.length) return;
         var fogLim = (R.fogFar || 180) + 18;
-        var k, L, mesh, n, m16, c3, xs, ys, zs, outM, outC, out, i, r, yOff, sh, maxD, maxD2, dx, dz, inF, inSh, x, z;
+        var k, L, mesh, n, m16, c3, xs, ys, zs, outM, outC, out, i, r, yOff, sh, maxD, maxD2, dx, dz, inF, x, z;
         for (k = 0; k < list.length; k++) {
             L = list[k];
             mesh = L.mesh;
@@ -1586,7 +1652,7 @@
                 continue;
             }
             xs = L.xs; ys = L.ys; zs = L.zs;
-            r = L.r; yOff = L.yOff; sh = L.shadow && !over && !!sb;
+            r = L.r; yOff = L.yOff; sh = L.shadow && !!sb;
             maxD = over ? 0 : (L.maxDist > 0 ? Math.min(L.maxDist, fogLim) : fogLim);
             maxD2 = maxD * maxD;
             out = 0;
@@ -1601,8 +1667,7 @@
                 inF = _cullFrust.intersectsSphere(_cullSph);
                 if (!inF) {
                     if (!sh) continue;
-                    inSh = x + r >= sb.x0 && x - r <= sb.x1 && z + r >= sb.z0 && z - r <= sb.z1;
-                    if (!inSh) continue;
+                    if (!inSunBox(sb, x, ys[i] + yOff, z, r)) continue;
                 }
                 outM.set(m16.subarray(i * 16, i * 16 + 16), out * 16);
                 if (outC) {
@@ -2981,7 +3046,9 @@
         var depthOpen = Math.min(depth * 0.7, 0.8);
         var sheet = hole && hole.open && theme.surround !== 'water' ? shoreSheet(w, hole, depthOpen) : null;
         if (sheet) {
-            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow });
+            // Whitewater is drawn for burns 5–10× wider: at life size its
+            // fringe met in the middle and a quiet creek ran milk-white.
+            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow && !G3.realHole(hole) });
             if (R.waterSheetBatch && !w.ghost) {
                 var wsKey = (sheet.attributes.flow ? 'f|' : 's|') + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });
@@ -2996,12 +3063,19 @@
            a few centimetres proud of the sea plane and drew a black line
            ruled across the ocean where the rectangle stopped. The sea needs
            no sides; it gets the top alone. */
-        if (sheet) {
+        if (sheet && w.reach) {
+            // One piece of a creek that runs on into the next (`reach`): its
+            // own sides would stand as dark bars across the water, and the
+            // carved ground is the bed.
+        } else if (sheet) {
             // Top face is drawn by shoreSheet; emit a single-material open-top
             // box (1 draw call instead of 5 multi-material box groups), batched
             // spatially on large estates.
-            var murkGeo = openTopBoxGeo(w.w, depth, w.d);
-            if (R.waterBatch && !w.ghost) {
+            // A river's tiles stand side by side: their walls would be drawn
+            // across it, seen through the water as a grid of dark lines.
+            var murkGeo = w.river ? null : openTopBoxGeo(w.w, depth, w.d);
+            if (!murkGeo) { /* the ground is its bed */ }
+            else if (R.waterBatch && !w.ghost) {
                 var mkKey = 'murk|' + Math.floor(bx / 36) + ',' + Math.floor(bz / 36);
                 var mkLot = R.waterBatch[mkKey] || (R.waterBatch[mkKey] = { mat: murk, receiveShadow: false, parts: [] });
                 mkLot.parts.push({ geo: murkGeo, x: bx, y: w.y - depth / 2, z: bz });
@@ -3098,7 +3172,10 @@
                 if (d0 === null) { run.push(null); continue; }
                 var reach = Math.max(0, Math.min(1, (DW.surNoise(px * 0.11 + side * 13, pz * 0.11 - side * 7) - 0.25) * 1.6));
                 var gravel = DW.surNoise(px * 0.07 - 21, pz * 0.07 + side * 5) > 0.58 && reach > 0.3;
-                var outs = [d0 - 0.25, d0 + 0.1 + reach * 0.5, d0 + 0.25 + reach * 1.2];
+                // The mud is a beach some metres wide on the long game; at
+                // life size that was a pale road along the creek.
+                var bw = scanned ? 0.22 : 1;
+                var outs = [d0 - 0.25 * bw, d0 + (0.1 + reach * 0.5) * bw, d0 + (0.25 + reach * 1.2) * bw];
                 var al = [0.25 + 0.6 * reach, 0.1 + 0.6 * reach, 0];
                 var c = gravel ? grit : mud, base = pos.length / 3;
                 for (j = 0; j < 3; j++) {
@@ -3751,6 +3828,7 @@
 
         addFlagCloth(swivel, hole, themeName);
         R.pinShake = 0;
+        R.findOn = false; R.findK = 1; R.findT = R.findAmp = 0;
     }
 
     /* The cloth itself (flag.js): a printed sheet per course, simulated on a
@@ -3949,6 +4027,7 @@
         R.sunDir.set(pos[0] * reach, Math.max(2.5, pos[1] * lift), pos[2] * reach).normalize();
         R.sunOff = new THREE.Vector3(pos[0] * reach, Math.max(2.5, pos[1] * lift), pos[2] * reach);
         R.sunSpan = span;
+        R.sunAt = null;
         DW.LEAF_U.sunDir.value.copy(R.sunDir);
         DW.LEAF_U.sunCol.value.copy(DW.lin(weather.warm || theme.sun)).multiplyScalar(0.85 * (weather.sun || 0));
 
@@ -5310,11 +5389,18 @@
                 var tinyProp = decItem.kind === 'svegpost' || decItem.kind === 'bale' ||
                     decItem.kind === 'bellpost' || decItem.kind === 'sleeper';
                 var decR = decItem.kind === 'turbine' ? (decItem.h || 8) + (decItem.w || 4) :
-                    decItem.kind === 'pylon' ? 18 : decItem.kind === 'farmhouse' ? 10 :
+                    decItem.kind === 'pylon' ? 6 : decItem.kind === 'farmhouse' ? 10 :
                     decItem.kind === 'footbridge' ? 6 : decItem.kind === 'hedge' ? (decItem.w || 6) : 3.5;
                 var decY = decItem.y !== undefined ? decItem.y : 1;
+                var decX = decItem.x, decZ = decItem.z;
+                if (decItem.kind === 'pylon' && decItem.to) {
+                    // The wires go with the pole they start at, so the pair is
+                    // culled as the whole span or they vanish behind the camera.
+                    decX = (decItem.x + decItem.to.x) / 2; decZ = (decItem.z + decItem.to.z) / 2;
+                    decR = Math.hypot(decItem.to.x - decItem.x, decItem.to.z - decItem.z) / 2 + 6;
+                }
                 for (var di = n0; di < g.children.length; di++) {
-                    registerCull(g.children[di], decItem.x, decY + 1.5, decItem.z, decR, {
+                    registerCull(g.children[di], decX, decY + 1.5, decZ, decR, {
                         shadow: true, maxDist: tinyProp ? 95 : 0
                     });
                 }
@@ -5950,7 +6036,11 @@
        help — so on a phone it mostly sat at its sharpest and slowest. Now:
 
        - a drop that did not speed the frame up by 7% is undone (the
-         bottleneck is not pixels; sharper is free) and drops wait 20 s;
+         bottleneck is not pixels; sharper is free) and drops wait 20 s,
+         doubling to three minutes each time it happens again: a tablet held
+         to 30 fps by its battery saver was dropped and put back every 20 s
+         for as long as it was played;
+       - a rise waits for the ball to stop, so nothing sharpens mid-shot;
        - a rise that has to be taken back within two windows holds rises
          off for 30 s, doubling to two minutes, so it does not see-saw;
        - a frame far too slow (under ~22 fps) takes two rungs at once;
@@ -5967,6 +6057,7 @@
         lastDrop: null,     // { from, ms } — undone if the next window did not improve
         lastRise: 0,        // windows since the last rise (0 = none pending)
         dropHold: 0,        // performance.now() before which no drop
+        dropBack: 20000,    // how long a drop that did not help holds drops off
         riseHold: 0,        // …and no rise
         riseBack: 30000,    // how long a taken-back rise holds rises off
         goodWins: 0,
@@ -6019,7 +6110,9 @@
         syncLiveScale();
         syncShellLayers();
         if (R.camera) DW.updateLOD(R.camera.position, true);
-        syncShadow();
+        /* Not the shadow map: a rung's own size and softness wait for the
+           next hole (lights), because changing them in the middle of one
+           redraws the edge of every shadow on the screen at once. */
         if (R.ready && DW.dprFor() !== dprWas) resize();
         gov.samples.length = 0;
         gov.settle = Math.max(gov.settle, 0.8);
@@ -6031,6 +6124,7 @@
         R.quality = q;
         gov.dropHold = gov.riseHold = 0;
         gov.riseBack = 30000;
+        gov.dropBack = 20000;
         R.liveK = undefined;
         R.autoStep = undefined;
         syncLiveScale();
@@ -6100,7 +6194,8 @@
             gov.lastDrop = null;
             if (ms >= prev.ms * 0.93) {
                 setAutoStep(prev.from);
-                gov.dropHold = now + 20000;
+                gov.dropHold = now + gov.dropBack;
+                gov.dropBack = Math.min(180000, gov.dropBack * 2);
                 return false;
             }
         }
@@ -6129,7 +6224,7 @@
             }
         } else {
             gov.badWins = 0;
-            if (ms < upMs && R.autoStep > 0 && now >= gov.riseHold) {
+            if (ms < upMs && R.autoStep > 0 && now >= gov.riseHold && (at !== undefined || !R.ballMoving)) {
                 if (++gov.goodWins >= 2) {
                     gov.goodWins = 0;
                     setAutoStep(R.autoStep - 1);
@@ -6157,7 +6252,7 @@
         for (var i = 0; i < n; i++) { t += ms; stepGovernor(null, !!live, t); }
         return R.autoStep;
     }
-    function govRelease() { R.govTest = false; govReset(1); gov.dropHold = gov.riseHold = 0; gov.riseBack = 30000; }
+    function govRelease() { R.govTest = false; govReset(1); gov.dropHold = gov.riseHold = 0; gov.riseBack = 30000; gov.dropBack = 20000; }
 
     function stepPlace(dt, world) {
         var B = G3.backdrop, live = false;
@@ -7498,21 +7593,10 @@
 
         // The camera has moved; what the air is doing about it, and the two
         // markers that only exist while it is up there.
-        // On long estate holes, gently re-center the tight shadow frustum on
-        // texel-snapped steps when the ball moves far from the shadow center.
+        // On the estates the shadow map goes with the ball (followSun).
         if (R.hole && R.hole.estate && R.sun && R.sunOff && world && world.ball && !R.fold.on) {
-            var sdx = world.ball.x - R.sun.target.position.x;
-            var sdz = world.ball.z - R.sun.target.position.z;
-            if (sdx * sdx + sdz * sdz > 22 * 22) {
-                var tx = (2 * (R.sunSpan || 48)) / (R.sun.shadow.mapSize.width || 1024);
-                var nx = Math.round(world.ball.x / tx) * tx;
-                var nz = Math.round(world.ball.z / tx) * tx;
-                R.sun.target.position.set(nx, 0, nz);
-                R.sun.position.set(nx + R.sunOff.x, R.sunOff.y, nz + R.sunOff.z);
-                R.sun.target.updateMatrixWorld(true);
-                R.sun.updateMatrixWorld(true);
-                R.lodCam = null;
-            }
+            R.camera.updateMatrixWorld();
+            followSun(world, dt);
         }
         atmosphere(dt);
         DW.updateLOD(R.camera.position, false, false, world && world.ball);
@@ -7593,7 +7677,7 @@
             var stage = !R.fold.on && !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight';
             G3.bag.addressUpdate(dt, stage && !!(aim && aim.show && !world.moving && !world.sunk),
                 G3.realHole(world.hole) ? addressAt() : world.ball, aim ? aim.yaw : 0, R.camera, R.look, stage,
-                DW.footGround(world.hole), world.hole);
+                DW.footGround(world.hole), world.hole, R.fly || R.dive || R.replay ? null : R.lap, airNow(wind));
             var open01 = G3.bag.state.open01;
             if (R.fx && open01 > 0.002) front = { k: open01, dim: BACK_DIM, layer: G3.bag.LAYER, lights: passLights };
             /* And the course's own light goes down as the clubs come out.
@@ -7730,9 +7814,45 @@
         return FLAG_H * sc * hPx / (2 * d * Math.tan((R.camera.fov || 50) * Math.PI / 360));
     }
 
+    /* The flag made plain for a player who has stopped (game.js → finding
+       the flag). The cloth grows until it is FIND_PX tall on the screen, up
+       to FIND_MAX times its size, on a pole that grows less, and the pole
+       rocks for FIND_SHAKE seconds of every FIND_EVERY. The parts are scaled
+       rather than the pin, whose weighted foot would come out of the cup. */
+    var FIND_PX = 26, FIND_MAX = 6, FIND_POLE = 0.35, FIND_SHAKE = 1.5, FIND_EVERY = 3;
+    function findFlag(on, shake) {
+        R.findOn = !!on;
+        R.findShake = !!shake;
+        if (on) R.findT = 0;
+    }
+    function tickFind(dt) {
+        if (!R.findOn && R.findK === 1 && !R.findAmp) return;
+        var want = R.findOn ? Math.max(1, Math.min(FIND_MAX, FIND_PX * R.findK / Math.max(0.1, flagPixels()))) : 1;
+        R.findK += (want - R.findK) * (1 - Math.exp(-dt * 6));
+        if (!R.findOn && R.findK < 1.01) R.findK = 1;
+        var pole = 1 + (R.findK - 1) * FIND_POLE, H = R.flagPole.geometry.parameters.height;
+        R.flagPole.scale.setScalar(pole);
+        R.flagPole.position.y = H / 2 * pole;
+        R.flagSwivel.position.y = H * pole - 0.10;
+        R.flagSwivel.scale.setScalar((G3.realHole(R.hole) ? C.REAL_M.FLAG : 1) * R.findK);
+        R.pin.userData.top = H * pole;
+        if (R.pinShake > 0) { R.findAmp = 0; return; }
+        // A press mid-shake lets the pole come to rest rather than stop leaning.
+        R.findAmp = R.findOn && R.findShake ? 1 : Math.max(0, R.findAmp - dt * 5);
+        R.findT += dt;
+        var u = R.findT % FIND_EVERY / FIND_SHAKE;
+        var q = u < 1 ? Math.sin(u * Math.PI) * R.findAmp : 0;
+        R.pin.rotation.z = Math.sin(R.findT * 17) * 0.13 * q;
+        R.pin.rotation.x = -R.pinLean + Math.sin(R.findT * 13 + 1.2) * 0.05 * q;
+    }
+
+    // The wind in metres a second, for the golfer's clothes.
+    var _airNow = { x: 0, z: 0 };
+    function airNow(wind) { _airNow.x = wind.x * WIND_MS; _airNow.z = wind.z * WIND_MS; return _airNow; }
     function flapFlag(dt, wind) {
         if (!R.flagCloth || !R.flagSwivel) return;
         var t = R.clock;
+        tickFind(dt);
 
         if (R.pinShake > 0) {
             R.pinShake = Math.max(0, R.pinShake - dt * 2.6);
@@ -8301,6 +8421,7 @@
         discLift: DW.discLift,
         grassHeight: function (kind) { return DW.SHELL_HEIGHT[kind] || 0; },
         pinScreen: pinScreen,
+        findFlag: findFlag,
         // Which way the lens looks over the ground, as an aim yaw.
         viewYaw: function () { var e = R.camera.matrixWorld.elements; return Math.atan2(-e[8], -e[10]); },
         screenAt: screenAt,
@@ -8361,6 +8482,9 @@
         replayDrop: DW.replayDrop,
         replaying: DW.replaying,
         cycleView: DW.cycleView,
+        setSeat: DW.setSeat,
+        setMapRect: DW.setMapRect,
+        groundAt: DW.groundAt,
         viewLabel: DW.viewLabel,
         enterFlight: DW.enterFlight,
         exitFlight: DW.exitFlight,

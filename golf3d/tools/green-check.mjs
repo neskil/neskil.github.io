@@ -15,19 +15,20 @@
 // lies flush"). A line ending in "!" breaks a rule.
 //
 // Plain Node, no install: the same vm load as par-check.mjs.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '..', 'js');
-const ctx = { console, performance: { now: () => Date.now() } };
+const ctx = { console, atob, performance: { now: () => Date.now() } };
 ctx.window = ctx;
 vm.createContext(ctx);
 // Keep hot lookups inside the VM. Reading Math through the context proxy
 // for every collision and surface sample dominates a nine-hole simulation.
 vm.runInContext('const Math = globalThis.Math; const G3 = window.G3 = {};', ctx);
-for (const f of ['config.js', 'physics.js', 'courses.js', 'sveg-ground.js', 'tyreso-ground.js']) {
+for (const f of ['config.js', 'physics.js', 'courses.js', 'sveg-ground.js', 'tyreso-ground.js',
+    ...readdirSync(js).filter((f) => /^club-.*\.js$/.test(f))]) {
     vm.runInContext(readFileSync(join(js, f), 'utf8'), ctx, { filename: f });
 }
 const G3 = ctx.G3, P = G3.physics;

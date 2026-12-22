@@ -51,6 +51,13 @@
     <script src="js/club-halmstad.js"></script>
     <script src="js/club-appelgarden.js"></script>
     <script src="js/club-sonnertorp.js"></script>
+    <script src="js/club-landeryd.js"></script>
+    <script src="js/club-landeryd-classic.js"></script>
+    <script src="js/club-linkoping.js"></script>
+    <script src="js/club-vesterby.js"></script>
+    <script src="js/club-vreta.js"></script>
+    <script src="js/club-vardsberg.js"></script>
+    <script src="js/club-omberg.js"></script>
     <script src="js/portals.js"></script>
     <script src="js/textures.js"></script>
     <script src="js/shaders.js"></script>
@@ -900,7 +907,7 @@
                         AD.root.visible && AD.man.root.visible === want, AD.root.visible + ', ' + AD.man.root.visible);
                 });
                 G3.bag.addressWarm(G3.CONFIG.ALL_CLUBS, gHole);
-                var gMetre = 0, gClub = [], gStretch = 0, gEyes = 0;
+                var gMetre = 0, gClub = [], gStretch = 0, gStraight = 1, gEyes = 0;
                 [false, true].forEach(function (left) {
                     G3.bag.address.setHand(left);
                     ['driver', 'iron', 'wedge', 'putter'].forEach(function (id) {
@@ -911,6 +918,7 @@
                         // Units of the course to one of the golfer's metres, and the club's length in them.
                         gMetre = S * Math.abs(AD.root.scale.x);
                         gClub.push(made.pivot.length() / S);
+                        gStraight = Math.min(gStraight, AD.man.straight);
                         gHome = Math.max(gHome, AD.sh.position.distanceTo(made.pivot),
                             Math.abs(1 - Math.abs(AD.sh.quaternion.w)));
                         for (var tn = -10; tn <= 10; tn++) {
@@ -950,9 +958,58 @@
                     gSeen === 168 && gHome < 1e-6 && !gNaN, [gSeen, gHome, gNaN].join(', '));
                 assert('both hands stay on the grip all the way round, on arms and legs of their own length',
                     gFar < 0.002 && gStretch < 1.03, gFar.toFixed(4) + ' off the grip, stretched ' + gStretch.toFixed(3));
+                // The owner: "you dont have crooked arms right while you take stance".
+                assert('the golfer takes their stance with straight arms, whatever the club',
+                    gStraight > 0.985, 'the more bent arm reaches ' + gStraight.toFixed(3) + ' of its length');
                 assert('the golfer\'s club never digs into the ground',
                     gLow > -0.02, 'lowest ' + gLow.toFixed(4));
                 assert('a loose pupil never leaves its eye', gEyes <= 1.0001, gEyes.toFixed(3));
+
+                /* What they get up to (golfer.js ACTS): every act holds
+                   together, and the club is the player's again the moment a
+                   swing starts, wherever it had been thrown. */
+                G3.CONFIG.GOLFER = true;
+                var gActs = Object.keys(G3.golfer.ACTS), gWorst = 0, gFew = 9, gBad = 0, gSway = 0;
+                ['driver', 'putter'].forEach(function (id) {
+                    G3.bag.setSelected(id);
+                    gActs.forEach(function (name) {
+                        AD.mode = 'rest'; AD.want = AD.now = 0;
+                        AD.act = { name: name, t: 0, w: 1 };
+                        var seen = 0;
+                        for (var i = 0; i < 110 && AD.act; i++) {
+                            AD.act.t = i * 0.033; AD.act.w = 1;
+                            gFrame(); seen++;
+                            gWorst = Math.max(gWorst, AD.man.stretch);
+                            AD.man.bones.forEach(function (b) { if (!isFinite(b.matrix.determinant())) gBad++; });
+                            if (!isFinite(AD.sh.position.length() + AD.sh.quaternion.length())) gBad++;
+                            AD.man.cloth.sway.value.forEach(function (v) {
+                                var far = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+                                if (!isFinite(far + v.w)) gBad++; else gSway = Math.max(gSway, far);
+                            });
+                        }
+                        gFew = Math.min(gFew, seen);
+                    });
+                });
+                assert('every one of the golfer\'s acts holds together', gFew >= 9 && !gBad && gWorst < 1.06,
+                    gActs.length + ' acts, stretched ' + gWorst.toFixed(3) + ', ' + gBad + ' broken');
+                /* "You can fake it. Make it efficient": the clothes are five
+                   springs and a vertex shader (golfer.js drape), on one mesh. */
+                assert('the golfer\'s clothes move, and never far enough to show what is under them',
+                    gSway > 0.01 && gSway < 0.0851, 'at most ' + (gSway * 1000).toFixed(0) + ' mm');
+                assert('the golfer stays a small mesh', AD.man.mesh.geometry.attributes.position.count < 20000,
+                    AD.man.mesh.geometry.attributes.position.count + ' vertices');
+                G3.bag.setSelected('driver');
+                AD.act = null; AD.mode = 'rest'; AD.told.BAD = 0;
+                G3.bag.address.react('BAD');
+                for (var fi = 0; fi < 100; fi++) gFrame();
+                var gHands = AD.built['driver:man'].pivot, gThrown = AD.sh.position.distanceTo(gHands) * AD.root.scale.x * LONG_M;
+                G3.bag.address.swing(0, 0);
+                for (fi = 0; fi < 8; fi++) gFrame();
+                assert('a bad shot throws the club, and a swing has it back at once',
+                    gThrown > 3 && !AD.act && AD.sh.position.distanceTo(gHands) < 1e-6,
+                    gThrown.toFixed(1) + ' m away, then ' + AD.sh.position.distanceTo(gHands).toFixed(6));
+                G3.bag.address.rest();
+                G3.CONFIG.GOLFER = gWas;
                 G3.bag.setSelected(wasHeld);
                 G3.bag.setBag(G3.CONFIG.CLUBS);
 
@@ -1195,6 +1252,42 @@
                     sidePos.distanceTo(overPos) > 1.0);
 
                 R.cycleView(); // back to follow
+            });
+            if (!ranSeats.ok) assert('view seats move the camera', false, ranSeats.err);
+
+            /* The map of a real hole (render-camera.js → mapSeat). It used to
+               be framed on the fence round the whole club. */
+            ranSeats = attempt('the map frames one real hole and can be aimed on', function () {
+                var course = G3.courseById('sveg'), h = course.holes[0];
+                R.buildHole(h, course.theme, null);
+                var world = P.createWorld(h, { x: h.tee.x, z: h.tee.z }, 0);
+                var yaw = Math.atan2(h.cup.x - h.tee.x, h.cup.z - h.tee.z);
+                R.setCam({ mode: 'follow', view: 0, lock: false, yaw: yaw });
+                R.setMapRect(0.06, 0.16, 0.94, 0.88);
+                R.frame(0.016, world, { yaw: yaw, power: 0 });
+                assert('a long hole has no side-on seat: V goes from the camera to the map',
+                    R.cycleView() === 'over');
+                // Long enough for the lens to ease from the last hole's to this one's.
+                for (var n = 0; n < 24; n++) R.frame(0.5, world, { yaw: yaw, power: 0 });
+                R.state.camera.updateMatrixWorld();
+                var tee = R.screenAt(h.tee.x, h.tee.y, h.tee.z), cup = R.screenAt(h.cup.x, h.cup.y, h.cup.z);
+                [['tee', tee], ['cup', cup]].forEach(function (q) {
+                    var x = q[1].x / q[1].w, y = q[1].y / q[1].h;
+                    assert('the ' + q[0] + ' is on the map, clear of the bars',
+                        x > 0.06 && x < 0.94 && y > 0.16 && y < 0.88, x.toFixed(2) + ', ' + y.toFixed(2));
+                });
+                assert('the map lies tee to cup up the screen', cup.y < tee.y - tee.h * 0.4);
+                var L = Math.hypot(h.cup.x - h.tee.x, h.cup.z - h.tee.z);
+                var up = R.state.camera.position.y - h.tee.y;
+                assert('the map stands no higher than the hole asks for', up < L * 2.2, (up / L).toFixed(2) + ' hole lengths');
+                var g = R.groundAt(cup.x / cup.w * 2 - 1, 1 - cup.y / cup.h * 2);
+                assert('a press on the cup finds the cup', !!g && Math.hypot(g.x - h.cup.x, g.z - h.cup.z) < L * 0.02);
+                var was = R.state.camera.position.clone();
+                R.setCam({ yaw: yaw + 0.6 });
+                R.frame(0.5, world, { yaw: yaw + 0.6, power: 0 });
+                assert('turning the shot does not turn the map', R.state.camera.position.distanceTo(was) < 0.05,
+                    [was, R.state.camera.position].map(function (v) { return v.toArray().map(function (n) { return n.toFixed(2); }).join(' '); }).join(' → '));
+                R.setCam({ mode: 'follow', yaw: 0 });
             });
             if (!ranSeats.ok) assert('view seats move the camera', false, ranSeats.err);
 
@@ -1810,6 +1903,31 @@
                     !!bird && bird.position.distanceTo(b0) > 0.2 &&
                     Math.abs(crown.rotation.x + crown.rotation.z - tilt0) > 1e-4);
             }
+            /* The flag made plain for a player who has stopped (render.js →
+               findFlag), and put back exactly as it was. */
+            var findH = G3.courseById('parkland').holes[0];
+            R.buildHole(findH, G3.THEMES.parkland);
+            var findW = P.createWorld(findH, { x: findH.tee.x, z: findH.tee.z }, 0);
+            var findRun = function (n) {
+                var lean = 0;
+                for (var i = 0; i < n; i++) {
+                    R.frame(0.05, findW, { yaw: 0, power: 0 });
+                    lean = Math.max(lean, Math.abs(R.state.pin.rotation.z));
+                }
+                return lean;
+            };
+            findRun(4);
+            var findTop = R.state.pin.userData.top, findCloth = R.state.flagSwivel.scale.y, findY = R.state.flagSwivel.position.y;
+            R.findFlag(true, true);
+            var findLean = findRun(30);
+            assert('a far flag grows and rocks when the player is looking for it',
+                R.state.flagSwivel.scale.y > findCloth * 1.5 && R.state.pin.userData.top > findTop && findLean > 0.05,
+                (R.state.flagSwivel.scale.y / findCloth).toFixed(2) + '×, leaning ' + findLean.toFixed(3));
+            R.findFlag(false);
+            findRun(40);
+            assert('and goes back to the flag it was',
+                Math.abs(R.state.pin.userData.top - findTop) < 1e-9 && Math.abs(R.state.flagSwivel.scale.y - findCloth) < 1e-9 &&
+                Math.abs(R.state.flagSwivel.position.y - findY) < 1e-9 && Math.abs(R.state.pin.rotation.z) < 1e-9);
             /* A real course is 5.5 m to the unit, so what moves on it is
                shrunk to life size (Tyresö 1 had three-metre ducks), and its
                pond floor is one surface: the grass layers used to lie flat on
@@ -2086,6 +2204,36 @@
         if (glOK) {
             section('NO GAP UNDER A GREEN');
             var gapBad = [], gapChecked = 0, lipChecked = 0;
+            var wireBad = [], spans = 0;
+            // Every wire ends where the next pole's wires start (or, at the
+            // last pole, at its crossarm): the ground under two poles is never
+            // level, and nor is a bend square to both spans.
+            var checkWires = function (id, h) {
+                var poles = [];
+                R.state.scene.traverse(function (o) {
+                    if (o.name !== 'power-wires') return;
+                    var a = o.geometry.attributes.position, per = a.count / 3, ends = [];
+                    for (var i = 0; i < 3; i++) {
+                        ends.push([new THREE.Vector3().fromBufferAttribute(a, i * per).applyMatrix4(o.matrixWorld),
+                                   new THREE.Vector3().fromBufferAttribute(a, (i + 1) * per - 1).applyMatrix4(o.matrixWorld)]);
+                    }
+                    poles.push({ ends: ends });
+                });
+                poles.forEach(function (p, n) {
+                    spans++;
+                    var next = poles[n + 1], off = 0;
+                    if (next) p.ends.forEach(function (e, i) { off = Math.max(off, e[1].distanceTo(next.ends[i][0])); });
+                    else {
+                        var last = h.decor.filter(function (d) { return d.kind === 'pylon' && !d.to; })[0];
+                        var box = new THREE.Box3();
+                        R.state.scene.traverse(function (o) {
+                            if (o.isGroup && o.position.x === last.x && o.position.z === last.z) box.setFromObject(o);
+                        });
+                        p.ends.forEach(function (e) { off = Math.max(off, box.distanceToPoint(e[1])); });
+                    }
+                    if (!(off < 0.02)) wireBad.push(id + ' span ' + (n + 1) + ' misses by ' + off.toFixed(2));
+                });
+            };
             var gapRan = attempt('the ground meets every disc on a real course', function () {
                 ['sveg', 'tyreso'].forEach(function (id) {
                     var c = G3.courseById(id), h = c.holes[0], S = 0.5, cells = {};
@@ -2093,6 +2241,7 @@
                     var slabs = R.state.surf.pads, kinds = {};
                     Object.keys(slabs).forEach(function (k) { kinds[slabs[k].slab[0].uuid] = k; });
                     R.state.scene.updateMatrixWorld(true);
+                    checkWires(id, h);
                     R.state.scene.traverse(function (o) {
                         if (!o.isMesh || !o.geometry.index || !kinds[o.material.uuid]) return;
                         var a = o.geometry.attributes.position, ix = o.geometry.index.array, e = o.matrixWorld.elements;
@@ -2145,6 +2294,8 @@
             assert('ground meets every disc at ' + gapChecked + ' points, and every green ends under it at ' + lipChecked,
                 gapRan.ok && gapBad.length === 0 && gapChecked > 50000 && lipChecked > 3000,
                 (gapRan.err ? gapRan.err.message + ' · ' : '') + gapBad.length + ': ' + gapBad.slice(0, 8).join(', '));
+            assert('every power line reaches the pole it runs to',
+                gapRan.ok && wireBad.length === 0 && spans > 10, spans + ' spans: ' + wireBad.join(', '));
         }
 
         /* The fins (render.js → addFins): blades seen side-on along a lawn's
@@ -2459,6 +2610,44 @@
                     swayErrs.length === 0 && unlinkedPrograms().length === 0,
                     'lodSway=' + swayKeys + ' flora=' + worldSwayMeshes + ' bgFlags=' + (R.state.bgFlags ? R.state.bgFlags.length : 0) +
                     (swayErrs.length ? ' errs=' + swayErrs.join(' | ').slice(0, 200) : ''));
+
+                /* The shadow map glides with the ball (render.js followSun).
+                   It used to jump 22 units at a time, and Auto's rung decided
+                   which trees cast: both made shade pop mid-shot. */
+                var sunT = R.state.sun.target.position, sunWas = null, sunStep = 0, sunGone = 0;
+                var wGo = P.createWorld(sh0, sh0.tee, 0);
+                for (var gi = 0; gi < 40; gi++) {
+                    wGo.ball.x += (sh0.cup.x - sh0.tee.x) / 60;
+                    wGo.ball.z += (sh0.cup.z - sh0.tee.z) / 60;
+                    R.frame(1 / 30, wGo, null);
+                    if (sunWas) {
+                        var sd = Math.hypot(sunT.x - sunWas.x, sunT.z - sunWas.z);
+                        sunStep = Math.max(sunStep, sd); sunGone += sd;
+                    }
+                    sunWas = sunT.clone();
+                }
+                assert('the shadow map follows a ball down a real hole without a jump',
+                    sunGone > 12 && sunStep < 2.5, 'went ' + sunGone.toFixed(1) + ', longest step ' + sunStep.toFixed(2));
+                var qWas = R.quality;
+                R.setQuality('auto');
+                var cast = [0, 1, 3, 5].map(function (n) {
+                    R.setAutoStep(n);
+                    return pL.sC.count + '/' + bL.sC.count + '@' + R.state.sun.shadow.mapSize.x;
+                });
+                assert('Auto changing rung leaves every tree\'s shadow as it was',
+                    pL.sC.count > 0 && cast.every(function (c) { return c === cast[0]; }) &&
+                    !pL.c0a.castShadow && !pL.c1.castShadow, cast.join(' '));
+                var coarseWas = R.state.liveCoarse, cssW = R.state.cssW, cssH = R.state.cssH, dprWas = window.devicePixelRatio;
+                Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true });
+                R.setAutoStep(1);
+                function dprAt(w, h) { R.state.liveCoarse = true; R.state.cssW = w; R.state.cssH = h; return G3.draw.dprFor(); }
+                var padDpr = dprAt(1366, 1024), phoneDpr = dprAt(430, 932);
+                Object.defineProperty(window, 'devicePixelRatio', { value: dprWas, configurable: true });
+                R.state.liveCoarse = coarseWas; R.state.cssW = cssW; R.state.cssH = cssH;
+                R.setQuality(qWas);
+                assert('Auto caps an iPad\'s pixels and leaves a phone at its full 2',
+                    padDpr < 1.5 && padDpr > 1.2 && phoneDpr === 2, padDpr.toFixed(2) + ' / ' + phoneDpr);
+                drainErrors();
 
                 // Sveg 1, 16.5 m out. The rough used to lift both pitches
                 // to the same overhead view even when the player dragged.

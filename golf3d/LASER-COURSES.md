@@ -140,7 +140,7 @@ review every generated diff. For an existing club use the applicable command.
 
 ```sh
 node golf3d/tools/bake-sveg.mjs --report
-node golf3d/tools/bake-tyreso.mjs --bin ../tyreso_stitched.bin --report
+node golf3d/tools/bake-tyreso.mjs --bin ../tyreso.bin --report   # REAL-COURSES.md → Tyresö Golf says how to make the .bin
 node golf3d/tools/turntable.mjs sveg --views tee,plan,hero --tile 480 --out ../sveg-checks
 node golf3d/tools/turntable.mjs sveg --hole 2 --views tee,approach --weather clear --out ../sveg-checks/detail
 node golf3d/tools/green-check.mjs sveg tyreso tyreso-back

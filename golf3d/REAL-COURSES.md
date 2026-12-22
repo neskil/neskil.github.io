@@ -122,7 +122,9 @@ views at the same zoom. Record heights separately from plan distances.
   sculpted crown. At five metres the player may need to aim uphill.
 - **Tees**: `bake-sveg.mjs` levels a teeing ground `TEE_FLAT` (1.0, 11 m
   across), and the tee inlay (0.85) and `teeSpan` (0.55, markers 6 m apart)
-  are sized to it. The bake is reproducible: run it unchanged and
+  are sized to it. The tee's turf (`TEE_GRASS`) is one calm close cut with soft
+  worn patches: the owner disliked the pale checkerboard it had before, so do
+  not bring a mown pattern back to it. The bake is reproducible: run it unchanged and
   `sveg-ground.js` comes out byte for byte the same.
 
 ## 5. Check and ship
@@ -202,7 +204,7 @@ words are `G3.REAL_QUALITY` in `courses.js`.
 | Quality | Name | What earns it | Today |
 | --- | --- | --- | --- |
 | 1 | Raw scan | The pipeline's own output (PLAN.md §0b → "Keep adding clubs"): holes, tees, greens, bunkers and water from the club's OpenStreetMap mapping, ground from the laser scan, trees from the canopy. Untested and nothing moved by hand yet. It must still pass every long-game rule in `tests.html`. | Båstad Gamla, Falsterbo, Halmstad Norra and Äppelgården (traced, §8), each as a front and a back nine |
-| 2 | Refined | Built from the laser scan, then refined against the club's guide and the aerials. Tees and greens are where the card says, water sits at the right level, bunkers have their real shapes, trees are the right kind, and every hole's first two shots have been measured with `par-check.mjs` and `human-check.mjs` (not yet playtested by the owner). | Tyresö Front 9 and Back 9 |
+| 2 | Refined | Built from the laser scan, then refined against the club's guide and the aerials. Tees and greens are where the card says, water sits at the right level, bunkers have their real shapes, trees are the right kind, and every hole's first two shots have been measured with `par-check.mjs` and `human-check.mjs` (not yet playtested by the owner). | Tyresö Front 9 and Back 9, Landeryd Masters |
 | 3 | Hand-tuned | Tuned hole by hole against the guide, photos from the course and the real card, with the owner's layout input and notes from playing it taken in. | Svegs GK |
 
 **Only quality 2 and 3 are on the picker** (the owner, v1.414.2: "The auto
@@ -489,6 +491,41 @@ PNG in scratch and commit only coordinates read off it.
    over the map: a hole line that misses its fairway band is a hole drawn
    wrong. Sönnertorp's routing held; only 10's tee was moved.
 
+### Lining OSM up with the photo (`photo` in a recipe)
+
+First done on Landeryd Masters, and the cheap way from 1 to 2 for any club OSM
+maps hole by hole. OSM is traced off older imagery and sits a metre or two
+off on one hole and six on the next, always the same way within a hole.
+
+1. Bake at 1, then draw the club file over the photo mosaic (greens, bunkers,
+   tees, discs; the frame is `E = frame.e - x*m`, `N = frame.n + z*m`).
+2. Bunkers are the ruler: find each one's blob of sand in the photo and take
+   the offset. The offsets on one hole agree within half a metre, and that is
+   the hole's `photo.shift`. White sand can be found by brightness alone;
+   ordinary sand has to be read by eye.
+3. Look at every tee in a close-up. A line often starts beside the mat, not on
+   it: `photo.tee`. Pick the lines whose lengths match the card's yellow tee.
+4. `photo.skip` drops a way the photo has not got.
+
+`trace-kit/mosaic.py <club>` fetches the photo and `trace-kit/photo-check.py
+<club> <club> ov green tee trees sand` does steps 1 to 3: the overlays, and
+the sand offset hole by hole, white sand or ordinary. A club that is off by
+the same amount everywhere needs only `shift.all` (Vreta Kloster, 1.9 m). Run
+`sand` again after the rebake: every hole should come out under a metre.
+
+What OSM lacks can be traced beside its own holes: a recipe may have both
+`holes` and `trace` (Vreta Kloster has no fairways in OSM). A trace read off
+the photo needs no georeferencing: note the points in metres from the mosaic's
+corner and let `trace-kit/photo_trace.py` turn them into WGS 84.
+
+A recipe with a `photo` also bakes the river (an OSM water relation, laid as
+level tiles, `rivers`), centres areas on their middle, and spends the tree
+budget outwards from the holes instead of on the tallest wood.
+`G3.reliefGrid` scales the ground by the relief setting, so any absolute height
+in a club file has to be scaled with it: the river first came out buried.
+caddee.se has a card and a drawing of every hole for every Swedish club, and
+the cloud environment reaches it. The drawings are Caddee's: look, never copy.
+
 **The ground model is the laser ground, already made** (checked
 2026-12-17, the owner asked whether it is a better floor). Lantmäteriet's
 Markhöjdmodell (`stac-hojd/v1`, collection `dtm-cog`, 1 m, one GeoTIFF per
@@ -686,6 +723,29 @@ a short putt with the corner bag visible when adjusting this camera.
   The tree species come from `CLUB_TREES` (courses.js), picked by position. The
   shares are a reading of how each club is described, not a survey.
 
+## Power lines
+
+Sveg and Tyresö have one each (`courses.js → powerLine`, one `[x, z, height]`
+per pole). Give it the poles only: it turns each crossarm to split its bend,
+and `render-props.js` runs the wires to the next pole's own ground, height and
+arm. Until 2026-12-22 each wire ended at the height of the pole it *left*,
+so it missed the next one by up to 7 m wherever the ground fell.
+
+- **Read the poles off the raw laser tile, not off OSM or an aerial.** Keep the
+  unclassified points (class 1) in a strip along the line and plot their
+  height against the distance: the wires are thin curves that peak at every
+  pole, and a tower's crossarm is a tight row of points across the line. OSM
+  had missed the Tyresö tower beside Hole 1 (a 540 m span), and the traced
+  Sveg poles ran up to 30 m off the real strip.
+- **Run the line past the property at both ends**, or it stops at a bare pole
+  in the middle of the view.
+- The canopy model has a "tree" at each pole. `clearPoles` drops it.
+- A span is culled as a whole (`render.js`), or its wires vanish when the pole
+  they start at is behind the camera.
+
+`shader-tests.html` → "every power line reaches the pole it runs to" holds
+the joints. Sönnertorp has a line over 6 and 7 that is not drawn yet.
+
 ## Tyresö Golf
 
 `tyreso` and `tyreso-back` are two cards on the same `tyresoGround()`.
@@ -697,7 +757,18 @@ The two stitched tiles 65700_6825_25 and 65725_6825_25 are derived from
 Laserdata Nedladdning, skog © Lantmäteriet, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The survey combined Golf Pad, Caddee, and waterways and power lines from
 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
-Use `node golf3d/tools/bake-tyreso.mjs --bin <local-stitched-model> --report`.
+
+Tees, greens, mown outlines, bunkers, streams and ponds are traced in
+`tools/traces/tyreso.json` off Lantmäteriet's 2025-05-31 aerial (tees 7, 11
+and 13 off the 2021 and 2023 flights). The owner found the fairways, rough and
+greens off; the older positions sat 5–20 m out and the fairways were straight
+bands of one width. To change the ground, edit the trace, then run:
+
+```sh
+node tools/bake-byvallen.mjs <65700>.laz <65725>.laz --box 683550,6572000,1500 --out <private>.bin
+node golf3d/tools/bake-tyreso.mjs --bin <private>.bin --report
+```
+
 The private input remains outside this repository. The generated course
 module is sufficient for play. The origin is N 6572720, E 684990, with
 +x south and +z west. The horizontal scale matches Sveg, with 2× relief
@@ -706,7 +777,9 @@ and a 4.125 m grid interval. The baked grid has a level patch of radius
 estimates the interior from the surrounding heights. Remove that
 interpolation when a future bake preserves those samples.
 
-There are 312 fairway discs and 25 sand inlays. Neighbouring tees and
+There are 246 fairway discs and 28 sand inlays. The baker packs each traced
+outline with as few discs as cover it, and lays an oval collar round each
+green. Neighbouring tees and
 greens are close at 7/13 and 15/16. Preserve the surveyed centres.
 Fit the pads and sand around them. Keep the red domes inside each tee’s
 mown radius when viewed from any hole. The stream runs in level reaches
@@ -715,8 +788,15 @@ the fairway into the creek. The bake smooths the narrow banks, then the course
 builder carves channels and checks each bank against its neighbours.
 Sample each pond centre against the rendered bed. Keep grass below the
 water and use 16-bit or wider inlay indices when cutting the rough.
-A few sections near elevated approaches and crossings run dry. The
-short par 4 on 9 is reachable from the tee. The opening and closing holes
+The creek is split into pieces that share a lobe, so it runs unbroken, and
+every piece of a reach lies at one level. Read that level off the scan before
+anything is carved: read afterwards, a piece takes its neighbour's bed for a
+bank and the water sinks to a thread. The brook's white water (FLOW) and wide
+mud banks are drawn for a 5.5 times smaller world and turn a life-size creek
+milky, so both are off or narrowed on real holes.
+
+The theme is `tyreso`: Nordic with a cooler, darker rough and `meadow`, which
+gives Sveg's patches at under half strength and no lichen. The short par 4 on 9 is reachable from the tee. The opening and closing holes
 share the row of deciduous trees along Fnyskbäcken. The baker uses nearby
 crown heights and offsets the trunks onto the bank.
 
@@ -831,3 +911,100 @@ off the photo (`photo.json`, `photo-fairways.json`) and `make-trace.py`
 (`python3 -I make-trace.py ../../traces/sonnertorp.json`). Still quality 1:
 the photo pass is half of quality 2; the other half is `par-check.mjs` and
 `human-check.mjs` on every hole.
+
+## Landeryds GK, Masters (quality 2)
+
+Bogestad, south-east of Linköping (58.3617, 15.7101). Masters was Norra until
+it was renamed; opened 1990, par 72, has hosted the Nordea Masters. OSM maps a
+line from each tee; the recipe takes the yellow ones. Laser 21c011
+(2021-03-26), photo 2025-06-22, card and hole drawings from Caddee.
+
+- Built against the card (yellow, metres): 303/304, 308/311, 152/152, 515/510,
+  450/448, 357/360, 147/148, 278/290, 331/331, 350/354, 99/100, 475/471,
+  440/427, 314/315, 141/141, 493/497, 112/118, 306/318.
+- All 41 bunkers were found in the photo and sit within about half a metre of
+  it. They are filled with crushed white marble, so the `landeryd` theme has
+  its own `sand`. Classic's next door are ordinary sand.
+- The river east of 4 and 5 is Stångån, the Kinda canal's reach.
+- 18's tee stands under trees and cannot be seen in the photo; it is OSM's.
+- Bot with hands, 8 rounds: 44.6 out and 45.3 in. 10 is the hard one (6.0): a
+  dogleg over the pond that takes three shots at bogey length.
+- Not in: the waterfall on 7, the stone walls round the ponds, the buildings,
+  the railway east of 6 and 13. Classic's holes are rough in between.
+
+## Landeryds GK, Classic (quality 2)
+
+Next door to Masters, par 70 (Södra until renamed). OSM has its ponds and
+nothing else, so `trace-kit/landeryd-classic/make-trace.py` holds all of it,
+read by eye off the 2025-06-22 photo. Which green is which was settled with
+the drawings on Caddee and the yellow card.
+
+- Built against the card (metres): 421/461, 150/145, 340/336, 142/144, 331/338, 290/303, 401/412, 267/266, 148/149, 441/442, 338/347, 302/307, 146/146, 307/338, 117/120, 402/406, 130/127, 317/329.
+- **1 is 40 m short of the card.** The back of its tee was a building site in
+  the photo, so the hole starts from the tee that was there.
+- The sand comes out within a metre of the photo on every hole. Two ponds OSM
+  still has are grass now.
+- 14's burn is traced; OSM has none.
+
+## Linköpings GK (quality 2)
+
+The old park course on the city's west edge (58.40, 15.56), par 71 now, 72 on
+older cards. OSM has every hole, and its sand lies where the photo has it to
+half a metre, so nothing is shifted.
+
+- Built against the card (yellow, metres): 308/310, 353/351, 132/136, 445/446, 138/135, 463/459, 157/155, 335/325, 354/357, 480/454, 107/111, 295/296, 398/369, 518/511, 357/342, 137/135, 338/337, 384/387.
+- 11's OSM line starts at the back tee in the wood; the yellow mat is 63 m on.
+- A mapped "fairway" in the middle is the dry practice field, left out.
+
+## Landeryds GK, Vesterby (quality 2)
+
+Vesterby Links by lake Stora Rängen south of the city (58.24, 15.67), par 71.
+OSM sits 2 to 3 m north of the photo all over, 5 m on the fourteenth.
+
+- Built against the card (yellow, metres): 487/487, 346/350, 328/328, 334/332, 101/104, 299/295, 258/294, 157/155, 348/348, 463/440, 146/137, 468/470, 295/297, 365/364, 161/159, 344/346, 112/110, 433/483.
+- The lake is laid as level tiles (`big water`): packed like a pond it took
+  700 KB. The canal's line through it left the grid and came back, and used to
+  be drawn straight across the course.
+- 18's tee is on the spit between the ponds, 50 m short of the card.
+- The public road through the course and the village are not in.
+
+## Vreta Kloster GK (quality 2)
+
+Ljungsbro, north of Linköping (58.53, 15.51), par 72, opened 1990. OSM is
+1.9 m north of the photo everywhere, has no fairways (traced) and fills in the
+wooded island in the eleventh's water (traced as a ring).
+
+- Built against the card (tee 57, metres): 484/463, 295/294, 153/153, 350/354, 448/480, 372/377, 134/136, 325/331, 343/336, 336/340, 246/242, 439/432, 152/149, 351/344, 476/469, 143/144, 295/299, 330/323.
+- 15 is a five on the card and a four in OSM (`par` in the recipe).
+- Three of OSM's bunkers have been grassed over.
+- The pay and play nine beside it is only ground and sand here.
+
+## Vårdsbergs GK (quality 2)
+
+Nine holes on the plain east of Linköping (58.41, 15.75), par 34. OSM has
+everything but whole hole lines: at each dogleg it has a stub from every tee
+and a shared rest, joined in `trace-kit/vardsberg/make-trace.py`. Its sand is
+within a metre of the 2025-06-22 photo.
+
+- Built against the card (tee 46, metres): 217/221, 311/333, 445/447, 140/143, 355/349, 161/156, 160/171, 435/431, 111/108.
+- 7's back tee is on the road's verge, so the hole starts a few metres in.
+- Two of OSM's bunkers are grass now.
+- No rating was found: `handicap.js` has an estimate from the length.
+
+## Omberg Golf Resort (quality 2)
+
+By Vättern south of Omberg (58.257, 14.626), par 71. OSM has greens, tees and
+half the sand; the routing, the third green, most fairways, the ponds and the
+shore are `trace-kit/omberg/make-trace.py`, off the 2025-06-14 photo. Laser
+22c009 (2022-03-13).
+
+- Built against the card (yellow, metres): 313/321, 278/281, 370/371, 332/336, 155/156, 359/349, 327/333, 491/492, 120/121, 349/344, 159/159, 334/344, 121/121, 558/548, 140/144, 446/446, 399/406, 473/475.
+- Vättern is laid as level tiles along the west edge, some 15 m below 14's
+  green.
+- Tees cluster round the seventh green: 8, 16 and 18 start within 40 m of each
+  other. The lengths settled which is which.
+- The green between 6 and 8, the one by the range and the three beside the
+  machine shed are practice greens, left as ground.
+- No rating was found: `handicap.js` has an estimate.
+- From these two on the bake drops trees that stand on a roof in OSM (the
+  laser takes a roof for a crown).

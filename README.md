@@ -218,8 +218,16 @@ And one that writes rather than checks: `node tools/bump-version.mjs <project>
 every place `tools/versions.mjs` lists — the same list `check-site.mjs` holds
 them to.
 
-`.github/workflows/ci.yml` runs all three on every push and pull request
-(`check-merges` over the merges that push brings in). Merging itself goes
+[GitHub Actions](.github/workflows/ci.yml) runs all three checks on pushes
+to `master`, pull requests and manual dispatch. A newer run on the same ref
+cancels the previous one. Pages deploys independently, so a live site does
+not confirm that tests passed.
+
+For routine changes, follow the [local testing budget](.agents/AGENTS.md#testing--verification).
+Run a focused check such as `node tools/run-tests.mjs golf3d/ui-tests.html`
+for golf UI changes. Leave the full run to CI.
+
+Merging itself goes
 through `tools/merge-master.mjs`; why, and the one move it exists to stop, is
 in [.agents/AGENTS.md](.agents/AGENTS.md) → "Merging master".
 

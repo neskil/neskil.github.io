@@ -23,6 +23,11 @@
 //               uint8 crown radius (dm), uint8 laser strength of the crown
 //               (0..255; leafy birches return more than pine needles)
 //
+// The same model of another place, from one or more tiles (Tyresö's, which
+// golf3d/tools/bake-tyreso.mjs reads and which stays out of the repo):
+//
+//   node tools/bake-byvallen.mjs a.copc.laz b.copc.laz --box E0,N0,metres --out ../tyreso.bin
+//
 // Decoding uses vendor/laz-perf's Node build; about 25 s for the whole tile.
 import { createRequire } from 'node:module';
 import { openSync, readSync, fstatSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -35,12 +40,18 @@ const Copc = require(join(ROOT, 'laser-forest/js/copc.js'));
 const Laser = require(join(ROOT, 'laser-forest/js/laser.js'));
 const createLazPerf = require(join(ROOT, 'vendor/laz-perf/laz-perf-node.cjs'));
 
-const TILE = process.argv[2] || 'C:/ai/Sveg/y22e014-68750_4700_25.copc.laz';
-const OUT = join(ROOT, 'laser-forest/data/byvallen.bin');
+const argv = process.argv.slice(2), opts = {};
+for (const k of ['box', 'out']) {
+    const i = argv.indexOf('--' + k);
+    if (i >= 0) opts[k] = argv.splice(i, 2)[1];
+}
+const TILES = argv.length ? argv : ['C:/ai/Sveg/y22e014-68750_4700_25.copc.laz'];
+const OUT = opts.out || join(ROOT, 'laser-forest/data/byvallen.bin');
+if (!!opts.box !== !!opts.out) throw new Error('--box and --out go together: only Byvallen has a default');
 
 // The course and its woods: every surveyed tee and green (laser-forest/js/
 // byvallen.js) with 200 m or more to spare, clipped to the tile's NE corner.
-const E0 = 471550, N0 = 6876550, SIZE = 950;
+const [E0, N0, SIZE] = opts.box ? opts.box.split(',').map(Number) : [471550, 6876550, 950];
 const GROUND_CELL = 2, CHM_CELL = 1;
 const MIN_TREE = 2.5;   // metres; lower is bushes and slash
 
@@ -63,12 +74,18 @@ function percentile(values, p) {
 
 const t0 = Date.now();
 const lp = await createLazPerf();
-const src = source(TILE);
-const file = await Copc.open(src);
-const { header, info } = file;
-console.log(`tile ${TILE}: ${header.pointCount.toLocaleString()} points, ${file.nodes.length} nodes`);
+const opened = [];
+for (const path of TILES) {
+    const src = source(path), file = await Copc.open(src);
+    opened.push({ src, file });
+    console.log(`tile ${path}: ${file.header.pointCount.toLocaleString()} points, ${file.nodes.length} nodes`);
+}
+const info = {
+    gpsMin: Math.min(...opened.map(o => o.file.info.gpsMin)),
+    gpsMax: Math.max(...opened.map(o => o.file.info.gpsMax))
+};
 
-const zBase = Math.floor(header.min[2]);
+const zBase = Math.floor(Math.min(...opened.map(o => o.file.header.min[2])));
 const origin = [E0, N0, 0];
 
 const ground = new Laser.GroundGrid(0, 0, SIZE, GROUND_CELL);
@@ -79,11 +96,11 @@ const building = new Uint32Array(gn * gn);
 const cn = Math.ceil(SIZE / CHM_CELL);
 
 async function eachNode(fn) {
-    for (const node of file.nodes) {
+    for (const { src, file } of opened) for (const node of file.nodes) {
         const b = node.bounds;
         if (node.pointCount <= 0 || b.max[0] < E0 || b.min[0] > E0 + SIZE || b.max[1] < N0 || b.min[1] > N0 + SIZE) continue;
         const chunk = new Uint8Array(await src.read(node.offset, node.byteSize));
-        fn(Copc.decodeNode(lp, header, chunk, node.pointCount, origin, info.gpsMin));
+        fn(Copc.decodeNode(lp, file.header, chunk, node.pointCount, origin, file.info.gpsMin));
     }
 }
 
@@ -265,7 +282,7 @@ const meta = {
     attribution: '© Lantmäteriet',
     license: 'CC BY 4.0',
     processed: 'Ground grid, ground laser strength, water mask and tree tops derived from the laser points; buildings and power-line wires removed.',
-    tile: TILE.split(/[\\/]/).pop(),
+    tile: TILES.map(t => t.split(/[\\/]/).pop()).join(' + '),
     scanned: [Copc.gpsToDate(info.gpsMin).toISOString().slice(0, 10), Copc.gpsToDate(info.gpsMax).toISOString().slice(0, 10)],
     crs: 'EPSG:3006 (SWEREF 99 TM) + RH 2000 heights',
     east: E0, north: N0, size: SIZE,

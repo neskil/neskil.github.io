@@ -13,9 +13,9 @@
 //     all 18 greens & tees levelled, valley waterways seated cleanly, slopes
 //     eased, outer 20 units faded smoothly to 0 to meet the surround.
 //   - canopy:   2-unit canopy-cover grid (base64 Uint8) for woodland ground tint.
-//   - fairways: smooth overlapping discs [[cx, cz, r], ...] tracing all 18
-//               surveyed fairways.
-//   - bunkers:  [[holeIdx, cx, cz, rx, rz], ...] all 25 surveyed bunkers.
+//   - fairways: smooth overlapping discs [[cx, cz, r], ...] filling the 18
+//               fairway outlines of traces/tyreso.json, a fourth number where a collar is oval.
+//   - bunkers:  [[holeIdx, cx, cz, rx, rz], ...] the 28 traced bunkers.
 //   - trees:    packed [x, z, h, species(0=pine,1=birch,2=spruce)] from the
 //               real 2-tile scan, true height (no EXAG), clear of pads/lanes.
 //   - holes:    all 18 surveyed holes in game coordinates.
@@ -55,213 +55,66 @@ export function toReal(x, z) {
 }
 function r2(v) { return Math.round(v * 100) / 100; }
 
-// ---- All 18 surveyed holes in SWEREF 99 TM [N, E] ---------------------------
-// Verified against stitched 2-tile LiDAR relief, georeferenced aerial,
-// 11 Golf Pad GPS shots, and 18 Caddee hole maps (Front 9 Par 32, Back 9 Par 33).
-const SURVEY_HOLES = [
-    // ── FRONT 9 (Par 32) ──
-    {
-        n: 1, par: 4,
-        tee: [6572470, 684518], green: [6572495, 684222], gr: [2.2, 2.4],
-        fairway: [[6572485, 684438, 12], [6572492, 684360, 14], [6572488, 684285, 13], [6572495, 684232, 10]],
-        blurb: '293 m par 4 west from the clubhouse pond along Fnyskbäcken: pass beneath the 70 kV lines and a footbridge on the right to a green guarded by a front-right bunker.'
-    },
-    {
-        n: 2, par: 4,
-        tee: [6572446, 684156], green: [6572330, 683858], gr: [2.2, 2.5],
-        fairway: [[6572408, 684062, 13], [6572378, 683985, 13], [6572348, 683910, 12], [6572332, 683868, 10]],
-        blurb: '320 m par 4 heading west-southwest along the southern woods: right-side fairway bunkers narrow the landing zone before a green guarded front-left and short-right.'
-    },
-    {
-        n: 3, par: 3,
-        tee: [6572308, 683872], green: [6572298, 683732], gr: [2.3, 2.4],
-        fairway: [[6572300, 683752, 9]],
-        blurb: '140 m par 3 over the Fnyskbäcken footbridge into the southwest woods, with a front-right bunker guarding the tucked green.'
-    },
-    {
-        n: 4, par: 4,
-        tee: [6572342, 683780], green: [6572595, 683795], gr: [2.3, 2.5],
-        fairway: [[6572420, 683788, 13], [6572488, 683792, 13], [6572546, 683786, 12], [6572586, 683794, 10]],
-        blurb: '254 m par 4 turning north along the western forest edge past Hole 9\'s horseshoe bunker, threading left and right fairway bunkers to a raised northwest green.'
-    },
-    {
-        n: 5, par: 3,
-        tee: [6572608, 683862], green: [6572566, 684014], gr: [2.4, 2.5],
-        fairway: [[6572572, 683992, 9]],
-        blurb: '156 m par 3 east-southeast over the Fnyskdiket ditch and wooden footbridge, framed by granite boulders on the left, a front-left bunker, and the 70 kV pylon beyond.'
-    },
-    {
-        n: 6, par: 3,
-        tee: [6572594, 684018], green: [6572546, 684110], gr: [2.5, 2.3],
-        fairway: [[6572555, 684094, 9]],
-        blurb: '104 m par 3 gliding east-southeast beneath the 70 kV power lines to an open, unbunkered green beside the central crossroads.'
-    },
-    {
-        n: 7, par: 4,
-        tee: [6572522, 684136], green: [6572420, 683882], gr: [2.2, 2.4],
-        fairway: [[6572496, 684042, 12], [6572472, 683970, 12], [6572445, 683912, 11], [6572426, 683888, 9]],
-        blurb: '275 m par 4 hugging the north bank of Fnyskbäcken all the way down the left to an unbunkered green tucked beside the creek.'
-    },
-    {
-        n: 8, par: 3,
-        tee: [6572474, 683887], green: [6572566, 683912], gr: [2.5, 2.5],
-        fairway: [[6572554, 683908, 9]],
-        blurb: '95 m par 3 threading north-northeast through parkland trees to a circular green defended by twin crescent front bunkers.'
-    },
-    {
-        n: 9, par: 4,
-        tee: [6572612, 683842], green: [6572402, 683830], gr: [2.3, 2.4],
-        fairway: [[6572520, 683838, 12], [6572464, 683835, 12], [6572415, 683831, 9]],
-        blurb: '210 m par 4 heading south back toward Fnyskbäcken, finishing at the signature green guarded squarely in front by a U-shaped horseshoe bunker.'
-    },
-
-    // ── BACK 9 (Par 33) ──
-    {
-        n: 10, par: 5,
-        tee: [6572326, 683772], green: [6572466, 684162], gr: [2.3, 2.5],
-        fairway: [[6572368, 683878, 13], [6572404, 683952, 13], [6572438, 684035, 13], [6572460, 684118, 12], [6572465, 684152, 10]],
-        blurb: '414 m par 5 stretching east-northeast along the full south bank of Fnyskbäcken, with stream all down the left and a long boomerang bunker guarding the right of the green.'
-    },
-    {
-        n: 11, par: 4,
-        tee: [6572524, 684174], green: [6572622, 684522], gr: [2.3, 2.5],
-        fairway: [[6572546, 684285, 12.5], [6572558, 684375, 12.5], [6572588, 684430, 11.5], [6572608, 684480, 10.5], [6572620, 684514, 9.5]],
-        blurb: '361 m par 4 sweeping east-northeast past a bold left fairway bunker and curving left around the dark C-shaped pond to a green perched beyond the water.'
-    },
-    {
-        n: 12, par: 4,
-        tee: [6572645, 684476], green: [6572578, 684182], gr: [2.4, 2.4],
-        fairway: [[6572628, 684395, 12], [6572610, 684318, 12], [6572592, 684245, 12], [6572580, 684192, 10]],
-        blurb: '301 m par 4 returning west-southwest through a narrow tree-lined central alley between Holes 11 and 14 to a round green above the crossroads.'
-    },
-    {
-        n: 13, par: 3,
-        tee: [6572526, 684145], green: [6572670, 684152], gr: [2.3, 2.5],
-        fairway: [[6572654, 684151, 9]],
-        blurb: '144 m par 3 climbing straight north toward the rocky pine ridge to an elevated, unbunkered green tucked against the woods.'
-    },
-    {
-        n: 14, par: 4,
-        tee: [6572676, 684186], green: [6572680, 684520], gr: [2.2, 2.4],
-        fairway: [[6572677, 684282, 12], [6572678, 684372, 12], [6572679, 684458, 12], [6572680, 684508, 10]],
-        blurb: '334 m par 4 running east along the northern woodland wall — forest all down the left — to a green protected by a front-right bunker.'
-    },
-    {
-        n: 15, par: 3,
-        tee: [6572639, 684544], green: [6572596, 684654], gr: [2.3, 2.4],
-        fairway: [[6572602, 684638, 9]],
-        blurb: '118 m par 3 dropping east-southeast below Skogsvägen to a green framed diagonally by a front-left and back-right bunker.'
-    },
-    {
-        n: 16, par: 4,
-        tee: [6572594, 684640], green: [6572566, 684930], gr: [2.2, 2.5],
-        fairway: [[6572590, 684735, 13], [6572586, 684820, 13], [6572578, 684882, 12], [6572568, 684920, 10]],
-        blurb: '292 m par 4 heading east into the far wing along Fnyskbäcken: steer left of the right fairway bunker before attacking a green flanked by twin bunkers.'
-    },
-    {
-        n: 17, par: 3,
-        tee: [6572508, 684858], green: [6572504, 684680], gr: [2.3, 2.4],
-        fairway: [[6572505, 684760, 10], [6572504, 684705, 10]],
-        blurb: '178 m par 3 playing west along the driving range: Fnyskbäcken borders the right, six evenly spaced parkland trees line the left, and a bunker guards front-left.'
-    },
-    {
-        n: 18, par: 3,
-        tee: [6572536, 684624], green: [6572546, 684478], gr: [2.4, 2.4],
-        fairway: [[6572544, 684498, 8.5]],
-        blurb: '146 m signature finishing par 3 along the north bank of Fnyskbäcken onto a peninsula green wrapped on the right and back by the dark C-shaped pond.'
-    }
+// ---- The card: par and what each hole asks (Front 9 par 32, Back 9 par 33) --
+const HOLES = [
+    { n: 1, par: 4,
+        blurb: '293 m par 4 west from the clubhouse pond along Fnyskbäcken: pass beneath the 70 kV lines and a footbridge on the right to a green guarded by a front-right bunker.' },
+    { n: 2, par: 4,
+        blurb: '320 m par 4 heading west-southwest along the southern woods: right-side fairway bunkers narrow the landing zone before a green guarded front-left and short-right.' },
+    { n: 3, par: 3,
+        blurb: '140 m par 3 over the Fnyskbäcken footbridge into the southwest woods, with a front-right bunker guarding the tucked green.' },
+    { n: 4, par: 4,
+        blurb: '254 m par 4 turning north along the western forest edge past Hole 9\'s horseshoe bunker, threading left and right fairway bunkers to a raised northwest green.' },
+    { n: 5, par: 3,
+        blurb: '156 m par 3 east-southeast over the Fnyskdiket ditch and wooden footbridge, framed by granite boulders on the left, a front-left bunker, and the 70 kV pylon beyond.' },
+    { n: 6, par: 3,
+        blurb: '104 m par 3 gliding east-southeast beneath the 70 kV power lines to an open, unbunkered green beside the central crossroads.' },
+    { n: 7, par: 4,
+        blurb: '275 m par 4 hugging the north bank of Fnyskbäcken all the way down the left to an unbunkered green tucked beside the creek.' },
+    { n: 8, par: 3,
+        blurb: '95 m par 3 threading north-northeast through parkland trees to a circular green with two bunkers in front and two more down its right side.' },
+    { n: 9, par: 4,
+        blurb: '210 m par 4 heading south back toward Fnyskbäcken, finishing at the signature green behind a horseshoe of three bunkers across the front.' },
+    { n: 10, par: 5,
+        blurb: '414 m par 5 stretching east-northeast along the full south bank of Fnyskbäcken, with the stream down the left and a run of three bunkers round the right of the green.' },
+    { n: 11, par: 4,
+        blurb: '361 m par 4 sweeping east-northeast past a bunker on the right of the fairway and curving left around the dark C-shaped pond to a green perched beyond the water.' },
+    { n: 12, par: 4,
+        blurb: '301 m par 4 returning west-southwest through a narrow tree-lined central alley between Holes 11 and 14 to a round green above the crossroads.' },
+    { n: 13, par: 3,
+        blurb: '144 m par 3 climbing straight north toward the rocky pine ridge to an elevated, unbunkered green tucked against the woods.' },
+    { n: 14, par: 4,
+        blurb: '334 m par 4 running east along the northern woodland wall — forest all down the left — to a green protected by a front-right bunker.' },
+    { n: 15, par: 3,
+        blurb: '118 m par 3 dropping east-southeast below Skogsvägen to a green framed diagonally by a front-left and back-right bunker.' },
+    { n: 16, par: 4,
+        blurb: '292 m par 4 heading east into the far wing along Fnyskbäcken: steer right of the left fairway bunker before attacking a green flanked by twin bunkers.' },
+    { n: 17, par: 3,
+        blurb: '178 m par 3 playing west along the driving range: Fnyskbäcken slants across in front of the tee and then borders the right, six evenly spaced parkland trees line the left, and a bunker guards front-left.' },
+    { n: 18, par: 3,
+        blurb: '146 m signature finishing par 3 along the north bank of Fnyskbäcken onto a peninsula green wrapped on the right and back by the dark C-shaped pond.' }
 ];
 
-// Surveyed bunkers: [hole1Based, N, E, rN_m, rE_m]
-const SURVEY_BUNKERS = [
-    // Hole 1
-    [1, 6572492, 684253, 5.2, 6.2],
-    // Hole 2
-    [2, 6572415, 684016, 4.2, 4.2],
-    [2, 6572372, 683955, 4.2, 4.2],
-    [2, 6572348, 683890, 5.2, 7.2],
-    [2, 6572315, 683870, 5.2, 7.0],
-    // Hole 3
-    [3, 6572304, 683744, 4.5, 6.8],
-    // Hole 4
-    [4, 6572518, 683780, 6.2, 5.5],
-    [4, 6572558, 683798, 5.0, 4.5],
-    [4, 6572582, 683806, 5.0, 4.8],
-    // Hole 5
-    [5, 6572573, 684003, 5.5, 5.8],
-    // Hole 8 (twin crescent front bunkers)
-    [8, 6572551, 683896, 4.0, 5.8],
-    [8, 6572551, 683924, 4.0, 5.8],
-    // Hole 9 (signature U-shaped horseshoe bunker: 3 overlapping sand bowls)
-    [9, 6572426, 683823, 5.2, 3.8],
-    [9, 6572430, 683830, 3.8, 5.0],
-    [9, 6572424, 683836, 5.2, 3.8],
-    // Hole 10 (boomerang right greenside bunker)
-    [10, 6572462, 684176, 5.5, 4.5],
-    [10, 6572452, 684164, 4.5, 5.5],
-    // Hole 11 (left fairway bunker)
-    [11, 6572580, 684405, 5.2, 7.8],
-    // Hole 14 (front-right greenside)
-    [14, 6572674, 684506, 4.2, 5.2],
-    // Hole 15 (diagonal twin bunkers)
-    [15, 6572610, 684644, 4.5, 7.2],
-    [15, 6572580, 684660, 4.5, 6.2],
-    // Hole 16 (right fairway + twin greenside)
-    [16, 6572568, 684824, 6.5, 6.8],
-    [16, 6572580, 684918, 4.0, 4.5],
-    [16, 6572555, 684915, 4.8, 8.8],
-    // Hole 17 (front-left greenside)
-    [17, 6572486, 684704, 4.5, 5.2]
-];
+// Where everything lies was read off Lantmäteriet's aerial of 2025-05-31
+// (v1.444.0): tees, green ovals [N, E, rN, rE], mown outlines, bunker ovals,
+// water and footbridges. Before that it was guessed from phone maps, up to
+// 20 m out, with every fairway a straight band of one width.
+const TRACE = JSON.parse(readFileSync(join(here, 'traces', 'tyreso.json'), 'utf8'));
+const SURVEY_HOLES = HOLES.map(h => ({ ...h, tee: TRACE.tees[h.n],
+    green: TRACE.greens[h.n].slice(0, 2), gr: TRACE.greens[h.n].slice(2).map(r => r2(r / LONG_M)) }));
+const SURVEY_BUNKERS = TRACE.bunkers, WATER_STREAMS = TRACE.streams;
+const WATER_PONDS = TRACE.ponds, FOOTBRIDGES = TRACE.bridges;
 
-// Surveyed waterways in SWEREF [N, E] (broken cleanly at footbridges!)
-const WATER_STREAMS = [
-    // Fnyskbäcken: East end -> East bridge (684654)
-    { w: 4.5, pts: [[6572526, 684965], [6572523, 684860], [6572522, 684750], [6572522, 684662]] },
-    // Fnyskbäcken: East bridge -> Hole 1 mid-bridge (684335)
-    { w: 4.5, pts: [[6572521, 684644], [6572518, 684550], [6572516, 684450], [6572514, 684344]] },
-    // Fnyskbäcken: Hole 1 mid-bridge -> Central crossroads bridge (684227)
-    { w: 4.5, pts: [[6572513, 684326], [6572512, 684270], [6572511, 684236]] },
-    // Fnyskbäcken: Central bridge -> Hole 7 mid-bridge (683952)
-    { w: 4.8, pts: [[6572508, 684216], [6572492, 684160], [6572468, 684080], [6572465, 684025], [6572444, 683962]] },
-    // Fnyskbäcken: Hole 7 mid-bridge -> Hole 9/10 bridge (683862)
-    { w: 4.8, pts: [[6572434, 683944], [6572415, 683918], [6572392, 683872]] },
-    // Fnyskbäcken: Hole 9/10 bridge -> Hole 3 bridge (683786) -> SW corner
-    { w: 4.8, pts: [[6572384, 683852], [6572364, 683810], [6572350, 683768], [6572312, 683782]] },
-    { w: 4.8, pts: [[6572294, 683790], [6572276, 683765], [6572256, 683712]] },
-    // Fnyskdiket (NW tributary crossing Hole 5 at bridge 683956)
-    { w: 3.4, pts: [[6572635, 683960], [6572592, 683968]] },
-    { w: 3.4, pts: [[6572574, 683982], [6572542, 683991], [6572540, 684018], [6572520, 684044], [6572476, 684066]] },
-    // C-shaped pond tail connecting to Fnyskbäcken & north ditch
-    { w: 4.0, pts: [[6572522, 684438], [6572550, 684448]] }
-];
-
-// Ponds: [N, E, rN_m, rE_m]
-const WATER_PONDS = [
-    // Tee 1 pond (dammen)
-    [6572488, 684505, 11.5, 17.5],
-    // Signature C-shaped pond wrapping Hole 18's peninsula green (right & back)
-    [6572572, 684476, 9.0, 24.0],
-    [6572554, 684448, 13.0, 9.5]
-];
-
-// Footbridges: [N, E, yaw_rad_in_game]
-const FOOTBRIDGES = [
-    [6572512, 684335, 0],        // Hole 1 mid-bridge across Fnyskbäcken
-    [6572510, 684227, 0],        // Central crossroads bridge
-    [6572439, 683953, -0.35],    // Hole 7 / 10 mid-bridge
-    [6572388, 683862, -0.32],    // Hole 9 / 10 SW bridge
-    [6572303, 683786, 1.35],     // Hole 3 bridge across Fnyskbäcken
-    [6572583, 683975, -0.65],    // Hole 5 Fnyskdiket wooden bridge (in user photo!)
-    [6572522, 684654, 0]         // East / Hole 18 bridge
-];
-
-// 70 kV ÄL82 S2 steel lattice pylons (exact OSM/aerial vertices)
+// 70 kV ÄL82 S2 towers [N, E, arm height in m], read off the laser scan: the
+// middle of each crossarm. OSM has the line but misses the tower east of Hole 1.
 const PYLONS = [
-    [6572673, 684033],
-    [6572551, 684150], // right behind Hole 5 / beside Hole 6 (visible in user photo!)
-    [6572440, 684676], // driving range south-east edge
-    [6572299, 684834]
+    [6572822, 683902, 30],
+    [6572675, 684034, 30.2],
+    [6572544, 684155, 29.4],
+    [6572485, 684437, 31],
+    [6572436, 684675, 28.6],
+    [6572301, 684835, 26],
+    [6572214, 684934, 25]
 ];
 
 // ---- Load stitched binary model ---------------------------------------------
@@ -270,7 +123,7 @@ const jlen = bin.readUInt32LE(0);
 const meta = JSON.parse(bin.subarray(4, 4 + jlen).toString('utf8'));
 const pad = (4 - ((4 + jlen) % 4)) % 4;
 const offH = 4 + jlen + pad;
-const nw = meta.nw, nh = meta.nh, cell = meta.cell;
+const nw = meta.nw || meta.n, nh = meta.nh || meta.n, cell = meta.cell;
 const hU16 = new Uint16Array(bin.buffer, bin.byteOffset + offH, nw * nh);
 const strU8 = new Uint8Array(bin.buffer, bin.byteOffset + offH + nw * nh * 2, nw * nh);
 const offT = offH + nw * nh * 3;
@@ -321,30 +174,59 @@ const GAME_BUNKERS = SURVEY_BUNKERS.map(b => {
     return [b[0], r2(x), r2(z), r2(b[3] / LONG_M), r2(b[4] / LONG_M)];
 });
 
-// Expand fairway splines into smooth overlapping discs [[cx, cz, r], ...]
-const FAIRWAY_DISCS = [];
-for (const h of SURVEY_HOLES) {
-    const pts = h.fairway;
-    if (pts.length === 1) {
-        const [x, z] = toGame(pts[0][0], pts[0][1]);
-        FAIRWAY_DISCS.push([r2(x), r2(z), r2(pts[0][2] / LONG_M)]);
-        continue;
+// The mown outlines, rounded off, and filled with discs: the fairway's paint
+// and its physics. Each disc is the biggest that fits where it stands, and the
+// next is always the one that covers most of what is still bare, so a waist,
+// a bulge or a hooked end keeps its shape on a few discs.
+function rounded(poly) {
+    let p = poly;
+    for (let pass = 0; pass < 2; pass++) {
+        p = p.flatMap((a, i) => {
+            const b = p[(i + 1) % p.length];
+            return [[a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]];
+        });
     }
-    for (let i = 0; i + 1 < pts.length; i++) {
-        const [n0, e0, r0] = pts[i], [n1, e1, r1] = pts[i + 1];
-        const dist = Math.hypot(n1 - n0, e1 - e0);
-        const avgR = (r0 + r1) * 0.5;
-        // Keep scalloping along a straight mown edge under 5% of its radius.
-        const steps = Math.max(1, Math.ceil(dist / (avgR * 0.62)));
-        for (let s = 0; s <= steps; s++) {
-            if (i > 0 && s === 0) continue;
-            const t = s / steps;
-            const [x, z] = toGame(n0 + (n1 - n0) * t, e0 + (e1 - e0) * t);
-            const r = (r0 + (r1 - r0) * t) / LONG_M;
-            FAIRWAY_DISCS.push([r2(x), r2(z), r2(r)]);
+    return p;
+}
+function fillDiscs(poly) {
+    const CELL = 0.16, MIN = 0.5, DONE = 0.985, GROW = 0.14;   // a hand's width over the line fills the notches
+    const inside = (x, z) => {
+        let c = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const [ax, az] = poly[i], [bx, bz] = poly[j];
+            if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c;
+        }
+        return c;
+    };
+    const xs = poly.map(p => p[0]), zs = poly.map(p => p[1]), cells = [];
+    for (let z = Math.min(...zs); z <= Math.max(...zs); z += CELL) {
+        for (let x = Math.min(...xs); x <= Math.max(...xs); x += CELL) {
+            if (!inside(x, z)) continue;
+            let r = Infinity;
+            for (let i = 0; i < poly.length; i++) r = Math.min(r, distToSeg(x, z, ...poly[i], ...poly[(i + 1) % poly.length]));
+            cells.push({ x, z, r: r + GROW, bare: true });
         }
     }
+    const spots = cells.filter((c, i) => c.r >= MIN + GROW && i % 3 === 0), out = [];
+    let bare = cells.length;
+    while (bare > cells.length * (1 - DONE)) {
+        let best = null, most = 0;
+        for (const s of spots) {
+            let n = 0;
+            for (const c of cells) if (c.bare && (c.x - s.x) ** 2 + (c.z - s.z) ** 2 <= s.r * s.r) n++;
+            if (n > most) { most = n; best = s; }
+        }
+        if (!best || most * CELL * CELL < 0.05) break;
+        for (const c of cells) if (c.bare && (c.x - best.x) ** 2 + (c.z - best.z) ** 2 <= best.r * best.r) { c.bare = false; bare--; }
+        out.push([r2(best.x), r2(best.z), r2(best.r)]);
+    }
+    return out;
 }
+const FAIRWAY_DISCS = Object.values(TRACE.fairways)
+    .flatMap(line => fillDiscs(rounded(line.map(([N, E]) => toGame(N, E)))));
+// The collar mown round every green.
+const COLLAR = 0.3;
+for (const g of GAME_HOLES) FAIRWAY_DISCS.push([g.green[0], g.green[1], r2(g.green[2] + COLLAR), r2(g.green[3] + COLLAR)]);
 
 const GAME_STREAMS = WATER_STREAMS.map(s => ({
     w: r2(s.w / LONG_M),
@@ -358,7 +240,7 @@ const GAME_BRIDGES = FOOTBRIDGES.map(([N, E, yaw]) => {
     const [x, z] = toGame(N, E);
     return [r2(x), r2(z), yaw];
 });
-const GAME_PYLONS = PYLONS.map(([N, E]) => toGame(N, E).map(r2));
+const GAME_PYLONS = PYLONS.map(([N, E, h]) => [...toGame(N, E), h / LONG_M].map(r2));
 
 function distToSeg(px, pz, x1, z1, x2, z2) {
     const dx = x2 - x1, dz = z2 - z1, l2 = dx * dx + dz * dz || 1;
@@ -573,7 +455,11 @@ for (const s of GAME_STREAMS) {
         return d;
     });
 }
-for (const p of GAME_PONDS) channel([p], Math.max(p[2], p[3]) + 1, (x, z) => Math.hypot(x - p[0], z - p[1]));
+// A pond is an oval: levelling a circle round a long one planed the green beside it.
+for (const p of GAME_PONDS) {
+    const reach = Math.max(p[2], p[3]) + 1, short = Math.min(p[2], p[3]) + 1;
+    channel([p], reach, (x, z) => reach + (Math.hypot((x - p[0]) / (p[2] + 1), (z - p[1]) / (p[3] + 1)) - 1) * short);
+}
 passes += ease(h, pin);
 
 // Clamp outer rim strictly to 0
@@ -642,7 +528,7 @@ for (const t of sortedTrees) {
     }
     if (blocked) continue;
     for (const d of FAIRWAY_DISCS) {
-        if ((t.x - d[0]) ** 2 + (t.z - d[1]) ** 2 < (d[2] * 0.88) ** 2) { blocked = true; break; }
+        if ((t.x - d[0]) ** 2 + (t.z - d[1]) ** 2 < (Math.min(d[2], d[3] || d[2]) * 0.8) ** 2) { blocked = true; break; }
     }
     if (blocked) continue;
     if (GAME_BUNKERS.some(b => ((t.x - b[1]) / (b[3] + 0.85)) ** 2 + ((t.z - b[2]) / (b[4] + 0.85)) ** 2 <= 1)) continue;

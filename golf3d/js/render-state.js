@@ -95,7 +95,17 @@
     function dprFor() {
         var T = C.QUALITY_TIERS && C.QUALITY_TIERS[R.quality];
         var cap = T && T.dprCap ? T.dprCap : 2;
-        if (R.quality === 'auto' && R.autoStep !== undefined && C.QUALITY_AUTO) cap = DW.autoRung().dpr || cap;
+        if (R.quality === 'auto' && R.autoStep !== undefined && C.QUALITY_AUTO) {
+            var rung = DW.autoRung();
+            cap = rung.dpr || cap;
+            /* And no more pixels than the rung has for a touch screen. The
+               ratio alone was set on phones, where 2 is under 1.7 million
+               pixels; on an iPad it is 3.9 to 5.7 million, four samples each,
+               on much the same chip. Never under 1. */
+            if (R.liveCoarse && rung.mp && R.cssW && R.cssH) {
+                cap = Math.min(cap, Math.max(1, Math.sqrt(rung.mp * 1e6 / (R.cssW * R.cssH))));
+            }
+        }
         return Math.min(window.devicePixelRatio || 1, cap);
     }
 

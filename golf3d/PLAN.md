@@ -201,7 +201,11 @@ Swedish ones.
 | Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | both eighteens | Norra at 1 (v1.411.2); Södra later |
 | Äppelgårdens GK | Skåne | pay and play on the Bjäre peninsula by Båstad, the owner's ask (v1.411.2); a former course, disc golf since 2025 | outline and 3 ponds, no holes: traced from the 2019 course guide | 1, traced, shipped v1.414.0 (`tools/traces/appelgarden.json`; REAL-COURSES.md §8 → "A club OSM has not mapped") |
 | Sönnertorps GK (the owner wrote Sönnerstorp) | Skåne | the owner's ask, after Äppelgården. 12 holes, par 72, Tommy Nordström 2001; Karpa Gada 198, Båstad (56.4225, 12.7728) | nothing in OSM; the club's course map and scorecard from sonnertorpgolf.se | **1, traced, shipped** as Sönnertorp 1–6 and 7–12 (REAL-COURSES.md → "Sönnertorps GK"). Aerial photo pass done (v1.427.0): greens, bunkers, ponds and fairways off the 2026 flight. To raise to 2: `par-check.mjs` and `human-check.mjs` on every hole, then play it in the Map tester. The photo's extra green at the top corner waits for a newer card. Its two wind turbines are in since v1.425.0; other OSM landmarks (a church spire, a water tower, a lighthouse) would go through the same door |
-| Omberg Golf Resort | Östergötland | the owner has played it (5 rounds), Ödeshög by Lake Vättern | check | next batch |
+| Landeryds GK (Masters, Classic, Vesterby) | Östergötland | the owner's ask (2026-12-22), Linköping; Masters hosted the Nordea Masters | Masters and Vesterby hole by hole; Classic only its ponds, traced from the photo | **All three at 2** (REAL-COURSES.md) |
+| Linköpings GK | Östergötland | the owner's ask, the other Linköping courses | hole by hole | **2** |
+| Vreta Kloster GK | Östergötland | the same | holes, greens and sand, no fairways: traced | **2** |
+| Vårdsbergs GK | Östergötland | the same, nine holes | hole lines split at the doglegs: joined | **2** |
+| Omberg Golf Resort | Östergötland | the owner has played it (5 rounds), Ödeshög by Lake Vättern; asked for again 2026-12-22 | 23 greens, 57 tees, 30 bunkers, 9 fairways, no hole lines: traced | **2** |
 | Åda Golf & Country Club | Södermanland | the owner has played it (4 rounds), Trosa | check | next batch |
 | Vidbynäs GK, South course | Stockholm (Nykvarn) | the owner has played it (4 rounds) | check | next batch |
 | Göteborgs GK (Hovås) | Västra Götaland | the oldest club, rock and sea | check | next batch |
@@ -228,7 +232,7 @@ first:
 | Båstad Gamla | 1, OSM | OSM's greens and bunkers against the photo; fairway edges |
 | Falsterbo | 1, OSM | the same, and the links' sand and water edges |
 | Halmstad Norra | 1, OSM | the same |
-| Tyresö Front and Back 9 | 2 | a check: greens, bunkers and ponds that moved since the trace |
+| Tyresö Front and Back 9 | 2 | done: everything retraced off the 2025-05-31 flight |
 | Svegs GK | 3 | a check only: it was hand-tuned with the owner |
 
 A pass that moves nothing still says so in the club's section, with the

@@ -914,12 +914,11 @@
         '  fwy = 1.0 - vRim;',
         '#endif',
         '#ifdef TEE_GRASS',
-        // Cross-cut in metre-wide passes. Fade before the checks alias.
-        '  vec2 pass = vTurf.xz * mowK;',
-        '  vec2 band = smoothstep(vec2(-0.38), vec2(0.38), sin(pass));',
-        '  vec2 fade = 1.0 - smoothstep(vec2(0.6), vec2(2.6), fwidth(pass));',
-        '  float mow = 0.5 + dot(band - 0.5, fade) * 0.5;',
-        '  diffuseColor.rgb *= vec3(0.91, 1.05, 1.12);',
+        // No mower's pattern: soft patches of wear, a little drier and
+        // browner, are all that varies on a teeing ground (render-grass.js).
+        '  float mow = 0.5;',
+        '  float worn = smoothstep(0.50, 0.82, turfNoise(vTurf.xz * 0.9 + 7.7) * 0.6 + turfNoise(vTurf.xz * 3.1) * 0.4);',
+        '  diffuseColor.rgb *= mix(vec3(1.0), vec3(1.03, 1.0, 0.95), worn);',
         '#else',
         '  float mow = smoothstep(-0.45, 0.45, sin(vTurf.z * mowK));',
         '#endif',
@@ -944,13 +943,17 @@
         '    float bFine  = turfNoise(vTurf.xz * 0.72 - vec2(4.2, 13.7));',
         '    vec3 dryTint = mix(vec3(0.92, 1.00, 0.92), vec3(1.10, 1.03, 0.85), smoothstep(0.25, 0.78, bMacro * 0.65 + bPatch * 0.35));',
         '    dryTint *= 0.95 + 0.10 * bFine;',
+        // Tyresö's valley (biomes 1.25 and 3) is greener than the heath: the
+        // same patches at under half the strength.
+        '    float lush = turfBiome > 2.5 || (turfBiome > 1.1 && turfBiome < 1.5) ? 0.4 : 1.0;',
+        '    dryTint = mix(vec3(1.0), dryTint, lush);',
         '    if (turfBiome < 1.5) {',
         '      diffuseColor.rgb *= dryTint;',
         '    } else {',
         '      float pineZ = canopyBox.z > 0.0',
         '        ? texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r',
         '        : clamp(smoothstep(5.0, 14.0, vTurf.z) + smoothstep(54.0, 62.0, vTurf.x), 0.0, 1.0);',
-        '      vec3 meadow = diffuseColor.rgb * mix(vec3(0.94, 1.02, 0.88), vec3(1.08, 1.02, 0.85), bMacro * 0.6 + bPatch * 0.4);',
+        '      vec3 meadow = diffuseColor.rgb * mix(vec3(1.0), mix(vec3(0.94, 1.02, 0.88), vec3(1.08, 1.02, 0.85), bMacro * 0.6 + bPatch * 0.4), lush);',
         '      float duff = smoothstep(0.46, 0.80, bMacro * 0.62 + bFine * 0.38);',
         '      vec3 pineFloor = diffuseColor.rgb * mix(vec3(0.84, 0.88, 0.72), vec3(0.82, 0.64, 0.46), duff);',
         // Lichen grows in cushions among the moss, not as a sheet: two finer
@@ -958,7 +961,8 @@
         // At (0.78, 0.80, 0.70) it read as snow or bare rock (the owner,
         // v1.437.1: "should it be that white?").
         '      float bTuft = turfNoise(vTurf.xz * 2.3 + vec2(5.1, 2.7));',
-        '      float lich = smoothstep(0.54, 0.76, bPatch * 0.38 + bFine * 0.30 + bTuft * 0.20 + (1.0 - bMacro) * 0.12);',
+        // (Not in Tyresö's woods, biome 3: that floor is moss and leaves.)
+        '      float lich = (turfBiome > 2.5 ? 0.0 : 1.0) * smoothstep(0.54, 0.76, bPatch * 0.38 + bFine * 0.30 + bTuft * 0.20 + (1.0 - bMacro) * 0.12);',
         '      pineFloor = mix(pineFloor, vec3(0.47, 0.51, 0.35), lich * 0.46);',
         '      pineFloor *= 0.86 + 0.24 * bFine;',
         '      diffuseColor.rgb = mix(mix(meadow, pineFloor, pineZ), diffuseColor.rgb * dryTint, fwy);',

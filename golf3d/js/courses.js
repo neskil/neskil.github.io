@@ -1639,12 +1639,42 @@
             scale: o.scale || 1,
             variant: o.variant || 0,
             long: o.long, check: o.check, blue: o.blue,
-            h: o.h, to: o.to, armYaw: o.armYaw, tiers: o.tiers,
+            h: o.h, to: o.to, arm: o.arm, span: o.span, tiers: o.tiers,
             // The arcade's dressings carry a little more: a skyline's length
             // and a marquee's words (render.addDecor).
             w: o.w || 0,
             text: o.text || ''
         };
+    }
+
+    /* A power line: one pole per [x, z, h], each carrying the wires to the
+       next. A pole's crossarm splits the angle of the bend it stands in, and
+       the wires need the next pole's arm and height to land on it, so each
+       pole is told both (render-props.js → 'pylon'). */
+    function powerLine(poles, span) {
+        function dir(i) { return Math.atan2(poles[i + 1][0] - poles[i][0], poles[i + 1][1] - poles[i][1]); }
+        var last = poles.length - 1;
+        var arms = poles.map(function (p, i) {
+            if (i === 0) return dir(0);
+            if (i === last) return dir(last - 1);
+            var a = dir(i - 1), b = dir(i);
+            return Math.atan2(Math.sin(a) + Math.sin(b), Math.cos(a) + Math.cos(b));
+        });
+        return poles.map(function (p, i) {
+            var n = poles[i + 1];
+            return decor('pylon', p[0], p[1], {
+                h: p[2], arm: arms[i], span: span,
+                to: n && { x: n[0], z: n[1], h: n[2], arm: arms[i + 1] }
+            });
+        });
+    }
+    // The laser's canopy has a "tree" where a pole stands.
+    function clearPoles(trees, poles) {
+        return trees.filter(function (t) {
+            return !poles.some(function (p) {
+                return Math.hypot(t.x + t.w / 2 - p.x, t.z + t.d / 2 - p.z) < 0.9;
+            });
+        });
     }
 
     function buoy(x, z, y, opts) { return decor('buoy', x, z, y, opts); }
@@ -11309,13 +11339,6 @@
                 // Hole 1 "SIGNAL KNAPP" bell post & Green 1 back-left timber sleeper lip.
                 decor('bellpost', 42.53, -6.06, { yaw: 0.29 }),
                 decor('sleeper', 56.01, -5.31, { yaw: 0.13, w: 1.45, tiers: 3 }),
-                // Double H-frame wooden power-line pylons & wires along the cleared strip
-                // behind Green 2, across Hole 3's drop, and past Tee 5.
-                decor('pylon', 72.22, 17.97, { yaw: 0, h: 2.85, to: [-2.52, 5.29] }),
-                decor('pylon', 69.7, 23.26, { yaw: 0, h: 2.85, to: [-3.41, 8.31] }),
-                decor('pylon', 66.29, 31.57, { yaw: 0, h: 2.75, to: [-1.81, 13.15] }),
-                decor('pylon', 64.48, 44.72, { yaw: 0, h: 2.75, to: [-0.45, 13.70] }),
-                decor('pylon', 64.03, 58.42, { yaw: 0, h: 2.75, armYaw: 0.02 }),
                 // 150 m yellow/black distance posts + blue numbered tee signs. The
                 // 100 m post in the middle of 2's fairway is gone (owner, 2026-12-15).
                 decor('svegpost', 29.13, -5.46, { variant: 2 }),
@@ -11333,7 +11356,14 @@
                 decor('svegpost', 42.15, 76.54, { yaw: -3.1, variant: 3 }),
                 decor('svegpost', 16.25, 33.12, { yaw: -0.02, variant: 3 }),
                 decor('svegpost', 17.62, 75.81, { yaw: -2.92, variant: 3 })
-            ],
+            // The power line, behind Green 2, past Tees 3 and 5 and on down the
+            // cleared strip: poles and wire heights off the laser scan
+            // (REAL-COURSES.md → "Power lines").
+            ].concat(powerLine([
+                [68.2, -35.5, 2.4], [69.7, -19.5, 2.3], [71.2, -3.2, 2.05], [72.6, 15.7, 2.95],
+                [69.4, 24.6, 1.95], [64.1, 41.9, 1.95], [58.7, 59.4, 1.7], [53.3, 76.8, 1.5],
+                [48.15, 93.8, 1.5], [42.8, 111.4, 1.5], [37, 130.5, 1.5]
+            ])),
             // Invisible OB (estate.noStakes): farmland left of Hole 1, private
             // property left of Hole 2, and the far outer perimeter of the estate
             // — all woodland between holes 3–9 stays playable (owner, 2026-12-14).
@@ -11646,7 +11676,7 @@
                 trees.push(tree(t[0], t[1], opt));
             });
         }
-        trees = clearLaserGreens(trees, inlays);
+        trees = clearPoles(clearLaserGreens(trees, inlays), S.decor.filter(function (d) { return d.kind === 'pylon'; }));
         seatLaserTurf(ground, all, H);
         laserBanks(all, water);
         var padRows = laserCells(all, 0.01);
@@ -11739,8 +11769,10 @@
        Sources: stitched 2-tile Lantmäteriet Laserdata Nedladdning, skog
        (65700_6825_25 + 65725_6825_25, © Lantmäteriet, processed, CC BY 4.0)
        baked by golf3d/tools/bake-tyreso.mjs → golf3d/js/tyreso-ground.js;
-       waterways & 70 kV ÄL82 S2 power line © OpenStreetMap contributors;
-       hole layouts and Tee-40 lengths from Caddee & Golf Pad surveys. */
+       tees, greens, mown outlines, bunkers and water traced off
+       Lantmäteriet's 2025 aerial (tools/traces/tyreso.json, v1.444.0);
+       70 kV ÄL82 S2 power line © OpenStreetMap contributors; the card and
+       its lengths from Caddee & Golf Pad. */
     var tyresoMemo = null;
 
     function tyresoGround() {
@@ -11774,15 +11806,14 @@
             TG.streams.forEach(function (s, si) {
                 // Each stream reach has its own level. Break up the long diagonal
                 // bounds so a dry crossing or a tee cannot inherit the water box.
-                // Stop the short connecting reach at the bank of 18. Otherwise
-                // its lower water box masks the deeper return of the pond.
-                var pts = si === 9 ? [s.pts[0], [33.85, 99.1]] : s.pts;
-                var stream = burn(pts, Math.max(1.02, s.w), 0.081, 7211 + si * 7);
-                // Split the tight turn between tees 4 and 10 into shorter reaches.
-                var step = si === 5 ? 5 : 12;
+                var stream = burn(s.pts, Math.max(1.02, s.w) * 1.15, 0.2, 7211 + si * 7);
+                // Split the tight turns round tees 4, 10 and 11 into shorter
+                // reaches, so that no water box lies over a tee.
+                var step = si === 4 ? 3 : si >= 7 && si <= 9 ? 5 : 12;
                 for (var j = 0; j < stream.length; j += step) {
-                    var part = stream.slice(j, j + step - 1);
-                    part.line = stream.line.slice(j, j + step - 1); part.r = stream.r;
+                    // One lobe is shared, so the creek runs on between reaches.
+                    var part = stream.slice(j, j + step + 1);
+                    part.line = stream.line.slice(j, j + step + 1); part.r = stream.r; part.reach = si + 1;
                     lobes.push(part);
                 }
             });
@@ -11794,25 +11825,45 @@
                 lobes.push(mere(q[0], q[1], q[2], q[3], qi === 0 ? 0.75 : 0.85, 7283 + qi * 11));
             });
         }
+        /* The creek's level is its bank as the scan has it, read before
+           anything is carved: a reach measured after its neighbour took the
+           neighbour's bed for a bank, and the water sank to a thread. */
+        var reachY = {}, wetLobes = [];
+        function scanY(x, z) {
+            var p = ground.find(function (q) { return G3.physics.padContains(q, x, z); });
+            return p ? G3.physics.padHeight(p, x, z) : Infinity;
+        }
+        lobes.forEach(function (lb) {
+            if (!lb.reach) return;
+            lb.forEach(function (l) {
+                wetLobes.push([l[0], l[1], l[2], lb.reach]);
+                for (var k = 0; k < 8; k++) {
+                    reachY[lb.reach] = Math.min(lb.reach in reachY ? reachY[lb.reach] : Infinity,
+                        scanY(l[0] + Math.cos(k * 0.785) * l[2], l[1] + Math.sin(k * 0.785) * l[2]));
+                }
+            });
+        });
         var water = [];
         lobes.forEach(function (lb) {
             var bank = lb.filter(function (l) {
                 return H.every(function (h) {
                     return Math.hypot(l[0] - h.tee[0], l[1] - h.tee[1]) > l[2] + (l[1] > 215 ? 2.2 : 1.45) &&
-                        Math.hypot(l[0] - h.green[0], l[1] - h.green[1]) > l[2] + 2.9;
+                        Math.hypot(l[0] - h.green[0], l[1] - h.green[1]) > l[2] + Math.max(h.green[2], h.green[3]) + 0.35;
                 });
             });
             if (!bank.length) return;
             if (lb.line) { bank.line = bank.map(function (l) { return l.slice(0, 2); }); bank.r = lb.r; }
-            water.push(pond(ground, bank, { freeboard: 0.021 }));
+            var wet = pond(ground, bank, { freeboard: 0.021 });
+            wet.reach = lb.reach || 0;
+            if (wet.reach) wet.y = reachY[wet.reach] - 0.021;
+            water.push(wet);
         });
-
 
         // Smooth overlapping fairway discs at layer 0 over the laser grid.
         var fwyInlays = [];
         if (TG && TG.fairways) {
             TG.fairways.forEach(function (d) {
-                var fp = inlay(ground, d[0], d[1], d[2], fwy);
+                var fp = inlay(ground, d[0], d[1], d[2], fwy, d[3]);
                 fp.res = 0.78;
                 fp.fairwayPaint = true;
                 fwyInlays.push(fp);
@@ -11837,14 +11888,13 @@
             });
             var tee = { x: h.tee[0], z: h.tee[1] };
             keeps.push(keep(tee.x, tee.z, TEE_FLAT), keep(cup.x, cup.z, CUP_FLAT));
-            var gp = inlay(ground, g[0], g[1], g[2], grn, i === 14 ? 1.83 : g[3]);
+            var gp = inlay(ground, g[0], g[1], g[2], grn, g[3]);
             gp.res = 0.15;
             gp.sculpted = true;
             gp.layer = 1;
             gp.grown = true;
             inlays.push(gp);
-            // Tees 7 and 13 share a bank. Tee 16 borders the back of green 15.
-            var teeR = i === 15 ? 0.64 : (i === 6 || i === 12 ? 0.82 : 1.22);
+            var teeR = 1.22;
             var tp = inlay(ground, tee.x, tee.z, teeR, fwy);
             tp.teeGrass = true;
             tp.layer = 1;
@@ -11856,7 +11906,7 @@
                 cup: cup, green: g, blurb: h.blurb };
         });
 
-        // All 25 surveyed bunkers at layer 1.
+        // All the traced bunkers at layer 1.
         if (TG && TG.bunkers) {
             TG.bunkers.forEach(function (b) {
                 laserSand(ground, inlays, b, holes[b[0] - 1].tee);
@@ -11889,10 +11939,18 @@
         }
         // Granite boulder outcrops left of Hole 5 and along northern rocky ridge.
         trees = trees.concat([
-            crag(22.2, 193.5, { s: 1.25, h: 0.65 }), crag(21.4, 191.8, { s: 0.95, h: 0.52 }),
-            crag(23.5, 189.2, { s: 1.05, h: 0.55 }), crag(6.8, 156.5, { s: 1.5, h: 0.85 }),
+            crag(20.9, 193.5, { s: 1.25, h: 0.65 }), crag(20.3, 191.8, { s: 0.95, h: 0.52 }),
+            crag(21.9, 189.2, { s: 1.05, h: 0.55 }), crag(6.8, 156.5, { s: 1.5, h: 0.85 }),
             crag(5.5, 149.0, { s: 1.4, h: 0.78 }), crag(6.2, 128.0, { s: 1.6, h: 0.90 })
         ]);
+
+        // A scanned crown over a boulder gives way to it.
+        var crags = trees.filter(function (w) { return w.kind === 'rock'; });
+        trees = trees.filter(function (w) {
+            return w.kind === 'rock' || !crags.some(function (c) {
+                return w.x < c.x + c.w && w.x + w.w > c.x && w.z < c.z + c.d && w.z + w.d > c.z;
+            });
+        });
 
         // Static estate decor: clubhouse, wooden footbridges, 70 kV power pylons.
         var estateDecor = [
@@ -11907,13 +11965,9 @@
             });
         }
         if (TG && TG.pylons) {
-            TG.pylons.forEach(function (py, pi) {
-                var nxt = TG.pylons[pi + 1];
-                var opts = nxt
-                    ? { yaw: 0, h: 3.6, to: [nxt[0] - py[0], nxt[1] - py[1]] }
-                    : { yaw: 0, h: 3.6, armYaw: 0.45 };
-                estateDecor.push(decor('pylon', py[0], py[1], opts));
-            });
+            var tyPoles = powerLine(TG.pylons, 1);
+            estateDecor = estateDecor.concat(tyPoles);
+            trees = clearPoles(trees, tyPoles);
         }
 
         trees = clearLaserGreens(trees, inlays);
@@ -11923,6 +11977,8 @@
         // all neighbours have been cut, including the returns of the pond.
         water.forEach(function (w) {
             function bank(x, z) {
+                // Where the creek runs on into the next reach is not a bank.
+                if (w.reach && wetLobes.some(function (l) { return l[3] === w.reach && Math.hypot(x - l[0], z - l[1]) < l[2]; })) return;
                 var p = ground.find(function (q) { return G3.physics.padContains(q, x, z); });
                 if (p) w.y = Math.min(w.y, G3.physics.padHeight(p, x, z) - 0.008);
             }
@@ -11930,6 +11986,10 @@
                 var x = w.x + w.w * i / 80, z = w.z + w.d * i / 80;
                 bank(x, w.z); bank(x, w.z + w.d); bank(w.x, z); bank(w.x + w.w, z);
             }
+        });
+        // The pieces of one reach meet, so they lie at one level.
+        water.forEach(function (w) {
+            if (w.reach) w.y = Math.min.apply(null, water.filter(function (q) { return q.reach === w.reach; }).map(function (q) { return q.y; }));
         });
         var padRows = laserCells(all, 0.01);
         lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
@@ -12005,7 +12065,10 @@
        Gamla is parkland and Sönnertorp open farmland. */
     var CLUB_TREES = {
         falsterbo: [0.04, 0.10], halmstad: [0.82, 0.12], bastad: [0.05, 0.17],
-        appelgarden: [0.06, 0.22], sonnertorp: [0.12, 0.42]
+        appelgarden: [0.06, 0.22], sonnertorp: [0.12, 0.42],
+        landeryd: [0.42, 0.16], 'landeryd-classic': [0.42, 0.16],
+        linkoping: [0.5, 0.12], vesterby: [0.2, 0.2], vreta: [0.4, 0.2],
+        vardsberg: [0.25, 0.25], omberg: [0.15, 0.2]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];
@@ -12070,6 +12133,17 @@
             water.push(pond(ground, bank, { freeboard: 0.021 }));
         });
 
+        // A river's bed is baked into the ground, so its water is laid level in
+        // tiles over it and nothing is carved.
+        (TG.rivers || []).forEach(function (q) {
+            var y = q.y * TG.exag / G3.AUTO_GROUNDS[id].exag - 0.04;   // the ground's own relief scale
+            q.tiles.forEach(function (t) {
+                var w = rect(t[0], t[1], q.d, q.d, y);
+                w.dip = true; w.river = true;
+                water.push(w);
+            });
+        });
+
         var fwyInlays = (TG.fairways || []).map(function (d) {
             var fp = inlay(ground, d[0], d[1], d[2], fwy);
             fp.res = DG ? DG.d : 0.78;
@@ -12126,6 +12200,7 @@
         seatLaserTurf(ground, all);
         laserBanks(all, water);
         water.forEach(function (w) {
+            if (w.river) return;
             function bank(x, z) {
                 var q = ground.find(function (g) { return G3.physics.padContains(g, x, z); });
                 if (q) w.y = Math.min(w.y, G3.physics.padHeight(q, x, z) - 0.008);
@@ -13257,7 +13332,7 @@
             group: 'long',
             name: 'Tyresö Front 9',
             blurb: 'Holes 1–9 (par 32) at Alec\'s Golf / Tyresö Golf, baked from Lantmäteriet\'s laser scan. From the clubhouse pond down Fnyskbäcken, over the ditches and home to the horseshoe bunker.',
-            theme: 'nordic',
+            theme: 'tyreso',
             real: true,
             club: 'tyreso', holeCount: 9,
             quality: 2
@@ -13267,7 +13342,7 @@
             group: 'long',
             name: 'Tyresö Back 9',
             blurb: 'Holes 10–18 (par 33) on the shared Tyresö Golf estate: a 414 m par 5 up Fnyskbäcken, tight northern woodland corridors, and the signature peninsula 18th across the C-shaped pond.',
-            theme: 'nordic',
+            theme: 'tyreso',
             real: true,
             club: 'tyreso', holeCount: 9,
             quality: 2

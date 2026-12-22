@@ -20,19 +20,20 @@
 // one that catches two balls a round is the hole.
 //
 // Seeded, so the same build gives the same card. Plain Node, no install.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '..', 'js');
-const ctx = { console, performance: { now: () => Date.now() } };
+const ctx = { console, atob, performance: { now: () => Date.now() } };
 ctx.window = ctx;
 vm.createContext(ctx);
 // Keep hot lookups inside the VM. Reading Math through the context proxy
 // for every collision and surface sample dominates a nine-hole simulation.
 vm.runInContext('const Math = globalThis.Math; const G3 = window.G3 = {};', ctx);
-for (const f of ['config.js', 'physics.js', 'courses.js', 'tour-ground.js', 'sveg-ground.js', 'tyreso-ground.js', 'portals.js', 'swing.js', 'bot.js']) {
+for (const f of ['config.js', 'physics.js', 'courses.js', 'tour-ground.js', 'sveg-ground.js', 'tyreso-ground.js',
+    ...readdirSync(js).filter((f) => /^club-.*\.js$/.test(f)), 'portals.js', 'swing.js', 'bot.js']) {
     vm.runInContext(readFileSync(join(js, f), 'utf8'), ctx, { filename: f });
 }
 const G3 = ctx.G3;
