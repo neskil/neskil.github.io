@@ -310,6 +310,22 @@ laser data"). A course keeps its own theme and gets all of this for nothing:
   `layLaserWater`, `levelLaserWater`, tuned in `CREEK`). Before, 60–90% of the
   mapped creeks outside Tyresö lay dry, as each piece sank to its
   neighbour's bed. A few steep or misplaced stretches still run dry.
+- greens, collars and bunkers in the outline they were mapped with, and tees as
+  rectangles square to the first shot, with the club's other mapped tees beside
+  them (`raw.shapes`: 40 radii in cm round each centre; `courses.js → cutTo`,
+  `teeFrom`, `shapedSand`). `physics.js → padRadius` reads the same table for
+  play, drawing and the map. A tee with a stone wall stays round, as its wall
+  is. `node golf3d/tools/auto-course.mjs <club> --shapes` writes only that part
+  into the club's file, from the cached map, without the laser. The hollow in
+  such a bunker follows its arms (`courses.js → packed`);
+- a first aim down the fairway (`raw.aims` → `hole.aim`; `auto-course.mjs →
+  aims`, `--aims` writes only that): the spot 150–215 m out that is mown, far
+  along the mapped line and not behind trees. Until then every tee pointed at
+  the flag, 21° off on Landeryd Masters 10 (the owner: "initial aim might be
+  off"). Tyresö's and Sveg's are set by hand in `courses.js`;
+- a river whose bank slopes through its mapped line (`auto-course.mjs →
+  riverIn`). Set by the nearest grid point, it came out as stairs. Its bed must
+  end where its tiles do, or `audit → water-spills` fails.
 
 Every pipeline club has been baked with `fairway-discs.mjs`. It can only fill
 the outlines it is given: where OSM draws no fairway the hole plays from rough,
@@ -328,7 +344,7 @@ fetches the ground when the club is opened.
 
 - OSM's tee is wherever the mapper started the hole line, often the back
   tee, sometimes a forward one. Båstad 2 comes out 194 m.
-- Greens and bunkers are ellipses, not their real outlines.
+- Tees OSM does not draw as areas: the tee is then a rectangle of our own.
 - Water levels come from the ground and not from a survey.
 - Tree species are a regional guess: mostly broadleaf in Götaland, pine
   and birch further north.
@@ -1030,14 +1046,18 @@ and its tee is on the only mat the photo shows.
   one box of water at the lowest ground round the box, so the pond by 9 and 11
   was three puddles and 18's moat was dry. With `level`, the bake raises the low
   ground round each pond to the height of its banks, and joins ponds that touch.
-  Falsterbo and the others do not have it yet: turn it on, rebake and
+  Falsterbo does not have it: turn it on, rebake and
   look at the water if a pond of theirs lies half empty.
 - **Ponds with a sharp edge: `photo: { cutBanks: true }`** (v1.459.0; the
   owner: "the water … to have a bit of a sharper edge"). The bank drops steeply
   to water half a metre down, the water is dark and solid to its line
   (`CRISP` in `WATER_FS`), the shoreline is packed finer, and the ground under
   it is drawn at 0.25 units, or the line comes out as saw teeth. Needs `level`.
-  Landeryd's three have it too (v1.461.0: "similar improvements"). What that
+  Landeryd's three have it too (v1.461.0: "similar improvements"), and since
+  the real-outline pass Linköping, Vreta, Vårdsberg, Omberg and Sönnertorp.
+  Falsterbo's are marsh pools and keep the soft edge. A path that crosses
+  such a pond gets a plank bridge by itself (`bake-scenery.mjs`), or it runs
+  on under the solid water. What Landeryd
   taught: the game takes the level from the bake (`pondY`), because a pond cut
   next to it dragged Vesterby 17's two metres down; ponds near enough for one's
   box to reach the other are baked as one; a burn stops at the dam, or its bed

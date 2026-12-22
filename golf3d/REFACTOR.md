@@ -94,6 +94,11 @@ your task. Don’t start a second copy of the refactor.
   the sky. The rough shader has three more noise lookups. Software WebGL,
   390 × 700, Landeryd 1 from the rough, median of nine frames, three runs each:
   337, 298, 356 ms before and 342, 277, 363 after. Not timed on a phone.
+- **Real outlines (2026-12-22)** — `physics.js → padRadius` has a third kind of
+  outline, `wave.shape`: a table of radii, for real courses' greens, bunkers and
+  tees. Anything that works out a disc's edge must call it, not compare with `r`
+  or the oval. The pads are still discs with a box, so batching is unchanged;
+  forward tees add up to 31 small pads to a club.
 - **Courses and transitions** — `js/courses.js` shares pad and water arrays
   across real holes. Cloning them defeats reuse. When changing shared data,
   check Sveg and Landeryd 1 → 2 and a club switch for stale geometry.
