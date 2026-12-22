@@ -149,10 +149,13 @@
            did; the transient one wins. */
         $('stage').classList.add('toasting');
         clearTimeout(toast._t);
-        toast._t = setTimeout(function () {
-            el.className = 'toast';
-            $('stage').classList.remove('toasting');
-        }, ms || 2300);
+        toast._t = setTimeout(hideToast, ms || 2300);
+    }
+
+    function hideToast() {
+        clearTimeout(toast._t);
+        $('toast').className = 'toast';
+        $('stage').classList.remove('toasting');
     }
 
     /* ── round state ────────────────────────────────────────────────────── */
@@ -2339,9 +2342,13 @@
        And it stands still sideways too (v1.208.0, the owner again: "don't
        move the target depending on where you start"): the guide, the ticks
        and the flag are drawn down the middle of the lane, not down the
-       column the thumb went in on. Only the band across the start follows
-       the thumb, since that is the line it is judged on — at the top of
-       the scale, since v1.375.1. */
+       column the thumb went in on. The band across the start used to follow
+       the bottom of the pull, and slid away from a pull taken back at a slant
+       ("don't know if I want the target to move when you do this"). Now it
+       stands on the guide too, and it is the *swipe* that is drawn there: its
+       trail starts on the guide wherever the thumb went in, so the pad still
+       takes a press anywhere and the picture is the line it is judged on
+       (swing.js `swipeAim`). */
     var SCALE_TOP = 18;
     function swipeBase(y0) {
         return Math.min(y0, $('swipe').getBoundingClientRect().top + SCALE_TOP);
@@ -2383,6 +2390,7 @@
         };
         setPower(0);
         hideSwingCard();
+        hideToast();             // what the last one did wrong stood over the pin
         $('swipe').classList.add('held');
         drawSwipe();
     }
@@ -2440,7 +2448,8 @@
         if (!G3.bag || !G3.bag.address) return;
         var depth = swipe.low.y - swipe.y0;
         var up = swipe.needle || depth <= 0 ? 0 : (swipe.low.y - y) / depth;
-        G3.bag.address.swing(state.aim.power / state.club.power, up);
+        var plane = SW.swipePlane({ x: swipe.x0, y: swipe.press }, swipe.low, lefty());
+        G3.bag.address.swing(state.aim.power / state.club.power, up, plane);
     }
 
     function loadFromPull(y) {
@@ -2698,15 +2707,15 @@
         var pts = cardSwipe.pts, sw = cardSwipe.sw, read = cardSwipe.read;
         var lo = 0, hi = 0;
         pts.forEach(function (p) {
-            lo = Math.min(lo, p[0] - sw.low.x);
-            hi = Math.max(hi, p[0] - sw.low.x);
+            lo = Math.min(lo, p[0] - sw.x0);
+            hi = Math.max(hi, p[0] - sw.x0);
         });
         var depth = Math.max(1, sw.low.y - sw.y0);
         var k = Math.min((H - 2 * pad) / depth, (W - 2 * pad) / Math.max(1, hi - lo));
         var tall = depth * k;
-        // The straight line stands mid-box, moved over only as far as a wide swipe needs.
+        // The target stands mid-box, moved over only as far as a wide swipe needs.
         var mid = Math.max(pad - lo * k, Math.min(W - pad - hi * k, W / 2));
-        function X(x) { return mid + (x - sw.low.x) * k; }
+        function X(x) { return mid + (x - sw.x0) * k; }
         function Y(y) { return pad + (y - sw.y0) * k; }
         var line = pts.map(function (p) {
             return X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1);
@@ -2719,30 +2728,29 @@
         var end = pts[pts.length - 1];
         attrs('sc2-end', { cx: end ? X(end[0]) : mid, cy: end ? Y(end[1]) : pad });
         var tol = SW.swipeTol(read.over, read.feel, read.putt, read.tolMult, read.longGame, read.chip), half = Math.tan(tol) * tall;
-        $('sc2-cone').setAttribute('points', [mid, pad + tall, mid - half, pad, mid + half, pad].join(' '));
-        attrs('sc2-ideal', { x1: mid, y1: pad + tall, x2: mid, y2: pad });
+        $('sc2-cone').setAttribute('points', [X(sw.low.x), pad + tall, mid - half, pad, mid + half, pad].join(' '));
+        attrs('sc2-ideal', { x1: X(sw.low.x), y1: pad + tall, x2: mid, y2: pad });
         $('sc2-svg').setAttribute('class', 'sc2-svg ' + (read.perfect ? 'good' : !read.junk && Math.abs(read.off) < 0.5 ? 'meh' : 'bad'));
     }
 
-    /* The lane's picture: a guide down from where the thumb went in, a tick
+    /* The lane's picture: a guide down the middle, a tick
        at the full swing, and — once the club is
        coming back — a wedge showing how straight is straight enough. */
     function drawSwipe() {
         var lane = $('swipe');
         var r = lane.getBoundingClientRect();
         var s = swipe;
-        var x0 = s ? s.x0 - r.left : r.width / 2, y0 = s ? s.y0 - r.top : 18;
+        var y0 = s ? s.y0 - r.top : 18;
         var len = s ? s.len : swipeLength();
         var top = s ? s.base - r.top : SCALE_TOP;      // the scale stands still (`swipeBase`)
         var sx = r.width / 2;                          // and down the middle, wherever the press
+        var left = s ? s.x0 - sx : r.left;             // screen to pad: the press lands on the guide
         var fullY = top + len * SW.markAt();
         attrs('sw-guide', { x1: sx, y1: top, x2: sx, y2: top + len });
         attrs('sw-full', { x1: sx - 16, y1: fullY, x2: sx + 16, y2: fullY });
         /* Where to let go for backspin, once there is a pull to measure it on.
-           Over the thumb, not over where it went in: the swipe up is read
-           from the bottom of the pull (the cone stands there too), and a
-           thumb drifts sideways on the way back — so a tick left on the start
-           column ended up beside the path the thumb was actually taking. */
+           On the guide, like the target: it goes down with the pull, since it
+           is a share of the way back up, and never sideways. */
         /* And inside the lane, always. It used to be put away by drawing it
            at y = −99, but the SVG lets its drawing spill out of the box (the
            trail has to follow a thumb that leaves it), so "away" was a line
@@ -2751,10 +2759,9 @@
            wanted, and clamped to the lane when it is, with the word on
            whichever side of the tick has room. */
         var spinOn = !!(s && !s.needle && (state.club.loft || 0) > 0 && s.low.y - s.y0 > 30);
-        var spinY = 0, spinX = x0;
+        var spinY = 0, spinX = sx;
         if (spinOn) {
             spinY = Math.max(8, Math.min(r.height - 8, s.low.y - r.top - C.SWIPE.SPIN_AT.IDEAL * (s.low.y - s.y0)));
-            spinX = Math.max(20, Math.min(r.width - 20, s.low.x - r.left));
         }
         var labelLeft = spinX + 24 + 34 > r.width;
         $('sw-spin').setAttribute('visibility', spinOn ? 'visible' : 'hidden');
@@ -2764,11 +2771,11 @@
         attrs('sw-spin-label', { x: labelLeft ? spinX - 24 : spinX + 24, y: spinY + 4 });
         var cone = '';
         if (s && s.through) {
-            var tx = s.low.x - r.left, ty = s.low.y - r.top;
+            var tx = s.low.x - left, ty = s.low.y - r.top;
             // The feel and the putt are the strike's own (`swipeStrike`): the
             // wedge used to be drawn at the default feel whatever was set.
             var half = Math.tan(laneTol()) * (ty - y0);
-            cone = [tx, ty, tx - half, y0, tx + half, y0].join(' ');
+            cone = [tx, ty, sx - half, y0, sx + half, y0].join(' ');
         }
         $('sw-cone').setAttribute('points', cone);
         /* The trail in two: the pull in chalk, and the swipe up coloured by
@@ -2776,14 +2783,14 @@
            be saved rather than on the card afterwards. */
         var cut = s ? Math.min(s.pts.length, (s.lowI || 0) + 1) : 0;
         function pts(list) {
-            return list.map(function (p) { return (p[0] - r.left).toFixed(1) + ',' + (p[1] - r.top).toFixed(1); }).join(' ');
+            return list.map(function (p) { return (p[0] - left).toFixed(1) + ',' + (p[1] - r.top).toFixed(1); }).join(' ');
         }
         $('sw-trail').setAttribute('points', s ? pts(s.pts.slice(0, cut)) : '');
         var up = s && !s.needle && s.through ? s.pts.slice(Math.max(0, cut - 1)) : [];
         $('sw-trail-up').setAttribute('points', up.length > 1 ? pts(up) : '');
         if (up.length > 1) {
             var last = up[up.length - 1];
-            var zone = lineZone(SW.swipeAngle(s.low, { x: last[0], y: last[1] }));
+            var zone = lineZone(SW.swipeAim(s.low, { x: last[0], y: last[1] }, s.x0, s.y0));
             $('sw-trail-up').setAttribute('class', 'sw-trail-up ' + zone);
         }
         $('swipe-cue').hidden = !!s;
@@ -3490,9 +3497,9 @@
             $('sw-flag-cloth').setAttribute('d', 'M' + fx + ',' + (flagY - 13).toFixed(1) + ' l9,3.5 l-9,3.5 z');
         }
 
-        // The band across the start, centred over the bottom of the pull.
+        // The band across the start: the target, which stays on the guide.
         var depth = s ? Math.max(24, s.low.y - s.y0) : len * SW.markAt();
-        var cx = s ? s.low.x - r.left : x0;
+        var cx = x0;
         var tol = laneTol();
         var span = (C.SWIPE.FEEL[tune.feel] || C.SWIPE.FEEL[C.SWIPE.DEFAULT.feel]).SPAN;
         var room = Math.max(20, Math.min(cx, r.width - cx) - 4);

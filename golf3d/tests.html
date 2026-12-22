@@ -5032,6 +5032,35 @@
                 return SW.swipeRead(g, { over: 0, feel: feel || 'normal', timing: timing, shapes: shapes });
             }
 
+            (function () {
+                /* The target stands on the line the pull started down
+                   (`swipeAim`), not over the bottom of the pull: a slanted
+                   pull brought back up the same way is straight. */
+                function slant(lowX, endX) {
+                    var g = gesture(0.4, 0.2), n = g.pts.length;
+                    g.pts.forEach(function (p, i) { p[0] = i <= 20 ? lowX * i / 20 : lowX + (endX - lowX) * (i - 20) / 20; });
+                    g.through = g.pts.slice(20).map(function (p) { return [p[0], p[1]]; });
+                    g.low.x = lowX;
+                    g.cross.x = endX;
+                    return g;
+                }
+                var there = read(slant(-60, 0), 'tempo'), off = read(slant(-60, -60), 'tempo');
+                assert('a slanted pull brought back up to the target is a perfect swing',
+                    there.perfect && !there.curve, JSON.stringify([there.angle, there.off, there.curve]));
+                assert('…and one that misses the target goes the side it missed on', off.line < 0 && off.off < 0);
+                var plain = gesture(0.4, 0.2, 0, 30);
+                assert('for a straight pull the target reads as it always did',
+                    approx(read(plain, 'tempo').angle, SW.swipeAngle(plain.low, plain.cross), 1e-9));
+                assert('a release short of the line is read where it was heading',
+                    approx(SW.swipeAim({ x: -60, y: 200 }, { x: -15, y: 50 }, 0, 0), 0, 1e-9));
+                var P0 = { x: 0, y: 0 };
+                assert('a pull in towards the golfer is a flat swing, away from them a steep one, and a lefty\'s the mirror',
+                    SW.swipePlane(P0, { x: 0, y: 200 }) === 0 && SW.swipePlane(P0, { x: 8, y: 200 }) === 0 &&
+                    SW.swipePlane(P0, { x: -50, y: 200 }) < 0 && SW.swipePlane(P0, { x: 50, y: 200 }) > 0 &&
+                    SW.swipePlane(P0, { x: 50, y: 200 }, true) === SW.swipePlane(P0, { x: -50, y: 200 }) &&
+                    SW.swipePlane(P0, { x: -900, y: 200 }) === -1);
+            })();
+
             var t = SW.swipeTimes(gesture(0.4, 0.2).pts, 0, 200, 0.6);
             assert('the two halves are timed', approx(t.back, 0.4, 0.03) && approx(t.through, 0.2, 0.03),
                 t.back.toFixed(3) + ' / ' + t.through.toFixed(3));
