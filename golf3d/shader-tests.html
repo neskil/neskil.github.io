@@ -1257,6 +1257,8 @@
                 var celeDrawn = 0;
                 (G3.CELEBRATIONS || []).forEach(function (c) {
                     R.celebrate(wh.cup.x, wh.cup.y, wh.cup.z, c.id);
+                    // A held clock's frame first: the saucer used to crash on it.
+                    R.frame(0, wWorld, wAim);
                     for (var cf = 0; cf < 24; cf++) {
                         R.frame(0.05, wWorld, wAim);
                         var cg = R.state.cele.light.geometry.drawRange.count + R.state.cele.matter.geometry.drawRange.count;
