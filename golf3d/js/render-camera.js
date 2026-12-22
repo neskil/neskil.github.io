@@ -1107,7 +1107,8 @@
        built (buildHole clears it) or the dive takes over — which starts from
        its angle and its pace, so the one move carries on into the other. */
     var _lp = new THREE.Vector3(), _lt = new THREE.Vector3(), _lf = new THREE.Vector3();
-    function startLap(hole) {
+    // `near`: somebody is cheering at the cup, so stay close enough to see them, and go round this way (±1).
+    function startLap(hole, near) {
         if (!R.ready || !hole || !R.camera) return false;
         if (R.cam.mode === 'demo' || R.cam.mode === 'editor' || R.cam.mode === 'flight') return false;
         var L = C.LAP, cup = hole.cup, p = R.camera.position;
@@ -1125,31 +1126,39 @@
             t: 0, w: 0, dir: side < 0 ? -1 : 1, chk: 0, want: 1, frac: 1,
             th: Math.atan2(dx, dz), r0: Math.max(r0, 1), y0: p.y,
             rad: rad, top: top,
-            y1: top + Math.max(L.UP_MIN, Math.min(L.UP_MAX, rad * L.UP))
+            y1: top + Math.max(L.UP_MIN, Math.min(L.UP_MAX, rad * L.UP)),
+            up: near ? L.NEAR.LOOK_UP : L.LOOK_UP, near: !!near, sx: 0, sz: 0
         };
+        if (near) {
+            R.lap.rad = L.NEAR.RAD;
+            R.lap.y1 = top + L.NEAR.UP;
+            R.lap.dir = near;
+            R.lap.sx = Math.cos(R.lap.th) * near * L.NEAR.ASIDE;
+            R.lap.sz = -Math.sin(R.lap.th) * near * L.NEAR.ASIDE;
+        }
         return true;
     }
     function lapCamera(hole, dt) {
-        var l = R.lap, L = C.LAP, cup = hole.cup;
+        var l = R.lap, L = C.LAP, cup = hole.cup, N = l.near ? L.NEAR : L;
         l.t += dt;
-        var a = Math.min(1, l.t / L.RISE), e = a * a * a * (a * (a * 6 - 15) + 10);
+        var a = Math.min(1, l.t / N.RISE), e = a * a * a * (a * (a * 6 - 15) + 10);
         var b = Math.min(1, l.t / L.SPIN_IN);
-        l.w = L.SPIN * b * b * (3 - 2 * b);
+        l.w = N.SPIN * b * b * (3 - 2 * b);
         l.th += l.dir * l.w * dt;
         var r = l.r0 + (l.rad - l.r0) * e;
         var x = cup.x + Math.sin(l.th) * r, z = cup.z + Math.cos(l.th) * r;
         var y = l.y0 + (l.y1 - l.y0) * e;
         var g = P.surfaceTop(hole, x, z);
-        if (g && y < g.y + L.CLEAR) y = g.y + L.CLEAR;
+        if (g && y < g.y + N.CLEAR) y = g.y + N.CLEAR;
         _lp.set(x, y, z);
-        _lt.set(cup.x, l.top + L.LOOK_UP * e, cup.z);
+        _lt.set(cup.x + l.sx * e, l.top + l.up * e, cup.z + l.sz * e);
         lapLook(hole, l, dt);
         /* And never behind something. A windmill, a castle or a cliff can
            stand on the circle, so a ray goes out from over the cup to where
            the lap wants to be — a few times a second, not every frame — and
            the camera is drawn in in front of the first thing it meets, quick
            to come in and slow to go back out, the way a boom camera does. */
-        _lf.set(cup.x, l.top + 0.6, cup.z);
+        _lf.set(cup.x, l.top + (l.near ? l.up : 0.6), cup.z);
         l.chk -= dt;
         if (l.chk <= 0) { l.chk = L.PROBE; l.want = reach(_lf, _lp); }
         l.frac += (l.want - l.frac) * Math.min(1, dt * (l.want < l.frac ? L.PULL_IN : L.PULL_OUT));

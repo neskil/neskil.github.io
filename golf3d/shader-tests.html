@@ -935,6 +935,42 @@
                 assert('the golfer\'s club never digs into the ground',
                     gLow > -0.02, 'lowest ' + gLow.toFixed(4));
                 assert('a loose pupil never leaves its eye', gEyes <= 1.0001, gEyes.toFixed(3));
+
+                /* What they get up to (golfer.js ACTS): every act holds
+                   together, and the club is the player's again the moment a
+                   swing starts, wherever it had been thrown. */
+                G3.CONFIG.GOLFER = true;
+                var gActs = Object.keys(G3.golfer.ACTS), gWorst = 0, gFew = 9, gBad = 0;
+                ['driver', 'putter'].forEach(function (id) {
+                    G3.bag.setSelected(id);
+                    gActs.forEach(function (name) {
+                        AD.mode = 'rest'; AD.want = AD.now = 0;
+                        AD.act = { name: name, t: 0, w: 1 };
+                        var seen = 0;
+                        for (var i = 0; i < 110 && AD.act; i++) {
+                            AD.act.t = i * 0.033; AD.act.w = 1;
+                            gFrame(); seen++;
+                            gWorst = Math.max(gWorst, AD.man.stretch);
+                            AD.man.bones.forEach(function (b) { if (!isFinite(b.matrix.determinant())) gBad++; });
+                            if (!isFinite(AD.sh.position.length() + AD.sh.quaternion.length())) gBad++;
+                        }
+                        gFew = Math.min(gFew, seen);
+                    });
+                });
+                assert('every one of the golfer\'s acts holds together', gFew >= 9 && !gBad && gWorst < 1.06,
+                    gActs.length + ' acts, stretched ' + gWorst.toFixed(3) + ', ' + gBad + ' broken');
+                G3.bag.setSelected('driver');
+                AD.act = null; AD.mode = 'rest'; AD.told.BAD = 0;
+                G3.bag.address.react('BAD');
+                for (var fi = 0; fi < 100; fi++) gFrame();
+                var gHands = AD.built['driver:man'].pivot, gThrown = AD.sh.position.distanceTo(gHands) * AD.root.scale.x * LONG_M;
+                G3.bag.address.swing(0, 0);
+                for (fi = 0; fi < 8; fi++) gFrame();
+                assert('a bad shot throws the club, and a swing has it back at once',
+                    gThrown > 3 && !AD.act && AD.sh.position.distanceTo(gHands) < 1e-6,
+                    gThrown.toFixed(1) + ' m away, then ' + AD.sh.position.distanceTo(gHands).toFixed(6));
+                G3.bag.address.rest();
+                G3.CONFIG.GOLFER = gWas;
                 G3.bag.setSelected(wasHeld);
                 G3.bag.setBag(G3.CONFIG.CLUBS);
 
