@@ -197,9 +197,14 @@ their own `part`. The picker then lists them all under the first (Landeryd).
 Separate entries hid them: the owner opened "Landeryds GK", found only Masters
 and thought the rest was missing.
 
+**Rebaking after a merge.** Commit the merge first, then rebake in a commit of
+its own. A bake inside the merge commit rewrites whole files, and
+`check-merges` reads that as dropped work and turns CI red.
+
 **The club's page.** A club on the picker needs an entry in `G3.CLUB_NOTES`
 (`courses.js`): one line of facts, a few sentences in our own words, and its
-website. `tests.html` fails without one. Use only what a source says, copy no
+website, as its front page and nothing after the `/`. `tests.html` fails
+without one. Use only what a source says, copy no
 text, and use no logos. Checked 2026-12-22 against the clubs' own sites
 (Tyresö, Vårdsberg, Landeryd, Falsterbo, Sönnertorp, Äppelgården), Svensk Golf
 2018-08-30 (Sveg), visitlinkoping.se (Vreta Kloster, Linköping),

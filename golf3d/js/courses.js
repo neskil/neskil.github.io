@@ -13472,7 +13472,7 @@
             text: 'A full-length nine through hilly forest and parkland by the sea north of V\u00e4stervik. Go round twice and it is a par 72. The clubhouse is from 2014.'
         },
         atvidaberg: {
-            facts: 'Club formed 1954 \u00b7 Rebuilt 2000 by Peter Nordwall', site: 'http://www.villabaro.se/golf/',
+            facts: 'Club formed 1954 \u00b7 Rebuilt 2000 by Peter Nordwall', site: 'http://www.villabaro.se/',
             text: 'A hilly park course among oaks at the Villa Baro hotel, on the shore of Bysj\u00f6n. The holes have names. The first and the tenth are called after barons, and the eleventh is Gruvan, the mine.'
         },
         omberg: {
