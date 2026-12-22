@@ -1972,7 +1972,7 @@ html.page-full body {
 /* A phone on its side has half the height: the word and the head share it. */
 @media (max-height: 500px) {
     /* To the side, clear of the cup and whoever is dancing at it. */
-    .banner { place-content: end; }
+    .banner { place-content: end; grid-template-columns: min(100%, 345px); }
     .hole-score { padding: 8px 12px; }
     .banner-term { margin: 0.1rem 0; font-size: 2.4rem; }
     .banner-stars { margin-bottom: 0.25rem; }
