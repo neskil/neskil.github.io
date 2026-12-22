@@ -2666,6 +2666,9 @@
         });
         // An island green has the pin beside the camera: a smear across the pond.
         hide(R.pin);
+        // Close-up tee blades and putting grid lines are invisible in pond mirrors.
+        hide(R.grassBlades);
+        hide(R.greenGrid);
         // Hide transient gameplay objects directly on R.scene (ball, aim,
         // address club, bag, trails, FX) while keeping every light visible so
         // the scene's light count — and compiled programs — never change.
@@ -5402,6 +5405,67 @@
         };
     }
 
+    // Static estate trees, rocks and rails share the lawn's lifetime. Their
+    // LOD pools repack on the first frame from the new tee, and quality changes
+    // drop the estate so low/high tree shapes never mix.
+    function buildHoleWalls(g, hole) {
+        var saved = estateGround && estateGround.walls;
+        if (saved) {
+            saved.group.children.forEach(function (o) { o.visible = true; });
+            R.pineLOD = saved.pineLOD;
+            R.birchLOD = saved.birchLOD;
+            R.lodCam = null;
+            if (saved.canopies.length) R.canopies.push.apply(R.canopies, saved.canopies);
+            if (saved.cullChunks.length) R.cullChunks.push.apply(R.cullChunks, saved.cullChunks);
+            if (saved.instCull.length) R.instCull.push.apply(R.instCull, saved.instCull);
+            return;
+        }
+        var share = estateGround && hole.walls.length && hole.walls.every(function (w) {
+            return !w.bend && !w.move && !w.spin && !w.swing && !w.sails && !w.orbit && !w.tower && !P.isPost(w);
+        });
+        var firstCanopy = R.canopies.length, firstCull = R.cullChunks.length, firstInst = R.instCull.length;
+        if (share) {
+            g = new THREE.Group();
+            estateGround.group.add(g);
+        }
+        var bends = [], i;
+        // Rails, trunks and rocks that stand still are gathered as they are
+        // built and left as one mesh a material (stand, standAll).
+        R.standing = {};
+        R.pinePool = [];
+        R.pineLOD = null;
+        R.birchPool = [];
+        R.birchLOD = null;
+        R.lodCam = null;
+        var jl = railJoins(hole.walls), jMap = null;
+        for (i = 0; i < jl.length; i++) {
+            if (jl[i]) {
+                if (!jMap) jMap = new Map();
+                jMap.set(hole.walls[i], jl[i]);
+            }
+        }
+        R.joins = jMap ? { get: function (w) { return jMap.get(w) || null; } } : null;
+        for (i = 0; i < hole.walls.length; i++) {
+            if (!hole.walls[i].bend) { DW.addWall(g, hole.walls[i]); continue; }
+            if (bends.indexOf(hole.walls[i].bend) < 0) {
+                bends.push(hole.walls[i].bend);
+                addBend(g, hole.walls[i].bend);
+            }
+        }
+        R.joins = null;
+        standAll(g);
+        DW.buildPineLOD(g);
+        DW.buildBirchLOD(g);
+        if (share) estateGround.walls = {
+            group: g,
+            pineLOD: R.pineLOD,
+            birchLOD: R.birchLOD,
+            canopies: R.canopies.slice(firstCanopy),
+            cullChunks: R.cullChunks.slice(firstCull),
+            instCull: R.instCull.slice(firstInst)
+        };
+    }
+
     function buildHole(hole, themeName, weatherKind, deferWarm) {
         setFold(hole);          // first: addPad reads it for the depth of a slab
         stopCelebration();
@@ -5417,7 +5481,7 @@
         if (typeof weatherKind === 'string' && W && W.KINDS && W.KINDS[weatherKind]) weatherKind = W.KINDS[weatherKind];
         var weather = weatherKind || (W ? W.now : null) || { cloud: 0.4, fog: 1.3, sun: 1, amb: 1, sunSharp: 1, cloudTop: '#ffffff', cloudBase: '#b9c6d4', grade: {} };
         // Move the ground out before disposing the old hole. At most one
-        // estate stays live. A change of club, palette or weather drops it
+        // estate stays live. A change of club, palette, quality or weather drops it
         // along with the old hole. Walls affect the open grass edges.
         var sculpted = hole.pads.some(function (p) { return p.ghost; });
         var share = shareableGround(hole);
@@ -5425,6 +5489,7 @@
         var reuse = share && estateGround && old && old.pads === hole.pads && old.water === hole.water &&
             old.fence === hole.fence && old.stakes === hole.stakes &&
             R.theme === theme && R.weather === weather &&
+            estateGround.lowQ === (R.quality === 'low') &&
             old.walls.length === hole.walls.length &&
             old.walls.every(function (w, i) { return w === hole.walls[i]; });
         if (reuse) R.holeGroup.remove(estateGround.group);
@@ -5557,7 +5622,7 @@
             var lawn = new THREE.Group();
             g.add(lawn);
             buildGround(lawn, hole, theme, sculpted);
-            estateGround = { group: lawn, shells: R.shells.slice() };
+            estateGround = { group: lawn, shells: R.shells.slice(), lowQ: R.quality === 'low' };
         } else {
             prepareEstateCache(hole, themeName, sculpted);
             buildGround(g, hole, theme, sculpted);
@@ -5590,34 +5655,7 @@
         }
         for (i = 0; i < (hole.warps || []).length; i++) DW.addMouth(g, hole, hole.warps[i], theme);
         for (i = 0; i < (hole.loops || []).length; i++) DW.addLoop(g, hole, hole.loops[i], theme);
-        var bends = [];
-        // Rails, trunks and rocks that stand still are gathered as they are
-        // built and left as one mesh a material (stand, standAll).
-        R.standing = {};
-        R.pinePool = [];
-        R.pineLOD = null;
-        R.birchPool = [];
-        R.birchLOD = null;
-        R.lodCam = null;
-        var jl = railJoins(hole.walls), jMap = null;
-        for (i = 0; i < jl.length; i++) {
-            if (jl[i]) {
-                if (!jMap) jMap = new Map();
-                jMap.set(hole.walls[i], jl[i]);
-            }
-        }
-        R.joins = jMap ? { get: function (w) { return jMap.get(w) || null; } } : null;
-        for (i = 0; i < hole.walls.length; i++) {
-            if (!hole.walls[i].bend) { DW.addWall(g, hole.walls[i]); continue; }
-            if (bends.indexOf(hole.walls[i].bend) < 0) {
-                bends.push(hole.walls[i].bend);
-                addBend(g, hole.walls[i].bend);
-            }
-        }
-        R.joins = null;
-        standAll(g);
-        DW.buildPineLOD(g);
-        DW.buildBirchLOD(g);
+        buildHoleWalls(g, hole);
         DW.addRailShade(g, hole);
         DW.addMoverShade(hole);
         DW.addWear(g, hole);
