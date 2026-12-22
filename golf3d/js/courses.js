@@ -13298,7 +13298,7 @@
         },
         ada: {
             facts: 'Opened 2003 \u00b7 Designed by Rolf Collijn', site: 'https://www.adagolf.se/',
-            text: 'The course lies in what used to be \u00c5da manor\'s game park, where wild boar, deer and mouflon sheep were kept. These days there is a fence round it to keep the boar off the greens. Water comes into play on ten of the eighteen holes.'
+            text: 'The course lies in what used to be \u00c5da manor\'s game park, where wild boar, deer and mouflon sheep were kept. These days there is a fence round it to keep the boar off it. Water comes into play on ten of the eighteen holes.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',

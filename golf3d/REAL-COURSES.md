@@ -1265,3 +1265,17 @@ shore are `trace-kit/omberg/make-trace.py`, off the 2025-06-14 photo. Laser
 - No rating was found: `handicap.js` has an estimate.
 - From these two on the bake drops trees that stand on a roof in OSM (the
   laser takes a roof for a crown).
+
+## Åda Golf & Country Club (quality 2)
+
+A valley between wooded hills outside Trosa (58.931, 17.547), par 72; the owner
+has played it four times. OSM has all of it, a metre or two east of the ground.
+Laser 20c021 (2020-02-17), photo 2025-05-31.
+
+- Built against the card (tee 57, metres): 324/330, 148/153, 344/343, 260/263, 342/341, 366/362, 434/433, 129/122, 486/488, 130/134, 331/334, 312/311, 323/324, 295/295, 486/486, 315/313, 167/167, 440/444.
+- OSM's lines start at the 61 tee or behind it, so sixteen tees were moved to
+  the 57 mat. The sand lies within about a metre of the photo after the shifts.
+- 6, 9, 11, 13 and 15 have no sand to measure: their shift is read off the
+  mown edge of the green.
+- Theme `sormland`: Östergötland's grass, with pine and spruce on the hills.
+- Not in: the houses' gardens along 3 and 4 and the wildlife fence right of 3.
