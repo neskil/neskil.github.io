@@ -6246,6 +6246,16 @@ behind the ⚙ in the corner of its own tile, not a tab or a link on the start p
 that scrolls sideways on a phone. A bar under the title is every star there
 is; *Keep playing* is pinned to the bottom.
 
+**Long course previews.** The Long game and Everything grids load a small
+WebP of each made-up Long course's opening hole. The browser can scroll the
+grid without constructing terrain. A missing file falls back to the live
+plan when the card comes into view. The course page always uses live plans.
+Run `node golf3d/tools/bake-course-cards.mjs` after editing a first hole or
+the map renderer. It uses the same scripts as the game in headless Chromium
+and draws 352 × 220 cards with phone-sized tee and flag markers. Add
+`--check` to compare bytes without writing. Use the same browser build for
+that check because canvas rendering and WebP encoding can vary.
+
 ## The forge: new tour holes made by a tool, and rated in dev mode
 
 The owner's ask (v1.210.0): a technique for making holes from Portals

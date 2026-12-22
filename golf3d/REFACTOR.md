@@ -8,8 +8,9 @@ each completed step. Keep completed rows for later sessions.
 **Next up** — Measure how long the next tee takes to become playable on
 a hardware GPU. Include the first six frames after the tee appears so a
 delay moved out of the first frame is still counted. Without a phone,
-profile the remaining long-course pictures on the Long game and Everything
-tabs. Coordinate picker edits before changing `game.js`.
+isolate the remaining long frame when the picker opens. Record the first
+paint separately from scrolling and compare software compositing costs
+with time spent in JavaScript.
 
 ## Prompt for other sessions
 
@@ -29,6 +30,11 @@ your task. Don’t start a second copy of the refactor.
 ```
 
 ## Coordination notes
+
+- **Long game and Everything grids** — `js/game.js → cardPicture` loads
+  [generated previews](#long-course-pictures) for made-up Long courses.
+  Rerun `node golf3d/tools/bake-course-cards.mjs` after changing an opening
+  hole, its theme or the map renderer. Keep live hole plans on the detail page.
 
 - **Startup** — `index.html` keeps the optional live worlds in
   `#world-scripts`. Direct links to ordinary courses can now start without
@@ -77,8 +83,8 @@ your task. Don’t start a second copy of the refactor.
   The Long game and Everything tabs draw a real course's flag on its card
   (`flag.js` → `card`), so they fetch no grounds either. Long game tab with
   the 3D draw stubbed out: 13 files and a worst frame of 4,319 ms before,
-  none and 514 ms after. The rest is the made-up long courses, still built
-  for their plans as they come into view.
+  none and 514 ms after. The made-up long courses still built their plans
+  at that point. See [the later change](#long-course-pictures).
 - **Trip to a real course** — `js/game.js` → `takeCourse`, `shapeTrip` and the
   success branch of `fetchClub`, with `#tee-trip` in `index.html` and
   `style.css`. The load is now three painted steps (fetch the ground, lay out
@@ -152,10 +158,13 @@ current architecture.
 - [x] **Dev review list.** Reuse one ratings read per draw in the new
   To review list and its badge. Check that a new score retires an old one
   on the next draw without losing its history.
-- [ ] **Long course pictures.** Measure the worst scroll frame and number
+- [x] **Long course pictures.** Measure the worst scroll frame and number
   of courses built while scrolling the Long game and Everything tabs.
   Avoid building an entire course for a card. Check that the same picture
   appears and that selecting the course still builds the playable holes.
+- [ ] **Picker latency.** Account for the remaining worst frame separately
+  from thumbnail generation. Include first paint, font readiness, flag
+  drawing, any remaining live plans, and GPU compositing.
 
 ## 2. Easier course editing
 
@@ -426,3 +435,29 @@ read them 410 times before and once after. Four synchronous redraws took
 36.6–44.7 ms before and 2.7–4.0 ms after. Both lists had 47 entries and
 offered The Gateway next. Re-rating a stale hole removed it from a fresh
 list while the earlier snapshot still showed it.
+
+### Long course pictures
+
+Against v1.472.3 with the review fix, Chromium at 390 × 844, fresh context
+per tab, local server and external requests blocked. Stopped boot at
+`warmPrograms`, hid the loader and opened the actual picker over Seaside.
+Scrolled 120 CSS pixels per animation frame plus 36 settling frames.
+One pass each. These timings exclude the game loop and idle preload.
+
+| Tab | Long courses built | Slowest Long plan call | Whole pass | Worst frame |
+| --- | ---: | ---: | ---: | ---: |
+| Long game | 11 → 0 | 358 ms → none | 6,312 → 4,439 ms | 1,502 → 1,377 ms |
+| Everything | 11 → 0 | 361 ms → none | 8,265 → 6,761 ms | 1,378 → 1,434 ms |
+
+No preview requests before opening the picker. All 11 pictures loaded on
+both tabs. The worst frame remains unexplained, and Everything still draws
+other plans (Curio Hall took 153 ms). Opening Hakone built only Hakone,
+showed six holes and started hole two in aim. Blocking Ashdown's image
+drew the original canvas on demand. Real clubs keep their flags.
+
+Inspected the phone grid, then increased the tee and flag markers for
+the 2× images and checked all 11 at half size. The final WebPs total
+130,852 bytes. `node golf3d/tools/bake-course-cards.mjs --check` reproduced
+them in the same Chromium build. Changing the opening hole requires
+regenerating its card. The first full build now falls on selecting that
+course if it has not already been built.

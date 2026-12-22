@@ -9698,6 +9698,39 @@
         return host.firstChild;
     }
 
+    function cardCanvas(o) {
+        var canvas = document.createElement('canvas');
+        canvas.className = 'cc-map';
+        if (o.real) {
+            canvas.dataset.flag = o.key;
+            return canvas;
+        }
+        canvas.dataset.course = o.key;
+        canvas.dataset.hole = '0';
+        return canvas;
+    }
+
+    // Only the grid uses baked first-hole plans. A card must not build six
+    // holes just to draw one. Its detail page still uses the live minimap.
+    function cardPicture(o) {
+        if (o.real || o.group !== 'long') return cardCanvas(o);
+        var img = document.createElement('img');
+        img.className = 'cc-map';
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.onerror = function () {
+            // A missing preview (including a newly authored course) can
+            // still draw its original plan when it reaches the viewport.
+            if (!img.isConnected) return;
+            var canvas = cardCanvas(o);
+            img.replaceWith(canvas);
+            planWhenSeen(canvas);
+        };
+        img.src = 'assets/course-cards/' + o.key + '.webp?v=' + G3.VERSION;
+        return img;
+    }
+
     /* One card of the grid: the plan of its first hole over its own sky, a
        tag in its kind's colour, its name and three pips. Pressing it opens
        its page. A real course shows its flag instead of a plan, because a
@@ -9712,11 +9745,11 @@
         el.title = o.blurb;
         el.innerHTML =
             '<span class="world-sky" style="background:linear-gradient(' + hexOf(o.th.sky[0]) + ',' + hexOf(o.th.sky[1]) + ')">' +
-            '<canvas class="cc-map" ' + (o.real ? 'data-flag="' + o.key + '"' : 'data-course="' + o.key + '" data-hole="0"') + '></canvas>' +
             '<span class="world-tag">' + o.tag + '</span>' + (o.quality ? qualityChip(o.quality) : '') + '</span>' +
             '<span class="world-text"><span class="world-name">' + o.name + '</span>' +
             '<span class="world-meta">' + (o.holes === 1 ? 'Par ' + o.par : o.holes + ' holes') +
             starPips(o.got, o.max) + '</span></span>';
+        el.querySelector('.world-sky').prepend(cardPicture(o));
         el.addEventListener('click', function () {
             menuPick = o.key;
             drawCourses();
@@ -10421,6 +10454,8 @@
     function drawPlans() {
         if (!G3.minimap) return;
         var gen = ++drawPlansGen;
+        // Discard observations of cards replaced by a tab or page change.
+        if (planEyes) planEyes.disconnect();
         planQueue.length = 0;
         requestAnimationFrame(function () {
             if (gen !== drawPlansGen) return;
