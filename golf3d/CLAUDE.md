@@ -476,7 +476,7 @@ looks like one hole on a big lawn.
   smooth follow (`STEADY: true`, `PUTT_FOLLOW: true`) on `G3.realHole(hole)`,
   wide `Chase` (`STEADY: false`, `PUTT_FOLLOW: false`) on other long-game
   courses; explicit presets (`Chase`, `Follow`, etc.) stay fixed across styles.
-  `STEADY: true` is the v1.417.0 flight camera (render.js `flightCam`: lag,
+  `STEADY: true` is the v1.417.0 flight camera (render-camera.js `flightCam`: lag,
   pull-back, lens spline, bank, brake, per club), so it is real courses' Default
   and the `Follow` preset. On real courses, though, `LONG_CAM.PLAN.ON` swaps it
   for the planned camera (`planCam`, v1.420.0), which reads the shot's path
@@ -570,7 +570,7 @@ looks like one hole on a big lawn.
   (`world.warping`, `rideWarp`), and the same goes for it — README → "The
   wormhole".
 - **The intro flyover ends *at* the live seat, not near it.** `flyover.js` is
-  handed the pose `render.js`'s `seatFor` has just worked out and makes it the
+  handed the pose `render-camera.js`'s `seatFor` has just worked out and makes it the
   last key of the path, re-read every frame; that exactness is the whole
   hand-off. The last leg to it is not flown, though: since v1.188.0 the sweep
   is an orbit cut at `plan.cut` while still travelling, and a wipe carries
