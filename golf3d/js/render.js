@@ -1450,7 +1450,7 @@
             m.dispose();
         }
         g.traverse(function (o) {
-            if (o.geometry) o.geometry.dispose();
+            if (o.geometry && !(o.geometry.userData && o.geometry.userData._cached)) o.geometry.dispose();
             if (Array.isArray(o.material)) o.material.forEach(drop);
             else drop(o.material);
         });
@@ -1897,29 +1897,28 @@
         for (i = 0; i < parts.length; i++) {
             p = parts[i]; g = p.geo;
             pos = g.attributes.position; nor = g.attributes.normal; uv = g.attributes.uv; ix = g.index;
+            var cnt = pos.count, pa = pos.array;
             if (g.attributes.fwyRim) {
                 if (!rim) rim = new Uint8Array(verts);
                 rim.set(g.attributes.fwyRim.array, at);
             }
-            var dx = p.x - sx, dy = p.y - sy, dz = p.z - sz;
-            for (k = 0; k < pos.count; k++) {
-                P3[(at + k) * 3] = pos.getX(k) + dx;
-                P3[(at + k) * 3 + 1] = pos.getY(k) + dy;
-                P3[(at + k) * 3 + 2] = pos.getZ(k) + dz;
-                if (nor) {
-                    N3[(at + k) * 3] = nor.getX(k);
-                    N3[(at + k) * 3 + 1] = nor.getY(k);
-                    N3[(at + k) * 3 + 2] = nor.getZ(k);
-                }
-                if (uv) {
-                    U2[(at + k) * 2] = uv.getX(k);
-                    U2[(at + k) * 2 + 1] = uv.getY(k);
-                }
+            var dx = p.x - sx, dy = p.y - sy, dz = p.z - sz, o3 = at * 3;
+            for (k = 0; k < cnt; k++) {
+                var k3 = k * 3;
+                P3[o3 + k3] = pa[k3] + dx;
+                P3[o3 + k3 + 1] = pa[k3 + 1] + dy;
+                P3[o3 + k3 + 2] = pa[k3 + 2] + dz;
             }
-            if (ix) for (k = 0; k < ix.count; k++) I[ia++] = ix.getX(k) + at;
-            else for (k = 0; k < pos.count; k++) I[ia++] = at + k;
-            at += pos.count;
-            g.dispose();
+            if (nor) N3.set(nor.array, o3);
+            if (uv) U2.set(uv.array, at * 2);
+            if (ix) {
+                var iarr = ix.array, ic = ix.count;
+                for (k = 0; k < ic; k++) I[ia++] = iarr[k] + at;
+            } else {
+                for (k = 0; k < cnt; k++) I[ia++] = at + k;
+            }
+            at += cnt;
+            if (!p.keep) g.dispose();
         }
         var out = new THREE.BufferGeometry();
         out.setAttribute('position', new THREE.BufferAttribute(P3, 3));
@@ -2518,8 +2517,8 @@
 
     function waterMaterial(theme, opts) {
         var alpha = opts && opts.alpha !== undefined ? opts.alpha : 1;
-        var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow);
-        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '');
+        var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow), crisp = !!(opts && opts.crisp);
+        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '');
         if (R.waterMatCache && R.waterMatCache[wKey]) return R.waterMatCache[wKey];
         var deep = DW.lin(theme.water);
         var shallow = deep.clone().lerp(DW.lin(0xffffff), 0.18);
@@ -2528,6 +2527,7 @@
         // data; mini golf water never does and compiles without it.
         if (shore) defs.SHORE = '';
         if (flow) defs.FLOW = '';
+        if (crisp) defs.CRISP = '';
         var envRT = waterEnvTarget();
         var mat = new THREE.ShaderMaterial({
             defines: defs,
@@ -3069,9 +3069,9 @@
         if (sheet) {
             // Whitewater is drawn for burns 5–10× wider: at life size its
             // fringe met in the middle and a quiet creek ran milk-white.
-            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow && !G3.realHole(hole) });
+            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow && !G3.realHole(hole), crisp: w.cut });
             if (R.waterSheetBatch && !w.ghost) {
-                var wsKey = (sheet.attributes.flow ? 'f|' : 's|') + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
+                var wsKey = (sheet.attributes.flow ? 'f|' : w.cut ? 'c|' : 's|') + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });
                 wsLot.parts.push(sheet);
             } else {
@@ -5236,6 +5236,44 @@
         return covered;
     }
 
+    function clearEstateCache() {
+        if (!R.estateCache) return;
+        R.estateCache.map.forEach(function (ent) {
+            if (ent.geo) ent.geo.dispose();
+            if (ent.wild) ent.wild.dispose();
+            if (ent.rockGeo) ent.rockGeo.dispose();
+            if (ent.skirtGeo) ent.skirtGeo.dispose();
+            if (ent.grassOn && ent.grassOn !== ent.geo) ent.grassOn.dispose();
+        });
+        R.estateCache = null;
+    }
+
+    function prepareEstateCache(hole, themeName, sculpted) {
+        var estateKey = hole.estate && !sculpted && !R.fold.on ? hole.pads : null;
+        var estateFence = R.country ? R.country.fence : null;
+        var estateReal = G3.realHole(hole);
+        var estateTraced = !!(R.surf && R.surf.traced);
+        if (estateKey && R.estateCache &&
+            R.estateCache.pads === estateKey &&
+            R.estateCache.themeName === themeName &&
+            R.estateCache.fence === estateFence &&
+            R.estateCache.real === estateReal &&
+            R.estateCache.traced === estateTraced) {
+            return;
+        }
+        clearEstateCache();
+        if (estateKey) {
+            R.estateCache = {
+                pads: estateKey,
+                themeName: themeName,
+                fence: estateFence,
+                real: estateReal,
+                traced: estateTraced,
+                map: new Map()
+            };
+        }
+    }
+
     function buildGround(g, hole, theme, sculpted) {
         var i, n0;
         // Spatially batch static terrain pads, skirts, and grass shells into
@@ -5401,6 +5439,7 @@
         R.veils = [];
         var n0;
         if (reuse) {
+            clearEstateCache();
             g.add(estateGround.group);
             // Only these layers belong to the ground. Bunker fringes and
             // other per-hole layers will be appended again below.
@@ -5412,11 +5451,13 @@
             });
             syncShellLayers();
         } else if (share) {
+            clearEstateCache();
             var lawn = new THREE.Group();
             g.add(lawn);
             buildGround(lawn, hole, theme, sculpted);
             estateGround = { group: lawn, shells: R.shells.slice() };
         } else {
+            prepareEstateCache(hole, themeName, sculpted);
             buildGround(g, hole, theme, sculpted);
         }
         DW.addBunkerShade(g, hole, theme);
@@ -5456,8 +5497,14 @@
         R.birchPool = [];
         R.birchLOD = null;
         R.lodCam = null;
-        var jl = railJoins(hole.walls);
-        R.joins = { get: function (w) { var ix = hole.walls.indexOf(w); return ix < 0 ? null : jl[ix]; } };
+        var jl = railJoins(hole.walls), jMap = null;
+        for (i = 0; i < jl.length; i++) {
+            if (jl[i]) {
+                if (!jMap) jMap = new Map();
+                jMap.set(hole.walls[i], jl[i]);
+            }
+        }
+        R.joins = jMap ? { get: function (w) { return jMap.get(w) || null; } } : null;
         for (i = 0; i < hole.walls.length; i++) {
             if (!hole.walls[i].bend) { DW.addWall(g, hole.walls[i]); continue; }
             if (bends.indexOf(hole.walls[i].bend) < 0) {

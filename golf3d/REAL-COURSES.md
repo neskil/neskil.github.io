@@ -948,8 +948,20 @@ and its tee is on the only mat the photo shows.
   ground round each pond to the height of its banks, and joins ponds that touch.
   Falsterbo, Landeryd and the others do not have it yet: turn it on, rebake and
   look at the water if a pond of theirs lies half empty.
-- Still missing: the gravel road, the stone walls and the rough patches of wild
-  growth between the holes.
+- **Ponds with a sharp edge: `photo: { cutBanks: true }`** (v1.459.0; the
+  owner: "the water … to have a bit of a sharper edge"). The bank drops steeply
+  to water half a metre down, the water is dark and solid to its line
+  (`CRISP` in `WATER_FS`), the shoreline is packed finer, and the ground under
+  it is drawn at 0.25 units, or the line comes out as saw teeth. Needs `level`.
+  Only this course has it so far.
+- **18 is built from the owner's photos**: the footbridge from the east, the
+  boulders by it and by the pond at 9 and 11, the gravel path and the decks on
+  the three cabins are `EXTRAS` and `TRACED` in `bake-scenery.mjs`. The grass
+  in one of them is burnt yellow: the owner said not to copy that. The others
+  look out from the first tee, over the pond from the ninth's fairway, and down
+  18 to the clubhouse.
+- Still missing: the stone walls, the rough patches of wild growth between the
+  holes, and the wavy mowing on 18's fairway.
 
 ## Sönnertorps GK (quality 2, traced from the photo)
 

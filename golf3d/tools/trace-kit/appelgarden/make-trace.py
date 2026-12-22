@@ -61,9 +61,10 @@ BUNKERS = [
     (13, 417, 349, 10, 6, -30), (14, 229, 435, 22, 6, 40), (14, 226, 452, 11, 5, -20), (15, 186, 392, 10, 4, 5), (16, 569, 179, 10, 5, -20),
     (17, 753, 231, 17, 5, -60), (17, 763, 261, 6, 4, -20), (18, 706, 565, 20, 7, 15),
 ]
-# 18's island: a moat all round but for the bridge on the east, and the pond north of it.
-MOAT, INNER, OUTER = (707, 550), 20, 27
-turn = [math.radians(a) for a in range(12, 349, 12)]
+# 18's island: a moat all round, over which a footbridge comes in from the
+# east (bake-scenery.mjs), and the pond north of it.
+MOAT, INNER, OUTER = (707, 550), 19, 25.5
+turn = [math.radians(a) for a in range(4, 358, 8)]
 WATER = [
     [(383, 322), (392, 318), (403, 312), (412, 309), (419, 312), (423, 320), (421, 328), (410, 327), (398, 326), (386, 325)],   # over 13's green
     [(395, 376), (402, 380), (400, 388), (393, 397), (390, 410), (384, 418), (376, 414), (373, 403), (376, 392), (383, 382)],   # the hook on 14

@@ -398,10 +398,11 @@
         for (i = 0; i < calm.length; i++) {
             c = calm[i];
             dx = x - c.x; dz = z - c.z;
-            d = Math.sqrt(dx * dx + dz * dz);
-            if (d >= c.r1) continue;
+            var q = dx * dx + dz * dz;
+            if (q >= c.r1 * c.r1) continue;
             g.level = c.level || 0;
-            if (d <= c.r0) { g.x = 0; g.z = 0; return 0; }
+            if (q <= c.r0 * c.r0) { g.x = 0; g.z = 0; return 0; }
+            d = Math.sqrt(q);
             u = (d - c.r0) / (c.r1 - c.r0);
             s = u * u * (3 - 2 * u);
             ds = 6 * u * (1 - u) / (c.r1 - c.r0);
@@ -534,7 +535,9 @@
            first asked a height, and the old index then sums humps that are
            no longer there (Båstad 1's rough stood 0.13 under its bunker). */
         if (c && c.b === b && c.n === b.length) return c.rows;
-        var rows = { step: BUMP_STEP }, i, m, x0, x1, z0, z1, ix, iz, ix0, ix1, iz0, iz1, row, cell;
+        var i, m, x0, x1, z0, z1, ix, iz, ix0, ix1, iz0, iz1, row, cell;
+        var minIx = Infinity, maxIx = -Infinity, minIz = Infinity, maxIz = -Infinity;
+        var boxes = new Int32Array(b.length * 4);
         for (i = 0; i < b.length; i++) {
             m = b[i];
             m._r2 = m.r * m.r;
@@ -552,11 +555,42 @@
             }
             ix0 = Math.floor(x0 / BUMP_STEP); ix1 = Math.floor(x1 / BUMP_STEP);
             iz0 = Math.floor(z0 / BUMP_STEP); iz1 = Math.floor(z1 / BUMP_STEP);
-            for (iz = iz0; iz <= iz1; iz++) {
-                row = rows[iz] || (rows[iz] = {});
-                for (ix = ix0; ix <= ix1; ix++) {
-                    cell = row[ix] || (row[ix] = []);
-                    cell.push(m);
+            boxes[i * 4] = ix0; boxes[i * 4 + 1] = ix1;
+            boxes[i * 4 + 2] = iz0; boxes[i * 4 + 3] = iz1;
+            if (ix0 < minIx) minIx = ix0;
+            if (ix1 > maxIx) maxIx = ix1;
+            if (iz0 < minIz) minIz = iz0;
+            if (iz1 > maxIz) maxIz = iz1;
+        }
+        var nx = maxIx - minIx + 1, nz = maxIz - minIz + 1, rows;
+        if (nx > 0 && nz > 0 && nx * nz <= 120000) {
+            var cells = new Array(nx * nz);
+            for (i = 0; i < b.length; i++) {
+                m = b[i];
+                ix0 = boxes[i * 4] - minIx; ix1 = boxes[i * 4 + 1] - minIx;
+                iz0 = boxes[i * 4 + 2] - minIz; iz1 = boxes[i * 4 + 3] - minIz;
+                for (iz = iz0; iz <= iz1; iz++) {
+                    var off = iz * nx;
+                    for (ix = ix0; ix <= ix1; ix++) {
+                        cell = cells[off + ix];
+                        if (!cell) cells[off + ix] = [m];
+                        else cell.push(m);
+                    }
+                }
+            }
+            rows = { step: BUMP_STEP, inv: 1 / BUMP_STEP, x0: minIx, z0: minIz, nx: nx, nz: nz, cells: cells };
+        } else {
+            rows = { step: BUMP_STEP };
+            for (i = 0; i < b.length; i++) {
+                m = b[i];
+                ix0 = boxes[i * 4]; ix1 = boxes[i * 4 + 1];
+                iz0 = boxes[i * 4 + 2]; iz1 = boxes[i * 4 + 3];
+                for (iz = iz0; iz <= iz1; iz++) {
+                    row = rows[iz] || (rows[iz] = {});
+                    for (ix = ix0; ix <= ix1; ix++) {
+                        cell = row[ix] || (row[ix] = []);
+                        cell.push(m);
+                    }
                 }
             }
         }
@@ -743,10 +777,20 @@
         /* A mown edge (courses.mow) — and the clamp bounds first, which are
            every place the curve can reach, so a point well clear of the line
            never pays for the trigonometry. */
-        if (x < (pad.west ? pad.west.lo : pad.x)) return false;
-        if (x > (pad.east ? pad.east.hi : pad.x + pad.w)) return false;
-        return x >= (pad.west ? mowEdge(pad.west, z) : pad.x) &&
-               x <= (pad.east ? mowEdge(pad.east, z) : pad.x + pad.w);
+        var wEdge = pad.west, eEdge = pad.east;
+        if (wEdge) {
+            if (x < wEdge.lo) return false;
+        } else if (x < pad.x) {
+            return false;
+        }
+        if (eEdge) {
+            if (x > eEdge.hi) return false;
+        } else if (x > pad.x + pad.w) {
+            return false;
+        }
+        if (wEdge && !(wEdge.lo <= wEdge.hi && x >= wEdge.hi) && x < mowEdge(wEdge, z)) return false;
+        if (eEdge && !(eEdge.lo <= eEdge.hi && x <= eEdge.lo) && x > mowEdge(eEdge, z)) return false;
+        return true;
     }
 
     /* A rounded corner (courses.roundCorners): `pad.round` names a radius
@@ -817,11 +861,20 @@
         return Math.sqrt(1 - d * d);
     }
 
+    // Two-slot pure lookup cache: adjacent fairway and rough pads share the
+    // exact same edge object, and minimap scanlines hold z constant across a row.
+    var _me0 = null, _mz0 = NaN, _mx0 = 0;
+    var _me1 = null, _mz1 = NaN, _mx1 = 0;
     function mowEdge(e, z) {
+        if (e === _me0 && z === _mz0) return _mx0;
+        if (e === _me1 && z === _mz1) return _mx1;
         var r = e.r, w = e.s < 0 ? r.w : r.e, n = 0, i, x;
         for (i = 0; i < w.length; i++) n += w[i][1] * Math.sin(w[i][0] * z + w[i][2]);
         x = knot(r.c, z) + e.s * cap(z - r.z0, r.t0) * cap(r.z1 - z, r.t1) * (knot(r.h, z) + n);
-        return x < e.lo ? e.lo : x > e.hi ? e.hi : x;
+        x = x < e.lo ? e.lo : x > e.hi ? e.hi : x;
+        _me1 = _me0; _mz1 = _mz0; _mx1 = _mx0;
+        _me0 = e; _mz0 = z; _mx0 = x;
+        return x;
     }
 
     /* ── the road ──
@@ -1044,8 +1097,68 @@
 
     var EMPTY_CELL = [];
     function estateCell(rows, x, z) {
+        if (rows.cells) {
+            var ix = Math.floor(x * rows.inv) - rows.x0;
+            if (ix < 0 || ix >= rows.nx) return EMPTY_CELL;
+            var iz = Math.floor(z * rows.inv) - rows.z0;
+            if (iz < 0 || iz >= rows.nz) return EMPTY_CELL;
+            return rows.cells[iz * rows.nx + ix] || EMPTY_CELL;
+        }
         var row = rows[Math.floor(z / rows.step)];
         return (row && row[Math.floor(x / rows.step)]) || EMPTY_CELL;
+    }
+
+    function buildFlatGrid(step, items, boxes, count, minIx, maxIx, minIz, maxIz) {
+        var nx = maxIx - minIx + 1, nz = maxIz - minIz + 1, i, ix, iz, ix0, ix1, iz0, iz1, cell, row;
+        if (count > 0 && nx > 0 && nz > 0 && nx * nz <= 120000) {
+            var cells = new Array(nx * nz);
+            for (i = 0; i < count; i++) {
+                var item = items[i];
+                ix0 = boxes[i * 4] - minIx; ix1 = boxes[i * 4 + 1] - minIx;
+                iz0 = boxes[i * 4 + 2] - minIz; iz1 = boxes[i * 4 + 3] - minIz;
+                for (iz = iz0; iz <= iz1; iz++) {
+                    var off = iz * nx;
+                    for (ix = ix0; ix <= ix1; ix++) {
+                        cell = cells[off + ix];
+                        if (!cell) cells[off + ix] = [item];
+                        else cell.push(item);
+                    }
+                }
+            }
+            return { step: step, inv: 1 / step, x0: minIx, z0: minIz, nx: nx, nz: nz, cells: cells };
+        }
+        var rows = { step: step };
+        for (i = 0; i < count; i++) {
+            var it = items[i];
+            ix0 = boxes[i * 4]; ix1 = boxes[i * 4 + 1];
+            iz0 = boxes[i * 4 + 2]; iz1 = boxes[i * 4 + 3];
+            for (iz = iz0; iz <= iz1; iz++) {
+                row = rows[iz] || (rows[iz] = {});
+                for (ix = ix0; ix <= ix1; ix++) {
+                    cell = row[ix] || (row[ix] = []);
+                    cell.push(it);
+                }
+            }
+        }
+        return rows;
+    }
+
+    function makeGrid(items, step, margin) {
+        if (!items || !items.length) return { step: step, inv: 1 / step, x0: 0, z0: 0, nx: 0, nz: 0, cells: EMPTY_CELL };
+        var inv = 1 / step, m = margin || 0, boxes = new Int32Array(items.length * 4);
+        var minIx = Infinity, maxIx = -Infinity, minIz = Infinity, maxIz = -Infinity, i, p, ix0, ix1, iz0, iz1;
+        for (i = 0; i < items.length; i++) {
+            p = items[i];
+            ix0 = Math.floor((p.x - m) * inv); ix1 = Math.floor((p.x + p.w + m) * inv);
+            iz0 = Math.floor((p.z - m) * inv); iz1 = Math.floor((p.z + p.d + m) * inv);
+            boxes[i * 4] = ix0; boxes[i * 4 + 1] = ix1;
+            boxes[i * 4 + 2] = iz0; boxes[i * 4 + 3] = iz1;
+            if (ix0 < minIx) minIx = ix0;
+            if (ix1 > maxIx) maxIx = ix1;
+            if (iz0 < minIz) minIz = iz0;
+            if (iz1 > maxIz) maxIz = iz1;
+        }
+        return buildFlatGrid(step, items, boxes, items.length, minIx, maxIx, minIz, maxIz);
     }
 
     var _padCaches = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
@@ -1060,6 +1173,28 @@
         G._maxH = hi;
         G._minH = lo;
     }
+    function fieldTermMax(ft, bx0, bx1, bz0, bz1) {
+        if (ft.grid) {
+            gridBounds(ft.grid);
+            var fa = ft.a === undefined ? 1 : ft.a;
+            return Math.max(0, fa * ft.grid._maxH, fa * ft.grid._minH);
+        }
+        if (ft.wave) return Math.abs(ft.a);
+        if (ft.ripple) return (ft.fall || 0) >= 0 ? Math.abs(ft.a) : Infinity;
+        if (ft.gauss || ft.lemniscate) return Math.max(0, ft.a);
+        if (ft.rose || ft.spiral) return Math.abs(ft.a);
+        if (ft.terrace) return Math.max(0, -ft.a);
+        if (ft.edge) return Math.max(0, (ft.a || 0) + Math.abs(ft.b || 0));
+        if (ft.saddle) {
+            var v = ft.a / (ft.s * ft.s);
+            var dx0 = bx0 - ft.saddle[0], dx1 = bx1 - ft.saddle[0];
+            var dz0 = bz0 - ft.saddle[1], dz1 = bz1 - ft.saddle[1];
+            var maxDx2 = Math.max(dx0 * dx0, dx1 * dx1);
+            var maxDz2 = Math.max(dz0 * dz0, dz1 * dz1);
+            return Math.max(0, v > 0 ? v * maxDx2 : -v * maxDz2);
+        }
+        return Infinity;
+    }
     function padCache(hole) {
         var pads = hole.pads || EMPTY_CELL, waters = hole.water || EMPTY_CELL;
         var hasWet = !!hole.wetGrid;
@@ -1067,24 +1202,25 @@
         if (c && c.nPads === pads.length && c.nWater === waters.length && c.hasWet === hasWet) return c;
         var i, k, p, padRows = hole.padRows || null;
         var maxPadY = -Infinity, maxWaterY = -Infinity;
-        var STEP = 8, ix, iz, ix0, ix1, iz0, iz1, row, cell;
+        var STEP = 8, inv = 1 / STEP, ix0, ix1, iz0, iz1;
 
         if (!padRows && pads.length > 12) {
-            padRows = { step: STEP };
+            var pBoxes = new Int32Array(pads.length * 4);
+            var pMinIx = Infinity, pMaxIx = -Infinity, pMinIz = Infinity, pMaxIz = -Infinity;
             for (i = 0; i < pads.length; i++) {
                 p = pads[i];
                 var px0 = p.west ? Math.min(p.x, p.west.lo) : p.x;
                 var px1 = p.east ? Math.max(p.x + p.w, p.east.hi) : p.x + p.w;
-                ix0 = Math.floor(px0 / STEP); ix1 = Math.floor(px1 / STEP);
-                iz0 = Math.floor(p.z / STEP); iz1 = Math.floor((p.z + p.d) / STEP);
-                for (iz = iz0; iz <= iz1; iz++) {
-                    row = padRows[iz] || (padRows[iz] = {});
-                    for (ix = ix0; ix <= ix1; ix++) {
-                        cell = row[ix] || (row[ix] = []);
-                        cell.push(p);
-                    }
-                }
+                ix0 = Math.floor(px0 * inv); ix1 = Math.floor(px1 * inv);
+                iz0 = Math.floor(p.z * inv); iz1 = Math.floor((p.z + p.d) * inv);
+                pBoxes[i * 4] = ix0; pBoxes[i * 4 + 1] = ix1;
+                pBoxes[i * 4 + 2] = iz0; pBoxes[i * 4 + 3] = iz1;
+                if (ix0 < pMinIx) pMinIx = ix0;
+                if (ix1 > pMaxIx) pMaxIx = ix1;
+                if (iz0 < pMinIz) pMinIz = iz0;
+                if (iz1 > pMaxIz) pMaxIz = iz1;
             }
+            padRows = buildFlatGrid(STEP, pads, pBoxes, pads.length, pMinIx, pMaxIx, pMinIz, pMaxIz);
         }
         for (i = 0; i < pads.length; i++) {
             p = pads[i];
@@ -1100,26 +1236,41 @@
                 for (k = 0; k < p.bumps.length; k++) if (p.bumps[k].a > 0) py += p.bumps[k].a;
             }
             if (p.field) {
+                var fMax = 0;
                 for (k = 0; k < p.field.length; k++) {
-                    var ft = p.field[k];
-                    if (ft.grid) {
-                        gridBounds(ft.grid);
-                        var fa = ft.a === undefined ? 1 : ft.a;
-                        py += Math.max(0, fa * ft.grid._maxH, fa * ft.grid._minH);
-                    } else {
-                        py = Infinity;
-                        break;
+                    var fm = fieldTermMax(p.field[k], bx0, bx1, p.z, p.z + p.d);
+                    if (!isFinite(fm)) { fMax = Infinity; break; }
+                    fMax += fm;
+                }
+                if (p.calm && isFinite(fMax)) {
+                    for (k = 0; k < p.calm.length; k++) {
+                        if (p.calm[k].level && p.calm[k].level > fMax) fMax = p.calm[k].level;
                     }
                 }
+                py += fMax;
             }
             if (py > maxPadY) maxPadY = py;
         }
         if (isFinite(maxPadY)) maxPadY += 0.25;
-        if (hasWet) maxWaterY = Infinity;
-        else for (i = 0; i < waters.length; i++) {
-            if (waters[i].y > maxWaterY) maxWaterY = waters[i].y;
+        var wx0 = Infinity, wx1 = -Infinity, wz0 = Infinity, wz1 = -Infinity, waterRows = null;
+        for (i = 0; i < waters.length; i++) {
+            var wt = waters[i];
+            if (wt.y > maxWaterY) maxWaterY = wt.y;
+            if (wt.x < wx0) wx0 = wt.x;
+            if (wt.x + wt.w > wx1) wx1 = wt.x + wt.w;
+            if (wt.z < wz0) wz0 = wt.z;
+            if (wt.z + wt.d > wz1) wz1 = wt.z + wt.d;
         }
-        c = { nPads: pads.length, nWater: waters.length, hasWet: hasWet, padRows: padRows, maxPadY: maxPadY, maxWaterY: maxWaterY };
+        if (waters.length > 8) waterRows = makeGrid(waters, 8, 0);
+        if (hasWet) {
+            gridBounds(hole.wetGrid);
+            if (hole.wetGrid._maxH + WET_Y > maxWaterY) maxWaterY = hole.wetGrid._maxH + WET_Y;
+        }
+        c = {
+            nPads: pads.length, nWater: waters.length, hasWet: hasWet,
+            padRows: padRows, maxPadY: maxPadY, maxWaterY: maxWaterY,
+            wx0: wx0, wx1: wx1, wz0: wz0, wz1: wz1, waterRows: waterRows
+        };
         if (_padCaches) _padCaches.set(hole, c);
         return c;
     }
@@ -1130,9 +1281,11 @@
         if (c && c.nWalls === walls.length) return c;
         var i, w, wallRows = hole.treeRows || null, dynWalls = [], real = G3.realHole(hole);
         var maxWallTop = -Infinity, hasSweep = false, hasOrbit = false, unseated = false;
-        var STEP = 8, ix, iz, ix0, ix1, iz0, iz1, row, cell;
+        var STEP = 8, inv = 1 / STEP, ix0, ix1, iz0, iz1;
         var buildWallRows = !wallRows && walls.length > 20;
-        if (buildWallRows) wallRows = { step: STEP };
+        var statWalls = buildWallRows ? [] : null;
+        var wBoxes = buildWallRows ? new Int32Array(walls.length * 4) : null;
+        var wMinIx = Infinity, wMaxIx = -Infinity, wMinIz = Infinity, wMaxIz = -Infinity;
         for (i = 0; i < walls.length; i++) {
             w = walls[i];
             if (w.seat && w.base === undefined) unseated = true;
@@ -1150,17 +1303,19 @@
                 var reach = (w.w + w.d) / 2 + 0.5;
                 if (real && w._foliage) reach = Math.max(reach, w._foliage.radius);
                 var wcx = w.x + w.w / 2, wcz = w.z + w.d / 2;
-                ix0 = Math.floor((wcx - reach) / STEP); ix1 = Math.floor((wcx + reach) / STEP);
-                iz0 = Math.floor((wcz - reach) / STEP); iz1 = Math.floor((wcz + reach) / STEP);
-                for (iz = iz0; iz <= iz1; iz++) {
-                    row = wallRows[iz] || (wallRows[iz] = {});
-                    for (ix = ix0; ix <= ix1; ix++) {
-                        cell = row[ix] || (row[ix] = []);
-                        cell.push(w);
-                    }
-                }
+                ix0 = Math.floor((wcx - reach) * inv); ix1 = Math.floor((wcx + reach) * inv);
+                iz0 = Math.floor((wcz - reach) * inv); iz1 = Math.floor((wcz + reach) * inv);
+                var si = statWalls.length;
+                statWalls.push(w);
+                wBoxes[si * 4] = ix0; wBoxes[si * 4 + 1] = ix1;
+                wBoxes[si * 4 + 2] = iz0; wBoxes[si * 4 + 3] = iz1;
+                if (ix0 < wMinIx) wMinIx = ix0;
+                if (ix1 > wMaxIx) wMaxIx = ix1;
+                if (iz0 < wMinIz) wMinIz = iz0;
+                if (iz1 > wMaxIz) wMaxIz = iz1;
             }
         }
+        if (buildWallRows) wallRows = buildFlatGrid(STEP, statWalls, wBoxes, statWalls.length, wMinIx, wMaxIx, wMinIz, wMaxIz);
         if (unseated) maxWallTop = Infinity;
         c = {
             nWalls: walls.length, wallRows: wallRows, dynWalls: dynWalls, real: real,
@@ -1194,6 +1349,19 @@
             return hc.dynWalls.length ? c0.concat(hc.dynWalls) : c0;
         }
         var out = hc.dynWalls.length ? hc.dynWalls.slice() : [], ix, iz, row, cell, k;
+        if (rows.cells) {
+            var ax0 = Math.max(0, ix0 - rows.x0), ax1 = Math.min(rows.nx - 1, ix1 - rows.x0);
+            var az0 = Math.max(0, iz0 - rows.z0), az1 = Math.min(rows.nz - 1, iz1 - rows.z0);
+            for (iz = az0; iz <= az1; iz++) {
+                var off = iz * rows.nx;
+                for (ix = ax0; ix <= ax1; ix++) {
+                    cell = rows.cells[off + ix];
+                    if (!cell) continue;
+                    for (k = 0; k < cell.length; k++) out.push(cell[k]);
+                }
+            }
+            return out;
+        }
         for (iz = iz0; iz <= iz1; iz++) {
             row = rows[iz];
             if (!row) continue;
@@ -1820,9 +1988,19 @@
 
     function waterAt(hole, x, z) {
         var w = hole.water, i;
-        if (w) {
-            for (i = 0; i < w.length; i++) {
-                if (x >= w[i].x && x <= w[i].x + w[i].w && z >= w[i].z && z <= w[i].z + w[i].d) return w[i];
+        if (w && w.length) {
+            if (w.length > 4) {
+                var hc = padCache(hole);
+                if (x >= hc.wx0 && x <= hc.wx1 && z >= hc.wz0 && z <= hc.wz1) {
+                    var list = hc.waterRows ? estateCell(hc.waterRows, x, z) : w;
+                    for (i = 0; i < list.length; i++) {
+                        if (x >= list[i].x && x <= list[i].x + list[i].w && z >= list[i].z && z <= list[i].z + list[i].d) return list[i];
+                    }
+                }
+            } else {
+                for (i = 0; i < w.length; i++) {
+                    if (x >= w[i].x && x <= w[i].x + w[i].w && z >= w[i].z && z <= w[i].z + w[i].d) return w[i];
+                }
             }
         }
         return hole.wetGrid ? wetCell(hole.wetGrid, x, z) : null;
@@ -2950,9 +3128,11 @@
        those holes are built on. A substep moves the ball at most half its
        radius (advance), so a point test cannot step through it. */
     function pinContact(world, events) {
-        var b = world.ball, hole = world.hole, cup = hole.cup, P = C.PIN;
-        var S = G3.sizes(hole), R = S.ballR, reach = R + S.pinReach;
+        var b = world.ball, hole = world.hole, cup = hole.cup;
         var dx = b.x - cup.x, dz = b.z - cup.z;
+        // Cheap reject before reading size getters: ball + pin radius is well under 1 unit.
+        if (dx > 1 || dx < -1 || dz > 1 || dz < -1) return false;
+        var P = C.PIN, S = G3.sizes(hole), R = S.ballR, reach = R + S.pinReach;
         if (dx > reach || dx < -reach || dz > reach || dz < -reach) return false;
         var top = G3.longHole(hole) ? S.pinTop : -R;
         if (b.y < cup.y - G3.cupDepth(hole) || b.y > cup.y + top + R) return false;
@@ -2997,13 +3177,14 @@
 
     function cupContact(world, events, dt) {
         var b = world.ball, hole = world.hole, cup = hole.cup;
-        var R = G3.ballR(hole), H = G3.holeR(hole);
         var dx = b.x - cup.x, dz = b.z - cup.z;
-        var d = Math.sqrt(dx * dx + dz * dz);
+        var R = G3.ballR(hole), H = G3.holeR(hole), hr = H + R;
+        var d2 = dx * dx + dz * dz;
         // Out of reach of the rim: nothing about the cup applies, whatever
         // height the ball is at. (Testing the height here instead would hand
         // the shaft to every ball on a level below the green.)
-        if (d > H + R) { world.overCup = false; world.whirl = null; world.cupAge = 0; return false; }
+        if (d2 > hr * hr) { world.overCup = false; world.whirl = null; world.cupAge = 0; return false; }
+        var d = Math.sqrt(d2);
         var w = whirlOf(world, R);
         // On the grass beside the hole, the grass is all that holds it up.
         if (world.grounded) return false;
@@ -3762,7 +3943,8 @@
            it is jammed against something; without that backstop a ball wedged
            against a rail on a bank would run out the shot clock. */
         // In the cup it is at rest when cupContact says so.
-        var slow = !(world.overCup && b.y < hole.cup.y) && speedOf(b) < (G3.sizes(hole).stop);
+        var stopSp = (hole && hole.estate && hole.estate.real) ? C.REAL_STOP_SPEED : C.STOP_SPEED;
+        var slow = !(world.overCup && b.y < hole.cup.y) && speedOf(b) < stopSp;
         if (!slow) {
             world.slowFor = 0;
         } else {
@@ -4221,7 +4403,8 @@
         springKick: springKick,
         holePadsAt: holePadsAt,
         holeWallsAt: holeWallsAt,
-        holeWallsNear: holeWallsNear
+        holeWallsNear: holeWallsNear,
+        makeGrid: makeGrid
     };
 
 })(window.G3);

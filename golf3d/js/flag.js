@@ -126,7 +126,10 @@
             var d = Object.getOwnPropertyDescriptor(courses[i], 'holes');
             if (d && d.value && d.value.indexOf(hole) >= 0) return courses[i].id;
         }
-        if (G3.RANGE_COURSE && G3.RANGE_COURSE.holes.indexOf(hole) >= 0) return 'range';
+        if (G3.RANGE_COURSE) {
+            var rd = Object.getOwnPropertyDescriptor(G3.RANGE_COURSE, 'holes');
+            if (rd && rd.value && rd.value.indexOf(hole) >= 0) return 'range';
+        }
     }
 
     function worldName(id) {
