@@ -2019,13 +2019,38 @@
             lot = batch[key];
             if (!lot.parts.length) continue;
             geo = mergePlacedGeos(lot.parts, 0, 0, 0);
+            var bare = bareFirst(geo, lot.parts);
             mesh = new THREE.Mesh(geo, lot.mat);
             mesh.receiveShadow = true;
             mesh.castShadow = !!lot.castShadow;
             mesh.frustumCulled = true;
             mesh.renderOrder = DRAW_LATE.ground;
             group.add(mesh);
+            if (bare < geo.index.count) {
+                var gs = geo.boundingSphere;
+                R.grounds.push({ mesh: mesh, x: gs.center.x, z: gs.center.z, r: gs.radius, bare: bare });
+            }
         }
+    }
+
+    /* Puts the triangles no grass covers first in the index and says how many
+       indices they take, so ground under a lawn that is a solid mat from here
+       (render-trees.js, solidFrom) is left out by drawing only those. */
+    var COVERED = 0.1;
+    function bareFirst(geo, parts) {
+        var I = geo.index.array, out = new I.constructor(I.length), n = 0, end = I.length, i, k, at = 0, ia = 0;
+        for (i = 0; i < parts.length; i++) {
+            var p = parts[i], own = p.geo, ic = own.index ? own.index.count : own.attributes.position.count;
+            var gr = p.lawn ? own.userData.growth : null, all = gr === true;
+            for (k = ia; k < ia + ic; k += 3) {
+                if (all || (gr && gr[I[k] - at] >= COVERED && gr[I[k + 1] - at] >= COVERED && gr[I[k + 2] - at] >= COVERED)) {
+                    out[--end] = I[k + 2]; out[--end] = I[k + 1]; out[--end] = I[k];
+                } else { out[n++] = I[k]; out[n++] = I[k + 1]; out[n++] = I[k + 2]; }
+            }
+            ia += ic; at += own.attributes.position.count;
+        }
+        I.set(out);
+        return n;
     }
 
     function flushShellBatch(group) {
@@ -5724,6 +5749,7 @@
         R.warpCam = null;
         R.waterHidden = false;
         R.shells = [];
+        R.grounds = [];
         R.grassBlades = null;
         R.bladeState = null;
         R.bladeZone.value.set(0, 0, 0, 0);
@@ -5825,6 +5851,7 @@
             // Only these layers belong to the ground. Bunker fringes and
             // other per-hole layers will be appended again below.
             R.shells = estateGround.shells.slice();
+            R.grounds = estateGround.grounds;
             R.shells.forEach(function (sh) {
                 sh.mesh.position.x = sh.x;
                 sh.mesh.position.z = sh.z;
@@ -5836,7 +5863,7 @@
             var lawn = new THREE.Group();
             g.add(lawn);
             buildGround(lawn, hole, theme, sculpted);
-            estateGround = { group: lawn, shells: R.shells.slice(), lowQ: R.quality === 'low' };
+            estateGround = { group: lawn, shells: R.shells.slice(), grounds: R.grounds, lowQ: R.quality === 'low' };
         } else {
             prepareEstateCache(hole, themeName, sculpted);
             buildGround(g, hole, theme, sculpted);

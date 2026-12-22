@@ -1848,7 +1848,7 @@
 
     function updateLOD(camPos, force, noFrust, ballPos) {
         if (!camPos) return;
-        var cx = camPos.x, cz = camPos.z;
+        var cx = camPos.x, cy = camPos.y, cz = camPos.z;
         var want = DW.shellCountFor();
         var prof = lodProfile();
         var over = prof.over;
@@ -1937,6 +1937,22 @@
                 var sd = Math.hypot(s.x - cx, s.z - cz) - (s.r || 0);
                 s.mesh.visible = sd < sNear ? true : (s.layer === top);
             }
+        }
+
+        /* …and the ground under a mat that solid is not drawn at all, bar what
+           grows nothing. From overhead it was also what shimmered: the grass
+           stands a few thousandths of a unit over it, less than the depth
+           buffer can tell apart up there, and the two came through each other
+           as pale flakes (the owner's iPad, 2026-12-22). Where a sharper
+           screen still sees between the blades from the map, the ground is
+           pushed back instead (`polygonOffset`). */
+        var gr = R.grounds || [], map = (R.lift || 0) > 0.3, solid = solidFrom(cam);
+        if (map && solid < 1e5 && cy - R.ball.position.y > solid / 1.5) solid = -1e6;
+        var back = map && solid > 0;
+        for (i = 0; i < gr.length; i++) {
+            var gd = gr[i], gm = gd.mesh.material;
+            gd.mesh.geometry.setDrawRange(0, Math.hypot(gd.x - cx, gd.z - cz) - gd.r > solid ? gd.bare : Infinity);
+            if (gm.polygonOffset !== back) { gm.polygonOffset = back; gm.polygonOffsetFactor = 1; gm.polygonOffsetUnits = 12; }
         }
 
         // 4. Spatial chunk frustum culling (estate decor).
