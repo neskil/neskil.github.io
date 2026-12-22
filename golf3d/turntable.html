@@ -250,7 +250,7 @@
                     mode: 'follow', view: 0, lock: false, kick: 0, speedPull: 0,
                     yaw: Math.atan2(aimAt.x - hole.tee.x, aimAt.z - hole.tee.z)
                 });
-                R.frame(1 / 60, world, null);
+                R.frame(1 / 60, world, null, true);
             } else {
                 /* Air the way the game's own map has it (render.js →
                    atmosphere): a camera this far off the ground looks through
@@ -258,7 +258,7 @@
                    of white rectangles is not a picture of the hole. */
                 // One frame of the game's own first: that is what bakes the
                 // surroundings the water mirrors and gives it the hole's wind.
-                if (R.state.waterEnvDirty) R.frame(1 / 60, world, null);
+                if (R.state.waterEnvDirty) R.frame(1 / 60, world, null, true);
                 var at = place(hole, view), fog = R.state.scene.fog;
                 if (R.state.skyMesh) {
                     R.state.skyMesh.position.copy(R.state.camera.position);

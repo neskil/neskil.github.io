@@ -8552,9 +8552,12 @@ that adds the four things that cost real fill rate:
   ponds the ray is followed to a ring 45 units out before the lookup
   (`envAt`), so the far bank stands upside down under itself; the waves are
   held to a fifth in light air and grow with the wind; and the mirror term is
-  stronger than Fresnel's. Burns keep their own look. It costs a few sums a
-  pixel and no second render. The turntable used to skip the bake for `eye`
-  views and showed ponds with no reflection at all.
+  stronger than Fresnel's. Burns keep their own look. On a shared estate,
+  `stepWaterEnv` lets the new tee draw first with sky in the water. Each
+  of the next six frames draws one cube face with trees selected from
+  that view. Only the finished reflection fades in. A new hole cancels any
+  unfinished capture. First builds and the turntable's still frames capture
+  all six faces at once.
 - **An honest alpha.** A pond's surface goes opaque at a grazing angle and
   clear looking down. Fresnel already knows that ratio, so the pretty path
   spends it instead of sitting at one hardcoded 0.86, and foam — which is air —

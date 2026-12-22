@@ -2844,6 +2844,34 @@
                 assert('Sveg 2 opens with the ball centred even after a turn on the first green',
                     wasTurning && !R.state.turning && Math.abs(teeBall.x) < 0.001, 'x = ' + teeBall.x);
 
+                // No face on the first tee frame, one per frame thereafter.
+                // Never sample a cube containing faces from two holes.
+                var cube = R.state.waterCubeCam, target = R.state.waterEnvRT;
+                var origin = R.state.waterEnvAt, drawScene = renderer.render, faces = [];
+                var clean = R.state.waterEnvDirty && R.state.waterCapture && R.state.waterCapture.face === 0;
+                renderer.render = function (scene, cam) {
+                    var face = cube.children.indexOf(cam);
+                    if (face >= 0) {
+                        faces.push(face);
+                        clean = clean && renderer.getRenderTarget() === target && renderer.getActiveCubeFace() === face &&
+                            target.texture.generateMipmaps === (face === 5) && !R.state.pin.visible;
+                    }
+                    return drawScene.apply(this, arguments);
+                };
+                try {
+                    for (var fi2 = 0; fi2 < 8; fi2++) {
+                        R.frame(0.05, nextTee, null);
+                        clean = clean && faces.length === Math.min(fi2 + 1, 6) && target.texture.generateMipmaps &&
+                            renderer.getRenderTarget() !== target && (fi2 >= 5 || ditch.material.uniforms.envMix.value === 0);
+                    }
+                } finally {
+                    renderer.render = drawScene;
+                }
+                assert('Sveg 2 captures each reflection face once and reveals only the completed cube',
+                    clean && faces.join() === '0,1,2,3,4,5' && !R.state.waterEnvDirty &&
+                    ditch.material.uniforms.envAt.value === origin && ditch.material.uniforms.envMix.value === 1,
+                    'faces ' + faces.join());
+
                 R.startReplay(sh1, nextTee.ball);
                 R.cutReplay(sh1, cup2);
                 R.celebrate(cup2.x, R.state.cupTop, cup2.z, 'cele-classic');
