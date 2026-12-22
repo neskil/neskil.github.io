@@ -1794,6 +1794,11 @@ html.page-full body {
     background: linear-gradient(to top, rgba(18, 20, 14, 0.8), rgba(18, 20, 14, 0.55) 28%, rgba(18, 20, 14, 0) 46%);
 }
 
+/* A picture wider than it is tall has less room under them. */
+@media (min-aspect-ratio: 1 / 1) {
+    .banner.cheer, .banner.ace.cheer { padding-bottom: max(4vh, 1.2rem); }
+}
+
 .banner.ace {
     border: 2px solid var(--gold);
     box-shadow: none;

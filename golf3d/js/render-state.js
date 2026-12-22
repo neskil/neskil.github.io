@@ -24,6 +24,7 @@
         cupR: G3.CONFIG.HOLE_R, cupD: G3.CONFIG.CUP_DEPTH,   // buildHole: G3.holeR / G3.cupDepth
         nest: { value: new THREE.Vector4(0, 0, 0, 0) },      // the turf's nest round the ball (nestBall)
         sight: { value: new THREE.Vector4(0, 0, 0, 0) },     // the see-through line from the eye to the ball (sightBall)
+        bladeZone: { value: new THREE.Vector4(0, 0, 0, 0) }, // Home Turf 3D grass blade patch (cx, cz, innerR, outerR)
         cupHole: { value: new THREE.Vector4(0, 0, 0, 0) },   // the cup's mouth, kept open in the turf and the ground (openCup)
         // Baked laser canopy cover driving tallhed forest-floor shading (setCanopy).
         canopyMap: { value: (function () { var t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })() },
@@ -41,6 +42,8 @@
         pin: null, flagSwivel: null, flagRest: null, pinShake: 0,
         movers: [],            // { mesh, wall } — updated from physics each frame
         shells: [],            // { mesh, x, z, k, phase } — the grass, leaned by the wind
+        grassBlades: null,     // Home Turf instanced 3D curved grass blades mesh
+        bladeState: null,      // backing buffers & repack state for grassBlades
         waterMats: [],         // water shaders whose clock and wind we advance
         sky: null,             // the sky shader's material, for the same reason
         sun: null,             // the directional light, and where it is pointing

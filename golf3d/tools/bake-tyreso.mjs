@@ -14,7 +14,7 @@
 //     eased, outer 20 units faded smoothly to 0 to meet the surround.
 //   - canopy:   2-unit canopy-cover grid (base64 Uint8) for woodland ground tint.
 //   - fairways: smooth overlapping discs [[cx, cz, r], ...] filling the 18
-//               fairway outlines of traces/tyreso.json, a fourth number where a collar is oval.
+//               fairway outlines of traces/tyreso.json.
 //   - bunkers:  [[holeIdx, cx, cz, rx, rz], ...] the 28 traced bunkers.
 //   - trees:    packed [x, z, h, species(0=pine,1=birch,2=spruce)] from the
 //               real 2-tile scan, true height (no EXAG), clear of pads/lanes.
@@ -24,6 +24,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
+import { rounded, fillDiscs } from './fairway-discs.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
@@ -174,60 +175,8 @@ const GAME_BUNKERS = SURVEY_BUNKERS.map(b => {
     return [b[0], r2(x), r2(z), r2(b[3] / LONG_M), r2(b[4] / LONG_M)];
 });
 
-// The mown outlines, rounded off, and filled with discs: the fairway's paint
-// and its physics. Each disc is the biggest that fits where it stands, and the
-// next is always the one that covers most of what is still bare, so a waist,
-// a bulge or a hooked end keeps its shape on a few discs.
-function rounded(poly) {
-    let p = poly;
-    for (let pass = 0; pass < 2; pass++) {
-        p = p.flatMap((a, i) => {
-            const b = p[(i + 1) % p.length];
-            return [[a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]];
-        });
-    }
-    return p;
-}
-function fillDiscs(poly) {
-    const CELL = 0.16, MIN = 0.5, DONE = 0.985, GROW = 0.14;   // a hand's width over the line fills the notches
-    const inside = (x, z) => {
-        let c = false;
-        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-            const [ax, az] = poly[i], [bx, bz] = poly[j];
-            if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c;
-        }
-        return c;
-    };
-    const xs = poly.map(p => p[0]), zs = poly.map(p => p[1]), cells = [];
-    for (let z = Math.min(...zs); z <= Math.max(...zs); z += CELL) {
-        for (let x = Math.min(...xs); x <= Math.max(...xs); x += CELL) {
-            if (!inside(x, z)) continue;
-            let r = Infinity;
-            for (let i = 0; i < poly.length; i++) r = Math.min(r, distToSeg(x, z, ...poly[i], ...poly[(i + 1) % poly.length]));
-            cells.push({ x, z, r: r + GROW, bare: true });
-        }
-    }
-    const spots = cells.filter((c, i) => c.r >= MIN + GROW && i % 3 === 0), out = [];
-    let bare = cells.length;
-    while (bare > cells.length * (1 - DONE)) {
-        let best = null, most = 0;
-        for (const s of spots) {
-            let n = 0;
-            for (const c of cells) if (c.bare && (c.x - s.x) ** 2 + (c.z - s.z) ** 2 <= s.r * s.r) n++;
-            if (n > most) { most = n; best = s; }
-        }
-        if (!best || most * CELL * CELL < 0.05) break;
-        for (const c of cells) if (c.bare && (c.x - best.x) ** 2 + (c.z - best.z) ** 2 <= best.r * best.r) { c.bare = false; bare--; }
-        out.push([r2(best.x), r2(best.z), r2(best.r)]);
-    }
-    return out;
-}
 const FAIRWAY_DISCS = Object.values(TRACE.fairways)
     .flatMap(line => fillDiscs(rounded(line.map(([N, E]) => toGame(N, E)))));
-// The collar mown round every green.
-const COLLAR = 0.3;
-for (const g of GAME_HOLES) FAIRWAY_DISCS.push([g.green[0], g.green[1], r2(g.green[2] + COLLAR), r2(g.green[3] + COLLAR)]);
-
 const GAME_STREAMS = WATER_STREAMS.map(s => ({
     w: r2(s.w / LONG_M),
     pts: s.pts.map(([N, E]) => toGame(N, E).map(r2))

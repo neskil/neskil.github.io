@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.445.0';
+G3.VERSION = '1.448.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1360,10 +1360,12 @@ G3.CONFIG = {
         PROBE: 0.15,        // seconds between looks for something standing between it and the cup…
         PULL_IN: 6,         // …how fast it comes in in front of one…
         PULL_OUT: 1.2,      // …and how slowly it goes back out once it is past
-        /* Round a golfer cheering at the cup (bag.js `cheer`), which from the
-           circle above is a speck: the same lap at their own size. */
-        NEAR: { RISE: 1.2, SPIN: 0.16, RAD: 1.15, UP: 0.31, LOOK_UP: 0.12, CLEAR: 0.12,
-                ASIDE: 0.09 }   // …looking between them and the flag
+        /* Round a golfer celebrating where they played it from (bag.js
+           `cheer`): the owner, "he can celebrate where he stands". A lap at
+           their own size, from behind the ball with the flag beyond them. */
+        NEAR: { SPIN: 0.08, RAD: 1.15, UP: 0.31, LOOK_UP: 0.12, CLEAR: 0.12,
+                ASIDE: 0.09,    // …looking between them and the flag
+                WATCH: 0.7 }    // on the cup this long first, to see it drop
     },
 
     /* Down the cup, between two worlds of the tour (render.js → startDive,
@@ -1608,19 +1610,19 @@ G3.CONFIG = {
        starts on the second rung — the resolution worlds had before v1.169 —
        and a desktop on the first; the frame rate moves them from there. */
     QUALITY_AUTO: [
-        { k: 0.88, maxW: 1440, dpr: 2,    mp: 3.2, bloom: true,  shells: 6, shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { k: 0.74, maxW: 1240, dpr: 2,    mp: 2.6, bloom: true,  shells: 6, shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { k: 0.64, maxW: 1000, dpr: 1.6,  mp: 2.0, bloom: true,  shells: 5, shadow: 1536, shadowSoft: 0.9, ssao: 0 },
-        { k: 0.54, maxW: 820,  dpr: 1.35, mp: 1.6, bloom: false, shells: 4, shadow: 1024, shadowSoft: 0.8, ssao: 0 },
-        { k: 0.45, maxW: 660,  dpr: 1.15, mp: 1.3, bloom: false, shells: 3, shadow: 1024, shadowSoft: 0.7, ssao: 0 },
-        { k: 0.36, maxW: 520,  dpr: 1,    mp: 1.0, bloom: false, shells: 2, shadow: 1024, shadowSoft: 0.6, ssao: 0, cloth: false }
+        { k: 0.88, maxW: 1440, dpr: 2,    mp: 3.2, bloom: true,  shells: 6, blades: 9500,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { k: 0.74, maxW: 1240, dpr: 2,    mp: 2.6, bloom: true,  shells: 6, blades: 7000,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { k: 0.64, maxW: 1000, dpr: 1.6,  mp: 2.0, bloom: true,  shells: 5, blades: 5000,  shadow: 1536, shadowSoft: 0.9, ssao: 0 },
+        { k: 0.54, maxW: 820,  dpr: 1.35, mp: 1.6, bloom: false, shells: 4, blades: 3400,  shadow: 1024, shadowSoft: 0.8, ssao: 0 },
+        { k: 0.45, maxW: 660,  dpr: 1.15, mp: 1.3, bloom: false, shells: 3, blades: 2200,  shadow: 1024, shadowSoft: 0.7, ssao: 0 },
+        { k: 0.36, maxW: 520,  dpr: 1,    mp: 1.0, bloom: false, shells: 2, blades: 1400,  shadow: 1024, shadowSoft: 0.6, ssao: 0, cloth: false }
     ],
     QUALITY_TIERS: {
-        auto:   { label: 'Auto',   liveK: 0.85, liveMaxW: 1600, dprCap: 2.0, shells: 6, fxTier: null, worldBloom: true,  depthScale: 0.5, shadowEvery: 2, ssao: 0,    says: 'Follows the frame rate: steps resolution, sharpness, bloom, grass, shadow detail and finally the cloth flag down when it drops and back up when there is room.' },
-        low:    { label: 'Low',    liveK: 0.60, liveMaxW: 1080, dprCap: 1.0, shells: 2, fxTier: 0,    worldBloom: false, depthScale: 0.5, shadowEvery: 3, ssao: 0,    cloth: false, shadow: 1024, shadowSoft: 0.6, says: 'Half-res worlds, grade-only post, two grass shells, light shadows and a drawn flag — coolest and fastest.' },
-        medium: { label: 'Medium', liveK: 0.78, liveMaxW: 1360, dprCap: 1.5, shells: 4, fxTier: 1,    worldBloom: true,  depthScale: 0.5, shadowEvery: 2, ssao: 0,    shadow: 1536, shadowSoft: 0.85, says: 'Balanced resolution, bloom, four grass shells, soft shadows and a cloth flag.' },
-        high:   { label: 'High',   liveK: 1.00, liveMaxW: 1920, dprCap: 2.0, shells: 6, fxTier: 2,    worldBloom: true,  depthScale: 1.0, shadowEvery: 2, ssao: 0.48, shadow: 2048, shadowSoft: 1, says: 'Full native world resolution, full bloom, light shafts, subtle ambient occlusion, six grass shells and soft shadows.' },
-        ultra:  { label: 'Ultra',  liveK: 1.15, liveMaxW: 2400, dprCap: 2.25, shells: 6, fxTier: 2,   worldBloom: true,  depthScale: 1.0, shadowEvery: 1, ssao: 0.62, shadow: 4096, shadowSoft: 1, says: 'Supersampled worlds, full post chain with ambient occlusion, crisp full-resolution depth and the finest shadows.' }
+        auto:   { label: 'Auto',   liveK: 0.85, liveMaxW: 1600, dprCap: 2.0, shells: 6, blades: 9500,  fxTier: null, worldBloom: true,  depthScale: 0.5, shadowEvery: 2, ssao: 0,    says: 'Follows the frame rate: steps resolution, sharpness, bloom, grass, shadow detail and finally the cloth flag down when it drops and back up when there is room.' },
+        low:    { label: 'Low',    liveK: 0.60, liveMaxW: 1080, dprCap: 1.0, shells: 2, blades: 2200,  fxTier: 0,    worldBloom: false, depthScale: 0.5, shadowEvery: 3, ssao: 0,    cloth: false, shadow: 1024, shadowSoft: 0.6, says: 'Half-res worlds, grade-only post, two grass shells, light shadows and a drawn flag — coolest and fastest.' },
+        medium: { label: 'Medium', liveK: 0.78, liveMaxW: 1360, dprCap: 1.5, shells: 4, blades: 5000,  fxTier: 1,    worldBloom: true,  depthScale: 0.5, shadowEvery: 2, ssao: 0,    shadow: 1536, shadowSoft: 0.85, says: 'Balanced resolution, bloom, four grass shells, soft shadows and a cloth flag.' },
+        high:   { label: 'High',   liveK: 1.00, liveMaxW: 1920, dprCap: 2.0, shells: 6, blades: 9500,  fxTier: 2,    worldBloom: true,  depthScale: 1.0, shadowEvery: 2, ssao: 0.48, shadow: 2048, shadowSoft: 1, says: 'Full native world resolution, full bloom, light shafts, subtle ambient occlusion, six grass shells and soft shadows.' },
+        ultra:  { label: 'Ultra',  liveK: 1.15, liveMaxW: 2400, dprCap: 2.25, shells: 6, blades: 13000, fxTier: 2,   worldBloom: true,  depthScale: 1.0, shadowEvery: 1, ssao: 0.62, shadow: 4096, shadowSoft: 1, says: 'Supersampled worlds, full post chain with ambient occlusion, crisp full-resolution depth and the finest shadows.' }
     }
 };
 

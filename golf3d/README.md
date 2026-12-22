@@ -504,7 +504,9 @@ Would like more like a Mii. Some color. Googley eyes." Of the Mii (v1.438.0):
 "something in between? Real life body Dimensions but s bit goof head?" So: a
 grown man's proportions, joint for joint, under simple smooth shapes; bright
 clothes; and a head half as big again as a real one ("can be a bit bigger"), with the bag's own googly eyes and
-loose pupils that fall, swing and rattle (`pupils`). Waiting, they look over at
+loose pupils that fall, swing and rattle (`pupils`). **Two eyes and a smile is
+the whole face**: "the face is too detailed. Don't like the nose" (it had one,
+and brows and cheeks). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
 - **Straight arms at address.** "you dont have crooked arms right while you take
@@ -532,14 +534,23 @@ the camera every few seconds (`GLANCE`, bag.js).
   "Does something funny sometimes. Throws the club when you duff or do a bad
   swing", and "celebrate if he does a good shot as well. Like a long putt or
   birde or better". `golferFeels` (game.js) judges a shot that stayed out: a
-  duff, a shank, a strike graded bad or a ball lost gets a thrown club, a
-  beating for the turf or a hand over the eyes, and an approach from over 60 m
-  left inside 4 m gets a fist pump. **They answer at the next ball, not the old
-  one**, which the camera leaves inside a second. Left waiting 13 seconds they
-  wave, twirl the club or settle in too much. A hole that is worth a replay is
-  worth a cheer at the cup (`cheerFor`): a pump for a long one, a dance for a
-  birdie, a backflip for an eagle or better, with the victory lap close enough
-  to see it (`LAP.NEAR`) and the score under their feet (`.banner.cheer`).
+  duff, a shank, a strike graded bad or a ball lost gets one of seven answers,
+  and an approach from over 60 m left inside 4 m gets a fist pump. **They answer
+  at the next ball, not the old one**, which the camera leaves inside a second.
+  Left waiting 13 seconds they find something to do.
+- **Which one is drawn at random** (`ACT` in bag.js, a weight for each, never
+  the same twice running). "He can also do weird stuff ... like falling over. Or
+  exploding", then "just do random stuff, have 5 or more animations", the rarest
+  with a lower chance. Throwing the club is the commonest; going off with a bang
+  the rarest, about one in twenty. That one is `bang` (golfer.js): the bones are
+  thrown about in groups after the pose is made, and the smoke and the flash are
+  shapes in the golfer's own mesh, on two bones of no size the rest of the time.
+- **They celebrate where they stand**, the owner's words for it, which is where
+  the shot was played from and not beside the cup. A hole that is worth a replay
+  is worth a cheer (`cheerFor`): a pump for a long one, a dance for a birdie, a
+  backflip for an eagle or better. The camera sees the ball drop, cuts to them
+  from behind the ball with the flag beyond (`lapNear`, `LAP.NEAR`), and the
+  score goes under their feet (`.banner.cheer`).
 - **An act never costs a swing.** The moment the thumb pulls, it is over in a
   tenth of a second and the club is in their hands, wherever it was thrown. An
   act is a function from its own clock to a whole figure, blended with the
@@ -7691,6 +7702,34 @@ shell materials declare `extensions.derivatives`. A shader that uses it without
 declaring it does not compile on a WebGL 1 context, and a GLSL compile failure
 here is silent (see "Why `shader-tests.html` watches the console"). The suite
 is worth running with `--disable-webgl2` after anything that touches this.
+
+#### Home Turf's 3D blades
+
+On Home Turf (`G3.realHole`), the address camera sits centimetres behind a
+life-size ball and clubhead where horizontal shell slices read as flat flecks
+and cut sideways across the club crown. Within a moving patch around the ball
+(`R.bladeZone`, roughly ten metres out on High), `render-grass.js → addGrassBlades`
+replaces the upper rough and fairway shells with a single opaque
+`THREE.InstancedBufferGeometry` draw call of 3-segment curved grass tufts
+(4 splayed blades per tuft, zero `alphaTest`, zero `discard`, `noSSAO: true`
+for full hardware Early-Z on mobile and desktop). The lowest shell (`shellF == 0`)
+closes into a shaded root floor under the blades, while upper shells fade back
+in across the outer rim.
+
+Four overlapping world-snapped concentric rings use deterministic stochastic
+radial feathering so blade density tapers smoothly from hero density around
+the ball out to the distant shell stack with no circular ring boundary and zero
+CPU work while aiming or rotating the camera (repacking only when the ball
+moves near the ground, skipped while high in flight). Splicing into
+`MeshLambertMaterial` (`shaders.js → BLADE_VS_*`, `BLADE_FS_*`) gives real-time
+shadows, wind ripples phase-locked to `R.swayPhase`, ball/club parting,
+rolled-track compression, and backlit tips without adding lights or shader
+variants; camera position is recovered from `viewMatrix` because three.js r128
+does not upload `cameraPosition` for plain Lambert materials. Greens, bunkers
+(`fwyMap.g < 0.518`), water, tee mats, cross-cut natural tees (`pad.teeGrass`),
+and non-real courses stay untouched. Tuft budgets scale automatically with
+`QUALITY_TIERS` / `QUALITY_AUTO` (and coarse touch screens) with zero shader
+recompiles.
 
 #### The mower
 

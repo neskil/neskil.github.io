@@ -214,6 +214,9 @@
             SKY_VS: SH.SKY_VS, SKY_FS: SH.SKY_FS,
             WATER_VS: SH.WATER_VS, WATER_FS: SH.WATER_FS,
             TURF_FS_HEAD: SH.TURF_FS_HEAD, TURF_FS_BODY: SH.TURF_FS_BODY,
+            BLADE_VS_HEAD: SH.BLADE_VS_HEAD, BLADE_VS_NORMAL: SH.BLADE_VS_NORMAL,
+            BLADE_VS_BODY: SH.BLADE_VS_BODY, BLADE_VS_LIGHTS: SH.BLADE_VS_LIGHTS,
+            BLADE_FS_HEAD: SH.BLADE_FS_HEAD, BLADE_FS_COLOR: SH.BLADE_FS_COLOR,
             SUR_FS_HEAD: SH.SUR_FS_HEAD, SUR_FS_BODY: SH.SUR_FS_BODY,
             RIDGE_VS: SH.RIDGE_VS, RIDGE_FS: SH.RIDGE_FS,
             BLACKHOLE_VS: SH.BLACKHOLE_VS, BLACKHOLE_FS: SH.BLACKHOLE_FS,
@@ -306,9 +309,29 @@
                 lod < 0 ? 'no fwidth() found' : 'nested ' + depth + ' deep');
             assert('the turf LOD closes the gaps and takes the far colour with it',
                 /diffuseColor\.a = mix\(/.test(body) && /shellFar/.test(body));
-            ['mowK', 'shellFar', 'turfNest', 'turfSight'].forEach(function (n) {
+            ['mowK', 'shellFar', 'turfNest', 'turfSight', 'turfBladeZone', 'shellF'].forEach(function (n) {
                 assert('the turf declares `' + n + '` and reads it',
                     declaredUniforms(head).indexOf(n) > -1 && usesName(head + body, n));
+            });
+
+            // Home Turf 3D curved grass blade splices (MeshLambertMaterial):
+            // r128 does not upload `cameraPosition` for plain MeshLambertMaterial,
+            // so the blade vertex shader derives world camera position from viewMatrix.
+            var bVs = SH.BLADE_VS_NORMAL + '\n' + SH.BLADE_VS_BODY + '\n' + SH.BLADE_VS_LIGHTS;
+            assert('the blade splices keep the Lambert lighting and colour chunks they replace',
+                SH.BLADE_VS_LIGHTS.indexOf('#include <lights_lambert_vertex>') === 0 &&
+                SH.BLADE_FS_COLOR.indexOf('#include <color_fragment>') === 0);
+            assert('the blade shader derives camera position from viewMatrix instead of un-uploaded cameraPosition',
+                /viewMatrix\[3\]/.test(SH.BLADE_VS_NORMAL) && !/\bcameraPosition\b/.test(bVs));
+            assert('the blade fragment reads the varying its vertex splice writes',
+                /varying vec3 vBladeCol;/.test(SH.BLADE_FS_HEAD) &&
+                /vBladeCol/.test(SH.BLADE_FS_COLOR) && /vBladeCol\s*=/.test(SH.BLADE_VS_NORMAL));
+            ['uBladeTime', 'uBladeWind', 'uBladeBall', 'uBladeClub', 'uBladeZone',
+             'uBladeColRough', 'uBladeColFwy', 'uBladeSunDir', 'uBladeSunCol',
+             'uBladeWet', 'uBladeBiome', 'uBladeMowK', 'uBladeTrack', 'uBladeTrackBox',
+             'uBladeTrackW'].forEach(function (n) {
+                assert('the blade shader declares `' + n + '` and reads it',
+                    declaredUniforms(SH.BLADE_VS_HEAD).indexOf(n) > -1 && usesName(bVs, n));
             });
         })();
 
@@ -317,7 +340,7 @@
            exactly, so no compiler's reordering can change a corner. The
            fract() hash it replaced ruled straight lines over Sveg on the
            owner's phone and looked fine here. */
-        ['TURF_FS_HEAD', 'SUR_FS_HEAD', 'SKY_FS'].forEach(function (k) {
+        ['TURF_FS_HEAD', 'SUR_FS_HEAD', 'SKY_FS', 'BLADE_VS_HEAD'].forEach(function (k) {
             var src = SH[k], at = src.indexOf('float latticeNoise(vec2 p){');
             var fn = at < 0 ? '' : src.slice(at, src.indexOf('}', at));
             var mod = /i -= ([\d.]+) \*/.exec(fn), q = /x \*= ([\d.]+) \* x \+ ([\d.]+)/.exec(fn),
@@ -974,7 +997,7 @@
                         AD.mode = 'rest'; AD.want = AD.now = 0;
                         AD.act = { name: name, t: 0, w: 1 };
                         var seen = 0;
-                        for (var i = 0; i < 110 && AD.act; i++) {
+                        for (var i = 0; i < 150 && AD.act; i++) {
                             AD.act.t = i * 0.033; AD.act.w = 1;
                             gFrame(); seen++;
                             gWorst = Math.max(gWorst, AD.man.stretch);
@@ -997,7 +1020,9 @@
                 assert('the golfer stays a small mesh', AD.man.mesh.geometry.attributes.position.count < 20000,
                     AD.man.mesh.geometry.attributes.position.count + ' vertices');
                 G3.bag.setSelected('driver');
-                AD.act = null; AD.mode = 'rest'; AD.told.BAD = 0;
+                AD.act = null; AD.mode = 'rest'; AD.told.BAD = null;
+                var gDice = AD.dice;
+                AD.dice = function () { return 0; };              // the first in the list, the commonest
                 G3.bag.address.react('BAD');
                 for (var fi = 0; fi < 100; fi++) gFrame();
                 var gHands = AD.built['driver:man'].pivot, gThrown = AD.sh.position.distanceTo(gHands) * AD.root.scale.x * LONG_M;
@@ -1007,6 +1032,31 @@
                     gThrown > 3 && !AD.act && AD.sh.position.distanceTo(gHands) < 1e-6,
                     gThrown.toFixed(1) + ' m away, then ' + AD.sh.position.distanceTo(gHands).toFixed(6));
                 G3.bag.address.rest();
+                /* "Just do random stuff, have 5 or more animations", the rarest
+                   with a lower chance, and none of them twice running. */
+                var gDrew = {}, gLast = null, gTwice = 0, gSeed = 7;
+                AD.dice = function () { gSeed = (gSeed * 16807) % 2147483647; return gSeed / 2147483647; };
+                for (fi = 0; fi < 400; fi++) {
+                    AD.act = null; AD.mode = 'rest'; AD.want = AD.now = 0; AD.seen = 9;
+                    G3.bag.address.react('BAD');
+                    gFrame();
+                    if (!AD.act) continue;
+                    if (AD.act.name === gLast) gTwice++;
+                    gLast = AD.act.name;
+                    gDrew[gLast] = (gDrew[gLast] || 0) + 1;
+                }
+                AD.dice = gDice; AD.act = null;
+                assert('a bad shot gets any of seven answers, the explosion least of all', Object.keys(gDrew).length >= 7 && !gTwice &&
+                    Object.keys(gDrew).every(function (n) { return n === 'boom' || gDrew[n] > gDrew.boom; }), JSON.stringify(gDrew));
+                // "He can celebrate where he stands": where they struck it from, and not at the cup.
+                AD.mode = 'rest'; gFrame();
+                var gStood = AD.root.position.clone();
+                G3.bag.address.strike(0.5);
+                var gSpot = G3.bag.address.cheer('dance');
+                for (fi = 0; fi < 30; fi++) G3.bag.addressUpdate(0.016, false, gHole.cup || wWorld.ball, 0, R.state.camera, gLook, false, null, gHole, { here: true });
+                assert('a cheer is where the ball was played from', !!gSpot && gStood.distanceTo(gSpot) < 1e-6 &&
+                    AD.root.position.distanceTo(gStood) < 1e-6 && AD.root.visible && AD.cheer.t > 0.4, gSpot ? 'moved ' + AD.root.position.distanceTo(gStood) : 'no spot');
+                AD.cheer = null; AD.mode = 'rest';
                 G3.CONFIG.GOLFER = gWas;
                 G3.bag.setSelected(wasHeld);
                 G3.bag.setBag(G3.CONFIG.CLUBS);
@@ -1302,6 +1352,8 @@
                 G3.CONFIG.LONG_CAM.RIDE = ['driver', 'iron5', 'iron', 'iron9', 'pitch', 'wedge'];
                 try {
                     R.buildHole(lh, longCourse.theme, null);
+                    assert('non-real long holes stay on shells only (no 3D grass blades)',
+                        R.state.grassBlades === null && R.state.bladeZone.value.w === 0);
                     rr.render = function () {};
                     if (realFx) G3.postfx.render = function () { return true; };
                     var startX = cup.x, startZ = cup.z - 15 / scale;
@@ -2563,6 +2615,37 @@
                     lodErrs.length === 0 && unlinkedPrograms().length === 0,
                     (pL ? 'p0=' + (pL.t0a.count + pL.t0b.count) + ' p1=' + pL.t1.count : 'no pineLOD') +
                     (lodErrs.length ? ' errs=' + lodErrs.join(' | ').slice(0, 200) : ''));
+
+                // Home Turf 3D curved grass blades: opaque InstancedBufferGeometry,
+                // zero alphaTest/discard, skips SSAO, receives shadows, and scales
+                // smoothly across quality tiers with zero shader recompiles.
+                var gb = R.state.grassBlades;
+                assert('Home Turf builds an opaque instanced 3D grass blade mesh on Sveg',
+                    !!(gb && gb.geometry && gb.geometry.isInstancedBufferGeometry &&
+                       gb.material && !gb.material.transparent && !gb.material.alphaTest &&
+                       gb.userData && gb.userData.noSSAO === true &&
+                       gb.receiveShadow && !gb.castShadow &&
+                       gb.geometry.instanceCount > 500 && R.state.bladeZone.value.w > 0),
+                    gb ? 'inst=' + gb.geometry.instanceCount + ' zoneW=' + R.state.bladeZone.value.w : 'no grassBlades');
+                var prevBladeQ = R.state.quality || 'auto';
+                var progsBeforeQ = (R.state.renderer.info.programs || []).length;
+                drainErrors();
+                R.setQuality('low');
+                var nBladeLow = gb ? gb.geometry.instanceCount : 0;
+                R.frame(0.016, wSveg, null);
+                R.setQuality('medium');
+                var nBladeMed = gb ? gb.geometry.instanceCount : 0;
+                R.setQuality('high');
+                var nBladeHigh = gb ? gb.geometry.instanceCount : 0;
+                R.setQuality(prevBladeQ);
+                var bladeQErrs = drainErrors();
+                var progsAfterQ = (R.state.renderer.info.programs || []).length;
+                assert('Home Turf grass blade count scales monotonically across low/medium/high without recompiles',
+                    nBladeLow > 0 && nBladeLow < nBladeMed && nBladeMed < nBladeHigh &&
+                    progsAfterQ === progsBeforeQ && bladeQErrs.length === 0 && unlinkedPrograms().length === 0,
+                    'low=' + nBladeLow + ' med=' + nBladeMed + ' high=' + nBladeHigh +
+                    ' progs=' + progsBeforeQ + '->' + progsAfterQ +
+                    (bladeQErrs.length ? ' errs=' + bladeQErrs.join(' | ').slice(0, 160) : ''));
                 var swayKeys = [pL.t0a.material, pL.c0a.material, bL.t0a.material, bL.c0a.material].every(function (m) {
                     return m && m.customProgramCacheKey && /\|sway/.test(m.customProgramCacheKey());
                 });
