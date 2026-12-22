@@ -928,6 +928,58 @@
         s.absarc(0, -h, r, 0, -Math.PI, true);
         return s;
     }
+    /* A curved strip (courses.js → magnetCurve), drawn as one bent plate: the
+       same rim, plate, bands and poles as a straight one, each laid along the
+       path, so there is no joint to see. */
+    function magnetRibbon(path, y) {
+        var g = new THREE.Group(), at = [0], i, n = path.length;
+        for (i = 1; i < n; i++) at.push(at[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+        var L = at[n - 1];
+        // The point at length s along the path, and the way it runs there.
+        function point(s) {
+            for (var k = 1; k < n - 1 && at[k] < s; k++);
+            var a = path[k - 1], b = path[k], d = at[k] - at[k - 1] || 1, t = (s - at[k - 1]) / d;
+            return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, dx: (b[0] - a[0]) / d, dz: (b[1] - a[1]) / d };
+        }
+        function strip(s0, s1, off, w, mat, up, order) {
+            var steps = Math.max(1, Math.ceil((s1 - s0) / 0.12)), pos = [], idx = [], k;
+            for (k = 0; k <= steps; k++) {
+                var s = s0 + (s1 - s0) * k / steps, p = point(s), q0 = point(Math.max(0, s - 0.2)), q1 = point(Math.min(L, s + 0.2));
+                var dx = q0.dx + q1.dx, dz = q0.dz + q1.dz, l = Math.hypot(dx, dz) || 1, nx = dz / l, nz = -dx / l;
+                pos.push(p.x + nx * (off + w), y + up, p.z + nz * (off + w), p.x + nx * (off - w), y + up, p.z + nz * (off - w));
+                if (k) idx.push(2 * k - 2, 2 * k - 1, 2 * k, 2 * k, 2 * k - 1, 2 * k + 1);
+            }
+            var geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map(function (v, k) { return k % 3 === 1 ? 1 : 0; }), 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+            geo.setIndex(idx);
+            mat.side = THREE.DoubleSide;
+            var me = new THREE.Mesh(geo, mat);
+            me.renderOrder = order;
+            g.add(me);
+        }
+        function dot(p, r, mat, up, order) {
+            var me = new THREE.Mesh(new THREE.CircleGeometry(r, 20), mat);
+            me.rotation.x = -Math.PI / 2;
+            me.position.set(p.x, y + up, p.z);
+            me.renderOrder = order;
+            g.add(me);
+        }
+        var ends = [point(0), point(L)], rim = markMat(0x8d97a3, 0.98), plate = markMat(0x262b33, 0.98);
+        strip(0, L, 0, 0.21, rim, 0.002, 5);
+        ends.forEach(function (p) { dot(p, 0.21, rim, 0.002, 5); });
+        strip(0, L, 0, 0.18, plate, 0.003, 5);
+        ends.forEach(function (p) { dot(p, 0.18, plate, 0.003, 5); });
+        var bands = Math.round(L / 0.42), bl = L / bands, red = markMat(0xe0303f, 0.98), steel = markMat(0xd9e0e8, 0.98), shine = markMat(0xffffff, 0.35);
+        for (i = 0; i < bands; i++) {
+            strip(bl * (i + 0.07), bl * (i + 0.93), 0, 0.13, i % 2 ? steel : red, 0.004, 6);
+            strip(bl * (i + 0.07), bl * (i + 0.93), 0.095, 0.018, shine, 0.005, 7);
+        }
+        dot(ends[0], 0.1, markMat(0xff3344, 0.98), 0.006, 7);
+        dot(ends[1], 0.1, markMat(0x3f8cff, 0.98), 0.006, 7);
+        return g;
+    }
     var MAG_ARCS = 5, MAG_PTS = 10;
     function addMagnets(group, hole, theme) {
         (hole.magnets || []).forEach(function (m) {
@@ -956,7 +1008,9 @@
             tex.repeat.set(1, Math.max(1, L / 0.5));
             var washMat = markMat(theme.magnet || 0xff3a4a, 0.22);
             washMat.map = tex;
-            flat(new THREE.PlaneGeometry(2 * reach, L + 0.3), washMat, 0, 4);
+            flat(new THREE.PlaneGeometry(2 * reach, m.part ? L : L + 0.3), washMat, 0, 4);
+            if (m.path) group.add(magnetRibbon(m.path, y));
+            if (!m.part) {
 
             // The plate, a rim of lighter steel round it, then the bands.
             flat(new THREE.ShapeGeometry(stadiumShape(0.42, L), 10), markMat(0x8d97a3, 0.98), 0.002, 5);
@@ -975,6 +1029,7 @@
                 flat(new THREE.CircleGeometry(0.1, 20), markMat(p[1], 0.98), 0.006, 7).position.z = p[0] * (L / 2 + 0.06);
                 flat(new THREE.RingGeometry(0.1, 0.125, 20), markMat(0xffffff, 0.55), 0.006, 7).position.z = p[0] * (L / 2 + 0.06);
             });
+            }
             // The core: a soft blue-white line of light down the middle.
             var coreMat = new THREE.MeshBasicMaterial({
                 color: 0x8fd4ff, map: tex, transparent: true, opacity: 0.5, depthWrite: false,

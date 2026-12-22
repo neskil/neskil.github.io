@@ -914,6 +914,8 @@
             if (hole && hole.estate && dg.children.length >= 4) DW.mergeStaticGroup(dg);
         } else if (kind === 'blocks' || kind === 'cart') {
             addQuarryProp(dg, d, kind);
+        } else if (kind === 'dialface') {
+            addDialFace(dg);
         } else if (kind === 'turbine') {
             addTurbine(dg, d);
         } else if (PROP_SCALE[kind]) {
@@ -1174,6 +1176,66 @@
             var lamps = R.lamps || (R.lamps = []);
             lamps.push({ mesh: m, k: lamps.filter(function (l) { return !l.blink; }).length });
         }
+    }
+
+    /* A clock's face let into a floor (The Carousel): the chapter ring, the
+       minute track and the numerals in old brass, and nothing between them, so
+       the green shows through. XII is up the hole from the tee. */
+    var _dialFace = null;
+    function addDialFace(dg) {
+        if (!_dialFace) {
+            var cv = document.createElement('canvas'), s = 1024, c = s / 2, i, a, k;
+            cv.width = cv.height = s;
+            var g = cv.getContext('2d'), NUM = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+            g.strokeStyle = g.fillStyle = '#e0bb62';
+            [[0.985, 9], [0.90, 4], [0.66, 6]].forEach(function (r) {
+                g.lineWidth = r[1]; g.beginPath(); g.arc(c, c, c * r[0], 0, 6.2832); g.stroke();
+            });
+            for (i = 0; i < 60; i++) {
+                a = i / 60 * Math.PI * 2; k = i % 5 ? 4 : 10;
+                g.lineWidth = k; g.beginPath();
+                g.moveTo(c + Math.sin(a) * c * 0.90, c - Math.cos(a) * c * 0.90);
+                g.lineTo(c + Math.sin(a) * c * 0.97, c - Math.cos(a) * c * 0.97); g.stroke();
+            }
+            g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.font = 'bold ' + Math.round(s * 0.09) + 'px Georgia, "Times New Roman", serif';
+            for (i = 0; i < 12; i++) {
+                a = i / 12 * Math.PI * 2;
+                g.save(); g.translate(c + Math.sin(a) * c * 0.78, c - Math.cos(a) * c * 0.78); g.rotate(a);
+                g.fillText(NUM[i], 0, 0); g.restore();
+            }
+            var tex = new THREE.CanvasTexture(cv);
+            tex.anisotropy = 4;
+            _dialFace = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false,
+                polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        }
+        var geo = new THREE.CircleGeometry(1, 64);
+        geo.rotateX(-Math.PI / 2);
+        geo.rotateY(Math.PI);          // up the canvas is up the hole (+z)
+        var m = new THREE.Mesh(geo, _dialFace);
+        m.receiveShadow = true;
+        dg.add(m);
+    }
+
+    /* A blade drawn as a clock's double-ended hand, in the box the ball meets:
+       dark steel sides, and a gilt spade hand painted along the top. */
+    var _hand = null;
+    function clockHand(geo, wall) {
+        if (!_hand) {
+            var cv = document.createElement('canvas');
+            cv.width = 1024; cv.height = 48;
+            var g = cv.getContext('2d');
+            g.fillStyle = '#23262c'; g.fillRect(0, 0, 1024, 48);
+            g.fillStyle = '#d9ad4e';
+            g.beginPath();
+            g.moveTo(8, 24); g.lineTo(120, 4); g.lineTo(100, 17); g.lineTo(924, 17); g.lineTo(904, 4);
+            g.lineTo(1016, 24); g.lineTo(904, 44); g.lineTo(924, 31); g.lineTo(100, 31); g.lineTo(120, 44);
+            g.closePath(); g.fill();
+            var side = new THREE.MeshPhongMaterial({ color: 0x2b2f37, shininess: 40, specular: 0x444a55 });
+            var top = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv) });
+            _hand = [side, side, top, side, side, side];   // BoxGeometry's faces: ±x, +y, -y, ±z
+        }
+        return _hand;
     }
 
     /* A wind turbine (courses.autoGround, from OSM's `generator:source=wind`
@@ -1526,7 +1588,7 @@
             if (wall.tower) addTower(group, wall.tower);
             return;
         }
-        var mesh = new THREE.Mesh(geo, wallMat(wall));
+        var mesh = new THREE.Mesh(geo, wall.hand ? clockHand(geo, wall) : wallMat(wall));
         mesh.position.set(B.cx, B.base + wall.h / 2, B.cz);
         mesh.rotation.y = B.yaw;
         mesh.castShadow = true;

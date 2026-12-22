@@ -273,8 +273,16 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'quarry:5': ['1.476.0', '2026-12-22T19:41Z', 'Arrows show the way to a hole-in-one: up the ramp at a slant and round the curved rail.'],
+        'works:2': ['1.476.0', '2026-12-22T19:41Z', 'Clock theme: a clock face on the floor, the blades are its hands, and the edges are clean.'],
+        'world-fjord:0': ['1.476.0', '2026-12-22T19:41Z', 'The ice road is wider and more banked.'],
+        'quarry:1': ['1.476.0', '2026-12-22T19:41Z', 'The stone is gone. A slim post stands there, because something has to stop the straight putt.'],
+        'parlour:5': ['1.476.0', '2026-12-22T19:41Z', 'The magnet is weaker, so a hole-in-one is about three times as easy.'],
+        'parlour:4': ['1.476.0', '2026-12-22T19:41Z', 'Both bats fire together now, on one beat, and there is a drain in the middle of the table.'],
+        'parlour:1': ['1.476.0', '2026-12-22T19:41Z', 'Two drains guard the easy way round, and the pin has moved so the slingshot can send you at it.'],
+        'seaside:4': ['1.476.0', '2026-12-22T19:41Z', 'Straight over the bridge and off the angled board now lines up with the pin. The weight decides it: too firm runs off into the water.'],
         'world-custard:0': ['1.475.0', '2026-12-22T19:06Z', 'You start with the chipper. The islands are dished so they hold a chip, with a bigger one round the flag.'],
-        'parlour:3': ['1.475.0', '2026-12-22T19:06Z', 'The drain is a clean round hole now. The layout is the same.'],
+        'parlour:3': ['1.476.0', '2026-12-22T19:53Z', 'The magnet strip is one smooth curve, and it starts further from the tee, so you have to roll the ball on to it.'],
         'parlour:2': ['1.475.0', '2026-12-22T19:06Z', 'The pin is inside a turning ring with two doors, so you bank it in when a door comes round. The two drains can be seen now.'],
         'clockwork:5': ['1.475.0', '2026-12-22T19:06Z', 'Played at midnight now, under a night sky, with two real pendulums and a clock at twelve. The layout is the same.'],
         'world-moor:0': ['1.474.0', '2026-12-22T18:38Z', 'The see-through hill outlines over the fairway are gone. The layout is the same.'],

@@ -4361,30 +4361,38 @@
                pin. The pin is off to the east, away from the bridge's line,
                so a putt at the flag runs off the side of the bridge. The ace
                is straight up the bridge into the kicker where it lands, which
-               turns the ball east along the island to the pin. */
+               turns the ball east along the island to the pin.
+
+               v1.476.0 (the owner, 6: "hard to get the angle right with the
+               45 degree bump"): a bank at 45° sends a ball 13° short of
+               square, so the holing line was a degree and a half off the
+               bridge's own. The kicker is turned past that (`ISLE.ky`), and
+               what decides it is the weight: the island has no rail past the
+               pin, so firm runs off into the water. */
             name: 'Island Green', par: 3,
-            blurb: 'Over the footbridge to the island. Miss the bridge and it is in the water.',
+            blurb: 'Straight over the footbridge and off the angled board to the pin. Miss the bridge, or hit it too firm, and it is in the water.',
             pads: [
                 pad(0, 0, 6, 4.5),
                 pad(1.9, 4.5, 1.3, 4, 0, 'wood'),
                 // The island: square to the channel, round at the back.
                 rounded(pad(-0.5, 8.5, 7, 6.2), { nw: 3.0, ne: 3.0 })
             ],
-            water: [rect(-1.5, 4.5, 3.4, 4, -0.55), rect(3.2, 4.5, 4.3, 4, -0.55)],
+            water: [rect(-1.5, 4.5, 3.4, 4, -0.55), rect(3.2, 4.5, 4.3, 4, -0.55), rect(6.5, 8.5, 2.2, 4.2, -0.55)],
             /* Open along the tee box's front and the island's, and nowhere
                else: the bridge keeps both its rails, so a gap stops short of
                the bridge's sides by more than a rail sample. */
             gaps: [
                 { x: -0.2, z: 4.2, w: 2.09, d: 0.6 }, { x: 3.25, z: 4.2, w: 3.0, d: 0.6 },
-                { x: -0.7, z: 8.2, w: 2.59, d: 0.6 }, { x: 3.25, z: 8.2, w: 3.45, d: 0.6 }
+                { x: -0.7, z: 8.2, w: 2.59, d: 0.6 }, { x: 3.25, z: 8.2, w: 3.45, d: 0.6 },
+                { x: 6.2, z: 8.6, w: 0.6, d: 3.0 }
             ],
             extra: [
                 /* The kicker: a short rail at forty-five degrees where the
                    bridge lands, which turns a ball coming off the bridge east
                    along the island towards the pin. */
-                bank(2.55, 11.0, 1.7, -Math.PI / 4, { t: 0.3, h: 0.55 })
+                bank(2.55, ISLE.kz, 1.7, -ISLE.ky, { t: 0.3, h: 0.55 })
             ],
-            tee: { x: 2.55, z: 1.3 }, cup: { x: 4.8, z: 10.6 },
+            tee: { x: 2.55, z: 1.3 }, cup: { x: ISLE.cx, z: ISLE.cz },
             decor: [
                 piling(1.6, 4.6, -0.55),
                 piling(3.5, 4.6, -0.55),
@@ -4970,25 +4978,29 @@
                hundred — a governor's ace is a cliff, and it is set on the
                edge. */
             name: 'The Carousel', par: 3,
-            blurb: 'Four blades in a round room. Get in at the door and the carousel carries the ball round and sets it down by the pin.',
+            blurb: 'The hands of a clock going round in a round room. Get in at the door and they carry the ball round and set it down by the pin.',
             pads: [
                 pad(6, 0, 2, 5),            // the tee's lane
-                /* The room: a square slab with the round wall stood on it.
-                   Rounding the slab itself (`round`, a rail on the curve)
-                   was tried and plays differently — the rail sits inside
-                   the edge, the blades' tips reach it and the ball is
-                   pinched rather than carried. */
-                pad(0, 5, 8, 8),
+                /* The room: the slab is rounded under the wall, so no corners
+                   of green stick out behind it (v1.476.0, the owner: "polish
+                   perhaps on how the edges and so look"), and its own rail is
+                   left off there (`gaps`): that one sits inside the edge,
+                   where the blades' tips reach it and pinch the ball. */
+                (function () { var p = pad(0, 5, 8, 8); p.round = { nw: 4, ne: 4 }; return p; })(),
                 pad(0, 0, 2, 5)             // and the lane it lets you out in
             ],
             extra: [].concat(
                 arc(4, 9, 4.17, 0, Math.PI, { drawn: 'rail' }),
                 [
-                    spinner(4, 9, 7.5, 0.36, { spin: -0.9 }),
-                    spinner(4, 9, 7.5, 0.36, { spin: -0.9, yaw: Math.PI / 2 })
+                    // Drawn as two double-ended clock hands (render-props.js → clockHand).
+                    Object.assign(spinner(4, 9, 7.5, 0.36, { spin: -0.9 }), { hand: true }),
+                    Object.assign(spinner(4, 9, 7.5, 0.36, { spin: -0.9, yaw: Math.PI / 2 }), { hand: true })
                 ],
                 aperture(6, 4.4, 2, 0.4, { gap: 0.9, at: 1.3, h: 0.62 })
             ),
+            gaps: [{ x: -0.7, z: 9.1, w: 9.4, d: 4.8 }],
+            // The clock's face, laid in the floor of the room.
+            decor: [decor('dialface', 4, 9, 0.1, { scale: 3.7, yaw: 0 })],
             tee: { x: 7, z: 1.4 }, cup: { x: 1.0, z: 3.9 }
         }),
         build({
@@ -5167,11 +5179,38 @@
        corner beside the table's brink. */
 
     // Magna Save's drain, strip and pin (parlour 4).
-    var MAGNA = { dx: 4, dz: 7, dr: 1.4, pull: 14, cx: 4, cz: 11.8, bx: 6.4, bz: 8.4,
-        strip: [[4, 2.6, 2, 5.2], [2, 5.2, 2, 8.6], [2, 8.6, 2.8, 9.8]] };
+    var MAGNA = { dx: 4, dz: 7, dr: 1.4, pull: 14, cx: 4.7, cz: 11.4, bx: 5.7, bz: 8.8, sx: 3.2, sz: 3.8, wx: 2, ex: 2.8, ez: 9.8 };
+
+    /* A magnet strip bent along a curve (v1.476.0): the line through `pts`
+       with every corner rounded, cut into short segments the physics takes
+       one by one. The first carries the whole `path`, which is what is drawn
+       (render-machines.js → addMagnets). */
+    function magnetCurve(pts, pull) {
+        var path = [pts[0]], i, k, n = 7;
+        for (i = 1; i < pts.length - 1; i++) {
+            var a = pts[i - 1], b = pts[i], c = pts[i + 1], f = i === 1 ? 0.75 : 0.45, g = i === pts.length - 2 ? 0.75 : 0.45;
+            var p = [b[0] + (a[0] - b[0]) * f, b[1] + (a[1] - b[1]) * f], q = [b[0] + (c[0] - b[0]) * g, b[1] + (c[1] - b[1]) * g];
+            for (k = 0; k <= n; k++) {
+                var t = k / n, u = 1 - t;
+                path.push([u * u * p[0] + 2 * u * t * b[0] + t * t * q[0], u * u * p[1] + 2 * u * t * b[1] + t * t * q[1]]);
+            }
+        }
+        path.push(pts[pts.length - 1]);
+        return path.slice(1).map(function (q, i) {
+            var m = { x0: path[i][0], z0: path[i][1], x1: q[0], z1: q[1], pull: pull, part: true };
+            if (!i) m.path = path;
+            return m;
+        });
+    }
 
     // Jackpot's magnet strip (parlour 6), just in front of the mouth.
-    var JACK = { x0: 1.0, z0: 6.9, x1: 2.8, z1: 7.75, pull: 24, reach: 0.75 };
+    var JACK = { x0: 1.0, z0: 6.9, x1: 2.8, z1: 7.75, pull: 12, reach: 0.6 };
+
+    // Island Green's kicker and pin (seaside 5), The Slingshots' drain and pin
+    // (parlour 2), The Flippers' beat, drain and pin (parlour 5).
+    var ISLE = { ky: 0.665, kz: 11.0, cx: 5.4, cz: 10.9 };
+    var SLING = { cx: 6.4, cz: 5.2, dx: 6.1, dz: 3.4, dr: 0.9, ex: 4.9, ez: 8.8, er: 1.0 };
+    var BATS = { s: 2.4, ph: 0, dx: 3.5, dz: 10.2, dr: 0.9 };
 
     // Under the Boardwalk's east leg, bar and pin (tidewater 5).
     var BWALK = { len: 6.5, bar: 7.6, cx: 8.4, cz: 9.0 };
@@ -5551,7 +5590,7 @@
 
     // The Cannon's crane: where the load hangs over the gap, and how far
     // either way of it the trolley runs.
-    var CRANE = { x: 4.4, z: 6.6, amp: 3.6 };
+    var CRANE = { x: 4.4, z: 6.6, amp: 3.6, cx: 9.2, cz: 12.2, rx: 7.6, rz: 12, R: 2.6 };
 
     /* The Spoil Tip's heap: the middle of its terraces and the height of
        each riser — over STEP_UP several times, so nothing rolls up one. A
@@ -5668,7 +5707,7 @@
                  the middle, right rides round to the flag, and too much rides
                  the rim and runs on past it.
                - **The spoil heap.** A grassed-over heap in the middle of the
-                 green (`mesa`, a stone on top) stands on the line from the
+                 green (`mesa`, a slim post on top) stands on the line from the
                  tee to the pin, so the drop at the flag runs up its flank and
                  is turned away — the putt at the flag never drops — and a
                  drop that lands on it rolls off it.
@@ -5737,12 +5776,13 @@
                     { t: 0.34, base: -0.35, h: 1.25, drawn: 'rock', n: 1 }),
                 arc(13.67 - 50, 5.2, 50, -0.037, 0.037,
                     { t: 0.34, base: -0.35, h: 1.25, drawn: 'rock', n: 2 }),
-                /* A stone on top of the heap. The owner (v1.390.5, 7/10):
-                   "Remove the stone" — tried in v1.392.0 and put back: without
-                   it a full putt rides over the heap and drops, at any heap
-                   shape tried (taller, wider, steeper) and with the cup moved.
-                   Taking it out needs another way to shut the straight line. */
-                [crag(DROP.heap.x + 0.1, DROP.heap.z - 0.1, { s: 0.8, h: 0.7 })]),
+                /* A slim rubber post on top of the heap, where a stone was until
+                   v1.476.0 (the owner, 7/10: "Remove the stone"). Something has
+                   to stand there: with the heap bare a full putt rides over it
+                   and drops, at any heap shape tried (taller, wider, steeper)
+                   and with the cup moved (v1.392.0). A birch was tried and hid
+                   the flag from the tee. */
+                [Object.assign(post(DROP.heap.x + 0.1, DROP.heap.z - 0.1, 0.4), { base: 0.7, h: 0.75 })]),
             tee: { x: 2.5, z: 1.5 }, cup: { x: 7.4, z: 13.9 },
             decor: [
                 waterfall(0.8, 4.0, 2.3, { w: 1.3 }),           // a spring out of the face under the tee
@@ -5970,7 +6010,7 @@
                (closer), the widest window across at an angle and round the
                rail, as it was. */
             name: 'The Cannon', par: 3,
-            blurb: 'Flat out up the ramp and fly the gap — when the crane\'s load has gone by. Or walk the plank on the right, under it.',
+            blurb: 'Follow the arrows: up the ramp at a slant, over the gap when the crane\'s load has gone by, and round the curved rail to the pin. Or walk the plank, under it.',
             pads: [
                 pad(0, 0, 10, 4),
                 pad(0.8, 4, 3.6, 2.5, 0, 'wood', 0, 0.45),
@@ -5985,12 +6025,15 @@
             water: [rect(-3, 4, 16, 4.6, -0.9)],
             /* The shore either side of the plank, which keeps its rails. */
             gaps: [{ x: -3.7, z: 3.3, w: 10.95, d: 6.0 }, { x: 9.15, z: 3.3, w: 4.55, d: 6.0 }],
-            extra: arc(7.6, 12, 2.6, -0.15, Math.PI / 2 + 0.3, { h: 0.55 }).concat([
+            extra: arc(CRANE.rx, CRANE.rz, CRANE.R, -0.15, Math.PI / 2 + 0.3, { h: 0.55 }).concat([
                 load(CRANE.x, CRANE.z, 1.6, 1.0, { base: 0.65, h: 1.2, amp: CRANE.amp, speed: 0.6,
                     hang: { y: 4.4, ground: -2.4, from: [12.2, CRANE.z], to: [-2.0, CRANE.z], mast: [12.2, CRANE.z] } })
             ]),
-            tee: { x: 3, z: 1.5 }, cup: { x: 9.2, z: 12.2 },
+            tee: { x: 3, z: 1.5 }, cup: { x: CRANE.cx, z: CRANE.cz },
             decor: [
+                // The line of the ace, let into the tee and the green: across, and round the rail.
+                lamp(3 + 0.29 * 1.1, 2.6, 0.006, { yaw: 0.28, variant: 1 }), lamp(3 + 0.29 * 1.9, 3.4, 0.006, { yaw: 0.28, variant: 1 }),
+                lamp(5.6, 10.4, 0.006, { yaw: 0.28, variant: 1 }), lamp(5.9, 11.4, 0.006, { yaw: 0.28, variant: 1 }), lamp(6.2, 12.4, 0.006, { yaw: 0.28, variant: 1 }),
                 barrel(-1.3, 0.6),
                 barrel(-1.8, 1.3),
                 crate(10.9, 0.4, { yaw: 0.3 }),
@@ -7081,9 +7124,14 @@
                lane it comes. The safe way is two putts round the end of the
                wall, short of the kickers — and a putt round it struck too hard
                reaches the right one, which fires it back across the top. A
-               putt at the flag hits the wall. */
+               putt at the flag hits the wall.
+
+               v1.476.0 (the owner, 6: "Ok but so easy"): two drains, one
+               between the kickers for a putt round the wall that is too
+               firm, one past the pin for a kick that is. */
             var W = 8, L = 12, p = pad(0, 0, W, L);
             p.round = { nw: 3, ne: 3, sw: 1.2, se: 1.2 };
+            p.voids = [{ x: SLING.dx, z: SLING.dz, r: SLING.dr }, { x: SLING.ex, z: SLING.ez, r: SLING.er }];
             var lamps = [], k, yaw = Math.atan2(4.3, -2.5);
             // The chase from the left kicker's face to the pin.
             for (k = 0; k < 4; k++) {
@@ -7091,7 +7139,7 @@
             }
             return build({
                 name: 'The Slingshots', par: 3,
-                blurb: 'The pin is beside the tee and a wall is in the way. Putt up into a slingshot and it fires you back round the end of it.',
+                blurb: 'The pin is beside the tee and a wall is in the way. Putt up into the slingshot and it fires you back round the end of it, between two drains.',
                 pads: [p],
                 extra: [].concat(
                     [wall(3.8, 0, 0.4, 6, 0.62), post(4.0, 6.0, 0.4)],
@@ -7099,7 +7147,7 @@
                     slingshot({ x: W - 0.25, z: 8.0 }, { x: W - 2.6, z: 9.4 }, { x: W - 0.25, z: 9.4 })
                 ),
                 decor: lamps.concat(arcadeRoom(W, L, 'SLINGSHOTS', 3, [claw, jukebox])),
-                tee: { x: 2, z: 1.4 }, cup: { x: 5.9, z: 6.2 }
+                tee: { x: 2, z: 1.4 }, cup: { x: SLING.cx, z: SLING.cz }
             });
         })(),
         (function () {
@@ -7182,6 +7230,13 @@
                0.18% with no magnet at all; with it, the magnet is the ace:
                0.21%, and 0.06% with the strip switched off.
 
+               v1.476.0 (the owner, 7: "The magnetic strip have to be Smooth.
+               And harder to start."): the strip is one curve (`magnetCurve`)
+               and starts well off the tee, so the ball has to be rolled on
+               to it, and the pin stands beside its end, where only a weight
+               between three quarters and five sixths lets go in time. The
+               bot with hands 1.40 → 1.57.
+
                Two Ramps stood here (v1.70.0–v1.293.0): a shallow ramp and a
                steep one with a sand drain between, on the course's plainest
                rectangle. */
@@ -7193,9 +7248,7 @@
                 name: 'Magna Save', par: 3,
                 blurb: 'A drain between you and the pin, and a magnet strip round it. Putt soft along the strip and it carries you round; firm and it lets go.',
                 pads: [p],
-                magnets: MAGNA.strip.map(function (q) {
-                    return { x0: q[0], z0: q[1], x1: q[2], z1: q[3], pull: MAGNA.pull };
-                }),
+                magnets: magnetCurve([[MAGNA.sx, MAGNA.sz], [MAGNA.wx, 5.6], [MAGNA.wx, 8.4], [MAGNA.ex, MAGNA.ez]], MAGNA.pull),
                 extra: [bumper(MAGNA.bx, MAGNA.bz)],
                 decor: arcadeRoom(W, L, 'MAGNA SAVE', 1, [jukebox, cabinet]),
                 tee: { x: cx, z: 1.4 }, cup: { x: MAGNA.cx, z: MAGNA.cz }
@@ -7223,9 +7276,14 @@
                would have done the bat's work for it. The right bat, lower and
                quicker, fires across the table — into the left one, if it
                catches you right, and that is the long way to the same pin.
-               The safe way is up the middle, short of both, and in from below. */
+               The safe way is up the middle, short of both, and in from below.
+
+               v1.476.0 (the owner, 6: "Ok but too easy or weird"): both bats
+               fire on one beat, so there is one thing to watch, and a drain
+               stands in the middle of the table past them. */
             var W = 7, L = 15, p = pad(0, 0, W, L);
             p.round = { nw: 3, ne: 1.4, sw: 1.2, se: 1.2 };   // the pin keeps most of its corner
+            p.voids = [{ x: BATS.dx, z: BATS.dz, r: BATS.dr }];
             var lamps = [], k, yaw = Math.atan2(4.8, 3.6);
             // The chase the left bat fires along: to the far rail, and the pin.
             for (k = 0; k < 4; k++) {
@@ -7233,11 +7291,11 @@
             }
             return build({
                 name: 'The Flippers', par: 3,
-                blurb: 'Two bats hung on the rails, each firing on a beat of its own. Roll past one as it fires and it sends you up the table.',
+                blurb: 'Two bats hung on the rails, firing together. Roll past one as it fires and it sends you up the table, past the drain in the middle.',
                 pads: [p],
                 extra: [
-                    flipper(0.38, 7.4, 2.8, { hinge: -1, rest: Math.PI / 2, arc: -0.9, speed: 2.4, snap: true }),
-                    flipper(6.62, 5.4, 2.8, { hinge: -1, rest: Math.PI / 2, arc: 0.9, speed: 2.9, snap: true }),
+                    flipper(0.38, 7.4, 2.8, { hinge: -1, rest: Math.PI / 2, arc: -0.9, speed: BATS.s, snap: true }),
+                    flipper(6.62, 5.4, 2.8, { hinge: -1, rest: Math.PI / 2, arc: 0.9, speed: BATS.s, phase: BATS.ph, snap: true }),
                     post(5.62, 11.16), post(6.55, 9.75)
                 ],
                 decor: lamps.concat(arcadeRoom(W, L, 'FLIPPERS', 2, [cabinet, claw])),
@@ -7280,7 +7338,9 @@
                bag having had a chipper in it. The chipper is gone, and the
                strip grabs anything soft: a ball has to be firm enough to
                cross the magnet and soft enough that what comes out over the
-               dome stops at the pin, and that window is 0.10%. A ball the
+               dome stops at the pin. That window was 0.10%, and 0.33% since
+               v1.476.0 (the owner: "Hard to ace?"; the magnet pulls half as
+               hard and reaches less). A ball the
                magnet takes runs along it and off one end, a putt from the
                mouth or the vault. */
             var W = 9.4, L = 19, cx = 4.7, cz = 15.4, mx = 1.4, mz = 8.4;

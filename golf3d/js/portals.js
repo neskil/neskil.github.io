@@ -447,6 +447,7 @@
        starts 0.14 of the way round (its start edge is under 0.03) and is
        1.0 high to give the ride back what that cost: ace share 0.41% ->
        0.34%, the mallet's line a touch up, the putter's down. */
+    var DRIFT = { w: 4.8, a: 1.3 };
     add({
         id: 'fjord', title: 'Aurora Drift', world: 'Aurora Fjord', kind: 'wild', tier: 2,
         caption: 'Ride the banked ice arc round the right for the ace, or hop the snow floe on the left.',
@@ -456,9 +457,9 @@
             blurb: 'Two ways across the fjord: ride the banked ice arc round the right for a one, or wedge across the stepping floe on the left.',
             pads: [
                 disc(8.0, 2.2, 2.8, 0, 'green'),
-                A.road({ x: 7.04, z: 2.43, w: 4.0, dir: -0.68, y: 0, kind: 'ice' }, [
+                A.road({ x: 7.04, z: 2.43, w: DRIFT.w, dir: -0.68, y: 0, kind: 'ice' }, [
                     ['line', 1.5],
-                    ['arc', 8.2, 1.50, { bank: { a: 1.0, span: [0.14, 1] }, kerb: 'out' }],
+                    ['arc', 8.2, 1.50, { bank: { a: DRIFT.a, span: [0.14, 1] }, kerb: 'out' }],
                     ['line', 2.4, { kerb: 'out' }]
                 ]),
                 (function () {

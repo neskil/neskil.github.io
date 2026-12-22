@@ -149,7 +149,7 @@ piece of work.
    dominoes, which should fall "when you land on the green"); a finish with
    some drama ("some effect when ball is swallowed by hole", Three-Body).
 
-## Where it stands (2026-12-22, v1.475.0)
+## Where it stands (2026-12-22, v1.476.0)
 
 **Ready to review**: every hole in `REWORKED` (`js/forge.js`). That table is
 the one list: the game shows it as ☰ → Dev menu → To review, sets the old
@@ -159,9 +159,7 @@ A hole drops off it on the phone when it is scored. Never repeat the list here.
 **Left to do**, worst first (score):
 
 - 5: The Bend (no comment, asked)
-- 6: Island Green, The Slingshots, The Flippers, Jackpot
-- 7: Magna Save, The Drop, Aurora Drift
-- 9: The Carousel (clock theme, edges), The Cannon (its ace is unclear)
+- Nothing else: every other row in the queue below is done and waits for a new score.
 
 ## The polish queue (released holes, worst first)
 
@@ -224,12 +222,12 @@ later copy, and its new score moves it in the queue.
 | 51 | The Sandhill (`whinstone:2`) | 5 | driver is easy, just straight | — | **reworked v1.395.0**: a swale a unit deep across the hole where the drives finish; a full drive runs into it and leaves a blind pitch, a 3 wood stays up. Bot with hands 2.75 → 2.92. Not yet re-rated |
 | 52 | Île Flottante (`world-custard:0`) | 5 | a bit hard, bad start; a chip is more fun; a miss goes down in the sand | — | **eased v1.475.0**: starts with the chipper (`teeClub`), islands dished to hold a chip, a bigger one round the flag. The bot with hands 2.10 → 1.77. Not yet re-rated |
 | 53 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | **reworked v1.360.0**: a burn just past the sand belt where the driver used to land, so the drive is a real lay-up-or-carry (bot with hands 3.42 → 3.92, wet 0.17 a round); not yet re-rated |
-| 54 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | open — measured after v1.383.0 and left: the 45° kicker turns a ball 13° short of square (RESTITUTION, see v1.382.0), so the holing line is 1.5° right of straight up the bridge, which is the hard angle. Squaring the kicker made straight-up-the-bridge hole at any firm weight (lab 0.33% → 1.36%, the bot with hands 29 aces in 40). A fix needs the square kicker plus a reason for weight after it (water past the cup, cup off the exit line), checked with both bots |
+| 54 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | **eased v1.476.0**: the kicker is turned to send a ball square (`ISLE.ky`), so straight up the bridge is the line; the island is open past the pin, so firm is wet. The bot with hands 1.82 → 1.63. Not yet re-rated |
 | 55 | The Pop-Up Book (`world-popup:0`) | 6 | dull placement | — | **reworked v1.384.0**: it ran down the plain half of the page, never among the world's things (bot with hands 2.40, never wet). Turned round: tee on the old green's flat, green in the clearing among the paper scrolls on the river's bank, reached only by the chute off the fold's crest. A full wedge over the crest and down the chute is the two; stop on top for the safe three; too firm is in the river. Bot with hands 3.10, 0.05 wet a round |
 | 56 | Round the Point (`keys:5`) | 6 | (no note) | — | — |
-| 57 | The Slingshots (`parlour:1`) | 6 | ok but so easy | — | open |
-| 58 | The Flippers (`parlour:4`) | 6 | too easy or weird | — | open |
-| 59 | Jackpot (`parlour:5`) | 6 | hard to ace? | — | open |
+| 57 | The Slingshots (`parlour:1`) | 6 | ok but so easy | — | **reworked v1.476.0**: two drains (`SLING`), one between the kickers and one past the pin, and the pin on the left kicker's line. 0.55% → 0.35% of the sweep. Not yet re-rated |
+| 58 | The Flippers (`parlour:4`) | 6 | too easy or weird | — | **reworked v1.476.0**: both bats on one beat (`BATS`), and a drain in the middle. The bot with hands 2.08 → 2.35. Not yet re-rated |
+| 59 | Jackpot (`parlour:5`) | 6 | hard to ace? | — | **eased v1.476.0**: the magnet pulls half as hard over a narrower strip (`JACK`): 0.10% → 0.33% of the sweep, the bot with hands 1.80. Not yet re-rated |
 | 60 | The Punchbowl (`whinstone:1`) | 6 | too short or driver too long | — | **reworked v1.398.0**: a spur off the bowl's front rim into the landing where the drive finishes (z 45–48), a sidehill shoulder that kicks it right; throttle it or take the right side. Bot with hands 3.19 → 3.25. Not yet re-rated |
 | 61 | Opening Drive (`parkland:0`) | 7 | very nice looking | everything | — |
 | 62 | The Hairpin (`seaside:2`) | 7 | (no note) | — | — |
@@ -237,10 +235,10 @@ later copy, and its new score moves it in the queue.
 | 64 | The Iron River (`world-ironriver:0`) | 7 | the rock next to the cup has no hitbox | the looks | **fixed v1.385.1**: the three glass shards by the cup (the world's) are unseen walls on the green's level now. Still open: the bot with hands plays this par four in 2.2 (a drive onto the green from the bridge, then one putt), so the next pass is the long hole itself: a drive that cannot reach the green, and a green that asks something of the putt |
 | 65 | The Maelstrom (`world-maelstrom:0`) | 7 | too easy; moves with the camera | — | **too easy: reworked v1.386.0**. A full-power putt aimed 4° left died in the cup (the putter's pace is a governor) and the whole far half was railed, so firm was never flung off (bot with hands 1.90). The rail is open behind the flag and the cup back and left, past the putter: a judged mallet, 0.15% of the sweep, bot with hands 2.23. **Moving with the camera: fixed v1.473.0**, with Slack Water. Not yet re-rated |
 | 66 | Prism (`prism:4`) | 7 | the only fun one on its course | everything | **moved v1.354.0** to `curio:2` (Curio Hall, hall of light), unchanged |
-| 67 | Magna Save (`parlour:3`) | 7 | magnetic strip should be smooth; harder start | — | open |
-| 68 | The Drop (`quarry:1`) | 7 | remove the stone | the rest | **tried v1.392.0 and put back**: without the stone a full putt rides over the heap and drops (tests.html: a putt at the flag never drops), whatever the heap's shape or the cup's spot. Open: needs another way to shut the straight line |
+| 67 | Magna Save (`parlour:3`) | 7 | magnetic strip should be smooth; harder start | — | **reworked v1.476.0**: one curved strip (`magnetCurve`), started off the tee; the pin beside its end. The bot with hands 1.40 → 1.57. The drain drawn round since v1.475.0. Not yet re-rated |
+| 68 | The Drop (`quarry:1`) | 7 | remove the stone | the rest | **stone removed v1.476.0**: a slim rubber post stands on the heap instead; bare, a full putt rides over and drops (v1.392.0), and a birch hid the flag. Not yet re-rated |
 | 69 | Elbow Point (`whinstone:5`) | 7 | (no note) | — | — |
-| 70 | Aurora Drift (`world-fjord:0`) | 7 | a little wider and more inclined | — | open |
+| 70 | Aurora Drift (`world-fjord:0`) | 7 | a little wider and more inclined | — | **v1.476.0**: the ice road 4.0 → 4.8 wide, the bank 1.0 → 1.3 (`DRIFT`). A bank of 1.5 threw balls off (0.42 wet a round). Not yet re-rated |
 | 71 | The Elbow (`parkland:2`) | 8 | "Great! All around" | everything | — |
 | 72 | Sea Legs (`seaside:0`) | 8 | good starter | — | — |
 | 73 | The Marble Run (`world-attic:0`) | 8 | dominoes should fall when you land on the green; texture flicker | the design | **dominoes: fixed again v1.386.1**. v1.356.0 moved the event's gate on to the tray, a later merge put the first turn's gate back, and tests.html holds it to the tray now. Still open: the flicker is in the world's own textures (Portals' drawing, not the hole) |
@@ -252,9 +250,9 @@ later copy, and its new score moves it in the queue.
 | 79 | The Ledge (`quarry:4`) | 8 | fun! | everything | — |
 | 80 | Burnside (`whinstone:3`) | 8 | interesting one | everything | — (the v1.359.0 rework, re-rated 8) |
 | 81 | Over the Water (`parkland:3`) | 9 | some bushes could be better | everything | — |
-| 82 | The Carousel (`works:2`) | 9 | polish edges; clock theme would be cool | the mechanic | open |
+| 82 | The Carousel (`works:2`) | 9 | polish edges; clock theme would be cool | the mechanic | **v1.476.0**: a dial in the floor (`dialface`), the blades drawn as clock hands (`hand`), the slab rounded under the wall so no corners stick out. Plays the same. Not yet re-rated |
 | 83 | The Sugar Gate (`world-table:0`) | 9 | "one of the best"; hitboxes | everything | **fixed v1.387.1**: the breakfast things were only the baked ground, so a ball met a cube as a one-cell ramp and climbed over it. Every cell standing 0.3 over the cloth is a post as well now, so the things turn the ball as drawn. Bot with hands 3.1 → 3.5 (chips that landed on a thing used to stay there) |
-| 84 | The Cannon (`quarry:5`) | 9 | fun; ace strategy unclear | the hole | open |
+| 84 | The Cannon (`quarry:5`) | 9 | fun; ace strategy unclear | the hole | **v1.476.0**: arrows on the tee and the green along the ace line, and the words say it. Plays the same. Not yet re-rated |
 | 85 | The Three-Body Problem (`world-threebody:0`) | 10 | a bit easy; an effect when the ball is swallowed | everything | **effect v1.388.0**: the well that takes the ball flares and its lens swells while the ball spirals down into the core (it used to freeze on the rim). Difficulty left as it is: the bot with hands averages 2.9 with the odd disaster, and the owner gave up one of their two plays |
 
 **The three old Freeform courses, as a whole** (the owner in chat, 2026-12-07,
