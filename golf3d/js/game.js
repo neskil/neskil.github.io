@@ -3152,7 +3152,7 @@
        does it — aim (the line turns), swing (a strike; while the thumb is
        pulled back it says what to do next), a good swing (a strike graded
        good or better), the bag (a club is changed), and where the settings
-       are. "Got it" moves on without doing it, "Skip tutorial" ends it, and
+       are. "Got it" moves on without doing it, "Skip" ends it, and
        the Swing panel's "Show the tutorial again" starts it over on the next
        shot. The swing steps carry "Show me", which plays a ghost thumb down
        and up the swing pad (`playSwingDemo`). It is the touch swing's, so it
@@ -3229,26 +3229,18 @@
     // A new round, or being asked for, brings it back.
     function tutorWake() { tutorRest = tutorShown = tutorTries = 0; }
 
-    // What a good swing is, said once here and once in How to play.
-    var GOOD_SWING = 'A good swing is straight, quick and through: pull down smoothly, then snap back up the ' +
-        'dashed line about 2–3× quicker, and on past the top. The lean sets where the ball starts; coming up ' +
-        'beside the way down curves it. Too slow loses distance; too quick makes any miss bigger. ' +
-        'The card after each shot says what happened.';
-
+    /* One short line a step (the owner, 2026-12-22: "must be more concise and
+       fewer words and bigger font and clearer buttons"). The why of it, the
+       zoom and the grades are How to play's; the ghost swing shows the rest. */
     function tutorText() {
-        if (tutor === 0) return 'Hi, I’m your bag! Swipe left or right on the course to aim — the white line is where the ball starts. ' +
-            'Drag up or down to look higher or lower, and pinch to zoom.';
+        if (tutor === 0) return 'Swipe left or right to aim.';
         if (tutor === TUTOR_SWING) {
-            if (swipe && !swipe.needle && state.aim.power >= minPower()) {
-                return 'Now swipe straight back up through the line at the top — quicker than you pulled down.';
-            }
-            return 'Put your thumb in the swing pad and pull straight down to set the power — the ticks say how far. ' +
-                'Then swipe straight back up to hit.';
+            return swipe && !swipe.needle && state.aim.power >= minPower()
+                ? 'Now swipe straight up!' : 'Pull down, then swipe straight up.';
         }
-        if (tutor === TUTOR_GOOD) return sides(GOOD_SWING);
-        if (tutor === TUTOR_BAG && bag().length < 2) return 'That’s me down here! There’s one club for this shot. When there are more, tap me or swipe across me to change.';
-        if (tutor === TUTOR_BAG) return 'That’s me down here! Tap me for another club, or swipe across me to step through them.';
-        return 'That’s all from me. Swing in ☰ sets your hand, where the pad sits and how strict the swing is — and can show this again.';
+        if (tutor === TUTOR_GOOD) return 'Pull down slowly. Swipe up fast.';
+        if (tutor === TUTOR_BAG) return bag().length < 2 ? 'I carry your clubs.' : 'Tap me to change club.';
+        return 'Help and settings are in ☰.';
     }
 
     /* ── swing tips ──
@@ -3289,19 +3281,14 @@
         ['start', 'junk', 'loop', 'rushed', 'lazy'].forEach(function (k) { if (n[k] > most) { most = n[k]; best = k; } });
         if (n.left + n.right > most) best = 'line';
         var say = {
-            start: 'You are starting too far from the top line, and the club misses the middle of the ball. Press on the marked patch, then pull down.',
-            junk: 'Those were not read as swings. Make it one smooth stroke: pull straight down, then straight back up.',
-            loop: 'Your swipe comes back up beside the way it went down, and that curves the ball. Come back up the same line.',
-            rushed: tune.timing === 'tempo'
-                ? 'You are swiping up too quickly, which makes every lean and curve bigger. Pull down slower, or come up a little gentler.'
-                : 'You are swiping up too fast, which makes every lean and curve bigger. Come up at the speed you pulled down.',
-            lazy: tune.timing === 'tempo'
-                ? 'You are swiping up too slowly, and it comes up short. Snap up about 2–3× quicker than you pulled down.'
-                : 'You are swiping up too slowly, and it comes up short. Come up at the speed you pulled down.',
-            line: 'Your swipe leans ' + (n.right >= n.left ? 'right' : 'left') + ', and the ball goes the way it leans. ' +
-                'Keep your thumb on the dashed line, straight up through the green.'
+            start: 'Press on the marked patch, then pull down.',
+            junk: 'One smooth stroke: straight down, straight up.',
+            loop: 'Swipe up the same line you pulled down.',
+            rushed: tune.timing === 'tempo' ? 'Swipe up a little slower.' : 'Swipe up as fast as you pull down.',
+            lazy: tune.timing === 'tempo' ? 'Swipe up faster.' : 'Swipe up as fast as you pull down.',
+            line: 'You lean ' + (n.right >= n.left ? 'right' : 'left') + '. Swipe straight up the dashed line.'
         }[best];
-        return { text: 'Psst! ' + sides(say) };
+        return { text: sides(say) };
     }
 
     /* ── the shaping lesson ──
@@ -3319,14 +3306,14 @@
        on the next hole that asks for it. */
     var SHAPING = {
         bend: [
-            { say: 'To bend the ball, bend your swipe. Pull straight down, then curve out to one side on the way back up.', demo: 'bow' },
-            { say: 'The ball comes back the other way. Curve out left and it bends right. Aim where you want it to land.', demo: 'bow' }
+            { say: 'Curve your swipe up to bend the ball.', demo: 'bow' },
+            { say: 'Curve left and the ball bends right.', demo: 'bow' }
         ],
         low: [
-            { say: 'To keep the ball low, start your swing lower. Press on the “low shot” mark, then pull down and swipe up as usual.', demo: 'low' }
+            { say: 'Start on “low shot” to keep the ball low.', demo: 'low' }
         ],
         spin: [
-            { say: 'To stop the ball fast, let go early: about three quarters of the way back up.', demo: 'spin' }
+            { say: 'Let go early on the way up to stop the ball fast.', demo: 'spin' }
         ]
     };
     var shaping = { known: {}, hole: null, said: {} };
@@ -3653,8 +3640,8 @@
         for (var k = 0; k < laps; k++) {
             var s0 = k * one;
             line(under ? '1 · Press lower' : '1 · Press', s0);
-            line('2 · Pull straight down', s0 + lead);
-            line(bowed ? '3 · Curve out on the way up' : early ? '3 · Snap up and let go early' : '3 · Snap straight back up, 2–3× quicker', s0 + lead + down + hold);
+            line('2 · Pull down', s0 + lead);
+            line(bowed ? '3 · Curve on the way up' : early ? '3 · Swipe up, let go early' : '3 · Swipe up fast', s0 + lead + down + hold);
         }
         say.textContent = '';
         demoTimers.push(setTimeout(stopSwingDemo, one * laps + 60));
@@ -3722,12 +3709,12 @@
         if (tutorDemoDue && tutor === TUTOR_SWING && !swipe) { tutorDemoDue = false; playSwingDemo(); }
         if (key === tutorSaid) return;
         tutorSaid = key;
-        $('coach-step').textContent = lesson && lesson.lesson ? 'Your bag · shaping a shot' + (lesson.of > 1 ? ' · ' + (lesson.step + 1) + ' of ' + lesson.of : '')
-            : lesson ? 'Your bag · a tip' : 'Your bag · ' + (tutor + 1) + ' of ' + TUTOR_STEPS;
+        $('coach-step').textContent = lesson ? 'Tip' + (lesson.of > 1 ? ' · ' + (lesson.step + 1) + ' of ' + lesson.of : '')
+            : (tutor + 1) + ' of ' + TUTOR_STEPS;
         $('coach-text').textContent = text;
         $('coach-next').textContent = lesson && lesson.step + 1 < lesson.of ? 'Next' : lesson ? 'Got it' : tutor === TUTOR_STEPS - 1 ? 'Play' : 'Got it';
         $('coach-show').hidden = !(lesson || tutor === TUTOR_SWING || tutor === TUTOR_GOOD);
-        $('coach-skip').textContent = lesson && lesson.lesson ? 'Skip' : lesson ? 'No more tips' : 'Skip tutorial';
+        $('coach-skip').textContent = lesson && lesson.lesson ? 'Skip' : lesson ? 'No more tips' : 'Skip';
         coach.classList.toggle('coach-tip', !!lesson);
         /* Stood by what it is about: over the bag for the bag, otherwise
            just over the swing pad, kept inside the stage. A swing tip is the

@@ -1025,12 +1025,14 @@
                 <span class="ha-zoom" id="hint-zoom"><span class="touch-only">Pinch</span><span class="mouse-only">Scroll</span> to zoom</span>
             </div>
             <div class="coach" id="coach" hidden role="status" aria-live="polite">
-                <span class="coach-step" id="coach-step"></span>
+                <div class="coach-head">
+                    <span class="coach-step" id="coach-step"></span>
+                    <button type="button" class="coach-skip" id="coach-skip">Skip</button>
+                </div>
                 <p class="coach-text" id="coach-text"></p>
                 <div class="coach-row">
-                    <button type="button" class="coach-next" id="coach-next">Got it</button>
                     <button type="button" class="coach-show" id="coach-show" hidden>&#x25B6;&#xFE0E; Show me</button>
-                    <button type="button" class="coach-skip" id="coach-skip">Skip tutorial</button>
+                    <button type="button" class="coach-next" id="coach-next">Got it</button>
                 </div>
                 <svg class="coach-tail" id="coach-tail" width="56" height="18" viewBox="0 0 56 18" aria-hidden="true"><path d="M0 0 L14 16 L28 0"/><path class="coach-tail-line" d="M0 0.5 L14 16 L28 0.5"/></svg>
             </div>
