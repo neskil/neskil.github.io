@@ -545,7 +545,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
 - **Touch swing.** A light grey lane up the middle of the stage, from about
   where the ball sits down to the controls — narrower and a little shorter on
   a phone (`laneSmall`, v1.180.0; widened again to 60% / 300px in v1.208.0,
-  when the owner found it too small to hit; 56% / 280px and the full height since v1.361.2, a longer pull to keep straight), so more of the course is left for aiming;
+  when the owner found it too small to hit; 56% / 280px and the full height since v1.361.2, a longer pull to keep straight; 44% / 360px on a tablet, `laneBig`), so more of the course is left for aiming;
   a mouse drag is the same gesture, so it plays on a desktop too. Press and pull straight down — the meter fills
   with the pull (`swipeLoad`), the full swing ticked at the same white line —
   then swipe up through the line at the top; crossing that line is the strike,
