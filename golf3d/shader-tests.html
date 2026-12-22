@@ -2804,7 +2804,13 @@
                 R.frame(1 / 60, wSveg, null);
                 var wasTurning = R.state.turning;
                 var sh1 = svegC.holes[1], cup2 = sh1.cup;
+                var lawn = lawnOrder[0].mesh, lawnDisposed = false;
+                lawn.geometry.addEventListener('dispose', function () { lawnDisposed = true; });
                 R.buildHole(sh1, G3.themeOf(svegC, 1), G3.weather.KINDS.clear);
+                assert('Sveg 2 keeps the batched lawn, moves the cup and lists each shell once',
+                    !lawnDisposed && R.state.holeGroup.getObjectById(lawn.id) === lawn &&
+                    R.state.shells.filter(function (s) { return s.mesh === lawn; }).length === 1 &&
+                    R.state.cupHole.value.x === cup2.x && R.state.cupHole.value.z === cup2.z);
                 var nextTee = P.createWorld(sh1, sh1.tee, 0);
                 R.cam.yaw = Math.atan2(cup2.x - sh1.tee.x, cup2.z - sh1.tee.z);
                 R.frame(1 / 60, nextTee, null);

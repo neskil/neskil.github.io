@@ -1437,11 +1437,16 @@
        dozen times — releasing a program more often than it was claimed is how
        a renderer ends up drawing nothing. Textures belong to textures.js,
        which knows when they stop being the current theme's. */
-    function disposeGroup(g) {
-        var seen = [];
+    function disposeGroup(g, keep) {
+        // A bunker fringe may share a material with the retained lawn.
+        var seen = new Set();
+        if (keep) keep.traverse(function (o) {
+            if (Array.isArray(o.material)) o.material.forEach(function (m) { seen.add(m); });
+            else if (o.material) seen.add(o.material);
+        });
         function drop(m) {
-            if (!m || seen.indexOf(m) >= 0) return;
-            seen.push(m);
+            if (!m || seen.has(m)) return;
+            seen.add(m);
             m.dispose();
         }
         g.traverse(function (o) {
@@ -2537,6 +2542,7 @@
                 fogColour: { value: new THREE.Color(theme.fog) },   // see skyDome
                 sunDir: { value: new THREE.Vector3(0, 1, 0) },
                 time: { value: 0 },
+                pace: { value: 1 },
                 gloss: { value: 1 },
                 chop: { value: 1 },
                 rain: { value: 0 },
@@ -5171,6 +5177,48 @@
         }
     }
 
+    // A scanned estate shares one immutable set of pads across its holes.
+    // On its round inlaid greens the shader opens the cup (DW.openCup).
+    // A punched slab or a square terrain patch would have the old cup
+    // baked into its vertices, so leave those on the ordinary build path.
+    var estateGround = null;
+    function shareableGround(hole) {
+        if (!G3.realHole(hole) || !hole.open || R.fold.on || !hole.cup) return false;
+        var covered = false;
+        for (var i = 0; i < hole.pads.length; i++) {
+            var p = hole.pads[i];
+            if (!p.field || p.ghost || (p.inlay && !p.r)) return false;
+            if (p.inlay && p.kind === 'green' && P.padContains(p, hole.cup.x, hole.cup.z)) covered = true;
+        }
+        return covered;
+    }
+
+    function buildGround(g, hole, theme, sculpted) {
+        var i, n0;
+        // Spatially batch static terrain pads, skirts, and grass shells into
+        // frustum-culled cells on all multi-pad long courses (Sveg, Tyresö,
+        // Lyngvik, and the 6-hole long courses) for a major draw-call drop.
+        var batchLong = !!(hole.open && !sculpted && !R.fold.on && hole.pads.length > 18);
+        // Real estates stitch adjacent ground tiles along shared edges.
+        R.estateEdges = G3.realHole(hole) ? DW.estateEdges(hole.pads) : null;
+        R.padBatch = batchLong ? {} : null;
+        R.shellBatch = batchLong ? {} : null;
+        for (i = 0; i < hole.pads.length; i++) {
+            n0 = g.children.length;
+            DW.addPad(g, hole.pads[i], theme, hole.cup, hole.pads);
+            if (hole.pads[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
+            else if (sculpted && hole.pads[i].inlay) {
+                while (n0 < g.children.length) R.veils.push(liveHidden(g.children[n0++]));
+            }
+        }
+        R.estateEdges = null;
+        if (batchLong) {
+            flushPadBatch(g);
+            flushShellBatch(g);
+        }
+        DW.addFins(g, hole);
+    }
+
     function buildHole(hole, themeName, weatherKind, deferWarm) {
         setFold(hole);          // first: addPad reads it for the depth of a slab
         stopCelebration();
@@ -5185,13 +5233,26 @@
         var W = G3.weather;
         if (typeof weatherKind === 'string' && W && W.KINDS && W.KINDS[weatherKind]) weatherKind = W.KINDS[weatherKind];
         var weather = weatherKind || (W ? W.now : null) || { cloud: 0.4, fog: 1.3, sun: 1, amb: 1, sunSharp: 1, cloudTop: '#ffffff', cloudBase: '#b9c6d4', grade: {} };
+        // Move the ground out before disposing the old hole. At most one
+        // estate stays live. A change of club, palette or weather drops it
+        // along with the old hole. Walls affect the open grass edges.
+        var sculpted = hole.pads.some(function (p) { return p.ghost; });
+        var share = shareableGround(hole);
+        var old = R.hole;
+        var reuse = share && estateGround && old && old.pads === hole.pads &&
+            old.fence === hole.fence && old.stakes === hole.stakes &&
+            R.theme === theme && R.weather === weather &&
+            old.walls.length === hole.walls.length &&
+            old.walls.every(function (w, i) { return w === hole.walls[i]; });
+        if (reuse) R.holeGroup.remove(estateGround.group);
+        else estateGround = null;
         R.theme = theme;
         R.weather = weather;
         R.loopCam = null;
         R.dive = null;
         R.diveBH = null;
         R.lap = null;
-        if (R.holeGroup) disposeGroup(R.holeGroup);
+        if (R.holeGroup) disposeGroup(R.holeGroup, reuse && estateGround.group);
         R.movers = [];
         R.waterMats = [];
         R.waterMatCache = {};
@@ -5229,11 +5290,9 @@
         R.greenGrid = null;
         R.greenGridMat = null;
 
-        /* One set of surfaces per hole: the textures behind them are the
-           theme's and are only redrawn when the theme changes (textures.js),
-           and the materials are the weather's, which is what a hole is
-           rebuilt for. */
-        DW.buildSurfaces(theme);
+        // The retained meshes still wear this palette. A new theme or
+        // weather changes the materials and always takes the full build.
+        if (!reuse) DW.buildSurfaces(theme);
 
         var g = new THREE.Group();
         // The weather scales the theme's own fog, which is what makes mist a
@@ -5297,29 +5356,26 @@
            can just be a hole"). */
         R.ghosts = [];
         R.veils = [];
-        var n0, sculpted = hole.pads.some(function (p) { return p.ghost; });
-        // Spatially batch static terrain pads, skirts, and grass shells into
-        // frustum-culled cells on all multi-pad long courses (Sveg, Tyresö,
-        // Lyngvik, and the 6-hole long courses) for a major draw-call drop.
-        var batchLong = !!(hole.open && !sculpted && !R.fold.on && hole.pads.length > 18);
-        // Real estates stitch adjacent ground tiles along shared edges.
-        R.estateEdges = G3.realHole(hole) ? DW.estateEdges(hole.pads) : null;
-        R.padBatch = batchLong ? {} : null;
-        R.shellBatch = batchLong ? {} : null;
-        for (i = 0; i < hole.pads.length; i++) {
-            n0 = g.children.length;
-            DW.addPad(g, hole.pads[i], theme, hole.cup, hole.pads);
-            if (hole.pads[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
-            else if (sculpted && hole.pads[i].inlay) {
-                while (n0 < g.children.length) R.veils.push(liveHidden(g.children[n0++]));
-            }
+        var n0;
+        if (reuse) {
+            g.add(estateGround.group);
+            // Only these layers belong to the ground. Bunker fringes and
+            // other per-hole layers will be appended again below.
+            R.shells = estateGround.shells.slice();
+            R.shells.forEach(function (sh) {
+                sh.mesh.position.x = sh.x;
+                sh.mesh.position.z = sh.z;
+                sh.mesh.updateMatrix();
+            });
+            syncShellLayers();
+        } else if (share) {
+            var lawn = new THREE.Group();
+            g.add(lawn);
+            buildGround(lawn, hole, theme, sculpted);
+            estateGround = { group: lawn, shells: R.shells.slice() };
+        } else {
+            buildGround(g, hole, theme, sculpted);
         }
-        R.estateEdges = null;
-        if (batchLong) {
-            flushPadBatch(g);
-            flushShellBatch(g);
-        }
-        DW.addFins(g, hole);
         DW.addBunkerShade(g, hole, theme);
         DW.addGrassBlades(g, hole, theme);
         addGreenGrid(g, hole);
@@ -7614,13 +7670,17 @@
         // breathes lazily; a gale drives brisk chop. Accumulated incrementally
         // so gusts speed the waves smoothly without phase-jumping.
         var ws = Math.min(1.4, Math.max(0, wind.speed || 0));
-        var wRate = 0.22 + ws * 0.92;
+        // Wind hurries it only a little, and each scale has its own pace
+        // (config.js → SIZES `water`).
+        var pace = G3.sizes(R.hole).water;
+        var wRate = (0.3 + ws * 0.6) * pace;
         R.waterClock = (R.waterClock || 0) + dt * wRate;
         var chop = 0.16 + ws * 0.85 + ws * ws * 0.55;
         var i;
         for (i = 0; i < R.waterMats.length; i++) {
             var u = R.waterMats[i].uniforms;
             u.time.value = R.waterClock;
+            u.pace.value = pace;
             // The same fog the lit materials are under, lifted and all: the
             // sea going grey while the greens beside it stay clear is the one
             // seam the whole trick would show through.

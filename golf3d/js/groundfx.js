@@ -52,7 +52,7 @@
     var P = G3.physics;
 
     var N = 1100;             // the pool, every kind of particle together
-    var RING_N = 18;
+    var RING_N = 32;
     var SHEET_N = 4;     // two splashes' worth: a crown and a jet each
     var MARK_N = 24;
     var SOIL_N = 16;          // patches of bare earth: hard landings and divots
@@ -615,7 +615,7 @@
                         // A big drop falling back into the water rings it.
                         if (p.ripple && p.size > 0.04 * p.k && Math.random() < 0.18) {
                             at(p.k, p.x, p.floor, p.z);
-                            ring(p.x, p.floor + 0.03, p.z, 0.03, rnd(0.18, 0.32), rnd(0.5, 0.8), 0.28, [0.92, 0.97, 1]);
+                            ring(p.x, p.floor + 0.03, p.z, 0.03, rnd(0.18, 0.32), rnd(1.2, 1.8), 0.28, [0.92, 0.97, 1], 0, 1.5);
                         }
                         p.life = 0;
                     }
@@ -656,7 +656,8 @@
 
     /* ── rings ──────────────────────────────────────────────────────────── */
 
-    function ring(x, y, z, r0, r1, dur, a0, col, delay) {
+    // `ease` is how hard it slows down as it spreads: 3 is a burst, 1 is even.
+    function ring(x, y, z, r0, r1, dur, a0, col, delay, ease) {
         var r = S.rings[S.ringAt];
         S.ringAt = (S.ringAt + 1) % RING_N;
         x = fx(x, FX.x); y = fx(y, FX.y); z = fx(z, FX.z); r0 *= FX.k; r1 *= FX.k;
@@ -665,7 +666,7 @@
         r.mesh.material.opacity = 0;
         r.mesh.scale.setScalar(Math.max(0.001, r0));
         r.mesh.visible = false;
-        r.t = 0; r.delay = delay || 0; r.dur = dur; r.r0 = r0; r.r1 = r1 * C.GROUND_FX.SIZE; r.a0 = a0 * C.GROUND_FX.ALPHA; r.live = true;
+        r.t = 0; r.delay = delay || 0; r.dur = dur; r.r0 = r0; r.r1 = r1 * C.GROUND_FX.SIZE; r.ease = ease || 3; r.a0 = a0 * C.GROUND_FX.ALPHA; r.live = true;
         S.ringsLive = 1;
     }
 
@@ -680,7 +681,7 @@
             r.t += dt;
             u = r.t / r.dur;
             if (u >= 1) { r.live = false; r.mesh.visible = false; continue; }
-            var e = 1 - (1 - u) * (1 - u) * (1 - u);       // fast out, slow at the end
+            var e = 1 - Math.pow(1 - u, r.ease);       // fast out, slow at the end
             r.mesh.scale.setScalar(r.r0 + (r.r1 - r.r0) * e);
             r.mesh.material.opacity = r.a0 * Math.pow(1 - u, 1.4) * Math.min(1, r.t / 0.05);
             r.mesh.visible = true;
@@ -979,12 +980,14 @@
         var br = S.br || C.BALL_R;
         sheet(false, x, surf, z, br * 1.0, br * (3.0 + h * 3), br * (3.0 + h * 4), 0.75 + h * 0.2, 0.95);
         sheet(true, x, surf, z, br * 0.5, br * 0.35, br * (5.0 + h * 6), 0.9 + h * 0.2, 0.95, 0.18);
-        // The rings across the surface: a white flash of foam, then ripples.
+        // The rings across the surface: a white flash of foam, then ripples,
+        // which spread slowly and evenly (the owner, 2026-12-22: "would it be
+        // cool if the ripples would be slower").
         ring(x, surf + 0.03, z, 0.06, 0.45 + h * 0.5, 0.45, 0.8, FOAM);
         var rings = h > 0.5 ? 4 : 3;
         for (i = 0; i < rings; i++) {
-            ring(x, surf + 0.03, z, 0.12, (0.9 + h * 2.2) * (1 - i * 0.18), 1.6 + h * 0.8 - i * 0.15,
-                0.55 - i * 0.08, [0.9, 0.96, 1], i * 0.22);
+            ring(x, surf + 0.03, z, 0.12, (0.9 + h * 2.2) * (1 - i * 0.18), 3.8 + h * 1.6 - i * 0.3,
+                0.55 - i * 0.08, [0.9, 0.96, 1], i * 0.5, 1.5);
         }
         return hv;
     }

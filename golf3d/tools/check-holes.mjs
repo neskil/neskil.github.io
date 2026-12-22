@@ -52,6 +52,30 @@ function select(target) {
 if (args.some(arg => styles.includes(arg))) console.log('HOLE_SEED=' + seed);
 for (const arg of args) select(arg);
 
+// The full suite's "a written fairway holds a ball everywhere on it". Holes of
+// one real course share their ground, so it is measured once a course.
+const measured = new Map();
+function steepFairway(h) {
+    if (!h.shaped) return '';
+    if (measured.has(h.pads)) return measured.get(h.pads);
+    const P = G3.physics;
+    let worst = 0, at = '';
+    for (const p of h.pads) {
+        if (p.kind !== 'fairway') continue;
+        const hold = P.holdOf(p.kind, h);
+        for (let x = p.x; x <= p.x + p.w + 1e-9; x += 0.3) for (let z = p.z; z <= p.z + p.d + 1e-9; z += 0.3) {
+            if (!P.padContains(p, x, z) || (h.fence && P.outOfBounds(h, x, z))) continue;
+            const g = P.slopeAt(p, x, z) / hold;
+            if (g <= worst) continue;
+            if (P.holePadsAt(h, x, z).some(q => q.inlay && q.kind === 'sand' && q.pit && P.padContains(q, x, z))) continue;
+            worst = g; at = x.toFixed(1) + ', ' + z.toFixed(1);
+        }
+    }
+    const message = worst > 1 ? `fairway at ${at} is at ${(worst * 100).toFixed(0)}% of what holds a ball` : '';
+    measured.set(h.pads, message);
+    return message;
+}
+
 for (const [target, h] of selected) {
     const errors = [];
     const P = G3.physics;
@@ -64,6 +88,7 @@ for (const [target, h] of selected) {
     } else {
         for (const f of G3.audit.hole(h)) if (f.sev === 'error') errors.push(f.code + ' ' + f.msg);
     }
+    if (!portal && steepFairway(h)) errors.push(steepFairway(h));
     // Match the bot limits and planner fallback in tests.html.
     const bag = G3.bagFor(h);
     let result = G3.bot.play(h, portal ? 10 : 8, bag);

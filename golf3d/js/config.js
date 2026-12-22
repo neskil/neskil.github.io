@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.454.2';
+G3.VERSION = '1.456.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -465,6 +465,18 @@ G3.CONFIG = {
             DUFF: 0.5, DUFF_POWER: [0.12, 0.25], DUFF_YAW: 6 * Math.PI / 180,
             SHANK_POWER: [0.15, 0.3], SHANK_YAW: [35 * Math.PI / 180, 65 * Math.PI / 180], SHANK_RIGHT: 0.75
         },
+        /* A loop or a kink in an otherwise swing-sized swipe (swing.js
+           `swipeKink`; the owner, on one that looped, doubled back and still
+           read "Fade", line green, 99%: "How is that not a bad shot?"). The
+           path is first straightened to within WOBBLE of its depth (WOBBLE_PX
+           at least), so a thumb's shake is not in it, then every turn is
+           added up. Up to FREE more than the one turn a swing has costs
+           nothing: a round pull or a bowed shape stays under it. Over SPAN
+           past that it takes up to LOSS of the shot and multiplies any miss
+           by up to 1 + AMP, and at the end of SPAN it was no swing at all
+           (`swipeJunk`). EASY is the share of it Easy strike counts. */
+        KINK: { WOBBLE: 0.08, WOBBLE_PX: 14, FREE: 150 * Math.PI / 180, SPAN: 170 * Math.PI / 180,
+                LOSS: 0.45, AMP: 0.8, EASY: 0.5 },
         TURN_PX: 14,
         /* Where the swing starts, against the strike line, as a share of a
            full swing's pull (swing.js `swipeContact`; the owner: "if you
@@ -2136,13 +2148,15 @@ G3.SIZES = (function (C) {
             ballR: function () { return C.BALL_R; },
             holeR: function () { return C.HOLE_R; },
             cupDepth: function () { return C.CUP_DEPTH; },
-            playback: function () { return C.MINI_PLAYBACK; }
+            playback: function () { return C.MINI_PLAYBACK; },
+            water: 0.7
         }),
         long: drawn('long', {
             ballR: function () { return C.BALL_R * C.LONG_BALL.BALL; },
             holeR: function () { return C.HOLE_R * C.LONG_BALL.CUP; },
             cupDepth: function () { return C.CUP_DEPTH * C.LONG_BALL.CUP; },
-            playback: function () { return C.LONG_PLAYBACK; }
+            playback: function () { return C.LONG_PLAYBACK; },
+            water: 0.4
         }),
         // Home Turf: life size, LONG_M metres to the unit.
         real: row('real', {
@@ -2150,6 +2164,11 @@ G3.SIZES = (function (C) {
             holeR: function () { return C.REAL_M.CUP / C.LONG_M; },
             cupDepth: function () { return C.REAL_M.DEPTH / C.LONG_M; },
             playback: function () { return C.REAL_PLAYBACK; },
+            /* How fast the water's clock runs (render.js → waterClock). The
+               waves are drawn in units, so at LONG_M metres to the unit they
+               are 5.5 times longer than on a lane and roll at 1/sqrt(5.5) of
+               the pace; a burn at the old clock ran at four metres a second. */
+            water: 0.35,
             fx: function () { return C.GROUND_FX.REAL || 1; },
             ballLook: 1.4,
             stop: function () { return C.REAL_STOP_SPEED; },

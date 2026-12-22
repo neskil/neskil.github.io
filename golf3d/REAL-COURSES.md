@@ -435,12 +435,14 @@ Measured on Omberg 3 and 14 against the build before it: fewer draw calls
 
 ### A club OSM has not mapped: trace it from the club's course guide
 
-Äppelgårdens GK (started v1.411.3, not baked yet) is the first. OSM has its
+Äppelgårdens GK was the first (v1.414.0). **If Lantmäteriet has a photo of the
+course in play, trace that instead**: Äppelgården was redone that way (its own
+section below) and the guide's map had put things 3–16 m off. OSM has its
 outline and three ponds but no hole lines, so the holes come from the
 club's own course guide, georeferenced onto the laser scan. The kit is
 `tools/trace-kit/` (Python 3 with numpy and Pillow; each script's first
-lines say how to call it), and Äppelgården's working data is in
-`tools/trace-kit/appelgarden/`. **The guide's pictures are the club's:
+lines say how to call it), and Sönnertorp's working data is in
+`tools/trace-kit/sonnertorp/`. **The guide's pictures are the club's:
 keep them in the work folder as reference, never in the repository.** Only
 coordinates you read off them, and the trace made from those, are
 committed.
@@ -475,7 +477,7 @@ committed.
    projection). `laser-holes.json` is the result. Compare each hole's
    length with the card: within about 10% is right, and short tees moved
    back along the line.
-5. **The trace**: `appelgarden/make-trace.py tools/traces/<club>.json` writes
+5. **The trace**: `<club>/make-trace.py tools/traces/<club>.json` writes
    what OSM would have had, in WGS 84. It holds hole lines with ref and par,
    greens as ellipses from D and B (at least 23 m, and at least 34 m apart;
    below), fairways as 28–30 m corridors from a
@@ -897,7 +899,7 @@ Run the green and par tools with all three IDs, including `tyreso-back`.
 Inspect tee and approach views, especially 3 and 5 at Sveg, the bridge
 between Tyresö 4 and 10, and the peninsula on 18.
 
-## Äppelgårdens GK (quality 1, traced)
+## Äppelgårdens GK (quality 2, traced from the photo)
 
 Hallandsvägen 400, Båstad, east of the town toward Hemmeslöv; about
 0.7 × 0.8 km (OSM way 1070276612, bbox S 56.42205 N 56.42823 W 12.91476
@@ -930,8 +932,24 @@ CR 67.1 / slope 126, red 65.6 / 121.
 | 17 | 3 | 18 | 105 | 105 | 20×18 | south |
 | 18 | 5 | 10 | 389 | 354 | 22×25 | south-south-west to an island green in a ring moat by the clubhouse |
 
-The tracing, step by step, and what is left: §8 → "A club OSM has not
-mapped".
+**All of it is read off the 2020-06-02 photo** (v1.456.0): the last flight in
+Lantmäteriet's archive with the course clearly in play
+(`mosaic.py appelgarden --year 2020`; 2022 and 2024 are fading).
+`trace-kit/appelgarden/make-trace.py` holds the coordinates, in photo metres.
+The lines come out at 328 286 441 103 224 132 292 300 346 / 120 301 406 164
+332 160 442 98 388 m against the yellow tees above; 10 is the one that is short,
+and its tee is on the only mat the photo shows.
+
+- The photo has a nineteenth green at (712, 180) that matches no hole in the
+  guide. It is left out.
+- **Ponds on a slope need `photo: { level: true }`.** The game draws a pond as
+  one box of water at the lowest ground round the box, so the pond by 9 and 11
+  was three puddles and 18's moat was dry. With `level`, the bake raises the low
+  ground round each pond to the height of its banks, and joins ponds that touch.
+  Falsterbo, Landeryd and the others do not have it yet: turn it on, rebake and
+  look at the water if a pond of theirs lies half empty.
+- Still missing: the gravel road, the stone walls and the rough patches of wild
+  growth between the holes.
 
 ## Sönnertorps GK (quality 1, traced)
 
